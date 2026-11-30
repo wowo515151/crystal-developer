@@ -1,6 +1,6 @@
-# Hosted execution proposal
+# Hosted execution policy
 
-This is a prepared implementation, not permission to execute it. Current Warren instructions prohibit acquiring executable code or acquiring source to compile/run. The earlier draft's standing hosted authorization does not silently override them. Record the specific Agent Inbox exception before enabling the repository variable HOSTED_EXECUTION_AUTHORIZED=true. Native restrictions still apply.
+Warren approved the project-scoped hosted dependency/build/test exception on 30 November 2026 through Agent Inbox. Native authorization still applies. The workstation remains source-only: no local dependency installation/execution or self-hosted runner. Source inspection is inert; executable operations occur on standard disposable GitHub-hosted runners.
 
 The first operation is manual-only .github/workflows/bootstrap.yml on the default branch of the authorized public repository. It uses a disposable standard ubuntu-24.04 GitHub-hosted runner, a 15 minute timeout, read-only contents authority, no repository-write/deployment secrets, and no persisted checkout credentials or dependency cache. It pins official actions by their verified full commit SHAs. No workstation dependencies or self-hosted runner are used.
 
@@ -33,3 +33,5 @@ Sources verified as documentation/JSON only on 30 November 2026:
 - https://github.com/actions/upload-artifact
 
 Action pins are recorded in action-pins.json using the documented full-SHA fallback; no invented lockfile format is used. Commit identities alone do not establish a complete source or transitive-action review. Additional source/transitive inspection is pending the explicit security exception; an automatic approval rejection prevents obtaining/decoding action source under the current restriction, and that restriction must not be bypassed. In particular upload-pages-artifact is documented as composite, so its internal action pin inventory is pending. CD-003 cannot be marked passed while this review is unresolved. Actual runner ImageOS/ImageVersion and tools must be captured by executed jobs. Source policy tests cannot establish that remote installation/build/tests passed.
+
+The reviewed upload-pages-artifact composite uses immutable upload-artifact ea165f8d65b6e75b540449e92b4886f43607fa02 (node20). It dereferences links during tar creation; the release inventory must independently reject symlinks/hardlinks before upload. deploy-pages exposes page_url only, so deployment identity must be captured from actual Pages/run receipts, not a nonexistent action output.

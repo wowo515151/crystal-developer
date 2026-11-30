@@ -100,7 +100,6 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     outputs:
       page_url: ${{ steps.deployment.outputs.page_url }}
-      deployment_id: ${{ steps.deployment.outputs.id }}
     steps:
       # The official deploy action consumes the named artifact in THIS workflow run.
       # No source checkout, dependency execution, PAT or build occurs in this job.

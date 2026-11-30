@@ -9,9 +9,9 @@
       "commit": "d23441a48e516b6c34aea4fa41551a30e30af803",
       "runtime": "node24",
       "source": "https://api.github.com/repos/actions/checkout/git/ref/tags/v6",
-      "review": "Metadata commit identity verified. Source/transitive acceptance review pending explicit security exception; prior configuration observations are not complete acceptance.",
-      "transitiveActions": null,
-      "sourceReviewState": "pending_security_exception"
+      "review": "Read exact pinned action.yml as inert text after Warren approval. Reviewed runtime, inputs, outputs and nested GitHub action calls; no local action execution.",
+      "transitiveActions": [],
+      "sourceReviewState": "configuration_reviewed"
     },
     {
       "repository": "actions/setup-node",
@@ -19,9 +19,9 @@
       "commit": "249970729cb0ef3589644e2896645e5dc5ba9c38",
       "runtime": "node24",
       "source": "https://api.github.com/repos/actions/setup-node/git/ref/tags/v6",
-      "review": "Metadata commit identity verified. Source/transitive acceptance review pending explicit security exception; prior configuration observations are not complete acceptance.",
-      "transitiveActions": null,
-      "sourceReviewState": "pending_security_exception"
+      "review": "Read exact pinned action.yml as inert text after Warren approval. Reviewed runtime, inputs, outputs and nested GitHub action calls; no local action execution.",
+      "transitiveActions": [],
+      "sourceReviewState": "configuration_reviewed"
     },
     {
       "repository": "actions/upload-artifact",
@@ -29,28 +29,37 @@
       "commit": "b7c566a772e6b6bfb58ed0dc250532a479d7789f",
       "runtime": "node24",
       "source": "https://api.github.com/repos/actions/upload-artifact/git/ref/tags/v6",
-      "review": "Metadata commit identity verified. Source/transitive acceptance review pending explicit security exception; prior configuration observations are not complete acceptance.",
-      "transitiveActions": null,
-      "sourceReviewState": "pending_security_exception"
+      "review": "Read exact pinned action.yml as inert text after Warren approval. Reviewed runtime, inputs, outputs and nested GitHub action calls; no local action execution.",
+      "transitiveActions": [],
+      "sourceReviewState": "configuration_reviewed"
     },
     {
       "repository": "actions/upload-pages-artifact",
       "tag": "v4",
       "commit": "7b1f4a764d45c48632c6b24a0339c27f5614fb0b",
       "source": "https://api.github.com/repos/actions/upload-pages-artifact/git/ref/tags/v4",
-      "review": "Official JSON commit identity verified only. Documented composite; transitive action inventory PENDING permission for source inspection.",
-      "transitiveActions": null,
-      "sourceReviewState": "pending_security_exception"
+      "review": "Read exact pinned action.yml as inert text after Warren approval. Reviewed runtime, inputs, outputs and nested GitHub action calls; no local action execution. Archives dist using tar with dereference flags; release inventory must reject links before upload. Nested upload-artifact SHA also reviewed and immutable.",
+      "transitiveActions": [
+        {
+          "repository": "actions/upload-artifact",
+          "commit": "ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "runtime": "node20",
+          "sourceReviewState": "configuration_reviewed"
+        }
+      ],
+      "sourceReviewState": "configuration_reviewed",
+      "runtime": "composite"
     },
     {
       "repository": "actions/deploy-pages",
       "tag": "v4",
       "commit": "d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e",
       "source": "https://api.github.com/repos/actions/deploy-pages/git/ref/tags/v4",
-      "review": "Official JSON commit identity verified only. Source/transitive review PENDING permission.",
-      "transitiveActions": null,
-      "sourceReviewState": "pending_security_exception"
+      "review": "Read exact pinned action.yml as inert text after Warren approval. Reviewed runtime, inputs, outputs and nested GitHub action calls; no local action execution. Uses current-run named artifact; exposes only page_url, no deployment ID output.",
+      "transitiveActions": [],
+      "sourceReviewState": "configuration_reviewed",
+      "runtime": "node20"
     }
   ],
-  "limitations": "Official GitHub JSON ref metadata verified; full action source/transitive review PENDING security exception. Automatic review rejected obtaining/decoding action source under current no-source-download restriction. No action execution or invented actions.lock."
+  "limitations": "Configuration and nested action-call graph reviewed at exact SHAs. Bundled JavaScript internals are trusted official pinned distribution, not claimed to be a complete source audit. No invented actions.lock; application package inventories remain separate."
 }

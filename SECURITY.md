@@ -11,9 +11,9 @@ No workstation self-hosted runner or silent local dependency fallback is part
 of this project. Install hooks default to disabled and require identity-specific
 review before any hosted setup command.
 
-The current bootstrap is manual and must not be dispatched until the project's
-security authorization is recorded. Native platform and repository protections
-remain binding.
+The manual hosted bootstrap and reviewed hosted dependency work have project-specific
+authorization. Keep every execution within that scope. Native platform and repository
+protections remain binding.
 
 Report suspected vulnerabilities through the repository's private security
 reporting channel if enabled. Avoid placing credentials or private records in
