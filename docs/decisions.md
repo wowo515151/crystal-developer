@@ -13,3 +13,6 @@
   imply that workflows were executed or acceptance passed.
 - No public first-party runtime exists yet; dependency selection is a candidate
   for the integration probe and may be refined based on observed evidence.
+
+- Lock candidate review replaces the QuickJS umbrella with core plus exactly one release-sync WASM variant. Add the required science/view/contract foundations to the initial hosted acquisition to expose integration failures early. Candidate1 run46528899241 remains retained but its lock is not adopted. No dependency execution was performed on the workstation.
+- Initial candidate inventory includes MPL-2.0 Lightning CSS as a build-only Vite tool. It is not permission to ship MPL runtime code; actual production inventory and license notices remain release gates. DOMPurify offers Apache-2.0 as a dual-license option, while pako requires both MIT and Zlib notices.
