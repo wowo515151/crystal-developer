@@ -16,3 +16,5 @@ acquisition-evidence/
 .acquisition/
 compatibility-evidence/
 .compatibility-dist/
+dependency-proposal-evidence/
+configuration-proposal-evidence/

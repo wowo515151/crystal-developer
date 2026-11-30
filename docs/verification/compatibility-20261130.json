@@ -1,0 +1,434 @@
+{
+  "schema": 1,
+  "task": "CD-006",
+  "runId": 46534952138,
+  "sourceCommit": "b145097dda056dad0b8ee25bdea810f34e4c6203",
+  "artifactId": 15433254673,
+  "archiveSHA256": "3a0dec919a2738c88d1388184091383dee1d8223f1540c26e12662eafa93dab9",
+  "state": "succeeded",
+  "browser": {
+    "engine": "chromium",
+    "version": "159.0.8154.6",
+    "graphics": "hosted headless; software WebGL permitted, no hardware performance claim"
+  },
+  "runner": {
+    "os": "ubuntu24",
+    "image": "20261122.23.1",
+    "environment": "github-hosted"
+  },
+  "elapsedMs": 35676,
+  "modes": {
+    "monaco": {
+      "compilerVersion": "5.9.3",
+      "fixtures": {
+        "empty-file": {
+          "diagnostics": [],
+          "js": "\"use strict\";\n//# sourceMappingURL=research.js.map",
+          "map": "{\"version\":3,\"file\":\"research.js\",\"sourceRoot\":\"\",\"sources\":[\"research.ts\"],\"names\":[],\"mappings\":\"\"}"
+        },
+        "valid-async": {
+          "diagnostics": [],
+          "js": "export default async function main() { const values = [20, 22]; return values.reduce((a, b) => a + b, 0); }\n//# sourceMappingURL=research.js.map",
+          "map": "{\"version\":3,\"file\":\"research.js\",\"sourceRoot\":\"\",\"sources\":[\"research.ts\"],\"names\":[],\"mappings\":\"AAAA,MAAM,CAAC,OAAO,CAAC,KAAK,UAAU,IAAI,KAAsB,MAAM,MAAM,GAAa,CAAC,EAAE,EAAE,EAAE,CAAC,CAAC,CAAC,OAAO,MAAM,CAAC,MAAM,CAAC,CAAC,CAAC,EAAE,CAAC,EAAE,EAAE,CAAC,CAAC,GAAG,CAAC,EAAE,CAAC,CAAC,CAAC,CAAC,CAAC\"}"
+        },
+        "strict-type-error": {
+          "diagnostics": [
+            {
+              "code": 2322,
+              "start": 62,
+              "length": 5,
+              "category": 1,
+              "message": "Type 'string' is not assignable to type 'number'."
+            }
+          ],
+          "js": null,
+          "map": null
+        },
+        "syntax-error": {
+          "diagnostics": [
+            {
+              "code": 7010,
+              "start": 30,
+              "length": 4,
+              "category": 1,
+              "message": "'main', which lacks return-type annotation, implicitly has an 'any' return type."
+            },
+            {
+              "code": 1138,
+              "start": 35,
+              "length": 1,
+              "category": 1,
+              "message": "Parameter declaration expected."
+            },
+            {
+              "code": 7006,
+              "start": 37,
+              "length": 7,
+              "category": 1,
+              "message": "Parameter 'Promise' implicitly has an 'any' type."
+            },
+            {
+              "code": 1005,
+              "start": 44,
+              "length": 1,
+              "category": 1,
+              "message": "',' expected."
+            },
+            {
+              "code": 7006,
+              "start": 44,
+              "length": 0,
+              "category": 1,
+              "message": "Parameter '(Missing)' implicitly has an 'any' type."
+            },
+            {
+              "code": 7006,
+              "start": 45,
+              "length": 6,
+              "category": 1,
+              "message": "Parameter 'number' implicitly has an 'any' type."
+            },
+            {
+              "code": 1005,
+              "start": 51,
+              "length": 1,
+              "category": 1,
+              "message": "',' expected."
+            },
+            {
+              "code": 1005,
+              "start": 62,
+              "length": 2,
+              "category": 1,
+              "message": "':' expected."
+            },
+            {
+              "code": 1005,
+              "start": 64,
+              "length": 1,
+              "category": 1,
+              "message": "',' expected."
+            }
+          ],
+          "js": null,
+          "map": null
+        },
+        "no-dom": {
+          "diagnostics": [
+            {
+              "code": 2584,
+              "start": 40,
+              "length": 8,
+              "category": 1,
+              "message": "Cannot find name 'document'. Do you need to change your target library? Try changing the 'lib' compiler option to include 'dom'."
+            }
+          ],
+          "js": null,
+          "map": null
+        }
+      },
+      "csp": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; base-uri 'none'; object-src 'none'",
+      "quickjs": {
+        "value": 42,
+        "variant": "@jitl/quickjs-wasmfile-release-sync"
+      },
+      "crystal": {
+        "atoms": 2,
+        "webgl": true
+      }
+    },
+    "standalone": {
+      "compilerVersion": "5.9.3",
+      "fixtures": {
+        "empty-file": {
+          "diagnostics": [],
+          "js": "\"use strict\";\n//# sourceMappingURL=research.js.map",
+          "map": "{\"version\":3,\"file\":\"research.js\",\"sourceRoot\":\"\",\"sources\":[\"research.ts\"],\"names\":[],\"mappings\":\"\"}"
+        },
+        "valid-async": {
+          "diagnostics": [],
+          "js": "export default async function main() { const values = [20, 22]; return values.reduce((a, b) => a + b, 0); }\n//# sourceMappingURL=research.js.map",
+          "map": "{\"version\":3,\"file\":\"research.js\",\"sourceRoot\":\"\",\"sources\":[\"research.ts\"],\"names\":[],\"mappings\":\"AAAA,MAAM,CAAC,OAAO,CAAC,KAAK,UAAU,IAAI,KAAsB,MAAM,MAAM,GAAa,CAAC,EAAE,EAAE,EAAE,CAAC,CAAC,CAAC,OAAO,MAAM,CAAC,MAAM,CAAC,CAAC,CAAC,EAAE,CAAC,EAAE,EAAE,CAAC,CAAC,GAAG,CAAC,EAAE,CAAC,CAAC,CAAC,CAAC,CAAC\"}"
+        },
+        "strict-type-error": {
+          "diagnostics": [
+            {
+              "code": 2322,
+              "start": 62,
+              "length": 5,
+              "category": 1,
+              "message": "Type 'string' is not assignable to type 'number'."
+            }
+          ],
+          "js": null,
+          "map": null
+        },
+        "syntax-error": {
+          "diagnostics": [
+            {
+              "code": 7010,
+              "start": 30,
+              "length": 4,
+              "category": 1,
+              "message": "'main', which lacks return-type annotation, implicitly has an 'any' return type."
+            },
+            {
+              "code": 1138,
+              "start": 35,
+              "length": 1,
+              "category": 1,
+              "message": "Parameter declaration expected."
+            },
+            {
+              "code": 7006,
+              "start": 37,
+              "length": 7,
+              "category": 1,
+              "message": "Parameter 'Promise' implicitly has an 'any' type."
+            },
+            {
+              "code": 1005,
+              "start": 44,
+              "length": 1,
+              "category": 1,
+              "message": "',' expected."
+            },
+            {
+              "code": 7006,
+              "start": 44,
+              "length": 0,
+              "category": 1,
+              "message": "Parameter '(Missing)' implicitly has an 'any' type."
+            },
+            {
+              "code": 7006,
+              "start": 45,
+              "length": 6,
+              "category": 1,
+              "message": "Parameter 'number' implicitly has an 'any' type."
+            },
+            {
+              "code": 1005,
+              "start": 51,
+              "length": 1,
+              "category": 1,
+              "message": "',' expected."
+            },
+            {
+              "code": 1005,
+              "start": 62,
+              "length": 2,
+              "category": 1,
+              "message": "':' expected."
+            },
+            {
+              "code": 1005,
+              "start": 64,
+              "length": 1,
+              "category": 1,
+              "message": "',' expected."
+            }
+          ],
+          "js": null,
+          "map": null
+        },
+        "no-dom": {
+          "diagnostics": [
+            {
+              "code": 2584,
+              "start": 40,
+              "length": 8,
+              "category": 1,
+              "message": "Cannot find name 'document'. Do you need to change your target library? Try changing the 'lib' compiler option to include 'dom'."
+            }
+          ],
+          "js": null,
+          "map": null
+        }
+      },
+      "csp": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; base-uri 'none'; object-src 'none'",
+      "quickjs": {
+        "value": 42,
+        "variant": "@jitl/quickjs-wasmfile-release-sync"
+      },
+      "crystal": {
+        "atoms": 2,
+        "webgl": true
+      }
+    }
+  },
+  "responses": [
+    {
+      "mode": "monaco",
+      "url": "http://127.0.0.1:4173/crystal-developer/?mode=monaco",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "mode": "monaco",
+      "url": "http://127.0.0.1:4173/crystal-developer/assets/index-DIEo_Lj4.js",
+      "status": 200,
+      "contentType": "text/javascript; charset=utf-8"
+    },
+    {
+      "mode": "monaco",
+      "url": "http://127.0.0.1:4173/crystal-developer/assets/monaco-adapter-h5yhy8_2.css",
+      "status": 200,
+      "contentType": "text/css"
+    },
+    {
+      "mode": "monaco",
+      "url": "http://127.0.0.1:4173/crystal-developer/assets/monaco-adapter-DN37lL1g.js",
+      "status": 200,
+      "contentType": "text/javascript; charset=utf-8"
+    },
+    {
+      "mode": "monaco",
+      "url": "http://127.0.0.1:4173/crystal-developer/assets/tsMode-Wn4_r6hS.css",
+      "status": 200,
+      "contentType": "text/css"
+    },
+    {
+      "mode": "monaco",
+      "url": "http://127.0.0.1:4173/crystal-developer/assets/typescript-B4q9VPj5.js",
+      "status": 200,
+      "contentType": "text/javascript; charset=utf-8"
+    },
+    {
+      "mode": "monaco",
+      "url": "http://127.0.0.1:4173/crystal-developer/assets/tsMode-Dxyyc9YW.js",
+      "status": 200,
+      "contentType": "text/javascript; charset=utf-8"
+    },
+    {
+      "mode": "monaco",
+      "url": "http://127.0.0.1:4173/crystal-developer/assets/ts.worker-Bq2vlSx4.js",
+      "status": 200,
+      "contentType": "text/javascript; charset=utf-8"
+    },
+    {
+      "mode": "monaco",
+      "url": "http://127.0.0.1:4173/crystal-developer/assets/quickjs-client-BMP1tu5G.js",
+      "status": 200,
+      "contentType": "text/javascript; charset=utf-8"
+    },
+    {
+      "mode": "monaco",
+      "url": "http://127.0.0.1:4173/crystal-developer/assets/quickjs.worker-h0bZyecm.js",
+      "status": 200,
+      "contentType": "text/javascript; charset=utf-8"
+    },
+    {
+      "mode": "monaco",
+      "url": "http://127.0.0.1:4173/crystal-developer/assets/emscripten-module.browser-BQTMaFGk.js",
+      "status": 200,
+      "contentType": "text/javascript; charset=utf-8"
+    },
+    {
+      "mode": "monaco",
+      "url": "http://127.0.0.1:4173/crystal-developer/assets/ffi-Dkn3eMhl.js",
+      "status": 200,
+      "contentType": "text/javascript; charset=utf-8"
+    },
+    {
+      "mode": "monaco",
+      "url": "http://127.0.0.1:4173/crystal-developer/assets/module-ES6BEMUI-BvqCu9iV.js",
+      "status": 200,
+      "contentType": "text/javascript; charset=utf-8"
+    },
+    {
+      "mode": "monaco",
+      "url": "http://127.0.0.1:4173/crystal-developer/assets/emscripten-module-uFzwHH0Y.wasm",
+      "status": 200,
+      "contentType": "application/wasm"
+    },
+    {
+      "mode": "monaco",
+      "url": "http://127.0.0.1:4173/crystal-developer/assets/3Dmol-BLxh5lgN.js",
+      "status": 200,
+      "contentType": "text/javascript; charset=utf-8"
+    },
+    {
+      "mode": "standalone",
+      "url": "http://127.0.0.1:4173/crystal-developer/?mode=standalone",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "mode": "standalone",
+      "url": "http://127.0.0.1:4173/crystal-developer/assets/index-DIEo_Lj4.js",
+      "status": 200,
+      "contentType": "text/javascript; charset=utf-8"
+    },
+    {
+      "mode": "standalone",
+      "url": "http://127.0.0.1:4173/crystal-developer/assets/standalone-adapter-B4wTDQFK.js",
+      "status": 200,
+      "contentType": "text/javascript; charset=utf-8"
+    },
+    {
+      "mode": "standalone",
+      "url": "http://127.0.0.1:4173/crystal-developer/assets/standalone.worker-ByhgIu_H.js",
+      "status": 200,
+      "contentType": "text/javascript; charset=utf-8"
+    },
+    {
+      "mode": "standalone",
+      "url": "http://127.0.0.1:4173/crystal-developer/assets/quickjs-client-BMP1tu5G.js",
+      "status": 200,
+      "contentType": "text/javascript; charset=utf-8"
+    },
+    {
+      "mode": "standalone",
+      "url": "http://127.0.0.1:4173/crystal-developer/assets/quickjs.worker-h0bZyecm.js",
+      "status": 200,
+      "contentType": "text/javascript; charset=utf-8"
+    },
+    {
+      "mode": "standalone",
+      "url": "http://127.0.0.1:4173/crystal-developer/assets/emscripten-module.browser-BQTMaFGk.js",
+      "status": 200,
+      "contentType": "text/javascript; charset=utf-8"
+    },
+    {
+      "mode": "standalone",
+      "url": "http://127.0.0.1:4173/crystal-developer/assets/ffi-Dkn3eMhl.js",
+      "status": 200,
+      "contentType": "text/javascript; charset=utf-8"
+    },
+    {
+      "mode": "standalone",
+      "url": "http://127.0.0.1:4173/crystal-developer/assets/module-ES6BEMUI-BvqCu9iV.js",
+      "status": 200,
+      "contentType": "text/javascript; charset=utf-8"
+    },
+    {
+      "mode": "standalone",
+      "url": "http://127.0.0.1:4173/crystal-developer/assets/emscripten-module-uFzwHH0Y.wasm",
+      "status": 200,
+      "contentType": "application/wasm"
+    },
+    {
+      "mode": "standalone",
+      "url": "http://127.0.0.1:4173/crystal-developer/assets/3Dmol-BLxh5lgN.js",
+      "status": 200,
+      "contentType": "text/javascript; charset=utf-8"
+    }
+  ],
+  "assetCount": 33,
+  "totalBuiltBytes": 74901882,
+  "independentAdapterLoadingVerified": true,
+  "scope": "Synthetic production-bundle library integration on hosted Chromium at project subpath; not a deployed Pages release or scientific validation.",
+  "limitations": [
+    "Hosted Chromium only, not final GitHub Pages acceptance or complete browser matrix.",
+    "Synthetic crystal and compiler corpus only, not science validation.",
+    "Built bytes include debug source maps; release inventory, transfer and performance budgets remain later gates."
+  ],
+  "observedRepairs": [
+    "Bounded asynchronous Monaco TS factory registration",
+    "VFS empty snapshot getter via public host preserves exact text",
+    "VFS filesystem path with Monaco URI mapping",
+    "Inspect OffscreenCanvas renderer rather than bitmap presentation canvas",
+    "Pinned npm11.19.1 root-extension absence guard replaces unsupported flag"
+  ]
+}
