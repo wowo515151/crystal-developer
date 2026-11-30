@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "task": "CD-009",
+  "runs": [
+    {
+      "runId": 46538063354,
+      "sourceCommit": "3bb1f2a42a2e546554f6c62321d5887a5166c30e",
+      "artifactId": 15435381314,
+      "archiveSHA256": "464d11aba6b5d30ed0c012975478aae72cfef9039bfd455399128717a9b74837",
+      "state": "failed",
+      "schemasCompiled": null,
+      "registry": null,
+      "checks": 0,
+      "failure": {
+        "message": "schema is invalid: data/items must be object,boolean, data/items must NOT have fewer than 1 items, data/items must match a schema in anyOf",
+        "stack": "Error: schema is invalid: data/items must be object,boolean, data/items must NOT have fewer than 1 items, data/items must match a schema in anyOf\n    at Ajv.validateSchema (/home/runner/work/crystal-developer/crystal-developer/node_modules/ajv/dist/core.js:267:23)\n    at Ajv._addSchema (/home/runner/work/crystal-developer/crystal-developer/node_modules/ajv/dist/core.js:461:18)\n    at Ajv.addSchema (/home/runner/work/crystal-developer/crystal-developer/node_modules/ajv/dist/core.js:235:34)\n    at file:///home/runner/work/crystal-developer/crystal-developer/scripts/check-contracts.mjs:33:49",
+        "at": "2026-11-30T23:36:31.230Z"
+      }
+    },
+    {
+      "runId": 46538650493,
+      "sourceCommit": "a78e79ec271ecfdf1a573a2789b18fbc0ca2446c",
+      "artifactId": 15435885331,
+      "archiveSHA256": "77c78c083c341c140d2fa9f31f6019879e3c7e33609ddf30c1c504fb37f44dba",
+      "state": "succeeded",
+      "schemasCompiled": 79,
+      "registry": {
+        "total": 63,
+        "defined": 30,
+        "pending": 33,
+        "implemented": 0
+      },
+      "checks": 31,
+      "failure": null
+    }
+  ],
+  "verification": "Exact repository/default branch/workflow/run/commit, API artifact digest, bounded single-JSON archive, report identity, all canonical schema/registry hashes and check results verified without executing artifact contents.",
+  "limitations": [
+    "All service capabilities initially unavailable; this validates serialized contracts only.",
+    "Scientific and authority invariants require implementing service checks."
+  ]
+}

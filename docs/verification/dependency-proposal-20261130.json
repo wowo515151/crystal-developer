@@ -1,0 +1,204 @@
+{
+  "schema": 1,
+  "task": "CD-007",
+  "state": "verified-successful-proposals-not-adopted",
+  "runId": 46538003868,
+  "runAttempt": 1,
+  "sourceRepository": "wowo515151/crystal-developer",
+  "sourceCommit": "3bb1f2a42a2e546554f6c62321d5887a5166c30e",
+  "sourceRef": "refs/heads/main",
+  "runURL": "https://github.com/wowo515151/crystal-developer/actions/runs/46538003868",
+  "event": "workflow_dispatch",
+  "runConclusion": "success",
+  "jobs": {
+    "propose": "success",
+    "configuration-metadata": "success"
+  },
+  "startedAt": "2026-11-30T23:35:46Z",
+  "finishedAt": "2026-11-30T23:36:09Z",
+  "verifiedAt": "2026-11-30T23:43:07.414905+00:00",
+  "tools": {
+    "node": "v24.22.3",
+    "npm": "11.19.1"
+  },
+  "runner": {
+    "label": "ubuntu-24.04",
+    "imageOS": "ubuntu24",
+    "imageVersion": "20261122.23.1",
+    "architecture": "x64"
+  },
+  "canonicalManifestHashes": {
+    "apps/headless/package.json": "768e0d42a0a8a718dad34303a028bbe6d70570a267303633b45efeed40b177b6",
+    "apps/web/package.json": "c15ab40241561ef9c522dcb6eb3295b00f3393d6ca8e202f232c5273f9be0601",
+    "package.json": "e89db2e118113c6941caca9fef3691680af95beb1c7e5d10a6c647a254c9be11",
+    "packages/applications/package.json": "f0da3c8cd3f3715f7ce0545ba4a9d8db85b91c1b1154dac2e8568a1bb60ab44e",
+    "packages/artifacts/package.json": "6f88bac43da33eab41c5a1f722cc31b9d88def3ea3d49d6c63e5893e0f79296c",
+    "packages/candidates/package.json": "3a72e065cea3b0dc4a9ba07355eb79a98db1495eedf0fdc4dee97272a5135ece",
+    "packages/compiler/package.json": "ec0bbf665ea249e5b4208917d76ee09609266f2c24fe24edc839498b9e4f28a8",
+    "packages/contracts/package.json": "e88360b2e84e542dfee109a0da815e853ce1cf1f2f21dc4feca7fa48cfc4727c",
+    "packages/core/package.json": "49453d0dc63fc0e10328eceec775d6b58ea735bdfef500887428b63ae8f4e404",
+    "packages/data/package.json": "dc0f32ef6fc99e42a6864be5018f1bdcfbe8bcf1e80f5a52171380b22957d373",
+    "packages/economics/package.json": "d63025884560c99d1c81f35337236f99c900c5d4483272ee8016f002c1d60249",
+    "packages/models/package.json": "687cba437b59994b5e903006a56be378f07e0046f2e286924c50e6be2d412e6f",
+    "packages/planner/package.json": "41459e1181fcefdb6c1c40974e1e77f225bf2d08c51058cf4dcb29fc004d6e3d",
+    "packages/ranking/package.json": "1b79efc953346ef63fb194005558b11a4c693dd38e0a6c3c66046b1879be3fe8",
+    "packages/runner/package.json": "3fa7f4913f8cfbbf0f52fccbe55e3676a0e687d3d50c098512863f009f9159ae",
+    "packages/sdk/package.json": "de4873c88f0e5494365518121caa0a19b7acbaa5b58fddbe338b30f47c89c4c1"
+  },
+  "canonicalActionInventorySHA256": "c61e6cfed1d52a2d747b74d51a6d671c95dade1896882ee9d920d2cdb314b048",
+  "artifacts": [
+    {
+      "name": "dependency-proposal",
+      "artifactId": 15435118535,
+      "archiveSHA256": "2d730f92e6fe77c46546af974b9e36c4130c4bddfbea562a2578545933d9b18c",
+      "archiveBytes": 31146,
+      "allowlistedMembers": [
+        "package-lock.json",
+        "proposal.json"
+      ],
+      "outcome": "no-op",
+      "inventoryCount": 119,
+      "originalLockSHA256": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779",
+      "candidateLockSHA256": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779",
+      "changedPackages": 0,
+      "directMetadataObserved": 24,
+      "directMetadataUnavailable": 0,
+      "directAvailableUpdates": [
+        {
+          "name": "typescript",
+          "currentVersion": "5.9.3",
+          "availableVersion": "7.0.2",
+          "decision": "metadata only; proven Monaco compiler pair remains unchanged"
+        }
+      ],
+      "resolution": {
+        "command": [
+          "npm",
+          "update",
+          "--package-lock-only",
+          "--ignore-scripts",
+          "--no-audit",
+          "--no-fund"
+        ],
+        "exitCode": 0,
+        "elapsedMs": 8634,
+        "stderrSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "trusted-configuration-proposal",
+      "artifactId": 15434442552,
+      "archiveSHA256": "31d5cd6fba07f36bf785619e0866b32cec08a26e02a0b1cb091cec9c5432085b",
+      "archiveBytes": 2628,
+      "allowlistedMembers": [
+        "configuration-proposal.json"
+      ],
+      "outcome": "candidate-configuration-changes",
+      "node": {
+        "currentVersion": "24.22.3",
+        "availableVersion": "24.23.0",
+        "availableBundledNpm": "11.21.3",
+        "releaseDate": "2026-11-30",
+        "decision": "deferred; no toolchain change adopted"
+      },
+      "trackedActionRefs": [
+        {
+          "repository": "actions/checkout",
+          "tag": "v6",
+          "currentCommit": "d23441a48e516b6c34aea4fa41551a30e30af803",
+          "availableCommit": "d23441a48e516b6c34aea4fa41551a30e30af803",
+          "changed": false
+        },
+        {
+          "repository": "actions/setup-node",
+          "tag": "v6",
+          "currentCommit": "249970729cb0ef3589644e2896645e5dc5ba9c38",
+          "availableCommit": "249970729cb0ef3589644e2896645e5dc5ba9c38",
+          "changed": false
+        },
+        {
+          "repository": "actions/upload-artifact",
+          "tag": "v6",
+          "currentCommit": "b7c566a772e6b6bfb58ed0dc250532a479d7789f",
+          "availableCommit": "b7c566a772e6b6bfb58ed0dc250532a479d7789f",
+          "changed": false
+        },
+        {
+          "repository": "actions/upload-pages-artifact",
+          "tag": "v4",
+          "currentCommit": "7b1f4a764d45c48632c6b24a0339c27f5614fb0b",
+          "availableCommit": "7b1f4a764d45c48632c6b24a0339c27f5614fb0b",
+          "changed": false
+        },
+        {
+          "repository": "actions/deploy-pages",
+          "tag": "v4",
+          "currentCommit": "d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e",
+          "availableCommit": "d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e",
+          "changed": false
+        }
+      ],
+      "nestedPins": [
+        {
+          "parent": "actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b",
+          "repository": "actions/upload-artifact",
+          "commit": "ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "commitExistsInRecordedRepository": true,
+          "relationship": "retained from unchanged reviewed parent"
+        }
+      ],
+      "officialMetadataRequests": 7,
+      "npmCommands": false,
+      "projectDependencyImports": false,
+      "actionSourceDownloads": false
+    }
+  ],
+  "verification": {
+    "archiveIntegrity": "Both downloaded ZIP bytes matched exact artifact metadata SHA-256 and byte count. Both artifacts belonged to the expected successful source/run/ref.",
+    "boundedInspection": "ZIPs inspected in memory without extraction or execution; exact unique allowlist, no encrypted/directory/symlink entries, compressed archive <=8MiB, total uncompressed <=20MiB and each member <=16MiB.",
+    "canonicalSource": "All reported manifest hashes matched git-show canonical bytes at the exact source commit. Base lock and action-inventory hashes matched that commit; candidate hash matched its bounded JSON member.",
+    "candidateLock": "Lockfile v3, root declarations and exact direct versions matched canonical package.json. All registry entries used HTTPS registry.npmjs.org with canonical 64-byte SHA-512 integrity and safe paths.",
+    "authority": "Canonical validate/release/proposal workflows declare no repository-write authority or persisted checkout credentials. Only separate Pages deploy receives pages/id-token write; build and verification remain read-only.",
+    "lifecycleEvidence": {
+      "sourceReceipt": "docs/verification/acquisition-20261130.json",
+      "receiptSHA256AtSourceCommit": "dc7cefc909dc22b3f04601f61b56fa11389913bf83f7eb68acdad72503df68a3",
+      "runId": 46531216114,
+      "artifactId": 15432291577,
+      "strictUnapprovedHookDenied": true,
+      "markerAbsent": true,
+      "exitCode": 1,
+      "scope": "Previously executed safe first-party fixture under exact pinned npm; not a claim that all malicious dependencies are safe."
+    },
+    "workstation": "Only existing gh, Python and first-party data validation used. No local npm installation, dependency execution, artifact command execution, adoption, commit or push."
+  },
+  "repositorySettingsObserved": {
+    "observedAt": "2026-11-30T23:41:20Z",
+    "vulnerabilityAlerts": {
+      "enabled": true,
+      "endpoint": "/repos/wowo515151/crystal-developer/vulnerability-alerts",
+      "httpStatus": 204
+    },
+    "automatedSecurityFixes": {
+      "enabled": false,
+      "paused": false,
+      "endpoint": "/repos/wowo515151/crystal-developer/automated-security-fixes"
+    },
+    "dependabotSecurityUpdatesStatus": "disabled",
+    "visibility": "public",
+    "defaultBranch": "main"
+  },
+  "acceptanceAssessment": {
+    "proposalWithoutLocalInstall": "supported by actual hosted resolution and independently verified separate JSON artifacts",
+    "toolActionResolution": "supported; Node/npm candidate identified, five tracked official action tags unchanged, nested recorded commit verified",
+    "fullSHAPins": "supported by source inventory and canonical workflow configuration; no invented action lockfile",
+    "packageExecutionSeparateFromPublisher": "supported; no automated publisher or write authority exists, artifacts contain only inert allowlisted proposals",
+    "unauthorizedLifecycleDenial": "supported for the executed safe unapproved-hook fixture; no new hook changes proposed in this no-op lock",
+    "alerts": "vulnerability alerts enabled; automatic security-fix PRs are disabled and are not claimed enabled"
+  },
+  "limitations": [
+    "No updates were adopted. TypeScript 7.0.2 and Node24.23.0/npm11.21.3 are metadata candidates, requiring reviewed changes and affected conformance before use.",
+    "Proposals are manual-dispatch workflows, not a scheduled updater, automatic PR, patch publisher or merger. Configuration candidate metadata does not itself edit workflow files.",
+    "Automatic Dependabot security-fix PRs remain disabled. Existing vulnerability alerts are enabled. No repository settings were changed during this verification.",
+    "No new candidate compatibility or deployed-site tests were required or claimed for unchanged lock bytes; later adoption still needs affected checks."
+  ]
+}

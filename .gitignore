@@ -19,3 +19,6 @@ compatibility-evidence/
 dependency-proposal-evidence/
 configuration-proposal-evidence/
 contracts-evidence/
+generated-contract-evidence/
+.generated-contract-first/
+.generated-contract-second/

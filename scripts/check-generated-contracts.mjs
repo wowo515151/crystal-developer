@@ -1,0 +1,154 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { copyFileSync, lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { assertHostedEnvironment } from './acquisition.mjs';
+import { assertNoRootExtensions } from './bootstrap-policy.mjs';
+
+const out = 'generated-contract-evidence';
+const mode = process.env.GENERATION_MODE ?? 'check';
+const sha = value => createHash('sha256').update(value).digest('hex');
+const report = { schema: 1, task: 'CD-010', kind: 'generated-contracts', state: 'running', mode,
+  sourceRepository: process.env.GITHUB_REPOSITORY, sourceCommit: process.env.GITHUB_SHA,
+  sourceRef: process.env.GITHUB_REF, workflowRunId: process.env.GITHUB_RUN_ID,
+  workflowRunAttempt: process.env.GITHUB_RUN_ATTEMPT, startedAt: new Date().toISOString(), checks: [],
+  limitations: ['Generated contracts do not implement scientific services or establish host authority.',
+    'The candidate is source text for separate verification and review, with no publisher authority.'] };
+const save = () => { mkdirSync(out, { recursive: true }); writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2) + '\n'); };
+const run = args => execFileSync(process.execPath, args, { encoding: 'utf8', timeout: 120000, maxBuffer: 4 * 1024 * 1024 });
+function files(root, relative = '') {
+  const result = [];
+  for (const name of readdirSync(path.join(root, relative)).sort()) {
+    assert.match(name, /^[A-Za-z0-9_.-]+$/);
+    const next = path.posix.join(relative, name), stat = lstatSync(path.join(root, next));
+    assert.ok(!stat.isSymbolicLink(), 'generated source cannot contain links');
+    if (stat.isDirectory()) result.push(...files(root, next));
+    else { assert.ok(stat.isFile() && stat.nlink === 1 && stat.size <= 4 * 1024 * 1024); result.push(next); }
+  }
+  return result;
+}
+try {
+  assertHostedEnvironment(); assertNoRootExtensions(process.cwd());
+  assert.ok(['check', 'proposal'].includes(mode)); save();
+  run(['--test', 'scripts/generate-contracts.test.mjs']);
+  report.checks.push('incompatible registry mutation and stale/missing/extra output rejection');
+  const first = '.generated-contract-first', second = '.generated-contract-second';
+  run(['scripts/generate-contracts.mjs', '--out', first]);
+  run(['scripts/generate-contracts.mjs', '--out', second]);
+  const inventory = files(first);
+  assert.deepEqual(files(second), inventory, 'generation file set is not deterministic');
+  const required = ['packages/contracts/generated/dtos.d.ts', 'packages/contracts/generated/validators.mjs',
+    'packages/contracts/generated/manifest.json', 'packages/sdk/generated/crystal.d.ts'];
+  for (const name of required) assert.ok(inventory.includes(name), 'required generated source missing: ' + name);
+  assert.ok(inventory.length <= 8);
+  for (const name of inventory) {
+    assert.match(name, /^packages\/(?:contracts|sdk)\/generated\/[A-Za-z][A-Za-z0-9.-]*\.(?:ts|mts|mjs|json)$/);
+    assert.deepEqual(readFileSync(path.join(first, name)), readFileSync(path.join(second, name)), 'non-reproducible: ' + name);
+  }
+  report.checks.push('two independent generations byte-identical');
+  report.generatedFiles = Object.fromEntries(inventory.map(name => {
+    const bytes = readFileSync(path.join(first, name)); return [name, { sha256: sha(bytes), bytes: bytes.length }];
+  }));
+
+  const { default: ts } = await import('typescript');
+  report.compilerVersion = ts.version;
+  assert.equal(ts.version, '5.9.3');
+  const fixture = path.resolve(first, 'contract-types.ts');
+  writeFileSync(fixture, `import type { StudyContext } from '@crystal/sdk';
+export default async function main(ctx: StudyContext): Promise<void> {
+  const catalog = await ctx.catalog.open('tutorial-solid-state@1');
+  const material = await ctx.materials.get({ id: 'structure:fixture', catalog });
+  const random: number = ctx.random();
+  await ctx.view.table({ id: 'view:fixture', data: { rows: [{ random }] } });
+  await ctx.view.crystal({ id: 'view:crystal', structureId: material.id });
+  await ctx.output.json({ name: 'result', value: { id: material.id, random } });
+  // @ts-expect-error catalog IDs are strings
+  await ctx.catalog.open(42);
+  // @ts-expect-error extra authority and callbacks are not material arguments
+  await ctx.materials.get({ id: 'x', callback: () => 1 });
+  // @ts-expect-error RNG is synchronous
+  const promise: Promise<number> = ctx.random();
+  // @ts-expect-error pending methods have no accepted arguments
+  await ctx.materials.search({});
+  // @ts-expect-error bigint is not a JSON wire value
+  await ctx.output.json({ name: 'bad', value: 1n });
+  // @ts-expect-error browser globals are absent from guest declarations
+  fetch('https://invalid.example');
+  // @ts-expect-error Node globals are absent from guest declarations
+  process.exit(0);
+}
+`);
+  const options = { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext,
+    moduleResolution: ts.ModuleResolutionKind.Classic, strict: true, noEmit: true,
+    skipLibCheck: false, lib: ['lib.es2022.d.ts'], types: [] };
+  const program = ts.createProgram([fixture, path.resolve(first, 'packages/sdk/generated/crystal.d.ts'),
+    path.resolve(first, 'packages/contracts/generated/dtos.d.ts'), path.resolve('packages/contracts/src/json.ts')], options);
+  const diagnostics = ts.getPreEmitDiagnostics(program).map(value => ({ code: value.code,
+    file: value.file ? path.relative(process.cwd(), value.file.fileName) : null,
+    start: value.start, message: ts.flattenDiagnosticMessageText(value.messageText, '\n') }));
+  report.typeDiagnostics = diagnostics; save();
+  assert.deepEqual(diagnostics, [], 'strict semantic DTO/SDK/wire-guard check failed');
+  report.checks.push('strict semantic SDK positive and negative fixtures; no DOM or Node declarations');
+
+  const validatorFile = path.resolve(first, 'packages/contracts/generated/validators.mjs');
+  const validatorSource = readFileSync(validatorFile, 'utf8');
+  const ast = ts.createSourceFile('validators.mjs', validatorSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
+  assert.deepEqual(ast.parseDiagnostics, []);
+  function inspect(node) {
+    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node) && node.moduleSpecifier)
+      assert.fail('standalone validators must bundle runtime helpers without external imports');
+    if (ts.isCallExpression(node) || ts.isNewExpression(node)) {
+      assert.ok(node.expression.kind !== ts.SyntaxKind.ImportKeyword, 'runtime import forbidden');
+      if (ts.isIdentifier(node.expression)) assert.ok(!['require', 'eval', 'Function', 'fetch'].includes(node.expression.text), 'runtime code/data loading forbidden');
+    }
+    ts.forEachChild(node, inspect);
+  }
+  inspect(ast);
+  const originalFunction = globalThis.Function, originalEval = globalThis.eval;
+  let validators;
+  try {
+    globalThis.Function = function () { throw new Error('Dynamic Function forbidden during standalone validation'); };
+    globalThis.eval = function () { throw new Error('Dynamic eval forbidden during standalone validation'); };
+    validators = await import(pathToFileURL(validatorFile).href);
+    const h = 'a'.repeat(64);
+    const cases = [
+      ['SourceSnapshot', { documentId: 'document:fixture', revision: 0, source: '', hash: h }, true],
+      ['SourceSnapshot', { documentId: 'document:fixture', revision: -1, source: '', hash: h }, false],
+      ['RandomArguments', [], true], ['RandomArguments', [1], false],
+      ['UnavailableArguments', [], false], ['UnavailableResult', null, false],
+      ['UnknownNumber', { status: 'unknown', reasons: ['No evidence'] }, true],
+      ['UnknownNumber', { status: 'unknown', value: 0 }, false],
+      ['JsonValue', Infinity, false], ['DecimalString', '123.4500', true], ['DecimalString', 123.45, false]
+    ];
+    for (const [name, value, expected] of cases) {
+      const validate = validators['validate' + name];
+      assert.equal(typeof validate, 'function', name + ' validator export absent');
+      assert.equal(validate(value), expected, name + ' standalone result');
+    }
+    report.standaloneCases = cases.length;
+  } finally { globalThis.Function = originalFunction; globalThis.eval = originalEval; }
+  report.checks.push('standalone ESM imports and validates with Function/eval disabled and no external imports');
+
+  if (mode === 'check') {
+    run(['scripts/generate-contracts.mjs', '--check']);
+    const target = 'packages/sdk/generated/crystal.d.ts', before = readFileSync(target);
+    try {
+      writeFileSync(target, Buffer.concat([before, Buffer.from('\n// intentional hosted stale-output fixture\n')]));
+      const stale = spawnSync(process.execPath, ['scripts/generate-contracts.mjs', '--check'], { encoding: 'utf8', timeout: 120000, maxBuffer: 1024 * 1024 });
+      assert.ok(stale.status !== null && stale.status !== 0, 'stale SDK declaration was accepted');
+      report.staleDetection = { exitCode: stale.status, detected: true };
+    } finally { writeFileSync(target, before); }
+    report.checks.push('committed outputs match; deliberate stale declaration fails and is restored');
+  }
+  for (const name of inventory) {
+    const target = path.join(out, 'source', name); mkdirSync(path.dirname(target), { recursive: true });
+    copyFileSync(path.join(first, name), target);
+  }
+  report.state = 'succeeded'; report.finishedAt = new Date().toISOString(); save();
+} catch (error) {
+  report.state = 'failed'; report.failure = { message: error.message, stack: error.stack,
+    stdout: String(error.stdout ?? '').slice(0, 16384), stderr: String(error.stderr ?? '').slice(0, 16384) }; save();
+  console.error(error); process.exitCode = 1;
+}
