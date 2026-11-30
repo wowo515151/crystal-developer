@@ -53,6 +53,13 @@ export function checkOutputs(outputRoot, files) {
   assert.deepEqual(stale, [], 'stale generated contracts; regenerate on the approved hosted runner');
 }
 
+/** The reviewed JSON baseline must match before materializing or checking generated code. */
+export function assertManifestMatches(outputRoot, files) {
+  const name = 'packages/contracts/generated/manifest.json', target = path.join(outputRoot, name);
+  assert.ok(existsSync(target) && readFileSync(target, 'utf8') === files[name],
+    'missing or stale generated manifest baseline; use --out DIR on the approved hosted runner for a reviewed JSON manifest proposal');
+}
+
 function loadInputs() {
   const directory = 'packages/contracts/schemas/v1';
   const inputs = {}, schemas = [];
@@ -229,12 +236,16 @@ async function main() {
     console.log('Hosted only: node scripts/generate-contracts.mjs [--out DIR | --check]'); return;
   }
   assert.ok(args.length === 0 || args.length === 1 && args[0] === '--check' || args.length === 2 && args[0] === '--out', 'unknown generator arguments');
+  const proposalRoot = args[0] === '--out' ? path.resolve(root, args[1]) : undefined;
+  if (proposalRoot) assert.ok(proposalRoot.startsWith(path.resolve(root) + path.sep), 'proposal output must be a subdirectory of the repository');
   const files = await generate();
+  if (!proposalRoot) assertManifestMatches(root, files);
   if (args[0] === '--check') checkOutputs(root, files);
   else {
-    const destination = args[0] === '--out' ? path.resolve(root, args[1]) : root;
-    assert.ok(destination === path.resolve(root) || destination.startsWith(path.resolve(root) + path.sep), 'output must stay inside repository');
+    const destination = proposalRoot ?? root;
     for (const [relative, source] of Object.entries(files)) {
+      // Default materialization never adopts or overwrites the reviewed baseline.
+      if (!proposalRoot && relative === 'packages/contracts/generated/manifest.json') continue;
       const target = path.join(destination, relative); mkdirSync(path.dirname(target), { recursive: true }); writeFileSync(target, source);
     }
   }

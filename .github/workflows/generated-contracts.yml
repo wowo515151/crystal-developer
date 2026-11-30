@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Return source proposal or verify committed generated outputs
+        description: Return JSON hash baseline proposal or verify materialized outputs
         required: true
         default: check
         type: choice
@@ -43,11 +43,13 @@ jobs:
         run: node scripts/check-contracts.mjs
       - name: Generate and verify trusted contract source
         run: node scripts/check-generated-contracts.mjs
-      - name: Retain source proposal and evidence only
+      - name: Retain JSON baseline and evidence only
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: generated-contract-evidence
-          path: generated-contract-evidence/
+          path: |
+            generated-contract-evidence/report.json
+            generated-contract-evidence/manifest.json
           if-no-files-found: error
           retention-days: 14

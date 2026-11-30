@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { assertRegistryCompatible, checkOutputs } from './generate-contracts.mjs';
+import { assertManifestMatches, assertRegistryCompatible, checkOutputs } from './generate-contracts.mjs';
 
 const method = { name: 'materials.get', surface: 'sdk', parameterStyle: 'tuple', execution: 'async',
   contractStatus: 'defined', requestSchema: 'urn:request', responseSchema: 'urn:response',
@@ -39,6 +39,24 @@ test('stale, missing and extra generated outputs fail comparison', () => {
     writeFileSync(path.join(root, name), expected[name]);
     writeFileSync(path.join(root, 'packages/sdk/generated/extra.d.ts'), '');
     assert.throws(() => checkOutputs(root, expected), /stale/);
+  } finally {
+    const target = path.resolve(root), prefix = path.resolve(os.tmpdir()) + path.sep;
+    assert.ok(target.startsWith(prefix) && path.basename(target).startsWith('crystal-generated-check-'));
+    rmSync(target, { recursive: true });
+  }
+});
+
+test('materialization cannot silently replace a missing or stale hash baseline', () => {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'crystal-generated-check-'));
+  const name = 'packages/contracts/generated/manifest.json';
+  const expected = { [name]: '{"synthetic":true}\n' };
+  try {
+    assert.throws(() => assertManifestMatches(root, expected), /baseline|manifest/);
+    mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
+    writeFileSync(path.join(root, name), expected[name]); assertManifestMatches(root, expected);
+    writeFileSync(path.join(root, name), '{"synthetic":false}\n');
+    assert.throws(() => assertManifestMatches(root, expected), /baseline|manifest/);
+    assert.equal(readFileSync(path.join(root, name), 'utf8'), '{"synthetic":false}\n');
   } finally {
     const target = path.resolve(root), prefix = path.resolve(os.tmpdir()) + path.sep;
     assert.ok(target.startsWith(prefix) && path.basename(target).startsWith('crystal-generated-check-'));

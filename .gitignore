@@ -22,3 +22,8 @@ contracts-evidence/
 generated-contract-evidence/
 .generated-contract-first/
 .generated-contract-second/
+.contract-generation/
+packages/contracts/generated/dtos.d.ts
+packages/contracts/generated/validators.mjs
+packages/contracts/generated/validators.d.mts
+packages/sdk/generated/crystal.d.ts

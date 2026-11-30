@@ -10,16 +10,31 @@ Run on that runner after the lockfile-controlled install:
 ```sh
 node scripts/generate-contracts.mjs --out .generated-contract-first
 node scripts/generate-contracts.mjs --out .generated-contract-second
+node scripts/generate-contracts.mjs
 node scripts/generate-contracts.mjs --check
 ```
 
-`--out` creates a source mirror under the supplied repository directory. With no
-arguments, generation writes the canonical output paths. `--check` compares every
-expected file and rejects stale or unexpected files in the generated directories.
-It never updates the canonical outputs. The hosted checker compares two complete
-generations, checks strict TypeScript semantics, tests standalone validators with
-dynamic compilation disabled, and emits a bounded inert source proposal for review.
-Source proposals need separate exact-byte digest verification before adoption.
+`--out` creates a candidate mirror in a repository subdirectory, including the JSON
+manifest. Generated code stays on the hosted runner. Only the JSON manifest is
+reviewed and committed locally; generated declarations and bundled validator code
+are materialized and shipped by Actions. Schemas, generator source and exact tool
+locks remain in Git.
+
+With no arguments, generation first requires its fresh manifest to match the
+committed baseline byte for byte, including source and output hashes. Only then
+does it materialize the four code/declaration files. It never overwrites the JSON
+baseline. A missing or stale baseline fails and directs the operator to a separate
+`--out` proposal. Thus changed sources require a reviewed manifest update before
+ordinary builds can materialize their outputs.
+
+`--check` first verifies the exact baseline and registry compatibility, then
+compares the materialized output files and rejects stale or unexpected files in
+the generated directories. It never updates canonical outputs. The hosted checker
+compares two complete generations, checks strict TypeScript semantics, tests
+standalone validators with dynamic compilation disabled, and returns a bounded
+report plus JSON manifest for review. Code artifacts are not downloaded for local
+inspection. Manifest proposals require separate source identity and exact-byte
+digest verification before adoption.
 
 The five generated files are:
 
