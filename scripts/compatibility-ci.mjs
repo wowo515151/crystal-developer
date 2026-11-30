@@ -61,6 +61,7 @@ function serve(request, response) {
   } catch { response.writeHead(400); response.end('bad request'); }
 }
 const fixtures = [
+  { id: 'empty-file', source: '', valid: true },
   { id: 'valid-async', source: 'export default async function main(): Promise<number> { const values: number[] = [20, 22]; return values.reduce((a, b) => a + b, 0); }', valid: true },
   { id: 'strict-type-error', source: 'export default async function main(): Promise<number> { const value: number = "wrong"; return value; }', code: 2322 },
   { id: 'syntax-error', source: 'export default async function main(: Promise<number> { return 42; }', syntax: true },

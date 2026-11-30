@@ -71,8 +71,15 @@ Cl1 Cl 0.5 0.5 0.5
   await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
   const atoms = viewer.selectedAtoms({}).length;
   const canvases = [...container.querySelectorAll('canvas')];
-  const webgl = canvases.some(canvas => Boolean(canvas.getContext('webgl2') || canvas.getContext('webgl') || canvas.getContext('experimental-webgl')));
+  // Pinned 3dmol3 uses OffscreenCanvas WebGL plus a visible bitmaprenderer.
+  // Use its public renderer accessor rather than probing the presentation canvas.
+  const gl = viewer.getRenderer().getContext();
+  const webgl = Boolean(gl && !gl.isContextLost() &&
+    ((typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext) ||
+     (typeof WebGLRenderingContext !== 'undefined' && gl instanceof WebGLRenderingContext)));
   api.renderDiagnostics = { atoms, webgl, canvasCount: canvases.length,
+    contextVersion: webgl ? gl.getParameter(gl.VERSION) : null,
+    offscreen: typeof OffscreenCanvas !== 'undefined' && gl?.canvas instanceof OffscreenCanvas,
     canvases: canvases.map(canvas => ({ width: canvas.width, height: canvas.height })) };
   if (atoms !== 2 || !webgl) throw new Error('Synthetic two-site CIF rendering mismatch: ' + JSON.stringify(api.renderDiagnostics));
   return { atoms, webgl };

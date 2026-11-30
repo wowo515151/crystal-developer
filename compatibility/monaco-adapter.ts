@@ -31,11 +31,12 @@ export async function createAdapter(): Promise<Adapter> {
       await new Promise(resolve => setTimeout(resolve, 25));
     }
   }
+  const workerFactory = getWorker;
   return {
     compilerVersion: typescriptVersion,
     async compile(source) {
       model.setValue(source);
-      const worker = await getWorker(uri);
+      const worker = await workerFactory(uri);
       const syntax = await worker.getSyntacticDiagnostics(uri.toString());
       const semantic = await worker.getSemanticDiagnostics(uri.toString());
       const emit = await worker.getEmitOutput(uri.toString());

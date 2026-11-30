@@ -252,7 +252,7 @@ async function hookFixture() {
   const result = execute('fixture-strict-denial', 'npm', ['ci', '--ignore-scripts=false', '--strict-allow-scripts', '--offline', '--no-audit', '--no-fund'], { cwd: consumer, env });
   assert.notEqual(result.status, 0, 'unapproved hook was accepted');
   assert.ok(!existsSync(marker), 'unapproved hook executed');
-  assert.match((result.stdout ?? '') + (result.stderr ?? ''), /allowScripts|unapproved|not approved|install.script/i, 'failure did not identify script policy');
+  assert.match((result.stdout ?? '') + (result.stderr ?? ''), /\bESTRICTALLOWSCRIPTS\b/, 'failure was not the pinned npm strict-script policy rejection');
   return { denied: true, markerAbsent: true, exitCode: result.status, scope: 'safe first-party package fixture only; all acquisition hooks remained disabled' };
 }
 async function main(command) {
