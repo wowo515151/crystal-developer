@@ -11,6 +11,32 @@ const safeRelative = value => typeof value === 'string' && value.length > 0 &&
   !value.includes('\\') && !path.posix.isAbsolute(value) &&
   value.split('/').every(part => part && part !== '.' && part !== '..' && !part.startsWith('.'));
 
+export function assertNoRootExtensions(root, env = process.env) {
+  for (const name of ['.npm-extension.mjs', '.npm-extension.cjs', '.npm-extension.js']) {
+    let stat;
+    try { stat = lstatSync(path.join(root, name)); }
+    catch (error) { if (error.code !== 'ENOENT') throw error; }
+    assert.ok(!stat, 'npm root extension files are forbidden: ' + name);
+  }
+  for (const key of Object.keys(env)) {
+    assert.notEqual(key.toLowerCase().replaceAll('-', '_'), 'npm_config_extension_file',
+      'npm extension-file environment settings are forbidden');
+  }
+  const npmrc = path.join(root, '.npmrc');
+  let stat;
+  try { stat = lstatSync(npmrc); }
+  catch (error) { if (error.code !== 'ENOENT') throw error; }
+  if (!stat) return;
+  assert.ok(stat.isFile() && !stat.isSymbolicLink() && stat.size <= 1024 * 1024,
+    '.npmrc must be a bounded ordinary file');
+  for (const line of readFileSync(npmrc, 'utf8').split(/\r?\n/)) {
+    const text = line.trim();
+    if (!text || text.startsWith('#') || text.startsWith(';')) continue;
+    const key = text.split('=', 1)[0].replace(/['"\[\]\s]/g, '').toLowerCase().replaceAll('_', '-');
+    assert.notEqual(key, 'extension-file', 'npm extension-file project settings are forbidden');
+  }
+}
+
 export function validateManifest(manifest) {
   assert.equal(manifest.license, 'MIT', 'first-party license must be MIT');
   for (const field of ['dependencies', 'devDependencies', 'optionalDependencies']) {
@@ -98,6 +124,8 @@ export function snapshotManifests(root) {
 
 function run(command) {
   const root = process.cwd();
+  assertNoRootExtensions(root);
+  if (command === 'guard') return;
   const manifest = validateManifest(JSON.parse(readFileSync('package.json', 'utf8')));
   mkdirSync('.bootstrap', { recursive: true });
   if (command === 'preflight') {
@@ -120,7 +148,7 @@ function run(command) {
     workflowRunId: process.env.GITHUB_RUN_ID, workflowRunAttempt: process.env.GITHUB_RUN_ATTEMPT,
     runner: { osLabel: 'ubuntu-24.04', imageOS: process.env.ImageOS, imageVersion: process.env.ImageVersion, architecture: process.arch },
     toolchain: { node: process.version, npm: '11.19.1' },
-    acquisitionPolicy: { scripts: 'disabled', extensions: 'disabled', registry: 'https://registry.npmjs.org', execution: 'lock-only-no-import-build' },
+    acquisitionPolicy: { scripts: 'disabled', rootExtensions: 'first-party-file-config-env-absence-guard', registry: 'https://registry.npmjs.org', execution: 'lock-only-no-import-build' },
     sourceManifestHashes: snapshots, lockSHA256: hash(lockBytes), inventory
   };
   writeFileSync('.bootstrap/proposal.json', JSON.stringify(proposal, null, 2) + '\n');

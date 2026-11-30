@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { validateManifest, validateLock, snapshotManifests } from './bootstrap-policy.mjs';
+import { validateManifest, validateLock, snapshotManifests, assertNoRootExtensions } from './bootstrap-policy.mjs';
 
 const manifest = () => ({
   name: '@crystal/workspace', version: '0.1.0', private: true, license: 'MIT',
@@ -17,6 +17,31 @@ const lock = () => ({
       version: '5.9.3', resolved: 'https://registry.npmjs.org/typescript/-/typescript-5.9.3.tgz',
       integrity: `sha512-${Buffer.alloc(64, 0x41).toString('base64')}`, license: 'Apache-2.0'
     }
+  }
+});
+
+test('root extension guard permits absence and refuses files, environment overrides and project settings', () => {
+  const base = mkdtempSync(path.join(tmpdir(), 'crystal-extension-guard-'));
+  try {
+    assertNoRootExtensions(base, {});
+    writeFileSync(path.join(base, '.npmrc'), '# extension-file=comment-only\n; extension-file=also-comment\nignore-scripts=true\n');
+    assertNoRootExtensions(base, {});
+    for (const filename of ['.npm-extension.mjs', '.npm-extension.cjs', '.npm-extension.js']) {
+      const target = path.join(base, filename);
+      writeFileSync(target, 'synthetic fixture text; never executed');
+      assert.throws(() => assertNoRootExtensions(base, {}), /root extension files/);
+      rmSync(target);
+    }
+    for (const key of ['NPM_CONFIG_EXTENSION_FILE', 'npm_config_extension_file', 'NpM_ConFig_ExTension_File', 'npm_config_extension-file']) {
+      assert.throws(() => assertNoRootExtensions(base, { [key]: '' }), /environment settings/);
+    }
+    for (const key of ['extension-file', 'EXTENSION-FILE', 'extension_file', '"extension-file"', 'extension-file[]', '"extension-file[]"']) {
+      writeFileSync(path.join(base, '.npmrc'), key + '=\n');
+      assert.throws(() => assertNoRootExtensions(base, {}), /project settings/);
+    }
+  } finally {
+    assert.ok(base.startsWith(path.join(tmpdir(), 'crystal-extension-guard-')));
+    rmSync(base, { recursive: true, force: true });
   }
 });
 

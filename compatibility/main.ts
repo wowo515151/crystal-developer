@@ -5,6 +5,7 @@ const api = {
   ready: false,
   compilerVersion: '',
   error: undefined as string | undefined,
+  renderDiagnostics: undefined as unknown,
   compile: async (_source: string): Promise<any> => { throw new Error('Compiler not ready'); },
   quickjs,
   crystal
@@ -71,6 +72,8 @@ Cl1 Cl 0.5 0.5 0.5
   const atoms = viewer.selectedAtoms({}).length;
   const canvases = [...container.querySelectorAll('canvas')];
   const webgl = canvases.some(canvas => Boolean(canvas.getContext('webgl2') || canvas.getContext('webgl') || canvas.getContext('experimental-webgl')));
-  if (atoms !== 2 || !webgl) throw new Error('Synthetic two-site CIF did not render in actual WebGL');
+  api.renderDiagnostics = { atoms, webgl, canvasCount: canvases.length,
+    canvases: canvases.map(canvas => ({ width: canvas.width, height: canvas.height })) };
+  if (atoms !== 2 || !webgl) throw new Error('Synthetic two-site CIF rendering mismatch: ' + JSON.stringify(api.renderDiagnostics));
   return { atoms, webgl };
 }

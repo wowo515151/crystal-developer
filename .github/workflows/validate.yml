@@ -14,7 +14,6 @@ jobs:
       contents: read
     env:
       NPM_CONFIG_IGNORE_SCRIPTS: 'true'
-      NPM_CONFIG_IGNORE_EXTENSION: 'true'
       NPM_CONFIG_AUDIT: 'false'
       NPM_CONFIG_FUND: 'false'
     steps:
@@ -31,22 +30,32 @@ jobs:
       - name: Check first-party acquisition and workflow policies
         run: node --test scripts/bootstrap-policy.test.mjs scripts/workflow-policy.test.mjs
       - name: Install only the committed lock with hooks disabled
-        run: npm ci --ignore-scripts --ignore-extension --no-audit --no-fund
+        run: |
+          node scripts/bootstrap-policy.mjs guard
+          npm ci --ignore-scripts --no-audit --no-fund
       - name: Generate and typecheck
         run: |
+          node scripts/bootstrap-policy.mjs guard
           npm run generate
           git diff --exit-code
+          node scripts/bootstrap-policy.mjs guard
           npm run typecheck
       - name: Verify R0 application and runtime boundaries
         run: |
+          node scripts/bootstrap-policy.mjs guard
           npm run test:core
+          node scripts/bootstrap-policy.mjs guard
           npm run test:runtime
+          node scripts/bootstrap-policy.mjs guard
           npm run test:examples
       - name: Provision pinned browser dependencies only on hosted runner
         run: node node_modules/playwright/cli.js install --with-deps chromium
       - name: Verify browser integration and build diagnostic artifact
         run: |
+          node scripts/bootstrap-policy.mjs guard
           npm run test:browser
+          node scripts/bootstrap-policy.mjs guard
           npm run build
+          node scripts/bootstrap-policy.mjs guard
           npm run check:bundles
       # PR artifacts are diagnostic only; there is deliberately no Pages upload/deploy.

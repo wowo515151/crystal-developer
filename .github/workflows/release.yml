@@ -22,7 +22,6 @@ jobs:
       evidence_artifact_digest: ${{ steps.evidence.outputs.artifact-digest }}
     env:
       NPM_CONFIG_IGNORE_SCRIPTS: 'true'
-      NPM_CONFIG_IGNORE_EXTENSION: 'true'
       NPM_CONFIG_AUDIT: 'false'
       NPM_CONFIG_FUND: 'false'
       RELEASE_SOURCE_COMMIT: ${{ github.sha }}
@@ -43,26 +42,39 @@ jobs:
       - name: Check first-party acquisition and workflow policies
         run: node --test scripts/bootstrap-policy.test.mjs scripts/workflow-policy.test.mjs
       - name: Install only the committed lock with hooks disabled
-        run: npm ci --ignore-scripts --ignore-extension --no-audit --no-fund
+        run: |
+          node scripts/bootstrap-policy.mjs guard
+          npm ci --ignore-scripts --no-audit --no-fund
       - name: Generate and check reproducible outputs
         run: |
+          node scripts/bootstrap-policy.mjs guard
           npm run generate
           git diff --exit-code
+          node scripts/bootstrap-policy.mjs guard
           npm run typecheck
       - name: Execute R0 runtime integration validation
         run: |
+          node scripts/bootstrap-policy.mjs guard
           npm run test:core
+          node scripts/bootstrap-policy.mjs guard
           npm run test:runtime
+          node scripts/bootstrap-policy.mjs guard
           npm run test:examples
       - name: Provision pinned browser engines on hosted runner
         run: node node_modules/playwright/cli.js install --with-deps chromium firefox webkit
       - name: Execute artifact browser tests
-        run: npm run test:browser
+        run: |
+          node scripts/bootstrap-policy.mjs guard
+          npm run test:browser
       - name: Build one release artifact and validate its inventory
         run: |
+          node scripts/bootstrap-policy.mjs guard
           npm run build
+          node scripts/bootstrap-policy.mjs guard
           npm run check:bundles
+          node scripts/bootstrap-policy.mjs guard
           npm run release:verify
+          node scripts/bootstrap-policy.mjs guard
           npm run report:autonomy
       - name: Retain exact tested build and scientific evidence
         id: evidence
@@ -121,7 +133,6 @@ jobs:
       contents: read
     env:
       NPM_CONFIG_IGNORE_SCRIPTS: 'true'
-      NPM_CONFIG_IGNORE_EXTENSION: 'true'
       NPM_CONFIG_AUDIT: 'false'
       NPM_CONFIG_FUND: 'false'
       PAGES_URL: ${{ needs.deploy.outputs.page_url }}
@@ -144,11 +155,15 @@ jobs:
       - name: Require actual deployed-site verifier
         run: node scripts/workflow-readiness.mjs deployed
       - name: Install committed browser test dependencies without hooks
-        run: npm ci --ignore-scripts --ignore-extension --no-audit --no-fund
+        run: |
+          node scripts/bootstrap-policy.mjs guard
+          npm ci --ignore-scripts --no-audit --no-fund
       - name: Provision pinned browser engines on hosted runner
         run: node node_modules/playwright/cli.js install --with-deps chromium firefox webkit
       - name: Verify actual Pages URL, identity and browser behavior
-        run: npm run test:deployed
+        run: |
+          node scripts/bootstrap-policy.mjs guard
+          npm run test:deployed
       - name: Retain deployed verification evidence
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:

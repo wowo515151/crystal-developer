@@ -29,10 +29,11 @@ jobs:
       - name: Resolve lock only, with no lifecycle hooks
         env:
           NPM_CONFIG_IGNORE_SCRIPTS: 'true'
-          NPM_CONFIG_IGNORE_EXTENSION: 'true'
           NPM_CONFIG_AUDIT: 'false'
           NPM_CONFIG_FUND: 'false'
-        run: npm install --package-lock-only --ignore-scripts --ignore-extension --no-audit --no-fund
+        run: |
+          node scripts/bootstrap-policy.mjs guard
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
       - name: Verify and inventory proposed lock as data
         run: node scripts/bootstrap-policy.mjs inventory
       - name: Retain source-only proposal

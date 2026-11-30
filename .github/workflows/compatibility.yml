@@ -17,7 +17,6 @@ jobs:
       contents: read
     env:
       NPM_CONFIG_IGNORE_SCRIPTS: 'true'
-      NPM_CONFIG_IGNORE_EXTENSION: 'true'
       NPM_CONFIG_AUDIT: 'false'
       NPM_CONFIG_FUND: 'false'
     steps:

@@ -2,7 +2,7 @@
   "schema": 1,
   "default": "deny",
   "acquisitionMode": "ignore-scripts",
-  "rootExtensions": "disabled",
+  "rootExtensions": "first-party-file-config-env-absence-guard",
   "explicitSetupCommands": [],
   "reviewedHooks": [
     {
@@ -22,5 +22,5 @@
     "https://docs.npmjs.com/cli/v11/commands/npm-install-scripts/",
     "https://docs.npmjs.com/cli/v11/using-npm/config/"
   ],
-  "limitations": "ignore-scripts overrides selective approvals; explicit npm run/import/build still executes code. Strict native policy must be tested against pinned npm; do not rely only on current-version documentation."
+  "limitations": "Pinned npm11.19.1 does not recognize ignore-extension, so no unsupported flag is relied on. First-party guard refuses default extension files and any extension-file project/environment setting before npm. ignore-scripts overrides selective approvals; imports/build/explicitcommands execute only on hosted runners. Actual unapprovedhook denial passed in run46531216114."
 }

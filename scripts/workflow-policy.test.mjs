@@ -22,6 +22,11 @@ test('every workflow gates executable jobs on the standing hosted authorization'
       assert.match(pin, /^[a-f0-9]{40}$/, 'mutable action pin');
     }
     assert.doesNotMatch(text, /secrets\.|secrets: inherit|--if-present|\|\|\s*true|continue-on-error: true/);
+    assert.doesNotMatch(text, /--ignore-extension|NPM_CONFIG_IGNORE_EXTENSION/);
+    const lines = text.split('\n');
+    for (let index = 0; index < lines.length; index++) {
+      if (lines[index].trimStart().startsWith('npm ')) assert.equal(lines[index - 1].trim(), 'node scripts/bootstrap-policy.mjs guard', 'npm command lacks preceding root extension guard');
+    }
     const checkouts = text.split(/uses: actions\/checkout@/).slice(1);
     for (const checkout of checkouts) assert.match(checkout.split(/\n      - /)[0], /persist-credentials: false/);
   }
@@ -36,7 +41,7 @@ test('ordinary PR validation has no write/deploy permissions and no event-data s
   assert.doesNotMatch(validate, /(?:contents|pages|id-token|actions|pull-requests): write/);
   assert.doesNotMatch(validate, /actions\/(?:deploy-pages|upload-pages-artifact)|environment:/);
   assert.doesNotMatch(validate, /run:.*\$\{\{|\$\{\{\s*github\.event\./);
-  assert.match(validate, /npm ci --ignore-scripts --ignore-extension/);
+  assert.match(validate, /npm ci --ignore-scripts/);
 });
 
 test('trusted build is manual default-branch only, bounded, read-only and contains required checks', () => {
@@ -51,7 +56,7 @@ test('trusted build is manual default-branch only, bounded, read-only and contai
   assert.doesNotMatch(build, /(?:contents|pages|id-token|actions|pull-requests): write|environment:/);
   for (const script of requiredScripts.release) assert.ok(build.includes('npm run ' + script), script + ' not run');
   assert.match(build, /git diff --exit-code/);
-  assert.match(build, /npm ci --ignore-scripts --ignore-extension/);
+  assert.match(build, /npm ci --ignore-scripts/);
 });
 
 test('Pages deploy consumes the current successful trusted run and executes no project code', () => {

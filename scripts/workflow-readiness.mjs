@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validateManifest, validateLock } from './bootstrap-policy.mjs';
+import { validateManifest, validateLock, assertNoRootExtensions } from './bootstrap-policy.mjs';
 
 export const requiredScripts = Object.freeze({
   validation: ['generate', 'typecheck', 'test:core', 'test:runtime', 'test:examples', 'test:browser', 'build', 'check:bundles'],
@@ -28,6 +28,7 @@ export function assertImplementedScripts(manifest, profile) {
 }
 
 function run(profile) {
+  assertNoRootExtensions(process.cwd());
   assert.equal(process.version, 'v24.22.3', 'pinned Node release required');
   const npm = execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['--version'], { encoding: 'utf8' }).trim();
   assert.equal(npm, '11.19.1', 'pinned npm release required');

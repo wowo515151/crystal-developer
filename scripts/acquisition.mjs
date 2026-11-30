@@ -4,7 +4,7 @@ import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSy
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validateManifest, validateLock } from './bootstrap-policy.mjs';
+import { validateManifest, validateLock, assertNoRootExtensions } from './bootstrap-policy.mjs';
 
 const sha256 = value => createHash('sha256').update(value).digest('hex');
 const out = 'acquisition-evidence';
@@ -146,6 +146,10 @@ function browserPackageMetadata() {
 }
 
 function execute(label, program, args, options = {}) {
+  if (program === 'npm') {
+    assertNoRootExtensions(process.cwd(), options.env ?? process.env);
+    if (options.cwd) assertNoRootExtensions(options.cwd, options.env ?? process.env);
+  }
   const data = report();
   data.attempts.push({ label, startedAt: new Date().toISOString(), command: [program, ...args], state: 'running' });
   writeReport(data);
@@ -238,14 +242,14 @@ async function hookFixture() {
   mkdirSync(dependency, { recursive: true }); mkdirSync(consumer, { recursive: true });
   writeFileSync(path.join(dependency, 'package.json'), JSON.stringify({ name: 'crystal-unapproved-hook-fixture', version: '1.0.0', license: 'MIT', scripts: { install: 'node marker.cjs' } }));
   writeFileSync(path.join(dependency, 'marker.cjs'), "require('node:fs').writeFileSync(process.env.CRYSTAL_HOOK_MARKER, 'unexpected execution');\n");
-  success(execute('fixture-pack-first-party', 'npm', ['pack', '--ignore-scripts', '--ignore-extension', '--offline', '--no-audit', '--no-fund'], { cwd: dependency }), 'fixture pack');
+  success(execute('fixture-pack-first-party', 'npm', ['pack', '--ignore-scripts', '--offline', '--no-audit', '--no-fund'], { cwd: dependency }), 'fixture pack');
   writeFileSync(path.join(consumer, 'package.json'), JSON.stringify({ name: 'crystal-hook-policy-fixture', version: '1.0.0', private: true, license: 'MIT', allowScripts: {}, dependencies: { 'crystal-unapproved-hook-fixture': 'file:../package/crystal-unapproved-hook-fixture-1.0.0.tgz' } }));
-  writeFileSync(path.join(consumer, '.npmrc'), 'strict-allow-scripts=true\nignore-extension=true\naudit=false\nfund=false\n');
-  success(execute('fixture-lock-first-party', 'npm', ['install', '--package-lock-only', '--ignore-scripts', '--ignore-extension', '--offline', '--no-audit', '--no-fund'], { cwd: consumer }), 'fixture lock');
+  writeFileSync(path.join(consumer, '.npmrc'), 'strict-allow-scripts=true\naudit=false\nfund=false\n');
+  success(execute('fixture-lock-first-party', 'npm', ['install', '--package-lock-only', '--ignore-scripts', '--offline', '--no-audit', '--no-fund'], { cwd: consumer }), 'fixture lock');
   const marker = path.join(base, 'hook-ran.txt');
   const env = { ...process.env, NPM_CONFIG_IGNORE_SCRIPTS: 'false', NPM_CONFIG_STRICT_ALLOW_SCRIPTS: 'true', CRYSTAL_HOOK_MARKER: marker };
   delete env.NPM_CONFIG_ALLOW_SCRIPTS;
-  const result = execute('fixture-strict-denial', 'npm', ['ci', '--ignore-scripts=false', '--strict-allow-scripts', '--ignore-extension', '--offline', '--no-audit', '--no-fund'], { cwd: consumer, env });
+  const result = execute('fixture-strict-denial', 'npm', ['ci', '--ignore-scripts=false', '--strict-allow-scripts', '--offline', '--no-audit', '--no-fund'], { cwd: consumer, env });
   assert.notEqual(result.status, 0, 'unapproved hook was accepted');
   assert.ok(!existsSync(marker), 'unapproved hook executed');
   assert.match((result.stdout ?? '') + (result.stderr ?? ''), /allowScripts|unapproved|not approved|install.script/i, 'failure did not identify script policy');
@@ -253,6 +257,7 @@ async function hookFixture() {
 }
 async function main(command) {
   assertHostedEnvironment();
+  assertNoRootExtensions(process.cwd());
   if (command === 'preflight') {
     mkdirSync(out, { recursive: true });
     const data = {
@@ -279,7 +284,7 @@ async function main(command) {
     return;
   }
   unchangedInputs();
-  if (command === 'install') success(execute('clean-npm-ci', 'npm', ['ci', '--ignore-scripts', '--ignore-extension', '--no-audit', '--no-fund']), 'clean npm ci');
+  if (command === 'install') success(execute('clean-npm-ci', 'npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund']), 'clean npm ci');
   else if (command === 'verify') {
     const data = report();
     Object.assign(data, inventoryInstalled(json('package-lock.json'), process.cwd(), path.resolve(out), json('policy/license-sources.json').reviews));

@@ -55,6 +55,7 @@ test('acquisition workflow has bounded read-only hosted authority and report-onl
   assert.match(workflow, /contents: read/);
   assert.match(workflow, /persist-credentials: false/);
   assert.match(workflow, /NPM_CONFIG_IGNORE_SCRIPTS: 'true'/);
+  assert.doesNotMatch(workflow, /--ignore-extension|NPM_CONFIG_IGNORE_EXTENSION/);
   assert.match(workflow, /path: acquisition-evidence\//);
   assert.doesNotMatch(workflow, /(?:contents|pages|id-token|actions): write|self-hosted|secrets\.|pull_request_target|workflow_run:/);
   for (const [, pin] of workflow.matchAll(/uses: [^\s]+@([^\s]+)/g)) assert.match(pin, /^[a-f0-9]{40}$/);

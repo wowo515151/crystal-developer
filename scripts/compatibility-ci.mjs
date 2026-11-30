@@ -5,6 +5,7 @@ import { createServer } from 'node:http';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { assertHostedEnvironment } from './acquisition.mjs';
+import { assertNoRootExtensions } from './bootstrap-policy.mjs';
 
 const out = path.resolve('compatibility-evidence');
 const dist = path.resolve('.compatibility-dist');
@@ -14,7 +15,7 @@ const report = { schema: 1, kind: 'browser-library-compatibility', state: 'runni
   sourceRef: process.env.GITHUB_REF, workflowRunId: process.env.GITHUB_RUN_ID,
   workflowRunAttempt: process.env.GITHUB_RUN_ATTEMPT, startedAt: new Date().toISOString(),
   runner: { os: process.env.ImageOS, image: process.env.ImageVersion, environment: process.env.RUNNER_ENVIRONMENT },
-  commands: [], modes: {}, pageErrors: [], networkFailures: [], externalRequests: [], responses: [],
+  commands: [], modes: {}, modeFailures: [], consoleErrors: [], pageErrors: [], networkFailures: [], externalRequests: [], responses: [],
   scope: 'Synthetic production-bundle library integration on hosted Chromium at project subpath; not a deployed Pages release or scientific validation.'
 };
 const hash = value => createHash('sha256').update(value).digest('hex');
@@ -70,11 +71,13 @@ const diagnosticKey = value => JSON.stringify((value.diagnostics ?? []).map(item
 const normalizedJS = value => value ? value.replaceAll('\r\n', '\n') : null;
 let browser, server;
 try {
-  assertHostedEnvironment(); assert.equal(process.version, 'v24.22.3'); save();
+  assertHostedEnvironment(); assert.equal(process.version, 'v24.22.3');
+  assertNoRootExtensions(process.cwd());
+  report.extensionPolicy = 'root extension files and extension-file settings refused before npm'; save();
   command('pinned-npm', 'npm', ['--version']);
   report.lockSHA256 = hash(readFileSync('package-lock.json'));
   report.manifestSHA256 = hash(readFileSync('package.json')); save();
-  command('clean-acquisition', 'npm', ['ci', '--ignore-scripts', '--ignore-extension', '--no-audit', '--no-fund']);
+  command('clean-acquisition', 'npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund']);
   command('chromium-provisioning', 'node', ['node_modules/playwright/cli.js', 'install', '--with-deps', 'chromium']);
   const vite = await import('vite');
   await vite.build({ configFile: path.resolve('compatibility/vite.config.mjs') });
@@ -96,11 +99,15 @@ try {
       return route.continue();
     });
     const page = await context.newPage();
+    page.on('console', message => {
+      if (message.type() === 'error' && report.consoleErrors.length < 200) { report.consoleErrors.push({ mode, text: message.text().slice(0, 5000) }); save(); }
+    });
     page.on('pageerror', error => { report.pageErrors.push({ mode, message: error.message }); save(); });
     page.on('requestfailed', request => { report.networkFailures.push({ mode, url: request.url(), failure: request.failure() }); save(); });
     page.on('response', response => {
       if (response.url().startsWith('http://127.0.0.1:4173')) report.responses.push({ mode, url: response.url(), status: response.status(), contentType: response.headers()['content-type'] });
     });
+    try {
     await page.goto('http://127.0.0.1:4173' + base + '?mode=' + mode, { waitUntil: 'networkidle', timeout: 60000 });
     await page.waitForFunction(() => window.compatibilityProbe?.ready === true, null, { timeout: 60000 });
     const version = await page.evaluate(() => window.compatibilityProbe.compilerVersion);
@@ -123,13 +130,26 @@ try {
       }
     }
     observation.quickjs = await page.evaluate(() => window.compatibilityProbe.quickjs());
+    save();
     assert.equal(observation.quickjs.value, 42);
     assert.equal(observation.quickjs.variant, '@jitl/quickjs-wasmfile-release-sync');
     observation.crystal = await page.evaluate(() => window.compatibilityProbe.crystal());
     assert.ok(observation.crystal.webgl && observation.crystal.atoms > 0, 'actual crystal rendering unavailable');
-    await page.screenshot({ path: path.join(out, mode + '.png'), fullPage: true }); save();
-    await context.close();
+    } catch (error) {
+      report.modeFailures.push({ mode, message: error.message, stack: error.stack });
+      report.modes[mode] ??= {};
+      report.modes[mode].clientState = await page.evaluate(() => ({ ready: window.compatibilityProbe?.ready,
+        error: window.compatibilityProbe?.error, renderDiagnostics: window.compatibilityProbe?.renderDiagnostics,
+        status: document.querySelector('#status')?.textContent })).catch(error => ({ observationError: error.message }));
+      save();
+    } finally {
+      await page.screenshot({ path: path.join(out, mode + '.png'), fullPage: true }).catch(error => {
+        report.modeFailures.push({ mode, message: 'screenshot: ' + error.message });
+      });
+      save(); await context.close();
+    }
   }
+  assert.equal(report.modeFailures.length, 0, 'one or more browser modes failed; see retained per-mode diagnostics');
   for (const fixture of fixtures) {
     const left = report.modes.monaco.fixtures[fixture.id], right = report.modes.standalone.fixtures[fixture.id];
     assert.equal(diagnosticKey(left), diagnosticKey(right), fixture.id + ' diagnostic parity');

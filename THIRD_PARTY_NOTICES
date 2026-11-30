@@ -2,4 +2,4 @@ No third-party executable code is checked into source. package-lock.json pins th
 
 First-party code is MIT. Third-party code and data retain their individual terms. Runtime candidates include MIT, Apache-2.0, BSD-3-Clause and ISC components; pako retains both MIT and Zlib notices. DOMPurify offers an Apache-2.0 option. Build-only tools include MPL-2.0 Lightning CSS and Python/PSF-licensed tooling. This is not permission to ship an unreviewed runtime license.
 
-The next hosted acquisition report must retain actual installed LICENSE/NOTICE texts and hashes. The deployed application must expose a shipped-component inventory; this initial metadata does not replace those release obligations.
+Hosted acquisition run46531216114 retained841573bytes of actual installed license/notice texts, with individually verified hashes. The exact native binding license source mapping is recorded in policy/license-sources.json. The deployed application still requires its own shipped-component inventory; build-tool license retention does not replace those release obligations.
