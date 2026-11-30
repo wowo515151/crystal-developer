@@ -11,3 +11,4 @@ playwright-report/
 __pycache__/
 .runtime/
 reports/
+.bootstrap/

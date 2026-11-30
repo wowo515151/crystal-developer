@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "verifiedAt": "2026-11-30",
+  "strategy": "full-commit-sha",
+  "actions": [
+    {
+      "repository": "actions/checkout",
+      "tag": "v6",
+      "commit": "d23441a48e516b6c34aea4fa41551a30e30af803",
+      "runtime": "node24",
+      "source": "https://api.github.com/repos/actions/checkout/git/ref/tags/v6",
+      "transitiveActions": [],
+      "review": "Exact action.yml read as configuration: runs.using node24; main/post dist/index.js; no uses entries."
+    },
+    {
+      "repository": "actions/setup-node",
+      "tag": "v6",
+      "commit": "249970729cb0ef3589644e2896645e5dc5ba9c38",
+      "runtime": "node24",
+      "source": "https://api.github.com/repos/actions/setup-node/git/ref/tags/v6",
+      "transitiveActions": [],
+      "review": "Exact action.yml read as configuration: runs.using node24; main dist/setup/index.js; post dist/cache-save/index.js; no uses entries. Downloads pinned Node only on hosted runner."
+    },
+    {
+      "repository": "actions/upload-artifact",
+      "tag": "v6",
+      "commit": "b7c566a772e6b6bfb58ed0dc250532a479d7789f",
+      "runtime": "node24",
+      "source": "https://api.github.com/repos/actions/upload-artifact/git/ref/tags/v6",
+      "transitiveActions": [],
+      "review": "Exact action.yml read as configuration: runs.using node24; main dist/upload/index.js; no uses entries. Only two enumerated JSON files are uploaded."
+    }
+  ],
+  "limitations": "Git refs and exact action.yml runtime/no-uses declarations were verified as official JSON/configuration. Bundled internal npm dependencies are distinct from transitive GitHub actions; this is not a complete bundled-code audit. No invented actions.lock."
+}
