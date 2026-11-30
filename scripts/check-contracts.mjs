@@ -30,7 +30,8 @@ try {
     const bytes = readFileSync(path.join(folder, name)); const schema = JSON.parse(bytes);
     inspectJson(schema); assert.equal(schema.$schema, 'http://json-schema.org/draft-07/schema#');
     assert.ok(!schemaById.has(schema.$id)); schemaById.set(schema.$id, schema);
-    report.schemaHashes[name] = sha(bytes); ajv.addSchema(schema);
+    report.schemaHashes[name] = sha(bytes);
+    try { ajv.addSchema(schema); } catch (error) { throw new Error('Schema ' + name + ': ' + error.message, { cause: error }); }
   }
   for (const id of schemaById.keys()) assert.equal(typeof ajv.getSchema(id), 'function', 'schema did not compile: ' + id);
   report.schemasCompiled = files.length;
@@ -99,6 +100,8 @@ try {
   check('defined get material arguments', 'MaterialsGetArguments', [{ id: 'structure:fixture' }], true);
   check('arbitrary native callback argument refused', 'MaterialsGetArguments', [{ id: 'structure:fixture', callback: 'function(){}' }], false);
   check('extra positional argument refused', 'MaterialsGetArguments', [{ id: 'structure:fixture' }, 'extra'], false);
+  check('guest RNG accepts no arguments', 'RandomArguments', [], true);
+  check('guest RNG rejects arguments', 'RandomArguments', [1], false);
   check('small authored table', 'ViewTableArguments', [{ id: 'view:fixture', data: { rows: [{ sites: 2 }] } }], true);
   check('arbitrary raw row array not table contract', 'ViewTableArguments', [{ id: 'view:fixture', data: [{ sites: 2 }] }], false);
   for (const value of [NaN, Infinity, 1n, new Map(), { bad: undefined }]) {

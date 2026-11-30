@@ -3,9 +3,8 @@
   "$id": "urn:crystal:v1:RandomArguments",
   "title": "RandomArguments",
   "type": "array",
-  "items": [],
+  "items": false,
   "minItems": 0,
   "maxItems": 0,
-  "additionalItems": false,
   "description": "Use versioned seeded guest-local randomness. Positional SDK argument tuple."
 }
