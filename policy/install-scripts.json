@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "default": "deny",
+  "acquisitionMode": "ignore-scripts",
+  "rootExtensions": "disabled",
+  "explicitSetupCommands": [],
+  "reviewedHooks": [
+    {
+      "location": "node_modules/fsevents",
+      "version": "2.3.3",
+      "resolved": "https://registry.npmjs.org/fsevents/-/fsevents-2.3.3.tgz",
+      "integrity": "sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==",
+      "license": "MIT",
+      "hasInstallScript": true,
+      "dev": true,
+      "optional": true,
+      "decision": "denied",
+      "reason": "Optional macOS development watcher is unnecessary on the hosted Linux runner; no install hook approved."
+    }
+  ],
+  "sources": [
+    "https://docs.npmjs.com/cli/v11/commands/npm-install-scripts/",
+    "https://docs.npmjs.com/cli/v11/using-npm/config/"
+  ],
+  "limitations": "ignore-scripts overrides selective approvals; explicit npm run/import/build still executes code. Strict native policy must be tested against pinned npm; do not rely only on current-version documentation."
+}
