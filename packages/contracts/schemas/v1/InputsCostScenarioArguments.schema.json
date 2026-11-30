@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:InputsCostScenarioArguments",
+  "title": "InputsCostScenarioArguments",
+  "type": "array",
+  "items": [
+    {
+      "$ref": "urn:crystal:v1:Identifier"
+    }
+  ],
+  "minItems": 1,
+  "maxItems": 1,
+  "additionalItems": false,
+  "description": "Resolve a named scenario from the immutable run input snapshot. Positional SDK argument tuple."
+}

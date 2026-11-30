@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:Lattice",
+  "title": "Lattice",
+  "type": "object",
+  "properties": {
+    "vectors": {
+      "type": "array",
+      "items": [
+        {
+          "$ref": "urn:crystal:v1:Vec3"
+        },
+        {
+          "$ref": "urn:crystal:v1:Vec3"
+        },
+        {
+          "$ref": "urn:crystal:v1:Vec3"
+        }
+      ],
+      "minItems": 3,
+      "maxItems": 3,
+      "additionalItems": false
+    },
+    "unit": {
+      "const": "angstrom"
+    },
+    "convention": {
+      "const": "row_vectors"
+    }
+  },
+  "required": [
+    "vectors",
+    "unit",
+    "convention"
+  ],
+  "additionalProperties": false,
+  "description": "Rows are a,b,c Cartesian vectors in angstrom; r=f0*a+f1*b+f2*c. Core must additionally verify a nonsingular right-handed cell."
+}

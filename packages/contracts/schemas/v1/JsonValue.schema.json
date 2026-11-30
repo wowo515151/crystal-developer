@@ -1,0 +1,48 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:JsonValue",
+  "title": "JsonValue",
+  "anyOf": [
+    {
+      "type": "null"
+    },
+    {
+      "type": "boolean"
+    },
+    {
+      "type": "number"
+    },
+    {
+      "type": "string",
+      "minLength": 0,
+      "maxLength": 2097152
+    },
+    {
+      "type": "array",
+      "items": {
+        "$ref": "urn:crystal:v1:JsonValue"
+      },
+      "minItems": 0,
+      "maxItems": 10000
+    },
+    {
+      "type": "object",
+      "maxProperties": 1024,
+      "propertyNames": {
+        "type": "string",
+        "maxLength": 256,
+        "not": {
+          "enum": [
+            "__proto__",
+            "prototype",
+            "constructor"
+          ]
+        }
+      },
+      "additionalProperties": {
+        "$ref": "urn:crystal:v1:JsonValue"
+      }
+    }
+  ],
+  "description": "JSON only. The wire guard additionally enforces finite numbers, plain data, UTF-8 bytes, depth, nodes and cycles before recursive schema validation."
+}

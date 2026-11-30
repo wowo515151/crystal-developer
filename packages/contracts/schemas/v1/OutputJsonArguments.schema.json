@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:OutputJsonArguments",
+  "title": "OutputJsonArguments",
+  "type": "array",
+  "items": [
+    {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "value": {
+          "$ref": "urn:crystal:v1:JsonValue"
+        }
+      },
+      "required": [
+        "name",
+        "value"
+      ],
+      "additionalProperties": false
+    }
+  ],
+  "minItems": 1,
+  "maxItems": 1,
+  "additionalItems": false,
+  "description": "Promote bounded JSON as an immutable artifact. Positional SDK argument tuple."
+}

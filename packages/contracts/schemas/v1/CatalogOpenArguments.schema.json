@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:CatalogOpenArguments",
+  "title": "CatalogOpenArguments",
+  "type": "array",
+  "items": [
+    {
+      "$ref": "urn:crystal:v1:Identifier"
+    }
+  ],
+  "minItems": 1,
+  "maxItems": 1,
+  "additionalItems": false,
+  "description": "Open one exact pinned catalogue ID. Positional SDK argument tuple."
+}

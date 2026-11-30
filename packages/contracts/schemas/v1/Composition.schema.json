@@ -1,0 +1,67 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:Composition",
+  "title": "Composition",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "kind": {
+      "const": "composition"
+    },
+    "formulaLabel": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "basis": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "basisStatus": {
+      "type": "string",
+      "enum": [
+        "exact",
+        "approximate",
+        "unknown"
+      ]
+    },
+    "elements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "element": {
+            "$ref": "urn:crystal:v1:Element"
+          },
+          "amount": {
+            "$ref": "urn:crystal:v1:PositiveRational"
+          }
+        },
+        "required": [
+          "element",
+          "amount"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 118
+    },
+    "provenance": {
+      "$ref": "urn:crystal:v1:Provenance"
+    }
+  },
+  "required": [
+    "id",
+    "kind",
+    "formulaLabel",
+    "basis",
+    "basisStatus",
+    "elements",
+    "provenance"
+  ],
+  "additionalProperties": false,
+  "description": "Formula text is a label, not global identity; nominal composition uncertainty remains explicit."
+}

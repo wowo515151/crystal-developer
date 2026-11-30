@@ -1,0 +1,63 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:BridgeResponse",
+  "title": "BridgeResponse",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "protocolVersion": {
+          "const": 1
+        },
+        "runId": {
+          "$ref": "urn:crystal:v1:Identifier"
+        },
+        "requestId": {
+          "$ref": "urn:crystal:v1:Identifier"
+        },
+        "ok": {
+          "const": true
+        },
+        "value": {
+          "$ref": "urn:crystal:v1:JsonValue"
+        }
+      },
+      "required": [
+        "protocolVersion",
+        "runId",
+        "requestId",
+        "ok",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "protocolVersion": {
+          "const": 1
+        },
+        "runId": {
+          "$ref": "urn:crystal:v1:Identifier"
+        },
+        "requestId": {
+          "$ref": "urn:crystal:v1:Identifier"
+        },
+        "ok": {
+          "const": false
+        },
+        "error": {
+          "$ref": "urn:crystal:v1:ProtocolError"
+        }
+      },
+      "required": [
+        "protocolVersion",
+        "runId",
+        "requestId",
+        "ok",
+        "error"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

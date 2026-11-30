@@ -1,0 +1,16 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:GetRunRequest",
+  "title": "GetRunRequest",
+  "type": "object",
+  "properties": {
+    "runId": {
+      "$ref": "urn:crystal:v1:Identifier"
+    }
+  },
+  "required": [
+    "runId"
+  ],
+  "additionalProperties": false,
+  "description": "Read preserved run state and artifact summaries."
+}

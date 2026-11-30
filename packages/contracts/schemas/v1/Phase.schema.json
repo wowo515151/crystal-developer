@@ -1,0 +1,49 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:Phase",
+  "title": "Phase",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "kind": {
+      "const": "phase"
+    },
+    "compositionId": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "formulaLabel": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "structureIds": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:crystal:v1:Identifier"
+      },
+      "minItems": 0,
+      "maxItems": 256
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "provenance": {
+      "$ref": "urn:crystal:v1:Provenance"
+    }
+  },
+  "required": [
+    "id",
+    "kind",
+    "compositionId",
+    "formulaLabel",
+    "structureIds",
+    "label",
+    "provenance"
+  ],
+  "additionalProperties": false,
+  "description": "Polymorphs and independently sourced phase identities remain distinct."
+}

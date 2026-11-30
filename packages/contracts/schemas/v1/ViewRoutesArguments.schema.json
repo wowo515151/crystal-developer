@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:ViewRoutesArguments",
+  "title": "ViewRoutesArguments",
+  "type": "array",
+  "items": [
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "urn:crystal:v1:Identifier"
+        },
+        "routeId": {
+          "$ref": "urn:crystal:v1:Identifier"
+        }
+      },
+      "required": [
+        "id",
+        "routeId"
+      ],
+      "additionalProperties": false
+    }
+  ],
+  "minItems": 1,
+  "maxItems": 1,
+  "additionalItems": false,
+  "description": "Commit a selected route graph descriptor. Positional SDK argument tuple."
+}

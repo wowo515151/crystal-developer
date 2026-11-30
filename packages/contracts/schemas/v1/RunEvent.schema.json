@@ -1,0 +1,45 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:RunEvent",
+  "title": "RunEvent",
+  "type": "object",
+  "properties": {
+    "runId": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "state",
+        "diagnostic",
+        "log",
+        "capability-started",
+        "capability-finished",
+        "artifact",
+        "view",
+        "gap"
+      ]
+    },
+    "timestamp": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "payload": {
+      "$ref": "urn:crystal:v1:JsonValue"
+    }
+  },
+  "required": [
+    "runId",
+    "sequence",
+    "type",
+    "timestamp",
+    "payload"
+  ],
+  "additionalProperties": false
+}

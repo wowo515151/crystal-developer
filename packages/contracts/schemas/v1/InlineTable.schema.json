@@ -1,0 +1,48 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:InlineTable",
+  "title": "InlineTable",
+  "type": "object",
+  "properties": {
+    "rows": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:crystal:v1:JsonRecord"
+      },
+      "maxItems": 100
+    },
+    "columns": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "unit": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "field",
+          "label"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "rows"
+  ],
+  "additionalProperties": false,
+  "description": "Small explicitly user-authored table only. Large scientific result collections stay native behind run-owned handles; input provenance remains user_input, not measured evidence."
+}

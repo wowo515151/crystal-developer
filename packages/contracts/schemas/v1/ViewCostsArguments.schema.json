@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:ViewCostsArguments",
+  "title": "ViewCostsArguments",
+  "type": "array",
+  "items": [
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "urn:crystal:v1:Identifier"
+        },
+        "evaluationId": {
+          "$ref": "urn:crystal:v1:Identifier"
+        }
+      },
+      "required": [
+        "id",
+        "evaluationId"
+      ],
+      "additionalProperties": false
+    }
+  ],
+  "minItems": 1,
+  "maxItems": 1,
+  "additionalItems": false,
+  "description": "Commit a cost breakdown with incomplete-input status. Positional SDK argument tuple."
+}

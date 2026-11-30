@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:CatalogDescribeArguments",
+  "title": "CatalogDescribeArguments",
+  "type": "array",
+  "items": [
+    {
+      "$ref": "urn:crystal:v1:CatalogRef"
+    }
+  ],
+  "minItems": 1,
+  "maxItems": 1,
+  "additionalItems": false,
+  "description": "Describe pinned coverage, fields, versions, rights and bytes. Positional SDK argument tuple."
+}

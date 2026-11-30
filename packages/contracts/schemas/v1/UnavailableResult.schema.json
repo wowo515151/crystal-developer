@@ -1,0 +1,7 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:UnavailableResult",
+  "title": "UnavailableResult",
+  "not": {},
+  "description": "Unavailable methods return a structured UNAVAILABLE error, never a fabricated result."
+}

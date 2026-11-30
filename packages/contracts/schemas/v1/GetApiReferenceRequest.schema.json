@@ -1,0 +1,16 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:GetApiReferenceRequest",
+  "title": "GetApiReferenceRequest",
+  "type": "object",
+  "properties": {
+    "section": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    }
+  },
+  "required": [],
+  "additionalProperties": false,
+  "description": "Read public versioned method/schema documentation."
+}

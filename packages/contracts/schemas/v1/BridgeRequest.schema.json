@@ -1,0 +1,80 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:BridgeRequest",
+  "title": "BridgeRequest",
+  "type": "object",
+  "properties": {
+    "protocolVersion": {
+      "const": 1
+    },
+    "runId": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "requestId": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "method": {
+      "type": "string",
+      "enum": [
+        "catalog.open",
+        "catalog.describe",
+        "inputs.costScenario",
+        "materials.search",
+        "materials.get",
+        "properties.select",
+        "properties.derive",
+        "models.list",
+        "models.describe",
+        "models.load",
+        "properties.predict",
+        "candidates.generate",
+        "candidates.checkNovelty",
+        "applications.evaluate",
+        "chemistry.balance",
+        "chemistry.validateReaction",
+        "recipes.find",
+        "synthesis.plan",
+        "synthesis.validate",
+        "synthesis.hypothesize",
+        "cost.evaluate",
+        "cost.sensitivity",
+        "rank.pareto",
+        "rank.score",
+        "results.page",
+        "results.openArtifact",
+        "results.select",
+        "view.crystal",
+        "view.routes",
+        "view.table",
+        "view.scatter",
+        "view.line",
+        "view.costs",
+        "output.table",
+        "output.json",
+        "output.researchPackage",
+        "log"
+      ]
+    },
+    "arguments": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:crystal:v1:JsonValue"
+      },
+      "minItems": 0,
+      "maxItems": 16
+    },
+    "capabilityToken": {
+      "$ref": "urn:crystal:v1:RunToken"
+    }
+  },
+  "required": [
+    "protocolVersion",
+    "runId",
+    "requestId",
+    "method",
+    "arguments",
+    "capabilityToken"
+  ],
+  "additionalProperties": false,
+  "description": "Trusted bridge attaches the run-scoped token outside the guest. Validate method tuple, capability, registry and handle ownership in addition to this envelope."
+}

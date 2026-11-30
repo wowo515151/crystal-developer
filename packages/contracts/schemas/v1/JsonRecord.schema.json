@@ -1,0 +1,21 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:JsonRecord",
+  "title": "JsonRecord",
+  "type": "object",
+  "maxProperties": 1024,
+  "propertyNames": {
+    "type": "string",
+    "maxLength": 256,
+    "not": {
+      "enum": [
+        "__proto__",
+        "prototype",
+        "constructor"
+      ]
+    }
+  },
+  "additionalProperties": {
+    "$ref": "urn:crystal:v1:JsonValue"
+  }
+}

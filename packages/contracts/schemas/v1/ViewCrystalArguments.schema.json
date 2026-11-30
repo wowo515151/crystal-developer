@@ -1,0 +1,54 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:ViewCrystalArguments",
+  "title": "ViewCrystalArguments",
+  "type": "array",
+  "items": [
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "urn:crystal:v1:Identifier"
+        },
+        "structureId": {
+          "$ref": "urn:crystal:v1:Identifier"
+        },
+        "repeat": {
+          "type": "array",
+          "items": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10
+            },
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10
+            },
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10
+            }
+          ],
+          "minItems": 3,
+          "maxItems": 3,
+          "additionalItems": false
+        },
+        "showUnitCell": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "structureId"
+      ],
+      "additionalProperties": false
+    }
+  ],
+  "minItems": 1,
+  "maxItems": 1,
+  "additionalItems": false,
+  "description": "Commit a bounded crystal descriptor for a pinned structure. Positional SDK argument tuple."
+}

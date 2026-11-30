@@ -1,0 +1,11 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:RandomArguments",
+  "title": "RandomArguments",
+  "type": "array",
+  "items": [],
+  "minItems": 0,
+  "maxItems": 0,
+  "additionalItems": false,
+  "description": "Use versioned seeded guest-local randomness. Positional SDK argument tuple."
+}

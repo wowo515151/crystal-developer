@@ -1,0 +1,24 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:ValidateRequest",
+  "title": "ValidateRequest",
+  "type": "object",
+  "properties": {
+    "sourceRevision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "inputRevision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "sourceRevision",
+    "inputRevision"
+  ],
+  "additionalProperties": false,
+  "description": "Validate an exact source/input snapshot."
+}

@@ -1,0 +1,44 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:Site",
+  "title": "Site",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "fractional": {
+      "$ref": "urn:crystal:v1:Vec3"
+    },
+    "species": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "element": {
+            "$ref": "urn:crystal:v1:Element"
+          },
+          "occupancy": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "required": [
+          "element",
+          "occupancy"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 8
+    }
+  },
+  "required": [
+    "id",
+    "fractional",
+    "species"
+  ],
+  "additionalProperties": false,
+  "description": "Partial occupancy is not rounded into a full atom; duplicate IDs and occupancy totals require core invariants."
+}

@@ -1,0 +1,68 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:SourceRef",
+  "title": "SourceRef",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "url": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048,
+          "pattern": "^https?://"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "doi": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "originalRecord": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "snapshotVersion": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "snapshotHash": {
+      "$ref": "urn:crystal:v1:Hash"
+    },
+    "license": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "retrievedAt": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    }
+  },
+  "required": [
+    "id",
+    "originalRecord",
+    "snapshotVersion",
+    "snapshotHash",
+    "license",
+    "retrievedAt"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,7 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:UnavailableArguments",
+  "title": "UnavailableArguments",
+  "not": {},
+  "description": "No accepted parameter values until a reviewed schema is defined. The method remains unavailable; this is not an implemented generic scientific operation."
+}

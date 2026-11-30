@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:ViewTableArguments",
+  "title": "ViewTableArguments",
+  "type": "array",
+  "items": [
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "urn:crystal:v1:Identifier"
+        },
+        "data": {
+          "$ref": "urn:crystal:v1:TableData"
+        }
+      },
+      "required": [
+        "id",
+        "data"
+      ],
+      "additionalProperties": false
+    }
+  ],
+  "minItems": 1,
+  "maxItems": 1,
+  "additionalItems": false,
+  "description": "Commit a paged table descriptor. Positional SDK argument tuple."
+}

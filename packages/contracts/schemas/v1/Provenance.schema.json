@@ -1,0 +1,92 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:Provenance",
+  "title": "Provenance",
+  "type": "object",
+  "properties": {
+    "origin": {
+      "type": "string",
+      "enum": [
+        "experimental",
+        "first_principles",
+        "fitted_model",
+        "heuristic",
+        "user_input",
+        "synthetic_fixture"
+      ]
+    },
+    "extraction": {
+      "type": "string",
+      "enum": [
+        "direct_record",
+        "text_mined",
+        "manually_transcribed",
+        "derived"
+      ]
+    },
+    "review": {
+      "type": "string",
+      "enum": [
+        "unreviewed",
+        "validated_schema",
+        "reviewed_source",
+        "independently_tested"
+      ]
+    },
+    "phaseMatch": {
+      "type": "string",
+      "enum": [
+        "exact",
+        "composition_only",
+        "unresolved",
+        "incompatible"
+      ]
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:crystal:v1:SourceRef"
+      },
+      "minItems": 0,
+      "maxItems": 256
+    },
+    "methodId": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "methodVersion": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "inputIds": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:crystal:v1:Identifier"
+      },
+      "minItems": 0,
+      "maxItems": 10000
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2048
+      },
+      "minItems": 0,
+      "maxItems": 128
+    }
+  },
+  "required": [
+    "origin",
+    "extraction",
+    "review",
+    "phaseMatch",
+    "sources",
+    "methodId",
+    "methodVersion",
+    "inputIds",
+    "limitations"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,55 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:HostCommand",
+  "title": "HostCommand",
+  "type": "object",
+  "properties": {
+    "protocolVersion": {
+      "const": 1
+    },
+    "requestId": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "method": {
+      "type": "string",
+      "enum": [
+        "getCapabilities",
+        "getApiReference",
+        "getSource",
+        "setSource",
+        "getInputs",
+        "setInputs",
+        "validate",
+        "submitRun",
+        "getRun",
+        "cancelRun",
+        "readEvents",
+        "listArtifacts",
+        "readArtifact",
+        "exportProject",
+        "importProject",
+        "createCampaign",
+        "getCampaign",
+        "checkpointCampaign",
+        "cancelCampaign",
+        "resumeCampaign",
+        "exportResearchPackage",
+        "stageImport",
+        "writeImportChunk",
+        "importResearchPackage",
+        "finalizeCampaign"
+      ]
+    },
+    "arguments": {
+      "$ref": "urn:crystal:v1:JsonRecord"
+    }
+  },
+  "required": [
+    "protocolVersion",
+    "requestId",
+    "method",
+    "arguments"
+  ],
+  "additionalProperties": false,
+  "description": "Normal-UI JSON console command; fixed dispatch table, never host eval."
+}

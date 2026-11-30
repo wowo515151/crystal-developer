@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:SubmitRunRequest",
+  "title": "SubmitRunRequest",
+  "type": "object",
+  "properties": {
+    "sourceRevision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "inputRevision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "idempotencyKey": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "visual",
+        "headless"
+      ]
+    },
+    "campaignId": {
+      "$ref": "urn:crystal:v1:Identifier"
+    }
+  },
+  "required": [
+    "sourceRevision",
+    "inputRevision",
+    "idempotencyKey",
+    "mode"
+  ],
+  "additionalProperties": false,
+  "description": "Return runId promptly; bind idempotency to all immutable execution identities."
+}

@@ -1,0 +1,13 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:TableData",
+  "title": "TableData",
+  "oneOf": [
+    {
+      "$ref": "urn:crystal:v1:CollectionRef"
+    },
+    {
+      "$ref": "urn:crystal:v1:InlineTable"
+    }
+  ]
+}

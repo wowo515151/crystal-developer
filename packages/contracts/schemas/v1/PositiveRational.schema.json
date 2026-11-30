@@ -1,0 +1,10 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:PositiveRational",
+  "title": "PositiveRational",
+  "type": "string",
+  "minLength": 1,
+  "maxLength": 81,
+  "pattern": "^[1-9][0-9]{0,39}(?:/[1-9][0-9]{0,39})?$",
+  "description": "Positive rational lexeme. Core arithmetic must additionally reduce it to canonical form and enforce operation budgets."
+}

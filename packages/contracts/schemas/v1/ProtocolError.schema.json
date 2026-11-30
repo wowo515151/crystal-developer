@@ -1,0 +1,55 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:ProtocolError",
+  "title": "ProtocolError",
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string",
+      "enum": [
+        "INVALID_REQUEST",
+        "VALIDATION_FAILED",
+        "SERIALIZATION_INVALID",
+        "RESOURCE_LIMIT",
+        "UNAVAILABLE",
+        "UNSUPPORTED",
+        "REVISION_CONFLICT",
+        "IDEMPOTENCY_CONFLICT",
+        "UNAWAITED_OPERATION",
+        "DEPENDENCY_UNAVAILABLE",
+        "HANDLE_INVALID",
+        "RUN_NOT_FOUND",
+        "ARTIFACT_NOT_FOUND",
+        "COMPILE_ERROR",
+        "RUNTIME_ERROR",
+        "CANCELLED",
+        "TIMED_OUT",
+        "DATA_INCOMPLETE",
+        "SCIENTIFIC_INVALID",
+        "INTERNAL_ERROR"
+      ]
+    },
+    "message": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:crystal:v1:Diagnostic"
+      },
+      "minItems": 0,
+      "maxItems": 256
+    },
+    "details": {
+      "$ref": "urn:crystal:v1:JsonValue"
+    }
+  },
+  "required": [
+    "code",
+    "message",
+    "diagnostics"
+  ],
+  "additionalProperties": false
+}

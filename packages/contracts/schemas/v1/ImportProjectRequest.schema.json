@@ -1,0 +1,16 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:ImportProjectRequest",
+  "title": "ImportProjectRequest",
+  "type": "object",
+  "properties": {
+    "data": {
+      "$ref": "urn:crystal:v1:JsonRecord"
+    }
+  },
+  "required": [
+    "data"
+  ],
+  "additionalProperties": false,
+  "description": "Validate inert project data without executing source."
+}

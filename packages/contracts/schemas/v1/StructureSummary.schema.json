@@ -1,0 +1,60 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:StructureSummary",
+  "title": "StructureSummary",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "kind": {
+      "const": "structure-summary"
+    },
+    "phaseId": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "lattice": {
+      "$ref": "urn:crystal:v1:Lattice"
+    },
+    "siteCount": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000
+    },
+    "siteDataArtifactId": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "periodic": {
+      "type": "array",
+      "items": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "boolean"
+        }
+      ],
+      "minItems": 3,
+      "maxItems": 3,
+      "additionalItems": false
+    },
+    "provenance": {
+      "$ref": "urn:crystal:v1:Provenance"
+    }
+  },
+  "required": [
+    "id",
+    "kind",
+    "phaseId",
+    "lattice",
+    "siteCount",
+    "siteDataArtifactId",
+    "periodic",
+    "provenance"
+  ],
+  "additionalProperties": false,
+  "description": "Guest-facing metadata; native site arrays are accessed through bounded views/artifacts."
+}

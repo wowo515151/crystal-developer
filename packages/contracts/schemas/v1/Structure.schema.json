@@ -1,0 +1,63 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:Structure",
+  "title": "Structure",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "kind": {
+      "const": "structure"
+    },
+    "phaseId": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "lattice": {
+      "$ref": "urn:crystal:v1:Lattice"
+    },
+    "sites": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:crystal:v1:Site"
+      },
+      "minItems": 1,
+      "maxItems": 100000
+    },
+    "periodic": {
+      "type": "array",
+      "items": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "boolean"
+        }
+      ],
+      "minItems": 3,
+      "maxItems": 3,
+      "additionalItems": false
+    },
+    "symmetry": {
+      "$ref": "urn:crystal:v1:JsonRecord"
+    },
+    "provenance": {
+      "$ref": "urn:crystal:v1:Provenance"
+    }
+  },
+  "required": [
+    "id",
+    "kind",
+    "phaseId",
+    "lattice",
+    "sites",
+    "periodic",
+    "symmetry",
+    "provenance"
+  ],
+  "additionalProperties": false,
+  "description": "Native/persistent fully expanded canonical cell. Large site data stays outside ordinary guest RPC."
+}

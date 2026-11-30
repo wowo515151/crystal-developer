@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:CatalogRef",
+  "title": "CatalogRef",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "runId": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "hash": {
+      "$ref": "urn:crystal:v1:Hash"
+    }
+  },
+  "required": [
+    "id",
+    "runId",
+    "version",
+    "hash"
+  ],
+  "additionalProperties": false,
+  "description": "Pinned immutable catalogue binding, scoped to the run."
+}

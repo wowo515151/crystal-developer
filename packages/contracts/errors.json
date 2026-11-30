@@ -1,0 +1,85 @@
+{
+  "protocolVersion": 1,
+  "codes": {
+    "INVALID_REQUEST": {
+      "retryable": false,
+      "meaning": "invalid request"
+    },
+    "VALIDATION_FAILED": {
+      "retryable": false,
+      "meaning": "validation failed"
+    },
+    "SERIALIZATION_INVALID": {
+      "retryable": false,
+      "meaning": "serialization invalid"
+    },
+    "RESOURCE_LIMIT": {
+      "retryable": true,
+      "meaning": "resource limit"
+    },
+    "UNAVAILABLE": {
+      "retryable": false,
+      "meaning": "unavailable"
+    },
+    "UNSUPPORTED": {
+      "retryable": false,
+      "meaning": "unsupported"
+    },
+    "REVISION_CONFLICT": {
+      "retryable": true,
+      "meaning": "revision conflict"
+    },
+    "IDEMPOTENCY_CONFLICT": {
+      "retryable": false,
+      "meaning": "idempotency conflict"
+    },
+    "UNAWAITED_OPERATION": {
+      "retryable": false,
+      "meaning": "unawaited operation"
+    },
+    "DEPENDENCY_UNAVAILABLE": {
+      "retryable": true,
+      "meaning": "dependency unavailable"
+    },
+    "HANDLE_INVALID": {
+      "retryable": false,
+      "meaning": "handle invalid"
+    },
+    "RUN_NOT_FOUND": {
+      "retryable": false,
+      "meaning": "run not found"
+    },
+    "ARTIFACT_NOT_FOUND": {
+      "retryable": false,
+      "meaning": "artifact not found"
+    },
+    "COMPILE_ERROR": {
+      "retryable": false,
+      "meaning": "compile error"
+    },
+    "RUNTIME_ERROR": {
+      "retryable": false,
+      "meaning": "runtime error"
+    },
+    "CANCELLED": {
+      "retryable": false,
+      "meaning": "cancelled"
+    },
+    "TIMED_OUT": {
+      "retryable": false,
+      "meaning": "timed out"
+    },
+    "DATA_INCOMPLETE": {
+      "retryable": false,
+      "meaning": "data incomplete"
+    },
+    "SCIENTIFIC_INVALID": {
+      "retryable": false,
+      "meaning": "scientific invalid"
+    },
+    "INTERNAL_ERROR": {
+      "retryable": false,
+      "meaning": "internal error"
+    }
+  }
+}

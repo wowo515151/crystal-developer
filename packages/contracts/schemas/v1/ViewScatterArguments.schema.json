@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:ViewScatterArguments",
+  "title": "ViewScatterArguments",
+  "type": "array",
+  "items": [
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "urn:crystal:v1:Identifier"
+        },
+        "data": {
+          "$ref": "urn:crystal:v1:CollectionRef"
+        },
+        "x": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "y": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "highlight": {
+          "$ref": "urn:crystal:v1:CollectionRef"
+        }
+      },
+      "required": [
+        "id",
+        "data",
+        "x",
+        "y"
+      ],
+      "additionalProperties": false
+    }
+  ],
+  "minItems": 1,
+  "maxItems": 1,
+  "additionalItems": false,
+  "description": "Commit a typed plot descriptor referencing registered fields and units. Positional SDK argument tuple."
+}

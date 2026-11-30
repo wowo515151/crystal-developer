@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "units": [
+    {
+      "id": "angstrom",
+      "dimension": "length",
+      "basis": "structure"
+    },
+    {
+      "id": "m",
+      "dimension": "length",
+      "basis": "SI"
+    },
+    {
+      "id": "kg",
+      "dimension": "mass",
+      "basis": "SI"
+    },
+    {
+      "id": "mol",
+      "dimension": "amount",
+      "basis": "formula/reaction basis required"
+    },
+    {
+      "id": "K",
+      "dimension": "absolute-temperature",
+      "basis": "SI"
+    },
+    {
+      "id": "delta_K",
+      "dimension": "temperature-difference",
+      "basis": "offset-free"
+    },
+    {
+      "id": "Pa",
+      "dimension": "pressure",
+      "basis": "SI"
+    },
+    {
+      "id": "kg/m3",
+      "dimension": "density",
+      "basis": "SI"
+    },
+    {
+      "id": "eV",
+      "dimension": "energy",
+      "basis": "explicit per-particle basis"
+    },
+    {
+      "id": "eV/atom",
+      "dimension": "energy-per-atom",
+      "basis": "declared chemical reference convention"
+    },
+    {
+      "id": "S/m",
+      "dimension": "electrical-conductivity",
+      "basis": "SI"
+    },
+    {
+      "id": "V/K",
+      "dimension": "Seebeck",
+      "basis": "direction/conditions required"
+    },
+    {
+      "id": "W/(m*K)",
+      "dimension": "thermal-conductivity",
+      "basis": "total/electronic/lattice contribution required"
+    },
+    {
+      "id": "1",
+      "dimension": "dimensionless",
+      "basis": "explicit method basis"
+    },
+    {
+      "id": "currency/kg_accepted",
+      "dimension": "manufacturing-cost",
+      "basis": "ISO currency and accepted ProductSpec basis required"
+    }
+  ],
+  "rule": "Unit labels are not conversion implementations. Scientific core validates compatible dimensions, conditions, contributions and applicability; financial values remain decimal strings."
+}

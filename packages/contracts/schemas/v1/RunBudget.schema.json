@@ -1,0 +1,84 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:RunBudget",
+  "title": "RunBudget",
+  "type": "object",
+  "properties": {
+    "sourceBytes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 262144
+    },
+    "inputBytes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2097152
+    },
+    "rpcBytes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1048576
+    },
+    "guestHeapBytes": {
+      "type": "integer",
+      "minimum": 1048576,
+      "maximum": 268435456
+    },
+    "guestStackBytes": {
+      "type": "integer",
+      "minimum": 65536,
+      "maximum": 4194304
+    },
+    "pendingCalls": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 128
+    },
+    "logEvents": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10000
+    },
+    "logBytes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4194304
+    },
+    "wallTimeMs": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 300000
+    },
+    "compileTimeMs": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60000
+    },
+    "artifactBytes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 268435456
+    },
+    "nativeWorkers": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4
+    }
+  },
+  "required": [
+    "sourceBytes",
+    "inputBytes",
+    "rpcBytes",
+    "guestHeapBytes",
+    "guestStackBytes",
+    "pendingCalls",
+    "logEvents",
+    "logBytes",
+    "wallTimeMs",
+    "compileTimeMs",
+    "artifactBytes",
+    "nativeWorkers"
+  ],
+  "additionalProperties": false,
+  "description": "Profiles grant explicit budgets. Guest heap does not bound native buffers, WASM allocation, GPU memory or the whole browser."
+}

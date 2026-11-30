@@ -1,0 +1,52 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:Specimen",
+  "title": "Specimen",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "kind": {
+      "const": "specimen"
+    },
+    "phaseId": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "form": {
+      "type": "string",
+      "enum": [
+        "powder",
+        "dense-polycrystalline-pellet",
+        "thin-film",
+        "single-crystal",
+        "ceramic-body",
+        "unknown"
+      ]
+    },
+    "processingHistoryIds": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:crystal:v1:Identifier"
+      },
+      "minItems": 0,
+      "maxItems": 256
+    },
+    "conditions": {
+      "$ref": "urn:crystal:v1:JsonRecord"
+    },
+    "provenance": {
+      "$ref": "urn:crystal:v1:Provenance"
+    }
+  },
+  "required": [
+    "id",
+    "kind",
+    "phaseId",
+    "form",
+    "processingHistoryIds",
+    "conditions",
+    "provenance"
+  ],
+  "additionalProperties": false
+}
