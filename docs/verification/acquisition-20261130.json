@@ -1,0 +1,255 @@
+{
+  "schema": 1,
+  "task": "CD-005",
+  "runId": 46531216114,
+  "sourceCommit": "9ea57b8b8a55777caa6ebd7f5f8cff891652fce1",
+  "artifactId": 15432291577,
+  "archiveSHA256": "b1433e34732f49bc184f5faa550867cca88f369309ba0ea00fb451d7c26e64fd",
+  "state": "succeeded",
+  "elapsedMs": 31667,
+  "tools": {
+    "node": "v24.22.3",
+    "npm": "11.19.1"
+  },
+  "runner": {
+    "label": "ubuntu-24.04",
+    "imageOS": "ubuntu24",
+    "imageVersion": "20261122.23.1",
+    "architecture": "x64"
+  },
+  "lockSHA256": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779",
+  "installedPackages": 92,
+  "retainedLicenseBytes": 841573,
+  "probes": {
+    "react": {
+      "rendered": "<p>probe</p>"
+    },
+    "typescript": {
+      "version": "5.9.3",
+      "javaScriptCompilerAPI": true,
+      "emission": "export var answer = 42;\n",
+      "semanticParity": "not_tested_in_acquisition"
+    },
+    "vfs": {
+      "import": "passed"
+    },
+    "quickjs": {
+      "variant": "@jitl/quickjs-wasmfile-release-sync",
+      "value": 42,
+      "actualWASMInstantiated": true,
+      "scope": "Node only; browser URLs/lifecycle not tested"
+    },
+    "cytoscape": {
+      "import": "passed",
+      "behavior": "not_asserted"
+    },
+    "chart.js": {
+      "import": "passed",
+      "behavior": "not_asserted"
+    },
+    "@tanstack/react-table": {
+      "import": "passed",
+      "behavior": "not_asserted"
+    },
+    "dexie": {
+      "import": "passed",
+      "behavior": "not_asserted"
+    },
+    "@jridgewell/trace-mapping": {
+      "import": "passed",
+      "behavior": "not_asserted"
+    },
+    "vitest/node": {
+      "import": "passed",
+      "behavior": "not_asserted"
+    },
+    "fraction": {
+      "exactOneThirdPlusTwoThirds": "1"
+    },
+    "decimal": {
+      "sum": "0.3"
+    },
+    "fflate": {
+      "roundTrip": "passed"
+    },
+    "ajv": {
+      "primitiveValidation": "passed"
+    },
+    "schemaTypes": {
+      "compile": "passed"
+    },
+    "vite": {
+      "version": "8.4.0",
+      "reactPlugin": "loaded",
+      "build": "passed",
+      "artifactRetained": false
+    },
+    "browserOnlyPackages": {
+      "3dmol": "metadata/license only; actual-browser integration pending CD-006",
+      "monaco-editor": "metadata/license only; distributed worker compiler parity pending CD-006"
+    }
+  },
+  "strictHookFixture": {
+    "denied": true,
+    "markerAbsent": true,
+    "exitCode": 1,
+    "scope": "safe first-party package fixture only; all acquisition hooks remained disabled"
+  },
+  "browser": {
+    "engine": "chromium",
+    "version": "159.0.8154.6",
+    "actualLaunch": true,
+    "scope": "blank browser provisioning probe; no application integration claimed"
+  },
+  "attempts": [
+    {
+      "label": "npm-version",
+      "startedAt": "2026-11-30T22:51:49.621Z",
+      "command": [
+        "npm",
+        "--version"
+      ],
+      "state": "succeeded",
+      "finishedAt": "2026-11-30T22:51:49.705Z",
+      "elapsedMs": 84,
+      "exitCode": 0,
+      "signal": null,
+      "stdoutSHA256": "acb90e420303a6e949fec90f74faf64cc372894b3964e310a261689b898f41b0",
+      "stderrSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "diagnosticTail": "11.19.1\n\n"
+    },
+    {
+      "label": "committed-lock-check",
+      "startedAt": "2026-11-30T22:51:49.712Z",
+      "command": [
+        "git",
+        "ls-files",
+        "--error-unmatch",
+        "package-lock.json"
+      ],
+      "state": "succeeded",
+      "finishedAt": "2026-11-30T22:51:49.715Z",
+      "elapsedMs": 3,
+      "exitCode": 0,
+      "signal": null,
+      "stdoutSHA256": "62d1b5e7751856dfa5d7d9fb28996e1e32b47223f0098ea6169c4984ad0d2645",
+      "stderrSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "diagnosticTail": "package-lock.json\n\n"
+    },
+    {
+      "label": "clean-npm-ci",
+      "startedAt": "2026-11-30T22:51:49.779Z",
+      "command": [
+        "npm",
+        "ci",
+        "--ignore-scripts",
+        "--ignore-extension",
+        "--no-audit",
+        "--no-fund"
+      ],
+      "state": "succeeded",
+      "finishedAt": "2026-11-30T22:51:54.489Z",
+      "elapsedMs": 4709,
+      "exitCode": 0,
+      "signal": null,
+      "stdoutSHA256": "34db277aa3e217cdd93f8ea8f59080455aeb68639bee90222f094aecfbf8d88a",
+      "stderrSHA256": "2b22b788b57ed1e0909297bc7dc1c7ae03be2aff1e84776eabe4d77ad5e72e61",
+      "diagnosticTail": "\nadded 107 packages in 5s\n\nnpm warn Unknown cli config \"--ignore-extension\". This will stop working in the next major version of npm.\nnpm warn Unknown env config \"ignore-extension\". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.\nnpm warn Unknown project config \"ignore-extension\". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.\n"
+    },
+    {
+      "label": "fixture-pack-first-party",
+      "startedAt": "2026-11-30T22:51:55.731Z",
+      "command": [
+        "npm",
+        "pack",
+        "--ignore-scripts",
+        "--ignore-extension",
+        "--offline",
+        "--no-audit",
+        "--no-fund"
+      ],
+      "state": "succeeded",
+      "finishedAt": "2026-11-30T22:51:56.112Z",
+      "elapsedMs": 380,
+      "exitCode": 0,
+      "signal": null,
+      "stdoutSHA256": "4bee99413f92fc4d8bf722129d760e754050db5b1d380a1ca9264d333512910a",
+      "stderrSHA256": "b2b67aaf9461686f2efb51326bb47df610792bb47ad92279e74b6967f0114d73",
+      "diagnosticTail": "crystal-unapproved-hook-fixture-1.0.0.tgz\n\nnpm warn Unknown cli config \"--ignore-extension\". This will stop working in the next major version of npm.\nnpm warn Unknown env config \"ignore-extension\". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.\nnpm notice\nnpm notice \ud83d\udce6  crystal-unapproved-hook-fixture@1.0.0\nnpm notice Tarball Contents\nnpm notice 91B marker.cjs\nnpm notice 116B package.json\nnpm notice Tarball Details\nnpm notice name: crystal-unapproved-hook-fixture\nnpm notice version: 1.0.0\nnpm notice filename: crystal-unapproved-hook-fixture-1.0.0.tgz\nnpm notice package size: 302 B\nnpm notice unpacked size: 207 B\nnpm notice shasum: 2d91489a381254aa27dd81f2037e6a8135200d9f\nnpm notice integrity: sha512-L3IJxtAG00Ofw[...]miMXUhmj8rMfA==\nnpm notice total files: 2\nnpm notice\n"
+    },
+    {
+      "label": "fixture-lock-first-party",
+      "startedAt": "2026-11-30T22:51:56.115Z",
+      "command": [
+        "npm",
+        "install",
+        "--package-lock-only",
+        "--ignore-scripts",
+        "--ignore-extension",
+        "--offline",
+        "--no-audit",
+        "--no-fund"
+      ],
+      "state": "succeeded",
+      "finishedAt": "2026-11-30T22:51:56.451Z",
+      "elapsedMs": 335,
+      "exitCode": 0,
+      "signal": null,
+      "stdoutSHA256": "635d530d0878567245818d3e4e5bcce214d956369c56656f01340a5bbdd74399",
+      "stderrSHA256": "2b22b788b57ed1e0909297bc7dc1c7ae03be2aff1e84776eabe4d77ad5e72e61",
+      "diagnosticTail": "\nup to date in 262ms\n\nnpm warn Unknown cli config \"--ignore-extension\". This will stop working in the next major version of npm.\nnpm warn Unknown env config \"ignore-extension\". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.\nnpm warn Unknown project config \"ignore-extension\". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.\n"
+    },
+    {
+      "label": "fixture-strict-denial",
+      "startedAt": "2026-11-30T22:51:56.454Z",
+      "command": [
+        "npm",
+        "ci",
+        "--ignore-scripts=false",
+        "--strict-allow-scripts",
+        "--ignore-extension",
+        "--offline",
+        "--no-audit",
+        "--no-fund"
+      ],
+      "state": "failed",
+      "finishedAt": "2026-11-30T22:51:56.760Z",
+      "elapsedMs": 304,
+      "exitCode": 1,
+      "signal": null,
+      "stdoutSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderrSHA256": "8020bdae231b068ecd2d011268e973eb33bf2cddfefbfda29b7d41f4abda0f3d",
+      "diagnosticTail": "\nnpm warn Unknown cli config \"--ignore-extension\". This will stop working in the next major version of npm.\nnpm warn Unknown env config \"ignore-extension\". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.\nnpm warn Unknown project config \"ignore-extension\". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.\nnpm error code ESTRICTALLOWSCRIPTS\nnpm error --strict-allow-scripts: 1 package(s) have install scripts not covered by allowScripts:\nnpm error   crystal-unapproved-hook-fixture@1.0.0 (install: (install scripts present))\nnpm error Approve them with `npm install-scripts approve`, deny them with `npm install-scripts deny`, or bypass this check with `--dangerously-allow-all-scripts`.\nnpm error A complete log of this run can be found in: /home/runner/.npm/_logs/2026-11-30T22_51_56_515Z-debug-0.log\n"
+    },
+    {
+      "label": "hosted-chromium-provisioning",
+      "startedAt": "2026-11-30T22:51:56.828Z",
+      "command": [
+        "node",
+        "node_modules/playwright/cli.js",
+        "install",
+        "--with-deps",
+        "chromium"
+      ],
+      "state": "succeeded",
+      "finishedAt": "2026-11-30T22:52:19.421Z",
+      "elapsedMs": 22592,
+      "exitCode": 0,
+      "signal": null,
+      "stdoutSHA256": "1e7d1d67eeabb84df9ad3b2260dc09e8f8de67fc3c1861609745718718e9d88c",
+      "stderrSHA256": "3b419c69ff321ee6851fa5489a2bb0c9a2ef093815a709dbd05391f89767267f",
+      "diagnosticTail": " to unpack .../07-xfonts-encodings_1%3a1.0.5-0ubuntu2_all.deb ...\r\nUnpacking xfonts-encodings (1:1.0.5-0ubuntu2) ...\r\nSelecting previously unselected package xfonts-utils.\r\nPreparing to unpack .../08-xfonts-utils_1%3a7.7+6build3_amd64.deb ...\r\nUnpacking xfonts-utils (1:7.7+6build3) ...\r\nSelecting previously unselected package xfonts-cyrillic.\r\nPreparing to unpack .../09-xfonts-cyrillic_1%3a1.0.5+nmu1_all.deb ...\r\nUnpacking xfonts-cyrillic (1:1.0.5+nmu1) ...\r\nSelecting previously unselected package xfonts-scalable.\r\nPreparing to unpack .../10-xfonts-scalable_1%3a1.0.3-1.3_all.deb ...\r\nUnpacking xfonts-scalable (1:1.0.3-1.3) ...\r\nSetting up fonts-wqy-zenhei (0.9.45-8) ...\r\nSetting up fonts-freefont-ttf (20211204+svn4273-2) ...\r\nSetting up libasound2-data (1.2.11-1ubuntu0.5) ...\r\nSetting up libasound2t64:amd64 (1.2.11-1ubuntu0.5) ...\r\nSetting up fonts-tlwg-loma-otf (1:0.7.3-1) ...\r\nSetting up xfonts-encodings (1:1.0.5-0ubuntu2) ...\r\nSetting up fonts-ipafont-gothic (00303-21ubuntu1) ...\r\nupdate-alternatives: using /usr/share/fonts/opentype/ipafont-gothic/ipag.ttf to provide /usr/share/fonts/truetype/fonts-japanese-gothic.ttf (fonts-japanese-gothic.ttf) in auto mode\r\nSetting up fonts-unifont (1:15.1.01-1build1) ...\r\nSetting up xfonts-utils (1:7.7+6build3) ...\r\nSetting up xfonts-cyrillic (1:1.0.5+nmu1) ...\r\nSetting up xfonts-scalable (1:1.0.3-1.3) ...\r\nProcessing triggers for libc-bin (2.39-0ubuntu8.12) ...\r\nProcessing triggers for man-db (2.12.0-4build2) ...\r\nNot building database; man-db/auto-update is not 'true'.\r\nProcessing triggers for fontconfig (2.15.0-1.1ubuntu2) ...\r\nDownloading Chrome for Testing 159.0.8154.6 (playwright chromium v1255) from https://cdn.playwright.dev/builds/cft/159.0.8154.6/linux64/chrome-linux64.zip\n|                                                                                |   0% of 199.3 MiB\n|\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0                                                                        |  10% of 199.3 MiB\n|\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0                                                                |  20% of 199.3 MiB\n|\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0                                                        |  30% of 199.3 MiB\n|\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0                                                |  40% of 199.3 MiB\n|\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0                                        |  50% of 199.3 MiB\n|\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0                                |  60% of 199.3 MiB\n|\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0                        |  70% of 199.3 MiB\n|\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0                |  80% of 199.3 MiB\n|\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0        |  90% of 199.3 MiB\n|\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0| 100% of 199.3 MiB\nChrome for Testing 159.0.8154.6 (playwright chromium v1255) downloaded to /home/runner/.cache/ms-playwright/chromium-1255\nDownloading FFmpeg (playwright ffmpeg v1013) from https://cdn.playwright.dev/dbazure/download/playwright/builds/ffmpeg/1013/ffmpeg-linux.zip\n|                                                                                |   0% of 2.2 MiB\n|\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0                                                                        |  10% of 2.2 MiB\n|\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0                                                                |  20% of 2.2 MiB\n|\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0                                                        |  30% of 2.2 MiB\n|\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0                                                |  40% of 2.2 MiB\n|\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0                                        |  50% of 2.2 MiB\n|\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0                                |  60% of 2.2 MiB\n|\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0                        |  70% of 2.2 MiB\n|\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0                |  80% of 2.2 MiB\n|\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0        |  90% of 2.2 MiB\n|\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0| 100% of 2.2 MiB\nFFmpeg (playwright ffmpeg v1013) downloaded to /home/runner/.cache/ms-playwright/ffmpeg-1013\nDownloading Chrome Headless Shell 159.0.8154.6 (playwright chromium-headless-shell v1255) from https://cdn.playwright.dev/builds/cft/159.0.8154.6/linux64/chrome-headless-shell-linux64.zip\n|                                                                                |   0% of 125.7 MiB\n|\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0                                                                        |  10% of 125.7 MiB\n|\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0                                                                |  20% of 125.7 MiB\n|\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0                                                        |  30% of 125.7 MiB\n|\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0                                                |  40% of 125.7 MiB\n|\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0                                        |  50% of 125.7 MiB\n|\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0                                |  60% of 125.7 MiB\n|\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0                        |  70% of 125.7 MiB\n|\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0                |  80% of 125.7 MiB\n|\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0        |  90% of 125.7 MiB\n|\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0\u25a0| 100% of 125.7 MiB\nChrome Headless Shell 159.0.8154.6 (playwright chromium-headless-shell v1255) downloaded to /home/runner/.cache/ms-playwright/chromium_headless_shell-1255\n\n\nRunning kernel seems to be up-to-date.\n\nNo services need to be restarted.\n\nNo containers need to be restarted.\n\nNo user sessions are running outdated binaries.\n\nNo VM guests are running outdated hypervisor (qemu) binaries on this host.\n"
+    }
+  ],
+  "limitations": [
+    "Acquisition probes do not establish browser integration, semantic compiler parity, sandbox security, scientific correctness or complete shipped-license compliance."
+  ],
+  "priorFailure": {
+    "runId": 46530753159,
+    "sourceCommit": "80b848877f9b162dd4da34b4a6cc90a34345c131",
+    "artifactId": 15431642183,
+    "archiveSHA256": "e188d74b4957afece5908ae5ae89f9cf392e5a56ee19dbfb50f29fda0bda6e93",
+    "observed": "clean install passed; native binding omitted LICENSE; exact reviewed upstream source mapping retained parent license and notices; policy remained strict"
+  },
+  "licenseHashesVerified": true
+}

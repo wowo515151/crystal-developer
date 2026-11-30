@@ -14,3 +14,5 @@ reports/
 .bootstrap/
 acquisition-evidence/
 .acquisition/
+compatibility-evidence/
+.compatibility-dist/

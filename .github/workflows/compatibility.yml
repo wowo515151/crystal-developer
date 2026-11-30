@@ -1,0 +1,41 @@
+name: Browser library compatibility
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: browser-compatibility
+  cancel-in-progress: false
+jobs:
+  compatibility:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_IGNORE_EXTENSION: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Exercise actual production bundles under project subpath
+        run: node scripts/compatibility-ci.mjs
+      - name: Retain bounded data and screenshot evidence only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: compatibility-evidence
+          path: compatibility-evidence/
+          if-no-files-found: error
+          retention-days: 14
