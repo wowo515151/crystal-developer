@@ -15,7 +15,7 @@
     "packages/*"
   ],
   "scripts": {
-    "test:policy": "node --test scripts/bootstrap-policy.test.mjs"
+    "test:policy": "node --test scripts/bootstrap-policy.test.mjs scripts/workflow-policy.test.mjs"
   },
   "dependencies": {
     "react": "19.3.1",

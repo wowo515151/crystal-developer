@@ -1,0 +1,93 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { assertImplementedScripts, requiredScripts } from './workflow-readiness.mjs';
+
+const read = name => readFileSync(new URL('../.github/workflows/' + name, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+const workflows = { bootstrap: read('bootstrap.yml'), validation: read('validate.yml'), release: read('release.yml') };
+function job(text, name) {
+  const start = text.indexOf('\n  ' + name + ':\n');
+  assert.ok(start >= 0, 'job missing: ' + name);
+  const after = text.slice(start + 1);
+  const next = after.slice(1).search(/^  [a-z][a-z_]*:\n/m);
+  return next < 0 ? after : after.slice(0, next + 1);
+}
+
+test('every workflow gates executable jobs on the standing hosted authorization', () => {
+  for (const [name, text] of Object.entries(workflows)) {
+    assert.doesNotMatch(text, /self-hosted|pull_request_target|workflow_run:/, name);
+    assert.match(text, /vars\.HOSTED_EXECUTION_AUTHORIZED == 'true'/, name);
+    for (const [, action, pin] of text.matchAll(/uses: ([^\s]+)@([^\s]+)/g)) {
+      assert.ok(action.startsWith('actions/'), 'unreviewed action publisher');
+      assert.match(pin, /^[a-f0-9]{40}$/, 'mutable action pin');
+    }
+    assert.doesNotMatch(text, /secrets\.|secrets: inherit|--if-present|\|\|\s*true|continue-on-error: true/);
+    const checkouts = text.split(/uses: actions\/checkout@/).slice(1);
+    for (const checkout of checkouts) assert.match(checkout.split(/\n      - /)[0], /persist-credentials: false/);
+  }
+});
+
+test('ordinary PR validation has no write/deploy permissions and no event-data shell interpolation', () => {
+  const text = workflows.validation;
+  assert.match(text, /on:\n  pull_request:/);
+  assert.match(text, /permissions: \{\}/);
+  const validate = job(text, 'validate');
+  assert.match(validate, /contents: read/);
+  assert.doesNotMatch(validate, /(?:contents|pages|id-token|actions|pull-requests): write/);
+  assert.doesNotMatch(validate, /actions\/(?:deploy-pages|upload-pages-artifact)|environment:/);
+  assert.doesNotMatch(validate, /run:.*\$\{\{|\$\{\{\s*github\.event\./);
+  assert.match(validate, /npm ci --ignore-scripts --ignore-extension/);
+});
+
+test('trusted build is manual default-branch only, bounded, read-only and contains required checks', () => {
+  const text = workflows.release;
+  assert.match(text, /on:\n  workflow_dispatch:/);
+  const build = job(text, 'build');
+  assert.match(build, /github\.event_name == 'workflow_dispatch'/);
+  assert.match(build, /github\.ref == format\('refs\/heads\/\{0\}', github\.event\.repository\.default_branch\)/);
+  assert.match(build, /vars\.CAMPAIGN_DEPLOYMENT_HOLD != 'true'/);
+  assert.match(build, /timeout-minutes: 60/);
+  assert.match(build, /contents: read/);
+  assert.doesNotMatch(build, /(?:contents|pages|id-token|actions|pull-requests): write|environment:/);
+  for (const script of requiredScripts.release) assert.ok(build.includes('npm run ' + script), script + ' not run');
+  assert.match(build, /git diff --exit-code/);
+  assert.match(build, /npm ci --ignore-scripts --ignore-extension/);
+});
+
+test('Pages deploy consumes the current successful trusted run and executes no project code', () => {
+  const deploy = job(workflows.release, 'deploy');
+  assert.match(deploy, /needs: build/);
+  assert.match(deploy, /needs\.build\.result == 'success'/);
+  assert.match(deploy, /needs\.build\.outputs\.pages_artifact_id != ''/);
+  assert.match(deploy, /github\.event_name == 'workflow_dispatch'/);
+  assert.match(deploy, /github\.ref == format\('refs\/heads\/\{0\}', github\.event\.repository\.default_branch\)/);
+  assert.match(deploy, /pages: write/);
+  assert.match(deploy, /id-token: write/);
+  assert.match(deploy, /name: github-pages/);
+  assert.match(deploy, /artifact_name: github-pages/);
+  assert.equal([...deploy.matchAll(/^      - /gm)].length, 1, 'deploy must have only the official deployment step');
+  assert.doesNotMatch(deploy, /run:|actions\/checkout|setup-node|npm |node |contents: write|download-artifact/);
+});
+
+test('deployed verification is a separate read-only job bound to URL, commit and build identities', () => {
+  const verify = job(workflows.release, 'verify');
+  assert.match(verify, /needs: \[build, deploy\]/);
+  assert.match(verify, /needs\.deploy\.result == 'success'/);
+  assert.match(verify, /contents: read/);
+  assert.doesNotMatch(verify, /(?:contents|pages|id-token|actions): write|environment:/);
+  for (const key of ['PAGES_URL', 'EXPECTED_SOURCE_COMMIT', 'EXPECTED_SOURCE_REPOSITORY', 'EXPECTED_WORKFLOW_RUN_ID', 'EXPECTED_PAGES_ARTIFACT_ID', 'EXPECTED_EVIDENCE_ARTIFACT_ID', 'EXPECTED_EVIDENCE_ARTIFACT_DIGEST']) {
+    assert.match(verify, new RegExp('      ' + key + ':'));
+  }
+  assert.match(verify, /npm run test:deployed/);
+  assert.match(verify, /path: deployed-evidence\//);
+});
+
+test('workflow readiness refuses current absent application commands and scaffold success', () => {
+  const absent = { scripts: {} };
+  assert.throws(() => assertImplementedScripts(absent, 'release'), /Required checks are unimplemented/);
+  const scripts = Object.fromEntries(requiredScripts.release.map(name => [name, 'node real-check.mjs']));
+  assertImplementedScripts({ scripts }, 'release');
+  for (const command of ['true', 'echo TODO', 'exit 0', 'npm run missing --if-present', 'node fake.mjs || true']) {
+    assert.throws(() => assertImplementedScripts({ scripts: { ...scripts, 'test:core': command } }, 'release'), /placeholder|silently skipped/);
+  }
+});

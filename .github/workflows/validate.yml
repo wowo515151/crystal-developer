@@ -1,0 +1,52 @@
+name: Pull request validation
+on:
+  pull_request:
+permissions: {}
+concurrency:
+  group: pr-validation-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  validate:
+    if: github.event_name == 'pull_request' && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_IGNORE_EXTENSION: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Require implemented checks and committed lock
+        run: node scripts/workflow-readiness.mjs validation
+      - name: Check first-party acquisition and workflow policies
+        run: node --test scripts/bootstrap-policy.test.mjs scripts/workflow-policy.test.mjs
+      - name: Install only the committed lock with hooks disabled
+        run: npm ci --ignore-scripts --ignore-extension --no-audit --no-fund
+      - name: Generate and typecheck
+        run: |
+          npm run generate
+          git diff --exit-code
+          npm run typecheck
+      - name: Verify R0 application and runtime boundaries
+        run: |
+          npm run test:core
+          npm run test:runtime
+          npm run test:examples
+      - name: Provision pinned browser dependencies only on hosted runner
+        run: node node_modules/playwright/cli.js install --with-deps chromium
+      - name: Verify browser integration and build diagnostic artifact
+        run: |
+          npm run test:browser
+          npm run build
+          npm run check:bundles
+      # PR artifacts are diagnostic only; there is deliberately no Pages upload/deploy.

@@ -1,0 +1,159 @@
+name: Trusted Pages release
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: pages-release
+  cancel-in-progress: false
+jobs:
+  build:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true' &&
+      vars.CAMPAIGN_DEPLOYMENT_HOLD != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      pages_artifact_id: ${{ steps.pages-artifact.outputs.artifact_id }}
+      evidence_artifact_id: ${{ steps.evidence.outputs.artifact-id }}
+      evidence_artifact_digest: ${{ steps.evidence.outputs.artifact-digest }}
+    env:
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_IGNORE_EXTENSION: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+      RELEASE_SOURCE_COMMIT: ${{ github.sha }}
+      RELEASE_SOURCE_REPOSITORY: ${{ github.repository }}
+      RELEASE_WORKFLOW_RUN_ID: ${{ github.run_id }}
+      RELEASE_WORKFLOW_RUN_ATTEMPT: ${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Require actual release implementations and committed lock
+        run: node scripts/workflow-readiness.mjs release
+      - name: Check first-party acquisition and workflow policies
+        run: node --test scripts/bootstrap-policy.test.mjs scripts/workflow-policy.test.mjs
+      - name: Install only the committed lock with hooks disabled
+        run: npm ci --ignore-scripts --ignore-extension --no-audit --no-fund
+      - name: Generate and check reproducible outputs
+        run: |
+          npm run generate
+          git diff --exit-code
+          npm run typecheck
+      - name: Execute R0 runtime integration validation
+        run: |
+          npm run test:core
+          npm run test:runtime
+          npm run test:examples
+      - name: Provision pinned browser engines on hosted runner
+        run: node node_modules/playwright/cli.js install --with-deps chromium firefox webkit
+      - name: Execute artifact browser tests
+        run: npm run test:browser
+      - name: Build one release artifact and validate its inventory
+        run: |
+          npm run build
+          npm run check:bundles
+          npm run release:verify
+          npm run report:autonomy
+      - name: Retain exact tested build and scientific evidence
+        id: evidence
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: release-evidence
+          path: |
+            release-evidence/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload the tested static artifact from this trusted run
+        id: pages-artifact
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        with:
+          name: github-pages
+          path: dist
+          retention-days: 14
+
+  deploy:
+    needs: build
+    if: >-
+      needs.build.result == 'success' &&
+      needs.build.outputs.pages_artifact_id != '' &&
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true' &&
+      vars.CAMPAIGN_DEPLOYMENT_HOLD != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
+      deployment_id: ${{ steps.deployment.outputs.id }}
+    steps:
+      # The official deploy action consumes the named artifact in THIS workflow run.
+      # No source checkout, dependency execution, PAT or build occurs in this job.
+      - name: Deploy current trusted run's tested Pages artifact
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+        with:
+          artifact_name: github-pages
+
+  verify:
+    needs: [build, deploy]
+    if: >-
+      needs.build.result == 'success' &&
+      needs.deploy.result == 'success' &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_IGNORE_EXTENSION: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+      PAGES_URL: ${{ needs.deploy.outputs.page_url }}
+      EXPECTED_SOURCE_COMMIT: ${{ github.sha }}
+      EXPECTED_SOURCE_REPOSITORY: ${{ github.repository }}
+      EXPECTED_WORKFLOW_RUN_ID: ${{ github.run_id }}
+      EXPECTED_WORKFLOW_RUN_ATTEMPT: ${{ github.run_attempt }}
+      EXPECTED_PAGES_ARTIFACT_ID: ${{ needs.build.outputs.pages_artifact_id }}
+      EXPECTED_EVIDENCE_ARTIFACT_ID: ${{ needs.build.outputs.evidence_artifact_id }}
+      EXPECTED_EVIDENCE_ARTIFACT_DIGEST: ${{ needs.build.outputs.evidence_artifact_digest }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Require actual deployed-site verifier
+        run: node scripts/workflow-readiness.mjs deployed
+      - name: Install committed browser test dependencies without hooks
+        run: npm ci --ignore-scripts --ignore-extension --no-audit --no-fund
+      - name: Provision pinned browser engines on hosted runner
+        run: node node_modules/playwright/cli.js install --with-deps chromium firefox webkit
+      - name: Verify actual Pages URL, identity and browser behavior
+        run: npm run test:deployed
+      - name: Retain deployed verification evidence
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: deployed-verification
+          path: deployed-evidence/
+          if-no-files-found: error
+          retention-days: 30

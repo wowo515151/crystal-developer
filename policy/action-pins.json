@@ -9,8 +9,9 @@
       "commit": "d23441a48e516b6c34aea4fa41551a30e30af803",
       "runtime": "node24",
       "source": "https://api.github.com/repos/actions/checkout/git/ref/tags/v6",
-      "transitiveActions": [],
-      "review": "Exact action.yml read as configuration: runs.using node24; main/post dist/index.js; no uses entries."
+      "review": "Metadata commit identity verified. Source/transitive acceptance review pending explicit security exception; prior configuration observations are not complete acceptance.",
+      "transitiveActions": null,
+      "sourceReviewState": "pending_security_exception"
     },
     {
       "repository": "actions/setup-node",
@@ -18,8 +19,9 @@
       "commit": "249970729cb0ef3589644e2896645e5dc5ba9c38",
       "runtime": "node24",
       "source": "https://api.github.com/repos/actions/setup-node/git/ref/tags/v6",
-      "transitiveActions": [],
-      "review": "Exact action.yml read as configuration: runs.using node24; main dist/setup/index.js; post dist/cache-save/index.js; no uses entries. Downloads pinned Node only on hosted runner."
+      "review": "Metadata commit identity verified. Source/transitive acceptance review pending explicit security exception; prior configuration observations are not complete acceptance.",
+      "transitiveActions": null,
+      "sourceReviewState": "pending_security_exception"
     },
     {
       "repository": "actions/upload-artifact",
@@ -27,9 +29,28 @@
       "commit": "b7c566a772e6b6bfb58ed0dc250532a479d7789f",
       "runtime": "node24",
       "source": "https://api.github.com/repos/actions/upload-artifact/git/ref/tags/v6",
-      "transitiveActions": [],
-      "review": "Exact action.yml read as configuration: runs.using node24; main dist/upload/index.js; no uses entries. Only two enumerated JSON files are uploaded."
+      "review": "Metadata commit identity verified. Source/transitive acceptance review pending explicit security exception; prior configuration observations are not complete acceptance.",
+      "transitiveActions": null,
+      "sourceReviewState": "pending_security_exception"
+    },
+    {
+      "repository": "actions/upload-pages-artifact",
+      "tag": "v4",
+      "commit": "7b1f4a764d45c48632c6b24a0339c27f5614fb0b",
+      "source": "https://api.github.com/repos/actions/upload-pages-artifact/git/ref/tags/v4",
+      "review": "Official JSON commit identity verified only. Documented composite; transitive action inventory PENDING permission for source inspection.",
+      "transitiveActions": null,
+      "sourceReviewState": "pending_security_exception"
+    },
+    {
+      "repository": "actions/deploy-pages",
+      "tag": "v4",
+      "commit": "d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e",
+      "source": "https://api.github.com/repos/actions/deploy-pages/git/ref/tags/v4",
+      "review": "Official JSON commit identity verified only. Source/transitive review PENDING permission.",
+      "transitiveActions": null,
+      "sourceReviewState": "pending_security_exception"
     }
   ],
-  "limitations": "Git refs and exact action.yml runtime/no-uses declarations were verified as official JSON/configuration. Bundled internal npm dependencies are distinct from transitive GitHub actions; this is not a complete bundled-code audit. No invented actions.lock."
+  "limitations": "Official GitHub JSON ref metadata verified; full action source/transitive review PENDING security exception. Automatic review rejected obtaining/decoding action source under current no-source-download restriction. No action execution or invented actions.lock."
 }
