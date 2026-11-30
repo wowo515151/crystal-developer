@@ -6,7 +6,7 @@ export const compilerOptions = {
   module: 99, // ESNext.
   moduleResolution: 1, // Classic; this corpus has no package/runtime imports.
   sourceMap: true,
-  newLine: 0, // LF.
+  newLine: 1, // NewLineKind.LineFeed in the pinned TypeScript API.
   lib: ['lib.es2022.d.ts'],
   types: [],
   allowNonTsExtensions: true

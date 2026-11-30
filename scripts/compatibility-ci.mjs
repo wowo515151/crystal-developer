@@ -114,6 +114,7 @@ try {
       if (fixture.valid) {
         assert.equal(errors.length, 0, mode + ' valid fixture diagnostics');
         assert.ok(result.js && result.map, mode + ' emission/map missing');
+        assert.ok(!result.js.includes('\r'), mode + ' emitted non-LF newlines');
       } else {
         assert.ok(errors.length, mode + ' negative fixture passed');
         assert.ok(!result.js, mode + ' emitted despite noEmitOnError');
