@@ -11,7 +11,7 @@ const out = 'acquisition-evidence';
 const scratch = '.acquisition';
 const stateFile = path.join(out, 'report.json');
 const limits = { licenseBytes: 1024 * 1024, totalLicenseBytes: 64 * 1024 * 1024 };
-const licenseName = /^(?:licen[cs]e|notice|copying|copyright|third[-_]?party[-_]?notices)(?:[._-].*)?$/i;
+const licenseName = /^(?:licen[cs]e|notice|copying|copyright|third[-_]?party[-_]?(?:notices?|licen[cs]es?))(?:[._-].*)?$/i;
 const codeExtension = /\.(?:[cm]?js|[cm]?ts|tsx|jsx|py|sh|bat|cmd|ps1|exe|dll|wasm|so|dylib)$/i;
 
 export function assertHostedEnvironment(env = process.env) {
@@ -36,7 +36,7 @@ function writeReport(report) {
 }
 function report() { return json(stateFile); }
 
-export function inventoryInstalled(lock, root, evidenceRoot) {
+export function inventoryInstalled(lock, root, evidenceRoot, reviewedSources = []) {
   const inventory = [];
   let totalBytes = 0;
   for (const [location, entry] of Object.entries(lock.packages)) {
@@ -91,6 +91,20 @@ export function inventoryInstalled(lock, root, evidenceRoot) {
       installScripts: Object.keys(metadata.scripts ?? {}).filter(name => ['preinstall', 'install', 'postinstall', 'prepare'].includes(name)),
       licenses, licenseTextStatus: licenses.length ? 'retained' : 'missing_requires_review'
     });
+  }
+  for (const item of inventory.filter(value => value.licenseTextStatus === 'missing_requires_review')) {
+    const review = reviewedSources.find(value => value.targetLocation === item.location);
+    if (!review) continue;
+    assert.equal(item.version, review.targetVersion, 'reviewed license target version changed');
+    assert.equal(item.lockedIntegrity, review.targetIntegrity, 'reviewed license target integrity changed');
+    const source = inventory.find(value => value.location === review.sourceLocation);
+    assert.ok(source && source.state === 'installed', 'reviewed license source not installed');
+    assert.equal(source.version, review.sourceVersion, 'reviewed license source version changed');
+    assert.equal(source.declaredLicense, item.declaredLicense, 'reviewed license identities differ');
+    assert.ok(source.licenses.some(value => value.sha256 === review.sourceLicenseSHA256), 'reviewed license source bytes changed');
+    item.licenses = source.licenses;
+    item.licenseTextStatus = 'retained-from-reviewed-upstream';
+    item.reviewedLicenseSource = review;
   }
   return { inventory, retainedLicenseBytes: totalBytes };
 }
@@ -268,7 +282,7 @@ async function main(command) {
   if (command === 'install') success(execute('clean-npm-ci', 'npm', ['ci', '--ignore-scripts', '--ignore-extension', '--no-audit', '--no-fund']), 'clean npm ci');
   else if (command === 'verify') {
     const data = report();
-    Object.assign(data, inventoryInstalled(json('package-lock.json'), process.cwd(), path.resolve(out)));
+    Object.assign(data, inventoryInstalled(json('package-lock.json'), process.cwd(), path.resolve(out), json('policy/license-sources.json').reviews));
     data.browserPackageMetadata = browserPackageMetadata();
     data.missingLicenseTexts = data.inventory.filter(item => item.licenseTextStatus === 'missing_requires_review').map(item => item.location);
     writeReport(data);

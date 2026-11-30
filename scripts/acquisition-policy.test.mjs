@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { assertHostedEnvironment, inventoryInstalled } from './acquisition.mjs';
 
 test('acquisition refuses workstation, self-hosted and non-Linux execution', () => {
@@ -57,4 +58,30 @@ test('acquisition workflow has bounded read-only hosted authority and report-onl
   assert.match(workflow, /path: acquisition-evidence\//);
   assert.doesNotMatch(workflow, /(?:contents|pages|id-token|actions): write|self-hosted|secrets\.|pull_request_target|workflow_run:/);
   for (const [, pin] of workflow.matchAll(/uses: [^\s]+@([^\s]+)/g)) assert.match(pin, /^[a-f0-9]{40}$/);
+});
+
+test('missing native license uses only the reviewed version, integrity and source bytes', () => {
+  const base = mkdtempSync(path.join(tmpdir(), 'crystal-acquisition-license-'));
+  try {
+    const root = path.join(base, 'source');
+    for (const name of ['binding', 'parent']) {
+      const directory = path.join(root, 'node_modules', name);
+      mkdirSync(directory, { recursive: true });
+      writeFileSync(path.join(directory, 'package.json'), JSON.stringify({ name, version: '1.0.0', license: 'MIT' }));
+    }
+    const license = 'Original fixture license.\n';
+    writeFileSync(path.join(root, 'node_modules/parent/LICENSE'), license);
+    writeFileSync(path.join(root, 'node_modules/parent/THIRD-PARTY-LICENSE'), 'Other fixture notices.\n');
+    const lock = { packages: Object.fromEntries(['binding', 'parent'].map(name => ['node_modules/' + name, { version: '1.0.0', integrity: 'fixture-integrity' }])) };
+    const review = { targetLocation: 'node_modules/binding', targetVersion: '1.0.0', targetIntegrity: 'fixture-integrity', sourceLocation: 'node_modules/parent', sourceVersion: '1.0.0', sourceLicenseSHA256: createHash('sha256').update(license).digest('hex') };
+    const result = inventoryInstalled(lock, root, path.join(base, 'evidence'), [review]);
+    assert.equal(result.inventory[0].licenseTextStatus, 'retained-from-reviewed-upstream');
+    assert.equal(result.inventory[0].licenses.length, 2, 'third-party license list must also be retained');
+    for (const changed of [{ targetVersion: '2.0.0' }, { targetIntegrity: 'other' }, { sourceLicenseSHA256: '0'.repeat(64) }]) {
+      assert.throws(() => inventoryInstalled(lock, root, path.join(base, 'evidence'), [{ ...review, ...changed }]));
+    }
+  } finally {
+    assert.ok(base.startsWith(path.join(tmpdir(), 'crystal-acquisition-license-')));
+    rmSync(base, { recursive: true, force: true });
+  }
 });
