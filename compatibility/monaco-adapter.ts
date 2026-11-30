@@ -14,21 +14,31 @@ export async function createAdapter(): Promise<Adapter> {
   typescriptDefaults.setCompilerOptions(compilerOptions);
   typescriptDefaults.setDiagnosticsOptions({ noSemanticValidation: false, noSyntaxValidation: false });
   typescriptDefaults.setEagerModelSync(true);
-  const uri = monaco.Uri.parse(fileName);
+  const uri = monaco.Uri.file(fileName);
   const model = monaco.editor.createModel('', 'typescript', uri);
   model.setEOL(monaco.editor.EndOfLineSequence.LF);
   const editor = monaco.editor.create(document.querySelector('#editor') as HTMLElement, {
     model, minimap: { enabled: false }, automaticLayout: false, fontSize: 14
   });
-  const getWorker = await getTypeScriptWorker();
+  // Language activation lazily imports the TS mode. Its public worker factory
+  // can reject until that import has registered the mode; startup stays bounded.
+  const deadline = performance.now() + 15_000;
+  let getWorker: Awaited<ReturnType<typeof getTypeScriptWorker>> | undefined;
+  while (!getWorker) {
+    try { getWorker = await getTypeScriptWorker(); }
+    catch (error) {
+      if (String(error) !== 'TypeScript not registered!' || performance.now() >= deadline) throw error;
+      await new Promise(resolve => setTimeout(resolve, 25));
+    }
+  }
   return {
     compilerVersion: typescriptVersion,
     async compile(source) {
       model.setValue(source);
       const worker = await getWorker(uri);
-      const syntax = await worker.getSyntacticDiagnostics(fileName);
-      const semantic = await worker.getSemanticDiagnostics(fileName);
-      const emit = await worker.getEmitOutput(fileName);
+      const syntax = await worker.getSyntacticDiagnostics(uri.toString());
+      const semantic = await worker.getSemanticDiagnostics(uri.toString());
+      const emit = await worker.getEmitOutput(uri.toString());
       return compilation([...syntax, ...semantic], emit);
     },
     dispose() { editor.dispose(); model.dispose(); }

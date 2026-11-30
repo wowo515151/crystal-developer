@@ -109,7 +109,9 @@ try {
     });
     try {
     await page.goto('http://127.0.0.1:4173' + base + '?mode=' + mode, { waitUntil: 'networkidle', timeout: 60000 });
-    await page.waitForFunction(() => window.compatibilityProbe?.ready === true, null, { timeout: 60000 });
+    await page.waitForFunction(() => window.compatibilityProbe?.ready === true || Boolean(window.compatibilityProbe?.error), null, { timeout: 60000 });
+    const initializationError = await page.evaluate(() => window.compatibilityProbe?.error);
+    assert.ok(!initializationError, mode + ' initialization failed: ' + initializationError);
     const version = await page.evaluate(() => window.compatibilityProbe.compilerVersion);
     assert.equal(version, '5.9.3', mode + ' distributed compiler version');
     const observation = { compilerVersion: version, fixtures: {}, csp: await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content') };

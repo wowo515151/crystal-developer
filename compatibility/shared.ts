@@ -1,4 +1,4 @@
-export const fileName = 'file:///research.ts';
+export const fileName = '/research.ts';
 export const compilerOptions = {
   strict: true,
   noEmitOnError: true,
