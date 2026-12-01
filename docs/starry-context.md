@@ -105,3 +105,9 @@ and an oversized-report failure that preserves cleanup metadata without truncate
 Local execution uses only those hand-authored synthetic records and standard
 Python; the networked controller is not run locally. Actual pinned-source
 context projection and cleanup evidence remain pending the parent's hosted run.
+
+Hosted run **46649088490** passed the exact three-sample/nine-curve projection and removed temporary source. The [verified receipt](verification/starry-context-20261201.json) binds twelve source files and retains complete short hints. Actual sample names are **BA0.02TS**, **ZM** and **x-0.0**, respectively. All scientific-admission flags remain false.
+
+The actual sample1530 CSV hints say Seebeck **3b**, conductivity **3a** and thermal **6**. The [author-linked paper's extracted caption](https://www.academia.edu/9626611/Enhanced_performances_of_melt_spun_Bi_2_Te_Se_3_for_n_type_thermoelectric_legs) instead assigns Seebeck3(a), conductivity3(b), total thermal6(a) and lattice6(b). This is a retained metadata conflict, not proof that numerical ordinates are swapped. No automatic correction or admission occurs.
+
+Sample1405 is explicitly **ZM**, with conductivity4a, Seebeck4b and thermal4c. Those panel roles agree with the [indexed institutional primary caption](https://deepblue.lib.umich.edu/bitstream/2027.42/110857/1/aenm201401391.pdf#page=5), which separates total thermal conductivity in4c from the lattice-plus-ambipolar inset. The direct PDF request returned403; no access workaround was used. Full methods/direction qualification remains pending.

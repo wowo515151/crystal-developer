@@ -1,0 +1,527 @@
+{
+  "schema": 1,
+  "state": "failed-three-engine-attempt; repairs-and-new-evidence-required",
+  "observedAt": "2026-12-01T12:58:09.449263+00:00",
+  "targetPublisher": 46640299857,
+  "engines": [
+    {
+      "engine": "chromium",
+      "receipt": {
+        "runId": 46650122448,
+        "sourceCommit": "40400015856fca2e3d554891bf5a9d51ce4d5cb8",
+        "workflow": "r1-browser-origin.yml",
+        "conclusion": "failure",
+        "artifactId": 15489482686,
+        "archiveSHA256": "f46199f729dfd3db7baf3398c8cccb77609a6ee7cd2d28933d566fb56778f7d5",
+        "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+        "reports": {
+          "published-target-evidence/report.json": {
+            "state": "succeeded",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": null,
+            "checks": null
+          },
+          "r1-deployed-evidence/report.json": {
+            "state": "failed",
+            "fixtures": 0,
+            "failure": {
+              "phase": "first-actual-renderers",
+              "code": "ERR_ASSERTION"
+            },
+            "typeDiagnostics": null,
+            "checks": [
+              {
+                "name": "trusted-publication-native-r1-enabled",
+                "state": "passed"
+              },
+              {
+                "name": "published-help-sdk-schemas-packs-and-literal-example",
+                "state": "passed",
+                "documents": 7,
+                "methods": 68,
+                "schemas": 127,
+                "packs": 2,
+                "exampleSHA256": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1"
+              },
+              {
+                "name": "actual-default-visual-and-minimal-public-facades",
+                "state": "passed"
+              }
+            ]
+          }
+        },
+        "metadataOnlyArtifacts": [
+          {
+            "artifactId": 15489967452,
+            "name": "r1-browser-origin-webkit",
+            "digest": "sha256:e80a6c9bc14ce454f85c24c8f908be67324cf8f5404cd1507ca04a5f1c4f0fab",
+            "sizeBytes": 20529,
+            "acquisition": "metadata only; archive not downloaded"
+          },
+          {
+            "artifactId": 15488639032,
+            "name": "r1-browser-origin-firefox",
+            "digest": "sha256:cb22e3c63c0f74e03a66c581537965aebfd09c357771557268fb53c694519dcd",
+            "sizeBytes": 14092,
+            "acquisition": "metadata only; archive not downloaded"
+          }
+        ]
+      },
+      "reportSHA256": "39608aad377b83e074bc9738ee68060ac78decd41a1ac58fcf03d1db4618f885",
+      "state": "failed",
+      "phase": "first-actual-renderers",
+      "failure": {
+        "phase": "first-actual-renderers",
+        "code": "ERR_ASSERTION"
+      },
+      "checks": [
+        {
+          "name": "trusted-publication-native-r1-enabled",
+          "state": "passed"
+        },
+        {
+          "name": "published-help-sdk-schemas-packs-and-literal-example",
+          "state": "passed",
+          "documents": 7,
+          "methods": 68,
+          "schemas": 127,
+          "packs": 2,
+          "exampleSHA256": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1"
+        },
+        {
+          "name": "actual-default-visual-and-minimal-public-facades",
+          "state": "passed"
+        }
+      ],
+      "graphics": {
+        "browser": "chromium",
+        "required": true,
+        "available": true
+      },
+      "sourceHashesVerified": 16,
+      "limitation": "Fixed renderer checkpoints are needed to locate the assertion; no renderer pass or byte-budget measurement was established."
+    },
+    {
+      "engine": "firefox",
+      "receipt": {
+        "runId": 46650122448,
+        "sourceCommit": "40400015856fca2e3d554891bf5a9d51ce4d5cb8",
+        "workflow": "r1-browser-origin.yml",
+        "conclusion": "failure",
+        "artifactId": 15488639032,
+        "archiveSHA256": "cb22e3c63c0f74e03a66c581537965aebfd09c357771557268fb53c694519dcd",
+        "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+        "reports": {
+          "published-target-evidence/report.json": {
+            "state": "succeeded",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": null,
+            "checks": null
+          },
+          "r1-deployed-evidence/report.json": {
+            "state": "running",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": null,
+            "checks": [
+              {
+                "name": "trusted-publication-native-r1-enabled",
+                "state": "passed"
+              },
+              {
+                "name": "published-help-sdk-schemas-packs-and-literal-example",
+                "state": "passed",
+                "documents": 7,
+                "methods": 68,
+                "schemas": 127,
+                "packs": 2,
+                "exampleSHA256": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1"
+              }
+            ]
+          }
+        },
+        "metadataOnlyArtifacts": [
+          {
+            "artifactId": 15489967452,
+            "name": "r1-browser-origin-webkit",
+            "digest": "sha256:e80a6c9bc14ce454f85c24c8f908be67324cf8f5404cd1507ca04a5f1c4f0fab",
+            "sizeBytes": 20529,
+            "acquisition": "metadata only; archive not downloaded"
+          },
+          {
+            "artifactId": 15489482686,
+            "name": "r1-browser-origin-chromium",
+            "digest": "sha256:f46199f729dfd3db7baf3398c8cccb77609a6ee7cd2d28933d566fb56778f7d5",
+            "sizeBytes": 20539,
+            "acquisition": "metadata only; archive not downloaded"
+          }
+        ]
+      },
+      "reportSHA256": "10e88553fcfc3a44dad2982fed2c0f02d4e5c37b834f7ab7fbc5255a63deba17",
+      "state": "running",
+      "phase": "public-entries",
+      "failure": null,
+      "checks": [
+        {
+          "name": "trusted-publication-native-r1-enabled",
+          "state": "passed"
+        },
+        {
+          "name": "published-help-sdk-schemas-packs-and-literal-example",
+          "state": "passed",
+          "documents": 7,
+          "methods": 68,
+          "schemas": 127,
+          "packs": 2,
+          "exampleSHA256": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1"
+        }
+      ],
+      "graphics": null,
+      "sourceHashesVerified": 0,
+      "limitation": "Firefox fatal callback ended the process before final report/cleanup; retained running state is incomplete evidence."
+    },
+    {
+      "engine": "webkit",
+      "receipt": {
+        "runId": 46650122448,
+        "sourceCommit": "40400015856fca2e3d554891bf5a9d51ce4d5cb8",
+        "workflow": "r1-browser-origin.yml",
+        "conclusion": "failure",
+        "artifactId": 15489967452,
+        "archiveSHA256": "e80a6c9bc14ce454f85c24c8f908be67324cf8f5404cd1507ca04a5f1c4f0fab",
+        "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+        "reports": {
+          "published-target-evidence/report.json": {
+            "state": "succeeded",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": null,
+            "checks": null
+          },
+          "r1-deployed-evidence/report.json": {
+            "state": "failed",
+            "fixtures": 0,
+            "failure": {
+              "phase": "first-actual-renderers",
+              "code": "ERR_ASSERTION"
+            },
+            "typeDiagnostics": null,
+            "checks": [
+              {
+                "name": "trusted-publication-native-r1-enabled",
+                "state": "passed"
+              },
+              {
+                "name": "published-help-sdk-schemas-packs-and-literal-example",
+                "state": "passed",
+                "documents": 7,
+                "methods": 68,
+                "schemas": 127,
+                "packs": 2,
+                "exampleSHA256": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1"
+              },
+              {
+                "name": "actual-default-visual-and-minimal-public-facades",
+                "state": "passed"
+              }
+            ]
+          }
+        },
+        "metadataOnlyArtifacts": [
+          {
+            "artifactId": 15489482686,
+            "name": "r1-browser-origin-chromium",
+            "digest": "sha256:f46199f729dfd3db7baf3398c8cccb77609a6ee7cd2d28933d566fb56778f7d5",
+            "sizeBytes": 20539,
+            "acquisition": "metadata only; archive not downloaded"
+          },
+          {
+            "artifactId": 15488639032,
+            "name": "r1-browser-origin-firefox",
+            "digest": "sha256:cb22e3c63c0f74e03a66c581537965aebfd09c357771557268fb53c694519dcd",
+            "sizeBytes": 14092,
+            "acquisition": "metadata only; archive not downloaded"
+          }
+        ]
+      },
+      "reportSHA256": "fa8b7cc0b959f340d99bcf6e9b939194805d198a68aa7713fc6a412f8a4f31bc",
+      "state": "failed",
+      "phase": "first-actual-renderers",
+      "failure": {
+        "phase": "first-actual-renderers",
+        "code": "ERR_ASSERTION"
+      },
+      "checks": [
+        {
+          "name": "trusted-publication-native-r1-enabled",
+          "state": "passed"
+        },
+        {
+          "name": "published-help-sdk-schemas-packs-and-literal-example",
+          "state": "passed",
+          "documents": 7,
+          "methods": 68,
+          "schemas": 127,
+          "packs": 2,
+          "exampleSHA256": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1"
+        },
+        {
+          "name": "actual-default-visual-and-minimal-public-facades",
+          "state": "passed"
+        }
+      ],
+      "graphics": {
+        "browser": "webkit",
+        "required": false,
+        "available": true
+      },
+      "sourceHashesVerified": 16,
+      "limitation": "Fixed renderer checkpoints are needed to locate the assertion; no renderer pass or byte-budget measurement was established."
+    }
+  ],
+  "diagnosis": [
+    "Firefox log position check-r1-deployed.mjs:98:44 identifies uncaught ERR_INVALID_URL in the native Worker event callback. The actual Worker URL must be resolved and validated before tracking.",
+    "Chromium/WebKit failed during the initial actual-renderer phase before a crystal receipt was established. Assertions remain unchanged; fixed safe checkpoints will identify the failing identity/selection assertion."
+  ],
+  "limitations": [
+    "No network profiles were requested.",
+    "Original public R1 publication remains verified by its earlier exact receipt; this failed expanded probe does not close additional renderer/browser gates.",
+    "No exception body, source, emitted program, project or scientific result body is included."
+  ],
+  "retry": {
+    "runId": 46651866729,
+    "engines": [
+      {
+        "engine": "chromium",
+        "receipt": {
+          "runId": 46651866729,
+          "sourceCommit": "da4386c161f22ae84889ba22954b012f84f81609",
+          "workflow": "r1-browser-origin.yml",
+          "conclusion": "failure",
+          "artifactId": 15489484751,
+          "archiveSHA256": "183fccdafe464a5029b216cf96becc93c1b0a529b6e93247dd02b87530d48d50",
+          "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+          "reports": {
+            "published-target-evidence/report.json": {
+              "state": "succeeded",
+              "fixtures": 0,
+              "failure": null,
+              "typeDiagnostics": null,
+              "checks": null
+            },
+            "r1-deployed-evidence/report.json": {
+              "state": "failed",
+              "fixtures": 0,
+              "failure": {
+                "phase": "first-viewer-crystal-descriptor",
+                "code": "R1_CRYSTAL_DESCRIPTOR_MISSING"
+              },
+              "typeDiagnostics": null,
+              "checks": [
+                {
+                  "name": "trusted-publication-native-r1-enabled",
+                  "state": "passed"
+                },
+                {
+                  "name": "published-help-sdk-schemas-packs-and-literal-example",
+                  "state": "passed",
+                  "documents": 7,
+                  "methods": 68,
+                  "schemas": 127,
+                  "packs": 2,
+                  "exampleSHA256": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1"
+                },
+                {
+                  "name": "actual-default-visual-and-minimal-public-facades",
+                  "state": "passed"
+                }
+              ]
+            }
+          },
+          "metadataOnlyArtifacts": [
+            {
+              "artifactId": 15489579645,
+              "name": "r1-browser-origin-firefox",
+              "digest": "sha256:0cd8d607b9a895df2ac6b647cb1013460a68d3ef33367272e480fd7d64251d82",
+              "sizeBytes": 15287,
+              "acquisition": "metadata only; archive not downloaded"
+            },
+            {
+              "artifactId": 15488894974,
+              "name": "r1-browser-origin-webkit",
+              "digest": "sha256:540611abe97b0ce84b34ef3eaa73ee01a356d076b898e92f5e7574298d23f1cf",
+              "sizeBytes": 20750,
+              "acquisition": "metadata only; archive not downloaded"
+            }
+          ]
+        },
+        "failure": {
+          "phase": "first-viewer-crystal-descriptor",
+          "code": "R1_CRYSTAL_DESCRIPTOR_MISSING"
+        },
+        "pageErrors": [],
+        "checksPassed": 3
+      },
+      {
+        "engine": "firefox",
+        "receipt": {
+          "runId": 46651866729,
+          "sourceCommit": "da4386c161f22ae84889ba22954b012f84f81609",
+          "workflow": "r1-browser-origin.yml",
+          "conclusion": "failure",
+          "artifactId": 15489579645,
+          "archiveSHA256": "0cd8d607b9a895df2ac6b647cb1013460a68d3ef33367272e480fd7d64251d82",
+          "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+          "reports": {
+            "published-target-evidence/report.json": {
+              "state": "succeeded",
+              "fixtures": 0,
+              "failure": null,
+              "typeDiagnostics": null,
+              "checks": null
+            },
+            "r1-deployed-evidence/report.json": {
+              "state": "failed",
+              "fixtures": 0,
+              "failure": {
+                "phase": "exact-reference",
+                "code": "ERR_ASSERTION"
+              },
+              "typeDiagnostics": null,
+              "checks": [
+                {
+                  "name": "trusted-publication-native-r1-enabled",
+                  "state": "passed"
+                },
+                {
+                  "name": "published-help-sdk-schemas-packs-and-literal-example",
+                  "state": "passed",
+                  "documents": 7,
+                  "methods": 68,
+                  "schemas": 127,
+                  "packs": 2,
+                  "exampleSHA256": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1"
+                },
+                {
+                  "name": "actual-default-visual-and-minimal-public-facades",
+                  "state": "passed"
+                }
+              ]
+            }
+          },
+          "metadataOnlyArtifacts": [
+            {
+              "artifactId": 15489484751,
+              "name": "r1-browser-origin-chromium",
+              "digest": "sha256:183fccdafe464a5029b216cf96becc93c1b0a529b6e93247dd02b87530d48d50",
+              "sizeBytes": 20769,
+              "acquisition": "metadata only; archive not downloaded"
+            },
+            {
+              "artifactId": 15488894974,
+              "name": "r1-browser-origin-webkit",
+              "digest": "sha256:540611abe97b0ce84b34ef3eaa73ee01a356d076b898e92f5e7574298d23f1cf",
+              "sizeBytes": 20750,
+              "acquisition": "metadata only; archive not downloaded"
+            }
+          ]
+        },
+        "failure": {
+          "phase": "exact-reference",
+          "code": "ERR_ASSERTION"
+        },
+        "pageErrors": [
+          {
+            "page": "visual",
+            "phase": "worker-identity",
+            "code": "R1_WORKER_IDENTITY_INVALID"
+          },
+          {
+            "page": "visual",
+            "phase": "worker-identity",
+            "code": "R1_WORKER_IDENTITY_INVALID"
+          }
+        ],
+        "checksPassed": 3
+      },
+      {
+        "engine": "webkit",
+        "receipt": {
+          "runId": 46651866729,
+          "sourceCommit": "da4386c161f22ae84889ba22954b012f84f81609",
+          "workflow": "r1-browser-origin.yml",
+          "conclusion": "failure",
+          "artifactId": 15488894974,
+          "archiveSHA256": "540611abe97b0ce84b34ef3eaa73ee01a356d076b898e92f5e7574298d23f1cf",
+          "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+          "reports": {
+            "r1-deployed-evidence/report.json": {
+              "state": "failed",
+              "fixtures": 0,
+              "failure": {
+                "phase": "first-viewer-crystal-descriptor",
+                "code": "R1_CRYSTAL_DESCRIPTOR_MISSING"
+              },
+              "typeDiagnostics": null,
+              "checks": [
+                {
+                  "name": "trusted-publication-native-r1-enabled",
+                  "state": "passed"
+                },
+                {
+                  "name": "published-help-sdk-schemas-packs-and-literal-example",
+                  "state": "passed",
+                  "documents": 7,
+                  "methods": 68,
+                  "schemas": 127,
+                  "packs": 2,
+                  "exampleSHA256": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1"
+                },
+                {
+                  "name": "actual-default-visual-and-minimal-public-facades",
+                  "state": "passed"
+                }
+              ]
+            },
+            "published-target-evidence/report.json": {
+              "state": "succeeded",
+              "fixtures": 0,
+              "failure": null,
+              "typeDiagnostics": null,
+              "checks": null
+            }
+          },
+          "metadataOnlyArtifacts": [
+            {
+              "artifactId": 15489579645,
+              "name": "r1-browser-origin-firefox",
+              "digest": "sha256:0cd8d607b9a895df2ac6b647cb1013460a68d3ef33367272e480fd7d64251d82",
+              "sizeBytes": 15287,
+              "acquisition": "metadata only; archive not downloaded"
+            },
+            {
+              "artifactId": 15489484751,
+              "name": "r1-browser-origin-chromium",
+              "digest": "sha256:183fccdafe464a5029b216cf96becc93c1b0a529b6e93247dd02b87530d48d50",
+              "sizeBytes": 20769,
+              "acquisition": "metadata only; archive not downloaded"
+            }
+          ]
+        },
+        "failure": {
+          "phase": "first-viewer-crystal-descriptor",
+          "code": "R1_CRYSTAL_DESCRIPTOR_MISSING"
+        },
+        "pageErrors": [],
+        "checksPassed": 3
+      }
+    ],
+    "diagnosis": [
+      "The original synthetic catalogue contains no atomic structures. The unchanged b21 tutorial correctly omits its optional crystal descriptor; no production geometry may be invented for those specimens.",
+      "A separately bound additional viewer study must use a real structure from the verified real pack, preserve the unchanged literal proof and label the two scientific subjects separately.",
+      "Firefox no longer terminates in an uncaught callback, but two compiler Worker identities remain unresolved; safe identity diagnostics and actual execution/module proof are still needed."
+    ]
+  }
+}

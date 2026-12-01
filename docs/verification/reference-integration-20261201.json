@@ -1,0 +1,324 @@
+{
+  "schema": 1,
+  "state": "verified-native-integration-and-inert-data-proposal; SDK-and-adoption-pending",
+  "observedAt": "2026-12-01T13:08:57.122728+00:00",
+  "receipt": {
+    "runId": 46651684022,
+    "sourceCommit": "d00db72b1a8786b9077fcce2a136c022ea6e886c",
+    "workflow": "reference-integration.yml",
+    "conclusion": "success",
+    "artifactId": 15488034967,
+    "archiveSHA256": "25e3feec3747b352d6d52dac38e5f57144c33470dfd0db8bf86a30f465ad981b",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": [],
+        "checks": [
+          "strict-noEmit-skipLibCheck-false",
+          "all-existing-published-files-and-both-pointers-unchanged",
+          "new-data-only-proposal-with-exact-inventory",
+          "complete-native-canonical-source-graph-reconstruction",
+          "raw-historical-observation-and-modern-unknown-separated",
+          "actual-native-audit-json-and-frozen-v1-unit-boundary",
+          "rehashed-factual-assumption-index-and-graph-tampering-refused",
+          "missing-adapter-partial-cancelled-and-expired-never-issue-qualified-summary"
+        ]
+      }
+    },
+    "metadataOnlyArtifacts": [
+      {
+        "artifactId": 15490078963,
+        "name": "reference-integration-data",
+        "digest": "sha256:fb3557f385852839d1514f0728301efd1be5164f741beec9e5a4dc703960f3e5",
+        "sizeBytes": 45009,
+        "acquisition": "metadata only; archive not downloaded"
+      }
+    ]
+  },
+  "dataReceipt": {
+    "runId": 46651684022,
+    "sourceCommit": "d00db72b1a8786b9077fcce2a136c022ea6e886c",
+    "artifactId": 15490078963,
+    "archiveSHA256": "fb3557f385852839d1514f0728301efd1be5164f741beec9e5a4dc703960f3e5",
+    "state": "verified-inert-reference-proposal-only; not adopted",
+    "files": [
+      {
+        "path": "index.json",
+        "bytes": 859,
+        "sha256": "8ee3baa7c040df5a0172d1334f080372a64ca7e5f92751f2c0325726dcda7fbe"
+      },
+      {
+        "path": "packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/compositions/compositions_000_ee73941431856fe4.json",
+        "bytes": 34370,
+        "sha256": "ee73941431856fe4605a41387b9c91159e76b974498b997d46406eaa3c6a69f5"
+      },
+      {
+        "path": "packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/compositions/literature_9372468ea2c73fcd.json",
+        "bytes": 3587,
+        "sha256": "9372468ea2c73fcd1b1fb0adf6bb349c30e4a77996f94866ce6c5a526ff14042"
+      },
+      {
+        "path": "packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/compositions/reference_9ef973f9ccdf8fef.json",
+        "bytes": 1586,
+        "sha256": "9ef973f9ccdf8fefb2209d0e771e285fc0965887bd14e69761da5f70f264747c"
+      },
+      {
+        "path": "packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/index/index_000_5de9ff715fa83dea.json",
+        "bytes": 17652,
+        "sha256": "5de9ff715fa83dea46ff2a4fe6ecab9bbfce09dbc2a4c8374ea9251e3d80594d"
+      },
+      {
+        "path": "packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/index/reference_845be0244aeb321c.json",
+        "bytes": 3164,
+        "sha256": "845be0244aeb321c1c7f092924778326e9458d064a018e232215b434f0169529"
+      },
+      {
+        "path": "packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/manifest.json",
+        "bytes": 12946,
+        "sha256": "1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3"
+      },
+      {
+        "path": "packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/phases/literature_700b213397d14821.json",
+        "bytes": 2345,
+        "sha256": "700b213397d148210b63b194c9458425ef4711358e90099e89071d035163142e"
+      },
+      {
+        "path": "packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/phases/phases_000_e948275631624d21.json",
+        "bytes": 40843,
+        "sha256": "e948275631624d21f07da99adcc22cf84c6349b84d983e757711f8575ae8c4a7"
+      },
+      {
+        "path": "packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/phases/reference_277fab0b1ce7d2ce.json",
+        "bytes": 1622,
+        "sha256": "277fab0b1ce7d2cee101854088af1c560b50aef806b127bd38422fe31b03a659"
+      },
+      {
+        "path": "packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/properties/literature_a25c4a12672b43b1.json",
+        "bytes": 3435,
+        "sha256": "a25c4a12672b43b144172f9718a8ef2ef4aa912ddc6b45db1d17c627c9520753"
+      },
+      {
+        "path": "packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/properties/properties_000_d22f24d1ea5c2287.json",
+        "bytes": 80884,
+        "sha256": "d22f24d1ea5c2287096fc616512720fadd3fe77b408d7dd4add1abe674aeec6e"
+      },
+      {
+        "path": "packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/properties/reference_b55f27c273624357.json",
+        "bytes": 2725,
+        "sha256": "b55f27c2736243572d48060ed7b1ada2381bf7c9f216b7659df094eb1c0f1b33"
+      },
+      {
+        "path": "packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/recipes/literature_01b250db5b435b5a.json",
+        "bytes": 10697,
+        "sha256": "01b250db5b435b5a9e862f0aeb5d7e2c7fa308ab5b2deec74dd1ab9d08d8fc98"
+      },
+      {
+        "path": "packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/recipes/recipes_000_b9c51cd5822bb3d2.json",
+        "bytes": 154029,
+        "sha256": "b9c51cd5822bb3d210de186d34cbce535a09e7f7ce2f04ed408d54bd2ebcfdc9"
+      },
+      {
+        "path": "packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/specimens/literature_e32f36d62c6df23d.json",
+        "bytes": 3373,
+        "sha256": "e32f36d62c6df23dc2821d7b239a07507d352b5c0627b8782203af9960d09328"
+      },
+      {
+        "path": "packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/structures/structures_000_bb9b5e88b383c3fc.json",
+        "bytes": 78888,
+        "sha256": "bb9b5e88b383c3fc3dbf77713ec12a29ada764d2484dc906c855097cb81c1dd1"
+      },
+      {
+        "path": "published-packs.json",
+        "bytes": 859,
+        "sha256": "8ee3baa7c040df5a0172d1334f080372a64ca7e5f92751f2c0325726dcda7fbe"
+      }
+    ],
+    "proposal": {
+      "priorManifestSHA256": "49d33bbe1aababf9fd17917545b330afa9f75776fdca2fe537f8abf156a4bf5f",
+      "manifestSHA256": "1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3",
+      "version": "v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955",
+      "basePath": "packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/",
+      "adoptedPinsSHA256": "83da1909a5100e61739c79c61f5ef6b39183ddf7f1c24fe0e1a731e37bafd459",
+      "assumptionsFileSHA256": "ac5d2836ac05345a8b18868e155518849e6ae912627e558a4d2d00958d67b2c2",
+      "assumptionsCanonicalSHA256": "9d7aa7c1c95d4dbee1ae51177aa0282c71ac3f5087bcde9139ff242126ce66b0",
+      "preservedPublishedFiles": 42,
+      "preservedPriorShards": 11,
+      "addedShards": 4,
+      "addedRecords": 4,
+      "records": 158,
+      "counts": {
+        "compositions": 32,
+        "phases": 31,
+        "structures": 28,
+        "specimens": 2,
+        "properties": 55,
+        "recipes": 8,
+        "index": 2
+      },
+      "activePointersUnchanged": true,
+      "executableRealStudies": 0,
+      "originalRawPDFIncluded": false
+    },
+    "metadataReportSHA256": "484ea0a6edd2dde6a0cb0040f62b98dab0c64b493c35604a5de8b5a201c3e5e8",
+    "verification": "Exact API/run/attempt/default-branch/workflow/artifact digest and 18 bounded ordinary UTF8 JSON paths; duplicate/nonfinite/no-code checks; all bytes/hashes/counts, prior11unchangedshards, source-owned historical2051/maximum6, exactassumptions and syntheticpointer checked. No PDF/source/executable acquired or executed."
+  },
+  "caseCount": 12,
+  "cases": [
+    {
+      "name": "old-publication-and-old-catalogue-remain-compatible",
+      "state": "passed"
+    },
+    {
+      "name": "complete-source-graph-and-exact-append-only-index",
+      "state": "passed"
+    },
+    {
+      "name": "native-get-retains-historical-scalar-maximum-and-source",
+      "state": "passed"
+    },
+    {
+      "name": "native-query-separates-modern-unknown-and-raw-historical-observation",
+      "state": "passed"
+    },
+    {
+      "name": "describe-json-preserves-raw-source-without-invalid-v1-typed-row",
+      "state": "passed"
+    },
+    {
+      "name": "actual-audit-decimal-mass-subtotal-and-native-proof-bindings",
+      "state": "passed"
+    },
+    {
+      "name": "source-quantities-and-assumptions-never-become-accepted-or-rankable",
+      "state": "passed"
+    },
+    {
+      "name": "rehashed-nbs-value-unit-pressure-source-and-phase-tampering-refused",
+      "state": "passed",
+      "variants": 5
+    },
+    {
+      "name": "rehashed-assumption-pin-saved-result-source-dependency-and-hp-facts-refused",
+      "state": "passed",
+      "variants": 5
+    },
+    {
+      "name": "orphan-identity-missing-index-and-partial-transport-never-issue-summary",
+      "state": "passed",
+      "variants": 3
+    },
+    {
+      "name": "required-native-adapter-unavailable-is-explicit",
+      "state": "passed"
+    },
+    {
+      "name": "cancelled-and-expired-audit-never-exposes-stale-qualified-summary",
+      "state": "passed",
+      "variants": 2
+    }
+  ],
+  "checks": [
+    "strict-noEmit-skipLibCheck-false",
+    "all-existing-published-files-and-both-pointers-unchanged",
+    "new-data-only-proposal-with-exact-inventory",
+    "complete-native-canonical-source-graph-reconstruction",
+    "raw-historical-observation-and-modern-unknown-separated",
+    "actual-native-audit-json-and-frozen-v1-unit-boundary",
+    "rehashed-factual-assumption-index-and-graph-tampering-refused",
+    "missing-adapter-partial-cancelled-and-expired-never-issue-qualified-summary"
+  ],
+  "sourceHashes": {
+    "packages/data/src/catalogue.ts": "bf8cdeee87d53fd2bb6486bd9629720124cbf3533101ab4a4e14066139554107",
+    "packages/data/src/reference-extension.ts": "773312691cfae43f66222d5afa5ff4288696e10077f7d5e79e6ec7eb2fbeb3f6",
+    "reference-pipeline/build-pack.mjs": "53442f534ad0b3126763c36c6233514cabeec3b7b367c7bfac780c8fae5f6963",
+    "tests/reference-extension/integration.mjs": "711ac725c0c41a94791001f99547c3081a97a702791b2e997852ca84806531d1",
+    "scripts/check-reference-integration.mjs": "86d4f72d385c0f954a2be89c6b06b918746771e9f4e8877b20df3807f163d635",
+    "docs/reference-integration.md": "ff41421d9b95d3eec2da03757468c5ffa38ca35309099c1587df97cd6550d940",
+    ".github/workflows/reference-integration.yml": "caec9c056cfa8e5ecc547b55ee9579880e8e1195af6023211a7cd5fff701a30e",
+    "reference-pipeline/planning-assumptions.json": "ac5d2836ac05345a8b18868e155518849e6ae912627e558a4d2d00958d67b2c2",
+    "reference-pipeline/adopted-pins.json": "83da1909a5100e61739c79c61f5ef6b39183ddf7f1c24fe0e1a731e37bafd459",
+    "reference-pipeline/sources.json": "8f72aa706e9dd7061d11276fdbe138a33b1854f051e949fecd8ff651f164c847",
+    "reference-pipeline/facts.json": "eb59677e1ac65064eff5d9f999f5f6ae5ae0cd26d3e8b21006fe3db6ba9254ce",
+    "packages/data/src/property-reference.ts": "bac4671fd8eecd016be67760d8fae7710372e76daec1b6d7a902fb82d98c5a23",
+    "packages/data/src/planning-reference-audit.ts": "9f254b829d57c7d231256107567cb0b88c774768325fc150f309b06c118cd17d",
+    "packages/data/src/literature-reference.ts": "b929da6700000b9481807240cefce94f52f9407805bad8777cba071ce77f66e6",
+    "literature-pipeline/adopted-pin.json": "5a98d039d53d65ba200fd9654592760facf998dc68ef0386ef0960acf3e5f44a",
+    "literature-pipeline/facts.json": "1e4d045ee32cbd20e31528d354283cc402bd8906f064e249db85c2173cef4964",
+    "literature-pipeline/sources.json": "3813ec050e85c5b18f1da4ec411c82bf5fdfd315de16305b3be8204b78037d0f",
+    "packages/data/src/query.ts": "acef5b0a5eae765d7aea1b39ef81f7f49e6a1daff9ecc663af6053aa7ba3529a",
+    "packages/data/src/pack.ts": "256899100988ef28bbe0de906ac9ad5c76ac73a313224504ba72c82c877cb2b3",
+    "packages/core/src/composition.ts": "9a52f7f8ca05f44d008edfbe0fc9255f215e6e8b24c61f29b557fd4a9ae913f9",
+    "packages/core/src/species.ts": "c08e536827a4b388b55fcde2caf9e4ae1b7980eac4c607b32f0385eecd1b56aa",
+    "packages/core/src/rational.ts": "71d2bd509d6919ccc45f56b0cb9d99a4df18d7bc0af115909a716d15763533e0",
+    "packages/core/src/reaction.ts": "6b0943ff7fe48bc75eac6a946a6ab74dcc8c7d2495584f268a328f9b4d0d7325",
+    "packages/core/src/reaction-matrix.ts": "7b990807e3c7051d255cb8ea6157bfaf65badf0b0f8604f80ac082695bed5458",
+    "packages/core/src/process.ts": "2aad4aa43983d4f7de852181385a43b1be0a0dded1f87058809a179d2d9e9a9b",
+    "packages/core/src/material-flow.ts": "54988657de7d86b7ebffe11fc13253879a9fc27e2c8512ceb86fc8009b9fc0e7",
+    "packages/core/src/properties.ts": "f3d92f9cb7c904dc2030489debdd7270fc6e2c252f1ed37569ea4e403a8b874f",
+    "packages/economics/src/decimal.ts": "5c35cfdbb1ab14a9c465737a477f85d281dd0e2afc8f8a9c6fc03c2bce8b2517",
+    "packages/economics/src/scenario.ts": "7391b5caebcbcbaec5b4e057a3dd182402bf6cd5330482e301bdeea45cc581a1",
+    "packages/economics/src/evaluate.ts": "bdbb65a8aae49d9a855495521bf4b9bc858fcad160824d3d614f067e2d753b0c",
+    "packages/economics/src/replan.ts": "04157f37874ef3bbfd732f2b809627aab68072b0e2f4b1e5f29fe43e8880bcde",
+    "packages/contracts/src/json.ts": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590",
+    "packages/contracts/generated/manifest.json": "9e26b6578d2473cb41db61338cc135844e66b586d43cdaa58a7d303bebd9f6b1",
+    "packages/contracts/schemas/v1/PropertyRecord.schema.json": "fe2df1966b0cb7defec99bc25dbaa21b4f26ba65ac34326bf452040c0c5691aa",
+    "packages/data/published-packs.json": "b47feec8c9c76ed24644d4357033a49feaf790cf25edc743a33950fa21a1a591",
+    "apps/web/public/data-packs/index.json": "b47feec8c9c76ed24644d4357033a49feaf790cf25edc743a33950fa21a1a591",
+    "package.json": "e89db2e118113c6941caca9fef3691680af95beb1c7e5d10a6c647a254c9be11",
+    "package-lock.json": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779"
+  },
+  "native": {
+    "caseCount": 12,
+    "rehashedScientificNegatives": 10,
+    "completeReferences": 1,
+    "completeAudits": 1
+  },
+  "proposal": {
+    "priorManifestSHA256": "49d33bbe1aababf9fd17917545b330afa9f75776fdca2fe537f8abf156a4bf5f",
+    "manifestSHA256": "1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3",
+    "version": "v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955",
+    "basePath": "packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/",
+    "adoptedPinsSHA256": "83da1909a5100e61739c79c61f5ef6b39183ddf7f1c24fe0e1a731e37bafd459",
+    "assumptionsFileSHA256": "ac5d2836ac05345a8b18868e155518849e6ae912627e558a4d2d00958d67b2c2",
+    "assumptionsCanonicalSHA256": "9d7aa7c1c95d4dbee1ae51177aa0282c71ac3f5087bcde9139ff242126ce66b0",
+    "preservedPublishedFiles": 42,
+    "preservedPriorShards": 11,
+    "addedShards": 4,
+    "addedRecords": 4,
+    "records": 158,
+    "counts": {
+      "compositions": 32,
+      "phases": 31,
+      "structures": 28,
+      "specimens": 2,
+      "properties": 55,
+      "recipes": 8,
+      "index": 2
+    },
+    "activePointersUnchanged": true,
+    "executableRealStudies": 0,
+    "originalRawPDFIncluded": false
+  },
+  "preservedPublication": {
+    "files": 42,
+    "inventorySHA256": "cfd3c9a0494ed99c7f8deda708c61e632a21a1e6d1cc7c821b8c0220ac568e78"
+  },
+  "limitations": [
+    "Native Phase B and immutable data-only proposal; no active pointer, existing published file, public schema, app, SDK method or capability activation.",
+    "Historical IPTS-1948 raw values are describe JSON. Frozen public v1 PropertyRow excludes these units; actual broker/Worker/export handling is a later separate gate.",
+    "Modern-K numeric selection and individual phase applicability remain unknown; raw source known values are not converted or silently discarded from native observations.",
+    "Nominal HP audit uses explicitly agent-selected illustrative assumptions, not source facts, human-supplied prices, measured production or a real supplier quotation.",
+    "No producer, RouteRow, target withdrawal, accepted mass, complete process cost or financial rankability.",
+    "Report contains bounded metadata, paths, hashes, counts, fixed checkpoints/status and safe diagnostic positions only. Data-only proposal is a separate JSON artifact. No raw PDF, source, emitted program, source map, project, browser-download or exception bodies."
+  ],
+  "priorFailure": {
+    "runId": 46651346929,
+    "sourceCommit": "208af27538b9484cdc908512d98c4dd71aaef73d",
+    "artifactId": 15489808821,
+    "archiveSHA256": "43467947c7bec8e310d6152ef3cefccdeb6dbfbb9b118730557c21d37f86bbb6",
+    "scope": "Strict checking and graph reconstruction passed. Repeated-summary fixture incorrectly required identical freshly issued cost UUIDs. The correction validates each UUID, omits only that issued identity and compares every scientific/accounting field and proof hash exactly. No native behavior or criterion changed."
+  }
+}

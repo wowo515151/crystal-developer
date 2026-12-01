@@ -1,0 +1,609 @@
+{
+  "schema": 1,
+  "state": "verified-short-source-context; scientific-review-pending",
+  "observedAt": "2026-12-01T12:52:00.901395+00:00",
+  "receipt": {
+    "runId": 46649088490,
+    "sourceCommit": "8fe63de2b4bbb63ed8deb90f9b7ab067ad5549f4",
+    "workflow": "starry-context.yml",
+    "conclusion": "success",
+    "artifactId": 15488677708,
+    "archiveSHA256": "a8e636191c223597ed9d552715d633a79c6fe331f2b120193a175b1efe5f2ab0",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": null,
+        "checks": null
+      }
+    }
+  },
+  "reportSHA256": "98e2c7fad1d6c92bc5e580bc8baa8a262ce9fcbe841fe140d183fb3db050552f",
+  "sourceHashes": {
+    "starry-pipeline/project-context.py": "d9ed2172ee4c115e7b4aca80e470ce2c6a6c213acd8575ce9cbaa439bbcec6b8",
+    "starry-pipeline/context-selection.json": "fc0e6340bf32a6fb678d2ba26136b2ff7a2d6332415614c3700dd2341de9b764",
+    "tests/starry/test_context.py": "81364fdcc7db651ab85d1893023b489250d9fce5dd64a0fece5fc018db3faf7c",
+    "docs/starry-context.md": "7b2062dd018042a85f37aefcc3c1b769fa9f30e7ff1172859e1a84afd148a1ce",
+    ".github/workflows/starry-context.yml": "9deda7ca5dfa56d4c9880a01b36572049b4f1785d9f94957e328bf845ad5ab63",
+    "starry-pipeline/select-reference.py": "68a59cca5ecb9ffceb357894bfed02717318c526d5db9aded83fb5563af4d93c",
+    "starry-pipeline/selection-policy.json": "c2ba37882ae6e9b94660fb253af563f6b2118f685b2133f3aa30c5aadc397ab8",
+    "starry-pipeline/inspect.py": "35e14f415dfe0603b7fefa6a95e1b04540c27e43c64ff7be705ca969f5320f20",
+    "starry-pipeline/reviewed-pins.json": "627fdc7ad101f59f0aa88bdbeb976d98c4c11c7201d66b1cd7f5073f83521784",
+    "data-pipeline/pipeline.py": "d6771b3e533ed440866d01b61cabf7ae0f6d92760996258df2fd8c4a46cee254",
+    "data-pipeline/normalization.py": "802e912750fa65383406f3b58d97c3aeb3e6c56e8da5faa56b0e59e5c0512491",
+    "data-pipeline/reviewed-pins.json": "6f32fc519835e088958634c3fe57288ee5a65a4441fa0d63eb19d66df90a261d"
+  },
+  "source": {
+    "id": "starrydata-TE-data-20261129",
+    "releaseId": 462761993,
+    "tag": "data-20261129",
+    "databaseSnapshot": "2026-11-30 02:00:01 UTC+0900 (JST)"
+  },
+  "publisher": {
+    "releaseId": 462761993,
+    "tag": "data-20261129",
+    "metadataSHA256": "731ac1b6974c033d23fbbbd06f9f4f0d2b489b57911cbb1b12589fae38c39296"
+  },
+  "acquisition": [
+    {
+      "role": "papers",
+      "bytes": 1488174,
+      "sha256": "1c99bfa216d52a0936f43928d030d35b47302fba5bd6f6472e1bcc00004601f0",
+      "assetId": 810362847,
+      "filename": "ThermoelectricMaterials_papers.csv.gz",
+      "decompressedBytes": 10158373
+    },
+    {
+      "role": "samples",
+      "bytes": 2102213,
+      "sha256": "b8ab0944f1cce81d88e8fbd1ade40efc9b69e991369639aacfbd9b5f5725f534",
+      "assetId": 810362875,
+      "filename": "ThermoelectricMaterials_samples.csv.gz",
+      "decompressedBytes": 41611865
+    },
+    {
+      "role": "curves",
+      "bytes": 25648184,
+      "sha256": "47ef1bda1930d637319c3d567597cd6e7e0ec4254163a915f3e4843dfc0a2058",
+      "assetId": 810362833,
+      "filename": "ThermoelectricMaterials_curves.csv.gz",
+      "decompressedBytes": 96349239
+    }
+  ],
+  "retrievedAt": "2026-12-01T12:44:21.560692+00:00",
+  "selectionReceipt": {
+    "workflowRunId": "46643250494",
+    "sourceCommit": "b657a5d76931ac341424faf1ccd106dbd174b29f",
+    "reportSHA256": "21a3840a24687546c6bbca1c617e22c11b3ec75f40f51166f67cf86f56eeecbe"
+  },
+  "context": {
+    "counts": {
+      "paperRows": 9592,
+      "sampleRows": 55998,
+      "curveRows": 159596
+    },
+    "verifiedPapers": 3,
+    "verifiedSamples": 3,
+    "verifiedCurves": 9,
+    "candidates": [
+      {
+        "SID": "11523",
+        "sample_id": "8270",
+        "DOI": "10.1039/c5tc01731a",
+        "title": {
+          "status": "unverified-source-hint",
+          "value": "\"Enhanced thermoelectric performance of n-type Cu0.008Bi2Te2.7Se0.3by band engineering\"",
+          "characters": 87,
+          "valueSHA256": "bb2c6809b001b7572555aa6042666117b7b47dfb537d28bd0103340be85e8f39"
+        },
+        "sourceSampleName": {
+          "status": "unverified-source-hint",
+          "value": "BA0.02TS",
+          "characters": 8,
+          "valueSHA256": "81c438c668bb55ae051510db5440b6ded497988dfed1a81470918f8aba703e9c"
+        },
+        "sourceComposition": {
+          "status": "unverified-source-hint",
+          "value": "Bi1.98Au0.02Te2.7Se0.3",
+          "characters": 22,
+          "valueSHA256": "cab8b665c0b3180402dd011b83ba414a3386d351d0b4b015f505a7a4469e15a5"
+        },
+        "sampleInfo": [
+          {
+            "descriptor": "DataType",
+            "status": "withheld",
+            "reason": "descriptor-shape",
+            "valueSHA256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+          },
+          {
+            "descriptor": "Form",
+            "status": "withheld",
+            "reason": "descriptor-shape",
+            "valueSHA256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+          },
+          {
+            "descriptor": "FabricationProcess",
+            "status": "withheld",
+            "reason": "descriptor-shape",
+            "valueSHA256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+          },
+          {
+            "descriptor": "ElectricalMeasurement",
+            "status": "withheld",
+            "reason": "descriptor-shape",
+            "valueSHA256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+          },
+          {
+            "descriptor": "ThermalMeasurement",
+            "status": "withheld",
+            "reason": "descriptor-shape",
+            "valueSHA256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+          },
+          {
+            "descriptor": "Direction",
+            "status": "absent"
+          },
+          {
+            "descriptor": "ElectricalDirection",
+            "status": "absent"
+          },
+          {
+            "descriptor": "ThermalDirection",
+            "status": "absent"
+          },
+          {
+            "descriptor": "ThermalConductivityContribution",
+            "status": "absent"
+          },
+          {
+            "descriptor": "ElectricalBoundary",
+            "status": "absent"
+          },
+          {
+            "descriptor": "CarrierType",
+            "status": "absent"
+          },
+          {
+            "descriptor": "Doping",
+            "status": "absent"
+          }
+        ],
+        "sampleInfoSHA256": "9ff9f96297676504e3649730dafafa6ca4b9125e17d194731844814e44c08247",
+        "curves": [
+          {
+            "slot": "seebeck",
+            "figure_id": "6793",
+            "curveSHA256": "030312aaafd9b958f4e596dc61a1181a172666eee74ed8f67e5208c93647970d",
+            "figure_namePresent": true,
+            "figure_name": {
+              "status": "unverified-source-hint",
+              "value": "1b",
+              "characters": 2,
+              "valueSHA256": "76e2f4af5e0758d53c9f3ca00e68d17d4a1b88ddb860fc5cbeab25232efb3327"
+            },
+            "curveLegend": {
+              "status": "absent",
+              "reason": "no-separate-legend-field-in-reviewed-CSV-profile"
+            }
+          },
+          {
+            "slot": "conductivity",
+            "figure_id": "6792",
+            "curveSHA256": "41852ba93e6a4546e7b7981852811893ccaa282ee317e15c980692cce660931a",
+            "figure_namePresent": true,
+            "figure_name": {
+              "status": "unverified-source-hint",
+              "value": "1a",
+              "characters": 2,
+              "valueSHA256": "9feaec36b21d6ab2f5b2cb3b41fc5a2af39f71f416d222e3b513d85db2806af1"
+            },
+            "curveLegend": {
+              "status": "absent",
+              "reason": "no-separate-legend-field-in-reviewed-CSV-profile"
+            }
+          },
+          {
+            "slot": "thermal",
+            "figure_id": "6797",
+            "curveSHA256": "1436445396d501ac553da10c2110189f21fc774e94b377dcbf104b87aa93f027",
+            "figure_namePresent": true,
+            "figure_name": {
+              "status": "unverified-source-hint",
+              "value": "6a",
+              "characters": 2,
+              "valueSHA256": "f1553f6565074169a53d1a65501f9c4b0f661642d9b634fefaf5d94490054b49"
+            },
+            "curveLegend": {
+              "status": "absent",
+              "reason": "no-separate-legend-field-in-reviewed-CSV-profile"
+            }
+          }
+        ],
+        "sourceDataTypeInterpretation": "unverified-source-hint-only",
+        "nominalVersusActualComposition": "unresolved",
+        "scientificAdmission": false
+      },
+      {
+        "SID": "119",
+        "sample_id": "1405",
+        "DOI": "10.1002/aenm.201401391",
+        "title": {
+          "status": "unverified-source-hint",
+          "value": "\"Mechanically Robust BiSbTe Alloys with Superior Thermoelectric Performance: A Case Study of Stable Hierarchical Nanostructured Thermoelectric Materials\"",
+          "characters": 153,
+          "valueSHA256": "087b8870e8c98ee3e0004328eb3d1bf4b930ebf109d89abb232b80ffc1d6560f"
+        },
+        "sourceSampleName": {
+          "status": "unverified-source-hint",
+          "value": "ZM",
+          "characters": 2,
+          "valueSHA256": "5c9b6193e09ebc9659e8dd266b594e2179217045948c143002bc617f6d9b2628"
+        },
+        "sourceComposition": {
+          "status": "unverified-source-hint",
+          "value": "Bi0.5Sb1.5Te3",
+          "characters": 13,
+          "valueSHA256": "27885b9b404f5aa4e179e5dcfeac5f041ea246ae393e648a08af3b2fc420b427"
+        },
+        "sampleInfo": [
+          {
+            "descriptor": "DataType",
+            "field": "category",
+            "status": "unverified-source-hint",
+            "value": "Experiment",
+            "characters": 10,
+            "valueSHA256": "27e0e9b6d4559f43cbad50d111b3cff6d5002e88521c5cba3b3090fd05e54aea"
+          },
+          {
+            "descriptor": "DataType",
+            "field": "comment",
+            "status": "absent"
+          },
+          {
+            "descriptor": "DataType",
+            "field": "extracted",
+            "status": "absent"
+          },
+          {
+            "descriptor": "Form",
+            "field": "category",
+            "status": "absent"
+          },
+          {
+            "descriptor": "Form",
+            "field": "comment",
+            "status": "absent"
+          },
+          {
+            "descriptor": "Form",
+            "field": "extracted",
+            "status": "absent"
+          },
+          {
+            "descriptor": "FabricationProcess",
+            "field": "category",
+            "status": "absent"
+          },
+          {
+            "descriptor": "FabricationProcess",
+            "field": "comment",
+            "status": "absent"
+          },
+          {
+            "descriptor": "FabricationProcess",
+            "field": "extracted",
+            "status": "absent"
+          },
+          {
+            "descriptor": "ElectricalMeasurement",
+            "field": "category",
+            "status": "absent"
+          },
+          {
+            "descriptor": "ElectricalMeasurement",
+            "field": "comment",
+            "status": "absent"
+          },
+          {
+            "descriptor": "ElectricalMeasurement",
+            "field": "extracted",
+            "status": "absent"
+          },
+          {
+            "descriptor": "ThermalMeasurement",
+            "field": "category",
+            "status": "absent"
+          },
+          {
+            "descriptor": "ThermalMeasurement",
+            "field": "comment",
+            "status": "absent"
+          },
+          {
+            "descriptor": "ThermalMeasurement",
+            "field": "extracted",
+            "status": "absent"
+          },
+          {
+            "descriptor": "Direction",
+            "status": "absent"
+          },
+          {
+            "descriptor": "ElectricalDirection",
+            "status": "absent"
+          },
+          {
+            "descriptor": "ThermalDirection",
+            "status": "absent"
+          },
+          {
+            "descriptor": "ThermalConductivityContribution",
+            "status": "absent"
+          },
+          {
+            "descriptor": "ElectricalBoundary",
+            "status": "absent"
+          },
+          {
+            "descriptor": "CarrierType",
+            "status": "absent"
+          },
+          {
+            "descriptor": "Doping",
+            "status": "absent"
+          }
+        ],
+        "sampleInfoSHA256": "1f29d3abb4b0166727ca4e589732482302d4aaa4d1f97d8979e19e69bd864455",
+        "curves": [
+          {
+            "slot": "seebeck",
+            "figure_id": "820",
+            "curveSHA256": "4dcdf1b7a5e4b2dac9cbeafc7d6703d2ebcc7dd8f63fe2560d9cb9fcddd1df53",
+            "figure_namePresent": true,
+            "figure_name": {
+              "status": "unverified-source-hint",
+              "value": "4b",
+              "characters": 2,
+              "valueSHA256": "ec29ed9fe6d9d45998d906b527fc53e3a0109e120c645999954b0e8b1ec80f9c"
+            },
+            "curveLegend": {
+              "status": "absent",
+              "reason": "no-separate-legend-field-in-reviewed-CSV-profile"
+            }
+          },
+          {
+            "slot": "conductivity",
+            "figure_id": "819",
+            "curveSHA256": "bb733876d584e67cb0b2d9cdfde79cb982c9923eecb3211622d186adbd2af503",
+            "figure_namePresent": true,
+            "figure_name": {
+              "status": "unverified-source-hint",
+              "value": "4a",
+              "characters": 2,
+              "valueSHA256": "5d55da942cf97714677efc0467bdf31318fc0bea58c315915a0fa483c7d5438f"
+            },
+            "curveLegend": {
+              "status": "absent",
+              "reason": "no-separate-legend-field-in-reviewed-CSV-profile"
+            }
+          },
+          {
+            "slot": "thermal",
+            "figure_id": "821",
+            "curveSHA256": "d2044f99bd87d780f08e4d0c11ea9121367ec398a3987967b3a3c0ba086306cc",
+            "figure_namePresent": true,
+            "figure_name": {
+              "status": "unverified-source-hint",
+              "value": "4c",
+              "characters": 2,
+              "valueSHA256": "d4614dfec82d22f790c7eaa5a705cbd1424df3df09c198a0c647d51165e7b5ac"
+            },
+            "curveLegend": {
+              "status": "absent",
+              "reason": "no-separate-legend-field-in-reviewed-CSV-profile"
+            }
+          }
+        ],
+        "sourceDataTypeInterpretation": "unverified-source-hint-only",
+        "nominalVersusActualComposition": "unresolved",
+        "scientificAdmission": false
+      },
+      {
+        "SID": "1249",
+        "sample_id": "1530",
+        "DOI": "10.1016/j.intermet.2011.03.006",
+        "title": {
+          "status": "unverified-source-hint",
+          "value": "\"Enhanced performances of melt spun Bi2(Te,Se)3 for n-type thermoelectric legs\"",
+          "characters": 79,
+          "valueSHA256": "c4886d7bef869983e5cfea3eecab355df12c12a7482cd7dd3ea34a628067aa9e"
+        },
+        "sourceSampleName": {
+          "status": "unverified-source-hint",
+          "value": "x-0.0",
+          "characters": 5,
+          "valueSHA256": "bd06feea22f583c5eaa0386de84311c9bc47f7faba417901797a9b86e973fa12"
+        },
+        "sourceComposition": {
+          "status": "unverified-source-hint",
+          "value": "Bi2Te3",
+          "characters": 6,
+          "valueSHA256": "3e9d0b2dffa126d501b2bb645e9622983d0ec7a4319a35398648e1dbad4e8411"
+        },
+        "sampleInfo": [
+          {
+            "descriptor": "DataType",
+            "field": "category",
+            "status": "unverified-source-hint",
+            "value": "Experiment",
+            "characters": 10,
+            "valueSHA256": "27e0e9b6d4559f43cbad50d111b3cff6d5002e88521c5cba3b3090fd05e54aea"
+          },
+          {
+            "descriptor": "DataType",
+            "field": "comment",
+            "status": "absent"
+          },
+          {
+            "descriptor": "DataType",
+            "field": "extracted",
+            "status": "absent"
+          },
+          {
+            "descriptor": "Form",
+            "field": "category",
+            "status": "absent"
+          },
+          {
+            "descriptor": "Form",
+            "field": "comment",
+            "status": "absent"
+          },
+          {
+            "descriptor": "Form",
+            "field": "extracted",
+            "status": "absent"
+          },
+          {
+            "descriptor": "FabricationProcess",
+            "field": "category",
+            "status": "absent"
+          },
+          {
+            "descriptor": "FabricationProcess",
+            "field": "comment",
+            "status": "absent"
+          },
+          {
+            "descriptor": "FabricationProcess",
+            "field": "extracted",
+            "status": "absent"
+          },
+          {
+            "descriptor": "ElectricalMeasurement",
+            "field": "category",
+            "status": "absent"
+          },
+          {
+            "descriptor": "ElectricalMeasurement",
+            "field": "comment",
+            "status": "absent"
+          },
+          {
+            "descriptor": "ElectricalMeasurement",
+            "field": "extracted",
+            "status": "absent"
+          },
+          {
+            "descriptor": "ThermalMeasurement",
+            "field": "category",
+            "status": "absent"
+          },
+          {
+            "descriptor": "ThermalMeasurement",
+            "field": "comment",
+            "status": "absent"
+          },
+          {
+            "descriptor": "ThermalMeasurement",
+            "field": "extracted",
+            "status": "absent"
+          },
+          {
+            "descriptor": "Direction",
+            "status": "absent"
+          },
+          {
+            "descriptor": "ElectricalDirection",
+            "status": "absent"
+          },
+          {
+            "descriptor": "ThermalDirection",
+            "status": "absent"
+          },
+          {
+            "descriptor": "ThermalConductivityContribution",
+            "status": "absent"
+          },
+          {
+            "descriptor": "ElectricalBoundary",
+            "status": "absent"
+          },
+          {
+            "descriptor": "CarrierType",
+            "status": "absent"
+          },
+          {
+            "descriptor": "Doping",
+            "status": "absent"
+          }
+        ],
+        "sampleInfoSHA256": "f182c59e2ad014c4eff7f06ab2dfe7959d4c627c10c14f57b50ebd7c971de6c7",
+        "curves": [
+          {
+            "slot": "seebeck",
+            "figure_id": "901",
+            "curveSHA256": "11f6d45b14332ad5dcc7d1ee548f8433d910dc07d780584903766003d73c077e",
+            "figure_namePresent": true,
+            "figure_name": {
+              "status": "unverified-source-hint",
+              "value": " 3b",
+              "characters": 3,
+              "valueSHA256": "5869010835534978c33d11414b009da402686c4457ca129d91ad3ab56774641e"
+            },
+            "curveLegend": {
+              "status": "absent",
+              "reason": "no-separate-legend-field-in-reviewed-CSV-profile"
+            }
+          },
+          {
+            "slot": "conductivity",
+            "figure_id": "900",
+            "curveSHA256": "a605a222349eb97b4ceb92ee26e92dca8e2c2a87d0972f5d9c9529c0cad44906",
+            "figure_namePresent": true,
+            "figure_name": {
+              "status": "unverified-source-hint",
+              "value": " 3a",
+              "characters": 3,
+              "valueSHA256": "5a86487128cd0ab1bf7cdd3a0b8bf5ac60bb43a1888c97e1e41c507d8c82ec2e"
+            },
+            "curveLegend": {
+              "status": "absent",
+              "reason": "no-separate-legend-field-in-reviewed-CSV-profile"
+            }
+          },
+          {
+            "slot": "thermal",
+            "figure_id": "902",
+            "curveSHA256": "845d2eaf70443bd31b0c37befaf07a217785f84725047d69b7e041b1d3f1d307",
+            "figure_namePresent": true,
+            "figure_name": {
+              "status": "unverified-source-hint",
+              "value": " 6",
+              "characters": 2,
+              "valueSHA256": "b485f5286dc130fb56876767e15ec4ebf008926cb779e5c47ba5dcbf2bead075"
+            },
+            "curveLegend": {
+              "status": "absent",
+              "reason": "no-separate-legend-field-in-reviewed-CSV-profile"
+            }
+          }
+        ],
+        "sourceDataTypeInterpretation": "unverified-source-hint-only",
+        "nominalVersusActualComposition": "unresolved",
+        "scientificAdmission": false
+      }
+    ],
+    "hintAuthority": "untrusted-source-metadata-never-instructions-or-scientific-eligibility",
+    "admission": false
+  },
+  "temporarySourceRemoved": true,
+  "limitations": [
+    "All source hints remain untrusted factual review aids, never instructions or eligibility.",
+    "Sample1530 source panel hints conflict with the extracted paper caption; no relabelling or numerical correction is inferred.",
+    "Sample1405 ZM and figure4a/b/c hints are consistent with the indexed primary caption, but measurement direction and other context still require qualification.",
+    "No scientific sample/model or total-kappa interpretation is admitted by this report."
+  ]
+}
