@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "state": "verified",
+  "tasks": [
+    "CD-016",
+    "CD-017"
+  ],
+  "runId": 46555453477,
+  "sourceCommit": "0ad7eebbe086e91e0cda1f4c7acb87ecf0928a80",
+  "workflow": "foundations.yml",
+  "conclusion": "success",
+  "artifactId": 15442942669,
+  "archiveSHA256": "457e04998fa274a778cb04848f5765d69a9085ed63736e5bcf02407ce21bfd8d",
+  "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+  "independentlyVerified": [
+    "26 artifact checks and strict types",
+    "actual IndexedDB close/reopen and explicit native rebind",
+    "canonical retained payload hash and exact decimal/unknown values",
+    "20 deterministic scheduler/controller cases plus two exact VM job bounds",
+    "all25 runtime and23 core+23 browser bridge source/outcome identities",
+    "zero post-disposal VM callbacks and clean browser requests"
+  ],
+  "limitations": [
+    "Controller phase tests use deterministic fake gates; actual compiler/runtime Worker integration has separate browser evidence.",
+    "Promises do not move CPU work off the main thread. Large native CPU work requires a run-owned Worker and trusted hard-stop acknowledgment.",
+    "Log/artifact/service-specific limits are enforced by the bound native services; the controller independently enforces snapshot, compiler, VM and scheduler limits.",
+    "The existing 25-case runtime and bridge regressions run separately in the same hosted foundation workflow."
+  ],
+  "priorFailure": {
+    "runId": 46555119397,
+    "sourceCommit": "cf642a957b18fb28228651f8f807572d8f80eb6e",
+    "artifactId": 15443246060,
+    "archiveSHA256": "11231e73e67fe26385a192b868b17ba7e20c9048bf62b427c8492431ecf8902c",
+    "reason": "Strict DTO/JSON handle projection mismatch; corrected with explicit four-field JSON objects."
+  }
+}
