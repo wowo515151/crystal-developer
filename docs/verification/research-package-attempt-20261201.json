@@ -1,0 +1,326 @@
+{
+  "schema": 1,
+  "ownerReview": "verified-failed-typecheck-only",
+  "scope": "First hosted check stopped at19 strict validator narrowing diagnostics; hosted fixture tests were not run. Separate first-party adversarial review also reproduced and repaired array-coerced enum acceptance. Runtime/schema guards remain strict; no native/public/scientific activation.",
+  "collector": {
+    "runId": 46754718764,
+    "sourceCommit": "809a8f69b77d38875f693332f703160b7c9f87f0",
+    "workflow": "research-package.yml",
+    "conclusion": "failure",
+    "artifactId": 15543877669,
+    "archiveSHA256": "15dc8ec1044d6d7a064411d692c11cc40b85ed35dfbacb6f9d3c6c9bab5d1b43",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "failed",
+        "fixtures": 0,
+        "failure": {
+          "phase": "strict-typecheck",
+          "code": "ERR_ASSERTION"
+        },
+        "typeDiagnostics": [
+          {
+            "code": 2352,
+            "file": "packages/projects/src/research-package.ts",
+            "line": 180,
+            "column": 28
+          },
+          {
+            "code": 2345,
+            "file": "packages/projects/src/research-package.ts",
+            "line": 222,
+            "column": 111
+          },
+          {
+            "code": 2345,
+            "file": "packages/projects/src/research-package.ts",
+            "line": 225,
+            "column": 52
+          },
+          {
+            "code": 2345,
+            "file": "packages/projects/src/research-package.ts",
+            "line": 227,
+            "column": 91
+          },
+          {
+            "code": 2339,
+            "file": "packages/projects/src/research-package.ts",
+            "line": 286,
+            "column": 43
+          },
+          {
+            "code": 2339,
+            "file": "packages/projects/src/research-package.ts",
+            "line": 287,
+            "column": 138
+          },
+          {
+            "code": 2339,
+            "file": "packages/projects/src/research-package.ts",
+            "line": 290,
+            "column": 18
+          },
+          {
+            "code": 2339,
+            "file": "packages/projects/src/research-package.ts",
+            "line": 291,
+            "column": 24
+          },
+          {
+            "code": 2339,
+            "file": "packages/projects/src/research-package.ts",
+            "line": 297,
+            "column": 47
+          },
+          {
+            "code": 2339,
+            "file": "packages/projects/src/research-package.ts",
+            "line": 299,
+            "column": 33
+          },
+          {
+            "code": 2339,
+            "file": "packages/projects/src/research-package.ts",
+            "line": 317,
+            "column": 15
+          },
+          {
+            "code": 2339,
+            "file": "packages/projects/src/research-package.ts",
+            "line": 317,
+            "column": 58
+          },
+          {
+            "code": 2339,
+            "file": "packages/projects/src/research-package.ts",
+            "line": 319,
+            "column": 27
+          },
+          {
+            "code": 2339,
+            "file": "packages/projects/src/research-package.ts",
+            "line": 321,
+            "column": 17
+          },
+          {
+            "code": 2339,
+            "file": "packages/projects/src/research-package.ts",
+            "line": 321,
+            "column": 41
+          },
+          {
+            "code": 2339,
+            "file": "packages/projects/src/research-package.ts",
+            "line": 321,
+            "column": 68
+          },
+          {
+            "code": 2339,
+            "file": "packages/projects/src/research-package.ts",
+            "line": 321,
+            "column": 94
+          },
+          {
+            "code": 2339,
+            "file": "packages/projects/src/research-package.ts",
+            "line": 323,
+            "column": 47
+          },
+          {
+            "code": 2339,
+            "file": "packages/projects/src/research-package.ts",
+            "line": 324,
+            "column": 37
+          }
+        ],
+        "checks": null
+      }
+    },
+    "declaredHashVerification": {
+      "reports": {
+        "report.json": {
+          "sourceCommit": "809a8f69b77d38875f693332f703160b7c9f87f0",
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "verified-declared-hashes"
+          },
+          "declaredEntries": 15,
+          "uniquePaths": 15,
+          "trackedPaths": 14,
+          "generatedBindings": [
+            {
+              "path": "packages/contracts/generated/dtos.d.ts",
+              "sha256": "7c31e709029ed5e0c49f014cbea91434ef4e85859f58bdc7ea1c3b4e648e2e4b",
+              "manifest": "packages/contracts/generated/manifest.json",
+              "manifestSHA256": "9e26b6578d2473cb41db61338cc135844e66b586d43cdaa58a7d303bebd9f6b1",
+              "sourceCommit": "809a8f69b77d38875f693332f703160b7c9f87f0"
+            }
+          ],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        }
+      },
+      "batch": {
+        "sourceCommit": "809a8f69b77d38875f693332f703160b7c9f87f0",
+        "uniqueGitPathLookups": 15,
+        "cachedGitPathLookups": 1
+      }
+    }
+  },
+  "observations": {
+    "schema": 1,
+    "task": "research-package-json-integrity",
+    "state": "failed",
+    "sourceRepository": "wowo515151/crystal-developer",
+    "sourceCommit": "809a8f69b77d38875f693332f703160b7c9f87f0",
+    "sourceRef": "refs/heads/main",
+    "workflowRunId": "46754718764",
+    "workflowRunAttempt": "1",
+    "limitations": [
+      "Synthetic package fixtures only; no external source, data, model, or license acquisition.",
+      "The package remains inert staged JSON. No restore, replay, source execution, ZIP, UI, scientific admission, or legal permission decision.",
+      "Hosted artifact contains hashes, counts, type codes and outcomes only; package and fixture bodies remain in the process."
+    ],
+    "typeDiagnosticCount": 19,
+    "typeDiagnostics": [
+      {
+        "code": 2352,
+        "file": "packages/projects/src/research-package.ts",
+        "line": 180,
+        "column": 28
+      },
+      {
+        "code": 2345,
+        "file": "packages/projects/src/research-package.ts",
+        "line": 222,
+        "column": 111
+      },
+      {
+        "code": 2345,
+        "file": "packages/projects/src/research-package.ts",
+        "line": 225,
+        "column": 52
+      },
+      {
+        "code": 2345,
+        "file": "packages/projects/src/research-package.ts",
+        "line": 227,
+        "column": 91
+      },
+      {
+        "code": 2339,
+        "file": "packages/projects/src/research-package.ts",
+        "line": 286,
+        "column": 43
+      },
+      {
+        "code": 2339,
+        "file": "packages/projects/src/research-package.ts",
+        "line": 287,
+        "column": 138
+      },
+      {
+        "code": 2339,
+        "file": "packages/projects/src/research-package.ts",
+        "line": 290,
+        "column": 18
+      },
+      {
+        "code": 2339,
+        "file": "packages/projects/src/research-package.ts",
+        "line": 291,
+        "column": 24
+      },
+      {
+        "code": 2339,
+        "file": "packages/projects/src/research-package.ts",
+        "line": 297,
+        "column": 47
+      },
+      {
+        "code": 2339,
+        "file": "packages/projects/src/research-package.ts",
+        "line": 299,
+        "column": 33
+      },
+      {
+        "code": 2339,
+        "file": "packages/projects/src/research-package.ts",
+        "line": 317,
+        "column": 15
+      },
+      {
+        "code": 2339,
+        "file": "packages/projects/src/research-package.ts",
+        "line": 317,
+        "column": 58
+      },
+      {
+        "code": 2339,
+        "file": "packages/projects/src/research-package.ts",
+        "line": 319,
+        "column": 27
+      },
+      {
+        "code": 2339,
+        "file": "packages/projects/src/research-package.ts",
+        "line": 321,
+        "column": 17
+      },
+      {
+        "code": 2339,
+        "file": "packages/projects/src/research-package.ts",
+        "line": 321,
+        "column": 41
+      },
+      {
+        "code": 2339,
+        "file": "packages/projects/src/research-package.ts",
+        "line": 321,
+        "column": 68
+      },
+      {
+        "code": 2339,
+        "file": "packages/projects/src/research-package.ts",
+        "line": 321,
+        "column": 94
+      },
+      {
+        "code": 2339,
+        "file": "packages/projects/src/research-package.ts",
+        "line": 323,
+        "column": 47
+      },
+      {
+        "code": 2339,
+        "file": "packages/projects/src/research-package.ts",
+        "line": 324,
+        "column": 37
+      }
+    ],
+    "fixtureTests": null,
+    "failure": {
+      "phase": "strict-typecheck",
+      "code": "ERR_ASSERTION"
+    },
+    "sourceHashes": {
+      "packages/projects/src/research-package.ts": "d0a5221771ea7c19df8a119ab0c8a42363456a364cb094ca3ebf1970ca6a5156",
+      "tests/projects/research-package.test.mjs": "a7b2b98ff9dc81b0ed0e9b9d24bb2962f1d35ff725b67e88ff63a03f5891672d",
+      "scripts/check-research-package.mjs": "63881cdc631f7896b48fc57cc8d0914c9a46a5e098fc4cdbedf91aa61249e439",
+      "docs/research-package.md": "c40fa9d5cd089128f8ae74f0ead6453fb2e3a65510adc67b416cf136de3be5ba",
+      ".github/workflows/research-package.yml": "1dafdf9ef7b95739d90d926f260d209ab0bf40df5430adf4e4b7b744d5b7a7b9"
+    },
+    "dependencyHashes": {
+      "package-lock.json": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779",
+      "packages/imports/src/json.ts": "3b88f9b540f4b054fa28e20d6e430178feed43437f0e9bb998821be9d866c05e",
+      "packages/contracts/src/json.ts": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590",
+      "packages/contracts/generated/manifest.json": "9e26b6578d2473cb41db61338cc135844e66b586d43cdaa58a7d303bebd9f6b1",
+      "packages/contracts/generated/dtos.d.ts": "7c31e709029ed5e0c49f014cbea91434ef4e85859f58bdc7ea1c3b4e648e2e4b",
+      "scripts/acquisition.mjs": "0a08b2f9de31a78daa2087eecde14cfca0d20a57d24abd03b61c04f9488f4ed1",
+      "scripts/bootstrap-policy.mjs": "3947f9305a6043efc48e57825fed7e66a0101bf09992a4ebd324df23399d6dff",
+      "scripts/workflow-readiness.mjs": "a0e025719db461162ffb498bd13d31c5fa47a78201a0e702af1b3ad0a4874743",
+      "scripts/generate-contracts.mjs": "3e296d69e6d84e31fc0868035233e6d6fc94b11edad80c67d0090fd4e964a8c7",
+      "scripts/check-contracts.mjs": "97a7e64d091bcfd72661c9351f3a5b220585b7780bf1d0473a13ae11c569b7c9"
+    }
+  }
+}

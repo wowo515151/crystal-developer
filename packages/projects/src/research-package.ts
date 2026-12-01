@@ -75,6 +75,7 @@ function text(value: unknown, max = 200): asserts value is string {
 function id(value: unknown): asserts value is string { text(value, 160); if (!identifier.test(value)) fail('VALIDATION_FAILED'); }
 function hash(value: unknown): asserts value is string { if (typeof value !== 'string' || !digest.test(value)) fail('VALIDATION_FAILED'); }
 function byteCount(value: unknown): asserts value is number { if (!Number.isSafeInteger(value) || (value as number) < 0) fail('VALIDATION_FAILED'); }
+function member(value: unknown, choices: readonly string[]): boolean { return typeof value === 'string' && choices.includes(value); }
 function pathValue(value: unknown): asserts value is string {
   text(value, researchPackageLimits.pathLength);
   if (value.startsWith('/') || value.includes('\\') || value.includes(':') || value.includes('%') || value.includes('\0')
@@ -132,12 +133,12 @@ function validatePathAndDescriptors(value: unknown): asserts value is ResearchPa
   id(value.packageId); text(value.createdAt, 64); if (!Number.isFinite(Date.parse(value.createdAt))) fail('VALIDATION_FAILED');
   exact(value.producer, ['id', 'version']); id(value.producer.id); text(value.producer.version);
   exact(value.completeness, ['requestedState', 'state', 'dependencyInventory', 'reasons']);
-  if (!['complete', 'incomplete', 'abstained'].includes(String(value.completeness.requestedState))
-    || !['complete', 'incomplete', 'abstained'].includes(String(value.completeness.state))
-    || !['complete', 'incomplete', 'unknown'].includes(String(value.completeness.dependencyInventory))) fail('VALIDATION_FAILED');
+  if (!member(value.completeness.requestedState, ['complete', 'incomplete', 'abstained'])
+    || !member(value.completeness.state, ['complete', 'incomplete', 'abstained'])
+    || !member(value.completeness.dependencyInventory, ['complete', 'incomplete', 'unknown'])) fail('VALIDATION_FAILED');
   reasonList(value.completeness.reasons);
   exact(value.replayCompatibility, ['state', 'runtime', 'blockers']);
-  if (!['not-assessed', 'requires-dependencies', 'declared-compatible'].includes(String(value.replayCompatibility.state))) fail('VALIDATION_FAILED');
+  if (!member(value.replayCompatibility.state, ['not-assessed', 'requires-dependencies', 'declared-compatible'])) fail('VALIDATION_FAILED');
   reasonList(value.replayCompatibility.blockers);
   if (value.replayCompatibility.runtime !== null) { exact(value.replayCompatibility.runtime, ['id', 'version', 'sha256']); id(value.replayCompatibility.runtime.id); text(value.replayCompatibility.runtime.version); hash(value.replayCompatibility.runtime.sha256); }
   if (!Array.isArray(value.entries) || value.entries.length < 3 || value.entries.length > researchPackageLimits.entries) fail('RESOURCE_LIMIT');
@@ -149,8 +150,8 @@ function validatePathAndDescriptors(value: unknown): asserts value is ResearchPa
   const requiredCounts = { source: 0, inputs: 0, events: 0 };
   for (const item of value.entries) {
     if (!record(item)) fail('VALIDATION_FAILED');
-    if (!['source', 'inputs', 'events', 'artifact-data', 'evidence', 'dependency'].includes(String(item.kind))) fail('VALIDATION_FAILED');
-    if (!['included', 'reference-only', 'unavailable'].includes(String(item.availability))) fail('VALIDATION_FAILED');
+    if (!member(item.kind, ['source', 'inputs', 'events', 'artifact-data', 'evidence', 'dependency'])) fail('VALIDATION_FAILED');
+    if (!member(item.availability, ['included', 'reference-only', 'unavailable'])) fail('VALIDATION_FAILED');
     const kind = item.kind as ResearchEntryKind, availability = item.availability as ResearchAvailability;
     const keys = ['id', 'kind', 'path', 'required', 'availability', 'sha256', 'bytes'];
     if (kind === 'dependency') keys.push('dependencyKind');
@@ -161,7 +162,7 @@ function validatePathAndDescriptors(value: unknown): asserts value is ResearchPa
     if (typeof item.required !== 'boolean' || entryIds.has(item.id) || paths.has(item.path)) fail('VALIDATION_FAILED');
     entryIds.add(item.id); paths.add(item.path);
     if (kind === 'dependency') {
-      if (!['data', 'model', 'license'].includes(String(item.dependencyKind))) fail('VALIDATION_FAILED');
+      if (!member(item.dependencyKind, ['data', 'model', 'license'])) fail('VALIDATION_FAILED');
     } else if (Object.hasOwn(item, 'dependencyKind')) fail('VALIDATION_FAILED');
     if (kind === 'source' || kind === 'inputs' || kind === 'events') {
       requiredCounts[kind]++;
@@ -170,21 +171,21 @@ function validatePathAndDescriptors(value: unknown): asserts value is ResearchPa
     if (availability === 'included') { hash(item.sha256); byteCount(item.bytes); }
     else if (availability === 'reference-only') {
       hash(item.sha256); byteCount(item.bytes); exact(item.reference, ['dependencyKind', 'id', 'version', 'sha256', 'bytes']);
-      if (!['data', 'model', 'license'].includes(String(item.reference.dependencyKind))) fail('VALIDATION_FAILED');
+      if (!member(item.reference.dependencyKind, ['data', 'model', 'license'])) fail('VALIDATION_FAILED');
       id(item.reference.id); text(item.reference.version); hash(item.reference.sha256); byteCount(item.reference.bytes);
       if (item.sha256 !== item.reference.sha256 || item.bytes !== item.reference.bytes || kind === 'dependency') fail('VALIDATION_FAILED');
     } else {
-      if (item.sha256 !== null || item.bytes !== null || !unavailableReasons.has(String(item.unavailableReason))) fail('VALIDATION_FAILED');
+      if (item.sha256 !== null || item.bytes !== null || typeof item.unavailableReason !== 'string' || !unavailableReasons.has(item.unavailableReason)) fail('VALIDATION_FAILED');
     }
     if (kind === 'dependency' && availability !== 'included') fail('VALIDATION_FAILED');
-    entryById.set(item.id, item as ResearchPackageEntry);
+    entryById.set(item.id, item as unknown as ResearchPackageEntry);
   }
   if (requiredCounts.source !== 1 || requiredCounts.inputs !== 1 || requiredCounts.events !== 1) fail('VALIDATION_FAILED');
 
   const dependencyKeys = new Set<string>();
   for (const dependency of value.dependencies) {
-    if (!record(dependency) || !['data', 'model', 'license'].includes(String(dependency.kind))
-      || !['included', 'reference-only', 'unavailable'].includes(String(dependency.availability))) fail('VALIDATION_FAILED');
+    if (!record(dependency) || !member(dependency.kind, ['data', 'model', 'license'])
+      || !member(dependency.availability, ['included', 'reference-only', 'unavailable'])) fail('VALIDATION_FAILED');
     const kind = dependency.kind as ResearchDependencyKind, availability = dependency.availability as ResearchAvailability;
     const keys = ['kind', 'id', 'version', 'availability', 'sha256', 'bytes'];
     if (availability === 'included') keys.push('entryId');
@@ -199,9 +200,9 @@ function validatePathAndDescriptors(value: unknown): asserts value is ResearchPa
       if (!entry || entry.kind !== 'dependency' || entry.dependencyKind !== kind
         || entry.availability !== 'included' || entry.sha256 !== dependency.sha256 || entry.bytes !== dependency.bytes) fail('REFERENCE_UNRESOLVED');
     } else if (availability === 'reference-only') { hash(dependency.sha256); byteCount(dependency.bytes); }
-    else if (dependency.sha256 !== null || dependency.bytes !== null || !unavailableReasons.has(String(dependency.unavailableReason))) fail('VALIDATION_FAILED');
+    else if (dependency.sha256 !== null || dependency.bytes !== null || typeof dependency.unavailableReason !== 'string' || !unavailableReasons.has(dependency.unavailableReason)) fail('VALIDATION_FAILED');
     if (kind === 'license') {
-      if (!['unresolved', 'evidence-recorded'].includes(String(dependency.rightsStatus))) fail('VALIDATION_FAILED');
+      if (!member(dependency.rightsStatus, ['unresolved', 'evidence-recorded'])) fail('VALIDATION_FAILED');
       if (dependency.rightsStatus === 'evidence-recorded') {
         id(dependency.rightsEvidenceEntryId);
         const evidence = entryById.get(dependency.rightsEvidenceEntryId);
@@ -218,18 +219,20 @@ function validatePathAndDescriptors(value: unknown): asserts value is ResearchPa
     }
   }
 
-  const expectedCoverage = value.completeness.requestedState === 'abstained' ? 'abstained'
-    : value.completeness.requestedState === 'complete' && coverageBlockers(value.completeness.requestedState, value.completeness.dependencyInventory, value.entries, value.dependencies).length === 0 ? 'complete' : 'incomplete';
-  if (value.completeness.state !== expectedCoverage) fail('VALIDATION_FAILED');
-  const coverageReasons = new Set(value.completeness.reasons);
-  const expectedCoverageReasons = coverageBlockers(value.completeness.requestedState, value.completeness.dependencyInventory, value.entries, value.dependencies);
-  if (expectedCoverageReasons.some(reason => !coverageReasons.has(reason)) || value.completeness.state === 'abstained' && coverageReasons.size === 0) fail('VALIDATION_FAILED');
-  const blockers = replayBlockers(value as unknown as Omit<ResearchPackage, 'integrity'>, value.replayCompatibility.runtime);
-  if (value.replayCompatibility.state === 'declared-compatible' && blockers.length) fail('VALIDATION_FAILED');
-  if (value.replayCompatibility.state === 'requires-dependencies' && !blockers.length) fail('VALIDATION_FAILED');
-  if (value.replayCompatibility.state === 'not-assessed' && value.replayCompatibility.runtime !== null) fail('VALIDATION_FAILED');
-  if (value.replayCompatibility.state === 'declared-compatible' && canonical(blockers) !== canonical(value.replayCompatibility.blockers)) fail('VALIDATION_FAILED');
-  if (value.replayCompatibility.state !== 'declared-compatible' && canonical(blockers) !== canonical(value.replayCompatibility.blockers)) fail('VALIDATION_FAILED');
+  // Structural fields are checked above; now evaluate cross-field rules.
+  const checked = value as unknown as ResearchPackage;
+  const expectedCoverage = checked.completeness.requestedState === 'abstained' ? 'abstained'
+    : checked.completeness.requestedState === 'complete' && coverageBlockers(checked.completeness.requestedState, checked.completeness.dependencyInventory, checked.entries, checked.dependencies).length === 0 ? 'complete' : 'incomplete';
+  if (checked.completeness.state !== expectedCoverage) fail('VALIDATION_FAILED');
+  const coverageReasons = new Set(checked.completeness.reasons);
+  const expectedCoverageReasons = coverageBlockers(checked.completeness.requestedState, checked.completeness.dependencyInventory, checked.entries, checked.dependencies);
+  if (expectedCoverageReasons.some(reason => !coverageReasons.has(reason)) || checked.completeness.state === 'abstained' && coverageReasons.size === 0) fail('VALIDATION_FAILED');
+  const blockers = replayBlockers(checked, checked.replayCompatibility.runtime);
+  if (checked.replayCompatibility.state === 'declared-compatible' && blockers.length) fail('VALIDATION_FAILED');
+  if (checked.replayCompatibility.state === 'requires-dependencies' && !blockers.length) fail('VALIDATION_FAILED');
+  if (checked.replayCompatibility.state === 'not-assessed' && checked.replayCompatibility.runtime !== null) fail('VALIDATION_FAILED');
+  if (checked.replayCompatibility.state === 'declared-compatible' && canonical(blockers) !== canonical(checked.replayCompatibility.blockers)) fail('VALIDATION_FAILED');
+  if (checked.replayCompatibility.state !== 'declared-compatible' && canonical(blockers) !== canonical(checked.replayCompatibility.blockers)) fail('VALIDATION_FAILED');
 }
 
 async function validateObject(value: unknown, hashText: ResearchPackageHash): Promise<ValidatedResearchPackage> {
@@ -265,22 +268,22 @@ export async function sealResearchPackage(rawDraft: ResearchPackageDraft, hashTe
   id(draft.packageId); text(draft.createdAt, 64); if (!Number.isFinite(Date.parse(draft.createdAt))) fail('VALIDATION_FAILED');
   exact(draft.producer, ['id', 'version']); id(draft.producer.id); text(draft.producer.version);
   exact(draft.completeness, ['requestedState', 'dependencyInventory', 'reasons']);
-  if (!['complete', 'incomplete', 'abstained'].includes(String(draft.completeness.requestedState))
-    || !['complete', 'incomplete', 'unknown'].includes(String(draft.completeness.dependencyInventory))) fail('VALIDATION_FAILED');
+  if (!member(draft.completeness.requestedState, ['complete', 'incomplete', 'abstained'])
+    || !member(draft.completeness.dependencyInventory, ['complete', 'incomplete', 'unknown'])) fail('VALIDATION_FAILED');
   reasonList(draft.completeness.reasons);
   if (!Array.isArray(draft.entries) || draft.entries.length > researchPackageLimits.entries
     || !Array.isArray(draft.dependencies) || draft.dependencies.length > researchPackageLimits.dependencies) fail('RESOURCE_LIMIT');
   const entries: ResearchPackageEntry[] = [];
   for (const item of draft.entries) {
-    if (!record(item) || !['source', 'inputs', 'events', 'artifact-data', 'evidence', 'dependency'].includes(String(item.kind))
-      || !['included', 'reference-only', 'unavailable'].includes(String(item.availability))) fail('VALIDATION_FAILED');
-    const kind = item.kind as ResearchEntryKind, availability = item.availability as ResearchAvailability;
+    if (!record(item) || !member(item.kind, ['source', 'inputs', 'events', 'artifact-data', 'evidence', 'dependency'])
+      || !member(item.availability, ['included', 'reference-only', 'unavailable'])) fail('VALIDATION_FAILED');
+    const kind = item.kind, availability = item.availability;
     const keys = ['id', 'kind', 'path', 'required', 'availability'];
     if (kind === 'dependency') keys.push('dependencyKind');
     if (availability === 'included') keys.push('data'); else if (availability === 'reference-only') keys.push('reference'); else keys.push('unavailableReason');
     exact(item, keys); id(item.id); pathValue(item.path);
     if (typeof item.required !== 'boolean') fail('VALIDATION_FAILED');
-    if (kind === 'dependency' && !['data', 'model', 'license'].includes(String(item.dependencyKind))) fail('VALIDATION_FAILED');
+    if (kind === 'dependency' && !member(item.dependencyKind, ['data', 'model', 'license'])) fail('VALIDATION_FAILED');
     if (kind !== 'dependency' && Object.hasOwn(item, 'dependencyKind')) fail('VALIDATION_FAILED');
     if (availability === 'included') {
       const payload = canonicalBytes(item.data), sha256 = await hashText(payload.text); ensureHash(sha256);
@@ -290,11 +293,11 @@ export async function sealResearchPackage(rawDraft: ResearchPackageDraft, hashTe
       exact(item.reference, ['dependencyKind', 'id', 'version', 'sha256', 'bytes']);
       const ref = item.reference as unknown as ResearchReference;
       if (kind === 'dependency') fail('VALIDATION_FAILED');
-      if (!['data', 'model', 'license'].includes(String(ref.dependencyKind))) fail('VALIDATION_FAILED');
+      if (!member(ref.dependencyKind, ['data', 'model', 'license'])) fail('VALIDATION_FAILED');
       id(ref.id); text(ref.version); hash(ref.sha256); byteCount(ref.bytes);
       entries.push({ id: item.id, kind, path: item.path, required: item.required, availability, sha256: ref.sha256, bytes: ref.bytes, reference: { ...ref } });
     } else {
-      if (!unavailableReasons.has(String(item.unavailableReason))) fail('VALIDATION_FAILED');
+      if (typeof item.unavailableReason !== 'string' || !unavailableReasons.has(item.unavailableReason)) fail('VALIDATION_FAILED');
       entries.push({ id: item.id, kind, path: item.path, required: item.required, availability, sha256: null, bytes: null,
         unavailableReason: item.unavailableReason as ResearchPackageEntry['unavailableReason'],
         ...(kind === 'dependency' ? { dependencyKind: item.dependencyKind as ResearchDependencyKind } : {}) });
@@ -303,9 +306,9 @@ export async function sealResearchPackage(rawDraft: ResearchPackageDraft, hashTe
   const byEntryId = new Map(entries.map(entry => [entry.id, entry]));
   const dependencies: ResearchDependency[] = [];
   for (const item of draft.dependencies) {
-    if (!record(item) || !['data', 'model', 'license'].includes(String(item.kind))
-      || !['included', 'reference-only', 'unavailable'].includes(String(item.availability))) fail('VALIDATION_FAILED');
-    const kind = item.kind as ResearchDependencyKind, availability = item.availability as ResearchAvailability;
+    if (!record(item) || !member(item.kind, ['data', 'model', 'license'])
+      || !member(item.availability, ['included', 'reference-only', 'unavailable'])) fail('VALIDATION_FAILED');
+    const kind = item.kind, availability = item.availability;
     const keys = ['kind', 'id', 'version', 'availability'];
     if (availability === 'included') keys.push('entryId');
     else if (availability === 'reference-only') keys.push('sha256', 'bytes');
@@ -320,11 +323,11 @@ export async function sealResearchPackage(rawDraft: ResearchPackageDraft, hashTe
     } else if (availability === 'reference-only') {
       hash(item.sha256); byteCount(item.bytes); data.sha256 = item.sha256; data.bytes = item.bytes;
     } else {
-      if (!unavailableReasons.has(String(item.unavailableReason))) fail('VALIDATION_FAILED');
+      if (typeof item.unavailableReason !== 'string' || !unavailableReasons.has(item.unavailableReason)) fail('VALIDATION_FAILED');
       data.unavailableReason = item.unavailableReason as ResearchDependency['unavailableReason'];
     }
     if (kind === 'license') {
-      if (!['unresolved', 'evidence-recorded'].includes(String(item.rightsStatus))) fail('VALIDATION_FAILED');
+      if (!member(item.rightsStatus, ['unresolved', 'evidence-recorded'])) fail('VALIDATION_FAILED');
       data.rightsStatus = item.rightsStatus as ResearchDependency['rightsStatus'];
       if (item.rightsStatus === 'evidence-recorded') { id(item.rightsEvidenceEntryId); data.rightsEvidenceEntryId = item.rightsEvidenceEntryId; }
     } else if (Object.hasOwn(item, 'rightsStatus') || Object.hasOwn(item, 'rightsEvidenceEntryId')) fail('VALIDATION_FAILED');
@@ -341,7 +344,7 @@ export async function sealResearchPackage(rawDraft: ResearchPackageDraft, hashTe
   if (!record(draft.replayCompatibility)) fail('VALIDATION_FAILED');
   let runtime: ResearchPackage['replayCompatibility']['runtime'] = null;
   const replayState = draft.replayCompatibility.state;
-  if (!['not-assessed', 'requires-dependencies', 'declared-compatible'].includes(String(replayState))) fail('VALIDATION_FAILED');
+  if (!member(replayState, ['not-assessed', 'requires-dependencies', 'declared-compatible'])) fail('VALIDATION_FAILED');
   if (replayState === 'declared-compatible') {
     exact(draft.replayCompatibility, ['state', 'runtime']); exact(draft.replayCompatibility.runtime, ['id', 'version', 'sha256']);
     runtime = { id: draft.replayCompatibility.runtime.id as string, version: draft.replayCompatibility.runtime.version as string, sha256: draft.replayCompatibility.runtime.sha256 as string };

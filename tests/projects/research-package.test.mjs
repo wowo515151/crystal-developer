@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { ResearchPackageError, sealResearchPackage, validateResearchPackageJSON } from '../../packages/projects/src/research-package.ts';
+import { canonical } from '../../packages/imports/src/json.ts';
 
 const sha256 = async text => createHash('sha256').update(text, 'utf8').digest('hex');
 const entry = (id, kind, path, data, extra = {}) => ({ id, kind, path, required: ['source', 'inputs', 'events'].includes(kind), availability: 'included', data, ...extra });
@@ -110,6 +111,30 @@ test('rejects payload hash mismatch and raw duplicate-key or underflow JSON', as
   await rejectsCode(validateResearchPackageJSON(JSON.stringify(tampered), sha256), 'INTEGRITY_MISMATCH');
   await rejectsCode(validateResearchPackageJSON('{"schema":1,"schema":1}', sha256), 'VALIDATION_FAILED');
   await rejectsCode(validateResearchPackageJSON('{"schema":1,"n":1e-999}', sha256), 'VALIDATION_FAILED');
+});
+
+test('rejects non-string enum values even when serialized manifest integrity is recomputed', async () => {
+  const cases = [
+    draft => { draft.completeness.requestedState = ['complete']; },
+    draft => { draft.completeness.dependencyInventory = { value: 'complete' }; },
+    draft => { draft.entries[0].kind = ['source']; },
+    draft => { draft.entries[0].availability = ['included']; },
+    draft => { draft.entries.find(row => row.kind === 'dependency').dependencyKind = ['model']; },
+    draft => {
+      const source = draft.entries[0]; source.availability = 'unavailable'; delete source.data; source.unavailableReason = ['not-retained'];
+      draft.completeness.requestedState = 'incomplete'; draft.replayCompatibility = { state: 'not-assessed' };
+    },
+    draft => { draft.dependencies[1].rightsStatus = ['evidence-recorded']; },
+    draft => { draft.replayCompatibility.state = ['declared-compatible']; }
+  ];
+  for (const corrupt of cases) await rejectsCode(sealResearchPackage((() => { const draft = completeDraft(); corrupt(draft); return draft; })(), sha256), 'VALIDATION_FAILED');
+
+  const parsed = JSON.parse((await sealResearchPackage(completeDraft(), sha256)).text);
+  parsed.completeness.requestedState = ['complete'];
+  const body = { ...parsed }; delete body.integrity;
+  const bodyText = canonical(body);
+  parsed.integrity = { sha256: await sha256(bodyText), bytes: new TextEncoder().encode(bodyText).length };
+  await rejectsCode(validateResearchPackageJSON(canonical(parsed), sha256), 'VALIDATION_FAILED');
 });
 
 test('reference-only descriptors require an exact dependency closure', async () => {
