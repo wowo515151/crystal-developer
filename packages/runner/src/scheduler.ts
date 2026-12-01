@@ -70,14 +70,14 @@ export class NativeScheduler {
   drained(): Promise<void> {
     return !this.#active.size && !this.#queue.length ? Promise.resolve() : new Promise(resolve => this.#waiters.push(resolve));
   }
-  #respond(entry: Entry, error?: unknown, value?: unknown): void {
+  #respond(entry: Entry, ok: boolean, value?: unknown): void {
     if (entry.responded) return; entry.responded = true;
     entry.clearTimer?.(); entry.options.signal?.removeEventListener('abort', entry.abort);
-    if (error !== undefined) entry.reject(error); else entry.resolve(value);
+    if (ok) entry.resolve(value); else entry.reject(value);
   }
   #cancel(entry: Entry, code: 'CANCELLED' | 'TIMED_OUT'): void {
     if (entry.released || entry.responded) return;
-    entry.controller.abort(); this.#respond(entry, new NativeTaskError(code, code === 'CANCELLED' ? 'Native task was cancelled' : 'Native task deadline exceeded'));
+    entry.controller.abort(); this.#respond(entry, false, new NativeTaskError(code, code === 'CANCELLED' ? 'Native task was cancelled' : 'Native task deadline exceeded'));
     if (!entry.running) { this.#queue = this.#queue.filter(item => item !== entry); entry.released = true; this.#pump(); return; }
     if (entry.options.hardStop) {
       // Only a successful, trusted hard-stop acknowledgment can release an uncooperative slot.
@@ -95,8 +95,8 @@ export class NativeScheduler {
       void Promise.resolve().then(() => {
         if (entry.controller.signal.aborted) throw new NativeTaskError('CANCELLED', 'Native task was cancelled before starting');
         return entry.task(entry.controller.signal);
-      }).then(value => { this.#respond(entry, undefined, value); this.#release(entry); }, reason => {
-        this.#respond(entry, reason); this.#release(entry);
+      }).then(value => { this.#respond(entry, true, value); this.#release(entry); }, reason => {
+        this.#respond(entry, false, reason); this.#release(entry);
       });
     }
     this.#idle();
