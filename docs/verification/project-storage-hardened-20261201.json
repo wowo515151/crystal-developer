@@ -1,0 +1,111 @@
+{
+  "schema": 1,
+  "state": "preparation-verified",
+  "receipt": {
+    "runId": 46591435978,
+    "sourceCommit": "bd1e6f5dc203e6c5672c2382c3050be8bafcc7c7",
+    "workflow": "projects-browser.yml",
+    "conclusion": "success",
+    "artifactId": 15459322821,
+    "archiveSHA256": "93385c0fe96c1877294eb3b8f527677931b36c683dc5e10b64bca86bdfa507a1",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution."
+  },
+  "reportSHA256": "700e1de8560ad6c67c8ae7e448f41207589633bc1fa2283643fcbff4521ad7d3",
+  "verification": "All reported source hashes verified against exact Git blobs; strict diagnostics empty; no downloaded executable output.",
+  "checkCount": 24,
+  "checkNames": [
+    "memory project preserves exact source, key order, decimal strings and unknown values",
+    "project snapshot detached from later caller edits",
+    "portable export/import preserves exact immutable input hash and scientific flags",
+    "stale expected revision cannot overwrite project",
+    "two controllers serialize writes through atomic revision compare-and-swap",
+    "run finalization atomically appends an immutable run bound to its original revision",
+    "same run is idempotent and differing run payload cannot replace it",
+    "run source cannot differ from its captured project revision",
+    "portable source corruption is rejected without altering prior records",
+    "quota failure retains existing stored project and offers explicitly unsaved portable work",
+    "unknown project format is rejected without migration deletion",
+    "nonfinite imported or authored values cannot enter project snapshots",
+    "manifest run outcome source input pack and actual emission contradictions reject atomically",
+    "required version coverage emission budget model hash and seed manifest fields are validated",
+    "scenario hashes use exact captured JSON key order and diagnostic source revision cannot drift",
+    "portable run with recomputed outer checksum still rejects contradictory manifest",
+    "failed compilation roundtrips explicit null emission and unused runtime version",
+    "all actual artifact hashes sizes statuses bind exactly and normalized scenario hash remains separate metadata",
+    "oversized stored and portable text rejects before parsing or allocating a UTF8 buffer",
+    "UTF8 byte bound rejects multibyte text below character limit and preserves stored data",
+    "queued run capture retains its own revision while later edits survive finalization",
+    "native finalization snapshots manifest before asynchronous storage",
+    "concurrent duplicate run captures cannot replace the first snapshot",
+    "native project adapter rejects accessors before cloning or queued mutation"
+  ],
+  "browserObservation": {
+    "actualDexie": true,
+    "actualPageReload": true,
+    "catalogueCacheCleared": true,
+    "exactProjectPreserved": true,
+    "source": {
+      "documentId": "document:project-fixture",
+      "revision": 7,
+      "source": "const decimal = \"123.00000000000000000001\";\n",
+      "hash": "8b0874aafee356767dd50a14edd5fbb499d1625886f13837f14d1e9c5752c685"
+    },
+    "input": {
+      "revision": 3,
+      "schemaId": "inputs:project-fixture",
+      "schemaVersion": "1",
+      "schemaHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "inputs": {
+        "z": "123.00000000000000000001",
+        "a": {
+          "status": "unknown",
+          "reasons": [
+            "No measured fixture evidence"
+          ]
+        }
+      },
+      "hash": "e2b4c9ddcbe528e07fce63d66f219f349a40b4ca6bfaccdb3dc3c03ada03106d"
+    },
+    "priceOverrides": {
+      "currency": "CAD",
+      "priceDate": "2026-11-30",
+      "amount": "0.00000000000000000001",
+      "origin": "user_input"
+    },
+    "packs": [
+      {
+        "id": "fixture:synthetic",
+        "version": "v1-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "manifestSHA256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      }
+    ],
+    "runManifestPreserved": {
+      "runId": "run:project-fixture",
+      "hash": "133978768c9355d08f407e8f45415f203e3db9267f626890a7dfa1192828358c",
+      "emittedHash": "6ac54fbb77bfe32d3d4d68d62c5492d5f5aaaa6993d4b8b1d57eb4c4debc23f4",
+      "state": "succeeded",
+      "versions": {
+        "sdk": "synthetic-fixture-1",
+        "compiler": "synthetic-fixture-1",
+        "runtime": "synthetic-fixture-1",
+        "algorithms": [
+          {
+            "id": "fixture:algorithm",
+            "version": "1"
+          }
+        ]
+      },
+      "scientificExecution": "not-established; first-party persistence fixture only"
+    },
+    "durable": true,
+    "competingWrites": {
+      "succeeded": 1,
+      "rejected": 1
+    },
+    "portableProjectBytes": 4559
+  },
+  "limitations": [
+    "Full WorkbenchSession R1 persistence integration remains pending.",
+    "Subsequent manifest adapter factory/capture-discard additions are separate candidates."
+  ]
+}

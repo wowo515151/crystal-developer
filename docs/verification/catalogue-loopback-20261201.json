@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "state": "preparation-verified",
+  "receipt": {
+    "runId": 46593238974,
+    "sourceCommit": "39ab7b2bd7e49cd29fefdfd6aba77a033f7d65d8",
+    "workflow": "catalogue-browser.yml",
+    "conclusion": "success",
+    "artifactId": 15460705976,
+    "archiveSHA256": "c6a36e3c2abeb475b9579a14ff5697a9cadf2c2c7839198bccba861e15482c11",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution."
+  },
+  "reportSHA256": "2a119cd86b5af70290f90e2c27a1079111a78e98f0992edf58573b29cf09ea29",
+  "verification": "All reported source hashes verified against exact Git blobs; strict diagnostics empty; no downloaded executable output.",
+  "engine": {
+    "name": "chromium",
+    "version": "159.0.8154.6"
+  },
+  "phases": [
+    {
+      "mode": "cold",
+      "requests": 14,
+      "cache": {
+        "database": "crystal-catalogue-cache-v1",
+        "reads": 14,
+        "hits": 0,
+        "writes": 14,
+        "deniedWrites": 0,
+        "mode": "actual-indexeddb"
+      },
+      "injected": false
+    },
+    {
+      "mode": "warm",
+      "requests": 0,
+      "cache": {
+        "database": "crystal-catalogue-cache-v1",
+        "reads": 14,
+        "hits": 14,
+        "writes": 0,
+        "deniedWrites": 0,
+        "mode": "actual-indexeddb"
+      },
+      "injected": false
+    },
+    {
+      "mode": "after-clear",
+      "requests": 14,
+      "cache": {
+        "database": "crystal-catalogue-cache-v1",
+        "reads": 14,
+        "hits": 0,
+        "writes": 14,
+        "deniedWrites": 0,
+        "mode": "actual-indexeddb"
+      },
+      "injected": false
+    },
+    {
+      "mode": "missing-properties",
+      "requests": 12,
+      "cache": {
+        "database": "crystal-catalogue-cache-v1",
+        "reads": 0,
+        "hits": 0,
+        "writes": 0,
+        "deniedWrites": 0,
+        "mode": "bypassed-for-injected-transport"
+      },
+      "injected": true
+    },
+    {
+      "mode": "corrupt-properties",
+      "requests": 12,
+      "cache": {
+        "database": "crystal-catalogue-cache-v1",
+        "reads": 0,
+        "hits": 0,
+        "writes": 0,
+        "deniedWrites": 0,
+        "mode": "bypassed-for-injected-transport"
+      },
+      "injected": true
+    },
+    {
+      "mode": "quota-injected",
+      "requests": 14,
+      "cache": {
+        "database": "crystal-catalogue-cache-v1",
+        "reads": 14,
+        "hits": 0,
+        "writes": 14,
+        "deniedWrites": 14,
+        "mode": "injected-denied-writes"
+      },
+      "injected": true
+    }
+  ],
+  "limitations": [
+    "Positive requests use actual public numeric JSON and native/generated validators; injected negative paths are labeled separately.",
+    "Warm means actual IndexedDB catalogue-cache reuse across page reload, not an HTTP cache benchmark or a physical device measurement.",
+    "Actual Pages mode injects the reviewed hosted-built native probe through automation into a fresh context; it tests deployed data/IndexedDB at that origin, not public R0/R1 application wiring or script-loading CSP. No CSP/header relaxation is used."
+  ]
+}

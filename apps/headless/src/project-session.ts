@@ -40,6 +40,7 @@ export class WorkbenchProjectSession {
       this.#runs.set(runId, { revision: revision.revision, source: revision.document.source, input: revision.document.input, packs: revision.document.packs });
     });
   }
+  discardCapture(runId: string): Promise<void> { return this.#serial(async () => { this.#runs.delete(runId); }); }
   finalize(result: ControlledRunResult, manifest: RunManifest): Promise<ProjectState> {
     inspectJson(manifest, { maxBytes: 8 * 1024 * 1024, maxDepth: 64, maxNodes: 200000 });
     const capturedManifest = JSON.parse(JSON.stringify(manifest)) as RunManifest;
