@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:WriteImportChunkRequest",
+  "title": "WriteImportChunkRequest",
+  "type": "object",
+  "properties": {
+    "handle": { "$ref": "urn:crystal:v1:Identifier" },
+    "offsetUTF16": { "type": "integer", "minimum": 0, "maximum": 2097152 },
+    "text": { "type": "string", "minLength": 1, "maxLength": 65536 }
+  },
+  "required": ["handle", "offsetUTF16", "text"],
+  "additionalProperties": false,
+  "description": "Append one contiguous text chunk to the staged package; offsets count UTF-16 code units."
+}

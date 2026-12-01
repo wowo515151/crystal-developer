@@ -127,7 +127,25 @@ export default async function main(ctx: StudyContext): Promise<void> {
       ['UnavailableArguments', [], false], ['UnavailableResult', null, false],
       ['UnknownNumber', { status: 'unknown', reasons: ['No evidence'] }, true],
       ['UnknownNumber', { status: 'unknown', value: 0 }, false],
-      ['JsonValue', Infinity, false], ['DecimalString', '123.4500', true], ['DecimalString', 123.45, false]
+      ['JsonValue', Infinity, false], ['DecimalString', '123.4500', true], ['DecimalString', 123.45, false],
+      ['StageImportRequest', { format: 'crystal-research-package', version: 1, bytes: 2097152, sha256: h }, true],
+      ['StageImportRequest', { format: 'crystal-research-package', version: 1, bytes: 1, sha256: 'bad' }, false],
+      ['StageImportResult', { handle: 'import:fixture', nextOffsetUTF16: 0, receivedBytes: 0, maxChunkUTF16: 65536, expiresInMs: 600000 }, true],
+      ['WriteImportChunkRequest', { handle: 'import:fixture', offsetUTF16: 0, text: '{"schema":1}' }, true],
+      ['WriteImportChunkRequest', { handle: 'import:fixture', offsetUTF16: -1, text: 'x'.repeat(65537) }, false],
+      ['WriteImportChunkResult', { handle: 'import:fixture', nextOffsetUTF16: 12, receivedBytes: 12, complete: false }, true],
+      ['WriteImportChunkResult', { handle: 'import:fixture', nextOffsetUTF16: 2097153, receivedBytes: 12, complete: true }, false],
+      ['ImportResearchPackageRequest', { handle: 'import:fixture', newProjectId: 'project:restored' }, true],
+      ['ImportResearchPackageRequest', { handle: 'import:fixture', unexpected: true }, false],
+      ['ImportResearchPackageResult', { projectId: 'project:restored', revision: 1, imported: true, executed: false,
+        activeProjectUnchanged: true, replayPerformed: false, scientificQualification: 'not-assessed', replayBlockers: [],
+        missingDependencyCount: 0, transferSHA256: h, transferBytes: 123, durability: 'indexeddb', unsaved: false, warning: null }, true],
+      ['ImportResearchPackageResult', { projectId: 'project:restored', revision: 1, imported: true, executed: false,
+        activeProjectUnchanged: true, replayPerformed: false, scientificQualification: 'not-assessed', replayBlockers: [],
+        missingDependencyCount: 0, transferSHA256: h, transferBytes: 123, durability: 'memory', warning: 'Unsaved' }, false],
+      ['ImportResearchPackageResult', { projectId: 'project:restored', revision: 1, imported: true, executed: false,
+        activeProjectUnchanged: true, replayPerformed: false, scientificQualification: 'not-assessed', replayBlockers: [],
+        missingDependencyCount: 0, transferSHA256: h, transferBytes: 123, durability: 'memory', unsaved: true }, false]
     ];
     for (const [name, value, expected] of cases) {
       const validate = validators['validate' + name];

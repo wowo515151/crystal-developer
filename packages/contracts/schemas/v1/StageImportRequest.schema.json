@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:StageImportRequest",
+  "title": "StageImportRequest",
+  "type": "object",
+  "properties": {
+    "format": { "const": "crystal-research-package" },
+    "version": { "const": 1 },
+    "bytes": { "type": "integer", "minimum": 1, "maximum": 2097152 },
+    "sha256": { "$ref": "urn:crystal:v1:Hash" }
+  },
+  "required": ["format", "version", "bytes", "sha256"],
+  "additionalProperties": false,
+  "description": "Begin one bounded, session-local staged import of a research-package JSON text. No project is changed."
+}

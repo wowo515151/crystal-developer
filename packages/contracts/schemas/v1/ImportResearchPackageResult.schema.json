@@ -1,0 +1,24 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:ImportResearchPackageResult",
+  "title": "ImportResearchPackageResult",
+  "type": "object",
+  "properties": {
+    "projectId": { "$ref": "urn:crystal:v1:Identifier" },
+    "revision": { "type": "integer", "minimum": 1 },
+    "imported": { "const": true },
+    "executed": { "const": false },
+    "activeProjectUnchanged": { "const": true },
+    "replayPerformed": { "const": false },
+    "scientificQualification": { "const": "not-assessed" },
+    "replayBlockers": { "type": "array", "items": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]{0,63}$" }, "maxItems": 64, "uniqueItems": true },
+    "missingDependencyCount": { "type": "integer", "minimum": 0, "maximum": 256 },
+    "transferSHA256": { "$ref": "urn:crystal:v1:Hash" },
+    "transferBytes": { "type": "integer", "minimum": 1, "maximum": 2097152 },
+    "durability": { "type": "string", "enum": ["memory", "indexeddb"] },
+    "unsaved": { "type": "boolean" },
+    "warning": { "type": ["string", "null"], "maxLength": 512 }
+  },
+  "required": ["projectId", "revision", "imported", "executed", "activeProjectUnchanged", "replayPerformed", "scientificQualification", "replayBlockers", "missingDependencyCount", "transferSHA256", "transferBytes", "durability", "unsaved", "warning"],
+  "additionalProperties": false
+}

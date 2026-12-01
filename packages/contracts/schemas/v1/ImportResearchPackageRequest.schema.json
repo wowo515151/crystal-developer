@@ -1,0 +1,13 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:ImportResearchPackageRequest",
+  "title": "ImportResearchPackageRequest",
+  "type": "object",
+  "properties": {
+    "handle": { "$ref": "urn:crystal:v1:Identifier" },
+    "newProjectId": { "$ref": "urn:crystal:v1:Identifier" }
+  },
+  "required": ["handle"],
+  "additionalProperties": false,
+  "description": "Explicitly validate and inertly restore a fully staged research package; does not run imported code."
+}

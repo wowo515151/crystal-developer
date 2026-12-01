@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:StageImportResult",
+  "title": "StageImportResult",
+  "type": "object",
+  "properties": {
+    "handle": { "$ref": "urn:crystal:v1:Identifier" },
+    "nextOffsetUTF16": { "const": 0 },
+    "receivedBytes": { "const": 0 },
+    "maxChunkUTF16": { "const": 65536 },
+    "expiresInMs": { "const": 600000 }
+  },
+  "required": ["handle", "nextOffsetUTF16", "receivedBytes", "maxChunkUTF16", "expiresInMs"],
+  "additionalProperties": false
+}
