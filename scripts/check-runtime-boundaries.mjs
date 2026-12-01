@@ -74,7 +74,7 @@ try {
   save(); assert.deepEqual(report.typeErrors, [], 'boundary probe strict semantic check');
   await withHostedBrowser({ configFile: 'apps/web/vite.config.mjs', dist: 'dist', port: 4182, report, save, existingArtifact: true }, async ({ context, url }) => {
     await context.addInitScript(installBoundaryInstrumentation);
-    const page = await context.newPage(); await page.goto(url + '?mode=headless');
+    const page = await context.newPage(); await page.goto(url + '?profile=r0&mode=headless');
     await page.waitForFunction(() => window.crystalWorkbench?.snapshot.ready, null, { timeout: 60000 });
     const cdp = await context.newCDPSession(page); await cdp.send('Performance.enable');
     const execute = async (source, budget, name) => {
@@ -136,7 +136,7 @@ try {
       final: await page.evaluate(() => window.runtimeBoundaryProbe.metrics()) }; assert.equal(report.repeatedCleanup.shortRuns, 100);
     const disposed = report.headlessDisposed = await page.evaluate(() => window.runtimeBoundaryProbe.dispose()); assert.equal(disposed.live, 0);
     assert.equal(await page.evaluate(() => window.runtimeBoundaryProbe.restore()), true); await page.close();
-    const visual = await context.newPage(); await visual.goto(url + '?mode=standalone');
+    const visual = await context.newPage(); await visual.goto(url + '?profile=r0&mode=standalone');
     await visual.waitForFunction(() => window.crystalWorkbench?.snapshot.ready, null, { timeout: 60000 });
     await bounded(visual.evaluate(source => window.runtimeBoundaryProbe.run({ source }), tutorialStudy), 'renderer fixture');
     for (let cycle = 0; cycle < 3; cycle++) {

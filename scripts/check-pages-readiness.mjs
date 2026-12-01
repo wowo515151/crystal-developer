@@ -102,7 +102,7 @@ try {
         phase = temperature + '-startup'; const requestStart = record.requests.length;
         const observed = record.passes[temperature] = { state: 'running', cacheContext: temperature === 'cold' ? 'fresh-context' : 'same-context-normal-navigation', milestones: {} }; save();
         const began = performance.now();
-        const navigation = await page.goto(site + '?mode=' + mode, { waitUntil: 'domcontentloaded', timeout: 60000 });
+        const navigation = await page.goto(site + '?profile=r0&mode=' + mode, { waitUntil: 'domcontentloaded', timeout: 60000 });
         assert.ok(navigation); assert.equal(navigation.status(), 200); observed.milestones.domContentLoadedMs = performance.now() - began;
         await page.waitForFunction(() => [...document.querySelectorAll('.source-panel textarea')].some(element => !element.disabled && !element.readOnly && element.isConnected));
         observed.milestones.shellEditableMs = performance.now() - began;

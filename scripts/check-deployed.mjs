@@ -106,7 +106,7 @@ try {
   const modes = report.modes = {};
   for (const mode of ['monaco', 'standalone', 'headless']) {
     phase = 'navigation:' + mode;
-    await page.goto(expectedURL + '?mode=' + mode, { waitUntil: 'networkidle' });
+    await page.goto(expectedURL + '?profile=r0&mode=' + mode, { waitUntil: 'networkidle' });
     await page.waitForFunction(() => window.crystalWorkbench?.snapshot.ready, null, { timeout: 60000 });
     phase = 'tutorial:' + mode;
     const observed = await page.evaluate(async source => {
@@ -155,7 +155,7 @@ try {
   await page.getByRole('link', { name: 'Workbench', exact: true }).click(); await page.waitForURL(expectedURL);
   await page.waitForFunction(() => window.crystalWorkbench?.snapshot.ready, null, { timeout: 60000 });
   phase = 'navigation:guest-boundary';
-  await page.goto(expectedURL + '?mode=headless'); await page.waitForFunction(() => window.crystalWorkbench?.snapshot.ready);
+  await page.goto(expectedURL + '?profile=r0&mode=headless'); await page.waitForFunction(() => window.crystalWorkbench?.snapshot.ready);
   phase = 'guest-boundary';
   const guestHostAbsence = await page.evaluate(async () => {
     const session = window.crystalWorkbench;

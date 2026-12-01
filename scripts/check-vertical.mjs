@@ -3,7 +3,8 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { assertHostedEnvironment } from './acquisition.mjs';
 import { assertNoRootExtensions } from './bootstrap-policy.mjs';
-import { withHostedBrowser } from './hosted-browser.mjs';
+import { withHostedBrowser, browserErrorMetadata } from './hosted-browser.mjs';
+import { releaseEvidenceProjection } from './release-evidence-projection.mjs';
 import { tutorialStudy, tutorialStructure } from '../apps/web/src/tutorial.ts';
 const sha = value => createHash('sha256').update(value).digest('hex');
 const report = { schema: 1, task: 'CD-018', kind: 'complete-r0-vertical-path', state: 'running',
@@ -11,9 +12,7 @@ const report = { schema: 1, task: 'CD-018', kind: 'complete-r0-vertical-path', s
   workflowRunId: process.env.GITHUB_RUN_ID, workflowRunAttempt: process.env.GITHUB_RUN_ATTEMPT, modes: {},
   limitations: ['Synthetic two-site tutorial only; not a material property, stability, synthesis or cost claim.',
     'Localhost production build at repository base; actual Pages acceptance is a separate gate.'] };
-const save = () => { mkdirSync('vertical-evidence', { recursive: true }); const text = JSON.stringify(report, (key, value) =>
-  key === 'emitted' && value?.javascript !== undefined ? { javascriptHash: sha(value.javascript), sourceMapHash: sha(value.sourceMap),
-    javascriptBytes: Buffer.byteLength(value.javascript), sourceMapBytes: Buffer.byteLength(value.sourceMap) } : value, 2) + '\n';
+const save = () => { mkdirSync('vertical-evidence', { recursive: true }); const text = JSON.stringify(report, releaseEvidenceProjection, 2) + '\n';
   assert.ok(Buffer.byteLength(text) <= 4 * 1024 * 1024); writeFileSync('vertical-evidence/report.json', text); };
 const study = body => 'import type { StudyContext } from "@crystal/sdk";\nexport default async function main(ctx: StudyContext): Promise<void> {\n' + body + '\n}\n';
 async function execute(page, source, options) {
@@ -61,7 +60,7 @@ try {
     let baseline;
     for (const mode of ['monaco', 'standalone', 'headless']) {
       const firstResponse = report.responses.length, firstUseStarted = Date.now();
-      const page = await context.newPage(); await page.goto(url + '?mode=' + mode);
+      const page = await context.newPage(); await page.goto(url + '?profile=r0&mode=' + mode);
       await page.waitForFunction(() => window.crystalWorkbench?.snapshot.ready, null, { timeout: 60000 });
       const record = report.modes[mode] = {};
       const observed = record.tutorial = await execute(page, tutorialStudy);
@@ -151,7 +150,7 @@ try {
       } });
       window.restoreStartupWorker = () => { globalThis.Worker = OriginalWorker; return changed; };
     }, editedSource);
-    await editing.goto(url + '?mode=standalone');
+    await editing.goto(url + '?profile=r0&mode=standalone');
     await editing.waitForFunction(() => window.crystalWorkbench?.snapshot.ready, null, { timeout: 60000 });
     await editing.waitForSelector('[data-testid="study-editor"] textarea');
     report.startupEdit = await editing.evaluate(() => ({ changedDuringWorkerStartup: window.restoreStartupWorker(),
@@ -162,4 +161,4 @@ try {
     await editing.close(); save();
   });
   report.state = 'passed'; save();
-} catch (error) { report.state = 'failed'; report.error = { message: error.message, stack: String(error.stack).slice(0, 16000) }; save(); throw error; }
+} catch (error) { report.state = 'failed'; report.error = browserErrorMetadata(error); save(); process.exitCode = 1; }
