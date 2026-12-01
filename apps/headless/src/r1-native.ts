@@ -75,7 +75,8 @@ export interface R1NativeOptions {
   readonly store: ArtifactStore;
   readonly signal: AbortSignal;
   readonly services: R1NativeServices;
-  readonly emitLog: (entry: DTO.JsonValue) => DTO.RunEvent
+  readonly emitLog: (entry: DTO.JsonValue) => DTO.RunEvent;
+  readonly presentation?: 'visual' | 'headless';
 }
 export interface R1NativeRun {
   readonly artifacts: RunArtifacts;
@@ -130,6 +131,9 @@ function scalar(value: DTO.JsonValue | undefined): string | number | boolean | n
 }
 /** Candidate native R1 profile. Global registry availability is unchanged; the parent activates only after observed reference execution. */
 export function createR1NativeRun(options: R1NativeOptions): R1NativeRun {
+  if (options.presentation !== undefined && options.presentation !== 'visual' && options.presentation !== 'headless') {
+    throw new BridgeFault('VALIDATION_FAILED', 'Unknown native R1 presentation mode');
+  }
   const input = freeze(copyData(checked(validators.validateInputSnapshot, options.input)));
   const source = freeze(clone(checked(validators.validateSourceSnapshot, options.source)));
   const budget = freeze(clone(checked(validators.validateRunBudget, options.budget)));
@@ -237,10 +241,11 @@ export function createR1NativeRun(options: R1NativeOptions): R1NativeRun {
   };
   const projectView = async (id: string, kind: R1View['kind'], value: unknown, signal: AbortSignal, p?: DTO.Provenance) => {
     active(signal);
+    const renderStatus = options.presentation === 'headless' ? 'not_requested' : 'pending';
     const artifact = await artifacts.commit({
       kind: 'view',
       name: id + '.json',
-      value: json(value),
+      value: json({ ...record(value), renderStatus }),
       ...(p ? {
         provenance: p
       }: {
@@ -255,7 +260,7 @@ export function createR1NativeRun(options: R1NativeOptions): R1NativeRun {
     return {
       id,
       descriptorArtifactId: artifact.id,
-      renderStatus: 'pending'
+      renderStatus
     };
   };
   const opened = (catalog?: DTO.CatalogRef): NativeCatalogue => {

@@ -76,7 +76,8 @@ export class WorkbenchSession {
     this.#controller = new RunController({
       validate: context => {
         if (this.#r1) { this.#native.set(context.run.runId, this.#r1.native({ runId: context.run.runId, source: context.run.source, input: context.run.input,
-          budget: context.run.budget, signal: context.signal, store: this.#store, emitLog: entry => context.emit('log', entry) })); return; }
+          budget: context.run.budget, signal: context.signal, store: this.#store, emitLog: entry => context.emit('log', entry),
+          presentation: context.run.mode })); return; }
         if (Object.keys(context.run.input.inputs).length) throw new Error('R0 accepts only its static empty input schema');
         this.#native.set(context.run.runId, createR0NativeRun({ runId: context.run.runId, source: context.run.source,
           budget: context.run.budget, signal: context.signal, catalogHash: this.#catalogHash, store: this.#store,

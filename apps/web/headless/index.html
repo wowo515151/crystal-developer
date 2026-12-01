@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>CrystalDeveloper headless browser</title>
+  <style>
+    body{font:16px/1.5 system-ui;margin:2rem auto;padding:0 1rem;max-width:960px;color:#20352b;background:#f7faf8}
+    h1{line-height:1.2}label{display:block;font-weight:600;margin-top:1rem}
+    textarea{box-sizing:border-box;width:100%;min-height:11rem;font:14px/1.5 ui-monospace,monospace;padding:.75rem}
+    button{font:inherit;padding:.5rem .8rem;margin:.7rem .5rem .7rem 0}a{color:#236a46}
+    [role=status]{padding:.75rem;background:#e8efe9}fieldset{border:1px solid #b6c8ba;padding:1rem}
+  </style>
+</head>
+<body>
+  <main>
+    <nav><a href="../">Visual workbench</a> · <a href="../docs/agent-guide.txt">For agents</a></nav>
+    <h1>Headless browser execution</h1>
+    <p>This page uses the shared study controller without a graphical editor or scientific renderers. Commands run only when requested.</p>
+    <p id="status" role="status" aria-live="polite">Checking native availability…</p>
+    <form id="commands">
+      <fieldset id="command-fields" disabled>
+        <legend>Versioned local JSON command</legend>
+        <label for="request">Request</label>
+        <textarea id="request" spellcheck="false">{"protocolVersion":1,"requestId":"agent:1","method":"getCapabilities","arguments":{}}</textarea>
+        <button id="dispatch" type="submit">Run command</button>
+        <label for="response">Response</label>
+        <textarea id="response" readonly spellcheck="false"></textarea>
+        <button id="copy" type="button">Copy response</button>
+      </fieldset>
+    </form>
+    <button id="close" type="button">Close session</button>
+    <p>Study data and view descriptors remain inspectable. This entry does not request plots, tables, crystals or graph drawing.</p>
+  </main>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>
