@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "state": "adopted-unit-metadata-baseline-only",
+  "receipt": {
+    "runId": 46646660343,
+    "sourceCommit": "a336b052fbe29d2bca5b340cf07a992c6dedfcce",
+    "workflow": "generated-contracts.yml",
+    "conclusion": "success",
+    "artifactId": 15486589478,
+    "archiveSHA256": "3e754a6757d22f7b67d8ee4ed9fe390a5a574d7d82025825a4079e58cb52cd72",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": [],
+        "checks": [
+          "incompatible registry mutation and stale/missing/extra output rejection",
+          "two independent generations byte-identical",
+          "strict semantic SDK positive and negative fixtures; no DOM or Node declarations",
+          "standalone ESM imports and validates with Function/eval disabled and no external imports"
+        ]
+      },
+      "manifest.json": {
+        "state": "metadata-json",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": null,
+        "checks": null
+      }
+    }
+  },
+  "manifestSHA256": "9e26b6578d2473cb41db61338cc135844e66b586d43cdaa58a7d303bebd9f6b1",
+  "changedInputs": [
+    "packages/contracts/units.json"
+  ],
+  "schemas": 160,
+  "methods": 68,
+  "allExistingTransitiveContractsUnchanged": true,
+  "generatedDTOSDKValidatorBytesUnchanged": true,
+  "sourceHashesVerified": 165,
+  "scope": "Closed historical IPTS-1948 unit metadata is additive. No schema, registry method, emitted DTO/SDK/validator bytes or public protocol shape changed.",
+  "limitations": [
+    "Generated executable/declaration source was not acquired locally; only exact JSON baseline/evidence.",
+    "Actual native historical-unit/reference behavior still requires hosted strict/core tests and later integration.",
+    "This metadata adoption does not qualify a measured observation or authorize a historical-to-modern correction."
+  ]
+}

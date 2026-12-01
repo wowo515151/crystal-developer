@@ -170,7 +170,7 @@
     "packages/contracts/schemas/v1/ViewTableArguments.schema.json": "c2c66d309adb3a5405bf7307a6b7a803f97134d291b88dcc3829012a03727bc3",
     "packages/contracts/registry.json": "a220b1c8dbedf186a3a79b923a5ae672221b3aa9788eee27c431973f293b2a9f",
     "packages/contracts/errors.json": "e609958d4db07144f8757b5238bede6ea4e9be6851f3d21dba5f4202c510a7c7",
-    "packages/contracts/units.json": "b59c039e79b6f23a686f7b08020f3257630f0146d208ee21a44ee39ffe4b7047",
+    "packages/contracts/units.json": "c03900a3fc26731eb56a8c09f3c7874b08209938f8ae3ea9f6aab066c04284b4",
     "package-lock.json": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779",
     "scripts/generate-contracts.mjs": "3e296d69e6d84e31fc0868035233e6d6fc94b11edad80c67d0090fd4e964a8c7"
   },
