@@ -115,10 +115,26 @@ class JATS(unittest.TestCase):
     def test_entity_and_internal_subset_constructs_never_reach_elementtree(self):
         for declaration in (b'<!DOCTYPE article [<!ENTITY a "x">]>', b'<!DOCTYPE article [<!ENTITY a SYSTEM "file:///private">]>',
                             b'<!DOCTYPE article [<!ENTITY % a SYSTEM "https://example.invalid/">%a;]>',
-                            b'<!DOCTYPE article SYSTEM "https://example.invalid/dtd">', b'<!DOCTYPE article []>'):
+                            b'<!DOCTYPE article []>', b'<!DOCTYPE wrong SYSTEM "https://example.invalid/dtd">'):
             raw = fixture().replace(b'<article ', declaration + b'<article ', 1)
             with patch.object(m.ET, 'fromstring', side_effect=AssertionError('unsafe XML parse')):
                 self.rejected(raw)
+
+    def test_external_system_collection_doctype_is_removed_without_resource_reads(self):
+        article = fixture().split(b'?>', 1)[1]
+        original = m.ET.fromstring
+        for declaration in (b'<!DOCTYPE pmc-articleset SYSTEM "https://example.invalid/dtd">',
+                            b'<!DOCTYPE pmc-articleset PUBLIC "inert identifier" "file:///private">'):
+            raw = declaration + b'<pmc-articleset>' + article + b'</pmc-articleset>'
+            def without_doctype(value):
+                self.assertNotIn('<!DOCTYPE', value)
+                return original(value)
+            with patch('builtins.open', side_effect=AssertionError('external read')), patch.object(m.ET, 'fromstring', side_effect=without_doctype):
+                result = m.inspect_jats(raw)
+            self.assertTrue(result['inspection']['externalDoctypeIgnored'])
+            self.assertTrue(result['inspection']['singleArticleCollection'])
+            self.assertFalse(result['inspection']['externalResourcesRead'])
+            self.assertEqual(result['sourceSHA256'], hashlib.sha256(raw).hexdigest())
 
     def test_xinclude_and_stylesheet_processing_instructions_are_rejected(self):
         self.rejected(fixture().replace(b'<body>', b'<body><xi:include xmlns:xi="http://www.w3.org/2001/XInclude" href="file:///private"/>'), 'JATS_XINCLUDE_FORBIDDEN')

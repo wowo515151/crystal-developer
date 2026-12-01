@@ -131,3 +131,13 @@ source digest covers the complete original HTTP entity, including any wrapper.
 All identity, article permissions, response-pair and mismatched-noise checks
 remain required. Two new synthetic collection checks make 14 XML checks and
 28 total checks if the actual source and eight native comparisons succeed.
+
+NCBI run `46710083789` returned HTTP200 and 94,364 bytes (SHA256
+`387db9f589602ef3a7d2e92a6ff1cd7a7727dbd4d2e7528693913132b4923878`),
+but the initial parser rejected its external DOCTYPE. No source was adopted.
+The parser now discards a syntactically bounded external PUBLIC or SYSTEM
+declaration for `article` or `pmc-articleset` before XML parsing, regardless of
+the declaration URL. No DTD is fetched. Internal subsets/entities and unknown
+roots still reject. A patched-open parser test proves collection declarations
+never reach the XML parser or perform a resource read. There are now15 XML
+checks and29 total checks if source/native comparisons succeed.

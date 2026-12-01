@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "draftStatus": "owner-verified",
+  "observedAt": "2026-12-01T17:58:51Z",
+  "state": "failed",
+  "scope": "Source-only official JATS inspection; no source adoption and no browser/device benchmark.",
+  "collector": {
+    "runId": 46708566223,
+    "sourceCommit": "5c037bf8b3762387ceee39737c8a871b0e2368ea",
+    "workflow": "detector-reference.yml",
+    "conclusion": "failure",
+    "artifactId": 15518427965,
+    "archiveSHA256": "efc4bace89ed0b9455a29af7d080cbc96e026dc664501701d9a7bc055df044dd"
+  },
+  "sourceDependencyHashCheck": {
+    "checked": 25,
+    "matched": 25,
+    "mismatched": 0
+  },
+  "observed": {
+    "workflowRunId": "46708566223",
+    "priorRun": {
+      "workflowRunId": "46702983438",
+      "state": "failed",
+      "failure": {
+        "phase": "official-primary-JATS-inspection",
+        "category": "check",
+        "name": "TimeoutError",
+        "code": "UNCLASSIFIED"
+      },
+      "primaryTransport": null,
+      "observedRepresentation": null,
+      "collector": {
+        "runId": 46702983438,
+        "sourceCommit": "b506602094eef40bb9cf89bff72bd81e9af1eb7c",
+        "artifactId": 15516982730,
+        "archiveSHA256": "3d2fb906912f909ff012970090b59c7fa9b494e0ef1248a8b5922a04567596c4"
+      }
+    },
+    "retryTransport": {
+      "httpStatus": 500,
+      "exactURL": true,
+      "retrievalURL": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10475073/fullTextXML",
+      "representationReceived": false,
+      "representationSHA256": null,
+      "sourceAdopted": false,
+      "retrievedSourceSHA256": null
+    },
+    "failure": {
+      "phase": "official-primary-JATS-inspection",
+      "category": "check",
+      "name": "UnclassifiedError",
+      "code": "PUBLICATION_HTTP_STATUS",
+      "httpStatus": 500
+    },
+    "phase": "official-primary-JATS-inspection",
+    "jatsTests": {
+      "state": "passed",
+      "testsRun": 12,
+      "failures": []
+    },
+    "checkCount": 6,
+    "typeDiagnosticCount": 0,
+    "sourceOnly": true,
+    "browserBenchmark": false,
+    "deviceBenchmark": false
+  },
+  "limitations": [
+    "Proposal only; actual fetched JATS representation hash is unknown until this run. No source adoption, data-pack change or public model authority.",
+    "Only two reported minus-two-volt response points. The minus-one-volt noise and reported0.5Hz bandwidth do not supply context-matched ASD or ENBW.",
+    "Native formula checks use separate explicit software-only context declarations. Source temperature, orientation and experimental uncertainty remain unknown.",
+    "Display agreement within0.005A/W is distinct from2e-12 relative software arithmetic comparison and unknown experimental uncertainty.",
+    "Fixed official Europe PMC primary-article JATS is a separately identified representation, not a redirect follow or alternate authentication path. Publisher citation and failed history remain explicit.",
+    "Bounded XML stays in hosted memory; ENTITY/internal DTD/PI/XInclude reject and validated external JATS doctype is removed before stdlib parsing. No resources, links or source equations execute.",
+    "Only fixed metadata, numeric response comparisons, hashes, counts and safe codes/positions are retained; no XML/HTML, source code, device body or exception stack/message."
+  ],
+  "outcomeNote": "Retry failed with HTTP 500 at the exact configured URL. No JATS representation hash or adoption resulted; preserve failure.",
+  "sourceHashes": {
+    "detector-pipeline/source.json": "91c876e373d872acc61e66ee3e9fc99e275bfc975d61e90a77678361fa601682",
+    "detector-pipeline/inspect.mjs": "490bf0a4c95cbcb5366232df0798f037df0575024d1772528a48b6cc2348682d",
+    "detector-pipeline/oracles.py": "9585ea49cef2b6682083f99377ad525cc0f6f9e169d4c32b75a43b97de9cac4b",
+    "detector-pipeline/oracles.json": "a815c22237af7fabb1c6c9aafd33d269f8f3cbf0df233a09ba95700522c0585b",
+    "detector-pipeline/inspect-jats.py": "5a9c2c7cbb7a11be67a4da4b0892ea1852e6a060a4a3263f5f9e98a6a145db02",
+    "tests/detectors/test_detector_jats.py": "cf50e8e9e2d3192e5bc5558815990fde65a667e3f27ddff2f340605887ebb3fe",
+    "tests/detectors/reference.test.ts": "9d85b1e8ffc7bdff0386e1505cbfeb3d606e13d9b6e4531271a8c37c928701a6",
+    "scripts/check-detector-reference.mjs": "a307b2527c51373636fd2ac8d882f8cc19e6eab4dbc7551750f29972c73dacf7",
+    "docs/detector-reference.md": "e0728a20343b6f7ecb0e018ed0ab1e5b5b3ca62624790e5bb2d996d89dfd0a20",
+    ".github/workflows/detector-reference.yml": "97e42a15b36d9014543db0adfc16a9f72997e95e04a6aa373e0000fe5f95e3ed"
+  },
+  "dependencyHashes": {
+    "packages/detectors/src/context.ts": "5b393a4d304c4d524dbda5eb7c1afb47f61454c2131ebffac2771df6674ece84",
+    "packages/detectors/src/response.ts": "9e766e5a0243c120b4004511c2e238a184987c15409f7a9b3ece95cd3a2bedf4",
+    "packages/detectors/src/noise.ts": "4d39f1a3604f9599b1d39952cc692988b32f07d85c2ae2b834d688086b52505b",
+    "packages/spectra/src/series.ts": "a1d971364cd31da5fe61dbca19ed8ce1510adca8052944698996954a7934cc84",
+    "packages/spectra/src/constants.ts": "f578bae2a62985c67efd1c16158c8ae1611e763cef9bc94735764c7fd97ba1bd",
+    "packages/contracts/src/json.ts": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590",
+    "scripts/acquisition.mjs": "0a08b2f9de31a78daa2087eecde14cfca0d20a57d24abd03b61c04f9488f4ed1",
+    "scripts/bootstrap-policy.mjs": "3947f9305a6043efc48e57825fed7e66a0101bf09992a4ebd324df23399d6dff",
+    "scripts/hosted-browser.mjs": "5bf61f6da79d9f3d127322fef1f58140cbd0b4a20eb13d5d087e1ef44b738023",
+    "scripts/publication-fetch.mjs": "383183f8c519daa979b3e1e211a92fea9a0b42061d0561aa51112a1a4ef6edc9",
+    "scripts/workflow-readiness.mjs": "a0e025719db461162ffb498bd13d31c5fa47a78201a0e702af1b3ad0a4874743",
+    "package-lock.json": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779",
+    "data-pipeline/pipeline.py": "d6771b3e533ed440866d01b61cabf7ae0f6d92760996258df2fd8c4a46cee254",
+    "data-pipeline/normalization.py": "802e912750fa65383406f3b58d97c3aeb3e6c56e8da5faa56b0e59e5c0512491",
+    "data-pipeline/reviewed-pins.json": "6f32fc519835e088958634c3fe57288ee5a65a4441fa0d63eb19d66df90a261d"
+  },
+  "ownerVerifiedAt": "2026-12-01T18:04:10.682300+00:00"
+}

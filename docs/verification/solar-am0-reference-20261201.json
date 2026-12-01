@@ -1,0 +1,139 @@
+{
+  "schema": 1,
+  "draftStatus": "owner-verified",
+  "observedAt": "2026-12-01T17:58:51Z",
+  "state": "succeeded-diagnostic-report",
+  "scope": "Source-only AM0 reference and four synthetic numerical comparisons; diagnostic only.",
+  "collector": {
+    "runId": 46708546182,
+    "sourceCommit": "5c037bf8b3762387ceee39737c8a871b0e2368ea",
+    "workflow": "solar-am0-reference.yml",
+    "conclusion": "success",
+    "artifactId": 15517938482,
+    "archiveSHA256": "ab8ff572cabca2c35025cae7037876b799d006993a075c36eddbbaedaf8de170"
+  },
+  "observed": {
+    "workflowRunId": "46708546182",
+    "softwareGroups": 48,
+    "newSoftwareGroups": 8,
+    "unchangedSoftwareGroups": 40,
+    "typeDiagnosticCount": 0,
+    "checks": {
+      "count": 48,
+      "passed": 48
+    },
+    "numericCaseCount": 4,
+    "rows": [
+      {
+        "id": "scenario:controlled-am0-reference-0",
+        "nativeFraction": 0.18210655477247326,
+        "upstreamFraction": 0.182137617026111,
+        "signedFractionDifference": -3.106225363774806e-05,
+        "absoluteFractionDifference": 3.106225363774806e-05,
+        "absoluteRelativeDifference": 0.0001705427694999162
+      },
+      {
+        "id": "scenario:controlled-am0-reference-1",
+        "nativeFraction": 0.1472705101094025,
+        "upstreamFraction": 0.14726541263614903,
+        "signedFractionDifference": 5.09747325347365e-06,
+        "absoluteFractionDifference": 5.09747325347365e-06,
+        "absoluteRelativeDifference": 3.461419190172004e-05
+      },
+      {
+        "id": "scenario:controlled-am0-reference-2",
+        "nativeFraction": 0.2828118060378967,
+        "upstreamFraction": 0.2828600457734841,
+        "signedFractionDifference": -4.823973558742978e-05,
+        "absoluteFractionDifference": 4.823973558742978e-05,
+        "absoluteRelativeDifference": 0.000170542769501142
+      },
+      {
+        "id": "scenario:controlled-am0-reference-3",
+        "nativeFraction": 0.22871136622292587,
+        "upstreamFraction": 0.22870344983782492,
+        "signedFractionDifference": 7.916385100947831e-06,
+        "absoluteFractionDifference": 7.916385100947831e-06,
+        "absoluteRelativeDifference": 3.461419190030317e-05
+      }
+    ],
+    "ordering": {
+      "nativeDescending": [
+        "scenario:controlled-am0-reference-2",
+        "scenario:controlled-am0-reference-3",
+        "scenario:controlled-am0-reference-0",
+        "scenario:controlled-am0-reference-1"
+      ],
+      "upstreamDescending": [
+        "scenario:controlled-am0-reference-2",
+        "scenario:controlled-am0-reference-3",
+        "scenario:controlled-am0-reference-0",
+        "scenario:controlled-am0-reference-1"
+      ],
+      "orderingAgrees": true,
+      "tieRule": "exact numerical equality then stable case ID; no tolerance preference"
+    },
+    "denominators": {
+      "nativeFullLinearCentrePowerWPerM2": 1361.4891609198107,
+      "upstreamFullSimpsonPowerWPerM2": 1360.4163432495384,
+      "upstreamLinearCentreDiagnosticPowerWPerM2": 1361.489160919811,
+      "signedFullPowerDifferenceWPerM2": 1.072817670272343
+    },
+    "admission": {
+      "scientificAdmission": false,
+      "slmeValidated": false,
+      "publishedCaseValidation": false,
+      "stockG173Parity": false,
+      "scientificAgreementThreshold": null
+    },
+    "publicActivation": false
+  },
+  "limitations": [
+    "The adopted capability is a source reference only. No model, scientific validation, achieved cell efficiency or public R2 activation.",
+    "Four constant-absorption synthetic cases compare actual committed AM0 data and an independently executed unchanged pinned pymatgen function; they are not published material or published mathematical case validation.",
+    "Upstream uses source-grid Simpson incident power, cubic wavelength absorption interpolation and a 1 mV optimizer. Native uses full exact centre-linear power, source-basis adaptive quadrature and a continuous diode optimum.",
+    "A denominator-only counterfactual holds native maximum power fixed. Residual difference combines all other methods and is not a causal attribution or global numerical bound.",
+    "The AM0 reference has finite vacuum-centre support; no edge extension, infrared tail zeroing, renormalization or unseen ultraviolet absorption is supplied.",
+    "The omitted thermal tail alone has an analytic upper bound. Conditional endpoint efficiencies hold finite quadrature and radiative fraction estimates fixed; no overall certified interval.",
+    "Source uncertainty is retained but not probabilistically propagated. Experimental uncertainty remains unknown.",
+    "No acquisition, Python algorithm/dependency execution or raw source/spectrum artifact occurs in this checker. Existing reviewed hosted TypeScript performs strict checking only.",
+    "Only fixed metadata, case parameters, numbers, codes, counts and hashes are returned; no source, absorption arrays, emitted code or arbitrary exceptions."
+  ],
+  "outcomeNote": "No scientific agreement threshold, validation, stock G173 parity, or public activation was recorded.",
+  "sourceHashes": {
+    "solar-reference/lasp-am0-v2.bundle.json": "f64bb0108b8de491fa61c995f3d34d36d22a4fe0380f83fce0d644c0e0756776",
+    "solar-reference/pymatgen-am0-four-cases.receipt.json": "cad52af3f194c0251a9c87fa6c3c1a5bf5c8f0f54a271adacfdd647373473004",
+    "solar-reference/controlled-am0-input-policy.json": "87ce12235d4774fabeea6736254ea7f7b89e00c8ad865c6c5135d347e34bd86a",
+    "solar-reference/README.md": "1f54fc66e1749161a1299cccb977349316cec3fd3c1e734bac5b2a6cf098cf0b",
+    "packages/solar/src/lasp-am0-reference.ts": "e1017bb3ead5aa260efb6a9624f56f382e418bacb71bbdda64a25af7dd09a2e8",
+    "tests/solar/am0-reference.test.ts": "0cbe74c404331af352cf68a15d4bfe2eb3e2fad9fcf2ef02d7f747ed66dd5175",
+    "scripts/check-solar-am0-reference.mjs": "f7cb2433a817f72b480b036ff48dda650740f14a5860651e8b2c97acc220b037",
+    ".github/workflows/solar-am0-reference.yml": "4b4311df5ba71637e36072fd033f364a80c20b19aeac8854912fa5814fe70e48"
+  },
+  "dependencyHashes": {
+    "packages/solar/src/illumination.ts": "38774c3f187e807b15ddc3eba233565ddf377b6abc56119280ad23151278e3df",
+    "packages/solar/src/referenced-slme.ts": "8e71b1f3977a9b751345d903ef743056d12dd7e02d87524942f8a797442991a7",
+    "packages/solar/src/thermal-tail.ts": "15ba97b5960effc662111844611665e3e63b295a7bc00377c0a8144080d96063",
+    "packages/solar/src/slme.ts": "ab17a8f226dd552dd54351a0a97818a5a39c588f5cbbd4c6167440c849414554",
+    "packages/spectra/src/series.ts": "a1d971364cd31da5fe61dbca19ed8ce1510adca8052944698996954a7934cc84",
+    "packages/spectra/src/constants.ts": "f578bae2a62985c67efd1c16158c8ae1611e763cef9bc94735764c7fd97ba1bd",
+    "packages/spectra/src/integrate.ts": "729f9c582de8b31fc8b70a63a8485f9b27387b0f8ed5570fc12cf04e112d76c8",
+    "packages/contracts/src/json.ts": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590",
+    "packages/imports/src/json.ts": "2a355931af4461ea7c3a54b7eff24d901adda538f0f28b39d6eb71ea97ae1c4b",
+    "tests/solar/referenced-slme.test.ts": "6766970ec38de0942da2840133c92c9b221a0fad99570de47c3341a5d94e9f10",
+    "tests/solar/slme.test.ts": "45a4f4a189907601f065820bc1ce64bb06f43ade5e5c718feb7c7db1e18e4b62",
+    "tests/solar/fixtures.ts": "369159b3b2e80a75ff8d525583d1f6d2cb541d6233e3a02e16499d8f1ee64dff",
+    "tests/solar/oracles.json": "8cd5d219a557223dc5dd1cb34afebd422aca522970e50ac90131c61dc3f24607",
+    "scripts/acquisition.mjs": "0a08b2f9de31a78daa2087eecde14cfca0d20a57d24abd03b61c04f9488f4ed1",
+    "scripts/bootstrap-policy.mjs": "3947f9305a6043efc48e57825fed7e66a0101bf09992a4ebd324df23399d6dff",
+    "scripts/hosted-browser.mjs": "5bf61f6da79d9f3d127322fef1f58140cbd0b4a20eb13d5d087e1ef44b738023",
+    "scripts/workflow-readiness.mjs": "a0e025719db461162ffb498bd13d31c5fa47a78201a0e702af1b3ad0a4874743",
+    "package-lock.json": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779"
+  },
+  "ownerVerifiedAt": "2026-12-01T18:04:09.161132+00:00",
+  "sourceDependencyHashCheck": {
+    "checked": 26,
+    "matched": 26,
+    "mismatched": 0
+  }
+}

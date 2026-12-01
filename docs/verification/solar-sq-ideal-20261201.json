@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "draftStatus": "owner-verified",
+  "observedAt": "2026-12-01T17:58:51Z",
+  "state": "succeeded-software-mathematical-reference",
+  "scope": "Frozen single-point ideal blackbody mathematical reference; software evidence only.",
+  "collector": {
+    "runId": 46708662897,
+    "sourceCommit": "3432abd9c5d8b6933e41b90c61b798db264a3265",
+    "workflow": "sq-ideal.yml",
+    "conclusion": "success",
+    "artifactId": 15520562034,
+    "archiveSHA256": "7f568f5ea8191d68d0cc9c5498a9c2f35f461d80d3443304c7dd3c0598d983b8"
+  },
+  "sourceDependencyHashCheck": {
+    "checked": 24,
+    "matched": 24,
+    "mismatched": 0
+  },
+  "observed": {
+    "workflowRunId": "46708662897",
+    "checks": {
+      "count": 33,
+      "passed": 33
+    },
+    "typeDiagnosticCount": 0,
+    "caseCount": 33,
+    "benchmarkGroups": 12,
+    "frozenPolicy": {
+      "policySHA256": "22350cef36df4437b203e23f92b322bd870bac800280211aa95dfe55b7a26177",
+      "case": {
+        "sunTemperatureK": "6000",
+        "cellTemperatureK": "300",
+        "fundamentalGapEV": "1.1",
+        "directAllowedGapEV": "1.1",
+        "radiativeFraction": "1",
+        "solarGeometricFactorFw": "0.0000218",
+        "normalizedSolarFactor": "0.0000109",
+        "absorptionInverseM": "1000000000",
+        "thicknessM": "0.000001"
+      },
+      "criteria": {
+        "nativeRelativeDifferenceFromIndependentIdealMaximum": "0.0001",
+        "coarseVersusRefinedRelativeMaximum": "0.0001",
+        "publishedStatedFraction": "0.30",
+        "publishedAbsoluteCompatibilityMaximum": "0.01",
+        "meaning": "Engineering numerical criteria and coarse stated-reference compatibility only; not experimental uncertainty, global maximum or overall certified error"
+      }
+    },
+    "comparison": {
+      "nativeCoarseEfficiency": 0.2935232631285604,
+      "nativeRefinedEfficiency": 0.29352352605078985,
+      "wrongNormalizationEfficiency": 0.30043706243558316,
+      "coarseVsIdealRelative": 2.778298840412775e-06,
+      "refinedVsIdealRelative": 3.6740471266191404e-06,
+      "coarseVsRefinedRelative": 8.957449951970394e-07,
+      "publishedAbsoluteFractionDifference": 0.00647673687143957,
+      "certifiedOverallError": false,
+      "experimentalUncertainty": null
+    },
+    "independentOracle": {
+      "state": "passed",
+      "outputUTF8SHA256": "a7afd9630a6417663860e76c99243a63259d5158f78d8f7d04cc22aaa90ef3e4",
+      "seriesCalls": 7,
+      "maximumSeriesTerms": 15191
+    },
+    "admission": {
+      "scientificAdmission": false,
+      "globalMaximumProved": false,
+      "realMaterial": false,
+      "publicAvailability": "unavailable"
+    }
+  },
+  "limitations": [
+    "One published ideal mathematical reference at Eg1.1eV, not a real material or evidence of a global maximum.",
+    "Original two-face currents and incident power per projected area are uniformly divided by two. Native densities are per total emitting area, not original projected-area device currents.",
+    "The opaque limit makes the generic double-pass optical parameter immaterial; no original rear mirror or one-emitting-face geometry is inferred.",
+    "Own Planck theory supplies finite eV grids, with no acquired spectrum, article, figure or executable code.",
+    "The 30 percent reference is low precision. Its one percentage point compatibility criterion is not experimental uncertainty or the fine numerical criterion.",
+    "Finite cutoff, interpolation, geometric series truncation, opacity and binary64 effects remain separate; no certified combined interval or infinite-band native equivalence.",
+    "Exact nominal SI constants and source parameters do not establish physical-device accuracy or uncertainty.",
+    "Only fixed metadata, numeric theoretical results, codes, source positions, counts and hashes return; no source or exception bodies."
+  ],
+  "outcomeNote": "One mathematical point only; the overall finite error is not certified and a global maximum is not proved.",
+  "sourceHashes": {
+    "solar-pipeline/sq-ideal-policy.json": "6b9d19f1a4d1c2fde22c22f3d53adb15e2b0d13ae21b05c2dfe63169c2afb91e",
+    "tests/solar/sq-ideal-oracles.py": "dbccaf3eadc2730bdae8a2cffc4052a60c6bb870e288d86a5a49c59633df240b",
+    "tests/solar/sq-ideal-oracles.json": "a7afd9630a6417663860e76c99243a63259d5158f78d8f7d04cc22aaa90ef3e4",
+    "tests/solar/sq-ideal.test.ts": "ed2746bb6a19504fdde6cdd189cfc4428ba08dcea263ea6623c3ab44b2aa7205",
+    "scripts/check-sq-ideal.mjs": "4fa746bd81fc0bc9f9a11e50c80c1c27c23380318d23341e070cb596a43e9f57",
+    "docs/sq-ideal-reference.md": "5d26e01a80c3d12df700fba61a0eb0b0f423bd8f3efc8731b8a5378fd449e4ca",
+    ".github/workflows/sq-ideal.yml": "c06bcb33451683c767721d7b4f48e5f664869f8167eab76c396eb8823132b5b5"
+  },
+  "dependencyHashes": {
+    "packages/solar/src/slme.ts": "ab17a8f226dd552dd54351a0a97818a5a39c588f5cbbd4c6167440c849414554",
+    "packages/spectra/src/constants.ts": "f578bae2a62985c67efd1c16158c8ae1611e763cef9bc94735764c7fd97ba1bd",
+    "packages/spectra/src/series.ts": "a1d971364cd31da5fe61dbca19ed8ce1510adca8052944698996954a7934cc84",
+    "packages/spectra/src/integrate.ts": "729f9c582de8b31fc8b70a63a8485f9b27387b0f8ed5570fc12cf04e112d76c8",
+    "packages/contracts/src/json.ts": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590",
+    "packages/imports/src/json.ts": "2a355931af4461ea7c3a54b7eff24d901adda538f0f28b39d6eb71ea97ae1c4b",
+    "tests/solar/slme.test.ts": "45a4f4a189907601f065820bc1ce64bb06f43ade5e5c718feb7c7db1e18e4b62",
+    "tests/solar/fixtures.ts": "369159b3b2e80a75ff8d525583d1f6d2cb541d6233e3a02e16499d8f1ee64dff",
+    "tests/solar/oracles.json": "8cd5d219a557223dc5dd1cb34afebd422aca522970e50ac90131c61dc3f24607",
+    "scripts/acquisition.mjs": "0a08b2f9de31a78daa2087eecde14cfca0d20a57d24abd03b61c04f9488f4ed1",
+    "scripts/bootstrap-policy.mjs": "3947f9305a6043efc48e57825fed7e66a0101bf09992a4ebd324df23399d6dff",
+    "scripts/hosted-browser.mjs": "5bf61f6da79d9f3d127322fef1f58140cbd0b4a20eb13d5d087e1ef44b738023",
+    "scripts/workflow-readiness.mjs": "a0e025719db461162ffb498bd13d31c5fa47a78201a0e702af1b3ad0a4874743",
+    "data-pipeline/pipeline.py": "d6771b3e533ed440866d01b61cabf7ae0f6d92760996258df2fd8c4a46cee254",
+    "data-pipeline/normalization.py": "802e912750fa65383406f3b58d97c3aeb3e6c56e8da5faa56b0e59e5c0512491",
+    "data-pipeline/reviewed-pins.json": "6f32fc519835e088958634c3fe57288ee5a65a4441fa0d63eb19d66df90a261d",
+    "package-lock.json": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779"
+  },
+  "ownerVerifiedAt": "2026-12-01T18:04:09.915396+00:00"
+}

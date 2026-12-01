@@ -25,7 +25,7 @@ const report = { schema: 1, task: 'CD-061-response-reference-pin-proposal', stat
     'Native formula checks use separate explicit software-only context declarations. Source temperature, orientation and experimental uncertainty remain unknown.',
     'Display agreement within0.005A/W is distinct from2e-12 relative software arithmetic comparison and unknown experimental uncertainty.',
     'Fixed official NCBI PMC EFetch primary-article JATS is a separately identified representation, not a redirect follow or alternate authentication path. Publisher citation and failed history remain explicit.',
-    'Bounded XML stays in hosted memory; ENTITY/internal DTD/PI/XInclude reject and validated external JATS doctype is removed before stdlib parsing. No resources, links or source equations execute.',
+    'Bounded XML stays in hosted memory; ENTITY/internal DTD/PI/XInclude reject and bounded external article or collection doctype is removed before stdlib parsing. No resources, links or source equations execute.',
     'Only fixed metadata, numeric response comparisons, hashes, counts and safe codes/positions are retained; no XML/HTML, source code, device body or exception stack/message.'] };
 let phase = 'hosted-policy';
 function save() { mkdirSync('detector-reference-evidence', { recursive: true }); const value = JSON.stringify(report, null, 2) + '\n'; assert.ok(Buffer.byteLength(value) <= 262144); writeFileSync('detector-reference-evidence/report.json', value); }
@@ -61,11 +61,11 @@ try {
   phase = 'synthetic-inert-JATS-security-and-identity';
   const unit = python(['tests/detectors/test_detector_jats.py', '--metadata'], { allowFailure: true });
   const metadata = JSON.parse(unit.stdout); assert.equal(metadata.schema, 1); assert.ok(['passed', 'failed'].includes(metadata.state));
-  assert.ok(Number.isSafeInteger(metadata.testsRun) && metadata.testsRun >= 0 && metadata.testsRun <= 14);
+  assert.ok(Number.isSafeInteger(metadata.testsRun) && metadata.testsRun >= 0 && metadata.testsRun <= 15);
   assert.ok(Array.isArray(metadata.failures) && metadata.failures.length <= 12);
   report.jatsTests = { state: metadata.state, testsRun: metadata.testsRun, failures: metadata.failures.map(row => {
     assert.match(row.test, /^test_[a-z0-9_]{1,100}$/); assert.match(row.code, /^JATS_[A-Z_]{1,80}$/); return { test: row.test, code: row.code };
-  }) }; save(); assert.equal(unit.status, 0); assert.equal(metadata.state, 'passed'); assert.equal(metadata.testsRun, 14); assert.equal(metadata.failures.length, 0);
+  }) }; save(); assert.equal(unit.status, 0); assert.equal(metadata.state, 'passed'); assert.equal(metadata.testsRun, 15); assert.equal(metadata.failures.length, 0);
   const source = JSON.parse(readFileSync('detector-pipeline/source.json', 'utf8'));
   assert.equal(source.schema, 1); assert.equal(source.url, primaryURL); assert.equal(source.doi, primaryDOI); assert.equal(source.expectedSHA256, null);
   assert.equal(source.pmcid, 'PMC10475073'); assert.equal(source.pmid, '37660051'); assert.equal(source.pmcArticleURL, 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10475073/');
@@ -116,7 +116,7 @@ try {
   const { runDetectorReferenceChecks } = await import('../tests/detectors/reference.test.ts');
   const native = await runDetectorReferenceChecks({ state: 'proposed-not-adopted', sourceSHA256, facts: inspected.facts,
     oracles: JSON.parse(readFileSync('detector-pipeline/oracles.json', 'utf8')) }, test);
-  report.caseCount = report.checks.length + report.jatsTests.testsRun; assert.equal(report.checks.length, 14); assert.equal(report.caseCount, 28);
+  report.caseCount = report.checks.length + report.jatsTests.testsRun; assert.equal(report.checks.length, 14); assert.equal(report.caseCount, 29);
   const proposal = { schema: 1, state: 'proposed-not-adopted', source: report.primary,
     attribution: { authorsAndPublication: source.attribution, title: source.title, sourceURL: primaryURL, doi: primaryDOI,
       changes: 'Two prose-reported response points mapped to numeric fields; conditional SI formula checks only; no figure digitization.' },

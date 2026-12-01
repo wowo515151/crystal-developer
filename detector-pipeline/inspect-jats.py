@@ -46,14 +46,17 @@ def inspect_jats(raw):
         require(enc is None or enc[2].lower() == 'utf-8', 'JATS_ENCODING')
     require(re.search(r'<!\s*ENTITY\b', xml, re.I) is None, 'JATS_ENTITY_FORBIDDEN')
     require(re.search(r'<\?(?!xml(?:\s|\?>))', xml, re.I) is None, 'JATS_PI_FORBIDDEN')
-    # A standard external JATS declaration is inert metadata. Remove it before
-    # fromstring so even that DTD cannot be opened by the XML implementation.
+    # External declarations are inert metadata, irrespective of their URL.
+    # Remove the bounded declaration before parsing; never resolve its resource.
+    # Internal subsets, entities and unsupported roots remain forbidden.
     starts = list(re.finditer(r'<!DOCTYPE\b', xml, re.I))
     require(len(starts) <= 1, 'JATS_DOCTYPE_FORBIDDEN')
     external_doctype = bool(starts)
     if starts:
-        match = re.match(r'<!DOCTYPE\s+article\s+PUBLIC\s+([\'"])(-//NLM//DTD [^\'"<>\[\]]{1,512}//EN)\1\s+([\'"])([^\'"<>\[\]&]{1,512})\3\s*>', xml[starts[0].start():])
-        require(match is not None and 'JATS' in match[2], 'JATS_DOCTYPE_FORBIDDEN')
+        quoted = r'(?:"[^"<>\[\]&]{1,512}"|\'[^\'<>\[\]&]{1,512}\')'
+        match = re.match(r'<!DOCTYPE\s+(?:article|pmc-articleset)\s+(?:PUBLIC\s+'
+                         + quoted + r'\s+' + quoted + r'|SYSTEM\s+' + quoted + r')\s*>', xml[starts[0].start():])
+        require(match is not None, 'JATS_DOCTYPE_FORBIDDEN')
         begin, end = starts[0].start(), starts[0].start() + match.end()
         xml = xml[:begin] + xml[end:]
     try:

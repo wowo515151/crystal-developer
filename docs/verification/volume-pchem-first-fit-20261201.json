@@ -1,0 +1,146 @@
+{
+  "schema": 1,
+  "draftStatus": "owner-verified",
+  "observedAt": "2026-12-01T17:58:51Z",
+  "state": "succeeded-data-only-volume-proposal",
+  "scope": "Data-only source-cell volume proposal; no scientific/native/equilibrium-volume admission.",
+  "collector": {
+    "runId": 46708526032,
+    "sourceCommit": "5c037bf8b3762387ceee39737c8a871b0e2368ea",
+    "workflow": "volume-pchem.yml",
+    "conclusion": "success",
+    "artifactId": 15519039181,
+    "archiveSHA256": "f22cc8cc9e0e9551e0dc78aaa23aac18e5cc01b179d33411626bc99cf9e4410a"
+  },
+  "observed": {
+    "workflowRunId": "46708526032",
+    "proposalState": "unadopted-data-only-volume-proposal",
+    "proposalSHA256": "065157611bfd5104d82bb67c0351a8ace6be103d843f7839daa7b24915d0d284",
+    "resultProposalSHA256": "065157611bfd5104d82bb67c0351a8ace6be103d843f7839daa7b24915d0d284",
+    "failedCriteria": [
+      "absoluteMAE"
+    ],
+    "engineeringChecks": {
+      "availability": true,
+      "absoluteMAE": false,
+      "baselineImprovement": true,
+      "intervalWidth": true,
+      "intervalCoverage": true,
+      "rankingPopulation": true,
+      "rankingAccuracy": true,
+      "calibrationAvailability": true,
+      "finiteCalibrationRank": true
+    },
+    "selectionDecision": {
+      "gridOrdinal": 9,
+      "fitSHA256": "adf812c590129d565862697dfaf0272026d3a04d20102d488c11e171de24fa92",
+      "tieRule": "fixed-width-then-ridge-grid-order",
+      "refit": false
+    },
+    "calibration": {
+      "composition": {
+        "potentialGroups": 34,
+        "usableGroups": 33,
+        "rank": 31,
+        "halfWidth": 7.212008631650708,
+        "finiteRankAvailable": true,
+        "nominalCoverage": 0.9,
+        "interpretation": "empirical-no-exchangeability-or-distribution-free-guarantee"
+      },
+      "chemistry": {
+        "potentialGroups": 6,
+        "usableGroups": 5,
+        "rank": 6,
+        "halfWidth": null,
+        "finiteRankAvailable": false,
+        "nominalCoverage": 0.9,
+        "interpretation": "empirical-no-exchangeability-or-distribution-free-guarantee"
+      }
+    },
+    "evaluationMetrics": {
+      "potentialCompositions": 113,
+      "sourceRecordObservations": 209,
+      "sourceLabelStates": {
+        "valid": 209,
+        "missing": 0,
+        "unknown": 0,
+        "malformed": 0,
+        "incompatible": 0
+      },
+      "referenceComplete": 113,
+      "referenceUnknown": 0,
+      "predicted": 112,
+      "abstained": 1,
+      "scored": 112,
+      "abstentionReasons": {
+        "INPUT_OUT_OF_SUPPORT": 1
+      },
+      "referenceAvailability": 1.0,
+      "predictionAvailability": 0.9911504424778761,
+      "scoringAvailability": 0.9911504424778761,
+      "mae": 3.1792588169364615,
+      "baselineMAE": 5.709388465669204,
+      "penalizedMAE": 3.328114933600741,
+      "coveredCompositions": 107,
+      "observedCoverage": 0.9553571428571429,
+      "ranking": {
+        "potentialPairs": 6328,
+        "referenceUnavailable": 0,
+        "belowMarginPredicted": 5007,
+        "belowMarginAbstained": 96,
+        "eligibleAbstained": 16,
+        "eligibleTied": 0,
+        "correct": 1186,
+        "incorrect": 23,
+        "eligibleReferencePairs": 1225,
+        "scoredEligiblePairs": 1209,
+        "accuracyIncludingAbstentions": 0.9681632653061224,
+        "conditionalScoredAccuracy": 0.9809760132340778
+      }
+    },
+    "admission": {
+      "scientificAdmission": false,
+      "nativeAdmission": false,
+      "equilibriumVolumeAdmission": false
+    }
+  },
+  "limitations": [
+    "One new source-cell target; prior formation failure is unchanged and no fallback is allowed.",
+    "Source-reported optimized cells are not independently proven global equilibrium or experimental volume.",
+    "Previously inspected public geometry/panels and exposed formation labels prevent a fresh-unseen-population claim.",
+    "Composition marginal means cannot distinguish phase, specimen, pressure, temperature or generated unrelaxed geometry.",
+    "Source-family overlap is reported; actual prototype and arbitrary equivalence audits remain unknown.",
+    "Empirical composition-residual intervals have no guaranteed chemistry-shift coverage; no native model admission."
+  ],
+  "outcomeNote": "The recorded accuracy criterion failed: evaluation MAE 3.1792588169364615 exceeded maximum 3.0. Preserve failure; no retry or adoption.",
+  "sourceHashes": {
+    "model-pipeline/volume-pchem-policy.json": "ca4eee28cb57a7022bacf5bb47cc18131b3b49ba287115cd889066c631fe925f",
+    "model-pipeline/fit-volume-pchem.py": "6aff5a940107870fac4c23f7c16e9b78b2e4b8d93938ccf7ae50777a5978fa74",
+    "tests/model-training/test_volume_pchem.py": "925a1f71d0ebd555446349d732ea872cacd9a02184774a1840e6197e9b2bfad4",
+    "docs/volume-pchem.md": "ef9afddeac37956a34b14da54f0c79b7a7c4f7e1cebda7c56fa52655ecaaaf7e",
+    ".github/workflows/volume-pchem.yml": "4ac9a6ca1acb39d234cfc6c3b3a8700b9dc7d5fba93023fde4161e465cb947b5",
+    "formation-pipeline/pchem-first-fit.py": "300f4e5d5500df56ca4d1f746d8e3e455b5eb49087afbb9caa235e192440c235",
+    "formation-pipeline/pchem-policy-v2.json": "d7b3efcda0f2dad51d292e0a71a349a662d86394266c793c1fd908857b3a8cc2",
+    "model-pipeline/composition-descriptors.py": "055892b2a00df1f5eee111b2d44676e1948c364b879eee735639b38487822e35",
+    "model-pipeline/rbf.py": "7c6e508bdff93030f501d2fb45d211630448c0094d7975c50549472cfe150b3f",
+    "model-pipeline/ridge.py": "8984e384d22689052998fdc75284a9fb8221b813330a2e3a1d43459aa2748580",
+    "model-pipeline/formation-training-policy.json": "b3b85b29dfcba2a44761333ea136db6754190da8bdaa1de304e61fee2bfb6d91",
+    "model-pipeline/formation-panel-policy.json": "812e95765fee0fd0cdde8372fdfc8563f159550117fc17decce9d07acad505b5",
+    "model-pipeline/survey-formation-panels.py": "72a4fe84eea95f040c182150dc7bd699b74a6fb7eebf074be3f1ac0bb4b9042f",
+    "model-pipeline/formation-survey-policy.json": "7b63c59cc418a83cabb417c6da06f03e22d25e612b8b9686495d891756df1370",
+    "model-pipeline/survey-formation.py": "2da976dfa0523134cbb0289ecf155fa2f9830ccafbceee1b68c255668eaed0f6",
+    "model-pipeline/split-audit.py": "17b632fe63522c1ba12354f2a4838ef1ce71a243c09b28587b028165b8f122b4",
+    "model-pipeline/split-policy.json": "7d24403e9eb59f2215c40357795dd019624df877325752b7b86f99cd3b9dd4c6",
+    "packages/contracts/schemas/v1/Element.schema.json": "e005776a04c5ff2114dc27bff74d624102b0243e1e2f24031a0fec1a46f0366a",
+    "data-pipeline/pipeline.py": "d6771b3e533ed440866d01b61cabf7ae0f6d92760996258df2fd8c4a46cee254",
+    "data-pipeline/normalization.py": "802e912750fa65383406f3b58d97c3aeb3e6c56e8da5faa56b0e59e5c0512491",
+    "data-pipeline/reviewed-pins.json": "6f32fc519835e088958634c3fe57288ee5a65a4441fa0d63eb19d66df90a261d"
+  },
+  "dependencyHashes": {},
+  "ownerVerifiedAt": "2026-12-01T18:04:04.604337+00:00",
+  "sourceDependencyHashCheck": {
+    "checked": 21,
+    "matched": 21,
+    "mismatched": 0
+  }
+}
