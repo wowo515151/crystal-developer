@@ -8,8 +8,9 @@ licensed; third-party components and scientific data retain their own terms.
 [CrystalDeveloper](https://wowo515151.github.io/crystal-developer/).
 Exact hosted and actual-origin evidence covers both compiler adapters and the
 headless mode, isolated runtime/bridge, Stop and fresh recovery, table/crystal
-outputs, IndexedDB persistence, and the published file inventory. Broader
-browser cold/warm readiness checks are in progress. The tutorial is a
+outputs, IndexedDB persistence, and the published file inventory. Eighteen cold/warm studies across hosted Chromium, Firefox and WebKit passed.
+Chromium/WebKit rendered; this Firefox profile used valid data-only degradation
+when WebGL was unavailable. Physical browser/device release checks remain open. The tutorial is a
 hand-authored synthetic example. Scientific R1/R2 services, trained models,
 validated research results and final release campaigns remain incomplete.
 The completion target includes validated scientific methods and independent

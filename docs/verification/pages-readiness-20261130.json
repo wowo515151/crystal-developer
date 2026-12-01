@@ -1,0 +1,892 @@
+{
+  "schema": 1,
+  "task": "CD-023",
+  "state": "verified-r0-integration",
+  "verifiedAt": "2026-12-01T03:14:42.221Z",
+  "sourceCommit": "166f214196ebc497618131858527619ff7912aa5",
+  "repository": "wowo515151/crystal-developer",
+  "runId": "46566000136",
+  "attempt": "1",
+  "releaseId": "r0-166f214196eb-46566000136-1",
+  "pagesURL": "https://wowo515151.github.io/crystal-developer/",
+  "readinessArtifactId": 15448041807,
+  "readinessArchiveSHA256": "87201268710a0169b6559df85c62f9490621fc79934aeb43d6d15b3880927bfe",
+  "buildArtifactId": 15447659191,
+  "buildArchiveSHA256": "1951647ecc8ee927acc8726325f5b6b7040127abfd17cb94b6a86a8987cfb683",
+  "releaseSHA256": "9035128c7b7159448576a16b04936f9c5f3890d1ed706370e696a449fda99bbd",
+  "inventorySHA256": "883bc2e9deaf5a859353a4705a83be977528dcb3e49ee5ca5d06a27b4e664595",
+  "publisherArtifact": {
+    "artifactId": 15449030049,
+    "name": "github-pages",
+    "digest": "sha256:866212ef7d3596925f6bce47d75e83ace21b564b11e520277e9153d72e137818",
+    "sizeBytes": 4637268,
+    "acquisition": "metadata only; archive not downloaded"
+  },
+  "publishedInventoryFiles": 126,
+  "publishedBytes": 19600393,
+  "studies": [
+    {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "mode": "monaco",
+      "temperature": "cold",
+      "cacheContext": "fresh-context",
+      "milestones": {
+        "domContentLoadedMs": 138.79943099999946,
+        "shellEditableMs": 186.46999499999947,
+        "sessionReadyMs": 958.7825389999998,
+        "editorCompilerReadyMs": 958.7825389999998,
+        "guestRuntimeReadyMs": null,
+        "studySettledMs": 1548.4250969999994,
+        "crystalReadyMs": 2026.1252409999943
+      },
+      "render": {
+        "atoms": "2",
+        "webgl": "true",
+        "canvas": true
+      },
+      "webglAvailable": true,
+      "requestSizes": {
+        "requests": 17,
+        "completed": 17,
+        "sizesAvailable": 14,
+        "sizesUnavailable": 3,
+        "reportedEncodedResponseBodyBytes": 1716124,
+        "reportedResponseHeaderBytes": 0,
+        "zeroBodyObservations": 0,
+        "interpretation": "Playwright reported encoded response sizes. Cache/engine behavior can make zero or cached sizes ambiguous; these are not substituted for missing ResourceTiming transferSize."
+      },
+      "pageResourceTiming": {
+        "coverage": "navigation/page entries; Worker-internal fetch coverage incomplete",
+        "entries": 14,
+        "reportedTransferBytes": 3162041,
+        "unavailableTransferEntries": 0,
+        "cacheCompatibleZeroTransfers": 2
+      }
+    },
+    {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "mode": "monaco",
+      "temperature": "warm",
+      "cacheContext": "same-context-normal-navigation",
+      "milestones": {
+        "domContentLoadedMs": 15.677190000002156,
+        "shellEditableMs": 35.00359400000161,
+        "sessionReadyMs": 359.5418160000045,
+        "editorCompilerReadyMs": 359.5418160000045,
+        "guestRuntimeReadyMs": null,
+        "studySettledMs": 804.0860670000038,
+        "crystalReadyMs": 1205.5060789999989
+      },
+      "render": {
+        "atoms": "2",
+        "webgl": "true",
+        "canvas": true
+      },
+      "webglAvailable": true,
+      "requestSizes": {
+        "requests": 17,
+        "completed": 17,
+        "sizesAvailable": 0,
+        "sizesUnavailable": 17,
+        "reportedEncodedResponseBodyBytes": 0,
+        "reportedResponseHeaderBytes": 0,
+        "zeroBodyObservations": 0,
+        "interpretation": "Playwright reported encoded response sizes. Cache/engine behavior can make zero or cached sizes ambiguous; these are not substituted for missing ResourceTiming transferSize."
+      },
+      "pageResourceTiming": {
+        "coverage": "navigation/page entries; Worker-internal fetch coverage incomplete",
+        "entries": 14,
+        "reportedTransferBytes": 0,
+        "unavailableTransferEntries": 0,
+        "cacheCompatibleZeroTransfers": 14
+      }
+    },
+    {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "mode": "standalone",
+      "temperature": "cold",
+      "cacheContext": "fresh-context",
+      "milestones": {
+        "domContentLoadedMs": 62.24034599999868,
+        "shellEditableMs": 85.39430199999333,
+        "sessionReadyMs": 410.21140699999523,
+        "editorCompilerReadyMs": 410.21140699999523,
+        "guestRuntimeReadyMs": null,
+        "studySettledMs": 835.3053029999937,
+        "crystalReadyMs": 1327.9210859999948
+      },
+      "render": {
+        "atoms": "2",
+        "webgl": "true",
+        "canvas": true
+      },
+      "webglAvailable": true,
+      "requestSizes": {
+        "requests": 9,
+        "completed": 9,
+        "sizesAvailable": 8,
+        "sizesUnavailable": 1,
+        "reportedEncodedResponseBodyBytes": 564449,
+        "reportedResponseHeaderBytes": 0,
+        "zeroBodyObservations": 0,
+        "interpretation": "Playwright reported encoded response sizes. Cache/engine behavior can make zero or cached sizes ambiguous; these are not substituted for missing ResourceTiming transferSize."
+      },
+      "pageResourceTiming": {
+        "coverage": "navigation/page entries; Worker-internal fetch coverage incomplete",
+        "entries": 8,
+        "reportedTransferBytes": 1446375,
+        "unavailableTransferEntries": 0,
+        "cacheCompatibleZeroTransfers": 1
+      }
+    },
+    {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "mode": "standalone",
+      "temperature": "warm",
+      "cacheContext": "same-context-normal-navigation",
+      "milestones": {
+        "domContentLoadedMs": 17.681656000000658,
+        "shellEditableMs": 35.9828389999966,
+        "sessionReadyMs": 226.1258719999969,
+        "editorCompilerReadyMs": 226.1258719999969,
+        "guestRuntimeReadyMs": null,
+        "studySettledMs": 617.0784859999985,
+        "crystalReadyMs": 998.8971359999996
+      },
+      "render": {
+        "atoms": "2",
+        "webgl": "true",
+        "canvas": true
+      },
+      "webglAvailable": true,
+      "requestSizes": {
+        "requests": 9,
+        "completed": 9,
+        "sizesAvailable": 0,
+        "sizesUnavailable": 9,
+        "reportedEncodedResponseBodyBytes": 0,
+        "reportedResponseHeaderBytes": 0,
+        "zeroBodyObservations": 0,
+        "interpretation": "Playwright reported encoded response sizes. Cache/engine behavior can make zero or cached sizes ambiguous; these are not substituted for missing ResourceTiming transferSize."
+      },
+      "pageResourceTiming": {
+        "coverage": "navigation/page entries; Worker-internal fetch coverage incomplete",
+        "entries": 8,
+        "reportedTransferBytes": 0,
+        "unavailableTransferEntries": 0,
+        "cacheCompatibleZeroTransfers": 8
+      }
+    },
+    {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "mode": "headless",
+      "temperature": "cold",
+      "cacheContext": "fresh-context",
+      "milestones": {
+        "domContentLoadedMs": 70.97549600000639,
+        "shellEditableMs": 107.7387000000017,
+        "sessionReadyMs": 111.25779600000533,
+        "editorCompilerReadyMs": null,
+        "guestRuntimeReadyMs": null,
+        "studySettledMs": 537.0070840000044,
+        "crystalReadyMs": null
+      },
+      "render": {
+        "state": "not-requested",
+        "reason": "data-only headless profile",
+        "dataInspectionSucceeded": true
+      },
+      "webglAvailable": true,
+      "requestSizes": {
+        "requests": 7,
+        "completed": 7,
+        "sizesAvailable": 7,
+        "sizesUnavailable": 0,
+        "reportedEncodedResponseBodyBytes": 389156,
+        "reportedResponseHeaderBytes": 0,
+        "zeroBodyObservations": 0,
+        "interpretation": "Playwright reported encoded response sizes. Cache/engine behavior can make zero or cached sizes ambiguous; these are not substituted for missing ResourceTiming transferSize."
+      },
+      "pageResourceTiming": {
+        "coverage": "navigation/page entries; Worker-internal fetch coverage incomplete",
+        "entries": 6,
+        "reportedTransferBytes": 1271097,
+        "unavailableTransferEntries": 0,
+        "cacheCompatibleZeroTransfers": 0
+      }
+    },
+    {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "mode": "headless",
+      "temperature": "warm",
+      "cacheContext": "same-context-normal-navigation",
+      "milestones": {
+        "domContentLoadedMs": 12.858992000001308,
+        "shellEditableMs": 27.949137000003248,
+        "sessionReadyMs": 29.765892000003078,
+        "editorCompilerReadyMs": null,
+        "guestRuntimeReadyMs": null,
+        "studySettledMs": 409.28865999999834,
+        "crystalReadyMs": null
+      },
+      "render": {
+        "state": "not-requested",
+        "reason": "data-only headless profile",
+        "dataInspectionSucceeded": true
+      },
+      "webglAvailable": true,
+      "requestSizes": {
+        "requests": 7,
+        "completed": 7,
+        "sizesAvailable": 0,
+        "sizesUnavailable": 7,
+        "reportedEncodedResponseBodyBytes": 0,
+        "reportedResponseHeaderBytes": 0,
+        "zeroBodyObservations": 0,
+        "interpretation": "Playwright reported encoded response sizes. Cache/engine behavior can make zero or cached sizes ambiguous; these are not substituted for missing ResourceTiming transferSize."
+      },
+      "pageResourceTiming": {
+        "coverage": "navigation/page entries; Worker-internal fetch coverage incomplete",
+        "entries": 6,
+        "reportedTransferBytes": 0,
+        "unavailableTransferEntries": 0,
+        "cacheCompatibleZeroTransfers": 6
+      }
+    },
+    {
+      "engine": "firefox",
+      "version": "159.0",
+      "mode": "monaco",
+      "temperature": "cold",
+      "cacheContext": "fresh-context",
+      "milestones": {
+        "domContentLoadedMs": 200.3922139999995,
+        "shellEditableMs": 254.8114859999987,
+        "sessionReadyMs": 1007.6195099999968,
+        "editorCompilerReadyMs": 1007.6195099999968,
+        "guestRuntimeReadyMs": null,
+        "studySettledMs": 1659.4888299999948,
+        "crystalReadyMs": null
+      },
+      "render": {
+        "state": "not-requested",
+        "reason": "actual browser WebGL unavailable",
+        "dataInspectionSucceeded": true
+      },
+      "webglAvailable": false,
+      "requestSizes": {
+        "requests": 16,
+        "completed": 16,
+        "sizesAvailable": 16,
+        "sizesUnavailable": 0,
+        "reportedEncodedResponseBodyBytes": 4844832,
+        "reportedResponseHeaderBytes": 12241,
+        "zeroBodyObservations": 0,
+        "interpretation": "Playwright reported encoded response sizes. Cache/engine behavior can make zero or cached sizes ambiguous; these are not substituted for missing ResourceTiming transferSize."
+      },
+      "pageResourceTiming": {
+        "coverage": "navigation/page entries; Worker-internal fetch coverage incomplete",
+        "entries": 13,
+        "reportedTransferBytes": 2986763,
+        "unavailableTransferEntries": 0,
+        "cacheCompatibleZeroTransfers": 2
+      }
+    },
+    {
+      "engine": "firefox",
+      "version": "159.0",
+      "mode": "monaco",
+      "temperature": "warm",
+      "cacheContext": "same-context-normal-navigation",
+      "milestones": {
+        "domContentLoadedMs": 71.97107800000231,
+        "shellEditableMs": 104.01970399999846,
+        "sessionReadyMs": 802.6797030000016,
+        "editorCompilerReadyMs": 802.6797030000016,
+        "guestRuntimeReadyMs": null,
+        "studySettledMs": 1429.1606410000022,
+        "crystalReadyMs": null
+      },
+      "render": {
+        "state": "not-requested",
+        "reason": "actual browser WebGL unavailable",
+        "dataInspectionSucceeded": true
+      },
+      "webglAvailable": false,
+      "requestSizes": {
+        "requests": 13,
+        "completed": 13,
+        "sizesAvailable": 13,
+        "sizesUnavailable": 0,
+        "reportedEncodedResponseBodyBytes": 4735806,
+        "reportedResponseHeaderBytes": 9985,
+        "zeroBodyObservations": 0,
+        "interpretation": "Playwright reported encoded response sizes. Cache/engine behavior can make zero or cached sizes ambiguous; these are not substituted for missing ResourceTiming transferSize."
+      },
+      "pageResourceTiming": {
+        "coverage": "navigation/page entries; Worker-internal fetch coverage incomplete",
+        "entries": 12,
+        "reportedTransferBytes": 0,
+        "unavailableTransferEntries": 0,
+        "cacheCompatibleZeroTransfers": 12
+      }
+    },
+    {
+      "engine": "firefox",
+      "version": "159.0",
+      "mode": "standalone",
+      "temperature": "cold",
+      "cacheContext": "fresh-context",
+      "milestones": {
+        "domContentLoadedMs": 85.53010099999665,
+        "shellEditableMs": 130.58908299999894,
+        "sessionReadyMs": 368.85539899999276,
+        "editorCompilerReadyMs": 368.85539899999276,
+        "guestRuntimeReadyMs": null,
+        "studySettledMs": 895.4700319999974,
+        "crystalReadyMs": null
+      },
+      "render": {
+        "state": "not-requested",
+        "reason": "actual browser WebGL unavailable",
+        "dataInspectionSucceeded": true
+      },
+      "webglAvailable": false,
+      "requestSizes": {
+        "requests": 8,
+        "completed": 8,
+        "sizesAvailable": 8,
+        "sizesUnavailable": 0,
+        "reportedEncodedResponseBodyBytes": 2557204,
+        "reportedResponseHeaderBytes": 6105,
+        "zeroBodyObservations": 0,
+        "interpretation": "Playwright reported encoded response sizes. Cache/engine behavior can make zero or cached sizes ambiguous; these are not substituted for missing ResourceTiming transferSize."
+      },
+      "pageResourceTiming": {
+        "coverage": "navigation/page entries; Worker-internal fetch coverage incomplete",
+        "entries": 7,
+        "reportedTransferBytes": 1271097,
+        "unavailableTransferEntries": 0,
+        "cacheCompatibleZeroTransfers": 1
+      }
+    },
+    {
+      "engine": "firefox",
+      "version": "159.0",
+      "mode": "standalone",
+      "temperature": "warm",
+      "cacheContext": "same-context-normal-navigation",
+      "milestones": {
+        "domContentLoadedMs": 57.66373499999463,
+        "shellEditableMs": 95.06388600000355,
+        "sessionReadyMs": 309.74280700000236,
+        "editorCompilerReadyMs": 309.74280700000236,
+        "guestRuntimeReadyMs": null,
+        "studySettledMs": 814.7750299999898,
+        "crystalReadyMs": null
+      },
+      "render": {
+        "state": "not-requested",
+        "reason": "actual browser WebGL unavailable",
+        "dataInspectionSucceeded": true
+      },
+      "webglAvailable": false,
+      "requestSizes": {
+        "requests": 7,
+        "completed": 7,
+        "sizesAvailable": 7,
+        "sizesUnavailable": 0,
+        "reportedEncodedResponseBodyBytes": 2553328,
+        "reportedResponseHeaderBytes": 5362,
+        "zeroBodyObservations": 0,
+        "interpretation": "Playwright reported encoded response sizes. Cache/engine behavior can make zero or cached sizes ambiguous; these are not substituted for missing ResourceTiming transferSize."
+      },
+      "pageResourceTiming": {
+        "coverage": "navigation/page entries; Worker-internal fetch coverage incomplete",
+        "entries": 7,
+        "reportedTransferBytes": 0,
+        "unavailableTransferEntries": 0,
+        "cacheCompatibleZeroTransfers": 7
+      }
+    },
+    {
+      "engine": "firefox",
+      "version": "159.0",
+      "mode": "headless",
+      "temperature": "cold",
+      "cacheContext": "fresh-context",
+      "milestones": {
+        "domContentLoadedMs": 90.67815699998755,
+        "shellEditableMs": 117.48942099999113,
+        "sessionReadyMs": 127.920855999997,
+        "editorCompilerReadyMs": null,
+        "guestRuntimeReadyMs": null,
+        "studySettledMs": 684.9400509999978,
+        "crystalReadyMs": null
+      },
+      "render": {
+        "state": "not-requested",
+        "reason": "data-only headless profile",
+        "dataInspectionSucceeded": true
+      },
+      "webglAvailable": false,
+      "requestSizes": {
+        "requests": 7,
+        "completed": 7,
+        "sizesAvailable": 7,
+        "sizesUnavailable": 0,
+        "reportedEncodedResponseBodyBytes": 1504011,
+        "reportedResponseHeaderBytes": 5326,
+        "zeroBodyObservations": 0,
+        "interpretation": "Playwright reported encoded response sizes. Cache/engine behavior can make zero or cached sizes ambiguous; these are not substituted for missing ResourceTiming transferSize."
+      },
+      "pageResourceTiming": {
+        "coverage": "navigation/page entries; Worker-internal fetch coverage incomplete",
+        "entries": 6,
+        "reportedTransferBytes": 1271097,
+        "unavailableTransferEntries": 0,
+        "cacheCompatibleZeroTransfers": 0
+      }
+    },
+    {
+      "engine": "firefox",
+      "version": "159.0",
+      "mode": "headless",
+      "temperature": "warm",
+      "cacheContext": "same-context-normal-navigation",
+      "milestones": {
+        "domContentLoadedMs": 54.109683000002406,
+        "shellEditableMs": 85.65442999999505,
+        "sessionReadyMs": 90.39111499999126,
+        "editorCompilerReadyMs": null,
+        "guestRuntimeReadyMs": null,
+        "studySettledMs": 593.6950030000007,
+        "crystalReadyMs": null
+      },
+      "render": {
+        "state": "not-requested",
+        "reason": "data-only headless profile",
+        "dataInspectionSucceeded": true
+      },
+      "webglAvailable": false,
+      "requestSizes": {
+        "requests": 6,
+        "completed": 6,
+        "sizesAvailable": 6,
+        "sizesUnavailable": 0,
+        "reportedEncodedResponseBodyBytes": 1500135,
+        "reportedResponseHeaderBytes": 4583,
+        "zeroBodyObservations": 0,
+        "interpretation": "Playwright reported encoded response sizes. Cache/engine behavior can make zero or cached sizes ambiguous; these are not substituted for missing ResourceTiming transferSize."
+      },
+      "pageResourceTiming": {
+        "coverage": "navigation/page entries; Worker-internal fetch coverage incomplete",
+        "entries": 6,
+        "reportedTransferBytes": 0,
+        "unavailableTransferEntries": 0,
+        "cacheCompatibleZeroTransfers": 6
+      }
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "mode": "monaco",
+      "temperature": "cold",
+      "cacheContext": "fresh-context",
+      "milestones": {
+        "domContentLoadedMs": 116.82030199999281,
+        "shellEditableMs": 540.5121769999969,
+        "sessionReadyMs": 2283.465631999992,
+        "editorCompilerReadyMs": 2283.465631999992,
+        "guestRuntimeReadyMs": null,
+        "studySettledMs": 3128.4978980000014,
+        "crystalReadyMs": 3849.5300699999934
+      },
+      "render": {
+        "atoms": "2",
+        "webgl": "true",
+        "canvas": true
+      },
+      "webglAvailable": true,
+      "requestSizes": {
+        "requests": 14,
+        "completed": 14,
+        "sizesAvailable": 14,
+        "sizesUnavailable": 0,
+        "reportedEncodedResponseBodyBytes": 3398114,
+        "reportedResponseHeaderBytes": 3101,
+        "zeroBodyObservations": 0,
+        "interpretation": "Playwright reported encoded response sizes. Cache/engine behavior can make zero or cached sizes ambiguous; these are not substituted for missing ResourceTiming transferSize."
+      },
+      "pageResourceTiming": {
+        "coverage": "navigation/page entries; Worker-internal fetch coverage incomplete",
+        "entries": 14,
+        "reportedTransferBytes": 3163841,
+        "unavailableTransferEntries": 0,
+        "cacheCompatibleZeroTransfers": 0
+      }
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "mode": "monaco",
+      "temperature": "warm",
+      "cacheContext": "same-context-normal-navigation",
+      "milestones": {
+        "domContentLoadedMs": 32.00348800000211,
+        "shellEditableMs": 60.110688000000664,
+        "sessionReadyMs": 454.85389399999985,
+        "editorCompilerReadyMs": 454.85389399999985,
+        "guestRuntimeReadyMs": null,
+        "studySettledMs": 1177.4106449999963,
+        "crystalReadyMs": 1781.0212319999991
+      },
+      "render": {
+        "atoms": "2",
+        "webgl": "true",
+        "canvas": true
+      },
+      "webglAvailable": true,
+      "requestSizes": {
+        "requests": 13,
+        "completed": 13,
+        "sizesAvailable": 13,
+        "sizesUnavailable": 0,
+        "reportedEncodedResponseBodyBytes": 3320035,
+        "reportedResponseHeaderBytes": 9334,
+        "zeroBodyObservations": 0,
+        "interpretation": "Playwright reported encoded response sizes. Cache/engine behavior can make zero or cached sizes ambiguous; these are not substituted for missing ResourceTiming transferSize."
+      },
+      "pageResourceTiming": {
+        "coverage": "navigation/page entries; Worker-internal fetch coverage incomplete",
+        "entries": 13,
+        "reportedTransferBytes": 777,
+        "unavailableTransferEntries": 0,
+        "cacheCompatibleZeroTransfers": 0
+      }
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "mode": "standalone",
+      "temperature": "cold",
+      "cacheContext": "fresh-context",
+      "milestones": {
+        "domContentLoadedMs": 104.91399900001124,
+        "shellEditableMs": 190.9458799999993,
+        "sessionReadyMs": 946.3032890000031,
+        "editorCompilerReadyMs": 946.3032890000031,
+        "guestRuntimeReadyMs": null,
+        "studySettledMs": 1660.5081900000077,
+        "crystalReadyMs": 2056.642227000004
+      },
+      "render": {
+        "atoms": "2",
+        "webgl": "true",
+        "canvas": true
+      },
+      "webglAvailable": true,
+      "requestSizes": {
+        "requests": 8,
+        "completed": 8,
+        "sizesAvailable": 8,
+        "sizesUnavailable": 0,
+        "reportedEncodedResponseBodyBytes": 1679970,
+        "reportedResponseHeaderBytes": 1807,
+        "zeroBodyObservations": 0,
+        "interpretation": "Playwright reported encoded response sizes. Cache/engine behavior can make zero or cached sizes ambiguous; these are not substituted for missing ResourceTiming transferSize."
+      },
+      "pageResourceTiming": {
+        "coverage": "navigation/page entries; Worker-internal fetch coverage incomplete",
+        "entries": 8,
+        "reportedTransferBytes": 1447221,
+        "unavailableTransferEntries": 0,
+        "cacheCompatibleZeroTransfers": 0
+      }
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "mode": "standalone",
+      "temperature": "warm",
+      "cacheContext": "same-context-normal-navigation",
+      "milestones": {
+        "domContentLoadedMs": 33.470865999988746,
+        "shellEditableMs": 78.27217199999723,
+        "sessionReadyMs": 286.54999499999394,
+        "editorCompilerReadyMs": 286.54999499999394,
+        "guestRuntimeReadyMs": null,
+        "studySettledMs": 951.0525709999929,
+        "crystalReadyMs": 1343.6607769999973
+      },
+      "render": {
+        "atoms": "2",
+        "webgl": "true",
+        "canvas": true
+      },
+      "webglAvailable": true,
+      "requestSizes": {
+        "requests": 8,
+        "completed": 8,
+        "sizesAvailable": 8,
+        "sizesUnavailable": 0,
+        "reportedEncodedResponseBodyBytes": 1679133,
+        "reportedResponseHeaderBytes": 5333,
+        "zeroBodyObservations": 0,
+        "interpretation": "Playwright reported encoded response sizes. Cache/engine behavior can make zero or cached sizes ambiguous; these are not substituted for missing ResourceTiming transferSize."
+      },
+      "pageResourceTiming": {
+        "coverage": "navigation/page entries; Worker-internal fetch coverage incomplete",
+        "entries": 8,
+        "reportedTransferBytes": 777,
+        "unavailableTransferEntries": 0,
+        "cacheCompatibleZeroTransfers": 0
+      }
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "mode": "headless",
+      "temperature": "cold",
+      "cacheContext": "fresh-context",
+      "milestones": {
+        "domContentLoadedMs": 122.60430700000143,
+        "shellEditableMs": 210.392651999995,
+        "sessionReadyMs": 214.44856499999878,
+        "editorCompilerReadyMs": null,
+        "guestRuntimeReadyMs": null,
+        "studySettledMs": 978.7580969999981,
+        "crystalReadyMs": null
+      },
+      "render": {
+        "state": "not-requested",
+        "reason": "data-only headless profile",
+        "dataInspectionSucceeded": true
+      },
+      "webglAvailable": true,
+      "requestSizes": {
+        "requests": 7,
+        "completed": 7,
+        "sizesAvailable": 7,
+        "sizesUnavailable": 0,
+        "reportedEncodedResponseBodyBytes": 1504884,
+        "reportedResponseHeaderBytes": 1605,
+        "zeroBodyObservations": 0,
+        "interpretation": "Playwright reported encoded response sizes. Cache/engine behavior can make zero or cached sizes ambiguous; these are not substituted for missing ResourceTiming transferSize."
+      },
+      "pageResourceTiming": {
+        "coverage": "navigation/page entries; Worker-internal fetch coverage incomplete",
+        "entries": 6,
+        "reportedTransferBytes": 1271835,
+        "unavailableTransferEntries": 0,
+        "cacheCompatibleZeroTransfers": 0
+      }
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "mode": "headless",
+      "temperature": "warm",
+      "cacheContext": "same-context-normal-navigation",
+      "milestones": {
+        "domContentLoadedMs": 35.69175600000017,
+        "shellEditableMs": 62.41590800000995,
+        "sessionReadyMs": 65.16914800000086,
+        "editorCompilerReadyMs": null,
+        "guestRuntimeReadyMs": null,
+        "studySettledMs": 690.5737309999968,
+        "crystalReadyMs": null
+      },
+      "render": {
+        "state": "not-requested",
+        "reason": "data-only headless profile",
+        "dataInspectionSucceeded": true
+      },
+      "webglAvailable": true,
+      "requestSizes": {
+        "requests": 7,
+        "completed": 7,
+        "sizesAvailable": 7,
+        "sizesUnavailable": 0,
+        "reportedEncodedResponseBodyBytes": 1504155,
+        "reportedResponseHeaderBytes": 4438,
+        "zeroBodyObservations": 0,
+        "interpretation": "Playwright reported encoded response sizes. Cache/engine behavior can make zero or cached sizes ambiguous; these are not substituted for missing ResourceTiming transferSize."
+      },
+      "pageResourceTiming": {
+        "coverage": "navigation/page entries; Worker-internal fetch coverage incomplete",
+        "entries": 6,
+        "reportedTransferBytes": 777,
+        "unavailableTransferEntries": 0,
+        "cacheCompatibleZeroTransfers": 0
+      }
+    }
+  ],
+  "dataEmitMapParitySHA256": "1be72ecdeab0be0c36b26869ae68babf6987b77465a455dc56465b32e623f506",
+  "startupEditPreserved": true,
+  "responseHeaders": [
+    {
+      "path": "assets/editor.worker-DoNI_QNq.js",
+      "headers": {
+        "content-type": "application/javascript; charset=utf-8",
+        "content-encoding": "gzip",
+        "cache-control": "max-age=600",
+        "etag": "W/\"6b0e3a48-53541\"",
+        "last-modified": "Tue, 01 Dec 2026 03:08:56 GMT",
+        "content-length": "99655",
+        "age": "0",
+        "vary": "Accept-Encoding",
+        "content-security-policy": null,
+        "cross-origin-opener-policy": null,
+        "cross-origin-embedder-policy": null,
+        "cross-origin-resource-policy": null,
+        "x-content-type-options": null
+      }
+    },
+    {
+      "path": "assets/emscripten-module-uFzwHH0Y.wasm",
+      "headers": {
+        "content-type": "application/wasm",
+        "content-encoding": "gzip",
+        "cache-control": "max-age=600",
+        "etag": "W/\"6b0e3a48-7ad5e\"",
+        "last-modified": "Tue, 01 Dec 2026 03:08:56 GMT",
+        "content-length": "234714",
+        "age": "1",
+        "vary": "Accept-Encoding",
+        "content-security-policy": null,
+        "cross-origin-opener-policy": null,
+        "cross-origin-embedder-policy": null,
+        "cross-origin-resource-policy": null,
+        "x-content-type-options": null
+      }
+    },
+    {
+      "path": "assets/r0-runtime.worker-Cc6KLuIe.js",
+      "headers": {
+        "content-type": "application/javascript; charset=utf-8",
+        "content-encoding": "gzip",
+        "cache-control": "max-age=600",
+        "etag": "W/\"6b0e3a48-6b082\"",
+        "last-modified": "Tue, 01 Dec 2026 03:08:56 GMT",
+        "content-length": "63481",
+        "age": "1",
+        "vary": "Accept-Encoding",
+        "content-security-policy": null,
+        "cross-origin-opener-policy": null,
+        "cross-origin-embedder-policy": null,
+        "cross-origin-resource-policy": null,
+        "x-content-type-options": null
+      }
+    },
+    {
+      "path": "assets/runtime.worker-ZlX2ZLaS.js",
+      "headers": {
+        "content-type": "application/javascript; charset=utf-8",
+        "content-encoding": "gzip",
+        "cache-control": "max-age=600",
+        "etag": "W/\"6b0e3a48-6af4f\"",
+        "last-modified": "Tue, 01 Dec 2026 03:08:56 GMT",
+        "content-length": "63363",
+        "age": "0",
+        "vary": "Accept-Encoding",
+        "content-security-policy": null,
+        "cross-origin-opener-policy": null,
+        "cross-origin-embedder-policy": null,
+        "cross-origin-resource-policy": null,
+        "x-content-type-options": null
+      }
+    },
+    {
+      "path": "assets/standalone.worker-0SB_l8tS.js",
+      "headers": {
+        "content-type": "application/javascript; charset=utf-8",
+        "content-encoding": "gzip",
+        "cache-control": "max-age=600",
+        "etag": "W/\"6b0e3a48-3d29f9\"",
+        "last-modified": "Tue, 01 Dec 2026 03:08:56 GMT",
+        "content-length": "1053193",
+        "age": "30",
+        "vary": "Accept-Encoding",
+        "content-security-policy": null,
+        "cross-origin-opener-policy": null,
+        "cross-origin-embedder-policy": null,
+        "cross-origin-resource-policy": null,
+        "x-content-type-options": null
+      }
+    },
+    {
+      "path": "assets/ts.worker-DHEtHg8K.js",
+      "headers": {
+        "content-type": "application/javascript; charset=utf-8",
+        "content-encoding": "gzip",
+        "cache-control": "max-age=600",
+        "etag": "W/\"6b0e3a48-6a3fb0\"",
+        "last-modified": "Tue, 01 Dec 2026 03:08:56 GMT",
+        "content-length": "1520970",
+        "age": "0",
+        "vary": "Accept-Encoding",
+        "content-security-policy": null,
+        "cross-origin-opener-policy": null,
+        "cross-origin-embedder-policy": null,
+        "cross-origin-resource-policy": null,
+        "x-content-type-options": null
+      }
+    },
+    {
+      "path": "index.html",
+      "headers": {
+        "content-type": "text/html; charset=utf-8",
+        "content-encoding": "gzip",
+        "cache-control": "max-age=600",
+        "etag": "W/\"6b0e3a48-335\"",
+        "last-modified": "Tue, 01 Dec 2026 03:08:56 GMT",
+        "content-length": "468",
+        "age": "0",
+        "vary": "Accept-Encoding",
+        "content-security-policy": null,
+        "cross-origin-opener-policy": null,
+        "cross-origin-embedder-policy": null,
+        "cross-origin-resource-policy": null,
+        "x-content-type-options": null
+      }
+    }
+  ],
+  "responsePolicyObservation": "Selected HTML/Worker/WASM security headers are observed values, null when absent. HTML meta CSP does not establish Worker-response CSP, COOP/COEP/CORP, or arbitrary configured response headers.",
+  "checks": [
+    "trusted build/source/release/inventory binding before and throughout matrix",
+    "actual Pages non-root JS/Worker/WASM identities and MIME types",
+    "no request routing/cache disablement",
+    "three engines, three modes, cold/warm completed studies, retained data and supported rendering"
+  ],
+  "profile": {
+    "runner": "standard GitHub-hosted Linux",
+    "viewport": {
+      "width": 1440,
+      "height": 1000
+    },
+    "headless": true,
+    "network": "actual hosted-runner internet; no simulated bandwidth/latency",
+    "cpu": "unthrottled hosted runner; no physical desktop equivalence",
+    "cold": "fresh isolated browser context for each mode",
+    "warm": "normal second navigation, identical URL/page/context after completed cold study and network drain",
+    "routing": "none; no request interception or HTTP-cache override",
+    "serviceWorkers": "blocked; this release requires no service worker"
+  },
+  "limitations": [
+    "Playwright engines are Chromium/Firefox/WebKit, not branded Chrome/Edge/Safari or physical iOS/Android.",
+    "Actual Safari/iOS release checks and real midrange mobile/reference desktop profiles remain unmeasured.",
+    "No standalone guest-runtime/dataset-ready timestamp is exposed; actual WASM and synthetic dataset use are confirmed by the completed study.",
+    "ResourceTiming covers page/navigation entries; Worker-internal fetches can be absent. Request.sizes coverage and unknown/zero values are reported separately.",
+    "Gzip inventory sizes are estimates of compression, not actual browser transfer observations.",
+    "R0 synthetic data only; no R1/R2 scientific capability acceptance."
+  ],
+  "interpretation": "All eighteen actual-origin data studies passed. Chromium and WebKit graphics modes rendered; this hosted Firefox profile reported unavailable WebGL and passed explicit data-only degradation. Warm cache observations differ between engines; Request.sizes and partial page ResourceTiming are retained separately, never merged into a fictional complete transfer total. Reference/physical profiles and final science/release campaigns remain open.",
+  "environmentDeploymentId": "8185021329"
+}
