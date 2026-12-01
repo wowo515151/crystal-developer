@@ -60,6 +60,12 @@ jobs:
       - name: Verify finite indexes, quantitative routes and per-target outcomes
         if: ${{ !cancelled() && steps.contracts.outcome == 'success' }}
         run: node scripts/check-planner.mjs
+      - name: Verify versioned scenarios, manufacturing costs and renewed flows
+        if: ${{ !cancelled() && steps.contracts.outcome == 'success' }}
+        run: node scripts/check-economics.mjs
+      - name: Verify compatible constraints, Pareto fronts and explicit weighted scores
+        if: ${{ !cancelled() && steps.contracts.outcome == 'success' }}
+        run: node scripts/check-ranking.mjs
       - name: Verify immutable manifest, shard and disposable cache boundaries
         if: ${{ !cancelled() && steps.contracts.outcome == 'success' }}
         run: node scripts/check-data-packs.mjs
@@ -76,6 +82,8 @@ jobs:
             process-evidence/report.json
             material-flow-evidence/report.json
             planner-evidence/report.json
+            economics-evidence/report.json
+            ranking-evidence/report.json
             data-packs-evidence/report.json
           if-no-files-found: error
           retention-days: 30
