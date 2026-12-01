@@ -13,6 +13,19 @@ interface PolicyWorkerGlobal {
 }
 
 const parserProperties = ['version', 'createSourceFile', 'createScanner', 'forEachChild', 'ScriptTarget', 'ScriptKind', 'createProgram', 'createLanguageService'] as const;
+function ownNamespace(value: unknown, name: 'typescript' | 'default'): unknown {
+  if (!value || (typeof value !== 'object' && typeof value !== 'function') || !Object.getOwnPropertyDescriptor(value, name)) return undefined;
+  try { return Reflect.get(value as object, name); } catch { return undefined; }
+}
+
+function isCompiler(value: unknown): value is ResearchTypeScript {
+  const candidate = value as Partial<ResearchTypeScript> | undefined;
+  try {
+    return !!candidate && typeof candidate.version === 'string' && typeof candidate.createSourceFile === 'function' &&
+      typeof candidate.createScanner === 'function' && typeof candidate.forEachChild === 'function' && !!candidate.ScriptTarget && !!candidate.ScriptKind;
+  } catch { return false; }
+}
+
 function publicShape(value: unknown) {
   const type = value === null ? 'null' : typeof value;
   if ((typeof value !== 'object' || value === null) && typeof value !== 'function') return { type };
@@ -31,21 +44,17 @@ function publicShape(value: unknown) {
 }
 
 (self as unknown as PolicyWorkerGlobal).customTSWorkerFactory = function (Base, injected, third) {
-  const candidate = injected as Partial<ResearchTypeScript> | undefined;
-  if (!candidate || typeof candidate.version !== 'string' || typeof candidate.createSourceFile !== 'function' ||
-    typeof candidate.createScanner !== 'function' || typeof candidate.forEachChild !== 'function' || !candidate.ScriptTarget || !candidate.ScriptKind) {
-    const wrapper = injected && (typeof injected === 'object' || typeof injected === 'function')
-      ? Object.getOwnPropertyDescriptor(injected, 'default') : undefined;
-    let defaultShape;
-    if (wrapper) {
-      try { defaultShape = publicShape(Reflect.get(injected as object, 'default')); }
-      catch { defaultShape = { type: 'unreadable' }; }
-    }
+  // Hosted public callback observations identify `typescript` as the full API.
+  // Validate the namespace rather than assuming the wrapper's shape or loading a compiler.
+  const typescriptNamespace = ownNamespace(injected, 'typescript');
+  const defaultNamespace = ownNamespace(injected, 'default');
+  const compiler = [injected, typescriptNamespace, defaultNamespace].find(isCompiler);
+  if (!compiler) {
     const observation = { argumentCount: arguments.length, baseType: typeof Base,
-      second: publicShape(injected), third: publicShape(third), ...(defaultShape ? { secondDefault: defaultShape } : {}) };
+      second: publicShape(injected), third: publicShape(third),
+      secondTypescript: publicShape(typescriptNamespace), secondDefault: publicShape(defaultNamespace) };
     throw new Error('Monaco custom worker parser API missing; public callback shape: ' + JSON.stringify(observation).slice(0, 16384));
   }
-  const compiler = candidate as ResearchTypeScript;
   return class ResearchPolicyWorker extends Base {
     getCompilerVersion(): string { return compiler.version; }
     getResearchCompilerOptions() { return researchCompilerOptions(compiler); }

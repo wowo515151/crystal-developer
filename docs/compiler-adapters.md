@@ -16,8 +16,10 @@ No second compiler, private language-service property or private Monaco entrypoi
 is used. Asset/worker URLs are build outputs under the configured project base.
 The actual factory and extension-loading behavior require hosted browser evidence.
 An unsupported callback shape reports bounded argument types, public own key names
-and the types/descriptors of known public parser properties, including a possible
-public default namespace wrapper. It never reads library source, formats function
+and the types/descriptors of known public parser properties, including public
+`typescript` and default namespace wrappers. The observed Monaco callback includes
+a public `typescript` property on its second argument; the extension tests that
+namespace using the same full parser checks as a direct API. It never reads library source, formats function
 bodies or accesses private worker fields. Owned Worker error events reject pending
 startup/compile work immediately, preserving the concrete error before disposal.
 The first browser run established that this pinned hook calls `importScripts`;
