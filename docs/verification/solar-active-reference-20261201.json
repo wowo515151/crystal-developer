@@ -1,0 +1,260 @@
+{
+  "schema": 1,
+  "state": "verified-exact-source-conversion-and17-native-groups;proposal-not-adopted",
+  "observedAt": "2026-12-01T16:00:11.535237+00:00",
+  "receipt": {
+    "runId": 46683374225,
+    "sourceCommit": "6052c9262f4d5e1cf5b4f8736676da6462393a9a",
+    "workflow": "solar-active-reference.yml",
+    "conclusion": "success",
+    "artifactId": 15507601154,
+    "archiveSHA256": "b33b4de3197115e6f34e375f8c17c0004a3ac0ee5d8d1b66f366a8c6a2fbba47",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "solar-active-reference-evidence/report.json": {
+        "state": "succeeded-proposal-only",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": null,
+        "checks": null
+      },
+      "solar-active-reference-evidence/bundle.json": {
+        "state": "unadopted-data-only-proposal",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": null,
+        "checks": null
+      },
+      "solar-illumination-evidence/report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": [],
+        "checks": [
+          {
+            "name": "Exact native approval issues immutable active spectrum and full centre supported power",
+            "state": "passed"
+          },
+          {
+            "name": "Active sampling preserves original knots and refuses extrapolation",
+            "state": "passed"
+          },
+          {
+            "name": "Gap domain and cutoff policy are explicit without SLME execution",
+            "state": "passed"
+          },
+          {
+            "name": "Copied forged and other authority tokens cannot grant denominator access",
+            "state": "passed"
+          },
+          {
+            "name": "Unapproved bytes and whitespace changes cannot reuse a bundle digest",
+            "state": "passed"
+          },
+          {
+            "name": "Authority copies native pins and rejects duplicate or malformed approvals",
+            "state": "passed"
+          },
+          {
+            "name": "Approved malformed JSON and duplicate keys still fail the lexical parser",
+            "state": "passed"
+          },
+          {
+            "name": "Oversized source text and lone surrogates reject before invoking digest",
+            "state": "passed"
+          },
+          {
+            "name": "Source policy rights and scope contradictions reject despite new raw approval",
+            "state": "passed"
+          },
+          {
+            "name": "Unknown fields and scientific admission claims do not extend the profile",
+            "state": "passed"
+          },
+          {
+            "name": "Full power decimal rational and binary representations must agree",
+            "state": "passed"
+          },
+          {
+            "name": "Full support cannot become an active band denominator or publisher edge extension",
+            "state": "passed"
+          },
+          {
+            "name": "Thinning duplicates reordered source indices and extra samples fail",
+            "state": "passed"
+          },
+          {
+            "name": "Cutoff exact constants boundary and uncertainty sign cannot be forged",
+            "state": "passed"
+          },
+          {
+            "name": "Rounding error is bounded and cannot claim zero cutoff conversion error",
+            "state": "passed"
+          },
+          {
+            "name": "Nonfinite and unsafe property JSON remain data rejection paths",
+            "state": "passed"
+          },
+          {
+            "name": "Actual hosted numeric envelope exact bytes and native capability agree",
+            "state": "passed"
+          }
+        ]
+      }
+    }
+  },
+  "conversionReportSHA256": "b386a5d9c2c17d406c5a2250062242896ec52aab18936907d115881314ba3dcf",
+  "nativeReportSHA256": "358491afa4fe60e825c292c468091d15c85365131ab3c73f5d9549dd1e929cec",
+  "conversionSourceHashes": {
+    "solar-pipeline/convert-lasp-active.py": "1ca53b5817aa9ba8174d3dacf37fe6da048629e99d2ccfe19c202de7153f4ee1",
+    "solar-pipeline/lasp-active-policy.json": "bae9c7514ba469a98bdfaaf12e21369c369e03eafd0580d4ce495f1201fce2b1",
+    "tests/solar/test_lasp_active.py": "345d8493a8c71fb947233823ccfb64989f2d367efb63e5926bdd303f2b3db5e3",
+    "packages/solar/src/illumination.ts": "38774c3f187e807b15ddc3eba233565ddf377b6abc56119280ad23151278e3df",
+    "tests/solar/illumination.test.ts": "62111836693b0565349e3d8cbf80668563240e9a784e3deb8d8513cba9b2d950",
+    "docs/solar-active-reference.md": "5b8f586e00d1f4731efa631debe8ef8fa7380f95f40d985a2215e6933f7bb265",
+    "scripts/check-solar-illumination.mjs": "3bc0a4bd08aefa1de58a30d5019dd3c0cc56d968a92b5e6f47a87b5e451b76ed",
+    ".github/workflows/solar-active-reference.yml": "e13fc8ad17111fa89a7245c9cad5086d74d6f988878caa215b5595358b94200f",
+    "solar-pipeline/inspect-lasp-csv.py": "9ab162fe8007c9a134e047a8fa40306e9b9b6637271fdb9d4ea756ed340fbb73",
+    "solar-pipeline/lasp-csv-source.json": "215442463f92ca1e28698977afd64b471df84b488ec48a5401c1399fc711eed8",
+    "solar-pipeline/lasp-am0-reviewed-source.json": "3a3ad05913cdf521009d40b42eef99540137c62aa02514eac530c3c3c55d9b15",
+    "data-pipeline/pipeline.py": "d6771b3e533ed440866d01b61cabf7ae0f6d92760996258df2fd8c4a46cee254",
+    "data-pipeline/normalization.py": "802e912750fa65383406f3b58d97c3aeb3e6c56e8da5faa56b0e59e5c0512491",
+    "data-pipeline/reviewed-pins.json": "6f32fc519835e088958634c3fe57288ee5a65a4441fa0d63eb19d66df90a261d"
+  },
+  "nativeSourceHashes": {
+    "solar-pipeline/convert-lasp-active.py": "1ca53b5817aa9ba8174d3dacf37fe6da048629e99d2ccfe19c202de7153f4ee1",
+    "solar-pipeline/lasp-active-policy.json": "bae9c7514ba469a98bdfaaf12e21369c369e03eafd0580d4ce495f1201fce2b1",
+    "tests/solar/test_lasp_active.py": "345d8493a8c71fb947233823ccfb64989f2d367efb63e5926bdd303f2b3db5e3",
+    "packages/solar/src/illumination.ts": "38774c3f187e807b15ddc3eba233565ddf377b6abc56119280ad23151278e3df",
+    "tests/solar/illumination.test.ts": "62111836693b0565349e3d8cbf80668563240e9a784e3deb8d8513cba9b2d950",
+    "docs/solar-active-reference.md": "5b8f586e00d1f4731efa631debe8ef8fa7380f95f40d985a2215e6933f7bb265",
+    "scripts/check-solar-illumination.mjs": "3bc0a4bd08aefa1de58a30d5019dd3c0cc56d968a92b5e6f47a87b5e451b76ed",
+    ".github/workflows/solar-active-reference.yml": "e13fc8ad17111fa89a7245c9cad5086d74d6f988878caa215b5595358b94200f"
+  },
+  "nativeDependencyHashes": {
+    "packages/contracts/src/json.ts": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590",
+    "packages/imports/src/json.ts": "2a355931af4461ea7c3a54b7eff24d901adda538f0f28b39d6eb71ea97ae1c4b",
+    "packages/spectra/src/constants.ts": "f578bae2a62985c67efd1c16158c8ae1611e763cef9bc94735764c7fd97ba1bd",
+    "packages/spectra/src/series.ts": "a1d971364cd31da5fe61dbca19ed8ce1510adca8052944698996954a7934cc84",
+    "solar-pipeline/lasp-am0-reviewed-source.json": "3a3ad05913cdf521009d40b42eef99540137c62aa02514eac530c3c3c55d9b15"
+  },
+  "nativeChecks": [
+    {
+      "name": "Exact native approval issues immutable active spectrum and full centre supported power",
+      "state": "passed"
+    },
+    {
+      "name": "Active sampling preserves original knots and refuses extrapolation",
+      "state": "passed"
+    },
+    {
+      "name": "Gap domain and cutoff policy are explicit without SLME execution",
+      "state": "passed"
+    },
+    {
+      "name": "Copied forged and other authority tokens cannot grant denominator access",
+      "state": "passed"
+    },
+    {
+      "name": "Unapproved bytes and whitespace changes cannot reuse a bundle digest",
+      "state": "passed"
+    },
+    {
+      "name": "Authority copies native pins and rejects duplicate or malformed approvals",
+      "state": "passed"
+    },
+    {
+      "name": "Approved malformed JSON and duplicate keys still fail the lexical parser",
+      "state": "passed"
+    },
+    {
+      "name": "Oversized source text and lone surrogates reject before invoking digest",
+      "state": "passed"
+    },
+    {
+      "name": "Source policy rights and scope contradictions reject despite new raw approval",
+      "state": "passed"
+    },
+    {
+      "name": "Unknown fields and scientific admission claims do not extend the profile",
+      "state": "passed"
+    },
+    {
+      "name": "Full power decimal rational and binary representations must agree",
+      "state": "passed"
+    },
+    {
+      "name": "Full support cannot become an active band denominator or publisher edge extension",
+      "state": "passed"
+    },
+    {
+      "name": "Thinning duplicates reordered source indices and extra samples fail",
+      "state": "passed"
+    },
+    {
+      "name": "Cutoff exact constants boundary and uncertainty sign cannot be forged",
+      "state": "passed"
+    },
+    {
+      "name": "Rounding error is bounded and cannot claim zero cutoff conversion error",
+      "state": "passed"
+    },
+    {
+      "name": "Nonfinite and unsafe property JSON remain data rejection paths",
+      "state": "passed"
+    },
+    {
+      "name": "Actual hosted numeric envelope exact bytes and native capability agree",
+      "state": "passed"
+    }
+  ],
+  "bundleSHA256": "f64bb0108b8de491fa61c995f3d34d36d22a4fe0380f83fce0d644c0e0756776",
+  "bundleBytes": 215973,
+  "envelopeSHA256": "ed5d9132d42fc269ac77fdd0ceda3155d354bada54d85c6d47c9a0999133fd93",
+  "sourceSHA256": "e63693db630363c0263847154a6aec4c3828d94ac13605dab27949de58f19bc1",
+  "rightsSHA256": "ad8bbdb47e456ae3eda016e98e1e06cab19aaacae13e6d491a7ae83390786195",
+  "policySHA256": "bae9c7514ba469a98bdfaaf12e21369c369e03eafd0580d4ce495f1201fce2b1",
+  "fullReference": {
+    "interpolation": "linear-in-vacuum-nm-centres",
+    "powerDecimal": "1361.48916091981076061627412310",
+    "powerRational": {
+      "denominator": "10000000000000000000000000",
+      "numerator": "13614891609198107606162741231"
+    },
+    "powerWPerM2": 1361.4891609198107,
+    "supportNm": [
+      115.5,
+      199999.5
+    ],
+    "uncertainty": null
+  },
+  "active": {
+    "cutoffNm": 2479.683968664005,
+    "cutoffRational": {
+      "denominator": "2670294390000",
+      "numerator": "6621486190496429"
+    },
+    "minimumGapEV": 0.5,
+    "originalKnots": 2365
+  },
+  "rounding": {
+    "axisMaxAbsErrorNm": {
+      "denominator": "45875308302969077760000",
+      "numerator": "7622039561"
+    },
+    "fullPowerAbsErrorWPerM2": {
+      "denominator": "655360000000000000000000000000",
+      "numerator": "20749020715955441"
+    },
+    "irradianceMaxAbsErrorWPerM2PerNm": {
+      "denominator": "17179869184000000000000000",
+      "numerator": "3742808973"
+    },
+    "method": "nearest-binary64-from-exact-rationals",
+    "uncertaintyMaxAbsErrorWPerM2PerNm": {
+      "denominator": "25600000000000000000",
+      "numerator": "43"
+    }
+  },
+  "interpretation": "Exactsourcefull199885centre-supportedsegments agreeunderindependentDecimal/Fractionpower; all2365originalactiveknots plusoneboundary retained. Nativeownerprovisionalpins verifyexactbyteenvelope/authorityonly; no prodadoption, SLME/fullthermalcertificate/browserintegration or AM1.5G/stockpymatgenparity."
+}

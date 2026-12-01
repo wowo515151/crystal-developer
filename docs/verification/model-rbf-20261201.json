@@ -1,0 +1,197 @@
+{
+  "schema": 1,
+  "state": "verified34-synthetic-numerical-groups;no-scientific-model",
+  "observedAt": "2026-12-01T16:00:11.535237+00:00",
+  "receipt": {
+    "runId": 46680800146,
+    "sourceCommit": "93f3be219b535d2dd8d01b84fedcb2f55a3cd61b",
+    "workflow": "model-rbf.yml",
+    "conclusion": "success",
+    "artifactId": 15505238442,
+    "archiveSHA256": "7bc4f4dfb6d5f78c676b04f26c016d63d7c37b38287d55ab77abe69924c7dc3e",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": [],
+        "checks": [
+          {
+            "name": "Gaussian scalar and vector cases match independent Decimal references",
+            "state": "passed"
+          },
+          {
+            "name": "two normalizers and affine loop match independent 90 digit Decimal expression",
+            "state": "passed"
+          },
+          {
+            "name": "Gaussian underflow zero and identity one are legal numerical basis values",
+            "state": "passed"
+          },
+          {
+            "name": "input support is inclusive and unsupported vectors abstain without clipping",
+            "state": "passed"
+          },
+          {
+            "name": "Gaussian dimensions width and finite numeric bounds reject",
+            "state": "passed"
+          },
+          {
+            "name": "closed RBF format cannot alias affine models physical units or scientific authority",
+            "state": "passed"
+          },
+          {
+            "name": "model dimensions centres scales and duplicate landmarks are bounded",
+            "state": "passed"
+          },
+          {
+            "name": "maximum 32 dimensions and 16 distinct landmarks evaluate within fixed scalar work",
+            "state": "passed"
+          },
+          {
+            "name": "training metadata counts hashes residual objective and one output are closed",
+            "state": "passed"
+          },
+          {
+            "name": "normalization range and output limits abstain with explicit reasons",
+            "state": "passed"
+          },
+          {
+            "name": "affine numeric extremes cannot become favorable finite outputs",
+            "state": "passed"
+          },
+          {
+            "name": "unsafe JSON accessors nonfinite values and oversized bodies are rejected inertly",
+            "state": "passed"
+          },
+          {
+            "name": "parsed snapshots and result basis are frozen without mutating source aliases",
+            "state": "passed"
+          },
+          {
+            "name": "first party Python Gaussian fixtures match Decimal and TypeScript kernel",
+            "state": "passed"
+          },
+          {
+            "name": "first party Python hand affine fixtures match independent Decimal expressions",
+            "state": "passed"
+          },
+          {
+            "name": "synthetic Python fitted numerical models have matching native basis predictions and abstentions",
+            "state": "passed"
+          }
+        ]
+      }
+    }
+  },
+  "reportSHA256": "e391e274b3792f058070a02a774ca8f3fde21f08f769933d7648b398cb0c3062",
+  "sourceHashes": {
+    "model-pipeline/rbf.py": "7c6e508bdff93030f501d2fb45d211630448c0094d7975c50549472cfe150b3f",
+    "packages/models/src/rbf.ts": "2396e06c7b9e992ec06bd456657ecefb7e2668f21fce3b7cd8842c5e76099535",
+    "tests/model-training/test_rbf.py": "d4f35af42ef386a3dbc9837ccbb36879f1a41b798401140d4a1af7335cd025f9",
+    "tests/models/rbf.test.ts": "eea1fb740b9abfd0ecbc031927115609ee9599c5f35c1abed111c0aa4b850404",
+    "docs/model-rbf.md": "c848ee739a535047a4c89f8c480f334b29ad240aae32634370b4813063432e80",
+    "scripts/check-model-rbf.mjs": "d2c5d0a5b432685b372e78842d7b843e3f00426c5bec812f68afa328a88f14d8",
+    ".github/workflows/model-rbf.yml": "72e7414bb9fee40e236a41a5cee33432a24ad4d558e0bbe49ebbe1cbb69c1f8a"
+  },
+  "dependencyHashes": {
+    "model-pipeline/ridge.py": "8984e384d22689052998fdc75284a9fb8221b813330a2e3a1d43459aa2748580",
+    "model-pipeline/formation-training-policy.json": "b3b85b29dfcba2a44761333ea136db6754190da8bdaa1de304e61fee2bfb6d91",
+    "packages/contracts/src/json.ts": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590",
+    "packages/imports/src/json.ts": "2a355931af4461ea7c3a54b7eff24d901adda538f0f28b39d6eb71ea97ae1c4b",
+    "package-lock.json": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779",
+    "scripts/acquisition.mjs": "0a08b2f9de31a78daa2087eecde14cfca0d20a57d24abd03b61c04f9488f4ed1",
+    "scripts/bootstrap-policy.mjs": "3947f9305a6043efc48e57825fed7e66a0101bf09992a4ebd324df23399d6dff",
+    "scripts/hosted-browser.mjs": "5bf61f6da79d9f3d127322fef1f58140cbd0b4a20eb13d5d087e1ef44b738023",
+    "scripts/workflow-readiness.mjs": "a0e025719db461162ffb498bd13d31c5fa47a78201a0e702af1b3ad0a4874743",
+    "data-pipeline/pipeline.py": "d6771b3e533ed440866d01b61cabf7ae0f6d92760996258df2fd8c4a46cee254",
+    "data-pipeline/normalization.py": "802e912750fa65383406f3b58d97c3aeb3e6c56e8da5faa56b0e59e5c0512491",
+    "data-pipeline/reviewed-pins.json": "6f32fc519835e088958634c3fe57288ee5a65a4441fa0d63eb19d66df90a261d"
+  },
+  "checks": [
+    {
+      "name": "Gaussian scalar and vector cases match independent Decimal references",
+      "state": "passed"
+    },
+    {
+      "name": "two normalizers and affine loop match independent 90 digit Decimal expression",
+      "state": "passed"
+    },
+    {
+      "name": "Gaussian underflow zero and identity one are legal numerical basis values",
+      "state": "passed"
+    },
+    {
+      "name": "input support is inclusive and unsupported vectors abstain without clipping",
+      "state": "passed"
+    },
+    {
+      "name": "Gaussian dimensions width and finite numeric bounds reject",
+      "state": "passed"
+    },
+    {
+      "name": "closed RBF format cannot alias affine models physical units or scientific authority",
+      "state": "passed"
+    },
+    {
+      "name": "model dimensions centres scales and duplicate landmarks are bounded",
+      "state": "passed"
+    },
+    {
+      "name": "maximum 32 dimensions and 16 distinct landmarks evaluate within fixed scalar work",
+      "state": "passed"
+    },
+    {
+      "name": "training metadata counts hashes residual objective and one output are closed",
+      "state": "passed"
+    },
+    {
+      "name": "normalization range and output limits abstain with explicit reasons",
+      "state": "passed"
+    },
+    {
+      "name": "affine numeric extremes cannot become favorable finite outputs",
+      "state": "passed"
+    },
+    {
+      "name": "unsafe JSON accessors nonfinite values and oversized bodies are rejected inertly",
+      "state": "passed"
+    },
+    {
+      "name": "parsed snapshots and result basis are frozen without mutating source aliases",
+      "state": "passed"
+    },
+    {
+      "name": "first party Python Gaussian fixtures match Decimal and TypeScript kernel",
+      "state": "passed"
+    },
+    {
+      "name": "first party Python hand affine fixtures match independent Decimal expressions",
+      "state": "passed"
+    },
+    {
+      "name": "synthetic Python fitted numerical models have matching native basis predictions and abstentions",
+      "state": "passed"
+    }
+  ],
+  "caseCount": 34,
+  "pythonGroups": 18,
+  "nativeGroups": 13,
+  "parityGroups": 3,
+  "limitations": [
+    "Invented numerical vectors/labels and fictional hand-model metadata only; no real dataset, descriptor facts, fit campaign or scientific accuracy.",
+    "Python/TypeScript numerical parity is not measured three-browser parity, memory, latency or physical reference validation.",
+    "One output with unassigned units/descriptor semantics; coordinate boxes are numerical support only.",
+    "Gaussian basis underflow zero is not a physical zero. No uncertainty or chemical applicability guarantee.",
+    "Closed rbf-landmark-f64-v1 is separate from affine/native admitted models; no approval pins, tokens, receipt or SDK activation.",
+    "Only existing reviewed hosted TypeScript and first-party Python/builtins run. No acquisition or additional dependency.",
+    "Only safe fixed names/codes/positions/counts/hashes return; no fixture/model/input/exception/source bodies."
+  ],
+  "previousFailure": {
+    "runId": 46680368313,
+    "artifactId": 15503578900,
+    "archiveSHA256": "ad0efb7ccbced0e9b307e297a256c102c9de42ae36a15c5281bfca69bc435f10",
+    "cause": "SevenTS2345literal-default-parameterinference diagnostics; fixedexplicitnumericparametertypes only."
+  }
+}

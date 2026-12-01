@@ -1,0 +1,816 @@
+{
+  "schema": 1,
+  "state": "verified-pinned-inert-source-notice-only; no-algorithm-or-bundled-data-execution",
+  "observedAt": "2026-12-01T16:05:33.862448+00:00",
+  "receipt": {
+    "runId": 46685334620,
+    "sourceCommit": "f15a8950ee10438aefcb6966e4326ec5d730bbe6",
+    "workflow": "pymatgen-solar-inspection.yml",
+    "conclusion": "success",
+    "artifactId": 15506883554,
+    "archiveSHA256": "cd2cbe48a78a22d52f6bbc88ff5105aeed77e2bd65f445e203a9bb7f4bbb1f5e",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "succeeded-inert-inspection-only",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": null,
+        "checks": null
+      }
+    }
+  },
+  "reportSHA256": "d2a1855939a136364f1cb482539a0e083227eb0bd49d5940db847407ecafc4d2",
+  "sourceHashes": {
+    "solar-pipeline/inspect-pymatgen-module.py": "ff652dd9284858c7940091ed96b30923eb4b25f5cfcc38a433fdf1160ebdde1c",
+    "tests/solar/test_pymatgen_module.py": "65942216fd4533c04dd7f7ca4f3a9c8339221db641f3ee2db8b38154462758a2",
+    "docs/pymatgen-solar-inspection.md": "18891b3e1b7f88aed35624759b28fc54faf6568b8ba12eef05784623ca870746",
+    ".github/workflows/pymatgen-solar-inspection.yml": "1ab5f9fd2166be7ff92448bcb84d5b998aa1b6606a24244ff7c26747004c206f",
+    "data-pipeline/pipeline.py": "d6771b3e533ed440866d01b61cabf7ae0f6d92760996258df2fd8c4a46cee254",
+    "data-pipeline/normalization.py": "802e912750fa65383406f3b58d97c3aeb3e6c56e8da5faa56b0e59e5c0512491",
+    "data-pipeline/reviewed-pins.json": "6f32fc519835e088958634c3fe57288ee5a65a4441fa0d63eb19d66df90a261d"
+  },
+  "upstreamCommit": "e3fdb6d4bb2a3bc1622f4c133e088d660f0c3c26",
+  "upstreamTag": "v2026.10.24",
+  "files": {
+    "module": {
+      "url": "https://raw.githubusercontent.com/materialsproject/pymatgen/e3fdb6d4bb2a3bc1622f4c133e088d660f0c3c26/src/pymatgen/analysis/solar/slme.py",
+      "expectedSHA256": null,
+      "bytes": 9792,
+      "gitBlobSHA1": "6b1be149831acb17603afd6dc8d7378e9470c649",
+      "firstObservedSHA256": "2fe1ef263250a22048be8f0ee86fc4c1ae903cce84b062390a56aec7637a4de8"
+    },
+    "license": {
+      "url": "https://raw.githubusercontent.com/materialsproject/pymatgen/e3fdb6d4bb2a3bc1622f4c133e088d660f0c3c26/LICENSE",
+      "expectedSHA256": null,
+      "bytes": 1167,
+      "gitBlobSHA1": "5533d21a204942bc370fab54a4472e121820dc37",
+      "firstObservedSHA256": "7e8f24f9b40be59291c7d82819edb8e93fb344f1d53997880e7db80bbc4f5d89"
+    }
+  },
+  "notice": {
+    "noticeSHA256": "7e8f24f9b40be59291c7d82819edb8e93fb344f1d53997880e7db80bbc4f5d89",
+    "recognized": {
+      "grant": true,
+      "noticeCondition": true,
+      "asIs": true,
+      "liability": true
+    },
+    "standardMITGrantAndDisclaimerRecognized": true,
+    "recognitionTokenSHA256": {
+      "grant": "eb281d7b00a856779aaca7d1ec5197a76346cf4774bd967f94c4539309076a88",
+      "noticeCondition": "70760316a66259dc346c891a2b9645566853bbdd1020a703d49b7e9ac47f98d5",
+      "asIs": "1093473e7c2989c196825e1caf721e03b2dbaae864a2e48240f611d3fdc35840",
+      "liability": "d0c6cc207ff97b6edc89f790fb77f860b2e488b58e843906e752202497320984"
+    },
+    "scope": "pinned-code-notice-only-no-bundled-spectrum-rights-inferred"
+  },
+  "inspection": {
+    "mode": "inert-AST-only",
+    "nodes": 1043,
+    "imports": [
+      {
+        "kind": "from",
+        "module": "__future__",
+        "moduleSHA256": "c9e42f739f7e915eaefe40c84728e148a9d445dfd2b0b224b15fa249da33f618",
+        "relativeLevel": 0,
+        "name": {
+          "token": "annotations"
+        },
+        "alias": {
+          "token": "annotations"
+        },
+        "phase": "module-time",
+        "scope": {
+          "token": "module"
+        },
+        "conditional": false
+      },
+      {
+        "kind": "import",
+        "module": "os",
+        "moduleSHA256": "840a8dcfeae95966a870b0b5257997ce94cbc19dd979409d1671d2e93a9e0de6",
+        "alias": {
+          "token": "os"
+        },
+        "phase": "module-time",
+        "scope": {
+          "token": "module"
+        },
+        "conditional": false
+      },
+      {
+        "kind": "import",
+        "module": "matplotlib.pyplot",
+        "moduleSHA256": "d98ad8a616fdf45d75737193c91664f5c68abdb5d863928436a844c42cb06939",
+        "alias": {
+          "kind": "unlisted-identifier",
+          "sha256": "013bf32a27d95e317699b1104f097bc4e71f0bf15cdbb27c03b652e6cfc503b9"
+        },
+        "phase": "module-time",
+        "scope": {
+          "token": "module"
+        },
+        "conditional": false
+      },
+      {
+        "kind": "import",
+        "module": "numpy",
+        "moduleSHA256": "73dd0baf8e5438da8816254a073ee43b61f8b2cdef6f393e0059cdbc55cb8d9c",
+        "alias": {
+          "token": "np"
+        },
+        "phase": "module-time",
+        "scope": {
+          "token": "module"
+        },
+        "conditional": false
+      },
+      {
+        "kind": "from",
+        "module": "scipy",
+        "moduleSHA256": "b91780636b12da5ea37add0c8d2e659d47184fa8e70242f8d20b86e429afd6e2",
+        "relativeLevel": 0,
+        "name": {
+          "kind": "unlisted-identifier",
+          "sha256": "7517017f1ed26c3a0eeeeff8cd8415a0f90f4f8ece83f639a625e62f399c9ac1"
+        },
+        "alias": {
+          "kind": "unlisted-identifier",
+          "sha256": "7517017f1ed26c3a0eeeeff8cd8415a0f90f4f8ece83f639a625e62f399c9ac1"
+        },
+        "phase": "module-time",
+        "scope": {
+          "token": "module"
+        },
+        "conditional": false
+      },
+      {
+        "kind": "from",
+        "module": "scipy.constants",
+        "moduleSHA256": "c437f0a4090e5b8af2b7fdcf524a97922fb55ebf17092fa179df01796dc5b30f",
+        "relativeLevel": 0,
+        "name": {
+          "kind": "unlisted-identifier",
+          "sha256": "87d4f252ba3d801a34b889e4c4d835d31f223d79b90f5c901a27807553cdc783"
+        },
+        "alias": {
+          "kind": "unlisted-identifier",
+          "sha256": "87d4f252ba3d801a34b889e4c4d835d31f223d79b90f5c901a27807553cdc783"
+        },
+        "phase": "module-time",
+        "scope": {
+          "token": "module"
+        },
+        "conditional": false
+      },
+      {
+        "kind": "from",
+        "module": "scipy.constants",
+        "moduleSHA256": "c437f0a4090e5b8af2b7fdcf524a97922fb55ebf17092fa179df01796dc5b30f",
+        "relativeLevel": 0,
+        "name": {
+          "token": "speed_of_light"
+        },
+        "alias": {
+          "token": "speed_of_light"
+        },
+        "phase": "module-time",
+        "scope": {
+          "token": "module"
+        },
+        "conditional": false
+      },
+      {
+        "kind": "from",
+        "module": "scipy.integrate",
+        "moduleSHA256": "2e93989bbbc13e16e0cbcb6d16a1702f2863550d2c9ffc0b533018a2f467015a",
+        "relativeLevel": 0,
+        "name": {
+          "token": "simpson"
+        },
+        "alias": {
+          "token": "simpson"
+        },
+        "phase": "module-time",
+        "scope": {
+          "token": "module"
+        },
+        "conditional": false
+      },
+      {
+        "kind": "from",
+        "module": "scipy.integrate",
+        "moduleSHA256": "2e93989bbbc13e16e0cbcb6d16a1702f2863550d2c9ffc0b533018a2f467015a",
+        "relativeLevel": 0,
+        "name": {
+          "token": "simps"
+        },
+        "alias": {
+          "token": "simpson"
+        },
+        "phase": "module-time",
+        "scope": {
+          "token": "module"
+        },
+        "conditional": false
+      },
+      {
+        "kind": "from",
+        "module": "scipy.interpolate",
+        "moduleSHA256": "b1f63e3f5dcd1b6ef66a4072b007d62bf9eb0c65147161991d3269bc0562ff25",
+        "relativeLevel": 0,
+        "name": {
+          "token": "interp1d"
+        },
+        "alias": {
+          "token": "interp1d"
+        },
+        "phase": "module-time",
+        "scope": {
+          "token": "module"
+        },
+        "conditional": false
+      },
+      {
+        "kind": "from",
+        "module": "pymatgen.io.vasp.outputs",
+        "moduleSHA256": "4f6fd8a56a9d87ee2e747ca007ecb4adcd5b9d37f96354fb5526f8b9edd3bd6f",
+        "relativeLevel": 0,
+        "name": {
+          "token": "Vasprun"
+        },
+        "alias": {
+          "token": "Vasprun"
+        },
+        "phase": "module-time",
+        "scope": {
+          "token": "module"
+        },
+        "conditional": false
+      },
+      {
+        "kind": "from",
+        "module": "unlisted-module",
+        "moduleSHA256": "f5d634821756d274e07e811b05edbc9132eea72d2fd23cfc14cb873ade07c668",
+        "relativeLevel": 0,
+        "name": {
+          "kind": "unlisted-identifier",
+          "sha256": "c74d164b806aa0edddbfdd132ad426acb0ea1a1fe1ffc33d6c515e8cfac1ff1c"
+        },
+        "alias": {
+          "kind": "unlisted-identifier",
+          "sha256": "c74d164b806aa0edddbfdd132ad426acb0ea1a1fe1ffc33d6c515e8cfac1ff1c"
+        },
+        "phase": "module-time",
+        "scope": {
+          "token": "module"
+        },
+        "conditional": false
+      },
+      {
+        "kind": "from",
+        "module": "unlisted-module",
+        "moduleSHA256": "f5d634821756d274e07e811b05edbc9132eea72d2fd23cfc14cb873ade07c668",
+        "relativeLevel": 0,
+        "name": {
+          "kind": "unlisted-identifier",
+          "sha256": "458a4770df2b51b57769fc806cab05bdaf02acce2edd42b90b6dd55dee1ea038"
+        },
+        "alias": {
+          "kind": "unlisted-identifier",
+          "sha256": "458a4770df2b51b57769fc806cab05bdaf02acce2edd42b90b6dd55dee1ea038"
+        },
+        "phase": "module-time",
+        "scope": {
+          "token": "module"
+        },
+        "conditional": false
+      }
+    ],
+    "functions": [
+      {
+        "name": {
+          "kind": "unlisted-identifier",
+          "sha256": "0f6b8637a3d270e1b69cf01b8e3458cbb42fd3ba87570fb892b2759f7b2dc9f4"
+        },
+        "enclosingScope": {
+          "token": "module"
+        },
+        "phase": "module-time",
+        "unresolvedExternalBindingCount": 0,
+        "async": false,
+        "arguments": [
+          {
+            "name": {
+              "kind": "unlisted-identifier",
+              "sha256": "acba25512100f80b56fc3ccd14c65be55d94800cda77585c5f41a887e398f9be"
+            },
+            "kind": "positional-or-keyword",
+            "default": {
+              "kind": "string",
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          }
+        ],
+        "decoratorCount": 0
+      },
+      {
+        "name": {
+          "kind": "unlisted-identifier",
+          "sha256": "6ef3a8491dd1f124c68bfddae5a66d63e3e66103b9bbec74d7a7560477a07285"
+        },
+        "enclosingScope": {
+          "token": "module"
+        },
+        "phase": "module-time",
+        "unresolvedExternalBindingCount": 0,
+        "async": false,
+        "arguments": [
+          {
+            "name": {
+              "kind": "unlisted-identifier",
+              "sha256": "5dde896887f6754c9b15bfe3a441ae4806df2fde94001311e08bf110622e0bbe"
+            },
+            "kind": "positional-or-keyword",
+            "default": {
+              "kind": "absent"
+            }
+          },
+          {
+            "name": {
+              "kind": "unlisted-identifier",
+              "sha256": "ef90d9c1ec76b1edc9edfaf2c0c05359c10ccc49ae8ecf7b7fd25ce9c02e86a4"
+            },
+            "kind": "positional-or-keyword",
+            "default": {
+              "kind": "absent"
+            }
+          },
+          {
+            "name": {
+              "kind": "unlisted-identifier",
+              "sha256": "4a60bf7d4bc1e485744cf7e8d0860524752fca1ce42331be7c439fd23043f151"
+            },
+            "kind": "positional-or-keyword",
+            "default": {
+              "kind": "absent"
+            }
+          },
+          {
+            "name": {
+              "kind": "unlisted-identifier",
+              "sha256": "769a4e6d0003189c7e96c5d9b7e810a0d11c3a12832527ec94b0f86d277f51ca"
+            },
+            "kind": "positional-or-keyword",
+            "default": {
+              "kind": "absent"
+            }
+          },
+          {
+            "name": {
+              "kind": "unlisted-identifier",
+              "sha256": "68d617d6d2ee5715af77d9795566cfaba9a43a33d14cbbc95831c507c935bad1"
+            },
+            "kind": "positional-or-keyword",
+            "default": {
+              "kind": "absent"
+            }
+          },
+          {
+            "name": {
+              "kind": "unlisted-identifier",
+              "sha256": "8ec5e9e6f70bf1a0b5692ef948d1194bdb074342ed14045f9e84820367a98c6a"
+            },
+            "kind": "positional-or-keyword",
+            "default": {
+              "kind": "absent"
+            }
+          }
+        ],
+        "decoratorCount": 0
+      },
+      {
+        "name": {
+          "kind": "unlisted-identifier",
+          "sha256": "1dee2437c467a2b683f36a50133f84e7995b8625c119b2b817361cb30932185a"
+        },
+        "enclosingScope": {
+          "token": "module"
+        },
+        "phase": "module-time",
+        "unresolvedExternalBindingCount": 0,
+        "async": false,
+        "arguments": [
+          {
+            "name": {
+              "token": "data"
+            },
+            "kind": "positional-or-keyword",
+            "default": {
+              "kind": "absent"
+            }
+          }
+        ],
+        "decoratorCount": 0
+      },
+      {
+        "name": {
+          "token": "absorption_coefficient"
+        },
+        "enclosingScope": {
+          "token": "module"
+        },
+        "phase": "module-time",
+        "unresolvedExternalBindingCount": 0,
+        "async": false,
+        "arguments": [
+          {
+            "name": {
+              "kind": "unlisted-identifier",
+              "sha256": "88e0b2895575d98765e9c55454341ef9847aa02e8949504ea69679caa305d6d1"
+            },
+            "kind": "positional-or-keyword",
+            "default": {
+              "kind": "absent"
+            }
+          }
+        ],
+        "decoratorCount": 0
+      },
+      {
+        "name": {
+          "kind": "unlisted-identifier",
+          "sha256": "25dfc749740c900a823ca13a48d1222aae33f44548d93f36e14f689fce94dc10"
+        },
+        "enclosingScope": {
+          "token": "module"
+        },
+        "phase": "module-time",
+        "unresolvedExternalBindingCount": 0,
+        "async": false,
+        "arguments": [
+          {
+            "name": {
+              "token": "path"
+            },
+            "kind": "positional-or-keyword",
+            "default": {
+              "kind": "string",
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          }
+        ],
+        "decoratorCount": 0
+      },
+      {
+        "name": {
+          "token": "slme"
+        },
+        "enclosingScope": {
+          "token": "module"
+        },
+        "phase": "module-time",
+        "unresolvedExternalBindingCount": 0,
+        "async": false,
+        "arguments": [
+          {
+            "name": {
+              "kind": "unlisted-identifier",
+              "sha256": "e87acbe2af325bd01affd89f50a864f87942db6e2e3c2b6a2a6356fc0d8b80b6"
+            },
+            "kind": "positional-or-keyword",
+            "default": {
+              "kind": "absent"
+            }
+          },
+          {
+            "name": {
+              "kind": "unlisted-identifier",
+              "sha256": "24c33a144891379bdaf1f5be4ab5da43f1b9b1724a31d060235ea9dbd281a1ee"
+            },
+            "kind": "positional-or-keyword",
+            "default": {
+              "kind": "absent"
+            }
+          },
+          {
+            "name": {
+              "kind": "unlisted-identifier",
+              "sha256": "5b818d459a256201b8d7a312bd911f68ee57dc840d937b56660dd15552c1c107"
+            },
+            "kind": "positional-or-keyword",
+            "default": {
+              "kind": "absent"
+            }
+          },
+          {
+            "name": {
+              "kind": "unlisted-identifier",
+              "sha256": "59677ea95a82ac4f0e2191f9cda8c13dea00b98e7d254e0f1837dd650277ecaa"
+            },
+            "kind": "positional-or-keyword",
+            "default": {
+              "kind": "absent"
+            }
+          },
+          {
+            "name": {
+              "token": "thickness"
+            },
+            "kind": "positional-or-keyword",
+            "default": {
+              "kind": "number",
+              "value": 5e-05
+            }
+          },
+          {
+            "name": {
+              "token": "temperature"
+            },
+            "kind": "positional-or-keyword",
+            "default": {
+              "kind": "number",
+              "value": 293.15
+            }
+          },
+          {
+            "name": {
+              "kind": "unlisted-identifier",
+              "sha256": "e05ac6a53ca3ff95dea59c1ecfa19a4f1a102c6ecb7816fa9365c32e9bd07997"
+            },
+            "kind": "positional-or-keyword",
+            "default": {
+              "kind": "constant",
+              "value": false
+            }
+          },
+          {
+            "name": {
+              "kind": "unlisted-identifier",
+              "sha256": "fa2ba08431cdbc9dad509d6259e0541345c19fcfe7529e1dd68864a5d8ea94ae"
+            },
+            "kind": "positional-or-keyword",
+            "default": {
+              "kind": "constant",
+              "value": true
+            }
+          },
+          {
+            "name": {
+              "token": "plot_current_voltage"
+            },
+            "kind": "positional-or-keyword",
+            "default": {
+              "kind": "constant",
+              "value": false
+            }
+          }
+        ],
+        "decoratorCount": 0
+      },
+      {
+        "name": {
+          "kind": "unlisted-identifier",
+          "sha256": "6da43b944e494e885e69af021f93c6d9331c78aa228084711429160a5bbd15b5"
+        },
+        "enclosingScope": {
+          "token": "slme"
+        },
+        "phase": "deferred-function-body",
+        "unresolvedExternalBindingCount": 0,
+        "async": false,
+        "arguments": [
+          {
+            "name": {
+              "kind": "unlisted-identifier",
+              "sha256": "de5a6f78116eca62d7fc5ce159d23ae6b889b365a1739ad2cf36f925a140d0cc"
+            },
+            "kind": "positional-or-keyword",
+            "default": {
+              "kind": "absent"
+            }
+          }
+        ],
+        "decoratorCount": 0
+      },
+      {
+        "name": {
+          "kind": "unlisted-identifier",
+          "sha256": "07d715edb696fb5f628f7298e5d7217ed4d2bdfc5347a1c55fee30832267f21d"
+        },
+        "enclosingScope": {
+          "token": "slme"
+        },
+        "phase": "deferred-function-body",
+        "unresolvedExternalBindingCount": 0,
+        "async": false,
+        "arguments": [
+          {
+            "name": {
+              "kind": "unlisted-identifier",
+              "sha256": "de5a6f78116eca62d7fc5ce159d23ae6b889b365a1739ad2cf36f925a140d0cc"
+            },
+            "kind": "positional-or-keyword",
+            "default": {
+              "kind": "absent"
+            }
+          }
+        ],
+        "decoratorCount": 0
+      }
+    ],
+    "callCounts": {
+      "len": 2,
+      "matplotlib.pyplot.plot": 2,
+      "numpy.array": 5,
+      "numpy.exp": 4,
+      "numpy.linspace": 1,
+      "numpy.loadtxt": 1,
+      "numpy.sqrt": 3,
+      "numpy.zeros": 1,
+      "os.path.dirname": 1,
+      "os.path.join": 1,
+      "range": 1,
+      "scipy.integrate.simps": 3,
+      "scipy.interpolate.interp1d": 1,
+      "str": 1,
+      "unlisted-call": 30
+    },
+    "callPhases": {
+      "deferred-function-body": 53,
+      "module-time": 4
+    },
+    "topLevelStatementCategories": {
+      "Assign": 1,
+      "Expr": 3,
+      "FunctionDef": 6,
+      "Import": 3,
+      "ImportFrom": 6,
+      "Try": 1
+    },
+    "astCategories": {
+      "Add": 6,
+      "Assign": 42,
+      "Attribute": 49,
+      "AugAssign": 2,
+      "BinOp": 64,
+      "BoolOp": 1,
+      "Call": 57,
+      "Compare": 3,
+      "Constant": 70,
+      "Div": 14,
+      "ExceptHandler": 1,
+      "Expr": 16,
+      "For": 1,
+      "FunctionDef": 8,
+      "Gt": 1,
+      "If": 3,
+      "Import": 3,
+      "ImportFrom": 8,
+      "Is": 1,
+      "List": 5,
+      "ListComp": 1,
+      "Load": 254,
+      "Lt": 1,
+      "Module": 1,
+      "Mult": 36,
+      "Name": 232,
+      "Or": 1,
+      "Pow": 5,
+      "Return": 8,
+      "Starred": 1,
+      "Store": 52,
+      "Sub": 5,
+      "Subscript": 12,
+      "Try": 1,
+      "Tuple": 7,
+      "USub": 4,
+      "UnaryOp": 4,
+      "While": 1,
+      "alias": 13,
+      "arg": 21,
+      "arguments": 8,
+      "comprehension": 1,
+      "keyword": 19
+    },
+    "dynamicCallCount": 0,
+    "unlistedCallCount": 30,
+    "dataReadCalls": [
+      {
+        "reader": "numpy.loadtxt",
+        "receiverResolution": "syntactic-binding-only",
+        "receiverShape": {
+          "kind": "name",
+          "name": {
+            "token": "np"
+          },
+          "binding": "import"
+        },
+        "phase": "deferred-function-body",
+        "scope": {
+          "token": "slme"
+        },
+        "conditional": false,
+        "arguments": [
+          {
+            "kind": "assigned-expression",
+            "name": {
+              "kind": "unlisted-identifier",
+              "sha256": "6299ae61bcb9cd2a4a4e7b182965a4b53f9d03a791fd1d166ef96f06c9d8e2fc"
+            },
+            "value": {
+              "kind": "call",
+              "callee": "str",
+              "arguments": [
+                {
+                  "kind": "call",
+                  "callee": "os.path.join",
+                  "arguments": [
+                    {
+                      "kind": "call",
+                      "callee": "os.path.dirname",
+                      "arguments": [
+                        {
+                          "kind": "name",
+                          "name": {
+                            "token": "__file__"
+                          },
+                          "binding": "unresolved"
+                        }
+                      ],
+                      "additionalArguments": 0,
+                      "keywords": [],
+                      "additionalKeywords": 0
+                    },
+                    {
+                      "kind": "string",
+                      "bytes": 10,
+                      "sha256": "1e996d45806ec39e6ad284b9efe041557b6ee1b8f0edaaa3fb4203d9de62e171",
+                      "allowedBasename": "am1.5G.dat"
+                    }
+                  ],
+                  "additionalArguments": 0,
+                  "keywords": [],
+                  "additionalKeywords": 0
+                }
+              ],
+              "additionalArguments": 0,
+              "keywords": [],
+              "additionalKeywords": 0
+            }
+          }
+        ],
+        "keywords": [
+          {
+            "name": {
+              "kind": "unlisted-identifier",
+              "sha256": "6de531d5bd95ebde1a6812a0f67eaadcc9df6cb99fb5855eba296f553a8b3570"
+            },
+            "value": {
+              "kind": "List"
+            }
+          },
+          {
+            "name": {
+              "kind": "unlisted-identifier",
+              "sha256": "79a4359f45d3ce97214371d4e7b3f3ce39639938d56a7c99a8af96696a424eab"
+            },
+            "value": {
+              "kind": "constant",
+              "value": true
+            }
+          },
+          {
+            "name": {
+              "kind": "unlisted-identifier",
+              "sha256": "cd99feaed0438118a4b2915a7426f517a572d1c76f5e8a79e1655cbbda5b9077"
+            },
+            "value": {
+              "kind": "number",
+              "value": 2
+            }
+          }
+        ],
+        "additionalArguments": 0,
+        "additionalKeywords": 0
+      }
+    ],
+    "allDirectImportModulesRecognized": false,
+    "closureScope": "direct-syntactic-imports-only-transitive-and-control-flow-unresolved",
+    "sourceExecuted": false,
+    "algorithmExecuted": false,
+    "stockG173Parity": false,
+    "illuminationAdapter": "not-implemented-no-AM0-or-bundled-spectrum-acquisition"
+  },
+  "limitations": [
+    "Exactly two pinned source/notice files inspected inertly in hosted memory; neither executed, compiled to code nor imported.",
+    "No bundled am1.5G.dat, wheel, archive, dependency or spectrum is acquired.",
+    "Safe closed tokens/categories/counts/hashes only; no AST dump, source, docstring, arbitrary strings, exception text or stack.",
+    "Direct syntax/bounded assignment shapes do not prove transitive import closure, runtime control flow or illumination compatibility.",
+    "MIT recognition concerns code only. No algorithm execution, stock G173 parity, controlled AM0 adapter or scientific admission."
+  ],
+  "interpretation": "OnlyexactofficialMITmoduleandnoticewereacquiredinhostedmemory, neverimported/executed/compiledtocode/persisted. No bundledG173 acquired; sourcefilemoduleSHA2562fe1ef263250a22048be8f0ee86fc4c1ae903cce84b062390a56aec7637a4de8, noticeSHA2567e8f24f9b40be59291c7d82819edb8e93fb344f1d53997880e7db80bbc4f5d89. Importclosure includes unneededwholemoduleplot/VASP dependencies; standaloneunchangedfunctionwithcontrolledAM0loader needsseparatereview/toolpinsbeforeanyalgorithmexecution. OriginalpublishedAM1.5Gcaseparitynotclaimed."
+}

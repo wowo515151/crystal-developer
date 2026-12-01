@@ -1,0 +1,505 @@
+{
+  "schema": 1,
+  "state": "verified-actual-bitmap-presentation-and-context-loss;not-R1-acceptance",
+  "observedAt": "2026-12-01T16:00:11.535237+00:00",
+  "receipt": {
+    "runId": 46683626865,
+    "sourceCommit": "418662fa808f98e73df167a0d0af839fbc57ffaa",
+    "workflow": "renderer-binding.yml",
+    "conclusion": "success",
+    "artifactId": 15507572147,
+    "archiveSHA256": "c5d9b259b671dc2d04f2cb4dbc2cafe4307bec957b127ed7ed9dbcd1f3ff5c52",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": [],
+        "checks": [
+          {
+            "name": "strict-actual-library-and-component-types",
+            "state": "passed"
+          },
+          {
+            "name": "actual-owned-context-and-dom-binding-observed",
+            "state": "passed"
+          },
+          {
+            "name": "actual-owned-context-loss-and-raw-dom-drain",
+            "state": "passed"
+          },
+          {
+            "name": "actual-crystal-component-rendered-with-private-binding-unclaimed",
+            "state": "passed"
+          },
+          {
+            "name": "actual-component-unmount-and-dom-drain",
+            "state": "passed"
+          },
+          {
+            "name": "owned-browser-and-test-certificate-cleanup",
+            "state": "passed"
+          }
+        ]
+      }
+    }
+  },
+  "reportSHA256": "915e448485be6ea76ae50627a805fceec9b2d93d67596495b16aecbb0ca381de",
+  "sourceHashes": {
+    "renderer-binding-fixture/index.html": "d74ec9154feecb2122c3c49f3e59af650ce875cd114576fd922dd61d41e3846f",
+    "renderer-binding-fixture/main.ts": "a92c814ac67f449475a40920f2ed127751a26c1e79f0cb95bc1c618556ae37db",
+    "renderer-binding-fixture/vite.config.mjs": "c5b951fcfab5cf1b4bf92dfb3eaefa24109edf2bee87dae773c258d7204c5ec9",
+    "scripts/check-renderer-binding.mjs": "264ae64d0a45f92fbad7f70e39828f72d3c19c3d5b1df2b2d8df3473cb583960",
+    ".github/workflows/renderer-binding.yml": "ba9ebb89e549dba0865d575c9185e8846d531b5e553f52f6bc5af71726cc3ae1",
+    "docs/renderer-binding.md": "09643c8899d1c35f5db559bf1c7481e9b8bf2650ec957feb57a49c09473ed239",
+    "scripts/canvas-presentation-observer.mjs": "8e4ffb54278dc8287279eed3f46529482e6d073dc59e27d70c0b0039c794e2ee",
+    "scripts/canvas-presentation-observer.test.mjs": "0a60258f377d26dd927966dc8f141f053ba6752de046670f72afa97ff4e43f97",
+    "apps/web/index.html": "445e16a97923520c13210baa6128f2726e5c7644facf86d7898e42b8465db987",
+    "apps/web/src/crystal-view.tsx": "d5c59849681f8537a1783eb1f5cc485b6e004a4cb61bc916273330f5f962c524",
+    "apps/web/src/crystal-display.ts": "31aea144e0aa9e2907609f73d6f7fd1b9271a95a06dcc7cbbb5c774a42e82362",
+    "packages/core/src/structures.ts": "92f004044e2cb855fea00950307ebbac9eaec12400c5a57234d3b44fe14f9e3a",
+    "packages/contracts/generated/manifest.json": "9e26b6578d2473cb41db61338cc135844e66b586d43cdaa58a7d303bebd9f6b1",
+    "scripts/hosted-browser.mjs": "5bf61f6da79d9f3d127322fef1f58140cbd0b4a20eb13d5d087e1ef44b738023",
+    "scripts/hosted-tls.mjs": "92c9072026c217a0ecc15be49d37cf1a193dadde562bf2326ffa2d3b1bc17b6b",
+    "package-lock.json": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779"
+  },
+  "checks": [
+    {
+      "name": "strict-actual-library-and-component-types",
+      "state": "passed"
+    },
+    {
+      "name": "actual-owned-context-and-dom-binding-observed",
+      "state": "passed"
+    },
+    {
+      "name": "actual-owned-context-loss-and-raw-dom-drain",
+      "state": "passed"
+    },
+    {
+      "name": "actual-crystal-component-rendered-with-private-binding-unclaimed",
+      "state": "passed"
+    },
+    {
+      "name": "actual-component-unmount-and-dom-drain",
+      "state": "passed"
+    },
+    {
+      "name": "owned-browser-and-test-certificate-cleanup",
+      "state": "passed"
+    }
+  ],
+  "presentation": {
+    "scope": "external-standard-API-object-lineage-only; no-pixel-read-or-GPU-completion-claim",
+    "temporaryObserverBridgeRemoved": true,
+    "rawOwnedContextBridgeRemoved": true,
+    "rawInitialized": {
+      "domCanvasCount": 1,
+      "views": [
+        {
+          "schema": 1,
+          "route": "bitmap-transfer-imageBitmap",
+          "actualHTML": true,
+          "htmlConnected": true,
+          "latestWriteKind": "bitmap-transfer",
+          "latestWriteSequence": 26,
+          "bitmapCreationSequence": 25,
+          "latestSourceKind": "imageBitmap",
+          "sourceObjectRecorded": true,
+          "observedSourceCanvasType": "offscreen-canvas",
+          "receiverContextRecorded": true,
+          "htmlGetContextReturnCategory": "bitmaprenderer",
+          "htmlGetContextReturnSequence": 2,
+          "nativeWebGLInstance": true,
+          "exactSourceCanvasIdentity": true,
+          "sourceCanvasType": "offscreen-canvas",
+          "contextType": "webgl2",
+          "live": true,
+          "contextLost": false,
+          "lossSupported": true,
+          "sourceWidth": 1600,
+          "sourceHeight": 1000,
+          "htmlWidth": 1600,
+          "htmlHeight": 1000,
+          "statistics": {
+            "sequence": 26,
+            "recordingError": false,
+            "disposed": false,
+            "methodsIntact": true,
+            "patchedDescriptors": 18,
+            "attributeObserverAvailable": true,
+            "observedCanvasCount": 1,
+            "maxObservedCanvases": 128,
+            "dimensionAttributeResets": {
+              "width": 5,
+              "height": 5
+            },
+            "successfulCalls": {
+              "htmlGetContext": 1,
+              "offscreenGetContext": 1,
+              "transferControl": 0,
+              "transferToImageBitmap": 2,
+              "drawImage": 0,
+              "transferFromImageBitmap": 2,
+              "clearRect": 0,
+              "fillRect": 0,
+              "strokeRect": 0,
+              "putImageData": 0,
+              "fill": 0,
+              "stroke": 0,
+              "fillText": 0,
+              "strokeText": 0,
+              "drawFocusIfNeeded": 0,
+              "reset": 0,
+              "widthSet": 5,
+              "heightSet": 5
+            },
+            "getContextReturns": {
+              "html": {
+                "null": 0,
+                "webgl1": 0,
+                "webgl2": 0,
+                "canvas2d": 0,
+                "offscreen2d": 0,
+                "bitmaprenderer": 1,
+                "other": 0
+              },
+              "offscreen": {
+                "null": 0,
+                "webgl1": 0,
+                "webgl2": 1,
+                "canvas2d": 0,
+                "offscreen2d": 0,
+                "bitmaprenderer": 0,
+                "other": 0
+              }
+            },
+            "presentationSources": {
+              "offscreen": 0,
+              "imageBitmap": 2,
+              "htmlCanvas": 0,
+              "null": 0,
+              "other": 0
+            },
+            "presentationReceivers": {
+              "connectedHTML": 2,
+              "detachedHTML": 0,
+              "offscreen": 0,
+              "other": 0
+            }
+          },
+          "matchesKnownRawRendererContext": true,
+          "captureStillLatest": true
+        }
+      ],
+      "capturedSourceContexts": 0,
+      "componentPrivateGetRendererRead": false
+    },
+    "rawRendered": {
+      "domCanvasCount": 1,
+      "views": [
+        {
+          "schema": 1,
+          "route": "bitmap-transfer-imageBitmap",
+          "actualHTML": true,
+          "htmlConnected": true,
+          "latestWriteKind": "bitmap-transfer",
+          "latestWriteSequence": 30,
+          "bitmapCreationSequence": 29,
+          "latestSourceKind": "imageBitmap",
+          "sourceObjectRecorded": true,
+          "observedSourceCanvasType": "offscreen-canvas",
+          "receiverContextRecorded": true,
+          "htmlGetContextReturnCategory": "bitmaprenderer",
+          "htmlGetContextReturnSequence": 2,
+          "nativeWebGLInstance": true,
+          "exactSourceCanvasIdentity": true,
+          "sourceCanvasType": "offscreen-canvas",
+          "contextType": "webgl2",
+          "live": true,
+          "contextLost": false,
+          "lossSupported": true,
+          "sourceWidth": 1600,
+          "sourceHeight": 1000,
+          "htmlWidth": 1600,
+          "htmlHeight": 1000,
+          "statistics": {
+            "sequence": 30,
+            "recordingError": false,
+            "disposed": false,
+            "methodsIntact": true,
+            "patchedDescriptors": 18,
+            "attributeObserverAvailable": true,
+            "observedCanvasCount": 1,
+            "maxObservedCanvases": 128,
+            "dimensionAttributeResets": {
+              "width": 5,
+              "height": 5
+            },
+            "successfulCalls": {
+              "htmlGetContext": 1,
+              "offscreenGetContext": 1,
+              "transferControl": 0,
+              "transferToImageBitmap": 4,
+              "drawImage": 0,
+              "transferFromImageBitmap": 4,
+              "clearRect": 0,
+              "fillRect": 0,
+              "strokeRect": 0,
+              "putImageData": 0,
+              "fill": 0,
+              "stroke": 0,
+              "fillText": 0,
+              "strokeText": 0,
+              "drawFocusIfNeeded": 0,
+              "reset": 0,
+              "widthSet": 5,
+              "heightSet": 5
+            },
+            "getContextReturns": {
+              "html": {
+                "null": 0,
+                "webgl1": 0,
+                "webgl2": 0,
+                "canvas2d": 0,
+                "offscreen2d": 0,
+                "bitmaprenderer": 1,
+                "other": 0
+              },
+              "offscreen": {
+                "null": 0,
+                "webgl1": 0,
+                "webgl2": 1,
+                "canvas2d": 0,
+                "offscreen2d": 0,
+                "bitmaprenderer": 0,
+                "other": 0
+              }
+            },
+            "presentationSources": {
+              "offscreen": 0,
+              "imageBitmap": 4,
+              "htmlCanvas": 0,
+              "null": 0,
+              "other": 0
+            },
+            "presentationReceivers": {
+              "connectedHTML": 4,
+              "detachedHTML": 0,
+              "offscreen": 0,
+              "other": 0
+            }
+          },
+          "matchesKnownRawRendererContext": true,
+          "captureStillLatest": true
+        }
+      ],
+      "capturedSourceContexts": 1,
+      "componentPrivateGetRendererRead": false
+    },
+    "actualRawOwnedContextLost": true,
+    "rawPresentationSourceLossAfterCleanup": [
+      {
+        "canvasIndex": 0,
+        "lossSupported": true,
+        "captureWasLatestAtInspection": true,
+        "actualSourceContextLost": true
+      }
+    ],
+    "componentRendered": {
+      "domCanvasCount": 1,
+      "views": [
+        {
+          "schema": 1,
+          "route": "bitmap-transfer-imageBitmap",
+          "actualHTML": true,
+          "htmlConnected": true,
+          "latestWriteKind": "bitmap-transfer",
+          "latestWriteSequence": 78,
+          "bitmapCreationSequence": 77,
+          "latestSourceKind": "imageBitmap",
+          "sourceObjectRecorded": true,
+          "observedSourceCanvasType": "offscreen-canvas",
+          "receiverContextRecorded": true,
+          "htmlGetContextReturnCategory": "bitmaprenderer",
+          "htmlGetContextReturnSequence": 38,
+          "nativeWebGLInstance": true,
+          "exactSourceCanvasIdentity": true,
+          "sourceCanvasType": "offscreen-canvas",
+          "contextType": "webgl2",
+          "live": true,
+          "contextLost": false,
+          "lossSupported": true,
+          "sourceWidth": 1600,
+          "sourceHeight": 1000,
+          "htmlWidth": 1600,
+          "htmlHeight": 1000,
+          "statistics": {
+            "sequence": 78,
+            "recordingError": false,
+            "disposed": false,
+            "methodsIntact": true,
+            "patchedDescriptors": 18,
+            "attributeObserverAvailable": true,
+            "observedCanvasCount": 2,
+            "maxObservedCanvases": 128,
+            "dimensionAttributeResets": {
+              "width": 12,
+              "height": 12
+            },
+            "successfulCalls": {
+              "htmlGetContext": 2,
+              "offscreenGetContext": 2,
+              "transferControl": 0,
+              "transferToImageBitmap": 13,
+              "drawImage": 0,
+              "transferFromImageBitmap": 13,
+              "clearRect": 0,
+              "fillRect": 0,
+              "strokeRect": 0,
+              "putImageData": 0,
+              "fill": 0,
+              "stroke": 0,
+              "fillText": 0,
+              "strokeText": 0,
+              "drawFocusIfNeeded": 0,
+              "reset": 0,
+              "widthSet": 12,
+              "heightSet": 12
+            },
+            "getContextReturns": {
+              "html": {
+                "null": 0,
+                "webgl1": 0,
+                "webgl2": 0,
+                "canvas2d": 0,
+                "offscreen2d": 0,
+                "bitmaprenderer": 2,
+                "other": 0
+              },
+              "offscreen": {
+                "null": 0,
+                "webgl1": 0,
+                "webgl2": 2,
+                "canvas2d": 0,
+                "offscreen2d": 0,
+                "bitmaprenderer": 0,
+                "other": 0
+              }
+            },
+            "presentationSources": {
+              "offscreen": 0,
+              "imageBitmap": 13,
+              "htmlCanvas": 0,
+              "null": 0,
+              "other": 0
+            },
+            "presentationReceivers": {
+              "connectedHTML": 13,
+              "detachedHTML": 0,
+              "offscreen": 0,
+              "other": 0
+            }
+          },
+          "matchesKnownRawRendererContext": null,
+          "captureStillLatest": true
+        }
+      ],
+      "capturedSourceContexts": 1,
+      "componentPrivateGetRendererRead": false
+    },
+    "componentPresentationSourceLossAfterUnmount": [
+      {
+        "canvasIndex": 0,
+        "lossSupported": true,
+        "captureWasLatestAtInspection": true,
+        "actualSourceContextLost": true
+      }
+    ],
+    "finalStatistics": {
+      "sequence": 92,
+      "recordingError": false,
+      "disposed": false,
+      "methodsIntact": true,
+      "patchedDescriptors": 18,
+      "attributeObserverAvailable": true,
+      "observedCanvasCount": 2,
+      "maxObservedCanvases": 128,
+      "dimensionAttributeResets": {
+        "width": 14,
+        "height": 14
+      },
+      "successfulCalls": {
+        "htmlGetContext": 2,
+        "offscreenGetContext": 2,
+        "transferControl": 0,
+        "transferToImageBitmap": 16,
+        "drawImage": 0,
+        "transferFromImageBitmap": 16,
+        "clearRect": 0,
+        "fillRect": 0,
+        "strokeRect": 0,
+        "putImageData": 0,
+        "fill": 0,
+        "stroke": 0,
+        "fillText": 0,
+        "strokeText": 0,
+        "drawFocusIfNeeded": 0,
+        "reset": 0,
+        "widthSet": 14,
+        "heightSet": 14
+      },
+      "getContextReturns": {
+        "html": {
+          "null": 0,
+          "webgl1": 0,
+          "webgl2": 0,
+          "canvas2d": 0,
+          "offscreen2d": 0,
+          "bitmaprenderer": 2,
+          "other": 0
+        },
+        "offscreen": {
+          "null": 0,
+          "webgl1": 0,
+          "webgl2": 2,
+          "canvas2d": 0,
+          "offscreen2d": 0,
+          "bitmaprenderer": 0,
+          "other": 0
+        }
+      },
+      "presentationSources": {
+        "offscreen": 0,
+        "imageBitmap": 16,
+        "htmlCanvas": 0,
+        "null": 0,
+        "other": 0
+      },
+      "presentationReceivers": {
+        "connectedHTML": 13,
+        "detachedHTML": 3,
+        "offscreen": 0,
+        "other": 0
+      }
+    },
+    "observerCleanup": {
+      "alreadyDisposed": false,
+      "restored": 18,
+      "conflicts": 0,
+      "bridgeRemoved": false
+    }
+  },
+  "limitations": [
+    "Synthetic two-marker fixture, not a material/phase/property or native scientific workflow.",
+    "Required Chromium baseline only. Firefox/WebKit are unmeasured by this bounded diagnostic.",
+    "Loopback HTTPS with context-scoped fixture certificate trust; no deployment, public-PKI or actual-origin acceptance.",
+    "Raw public 3Dmol viewer/getRenderer/getContext and standard WebGL.canvas observations; no third-party patch or substitute canvas.",
+    "The actual imported CrystalView component is inspected separately. Its private owned context is not exposed and its context-loss result is not inferred from DOM markers.",
+    "External standard presentation calls may identify an actual source context. This proves recorded object lineage, not GPU completion, source pixel correctness or coverage of the full displayed canvas.",
+    "Only latest successful recorded presentation/write is eligible. Unrecognized later sources, clears and observed 2D writes/resizes invalidate older provenance. No general compositor/recursive copy matcher is provided.",
+    "DOM/owned-canvas equality is observed, not assumed. This diagnostic does not mount/replace a production canvas or waive existing R1 graphics/byte gates."
+  ],
+  "interpretation": "ActualnativeOffscreenWebGL2->returnedImageBitmap->observedbitmaprendererdestinationonconnectedHTMLcanvas, exactrawgetRenderercontextidentity andactualsourcecontextlossafterrawcleanupandcomponentunmount. Thisprovesstandardobjectlineage, notpixels/GPUcompletion/sciencequalification. R1verifierintegration/threeengine/byte/networkgatesremain."
+}
