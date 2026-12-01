@@ -1,0 +1,907 @@
+import { r1Contracts, r1Methods } from './r1-contracts.ts';
+import * as validators from '../../../packages/contracts/generated/validators.mjs';
+import type * as DTO from '../../../packages/contracts/generated/dtos.js';
+import {
+  ArtifactStore,
+  type RunArtifacts
+} from '../../../packages/artifacts/src/store.ts';
+import {
+  CapabilityBroker,
+  BridgeFault,
+  RunHandleRegistry,
+  type BridgeContracts,
+  type CapabilityContext,
+  type CapabilityHandler
+} from '../../../packages/runner/src/bridge.ts';
+import {
+  CatalogueRegistry,
+  catalogueSnapshot,
+  type CatalogueAlias,
+  type NativeCatalogue
+} from '../../../packages/data/src/catalogue.ts';
+import {
+  searchMaterials,
+  selectPropertyObservations
+} from '../../../packages/data/src/query.ts';
+import {
+  deriveZT
+} from '../../../packages/core/src/derive.ts';
+import {
+  validateStructure
+} from '../../../packages/core/src/structures.ts';
+import {
+  validateReaction,
+  balanceReaction
+} from '../../../packages/core/src/reaction.ts';
+import {
+  R1State,
+  checked,
+  clone,
+  freeze,
+  canonical,
+  json,
+  record,
+  fresh,
+  provenance,
+  same
+} from './r1-state.ts';
+import {
+  assessR1Product
+} from './r1-process.ts';
+import {
+  R1Science,
+  type R1ScienceServices,
+  type RouteBinding
+} from './r1-science.ts';
+export interface R1View {
+  readonly id: string;
+  readonly kind: 'table' | 'crystal' | 'routes' | 'costs' | 'scatter' | 'line';
+  readonly artifactId: string
+}
+export interface R1Log {
+  readonly level: string;
+  readonly message: string;
+  readonly data?: DTO.JsonValue
+}
+export interface R1NativeServices extends R1ScienceServices {
+  readonly catalogues: CatalogueRegistry
+}
+export interface R1NativeOptions {
+  readonly runId: string;
+  readonly source: DTO.SourceSnapshot;
+  readonly input: DTO.InputSnapshot;
+  readonly budget: DTO.RunBudget;
+  readonly store: ArtifactStore;
+  readonly signal: AbortSignal;
+  readonly services: R1NativeServices;
+  readonly emitLog: (entry: DTO.JsonValue) => DTO.RunEvent
+}
+export interface R1NativeRun {
+  readonly artifacts: RunArtifacts;
+  readonly contracts: BridgeContracts;
+  createBroker(token: string): CapabilityBroker;
+  finish(state: 'succeeded' | 'failed' | 'cancelled' | 'timed_out'): Promise<readonly DTO.ArtifactSummary[]>;
+  views(): readonly R1View[];
+  logs(): readonly R1Log[];
+  manifestData(): DTO.JsonValue
+}
+const errors: Readonly<Record<string, DTO.ProtocolError['code']>>= {
+  COVERAGE_UNAVAILABLE: 'DATA_INCOMPLETE',
+  DATA_CORRUPT: 'VALIDATION_FAILED',
+  NOT_FOUND: 'HANDLE_INVALID',
+  UNSUPPORTED_CAPABILITY: 'UNSUPPORTED',
+  UNSUPPORTED: 'UNSUPPORTED',
+  VALIDATION_FAILED: 'VALIDATION_FAILED',
+  SERIALIZATION_INVALID: 'SERIALIZATION_INVALID',
+  RESOURCE_LIMIT: 'RESOURCE_LIMIT',
+  CANCELLED: 'CANCELLED',
+  ARTIFACT_NOT_FOUND: 'ARTIFACT_NOT_FOUND',
+  HANDLE_INVALID: 'HANDLE_INVALID'
+};
+const fieldUnits: Readonly<Record<string, string>>=Object.freeze({
+  'cost.perKgAccepted': 'currency/kg_accepted',
+  'properties.zt': '1'
+});
+const projectionFields = new Set([
+  'id', 'routeId', 'materialId', 'phaseId', 'specimenId', 'structureId',
+  'cost.perKgAccepted', 'cost.batchCost', 'properties.zt', 'properties.conditions',
+  'scenarioId', 'scenarioVersion', 'scenarioHash', 'inputHash', 'catalogHash',
+  'provenance', 'flowChecks', 'checks',
+]);
+function active(signal: AbortSignal): void {
+  if (signal.aborted) throw new BridgeFault('CANCELLED', 'Native capability stopped');
+}
+function field(row: DTO.JsonRecord, path: string): DTO.JsonValue | undefined {
+  if (!projectionFields.has(path)) throw new BridgeFault('UNSUPPORTED', 'Field path is not in the finite R1 projection registry');
+  let value: DTO.JsonValue = row;
+  for (const key of path.split('.')) {
+    if (!value || typeof value !== 'object' || Array.isArray(value) || !Object.hasOwn(value, key)) return undefined;
+    value = value[key];
+  }
+  return value;
+}
+function scalar(value: DTO.JsonValue | undefined): string | number | boolean | null | undefined {
+  if (value && typeof value === 'object' && !Array.isArray(value) && typeof value.status === 'string') {
+    if (value.status !== 'known') return undefined;
+    value = value.value;
+  }
+  return value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? value: undefined;
+}
+/** Candidate native R1 profile. Global registry availability is unchanged; the parent activates only after observed reference execution. */
+export function createR1NativeRun(options: R1NativeOptions): R1NativeRun {
+  const input = freeze(clone(checked(validators.validateInputSnapshot, options.input)));
+  const source = freeze(clone(checked(validators.validateSourceSnapshot, options.source)));
+  const budget = freeze(clone(checked(validators.validateRunBudget, options.budget)));
+  const handles = new RunHandleRegistry(options.runId);
+  const services = Object.freeze({
+    ...options.services
+  });
+  const authored: DTO.Provenance = {
+    origin: 'user_input',
+    extraction: 'direct_record',
+    review: 'validated_schema',
+    phaseMatch: 'unresolved',
+    sources: [],
+    methodId: 'study:authored-output',
+    methodVersion: '1.0.0',
+    inputIds: [source.documentId],
+    limitations: ['Script-authored selection/output; actual native row evidence stays explicit.']
+  };
+  const artifacts = options.store.openRun({
+    runId: options.runId,
+    source,
+    provenance: authored,
+    handles,
+    signal: options.signal,
+    limits: {
+      maxRunBytes: Math.min(budget.artifactBytes, 8388608)
+    }
+  });
+  const state = new R1State(options.runId, artifacts, handles, input);
+  const science = new R1Science(state, services, options.signal);
+  const handlers = new Map<string, CapabilityHandler>();
+  const views: R1View[] = [];
+  const logs: R1Log[] = [];
+  const catalogAliases = new Map<string, DTO.CatalogRef>();
+  const scenarioNames = new Map<string, DTO.ScenarioRef>();
+  const structureArtifacts = new Map<string, DTO.ArtifactSummary>();
+  let sequence: Promise<unknown> = Promise.resolve();
+  let logBytes = 0;
+  let partial = false;
+  let coveragePartial = false;
+  const scopes = new Map<string, DTO.JsonRecord>();
+  let closed = false;
+  const brokers = new Set<CapabilityBroker>();
+  const derivedIds = new Set<string>();
+  const add = <T extends readonly unknown[]>(
+    name: string,
+    validator: (value: unknown) => value is T,
+    work: (args: T, context: CapabilityContext, signal: AbortSignal) => unknown | Promise<unknown>,
+  ) => {
+    handlers.set(name, (args, context) => {
+      // Snapshot actual validated guest data before any await. No callbacks or data-authored code.
+      const request = freeze(clone(checked(validator, args)));
+      const signal = AbortSignal.any([options.signal, context.signal]);
+      const task = sequence.then(async () => {
+        if (closed) throw new BridgeFault('CANCELLED', 'Native run is closed');
+        active(signal);
+        science.signal = signal;
+        try {
+          const output = json(await work(checked(validator, request), context, signal));
+          if (output && typeof output === 'object' && !Array.isArray(output)) {
+            const coverage = output.coverage;
+            if (coverage && typeof coverage === 'object' && !Array.isArray(coverage)) {
+              coveragePartial ||= coverage.status === 'partial'
+                || coverage.state !== undefined && coverage.state !== 'complete-needed-kinds';
+            }
+            coveragePartial ||= output.completion === 'partial';
+            if (coverage !== undefined || output.completion !== undefined) {
+              const scope = record({
+                method: name,
+                ...(coverage !== undefined ? { coverage } : {}),
+                ...(output.completion !== undefined ? { completion: output.completion } : {}),
+                ...(output.stopReason !== undefined ? { stopReason: output.stopReason } : {}),
+              });
+              if (scopes.size < 128) scopes.set(canonical(scope), scope);
+            }
+          }
+          return output;
+        } catch (error) {
+          if (error instanceof BridgeFault) throw error;
+          const code = error && typeof error === 'object' && 'code' in error && typeof error.code === 'string' ? errors[error.code]: undefined;
+          throw new BridgeFault(code ?? 'INTERNAL_ERROR', error instanceof Error ? error.message: 'Native capability failed');
+        } finally {
+          partial ||= signal.aborted;
+          science.signal = options.signal;
+        }
+      });
+      sequence = task.then(() => undefined, () => undefined);
+      return task;
+    });
+  };
+  const hash = (value: unknown) => services.hashText(canonical(value));
+  const projectView = async (id: string, kind: R1View['kind'], value: unknown, signal: AbortSignal, p?: DTO.Provenance) => {
+    active(signal);
+    const artifact = await artifacts.commit({
+      kind: 'view',
+      name: id + '.json',
+      value: json(value),
+      ...(p ? {
+        provenance: p
+      }: {
+      })
+    });
+    active(signal);
+    views.push({
+      id,
+      kind,
+      artifactId: artifact.id
+    });
+    return {
+      id,
+      descriptorArtifactId: artifact.id,
+      renderStatus: 'pending'
+    };
+  };
+  const opened = (catalog?: DTO.CatalogRef): NativeCatalogue => {
+    if (catalog) return state.catalogue(catalog);
+    const candidates = [...state.catalogues.values()];
+    if (candidates.length !== 1) throw new BridgeFault('HANDLE_INVALID', 'An unambiguous actual catalogue must be open');
+    return candidates[0].catalogue;
+  };
+  add('catalog.open', validators.validateCatalogOpenArguments, async ([alias], _context, signal) => {
+    if (alias !== 'tutorial-solid-state@1' && alias !== 'jarvis-curated@1') {
+      throw new BridgeFault('DEPENDENCY_UNAVAILABLE', 'Only reviewed pinned catalogue aliases are installed');
+    }
+    const old = catalogAliases.get(alias);
+    if (old) return old;
+    const catalogue = await services.catalogues.open(alias satisfies CatalogueAlias, {
+      signal
+    });
+    active(signal);
+    const snapshot = catalogueSnapshot(catalogue),
+    ref = checked(validators.validateCatalogRef, {
+      id: fresh('catalog'),
+      runId: options.runId,
+      version: snapshot.manifest.version,
+      hash: snapshot.hash
+    });
+    handles.register(json(ref));
+    state.catalogues.set(ref.id, {
+      ref,
+      catalogue
+    });
+    catalogAliases.set(alias, ref);
+    return ref;
+  });
+  add('catalog.describe', validators.validateCatalogDescribeArguments, ([ref]) => state.catalogue(ref).describe());
+  add('inputs.costScenario', validators.validateInputsCostScenarioArguments, async ([name], _context, signal) => {
+    const old = scenarioNames.get(name);
+    if (old) return old;
+    const inputs = record(input.inputs.costScenarios);
+    if (!Object.hasOwn(inputs, name)) throw new BridgeFault('DATA_INCOMPLETE', 'Named cost scenario is absent from the immutable input snapshot');
+    const scenario = science.economics.scenario(inputs[name]),
+    scenarioHash = await hash(scenario);
+    active(signal);
+    const products = [...state.catalogues.values()].flatMap(binding =>
+      binding.catalogue.studies().flatMap(study => study.request.targets
+        .filter(target => scenario.acceptedTargetIds.includes(target.id))
+        .map(target => target.spec)));
+    if (!products.length) throw new BridgeFault('DATA_INCOMPLETE', 'Scenario has no actual bound ProductSpec in an open verified catalogue');
+    const productContexts = products.map(({
+      id: _id,
+      ...context
+    }) => canonical(context));
+    if (new Set(productContexts).size !== 1) throw new BridgeFault('DATA_INCOMPLETE', 'Scenario accepted ProductSpecs have incompatible contexts');
+    const ref = checked(validators.validateScenarioRef, {
+      id: fresh('scenario'),
+      runId: options.runId,
+      version: scenario.version,
+      hash: scenarioHash,
+      currency: scenario.currency,
+      productSpecId: products[0].id
+    });
+    handles.register(json(ref));
+    state.scenarios.set(ref.id, {
+      ref,
+      scenario
+    });
+    scenarioNames.set(name, ref);
+    return ref;
+  });
+  add('materials.get', validators.validateMaterialsGetArguments, async ([request], _context, signal) => {
+    const catalogue = opened(request.catalog),
+    snapshot = catalogueSnapshot(catalogue),
+    phase = snapshot.tables.phases.get(request.id),
+    specimen = snapshot.tables.specimens.get(request.id),
+    structure = snapshot.tables.structures.get(request.id);
+    if (phase) return phase;
+    if (specimen) return specimen;
+    if (!structure) throw new BridgeFault('HANDLE_INVALID', 'Material ID is absent from the actual catalogue');
+    const structureKey = canonical([snapshot.hash, structure.id]);
+    let artifact = structureArtifacts.get(structureKey);
+    if (!artifact) {
+      artifact = await artifacts.commit({
+        kind: 'structure',
+        name: structure.id + '.json',
+        value: json(structure),
+        provenance: structure.provenance
+      });
+      active(signal);
+      structureArtifacts.set(structureKey, artifact);
+    }
+    return checked(validators.validateStructureSummary, {
+      id: structure.id,
+      kind: 'structure-summary',
+      phaseId: structure.phaseId,
+      lattice: structure.lattice,
+      siteCount: structure.sites.length,
+      siteDataArtifactId: artifact.id,
+      periodic: structure.periodic,
+      provenance: structure.provenance
+    });
+  });
+  add('materials.search', validators.validateMaterialsSearchArguments, async ([request], _context, signal) => {
+    const catalogue = state.catalogue(request.catalog),
+    {
+      catalog: _catalog,
+      ...query
+    } = request;
+    const result = await searchMaterials(catalogue, query, {
+      ...services.contracts,
+      validateMaterialRow: validators.validateMaterialRow,
+      hashText: services.hashText,
+      now: services.now,
+      yieldControl: services.yieldControl
+    }, {
+      signal
+    });
+    active(signal);
+    for (const row of [...result.matches, ...result.unknown])state.bindMaterial({
+      row,
+      catalogue,
+      request: query,
+      observations: result.observations.filter(record => record.subject.kind === row.subject.kind && record.subject.id === row.subject.id)
+    });
+    const coverage = checked(validators.validateCoverage, {
+      status: result.coverage.state === 'complete-needed-kinds' && !result.coverage.query.truncated ? 'complete': 'partial',
+      scope: 'Pinned ' + result.coverage.alias + ' ' + result.coverage.manifestSHA256 + '; subjects ' + result.coverage.query.scannedSubjects + '/' + result.coverage.query.totalSubjects,
+      reasons: [...result.coverage.limitations,
+      ...result.coverage.missingShards.map(shard => shard.id + ':' + shard.reason),
+      ...(result.coverage.query.truncated ? ['Query stopped: ' + result.coverage.query.stop]: [])].slice(0, 128),
+      visitedShards: result.coverage.visitedShards,
+      missingShards: result.coverage.missingShards.map(shard => shard.id)
+    });
+    return checked(validators.validateSearchResult, {
+      matches: state.issue('material', result.matches),
+      unknown: state.issue('material', result.unknown),
+      coverage,
+      diagnostics: result.unresolvedSubjects.slice(0, 256).map(subject => ({
+        code: subject.reason,
+        severity: 'warning',
+        message: subject.kind + ':' + subject.id,
+        evidenceIds: []
+      }))
+    });
+  });
+  add('properties.select', validators.validatePropertiesSelectArguments, async ([request], _context, signal) => {
+    const catalogue = state.catalogue(request.catalog),
+    snapshot = catalogueSnapshot(catalogue),
+    selected: DTO.PropertyRow[] = [],
+    unknown: DTO.PropertyRow[] = [];
+    const diagnostics: DTO.Diagnostic[] = [];
+    let examined = 0;
+    for (const value of state.rows(request.subjects, 'material')) {
+      const material = checked(validators.validateMaterialRow, value),
+      binding = state.material(material);
+      if (!binding || binding.catalogue !== catalogue) throw new BridgeFault('HANDLE_INVALID', 'Property selection subject lacks actual catalogue binding');
+      for (const filter of request.properties) {
+        const records = [...snapshot.tables.properties.values()].filter(record => record.subject.kind === material.subject.kind && record.subject.id === material.subject.id && record.propertyId === filter.id),
+        decision = selectPropertyObservations(records, filter, request.evidencePolicy, services.contracts);
+        if (decision.status === 'unknown' && diagnostics.length < 256) {
+          diagnostics.push({
+            code: 'PROPERTY_SELECTION_UNKNOWN', severity: 'warning',
+            message: decision.reasons.join('; ').slice(0, 2048),
+            path: material.id + '.' + filter.id,
+            evidenceIds: decision.observationIds.slice(0, 128),
+          });
+        }
+        if (decision.value.status === 'known'
+          && (filter.minimum !== undefined && decision.value.value < filter.minimum
+            || filter.maximum !== undefined && decision.value.value > filter.maximum)) {
+          if (diagnostics.length < 256) diagnostics.push({
+            code: 'PROPERTY_OUTSIDE_BOUND', severity: 'info',
+            message: 'Known compatible value is outside the explicitly requested scalar bounds',
+            evidenceIds: decision.observationIds.slice(0, 128),
+          });
+          continue;
+        }
+        for (const observation of records) {
+          if (examined>=request.limit) break;
+          examined++;
+          const row = checked(validators.validatePropertyRow, {
+            id: observation.id,
+            record: observation,
+            inputHash: await hash({
+              input: input.hash,
+              catalog: snapshot.hash,
+              request,
+              recordId: observation.id
+            }),
+            catalogHash: snapshot.hash,
+            provenance: observation.provenance
+          });
+          (decision.status === 'known' ? selected: unknown).push(row);
+        }
+      }
+      active(signal);
+      await services.yieldControl();
+    }
+    return checked(validators.validatePropertySelectionResult, {
+      selected: state.issue('property', selected),
+      unknown: state.issue('property', unknown),
+      coverage: {
+        status: examined>=request.limit ? 'partial': 'complete',
+        scope: 'Actual same-subject observations in pinned catalogue',
+        reasons: examined>=request.limit ? ['Selection row ceiling reached']: [],
+        visitedShards: snapshot.coverage.visitedShards,
+        missingShards: snapshot.coverage.missingShards.map(shard => shard.id)
+      },
+      diagnostics
+    });
+  });
+  add('properties.derive', validators.validatePropertiesDeriveArguments, async ([request], _context, signal) => {
+    const catalogue = state.catalogue(request.catalog),
+    snapshot = catalogueSnapshot(catalogue),
+    records = request.inputIds.map(id => snapshot.tables.properties.get(id)),
+    inputHash = await hash({
+      input: input.hash,
+      catalog: snapshot.hash,
+      request
+    });
+    active(signal);
+    const missing = () => ({
+      status: 'unknown',
+      inputIds: request.inputIds,
+      inputHash,
+      diagnostics: [{
+        code: 'INPUT_BINDING_MISSING',
+        severity: 'warning',
+        message: 'Exact actual transport/phase/specimen inputs are unavailable',
+        evidenceIds: request.inputIds
+      }]
+    });
+    if (records.some(record => !record)) return checked(validators.validatePropertyDerivationResult, missing());
+    if (request.outputId && (derivedIds.has(request.outputId)
+      || Object.values(snapshot.tables).some(table => table.has(request.outputId)))) {
+      return checked(validators.validatePropertyDerivationResult, {
+        status: 'unknown', inputIds: request.inputIds, inputHash,
+        diagnostics: [{
+          code: 'OUTPUT_ID_EXISTS', severity: 'warning',
+          message: 'Derived output identity already names an immutable catalogue or run record',
+          evidenceIds: [request.outputId],
+        }],
+      });
+    }
+    const seebeck = records.find(record => record?.propertyId === 'seebeck'),
+    sigma = records.find(record => record?.propertyId === 'electrical_conductivity'),
+    kappa = records.find(record => record?.propertyId === 'thermal_conductivity');
+    if (!seebeck || !sigma || !kappa || seebeck.subject.kind !== 'specimen') return checked(validators.validatePropertyDerivationResult, missing());
+    const specimen = snapshot.tables.specimens.get(seebeck.subject.id),
+    phase = specimen && snapshot.tables.phases.get(specimen.phaseId);
+    if (!specimen || !phase) return checked(validators.validatePropertyDerivationResult, missing());
+    const result = deriveZT(seebeck, sigma, kappa, services.contracts, {
+      specimen,
+      phase,
+      outputId: request.outputId ?? fresh('property')
+    });
+    if (result.status === 'known') derivedIds.add(result.record.id);
+    return checked(validators.validatePropertyDerivationResult, result.status === 'known' ? {
+      status: 'known',
+      record: result.record,
+      inputHash
+    }: {
+      status: 'unknown',
+      inputIds: result.inputIds,
+      inputHash,
+      diagnostics: result.reasons.map(reason => ({
+        code: reason.code,
+        severity: 'warning',
+        message: reason.message,
+        path: reason.field,
+        evidenceIds: result.inputIds
+      }))
+    });
+  });
+  add('chemistry.validateReaction', validators.validateChemistryValidateReactionArguments, async ([request]) => {
+    const result = validateReaction(request.reaction, services.contracts, services.createRational());
+    return checked(validators.validateReactionValidationResult, {
+      status: result.status,
+      ...(result.record ? {
+        record: result.record
+      }: {
+      }),
+      ...(result.conservation ? {
+        conservation: result.conservation
+      }: {
+      }),
+      inputHash: await hash(request),
+      diagnostics: result.diagnostics.map(reason => ({
+        code: reason.code,
+        severity: 'warning',
+        message: reason.message,
+        evidenceIds: []
+      }))
+    });
+  });
+  add('chemistry.balance', validators.validateChemistryBalanceArguments, async ([request]) => {
+    const result = balanceReaction(request.reaction, services.contracts, services.createRational()),
+    inputHash = await hash(request);
+    return checked(validators.validateReactionBalanceResult, {
+      status: result.status,
+      ...(result.record ? {
+        record: result.record
+      }: {
+      }),
+      inputHash,
+      diagnostics: result.diagnostics.map(reason => ({
+        code: reason.code,
+        severity: 'warning',
+        message: reason.message,
+        evidenceIds: []
+      }))
+    });
+  });
+  add('recipes.find', validators.validateRecipesFindArguments, async ([request]) => {
+    const catalogue = state.catalogue(request.catalog),
+    snapshot = catalogueSnapshot(catalogue),
+    rows: DTO.RecipeRow[] = [],
+    diagnostics: DTO.Diagnostic[] = [];
+    for (const raw of state.rows(request.targets, 'material')) {
+      const material = checked(validators.validateMaterialRow, raw),
+      binding = state.material(material);
+      if (!binding || binding.catalogue !== catalogue) throw new BridgeFault('HANDLE_INVALID', 'Recipe targets must come from this catalogue');
+      if (request.evidencePolicy !== 'tutorial-records') {
+        diagnostics.push({
+          code: 'RECIPE_EVIDENCE_UNAVAILABLE',
+          severity: 'warning',
+          message: 'Real source recipe metadata remains quarantined; no validated planner recipe is invented.',
+          evidenceIds: []
+        });
+        continue;
+      }
+      for (const study of catalogue.studies().filter(study => study.specimenId === material.specimenId && study.phaseId === material.phaseId))for (const producer of study.catalogue.producers.filter(producer => study.binding.allowedProducerIds.includes(producer.id))) {
+        if (rows.length>=request.limit) break;
+        rows.push(checked(validators.validateRecipeRow, {
+          id: producer.recipe.id,
+          phaseId: study.phaseId,
+          recipe: producer.recipe,
+          inputHash: await hash({
+            input: input.hash,
+            material: material.inputHash,
+            study: study.id,
+            producer: producer.id
+          }),
+          catalogHash: snapshot.hash,
+          provenance: material.provenance
+        }));
+      }
+    }
+    return checked(validators.validateRecipeSearchResult, {
+      matches: state.issue('recipe', rows),
+      unknown: state.issue('recipe', []),
+      coverage: {
+        status: rows.length>=request.limit || diagnostics.length ? 'partial': 'complete',
+        scope: 'Actual specimen/history-bound validated synthetic studies only; real source metadata quarantined',
+        reasons: rows.length>=request.limit ? ['Recipe row ceiling reached']: [],
+        visitedShards: snapshot.coverage.visitedShards,
+        missingShards: snapshot.coverage.missingShards.map(shard => shard.id)
+      },
+      diagnostics
+    });
+  });
+  add('synthesis.plan', validators.validateSynthesisPlanArguments, ([request]) => science.plan(request));
+  add('synthesis.validate', validators.validateSynthesisValidateArguments, ([request]) => {
+    state.scenario(request.scenario);
+    const valid: DTO.RouteRow[] = [],
+    failed: DTO.RouteRow[] = [],
+    unknown: DTO.RouteRow[] = [];
+    for (const raw of state.rows(request.routes, 'route')) {
+      const row = checked(validators.validateRouteRow, raw),
+      bound = science.route(row.id),
+      actual = evaluateRouteChecks(bound, services);
+      const projected = checked(validators.validateRouteRow, {
+        ...row,
+        checks: actual.checks
+      });
+      const physical = [
+        ...Object.values(actual.checks),
+        ...Object.entries(actual.flow.checks)
+          .filter(([key]) => key !== 'financialCompleteness')
+          .map(([, check]) => check),
+      ];
+      if (physical.some(check => check.status === 'fail')) failed.push(projected);
+      else if (physical.some(check => check.status === 'unknown')) unknown.push(projected);
+      else valid.push(projected);
+    }
+    return checked(validators.validateRouteValidationResult, {
+      valid: state.issue('route', valid),
+      failed: state.issue('route', failed),
+      unknown: state.issue('route', unknown),
+      diagnostics: []
+    });
+  });
+  add('cost.evaluate', validators.validateCostEvaluateArguments, ([request]) => science.evaluate(request));
+  add('cost.sensitivity', validators.validateCostSensitivityArguments, ([request]) => science.sensitivity(request));
+  add('rank.pareto', validators.validateRankParetoArguments, ([request]) => science.rank(request));
+  add('rank.score', validators.validateRankScoreArguments, ([request]) => science.rank(request, true));
+  add('results.page', validators.validateResultsPageArguments, ([ref, page]) => state.page(ref, page));
+  add('results.select', validators.validateResultsSelectArguments, ([request]) => {
+    const matches: DTO.JsonRecord[] = [],
+    unknown: DTO.JsonRecord[] = [],
+    money = services.createMoney();
+    let truncated = false;
+    const compare = (actual: DTO.JsonValue | undefined, filter: typeof request.filters[number]): boolean | undefined => {
+      const value = scalar(actual);
+      const declaredUnknown = actual === undefined || actual !== null
+        && typeof actual === 'object' && !Array.isArray(actual)
+        && ['unknown', 'missing', 'inapplicable'].includes(String(actual.status));
+      if (filter.operator === 'isKnown') return !declaredUnknown;
+      if (filter.operator === 'isUnknown') return declaredUnknown;
+      if (value === undefined) return undefined;
+      const other = scalar(filter.value);
+      if (other === undefined) return undefined;
+      let order: number;
+      const financial = filter.field === 'cost.perKgAccepted' || filter.field === 'cost.batchCost';
+      const decimal = /^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/;
+      if (financial) {
+        if (typeof value !== 'string' || typeof other !== 'string'
+          || !decimal.test(value) || !decimal.test(other)) return undefined;
+        order = money.compare(value, other);
+      } else if (typeof value === 'number' && typeof other === 'number') {
+        order = value === other ? 0 : value < other ? -1 : 1;
+      } else if (typeof value === 'string' && typeof other === 'string') {
+        order = value === other ? 0 : value < other ? -1 : 1;
+      } else if (typeof value === 'boolean' && typeof other === 'boolean') {
+        order = value === other ? 0 : value ? 1 : -1;
+      } else if (value === null && other === null) {
+        order = 0;
+      } else {
+        return undefined;
+      }
+      switch (filter.operator) {
+        case 'eq': return order === 0;
+        case 'ne': return order !== 0;
+        case 'lt': return order < 0;
+        case 'lte': return order <= 0;
+        case 'gt': return order > 0;
+        case 'gte': return order >= 0;
+      }
+    };
+    for (const row of state.rows(request.data)) {
+      if (matches.length + unknown.length>=request.limit) {
+        truncated = true;
+        break;
+      }
+      const decisions = request.filters.map(filter => compare(field(row, filter.field), filter));
+      if (decisions.some(decision => decision === false)) continue;
+      const projected: DTO.JsonRecord = {
+      };
+      for (const path of request.fields) {
+        const value = field(row, path);
+        if (value !== undefined)projected[path] = value;
+      }
+      (decisions.some(decision => decision === undefined) ? unknown: matches).push(projected);
+    }
+    return checked(validators.validateResultSelectionResult, {
+      matches: state.issue('generic', matches),
+      unknown: state.issue('generic', unknown),
+      diagnostics: truncated ? [{
+        code: 'PROJECTION_LIMIT',
+        severity: 'warning',
+        message: 'Projection row ceiling reached',
+        evidenceIds: []
+      }]: []
+    });
+  });
+  add('results.openArtifact', validators.validateResultsOpenArtifactArguments, async ([request], _context, signal) => {
+    const selection = await options.store.select(request.artifactId),
+    metadata = options.store.inspect(selection);
+    active(signal);
+    if (metadata.summary.hash !== request.expectedHash || metadata.rowType !== request.rowType) throw new BridgeFault('VALIDATION_FAILED', 'Pinned prior artifact hash/row type differs');
+    if (metadata.format !== 'table') throw new BridgeFault('UNSUPPORTED', 'R1 collection rebinding accepts actual typed immutable table artifacts only');
+    const values = options.store.selected(selection).payload.value;
+    if (!Array.isArray(values)) throw new BridgeFault('VALIDATION_FAILED', 'Stored table payload is not row data');
+    // Rebind preserves the immutable prior source/provenance/hash; eligibility sources are not reissued.
+    const ref = artifacts.rebind(selection);
+    return state.adopt(ref, values);
+  });
+  add('view.table', validators.validateViewTableArguments, ([request], _context, signal) => projectView(request.id, 'table', 'rows'in request.data ? {
+    kind: 'table',
+    table: request.data
+  }: {
+    kind: 'table',
+    data: request.data,
+    preview: state.page(request.data, {
+      offset: 0,
+      limit: Math.min(100, Math.max(1, request.data.count))
+    })
+  }, signal));
+  for (const [method, kind, validator] of [['view.scatter', 'scatter', validators.validateViewScatterArguments], ['view.line', 'line', validators.validateViewLineArguments]] as const)add(method, validator, ([request], _context, signal) => {
+    if (!fieldUnits[request.x] || !fieldUnits[request.y]) throw new BridgeFault('UNSUPPORTED', 'Plot fields lack registered units');
+    const rows = state.rows(request.data);
+    if (request.highlight)state.rows(request.highlight);
+    const points = rows.map(row => ({
+      id: row.id,
+      x: scalar(field(row, request.x)),
+      y: scalar(field(row, request.y))
+    })).map(point => ({
+      id: point.id ?? null,
+      x: point.x ?? null,
+      y: point.y ?? null
+    }));
+    return projectView(request.id, kind, {
+      kind,
+      data: request.data,
+      ...(request.highlight ? {
+        highlight: request.highlight
+      }: {
+      }),
+      x: {
+        field: request.x,
+        unit: fieldUnits[request.x]
+      },
+      y: {
+        field: request.y,
+        unit: fieldUnits[request.y]
+      },
+      points,
+      displayOnly: true
+    }, signal);
+  });
+  add('view.routes', validators.validateViewRoutesArguments, ([request], _context, signal) => {
+    const bound = science.route(request.routeId);
+    return projectView(request.id, 'routes', {
+      kind: 'routes',
+      route: bound.row,
+      graph: bound.source
+    }, signal, bound.row.provenance);
+  });
+  add('view.costs', validators.validateViewCostsArguments, ([request], _context, signal) => {
+    const bound = science.evaluation(request.evaluationId);
+    return projectView(request.id, 'costs', {
+      kind: 'costs',
+      evaluation: bound.row,
+      materials: bound.cost.materials,
+      categories: bound.cost.categories,
+      missing: bound.cost.missing
+    }, signal, bound.row.provenance);
+  });
+  add('view.crystal', validators.validateViewCrystalArguments, ([request], _context, signal) => {
+    const candidates = [...state.catalogues.values()].flatMap(binding => {
+      const structure = catalogueSnapshot(binding.catalogue).tables.structures.get(request.structureId);
+      return structure ? [structure]: [];
+    });
+    if (candidates.length !== 1) throw new BridgeFault('HANDLE_INVALID', 'An exact actual structure must be bound to this run');
+    const structure = validateStructure(candidates[0], services.contracts).structure;
+    return projectView(request.id, 'crystal', {
+      kind: 'crystal',
+      structure,
+      repeat: request.repeat ?? [1,
+      1,
+      1],
+      showUnitCell: request.showUnitCell ?? false
+    }, signal, candidates[0].provenance);
+  });
+  add('output.json', validators.validateOutputJsonArguments, async ([request], _context, signal) => {
+    active(signal);
+    const result = await artifacts.outputJson(request);
+    handles.register(json(result));
+    return result;
+  });
+  add('output.table', validators.validateOutputTableArguments, async ([request], _context, signal) => {
+    active(signal);
+    const data = 'rows'in request.data ? state.issue('generic', request.data.rows): request.data;
+    if (!('rows'in request.data))state.rows(data);
+    const result = await artifacts.outputTable({
+      name: request.name,
+      data
+    });
+    handles.register(json(result));
+    return result;
+  });
+  add('log', validators.validateLogArguments, ([entry]) => {
+    const bytes = new TextEncoder().encode(JSON.stringify(entry)).length;
+    if (logs.length>=budget.logEvents || bytes>budget.logBytes - logBytes) throw new BridgeFault('RESOURCE_LIMIT', 'Log quota exceeded');
+    logBytes += bytes;
+    logs.push(clone(entry));
+    return options.emitLog(json(entry));
+  });
+  if (handlers.size !== r1Methods.size || [...r1Methods].some(name => !handlers.has(name))) {
+    throw new BridgeFault('INTERNAL_ERROR', 'Candidate profile does not match actual installed native handlers');
+  }
+  const contracts = r1Contracts;
+  return {
+    artifacts,
+    contracts,
+    createBroker: token => {
+      if (closed) throw new BridgeFault('CANCELLED', 'Native run is closed');
+      const broker = new CapabilityBroker({
+        runId: options.runId,
+        capabilityToken: token,
+        contracts,
+        handlers,
+        handles,
+        limits: {
+          maxPending: Math.min(budget.pendingCalls, 32),
+          maxMessageBytes: budget.rpcBytes,
+        },
+      });
+      brokers.add(broker);
+      return broker;
+    },
+    async finish(status) {
+      await sequence;
+      partial ||= status !== 'succeeded';
+      closed = true;
+      for (const broker of brokers) broker.close();
+      return artifacts.finish(partial && status === 'succeeded' ? 'cancelled' : status);
+    },
+    views: () => views.map(view => ({
+      ...view
+    })),
+    logs: () => logs.map(entry => clone(entry)),
+    manifestData: () => json({
+      catalogues: [...state.catalogues.values()].map(binding => ({
+        ref: binding.ref,
+        manifestSHA256: catalogueSnapshot(binding.catalogue).coverage.manifestSHA256,
+        coverage: catalogueSnapshot(binding.catalogue).coverage
+      })),
+      scenarios: [...scenarioNames].map(([name, ref]) => {
+        const binding = state.scenarios.get(ref.id);
+        if (!binding) throw new BridgeFault('INTERNAL_ERROR', 'Issued scenario source metadata disappeared');
+        return {
+          name, ref, inputPath: ['costScenarios', name],
+          sourceId: binding.scenario.id,
+          sourceVersion: binding.scenario.version,
+          normalizedHash: ref.hash,
+        };
+      }),
+      algorithms: [{
+        id: 'headless:r1-native-profile',
+        version: '1.0.0'
+      },
+      {
+        id: 'derive:zt-total-open-circuit',
+        version: '1.0.0'
+      },
+      {
+        id: 'native:r1-plan',
+        version: '1.0.0'
+      },
+      {
+        id: 'native:r1-evaluate',
+        version: '1.0.0'
+      },
+      {
+        id: 'native:r1-pareto',
+        version: '1.0.0'
+      }],
+      collections: [...state.collections.values()].map(binding => binding.ref),
+      scopes: [...scopes.values()],
+      partial: partial || coveragePartial,
+      executionPartial: partial,
+      coveragePartial,
+      nativeComputations: {
+        routes: science.routes.size,
+        evaluations: science.evaluations.size,
+        cachedActualCostResults: new Set([...science.evaluations.values()].map(entry => entry.cost.id)).size,
+        financialPartial: [...science.evaluations.values()].filter(entry => entry.cost.completeness !== 'scenario_total').length,
+      },
+      candidateProfile: true
+    })
+  };
+}
+function evaluateRouteChecks(bound: RouteBinding, services: R1ScienceServices) {
+  return assessR1Product(bound.source, bound.study.context, services);
+}

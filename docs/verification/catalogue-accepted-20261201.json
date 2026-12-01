@@ -1,0 +1,98 @@
+{
+  "schema": 1,
+  "tasks": [
+    "CD-041",
+    "CD-042"
+  ],
+  "state": "accepted",
+  "acceptedAt": "2026-12-01T07:09:12.937563+00:00",
+  "runId": 46595365105,
+  "sourceCommit": "a21d529723df3430b4c4d38a4cf64a4673f97e56",
+  "artifactId": 15461845321,
+  "archiveSHA256": "8fbcf5f4d7ae248138b73e6becef4e204e96b44700d393894469292c74ab1cae",
+  "reportSHA256": "5edaeada9a35ccbf821cdb2adf7ba5d3d82a7ce69fba23da43bf80e47acd8900",
+  "sourceHashes": {
+    "data-packs-fixture/catalogue.ts": "de9067b9d2789c41b5d95f0e46d4363c3f2686225a798ce6ab0f65450a74cd73",
+    "data-packs-fixture/main.ts": "80b783271df808b9c9b79f51d42ccfb7df509ae53802f0efc254ee58eb4265fb",
+    "data-packs-fixture/pages-entry.ts": "28b183939b544cc1075a37b9b7d94a1515dab1249823c60f8d0771a4203f5e04",
+    "data-packs-fixture/vite.config.mjs": "5a79dd64d7e9b6c2d6779c94dcc08c713a08f88696965e1c29823d692e585636",
+    "data-packs-fixture/pages.config.mjs": "3cda3ad45356d6485ea54511687687c85cb0568e0cc476bc9ddc9967d499c26b",
+    "scripts/check-catalogue-browser.mjs": "d91f9f67ef41f0ca7440f47bb24c1406a454a32bd8e04f60cc42cb7ca1330971",
+    "packages/data/src/catalogue.ts": "e888586675148f6619773077288fb74be89658b78572651c8e1d3fc39b578c0d",
+    "packages/data/src/pack.ts": "256899100988ef28bbe0de906ac9ad5c76ac73a313224504ba72c82c877cb2b3",
+    "packages/data/src/cache.ts": "0d2bebddbc57913ed7315e9b0e373f76cae14fe82023c426b7a3d6e3bf56878e",
+    "packages/data/src/query.ts": "acef5b0a5eae765d7aea1b39ef81f7f49e6a1daff9ecc663af6053aa7ba3529a",
+    "packages/projects/src/store.ts": "c7e0345ef5e734ed341890053fd3a18f013dbd4eb176872a252548f856085695",
+    "packages/projects/src/dexie.ts": "3df52ab0f80a50f00d44c0f080192cef5900ed8a29fba4d8dcadd19dad2019b9",
+    "packages/contracts/generated/manifest.json": "5af1349ac4f590e32ab27f9fff933cbce171fe1a04bb1287f17a1de7e352261e",
+    "packages/data/published-packs.json": "785c4391bb6b4a6137624f46e4c767c827a227c546656b3e5efed35b77145d68"
+  },
+  "engines": [
+    {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "actualOrigin": "https://wowo515151.github.io",
+      "pageErrors": 0,
+      "coldResources": 14,
+      "warmNativeFetches": 0,
+      "afterClearResources": 14,
+      "sourceArtifactProjectPreserved": true,
+      "revalidations": 0,
+      "injectedNegativeModes": [
+        "missing-properties",
+        "corrupt-properties",
+        "quota-injected"
+      ]
+    },
+    {
+      "engine": "firefox",
+      "version": "159.0",
+      "actualOrigin": "https://wowo515151.github.io",
+      "pageErrors": 0,
+      "coldResources": 14,
+      "warmNativeFetches": 0,
+      "afterClearResources": 14,
+      "sourceArtifactProjectPreserved": true,
+      "revalidations": 14,
+      "injectedNegativeModes": [
+        "missing-properties",
+        "corrupt-properties",
+        "quota-injected"
+      ]
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "actualOrigin": "https://wowo515151.github.io",
+      "pageErrors": 0,
+      "coldResources": 14,
+      "warmNativeFetches": 0,
+      "afterClearResources": 14,
+      "sourceArtifactProjectPreserved": true,
+      "revalidations": 0,
+      "injectedNegativeModes": [
+        "missing-properties",
+        "corrupt-properties",
+        "quota-injected"
+      ]
+    }
+  ],
+  "nativeReference": {
+    "runId": 46588897070,
+    "sourceCommit": "d119fd6d81e32739615c5ab70da7beb7344469cd",
+    "queryCases": 15,
+    "archiveSHA256": "eaf5d5580253333d571a1896b5e8e8c07590d15ca3e2bb21e3520ccfc9444860"
+  },
+  "verification": "All source hashes checked against immutable Git blobs. Every positive native request matches the independently collected numeric file inventory. All engines preserve source/artifact/project hashes after catalogue cache clear and reload. Missing/corrupt shard injections give partial coverage without false matches; quota injection leaves verified data usable. Strict page-error assertion passes in all engines.",
+  "retainedFailure": {
+    "runId": 46594404783,
+    "issue": "Unrelated Monaco Worker aborted during deliberate Firefox reload; observer originally recorded but did not assert page errors.",
+    "fix": "Detached probe uses existing headless site profile and fails on every page error after context close. Original raw report remains preserved."
+  },
+  "limitations": [
+    "Positive requests use actual public numeric JSON and native/generated validators; injected negative paths are labeled separately.",
+    "Warm means actual IndexedDB catalogue-cache reuse across page reload, not an HTTP cache benchmark or a physical device measurement.",
+    "Actual Pages mode injects the reviewed hosted-built native probe through automation into a fresh context; it tests deployed data/IndexedDB at that origin, not public R0/R1 application wiring or script-loading CSP. No CSP/header relaxation is used.",
+    "Detached native library evidence does not activate or prove public R1 SDK/UI wiring. Physical Safari/iOS/device and real storage exhaustion remain unmeasured."
+  ]
+}

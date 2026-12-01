@@ -163,6 +163,15 @@ function argumentReferences(schema:string,args:unknown,contracts:BridgeContracts
   switch(schemaName(schema)){
     case 'CatalogDescribeArguments':case 'ResultsPageArguments':return[tuple[0]];
     case 'MaterialsGetArguments':return tuple[0].catalog===undefined?[]:[tuple[0].catalog];
+    case 'MaterialsSearchArguments':case 'PropertiesDeriveArguments':return[tuple[0].catalog];
+    case 'PropertiesSelectArguments':case 'RecipesFindArguments':return[tuple[0].catalog,tuple[0].subjects??tuple[0].targets];
+    case 'SynthesisPlanArguments':return[tuple[0].catalog,tuple[0].targets,tuple[0].scenario];
+    case 'SynthesisValidateArguments':case 'CostEvaluateArguments':case 'CostSensitivityArguments':return[tuple[0].routes,tuple[0].scenario];
+    case 'RankParetoArguments':case 'RankScoreArguments':return[tuple[0].rows];
+    case 'ResultsSelectArguments':return[tuple[0].data];
+    // Full chemistry records, input IDs and immutable prior artifact IDs are data.
+    // Native handlers resolve their source/rights/bindings; nested id/runId JSON is not a handle.
+    case 'ChemistryBalanceArguments':case 'ChemistryValidateReactionArguments':case 'ResultsOpenArtifactArguments':return[];
     case 'ViewScatterArguments':case 'ViewLineArguments':return[tuple[0].data,...(tuple[0].highlight===undefined?[]:[tuple[0].highlight])];
     case 'ViewTableArguments':case 'OutputTableArguments':{
       // TableData is a validated oneOf(CollectionRef,InlineTable). Inline rows
@@ -200,10 +209,40 @@ export class RunHandleRegistry {
   validateReturned(schema:string,value:unknown,register=false):void {
     switch(schemaName(schema)){
       case 'CatalogRef':case 'ScenarioRef':case 'CollectionRef':case 'ArtifactSummary':
+      case 'MaterialCollectionRef':case 'PropertyCollectionRef':case 'RecipeCollectionRef':case 'RouteCollectionRef':
+      case 'TargetRouteOutcomeCollectionRef':case 'EvaluationCollectionRef':case 'CostCollectionRef':case 'GenericCollectionRef':
         if(register)this.register(value as JsonValue);else this.validateReference(value);return;
+      case 'SearchResult':case 'RecipeSearchResult':case 'ResultSelectionResult':{
+        const result=value as Record<string,unknown>;
+        for(const ref of [result.matches,result.unknown])if(register)this.register(ref as JsonValue);else this.validateReference(ref);return;
+      }
+      case 'PropertySelectionResult':{
+        const result=value as Record<string,unknown>;
+        for(const ref of [result.selected,result.unknown])if(register)this.register(ref as JsonValue);else this.validateReference(ref);return;
+      }
+      case 'RouteSearchResult':{
+        const result=value as Record<string,unknown>;
+        for(const ref of [result.routes,result.targets])if(register)this.register(ref as JsonValue);else this.validateReference(ref);return;
+      }
+      case 'RankingResult':{
+        const result=value as Record<string,unknown>;
+        for(const ref of [result.frontier,result.dominated,result.unknown])if(register)this.register(ref as JsonValue);else this.validateReference(ref);return;
+      }
+      case 'RouteValidationResult':{
+        const result=value as Record<string,unknown>;
+        for(const ref of [result.valid,result.failed,result.unknown])if(register)this.register(ref as JsonValue);else this.validateReference(ref);return;
+      }
+      case 'SensitivityResult':{
+        const ref=(value as Record<string,unknown>).rows;if(register)this.register(ref as JsonValue);else this.validateReference(ref);return;
+      }
+      case 'ScoreResult':{
+        const result=value as Record<string,unknown>;
+        for(const ref of [result.ranked,result.unknown])if(register)this.register(ref as JsonValue);else this.validateReference(ref);return;
+      }
       case 'RunEvent':
         if((value as Record<string,unknown>).runId!==this.runId)throw new BridgeFault('INVALID_REQUEST','Returned event belongs to another run.');return;
-      case 'JsonRecord':case 'MaterialRecord':case 'ResultPage':case 'ViewAck':return;
+      case 'JsonRecord':case 'MaterialRecord':case 'ResultPage':case 'ViewAck':
+      case 'PropertyDerivationResult':case 'ReactionValidationResult':case 'ReactionBalanceResult':return;
       default:throw new BridgeFault('INTERNAL_ERROR','Typed result ownership policy is not defined for '+schemaName(schema)+'.');
     }
   }

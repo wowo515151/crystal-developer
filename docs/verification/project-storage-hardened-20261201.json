@@ -2,17 +2,15 @@
   "schema": 1,
   "state": "preparation-verified",
   "receipt": {
-    "runId": 46591435978,
-    "sourceCommit": "bd1e6f5dc203e6c5672c2382c3050be8bafcc7c7",
+    "runId": 46594630535,
+    "sourceCommit": "a711800eeed87ea89952a471e283597d74670eb3",
     "workflow": "projects-browser.yml",
     "conclusion": "success",
-    "artifactId": 15459322821,
-    "archiveSHA256": "93385c0fe96c1877294eb3b8f527677931b36c683dc5e10b64bca86bdfa507a1",
+    "artifactId": 15461186786,
+    "archiveSHA256": "c418ad578e4fd3e0e56f068aa3b396d0feba8a13518598e236284748ca40c026",
     "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution."
   },
-  "reportSHA256": "700e1de8560ad6c67c8ae7e448f41207589633bc1fa2283643fcbff4521ad7d3",
-  "verification": "All reported source hashes verified against exact Git blobs; strict diagnostics empty; no downloaded executable output.",
-  "checkCount": 24,
+  "checkCount": 26,
   "checkNames": [
     "memory project preserves exact source, key order, decimal strings and unknown values",
     "project snapshot detached from later caller edits",
@@ -34,11 +32,15 @@
     "all actual artifact hashes sizes statuses bind exactly and normalized scenario hash remains separate metadata",
     "oversized stored and portable text rejects before parsing or allocating a UTF8 buffer",
     "UTF8 byte bound rejects multibyte text below character limit and preserves stored data",
+    "manifest adapter binds actual captured inputs and records absent compiler/runtime/emission explicitly",
     "queued run capture retains its own revision while later edits survive finalization",
     "native finalization snapshots manifest before asynchronous storage",
     "concurrent duplicate run captures cannot replace the first snapshot",
+    "discarded pre-submit captures release pending identity without altering saved revisions or fabricating runs",
     "native project adapter rejects accessors before cloning or queued mutation"
   ],
+  "nativeReportSHA256": "365de9d68ba561debef6e1dcd7f2e2831d2f13b2efbc279588d6e2f745bbfc38",
+  "browserReportSHA256": "f14ebf0fe8dcc634f9f36b39c4a89b5943a5050b9bd41a6ef50580b31e1db005",
   "browserObservation": {
     "actualDexie": true,
     "actualPageReload": true,
@@ -104,8 +106,15 @@
     },
     "portableProjectBytes": 4559
   },
+  "previousPreparation": {
+    "runId": 46591435978,
+    "sourceCommit": "bd1e6f5dc203e6c5672c2382c3050be8bafcc7c7",
+    "archiveSHA256": "93385c0fe96c1877294eb3b8f527677931b36c683dc5e10b64bca86bdfa507a1",
+    "checkCount": 24
+  },
+  "verification": "Exact trusted run/source/attempt, artifact digest, all native/browser source hashes and expected strict/check counts verified without executable acquisition.",
   "limitations": [
-    "Full WorkbenchSession R1 persistence integration remains pending.",
-    "Subsequent manifest adapter factory/capture-discard additions are separate candidates."
+    "Persistence and native adapter fixtures only; full WorkbenchSession R1 integration remains pending.",
+    "Physical devices and real storage exhaustion remain unmeasured."
   ]
 }
