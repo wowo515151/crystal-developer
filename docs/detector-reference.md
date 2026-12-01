@@ -36,6 +36,11 @@ This narrow inert inspection is not a general HTML parser or automated legal
 decision. Publisher challenge/error pages fail; there is no access-control bypass
 or substitute source.
 
+Redirect responses are observed manually and refused without following their
+location. Diagnostics retain only HTTP status, exact-URL equality and a location
+digest. Failed transports retain only a closed error-code category, never a URL,
+exception message or certificate bypass.
+
 The existing publication transport permits at most four attempts for HTTP 429,
 502, 503 or 504, with 1, 2 and 4 second backoffs. It never retries content,
 identity, rights or numeric inspection failures.

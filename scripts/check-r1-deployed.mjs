@@ -793,6 +793,7 @@ async function configureNetworkProfile(page, label) {
   record = { page: label, profile: networkProfile, engine: browserEngine, downloadBitsPerSecond: profile.downloadThroughput * 8,
     configuredMinimumLatencyMs: profile.latency, uploadThroughput: 'unthrottled', CPUThrottlingRate: 1,
     method: 'CDP-rule-per-page-and-paused-direct-native-Worker; actual-applied-rule-receipts-required',
+    effectiveReceiptPolicy: 'single-exact-request-ID-owner-and-ExtraInfo-provider; local-or-measured-owned-page-WASM-routing-only',
     bandwidthScope: 'per-target-CDP-rule; one-shared-cross-target-bottleneck-not-independently-verified', sharedAggregateBandwidthVerified: false,
     navigatorConnectionOverride: false, physicalHardwareEquivalence: false, state: 'setting-up', commandTimeoutMs: 30000, failures };
   report.networkSimulation ??= []; report.networkSimulation.push(record); save();
@@ -810,10 +811,11 @@ async function configureNetworkProfile(page, label) {
   const configure = async (send, target) => {
     await send('Network.enable');
     await send('Network.setCacheDisabled', { cacheDisabled: true }); target.cacheDisabled = true;
-    const result = await send('Network.emulateNetworkConditionsByRule', { offline: false, matchedNetworkConditions: [{ urlPattern: '', offline: false,
-      downloadThroughput: profile.downloadThroughput, uploadThroughput: -1, latency: profile.latency }] });
+    const conditions = { offline: false, matchedNetworkConditions: [{ urlPattern: '', offline: false,
+      downloadThroughput: profile.downloadThroughput, uploadThroughput: -1, latency: profile.latency }] };
+    const result = await send('Network.emulateNetworkConditionsByRule', conditions);
     assert.ok(Array.isArray(result.ruleIds) && result.ruleIds.length === 1 && typeof result.ruleIds[0] === 'string');
-    target.ruleId = result.ruleIds[0]; target.configured = true;
+    target.ruleId = result.ruleIds[0]; target.profileSHA256 = sha256(canonical(conditions)); target.configured = true;
   };
   function observeEvent(target, method, params) {
     if (!['Network.requestWillBeSent', 'Network.requestWillBeSentExtraInfo', 'Network.responseReceived'].includes(method)) {
@@ -878,16 +880,49 @@ async function configureNetworkProfile(page, label) {
   return {
     async verify(workers, resources) {
       await Promise.all(attachments); record.failures = failures;
-      const details = [], correlations = new Map();
+      const details = [], correlations = new Map(), rawGroups = new Map(), targets = [...states.values()];
+      targets.forEach((target, targetIndex) => {
+        for (const [requestId, entry] of target.requests) {
+          const group = rawGroups.get(requestId) ?? []; group.push({ target, targetIndex, entry }); rawGroups.set(requestId, group);
+        }
+      });
       const ruleEvidence = (entry, target) => !(entry.extraInfoEvents > 0) ? 'extra-info-not-observed'
         : typeof entry.rule !== 'string' || entry.rule.length === 0 ? 'applied-id-absent'
           : entry.rule !== target.ruleId ? 'configured-rule-mismatch' : 'matched';
-      [...states.values()].forEach((target, targetIndex) => {
+      function effectiveEvidence(requestId, owner) {
+        const group = rawGroups.get(requestId), seen = group.filter(member => member.entry.seen === true);
+        const rejected = reason => ({ state: 'rejected', reason });
+        if (seen.length !== 1 || seen[0].target !== owner.target || owner.entry.requestEvents !== 1) return rejected('request-owner-or-event-count-ambiguous');
+        const providers = group.filter(member => (member.entry.extraInfoEvents ?? 0) > 0);
+        if (providers.length !== 1) return rejected(providers.length ? 'extra-info-provider-ambiguous' : 'extra-info-provider-missing');
+        const provider = providers[0];
+        if (provider.entry.extraInfoEvents !== 1) return rejected('extra-info-event-count-ambiguous');
+        const local = provider.target === owner.target, rootRouted = provider.target === state && provider.target.type === 'page' && owner.target.type === 'worker';
+        if (!local && !rootRouted) return rejected('extra-info-provider-not-owner-or-owned-page');
+        if (group.length !== (local ? 1 : 2)) return rejected('unexpected-correlated-target-record');
+        if (!owner.target.configured || !provider.target.configured || !owner.target.cacheDisabled || !provider.target.cacheDisabled
+          || !owner.target.profileSHA256 || owner.target.profileSHA256 !== provider.target.profileSHA256) return rejected('provider-profile-not-identically-configured');
+        if (ruleEvidence(provider.entry, provider.target) !== 'matched') return rejected('provider-applied-rule-id-missing-or-mismatched');
+        if (rootRouted) {
+          // Actual run46693941456 routed this exact Worker WASM request's ExtraInfo
+          // to its owned page. A same-path request or another Worker's ID cannot substitute.
+          if (provider.entry.seen || provider.entry.path !== undefined || (provider.entry.requestEvents ?? 0) !== 0
+            || (provider.entry.responseEvents ?? 0) !== 0) return rejected('owned-page-provider-is-not-extra-info-only');
+          if (!owner.entry.path?.endsWith('.wasm') || !inventory.files.some(file => file.path === owner.entry.path)
+            || owner.entry.responseEvents !== 1 || owner.entry.responseType !== 'Fetch' || owner.entry.responseStatus !== 200
+            || owner.entry.fromDiskCache !== false || owner.entry.fromServiceWorker !== false) return rejected('worker-response-not-measured-uncached-WASM-fetch');
+        }
+        return { state: 'matched', providerTargetIndex: provider.targetIndex,
+          providerRole: local ? 'request-owner' : 'owned-page-routed-extra-info',
+          correlation: 'exact-literal-request-id-single-owner-single-extra-info', profileSHA256: provider.target.profileSHA256 };
+      }
+      targets.forEach((target, targetIndex) => {
         for (const [requestId, entry] of target.requests) {
           const detail = { targetIndex, requestIdSHA256: sha256(requestId), ...(entry.path ? { path: entry.path } : {}),
             requestWillBeSentObserved: entry.seen === true, requestWillBeSentCount: entry.requestEvents ?? 0,
             extraInfoObserved: (entry.extraInfoEvents ?? 0) > 0, extraInfoCount: entry.extraInfoEvents ?? 0,
             appliedIdPresent: typeof entry.rule === 'string' && entry.rule.length > 0, ruleEvidence: ruleEvidence(entry, target),
+            effectiveRuleEvidence: entry.seen ? effectiveEvidence(requestId, { target, targetIndex, entry }) : { state: 'not-request-owner' },
             responseObserved: (entry.responseEvents ?? 0) > 0, responseCount: entry.responseEvents ?? 0,
             ...(entry.responseEvents ? { responseType: entry.responseType, responseStatus: entry.responseStatus,
               fromDiskCache: entry.fromDiskCache, fromServiceWorker: entry.fromServiceWorker } : {}) };
@@ -908,23 +943,27 @@ async function configureNetworkProfile(page, label) {
       }));
       record.crossTargetRequestIdCorrelationCount = crossTarget.length; record.crossTargetRequestIdCorrelationsTruncated = crossTarget.length > 128;
       record.crossTargetRequestIdCorrelations = crossTarget.slice(0, 128);
-      record.targets = [...states.values()].map(target => {
+      record.targets = targets.map((target, targetIndex) => {
         const requests = [...target.requests.values()].filter(value => value.seen);
+        const effective = details.filter(detail => detail.targetIndex === targetIndex && detail.requestWillBeSentObserved);
         return { type: target.type, ...(target.path ? { path: target.path } : {}), configured: target.configured,
-          cacheDisabled: target.cacheDisabled === true,
+          cacheDisabled: target.cacheDisabled === true, profileSHA256: target.profileSHA256,
           ...(target.type === 'worker' ? { pausedBeforeConfiguration: target.pausedBeforeConfiguration, resumedAfterConfiguration: target.resumedAfterConfiguration } : {}),
           requests: requests.length, appliedRuleRequests: requests.filter(value => value.rule === target.ruleId).length,
           extraInfoNotObservedRequests: requests.filter(value => ruleEvidence(value, target) === 'extra-info-not-observed').length,
           appliedIdAbsentRequests: requests.filter(value => ruleEvidence(value, target) === 'applied-id-absent').length,
           mismatchedRuleRequests: requests.filter(value => ruleEvidence(value, target) === 'configured-rule-mismatch').length,
-          missingRuleRequests: requests.filter(value => value.rule !== target.ruleId).length };
+          missingRuleRequests: requests.filter(value => value.rule !== target.ruleId).length,
+          effectiveAppliedRuleRequests: effective.filter(value => value.effectiveRuleEvidence.state === 'matched').length,
+          effectiveMissingRuleRequests: effective.filter(value => value.effectiveRuleEvidence.state !== 'matched').length,
+          ownedPageRoutedExtraInfoRequests: effective.filter(value => value.effectiveRuleEvidence.providerRole === 'owned-page-routed-extra-info').length };
       }); save();
       requireCheck(failures.length === 0, 'R1_NETWORK_PROFILE_INSTRUMENTATION_FAILED'); requireCheck(record.targets[0].requests > 0, 'R1_NETWORK_PAGE_REQUESTS_MISSING');
       requireCheck(record.targets.filter(target => target.type === 'worker').length >= 2, 'R1_NETWORK_WORKER_TARGETS_MISSING');
       requireCheck(record.targets.some(target => target.type === 'worker' && target.requests > 0), 'R1_NETWORK_WORKER_REQUESTS_MISSING');
       for (const target of record.targets) {
         requireCheck(target.configured === true && target.cacheDisabled === true, 'R1_NETWORK_TARGET_NOT_CONFIGURED');
-        requireCheck(target.missingRuleRequests === 0, 'R1_NETWORK_APPLIED_RULE_RECEIPT_MISSING');
+        requireCheck(target.effectiveMissingRuleRequests === 0, 'R1_NETWORK_APPLIED_RULE_RECEIPT_MISSING');
         if (target.type === 'worker') requireCheck(target.resumedAfterConfiguration === true, 'R1_NETWORK_WORKER_NOT_RESUMED');
       }
       for (const address of workers) requireCheck(record.targets.some(target => target.type === 'worker' && target.path === publicPath(address)), 'R1_NETWORK_WORKER_IDENTITY_UNCORRELATED');

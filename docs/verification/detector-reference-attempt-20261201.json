@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "state": "failed-primary-transport-before-source-adoption-or-native-reference",
+  "receipt": {
+    "runId": 46694816747,
+    "sourceCommit": "c218bfba9889cdef9ef0fc2b8d65fa0a1364d3f3",
+    "workflow": "detector-reference.yml",
+    "conclusion": "failure",
+    "artifactId": 15513446711,
+    "archiveSHA256": "133fa9d6c4cb6801f17a530424e4934fce77511b5be1073f51efdac716b33b47",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "failed",
+        "fixtures": 0,
+        "failure": {
+          "phase": "official-primary-HTML-inspection",
+          "category": "check",
+          "name": "TypeError",
+          "code": "UNCLASSIFIED"
+        },
+        "typeDiagnostics": [],
+        "checks": [
+          {
+            "name": "inert synthetic HTML maps only the expected primary identity rights and two response tuples",
+            "state": "passed"
+          },
+          {
+            "name": "foreign canonical source cannot supply a detector proposal",
+            "state": "passed"
+          },
+          {
+            "name": "changed response pairs and absent rights fail closed",
+            "state": "passed"
+          },
+          {
+            "name": "script and comment content cannot supply missing article rights",
+            "state": "passed"
+          },
+          {
+            "name": "ambiguous repeated response paragraph is rejected",
+            "state": "passed"
+          },
+          {
+            "name": "oversized and malformed UTF8 article representations are rejected",
+            "state": "passed"
+          }
+        ]
+      }
+    }
+  },
+  "reportSHA256": "b16c85044f66cdb5f29d390a9d890e278deadb81deec193567620f4f06a3a16a",
+  "sourcePinsVerified": 23,
+  "strictDiagnostics": 0,
+  "inertChecksPassed": 6,
+  "failure": {
+    "phase": "official-primary-HTML-inspection",
+    "category": "check",
+    "name": "TypeError",
+    "code": "UNCLASSIFIED"
+  },
+  "limitations": [
+    "No sourcehash/native8 reference observation; transportTypeError unclassified.",
+    "Nextdiagnostic refusesmanualredirectstatus and retains closedtransportcausecodes.",
+    "Reportedresponsepairs remainproposed; source/noise/speed/uncertainty unadmitted."
+  ]
+}

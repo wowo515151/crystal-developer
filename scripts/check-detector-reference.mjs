@@ -60,18 +60,31 @@ try {
   assert.equal(source.license, 'CC BY 4.0'); assert.equal(source.licenseURL, 'https://creativecommons.org/licenses/by/4.0/');
   assert.deepEqual(source.acquisition, { maximumBytes: 4194304, timeoutMs: 30000, redirects: 'error', mediaType: 'text/html', storage: 'hosted-memory-only' });
   phase = 'official-primary-HTML-inspection'; save();
-  const response = await publicationFetch(primaryURL, 'liu2023-primary-response-HTML', retry => { report.httpRetries.push(retry); save(); });
-  assert.equal(response.url, primaryURL); assert.equal(response.redirected, false);
-  assert.match(response.headers.get('content-type') ?? '', /^text\/html(?:\s*;\s*charset\s*=\s*"?utf-8"?)?\s*$/i);
-  const length = response.headers.get('content-length');
-  if (length !== null) { assert.match(length, /^[0-9]+$/); assert.ok(Number(length) <= source.acquisition.maximumBytes); }
-  assert.ok(response.body); const reader = response.body.getReader(), chunks = []; let bytes = 0, inspected, sourceSHA256;
+  const response = await publicationFetch(primaryURL, 'liu2023-primary-response-HTML', retry => { report.httpRetries.push(retry); save(); }, {
+    fetcher: async (url, options) => {
+      // Observe a redirect status without following it or exposing its location.
+      const observed = await fetch(url, { ...options, redirect: 'manual' });
+      report.primaryTransport = { httpStatus: observed.status, exactURL: observed.url === primaryURL,
+        redirectLocationSHA256: observed.headers.has('location') ? sha(observed.headers.get('location')) : null };
+      save(); return observed;
+    },
+  });
+  const chunks = []; let reader, bytes = 0, inspected, sourceSHA256;
   try {
+    assert.equal(response.url, primaryURL); assert.equal(response.redirected, false);
+    assert.match(response.headers.get('content-type') ?? '', /^text\/html(?:\s*;\s*charset\s*=\s*"?utf-8"?)?\s*$/i);
+    const length = response.headers.get('content-length');
+    if (length !== null) { assert.match(length, /^[0-9]+$/); assert.ok(Number(length) <= source.acquisition.maximumBytes); }
+    assert.ok(response.body); reader = response.body.getReader();
     for (;;) { const next = await reader.read(); if (next.done) break; bytes += next.value.length; assert.ok(bytes <= source.acquisition.maximumBytes); chunks.push(next.value); }
     const opaque = Buffer.concat(chunks, bytes);
     try { sourceSHA256 = sha(opaque); inspected = inspectPrimaryHTML(opaque); }
     finally { opaque.fill(0); }
-  } finally { await reader.cancel().catch(() => {}); reader.releaseLock(); for (const chunk of chunks) chunk.fill(0); }
+  } finally {
+    if (reader) { await reader.cancel().catch(() => {}); reader.releaseLock(); }
+    else await response.body?.cancel().catch(() => {});
+    for (const chunk of chunks) chunk.fill(0);
+  }
   const retrievedAt = new Date().toISOString();
   report.primary = { url: primaryURL, doi: primaryDOI, sha256: sourceSHA256, bytes, retrievedAt,
     representation: 'complete-decoded-HTTP-HTML-entity-bytes-returned-by-Fetch', redirects: false, mediaType: 'text/html', ...inspected.inspection };
@@ -94,6 +107,9 @@ try {
   report.state = 'succeeded'; phase = 'response-only-proposal-complete';
 } catch (error) {
   report.state = 'failed'; report.failure = { phase, ...browserErrorMetadata(error),
+    ...(error?.cause ? { transportCauseCode: ['ENOTFOUND', 'EAI_AGAIN', 'ECONNRESET', 'ECONNREFUSED', 'ETIMEDOUT',
+      'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_HEADERS_TIMEOUT', 'UND_ERR_BODY_TIMEOUT', 'ERR_TLS_CERT_ALTNAME_INVALID',
+      'CERT_HAS_EXPIRED', 'UNABLE_TO_VERIFY_LEAF_SIGNATURE'].includes(error.cause.code) ? error.cause.code : 'UNCLASSIFIED' } : {}),
     ...(Number.isInteger(error?.status) && error.status >= 100 && error.status <= 599 ? { httpStatus: error.status } : {}) };
   process.exitCode = 1;
 }

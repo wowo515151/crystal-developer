@@ -1,0 +1,620 @@
+{
+  "schema": 1,
+  "state": "all-three-current-public-R1-engines-pass;network-profiles-failed-event-correlation",
+  "observedAt": "2026-12-01T16:51:07.507561+00:00",
+  "reports": [
+    {
+      "profile": "chromium",
+      "receipt": {
+        "runId": 46693941456,
+        "sourceCommit": "a275de636b85820ffe3af5d2e599858835c300a5",
+        "workflow": "r1-browser-origin.yml",
+        "conclusion": "failure",
+        "artifactId": 15513861499,
+        "archiveSHA256": "6a4fdb44e378605263916a09811c6f33756fa321082f7380f68fcabab32bf155"
+      },
+      "reportSHA256": "8ace26151e8d4ac457b135201103a34dcdd02d00a31fa96c6964a1cd427b9a9a",
+      "sourcePinsVerified": 19,
+      "state": "succeeded",
+      "productionBinding": {
+        "releaseId": "r1-3a1bede33016-46691840519-1",
+        "releaseSHA256": "183f5abd1d63a88db813e15a74fd2f60efd6afc7d49394249d00abaa42e44b81",
+        "inventorySHA256": "ba3d2343361de2c133264a9438e3af29fd5c8ed8af319904bf019f667309de8c",
+        "moduleInventorySHA256": "cee0654717c59ab6bcd4c6bd62a0e3bc64163e5b429a53ff739e8b7d56deb319",
+        "builds": 1,
+        "r1Enabled": true,
+        "allowLoopbackTestOrigin": false
+      },
+      "failure": null,
+      "checksPassed": 15,
+      "browserVersion": "159.0.8154.6",
+      "graphics": {
+        "browser": "chromium",
+        "required": true,
+        "available": true
+      },
+      "stop": {
+        "visual": {
+          "cancelled": true,
+          "hostObservedTerminalRoundtripMs": 213,
+          "acknowledgementMs": 213,
+          "acknowledgementMsAlias": "deprecated-alias-of-hostObservedTerminalRoundtripMs",
+          "hostRoundtripClock": "driver-Node-Date.now",
+          "hostRoundtripScope": "before-Playwright-click-or-public-dispatch-through-public-getRun-terminal-poll; includes-driver-actionability-and-polling",
+          "integrationDeadlineMs": 5000,
+          "integrationDeadlineMet": true,
+          "uiAcknowledgement": {
+            "state": "observed",
+            "trustedClickToDisabledMs": 137.40000000002328,
+            "disabledObserved": true,
+            "targetMet": true,
+            "clock": "owned-page-performance.now",
+            "scope": "trusted-visible-Stop-click-to-original-button-disabled-DOM-observation; not-paint-or-Worker-termination",
+            "trustedClickObserved": true,
+            "originalButtonRetained": true,
+            "targetMs": 250,
+            "targetComparisonOnly": true,
+            "cleanup": {
+              "disposed": true,
+              "cleanupComplete": true,
+              "failedSteps": []
+            }
+          },
+          "publicCancelResponse": {
+            "state": "not-measured",
+            "reason": "visible-Stop-uses-product-click-handler"
+          },
+          "hardWorkerTermination": {
+            "state": "unknown",
+            "targetMs": 1000,
+            "targetMet": null,
+            "reason": "no-clock-aligned-current-runtime-Worker-termination-observation; terminal-state-and-response-do-not-prove-termination-latency"
+          },
+          "recovery": "succeeded",
+          "scientificDataSHA256": "4aa3a7f4ec0c926c6ab685c0fc81329ba6ce795aeb5d7b154be3cbac912a5352"
+        },
+        "headless": {
+          "cancelled": true,
+          "hostObservedTerminalRoundtripMs": 220,
+          "acknowledgementMs": 220,
+          "acknowledgementMsAlias": "deprecated-alias-of-hostObservedTerminalRoundtripMs",
+          "hostRoundtripClock": "driver-Node-Date.now",
+          "hostRoundtripScope": "before-Playwright-click-or-public-dispatch-through-public-getRun-terminal-poll; includes-driver-actionability-and-polling",
+          "integrationDeadlineMs": 5000,
+          "integrationDeadlineMet": true,
+          "uiAcknowledgement": {
+            "state": "not-applicable",
+            "reason": "minimal-headless-entry-has-no-visible-Stop-control"
+          },
+          "publicCancelResponse": {
+            "state": "observed",
+            "publicDispatchResponseMs": 102.90000000002328,
+            "clock": "owned-page-performance.now",
+            "scope": "public-facade-dispatch-call-through-resolved-response; not-UI-ack-or-Worker-termination"
+          },
+          "hardWorkerTermination": {
+            "state": "unknown",
+            "targetMs": 1000,
+            "targetMet": null,
+            "reason": "no-clock-aligned-current-runtime-Worker-termination-observation; terminal-state-and-response-do-not-prove-termination-latency"
+          },
+          "recovery": "succeeded",
+          "scientificDataSHA256": "4aa3a7f4ec0c926c6ab685c0fc81329ba6ce795aeb5d7b154be3cbac912a5352"
+        }
+      },
+      "crystalBudget": {
+        "state": "passed",
+        "requiredGraphicsBaseline": true,
+        "targetBytes": 3145728,
+        "withinTarget": true
+      },
+      "oneCrystal": {
+        "code": {
+          "files": 26,
+          "bytes": 8411694,
+          "gzipLevel9Bytes": 2000234
+        },
+        "budget": {
+          "targetBytes": 3145728,
+          "desktopReferenceTargetBytes": 6291456,
+          "scope": "plain-literal-tutorial-plus-one-actually-rendered-crystal; unique-JS-Worker-WASM-CSS-gzip-level9",
+          "withinTarget": true,
+          "policy": "original-three-mib-target; no-R0-exception"
+        }
+      }
+    },
+    {
+      "profile": "firefox",
+      "receipt": {
+        "runId": 46693941456,
+        "sourceCommit": "a275de636b85820ffe3af5d2e599858835c300a5",
+        "workflow": "r1-browser-origin.yml",
+        "conclusion": "failure",
+        "artifactId": 15513191365,
+        "archiveSHA256": "88d3c0575746cb57466ab5a920cc6b0ee63339e58af7b8f7a11238ef72ad0dcd"
+      },
+      "reportSHA256": "34b60240fe88ae4c0c449f37ee119931feafc670126b704feefc565705564828",
+      "sourcePinsVerified": 19,
+      "state": "succeeded",
+      "productionBinding": {
+        "releaseId": "r1-3a1bede33016-46691840519-1",
+        "releaseSHA256": "183f5abd1d63a88db813e15a74fd2f60efd6afc7d49394249d00abaa42e44b81",
+        "inventorySHA256": "ba3d2343361de2c133264a9438e3af29fd5c8ed8af319904bf019f667309de8c",
+        "moduleInventorySHA256": "cee0654717c59ab6bcd4c6bd62a0e3bc64163e5b429a53ff739e8b7d56deb319",
+        "builds": 1,
+        "r1Enabled": true,
+        "allowLoopbackTestOrigin": false
+      },
+      "failure": null,
+      "checksPassed": 15,
+      "browserVersion": "159.0",
+      "graphics": {
+        "browser": "firefox",
+        "required": false,
+        "available": false
+      },
+      "stop": {
+        "visual": {
+          "cancelled": true,
+          "hostObservedTerminalRoundtripMs": 606,
+          "acknowledgementMs": 606,
+          "acknowledgementMsAlias": "deprecated-alias-of-hostObservedTerminalRoundtripMs",
+          "hostRoundtripClock": "driver-Node-Date.now",
+          "hostRoundtripScope": "before-Playwright-click-or-public-dispatch-through-public-getRun-terminal-poll; includes-driver-actionability-and-polling",
+          "integrationDeadlineMs": 5000,
+          "integrationDeadlineMet": true,
+          "uiAcknowledgement": {
+            "state": "observed",
+            "trustedClickToDisabledMs": 142,
+            "disabledObserved": true,
+            "targetMet": true,
+            "clock": "owned-page-performance.now",
+            "scope": "trusted-visible-Stop-click-to-original-button-disabled-DOM-observation; not-paint-or-Worker-termination",
+            "trustedClickObserved": true,
+            "originalButtonRetained": true,
+            "targetMs": 250,
+            "targetComparisonOnly": true,
+            "cleanup": {
+              "disposed": true,
+              "cleanupComplete": true,
+              "failedSteps": []
+            }
+          },
+          "publicCancelResponse": {
+            "state": "not-measured",
+            "reason": "visible-Stop-uses-product-click-handler"
+          },
+          "hardWorkerTermination": {
+            "state": "unknown",
+            "targetMs": 1000,
+            "targetMet": null,
+            "reason": "no-clock-aligned-current-runtime-Worker-termination-observation; terminal-state-and-response-do-not-prove-termination-latency"
+          },
+          "recovery": "succeeded",
+          "scientificDataSHA256": "4aa3a7f4ec0c926c6ab685c0fc81329ba6ce795aeb5d7b154be3cbac912a5352"
+        },
+        "headless": {
+          "cancelled": true,
+          "hostObservedTerminalRoundtripMs": 212,
+          "acknowledgementMs": 212,
+          "acknowledgementMsAlias": "deprecated-alias-of-hostObservedTerminalRoundtripMs",
+          "hostRoundtripClock": "driver-Node-Date.now",
+          "hostRoundtripScope": "before-Playwright-click-or-public-dispatch-through-public-getRun-terminal-poll; includes-driver-actionability-and-polling",
+          "integrationDeadlineMs": 5000,
+          "integrationDeadlineMet": true,
+          "uiAcknowledgement": {
+            "state": "not-applicable",
+            "reason": "minimal-headless-entry-has-no-visible-Stop-control"
+          },
+          "publicCancelResponse": {
+            "state": "observed",
+            "publicDispatchResponseMs": 102,
+            "clock": "owned-page-performance.now",
+            "scope": "public-facade-dispatch-call-through-resolved-response; not-UI-ack-or-Worker-termination"
+          },
+          "hardWorkerTermination": {
+            "state": "unknown",
+            "targetMs": 1000,
+            "targetMet": null,
+            "reason": "no-clock-aligned-current-runtime-Worker-termination-observation; terminal-state-and-response-do-not-prove-termination-latency"
+          },
+          "recovery": "succeeded",
+          "scientificDataSHA256": "4aa3a7f4ec0c926c6ab685c0fc81329ba6ce795aeb5d7b154be3cbac912a5352"
+        }
+      },
+      "crystalBudget": {
+        "state": "not-applicable",
+        "requiredGraphicsBaseline": false,
+        "reason": "observed-WebGL-unavailable; no-crystal-render-or-budget-pass-claimed"
+      }
+    },
+    {
+      "profile": "webkit",
+      "receipt": {
+        "runId": 46693941456,
+        "sourceCommit": "a275de636b85820ffe3af5d2e599858835c300a5",
+        "workflow": "r1-browser-origin.yml",
+        "conclusion": "failure",
+        "artifactId": 15511714810,
+        "archiveSHA256": "25a9877df746f9c1249a7e83e6a80ecb8a8336c758348b29f0ecf90837c3b12f"
+      },
+      "reportSHA256": "bfac92a18db055f1e1ae58a92e036a45596c0022e7b880d6f8b33c299594dffc",
+      "sourcePinsVerified": 19,
+      "state": "succeeded",
+      "productionBinding": {
+        "releaseId": "r1-3a1bede33016-46691840519-1",
+        "releaseSHA256": "183f5abd1d63a88db813e15a74fd2f60efd6afc7d49394249d00abaa42e44b81",
+        "inventorySHA256": "ba3d2343361de2c133264a9438e3af29fd5c8ed8af319904bf019f667309de8c",
+        "moduleInventorySHA256": "cee0654717c59ab6bcd4c6bd62a0e3bc64163e5b429a53ff739e8b7d56deb319",
+        "builds": 1,
+        "r1Enabled": true,
+        "allowLoopbackTestOrigin": false
+      },
+      "failure": null,
+      "checksPassed": 15,
+      "browserVersion": "27.2",
+      "graphics": {
+        "browser": "webkit",
+        "required": false,
+        "available": true
+      },
+      "stop": {
+        "visual": {
+          "cancelled": true,
+          "hostObservedTerminalRoundtripMs": 1064,
+          "acknowledgementMs": 1064,
+          "acknowledgementMsAlias": "deprecated-alias-of-hostObservedTerminalRoundtripMs",
+          "hostRoundtripClock": "driver-Node-Date.now",
+          "hostRoundtripScope": "before-Playwright-click-or-public-dispatch-through-public-getRun-terminal-poll; includes-driver-actionability-and-polling",
+          "integrationDeadlineMs": 5000,
+          "integrationDeadlineMet": true,
+          "uiAcknowledgement": {
+            "state": "observed",
+            "trustedClickToDisabledMs": 245,
+            "disabledObserved": true,
+            "targetMet": true,
+            "clock": "owned-page-performance.now",
+            "scope": "trusted-visible-Stop-click-to-original-button-disabled-DOM-observation; not-paint-or-Worker-termination",
+            "trustedClickObserved": true,
+            "originalButtonRetained": true,
+            "targetMs": 250,
+            "targetComparisonOnly": true,
+            "cleanup": {
+              "disposed": true,
+              "cleanupComplete": true,
+              "failedSteps": []
+            }
+          },
+          "publicCancelResponse": {
+            "state": "not-measured",
+            "reason": "visible-Stop-uses-product-click-handler"
+          },
+          "hardWorkerTermination": {
+            "state": "unknown",
+            "targetMs": 1000,
+            "targetMet": null,
+            "reason": "no-clock-aligned-current-runtime-Worker-termination-observation; terminal-state-and-response-do-not-prove-termination-latency"
+          },
+          "recovery": "succeeded",
+          "scientificDataSHA256": "4aa3a7f4ec0c926c6ab685c0fc81329ba6ce795aeb5d7b154be3cbac912a5352"
+        },
+        "headless": {
+          "cancelled": true,
+          "hostObservedTerminalRoundtripMs": 208,
+          "acknowledgementMs": 208,
+          "acknowledgementMsAlias": "deprecated-alias-of-hostObservedTerminalRoundtripMs",
+          "hostRoundtripClock": "driver-Node-Date.now",
+          "hostRoundtripScope": "before-Playwright-click-or-public-dispatch-through-public-getRun-terminal-poll; includes-driver-actionability-and-polling",
+          "integrationDeadlineMs": 5000,
+          "integrationDeadlineMet": true,
+          "uiAcknowledgement": {
+            "state": "not-applicable",
+            "reason": "minimal-headless-entry-has-no-visible-Stop-control"
+          },
+          "publicCancelResponse": {
+            "state": "observed",
+            "publicDispatchResponseMs": 102,
+            "clock": "owned-page-performance.now",
+            "scope": "public-facade-dispatch-call-through-resolved-response; not-UI-ack-or-Worker-termination"
+          },
+          "hardWorkerTermination": {
+            "state": "unknown",
+            "targetMs": 1000,
+            "targetMet": null,
+            "reason": "no-clock-aligned-current-runtime-Worker-termination-observation; terminal-state-and-response-do-not-prove-termination-latency"
+          },
+          "recovery": "succeeded",
+          "scientificDataSHA256": "4aa3a7f4ec0c926c6ab685c0fc81329ba6ce795aeb5d7b154be3cbac912a5352"
+        }
+      },
+      "crystalBudget": {
+        "state": "passed",
+        "requiredGraphicsBaseline": false,
+        "targetBytes": 3145728,
+        "withinTarget": true
+      },
+      "oneCrystal": {
+        "code": {
+          "files": 26,
+          "bytes": 8411694,
+          "gzipLevel9Bytes": 2000234
+        },
+        "budget": {
+          "targetBytes": 3145728,
+          "desktopReferenceTargetBytes": 6291456,
+          "scope": "plain-literal-tutorial-plus-one-actually-rendered-crystal; unique-JS-Worker-WASM-CSS-gzip-level9",
+          "withinTarget": true,
+          "policy": "original-three-mib-target; no-R0-exception"
+        }
+      }
+    },
+    {
+      "profile": "desktop-20mbps-100ms",
+      "receipt": {
+        "runId": 46693941456,
+        "sourceCommit": "a275de636b85820ffe3af5d2e599858835c300a5",
+        "workflow": "r1-browser-origin.yml",
+        "conclusion": "failure",
+        "artifactId": 15512089477,
+        "archiveSHA256": "a815289401f74df686680b2e401a425c9e72ba5ec66e66c35bf67b3a0c950a0f"
+      },
+      "reportSHA256": "c60ab6a4b86a1ea1bcc6bb199a96d00c05df9162377bcff464c0cd56b3276708",
+      "sourcePinsVerified": 19,
+      "state": "failed",
+      "productionBinding": {
+        "releaseId": "r1-3a1bede33016-46691840519-1",
+        "releaseSHA256": "183f5abd1d63a88db813e15a74fd2f60efd6afc7d49394249d00abaa42e44b81",
+        "inventorySHA256": "ba3d2343361de2c133264a9438e3af29fd5c8ed8af319904bf019f667309de8c",
+        "moduleInventorySHA256": "cee0654717c59ab6bcd4c6bd62a0e3bc64163e5b429a53ff739e8b7d56deb319",
+        "builds": 1,
+        "r1Enabled": true,
+        "allowLoopbackTestOrigin": false
+      },
+      "failure": {
+        "phase": "actual-initial-network-rule-coverage",
+        "code": "R1_NETWORK_APPLIED_RULE_RECEIPT_MISSING"
+      },
+      "checksPassed": 3,
+      "networkSimulation": [
+        {
+          "page": "visual",
+          "targets": [
+            {
+              "type": "page",
+              "configured": true,
+              "cacheDisabled": true,
+              "requests": 48,
+              "appliedRuleRequests": 48,
+              "extraInfoNotObservedRequests": 0,
+              "appliedIdAbsentRequests": 0,
+              "mismatchedRuleRequests": 0,
+              "missingRuleRequests": 0
+            },
+            {
+              "type": "worker",
+              "path": "assets/standalone.worker-0SB_l8tS.js",
+              "configured": true,
+              "cacheDisabled": true,
+              "pausedBeforeConfiguration": true,
+              "resumedAfterConfiguration": true,
+              "requests": 0,
+              "appliedRuleRequests": 0,
+              "extraInfoNotObservedRequests": 0,
+              "appliedIdAbsentRequests": 0,
+              "mismatchedRuleRequests": 0,
+              "missingRuleRequests": 0
+            },
+            {
+              "type": "worker",
+              "path": "assets/r1-runtime.worker-CL_ZLg51.js",
+              "configured": true,
+              "cacheDisabled": true,
+              "pausedBeforeConfiguration": true,
+              "resumedAfterConfiguration": true,
+              "requests": 1,
+              "appliedRuleRequests": 0,
+              "extraInfoNotObservedRequests": 1,
+              "appliedIdAbsentRequests": 0,
+              "mismatchedRuleRequests": 0,
+              "missingRuleRequests": 1
+            },
+            {
+              "type": "worker",
+              "path": "assets/standalone.worker-0SB_l8tS.js",
+              "configured": true,
+              "cacheDisabled": true,
+              "pausedBeforeConfiguration": true,
+              "resumedAfterConfiguration": true,
+              "requests": 0,
+              "appliedRuleRequests": 0,
+              "extraInfoNotObservedRequests": 0,
+              "appliedIdAbsentRequests": 0,
+              "mismatchedRuleRequests": 0,
+              "missingRuleRequests": 0
+            }
+          ],
+          "crossTargetRequestIdCorrelations": [
+            {
+              "requestIdSHA256": "3585261986873b91944b68afcb0bdf9fb8c5f67ce453b1629819537e6da92abd",
+              "knownPathsAgree": true,
+              "allMembersHaveRequestPath": false,
+              "memberCount": 2,
+              "membersTruncated": false,
+              "members": [
+                {
+                  "targetIndex": 0,
+                  "requestWillBeSentObserved": false,
+                  "extraInfoObserved": true,
+                  "appliedIdPresent": true,
+                  "ruleEvidence": "matched"
+                },
+                {
+                  "targetIndex": 2,
+                  "path": "assets/emscripten-module-uFzwHH0Y.wasm",
+                  "requestWillBeSentObserved": true,
+                  "extraInfoObserved": false,
+                  "appliedIdPresent": false,
+                  "ruleEvidence": "extra-info-not-observed"
+                }
+              ]
+            }
+          ],
+          "state": "pending-actual-coverage"
+        },
+        {
+          "page": "headless",
+          "targets": null,
+          "crossTargetRequestIdCorrelations": null,
+          "state": "pending-actual-coverage"
+        }
+      ],
+      "readiness": {
+        "visual": {
+          "shellEditableMs": 2242.1043749999953,
+          "observation": "visible-editable-source-textarea-after-console-heading; host-observed-upper-bound",
+          "compilerReadyUpperBoundMs": 3991.5741029999917,
+          "guestRuntimeReadyUpperBoundMs": 5072.577477999992,
+          "firstDatasetReadyUpperBoundMs": 8150.111896999995,
+          "limitations": "Public validation, terminal success and inspected data bound readiness; exact compiler/VM/dataset initialization instants are not exposed by these facade observations."
+        }
+      }
+    },
+    {
+      "profile": "simple-5mbps",
+      "receipt": {
+        "runId": 46693941456,
+        "sourceCommit": "a275de636b85820ffe3af5d2e599858835c300a5",
+        "workflow": "r1-browser-origin.yml",
+        "conclusion": "failure",
+        "artifactId": 15511639159,
+        "archiveSHA256": "8c86e12eb5af7faa79b0d2682c07a870e01244dd7a2e0a652e8fdfd10c53b300"
+      },
+      "reportSHA256": "f05edcd6e83e9f397a676bbd031acfe08b39081cfee54f1752116c69d5515448",
+      "sourcePinsVerified": 19,
+      "state": "failed",
+      "productionBinding": {
+        "releaseId": "r1-3a1bede33016-46691840519-1",
+        "releaseSHA256": "183f5abd1d63a88db813e15a74fd2f60efd6afc7d49394249d00abaa42e44b81",
+        "inventorySHA256": "ba3d2343361de2c133264a9438e3af29fd5c8ed8af319904bf019f667309de8c",
+        "moduleInventorySHA256": "cee0654717c59ab6bcd4c6bd62a0e3bc64163e5b429a53ff739e8b7d56deb319",
+        "builds": 1,
+        "r1Enabled": true,
+        "allowLoopbackTestOrigin": false
+      },
+      "failure": {
+        "phase": "actual-initial-network-rule-coverage",
+        "code": "R1_NETWORK_APPLIED_RULE_RECEIPT_MISSING"
+      },
+      "checksPassed": 3,
+      "networkSimulation": [
+        {
+          "page": "visual",
+          "targets": [
+            {
+              "type": "page",
+              "configured": true,
+              "cacheDisabled": true,
+              "requests": 48,
+              "appliedRuleRequests": 48,
+              "extraInfoNotObservedRequests": 0,
+              "appliedIdAbsentRequests": 0,
+              "mismatchedRuleRequests": 0,
+              "missingRuleRequests": 0
+            },
+            {
+              "type": "worker",
+              "path": "assets/standalone.worker-0SB_l8tS.js",
+              "configured": true,
+              "cacheDisabled": true,
+              "pausedBeforeConfiguration": true,
+              "resumedAfterConfiguration": true,
+              "requests": 0,
+              "appliedRuleRequests": 0,
+              "extraInfoNotObservedRequests": 0,
+              "appliedIdAbsentRequests": 0,
+              "mismatchedRuleRequests": 0,
+              "missingRuleRequests": 0
+            },
+            {
+              "type": "worker",
+              "path": "assets/r1-runtime.worker-CL_ZLg51.js",
+              "configured": true,
+              "cacheDisabled": true,
+              "pausedBeforeConfiguration": true,
+              "resumedAfterConfiguration": true,
+              "requests": 1,
+              "appliedRuleRequests": 0,
+              "extraInfoNotObservedRequests": 1,
+              "appliedIdAbsentRequests": 0,
+              "mismatchedRuleRequests": 0,
+              "missingRuleRequests": 1
+            },
+            {
+              "type": "worker",
+              "path": "assets/standalone.worker-0SB_l8tS.js",
+              "configured": true,
+              "cacheDisabled": true,
+              "pausedBeforeConfiguration": true,
+              "resumedAfterConfiguration": true,
+              "requests": 0,
+              "appliedRuleRequests": 0,
+              "extraInfoNotObservedRequests": 0,
+              "appliedIdAbsentRequests": 0,
+              "mismatchedRuleRequests": 0,
+              "missingRuleRequests": 0
+            }
+          ],
+          "crossTargetRequestIdCorrelations": [
+            {
+              "requestIdSHA256": "98cf2b7711881ce0447f2d20d694c770c0aa47bb1e600579352f2fd356aea8e3",
+              "knownPathsAgree": true,
+              "allMembersHaveRequestPath": false,
+              "memberCount": 2,
+              "membersTruncated": false,
+              "members": [
+                {
+                  "targetIndex": 0,
+                  "requestWillBeSentObserved": false,
+                  "extraInfoObserved": true,
+                  "appliedIdPresent": true,
+                  "ruleEvidence": "matched"
+                },
+                {
+                  "targetIndex": 2,
+                  "path": "assets/emscripten-module-uFzwHH0Y.wasm",
+                  "requestWillBeSentObserved": true,
+                  "extraInfoObserved": false,
+                  "appliedIdPresent": false,
+                  "ruleEvidence": "extra-info-not-observed"
+                }
+              ]
+            }
+          ],
+          "state": "pending-actual-coverage"
+        },
+        {
+          "page": "headless",
+          "targets": null,
+          "crossTargetRequestIdCorrelations": null,
+          "state": "pending-actual-coverage"
+        }
+      ],
+      "readiness": {
+        "visual": {
+          "shellEditableMs": 2348.713603999997,
+          "observation": "visible-editable-source-textarea-after-console-heading; host-observed-upper-bound",
+          "compilerReadyUpperBoundMs": 5182.660455999998,
+          "guestRuntimeReadyUpperBoundMs": 6504.324358999998,
+          "firstDatasetReadyUpperBoundMs": 9593.765101999998,
+          "limitations": "Public validation, terminal success and inspected data bound readiness; exact compiler/VM/dataset initialization instants are not exposed by these facade observations."
+        }
+      }
+    }
+  ],
+  "limitations": [
+    "Overall workflow failed on2network jobs; all3 fullR1 base engines15groups passed onsource158.",
+    "DOMack250ms comparisons passed onthese3runs, notpercentile/physicalhardware qualification; hardWorkerterminationtiming1000ms unmeasured.",
+    "Missing localWorkerExtraInfo preserved; exactrequestID receives matching configuredparentrule on actualownedrootsession. Narrow observed-case repair pending.",
+    "No CD054/R2/scientific/finalcampaign acceptance."
+  ]
+}
