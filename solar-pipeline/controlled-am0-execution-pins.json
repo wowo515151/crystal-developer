@@ -1,0 +1,111 @@
+{
+  "schema": 1,
+  "id": "controlled-am0-execution-v1",
+  "state": "source-preparation-default-inspection-execution-profile-unreviewed",
+  "source": {
+    "commit": "e3fdb6d4bb2a3bc1622f4c133e088d660f0c3c26",
+    "moduleBytes": 9792,
+    "moduleSHA256": "2fe1ef263250a22048be8f0ee86fc4c1ae903cce84b062390a56aec7637a4de8",
+    "noticeBytes": 1167,
+    "noticeSHA256": "7e8f24f9b40be59291c7d82819edb8e93fb344f1d53997880e7db80bbc4f5d89",
+    "functionASTSHA256": "cf2c2bbd0626d196e095f14bebe7faca788a86ee51dede0e827e59a50968edb8",
+    "freeGlobalsSHA256": "ed0f59a56be4a95f951e63de7eb19e91e4a0c51e9a0ab6c715bb0de8695ace4e",
+    "freeGlobals": [
+      "__file__",
+      "constants",
+      "interp1d",
+      "len",
+      "np",
+      "os",
+      "plt",
+      "range",
+      "simpson",
+      "str"
+    ],
+    "license": "MIT-code-only-not-bundled-data"
+  },
+  "wheels": [
+    {
+      "name": "numpy",
+      "version": "2.2.6",
+      "metadataSHA256": "c8f5ba0488e6785eb676ff66a43bbb810e511e0cfe8a018bb021c89c7f74f25c",
+      "filename": "numpy-2.2.6-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "url": "https://files.pythonhosted.org/packages/8c/3d/1e1db36cfd41f895d266b103df00ca5b3cbe965184df824dec5c08c6b803/numpy-2.2.6-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "bytes": 16527618,
+      "sha256": "fd83c01228a688733f1ded5201c678f0c53ecc1006ffbc404db9f7a899ac6249",
+      "licenseTextSHA256": "cce2226368428472ef560fec51ebd5443101d45766ccef5ddf950463b9a6707d"
+    },
+    {
+      "name": "scipy",
+      "version": "1.15.3",
+      "metadataSHA256": "952ee2f6cf47b68d4e27d5ab8aba8bae835c9742b8c4200ea1f0be01d1adf47a",
+      "filename": "scipy-1.15.3-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "url": "https://files.pythonhosted.org/packages/0b/1f/03f52c282437a168ee2c7c14a1a0d0781a9a4a8962d84ac05c06b4c5b555/scipy-1.15.3-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "bytes": 37309455,
+      "sha256": "271e3713e645149ea5ea3e97b57fdab61ce61333f97cfae392c28ba786f9bb49",
+      "licenseTextSHA256": "77533cc10994ae19ce0be3fde08cecaba259c7e8f3bac0a8365afe64e6d43e80"
+    }
+  ],
+  "illumination": {
+    "url": "https://lasp.colorado.edu/lisird/latis/dap/tsis1_hsrs_binned_fs.csv",
+    "bytes": 10305808,
+    "sha256": "e63693db630363c0263847154a6aec4c3828d94ac13605dab27949de58f19bc1",
+    "rows": 199885,
+    "headerSHA256": "3ce6f3b7f2e0272085c115f659fc466b397b7b20ae898b103e9394b4c5eb42ad",
+    "columns": [
+      "wavelength (nm)",
+      "irradiance (W/m^2/nm)",
+      "uncertainty (W/m^2/nm)"
+    ],
+    "rights": {
+      "landingURL": "https://lasp.colorado.edu/lisird/data/tsis1_hsrs_binned_fs",
+      "publisherLicense": "CC-BY-4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Coddington et al. (2023), doi:10.1029/2022EA002637; TSIS-1 HSRS Full Spectrum Extension v2, LASP/LISIRD",
+      "rightsReview": "Official dataset Overview and Acknowledgments identify CC BY 4.0; the UI API-details panel identifies this exact CSV endpoint. Preserve supplied notices, attribution, license and modifications; unknown wire text requires review. No NLR/G173 rights are transferred."
+    }
+  },
+  "cases": {
+    "temperatureK": 300,
+    "thicknessM": [
+      5e-07,
+      2e-06
+    ],
+    "fundamentalGapEV": 1,
+    "directAllowedGapEV": [
+      1,
+      1.2
+    ],
+    "absorptionInverseM": 1000000,
+    "energyGrid": {
+      "count": 4000,
+      "firstEV": 0.005,
+      "stepEV": 0.005,
+      "lastEV": 20
+    },
+    "inverseCentimetres": false,
+    "cutOffBelowDirectAllowedGap": true,
+    "plot": false,
+    "expectedOutputScale": null,
+    "interpretation": "four-synthetic-constant-absorption-controlled-AM0-diagnostics-no-material-accuracy-or-stock-G173-parity"
+  },
+  "executionProfile": null,
+  "bounds": {
+    "wheelFiles": 8192,
+    "wheelUncompressedBytes": 536870912,
+    "memberBytes": 134217728,
+    "metadataBytes": 1048576,
+    "noticeBytes": 2097152,
+    "reportBytes": 262144,
+    "childSeconds": 180,
+    "childCPUSeconds": 120,
+    "childMemoryBytes": 2147483648
+  },
+  "scope": {
+    "algorithm": "exact-unchanged-slme-FunctionDef-with-future-annotations",
+    "install": "two-verified-root-layout-wheels-only-no-pip-index-dependencies-scripts-pth-data",
+    "admission": false,
+    "publishedCaseValidation": false,
+    "defaultPhase": "inspect"
+  }
+}
