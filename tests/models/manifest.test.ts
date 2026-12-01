@@ -1,4 +1,5 @@
-import { decode, metricUnits, modelLimits, parseManifest, STATIC_TREATMENT, staticMetrics } from '../../packages/models/src/manifest.ts';
+import { canonical, decode, metricUnits, modelLimits, parseManifest, STATIC_TREATMENT, staticMetrics } from '../../packages/models/src/manifest.ts';
+import { modelContent } from '../../packages/models/src/admission.ts';
 import { assert, clone, fixture, makeStaticFixture, rejects, type Observe } from './fixtures.ts';
 import type { HashText } from '../../packages/models/src/admission.ts';
 export async function runManifestChecks(hash: HashText, test: Observe) {
@@ -10,6 +11,38 @@ export async function runManifestChecks(hash: HashText, test: Observe) {
   await test('zero normalization scale and missing-value imputation are rejected', async () => { const bad = clone(f.manifest); bad.features.scales[0] = 0; await rejects(() => parseManifest(bad)); (bad.features as unknown as Record<string, unknown>).missing = 'mean'; await rejects(() => parseManifest(bad)); });
   await test('feature dimensions ordering duplicates and condition units are bounded', async () => { for (const mode of ['dimension', 'duplicate', 'unit']) { const bad = clone(f.manifest); if (mode === 'dimension') bad.features.means.pop(); if (mode === 'duplicate') bad.features.specs[1].id = bad.features.specs[0].id; if (mode === 'unit') bad.features.specs[1].unit = 'degC'; await rejects(() => parseManifest(bad)); } });
   await test('composition models cannot claim geometry-sensitive feature certainty', async () => { const bad = clone(f.manifest); bad.domain.geometry = ['dft_relaxed']; await rejects(() => parseManifest(bad)); bad.domain.geometry = ['not_used']; bad.features.specs[0] = { id: 'volume', kind: 'cell_volume', unit: 'angstrom^3' }; await rejects(() => parseManifest(bad)); });
+  await test('optional composition constraints preserve absent domain semantics and require a closed bounded explicit profile', () => {
+    const legacy = parseManifest(f.manifest); assert(!Object.hasOwn(legacy.domain, 'compositionConstraints') && canonical(legacy) === canonical(f.manifest));
+    const constrained = clone(f.manifest); constrained.domain.elements = ['O', 'Al', 'Si', 'Ti'];
+    constrained.domain.compositionConstraints = { requiredElements: ['O'], minimumElements: 2, maximumElements: 3 };
+    const parsed = parseManifest(constrained); assert(Object.isFrozen(parsed.domain.compositionConstraints) && parsed.domain.compositionConstraints!.requiredElements[0] === 'O' && parsed.domain.compositionConstraints!.maximumElements === 3);
+    constrained.domain.compositionConstraints = { requiredElements: [], minimumElements: 1, maximumElements: 4 };
+    assert(parseManifest(constrained).domain.compositionConstraints!.requiredElements.length === 0);
+  });
+  await test('invalid composition constraint fields subsets duplicates and cardinalities cannot silently widen the domain', async () => {
+    for (const constraints of [null, {}, { requiredElements: ['O'], minimumElements: 2 },
+      { requiredElements: ['O', 'O'], minimumElements: 2, maximumElements: 3 },
+      { requiredElements: ['Na'], minimumElements: 2, maximumElements: 3 },
+      { requiredElements: ['O', 'Al', 'Si'], minimumElements: 2, maximumElements: 3 },
+      { requiredElements: ['O'], minimumElements: 0, maximumElements: 3 },
+      { requiredElements: ['O'], minimumElements: 1.5, maximumElements: 3 },
+      { requiredElements: ['O'], minimumElements: 3, maximumElements: 2 },
+      { requiredElements: ['O'], minimumElements: 2, maximumElements: 5 },
+      { requiredElements: ['O'], minimumElements: '2', maximumElements: 3 },
+      { requiredElements: ['O'], minimumElements: 2, maximumElements: false },
+      { requiredElements: ['O'], minimumElements: 2, maximumElements: 3, allowMissing: true }]) {
+      const bad = clone(f.manifest); bad.domain.elements = ['O', 'Al', 'Si', 'Ti'];
+      (bad.domain as unknown as Record<string, unknown>).compositionConstraints = constraints;
+      await rejects(() => parseManifest(bad));
+    }
+  });
+  await test('changed composition constraints change exact content and cannot reuse existing approval or receipt pins', async () => {
+    const bound = await fixture(hash, m => { m.domain.compositionConstraints = { requiredElements: ['Cs'], minimumElements: 2, maximumElements: 2 }; });
+    await bound.admit();
+    const changed = clone(bound.manifest); changed.domain.compositionConstraints!.minimumElements = 1;
+    assert(await hash(canonical(modelContent(changed))) !== bound.receipt.modelContentSHA256);
+    await rejects(() => bound.authority.admit(JSON.stringify(changed), bound.coefficientText, bound.receiptText), 'MODEL_NOT_ADMITTED');
+  });
   await test('unsupported geometry status and unresolved fixed context reject', async () => { const bad = clone(f.manifest); (bad.domain.geometry as string[])[0] = 'relaxed'; await rejects(() => parseManifest(bad)); bad.domain.geometry = ['not_used']; bad.domain.context.form = 'unknown'; await rejects(() => parseManifest(bad)); });
   await test('model output unit and finite physical bounds reject incompatible values', async () => { const bad = clone(f.manifest); bad.outputs[0].unit = 'g/cm3'; await rejects(() => parseManifest(bad)); bad.outputs[0].unit = 'kg/m3'; bad.outputs[0].bounds.min = -1; await rejects(() => parseManifest(bad)); });
   await test('partition identity reuse rejects', async () => { const bad = clone(f.manifest); bad.training.split.partitions.evaluation.sha256 = bad.training.split.partitions.training.sha256; await rejects(() => parseManifest(bad)); });

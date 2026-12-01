@@ -47,10 +47,11 @@ export function interval(value: unknown): asserts value is Interval { const data
 export type Feature = { id: string; kind: 'element_mean' | 'element_min' | 'element_max'; field: string; unit: string } | { id: string; kind: 'condition'; field: Condition; unit: string } | { id: string; kind: 'cell_volume'; unit: 'angstrom^3' };
 export interface Features { id: string; version: string; sha256: string; tableSHA256: string | null; specs: Feature[]; means: number[]; scales: number[]; missing: 'abstain' }
 export interface ModelOutput { id: string; metric: Metric; unit: string; target: string; methodId: string; methodVersion: string; bounds: Interval; uncertainty: { kind: 'unknown'; reasons: string[] } | { kind: 'empirical-interval'; minus: number; plus: number; calibrationSHA256: string; coverage: number; scope: 'held-out-marginal' } }
+export interface CompositionConstraints { requiredElements: string[]; minimumElements: number; maximumElements: number }
 export interface ModelManifest {
   schemaVersion: 1; id: string; version: string; format: 'affine-f64-v1'; purpose: 'synthetic-fixture' | 'candidate-prediction';
   coefficients: { sha256: string; bytes: number }; features: Features;
-  domain: { elements: string[]; prototypeIds: string[]; subject: 'composition' | 'structure'; geometry: Geometry[]; conditionBounds: Partial<Record<Condition, Interval>>; context: Partial<Record<ContextKey, string>>; featureBounds: Interval[]; limitation: string };
+  domain: { elements: string[]; compositionConstraints?: CompositionConstraints; prototypeIds: string[]; subject: 'composition' | 'structure'; geometry: Geometry[]; conditionBounds: Partial<Record<Condition, Interval>>; context: Partial<Record<ContextKey, string>>; featureBounds: Interval[]; limitation: string };
   outputs: ModelOutput[];
   training: { datasets: { id: string; version: string; sha256: string; targetKind: 'computed-method-specific' | 'experimental-source-qualified' | 'synthetic-fixture'; rightsSHA256: string }[];
     split: { sha256: string; grouping: ['chemistry', 'prototype', 'near-duplicate']; partitions: { training: { sha256: string; count: number }; selection: { sha256: string; count: number }; calibration: { sha256: string; count: number }; evaluation: { sha256: string; count: number } } } };
@@ -67,7 +68,16 @@ export function parseManifest(raw: unknown): Readonly<ModelManifest> {
     if (f.kind === 'cell_volume') { if (f.field !== undefined || f.unit !== 'angstrom^3') reject('feature.cellVolume'); } else { txt(f.field, 'feature.field'); if (f.kind === 'condition') member(f.field, conditions, 'feature.condition'); else if (features.tableSHA256 === null) reject('feature.table'); }
   }
   for (const name of ['means', 'scales'] as const) { arr(features[name], features.specs.length, features.specs.length); for (const value of features[name]) { finite(value); if (name === 'scales' && value <= 0) reject('features.scale'); } }
-  const domain = obj(data.domain, ['elements', 'prototypeIds', 'subject', 'geometry', 'conditionBounds', 'context', 'featureBounds', 'limitation']); uniqueTexts(domain.elements, 118); if (!(domain.elements as string[]).length || (domain.elements as string[]).some(e => !/^[A-Z][a-z]?$/.test(e))) reject('domain.elements'); uniqueTexts(domain.prototypeIds, 64); member(domain.subject, ['composition', 'structure'], 'domain.subject'); uniqueTexts(domain.geometry, 5); if (!(domain.geometry as string[]).length) reject('domain.geometry'); for (const g of domain.geometry as string[]) member(g, ['not_used', 'hypothetical_unrelaxed', 'model_relaxed', 'dft_relaxed', 'experimental'], 'domain.geometry'); txt(domain.limitation, 'domain.limitation', 2048);
+  const domain = obj(data.domain, ['elements', 'compositionConstraints', 'prototypeIds', 'subject', 'geometry', 'conditionBounds', 'context', 'featureBounds', 'limitation'], ['compositionConstraints']); uniqueTexts(domain.elements, 118); if (!(domain.elements as string[]).length || (domain.elements as string[]).some(e => !/^[A-Z][a-z]?$/.test(e))) reject('domain.elements'); uniqueTexts(domain.prototypeIds, 64); member(domain.subject, ['composition', 'structure'], 'domain.subject'); uniqueTexts(domain.geometry, 5); if (!(domain.geometry as string[]).length) reject('domain.geometry'); for (const g of domain.geometry as string[]) member(g, ['not_used', 'hypothetical_unrelaxed', 'model_relaxed', 'dft_relaxed', 'experimental'], 'domain.geometry'); txt(domain.limitation, 'domain.limitation', 2048);
+  if (Object.hasOwn(domain, 'compositionConstraints')) {
+    const constraints = obj(domain.compositionConstraints, ['requiredElements', 'minimumElements', 'maximumElements']);
+    uniqueTexts(constraints.requiredElements, (domain.elements as string[]).length);
+    integer(constraints.minimumElements, 1, (domain.elements as string[]).length);
+    integer(constraints.maximumElements, 1, (domain.elements as string[]).length);
+    if ((constraints.requiredElements as string[]).some(element => !(domain.elements as string[]).includes(element))
+        || (constraints.requiredElements as string[]).length > constraints.minimumElements
+        || constraints.minimumElements > constraints.maximumElements) reject('domain.compositionConstraints');
+  }
   if (domain.subject === 'composition' && ((domain.geometry as string[]).some(g => g !== 'not_used') || features.specs.some(f => (f as Feature).kind === 'cell_volume'))) reject('domain.compositionGeometry');
   const bounds = obj(domain.conditionBounds, conditions, conditions); for (const value of Object.values(bounds)) interval(value); arr(domain.featureBounds, features.specs.length, features.specs.length); for (const value of domain.featureBounds) interval(value);
   const context = obj(domain.context, contextKeys, contextKeys); for (const [key, value] of Object.entries(context)) { txt(value, 'context', 256); if (['unknown', 'unspecified', 'unresolved'].includes(value.toLowerCase())) reject('context.unknown'); if (key === 'spectrumSHA256') digest(value); }

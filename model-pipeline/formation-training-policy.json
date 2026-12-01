@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "id": "oxide-static-formation-ridge-preparation",
+  "version": "1.0.0",
+  "state": "synthetic-primitives-only; no real training or admission",
+  "source": {"id": "jarvis-dft-6815699-v11", "archiveSHA256": "f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5", "field": "formation_energy_peratom", "method": "OptB88vdW", "unit": "eV/atom", "thermodynamicTreatment": "static-electronic-calculation-no-temperature-model"},
+  "elements": ["O", "Al", "Si", "Mg", "Ca", "Sr", "Ba", "Ti", "Zr", "Zn", "Ga", "In", "Sn"],
+  "domain": {"requiredElement": "O", "minimumElements": 2, "maximumElements": 3, "maximumCountSum": 10000},
+  "featureGrid": ["fractions", "fractions-and-presence"],
+  "lambdaGrid": [0.01, 0.1, 1.0, 10.0],
+  "objective": "sum(w*(y-intercept-z*beta)^2)/sum(w)+lambda*sum(beta^2); unpenalized intercept",
+  "weights": "each exact reduced composition totals one across all its polymorph observations",
+  "preprocessing": "training-only weighted population means/scales; exact zero variance uses scale one",
+  "selection": "selection-only penalized MAE; unavailable composition penalty 2 eV/atom; fixed grid order breaks ties; no refit",
+  "calibration": {"alphaNumerator": 1, "alphaDenominator": 10, "unit": "maximum absolute residual per available composition", "rank": "ceil((m+1)*(1-alpha)); reject rank greater than m", "interpretation": "empirical supported-composition intervals; no exchangeability or distribution-free guarantee under chemistry/prototype shift"},
+  "minimumCompositions": {"training": 200, "selection": 50, "calibration": 50, "evaluation": 50},
+  "engineeringCriteria": {"minimumAvailability": 0.8, "minimumRelativeImprovement": 0.1, "maximumMAE": 0.5, "maximumIntervalHalfWidth": 1.0, "minimumIntervalCoverage": 0.8, "rankingMargin": 1.0, "minimumRankingPairs": 20, "minimumRankingAccuracy": 0.8, "unavailablePenalty": 2.0},
+  "predictionBounds": {"minimum": -10.0, "maximum": 10.0},
+  "bounds": {"rows": 20000, "features": 26, "fitWork": 20000000, "absoluteNumericInput": 1e100, "minimumWeight": 1e-12, "maximumWeight": 1e6, "minimumRelativePivot": 1e-12, "maximumRelativeResidual": 1e-10, "rankingCompositions": 256, "rankingPairs": 20000, "coefficientBytes": 65536, "metadataBytes": 131072},
+  "decision": "Profile-specific coarse-screening engineering choices, not universal human requirements. If label-blind survey populations are insufficient, document and review a pre-fit profile revision; do not search seeds, labels or evaluation outcomes to pass.",
+  "scope": "no dataset reader, acquisition, workflow, real-label fit, trained model, native contract change, scientific admission or CD-055/CD-057 acceptance"
+}

@@ -1,4 +1,5 @@
 import type { CompositionContracts } from '../../packages/core/src/composition.ts';
+import { normalizeComposition } from '../../packages/core/src/composition.ts';
 import type { StructureContracts } from '../../packages/core/src/structures.ts';
 import type { RationalArithmetic } from '../../packages/core/src/rational.ts';
 import { prepareHypotheticalFeatures, featuresData } from '../../packages/models/src/features.ts';
@@ -38,4 +39,36 @@ export async function runFeatureChecks(hash: HashText, services: NativeFeatureSe
   await test('native static composition features contain no invented temperature and retain static scope warning', async () => { const vector = await prepareStatic(staticCandidate()); assert(vector.status === 'prepared' && vector.context.thermodynamicTreatment === STATIC_TREATMENT && !Object.hasOwn(vector.conditions, 'temperatureK') && vector.warnings.includes('STATIC_COMPUTED_TARGET_NO_TEMPERATURE_TRANSFER') && featuresData(staticModel, vector).values.length === 1 && featuresData(staticModel, vector).values[0] === 1); });
   await test('zero kelvin finite temperature and other unbound numeric query conditions abstain', async () => { for (const temperatureK of [0, 300]) { const result = await prepareStatic({ ...staticCandidate(), conditions: { temperatureK } }); assert(result.status === 'abstained' && result.reasons[0] === 'STATIC_TEMPERATURE_UNSUPPORTED'); } const pressure = await prepareStatic({ ...staticCandidate(), conditions: { pressurePa: 0 } }); assert(pressure.status === 'abstained' && pressure.reasons[0] === 'CONDITION_UNDECLARED'); const extra = await prepare({ ...candidate(), conditions: { ...candidate().conditions, biasV: 0 } }); assert(extra.status === 'abstained' && extra.reasons[0] === 'CONDITION_UNDECLARED'); });
   await test('static context must match exactly and cannot be attached to a temperature dependent query', async () => { const input = staticCandidate(), { thermodynamicTreatment, ...missing } = input.context; assert(thermodynamicTreatment === STATIC_TREATMENT); for (const context of [missing, { ...input.context, thermodynamicTreatment: 'other-static-treatment' }, { ...input.context, direction: 'unbound-axis' }]) { const result = await prepareStatic({ ...input, context }); assert(result.status === 'abstained'); } const ordinary = await prepare({ ...candidate(), context: { ...candidate().context, thermodynamicTreatment: STATIC_TREATMENT } }); assert(ordinary.status === 'abstained' && ordinary.reasons[0] === 'CONTEXT_UNDECLARED'); });
+  const constrained = await fixture(hash, (m, _r, c, t) => {
+    makeStaticFixture(m, c); m.domain.elements = ['O', 'Al', 'Si', 'Ti'];
+    m.domain.compositionConstraints = { requiredElements: ['O'], minimumElements: 2, maximumElements: 3 };
+    m.domain.featureBounds[0] = { min: 2, max: 8 };
+    t.elements = [{ element: 'O', values: [2] }, { element: 'Al', values: [6] }, { element: 'Si', values: [4] }, { element: 'Ti', values: [8] }];
+  }), constrainedModel = await constrained.admit(), constrainedTable = await constrained.authority.admitTable(constrained.tableText);
+  const oxide = () => { const raw = staticCandidate(); raw.composition.elements = [{ element: 'O', amount: '1' }, { element: 'Al', amount: '1' }]; raw.composition.formulaLabel = 'Synthetic oxygen domain fixture'; return raw; };
+  const prepareOxide = (input: unknown) => prepareHypotheticalFeatures(constrainedModel, input, { contracts: services.contracts, arithmetic: services.createArithmetic() }, constrainedTable);
+  await test('required positive oxygen and binary ternary cardinality use actual composition rather than formula labels', async () => {
+    assert((await prepareOxide(oxide())).status === 'prepared');
+    const ternary = oxide(); ternary.composition.elements.push({ element: 'Si', amount: '1' }); assert((await prepareOxide(ternary)).status === 'prepared');
+    const missing = oxide(); missing.composition.elements[0].element = 'Si'; const absent = await prepareOxide(missing); assert(absent.status === 'abstained' && absent.reasons[0] === 'COMPOSITION_REQUIRED_ELEMENT_MISSING');
+    const unary = oxide(); unary.composition.elements.pop(); const one = await prepareOxide(unary); assert(one.status === 'abstained' && one.reasons[0] === 'COMPOSITION_CARDINALITY_OUT_OF_DOMAIN');
+    const quaternary = oxide(); quaternary.composition.elements.push({ element: 'Si', amount: '1' }, { element: 'Ti', amount: '1' }); const four = await prepareOxide(quaternary); assert(four.status === 'abstained' && four.reasons[0] === 'COMPOSITION_CARDINALITY_OUT_OF_DOMAIN');
+  });
+  await test('composition constraints preserve zero duplicate unresolved and legacy absent-constraint behavior', async () => {
+    const zero = oxide(); zero.composition.elements[0].amount = '0'; await rejects(() => prepareOxide(zero));
+    const duplicate = oxide(); duplicate.composition.elements.push({ element: 'O', amount: '1' }); await rejects(() => prepareOxide(duplicate));
+    const unknown = oxide(); unknown.composition.basisStatus = 'approximate'; const result = await prepareOxide(unknown); assert(result.status === 'abstained' && result.reasons[0] === 'COMPOSITION_BASIS_UNRESOLVED');
+    const other = oxide(); other.composition.elements[1].element = 'Na'; const chemistry = await prepareOxide(other); assert(chemistry.status === 'abstained' && chemistry.reasons[0] === 'CHEMISTRY_OUT_OF_DOMAIN');
+    const legacy = candidate(); legacy.composition.elements.pop(); assert((await prepare(legacy)).status === 'prepared');
+  });
+  await test('exact scaled compositions preserve constrained features and failed constraints precede additional arithmetic', async () => {
+    const first = oxide(); first.composition.elements[0].amount = '3'; first.composition.elements[1].amount = '2';
+    const scaled = oxide(); scaled.composition.elements[0].amount = '3/2'; scaled.composition.elements[1].amount = '1';
+    const before = JSON.stringify(scaled), a = await prepareOxide(first), b = await prepareOxide(scaled);
+    assert(a.status === 'prepared' && b.status === 'prepared' && a.vectorSHA256 === b.vectorSHA256 && JSON.stringify(scaled) === before);
+    const missing = oxide(); missing.composition.elements[0].element = 'Si';
+    const normalizationOnly = services.createArithmetic(); normalizeComposition(missing.composition, services.contracts, normalizationOnly);
+    const arithmetic = services.createArithmetic(), result = await prepareHypotheticalFeatures(constrainedModel, missing, { contracts: services.contracts, arithmetic }, constrainedTable);
+    assert(result.status === 'abstained' && result.reasons[0] === 'COMPOSITION_REQUIRED_ELEMENT_MISSING' && arithmetic.operations === normalizationOnly.operations);
+  });
 }

@@ -25,6 +25,13 @@ export async function prepareHypotheticalFeatures(model: AdmittedModel, raw: unk
   if (Object.keys(context).some(key => !Object.hasOwn(manifest.domain.context, key))) return abstain('CONTEXT_UNDECLARED');
   if (composition.basisStatus !== 'exact') return abstain('COMPOSITION_BASIS_UNRESOLVED');
   if (composition.elements.some(item => !manifest.domain.elements.includes(item.element))) return abstain('CHEMISTRY_OUT_OF_DOMAIN');
+  const constraints = manifest.domain.compositionConstraints;
+  if (constraints) {
+    // Native normalization already rejects unknown/duplicate elements and nonpositive amounts.
+    // Count those actual positive entries, never formula labels or inferred zero species.
+    if (constraints.requiredElements.some(element => !composition.elements.some(item => item.element === element))) return abstain('COMPOSITION_REQUIRED_ELEMENT_MISSING');
+    if (composition.elements.length < constraints.minimumElements || composition.elements.length > constraints.maximumElements) return abstain('COMPOSITION_CARDINALITY_OUT_OF_DOMAIN');
+  }
   let total = services.arithmetic.signed('0'); for (const item of composition.elements) total = services.arithmetic.add(total, services.arithmetic.positive(item.amount));
   if (data.prototypeId !== undefined) identifier(data.prototypeId);
   if (manifest.domain.prototypeIds.length && (typeof data.prototypeId !== 'string' || !manifest.domain.prototypeIds.includes(data.prototypeId))) return abstain('PROTOTYPE_OUT_OF_DOMAIN');

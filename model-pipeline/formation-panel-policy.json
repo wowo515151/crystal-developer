@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "id": "jarvis-v11-oxide-marginal-panel-preparation",
+  "version": "1.0.0",
+  "purpose": "label-blind-preparation-for-two-separately-trained-procedures",
+  "sourcePolicy": {
+    "path": "model-pipeline/formation-survey-policy.json",
+    "canonicalSHA256": "b8de06ef0ba10cfe198f39e063f994298d67363d728a25a9f86cb8764b29fea2"
+  },
+  "trainingPolicy": {
+    "path": "model-pipeline/formation-training-policy.json",
+    "canonicalSHA256": "3bfe66e0f7584850f7402881255404545199a644ab19bd022db341999b9acd76"
+  },
+  "assignment": {
+    "seed": "jarvis-v11-oxide-diagonal-survey-20261201-1",
+    "axisWidths": {"training": 5000, "selection": 2000, "calibration": 1500, "evaluation": 1500},
+    "tickets": "reuse-exact-source-policy-axis-tickets-without-reseeding",
+    "Pchem": "every-whole-chemistry-and-all-its-composition-aliases-use-chemistry-ticket",
+    "Pfamily": "whole-composition-retained-only-if-all-represented-family-tickets-have-one-role-otherwise-purge",
+    "intersection": "none-no-chemistry-ticket-test-in-Pfamily"
+  },
+  "features": {
+    "modes": ["fractions", "fractions-and-presence"],
+    "scope": "training-only-componentwise-feature-box-support-estimate-not-fitted-availability",
+    "arithmetic": "exact-rational-reduced-ordered-site-counts"
+  },
+  "diagnostics": {
+    "minima": "frozen-training-policy-values-diagnostic-only-no-admission",
+    "calibration": "optimistic-finite-90-percent-rank-from-composition-count-before-label-or-prediction-availability",
+    "prototype": "source-SG-and-anonymous-count-proxy-only-actual-prototype-unresolved",
+    "nearDuplicates": "exact-composition-scaling-and-source-frame-only-arbitrary-equivalence-unresolved",
+    "otherAxis": "measure-and-report-overlaps-do-not-claim-both-axes-held-out",
+    "crossPanel": "compare-membership-only-never-pool-evaluations-or-select-better-panel"
+  },
+  "bounds": {"records": 100000, "observationSlots": 1600000, "reportBytes": 1048576, "features": 26},
+  "futureController": "freeze-full-population-denominators-map-unknown-or-invalid-labels-explicitly-and-preserve-condition-variants-with-material-before-any-fit",
+  "scope": "no-target-value-or-finite-mask-or-ehull-access-no-acquisition-local-no-fit-no-admission-no-universal-artifact-no-fallback"
+}
