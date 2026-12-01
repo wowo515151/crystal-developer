@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { randomBytes } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
-import { sha256 } from './r1-deployed-proof.mjs';
-import { R1FirstUse, assertR1FirstUseBudget, r1FirstUseTargetBytes, R1RenderedUse, assertR1RenderedUseBudget, r1GraphicsPolicy, withR1Deadline } from './r1-first-use.mjs';
+import { sha256, pagesURL } from './r1-deployed-proof.mjs';
+import { R1FirstUse, assertR1FirstUseBudget, r1FirstUseTargetBytes, R1RenderedUse, assertR1RenderedUseBudget, r1GraphicsPolicy, withR1Deadline, resolveR1WorkerIdentity } from './r1-first-use.mjs';
 
 function fixture({ mode = 'headless', big = false, browser } = {}) {
   const bodies = new Map([
@@ -200,4 +200,26 @@ test('CDP root deadlines bound stalled setup/detach work and permit subsequent c
   assert.equal(await withR1Deadline(() => 'continued-cleanup', { code: 'CDP_ROOT_DETACH_TIMEOUT', timeoutMs: 20 }), 'continued-cleanup');
   assert.throws(() => withR1Deadline(() => {}, { code: 'INVALID_TIMEOUT', timeoutMs: 30001 }));
   assert.throws(() => withR1Deadline(() => {}, { code: 'arbitrary message', timeoutMs: 5 }));
+});
+
+test('empty worker event URL resolves actual owned-worker location without inventing a module identity', async () => {
+  const inventory = { files: [{ path: 'assets/compiler.worker.js', sha256: 'a'.repeat(64) }] };
+  let evaluations = 0;
+  const identity = await resolveR1WorkerIdentity({ url: () => '', evaluate: async callback => {
+    assert.equal(typeof callback, 'function'); evaluations++; return pagesURL + 'assets/compiler.worker.js';
+  } }, inventory);
+  assert.equal(evaluations, 1); assert.equal(identity.url, pagesURL + 'assets/compiler.worker.js');
+  assert.equal(identity.path, 'assets/compiler.worker.js'); assert.equal(identity.source, 'owned-worker-location'); assert.equal(identity.inventorySHA256, 'a'.repeat(64));
+  const eventIdentity = await resolveR1WorkerIdentity({ url: () => identity.url, evaluate: () => { throw new Error('Must not replace observed event identity'); } }, inventory);
+  assert.equal(eventIdentity.source, 'worker-event-url'); assert.equal(eventIdentity.url, identity.url);
+});
+
+test('missing, foreign and unbound worker locations fail with fixed safe codes', async () => {
+  const inventory = { files: [{ path: 'assets/compiler.worker.js', sha256: 'a'.repeat(64) }] };
+  for (const url of ['', 'https://outside.invalid/worker.js', pagesURL + 'assets/missing.worker.js', pagesURL + 'data.json']) {
+    await assert.rejects(resolveR1WorkerIdentity({ url: () => '', evaluate: async () => url }, inventory), error =>
+      ['R1_WORKER_IDENTITY_INVALID', 'R1_WORKER_MODULE_UNBOUND'].includes(error.code));
+  }
+  await assert.rejects(resolveR1WorkerIdentity({ url: () => '', evaluate: async () => { throw new Error('PRIVATE SOURCE BODY'); } }, inventory), error =>
+    error.code === 'R1_WORKER_LOCATION_UNAVAILABLE' && !String(error).includes('PRIVATE'));
 });

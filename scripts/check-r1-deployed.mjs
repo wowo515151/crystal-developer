@@ -6,7 +6,7 @@ import { assertHostedEnvironment } from './acquisition.mjs';
 import { assertNoRootExtensions } from './bootstrap-policy.mjs';
 import { assertReleaseBinding } from './release-binding.mjs';
 import { publicationFetch } from './publication-fetch.mjs';
-import { R1FirstUse, assertR1FirstUseBudget, R1RenderedUse, assertR1RenderedUseBudget, r1GraphicsPolicy, withR1Deadline } from './r1-first-use.mjs';
+import { R1FirstUse, assertR1FirstUseBudget, R1RenderedUse, assertR1RenderedUseBudget, r1GraphicsPolicy, withR1Deadline, resolveR1WorkerIdentity } from './r1-first-use.mjs';
 import { pagesURL, sha256, safePath, publicPath, canonical, differenceMetadata, verifyReferenceRouteInput, normalizeScientificRows, normalizeScientificPayload,
   verifyModuleInventory, loadedModuleProof, requireNativeR1, safeFailure, verifyPublicationReceipt } from './r1-deployed-proof.mjs';
 
@@ -43,6 +43,7 @@ function pass(name, metadata = {}) {
   assert.match(name, /^[a-z0-9-]{1,100}$/);
   report.checks.push({ name, state: 'passed', ...metadata }); save();
 }
+function requireCheck(condition, code) { if (!condition) throw Object.assign(new Error(), { code }); }
 function sameData(left, right, comparison) {
   const difference = differenceMetadata(left, right);
   if (difference) { report.comparisonDifference = { comparison, ...difference }; save(); }
@@ -89,13 +90,25 @@ function trackPage(page, label) {
   let viewer; const viewerPending = [];
   const initialCodeBodies = new Map(); let viewerJournalActive = true;
   let closing = false;
+  const workerIdentityPending = [];
+  async function workerIdentityReady() {
+    let offset = 0;
+    while (offset < workerIdentityPending.length) { const next = workerIdentityPending.length; await Promise.all(workerIdentityPending.slice(offset, next)); offset = next; }
+  }
   page.on('pageerror', error => { observation(report.pageErrors, { page: label, ...safeFailure(error, phase) }); });
   page.on('console', message => {
     if (message.type() === 'error') observation(report.consoleErrors, { page: label, phase, argumentCount: message.args().length });
   });
   page.on('worker', worker => {
-    workers.add(worker.url());
-    if (measuringFirstUse) firstUse.worker(publicPath(worker.url()));
+    const measure = measuringFirstUse;
+    if (workerIdentityPending.length >= 64) { observation(report.pageErrors, { page: label, phase: 'worker-identity', code: 'R1_WORKER_IDENTITY_LIMIT' }); return; }
+    const task = resolveR1WorkerIdentity(worker, inventory).then(identity => {
+      workers.add(identity.url); if (measure) firstUse.worker(identity.path);
+      report.workerIdentities ??= [];
+      observation(report.workerIdentities, { page: label, path: identity.path, source: identity.source, inventorySHA256: identity.inventorySHA256,
+        measuredFirstUseWindow: measure, byteProof: 'required-in-first-use-or-final-loaded-module-proof' });
+    }).catch(error => observation(report.pageErrors, { page: label, ...safeFailure(error, 'worker-identity') }));
+    workerIdentityPending.push(task);
   });
   page.on('requestfailed', request => {
     // Cancellation explicitly owns this request window. No network error text/body is copied.
@@ -130,6 +143,7 @@ function trackPage(page, label) {
   });
   return {
     scripts, workers, resources,
+    workerIdentityReady,
     elapsed() { assert.equal(typeof navigationStart, 'number'); return performance.now() - navigationStart; },
     beginViewers(baseline, reuse = 'initial-viewer-window') {
       assert.equal(measuringFirstUse, false); assert.equal(viewer, undefined);
@@ -150,6 +164,7 @@ function trackPage(page, label) {
     },
     async firstUseSnapshot(modules) {
       measuringFirstUse = false;
+      await workerIdentityReady();
       await Promise.all(firstUsePending);
       assert.deepEqual(report.pageErrors, []);
       const measured = firstUse.snapshot({ modules }); measured.environment.browserVersion = report.browserVersion;
@@ -158,6 +173,7 @@ function trackPage(page, label) {
       measured.environment.CPUThrottlingRate = 1; return measured;
     },
     async proof(modules, minimal) {
+      await workerIdentityReady();
       await Promise.all(pending);
       const paths = new Set([...scripts, ...[...workers].map(publicPath)]), loaded = [];
       for (const relative of paths) {
@@ -169,7 +185,7 @@ function trackPage(page, label) {
       return { ...result, workers: workers.size, files: loaded };
     },
     beginClosing() { closing = true; for (const worker of page.workers()) closings.push(worker.waitForEvent('close', { timeout: 15000 })); },
-    async drained() { await Promise.all(closings); assert.equal(page.workers().length, 0); await Promise.all(pending); },
+    async drained() { await Promise.all(closings); assert.equal(page.workers().length, 0); await workerIdentityReady(); await Promise.all(pending); },
   };
 }
 
@@ -485,6 +501,7 @@ async function observeGraphics(page) {
 
 async function renderReference(page, tracked, baseline, modules, result, { warm = false } = {}) {
   checkpoint(warm ? 'warm-actual-renderers' : 'first-actual-renderers');
+  const step = name => checkpoint((warm ? 'warm-viewer-' : 'first-viewer-') + name);
   const measured = tracked.beginViewers(baseline, warm ? 'same-page-viewer-reopen' : 'initial-viewer-window'), started = performance.now(); measured.mark('viewer-window-start', 0);
   const mark = name => measured.mark(name, performance.now() - started);
   const navigationMarkers = {}, ownedHandles = new Set();
@@ -505,65 +522,86 @@ async function renderReference(page, tracked, baseline, modules, result, { warm 
     receipt.disposal.push({ viewer: name, disconnected: true, ...(crystal ? { canvasChildrenCleared: true } : { rendererCleanupMarkerRemoved: true }) });
   };
   try {
+    step('table-selection');
     await page.getByRole('tab', { name: 'Table', exact: true }).click();
     await page.locator('#output-panel').getByRole('button', { name: /^Select / }).first().click();
+    step('linked-selection');
     const linked = page.getByTestId('linked-selection'), evaluationId = await linked.getAttribute('data-evaluation-id'), routeId = await linked.getAttribute('data-route-id');
-    assert.ok(result.rows.some(row => row.id === evaluationId && row.routeId === routeId));
+    receipt.selection = { evaluationPresent: typeof evaluationId === 'string' && evaluationId.length > 0,
+      routePresent: typeof routeId === 'string' && routeId.length > 0,
+      matchingEvaluationRows: result.rows.filter(row => row.id === evaluationId && row.routeId === routeId).length };
+    save(); requireCheck(receipt.selection.matchingEvaluationRows > 0, 'R1_VIEWER_SELECTION_NOT_EVALUATION');
     let crystalElement, gl, realContextLossSupported;
     if (report.graphics.available) {
-      const crystal = result.descriptors.find(descriptor => descriptor.kind === 'crystal'); assert.ok(crystal);
-      const atoms = crystal.structure.sites.length * (crystal.repeat ?? [1, 1, 1]).reduce((n, count) => n * count, 1); assert.ok(atoms > 0 && atoms <= 5000);
+      step('crystal-descriptor');
+      const crystal = result.descriptors.find(descriptor => descriptor.kind === 'crystal'); requireCheck(crystal, 'R1_CRYSTAL_DESCRIPTOR_MISSING');
+      const atoms = crystal.structure.sites.length * (crystal.repeat ?? [1, 1, 1]).reduce((n, count) => n * count, 1);
+      receipt.crystalExpected = { originalSites: crystal.structure.sites.length, displayedSites: atoms }; save();
+      requireCheck(atoms > 0 && atoms <= 5000, 'R1_CRYSTAL_SITE_LIMIT');
+      step('crystal-ui-render');
       mark('crystal-selected'); await page.getByRole('tab', { name: 'Crystal', exact: true }).click();
       const rendered = page.locator('#output-panel [data-testid="crystal-view"][data-render-status="rendered"]');
       await rendered.waitFor({ timeout: 90000 }).catch(() => { throw Object.assign(new Error(), { code: 'R1_AVAILABLE_WEBGL_CRYSTAL_RENDER_FAILED' }); });
-      assert.equal(await rendered.getAttribute('data-webgl'), 'true'); assert.equal(await rendered.getAttribute('data-original-id'), crystal.structure.id);
-      assert.equal(Number(await rendered.getAttribute('data-atom-count')), atoms); assert.equal(await rendered.locator('canvas').count() > 0, true);
-      const geometrySHA256 = await rendered.getAttribute('data-geometry-hash'); assert.match(geometrySHA256, /^[a-f0-9]{64}$/);
+      const webgl = await rendered.getAttribute('data-webgl'), originalMatches = await rendered.getAttribute('data-original-id') === crystal.structure.id;
+      const displayed = Number(await rendered.getAttribute('data-atom-count')), canvases = await rendered.locator('canvas').count();
+      const geometrySHA256 = await rendered.getAttribute('data-geometry-hash');
+      receipt.crystalDOM = { liveWebGLMarker: webgl === 'true', originalStructureMatches: originalMatches,
+        displayedSites: Number.isSafeInteger(displayed) && displayed >= 0 && displayed <= 5000 ? displayed : null,
+        canvases, geometryHashValid: typeof geometrySHA256 === 'string' && /^[a-f0-9]{64}$/.test(geometrySHA256) }; save();
+      step('crystal-live-webgl'); requireCheck(webgl === 'true', 'R1_CRYSTAL_WEBGL_MARKER_INVALID');
+      step('crystal-original-identity'); requireCheck(originalMatches, 'R1_CRYSTAL_ORIGINAL_ID_MISMATCH');
+      step('crystal-site-count'); requireCheck(displayed === atoms, 'R1_CRYSTAL_SITE_COUNT_MISMATCH');
+      step('crystal-canvas'); requireCheck(canvases > 0, 'R1_CRYSTAL_CANVAS_MISSING');
+      step('crystal-geometry-hash'); requireCheck(receipt.crystalDOM.geometryHashValid, 'R1_CRYSTAL_GEOMETRY_HASH_INVALID');
       mark('first-crystal-rendered'); navigationMarkers.crystal = tracked.elapsed();
       receipt.crystal = { state: 'rendered', displayedSites: atoms, structureSHA256: sha256(canonical(crystal.structure)), geometrySHA256, liveWebGL: true };
+      step('crystal-owned-context');
       crystalElement = await hold(rendered); const crystalCanvas = await hold(rendered.locator('canvas').first());
       // Inspect the actual rendered canvas, independently of the earlier
       // capability canvas; never substitute a probe for real rendering.
       gl = await crystalCanvas.evaluateHandle(canvas => canvas.getContext('webgl2') ?? canvas.getContext('webgl') ?? canvas.getContext('experimental-webgl'));
       ownedHandles.add(gl); const context = await gl.evaluate(context => ({ live: Boolean(context && !context.isContextLost()), lossSupported: Boolean(context?.getExtension('WEBGL_lose_context')) }));
-      assert.equal(context.live, true); realContextLossSupported = context.lossSupported;
+      receipt.crystalContext = context; save(); requireCheck(context.live, 'R1_CRYSTAL_OWNED_CONTEXT_NOT_LIVE'); realContextLossSupported = context.lossSupported;
       if (report.graphics.required && !realContextLossSupported) throw Object.assign(new Error(), { code: 'R1_REQUIRED_CONTEXT_LOSS_UNAVAILABLE' });
-      receipt.oneCrystal = await tracked.viewerSnapshot('one-crystal', modules); save();
+      step('crystal-byte-proof'); receipt.oneCrystal = await tracked.viewerSnapshot('one-crystal', modules); save();
     } else {
       mark('crystal-unavailable'); receipt.crystal = { state: 'unavailable', required: false, reason: 'observed-WebGL-unavailable-in-this-hosted-page' };
       receipt.oneCrystal = { state: 'unavailable', budget: { state: 'not-applicable', reason: 'no-rendered-crystal' } }; save();
     }
 
-    mark('routes-selected'); await page.getByRole('tab', { name: 'Routes', exact: true }).click();
+    step('routes-ui-render'); mark('routes-selected'); await page.getByRole('tab', { name: 'Routes', exact: true }).click();
     const graph = page.locator('#output-panel [data-renderer="cytoscape"]'); await graph.waitFor({ timeout: 90000 });
     if (crystalElement) {
+      step('crystal-cleanup');
       await released('crystal', crystalElement, true);
       receipt.disposal.at(-1).contextLossSupported = realContextLossSupported;
       if (realContextLossSupported) { await page.waitForFunction(context => context.isContextLost(), gl, { timeout: 15000 }); receipt.disposal.at(-1).ownedWebGLContextLost = true; }
       else receipt.disposal.at(-1).contextLossProof = 'unavailable-extension; DOM-and-container-cleanup-verified';
     }
-    assert.ok(await graph.locator('canvas').count() > 0); assert.equal(await linked.getAttribute('data-route-id'), routeId);
+    step('routes-identity-and-canvas');
+    requireCheck(await graph.locator('canvas').count() > 0, 'R1_ROUTE_CANVAS_MISSING'); requireCheck(await linked.getAttribute('data-route-id') === routeId, 'R1_ROUTE_SELECTION_CHANGED');
     const graphElement = await hold(graph);
     const route = result.descriptors.find(descriptor => descriptor.kind === 'routes'); assert.ok(route);
     const nodes = route.graph.stocks.length + route.graph.operations.length + route.graph.targets.length + route.graph.operations.reduce((n, operation) => n + operation.outputs.length, 0); assert.ok(nodes > 0 && nodes <= 300);
     mark('first-graph-rendered'); navigationMarkers.graph = tracked.elapsed(); receipt.graph = { visibleTopologyNodeBound: nodes, routeGraphSHA256: sha256(canonical(route.graph)), renderer: 'cytoscape' };
 
-    mark('costs-selected'); await page.getByRole('tab', { name: 'Costs', exact: true }).click();
+    step('cost-chart-ui-render'); mark('costs-selected'); await page.getByRole('tab', { name: 'Costs', exact: true }).click();
     await page.locator('#output-panel canvas[data-renderer="chartjs"]').waitFor({ timeout: 90000 });
     await released('routes', graphElement);
     const costCanvas = await hold(page.locator('#output-panel canvas[data-renderer="chartjs"]'));
     assert.equal(await linked.getAttribute('data-evaluation-id'), evaluationId);
     mark('first-cost-chart-rendered'); navigationMarkers.costChart = tracked.elapsed();
-    mark('scatter-selected'); await page.getByRole('tab', { name: 'Scatter', exact: true }).click();
+    step('scatter-ui-render'); mark('scatter-selected'); await page.getByRole('tab', { name: 'Scatter', exact: true }).click();
     const plot = page.locator('#output-panel canvas[data-renderer="chartjs"]'); await plot.waitFor({ timeout: 90000 });
     await released('costs', costCanvas); const scatterCanvas = await hold(plot);
     const scatter = result.descriptors.find(descriptor => descriptor.kind === 'scatter'); assert.ok(scatter && scatter.points.length > 0 && scatter.points.length <= 10000);
     const dimensions = await plot.evaluate(canvas => ({ width: canvas.width, height: canvas.height })); assert.ok(dimensions.width > 0 && dimensions.height > 0);
     mark('first-scatter-rendered'); navigationMarkers.scatter = tracked.elapsed(); receipt.scatter = { points: scatter.points.length, renderer: 'chartjs', ...dimensions };
+    step('complete-byte-proof');
     if (report.graphics.available) receipt.allRenderers = await tracked.viewerSnapshot('all-renderers', modules);
     else receipt.availableRenderers = await tracked.viewerSnapshot('available-renderers', modules); save();
     assert.equal(sha256(JSON.stringify(baseline)), receipt.baselineSnapshotSHA256);
-    await page.getByRole('tab', { name: 'Table', exact: true }).click();
+    step('return-table-and-cleanup'); await page.getByRole('tab', { name: 'Table', exact: true }).click();
     await released('scatter', scatterCanvas); assert.equal(receipt.disposal.length, report.graphics.available ? 4 : 3); save();
     return receipt;
   } finally {
@@ -878,6 +916,7 @@ try {
     report.readiness.visual.limitations = 'Public validation, terminal success and inspected data bound readiness; exact compiler/VM/dataset initialization instants are not exposed by these facade observations.';
     if (networkProfile !== 'unthrottled') {
       checkpoint('actual-initial-network-rule-coverage');
+      await Promise.all([visualRequests.workerIdentityReady(), headlessRequests.workerIdentityReady()]);
       await Promise.all([visual.waitForLoadState('networkidle'), headless.waitForLoadState('networkidle')]);
       await visualNetwork.verify(visualRequests.workers, visualRequests.resources); await headlessNetwork.verify(headlessRequests.workers, headlessRequests.resources);
     }
@@ -1005,6 +1044,7 @@ try {
       engine: browserEngine, browserVersion: report.browserVersion, physicalDeviceEvidence: false });
     if (networkProfile !== 'unthrottled') {
       checkpoint('actual-final-network-rule-coverage');
+      await Promise.all([visualRequests.workerIdentityReady(), headlessRequests.workerIdentityReady()]);
       await Promise.all([visual.waitForLoadState('networkidle'), headless.waitForLoadState('networkidle')]);
       await visualNetwork.verify(visualRequests.workers, visualRequests.resources); await headlessNetwork.verify(headlessRequests.workers, headlessRequests.resources);
       pass('actual-main-and-all-direct-native-worker-network-rules-verified');
