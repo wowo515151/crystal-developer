@@ -293,12 +293,16 @@ function packDefinition(records, pins, policy, policyHash, api, synthetic = fals
     license: 'MIT', licenseURL: 'https://opensource.org/license/mit', attribution: 'Crystal Developer hand-authored synthetic studies; SHA256 of canonical first-party fixture file-hash inventory, not measured scientific data' }
     : { id: pins.source.id, version: 'figshare-v11', sha256: pins.source.sha256, url: pins.source.metadataURL,
       license: pins.source.license, licenseURL: pins.source.licenseURL, attribution: 'JARVIS-DFT, NIST; Figshare DOI10.6084/m9.figshare.6815699.v11; source JIDs and methods retained per record' };
+  const sources = synthetic ? [source, { id: 'firstparty:synthetic-pellet-values', version: process.env.GITHUB_SHA,
+    sha256: sha(readFileSync('data-pipeline/synthetic-study.mjs')),
+    url: `https://github.com/wowo515151/crystal-developer/blob/${process.env.GITHUB_SHA}/data-pipeline/synthetic-study.mjs`,
+    license: 'MIT', licenseURL: 'https://opensource.org/license/mit', attribution: 'First-party explicitly synthetic hand-declared 500K transport and pellet accounting fixture values' }] : [source];
   const structureElements = new Map((records.structures ?? []).map(value => [value.id, Object.keys(orderedCounts(value))]));
   const compositionElements = new Map((records.compositions ?? []).map(value => [value.id, value.elements.map(item => item.element)]));
   const phaseElements = new Map((records.phases ?? []).map(value => [value.id, compositionElements.get(value.compositionId) ?? []]));
   const specimenElements = new Map((records.specimens ?? []).map(value => [value.id, phaseElements.get(value.phaseId) ?? []]));
   const definition = { id: `crystal:${kind}:curated-v1`,
-    label: synthetic ? 'Synthetic finite planning examples' : 'Curated JARVIS computed structures and method-specific gaps', content: kind, sources: [source], records,
+    label: synthetic ? 'Synthetic finite planning examples' : 'Curated JARVIS computed structures and method-specific gaps', content: kind, sources, records,
     chemicalSystems: synthetic ? ['H'] : [...new Set((records.compositions ?? []).map(value => value.elements.map(item => item.element).sort().join('-')))].sort(),
     coverage: synthetic ? [...policy.syntheticCases.map(value => 'synthetic:' + value.name), 'synthetic:Al2O3-pellet-500K', 'synthetic:baseline-cost'] : policy.targets.map(value => 'curation-target:' + value.label),
     limitations: synthetic ? ['All records and expected route answers are synthetic; no real-world evidence or prices.'] : policy.realLimitations,
@@ -316,10 +320,10 @@ function packDefinition(records, pins, policy, policyHash, api, synthetic = fals
       : recordKind === 'structures' ? Object.keys(orderedCounts(record)) : recordKind === 'phases' ? phaseElements.get(record.id) ?? []
       : recordKind === 'specimens' ? specimenElements.get(record.id) ?? []
       : recordKind === 'properties' ? (record.subject.kind === 'specimen' ? specimenElements.get(record.subject.id) : record.subject.kind === 'phase' ? phaseElements.get(record.subject.id) : structureElements.get(record.subject.id)) ?? [] : []; },
-    sourceIds() { return [source.id]; } };
+    sourceIds() { return sources.map(source => source.id); } };
   const recordHashes = Object.fromEntries(Object.entries(records).map(([recordKind, values]) => [recordKind,
     values.map(record => ({ id: record.id, sha256: sha(api.canonicalPackJson(record)) })).sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)]));
-  definition.version = 'v1-' + sha(api.canonicalPackJson({ policyHash, source, label: definition.label, recordSchema: 'crystal-native-pack-v1',
+  definition.version = 'v1-' + sha(api.canonicalPackJson({ policyHash, sources, label: definition.label, recordSchema: 'crystal-native-pack-v1',
     content: kind, coverage: definition.coverage, limitations: definition.limitations, planningDomains: definition.planningDomains, recordHashes }));
   return definition;
 }
@@ -386,6 +390,7 @@ async function main() {
       ...(['DATA_CORRUPT', 'RESOURCE_LIMIT', 'VALIDATION_FAILED', 'UNSUPPORTED_CAPABILITY', 'UNSUPPORTED', 'ERR_ASSERTION'].includes(error?.code) ? { nativeCode: error.code } : {}),
       ...(['species', 'process', 'index', 'search', 'flow', 'scenario', 'cost', 'transport'].includes(error?.checkpoint) ? { checkpoint: error.checkpoint } : {}),
       ...(['CompositionError', 'ProcessError', 'PropertyError', 'EconomicsError', 'PackError', 'AssertionError', 'Error'].includes(error?.nativeName) ? { nativeName: error.nativeName } : {}),
+      ...(Array.isArray(error?.reasonCodes) ? { reasonCodes: error.reasonCodes.filter(code => typeof code === 'string' && /^[A-Z][A-Z0-9_]{0,63}$/.test(code)).slice(0, 16) } : {}),
       ...(typeof error?.nativeLocation === 'string' && /^packages\/(?:core|economics|planner|ranking)\/src\/[A-Za-z0-9_.-]+\.ts:[0-9]+:[0-9]+$/.test(error.nativeLocation) ? { nativeLocation: error.nativeLocation } : {}) };
     process.exitCode = 1;
   }

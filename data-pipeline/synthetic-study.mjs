@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 
 const copy = value => JSON.parse(JSON.stringify(value));
 const known = value => ({ status: 'known', value });
-export const syntheticTransportProvenance = base => ({ ...copy(base), extraction: 'direct_record', phaseMatch: 'exact',
+export const syntheticTransportProvenance = (base, source) => ({ ...copy(base), ...(source ? { sources: [copy(source)] } : {}), extraction: 'direct_record', phaseMatch: 'exact',
   methodId: 'synthetic:hand-transport', methodVersion: '1', limitations: ['Entirely synthetic hand values; not measured or predicted alumina performance.'] });
 export const syntheticStudyInputs = Object.freeze([
   { suffix: 'a', seebeck: 200, sigma: 100000, kappa: 2, zt: '1', recovery: '0.8', processCAD: '10', expectedCAD: '35', chargedMol: '25/2' },
@@ -22,10 +22,15 @@ export async function buildSyntheticStudy(api) {
   const { default: Decimal } = await import('decimal.js');
   const { default: Fraction } = await import('fraction.js');
   const { deriveZT } = await import('../packages/core/src/derive.ts');
+  const { readFileSync } = await import('node:fs');
   const species = copy(material.species('synthetic:alumina', { Al: '2', O: '3' }));
   species.phaseId = 'phase:synthetic:alumina';
   species.composition.formulaLabel = 'Al2O3 (synthetic nominal fixture)';
-  const provenance = syntheticTransportProvenance(species.composition.provenance);
+  const source = { id: 'firstparty:synthetic-pellet-values',
+    url: `https://github.com/wowo515151/crystal-developer/blob/${process.env.GITHUB_SHA}/data-pipeline/synthetic-study.mjs`, doi: null,
+    originalRecord: 'syntheticStudyInputs:hand-declared-500K-pellet-values', snapshotVersion: process.env.GITHUB_SHA,
+    snapshotHash: api.digest(readFileSync(new URL('./synthetic-study.mjs', import.meta.url))), license: 'MIT', retrievedAt: new Date().toISOString() };
+  const provenance = syntheticTransportProvenance(species.composition.provenance, source);
   const phase = { id: species.phaseId, kind: 'phase', compositionId: species.composition.id,
     formulaLabel: 'Al2O3', label: 'Synthetic alumina identity for a fictional pellet study', structureIds: [], provenance: copy(provenance) };
   const evidence = copy(material.evidence);
@@ -84,7 +89,12 @@ export async function buildSyntheticStudy(api) {
     [seebeck, sigma, kappa].forEach(record => api.validatePropertyRecord(record, api.validators));
     // Final deriveZT result signature is coordinated with the owning native properties module.
     const derived = deriveZT(seebeck, sigma, kappa, api.validators, { phase, specimen, outputId: 'property:synthetic:' + suffix + ':zt' });
-    assert.equal(derived.status, 'known'); assert.ok(derived.record); api.validatePropertyRecord(derived.record, api.validators);
+    if (derived.status !== 'known') {
+      const error = new Error('SYNTHETIC_DERIVATION_UNKNOWN'); error.code = 'DERIVATION_UNKNOWN';
+      error.reasonCodes = [...new Set(derived.reasons.map(reason => reason.code))].filter(code => /^[A-Z][A-Z0-9_]{0,63}$/.test(code)).slice(0, 16);
+      throw error;
+    }
+    assert.ok(derived.record); api.validatePropertyRecord(derived.record, api.validators);
     assert.ok(Math.abs(derived.record.value.value.value - Number(values.zt)) < 1e-12);
     properties.push(seebeck, sigma, kappa, derived.record);
     const request = copy(planner.request(species)); request.id = 'request:synthetic:pellet-' + suffix;
@@ -133,6 +143,7 @@ export async function buildSyntheticStudy(api) {
     safe.code = ['DATA_CORRUPT', 'RESOURCE_LIMIT', 'VALIDATION_FAILED', 'UNSUPPORTED_CAPABILITY', 'UNSUPPORTED', 'ERR_ASSERTION'].includes(error?.code) ? error.code : 'SYNTHETIC_REFERENCE_REJECTED';
     safe.checkpoint = checkpoint;
     safe.nativeName = ['CompositionError', 'ProcessError', 'PropertyError', 'EconomicsError', 'PackError', 'AssertionError'].includes(error?.name) ? error.name : 'Error';
+    if (Array.isArray(error?.reasonCodes)) safe.reasonCodes = error.reasonCodes.filter(code => typeof code === 'string' && /^[A-Z][A-Z0-9_]{0,63}$/.test(code)).slice(0, 16);
     const frame = String(error?.stack ?? '').match(/packages\/(?:core|economics|planner|ranking)\/src\/[A-Za-z0-9_.-]+\.ts:[0-9]+:[0-9]+/);
     if (frame) safe.nativeLocation = frame[0];
     throw safe;

@@ -22,6 +22,10 @@ test('hand-declared transport evidence is direct; native derivation requires act
   assert.equal(evidence.extraction, 'direct_record'); assert.equal(evidence.origin, 'synthetic_fixture');
   assert.equal(evidence.phaseMatch, 'exact'); assert.deepEqual(evidence.inputIds, []);
   assert.equal(base.extraction, 'derived'); assert.equal(base.phaseMatch, 'unresolved');
+  const source = { id: 'firstparty:hand-fixture', snapshotHash: 'a'.repeat(64), license: 'MIT' };
+  const linked = syntheticTransportProvenance(base, source);
+  assert.deepEqual(linked.sources, [source]); source.license = 'changed';
+  assert.equal(linked.sources[0].license, 'MIT');
 });
 test('numeric source identity ordering chooses same two across input permutations', () => {
   const records = [10, 2, 1].map(value => ({ sourceRecord: 'JVASP-' + value, structure: structure({ Si: 4, O: 8 }) }));

@@ -1,0 +1,99 @@
+{
+  "schema": 1,
+  "task": "CD-039",
+  "state": "verified",
+  "verifiedAt": "2026-12-01T05:39:54.408019+00:00",
+  "sourceCommit": "1b97daf627f2fb425a46f3b080e7951216852eed",
+  "runId": 46583776255,
+  "artifactId": 15456336593,
+  "archiveSHA256": "f1ae7f1d598921009fbc56c0caca90b7bdd31199adb999747ce38056a9c1eb42",
+  "sourceReportSHA256": "869bf07a8b36a3e1bcdb33f10cfcc7e91c6723933db4e76fb08d17a1d11d6e33",
+  "nativeReportSHA256": "dd06f03d42533bc2ef1c905dd1f518495b65d61a08b7ca58b1eee163b7dc9d07",
+  "sourceHashes": {
+    "recipe-pipeline/pipeline.py": "b46e19fcd10529592ddcdc779bb4470aa5bfa0e0924887c7e5201906662ffb48",
+    "recipe-pipeline/adapter.py": "bf6fa5cef2d752a251b756219ec2a4f3ea529feb457ca044eb42eda52f984b6d",
+    "recipe-pipeline/solid_state_v3.py": "3a3f750b928d60ffccae8b263a75b8fe6fb33bd5b31f3bf054455e5f3e501ba9",
+    "recipe-pipeline/native-review.ts": "891fbf5856a93193ca7163511db7c17c55476744338ad12be945f5fd41299b0c",
+    "recipe-pipeline/semantic-review.ts": "b80806b424e83114e01d3bec17678ba93a9dae5b24e3c62275f5aea3523e5231",
+    "recipe-pipeline/reviewed-pins.json": "04c131125a5e59a3c57f4319c7a68924310df9ecf240ebf14431b02c45893ed0",
+    "data-pipeline/pipeline.py": "d6771b3e533ed440866d01b61cabf7ae0f6d92760996258df2fd8c4a46cee254",
+    "data-pipeline/normalization.py": "802e912750fa65383406f3b58d97c3aeb3e6c56e8da5faa56b0e59e5c0512491",
+    "data-pipeline/reviewed-pins.json": "6f32fc519835e088958634c3fe57288ee5a65a4441fa0d63eb19d66df90a261d"
+  },
+  "nativeHashes": {
+    "recipe-pipeline/pipeline.py": "b46e19fcd10529592ddcdc779bb4470aa5bfa0e0924887c7e5201906662ffb48",
+    "recipe-pipeline/adapter.py": "bf6fa5cef2d752a251b756219ec2a4f3ea529feb457ca044eb42eda52f984b6d",
+    "recipe-pipeline/solid_state_v3.py": "3a3f750b928d60ffccae8b263a75b8fe6fb33bd5b31f3bf054455e5f3e501ba9",
+    "recipe-pipeline/reviewed-pins.json": "04c131125a5e59a3c57f4319c7a68924310df9ecf240ebf14431b02c45893ed0",
+    "recipe-pipeline/native-review.ts": "891fbf5856a93193ca7163511db7c17c55476744338ad12be945f5fd41299b0c",
+    "recipe-pipeline/semantic-review.ts": "b80806b424e83114e01d3bec17678ba93a9dae5b24e3c62275f5aea3523e5231",
+    "tests/recipes/checks.py": "9598c57fcbcb00ef91cabaf89e941bc97620fbf1f52eee95f5dd9f54e2031418",
+    "tests/recipes/native-cases.mjs": "3e56627ac1aa458a2fa17359ecbced4a98b5c7b12d29015fdbe77c229ea50cd2",
+    "tests/recipes/semantic-cases.mjs": "3645292f0e12f043d51bd4da123d1693b4fb3d9855ee2b9db7ae16c67e21aec3",
+    "scripts/check-recipes.mjs": "7b6c1994085d8dfce2d46d75dac765b948d2dec5c92aaed135c2c2fa165c13a7"
+  },
+  "caseCount": 42,
+  "typeDiagnostics": 0,
+  "actualSource": {
+    "sha256": "4be37c9ab9aa23d7ceaaec692e6900f391e628b175d56b89995fa501a5130ab0",
+    "normalizedSHA256": "3f6f7aafd7d417f07a2797b29b70946d4027986dea2aafaaeabe6e8e33f28f19",
+    "counts": {
+      "rawSourceRecords": 19488,
+      "acceptedSourceMetadata": 19488,
+      "rejectedProjection": 0,
+      "nativeReviewed": 19488,
+      "nativeRejected": 0,
+      "nominalElementConserved": 7690,
+      "notConserved": 788,
+      "indeterminate": 0,
+      "unsupported": 11010,
+      "processSchemaValidated": 18305,
+      "processRejectedOrUnsupported": 1183,
+      "nativeQuarantinedMetadata": 19488,
+      "quarantinedPlannerRecords": 19488,
+      "executablePlannerInputs": 0
+    },
+    "reasonCounts": {
+      "TEXT_MINED_SOURCE_UNREVIEWED": 19488,
+      "EXTERNAL_PHASE_MAPPING_UNRESOLVED": 19488,
+      "REACTION_STEP_BINDING_UNRESOLVED": 19488,
+      "SOURCE_CHRONOLOGY_UNVERIFIED": 19488,
+      "NO_EXECUTABLE_PLANNER_EXPORT": 19488,
+      "LOWEST_ENERGY_MP_LOOKUP_IS_NOT_PHASE_EVIDENCE": 19315,
+      "SPECIES_CHARGE_AND_STATE_UNRESOLVED": 19488,
+      "UNSUPPORTED_FORMULA": 10996,
+      "SYMBOLIC_OR_INVALID_REACTION_TERM": 11010,
+      "NATIVE_ELEMENT_BALANCE_NOT_ESTABLISHED": 11798,
+      "REACTION_FEED_OR_RESERVOIR_NOT_IN_PRECURSOR_METADATA": 4800,
+      "VARIABLE_OR_UNSPECIFIED_COMPOSITION": 9131,
+      "UNSUPPORTED_COMPOUND_FORMULA": 4853,
+      "ELEMENT_SUBSTITUTION_RETAINED_NOT_APPLIED": 1670,
+      "MULTIPLE_OR_PARTIAL_TEMPERATURE_ALTERNATIVES": 2067,
+      "FORMULA_LABEL_DIFFERS_FROM_STRUCTURED_COMPOUND_RATIOS": 16,
+      "SOURCE_ELEMENT_DESCRIPTION_DIFFERS_FROM_FORMULA_COUNTS": 47
+    },
+    "rights": "CC BY 4.0",
+    "mappingReview": "receipt:46580577651-fixed-v3-facts"
+  },
+  "independentReference": {
+    "equation": "6 Fe2O3 + SrCO3 = SrFe12O19 + CO2",
+    "elementTotals": {
+      "Fe": "12",
+      "O": "21",
+      "Sr": "1",
+      "C": "1"
+    },
+    "temperature": "1000 degC = 25463/20 K = 1273.15 K",
+    "oracle": "Parent Python standard-library Fraction, independent of native implementation."
+  },
+  "retainedRepairs": [
+    "Recipe-specific strict nonfinite wrapper preserves the separately reviewed JARVIS source-sentinel profile.",
+    "Process interval endpoints carry explicit absolute-temperature basis; no source interval/point alternative is silently averaged."
+  ],
+  "limitations": [
+    "Text-mined/unreviewed source assertions; all external phase, charge, state, reaction-step binding and chronology remain unresolved.",
+    "7690 nominal element-conserved equations do not establish physical feasibility or full atom/charge/process validation.",
+    "All19488 records remain quarantined from executable planning; no inferred gas feed, neutral charge, polymorph identity, yield or equipment.",
+    "Only bounded factual metadata and DOI links, not original source paragraphs, contacts or full payloads, returned as evidence."
+  ]
+}

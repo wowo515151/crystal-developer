@@ -52,6 +52,10 @@ jobs:
           node --test tests/data-packs/publication-policy.test.mjs
           node scripts/check-data-packs.mjs
           node scripts/check-derivation.mjs
+      - name: Normalize the exact reviewed synthesis facts
+        run: /usr/bin/python3 -I -B recipe-pipeline/pipeline.py normalize
+      - name: Audit every normalized synthesis record
+        run: node scripts/check-recipes.mjs --normalized-report
       - name: Normalize source and build validated real and synthetic JSON packs
         id: normalize
         run: |
@@ -68,6 +72,8 @@ jobs:
             data-packs-evidence/report.json
             derivation-evidence/report.json
             pack-publication-evidence/report.json
+            recipe-evidence/report.json
+            recipe-check-evidence/report.json
           if-no-files-found: error
           retention-days: 30
       - name: Retain prepared numeric JSON packs without deployment
