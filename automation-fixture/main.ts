@@ -1,0 +1,229 @@
+import type * as DTO from '../packages/contracts/generated/dtos.js';
+import * as validators from '../packages/contracts/generated/validators.mjs';
+import { createWorkbenchSession, type WorkbenchSession } from '../apps/headless/src/workbench-session.ts';
+import { createAutomation, installAutomation, AutomationFault, type InPageAutomation } from '../apps/headless/src/automation.ts';
+import { AutomationLedger } from '../apps/headless/src/automation-state.ts';
+import { limits } from '../apps/headless/src/automation-profile.mjs';
+import type { WorkbenchBuildIdentity } from '../apps/headless/src/project-manifest.ts';
+import reference from '../tests/contracts/r1-reference.ts?raw';
+
+declare const __AUTOMATION_IDENTITY__: WorkbenchBuildIdentity;
+const requestedMode = new URL(location.href).searchParams.get('mode');
+if (requestedMode !== 'headless' && requestedMode !== 'standalone' && requestedMode !== 'monaco') throw new Error('FIXTURE_MODE');
+const mode = requestedMode;
+const simple = 'import type {StudyContext} from "@crystal/sdk";\nexport default async function main(ctx:StudyContext):Promise<void>{await ctx.output.json({name:"shared-output",value:{ok:true}});}\n';
+const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
+const hash = async (text: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map(value => value.toString(16).padStart(2, '0')).join('');
+function assert(value: unknown, checkpoint: string): asserts value { if (!value) throw new Error(checkpoint); }
+function record(value: unknown): value is DTO.JsonRecord { return validators.validateJsonRecord(value); }
+let session: WorkbenchSession, api: InPageAutomation, remove: (() => void) | undefined;
+let referenceRun: DTO.RunRecord, referenceRequest: DTO.SubmitRunRequest;
+async function rejected(work: () => Promise<unknown>, code: DTO.ProtocolError['code']): Promise<void> {
+  let caught: unknown;
+  try { await work(); } catch (error) { caught = error; }
+  assert(caught instanceof AutomationFault && caught.code === code, 'EXPECTED_' + code);
+}
+async function ready(): Promise<void> {
+  if (session) return;
+  session = await createWorkbenchSession({ mode, profile: 'r1', r1: {
+    baseURL: new URL('/crystal-developer/', location.href).href, identity: __AUTOMATION_IDENTITY__, allowLoopbackTestOrigin: true,
+    project: { action: 'create', id: 'project:automation:' + mode + ':' + crypto.randomUUID(), title: 'Native shared automation fixture' },
+  } });
+  if (mode !== 'headless') {
+    const editor = document.getElementById('editor'); assert(editor, 'EDITOR_CONTAINER');
+    await session.bindEditor(editor);
+  }
+  remove = installAutomation(window, session);
+  assert(window.crystalDeveloper, 'WINDOW_FACADE'); api = window.crystalDeveloper;
+}
+async function terminal(runId: string): Promise<DTO.RunRecord> {
+  const deadline = performance.now() + 120000;
+  while (performance.now() < deadline) {
+    const run = await api.getRun({ runId });
+    if (['succeeded', 'failed', 'cancelled', 'timed_out'].includes(run.state)) return run;
+    await new Promise(resolve => setTimeout(resolve, 25));
+  }
+  throw new Error('TERMINAL_DEADLINE');
+}
+async function replace(text: string): Promise<DTO.SourceSnapshot> {
+  return api.setSource({ expectedRevision: (await api.getSource()).revision, source: text });
+}
+async function readJson(runId: string, artifactId: string): Promise<unknown> {
+  let offset = 0, text = '';
+  for (let part = 0; part < 2500; part++) {
+    const page = await api.readArtifact({ runId, artifactId, offset, limit: 1000 });
+    const row = page.rows[0];
+    assert(row?.format === 'json-text' && row.encoding === 'utf-16' && typeof row.text === 'string'
+      && typeof row.nextOffset === 'number', 'JSON_CHUNK_FORMAT');
+    text += row.text;
+    if (!page.truncated) return JSON.parse(text);
+    assert(row.nextOffset > offset, 'JSON_CHUNK_PROGRESS'); offset = row.nextOffset;
+  }
+  throw new Error('JSON_CHUNK_BOUND');
+}
+const cases: Record<string, () => Promise<DTO.JsonRecord>> = {
+  async discovery() {
+    await ready();
+    const capabilities = await api.getCapabilities();
+    assert(Array.isArray(capabilities.methods) && capabilities.methods.length === 15 && capabilities.r2 === 'unavailable', 'CAPABILITIES');
+    const docs = await api.getApiReference({ section: 'host' });
+    assert(Array.isArray(docs.methods) && docs.methods.length >= 15, 'HOST_DOCUMENTATION');
+    const source = await api.getSource(), input = await api.getInputs();
+    assert(source.hash === await hash(source.source) && input.hash === await hash(JSON.stringify(input.inputs)), 'SNAPSHOT_HASHES');
+    return { methods: capabilities.methods.length, sourceHash: source.hash, inputHash: input.hash };
+  },
+  async sourceCas() {
+    const before = await api.getSource();
+    const results = await Promise.allSettled([
+      api.setSource({ expectedRevision: before.revision, source: simple + '// a\n' }),
+      api.setSource({ expectedRevision: before.revision, source: simple + '// b\n' }),
+    ]);
+    assert(results.filter(item => item.status === 'fulfilled').length === 1, 'ONE_SOURCE_CAS');
+    const lost = results.find(item => item.status === 'rejected');
+    assert(lost?.status === 'rejected' && lost.reason instanceof AutomationFault && lost.reason.code === 'REVISION_CONFLICT', 'SOURCE_CAS_CONFLICT');
+    const current = await api.getSource();
+    const delayed = api.setSource({ expectedRevision: current.revision, source: simple + '// delayed API\n' });
+    session.setSource(simple + '// newer human edit\n');
+    await rejected(() => delayed, 'REVISION_CONFLICT');
+    assert((await api.getSource()).source === simple + '// newer human edit\n', 'HUMAN_EDIT_RETAINED');
+    assert(session.latestResult === undefined, 'SOURCE_CAS_DID_NOT_RUN');
+    return { sourceRevision: session.snapshot.revision, executed: false };
+  },
+  async inputCas() {
+    const before = await api.getInputs();
+    await rejected(() => api.setInputs({ expectedRevision: before.revision, inputs: { wrong: true } }), 'VALIDATION_FAILED');
+    const bad = clone(before.inputs);
+    assert(record(bad.costScenarios) && record(bad.costScenarios.baseline), 'SCENARIO_SHAPE');
+    bad.costScenarios.baseline.currency = 'not-a-currency';
+    await rejected(() => api.setInputs({ expectedRevision: before.revision, inputs: bad }), 'VALIDATION_FAILED');
+    const results = await Promise.allSettled([
+      api.setInputs({ expectedRevision: before.revision, inputs: before.inputs }),
+      api.setInputs({ expectedRevision: before.revision, inputs: before.inputs }),
+    ]);
+    assert(results.filter(item => item.status === 'fulfilled').length === 1, 'ONE_INPUT_CAS');
+    const current = await api.getInputs();
+    assert(current.revision === before.revision + 1 && current.hash === await hash(JSON.stringify(current.inputs)), 'EXACT_INPUT_HASH');
+    assert(session.snapshot.inputRevision === current.revision && session.snapshot.inputHash === current.hash, 'UI_INPUT_MARKERS');
+    assert(session.latestResult === undefined, 'INPUT_CAS_DID_NOT_RUN');
+    return { inputRevision: current.revision, inputHash: current.hash, executed: false };
+  },
+  async exactValidation() {
+    const source = await replace(reference), input = await api.getInputs();
+    const result = await api.validate({ sourceRevision: source.revision, inputRevision: input.revision });
+    assert(result.accepted === true && result.executed === false && result.sourceHash === source.hash, 'EXACT_VALIDATION');
+    assert(session.latestResult === undefined && session.snapshot.artifacts.length === 0, 'VALIDATION_HAS_NO_RUN');
+    await rejected(() => api.validate({ sourceRevision: source.revision - 1, inputRevision: input.revision }), 'REVISION_CONFLICT');
+    return { accepted: true, executed: false, sourceHash: source.hash };
+  },
+  async duplicateReference() {
+    const source = await api.getSource(), input = await api.getInputs();
+    referenceRequest = { sourceRevision: source.revision, inputRevision: input.revision, idempotencyKey: 'exact-reference', mode: 'headless' };
+    const [first, second] = await Promise.all([api.submitRun(referenceRequest), api.submitRun(referenceRequest)]);
+    assert(first.runId === second.runId && first.sourceHash === await hash(reference), 'SAME_IMMUTABLE_RUN');
+    assert(first.state !== 'succeeded', 'PROMPT_SUBMIT');
+    await replace(simple + '// editor changes after submission\n');
+    await rejected(async () => api.validate({ sourceRevision: (await api.getSource()).revision,
+      inputRevision: input.revision }), 'RESOURCE_LIMIT');
+    const retry = await api.submitRun(referenceRequest);
+    assert(retry.runId === first.runId, 'OLD_REVISION_RETRY');
+    await rejected(() => api.submitRun({ ...referenceRequest, mode: 'visual' }), 'IDEMPOTENCY_CONFLICT');
+    await rejected(() => api.submitRun({ ...referenceRequest, campaignId: 'campaign:unavailable' }), 'IDEMPOTENCY_CONFLICT');
+    referenceRun = await terminal(first.runId);
+    assert(referenceRun.state === 'succeeded', 'REFERENCE_SUCCEEDED');
+    assert(session.latestResult?.run.runId === first.runId, 'ACTUAL_SHARED_CONTROLLER');
+    const table = referenceRun.artifacts.find(item => item.name === 'evaluations'); assert(table, 'NAMED_EVALUATIONS');
+    const page = await api.readArtifact({ runId: first.runId, artifactId: table.id, offset: 0, limit: 10 });
+    const rows = page.rows.filter(validators.validateEvaluationRow);
+    assert(rows.length === 2 && rows.every(row => row.properties.zt.status === 'known'), 'NATIVE_REFERENCE_ROWS');
+    assert(rows.map(row => row.cost.perKgAccepted.status === 'known' ? row.cost.perKgAccepted.value : '?').sort().join(',') === '35,40', 'EXACT_NATIVE_MONEY');
+    const values = rows.map(row => row.properties.zt.status === 'known' ? row.properties.zt.value : NaN).sort();
+    assert(Math.abs(values[0] - 0.81) <= 1e-12 && Math.abs(values[1] - 1) <= 1e-12, 'NATIVE_PHYSICAL_TOLERANCE');
+    assert(session.snapshot.source === simple + '// editor changes after submission\n', 'RUN_DID_NOT_OVERWRITE_EDIT');
+    return { runId: first.runId, sourceHash: first.sourceHash, inputHash: first.inputHash, artifacts: referenceRun.artifacts.length, rows: rows.length };
+  },
+  async preservedArtifactsAndErrors() {
+    const artifact = referenceRun.artifacts.find(item => item.name === 'study-summary'); assert(artifact, 'SUMMARY_RETAINED');
+    const listed = await api.listArtifacts({ runId: referenceRun.runId });
+    assert(Array.isArray(listed.artifacts) && listed.artifacts.length === referenceRun.artifacts.length, 'OLD_RUN_ARTIFACT_LIST');
+    const page = await api.readArtifact({ runId: referenceRun.runId, artifactId: artifact.id, offset: 0, limit: 1 });
+    assert(page.rows.length === 1, 'OLD_RUN_ARTIFACT_READ');
+    await rejected(() => api.getRun({ runId: 'run:missing' }), 'RUN_NOT_FOUND');
+    await rejected(() => api.readArtifact({ runId: referenceRun.runId, artifactId: 'artifact:missing', offset: 0, limit: 1 }), 'ARTIFACT_NOT_FOUND');
+    const malformed = await api.dispatch({ protocolVersion: 1, requestId: 'bad:1', method: 'setSource', arguments: { source: 'inert' } });
+    assert(!malformed.ok && malformed.error?.code === 'VALIDATION_FAILED', 'PER_METHOD_SCHEMA');
+    const future = await api.dispatch({ protocolVersion: 1, requestId: 'future:1', method: 'createCampaign', arguments: {} });
+    assert(!future.ok && future.error?.code === 'UNAVAILABLE', 'R2_UNAVAILABLE');
+    let getterReads = 0;
+    const accessor = await api.dispatch({ protocolVersion: 1, requestId: 'getter:1', method: 'getInputs',
+      get arguments() { getterReads++; return {}; } });
+    assert(!accessor.ok && accessor.error?.code === 'SERIALIZATION_INVALID' && getterReads === 0, 'NO_ACCESSOR_EXECUTION');
+    const inert = createAutomation({ automation: async () => { throw new Error('WITHHELD_PROGRAM_BODY'); } });
+    const failure = await inert.dispatch({ protocolVersion: 1, requestId: 'safe:1', method: 'getCapabilities', arguments: {} });
+    assert(!JSON.stringify(failure).includes('WITHHELD_PROGRAM_BODY'), 'ERROR_BODY_WITHHELD');
+    return { artifacts: referenceRun.artifacts.length, errorProjection: true, r2Unavailable: true };
+  },
+  async eventCursor() {
+    const source = await replace('import type {StudyContext} from "@crystal/sdk";\nexport default async function main(ctx:StudyContext):Promise<void>{for(let i=0;i<300;i++)await ctx.log({level:"info",message:"bounded-event"});}\n');
+    const input = await api.getInputs();
+    const submitted = await api.submitRun({ sourceRevision: source.revision, inputRevision: input.revision, idempotencyKey: 'event-ring', mode: 'headless' });
+    const run = await terminal(submitted.runId); assert(run.state === 'succeeded', 'EVENT_RUN_SUCCEEDED');
+    const page = await api.readEvents({ runId: run.runId, after: 0, limit: 20 });
+    assert(page.gap === true && page.truncated === true && Array.isArray(page.events), 'EVENT_GAP_AND_TRUNCATION');
+    assert(page.events.length <= 20 && validators.validateRunEvent(page.events[0]) && page.events[0].type === 'gap', 'EXPLICIT_GAP_EVENT');
+    assert(typeof page.nextAfter === 'number', 'EVENT_CURSOR');
+    const nextAfter = page.nextAfter;
+    const next = await api.readEvents({ runId: run.runId, after: nextAfter, limit: 20 });
+    assert(Array.isArray(next.events) && next.events.every(item => validators.validateRunEvent(item) && item.sequence > nextAfter), 'CURSOR_NO_DUPLICATES');
+    return { retained: page.retained, latestSequence: page.latestSequence, gap: true };
+  },
+  async cancelAndRecover() {
+    const source = await replace('import type {StudyContext} from "@crystal/sdk";\nexport default async function main(ctx:StudyContext):Promise<void>{while(true){}}\n');
+    const input = await api.getInputs();
+    const submitted = await api.submitRun({ sourceRevision: source.revision, inputRevision: input.revision, idempotencyKey: 'cancel-me', mode: 'headless' });
+    await Promise.all([api.cancelRun({ runId: submitted.runId }), api.cancelRun({ runId: submitted.runId })]);
+    const cancelled = await terminal(submitted.runId); assert(cancelled.state === 'cancelled', 'IDEMPOTENT_CANCEL');
+    await replace(simple); await session.run();
+    assert(session.snapshot.runId && (await api.getRun({ runId: session.snapshot.runId })).state === 'succeeded', 'RECOVER_SHARED_UI_RUN');
+    return { cancelled: true, recovered: true };
+  },
+  async projectExportImport() {
+    const staged = await api.exportProject();
+    const portable = await readJson(staged.runId, staged.id); assert(record(portable), 'STAGED_PROJECT_VALUE');
+    const before = await api.getSource(), input = await api.getInputs(), runId = session.snapshot.runId;
+    const imported = await api.importProject({ data: portable });
+    assert(imported.executed === false && imported.activeProjectUnchanged === true, 'INERT_PROJECT_IMPORT');
+    assert((await api.getSource()).hash === before.hash && (await api.getInputs()).hash === input.hash && session.snapshot.runId === runId, 'IMPORT_PRESERVES_ACTIVE_EDITS');
+    assert(Array.isArray(portable.runs) && portable.runs.length >= 3, 'ACTUAL_PROJECT_RUN_HISTORY');
+    const latest = portable.runs.at(-1);
+    assert(record(latest) && record(latest.input) && latest.input.hash === input.hash, 'UPDATED_INPUT_CAPTURE_PERSISTED');
+    return { artifactHash: staged.hash, importedInert: true, retainedRuns: portable.runs.length };
+  },
+  async retentionCapacity() {
+    const ledger = new AutomationLedger();
+    for (let index = 0; index < limits.maxRuns; index++) {
+      await ledger.reserve('key:' + index, 'binding:' + index, async () => ({ record: { ...clone(referenceRun),
+        runId: 'run:capacity:' + index, artifacts: [], diagnostics: [] }, start() {} }));
+    }
+    await rejected(() => ledger.reserve('extra', 'extra', async () => ({ record: referenceRun, start() {} })), 'RESOURCE_LIMIT');
+    const duplicate = await ledger.lookup('key:0', 'binding:0');
+    assert(duplicate?.runId === 'run:capacity:0', 'NO_IDEMPOTENCY_EVICTION');
+    return { retainedRuns: limits.maxRuns, noEviction: true };
+  },
+  async sharedUIPath() {
+    await ready(); session.setSource(simple);
+    const work = session.run(), runId = session.snapshot.runId; assert(runId, 'UI_PROMPT_RUN_ID');
+    await work;
+    const polled = await api.getRun({ runId });
+    assert(polled.state === 'succeeded' && session.latestResult?.run.runId === runId, 'UI_API_SAME_CONTROLLER');
+    assert(session.latestResult.runtime?.stats.vmCreated === true, 'ACTUAL_WORKER_VM');
+    assert(session.snapshot.runInputHash === (await api.getInputs()).hash, 'CAPTURED_INPUT_MARKER');
+    return { runId, sourceHash: polled.sourceHash, inputHash: polled.inputHash, sharedController: true };
+  },
+};
+window.automationProbe = {
+  run: async name => { const work = cases[name]; assert(work, 'KNOWN_FIXTURE_CASE'); return work(); },
+  close: async () => { remove?.(); await session?.dispose(); },
+};
+declare global {
+  interface Window { automationProbe: { run(name: string): Promise<DTO.JsonRecord>; close(): Promise<void> } }
+}

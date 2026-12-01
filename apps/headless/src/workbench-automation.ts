@@ -1,0 +1,209 @@
+import type * as DTO from '../../../packages/contracts/generated/dtos.js';
+import * as validators from '../../../packages/contracts/generated/validators.mjs';
+import type { ResearchCompilationResult } from '../../../packages/compiler/src/research-policy.ts';
+import type { ControlledRunResult } from '../../../packages/runner/src/run-controller.ts';
+import { defaultRunBudget } from '../../../packages/runner/src/run-controller.ts';
+import { AutomationFault, automationCopy, type AutomationMethod } from './automation.ts';
+import { AutomationLedger } from './automation-state.ts';
+import { hostMethods, limits, retention, profileVersion } from './automation-profile.mjs';
+
+export interface AutomationSubmission {
+  readonly runId: string;
+  readonly source: DTO.SourceSnapshot;
+  readonly input: DTO.InputSnapshot;
+  readonly budget: DTO.RunBudget;
+  readonly mode: 'visual' | 'headless';
+}
+export interface AutomationHooks {
+  readonly enabled: boolean;
+  readonly identity: {
+    readonly releaseId: string; readonly sourceCommit: string; readonly sdkVersion: string; readonly runtimeVersion: string;
+    readonly compilerVersion: string; readonly bindings: readonly DTO.Binding[];
+    readonly registry: DTO.JsonRecord;
+  };
+  source(): Pick<DTO.SourceSnapshot, 'documentId' | 'revision' | 'source'>;
+  replaceSource(expected: number, source: string): void;
+  inputChanged(input: DTO.InputSnapshot): void;
+  validateInputs(inputs: DTO.JsonRecord): void;
+  hash(text: string): Promise<string>;
+  reserve(runId: string): void;
+  start(submission: AutomationSubmission): Promise<void>;
+  cancel(runId: string): Promise<void>;
+  compile(source: DTO.SourceSnapshot): Promise<ResearchCompilationResult>;
+  readArtifact(request: DTO.ReadArtifactRequest): Promise<DTO.ArtifactPage>;
+  artifacts(runId: string): readonly DTO.ArtifactSummary[];
+  exportProject(): Promise<DTO.ArtifactSummary>;
+  importProject(data: DTO.JsonRecord): Promise<DTO.JsonRecord>;
+}
+function checked<T>(test: (value: unknown) => value is T, value: unknown): T {
+  if (!test(value)) throw new AutomationFault('VALIDATION_FAILED', 'Request failed its generated host contract.');
+  return value;
+}
+export class WorkbenchAutomation {
+  readonly ledger = new AutomationLedger();
+  #hooks: AutomationHooks;
+  #input: DTO.InputSnapshot;
+  #registryHash: Promise<string>;
+  #identity: AutomationHooks['identity'];
+  #completion = new Map<string, Promise<void>>();
+  #validation = false;
+  constructor(hooks: AutomationHooks, input: DTO.InputSnapshot) {
+    this.#hooks = hooks;
+    this.#identity = automationCopy(hooks.identity);
+    this.#input = automationCopy(input, limits.inputBytes);
+    this.#registryHash = hooks.hash(JSON.stringify(this.#identity.registry));
+  }
+  get input(): DTO.InputSnapshot { return automationCopy(this.#input, limits.inputBytes); }
+  async source(): Promise<DTO.SourceSnapshot> {
+    const source = { ...this.#hooks.source() };
+    return { ...source, hash: await this.#hooks.hash(source.source) };
+  }
+  #revisions(sourceRevision: number, inputRevision: number): void {
+    const source = this.#hooks.source();
+    if (source.revision !== sourceRevision || this.#input.revision !== inputRevision) {
+      throw new AutomationFault('REVISION_CONFLICT', 'Expected revisions do not identify the current document and inputs.',
+        { sourceRevision: source.revision, inputRevision: this.#input.revision });
+    }
+  }
+  async #setSource(request: DTO.SetSourceRequest): Promise<DTO.SourceSnapshot> {
+    if (request.expectedRevision !== this.#hooks.source().revision) this.#revisions(request.expectedRevision, this.#input.revision);
+    if (new TextEncoder().encode(request.source).length > limits.sourceBytes) throw new AutomationFault('RESOURCE_LIMIT', 'Source exceeds the supported byte bound.');
+    const hash = await this.#hooks.hash(request.source);
+    this.#hooks.replaceSource(request.expectedRevision, request.source);
+    return { ...this.#hooks.source(), hash };
+  }
+  async #setInputs(request: DTO.SetInputsRequest): Promise<DTO.InputSnapshot> {
+    const before = this.#input;
+    if (request.expectedRevision !== before.revision) this.#revisions(this.#hooks.source().revision, request.expectedRevision);
+    const inputs = automationCopy(request.inputs, limits.inputBytes);
+    this.#hooks.validateInputs(inputs);
+    const hash = await this.#hooks.hash(JSON.stringify(inputs));
+    if (this.#input !== before) this.#revisions(this.#hooks.source().revision, request.expectedRevision);
+    if (before.revision >= Number.MAX_SAFE_INTEGER) throw new AutomationFault('RESOURCE_LIMIT', 'Input revision capacity reached.');
+    const next = { ...before, revision: before.revision + 1, inputs, hash };
+    if (!validators.validateInputSnapshot(next)) throw new AutomationFault('VALIDATION_FAILED', 'Replacement input snapshot failed its generated contract.');
+    this.#input = automationCopy(next, limits.inputBytes);
+    this.#hooks.inputChanged(this.input);
+    return this.input;
+  }
+  #signature(request: DTO.SubmitRunRequest, budget: DTO.RunBudget): string {
+    return JSON.stringify({ sourceRevision: request.sourceRevision, inputRevision: request.inputRevision,
+      mode: request.mode, campaignId: request.campaignId ?? null, budget, identity: this.#identity });
+  }
+  submit(request: DTO.SubmitRunRequest, budgetOverrides: Partial<DTO.RunBudget> = {}): Promise<DTO.RunRecord> {
+    const budget = { ...defaultRunBudget, artifactBytes: 8388608, ...budgetOverrides };
+    checked(validators.validateRunBudget, budget);
+    const signature = this.#signature(request, budget);
+    const duplicate = this.ledger.lookup(request.idempotencyKey, signature);
+    if (duplicate) {
+      const current = { ...this.#hooks.source() }, input = this.input;
+      return duplicate.then(async original => {
+        if (current.revision === request.sourceRevision && await this.#hooks.hash(current.source) !== original.sourceHash
+          || input.revision === request.inputRevision && input.hash !== original.inputHash) {
+          throw new AutomationFault('IDEMPOTENCY_CONFLICT', 'The original revision now has contradictory snapshot hashes.');
+        }
+        return this.ledger.get(original.runId);
+      });
+    }
+    if (request.campaignId !== undefined) throw new AutomationFault('UNAVAILABLE', 'Campaign submission is unavailable in R1.');
+    if (this.#validation) throw new AutomationFault('RESOURCE_LIMIT', 'Wait for exact-snapshot validation to finish before submitting.');
+    this.#revisions(request.sourceRevision, request.inputRevision);
+    const captured = { ...this.#hooks.source() }, input = this.input;
+    this.#hooks.validateInputs(input.inputs);
+    const runId = 'run:' + crypto.randomUUID();
+    const pending = this.ledger.reserve(request.idempotencyKey, signature, async () => {
+      const [sourceHash, registryHash] = await Promise.all([this.#hooks.hash(captured.source), this.#registryHash]);
+      const source = { ...captured, hash: sourceHash };
+      const record: DTO.RunRecord = { runId, state: 'queued', mode: request.mode,
+        sourceRevision: source.revision, sourceHash, inputRevision: input.revision, inputHash: input.hash,
+        releaseId: this.#identity.releaseId, registryHash, sdkVersion: this.#identity.sdkVersion,
+        compilerVersion: this.#identity.compilerVersion, runtimeVersion: this.#identity.runtimeVersion,
+        bindings: [...this.#identity.bindings], budget, artifacts: [], diagnostics: [] };
+      return { record, start: () => {
+        const completion = this.#hooks.start({ runId, source, input, budget, mode: request.mode }).catch(() => {
+          this.fail(runId, 'INTERNAL_ERROR', 'Run preparation or persistence failed.');
+        });
+        this.#completion.set(runId, completion);
+      } };
+    });
+    this.#hooks.reserve(runId);
+    return pending;
+  }
+  async runUI(mode: 'visual' | 'headless', budget: Partial<DTO.RunBudget> = {}): Promise<void> {
+    const record = await this.submit({ sourceRevision: this.#hooks.source().revision, inputRevision: this.#input.revision,
+      idempotencyKey: 'ui:' + crypto.randomUUID(), mode }, budget);
+    await this.#completion.get(record.runId);
+  }
+  event(event: DTO.RunEvent): void { this.ledger.event(event); }
+  fail(runId: string, code: DTO.ProtocolError['code'], message: string): void {
+    if (!this.ledger.has(runId)) return;
+    this.ledger.update(runId, { state: code === 'CANCELLED' ? 'cancelled' : 'failed',
+      terminalReason: { code, message, diagnostics: [] } });
+  }
+  complete(result: ControlledRunResult): void {
+    const captured = this.ledger.get(result.run.runId);
+    if (captured.sourceHash !== result.run.source.hash || captured.sourceRevision !== result.run.source.revision
+      || captured.inputHash !== result.run.input.hash || captured.inputRevision !== result.run.input.revision
+      || captured.mode !== result.run.mode) throw new AutomationFault('VALIDATION_FAILED', 'Controller completion differs from the frozen submission.');
+    const error = result.state === 'succeeded' ? null : {
+      code: result.state === 'cancelled' ? 'CANCELLED' : result.state === 'timed_out' ? 'TIMED_OUT' : 'RUNTIME_ERROR',
+      message: 'The retained run ended in state ' + result.state + '.', diagnostics: [],
+    };
+    this.ledger.update(result.run.runId, { state: result.state, artifacts: [...result.artifacts],
+      diagnostics: result.diagnostics.filter(validators.validateDiagnostic).slice(0, 256),
+      terminalReason: error === null ? null : checked(validators.validateProtocolError, error) });
+  }
+  async #validate(request: DTO.ValidateRequest): Promise<DTO.JsonRecord> {
+    if (this.#validation) throw new AutomationFault('RESOURCE_LIMIT', 'An exact-snapshot validation is already active.');
+    this.#revisions(request.sourceRevision, request.inputRevision);
+    const captured = { ...this.#hooks.source() }, input = this.input;
+    this.#validation = true;
+    try {
+      this.#hooks.validateInputs(input.inputs);
+      const source = { ...captured, hash: await this.#hooks.hash(captured.source) };
+      const result = await this.#hooks.compile(source);
+      return automationCopy({ accepted: result.accepted, sourceRevision: source.revision, sourceHash: source.hash,
+        inputRevision: input.revision, inputHash: input.hash, compilerVersion: result.compilerVersion,
+        diagnostics: result.diagnostics.map(item => ({ code: typeof item.code === 'number' ? 'TS_' + item.code : item.code,
+          severity: item.severity, message: item.message.slice(0, 4096), evidenceIds: [],
+          ...(item.start ? { line: item.start.line, column: item.start.column } : {}) })),
+        stale: this.#hooks.source().revision !== source.revision || this.#input.revision !== input.revision,
+        executed: false });
+    } finally { this.#validation = false; }
+  }
+  async dispatch(method: AutomationMethod, raw: DTO.JsonRecord): Promise<unknown> {
+    if (!this.#hooks.enabled) throw new AutomationFault('UNAVAILABLE', 'The R1 in-page automation profile is unavailable.');
+    switch (method) {
+      case 'getCapabilities': return automationCopy({ protocolVersion: 1, profileVersion, methods: hostMethods,
+        identity: this.#identity, registryHash: await this.#registryHash, limits, retention, samePageOnly: true, r2: 'unavailable' });
+      case 'getApiReference': {
+        const request = checked(validators.validateGetApiReferenceRequest, raw);
+        const methods = this.#identity.registry.methods;
+        return automationCopy({ protocolVersion: 1, section: request.section ?? 'host', profileVersion, limits, retention,
+          methods: Array.isArray(methods) ? methods.filter(value => value && typeof value === 'object' && !Array.isArray(value)
+            && value.surface === 'host' && (request.section === undefined || request.section === 'host' || value.name === request.section)) : [] });
+      }
+      case 'getSource': return this.source();
+      case 'setSource': return this.#setSource(checked(validators.validateSetSourceRequest, raw));
+      case 'getInputs': return this.input;
+      case 'setInputs': return this.#setInputs(checked(validators.validateSetInputsRequest, raw));
+      case 'validate': return this.#validate(checked(validators.validateValidateRequest, raw));
+      case 'submitRun': return this.submit(checked(validators.validateSubmitRunRequest, raw));
+      case 'getRun': return this.ledger.get(checked(validators.validateGetRunRequest, raw).runId);
+      case 'cancelRun': {
+        const request = checked(validators.validateCancelRunRequest, raw);
+        if (this.ledger.requestCancel(request.runId)) await this.#hooks.cancel(request.runId);
+        return this.ledger.get(request.runId);
+      }
+      case 'readEvents': return this.ledger.readEvents(checked(validators.validateReadEventsRequest, raw));
+      case 'listArtifacts': {
+        const request = checked(validators.validateListArtifactsRequest, raw);
+        return { runId: request.runId, artifacts: this.#hooks.artifacts(request.runId) };
+      }
+      case 'readArtifact': return this.#hooks.readArtifact(checked(validators.validateReadArtifactRequest, raw));
+      case 'exportProject': return this.#hooks.exportProject();
+      case 'importProject': return this.#hooks.importProject(checked(validators.validateImportProjectRequest, raw).data);
+      default: throw new AutomationFault('UNAVAILABLE', 'R2 automation operations are unavailable.');
+    }
+  }
+}

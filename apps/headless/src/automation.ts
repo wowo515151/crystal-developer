@@ -1,0 +1,114 @@
+import type * as DTO from '../../../packages/contracts/generated/dtos.js';
+import * as validators from '../../../packages/contracts/generated/validators.mjs';
+import registry from '../../../packages/contracts/registry.json' with { type: 'json' };
+import { inspectJson, JsonWireError } from '../../../packages/contracts/src/json.ts';
+import { hostMethods, limits } from './automation-profile.mjs';
+
+export const automationMethods = hostMethods;
+export type AutomationMethod = DTO.HostCommand['method'];
+export interface AutomationSession {
+  automation(method: AutomationMethod, request: DTO.JsonRecord): Promise<unknown>;
+}
+export interface AutomationResponse {
+  readonly protocolVersion: 1;
+  readonly requestId: string;
+  readonly ok: boolean;
+  readonly value?: DTO.JsonValue;
+  readonly error?: DTO.ProtocolError;
+}
+export class AutomationFault extends Error {
+  readonly code: DTO.ProtocolError['code'];
+  readonly details?: DTO.JsonValue;
+  constructor(code: DTO.ProtocolError['code'], message: string, details?: DTO.JsonValue) {
+    super(message);
+    this.code = code;
+    this.details = details;
+  }
+}
+export function automationCopy<T>(value: T, maxBytes = limits.responseBytes): T {
+  try { inspectJson(value, { maxBytes, maxDepth: 64, maxNodes: 100000, maxArrayLength: 10000 }); }
+  catch (error) {
+    throw new AutomationFault(error instanceof JsonWireError ? error.code : 'SERIALIZATION_INVALID', 'Expected bounded finite ordinary JSON data.');
+  }
+  return JSON.parse(JSON.stringify(value));
+}
+export function automationError(error: unknown): DTO.ProtocolError {
+  // Unknown host exceptions can contain source/emission/portable bodies. They
+  // never become API error text, even if a native dependency failed noisily.
+  const candidate = error instanceof AutomationFault ? {
+    code: error.code, message: error.message, diagnostics: [],
+    ...(error.details !== undefined ? { details: error.details } : {}),
+  } : { code: 'INTERNAL_ERROR', message: 'The local operation failed.', diagnostics: [] };
+  if (!validators.validateProtocolError(candidate)) {
+    return { code: 'INTERNAL_ERROR', message: 'The local operation failed.', diagnostics: [] };
+  }
+  return automationCopy(candidate);
+}
+const host = registry.methods.filter(method => method.surface === 'host');
+const validatorMap: Readonly<Record<string, ((value: unknown) => boolean) | undefined>> = validators;
+function validate(schema: string, value: unknown): void {
+  const name = 'validate' + schema.slice(schema.lastIndexOf(':') + 1);
+  if (!validatorMap[name]?.(value)) throw new AutomationFault('VALIDATION_FAILED', 'Host method data failed its generated schema.');
+}
+
+/** One local page/session only. This installs no message listener or HTTP service. */
+export function createAutomation(session: AutomationSession) {
+  const invoke = async (method: AutomationMethod, request: DTO.JsonRecord = {}): Promise<DTO.JsonValue> => {
+    const definition = host.find(item => item.name === method);
+    if (!definition || !automationMethods.includes(method)) throw new AutomationFault('UNAVAILABLE', 'This operation is unavailable.');
+    const captured = automationCopy(request);
+    validate(definition.requestSchema, captured);
+    const value = automationCopy(await session.automation(method, captured));
+    validate(definition.responseSchema, value);
+    if (!validators.validateJsonValue(value)) throw new AutomationFault('SERIALIZATION_INVALID', 'Host response is not JSON data.');
+    return value;
+  };
+  const dispatch = async (command: unknown): Promise<AutomationResponse> => {
+    let requestId = 'invalid-request';
+    try {
+      const captured = automationCopy(command);
+      if (!validators.validateHostCommand(captured)) throw new AutomationFault('INVALID_REQUEST', 'Expected a protocol1 HostCommand.');
+      requestId = captured.requestId;
+      if (!automationMethods.some(method => method === captured.method)) throw new AutomationFault('UNAVAILABLE', 'R2 automation operations are unavailable.');
+      return { protocolVersion: 1, requestId, ok: true, value: await invoke(captured.method, captured.arguments) };
+    } catch (error) {
+      return { protocolVersion: 1, requestId, ok: false, error: automationError(error) };
+    }
+  };
+  const typed = async <T>(method: AutomationMethod, request: DTO.JsonRecord,
+    validator: (value: unknown) => value is T): Promise<T> => {
+    const value = await invoke(method, request);
+    if (!validator(value)) throw new AutomationFault('VALIDATION_FAILED', 'Host response failed its generated contract.');
+    return value;
+  };
+  return Object.freeze({
+    protocolVersion: 1 as const, dispatch,
+    getCapabilities: () => typed('getCapabilities', {}, validators.validateJsonRecord),
+    getApiReference: (request: DTO.GetApiReferenceRequest = {}) => typed('getApiReference', request, validators.validateJsonRecord),
+    getSource: () => typed('getSource', {}, validators.validateSourceSnapshot),
+    setSource: (request: DTO.SetSourceRequest) => typed('setSource', request, validators.validateSourceSnapshot),
+    getInputs: () => typed('getInputs', {}, validators.validateInputSnapshot),
+    setInputs: (request: DTO.SetInputsRequest) => typed('setInputs', request, validators.validateInputSnapshot),
+    validate: (request: DTO.ValidateRequest) => typed('validate', request, validators.validateJsonRecord),
+    submitRun: (request: DTO.SubmitRunRequest) => typed('submitRun', request, validators.validateRunRecord),
+    getRun: (request: DTO.GetRunRequest) => typed('getRun', request, validators.validateRunRecord),
+    cancelRun: (request: DTO.CancelRunRequest) => typed('cancelRun', request, validators.validateRunRecord),
+    readEvents: (request: DTO.ReadEventsRequest) => typed('readEvents', request, validators.validateJsonRecord),
+    listArtifacts: (request: DTO.ListArtifactsRequest) => typed('listArtifacts', request, validators.validateJsonRecord),
+    readArtifact: (request: DTO.ReadArtifactRequest) => typed('readArtifact', request, validators.validateArtifactPage),
+    exportProject: (request: DTO.ExportProjectRequest = {}) => typed('exportProject', request, validators.validateArtifactSummary),
+    importProject: (request: DTO.ImportProjectRequest) => typed('importProject', request, validators.validateJsonRecord),
+  });
+}
+export type InPageAutomation = ReturnType<typeof createAutomation>;
+export function installAutomation(target: Window, session: AutomationSession): () => void {
+  if (Object.hasOwn(target, 'crystalDeveloper')) throw new AutomationFault('REVISION_CONFLICT', 'A local automation session is already installed.');
+  const api = createAutomation(session);
+  Object.defineProperty(target, 'crystalDeveloper', { value: api, configurable: true, enumerable: true, writable: false });
+  return () => {
+    if (target.crystalDeveloper === api) delete target.crystalDeveloper;
+  };
+}
+declare global {
+  interface Window { crystalDeveloper?: InPageAutomation }
+}

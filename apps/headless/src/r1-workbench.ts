@@ -1,4 +1,5 @@
-import type { ArtifactSummary, InputSnapshot, SourceSnapshot } from '../../../packages/contracts/generated/dtos.js';
+import type { ArtifactSummary, InputSnapshot, SourceSnapshot, JsonRecord } from '../../../packages/contracts/generated/dtos.js';
+import { inspectJson } from '../../../packages/contracts/src/json.ts';
 import { canonicalJson, type ArtifactMetadata } from '../../../packages/artifacts/src/store.ts';
 import { ProjectStore, MemoryProjectBackend, type ProjectBackend, type ProjectState, type ProjectDocument } from '../../../packages/projects/src/store.ts';
 import { DexieProjectBackend } from '../../../packages/projects/src/dexie.ts';
@@ -38,9 +39,27 @@ export class R1Workbench {
     return Boolean(expected && canonicalJson(expected.summary) === canonicalJson(metadata.summary) && canonicalJson(expected.source) === canonicalJson(metadata.source));
   }
   native(options: Omit<R1NativeOptions, 'services'>): R1NativeRun { return createR1NativeRun({ ...options, services: this.environment.services }); }
-  document(source: SourceSnapshot): ProjectDocument { return { ...this.project.document, source }; }
-  async capture(runId: string, source: SourceSnapshot): Promise<void> { await this.project.capture(runId, this.document(source)); }
-  async save(source: SourceSnapshot): Promise<void> { await this.project.save(this.document(source)); }
+  document(source: SourceSnapshot, input: InputSnapshot = this.input): ProjectDocument { return { ...this.project.document, source, input }; }
+  async capture(runId: string, source: SourceSnapshot, input: InputSnapshot = this.input): Promise<void> { await this.project.capture(runId, this.document(source, input)); }
+  async save(source: SourceSnapshot, input: InputSnapshot = this.input): Promise<void> { await this.project.save(this.document(source, input)); }
+  validateInputs(inputs: JsonRecord): void {
+    inspectJson(inputs, { maxBytes: 524288, maxDepth: 64, maxNodes: 100000 });
+    const values = inputs.costScenarios;
+    if (Object.keys(inputs).join(',') !== 'costScenarios' || !values || typeof values !== 'object' || Array.isArray(values)
+      || Object.keys(values).length < 1 || Object.keys(values).length > 16) throw new Error('Inputs do not match the approved R1 schema');
+    const engine = this.environment.services.createEconomics();
+    for (const [name, value] of Object.entries(values)) {
+      if (!name.length || name.length > 128 || !value || typeof value !== 'object' || Array.isArray(value)
+        || Object.keys(value).length > 128) throw new Error('Invalid named R1 cost scenario');
+      engine.scenario(value);
+    }
+  }
+  async importInert(data: JsonRecord): Promise<JsonRecord> {
+    inspectJson(data, { maxBytes: 1048576, maxDepth: 64, maxNodes: 100000 });
+    const state = await this.project.store.import(JSON.stringify(data), 'project:import:' + crypto.randomUUID());
+    return { projectId: state.project.id, revision: state.project.revision, imported: true,
+      executed: false, activeProjectUnchanged: true, durability: state.durability };
+  }
   async finalize(result: ControlledRunResult, native?: R1NativeRun): Promise<void> {
     const manifest = await createProjectRunManifest({ result, identity: this.identity, packs: this.project.document.packs,
       nativeData: native?.manifestData() ?? { candidateProfile: true, partial: true, reason: 'Native validation did not initialize' }, hash: this.environment.services.hashText });

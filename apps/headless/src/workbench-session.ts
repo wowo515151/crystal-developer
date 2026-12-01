@@ -1,12 +1,16 @@
-import type { ArtifactSummary, JsonValue, RunBudget, RunState, SourceSnapshot } from '../../../packages/contracts/generated/dtos.js';
+import type { ArtifactSummary, InputSnapshot, JsonRecord, JsonValue, RunBudget, RunState, SourceSnapshot } from '../../../packages/contracts/generated/dtos.js';
 import * as validators from '../../../packages/contracts/generated/validators.mjs';
 import sdkDeclarations from '../../../packages/sdk/generated/crystal.d.ts?raw';
 import type { CompilerService } from '../../../packages/compiler/src/compiler-service.ts';
 import { mapRuntimeDiagnostic } from '../../../packages/compiler/src/runtime-diagnostics.ts';
 import { ArtifactStore, MemoryArtifactBackend, type ArtifactBackend } from '../../../packages/artifacts/src/store.ts';
 import { IndexedDbArtifactBackend } from '../../../packages/artifacts/src/indexeddb.ts';
-import { RunController, defaultRunBudget, type ControlledRunResult, type RunHandle } from '../../../packages/runner/src/run-controller.ts';
-import { createR0NativeRun, sha256, type NativeLog, type NativeView, type R0NativeRun } from './r0-native.ts';
+import { RunController, type ControlledRunResult, type RunHandle } from '../../../packages/runner/src/run-controller.ts';
+import { createR0NativeRun, r0Contracts, sha256, type NativeLog, type NativeView, type R0NativeRun } from './r0-native.ts';
+import { r1Contracts } from './r1-contracts.ts';
+import { AutomationFault, automationCopy, type AutomationMethod } from './automation.ts';
+import { WorkbenchAutomation, type AutomationSubmission } from './workbench-automation.ts';
+import { hostMethods, limits as automationLimits } from './automation-profile.mjs';
 import { tutorialStudy, tutorialStructure } from '../../web/src/tutorial.ts';
 import type { R1Workbench, R1WorkbenchOptions } from './r1-workbench.ts';
 import type { R1NativeRun, R1View } from './r1-native.ts';
@@ -23,6 +27,8 @@ export interface WorkbenchSnapshot {
   readonly profile?: 'r0' | 'r1';
   readonly ready: boolean; readonly busy: boolean; readonly state: RunState | 'idle';
   readonly source: string; readonly revision: number; readonly runId?: string; readonly sourceHash?: string;
+  readonly inputRevision?: number; readonly inputHash?: string;
+  readonly runInputRevision?: number; readonly runInputHash?: string;
   readonly diagnostics: readonly WorkbenchDiagnostic[]; readonly artifacts: readonly ArtifactSummary[];
   readonly views: readonly WorkbenchView[]; readonly logs: readonly NativeLog[];
   readonly project?: { readonly id: string; readonly revision: number; readonly durability: 'memory' | 'indexeddb'; readonly unsaved: boolean; readonly warning?: string };
@@ -56,6 +62,9 @@ export class WorkbenchSession {
   #catalogHash: string; #schemaHash: string; #latestResult?: ControlledRunResult;
   #preparing?: string;
   #r1?: R1Workbench; #runTail: Promise<void> = Promise.resolve(); #tasks = new Set<Promise<unknown>>(); #disposeTask?: Promise<void>;
+  #automation: WorkbenchAutomation;
+  #exports = new Map<string, ArtifactSummary>();
+  #exportPending = 0;
   constructor(mode: WorkbenchSnapshot['mode'], backend: ArtifactBackend, catalogHash: string, schemaHash: string, r1?: R1Workbench) {
     if (!['monaco', 'standalone', 'headless'].includes(mode)) throw new TypeError('Unknown editor mode');
     this.#backend = backend; this.#catalogHash = catalogHash; this.#schemaHash = schemaHash; this.#r1 = r1;
@@ -73,7 +82,13 @@ export class WorkbenchSession {
           budget: context.run.budget, signal: context.signal, catalogHash: this.#catalogHash, store: this.#store,
           emitLog: entry => context.emit('log', entry) }));
       },
-      createCompiler: context => this.#ensureCompiler(context.signal),
+      createCompiler: async context => {
+        if (context.run.mode === 'headless' && this.#snapshot.mode !== 'headless') {
+          const { createStandaloneCompilerService } = await import('../../../packages/compiler/src/standalone-adapter.ts');
+          return createStandaloneCompilerService({ sdkDeclarations, initialSource: context.run.source.source, signal: context.signal });
+        }
+        return this.#ensureCompiler(context.signal);
+      },
       runtimeOptions: context => ({
         createWorker: () => this.#r1 ? new Worker(new URL('./r1-runtime.worker.ts', import.meta.url), { type: 'module' }) : new Worker(new URL('./r0-runtime.worker.ts', import.meta.url), { type: 'module' }),
         brokerFactory: ({ capabilityToken }) => {
@@ -86,25 +101,133 @@ export class WorkbenchSession {
         return native ? { artifacts: await native.finish(context.terminalState) } : undefined;
       },
       onEvent: event => {
+        this.#automation?.event(event);
         if (event.runId !== this.#snapshot.runId || this.#disposed) return;
         if (event.type === 'state' && event.payload && typeof event.payload === 'object' && 'state' in event.payload)
           this.#update({ state: event.payload.state as RunState });
       },
     });
+    const input: InputSnapshot = r1?.input ?? { revision: 1, schemaId: 'inputs:r0-empty', schemaVersion: '1.0.0',
+      schemaHash, inputs: {}, hash: '44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a' };
+    this.#snapshot = { ...this.#snapshot, inputRevision: input.revision, inputHash: input.hash };
+    const registry = this.#r1 ? r1Contracts.registry : r0Contracts.registry;
+    this.#automation = new WorkbenchAutomation({
+      enabled: Boolean(r1),
+      identity: {
+        releaseId: r1?.identity.releaseId ?? 'local:r0-unversioned',
+        sourceCommit: r1?.identity.sourceCommit ?? 'local-unversioned',
+        sdkVersion: r1?.identity.sdkVersion ?? 'unpublished-r0',
+        runtimeVersion: r1?.identity.runtimeVersion ?? 'r0-local-profile', compilerVersion: '5.9.3',
+        bindings: [
+          { id: input.schemaId, kind: 'schema', version: input.schemaVersion, hash: input.schemaHash },
+          ...(r1?.project.document.packs.map(pack => ({ id: pack.id, kind: 'catalogue' as const,
+            version: pack.version, hash: pack.manifestSHA256 })) ?? []),
+        ],
+        registry: { ...registry, methods: registry.methods.map(method => ({ ...method,
+          availability: r1 && method.surface === 'host' && hostMethods.includes(method.name) ? 'implemented' : method.availability })) },
+      },
+      source: () => ({ documentId: r1?.project.document.source.documentId ?? 'document:research',
+        revision: this.#snapshot.revision, source: this.#snapshot.source }),
+      replaceSource: (expected, source) => {
+        if (this.#snapshot.revision !== expected) throw new AutomationFault('REVISION_CONFLICT', 'Source changed before the atomic replacement.',
+          { sourceRevision: this.#snapshot.revision, inputRevision: this.#automation.input.revision });
+        if (this.#snapshot.revision >= Number.MAX_SAFE_INTEGER) throw new AutomationFault('RESOURCE_LIMIT', 'Source revision capacity reached.');
+        this.setSource(source);
+      },
+      validateInputs: inputs => {
+        try {
+          if (r1) r1.validateInputs(inputs);
+          else if (Object.keys(inputs).length) throw new Error('R0 requires empty inputs');
+        } catch { throw new AutomationFault('VALIDATION_FAILED', 'Inputs failed the approved schema or native economic domain validation.'); }
+      },
+      inputChanged: next => this.#update({ inputRevision: next.revision, inputHash: next.hash }),
+      hash: sha256,
+      reserve: runId => { this.#preparing = runId; this.#update({ runId, busy: true, state: 'queued', diagnostics: [], error: undefined }); },
+      start: submission => this.#startCaptured(submission),
+      cancel: async runId => {
+        if (this.#preparing === runId) { this.#preparing = undefined; this.#automation.fail(runId, 'CANCELLED', 'Queued run was cancelled.');
+          if (this.#snapshot.runId === runId) this.#update({ busy: false, state: 'cancelled' }); }
+        if (this.#controller.activeRunId === runId) await this.#controller.stop();
+      },
+      compile: async source => {
+        if (this.#snapshot.busy) throw new AutomationFault('RESOURCE_LIMIT', 'Wait for the active run before validation.');
+        const { createStandaloneCompilerService } = await import('../../../packages/compiler/src/standalone-adapter.ts');
+        const compiler = await createStandaloneCompilerService({ sdkDeclarations, initialSource: source.source, signal: this.#editorAbort.signal });
+        try { return await compiler.compile(source, { signal: this.#editorAbort.signal }); }
+        finally { compiler.dispose(); }
+      },
+      readArtifact: async request => {
+        const artifacts = this.#exports.has(request.runId) ? [this.#exports.get(request.runId)!] : this.#automation.ledger.get(request.runId).artifacts;
+        if (!artifacts.some(artifact => artifact.id === request.artifactId)) throw new AutomationFault('ARTIFACT_NOT_FOUND', 'Artifact is not retained for this run.');
+        const selection = await this.#store.select(request.artifactId), metadata = this.#store.inspect(selection);
+        if (metadata.format === 'json') {
+          const chunk = this.#store.readChunk(selection, { offset: request.offset, limit: request.limit });
+          return { artifactId: request.artifactId, runId: request.runId, offset: chunk.offset, limit: request.limit,
+            total: chunk.total, rows: [{ format: 'json-text', encoding: 'utf-16', text: chunk.text, nextOffset: chunk.nextOffset }],
+            truncated: chunk.truncated };
+        }
+        const page = this.#store.read(selection, { offset: request.offset, limit: request.limit });
+        return { artifactId: request.artifactId, runId: request.runId, offset: page.offset, limit: page.limit,
+          total: page.total, rows: page.rows, truncated: page.truncated };
+      },
+      artifacts: runId => this.#exports.has(runId) ? [this.#exports.get(runId)!] : this.#automation.ledger.get(runId).artifacts,
+      exportProject: () => this.#stageProjectExport(),
+      importProject: data => {
+        if (!this.#r1) throw new AutomationFault('UNAVAILABLE', 'An active R1 project is required.');
+        return this.#track(this.#r1.importInert(automationCopy(data)).catch(() => {
+          throw new AutomationFault('VALIDATION_FAILED', 'Portable project failed native project validation.');
+        }));
+      },
+    }, input);
   }
   get snapshot(): WorkbenchSnapshot { return this.#snapshot; }
   get latestResult(): ControlledRunResult | undefined { return this.#latestResult; }
+  automation(method: AutomationMethod, request: JsonRecord): Promise<unknown> {
+    if (this.#disposed) throw new AutomationFault('CANCELLED', 'Session is disposed.');
+    return this.#track(this.#automation.dispatch(method, request));
+  }
   #projectState(state: ProjectState): NonNullable<WorkbenchSnapshot['project']> { return { id: state.project.id, revision: state.project.revision, durability: state.durability, unsaved: state.unsaved, ...(state.warning ? { warning: state.warning } : {}) }; }
   #syncProject(): void { if (this.#r1) this.#update({ project: this.#projectState(this.#r1.state) }); }
   #track<T>(task: Promise<T>): Promise<T> { this.#tasks.add(task); void task.then(() => this.#tasks.delete(task), () => this.#tasks.delete(task)); return task; }
   saveProject(): Promise<void> {
     if (this.#disposed || !this.#r1) throw new Error('An active native R1 project is required');
-    const text = this.#snapshot.source, revision = this.#snapshot.revision, r1 = this.#r1, documentId = r1.project.document.source.documentId;
-    return this.#track((async () => { await r1.save({ documentId, revision, source: text, hash: await sha256(text) }); this.#syncProject(); })());
+    const text = this.#snapshot.source, revision = this.#snapshot.revision, r1 = this.#r1,
+      documentId = r1.project.document.source.documentId, input = this.#automation.input;
+    return this.#track((async () => { await r1.save({ documentId, revision, source: text, hash: await sha256(text) }, input); this.#syncProject(); })());
   }
   exportProject(): Promise<string> {
     if (this.#disposed || !this.#r1) throw new Error('An active native R1 project is required'); const r1 = this.#r1;
     return this.#track((async () => { await this.#runTail; if (this.#disposed) throw new Error('Session disposed'); await this.saveProject(); return r1.project.export(); })());
+  }
+  async #stageProjectExport(): Promise<ArtifactSummary> {
+    if (!this.#r1) throw new AutomationFault('UNAVAILABLE', 'An active R1 project is required.');
+    if (this.#exports.size + this.#exportPending >= automationLimits.stagedExports) throw new AutomationFault('RESOURCE_LIMIT', 'Staged export capacity reached; prior exports are retained.');
+    this.#exportPending++;
+    try {
+      const text = await this.exportProject();
+      if (new TextEncoder().encode(text).length > automationLimits.stagedExportBytes) {
+        throw new AutomationFault('RESOURCE_LIMIT', 'Project exceeds the staged in-page export bound.');
+      }
+      const portable: unknown = JSON.parse(text);
+      if (!validators.validateJsonRecord(portable) || !Array.isArray(portable.revisions)) throw new AutomationFault('VALIDATION_FAILED', 'Native project export lacks revisions.');
+      const latest = portable.revisions.at(-1);
+      if (!latest || typeof latest !== 'object' || Array.isArray(latest) || !latest.document
+        || typeof latest.document !== 'object' || Array.isArray(latest.document)
+        || !validators.validateSourceSnapshot(latest.document.source)) throw new AutomationFault('VALIDATION_FAILED', 'Native project export lacks its exact source snapshot.');
+      const source = latest.document.source;
+      const staged = this.#store.openRun({ runId: 'export:' + crypto.randomUUID(), source,
+        provenance: { origin: 'user_input', extraction: 'direct_record', review: 'validated_schema', phaseMatch: 'unresolved',
+          sources: [], methodId: 'project:portable-export', methodVersion: '1.0.0', inputIds: [source.documentId],
+          limitations: ['Inert portable project snapshot; export does not execute imported source.'] },
+        signal: this.#editorAbort.signal });
+      const artifact = await staged.commit({ kind: 'project', name: 'project.json', value: portable });
+      await staged.finish('succeeded');
+      // Authorization begins only after this native staging operation committed.
+      this.#inspectable.add(artifact.id);
+      const metadata = this.#store.inspect(await this.#store.select(artifact.id));
+      this.#exports.set(artifact.runId, metadata.summary);
+      return metadata.summary;
+    } finally { this.#exportPending--; }
   }
   subscribe(listener: (snapshot: WorkbenchSnapshot) => void): () => void {
     this.#listeners.add(listener); listener(this.#snapshot); return () => this.#listeners.delete(listener);
@@ -112,12 +235,15 @@ export class WorkbenchSession {
   #update(change: Partial<WorkbenchSnapshot>): void {
     if (this.#disposed) return;
     this.#snapshot = Object.freeze({ ...this.#snapshot, ...change });
-    for (const listener of this.#listeners) listener(this.#snapshot);
+    for (const listener of this.#listeners) {
+      try { listener(this.#snapshot); } catch { /* UI observers cannot roll back committed state or start duplicate runs. */ }
+    }
   }
   setSource(source: string): void {
     if (this.#disposed) throw new Error('Session disposed');
     if (typeof source !== 'string' || new TextEncoder().encode(source).length > 262144) throw new RangeError('Source exceeds256 KiB');
-    this.#compiler && !this.#compiler.disposed && this.#compiler.setEditorSource(source);
+    if (source !== this.#snapshot.source && this.#snapshot.revision >= Number.MAX_SAFE_INTEGER) throw new AutomationFault('RESOURCE_LIMIT', 'Source revision capacity reached.');
+    if (this.#compiler && !this.#compiler.disposed && this.#compiler.getSource() !== source) this.#compiler.setEditorSource(source);
     if (source !== this.#snapshot.source) this.#update({ source, revision: this.#snapshot.revision + 1 });
   }
   async bindEditor(container: HTMLElement, onSourceChange?: (source: string) => void): Promise<void> {
@@ -136,7 +262,7 @@ export class WorkbenchSession {
     signal.addEventListener('abort', cancel, { once: true });
     const pending = (async () => {
       const options = { sdkDeclarations, initialSource: this.#snapshot.source, signal: startup.signal,
-        onSourceChange: (source: string) => this.#update({ source, revision: this.#snapshot.revision + 1 }) };
+        onSourceChange: (source: string) => this.setSource(source) };
       if (this.#snapshot.mode === 'monaco') {
         if (!this.#container) throw new Error('Rich editor requires a mounted container');
         const { createMonacoCompilerService } = await import('../../../packages/compiler/src/monaco-adapter.ts');
@@ -159,37 +285,41 @@ export class WorkbenchSession {
   }
   run(options: { budget?: Partial<RunBudget> } = {}): Promise<void> {
     if (this.#disposed) throw new Error('Session disposed');
-    const runId = 'run:' + crypto.randomUUID();
-    const text = this.#snapshot.source, revision = this.#snapshot.revision, previous = this.#runTail, budget = { ...options.budget };
-    this.#preparing = runId;
-    this.#update({ runId, busy: true, state: 'queued', diagnostics: [], error: undefined });
+    return this.#track(this.#automation.runUI(this.#snapshot.mode === 'headless' ? 'headless' : 'visual', options.budget));
+  }
+  #startCaptured(submission: AutomationSubmission): Promise<void> {
+    const { runId } = submission, previous = this.#runTail;
+    if (this.#snapshot.runId === runId) this.#update({ runInputRevision: submission.input.revision, runInputHash: submission.input.hash });
     const task = (async () => {
       await this.#controller.stop(); await previous;
-      if (this.#disposed || this.#preparing !== runId) return;
-      try { await this.#runCaptured(runId, text, revision, budget); }
+      if (this.#disposed || this.#preparing !== runId || this.#automation.ledger.cancelled(runId)) {
+        this.#automation.fail(runId, 'CANCELLED', 'Queued submission was cancelled or superseded.'); return;
+      }
+      try { await this.#runCaptured(submission); }
       catch (failure) {
         await this.#r1?.project.discardCapture(runId);
+        this.#automation.fail(runId, 'INTERNAL_ERROR', 'Run preparation or persistence failed.');
         if (this.#snapshot.runId === runId) this.#update({ busy: false, state: 'failed', error: failure instanceof Error ? failure.message : 'Run preparation/persistence failed' });
       } finally { if (this.#preparing === runId) this.#preparing = undefined; }
     })();
     this.#runTail = task; return this.#track(task);
   }
-  async #runCaptured(runId: string, text: string, revision: number, budget: Partial<RunBudget>): Promise<void> {
-    const [sourceHash, inputHash] = await Promise.all([sha256(text), sha256('{}')]);
+  async #runCaptured(submission: AutomationSubmission): Promise<void> {
+    const { runId, source, input, budget, mode } = submission;
     if (this.#disposed || this.#preparing !== runId || this.#snapshot.runId !== runId) return;
-    const source: SourceSnapshot = { documentId: this.#r1?.project.document.source.documentId ?? 'document:research', revision, source: text, hash: sourceHash };
     if (this.#r1) {
-      await this.#r1.capture(runId, source); this.#syncProject();
-      if (this.#disposed || this.#preparing !== runId || this.#snapshot.runId !== runId) { await this.#r1.project.discardCapture(runId); return; }
+      await this.#r1.capture(runId, source, input); this.#syncProject();
+      if (this.#disposed || this.#preparing !== runId || this.#snapshot.runId !== runId) {
+        await this.#r1.project.discardCapture(runId); this.#automation.fail(runId, 'CANCELLED', 'Queued capture was cancelled or superseded.'); return;
+      }
     }
     this.#preparing = undefined;
-    this.#update({ sourceHash });
+    this.#update({ sourceHash: source.hash });
     let handle: RunHandle;
-    try { handle = this.#controller.submit({ runId, mode: this.#snapshot.mode === 'headless' ? 'headless' : 'visual', source,
-      input: this.#r1?.input ?? { revision: 1, schemaId: 'inputs:r0-empty', schemaVersion: '1.0.0', schemaHash: this.#schemaHash, inputs: {}, hash: inputHash },
-      budget: { ...defaultRunBudget, artifactBytes: 8388608, ...budget }, seed: 1 }); }
+    try { handle = this.#controller.submit({ runId, mode, source, input, budget, seed: 1 }); }
     catch (failure) {
       await this.#r1?.project.discardCapture(runId);
+      this.#automation.fail(runId, 'VALIDATION_FAILED', 'The immutable run submission was rejected.');
       this.#update({ busy: false, state: 'failed', error: failure instanceof Error ? failure.message : 'Invalid run submission' }); return;
     }
     const result = await handle.completion;
@@ -201,8 +331,9 @@ export class WorkbenchSession {
       catch (failure) { projectError = failure instanceof Error ? failure.message : 'Immutable run persistence failed'; await this.#r1.project.discardCapture(runId); }
     }
     this.#native.delete(runId);
+    if (this.#snapshot.runId === runId && !this.#disposed) this.#latestResult = result;
+    this.#automation.complete(result);
     if (this.#snapshot.runId !== runId || this.#disposed) return;
-    this.#latestResult = result;
     const diagnostics: WorkbenchDiagnostic[] = result.compilation?.diagnostics.map(diagnostic => ({
       code: diagnostic.code, category: diagnostic.category, message: diagnostic.message, severity: diagnostic.severity,
       line: diagnostic.start?.line, column: diagnostic.start?.column,
@@ -261,7 +392,9 @@ export class WorkbenchSession {
     if (this.#disposeTask) return this.#disposeTask;
     this.#disposed = true; this.#preparing = undefined; this.#editorAbort.abort();
     return this.#disposeTask = (async () => {
-      await this.#controller.dispose(); await Promise.allSettled([...this.#tasks]); await this.#compilerPending?.catch(() => {});
+      await this.#controller.dispose();
+      while (this.#tasks.size) await Promise.allSettled([...this.#tasks]);
+      await this.#compilerPending?.catch(() => {});
       this.#compiler?.dispose(); this.#listeners.clear();
       try { await this.#r1?.close(); } finally { if (this.#backend instanceof IndexedDbArtifactBackend) await this.#backend.close().catch(() => {}); }
     })();
