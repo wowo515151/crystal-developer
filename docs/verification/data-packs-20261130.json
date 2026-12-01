@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "state": "verified-native-component",
+  "verifiedAt": "2026-12-01T05:17:10.346811+00:00",
+  "sourceCommit": "1c3545d5b44044fc743ac3a286354303a6631bab",
+  "runId": 46581243577,
+  "artifactId": 15454543162,
+  "archiveSHA256": "c69c212c8fc0a2a548095083a035ffed6f6e1ef81f91824077eeb3f4337b1563",
+  "reportSHA256": "dee6366c3580d619a9c56e22c6c8d6631930ef31b73186a2a16fe85639737b05",
+  "sourceHashes": {
+    "packages/data/src/pack.ts": "9c82e916f9ac28e823b4c9bdc09e13501d6c02270df29a4c618bc0537643d94b",
+    "packages/data/src/cache.ts": "0d2bebddbc57913ed7315e9b0e373f76cae14fe82023c426b7a3d6e3bf56878e",
+    "tests/data-packs/cases.mjs": "f1b43a10511fd68cbf0209e1da905cfffbdc06c612efbcc9126f111cabfc11a4",
+    "scripts/check-data-packs.mjs": "a58dec47e17e86f26b166a44de52a2b8614ff5fc145e908485a0fb76967e7f77"
+  },
+  "caseCount": 19,
+  "typeDiagnostics": 0,
+  "cases": [
+    {
+      "name": "canonical-manifest-and-shard-source-rights-binding",
+      "state": "passed",
+      "details": {
+        "records": 2,
+        "manifestSHA256": "3a868f551672b54ade3e208ca8202fa7f6cac80dccefea04c72821a48a1c5459",
+        "shardSHA256": "3f2ac12b07c2b31129404486d0c1bc833a7e1516da45a5b57afd9548713f2350"
+      }
+    },
+    {
+      "name": "verified-cache-hit-does-not-fetch-again",
+      "state": "passed"
+    },
+    {
+      "name": "corrupt-cache-is-discarded-and-refetched",
+      "state": "passed"
+    },
+    {
+      "name": "quota-or-read-failure-keeps-verified-data-usable",
+      "state": "passed"
+    },
+    {
+      "name": "mixed-version-bytes-fail-hash-before-record-validation",
+      "state": "passed"
+    },
+    {
+      "name": "missing-shards-are-coverage-errors",
+      "state": "passed"
+    },
+    {
+      "name": "stream-limit-remains-distinct-from-missing-coverage",
+      "state": "passed"
+    },
+    {
+      "name": "forged-manifest-cannot-authorize-requests",
+      "state": "passed"
+    },
+    {
+      "name": "pointer-hash-and-identity-must-match",
+      "state": "passed"
+    },
+    {
+      "name": "unsafe-paths-redirects-userinfo-and-cross-origin-rejected",
+      "state": "passed"
+    },
+    {
+      "name": "unknown-source-and-duplicate-shard-identities-refused",
+      "state": "passed"
+    },
+    {
+      "name": "manifest-bound-and-unsupported-schema-refused",
+      "state": "passed"
+    },
+    {
+      "name": "accessors-never-executed-by-manifest-validation",
+      "state": "passed"
+    },
+    {
+      "name": "duplicate-json-keys-rejected-by-canonical-boundary",
+      "state": "passed"
+    },
+    {
+      "name": "cancellation-preserves-explicit-outcome",
+      "state": "passed"
+    },
+    {
+      "name": "manifest-pointer-snapshotted-before-await",
+      "state": "passed"
+    },
+    {
+      "name": "shard-record-schema-validator-is-required",
+      "state": "passed"
+    },
+    {
+      "name": "cache-eviction-refetches-without-touching-saved-projects",
+      "state": "passed"
+    },
+    {
+      "name": "decoded-stream-bound-aborts-before-unbounded-buffer",
+      "state": "passed"
+    }
+  ],
+  "limitations": [
+    "Native manifest and cache boundary fixtures only. Real normalized packs, concrete browser cache storage and live browser quota/eviction integration are pending; these checks alone do not accept CD040/041."
+  ]
+}

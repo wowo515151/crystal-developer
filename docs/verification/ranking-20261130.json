@@ -1,0 +1,221 @@
+{
+  "schema": 1,
+  "state": "verified-native-component",
+  "verifiedAt": "2026-12-01T05:17:10.246270+00:00",
+  "sourceCommit": "1c3545d5b44044fc743ac3a286354303a6631bab",
+  "runId": 46581243577,
+  "artifactId": 15454543162,
+  "archiveSHA256": "c69c212c8fc0a2a548095083a035ffed6f6e1ef81f91824077eeb3f4337b1563",
+  "reportSHA256": "462563ee01d3f64831b582e971b7ca259c66975689639ae04a09133dd63be05e",
+  "sourceHashes": {
+    "packages/ranking/src/ranking.ts": "b5067d3590f821ccf97000be7cae81955fd686559ba769c46cae0fb18e70a232",
+    "tests/ranking/fixtures.ts": "f442817c497162fb4051604dc324823ab3c6ab9c707e76fec331f8f907daac33",
+    "tests/ranking/cases.mjs": "ae64ebc6b81956c902d9385053364d46508a14c959f1230469959e894f0fb3e6",
+    "scripts/check-ranking.mjs": "69f962e40b3b8aec3323bd5a472be3a4a0d451ca463e2cf23cf3658e7d554092"
+  },
+  "caseCount": 26,
+  "typeDiagnostics": 0,
+  "cases": [
+    {
+      "name": "independent-literal-Pareto-frontier-and-dominance-witness",
+      "state": "passed",
+      "observation": {
+        "literalVectors": [
+          [
+            1,
+            4
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            3,
+            3
+          ]
+        ],
+        "expectedFrontier": [
+          "row:0",
+          "row:1",
+          "row:2"
+        ]
+      }
+    },
+    {
+      "name": "maximize-direction-explicitly-reverses-order",
+      "state": "passed"
+    },
+    {
+      "name": "exact-ties-retain-all-rows-without-first-row-preference",
+      "state": "passed"
+    },
+    {
+      "name": "near-equal-values-need-improvement-beyond-declared-tolerance",
+      "state": "passed"
+    },
+    {
+      "name": "relative-tolerance-has-an-explicit-same-unit-scale",
+      "state": "passed"
+    },
+    {
+      "name": "three-objective-adversarial-epsilon-cycle-never-formed",
+      "state": "passed",
+      "observation": {
+        "vectors": [
+          [
+            0,
+            1,
+            2
+          ],
+          [
+            2,
+            0,
+            1
+          ],
+          [
+            1,
+            2,
+            0
+          ]
+        ],
+        "tolerance": "1.1",
+        "dominanceEdges": 0
+      }
+    },
+    {
+      "name": "hard-constraint-pass-fail-unknown-is-separate-from-objectives",
+      "state": "passed"
+    },
+    {
+      "name": "reported-interval-crossing-bound-remains-conditional",
+      "state": "passed"
+    },
+    {
+      "name": "unknown-uncertainty-is-not-zero-width",
+      "state": "passed"
+    },
+    {
+      "name": "temperature-form-direction-doping-and-evidence-mismatch-excluded",
+      "state": "passed"
+    },
+    {
+      "name": "physical-unit-conversion-uses-actual-property-adapter",
+      "state": "passed"
+    },
+    {
+      "name": "dimension-and-reference-basis-mismatch-incompatible",
+      "state": "passed"
+    },
+    {
+      "name": "explicit-weighted-linear-scores-match-independent-hand-example",
+      "state": "passed",
+      "observation": {
+        "expected": [
+          "0.75",
+          "0.65"
+        ],
+        "weights": [
+          "0.75",
+          "0.25"
+        ]
+      }
+    },
+    {
+      "name": "explicit-target-distance-uses-declared-target-and-min-direction",
+      "state": "passed"
+    },
+    {
+      "name": "weighted-bound-rejection-does-not-alter-Pareto-eligibility",
+      "state": "passed"
+    },
+    {
+      "name": "explicit-clamping-and-maximize-normalization-are-bounded",
+      "state": "passed"
+    },
+    {
+      "name": "negative-missing-weights-zero-span-and-invalid-tolerance-rejected",
+      "state": "passed"
+    },
+    {
+      "name": "actual-economic-recompute-compares-decimals-not-strings",
+      "state": "passed"
+    },
+    {
+      "name": "financial-partial-never-wins-as-cheap-zero",
+      "state": "passed"
+    },
+    {
+      "name": "currency-price-date-scale-and-grade-context-mismatch-separated",
+      "state": "passed"
+    },
+    {
+      "name": "phase-flow-tuple-cannot-be-relabeled-for-ranking",
+      "state": "passed"
+    },
+    {
+      "name": "caller-authored-flags-and-estimates-not-accepted",
+      "state": "passed"
+    },
+    {
+      "name": "all-targets-preserve-missing-and-truncated-planner-outcomes",
+      "state": "passed"
+    },
+    {
+      "name": "quota-does-not-publish-a-partially-compared-frontier",
+      "state": "passed"
+    },
+    {
+      "name": "cancellation-keeps-targets-and-rejects-stale-frontier",
+      "state": "passed"
+    },
+    {
+      "name": "source-records-provenance-identity-and-method-remain-immutable",
+      "state": "passed"
+    }
+  ],
+  "limitations": [
+    "Finite synthetic scalar property/phase and declared engineering-economic records; no experimental accuracy, global optimum or arbitrary first-row preference claim.",
+    "Actual generated/property/flow/economic validators recomputed from source; no caller feasible/financial-status certificate accepted.",
+    "Nominal objective comparisons preserve source uncertainty; reported-interval constraint policy never assumes an unknown interval has zero width.",
+    "Unknown/incompatible/financial-partial/conditional rows remain separated; no implicit zero, currency conversion, thermodynamic-to-money blend or hidden equal weights.",
+    "Hosted probe only; no local dependency execution or public SDK activation."
+  ],
+  "independentOracle": {
+    "vectors": [
+      [
+        1,
+        4
+      ],
+      [
+        2,
+        2
+      ],
+      [
+        4,
+        1
+      ],
+      [
+        3,
+        3
+      ]
+    ],
+    "frontierIndices": [
+      0,
+      1,
+      2
+    ],
+    "weights": [
+      "0.75",
+      "0.25"
+    ],
+    "weightedScores": [
+      "0.75",
+      "0.65"
+    ],
+    "method": "Independent exact no-worse and rational weighted-benefit computations; no epsilon-worse edges admitted."
+  }
+}

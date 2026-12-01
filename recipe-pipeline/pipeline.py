@@ -21,6 +21,9 @@ def local_module(name, path):
     return module
 shared = local_module("cd_recipe_shared", ROOT / "data-pipeline/pipeline.py")
 adapter = local_module("cd_recipe_adapter", HERE / "adapter.py")
+semantic = local_module("cd_recipe_semantic", HERE / "solid_state_v3.py")
+# Share first-party rejection identity; no caller-supplied module or callback is loaded.
+semantic.helpers = adapter
 REPORT = ROOT / "recipe-evidence/report.json"
 META = "https://api.figshare.com/v2/articles/9722159/versions/3"
 DATA = "https://ndownloader.figshare.com/files/17412674"
@@ -141,7 +144,7 @@ def acquire(pins, path):
         fail("RECIPE_DATA_BYTES_OR_MD5_MISMATCH")
     if pins["source"]["sha256"] is not None and pins["source"]["sha256"] != digest:
         fail("RECIPE_DATA_SHA256_MISMATCH")
-    return {"bytes": count, "sha256": digest, "publisherMD5": md5.hexdigest(), "sha256Review": "matches-reviewed-pin" if pins["source"]["sha256"] else "observed-pending-independent-review"}
+    return {"bytes": count, "sha256": digest, "publisherMD5": md5.hexdigest(), "retrievedAt": shared.utc(), "sha256Review": "matches-reviewed-pin" if pins["source"]["sha256"] else "observed-pending-independent-review"}
 
 
 def inspect_file(path, pins):
@@ -168,33 +171,43 @@ def inspect_file(path, pins):
             if len(types) > pins["bounds"]["summaryPaths"] or len(lengths) > pins["bounds"]["summaryPaths"] or len(semantic) > pins["bounds"]["summaryPaths"]:
                 fail("RECIPE_SHAPE_SUMMARY_BOUND")
     return {"state": "generic-shape-only-pending-field-review", "rootKind": "array", "rawRecords": raw, "acceptedRecords": 0, "quarantinedRecords": raw,
-            "fieldTypeCounts": dict(sorted(types.items())), "arrayLengthRanges": dict(sorted(lengths.items())), "valuesProjected": False,
+            "fieldTypeCounts": dict(sorted(types.items())), "arrayLengthRanges": dict(sorted(lengths.items())), "genericShapeValuesProjected": False,
             "structuredSemanticTypes": dict(sorted(semantic.items())), "structuredSamples": samples,
             "samplePolicy": "At most8 DOI/formula/numeric-unit facts; no paragraph/string/material_string/reaction_string, contacts or source code"}
 
 
-def normalize_file(path, pins, digest):
+def normalize_file(path, pins, digest, retrieved_at=None):
     if not re.fullmatch(r"[0-9a-f]{64}", pins["source"].get("sha256") or "") or pins["source"]["sha256"] != digest:
         fail("RECIPE_REVIEWED_SHA256_REQUIRED")
-    adapter.validate_mapping(pins["mapping"])
+    structured = pins["mapping"].get("state") == "reviewed-solid-state-v3-structured"
+    if structured:
+        semantic.validate_mapping(pins["mapping"])
+    else:
+        adapter.validate_mapping(pins["mapping"])
+    retrieved_at = retrieved_at or shared.utc()
     raw, accepted, rejected = 0, 0, Counter()
     samples, sample_bytes, ids = [], 0, set()
     destination = ROOT / "recipe-evidence/normalized-source-metadata.jsonl"
+    destination.parent.mkdir(parents=True, exist_ok=True)
     with path.open("rb") as source, destination.open("x", encoding="utf-8") as target:
         for ordinal, record in enumerate(shared.normalization.iter_records(source, pins["bounds"])):
             raw += 1
             try:
-                result = adapter.normalize_record(record, pins, digest, ordinal)
+                result = semantic.normalize(record, pins, digest, ordinal, retrieved_at) if structured else adapter.normalize_record(record, pins, digest, ordinal)
                 if result["id"] in ids:
                     adapter.fail("DUPLICATE_SOURCE_ID")
                 ids.add(result["id"])
                 text = json.dumps(result, ensure_ascii=True, allow_nan=False, separators=(",", ":"))
                 target.write(text + "\n")
                 accepted += 1
-                size = len(text.encode())
+                sample = ({"id": result["id"], "doi": result["source"]["paperDOI"], "targetFormula": result["target"]["formula"],
+                           "equation": {side: [{"formula": term["formula"], "amountStatus": term["amount"]["status"], "amount": term["amount"].get("value")} for term in result["reaction"][side]] for side in ("reactants", "products")},
+                           "operations": [{"ordinal": operation["ordinal"], "sourceIndex": operation["sourceIndex"], "sourceType": operation["sourceType"], "nativeOperation": operation["nativeOperation"], "chronology": operation["chronology"],
+                                           "temperatures": [{"status": entry["status"], "canonical": entry.get("canonical")} for entry in operation["temperatures"]], "times": [{"status": entry["status"], "canonical": entry.get("canonical")} for entry in operation["times"]]} for operation in result["operations"]], "quality": result["quality"]}
+                          if structured else {"id": result["id"], "fieldKinds": {key: value["kind"] for key, value in result["fields"].items()}, "quality": result["quality"]})
+                size = len(json.dumps(sample, ensure_ascii=True).encode())
                 if len(samples) < pins["bounds"]["normalizedSamples"] and sample_bytes + size <= pins["bounds"]["normalizedSampleBytes"]:
-                    # Report only identity hash/field kinds; actual normalized payload stays on the hosted runner.
-                    samples.append({"id": result["id"], "fieldKinds": {key: value["kind"] for key, value in result["fields"].items()}, "quality": result["quality"]})
+                    samples.append(sample)
                     sample_bytes += size
             except adapter.Rejected as error:
                 rejected[error.code] += 1
@@ -217,7 +230,7 @@ def main():
         shared.assert_hosted(shared_pins)
         report["python"] = shared_pins["python"]
         identity(pins["source"])
-        report["sourceHashes"] = {str(path.relative_to(ROOT)): shared.digest_file(path) for path in [HERE / "pipeline.py", HERE / "adapter.py", HERE / "reviewed-pins.json", ROOT / "data-pipeline/pipeline.py", ROOT / "data-pipeline/normalization.py", ROOT / "data-pipeline/reviewed-pins.json"]}
+        report["sourceHashes"] = {str(path.relative_to(ROOT)): shared.digest_file(path) for path in [HERE / "pipeline.py", HERE / "adapter.py", HERE / "solid_state_v3.py", HERE / "native-review.ts", HERE / "semantic-review.ts", HERE / "reviewed-pins.json", ROOT / "data-pipeline/pipeline.py", ROOT / "data-pipeline/normalization.py", ROOT / "data-pipeline/reviewed-pins.json"]}
         stage = "metadata"
         report["publisher"] = metadata(pins)
         if args.command == "metadata":
@@ -234,7 +247,9 @@ def main():
                 report["inspection"] = inspect_file(payload, pins)
                 if args.command == "normalize":
                     stage = "normalize"
-                    report["normalization"] = normalize_file(payload, pins, report["acquisition"]["sha256"])
+                    report["normalization"] = normalize_file(payload, pins, report["acquisition"]["sha256"], report["acquisition"]["retrievedAt"])
+                    if report["normalization"]["rawRecords"] != pins["source"]["payloadReview"]["rawArrayRecords"]:
+                        fail("RECIPE_RAW_RECORD_COUNT_MISMATCH")
             report["payloadDownloaded"] = True
             report["state"] = "inspected-pending-mapping-review" if args.command == "inspect" else "normalized-source-metadata-only"
         result = 0

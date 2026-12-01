@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "state": "reviewed-exact-payload-inspection-only",
+  "state": "reviewed-fixed-v3-structured-normalization",
   "pythonPinSource": "data-pipeline/reviewed-pins.json",
   "source": {
     "id": "solid-state-recipes-9722159-v3",
@@ -44,10 +44,38 @@
     "rightsNotice": "Credit dataset DOI, Kononova et al.2019 and original scholarly sources; indicate normalization and text-mined extraction. Dataset rights are not authority to republish publisher paragraphs, figures or contacts."
   },
   "mapping": {
-    "state": "pending-observed-shape-review",
-    "recordContainer": null,
-    "fields": [],
-    "mappingReview": null
+    "state": "reviewed-solid-state-v3-structured",
+    "recordContainer": "top-level-array",
+    "mappingReview": "receipt:46580577651-fixed-v3-facts",
+    "operationTypes": {
+      "DryingOperation": "preparation",
+      "HeatingOperation": "thermal-treatment",
+      "LiquidGrinding": "mixing",
+      "Mixing": "mixing",
+      "QuenchingOperation": "thermal-treatment",
+      "ShapingOperation": "preparation",
+      "SolutionMixing": "mixing"
+    },
+    "conditionUnits": {
+      "temperature": { "C": { "scale": "1", "offset": "273.15", "unit": "K" } },
+      "time": { "h": { "scale": "3600", "offset": "0", "unit": "s" } }
+    },
+    "semanticReceipt": {
+      "sourceCommit": "3ce50af70c73af24757a143e7650fa4a57388896",
+      "workflowRunId": "46580577651",
+      "workflowRunAttempt": "1",
+      "artifactId": "15454856900",
+      "artifactZIP_SHA256": "36784ef5cdaad1f241c76a2b81346a1766d55333daf9fc6286580aed482324ce",
+      "temperatureUnitsC": 33459,
+      "timeUnitsH": 26343,
+      "scope": "Parent-approved observed structured paths/types/labels and C-to-K, h-to-s conversion only; all source assertions remain unreviewed, chronology/phase unresolved and quarantined"
+    },
+    "methodReferences": [
+      "https://www.nature.com/articles/s41597-019-0224-1",
+      "https://ceder.berkeley.edu/publications/2019_olga_text-mining_dataset.pdf",
+      "https://www.nist.gov/pml/owm/si-units-temperature",
+      "https://www.nist.gov/pml/special-publication-330/sp-330-section-4"
+    ]
   },
   "bounds": {
     "metadataBytes": 2097152,

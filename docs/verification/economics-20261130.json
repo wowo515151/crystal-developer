@@ -1,0 +1,356 @@
+{
+  "schema": 1,
+  "state": "verified-native-component",
+  "verifiedAt": "2026-12-01T05:17:10.143803+00:00",
+  "sourceCommit": "1c3545d5b44044fc743ac3a286354303a6631bab",
+  "runId": 46581243577,
+  "artifactId": 15454543162,
+  "archiveSHA256": "c69c212c8fc0a2a548095083a035ffed6f6e1ef81f91824077eeb3f4337b1563",
+  "reportSHA256": "7765b9ebb302a115873debc56ce24c5de08060545332983e8b0be48e83642759",
+  "sourceHashes": {
+    "packages/economics/src/decimal.ts": "5c35cfdbb1ab14a9c465737a477f85d281dd0e2afc8f8a9c6fc03c2bce8b2517",
+    "packages/economics/src/scenario.ts": "db928fda5a6894e66b628ab4f27d200a61f18e029b40475af37c36bcd5d26e00",
+    "packages/economics/src/evaluate.ts": "9933a25311a5e050322f632a4e2efade6b666319bdc6c84dc1d722a0c4176571",
+    "packages/economics/src/replan.ts": "04157f37874ef3bbfd732f2b809627aab68072b0e2f4b1e5f29fe43e8880bcde",
+    "tests/economics/fixtures.ts": "e9defadc9e8400046eeccd78622af2179727fe22c60a4b7fdc958b0ec4d4e21d",
+    "tests/economics/cases.mjs": "3a740084555b846b248c49d38d2452a27ef54e50639f5dcaf68c49fb10f20f31",
+    "scripts/check-economics.mjs": "36445530033e368f8a423e8fc3b276f084826ee128b8bfaec43ea2f26f6cb51e",
+    "docs/economics.md": "64c6da269957055b772e8199ee4568001556bd32646bc99b445d59357c850fd4",
+    "packages/core/src/material-flow.ts": "54988657de7d86b7ebffe11fc13253879a9fc27e2c8512ceb86fc8009b9fc0e7",
+    "packages/core/src/process.ts": "2aad4aa43983d4f7de852181385a43b1be0a0dded1f87058809a179d2d9e9a9b",
+    "packages/contracts/generated/manifest.json": "60212ff7606049acb6add8f555f660e2e787397ab0870652352160581a2f9e0a",
+    "package-lock.json": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779"
+  },
+  "caseCount": 47,
+  "typeDiagnostics": 0,
+  "cases": [
+    {
+      "name": "pinned-public-decimal-api-string-smoke",
+      "state": "passed"
+    },
+    {
+      "name": "private-clone-and-half-even-display-boundary",
+      "state": "passed"
+    },
+    {
+      "name": "repeating-division-keeps-configured-precision",
+      "state": "passed"
+    },
+    {
+      "name": "nonzero-constructor-and-physical-underflow-never-becomes-zero",
+      "state": "passed"
+    },
+    {
+      "name": "financial-number-exponent-nonfinite-inputs-refused",
+      "state": "passed"
+    },
+    {
+      "name": "default-replacement-and-required-zero-rationale",
+      "state": "passed"
+    },
+    {
+      "name": "explicit-currency-date-grade-and-range",
+      "state": "passed"
+    },
+    {
+      "name": "missing-categories-remain-explicit-unknown",
+      "state": "passed"
+    },
+    {
+      "name": "normalization-neither-freezes-nor-aliases-original-categories",
+      "state": "passed"
+    },
+    {
+      "name": "unknown-and-explicit-zero-prices-distinct",
+      "state": "passed"
+    },
+    {
+      "name": "equipment-inclusions-refuse-double-charges",
+      "state": "passed"
+    },
+    {
+      "name": "duplicate-price-credit-ids-and-accessors-refused",
+      "state": "passed"
+    },
+    {
+      "name": "independent-consumed-cash-moq-surplus-example",
+      "state": "passed",
+      "details": {
+        "batch": {
+          "status": "known",
+          "value": "20"
+        },
+        "material": {
+          "status": "known",
+          "value": "7"
+        },
+        "cash": {
+          "status": "known",
+          "value": "13"
+        },
+        "unused": {
+          "status": "known",
+          "value": "6"
+        },
+        "acceptedKg": {
+          "status": "known",
+          "value": "0.036"
+        },
+        "flowRuns": 2
+      }
+    },
+    {
+      "name": "evaluation-retains-an-independent-result-without-freezing-callers",
+      "state": "passed"
+    },
+    {
+      "name": "owned-stock-is-valued-but-does-not-create-cash-outlay",
+      "state": "passed"
+    },
+    {
+      "name": "historical-policy-and-justified-zero-are-explicit",
+      "state": "passed"
+    },
+    {
+      "name": "charging-unused-moq-stock-is-not-the-carry-policy",
+      "state": "passed"
+    },
+    {
+      "name": "missing-price-and-explicit-fx",
+      "state": "passed"
+    },
+    {
+      "name": "wrong-grade-or-formula-basis-cannot-use-cheap-price",
+      "state": "passed"
+    },
+    {
+      "name": "kg-and-gram-prices-require-explicit-molar-mass-model",
+      "state": "passed"
+    },
+    {
+      "name": "rounded-order-cannot-exceed-finite-permitted-offer",
+      "state": "passed"
+    },
+    {
+      "name": "unknown-energy-not-zero-even-with-priced-materials",
+      "state": "passed"
+    },
+    {
+      "name": "actual-resource-tariff-and-included-equipment-component",
+      "state": "passed"
+    },
+    {
+      "name": "explicit-source-flow-recomputation-rejects-forged-pass-flags",
+      "state": "passed"
+    },
+    {
+      "name": "credits-default-zero-and-cannot-credit-target-inventory",
+      "state": "passed"
+    },
+    {
+      "name": "justified-unallocated-coproduct-credit-is-bounded-once",
+      "state": "passed"
+    },
+    {
+      "name": "material-proxy-partial-full-completeness-and-strict-ranking",
+      "state": "passed"
+    },
+    {
+      "name": "decimal-financial-comparison-is-numeric-not-textual",
+      "state": "passed"
+    },
+    {
+      "name": "await-boundary-snapshots-bind-source-and-context-to-computed-cost",
+      "state": "passed"
+    },
+    {
+      "name": "financial-rank-rejects-mixed-date-currency-product-and-scale-groups",
+      "state": "passed"
+    },
+    {
+      "name": "distinct-credit-ids-and-mixed-units-still-cannot-repeat-one-lot",
+      "state": "passed"
+    },
+    {
+      "name": "price-only-variation-creates-new-identity-and-reruns-source",
+      "state": "passed"
+    },
+    {
+      "name": "conversion-sensitivity-recomputes-flows-and-fixed-vs-variable-costs",
+      "state": "passed",
+      "details": {
+        "material": {
+          "status": "known",
+          "value": "14"
+        },
+        "batch": {
+          "status": "known",
+          "value": "29"
+        },
+        "acceptedKg": {
+          "status": "known",
+          "value": "0.036"
+        },
+        "actualFlowEvaluations": 5
+      }
+    },
+    {
+      "name": "recovery-and-acceptance-are-distinct-renewed-partitions",
+      "state": "passed"
+    },
+    {
+      "name": "assay-sensitivity-renews-gross-quantity-and-impurity-diagnostics",
+      "state": "passed"
+    },
+    {
+      "name": "scale-renews-demand-capacity-and-accepted-mass",
+      "state": "passed"
+    },
+    {
+      "name": "process-time-variation-reruns-and-changes-correct-driver",
+      "state": "passed"
+    },
+    {
+      "name": "missing-operating-scaling-model-does-not-reuse-stale-resource-cost",
+      "state": "passed"
+    },
+    {
+      "name": "discrete-batch-rounds-source-extent-not-accepted-denominator",
+      "state": "passed"
+    },
+    {
+      "name": "two-stage-half-yields-propagate-backward-and-keep-real-batch-capacity",
+      "state": "passed",
+      "details": {
+        "extents": [
+          {
+            "operationId": "upstream",
+            "originalExtent": "1",
+            "extent": "4",
+            "originalBatchCount": "1",
+            "batchCount": "4"
+          },
+          {
+            "operationId": "downstream",
+            "originalExtent": "1",
+            "extent": "2",
+            "originalBatchCount": "1",
+            "batchCount": "2"
+          }
+        ],
+        "batchCost": {
+          "status": "known",
+          "value": "99"
+        },
+        "nativeOrder": [
+          "economic-batch:0:0:0",
+          "economic-batch:0:1:0",
+          "economic-batch:0:2:0",
+          "economic-batch:0:3:0",
+          "economic-batch:1:0:0",
+          "economic-batch:1:1:0"
+        ],
+        "flowEvaluations": 5
+      }
+    },
+    {
+      "name": "final-acceptance-renews-upstream-demands-batches-labor-and-capacity",
+      "state": "passed",
+      "details": {
+        "extents": [
+          {
+            "operationId": "upstream",
+            "originalExtent": "1",
+            "extent": "8",
+            "originalBatchCount": "1",
+            "batchCount": "8"
+          },
+          {
+            "operationId": "downstream",
+            "originalExtent": "1",
+            "extent": "4",
+            "originalBatchCount": "1",
+            "batchCount": "4"
+          }
+        ],
+        "batch": {
+          "status": "known",
+          "value": "195"
+        },
+        "cash": {
+          "status": "known",
+          "value": "16"
+        },
+        "mass": {
+          "status": "known",
+          "value": "1"
+        }
+      }
+    },
+    {
+      "name": "replanned-multi-stage-demand-does-not-invent-purchase-supply",
+      "state": "passed"
+    },
+    {
+      "name": "explicit-per-batch-fees-follow-renewed-instance-count",
+      "state": "passed"
+    },
+    {
+      "name": "shared-intermediate-demand-is-summed-once-before-producer-sizing",
+      "state": "passed"
+    },
+    {
+      "name": "coproduct-production-uses-maximum-required-extent-not-sum",
+      "state": "passed"
+    },
+    {
+      "name": "named-low-base-high-are-scenarios-not-confidence-intervals",
+      "state": "passed"
+    },
+    {
+      "name": "finite-one-factor-variants-and-invalid-shapes",
+      "state": "passed"
+    }
+  ],
+  "limitations": [
+    "Synthetic literal money/flow fixtures only; no current quotes, investment advice, physical synthesis validation or public SDK activation.",
+    "80-digit half-even arithmetic is finite precision; only explicit currency display rounds to minor units. Physical uncertainty and model evidence remain separate.",
+    "Selected-DAG backward demands aggregate shared inputs and use coproduct max extents; serial batch expansion is bounded to64 operations/512 lots and preserves existing binding proportions. No OR choice, supply optimization or general scheduling.",
+    "Known conditional monetary totals and strict physical/rank compatibility are separate; incomplete/unknown estimates never become complete cheap alternatives."
+  ],
+  "independentOracle": {
+    "consumed": "7",
+    "cash": "13",
+    "unused": "6",
+    "batch": "20",
+    "singleYieldVariant": "29",
+    "twoStage": {
+      "extents": [
+        4,
+        2
+      ],
+      "material": 8,
+      "equipment": 80,
+      "labor": 8,
+      "overhead": 3,
+      "batch": 99
+    },
+    "finalAcceptanceHalf": {
+      "extents": [
+        8,
+        4
+      ],
+      "material": 16,
+      "equipment": 160,
+      "labor": 16,
+      "overhead": 3,
+      "batch": 195
+    },
+    "method": "Parent standard-library Fraction recomputation of literal fixtures; no implementation outputs used to derive expected totals."
+  },
+  "retainedRepairs": [
+    "Homomorphic mutable types preserve nonempty DTO tuples without weakening strictness.",
+    "Normalize categories by deep copy before freeze so caller inputs remain mutable; direct mutation regressions pass.",
+    "Ranking wire fixtures project only JSON equipment/mass models, retaining the production Map rejection."
+  ]
+}
