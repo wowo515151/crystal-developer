@@ -152,8 +152,13 @@ async function declarations(schemas, compile) {
   const body = await compile(aggregate, 'GeneratedDtoCatalogue', { bannerComment: '',
     $refOptions: { resolve: { external: false } }, unreachableDefinitions: true,
     enableConstEnums: false, unknownAny: true, format: true });
-  return '// Generated from checked-in JSON Schemas. Do not edit.\n' + body.trim() + '\n\n' + schemas.map(schema =>
-    `export type ${schema.title} = ${rejectAll(schema) ? 'never' : `GeneratedDtoCatalogue[${JSON.stringify(schema.title)}]`};`).join('\n') + '\n';
+  // Schema objects are JSON data. Anonymous homomorphic mapped aliases preserve every
+  // field/union/tuple while allowing their structural values in the JSON index signature.
+  // Generated interfaces alone lack that inferred compatibility (e.g. Coverage in output.json).
+  // No broad index signature, unknown/any widening, schema change or runtime conversion.
+  const dataAlias = 'type GeneratedJsonData<T> = { [K in keyof T]: GeneratedJsonData<T[K]> };\n';
+  return '// Generated from checked-in JSON Schemas. Do not edit.\n' + body.trim() + '\n\n' + dataAlias + schemas.map(schema =>
+    `export type ${schema.title} = ${rejectAll(schema) ? 'never' : `GeneratedJsonData<GeneratedDtoCatalogue[${JSON.stringify(schema.title)}]>`};`).join('\n') + '\n';
 }
 
 export function sdkDeclaration(dtos, registry, byId) {

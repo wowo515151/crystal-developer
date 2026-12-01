@@ -36,7 +36,11 @@ const keys = (value: unknown, allowed: readonly string[], required: readonly str
   const record = value as Record<string, unknown>;
   if (Object.keys(record).some(key => !allowed.includes(key)) || required.some(key => !Object.hasOwn(record, key))) fail('VALIDATION_FAILED', 'Unsupported or missing query fields');
 };
-const unknown = (...reasons: string[]): UnknownNumber => ({ status: 'unknown', reasons });
+function unknown(...reasons: string[]): UnknownNumber {
+  if (!reasons.length || reasons.some(reason => typeof reason !== 'string' || !reason.length)) fail('VALIDATION_FAILED', 'Unknown evidence requires nonempty reasons');
+  const nonempty: [string, ...string[]] = [reasons[0], ...reasons.slice(1)];
+  return { status: 'unknown', reasons: nonempty };
+}
 const policyAllows = (provenance: Provenance, policy: EvidencePolicy): boolean => policy === 'tutorial-records'
   ? provenance.origin === 'synthetic_fixture' && provenance.phaseMatch === 'exact'
   : ['experimental', 'first_principles', 'fitted_model'].includes(provenance.origin) && ['reviewed_source', 'independently_tested'].includes(provenance.review) && provenance.phaseMatch === 'exact';

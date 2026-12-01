@@ -1,4 +1,4 @@
-import type { StudyContext, EvaluationRow, MaterialRow, RouteRow, CostRow, PropertyRow, TypedResultPage, TypedCollectionRef, CollectionRef } from '@crystal/sdk';
+import type { StudyContext, EvaluationRow, MaterialRow, RouteRow, CostRow, PropertyRow, TypedResultPage, TypedCollectionRef, CollectionRef, Coverage, JsonValue, Composition } from '@crystal/sdk';
 export async function checkTypedPaging(ctx: StudyContext, evaluated: TypedCollectionRef<'evaluation'>, material: TypedCollectionRef<'material'>, routes: TypedCollectionRef<'route'>, costs: TypedCollectionRef<'cost'>, observations: TypedCollectionRef<'property'>, generic: CollectionRef): Promise<void> {
   const page: TypedResultPage<'evaluation'> = await ctx.results.page(evaluated, { offset: 0, limit: 1 });
   const first: EvaluationRow | undefined = page.rows[0];
@@ -33,3 +33,13 @@ export async function checkTypedPaging(ctx: StudyContext, evaluated: TypedCollec
   // @ts-expect-error R2 prediction remains an unavailable never-argument contract.
   await ctx.properties.predict({ model: 'invented-model', candidates: material });
 }
+
+// Generated interface-backed DTOs remain structural JSON without an unsafe index signature.
+export function coverageIsJson(coverage: Coverage): JsonValue { return coverage; }
+export function compositionRetainsNonemptyTuple(composition: Composition): unknown {
+  const first = <T extends readonly [unknown, ...unknown[]]>(items: T): T[0] => items[0];
+  return first(composition.elements);
+}
+// @ts-expect-error Native objects/functions remain outside serialized JSON data.
+const nativeMapIsNotJson: JsonValue = new Map<string, string>();
+void nativeMapIsNotJson;
