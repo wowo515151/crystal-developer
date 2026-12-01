@@ -1,0 +1,37 @@
+name: One Pchem first-fit v2 data proposal
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: one-pchem-first-fit-v2
+  cancel-in-progress: false
+jobs:
+  prepare:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.run_attempt == 1 &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Synthetic first-party Pchem controller guards
+        run: /usr/bin/python3 -I -B -m unittest discover -s tests/formation -p test_pchem_first_fit.py
+      - name: One exact-source data-only proposal
+        run: /usr/bin/python3 -I -B formation-pipeline/pchem-first-fit.py
+      - name: Retain bounded data and metadata only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: pchem-first-fit-evidence
+          path: |
+            pchem-first-fit-evidence/report.json
+            pchem-first-fit-evidence/proposal.json
+          if-no-files-found: error
+          retention-days: 30

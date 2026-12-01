@@ -19,3 +19,12 @@ The `r1-real.yml` workflow uses the reviewed pinned hosted dependencies, actual 
 The literature proposal builder is intentionally one-shot. If the active manifest already includes the adopted source, it refuses with `LITERATURE_SOURCE_ALREADY_ADOPTED` before writing proposal data. It must not append a second copy or republish the pack. Use `r1-real.yml` for current-pack native/Worker regression, the existing source-bound literature receipt for its explicit-scenario partial-planning checks, and the literal public R1 loading gate for deployed verification. None of those receipts alone establishes experimental manufacturing accuracy or closes CD-053.
 
 Runs **46665418565** and **46667495909** passed strict/native audits but stopped during Chromium provisioning, before browser startup, when Ubuntu's official font-package connection timed out. These are infrastructure failures, not successful SDK studies. The workflow now gives the disposable runner's package transport two retries and 30-second HTTP/HTTPS timeouts; package signatures and TLS verification remain unchanged. Existing browser-provisioning and overall job deadlines still apply. Further acceptance requires an actual completed browser run rather than a provisioning skip.
+
+Run **46669579210** completed all twelve actual groups, including its UI/compiler/
+QuickJS Worker studies and cleanup, at source `e6ab02ac48ee4fea5877a381d4c3ef788ec45c08`.
+The [verified current158 receipt](verification/r1-real158-20261201.json), combined
+with the [actual reference Worker receipt](verification/reference-browser-20261201.json)
+and the separately verified nominal flow/cost audit, satisfies CD-053's scoped
+condition-aware real-pack/partial/negative criterion. The illustrative nominal
+audit is not a measured manufacturing result. CD-054's deployed renderer,
+loading/network and new-release gates remain open; the public pack remains154.

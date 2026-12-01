@@ -1,0 +1,38 @@
+{
+  "schema": 2,
+  "id": "formation-pchem-first-fit",
+  "version": "2.0.0",
+  "profile": "chemistry-held-out-v1",
+  "procedureId": "jarvis-v11-oxide-composition-mean-formation-pchem-first-fit-v2",
+  "sourcePolicySHA256": "b8de06ef0ba10cfe198f39e063f994298d67363d728a25a9f86cb8764b29fea2",
+  "panelPolicySHA256": "e147e3e89d3db4f0b9681af6fb16097e0a9fe2f5974a64e2d3516185bc16e0a2",
+  "ridgePolicySHA256": "3bfe66e0f7584850f7402881255404545199a644ab19bd022db341999b9acd76",
+  "target": {
+    "field": "formation_energy_peratom",
+    "method": "OptB88vdW",
+    "unit": "eV/atom",
+    "thermodynamicTreatment": "static-electronic-calculation-no-temperature-model",
+    "aggregation": "arithmetic-mean-over-every-source-polymorph-record-of-exact-composition",
+    "incomplete": "unknown-if-any-record-label-is-missing-unknown-malformed-or-incompatible",
+    "scope": "source-snapshot-composition-mean-not-phase-specific-energy-hull-Gibbs-or-experimental-target"
+  },
+  "populationDecision": {
+    "supersedesForThisProcedureOnly": "old-AI-200-50-50-50-minima",
+    "replacement": "no-arbitrary-count-minima-nonempty-stages-and-actual-finite-calibration-rank-required",
+    "historicalPoliciesAndFailures": "unchanged-retained",
+    "surveyCompositionCounts": {"training": 197, "selection": 97, "calibration": 34, "evaluation": 113},
+    "surveyChemistryCounts": {"training": 34, "selection": 18, "calibration": 6, "evaluation": 16},
+    "surveyCountsAreGates": false,
+    "seedDomainOrFallbackSearch": false
+  },
+  "featureGrid": ["fractions", "fractions-and-presence"],
+  "lambdaGrid": [0.01, 0.1, 1.0, 10.0],
+  "fit": "one-complete-composition-mean-row-one-weight-train-only-normalization-intercept-baseline-no-refit",
+  "selection": "minimum-full-reference-population-penalized-MAE-among-availability-qualified-fixed-grid-order-ties",
+  "calibration": {"alphaNumerator": 1, "alphaDenominator": 10, "unit": "absolute-composition-mean-residual", "chemistryDiagnostic": "max-composition-residual-per-wholly-usable-chemistry", "interpretation": "empirical-no-exchangeability-or-distribution-free-guarantee"},
+  "criteria": {"minimumAvailability": 0.8, "maximumMAE": 0.5, "minimumRelativeImprovement": 0.1, "maximumIntervalHalfWidth": 1.0, "minimumIntervalCoverage": 0.8, "rankingMargin": 1.0, "minimumRankingPairs": 20, "minimumRankingAccuracy": 0.8, "unavailablePenalty": 2.0},
+  "ranking": "all-potential-unordered-evaluation-composition-pairs-eligible-reference-margin-before-prediction-availability-abstentions-not-correct",
+  "sensitivity": "every-evaluation-chemistry-and-each-leave-one-chemistry-out-fixed-predictions-no-refit-no-reselection-no-recalibration",
+  "bounds": {"records": 100000, "compositions": 2000, "rankingPairs": 2000000, "metadataBytes": 1048576, "proposalBytes": 131072},
+  "scope": "one-data-only-proposal-no-native-model-manifest-receipt-approval-or-scientific-admission-no-Pfamily-fit-or-evaluation-reuse"
+}
