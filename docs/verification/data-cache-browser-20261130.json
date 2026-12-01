@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "task": "CD-041",
+  "state": "verified-browser-component-only",
+  "verifiedAt": "2026-12-01T05:01:32.587147+00:00",
+  "sourceCommit": "67fdf4f4d02742e488cbe36f3af745f425989b6d",
+  "runId": 46579479891,
+  "artifactId": 15454395430,
+  "archiveSHA256": "cb32a4f14b766a11894a22af4d6412b3beaa16a70475e187f6cafc59ca5c7e4a",
+  "reportSHA256": "8c025f9bdf628c0af62a94ca0b650b5f4e272bc72e9260a1e1486a43a446a9b8",
+  "sourceHashes": {
+    "packages/data/src/cache.ts": "0d2bebddbc57913ed7315e9b0e373f76cae14fe82023c426b7a3d6e3bf56878e",
+    "packages/data/src/pack.ts": "9c8f9bae3821bb2bcd1e847f610fa2f260fb5c089dab8c97cfc47714818b0d6b",
+    "tests/data-packs/browser-probe.ts": "4d9d46a544d2feaa38ac9b07c16048c8acf886047dbe3e114134467278b9c6af",
+    "data-packs-fixture/main.ts": "23ff52a9746710b63e505289ddb4fe1f04af3b76065aecb21c1a891cf229a8c4",
+    "data-packs-fixture/index.html": "749dcbe8adea5d5fb9b932bc51aa3ed38e701c20b5f71bb210bb085fefb0a06a",
+    "data-packs-fixture/vite.config.mjs": "2da634f8a0f784b29d3b84f987ab06d8170723de9fb6a8c8ac58b915bfe71384",
+    "scripts/check-data-packs-browser.mjs": "1fd3bc0ed806e232fd072ff491a79aaa4e6eacb812ae3511f4a8064c0635a9b0"
+  },
+  "browserVersion": "159.0.8154.6",
+  "observation": {
+    "cacheDatabase": "crystal-catalogue-cache-v1",
+    "artifactDatabaseDistinct": true,
+    "cacheReopenedText": "[{\"id\":\"synthetic:cache\"}]",
+    "cacheEvicted": true,
+    "invalidKeyRejected": true,
+    "closedRejected": true,
+    "artifactSummary": {
+      "bytes": 115,
+      "hash": "fcb6c7dbf947580887fb127604e124347da8eb39dde5b59bd5bfbbb3fbff5498",
+      "id": "1da49640-2624-4d8d-ad69-4c41ff6f287a",
+      "kind": "table",
+      "mediaType": "application/json",
+      "name": "Synthetic cache-eviction preservation proof",
+      "provenance": {
+        "extraction": "derived",
+        "inputIds": [],
+        "limitations": [
+          "Synthetic ownership/storage fixture; no scientific evidence."
+        ],
+        "methodId": "artifact-fixture",
+        "methodVersion": "1",
+        "origin": "synthetic_fixture",
+        "phaseMatch": "unresolved",
+        "review": "validated_schema",
+        "sources": []
+      },
+      "runId": "pack-cache:before",
+      "status": "partial"
+    },
+    "source": {
+      "documentId": "artifact-fixture",
+      "hash": "9f8e45528b843f203ff6b73c7514b65939eac395695878c603af8f3754c9f486",
+      "revision": 1,
+      "source": "const retainedStudy = \"survives catalogue cache eviction\";\n"
+    },
+    "page": {
+      "diagnostics": [],
+      "limit": 1,
+      "offset": 0,
+      "rows": [
+        {
+          "decimal": "123.00000000000000000001",
+          "id": "synthetic:saved",
+          "unknown": {
+            "reason": "synthetic",
+            "status": "unknown"
+          }
+        }
+      ],
+      "total": 1,
+      "truncated": false
+    },
+    "artifactHashPreserved": true,
+    "limitations": [
+      "Actual Chromium IndexedDB close/reopen and cache-only clear; no forced real browser quota exhaustion, cache eviction by OS, full project-manager reload or deployed fetch claim."
+    ]
+  },
+  "limitations": [
+    "Synthetic fixture at hosted Chromium localhost, actual dedicated cache and artifact IndexedDB databases. Real immutable packs, actual Pages fetch, full project-manager integration and real quota exhaustion remain pending."
+  ]
+}

@@ -101,7 +101,7 @@ export class PackLoader {
     if (this.#services.cache) { let bytes: Uint8Array | undefined; try { bytes = await this.#services.cache.get(key); } catch { warnings.push('Cache read unavailable; fetching source'); }
       if (bytes) { try { const verified = await verify(bytes); return { value: verified.value, cache: 'hit', warnings }; } catch (error) { if (error instanceof PackError && error.code === 'CANCELLED') throw error; warnings.push('Corrupt cached shard discarded'); try { await this.#services.cache.remove(key); } catch { warnings.push('Corrupt cache entry could not be removed'); } } }
     }
-    cancelled(signal); let response: PackResponse; try { response = await this.#services.fetch(url, bound, signal); } catch (error) { cancelled(signal); throw new PackError('COVERAGE_UNAVAILABLE', 'Approved pack resource is unavailable'); }
+    cancelled(signal); let response: PackResponse; try { response = await this.#services.fetch(url, bound, signal); } catch (error) { cancelled(signal); if (error instanceof PackError) throw error; throw new PackError('COVERAGE_UNAVAILABLE', 'Approved pack resource is unavailable'); }
     cancelled(signal); if (response.status !== 200 || response.url !== url) throw new PackError('COVERAGE_UNAVAILABLE', 'Pack response missing or redirected');
     const verified = await verify(response.bytes);
     if (this.#services.cache) try { await this.#services.cache.put(key, verified.bytes.slice()); cache = 'stored'; } catch { warnings.push('Cache quota or storage unavailable; verified source remains usable'); }

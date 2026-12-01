@@ -1,0 +1,213 @@
+{
+  "schema": 1,
+  "task": "CD-038",
+  "state": "verified",
+  "verifiedAt": "2026-12-01T05:00:26.938642+00:00",
+  "sourceCommit": "f552bc4d6c6e7692ca35e34ac051f2c5b9084fbf",
+  "runId": 46579399120,
+  "artifactId": 15454301537,
+  "archiveSHA256": "fdefa7659465e45181cc2adceaf3247e690138737197bbb6753ba99cd589ddfa",
+  "reportSHA256": "7f58597099d77f053c940a21be4223b21a449897aa326188f3aeaec53beede0f",
+  "sourceHashes": {
+    "scripts/check-data-normalization.mjs": "58746b73750e9d0d247c99998c053773596f59a2e3a6ec701ca951e21b24f4ac",
+    "data-pipeline/environment.py": "62877034c3d61b6b6ba4c9d57f5b78d7ae6bd4605714cbb309ba6a47c27f1bf4",
+    "data-pipeline/normalization.py": "802e912750fa65383406f3b58d97c3aeb3e6c56e8da5faa56b0e59e5c0512491",
+    "data-pipeline/pipeline.py": "7393ebfe7335f6574efea6929cb929723148bc9d8c720427f72a24f28b6f34e7",
+    "data-pipeline/reference_checks.py": "56bc466a9ca13263a59cd7e8a431667b5b50144f460100433898e1c8082fae8d",
+    "data-pipeline/requirements.lock": "67bb50e820a6b90dfc5ffc7dfe23c5bc22f08285b2fe0aa842834bc2c0df88b2",
+    "data-pipeline/reviewed-pins.json": "6f32fc519835e088958634c3fe57288ee5a65a4441fa0d63eb19d66df90a261d",
+    "data-pipeline/validate-records.mjs": "17632c25a74e470bde34476118bafd00d2426c5f491cae9743c0529963e288fc",
+    "tests/data-normalization/check.py": "a0de2b048e70ae909901583b4fe43a47dd0bdf80cc87422113ee028f5bd9ce37",
+    "tests/data-normalization/native-cases.mjs": "aac96132dd32979d2e31f9bf58b87a5e26f1d5e32a523ff89c4c46d3c9f64743",
+    "packages/core/src/structures.ts": "92f004044e2cb855fea00950307ebbac9eaec12400c5a57234d3b44fe14f9e3a",
+    "packages/core/src/properties.ts": "bd0dd6d6ea4bb3a4fa6a9fbcd42279f32fc6d57d893cc958690f1fcefe71c103"
+  },
+  "python": {
+    "version": "3.12.3",
+    "implementation": "cpython",
+    "cacheTag": "cpython-312",
+    "binarySHA256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f",
+    "imageOS": "ubuntu24",
+    "imageVersion": "20261122.23.1"
+  },
+  "tooling": {
+    "name": "gemmi",
+    "version": "0.7.5",
+    "license": "MPL-2.0",
+    "wheelSHA256": "217bb9ac9da7c90704026dacfc0a0652a38f4df1e318225d8f35c75f1f8c7ebf",
+    "shippedApplicationComponent": false,
+    "installer": {
+      "name": "pip",
+      "version": "24.0",
+      "source": "isolated venv provisioned from pinned hosted image; no pip upgrade"
+    }
+  },
+  "toolingLicenseReceipts": [
+    {
+      "path": "gemmi-0.7.5.dist-info/licenses/LICENSE.txt",
+      "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85"
+    }
+  ],
+  "sourceAcquisition": {
+    "bytes": 48447610,
+    "sha256": "f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5",
+    "publisherMD5": "c3179161ef0d029cf1fa70da463aac6e",
+    "sha256State": "matches-reviewed-pin",
+    "note": "Publisher MD5 is a corruption check; first observed SHA256 requires separate review before normalization."
+  },
+  "rawRecords": 93902,
+  "normalization": {
+    "acceptedStructures": 93902,
+    "rejectedRecords": 0,
+    "rejectionReasons": {},
+    "propertyRejections": {
+      "mbj_bandgap:missing": 72343
+    },
+    "curatedJSONLSHA256": "3213688fdef5755fd0e63ee527d5199a1bf01e2ba71fca2aabf2e9f3d7410340",
+    "nativeValidation": {
+      "state": "passed",
+      "records": 93902,
+      "sites": 974731,
+      "properties": 115461,
+      "bytes": 544598972,
+      "sha256": "3213688fdef5755fd0e63ee527d5199a1bf01e2ba71fca2aabf2e9f3d7410340",
+      "boundary": "Every accepted record passed actual generated DTO, native geometry/property, source identity and method checks before temporary cleanup.",
+      "limits": {
+        "maxLineBytes": 16777216,
+        "maxFileBytes": 2147483648,
+        "maxRecords": 100000
+      }
+    },
+    "sampleBytes": 72312,
+    "sampleOmittedForCountOrBytes": 93890,
+    "phaseMappings": "Source-owned IDs only; external phase mappings unresolved.",
+    "curatedDataDisposition": "Hosted temporary file only; not included in evidence artifact."
+  },
+  "checks": [
+    "orthogonal:hand-expanded-geometry",
+    "skew-row-convention:hand-expanded-geometry",
+    "rotated-right-handed:hand-expanded-geometry",
+    "cartesian-flag-converts-row-basis",
+    "allowlisted-output-only-and-method-provenance",
+    "stable-snapshot-owned-identities-never-formula-join",
+    "missing-sentinel-not-zero-or-inferred-gap",
+    "invalid-property:-1",
+    "invalid-property:True",
+    "invalid-property:1.25",
+    "invalid-property:inf",
+    "quarantine:SOURCE_RECORD_ID",
+    "quarantine:STRUCTURE_FUNCTIONAL_UNREVIEWED",
+    "quarantine:STRUCTURE_FUNCTIONAL_UNREVIEWED",
+    "quarantine:STRUCTURE_FUNCTIONAL_UNREVIEWED",
+    "quarantine:COORDINATE_CONVENTION",
+    "quarantine:ELEMENT_IDENTITY_OR_DISORDER",
+    "quarantine:SITE_COUNT",
+    "quarantine:UNREVIEWED_SITE_METADATA",
+    "quarantine:UNKNOWN_ATOM_FIELDS",
+    "quarantine:FINITE_NUMBER_REQUIRED",
+    "quarantine:FINITE_NUMBER_REQUIRED",
+    "quarantine:FRACTIONAL_BOUND",
+    "quarantine:SINGULAR_OR_LEFT_HANDED_LATTICE",
+    "quarantine:SINGULAR_OR_LEFT_HANDED_LATTICE",
+    "pending-real-mapping-denied",
+    "source-empty-per-site-props-not-occupancy",
+    "incremental-array-and-empty-array",
+    "json-denial:DUPLICATE_JSON_KEY",
+    "json-denial:NONFINITE_JSON",
+    "json-denial:INVALID_JSON",
+    "json-denial:TOP_LEVEL_ARRAY_REQUIRED",
+    "json-denial:TRAILING_JSON_DATA",
+    "json-denial:RECORD_OBJECT_REQUIRED",
+    "per-record-buffer-bound",
+    "stream-record-count-bound",
+    "nested-data-depth-bound",
+    "unicode-across-chunks-and-invalid-UTF8",
+    "native-source-nonfinite-tokens-counted-never-wire-values",
+    "only-one-numeric-json-entry",
+    "archive-denial:['../numeric.json']",
+    "archive-denial:['program.py']",
+    "archive-denial:['numeric.json', 'other.json']",
+    "archive-denial:['nested/numeric.json']",
+    "archive-symlink-denied",
+    "different-archive-identity-denied",
+    "archive-expansion-bomb-denied",
+    "unreviewed-acquisition-and-wrong-publisher-identity-denied",
+    "redirect-origin-bucket-path-credential-port-denials",
+    "constant-stage-reason-codes-never-echo-signed-URL-or-errors",
+    "all-record-boundary-valid-synthetic-generated-native-record",
+    "all-record-rejects:snapshot",
+    "all-record-rejects:source-hash",
+    "all-record-rejects:source-rights",
+    "all-record-rejects:phase-link",
+    "all-record-rejects:site-identity",
+    "all-record-rejects:occupancy",
+    "all-record-rejects:geometry-volume",
+    "all-record-rejects:method",
+    "all-record-rejects:unit",
+    "all-record-rejects:raw-extra-field",
+    "all-record-rejects:no-property-outcome",
+    "all-record-rejects-accessor-without-execution",
+    "stream-validates-every-record-and-hash-count",
+    "stream-wrong-file-digest-denied",
+    "stream-wrong-count-denied",
+    "stream-duplicate-original-record-denied",
+    "stream-unterminated-line-denied",
+    "synthetic-adapter-output-generated-contract-and-native-geometry-property-validation",
+    "exact-SI-definitions-preserve-energy-basis-and-GPa-scale"
+  ],
+  "independentGeometry": [
+    {
+      "name": "orthogonal",
+      "cartesian": [
+        1,
+        0.75,
+        3
+      ],
+      "fractional": [
+        0.5,
+        0.25,
+        0.75
+      ],
+      "matrixVolume": 24,
+      "unitCellVolume": 24,
+      "state": "passed"
+    },
+    {
+      "name": "skew-row-convention",
+      "cartesian": [
+        1.25,
+        1.5,
+        3
+      ],
+      "fractional": [
+        0.5,
+        0.25,
+        0.75
+      ],
+      "matrixVolume": 24,
+      "unitCellVolume": 24.000000000000004,
+      "state": "passed"
+    },
+    {
+      "name": "rotated-right-handed",
+      "cartesian": [
+        -0.75,
+        1,
+        3
+      ],
+      "fractional": [
+        0.5,
+        0.25,
+        0.75
+      ],
+      "matrixVolume": 24,
+      "unitCellVolume": 24,
+      "state": "passed"
+    }
+  ],
+  "limitations": [
+    "Only source-owned computed identities; all external experimental phase mappings unresolved.",
+    "Only method-specific calculated band gaps normalized; no direct/optical gap, SLME, transport or generic elastic-modulus inference.",
+    "No measured-property transfer, model-quality, synthesis feasibility or public pack/SDK activation claim. All normalized JSONL was temporary hosted data, not downloaded to the workstation."
+  ]
+}
