@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "state": "worked-engineering-reference-not-adopted",
+  "device": "Hamamatsu S1223",
+  "sources": [
+    {
+      "id": "hamamatsu-wits-s1223-example",
+      "url": "https://hub.hamamatsu.com/us/en/technical-notes/detector-selection/the-wits-guide-to-selecting-a-photodetector.html",
+      "locator": "Selection based on intensity; S1223 worked example parts a and b; part c only for area discrepancy",
+      "checkedLocalDate": "2026-12-01",
+      "inspection": "purpose-built browser text read; minimal factual extraction",
+      "representationSHA256": null
+    },
+    {
+      "id": "hamamatsu-s1223-kpin1050e02",
+      "url": "https://www.hamamatsu.com/content/dam/hamamatsu-photonics/sites/documents/99_SALES_LIBRARY/ssd/s1223_series_kpin1050e.pdf",
+      "locator": "KPIN1050E02 February 2013; page 1 S1223 column, page 3 revision",
+      "checkedLocalDate": "2026-12-01",
+      "inspection": "purpose-built browser PDF text read; minimal factual extraction",
+      "representationSHA256": null
+    }
+  ],
+  "facts": {
+    "guide": {
+      "peakWavelengthNm": "960",
+      "peakNEPWPerSqrtHz": "9.4e-15",
+      "peakResponsivityAW": "0.6",
+      "exampleWavelengthNm": "600",
+      "exampleResponsivityAW": "0.4",
+      "displayedNEPWPerSqrtHz": "14e-15",
+      "detectionBandwidthHz": "100000",
+      "displayedPowerW": "4.4e-12",
+      "rectangleSidesMm": ["2.4", "2.8"],
+      "signalPhotonShotNoise": "excluded-by-worked-example"
+    },
+    "datasheet": {
+      "effectiveAreaMm2": "6.6",
+      "ambientTemperatureK": "298.15",
+      "nepReverseBiasMagnitudeV": "20",
+      "nepWavelengthNm": "960",
+      "nepWPerSqrtHz": "9.4e-15",
+      "peakResponsivityAW": "0.6",
+      "cutoffFrequencyHz": "30000000",
+      "cutoffConvention": "minus-3dB-not-ENBW"
+    }
+  },
+  "unknowns": {
+    "guideBiasV": null,
+    "guideTemperatureK": null,
+    "guideOrientation": null,
+    "measuredCurrentASD": null,
+    "measuredNoiseFrequencyHz": null,
+    "sourceENBWHz": null,
+    "adoptedAreaM2": null,
+    "noiseCircuitScope": null,
+    "experimentalUncertainty": null
+  },
+  "softwareAssumptions": {
+    "biasV": "0",
+    "temperatureK": "300",
+    "orientation": "software-only orientation; absent from worked example",
+    "enbwHz": "100000",
+    "electricalBandHz": ["0", "100000"],
+    "frequencyResponse": "unit-gain top-hat over declared band; white current noise",
+    "currentNoiseTransfer": "wavelength-independent equivalent current ASD",
+    "responseInputs": "EQE knots independently derived from the two guide responsivities for API compatibility; not measured EQE",
+    "linearPowerRangeW": ["0", "1"],
+    "experimentalAdmission": false
+  },
+  "rights": {
+    "basis": "Minimal numerical facts, attribution and independently authored calculations only; no article, figure, table or formula transcription retained.",
+    "sourceLicense": "not-established",
+    "reproductionPermission": "not-established",
+    "sourceRedistribution": false
+  }
+}

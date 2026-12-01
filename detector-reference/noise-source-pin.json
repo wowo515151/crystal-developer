@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "state": "manual-fact-extraction-no-remote-byte-pin",
+  "digestScope": "UTF-8 fact record with CRLF normalized to LF",
+  "factRecordSHA256": "58130e0ab2aa6f6df774c81e133910e00fc28f9af5282ecd72a9770751896447"
+}

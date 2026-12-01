@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "scope": "Synthetic compact linear-plus-Gaussian numerical evaluator; no trained model, native admission or scientific validation.",
+  "ownerReview": "Exact retained report/collector fields compared; cached declared hash verification reused.",
+  "collector": {
+    "runId": 46728156007,
+    "sourceCommit": "6a58907636e21dc366727b47c738e6e91555ddff",
+    "workflow": "model-hybrid.yml",
+    "conclusion": "success",
+    "artifactId": 15533151057,
+    "archiveSHA256": "eb0c25f2d63433abb0bbd2b7930c276ec9b7a5a9e58638f1f0c90b8a4e5b27f0",
+    "declaredHashVerification": {
+      "reports": {
+        "report.json": {
+          "sourceCommit": "6a58907636e21dc366727b47c738e6e91555ddff",
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "verified-declared-hashes"
+          },
+          "declaredEntries": 16,
+          "uniquePaths": 16,
+          "trackedPaths": 16,
+          "generatedBindings": [],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        }
+      },
+      "batch": {
+        "sourceCommit": "6a58907636e21dc366727b47c738e6e91555ddff",
+        "uniqueGitPathLookups": 16,
+        "cachedGitPathLookups": 0
+      }
+    }
+  },
+  "observations": {
+    "state": "succeeded",
+    "typeDiagnosticCount": 0,
+    "typeDiagnostics": [],
+    "checks": [
+      {
+        "name": "linear plus Gaussian terms match independent high precision expression",
+        "state": "passed"
+      },
+      {
+        "name": "linear zero kernel signed target and zero remain legitimate numbers",
+        "state": "passed"
+      },
+      {
+        "name": "standardized projection uses frozen normalizer exactly once",
+        "state": "passed"
+      },
+      {
+        "name": "raw and standardized support boundaries reject extrapolation without clipping",
+        "state": "passed"
+      },
+      {
+        "name": "closed format fields cannot convey admission or change output semantics",
+        "state": "passed"
+      },
+      {
+        "name": "dimensions feature weights and kernel landmarks have exact shapes",
+        "state": "passed"
+      },
+      {
+        "name": "kernel and scale constraints reject duplicate unsupported or malformed values",
+        "state": "passed"
+      },
+      {
+        "name": "maximum128 dimensions and128 centres stay within bounded scalar work",
+        "state": "passed"
+      },
+      {
+        "name": "normalization overflow or underflow abstains before prediction",
+        "state": "passed"
+      },
+      {
+        "name": "nonzero affine underflow and output violations cannot become favorable zero",
+        "state": "passed"
+      },
+      {
+        "name": "Gaussian underflow is a legal rounded basis zero",
+        "state": "passed"
+      },
+      {
+        "name": "data is inspected inertly before any accessor and result is immutable",
+        "state": "passed"
+      },
+      {
+        "name": "nonfinite sparse cyclic oversized and hidden fields reject",
+        "state": "passed"
+      },
+      {
+        "name": "nine independent Decimal90 hybrid fixtures match binary64 evaluator",
+        "state": "passed"
+      }
+    ],
+    "nativeGroups": 13,
+    "parityGroups": 1,
+    "caseCount": 14,
+    "oracleCases": 9,
+    "syntheticFixtureSHA256": "c0550b77cee1530561066eb720e302586d25600d3a220c416e03924444130e63",
+    "pythonPin": {
+      "version": "3.12.3",
+      "implementation": "cpython",
+      "cacheTag": "cpython-312",
+      "binarySHA256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f",
+      "imageOS": "ubuntu24",
+      "imageVersion": "20261122.23.1"
+    }
+  },
+  "limitations": [
+    "Fixed invented numeric models and vectors only; no real model fitting, scientific accuracy or native authority admission.",
+    "Python Decimal90 verifies an independent expression; no three-browser, latency or memory measurement in this check.",
+    "Raw support boxes are necessary numeric support, not sufficient chemistry or physical qualification.",
+    "Output unit eV/atom declares a coordinate convention; only separate native manifest/receipt can bind reviewed physical target semantics.",
+    "Gaussian basis may round to zero; nonzero affine product and preprocessing underflow abstain.",
+    "No new dependency. Existing reviewed TypeScript runs only on standard hosted Linux; oracle is first-party Python standard library."
+  ]
+}
