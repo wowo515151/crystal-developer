@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "task": "CD-027",
+  "state": "verified",
+  "verifiedAt": "2026-12-01T03:58:28.674899+00:00",
+  "repository": "wowo515151/crystal-developer",
+  "sourceCommit": "e8c39e46747c0373217f4ab7c467138c083b2e7f",
+  "runId": 46571986623,
+  "attempt": 1,
+  "workflow": "science-core.yml",
+  "overallRunConclusion": "failure",
+  "taskOutcome": "passed independently; unrelated process fixture-only diagnostic retained for repair",
+  "artifactId": 15450752660,
+  "archiveSHA256": "df9282642345e11199ab0905a817ce4c39b34ba66156e07eb0da72b583bcfc2b",
+  "reportSHA256": "a8967018e2b0599a1527ef1bc2c551ffe3f0226b56ace4e133d9393ebfbede9b",
+  "sourceHashes": {
+    "packages/core/src/reaction.ts": "6b0943ff7fe48bc75eac6a946a6ab74dcc8c7d2495584f268a328f9b4d0d7325",
+    "packages/core/src/reaction-matrix.ts": "7b990807e3c7051d255cb8ea6157bfaf65badf0b0f8604f80ac082695bed5458",
+    "tests/reactions/fixtures.ts": "ecaedf1fd7f04e45ce3713f46d9400438481346a9fe563dabf942e4562c46614",
+    "scripts/check-reactions.mjs": "9924ebe430e0c697e03e54340a3643e91b45cc5a8de2cc09d9f71589ceaa7452"
+  },
+  "caseCount": 32,
+  "typeDiagnostics": 0,
+  "cases": [
+    "independent-MIT-rank-and-special-solutions",
+    "independent-water-unique-positive-ray",
+    "matrix-only-zero-and-incompatible-signs",
+    "matrix-malformed-dimension-and-work-bounds",
+    "hyperedge-requires-ALL-inputs",
+    "exact-water-validation",
+    "unbalanced-water-rejected-with-exact-residual",
+    "unique-balance-reverified-exactly",
+    "independent-iron-oxide-decomposition",
+    "underdetermined-reaction-is-ambiguous-not-arbitrarily-chosen",
+    "requested-side-sign-incompatibility",
+    "scaled-duplicates-order-invariant",
+    "phase-condition-direction-differences-not-merged",
+    "coefficient-sign-zero-and-duplicate-term-denied",
+    "approximate-basis-and-unknown-charge-never-exact",
+    "near-zero-rational-residual-not-accepted",
+    "gas-requires-explicit-supply-and-unknown-remains-unknown",
+    "explicit-electron-reservoir-charge-only-no-empty-composition",
+    "electron-must-be-explicit-and-cannot-hide-atoms",
+    "unsupported-reservoir-kind-is-explicit",
+    "reverse-without-authorization-fails",
+    "explicit-reverse-revalidated-with-new-context",
+    "reverse-cannot-change-phase-behind-same-species-id",
+    "reverse-gas-supply-must-be-newly-bound",
+    "typed-thermodynamics-preserved-not-inferred-feasible",
+    "no-atomic-molar-money-or-finiteT-conflation",
+    "condition-intervals-and-evidence-must-be-valid",
+    "negative-evidence-fixture-cannot-poison-fresh-record",
+    "bounded-work-rejects-before-pretending-solution",
+    "wire-accessor-is-not-executed",
+    "reverse-context-accessor-not-executed",
+    "record-helpers-reject-malformed-or-vacuous-records"
+  ],
+  "methods": [],
+  "limitations": [
+    "Synthetic nominal algebra and native reaction records only; no public SDK capability activation.",
+    "No reaction feasibility, kinetics, selectivity, purity or manufacturability claim.",
+    "Underdetermined positive-vector search is unsupported; exact nullspace ambiguity is returned without arbitrary selection.",
+    "Thermodynamic unit/reference/basis metadata validated, not calculated; unsupported molar/atomic rebasing is never inferred."
+  ],
+  "boundedWorkObservation": {
+    "status": "unsupported",
+    "diagnostics": [
+      {
+        "code": "RESOURCE_LIMIT",
+        "message": "Arithmetic operation budget exceeded"
+      }
+    ]
+  },
+  "retainedRepairs": [
+    "Typed reverse authorization metadata without blanket unknown cast.",
+    "Negative fixtures clone shared provenance/state/supplies; quota expectation remains RESOURCE_LIMIT.",
+    "Reverse context and malformed/vacuous helper records guarded before use."
+  ]
+}

@@ -1,0 +1,147 @@
+{
+  "schema": 1,
+  "task": "CD-037",
+  "state": "verified-selected-publisher-metadata",
+  "verifiedAt": "2026-12-01T04:02:23.911876+00:00",
+  "inventorySHA256": "98d684bb3fc70b821a66114ba35dd110ba3d246a627c4b994d42936ecbf50840",
+  "sources": [
+    {
+      "id": "solid-state-recipes-9722159-v3",
+      "metadataURL": "https://api.figshare.com/v2/articles/9722159/versions/3",
+      "metadataSHA256": "1899f84d85ae70e17ef10ab73fd1b26b840142b64461c106a29dbed3f4bae616",
+      "doi": "10.6084/m9.figshare.9722159.v3",
+      "version": 3,
+      "license": {
+        "value": 1,
+        "name": "CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "verifiedFiles": [
+        {
+          "id": 17412674,
+          "name": "solid-state_dataset_2019-06-27_upd.json",
+          "bytes": 91373699,
+          "md5": "a60a0107a784c0cc3f564ace5b136676"
+        }
+      ],
+      "acquisition": "Publisher JSON metadata only; file payloads not downloaded."
+    },
+    {
+      "id": "jarvis-dft-6815699-v11",
+      "metadataURL": "https://api.figshare.com/v2/articles/6815699/versions/11",
+      "metadataSHA256": "8456edaa9e774267dd9db1c5176c25f6075747efab6ada25df446b7cca20d726",
+      "doi": "10.6084/m9.figshare.6815699.v11",
+      "version": 11,
+      "license": {
+        "value": 1,
+        "name": "CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "verifiedFiles": [
+        {
+          "id": 64391379,
+          "name": "jdft_3d-9-24-2025.json.zip",
+          "bytes": 48447610,
+          "md5": "c3179161ef0d029cf1fa70da463aac6e"
+        }
+      ],
+      "acquisition": "Publisher JSON metadata only; file payloads not downloaded."
+    },
+    {
+      "id": "jarvis-optics-5825994-v1",
+      "metadataURL": "https://api.figshare.com/v2/articles/5825994/versions/1",
+      "metadataSHA256": "99949dfb97d3913f140ff5ad743339727cc68ffbb0384bed8d27dbe92fc6a586",
+      "doi": "10.6084/m9.figshare.5825994.v1",
+      "version": 1,
+      "license": {
+        "value": 1,
+        "name": "CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "verifiedFiles": [
+        {
+          "id": 10307217,
+          "name": "ENdiele-2.json",
+          "bytes": 230021339,
+          "md5": "64e660ca37c0d51d051e43652290d856"
+        }
+      ],
+      "acquisition": "Publisher JSON metadata only; file payloads not downloaded."
+    },
+    {
+      "id": "alignn-jarvis-weights-17005681-v9",
+      "metadataURL": "https://api.figshare.com/v2/articles/17005681/versions/9",
+      "metadataSHA256": "5fc895ce302352a3c38a765284b6dffc0789b80c184248e6e75e5721c052b6e8",
+      "doi": "10.6084/m9.figshare.17005681.v9",
+      "version": 9,
+      "license": {
+        "value": 1,
+        "name": "CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "verifiedFiles": [
+        {
+          "id": 31458727,
+          "name": "jv_slme_alignn.zip",
+          "bytes": 45182240,
+          "md5": "ac7dbf2c292401fca1c4816a1031665a"
+        },
+        {
+          "id": 31458649,
+          "name": "jv_bulk_modulus_kv_alignn.zip",
+          "bytes": 45757837,
+          "md5": "9928f6577954768f24eb021d176a87a8"
+        },
+        {
+          "id": 31458724,
+          "name": "jv_shear_modulus_gv_alignn.zip",
+          "bytes": 45772309,
+          "md5": "2d22eea6bd3caa45faf7e93060466e50"
+        },
+        {
+          "id": 31458718,
+          "name": "jv_n-Seebeck_alignn.zip",
+          "bytes": 45899695,
+          "md5": "36bc20ce2f63a90aee23f6a1185d8ba5"
+        },
+        {
+          "id": 31458712,
+          "name": "jv_n-powerfact_alignn.zip",
+          "bytes": 46075118,
+          "md5": "7a0714b1db1720f05f442036eba613e7"
+        }
+      ],
+      "acquisition": "Publisher JSON metadata only; file payloads not downloaded."
+    },
+    {
+      "id": "starrydata-TE-data-20261129",
+      "releaseId": 462761993,
+      "tag": "data-20261129",
+      "publishedAt": "2026-11-29T23:55:50Z",
+      "metadataSHA256": "d0e2e84cba09f9da128cc8e3dbdfc2bba2a1fd1938a8b3fb8d996015191f3264",
+      "files": [
+        {
+          "assetId": 810362847,
+          "bytes": 1488174,
+          "sha256": "1c99bfa216d52a0936f43928d030d35b47302fba5bd6f6472e1bcc00004601f0"
+        },
+        {
+          "assetId": 810362875,
+          "bytes": 2102213,
+          "sha256": "b8ab0944f1cce81d88e8fbd1ade40efc9b69e991369639aacfbd9b5f5725f534"
+        },
+        {
+          "assetId": 810362833,
+          "bytes": 25648184,
+          "sha256": "47ef1bda1930d637319c3d567597cd6e7e0ec4254163a915f3e4843dfc0a2058"
+        }
+      ],
+      "acquisition": "Authenticated GitHub release metadata only; CSV payloads not downloaded."
+    }
+  ],
+  "limitations": [
+    "MD5-only Figshare metadata pins require actual SHA256 during future approved hosted data acquisition.",
+    "Metadata rights/targets do not establish model quality, preprocessing compatibility, source-record truth or browser support.",
+    "No data/model archives or executable source payloads were acquired."
+  ]
+}

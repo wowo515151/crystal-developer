@@ -1,0 +1,9 @@
+{
+  "scope": "Independent synthetic declared nominal mass/yield fixture; no measured atomic weights or accuracy claim",
+  "kgPerMol": { "hydrogen": "0.002", "oxygen": "0.032", "water": "0.018" },
+  "chargedExtent": "1",
+  "coefficients": { "H2": "2", "O2": "1", "H2O": "2" },
+  "conversion": "0.5", "recovery": "0.8", "acceptance": "0.75",
+  "massKg": { "feed": "0.036", "formed": "0.018", "recovered": "0.0144", "accepted": "0.0108", "rejected": "0.0036", "lost": "0.0036", "unreactedH2": "0.002", "unreactedO2": "0.016" },
+  "oracle": "Parent hand-derived values independently crosschecked with Python standard-library Fraction; from .runtime/mass-flow-reference.json."
+}

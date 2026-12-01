@@ -1,0 +1,193 @@
+{
+  "schema": 1,
+  "task": "CD-037",
+  "status": "early-primary-source-feasibility-inventory; not ingestion or model acceptance",
+  "retrievedUTC": "2026-12-01T03:46:28Z",
+  "researchIntervalUTC": ["2026-12-01T03:39:27Z", "2026-12-01T03:46:28Z"],
+  "originalSource": {"document": "CrystalDeveloper.txt", "encoding": "UTF-8", "sha256": "80f45e68f95ce9c3e103268ead3d64c86d78991b3a2df9ade9ddd4e71e58d1f9", "sections": ["10", "14.5-14.9", "R36-R38", "R51-R57", "CD-037"]},
+  "method": "Researcher role read; Search Service first, primary publisher documentation and bounded public JSON/directory metadata. Native read-only GitHub/Figshare metadata used where Search Service could not parse endpoints. No dataset, model weight, executable or package source downloaded; no repository/public/provider writes or dependency execution.",
+  "publicationBoundary": "This inventory records publisher-declared rights separately for data, weights and software. It does not grant acquisition authorization, certify a rights chain, approve unreviewed archives or establish scientific/model quality. Unknown terms or missing pins defer that component. Public-safe publication uses scholarly citations and normalized scientific fields, excluding contacts/emails, personal account IDs, private paths and credentials.",
+  "sources": [
+    {
+      "id": "alexandria-pbe-2025.07.02",
+      "role": "Selected computational structure/nominal-property and compatible-method stability-reference candidate",
+      "metadataURLs": ["https://alexandria.icams.rub.de/about.html", "https://alexandria.icams.rub.de/datasets.html", "https://alexandria.icams.rub.de/data/pbe/2025.07.02/"],
+      "retrievedUTC": "2026-12-01T03:46:28Z",
+      "snapshot": "Complete PBE database2025.07.02; directory currently advertises files modified2025-10-20, so release label alone is not a content checksum",
+      "exampleFile": {"url": "https://alexandria.icams.rub.de/data/pbe/2025.07.02/alexandria_00000.json.bz2", "bytes": 61598440, "checksum": null, "evidence": "Official directory entry only; contents not fetched"},
+      "additionalReferenceFile": {"url": "https://alexandria.icams.rub.de/data/pbe/2025.07.02/convex_hull.json.bz2", "bytes": 167972944, "checksum": null},
+      "apiCandidate": "https://alexandria.icams.rub.de/pbe/v1",
+      "dataRights": {"declaredLicense": "CC BY4.0", "licenseURL": "https://creativecommons.org/licenses/by/4.0/", "publication": "Share/adapt with source credit, license link, changes notice and no endorsement implication", "citationDOI": "10.1088/2515-7639/ae6620"},
+      "weightsRights": "Not assessed; database license is not automatically a license for separately linked72GB model bundle",
+      "identityAndFields": "Use provider/snapshot-qualified original structure IDs and calculation method; verify actual bulk schema during approved ingestion. OPTIMADE IDs are provider-qualified, not formula identity. Keep PBE separate from PBEsol/SCAN/MatPES and DFT-relaxed separate from experimental structures.",
+      "coverageLimits": "No synthesis/transport/optical completeness implied. Select a modest chemical-system subset and compatible reference hull; do not ship the full multigigabyte collection.",
+      "decision": "rights-selected; exact compressed SHA256, per-record schema/units, chemical-system selection and useful property/recipe joins remain ingestion gates"
+    },
+    {
+      "id": "cod-experimental-structures",
+      "role": "Experimental structure/provenance fallback candidate",
+      "metadataURLs": ["https://www.crystallography.net/cod/", "https://wiki.crystallography.net/howtoobtaincod/", "https://www.crystallography.net/archives/"],
+      "retrievedUTC": "2026-12-01T03:46:28Z",
+      "dataRights": {"declaredLicense": "CC0-1.0", "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/", "notice": "Retain COD ID, original scholarly DOI/citation and source revision despite public-domain dedication"},
+      "weightsRights": "Not applicable",
+      "snapshot": "No immutable scientific subset selected yet; prefer small source-ID/SVN-revision selections over mutable latest bulk archives",
+      "files": [],
+      "identityAndFields": "Original COD IDs plus revision/hash; lattice/site/occupancy/symmetry/CIF provenance require parser conformance. Formula equality does not merge polymorphs.",
+      "coverageLimits": "Structures provide neither routes nor prices. Exclude depositor/contact/email/private-path fields from public records while retaining public scholarly attribution.",
+      "blockers": ["Exact selected record revisions/bytes/SHA256 unavailable in this audit", "Archive index advertises huge bulk archives;2026 subdirectory/metadata fetch failed; do not substitute mutable latest as a pin", "CIF symmetry/disorder normalization must pass dedicated corpus"],
+      "decision": "data rights clear; precise subset acquisition deferred"
+    },
+    {
+      "id": "solid-state-recipes-9722159-v3",
+      "role": "Selected source-backed solid-state recipe/reaction candidate",
+      "metadataURLs": ["https://doi.org/10.6084/m9.figshare.9722159.v3", "https://api.figshare.com/v2/articles/9722159/versions/3", "https://github.com/CederGroupHub/text-mined-synthesis_public"],
+      "retrievedUTC": "2026-12-01T03:46:28Z",
+      "doi": "10.6084/m9.figshare.9722159.v3",
+      "version": 3,
+      "publishedUTC": "2019-09-27T00:06:42Z",
+      "file": {"id": 17412674, "name": "solid-state_dataset_2019-06-27_upd.json", "url": "https://ndownloader.figshare.com/files/17412674", "bytes": 91373699, "checksum": {"algorithm": "MD5", "value": "a60a0107a784c0cc3f564ace5b136676"}, "sha256": null},
+      "dataRights": {"declaredLicense": "CC BY4.0", "licenseURL": "https://creativecommons.org/licenses/by/4.0/", "notice": "Attribute dataset DOI, Kononova et al.2019 and original scholarly sources; label normalized changes/text-mined extraction. Do not assume dataset license authorizes full publisher paragraphs or figures."},
+      "weightsRights": "No extraction-model weights selected; no code license substituted for data/weights",
+      "identityAndFields": "Version-qualified source record/DOI and original target/precursor identities, extracted operation/condition fields and reaction terms. Exact JSON keys must be confirmed by data inspection, not by reading executable dataset_typing.py.",
+      "coverageLimits": "Figshare v3 advertises19,744 reactions/53,538 paragraphs; current repository describes later larger snapshots. Never substitute those counts or later data under this DOI. Text mining is not scientific validation; executable planning excludes ambiguous/unbalanced or unsupported process records.",
+      "decision": "selected structured-data candidate; approved hosted acquisition must compute SHA256, exclude raw paragraphs/contact fields and report raw/accepted/rejected counts"
+    },
+    {
+      "id": "starrydata-TE-data-20261129",
+      "role": "Selected corrected experimental TE benchmark/training-reference snapshot",
+      "metadataURLs": ["https://github.com/starrydata/starrydata_datasets", "https://starrydata.github.io/hp/license/", "https://starrydata.github.io/hp/en/manual/download/", "https://starrydata.github.io/starrydata_datasets/manifest.json", "https://api.github.com/repos/starrydata/starrydata_datasets/releases/tags/data-20261129"],
+      "retrievedUTC": "2026-12-01T03:46:28Z",
+      "releaseId": 462761993,
+      "tag": "data-20261129",
+      "publishedUTC": "2026-11-29T23:55:50Z",
+      "databaseSnapshot": "2026-11-30 02:00:01 UTC+0900 (JST)",
+      "manifestGeneratedUTC": "2026-11-29T23:55:40.242855+00:00",
+      "files": [
+        {"role": "papers", "assetId": 810362847, "url": "https://github.com/starrydata/starrydata_datasets/releases/download/data-20261129/ThermoelectricMaterials_papers.csv.gz", "bytes": 1488174, "rows": 9592, "sha256": "1c99bfa216d52a0936f43928d030d35b47302fba5bd6f6472e1bcc00004601f0"},
+        {"role": "samples", "assetId": 810362875, "url": "https://github.com/starrydata/starrydata_datasets/releases/download/data-20261129/ThermoelectricMaterials_samples.csv.gz", "bytes": 2102213, "rows": 55998, "sha256": "b8ab0944f1cce81d88e8fbd1ade40efc9b69e991369639aacfbd9b5f5725f534"},
+        {"role": "curves", "assetId": 810362833, "url": "https://github.com/starrydata/starrydata_datasets/releases/download/data-20261129/ThermoelectricMaterials_curves.csv.gz", "bytes": 25648184, "rows": 159596, "sha256": "47ef1bda1930d637319c3d567597cd6e7e0ec4254163a915f3e4843dfc0a2058"}
+      ],
+      "pinVerification": "Dated release assets' sizes/SHA256 match the independently read official manifest. data-20261130 does not exist; tag date is UTC publication date, distinct from database JST date. Never use mutable latest URL.",
+      "dataRights": {"declaredLicense": "CC BY4.0", "licenseURL": "https://creativecommons.org/licenses/by/4.0/", "citationDOI": "10.1080/27660400.2025.2506976", "notice": "Credit Starrydata and original paper DOI; indicate normalization/digitization. Exclude third-party figures and protected logos."},
+      "weightsRights": "No weights selected; a future derived-model release needs its own weights license and recorded training rights",
+      "joins": {"sample": ["SID", "sample_id"], "figure": ["SID", "figure_id"], "paper": "SID", "assertions": "Composite uniqueness, referential integrity and curve x/y lengths. README correction dated2026-09-08; monthly Figshare correction starts2026-10-01. Do not use sample_id-only example joins from older manual examples."},
+      "fields": "Paper bibliography; sample composition/sample_info; curve property/unit labels, JSON x/y arrays and figure/source IDs. sample_info can encode form, fabrication, electrical/thermal measurement and density metadata.",
+      "decision": "selected corrected snapshot with strong metadata pins; extraction uncertainty/conditions/total-kappa coverage require per-record review"
+    },
+    {
+      "id": "jarvis-dft-6815699-v11",
+      "role": "Selected computed property/structure and PV/ceramic/limited-TE reference candidate",
+      "metadataURLs": ["https://api.figshare.com/v2/articles/6815699", "https://doi.org/10.6084/m9.figshare.6815699.v11", "https://pages.nist.gov/jarvis/databases/", "https://jarvis-materials-design.github.io/dbdocs/thedownloads/", "https://jarvis-materials-design.github.io/dbdocs/jarvisdft/"],
+      "retrievedUTC": "2026-12-01T03:46:28Z",
+      "version": 11,
+      "publishedUTC": "2026-05-09T07:44:20Z",
+      "file": {"id": 64391379, "name": "jdft_3d-9-24-2025.json.zip", "url": "https://ndownloader.figshare.com/files/64391379", "bytes": 48447610, "checksum": {"algorithm": "MD5", "value": "c3179161ef0d029cf1fa70da463aac6e"}, "sha256": null},
+      "dataRights": {"declaredLicense": "CC BY4.0 on this Figshare article", "licenseURL": "https://creativecommons.org/licenses/by/4.0/", "notice": "Retain JARVIS/JID, dataset DOI, method/source citations and changes. Prefer computed records with reviewable source provenance; do not republish proprietary upstream ICSD files or VASP pseudopotentials merely because calculated outputs are licensed."},
+      "weightsRights": "Separate ALIGNN weight article reviewed below; not inferred from this data license or NIST software license",
+      "fields": "jid/atoms; method-tagged gaps, dielectric/SLME, elastic_tensor/bulk_modulus_kv/shear_modulus_gv, formation_energy_peratom/ehull, n/p Seebeck and power-factor keys. KV/GV are Voigt, not automatically VRH. Preserve optB88vdW versus TBmBJ and units/temperature/carrier/tau conventions.",
+      "coverageLimits": "Per-file rows/field counts remain unverified; live docs mix historical counts and cannot establish this file's completeness. Constant-relaxation-time electronic transport is not total thermal conductivity or measured full ZT.",
+      "decision": "selected computed-data candidate; archive safety, SHA256, missing-value semantics, original-ID mapping and field-specific definitions remain acquisition gates"
+    },
+    {
+      "id": "jarvis-optics-5825994-v1",
+      "role": "Selected permitted spectral-input reference candidate for PV feasibility",
+      "metadataURLs": ["https://api.figshare.com/v2/articles/5825994", "https://doi.org/10.6084/m9.figshare.5825994.v1"],
+      "retrievedUTC": "2026-12-01T03:46:28Z",
+      "version": 1,
+      "publishedUTC": "2018-01-25T23:03:30Z",
+      "fileCount": 21,
+      "exampleFile": {"id": 10307217, "name": "ENdiele-2.json", "url": "https://ndownloader.figshare.com/files/10307217", "bytes": 230021339, "checksum": {"algorithm": "MD5", "value": "64e660ca37c0d51d051e43652290d856"}, "sha256": null},
+      "dataRights": {"declaredLicense": "CC BY4.0 on spectral-data article", "licenseURL": "https://creativecommons.org/licenses/by/4.0/", "notice": "JARVIS article/method attribution and change notice; only permitted numeric spectral subsets, not unrelated raw proprietary inputs"},
+      "weightsRights": "Not applicable",
+      "identityAndFields": "Expected photon-energy/complex dielectric tensor data from publisher documentation; exact record keys, JID mapping, spectral units and method association must be verified before use. Not every scalar-gap record has usable optical/direct-allowed-gap inputs.",
+      "decision": "feasible rights-declared source but raw file is too large for indiscriminate site use; prepare selected bounded numeric spectra offline only after acquisition authorization"
+    },
+    {
+      "id": "alignn-jarvis-weights-17005681-v9",
+      "role": "Concrete offline teacher/reference candidates, not shipped browser models",
+      "metadataURLs": ["https://github.com/usnistgov/alignn", "https://api.figshare.com/v2/projects/126478/articles", "https://api.figshare.com/v2/articles/17005681/versions/9", "https://doi.org/10.6084/m9.figshare.17005681.v9"],
+      "retrievedUTC": "2026-12-01T03:46:28Z",
+      "publishedUTC": "2026-04-03T11:17:12Z",
+      "weightsRights": {"declaredLicense": "CC BY4.0 explicitly on model-file article", "licenseURL": "https://creativecommons.org/licenses/by/4.0/", "notice": "Retain NIST/ALIGNN attribution, exact weight DOI/version, changes and actual training-source provenance. Archive contents/transitive notices still require review."},
+      "dataRights": "JARVIS training-data article is separately CC BY4.0; exact training subset, preprocessing data and other source rights are not established by model metadata alone",
+      "codeRights": "Repository code license is separate and not used as weight/data permission; no pretrained.py or executable source was read",
+      "files": [
+        {"targetCandidate": "SLME", "name": "jv_slme_alignn.zip", "url": "https://ndownloader.figshare.com/files/31458727", "bytes": 45182240, "md5": "ac7dbf2c292401fca1c4816a1031665a"},
+        {"targetCandidate": "Voigt bulk modulus", "name": "jv_bulk_modulus_kv_alignn.zip", "url": "https://ndownloader.figshare.com/files/31458649", "bytes": 45757837, "md5": "9928f6577954768f24eb021d176a87a8"},
+        {"targetCandidate": "Voigt shear modulus", "name": "jv_shear_modulus_gv_alignn.zip", "url": "https://ndownloader.figshare.com/files/31458724", "bytes": 45772309, "md5": "2d22eea6bd3caa45faf7e93060466e50"},
+        {"targetCandidate": "n-type Seebeck", "name": "jv_n-Seebeck_alignn.zip", "url": "https://ndownloader.figshare.com/files/31458718", "bytes": 45899695, "md5": "36bc20ce2f63a90aee23f6a1185d8ba5"},
+        {"targetCandidate": "n-type power factor", "name": "jv_n-powerfact_alignn.zip", "url": "https://ndownloader.figshare.com/files/31458712", "bytes": 46075118, "md5": "7a0714b1db1720f05f442036eba613e7"}
+      ],
+      "sha256": null,
+      "blockers": ["File names identify candidate targets, not verified preprocessing/output transforms or fixed conditions", "SLME thickness/temperature and TE carrier/tau conditions must be pinned, not inherited from another calculator's defaults", "No actual checkpoint inspection/export/operator/browser proof or calibration yet", "Python/DGL/PyTorch archive is not a browser ONNX asset; source ZIP size is not final inference memory", "Teacher agreement alone is not validation against physical evidence"],
+      "decision": "weight rights declared independently; execution/conversion/publication deferred, compact retraining/distillation may be preferable under explicit domain/size gates"
+    },
+    {
+      "id": "matbench-v0.1-elastic-reference",
+      "role": "Concrete benchmark target/split candidates, publication deferred for source-specific rights/pins",
+      "metadataURLs": ["https://github.com/materialsproject/matbench/blob/main/matbench/matbench_v0.1_dataset_metadata.json", "https://hackingmaterials.lbl.gov/matminer/dataset_summary.html", "https://docs.materialsproject.org/services/ml-and-ai-applications/matbench"],
+      "retrievedUTC": "2026-12-01T03:46:28Z",
+      "version": "matbench_v0.1",
+      "paperDOI": "10.1038/s41524-020-00406-3",
+      "targets": [
+        {"name": "matbench_log_kvrh", "records": 10987, "input": "structure", "target": "log10(K_VRH)", "unit": "log10(GPa)", "candidateURL": "https://ml.materialsproject.org/projects/matbench_log_kvrh.json.gz", "bytes": null, "sha256": null},
+        {"name": "matbench_log_gvrh", "records": 10987, "input": "structure", "target": "log10(G_VRH)", "unit": "log10(GPa)", "candidateURL": "https://ml.materialsproject.org/projects/matbench_log_gvrh.json.gz", "bytes": null, "sha256": null}
+      ],
+      "dataRights": "Dataset-specific underlying Materials Project/elastic-source terms and exact benchmark file notices remain unverified; benchmark/code BSD license is not substituted. No redistribution approval inferred.",
+      "weightsRights": "No pretrained weights selected",
+      "semantics": "Invert transform as10^target GPa before any Pa conversion; preserve VRH averaging. matbench_dielectric is refractive index n (unitless), not static dielectric constant. Preserve published record order/splits and chemistry/prototype-aware holdouts.",
+      "blockers": ["Official Matbench site/MP terms page returned403; attempted official Matminer metadata path returned404", "Exact file hashes/bytes and source-specific permission not established", "Composition/formula matching alone cannot reconstruct missing phase joins"],
+      "decision": "benchmark definitions selected; acquisition/publication deferred, JARVIS permitted elastic data remains an alternative"
+    },
+    {
+      "id": "ASTM-G173-03-reference-spectrum",
+      "role": "PV integration reference candidate, custom notice/third-party scope review pending",
+      "metadataURLs": ["https://www.nlr.gov/grid/solar-resource/spectra-am1.5", "https://www.nlr.gov/disclaimer", "https://pvlib-python.readthedocs.io/en/v0.14.0/reference/generated/pvlib.spectrum.get_reference_spectra.html"],
+      "retrievedUTC": "2026-12-01T03:46:28Z",
+      "version": "ASTM G173-03; pvlib0.14.0 documented reference",
+      "candidateFileURL": "https://www.nrel.gov/grid/solar-resource/assets/data/astmg173.xls",
+      "bytes": null,
+      "sha256": null,
+      "dataRights": "Official NLR data notice grants copying/use subject to retention of its entire notice and DOE/NLR/Alliance credit/no endorsement; documents/third-party material can carry other rights. Confirm applicability to this exact ASTM numeric table before redistribution. Neither pvlib code license nor government affiliation is blanket data permission.",
+      "weightsRights": "Not applicable",
+      "fields": "Wavelength nm; extraterrestrial, direct-normal and global37-degree-tilt spectral irradiance W/(m2 nm), fixed atmosphere. Use the intended global spectrum and explicit interpolation/integration domain.",
+      "decision": "concrete reference with known units; exact redirected file identity/hash and applicable full notice remain publication gates"
+    }
+  ],
+  "domainFeasibility": {
+    "PV": {
+      "path": "Selected JARVIS spectral/scalar records or a separately validated fixed-condition compact SLME model, plus an exact pinned solar spectrum",
+      "requiredInputs": ["fundamental gap and method", "direct-allowed gap, not merely generic direct/fundamental gap", "absorption coefficient versus photon energy or equivalent validated complex dielectric tensor", "thickness", "temperature", "spectrum", "orientation/averaging and spectral-grid/coverage conventions"],
+      "reference": {"url": "https://pymatgen.org/pymatgen.analysis.solar.html", "documentedUnits": "energy/gaps eV; absorption m^-1 (explicit cm^-1 flag); thickness m; temperature K", "documentedDefaultsNotTransferredToModels": {"thickness_m": 0.00005, "temperature_K": 293.15}},
+      "gaps": "Raw spectral/JID/structure joins, direct-allowed transition data and model fixed conditions remain unverified. Scalar bandgap or static dielectric constant alone cannot supply SLME. A predicted fixed-thickness SLME scalar cannot support a thickness sweep. Stability, processing/film form and synthesis/cost joins remain independent gates.",
+      "photodetectorGap": "No permitted pinned real detector benchmark containing wavelength/EQE or responsivity plus area/bias/noise/bandwidth/time context selected yet. Manufacturer technical guidance is a reference, not a blanket numerical redistribution license. Full detector qualification remains deferred."
+    },
+    "TE": {
+      "path": "Corrected Starrydata experimental matched curves as required benchmark; JARVIS/ALIGNN only as explicitly modeled reference/teacher scenarios",
+      "joinsAndUnits": "Join paper/sample/figure composite IDs; require same specimen, overlapping T, compatible direction/carrier/form/process. Normalize S to V/K (retain sign), sigma to S/m, TOTAL kappa to W/(m K), T to K. Resistivity inversion only with valid compatible units and nonzero values.",
+      "requiredChecks": "Recompute PF=S^2*sigma and ZT=PF*T/(kappa_e+kappa_L) only from matched inputs; retain disagreements/extraction uncertainty. Total-kappa labeling must be confirmed per curve, not inferred from a generic thermal-conductivity name.",
+      "gaps": "Actual same-specimen S/sigma/total-kappa curve overlap and uncertainty coverage not counted yet. JARVIS constant-tau electronic results/assumed lattice terms are not measured total ZT. No compact novel-candidate model yet supports all required terms, validated temperature/carrier ranges or calibrated combined uncertainty."
+    },
+    "ceramic": {
+      "path": "Rights-declared JARVIS elastic targets/structures, with Matbench VRH benchmarks once source-specific rights/pins are resolved",
+      "targetRules": "Keep JARVIS KV/GV Voigt distinct from Matbench log10(KVRH/GVRH). Convert log targets back to GPa then Pa explicitly. Use matched K/G averaging, equilibrium volume or validated density model, declared temperature/form/loading convention and a densification/forming route.",
+      "gaps": "No validated compact density/elastic pipeline or held-out generated-geometry model yet. E=9KG/(3K+G) and E/rho are named isotropic estimates; modulus is not strength/hardness/toughness/fatigue. Porosity/texture/temperature/specimen transfer cannot be inferred from a dense ideal crystal."
+    }
+  },
+  "crossSourceJoinPlan": [
+    "Namespace every original ID by source and snapshot; preserve composition/basis, phase/structure, specimen, method and source separately.",
+    "Map DOI/source-specific structures or validated structure fingerprints conservatively; formula equality supplies a search candidate, never phase identity authority.",
+    "Begin with tens of reviewed targets and precursors with actual structure/property/recipe evidence overlap; report unresolved mappings and raw/accepted/rejected counts.",
+    "Training, calibration, developer examples and final holdouts must be separated by chemistry/prototype/near-duplicate groups; record source overlaps and abstention coverage.",
+    "Publish immutable normalized JSON/shards, licenses/attribution/change notices and coverage, never raw executable serialized objects, full copyrighted paragraphs or proprietary inputs."
+  ],
+  "concreteNextGates": [
+    "Obtain task-specific authorization before any actual source data/model acquisition; this research did not acquire them.",
+    "Capture SHA256 of allowed bytes on approved hosted preparation; MD5-only metadata is not a cryptographic trust proof.",
+    "Review exact archive allowlists, model checkpoint safety, training rights, preprocessing, target units/conditions, source notices and no-private-data projection before publication.",
+    "Validate actual records, phase/specimen joins, exact reactions, field missingness/coverage and model applicability instead of assuming data volume implies complete domains.",
+    "Keep source-feasibility acceptance separate from ingestion acceptance, model predictive quality, ONNX/browser execution and actual scientific discovery acceptance."
+  ],
+  "unsupportedClaims": ["no dataset/model-weight/executable/source-code payload was downloaded or executed; documentation and metadata only", "no manufacturer or supplier quote was created", "no model quality, experimental synthesis or property feasibility was established", "no software license was used as dataset/weight permission"],
+  "accessNotes": ["Search Service cached primary documents were used as documentary evidence; live native API reads independently supplied exact Starry/Figshare metadata.", "No auto-review rejection was bypassed. Inaccessible/403/404 or missing metadata remain explicit gaps; no provider was contacted.", "Public scholarly attribution only; provider contact strings encountered in documents are deliberately omitted."]
+}

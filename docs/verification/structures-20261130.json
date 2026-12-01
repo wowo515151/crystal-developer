@@ -1,0 +1,126 @@
+{
+  "schema": 1,
+  "task": "CD-025",
+  "state": "verified",
+  "verifiedAt": "2026-12-01T03:58:28.437167+00:00",
+  "repository": "wowo515151/crystal-developer",
+  "sourceCommit": "e8c39e46747c0373217f4ab7c467138c083b2e7f",
+  "runId": 46571986623,
+  "attempt": 1,
+  "workflow": "science-core.yml",
+  "overallRunConclusion": "failure",
+  "taskOutcome": "passed independently; unrelated process fixture-only diagnostic retained for repair",
+  "artifactId": 15450752660,
+  "archiveSHA256": "df9282642345e11199ab0905a817ce4c39b34ba66156e07eb0da72b583bcfc2b",
+  "reportSHA256": "3c7b38b1533c67c2ffaa8bb987d51e10f1e1493d0b88a584c5a9b055464dd969",
+  "sourceHashes": {
+    "packages/core/src/structures.ts": "92f004044e2cb855fea00950307ebbac9eaec12400c5a57234d3b44fe14f9e3a",
+    "tests/structures/cases.ts": "aba6e705b7d2cf49b5338f235988de351e8ccf09f112ab1a2b4647c08e9136be",
+    "tests/structures/reference-fixture.json": "9b6fc262036e9e0f6e8187ad6e60297e60fac1adfefdeafa6de14b188a584905",
+    "scripts/check-structures.mjs": "500f988a0d39063aacd04a09c31b46e412b449d40caaa8a151567c55e50c19fd"
+  },
+  "caseCount": 20,
+  "typeDiagnostics": 0,
+  "cases": [
+    "orthogonal-unit-and-half-coordinate-independent-fixture",
+    "skew-row-basis-hand-fraction-oracle",
+    "rotated-right-handed-cell-and-unwrapped-translations",
+    "singular-left-handed-and-nearly-collinear-cells-rejected",
+    "finite-scale-coordinate-and-unit-profile-bounds",
+    "strict-dtos-deep-frozen-without-freezing-or-mutating-input",
+    "wire-accessors-cycles-classes-and-sparse-arrays-rejected",
+    "partial-and-mixed-occupancy-preserved-with-unsupported-diagnostic",
+    "duplicate-site-species-and-invalid-occupancy-rejected",
+    "occupancy-tolerance-is-declared-without-rounding",
+    "phase-and-specimen-fields-remain-distinct-and-preserved",
+    "same-formula-polymorph-identities-do-not-merge",
+    "identity-graph-cross-kind-duplicates-and-missing-links-rejected",
+    "supercell-counts-volume-occupancy-and-hand-image-oracle",
+    "supercell-cartesian-image-equivalence-every-site",
+    "generated-identity-history-symmetry-and-nonexperimental-status",
+    "history-chain-preserved-and-input-serialization-not-frozen",
+    "positive-diagonal-shape-and-nonperiodic-restrictions",
+    "preallocation-repeat-site-and-numeric-overflow-bounds",
+    "new-id-prefix-and-explicit-history-boundary"
+  ],
+  "methods": {
+    "volumeAndInverse": "https://it.iucr.org/Cb/ch1o1v0001/sec1o1o1/",
+    "basisChange": "https://single-crystal.ornl.gov/more/basis/index.html",
+    "independentCellExample": "https://gemmi.readthedocs.io/en/stable/cell.html"
+  },
+  "limitations": [
+    "Independent mathematical and synthetic identity fixtures; no experimental phase or measured-property validation.",
+    "Positive diagonal supercells only; no shear/general integer transformation, CIF/symmetry expansion, relaxation, substitution or disorder-resolution algorithm.",
+    "Floating-point geometric tolerances are numerical checks, not experimental uncertainty or a blanket precision claim.",
+    "Complete loaded identity graphs are checked locally; IDs and source provenance are not independently authenticated catalog authority."
+  ],
+  "independentReference": {
+    "purpose": "Independent hand fixture crosschecked with Python standard-library exact rational arithmetic; no structural implementation used.",
+    "rows": [
+      [
+        2,
+        0,
+        0
+      ],
+      [
+        1,
+        3,
+        0
+      ],
+      [
+        0.5,
+        0.25,
+        4
+      ]
+    ],
+    "fractional": [
+      "1/4",
+      "1/2",
+      "3/4"
+    ],
+    "cartesian": [
+      "11/8",
+      "27/16",
+      "3"
+    ],
+    "volume": "24",
+    "supercell": {
+      "repeats": [
+        2,
+        3,
+        1
+      ],
+      "imageTranslation": [
+        1,
+        2,
+        0
+      ],
+      "fractional": [
+        "5/8",
+        "5/6",
+        "3/4"
+      ],
+      "cartesian": [
+        "43/8",
+        "123/16",
+        "3"
+      ],
+      "volume": "144",
+      "copies": 6
+    },
+    "occupancy": {
+      "twoOriginalSites": [
+        0.5,
+        1
+      ],
+      "sixCopiesSites": 12,
+      "sixCopiesWeightedOccupancy": "9",
+      "warning": "Twelve site records are not twelve fully occupied atoms."
+    }
+  },
+  "retainedRepairs": [
+    "Generated nonempty/bounded tuple types proved without schema weakening.",
+    "Open recursive JSON uses readonly interfaces to avoid mapped-type expansion; deep runtime freezing remains.",
+    "Ordered-only gate recomputes actual schema/occupancy, never trusts a caller flag."
+  ]
+}
