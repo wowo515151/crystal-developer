@@ -21,7 +21,7 @@ const sha = value => createHash('sha256').update(value).digest('hex');
 const report = { schema: 1, task: 'terminal-hypotheses-source-preparation', kind: 'bounded-reviewed-terminal-template-hypotheses', state: 'running',
   sourceRepository: process.env.GITHUB_REPOSITORY, sourceCommit: process.env.GITHUB_SHA, sourceRef: process.env.GITHUB_REF,
   workflowRunId: process.env.GITHUB_RUN_ID, workflowRunAttempt: process.env.GITHUB_RUN_ATTEMPT,
-  sourceHashes: Object.fromEntries(sources.map(file => [file, sha(readFileSync(file))])), generatedArtifacts: {}, checks: [], expectedCaseCount: 19, typeDiagnostics: [],
+  sourceHashes: Object.fromEntries(sources.map(file => [file, sha(readFileSync(file))])), generatedArtifacts: {}, checks: [], expectedCaseCount: 20, typeDiagnostics: [],
   limitations: ['Synthetic template/analog conformance only; no real source admission, chemical plausibility, SDK/producer activation or full campaign/task acceptance.',
     'Actual pinned Fraction.js and generated contract validators execute only on the approved hosted runner.',
     'Exact balance and independent precursor routes do not prove phase selectivity, kinetics, stability, thermodynamics, growth, yield, joint stock allocation or complete candidate manufacturing route.'] };
@@ -64,7 +64,7 @@ try {
     assert.match(name, /^[a-z0-9-]{1,100}$/); phase = name; await run(); report.checks.push({ name, state: 'passed' }); save();
   });
   phase = 'exact-fixture-case-count'; report.caseCount = report.checks.length; save();
-  assert.equal(report.caseCount, 19); assert.equal(new Set(report.checks.map(check => check.name)).size, 19);
+  assert.equal(report.caseCount, 20); assert.equal(new Set(report.checks.map(check => check.name)).size, 20);
   report.state = 'succeeded';
 } catch (error) { report.state = 'failed'; report.failure = { phase, ...browserErrorMetadata(error) }; process.exitCode = 1; }
 save();

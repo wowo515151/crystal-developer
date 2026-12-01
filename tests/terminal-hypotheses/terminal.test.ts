@@ -11,6 +11,19 @@ import { clone as mutable } from '../process/fixtures.ts';
 import { syntheticProvenance } from '../composition/fixtures.ts';
 interface TerminalServices extends Services { contracts: Services['contracts'] & ReactionContracts }
 const k = species('precursor:k', { K: '1' }), cl = species('precursor:cl2', { Cl: '2' }), target = species('template:target', { K: '1', Cl: '1' });
+const rawK = species('raw:k', { K: '1' }), rawCl = species('raw:cl2', { Cl: '2' });
+/** Synthetic identity transitions exercise actual process/forward checks; no real preparative chemistry is asserted. */
+function precursorCatalogue(): PlannerCatalogue {
+  return catalogue([rawK, rawCl, k, cl], [
+    producer('prepare:precursor-k', [{ species: rawK, coefficient: '1' }], [{ species: k, coefficient: '1' }]),
+    producer('prepare:precursor-cl2', [{ species: rawCl, coefficient: '1' }], [{ species: cl, coefficient: '1' }]),
+  ], [lot(rawK, '2'), lot(rawCl, '2')]);
+}
+type RouteFixtureCode = 'TERMINAL_PRECURSOR_SEARCH_NOT_RUN' | 'TERMINAL_PRECURSOR_COUNT' | 'TERMINAL_PRECURSOR_0_NOT_FOUND' | 'TERMINAL_PRECURSOR_1_NOT_FOUND'
+  | 'TERMINAL_PRECURSOR_0_FORWARD_INVENTORY' | 'TERMINAL_PRECURSOR_1_FORWARD_INVENTORY' | 'TERMINAL_PRECURSOR_DEMANDS'
+  | 'TERMINAL_PRECURSOR_0_PROCESS_EVIDENCE' | 'TERMINAL_PRECURSOR_1_PROCESS_EVIDENCE'
+  | 'TERMINAL_PRECURSOR_SCOPE' | 'TERMINAL_CATALOGUE_MUTATED';
+function routeCheck(value: unknown, code: RouteFixtureCode): asserts value { if (!value) { const error = new Error('Terminal route fixture assertion'); Object.assign(error, { code }); throw error; } }
 function choiceFor(reactants: NativeSpecies[] = [k, cl], coproducts: NativeSpecies[] = []): TerminalChoice {
   const p = producer('terminal:template-step', reactants.map(species => ({ species, coefficient: '1' })), [target, ...coproducts].map(species => ({ species, coefficient: '1' })));
   return { id: 'choice:one', reactants: reactants.map(species => ({ kind: 'material', species, coefficient: '1' })), coproducts: coproducts.map(species => ({ kind: 'material', species, coefficient: '1' })),
@@ -31,7 +44,7 @@ async function prepare(services: TerminalServices, editPack?: (pack: TerminalTem
   const f = await nativeBatch(services), pack = packFixture(); editPack?.(pack);
   const pins = [{ sha256: await services.hash(proposalCanonical(pack)), kind: 'synthetic-fixture' as const }];
   const authority = new TerminalHypothesisAuthority(pins, services), token = await authority.admit(pack);
-  const c = editCatalogue?.(catalogue([k, cl], [], [lot(k, '2'), lot(cl, '2')])) ?? catalogue([k, cl], [], [lot(k, '2'), lot(cl, '2')]);
+  const c = editCatalogue?.(precursorCatalogue()) ?? precursorCatalogue();
   const index = buildProducerIndex(c, services.contracts, () => new RationalArithmetic(services.Fraction), context(c));
   const input: TerminalRequest = { id: 'terminal:request', candidateIds: [f.candidate.id], templateIds: ['template:one'], requiredForm: 'powder', inventory: [],
     budget: { maxAttempts: 64, maxHypotheses: 16, maxSiteVisits: 16384, maxBalanceOperations: 1280000, maxRouteCalls: 16, maxRouteTargets: 32 } };
@@ -94,11 +107,27 @@ export async function runTerminalHypothesisChecks(services: TerminalServices, ob
   });
   await observe('terminal-actual-planner-independent-precursor-routes-and-forward-evidence', async () => {
     const f = await prepare(services), before = f.index.producers.length, h = (await f.run()).hypotheses[0];
+    routeCheck(h.precursorConnection.status === 'searched' && h.precursorConnection.result, 'TERMINAL_PRECURSOR_SEARCH_NOT_RUN');
+    routeCheck(h.precursorConnection.result.outcomes.length === 2, 'TERMINAL_PRECURSOR_COUNT');
+    for (const [i, outcome] of h.precursorConnection.result.outcomes.entries()) {
+      routeCheck(outcome.state === 'found', i === 0 ? 'TERMINAL_PRECURSOR_0_NOT_FOUND' : 'TERMINAL_PRECURSOR_1_NOT_FOUND');
+      routeCheck(outcome.routes.some(route => route.forward.checks.inventory.status === 'pass'), i === 0 ? 'TERMINAL_PRECURSOR_0_FORWARD_INVENTORY' : 'TERMINAL_PRECURSOR_1_FORWARD_INVENTORY');
+      routeCheck(outcome.routes.some(route => route.producerIds.length === 1 && route.scenario.operations.length === 1 && route.forward.checks.process.status === 'pass' && route.forward.checks.phase.status === 'pass' && route.forward.checks.productQuality.status === 'pass'),
+        i === 0 ? 'TERMINAL_PRECURSOR_0_PROCESS_EVIDENCE' : 'TERMINAL_PRECURSOR_1_PROCESS_EVIDENCE');
+    }
+    routeCheck(proposalCanonical(h.precursorConnection.exactDemands.map(demand => demand.coefficient)) === proposalCanonical(['1', '1/2']), 'TERMINAL_PRECURSOR_DEMANDS');
+    routeCheck(h.precursorConnection.scope === 'independent-precursor-routes-without-joint-stock-allocation' && h.unresolved.completeCandidateRoute === 'not-established', 'TERMINAL_PRECURSOR_SCOPE');
+    routeCheck(f.index.producers.length === before && !f.index.scope.allowedProducerIds.includes(h.id), 'TERMINAL_CATALOGUE_MUTATED');
+  });
+  await observe('terminal-direct-stock-precursors-retain-unknown-process-assessment', async () => {
+    const f = await prepare(services, undefined, () => catalogue([k, cl], [], [lot(k, '2'), lot(cl, '2')])), h = (await f.run()).hypotheses[0];
     assert(h.precursorConnection.status === 'searched' && h.precursorConnection.result?.outcomes.length === 2);
-    assert(h.precursorConnection.result.outcomes.every(outcome => outcome.state === 'found' && outcome.routes.some(route => route.forward.checks.inventory.status === 'pass')));
-    equal(h.precursorConnection.exactDemands.map(demand => demand.coefficient), ['1', '1/2']);
-    assert(h.precursorConnection.scope === 'independent-precursor-routes-without-joint-stock-allocation' && h.unresolved.completeCandidateRoute === 'not-established');
-    assert(f.index.producers.length === before && !f.index.scope.allowedProducerIds.includes(h.id));
+    for (const outcome of h.precursorConnection.result.outcomes) {
+      assert(outcome.state === 'missing_data' && outcome.routes.length === 0 && outcome.conditionalRoutes.length > 0);
+      assert(outcome.conditionalRoutes.every(route => route.forward.checks.inventory.status === 'pass' && route.forward.checks.process.status === 'unknown'
+        && route.forward.checks.process.reasons.some(reason => reason.code === 'STOCK_PRODUCT_ASSESSMENT_UNSUPPORTED')));
+    }
+    assert(h.classification === 'incomplete' && h.unresolved.completeCandidateRoute === 'not-established');
   });
   await observe('terminal-missing-and-reactant-route-and-species-identity-remain-missing', async () => {
     const missingRoute = await prepare(services, undefined, () => catalogue([k, cl], [], [lot(k, '2')]));
