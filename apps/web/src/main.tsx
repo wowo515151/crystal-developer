@@ -50,6 +50,19 @@ function CrystalView({ structure, unitCell }: { structure: Structure; unitCell: 
       const mol = typeof imported.createViewer === 'function' ? imported : fallback;
       if (!mol || typeof mol.createViewer !== 'function') throw new Error('The 3D renderer could not initialize.');
       const viewer = mol.createViewer(container, { backgroundColor: '#f7faf8', antialias: true });
+      const ownedContext = viewer.getRenderer().getContext();
+      const contextLoss = ownedContext?.getExtension('WEBGL_lose_context');
+      let observer: ResizeObserver | undefined;
+      cleanup = () => {
+        observer?.disconnect();
+        try { viewer.clear(); }
+        finally {
+          // Removing a presentation canvas does not release its OffscreenCanvas
+          // WebGL context. Explicitly release this component's owned context.
+          if (ownedContext && !ownedContext.isContextLost()) contextLoss?.loseContext();
+          container.replaceChildren();
+        }
+      };
       const vectors = structure.lattice.vectors;
       const cartesian = (fractional: readonly number[]) => ({
         x: fractional.reduce((sum, coordinate, index) => sum + coordinate * vectors[index][0], 0),
@@ -70,15 +83,8 @@ function CrystalView({ structure, unitCell }: { structure: Structure; unitCell: 
         viewer.addLine({ start, end, color: '#78958c', linewidth: 1 });
       }
       viewer.zoomTo(); viewer.render();
-      const observer = new ResizeObserver(() => { viewer.resize(); viewer.render(); });
+      observer = new ResizeObserver(() => { viewer.resize(); viewer.render(); });
       observer.observe(container);
-      cleanup = () => {
-        observer.disconnect();
-        const destroy = Reflect.get(viewer, 'destroy');
-        if (typeof destroy === 'function') Reflect.apply(destroy, viewer, []);
-        else viewer.clear();
-        container.replaceChildren();
-      };
       await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
       if (cancelled) return;
       const gl = viewer.getRenderer().getContext();
@@ -88,7 +94,7 @@ function CrystalView({ structure, unitCell }: { structure: Structure; unitCell: 
       if (!live) throw new Error('A live WebGL context is unavailable. The structure remains available in artifact JSON.');
       container.dataset.renderStatus = 'rendered';
       setStatus(`${structure.sites.length} site markers · drag to rotate · scroll to zoom`);
-    })().catch(error => { if (!cancelled) { container.dataset.renderStatus = 'failed'; setFailed(true); setStatus(messageOf(error)); } });
+    })().catch(error => { if (!cancelled) { cleanup?.(); cleanup = undefined; container.dataset.renderStatus = 'failed'; setFailed(true); setStatus(messageOf(error)); } });
     return () => { cancelled = true; cleanup?.(); };
   }, [structure, unitCell]);
   return <div className="crystal-view"><div ref={host} className="crystal-canvas" data-testid="crystal-view" aria-label="Interactive synthetic crystal structure"/><div className={failed ? 'viewer-caption error-text' : 'viewer-caption'} role="status">{status}</div><p className="fineprint">Markers show site positions, not measured atomic radii. Bonds are not displayed.</p></div>;
