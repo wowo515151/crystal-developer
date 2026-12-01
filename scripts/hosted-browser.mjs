@@ -26,6 +26,10 @@ export function browserErrorMetadata(error, category = 'check') {
   if (['strictEqual', 'deepStrictEqual', 'equal', 'deepEqual', 'ok', 'match'].includes(error?.operator)) data.assertion = error.operator;
   return data;
 }
+export function browserLibraryHints(error) {
+  const message = typeof error?.message === 'string' ? error.message.slice(0, 32768) : '';
+  return [...new Set([...message.matchAll(/\blib[A-Za-z0-9_.+-]+\.so(?:\.\d+)*\b/g)].map(match => match[0]))].slice(0, 16);
+}
 export function staticInventory(directory, prefix = '') {
   return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
     assert.ok(!entry.isSymbolicLink()); const file = path.join(directory, entry.name), name = prefix + entry.name;
@@ -36,7 +40,8 @@ export function staticInventory(directory, prefix = '') {
 }
 /** Call only after the caller's strict type checks; never provisions browsers on the workstation. */
 export async function withHostedBrowser({ configFile, dist, port, report, save, existingArtifact = false, metadataOnlyErrors = false,
-  secureFixture = false, browserEngines = ['chromium'], browserProvisionTimeoutMs = 600000 }, action) {
+  secureFixture = false, browserEngines = ['chromium'], browserProvisionTimeoutMs = 600000, installOSDependencies = true,
+  browserLaunchFailureHints = false }, action) {
   assertHostedEnvironment(); assertNoRootExtensions(process.cwd());
   assertSecureFixtureOptions({ secureFixture, metadataOnlyErrors });
   const directory = path.resolve(dist), origin = (secureFixture ? 'https' : 'http') + '://127.0.0.1:' + port;
@@ -48,8 +53,10 @@ export async function withHostedBrowser({ configFile, dist, port, report, save, 
     browserEngines.includes('chromium') && browserEngines.every(engine => allowedEngines.has(engine)) &&
     new Set(browserEngines).size === browserEngines.length);
   assert.ok(Number.isInteger(browserProvisionTimeoutMs) && browserProvisionTimeoutMs > 0 && browserProvisionTimeoutMs <= 900000);
+  assert.equal(typeof installOSDependencies, 'boolean'); assert.equal(typeof browserLaunchFailureHints, 'boolean');
   const started = Date.now();
-  const provision = spawnSync(process.execPath, ['node_modules/playwright/cli.js', 'install', '--with-deps', ...browserEngines],
+  const provisionArgs = ['node_modules/playwright/cli.js', 'install', ...(installOSDependencies ? ['--with-deps'] : []), ...browserEngines];
+  const provision = spawnSync(process.execPath, provisionArgs,
     { encoding: 'buffer', maxBuffer: 8 * 1024 * 1024, timeout: browserProvisionTimeoutMs, windowsHide: true });
   const outputMetadata = value => {
     const bytes = Buffer.isBuffer(value) ? value : Buffer.from(value ?? '');
@@ -58,6 +65,10 @@ export async function withHostedBrowser({ configFile, dist, port, report, save, 
   const signalNames = new Set(['SIGABRT', 'SIGALRM', 'SIGBUS', 'SIGCHLD', 'SIGCONT', 'SIGFPE', 'SIGHUP', 'SIGILL', 'SIGINT',
     'SIGIO', 'SIGKILL', 'SIGPIPE', 'SIGQUIT', 'SIGSEGV', 'SIGSTOP', 'SIGTERM', 'SIGTRAP', 'SIGTSTP', 'SIGTTIN', 'SIGTTOU', 'SIGUSR1', 'SIGUSR2']);
   report.browserProvision = { stage: 'browser-provision', browsers: [...browserEngines], timeoutMs: browserProvisionTimeoutMs,
+    provisionMode: installOSDependencies ? 'binaries-and-os-dependencies' : 'binaries-only',
+    osDependenciesInstallRequested: installOSDependencies,
+    osDependencyInstallCommandSucceeded: installOSDependencies && provision.status === 0,
+    osDependenciesPresence: installOSDependencies ? (provision.status === 0 ? 'install-command-succeeded' : 'install-failed-or-incomplete') : 'not-checked',
     exitCode: provision.status, signal: signalNames.has(provision.signal) ? provision.signal : null,
     errorCode: typeof provision.error?.code === 'string' && /^[A-Z][A-Z0-9_]{0,63}$/.test(provision.error.code) ? provision.error.code : null,
     elapsedMs: Date.now() - started, stdout: outputMetadata(provision.stdout), stderr: outputMetadata(provision.stderr) };
@@ -85,7 +96,15 @@ export async function withHostedBrowser({ configFile, dist, port, report, save, 
       server = createSecureServer(tls.options, handleRequest);
     } else server = createServer(handleRequest);
     await new Promise((resolve, reject) => { server.once('error', reject); server.listen(port, '127.0.0.1', resolve); });
-    const { chromium } = await import('@playwright/test'); browser = await chromium.launch({ headless: true });
+    const { chromium } = await import('@playwright/test');
+    try { browser = await chromium.launch({ headless: true }); }
+    catch (error) {
+      if (browserLaunchFailureHints) {
+        report.browserLaunchFailure = { browser: 'chromium', code: 'BROWSER_LAUNCH_FAILED', libraryHints: browserLibraryHints(error) };
+        save(); const safeError = new Error('BROWSER_LAUNCH_FAILED'); safeError.code = 'BROWSER_LAUNCH_FAILED'; throw safeError;
+      }
+      throw error;
+    }
     report.browserVersion = browser.version();
     report.pageErrors ??= []; report.consoleErrors ??= []; report.externalRequests ??= []; report.requestFailures ??= []; report.responses ??= [];
     context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, ...fixtureContextOptions(secureFixture) });

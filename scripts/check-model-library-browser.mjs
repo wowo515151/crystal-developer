@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assertHostedEnvironment } from './acquisition.mjs';
 import { assertNoRootExtensions } from './bootstrap-policy.mjs';
-import { browserErrorMetadata, withHostedBrowser } from './hosted-browser.mjs';
+import { browserErrorMetadata, browserLibraryHints, withHostedBrowser } from './hosted-browser.mjs';
 import { fixtureContextOptions } from './hosted-tls.mjs';
 
 const candidatePath = 'library-pipeline/model-library-candidates.json';
@@ -68,7 +68,7 @@ function safeCode(error) {
   const codes = new Set(['EXECUTION_DISABLED_PENDING_REVIEW', 'REVIEWED_LOCK_REQUIRED', 'REVIEWED_LOCK_HASH_MISMATCH',
     'REVIEWED_CLOSURE_REQUIRED', 'INSTALL_HELPER_UNAVAILABLE', 'BROWSER_PROVISION_FAILED', 'BROWSER_CHECK_FAILED',
     'UNSAFE_DIST_PATH', 'DIST_MISSING', 'RUNNER_TEMP_REQUIRED', 'REPORT_LIMIT', 'MODE_INVALID', 'HOSTED_GUARD_FAILED',
-    'NODE_VERSION_REQUIRED', 'BUILD_FAILED']);
+    'NODE_VERSION_REQUIRED', 'BUILD_FAILED', 'BROWSER_LAUNCH_FAILED']);
   return codes.has(error?.message) ? error.message : 'BROWSER_CHECK_FAILED';
 }
 function setStage(report, stage) { report.progressStage = stage; save(report); }
@@ -162,7 +162,8 @@ async function executeBrowserChecks({ dependencyDirectory, lockSHA256, inventory
   setStage(report, 'three-browser-provision-and-fixture-bootstrap');
   await withHostedBrowser({
     dist: distPath, port, report, save: () => save(report), existingArtifact: true, secureFixture: true, metadataOnlyErrors: true,
-    browserEngines: [...targets.browsersRequired], browserProvisionTimeoutMs: 900_000
+    browserEngines: [...targets.browsersRequired], browserProvisionTimeoutMs: 900_000,
+    installOSDependencies: false, browserLaunchFailureHints: true
   }, async ({ browser: chromiumBrowser, context: chromiumContext, url }) => {
     const { chromium, firefox, webkit } = await import('@playwright/test');
     const engines = [
@@ -185,7 +186,13 @@ async function executeBrowserChecks({ dependencyDirectory, lockSHA256, inventory
 
     for (const engine of engines) {
       setStage(report, `${engine.name}-compatibility-check`);
-      const browser = engine.browser ?? await engine.type.launch({ headless: true });
+      let browser;
+      try { browser = engine.browser ?? await engine.type.launch({ headless: true }); }
+      catch (error) {
+        report.browserLaunchFailure = { browser: engine.name, code: 'BROWSER_LAUNCH_FAILED', libraryHints: browserLibraryHints(error) };
+        save(report);
+        const safeError = new Error('BROWSER_LAUNCH_FAILED'); safeError.code = 'BROWSER_LAUNCH_FAILED'; throw safeError;
+      }
       const context = engine.context ?? await browser.newContext({ viewport: { width: 1280, height: 900 }, ...fixtureContextOptions(true) });
       let externalRequests = 0, failedRequests = 0, pageErrors = 0, consoleErrors = 0, responseErrors = 0;
       if (engine.owned) {

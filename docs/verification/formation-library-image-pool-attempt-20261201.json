@@ -1,0 +1,159 @@
+{
+  "schema": 1,
+  "ownerReview": "verified-image-pool-mismatch",
+  "scope": "Continuation stopped at the unchanged interpreter guard before publisher/data acquisition. GitHub selected the earlier reviewed image; the interpreter binary/version/cache/OS match. A reviewed explicit two-image selection is under preparation, with unknown identities rejected; no fitting or model-quality result is established.",
+  "collector": {
+    "runId": 46759390638,
+    "sourceCommit": "834b72f2d0579c59577118aaf9abd12877892b44",
+    "workflow": "formation-ml.yml",
+    "conclusion": "failure",
+    "artifactId": 15547780709,
+    "archiveSHA256": "0a1fee9083595f1b4f93ad065ede1e74dc596f3955d254af0a7f60962b313926",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "formation-ml-evidence/report.json": {
+        "state": "failed",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": null,
+        "checks": null
+      },
+      "model-library-probe/report.json": {
+        "state": "review-required",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": null,
+        "checks": null
+      }
+    },
+    "declaredHashVerification": {
+      "reports": {
+        "formation-ml-evidence/report.json": {
+          "sourceCommit": "834b72f2d0579c59577118aaf9abd12877892b44",
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "verified-declared-hashes"
+          },
+          "declaredEntries": 48,
+          "uniquePaths": 48,
+          "trackedPaths": 48,
+          "generatedBindings": [],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        },
+        "model-library-probe/report.json": {
+          "sourceCommit": "834b72f2d0579c59577118aaf9abd12877892b44",
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "verified-declared-hashes"
+          },
+          "declaredEntries": 13,
+          "uniquePaths": 13,
+          "trackedPaths": 13,
+          "generatedBindings": [],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        }
+      },
+      "batch": {
+        "sourceCommit": "834b72f2d0579c59577118aaf9abd12877892b44",
+        "uniqueGitPathLookups": 53,
+        "cachedGitPathLookups": 8
+      }
+    }
+  },
+  "observations": {
+    "schema": 1,
+    "kind": "hosted-n-chalcogen-library-formation-development",
+    "state": "failed",
+    "sourceRepository": "wowo515151/crystal-developer",
+    "sourceCommit": "834b72f2d0579c59577118aaf9abd12877892b44",
+    "sourceRef": "refs/heads/main",
+    "workflowRunId": "46759390638",
+    "workflowRunAttempt": "1",
+    "sourceHashes": {
+      "library-pipeline/formation-policy.json": "84777e074579fd18cf2e0f68c3fb3abc70c056bc7f7923e317f7c1a1a99a9402",
+      "library-pipeline/formation-training.mjs": "510d0042a23c11607f9d0339b45230303bcd36c37363598ac3fec378be4d57c3",
+      "library-pipeline/formation-bridge.py": "2df0734e65426f3138a826f3138b61f78704b9cad68444e8e660ef37c9c9037d",
+      "library-pipeline/formation-runner.mjs": "52c2224a2099b442196397640d85a7aadf9842f5fac1bf9f30405b70fbe92c15",
+      "tests/library-models/formation-option-contract.mjs": "37b3aaed0bc2dad5512b7035fcf789f21a50e5b29f13dd2282965d683f1379d5",
+      "tests/library-models/formation-mock.test.mjs": "4f216dcbececbf4233342173d9945461d4787e764996d94cc07d2d5b41430fc5",
+      "tests/library-models/test_formation_bridge.py": "c786f56f5fd43bfe1ccc3c99bd7defb62f783a42a9a2d4a357f0647532aac049",
+      ".github/workflows/formation-ml.yml": "a814b39498776030ccef072d744d54eee7274265192adcea7c090d24137a6ae2",
+      "docs/n-chalcogen-formation-ml.md": "e6a305c7f3e7b50ab3299042196a0b6d121326eda6920f596b63e698a331b3b3",
+      "docs/verification/formation-library-options-20261201.json": "62ea24814e393c620894785ed81b00d5580730484a16227776ff1ecb85f1c7bd",
+      "model-pipeline/n-chalcogen-formation-policy.json": "99a9f1e60b1fa6d4f3d328da888507d27f17095106343d301782ea9c057adcff",
+      "model-pipeline/n-chalcogen-formation-first-fit.py": "a33dc093ef77ac44437dcf52d5be65a0fab453585caba18cfe3573b0205bf572",
+      "model-pipeline/n-chalcogen-survey.py": "c86dfb24e897a5e6b3bc3533e02f91d3d7a207824ecf789d5276b2908c490c4d",
+      "model-pipeline/n-chalcogen-survey-policy.json": "8866457974d0ff796e6b8f24a6f6843f6ca0043de8c69161a36a445ccba2c491",
+      "model-pipeline/element-identity-table.json": "681484f85cf9ca1439adc7fa73804e474a34944de146e505cfc89a64d003d531",
+      "model-pipeline/element-identity-rights.txt": "9367584c72b97b97227c5c6da9bb0c487cd4381ab4e3a67ec57c79d328917cfe",
+      "model-pipeline/gap-pchem-first-fit.py": "d05821a640a901cadb95fec2f2fb9c4116040e04026175d630fdb4b872fe2ccc",
+      "model-pipeline/gap-pchem-policy.json": "b2bd3b9c00689697075fbb5f549cf706408764213865c351e49a1036a5e94fe5",
+      "model-pipeline/fit-volume-pchem.py": "6aff5a940107870fac4c23f7c16e9b78b2e4b8d93938ccf7ae50777a5978fa74",
+      "model-pipeline/volume-pchem-policy.json": "ca4eee28cb57a7022bacf5bb47cc18131b3b49ba287115cd889066c631fe925f",
+      "formation-pipeline/pchem-first-fit.py": "300f4e5d5500df56ca4d1f746d8e3e455b5eb49087afbb9caa235e192440c235",
+      "formation-pipeline/pchem-policy-v2.json": "d7b3efcda0f2dad51d292e0a71a349a662d86394266c793c1fd908857b3a8cc2",
+      "model-pipeline/composition-descriptors.py": "055892b2a00df1f5eee111b2d44676e1948c364b879eee735639b38487822e35",
+      "model-pipeline/rbf.py": "7c6e508bdff93030f501d2fb45d211630448c0094d7975c50549472cfe150b3f",
+      "model-pipeline/ridge.py": "8984e384d22689052998fdc75284a9fb8221b813330a2e3a1d43459aa2748580",
+      "model-pipeline/formation-training-policy.json": "b3b85b29dfcba2a44761333ea136db6754190da8bdaa1de304e61fee2bfb6d91",
+      "model-pipeline/formation-panel-policy.json": "812e95765fee0fd0cdde8372fdfc8563f159550117fc17decce9d07acad505b5",
+      "model-pipeline/survey-formation-panels.py": "72a4fe84eea95f040c182150dc7bd699b74a6fb7eebf074be3f1ac0bb4b9042f",
+      "model-pipeline/formation-survey-policy.json": "7b63c59cc418a83cabb417c6da06f03e22d25e612b8b9686495d891756df1370",
+      "model-pipeline/survey-formation.py": "2da976dfa0523134cbb0289ecf155fa2f9830ccafbceee1b68c255668eaed0f6",
+      "model-pipeline/split-audit.py": "17b632fe63522c1ba12354f2a4838ef1ce71a243c09b28587b028165b8f122b4",
+      "model-pipeline/split-policy.json": "7d24403e9eb59f2215c40357795dd019624df877325752b7b86f99cd3b9dd4c6",
+      "data-pipeline/pipeline.py": "d6771b3e533ed440866d01b61cabf7ae0f6d92760996258df2fd8c4a46cee254",
+      "data-pipeline/normalization.py": "802e912750fa65383406f3b58d97c3aeb3e6c56e8da5faa56b0e59e5c0512491",
+      "data-pipeline/reviewed-pins.json": "5fe5eab771a516405127f3bf442805117223679a2b91c360cbfbe23c0f70982c",
+      "packages/contracts/schemas/v1/Element.schema.json": "e005776a04c5ff2114dc27bff74d624102b0243e1e2f24031a0fec1a46f0366a",
+      "tests/model-training/test_n_chalcogen_formation.py": "c011db308f475b55f63b6686d8976770a9cabdc9f96af90a9a5c8f851d073484",
+      "docs/n-chalcogen-formation.md": "e76934af76876a1f0eadc0b41a74e9ecddc584a3a0fdb6632668122c66862273",
+      ".github/workflows/n-chalcogen-formation.yml": "aea70f567bca02cd0db9091a9b3c8ae96327066e7e2af5b5da7a7a847d63d3bc"
+    },
+    "dependencyHashes": {
+      "library-pipeline/probe-model-libraries.mjs": "da606e53fedacee25008a25246fe040297292775352d698574497e28fae5d5b4",
+      "library-pipeline/model-library-candidates.json": "b77172fb76245456aeb985918bdae3cb53619e8dce64e46a1ca6638f52348d52",
+      "library-pipeline/reviewed-package-lock.json": "ff8eb0730d3707ebeaafa9e56e44377bf1af40146ea2db40bc0e32128ab5d7eb",
+      "scripts/acquisition.mjs": "0a08b2f9de31a78daa2087eecde14cfca0d20a57d24abd03b61c04f9488f4ed1",
+      "scripts/bootstrap-policy.mjs": "3947f9305a6043efc48e57825fed7e66a0101bf09992a4ebd324df23399d6dff",
+      "scripts/workflow-readiness.mjs": "a0e025719db461162ffb498bd13d31c5fa47a78201a0e702af1b3ad0a4874743",
+      "docs/verification/science-library-metadata-20261201.json": "d2fd0fa489c83a8ca8eb9f1d9ae9c1afa71a874ef58960f0312a16387a5ade0c",
+      "package.json": "e89db2e118113c6941caca9fef3691680af95beb1c7e5d10a6c647a254c9be11",
+      "package-lock.json": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779"
+    },
+    "nativeAdmission": false,
+    "scientificAdmission": false,
+    "bridgeDiagnostic": {
+      "action": "prepare",
+      "childStatus": 0,
+      "childSignal": null,
+      "childErrorCode": null,
+      "responseCode": "INTERPRETER_PIN_MISMATCH",
+      "stdoutBytes": 5611,
+      "stdoutSHA256": "7e4f437defcbd2ee976dc9d3ac2ed9cee8ec77d31cdd95a754b911535730924e",
+      "stderrBytes": 0,
+      "stderrSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "python": {
+        "phase": "hosted-interpreter-guard",
+        "exceptionType": "PipelineError",
+        "trace": {
+          "file": "pipeline.py",
+          "function": "fail",
+          "line": 38
+        },
+        "observedPython": {
+          "version": "3.12.3",
+          "implementation": "cpython",
+          "cacheTag": "cpython-312",
+          "binarySHA256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f",
+          "imageOS": "ubuntu24",
+          "imageVersion": "20261122.23.1"
+        }
+      }
+    },
+    "failureCode": "INTERPRETER_PIN_MISMATCH",
+    "failureStage": "exact-source-acquisition-and-frozen-population",
+    "lastProgressState": "exact-source-acquisition-and-frozen-population",
+    "hostedSource": null
+  }
+}
