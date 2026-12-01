@@ -1,0 +1,248 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { assertHostedEnvironment } from './acquisition.mjs';
+import { assertNoRootExtensions } from './bootstrap-policy.mjs';
+import { browserErrorMetadata, withHostedBrowser } from './hosted-browser.mjs';
+
+const sourceFiles = [
+  'apps/web/src/main.tsx', 'apps/web/src/research-package-controls.tsx', 'apps/headless/src/workbench-session.ts',
+  'apps/headless/src/workbench-automation.ts', 'apps/headless/src/automation.ts', 'apps/headless/src/automation-profile.mjs',
+  'apps/headless/src/research-import-staging.ts', 'apps/headless/src/project-research-package.ts',
+  'apps/headless/src/project-import-compat.ts', 'apps/headless/src/r1-runtime.worker.ts', 'apps/headless/src/r1-workbench.ts',
+  'apps/headless/src/r1-bootstrap.ts', 'interface-fixture/vite.config.mjs', 'packages/projects/src/research-package.ts',
+  'packages/contracts/registry.json', 'packages/contracts/generated/manifest.json', 'packages/contracts/generated/dtos.d.ts',
+  'packages/contracts/generated/validators.mjs', 'packages/contracts/generated/validators.d.mts',
+  'packages/sdk/generated/crystal.d.ts', 'packages/contracts/schemas/v1/StageImportRequest.schema.json',
+  'packages/contracts/schemas/v1/StageImportResult.schema.json', 'packages/contracts/schemas/v1/WriteImportChunkRequest.schema.json',
+  'packages/contracts/schemas/v1/WriteImportChunkResult.schema.json', 'packages/contracts/schemas/v1/ImportResearchPackageRequest.schema.json',
+  'packages/contracts/schemas/v1/ImportResearchPackageResult.schema.json', 'packages/data/published-packs.json', 'tests/runtime/build-assets.d.ts',
+  'scripts/check-research-package-ui.mjs', '.github/workflows/research-package-ui.yml'
+];
+const dependencyFiles = ['package.json', 'package-lock.json', 'scripts/generate-contracts.mjs', 'scripts/check-contracts.mjs', 'scripts/workflow-readiness.mjs', 'scripts/acquisition.mjs',
+  'scripts/bootstrap-policy.mjs', 'scripts/hosted-browser.mjs', 'scripts/hosted-tls.mjs'];
+const evidenceDirectory = 'research-package-ui-evidence', evidencePath = path.join(evidenceDirectory, 'report.json');
+const sha = value => createHash('sha256').update(value).digest('hex');
+const identity = () => ({ sourceRepository: process.env.GITHUB_REPOSITORY ?? null, sourceCommit: process.env.GITHUB_SHA ?? null,
+  sourceRef: process.env.GITHUB_REF ?? null, workflowRunId: process.env.GITHUB_RUN_ID ?? null,
+  workflowRunAttempt: process.env.GITHUB_RUN_ATTEMPT ?? null });
+const report = { schema: 1, task: 'research-package-r1-ui', state: 'running', ...identity(), checks: [], cleanupFailures: [],
+  sourceHashes: {}, dependencyHashes: {}, limitations: [
+    'Hosted R1 interface verification only; this is not scientific qualification, public activation, or replay admission.',
+    'The package, source, inputs, and failed imports remain in process memory or the host download buffer and are never uploaded.',
+    'The import path creates a separate inert project; it does not execute package source or replace the active project.',
+    'Unavailable pack references, artifact payloads, rights, runtime body, and scientific qualification remain explicitly unresolved.'
+  ] };
+let phase = 'guards', phaseStarted = Date.now();
+const save = () => {
+  mkdirSync(evidenceDirectory, { recursive: true });
+  const text = JSON.stringify(report, null, 2) + '\n';
+  assert.ok(Buffer.byteLength(text) <= 2 * 1024 * 1024, 'REPORT_LIMIT');
+  writeFileSync(evidencePath, text);
+};
+function stage(name) { report.phase = phase = name; phaseStarted = Date.now(); save(); }
+function pass(name, observation = {}) { report.checks.push({ name, state: 'passed', observation, elapsedMs: Date.now() - phaseStarted }); save(); }
+function requireThat(condition, code) {
+  if (!condition) { const error = new Error(code); error.code = code; throw error; }
+}
+function hashes(files) { return Object.fromEntries(files.map(file => [file, sha(readFileSync(file))])); }
+
+async function main(mode) {
+  try {
+    assertHostedEnvironment(); assertNoRootExtensions(process.cwd());
+    requireThat(process.env.GITHUB_REPOSITORY === 'wowo515151/crystal-developer' && process.env.GITHUB_REF === 'refs/heads/main'
+      && process.env.GITHUB_EVENT_NAME === 'workflow_dispatch' && /^[a-f0-9]{40}$/.test(process.env.GITHUB_SHA ?? ''), 'HOSTED_GUARD_FAILED');
+    requireThat(process.version === 'v24.22.3' && !!process.env.RUNNER_TEMP && path.isAbsolute(process.env.RUNNER_TEMP), 'NODE_VERSION_REQUIRED');
+    save();
+    if (mode === 'preflight') { report.state = 'preflight-ready'; report.phase = 'complete'; save(); return; }
+    requireThat(mode === 'run', 'MODE_INVALID');
+    report.sourceHashes = hashes(sourceFiles); report.dependencyHashes = hashes(dependencyFiles); save();
+
+    stage('strict-dom-and-r1-worker');
+    const { default: ts } = await import('typescript');
+    const common = { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler,
+      strict: true, noEmit: true, skipLibCheck: false, allowImportingTsExtensions: true, resolveJsonModule: true,
+      allowSyntheticDefaultImports: true, jsx: ts.JsxEmit.ReactJSX, baseUrl: process.cwd(),
+      paths: Object.fromEntries(['colors', 'GLViewer', 'GLShape', 'Label', 'specs', 'GLModel', 'WebGL', 'WebGL/*']
+        .map(name => [name, ['node_modules/3dmol/build/types/' + name]])) };
+    report.typeDiagnostics = [];
+    for (const config of [
+      { name: 'actual-r1-dom', files: ['apps/web/src/main.tsx'], types: ['vite/client', 'react', 'react-dom'],
+        lib: ['lib.es2022.d.ts', 'lib.esnext.disposable.d.ts', 'lib.dom.d.ts'] },
+      { name: 'actual-r1-worker', files: ['apps/headless/src/r1-runtime.worker.ts', 'tests/runtime/build-assets.d.ts'], types: [],
+        lib: ['lib.es2022.d.ts', 'lib.esnext.disposable.d.ts', 'lib.webworker.d.ts'] },
+    ]) {
+      const program = ts.createProgram(config.files, { ...common, types: config.types, lib: config.lib });
+      report.typeDiagnostics.push(...ts.getPreEmitDiagnostics(program).map(item => {
+        const relative = item.file ? path.relative(process.cwd(), item.file.fileName).replaceAll('\\', '/') : undefined;
+        const file = relative && relative.split('/').every(part => /^[A-Za-z0-9_@.+-]+$/.test(part) && part !== '.' && part !== '..') ? relative : undefined;
+        const position = item.file && item.start !== undefined ? item.file.getLineAndCharacterOfPosition(item.start) : undefined;
+        return { program: config.name, file, code: item.code, ...(position ? { line: position.line + 1, column: position.character + 1 } : {}) };
+      }));
+    }
+    save(); requireThat(report.typeDiagnostics.length === 0, 'STRICT_TYPECHECK_FAILED');
+
+    process.env.CRYSTAL_INTERFACE_FIXTURE_PROFILE = 'r1';
+    await withHostedBrowser({ configFile: 'interface-fixture/vite.config.mjs', dist: '.interface-dist-r1', port: 4203,
+      report, save, metadataOnlyErrors: true, browserProvisionTimeoutMs: 900_000,
+      installOSDependencies: false, browserLaunchFailureHints: true }, async ({ context, url }) => {
+      const page = await context.newPage();
+      const request = page.getByRole('textbox', { name: 'JSON request', exact: true });
+      const response = page.getByRole('textbox', { name: 'JSON response', exact: true });
+      let ordinal = 0;
+      const importCalls = () => page.evaluate(() => window.__researchPackageUIImportCalls);
+      async function send(method, arguments_ = {}, expectedCode) {
+        const requestId = 'research-package-ui:' + ++ordinal;
+        await request.fill(JSON.stringify({ protocolVersion: 1, requestId, method, arguments: arguments_ }));
+        await page.getByRole('button', { name: 'Run command', exact: true }).click();
+        let envelope;
+        for (let attempt = 0; attempt < 4800; attempt++) {
+          const value = await response.inputValue(); requireThat(Buffer.byteLength(value) <= 1_048_576, 'RPC_RESPONSE_LIMIT');
+          if (value) {
+            try { const candidate = JSON.parse(value); if (candidate.requestId === requestId) { envelope = candidate; break; } } catch { /* wait for complete response text */ }
+          }
+          await page.waitForTimeout(25);
+        }
+        requireThat(Boolean(envelope), 'RPC_RESPONSE_TIMEOUT');
+        if (expectedCode) { requireThat(!envelope.ok && envelope.error?.code === expectedCode, 'EXPECTED_PROTOCOL_ERROR_MISSING'); return envelope.error; }
+        requireThat(envelope.ok === true, 'RPC_COMMAND_FAILED');
+        return envelope.value;
+      }
+      async function downloadPackage() {
+        const pending = page.waitForEvent('download');
+        await page.getByRole('button', { name: 'Export research package', exact: true }).click();
+        const download = await pending, filename = download.suggestedFilename();
+        const target = await download.path(); requireThat(Boolean(target), 'PACKAGE_DOWNLOAD_MISSING');
+        const stat = statSync(target); requireThat(stat.isFile() && stat.size >= 1 && stat.size <= 2_097_152, 'PACKAGE_BYTES_LIMIT');
+        const bytes = readFileSync(target); return { filename, bytes, text: bytes.toString('utf8'), sha256: sha(bytes) };
+      }
+      async function waitForImportStatus(expected) {
+        const status = page.getByTestId('research-package-message');
+        for (let attempt = 0; attempt < 1200; attempt++) {
+          const text = await status.textContent();
+          if (text?.includes(expected)) return;
+          await page.waitForTimeout(50);
+        }
+        requireThat(false, 'IMPORT_STATUS_TIMEOUT');
+      }
+      async function upload(text, name) {
+        await page.locator('#research-package-file').setInputFiles({ name, mimeType: 'application/json', buffer: Buffer.from(text, 'utf8') });
+        await page.getByRole('button', { name: 'Import research package inertly', exact: true }).click();
+      }
+      async function currentIdentity() {
+        const source = await send('getSource'), inputs = await send('getInputs');
+        const projectId = (await page.locator('[data-testid="project-controls"] .project-id').textContent())?.trim();
+        requireThat(Boolean(projectId), 'ACTIVE_PROJECT_ID_MISSING');
+        return { source, inputs, projectId };
+      }
+      try {
+        stage('r1-ui-open');
+        await page.goto(url);
+        await page.getByTestId('research-package-controls').waitFor();
+        // Observe the actual shared session boundary used by UI and API calls.
+        await page.evaluate(() => {
+          const session = window.crystalWorkbench;
+          if (!session) throw new Error('UI_SESSION_MISSING');
+          const original = session.automation.bind(session);
+          window.__researchPackageUIImportCalls = 0;
+          session.automation = (method, request) => {
+            if (method === 'importResearchPackage') window.__researchPackageUIImportCalls++;
+            return original(method, request);
+          };
+        });
+        const capabilities = await send('getCapabilities');
+        requireThat(capabilities.methods.includes('exportResearchPackage') && capabilities.methods.includes('stageImport')
+          && capabilities.methods.includes('writeImportChunk') && capabilities.methods.includes('importResearchPackage'), 'RESEARCH_PACKAGE_CAPABILITIES_MISSING');
+        let before = await currentIdentity(), smokeChanged = false;
+        const noOpSource = 'import type { StudyContext } from "@crystal/sdk";\nexport default async function main(_ctx: StudyContext): Promise<void> {}\n';
+        try {
+          const temporary = await send('setSource', { expectedRevision: before.source.revision, source: noOpSource });
+          smokeChanged = true;
+          const validation = await send('validate', { sourceRevision: temporary.revision, inputRevision: before.inputs.revision });
+          requireThat(validation.accepted === true, 'WORKER_SMOKE_VALIDATION_FAILED');
+          const queued = await send('submitRun', { sourceRevision: temporary.revision, inputRevision: before.inputs.revision,
+            idempotencyKey: 'research-package-ui-worker-smoke', mode: 'visual' });
+          let terminal;
+          for (let attempt = 0; attempt < 1200; attempt++) {
+            terminal = await send('getRun', { runId: queued.runId });
+            if (['succeeded', 'failed', 'cancelled', 'timed_out'].includes(terminal.state)) break;
+            await page.waitForTimeout(100);
+          }
+          requireThat(terminal?.state === 'succeeded', 'WORKER_SMOKE_FAILED');
+        } finally {
+          if (smokeChanged) {
+            const current = await send('getSource');
+            await send('setSource', { expectedRevision: current.revision, source: before.source.source });
+          }
+        }
+        before = await currentIdentity(); requireThat(before.source.hash !== undefined, 'WORKER_SMOKE_RESTORE_FAILED');
+        stage('package-export-download');
+        const exported = await downloadPackage();
+        requireThat(exported.filename === 'research-package.json', 'PACKAGE_FILENAME_INVALID');
+        let manifest;
+        try { manifest = JSON.parse(exported.text); } catch { requireThat(false, 'PACKAGE_JSON_INVALID'); }
+        requireThat(manifest.format === 'crystal-research-package' && manifest.packageVersion === 1
+          && manifest.completeness?.requestedState === 'incomplete' && manifest.replayCompatibility?.runtime === null
+          && manifest.replayCompatibility?.state === 'requires-dependencies' && Array.isArray(manifest.entries)
+          && Array.isArray(manifest.dependencies) && manifest.dependencies.some(row => row.availability !== 'included'), 'PACKAGE_SCOPE_INVALID');
+        await waitForImportStatus('Research package downloaded.');
+        pass('visible-export-download-host-inspection', { packageBytes: exported.bytes.length, packageSHA256: exported.sha256,
+          entries: manifest.entries.length, dependencies: manifest.dependencies.length, hasUnavailableDependencies: true,
+          runtimeBodyIncluded: false, actualWorker: true });
+
+        stage('package-inert-file-import');
+        const importedBefore = await currentIdentity(), importCallsBefore = await importCalls();
+        await upload(exported.text, exported.filename);
+        await waitForImportStatus('Research package imported inertly as a separate project.');
+        const summaryText = await page.getByTestId('research-package-import-summary').textContent();
+        const importsAfterSuccess = await importCalls();
+        requireThat(Boolean(summaryText) && importsAfterSuccess === importCallsBefore + 1, 'IMPORT_SUMMARY_OR_NATIVE_CALL_MISSING');
+        requireThat(/Missing dependency count: [1-9][0-9]*/.test(summaryText), 'MISSING_DEPENDENCIES_NOT_VISIBLE');
+        const importedAfter = await currentIdentity();
+        requireThat(importedAfter.projectId === importedBefore.projectId && importedAfter.source.hash === importedBefore.source.hash
+          && importedAfter.source.revision === importedBefore.source.revision && importedAfter.inputs.hash === importedBefore.inputs.hash
+          && importedAfter.inputs.revision === importedBefore.inputs.revision, 'ACTIVE_PROJECT_CHANGED');
+        const importedHeading = await page.getByTestId('research-package-import-summary').locator('strong').textContent();
+        const importedProjectId = importedHeading?.replace('Separate project created:', '').trim();
+        requireThat(Boolean(importedProjectId && importedProjectId !== importedAfter.projectId), 'IMPORTED_PROJECT_ID_INVALID');
+        pass('visible-file-import-inert-separate-project-current-unchanged', { activeProjectUnchanged: true,
+          sourceHash: importedAfter.source.hash, inputHash: importedAfter.inputs.hash,
+          packageBytes: exported.bytes.length, packageSHA256: exported.sha256,
+          missingDependencies: manifest.dependencies.filter(row => row.availability !== 'included').length,
+          importedInertSummaryPresent: true, separateProjectIdCreated: true, nativeImportCalls: importsAfterSuccess });
+
+        stage('malformed-and-tampered-import-rejection');
+        const tampered = JSON.parse(exported.text);
+        const nativeEntry = tampered.entries.find(row => row.path === 'project/native-project.json.txt');
+        requireThat(Boolean(nativeEntry && typeof nativeEntry.data === 'string'), 'PACKAGE_NATIVE_ENTRY_MISSING');
+        nativeEntry.data = 'globalThis.__research_package_source_was_executed__ = true;';
+        const failuresBefore = await currentIdentity(), nativeCallsBefore = await importCalls();
+        await upload('{"format":', 'malformed.json'); await waitForImportStatus('Package operation failed (VALIDATION_FAILED).');
+        await upload(JSON.stringify(tampered), 'tampered.json'); await waitForImportStatus('Package operation failed (INTEGRITY_MISMATCH).');
+        const failuresAfter = await currentIdentity();
+        const importsAfterFailures = await importCalls();
+        requireThat(importsAfterFailures === nativeCallsBefore && failuresAfter.projectId === failuresBefore.projectId && failuresAfter.source.hash === failuresBefore.source.hash
+          && failuresAfter.source.revision === failuresBefore.source.revision && failuresAfter.inputs.hash === failuresBefore.inputs.hash
+          && failuresAfter.inputs.revision === failuresBefore.inputs.revision, 'REJECTED_IMPORT_CHANGED_OR_DISPATCHED');
+        pass('malformed-and-tampered-files-rejected-before-native-import-with-active-project-unchanged', { rejectedFiles: 2,
+          activeProjectUnchanged: true, nativeImportCallsFromInvalidFiles: importsAfterFailures - nativeCallsBefore,
+          sourceHash: failuresAfter.source.hash, inputHash: failuresAfter.inputs.hash });
+      } finally {
+        try { await page.evaluate(async () => { await window.crystalWorkbench?.dispose(); }); }
+        catch (error) { report.cleanupFailures.push(browserErrorMetadata(error, 'cleanup')); }
+        await page.close(); save();
+      }
+    });
+    for (const key of ['pageErrors', 'consoleErrors', 'externalRequests', 'requestFailures', 'cleanupFailures', 'hostedCleanupFailures'])
+      requireThat((report[key] ?? []).length === 0, 'BROWSER_CLEANUP_OR_PAGE_ERROR');
+    report.state = 'succeeded'; report.phase = 'complete'; save();
+  } catch (error) {
+    report.state = 'failed'; report.phase = phase; report.failure = { ...browserErrorMetadata(error),
+      ...(typeof error?.code === 'string' && /^[A-Z][A-Z0-9_]{0,99}$/.test(error.code) ? { code: error.code } : {}) };
+    report.elapsedMs = Date.now() - phaseStarted;
+    save(); process.exitCode = 1;
+  }
+}
+
+await main(process.argv[2]);
