@@ -1,9 +1,10 @@
 # Conditional detector noise engineering reference
 
-This proposal exercises the native detector noise calculation with the Hamamatsu
-S1223 worked example. It supplies arithmetic evidence for CD-062; CD-061/CD-062
-acceptance, benchmark adoption, experimental validation and public R2 availability
-remain separate gates.
+This implementation exercises the native detector noise calculation with the
+Hamamatsu S1223 worked example. CD-062's numerical scope was accepted after hosted
+run 46728586976 passed 50 groups with zero strict diagnostics. The exact source and
+artifact identities are in [the verification receipt](verification/detector-noise-reference-20261201.json).
+Source-pack adoption, experimental validation and public R2 availability remain separate.
 
 The [manufacturer guide](https://hub.hamamatsu.com/us/en/technical-notes/detector-selection/the-wits-guide-to-selecting-a-photodetector.html),
 under intensity selection, reports peak NEP 9.4e-15 W/sqrt(Hz) at 960 nm, peak

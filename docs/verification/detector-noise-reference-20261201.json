@@ -1,0 +1,273 @@
+{
+  "schemaVersion": 1,
+  "scope": "CD062 numerical noise/NEP/detectivity implementation and documented conditional manufacturer engineering reference; no experimental device qualification or public R2 claim.",
+  "ownerReview": "Verified exact retained report and collector fields after independent implementation review.",
+  "collector": {
+    "runId": 46728586976,
+    "sourceCommit": "0e3dc916b643eb329d99f7879cd2cc727e97084f",
+    "workflow": "detector-noise-reference.yml",
+    "conclusion": "success",
+    "artifactId": 15530808382,
+    "archiveSHA256": "2ad056ce5d22e008aa2cacb484c13d9ec5e373dc2ad0c60bdfc85477c58c85dd",
+    "declaredHashVerification": {
+      "reports": {
+        "report.json": {
+          "sourceCommit": "0e3dc916b643eb329d99f7879cd2cc727e97084f",
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "verified-declared-hashes"
+          },
+          "declaredEntries": 26,
+          "uniquePaths": 26,
+          "trackedPaths": 26,
+          "generatedBindings": [],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        }
+      },
+      "batch": {
+        "sourceCommit": "0e3dc916b643eb329d99f7879cd2cc727e97084f",
+        "uniqueGitPathLookups": 26,
+        "cachedGitPathLookups": 0
+      }
+    }
+  },
+  "observations": {
+    "state": "succeeded",
+    "execution": "hosted",
+    "sourceRepresentationPinned": false,
+    "benchmarkAdopted": false,
+    "factRecordSHA256": "58130e0ab2aa6f6df774c81e133910e00fc28f9af5282ecd72a9770751896447",
+    "checks": [
+      {
+        "name": "bounded manufacturer fact extraction matches the local record pin",
+        "state": "passed"
+      },
+      {
+        "name": "changed facts invalid UTF8 oversized data and false source authority fail pin inspection",
+        "state": "passed"
+      },
+      {
+        "name": "independent ninety digit stdlib Decimal oracle matches frozen reference values",
+        "state": "passed"
+      },
+      {
+        "name": "manufacturer noise facts retain units assumptions and unresolved source conditions",
+        "state": "passed"
+      },
+      {
+        "name": "native reference NEP transfer matches independent exact Decimal spectral and RMS values",
+        "state": "passed"
+      },
+      {
+        "name": "published intermediate rounding is separate from exact arithmetic and physical uncertainty",
+        "state": "passed"
+      },
+      {
+        "name": "area discrepancy keeps native detectivity irradiance and speed unavailable",
+        "state": "passed"
+      },
+      {
+        "name": "explicit conditional area controls exercise native Jones square centimetre convention",
+        "state": "passed"
+      },
+      {
+        "name": "reference flat band and ENBW declarations cannot be inferred from cutoff frequency",
+        "state": "passed"
+      },
+      {
+        "name": "missing reference NEP responsivity or current noise transfer cannot yield favorable noise",
+        "state": "passed"
+      },
+      {
+        "name": "reference branch rejects forged units conventions zeros context and extra measurement claims",
+        "state": "passed"
+      },
+      {
+        "name": "reference DTOs preserve derivation and fact identity while cloned native tokens lack authority",
+        "state": "passed"
+      },
+      {
+        "name": "unreported wavelengths never gain interpolation or extrapolation from two adapted knots",
+        "state": "passed"
+      },
+      {
+        "name": "external EQE at five hundred nanometres matches independent exact SI responsivity",
+        "state": "passed"
+      },
+      {
+        "name": "equivalent energy and wavelength queries preserve pointwise responsivity without a density Jacobian",
+        "state": "passed"
+      },
+      {
+        "name": "declared total optical power produces monochromatic current magnitude with exact power basis",
+        "state": "passed"
+      },
+      {
+        "name": "uniform irradiance and active area produce the same current with explicit square centimetre conversion",
+        "state": "passed"
+      },
+      {
+        "name": "unknown area disables irradiance conversion while total power and EQE response remain defined",
+        "state": "passed"
+      },
+      {
+        "name": "outside declared linear power regime abstains instead of extending device sensitivity",
+        "state": "passed"
+      },
+      {
+        "name": "zero optical power gives zero current without a perfect sensitivity inference",
+        "state": "passed"
+      },
+      {
+        "name": "absorption is rejected as an external quantum efficiency device binding",
+        "state": "passed"
+      },
+      {
+        "name": "bias temperature orientation source device area and thickness bindings cannot silently change",
+        "state": "passed"
+      },
+      {
+        "name": "outside spectral support and missing EQE ordinates remain unknown",
+        "state": "passed"
+      },
+      {
+        "name": "gain and unsupported optical conventions are not implicitly installed",
+        "state": "passed"
+      },
+      {
+        "name": "response time stays gated without a validated circuit or transport model",
+        "state": "passed"
+      },
+      {
+        "name": "declared measured spectral noise gives independent NEP and square centimetre detectivity",
+        "state": "passed"
+      },
+      {
+        "name": "spectral density becomes RMS only through declared equivalent noise bandwidth square root",
+        "state": "passed"
+      },
+      {
+        "name": "a single frequency measurement never implies a white integrated noise spectrum",
+        "state": "passed"
+      },
+      {
+        "name": "missing bandwidth disables only RMS while unknown electrical response disables frequency metrics",
+        "state": "passed"
+      },
+      {
+        "name": "independent white model retains each declared noise component and agrees with Decimal oracle",
+        "state": "passed"
+      },
+      {
+        "name": "operating point signal shot noise is explicit and not silently omitted from total noise",
+        "state": "passed"
+      },
+      {
+        "name": "supplied shot excess factor is applied only to shot variances and preserved as an assumption",
+        "state": "passed"
+      },
+      {
+        "name": "missing dark shunt background excess readout or factor never becomes a favorable zero",
+        "state": "passed"
+      },
+      {
+        "name": "unknown covariance stationarity and signal noise conventions explicitly abstain",
+        "state": "passed"
+      },
+      {
+        "name": "unknown active area disables detectivity without discarding valid declared spectral noise",
+        "state": "passed"
+      },
+      {
+        "name": "zero measured noise missing measured noise and zero EQE cannot imply infinite detectivity",
+        "state": "passed"
+      },
+      {
+        "name": "explicit zero supplemental terms retain positive shunt Johnson noise and response time stays unknown",
+        "state": "passed"
+      },
+      {
+        "name": "caller authored native token clones cannot bypass validation",
+        "state": "passed"
+      },
+      {
+        "name": "area units temperature bias thickness and profile bounds reject malformed declarations",
+        "state": "passed"
+      },
+      {
+        "name": "mismatched noise device bias temperature area and baseline cannot reuse another device result",
+        "state": "passed"
+      },
+      {
+        "name": "RMS currents power densities and two sided noise are not mistaken for spectral amplitude density",
+        "state": "passed"
+      },
+      {
+        "name": "measured and modelled band limits cannot invent missing RMS coverage",
+        "state": "passed"
+      },
+      {
+        "name": "measurement frequency and dark reference conventions are validated against actual scenario",
+        "state": "passed"
+      },
+      {
+        "name": "negative nonfinite subnormal and overflowing noise values never become zero noise",
+        "state": "passed"
+      },
+      {
+        "name": "tiny positive declared ASD retains finite positive NEP instead of underflowing to perfect sensitivity",
+        "state": "passed"
+      },
+      {
+        "name": "illumination units spatial coupling and negative powers require explicit compatible inputs",
+        "state": "passed"
+      },
+      {
+        "name": "inputs remain mutable caller data while retained native results freeze independent copies",
+        "state": "passed"
+      },
+      {
+        "name": "oversized text unsafe fields accessors and malformed Unicode remain inert bounded data",
+        "state": "passed"
+      },
+      {
+        "name": "missing sub gap policy and unknown external collection never become a complete detector model",
+        "state": "passed"
+      },
+      {
+        "name": "tiny variance components retain their own units while actual shot underflow is rejected",
+        "state": "passed"
+      }
+    ],
+    "caseCount": 50,
+    "typeDiagnosticCount": 0,
+    "typeDiagnostics": [],
+    "pythonPin": {
+      "version": "3.12.3",
+      "implementation": "cpython",
+      "cacheTag": "cpython-312",
+      "binarySHA256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f",
+      "imageOS": "ubuntu24",
+      "imageVersion": "20261122.23.1"
+    }
+  },
+  "ownerAcceptance": {
+    "task": "CD-062",
+    "scope": "Declared noise contributions, conditional NEP, specific-detectivity unit arithmetic and missing-input/response-time gates. The Hamamatsu worked case checks inferred noise transfer under explicit assumptions.",
+    "measuredCurrentASD": false,
+    "experimentalValidation": false,
+    "adoptedS1223Area": null,
+    "publishedR2": false
+  },
+  "limitations": [
+    "Worked manufacturer engineering example only; no measured current ASD, admitted benchmark, experimental validation, complete CD-062 acceptance or R2 release is established.",
+    "Fact-record digest pins our bounded extraction only. Remote HTML/PDF representation bytes were not downloaded, retained or cryptographically pinned.",
+    "Current ASD is inferred from reference NEP times reference responsivity under an explicit wavelength-independent-current-noise assumption; detector and circuit contributions are unresolved.",
+    "The native EQE knots adapt the two reported responsivities using independent exact-SI arithmetic. They are not measured EQE or independent validation of the response conversion.",
+    "White noise and a unit-gain top-hat 100 kHz ENBW are conditional software assumptions. Neither the guide bandwidth nor the datasheet 30 MHz minus-3dB cutoff establishes ENBW.",
+    "Guide bias, temperature and orientation remain unknown. Software declarations must not be joined to the datasheet 20 V reverse-bias condition as measurements.",
+    "The guide rectangle and datasheet effective area differ; benchmark area, detectivity, irradiance and response time remain unknown. Separate conditional area controls test only Jones unit arithmetic.",
+    "Published intermediate rounding is tested separately from exact arithmetic. Display tolerances and binary64 comparison tolerances are not experimental uncertainty.",
+    "Source rights permit no assumed article or figure redistribution; only attributed numerical facts and independently written calculations are retained."
+  ]
+}
