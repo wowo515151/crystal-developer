@@ -1,0 +1,953 @@
+{
+  "schema": 1,
+  "state": "verified-first-reference-loading; full-cold-warm-benchmark-pending",
+  "observedAt": "2026-12-01T11:38:00.467919+00:00",
+  "receipt": {
+    "runId": 46637588418,
+    "sourceCommit": "a60f87cdc8f0e3703cc1ae03e6d7e3a848a327d2",
+    "workflow": "published-verification.yml",
+    "conclusion": "success",
+    "artifactId": 15482821229,
+    "archiveSHA256": "c29fd66d4f640d8c81d9b90c11cedda1ad1bbc8a4752c5974cd647bc2f64393b",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "deployed-evidence/report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": null,
+        "checks": [
+          "every published inventory entry fetched and SHA-verified at actual origin",
+          "actual Worker/JS/WASM paths and MIME types",
+          "actual-origin rich/plain/headless tutorial, WebGL, Stop and fresh recovery",
+          "actual help navigation",
+          "observed restrictive meta CSP with actual Worker/WASM execution",
+          "guest lacks host network/DOM/Worker/process globals"
+        ]
+      },
+      "published-target-evidence/report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": null,
+        "checks": null
+      },
+      "r1-deployed-evidence/report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": null,
+        "checks": [
+          {
+            "name": "trusted-publication-native-r1-enabled",
+            "state": "passed"
+          },
+          {
+            "name": "published-help-sdk-schemas-packs-and-literal-example",
+            "state": "passed",
+            "documents": 7,
+            "methods": 68,
+            "schemas": 127,
+            "packs": 2,
+            "exampleSHA256": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1"
+          },
+          {
+            "name": "actual-default-visual-and-minimal-public-facades",
+            "state": "passed"
+          },
+          {
+            "name": "literal-published-reference-full-scientific-equivalence",
+            "state": "passed"
+          },
+          {
+            "name": "headless-durable-view-data-not-requested",
+            "state": "passed"
+          },
+          {
+            "name": "actual-r1-first-reference-bytes-and-milestones",
+            "state": "passed"
+          },
+          {
+            "name": "immutable-source-input-manifest-and-pack-binding",
+            "state": "passed"
+          },
+          {
+            "name": "visible-result-project-export-exact-text-inert-import",
+            "state": "passed",
+            "transferSHA256": "ccf573ee1c20533a4bc5f29890d539b7c935a612c06639a6cfa8e0a7c83d7365",
+            "bytes": 56659,
+            "revisions": 3,
+            "runs": 1
+          },
+          {
+            "name": "visible-scientific-import-remains-quarantined-and-inert",
+            "state": "passed",
+            "sourceSHA256": "ab108c4bb226dd606e04a0d946d769bb20d443f2cceb03685f8d4ae27a3fe782",
+            "records": 1
+          },
+          {
+            "name": "public-stop-idempotent-cancel-and-full-scientific-recovery",
+            "state": "passed"
+          },
+          {
+            "name": "loaded-public-js-and-worker-hashes-prove-minimal-module-inventory",
+            "state": "passed"
+          },
+          {
+            "name": "owned-session-workers-drain-and-facade-closes",
+            "state": "passed"
+          }
+        ]
+      }
+    }
+  },
+  "productionBinding": {
+    "releaseId": "r1-3f852617004f-46629248453-1",
+    "releaseSHA256": "4da62368dba19c8b5c7456dbfbd00c524a00a6a5568e9fb755fad4f5932e443b",
+    "inventorySHA256": "ea62762c6cfa9c363b3a2127751abac671ac0801d05c8e92ec78856c8fb7af29",
+    "moduleInventorySHA256": "496ab71750f7655f40c6b89686a99fa072009d774fab5075d50889cb2492a91c",
+    "builds": 1,
+    "r1Enabled": true,
+    "allowLoopbackTestOrigin": false
+  },
+  "measurements": {
+    "visualPlain": {
+      "schema": 1,
+      "profile": "native-r1",
+      "mode": "visual-plain",
+      "binding": {
+        "releaseId": "r1-3f852617004f-46629248453-1",
+        "releaseSHA256": "4da62368dba19c8b5c7456dbfbd00c524a00a6a5568e9fb755fad4f5932e443b",
+        "inventorySHA256": "ea62762c6cfa9c363b3a2127751abac671ac0801d05c8e92ec78856c8fb7af29",
+        "moduleInventorySHA256": "496ab71750f7655f40c6b89686a99fa072009d774fab5075d50889cb2492a91c"
+      },
+      "scope": "actual-entry-navigation-through-first-reference-inspection-before-later-tests",
+      "environment": {
+        "runner": "github-hosted",
+        "browser": "chromium",
+        "throttling": "none",
+        "scheduling": "visual-and-headless-pages-share-one-context-and-host; studies-execute-sequentially",
+        "storage": "fresh-browser-context; second-entry-may-use-IndexedDB-pack-cache-populated-by-first-entry; request-routing-disables-HTTP-cache",
+        "instrumentation": "host-observed-await-milestones; includes-protocol-roundtrips-and-concurrent-host-hash-gzip-audit-overhead",
+        "networkOrPhysicalDeviceGuarantee": false
+      },
+      "methodology": "Deduplicated actual browser decoded response bodies, exact final-inventory SHA256/byte checks, per-file gzip level9 sums; not observed HTTP wire transfer bytes.",
+      "code": {
+        "files": 24,
+        "bytes": 7743958,
+        "gzipLevel9Bytes": 1808865,
+        "requests": 25
+      },
+      "packData": {
+        "files": 14,
+        "bytes": 654951,
+        "gzipLevel9Bytes": 40507,
+        "requests": 14
+      },
+      "otherJSON": {
+        "files": 0,
+        "bytes": 0,
+        "gzipLevel9Bytes": 0,
+        "requests": 0
+      },
+      "other": {
+        "files": 1,
+        "bytes": 1230,
+        "gzipLevel9Bytes": 550,
+        "requests": 1
+      },
+      "workers": [
+        "assets/r1-runtime.worker-CL_ZLg51.js",
+        "assets/standalone.worker-0SB_l8tS.js"
+      ],
+      "moduleProof": {
+        "chunks": 18,
+        "modules": 215,
+        "packages": [
+          "@jitl/quickjs-ffi-types",
+          "@jitl/quickjs-wasmfile-release-sync",
+          "@jridgewell/resolve-uri",
+          "@jridgewell/sourcemap-codec",
+          "@jridgewell/trace-mapping",
+          "@tanstack/react-store",
+          "@tanstack/react-table",
+          "@tanstack/store",
+          "@tanstack/table-core",
+          "@typescript/vfs",
+          "decimal.js",
+          "dexie",
+          "fraction.js",
+          "quickjs-emscripten-core",
+          "react",
+          "react-dom",
+          "scheduler",
+          "typescript",
+          "use-sync-external-store"
+        ]
+      },
+      "files": [
+        {
+          "path": "assets/automation-console-CuR0ZDVk.css",
+          "category": "code",
+          "bytes": 1490,
+          "gzipLevel9Bytes": 619,
+          "sha256": "8b67328ab4d2a63e9be946e1551cc564187eb35fd731105f6b3ec47637d1793b",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "assets/automation-console-DUvbdcT9.js",
+          "category": "code",
+          "bytes": 6639,
+          "gzipLevel9Bytes": 2679,
+          "sha256": "7062572ab81861ffbe7474401b9a8e9c3e69acbc7c05000a78ec811384ac77e7",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "assets/automation-DmDFU2gA.js",
+          "category": "code",
+          "bytes": 1025029,
+          "gzipLevel9Bytes": 98767,
+          "sha256": "e8b2c106b92f775a205e2c61bf69f75524bda0eb4c2ee30905f5168d431d97b0",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "assets/catalogue-CAST7WOh.js",
+          "category": "code",
+          "bytes": 177896,
+          "gzipLevel9Bytes": 54650,
+          "sha256": "4abdfdfa2aaea10281d1b4fa2ad686b4bc970bc17fef2cfa6373db17bc3b6225",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "assets/console-json-C-0RXHP1.js",
+          "category": "code",
+          "bytes": 2062,
+          "gzipLevel9Bytes": 1017,
+          "sha256": "8cca69667bffd1b817bd78c94c0d13f2fe7dc50813ac534cfa3d8e6f8f373ebb",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "assets/emscripten-module-uFzwHH0Y.wasm",
+          "category": "code",
+          "bytes": 503134,
+          "gzipLevel9Bytes": 233588,
+          "sha256": "105c3bed22d457e43e3d1c3c1c6959fda62a8fe06f0fc8a985303c3a2be72232",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "assets/r1-imports-yhSdY3YS.js",
+          "category": "code",
+          "bytes": 34374,
+          "gzipLevel9Bytes": 10686,
+          "sha256": "4abde6189c9ee4a7818946eff519be7750a03092cc51b77d284556dd3a9e0d1a",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "assets/r1-runtime.worker-CL_ZLg51.js",
+          "category": "code",
+          "bytes": 1105214,
+          "gzipLevel9Bytes": 120829,
+          "sha256": "3eb54ee2c4e54c46c8bda589fa5ee56bf1012fe49e587a2282e8c3e85a815f48",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "assets/r1-workbench-Cj-SBT7W.js",
+          "category": "code",
+          "bytes": 248338,
+          "gzipLevel9Bytes": 81992,
+          "sha256": "172072a309f6a19c2d947a4b313ca98fff602dcb4015dca67ce35bb289072e5b",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "assets/result-exports-CSuB89VW.css",
+          "category": "code",
+          "bytes": 833,
+          "gzipLevel9Bytes": 413,
+          "sha256": "3c2f65c8a15137d2469d87c90ab0223547a42cc21913ca69f12d4a80366ba1ab",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "assets/result-exports-CYmBUlmN.js",
+          "category": "code",
+          "bytes": 6921,
+          "gzipLevel9Bytes": 2897,
+          "sha256": "3e318a8f3c6c77d8dda79cb92314f1934ad1b3d7839f4528e9e4d3d0138af6f8",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "assets/rolldown-runtime-BLXQ4ufn.js",
+          "category": "code",
+          "bytes": 779,
+          "gzipLevel9Bytes": 448,
+          "sha256": "a48dc314a578fa826f7bf2a99d74dd7a1459021e1a723eaf44bf290ec0e676d6",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "assets/scientific-imports-DKKpabWT.css",
+          "category": "code",
+          "bytes": 3103,
+          "gzipLevel9Bytes": 1035,
+          "sha256": "2b587788e0507194bb7ad4097ee1ae78887c80a2f0b82b8000a592e333962a6c",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "assets/scientific-imports-Z6Em9o-h.js",
+          "category": "code",
+          "bytes": 13652,
+          "gzipLevel9Bytes": 4646,
+          "sha256": "4077728f477a8dc35b2713397cca326b38065f77e823ad623fa1efb42a8f19f3",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "assets/scientific-table-J_ngzRul.js",
+          "category": "code",
+          "bytes": 36466,
+          "gzipLevel9Bytes": 11426,
+          "sha256": "86164df457638fc8380511f73fc9ffbf803f0b5ee7fe18ddfcaa7d294c92082b",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "assets/scientific-views-C8wvGPx7.js",
+          "category": "code",
+          "bytes": 21703,
+          "gzipLevel9Bytes": 7540,
+          "sha256": "cbb54447a124380731d581d1741686475516ce9744bdf8bdf14d8c40f15f72ab",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "assets/scientific-views-DbKsUplT.css",
+          "category": "code",
+          "bytes": 1550,
+          "gzipLevel9Bytes": 562,
+          "sha256": "307c854c47a9380d1e437e1683b47424b86ab93db8ebe7606d2923b39b1310dd",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "assets/standalone-adapter-T-GV1vEQ.js",
+          "category": "code",
+          "bytes": 6209,
+          "gzipLevel9Bytes": 2460,
+          "sha256": "1d18ee81e0423f93532b0ea7e4a9fcbe67f9525d2d729c1d12d5367e0fe7b8d5",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "assets/standalone.worker-0SB_l8tS.js",
+          "category": "code",
+          "bytes": 4008441,
+          "gzipLevel9Bytes": 1034446,
+          "sha256": "4ad7f8c65a73066db4c6e6bcd6c433780f0b3c37c8c634548660c8934d9b72b5",
+          "requests": 2,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "assets/structures-D3murH4r.js",
+          "category": "code",
+          "bytes": 10709,
+          "gzipLevel9Bytes": 4114,
+          "sha256": "f6225f79d285bc5c55f9d9f225fd2a26f2a8ab28c45bf75671071d8dcf208baf",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "assets/ui-profile-h18_mT79.js",
+          "category": "code",
+          "bytes": 7154,
+          "gzipLevel9Bytes": 3284,
+          "sha256": "6bde907d39187e50640ccd8c5b93fc4c1c3449050ce015b3e7aa619489f8acee",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "assets/workbench-Bt0aXbKy.js",
+          "category": "code",
+          "bytes": 253203,
+          "gzipLevel9Bytes": 78329,
+          "sha256": "cc8c33b380f1a4898e99280e2c21c91fa9106aedd73347d95ec8bb557241574c",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "assets/workbench-DA7DvHHn.css",
+          "category": "code",
+          "bytes": 18278,
+          "gzipLevel9Bytes": 4611,
+          "sha256": "71e813ef01cbc46dfa42159daa43c0a2c2d012ec24386a08985fb871639279ac",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "assets/workbench-session-DaowzJCK.js",
+          "category": "code",
+          "bytes": 250781,
+          "gzipLevel9Bytes": 47827,
+          "sha256": "537c743279e9df42017d88f3a42edf90797eeed5c3a14b3c14ea8f134f4335bf",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "data-packs/packs/real_v1-57ade924176f40260a33052c9ecfa5c84391d742c824f57cc134479280960693/compositions/compositions_000_ee73941431856fe4.json",
+          "category": "pack-data",
+          "bytes": 34370,
+          "gzipLevel9Bytes": 1429,
+          "sha256": "ee73941431856fe4605a41387b9c91159e76b974498b997d46406eaa3c6a69f5",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "data-packs/packs/real_v1-57ade924176f40260a33052c9ecfa5c84391d742c824f57cc134479280960693/index/index_000_5de9ff715fa83dea.json",
+          "category": "pack-data",
+          "bytes": 17652,
+          "gzipLevel9Bytes": 1452,
+          "sha256": "5de9ff715fa83dea46ff2a4fe6ecab9bbfce09dbc2a4c8374ea9251e3d80594d",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "data-packs/packs/real_v1-57ade924176f40260a33052c9ecfa5c84391d742c824f57cc134479280960693/manifest.json",
+          "category": "pack-data",
+          "bytes": 7680,
+          "gzipLevel9Bytes": 1864,
+          "sha256": "afa2952f91f8457e3df6f7c5427193473450a40803da03809116237327049259",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "data-packs/packs/real_v1-57ade924176f40260a33052c9ecfa5c84391d742c824f57cc134479280960693/phases/phases_000_e948275631624d21.json",
+          "category": "pack-data",
+          "bytes": 40843,
+          "gzipLevel9Bytes": 1740,
+          "sha256": "e948275631624d21f07da99adcc22cf84c6349b84d983e757711f8575ae8c4a7",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "data-packs/packs/real_v1-57ade924176f40260a33052c9ecfa5c84391d742c824f57cc134479280960693/properties/properties_000_d22f24d1ea5c2287.json",
+          "category": "pack-data",
+          "bytes": 80884,
+          "gzipLevel9Bytes": 1974,
+          "sha256": "d22f24d1ea5c2287096fc616512720fadd3fe77b408d7dd4add1abe674aeec6e",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "data-packs/packs/real_v1-57ade924176f40260a33052c9ecfa5c84391d742c824f57cc134479280960693/recipes/recipes_000_b9c51cd5822bb3d2.json",
+          "category": "pack-data",
+          "bytes": 154029,
+          "gzipLevel9Bytes": 9462,
+          "sha256": "b9c51cd5822bb3d210de186d34cbce535a09e7f7ce2f04ed408d54bd2ebcfdc9",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "data-packs/packs/real_v1-57ade924176f40260a33052c9ecfa5c84391d742c824f57cc134479280960693/structures/structures_000_bb9b5e88b383c3fc.json",
+          "category": "pack-data",
+          "bytes": 78888,
+          "gzipLevel9Bytes": 8584,
+          "sha256": "bb9b5e88b383c3fc3dbf77713ec12a29ada764d2484dc906c855097cb81c1dd1",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "data-packs/packs/synthetic_v1-1220224a2421b2b5497d5d02812d8cdd4f235893a213514749d78d51ecff180b/compositions/compositions_000_f4a74373245bd203.json",
+          "category": "pack-data",
+          "bytes": 3523,
+          "gzipLevel9Bytes": 435,
+          "sha256": "f4a74373245bd2036ae71c3949f7938a2a0286c7d7706b157796c98eb05e1e6d",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "data-packs/packs/synthetic_v1-1220224a2421b2b5497d5d02812d8cdd4f235893a213514749d78d51ecff180b/index/index_000_9d71c3fb6917668b.json",
+          "category": "pack-data",
+          "bytes": 1126,
+          "gzipLevel9Bytes": 533,
+          "sha256": "9d71c3fb6917668bef6b73d037cd86734cf92fecf866b98ab27fc14292bcbbe6",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "data-packs/packs/synthetic_v1-1220224a2421b2b5497d5d02812d8cdd4f235893a213514749d78d51ecff180b/manifest.json",
+          "category": "pack-data",
+          "bytes": 3791,
+          "gzipLevel9Bytes": 1320,
+          "sha256": "64dc0a10df82b2471a6eb12a56d08e7b1e8dca402094294ae7ed312d5dc1d1ec",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "data-packs/packs/synthetic_v1-1220224a2421b2b5497d5d02812d8cdd4f235893a213514749d78d51ecff180b/phases/phases_000_861b9e520594ce7e.json",
+          "category": "pack-data",
+          "bytes": 3911,
+          "gzipLevel9Bytes": 780,
+          "sha256": "861b9e520594ce7e7583111b5cda0ace7f5d1c34cea96d2c7aaa737019f0cd0b",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "data-packs/packs/synthetic_v1-1220224a2421b2b5497d5d02812d8cdd4f235893a213514749d78d51ecff180b/properties/properties_000_a9a742ea46cdcf55.json",
+          "category": "pack-data",
+          "bytes": 15211,
+          "gzipLevel9Bytes": 1431,
+          "sha256": "a9a742ea46cdcf552a8c24b1f7f752bb5eb028578a08d05f18f85a0d64b1e951",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "data-packs/packs/synthetic_v1-1220224a2421b2b5497d5d02812d8cdd4f235893a213514749d78d51ecff180b/recipes/recipes_000_d0f97ed00bcc432b.json",
+          "category": "pack-data",
+          "bytes": 210916,
+          "gzipLevel9Bytes": 8860,
+          "sha256": "d0f97ed00bcc432b6ad5ad4650230c6476b079e118747eea456b153f952f62dd",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "data-packs/packs/synthetic_v1-1220224a2421b2b5497d5d02812d8cdd4f235893a213514749d78d51ecff180b/specimens/specimens_000_d1c9dcd210b0c627.json",
+          "category": "pack-data",
+          "bytes": 2127,
+          "gzipLevel9Bytes": 643,
+          "sha256": "d1c9dcd210b0c62708fd91125f994092a127b3384387e99d1dbd033ef25589ff",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "index.html",
+          "category": "other",
+          "bytes": 1230,
+          "gzipLevel9Bytes": 550,
+          "sha256": "85f21c1f16ec41980940a1b441bfe584ab33ce3b413047f736a493768e79a7db",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        }
+      ],
+      "milestonesMs": {
+        "entry-navigation-start": 0,
+        "console-visible": 948.3607350000002,
+        "facade-ready": 965.3051020000003,
+        "validation-start": 1771.6647830000002,
+        "validation-complete": 1976.6842559999996,
+        "submission-start": 1976.6981809999997,
+        "submission-returned": 2026.4727949999997,
+        "terminal-succeeded": 2727.3507600000003,
+        "first-reference-inspected": 5884.124029999999
+      },
+      "durationsMs": {
+        "navigationToFacade": 965.3051020000003,
+        "validation": 205.01947299999938,
+        "submitAndRun": 750.6525790000005,
+        "navigationThroughFirstReference": 5884.124029999999
+      },
+      "budget": {
+        "targetBytes": 3145728,
+        "scope": "requested-JS-Worker-JS-WASM-CSS-gzip-level9-sum",
+        "withinTarget": true,
+        "policy": "original-simple-first-use-target; no-R0-budget-exception-inherited"
+      }
+    },
+    "headless": {
+      "schema": 1,
+      "profile": "native-r1",
+      "mode": "headless",
+      "binding": {
+        "releaseId": "r1-3f852617004f-46629248453-1",
+        "releaseSHA256": "4da62368dba19c8b5c7456dbfbd00c524a00a6a5568e9fb755fad4f5932e443b",
+        "inventorySHA256": "ea62762c6cfa9c363b3a2127751abac671ac0801d05c8e92ec78856c8fb7af29",
+        "moduleInventorySHA256": "496ab71750f7655f40c6b89686a99fa072009d774fab5075d50889cb2492a91c"
+      },
+      "scope": "actual-entry-navigation-through-first-reference-inspection-before-later-tests",
+      "environment": {
+        "runner": "github-hosted",
+        "browser": "chromium",
+        "throttling": "none",
+        "scheduling": "visual-and-headless-pages-share-one-context-and-host; studies-execute-sequentially",
+        "storage": "fresh-browser-context; second-entry-may-use-IndexedDB-pack-cache-populated-by-first-entry; request-routing-disables-HTTP-cache",
+        "instrumentation": "host-observed-await-milestones; includes-protocol-roundtrips-and-concurrent-host-hash-gzip-audit-overhead",
+        "networkOrPhysicalDeviceGuarantee": false
+      },
+      "methodology": "Deduplicated actual browser decoded response bodies, exact final-inventory SHA256/byte checks, per-file gzip level9 sums; not observed HTTP wire transfer bytes.",
+      "code": {
+        "files": 13,
+        "bytes": 7349050,
+        "gzipLevel9Bytes": 1684957,
+        "requests": 13
+      },
+      "packData": {
+        "files": 0,
+        "bytes": 0,
+        "gzipLevel9Bytes": 0,
+        "requests": 0
+      },
+      "otherJSON": {
+        "files": 0,
+        "bytes": 0,
+        "gzipLevel9Bytes": 0,
+        "requests": 0
+      },
+      "other": {
+        "files": 1,
+        "bytes": 2176,
+        "gzipLevel9Bytes": 1110,
+        "requests": 1
+      },
+      "workers": [
+        "assets/r1-runtime.worker-CL_ZLg51.js",
+        "assets/standalone.worker-0SB_l8tS.js"
+      ],
+      "moduleProof": {
+        "chunks": 12,
+        "modules": 145,
+        "packages": [
+          "@jitl/quickjs-ffi-types",
+          "@jitl/quickjs-wasmfile-release-sync",
+          "@jridgewell/resolve-uri",
+          "@jridgewell/sourcemap-codec",
+          "@jridgewell/trace-mapping",
+          "@typescript/vfs",
+          "decimal.js",
+          "dexie",
+          "fraction.js",
+          "quickjs-emscripten-core",
+          "typescript"
+        ]
+      },
+      "files": [
+        {
+          "path": "assets/automation-DmDFU2gA.js",
+          "category": "code",
+          "bytes": 1025029,
+          "gzipLevel9Bytes": 98767,
+          "sha256": "e8b2c106b92f775a205e2c61bf69f75524bda0eb4c2ee30905f5168d431d97b0",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "assets/catalogue-CAST7WOh.js",
+          "category": "code",
+          "bytes": 177896,
+          "gzipLevel9Bytes": 54650,
+          "sha256": "4abdfdfa2aaea10281d1b4fa2ad686b4bc970bc17fef2cfa6373db17bc3b6225",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "assets/console-json-C-0RXHP1.js",
+          "category": "code",
+          "bytes": 2062,
+          "gzipLevel9Bytes": 1017,
+          "sha256": "8cca69667bffd1b817bd78c94c0d13f2fe7dc50813ac534cfa3d8e6f8f373ebb",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "assets/emscripten-module-uFzwHH0Y.wasm",
+          "category": "code",
+          "bytes": 503134,
+          "gzipLevel9Bytes": 233588,
+          "sha256": "105c3bed22d457e43e3d1c3c1c6959fda62a8fe06f0fc8a985303c3a2be72232",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "assets/headless-C_0SFTxI.js",
+          "category": "code",
+          "bytes": 3304,
+          "gzipLevel9Bytes": 1535,
+          "sha256": "030c59a90720add68aa50cf31fc62a74a6685151017eff77fdf992733ac38e10",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "assets/r1-runtime.worker-CL_ZLg51.js",
+          "category": "code",
+          "bytes": 1105214,
+          "gzipLevel9Bytes": 120829,
+          "sha256": "3eb54ee2c4e54c46c8bda589fa5ee56bf1012fe49e587a2282e8c3e85a815f48",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "assets/r1-workbench-Cj-SBT7W.js",
+          "category": "code",
+          "bytes": 248338,
+          "gzipLevel9Bytes": 81992,
+          "sha256": "172072a309f6a19c2d947a4b313ca98fff602dcb4015dca67ce35bb289072e5b",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "assets/rolldown-runtime-BLXQ4ufn.js",
+          "category": "code",
+          "bytes": 779,
+          "gzipLevel9Bytes": 448,
+          "sha256": "a48dc314a578fa826f7bf2a99d74dd7a1459021e1a723eaf44bf290ec0e676d6",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "assets/standalone-adapter-T-GV1vEQ.js",
+          "category": "code",
+          "bytes": 6209,
+          "gzipLevel9Bytes": 2460,
+          "sha256": "1d18ee81e0423f93532b0ea7e4a9fcbe67f9525d2d729c1d12d5367e0fe7b8d5",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "assets/standalone.worker-0SB_l8tS.js",
+          "category": "code",
+          "bytes": 4008441,
+          "gzipLevel9Bytes": 1034446,
+          "sha256": "4ad7f8c65a73066db4c6e6bcd6c433780f0b3c37c8c634548660c8934d9b72b5",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "assets/structures-D3murH4r.js",
+          "category": "code",
+          "bytes": 10709,
+          "gzipLevel9Bytes": 4114,
+          "sha256": "f6225f79d285bc5c55f9d9f225fd2a26f2a8ab28c45bf75671071d8dcf208baf",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "assets/ui-profile-h18_mT79.js",
+          "category": "code",
+          "bytes": 7154,
+          "gzipLevel9Bytes": 3284,
+          "sha256": "6bde907d39187e50640ccd8c5b93fc4c1c3449050ce015b3e7aa619489f8acee",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "assets/workbench-session-DaowzJCK.js",
+          "category": "code",
+          "bytes": 250781,
+          "gzipLevel9Bytes": 47827,
+          "sha256": "537c743279e9df42017d88f3a42edf90797eeed5c3a14b3c14ea8f134f4335bf",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        },
+        {
+          "path": "headless/index.html",
+          "category": "other",
+          "bytes": 2176,
+          "gzipLevel9Bytes": 1110,
+          "sha256": "b817eb7f99c1663599a69c9c48dfa1e7346331321da58716d4d8421eff625c0b",
+          "requests": 1,
+          "observedHTTPEncodings": [
+            "gzip"
+          ]
+        }
+      ],
+      "milestonesMs": {
+        "entry-navigation-start": 0,
+        "facade-ready": 298.45237499999985,
+        "validation-start": 4938.97544,
+        "validation-complete": 5378.430988,
+        "submission-start": 5378.440657000001,
+        "submission-returned": 5384.059814,
+        "terminal-succeeded": 6043.882965000001,
+        "first-reference-inspected": 6232.222368000001
+      },
+      "durationsMs": {
+        "navigationToFacade": 298.45237499999985,
+        "validation": 439.4555479999999,
+        "submitAndRun": 665.4423079999997,
+        "navigationThroughFirstReference": 6232.222368000001
+      },
+      "budget": {
+        "targetBytes": 3145728,
+        "scope": "requested-JS-Worker-JS-WASM-CSS-gzip-level9-sum",
+        "withinTarget": true,
+        "policy": "original-simple-first-use-target; no-R0-budget-exception-inherited"
+      }
+    }
+  },
+  "sourceHashes": {
+    "scripts/check-r1-deployed.mjs": "d6f784e6e5b825a0cf342e92d42ec1ca835b2f18a3aef0b997e10abd6d74cf65",
+    "scripts/r1-deployed-proof.mjs": "5c5766ac6a6b2918b8d1b45067b6a9eea54ab8894c01d87ab394ef894a1874aa",
+    "scripts/r1-deployed-proof.test.mjs": "8c2b27601937f68bc51238063ec3866f75a2e1664a7250822d71071ee4dd9279",
+    "tests/r1-deployed/quarantine-structure.json": "ab108c4bb226dd606e04a0d946d769bb20d443f2cceb03685f8d4ae27a3fe782",
+    "docs/r1-deployed.md": "969d5a56da1fbe0948fdba8b0b627c74df6aac37e9c32ff69de263019e099684",
+    "scripts/r1-first-use.mjs": "6a8557fd4a2ca2c694b99bd6b5e9d7dd9d5babbc0a0f75898f173de229583b22",
+    "scripts/r1-first-use.test.mjs": "a4500ee9293d9e25c1fea2b57c06a0cbaff0412df404b47b28f66d5d5bcbbc43",
+    "docs/r1-first-use.md": "ab25c417cc70022ec2c55a6dfaec0353229586c68f274b6d56553255f9b79970",
+    "scripts/release-binding.mjs": "468cbf18fb37a42dec7cfd58a9f67f667906d9c0845465df157b8dba5e965017",
+    "scripts/publication-fetch.mjs": "383183f8c519daa979b3e1e211a92fea9a0b42061d0561aa51112a1a4ef6edc9",
+    "tests/contracts/r1-reference.ts": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1",
+    "tests/contracts/r1-reference.json": "0ec5793bb1c7c66eeec75ee6ad6792b9e0ac5bb43ac7cc5a720e478c564c7f60"
+  },
+  "priorFailure": {
+    "receipt": {
+      "runId": 46637036405,
+      "sourceCommit": "edea967e05bd7fff7b98bf3c03b20ac370f674c1",
+      "workflow": "published-verification.yml",
+      "conclusion": "failure",
+      "artifactId": 15482645767,
+      "archiveSHA256": "58c49c01246854e0e85cd9efba61c0f8a6e6741ef0098a1577399cb77d288804",
+      "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+      "reports": {
+        "published-target-evidence/report.json": {
+          "state": "succeeded",
+          "fixtures": 0,
+          "failure": null,
+          "typeDiagnostics": null,
+          "checks": null
+        },
+        "deployed-evidence/report.json": {
+          "state": "failed",
+          "fixtures": 0,
+          "failure": {
+            "phase": "navigation:help",
+            "category": "check",
+            "name": "TimeoutError",
+            "code": "UNCLASSIFIED"
+          },
+          "typeDiagnostics": null,
+          "checks": [
+            "every published inventory entry fetched and SHA-verified at actual origin",
+            "actual Worker/JS/WASM paths and MIME types"
+          ]
+        }
+      }
+    },
+    "error": {
+      "phase": "navigation:help",
+      "category": "check",
+      "name": "TimeoutError",
+      "code": "UNCLASSIFIED"
+    },
+    "observedStatus": 503,
+    "resource": "help/",
+    "scope": "R0 compatibility navigation failed before the R1 checker started. Same-artifact retry passed without weakening assertions."
+  },
+  "limitations": [
+    "Per-file computed gzip sums are not observed wire transfer sizes.",
+    "Same shared browser context, sequential studies and headless reuse of the visual IndexedDB pack cache are disclosed in each measurement.",
+    "Observed timing includes host observation/audit overhead and waiting between entries; it is not an isolated CPU, percentile, physical-device or network-profile guarantee.",
+    "This is the existing original R1 release. New literature pack publication and explicit per-entry cold/warm navigation remain separate."
+  ]
+}

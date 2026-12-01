@@ -1,0 +1,1581 @@
+{
+  "schema": 1,
+  "state": "verified-current-pack-regressions-and-three-engine-cache-checks; full-reference-suite-pending",
+  "observedAt": "2026-12-01T11:38:00.467919+00:00",
+  "proofs": [
+    {
+      "receipt": {
+        "runId": 46637272212,
+        "sourceCommit": "a60f87cdc8f0e3703cc1ae03e6d7e3a848a327d2",
+        "workflow": "r1-real.yml",
+        "conclusion": "success",
+        "artifactId": 15483140510,
+        "archiveSHA256": "0e93ef786fcfc74d820e62bc78e711876dfc97f2ac89cd18cae8b13f97c834e2",
+        "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+        "reports": {
+          "report.json": {
+            "state": "succeeded",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": [],
+            "checks": [
+              {
+                "name": "strict-actual-ui-worker-and-real-study-source",
+                "state": "passed",
+                "observation": {}
+              },
+              {
+                "name": "exact-real-publication-all-shard-hashes-and-native-loader",
+                "state": "passed",
+                "observation": {
+                  "manifestSHA256": "49d33bbe1aababf9fd17917545b330afa9f75776fdca2fe537f8abf156a4bf5f",
+                  "totalRecords": 154,
+                  "counts": {
+                    "compositions": 31,
+                    "phases": 30,
+                    "structures": 28,
+                    "properties": 54,
+                    "index": 1,
+                    "recipes": 8,
+                    "specimens": 2
+                  },
+                  "shardHashes": {
+                    "compositions/compositions_000_ee73941431856fe4.json": "ee73941431856fe4605a41387b9c91159e76b974498b997d46406eaa3c6a69f5",
+                    "phases/phases_000_e948275631624d21.json": "e948275631624d21f07da99adcc22cf84c6349b84d983e757711f8575ae8c4a7",
+                    "structures/structures_000_bb9b5e88b383c3fc.json": "bb9b5e88b383c3fc3dbf77713ec12a29ada764d2484dc906c855097cb81c1dd1",
+                    "properties/properties_000_d22f24d1ea5c2287.json": "d22f24d1ea5c2287096fc616512720fadd3fe77b408d7dd4add1abe674aeec6e",
+                    "index/index_000_5de9ff715fa83dea.json": "5de9ff715fa83dea46ff2a4fe6ecab9bbfce09dbc2a4c8374ea9251e3d80594d",
+                    "recipes/recipes_000_b9c51cd5822bb3d2.json": "b9c51cd5822bb3d210de186d34cbce535a09e7f7ce2f04ed408d54bd2ebcfdc9",
+                    "compositions/literature_9372468ea2c73fcd.json": "9372468ea2c73fcd1b1fb0adf6bb349c30e4a77996f94866ce6c5a526ff14042",
+                    "phases/literature_700b213397d14821.json": "700b213397d148210b63b194c9458425ef4711358e90099e89071d035163142e",
+                    "specimens/literature_e32f36d62c6df23d.json": "e32f36d62c6df23dc2821d7b239a07507d352b5c0627b8782203af9960d09328",
+                    "properties/literature_a25c4a12672b43b1.json": "a25c4a12672b43b144172f9718a8ef2ef4aa912ddc6b45db1d17c627c9520753",
+                    "recipes/literature_01b250db5b435b5a.json": "01b250db5b435b5a9e862f0aeb5d7e2c7fa308ab5b2deec74dd1ab9d08d8fc98"
+                  }
+                }
+              },
+              {
+                "name": "real-identity-graph-independent-cell-and-cartesian-checks",
+                "state": "passed",
+                "observation": {
+                  "compositions": 28,
+                  "phases": 28,
+                  "structures": 28,
+                  "specimens": 0,
+                  "distinctFormulaGroups": 14,
+                  "inspectedSites": 203,
+                  "identityGraphSHA256": "6e783c72b640a7b50bd4b7733a0bb981de5c2745167ed9946b9641ff172be6d6"
+                }
+              },
+              {
+                "name": "source-properties-exact-values-context-and-no-evidence-promotion",
+                "state": "passed",
+                "observation": {
+                  "propertyRecords": 52,
+                  "contextRefusals": 208,
+                  "propertyDataSHA256": "d22f24d1ea5c2287096fc616512720fadd3fe77b408d7dd4add1abe674aeec6e",
+                  "currencyConversionRefused": true
+                }
+              },
+              {
+                "name": "original-jarvis-subset-and-separate-literature-reference-coverage",
+                "state": "passed",
+                "observation": {
+                  "originalRecords": 143,
+                  "originalCounts": {
+                    "compositions": 28,
+                    "phases": 28,
+                    "structures": 28,
+                    "specimens": 0,
+                    "properties": 52,
+                    "recipes": 6,
+                    "index": 1
+                  },
+                  "literatureCounts": {
+                    "compositions": 3,
+                    "phases": 2,
+                    "structures": 0,
+                    "specimens": 2,
+                    "properties": 2,
+                    "recipes": 2,
+                    "index": 0
+                  },
+                  "literatureReferences": 2,
+                  "totalRecords": 154,
+                  "executableRealStudies": 0,
+                  "densityApplicabilityPromoted": false
+                }
+              },
+              {
+                "name": "native-queries-unknown-limited-unsupported-missing-and-corrupt-shards",
+                "state": "passed",
+                "observation": {
+                  "completeUnknown": 28,
+                  "limitedUnknown": 1,
+                  "ztUnknown": 28,
+                  "missingPropertiesExcluded": true,
+                  "corruptPropertiesExcluded": true
+                }
+              },
+              {
+                "name": "independent-real-quarantine-empty-planner-flow-and-cost-agree",
+                "state": "passed",
+                "observation": {
+                  "quarantinedRecipes": 6,
+                  "executableStudies": 0,
+                  "admittedProducers": 0,
+                  "routes": 0,
+                  "outcome": "missing_data",
+                  "inventoryCheck": "unknown",
+                  "financiallyRankable": false,
+                  "costStatus": "unknown",
+                  "completeness": "material_proxy",
+                  "syntheticPricesUsed": false
+                }
+              },
+              {
+                "name": "actual-sdk-worker-real-structure-phase-property-lineage-and-export",
+                "state": "passed",
+                "observation": {
+                  "originalStructures": 28,
+                  "originalUnknownPhases": 28,
+                  "originalComputedProperties": 52,
+                  "separateLiteraturePhaseMatches": 2,
+                  "fullPackRecords": 154,
+                  "sourceHash": "503753e9555c455e1e539d819a9885def925d7b08077628e4a2ce5f2b4056c20",
+                  "inputHash": "14697ac13c302a977cbe6d42d7873b0c5aee23e0f5792a290ade53fa5eac52b1",
+                  "exportSHA256": "0824d0ad4cd761bbe131852d8982b09a3ce63843c506b644d735fb5bbf4d0c6b",
+                  "exportBytes": 408943
+                }
+              },
+              {
+                "name": "strict-real-source-evidence-remains-unknown-with-original-computed-values",
+                "state": "passed",
+                "observation": {
+                  "selectedProperties": 0,
+                  "retainedUnknownProperties": 52,
+                  "propertyRecordsSHA256": "d22f24d1ea5c2287096fc616512720fadd3fe77b408d7dd4add1abe674aeec6e",
+                  "completeNamedSnapshot": true
+                }
+              },
+              {
+                "name": "actual-sdk-worker-temperature-domain-limit-and-unsupported-target-outcomes-exported",
+                "state": "passed",
+                "observation": {
+                  "partialRows": 1,
+                  "ztUnknown": 28,
+                  "opticalUnknown": 28,
+                  "hotGapUnknown": 28,
+                  "sourceHash": "6747730caa13dac74bf6fcaa1115a4ebba54ba63162e8f05f199416ea57c6437",
+                  "exportSHA256": "c78a2c5dd536233f8c76f851dd39a5160f722df3f1fe4fb0e24d60e61c53f2a9",
+                  "exportBytes": 82458
+                }
+              },
+              {
+                "name": "real-only-scenario-refusal-no-synthetic-prices-or-fabricated-route",
+                "state": "passed",
+                "observation": {
+                  "scenarioCode": "DATA_INCOMPLETE",
+                  "unsupportedCode": "VALIDATION_FAILED",
+                  "financiallyRankableRealRoutes": 0,
+                  "executableRealStudies": 0
+                }
+              },
+              {
+                "name": "owned-session-browser-cleanup-no-unexpected-network",
+                "state": "passed",
+                "observation": {}
+              }
+            ]
+          }
+        }
+      },
+      "checks": [
+        {
+          "name": "strict-actual-ui-worker-and-real-study-source",
+          "state": "passed",
+          "observation": {}
+        },
+        {
+          "name": "exact-real-publication-all-shard-hashes-and-native-loader",
+          "state": "passed",
+          "observation": {
+            "manifestSHA256": "49d33bbe1aababf9fd17917545b330afa9f75776fdca2fe537f8abf156a4bf5f",
+            "totalRecords": 154,
+            "counts": {
+              "compositions": 31,
+              "phases": 30,
+              "structures": 28,
+              "properties": 54,
+              "index": 1,
+              "recipes": 8,
+              "specimens": 2
+            },
+            "shardHashes": {
+              "compositions/compositions_000_ee73941431856fe4.json": "ee73941431856fe4605a41387b9c91159e76b974498b997d46406eaa3c6a69f5",
+              "phases/phases_000_e948275631624d21.json": "e948275631624d21f07da99adcc22cf84c6349b84d983e757711f8575ae8c4a7",
+              "structures/structures_000_bb9b5e88b383c3fc.json": "bb9b5e88b383c3fc3dbf77713ec12a29ada764d2484dc906c855097cb81c1dd1",
+              "properties/properties_000_d22f24d1ea5c2287.json": "d22f24d1ea5c2287096fc616512720fadd3fe77b408d7dd4add1abe674aeec6e",
+              "index/index_000_5de9ff715fa83dea.json": "5de9ff715fa83dea46ff2a4fe6ecab9bbfce09dbc2a4c8374ea9251e3d80594d",
+              "recipes/recipes_000_b9c51cd5822bb3d2.json": "b9c51cd5822bb3d210de186d34cbce535a09e7f7ce2f04ed408d54bd2ebcfdc9",
+              "compositions/literature_9372468ea2c73fcd.json": "9372468ea2c73fcd1b1fb0adf6bb349c30e4a77996f94866ce6c5a526ff14042",
+              "phases/literature_700b213397d14821.json": "700b213397d148210b63b194c9458425ef4711358e90099e89071d035163142e",
+              "specimens/literature_e32f36d62c6df23d.json": "e32f36d62c6df23dc2821d7b239a07507d352b5c0627b8782203af9960d09328",
+              "properties/literature_a25c4a12672b43b1.json": "a25c4a12672b43b144172f9718a8ef2ef4aa912ddc6b45db1d17c627c9520753",
+              "recipes/literature_01b250db5b435b5a.json": "01b250db5b435b5a9e862f0aeb5d7e2c7fa308ab5b2deec74dd1ab9d08d8fc98"
+            }
+          }
+        },
+        {
+          "name": "real-identity-graph-independent-cell-and-cartesian-checks",
+          "state": "passed",
+          "observation": {
+            "compositions": 28,
+            "phases": 28,
+            "structures": 28,
+            "specimens": 0,
+            "distinctFormulaGroups": 14,
+            "inspectedSites": 203,
+            "identityGraphSHA256": "6e783c72b640a7b50bd4b7733a0bb981de5c2745167ed9946b9641ff172be6d6"
+          }
+        },
+        {
+          "name": "source-properties-exact-values-context-and-no-evidence-promotion",
+          "state": "passed",
+          "observation": {
+            "propertyRecords": 52,
+            "contextRefusals": 208,
+            "propertyDataSHA256": "d22f24d1ea5c2287096fc616512720fadd3fe77b408d7dd4add1abe674aeec6e",
+            "currencyConversionRefused": true
+          }
+        },
+        {
+          "name": "original-jarvis-subset-and-separate-literature-reference-coverage",
+          "state": "passed",
+          "observation": {
+            "originalRecords": 143,
+            "originalCounts": {
+              "compositions": 28,
+              "phases": 28,
+              "structures": 28,
+              "specimens": 0,
+              "properties": 52,
+              "recipes": 6,
+              "index": 1
+            },
+            "literatureCounts": {
+              "compositions": 3,
+              "phases": 2,
+              "structures": 0,
+              "specimens": 2,
+              "properties": 2,
+              "recipes": 2,
+              "index": 0
+            },
+            "literatureReferences": 2,
+            "totalRecords": 154,
+            "executableRealStudies": 0,
+            "densityApplicabilityPromoted": false
+          }
+        },
+        {
+          "name": "native-queries-unknown-limited-unsupported-missing-and-corrupt-shards",
+          "state": "passed",
+          "observation": {
+            "completeUnknown": 28,
+            "limitedUnknown": 1,
+            "ztUnknown": 28,
+            "missingPropertiesExcluded": true,
+            "corruptPropertiesExcluded": true
+          }
+        },
+        {
+          "name": "independent-real-quarantine-empty-planner-flow-and-cost-agree",
+          "state": "passed",
+          "observation": {
+            "quarantinedRecipes": 6,
+            "executableStudies": 0,
+            "admittedProducers": 0,
+            "routes": 0,
+            "outcome": "missing_data",
+            "inventoryCheck": "unknown",
+            "financiallyRankable": false,
+            "costStatus": "unknown",
+            "completeness": "material_proxy",
+            "syntheticPricesUsed": false
+          }
+        },
+        {
+          "name": "actual-sdk-worker-real-structure-phase-property-lineage-and-export",
+          "state": "passed",
+          "observation": {
+            "originalStructures": 28,
+            "originalUnknownPhases": 28,
+            "originalComputedProperties": 52,
+            "separateLiteraturePhaseMatches": 2,
+            "fullPackRecords": 154,
+            "sourceHash": "503753e9555c455e1e539d819a9885def925d7b08077628e4a2ce5f2b4056c20",
+            "inputHash": "14697ac13c302a977cbe6d42d7873b0c5aee23e0f5792a290ade53fa5eac52b1",
+            "exportSHA256": "0824d0ad4cd761bbe131852d8982b09a3ce63843c506b644d735fb5bbf4d0c6b",
+            "exportBytes": 408943
+          }
+        },
+        {
+          "name": "strict-real-source-evidence-remains-unknown-with-original-computed-values",
+          "state": "passed",
+          "observation": {
+            "selectedProperties": 0,
+            "retainedUnknownProperties": 52,
+            "propertyRecordsSHA256": "d22f24d1ea5c2287096fc616512720fadd3fe77b408d7dd4add1abe674aeec6e",
+            "completeNamedSnapshot": true
+          }
+        },
+        {
+          "name": "actual-sdk-worker-temperature-domain-limit-and-unsupported-target-outcomes-exported",
+          "state": "passed",
+          "observation": {
+            "partialRows": 1,
+            "ztUnknown": 28,
+            "opticalUnknown": 28,
+            "hotGapUnknown": 28,
+            "sourceHash": "6747730caa13dac74bf6fcaa1115a4ebba54ba63162e8f05f199416ea57c6437",
+            "exportSHA256": "c78a2c5dd536233f8c76f851dd39a5160f722df3f1fe4fb0e24d60e61c53f2a9",
+            "exportBytes": 82458
+          }
+        },
+        {
+          "name": "real-only-scenario-refusal-no-synthetic-prices-or-fabricated-route",
+          "state": "passed",
+          "observation": {
+            "scenarioCode": "DATA_INCOMPLETE",
+            "unsupportedCode": "VALIDATION_FAILED",
+            "financiallyRankableRealRoutes": 0,
+            "executableRealStudies": 0
+          }
+        },
+        {
+          "name": "owned-session-browser-cleanup-no-unexpected-network",
+          "state": "passed",
+          "observation": {}
+        }
+      ],
+      "sourceHashes": {
+        "tests/r1-real/study.ts": "503753e9555c455e1e539d819a9885def925d7b08077628e4a2ce5f2b4056c20",
+        "tests/r1-real/negative-study.ts": "6747730caa13dac74bf6fcaa1115a4ebba54ba63162e8f05f199416ea57c6437",
+        "tests/r1-real/audit.mjs": "ef286511e5255d818bd8dc66fea157caa4636c78ddbe3f196cdbab5827c12acb",
+        "real-workflow-fixture/vite.config.mjs": "5b9007e62ad637391e03ae0d7783a4343a5b437b265bdd1b13f5b6fa4218403b",
+        "scripts/check-r1-real.mjs": "4bfec29ecb1d06f3c98e090a8a2a161785ac959b6eb036aedb37a80e565bec3f",
+        ".github/workflows/r1-real.yml": "a9c5432d702e0c2910943b0a84d5d646069f4add335ac0e9c5905a193e4ab555",
+        "docs/r1-real.md": "fb0b9391770d395ba080ffa6f5a04694526821b804d632ccc5dba06e400dbe23",
+        "apps/headless/src/r1-native.ts": "a809083412ac1f994e26a9a17390c0996a2793a35959841c73c29edcaefb9683",
+        "apps/headless/src/r1-science.ts": "9bdb87076bcbf655ad87a8247eeb79e9c63591f17edf61df3796c4d42f6b7f40",
+        "apps/headless/src/r1-bootstrap.ts": "9db0286dbb828da4e2bec24e15bd8b5724c4fb29ab03411110ecacffc13dda39",
+        "apps/headless/src/workbench-session.ts": "11f0a3201be5c1f7e614e73e8b692d5277dd93bf14b82b21eb1d7bf24aef5eff",
+        "apps/headless/src/result-export.ts": "05c2031bd5e9d22a1c0d716d4ef709508e04940910ef3d489b17bbf8cbf16373",
+        "packages/data/src/catalogue.ts": "f1984506b9c7e45c37eebba72ebe30e7b9c7880d92898fd188a72cc3678ff5db",
+        "packages/data/src/query.ts": "acef5b0a5eae765d7aea1b39ef81f7f49e6a1daff9ecc663af6053aa7ba3529a",
+        "packages/data/src/literature-reference.ts": "b929da6700000b9481807240cefce94f52f9407805bad8777cba071ce77f66e6",
+        "literature-pipeline/facts.json": "1e4d045ee32cbd20e31528d354283cc402bd8906f064e249db85c2173cef4964",
+        "literature-pipeline/adopted-pin.json": "5a98d039d53d65ba200fd9654592760facf998dc68ef0386ef0960acf3e5f44a",
+        "packages/data/published-packs.json": "b47feec8c9c76ed24644d4357033a49feaf790cf25edc743a33950fa21a1a591",
+        "packages/core/src/properties.ts": "27c29070f4cf11c15f6105665a089e818f84be5041a24c7fbf19bbcbb1194036",
+        "packages/core/src/structures.ts": "92f004044e2cb855fea00950307ebbac9eaec12400c5a57234d3b44fe14f9e3a",
+        "packages/core/src/material-flow.ts": "54988657de7d86b7ebffe11fc13253879a9fc27e2c8512ceb86fc8009b9fc0e7",
+        "packages/planner/src/index.ts": "06dfa22c578f380255d0a9597428feb963ab084b4698488af886431c12976210",
+        "packages/planner/src/search.ts": "67110128a3fbb5e83489e24fa05d18d752dfdd8ec48721deb9d5d8ec0832cdf9",
+        "packages/economics/src/evaluate.ts": "bdbb65a8aae49d9a855495521bf4b9bc858fcad160824d3d614f067e2d753b0c"
+      }
+    },
+    {
+      "receipt": {
+        "runId": 46637270348,
+        "sourceCommit": "a60f87cdc8f0e3703cc1ae03e6d7e3a848a327d2",
+        "workflow": "r1-native.yml",
+        "conclusion": "success",
+        "artifactId": 15482180802,
+        "archiveSHA256": "055fc6a6012478b5c9cf88b71bd87e88fb1f90e20044b5210034d92e8c2ed111",
+        "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+        "reports": {
+          "contracts-evidence/report.json": {
+            "state": "succeeded",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": null,
+            "checks": [
+              {
+                "label": "source exact revision/hash fields",
+                "schema": "SourceSnapshot",
+                "expected": true,
+                "actual": true,
+                "errors": []
+              },
+              {
+                "label": "source revision rejects negative",
+                "schema": "SourceSnapshot",
+                "expected": false,
+                "actual": false,
+                "errors": [
+                  {
+                    "instancePath": "/revision",
+                    "schemaPath": "#/properties/revision/minimum",
+                    "keyword": "minimum",
+                    "params": {
+                      "comparison": ">=",
+                      "limit": 0
+                    },
+                    "message": "must be >= 0"
+                  }
+                ]
+              },
+              {
+                "label": "source extra property refused",
+                "schema": "SourceSnapshot",
+                "expected": false,
+                "actual": false,
+                "errors": [
+                  {
+                    "instancePath": "",
+                    "schemaPath": "#/additionalProperties",
+                    "keyword": "additionalProperties",
+                    "params": {
+                      "additionalProperty": "hiddenAuthority"
+                    },
+                    "message": "must NOT have additional properties"
+                  }
+                ]
+              },
+              {
+                "label": "run owner required on collection",
+                "schema": "CollectionRef",
+                "expected": true,
+                "actual": true,
+                "errors": []
+              },
+              {
+                "label": "owner omission refused",
+                "schema": "CollectionRef",
+                "expected": false,
+                "actual": false,
+                "errors": [
+                  {
+                    "instancePath": "",
+                    "schemaPath": "#/required",
+                    "keyword": "required",
+                    "params": {
+                      "missingProperty": "runId"
+                    },
+                    "message": "must have required property 'runId'"
+                  }
+                ]
+              },
+              {
+                "label": "unknown row discriminator refused",
+                "schema": "CollectionRef",
+                "expected": false,
+                "actual": false,
+                "errors": [
+                  {
+                    "instancePath": "/rowType",
+                    "schemaPath": "#/properties/rowType/enum",
+                    "keyword": "enum",
+                    "params": {
+                      "allowedValues": [
+                        "material",
+                        "structure",
+                        "property",
+                        "recipe",
+                        "route",
+                        "targetRouteOutcome",
+                        "evaluation",
+                        "cost",
+                        "candidate",
+                        "evidence",
+                        "generic"
+                      ]
+                    },
+                    "message": "must be equal to one of the allowed values"
+                  }
+                ]
+              },
+              {
+                "label": "unknown value explicitly tagged",
+                "schema": "UnknownNumber",
+                "expected": true,
+                "actual": true,
+                "errors": []
+              },
+              {
+                "label": "unknown is not favorable zero",
+                "schema": "UnknownNumber",
+                "expected": false,
+                "actual": false,
+                "errors": [
+                  {
+                    "instancePath": "/status",
+                    "schemaPath": "#/oneOf/0/properties/status/const",
+                    "keyword": "const",
+                    "params": {
+                      "allowedValue": "known"
+                    },
+                    "message": "must be equal to constant"
+                  },
+                  {
+                    "instancePath": "",
+                    "schemaPath": "#/oneOf/1/required",
+                    "keyword": "required",
+                    "params": {
+                      "missingProperty": "reasons"
+                    },
+                    "message": "must have required property 'reasons'"
+                  },
+                  {
+                    "instancePath": "",
+                    "schemaPath": "#/oneOf",
+                    "keyword": "oneOf",
+                    "params": {
+                      "passingSchemas": null
+                    },
+                    "message": "must match exactly one schema in oneOf"
+                  }
+                ]
+              },
+              {
+                "label": "financial decimal stays string",
+                "schema": "DecimalString",
+                "expected": true,
+                "actual": true,
+                "errors": []
+              },
+              {
+                "label": "binary float not financial wire type",
+                "schema": "DecimalString",
+                "expected": false,
+                "actual": false,
+                "errors": [
+                  {
+                    "instancePath": "",
+                    "schemaPath": "#/type",
+                    "keyword": "type",
+                    "params": {
+                      "type": "string"
+                    },
+                    "message": "must be string"
+                  }
+                ]
+              },
+              {
+                "label": "expanded structure/lattice convention",
+                "schema": "Structure",
+                "expected": true,
+                "actual": true,
+                "errors": []
+              },
+              {
+                "label": "unregistered lattice unit refused",
+                "schema": "Structure",
+                "expected": false,
+                "actual": false,
+                "errors": [
+                  {
+                    "instancePath": "/lattice/unit",
+                    "schemaPath": "#/properties/unit/const",
+                    "keyword": "const",
+                    "params": {
+                      "allowedValue": "angstrom"
+                    },
+                    "message": "must be equal to constant"
+                  }
+                ]
+              },
+              {
+                "label": "occupancy range enforced",
+                "schema": "Structure",
+                "expected": false,
+                "actual": false,
+                "errors": [
+                  {
+                    "instancePath": "/sites/0/species/0/occupancy",
+                    "schemaPath": "#/properties/species/items/properties/occupancy/maximum",
+                    "keyword": "maximum",
+                    "params": {
+                      "comparison": "<=",
+                      "limit": 1
+                    },
+                    "message": "must be <= 1"
+                  }
+                ]
+              },
+              {
+                "label": "trusted bridge envelope shape",
+                "schema": "BridgeRequest",
+                "expected": true,
+                "actual": true,
+                "errors": []
+              },
+              {
+                "label": "host controller method not guest capability",
+                "schema": "BridgeRequest",
+                "expected": false,
+                "actual": false,
+                "errors": [
+                  {
+                    "instancePath": "/method",
+                    "schemaPath": "#/properties/method/enum",
+                    "keyword": "enum",
+                    "params": {
+                      "allowedValues": [
+                        "catalog.open",
+                        "catalog.describe",
+                        "inputs.costScenario",
+                        "materials.search",
+                        "materials.get",
+                        "properties.select",
+                        "properties.derive",
+                        "models.list",
+                        "models.describe",
+                        "models.load",
+                        "properties.predict",
+                        "candidates.generate",
+                        "candidates.checkNovelty",
+                        "applications.evaluate",
+                        "chemistry.balance",
+                        "chemistry.validateReaction",
+                        "recipes.find",
+                        "synthesis.plan",
+                        "synthesis.validate",
+                        "synthesis.hypothesize",
+                        "cost.evaluate",
+                        "cost.sensitivity",
+                        "rank.pareto",
+                        "rank.score",
+                        "results.page",
+                        "results.openArtifact",
+                        "results.select",
+                        "view.crystal",
+                        "view.routes",
+                        "view.table",
+                        "view.scatter",
+                        "view.line",
+                        "view.costs",
+                        "output.table",
+                        "output.json",
+                        "output.researchPackage",
+                        "log"
+                      ]
+                    },
+                    "message": "must be equal to one of the allowed values"
+                  }
+                ]
+              },
+              {
+                "label": "guest-local RNG not bridge method",
+                "schema": "BridgeRequest",
+                "expected": false,
+                "actual": false,
+                "errors": [
+                  {
+                    "instancePath": "/method",
+                    "schemaPath": "#/properties/method/enum",
+                    "keyword": "enum",
+                    "params": {
+                      "allowedValues": [
+                        "catalog.open",
+                        "catalog.describe",
+                        "inputs.costScenario",
+                        "materials.search",
+                        "materials.get",
+                        "properties.select",
+                        "properties.derive",
+                        "models.list",
+                        "models.describe",
+                        "models.load",
+                        "properties.predict",
+                        "candidates.generate",
+                        "candidates.checkNovelty",
+                        "applications.evaluate",
+                        "chemistry.balance",
+                        "chemistry.validateReaction",
+                        "recipes.find",
+                        "synthesis.plan",
+                        "synthesis.validate",
+                        "synthesis.hypothesize",
+                        "cost.evaluate",
+                        "cost.sensitivity",
+                        "rank.pareto",
+                        "rank.score",
+                        "results.page",
+                        "results.openArtifact",
+                        "results.select",
+                        "view.crystal",
+                        "view.routes",
+                        "view.table",
+                        "view.scatter",
+                        "view.line",
+                        "view.costs",
+                        "output.table",
+                        "output.json",
+                        "output.researchPackage",
+                        "log"
+                      ]
+                    },
+                    "message": "must be equal to one of the allowed values"
+                  }
+                ]
+              },
+              {
+                "label": "wrong protocol refused",
+                "schema": "BridgeRequest",
+                "expected": false,
+                "actual": false,
+                "errors": [
+                  {
+                    "instancePath": "/protocolVersion",
+                    "schemaPath": "#/properties/protocolVersion/const",
+                    "keyword": "const",
+                    "params": {
+                      "allowedValue": 1
+                    },
+                    "message": "must be equal to constant"
+                  }
+                ]
+              },
+              {
+                "label": "diagnostic shape",
+                "schema": "Diagnostic",
+                "expected": true,
+                "actual": true,
+                "errors": []
+              },
+              {
+                "label": "structured error",
+                "schema": "ProtocolError",
+                "expected": true,
+                "actual": true,
+                "errors": []
+              },
+              {
+                "label": "defined get material arguments",
+                "schema": "MaterialsGetArguments",
+                "expected": true,
+                "actual": true,
+                "errors": []
+              },
+              {
+                "label": "arbitrary native callback argument refused",
+                "schema": "MaterialsGetArguments",
+                "expected": false,
+                "actual": false,
+                "errors": [
+                  {
+                    "instancePath": "/0",
+                    "schemaPath": "#/items/0/additionalProperties",
+                    "keyword": "additionalProperties",
+                    "params": {
+                      "additionalProperty": "callback"
+                    },
+                    "message": "must NOT have additional properties"
+                  }
+                ]
+              },
+              {
+                "label": "extra positional argument refused",
+                "schema": "MaterialsGetArguments",
+                "expected": false,
+                "actual": false,
+                "errors": [
+                  {
+                    "instancePath": "",
+                    "schemaPath": "#/maxItems",
+                    "keyword": "maxItems",
+                    "params": {
+                      "limit": 1
+                    },
+                    "message": "must NOT have more than 1 items"
+                  }
+                ]
+              },
+              {
+                "label": "guest RNG accepts no arguments",
+                "schema": "RandomArguments",
+                "expected": true,
+                "actual": true,
+                "errors": []
+              },
+              {
+                "label": "guest RNG rejects arguments",
+                "schema": "RandomArguments",
+                "expected": false,
+                "actual": false,
+                "errors": [
+                  {
+                    "instancePath": "",
+                    "schemaPath": "#/maxItems",
+                    "keyword": "maxItems",
+                    "params": {
+                      "limit": 0
+                    },
+                    "message": "must NOT have more than 0 items"
+                  }
+                ]
+              },
+              {
+                "label": "small authored table",
+                "schema": "ViewTableArguments",
+                "expected": true,
+                "actual": true,
+                "errors": []
+              },
+              {
+                "label": "arbitrary raw row array not table contract",
+                "schema": "ViewTableArguments",
+                "expected": false,
+                "actual": false,
+                "errors": [
+                  {
+                    "instancePath": "/0/data",
+                    "schemaPath": "#/type",
+                    "keyword": "type",
+                    "params": {
+                      "type": "object"
+                    },
+                    "message": "must be object"
+                  },
+                  {
+                    "instancePath": "/0/data",
+                    "schemaPath": "#/type",
+                    "keyword": "type",
+                    "params": {
+                      "type": "object"
+                    },
+                    "message": "must be object"
+                  },
+                  {
+                    "instancePath": "/0/data",
+                    "schemaPath": "#/oneOf",
+                    "keyword": "oneOf",
+                    "params": {
+                      "passingSchemas": null
+                    },
+                    "message": "must match exactly one schema in oneOf"
+                  }
+                ]
+              },
+              {
+                "label": "non-JSON rejected before recursive validation",
+                "actual": true
+              },
+              {
+                "label": "non-JSON rejected before recursive validation",
+                "actual": true
+              },
+              {
+                "label": "non-JSON rejected before recursive validation",
+                "actual": true
+              },
+              {
+                "label": "non-JSON rejected before recursive validation",
+                "actual": true
+              },
+              {
+                "label": "non-JSON rejected before recursive validation",
+                "actual": true
+              }
+            ]
+          },
+          "r1-native-evidence/report.json": {
+            "state": "succeeded",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": [],
+            "checks": [
+              {
+                "name": "evidence-failures-and-observations-never-copy-program-bodies",
+                "state": "passed"
+              },
+              {
+                "name": "readonly-native-context-snapshot-preserves-reaction-records-and-independence",
+                "state": "passed"
+              },
+              {
+                "name": "exact-original-reference-real-typescript-controller-quickjs-native-broker",
+                "state": "passed",
+                "details": {
+                  "sourceHash": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1",
+                  "emittedHash": "96c0639bff99f32c0ccc11340db43ad435c7debe874d44099bd170c8daf582d0",
+                  "consultedCatalogueHash": "7ee97140e6c90e043569fbe42fafba6594409a892a5e71fb13d0a0a10f05a092",
+                  "frontierCount": 1,
+                  "bridgeCalls": 13,
+                  "artifactCount": 8,
+                  "nativeCosts": [
+                    "35",
+                    "40"
+                  ],
+                  "ZT": [
+                    0.9999999999999998,
+                    0.8099999999999998
+                  ]
+                }
+              },
+              {
+                "name": "all-R1-methods-have-real-native-handlers-and-concrete-row-pages",
+                "state": "passed",
+                "details": {
+                  "supportedMethodCount": 28,
+                  "concreteRows": 2
+                }
+              },
+              {
+                "name": "property-selection-preserves-context-reasons-and-explicit-bounds",
+                "state": "passed"
+              },
+              {
+                "name": "actual-native-Pareto-and-weighted-score-without-first-row-preference",
+                "state": "passed"
+              },
+              {
+                "name": "native-price-and-physical-sensitivity-recompute-source-and-proof",
+                "state": "passed"
+              },
+              {
+                "name": "physical-recovery-sensitivity-reruns-flow-and-does-not-transfer-ZT",
+                "state": "passed"
+              },
+              {
+                "name": "bounded-projection-decimal-comparison-and-unknown-partition",
+                "state": "passed"
+              },
+              {
+                "name": "ordinary-long-numeric-ID-strings-are-not-financial-values",
+                "state": "passed"
+              },
+              {
+                "name": "derived-output-cannot-alias-any-existing-catalogue-record",
+                "state": "passed"
+              },
+              {
+                "name": "ordinary-id-runId-JSON-is-data-not-handle-authority",
+                "state": "passed"
+              },
+              {
+                "name": "foreign-and-altered-reference-rejected-materials.search",
+                "state": "passed"
+              },
+              {
+                "name": "foreign-and-altered-reference-rejected-properties.select",
+                "state": "passed"
+              },
+              {
+                "name": "foreign-and-altered-reference-rejected-properties.derive",
+                "state": "passed"
+              },
+              {
+                "name": "foreign-and-altered-reference-rejected-recipes.find",
+                "state": "passed"
+              },
+              {
+                "name": "foreign-and-altered-reference-rejected-synthesis.plan",
+                "state": "passed"
+              },
+              {
+                "name": "foreign-and-altered-reference-rejected-synthesis.validate",
+                "state": "passed"
+              },
+              {
+                "name": "foreign-and-altered-reference-rejected-cost.evaluate",
+                "state": "passed"
+              },
+              {
+                "name": "foreign-and-altered-reference-rejected-cost.sensitivity",
+                "state": "passed"
+              },
+              {
+                "name": "foreign-and-altered-reference-rejected-rank.pareto",
+                "state": "passed"
+              },
+              {
+                "name": "foreign-and-altered-reference-rejected-rank.score",
+                "state": "passed"
+              },
+              {
+                "name": "foreign-and-altered-reference-rejected-results.select",
+                "state": "passed"
+              },
+              {
+                "name": "foreign-and-altered-reference-rejected-view.table",
+                "state": "passed"
+              },
+              {
+                "name": "foreign-and-altered-reference-rejected-view.scatter",
+                "state": "passed"
+              },
+              {
+                "name": "foreign-and-altered-reference-rejected-view.line",
+                "state": "passed"
+              },
+              {
+                "name": "foreign-and-altered-reference-rejected-output.table",
+                "state": "passed"
+              },
+              {
+                "name": "page-and-selected-record-IDs-cannot-cross-runs",
+                "state": "passed"
+              },
+              {
+                "name": "later-query-does-not-rebind-earlier-material-source",
+                "state": "passed"
+              },
+              {
+                "name": "pellet-to-single-crystal-transfer-is-not-inferred",
+                "state": "passed"
+              },
+              {
+                "name": "artifact-rebinding-pins-hash-rights-provenance-and-current-run",
+                "state": "passed"
+              },
+              {
+                "name": "captured-input-mutation-cannot-change-native-price",
+                "state": "passed"
+              },
+              {
+                "name": "nearby-decimal-costs-still-use-exact-financial-comparison",
+                "state": "passed"
+              },
+              {
+                "name": "missing-price-remains-partial-and-cannot-enter-financial-frontier",
+                "state": "passed"
+              },
+              {
+                "name": "oracle-index-and-expected-cost-data-never-drives-runtime-ranking",
+                "state": "passed"
+              },
+              {
+                "name": "R2-stays-unavailable-and-closed-native-run-cannot-reopen",
+                "state": "passed"
+              },
+              {
+                "name": "durable-view-full-table-beyond-preview-matches-output-hash-and-provenance",
+                "state": "passed"
+              },
+              {
+                "name": "durable-plots-reuse-table-and-retain-highlight-ids-beyond-preview",
+                "state": "passed"
+              },
+              {
+                "name": "native-view-collection-cache-reuses-prior-explicit-output-table",
+                "state": "passed"
+              },
+              {
+                "name": "durable-view-store-reload-after-run-close-retains-all-rows-and-identities",
+                "state": "passed"
+              },
+              {
+                "name": "inline-table-view-uses-same-durable-table-format",
+                "state": "passed"
+              },
+              {
+                "name": "durable-view-backing-tables-retain-native-artifact-quotas",
+                "state": "passed"
+              }
+            ]
+          },
+          "bridge-evidence/core.json": {
+            "state": "succeeded",
+            "fixtures": 23,
+            "failure": null,
+            "typeDiagnostics": null,
+            "checks": null
+          }
+        }
+      },
+      "checks": [
+        {
+          "name": "evidence-failures-and-observations-never-copy-program-bodies",
+          "state": "passed"
+        },
+        {
+          "name": "readonly-native-context-snapshot-preserves-reaction-records-and-independence",
+          "state": "passed"
+        },
+        {
+          "name": "exact-original-reference-real-typescript-controller-quickjs-native-broker",
+          "state": "passed",
+          "details": {
+            "sourceHash": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1",
+            "emittedHash": "96c0639bff99f32c0ccc11340db43ad435c7debe874d44099bd170c8daf582d0",
+            "consultedCatalogueHash": "7ee97140e6c90e043569fbe42fafba6594409a892a5e71fb13d0a0a10f05a092",
+            "frontierCount": 1,
+            "bridgeCalls": 13,
+            "artifactCount": 8,
+            "nativeCosts": [
+              "35",
+              "40"
+            ],
+            "ZT": [
+              0.9999999999999998,
+              0.8099999999999998
+            ]
+          }
+        },
+        {
+          "name": "all-R1-methods-have-real-native-handlers-and-concrete-row-pages",
+          "state": "passed",
+          "details": {
+            "supportedMethodCount": 28,
+            "concreteRows": 2
+          }
+        },
+        {
+          "name": "property-selection-preserves-context-reasons-and-explicit-bounds",
+          "state": "passed"
+        },
+        {
+          "name": "actual-native-Pareto-and-weighted-score-without-first-row-preference",
+          "state": "passed"
+        },
+        {
+          "name": "native-price-and-physical-sensitivity-recompute-source-and-proof",
+          "state": "passed"
+        },
+        {
+          "name": "physical-recovery-sensitivity-reruns-flow-and-does-not-transfer-ZT",
+          "state": "passed"
+        },
+        {
+          "name": "bounded-projection-decimal-comparison-and-unknown-partition",
+          "state": "passed"
+        },
+        {
+          "name": "ordinary-long-numeric-ID-strings-are-not-financial-values",
+          "state": "passed"
+        },
+        {
+          "name": "derived-output-cannot-alias-any-existing-catalogue-record",
+          "state": "passed"
+        },
+        {
+          "name": "ordinary-id-runId-JSON-is-data-not-handle-authority",
+          "state": "passed"
+        },
+        {
+          "name": "foreign-and-altered-reference-rejected-materials.search",
+          "state": "passed"
+        },
+        {
+          "name": "foreign-and-altered-reference-rejected-properties.select",
+          "state": "passed"
+        },
+        {
+          "name": "foreign-and-altered-reference-rejected-properties.derive",
+          "state": "passed"
+        },
+        {
+          "name": "foreign-and-altered-reference-rejected-recipes.find",
+          "state": "passed"
+        },
+        {
+          "name": "foreign-and-altered-reference-rejected-synthesis.plan",
+          "state": "passed"
+        },
+        {
+          "name": "foreign-and-altered-reference-rejected-synthesis.validate",
+          "state": "passed"
+        },
+        {
+          "name": "foreign-and-altered-reference-rejected-cost.evaluate",
+          "state": "passed"
+        },
+        {
+          "name": "foreign-and-altered-reference-rejected-cost.sensitivity",
+          "state": "passed"
+        },
+        {
+          "name": "foreign-and-altered-reference-rejected-rank.pareto",
+          "state": "passed"
+        },
+        {
+          "name": "foreign-and-altered-reference-rejected-rank.score",
+          "state": "passed"
+        },
+        {
+          "name": "foreign-and-altered-reference-rejected-results.select",
+          "state": "passed"
+        },
+        {
+          "name": "foreign-and-altered-reference-rejected-view.table",
+          "state": "passed"
+        },
+        {
+          "name": "foreign-and-altered-reference-rejected-view.scatter",
+          "state": "passed"
+        },
+        {
+          "name": "foreign-and-altered-reference-rejected-view.line",
+          "state": "passed"
+        },
+        {
+          "name": "foreign-and-altered-reference-rejected-output.table",
+          "state": "passed"
+        },
+        {
+          "name": "page-and-selected-record-IDs-cannot-cross-runs",
+          "state": "passed"
+        },
+        {
+          "name": "later-query-does-not-rebind-earlier-material-source",
+          "state": "passed"
+        },
+        {
+          "name": "pellet-to-single-crystal-transfer-is-not-inferred",
+          "state": "passed"
+        },
+        {
+          "name": "artifact-rebinding-pins-hash-rights-provenance-and-current-run",
+          "state": "passed"
+        },
+        {
+          "name": "captured-input-mutation-cannot-change-native-price",
+          "state": "passed"
+        },
+        {
+          "name": "nearby-decimal-costs-still-use-exact-financial-comparison",
+          "state": "passed"
+        },
+        {
+          "name": "missing-price-remains-partial-and-cannot-enter-financial-frontier",
+          "state": "passed"
+        },
+        {
+          "name": "oracle-index-and-expected-cost-data-never-drives-runtime-ranking",
+          "state": "passed"
+        },
+        {
+          "name": "R2-stays-unavailable-and-closed-native-run-cannot-reopen",
+          "state": "passed"
+        },
+        {
+          "name": "durable-view-full-table-beyond-preview-matches-output-hash-and-provenance",
+          "state": "passed"
+        },
+        {
+          "name": "durable-plots-reuse-table-and-retain-highlight-ids-beyond-preview",
+          "state": "passed"
+        },
+        {
+          "name": "native-view-collection-cache-reuses-prior-explicit-output-table",
+          "state": "passed"
+        },
+        {
+          "name": "durable-view-store-reload-after-run-close-retains-all-rows-and-identities",
+          "state": "passed"
+        },
+        {
+          "name": "inline-table-view-uses-same-durable-table-format",
+          "state": "passed"
+        },
+        {
+          "name": "durable-view-backing-tables-retain-native-artifact-quotas",
+          "state": "passed"
+        }
+      ],
+      "sourceHashes": {
+        "apps/headless/src/r1-contracts.ts": "528eeb8f6c328e969f77fa294f4bd9ba61d2f8c1ff94bb1e2f9eaff52329734c",
+        "apps/headless/src/r1-state.ts": "65ca2c99a5e4c95380a4a7fdd20ef9322f3ac923dfc2697848317a14a1b63a5e",
+        "apps/headless/src/r1-process.ts": "c19aa0802e79cc27fbe37e94ca45829c4f36302a7c7b6ea2cbd8a02f2dd32982",
+        "apps/headless/src/r1-science.ts": "9bdb87076bcbf655ad87a8247eeb79e9c63591f17edf61df3796c4d42f6b7f40",
+        "apps/headless/src/r1-native.ts": "a809083412ac1f994e26a9a17390c0996a2793a35959841c73c29edcaefb9683",
+        "packages/runner/src/bridge.ts": "11900a936bffe4f32f063662021656ef9d39513ba2d33b707dc3f7172efda6db",
+        "tests/r1-native/fixture.mjs": "48bba39cbf1ddc7f8e7e4a5c5257a785e8670f04f7b9570e4651165f38ddc5b6",
+        "tests/r1-native/cases.mjs": "6061a5e0010407294918ae4d3d04feb562eef1d05d0fa747369ca4a0697bbd1d",
+        "tests/r1-native/evidence.mjs": "897de62ad7ef9fd5c82a2af081ad4ac53a29cc29029832a7ba0cc35ad5ca3646",
+        "tests/r1-native/view-cases.mjs": "b19ac8246db7ccada6450f3dbdd1fcb33f8d72b879b7a5677590580fde89bd57",
+        "tests/contracts/r1-reference.ts": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1",
+        "tests/contracts/r1-reference.json": "0ec5793bb1c7c66eeec75ee6ad6792b9e0ac5bb43ac7cc5a720e478c564c7f60",
+        "scripts/check-r1-native.mjs": "3abf27e4a91511f7543cdf579bcda4c4ce4e0e8b80e1db3ef8bdfeeae7bdbdd2",
+        "docs/r1-native.md": "2e6f4c5485cf27ff99e1ed655def9e1c5a100974283f4e028f6f4933e0d9953a"
+      }
+    },
+    {
+      "receipt": {
+        "runId": 46637270472,
+        "sourceCommit": "a60f87cdc8f0e3703cc1ae03e6d7e3a848a327d2",
+        "workflow": "workbench-r1.yml",
+        "conclusion": "success",
+        "artifactId": 15481827632,
+        "archiveSHA256": "09e2c2687d350502af12c092fef8a49632ad42cfee42ecc4f15836398f24743f",
+        "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+        "reports": {
+          "report.json": {
+            "state": "succeeded",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": [],
+            "checks": [
+              {
+                "mode": "headless",
+                "name": "execute",
+                "state": "passed"
+              },
+              {
+                "mode": "headless",
+                "name": "reopen",
+                "state": "passed"
+              },
+              {
+                "mode": "headless",
+                "name": "importedInert",
+                "state": "passed"
+              },
+              {
+                "mode": "headless",
+                "name": "captureStopAndRecover",
+                "state": "passed"
+              },
+              {
+                "mode": "headless",
+                "name": "disposeActiveAndReopen",
+                "state": "passed"
+              },
+              {
+                "mode": "standalone",
+                "name": "execute",
+                "state": "passed"
+              },
+              {
+                "mode": "standalone",
+                "name": "reopen",
+                "state": "passed"
+              },
+              {
+                "mode": "standalone",
+                "name": "importedInert",
+                "state": "passed"
+              },
+              {
+                "mode": "standalone",
+                "name": "captureStopAndRecover",
+                "state": "passed"
+              },
+              {
+                "mode": "standalone",
+                "name": "disposeActiveAndReopen",
+                "state": "passed"
+              },
+              {
+                "mode": "monaco",
+                "name": "execute",
+                "state": "passed"
+              },
+              {
+                "mode": "monaco",
+                "name": "reopen",
+                "state": "passed"
+              },
+              {
+                "mode": "monaco",
+                "name": "importedInert",
+                "state": "passed"
+              },
+              {
+                "mode": "monaco",
+                "name": "captureStopAndRecover",
+                "state": "passed"
+              },
+              {
+                "mode": "monaco",
+                "name": "disposeActiveAndReopen",
+                "state": "passed"
+              }
+            ]
+          }
+        }
+      },
+      "checks": [
+        {
+          "mode": "headless",
+          "name": "execute",
+          "state": "passed"
+        },
+        {
+          "mode": "headless",
+          "name": "reopen",
+          "state": "passed"
+        },
+        {
+          "mode": "headless",
+          "name": "importedInert",
+          "state": "passed"
+        },
+        {
+          "mode": "headless",
+          "name": "captureStopAndRecover",
+          "state": "passed"
+        },
+        {
+          "mode": "headless",
+          "name": "disposeActiveAndReopen",
+          "state": "passed"
+        },
+        {
+          "mode": "standalone",
+          "name": "execute",
+          "state": "passed"
+        },
+        {
+          "mode": "standalone",
+          "name": "reopen",
+          "state": "passed"
+        },
+        {
+          "mode": "standalone",
+          "name": "importedInert",
+          "state": "passed"
+        },
+        {
+          "mode": "standalone",
+          "name": "captureStopAndRecover",
+          "state": "passed"
+        },
+        {
+          "mode": "standalone",
+          "name": "disposeActiveAndReopen",
+          "state": "passed"
+        },
+        {
+          "mode": "monaco",
+          "name": "execute",
+          "state": "passed"
+        },
+        {
+          "mode": "monaco",
+          "name": "reopen",
+          "state": "passed"
+        },
+        {
+          "mode": "monaco",
+          "name": "importedInert",
+          "state": "passed"
+        },
+        {
+          "mode": "monaco",
+          "name": "captureStopAndRecover",
+          "state": "passed"
+        },
+        {
+          "mode": "monaco",
+          "name": "disposeActiveAndReopen",
+          "state": "passed"
+        }
+      ],
+      "sourceHashes": {
+        "apps/headless/src/workbench-session.ts": "11f0a3201be5c1f7e614e73e8b692d5277dd93bf14b82b21eb1d7bf24aef5eff",
+        "apps/headless/src/r1-workbench.ts": "ccf5c6c2687e835891df776dded8093f75361512ebf618a9846eaf38afd7d3e2",
+        "apps/headless/src/r1-bootstrap.ts": "9db0286dbb828da4e2bec24e15bd8b5724c4fb29ab03411110ecacffc13dda39",
+        "apps/headless/src/project-session.ts": "d52e112f2629c0f3ff26fedb4774608c39de2c83f05fceb00b5fdbc33a2ff159",
+        "apps/headless/src/project-manifest.ts": "4af248444aacbccfd98ebb3eab8338c087c237db8b17ad0e1e9510eac624c15e",
+        "tests/runtime/build-assets.d.ts": "b5fe04aed40ccd224c9058b52f32cf0629434f3fbb4e53bf291cf955cb46c225",
+        "workbench-r1-fixture/main.ts": "048094028c863b255ab326e75cc8fb72033275a2f70b892850cb2fb70e6d4e6c",
+        "workbench-r1-fixture/index.html": "18e024fb4ebdea792fddd44982e07efa8632e1d3515f9029b32e6bef4da212e1",
+        "workbench-r1-fixture/vite.config.mjs": "89b3910339fd0c269f47941d044052405c5ef296fdaf56f7a861ea2632fa8ad4",
+        "scripts/check-workbench-r1.mjs": "de5a42960f0c5b4c823f79545930a666b7c2c9b6f2ea7f78e9210096495e9ca8"
+      }
+    }
+  ],
+  "browserReceipt": {
+    "runId": 46637269984,
+    "sourceCommit": "a60f87cdc8f0e3703cc1ae03e6d7e3a848a327d2",
+    "workflow": "catalogue-browser.yml",
+    "conclusion": "success",
+    "artifactId": 15483085690,
+    "archiveSHA256": "7e7163182bbd56d502ddf74e516c21a54a1a66da157e593600c665e1d6fa6766",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": [],
+        "checks": null
+      }
+    }
+  },
+  "browserScope": [
+    {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "state": "succeeded",
+      "phases": [
+        "cold",
+        "warm",
+        "after-clear",
+        "missing-properties",
+        "corrupt-properties",
+        "quota-injected"
+      ]
+    }
+  ],
+  "limitations": [
+    "Initial dispatch measured Chromium only; separate run 46637951295 completed Chromium, Firefox and WebKit. These are hosted loopback asset-fixture/cache checks, not actual device or public application-origin measurements.",
+    "The source-adopted pack has 154 records; the public release still contains the older 143-record pack.",
+    "These checks preserve literature context gaps. No executable real producer, quantitative validated real cost route or condition-complete density observation is claimed.",
+    "Section 19.5 and CD-053/CD-054 remain incomplete; no R2 or final campaign acceptance."
+  ],
+  "threeEngineReceipt": {
+    "runId": 46637951295,
+    "sourceCommit": "028a81e88ad87aaf7fcc374c17a68750308752a0",
+    "workflow": "catalogue-browser.yml",
+    "conclusion": "success",
+    "artifactId": 15483721266,
+    "archiveSHA256": "07ba2d9601912ecabf9df407486e47f092e0f64a177d19c46f9cafafc77e8a96",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": [],
+        "checks": null
+      }
+    }
+  },
+  "threeEngineScope": [
+    {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "state": "succeeded",
+      "phases": [
+        "cold",
+        "warm",
+        "after-clear",
+        "missing-properties",
+        "corrupt-properties",
+        "quota-injected"
+      ]
+    },
+    {
+      "engine": "firefox",
+      "version": "159.0",
+      "state": "succeeded",
+      "phases": [
+        "cold",
+        "warm",
+        "after-clear",
+        "missing-properties",
+        "corrupt-properties",
+        "quota-injected"
+      ]
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "state": "succeeded",
+      "phases": [
+        "cold",
+        "warm",
+        "after-clear",
+        "missing-properties",
+        "corrupt-properties",
+        "quota-injected"
+      ]
+    }
+  ]
+}

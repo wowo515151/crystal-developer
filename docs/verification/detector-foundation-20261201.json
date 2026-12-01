@@ -1,0 +1,358 @@
+{
+  "schema": 1,
+  "state": "verified-software-foundation-only",
+  "observedAt": "2026-12-01T11:49:02.281216+00:00",
+  "receipt": {
+    "runId": 46638036957,
+    "sourceCommit": "60d00d9835f4996d63c66525cd97d5ab16ded933",
+    "workflow": "detector-contracts.yml",
+    "conclusion": "success",
+    "artifactId": 15482996324,
+    "archiveSHA256": "4d353b0d1430322b990daeeceefc3011d11436b0ef29676a073a0bf9feef9b99",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": [],
+        "checks": [
+          {
+            "name": "external EQE at five hundred nanometres matches independent exact SI responsivity",
+            "state": "passed"
+          },
+          {
+            "name": "equivalent energy and wavelength queries preserve pointwise responsivity without a density Jacobian",
+            "state": "passed"
+          },
+          {
+            "name": "declared total optical power produces monochromatic current magnitude with exact power basis",
+            "state": "passed"
+          },
+          {
+            "name": "uniform irradiance and active area produce the same current with explicit square centimetre conversion",
+            "state": "passed"
+          },
+          {
+            "name": "unknown area disables irradiance conversion while total power and EQE response remain defined",
+            "state": "passed"
+          },
+          {
+            "name": "outside declared linear power regime abstains instead of extending device sensitivity",
+            "state": "passed"
+          },
+          {
+            "name": "zero optical power gives zero current without a perfect sensitivity inference",
+            "state": "passed"
+          },
+          {
+            "name": "absorption is rejected as an external quantum efficiency device binding",
+            "state": "passed"
+          },
+          {
+            "name": "bias temperature orientation source device area and thickness bindings cannot silently change",
+            "state": "passed"
+          },
+          {
+            "name": "outside spectral support and missing EQE ordinates remain unknown",
+            "state": "passed"
+          },
+          {
+            "name": "gain and unsupported optical conventions are not implicitly installed",
+            "state": "passed"
+          },
+          {
+            "name": "response time stays gated without a validated circuit or transport model",
+            "state": "passed"
+          },
+          {
+            "name": "declared measured spectral noise gives independent NEP and square centimetre detectivity",
+            "state": "passed"
+          },
+          {
+            "name": "spectral density becomes RMS only through declared equivalent noise bandwidth square root",
+            "state": "passed"
+          },
+          {
+            "name": "a single frequency measurement never implies a white integrated noise spectrum",
+            "state": "passed"
+          },
+          {
+            "name": "missing bandwidth disables only RMS while unknown electrical response disables frequency metrics",
+            "state": "passed"
+          },
+          {
+            "name": "independent white model retains each declared noise component and agrees with Decimal oracle",
+            "state": "passed"
+          },
+          {
+            "name": "operating point signal shot noise is explicit and not silently omitted from total noise",
+            "state": "passed"
+          },
+          {
+            "name": "supplied shot excess factor is applied only to shot variances and preserved as an assumption",
+            "state": "passed"
+          },
+          {
+            "name": "missing dark shunt background excess readout or factor never becomes a favorable zero",
+            "state": "passed"
+          },
+          {
+            "name": "unknown covariance stationarity and signal noise conventions explicitly abstain",
+            "state": "passed"
+          },
+          {
+            "name": "unknown active area disables detectivity without discarding valid declared spectral noise",
+            "state": "passed"
+          },
+          {
+            "name": "zero measured noise missing measured noise and zero EQE cannot imply infinite detectivity",
+            "state": "passed"
+          },
+          {
+            "name": "explicit zero supplemental terms retain positive shunt Johnson noise and response time stays unknown",
+            "state": "passed"
+          },
+          {
+            "name": "caller authored native token clones cannot bypass validation",
+            "state": "passed"
+          },
+          {
+            "name": "area units temperature bias thickness and profile bounds reject malformed declarations",
+            "state": "passed"
+          },
+          {
+            "name": "mismatched noise device bias temperature area and baseline cannot reuse another device result",
+            "state": "passed"
+          },
+          {
+            "name": "RMS currents power densities and two sided noise are not mistaken for spectral amplitude density",
+            "state": "passed"
+          },
+          {
+            "name": "measured and modelled band limits cannot invent missing RMS coverage",
+            "state": "passed"
+          },
+          {
+            "name": "measurement frequency and dark reference conventions are validated against actual scenario",
+            "state": "passed"
+          },
+          {
+            "name": "negative nonfinite subnormal and overflowing noise values never become zero noise",
+            "state": "passed"
+          },
+          {
+            "name": "tiny positive declared ASD retains finite positive NEP instead of underflowing to perfect sensitivity",
+            "state": "passed"
+          },
+          {
+            "name": "illumination units spatial coupling and negative powers require explicit compatible inputs",
+            "state": "passed"
+          },
+          {
+            "name": "inputs remain mutable caller data while retained native results freeze independent copies",
+            "state": "passed"
+          },
+          {
+            "name": "oversized text unsafe fields accessors and malformed Unicode remain inert bounded data",
+            "state": "passed"
+          },
+          {
+            "name": "missing sub gap policy and unknown external collection never become a complete detector model",
+            "state": "passed"
+          },
+          {
+            "name": "tiny variance components retain their own units while actual shot underflow is rejected",
+            "state": "passed"
+          }
+        ]
+      }
+    }
+  },
+  "caseCount": 37,
+  "checks": [
+    {
+      "name": "external EQE at five hundred nanometres matches independent exact SI responsivity",
+      "state": "passed"
+    },
+    {
+      "name": "equivalent energy and wavelength queries preserve pointwise responsivity without a density Jacobian",
+      "state": "passed"
+    },
+    {
+      "name": "declared total optical power produces monochromatic current magnitude with exact power basis",
+      "state": "passed"
+    },
+    {
+      "name": "uniform irradiance and active area produce the same current with explicit square centimetre conversion",
+      "state": "passed"
+    },
+    {
+      "name": "unknown area disables irradiance conversion while total power and EQE response remain defined",
+      "state": "passed"
+    },
+    {
+      "name": "outside declared linear power regime abstains instead of extending device sensitivity",
+      "state": "passed"
+    },
+    {
+      "name": "zero optical power gives zero current without a perfect sensitivity inference",
+      "state": "passed"
+    },
+    {
+      "name": "absorption is rejected as an external quantum efficiency device binding",
+      "state": "passed"
+    },
+    {
+      "name": "bias temperature orientation source device area and thickness bindings cannot silently change",
+      "state": "passed"
+    },
+    {
+      "name": "outside spectral support and missing EQE ordinates remain unknown",
+      "state": "passed"
+    },
+    {
+      "name": "gain and unsupported optical conventions are not implicitly installed",
+      "state": "passed"
+    },
+    {
+      "name": "response time stays gated without a validated circuit or transport model",
+      "state": "passed"
+    },
+    {
+      "name": "declared measured spectral noise gives independent NEP and square centimetre detectivity",
+      "state": "passed"
+    },
+    {
+      "name": "spectral density becomes RMS only through declared equivalent noise bandwidth square root",
+      "state": "passed"
+    },
+    {
+      "name": "a single frequency measurement never implies a white integrated noise spectrum",
+      "state": "passed"
+    },
+    {
+      "name": "missing bandwidth disables only RMS while unknown electrical response disables frequency metrics",
+      "state": "passed"
+    },
+    {
+      "name": "independent white model retains each declared noise component and agrees with Decimal oracle",
+      "state": "passed"
+    },
+    {
+      "name": "operating point signal shot noise is explicit and not silently omitted from total noise",
+      "state": "passed"
+    },
+    {
+      "name": "supplied shot excess factor is applied only to shot variances and preserved as an assumption",
+      "state": "passed"
+    },
+    {
+      "name": "missing dark shunt background excess readout or factor never becomes a favorable zero",
+      "state": "passed"
+    },
+    {
+      "name": "unknown covariance stationarity and signal noise conventions explicitly abstain",
+      "state": "passed"
+    },
+    {
+      "name": "unknown active area disables detectivity without discarding valid declared spectral noise",
+      "state": "passed"
+    },
+    {
+      "name": "zero measured noise missing measured noise and zero EQE cannot imply infinite detectivity",
+      "state": "passed"
+    },
+    {
+      "name": "explicit zero supplemental terms retain positive shunt Johnson noise and response time stays unknown",
+      "state": "passed"
+    },
+    {
+      "name": "caller authored native token clones cannot bypass validation",
+      "state": "passed"
+    },
+    {
+      "name": "area units temperature bias thickness and profile bounds reject malformed declarations",
+      "state": "passed"
+    },
+    {
+      "name": "mismatched noise device bias temperature area and baseline cannot reuse another device result",
+      "state": "passed"
+    },
+    {
+      "name": "RMS currents power densities and two sided noise are not mistaken for spectral amplitude density",
+      "state": "passed"
+    },
+    {
+      "name": "measured and modelled band limits cannot invent missing RMS coverage",
+      "state": "passed"
+    },
+    {
+      "name": "measurement frequency and dark reference conventions are validated against actual scenario",
+      "state": "passed"
+    },
+    {
+      "name": "negative nonfinite subnormal and overflowing noise values never become zero noise",
+      "state": "passed"
+    },
+    {
+      "name": "tiny positive declared ASD retains finite positive NEP instead of underflowing to perfect sensitivity",
+      "state": "passed"
+    },
+    {
+      "name": "illumination units spatial coupling and negative powers require explicit compatible inputs",
+      "state": "passed"
+    },
+    {
+      "name": "inputs remain mutable caller data while retained native results freeze independent copies",
+      "state": "passed"
+    },
+    {
+      "name": "oversized text unsafe fields accessors and malformed Unicode remain inert bounded data",
+      "state": "passed"
+    },
+    {
+      "name": "missing sub gap policy and unknown external collection never become a complete detector model",
+      "state": "passed"
+    },
+    {
+      "name": "tiny variance components retain their own units while actual shot underflow is rejected",
+      "state": "passed"
+    }
+  ],
+  "sourceHashes": {
+    "packages/detectors/src/context.ts": "5b393a4d304c4d524dbda5eb7c1afb47f61454c2131ebffac2771df6674ece84",
+    "packages/detectors/src/response.ts": "9e766e5a0243c120b4004511c2e238a184987c15409f7a9b3ece95cd3a2bedf4",
+    "packages/detectors/src/noise.ts": "4d39f1a3604f9599b1d39952cc692988b32f07d85c2ae2b834d688086b52505b",
+    "tests/detectors/fixtures.ts": "118494653b7c6af5c30b6d1ce9d36b028010319c12f618d2a9fb8302c9e8bb25",
+    "tests/detectors/response.test.ts": "d830d1b8eb297441961bff348bba7c9eb7a8a12dfc756d015016ad24114fbfad",
+    "tests/detectors/noise.test.ts": "82a6bd21cdb759a697f3d5dc73360b6ea4d1b19268e84b0eaaae99ea20a9fc45",
+    "tests/detectors/boundaries.test.ts": "90daf0fa03f431a0a9a903944c41bbeacd3c1901cd01240f7607ebd997f239f4",
+    "tests/detectors/oracles.py": "bc42ab6e4a30f986ff6e9d4508352aed45228a9b0ac606e2ad8676c0a40b27fb",
+    "tests/detectors/oracles.json": "2868099b5d5b85da25f9f857d757292e8dcd8d49b7d98da261339e1cba86d8f6",
+    "scripts/check-detector-contracts.mjs": "afd46d3c7d57fd59f1901ef9fa962f6dd97e7481d251cee4af810999edac152a",
+    "docs/detector-contracts.md": "cf579d382e0e5edfc15df11ae84045f71d3e4587259a5299bd23df91db1dbf52",
+    ".github/workflows/detector-contracts.yml": "46f868d8d4498f1fd395bfce31e28fbdac6744209f8cf06b15db8fa16cbdcbc0"
+  },
+  "dependencyHashes": {
+    "packages/contracts/src/json.ts": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590",
+    "packages/spectra/src/constants.ts": "f578bae2a62985c67efd1c16158c8ae1611e763cef9bc94735764c7fd97ba1bd",
+    "packages/spectra/src/series.ts": "a1d971364cd31da5fe61dbca19ed8ce1510adca8052944698996954a7934cc84"
+  },
+  "priorFailure": {
+    "runId": 46637693931,
+    "artifactId": 15482481239,
+    "archiveSHA256": "074f895981a9164d450cc1dc16f783d7d02a8a3f4e7423f01c9d0f49beeeff8a",
+    "scope": "Fifteen strict TypeScript argument diagnostics caused by literal-narrowed default bound parameters; no runtime cases executed. Explicit number annotations repaired only the parameter types."
+  },
+  "limitations": [
+    "Native mathematical preparation only. CD-061/CD-062 acceptance and public R2 availability are not established; prerequisite scientific source/model gates remain separate.",
+    "Every executed curve, noise value and high-precision reference is synthetic. No real same-device benchmark is admitted or experimentally validated by these software checks.",
+    "Declared same-device EQE/noise source associations, linearity, independent white noise and flat frequency response are explicit unverified assumptions, not source admission or device qualification.",
+    "Only no-gain external EQE and monochromatic light are supported. Absorption is not EQE; no broadband sampling, gain, detector speed, SNR threshold or efficiency calculation is claimed.",
+    "Noise ASD is one-sided A/sqrt(Hz); white-band ENBW conversion, spectral versus RMS NEP and square-centimetre Jones area conventions remain distinct. Missing terms or covariance disable dependent metrics.",
+    "Binary64 software comparison tolerance is not experimental uncertainty. Physical uncertainty and numerical error bounds remain unknown.",
+    "No source/data/code acquisition or browser execution is performed. The hosted checker uses reviewed pinned TypeScript for strict ES2022 checking only.",
+    "Only fixed check names, codes, counts, validated file positions and hashes are retained; no arbitrary exception messages, source text, device inputs, coefficients or scientific data bodies."
+  ]
+}
