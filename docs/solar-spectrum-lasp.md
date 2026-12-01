@@ -74,8 +74,16 @@ not permission to discard tails, silently thin data, renormalize to 1000 W/m2 or
 declare a missing tail zero. A future compact projection needs explicit units,
 bin semantics, full-reference incident-power accounting and convergence evidence.
 
-Thirty-three first-party tests cover classic header metadata without variable reads, CDF-2,
+Thirty-six first-party tests cover classic header metadata without variable reads, CDF-2,
 record layouts, legal-notice hashing/withholding, malformed/bounded metadata,
 TLS/proxy/redirect and HTTP profiles, and the workflow/report boundary. Run only
 the synthetic tests locally with Python isolated mode; actual source bytes,
 header identity, rights and hashes require a separately reviewed hosted result.
+
+Transport failures retain `httpResponse` before MIME rejection: status, header
+count, a closed lowercase MIME token of at most 128 characters when representable,
+and header length/hash and parameter-presence metadata. Header parameters, malformed
+header text and response bodies are never emitted. Missing or unsupported header
+shapes stay explicit. This diagnostic does not widen the three accepted MIME types.
+`datasetVersion` is the publisher's numeric version 2; `assetVersion` separately
+records the filename's `c2022-11-30` version.

@@ -91,7 +91,26 @@ def opener():
                                       urllib.request.HTTPSHandler(context=ssl.create_default_context()))
 
 
-def fetch(url, observations):
+def response_metadata(response):
+    """Header diagnostics only; never retain parameters, prose or response bodies."""
+    values = response.headers.get_all('Content-Type', [])
+    media = {'headerCount': len(values), 'state': 'missing'}
+    if values:
+        raw = values[0]
+        if type(raw) is not str:
+            media['state'] = 'unsupported-shape'
+        else:
+            media.update({'headerCharacters': len(raw), 'headerSHA256': sha(raw.encode('utf-8', errors='surrogatepass')),
+                          'parametersPresent': ';' in raw, 'state': 'unsupported-shape'})
+            token = raw.split(';', 1)[0].strip().lower()
+            if (1 <= len(token) <= 128 and re.fullmatch(r'[a-z0-9][a-z0-9.+_-]*/[a-z0-9][a-z0-9.+_-]*', token)
+                    and not any(ord(char) < 32 or ord(char) == 127 for char in raw)):
+                media.update({'state': 'token', 'mimeToken': token})
+    status = response.status if type(response.status) is int and 100 <= response.status <= 599 else None
+    return {'status': status, 'contentType': media}
+
+
+def fetch(url, observations, http_observation=None):
     if url != URL:
         fail('URL_UNREVIEWED')
     request = urllib.request.Request(url, headers={'User-Agent': 'CrystalDeveloper-LASP-metadata-review/1', 'Accept-Encoding': 'identity'})
@@ -100,6 +119,8 @@ def fetch(url, observations):
     except urllib.error.HTTPError as error:
         response = error
     with response:
+        if http_observation is not None:
+            http_observation.update(response_metadata(response))
         if response.status in (301, 302, 303, 307, 308):
             location = response.headers.get('Location', '')
             if len(location) > 2048 or any(ord(c) < 32 or ord(c) == 127 for c in location):
@@ -324,7 +345,8 @@ def inspect_header(raw):
 def main():
     report = {'schema': 1, 'task': 'LASP-AM0-metadata-only-source-proposal', 'state': 'proposed', 'complete': False,
               'mode': 'metadata-only', 'adopted': False, 'scientificInference': False, 'numericPayloadDecoded': False,
-              'temporaryFilesCreated': 0, 'temporarySourceRemoved': True, 'rawPayloadPersistence': 'none-memory-only', 'redirects': []}
+              'temporaryFilesCreated': 0, 'temporarySourceRemoved': True, 'rawPayloadPersistence': 'none-memory-only',
+              'redirects': [], 'httpResponse': {}}
     stage, raw = 'hosted-policy', None
     try:
         if len(sys.argv) != 1:
@@ -340,8 +362,9 @@ def main():
                 fail('RUN_IDENTITY')
             report[key] = value
         stage = 'source-policy'; policy = load_policy(); report['policySHA256'] = sha((ROOT / FILES[0]).read_bytes())
-        report['scope'] = policy['scope']; report['datasetVersion'] = policy['version']; report['licenseURL'] = policy['licenseURL']
-        stage = 'official-AM0-asset'; raw = fetch(URL, report['redirects'])
+        report['scope'] = policy['scope']; report['datasetVersion'] = policy['datasetVersion']
+        report['assetVersion'] = policy['version']; report['licenseURL'] = policy['licenseURL']
+        stage = 'official-AM0-asset'; raw = fetch(URL, report['redirects'], report['httpResponse'])
         report['source'] = {'url': URL, 'bytes': len(raw), 'sha256': sha(raw), 'magicHex': raw[:8].hex(), 'observedFormat': format_of(raw)}
         report['retrievedAt'] = datetime.datetime.now(datetime.timezone.utc).isoformat()
         stage = 'classic-header-only'; parser = Header(io.BytesIO(raw), len(raw))

@@ -98,6 +98,7 @@ class Tests(unittest.TestCase):
         self.assertFalse(policy['adopted']); self.assertFalse(policy['scientificInference'])
         self.assertEqual(policy['reviewedRedirects'], []); self.assertEqual(policy['publisherLicense'], 'CC-BY-4.0')
         self.assertNotIn('nlr.gov', policy['url']); self.assertIn('not-AM1.5G', policy['scope'])
+        self.assertEqual(policy['datasetVersion'], 2); self.assertEqual(policy['version'], 'c2022-11-30')
 
     def test_duplicate_policy_keys_reject(self):
         self.rejected('DUPLICATE_POLICY_KEY', lambda: json.loads('{"a":1,"a":2}', object_pairs_hook=M.unique))
@@ -291,11 +292,52 @@ class Tests(unittest.TestCase):
 
     def test_exact_transport_URL_and_bounded_success(self):
         response = Response(b'CDF\x01test')
+        http = {}
         with patch.object(M, 'opener') as factory:
             factory.return_value.open.return_value = response
-            self.assertEqual(M.fetch(M.URL, []), b'CDF\x01test')
+            self.assertEqual(M.fetch(M.URL, [], http), b'CDF\x01test')
             self.assertEqual(factory.return_value.open.call_args.kwargs['timeout'], 30)
+        self.assertEqual(http['status'], 200)
+        self.assertEqual(http['contentType']['mimeToken'], 'application/x-netcdf')
         self.rejected('URL_UNREVIEWED', lambda: M.fetch('https://outside.invalid/a.nc', []))
+
+    def test_unaccepted_MIME_is_observed_before_rejection_without_parameters_or_body(self):
+        response = Response(b'PRIVATE BODY', media='Text/Plain; note=PRIVATE_PARAMETER')
+        http, redirects = {}, []
+        with patch.object(M, 'opener') as factory:
+            factory.return_value.open.return_value = response
+            self.rejected('HTTP_CONTENT_TYPE', lambda: M.fetch(M.URL, redirects, http))
+        self.assertEqual(response.reads, 0); self.assertEqual(redirects, [])
+        self.assertEqual(http['status'], 200)
+        self.assertEqual(http['contentType']['mimeToken'], 'text/plain')
+        self.assertTrue(http['contentType']['parametersPresent'])
+        self.assertEqual(http['contentType']['headerSHA256'], M.sha(b'Text/Plain; note=PRIVATE_PARAMETER'))
+        self.assertNotIn('PRIVATE', json.dumps(http))
+
+    def test_MIME_shape_diagnostics_do_not_emit_malformed_or_oversized_header_text(self):
+        for header in ['PRIVATE SOURCE PROSE', 'text/plain\nPRIVATE', 'text/' + 'x' * 125, 'text/print(123)']:
+            response = Response(b'PRIVATE BODY', media=header)
+            result = M.response_metadata(response)['contentType']
+            self.assertEqual(result['state'], 'unsupported-shape')
+            self.assertNotIn('mimeToken', result)
+            self.assertEqual(result['headerCharacters'], len(header))
+            self.assertEqual(result['headerSHA256'], M.sha(header.encode()))
+            self.assertNotIn(header, json.dumps(result))
+
+    def test_missing_and_multiple_MIME_headers_remain_distinguishable_metadata(self):
+        response = Response(b'PRIVATE BODY'); del response.headers['Content-Type']
+        http = {}
+        with patch.object(M, 'opener') as factory:
+            factory.return_value.open.return_value = response
+            self.rejected('HTTP_CONTENT_TYPE', lambda: M.fetch(M.URL, [], http))
+        self.assertEqual(response.reads, 0)
+        self.assertEqual(http['contentType'], {'headerCount': 0, 'state': 'missing'})
+        response.headers['Content-Type'] = 'text/plain'
+        response.headers['Content-Type'] = 'text/html; note=PRIVATE'
+        result = M.response_metadata(response)
+        self.assertEqual(result['contentType']['headerCount'], 2)
+        self.assertEqual(result['contentType']['mimeToken'], 'text/plain')
+        self.assertNotIn('PRIVATE', json.dumps(result))
 
     def test_redirect_is_metadata_only_no_follow_no_query_leak(self):
         response = Response(b'', status=302, location='https://outside.invalid/asset.nc?secret=PRIVATE')
