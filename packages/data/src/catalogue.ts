@@ -13,6 +13,7 @@ import type { FinancialArithmetic } from '../../economics/src/decimal.ts';
 import { reviewSolidStateRecipe, type SolidStateProjection, type SolidStateReview } from '../../../recipe-pipeline/semantic-review.ts';
 import { buildLiteratureDataset, readLiteratureReference, type NativeLiteratureReference, type AdoptedLiteraturePin } from './literature-reference.ts';
 import adoptedLiteraturePin from '../../../literature-pipeline/adopted-pin.json' with { type: 'json' };
+import { readReferenceExtensionIndex, referenceExtensionSourceId, resolveReferenceExtension, type ReferenceAuditAdapters, type ResolvedReferenceExtension } from './reference-extension.ts';
 
 export class CatalogueError extends Error {
   readonly code: 'VALIDATION_FAILED' | 'COVERAGE_UNAVAILABLE' | 'DATA_CORRUPT' | 'RESOURCE_LIMIT' | 'CANCELLED' | 'NOT_FOUND' | 'UNSUPPORTED_CAPABILITY';
@@ -29,6 +30,8 @@ export interface CatalogueServices extends Omit<PackServices, 'validateRecord'> 
   readonly yieldControl: () => Promise<void>;
   readonly createArithmetic: () => RationalArithmetic;
   readonly createMoney?: () => FinancialArithmetic;
+  /** Native reviewed adapters, required only by a source-reference-extension index. */
+  readonly referenceAudit?: ReferenceAuditAdapters;
 }
 export interface NativeRecipeStudy {
   readonly id: string; readonly specimenId: string; readonly phaseId: string; readonly recipeId: string;
@@ -59,7 +62,8 @@ export interface CatalogueTables {
   readonly properties: ReadonlyMap<string, PropertyRecord>;
   readonly recipes: ReadonlyMap<string, NativeRecipeRecord>; readonly index: ReadonlyMap<string, NativeCatalogueIndex>;
 }
-export interface CatalogueSnapshot { readonly hash: string; readonly manifest: PackManifest; readonly coverage: CatalogueCoverage; readonly tables: CatalogueTables }
+export interface CatalogueSnapshot { readonly hash: string; readonly manifest: PackManifest; readonly coverage: CatalogueCoverage; readonly tables: CatalogueTables;
+  readonly referenceExtension?: ResolvedReferenceExtension }
 const states = new WeakMap<NativeCatalogue, CatalogueSnapshot>();
 const registries = new WeakMap<CatalogueRegistry, { pointers: Map<CatalogueAlias, PackPointer>; services: CatalogueServices; validators: CatalogueValidators }>();
 const aliases = { 'tutorial-solid-state@1': { id: 'crystal:synthetic:curated-v1', content: 'synthetic' }, 'jarvis-curated@1': { id: 'crystal:real:curated-v1', content: 'real' } } as const;
@@ -138,6 +142,7 @@ function readIndex(raw: unknown, content: 'real' | 'synthetic'): NativeCatalogue
   inspectJson(raw, { maxBytes: 2 * 1024 * 1024, maxNodes: 200000, maxArrayLength: 20000 });
   const record = raw as Record<string, unknown>;
   if (record.schema !== 1 || record.content !== content || typeof record.id !== 'string') fail('DATA_CORRUPT', 'Known immutable index metadata required');
+  if (record.kind === 'source-reference-extension' && content === 'real') return readReferenceExtensionIndex(raw);
   if (record.kind === 'curated-coverage' && content === 'real') {
     exactKeys(raw, ['id', 'kind', 'content', 'schema', 'selection', 'records', 'recipeLinks', 'limitations']);
     if (!Array.isArray(record.recipeLinks) || record.recipeLinks.length > 28 || !Array.isArray(record.records) || record.records.length > 28 || !Array.isArray(record.selection) || record.selection.length !== 14) fail('DATA_CORRUPT', 'Bounded real coverage index required');
@@ -190,6 +195,7 @@ export class NativeCatalogue {
       recipes: new Map<string, NativeRecipeRecord>(), index: new Map<string, NativeCatalogueIndex>() };
     let recordCount = 0, bytes = 0, status: CatalogueCoverage['state'] = 'complete-needed-kinds';
     let approvedSources: PackManifest['sources'] = [];
+    let referenceExtension: ResolvedReferenceExtension | undefined;
     const visited: string[] = [], missing: { id: string; reason: string }[] = [];
     const stop = () => options.signal?.aborted ? 'cancelled' : native.services.now() - start > budget.maxMilliseconds ? 'limited' : null;
     const loader = new PackLoader({ ...native.services, validateRecord(kind, record, content, sourceIds) {
@@ -200,6 +206,10 @@ export class NativeCatalogue {
         const normalized = kind === 'recipes' ? readRecipe(record, content, native.validators, native.services) : readIndex(record, content);
         if (Object.values(tables).some(table => table.has(normalized.id))) fail('DATA_CORRUPT', 'Duplicate catalogue metadata identity');
         if (kind === 'recipes') tables.recipes.set(normalized.id, normalized as NativeRecipeRecord); else tables.index.set(normalized.id, normalized as NativeCatalogueIndex);
+        if (kind === 'index' && normalized.kind === 'source-reference-extension') {
+          if (![referenceExtensionSourceId, adoptedLiteraturePin.id].every(id => sourceIds.includes(id) && approvedSources.some(source => source.id === id)))
+            fail('DATA_CORRUPT', 'Reference index must declare both its historical-property and HP literature source dependencies');
+        }
         if (kind === 'recipes' && (normalized as NativeRecipeRecord).kind === 'source-recipe-metadata') {
           for (const source of ((normalized as Extract<NativeRecipeRecord, { kind: 'source-recipe-metadata' }>).source.review.provenance.sources)) {
             const approved = approvedSources.find(item => item.id === source.id);
@@ -306,6 +316,25 @@ export class NativeCatalogue {
           if (!recipe || recipe.kind !== 'source-recipe-metadata' || canonicalPackJson(recipe.source.links.compositionIds) !== canonicalPackJson(link.compositionIds)) fail('DATA_CORRUPT', 'Index recipe link differs from re-reviewed metadata');
         }
       }
+      const extensions = [...tables.index.values()].filter(index => index.kind === 'source-reference-extension');
+      if (extensions.length > 1) fail('DATA_CORRUPT', 'One exact source reference extension index is supported');
+      if (manifest.sources.some(source => source.id === referenceExtensionSourceId) && extensions.length !== 1)
+        fail('DATA_CORRUPT', 'Historical source declaration requires its complete reviewed reference index');
+      if (extensions.length) {
+        const stopped = stop();
+        if (stopped) status = stopped;
+        else {
+          const referenceAudit = native.services.referenceAudit;
+          if (!referenceAudit) fail('UNSUPPORTED_CAPABILITY', 'Source reference audit requires reviewed native financial adapters');
+          const resolved = await resolveReferenceExtension(extensions[0], tables, {
+            contracts: native.validators, createArithmetic: native.services.createArithmetic,
+            hashText: native.services.hashText, referenceAudit,
+          });
+          const afterAudit = stop();
+          if (afterAudit) status = afterAudit;
+          else referenceExtension = resolved;
+        }
+      }
     }
     const hash = await native.services.hashText(canonicalPackJson({ id: manifest.id, version: manifest.version, manifestSHA256: pointer.manifestSHA256 }));
     if (!/^[a-f0-9]{64}$/.test(hash)) fail('DATA_CORRUPT', 'Catalogue hash provider failed');
@@ -316,11 +345,14 @@ export class NativeCatalogue {
       records: recordCount, bytes, scope: 'named-finite-pack', limitations: ['Only this named finite immutable snapshot; no universal material coverage.', 'Cooperative yielding is not Worker CPU isolation.'] });
     const readonlyTables: CatalogueTables = { compositions: readonlyTable(tables.compositions), phases: readonlyTable(tables.phases),
       structures: readonlyTable(tables.structures), specimens: readonlyTable(tables.specimens), properties: readonlyTable(tables.properties), recipes: readonlyTable(tables.recipes), index: readonlyTable(tables.index) };
-    return new NativeCatalogue(Object.freeze({ hash, manifest, coverage, tables: Object.freeze(readonlyTables) }));
+    return new NativeCatalogue(Object.freeze({ hash, manifest, coverage, tables: Object.freeze(readonlyTables),
+      ...(status === 'complete-needed-kinds' && referenceExtension ? { referenceExtension } : {}) }));
   }
-  describe(): Readonly<{ hash: string; manifest: PackManifest; coverage: CatalogueCoverage; literatureReferences?: readonly JsonRecord[] }> {
+  describe(): Readonly<{ hash: string; manifest: PackManifest; coverage: CatalogueCoverage; literatureReferences?: readonly JsonRecord[];
+    propertyReferences?: readonly JsonRecord[]; planningReferenceAudits?: readonly JsonRecord[] }> {
     const data = catalogueSnapshot(this), references = data.coverage.state === 'complete-needed-kinds' ? this.referenceStudies().map(value => value.summary) : [];
-    return copied({ hash: data.hash, manifest: data.manifest, coverage: data.coverage, ...(references.length ? { literatureReferences: references } : {}) });
+    return copied({ hash: data.hash, manifest: data.manifest, coverage: data.coverage, ...(references.length ? { literatureReferences: references } : {}),
+      ...(data.coverage.state === 'complete-needed-kinds' && data.referenceExtension ? data.referenceExtension : {}) });
   }
   /** Read-only references remain separate from executable studies and producers. */
   referenceStudies(): readonly NativeLiteratureReference[] {
