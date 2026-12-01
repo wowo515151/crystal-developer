@@ -60,29 +60,42 @@ export function differenceMetadata(left, right) {
  * Studies must come from recipe shards already verified against the bound
  * publication manifest and inventory. No expected/observed oracle is used.
  */
-export function verifyReferenceRouteInput({ descriptor, saved, studies, referenceSHA256 }) {
+export function verifyReferenceRouteInput({ descriptor, saved, studies, referenceSHA256, onCheckpoint = () => {} }) {
+  onCheckpoint('source-binding');
   assert.equal(referenceSHA256, 'b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1');
   assert.equal(saved.source.hash, referenceSHA256);
   assert.equal(descriptor.kind, 'routes');
   const route = descriptor.route, graph = descriptor.graph, coverage = saved.manifest.coverage;
+  onCheckpoint('coverage-counts', { studies: studies.length, catalogues: coverage.catalogues.length, scenarios: coverage.scenarios.length });
   assert.ok(Array.isArray(studies) && studies.length > 0 && studies.length <= 16);
   assert.equal(coverage.catalogues.length, 1); assert.equal(coverage.scenarios.length, 1);
   const catalogue = coverage.catalogues[0], scenario = coverage.scenarios[0];
+  onCheckpoint('catalogue-scenario-binding');
   assert.equal(catalogue.coverage.alias, 'tutorial-solid-state@1');
   assert.equal(scenario.name, 'baseline');
   assert.deepEqual(scenario.inputPath, ['costScenarios', 'baseline']);
   const materials = coverage.collections.filter(ref => ref.rowType === 'material');
+  onCheckpoint('material-handles', { materialCollections: materials.length, counts: materials.map(ref => ref.count) });
   // searchMaterials issues matches then unknown; the unchanged literal does
   // one material search and plans from its two matches, never its unknowns.
-  assert.equal(materials.length, 2); assert.equal(materials[0].count, 2); assert.equal(materials[1].count, 0);
+  assert.equal(materials.length, 2); assert.equal(materials[0].count, 2);
+  // The unknown subjects are not plan inputs. Retain their actual native count
+  // (and compare their entire ref in the saved manifest), rather than confuse
+  // material-search unknowns with the separately computed ranking unknowns.
+  assert.ok(Number.isSafeInteger(materials[1].count) && materials[1].count >= 0 && materials[1].count <= 100);
+  onCheckpoint('run-handle-binding');
   for (const ref of [catalogue.ref, scenario.ref, ...materials]) assert.equal(ref.runId, saved.runId);
   assert.equal(new Set([catalogue.ref.id, scenario.ref.id, ...materials.map(ref => ref.id)]).size, 4);
+  onCheckpoint('route-catalogue-scenario-hashes');
   assert.equal(route.catalogHash, catalogue.ref.hash); assert.equal(route.scenarioHash, scenario.ref.hash);
   const selected = studies.filter(study => study.specimenId === route.specimenId && study.phaseId === route.phaseId
     && study.binding.outputSpecimenId === route.specimenId);
+  onCheckpoint('study-binding', { matchingStudies: selected.length });
   assert.equal(selected.length, 1);
   const study = selected[0];
+  onCheckpoint('operation-shape', { operations: graph.operations.length });
   assert.ok(Array.isArray(graph.operations) && graph.operations.length === 1);
+  onCheckpoint('processing-history');
   assert.deepEqual(graph.operations.map(operation => operation.recipe.id), study.binding.processingHistoryIds);
   assert.equal(study.recipeId, study.binding.processingHistoryIds[0]);
   const links = graph.operations.map(operation => {
@@ -90,11 +103,14 @@ export function verifyReferenceRouteInput({ descriptor, saved, studies, referenc
       && canonical(producer.recipe) === canonical(operation.recipe) && canonical(producer.reaction) === canonical(operation.reaction));
     const priced = study.costFlow.operations.filter(candidate => canonical(candidate.recipe) === canonical(operation.recipe)
       && canonical(candidate.reaction) === canonical(operation.reaction));
+    onCheckpoint('producer-cost-candidates', { matchingProducers: producers.length, matchingCostOperations: priced.length });
     assert.equal(producers.length, 1); assert.equal(priced.length, 1);
+    onCheckpoint('operation-identity-allowlist');
     assert.equal(operation.id, priced[0].id); assert.equal(operation.id, study.binding.stableCostOperationId);
     assert.ok(study.binding.allowedProducerIds.includes(producers[0].id));
     return { operationId: operation.id, producerId: producers[0].id };
   });
+  onCheckpoint('selected-producers');
   assert.deepEqual(route.producerIds, links.map(link => link.producerId));
   const preimage = {
     inputSnapshot: saved.input.hash,
@@ -109,8 +125,11 @@ export function verifyReferenceRouteInput({ descriptor, saved, studies, referenc
     links,
   };
   const actualHash = sha256(canonical(preimage));
+  onCheckpoint('exact-preimage-hash', { reconstructedSHA256: actualHash,
+    nativeSHA256: hash.test(route.inputHash) ? route.inputHash : null });
   assert.equal(actualHash, route.inputHash);
-  return { preimage, actualHash, studyId: study.id };
+  return { preimage, actualHash, studyId: study.id,
+    materialCounts: { matches: materials[0].count, unknown: materials[1].count } };
 }
 
 /** Only fresh native evaluation/route/cost identities change between independent runs. */

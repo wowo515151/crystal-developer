@@ -105,7 +105,7 @@ function referenceRouteCase(suffix = 'a') {
   const catalog = { id: 'catalog:' + suffix, runId, version: '1', hash: digest };
   const scenario = { id: 'scenario:' + suffix, runId, version: '1', hash: 'c'.repeat(64), currency: 'CAD', productSpecId: 'product:hand' };
   const matches = { id: 'collection:matches:' + suffix, runId, rowType: 'material', count: 2 };
-  const unknown = { id: 'collection:unknown:' + suffix, runId, rowType: 'material', count: 0 };
+  const unknown = { id: 'collection:unknown:' + suffix, runId, rowType: 'material', count: 4 };
   const recipe = { id: 'recipe:hand', steps: [{ id: 'step:hand', activeLaborSeconds: { status: 'known', value: 2 } }] };
   const graph = { id: 'flow:hand', operations: [{ id: 'operation:hand', recipe }], targets: [{ id: 'target:hand', accepted: '1' }] };
   const context = { equipment: { status: 'known', value: [{ classId: 'equipment:hand' }] }, molarMasses: [{ id: 'mass:hand', value: '0.1', unit: 'kg/mol' }] };
@@ -131,13 +131,21 @@ function referenceRouteCase(suffix = 'a') {
 
 test('run-bound route hash verifies the complete actual preimage before semantic comparison', () => {
   const a = referenceRouteCase('a'), b = referenceRouteCase('b');
-  const first = verifyReferenceRouteInput(a), second = verifyReferenceRouteInput(b);
+  const checkpoints = [];
+  const first = verifyReferenceRouteInput({ ...a, onCheckpoint: (name, metadata) => checkpoints.push({ name, metadata }) });
+  const second = verifyReferenceRouteInput(b);
   assert.deepEqual(first.preimage, a.expected); assert.deepEqual(second.preimage, b.expected);
   assert.equal(first.actualHash, a.descriptor.route.inputHash);
   assert.notEqual(first.actualHash, second.actualHash);
   assert.deepEqual(first.preimage.context, second.preimage.context);
   assert.deepEqual(first.preimage.source, second.preimage.source);
   assert.deepEqual(first.preimage.links, second.preimage.links);
+  assert.deepEqual(first.materialCounts, { matches: 2, unknown: 4 });
+  assert.deepEqual(first.preimage.request.targets, a.saved.manifest.coverage.collections[0]);
+  assert.equal(first.preimage.request.targets.count, 2);
+  assert.equal(checkpoints.at(-1).name, 'exact-preimage-hash');
+  assert.equal(checkpoints.at(-1).metadata.nativeSHA256, first.actualHash);
+  assert.equal(JSON.stringify(checkpoints).includes('equipment:hand'), false);
 });
 
 test('route proof rejects forged raw hash, changed physical inputs, foreign handles and ambiguous source links', () => {
@@ -148,6 +156,9 @@ test('route proof rejects forged raw hash, changed physical inputs, foreign hand
     value => { value.studies[0].context.molarMasses[0].value = '0.2'; },
     value => { value.saved.manifest.coverage.catalogues[0].ref.runId = 'run:foreign'; },
     value => { value.saved.manifest.coverage.collections[0].id = 'collection:tampered'; },
+    value => { value.saved.manifest.coverage.collections[1].count = -1; },
+    value => { value.saved.manifest.coverage.collections[1].count = 0.5; },
+    value => { value.saved.manifest.coverage.collections[1].count = 101; },
     value => { value.saved.manifest.coverage.collections.push({ ...value.saved.manifest.coverage.collections[0] }); },
     value => { value.studies[0].catalogue.producers.push({ ...value.studies[0].catalogue.producers[0] }); },
     value => { value.studies[0].binding.allowedProducerIds = ['producer:other']; },

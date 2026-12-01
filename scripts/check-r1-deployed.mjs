@@ -281,7 +281,14 @@ function scientificViews(result, saved, { studies, referenceSHA256, label }) {
     }
     if (descriptor.kind === 'routes') {
       checkpoint('route-preimage-' + label);
-      const proof = verifyReferenceRouteInput({ descriptor, saved, studies, referenceSHA256 });
+      const proof = verifyReferenceRouteInput({ descriptor, saved, studies, referenceSHA256,
+        onCheckpoint(step, metadata = {}) {
+          report.routePreimageChecks ??= [];
+          assert.ok(report.routePreimageChecks.length < 64);
+          report.routePreimageChecks.push({ mode: label, checkpoint: step, ...metadata });
+          checkpoint('route-preimage-' + label + '-' + step);
+        },
+      });
       const preimage = manifestNormalizer(saved)(proof.preimage);
       const normalizedHash = sha256(canonical(preimage));
       // This comparison receipt is created only after verifying the exact raw
@@ -291,7 +298,9 @@ function scientificViews(result, saved, { studies, referenceSHA256, label }) {
       report.routeInputBindings ??= [];
       assert.ok(report.routeInputBindings.length < 4);
       report.routeInputBindings.push({ mode: label, actualInputHash: proof.actualHash,
-        normalizedPreimageSHA256: normalizedHash, studyId: proof.studyId });
+        normalizedPreimageSHA256: normalizedHash, studyId: proof.studyId,
+        materialSearch: { ...proof.materialCounts, scope: 'saved-native-query-references',
+          catalogueManifestSHA256: saved.manifest.coverage.catalogues[0].manifestSHA256 } });
     }
     return projection;
   });
