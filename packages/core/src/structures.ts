@@ -52,22 +52,22 @@ export class StructureError extends Error {
   readonly diagnostics: readonly Immutable<Diagnostic>[];
   constructor(code: StructureError['code'], message: string, path = '') {
     super(message); this.name = 'StructureError'; this.code = code;
-    this.diagnostics = freeze([{ code, severity: 'error', message, path, evidenceIds: [] }]);
+    this.diagnostics = freeze<Diagnostic[]>([{ code, severity: 'error', message, path, evidenceIds: [] }]);
   }
 }
 function fail(message: string, path = '', code: StructureError['code'] = 'VALIDATION_FAILED'): never { throw new StructureError(code, message, path); }
-function freeze<T>(value: T): Immutable<T> {
+function freeze<T>(value: T): T {
   const pending: unknown[] = [value];
   while (pending.length) {
     const next = pending.pop();
     if (next && typeof next === 'object' && !Object.isFrozen(next)) { pending.push(...Object.values(next)); Object.freeze(next); }
   }
-  return value as Immutable<T>;
+  return value;
 }
 function wire(value: unknown): void {
   inspectJson(value, { maxBytes: structureProfile.maxWireBytes, maxDepth: 64, maxNodes: structureProfile.maxWireNodes, maxArrayLength: structureProfile.maxSites });
 }
-function copy<T>(value: T): Immutable<T> { return freeze(JSON.parse(JSON.stringify(value)) as T); }
+function copy<T>(value: T): Immutable<T> { return freeze(JSON.parse(JSON.stringify(value)) as Immutable<T>); }
 function identifier(value: unknown, path: string): asserts value is string {
   if (typeof value !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,159}$/.test(value)) fail('Expected a stable identifier.', path);
 }
@@ -141,7 +141,7 @@ export function validateStructure(value: unknown, contracts: StructureContracts)
     vector(site.fractional, structureProfile.maxFractionalMagnitude, 'sites.' + index + '.fractional');
     fractionalToCartesian(structure.lattice, site.fractional);
     unique(site.species.map(item => item.element), 'sites.' + index + '.species');
-    const total = site.species.reduce((sum, item) => sum + item.occupancy, 0);
+    let total = 0; for (const item of site.species) total += item.occupancy;
     if (!(total > 0) || total > 1 + structureProfile.occupancySumTolerance) fail('Site occupancies must total more than zero and at most one within the declared tolerance.', 'sites.' + index + '.species');
     if (site.species.length !== 1 || site.species[0].occupancy !== 1) disordered++;
   }
@@ -185,25 +185,25 @@ function historyOf(value: unknown, structure: Immutable<Structure>): readonly Su
   if (Object.keys(wrapper).sort().join(',') !== 'diagnostics,geometryStatus,history,structure' || wrapper.geometryStatus !== 'generated-unrelaxed' || !Array.isArray(wrapper.diagnostics) || !Array.isArray(wrapper.history) || wrapper.history.length < 1 || wrapper.history.length > structureProfile.maxHistory)
     fail('Invalid explicit structure-history wrapper.', 'history');
   let imageCount = 0; const identities = new Set<string>();
-  for (const [index, step] of wrapper.history.entries()) {
+  for (const [index, step] of (wrapper.history as readonly SupercellStep[]).entries()) {
     if (!step || Object.keys(step).sort().join(',') !== 'kind,parentStructureId,parentSymmetry,repeat,siteImages,structureId' || step.kind !== 'diagonal-supercell' || !step.parentSymmetry || typeof step.parentSymmetry !== 'object' || Array.isArray(step.parentSymmetry)) fail('Unknown structural transformation.', 'history');
     identifier(step.parentStructureId, 'history'); identifier(step.structureId, 'history'); const repeat = repeats(step.repeat);
     if (step.parentStructureId === step.structureId || identities.has(step.structureId) || (index > 0 && wrapper.history[index - 1].structureId !== step.parentStructureId)) fail('Transformation identity chain is cyclic or inconsistent.', 'history');
     identities.add(step.parentStructureId); identities.add(step.structureId);
     if (!Array.isArray(step.siteImages) || !step.siteImages.length || step.siteImages.length > structureProfile.maxSites) fail('Invalid site-image lineage.', 'history');
     imageCount += step.siteImages.length;
-    const earlier = index > 0 ? new Set(wrapper.history[index - 1].siteImages.map(image => image.siteId)) : undefined;
+    const earlier = index > 0 ? new Set(wrapper.history[index - 1].siteImages.map((image: SupercellSiteImage) => image.siteId)) : undefined;
     for (const image of step.siteImages) {
       if (!image || Object.keys(image).sort().join(',') !== 'parentSiteId,siteId,translation') fail('Invalid site-image lineage.', 'history');
       identifier(image.parentSiteId, 'history.siteImages'); const translation = vector(image.translation, structureProfile.maxRepeat, 'history.translation');
       if (translation.some((coordinate, axis) => !Number.isSafeInteger(coordinate) || coordinate < 0 || coordinate >= repeat[axis]) || (earlier && !earlier.has(image.parentSiteId))) fail('Invalid parent site or image translation.', 'history');
     }
-    unique(step.siteImages.map(image => image.siteId), 'history.siteImages');
+    unique(step.siteImages.map((image: SupercellSiteImage) => image.siteId), 'history.siteImages');
   }
   if (imageCount > structureProfile.maxLineageImages) fail('Transformation history exceeds the supported image count.', 'history', 'RESOURCE_LIMIT');
   const last = wrapper.history.at(-1)!;
   const currentIds = new Set(structure.sites.map(site => site.id));
-  if (last.structureId !== structure.id || last.siteImages.length !== structure.sites.length || last.siteImages.some(image => !currentIds.has(image.siteId))) fail('History does not describe the current structure.', 'history');
+  if (last.structureId !== structure.id || last.siteImages.length !== structure.sites.length || last.siteImages.some((image: SupercellSiteImage) => !currentIds.has(image.siteId))) fail('History does not describe the current structure.', 'history');
   return wrapper.history;
 }
 
@@ -212,7 +212,7 @@ export function diagonalSupercell(parent: Structure | DerivedStructure | Immutab
   wire(parent); wire(options); inspectJson(repeatInput, { maxBytes: 512, maxDepth: 4, maxNodes: 32, maxArrayLength: 3 });
   const wrapped = parent && typeof parent === 'object' && 'structure' in parent;
   const inspected = validateStructure(wrapped ? parent.structure : parent, contracts), source = inspected.structure;
-  const history = copy(historyOf(parent, source)), repeat = repeats(repeatInput);
+  const history = JSON.parse(JSON.stringify(historyOf(parent, source))) as readonly SupercellStep[], repeat = repeats(repeatInput);
   identifier(options.id, 'id');
   if (options.id === source.id || options.id === source.phaseId || history.some(step => step.parentStructureId === options.id || step.structureId === options.id)) fail('Generated structure requires a new identity.', 'id');
   if (Object.keys(options).some(key => key !== 'id' && key !== 'siteIdPrefix')) fail('Unknown supercell option.');
@@ -232,11 +232,13 @@ export function diagonalSupercell(parent: Structure | DerivedStructure | Immutab
     for (const site of source.sites) {
       const id = prefix + ':s' + sites.length.toString(36);
       sites.push({ id, fractional: site.fractional.map((value, axis) => (value + translation[axis]) / repeat[axis]) as Vec3,
-        species: site.species.map(value => ({ element: value.element, occupancy: value.occupancy })) });
+        // Source was schema-validated: JSON cloning preserves its bounded 1..8 species tuple exactly.
+        species: JSON.parse(JSON.stringify(site.species)) as Site['species'] });
       images.push({ siteId: id, parentSiteId: site.id, translation });
     }
   }
-  const transformed: Structure = { id: options.id, kind: 'structure', phaseId: source.phaseId, lattice, sites,
+  if (!sites.length) fail('Generated structure must retain at least one site.', 'sites');
+  const transformed: Structure = { id: options.id, kind: 'structure', phaseId: source.phaseId, lattice, sites: [sites[0], ...sites.slice(1)],
     periodic: [...source.periodic] as Structure['periodic'], symmetry: {},
     provenance: { ...JSON.parse(JSON.stringify(source.provenance)), origin: 'heuristic', extraction: 'derived', review: 'validated_schema',
       methodId: 'structure:diagonal-supercell', methodVersion: '1.0.0', inputIds: [source.id],

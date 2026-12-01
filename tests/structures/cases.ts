@@ -98,13 +98,13 @@ export function runStructureChecks(contracts: StructureContracts, onCheck: (name
   });
   test('occupancy-tolerance-is-declared-without-rounding', () => {
     const value = structureFixture(); value.sites[0].species = [{ element: 'Si', occupancy: 0.5 }, { element: 'Ge', occupancy: 0.5 + 1e-13 }];
-    const result = validateStructure(value, contracts); equal(result.structure.sites[0].species[1].occupancy, 0.5 + 1e-13, 'Tolerance silently normalized'); equal(result.ordered, false, 'Tolerance claimed ordered');
+    const result = validateStructure(value, contracts); const retained = result.structure.sites[0].species[1]; check(retained, 'Second species discarded'); equal(retained.occupancy, 0.5 + 1e-13, 'Tolerance silently normalized'); equal(result.ordered, false, 'Tolerance claimed ordered');
     value.sites[0].species[1].occupancy = 0.5 + 1e-9; rejected(() => validateStructure(value, contracts), 'VALIDATION_FAILED');
   });
   test('phase-and-specimen-fields-remain-distinct-and-preserved', () => {
     const phase = validatePhase(phaseFixture(), contracts), specimen = specimenFixture(), frozen = validateSpecimen(specimen, contracts);
     equal(frozen.conditions, specimen.conditions, 'Conditions changed'); equal(frozen.processingHistoryIds, specimen.processingHistoryIds, 'Processing history changed');
-    check(Object.isFrozen(frozen.conditions), 'Specimen conditions not frozen'); check(phase.id !== frozen.id && phase.kind !== frozen.kind, 'Phase/specimen collapsed');
+    check(Object.isFrozen(frozen.conditions), 'Specimen conditions not frozen'); check(phase.id !== frozen.id, 'Phase/specimen identities collapsed'); equal(phase.kind, 'phase', 'Phase kind changed'); equal(frozen.kind, 'specimen', 'Specimen kind changed');
     rejected(() => validatePhase({ ...phaseFixture(), id: 'composition:silica' }, contracts), 'VALIDATION_FAILED');
     rejected(() => validateSpecimen({ ...specimenFixture(), id: 'phase:alpha' }, contracts), 'VALIDATION_FAILED');
   });
@@ -127,7 +127,7 @@ export function runStructureChecks(contracts: StructureContracts, onCheck: (name
   test('supercell-counts-volume-occupancy-and-hand-image-oracle', () => {
     const parent = structureFixture(), result = diagonalSupercell(parent, oracle.supercell.repeats as Vec3, { id: 'structure:supercell' }, contracts);
     equal(result.structure.sites.length, oracle.occupancy.sixCopiesSites, 'Site count'); near(cellVolume(result.structure.lattice), rational(oracle.supercell.volume));
-    const weighted = result.structure.sites.reduce((sum, site) => sum + site.species.reduce((value, item) => value + item.occupancy, 0), 0);
+    let weighted = 0; for (const site of result.structure.sites) for (const item of site.species) weighted += item.occupancy;
     equal(weighted, rational(oracle.occupancy.sixCopiesWeightedOccupancy), 'Weighted occupancy count'); check(weighted !== result.structure.sites.length, 'Partial occupancy became full atoms');
     const image = result.history[0].siteImages.find(value => value.parentSiteId === 'site:partial' && JSON.stringify(value.translation) === JSON.stringify(oracle.supercell.imageTranslation)); check(image, 'Independent image missing');
     const site = result.structure.sites.find(value => value.id === image.siteId); check(site, 'Generated site missing');
@@ -171,7 +171,7 @@ export function runStructureChecks(contracts: StructureContracts, onCheck: (name
   });
   test('preallocation-repeat-site-and-numeric-overflow-bounds', () => {
     for (const repeat of [[33, 1, 1], [32, 32, 1], [Number.MAX_SAFE_INTEGER, 1, 1]] as Vec3[]) rejected(() => diagonalSupercell(structureFixture(), repeat, { id: 'structure:large' }, contracts), 'RESOURCE_LIMIT');
-    const many = structureFixture(); many.sites = Array.from({ length: 20 }, (_, index) => ({ ...clone(many.sites[1]), id: 'site:' + index }));
+    const many = structureFixture(); const extra = Array.from({ length: 19 }, (_, index) => ({ ...clone(many.sites[0]), id: 'site:' + index })); many.sites = [clone(many.sites[0]), ...extra];
     rejected(() => diagonalSupercell(many, [8, 8, 8], { id: 'structure:too-many' }, contracts), 'RESOURCE_LIMIT');
     const enormous = structureFixture(); enormous.lattice.vectors = [[1e6, 0, 0], [0, 1, 0], [0, 0, 1]];
     rejected(() => diagonalSupercell(enormous, [2, 1, 1], { id: 'structure:too-wide' }, contracts), 'RESOURCE_LIMIT');

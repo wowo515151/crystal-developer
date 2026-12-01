@@ -30,6 +30,7 @@ try {
     allowSyntheticDefaultImports: true, lib: ['lib.es2022.d.ts'], types: [],
   });
   report.typeErrors = ts.getPreEmitDiagnostics(program).map(item => ({ code: item.code, file: item.file?.fileName,
+    ...(item.file && item.start !== undefined ? (() => { const p = item.file.getLineAndCharacterOfPosition(item.start); return { line: p.line + 1, column: p.character + 1 }; })() : {}),
     message: ts.flattenDiagnosticMessageText(item.messageText, '\n') })); save();
   assert.deepEqual(report.typeErrors, [], 'strict structural core/fixture semantic check');
   const validators = await import(pathToFileURL(path.resolve('packages/contracts/generated/validators.mjs')).href);

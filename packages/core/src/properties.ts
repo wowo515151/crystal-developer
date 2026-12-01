@@ -6,8 +6,8 @@ export class PropertyError extends Error {
   readonly code: 'VALIDATION_FAILED' | 'RESOURCE_LIMIT' | 'UNSUPPORTED_CAPABILITY';
   constructor(code: PropertyError['code'], message: string) { super(message); this.name = 'PropertyError'; this.code = code; }
 }
-const fail = (message: string): never => { throw new PropertyError('VALIDATION_FAILED', message); };
-const unsupported = (message: string): never => { throw new PropertyError('UNSUPPORTED_CAPABILITY', message); };
+function fail(message: string): never { throw new PropertyError('VALIDATION_FAILED', message); }
+function unsupported(message: string): never { throw new PropertyError('UNSUPPORTED_CAPABILITY', message); }
 export interface Quantity { readonly value: number; readonly unit: string; readonly basis?: string }
 interface UnitDefinition { readonly dimension: string; readonly scale: number; readonly offset: number; readonly basisRequired?: boolean }
 const unit = (dimension: string, scale = 1, offset = 0, basisRequired = false): UnitDefinition => Object.freeze({ dimension, scale, offset, basisRequired });

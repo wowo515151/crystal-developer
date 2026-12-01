@@ -23,6 +23,7 @@ try {
     moduleResolution: ts.ModuleResolutionKind.Bundler, strict: true, noEmit: true, skipLibCheck: false,
     allowImportingTsExtensions: true, lib: ['lib.es2022.d.ts'], types: [] });
   report.typeDiagnostics = ts.getPreEmitDiagnostics(program).map(item => ({ code: item.code, file: item.file?.fileName,
+    ...(item.file && item.start !== undefined ? { line: item.file.getLineAndCharacterOfPosition(item.start).line + 1, column: item.file.getLineAndCharacterOfPosition(item.start).character + 1 } : {}),
     message: ts.flattenDiagnosticMessageText(item.messageText, '\n') })).slice(0, 60); save(); assert.deepEqual(report.typeDiagnostics, []);
   const validators = await import('../packages/contracts/generated/validators.mjs');
   runPropertyCases(validators, row => { report.cases.push(row); save(); });

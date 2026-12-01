@@ -48,6 +48,9 @@ jobs:
       - name: Verify condition-aware property, unit and evidence records
         if: ${{ !cancelled() && steps.contracts.outcome == 'success' }}
         run: node scripts/check-properties.mjs
+      - name: Verify reaction hyperedges and exact bounded balancing
+        if: ${{ !cancelled() && steps.contracts.outcome == 'success' }}
+        run: node scripts/check-reactions.mjs
       - name: Retain bounded synthetic JSON evidence only
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
@@ -57,5 +60,6 @@ jobs:
             composition-evidence/report.json
             structures-evidence/report.json
             properties-evidence/report.json
+            reactions-evidence/report.json
           if-no-files-found: error
           retention-days: 30
