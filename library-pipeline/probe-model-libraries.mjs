@@ -1,0 +1,586 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { execFileSync, spawnSync } from 'node:child_process';
+import {
+  copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync,
+  readdirSync, rmSync, writeFileSync
+} from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { assertNoRootExtensions } from '../scripts/bootstrap-policy.mjs';
+import { assertHostedEnvironment } from '../scripts/acquisition.mjs';
+
+const registry = 'https://registry.npmjs.org';
+const candidateFile = 'library-pipeline/model-library-candidates.json';
+const outputDirectory = 'model-library-probe';
+const outputFile = path.join(outputDirectory, 'report.json');
+const adoptedLockPath = 'library-pipeline/reviewed-package-lock.json';
+const sourceHashFiles = [
+  'library-pipeline/model-library-candidates.json',
+  'library-pipeline/probe-model-libraries.mjs',
+  'tests/library-models/probe.mjs',
+  'tests/library-models/browser-fixture.html',
+  'tests/library-models/browser-fixture.mjs',
+  'docs/model-library-probe.md',
+  '.github/workflows/model-library-probe.yml'
+];
+const dependencyHashFiles = [
+  'scripts/acquisition.mjs',
+  'scripts/bootstrap-policy.mjs',
+  'scripts/workflow-readiness.mjs',
+  'docs/verification/science-library-metadata-20261201.json',
+  'package.json',
+  'package-lock.json'
+];
+const sourceSpecControls = Object.freeze({
+  'allow-git': 'none',
+  'allow-directory': 'none',
+  'allow-file': 'none',
+  'allow-remote': 'none'
+});
+const sourceSpecPolicyDocumentation = 'https://docs.npmjs.com/cli/v11/commands/npm-install/#allow-git';
+const maxClosurePackages = 64;
+const maxMetadataBytes = 2 * 1024 * 1024;
+const maxLockBytes = 512 * 1024;
+const maxRegistryInventoryBytes = 512 * 1024;
+const maxReportBytes = 2 * 1024 * 1024;
+const maxLicenseFileBytes = 256 * 1024;
+const maxLicenseTotalBytes = 512 * 1024;
+const lifecycleHooks = ['preinstall', 'install', 'postinstall', 'prepare'];
+const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
+
+function declaredHashes() {
+  const hashFiles = files => Object.fromEntries(files.map(file => [file, sha256(readFileSync(file))]));
+  return { sourceHashes: hashFiles(sourceHashFiles), dependencyHashes: hashFiles(dependencyHashFiles) };
+}
+
+function sourceIdentity() {
+  return {
+    sourceRepository: process.env.GITHUB_REPOSITORY ?? null,
+    sourceCommit: process.env.GITHUB_SHA ?? null,
+    sourceRef: process.env.GITHUB_REF ?? null,
+    workflowRunId: process.env.GITHUB_RUN_ID ?? null,
+    workflowRunAttempt: process.env.GITHUB_RUN_ATTEMPT ?? null
+  };
+}
+
+function assertHostedToolchain() {
+  assertHostedEnvironment();
+  assert.equal(process.version, 'v24.22.3', 'pinned hosted Node version required');
+  const npm = execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['--version'], { encoding: 'utf8' }).trim();
+  assert.equal(npm, '11.19.1', 'pinned npm version required');
+  assert.equal(process.env.GITHUB_ACTIONS, 'true');
+  assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted');
+  assert.equal(process.env.RUNNER_OS, 'Linux');
+  assert.ok(process.env.RUNNER_TEMP && path.isAbsolute(process.env.RUNNER_TEMP), 'hosted temporary directory required');
+  assertNoRootExtensions(process.cwd());
+}
+
+function readCandidates() {
+  const bytes = readFileSync(candidateFile);
+  assert.ok(bytes.length < 32 * 1024, 'candidate manifest exceeds size limit');
+  const candidates = JSON.parse(bytes.toString('utf8'));
+  assert.equal(candidates.schemaVersion, 1);
+  assert.equal(candidates.metadataEvidence.registry, registry);
+  assert.deepEqual(candidates.packages.map(item => [item.name, item.version]), [
+    ['ml-random-forest', '2.1.0'],
+    ['ml-regression-multivariate-linear', '2.0.4']
+  ], 'fixed reviewed candidate identities changed');
+  const evidence = JSON.parse(readFileSync(path.join('docs', 'verification', 'science-library-metadata-20261201.json'), 'utf8'));
+  assert.equal(evidence.schemaVersion, 1);
+  assert.equal(evidence.collector?.sourceCommit, candidates.metadataEvidence.sourceCommit);
+  assert.equal(String(evidence.collector?.runId), String(candidates.metadataEvidence.collectorRunId));
+  assert.equal(evidence.observations?.state, 'metadata-observed');
+  assert.equal(evidence.observations?.policy?.registry, registry);
+  for (const candidate of candidates.packages) {
+    const observed = evidence.observations?.packages?.find(item => item.package === candidate.name);
+    assert.ok(observed && observed.state === 'metadata-observed', 'fixed candidate metadata evidence missing');
+    assert.equal(observed.version, candidate.version);
+    assert.deepEqual(observed.license, candidate.license);
+    assert.equal(observed.dist?.tarball, candidate.tarball);
+    assert.equal(observed.dist?.integrity, candidate.integrity);
+    assert.equal(observed.dist?.unpackedSize, candidate.unpackedSize);
+    assert.equal(observed.installScriptPresent, candidate.installScriptPresent);
+    assert.deepEqual(observed.dependencies?.dependencies ?? {}, candidate.dependencies);
+  }
+  return { candidates, evidence, sha256: sha256(bytes) };
+}
+
+function validatePackageName(name) {
+  assert.equal(typeof name, 'string');
+  assert.match(name, /^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+$/i, 'invalid registry package name');
+  return name;
+}
+
+function packageNameFromLocation(location) {
+  assert.equal(typeof location, 'string');
+  assert.ok(location.startsWith('node_modules/'), 'unexpected lock location');
+  assert.ok(!location.includes('\\') && !location.split('/').includes('..'), 'unsafe lock path');
+  const marker = '/node_modules/';
+  const offset = location.lastIndexOf(marker);
+  const tail = location.slice(offset >= 0 ? offset + marker.length : 'node_modules/'.length);
+  const pieces = tail.split('/');
+  const name = pieces[0].startsWith('@') ? pieces.slice(0, 2).join('/') : pieces[0];
+  validatePackageName(name);
+  return name;
+}
+
+function npmEnvironment(tempRoot) {
+  const emptyConfig = path.join(tempRoot, 'empty-user.npmrc');
+  writeFileSync(emptyConfig, '', { flag: 'wx' });
+  const emptyGlobalConfig = path.join(tempRoot, 'empty-global.npmrc');
+  writeFileSync(emptyGlobalConfig, '', { flag: 'wx' });
+  return {
+    ...process.env,
+    NPM_CONFIG_IGNORE_SCRIPTS: 'true',
+    NPM_CONFIG_AUDIT: 'false',
+    NPM_CONFIG_FUND: 'false',
+    NPM_CONFIG_REGISTRY: registry,
+    NPM_CONFIG_ALLOW_GIT: 'none',
+    NPM_CONFIG_ALLOW_DIRECTORY: 'none',
+    NPM_CONFIG_ALLOW_FILE: 'none',
+    NPM_CONFIG_ALLOW_REMOTE: 'none',
+    NPM_CONFIG_USERCONFIG: emptyConfig,
+    NPM_CONFIG_GLOBALCONFIG: emptyGlobalConfig,
+    NPM_CONFIG_CACHE: path.join(tempRoot, 'npm-cache')
+  };
+}
+
+function verifyNpmSourceControls(tempRoot, env) {
+  for (const [key, expected] of Object.entries(sourceSpecControls)) {
+    const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+    const query = probeEnv => spawnSync(npm, ['config', 'get', key], {
+      cwd: tempRoot, env: probeEnv, encoding: 'utf8', timeout: 30_000, maxBuffer: 16 * 1024,
+      windowsHide: true
+    });
+    const suffix = key.replaceAll('-', '_').toUpperCase();
+    const defaultEnv = { ...env };
+    for (const name of Object.keys(defaultEnv)) {
+      if (name.toLowerCase().replaceAll('_', '-') === `npm-config-${key}`) delete defaultEnv[name];
+    }
+    const defaultProbe = query(defaultEnv);
+    if (defaultProbe.error || defaultProbe.status !== 0 || defaultProbe.stderr.trim() !== '') {
+      throw new Error(`NPM_${suffix}_CONTROL_UNRECOGNIZED`);
+    }
+    assert.equal(defaultProbe.stdout.trim(), 'all', `NPM_${suffix}_CONTROL_DEFAULT_MISMATCH`);
+    const blockedProbe = query(env);
+    if (blockedProbe.error || blockedProbe.status !== 0 || blockedProbe.stderr.trim() !== '') {
+      throw new Error(`NPM_${suffix}_CONTROL_UNAVAILABLE`);
+    }
+    assert.equal(blockedProbe.stdout.trim(), expected, `NPM_${suffix}_CONTROL_MISMATCH`);
+  }
+}
+
+function runNpm(args, cwd, env) {
+  const result = spawnSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', args, {
+    cwd, env, encoding: 'utf8', timeout: 5 * 60 * 1000, maxBuffer: 1024 * 1024,
+    windowsHide: true
+  });
+  if (result.error) throw new Error('NPM_COMMAND_FAILED');
+  if (result.status !== 0) throw new Error('NPM_COMMAND_FAILED');
+  return { exitCode: result.status };
+}
+
+function boundedJson(value, depth = 0, budget = { nodes: 0, textBytes: 0 }) {
+  budget.nodes++;
+  assert.ok(budget.nodes <= 8192 && depth <= 20, 'registry metadata structure limit');
+  if (value === null || typeof value === 'boolean') return value;
+  if (typeof value === 'number') {
+    assert.ok(Number.isFinite(value), 'nonfinite registry value');
+    return value;
+  }
+  if (typeof value === 'string') {
+    budget.textBytes += Buffer.byteLength(value, 'utf8');
+    assert.ok(value.length <= 8192 && budget.textBytes <= 128 * 1024, 'registry text limit');
+    return value;
+  }
+  if (Array.isArray(value)) {
+    assert.ok(value.length <= 512, 'registry array limit');
+    return value.map(item => boundedJson(item, depth + 1, budget));
+  }
+  assert.ok(value && typeof value === 'object', 'invalid registry JSON value');
+  const entries = Object.entries(value);
+  assert.ok(entries.length <= 512, 'registry object limit');
+  const output = Object.create(null);
+  for (const [key, item] of entries) {
+    assert.ok(key.length <= 256 && !/[\u0000-\u001f]/.test(key), 'invalid registry key');
+    output[key] = boundedJson(item, depth + 1, budget);
+  }
+  return output;
+}
+
+async function readBounded(response) {
+  assert.ok(response.ok, 'registry HTTP status');
+  assert.equal(new URL(response.url).origin, registry, 'registry redirect refused');
+  const reader = response.body?.getReader();
+  assert.ok(reader, 'registry response body missing');
+  const parts = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > maxMetadataBytes) {
+      await reader.cancel();
+      throw new Error('REGISTRY_RESPONSE_TOO_LARGE');
+    }
+    parts.push(Buffer.from(value));
+  }
+  return Buffer.concat(parts, size);
+}
+
+async function observeRegistryPackage(name, version) {
+  validatePackageName(name);
+  assert.match(version, /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/, 'exact lock version required');
+  const url = `${registry}/${encodeURIComponent(name)}/${encodeURIComponent(version)}`;
+  const response = await fetch(url, {
+    method: 'GET', redirect: 'error', signal: AbortSignal.timeout(8_000),
+    headers: { accept: 'application/json' }
+  });
+  if (response.status >= 300 && response.status < 400) throw new Error('REGISTRY_REDIRECT_REFUSED');
+  const bytes = await readBounded(response);
+  const metadata = JSON.parse(bytes.toString('utf8'));
+  assert.equal(metadata.name, name, 'registry package identity mismatch');
+  assert.equal(metadata.version, version, 'registry package version mismatch');
+  assert.equal(typeof metadata.dist?.tarball, 'string', 'registry tarball missing');
+  assert.equal(typeof metadata.dist?.integrity, 'string', 'registry integrity missing');
+  const tarball = new URL(metadata.dist.tarball);
+  assert.equal(tarball.origin, registry, 'non-official package tarball source');
+  assert.equal(tarball.username + tarball.password + tarball.port + tarball.search + tarball.hash, '', 'unexpected tarball authority/suffix');
+  assert.match(metadata.dist.integrity, /^sha512-[A-Za-z0-9+/]+={0,2}$/, 'SHA-512 integrity required');
+  const hooks = Object.keys(metadata.scripts ?? {}).filter(key => lifecycleHooks.includes(key)).sort();
+  return {
+    name, version,
+    license: metadata.license === undefined ? null : boundedJson(metadata.license),
+    tarball: metadata.dist.tarball,
+    integrity: metadata.dist.integrity,
+    unpackedSize: Number.isSafeInteger(metadata.dist.unpackedSize) ? metadata.dist.unpackedSize : null,
+    fileCount: Number.isSafeInteger(metadata.dist.fileCount) ? metadata.dist.fileCount : null,
+    installHooks: hooks,
+    deprecated: Boolean(metadata.deprecated),
+    dependencies: boundedJson(metadata.dependencies ?? {}),
+    optionalDependencies: boundedJson(metadata.optionalDependencies ?? {}),
+    peerDependencies: boundedJson(metadata.peerDependencies ?? {})
+  };
+}
+
+function validateLock(lock, manifest) {
+  assert.equal(lock.lockfileVersion, 3, 'npm lockfile version 3 required');
+  assert.ok(lock.packages && typeof lock.packages === 'object');
+  const root = lock.packages[''];
+  assert.ok(root, 'lock root missing');
+  assert.deepEqual(root.dependencies ?? {}, manifest.dependencies, 'lock root differs from fixed manifest');
+  const entries = Object.entries(lock.packages).filter(([location]) => location.startsWith('node_modules/'));
+  assert.ok(entries.length > 0 && entries.length <= maxClosurePackages, 'resolved closure size outside policy');
+  const packages = entries.map(([location, entry]) => {
+    assert.ok(!entry.link, 'local/workspace package link is forbidden');
+    assert.match(entry.version ?? '', /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/, 'locked exact version required');
+    assert.match(entry.integrity ?? '', /^sha512-[A-Za-z0-9+/]+={0,2}$/, 'locked SHA-512 integrity required');
+    const resolved = new URL(entry.resolved);
+    assert.equal(resolved.origin, registry, 'lock contains non-official source');
+    assert.equal(resolved.username + resolved.password + resolved.port + resolved.search + resolved.hash, '', 'unexpected lock source authority/suffix');
+    return {
+      location, name: entry.name ?? packageNameFromLocation(location), version: entry.version,
+      resolved: entry.resolved, integrity: entry.integrity, lockLicense: entry.license ?? null,
+      lockDependencies: entry.dependencies ?? {},
+      lockHasInstallScript: entry.hasInstallScript === true,
+      dev: entry.dev === true, optional: entry.optional === true
+    };
+  });
+  for (const candidate of manifest.dependencies && Object.keys(manifest.dependencies) || []) {
+    const direct = packages.find(item => item.location === `node_modules/${candidate}`);
+    assert.ok(direct, 'direct candidate missing from lock');
+    assert.equal(direct.version, manifest.dependencies[candidate], 'direct candidate version mismatch');
+  }
+  return { root, packages };
+}
+
+function assertRootMetadataMatches(candidates, inventory) {
+  for (const candidate of candidates.packages) {
+    const entry = inventory.packages.find(item => item.location === `node_modules/${candidate.name}`);
+    const metadata = inventory.registryPackages.find(item => item.name === candidate.name && item.version === candidate.version);
+    assert.ok(entry && metadata, 'candidate missing from closure metadata');
+    assert.equal(entry.version, candidate.version);
+    assert.equal(entry.integrity, candidate.integrity, 'candidate root integrity differs from fixed collector metadata');
+    assert.equal(metadata.integrity, candidate.integrity, 'registry root integrity differs from fixed collector metadata');
+    assert.equal(metadata.tarball, candidate.tarball, 'candidate tarball differs from fixed collector metadata');
+    assert.equal(metadata.license, candidate.license, 'candidate license differs from fixed collector metadata');
+    assert.equal(metadata.unpackedSize, candidate.unpackedSize, 'candidate unpacked size differs from fixed collector metadata');
+    assert.equal(metadata.installHooks.length > 0, candidate.installScriptPresent, 'candidate install-hook metadata differs from fixed collector metadata');
+  }
+}
+
+function executionGate(candidates, lockHash, inventory) {
+  const approval = candidates.execution;
+  assert.equal(approval.enabled, true, 'EXECUTION_DISABLED_PENDING_PARENT_REVIEW');
+  assert.equal(approval.reviewStatus, 'approved-for-hosted-trial', 'EXECUTION_NOT_APPROVED');
+  assert.match(approval.reviewedLockSHA256 ?? '', /^[0-9a-f]{64}$/, 'REVIEWED_LOCK_HASH_REQUIRED');
+  assert.equal(approval.reviewedLockSHA256, lockHash, 'LOCK_HASH_NOT_REVIEWED');
+  assert.equal(approval.reviewedLockFile, adoptedLockPath, 'REVIEWED_LOCK_FILE_REQUIRED');
+  assert.ok(typeof approval.reviewedBy === 'string' && approval.reviewedBy.trim(), 'REVIEWER_ID_REQUIRED');
+  assert.ok(typeof approval.reviewedAt === 'string' && approval.reviewedAt.trim(), 'REVIEW_TIMESTAMP_REQUIRED');
+  assert.ok(Array.isArray(approval.reviewedClosurePins), 'REVIEWED_CLOSURE_REQUIRED');
+  const pins = approval.reviewedClosurePins;
+  assert.equal(pins.length, inventory.packages.length, 'REVIEWED_CLOSURE_INCOMPLETE');
+  for (const observed of inventory.packages) {
+    const pin = pins.find(item => item.location === observed.location);
+    const meta = inventory.registryPackages.find(item => item.name === observed.name && item.version === observed.version);
+    assert.ok(pin && meta, 'REVIEWED_CLOSURE_ENTRY_MISSING');
+    assert.equal(pin.name, observed.name);
+    assert.equal(pin.version, observed.version);
+    assert.equal(pin.resolved, observed.resolved);
+    assert.equal(pin.integrity, observed.integrity);
+    assert.ok(meta.license !== null && meta.license !== '', 'UNKNOWN_LICENSE_BLOCKS_EXECUTION');
+    assert.deepEqual(pin.license, meta.license, 'REVIEWED_LICENSE_MISMATCH');
+    assert.deepEqual(pin.installHooks, meta.installHooks, 'REVIEWED_INSTALL_HOOKS_MISMATCH');
+    assert.equal(observed.lockHasInstallScript, meta.installHooks.length > 0, 'LOCK_INSTALL_HOOK_METADATA_MISMATCH');
+  }
+}
+
+function collectLicenseNotices(tempRoot, packages) {
+  const patterns = /^(?:licen[cs]e|notice|copying|copyright|third[-_]?party[-_]?(?:notices?|licen[cs]es?))(?:[._-].*)?$/i;
+  const all = [];
+  let totalBytes = 0;
+  for (const item of packages) {
+    const packageRoot = path.join(tempRoot, item.location);
+    const rootStat = lstatSync(packageRoot);
+    assert.ok(rootStat.isDirectory() && !rootStat.isSymbolicLink(), 'installed package root must be a real directory');
+    const walk = (folder, relative = '', depth = 0) => {
+      assert.ok(depth <= 2, 'license notice depth limit');
+      for (const entry of readdirSync(folder, { withFileTypes: true })) {
+        if (!patterns.test(entry.name)) continue;
+        const filePath = path.join(folder, entry.name);
+        const stat = lstatSync(filePath);
+        assert.ok(!stat.isSymbolicLink(), 'license notice symlink refused');
+        if (stat.isDirectory()) { walk(filePath, path.posix.join(relative, entry.name), depth + 1); continue; }
+        assert.ok(stat.isFile() && stat.size <= maxLicenseFileBytes, 'license notice size limit');
+        const bytes = readFileSync(filePath);
+        assert.ok(!bytes.includes(0), 'binary license notice refused');
+        const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+        totalBytes += bytes.length;
+        assert.ok(totalBytes <= maxLicenseTotalBytes, 'license notice report size limit');
+        all.push({ package: item.name, version: item.version, path: path.posix.join(relative, entry.name), text });
+      }
+    };
+    walk(packageRoot);
+  }
+  return all;
+}
+
+function writeReport(report) {
+  mkdirSync(outputDirectory, { recursive: true });
+  const bytes = Buffer.from(JSON.stringify(report, null, 2) + '\n', 'utf8');
+  assert.ok(bytes.length <= maxReportBytes, 'REPORT_LIMIT');
+  writeFileSync(outputFile, bytes);
+}
+
+function baseReport(candidates, manifestBytes, lockBytes, lockInfo, registryPackages, inventory, mode) {
+  return {
+    schema: 1,
+    kind: 'model-library-closure-probe',
+    state: 'resolved-awaiting-parent-review',
+    ...sourceIdentity(),
+    mode,
+    ...declaredHashes(),
+    policy: {
+      registry, redirects: 'refused', packageInstall: false, tarballFetch: false,
+      thirdPartyExecution: false, ignoreScripts: true, audit: false,
+      sourceSpecControls, sourceSpecPolicyDocumentation,
+      sourceControlVerification: 'passed-before-lock-resolution-or-inspection',
+      maxClosurePackages, maxLockBytes, maxMetadataResponseBytes: maxMetadataBytes,
+      maxRegistryInventoryBytes, maxReportBytes, maxLicenseTotalBytes,
+      collector: 'candidateLock is embedded as inert raw UTF-8 JSON text for the standard bounded JSON evidence collector.'
+    },
+    toolchain: { node: process.version, npm: '11.19.1', platform: process.platform, arch: process.arch },
+    candidateManifest: { file: candidateFile, sha256: sha256(readFileSync(candidateFile)) },
+    fixedRootCandidates: candidates.packages.map(item => ({ name: item.name, version: item.version, license: item.license, integrity: item.integrity })),
+    manifest: { rawUtf8: manifestBytes.toString('utf8'), sha256: sha256(manifestBytes) },
+    candidateLock: { file: 'package-lock.json', lockfileVersion: 3, sha256: sha256(lockBytes), rawUtf8: lockBytes.toString('utf8') },
+    rootLock: {
+      dependencies: lockInfo.root.dependencies ?? {},
+      hasScripts: Object.hasOwn(lockInfo.root, 'scripts')
+    },
+    closure: inventory.packages.map(item => ({
+      location: item.location, name: item.name, version: item.version,
+      resolved: item.resolved, integrity: item.integrity, lockLicense: item.lockLicense,
+      lockHasInstallScript: item.lockHasInstallScript, dev: item.dev, optional: item.optional
+    })),
+    registryMetadata: registryPackages,
+    licenseNotices: { state: 'not-read-in-resolve-only-mode', items: [] },
+    executionApproval: {
+      enabled: candidates.execution.enabled,
+      reviewStatus: candidates.execution.reviewStatus,
+      reviewedLockSHA256: candidates.execution.reviewedLockSHA256,
+      reviewedClosurePinCount: candidates.execution.reviewedClosurePins.length
+    },
+    limitations: [
+      'Lock-only resolution and official metadata inspection do not install, fetch package tarballs, or execute candidate code.',
+      'Resolved versions and all transitive identities, licenses, integrity values, and install hooks require parent review and adoption before dependency execution.',
+      'Declared source and dependency hashes cover only the fixed files listed in this report; they are not a complete transitive source closure.',
+      'No browser bundling, load-time, model accuracy, scientific validity, R2, or final-campaign claim is made.'
+    ]
+  };
+}
+
+async function resolveClosure(tempRoot, candidateDoc) {
+  const manifest = createManifest(candidateDoc);
+  const manifestBytes = Buffer.from(JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+  writeFileSync(path.join(tempRoot, 'package.json'), manifestBytes, { flag: 'wx' });
+  const npmEnv = npmEnvironment(tempRoot);
+  verifyNpmSourceControls(tempRoot, npmEnv);
+  runNpm([
+    'install', '--package-lock-only', '--ignore-scripts', '--no-audit', '--no-fund',
+    '--allow-git=none', '--allow-directory=none', '--allow-file=none', '--allow-remote=none',
+    '--save-exact', `--registry=${registry}`, '--package-lock=true'
+  ], tempRoot, npmEnv);
+  const lockBytes = readFileSync(path.join(tempRoot, 'package-lock.json'));
+  return inspectLock(tempRoot, candidateDoc, manifest, manifestBytes, lockBytes, npmEnv);
+}
+
+function createManifest(candidateDoc) {
+  return {
+    name: '@crystal/model-library-probe-lock', version: '0.0.0', private: true,
+    license: 'MIT', packageManager: 'npm@11.19.1',
+    dependencies: Object.fromEntries(candidateDoc.packages.map(item => [item.name, item.version]))
+  };
+}
+
+async function inspectLock(tempRoot, candidateDoc, manifest, manifestBytes, lockBytes, npmEnv) {
+  assert.ok(lockBytes.length <= maxLockBytes, 'LOCK_LIMIT');
+  const lock = JSON.parse(lockBytes.toString('utf8'));
+  const lockInfo = validateLock(lock, manifest);
+  const registryPackages = [];
+  for (const item of lockInfo.packages) registryPackages.push(await observeRegistryPackage(item.name, item.version));
+  assert.ok(Buffer.byteLength(JSON.stringify(registryPackages), 'utf8') <= maxRegistryInventoryBytes, 'REGISTRY_INVENTORY_LIMIT');
+  const inventory = { packages: lockInfo.packages, registryPackages };
+  assertRootMetadataMatches(candidateDoc, inventory);
+  for (const item of inventory.packages) {
+    const metadata = inventory.registryPackages.find(entry => entry.name === item.name && entry.version === item.version);
+    assert.equal(item.resolved, metadata.tarball, 'lock tarball differs from official registry metadata');
+    assert.equal(item.integrity, metadata.integrity, 'lock integrity differs from official registry metadata');
+    if (item.lockLicense !== null && metadata.license !== null) assert.deepEqual(item.lockLicense, metadata.license, 'lock license differs from official metadata');
+    assert.deepEqual(item.lockDependencies, metadata.dependencies, 'lock dependency edges differ from exact-version registry metadata');
+    assert.equal(item.lockHasInstallScript, metadata.installHooks.length > 0, 'lock install-hook flag differs from official metadata');
+  }
+  return { manifest, manifestBytes, lockBytes, lockInfo, inventory, npmEnv };
+}
+
+async function inspectAdoptedLock(tempRoot, candidateDoc) {
+  assert.equal(candidateDoc.execution.reviewedLockFile, adoptedLockPath, 'REVIEWED_LOCK_FILE_REQUIRED');
+  const lockStat = lstatSync(adoptedLockPath);
+  assert.ok(lockStat.isFile() && !lockStat.isSymbolicLink(), 'REVIEWED_LOCK_FILE_MUST_BE_ORDINARY_FILE');
+  const lockBytes = readFileSync(adoptedLockPath);
+  assert.ok(lockBytes.length <= maxLockBytes, 'LOCK_LIMIT');
+  assert.equal(sha256(lockBytes), candidateDoc.execution.reviewedLockSHA256, 'LOCK_HASH_NOT_REVIEWED');
+  const manifest = createManifest(candidateDoc);
+  const manifestBytes = Buffer.from(JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+  writeFileSync(path.join(tempRoot, 'package.json'), manifestBytes, { flag: 'wx' });
+  writeFileSync(path.join(tempRoot, 'package-lock.json'), lockBytes, { flag: 'wx' });
+  const npmEnv = npmEnvironment(tempRoot);
+  verifyNpmSourceControls(tempRoot, npmEnv);
+  return inspectLock(tempRoot, candidateDoc, manifest, manifestBytes, lockBytes, npmEnv);
+}
+
+function runProbe(tempRoot) {
+  const fixtureSource = path.join('tests', 'library-models', 'probe.mjs');
+  const fixtureTarget = path.join(tempRoot, 'probe.mjs');
+  copyFileSync(fixtureSource, fixtureTarget);
+  const child = spawnSync(process.execPath, [fixtureTarget], {
+    cwd: tempRoot, env: { ...process.env, NPM_CONFIG_IGNORE_SCRIPTS: 'true' },
+    encoding: 'utf8', timeout: 60_000, maxBuffer: 64 * 1024, windowsHide: true
+  });
+  if (child.error || child.status !== 0) throw new Error('API_PROBE_FAILED');
+  const observed = JSON.parse(child.stdout);
+  assert.equal(observed.schema, 1);
+  assert.equal(observed.kind, 'synthetic-model-library-api-probe');
+  assert.ok(['api-checks-passed', 'api-checks-failed'].includes(observed.state));
+  assert.equal(typeof observed.randomForest?.state, 'string');
+  assert.equal(typeof observed.linear?.state, 'string');
+  return observed;
+}
+
+async function main(mode) {
+  assertHostedToolchain();
+  assert.ok(['resolve-only', 'execute'].includes(mode), 'mode must be resolve-only or execute');
+  const { candidates } = readCandidates();
+  if (mode === 'execute') assert.equal(candidates.execution.enabled, true, 'EXECUTION_DISABLED_PENDING_PARENT_REVIEW');
+  const runId = process.env.RUNNER_TEMP;
+  const tempRoot = mkdtempSync(path.join(runId, 'model-library-probe-'));
+  let report;
+  try {
+    const resolved = mode === 'resolve-only'
+      ? await resolveClosure(tempRoot, candidates)
+      : await inspectAdoptedLock(tempRoot, candidates);
+    report = baseReport(
+      candidates, resolved.manifestBytes, resolved.lockBytes, resolved.lockInfo,
+      resolved.inventory.registryPackages, resolved.inventory, mode
+    );
+    if (mode === 'resolve-only') {
+      report.resolveOnlyCommand = {
+        command: 'npm install --package-lock-only --ignore-scripts --no-audit --no-fund --allow-git=none --allow-directory=none --allow-file=none --allow-remote=none',
+        exitCode: 0
+      };
+    }
+    writeReport(report);
+
+    if (mode === 'resolve-only') return;
+
+    executionGate(candidates, report.candidateLock.sha256, resolved.inventory);
+    report.policy.packageInstall = 'npm ci --ignore-scripts --no-audit --no-fund after reviewed lock/hash/closure checks';
+    report.policy.tarballFetch = 'npm ci may fetch fixed official-registry tarballs only after reviewed lock/hash/closure checks';
+    report.policy.thirdPartyExecution = 'only after approved closure; scripts remain disabled';
+    writeReport(report);
+    runNpm([
+      'ci', '--ignore-scripts', '--no-audit', '--no-fund',
+      '--allow-git=none', '--allow-directory=none', '--allow-file=none', '--allow-remote=none',
+      `--registry=${registry}`
+    ], tempRoot, resolved.npmEnv);
+    report.policy.thirdPartyExecution = 'API probe executed from reviewed temporary dependency tree; no lifecycle scripts';
+    report.licenseNotices = { state: 'copied-from-reviewed-installed-packages', items: collectLicenseNotices(tempRoot, resolved.inventory.packages) };
+    report.apiProbe = runProbe(tempRoot);
+    if (report.apiProbe.state !== 'api-checks-passed') throw new Error('API_CHECK_FAILED');
+    report.state = 'hosted-api-probe-complete-pending-review';
+    report.limitations.push('The probe is a synthetic software API and model-persistence check, not scientific validation or browser-transfer measurement.');
+    writeReport(report);
+  } catch (error) {
+    if (!report) {
+      report = {
+        schema: 1, kind: 'model-library-closure-probe', state: 'review-required',
+        ...sourceIdentity(), mode, ...declaredHashes(),
+        policy: {
+          registry, packageInstall: false, tarballFetch: false, thirdPartyExecution: false, ignoreScripts: true,
+          sourceSpecControls, sourceSpecPolicyDocumentation,
+          sourceControlVerification: 'not-passed-before-resolution-or-install'
+        },
+        errorCode: /^[A-Z0-9_]{1,64}$/.test(error?.message ?? '') ? error.message : 'PROBE_FAILED',
+        licenseNotices: { state: 'not-read', items: [] }
+      };
+    } else {
+      report.state = 'review-required';
+      report.errorCode = /^[A-Z0-9_]{1,64}$/.test(error?.message ?? '') ? error.message : 'PROBE_FAILED';
+    }
+    try { writeReport(report); } catch { /* Preserve the original safe failure code. */ }
+    process.exitCode = 1;
+  } finally {
+    rmSync(tempRoot, { recursive: true, force: true });
+  }
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const mode = process.argv[2];
+  main(mode).catch(() => {
+    mkdirSync(outputDirectory, { recursive: true });
+    const report = {
+      schema: 1, kind: 'model-library-closure-probe', state: 'review-required',
+      ...sourceIdentity(), mode: mode ?? null, ...declaredHashes(),
+      policy: {
+        registry, packageInstall: false, tarballFetch: false, thirdPartyExecution: false,
+        sourceSpecControls, sourceSpecPolicyDocumentation,
+        sourceControlVerification: 'not-passed-before-resolution-or-install'
+      },
+      errorCode: 'PROBE_FAILED', licenseNotices: { state: 'not-read', items: [] }
+    };
+    writeFileSync(outputFile, JSON.stringify(report, null, 2) + '\n');
+    process.exitCode = 1;
+  });
+}

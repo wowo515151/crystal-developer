@@ -5,7 +5,7 @@ import { assertHostedEnvironment } from './acquisition.mjs';
 import { assertNoRootExtensions } from './bootstrap-policy.mjs';
 import { financialPolicy } from '../packages/economics/src/decimal.ts';
 import { runEconomicCases } from '../tests/economics/cases.mjs';
-const sources = ['packages/economics/src/decimal.ts', 'packages/economics/src/scenario.ts', 'packages/economics/src/evaluate.ts', 'packages/economics/src/replan.ts', 'tests/economics/fixtures.ts', 'tests/economics/cases.mjs', 'scripts/check-economics.mjs', 'docs/economics.md'];
+const sources = ['packages/economics/src/decimal.ts', 'packages/economics/src/scenario.ts', 'packages/economics/src/evaluate.ts', 'packages/economics/src/replan.ts', 'packages/applications/src/product-cost.ts', 'tests/applications/product-cost.test.ts', 'tests/economics/fixtures.ts', 'tests/economics/cases.mjs', 'scripts/check-economics.mjs', 'docs/economics.md'];
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const report = { schema: 1, task: 'CD-033-035', kind: 'native-versioned-manufacturing-economics', state: 'running',
   sourceRepository: process.env.GITHUB_REPOSITORY, sourceCommit: process.env.GITHUB_SHA, sourceRef: process.env.GITHUB_REF,

@@ -1,0 +1,356 @@
+{
+  "schemaVersion": 1,
+  "scope": "Expanded official registry metadata only; no dependency installation or execution.",
+  "ownerReview": "Compared exact retained report/collector; optional size absence distinguished from required integrity.",
+  "collector": {
+    "runId": 46732958864,
+    "sourceCommit": "bc07704276bb520b86482442107bdc56d41ef275",
+    "workflow": "science-library-metadata.yml",
+    "conclusion": "success",
+    "artifactId": 15533144473,
+    "archiveSHA256": "c6f94c7bc660164d0d341b3ea75497fe920dcffed2b0031da847ce2e57c35e84",
+    "declaredHashVerification": {
+      "reports": {
+        "report.json": {
+          "sourceCommit": "bc07704276bb520b86482442107bdc56d41ef275",
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "verified-declared-hashes"
+          },
+          "declaredEntries": 5,
+          "uniquePaths": 5,
+          "trackedPaths": 5,
+          "generatedBindings": [],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        }
+      },
+      "batch": {
+        "sourceCommit": "bc07704276bb520b86482442107bdc56d41ef275",
+        "uniqueGitPathLookups": 5,
+        "cachedGitPathLookups": 0
+      }
+    }
+  },
+  "observations": {
+    "state": "metadata-observed",
+    "policy": {
+      "registry": "https://registry.npmjs.org",
+      "endpoints": [
+        "https://registry.npmjs.org/mathjs/latest",
+        "https://registry.npmjs.org/ml-random-forest/latest",
+        "https://registry.npmjs.org/ml-regression-multivariate-linear/latest",
+        "https://registry.npmjs.org/onnxruntime-web/latest",
+        "https://registry.npmjs.org/integrate-adaptive-simpson/latest",
+        "https://registry.npmjs.org/minimize-golden-section-1d/latest"
+      ],
+      "requestMethod": "GET",
+      "redirectPolicy": "error",
+      "timeoutMs": 15000,
+      "maxResponseBytes": 2097152,
+      "install": false,
+      "tarballFetch": false,
+      "thirdPartyExecution": false,
+      "approval": "review-required; not installed or approved"
+    },
+    "packages": [
+      {
+        "package": "mathjs",
+        "state": "metadata-observed",
+        "version": "15.3.0",
+        "license": "Apache-2.0",
+        "dist": {
+          "tarball": "https://registry.npmjs.org/mathjs/-/mathjs-15.3.0.tgz",
+          "integrity": "sha512-btNnlM9hAaxg02qO6om/PxVHLHmI9r3xGoORaUQmMIxJ6JbmG54UFnZYh//ThofM/pHvbqDA+f5LaA6QSNO1hg==",
+          "unpackedSize": 9549843,
+          "fileCount": 2540
+        },
+        "dependencies": {
+          "dependencies": {
+            "complex.js": "2.4.2",
+            "decimal.js": "^10.6.0",
+            "seedrandom": "^3.0.5",
+            "fraction.js": "5.2.1",
+            "escape-latex": "^1.2.0",
+            "tiny-emitter": "^2.1.0",
+            "@babel/runtime": "^7.26.10",
+            "typed-function": "4.2.1",
+            "javascript-natural-sort": "^0.7.1"
+          }
+        },
+        "browserFields": {
+          "module": "./lib/esm",
+          "main": "./lib/cjs",
+          "exports": {
+            ".": {
+              "types": "./types/index.d.ts",
+              "import": "./lib/esm/index.js",
+              "require": "./lib/cjs/index.js"
+            },
+            "./number": {
+              "types": "./types/index.d.ts",
+              "import": "./lib/esm/number.js",
+              "require": "./lib/cjs/number.js"
+            },
+            "./package.json": "./package.json",
+            "./lib/esm/number": {
+              "types": "./types/index.d.ts",
+              "import": "./lib/esm/number.js",
+              "require": "./lib/cjs/number.js"
+            },
+            "./lib/browser/math.js": "./lib/browser/math.js",
+            "./lib/browser/math.js.map": "./lib/browser/math.js.map"
+          },
+          "type": "module"
+        },
+        "installScriptPresent": false,
+        "deprecated": false
+      },
+      {
+        "package": "ml-random-forest",
+        "state": "metadata-observed",
+        "version": "2.1.0",
+        "license": "MIT",
+        "dist": {
+          "tarball": "https://registry.npmjs.org/ml-random-forest/-/ml-random-forest-2.1.0.tgz",
+          "integrity": "sha512-5PpfMFWdCxchjte7N6W38XNqycbheOadrfKySV0mojAfKorXy1HnPLthz3NFDnSO4nnIOaxRtr26bc4ZQaautA==",
+          "unpackedSize": 61094,
+          "fileCount": 11
+        },
+        "dependencies": {
+          "dependencies": {
+            "ml-cart": "^2.1.1",
+            "ml-matrix": "^6.8.2",
+            "random-js": "^2.1.0",
+            "ml-array-mean": "^1.1.5",
+            "ml-array-mode": "^1.1.4",
+            "ml-array-median": "^1.1.5"
+          }
+        },
+        "browserFields": {
+          "module": "src/index.js",
+          "main": "random-forest.js"
+        },
+        "installScriptPresent": false,
+        "deprecated": false
+      },
+      {
+        "package": "ml-regression-multivariate-linear",
+        "state": "metadata-observed",
+        "version": "2.0.4",
+        "license": "MIT",
+        "dist": {
+          "tarball": "https://registry.npmjs.org/ml-regression-multivariate-linear/-/ml-regression-multivariate-linear-2.0.4.tgz",
+          "integrity": "sha512-/vShPAlP+mB7P2mC5TuXwObSJNl/UBI71/bszt9ilTg6yLKy6btDLpAYyJNa6t+JnL5a7q+Yy4dCltfpvqXRIw==",
+          "unpackedSize": 12708,
+          "fileCount": 6
+        },
+        "dependencies": {
+          "dependencies": {
+            "ml-matrix": "^6.10.1"
+          }
+        },
+        "browserFields": {
+          "module": "src/index.js",
+          "main": "lib/index.js"
+        },
+        "installScriptPresent": false,
+        "deprecated": false
+      },
+      {
+        "package": "onnxruntime-web",
+        "state": "metadata-observed",
+        "version": "1.31.1",
+        "license": "MIT",
+        "dist": {
+          "tarball": "https://registry.npmjs.org/onnxruntime-web/-/onnxruntime-web-1.31.1.tgz",
+          "integrity": "sha512-5GeH+bWQ+HxM10z7erGlsWqryrwMbSvm/1tkIsKTT48g0fI19VXVVC435t4t7VsPdSQeS7NmuZPXrQ73k82URw==",
+          "unpackedSize": 150622959,
+          "fileCount": 511
+        },
+        "dependencies": {
+          "dependencies": {
+            "long": "^5.2.3",
+            "platform": "^1.3.6",
+            "protobufjs": "^7.2.4",
+            "flatbuffers": "^25.1.24",
+            "guid-typescript": "^1.0.9",
+            "onnxruntime-common": "1.31.1"
+          }
+        },
+        "browserFields": {
+          "browser": "dist/ort.min.js",
+          "main": "dist/ort.node.min.js",
+          "exports": {
+            ".": {
+              "node": {
+                "import": "./dist/ort.node.min.mjs",
+                "require": "./dist/ort.node.min.js"
+              },
+              "types": "./types.d.ts",
+              "import": {
+                "default": "./dist/ort.bundle.min.mjs",
+                "onnxruntime-web-use-extern-wasm": "./dist/ort.min.mjs"
+              },
+              "require": "./dist/ort.min.js"
+            },
+            "./all": {
+              "types": "./types.d.ts",
+              "import": {
+                "default": "./dist/ort.all.bundle.min.mjs",
+                "onnxruntime-web-use-extern-wasm": "./dist/ort.all.min.mjs"
+              },
+              "require": "./dist/ort.all.min.js"
+            },
+            "./jspi": {
+              "types": "./types.d.ts",
+              "import": {
+                "default": "./dist/ort.jspi.bundle.min.mjs",
+                "onnxruntime-web-use-extern-wasm": "./dist/ort.jspi.min.mjs"
+              },
+              "require": "./dist/ort.jspi.min.js"
+            },
+            "./wasm": {
+              "types": "./types.d.ts",
+              "import": {
+                "default": "./dist/ort.wasm.bundle.min.mjs",
+                "onnxruntime-web-use-extern-wasm": "./dist/ort.wasm.min.mjs"
+              },
+              "require": "./dist/ort.wasm.min.js"
+            },
+            "./webgl": {
+              "types": "./types.d.ts",
+              "import": "./dist/ort.webgl.min.mjs",
+              "require": "./dist/ort.webgl.min.js"
+            },
+            "./webgpu": {
+              "types": "./types.d.ts",
+              "import": {
+                "default": "./dist/ort.webgpu.bundle.min.mjs",
+                "onnxruntime-web-use-extern-wasm": "./dist/ort.webgpu.min.mjs"
+              },
+              "require": "./dist/ort.webgpu.min.js"
+            },
+            "./ort-wasm-simd-threaded.mjs": "./dist/ort-wasm-simd-threaded.mjs",
+            "./ort-wasm-simd-threaded.wasm": "./dist/ort-wasm-simd-threaded.wasm",
+            "./ort-wasm-simd-threaded.jsep.mjs": "./dist/ort-wasm-simd-threaded.jsep.mjs",
+            "./ort-wasm-simd-threaded.jspi.mjs": "./dist/ort-wasm-simd-threaded.jspi.mjs",
+            "./ort-wasm-simd-threaded.jsep.wasm": "./dist/ort-wasm-simd-threaded.jsep.wasm",
+            "./ort-wasm-simd-threaded.jspi.wasm": "./dist/ort-wasm-simd-threaded.jspi.wasm",
+            "./ort-wasm-simd-threaded.asyncify.mjs": "./dist/ort-wasm-simd-threaded.asyncify.mjs",
+            "./ort-wasm-simd-threaded.asyncify.wasm": "./dist/ort-wasm-simd-threaded.asyncify.wasm"
+          }
+        },
+        "installScriptPresent": true,
+        "deprecated": false
+      },
+      {
+        "package": "integrate-adaptive-simpson",
+        "state": "metadata-observed",
+        "version": "1.1.1",
+        "license": "MIT",
+        "dist": {
+          "tarball": "https://registry.npmjs.org/integrate-adaptive-simpson/-/integrate-adaptive-simpson-1.1.1.tgz",
+          "integrity": "sha512-PYMJUQTHDpdqj83C+FfgKEG1dFSGFp0ltIkTc8zSeZukNQhMUlK2oBs6G9ZNdV8GCeOMckvBdb29mauNnozZUg==",
+          "unpackedSize": null,
+          "fileCount": null
+        },
+        "dependencies": {
+          "dependencies": {}
+        },
+        "browserFields": {
+          "main": "index.js"
+        },
+        "installScriptPresent": false,
+        "deprecated": false
+      },
+      {
+        "package": "minimize-golden-section-1d",
+        "state": "metadata-observed",
+        "version": "3.0.0",
+        "license": "MIT",
+        "dist": {
+          "tarball": "https://registry.npmjs.org/minimize-golden-section-1d/-/minimize-golden-section-1d-3.0.0.tgz",
+          "integrity": "sha512-zwsb9Jvbmbnz1KskO2AZ1XhHShc5B7MrgQgX2Kpc7bpB4JWHG1PMHP7umM8St5xOi2wszci2QcDWjrp5Dr8Mmw==",
+          "unpackedSize": 9947,
+          "fileCount": 7
+        },
+        "dependencies": {},
+        "browserFields": {
+          "main": "index.js"
+        },
+        "installScriptPresent": false,
+        "deprecated": false
+      }
+    ]
+  },
+  "priorFailure": {
+    "collector": {
+      "runId": 46732227967,
+      "sourceCommit": "66a16799d4e3f920aba5f767bc559f1a2bf98053",
+      "workflow": "science-library-metadata.yml",
+      "conclusion": "failure",
+      "artifactId": 15531669282,
+      "archiveSHA256": "f97adbf4318d5e517df78db8458031782a3c63ed6d2391b5073a591ee6e60f85",
+      "declaredHashVerification": {
+        "reports": {
+          "report.json": {
+            "sourceCommit": "66a16799d4e3f920aba5f767bc559f1a2bf98053",
+            "maps": {
+              "sourceHashes": "verified-declared-hashes",
+              "dependencyHashes": "verified-declared-hashes"
+            },
+            "declaredEntries": 5,
+            "uniquePaths": 5,
+            "trackedPaths": 5,
+            "generatedBindings": [],
+            "scope": "Declared canonical pins only; dependency closure is not established."
+          }
+        },
+        "batch": {
+          "sourceCommit": "66a16799d4e3f920aba5f767bc559f1a2bf98053",
+          "uniqueGitPathLookups": 5,
+          "cachedGitPathLookups": 0
+        }
+      }
+    },
+    "state": "review-required",
+    "packageStates": [
+      {
+        "package": "mathjs",
+        "state": "metadata-observed",
+        "version": "15.3.0"
+      },
+      {
+        "package": "ml-random-forest",
+        "state": "metadata-observed",
+        "version": "2.1.0"
+      },
+      {
+        "package": "ml-regression-multivariate-linear",
+        "state": "metadata-observed",
+        "version": "2.0.4"
+      },
+      {
+        "package": "onnxruntime-web",
+        "state": "metadata-observed",
+        "version": "1.31.1"
+      },
+      {
+        "package": "integrate-adaptive-simpson",
+        "state": "review-required",
+        "errorCode": "INVALID_DIST_METADATA"
+      },
+      {
+        "package": "minimize-golden-section-1d",
+        "state": "metadata-observed",
+        "version": "3.0.0"
+      }
+    ],
+    "repair": "Missing optional unpackedSize/fileCount now null; stable version, official tarball and canonical SHA512 requirements preserved."
+  },
+  "limitations": [
+    "Optional size metadata is unknown for the integrator; no missing value is replaced by zero.",
+    "Registry unpacked sizes do not measure browser transfer/startup/memory.",
+    "No library is adopted and no browser/model/scientific accuracy or R2 qualification follows."
+  ]
+}

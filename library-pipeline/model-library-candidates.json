@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "task": "hosted-model-library-compatibility-probe",
+  "state": "resolve-only-pending-closure-review",
+  "metadataEvidence": {
+    "source": "docs/verification/science-library-metadata-20261201.json",
+    "collectorRunId": 46730936790,
+    "sourceCommit": "3a49a979865261811182b779d7baf066e688b0bd",
+    "registry": "https://registry.npmjs.org",
+    "install": false,
+    "tarballFetch": false,
+    "thirdPartyExecution": false
+  },
+  "packages": [
+    {
+      "name": "ml-random-forest",
+      "version": "2.1.0",
+      "license": "MIT",
+      "tarball": "https://registry.npmjs.org/ml-random-forest/-/ml-random-forest-2.1.0.tgz",
+      "integrity": "sha512-5PpfMFWdCxchjte7N6W38XNqycbheOadrfKySV0mojAfKorXy1HnPLthz3NFDnSO4nnIOaxRtr26bc4ZQaautA==",
+      "unpackedSize": 61094,
+      "installScriptPresent": false,
+      "dependencies": {
+        "ml-cart": "^2.1.1",
+        "ml-matrix": "^6.8.2",
+        "random-js": "^2.1.0",
+        "ml-array-mean": "^1.1.5",
+        "ml-array-mode": "^1.1.4",
+        "ml-array-median": "^1.1.5"
+      }
+    },
+    {
+      "name": "ml-regression-multivariate-linear",
+      "version": "2.0.4",
+      "license": "MIT",
+      "tarball": "https://registry.npmjs.org/ml-regression-multivariate-linear/-/ml-regression-multivariate-linear-2.0.4.tgz",
+      "integrity": "sha512-/vShPAlP+mB7P2mC5TuXwObSJNl/UBI71/bszt9ilTg6yLKy6btDLpAYyJNa6t+JnL5a7q+Yy4dCltfpvqXRIw==",
+      "unpackedSize": 12708,
+      "installScriptPresent": false,
+      "dependencies": {
+        "ml-matrix": "^6.10.1"
+      }
+    }
+  ],
+  "resolvePolicy": {
+    "privateHostedTemporaryDirectory": true,
+    "registryAllowlist": ["https://registry.npmjs.org"],
+    "lockOnly": true,
+    "ignoreScripts": true,
+    "sourceSpecControls": { "allow-git": "none", "allow-directory": "none", "allow-file": "none", "allow-remote": "none" },
+    "sourceSpecPolicyDocumentation": "https://docs.npmjs.com/cli/v11/commands/npm-install/#allow-git",
+    "sourceControlsVerifiedWithNpmConfigGet": true,
+    "audit": false,
+    "maxClosurePackages": 64,
+    "maxLockBytes": 524288,
+    "maxMetadataResponseBytes": 2097152,
+    "maxRegistryInventoryBytes": 524288,
+    "maxReportBytes": 2097152,
+    "maxLicenseTotalBytes": 524288,
+    "retain": ["minimal package.json", "package-lock.json", "safe registry/lock inventory", "license identifiers", "install hook names"]
+  },
+  "execution": {
+    "enabled": false,
+    "reviewStatus": "pending-parent-review-of-exact-resolved-closure",
+    "reviewedLockFile": null,
+    "reviewedLockSHA256": null,
+    "reviewedClosurePins": [],
+    "reviewedBy": null,
+    "reviewedAt": null,
+    "note": "Dependency installation and API execution are disabled until the exact lock file, SHA-256, every resolved package version, official tarball URL, SHA-512 integrity, dependency edge, license, and install-hook identity are reviewed and adopted here. Execute mode reads that exact adopted lock and never resolves ranges. Unknown fields fail closed. Existing HOSTED_EXECUTION_AUTHORIZED remains the workflow-level gate."
+  }
+}
