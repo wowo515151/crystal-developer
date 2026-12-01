@@ -77,7 +77,7 @@ try {
     stage = name + ':launch';
     const browser = await playwright[name].launch({ headless: true });
     const observation = { engine: name, version: browser.version(), mode: pagesURL ? 'actual-pages-injected-native-probe' : 'hosted-loopback-published-asset-fixture',
-      target: pagesURL ?? localOrigin + base, phases: [], dataResponses: [], pageErrors: [] };
+      target: pagesURL ? pagesURL + '?mode=headless' : localOrigin + base, phases: [], dataResponses: [], pageErrors: [] };
     report.engines.push(observation); save();
     try {
       const context = await browser.newContext(), page = await context.newPage(); page.setDefaultTimeout(60000);
@@ -135,7 +135,9 @@ try {
       assert.ok(positiveResponses.every(response => verifiedURLs.has(response.url) && (response.status === 200 || response.status === 304)), 'positive network responses must bind verified complete native fetches');
       observation.revalidations = positiveResponses.filter(response => response.status === 304).map(response => ({ url: response.url, status: response.status,
         verification: 'Browser network revalidation; native fetch returned complete status-200 bytes and PackLoader verified the pinned SHA256.' }));
-      observation.state = 'succeeded'; await context.close();
+      await context.close();
+      assert.deepEqual(observation.pageErrors, [], 'unexpected page errors must fail the catalogue probe');
+      observation.state = 'succeeded';
     } finally { await browser.close(); }
   }
   assert.deepEqual(staticInventory(dist), report.assets, 'browser checks changed tested static files');
