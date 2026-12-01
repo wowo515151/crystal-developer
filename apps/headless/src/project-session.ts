@@ -1,4 +1,4 @@
-import type { InputSnapshot, SourceSnapshot } from '../../../packages/contracts/generated/dtos.js';
+import type { InputSnapshot, SourceSnapshot, JsonRecord } from '../../../packages/contracts/generated/dtos.js';
 import { ProjectError, ProjectStore, type PinnedPack, type ProjectDocument, type ProjectRun, type RunManifest, type ProjectState } from '../../../packages/projects/src/store.ts';
 import type { ControlledRunResult } from '../../../packages/runner/src/run-controller.ts';
 import { inspectJson } from '../../../packages/contracts/src/json.ts';
@@ -29,13 +29,33 @@ export class WorkbenchProjectSession {
     const captured = this.#copy(document);
     return this.#serial(() => this.#save(captured));
   }
+  /** Merge at queue execution time so intervening evidence appends survive edits. */
+  updateSourceInput(source: SourceSnapshot, input: InputSnapshot): Promise<ProjectState> {
+    inspectJson({ source, input }, { maxBytes: 8 * 1024 * 1024, maxDepth: 64, maxNodes: 200000 });
+    const captured = JSON.parse(JSON.stringify({ source, input })) as { source: SourceSnapshot; input: InputSnapshot };
+    return this.#serial(() => this.#save({ ...this.document, ...captured }));
+  }
+  appendAuthoredRecords(expectedRevision: number, additions: readonly JsonRecord[]): Promise<{ state: ProjectState; accepted: 'durable' | 'unsaved-memory' }> {
+    inspectJson(additions, { maxBytes: 8 * 1024 * 1024, maxDepth: 64, maxNodes: 200000, maxArrayLength: 1000 });
+    if (!Array.isArray(additions) || additions.some(row => !row || typeof row !== 'object' || Array.isArray(row))) throw new ProjectError('VALIDATION_FAILED', 'Authored records must be JSON objects');
+    const captured = JSON.parse(JSON.stringify(additions)) as JsonRecord[];
+    return this.#serial(async () => {
+      if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 1 || this.#state.project.revision !== expectedRevision) throw new ProjectError('REVISION_CONFLICT', 'Project revision changed before evidence append');
+      if (captured.length) await this.#save({ ...this.document, authoredRecords: [...this.document.authoredRecords, ...captured] });
+      else this.#state = await this.store.confirmRevision(this.#state.project.id, expectedRevision);
+      if (this.#state.durability === 'memory') this.#state = { ...this.#state, unsaved: true, warning: this.#state.warning ?? 'Project changes are in memory. Export a portable copy before closing.' };
+      return { state: this.#state, accepted: this.#state.durability === 'indexeddb' && !this.#state.unsaved ? 'durable' : 'unsaved-memory' };
+    });
+  }
   capture(runId: string, document: ProjectDocument): Promise<void> {
     const captured = this.#copy(document);
     return this.#serial(async () => {
       if (!this.store.services.contracts.validateIdentifier?.(runId)) throw new ProjectError('VALIDATION_FAILED', 'Valid native run ID required');
       if (this.#runs.size >= 100) throw new ProjectError('RESOURCE_LIMIT', 'Too many pending project snapshots');
       if (this.#runs.has(runId)) throw new ProjectError('REVISION_CONFLICT', 'A run snapshot is already captured');
-      await this.#save(captured);
+      // Keep the immutable submitted science, while retaining evidence appended
+      // after submission and before this queued capture. Imports grant no handles.
+      await this.#save({ ...captured, authoredRecords: this.document.authoredRecords });
       const revision = this.#state.project.revisions[this.#state.project.revisions.length - 1];
       this.#runs.set(runId, { revision: revision.revision, source: revision.document.source, input: revision.document.input, packs: revision.document.packs });
     });

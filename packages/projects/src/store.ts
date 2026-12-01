@@ -193,6 +193,14 @@ export class ProjectStore {
     const snapshot = clone(input);
     return this.#serial(async () => { const { project } = await this.open(id); if (project.revision !== expectedRevision) fail('REVISION_CONFLICT', 'Project revision changed'); await document(snapshot, this.services); const next = clone(project); next.revision++; next.revisions.push({ revision: next.revision, savedAt: this.services.timestamp(), document: snapshot, hash: await this.services.hash(json(snapshot)) }); return this.#write(next, expectedRevision); });
   }
+  /** Confirm a no-op against the actual backend CAS without inventing a revision. */
+  confirmRevision(id: string, expectedRevision: number): Promise<ProjectState> {
+    return this.#serial(async () => {
+      const { project } = await this.open(id);
+      if (!Number.isSafeInteger(expectedRevision) || project.revision !== expectedRevision) fail('REVISION_CONFLICT', 'Project revision changed');
+      return this.#write(project, expectedRevision);
+    });
+  }
   finalize(id: string, expectedRevision: number, input: Omit<ProjectRun, 'hash'>): Promise<ProjectState> {
     const snapshot = clone(input);
     return this.#serial(async () => { const { project } = await this.open(id); if (project.revision !== expectedRevision) fail('REVISION_CONFLICT', 'Project revision changed'); const old = project.runs.find(row => row.runId === snapshot.runId); const run = { ...snapshot, hash: await this.services.hash(json(snapshot)) }; if (old) { if (old.hash !== run.hash) fail('REVISION_CONFLICT', 'An immutable run cannot be replaced'); return this.open(id); } const next = clone(project); next.revision++; next.runs.push(run); return this.#write(next, expectedRevision); });

@@ -42,7 +42,7 @@ export class R1Workbench {
   native(options: Omit<R1NativeOptions, 'services'>): R1NativeRun { return createR1NativeRun({ ...options, services: this.environment.services }); }
   document(source: SourceSnapshot, input: InputSnapshot = this.input): ProjectDocument { return { ...this.project.document, source, input }; }
   async capture(runId: string, source: SourceSnapshot, input: InputSnapshot = this.input): Promise<void> { await this.project.capture(runId, this.document(source, input)); }
-  async save(source: SourceSnapshot, input: InputSnapshot = this.input): Promise<void> { await this.project.save(this.document(source, input)); }
+  async save(source: SourceSnapshot, input: InputSnapshot = this.input): Promise<void> { await this.project.updateSourceInput(source, input); }
   validateInputs(inputs: JsonRecord): void {
     inspectJson(inputs, { maxBytes: 524288, maxDepth: 64, maxNodes: 100000 });
     const values = inputs.costScenarios;
