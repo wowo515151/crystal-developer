@@ -4,7 +4,7 @@ import type { ReactionContracts } from '../../core/src/reaction.ts';
 import type { ProcessEvidence } from '../../core/src/process.ts';
 import { RationalArithmetic, type FractionConstructor, type Rational } from '../../core/src/rational.ts';
 import { FinancialArithmetic, type DecimalConstructor, invalid, unsupported, decimalLexeme } from './decimal.ts';
-import { clone, freeze, normalizeCostScenario, object, identifier, type CostScenario, type EconomicMoney, type EconomicRate, type ProcessCostCategory, type StockPrice } from './scenario.ts';
+import { clone, freeze, normalizeCostScenario, object, identifier, type CostScenario, type EconomicMoney, type EconomicRate, type ProcessCostCategory, type StockPrice, type DeepMutable as Mutable } from './scenario.ts';
 import { expandSelectedBatches, replanSelectedDAG, type OperationReplan, type SelectedDAGPlan } from './replan.ts';
 export type FinancialValue = { readonly status: 'known'; readonly value: string } | { readonly status: 'unknown'; readonly reasons: readonly string[] };
 export interface CostEvaluation {
@@ -19,7 +19,6 @@ export interface CostEvaluation {
   readonly planning: { readonly method: 'provided-source' | SelectedDAGPlan['method']; readonly operations: readonly OperationReplan[]; readonly diagnostics: readonly string[]; readonly operationGroups: Readonly<Record<string, readonly string[]>>; readonly lotGroups: Readonly<Record<string, readonly string[]>> };
   readonly assumptions: readonly string[]; readonly limitations: readonly string[];
 }
-type Mutable<T> = T extends readonly (infer I)[] ? Mutable<I>[] : T extends object ? { -readonly [K in keyof T]: Mutable<T[K]> } : T;
 function mutable<T>(value: T): Mutable<T> { return clone(value) as Mutable<T>; }
 const known = (value: string): FinancialValue => ({ status: 'known', value });
 const unknown = (reasons: readonly string[]): FinancialValue => ({ status: 'unknown', reasons: [...new Set(reasons)] });

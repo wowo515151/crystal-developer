@@ -3,9 +3,8 @@ import { validateReaction, type ReactionContracts } from '../../core/src/reactio
 import type { NativeSpecies } from '../../core/src/species.ts';
 import { RationalArithmetic, type Rational } from '../../core/src/rational.ts';
 import type { EconomicBatch } from './scenario.ts';
-import { clone, freeze } from './scenario.ts';
+import { clone, freeze, type DeepMutable as Mutable } from './scenario.ts';
 import { invalid, unsupported } from './decimal.ts';
-type Mutable<T> = T extends readonly (infer I)[] ? Mutable<I>[] : T extends object ? { -readonly [K in keyof T]: Mutable<T[K]> } : T;
 export interface OperationReplan {
   readonly operationId: string; readonly originalExtent: string; readonly extent: string;
   readonly originalBatchCount: string | null; readonly batchCount: string | null;

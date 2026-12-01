@@ -1,11 +1,10 @@
-import type { CostScenario, EconomicMoney, EconomicEvidence, EconomicCategory } from '../../packages/economics/src/scenario.ts';
+import type { CostScenario, EconomicMoney, EconomicEvidence, EconomicCategory, DeepMutable as Mutable } from '../../packages/economics/src/scenario.ts';
 import { processCostCategories } from '../../packages/economics/src/scenario.ts';
 import type { MaterialFlowScenario, MaterialFlowContext } from '../../packages/core/src/material-flow.ts';
 import { speciesAmountBasis } from '../../packages/core/src/material-flow.ts';
 import { scenario, massContext, h2, o2, species, operation, stock, target, molarMass, fraction } from '../material-flow/fixtures.ts';
 import { reaction } from '../reactions/fixtures.ts';
 import { processEvidence } from '../process/fixtures.ts';
-type Mutable<T> = T extends readonly (infer I)[] ? Mutable<I>[] : T extends object ? { -readonly [K in keyof T]: Mutable<T[K]> } : T;
 export const clone = <T>(value: T): Mutable<T> => JSON.parse(JSON.stringify(value)) as Mutable<T>;
 export const userEvidence: Extract<EconomicEvidence, { kind: 'user-assumption' }> = { kind: 'user-assumption', reference: 'fixture:assumption', rationale: 'Hand-authored synthetic numerical conformance values; not a current supplier quotation' };
 export function quote(value: string, currency = 'CAD'): Mutable<Exclude<EconomicMoney, { status: 'unknown' }>> { return { status: 'known', value, currency, evidence: clone(userEvidence), ...(value === '0' ? { zeroRationale: 'Explicit synthetic zero fee' } : {}) }; }

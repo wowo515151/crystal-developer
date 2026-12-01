@@ -33,6 +33,8 @@ export interface CostScenario { readonly id: string; readonly version: string; r
   readonly operatingModels?: readonly { readonly operationId: string; readonly elapsed: 'fixed-per-batch' | 'linear-with-extent' | 'unknown'; readonly labor: 'fixed-per-batch' | 'linear-with-extent' | 'unknown'; readonly resources: readonly { readonly resourceId: string; readonly model: 'fixed-per-batch' | 'linear-with-extent' | 'unknown' }[]; readonly evidence: EconomicEvidence }[];
 }
 export interface EconomicContracts { validateProvenance(value: unknown): boolean }
+/** Homomorphic mapping preserves tuple positions/rest/nonempty constraints while removing readonly. */
+export type DeepMutable<T> = T extends object ? { -readonly [K in keyof T]: DeepMutable<T[K]> } : T;
 export function object(value: unknown, keys: readonly string[], required: readonly string[] = keys): Record<string, unknown> { if (!value || typeof value !== 'object' || Array.isArray(value)) invalid('Economic data object required'); const data = value as Record<string, unknown>; if (Object.keys(data).some(key => !keys.includes(key)) || required.some(key => !Object.hasOwn(data, key))) invalid('Unknown or missing economic field'); return data; }
 export function text(value: unknown, max = 2048): asserts value is string { if (typeof value !== 'string' || !value.length || value.length > max) invalid('Invalid bounded economic text'); }
 export function identifier(value: unknown): asserts value is string { text(value, 160); if (!/^[A-Za-z0-9][A-Za-z0-9_.:@-]*$/.test(value)) invalid('Invalid economic identity'); }
