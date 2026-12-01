@@ -1,0 +1,133 @@
+{
+  "schema": 1,
+  "id": "starry-exact-context-review-v1",
+  "sourceId": "starrydata-TE-data-20261129",
+  "releaseId": 462761993,
+  "tag": "data-20261129",
+  "purpose": "short-unverified-primary-context-hints-only",
+  "selectionReceipt": {
+    "workflowRunId": "46643250494",
+    "sourceCommit": "b657a5d76931ac341424faf1ccd106dbd174b29f",
+    "reportSHA256": "21a3840a24687546c6bbca1c617e22c11b3ec75f40f51166f67cf86f56eeecbe"
+  },
+  "bounds": {
+    "textCharacters": 160,
+    "titleCharacters": 240,
+    "descriptorWords": 24,
+    "reportBytes": 32768
+  },
+  "sampleInfoDescriptors": [
+    "DataType",
+    "Form",
+    "FabricationProcess",
+    "ElectricalMeasurement",
+    "ThermalMeasurement",
+    "Direction",
+    "ElectricalDirection",
+    "ThermalDirection",
+    "ThermalConductivityContribution",
+    "ElectricalBoundary",
+    "CarrierType",
+    "Doping"
+  ],
+  "sampleInfoFields": [
+    "category",
+    "comment",
+    "extracted"
+  ],
+  "assetsSHA256": {
+    "papers": "1c99bfa216d52a0936f43928d030d35b47302fba5bd6f6472e1bcc00004601f0",
+    "samples": "b8ab0944f1cce81d88e8fbd1ade40efc9b69e991369639aacfbd9b5f5725f534",
+    "curves": "47ef1bda1930d637319c3d567597cd6e7e0ec4254163a915f3e4843dfc0a2058"
+  },
+  "candidates": [
+    {
+      "SID": "11523",
+      "sample_id": "8270",
+      "DOI": "10.1039/c5tc01731a",
+      "formula": "Bi1.98Au0.02Te2.7Se0.3",
+      "curves": [
+        {
+          "slot": "seebeck",
+          "figure_id": "6793",
+          "property": "Seebeck coefficient",
+          "sourceUnit": "V*K^(-1)",
+          "curveSHA256": "030312aaafd9b958f4e596dc61a1181a172666eee74ed8f67e5208c93647970d"
+        },
+        {
+          "slot": "conductivity",
+          "figure_id": "6792",
+          "property": "Electrical conductivity",
+          "sourceUnit": "ohm^(-1)*m^(-1)",
+          "curveSHA256": "41852ba93e6a4546e7b7981852811893ccaa282ee317e15c980692cce660931a"
+        },
+        {
+          "slot": "thermal",
+          "figure_id": "6797",
+          "property": "Thermal conductivity",
+          "sourceUnit": "W*m^(-1)*K^(-1)",
+          "curveSHA256": "1436445396d501ac553da10c2110189f21fc774e94b377dcbf104b87aa93f027"
+        }
+      ]
+    },
+    {
+      "SID": "119",
+      "sample_id": "1405",
+      "DOI": "10.1002/aenm.201401391",
+      "formula": "Bi0.5Sb1.5Te3",
+      "curves": [
+        {
+          "slot": "seebeck",
+          "figure_id": "820",
+          "property": "Seebeck coefficient",
+          "sourceUnit": "V*K^(-1)",
+          "curveSHA256": "4dcdf1b7a5e4b2dac9cbeafc7d6703d2ebcc7dd8f63fe2560d9cb9fcddd1df53"
+        },
+        {
+          "slot": "conductivity",
+          "figure_id": "819",
+          "property": "Electrical conductivity",
+          "sourceUnit": "ohm^(-1)*m^(-1)",
+          "curveSHA256": "bb733876d584e67cb0b2d9cdfde79cb982c9923eecb3211622d186adbd2af503"
+        },
+        {
+          "slot": "thermal",
+          "figure_id": "821",
+          "property": "Thermal conductivity",
+          "sourceUnit": "W*m^(-1)*K^(-1)",
+          "curveSHA256": "d2044f99bd87d780f08e4d0c11ea9121367ec398a3987967b3a3c0ba086306cc"
+        }
+      ]
+    },
+    {
+      "SID": "1249",
+      "sample_id": "1530",
+      "DOI": "10.1016/j.intermet.2011.03.006",
+      "formula": "Bi2Te3",
+      "curves": [
+        {
+          "slot": "seebeck",
+          "figure_id": "901",
+          "property": "Seebeck coefficient",
+          "sourceUnit": "V*K^(-1)",
+          "curveSHA256": "11f6d45b14332ad5dcc7d1ee548f8433d910dc07d780584903766003d73c077e"
+        },
+        {
+          "slot": "conductivity",
+          "figure_id": "900",
+          "property": "Electrical conductivity",
+          "sourceUnit": "ohm^(-1)*m^(-1)",
+          "curveSHA256": "a605a222349eb97b4ceb92ee26e92dca8e2c2a87d0972f5d9c9529c0cad44906"
+        },
+        {
+          "slot": "thermal",
+          "figure_id": "902",
+          "property": "Thermal conductivity",
+          "sourceUnit": "W*m^(-1)*K^(-1)",
+          "curveSHA256": "845d2eaf70443bd31b0c37befaf07a217785f84725047d69b7e041b1d3f1d307"
+        }
+      ]
+    }
+  ],
+  "admission": false
+}
