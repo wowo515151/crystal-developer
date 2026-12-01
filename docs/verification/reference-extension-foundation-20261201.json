@@ -1,0 +1,198 @@
+{
+  "schema": 1,
+  "state": "verified-native-reference-foundation; catalogue-integration-pending",
+  "observedAt": "2026-12-01T12:43:24.635323+00:00",
+  "receipt": {
+    "runId": 46648517077,
+    "sourceCommit": "a856727c4a0574332434a43e11a6d5d4637443ec",
+    "workflow": "reference-extension.yml",
+    "conclusion": "success",
+    "artifactId": 15489985455,
+    "archiveSHA256": "a273f79afc282d55d626a7a6e0886551f97b7d29a873e8b2deacf5fccdec8bb9",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": [],
+        "checks": [
+          "exact-adopted-source-and-facts-bindings",
+          "strict-noEmit-skipLibCheck-false",
+          "historical-maximum-interval-and-scale-isolation",
+          "actual-reaction-flow-process-cost-recomputation",
+          "literal-0.142264077kg-and-0.912840385CAD",
+          "unknowns-no-withdrawal-no-rankability",
+          "source-pin-assay-fraction-model-and-mutation-negatives"
+        ]
+      }
+    }
+  },
+  "reportSHA256": "0e0596ce7972f9d120f73096a3e48dccbe98cd1546282eb4aad23f51eee19433",
+  "caseCount": 26,
+  "cases": [
+    {
+      "name": "historical-scalar-and-maximum-interval",
+      "state": "passed"
+    },
+    {
+      "name": "aggregate-subject-without-invented-specimen-or-structure",
+      "state": "passed"
+    },
+    {
+      "name": "raw-pressure-and-qualified-conventional-derivation",
+      "state": "passed"
+    },
+    {
+      "name": "source-pins-rights-and-maximum-versus-precision-retained",
+      "state": "passed"
+    },
+    {
+      "name": "historical-modern-conversion-rejected-both-directions",
+      "state": "passed"
+    },
+    {
+      "name": "applicability-keeps-scale-and-phase-reasons",
+      "state": "passed"
+    },
+    {
+      "name": "other-container-or-pressure-does-not-inherit-property",
+      "state": "passed"
+    },
+    {
+      "name": "forged-nbs-pin-and-source-data-rejected",
+      "state": "passed"
+    },
+    {
+      "name": "property-json-accessors-cycles-and-bounds-rejected",
+      "state": "passed"
+    },
+    {
+      "name": "property-result-frozen-independent-of-caller-pin",
+      "state": "passed"
+    },
+    {
+      "name": "independent-decimal-literals",
+      "state": "passed"
+    },
+    {
+      "name": "actual-reaction-and-formed-one-mole",
+      "state": "passed"
+    },
+    {
+      "name": "native-nominal-mass-balance-independent-of-source-specimen",
+      "state": "passed"
+    },
+    {
+      "name": "actual-cost-engine-raw-subtotal-and-cash-not-full-total",
+      "state": "passed"
+    },
+    {
+      "name": "all-fourteen-process-cost-categories-unknown",
+      "state": "passed"
+    },
+    {
+      "name": "no-target-withdrawals-accepted-mass-or-financial-ranking",
+      "state": "passed"
+    },
+    {
+      "name": "phase-form-capacity-time-and-quality-remain-unknown",
+      "state": "passed"
+    },
+    {
+      "name": "assay-price-grade-packages-are-assumptions-with-separate-identities",
+      "state": "passed"
+    },
+    {
+      "name": "source-rebuild-and-pin-mutation-rejected",
+      "state": "passed"
+    },
+    {
+      "name": "assumption-document-mutation-and-unsupported-model-rejected",
+      "state": "passed"
+    },
+    {
+      "name": "wrong-species-basis-and-negative-model-rejected-by-native-core",
+      "state": "passed"
+    },
+    {
+      "name": "unknown-conditional-fractions-do-not-produce-known-output",
+      "state": "passed"
+    },
+    {
+      "name": "unknown-input-assay-does-not-become-unity-or-known-consumption",
+      "state": "passed"
+    },
+    {
+      "name": "missing-product-mass-model-preserves-amount-not-mass",
+      "state": "passed"
+    },
+    {
+      "name": "source-and-input-mutation-during-await-cannot-change-audit",
+      "state": "passed"
+    },
+    {
+      "name": "audit-results-frozen-and-map-is-native",
+      "state": "passed"
+    }
+  ],
+  "checks": [
+    "exact-adopted-source-and-facts-bindings",
+    "strict-noEmit-skipLibCheck-false",
+    "historical-maximum-interval-and-scale-isolation",
+    "actual-reaction-flow-process-cost-recomputation",
+    "literal-0.142264077kg-and-0.912840385CAD",
+    "unknowns-no-withdrawal-no-rankability",
+    "source-pin-assay-fraction-model-and-mutation-negatives"
+  ],
+  "sourceHashes": {
+    "reference-pipeline/planning-assumptions.json": "ac5d2836ac05345a8b18868e155518849e6ae912627e558a4d2d00958d67b2c2",
+    "packages/data/src/property-reference.ts": "bac4671fd8eecd016be67760d8fae7710372e76daec1b6d7a902fb82d98c5a23",
+    "packages/data/src/planning-reference-audit.ts": "9f254b829d57c7d231256107567cb0b88c774768325fc150f309b06c118cd17d",
+    "tests/reference-extension/cases.ts": "1c0fc4f456d58dfd5b254210d3817e1e472c1ef274ade6221690706f13e72ee5",
+    "scripts/check-reference-extension.mjs": "2714d37d2d4bab028f5b3a90a898ec394c6232d22b0b531c5786bc0d03872df2",
+    "docs/reference-extension.md": "50e0bc8c18502dbf92ec9b8f4c3baa24e675a2bb75079ab5db419e0e57df5786",
+    ".github/workflows/reference-extension.yml": "d071c3dec689cb77a385b504ddc511e6819150612e8ee08bf79cfdac9c836b7f",
+    "reference-pipeline/adopted-pins.json": "83da1909a5100e61739c79c61f5ef6b39183ddf7f1c24fe0e1a731e37bafd459",
+    "reference-pipeline/sources.json": "8f72aa706e9dd7061d11276fdbe138a33b1854f051e949fecd8ff651f164c847",
+    "reference-pipeline/facts.json": "eb59677e1ac65064eff5d9f999f5f6ae5ae0cd26d3e8b21006fe3db6ba9254ce",
+    "literature-pipeline/adopted-pin.json": "5a98d039d53d65ba200fd9654592760facf998dc68ef0386ef0960acf3e5f44a",
+    "literature-pipeline/sources.json": "3813ec050e85c5b18f1da4ec411c82bf5fdfd315de16305b3be8204b78037d0f",
+    "literature-pipeline/facts.json": "1e4d045ee32cbd20e31528d354283cc402bd8906f064e249db85c2173cef4964",
+    "packages/data/src/literature-reference.ts": "b929da6700000b9481807240cefce94f52f9407805bad8777cba071ce77f66e6",
+    "packages/core/src/properties.ts": "f3d92f9cb7c904dc2030489debdd7270fc6e2c252f1ed37569ea4e403a8b874f",
+    "packages/core/src/composition.ts": "9a52f7f8ca05f44d008edfbe0fc9255f215e6e8b24c61f29b557fd4a9ae913f9",
+    "packages/core/src/species.ts": "c08e536827a4b388b55fcde2caf9e4ae1b7980eac4c607b32f0385eecd1b56aa",
+    "packages/core/src/rational.ts": "71d2bd509d6919ccc45f56b0cb9d99a4df18d7bc0af115909a716d15763533e0",
+    "packages/core/src/reaction.ts": "6b0943ff7fe48bc75eac6a946a6ab74dcc8c7d2495584f268a328f9b4d0d7325",
+    "packages/core/src/reaction-matrix.ts": "7b990807e3c7051d255cb8ea6157bfaf65badf0b0f8604f80ac082695bed5458",
+    "packages/core/src/process.ts": "2aad4aa43983d4f7de852181385a43b1be0a0dded1f87058809a179d2d9e9a9b",
+    "packages/core/src/material-flow.ts": "54988657de7d86b7ebffe11fc13253879a9fc27e2c8512ceb86fc8009b9fc0e7",
+    "packages/economics/src/decimal.ts": "5c35cfdbb1ab14a9c465737a477f85d281dd0e2afc8f8a9c6fc03c2bce8b2517",
+    "packages/economics/src/scenario.ts": "7391b5caebcbcbaec5b4e057a3dd182402bf6cd5330482e301bdeea45cc581a1",
+    "packages/economics/src/evaluate.ts": "bdbb65a8aae49d9a855495521bf4b9bc858fcad160824d3d614f067e2d753b0c",
+    "packages/economics/src/replan.ts": "04157f37874ef3bbfd732f2b809627aab68072b0e2f4b1e5f29fe43e8880bcde",
+    "packages/contracts/src/json.ts": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590",
+    "packages/contracts/generated/manifest.json": "9e26b6578d2473cb41db61338cc135844e66b586d43cdaa58a7d303bebd9f6b1",
+    "package.json": "e89db2e118113c6941caca9fef3691680af95beb1c7e5d10a6c647a254c9be11",
+    "package-lock.json": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779"
+  },
+  "native": {
+    "caseCount": 26,
+    "actualCostFlowEvaluations": 2,
+    "sourceRecordCount": 2
+  },
+  "adapters": {
+    "typescript": "5.9.3",
+    "decimal": "10.6.0",
+    "fraction": "5.3.4",
+    "actualGeneratedValidators": true
+  },
+  "limitations": [
+    "Phase A native modules only; no catalogue, pack, protocol, producer or public capability registration.",
+    "Historical IPTS-1948 melting coordinate and maximum error are source-qualified, not a modern Kelvin prediction or statistical confidence interval.",
+    "Nominal mass, assay, fractions, grade, CAD prices, package size and MOQ are explicit audit assumptions, not HP source facts or a supplier quote.",
+    "No target withdrawals or accepted product mass; all fourteen process cost categories, quality and capacity remain unknown. No financial rankability.",
+    "Only fixed check names, status, counts, versions, positions, hashes and independent numerical assertion labels are retained; no source text, emitted code, source maps, full records or exception bodies."
+  ]
+}

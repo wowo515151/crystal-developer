@@ -1,0 +1,267 @@
+{
+  "schema": 1,
+  "state": "verified-bounded-candidate-selection-only",
+  "observedAt": "2026-12-01T12:43:24.635323+00:00",
+  "receipt": {
+    "runId": 46643250494,
+    "sourceCommit": "b657a5d76931ac341424faf1ccd106dbd174b29f",
+    "workflow": "starry-selection.yml",
+    "conclusion": "success",
+    "artifactId": 15486825583,
+    "archiveSHA256": "553021dc7bb4959f4c0f1f261c30703332f47a881dbc19df69ddd579fe6f5f07",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": null,
+        "checks": null
+      }
+    }
+  },
+  "reportSHA256": "21a3840a24687546c6bbca1c617e22c11b3ec75f40f51166f67cf86f56eeecbe",
+  "sourceHashes": {
+    "starry-pipeline/select-reference.py": "68a59cca5ecb9ffceb357894bfed02717318c526d5db9aded83fb5563af4d93c",
+    "starry-pipeline/selection-policy.json": "c2ba37882ae6e9b94660fb253af563f6b2118f685b2133f3aa30c5aadc397ab8",
+    "tests/starry/test_selection.py": "dcc3eb48097d968587a779f46f55be6f0c317078777ff21885638611883ebf91",
+    "docs/starry-selection.md": "9bf3702de864fcb7da9e00d92a4a4f35bb6dae9ffa86ba059b1e3a6afc1f6730",
+    ".github/workflows/starry-selection.yml": "5f49561c9d2f78f2a6216051cd08dd192b178b276052d4785691fcb1531aaaa2",
+    "starry-pipeline/inspect.py": "35e14f415dfe0603b7fefa6a95e1b04540c27e43c64ff7be705ca969f5320f20",
+    "starry-pipeline/reviewed-pins.json": "627fdc7ad101f59f0aa88bdbeb976d98c4c11c7201d66b1cd7f5073f83521784",
+    "data-pipeline/pipeline.py": "d6771b3e533ed440866d01b61cabf7ae0f6d92760996258df2fd8c4a46cee254",
+    "data-pipeline/normalization.py": "802e912750fa65383406f3b58d97c3aeb3e6c56e8da5faa56b0e59e5c0512491",
+    "data-pipeline/reviewed-pins.json": "6f32fc519835e088958634c3fe57288ee5a65a4441fa0d63eb19d66df90a261d"
+  },
+  "source": {
+    "id": "starrydata-TE-data-20261129",
+    "releaseId": 462761993,
+    "tag": "data-20261129",
+    "databaseSnapshot": "2026-11-30 02:00:01 UTC+0900 (JST)"
+  },
+  "publisher": {
+    "releaseId": 462761993,
+    "tag": "data-20261129",
+    "metadataSHA256": "7c0e64eb077622732b7c28f7dd5b20a872de430ba55799f7e12bd411c87f1669"
+  },
+  "acquisition": [
+    {
+      "role": "papers",
+      "bytes": 1488174,
+      "sha256": "1c99bfa216d52a0936f43928d030d35b47302fba5bd6f6472e1bcc00004601f0",
+      "assetId": 810362847,
+      "filename": "ThermoelectricMaterials_papers.csv.gz",
+      "decompressedBytes": 10158373
+    },
+    {
+      "role": "samples",
+      "bytes": 2102213,
+      "sha256": "b8ab0944f1cce81d88e8fbd1ade40efc9b69e991369639aacfbd9b5f5725f534",
+      "assetId": 810362875,
+      "filename": "ThermoelectricMaterials_samples.csv.gz",
+      "decompressedBytes": 41611865
+    },
+    {
+      "role": "curves",
+      "bytes": 25648184,
+      "sha256": "47ef1bda1930d637319c3d567597cd6e7e0ec4254163a915f3e4843dfc0a2058",
+      "assetId": 810362833,
+      "filename": "ThermoelectricMaterials_curves.csv.gz",
+      "decompressedBytes": 96349239
+    }
+  ],
+  "retrievedAt": "2026-12-01T12:09:04.579796+00:00",
+  "selection": {
+    "counts": {
+      "CURVE_ARRAY_SHAPE": 1096,
+      "DUPLICATE_TEMPERATURE_AXIS": 800,
+      "NEGATIVE_CONDUCTIVITY": 148,
+      "NONPOSITIVE_THERMAL_CONDUCTIVITY": 17,
+      "TEMPERATURE_AXIS_NOT_INCREASING": 7046,
+      "TEMPERATURE_NOT_POSITIVE": 52,
+      "candidateSameDOINotSelected": 21,
+      "curveLabelOrUnitMismatch": 4088,
+      "curveMissingPaper": 31,
+      "curveMissingSample": 0,
+      "curveRows": 159596,
+      "curveUnresolvedSourceBinding": 4722,
+      "otherPropertyCurves": 76790,
+      "paperDOIInvalid": 1,
+      "paperRows": 9592,
+      "sampleAmbiguousCurveVariants": 806,
+      "sampleDOIConflict": 9,
+      "sampleExactCommonTemperature": 182,
+      "sampleFormulaUnresolved": 3299,
+      "sampleInfoUnresolved": 2314,
+      "sampleInvalidRequiredCurve": 2670,
+      "sampleMissingPaper": 9,
+      "sampleMissingRequiredProperty": 32895,
+      "sampleRows": 55998,
+      "sampleSpanOnly": 7524,
+      "sampleSpansOverlap": 7706,
+      "sampleTemperatureSpansDisjoint": 33
+    },
+    "candidates": [
+      {
+        "SID": "11523",
+        "sample_id": "8270",
+        "DOI": "10.1039/c5tc01731a",
+        "formula": "Bi1.98Au0.02Te2.7Se0.3",
+        "sourceCategories": {},
+        "temperatureMatch": "exact-decimal-grid",
+        "commonTemperatureCount": 1,
+        "minimumOverlapTemperatureK": "3e2",
+        "maximumOverlapTemperatureK": "4798907e-4",
+        "curves": [
+          {
+            "slot": "seebeck",
+            "figure_id": "6793",
+            "property": "Seebeck coefficient",
+            "sourceUnit": "V*K^(-1)",
+            "canonicalUnit": "V/K",
+            "points": 6,
+            "minimumTemperatureK": "3e2",
+            "maximumTemperatureK": "4800499e-4",
+            "curveSHA256": "030312aaafd9b958f4e596dc61a1181a172666eee74ed8f67e5208c93647970d"
+          },
+          {
+            "slot": "conductivity",
+            "figure_id": "6792",
+            "property": "Electrical conductivity",
+            "sourceUnit": "ohm^(-1)*m^(-1)",
+            "canonicalUnit": "S/m",
+            "points": 6,
+            "minimumTemperatureK": "3e2",
+            "maximumTemperatureK": "4800847e-4",
+            "curveSHA256": "41852ba93e6a4546e7b7981852811893ccaa282ee317e15c980692cce660931a"
+          },
+          {
+            "slot": "thermal",
+            "figure_id": "6797",
+            "property": "Thermal conductivity",
+            "sourceUnit": "W*m^(-1)*K^(-1)",
+            "canonicalUnit": "W/(m*K)",
+            "points": 6,
+            "minimumTemperatureK": "3e2",
+            "maximumTemperatureK": "4798907e-4",
+            "curveSHA256": "1436445396d501ac553da10c2110189f21fc774e94b377dcbf104b87aa93f027"
+          }
+        ]
+      },
+      {
+        "SID": "119",
+        "sample_id": "1405",
+        "DOI": "10.1002/aenm.201401391",
+        "formula": "Bi0.5Sb1.5Te3",
+        "sourceCategories": {
+          "DataType": "Experiment"
+        },
+        "temperatureMatch": "exact-decimal-grid",
+        "commonTemperatureCount": 9,
+        "minimumOverlapTemperatureK": "3e2",
+        "maximumOverlapTemperatureK": "499",
+        "curves": [
+          {
+            "slot": "seebeck",
+            "figure_id": "820",
+            "property": "Seebeck coefficient",
+            "sourceUnit": "V*K^(-1)",
+            "canonicalUnit": "V/K",
+            "points": 21,
+            "minimumTemperatureK": "3e2",
+            "maximumTemperatureK": "5e2",
+            "curveSHA256": "4dcdf1b7a5e4b2dac9cbeafc7d6703d2ebcc7dd8f63fe2560d9cb9fcddd1df53"
+          },
+          {
+            "slot": "conductivity",
+            "figure_id": "819",
+            "property": "Electrical conductivity",
+            "sourceUnit": "ohm^(-1)*m^(-1)",
+            "canonicalUnit": "S/m",
+            "points": 21,
+            "minimumTemperatureK": "3e2",
+            "maximumTemperatureK": "499",
+            "curveSHA256": "bb733876d584e67cb0b2d9cdfde79cb982c9923eecb3211622d186adbd2af503"
+          },
+          {
+            "slot": "thermal",
+            "figure_id": "821",
+            "property": "Thermal conductivity",
+            "sourceUnit": "W*m^(-1)*K^(-1)",
+            "canonicalUnit": "W/(m*K)",
+            "points": 21,
+            "minimumTemperatureK": "3e2",
+            "maximumTemperatureK": "499",
+            "curveSHA256": "d2044f99bd87d780f08e4d0c11ea9121367ec398a3987967b3a3c0ba086306cc"
+          }
+        ]
+      },
+      {
+        "SID": "1249",
+        "sample_id": "1530",
+        "DOI": "10.1016/j.intermet.2011.03.006",
+        "formula": "Bi2Te3",
+        "sourceCategories": {
+          "DataType": "Experiment"
+        },
+        "temperatureMatch": "exact-decimal-grid",
+        "commonTemperatureCount": 6,
+        "minimumOverlapTemperatureK": "3e2",
+        "maximumOverlapTemperatureK": "499",
+        "curves": [
+          {
+            "slot": "seebeck",
+            "figure_id": "901",
+            "property": "Seebeck coefficient",
+            "sourceUnit": "V*K^(-1)",
+            "canonicalUnit": "V/K",
+            "points": 11,
+            "minimumTemperatureK": "3e2",
+            "maximumTemperatureK": "5e2",
+            "curveSHA256": "11f6d45b14332ad5dcc7d1ee548f8433d910dc07d780584903766003d73c077e"
+          },
+          {
+            "slot": "conductivity",
+            "figure_id": "900",
+            "property": "Electrical conductivity",
+            "sourceUnit": "ohm^(-1)*m^(-1)",
+            "canonicalUnit": "S/m",
+            "points": 11,
+            "minimumTemperatureK": "3e2",
+            "maximumTemperatureK": "499",
+            "curveSHA256": "a605a222349eb97b4ceb92ee26e92dca8e2c2a87d0972f5d9c9529c0cad44906"
+          },
+          {
+            "slot": "thermal",
+            "figure_id": "902",
+            "property": "Thermal conductivity",
+            "sourceUnit": "W*m^(-1)*K^(-1)",
+            "canonicalUnit": "W/(m*K)",
+            "points": 11,
+            "minimumTemperatureK": "3e2",
+            "maximumTemperatureK": "499",
+            "curveSHA256": "845d2eaf70443bd31b0c37befaf07a217785f84725047d69b7e041b1d3f1d307"
+          }
+        ]
+      }
+    ],
+    "selectionState": "primary-paper-review-only",
+    "admission": false,
+    "requiredPrimaryReview": [
+      "same physical specimen/process",
+      "direction/tensor convention",
+      "form",
+      "carrier/doping",
+      "total-versus-electronic/lattice kappa",
+      "electrical boundary",
+      "measurement method",
+      "uncertainty/digitization"
+    ],
+    "scope": "Direct conductivity only. Exact Decimal common axes and span overlap are separate. No source arrays, interpolation, numeric PF/ZT, total-kappa promotion or scientific admission."
+  },
+  "temporarySourceRemoved": true,
+  "limitations": [
+    "Exact common temperature axes do not establish same physical specimen, processing, direction, electrical boundary or total thermal conductivity.",
+    "Short context projection and primary-paper review remain pending. No sample, prediction or model is admitted."
+  ]
+}

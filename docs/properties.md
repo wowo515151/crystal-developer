@@ -97,3 +97,5 @@ case enumeration, without provenance substitutes or dependency execution.
 Reports retain case names, counts, codes, source hashes and safe repository-relative
 diagnostic positions. They omit returned scientific values, raw compiler messages,
 arbitrary exception messages and stacks.
+
+Hosted run **46648224195** passed all **47** actual native property cases, including the additive historical IPTS-1948 boundaries, with zero strict diagnostics. All fourteen affected scientific-core areas passed. The [verified receipt](verification/historical-unit-native-20261201.json) binds the exact metadata baseline and source hashes; no modern-scale correction or real-data applicability is inferred.
