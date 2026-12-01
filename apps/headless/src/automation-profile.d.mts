@@ -6,6 +6,7 @@ export const limits: Readonly<{
   artifactPageRows: number; stagedExports: number; stagedExportBytes: number;
   importStages: number; importBytes: number; importTotalBytes: number;
   importChunkUTF16: number; importChunks: number; importExpiryMs: number;
+  archiveRecords: number; archiveRawBytes: number; archivePackageBytes: number; archiveChunkUTF16: number;
 }>;
 export const retention: Readonly<{ idempotency: string; runs: string; events: string }>;
 export const profileVersion: string;

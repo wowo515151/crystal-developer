@@ -3,6 +3,7 @@ import type { ArtifactSummary, ImportResearchPackageResult } from '../../../pack
 import type { InPageAutomation } from '../../headless/src/automation.ts';
 import type { WorkbenchSnapshot } from '../../headless/src/workbench-session.ts';
 import { validateResearchPackageJSON, type ResearchPackage } from '../../../packages/projects/src/research-package.ts';
+import { readVerifiedImportArchive } from './import-archive-file.ts';
 import { profileURL } from './ui-profile.ts';
 
 const maxBytes = 2_097_152;
@@ -42,6 +43,9 @@ export default function ResearchPackageControls({ api, snapshot }: { api?: InPag
   const [importResult, setImportResult] = useState<ImportResearchPackageResult>();
   const pendingRef = useRef(false);
   const alive = useRef(true);
+  const activeProjectId = snapshot.project?.id;
+  const activeProjectIdRef = useRef(activeProjectId);
+  activeProjectIdRef.current = activeProjectId;
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   if (!snapshot.project) return null;
 
@@ -144,15 +148,38 @@ export default function ResearchPackageControls({ api, snapshot }: { api?: InPag
     setMessage('Research package imported inertly as a separate project. The current project is unchanged; imported source was not executed.');
   });
 
+  const downloadImportedArchive = () => operate(async () => {
+    if (!api || !activeProjectId) return;
+    setImportResult(undefined); setExportManifest(undefined);
+    let text: string;
+    try {
+      text = await readVerifiedImportArchive(api.readImportArchive, activeProjectId,
+        () => alive.current ? activeProjectIdRef.current : undefined, sha256);
+    } catch (error) {
+      if (safeErrorCode(error) === 'UNAVAILABLE') {
+        if (alive.current) setMessage('No retained imported package archive is available for this active project.');
+        return;
+      }
+      throw error;
+    }
+    if (!alive.current || activeProjectIdRef.current !== activeProjectId) return;
+    const url = URL.createObjectURL(new Blob([text], { type: 'application/json;charset=utf-8' }));
+    const anchor = document.createElement('a'); anchor.href = url; anchor.download = 'research-package-original.json'; anchor.click();
+    requestAnimationFrame(() => URL.revokeObjectURL(url));
+    if (alive.current) setMessage('Original imported package downloaded as inert user data; its contents were not executed.');
+  });
+
   return <section className="project-strip" aria-label="Research package" data-testid="research-package-controls">
     <div className="project-status"><strong>Research package</strong><span className="badge">Incomplete · inert only</span></div>
     <p>Export creates a bounded JSON package with explicit missing dependencies. Import validates and restores it under a new project ID without running source or changing this project.</p>
+    <p>The original import archive belongs to that separate project. Open it to download the original file later.</p>
     <div className="project-actions">
       <button onClick={() => void exportPackage()} disabled={!api || pending || snapshot.busy}>Export research package</button>
       <label htmlFor="research-package-file">Research package JSON file</label>
       <input id="research-package-file" type="file" accept="application/json,.json" disabled={!api || pending}
         onChange={event => { setSelectedFile(event.currentTarget.files?.[0]); setImportResult(undefined); setMessage(''); }}/>
       <button onClick={() => void importPackage()} disabled={!api || !selectedFile || pending || snapshot.busy}>Import research package inertly</button>
+      <button onClick={() => void downloadImportedArchive()} disabled={!api || pending || snapshot.busy}>Download original imported package</button>
     </div>
     {exportManifest && <PackageCompleteness manifest={exportManifest}/>}
     {importResult && <div className="project-warning" data-testid="research-package-import-summary">
@@ -160,6 +187,7 @@ export default function ResearchPackageControls({ api, snapshot }: { api?: InPag
       <p>Imported: {String(importResult.imported)} · Executed: {String(importResult.executed)} · Current project unchanged: {String(importResult.activeProjectUnchanged)} · Replay performed: {String(importResult.replayPerformed)} · Scientific qualification: {importResult.scientificQualification}</p>
       <p>Missing dependency count: {importResult.missingDependencyCount}. Replay blockers: {importResult.replayBlockers.length ? importResult.replayBlockers.join(', ') : 'none reported'}.</p>
       <p>Durability: {importResult.durability}; unsaved: {String(importResult.unsaved)}{importResult.warning ? ' — a native storage warning was reported.' : ''}</p>
+      {importResult.warning && <p>{importResult.warning}</p>}
       {importResult.durability === 'indexeddb' && !importResult.unsaved
         ? <a className="button-link" href={profileURL('r1', importResult.projectId)} target="_blank" rel="noopener noreferrer">Open imported project in new tab</a>
         : <p>This imported copy is only in memory in this tab; it cannot be reopened in another tab.</p>}

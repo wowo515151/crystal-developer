@@ -1,5 +1,6 @@
 import type { ArtifactSummary, ImportResearchPackageRequest, ImportResearchPackageResult, InputSnapshot, JsonRecord, JsonValue,
-  RunBudget, RunState, SourceSnapshot, StageImportRequest, StageImportResult, WriteImportChunkRequest, WriteImportChunkResult } from '../../../packages/contracts/generated/dtos.js';
+  ReadImportArchiveRequest, ReadImportArchiveResult, RunBudget, RunState, SourceSnapshot, StageImportRequest, StageImportResult,
+  WriteImportChunkRequest, WriteImportChunkResult } from '../../../packages/contracts/generated/dtos.js';
 import * as validators from '../../../packages/contracts/generated/validators.mjs';
 import sdkDeclarations from '../../../packages/sdk/generated/crystal.d.ts?raw';
 import type { CompilerService } from '../../../packages/compiler/src/compiler-service.ts';
@@ -19,8 +20,17 @@ import type { ProjectRun, ProjectState } from '../../../packages/projects/src/st
 import type { R1Imports } from './r1-imports.ts';
 import { createProjectResearchPackage, restoreProjectResearchPackageInert, type RetainedRunCapture } from './project-research-package.ts';
 import { ResearchImportStaging } from './research-import-staging.ts';
+import { IndexedDbResearchPackageArchiveBackend, ResearchPackageArchive, ResearchPackageArchiveError } from './import-package-archive.ts';
 export type WorkbenchView = NativeView | R1View;
 export interface WorkbenchOptions { mode: WorkbenchSnapshot['mode']; profile?: 'r0' | 'r1'; r1?: R1WorkbenchOptions; signal?: AbortSignal }
+const archiveFailureWarning = 'Native import succeeded, but the original package archive was not retained. Keep the original file.';
+const archiveSessionWarning = 'Native import succeeded, but its original package archive is session-only. Keep the original file.';
+function mergeImportWarning(nativeWarning: string | undefined, archiveWarning?: string): string | null {
+  if (!archiveWarning) return nativeWarning ?? null;
+  if (!nativeWarning) return archiveWarning;
+  const prefix = nativeWarning.slice(0, Math.max(0, 511 - archiveWarning.length));
+  return (prefix ? prefix + ' ' : '') + archiveWarning;
+}
 
 export interface WorkbenchDiagnostic {
   code: string | number; message: string; severity: string; category?: string;
@@ -50,9 +60,23 @@ export async function createWorkbenchSession(options: WorkbenchOptions): Promise
   let backend: ArtifactBackend;
   try { backend = new IndexedDbArtifactBackend(); await backend.get('storage-availability-probe'); }
   catch { backend = new MemoryArtifactBackend(); }
-  try { if (options.signal?.aborted) throw new Error('Workbench startup cancelled'); return new WorkbenchSession(options.mode, backend, await sha256(JSON.stringify(tutorialStructure)),
-    await sha256('{"type":"object","additionalProperties":false}'), r1); }
-  catch (error) { await r1?.close(); if (backend instanceof IndexedDbArtifactBackend) await backend.close(); throw error; }
+  let archive: ResearchPackageArchive | undefined;
+  let archiveBackend: IndexedDbResearchPackageArchiveBackend | undefined;
+  try {
+    if (r1?.state.durability === 'indexeddb') {
+      try {
+        archiveBackend = new IndexedDbResearchPackageArchiveBackend();
+        await archiveBackend.get('archive-startup-probe');
+        archive = new ResearchPackageArchive(archiveBackend, sha256);
+      } catch {
+        await archiveBackend?.close().catch(() => {}); archiveBackend = undefined;
+      }
+    }
+    if (options.signal?.aborted) throw new Error('Workbench startup cancelled');
+    return new WorkbenchSession(options.mode, backend, await sha256(JSON.stringify(tutorialStructure)),
+      await sha256('{"type":"object","additionalProperties":false}'), r1, archive);
+  } catch (error) { await archive?.close().catch(() => {}); await archiveBackend?.close().catch(() => {});
+    await r1?.close(); if (backend instanceof IndexedDbArtifactBackend) await backend.close(); throw error; }
 }
 
 /** Shared UI/headless orchestration. Guest code never receives this object. */
@@ -68,24 +92,37 @@ export class WorkbenchSession {
   #preparing?: string;
   #r1?: R1Workbench; #runTail: Promise<void> = Promise.resolve(); #tasks = new Set<Promise<unknown>>(); #disposeTask?: Promise<void>;
   #automation: WorkbenchAutomation;
+  #archive?: ResearchPackageArchive;
   #exports = new Map<string, ArtifactSummary>();
   #exportPending = 0;
   #imports?: R1Imports; #importsPending?: Promise<R1Imports>;
   #researchImportStaging?: ResearchImportStaging;
   #importsRecords?: string; #evidenceTail: Promise<unknown> = Promise.resolve();
-  constructor(mode: WorkbenchSnapshot['mode'], backend: ArtifactBackend, catalogHash: string, schemaHash: string, r1?: R1Workbench) {
+  constructor(mode: WorkbenchSnapshot['mode'], backend: ArtifactBackend, catalogHash: string, schemaHash: string,
+    r1?: R1Workbench, archive?: ResearchPackageArchive) {
     if (!['monaco', 'standalone', 'headless'].includes(mode)) throw new TypeError('Unknown editor mode');
-    this.#backend = backend; this.#catalogHash = catalogHash; this.#schemaHash = schemaHash; this.#r1 = r1;
+    this.#backend = backend; this.#catalogHash = catalogHash; this.#schemaHash = schemaHash; this.#r1 = r1; this.#archive = archive;
     if (r1) this.#researchImportStaging = new ResearchImportStaging(text => r1.environment.services.hashText(text),
       async (text, newProjectId, signal) => {
         const document = r1.project.document;
         const restored = await restoreProjectResearchPackageInert(r1.project.store, text,
           { newProjectId, packs: document.packs, input: document.input, signal }, value => r1.environment.services.hashText(value));
         const state = restored.state;
+        let archiveWarning: string | undefined;
+        const latest = state.project.revisions.at(-1), revisionHash = latest?.hash;
+        if (this.#disposed || !this.#archive || state.project.id !== newProjectId || state.durability !== 'indexeddb'
+          || state.unsaved || typeof revisionHash !== 'string') {
+          archiveWarning = archiveFailureWarning;
+        } else {
+          try {
+            const saved = await this.#archive.saveImported({ projectId: state.project.id, revisionHash, text });
+            archiveWarning = saved ? this.#archive.durability === 'memory' ? archiveSessionWarning : undefined : archiveFailureWarning;
+          } catch { archiveWarning = archiveFailureWarning; }
+        }
         return { projectId: state.project.id, revision: state.project.revision, imported: true, executed: false,
           activeProjectUnchanged: true, replayPerformed: false, scientificQualification: 'not-assessed',
           replayBlockers: restored.replayBlockers, missingDependencyCount: restored.missingDependencies.length,
-          durability: state.durability, unsaved: state.unsaved, warning: state.warning ?? null };
+          durability: state.durability, unsaved: state.unsaved, warning: mergeImportWarning(state.warning, archiveWarning) };
       }, () => crypto.randomUUID(), () => Date.now());
     this.#snapshot = { mode, ready: mode === 'headless', busy: false, state: 'idle', source: tutorialStudy,
       revision: 1, diagnostics: [], artifacts: [], views: [], logs: [], durability: backend.durability,
@@ -195,6 +232,7 @@ export class WorkbenchSession {
       stageImport: request => this.stageImport(request),
       writeImportChunk: request => this.writeImportChunk(request),
       importResearchPackage: request => this.importResearchPackage(request),
+      readImportArchive: request => this.readImportArchive(request),
       importProject: data => {
         if (!this.#r1) throw new AutomationFault('UNAVAILABLE', 'An active R1 project is required.');
         return this.#track(this.#r1.importInert(automationCopy(data)).catch(() => {
@@ -282,6 +320,28 @@ export class WorkbenchSession {
       await this.#runTail;
       if (this.#disposed) throw new AutomationFault('CANCELLED', 'Session is disposed.');
       return staging.importResearchPackage(captured);
+    })());
+  }
+  readImportArchive(request: ReadImportArchiveRequest): Promise<ReadImportArchiveResult> {
+    if (this.#disposed) throw new AutomationFault('CANCELLED', 'Session is disposed.');
+    const r1 = this.#r1, archive = this.#archive;
+    if (!r1 || !archive) throw new AutomationFault('UNAVAILABLE', 'Imported package archive is unavailable.');
+    const captured = automationCopy(request) as ReadImportArchiveRequest;
+    return this.#track((async () => {
+      await this.#runTail;
+      if (this.#disposed) throw new AutomationFault('CANCELLED', 'Session is disposed.');
+      const project = r1.state.project;
+      try {
+        return await archive.readChunk({ activeProjectId: project.id, revisionHashes: project.revisions.map(row => row.hash),
+          offsetUTF16: captured.offsetUTF16, limitUTF16: captured.limitUTF16,
+          ...(captured.expectedSHA256 !== undefined ? { expectedSHA256: captured.expectedSHA256 } : {}) });
+      } catch (error) {
+        if (error instanceof ResearchPackageArchiveError) {
+          const code = error.code === 'INTEGRITY_MISMATCH' ? 'VALIDATION_FAILED' : error.code;
+          throw new AutomationFault(code, 'Imported package archive could not be read safely.');
+        }
+        throw new AutomationFault('UNAVAILABLE', 'Imported package archive could not be read safely.');
+      }
     })());
   }
   #requireResearchImportStaging(): ResearchImportStaging {
@@ -616,6 +676,7 @@ export class WorkbenchSession {
       await this.#compilerPending?.catch(() => {});
       await this.#importsPending?.catch(() => {});
       await this.#imports?.settled();
+      await this.#archive?.close().catch(() => {});
       this.#compiler?.dispose(); this.#listeners.clear();
       try { await this.#r1?.close(); } finally { if (this.#backend instanceof IndexedDbArtifactBackend) await this.#backend.close().catch(() => {}); }
     })();

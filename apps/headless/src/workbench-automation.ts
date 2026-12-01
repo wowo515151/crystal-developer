@@ -39,6 +39,7 @@ export interface AutomationHooks {
   stageImport?(request: DTO.StageImportRequest): Promise<DTO.StageImportResult>;
   writeImportChunk?(request: DTO.WriteImportChunkRequest): Promise<DTO.WriteImportChunkResult>;
   importResearchPackage?(request: DTO.ImportResearchPackageRequest): Promise<DTO.ImportResearchPackageResult>;
+  readImportArchive?(request: DTO.ReadImportArchiveRequest): Promise<DTO.ReadImportArchiveResult>;
   registerHypothesis?(request: DTO.RegisterHypothesisRequest): Promise<DTO.JsonRecord>;
   importScientificRecord?(request: DTO.ImportScientificRecordRequest): Promise<DTO.JsonRecord>;
   listImportedEvidence?(request: DTO.ListImportedEvidenceRequest): Promise<DTO.JsonRecord>;
@@ -237,6 +238,11 @@ export class WorkbenchAutomation {
         const request = checked(validators.validateImportResearchPackageRequest, raw);
         if (!this.#hooks.importResearchPackage) throw new AutomationFault('UNAVAILABLE', 'Native research-package import is unavailable.');
         return this.#hooks.importResearchPackage(request);
+      }
+      case 'readImportArchive': {
+        const request = checked(validators.validateReadImportArchiveRequest, raw);
+        if (!this.#hooks.readImportArchive) throw new AutomationFault('UNAVAILABLE', 'Imported package archive is unavailable.');
+        return this.#hooks.readImportArchive(request);
       }
       case 'registerHypothesis': {
         const request = checked(validators.validateRegisterHypothesisRequest, raw);

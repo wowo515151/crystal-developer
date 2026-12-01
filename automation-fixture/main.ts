@@ -101,9 +101,9 @@ const cases: Record<string, () => Promise<DTO.JsonRecord>> = {
   async discovery() {
     await ready();
     const capabilities = await api.getCapabilities();
-    const packageMethods = ['exportResearchPackage', 'stageImport', 'writeImportChunk', 'importResearchPackage'];
+    const packageMethods = ['exportResearchPackage', 'stageImport', 'writeImportChunk', 'importResearchPackage', 'readImportArchive'];
     const methods = capabilities.methods;
-    assert(Array.isArray(methods) && methods.length === 24 && capabilities.profileVersion === 'crystal-in-page-r1/1.1.0'
+    assert(Array.isArray(methods) && methods.length === 25 && capabilities.profileVersion === 'crystal-in-page-r1/1.2.0'
       && packageMethods.every(name => methods.includes(name)) && capabilities.r2 === 'unavailable', 'CAPABILITIES');
     const docs = await api.getApiReference({ section: 'host' });
     const documented = docs.methods;
@@ -413,7 +413,9 @@ const cases: Record<string, () => Promise<DTO.JsonRecord>> = {
     const packageEntries = researchPackageValue.entries;
     assert(Array.isArray(packageEntries), 'RESEARCH_PACKAGE_ENTRIES');
     const beforeSource = await api.getSource(), beforeInput = await api.getInputs(), beforeRun = session.snapshot.runId;
-    const transferHash = await hash(researchPackageText), transferBytes = new TextEncoder().encode(researchPackageText).length;
+    await rejected(() => api.readImportArchive({ offsetUTF16: 0, limitUTF16: 16 }), 'UNAVAILABLE');
+    const archiveText = ` \n${researchPackageText}\n `;
+    const transferHash = await hash(archiveText), transferBytes = new TextEncoder().encode(archiveText).length;
     const newProjectId = 'project:research-import:' + mode + ':' + crypto.randomUUID();
     const staged = await api.stageImport({ format: 'crystal-research-package', version: 1, bytes: transferBytes, sha256: transferHash });
     assert(staged.nextOffsetUTF16 === 0 && staged.receivedBytes === 0 && staged.maxChunkUTF16 === 65_536, 'RESEARCH_IMPORT_STAGE_START');
@@ -421,9 +423,9 @@ const cases: Record<string, () => Promise<DTO.JsonRecord>> = {
     try {
       isolated = await createWorkbenchSession({ mode: 'headless', profile: 'r1', r1: r1ProjectOptions('create', 'project:import-isolation:' + crypto.randomUUID()) });
       const isolatedApi = createAutomation(isolated);
-      await rejected(() => isolatedApi.writeImportChunk({ handle: staged.handle, offsetUTF16: 0, text: researchPackageText!.slice(0, 1) }), 'HANDLE_INVALID');
+      await rejected(() => isolatedApi.writeImportChunk({ handle: staged.handle, offsetUTF16: 0, text: archiveText.slice(0, 1) }), 'HANDLE_INVALID');
     } finally { await isolated?.dispose(); }
-    const completed = await writePackageChunks(staged.handle, researchPackageText);
+    const completed = await writePackageChunks(staged.handle, archiveText);
     assert(completed.receivedBytes === transferBytes && completed.complete === true, 'RESEARCH_IMPORT_STAGE_COMPLETE');
     const imported = await api.importResearchPackage({ handle: staged.handle, newProjectId });
     assert(imported.projectId === newProjectId && imported.imported === true && imported.executed === false
@@ -436,8 +438,9 @@ const cases: Record<string, () => Promise<DTO.JsonRecord>> = {
     assert((await api.getSource()).hash === beforeSource.hash && (await api.getInputs()).hash === beforeInput.hash
       && session.snapshot.runId === beforeRun, 'RESEARCH_IMPORT_LEFT_ACTIVE_SESSION_UNCHANGED');
     assert(typeof imported.unsaved === 'boolean' && (imported.warning === null || typeof imported.warning === 'string'), 'RESEARCH_IMPORT_STORAGE_STATUS');
-    let nativeHistoryVerified = false;
-    if (!imported.unsaved) {
+    let nativeHistoryVerified = false, archiveReadVerified = false, archiveWrongHashRejected = false;
+    let archiveBytes = 0, archiveChunks = 0, archiveHash: string | undefined;
+    if (!imported.unsaved && imported.durability === 'indexeddb') {
       let reopened: WorkbenchSession | undefined;
       try {
         reopened = await createWorkbenchSession({ mode: 'headless', profile: 'r1', r1: r1ProjectOptions('open', newProjectId) });
@@ -453,12 +456,45 @@ const cases: Record<string, () => Promise<DTO.JsonRecord>> = {
         assert(JSON.stringify(restoredRuns.map(row => record(row) ? row.hash : null)) === JSON.stringify(originalRuns.map(row => record(row) ? row.hash : null))
           && JSON.stringify(restoredRevisions.map(row => record(row) ? row.hash : null)) === JSON.stringify(originalRevisions.map(row => record(row) ? row.hash : null)),
         'IMPORTED_NATIVE_HISTORY_HASHES');
+        assert(reopened.snapshot.project?.durability === 'indexeddb' && reopened.snapshot.project.unsaved === false,
+          'IMPORTED_ARCHIVE_REQUIRES_DURABLE_NATIVE_PROJECT');
+        const reopenedApi = createAutomation(reopened);
+        let archiveTextRead = '', archiveOffset = 0, archiveMetadata: DTO.ReadImportArchiveResult | undefined;
+        for (;;) {
+          assert(archiveChunks < 1000, 'IMPORTED_ARCHIVE_CHUNK_LIMIT');
+          const chunk = await reopenedApi.readImportArchive({ offsetUTF16: archiveOffset,
+            limitUTF16: 8192, expectedSHA256: transferHash });
+          archiveChunks++;
+          archiveMetadata ??= chunk;
+          assert(chunk.projectId === newProjectId && chunk.packageId === researchPackageValue.packageId
+            && chunk.sha256 === transferHash && chunk.bytes === transferBytes
+            && chunk.totalUTF16 === archiveText.length && chunk.offsetUTF16 === archiveOffset
+            && chunk.trust === 'inert-user-data' && chunk.complete === (chunk.nextOffsetUTF16 === chunk.totalUTF16),
+          'IMPORTED_ARCHIVE_BINDING_AND_TRUST');
+          archiveTextRead += chunk.text;
+          assert(chunk.nextOffsetUTF16 === archiveOffset + chunk.text.length, 'IMPORTED_ARCHIVE_CHUNK_OFFSET');
+          archiveOffset = chunk.nextOffsetUTF16;
+          if (chunk.complete) break;
+          assert(chunk.text.length > 0, 'IMPORTED_ARCHIVE_CHUNK_PROGRESS');
+        }
+        assert(archiveMetadata?.packageId === researchPackageValue.packageId && archiveTextRead === archiveText
+          && await hash(archiveTextRead) === transferHash
+          && new TextEncoder().encode(archiveTextRead).length === transferBytes, 'IMPORTED_ARCHIVE_EXACT_RAW_TEXT');
+        await rejected(() => reopenedApi.readImportArchive({ offsetUTF16: 0, limitUTF16: 16,
+          expectedSHA256: '0'.repeat(64) }), 'REVISION_CONFLICT');
+        archiveBytes = new TextEncoder().encode(archiveTextRead).length;
+        archiveHash = await hash(archiveTextRead);
+        archiveReadVerified = archiveHash === transferHash;
+        archiveWrongHashRejected = true;
         nativeHistoryVerified = true;
       } finally { await reopened?.dispose(); }
     }
     return { importedInert: true, nativeHistoryVerified, retainedRuns: researchPackageRunCount,
       transferHash: imported.transferSHA256, transferBytes: imported.transferBytes,
-      packageBlockers: imported.replayBlockers.length, missingDependencies: imported.missingDependencyCount };
+      packageBlockers: imported.replayBlockers.length, missingDependencies: imported.missingDependencyCount,
+      archiveBytes, archiveChunks, ...(archiveHash ? { archiveHash } : {}), archiveExact: archiveReadVerified,
+      archiveWrongHashRejected, archiveTrustInert: archiveReadVerified, archiveProjectBound: archiveReadVerified,
+      archiveUnavailableOnSourceProject: true };
   },
   async researchPackageRejects() {
     assert(researchPackageText, 'RESEARCH_PACKAGE_EXPORT_PRECEDES_REJECTIONS');

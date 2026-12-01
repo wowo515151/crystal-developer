@@ -4,6 +4,7 @@ export const hostMethods = Object.freeze([
   'setInputs', 'validate', 'submitRun', 'getRun', 'cancelRun', 'readEvents',
   'listArtifacts', 'readArtifact', 'exportProject', 'importProject',
   'exportResearchPackage', 'stageImport', 'writeImportChunk', 'importResearchPackage',
+  'readImportArchive',
   'registerHypothesis', 'importScientificRecord', 'listImportedEvidence', 'compareExperiment', 'exportResult',
 ]);
 export const limits = Object.freeze({
@@ -14,10 +15,11 @@ export const limits = Object.freeze({
   stagedExports: 16, stagedExportBytes: 2097152,
   importStages: 2, importBytes: 2097152, importTotalBytes: 4194304,
   importChunkUTF16: 65536, importChunks: 128, importExpiryMs: 600000,
+  archiveRecords: 32, archiveRawBytes: 16777216, archivePackageBytes: 2097152, archiveChunkUTF16: 65536,
 });
 export const retention = Object.freeze({
   idempotency: 'Current WorkbenchSession lifetime; no expiry or eviction. Capacity rejects new submissions.',
   runs: 'Current WorkbenchSession lifetime; no eviction. Persisted project artifacts survive separately.',
   events: 'Bounded per-run ring; dropped sequences are explicit gap/truncation metadata.',
 });
-export const profileVersion = 'crystal-in-page-r1/1.1.0';
+export const profileVersion = 'crystal-in-page-r1/1.2.0';

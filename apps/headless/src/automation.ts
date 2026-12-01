@@ -131,6 +131,7 @@ export function createAutomation(session: AutomationSession) {
     stageImport: (request: DTO.StageImportRequest) => typed('stageImport', request, validators.validateStageImportResult),
     writeImportChunk: (request: DTO.WriteImportChunkRequest) => typed('writeImportChunk', request, validators.validateWriteImportChunkResult),
     importResearchPackage: (request: DTO.ImportResearchPackageRequest) => typed('importResearchPackage', request, validators.validateImportResearchPackageResult),
+    readImportArchive: (request: DTO.ReadImportArchiveRequest) => typed('readImportArchive', request, validators.validateReadImportArchiveResult),
     registerHypothesis: (request: DTO.RegisterHypothesisRequest) => typed('registerHypothesis', request, validators.validateJsonRecord),
     importScientificRecord: (request: DTO.ImportScientificRecordRequest) => typed('importScientificRecord', request, validators.validateJsonRecord),
     listImportedEvidence: (request: DTO.ListImportedEvidenceRequest = {}) => typed('listImportedEvidence', request, validators.validateJsonRecord),

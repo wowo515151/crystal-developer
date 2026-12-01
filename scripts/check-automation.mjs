@@ -11,7 +11,11 @@ const files = [
   'apps/headless/src/workbench-automation.ts', 'apps/headless/src/workbench-session.ts',
   'apps/headless/src/r1-workbench.ts', 'apps/headless/src/project-session.ts',
   'apps/headless/src/project-research-package.ts', 'apps/headless/src/research-import-staging.ts',
+  'apps/headless/src/import-package-archive.ts',
   'packages/projects/src/research-package.ts', 'packages/artifacts/src/store.ts',
+  'packages/contracts/registry.json', 'packages/contracts/schemas/v1/ReadImportArchiveRequest.schema.json',
+  'packages/contracts/schemas/v1/ReadImportArchiveResult.schema.json', 'packages/contracts/generated/manifest.json',
+  'packages/contracts/generated/dtos.d.ts', 'packages/contracts/generated/validators.mjs',
   'automation-fixture/main.ts', 'automation-fixture/index.html', 'automation-fixture/vite.config.mjs',
   'tests/runtime/build-assets.d.ts', 'tests/contracts/r1-reference.ts',
   'scripts/check-automation.mjs', 'docs/automation.md', '.github/workflows/automation.yml',
@@ -27,6 +31,7 @@ const report = { schema: 1, task: 'CD-047-shared-in-page-automation', state: 'ru
     'Run/key retention is session-scoped and finite; durable project artifacts have separate native storage behavior.',
     'Browser provisioning checks browser binaries only; this caller does not install or verify OS-library presence.',
     'When a package import reports unsaved memory durability, cross-session native-history reopening is reported as unverified.',
+    'Imported package archives are read as exact inert user data bound to the reopened native project; archive text is never uploaded.',
     'Package event capture preserves bounded live-session pages and their gap/truncation metadata; it does not claim complete historical events.',
   ],
 };
@@ -40,7 +45,7 @@ function observation(value) {
   const projected = {};
   for (const key of ['methods', 'sourceRevision', 'inputRevision', 'artifacts', 'rows', 'retained', 'latestSequence', 'retainedRuns',
     'transferBytes', 'packageEntries', 'packageBlockers', 'missingDependencies', 'retainedPayloads', 'unavailablePayloads',
-    'payloadValueBytes', 'retainedEventPages']) {
+    'payloadValueBytes', 'retainedEventPages', 'archiveBytes', 'archiveChunks']) {
     if (value[key] !== undefined) {
       assert.ok(Number.isSafeInteger(value[key]) && value[key] >= 0);
       projected[key] = value[key];
@@ -48,10 +53,11 @@ function observation(value) {
   }
   for (const key of ['accepted', 'executed', 'errorProjection', 'r2Unavailable', 'gap', 'cancelled', 'recovered', 'importedInert',
     'packageExported', 'nativeHistoryVerified', 'packageRejected', 'activeProjectUnchanged', 'eventGap', 'historicalEventsPartial',
-    'rightsUnresolved', 'runtimeBlocked', 'replayBlocked', 'noEviction', 'sharedController']) {
+    'rightsUnresolved', 'runtimeBlocked', 'replayBlocked', 'noEviction', 'sharedController', 'archiveExact',
+    'archiveWrongHashRejected', 'archiveTrustInert', 'archiveProjectBound', 'archiveUnavailableOnSourceProject']) {
     if (value[key] !== undefined) { assert.equal(typeof value[key], 'boolean'); projected[key] = value[key]; }
   }
-  for (const key of ['sourceHash', 'inputHash', 'artifactHash', 'transferHash', 'payloadHash']) {
+  for (const key of ['sourceHash', 'inputHash', 'artifactHash', 'transferHash', 'payloadHash', 'archiveHash']) {
     if (value[key] !== undefined) { assert.match(value[key], /^[a-f0-9]{64}$/); projected[key] = value[key]; }
   }
   return projected;
