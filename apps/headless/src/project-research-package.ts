@@ -1,11 +1,11 @@
-import type { InputSnapshot } from '../../../packages/contracts/generated/dtos.js';
+import type { ArtifactSummary, CollectionRef, InputSnapshot, JsonValue, Provenance, SourceSnapshot } from '../../../packages/contracts/generated/dtos.js';
 import {
   ResearchPackageError, researchPackageLimits, sealResearchPackage, validateResearchPackageJSON,
   type ResearchDependencyDraft, type ResearchEntryDraft, type ResearchPackage, type ResearchPackageDraft, type ResearchPackageHash
 } from '../../../packages/projects/src/research-package.ts';
-import { ProjectStore, type PinnedPack, type ProjectEnvelope, type ProjectState } from '../../../packages/projects/src/store.ts';
+import { ProjectStore, type PinnedPack, type ProjectEnvelope, type ProjectRun, type ProjectState } from '../../../packages/projects/src/store.ts';
 import { assertProjectImportCompatible } from './project-import-compat.ts';
-import { copy, ImportError, inspect, parseJSON } from '../../../packages/imports/src/json.ts';
+import { canonical, copy, freeze, ImportError, inspect, parseJSON } from '../../../packages/imports/src/json.ts';
 
 export interface NativePackageDeclarations {
   readonly packageId: string; readonly createdAt: string;
@@ -17,6 +17,18 @@ export interface InertPackageRestoreOptions {
   readonly newProjectId: string; readonly packs: readonly PinnedPack[];
   readonly input: InputSnapshot; readonly signal: AbortSignal;
 }
+export type RetainedArtifactCapture =
+  | { readonly artifactId: string; readonly status: 'unavailable'; readonly reason: 'not-retained' | 'not-accessible' | 'unsupported-format' | 'redacted' }
+  | { readonly artifactId: string; readonly status: 'retained'; readonly summary: ArtifactSummary; readonly source: SourceSnapshot;
+      readonly format: 'json' | 'table'; readonly kind: ArtifactSummary['kind']; readonly rowType: CollectionRef['rowType'];
+      readonly provenance: Provenance; readonly value: JsonValue; readonly durability: 'memory' | 'indexeddb' };
+export type RetainedRunCapture = {
+  readonly runId: string;
+  readonly events: { readonly status: 'retained'; readonly value: JsonValue }
+    | { readonly status: 'unavailable'; readonly reason: 'not-retained' | 'not-accessible' };
+  readonly artifacts: readonly RetainedArtifactCapture[];
+};
+export type CaptureRetainedRun = (run: Readonly<ProjectRun>) => Promise<RetainedRunCapture>;
 
 function projectEnvelope(text: string): ProjectEnvelope {
   try {
@@ -41,19 +53,48 @@ function addReference(map: Map<string, { id: string; version: string; sha256: st
   else if (!old) map.set(key, { ...value });
 }
 
+const captureBytes = 512 * 1024, encoder = new TextEncoder();
+function exactFields(value: unknown, fields: readonly string[]): value is Record<string, unknown> {
+  return Boolean(value && typeof value === 'object' && !Array.isArray(value)
+    && Object.keys(value).sort().join(',') === [...fields].sort().join(','));
+}
+function validCaptureShape(value: unknown): value is RetainedRunCapture {
+  if (!exactFields(value, ['runId', 'events', 'artifacts']) || typeof value.runId !== 'string' || !Array.isArray(value.artifacts)) return false;
+  const events = value.events;
+  const validEvents = exactFields(events, ['status', 'value']) && events.status === 'retained'
+    || exactFields(events, ['status', 'reason']) && events.status === 'unavailable' && ['not-retained', 'not-accessible'].includes(String(events.reason));
+  if (!validEvents) return false;
+  return value.artifacts.every(item => exactFields(item, ['artifactId', 'status', 'reason']) && item.status === 'unavailable'
+    && typeof item.artifactId === 'string' && ['not-retained', 'not-accessible', 'unsupported-format', 'redacted'].includes(String(item.reason))
+    || exactFields(item, ['artifactId', 'status', 'summary', 'source', 'format', 'kind', 'rowType', 'provenance', 'value', 'durability'])
+      && item.status === 'retained' && typeof item.artifactId === 'string');
+}
+function historyGap(value: JsonValue): boolean {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const record = value as Record<string, JsonValue>;
+  return record.gap === true || record.truncated === true || Array.isArray(record.events)
+    && record.events.some(event => Boolean(event && typeof event === 'object' && !Array.isArray(event) && (event as Record<string, JsonValue>).type === 'gap'))
+    || Array.isArray(record.pages) && record.pages.some(page => historyGap(page));
+}
+function partialEventScope(value: JsonValue): boolean {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const record = value as Record<string, JsonValue>;
+  return record.scope === 'retained-live-session-ring' || Array.isArray(record.pages) && record.pages.some(page => partialEventScope(page));
+}
+
 /** Seal only validated native project text plus explicit non-retained-content descriptors. */
 export async function createProjectResearchPackage(store: ProjectStore, projectId: string,
-  declarations: NativePackageDeclarations, hashText: ResearchPackageHash): Promise<{ manifest: ResearchPackage; text: string }> {
+  declarations: NativePackageDeclarations, hashText: ResearchPackageHash,
+  captureRetainedRun?: CaptureRetainedRun): Promise<{ manifest: ResearchPackage; text: string }> {
   inspect(declarations);
   const capturedDeclarations = copy(declarations);
-  const nativeText = await store.export(projectId), project = projectEnvelope(nativeText), latest = latestDocument(project);
+  const nativeText = await store.export(projectId), project = freeze(projectEnvelope(nativeText)), latest = latestDocument(project);
   const sourceText = JSON.stringify(latest.source), inputText = JSON.stringify(latest.input);
   if (typeof sourceText !== 'string' || typeof inputText !== 'string') throw new ResearchPackageError('VALIDATION_FAILED');
   const entries: ResearchEntryDraft[] = [
     { id: 'entry:native-project', kind: 'evidence', path: 'project/native-project.json.txt', required: true, availability: 'included', data: nativeText },
     { id: 'entry:source-snapshot', kind: 'source', path: 'source/current-snapshot.json.txt', required: true, availability: 'included', data: sourceText },
-    { id: 'entry:input-snapshot', kind: 'inputs', path: 'inputs/current-snapshot.json.txt', required: true, availability: 'included', data: inputText },
-    { id: 'entry:events', kind: 'events', path: 'events/session-log.json', required: true, availability: 'unavailable', unavailableReason: 'not-retained' }
+    { id: 'entry:input-snapshot', kind: 'inputs', path: 'inputs/current-snapshot.json.txt', required: true, availability: 'included', data: inputText }
   ];
   const packs = new Map<string, { id: string; version: string; sha256: string }>();
   const models = new Map<string, { id: string; version: string; sha256: string }>();
@@ -78,15 +119,108 @@ export async function createProjectResearchPackage(store: ProjectStore, projectI
     availability: 'unavailable', unavailableReason: 'not-accessible' });
   for (const reference of models.values()) dependencies.push({ kind: 'model', id: reference.id, version: reference.version,
     availability: 'unavailable', unavailableReason: 'not-accessible' });
+  if (!captureRetainedRun) entries.push({ id: 'entry:events', kind: 'events', path: 'events/session-log.json', required: true,
+    availability: 'unavailable', unavailableReason: 'not-retained' });
   const artifactIndex = project.runs.map(run => ({ runId: run.runId, artifacts: run.artifacts }));
   entries.push({ id: 'entry:artifact-index', kind: 'evidence', path: 'artifacts/index.json.txt', required: true,
     availability: 'included', data: JSON.stringify(artifactIndex) });
-  let artifactOrdinal = 0;
-  for (let runIndex = 0; runIndex < project.runs.length; runIndex++) {
-    for (let artifactIndex = 0; artifactIndex < project.runs[runIndex].artifacts.length; artifactIndex++) {
-      entries.push({ id: `entry:artifact-data:${artifactOrdinal++}`, kind: 'artifact-data',
-        path: `artifacts/run-${runIndex}/artifact-${artifactIndex}.json`, required: false,
-        availability: 'unavailable', unavailableReason: 'not-accessible' });
+  const completenessReasons = new Set<string>();
+  let eventRows: JsonValue[] = [], eventBytes = 0, artifactBytes = 0, artifactOrdinal = 0;
+  const coverageRuns: JsonValue[] = [];
+  if (!captureRetainedRun) {
+    completenessReasons.add('NATIVE_EVENT_LOG_NOT_RETAINED');
+  } else {
+    for (const run of project.runs) {
+      let capture: RetainedRunCapture | undefined;
+      try {
+        const raw = await captureRetainedRun(run);
+        if (exactFields(raw, ['runId', 'events', 'artifacts'])) {
+          inspect(raw);
+          if (raw.runId === run.runId && validCaptureShape(raw)) capture = copy(raw) as RetainedRunCapture;
+        }
+      } catch { /* individual missing/corrupt captures are described as unavailable below */ }
+      let eventRow: JsonValue;
+      if (capture?.events?.status === 'retained') {
+        try {
+          inspect(capture.events.value);
+          const row: JsonValue = { runId: run.runId, status: 'retained', events: capture.events.value };
+          const size = encoder.encode(canonical(row)).length;
+          if (eventBytes + size <= captureBytes) { eventRow = row; eventBytes += size; }
+          else { eventRow = { runId: run.runId, status: 'unavailable', reason: 'not-retained' }; completenessReasons.add('EVENT_CAPTURE_BUDGET_EXCEEDED'); }
+          if (historyGap(capture.events.value)) completenessReasons.add('NATIVE_EVENT_HISTORY_GAP');
+          if (partialEventScope(capture.events.value)) completenessReasons.add('NATIVE_EVENT_HISTORY_PARTIAL_SCOPE');
+        } catch { eventRow = { runId: run.runId, status: 'unavailable', reason: 'not-accessible' }; completenessReasons.add('NATIVE_EVENT_LOG_NOT_RETAINED'); }
+      } else {
+        eventRow = { runId: run.runId, status: 'unavailable', reason: capture?.events?.status === 'unavailable' ? capture.events.reason : 'not-accessible' };
+        completenessReasons.add('NATIVE_EVENT_LOG_NOT_RETAINED');
+      }
+      eventRows.push(eventRow);
+      const capturedArtifacts = new Map<string, RetainedArtifactCapture[]>();
+      for (const item of capture?.artifacts ?? []) {
+        const list = capturedArtifacts.get(item.artifactId) ?? []; list.push(item); capturedArtifacts.set(item.artifactId, list);
+      }
+      for (const summary of run.artifacts) {
+        const ordinal = artifactOrdinal++, captures = capturedArtifacts.get(summary.id) ?? [];
+        let draft: ResearchEntryDraft = { id: `entry:artifact-data:${ordinal}`, kind: 'artifact-data',
+          path: `artifacts/run-${project.runs.indexOf(run)}/artifact-${run.artifacts.indexOf(summary)}.json`,
+          required: false, availability: 'unavailable', unavailableReason: 'not-accessible' };
+        if (captures.length === 1 && captures[0].status === 'unavailable') {
+          draft = { id: `entry:artifact-data:${ordinal}`, kind: 'artifact-data', path: `artifacts/run-${project.runs.indexOf(run)}/artifact-${run.artifacts.indexOf(summary)}.json`,
+            required: false, availability: 'unavailable', unavailableReason: captures[0].reason };
+        } else if (captures.length === 1 && captures[0].status === 'retained') {
+          const item = captures[0];
+          try {
+            const payload = { format: item.format, kind: item.kind, value: item.value, rowType: item.rowType,
+              source: item.source, provenance: item.provenance };
+            const valueBytes = encoder.encode(canonical(item.value)).length;
+            if (canonical(item.summary) !== canonical(summary) || item.summary.id !== summary.id || item.summary.runId !== run.runId
+              || canonical(item.source) !== canonical(run.source) || item.kind !== summary.kind || item.summary.kind !== item.kind
+              || item.format !== 'json' && item.format !== 'table'
+              || canonical(item.provenance) !== canonical(summary.provenance) || item.summary.bytes !== valueBytes
+              || await hashText(canonical(payload)) !== summary.hash || !['memory', 'indexeddb'].includes(item.durability)) {
+              throw new Error('capture identity mismatch');
+            }
+            const data = JSON.stringify({ summary: item.summary, source: item.source, format: item.format,
+              kind: item.kind, rowType: item.rowType, provenance: item.provenance, value: item.value, durability: item.durability });
+            const entryBytes = encoder.encode(data).length;
+            if (entryBytes > captureBytes || artifactBytes + entryBytes > captureBytes) {
+              draft = { id: `entry:artifact-data:${ordinal}`, kind: 'artifact-data', path: `artifacts/run-${project.runs.indexOf(run)}/artifact-${run.artifacts.indexOf(summary)}.json`,
+                required: false, availability: 'unavailable', unavailableReason: 'not-retained' };
+              completenessReasons.add('ARTIFACT_CAPTURE_BUDGET_EXCEEDED');
+            } else {
+              draft = { id: `entry:artifact-data:${ordinal}`, kind: 'artifact-data', path: `artifacts/run-${project.runs.indexOf(run)}/artifact-${run.artifacts.indexOf(summary)}.json`,
+                required: false, availability: 'included', data };
+              artifactBytes += entryBytes;
+            }
+          } catch { draft = { id: `entry:artifact-data:${ordinal}`, kind: 'artifact-data', path: `artifacts/run-${project.runs.indexOf(run)}/artifact-${run.artifacts.indexOf(summary)}.json`,
+            required: false, availability: 'unavailable', unavailableReason: 'not-accessible' }; }
+        }
+        if (captures.length !== 1 || captures[0]?.status !== 'retained' && captures[0]?.status !== 'unavailable') completenessReasons.add('ARTIFACT_PAYLOADS_NOT_ACCESSIBLE');
+        if (draft.availability !== 'included' && draft.unavailableReason !== 'not-retained') completenessReasons.add('ARTIFACT_PAYLOADS_NOT_ACCESSIBLE');
+        entries.push(draft);
+        coverageRuns.push({ runId: run.runId, artifactId: summary.id, status: draft.availability === 'included' ? 'included' : 'unavailable',
+          ...(draft.availability === 'unavailable' ? { reason: draft.unavailableReason } : {}) });
+      }
+      if (capture?.artifacts.some(item => item.status === 'unavailable' && item.reason === 'not-retained')) completenessReasons.add('ARTIFACT_CAPTURE_BUDGET_EXCEEDED');
+    }
+    const eventsData = JSON.stringify(eventRows), eventDataBytes = encoder.encode(eventsData).length;
+    const eventsEntry: ResearchEntryDraft = eventDataBytes <= captureBytes
+      ? { id: 'entry:events', kind: 'events', path: 'events/session-log.json', required: true, availability: 'included', data: eventsData }
+      : { id: 'entry:events', kind: 'events', path: 'events/session-log.json', required: true, availability: 'unavailable', unavailableReason: 'not-retained' };
+    if (eventDataBytes > captureBytes) completenessReasons.add('EVENT_CAPTURE_BUDGET_EXCEEDED');
+    entries.splice(3, 0, eventsEntry);
+    entries.push({ id: 'entry:retained-evidence-coverage', kind: 'evidence', path: 'evidence/retained-capture-coverage.json', required: true,
+      availability: 'included', data: JSON.stringify({ eventBudgetBytes: captureBytes, artifactBudgetBytes: captureBytes,
+        eventBytes, artifactBytes, runs: coverageRuns, boundedCapture: true }) });
+  }
+  if (!captureRetainedRun) {
+    completenessReasons.add('ARTIFACT_PAYLOADS_NOT_ACCESSIBLE');
+    for (let runIndex = 0; runIndex < project.runs.length; runIndex++) {
+      for (let artifactIndex = 0; artifactIndex < project.runs[runIndex].artifacts.length; artifactIndex++) {
+        entries.push({ id: `entry:artifact-data:${artifactOrdinal++}`, kind: 'artifact-data',
+          path: `artifacts/run-${runIndex}/artifact-${artifactIndex}.json`, required: false,
+          availability: 'unavailable', unavailableReason: 'not-accessible' });
+      }
     }
   }
   const dependencyDeclaration = JSON.stringify({ packs: [...packDeclarations.values()], models: [...modelDeclarations.values()],
@@ -100,8 +234,8 @@ export async function createProjectResearchPackage(store: ProjectStore, projectI
   const draft: ResearchPackageDraft = { packageId: capturedDeclarations.packageId, createdAt: capturedDeclarations.createdAt,
     producer: { ...capturedDeclarations.producer }, completeness: { requestedState: 'incomplete',
       dependencyInventory: capturedDeclarations.dependencyInventory ?? 'unknown', reasons: [
-        'NATIVE_EVENT_LOG_NOT_RETAINED', 'ARTIFACT_PAYLOADS_NOT_ACCESSIBLE', 'MODEL_BODY_INVENTORY_UNAVAILABLE',
-        'RIGHTS_NOT_ASSESSED', ...conflicts] }, replayCompatibility: { state: 'requires-dependencies' }, entries, dependencies };
+        ...completenessReasons, ...(captureRetainedRun ? ['RETAINED_EVIDENCE_CAPTURE_BOUNDED'] : []),
+        'MODEL_BODY_INVENTORY_UNAVAILABLE', 'RIGHTS_NOT_ASSESSED', ...conflicts] }, replayCompatibility: { state: 'requires-dependencies' }, entries, dependencies };
   return sealResearchPackage(draft, hashText);
 }
 

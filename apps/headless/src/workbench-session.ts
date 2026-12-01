@@ -4,7 +4,7 @@ import * as validators from '../../../packages/contracts/generated/validators.mj
 import sdkDeclarations from '../../../packages/sdk/generated/crystal.d.ts?raw';
 import type { CompilerService } from '../../../packages/compiler/src/compiler-service.ts';
 import { mapRuntimeDiagnostic } from '../../../packages/compiler/src/runtime-diagnostics.ts';
-import { ArtifactStore, MemoryArtifactBackend, type ArtifactBackend } from '../../../packages/artifacts/src/store.ts';
+import { ArtifactStore, MemoryArtifactBackend, canonicalJson, type ArtifactBackend } from '../../../packages/artifacts/src/store.ts';
 import { IndexedDbArtifactBackend } from '../../../packages/artifacts/src/indexeddb.ts';
 import { RunController, type ControlledRunResult, type RunHandle } from '../../../packages/runner/src/run-controller.ts';
 import { createR0NativeRun, r0Contracts, sha256, type NativeLog, type NativeView, type R0NativeRun } from './r0-native.ts';
@@ -15,9 +15,9 @@ import { hostMethods, limits as automationLimits } from './automation-profile.mj
 import { tutorialStudy, tutorialStructure } from '../../web/src/tutorial.ts';
 import type { R1Workbench, R1WorkbenchOptions } from './r1-workbench.ts';
 import type { R1NativeRun, R1View } from './r1-native.ts';
-import type { ProjectState } from '../../../packages/projects/src/store.ts';
+import type { ProjectRun, ProjectState } from '../../../packages/projects/src/store.ts';
 import type { R1Imports } from './r1-imports.ts';
-import { createProjectResearchPackage, restoreProjectResearchPackageInert } from './project-research-package.ts';
+import { createProjectResearchPackage, restoreProjectResearchPackageInert, type RetainedRunCapture } from './project-research-package.ts';
 import { ResearchImportStaging } from './research-import-staging.ts';
 export type WorkbenchView = NativeView | R1View;
 export interface WorkbenchOptions { mode: WorkbenchSnapshot['mode']; profile?: 'r0' | 'r1'; r1?: R1WorkbenchOptions; signal?: AbortSignal }
@@ -299,20 +299,25 @@ export class WorkbenchSession {
       await this.#runTail;
       if (this.#disposed) throw new AutomationFault('CANCELLED', 'Session is disposed.');
       await this.saveProject();
+      const captureBudget = { artifactBytes: 0, eventBytes: 0 };
       const packaged = await createProjectResearchPackage(r1.project.store, r1.state.project.id, {
         packageId: 'research-package:' + crypto.randomUUID(), createdAt: new Date(Date.now()).toISOString(),
         producer: { id: 'crystal-developer', version: r1.identity.sourceCommit }, runtime: null, dependencyInventory: 'unknown'
-      }, text => r1.environment.services.hashText(text));
+      }, text => r1.environment.services.hashText(text), run => this.#captureRetainedRun(run, captureBudget));
       const bytes = new TextEncoder().encode(packaged.text).length;
       if (bytes > automationLimits.stagedExportBytes) throw new AutomationFault('RESOURCE_LIMIT', 'Research package exceeds the bounded staged-export size.');
       let value: unknown;
       try { value = JSON.parse(packaged.text); } catch { throw new AutomationFault('VALIDATION_FAILED', 'Generated research package is invalid.'); }
       if (!validators.validateJsonValue(value)) throw new AutomationFault('VALIDATION_FAILED', 'Generated research package is invalid.');
-      const source = r1.project.document.source;
+      const sourceEntry = packaged.manifest.entries.find(entry => entry.id === 'entry:source-snapshot' && entry.kind === 'source'
+        && entry.availability === 'included');
+      if (!sourceEntry || typeof sourceEntry.data !== 'string') throw new AutomationFault('VALIDATION_FAILED', 'Research package lacks its exact source snapshot.');
+      const source: unknown = JSON.parse(sourceEntry.data);
+      if (!validators.validateSourceSnapshot(source)) throw new AutomationFault('VALIDATION_FAILED', 'Research package lacks its exact source snapshot.');
       const staged = this.#store.openRun({ runId: 'export:' + crypto.randomUUID(), source,
         provenance: { origin: 'user_input', extraction: 'direct_record', review: 'validated_schema', phaseMatch: 'unresolved',
           sources: [], methodId: 'project:research-package-export', methodVersion: '1.0.0', inputIds: [source.documentId],
-          limitations: ['Inert research package; imported source is never executed.', 'Artifact payloads, runtime body and rights are not included or assessed.', 'Dependency inventory is unknown; scientific qualification is not assessed.'] },
+          limitations: ['Inert research package; imported source is never executed.', 'Only hash-verified retained artifacts and bounded live event pages may be included; missing or over-budget evidence remains unavailable.', 'Runtime body and rights are not included or assessed.', 'Dependency inventory is unknown; scientific qualification is not assessed.'] },
         signal: this.#editorAbort.signal });
       let finished = false;
       try {
@@ -390,6 +395,58 @@ export class WorkbenchSession {
       this.#exports.set(artifact.runId, metadata.summary);
       return metadata.summary;
     } finally { this.#exportPending--; }
+  }
+  async #captureRetainedRun(run: Readonly<ProjectRun>, budget: { artifactBytes: number; eventBytes: number }): Promise<RetainedRunCapture> {
+    const captureBytes = (value: unknown): number => new TextEncoder().encode(JSON.stringify(value)).length;
+    const artifacts: RetainedRunCapture['artifacts'][number][] = [];
+    for (const summary of run.artifacts) {
+      const unavailable = (reason: 'not-retained' | 'not-accessible' | 'unsupported-format' | 'redacted') =>
+        ({ artifactId: summary.id, status: 'unavailable' as const, reason });
+      if (summary.runId !== run.runId) { artifacts.push(unavailable('not-accessible')); continue; }
+      try {
+        const selection = await this.#store.select(summary.id);
+        const record = this.#store.selected(selection), payload = record.payload;
+        if (record.summary.runId !== run.runId || canonicalJson(record.summary) !== canonicalJson(summary)
+          || canonicalJson(payload.source) !== canonicalJson(run.source)) {
+          artifacts.push(unavailable('not-accessible')); continue;
+        }
+        if (payload.format !== 'json' && payload.format !== 'table') { artifacts.push(unavailable('unsupported-format')); continue; }
+        const retained = { artifactId: summary.id, status: 'retained' as const, summary: record.summary,
+          source: payload.source, format: payload.format, kind: payload.kind, rowType: payload.rowType,
+          provenance: payload.provenance, value: payload.value, durability: this.#store.durability };
+        const bytes = captureBytes(retained);
+        if (bytes > 524_288 - budget.artifactBytes) { artifacts.push(unavailable('not-retained')); continue; }
+        budget.artifactBytes += bytes;
+        artifacts.push(retained);
+      } catch {
+        artifacts.push(unavailable('not-accessible'));
+      }
+    }
+
+    let events: RetainedRunCapture['events'] = { status: 'unavailable', reason: 'not-retained' };
+    if (this.#automation.ledger.has(run.runId)) {
+      const pages: JsonValue[] = [];
+      let after = 0, pageCount = 0;
+      try {
+        for (;;) {
+          const page = this.#automation.ledger.readEvents({ runId: run.runId, after, limit: automationLimits.eventsPerRun });
+          pages.push(page as JsonValue); pageCount++;
+          const nextAfter = page.nextAfter;
+          if (page.truncated !== true || typeof nextAfter !== 'number' || nextAfter <= after || pageCount >= 4) break;
+          after = nextAfter;
+        }
+        const value: JsonValue = { scope: 'retained-live-session-ring', history: 'Earlier events may be absent; gap and cursor metadata remain explicit.', pages };
+        const bytes = captureBytes(value);
+        const retainedEventBytes = budget.eventBytes + bytes;
+        if (bytes <= 524_288 && retainedEventBytes <= 524_288) {
+          budget.eventBytes = retainedEventBytes;
+          events = { status: 'retained', value };
+        }
+      } catch {
+        events = { status: 'unavailable', reason: 'not-accessible' };
+      }
+    }
+    return { runId: run.runId, events, artifacts };
   }
   subscribe(listener: (snapshot: WorkbenchSnapshot) => void): () => void {
     this.#listeners.add(listener); listener(this.#snapshot); return () => this.#listeners.delete(listener);

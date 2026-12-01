@@ -4,6 +4,7 @@ import { createWorkbenchSession, type WorkbenchSession } from '../apps/headless/
 import { createAutomation, installAutomation, AutomationFault, type InPageAutomation } from '../apps/headless/src/automation.ts';
 import { AutomationLedger } from '../apps/headless/src/automation-state.ts';
 import { inspectJson } from '../packages/contracts/src/json.ts';
+import { canonicalJson } from '../packages/artifacts/src/store.ts';
 import { limits } from '../apps/headless/src/automation-profile.mjs';
 import type { WorkbenchBuildIdentity } from '../apps/headless/src/project-manifest.ts';
 import reference from '../tests/contracts/r1-reference.ts?raw';
@@ -29,6 +30,7 @@ let referenceRun: DTO.RunRecord, referenceRequest: DTO.SubmitRunRequest;
 let researchPackageText: string | undefined;
 let researchPackageValue: DTO.JsonRecord | undefined;
 let researchPackageRunCount = 0;
+let eventRunId: string | undefined;
 async function rejected(work: () => Promise<unknown>, code: DTO.ProtocolError['code']): Promise<void> {
   let caught: unknown;
   try { await work(); } catch (error) { caught = error; }
@@ -208,6 +210,7 @@ const cases: Record<string, () => Promise<DTO.JsonRecord>> = {
     const input = await api.getInputs();
     const submitted = await api.submitRun({ sourceRevision: source.revision, inputRevision: input.revision, idempotencyKey: 'event-ring', mode: 'headless' });
     const run = await terminal(submitted.runId); assert(run.state === 'succeeded', 'EVENT_RUN_SUCCEEDED');
+    eventRunId = run.runId;
     const page = await api.readEvents({ runId: run.runId, after: 0, limit: 20 });
     assert(page.gap === true && page.truncated === true && Array.isArray(page.events), 'EVENT_GAP_AND_TRUNCATION');
     assert(page.events.length <= 20 && validators.validateRunEvent(page.events[0]) && page.events[0].type === 'gap', 'EXPLICIT_GAP_EVENT');
@@ -324,14 +327,86 @@ const cases: Record<string, () => Promise<DTO.JsonRecord>> = {
     const native: unknown = JSON.parse(nativeEntry.data);
     assert(record(native) && Array.isArray(native.runs) && Array.isArray(native.revisions)
       && native.runs.length >= 3 && native.revisions.length >= 1, 'RESEARCH_PACKAGE_NATIVE_HISTORY');
-    assert(value.completeness === undefined || record(value.completeness), 'RESEARCH_PACKAGE_COMPLETENESS_SHAPE');
-    assert(record(value.completeness) && value.completeness.state !== 'complete'
-      && record(value.replayCompatibility) && value.replayCompatibility.state !== 'declared-compatible', 'RESEARCH_PACKAGE_NOT_QUALIFIED');
+    assert(record(value.completeness) && Array.isArray(value.completeness.reasons)
+      && record(value.replayCompatibility) && Array.isArray(value.replayCompatibility.blockers), 'RESEARCH_PACKAGE_COMPLETENESS_SHAPE');
+    const completenessReasons = value.completeness.reasons as unknown[], blockers = value.replayCompatibility.blockers as unknown[];
+    const declarationEntry = entries.find(item => record(item) && item.id === 'entry:dependency-declarations');
+    assert(record(declarationEntry) && typeof declarationEntry.data === 'string', 'RESEARCH_DEPENDENCY_DECLARATION');
+    const declarations: unknown = JSON.parse(declarationEntry.data);
+    assert(record(declarations) && declarations.runtime === null && declarations.rightsAssessment === 'unresolved'
+      && declarations.dependencyInventory !== 'complete', 'RESEARCH_RUNTIME_AND_RIGHTS_UNASSESSED');
+    assert(value.completeness.state !== 'complete' && value.replayCompatibility.state === 'requires-dependencies'
+      && blockers.includes('RUNTIME_NOT_PINNED') && blockers.includes('LICENSE_INVENTORY_MISSING')
+      && completenessReasons.includes('RIGHTS_NOT_ASSESSED'), 'RESEARCH_PACKAGE_NOT_QUALIFIED');
+
+    const expectedSummary = referenceRun.artifacts.find(item => item.name === 'study-summary');
+    assert(expectedSummary && expectedSummary.runId === referenceRun.runId, 'RETAINED_ARTIFACT_SUMMARY');
+    const expectedValueText = await readJsonText(expectedSummary.runId, expectedSummary.id);
+    const expectedValue: unknown = JSON.parse(expectedValueText);
+    assert(canonicalJson(expectedValue) === expectedValueText
+      && new TextEncoder().encode(expectedValueText).length === expectedSummary.bytes, 'RETAINED_ARTIFACT_VALUE_BYTES');
+    const nativeRuns = native.runs as unknown[];
+    const runIndex = nativeRuns.findIndex(item => record(item) && item.runId === expectedSummary.runId);
+    assert(runIndex >= 0 && record(nativeRuns[runIndex]), 'RETAINED_ARTIFACT_NATIVE_BINDING');
+    const nativeRun = nativeRuns[runIndex];
+    assert(record(nativeRun) && Array.isArray(nativeRun.artifacts) && record(nativeRun.source), 'RETAINED_ARTIFACT_NATIVE_BINDING');
+    const runArtifacts = nativeRun.artifacts as unknown[];
+    const artifactIndex = runArtifacts.findIndex(item => record(item) && item.id === expectedSummary.id);
+    assert(artifactIndex >= 0, 'RETAINED_ARTIFACT_ORDER');
+    const artifactPath = `artifacts/run-${runIndex}/artifact-${artifactIndex}.json`;
+    const retainedEntry = entries.find(item => record(item) && item.kind === 'artifact-data' && item.path === artifactPath);
+    assert(record(retainedEntry) && retainedEntry.availability === 'included' && typeof retainedEntry.data === 'string', 'RETAINED_ARTIFACT_BODY_INCLUDED');
+    const retainedPayload: unknown = JSON.parse(retainedEntry.data);
+    assert(record(retainedPayload) && record(retainedPayload.summary) && record(retainedPayload.source)
+      && record(retainedPayload.provenance) && retainedPayload.format === 'json' && retainedPayload.kind === expectedSummary.kind,
+    'RETAINED_ARTIFACT_ENVELOPE');
+    const capturedSummary = retainedPayload.summary;
+    assert(capturedSummary.id === expectedSummary.id && capturedSummary.runId === expectedSummary.runId
+      && capturedSummary.hash === expectedSummary.hash && capturedSummary.bytes === expectedSummary.bytes
+      && canonicalJson(retainedPayload.source) === canonicalJson(nativeRun.source)
+      && canonicalJson(retainedPayload.value) === expectedValueText, 'RETAINED_ARTIFACT_SUMMARY_AND_VALUE_PRESERVED');
+    const payloadForHash = { format: retainedPayload.format, kind: retainedPayload.kind, rowType: retainedPayload.rowType,
+      source: retainedPayload.source, provenance: retainedPayload.provenance, value: retainedPayload.value };
+    assert(await hash(canonicalJson(payloadForHash)) === expectedSummary.hash
+      && new TextEncoder().encode(canonicalJson(retainedPayload.value)).length === expectedSummary.bytes
+      && typeof retainedPayload.durability === 'string' && ['memory', 'indexeddb'].includes(retainedPayload.durability),
+    'RETAINED_ARTIFACT_PAYLOAD_HASH_AND_VALUE_BYTES');
+
+    assert(eventRunId, 'RETAINED_EVENT_RUN');
+    const expectedEventPage = await api.readEvents({ runId: eventRunId, after: 0, limit: limits.eventsPerRun });
+    const eventEntry = entries.find(item => record(item) && item.id === 'entry:events');
+    assert(record(eventEntry) && eventEntry.availability === 'included' && typeof eventEntry.data === 'string', 'RETAINED_EVENT_DATA_INCLUDED');
+    const eventRows: unknown = JSON.parse(eventEntry.data);
+    assert(Array.isArray(eventRows), 'RETAINED_EVENT_ROWS');
+    const eventRow = eventRows.find(item => record(item) && item.runId === eventRunId);
+    assert(record(eventRow) && eventRow.status === 'retained' && record(eventRow.events)
+      && eventRow.events.scope === 'retained-live-session-ring' && typeof eventRow.events.history === 'string'
+      && Array.isArray(eventRow.events.pages) && eventRow.events.pages.length > 0, 'RETAINED_EVENT_PAGE_SHAPE');
+    const capturedEventPages = eventRow.events.pages as unknown[];
+    assert(Array.isArray(expectedEventPage.events) && canonicalJson(capturedEventPages[0]) === canonicalJson(expectedEventPage)
+      && expectedEventPage.gap === true && expectedEventPage.truncated === true
+      && (expectedEventPage.events as unknown[]).some(item => record(item) && item.type === 'gap'), 'RETAINED_EVENT_GAP_AND_CURSOR_PRESERVED');
+    assert(completenessReasons.includes('NATIVE_EVENT_HISTORY_PARTIAL_SCOPE')
+      && completenessReasons.includes('NATIVE_EVENT_HISTORY_GAP'), 'RESEARCH_EVENT_HISTORY_LIMITATIONS_EXPLICIT');
+    const coverageEntry = entries.find(item => record(item) && item.id === 'entry:retained-evidence-coverage');
+    assert(record(coverageEntry) && coverageEntry.availability === 'included' && typeof coverageEntry.data === 'string', 'RETAINED_EVIDENCE_COVERAGE_ENTRY');
+    const coverage: unknown = JSON.parse(coverageEntry.data);
+    assert(record(coverage) && coverage.boundedCapture === true && coverage.eventBudgetBytes === 524_288
+      && coverage.artifactBudgetBytes === 524_288 && Number.isSafeInteger(coverage.eventBytes)
+      && Number.isSafeInteger(coverage.artifactBytes) && Number(coverage.eventBytes) <= 524_288
+      && Number(coverage.artifactBytes) <= 524_288 && Array.isArray(coverage.runs), 'RETAINED_EVIDENCE_BUDGETS');
+    const artifactCoverage = (coverage.runs as unknown[]).filter(item => record(item) && item.status === 'unavailable');
+    if (artifactCoverage.length) assert(completenessReasons.some(reason => typeof reason === 'string'
+      && (reason.startsWith('ARTIFACT_CAPTURE_') || reason === 'ARTIFACT_PAYLOADS_NOT_ACCESSIBLE')), 'ARTIFACT_OMISSION_EXPLICIT');
     assert((await api.getSource()).hash === activeSource.hash && (await api.getInputs()).hash === activeInput.hash
       && session.snapshot.runId === activeRunId, 'PACKAGE_EXPORT_DID_NOT_CHANGE_ACTIVE_SESSION');
     researchPackageText = text; researchPackageValue = value; researchPackageRunCount = native.runs.length;
+    const retainedPayloads = entries.filter(item => record(item) && item.kind === 'artifact-data' && item.availability === 'included').length;
+    const unavailablePayloads = entries.filter(item => record(item) && item.kind === 'artifact-data' && item.availability === 'unavailable').length;
     return { artifactHash: staged.hash, transferHash, transferBytes, packageEntries: entries.length,
-      retainedRuns: native.runs.length, packageExported: true };
+      retainedRuns: native.runs.length, packageExported: true, retainedPayloads, unavailablePayloads, payloadHash: expectedSummary.hash,
+      payloadValueBytes: expectedSummary.bytes, retainedEventPages: eventRow.events.pages.length, eventGap: true,
+      historicalEventsPartial: true, rightsUnresolved: true, runtimeBlocked: true, replayBlocked: true };
   },
   async researchPackageImport() {
     assert(researchPackageText && researchPackageValue, 'RESEARCH_PACKAGE_EXPORT_PRECEDES_IMPORT');
@@ -356,6 +431,8 @@ const cases: Record<string, () => Promise<DTO.JsonRecord>> = {
       && imported.scientificQualification === 'not-assessed', 'RESEARCH_IMPORT_INERT_RESULT');
     assert(imported.transferSHA256 === transferHash && imported.transferBytes === transferBytes
       && imported.missingDependencyCount > 0 && imported.replayBlockers.length > 0, 'RESEARCH_IMPORT_BLOCKERS_AND_IDENTITY');
+    assert(imported.replayBlockers.includes('RUNTIME_NOT_PINNED') && imported.replayBlockers.includes('LICENSE_INVENTORY_MISSING')
+      && imported.replayBlockers.includes('PACKAGE_CONTENT_INCOMPLETE'), 'RESEARCH_IMPORT_BLOCKERS_PRESERVED');
     assert((await api.getSource()).hash === beforeSource.hash && (await api.getInputs()).hash === beforeInput.hash
       && session.snapshot.runId === beforeRun, 'RESEARCH_IMPORT_LEFT_ACTIVE_SESSION_UNCHANGED');
     assert(typeof imported.unsaved === 'boolean' && (imported.warning === null || typeof imported.warning === 'string'), 'RESEARCH_IMPORT_STORAGE_STATUS');

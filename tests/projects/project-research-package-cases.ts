@@ -1,7 +1,9 @@
 import type { ArtifactSummary } from '../../packages/contracts/generated/dtos.js';
+import { canonical } from '../../packages/imports/src/json.ts';
 import { MemoryProjectBackend, ProjectError, ProjectStore, type ProjectBackend, type ProjectRun, type ProjectServices } from '../../packages/projects/src/store.ts';
 import { ResearchPackageError, sealResearchPackage, type ResearchDependencyDraft, type ResearchEntryDraft, type ResearchPackageDraft } from '../../packages/projects/src/research-package.ts';
-import { createProjectResearchPackage, restoreProjectResearchPackageInert } from '../../apps/headless/src/project-research-package.ts';
+import { createProjectResearchPackage, restoreProjectResearchPackageInert,
+  type RetainedRunCapture } from '../../apps/headless/src/project-research-package.ts';
 import { projectFixture } from './cases.ts';
 
 function assert(value: unknown, message: string): asserts value { if (!value) throw new Error(message); }
@@ -18,15 +20,24 @@ export async function runProjectResearchPackageCases(services: ProjectServices, 
   const sourceStore = new ProjectStore(new MemoryProjectBackend(), services);
   await sourceStore.create('project:package-source', 'Research package fixture', document);
   const runId = 'run:package-fixture', emittedJavaScript = '/* synthetic inert package fixture */\n';
-  const artifactText = '{"payload":"retained elsewhere"}', artifactHash = await services.hash(artifactText);
+  const provenance: ArtifactSummary['provenance'] = { origin: 'synthetic_fixture', extraction: 'derived', review: 'validated_schema', phaseMatch: 'unresolved',
+    sources: [], methodId: 'fixture:package', methodVersion: '1', inputIds: [], limitations: ['Synthetic inert retained-payload fixture.'] };
+  const artifactValue = { payload: 'retained elsewhere' };
+  const artifactPayload = { format: 'json' as const, kind: 'json' as const, value: artifactValue, rowType: 'generic' as const,
+    source: document.source, provenance };
+  const artifactHash = await services.hash(canonical(artifactPayload));
   const artifact: ArtifactSummary = { id: 'artifact:package-fixture', runId, kind: 'json', name: 'sample.json', status: 'complete',
-    hash: artifactHash, bytes: new TextEncoder().encode(artifactText).length, mediaType: 'application/json',
-    provenance: { origin: 'synthetic_fixture', extraction: 'derived', review: 'validated_schema', phaseMatch: 'unresolved',
-      sources: [], methodId: 'fixture:package', methodVersion: '1', inputIds: [], limitations: ['No payload body is persisted in ProjectStore.'] } };
+    hash: artifactHash, bytes: new TextEncoder().encode(canonical(artifactValue)).length, mediaType: 'application/json', provenance };
+  const oversizedValue = { payload: 'x'.repeat(530 * 1024) };
+  const oversizedPayload = { format: 'json' as const, kind: 'json' as const, value: oversizedValue, rowType: 'generic' as const,
+    source: document.source, provenance };
+  const oversizedArtifact: ArtifactSummary = { id: 'artifact:package-oversized', runId, kind: 'json', name: 'large.json', status: 'complete',
+    hash: await services.hash(canonical(oversizedPayload)), bytes: new TextEncoder().encode(canonical(oversizedValue)).length,
+    mediaType: 'application/json', provenance };
   const budget = { sourceBytes: 262144, inputBytes: 2097152, rpcBytes: 1048576, guestHeapBytes: 1048576, guestStackBytes: 65536,
-    pendingCalls: 1, logEvents: 10, logBytes: 1024, wallTimeMs: 1000, compileTimeMs: 1000, artifactBytes: 1024, nativeWorkers: 1 };
+    pendingCalls: 1, logEvents: 10, logBytes: 1024, wallTimeMs: 1000, compileTimeMs: 1000, artifactBytes: 1048576, nativeWorkers: 1 };
   const run: Omit<ProjectRun, 'hash'> = { runId, projectRevision: 1, source: document.source, input: document.input,
-    packs: document.packs, state: 'succeeded', emittedJavaScript, artifacts: [artifact],
+    packs: document.packs, state: 'succeeded', emittedJavaScript, artifacts: [artifact, oversizedArtifact],
     manifest: { schema: 1, runId, state: 'succeeded', releaseId: 'fixture-release', sourceHash: document.source.hash,
       inputHash: document.input.hash, emittedHash: await services.hash(emittedJavaScript),
       versions: { sdk: 'fixture-sdk', compiler: 'fixture-compiler', runtime: 'fixture-runtime', algorithms: [] },
@@ -34,7 +45,7 @@ export async function runProjectResearchPackageCases(services: ProjectServices, 
       scenarios: [{ id: 'scenario:baseline', inputPath: ['costScenarios', 'baseline'],
         inputHash: await services.hash(JSON.stringify(baseline)), normalizedHash: null }],
       coverage: { fixture: 'synthetic', scientificQualification: 'not-assessed' }, diagnostics: [],
-      artifacts: [{ id: artifact.id, hash: artifact.hash, bytes: artifact.bytes, status: artifact.status }] } };
+      artifacts: [artifact, oversizedArtifact].map(item => ({ id: item.id, hash: item.hash, bytes: item.bytes, status: item.status })) } };
   await sourceStore.finalize('project:package-source', 1, run);
   const nativeText = await sourceStore.export('project:package-source'), native = JSON.parse(nativeText);
   const declarations = {
@@ -74,6 +85,68 @@ export async function runProjectResearchPackageCases(services: ProjectServices, 
     && referenceEvidence.includes('runtime:declared-fixture') && referenceEvidence.includes('"version":"fixture"')
     && !referenceEvidence.includes('mutated'), 'Known hashes/runtime declaration were not retained as evidence');
   record('package preserves exact native JSON text, snapshots and all run hashes; missing events/artifact/model/rights/runtime stay explicit and incomplete');
+
+  const retainedCapture = async (capturedRun: Readonly<ProjectRun>): Promise<RetainedRunCapture> => {
+    assert(Object.isFrozen(capturedRun) && Object.isFrozen(capturedRun.source) && Object.isFrozen(capturedRun.artifacts),
+      'Evidence callback did not receive the exact deeply frozen project snapshot run');
+    const capturedSource = capturedRun.source.source, capturedSummary = capturedRun.artifacts[0];
+    await Promise.resolve();
+    assert(capturedRun.source.source === capturedSource && capturedRun.artifacts[0] === capturedSummary,
+      'Frozen project snapshot changed across an asynchronous capture boundary');
+    return { runId: capturedRun.runId,
+      events: { status: 'retained', value: { scope: 'retained-live-session-ring', history: 'Earlier events may be absent.', pages: [
+        { runId: capturedRun.runId, gap: true, truncated: true, events: [{ runId: capturedRun.runId, sequence: 1, type: 'gap',
+          timestamp: '2026-12-01T00:00:00.000Z', payload: { reason: 'fixture-history-gap', droppedCount: 2 } }] }
+      ] } },
+      artifacts: capturedRun.artifacts.map(summary => {
+        const payload = summary.id === artifact.id ? artifactPayload : oversizedPayload;
+        return { artifactId: summary.id, status: 'retained', summary, source: capturedRun.source,
+          format: payload.format, kind: payload.kind, rowType: payload.rowType, provenance: payload.provenance,
+          value: payload.value, durability: 'memory' } as const;
+      }) };
+  };
+  const captureDeclarations = { packageId: 'research:captured-fixture', createdAt: declarations.createdAt,
+    producer: { id: 'crystal:workbench', version: 'fixture' }, dependencyInventory: 'unknown' as const };
+  const capturedPackage = await createProjectResearchPackage(sourceStore, 'project:package-source', captureDeclarations, hash, retainedCapture);
+  const capturedEntry = (id: string) => capturedPackage.manifest.entries.find(item => item.id === id)!;
+  const retainedArtifactEntry = capturedEntry('entry:artifact-data:0'), boundedArtifactEntry = capturedEntry('entry:artifact-data:1');
+  assert(retainedArtifactEntry.availability === 'included' && typeof retainedArtifactEntry.data === 'string',
+    'Verified retained artifact payload was not included');
+  const retainedEnvelope = JSON.parse(retainedArtifactEntry.data as string);
+  assert(retainedEnvelope.summary.hash === artifact.hash && retainedEnvelope.summary.bytes === artifact.bytes
+    && retainedEnvelope.source.hash === document.source.hash && retainedEnvelope.value.payload === artifactValue.payload
+    && retainedEnvelope.format === 'json' && retainedEnvelope.kind === 'json' && retainedEnvelope.rowType === 'generic'
+    && retainedEnvelope.provenance.methodId === provenance.methodId && retainedEnvelope.durability === 'memory',
+    'Artifact envelope lost the saved summary, exact source, format/kind/row type/provenance/value, or backend durability');
+  assert(boundedArtifactEntry.availability === 'unavailable' && boundedArtifactEntry.unavailableReason === 'not-retained',
+    'Oversized retained artifact was included or not explicitly bounded');
+  const capturedEventsEntry = capturedEntry('entry:events');
+  assert(capturedEventsEntry.availability === 'included' && typeof capturedEventsEntry.data === 'string', 'Retained event page was omitted');
+  const eventRows = JSON.parse(capturedEventsEntry.data as string);
+  assert(eventRows[0].events.scope === 'retained-live-session-ring' && eventRows[0].events.pages[0].gap === true
+    && eventRows[0].events.pages[0].truncated === true, 'Event scope or historical gap metadata was not preserved');
+  assert(capturedPackage.manifest.completeness.reasons.includes('NATIVE_EVENT_HISTORY_PARTIAL_SCOPE')
+    && capturedPackage.manifest.completeness.reasons.includes('NATIVE_EVENT_HISTORY_GAP')
+    && capturedPackage.manifest.completeness.reasons.includes('ARTIFACT_CAPTURE_BUDGET_EXCEEDED'),
+    'Bounded event/artifact omissions or historical gaps were not explicit');
+  const coverageEntry = capturedEntry('entry:retained-evidence-coverage');
+  assert(coverageEntry.availability === 'included' && typeof coverageEntry.data === 'string'
+    && JSON.parse(coverageEntry.data as string).artifactBudgetBytes === 524288, 'Capture budget coverage record was absent');
+  record('bounded retained artifact payload and live event pages preserve their distinct hash/value-byte scopes, durability and gap metadata');
+
+  const badHashCapture = async (capturedRun: Readonly<ProjectRun>): Promise<RetainedRunCapture> => {
+    const good = await retainedCapture(capturedRun);
+    const alteredValue = { payload: artifactValue.payload.slice(0, -1) + 'X' };
+    assert(new TextEncoder().encode(canonical(alteredValue)).length === artifact.bytes, 'Hash-mismatch fixture changed value-byte count');
+    return { ...good, artifacts: good.artifacts.map(item => item.artifactId === artifact.id && item.status === 'retained'
+      ? { ...item, value: alteredValue } : item) };
+  };
+  const rejectedCapture = await createProjectResearchPackage(sourceStore, 'project:package-source',
+    { ...captureDeclarations, packageId: 'research:bad-capture-fixture' }, hash, badHashCapture);
+  const rejectedArtifact = rejectedCapture.manifest.entries.find(item => item.id === 'entry:artifact-data:0');
+  assert(rejectedArtifact?.availability === 'unavailable' && rejectedArtifact.unavailableReason === 'not-accessible'
+    && !Object.hasOwn(rejectedArtifact, 'data'), 'Artifact with a mismatched full-payload hash was included');
+  record('same-size artifact value mutation with the saved summary unchanged fails whole-payload hash verification and is excluded');
 
   const targetBackend = new MemoryProjectBackend(); let writes = 0;
   const counted: ProjectBackend = { durability: 'indexeddb', get: id => targetBackend.get(id),
