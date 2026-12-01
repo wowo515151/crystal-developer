@@ -66,6 +66,7 @@ try {
   } }); report.packProposal = built.metadata; report.dataFiles = built.dataFiles; save();
   pass('new-immutable-pack-actual-loader-old-shards-and-active-pointers-preserved', built.metadata);
   phase = 'native-reference-cases'; await checkLiteratureReferenceCases(built, { validators, Fraction, Decimal }, pass);
+  phase = 'prepare-fixture-public';
   const { prepareLiteratureFixturePublic } = await import('../literature-pipeline/fixture-public.mjs');
   report.fixturePublic = prepareLiteratureFixturePublic(built); save(); phase = 'actual-browser';
   await withHostedBrowser({ configFile: 'literature-reference-fixture/vite.config.mjs', dist: '.literature-reference-dist', port: 4199,

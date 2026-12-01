@@ -16,7 +16,9 @@ export function prepareLiteratureFixturePublic(built) {
       if (entry.isDirectory()) checkTree(filename); else assert.ok(stat.isFile() && stat.nlink === 1 && stat.size <= 16 * 1024 * 1024);
     }
   }
-  checkTree('apps/web/public'); mkdirSync(root, { recursive: false }); cpSync('apps/web/public', root, { recursive: true, errorOnExist: true, force: false });
+  // cpSync creates the fresh destination itself. Precreating it conflicts with
+  // errorOnExist on current Node; keep existing-path refusal enabled.
+  checkTree('apps/web/public'); cpSync('apps/web/public', root, { recursive: true, errorOnExist: true, force: false });
   for (const item of built.dataFiles) {
     if (item.path === 'published-packs.json') continue;
     const source = path.resolve('literature-pack-proposal', item.path), target = path.resolve(root, 'data-packs', item.path);
