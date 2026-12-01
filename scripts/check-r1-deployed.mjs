@@ -31,6 +31,7 @@ const report = {
     'Presentation descriptors differ by renderStatus; the scientific comparison retains all row conditions, units, evidence, source hashes and financial proof bindings.',
     'One quarantined structure import exercises inert user evidence; it does not promote the record or establish measured science.',
     'Responsive checks resize the same desktop browser page; no touch, physical-device, Safari/iOS, Android or reference-hardware observation is claimed.',
+    'Stop host roundtrip includes driver/actionability/public polling; DOM acknowledgement uses one page clock. Neither proves the unknown hard-Worker-termination latency.',
     'No source, emitted JavaScript, source map, artifact/project/result body, exception message or stack is written to the evidence report.',
   ],
 };
@@ -211,7 +212,7 @@ function trackPage(page, label) {
 
 function client(page, visible) {
   let sequence = 0;
-  return async (method, args = {}) => {
+  return async (method, args = {}, publicDispatchTiming) => {
     assert.ok(++sequence <= 6000);
     const requestId = 'deployed-r1:' + sequence;
     const command = { protocolVersion: 1, requestId, method, arguments: args };
@@ -227,6 +228,16 @@ function client(page, visible) {
         if (text) { const parsed = JSON.parse(text); if (parsed.requestId === requestId) { result = parsed; break; } }
         await page.waitForTimeout(25);
       }
+    } else if (publicDispatchTiming) {
+      const measured = await page.evaluate(async command => {
+        const began = performance.now();
+        const response = await window.crystalDeveloper.dispatch(command);
+        return { response, elapsedMs: performance.now() - began };
+      }, command);
+      assert.ok(Number.isFinite(measured.elapsedMs) && measured.elapsedMs >= 0);
+      Object.assign(publicDispatchTiming, { state: 'observed', publicDispatchResponseMs: measured.elapsedMs,
+        clock: 'owned-page-performance.now', scope: 'public-facade-dispatch-call-through-resolved-response; not-UI-ack-or-Worker-termination' });
+      result = measured.response;
     } else {
       result = await page.evaluate(async command => window.crystalDeveloper.dispatch(command), command);
     }
@@ -400,6 +411,56 @@ function scientificViews(result, saved, { studies, referenceSHA256, label, viewe
   });
 }
 
+// Passed to Playwright as first-party external observation; it calls no app services.
+function installStopAcknowledgement(button) {
+  if (!(button instanceof HTMLButtonElement) || !button.isConnected || button.disabled)
+    throw Object.assign(new Error(), { code: 'R1_STOP_BUTTON_NOT_ACTIVE' });
+  let started, settled = false, timer, resolveResult;
+  const result = new Promise(resolve => { resolveResult = resolve; });
+  const observer = new MutationObserver(inspect);
+  const cleaned = { observer: false, listener: false, timer: false }, cleanupFailures = new Set();
+  function cleanup() {
+    for (const [step, release] of [
+      ['observer', () => observer.disconnect()],
+      ['listener', () => button.removeEventListener('click', clicked, true)],
+      ['timer', () => clearTimeout(timer)],
+    ]) {
+      if (cleaned[step]) continue;
+      try { release(); cleaned[step] = true; } catch { cleanupFailures.add(step); }
+    }
+    const cleanupComplete = Object.values(cleaned).every(Boolean);
+    return { disposed: cleanupComplete && cleanupFailures.size === 0, cleanupComplete, failedSteps: [...cleanupFailures] };
+  }
+  function finish(value) {
+    if (settled) return;
+    settled = true;
+    const cleanupState = cleanup();
+    resolveResult({ ...value, clock: 'owned-page-performance.now',
+      scope: 'trusted-visible-Stop-click-to-original-button-disabled-DOM-observation; not-paint-or-Worker-termination',
+      trustedClickObserved: started !== undefined, originalButtonRetained: button.isConnected,
+      targetMs: 250, targetComparisonOnly: true, cleanup: cleanupState });
+  }
+  function inspect() {
+    if (settled || started === undefined) return;
+    if (!button.isConnected) { finish({ state: 'unavailable', reason: 'original-button-detached-or-replaced', targetMet: null }); return; }
+    if (button.disabled) {
+      const trustedClickToDisabledMs = performance.now() - started;
+      finish({ state: 'observed', trustedClickToDisabledMs, disabledObserved: true, targetMet: trustedClickToDisabledMs <= 250 });
+    }
+  }
+  function clicked(event) {
+    if (settled || !event.isTrusted || started !== undefined) return;
+    started = performance.now(); clearTimeout(timer);
+    timer = setTimeout(() => finish({ state: 'unavailable', reason: 'DOM-ack-observation-deadline', targetMet: null }), 5000);
+    // React may commit during this click. Read only the retained original button.
+    queueMicrotask(inspect);
+  }
+  observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
+  button.addEventListener('click', clicked, true);
+  timer = setTimeout(() => finish({ state: 'unavailable', reason: 'trusted-click-not-observed', targetMet: null }), 30000);
+  return { read: () => result, dispose: () => { finish({ state: 'unavailable', reason: 'observer-disposed', targetMet: null }); return cleanup(); } };
+}
+
 async function stopAndRecover(send, page, visible, inputs, source) {
   const loop = 'import type {StudyContext} from "@crystal/sdk";\nexport default async function main(ctx:StudyContext):Promise<void>{await ctx.log({level:"info",message:"deployed-r1-active"});while(true){}}\n';
   const current = await send('getSource'), input = await send('getInputs');
@@ -413,14 +474,40 @@ async function stopAndRecover(send, page, visible, inputs, source) {
     await page.waitForTimeout(25);
   }
   assert.equal(active, true);
-  const began = Date.now();
-  if (visible) await page.getByRole('button', { name: 'Stop', exact: true }).click();
-  else await send('cancelRun', { runId: submitted.runId });
-  const stopped = await waitRun(send, submitted.runId); assert.equal(stopped.state, 'cancelled');
-  const acknowledgementMs = Date.now() - began; assert.ok(acknowledgementMs < 5000);
+  const mode = visible ? 'visual' : 'headless', publicDispatchTiming = {}, stopButton = page.getByRole('button', { name: 'Stop', exact: true });
+  let acknowledgementObserver, hostObservedTerminalRoundtripMs, uiAcknowledgement;
+  try {
+    if (visible) acknowledgementObserver = await withR1Deadline(() => stopButton.evaluateHandle(installStopAcknowledgement), { code: 'R1_STOP_OBSERVER_SETUP_TIMEOUT' });
+    const began = Date.now();
+    if (visible) await stopButton.click();
+    else await send('cancelRun', { runId: submitted.runId }, publicDispatchTiming);
+    const stopped = await waitRun(send, submitted.runId);
+    hostObservedTerminalRoundtripMs = Date.now() - began;
+    if (visible) uiAcknowledgement = await withR1Deadline(() => acknowledgementObserver.evaluate(observer => observer.read()), { code: 'R1_STOP_DOM_ACK_READ_TIMEOUT' });
+    report.stop ??= {};
+    report.stop[mode] = { cancelled: stopped.state === 'cancelled', hostObservedTerminalRoundtripMs,
+      acknowledgementMs: hostObservedTerminalRoundtripMs, acknowledgementMsAlias: 'deprecated-alias-of-hostObservedTerminalRoundtripMs',
+      hostRoundtripClock: 'driver-Node-Date.now',
+      hostRoundtripScope: 'before-Playwright-click-or-public-dispatch-through-public-getRun-terminal-poll; includes-driver-actionability-and-polling',
+      integrationDeadlineMs: 5000, integrationDeadlineMet: hostObservedTerminalRoundtripMs < 5000,
+      uiAcknowledgement: visible ? uiAcknowledgement : { state: 'not-applicable', reason: 'minimal-headless-entry-has-no-visible-Stop-control' },
+      publicCancelResponse: visible ? { state: 'not-measured', reason: 'visible-Stop-uses-product-click-handler' } : publicDispatchTiming,
+      hardWorkerTermination: { state: 'unknown', targetMs: 1000, targetMet: null,
+        reason: 'no-clock-aligned-current-runtime-Worker-termination-observation; terminal-state-and-response-do-not-prove-termination-latency' } };
+    save();
+    assert.equal(stopped.state, 'cancelled'); assert.ok(hostObservedTerminalRoundtripMs < 5000);
+  } finally {
+    if (acknowledgementObserver) {
+      try {
+        const disposed = await withR1Deadline(() => acknowledgementObserver.evaluate(observer => observer.dispose()), { code: 'R1_STOP_OBSERVER_CLEANUP_TIMEOUT' });
+        report.stopObserverCleanup ??= {}; report.stopObserverCleanup[mode] = disposed; save();
+        requireCheck(disposed.disposed === true, 'R1_STOP_OBSERVER_CLEANUP_FAILED');
+      } finally { await withR1Deadline(() => acknowledgementObserver.dispose(), { code: 'R1_STOP_OBSERVER_HANDLE_CLOSE_TIMEOUT' }); }
+    }
+  }
   await send('cancelRun', { runId: submitted.runId });
   const recovered = await execute(send, source, inputs, visible ? 'visual' : 'headless', 'deployed-r1:recovery:' + (visible ? 'visual' : 'headless'));
-  return { cancelled: true, recovery: recovered.run.state, acknowledgementMs,
+  return { ...report.stop[mode], cancelled: true, recovery: recovered.run.state,
     scientificDataSHA256: sha256(canonical(normalizeScientificRows(recovered.rows))) };
 }
 
@@ -722,25 +809,38 @@ async function configureNetworkProfile(page, label) {
   }
   const configure = async (send, target) => {
     await send('Network.enable');
+    await send('Network.setCacheDisabled', { cacheDisabled: true }); target.cacheDisabled = true;
     const result = await send('Network.emulateNetworkConditionsByRule', { offline: false, matchedNetworkConditions: [{ urlPattern: '', offline: false,
       downloadThroughput: profile.downloadThroughput, uploadThroughput: -1, latency: profile.latency }] });
     assert.ok(Array.isArray(result.ruleIds) && result.ruleIds.length === 1 && typeof result.ruleIds[0] === 'string');
     target.ruleId = result.ruleIds[0]; target.configured = true;
   };
   function observeEvent(target, method, params) {
+    if (!['Network.requestWillBeSent', 'Network.requestWillBeSentExtraInfo', 'Network.responseReceived'].includes(method)) {
+      if (method === 'Target.attachedToTarget') throw Object.assign(new Error(), { code: 'NESTED_WORKER_PROFILE_UNSUPPORTED' });
+      return;
+    }
+    requireCheck(typeof params.requestId === 'string' && params.requestId.length > 0 && params.requestId.length <= 256, 'CDP_REQUEST_ID_INVALID');
+    assert.ok(target.requests.size < 5000); const entry = target.requests.get(params.requestId) ?? {};
     if (method === 'Network.requestWillBeSent') {
-      assert.ok(target.requests.size < 5000); const entry = target.requests.get(params.requestId) ?? {};
       entry.path = publicPath(params.request.url); assert.ok(inventory.files.some(file => file.path === entry.path));
-      assert.equal(params.request.method, 'GET'); entry.seen = true; target.requests.set(params.requestId, entry);
+      assert.equal(params.request.method, 'GET'); entry.seen = true; entry.requestEvents = (entry.requestEvents ?? 0) + 1;
     } else if (method === 'Network.requestWillBeSentExtraInfo') {
-      assert.ok(target.requests.size < 5000); const entry = target.requests.get(params.requestId) ?? {};
-      entry.rule = params.appliedNetworkConditionsId; target.requests.set(params.requestId, entry);
-    } else if (method === 'Target.attachedToTarget') throw Object.assign(new Error(), { code: 'NESTED_WORKER_PROFILE_UNSUPPORTED' });
+      entry.extraInfoEvents = (entry.extraInfoEvents ?? 0) + 1; entry.rule = params.appliedNetworkConditionsId;
+    } else {
+      entry.responseEvents = (entry.responseEvents ?? 0) + 1;
+      entry.responseType = ['Document', 'Stylesheet', 'Image', 'Media', 'Font', 'Script', 'TextTrack', 'XHR', 'Fetch', 'Prefetch', 'EventSource', 'WebSocket', 'Manifest', 'SignedExchange', 'Ping', 'CSPViolationReport', 'Preflight', 'Other'].includes(params.type) ? params.type : 'unrecognized';
+      entry.responseStatus = Number.isInteger(params.response?.status) && params.response.status >= 0 && params.response.status <= 599 ? params.response.status : null;
+      entry.fromDiskCache = typeof params.response?.fromDiskCache === 'boolean' ? params.response.fromDiskCache : null;
+      entry.fromServiceWorker = typeof params.response?.fromServiceWorker === 'boolean' ? params.response.fromServiceWorker : null;
+    }
+    target.requests.set(params.requestId, entry);
   }
   try {
   root = await withR1Deadline(() => context.newCDPSession(page), { code: 'CDP_ROOT_SESSION_TIMEOUT' });
   root.on('Network.requestWillBeSent', params => { try { observeEvent(state, 'Network.requestWillBeSent', params); } catch (error) { bad(error); } });
   root.on('Network.requestWillBeSentExtraInfo', params => { try { observeEvent(state, 'Network.requestWillBeSentExtraInfo', params); } catch (error) { bad(error); } });
+  root.on('Network.responseReceived', params => { try { observeEvent(state, 'Network.responseReceived', params); } catch (error) { bad(error); } });
   root.on('Target.receivedMessageFromTarget', event => {
     try {
       assert.ok(typeof event.message === 'string' && Buffer.byteLength(event.message) <= MiB);
@@ -778,20 +878,58 @@ async function configureNetworkProfile(page, label) {
   return {
     async verify(workers, resources) {
       await Promise.all(attachments); record.failures = failures;
+      const details = [], correlations = new Map();
+      const ruleEvidence = (entry, target) => !(entry.extraInfoEvents > 0) ? 'extra-info-not-observed'
+        : typeof entry.rule !== 'string' || entry.rule.length === 0 ? 'applied-id-absent'
+          : entry.rule !== target.ruleId ? 'configured-rule-mismatch' : 'matched';
+      [...states.values()].forEach((target, targetIndex) => {
+        for (const [requestId, entry] of target.requests) {
+          const detail = { targetIndex, requestIdSHA256: sha256(requestId), ...(entry.path ? { path: entry.path } : {}),
+            requestWillBeSentObserved: entry.seen === true, requestWillBeSentCount: entry.requestEvents ?? 0,
+            extraInfoObserved: (entry.extraInfoEvents ?? 0) > 0, extraInfoCount: entry.extraInfoEvents ?? 0,
+            appliedIdPresent: typeof entry.rule === 'string' && entry.rule.length > 0, ruleEvidence: ruleEvidence(entry, target),
+            responseObserved: (entry.responseEvents ?? 0) > 0, responseCount: entry.responseEvents ?? 0,
+            ...(entry.responseEvents ? { responseType: entry.responseType, responseStatus: entry.responseStatus,
+              fromDiskCache: entry.fromDiskCache, fromServiceWorker: entry.fromServiceWorker } : {}) };
+          details.push(detail);
+          const matching = correlations.get(requestId) ?? []; matching.push(detail); correlations.set(requestId, matching);
+        }
+      });
+      record.requestDiagnosticsTotal = details.length; record.requestDiagnosticsTruncated = details.length > 256;
+      record.requestDiagnostics = details.slice(0, 256);
+      const crossTarget = [...correlations.values()].filter(members => members.length > 1).map(members => ({
+        requestIdSHA256: members[0].requestIdSHA256,
+        knownPathsAgree: members.some(member => member.path) && new Set(members.flatMap(member => member.path ? [member.path] : [])).size === 1,
+        allMembersHaveRequestPath: members.every(member => typeof member.path === 'string'),
+        memberCount: members.length, membersTruncated: members.length > 8,
+        members: members.slice(0, 8).map(member => ({ targetIndex: member.targetIndex, ...(member.path ? { path: member.path } : {}),
+          requestWillBeSentObserved: member.requestWillBeSentObserved, extraInfoObserved: member.extraInfoObserved,
+          appliedIdPresent: member.appliedIdPresent, ruleEvidence: member.ruleEvidence })),
+      }));
+      record.crossTargetRequestIdCorrelationCount = crossTarget.length; record.crossTargetRequestIdCorrelationsTruncated = crossTarget.length > 128;
+      record.crossTargetRequestIdCorrelations = crossTarget.slice(0, 128);
       record.targets = [...states.values()].map(target => {
         const requests = [...target.requests.values()].filter(value => value.seen);
         return { type: target.type, ...(target.path ? { path: target.path } : {}), configured: target.configured,
+          cacheDisabled: target.cacheDisabled === true,
           ...(target.type === 'worker' ? { pausedBeforeConfiguration: target.pausedBeforeConfiguration, resumedAfterConfiguration: target.resumedAfterConfiguration } : {}),
           requests: requests.length, appliedRuleRequests: requests.filter(value => value.rule === target.ruleId).length,
+          extraInfoNotObservedRequests: requests.filter(value => ruleEvidence(value, target) === 'extra-info-not-observed').length,
+          appliedIdAbsentRequests: requests.filter(value => ruleEvidence(value, target) === 'applied-id-absent').length,
+          mismatchedRuleRequests: requests.filter(value => ruleEvidence(value, target) === 'configured-rule-mismatch').length,
           missingRuleRequests: requests.filter(value => value.rule !== target.ruleId).length };
       }); save();
-      assert.deepEqual(failures, []); assert.ok(record.targets[0].requests > 0);
-      assert.ok(record.targets.filter(target => target.type === 'worker').length >= 2);
-      assert.ok(record.targets.some(target => target.type === 'worker' && target.requests > 0));
-      for (const target of record.targets) { assert.equal(target.configured, true); assert.equal(target.missingRuleRequests, 0); if (target.type === 'worker') assert.equal(target.resumedAfterConfiguration, true); }
-      for (const address of workers) assert.ok(record.targets.some(target => target.type === 'worker' && target.path === publicPath(address)));
+      requireCheck(failures.length === 0, 'R1_NETWORK_PROFILE_INSTRUMENTATION_FAILED'); requireCheck(record.targets[0].requests > 0, 'R1_NETWORK_PAGE_REQUESTS_MISSING');
+      requireCheck(record.targets.filter(target => target.type === 'worker').length >= 2, 'R1_NETWORK_WORKER_TARGETS_MISSING');
+      requireCheck(record.targets.some(target => target.type === 'worker' && target.requests > 0), 'R1_NETWORK_WORKER_REQUESTS_MISSING');
+      for (const target of record.targets) {
+        requireCheck(target.configured === true && target.cacheDisabled === true, 'R1_NETWORK_TARGET_NOT_CONFIGURED');
+        requireCheck(target.missingRuleRequests === 0, 'R1_NETWORK_APPLIED_RULE_RECEIPT_MISSING');
+        if (target.type === 'worker') requireCheck(target.resumedAfterConfiguration === true, 'R1_NETWORK_WORKER_NOT_RESUMED');
+      }
+      for (const address of workers) requireCheck(record.targets.some(target => target.type === 'worker' && target.path === publicPath(address)), 'R1_NETWORK_WORKER_IDENTITY_UNCORRELATED');
       const observedPaths = new Set([...states.values()].flatMap(target => [...target.requests.values()].filter(value => value.seen).map(value => value.path)));
-      for (const path of resources) assert.ok(observedPaths.has(path));
+      for (const path of resources) requireCheck(observedPaths.has(path), 'R1_NETWORK_BROWSER_RESPONSE_UNCORRELATED');
       record.correlatedBrowserResponsePaths = resources.size;
       record.state = 'actual-main-and-worker-rule-coverage-verified'; save();
     },
@@ -940,8 +1078,13 @@ try {
     methods: api.methods.length, schemas: schemaNames.size, packs: packs.length, exampleSHA256: expectedReference });
 
   checkpoint('browser-provision');
-  const provision = spawnSync(process.execPath, ['node_modules/playwright/cli.js', 'install', '--with-deps', browserEngine], { stdio: 'inherit', timeout: 600000 });
-  assert.equal(provision.status, 0);
+  const provisionBegan = Date.now(), provisionDeadlineMs = 1200000;
+  const provision = spawnSync(process.execPath, ['node_modules/playwright/cli.js', 'install', '--with-deps', browserEngine], { stdio: 'inherit', timeout: provisionDeadlineMs });
+  report.browserProvision = { exitCode: provision.status, elapsedMs: Date.now() - provisionBegan, deadlineMs: provisionDeadlineMs,
+    signal: typeof provision.signal === 'string' && /^SIG[A-Z0-9]{1,16}$/.test(provision.signal) ? provision.signal : null,
+    errorCode: typeof provision.error?.code === 'string' && /^[A-Z0-9_]{1,64}$/.test(provision.error.code) ? provision.error.code : provision.error ? 'UNCLASSIFIED' : null,
+    timedOut: provision.error?.code === 'ETIMEDOUT' }; save();
+  requireCheck(provision.status === 0, 'R1_BROWSER_PROVISION_FAILED');
   const engines = await import('@playwright/test');
   browser = await engines[browserEngine].launch({ headless: true }); report.browserVersion = browser.version();
   const initialViewport = networkProfile === 'simple-5mbps' ? { width: 390, height: 844 } : { width: 1440, height: 1000 };

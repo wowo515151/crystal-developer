@@ -1,0 +1,187 @@
+{
+  "schema": 1,
+  "state": "verified-inert-function-and-wheel-metadata-only",
+  "observedAt": "2026-12-01T16:30:41.872010+00:00",
+  "receipt": {
+    "runId": 46691703316,
+    "sourceCommit": "3a1bede33016b2d679b27c54b3a1aaee3c4212f1",
+    "workflow": "pymatgen-am0-comparator.yml",
+    "conclusion": "success",
+    "artifactId": 15509349884,
+    "archiveSHA256": "b9966b7b774e54e26907d6a67aa749a62924fe666d3d494097b1e8cbe3b4f039",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "succeeded-inert-followup-proposal-only",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": null,
+        "checks": null
+      }
+    }
+  },
+  "reportSHA256": "6930c594ab029984bfa911574a42dd41641ba191ecf013fffb1614eb62bf8d4f",
+  "sourcePinsVerified": 9,
+  "function": {
+    "functionASTSHA256": "cf2c2bbd0626d196e095f14bebe7faca788a86ee51dede0e827e59a50968edb8",
+    "astHashProfile": "CPython-3.12.3-ast-dump-annotated-no-locations-v1",
+    "parameters": [
+      {
+        "token": "material_energy_for_absorbance_data"
+      },
+      {
+        "token": "material_absorbance_data"
+      },
+      {
+        "token": "material_direct_allowed_gap"
+      },
+      {
+        "token": "material_indirect_gap"
+      },
+      {
+        "token": "thickness"
+      },
+      {
+        "token": "temperature"
+      },
+      {
+        "token": "absorbance_in_inverse_centimeters"
+      },
+      {
+        "token": "cut_off_absorbance_below_direct_allowed_gap"
+      },
+      {
+        "token": "plot_current_voltage"
+      }
+    ],
+    "defaults": [
+      {
+        "kind": "number",
+        "value": 5e-05
+      },
+      {
+        "kind": "number",
+        "value": 293.15
+      },
+      {
+        "kind": "constant",
+        "value": false
+      },
+      {
+        "kind": "constant",
+        "value": true
+      },
+      {
+        "kind": "constant",
+        "value": false
+      }
+    ],
+    "decoratorCount": 0,
+    "freeGlobals": [
+      {
+        "token": "__file__"
+      },
+      {
+        "token": "constants"
+      },
+      {
+        "token": "interp1d"
+      },
+      {
+        "token": "len"
+      },
+      {
+        "token": "np"
+      },
+      {
+        "token": "os"
+      },
+      {
+        "token": "plt"
+      },
+      {
+        "token": "range"
+      },
+      {
+        "token": "simpson"
+      },
+      {
+        "token": "str"
+      }
+    ],
+    "freeGlobalsSHA256": "ed0f59a56be4a95f951e63de7eb19e91e4a0c51e9a0ab6c715bb0de8695ace4e",
+    "unknownGlobalCount": 0,
+    "unsupportedScopeConstructs": 0,
+    "loaders": [
+      {
+        "kind": "syntactic-numpy-loadtxt",
+        "literalArgumentsResolved": true,
+        "numpyShadowedInSomeFunctionScope": false,
+        "keywords": {
+          "usecols": [
+            0,
+            1
+          ],
+          "unpack": true,
+          "skiprows": 2
+        },
+        "argumentASTSHA256": "e63f19ee88e223e2cfe25647c96d0077678c3f621f02c2628da2a09c178d440f"
+      }
+    ],
+    "sourceExecuted": false,
+    "algorithmExecuted": false,
+    "namespaceReviewRequired": true,
+    "loaderReviewRequired": true,
+    "executionReady": false
+  },
+  "dependencies": [
+    {
+      "name": "numpy",
+      "version": "2.2.6",
+      "metadataSHA256": "c8f5ba0488e6785eb676ff66a43bbb810e511e0cfe8a018bb021c89c7f74f25c",
+      "filename": "numpy-2.2.6-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "url": "https://files.pythonhosted.org/packages/8c/3d/1e1db36cfd41f895d266b103df00ca5b3cbe965184df824dec5c08c6b803/numpy-2.2.6-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "bytes": 16527618,
+      "sha256": "fd83c01228a688733f1ded5201c678f0c53ecc1006ffbc404db9f7a899ac6249",
+      "requiresPythonRecognized": true,
+      "runtimeRequirements": [],
+      "optionalRequirementCount": 0,
+      "unknownRequirementSHA256s": [],
+      "licenseTextSHA256": "cce2226368428472ef560fec51ebd5443101d45766ccef5ddf950463b9a6707d",
+      "BSDRedistributionNoticeRecognized": true,
+      "bundledWheelNoticesInspected": false,
+      "wheelAcquired": false,
+      "dependencyImported": false,
+      "acquisitionReviewed": false
+    },
+    {
+      "name": "scipy",
+      "version": "1.15.3",
+      "metadataSHA256": "952ee2f6cf47b68d4e27d5ab8aba8bae835c9742b8c4200ea1f0be01d1adf47a",
+      "filename": "scipy-1.15.3-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "url": "https://files.pythonhosted.org/packages/0b/1f/03f52c282437a168ee2c7c14a1a0d0781a9a4a8962d84ac05c06b4c5b555/scipy-1.15.3-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "bytes": 37309455,
+      "sha256": "271e3713e645149ea5ea3e97b57fdab61ce61333f97cfae392c28ba786f9bb49",
+      "requiresPythonRecognized": true,
+      "runtimeRequirements": [
+        "numpy<2.5,>=1.23.5"
+      ],
+      "optionalRequirementCount": 35,
+      "unknownRequirementSHA256s": [
+        "3fb1a1882e98d4eb61909523c065f4a144ccb122f6c4b2711af850340ba55988"
+      ],
+      "licenseTextSHA256": "77533cc10994ae19ce0be3fde08cecaba259c7e8f3bac0a8365afe64e6d43e80",
+      "BSDRedistributionNoticeRecognized": true,
+      "bundledWheelNoticesInspected": false,
+      "wheelAcquired": false,
+      "dependencyImported": false,
+      "acquisitionReviewed": false
+    }
+  ],
+  "limitations": [
+    "No algorithm/dependency/spectrum execution or scientific admission.",
+    "SciPy has one unrecognized requirement hash requiring actual metadata review; no runtime closure claimed.",
+    "Column indices observed but physical column assignment must be reviewed before input substitution.",
+    "Separate MIT algorithm rights never confer bundled G173 rights."
+  ]
+}
