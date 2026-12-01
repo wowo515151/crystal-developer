@@ -110,14 +110,16 @@ function trackPage(page, label) {
   });
   page.on('worker', worker => {
     const measure = measuringFirstUse;
+    let ownedPageURL;
+    try { ownedPageURL = page.url(); } catch { /* A root-relative event fails closed without its captured owned base. */ }
     if (workerIdentityPending.length >= 64) { observation(report.pageErrors, { page: label, phase: 'worker-identity', code: 'R1_WORKER_IDENTITY_LIMIT' }); return; }
     const task = resolveR1WorkerIdentity(worker, inventory, metadata => {
       report.workerIdentityObservations ??= []; observation(report.workerIdentityObservations, { page: label, ...metadata });
-    }).then(identity => {
+    }, { ownedPageURL }).then(identity => {
       workers.add(identity.url); if (measure) firstUse.worker(identity.path);
       report.workerIdentities ??= [];
       observation(report.workerIdentities, { page: label, path: identity.path, source: identity.source, inventorySHA256: identity.inventorySHA256,
-        ...(identity.eventBinding ? { eventBinding: identity.eventBinding } : {}),
+        ...(identity.eventBinding ? { eventBinding: identity.eventBinding, baseURLSHA256: identity.baseURLSHA256 } : {}),
         measuredFirstUseWindow: measure, byteProof: 'required-in-first-use-or-final-loaded-module-proof' });
     }).catch(error => observation(report.pageErrors, { page: label, ...safeFailure(error, 'worker-identity') }));
     workerIdentityPending.push(task);

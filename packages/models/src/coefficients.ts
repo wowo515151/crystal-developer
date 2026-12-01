@@ -1,9 +1,10 @@
-import { modelData, type AdmittedModel } from './admission.ts';
+import { modelData, predictionValidationScope, type AdmittedModel, type PredictionValidationScopeV2 } from './admission.ts';
 import { abstain, featuresData, type Abstention, type NativeFeatures } from './features.ts';
-import { canonical, digest, freeze, integer, modelLimits, obj, reject, type ModelOutput } from './manifest.ts';
+import { canonical, digest, freeze, integer, modelLimits, obj, reject, type ModelOutput, type ModelOutputV2 } from './manifest.ts';
 export interface NativePrediction {
   readonly status: 'predicted'; readonly scope: AdmittedModel['scope']; readonly modelSHA256: string; readonly coefficientSHA256: string; readonly featuresSHA256: string; readonly inputSHA256: string; readonly vectorSHA256: string; readonly contextSHA256: string; readonly outputSHA256: string;
-  readonly warnings: readonly string[]; readonly geometry: NativeFeatures['geometry']; readonly subject: NativeFeatures['subject']; readonly conditions: NativeFeatures['conditions']; readonly context: NativeFeatures['context']; readonly outputs: readonly { readonly id: string; readonly metric: string; readonly value: number; readonly unit: string; readonly target: string; readonly methodId: string; readonly methodVersion: string; readonly uncertainty: ModelOutput['uncertainty'] }[];
+  readonly validationScope?: Readonly<PredictionValidationScopeV2>;
+  readonly warnings: readonly string[]; readonly geometry: NativeFeatures['geometry']; readonly subject: NativeFeatures['subject']; readonly conditions: NativeFeatures['conditions']; readonly context: NativeFeatures['context']; readonly outputs: readonly { readonly id: string; readonly metric: string; readonly value: number; readonly unit: string; readonly target: string; readonly methodId: string; readonly methodVersion: string; readonly uncertainty: ModelOutput['uncertainty'] | ModelOutputV2['uncertainty'] }[];
 }
 /** Fixed-order binary64 affine prediction, not a catalogue lookup or expression interpreter.
  * Verified against the coefficient/intercept definition in primary scikit-learn documentation:
@@ -22,13 +23,14 @@ export async function evaluateAffine(model: AdmittedModel, batch: readonly Nativ
       let value = native.coefficients.intercepts[i];
       for (let j = 0; j < values.length; j++) { value += native.coefficients.weights[i][j] * values[j]; if (!Number.isFinite(value)) break; }
       if (!Number.isFinite(value) || value < output.bounds.min || value > output.bounds.max) { failed = true; break; }
-      if (output.uncertainty.kind === 'empirical-interval' && (!Number.isFinite(value - output.uncertainty.minus) || !Number.isFinite(value + output.uncertainty.plus))) { failed = true; break; }
+      if ((output.uncertainty.kind === 'empirical-interval' || output.uncertainty.kind === 'empirical-interval-v2') && (!Number.isFinite(value - output.uncertainty.minus) || !Number.isFinite(value + output.uncertainty.plus))) { failed = true; break; }
       outputs.push(freeze({ id: output.id, metric: output.metric, value, unit: output.unit, target: output.target, methodId: output.methodId, methodVersion: output.methodVersion, uncertainty: output.uncertainty }));
     }
     if (failed) { results.push(abstain('PREDICTION_NUMERIC_OR_PHYSICAL_RANGE')); continue; }
-    const input = batch[index], outputSHA256 = await native.hash(canonical({ modelSHA256: model.sha256, inputSHA256: input.inputSHA256, vectorSHA256: input.vectorSHA256, contextSHA256: input.contextSHA256, outputs })); digest(outputSHA256);
+    const input = batch[index], validationScope = predictionValidationScope(model), validation = validationScope ? { validationScope } : {};
+    const outputSHA256 = await native.hash(canonical({ modelSHA256: model.sha256, inputSHA256: input.inputSHA256, vectorSHA256: input.vectorSHA256, contextSHA256: input.contextSHA256, outputs, ...validation })); digest(outputSHA256);
     if (options.signal?.aborted) { results.push(abstain('CANCELLED')); continue; }
-    results.push(freeze({ status: 'predicted', scope: model.scope, modelSHA256: model.sha256, coefficientSHA256: manifest.coefficients.sha256, featuresSHA256: manifest.features.sha256, inputSHA256: input.inputSHA256, vectorSHA256: input.vectorSHA256, contextSHA256: input.contextSHA256, outputSHA256, warnings: input.warnings, geometry: input.geometry, subject: input.subject, conditions: input.conditions, context: input.context, outputs }));
+    results.push(freeze({ status: 'predicted', scope: model.scope, modelSHA256: model.sha256, coefficientSHA256: manifest.coefficients.sha256, featuresSHA256: manifest.features.sha256, inputSHA256: input.inputSHA256, vectorSHA256: input.vectorSHA256, contextSHA256: input.contextSHA256, outputSHA256, warnings: input.warnings, geometry: input.geometry, subject: input.subject, conditions: input.conditions, context: input.context, outputs, ...validation }));
   }
   return freeze(results);
 }

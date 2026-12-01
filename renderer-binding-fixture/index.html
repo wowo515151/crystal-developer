@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<style>.crystal-canvas{position:relative;width:800px;height:500px}</style>
+<title>Owned renderer canvas binding fixture</title><link rel="icon" href="data:,"></head>
+<body><h1>Synthetic renderer binding diagnostic</h1>
+<p>Two synthetic site markers only. No material, phase, measured property or application service is inferred.</p>
+<button id="raw-start" type="button">Initialize raw renderer</button><button id="raw-render" type="button">Render two raw markers</button><button id="raw-cleanup" type="button">Dispose raw renderer</button>
+<div id="raw-host" style="position:relative;width:800px;height:500px"></div>
+<button id="react-start" type="button">Mount actual CrystalView</button><button id="react-inspect" type="button">Inspect actual CrystalView</button><button id="react-cleanup" type="button">Unmount actual CrystalView</button>
+<div id="react-host" style="position:relative;width:800px;height:600px"></div>
+<pre id="receipt" aria-label="Closed diagnostic metadata"></pre><script type="module" src="./main.ts"></script></body></html>

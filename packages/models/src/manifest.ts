@@ -58,9 +58,43 @@ export interface ModelManifest {
   rights: { data: 'permitted' | 'unknown'; coefficients: 'permitted' | 'unknown'; descriptors: 'permitted' | 'unknown'; references: 'permitted' | 'unknown'; noticeSHA256: string };
   validationReceiptSHA256: string; maxBatch: number; maxWork: number;
 }
-export function parseManifest(raw: unknown): Readonly<ModelManifest> {
+export const validationRoles = ['training', 'selection', 'calibration', 'evaluation'] as const;
+export type ValidationRole = typeof validationRoles[number];
+export type MarginalProfile = 'chemistry-held-out-v1' | 'source-family-held-out-v1';
+export interface PopulationV2 { materials: number; compositions: number; observations: number; groups: number }
+export interface ValidationBindingV2 {
+  profile: MarginalProfile; procedureId: string; validationPlanSHA256: string; criteriaSHA256: string; policySHA256: string;
+  membershipSHA256: string; groupDefinitionsSHA256: string; targetMappingSHA256: string; sourceSHA256s: string[];
+}
+export interface SplitV2 extends ValidationBindingV2 { sha256: string; partitions: Record<ValidationRole, { sha256: string; population: PopulationV2 }> }
+export interface EmpiricalIntervalV2 { kind: 'empirical-interval-v2'; minus: number; plus: number; calibrationSHA256: string;
+  nominalCoverage: number; observedCoverage: number; minimumCoverage: number; scope: 'empirical-supported-composition' }
+export interface ModelOutputV2 extends Omit<ModelOutput, 'uncertainty'> { uncertainty: { kind: 'unknown'; reasons: string[] } | EmpiricalIntervalV2 }
+export interface ModelManifestV2 extends Omit<ModelManifest, 'schemaVersion' | 'training' | 'outputs'> {
+  schemaVersion: 2; outputs: ModelOutputV2[]; training: { datasets: ModelManifest['training']['datasets']; split: SplitV2 };
+}
+export type AnyModelManifest = ModelManifest | ModelManifestV2;
+export function populationV2(raw: unknown): asserts raw is PopulationV2 {
+  const data = obj(raw, ['materials', 'compositions', 'observations', 'groups']);
+  for (const value of Object.values(data)) integer(value, 0, 10000000);
+  if ((data.compositions as number) > (data.materials as number) || (data.groups as number) > (data.materials as number)
+      || (data.observations as number) < (data.materials as number)
+      || data.materials === 0 && Object.values(data).some(value => value !== 0)) reject('v2.population');
+}
+export function validationBindingV2(raw: unknown): asserts raw is ValidationBindingV2 {
+  const data = obj(raw, ['profile', 'procedureId', 'validationPlanSHA256', 'criteriaSHA256', 'policySHA256', 'membershipSHA256', 'groupDefinitionsSHA256', 'targetMappingSHA256', 'sourceSHA256s']);
+  member(data.profile, ['chemistry-held-out-v1', 'source-family-held-out-v1'], 'v2.profile'); identifier(data.procedureId);
+  for (const key of ['validationPlanSHA256', 'criteriaSHA256', 'policySHA256', 'membershipSHA256', 'groupDefinitionsSHA256', 'targetMappingSHA256']) digest(data[key]);
+  uniqueTexts(data.sourceSHA256s, 16); if (!data.sourceSHA256s.length) reject('v2.sources'); for (const value of data.sourceSHA256s) digest(value);
+}
+export function splitV2Content(split: SplitV2): Omit<SplitV2, 'sha256'> { const { sha256: _sha, ...content } = split; return content; }
+export function splitBindingV2(split: SplitV2): ValidationBindingV2 { const { sha256: _sha, partitions: _partitions, ...binding } = split; return binding; }
+export function parseManifest(raw: ModelManifest): Readonly<ModelManifest>;
+export function parseManifest(raw: ModelManifestV2): Readonly<ModelManifestV2>;
+export function parseManifest(raw: unknown): Readonly<AnyModelManifest>;
+export function parseManifest(raw: unknown): Readonly<AnyModelManifest> {
   bounded(raw, modelLimits.manifestBytes); const data = obj(raw, ['schemaVersion', 'id', 'version', 'format', 'purpose', 'coefficients', 'features', 'domain', 'outputs', 'training', 'rights', 'validationReceiptSHA256', 'maxBatch', 'maxWork']);
-  if (data.schemaVersion !== 1 || data.format !== 'affine-f64-v1') reject('schemaVersion.format', 'UNSUPPORTED_MODEL'); identifier(data.id); txt(data.version, 'version'); member(data.purpose, ['synthetic-fixture', 'candidate-prediction'], 'purpose');
+  if ((data.schemaVersion !== 1 && data.schemaVersion !== 2) || data.format !== 'affine-f64-v1') reject('schemaVersion.format', 'UNSUPPORTED_MODEL'); identifier(data.id); txt(data.version, 'version'); member(data.purpose, ['synthetic-fixture', 'candidate-prediction'], 'purpose');
   const coefficients = obj(data.coefficients, ['sha256', 'bytes']); digest(coefficients.sha256); integer(coefficients.bytes, 1, modelLimits.coefficientBytes);
   const features = obj(data.features, ['id', 'version', 'sha256', 'tableSHA256', 'specs', 'means', 'scales', 'missing']); identifier(features.id); txt(features.version, 'feature.version'); digest(features.sha256); if (features.tableSHA256 !== null) digest(features.tableSHA256); if (features.missing !== 'abstain') reject('features.missing', 'UNSUPPORTED_MODEL');
   arr(features.specs, 1, modelLimits.features); const ids = new Set<string>();
@@ -83,6 +117,7 @@ export function parseManifest(raw: unknown): Readonly<ModelManifest> {
   const context = obj(domain.context, contextKeys, contextKeys); for (const [key, value] of Object.entries(context)) { txt(value, 'context', 256); if (['unknown', 'unspecified', 'unresolved'].includes(value.toLowerCase())) reject('context.unknown'); if (key === 'spectrumSHA256') digest(value); }
   if (context.thermodynamicTreatment !== undefined && context.thermodynamicTreatment !== STATIC_TREATMENT) reject('context.thermodynamicTreatment', 'UNSUPPORTED_MODEL');
   const isStatic = context.thermodynamicTreatment === STATIC_TREATMENT;
+  if (data.schemaVersion === 2 && (!isStatic || domain.subject !== 'composition' || (domain.prototypeIds as string[]).length !== 0)) reject('v2.staticCompositionScope', 'UNSUPPORTED_MODEL');
   if (isStatic && (bounds.temperatureK !== undefined || (features.specs as Feature[]).some(feature => feature.kind === 'condition' && feature.field === 'temperatureK'))) reject('static.temperature');
   if (domain.subject === 'structure' && !(domain.prototypeIds as string[]).length) reject('domain.prototype');
   for (const spec of features.specs as Feature[]) if (spec.kind === 'condition' && (bounds[spec.field] === undefined || spec.unit !== conditionUnits[spec.field])) reject('feature.conditionRangeUnit');
@@ -94,15 +129,30 @@ export function parseManifest(raw: unknown): Readonly<ModelManifest> {
     if (isStatic && !staticMetrics.includes(output.metric)) reject('output.staticMetric', 'UNSUPPORTED_MODEL');
     if (['seebeck', 'electrical_conductivity', 'kappa_total', 'kappa_e', 'kappa_l'].includes(output.metric) && ['direction', 'tensorConvention', 'carrierType', 'dopingModel'].some(key => context[key] === undefined)) reject('output.transportContext');
     if (output.metric === 'predicted_slme' && (bounds.thicknessM === undefined || context.spectrumSHA256 === undefined || context.direction === undefined)) reject('output.slmeContext');
-    const u = obj(output.uncertainty, ['kind', 'reasons', 'minus', 'plus', 'calibrationSHA256', 'coverage', 'scope'], ['reasons', 'minus', 'plus', 'calibrationSHA256', 'coverage', 'scope']);
+    const intervalFields = data.schemaVersion === 1 ? ['coverage'] : ['nominalCoverage', 'observedCoverage', 'minimumCoverage'];
+    const u = obj(output.uncertainty, ['kind', 'reasons', 'minus', 'plus', 'calibrationSHA256', ...intervalFields, 'scope'], ['reasons', 'minus', 'plus', 'calibrationSHA256', ...intervalFields, 'scope']);
     if (u.kind === 'unknown') { obj(u, ['kind', 'reasons']); uniqueTexts(u.reasons, 32); if (!(u.reasons as string[]).length) reject('uncertainty.reasons'); }
-    else { obj(u, ['kind', 'minus', 'plus', 'calibrationSHA256', 'coverage', 'scope']); if (u.kind !== 'empirical-interval' || u.scope !== 'held-out-marginal') reject('uncertainty.kind', 'UNSUPPORTED_MODEL'); finite(u.minus); finite(u.plus); finite(u.coverage); if (u.minus < 0 || u.plus < 0 || u.coverage <= 0 || u.coverage >= 1) reject('uncertainty'); digest(u.calibrationSHA256); }
+    else if (data.schemaVersion === 1) { obj(u, ['kind', 'minus', 'plus', 'calibrationSHA256', 'coverage', 'scope']); if (u.kind !== 'empirical-interval' || u.scope !== 'held-out-marginal') reject('uncertainty.kind', 'UNSUPPORTED_MODEL'); finite(u.minus); finite(u.plus); finite(u.coverage); if (u.minus < 0 || u.plus < 0 || u.coverage <= 0 || u.coverage >= 1) reject('uncertainty'); digest(u.calibrationSHA256); }
+    else {
+      obj(u, ['kind', 'minus', 'plus', 'calibrationSHA256', 'nominalCoverage', 'observedCoverage', 'minimumCoverage', 'scope']);
+      if (u.kind !== 'empirical-interval-v2' || u.scope !== 'empirical-supported-composition') reject('v2.uncertaintyScope', 'UNSUPPORTED_MODEL');
+      finite(u.minus); finite(u.plus); if (u.minus < 0 || u.plus < 0) reject('v2.interval'); digest(u.calibrationSHA256);
+      for (const key of ['nominalCoverage', 'observedCoverage', 'minimumCoverage']) { finite(u[key]); if ((u[key] as number) < 0 || (u[key] as number) > 1) reject('v2.coverage'); }
+      if (u.nominalCoverage === 0 || u.nominalCoverage === 1 || u.minimumCoverage === 0 || (u.observedCoverage as number) < (u.minimumCoverage as number)) reject('v2.coverage');
+    }
   }
   const training = obj(data.training, ['datasets', 'split']); arr(training.datasets, 1, 16); const datasets = new Set<string>(); for (const value of training.datasets) { const d = obj(value, ['id', 'version', 'sha256', 'targetKind', 'rightsSHA256']); identifier(d.id); txt(d.version, 'dataset.version'); digest(d.sha256); digest(d.rightsSHA256); member(d.targetKind, ['computed-method-specific', 'experimental-source-qualified', 'synthetic-fixture'], 'training.targetKind'); if (datasets.has(d.id + '@' + d.version)) reject('dataset.duplicate'); datasets.add(d.id + '@' + d.version); }
   if (isStatic && training.datasets.some(value => (value as ModelManifest['training']['datasets'][number]).targetKind !== (data.purpose === 'synthetic-fixture' ? 'synthetic-fixture' : 'computed-method-specific'))) reject('static.trainingTargetKind');
-  const split = obj(training.split, ['sha256', 'grouping', 'partitions']); digest(split.sha256); if (canonical(split.grouping) !== '["chemistry","prototype","near-duplicate"]') reject('split.grouping'); const partitions = obj(split.partitions, ['training', 'selection', 'calibration', 'evaluation']), hashes = new Set<string>();
-  for (const raw of Object.values(partitions)) { const p = obj(raw, ['sha256', 'count']); digest(p.sha256); integer(p.count, 1, 10000000); if (hashes.has(p.sha256)) reject('split.partitionHash'); hashes.add(p.sha256); }
+  if (data.schemaVersion === 1) {
+    const split = obj(training.split, ['sha256', 'grouping', 'partitions']); digest(split.sha256); if (canonical(split.grouping) !== '["chemistry","prototype","near-duplicate"]') reject('split.grouping'); const partitions = obj(split.partitions, ['training', 'selection', 'calibration', 'evaluation']), hashes = new Set<string>();
+    for (const raw of Object.values(partitions)) { const p = obj(raw, ['sha256', 'count']); digest(p.sha256); integer(p.count, 1, 10000000); if (hashes.has(p.sha256)) reject('split.partitionHash'); hashes.add(p.sha256); }
+  } else {
+    const split = obj(training.split, ['sha256', 'profile', 'procedureId', 'validationPlanSHA256', 'criteriaSHA256', 'policySHA256', 'membershipSHA256', 'groupDefinitionsSHA256', 'targetMappingSHA256', 'sourceSHA256s', 'partitions']);
+    digest(split.sha256); const { sha256: _sha, partitions: _parts, ...binding } = split; validationBindingV2(binding);
+    const partitions = obj(split.partitions, validationRoles), hashes = new Set<string>();
+    for (const raw of Object.values(partitions)) { const p = obj(raw, ['sha256', 'population']); digest(p.sha256); populationV2(p.population); if (hashes.has(p.sha256)) reject('v2.partitionHash'); hashes.add(p.sha256); }
+  }
   const rights = obj(data.rights, ['data', 'coefficients', 'descriptors', 'references', 'noticeSHA256']); for (const name of ['data', 'coefficients', 'descriptors', 'references']) member(rights[name], ['permitted', 'unknown'], 'rights'); digest(rights.noticeSHA256); digest(data.validationReceiptSHA256); integer(data.maxBatch, 1, modelLimits.batch); integer(data.maxWork, 1, modelLimits.work);
-  return freeze(clone(raw as ModelManifest));
+  return freeze(clone(raw as AnyModelManifest));
 }
 export function featureContent(features: Features): Omit<Features, 'sha256'> { const { sha256: _hash, ...content } = features; return content; }

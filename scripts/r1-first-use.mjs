@@ -30,12 +30,28 @@ export function r1WorkerURLMetadata(value) {
   }
   return { scheme, urlKind, sha256: sha };
 }
-export async function resolveR1WorkerIdentity(worker, inventory, observe = () => {}) {
+export async function resolveR1WorkerIdentity(worker, inventory, observe = () => {}, { ownedPageURL } = {}) {
   let url = worker.url();
   observe({ stage: 'event-url', ...r1WorkerURLMetadata(url) });
   if (typeof url !== 'string') throw Object.assign(new Error(), { code: 'R1_WORKER_IDENTITY_INVALID' });
   const eventURL = url, rootRelative = /^\/(?!\/)/.test(eventURL);
-  const source = !url || rootRelative ? 'owned-worker-location' : 'worker-event-url';
+  const source = !url ? 'owned-worker-location' : rootRelative ? 'worker-event-root-relative' : 'worker-event-url';
+  let baseURLSHA256;
+  if (rootRelative) {
+    let base;
+    try {
+      assert.equal(typeof ownedPageURL, 'string'); assert.ok(ownedPageURL.length <= 8192 && !/[\u0000-\u0020\u007f]/.test(ownedPageURL));
+      publicPath(ownedPageURL); base = new URL(ownedPageURL);
+    } catch { throw Object.assign(new Error(), { code: 'R1_WORKER_PAGE_BASE_INVALID' }); }
+    baseURLSHA256 = sha256(ownedPageURL); observe({ stage: 'root-relative-page-base', baseURLSHA256 });
+    try {
+      assert.ok(eventURL.length <= 8192 && !/[\u0000-\u0020\u007f]/.test(eventURL));
+      // Check the actual event path before URL normalization can erase dot
+      // segments. This is the platform event plus its captured owned origin.
+      const observedPath = publicPath(base.origin + eventURL);
+      url = new URL(eventURL, base).href; assert.equal(publicPath(url), observedPath);
+    } catch { throw Object.assign(new Error(), { code: 'R1_WORKER_IDENTITY_INVALID' }); }
+  }
   if (source === 'owned-worker-location') {
     try { url = await withR1Deadline(() => worker.evaluate(() => globalThis.location.href), { code: 'R1_WORKER_IDENTITY_TIMEOUT' }); }
     catch (error) { throw Object.assign(new Error(), { code: error?.code === 'R1_WORKER_IDENTITY_TIMEOUT' ? error.code : 'R1_WORKER_LOCATION_UNAVAILABLE' }); }
@@ -43,14 +59,10 @@ export async function resolveR1WorkerIdentity(worker, inventory, observe = () =>
   if (source === 'owned-worker-location') observe({ stage: 'owned-location', ...r1WorkerURLMetadata(url) });
   let path;
   try { path = publicPath(url); } catch { throw Object.assign(new Error(), { code: 'R1_WORKER_IDENTITY_INVALID' }); }
-  if (rootRelative) {
-    try { assert.equal(publicPath(new URL(eventURL, pagesURL).href), path); }
-    catch { throw Object.assign(new Error(), { code: 'R1_WORKER_EVENT_LOCATION_MISMATCH' }); }
-  }
   const file = inventory.files.find(file => file.path === path);
   if (!/\.[cm]?js$/.test(path) || !file || !/^[a-f0-9]{64}$/.test(file.sha256)) throw Object.assign(new Error(), { code: 'R1_WORKER_MODULE_UNBOUND' });
   return { url, path, source, inventorySHA256: file.sha256,
-    ...(rootRelative ? { eventBinding: 'observed-root-relative-path-matches-actual-owned-location' } : {}) };
+    ...(rootRelative ? { eventBinding: 'platform-worker-event-resolved-against-owned-page-url', baseURLSHA256 } : {}) };
 }
 const digest = /^[a-f0-9]{64}$/;
 const milestoneNames = new Set(['entry-navigation-start', 'console-visible', 'facade-ready',

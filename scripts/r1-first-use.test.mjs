@@ -263,21 +263,50 @@ test('missing, foreign and unbound worker locations fail with fixed safe codes',
     error.code === 'R1_WORKER_LOCATION_UNAVAILABLE' && !String(error).includes('PRIVATE'));
 });
 
-test('root-relative Worker event requires actual owned location and exact observed path agreement', async () => {
+test('root-relative Worker event binds captured owned page URL without evaluating a short-lived Worker', async () => {
   const path = 'assets/compiler.worker.js', url = pagesURL + path;
-  const inventory = { files: [{ path, sha256: 'a'.repeat(64) }, { path: 'assets/other.worker.js', sha256: 'b'.repeat(64) }] };
-  const observed = [], eventURL = new URL(url).pathname;
+  const inventory = { files: [{ path, sha256: 'a'.repeat(64) }] };
+  const observed = [], eventURL = new URL(url).pathname, ownedPageURL = pagesURL + 'headless/?case=actual-owned-page';
   let evaluations = 0;
-  const result = await resolveR1WorkerIdentity({ url: () => eventURL, evaluate: async () => { evaluations++; return url; } }, inventory, metadata => observed.push(metadata));
-  assert.equal(evaluations, 1); assert.equal(result.url, url); assert.equal(result.path, path);
-  assert.equal(result.source, 'owned-worker-location'); assert.equal(result.eventBinding, 'observed-root-relative-path-matches-actual-owned-location');
-  assert.deepEqual(observed.map(item => item.stage), ['event-url', 'owned-location']);
-  assert.equal(observed[0].scheme, 'none'); assert.equal(observed[1].scheme, 'https');
-  await assert.rejects(resolveR1WorkerIdentity({ url: () => eventURL, evaluate: async () => pagesURL + 'assets/other.worker.js' }, inventory), error => error.code === 'R1_WORKER_EVENT_LOCATION_MISMATCH');
-  await assert.rejects(resolveR1WorkerIdentity({ url: () => '/crystal-developer/%2e%2e/assets/compiler.worker.js', evaluate: async () => url }, inventory), error => error.code === 'R1_WORKER_EVENT_LOCATION_MISMATCH');
-  for (const eventURL of ['//outside.invalid/worker.js', 'blob:' + url, 'https://outside.invalid/worker.js']) {
-    await assert.rejects(resolveR1WorkerIdentity({ url: () => eventURL, evaluate: async () => { throw new Error('Must not replace foreign or opaque event identity'); } }, inventory), error => error.code === 'R1_WORKER_IDENTITY_INVALID');
+  const worker = { url: () => eventURL, evaluate: async () => { evaluations++; throw new Error('Terminated Worker location cannot be read'); } };
+  const result = await resolveR1WorkerIdentity(worker, inventory, metadata => observed.push(metadata), { ownedPageURL });
+  assert.equal(evaluations, 0); assert.equal(result.url, url); assert.equal(result.path, path);
+  assert.equal(result.source, 'worker-event-root-relative'); assert.equal(result.eventBinding, 'platform-worker-event-resolved-against-owned-page-url');
+  assert.equal(result.baseURLSHA256, sha256(ownedPageURL)); assert.equal(result.inventorySHA256, 'a'.repeat(64));
+  assert.deepEqual(observed.map(item => item.stage), ['event-url', 'root-relative-page-base']);
+  assert.equal(observed[0].scheme, 'none'); assert.deepEqual(observed[1], { stage: 'root-relative-page-base', baseURLSHA256: sha256(ownedPageURL) });
+  assert.equal(JSON.stringify(observed).includes(ownedPageURL), false);
+  const absolute = await resolveR1WorkerIdentity({ ...worker, url: () => url }, inventory);
+  assert.equal(absolute.url, result.url); assert.equal(absolute.path, result.path); assert.equal(absolute.inventorySHA256, result.inventorySHA256); assert.equal(evaluations, 0);
+});
+
+test('root-relative Worker format cannot borrow a guessed, foreign, malformed or traversing page base', async () => {
+  const inventory = { files: [{ path: 'assets/compiler.worker.js', sha256: 'a'.repeat(64) }] };
+  const eventURL = '/crystal-developer/assets/compiler.worker.js';
+  const worker = { url: () => eventURL, evaluate: async () => { throw new Error('Must not guess Worker location'); } };
+  for (const ownedPageURL of [undefined, null, '', 'about:blank', '/crystal-developer/', 'http://wowo515151.github.io/crystal-developer/',
+    'https://outside.invalid/crystal-developer/', 'https://wowo515151.github.io/outside/',
+    'https://user@wowo515151.github.io/crystal-developer/', pagesURL + 'headless/../', pagesURL + '%2e%2e/', pagesURL + '%2fprivate/', pagesURL + '\n']) {
+    await assert.rejects(resolveR1WorkerIdentity(worker, inventory, () => {}, { ownedPageURL }), error => error.code === 'R1_WORKER_PAGE_BASE_INVALID');
   }
+  const ownedPageURL = pagesURL + '?editor=plain';
+  for (const eventURL of ['//outside.invalid/worker.js', 'blob:' + pagesURL + 'opaque', 'data:text/javascript,PRIVATE_SOURCE',
+    'assets/compiler.worker.js', './assets/compiler.worker.js', 'https://outside.invalid/worker.js', '/outside/worker.js',
+    '/crystal-developer/assets/../assets/compiler.worker.js', '/crystal-developer/%2e%2e/assets/compiler.worker.js',
+    '/crystal-developer/assets%2fcompiler.worker.js', '/crystal-developer/\\assets/compiler.worker.js', '/crystal-developer/\nassets/compiler.worker.js']) {
+    await assert.rejects(resolveR1WorkerIdentity({ ...worker, url: () => eventURL }, inventory, () => {}, { ownedPageURL }), error => error.code === 'R1_WORKER_IDENTITY_INVALID');
+  }
+  await assert.rejects(resolveR1WorkerIdentity({ ...worker, url: () => '/crystal-developer/assets/unbound.worker.js' }, inventory, () => {}, { ownedPageURL }), error => error.code === 'R1_WORKER_MODULE_UNBOUND');
+  await assert.rejects(resolveR1WorkerIdentity(worker, { files: [{ path: 'assets/compiler.worker.js', sha256: 'invalid' }] }, () => {}, { ownedPageURL }), error => error.code === 'R1_WORKER_MODULE_UNBOUND');
+});
+
+test('empty Worker event still reads actual owned location and cannot use the page URL as its identity', async () => {
+  const path = 'assets/compiler.worker.js', url = pagesURL + path, inventory = { files: [{ path, sha256: 'a'.repeat(64) }] };
+  let evaluations = 0;
+  const result = await resolveR1WorkerIdentity({ url: () => '', evaluate: async () => { evaluations++; return url; } }, inventory, () => {}, { ownedPageURL: 'https://outside.invalid/' });
+  assert.equal(evaluations, 1); assert.equal(result.url, url); assert.equal(result.source, 'owned-worker-location');
+  assert.equal(result.eventBinding, undefined); assert.equal(result.baseURLSHA256, undefined);
+  await assert.rejects(resolveR1WorkerIdentity({ url: () => '', evaluate: async () => '' }, inventory, () => {}, { ownedPageURL: pagesURL }), error => error.code === 'R1_WORKER_IDENTITY_INVALID');
 });
 
 test('worker URL diagnostics expose only fixed scheme/kind and a digest, never opaque bodies or addresses', async () => {
