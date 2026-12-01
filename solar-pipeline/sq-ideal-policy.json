@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "published-sq-1961-ideal-blackbody-one-point-v1",
+  "decision": "Fixed before benchmark computation; no post hoc tolerance selection",
+  "primaryReferences": [
+    {"doi": "10.1063/1.1736034", "url": "https://doi.org/10.1063/1.1736034", "fact": "Published low precision ideal limit about 30 percent near fundamental gap 1.1 eV"},
+    {"url": "https://search.iczhiku.com/paper/EeCw3n1ytY3Jstxy.pdf", "location": "Original section 3, page 514", "fact": "Two emitting faces, total area twice projected area"},
+    {"url": "https://ocw.mit.edu/courses/2-627-fundamentals-of-photovoltaics-fall-2013/0dbf9313c11840f2bece4644380ad0b1_MIT2_627F13_lec14.pdf#page=30", "location": "Original figure 6 reproduced in course lecture", "fact": "Ts 6000 K, Tc 300 K, unit absorption and collection, radiative fraction 1, fw 2.18e-5 and f 1.09e-5"}
+  ],
+  "constants": {"hJs": "6.62607015e-34", "cMetresPerSecond": "299792458", "joulesPerEV": "1.602176634e-19", "kJPerK": "1.380649e-23"},
+  "case": {"sunTemperatureK": "6000", "cellTemperatureK": "300", "fundamentalGapEV": "1.1", "directAllowedGapEV": "1.1", "radiativeFraction": "1", "solarGeometricFactorFw": "0.0000218", "normalizedSolarFactor": "0.0000109", "absorptionInverseM": "1000000000", "thicknessM": "0.000001"},
+  "areaNormalization": "Divide original projected-area Jsc, J0 and incident power all by 2; native one-hemisphere kernel is per total emitting area with illumination fw/2. Voltage, fill factor and efficiency remain invariant. No original rear-mirror claim.",
+  "source": {"quantity": "irradiance", "axis": "eV", "unit": "W/(m2*eV)", "kind": "first-party theoretical Planck blackbody, no measured or acquired numerical data", "minimumEV": "0.005", "maximumEV": "10", "coarseStepEV": "0.005", "coarseSamples": 2000, "refinedStepEV": "0.0025", "refinedSamples": 3999, "interpolation": "linear-in-eV-no-extension"},
+  "thermalBandEV": {"min": "0.005", "max": "6"},
+  "criteria": {"nativeRelativeDifferenceFromIndependentIdealMaximum": "0.0001", "coarseVersusRefinedRelativeMaximum": "0.0001", "publishedStatedFraction": "0.30", "publishedAbsoluteCompatibilityMaximum": "0.01", "meaning": "Engineering numerical criteria and coarse stated-reference compatibility only; not experimental uncertainty, global maximum or overall certified error"},
+  "oracle": {"decimalPrecision": 80, "seriesAbsoluteTolerance": "1e-72", "seriesMaximumTerms": 40000, "newtonMaximumIterations": 100, "newtonChangeTolerance": "1e-70", "normalizationRelativeTolerance": "1e-70"},
+  "scope": {"singleGapOnly": true, "globalMaximumProved": false, "realMaterial": false, "figureCopied": false, "sourceCodeAcquired": false, "scientificAdmission": false, "publicAvailability": "unavailable"}
+}
