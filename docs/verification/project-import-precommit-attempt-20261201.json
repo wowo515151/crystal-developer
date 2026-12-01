@@ -1,0 +1,121 @@
+{
+  "schema": 1,
+  "ownerReview": "verified-failure-evidence-only",
+  "scope": "Strict check stopped on test callback counter narrowing; no project runtime cases executed. Actual R1 DOM compilation had no diagnostics. Production compatibility logic and expected write counts are unchanged by repair.",
+  "collector": {
+    "runId": 46753715435,
+    "sourceCommit": "dfd89d817a6af1a9d522240af7eb172a202a1678",
+    "workflow": "project-import-precommit.yml",
+    "conclusion": "failure",
+    "artifactId": 15545210666,
+    "archiveSHA256": "8018a059c41bc241a51911a3d4e5b3e2eba6d1252694d9c4631a32b576831301",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "failed",
+        "fixtures": 0,
+        "failure": {
+          "category": "check",
+          "name": "AssertionError",
+          "code": "ERR_ASSERTION",
+          "actualCount": 1,
+          "expectedCount": 0,
+          "assertion": "deepStrictEqual"
+        },
+        "typeDiagnostics": [
+          {
+            "program": "project-native",
+            "code": 2367,
+            "file": "tests/projects/cases.ts",
+            "line": 80,
+            "column": 65
+          }
+        ],
+        "checks": []
+      }
+    },
+    "declaredHashVerification": {
+      "reports": {
+        "report.json": {
+          "sourceCommit": "dfd89d817a6af1a9d522240af7eb172a202a1678",
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "unverified-absent"
+          },
+          "declaredEntries": 11,
+          "uniquePaths": 11,
+          "trackedPaths": 11,
+          "generatedBindings": [],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        }
+      },
+      "batch": {
+        "sourceCommit": "dfd89d817a6af1a9d522240af7eb172a202a1678",
+        "uniqueGitPathLookups": 11,
+        "cachedGitPathLookups": 0
+      }
+    }
+  },
+  "observations": {
+    "schema": 1,
+    "task": "CD-044",
+    "state": "failed",
+    "sourceRepository": "wowo515151/crystal-developer",
+    "sourceCommit": "dfd89d817a6af1a9d522240af7eb172a202a1678",
+    "sourceRef": "refs/heads/main",
+    "workflowRunId": "46753715435",
+    "workflowRunAttempt": "1",
+    "checks": [],
+    "limitations": [
+      "Native project semantics only. Actual Dexie reload, browser cache eviction and workbench integration need separate browser verification."
+    ],
+    "sourcePinGroups": {
+      "projectTypeRoots": [
+        "packages/projects/src/store.ts",
+        "packages/projects/src/dexie.ts",
+        "tests/projects/cases.ts",
+        "apps/headless/src/project-session.ts",
+        "apps/headless/src/project-manifest.ts",
+        "tests/projects/session-cases.ts"
+      ],
+      "r1DomTypeRoots": [
+        "apps/headless/src/r1-workbench.ts",
+        "apps/headless/src/project-import-compat.ts",
+        "tests/runtime/build-assets.d.ts"
+      ],
+      "nonTypeFiles": [
+        ".github/workflows/project-import-precommit.yml"
+      ]
+    },
+    "sourceHashes": {
+      "packages/projects/src/store.ts": "558c1a2f7a80e288e483550738632ca5f70e445055cfaaeace69d0d3f456b37c",
+      "packages/projects/src/dexie.ts": "afacadddafede88e970a138ffecbba2690b2ed059928a86e87583d113295096e",
+      "tests/projects/cases.ts": "4ac92edb6a8a1dda4d306b6f0762387b29b20d6295b41436b78db189d95d0741",
+      "apps/headless/src/project-session.ts": "d52e112f2629c0f3ff26fedb4774608c39de2c83f05fceb00b5fdbc33a2ff159",
+      "apps/headless/src/project-manifest.ts": "4af248444aacbccfd98ebb3eab8338c087c237db8b17ad0e1e9510eac624c15e",
+      "tests/projects/session-cases.ts": "b6ba682aa477fa90fd086ee1381d4bb1a34fd144eeee556b54505ba630557b97",
+      "apps/headless/src/r1-workbench.ts": "44bb94d01b08da499bf39cd4a61ffcb280ebebf249f17f006a1fbecc84948053",
+      "apps/headless/src/project-import-compat.ts": "29ceb49ac0bb1f2a9b286498af9acbd4a72f3a981ae23cf8e285d7fc4652ec2d",
+      "tests/runtime/build-assets.d.ts": "b5fe04aed40ccd224c9058b52f32cf0629434f3fbb4e53bf291cf955cb46c225",
+      ".github/workflows/project-import-precommit.yml": "4e4cfb74f071170b34edfa448f958eaa36a04c998722d16e7cbd39db735caf0b",
+      "scripts/check-projects.mjs": "917319754327cd8862828c6c95dd60dfa4a8eab2c9a4d6f89414185d657b6780"
+    },
+    "typeDiagnostics": [
+      {
+        "program": "project-native",
+        "code": 2367,
+        "file": "tests/projects/cases.ts",
+        "line": 80,
+        "column": 65
+      }
+    ],
+    "failure": {
+      "category": "check",
+      "name": "AssertionError",
+      "code": "ERR_ASSERTION",
+      "actualCount": 1,
+      "expectedCount": 0,
+      "assertion": "deepStrictEqual"
+    }
+  }
+}

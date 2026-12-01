@@ -54,7 +54,7 @@ export async function runProjectCases(services: ProjectServices, record: (name: 
     try { await startupStore.import(startupPortable, id, candidate =>
       assertProjectImportCompatible(candidate, expectedPacks, startupDocument.input, abort.signal)); }
     catch (error) { packRejected = error instanceof Error && 'code' in error && error.code === 'DEPENDENCY_UNAVAILABLE'; }
-    assert(packRejected && importWrites === 0, 'Mismatched pack version/hash reached storage commit');
+    assert(packRejected && Number(importWrites) === 0, 'Mismatched pack version/hash reached storage commit');
     await rejected(() => startupStore.open(id), 'NOT_FOUND');
   }
   const malformedDocument = JSON.parse(JSON.stringify(startupDocument)) as ProjectDocument;
@@ -66,23 +66,23 @@ export async function runProjectCases(services: ProjectServices, record: (name: 
   try { await startupStore.import(await malformedSource.export('project:startup-malformed'), 'project:blocked-shape', candidate =>
     assertProjectImportCompatible(candidate, startupDocument.packs, startupDocument.input, abort.signal)); }
   catch (error) { shapeRejected = error instanceof Error && 'code' in error && error.code === 'DEPENDENCY_UNAVAILABLE'; }
-  assert(shapeRejected && importWrites === 0, 'Malformed startup input reached storage commit');
+  assert(shapeRejected && Number(importWrites) === 0, 'Malformed startup input reached storage commit');
   abort.abort(); let cancellationRejected = false;
   try { await startupStore.import(startupPortable, 'project:blocked-cancel', candidate =>
     assertProjectImportCompatible(candidate, startupDocument.packs, startupDocument.input, abort.signal)); }
   catch (error) { cancellationRejected = error instanceof Error && 'code' in error && error.code === 'CANCELLED'; }
-  assert(cancellationRejected && importWrites === 0, 'Aborted startup import wrote to storage');
+  assert(cancellationRejected && Number(importWrites) === 0, 'Aborted startup import wrote to storage');
   record('startup schema/pack/input-shape mismatch and pre-aborted cancellation reject before backend or fallback write');
 
   const startupAbort = new AbortController();
   const validStartup = await startupStore.import(startupPortable, 'project:startup-valid', candidate =>
     assertProjectImportCompatible(candidate, startupDocument.packs, startupDocument.input, startupAbort.signal));
-  assert(validStartup.project.id === 'project:startup-valid' && importWrites === 1, 'Compatible startup import did not commit exactly once');
+  assert(validStartup.project.id === 'project:startup-valid' && Number(importWrites) === 1, 'Compatible startup import did not commit exactly once');
   const priorBytes = await importBackend.get('project:startup-valid'); let duplicateRejected = false;
   try { await startupStore.import(startupPortable, 'project:startup-valid', candidate =>
     assertProjectImportCompatible(candidate, startupDocument.packs, startupDocument.input, startupAbort.signal)); }
   catch (error) { duplicateRejected = error instanceof ProjectError && error.code === 'REVISION_CONFLICT'; }
-  assert(duplicateRejected && importWrites === 2 && await importBackend.get('project:startup-valid') === priorBytes,
+  assert(duplicateRejected && Number(importWrites) === 2 && await importBackend.get('project:startup-valid') === priorBytes,
     'Duplicate startup import replaced prior project bytes');
   const inertStore = new ProjectStore(new MemoryProjectBackend(), services);
   const inertImport = await inertStore.import(startupPortable, 'project:inert-valid');
