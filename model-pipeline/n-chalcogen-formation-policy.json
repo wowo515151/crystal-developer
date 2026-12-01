@@ -1,0 +1,308 @@
+{
+  "schema": 1,
+  "id": "jarvis-v11-n-chalcogen-formation-first-fit",
+  "version": "1.0.0",
+  "procedureId": "jarvis-v11-n-chalcogen-composition-mean-formation-identity26-rbf-first-fit-v1",
+  "surveyPolicySHA256": "57b298bbeee68e700bfbf702b533146844e9dc90076d5503f6b72e7238f763d7",
+  "sourcePolicySHA256": "b8de06ef0ba10cfe198f39e063f994298d67363d728a25a9f86cb8764b29fea2",
+  "panelPolicySHA256": "e147e3e89d3db4f0b9681af6fb16097e0a9fe2f5974a64e2d3516185bc16e0a2",
+  "priorFormationTargetMappingSHA256": "d7bb7838426732bb07f6d6b0aef0a591658fb9888f6fa9049e875aa908339ff3",
+  "target": {
+    "id": "source-reported-static-optb88-formation-energy-composition-mean",
+    "field": "formation_energy_peratom",
+    "method": "OptB88vdW",
+    "unit": "eV/atom",
+    "aggregation": "equal-arithmetic-mean-over-every-included-source-variant-of-exact-reduced-composition",
+    "arithmetic": "exact-mean-of-source-integers-or-binary64-then-nearest-binary64",
+    "validity": "all-finite-signed-source-numbers-including-zero-and-beyond-prediction-bounds-retained",
+    "incomplete": "whole-composition-unknown-if-any-source-variant-missing-unknown-malformed-nonfinite-or-incompatible; nonzero-mean-underflow-unknown-never-zero",
+    "temperatureK": null,
+    "experimental": false,
+    "thermodynamicTreatment": "static-electronic-calculation-no-temperature-model",
+    "scope": "source-snapshot-composition-marginal-mean-not-phase-energy-hull-Gibbs-stability-or-finite-temperature-qualification"
+  },
+  "population": {
+    "sourceRecords": 93902,
+    "structurallyRejectedRecords": 0,
+    "domainRecords": 925,
+    "domainCompositions": 470,
+    "domainChemistries": 149,
+    "membershipSHA256": "ecfc4c5c6862b4f55b3723bad4cb3617c2d41ab5720357585d7a35bdd660deee",
+    "compositions": {
+      "training": 229,
+      "selection": 103,
+      "calibration": 71,
+      "evaluation": 67
+    },
+    "chemistries": {
+      "training": 75,
+      "selection": 30,
+      "calibration": 22,
+      "evaluation": 22
+    },
+    "sourceFamilyProxyKeysAcrossRoles": 105,
+    "surveyRunId": "46719646968",
+    "surveyCommit": "83d5937",
+    "oldExposedCompositionsExcluded": 441,
+    "oldExposedRecordsExcluded": 1006,
+    "priorExposure": "new-domain-availability-and-source-geometry/panels-exposed; source-label-values-not-acquired-locally-before-freeze; prior143-public-reference-overlap-unknown; no-global-unseen-population-claim",
+    "recordsByRole": {
+      "training": 487,
+      "selection": 207,
+      "calibration": 106,
+      "evaluation": 125
+    }
+  },
+  "features": {
+    "id": "element-identity-mean-max-26-v1",
+    "tablePath": "model-pipeline/element-identity-table.json",
+    "tableRawSHA256": "681484f85cf9ca1439adc7fa73804e474a34944de146e505cfc89a64d003d531",
+    "rightsPath": "model-pipeline/element-identity-rights.txt",
+    "rightsSHA256": "9367584c72b97b97227c5c6da9bb0c487cd4381ab4e3a67ec57c79d328917cfe",
+    "elements": [
+      "N",
+      "O",
+      "S",
+      "Se",
+      "Te",
+      "Al",
+      "Si",
+      "Mg",
+      "Ca",
+      "Zn",
+      "Ga",
+      "In",
+      "Sn"
+    ],
+    "specs": [
+      {
+        "id": "element_mean:N",
+        "kind": "element_mean",
+        "field": "indicator:N",
+        "unit": "1"
+      },
+      {
+        "id": "element_mean:O",
+        "kind": "element_mean",
+        "field": "indicator:O",
+        "unit": "1"
+      },
+      {
+        "id": "element_mean:S",
+        "kind": "element_mean",
+        "field": "indicator:S",
+        "unit": "1"
+      },
+      {
+        "id": "element_mean:Se",
+        "kind": "element_mean",
+        "field": "indicator:Se",
+        "unit": "1"
+      },
+      {
+        "id": "element_mean:Te",
+        "kind": "element_mean",
+        "field": "indicator:Te",
+        "unit": "1"
+      },
+      {
+        "id": "element_mean:Al",
+        "kind": "element_mean",
+        "field": "indicator:Al",
+        "unit": "1"
+      },
+      {
+        "id": "element_mean:Si",
+        "kind": "element_mean",
+        "field": "indicator:Si",
+        "unit": "1"
+      },
+      {
+        "id": "element_mean:Mg",
+        "kind": "element_mean",
+        "field": "indicator:Mg",
+        "unit": "1"
+      },
+      {
+        "id": "element_mean:Ca",
+        "kind": "element_mean",
+        "field": "indicator:Ca",
+        "unit": "1"
+      },
+      {
+        "id": "element_mean:Zn",
+        "kind": "element_mean",
+        "field": "indicator:Zn",
+        "unit": "1"
+      },
+      {
+        "id": "element_mean:Ga",
+        "kind": "element_mean",
+        "field": "indicator:Ga",
+        "unit": "1"
+      },
+      {
+        "id": "element_mean:In",
+        "kind": "element_mean",
+        "field": "indicator:In",
+        "unit": "1"
+      },
+      {
+        "id": "element_mean:Sn",
+        "kind": "element_mean",
+        "field": "indicator:Sn",
+        "unit": "1"
+      },
+      {
+        "id": "element_max:N",
+        "kind": "element_max",
+        "field": "indicator:N",
+        "unit": "1"
+      },
+      {
+        "id": "element_max:O",
+        "kind": "element_max",
+        "field": "indicator:O",
+        "unit": "1"
+      },
+      {
+        "id": "element_max:S",
+        "kind": "element_max",
+        "field": "indicator:S",
+        "unit": "1"
+      },
+      {
+        "id": "element_max:Se",
+        "kind": "element_max",
+        "field": "indicator:Se",
+        "unit": "1"
+      },
+      {
+        "id": "element_max:Te",
+        "kind": "element_max",
+        "field": "indicator:Te",
+        "unit": "1"
+      },
+      {
+        "id": "element_max:Al",
+        "kind": "element_max",
+        "field": "indicator:Al",
+        "unit": "1"
+      },
+      {
+        "id": "element_max:Si",
+        "kind": "element_max",
+        "field": "indicator:Si",
+        "unit": "1"
+      },
+      {
+        "id": "element_max:Mg",
+        "kind": "element_max",
+        "field": "indicator:Mg",
+        "unit": "1"
+      },
+      {
+        "id": "element_max:Ca",
+        "kind": "element_max",
+        "field": "indicator:Ca",
+        "unit": "1"
+      },
+      {
+        "id": "element_max:Zn",
+        "kind": "element_max",
+        "field": "indicator:Zn",
+        "unit": "1"
+      },
+      {
+        "id": "element_max:Ga",
+        "kind": "element_max",
+        "field": "indicator:Ga",
+        "unit": "1"
+      },
+      {
+        "id": "element_max:In",
+        "kind": "element_max",
+        "field": "indicator:In",
+        "unit": "1"
+      },
+      {
+        "id": "element_max:Sn",
+        "kind": "element_max",
+        "field": "indicator:Sn",
+        "unit": "1"
+      }
+    ],
+    "dimensions": 26,
+    "semantics": "13-element_mean-onehot-fractions-then13-element_max-onehot-presence-in-frozen-order",
+    "normalization": "training-complete-reference-rows-only",
+    "sourceGeometryAsFeature": false,
+    "newAtomicPropertyFacts": false
+  },
+  "model": {
+    "format": "first-party-landmark-RBF-plus-ridge",
+    "landmarks": 16,
+    "widthGrid": [
+      0.5,
+      1.0,
+      2.0
+    ],
+    "lambdaGrid": [
+      0.01,
+      0.1,
+      1.0,
+      10.0
+    ],
+    "gridOrder": "width-outer-ridge-inner-fixed-order-ties-first",
+    "landmarkSelection": "train-only-target-blind-farthest-point-v1",
+    "targetTransform": "identity-no-log-no-rescaling",
+    "training": "one-weight-per-complete-composition; training-only-normalization-and-centres; no-refit-after-selection",
+    "outputBounds": [
+      -50,
+      50
+    ],
+    "selection": "availability-qualified-full-reference-penalized-MAE-fixed-grid-order",
+    "predictionBounds": "finite-signed-zero-valid; outside-minus50-to50-or-training-support-abstain; never-clip"
+  },
+  "calibration": {
+    "nominalCoverage": 0.9,
+    "alphaNumerator": 1,
+    "alphaDenominator": 10,
+    "unit": "absolute-composition-mean-formation-energy-residual-eV-per-atom",
+    "rank": "ceil((usable+1)*0.9); finite-only-if-rank<=usable",
+    "chemistryDiagnostic": "maximum-residual-per-wholly-usable-chemistry",
+    "interpretation": "empirical-no-exchangeability-or-chemistry-shift-coverage-guarantee"
+  },
+  "criteria": {
+    "minimumAvailability": 0.8,
+    "maximumMAE": 0.5,
+    "minimumRelativeImprovement": 0.1,
+    "maximumIntervalHalfWidth": 1.0,
+    "minimumIntervalCoverage": 0.8,
+    "rankingMargin": 0.5,
+    "minimumRankingPairs": 20,
+    "minimumRankingAccuracy": 0.8,
+    "unavailablePenalty": 2.0
+  },
+  "bounds": {
+    "records": 100000,
+    "compositions": 2000,
+    "rankingPairs": 2000000,
+    "metadataBytes": 1048576,
+    "proposalBytes": 131072,
+    "rationalBits": 16384,
+    "fitCandidates": 12
+  },
+  "criteriaMeaning": "prospective-broad-engineering-static-formation-screen-criteria-frozen-before-new-target-values; not-experimental-uncertainty-hull-Gibbs-or-stability-qualification",
+  "priorFailedCampaigns": {
+    "formation": "failed-no-retry-retune-or-relabel",
+    "volume": "failed-no-retry-retune-or-relabel",
+    "staticGap": "failed-run46716681625-no-retry-retune-or-relabel"
+  },
+  "priorReferenceExposure": {
+    "publicJarvisRecords": 143,
+    "overlapAudit": "unknown-no-approved-local-reference-ID-registry-found-in-reviewed-policy-or-receipts",
+    "filtering": "none-even-if-overlap-later-established",
+    "freshUnseenPopulationClaim": false
+  },
+  "scope": "one-hosted-unadopted-numeric-proposal-for-the-new-frozen-domain-and-identity-representation; no-local-source-data-fit-native-model-browser-admission; previous-three-failed-campaigns-unchanged-no-retry-reseed-repartition-retune-relabel-or-Pfamily-fallback"
+}

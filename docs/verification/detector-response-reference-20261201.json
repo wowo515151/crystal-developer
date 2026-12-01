@@ -159,7 +159,7 @@
   "scope": "Two real reported EQE/responsivity conversions only, with editable declared-input calculator separately verified. No complete detector qualification, noise association, source-temperature transfer or public R2 activation.",
   "scientificModelAdmission": false,
   "limitations": [
-    "Proposal only; actual fetched JATS representation hash is unknown until this run. No source adoption, data-pack change or public model authority.",
+    "Owner-reviewed response-conversion reference: exact NCBI representation hash is recorded above. This does not establish a complete detector, noise benchmark, scientific model or public R2 activation.",
     "Only two reported minus-two-volt response points. The minus-one-volt noise and reported0.5Hz bandwidth do not supply context-matched ASD or ENBW.",
     "Native formula checks use separate explicit software-only context declarations. Source temperature, orientation and experimental uncertainty remain unknown.",
     "Display agreement within0.005A/W is distinct from2e-12 relative software arithmetic comparison and unknown experimental uncertainty.",

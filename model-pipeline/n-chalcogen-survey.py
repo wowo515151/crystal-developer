@@ -146,8 +146,13 @@ def classify(value, policy):
     return 'finite-vector' if rank == 1 else 'finite-matrix' if rank == 2 else 'finite-array'
 
 
-def collect(records, policy, pins, *, expected_records=None):
-    """Private structures/status codes only. Old-cohort labels are never accessed."""
+def collect(records, policy, pins, *, expected_records=None, on_eligible=None):
+    """Private structures/status codes only; default output never contains labels.
+
+    A first-party target controller may capture a record only after structural and
+    new-domain eligibility, including old-cohort exclusion. The optional callback
+    never chooses membership, and its return value is not retained or reported.
+    """
     old_source = dependencies(policy, pins)
     base, elements = AUDIT.load_policy()
     prepared, old, statuses, seen, rejected = [], [], {}, set(), Counter()
@@ -178,6 +183,8 @@ def collect(records, policy, pins, *, expected_records=None):
             outside += 1
             continue
         prepared.append(item)
+        if on_eligible is not None:
+            on_eligible(record, item)
         statuses[item['materialId']] = {field: classify(record[field], policy) if field in record else 'absent'
                                       for field in policy['observationFields']}
         statuses[item['materialId']][policy['volumeInputKey']] = 'volume-inputs'
