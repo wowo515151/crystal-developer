@@ -1,0 +1,38 @@
+{
+  "runId": 46606298315,
+  "sourceCommit": "3975744978cb3f5398cdf83f4e9007a21a188ef5",
+  "workflow": "documentation.yml",
+  "conclusion": "success",
+  "artifactId": 15466435759,
+  "archiveSHA256": "5a79a37740b5907237c46ff61f23b8aaa5aefa56712ed89b57add794c8757905",
+  "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+  "schema": 1,
+  "task": "CD-049",
+  "state": "generation-and-example-subset-verified-console-and-public-origin-pending",
+  "profiles": {
+    "r0": {
+      "sourceHash": "fded287a8722855a5b5a237ebe6094a1b67b1db143c7b29b486abce91a8cb621",
+      "emittedHash": "4ee487fe8e6d3307c7c732a03da0cae2df7900d3c89e336d438bdd9ac2ad879f",
+      "inputHash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "diagnostics": [],
+      "methodCount": 63,
+      "enabledSDK": 9,
+      "enabledHost": 0,
+      "fileCount": 226
+    },
+    "r1": {
+      "sourceHash": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1",
+      "emittedHash": "96c0639bff99f32c0ccc11340db43ad435c7debe874d44099bd170c8daf582d0",
+      "inputHash": "14697ac13c302a977cbe6d42d7873b0c5aee23e0f5792a290ade53fa5eac52b1",
+      "diagnostics": [],
+      "methodCount": 63,
+      "enabledSDK": 28,
+      "enabledHost": 15,
+      "fileCount": 226
+    }
+  },
+  "limitations": [
+    "Hosted documentation generation and exact example compilation/input validation only; public deployment and console execution are separate gates.",
+    "No generated SDK declarations, example source, emissions, full inputs or documentation bodies are returned in this metadata report."
+  ]
+}
