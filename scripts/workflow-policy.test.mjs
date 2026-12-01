@@ -44,6 +44,15 @@ test('R0 Pages upload follows one production build and exact existing-artifact v
   assert.ok(production >= 0 && browser > production && verify > browser && upload > verify);
   assert.equal(build.match(/node scripts\/build-release\.mjs/g)?.length, 1);
   assert.doesNotMatch(build.slice(build.lastIndexOf('      - name:', upload)), /if: always\(\)|continue-on-error/);
+  const deploy = job(read('r0-release.yml'), 'deploy'), verifyJob = job(read('r0-release.yml'), 'verify');
+  assert.match(deploy, /needs: build/); assert.match(deploy, /needs\.build\.result == 'success'/);
+  assert.match(deploy, /needs\.build\.outputs\.pages_artifact_id != ''/);
+  assert.match(deploy, /pages: write/); assert.match(deploy, /id-token: write/);
+  assert.doesNotMatch(deploy, /run:|checkout|setup-node|npm |node |contents: write/);
+  assert.equal([...deploy.matchAll(/^      - /gm)].length, 1);
+  assert.match(verifyJob, /needs: \[build, deploy\]/); assert.match(verifyJob, /contents: read/);
+  assert.doesNotMatch(verifyJob, /(?:pages|id-token|contents): write|environment:/);
+  assert.match(verifyJob, /EXPECTED_PAGES_ARTIFACT_ID:/); assert.match(verifyJob, /node scripts\/check-deployed\.mjs/);
 });
 
 test('ordinary PR validation has no write/deploy permissions and no event-data shell interpolation', () => {

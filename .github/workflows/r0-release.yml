@@ -18,6 +18,8 @@ jobs:
       contents: read
     outputs:
       pages_artifact_id: ${{ steps.pages.outputs.artifact_id }}
+      evidence_artifact_id: ${{ steps.evidence.outputs.artifact-id }}
+      evidence_artifact_digest: ${{ steps.evidence.outputs.artifact-digest }}
     env:
       NPM_CONFIG_IGNORE_SCRIPTS: 'true'
       NPM_CONFIG_AUDIT: 'false'
@@ -55,6 +57,7 @@ jobs:
       - name: Verify complete tested inventory and loading measurements
         run: node scripts/verify-release.mjs
       - name: Retain bounded JSON evidence only
+        id: evidence
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
@@ -68,6 +71,11 @@ jobs:
             bridge-evidence/core.json
             scheduler-evidence/report.json
             artifact-evidence/report.json
+            dist/release.json
+            dist/release-inputs.json
+            dist/sbom.json
+            dist/asset-inventory.json
+            dist/third-party/notices.json
           if-no-files-found: error
           retention-days: 30
       - name: Upload the exact tested static Pages artifact
@@ -77,3 +85,71 @@ jobs:
           name: github-pages
           path: dist
           retention-days: 14
+
+  deploy:
+    needs: build
+    if: >-
+      needs.build.result == 'success' &&
+      needs.build.outputs.pages_artifact_id != '' &&
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true' &&
+      vars.CAMPAIGN_DEPLOYMENT_HOLD != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy this successful run's exact tested artifact
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e
+        with:
+          artifact_name: github-pages
+
+  verify:
+    needs: [build, deploy]
+    if: >-
+      needs.build.result == 'success' && needs.deploy.result == 'success' &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+      PAGES_URL: ${{ needs.deploy.outputs.page_url }}
+      EXPECTED_SOURCE_COMMIT: ${{ github.sha }}
+      EXPECTED_WORKFLOW_RUN_ID: ${{ github.run_id }}
+      EXPECTED_WORKFLOW_RUN_ATTEMPT: ${{ github.run_attempt }}
+      EXPECTED_PAGES_ARTIFACT_ID: ${{ needs.build.outputs.pages_artifact_id }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Install pinned read-only verification tools
+        run: |
+          node scripts/bootstrap-policy.mjs guard
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Inspect actual Pages identity, bytes, MIME, help and runtime
+        run: node scripts/check-deployed.mjs
+      - name: Retain actual-origin observations as JSON only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: r0-deployed-evidence
+          path: deployed-evidence/report.json
+          if-no-files-found: error
+          retention-days: 30

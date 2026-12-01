@@ -44,3 +44,6 @@ artifact-browser-evidence/
 scheduler-evidence/
 vertical-evidence/
 compiler-startup-evidence/
+release-evidence/
+deployed-evidence/
+.release-license-texts/

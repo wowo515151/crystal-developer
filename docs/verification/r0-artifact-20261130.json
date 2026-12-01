@@ -1,0 +1,116 @@
+{
+  "schema": 1,
+  "task": "CD-019",
+  "state": "verified",
+  "runId": 46557791658,
+  "sourceCommit": "83fbb21b8f13b9df48830a0a9b551e16acb1eadf",
+  "workflow": "r0-release.yml",
+  "conclusion": "success",
+  "artifactId": 15444575903,
+  "archiveSHA256": "ffc1b5d52134caa70f29ce529f70f05aaccbbc3de498e64a32a9d73d8698828c",
+  "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+  "metadataOnlyArtifacts": [
+    {
+      "artifactId": 15444635813,
+      "name": "github-pages",
+      "digest": "sha256:5f88504505eb184f81e19b8d390e1532aed329cb3611a0e732e441be4fe4aeef",
+      "sizeBytes": 4629044,
+      "acquisition": "metadata only; archive not downloaded"
+    }
+  ],
+  "releaseId": "r0-83fbb21b8f13-46557791658-1",
+  "releaseSHA256": "deadc43e15d371d08a94d390ab54d4e40b63612cb275220884f3a772e408e16f",
+  "inventorySHA256": "78d52381d5c2e83fb892bc3f13fab958dde7cb8e5a49bf304dba5fd8515b3cf4",
+  "publishedFiles": 127,
+  "publishedBytes": 19597451,
+  "components": {
+    "total": 119,
+    "bundled": 13,
+    "retainedLicenseBytes": 841573
+  },
+  "shellGzipBytes": 145560,
+  "reportedFirstUse": {
+    "monaco": {
+      "profile": "hosted Chromium localhost, unthrottled; not physical-device or network-profile timing",
+      "elapsedMs": 1831,
+      "requestedFiles": [
+        "",
+        "assets/index-PBg_rLeH.css",
+        "assets/index-DGG2q_kY.js",
+        "assets/monaco-adapter-CBBWf0Ju.css",
+        "assets/monaco-adapter-rfK9uWjZ.js",
+        "assets/typescript-DeKUkSDB.js",
+        "assets/tsMode-DxGytbuo.js",
+        "assets/ts.worker-DHEtHg8K.js",
+        "assets/editor.worker-DoNI_QNq.js",
+        "assets/monaco-policy-extension-CiaRS1x4.js",
+        "assets/r0-runtime.worker-Cc6KLuIe.js",
+        "assets/emscripten-module-uFzwHH0Y.wasm",
+        "assets/codicon-MIjLT6Vj.ttf",
+        "assets/3Dmol-DtgHuyg-.js"
+      ],
+      "compressedCodeBytes": 3337077,
+      "compression": "sum of actual per-file gzip level9 lengths for the observed first-use request set",
+      "stopAcknowledgementMs": 102,
+      "stopUntilEditorReadyMs": 349.8000000000029,
+      "targetBytes": 6291456,
+      "withinTarget": true
+    },
+    "standalone": {
+      "profile": "hosted Chromium localhost, unthrottled; not physical-device or network-profile timing",
+      "elapsedMs": 1504,
+      "requestedFiles": [
+        "",
+        "assets/index-PBg_rLeH.css",
+        "assets/index-DGG2q_kY.js",
+        "assets/standalone-adapter-J_rBaSnT.js",
+        "assets/standalone.worker-0SB_l8tS.js",
+        "assets/r0-runtime.worker-Cc6KLuIe.js",
+        "assets/emscripten-module-uFzwHH0Y.wasm",
+        "assets/3Dmol-DtgHuyg-.js"
+      ],
+      "compressedCodeBytes": 1649773,
+      "compression": "sum of actual per-file gzip level9 lengths for the observed first-use request set",
+      "stopAcknowledgementMs": 101.89999999999418,
+      "stopUntilEditorReadyMs": 359.8999999999942,
+      "targetBytes": 3145728,
+      "withinTarget": true
+    },
+    "headless": {
+      "profile": "hosted Chromium localhost, unthrottled; not physical-device or network-profile timing",
+      "elapsedMs": 654,
+      "requestedFiles": [
+        "",
+        "assets/index-PBg_rLeH.css",
+        "assets/index-DGG2q_kY.js",
+        "assets/standalone-adapter-J_rBaSnT.js",
+        "assets/standalone.worker-0SB_l8tS.js",
+        "assets/r0-runtime.worker-Cc6KLuIe.js",
+        "assets/emscripten-module-uFzwHH0Y.wasm"
+      ],
+      "compressedCodeBytes": 1475890,
+      "compression": "sum of actual per-file gzip level9 lengths for the observed first-use request set",
+      "stopAcknowledgementMs": 101.59999999999127,
+      "stopUntilEditorReadyMs": 101.59999999999127,
+      "targetBytes": 3145728,
+      "withinTarget": true
+    }
+  },
+  "correctedFirstUseGzipBytes": {
+    "monaco": 3337542,
+    "standalone": 1650238,
+    "headless": 1476355
+  },
+  "correction": "The first report omitted root index.html465gzip bytes. Independent arithmetic above corrects all modes; all targets remain passed. Source normalization is fixed and a fresh deployed build will measure it directly.",
+  "checks": [
+    "one actual production build; exact dist tested without rebuild",
+    "127 ordinary static files and no shipped debug maps/dependency tree",
+    "metadata/help/notices/LICENSE paths and report inventory digests independently matched",
+    "new native log stream eventsequence6 and21pure+2VM scheduler cases passed",
+    "rich/plain/headless tutorial/Stop/timeout/recovery passed in exact production artifact"
+  ],
+  "limitations": [
+    "Pages artifact archive metadata only; no compiled code downloaded locally.",
+    "Localhost Chromium measurements, not real-device/network or actual-origin acceptance."
+  ]
+}

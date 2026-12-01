@@ -103,7 +103,7 @@ try {
           await page.setViewportSize({ width: 1440, height: 1000 });
         }
       }
-      const paths = [...new Set(report.responses.slice(firstResponse).map(response => new URL(response.url).pathname.slice('/crystal-developer/'.length)))];
+      const paths = [...new Set(report.responses.slice(firstResponse).map(response => new URL(response.url).pathname.slice('/crystal-developer/'.length) || 'index.html'))];
       record.firstUse = { profile: 'hosted Chromium localhost, unthrottled; not physical-device or network-profile timing',
         elapsedMs: firstUseElapsedMs, requestedFiles: paths,
         compressedCodeBytes: report.assets.filter(asset => paths.includes(asset.path) && /\.(?:js|css|html|wasm|ttf|woff2?)$/.test(asset.path)).reduce((sum, asset) => sum + asset.gzipBytes, 0),
