@@ -40,11 +40,20 @@ export class WorkbenchProjectSession {
     if (!Array.isArray(additions) || additions.some(row => !row || typeof row !== 'object' || Array.isArray(row))) throw new ProjectError('VALIDATION_FAILED', 'Authored records must be JSON objects');
     const captured = JSON.parse(JSON.stringify(additions)) as JsonRecord[];
     return this.#serial(async () => {
+      try {
       if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 1 || this.#state.project.revision !== expectedRevision) throw new ProjectError('REVISION_CONFLICT', 'Project revision changed before evidence append');
       if (captured.length) await this.#save({ ...this.document, authoredRecords: [...this.document.authoredRecords, ...captured] });
       else this.#state = await this.store.confirmRevision(this.#state.project.id, expectedRevision);
       if (this.#state.durability === 'memory') this.#state = { ...this.#state, unsaved: true, warning: this.#state.warning ?? 'Project changes are in memory. Export a portable copy before closing.' };
       return { state: this.#state, accepted: this.#state.durability === 'indexeddb' && !this.#state.unsaved ? 'durable' : 'unsaved-memory' };
+      } catch (error) {
+        if (error instanceof ProjectError && error.code === 'REVISION_CONFLICT') {
+          // Refresh validated saved data only. Live editor/input buffers belong
+          // to the workbench and are not overwritten by this recovery step.
+          this.#state = await this.store.open(this.#state.project.id);
+        }
+        throw error;
+      }
     });
   }
   capture(runId: string, document: ProjectDocument): Promise<void> {

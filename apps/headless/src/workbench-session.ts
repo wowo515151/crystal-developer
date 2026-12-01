@@ -68,6 +68,7 @@ export class WorkbenchSession {
   #exports = new Map<string, ArtifactSummary>();
   #exportPending = 0;
   #imports?: R1Imports; #importsPending?: Promise<R1Imports>;
+  #importsRecords?: string; #evidenceTail: Promise<unknown> = Promise.resolve();
   constructor(mode: WorkbenchSnapshot['mode'], backend: ArtifactBackend, catalogHash: string, schemaHash: string, r1?: R1Workbench) {
     if (!['monaco', 'standalone', 'headless'].includes(mode)) throw new TypeError('Unknown editor mode');
     this.#backend = backend; this.#catalogHash = catalogHash; this.#schemaHash = schemaHash; this.#r1 = r1;
@@ -205,27 +206,38 @@ export class WorkbenchSession {
     if (this.#disposed || this.#editorAbort.signal.aborted) throw new AutomationFault('CANCELLED', 'Session is disposed.');
     const r1 = this.#r1;
     if (!r1) throw new AutomationFault('UNAVAILABLE', 'An active native R1 project is required.');
-    if (this.#imports) return this.#imports;
+    const records = JSON.stringify(r1.project.document.authoredRecords);
+    if (this.#imports && this.#importsRecords === records) return this.#imports;
+    this.#imports = undefined;
     if (this.#importsPending) return this.#importsPending;
     const pending = import('./r1-imports.ts').then(({ R1Imports }) => R1Imports.open(r1.environment, {
       state: () => r1.state, readArtifact: id => this.readArtifact(id),
       appendAuthoredRecords: (expected, additions) => r1.project.appendAuthoredRecords(expected, additions),
     }, this.#editorAbort.signal));
     this.#importsPending = pending;
-    try { return this.#imports = await pending; }
+    try { this.#imports = await pending; this.#importsRecords = records; return this.#imports; }
     finally { if (this.#importsPending === pending) this.#importsPending = undefined; }
   }
-  async #evidenceCall(work: (native: R1Imports) => Promise<unknown>): Promise<JsonRecord> {
-    try { return automationCopy(await work(await this.#ensureImports())) as JsonRecord; }
+  #evidenceCall(work: (native: R1Imports) => Promise<unknown>): Promise<JsonRecord> {
+    const task = this.#evidenceTail.then(async () => {
+    try {
+      const result = await work(await this.#ensureImports());
+      if (this.#r1) this.#importsRecords = JSON.stringify(this.#r1.project.document.authoredRecords);
+      return automationCopy(result) as JsonRecord;
+    }
     catch (error) {
       const code = error && typeof error === 'object' && 'code' in error ? error.code : 'INTERNAL_ERROR';
       const field = error && typeof error === 'object' && 'field' in error ? error.field : undefined;
+      if (code === 'REVISION_CONFLICT') { this.#imports = undefined; this.#importsRecords = undefined; }
       if (['VALIDATION_FAILED', 'RESOURCE_LIMIT', 'REVISION_CONFLICT', 'DEPENDENCY_UNAVAILABLE', 'CANCELLED', 'UNAVAILABLE', 'UNSUPPORTED_CAPABILITY'].includes(String(code))) {
         throw new AutomationFault(code as import('../../../packages/contracts/generated/dtos.js').ProtocolError['code'], 'Scientific evidence operation was rejected.',
           { fieldPath: typeof field === 'string' && /^[A-Za-z0-9_.]{1,100}$/.test(field) ? '/arguments/' + field.replaceAll('.', '/') : '/arguments' });
       }
       throw error;
     } finally { this.#syncProject(); }
+    });
+    this.#evidenceTail = task.then(() => undefined, () => undefined);
+    return task;
   }
   #track<T>(task: Promise<T>): Promise<T> { this.#tasks.add(task); void task.then(() => this.#tasks.delete(task), () => this.#tasks.delete(task)); return task; }
   saveProject(): Promise<void> {

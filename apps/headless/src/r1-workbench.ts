@@ -35,14 +35,19 @@ export class R1Workbench {
   }
   get state(): ProjectState { return this.project.state; }
   get input(): InputSnapshot { return this.project.document.input; }
+  #assertBindings(): void {
+    if (!samePacks(this.project.document.packs, this.environment.packs)) mismatch('Saved pack versions/hashes differ from the native environment; reopen with exact dependencies');
+    const input = this.input, expected = this.environment.input;
+    if (input.schemaId !== expected.schemaId || input.schemaVersion !== expected.schemaVersion || input.schemaHash !== expected.schemaHash) mismatch('Saved input schema differs from the native environment; reopen the project');
+  }
   authorize(metadata: ArtifactMetadata): boolean {
     const expected = this.#authorized.get(metadata.summary.id);
     return Boolean(expected && canonicalJson(expected.summary) === canonicalJson(metadata.summary) && canonicalJson(expected.source) === canonicalJson(metadata.source));
   }
   native(options: Omit<R1NativeOptions, 'services'>): R1NativeRun { return createR1NativeRun({ ...options, services: this.environment.services }); }
   document(source: SourceSnapshot, input: InputSnapshot = this.input): ProjectDocument { return { ...this.project.document, source, input }; }
-  async capture(runId: string, source: SourceSnapshot, input: InputSnapshot = this.input): Promise<void> { await this.project.capture(runId, this.document(source, input)); }
-  async save(source: SourceSnapshot, input: InputSnapshot = this.input): Promise<void> { await this.project.updateSourceInput(source, input); }
+  async capture(runId: string, source: SourceSnapshot, input: InputSnapshot = this.input): Promise<void> { this.#assertBindings(); await this.project.capture(runId, this.document(source, input)); }
+  async save(source: SourceSnapshot, input: InputSnapshot = this.input): Promise<void> { this.#assertBindings(); await this.project.updateSourceInput(source, input); }
   validateInputs(inputs: JsonRecord): void {
     inspectJson(inputs, { maxBytes: 524288, maxDepth: 64, maxNodes: 100000 });
     const values = inputs.costScenarios;
@@ -85,6 +90,7 @@ export class R1Workbench {
       runHashes: state.project.runs.map(run => run.hash), runInputHashes: state.project.runs.map(run => run.input.hash) };
   }
   async finalize(result: ControlledRunResult, native?: R1NativeRun): Promise<void> {
+    this.#assertBindings();
     const manifest = await createProjectRunManifest({ result, identity: this.identity, packs: this.project.document.packs,
       nativeData: native?.manifestData() ?? { candidateProfile: true, partial: true, reason: 'Native validation did not initialize' }, hash: this.environment.services.hashText });
     await this.project.finalize(result, manifest);

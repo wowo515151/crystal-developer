@@ -174,7 +174,8 @@ export class ProjectStore {
     boundedText(text);
     let parsed: unknown; try { parsed = JSON.parse(text); } catch { fail('DATA_CORRUPT', 'Stored project is not valid JSON; no repair or deletion was attempted'); }
     const project = await validate(parsed, this.services); if (project.id !== id) fail('DATA_CORRUPT', 'Stored project ID mismatch');
-    return { project: freeze(clone(project)), durability: this.backend.durability, unsaved: this.backend.durability === 'memory' };
+    return { project: freeze(clone(project)), durability: this.backend.durability, unsaved: this.backend.durability === 'memory',
+      ...(this.backend.durability === 'memory' ? { warning: 'Project changes are in memory. Export a portable copy before closing.' } : {}) };
   }
   #write(project: ProjectEnvelope, expected: number | null): Promise<ProjectState> {
     return (async () => {
@@ -185,7 +186,8 @@ export class ProjectStore {
       try { committed = await this.backend.compareAndSwap(project.id, expected, text); }
       catch { this.#fallback.set(project.id, clone(project)); return this.open(project.id); }
       if (!committed) fail('REVISION_CONFLICT', 'Project changed in another session; the stored revision was preserved');
-      return { project: freeze(clone(project)), durability: this.backend.durability, unsaved: this.backend.durability === 'memory' };
+      return { project: freeze(clone(project)), durability: this.backend.durability, unsaved: this.backend.durability === 'memory',
+        ...(this.backend.durability === 'memory' ? { warning: 'Project changes are in memory. Export a portable copy before closing.' } : {}) };
     })();
   }
   create(id: string, title: string, input: ProjectDocument): Promise<ProjectState> {
