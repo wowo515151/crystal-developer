@@ -29,7 +29,27 @@ Absolute Celsius conversion adds273.15K; temperature intervals have no offset.
 The current defining conversion is1eV=1.602176634×10^-19J. Older rounded SP811
 electronvolt tables are not used. Physical results use ordinary finite binary
 numbers; this does not create exact measured quantities or exact stoichiometry.
-Conversion overflow/underflow and below-zero absolute temperatures are rejected.
+Conversion overflow/underflow and below-zero SI absolute temperatures are rejected.
+Identity conversion returns an independent frozen copy with the exact input
+number, avoiding offset addition/subtraction and its rounding loss.
+
+Temperature definitions have a closed native `referenceScale`: `SI` for ordinary
+`K`, `degC`, `delta_K` and `delta_degC`; `IPTS-1948` for the source-coordinate
+units `degC_IPTS1948` and `delta_degC_IPTS1948`. Historical units support identity
+only. Their internal scale/offset describe their own coordinates, not an SI
+mapping or a modern absolute-zero test. Conversion between historical and modern
+groups is unsupported in either direction, for both scalars and intervals.
+No correction model is implemented, including any ITS-90 correction.
+
+This boundary preserves the raw2051 and reported maximum-error interval ±6 in
+the adopted [Schneider/McDaniel NBS reference](https://doi.org/10.6028/jres.071A.038),
+article page317 and pages331–332, on its stated IPTS-1948 scale. The exact adopted
+PDF SHA256 is `50d1c008aa9666ca41e2a93aca5611f2a2a12c602d66da804f91b7690cf1f7a3`
+in `reference-pipeline/adopted-pins.json`. These numbers do not establish a native
+phase/specimen binding, general applicability, modern Kelvin value, standard
+deviation or confidence level. The regression using those numbers is explicitly
+synthetic, with synthetic subject/context/provenance; actual source qualification
+is a separate native mapping.
 
 `propertyDefinitions` supplies eight initial dimensions and minimum condition
 requirements: band gap, density, electrical/thermal conductivity, Seebeck,
@@ -44,6 +64,12 @@ absolute unit-conversion tolerance; it does not model transfer between condition
 Mismatches produce field-specific reasons. Different specimen/phase/form needs
 a separately validated transfer model and a new derived record, never a generic
 override flag. This core does not provide such a transfer model.
+Different temperature reference groups return unknown for the requested property
+unit and for every numeric temperature condition, even if dimensions or raw
+numbers agree. Same historical units and all matching required conditions may be
+applicable within the same qualified record. Scale authority comes from the unit
+definition; an extra `temperatureScale` field is refused, and limitation prose
+cannot authorize a correction or override a mismatch.
 
 Provenance keeps origin, extraction, review and phase match separate. Scientific
 origins require source links; derived records require input identities, and
@@ -54,12 +80,20 @@ an invented zero-width interval. A financial low/base/high scenario is refused
 as an uncertainty kind. `retainPropertyObservations` preserves every differing
 record and origin without averaging, suppression or evidence preference.
 Metadata validation does not establish source truth or model quality.
+Reported temperature uncertainty must use a difference unit in the record's
+reference-scale group: historical ±6 cannot be relabeled `delta_K` or modern
+`delta_degC`, and modern intervals cannot be relabeled historical.
 
 Limits are2MiB/40,000 JSON nodes/depth20,4096 curve samples, four tensor axes
 and one million tensor components,1024 observations, and bounded strings/lists.
-`node scripts/check-properties.mjs` performs strict semantic checks and39
+`node scripts/check-properties.mjs` performs strict semantic checks and47
 synthetic conformance cases on the authorized hosted runner, retaining only
 `properties-evidence/report.json`. It dynamically imports TypeScript and the
-hosted generated validator only after hosted/root-extension guards. Local
-first-party logic checks use trusted fixture provenance stubs and do not claim
-generated-schema validation or third-party execution.
+hosted generated validator only after hosted/root-extension guards. The47 cases
+include the prior39 and eight new historical/identity groups; this candidate's
+new full-suite verification remains pending until its hosted run succeeds.
+Local checks for this extension cover only first-party conversions, syntax and
+case enumeration, without provenance substitutes or dependency execution.
+Reports retain case names, counts, codes, source hashes and safe repository-relative
+diagnostic positions. They omit returned scientific values, raw compiler messages,
+arbitrary exception messages and stacks.

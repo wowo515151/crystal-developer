@@ -24,11 +24,13 @@
     {
       "id": "K",
       "dimension": "absolute-temperature",
+      "referenceScale": "SI",
       "basis": "SI"
     },
     {
       "id": "delta_K",
       "dimension": "temperature-difference",
+      "referenceScale": "SI",
       "basis": "offset-free"
     },
     {
@@ -104,12 +106,26 @@
     {
       "id": "degC",
       "dimension": "absolute-temperature",
+      "referenceScale": "SI",
       "basis": "273.15K offset; not a temperature difference"
     },
     {
       "id": "delta_degC",
       "dimension": "temperature-difference",
+      "referenceScale": "SI",
       "basis": "offset-free interval"
+    },
+    {
+      "id": "degC_IPTS1948",
+      "dimension": "absolute-temperature",
+      "referenceScale": "IPTS-1948",
+      "basis": "historical source Celsius coordinate; identity only, no modern SI or ITS-90 correction"
+    },
+    {
+      "id": "delta_degC_IPTS1948",
+      "dimension": "temperature-difference",
+      "referenceScale": "IPTS-1948",
+      "basis": "historical source interval; identity only, no modern SI or ITS-90 correction"
     },
     {
       "id": "kPa",

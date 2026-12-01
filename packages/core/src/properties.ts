@@ -9,8 +9,10 @@ export class PropertyError extends Error {
 function fail(message: string): never { throw new PropertyError('VALIDATION_FAILED', message); }
 function unsupported(message: string): never { throw new PropertyError('UNSUPPORTED_CAPABILITY', message); }
 export interface Quantity { readonly value: number; readonly unit: string; readonly basis?: string }
-interface UnitDefinition { readonly dimension: string; readonly scale: number; readonly offset: number; readonly basisRequired?: boolean }
+type TemperatureReferenceScale = 'SI' | 'IPTS-1948';
+interface UnitDefinition { readonly dimension: string; readonly scale: number; readonly offset: number; readonly basisRequired?: boolean; readonly referenceScale?: TemperatureReferenceScale }
 const unit = (dimension: string, scale = 1, offset = 0, basisRequired = false): UnitDefinition => Object.freeze({ dimension, scale, offset, basisRequired });
+const temperatureUnit = (dimension: 'absolute-temperature' | 'temperature-difference', referenceScale: TemperatureReferenceScale, offset = 0): UnitDefinition => Object.freeze({ dimension, scale: 1, offset, referenceScale });
 /** Unit equations independently verified against NIST SI Temperature and SP330 section4, 2026-12-01.
  * https://www.nist.gov/pml/owm/si-units-temperature
  * https://www.nist.gov/pml/special-publication-330/sp-330-section-4
@@ -19,8 +21,11 @@ const unit = (dimension: string, scale = 1, offset = 0, basisRequired = false): 
 export const physicalUnits: Readonly<Record<string, UnitDefinition>> = Object.freeze({
   angstrom: unit('length', 1e-10), m: unit('length'), nm: unit('length', 1e-9), um: unit('length', 1e-6), cm: unit('length', 1e-2),
   kg: unit('mass'), g: unit('mass', 1e-3), mol: unit('amount', 1, 0, true), mmol: unit('amount', 1e-3, 0, true),
-  K: unit('absolute-temperature'), degC: unit('absolute-temperature', 1, 273.15),
-  delta_K: unit('temperature-difference'), delta_degC: unit('temperature-difference'),
+  K: temperatureUnit('absolute-temperature', 'SI'), degC: temperatureUnit('absolute-temperature', 'SI', 273.15),
+  delta_K: temperatureUnit('temperature-difference', 'SI'), delta_degC: temperatureUnit('temperature-difference', 'SI'),
+  // Historical coordinates only: scale/offset are within this group, never an SI correction.
+  degC_IPTS1948: temperatureUnit('absolute-temperature', 'IPTS-1948'),
+  delta_degC_IPTS1948: temperatureUnit('temperature-difference', 'IPTS-1948'),
   Pa: unit('pressure'), kPa: unit('pressure', 1e3), MPa: unit('pressure', 1e6), GPa: unit('pressure', 1e9),
   'kg/m3': unit('density'), 'g/cm3': unit('density', 1e3),
   J: unit('energy', 1, 0, true), eV: unit('energy', 1.602176634e-19, 0, true),
@@ -58,15 +63,17 @@ function quantity(value: unknown): asserts value is Quantity {
   const canonical = data.value * def.scale + def.offset;
   if (!Number.isFinite(canonical)) fail('Physical conversion overflow');
   if (def.offset === 0 && data.value !== 0 && canonical === 0) fail('Physical conversion underflow');
-  if (def.dimension === 'absolute-temperature' && canonical < 0) fail('Temperature below absolute zero');
+  if (def.dimension === 'absolute-temperature' && def.referenceScale === 'SI' && canonical < 0) fail('Temperature below absolute zero');
 }
 /** No dimension inference, amount-basis inference, atom-to-reaction conversion or financial arithmetic. */
 export function convertQuantity(value: Quantity, targetUnit: string, targetBasis?: string): Quantity {
   inspect(value); quantity(value); const from = definition(value.unit), to = definition(targetUnit);
   if (from.dimension !== to.dimension) fail('Incompatible physical dimensions');
+  if (from.referenceScale !== to.referenceScale) unsupported('Temperature reference-scale conversion requires a validated correction model');
   if (targetBasis !== undefined) text(targetBasis);
   const basis = targetBasis ?? value.basis;
   if (basis !== value.basis) fail('A conversion cannot change the declared basis');
+  if (value.unit === targetUnit) return freeze({ ...value });
   const numerator = value.value * from.scale + from.offset - to.offset;
   const converted = { value: numerator / to.scale, unit: targetUnit, ...(basis ? { basis } : {}) };
   if (numerator !== 0 && converted.value === 0) fail('Physical conversion underflow');
@@ -154,8 +161,9 @@ function uncertainty(value: unknown, record: PropertyRecord): asserts value is P
   text(data.description, 2048); const dimension = definition(record.unit).dimension;
   if (data.kind === 'reported') {
     object(data, ['kind', 'minus', 'plus', 'unit', 'description', 'sourceIds']); finite(data.minus); finite(data.plus); if (data.minus < 0 || data.plus < 0) fail('Negative reported uncertainty');
-    const uncertaintyDimension = definition(data.unit).dimension;
+    const uncertaintyDefinition = definition(data.unit), uncertaintyDimension = uncertaintyDefinition.dimension;
     if (uncertaintyDimension !== (dimension === 'absolute-temperature' ? 'temperature-difference' : dimension)) fail('Uncertainty must have compatible interval units');
+    if (uncertaintyDefinition.referenceScale !== definition(record.unit).referenceScale) fail('Uncertainty temperature reference scale differs from record');
     for (const amount of [data.minus, data.plus]) quantity({ value: amount, unit: data.unit, ...(record.basis ? { basis: record.basis } : {}) });
     strings(data.sourceIds, 1, 256); if (data.sourceIds.some(id => !record.provenance.sources.some(source => source.id === id))) fail('Uncertainty source is not linked provenance');
   } else if (data.kind === 'model_interval') {
@@ -204,6 +212,7 @@ export function assessPropertyApplicability(record: PropertyRecord, request: Pro
   if (subject.id !== property.subject.id || subject.kind !== property.subject.kind) add('subject', 'Different subject requires a separately validated transfer model and derived record');
   if (query.propertyId !== property.propertyId) add('propertyId', 'Different physical property', 'inapplicable');
   if (definition(query.unit).dimension !== definition(property.unit).dimension) add('unit', 'Incompatible dimensions', 'inapplicable');
+  else if (definition(query.unit).referenceScale !== definition(property.unit).referenceScale) add('unit', 'Temperature reference scales differ; no validated correction model');
   if (query.basis !== property.basis) add('basis', 'Formula/reaction/reference basis mismatch', 'inapplicable');
   const required = new Set<ConditionKey>([...propertyDefinitions[property.propertyId].requiredConditions, ...property.applicability.requiredConditions, ...Object.keys(property.conditions) as ConditionKey[], ...Object.keys(request.conditions) as ConditionKey[]]);
   for (const key of required) {
@@ -212,6 +221,7 @@ export function assessPropertyApplicability(record: PropertyRecord, request: Pro
     if (typeof actual === 'string' || typeof wanted === 'string') { if (actual !== wanted) add('conditions.' + key, 'Condition differs; no implicit applicability transfer'); }
     else {
       if (actual.basis !== wanted.basis || definition(actual.unit).dimension !== definition(wanted.unit).dimension) { add('conditions.' + key, 'Condition basis/dimension differs'); continue; }
+      if (definition(actual.unit).referenceScale !== definition(wanted.unit).referenceScale) { add('conditions.' + key, 'Temperature reference scales differ; no validated correction model'); continue; }
       const a = actual.value * definition(actual.unit).scale + definition(actual.unit).offset, b = wanted.value * definition(wanted.unit).scale + definition(wanted.unit).offset;
       if (Math.abs(a - b) > Math.max(1e-12, Math.max(Math.abs(a), Math.abs(b)) * 1e-10)) add('conditions.' + key, 'Condition differs beyond unit-conversion tolerance');
     }
