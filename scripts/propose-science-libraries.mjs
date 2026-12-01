@@ -11,7 +11,9 @@ const packages = [
   'mathjs',
   'ml-random-forest',
   'ml-regression-multivariate-linear',
-  'onnxruntime-web'
+  'onnxruntime-web',
+  'integrate-adaptive-simpson',
+  'minimize-golden-section-1d'
 ];
 const endpoint = name => `https://registry.npmjs.org/${name}/latest`;
 const outputDirectory = 'science-library-metadata-evidence';
