@@ -64,6 +64,49 @@ function sourceIdentity() {
   };
 }
 
+function initialReport(mode) {
+  return {
+    schema: 1, kind: 'model-library-closure-probe', state: 'running',
+    ...sourceIdentity(), mode: mode ?? null,
+    sourceHashes: {}, dependencyHashes: {},
+    progressStage: 'initializing', failureStage: null,
+    sourceControlsVerified: false, sourceControlProbeResults: [], npmLockResolution: null,
+    policy: {
+      registry, packageInstall: false, tarballFetch: false, thirdPartyExecution: false,
+      ignoreScripts: true, sourceSpecControls, sourceSpecPolicyDocumentation,
+      sourceControlVerification: 'not-started-before-resolution-or-install'
+    },
+    licenseNotices: { state: 'not-read', items: [] }
+  };
+}
+
+function setProgress(report, stage) {
+  report.progressStage = stage;
+  writeReport(report);
+}
+
+function safeErrorCode(error) {
+  const value = error?.message;
+  const fixedCodes = new Set([
+    'API_CHECK_FAILED', 'API_PROBE_FAILED', 'EXECUTION_DISABLED_PENDING_PARENT_REVIEW',
+    'EXECUTION_NOT_APPROVED', 'LOCK_HASH_NOT_REVIEWED', 'LOCK_INSTALL_HOOK_METADATA_MISMATCH',
+    'LOCK_LIMIT', 'MODE_INVALID', 'NPM_COMMAND_FAILED', 'REGISTRY_INVENTORY_LIMIT',
+    'REGISTRY_REDIRECT_REFUSED', 'REGISTRY_RESPONSE_TOO_LARGE', 'REPORT_LIMIT',
+    'REVIEW_TIMESTAMP_REQUIRED', 'REVIEWED_CLOSURE_ENTRY_MISSING', 'REVIEWED_CLOSURE_INCOMPLETE',
+    'REVIEWED_CLOSURE_REQUIRED', 'REVIEWED_INSTALL_HOOKS_MISMATCH', 'REVIEWED_LICENSE_MISMATCH',
+    'REVIEWED_LOCK_FILE_MUST_BE_ORDINARY_FILE', 'REVIEWED_LOCK_FILE_REQUIRED',
+    'REVIEWED_LOCK_HASH_REQUIRED', 'REVIEWER_ID_REQUIRED', 'UNKNOWN_LICENSE_BLOCKS_EXECUTION'
+  ]);
+  if (fixedCodes.has(value)) return value;
+  for (const key of Object.keys(sourceSpecControls)) {
+    const prefix = `NPM_${key.replaceAll('-', '_').toUpperCase()}_CONTROL_`;
+    for (const suffix of ['UNRECOGNIZED', 'DEFAULT_MISMATCH', 'UNAVAILABLE', 'MISMATCH']) {
+      if (value === prefix + suffix) return value;
+    }
+  }
+  return 'PROBE_FAILED';
+}
+
 function assertHostedToolchain() {
   assertHostedEnvironment();
   assert.equal(process.version, 'v24.22.3', 'pinned hosted Node version required');
@@ -146,11 +189,19 @@ function npmEnvironment(tempRoot) {
   };
 }
 
-function verifyNpmSourceControls(tempRoot, env) {
+function observedControlToken(buffer) {
+  const value = buffer.toString('utf8').trim().toLowerCase();
+  if (value === '') return 'empty';
+  return ['all', 'none', 'root', 'undefined', 'true', 'false', 'null'].includes(value) ? value : null;
+}
+
+function verifyNpmSourceControls(tempRoot, env, report) {
+  report.policy.sourceControlVerification = 'in-progress-before-resolution-or-install';
+  setProgress(report, 'npm-source-control-probes');
   for (const [key, expected] of Object.entries(sourceSpecControls)) {
     const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
     const query = probeEnv => spawnSync(npm, ['config', 'get', key], {
-      cwd: tempRoot, env: probeEnv, encoding: 'utf8', timeout: 30_000, maxBuffer: 16 * 1024,
+      cwd: tempRoot, env: probeEnv, encoding: null, timeout: 30_000, maxBuffer: 16 * 1024,
       windowsHide: true
     });
     const suffix = key.replaceAll('-', '_').toUpperCase();
@@ -159,26 +210,53 @@ function verifyNpmSourceControls(tempRoot, env) {
       if (name.toLowerCase().replaceAll('_', '-') === `npm-config-${key}`) delete defaultEnv[name];
     }
     const defaultProbe = query(defaultEnv);
-    if (defaultProbe.error || defaultProbe.status !== 0 || defaultProbe.stderr.trim() !== '') {
+    const record = (phase, probe, expectedValue) => {
+      const stdout = Buffer.isBuffer(probe.stdout) ? probe.stdout : Buffer.from(probe.stdout ?? '');
+      const stderr = Buffer.isBuffer(probe.stderr) ? probe.stderr : Buffer.from(probe.stderr ?? '');
+      const observed = observedControlToken(stdout);
+      const entry = {
+        key, phase, expected: expectedValue,
+        exitStatus: Number.isInteger(probe.status) ? probe.status : null,
+        stdoutBytes: stdout.length, stdoutSHA256: sha256(stdout),
+        stderrBytes: stderr.length, stderrSHA256: sha256(stderr),
+        ...(observed === null ? {} : { observed })
+      };
+      report.sourceControlProbeResults.push(entry);
+      writeReport(report);
+    };
+    record('unoverridden-default', defaultProbe, 'all');
+    if (defaultProbe.error || defaultProbe.status !== 0 || defaultProbe.stderr.length !== 0) {
       throw new Error(`NPM_${suffix}_CONTROL_UNRECOGNIZED`);
     }
-    assert.equal(defaultProbe.stdout.trim(), 'all', `NPM_${suffix}_CONTROL_DEFAULT_MISMATCH`);
+    assert.equal(observedControlToken(defaultProbe.stdout), 'all', `NPM_${suffix}_CONTROL_DEFAULT_MISMATCH`);
     const blockedProbe = query(env);
-    if (blockedProbe.error || blockedProbe.status !== 0 || blockedProbe.stderr.trim() !== '') {
+    record('environment-override', blockedProbe, expected);
+    if (blockedProbe.error || blockedProbe.status !== 0 || blockedProbe.stderr.length !== 0) {
       throw new Error(`NPM_${suffix}_CONTROL_UNAVAILABLE`);
     }
-    assert.equal(blockedProbe.stdout.trim(), expected, `NPM_${suffix}_CONTROL_MISMATCH`);
+    assert.equal(observedControlToken(blockedProbe.stdout), expected, `NPM_${suffix}_CONTROL_MISMATCH`);
   }
+  report.sourceControlsVerified = true;
+  report.policy.sourceControlVerification = 'passed-before-resolution-or-install';
+  writeReport(report);
 }
 
-function runNpm(args, cwd, env) {
+function runNpm(args, cwd, env, onResult = undefined) {
   const result = spawnSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', args, {
-    cwd, env, encoding: 'utf8', timeout: 5 * 60 * 1000, maxBuffer: 1024 * 1024,
+    cwd, env, encoding: null, timeout: 5 * 60 * 1000, maxBuffer: 1024 * 1024,
     windowsHide: true
   });
+  const stdout = Buffer.isBuffer(result.stdout) ? result.stdout : Buffer.from(result.stdout ?? '');
+  const stderr = Buffer.isBuffer(result.stderr) ? result.stderr : Buffer.from(result.stderr ?? '');
+  const summary = {
+    exitStatus: Number.isInteger(result.status) ? result.status : null,
+    stdoutBytes: stdout.length, stdoutSHA256: sha256(stdout),
+    stderrBytes: stderr.length, stderrSHA256: sha256(stderr)
+  };
+  onResult?.(summary);
   if (result.error) throw new Error('NPM_COMMAND_FAILED');
   if (result.status !== 0) throw new Error('NPM_COMMAND_FAILED');
-  return { exitCode: result.status };
+  return summary;
 }
 
 function boundedJson(value, depth = 0, budget = { nodes: 0, textBytes: 0 }) {
@@ -422,19 +500,21 @@ function baseReport(candidates, manifestBytes, lockBytes, lockInfo, registryPack
   };
 }
 
-async function resolveClosure(tempRoot, candidateDoc) {
+async function resolveClosure(tempRoot, candidateDoc, report) {
   const manifest = createManifest(candidateDoc);
   const manifestBytes = Buffer.from(JSON.stringify(manifest, null, 2) + '\n', 'utf8');
   writeFileSync(path.join(tempRoot, 'package.json'), manifestBytes, { flag: 'wx' });
   const npmEnv = npmEnvironment(tempRoot);
-  verifyNpmSourceControls(tempRoot, npmEnv);
-  runNpm([
+  verifyNpmSourceControls(tempRoot, npmEnv, report);
+  setProgress(report, 'npm-lock-resolution');
+  const resolution = runNpm([
     'install', '--package-lock-only', '--ignore-scripts', '--no-audit', '--no-fund',
     '--allow-git=none', '--allow-directory=none', '--allow-file=none', '--allow-remote=none',
     '--save-exact', `--registry=${registry}`, '--package-lock=true'
-  ], tempRoot, npmEnv);
+  ], tempRoot, npmEnv, summary => { report.npmLockResolution = summary; writeReport(report); });
   const lockBytes = readFileSync(path.join(tempRoot, 'package-lock.json'));
-  return inspectLock(tempRoot, candidateDoc, manifest, manifestBytes, lockBytes, npmEnv);
+  const inspected = await inspectLock(tempRoot, candidateDoc, manifest, manifestBytes, lockBytes, npmEnv, report);
+  return { ...inspected, resolution };
 }
 
 function createManifest(candidateDoc) {
@@ -445,7 +525,8 @@ function createManifest(candidateDoc) {
   };
 }
 
-async function inspectLock(tempRoot, candidateDoc, manifest, manifestBytes, lockBytes, npmEnv) {
+async function inspectLock(tempRoot, candidateDoc, manifest, manifestBytes, lockBytes, npmEnv, report) {
+  setProgress(report, 'lock-and-registry-metadata-inspection');
   assert.ok(lockBytes.length <= maxLockBytes, 'LOCK_LIMIT');
   const lock = JSON.parse(lockBytes.toString('utf8'));
   const lockInfo = validateLock(lock, manifest);
@@ -465,7 +546,7 @@ async function inspectLock(tempRoot, candidateDoc, manifest, manifestBytes, lock
   return { manifest, manifestBytes, lockBytes, lockInfo, inventory, npmEnv };
 }
 
-async function inspectAdoptedLock(tempRoot, candidateDoc) {
+async function inspectAdoptedLock(tempRoot, candidateDoc, report) {
   assert.equal(candidateDoc.execution.reviewedLockFile, adoptedLockPath, 'REVIEWED_LOCK_FILE_REQUIRED');
   const lockStat = lstatSync(adoptedLockPath);
   assert.ok(lockStat.isFile() && !lockStat.isSymbolicLink(), 'REVIEWED_LOCK_FILE_MUST_BE_ORDINARY_FILE');
@@ -477,8 +558,8 @@ async function inspectAdoptedLock(tempRoot, candidateDoc) {
   writeFileSync(path.join(tempRoot, 'package.json'), manifestBytes, { flag: 'wx' });
   writeFileSync(path.join(tempRoot, 'package-lock.json'), lockBytes, { flag: 'wx' });
   const npmEnv = npmEnvironment(tempRoot);
-  verifyNpmSourceControls(tempRoot, npmEnv);
-  return inspectLock(tempRoot, candidateDoc, manifest, manifestBytes, lockBytes, npmEnv);
+  verifyNpmSourceControls(tempRoot, npmEnv, report);
+  return inspectLock(tempRoot, candidateDoc, manifest, manifestBytes, lockBytes, npmEnv, report);
 }
 
 function runProbe(tempRoot) {
@@ -500,69 +581,81 @@ function runProbe(tempRoot) {
 }
 
 async function main(mode) {
-  assertHostedToolchain();
-  assert.ok(['resolve-only', 'execute'].includes(mode), 'mode must be resolve-only or execute');
-  const { candidates } = readCandidates();
-  if (mode === 'execute') assert.equal(candidates.execution.enabled, true, 'EXECUTION_DISABLED_PENDING_PARENT_REVIEW');
-  const runId = process.env.RUNNER_TEMP;
-  const tempRoot = mkdtempSync(path.join(runId, 'model-library-probe-'));
-  let report;
+  const report = initialReport(mode);
+  let tempRoot;
   try {
+    writeReport(report);
+    setProgress(report, 'fixed-input-hashes');
+    Object.assign(report, declaredHashes());
+    writeReport(report);
+
+    setProgress(report, 'hosted-toolchain-and-policy');
+    assertHostedToolchain();
+    setProgress(report, 'mode-validation');
+    assert.ok(['resolve-only', 'execute'].includes(mode), 'MODE_INVALID');
+    setProgress(report, 'candidate-metadata-validation');
+    const { candidates } = readCandidates();
+    if (mode === 'execute') {
+      setProgress(report, 'execution-adoption-gate');
+      assert.equal(candidates.execution.enabled, true, 'EXECUTION_DISABLED_PENDING_PARENT_REVIEW');
+    }
+
+    setProgress(report, 'temporary-workspace-setup');
+    tempRoot = mkdtempSync(path.join(process.env.RUNNER_TEMP, 'model-library-probe-'));
+    setProgress(report, 'lock-resolution-or-adopted-lock');
     const resolved = mode === 'resolve-only'
-      ? await resolveClosure(tempRoot, candidates)
-      : await inspectAdoptedLock(tempRoot, candidates);
-    report = baseReport(
+      ? await resolveClosure(tempRoot, candidates, report)
+      : await inspectAdoptedLock(tempRoot, candidates, report);
+    Object.assign(report, baseReport(
       candidates, resolved.manifestBytes, resolved.lockBytes, resolved.lockInfo,
       resolved.inventory.registryPackages, resolved.inventory, mode
-    );
+    ));
+    report.progressStage = 'closure-metadata-ready';
     if (mode === 'resolve-only') {
       report.resolveOnlyCommand = {
         command: 'npm install --package-lock-only --ignore-scripts --no-audit --no-fund --allow-git=none --allow-directory=none --allow-file=none --allow-remote=none',
-        exitCode: 0
+        ...(resolved.resolution ?? {})
       };
     }
     writeReport(report);
 
-    if (mode === 'resolve-only') return;
+    if (mode === 'resolve-only') {
+      report.state = 'resolved-awaiting-parent-review';
+      report.progressStage = 'complete';
+      writeReport(report);
+      return;
+    }
 
+    setProgress(report, 'execution-closure-gate');
     executionGate(candidates, report.candidateLock.sha256, resolved.inventory);
     report.policy.packageInstall = 'npm ci --ignore-scripts --no-audit --no-fund after reviewed lock/hash/closure checks';
     report.policy.tarballFetch = 'npm ci may fetch fixed official-registry tarballs only after reviewed lock/hash/closure checks';
     report.policy.thirdPartyExecution = 'only after approved closure; scripts remain disabled';
     writeReport(report);
+    setProgress(report, 'npm-ci-after-adopted-lock-gate');
     runNpm([
       'ci', '--ignore-scripts', '--no-audit', '--no-fund',
       '--allow-git=none', '--allow-directory=none', '--allow-file=none', '--allow-remote=none',
       `--registry=${registry}`
     ], tempRoot, resolved.npmEnv);
     report.policy.thirdPartyExecution = 'API probe executed from reviewed temporary dependency tree; no lifecycle scripts';
+    setProgress(report, 'api-probe');
     report.licenseNotices = { state: 'copied-from-reviewed-installed-packages', items: collectLicenseNotices(tempRoot, resolved.inventory.packages) };
     report.apiProbe = runProbe(tempRoot);
     if (report.apiProbe.state !== 'api-checks-passed') throw new Error('API_CHECK_FAILED');
     report.state = 'hosted-api-probe-complete-pending-review';
+    report.progressStage = 'complete';
     report.limitations.push('The probe is a synthetic software API and model-persistence check, not scientific validation or browser-transfer measurement.');
     writeReport(report);
   } catch (error) {
-    if (!report) {
-      report = {
-        schema: 1, kind: 'model-library-closure-probe', state: 'review-required',
-        ...sourceIdentity(), mode, ...declaredHashes(),
-        policy: {
-          registry, packageInstall: false, tarballFetch: false, thirdPartyExecution: false, ignoreScripts: true,
-          sourceSpecControls, sourceSpecPolicyDocumentation,
-          sourceControlVerification: 'not-passed-before-resolution-or-install'
-        },
-        errorCode: /^[A-Z0-9_]{1,64}$/.test(error?.message ?? '') ? error.message : 'PROBE_FAILED',
-        licenseNotices: { state: 'not-read', items: [] }
-      };
-    } else {
-      report.state = 'review-required';
-      report.errorCode = /^[A-Z0-9_]{1,64}$/.test(error?.message ?? '') ? error.message : 'PROBE_FAILED';
-    }
+    report.failureStage = report.progressStage;
+    report.progressStage = 'failed';
+    report.state = 'review-required';
+    report.errorCode = safeErrorCode(error);
     try { writeReport(report); } catch { /* Preserve the original safe failure code. */ }
     process.exitCode = 1;
   } finally {
-    rmSync(tempRoot, { recursive: true, force: true });
+    if (tempRoot) rmSync(tempRoot, { recursive: true, force: true });
   }
 }
 
@@ -573,6 +666,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const report = {
       schema: 1, kind: 'model-library-closure-probe', state: 'review-required',
       ...sourceIdentity(), mode: mode ?? null, ...declaredHashes(),
+      progressStage: 'failed', failureStage: 'top-level-reporting', sourceControlsVerified: false,
+      sourceControlProbeResults: [], npmLockResolution: null,
       policy: {
         registry, packageInstall: false, tarballFetch: false, thirdPartyExecution: false,
         sourceSpecControls, sourceSpecPolicyDocumentation,
