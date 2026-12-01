@@ -107,7 +107,7 @@ export function readLiteratureReference(raw: unknown, pin: AdoptedLiteraturePin,
   if (!reference || canonical(raw) !== canonical(reference)) fail('Literature reference differs from the reviewed source facts, identities or pin');
   const sample = facts.samples.find(value => value.sourceLabel === reference.sourceLabel)!;
   const source = dataset.source, processProvenance = provenance(source, 'literature:ma14247674:reported-reactive-hotpress', 'exact');
-  const experimental = { status: 'experimental' as const, references: [source.id, reference.id], provenance: processProvenance,
+  const experimental = { status: 'experimental' as const, references: [source.id], provenance: processProvenance,
     limitations: ['Reported phase-producing treatment for this named specimen only; quantity, yield, purity and capacity are not established.'] };
   const species = dataset.compositions.map((composition, index) => ({ speciesId: 'literature:ma14247674:species:' + ['mgo', 'alpha-alumina', reference.sourceLabel.toLowerCase() + '-spinel'][index],
     composition, state: { status: 'known' as const, value: 'solid' as const }, charge: { status: 'known' as const, value: '0' },

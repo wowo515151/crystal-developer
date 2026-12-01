@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { readLiteratureReference } from '../../packages/data/src/literature-reference.ts';
 import { assessPropertyApplicability } from '../../packages/core/src/properties.ts';
 import { validateReaction } from '../../packages/core/src/reaction.ts';
+import { validateProcessRecipe } from '../../packages/core/src/process.ts';
 import { ArtifactStore, MemoryArtifactBackend } from '../../packages/artifacts/src/store.ts';
 import { defaultRunBudget } from '../../packages/runner/src/run-controller.ts';
 import { capabilityToken } from '../../packages/runner/src/bridge.ts';
@@ -41,8 +42,16 @@ export async function checkLiteratureReferenceCases(built, { validators, Fractio
     const reaction = validateReaction(reference.reaction, built.contracts, built.createArithmetic()); assert.equal(reaction.status, 'nominal-exact');
     assert.ok(reaction.conservation.residuals.every(value => value === '0'));
     const wrongReaction = copy(reference.reaction); wrongReaction.products[0].coefficient = '2'; assert.equal(validateReaction(wrongReaction, built.contracts, built.createArithmetic()).status, 'not-conserved');
+    const processContracts = { validateProvenance: built.contracts.validateProvenance,
+      validateReaction: value => validateReaction(value, built.contracts, built.createArithmetic()) };
+    assert.doesNotThrow(() => validateProcessRecipe(reference.recipe, processContracts));
+    assert.deepEqual(reference.recipe.evidence.references, [built.dataset.source.id]);
+    const unresolvedEvidence = copy(reference.recipe);
+    unresolvedEvidence.evidence.references.push(reference.record.id);
+    assert.throws(() => validateProcessRecipe(unresolvedEvidence, processContracts), error => error.code === 'VALIDATION_FAILED');
   }
-  observe('reviewed-table-fields-two-pressures-and-nominal-reaction-independent-core', { references: 2, nominalBalancedReactions: 2, wrongCoefficientRefused: true, quantityYieldPurityCapacityUnknown: true });
+  observe('reviewed-table-fields-two-pressures-and-nominal-reaction-independent-core', { references: 2, nominalBalancedReactions: 2, wrongCoefficientRefused: true,
+    actualProcessRecipeValidated: 2, unresolvedEvidenceReferenceRefused: 2, quantityYieldPurityCapacityUnknown: true });
   for (const property of built.dataset.properties) {
     assert.equal(property.conditions.temperature, undefined); assert.equal(property.conditions.pressure, undefined); assert.equal(property.uncertainty.kind, 'unknown');
     const decision = assessPropertyApplicability(property, { subject: property.subject, propertyId: 'density', unit: property.unit, conditions: copy(property.conditions) }, built.contracts);
