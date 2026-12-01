@@ -68,14 +68,14 @@ class SourceTests(unittest.TestCase):
             action()
         self.assertEqual(found.exception.code, code)
 
-    def test_prepared_policy_pins_observed_layout_bytes_but_terms_are_pending(self):
+    def test_prepared_policy_preserves_observed_pins_but_declined_source_is_disabled(self):
         self.assertEqual(POLICY['url'], MODULE.ZIP_URL)
         self.assertEqual(POLICY['reviewedRedirects'], [])
-        self.assertEqual(POLICY['state'], 'prepared-pending-operator-terms-approval')
+        self.assertEqual(POLICY['state'], 'disabled-operator-declined-terms')
         self.assertEqual(POLICY['expectedCompressedBytes'], 25833)
         self.assertEqual(POLICY['expectedCompressedSHA256'], 'de6ed831cd7426d9a7147d5c0a48b1e67a483cb7f8ecd6d3ae846848154a5657')
         self.assertEqual(POLICY['csvProfile']['member'], 'ASTMG173.csv')
-        self.assertEqual(POLICY['termsApproval']['state'], 'pending')
+        self.assertEqual(POLICY['termsApproval']['state'], 'declined')
         self.assertFalse(POLICY['adopted']); self.assertFalse(POLICY['scientificInference'])
 
     def test_notice_retains_all_section_paragraphs_excludes_scripts_and_footer(self):
@@ -120,9 +120,13 @@ class SourceTests(unittest.TestCase):
         result = MODULE.notice(NOTICE.encode())
         self.assertEqual(MODULE.notice(NOTICE.encode(), {'expectedSHA256': result['sha256']})['sha256'], result['sha256'])
 
-    def test_pending_or_wrong_terms_approval_cannot_cross_network_gate(self):
-        self.reject('OPERATOR_TERMS_APPROVAL_PENDING', lambda: MODULE.assert_terms_approval(POLICY))
+    def test_declined_pending_or_wrong_terms_approval_cannot_cross_network_gate(self):
+        self.reject('OPERATOR_TERMS_DECLINED', lambda: MODULE.assert_terms_approval(POLICY))
         fixture = copy.deepcopy(POLICY); fixture['termsApproval']['state'] = 'approved'
+        self.reject('OPERATOR_TERMS_DECLINED', lambda: MODULE.assert_terms_approval(fixture))
+        fixture['state'] = 'prepared-pending-operator-terms-approval'; fixture['termsApproval']['state'] = 'pending'
+        self.reject('OPERATOR_TERMS_APPROVAL_PENDING', lambda: MODULE.assert_terms_approval(fixture))
+        fixture['termsApproval']['state'] = 'approved'
         self.reject('OPERATOR_TERMS_APPROVAL_BINDING', lambda: MODULE.assert_terms_approval(fixture))
         fixture['state'] = 'reviewed-exact-byte-and-layout-proposal'
         fixture['termsApproval']['approvedNoticeSHA256'] = fixture['noticeProfile']['expectedSHA256']

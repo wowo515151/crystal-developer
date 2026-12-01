@@ -78,7 +78,7 @@ def load_policy():
             path = urllib.parse.urlsplit(url).path
             if path not in ('/disclaimer', '/disclaimer/') and not path.lower().endswith('/astmg173.zip'):
                 fail('REDIRECT_RESOURCE_PROFILE')
-    reviewed = policy['state'] in ('prepared-pending-operator-terms-approval', 'reviewed-exact-byte-and-layout-proposal')
+    reviewed = policy['state'] in ('prepared-pending-operator-terms-approval', 'reviewed-exact-byte-and-layout-proposal', 'disabled-operator-declined-terms')
     if reviewed:
         if (type(policy['expectedCompressedBytes']) is not int or not 0 < policy['expectedCompressedBytes'] <= BOUNDS['compressedBytes']
                 or type(policy['expectedCompressedSHA256']) is not str or not re.fullmatch('[a-f0-9]{64}', policy['expectedCompressedSHA256'])):
@@ -95,8 +95,8 @@ def load_policy():
         fail('NOTICE_PROFILE')
     approval = policy['termsApproval']
     if (type(approval) is not dict or set(approval) != {'state', 'approvedNoticeSHA256'}
-            or approval['state'] not in ('pending', 'approved')
-            or approval['state'] == 'pending' and approval['approvedNoticeSHA256'] is not None):
+            or approval['state'] not in ('pending', 'approved', 'declined')
+            or approval['state'] in ('pending', 'declined') and approval['approvedNoticeSHA256'] is not None):
         fail('OPERATOR_TERMS_APPROVAL_PROFILE')
     if type(policy['inspectionReceipt']) is not dict or policy['inspectionReceipt'].get('workflowRunId') != '46652576357':
         fail('INSPECTION_RECEIPT')
@@ -104,6 +104,8 @@ def load_policy():
 
 
 def assert_terms_approval(policy):
+    if policy['state'] == 'disabled-operator-declined-terms' or policy['termsApproval']['state'] == 'declined':
+        fail('OPERATOR_TERMS_DECLINED')
     if policy['termsApproval']['state'] != 'approved':
         fail('OPERATOR_TERMS_APPROVAL_PENDING')
     if (policy['termsApproval']['approvedNoticeSHA256'] != policy['noticeProfile']['expectedSHA256']

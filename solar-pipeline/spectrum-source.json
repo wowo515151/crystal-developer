@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "nlr-astm-g173-03-global37-source-proposal-v1",
-  "state": "prepared-pending-operator-terms-approval",
+  "state": "disabled-operator-declined-terms",
   "url": "https://www.nlr.gov/media/docs/libraries/grid/zip/astmg173.zip?sfvrsn=1ef05e45_5",
   "landingURL": "https://www.nlr.gov/grid/solar-resource/spectra-am1.5",
   "noticeURL": "https://www.nlr.gov/disclaimer",
@@ -59,7 +59,7 @@
     "expectedSHA256": "1592c301d62f2722a6cc0d7366fb0209a5041239581271a1ba3af9638781c7ba"
   },
   "termsApproval": {
-    "state": "pending",
+    "state": "declined",
     "approvedNoticeSHA256": null
   },
   "inspectionReceipt": {

@@ -1,0 +1,230 @@
+{
+  "schema": 1,
+  "state": "verified-actual-production-candidate-reference-worker; not-deployed",
+  "observedAt": "2026-12-01T14:28:27.266619+00:00",
+  "receipt": {
+    "runId": 46665401138,
+    "sourceCommit": "f842bb3d38a29bf70a4c0b7c439bb7df48390260",
+    "workflow": "reference-browser.yml",
+    "conclusion": "success",
+    "artifactId": 15496258585,
+    "archiveSHA256": "74234a37f24421a7335376aa78dd7a3c701f924e51611cad57bb4a434191744f",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "reference-browser-evidence/report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": [],
+        "checks": [
+          {
+            "name": "strict-actual-entry-worker-and-generated-study",
+            "state": "passed",
+            "observation": {}
+          },
+          {
+            "name": "exact-single-production-dist-and-adopted158-source-index",
+            "state": "passed",
+            "observation": {}
+          },
+          {
+            "name": "actual-chromium-native-facade-and-unchanged-csp",
+            "state": "passed",
+            "observation": {}
+          },
+          {
+            "name": "public-cas-input-source-validate-submit-actual-worker-terminal",
+            "state": "passed",
+            "observation": {}
+          },
+          {
+            "name": "full-raw-source-audit-and-explicit-v1-wire-diagnostic-through-real-worker",
+            "state": "passed",
+            "observation": {
+              "sourceHash": "839d1c9b320344b5a43293f48e234ae5ebefe95a023a74ec8b73ba96177ebd82",
+              "inputHash": "110f1dc6efb067766a9fa3c1327d626e89f38c84fced0978f432f7fc18f9c1e5",
+              "manifestSHA256": "1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3",
+              "resultTransportSHA256": "d56680b069740a1307a27e7effb22cf5ebd411dfe9fedef94860f55c76ce3ba2",
+              "resultBytes": 107691,
+              "artifacts": 6
+            }
+          },
+          {
+            "name": "actual-persisted-scientific-and-project-export-inert-import-full-hash-bindings",
+            "state": "passed",
+            "observation": {
+              "projectSHA256": "9e415a143c767b61de5d04c68c33238ee326b508db0fe050d53c6dedd299b5c6",
+              "projectBytes": 45179,
+              "savedRunHash": "b711c4ecaaf3fc7fa8aa20f82fb5a3766e9cb67fc5629ecb0e92f4d4480ed442",
+              "emittedHash": "2bb2b672eca45f56f25bd0008791608fe0e382686de1539355002189f9631682",
+              "inertImport": true
+            }
+          },
+          {
+            "name": "actual-loaded-worker-js-wasm-pack-inventory-and-owned-cleanup",
+            "state": "passed",
+            "observation": {
+              "workersObserved": 2,
+              "workersRemaining": 0,
+              "loadedFiles": 37
+            }
+          }
+        ]
+      },
+      "release-evidence/report.json": {
+        "state": "packaged-awaiting-existing-artifact-tests",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": null,
+        "checks": [
+          {
+            "name": "single-production-build",
+            "state": "passed"
+          },
+          {
+            "name": "actual-module-inventory-bound-to-written-javascript",
+            "state": "passed"
+          },
+          {
+            "name": "actual-production-html-entries",
+            "state": "passed"
+          },
+          {
+            "name": "base-relative-profile-documentation",
+            "state": "passed"
+          },
+          {
+            "name": "static-path-link-type-secret-and-license-checks",
+            "state": "passed"
+          },
+          {
+            "name": "noncircular-final-inventory",
+            "state": "passed"
+          },
+          {
+            "name": "published-static-byte-budget",
+            "state": "passed"
+          }
+        ]
+      }
+    }
+  },
+  "reportSHA256": "1fb05bdacbcb53d29a4586070dc108b8f0b363d3bfcf3446f3118c05a6fcbc33",
+  "caseCount": 7,
+  "checks": [
+    {
+      "name": "strict-actual-entry-worker-and-generated-study",
+      "state": "passed",
+      "observation": {}
+    },
+    {
+      "name": "exact-single-production-dist-and-adopted158-source-index",
+      "state": "passed",
+      "observation": {}
+    },
+    {
+      "name": "actual-chromium-native-facade-and-unchanged-csp",
+      "state": "passed",
+      "observation": {}
+    },
+    {
+      "name": "public-cas-input-source-validate-submit-actual-worker-terminal",
+      "state": "passed",
+      "observation": {}
+    },
+    {
+      "name": "full-raw-source-audit-and-explicit-v1-wire-diagnostic-through-real-worker",
+      "state": "passed",
+      "observation": {
+        "sourceHash": "839d1c9b320344b5a43293f48e234ae5ebefe95a023a74ec8b73ba96177ebd82",
+        "inputHash": "110f1dc6efb067766a9fa3c1327d626e89f38c84fced0978f432f7fc18f9c1e5",
+        "manifestSHA256": "1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3",
+        "resultTransportSHA256": "d56680b069740a1307a27e7effb22cf5ebd411dfe9fedef94860f55c76ce3ba2",
+        "resultBytes": 107691,
+        "artifacts": 6
+      }
+    },
+    {
+      "name": "actual-persisted-scientific-and-project-export-inert-import-full-hash-bindings",
+      "state": "passed",
+      "observation": {
+        "projectSHA256": "9e415a143c767b61de5d04c68c33238ee326b508db0fe050d53c6dedd299b5c6",
+        "projectBytes": 45179,
+        "savedRunHash": "b711c4ecaaf3fc7fa8aa20f82fb5a3766e9cb67fc5629ecb0e92f4d4480ed442",
+        "emittedHash": "2bb2b672eca45f56f25bd0008791608fe0e382686de1539355002189f9631682",
+        "inertImport": true
+      }
+    },
+    {
+      "name": "actual-loaded-worker-js-wasm-pack-inventory-and-owned-cleanup",
+      "state": "passed",
+      "observation": {
+        "workersObserved": 2,
+        "workersRemaining": 0,
+        "loadedFiles": 37
+      }
+    }
+  ],
+  "sourceHashes": {
+    "scripts/check-reference-browser.mjs": "3a86dbff9b195f4a8161aa273c24485edd739709f44ac5d3ee1df95727198287",
+    "docs/reference-browser.md": "0927328ad3cf781f226f8123d5c013c3b181ec7d189a6e85ab8d57ab24fe5609",
+    ".github/workflows/reference-browser.yml": "b9ab47673fed430ae0aaf8b988c6c936fc7fbaba06fb7ec7019c837cd6bb93f2",
+    "tests/reference-extension/browser-input.json": "3ee08330a748240fb439b578bc5b166ad74ed3d7311ed27e6aea6e649fe05d2e",
+    "tests/reference-extension/study.ts": "839d1c9b320344b5a43293f48e234ae5ebefe95a023a74ec8b73ba96177ebd82",
+    "apps/web/headless/main.ts": "32e5ade58994fa854880fef2887d449f661673e4f88d4c76c229511b6eb5d255",
+    "apps/headless/src/automation.ts": "6a55c0e51e72fc22eb13150e75ac2e21cc0f41450e20f0c8e62670fccbfccca7",
+    "apps/headless/src/workbench-session.ts": "11f0a3201be5c1f7e614e73e8b692d5277dd93bf14b82b21eb1d7bf24aef5eff",
+    "apps/headless/src/r1-workbench.ts": "ccf5c6c2687e835891df776dded8093f75361512ebf618a9846eaf38afd7d3e2",
+    "apps/headless/src/r1-bootstrap.ts": "ac6967dd4944e6ff494829a3be7f55a3878f93a1184a85c36cda9683c14feda5",
+    "apps/headless/src/r1-native.ts": "c4992a34b4f6e4aec1aa52afcc8171fdf4b4f54a72314ab8969b758a622cf20f",
+    "apps/headless/src/r1-runtime.worker.ts": "8883eb027cae4f36a51f5401c8daaccd994b8250dde7f4c885709dde5a3c3bab",
+    "apps/headless/src/project-manifest.ts": "4af248444aacbccfd98ebb3eab8338c087c237db8b17ad0e1e9510eac624c15e",
+    "apps/headless/src/result-export.ts": "05c2031bd5e9d22a1c0d716d4ef709508e04940910ef3d489b17bbf8cbf16373",
+    "packages/data/src/catalogue.ts": "bf8cdeee87d53fd2bb6486bd9629720124cbf3533101ab4a4e14066139554107",
+    "packages/data/src/reference-extension.ts": "773312691cfae43f66222d5afa5ff4288696e10077f7d5e79e6ec7eb2fbeb3f6",
+    "packages/data/src/property-reference.ts": "bac4671fd8eecd016be67760d8fae7710372e76daec1b6d7a902fb82d98c5a23",
+    "packages/data/src/planning-reference-audit.ts": "9f254b829d57c7d231256107567cb0b88c774768325fc150f309b06c118cd17d",
+    "reference-pipeline/adopted-pins.json": "83da1909a5100e61739c79c61f5ef6b39183ddf7f1c24fe0e1a731e37bafd459",
+    "reference-pipeline/facts.json": "eb59677e1ac65064eff5d9f999f5f6ae5ae0cd26d3e8b21006fe3db6ba9254ce",
+    "reference-pipeline/planning-assumptions.json": "ac5d2836ac05345a8b18868e155518849e6ae912627e558a4d2d00958d67b2c2",
+    "literature-pipeline/adopted-pin.json": "5a98d039d53d65ba200fd9654592760facf998dc68ef0386ef0960acf3e5f44a",
+    "literature-pipeline/facts.json": "1e4d045ee32cbd20e31528d354283cc402bd8906f064e249db85c2173cef4964",
+    "data-packs-fixture/catalogue.ts": "4838edf918355b5a179b1b40ae9f3d9f9dc5d3d81c52d1d1a75c216e8719eb03",
+    "tests/r1-real/audit.mjs": "dbbf10ebf439a8c53320554665f98aba4a76b063e0111a87f14dd66443a151c1",
+    "packages/data/published-packs.json": "8ee3baa7c040df5a0172d1334f080372a64ca7e5f92751f2c0325726dcda7fbe",
+    "apps/web/public/data-packs/index.json": "8ee3baa7c040df5a0172d1334f080372a64ca7e5f92751f2c0325726dcda7fbe",
+    "packages/contracts/generated/manifest.json": "9e26b6578d2473cb41db61338cc135844e66b586d43cdaa58a7d303bebd9f6b1",
+    "scripts/build-release.mjs": "bc7f759426464bd9af1f20b517eb6d4b78900def24b2bce452674ee800bde39b",
+    "scripts/hosted-browser.mjs": "5bf61f6da79d9f3d127322fef1f58140cbd0b4a20eb13d5d087e1ef44b738023",
+    "scripts/hosted-tls.mjs": "92c9072026c217a0ecc15be49d37cf1a193dadde562bf2326ffa2d3b1bc17b6b",
+    "scripts/release-modules.mjs": "44d540f6e7d2cc920a6674f62c9af67c71167353c753a6453e3c9ba7ef6a79ea",
+    "package-lock.json": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779"
+  },
+  "productionBinding": {
+    "releaseId": "r1-f842bb3d38a2-46665401138-1",
+    "releaseSHA256": "582a0bfce32db9cdf78d8c0526ff6135042e333ecc077652eda23ee3bfed39e1",
+    "inventorySHA256": "b663b7316002fe75ffb8a05a7a7c6078d9a792953095cb2dbac3e378f10a475e",
+    "moduleInventorySHA256": "51065dea92f5c6a0511195986cd5e35d46b0236f21d2469cf51eb39d15111456",
+    "builds": 1,
+    "r1Enabled": true,
+    "allowLoopbackTestOrigin": false,
+    "sourceIndexSHA256": "8ee3baa7c040df5a0172d1334f080372a64ca7e5f92751f2c0325726dcda7fbe",
+    "realManifestSHA256": "1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3",
+    "realRecords": 158
+  },
+  "terminal": {
+    "state": "succeeded",
+    "code": null,
+    "sourceHash": "839d1c9b320344b5a43293f48e234ae5ebefe95a023a74ec8b73ba96177ebd82",
+    "inputHash": "110f1dc6efb067766a9fa3c1327d626e89f38c84fced0978f432f7fc18f9c1e5",
+    "artifactCount": 6
+  },
+  "limitations": [
+    "Chromium baseline on the exact single production-profile candidate dist, served over isolated loopback HTTPS with an ephemeral selfsigned fixture certificate. Not actual Pages/public-PKI, multi-engine, physical-device or deployment acceptance.",
+    "Production R1 native flags and HTTPS guard remain unchanged; only this fixture browser context trusts the test certificate.",
+    "Scientific requests use the installed public window.crystalDeveloper facade and actual shared compiler/native Worker. No hidden native science hooks, source stubs, mocked broker answers or response interception.",
+    "Historical raw observations travel in describe JSON; frozen v1 typed rows stay explicitly unsupported/partial. Nominal audit values remain agent-selected assumptions, not source quantities, accepted production or financial rankability.",
+    "Browser scientific/project/source/emission/export bodies are inspected only in hosted memory. Evidence contains closed states/counts/codes/paths/versions/hashes and safe diagnostic positions only."
+  ],
+  "interpretation": "Actual Chromium public headless facade and native Worker preserve the raw historical source, nominal assumptions and independent flow/cost audit, explicit unsupported-v1 typed-row diagnostics, full source/input/pack/export bindings and inert import. One production candidate was built and tested over isolated HTTPS. This is not public-origin deployment, a complete R1 gate or scientific qualification of manufactured output."
+}

@@ -36,20 +36,14 @@ The exact observed preamble/header, including the two spaces in the global-tilt
 header, are now recorded in the prepared policy, with all four column roles.
 No layout/header has been invented from the webpage's descriptive field order.
 
-This remains `prepared-pending-operator-terms-approval`, not an acquisition or
-adoption authorization. An operator decision is pending because the actual notice contains
-indemnity terms beyond a routine source-execution assumption. The native
-`assert_terms_approval` gate runs before any request and refuses pending approval.
-The workflow also requires `NLR_G173_TERMS_AUTHORIZED=true` in addition to existing
-hosted authorization. No new numeric acquisition, scientific use or public copying
-is authorized while that decision is pending.
-
-Only after explicit operator approval may the parent bind `approvedNoticeSHA256`
-to the exact legal-section pin and move to `reviewed-exact-byte-and-layout-proposal`.
-Acquisition must match the prepared compressed byte/hash pins before parsing and
-the complete legal-section hash before accessing the ZIP. Exact headers/member
-identity must match; quantities are selected by reviewed roles, not guessed
-column index. No CLI URL/path/pin or approval override is supported.
+This source is now `disabled-operator-declined-terms`. The indemnity terms were
+declined; an independently permitted alternative is being researched. The byte,
+layout and notice pins above remain historical metadata, not scientific adoption.
+`assert_terms_approval` rejects a declined source before any request, even if an
+approval flag is changed independently. The workflow's additional authorization
+variable has not been enabled. No new NLR numeric acquisition, scientific use or
+public copying is authorized. A mirror or package license cannot silently replace
+the original data's terms. No CLI URL/path/pin or approval override is supported.
 
 ## Archive and table bounds
 
@@ -147,8 +141,7 @@ guards, exact headers/roles, the independently declared2002-point fixture, numer
 bounds, metadata-only header projection and mocked redirect/transport limits.
 They include the realistic nested content/page-tools wrapper, two-paragraph
 extraction, extra/missing boundary and exact notice-pin refusals, retention of
-legal words rather than UI-text filtering, and the pending-approval gate.
+legal words rather than UI-text filtering, and the declined/pending approval gates.
 All24 passed locally using only synthetic records and standard-library arithmetic.
-Actual repaired notice extraction and numeric proposal remain pending explicit
-operator approval, hosted execution and parent review. This does not claim SLME
-comparator parity or scientific adoption.
+Actual repaired notice extraction and numeric proposal are disabled following the
+terms decision. This does not claim SLME comparator parity or scientific adoption.

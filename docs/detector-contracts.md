@@ -49,3 +49,14 @@ Primary source links: [Liu et al. author publication on PMC](https://pmc.ncbi.nl
 **No permitted complete real benchmark has yet been admitted.** Consequently these software passes cannot satisfy the real-benchmark acceptance of CD-061/CD-062. Follow-up must select one device/specimen and one compatible operating context, review its rights and numerical fields, retain independent reference/uncertainty evidence, and observe actual conversions. Unsupported geometry/gain or missing terms must remain explicit gaps. No universal device predictor or detector qualification is claimed.
 
 Hosted run **46638036957**, source `60d00d9835f4996d63c66525cd97d5ab16ded933`, passed strict checking and all **37** software groups. The [verified receipt](verification/detector-foundation-20261201.json) binds twelve source and three dependency hashes and retains the earlier strict type failure. Real benchmark admission, prerequisite tasks and public R2 integration remain pending.
+
+### Additional response reference, awaiting pinned/native verification
+
+Primary-text review on 2026-12-01 of [Liu et al., Nature Communications 14, 5352 (2023)](https://www.nature.com/articles/s41467-023-40620-3) identified two reported pairs at −2 V. Independent 50-digit Decimal calculation using exact SI constants and `R = EQE*q*lambda/(h*c)` gives:
+
+| Wavelength | Reported EQE | Reported R (A/W) | Independently calculated R (A/W) |
+|---|---|---|---|
+| 620 nm | 76.6% | 0.38 | 0.3830488126725887593 |
+| 970 nm | 43.4% | 0.34 | 0.3395432686745271117 |
+
+Both differences are below half the displayed 0.01 A/W increment; this is a display-precision comparison, not experimental uncertainty. No payload, spectrum or device benchmark is admitted. Pin the permitted source and observe actual native conversion before acceptance. The main noise curve is at −1 V; it cannot be joined to these −2 V response values. The stated 0.5 Hz electrical bandwidth also requires resolving RMS versus spectral-density conventions, exact device area and source association. Equation rendering needs independent dimensional review before reuse; no extracted source equation overrides SI definitions. Supplementary same-bias data remain a candidate, not verified evidence.

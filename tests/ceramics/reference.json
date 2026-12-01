@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "scope": "synthetic-analytic-oracles-only; no measured ceramic benchmark",
+  "generation": "Independent hand fractions and first-party Python Decimal arithmetic at 70 digits; direct unscaled rational relations, not the native scaled implementation.",
+  "relativeTolerance": 1e-12,
+  "sources": [
+    "https://docs.itascasoftware.com/itasca900/common/models/elastic/doc/modelelastic.html",
+    "https://www.ctcms.nist.gov/potentials/atomman/tutorial/3.1._ElasticConstants_class.html",
+    "https://www.nist.gov/pml/special-publication-811/nist-guide-si-appendix-b-conversion-factors/nist-guide-si-appendix-b8"
+  ],
+  "elastic": [
+    {"id": "hand-isotropic", "bulkPa": 100000000000, "shearPa": 60000000000, "densityKgM3": 4000, "youngPa": "150000000000", "poisson": "0.25", "specific": "37500000"},
+    {"id": "decimal-nonterminating", "bulkPa": 127000000000, "shearPa": 63000000000, "densityKgM3": 4000, "youngPa": "162182432432.4324324324324324324324324324324324324324324324324324324324", "poisson": "0.2871621621621621621621621621621621621621621621621621621621621621621622", "specific": "40545608.1081081081081081081081081081081081081081081081081081081081081"},
+    {"id": "auxetic-valid", "bulkPa": 1, "shearPa": 3, "densityKgM3": 2, "youngPa": "4.5", "poisson": "-0.25", "specific": "2.25"},
+    {"id": "zero-poisson", "bulkPa": 2, "shearPa": 3, "densityKgM3": 1, "youngPa": "6", "poisson": "0", "specific": "6"},
+    {"id": "large-scale-overflow-avoidance", "bulkPa": 1e200, "shearPa": 1e200, "densityKgM3": 1e150, "youngPa": "2.25e200", "poisson": "0.125", "specific": "2.25e50"},
+    {"id": "small-derived-values-not-clamped", "bulkPa": 1e-100, "shearPa": 1e-100, "densityKgM3": 1e150, "youngPa": "2.25e-100", "poisson": "0.125", "specific": "2.25e-250"}
+  ],
+  "density": [
+    {"id": "hand-volume-conversion", "massKgAtom": 5e-26, "volumeA3Atom": 10, "densityKgM3": "5000"},
+    {"id": "decimal-volume-conversion", "massKgAtom": 4.65e-26, "volumeA3Atom": 17.3, "densityKgM3": "2687.861271676300578034682080924855491329479768786127167630057803468208"},
+    {"id": "small-operational-limit", "massKgAtom": 1e-40, "volumeA3Atom": 1e12, "densityKgM3": "1e-22"},
+    {"id": "large-operational-limit", "massKgAtom": 1e-20, "volumeA3Atom": 1e-12, "densityKgM3": "1e22"}
+  ]
+}

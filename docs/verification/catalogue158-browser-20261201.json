@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "state": "verified-three-engine-current158-catalogue-fixture; public154-unchanged",
+  "observedAt": "2026-12-01T14:28:27.266619+00:00",
+  "receipt": {
+    "runId": 46665432765,
+    "sourceCommit": "f842bb3d38a29bf70a4c0b7c439bb7df48390260",
+    "workflow": "catalogue-browser.yml",
+    "conclusion": "success",
+    "artifactId": 15496816093,
+    "archiveSHA256": "11808095fad46eed984b0394e32c964b66960b7be8e8bd13c8fa66a7b1dc2d18",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": [],
+        "checks": null
+      }
+    }
+  },
+  "reportSHA256": "7826bd85361ef29bd1fe7bb83da23a0d92fffe1bac8f534149da2c9c0239eb6e",
+  "sourceHashes": {
+    "data-packs-fixture/catalogue.ts": "4838edf918355b5a179b1b40ae9f3d9f9dc5d3d81c52d1d1a75c216e8719eb03",
+    "data-packs-fixture/main.ts": "80b783271df808b9c9b79f51d42ccfb7df509ae53802f0efc254ee58eb4265fb",
+    "data-packs-fixture/pages-entry.ts": "28b183939b544cc1075a37b9b7d94a1515dab1249823c60f8d0771a4203f5e04",
+    "data-packs-fixture/vite.config.mjs": "5a79dd64d7e9b6c2d6779c94dcc08c713a08f88696965e1c29823d692e585636",
+    "data-packs-fixture/pages.config.mjs": "3cda3ad45356d6485ea54511687687c85cb0568e0cc476bc9ddc9967d499c26b",
+    "scripts/check-catalogue-browser.mjs": "c7d22c802ab461e84a27fe28fafdfd8bae86e674bfbfc7c77d0fdedcbc6a0bc0",
+    "packages/data/src/catalogue.ts": "bf8cdeee87d53fd2bb6486bd9629720124cbf3533101ab4a4e14066139554107",
+    "packages/data/src/pack.ts": "256899100988ef28bbe0de906ac9ad5c76ac73a313224504ba72c82c877cb2b3",
+    "packages/data/src/cache.ts": "0d2bebddbc57913ed7315e9b0e373f76cae14fe82023c426b7a3d6e3bf56878e",
+    "packages/data/src/query.ts": "acef5b0a5eae765d7aea1b39ef81f7f49e6a1daff9ecc663af6053aa7ba3529a",
+    "packages/projects/src/store.ts": "b260f06a712a58499c166109ce16991f6b625ec9db8dcb9fd99e40ca75124614",
+    "packages/projects/src/dexie.ts": "afacadddafede88e970a138ffecbba2690b2ed059928a86e87583d113295096e",
+    "packages/contracts/generated/manifest.json": "9e26b6578d2473cb41db61338cc135844e66b586d43cdaa58a7d303bebd9f6b1",
+    "packages/data/published-packs.json": "8ee3baa7c040df5a0172d1334f080372a64ca7e5f92751f2c0325726dcda7fbe"
+  },
+  "engines": [
+    {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "state": "succeeded",
+      "phaseCount": 6,
+      "phasesSHA256": "c12c9320625cc2f7994d36a312f344d0e8e035b2ec9064afc833a104bc5f953b"
+    },
+    {
+      "engine": "firefox",
+      "version": "159.0",
+      "state": "succeeded",
+      "phaseCount": 6,
+      "phasesSHA256": "c12c9320625cc2f7994d36a312f344d0e8e035b2ec9064afc833a104bc5f953b"
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "state": "succeeded",
+      "phaseCount": 6,
+      "phasesSHA256": "c12c9320625cc2f7994d36a312f344d0e8e035b2ec9064afc833a104bc5f953b"
+    }
+  ],
+  "publishedIndex": {
+    "sha256": "8ee3baa7c040df5a0172d1334f080372a64ca7e5f92751f2c0325726dcda7fbe",
+    "sourceCommit": "d00db72b1a8786b9077fcce2a136c022ea6e886c",
+    "packs": [
+      {
+        "basePath": "packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/",
+        "content": "real",
+        "id": "crystal:real:curated-v1",
+        "manifestPath": "manifest.json",
+        "manifestSHA256": "1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3",
+        "version": "v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955"
+      },
+      {
+        "basePath": "packs/synthetic_v1-1220224a2421b2b5497d5d02812d8cdd4f235893a213514749d78d51ecff180b/",
+        "content": "synthetic",
+        "id": "crystal:synthetic:curated-v1",
+        "manifestPath": "manifest.json",
+        "manifestSHA256": "64dc0a10df82b2471a6eb12a56d08e7b1e8dca402094294ae7ed312d5dc1d1ec",
+        "version": "v1-1220224a2421b2b5497d5d02812d8cdd4f235893a213514749d78d51ecff180b"
+      }
+    ]
+  },
+  "limitations": [
+    "Positive requests use actual public numeric JSON and native/generated validators; injected negative paths are labeled separately.",
+    "Warm means actual IndexedDB catalogue-cache reuse across page reload, not an HTTP cache benchmark or a physical device measurement.",
+    "Actual Pages mode injects the reviewed hosted-built native probe through automation into a fresh context; it tests deployed data/IndexedDB at that origin, not public R0/R1 application wiring or script-loading CSP. No CSP/header relaxation is used."
+  ],
+  "interpretation": "Actual browser IndexedDB/query/hash/cache/corruption/quota-preservation checks passed for the adopted source pack on isolated loopback in all three engines. These are current-pack native catalogue checks, not final physical-device, network-profile or public application/deployment acceptance."
+}
