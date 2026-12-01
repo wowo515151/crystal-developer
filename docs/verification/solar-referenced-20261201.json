@@ -1,0 +1,195 @@
+{
+  "schema": 1,
+  "state": "verified-native-reference-SLME-numerical-foundation;not-scientific-admission",
+  "receipt": {
+    "runId": 46693760929,
+    "sourceCommit": "a275de636b85820ffe3af5d2e599858835c300a5",
+    "workflow": "referenced-slme.yml",
+    "conclusion": "success",
+    "artifactId": 15511987068,
+    "archiveSHA256": "8bf7037972c9f923d3ad968449ed32b31d719182afc76b309ceca85acc7ab2ab",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": [],
+        "checks": [
+          {
+            "name": "Synthetic wavelength illumination matches independent solar antiderivative and Decimal thermal oracle",
+            "state": "passed"
+          },
+          {
+            "name": "Absorption below direct allowed cutoff is not requested or invented",
+            "state": "passed"
+          },
+          {
+            "name": "Full source tail changes denominator while active current and finite thermal estimates remain identical",
+            "state": "passed"
+          },
+          {
+            "name": "Omitted thermal upper gives a conditional ordered range without overall confidence claims",
+            "state": "passed"
+          },
+          {
+            "name": "Selected larger thermal cutoff reduces this coarse omission range without refitting optics",
+            "state": "passed"
+          },
+          {
+            "name": "Separated fundamental and direct allowed gaps preserve distinct radiative fraction",
+            "state": "passed"
+          },
+          {
+            "name": "Thickness changes absorption screening rather than spectrum normalization",
+            "state": "passed"
+          },
+          {
+            "name": "Inverse centimetre absorption is normalized by the actual spectral validator",
+            "state": "passed"
+          },
+          {
+            "name": "Missing short wavelength absorption cannot be replaced by endpoint extrapolation",
+            "state": "passed"
+          },
+          {
+            "name": "Missing onset or thermal support remains explicit unknown",
+            "state": "passed"
+          },
+          {
+            "name": "Unknown orientation temperature and mismatched measurement contexts do not transfer",
+            "state": "passed"
+          },
+          {
+            "name": "Missing samples forbidden interpolation and declared source gaps abstain",
+            "state": "passed"
+          },
+          {
+            "name": "Restricted gap domain and unsupported solar band stay unknown",
+            "state": "passed"
+          },
+          {
+            "name": "Shared source integration and interval work caps return bounded unknown results",
+            "state": "passed"
+          },
+          {
+            "name": "Malformed scenarios budgets and guest denominator fields reject before numerical work",
+            "state": "passed"
+          },
+          {
+            "name": "Copied tokens forged authorities and copied spectra cannot supply native capabilities",
+            "state": "passed"
+          },
+          {
+            "name": "Dimensionless EQE cannot masquerade as an absorption coefficient",
+            "state": "passed"
+          },
+          {
+            "name": "Zero absorption and positive flux underflow do not become favorable efficiency",
+            "state": "passed"
+          },
+          {
+            "name": "Requests results and approved reference remain immutable and source bound",
+            "state": "passed"
+          },
+          {
+            "name": "constant absorption finite band matches independent Decimal currents voltage and efficiency",
+            "state": "passed"
+          },
+          {
+            "name": "fundamental versus direct allowed gap changes radiative fraction without inventing absorption",
+            "state": "passed"
+          },
+          {
+            "name": "double pass thickness scaling preserves constant absorptivity current ratio and voltage",
+            "state": "passed"
+          },
+          {
+            "name": "nonlinear absorptivity product agrees with a separate exponential series reference",
+            "state": "passed"
+          },
+          {
+            "name": "denominator contains the entire reference including photons excluded by the gap cutoff",
+            "state": "passed"
+          },
+          {
+            "name": "thermal truncation and method assumptions are explicit rather than infinite band claims",
+            "state": "passed"
+          },
+          {
+            "name": "inverse centimetre and inverse metre absorption units give the same physical result",
+            "state": "passed"
+          },
+          {
+            "name": "wavelength source interpolation remains explicit and constant alpha is axis independent",
+            "state": "passed"
+          },
+          {
+            "name": "missing solar or thermal absorption coverage never normalizes an overlapping subset",
+            "state": "passed"
+          },
+          {
+            "name": "explicit maximum interpolation gaps and missing ordinates disable calculation",
+            "state": "passed"
+          },
+          {
+            "name": "temperature orientation and unknown spectral contexts cannot be silently reconciled",
+            "state": "passed"
+          },
+          {
+            "name": "unsupported sub gap policy missing choices and reversed gaps are rejected",
+            "state": "passed"
+          },
+          {
+            "name": "small declared work budgets abstain with honest bounded counters",
+            "state": "passed"
+          },
+          {
+            "name": "invalid resource limits and malformed nonfinite or oversized requests reject before math",
+            "state": "passed"
+          },
+          {
+            "name": "zero illumination and nonpositive radiative current cannot imply perfect efficiency",
+            "state": "passed"
+          },
+          {
+            "name": "radiative fraction underflow stays unknown instead of becoming zero or infinity",
+            "state": "passed"
+          },
+          {
+            "name": "a finite thermal band with no supported above gap emission remains unknown",
+            "state": "passed"
+          },
+          {
+            "name": "caller data remains unmodified and issued spectra and outputs remain immutable",
+            "state": "passed"
+          },
+          {
+            "name": "EQE cannot substitute for absorption and unavailable interpolation cannot fabricate a curve",
+            "state": "passed"
+          },
+          {
+            "name": "narrower finite thermal support changes the result and never claims omitted tails are bounded",
+            "state": "passed"
+          },
+          {
+            "name": "actual Planck flux and maximum power underflow reject instead of silently returning zero",
+            "state": "passed"
+          }
+        ]
+      }
+    }
+  },
+  "reportSHA256": "51c8a812b0a640e768a3cbdcef8f05f7e8fd16eb800d1721ee284bae4409a2ad",
+  "sourcePinsVerified": 17,
+  "caseCount": 40,
+  "strictTypeDiagnostics": 0,
+  "limitations": [
+    "Synthetic source-reference and absorption software evidence only; no actual LASP numerical adoption, pymatgen execution, published-material comparison, model/scientific admission or public activation.",
+    "Full-reference power comes from native exact-digest approval; active-only or arbitrary caller denominators are unsupported.",
+    "Finite Simpson refinement is an estimate, not certified global quadrature error. The analytic omitted thermal bound supplies only a conditional model range with the finite estimates and computed radiative fraction held fixed.",
+    "The source-supported UV band cannot be extrapolated. Absorption below the explicitly declared model cutoff is not sampled.",
+    "No raw spectra, source, emitted code, scientific/project body or arbitrary exception message/stack enters this report.",
+    "The unchanged finite-v1 implementation and its21 existing groups are exercised separately. Actual approved-source/browsers and original CD-058 acceptance remain pending."
+  ]
+}

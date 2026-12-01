@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "precision": 50,
+  "scope": "SI arithmetic reference only; source admission and experimental uncertainty remain separate",
+  "displayToleranceAW": "0.005",
+  "arithmeticRelativeTolerance": "2e-12",
+  "rows": [
+    {
+      "wavelengthNm": "620",
+      "eqePercent": "76.6",
+      "reportedResponsivityAW": "0.38",
+      "calculatedResponsivityAW": "0.38304881267258875925764929139427600617293305213879",
+      "absoluteDisplayDifferenceAW": "0.00304881267258875925764929139427600617293305213879"
+    },
+    {
+      "wavelengthNm": "970",
+      "eqePercent": "43.4",
+      "reportedResponsivityAW": "0.34",
+      "calculatedResponsivityAW": "0.33954326867452711166572306639257625090263908929797",
+      "absoluteDisplayDifferenceAW": "0.00045673132547288833427693360742374909736091070203"
+    }
+  ]
+}

@@ -1,0 +1,1297 @@
+{
+  "schema": 1,
+  "state": "verified-source158-single-artifact-publication;CD054-network-gates-pending",
+  "observedAt": "2026-12-01T16:42:25.606287+00:00",
+  "deploymentId": 8201841922,
+  "deployedAt": "2026-12-01T16:32:54Z",
+  "pagesURL": "https://wowo515151.github.io/crystal-developer/",
+  "productionBinding": {
+    "releaseId": "r1-3a1bede33016-46691840519-1",
+    "releaseSHA256": "183f5abd1d63a88db813e15a74fd2f60efd6afc7d49394249d00abaa42e44b81",
+    "inventorySHA256": "ba3d2343361de2c133264a9438e3af29fd5c8ed8af319904bf019f667309de8c",
+    "moduleInventorySHA256": "cee0654717c59ab6bcd4c6bd62a0e3bc64163e5b429a53ff739e8b7d56deb319",
+    "builds": 1,
+    "r1Enabled": true,
+    "allowLoopbackTestOrigin": false
+  },
+  "sourceCommit": "3a1bede33016b2d679b27c54b3a1aaee3c4212f1",
+  "sourceFilesVerifiedAgainstGit": 973,
+  "generatedOutputManifestBindings": 4,
+  "publishedFiles": 448,
+  "publishedBytes": 27627941,
+  "inventory": {
+    "files": 447,
+    "sha256": "ba3d2343361de2c133264a9438e3af29fd5c8ed8af319904bf019f667309de8c"
+  },
+  "packBinding": [
+    {
+      "id": "crystal:real:curated-v1",
+      "version": "v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955",
+      "manifestSHA256": "1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3"
+    },
+    {
+      "id": "crystal:synthetic:curated-v1",
+      "version": "v1-1220224a2421b2b5497d5d02812d8cdd4f235893a213514749d78d51ecff180b",
+      "manifestSHA256": "64dc0a10df82b2471a6eb12a56d08e7b1e8dca402094294ae7ed312d5dc1d1ec"
+    }
+  ],
+  "receipts": [
+    {
+      "runId": 46691840519,
+      "sourceCommit": "3a1bede33016b2d679b27c54b3a1aaee3c4212f1",
+      "workflow": "r0-release.yml",
+      "conclusion": "success",
+      "artifactId": 15511686239,
+      "archiveSHA256": "cc08e89363e8a77cfb00b312801950662677b0fa4287d06e36cf87a9f6d12b9a",
+      "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+      "reports": {
+        "release-evidence/report.json": {
+          "state": "verified-existing-artifact",
+          "fixtures": 0,
+          "failure": null,
+          "typeDiagnostics": null,
+          "checks": [
+            {
+              "name": "single-production-build",
+              "state": "passed"
+            },
+            {
+              "name": "actual-module-inventory-bound-to-written-javascript",
+              "state": "passed"
+            },
+            {
+              "name": "actual-production-html-entries",
+              "state": "passed"
+            },
+            {
+              "name": "base-relative-profile-documentation",
+              "state": "passed"
+            },
+            {
+              "name": "static-path-link-type-secret-and-license-checks",
+              "state": "passed"
+            },
+            {
+              "name": "noncircular-final-inventory",
+              "state": "passed"
+            },
+            {
+              "name": "published-static-byte-budget",
+              "state": "passed"
+            },
+            {
+              "name": "exact-production-r1-headless-equivalence-modules-and-cleanup",
+              "state": "passed"
+            },
+            {
+              "name": "existing-artifact-browser-and-inventory-identity",
+              "state": "passed"
+            },
+            {
+              "name": "observed-first-use-bytes-and-explicit-budget-review",
+              "state": "passed"
+            }
+          ]
+        },
+        "contracts-evidence/report.json": {
+          "state": "succeeded",
+          "fixtures": 0,
+          "failure": null,
+          "typeDiagnostics": null,
+          "checks": [
+            {
+              "label": "source exact revision/hash fields",
+              "schema": "SourceSnapshot",
+              "expected": true,
+              "actual": true,
+              "errors": []
+            },
+            {
+              "label": "source revision rejects negative",
+              "schema": "SourceSnapshot",
+              "expected": false,
+              "actual": false,
+              "errors": [
+                {
+                  "instancePath": "/revision",
+                  "schemaPath": "#/properties/revision/minimum",
+                  "keyword": "minimum",
+                  "params": {
+                    "comparison": ">=",
+                    "limit": 0
+                  },
+                  "message": "must be >= 0"
+                }
+              ]
+            },
+            {
+              "label": "source extra property refused",
+              "schema": "SourceSnapshot",
+              "expected": false,
+              "actual": false,
+              "errors": [
+                {
+                  "instancePath": "",
+                  "schemaPath": "#/additionalProperties",
+                  "keyword": "additionalProperties",
+                  "params": {
+                    "additionalProperty": "hiddenAuthority"
+                  },
+                  "message": "must NOT have additional properties"
+                }
+              ]
+            },
+            {
+              "label": "run owner required on collection",
+              "schema": "CollectionRef",
+              "expected": true,
+              "actual": true,
+              "errors": []
+            },
+            {
+              "label": "owner omission refused",
+              "schema": "CollectionRef",
+              "expected": false,
+              "actual": false,
+              "errors": [
+                {
+                  "instancePath": "",
+                  "schemaPath": "#/required",
+                  "keyword": "required",
+                  "params": {
+                    "missingProperty": "runId"
+                  },
+                  "message": "must have required property 'runId'"
+                }
+              ]
+            },
+            {
+              "label": "unknown row discriminator refused",
+              "schema": "CollectionRef",
+              "expected": false,
+              "actual": false,
+              "errors": [
+                {
+                  "instancePath": "/rowType",
+                  "schemaPath": "#/properties/rowType/enum",
+                  "keyword": "enum",
+                  "params": {
+                    "allowedValues": [
+                      "material",
+                      "structure",
+                      "property",
+                      "recipe",
+                      "route",
+                      "targetRouteOutcome",
+                      "evaluation",
+                      "cost",
+                      "candidate",
+                      "evidence",
+                      "generic"
+                    ]
+                  },
+                  "message": "must be equal to one of the allowed values"
+                }
+              ]
+            },
+            {
+              "label": "unknown value explicitly tagged",
+              "schema": "UnknownNumber",
+              "expected": true,
+              "actual": true,
+              "errors": []
+            },
+            {
+              "label": "unknown is not favorable zero",
+              "schema": "UnknownNumber",
+              "expected": false,
+              "actual": false,
+              "errors": [
+                {
+                  "instancePath": "/status",
+                  "schemaPath": "#/oneOf/0/properties/status/const",
+                  "keyword": "const",
+                  "params": {
+                    "allowedValue": "known"
+                  },
+                  "message": "must be equal to constant"
+                },
+                {
+                  "instancePath": "",
+                  "schemaPath": "#/oneOf/1/required",
+                  "keyword": "required",
+                  "params": {
+                    "missingProperty": "reasons"
+                  },
+                  "message": "must have required property 'reasons'"
+                },
+                {
+                  "instancePath": "",
+                  "schemaPath": "#/oneOf",
+                  "keyword": "oneOf",
+                  "params": {
+                    "passingSchemas": null
+                  },
+                  "message": "must match exactly one schema in oneOf"
+                }
+              ]
+            },
+            {
+              "label": "financial decimal stays string",
+              "schema": "DecimalString",
+              "expected": true,
+              "actual": true,
+              "errors": []
+            },
+            {
+              "label": "binary float not financial wire type",
+              "schema": "DecimalString",
+              "expected": false,
+              "actual": false,
+              "errors": [
+                {
+                  "instancePath": "",
+                  "schemaPath": "#/type",
+                  "keyword": "type",
+                  "params": {
+                    "type": "string"
+                  },
+                  "message": "must be string"
+                }
+              ]
+            },
+            {
+              "label": "expanded structure/lattice convention",
+              "schema": "Structure",
+              "expected": true,
+              "actual": true,
+              "errors": []
+            },
+            {
+              "label": "unregistered lattice unit refused",
+              "schema": "Structure",
+              "expected": false,
+              "actual": false,
+              "errors": [
+                {
+                  "instancePath": "/lattice/unit",
+                  "schemaPath": "#/properties/unit/const",
+                  "keyword": "const",
+                  "params": {
+                    "allowedValue": "angstrom"
+                  },
+                  "message": "must be equal to constant"
+                }
+              ]
+            },
+            {
+              "label": "occupancy range enforced",
+              "schema": "Structure",
+              "expected": false,
+              "actual": false,
+              "errors": [
+                {
+                  "instancePath": "/sites/0/species/0/occupancy",
+                  "schemaPath": "#/properties/species/items/properties/occupancy/maximum",
+                  "keyword": "maximum",
+                  "params": {
+                    "comparison": "<=",
+                    "limit": 1
+                  },
+                  "message": "must be <= 1"
+                }
+              ]
+            },
+            {
+              "label": "trusted bridge envelope shape",
+              "schema": "BridgeRequest",
+              "expected": true,
+              "actual": true,
+              "errors": []
+            },
+            {
+              "label": "host controller method not guest capability",
+              "schema": "BridgeRequest",
+              "expected": false,
+              "actual": false,
+              "errors": [
+                {
+                  "instancePath": "/method",
+                  "schemaPath": "#/properties/method/enum",
+                  "keyword": "enum",
+                  "params": {
+                    "allowedValues": [
+                      "catalog.open",
+                      "catalog.describe",
+                      "inputs.costScenario",
+                      "materials.search",
+                      "materials.get",
+                      "properties.select",
+                      "properties.derive",
+                      "models.list",
+                      "models.describe",
+                      "models.load",
+                      "properties.predict",
+                      "candidates.generate",
+                      "candidates.checkNovelty",
+                      "applications.evaluate",
+                      "chemistry.balance",
+                      "chemistry.validateReaction",
+                      "recipes.find",
+                      "synthesis.plan",
+                      "synthesis.validate",
+                      "synthesis.hypothesize",
+                      "cost.evaluate",
+                      "cost.sensitivity",
+                      "rank.pareto",
+                      "rank.score",
+                      "results.page",
+                      "results.openArtifact",
+                      "results.select",
+                      "view.crystal",
+                      "view.routes",
+                      "view.table",
+                      "view.scatter",
+                      "view.line",
+                      "view.costs",
+                      "output.table",
+                      "output.json",
+                      "output.researchPackage",
+                      "log"
+                    ]
+                  },
+                  "message": "must be equal to one of the allowed values"
+                }
+              ]
+            },
+            {
+              "label": "guest-local RNG not bridge method",
+              "schema": "BridgeRequest",
+              "expected": false,
+              "actual": false,
+              "errors": [
+                {
+                  "instancePath": "/method",
+                  "schemaPath": "#/properties/method/enum",
+                  "keyword": "enum",
+                  "params": {
+                    "allowedValues": [
+                      "catalog.open",
+                      "catalog.describe",
+                      "inputs.costScenario",
+                      "materials.search",
+                      "materials.get",
+                      "properties.select",
+                      "properties.derive",
+                      "models.list",
+                      "models.describe",
+                      "models.load",
+                      "properties.predict",
+                      "candidates.generate",
+                      "candidates.checkNovelty",
+                      "applications.evaluate",
+                      "chemistry.balance",
+                      "chemistry.validateReaction",
+                      "recipes.find",
+                      "synthesis.plan",
+                      "synthesis.validate",
+                      "synthesis.hypothesize",
+                      "cost.evaluate",
+                      "cost.sensitivity",
+                      "rank.pareto",
+                      "rank.score",
+                      "results.page",
+                      "results.openArtifact",
+                      "results.select",
+                      "view.crystal",
+                      "view.routes",
+                      "view.table",
+                      "view.scatter",
+                      "view.line",
+                      "view.costs",
+                      "output.table",
+                      "output.json",
+                      "output.researchPackage",
+                      "log"
+                    ]
+                  },
+                  "message": "must be equal to one of the allowed values"
+                }
+              ]
+            },
+            {
+              "label": "wrong protocol refused",
+              "schema": "BridgeRequest",
+              "expected": false,
+              "actual": false,
+              "errors": [
+                {
+                  "instancePath": "/protocolVersion",
+                  "schemaPath": "#/properties/protocolVersion/const",
+                  "keyword": "const",
+                  "params": {
+                    "allowedValue": 1
+                  },
+                  "message": "must be equal to constant"
+                }
+              ]
+            },
+            {
+              "label": "diagnostic shape",
+              "schema": "Diagnostic",
+              "expected": true,
+              "actual": true,
+              "errors": []
+            },
+            {
+              "label": "structured error",
+              "schema": "ProtocolError",
+              "expected": true,
+              "actual": true,
+              "errors": []
+            },
+            {
+              "label": "defined get material arguments",
+              "schema": "MaterialsGetArguments",
+              "expected": true,
+              "actual": true,
+              "errors": []
+            },
+            {
+              "label": "arbitrary native callback argument refused",
+              "schema": "MaterialsGetArguments",
+              "expected": false,
+              "actual": false,
+              "errors": [
+                {
+                  "instancePath": "/0",
+                  "schemaPath": "#/items/0/additionalProperties",
+                  "keyword": "additionalProperties",
+                  "params": {
+                    "additionalProperty": "callback"
+                  },
+                  "message": "must NOT have additional properties"
+                }
+              ]
+            },
+            {
+              "label": "extra positional argument refused",
+              "schema": "MaterialsGetArguments",
+              "expected": false,
+              "actual": false,
+              "errors": [
+                {
+                  "instancePath": "",
+                  "schemaPath": "#/maxItems",
+                  "keyword": "maxItems",
+                  "params": {
+                    "limit": 1
+                  },
+                  "message": "must NOT have more than 1 items"
+                }
+              ]
+            },
+            {
+              "label": "guest RNG accepts no arguments",
+              "schema": "RandomArguments",
+              "expected": true,
+              "actual": true,
+              "errors": []
+            },
+            {
+              "label": "guest RNG rejects arguments",
+              "schema": "RandomArguments",
+              "expected": false,
+              "actual": false,
+              "errors": [
+                {
+                  "instancePath": "",
+                  "schemaPath": "#/maxItems",
+                  "keyword": "maxItems",
+                  "params": {
+                    "limit": 0
+                  },
+                  "message": "must NOT have more than 0 items"
+                }
+              ]
+            },
+            {
+              "label": "small authored table",
+              "schema": "ViewTableArguments",
+              "expected": true,
+              "actual": true,
+              "errors": []
+            },
+            {
+              "label": "arbitrary raw row array not table contract",
+              "schema": "ViewTableArguments",
+              "expected": false,
+              "actual": false,
+              "errors": [
+                {
+                  "instancePath": "/0/data",
+                  "schemaPath": "#/type",
+                  "keyword": "type",
+                  "params": {
+                    "type": "object"
+                  },
+                  "message": "must be object"
+                },
+                {
+                  "instancePath": "/0/data",
+                  "schemaPath": "#/type",
+                  "keyword": "type",
+                  "params": {
+                    "type": "object"
+                  },
+                  "message": "must be object"
+                },
+                {
+                  "instancePath": "/0/data",
+                  "schemaPath": "#/oneOf",
+                  "keyword": "oneOf",
+                  "params": {
+                    "passingSchemas": null
+                  },
+                  "message": "must match exactly one schema in oneOf"
+                }
+              ]
+            },
+            {
+              "label": "non-JSON rejected before recursive validation",
+              "actual": true
+            },
+            {
+              "label": "non-JSON rejected before recursive validation",
+              "actual": true
+            },
+            {
+              "label": "non-JSON rejected before recursive validation",
+              "actual": true
+            },
+            {
+              "label": "non-JSON rejected before recursive validation",
+              "actual": true
+            },
+            {
+              "label": "non-JSON rejected before recursive validation",
+              "actual": true
+            }
+          ]
+        },
+        "vertical-evidence/report.json": {
+          "state": "passed",
+          "fixtures": 0,
+          "failure": null,
+          "typeDiagnostics": null,
+          "checks": null
+        },
+        "compiler-policy-evidence/report.json": {
+          "state": "succeeded",
+          "fixtures": 39,
+          "failure": null,
+          "typeDiagnostics": null,
+          "checks": [
+            "shared policy strict semantic type check",
+            "full virtual-program positive and negative corpus",
+            "source revision/hash preserved in diagnostics and results",
+            "exact checked source map content and LF ES module emission",
+            "no code emitted on policy/syntax/type failure",
+            "packaged ES2022 libs only; DOM library rejected",
+            "oversized source rejected before parsing",
+            "emitted code never executed"
+          ]
+        },
+        "runtime-evidence/core.json": {
+          "state": "succeeded",
+          "fixtures": 25,
+          "failure": null,
+          "typeDiagnostics": null,
+          "checks": null
+        },
+        "bridge-evidence/core.json": {
+          "state": "succeeded",
+          "fixtures": 23,
+          "failure": null,
+          "typeDiagnostics": null,
+          "checks": null
+        },
+        "scheduler-evidence/report.json": {
+          "state": "succeeded",
+          "fixtures": 0,
+          "failure": null,
+          "typeDiagnostics": null,
+          "checks": [
+            "strict semantic controller/client and Worker checks",
+            "Stop in every lifecycle phase",
+            "deterministic validation/compiler/VM/finalization deadlines and fresh recovery",
+            "immutable snapshots, replacement cleanup and stale callbacks",
+            "native concurrency, queue/cancel/deadline bounds and honest drain",
+            "immediate broker stop and phase identity fence",
+            "native event stream shares sequence authority and rejects stale/unsafe lifecycle emissions",
+            "exact pre-entry pending-job quota in both settlement and finalization loops",
+            "invalid runtime/bridge profiles rejected"
+          ]
+        },
+        "artifact-evidence/report.json": {
+          "state": "passed",
+          "fixtures": 0,
+          "failure": null,
+          "typeDiagnostics": null,
+          "checks": [
+            {
+              "name": "immutable-run-owned-collection",
+              "state": "passed"
+            },
+            {
+              "name": "reordered-owned-ref",
+              "state": "passed"
+            },
+            {
+              "name": "guessed-changed-and-cross-run-denied",
+              "state": "passed"
+            },
+            {
+              "name": "native-registry-adapter",
+              "state": "passed"
+            },
+            {
+              "name": "bounded-pages-and-opaque-json",
+              "state": "passed"
+            },
+            {
+              "name": "canonical-order-and-exact-decimal",
+              "state": "passed"
+            },
+            {
+              "name": "commit-content-partial-until-run-acceptance",
+              "state": "passed"
+            },
+            {
+              "name": "failed-finalization-retains-only-committed-partial",
+              "state": "passed"
+            },
+            {
+              "name": "stable-artifact-after-session-disposal",
+              "state": "passed"
+            },
+            {
+              "name": "native-selection-required-not-bare-id-or-copy",
+              "state": "passed"
+            },
+            {
+              "name": "bounded-canonical-text-chunks",
+              "state": "passed"
+            },
+            {
+              "name": "explicit-rebind-new-handle-original-hash-source-provenance",
+              "state": "passed"
+            },
+            {
+              "name": "selection-authorization-and-project-isolation",
+              "state": "passed"
+            },
+            {
+              "name": "native-view-and-structure-kinds-truthful",
+              "state": "passed"
+            },
+            {
+              "name": "json-data-id-runId-not-authority",
+              "state": "passed"
+            },
+            {
+              "name": "wire-accessor-cycle-nonfinite-rejected-before-copy",
+              "state": "passed"
+            },
+            {
+              "name": "collection-count-and-byte-quotas",
+              "state": "passed"
+            },
+            {
+              "name": "artifact-byte-count-and-retained-metadata-quotas",
+              "state": "passed"
+            },
+            {
+              "name": "cancel-before-commit-no-publication",
+              "state": "passed"
+            },
+            {
+              "name": "closed-and-duplicate-run-denied",
+              "state": "passed"
+            },
+            {
+              "name": "storage-tamper-hash-schema-detected",
+              "state": "passed"
+            },
+            {
+              "name": "backend-failure-not-committed",
+              "state": "passed"
+            },
+            {
+              "name": "failed-finalization-write-reopens-committed-content-partial",
+              "state": "passed"
+            },
+            {
+              "name": "successful-finalization-upgrades-pending-content",
+              "state": "passed"
+            },
+            {
+              "name": "finalization-drains-inflight-storage-then-partial",
+              "state": "passed"
+            },
+            {
+              "name": "abort-during-success-finalization-downgrades-and-retry-cannot-revive",
+              "state": "passed"
+            }
+          ]
+        },
+        "workflow-negative-evidence/report.json": {
+          "state": "passed-local-boundaries-awaiting-live-unsafe-ref",
+          "fixtures": 0,
+          "failure": null,
+          "typeDiagnostics": null,
+          "checks": [
+            {
+              "name": "current-release-binding-positive-control",
+              "boundary": "trusted-data-only-binding",
+              "state": "passed"
+            },
+            {
+              "name": "wrong-release-digest",
+              "boundary": "shared-release-binding-validator",
+              "state": "passed"
+            },
+            {
+              "name": "wrong-inventory-digest",
+              "boundary": "shared-release-binding-validator",
+              "state": "passed"
+            },
+            {
+              "name": "wrong-repository",
+              "boundary": "shared-release-binding-validator",
+              "state": "passed"
+            },
+            {
+              "name": "wrong-source-commit",
+              "boundary": "shared-release-binding-validator",
+              "state": "passed"
+            },
+            {
+              "name": "wrong-build-run",
+              "boundary": "shared-release-binding-validator",
+              "state": "passed"
+            },
+            {
+              "name": "wrong-build-attempt",
+              "boundary": "shared-release-binding-validator",
+              "state": "passed"
+            },
+            {
+              "name": "wrong-source-ref",
+              "boundary": "shared-release-binding-validator",
+              "state": "passed"
+            },
+            {
+              "name": "wrong-deployed-version",
+              "boundary": "shared-release-binding-validator",
+              "state": "passed"
+            },
+            {
+              "name": "wrong-base",
+              "boundary": "shared-release-binding-validator",
+              "state": "passed"
+            },
+            {
+              "name": "different-lock",
+              "boundary": "shared-release-binding-validator",
+              "state": "passed"
+            },
+            {
+              "name": "wrong-toolchain-version",
+              "boundary": "shared-release-binding-validator",
+              "state": "passed"
+            },
+            {
+              "name": "wrong-public-compiler-version",
+              "boundary": "shared-release-binding-validator",
+              "state": "passed"
+            },
+            {
+              "name": "wrong-runtime-variant",
+              "boundary": "shared-release-binding-validator",
+              "state": "passed"
+            },
+            {
+              "name": "wrong-inventory-source",
+              "boundary": "shared-release-binding-validator",
+              "state": "passed"
+            },
+            {
+              "name": "duplicate-inventory-path",
+              "boundary": "shared-release-binding-validator",
+              "state": "passed"
+            },
+            {
+              "name": "unsafe-publisher-path",
+              "boundary": "shared-release-binding-validator",
+              "state": "passed"
+            },
+            {
+              "name": "dependency-tree-in-artifact",
+              "boundary": "shared-release-binding-validator",
+              "state": "passed"
+            },
+            {
+              "name": "extra-inventory-exclusion",
+              "boundary": "shared-release-binding-validator",
+              "state": "passed"
+            },
+            {
+              "name": "wrong-artifact-id",
+              "boundary": "shared-publisher-artifact-validator",
+              "state": "passed"
+            },
+            {
+              "name": "wrong-artifact-digest",
+              "boundary": "shared-publisher-artifact-validator",
+              "state": "passed"
+            },
+            {
+              "name": "wrong-artifact-run",
+              "boundary": "shared-publisher-artifact-validator",
+              "state": "passed"
+            },
+            {
+              "name": "wrong-artifact-repository",
+              "boundary": "shared-publisher-artifact-validator",
+              "state": "passed"
+            },
+            {
+              "name": "unsafe-artifact-ref",
+              "boundary": "shared-publisher-artifact-validator",
+              "state": "passed"
+            },
+            {
+              "name": "wrong-artifact-workflow",
+              "boundary": "shared-publisher-artifact-validator",
+              "state": "passed"
+            },
+            {
+              "name": "pull-request-artifact",
+              "boundary": "shared-publisher-artifact-validator",
+              "state": "passed"
+            },
+            {
+              "name": "failed-artifact-run",
+              "boundary": "shared-publisher-artifact-validator",
+              "state": "passed"
+            },
+            {
+              "name": "incomplete-artifact-run",
+              "boundary": "shared-publisher-artifact-validator",
+              "state": "passed"
+            },
+            {
+              "name": "expired-artifact",
+              "boundary": "shared-publisher-artifact-validator",
+              "state": "passed"
+            },
+            {
+              "name": "lock-manifest-mismatch-real-preinstall-entrypoint",
+              "boundary": "workflow-readiness-before-npm-ci",
+              "state": "passed",
+              "exitCode": 1,
+              "nodeModulesAbsent": true,
+              "npmCiInvoked": false,
+              "diagnostic": "lock root differs from package manifest"
+            },
+            {
+              "name": "locked-direct-version-mismatch",
+              "boundary": "same-validateLock-preinstall-function",
+              "state": "passed"
+            },
+            {
+              "name": "root-extension-absence-positive-control",
+              "boundary": "native-root-extension-guard",
+              "state": "passed"
+            },
+            {
+              "name": "extension-file-denied-npm-extension.mjs",
+              "boundary": "native-root-extension-guard-before-npm",
+              "state": "passed"
+            },
+            {
+              "name": "extension-file-denied-npm-extension.cjs",
+              "boundary": "native-root-extension-guard-before-npm",
+              "state": "passed"
+            },
+            {
+              "name": "extension-file-denied-npm-extension.js",
+              "boundary": "native-root-extension-guard-before-npm",
+              "state": "passed"
+            },
+            {
+              "name": "extension-env-denied-NPM_CONFIG_EXTENSION_FILE",
+              "boundary": "native-root-extension-guard-before-npm",
+              "state": "passed"
+            },
+            {
+              "name": "extension-env-denied-npm_config_extension_file",
+              "boundary": "native-root-extension-guard-before-npm",
+              "state": "passed"
+            },
+            {
+              "name": "extension-project-config-denied",
+              "boundary": "native-root-extension-guard-before-npm",
+              "state": "passed"
+            },
+            {
+              "name": "accepted-hosted-unreviewed-hook-denial-reference",
+              "boundary": "actual-pinned-npm-strict-allow-scripts-evidence",
+              "state": "passed",
+              "evidence": {
+                "path": "docs/verification/acquisition-20261130.json",
+                "sha256": "dc7cefc909dc22b3f04601f61b56fa11389913bf83f7eb68acdad72503df68a3",
+                "runId": "46531216114",
+                "sourceCommit": "9ea57b8b8a55777caa6ebd7f5f8cff891652fce1",
+                "artifactId": "15432291577",
+                "archiveSHA256": "b1433e34732f49bc184f5faa550867cca88f369309ba0ea00fb451d7c26e64fd",
+                "markerAbsent": true,
+                "reusedAcceptedEvidence": true,
+                "note": "Historical unsupported ignore-extension warnings are not security enforcement evidence; the actual strict-hook rejection and native extension guard are separate."
+              }
+            }
+          ]
+        },
+        "runtime-boundary-evidence/report.json": {
+          "state": "succeeded",
+          "fixtures": 0,
+          "failure": null,
+          "typeDiagnostics": null,
+          "checks": [
+            "exact existing release identity and unchanged artifact inventory",
+            "bounded actual VM/Promise/stack/heap/array/string failures with fresh recovery",
+            "output/log/RPC/pending quotas and durable partial retention",
+            "cyclic/accessor wire errors without host protocol widening",
+            "actual compiler deadline terminates owned work before guest effects",
+            "replacement cannot overwrite later views; prior committed view remains partial",
+            "100 actual short runs plus repeated cancel/failure/recovery with no live Worker/listener accumulation",
+            "observed public GL cleanup across repeated renderer mounts"
+          ]
+        },
+        "headless-evidence/report.json": {
+          "state": "succeeded",
+          "fixtures": 0,
+          "failure": null,
+          "typeDiagnostics": [],
+          "checks": [
+            {
+              "name": "Strict actual headless/visual/Worker source",
+              "state": "passed"
+            },
+            {
+              "name": "Exact single production build and unchanged native HTTPS flags are hash bound",
+              "state": "passed"
+            },
+            {
+              "name": "Actual Vite output contains both intended HTML entries",
+              "state": "passed"
+            },
+            {
+              "name": "Minimal entry installs the public facade without an automatic study or renderer",
+              "state": "passed"
+            },
+            {
+              "name": "Exact original reference agrees on all normalized scientific fields/conditions/provenance/hashes",
+              "state": "passed"
+            },
+            {
+              "name": "Headless descriptors are successful data outputs with rendering not requested",
+              "state": "passed"
+            },
+            {
+              "name": "Actual SDK view acknowledgements distinguish headless presentation without science failure",
+              "state": "passed"
+            },
+            {
+              "name": "Loaded main/Worker module receipts exclude all graphical packages from actual headless execution",
+              "state": "passed"
+            },
+            {
+              "name": "Explicit close removes facade and drains actual active compiler/VM/session resources",
+              "state": "passed"
+            },
+            {
+              "name": "Pagehide closes old active Workers and a fresh inert session can reopen",
+              "state": "passed"
+            }
+          ]
+        },
+        "dist/release.json": {
+          "state": "metadata-json",
+          "fixtures": 0,
+          "failure": null,
+          "typeDiagnostics": null,
+          "checks": null
+        },
+        "dist/release-inputs.json": {
+          "state": "metadata-json",
+          "fixtures": 0,
+          "failure": null,
+          "typeDiagnostics": null,
+          "checks": null
+        },
+        "dist/sbom.json": {
+          "state": "metadata-json",
+          "fixtures": 0,
+          "failure": null,
+          "typeDiagnostics": null,
+          "checks": null
+        },
+        "dist/asset-inventory.json": {
+          "state": "metadata-json",
+          "fixtures": 0,
+          "failure": null,
+          "typeDiagnostics": null,
+          "checks": null
+        },
+        "dist/third-party/notices.json": {
+          "state": "metadata-json",
+          "fixtures": 0,
+          "failure": null,
+          "typeDiagnostics": null,
+          "checks": null
+        }
+      },
+      "metadataOnlyArtifacts": [
+        {
+          "artifactId": 15512970797,
+          "name": "r0-pages-readiness-evidence",
+          "digest": "sha256:c764105baf283df09f77dc766f1705c532bbfa854ab3f1ed9e7b7b3845a18a61",
+          "sizeBytes": 73539,
+          "acquisition": "metadata only; archive not downloaded"
+        },
+        {
+          "artifactId": 15512870530,
+          "name": "github-pages",
+          "digest": "sha256:241e1efab78f0fbf8247dc1285f929b8a1f72b7f361d5c84dcc5089080c51a7d",
+          "sizeBytes": 5753390,
+          "acquisition": "metadata only; archive not downloaded"
+        },
+        {
+          "artifactId": 15511497362,
+          "name": "r0-deployed-evidence",
+          "digest": "sha256:3ffb063cef9bf671988ec10cd008801c638f01814dabf92f85e029552a1f018e",
+          "sizeBytes": 89038,
+          "acquisition": "metadata only; archive not downloaded"
+        }
+      ]
+    },
+    {
+      "runId": 46691840519,
+      "sourceCommit": "3a1bede33016b2d679b27c54b3a1aaee3c4212f1",
+      "workflow": "r0-release.yml",
+      "conclusion": "success",
+      "artifactId": 15511497362,
+      "archiveSHA256": "3ffb063cef9bf671988ec10cd008801c638f01814dabf92f85e029552a1f018e",
+      "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+      "reports": {
+        "deployed-evidence/report.json": {
+          "state": "succeeded",
+          "fixtures": 0,
+          "failure": null,
+          "typeDiagnostics": null,
+          "checks": [
+            "every published inventory entry fetched and SHA-verified at actual origin",
+            "actual Worker/JS/WASM paths and MIME types",
+            "actual-origin rich/plain/headless tutorial, WebGL, Stop and fresh recovery",
+            "actual help navigation",
+            "observed restrictive meta CSP with actual Worker/WASM execution",
+            "guest lacks host network/DOM/Worker/process globals"
+          ]
+        },
+        "r1-deployed-evidence/report.json": {
+          "state": "succeeded",
+          "fixtures": 0,
+          "failure": null,
+          "typeDiagnostics": null,
+          "checks": [
+            {
+              "name": "trusted-publication-native-r1-enabled",
+              "state": "passed"
+            },
+            {
+              "name": "published-help-sdk-schemas-packs-and-literal-example",
+              "state": "passed",
+              "documents": 7,
+              "methods": 68,
+              "schemas": 127,
+              "packs": 2,
+              "exampleSHA256": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1"
+            },
+            {
+              "name": "actual-default-visual-and-minimal-public-facades",
+              "state": "passed"
+            },
+            {
+              "name": "literal-published-reference-full-scientific-equivalence",
+              "state": "passed"
+            },
+            {
+              "name": "headless-durable-view-data-not-requested",
+              "state": "passed"
+            },
+            {
+              "name": "immutable-source-input-manifest-and-pack-binding",
+              "state": "passed"
+            },
+            {
+              "name": "visible-result-project-export-exact-text-inert-import",
+              "state": "passed",
+              "transferSHA256": "04c5735ebe1674ee646eb7c56363a8e959b466de9e40878f8518db25b75e1791",
+              "bytes": 56659,
+              "revisions": 3,
+              "runs": 1
+            },
+            {
+              "name": "visible-scientific-import-remains-quarantined-and-inert",
+              "state": "passed",
+              "sourceSHA256": "ab108c4bb226dd606e04a0d946d769bb20d443f2cceb03685f8d4ae27a3fe782",
+              "records": 1
+            },
+            {
+              "name": "actual-first-crystal-graph-cost-and-scatter-rendering-with-deferred-byte-receipts",
+              "state": "passed",
+              "graphics": {
+                "browser": "chromium",
+                "required": true,
+                "available": true
+              },
+              "compositeSourceSHA256": "8900d5cae74d24cc4620c1f163035ff65331700e351d79e5e50577879dd61e73"
+            },
+            {
+              "name": "actual-warm-viewer-reopening-preserves-all-artifacts-and-disposes-owned-renderers",
+              "state": "passed"
+            },
+            {
+              "name": "public-stop-idempotent-cancel-and-full-scientific-recovery",
+              "state": "passed"
+            },
+            {
+              "name": "actual-r1-visible-console-desktop-phone-tablet-resize-controls",
+              "state": "passed",
+              "profiles": 3,
+              "engine": "chromium",
+              "browserVersion": "159.0.8154.6",
+              "physicalDeviceEvidence": false
+            },
+            {
+              "name": "loaded-public-js-and-worker-hashes-prove-minimal-module-inventory",
+              "state": "passed"
+            },
+            {
+              "name": "owned-session-workers-drain-and-facade-closes",
+              "state": "passed"
+            },
+            {
+              "name": "actual-r1-first-reference-bytes-and-milestones",
+              "state": "passed",
+              "dataOnlyTargets": "passed",
+              "crystalBudget": "passed"
+            }
+          ]
+        }
+      },
+      "metadataOnlyArtifacts": [
+        {
+          "artifactId": 15512970797,
+          "name": "r0-pages-readiness-evidence",
+          "digest": "sha256:c764105baf283df09f77dc766f1705c532bbfa854ab3f1ed9e7b7b3845a18a61",
+          "sizeBytes": 73539,
+          "acquisition": "metadata only; archive not downloaded"
+        },
+        {
+          "artifactId": 15512870530,
+          "name": "github-pages",
+          "digest": "sha256:241e1efab78f0fbf8247dc1285f929b8a1f72b7f361d5c84dcc5089080c51a7d",
+          "sizeBytes": 5753390,
+          "acquisition": "metadata only; archive not downloaded"
+        },
+        {
+          "artifactId": 15511686239,
+          "name": "r0-release-evidence",
+          "digest": "sha256:cc08e89363e8a77cfb00b312801950662677b0fa4287d06e36cf87a9f6d12b9a",
+          "sizeBytes": 787083,
+          "acquisition": "metadata only; archive not downloaded"
+        }
+      ]
+    },
+    {
+      "runId": 46691840519,
+      "sourceCommit": "3a1bede33016b2d679b27c54b3a1aaee3c4212f1",
+      "workflow": "r0-release.yml",
+      "conclusion": "success",
+      "artifactId": 15512970797,
+      "archiveSHA256": "c764105baf283df09f77dc766f1705c532bbfa854ab3f1ed9e7b7b3845a18a61",
+      "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+      "reports": {
+        "report.json": {
+          "state": "passed-r0-deployed-browser-matrix",
+          "fixtures": 0,
+          "failure": null,
+          "typeDiagnostics": null,
+          "checks": [
+            "trusted build/source/release/inventory binding before and throughout matrix",
+            "actual Pages non-root JS/Worker/WASM identities and MIME types",
+            "no request routing/cache disablement",
+            "three engines, three modes, cold/warm completed studies, retained data and supported rendering"
+          ]
+        }
+      },
+      "metadataOnlyArtifacts": [
+        {
+          "artifactId": 15512870530,
+          "name": "github-pages",
+          "digest": "sha256:241e1efab78f0fbf8247dc1285f929b8a1f72b7f361d5c84dcc5089080c51a7d",
+          "sizeBytes": 5753390,
+          "acquisition": "metadata only; archive not downloaded"
+        },
+        {
+          "artifactId": 15511686239,
+          "name": "r0-release-evidence",
+          "digest": "sha256:cc08e89363e8a77cfb00b312801950662677b0fa4287d06e36cf87a9f6d12b9a",
+          "sizeBytes": 787083,
+          "acquisition": "metadata only; archive not downloaded"
+        },
+        {
+          "artifactId": 15511497362,
+          "name": "r0-deployed-evidence",
+          "digest": "sha256:3ffb063cef9bf671988ec10cd008801c638f01814dabf92f85e029552a1f018e",
+          "sizeBytes": 89038,
+          "acquisition": "metadata only; archive not downloaded"
+        }
+      ]
+    }
+  ],
+  "readiness": {
+    "chromium": {
+      "version": "159.0.8154.6",
+      "passes": 6
+    },
+    "firefox": {
+      "version": "159.0",
+      "passes": 6
+    },
+    "webkit": {
+      "version": "27.2",
+      "passes": 6
+    }
+  },
+  "limitations": [
+    "Current public source158 preserves partial/unknown historical scientific fields and no production executable synthesis producers.",
+    "This release matrix contains R0 tutorial cold/warm and15 full R1 Chromium groups; separate fullR1 three-engine/network/Stop measurements46693941456 pending.",
+    "No physical-device/reference-hardware equivalence or R2 scientific/model acceptance.",
+    "Executable Pages archive15512870530 retained remote metadata only; never downloaded locally.",
+    "Historical Stop acknowledgementMs is host roundtrip, not250ms DOM or1s Worker timing."
+  ]
+}

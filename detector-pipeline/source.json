@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "id": "source:liu-natcommun-2023-40620-response-reference",
+  "doi": "10.1038/s41467-023-40620-3",
+  "url": "https://www.nature.com/articles/s41467-023-40620-3",
+  "title": "Flexible and broadband colloidal quantum dots photodiode array for pixel-level X-ray to near-infrared image fusion",
+  "attribution": "Jing Liu and coauthors, Nature Communications 14, 5352 (2023)",
+  "license": "CC BY 4.0",
+  "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+  "expectedSHA256": null,
+  "acquisition": { "maximumBytes": 4194304, "timeoutMs": 30000, "redirects": "error", "mediaType": "text/html", "storage": "hosted-memory-only" },
+  "candidate": {
+    "sourceLocation": "Results and discussion; Figure 2f response paragraph",
+    "biasV": -2,
+    "pairs": [
+      { "wavelengthNm": 620, "eqePercent": 76.6, "responsivityAW": 0.38 },
+      { "wavelengthNm": 970, "eqePercent": 43.4, "responsivityAW": 0.34 }
+    ],
+    "unmatchedNoiseBiasV": -1,
+    "reportedElectricalBandwidthHz": 0.5,
+    "enbwHz": null,
+    "temperatureK": null,
+    "orientation": null,
+    "experimentalUncertainty": null
+  },
+  "adoption": "Proposal only. Parent review of actual bytes, rights association and conditional native comparison is required; no scientific authority is issued."
+}
