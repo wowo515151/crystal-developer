@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "state": "reviewed-environment-and-initial-numeric-data-inspection",
+  "python": {
+    "version": "3.12.3",
+    "implementation": "cpython",
+    "cacheTag": "cpython-312",
+    "binarySHA256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f",
+    "imageOS": "ubuntu24",
+    "imageVersion": "20261122.23.1"
+  },
+  "environmentReceipt": {
+    "sourceCommit": "f6210daed6b56bcfd7e66fada9d79ec093b1d498",
+    "workflowRunId": "46574033766",
+    "workflowRunAttempt": "1",
+    "artifactId": "15451522281",
+    "artifactZIP_SHA256": "6a2ef98a8f4a7733eb39b98114bb841ca72a1d99766edc1d7d97c3ad6c64dfce",
+    "pypiMetadataSHA256": "d6193183f5f7b1d2313bfb4e5669872fa00c167e8cddd07baf75c78872feaa28"
+  },
+  "gemmi": {
+    "version": "0.7.5",
+    "license": "MPL-2.0",
+    "role": "Hosted geometry reference tooling; not a shipped application component",
+    "metadataURL": "https://pypi.org/pypi/gemmi/0.7.5/json",
+    "requiresPython": ">=3.9",
+    "requiresDist": null,
+    "candidateInterpreterTag": "cp312",
+    "wheel": {
+      "filename": "gemmi-0.7.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+      "url": "https://files.pythonhosted.org/packages/e8/88/5a431cd1ea7587408a66947384b39beb2ab2bcc1c87b7c4082f05036719f/gemmi-0.7.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+      "bytes": 2982717,
+      "sha256": "217bb9ac9da7c90704026dacfc0a0652a38f4df1e318225d8f35c75f1f8c7ebf"
+    }
+  },
+  "source": {
+    "id": "jarvis-dft-6815699-v11",
+    "origin": "first_principles",
+    "metadataURL": "https://api.figshare.com/v2/articles/6815699/versions/11",
+    "doi": "10.6084/m9.figshare.6815699.v11",
+    "version": 11,
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "fileId": 64391379,
+    "filename": "jdft_3d-9-24-2025.json.zip",
+    "url": "https://ndownloader.figshare.com/files/64391379",
+    "bytes": 48447610,
+    "md5": "c3179161ef0d029cf1fa70da463aac6e",
+    "sha256": null,
+    "archiveEntry": null,
+    "acquisitionApproved": true,
+    "redirectDestinations": [
+      {
+        "host": "s3-eu-west-1.amazonaws.com",
+        "pathPrefix": "/pfigshare-u-files/64391379/"
+      }
+    ],
+    "redirectReview": "Candidate exact bucket/file prefix only; actual destination must satisfy this bound or acquisition stops for metadata review. No wildcard cloud host permission.",
+    "reviewedAcquisitionScope": "First-party hosted inspect only under existing Warren authorization; exact numeric JSON-ZIP identity/rights/redirect/bytes/MD5 reviewed. No package install or model weights. Strong SHA256/archive-entry/field mappings require subsequent observed review before normalize."
+  },
+  "mapping": {
+    "state": "pending-hosted-field-review",
+    "latticeUnit": null,
+    "fullyExpandedOrderedSites": false,
+    "allowedAtomFields": [],
+    "propertyMappings": [],
+    "externalPhaseMapping": "unresolved"
+  },
+  "bounds": {
+    "metadataBytes": 2097152,
+    "uncompressedBytes": 1073741824,
+    "recordBytes": 2097152,
+    "records": 100000,
+    "sites": 10000,
+    "depth": 32,
+    "redirects": 3,
+    "sampleRecords": 12
+  }
+}

@@ -1,0 +1,32 @@
+name: Numeric source inspection
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: numeric-source-inspection
+  cancel-in-progress: false
+jobs:
+  inspect:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Inspect exact permitted numeric archive with the pinned isolated interpreter
+        run: /usr/bin/python3 -I -B data-pipeline/pipeline.py inspect
+      - name: Retain bounded aggregate JSON observations only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: data-inspection-evidence
+          path: data-normalization-evidence/report.json
+          if-no-files-found: error
+          retention-days: 30
