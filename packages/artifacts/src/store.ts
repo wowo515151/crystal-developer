@@ -136,7 +136,7 @@ export class RunArtifacts {
     this.#active(); this.#store.check('CollectionRef', ref);
     const entry = this.#collections.get(ref.id);
     if (!entry || ref.runId !== this.runId || canonicalJson(ref) !== canonicalJson(entry.ref)) fail('HANDLE_INVALID', 'Collection ownership rejected');
-    this.#options.handles?.validateReference(ref); return entry;
+    this.#options.handles?.validateReference({ id: ref.id, runId: ref.runId, rowType: ref.rowType, count: ref.count }); return entry;
   }
   #create(rows: readonly JsonRecord[], rowType: CollectionRef['rowType'], payload?: Payload, hash?: string): CollectionRef {
     this.#active();
@@ -146,7 +146,7 @@ export class RunArtifacts {
     for (const row of rows) this.#store.check('JsonRecord', row);
     const ref: CollectionRef = freeze({ id: this.#store.id(), runId: this.runId, rowType, count: rows.length }); this.#store.check('CollectionRef', ref);
     if (this.#collections.has(ref.id)) fail('INTERNAL_ERROR', 'Duplicate native handle identity');
-    const retained = freeze(JSON.parse(text) as JsonRecord[]); this.#options.handles?.register(ref);
+    const retained = freeze(JSON.parse(text) as JsonRecord[]); this.#options.handles?.register({ id: ref.id, runId: ref.runId, rowType: ref.rowType, count: ref.count });
     this.#collections.set(ref.id, { ref, rows: retained, payload, hash }); this.#collectionBytes += bytes; return ref;
   }
   createCollection(rows: readonly JsonRecord[], rowType: CollectionRef['rowType'] = 'generic'): CollectionRef { return this.#create(rows, rowType); }
