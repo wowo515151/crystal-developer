@@ -14,6 +14,9 @@ export interface MonacoCompilerOptions {
   readonly sdkDeclarations: string;
   readonly initialSource?: string;
   readonly timeouts?: CompilerTimeouts;
+  /** Cancels session startup; compile requests have their own signal. */
+  readonly signal?: AbortSignal;
+  readonly onSourceChange?: (source: string) => void;
 }
 
 export interface MonacoCompilerService extends CompilerService {
@@ -79,6 +82,7 @@ function flatten(message: WorkerDiagnostic['messageText']): string {
 
 /** Load this module only after selecting Monaco mode. No standalone TypeScript is imported. */
 export async function createMonacoCompilerService(options: MonacoCompilerOptions): Promise<MonacoCompilerService> {
+  if (options.signal?.aborted) throw error('COMPILER_CANCELLED', 'Compiler startup was cancelled');
   if (active) throw error('COMPILER_UNAVAILABLE', 'A Monaco compiler session is already active');
   const startupMs = timeoutValue(options.timeouts?.startupMs, 20000);
   const compileMs = timeoutValue(options.timeouts?.compileMs, 15000);
@@ -96,6 +100,11 @@ export async function createMonacoCompilerService(options: MonacoCompilerOptions
   let model: monaco.editor.ITextModel | undefined, editor: monaco.editor.IStandaloneCodeEditor | undefined;
   let editorListener: monaco.IDisposable | undefined;
   let disposed = false, rawEditorSource = options.initialSource ?? '', changingModel = false;
+  let startupTimer: ReturnType<typeof setTimeout> | undefined;
+  const abortStartup = () => {
+    stop(error('COMPILER_CANCELLED', 'Compiler startup was cancelled'));
+    dispose();
+  };
   let stop: (reason: CompilerServiceError) => void = () => {};
   const stopped = new Promise<never>((_, reject) => { stop = reject; });
   // A disposal before the next RPC must not produce an unhandled rejection.
@@ -105,6 +114,8 @@ export async function createMonacoCompilerService(options: MonacoCompilerOptions
 
   const dispose = () => {
     if (disposed) return;
+    clearTimeout(startupTimer);
+    options.signal?.removeEventListener('abort', abortStartup);
     disposed = true; stop(error('COMPILER_DISPOSED', 'Compiler session was disposed'));
     editorListener?.dispose(); editor?.dispose(); model?.dispose();
     for (const lib of ownedLibs) lib.dispose(); ownedLibs.clear();
@@ -134,7 +145,7 @@ export async function createMonacoCompilerService(options: MonacoCompilerOptions
       workers.add(worker); return worker;
     },
   };
-  let startupTimer: ReturnType<typeof setTimeout> | undefined;
+  options.signal?.addEventListener('abort', abortStartup, { once: true });
   try {
     global.MonacoEnvironment = environment;
     typescriptDefaults.setWorkerOptions({ customWorkerPath: new URL(policyWorkerUrl, location.href).href });
@@ -154,7 +165,9 @@ export async function createMonacoCompilerService(options: MonacoCompilerOptions
     ownedLibs.add(typescriptDefaults.addExtraLib(options.sdkDeclarations, sdkName));
     model = monaco.editor.createModel(rawEditorSource, 'typescript', monaco.Uri.parse('file:///editor/research-editor.ts'));
     editor = monaco.editor.create(options.container, { model, minimap: { enabled: false }, automaticLayout: false, fontSize: 14 });
-    editorListener = model.onDidChangeContent(() => { if (!changingModel && model) rawEditorSource = model.getValue(); });
+    editorListener = model.onDidChangeContent(() => {
+      if (!changingModel && model) { rawEditorSource = model.getValue(); options.onSourceChange?.(rawEditorSource); }
+    });
     const deadline = performance.now() + startupMs;
     const startup = async () => {
       let factory: Awaited<ReturnType<typeof getTypeScriptWorker>> | undefined;
@@ -178,7 +191,7 @@ export async function createMonacoCompilerService(options: MonacoCompilerOptions
       startupTimer = setTimeout(() => { reject(error('COMPILER_TIMEOUT', 'Monaco compiler startup exceeded its deadline')); dispose(); }, startupMs);
     });
     const { worker, version } = await Promise.race([startup(), timeout]);
-    clearTimeout(startupTimer); check();
+    clearTimeout(startupTimer); options.signal?.removeEventListener('abort', abortStartup); check();
     const liveModel = model, liveEditor = editor;
     let queue: Promise<unknown> = Promise.resolve();
     const service: MonacoCompilerService = {

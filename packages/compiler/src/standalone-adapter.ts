@@ -9,6 +9,9 @@ export interface StandaloneCompilerOptions {
   readonly sdkDeclarations: string;
   readonly initialSource?: string;
   readonly timeouts?: CompilerTimeouts;
+  /** Cancels session startup; compile requests have their own signal. */
+  readonly signal?: AbortSignal;
+  readonly onSourceChange?: (source: string) => void;
 }
 
 export interface StandaloneCompilerService extends CompilerService {
@@ -27,12 +30,18 @@ function timeoutValue(value: number | undefined, fallback: number): number {
 
 /** Dynamically select this adapter for plain/headless mode. It never imports Monaco. */
 export async function createStandaloneCompilerService(options: StandaloneCompilerOptions): Promise<StandaloneCompilerService> {
+  if (options.signal?.aborted) throw error('COMPILER_CANCELLED', 'Compiler startup was cancelled');
   if (active) throw error('COMPILER_UNAVAILABLE', 'A standalone compiler session is already active');
   const startupMs = timeoutValue(options.timeouts?.startupMs, 20000), compileMs = timeoutValue(options.timeouts?.compileMs, 15000);
   if (!options.sdkDeclarations || options.sdkDeclarations.length > 4 * 1024 * 1024) throw new TypeError('Bounded generated SDK declarations are required');
   if (typeof (options.initialSource ?? '') !== 'string' || (options.initialSource?.length ?? 0) > 262144) throw new RangeError('Editor source exceeds the supported size');
   active = true;
   let worker: Worker | undefined, textarea: HTMLTextAreaElement | undefined, disposed = false;
+  let startupTimer: ReturnType<typeof setTimeout> | undefined;
+  const abortStartup = () => {
+    stop(error('COMPILER_CANCELLED', 'Compiler startup was cancelled'));
+    dispose();
+  };
   let rawEditorSource = options.initialSource ?? '', nextId = 1;
   const pending = new Map<number, { resolve(value: StandaloneWorkerSuccess): void; reject(reason: CompilerServiceError): void }>();
   let stop: (reason: CompilerServiceError) => void = () => {};
@@ -40,10 +49,12 @@ export async function createStandaloneCompilerService(options: StandaloneCompile
   void stopped.catch(() => {});
   const check = () => { if (disposed) throw error('COMPILER_DISPOSED', 'Compiler session was disposed'); };
   const guarded = async <T>(promise: Promise<T>): Promise<T> => { const value = await Promise.race([promise, stopped]); check(); return value; };
-  const onInput = () => { if (textarea) rawEditorSource = textarea.value; };
+  const onInput = () => { if (textarea) { rawEditorSource = textarea.value; options.onSourceChange?.(rawEditorSource); } };
   const rejectPending = (reason: CompilerServiceError) => { for (const request of pending.values()) request.reject(reason); pending.clear(); };
   const dispose = () => {
     if (disposed) return;
+    clearTimeout(startupTimer);
+    options.signal?.removeEventListener('abort', abortStartup);
     disposed = true;
     const reason = error('COMPILER_DISPOSED', 'Compiler session was disposed');
     stop(reason); rejectPending(reason);
@@ -62,7 +73,7 @@ export async function createStandaloneCompilerService(options: StandaloneCompile
       catch { pending.delete(id); reject(error('COMPILER_UNAVAILABLE', 'Unable to send compiler Worker request')); }
     });
   };
-  let startupTimer: ReturnType<typeof setTimeout> | undefined;
+  options.signal?.addEventListener('abort', abortStartup, { once: true });
   try {
     worker = new StandaloneWorker();
     worker.addEventListener('message', (event: MessageEvent<StandaloneWorkerResponse>) => {
@@ -82,7 +93,7 @@ export async function createStandaloneCompilerService(options: StandaloneCompile
       startupTimer = setTimeout(() => { reject(error('COMPILER_TIMEOUT', 'Standalone compiler startup exceeded its deadline')); dispose(); }, startupMs);
     });
     const ready = await Promise.race([guarded(rpc({ kind: 'initialize', sdkDeclarations: options.sdkDeclarations })), timeout]);
-    clearTimeout(startupTimer); check();
+    clearTimeout(startupTimer); options.signal?.removeEventListener('abort', abortStartup); check();
     if (ready.kind !== 'initialized' || ready.compilerVersion !== '5.9.3' || ready.libraryCount < 1 || ready.libraryCount > 100)
       throw error('COMPILER_UNAVAILABLE', 'Actual standalone compiler/library profile does not match the pinned release');
     const version = ready.compilerVersion;

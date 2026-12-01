@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "task": "CD-015",
+  "state": "verified",
+  "runId": 46551758507,
+  "sourceCommit": "2acf6374db22ff4bbd84b0b66e2f247eb7a66bc0",
+  "artifactId": 15442050402,
+  "archiveSHA256": "17ab572c66542b944c8f84c406964bbcba104602199641cce735f9d7fb2d8fe4",
+  "casesPerPath": 23,
+  "browserVersion": "159.0.8154.6",
+  "coreTypeChecks": [
+    {
+      "name": "bridge-core-client",
+      "state": "passed"
+    },
+    {
+      "name": "bridge-worker",
+      "state": "passed"
+    }
+  ],
+  "nativePolicy": {
+    "wrongTokenRejected": true,
+    "hostMethodRejected": true,
+    "duplicateRejected": true,
+    "postCloseCompletionDropped": true,
+    "omittedCatalogOwnershipPrepared": true
+  },
+  "checks": [
+    "actual deferred guest Promises over dedicated Worker IPC",
+    "fixed schema-validated synthetic handlers; malformed/oversized data blocked",
+    "typed errors remain in recovered-call outcomes",
+    "native token absent from guest and redacted observations",
+    "owned handles enforced; ordinary JSON data preserved",
+    "outstanding operation fails with partial status",
+    "wrong-run/duplicate responses discarded before VM callbacks",
+    "cancellation and late native completion followed by fresh success"
+  ],
+  "priorFailure": {
+    "runId": 46549728787,
+    "sourceCommit": "f2f2703b58dab3cb34b158779b7e00a71a7f06a5",
+    "artifactId": 15440532270,
+    "archiveSHA256": "110c0902d8433a82f3dab687fe1e4137d149fbe7ac4e6250ca048f738f1e05ae"
+  },
+  "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution. Independently matched all23firstpartyprogram hashes/outcomes inbothpaths, typederrors/recoveredoutcomes, ordinaryJSONpreservation, reorderedhandle/staleid checks, partialunawaitedstatus, zeroVMcallsafterdisposal andlatecompletiondrops, nativepolicy, freshrecoveries andcleanbase/WASMrequests.",
+  "limitations": [
+    "Synthetic handlers only; production registry availability is unchanged.",
+    "Passing RPC fixtures is not scientific/artifact-store acceptance.",
+    "UNAWAITED_OPERATION detects outstanding work at main settlement, not every ignored Promise."
+  ]
+}

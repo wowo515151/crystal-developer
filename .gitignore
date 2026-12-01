@@ -38,3 +38,8 @@ runtime-browser-evidence/
 bridge-evidence/
 bridge-browser-evidence/
 .bridge-dist/
+artifact-evidence/
+artifact-browser-evidence/
+.artifact-dist/
+scheduler-evidence/
+vertical-evidence/

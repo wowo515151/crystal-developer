@@ -1,5 +1,5 @@
 import { defaultRuntimeBudget, validateRuntimeRequest } from './runtime-core.ts';
-import type { RuntimeFailure, RuntimeRequest, RuntimeResult, RuntimeWorkerRequest, RuntimeWorkerResponse } from './types.ts';
+import type { RuntimeExecutionOptions, RuntimeFailure, RuntimeRequest, RuntimeResult, RuntimeWorkerRequest, RuntimeWorkerResponse } from './types.ts';
 import { capabilityToken, type CapabilityBroker } from './bridge.ts';
 
 export interface RuntimeClientOptions {
@@ -15,6 +15,7 @@ interface ActiveRun {
   deadlineTimer: ReturnType<typeof setTimeout>;
   finish(result: RuntimeResult): void;
   cancelResult(): RuntimeResult;
+  closeBroker(): void;
 }
 export class RuntimeClient {
   private active?: ActiveRun;
@@ -27,7 +28,7 @@ export class RuntimeClient {
     this.brokerFactory=options.brokerFactory;
     if (!Number.isSafeInteger(this.grace) || this.grace < 10 || this.grace > 1000) throw new Error('Invalid hard-stop grace.');
   }
-  execute(input: RuntimeRequest): Promise<RuntimeResult> {
+  execute(input: RuntimeRequest, options: RuntimeExecutionOptions = {}): Promise<RuntimeResult> {
     let request = input;
     const started = performance.now();
     const failure = (error: RuntimeFailure, hardStop = false): RuntimeResult => ({
@@ -44,7 +45,8 @@ export class RuntimeClient {
       timeout = validated.budget.timeoutMs;
       request = { protocolVersion: 1, runId: request.runId, javascript: request.javascript,
         source: { hash: request.source.hash, revision: request.source.revision },
-        inputs: JSON.parse(validated.inputJSON), seed: request.seed, budget: { ...validated.budget } };
+        inputs: JSON.parse(validated.inputJSON), seed: request.seed, budget: { ...validated.budget },
+        ...(request.bridgeLimits?{bridgeLimits:{...request.bridgeLimits}}:{}) };
     }
     catch (error) {
       const known = (error as { failure?: RuntimeFailure }).failure;
@@ -58,12 +60,14 @@ export class RuntimeClient {
         return;
       }
       let settled = false;
+      let phaseIndex = -1;
       const token=this.brokerFactory?capabilityToken():undefined;
       let broker:CapabilityBroker|undefined;
       try{if(token)broker=this.brokerFactory!({runId:request.runId,capabilityToken:token});}
       catch{worker.terminate();resolve(failure({code:'INTERNAL_ERROR',category:'runtime',message:'Native broker initialization failed.'}));return;}
       const active: ActiveRun = {
         id: request.runId, worker, cancelled: false,
+        closeBroker:()=>broker?.close(),
         cancelResult: () => failure({ code: 'CANCELLED', category: 'runtime', phase: 'watchdog', message: 'Cancellation grace expired; Worker terminated.' }, true),
         deadlineTimer: setTimeout(() => active.finish(failure({ code: active.cancelled ? 'CANCELLED' : 'TIMED_OUT', category: active.cancelled ? 'runtime' : 'resource', phase: 'watchdog', message: active.cancelled ? 'Study cancelled by hard Worker stop.' : 'Host hard deadline terminated the Worker.' }, true)), timeout + this.grace),
         finish: result => {
@@ -82,11 +86,19 @@ export class RuntimeClient {
       worker.onerror = event => active.finish(failure({ code: active.cancelled ? 'CANCELLED' : 'RUNTIME_ERROR', category: 'runtime', phase: 'worker', message: (event.message || 'Runtime Worker failed.').slice(0, 4096) }));
       worker.onmessage = event => {
         const message = event.data as RuntimeWorkerResponse;
+        if(message?.protocolVersion===1&&message.runId===active.id&&message.type==='phase'){
+          if(settled||active.cancelled||this.active!==active||message.source?.hash!==request.source.hash||message.source?.revision!==request.source.revision)return;
+          const index=['initializing','running','finalizing'].indexOf(message.phase);
+          if(index<0||index<=phaseIndex)return;
+          phaseIndex=index;
+          try{options.onPhase?.(message.phase);}catch{active.finish(failure({code:'INTERNAL_ERROR',category:'runtime',message:'Trusted runtime phase observer failed.'}));}
+          return;
+        }
         if(message?.protocolVersion===1&&message.runId===active.id&&message.type==='bridge-cancel'){broker?.cancel(message.requestId);return;}
         if(message?.protocolVersion===1&&message.runId===active.id&&message.type==='bridge-request'){
-          if(!broker)return;
+          if(!broker||settled||active.cancelled||this.active!==active)return;
           void broker.dispatch(message.request).then(response=>{
-            if(settled||this.active!==active)return;
+            if(settled||active.cancelled||this.active!==active)return;
             const reply:RuntimeWorkerRequest={protocolVersion:1,type:'bridge-response',runId:active.id,response};
             try{worker.postMessage(reply);}catch{/* Closed Worker completions never call VM APIs. */}
           });
@@ -109,8 +121,10 @@ export class RuntimeClient {
     const active = this.active;
     if (!active || (runId !== undefined && active.id !== runId) || active.cancelled) return;
     active.cancelled = true;
+    active.closeBroker();
     const message: RuntimeWorkerRequest = { protocolVersion: 1, type: 'cancel', runId: active.id };
-    active.worker.postMessage(message);
+    try { active.worker.postMessage(message); }
+    catch { active.finish(active.cancelResult()); return; }
     active.stopTimer = setTimeout(() => active.finish(active.cancelResult()), this.grace);
   }
 }

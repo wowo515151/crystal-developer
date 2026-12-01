@@ -1,5 +1,5 @@
 import type { JsonValue as WireJsonValue, SourceSnapshot } from '../../contracts/generated/dtos.js';
-import type { BridgeReport, GuestBridgeConfig } from './bridge.ts';
+import type { BridgeLimits, BridgeReport, GuestBridgeConfig } from './bridge.ts';
 import type { BridgeRequest } from '../../contracts/generated/dtos.js';
 
 export type RuntimeErrorCode =
@@ -22,6 +22,7 @@ export interface RuntimeRequest {
   inputs: JsonValue;
   seed: number;
   budget?: Partial<RuntimeBudget>;
+  bridgeLimits?: Partial<BridgeLimits>;
 }
 export interface RuntimeFailure {
   code: RuntimeErrorCode;
@@ -65,13 +66,17 @@ export interface RuntimeHost {
   /** Trusted registry SDK paths; these reject UNAVAILABLE until CD-015 installs a broker. */
   sdkMethods?: readonly string[];
   onTurn?(stats: Readonly<RuntimeStats>): void;
+  onPhase?(phase: RuntimePhase): void;
   bridge?: GuestBridgeConfig;
 }
+export type RuntimePhase = 'initializing' | 'running' | 'finalizing';
+export interface RuntimeExecutionOptions { onPhase?(phase: RuntimePhase): void }
 export type RuntimeWorkerRequest =
   | { protocolVersion: 1; type: 'execute'; request: RuntimeRequest; nativeBridgeToken?: string }
   | { protocolVersion: 1; type: 'cancel'; runId: string }
   | { protocolVersion: 1; type: 'bridge-response'; runId: string; response: unknown };
 export type RuntimeWorkerResponse =
   | { protocolVersion: 1; type: 'result'; runId: string; result: RuntimeResult }
+  | { protocolVersion: 1; type: 'phase'; runId: string; source: RuntimeRequest['source']; phase: RuntimePhase }
   | { protocolVersion: 1; type: 'bridge-request'; runId: string; request: BridgeRequest }
   | { protocolVersion: 1; type: 'bridge-cancel'; runId: string; requestId: string };

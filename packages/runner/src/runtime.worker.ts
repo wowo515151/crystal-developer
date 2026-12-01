@@ -35,11 +35,13 @@ export function startRuntimeWorker(contracts:BridgeContracts={registry,validator
   async function execute(request:RuntimeRequest,token?:string):Promise<void>{
     const started=performance.now();
     try{
+      post({protocolVersion:1,type:'phase',runId:request.runId,source:request.source,phase:'initializing'});
       const variant=newVariant(releaseSync,{wasmLocation:new URL(wasmURL,self.location.href).href});
       const module=await newQuickJSWASMModuleFromVariant(variant);
       const result=await runGuest(module,request,{
         now:()=>performance.now(),yieldControl:()=>new Promise<void>(resolve=>setTimeout(resolve,0)),isCancelled:()=>cancelled,sdkMethods,
-        ...(token?{bridge:{contracts,capabilityToken:token,
+        onPhase:phase=>post({protocolVersion:1,type:'phase',runId:request.runId,source:request.source,phase}),
+        ...(token?{bridge:{contracts,capabilityToken:token,limits:request.bridgeLimits,
           send:(envelope:BridgeRequest,complete:(response:unknown)=>void,signal:AbortSignal)=>{
             pending.set(envelope.requestId,complete);
             signal.addEventListener('abort',()=>{pending.delete(envelope.requestId);post({protocolVersion:1,type:'bridge-cancel',runId:request.runId,requestId:envelope.requestId});},{once:true});

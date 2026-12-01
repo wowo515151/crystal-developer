@@ -1,7 +1,7 @@
 import type { QuickJSDeferredPromise, QuickJSHandle, QuickJSWASMModule } from 'quickjs-emscripten-core';
 import type { BridgeResponse } from '../../contracts/generated/dtos.js';
 import { inspectJson, JsonWireError } from '../../contracts/src/json.ts';
-import { BridgeFault, BridgeSession, guestSdkFactorySource, protocolError } from './bridge.ts';
+import { BridgeFault, BridgeSession, defaultBridgeLimits, guestSdkFactorySource, protocolError } from './bridge.ts';
 import type { RuntimeBudget, RuntimeFailure, RuntimeHost, RuntimeRequest, RuntimeResult, RuntimeStats } from './types.ts';
 
 export const defaultRuntimeBudget: Readonly<RuntimeBudget> = Object.freeze({
@@ -34,6 +34,7 @@ export function validateRuntimeRequest(request: RuntimeRequest): { budget: Runti
   if (request.javascript.length > sourceBytesLimit || utf8.encode(request.javascript).length > sourceBytesLimit) fault('RESOURCE_LIMIT', 'JavaScript source exceeds 256 KiB.');
   if (!request.source || !/^[a-f0-9]{64}$/.test(request.source.hash) || !Number.isSafeInteger(request.source.revision) || request.source.revision < 0) fault('INVALID_REQUEST', 'Invalid immutable source identity.');
   if (!Number.isSafeInteger(request.seed) || request.seed < 0 || request.seed > 0xffffffff) fault('INVALID_REQUEST', 'Seed must be an unsigned 32-bit integer.');
+  if(request.budget!==undefined&&(!request.budget||typeof request.budget!=='object'||Array.isArray(request.budget)))fault('INVALID_REQUEST','Runtime budget must be an object.');
   const budget = { ...defaultRuntimeBudget, ...request.budget };
   const ranges: Record<keyof RuntimeBudget, readonly [number, number]> = {
     timeoutMs: [1, 300_000], memoryBytes: [1024 * 1024, 128 * 1024 * 1024], stackBytes: [16384, 1024 * 1024],
@@ -42,6 +43,10 @@ export function validateRuntimeRequest(request: RuntimeRequest): { budget: Runti
   for (const key of Object.keys(budget) as (keyof RuntimeBudget)[]) {
     const range = ranges[key];
     if (!range || !Number.isSafeInteger(budget[key]) || budget[key] < range[0] || budget[key] > range[1]) fault('INVALID_REQUEST', 'Invalid runtime budget: ' + key);
+  }
+  if(request.bridgeLimits!==undefined&&(!request.bridgeLimits||typeof request.bridgeLimits!=='object'||Array.isArray(request.bridgeLimits)))fault('INVALID_REQUEST','Bridge budget must be an object.');
+  if(request.bridgeLimits)for(const [key,value] of Object.entries(request.bridgeLimits)){
+    if(!Object.hasOwn(defaultBridgeLimits,key)||!Number.isSafeInteger(value)||value<1||value>defaultBridgeLimits[key as keyof typeof defaultBridgeLimits])fault('INVALID_REQUEST','Invalid bridge budget: '+key);
   }
   try { inspectJson(request.inputs, { maxBytes: inputsBytesLimit, maxDepth: 32 }); }
   catch (error) { if (error instanceof JsonWireError) fault(error.code, error.message); throw error; }
@@ -167,6 +172,7 @@ export async function runGuest(module: QuickJSWASMModule, request: RuntimeReques
       let executed = 0;
       while (runtime.hasPendingJob() && executed < budget.jobsPerTurn && host.now() - sliceStart < budget.turnMillis) {
         check();
+        if (stats.jobsExecuted >= budget.maxJobs) fault('RESOURCE_LIMIT', 'Guest job budget exceeded.', phase);
         const job = runtime.executePendingJobs(1);
         if (job.error) {
           try { throw new RuntimeFault(guestFailure(job.error)); }
@@ -174,7 +180,6 @@ export async function runGuest(module: QuickJSWASMModule, request: RuntimeReques
         }
         stats.jobsExecuted += job.value;
         executed += job.value;
-        if (stats.jobsExecuted > budget.maxJobs) fault('RESOURCE_LIMIT', 'Guest job budget exceeded.', phase);
         if (job.value === 0) break;
       }
       stats.turns++;
@@ -187,11 +192,19 @@ export async function runGuest(module: QuickJSWASMModule, request: RuntimeReques
     budget = validated.budget; stats.limits = budget; deadline = started + budget.timeoutMs;
     check();
     phase = 'initializing';
+    host.onPhase?.('initializing');
     runtime = module.newRuntime(); runtime.setMemoryLimit(budget.memoryBytes); runtime.setMaxStackSize(budget.stackBytes);
     runtime.setInterruptHandler(shouldInterrupt);
     runtime.removeModuleLoader(); // no runtime module source, URL resolution or host fetch exists
     context = runtime.newContext(); stats.vmCreated = true;
-    if(host.bridge){bridge=new BridgeSession(request.runId,host.bridge);host.bridge.onSession?.(bridge);}
+    if(host.bridge){
+      if(host.bridge.limits)for(const [key,value] of Object.entries(host.bridge.limits)){
+        if(!Object.hasOwn(defaultBridgeLimits,key)||!Number.isSafeInteger(value)||value<1||value>defaultBridgeLimits[key as keyof typeof defaultBridgeLimits])fault('INVALID_REQUEST','Invalid trusted bridge budget: '+key);
+      }
+      const limits={...defaultBridgeLimits,...host.bridge.limits};
+      for(const key of Object.keys(defaultBridgeLimits) as (keyof typeof defaultBridgeLimits)[])limits[key]=Math.min(limits[key],request.bridgeLimits?.[key]??defaultBridgeLimits[key]);
+      bridge=new BridgeSession(request.runId,{...host.bridge,limits});host.bridge.onSession?.(bridge);
+    }
     const methods = [...new Set(bridge?.methodNames??host.sdkMethods??[])].filter(name => name !== 'random');
     if (methods.length > 128 || methods.some(name => !/^[a-zA-Z][a-zA-Z0-9]*(?:\.[a-zA-Z][a-zA-Z0-9]*){0,3}$/.test(name) || name.split('.').some(part => ['constructor', 'prototype', '__proto__'].includes(part)))) fault('INTERNAL_ERROR', 'Invalid trusted SDK registry paths.', phase);
     const random = seededRandom(request.seed);
@@ -235,22 +248,23 @@ export async function runGuest(module: QuickJSWASMModule, request: RuntimeReques
     release(moduleHandle);
     const main = own(context.getProp(namespace, 'default'));
     if (context.typeof(main) !== 'function') fault('RUNTIME_ERROR', 'Default main export is not callable.', phase);
-    phase = 'running'; check();
+    phase = 'running'; host.onPhase?.('running'); check();
     const mainPromise = accept(context.callFunction(main, context.undefined, sdk));
     release(main); release(namespace); release(sdk);
     const returned = await settle(mainPromise, true);
     if (context.typeof(returned) !== 'undefined') fault('RUNTIME_ERROR', 'main must resolve without a return value.', phase);
     release(returned); release(mainPromise);
     phase='finalizing';
+    host.onPhase?.('finalizing');
     while(runtime.hasPendingJob()||completions.length){
       check();flushCompletions();
       if((bridge?.pendingCount??0)>0){result.partialOutputs=true;fault('UNAWAITED_OPERATION','Finalization found outstanding capabilities.',phase);}
       let executed=0;const start=host.now();
       while(runtime.hasPendingJob()&&executed<budget.jobsPerTurn&&host.now()-start<budget.turnMillis){
-        check();const job=runtime.executePendingJobs(1);
+        check();if(stats.jobsExecuted>=budget.maxJobs)fault('RESOURCE_LIMIT','Guest job budget exceeded.',phase);
+        const job=runtime.executePendingJobs(1);
         if(job.error){try{throw new RuntimeFault(guestFailure(job.error));}finally{job.error.dispose();}}
         stats.jobsExecuted+=job.value;executed+=job.value;
-        if(stats.jobsExecuted>budget.maxJobs)fault('RESOURCE_LIMIT','Guest job budget exceeded.',phase);
         if((bridge?.pendingCount??0)>0){result.partialOutputs=true;fault('UNAWAITED_OPERATION','A background job started an outstanding capability.',phase);}
         if(job.value===0)break;
       }
