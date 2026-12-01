@@ -1,0 +1,191 @@
+{
+  "schema": 1,
+  "state": "verified-eight-sdk-native-and-inert-export-groups; browser-worker-pending",
+  "observedAt": "2026-12-01T13:28:47.931118+00:00",
+  "receipt": {
+    "runId": 46655694359,
+    "sourceCommit": "191447c1d3fb1213005c14a88dbf56ac0b60441a",
+    "workflow": "reference-sdk.yml",
+    "conclusion": "success",
+    "artifactId": 15491283144,
+    "archiveSHA256": "318bc08e807e0e2b348a1a16125cbaba3629cd839b55f08196115164874f1a26",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": [],
+        "checks": null
+      }
+    }
+  },
+  "caseCount": 8,
+  "cases": [
+    {
+      "name": "actual-generated-sdk-strict-compiler-quickjs-and-native-broker",
+      "state": "passed"
+    },
+    {
+      "name": "sdk-json-survives-complete-source-qualified-historical-and-audit-payload",
+      "state": "passed"
+    },
+    {
+      "name": "unknown-material-collection-retains-native-binding-for-property-selection",
+      "state": "passed"
+    },
+    {
+      "name": "immutable-source-input-pack-and-scenario-hash-bindings",
+      "state": "passed"
+    },
+    {
+      "name": "bounded-inert-artifact-reads-preserve-full-science-source-and-data-only-view",
+      "state": "passed"
+    },
+    {
+      "name": "actual-project-manifest-and-portable-export-preserve-all-hashes",
+      "state": "passed"
+    },
+    {
+      "name": "portable-import-is-inert-and-tampered-hash-is-refused",
+      "state": "passed"
+    },
+    {
+      "name": "actual-compiler-vm-broker-and-native-drain-cleanup",
+      "state": "passed"
+    }
+  ],
+  "sourceHashes": {
+    "tests/reference-extension/study.ts": "839d1c9b320344b5a43293f48e234ae5ebefe95a023a74ec8b73ba96177ebd82",
+    "tests/reference-extension/sdk.mjs": "01b4e5245e6959056fcae20bae5cc2d91187ce56f3c6cafa58825ef21ab2a8af",
+    "scripts/check-reference-sdk.mjs": "f139089514e5ff5c160b37f001a671a493a5ec94df9ca7aed97a078c242ebd10",
+    "docs/reference-sdk.md": "9165f2d0de7f3bec500d8ca5a68f836332e66042302ea2e247da5b4508423275",
+    ".github/workflows/reference-sdk.yml": "3c306e77cd5950a70e6b5e0a361f404863d600b7d4642fb08117eca257075390",
+    "reference-pipeline/build-pack.mjs": "53442f534ad0b3126763c36c6233514cabeec3b7b367c7bfac780c8fae5f6963",
+    "reference-pipeline/adopted-pins.json": "83da1909a5100e61739c79c61f5ef6b39183ddf7f1c24fe0e1a731e37bafd459",
+    "reference-pipeline/facts.json": "eb59677e1ac65064eff5d9f999f5f6ae5ae0cd26d3e8b21006fe3db6ba9254ce",
+    "reference-pipeline/planning-assumptions.json": "ac5d2836ac05345a8b18868e155518849e6ae912627e558a4d2d00958d67b2c2",
+    "packages/data/src/catalogue.ts": "bf8cdeee87d53fd2bb6486bd9629720124cbf3533101ab4a4e14066139554107",
+    "packages/data/src/reference-extension.ts": "773312691cfae43f66222d5afa5ff4288696e10077f7d5e79e6ec7eb2fbeb3f6",
+    "packages/data/src/property-reference.ts": "bac4671fd8eecd016be67760d8fae7710372e76daec1b6d7a902fb82d98c5a23",
+    "packages/data/src/planning-reference-audit.ts": "9f254b829d57c7d231256107567cb0b88c774768325fc150f309b06c118cd17d",
+    "packages/data/src/literature-reference.ts": "b929da6700000b9481807240cefce94f52f9407805bad8777cba071ce77f66e6",
+    "packages/data/src/query.ts": "acef5b0a5eae765d7aea1b39ef81f7f49e6a1daff9ecc663af6053aa7ba3529a",
+    "packages/data/src/pack.ts": "256899100988ef28bbe0de906ac9ad5c76ac73a313224504ba72c82c877cb2b3",
+    "packages/data/published-packs.json": "b47feec8c9c76ed24644d4357033a49feaf790cf25edc743a33950fa21a1a591",
+    "apps/web/public/data-packs/index.json": "b47feec8c9c76ed24644d4357033a49feaf790cf25edc743a33950fa21a1a591",
+    "apps/headless/src/r1-native.ts": "c4992a34b4f6e4aec1aa52afcc8171fdf4b4f54a72314ab8969b758a622cf20f",
+    "apps/headless/src/r1-bootstrap.ts": "ac6967dd4944e6ff494829a3be7f55a3878f93a1184a85c36cda9683c14feda5",
+    "apps/headless/src/r1-state.ts": "65ca2c99a5e4c95380a4a7fdd20ef9322f3ac923dfc2697848317a14a1b63a5e",
+    "apps/headless/src/r1-science.ts": "9bdb87076bcbf655ad87a8247eeb79e9c63591f17edf61df3796c4d42f6b7f40",
+    "apps/headless/src/r1-contracts.ts": "528eeb8f6c328e969f77fa294f4bd9ba61d2f8c1ff94bb1e2f9eaff52329734c",
+    "apps/headless/src/project-manifest.ts": "4af248444aacbccfd98ebb3eab8338c087c237db8b17ad0e1e9510eac624c15e",
+    "packages/compiler/src/research-policy.ts": "bbb14ea61d0939d77c3c16b60475c9eb56299b36d84ea8dd60e8a47048ffcecc",
+    "packages/runner/src/run-controller.ts": "907048a44a82801c55861aafb530c1e7c91533bcd7c268a74287a13be5127211",
+    "packages/runner/src/runtime-core.ts": "03ee34397fc513d887416545bc63d5e4b9bed9ffc16c6b8bd116d704f809d10c",
+    "packages/runner/src/bridge.ts": "11900a936bffe4f32f063662021656ef9d39513ba2d33b707dc3f7172efda6db",
+    "packages/artifacts/src/store.ts": "c69c79d06e6d40cd5397f2e153a040804f82d6c74c711b7c00df3d877c6bba29",
+    "packages/projects/src/store.ts": "b260f06a712a58499c166109ce16991f6b625ec9db8dcb9fd99e40ca75124614",
+    "tests/r1-native/evidence.mjs": "897de62ad7ef9fd5c82a2af081ad4ac53a29cc29029832a7ba0cc35ad5ca3646",
+    "scripts/check-compiler-policy.mjs": "09ade85c540b3703e525cfd152245e6f2d436d47eb23633ced18f9c862d5b4d4",
+    "packages/contracts/registry.json": "a220b1c8dbedf186a3a79b923a5ae672221b3aa9788eee27c431973f293b2a9f",
+    "packages/contracts/generated/manifest.json": "9e26b6578d2473cb41db61338cc135844e66b586d43cdaa58a7d303bebd9f6b1",
+    "package.json": "e89db2e118113c6941caca9fef3691680af95beb1c7e5d10a6c647a254c9be11",
+    "package-lock.json": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779"
+  },
+  "generatedArtifacts": {
+    "packages/sdk/generated/crystal.d.ts": {
+      "sha256": "e9473dbc442994bb19fc989c701d6fea0fca7dc997736b12aaeecab1c9851bbc",
+      "bytes": 160103,
+      "binding": "matches-tracked-accepted-generator-output-manifest; derived-hosted-file-not-Git-source"
+    }
+  },
+  "native": {
+    "sourceHash": "839d1c9b320344b5a43293f48e234ae5ebefe95a023a74ec8b73ba96177ebd82",
+    "inputHash": "9cb2fd4f9487f9030b06307b7998a0efe8891eea3db8091286d4fe98e9497258",
+    "emittedHash": "2bb2b672eca45f56f25bd0008791608fe0e382686de1539355002189f9631682",
+    "catalogueHash": "7834cefe7a4d3acbcfe28496d6d12bd24475946fc06a8a30d05f8987420519ab",
+    "manifestSHA256": "1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3",
+    "caseCount": 8,
+    "scriptBytes": 2299,
+    "emittedBytes": 2451,
+    "bridgeCalls": 12,
+    "unsupportedHistoricalRows": 1,
+    "actualNominalAuditFlowEvaluations": 2,
+    "artifacts": [
+      {
+        "id": "16c6a5b5-3649-48e2-a6ba-f401840080eb",
+        "hash": "8d8898aa7eb3ef0da6c104adc1417704dce06705004d85442832c6587700dd3e",
+        "bytes": 69584
+      },
+      {
+        "id": "4d720989-0371-40c6-a0c3-8911c04e3cdb",
+        "hash": "017de51622274a6b3adada93d2d5498b2ba7296ea6e563f476d85cd0fa154505",
+        "bytes": 2031
+      },
+      {
+        "id": "4a701c9e-3bc2-4d5f-bb5c-934f06e8d0dc",
+        "hash": "5e4184b7e4354267634225cf597b633022fc6bea09814a2a506ec0b811393f68",
+        "bytes": 2
+      },
+      {
+        "id": "8cfa36ad-996d-48b7-b59e-c290851e86d9",
+        "hash": "5e4184b7e4354267634225cf597b633022fc6bea09814a2a506ec0b811393f68",
+        "bytes": 2
+      },
+      {
+        "id": "fcf8681f-3798-46e8-a56d-9ddb24f4237a",
+        "hash": "7c2a57b9b6ba68e49e1a5c34f459e3560d46fcd56d6fabb52faf902c1dbcaa5c",
+        "bytes": 2442
+      },
+      {
+        "id": "bf1f9e6d-c86c-4728-bd0a-3f5305fd27c9",
+        "hash": "57b3b1d8bff9a373315c17369552e63c64d2a5295b48280a2ff7e8ae62213e20",
+        "bytes": 3505
+      }
+    ],
+    "projectExport": {
+      "bytes": 24942,
+      "sha256": "48961e8785a454e7f362c2b92372c8504a867ffe02839cd4580bd6455ba00192",
+      "inertImport": true
+    },
+    "methods": [
+      "catalog.describe",
+      "catalog.open",
+      "inputs.costScenario",
+      "materials.search",
+      "output.json",
+      "output.table",
+      "properties.select",
+      "results.page",
+      "view.table"
+    ]
+  },
+  "proposal": {
+    "manifestSHA256": "1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3",
+    "version": "v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955",
+    "priorManifestSHA256": "49d33bbe1aababf9fd17917545b330afa9f75776fdca2fe537f8abf156a4bf5f",
+    "activePointersUnchanged": true
+  },
+  "limitations": [
+    "Approved hosted in-process TypeScript/QuickJS/controller/native-broker verification only; no browser Worker, IndexedDB, concrete UI, public-origin, physical-device or production acceptance claim.",
+    "Candidate proposal is rebuilt from unchanged active pack pointers. No data adoption, public schema change, capability activation, deployment or source acquisition.",
+    "Native fixture input schema with an explicitly unpriced source-bound HP1 scenario; browser workbench input-schema/session admission is not tested here.",
+    "Raw IPTS-1948 data survives catalog.describe JSON; modern selection remains unknown and frozen v1 typed rows are explicitly omitted with diagnostic/partial coverage.",
+    "Nominal HP quantities/prices/fractions are agent-selected illustrative assumptions; accepted mass/full process cost/financial rankability remain unknown or false.",
+    "Portable project, scientific JSON, source/emitted programs and full native results exist only in hosted process memory. Report retains fixed metadata/counts/versions/paths/hashes/safe diagnostic positions, never their bodies or arbitrary exception text."
+  ],
+  "retainedFailures": [
+    {
+      "runId": 46654071210,
+      "artifactId": 15491251714,
+      "archiveSHA256": "6fcdfa13f754cc2992cd03627ca195218dcc980fc5668f29e93c4c308b13df1d"
+    },
+    {
+      "runId": 46654591495,
+      "artifactId": 15491512626,
+      "archiveSHA256": "4675b25146423fe70a5c402415603d93be25cfa092a1167758d586a6f7b73cc3"
+    }
+  ],
+  "failureCause": "The harness checkpoint rejected uppercase S in inputs.costScenario before transport. Only checkpoint formatting was normalized; scientific validators, quotas and assertions were unchanged."
+}
