@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "knownIssues": [
+    {
+      "version": "v1-4554ea09cfa017cd99e7a27c954dbd5fdd10d8260dd3c5afbb7d88de9ec7bcef",
+      "content": "synthetic",
+      "issue": "Chemical-system filter metadata omitted Al-O. Record hashes remain intact. This version is excluded from the current native catalogue configuration.",
+      "supersededBy": "v1-1220224a2421b2b5497d5d02812d8cdd4f235893a213514749d78d51ecff180b"
+    }
+  ]
+}
