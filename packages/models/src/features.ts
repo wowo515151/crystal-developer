@@ -21,6 +21,7 @@ export async function prepareHypotheticalFeatures(model: AdmittedModel, raw: unk
   for (const value of Object.values(context)) txt(value, 'context', 256);
   if (composition.basisStatus !== 'exact') return abstain('COMPOSITION_BASIS_UNRESOLVED');
   if (composition.elements.some(item => !manifest.domain.elements.includes(item.element))) return abstain('CHEMISTRY_OUT_OF_DOMAIN');
+  let total = services.arithmetic.signed('0'); for (const item of composition.elements) total = services.arithmetic.add(total, services.arithmetic.positive(item.amount));
   if (data.prototypeId !== undefined) identifier(data.prototypeId);
   if (manifest.domain.prototypeIds.length && (typeof data.prototypeId !== 'string' || !manifest.domain.prototypeIds.includes(data.prototypeId))) return abstain('PROTOTYPE_OUT_OF_DOMAIN');
   for (const [key, bound] of Object.entries(manifest.domain.conditionBounds)) { const value = numeric[key]; if (typeof value !== 'number') return abstain('CONDITION_MISSING'); if (value < bound!.min || value > bound!.max) return abstain('CONDITION_OUT_OF_DOMAIN'); }
@@ -33,9 +34,23 @@ export async function prepareHypotheticalFeatures(model: AdmittedModel, raw: unk
     const phase = validatePhase(data.phase, services.contracts), structure = validateStructure(data.structure, services.contracts);
     if (phase.compositionId !== composition.id || structure.structure.phaseId !== phase.id) return abstain('STRUCTURE_COMPOSITION_BINDING_MISMATCH');
     if (structure.structure.periodic.some(periodic => !periodic)) return abstain('NONPERIODIC_GEOMETRY_UNSUPPORTED');
-    if (!structure.ordered) return abstain('UNSUPPORTED_DISORDER'); volume = structure.volumeAngstrom3; if (manifest.domain.subject === 'structure') subjectId = structure.structure.id;
+    // Integer site counts require exactly one species at exactly unit occupancy. No rounding.
+    if (!structure.ordered || structure.structure.sites.some(site => site.species.length !== 1 || site.species[0].occupancy !== 1)) return abstain('UNSUPPORTED_DISORDER');
+    const counts = new Map<string, number>(); for (const site of structure.structure.sites) { const element = site.species[0].element; counts.set(element, (counts.get(element) ?? 0) + 1); }
+    if (counts.size !== composition.elements.length) return abstain('STRUCTURE_STOICHIOMETRY_MISMATCH');
+    const siteTotal = services.arithmetic.positive(String(structure.structure.sites.length));
+    // Compare count_e / totalSites == amount_e / totalAmount by exact cross-products.
+    // Formula-unit scaling and ordered supercell multiplicity do not change the elemental ratio.
+    for (const item of composition.elements) {
+      const count = counts.get(item.element); if (count === undefined) return abstain('STRUCTURE_STOICHIOMETRY_MISMATCH');
+      const left = services.arithmetic.mul(services.arithmetic.positive(String(count)), total), right = services.arithmetic.mul(services.arithmetic.positive(item.amount), siteTotal);
+      if (!services.arithmetic.isZero(services.arithmetic.sub(left, right))) return abstain('STRUCTURE_STOICHIOMETRY_MISMATCH');
+    }
+    volume = structure.volumeAngstrom3; if (manifest.domain.subject === 'structure') subjectId = structure.structure.id;
   }
-  const descriptors = tableData(model, table); let total = services.arithmetic.signed('0'); for (const item of composition.elements) total = services.arithmetic.add(total, services.arithmetic.positive(item.amount));
+  // A matching caller label is not a verified prototype classification. V1 has no classifier binding.
+  if (manifest.domain.prototypeIds.length) return abstain('PROTOTYPE_CLASSIFICATION_REQUIRED');
+  const descriptors = tableData(model, table);
   const fractions = composition.elements.map(item => { const parts = services.arithmetic.text(services.arithmetic.div(services.arithmetic.positive(item.amount), total)).split('/'); return Number(parts[0]) / Number(parts[1] ?? '1'); });
   const values: number[] = [];
   for (const [index, spec] of manifest.features.specs.entries()) {

@@ -21,6 +21,6 @@ try {
   const { runManifestChecks } = await import('../tests/models/manifest.test.ts'), { runAdmissionChecks } = await import('../tests/models/admission.test.ts'), { runDomainChecks } = await import('../tests/models/domain.test.ts'), { runFeatureChecks } = await import('../tests/models/features.test.ts'), { runCoefficientChecks } = await import('../tests/models/coefficients.test.ts');
   const test = async (name, work) => { assert.ok(typeof name === 'string' && name.length <= 200 && /^[A-Za-z0-9 ,.:;()/-]+$/.test(name)); activeCheck = name; await work(); report.checks.push({ name, state: 'passed' }); save(); };
   await runManifestChecks(hash, test); await runAdmissionChecks(hash, test); await runDomainChecks(test); await runFeatureChecks(hash, services, test); await runCoefficientChecks(hash, services, test);
-  report.caseCount = report.checks.length; assert.equal(report.caseCount, 57); report.sourceHashes = Object.fromEntries(files.map(file => [file, createHash('sha256').update(readFileSync(file)).digest('hex')])); report.state = 'succeeded';
+  report.caseCount = report.checks.length; assert.equal(report.caseCount, 59); report.sourceHashes = Object.fromEntries(files.map(file => [file, createHash('sha256').update(readFileSync(file)).digest('hex')])); report.state = 'succeeded';
 } catch (error) { report.state = 'failed'; report.failure = { check: activeCheck, ...browserErrorMetadata(error), ...(typeof error?.field === 'string' && /^[A-Za-z0-9_.]{1,100}$/.test(error.field) ? { field: error.field } : {}) }; process.exitCode = 1; }
 save();

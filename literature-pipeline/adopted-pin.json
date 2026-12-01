@@ -7,7 +7,8 @@
     "url": "https://mdpi-res.com/d_attachment/materials/materials-14-07674/article_deploy/materials-14-07674.pdf",
     "doi": "10.3390/ma14247674",
     "sha256": "8282ca76dfe34d93566e0a11a73a1195f54bf135b04c74667c77bf012f63900e",
-    "bytes": 4507438
+    "bytes": 4507438,
+    "retrievedAt": "2026-12-01T10:33:31.933Z"
   },
   "facts": {
     "sha256": "1e4d045ee32cbd20e31528d354283cc402bd8906f064e249db85c2173cef4964"
@@ -24,12 +25,12 @@
     }
   },
   "receipt": {
-    "runId": 46626809760,
-    "sourceCommit": "11302a5f9dd8abe58c985ed9fe5cfe8e1470ff16",
+    "runId": 46627753694,
+    "sourceCommit": "4152b9feb4368e0545f7600eb7cd33b06e764808",
     "workflow": "literature-pin.yml",
     "conclusion": "success",
-    "artifactId": 15477075460,
-    "archiveSHA256": "fa4bf0d4d2dc129740a8cdba741e8be7dbe6df8dc1d9607891d9484047675041",
+    "artifactId": 15476665086,
+    "archiveSHA256": "618e6f3680e42b9d044cdb1d8e45c134e6fa2e2ad83696b4f622b03000528a10",
     "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
     "reports": {
       "report.json": {
@@ -64,5 +65,35 @@
       "Density measurement temperature/pressure/uncertainty, full time/capacity/resources and manufacturing costs remain unknown.",
       "Source bytes were hashed only on the hosted runner. No raw PDF was acquired locally or published. The facts candidate remains frozen at its reviewed hash; the separate adopted pin records adoption."
     ]
-  }
+  },
+  "acquisitionHistory": [
+    {
+      "receipt": {
+        "runId": 46626809760,
+        "sourceCommit": "11302a5f9dd8abe58c985ed9fe5cfe8e1470ff16",
+        "workflow": "literature-pin.yml",
+        "conclusion": "success",
+        "artifactId": 15477075460,
+        "archiveSHA256": "fa4bf0d4d2dc129740a8cdba741e8be7dbe6df8dc1d9607891d9484047675041",
+        "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+        "reports": {
+          "report.json": {
+            "state": "succeeded",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": null,
+            "checks": null
+          },
+          "pin-proposal.json": {
+            "state": "proposed-not-adopted",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": null,
+            "checks": null
+          }
+        }
+      },
+      "limitation": "Initial hash acquisition omitted its actual retrieval timestamp; retained as historical evidence."
+    }
+  ]
 }
