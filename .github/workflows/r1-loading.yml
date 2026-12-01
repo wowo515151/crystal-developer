@@ -1,0 +1,57 @@
+name: Measure original published R1 cold and warm loading
+on:
+  workflow_dispatch:
+    inputs:
+      workflow_run_id:
+        description: Existing publisher run with successful build and deployment
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: existing-publication-r1-loading
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      actions: read
+    env:
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+      TARGET_WORKFLOW_RUN_ID: ${{ inputs.workflow_run_id }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Guard and install exact reviewed hosted dependencies
+        run: |
+          node scripts/workflow-readiness.mjs preinstall
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Bind original tested publisher artifact and deployment
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/prepare-published-verification.mjs
+      - name: Measure exact public R1 entry cold and warm reference runs
+        run: node scripts/check-r1-loading.mjs
+      - name: Retain provenance and bounded metadata only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: r1-loading-evidence
+          path: |
+            published-target-evidence/report.json
+            r1-loading-evidence/report.json
+          if-no-files-found: error
+          retention-days: 30
