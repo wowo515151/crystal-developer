@@ -50,11 +50,21 @@
     "acquisitionApproved": true,
     "redirectDestinations": [
       {
-        "host": "s3-eu-west-1.amazonaws.com",
-        "pathPrefix": "/pfigshare-u-files/64391379/"
+        "host": "44c1cec316ec56bca76dfd65d2882b20.r2.cloudflarestorage.com",
+        "path": "/figshare-com-storage/64391379/jdft_3d9242025.json.zip"
       }
     ],
-    "redirectReview": "Candidate exact bucket/file prefix only; actual destination must satisfy this bound or acquisition stops for metadata review. No wildcard cloud host permission.",
+    "redirectReview": "Parent-reviewed exact tenant host and exact path from publisher HEAD 302; signed query omitted. Old unobserved AWS allowance removed. No wildcard cloud host permission.",
+    "redirectObservation": {
+      "method": "HEAD",
+      "sourceURL": "https://ndownloader.figshare.com/files/64391379",
+      "status": 302,
+      "locationWithoutQuery": "https://44c1cec316ec56bca76dfd65d2882b20.r2.cloudflarestorage.com/figshare-com-storage/64391379/jdft_3d9242025.json.zip",
+      "retrievedUTC": "2026-12-01",
+      "retrievalTimePrecision": "UTC date supplied by parent; exact HEAD timestamp not retained here",
+      "reviewRecordedAtUTC": "2026-12-01T04:43:48Z",
+      "payloadDownloaded": false
+    },
     "reviewedAcquisitionScope": "First-party hosted inspect only under existing Warren authorization; exact numeric JSON-ZIP identity/rights/redirect/bytes/MD5 reviewed. No package install or model weights. Strong SHA256/archive-entry/field mappings require subsequent observed review before normalize."
   },
   "mapping": {
