@@ -246,6 +246,17 @@ export class WorkbenchSession {
     return { summary: metadata.summary, source: metadata.source,
       value: metadata.format === 'table' ? page.rows : page.rows[0]?.value ?? null };
   }
+  readArtifactPage(id: string, options: { offset: number; limit: number; expectedHash?: string; expectedCount?: number }) {
+    if (this.#disposed) throw new Error('Session disposed');
+    const request = { ...options };
+    return this.#track((async () => {
+      const selection = await this.#store.select(id), metadata = this.#store.inspect(selection);
+      if (request.expectedHash !== undefined && request.expectedHash !== metadata.summary.hash) throw new Error('Pinned table artifact hash mismatch');
+      const page = this.#store.read(selection, { offset: request.offset, limit: request.limit });
+      if (request.expectedCount !== undefined && request.expectedCount !== page.total) throw new Error('Pinned table artifact row count mismatch');
+      return { summary: metadata.summary, source: metadata.source, rowType: metadata.rowType, format: metadata.format, ...page };
+    })());
+  }
   dispose(): Promise<void> {
     if (this.#disposeTask) return this.#disposeTask;
     this.#disposed = true; this.#preparing = undefined; this.#editorAbort.abort();

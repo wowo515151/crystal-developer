@@ -10,6 +10,20 @@ import { assertNoRootExtensions } from './bootstrap-policy.mjs';
 const base = '/crystal-developer/';
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json',
   '.wasm': 'application/wasm', '.css': 'text/css', '.map': 'application/json', '.ttf': 'font/ttf', '.woff2': 'font/woff2' };
+/** Exception bodies/stacks and assertion actual/expected payloads are never evidence. */
+export function browserErrorMetadata(error, category = 'check') {
+  const names = new Set(['Error', 'TypeError', 'RangeError', 'SyntaxError', 'AssertionError', 'TimeoutError', 'ProjectError', 'ArtifactError', 'BridgeFault']);
+  const categories = new Set(['check', 'page', 'console', 'request', 'cleanup']);
+  const data = { category: categories.has(category) ? category : 'check', name: names.has(error?.name) ? error.name : 'UnclassifiedError',
+    code: typeof error?.code === 'string' && /^[A-Z][A-Z0-9_]{0,63}$/.test(error.code) ? error.code : 'UNCLASSIFIED' };
+  for (const key of ['actual', 'expected']) {
+    const value = error?.[key];
+    if (typeof value === 'number' && Number.isFinite(value)) data[key + 'Number'] = value;
+    else if (Array.isArray(value)) data[key + 'Count'] = value.length;
+  }
+  if (['strictEqual', 'deepStrictEqual', 'equal', 'deepEqual', 'ok', 'match'].includes(error?.operator)) data.assertion = error.operator;
+  return data;
+}
 export function staticInventory(directory, prefix = '') {
   return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
     assert.ok(!entry.isSymbolicLink()); const file = path.join(directory, entry.name), name = prefix + entry.name;
@@ -19,7 +33,7 @@ export function staticInventory(directory, prefix = '') {
   });
 }
 /** Call only after the caller's strict type checks; never provisions browsers on the workstation. */
-export async function withHostedBrowser({ configFile, dist, port, report, save, existingArtifact = false }, action) {
+export async function withHostedBrowser({ configFile, dist, port, report, save, existingArtifact = false, metadataOnlyErrors = false }, action) {
   assertHostedEnvironment(); assertNoRootExtensions(process.cwd());
   const directory = path.resolve(dist), origin = 'http://127.0.0.1:' + port;
   if (!existingArtifact) { const { build } = await import('vite'); await build({ configFile: path.resolve(configFile) }); }
@@ -42,7 +56,7 @@ export async function withHostedBrowser({ configFile, dist, port, report, save, 
       response.end(readFileSync(file));
     } catch { response.writeHead(400); response.end(); }
   });
-  let browser;
+  let browser, operationFailed = false;
   try {
     await new Promise(resolve => server.listen(port, '127.0.0.1', resolve));
     const { chromium } = await import('@playwright/test'); browser = await chromium.launch({ headless: true });
@@ -51,14 +65,14 @@ export async function withHostedBrowser({ configFile, dist, port, report, save, 
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
     await context.route('**/*', route => {
       const url = route.request().url();
-      if (/^https?:/.test(url) && !url.startsWith(origin + base)) { report.externalRequests.push(url); save(); return route.abort('blockedbyclient'); }
+      if (/^https?:/.test(url) && !url.startsWith(origin + base)) { report.externalRequests.push(metadataOnlyErrors ? { category: 'external-request', urlSHA256: createHash('sha256').update(url).digest('hex') } : url); save(); return route.abort('blockedbyclient'); }
       return route.continue();
     });
     context.on('page', page => {
-      page.on('pageerror', error => { report.pageErrors.push(error.message.slice(0, 4000)); save(); });
-      page.on('console', message => { if (message.type() === 'error') { report.consoleErrors.push(message.text().slice(0, 4000)); save(); } });
-      page.on('requestfailed', request => { report.requestFailures.push({ url: request.url(), failure: request.failure() }); save(); });
-      page.on('response', response => { report.responses.push({ url: response.url(), status: response.status(), type: response.headers()['content-type'] }); });
+      page.on('pageerror', error => { report.pageErrors.push(metadataOnlyErrors ? browserErrorMetadata(error, 'page') : error.message.slice(0, 4000)); save(); });
+      page.on('console', message => { if (message.type() === 'error') { report.consoleErrors.push(metadataOnlyErrors ? { ...browserErrorMetadata(undefined, 'console'), argumentCount: message.args().length } : message.text().slice(0, 4000)); save(); } });
+      page.on('requestfailed', request => { report.requestFailures.push(metadataOnlyErrors ? { category: 'request', code: 'REQUEST_FAILED', urlSHA256: createHash('sha256').update(request.url()).digest('hex') } : { url: request.url(), failure: request.failure() }); save(); });
+      page.on('response', response => { report.responses.push(metadataOnlyErrors ? { urlSHA256: createHash('sha256').update(response.url()).digest('hex'), status: response.status() } : { url: response.url(), status: response.status(), type: response.headers()['content-type'] }); });
     });
     await action({ browser, context, url: origin + base });
     assert.deepEqual(report.pageErrors, []); assert.deepEqual(report.consoleErrors, []);
@@ -66,5 +80,15 @@ export async function withHostedBrowser({ configFile, dist, port, report, save, 
     assert.ok(report.responses.every(response => response.status < 400), 'unexpected HTTP error');
     assert.deepEqual(staticInventory(directory), report.assets, 'browser checks changed the tested static artifact');
     save();
-  } finally { await browser?.close(); await new Promise(resolve => server.close(resolve)); }
+  } catch (error) { operationFailed = true; throw error; }
+  finally {
+    if (!metadataOnlyErrors) { await browser?.close(); await new Promise(resolve => server.close(resolve)); }
+    else {
+      const failures = [];
+      try { await browser?.close(); } catch (error) { failures.push({ phase: 'browser.close', ...browserErrorMetadata(error, 'cleanup') }); }
+      try { await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve())); } catch (error) { failures.push({ phase: 'server.close', ...browserErrorMetadata(error, 'cleanup') }); }
+      report.hostedCleanupFailures = failures; save();
+      if (!operationFailed) { assert.deepEqual(failures, []); assert.deepEqual(report.pageErrors, []); assert.deepEqual(report.consoleErrors, []); }
+    }
+  }
 }

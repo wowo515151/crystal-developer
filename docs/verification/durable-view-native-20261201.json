@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "task": "CD-046",
+  "state": "native-subset-verified-ui-pending",
+  "observedAt": "2026-12-01T08:07:04.766603+00:00",
+  "receipts": [
+    {
+      "runId": 46603631311,
+      "sourceCommit": "c3f8f6f2644b88f5aac477a9505554694e01e6bd",
+      "workflow": "r1-native.yml",
+      "conclusion": "success",
+      "artifactId": 15465196153,
+      "archiveSHA256": "ec0feb95b985a24f6662483d33348f9b6abbc6a50688684c618563b50a622c1e",
+      "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+      "caseCount": 42
+    },
+    {
+      "runId": 46603641329,
+      "sourceCommit": "c3f8f6f2644b88f5aac477a9505554694e01e6bd",
+      "workflow": "workbench-r1.yml",
+      "conclusion": "success",
+      "artifactId": 15465565259,
+      "archiveSHA256": "9e84e3dfa33b311d46a04f6ce57352bb99617a5c4261ba6f9bf07e2c90e3b834",
+      "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+      "caseCount": 15
+    }
+  ],
+  "findings": "Full immutable table backing survives runtime closure and fresh-store reopening; 151 rows retain exact decimals, unknowns, provenance, source and hash. Plots retain actual member highlight IDs beyond preview. Explicit output names remain honored; backing artifacts obey quotas. All 42 native groups and 15 real Worker/project observations pass.",
+  "limitations": [
+    "Scientific renderers, accessible workbench and public R1 activation remain pending.",
+    "No CD-045 or CD-046 acceptance is claimed by this native-only subset."
+  ]
+}
