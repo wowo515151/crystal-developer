@@ -1,0 +1,218 @@
+{
+  "schema": 1,
+  "draftStatus": "owner-verified",
+  "observedAt": "2026-12-01T21:09:06.447238+00:00",
+  "scope": "Failed browser provisioning attempt. Fixture build and asset counts are observed; browser compatibility, inference timings and memory were not tested. No R2 or scientific acceptance.",
+  "collector": {
+    "runId": 46742107136,
+    "sourceCommit": "f0c329484fa49409aaa5fbc98bfc2f08b932fbf9",
+    "workflow": "model-library-browser.yml",
+    "conclusion": "failure",
+    "artifactId": 15538129465,
+    "archiveSHA256": "d56796673f5f5bfb8e318cf459905b63ab114d6445a9436db85d5b9b8770d858",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "model-library-browser-evidence/report.json": {
+        "state": "blocked-or-failed",
+        "fixtures": 0,
+        "failure": {
+          "code": "UNCLASSIFIED",
+          "category": "check",
+          "name": "Error"
+        },
+        "typeDiagnostics": null,
+        "checks": null
+      },
+      "model-library-probe/report.json": {
+        "state": "review-required",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": null,
+        "checks": null
+      }
+    },
+    "declaredHashVerification": {
+      "reports": {
+        "model-library-browser-evidence/report.json": {
+          "sourceCommit": "f0c329484fa49409aaa5fbc98bfc2f08b932fbf9",
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "verified-declared-hashes"
+          },
+          "declaredEntries": 15,
+          "uniquePaths": 15,
+          "trackedPaths": 15,
+          "generatedBindings": [],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        },
+        "model-library-probe/report.json": {
+          "sourceCommit": "f0c329484fa49409aaa5fbc98bfc2f08b932fbf9",
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "verified-declared-hashes"
+          },
+          "declaredEntries": 13,
+          "uniquePaths": 13,
+          "trackedPaths": 13,
+          "generatedBindings": [],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        }
+      },
+      "batch": {
+        "sourceCommit": "f0c329484fa49409aaa5fbc98bfc2f08b932fbf9",
+        "uniqueGitPathLookups": 21,
+        "cachedGitPathLookups": 7
+      }
+    }
+  },
+  "observations": {
+    "schema": 1,
+    "kind": "synthetic-model-library-three-browser-compatibility",
+    "state": "blocked-or-failed",
+    "sourceRepository": "wowo515151/crystal-developer",
+    "sourceCommit": "f0c329484fa49409aaa5fbc98bfc2f08b932fbf9",
+    "sourceRef": "refs/heads/main",
+    "workflowRunId": "46742107136",
+    "workflowRunAttempt": "1",
+    "targets": {
+      "browsersRequired": [
+        "chromium",
+        "firefox",
+        "webkit"
+      ],
+      "bundleRawBytesMax": 1000000,
+      "bundleGzipBytesMax": 300000,
+      "coldWorkerReadyMsMax": 5000,
+      "coldFirstResultMsMax": 10000,
+      "warmPredictMsMax": 2000,
+      "minimumUiHeartbeatTicks": 1,
+      "syntheticLinear": {
+        "trainingX": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "trainingY": [
+          1,
+          3,
+          5,
+          7
+        ],
+        "probeX": [
+          0.5,
+          1.5
+        ],
+        "expected": [
+          2,
+          4
+        ],
+        "absoluteTolerance": 1e-12
+      }
+    },
+    "progressStage": "failed",
+    "sourceHashes": {
+      "scripts/check-model-library-browser.mjs": "68c35d125c1a6f905b9e748fe7229737557484d9a0f794ccbb5abc1474a66c08",
+      ".github/workflows/model-library-browser.yml": "414594e8adb179af7ea23a3d90d9715ede981a96a026ecbcaba81583fcfd9a98",
+      "library-pipeline/probe-model-libraries.mjs": "da606e53fedacee25008a25246fe040297292775352d698574497e28fae5d5b4",
+      "library-pipeline/model-library-candidates.json": "6b7870bd7a11915d3a47843746a345aff96d094ec8e2a8224dea74c461a39710",
+      "tests/library-models/browser-three/index.html": "715f1b4b8f908bf1164a2de2d6a49e450eb707149a0f6584852694eed353a0fe",
+      "tests/library-models/browser-three/controller.mjs": "6a8763e5f630c443b4759e518f04c3815639a5b7a7a62e8c78d55ded3a10390a",
+      "tests/library-models/browser-three/worker.mjs": "7992cd6e25ed018c35eb63ce337e84517c142154651d2d04aa4f99f499cb6e69",
+      "tests/library-models/browser-three/vite.config.mjs": "7163fdd549176613d1401d9f81a22fc1459eb848f80099b507ea97ff6cdddf00"
+    },
+    "dependencyHashes": {
+      "package.json": "e89db2e118113c6941caca9fef3691680af95beb1c7e5d10a6c647a254c9be11",
+      "package-lock.json": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779",
+      "scripts/acquisition.mjs": "0a08b2f9de31a78daa2087eecde14cfca0d20a57d24abd03b61c04f9488f4ed1",
+      "scripts/bootstrap-policy.mjs": "3947f9305a6043efc48e57825fed7e66a0101bf09992a4ebd324df23399d6dff",
+      "scripts/workflow-readiness.mjs": "a0e025719db461162ffb498bd13d31c5fa47a78201a0e702af1b3ad0a4874743",
+      "scripts/hosted-browser.mjs": "5bf61f6da79d9f3d127322fef1f58140cbd0b4a20eb13d5d087e1ef44b738023",
+      "scripts/hosted-tls.mjs": "92c9072026c217a0ecc15be49d37cf1a193dadde562bf2326ffa2d3b1bc17b6b"
+    },
+    "policy": {
+      "mode": "run",
+      "packageAcquisition": "only the adopted exact lock through withReviewedModelLibraries",
+      "candidateExecutionRequiresAdoption": true,
+      "lifecycleScripts": "disabled",
+      "browserTransport": "HTTPS loopback TLS fixture",
+      "scope": "synthetic software compatibility and measured bundle/resource evidence only"
+    },
+    "limitations": [
+      "Synthetic API and browser compatibility only; no real model, scientific accuracy, physical applicability, R2, or public activation claim.",
+      "Existing native Solar/model behavior and failed scientific campaigns are unaffected.",
+      "Package APIs are invoked only through host-owned fixed callbacks; no expression evaluation is used."
+    ],
+    "adoption": {
+      "state": "reviewed-lock-present",
+      "lockSHA256": "ff8eb0730d3707ebeaafa9e56e44377bf1af40146ea2db40bc0e32128ab5d7eb",
+      "lockBytes": 6946
+    },
+    "artifactMode": "existing-dist-without-rebuild",
+    "assets": [
+      {
+        "path": "assets/index-CiQHs1BH.js",
+        "bytes": 2095,
+        "gzipBytes": 953,
+        "sha256": "cd9d9b735474f763c19d4d03b40a680afdb7d99f9be198bc1dd51c12c1f890fd"
+      },
+      {
+        "path": "assets/worker-gmLzLjXb.js",
+        "bytes": 71911,
+        "gzipBytes": 18148,
+        "sha256": "c7d222af2710556f0640667525ac10a76e365fded434e4f260a43e775c873256"
+      },
+      {
+        "path": "index.html",
+        "bytes": 428,
+        "gzipBytes": 278,
+        "sha256": "b01416f4512ce7305bf8791d8b833090d3ae80199664a7fefdb588e27352e129"
+      }
+    ],
+    "browserProvision": {
+      "exitCode": 0,
+      "elapsedMs": 321004
+    },
+    "transport": {
+      "scheme": "https",
+      "loopbackOnly": true,
+      "certificate": {
+        "source": "runner-provided-openssl",
+        "selfSigned": true,
+        "certificateSHA256": "73a22fbc4b77a0e716156ea75f6df612ee5fb8cef9d97ab5f3e62994bebc4a75",
+        "generationMs": 218,
+        "validityDays": 1,
+        "loopbackOnly": true,
+        "clientTrust": "ignoreHTTPSErrors only in this Playwright fixture context",
+        "scope": "HTTPS production-protocol/origin test; not public-PKI or deployed-origin acceptance"
+      },
+      "productionRuntimeFlagsChanged": false,
+      "clientCertificateOverrideScope": "this fixture context only"
+    },
+    "browserVersion": "159.0.8154.6",
+    "pageErrors": [],
+    "consoleErrors": [],
+    "externalRequests": [],
+    "requestFailures": [],
+    "responses": [],
+    "additionalBrowserProvision": {
+      "browsers": [
+        "firefox",
+        "webkit"
+      ],
+      "exitCode": null,
+      "elapsedMs": 600012
+    },
+    "testCertificateRemoved": true,
+    "hostedCleanupFailures": [],
+    "failureStage": "firefox-webkit-provision",
+    "failure": {
+      "code": "UNCLASSIFIED",
+      "category": "check",
+      "name": "Error"
+    }
+  },
+  "nativeAdmission": false,
+  "scientificAdmission": false,
+  "taskAcceptance": false
+}

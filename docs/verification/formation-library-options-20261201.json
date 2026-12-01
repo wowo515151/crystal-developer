@@ -1,0 +1,148 @@
+{
+  "schema": 1,
+  "draftStatus": "owner-verified",
+  "observedAt": "2026-12-01T21:09:06.447238+00:00",
+  "scope": "Synthetic API/tree option/serialization observations only. Exact nested five-field run identity verified without rerunning the test. No real source labels, scientific accuracy, browser equivalence, or model admission. Exact array-retention checks are not a comprehensive privacy proof.",
+  "collector": {
+    "runId": 46744997703,
+    "sourceCommit": "bcd6c57fe0879568bcf2f62cb240ad36632700f2",
+    "workflow": "formation-option-contract.yml",
+    "conclusion": "success",
+    "artifactId": 15538254235,
+    "archiveSHA256": "38b350dc43f26e33aa91c6b8b22b5d4436456055df0ae4dd4cf172a1d2d08111",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "formation-option-contract/report.json": {
+        "state": "passed",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": null,
+        "checks": null
+      },
+      "model-library-probe/report.json": {
+        "state": "hosted-library-callback-complete-pending-review",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": null,
+        "checks": null
+      }
+    },
+    "declaredHashVerification": {
+      "reports": {
+        "formation-option-contract/report.json": {
+          "sourceCommit": "bcd6c57fe0879568bcf2f62cb240ad36632700f2",
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "unverified-absent"
+          },
+          "declaredEntries": 6,
+          "uniquePaths": 6,
+          "trackedPaths": 6,
+          "generatedBindings": [],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        },
+        "model-library-probe/report.json": {
+          "sourceCommit": "bcd6c57fe0879568bcf2f62cb240ad36632700f2",
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "verified-declared-hashes"
+          },
+          "declaredEntries": 13,
+          "uniquePaths": 13,
+          "trackedPaths": 13,
+          "generatedBindings": [],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        }
+      },
+      "batch": {
+        "sourceCommit": "bcd6c57fe0879568bcf2f62cb240ad36632700f2",
+        "uniqueGitPathLookups": 19,
+        "cachedGitPathLookups": 0
+      }
+    }
+  },
+  "observations": {
+    "schema": 1,
+    "kind": "synthetic-formation-tree-option-contract",
+    "state": "passed",
+    "data": "invented-only",
+    "featureCount": 26,
+    "rows": 32,
+    "options": {
+      "seed": 3,
+      "maxFeatures": 26,
+      "replacement": false,
+      "nEstimators": [
+        64,
+        128
+      ],
+      "treeOptions": {
+        "maxDepth": [
+          4,
+          8
+        ],
+        "minNumSamples": 2
+      }
+    },
+    "identity": {
+      "sourceRepository": "wowo515151/crystal-developer",
+      "sourceCommit": "bcd6c57fe0879568bcf2f62cb240ad36632700f2",
+      "sourceRef": "refs/heads/main",
+      "workflowRunId": "46744997703",
+      "workflowRunAttempt": "1"
+    },
+    "sourceHashes": {
+      "library-pipeline/formation-policy.json": "84777e074579fd18cf2e0f68c3fb3abc70c056bc7f7923e317f7c1a1a99a9402",
+      "library-pipeline/formation-training.mjs": "85cd72aa2f2c30f73428ee2e67457f26f287952dce20945abc101087deda45c8",
+      "tests/library-models/formation-option-contract.mjs": "37b3aaed0bc2dad5512b7035fcf789f21a50e5b29f13dd2282965d683f1379d5",
+      "tests/library-models/formation-mock.test.mjs": "f694a4c506a8708cd399ccb8586892b1a4c787151ee8d4968792fa00fc72dc25",
+      ".github/workflows/formation-option-contract.yml": "f6321a846793bb278e744b709bc699380167fd11692a25d2729a04da7e6da61b",
+      "docs/n-chalcogen-formation-library.md": "13ab7448e057736d8c600b1277db155a403a78921be7824d99902902609ceb95"
+    },
+    "linearSerialization": {
+      "bytes": 463,
+      "exactTrainingFeatureMatrixRetained": false,
+      "exactTrainingTargetMatrixRetained": false
+    },
+    "serialization": [
+      {
+        "maxDepth": 4,
+        "nEstimators": 64,
+        "observedMaxTreeDepth": 4,
+        "bytes": 136523,
+        "exactTrainingFeatureMatrixRetained": false,
+        "exactTrainingTargetVectorRetained": false
+      },
+      {
+        "maxDepth": 8,
+        "nEstimators": 64,
+        "observedMaxTreeDepth": 8,
+        "bytes": 230727,
+        "exactTrainingFeatureMatrixRetained": false,
+        "exactTrainingTargetVectorRetained": false
+      },
+      {
+        "maxDepth": 4,
+        "nEstimators": 128,
+        "observedMaxTreeDepth": 4,
+        "bytes": 269753,
+        "exactTrainingFeatureMatrixRetained": false,
+        "exactTrainingTargetVectorRetained": false
+      },
+      {
+        "maxDepth": 8,
+        "nEstimators": 128,
+        "observedMaxTreeDepth": 8,
+        "bytes": 457969,
+        "exactTrainingFeatureMatrixRetained": false,
+        "exactTrainingTargetVectorRetained": false
+      }
+    ],
+    "limitations": [
+      "Synthetic software API check only; no real target values, training, accuracy, qualification or admission."
+    ]
+  },
+  "nativeAdmission": false,
+  "scientificAdmission": false,
+  "taskAcceptance": false
+}

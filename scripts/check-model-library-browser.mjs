@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assertHostedEnvironment } from './acquisition.mjs';
@@ -137,18 +136,6 @@ function browserTargetsMet(browser) {
     browser.worker.state === 'passed';
 }
 
-async function installRemainingBrowsers(report, saveReport) {
-  const started = Date.now();
-  const result = spawnSync(process.execPath, ['node_modules/playwright/cli.js', 'install', '--with-deps', 'firefox', 'webkit'], {
-    encoding: 'utf8', timeout: 600_000, maxBuffer: 64 * 1024, windowsHide: true,
-    env: { ...process.env, PLAYWRIGHT_DOWNLOAD_CONNECTION_TIMEOUT: '30000' }
-  });
-  report.additionalBrowserProvision = { browsers: ['firefox', 'webkit'], exitCode: result.status, elapsedMs: Date.now() - started };
-  saveReport();
-  assert.equal(result.error, undefined, 'BROWSER_PROVISION_FAILED');
-  assert.equal(result.status, 0, 'BROWSER_PROVISION_FAILED');
-}
-
 async function executeBrowserChecks({ dependencyDirectory, lockSHA256, inventory }, report) {
   assert.ok(path.isAbsolute(dependencyDirectory), 'INSTALL_HELPER_UNAVAILABLE');
   const runnerTemp = path.resolve(process.env.RUNNER_TEMP ?? '');
@@ -171,12 +158,11 @@ async function executeBrowserChecks({ dependencyDirectory, lockSHA256, inventory
     throw safeError;
   }
 
-  setStage(report, 'hosted-chromium-provision-and-fixture-bootstrap');
+  setStage(report, 'three-browser-provision-and-fixture-bootstrap');
   await withHostedBrowser({
-    dist: distPath, port, report, save: () => save(report), existingArtifact: true, secureFixture: true, metadataOnlyErrors: true
+    dist: distPath, port, report, save: () => save(report), existingArtifact: true, secureFixture: true, metadataOnlyErrors: true,
+    browserEngines: [...targets.browsersRequired], browserProvisionTimeoutMs: 900_000
   }, async ({ browser: chromiumBrowser, context: chromiumContext, url }) => {
-    setStage(report, 'firefox-webkit-provision');
-    await installRemainingBrowsers(report, () => save(report));
     const { chromium, firefox, webkit } = await import('@playwright/test');
     const engines = [
       { name: 'chromium', type: chromium, browser: chromiumBrowser, context: chromiumContext, owned: false },
@@ -223,10 +209,15 @@ async function executeBrowserChecks({ dependencyDirectory, lockSHA256, inventory
           const value = window.__modelLibraryBrowserResult;
           let postWorkerPageMemoryBytes = null;
           if (typeof performance.measureUserAgentSpecificMemory === 'function') {
+            let memoryTimeout;
             try {
-              const measurement = await performance.measureUserAgentSpecificMemory();
+              const measurement = await Promise.race([
+                performance.measureUserAgentSpecificMemory(),
+                new Promise(resolve => { memoryTimeout = setTimeout(() => resolve(null), 2_000); })
+              ]);
               if (Number.isFinite(measurement?.bytes) && measurement.bytes >= 0) postWorkerPageMemoryBytes = measurement.bytes;
             } catch { /* memory measurement is optional and browser-dependent */ }
+            finally { if (memoryTimeout !== undefined) clearTimeout(memoryTimeout); }
           }
           return { ...value, postWorkerPageMemoryBytes };
         });

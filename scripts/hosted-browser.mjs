@@ -36,18 +36,34 @@ export function staticInventory(directory, prefix = '') {
 }
 /** Call only after the caller's strict type checks; never provisions browsers on the workstation. */
 export async function withHostedBrowser({ configFile, dist, port, report, save, existingArtifact = false, metadataOnlyErrors = false,
-  secureFixture = false }, action) {
+  secureFixture = false, browserEngines = ['chromium'], browserProvisionTimeoutMs = 600000 }, action) {
   assertHostedEnvironment(); assertNoRootExtensions(process.cwd());
   assertSecureFixtureOptions({ secureFixture, metadataOnlyErrors });
   const directory = path.resolve(dist), origin = (secureFixture ? 'https' : 'http') + '://127.0.0.1:' + port;
   if (!existingArtifact) { const { build } = await import('vite'); await build({ configFile: path.resolve(configFile) }); }
   report.artifactMode = existingArtifact ? 'existing-dist-without-rebuild' : 'fixture-build';
   report.assets = staticInventory(directory); save();
+  const allowedEngines = new Set(['chromium', 'firefox', 'webkit']);
+  assert.ok(Array.isArray(browserEngines) && browserEngines.length > 0 && browserEngines.length <= allowedEngines.size &&
+    browserEngines.includes('chromium') && browserEngines.every(engine => allowedEngines.has(engine)) &&
+    new Set(browserEngines).size === browserEngines.length);
+  assert.ok(Number.isInteger(browserProvisionTimeoutMs) && browserProvisionTimeoutMs > 0 && browserProvisionTimeoutMs <= 900000);
   const started = Date.now();
-  const provision = spawnSync(process.execPath, ['node_modules/playwright/cli.js', 'install', '--with-deps', 'chromium'],
-    { stdio: 'inherit', timeout: 600000 });
-  report.browserProvision = { exitCode: provision.status, elapsedMs: Date.now() - started }; save();
-  assert.equal(provision.status, 0, 'hosted browser provisioning');
+  const provision = spawnSync(process.execPath, ['node_modules/playwright/cli.js', 'install', '--with-deps', ...browserEngines],
+    { encoding: 'buffer', maxBuffer: 8 * 1024 * 1024, timeout: browserProvisionTimeoutMs, windowsHide: true });
+  const outputMetadata = value => {
+    const bytes = Buffer.isBuffer(value) ? value : Buffer.from(value ?? '');
+    return { byteCount: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') };
+  };
+  const signalNames = new Set(['SIGABRT', 'SIGALRM', 'SIGBUS', 'SIGCHLD', 'SIGCONT', 'SIGFPE', 'SIGHUP', 'SIGILL', 'SIGINT',
+    'SIGIO', 'SIGKILL', 'SIGPIPE', 'SIGQUIT', 'SIGSEGV', 'SIGSTOP', 'SIGTERM', 'SIGTRAP', 'SIGTSTP', 'SIGTTIN', 'SIGTTOU', 'SIGUSR1', 'SIGUSR2']);
+  report.browserProvision = { stage: 'browser-provision', browsers: [...browserEngines], timeoutMs: browserProvisionTimeoutMs,
+    exitCode: provision.status, signal: signalNames.has(provision.signal) ? provision.signal : null,
+    errorCode: typeof provision.error?.code === 'string' && /^[A-Z][A-Z0-9_]{0,63}$/.test(provision.error.code) ? provision.error.code : null,
+    elapsedMs: Date.now() - started, stdout: outputMetadata(provision.stdout), stderr: outputMetadata(provision.stderr) };
+  save();
+  // Multi-engine checks retain successful Chromium evidence when a later browser download fails.
+  if (browserEngines.length === 1) assert.equal(provision.status, 0, 'hosted browser provisioning');
   const handleRequest = (request, response) => {
     try {
       const url = new URL(request.url, origin); if (!url.pathname.startsWith(base)) { response.writeHead(404); response.end(); return; }
@@ -89,6 +105,7 @@ export async function withHostedBrowser({ configFile, dist, port, report, save, 
     assert.deepEqual(report.externalRequests, []); assert.deepEqual(report.requestFailures, []);
     assert.ok(report.responses.every(response => response.status < 400), 'unexpected HTTP error');
     assert.deepEqual(staticInventory(directory), report.assets, 'browser checks changed the tested static artifact');
+    assert.equal(provision.status, 0, 'hosted browser provisioning');
     save();
   } catch (error) { operationFailed = true; throw error; }
   finally {
