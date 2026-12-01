@@ -5,6 +5,7 @@ import { modelData, tableData, type AdmittedModel, type AdmittedTable } from './
 import { bounded, canonical, clone, conditions, contextKeys, digest, finite, freeze, identifier, obj, reject, STATIC_TREATMENT, txt, type Condition, type ContextKey } from './manifest.ts';
 import { nativeRbfFormat } from './native-rbf.ts';
 import { rbfLimits } from './rbf.ts';
+import { compositionDescriptorNames, compositionDescriptorValues, prepareCompositionDescriptors, type CompositionDescriptorProfile } from './composition-descriptors.ts';
 export interface Abstention { readonly status: 'abstained'; readonly reasons: readonly string[] }
 export interface NativeFeatures { readonly status: 'prepared'; readonly modelSHA256: string; readonly inputSHA256: string; readonly vectorSHA256: string; readonly contextSHA256: string; readonly warnings: readonly string[]; readonly geometry: 'not_used' | 'hypothetical_unrelaxed'; readonly subject: { readonly kind: 'composition' | 'structure'; readonly id: string }; readonly conditions: Readonly<Partial<Record<Condition, number>>>; readonly context: Readonly<Partial<Record<ContextKey, string>>> }
 interface FeatureData { readonly model: AdmittedModel; readonly values: readonly number[] }
@@ -12,11 +13,12 @@ const issued = new WeakMap<object, FeatureData>();
 export function featuresData(model: AdmittedModel, token: NativeFeatures): FeatureData { const data = token && issued.get(token); if (!data || data.model !== model) reject('native.features', 'MODEL_NOT_ADMITTED'); return data; }
 export function abstain(...reasons: string[]): Abstention { return freeze({ status: 'abstained', reasons }); }
 /** Novel hypothetical inputs only. No caller-supplied relaxed/experimental status is accepted.
- * Atomic descriptors are supplied by exact approved tables; none are invented or fetched here.
+ * Atomic descriptors use exact approved tables or the fixed native composition profile;
+ * none are invented or fetched here. Profiles are native capabilities, never wire flags.
  * Scaling uses training-only frozen statistics; verification references: scikit-learn common_pitfalls,
  * https://scikit-learn.org/stable/modules/generated/sklearn.preprocessing.StandardScaler.html
  */
-export async function prepareHypotheticalFeatures(model: AdmittedModel, raw: unknown, services: { contracts: CompositionContracts & StructureContracts; arithmetic: RationalArithmetic }, table?: AdmittedTable): Promise<NativeFeatures | Abstention> {
+export async function prepareHypotheticalFeatures(model: AdmittedModel, raw: unknown, services: { contracts: CompositionContracts & StructureContracts; arithmetic: RationalArithmetic; compositionDescriptorProfile?: CompositionDescriptorProfile }, table?: AdmittedTable): Promise<NativeFeatures | Abstention> {
   bounded(raw, 524288); const captured = clone(raw), data = obj(captured, ['composition', 'phase', 'structure', 'prototypeId', 'conditions', 'context'], ['phase', 'structure', 'prototypeId']), native = modelData(model), manifest = native.manifest;
   const composition = normalizeComposition(data.composition, services.contracts, services.arithmetic), numeric = obj(data.conditions, conditions, conditions), context = obj(data.context, contextKeys, contextKeys);
   for (const [key, value] of Object.entries(numeric)) { finite(value); if (key !== 'biasV' && value < 0) reject('condition.physicalRange'); }
@@ -34,7 +36,11 @@ export async function prepareHypotheticalFeatures(model: AdmittedModel, raw: unk
     if (constraints.requiredElements.some(element => !composition.elements.some(item => item.element === element))) return abstain('COMPOSITION_REQUIRED_ELEMENT_MISSING');
     if (composition.elements.length < constraints.minimumElements || composition.elements.length > constraints.maximumElements) return abstain('COMPOSITION_CARDINALITY_OUT_OF_DOMAIN');
   }
-  let total = services.arithmetic.signed('0'); for (const item of composition.elements) total = services.arithmetic.add(total, services.arithmetic.positive(item.amount));
+  const usesTableFeatures = manifest.features.specs.some(spec => ['element_mean', 'element_min', 'element_max'].includes(spec.kind));
+  // The verified composition profile owns its bounded exact ratio projection. Do
+  // not first sum it through the narrower table/structure rational accumulator.
+  const needsTotal = manifest.features.compositionProfileSHA256 === undefined || usesTableFeatures || data.structure !== undefined || data.phase !== undefined || manifest.domain.subject === 'structure';
+  let total = services.arithmetic.signed('0'); if (needsTotal) for (const item of composition.elements) total = services.arithmetic.add(total, services.arithmetic.positive(item.amount));
   if (data.prototypeId !== undefined) identifier(data.prototypeId);
   if (manifest.domain.prototypeIds.length && (typeof data.prototypeId !== 'string' || !manifest.domain.prototypeIds.includes(data.prototypeId))) return abstain('PROTOTYPE_OUT_OF_DOMAIN');
   for (const [key, bound] of Object.entries(manifest.domain.conditionBounds)) { const value = numeric[key]; if (typeof value !== 'number') return abstain('CONDITION_MISSING'); if (value < bound!.min || value > bound!.max) return abstain('CONDITION_OUT_OF_DOMAIN'); }
@@ -64,12 +70,24 @@ export async function prepareHypotheticalFeatures(model: AdmittedModel, raw: unk
   // A matching caller label is not a verified prototype classification. V1 has no classifier binding.
   if (manifest.domain.prototypeIds.length) return abstain('PROTOTYPE_CLASSIFICATION_REQUIRED');
   const descriptors = tableData(model, table);
-  const fractions = composition.elements.map(item => { const parts = services.arithmetic.text(services.arithmetic.div(services.arithmetic.positive(item.amount), total)).split('/'); return Number(parts[0]) / Number(parts[1] ?? '1'); });
+  let compositionValues: readonly number[] | undefined;
+  if (manifest.features.compositionProfileSHA256 !== undefined) {
+    // Both closed labels declare exact atom counts. The second is the existing
+    // native ordered-site generator's basis; retain its original input/history.
+    if (!['atom-count-ratio', 'fully expanded ordered cell site counts'].includes(composition.basis)) return abstain('COMPOSITION_DESCRIPTOR_BASIS_UNSUPPORTED');
+    const profile = services.compositionDescriptorProfile; if (!profile) return abstain('COMPOSITION_DESCRIPTOR_PROFILE_REQUIRED');
+    // Full Composition/provenance and exact amounts were validated/normalized above.
+    // Pass only its closed ratio projection to the unchanged verified descriptor implementation.
+    compositionValues = compositionDescriptorValues(profile, prepareCompositionDescriptors(profile, { basis: 'atom-count-ratio', basisStatus: composition.basisStatus, elements: composition.elements }));
+    if (profile.sha256 !== manifest.features.compositionProfileSHA256) reject('native.compositionDescriptorProfile', 'MODEL_NOT_ADMITTED');
+  }
+  const fractions = usesTableFeatures ? composition.elements.map(item => { const parts = services.arithmetic.text(services.arithmetic.div(services.arithmetic.positive(item.amount), total)).split('/'); return Number(parts[0]) / Number(parts[1] ?? '1'); }) : [];
   const values: number[] = [];
   for (const [index, spec] of manifest.features.specs.entries()) {
     let value: number;
     if (spec.kind === 'condition') { const condition = numeric[spec.field]; if (typeof condition !== 'number') return abstain('FEATURE_MISSING'); value = condition; }
     else if (spec.kind === 'cell_volume') { if (volume === undefined) return abstain('FEATURE_MISSING'); value = volume; }
+    else if (spec.kind === 'composition_descriptor') { if (!compositionValues) return abstain('COMPOSITION_DESCRIPTOR_PROFILE_REQUIRED'); value = compositionValues[compositionDescriptorNames.indexOf(spec.field)]; }
     else {
       if (!descriptors) return abstain('FEATURE_TABLE_MISSING'); const field = descriptors.fields.findIndex(field => field.id === spec.field && field.unit === spec.unit); if (field < 0) return abstain('FEATURE_UNIT_OR_FIELD_MISSING');
       const entries: number[] = []; for (const item of composition.elements) { const row = descriptors.elements.find(row => row.element === item.element); if (!row) return abstain('FEATURE_ELEMENT_MISSING'); entries.push(row.values[field]); }

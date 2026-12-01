@@ -1,5 +1,6 @@
 import { inspectJson } from '../../contracts/src/json.ts';
 import { canonical, freeze, parseJSON } from '../../imports/src/json.ts';
+import { compositionDescriptorNames, compositionDescriptorProfileSHA256 } from './composition-descriptors.ts';
 export { canonical, freeze };
 export const modelLimits = Object.freeze({ manifestBytes: 131072, coefficientBytes: 2097152, tableBytes: 131072, features: 128, outputs: 8, batch: 16, work: 1000000, elements: 118, tableFields: 32 });
 export class ModelError extends Error {
@@ -44,8 +45,8 @@ export const contextKeys = ['form', 'direction', 'tensorConvention', 'carrierTyp
 export type ContextKey = typeof contextKeys[number];
 export interface Interval { min: number; max: number }
 export function interval(value: unknown): asserts value is Interval { const data = obj(value, ['min', 'max']); finite(data.min); finite(data.max); if (data.min > data.max) reject('interval'); }
-export type Feature = { id: string; kind: 'element_mean' | 'element_min' | 'element_max'; field: string; unit: string } | { id: string; kind: 'condition'; field: Condition; unit: string } | { id: string; kind: 'cell_volume'; unit: 'angstrom^3' };
-export interface Features { id: string; version: string; sha256: string; tableSHA256: string | null; specs: Feature[]; means: number[]; scales: number[]; missing: 'abstain' }
+export type Feature = { id: string; kind: 'element_mean' | 'element_min' | 'element_max'; field: string; unit: string } | { id: string; kind: 'condition'; field: Condition; unit: string } | { id: string; kind: 'cell_volume'; unit: 'angstrom^3' } | { id: string; kind: 'composition_descriptor'; field: string; unit: '1' };
+export interface Features { id: string; version: string; sha256: string; tableSHA256: string | null; compositionProfileSHA256?: string; specs: Feature[]; means: number[]; scales: number[]; missing: 'abstain' }
 export interface ModelOutput { id: string; metric: Metric; unit: string; target: string; methodId: string; methodVersion: string; bounds: Interval; uncertainty: { kind: 'unknown'; reasons: string[] } | { kind: 'empirical-interval'; minus: number; plus: number; calibrationSHA256: string; coverage: number; scope: 'held-out-marginal' } }
 export interface CompositionConstraints { requiredElements: string[]; minimumElements: number; maximumElements: number }
 export interface ModelManifest {
@@ -96,11 +97,16 @@ export function parseManifest(raw: unknown): Readonly<AnyModelManifest> {
   bounded(raw, modelLimits.manifestBytes); const data = obj(raw, ['schemaVersion', 'id', 'version', 'format', 'purpose', 'coefficients', 'features', 'domain', 'outputs', 'training', 'rights', 'validationReceiptSHA256', 'maxBatch', 'maxWork']);
   if ((data.schemaVersion !== 1 && data.schemaVersion !== 2) || !['affine-f64-v1', 'rbf-landmark-native-f64-v1'].includes(data.format as string)) reject('schemaVersion.format', 'UNSUPPORTED_MODEL'); identifier(data.id); txt(data.version, 'version'); member(data.purpose, ['synthetic-fixture', 'candidate-prediction'], 'purpose');
   const coefficients = obj(data.coefficients, ['sha256', 'bytes']); digest(coefficients.sha256); integer(coefficients.bytes, 1, modelLimits.coefficientBytes);
-  const features = obj(data.features, ['id', 'version', 'sha256', 'tableSHA256', 'specs', 'means', 'scales', 'missing']); identifier(features.id); txt(features.version, 'feature.version'); digest(features.sha256); if (features.tableSHA256 !== null) digest(features.tableSHA256); if (features.missing !== 'abstain') reject('features.missing', 'UNSUPPORTED_MODEL');
+  const features = obj(data.features, ['id', 'version', 'sha256', 'tableSHA256', 'compositionProfileSHA256', 'specs', 'means', 'scales', 'missing'], ['compositionProfileSHA256']); identifier(features.id); txt(features.version, 'feature.version'); digest(features.sha256); if (features.tableSHA256 !== null) digest(features.tableSHA256); if (features.missing !== 'abstain') reject('features.missing', 'UNSUPPORTED_MODEL');
   arr(features.specs, 1, modelLimits.features); const ids = new Set<string>();
-  for (const raw of features.specs) { const f = obj(raw, ['id', 'kind', 'field', 'unit'], ['field']); identifier(f.id); if (ids.has(f.id)) reject('feature.id'); ids.add(f.id); txt(f.unit, 'feature.unit', 64); member(f.kind, ['element_mean', 'element_min', 'element_max', 'condition', 'cell_volume'], 'feature.kind');
-    if (f.kind === 'cell_volume') { if (f.field !== undefined || f.unit !== 'angstrom^3') reject('feature.cellVolume'); } else { txt(f.field, 'feature.field'); if (f.kind === 'condition') member(f.field, conditions, 'feature.condition'); else if (features.tableSHA256 === null) reject('feature.table'); }
+  for (const raw of features.specs) { const f = obj(raw, ['id', 'kind', 'field', 'unit'], ['field']); identifier(f.id); if (ids.has(f.id)) reject('feature.id'); ids.add(f.id); txt(f.unit, 'feature.unit', 64); member(f.kind, ['element_mean', 'element_min', 'element_max', 'condition', 'cell_volume', 'composition_descriptor'], 'feature.kind');
+    if (f.kind === 'cell_volume') { if (f.field !== undefined || f.unit !== 'angstrom^3') reject('feature.cellVolume'); } else { txt(f.field, 'feature.field'); if (f.kind === 'condition') member(f.field, conditions, 'feature.condition'); else if (f.kind === 'composition_descriptor') { member(f.field, compositionDescriptorNames, 'feature.compositionDescriptor'); if (f.unit !== '1') reject('feature.compositionDescriptorUnit'); } else if (features.tableSHA256 === null) reject('feature.table'); }
   }
+  const compositionSpecs = (features.specs as Feature[]).filter(spec => spec.kind === 'composition_descriptor');
+  if (compositionSpecs.length) {
+    if (features.compositionProfileSHA256 !== compositionDescriptorProfileSHA256
+        || canonical(compositionSpecs.map(spec => 'field' in spec ? spec.field : undefined)) !== canonical(compositionDescriptorNames)) reject('features.compositionDescriptorProfileOrder');
+  } else if (Object.hasOwn(features, 'compositionProfileSHA256')) reject('features.unusedCompositionProfile');
   for (const name of ['means', 'scales'] as const) { arr(features[name], features.specs.length, features.specs.length); for (const value of features[name]) { finite(value); if (name === 'scales' && value <= 0) reject('features.scale'); } }
   const domain = obj(data.domain, ['elements', 'compositionConstraints', 'prototypeIds', 'subject', 'geometry', 'conditionBounds', 'context', 'featureBounds', 'limitation'], ['compositionConstraints']); uniqueTexts(domain.elements, 118); if (!(domain.elements as string[]).length || (domain.elements as string[]).some(e => !/^[A-Z][a-z]?$/.test(e))) reject('domain.elements'); uniqueTexts(domain.prototypeIds, 64); member(domain.subject, ['composition', 'structure'], 'domain.subject'); uniqueTexts(domain.geometry, 5); if (!(domain.geometry as string[]).length) reject('domain.geometry'); for (const g of domain.geometry as string[]) member(g, ['not_used', 'hypothetical_unrelaxed', 'model_relaxed', 'dft_relaxed', 'experimental'], 'domain.geometry'); txt(domain.limitation, 'domain.limitation', 2048);
   if (Object.hasOwn(domain, 'compositionConstraints')) {

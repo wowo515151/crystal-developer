@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "scope": "synthetic-native-composition-descriptor-feature-equivalence-only",
+  "profileSHA256": "5b37c74191d13227f4d77346dc6cf23710447000af9966738cdfe3df36d70bf7",
+  "featureNames": ["count-elements", "stoich-L2", "stoich-L3", "stoich-L5", "stoich-L7", "stoich-L10", "entropy-natural", "mean-Z", "sd-Z", "min-Z", "max-Z", "range-Z", "oxygen-fraction"],
+  "unit": "1",
+  "acceptedAtomicCountBases": ["atom-count-ratio", "fully expanded ordered cell site counts"],
+  "profileToleranceRule": "abs(actual-expected) <= 2e-13*max(1,abs(expected))",
+  "profileTolerance": 2e-13,
+  "nativeSameImplementationValuesAndHashes": "exact",
+  "modelNormalization": "one frozen (raw-mean)/scale application after unchanged native descriptor computation",
+  "requirements": ["existing-accepted-Python-native-nine-fixtures", "actual-generated-validator-and-RationalArithmetic", "actual-ProposalAuthority-generated-composition-phase-and-structure", "proportional-exact-rational-invariance", "malformed-and-unresolved-rejection-or-abstention", "conditions-context-and-support-abstention", "closed-profile-order-unit-and-original-owner-pins", "legacy110-and-native-RBF13-preserved"],
+  "retuning": "no-outcome-dependent-change"
+}

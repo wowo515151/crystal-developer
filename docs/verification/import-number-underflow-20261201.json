@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "draftStatus": "owner-verified",
+  "observedAt": "2026-12-01T18:20:50Z",
+  "state": "succeeded",
+  "scope": "Existing import regressions and JSON numeric parsing; imported sources remain quarantined and unreviewed.",
+  "collector": {
+    "runId": 46713323330,
+    "sourceCommit": "434cb1525c7259743bd6619e7969875ecee31f16",
+    "workflow": "imports.yml",
+    "conclusion": "success",
+    "artifactId": 15522119258,
+    "archiveSHA256": "d03800223b7117046f2ac0334a40127e7509f36ecd6cb48f2cf48e27b4a6b20d"
+  },
+  "hashVerification": {
+    "sourceHashes": {
+      "declared": 9,
+      "matched": 9,
+      "mismatched": 0,
+      "mismatches": []
+    },
+    "dependencyHashes": null
+  },
+  "sourceHashes": {
+    "packages/imports/src/types.ts": "1062d64a981073f7befdcbd95fe55d6dcfb28bc87921f6e61371bda75f28f643",
+    "packages/imports/src/json.ts": "3b88f9b540f4b054fa28e20d6e430178feed43437f0e9bb998821be9d866c05e",
+    "packages/imports/src/services.ts": "2d431a365b5e5904f1ad0ce1c5a3e6a2e8ef2bcb780a6e3edd78c1f7f18f3bf0",
+    "packages/imports/src/hypothesis.ts": "863e62602292315e89be94c259c51380c3d2841c0924792b2b72e9f23539b537",
+    "packages/imports/src/experiment.ts": "6cfda7876e81bb712f179b0bbc89bbadf4777298c331aa6b076c22e39ac509b1",
+    "packages/imports/src/ledger.ts": "a340c59019f2e837da66bb7800df04dc6da99c77f134ccba7cac36b3a50be8b2",
+    "tests/imports/fixtures.ts": "b64c8982d0937e633266f8457a0e242d24eb8f37e60b26412bbe6b6e2966bc7a",
+    "tests/imports/cases.ts": "4d87bcf32204fef7f1182a47b21fcd65bc365cb53cfa663aa622f7d7479fd603",
+    "scripts/check-imports.mjs": "5f60887b7708f7d6226a854f61d360393e4502a8dd2782242b2f1fe9499ee2b5"
+  },
+  "dependencyHashes": null,
+  "observed": {
+    "workflowRunId": "46713323330",
+    "checks": {
+      "count": 26,
+      "states": {
+        "passed": 26
+      }
+    },
+    "typeDiagnosticCount": 0,
+    "typeDiagnostics": [],
+    "caseCount": 26,
+    "independentOracle": null,
+    "generatedArtifacts": null,
+    "numericUnderflowHandling": {
+      "rejectedRawSpellings": [
+        "1e-999",
+        "-1e-999"
+      ],
+      "legitimateZeroPreserved": true,
+      "representableSubnormalsPreserved": true,
+      "arbitraryNumericTokenEvaluation": false
+    },
+    "typeDiagnosticCountSource": "Derived from the recorded empty typeDiagnostics array; no count field is supplied by this report."
+  },
+  "limitations": [
+    "Actual generated/native structure/property/reaction/process/scenario/project/artifact validators with pinned hosted arithmetic; no imported schema compilation, code execution or remote fetch.",
+    "Synthetic data-only saved-run fixture reconstructs the production resolver API; it does not claim actual experimental validation or VM execution.",
+    "Every imported source remains user_input/unreviewed/quarantined; no planner/native eligibility or model update is issued.",
+    "No UI, SDK, public protocol or CIF normalization activation. Experimental evidence never replaces prior predictions.",
+    "Reports contain names/codes/positions/counts/hashes only; no source, emitted code, note/attachment body or scientific file payload."
+  ],
+  "ownerVerifiedAt": "2026-12-01T18:26:06.914042+00:00",
+  "ownerSourceHashCount": 9
+}

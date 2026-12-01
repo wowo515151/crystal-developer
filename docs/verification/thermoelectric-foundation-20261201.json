@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "draftStatus": "owner-verified",
+  "observedAt": "2026-12-01T18:20:50Z",
+  "state": "succeeded-software-foundation",
+  "scope": "Synthetic nominal thermoelectric arithmetic and native validation only; no real Starrydata, real-material/model admission, or public admission.",
+  "collector": {
+    "runId": 46713286312,
+    "sourceCommit": "434cb1525c7259743bd6619e7969875ecee31f16",
+    "workflow": "thermoelectric.yml",
+    "conclusion": "success",
+    "artifactId": 15523049030,
+    "archiveSHA256": "54d9e473e37bd4aba07f3229fcc34555a4c26e6417b7b566d48c95061c82eb15"
+  },
+  "hashVerification": {
+    "sourceHashes": {
+      "declared": 11,
+      "matched": 11,
+      "mismatched": 0,
+      "mismatches": []
+    },
+    "dependencyHashes": {
+      "declared": 15,
+      "matched": 15,
+      "mismatched": 0,
+      "mismatches": []
+    }
+  },
+  "sourceHashes": {
+    "packages/thermoelectric/src/types.ts": "6b9052bc312bcbba69f8cbf550ac9d680e02b65d4c2ae9fccb7d4109c4914a61",
+    "packages/thermoelectric/src/curves.ts": "af9ca458ac73119556c72b3d63422675837b5e2c6f6f82f5c805571c0dd6a74c",
+    "packages/thermoelectric/src/derive.ts": "edd6f7d7f948a2d583cf39b9dbd13041b2e3607f0a03c6a1281963b65bf09eb0",
+    "tests/thermoelectric/fixtures.ts": "e76f0838e65ec5abe6afe3114e2594ee0c3bc70b2ece28404b885a8b0844c7e6",
+    "tests/thermoelectric/cases.ts": "46047a8e622ffc7424e40f75180ee5df2eabf26e8fe31b82934a283b493548c3",
+    "tests/thermoelectric/oracles.py": "c18ef7501a19c9f28b066d3b5465f4e7b730bfbfffad16e17c395c38caa8bb66",
+    "tests/thermoelectric/oracles.json": "c23f7bec7581f5618b74b5f7883fe9fe0beaabfd2a571f3da60da411d7de05ae",
+    "tests/import-json-number/cases.ts": "9a881bb4f2a3e9f8c12fe0e2522d48d3b1ff356697a2ba9dc1f2a46b5292fc64",
+    "docs/thermoelectric-data.md": "22d5ada5af22ff3ccd1be9c452f7d92bed4ef8ba9d3a521968f517a76a696ebd",
+    "scripts/check-thermoelectric.mjs": "e7ebfaca8a9836ed1496801acc430af845c1ae20984199fad6289d0da60ee14a",
+    ".github/workflows/thermoelectric.yml": "c2a267b3163f8ed17de5ba0a7eb01aaf5200af1d024288b24b646b3240694e97"
+  },
+  "dependencyHashes": {
+    "packages/core/src/properties.ts": "f3d92f9cb7c904dc2030489debdd7270fc6e2c252f1ed37569ea4e403a8b874f",
+    "packages/spectra/src/series.ts": "a1d971364cd31da5fe61dbca19ed8ce1510adca8052944698996954a7934cc84",
+    "packages/spectra/src/constants.ts": "f578bae2a62985c67efd1c16158c8ae1611e763cef9bc94735764c7fd97ba1bd",
+    "packages/imports/src/json.ts": "3b88f9b540f4b054fa28e20d6e430178feed43437f0e9bb998821be9d866c05e",
+    "packages/contracts/src/json.ts": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590",
+    "packages/contracts/generated/manifest.json": "9e26b6578d2473cb41db61338cc135844e66b586d43cdaa58a7d303bebd9f6b1",
+    "scripts/generate-contracts.mjs": "3e296d69e6d84e31fc0868035233e6d6fc94b11edad80c67d0090fd4e964a8c7",
+    "scripts/acquisition.mjs": "0a08b2f9de31a78daa2087eecde14cfca0d20a57d24abd03b61c04f9488f4ed1",
+    "scripts/bootstrap-policy.mjs": "3947f9305a6043efc48e57825fed7e66a0101bf09992a4ebd324df23399d6dff",
+    "scripts/hosted-browser.mjs": "5bf61f6da79d9f3d127322fef1f58140cbd0b4a20eb13d5d087e1ef44b738023",
+    "scripts/workflow-readiness.mjs": "a0e025719db461162ffb498bd13d31c5fa47a78201a0e702af1b3ad0a4874743",
+    "data-pipeline/pipeline.py": "d6771b3e533ed440866d01b61cabf7ae0f6d92760996258df2fd8c4a46cee254",
+    "data-pipeline/normalization.py": "802e912750fa65383406f3b58d97c3aeb3e6c56e8da5faa56b0e59e5c0512491",
+    "data-pipeline/reviewed-pins.json": "6f32fc519835e088958634c3fe57288ee5a65a4441fa0d63eb19d66df90a261d",
+    "package-lock.json": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779"
+  },
+  "observed": {
+    "workflowRunId": "46713286312",
+    "checks": {
+      "count": 33,
+      "states": {
+        "passed": 33
+      }
+    },
+    "typeDiagnosticCount": 0,
+    "typeDiagnostics": [],
+    "importJsonGroups": 10,
+    "thermoelectricGroups": 23,
+    "caseCount": 33,
+    "independentOracle": {
+      "state": "passed",
+      "cases": 4,
+      "precision": 80
+    },
+    "generatedArtifacts": {
+      "packages/contracts/generated/dtos.d.ts": {
+        "sha256": "7c31e709029ed5e0c49f014cbea91434ef4e85859f58bdc7ea1c3b4e648e2e4b",
+        "manifestBound": true
+      }
+    },
+    "generatedArtifactManifestOutputHashChecks": [
+      {
+        "path": "packages/contracts/generated/dtos.d.ts",
+        "reportedSHA256": "7c31e709029ed5e0c49f014cbea91434ef4e85859f58bdc7ea1c3b4e648e2e4b",
+        "manifestOutputSHA256": "7c31e709029ed5e0c49f014cbea91434ef4e85859f58bdc7ea1c3b4e648e2e4b",
+        "match": true,
+        "manifestBound": true
+      }
+    ]
+  },
+  "limitations": [
+    "Synthetic nominal arithmetic and native validation only; no Starrydata or real reference is acquired or scientifically admitted.",
+    "Exact source snapshot paper specimen context and temperature joins only. No interpolation or generic source-family compatibility.",
+    "Known arithmetic is not a measured or eligible PropertyRecord. Native approval pins bind exact data and source association, not physical truth.",
+    "Assumed electronic relaxation and carrier-model context remain conditional. No missing lattice term or electronic-only total is accepted.",
+    "Input uncertainty is preserved but not propagated without a correlation model. Experimental/device efficiency and candidate-model coverage remain unsupported.",
+    "Finite scalar synchronous work is not Worker CPU isolation. Public SDK, schemas, R1 deriveZT and model availability are unchanged.",
+    "Only fixed metadata, source positions, codes, counts and hashes return; no curve/source/exception bodies."
+  ],
+  "ownerVerifiedAt": "2026-12-01T18:25:44.076392+00:00",
+  "ownerSourceHashCount": 26
+}
