@@ -1,0 +1,39 @@
+name: Compare committed curated structures with pinned Gemmi
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: curated-real-gemmi-reference
+  cancel-in-progress: false
+jobs:
+  compare:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Verify reviewed hosted Python binary and image before installing
+        run: /usr/bin/python3 -I -B data-pipeline/check-curated-gemmi.py --check-environment
+      - name: Install only existing reviewed hash-pinned Gemmi wheel
+        run: |
+          /usr/bin/python3 -I -B -m venv .python-curated-gemmi
+          .python-curated-gemmi/bin/python -I -B data-pipeline/check-curated-gemmi.py --check-environment
+          .python-curated-gemmi/bin/python -I -B -m pip --isolated --disable-pip-version-check install --no-index --no-deps --only-binary=:all: --require-hashes -r data-pipeline/requirements.lock
+      - name: Compare exact committed structures without acquisition or mutation
+        run: .python-curated-gemmi/bin/python -I -B data-pipeline/check-curated-gemmi.py
+      - name: Retain bounded metadata only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: curated-gemmi-evidence
+          path: curated-gemmi-evidence/report.json
+          if-no-files-found: error
+          retention-days: 30
