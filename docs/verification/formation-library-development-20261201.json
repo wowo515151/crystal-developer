@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "state": "owner-verification",
+  "observedAt": "2026-12-01T22:50:57Z",
+  "scope": "hosted development benchmark metadata; no model payload",
+  "collector": {
+    "runId": 46763234183,
+    "sourceCommit": "a7f2a188bd0918bc58f49917eed6e5a2c1eaf9eb",
+    "workflow": "formation-ml.yml",
+    "sourceRef": "refs/heads/main",
+    "attempt": "1",
+    "conclusion": "success",
+    "artifactId": 15545979674,
+    "archiveSHA256": "b4d87cc2acb776df67fc5820ab1262c6d9cf5d2e1245e81298d374b83e9dfbd5",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution."
+  },
+  "declaredHashVerification": {
+    "formationReportEntries": 48,
+    "formationReportMatched": 48,
+    "libraryProbeReportEntries": 13,
+    "libraryProbeReportMatched": 13,
+    "scope": "Declared canonical pins verified; dependency closure is not established."
+  },
+  "observations": {
+    "reportState": "development-benchmark-complete",
+    "qualification": "not-established",
+    "nativeAdmission": false,
+    "scientificAdmission": false,
+    "observedPython": {
+      "version": "3.12.3",
+      "implementation": "cpython",
+      "cacheTag": "cpython-312",
+      "binarySHA256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f",
+      "imageOS": "ubuntu24",
+      "imageVersion": "20261122.23.1"
+    },
+    "selectedCandidate": {
+      "kind": "random-forest",
+      "nEstimators": 64,
+      "maxDepth": 4,
+      "selectionOrdinal": 1,
+      "fitSHA256": "ecaf2d17dad6da8eb82cb168fb192e777b60684e05ef3bf63ad5a57b2a00437e",
+      "selectionPenalizedMAE": 0.4937386806734807,
+      "selectionCorrectPairs": 2651,
+      "selectionEligibleReferencePairs": 3321,
+      "selectionAccuracyIncludingAbstentions": 0.7982535380909365
+    },
+    "calibration": {
+      "composition": {
+        "potentialGroups": 71,
+        "usableGroups": 67,
+        "rank": 62,
+        "halfWidth": 0.9166887582333342,
+        "nominalCoverage": 0.9,
+        "interpretation": "empirical-no-exchangeability-or-distribution-free-guarantee"
+      },
+      "chemistry": {
+        "potentialGroups": 22,
+        "usableGroups": 20,
+        "rank": 19,
+        "halfWidth": 1.2704520851737067,
+        "nominalCoverage": 0.9,
+        "interpretation": "empirical-no-exchangeability-or-distribution-free-guarantee"
+      }
+    },
+    "evaluation": {
+      "potentialCompositions": 67,
+      "sourceRecordObservations": 125,
+      "predicted": 63,
+      "abstained": 4,
+      "mae": 0.39935412969276785,
+      "baselineMAE": 0.4134859845976794,
+      "penalizedMAE": 0.4949150771737967,
+      "predictionAvailability": 0.9402985074626866,
+      "coveredCompositions": 57,
+      "observedCoverage": 0.9047619047619048,
+      "correctRankingPairs": 666,
+      "eligibleReferencePairs": 1064,
+      "scoredEligiblePairs": 972,
+      "accuracyIncludingAbstentions": 0.6259398496240601
+    },
+    "engineeringChecks": {
+      "availability": true,
+      "absoluteMAE": true,
+      "baselineImprovement": false,
+      "intervalWidth": true,
+      "intervalCoverage": true,
+      "rankingPopulation": true,
+      "rankingAccuracy": false,
+      "calibrationAvailability": true,
+      "finiteCalibrationRank": true
+    },
+    "failedCriteria": ["baselineImprovement", "rankingAccuracy"],
+    "depthEightCandidates": [
+      {"nEstimators": 64, "maxDepth": 8, "state": "fit-or-selection-failed", "code": "MODEL_JSON_BOUND"},
+      {"nEstimators": 128, "maxDepth": 8, "state": "fit-or-selection-failed", "code": "MODEL_JSON_BOUND"}
+    ],
+    "preservedPriorFailures": {
+      "formation": "failed-no-retry-retune-or-relabel",
+      "volume": "failed-no-retry-retune-or-relabel",
+      "staticGap": "failed-run46716681625-no-retry-retune-or-relabel"
+    }
+  },
+  "limitations": [
+    "A successful workflow run indicates completion of a development benchmark only; evaluation did not meet baseline-improvement and ranking-accuracy checks.",
+    "No threshold changes, retry, retuning, relabeling, model adoption, native admission, or scientific admission is recorded.",
+    "Depth-eight candidates failed with MODEL_JSON_BOUND. No model body, source data, or fitted coefficients are included in this receipt."
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "state": "hosted-verified12-cases-type0",
+  "run_id": 46763999188,
+  "source_commit": "be92257015b5e2a0fa7c5e452a1064ded0424bfb",
+  "project_check_groups": 32,
+  "staging_cases": 12,
+  "type_diagnostics": 0,
+  "artifact_id": 15547349981,
+  "archive_sha256": "fea58eebd70d2deb07e091fcf8c1b359c2462fc03cf3996d2c24cdb00b63b4e9",
+  "limitations": [
+    "12 built-in synthetic staging cases and strict service DTO compilation.",
+    "31 prior native project groups plus one staging summary group; counts are not 44 independent integration groups.",
+    "Actual Workbench hooks, browser persistence, full replay and scientific qualification not established."
+  ]
+}

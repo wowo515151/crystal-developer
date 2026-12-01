@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "state": "owner-verification",
+  "observedAt": "2026-12-01T22:53:17Z",
+  "scope": "synthetic browser worker diagnostic; metadata only",
+  "collector": {
+    "runId": 46763721271,
+    "sourceCommit": "d3d6eb0e93200016b9d690cb1bd664f6bedc5d4f",
+    "workflow": "model-library-browser.yml",
+    "sourceRef": "refs/heads/main",
+    "attempt": "1",
+    "conclusion": "failure",
+    "artifactId": 15547444425,
+    "archiveSHA256": "8e01a40a3c7aa54d0a6a8e2f1d71c40f613b166dcd4ad58858ac58031f6b028d",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution."
+  },
+  "observations": {
+    "browserReportState": "blocked-or-failed",
+    "failureCode": "BROWSER_CHECK_FAILED",
+    "failureStage": "chromium-compatibility-check",
+    "declaredHashVerification": {
+      "browserReportEntries": 15,
+      "browserReportMatched": 15,
+      "probeReportEntries": 13,
+      "probeReportMatched": 13,
+      "scope": "Declared canonical pins only; dependency closure is not established."
+    },
+    "chromium": {
+      "version": "159.0.8154.6",
+      "state": "failed",
+      "workerImported": true,
+      "workerReadySeen": true,
+      "coldWorkerReadyMs": 31.80000000000291,
+      "coldFirstResultMs": null,
+      "failureStage": "random-forest-train",
+      "errorName": "RangeError",
+      "randomForestConstructed": true,
+      "randomForestTrained": false,
+      "randomForestPredicted": false,
+      "linearConstructed": false,
+      "linearPredicted": false,
+      "randomForestConstructorType": "function",
+      "randomForestTrainType": "function",
+      "randomForestStaticLoadType": "function",
+      "linearConstructorType": "function",
+      "linearStaticLoadType": "function"
+    },
+    "firefox": "not-attempted",
+    "webkit": "not-attempted"
+  },
+  "fixtureComparison": {
+    "priorFirstPartyProbe": {"rows": 8, "features": 3, "randomForestMaxFeatures": 2},
+    "failedBrowserFixture": {"rows": 4, "features": 1, "randomForestMaxFeatures": 1},
+    "interpretation": "The failure occurs during random-forest training on the one-feature browser fixture. Official prose documentation describes train, predict, load, and JSON APIs but gives no maxFeatures or one-feature edge-case semantics; causality is therefore unresolved."
+  },
+  "officialDocumentation": {
+    "url": "https://mljs.github.io/random-forest/",
+    "observed": "Documents training-set and label inputs, prediction, model JSON export and static load; no maxFeatures or single-feature limitation was found."
+  },
+  "followUpProposal": "If the owner requests another bounded fixture revision, keep the established eight-row, three-feature RF probe fixture separate from the fixed one-feature linear-regression contract (expected outputs 2 and 4). Do not change criteria, infer a root cause, or treat this attempt as compatibility evidence.",
+  "limitations": [
+    "No cold result, RF predictions, MLR execution, Firefox/WebKit result, compatibility acceptance, scientific claim, or adoption is established.",
+    "The RangeError cause is unknown; the failed attempt remains unchanged and no retuning or retry is recorded."
+  ]
+}
