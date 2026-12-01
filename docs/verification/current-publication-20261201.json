@@ -1,0 +1,268 @@
+{
+  "schema": 1,
+  "state": "verified-current-publication",
+  "observedAt": "2026-12-01T09:28:53.368951+00:00",
+  "pagesURL": "https://wowo515151.github.io/crystal-developer/",
+  "deploymentId": 8190749368,
+  "receipt": {
+    "runId": 46615732982,
+    "sourceCommit": "bf55fbb29a42fa70b0605be765a6784168a50635",
+    "workflow": "published-verification.yml",
+    "conclusion": "success",
+    "artifactId": 15470951103,
+    "archiveSHA256": "9e965bd61c80866cb7367c9cd4a6944d3dcc3b15b614decf7eb3aec6e5e342f9",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "published-target-evidence/report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": null,
+        "checks": null
+      },
+      "deployed-evidence/report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": null,
+        "checks": [
+          "every published inventory entry fetched and SHA-verified at actual origin",
+          "actual Worker/JS/WASM paths and MIME types",
+          "actual-origin rich/plain/headless tutorial, WebGL, Stop and fresh recovery",
+          "actual help navigation",
+          "observed restrictive meta CSP with actual Worker/WASM execution",
+          "guest lacks host network/DOM/Worker/process globals"
+        ]
+      }
+    }
+  },
+  "target": {
+    "runId": "46610638697",
+    "attempt": "1",
+    "sourceCommit": "15c1b74ce89dc6c2c58c56a437d85c84a261cf0e",
+    "pagesArtifactId": "15468221062",
+    "evidenceArtifactId": 15468785466,
+    "evidenceArchiveSHA256": "5e07f8ca66d241004868d8245794cec11842334febe70704de22f744edd4e215",
+    "pagesArtifactDigest": "sha256:3d8a529adb59c705ad6c6072c28ead2c31b053517dec99d9253ed760db823b91",
+    "source": {
+      "repository": "wowo515151/crystal-developer",
+      "commit": "15c1b74ce89dc6c2c58c56a437d85c84a261cf0e",
+      "ref": "refs/heads/main",
+      "workflowRunId": "46610638697",
+      "workflowRunAttempt": "1",
+      "workflow": "R0 tested static artifact",
+      "workflowRef": "wowo515151/crystal-developer/.github/workflows/r0-release.yml@refs/heads/main"
+    },
+    "releaseId": "r0-15c1b74ce89d-46610638697-1",
+    "releaseSHA256": "0bbcf079fa865f383e77b0ae881dd34ce41305f370b84f6139d3e3d5f0598555",
+    "inventorySHA256": "8eabf41d9de3b37bc39eddf946590d7f72699617be09d6a4ff28be7c61b35ad6",
+    "lockSHA256": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779",
+    "inventoryFiles": 392,
+    "archiveEntries": 15,
+    "python": "3.12.3"
+  },
+  "checks": [
+    "every published inventory entry fetched and SHA-verified at actual origin",
+    "actual Worker/JS/WASM paths and MIME types",
+    "actual-origin rich/plain/headless tutorial, WebGL, Stop and fresh recovery",
+    "actual help navigation",
+    "observed restrictive meta CSP with actual Worker/WASM execution",
+    "guest lacks host network/DOM/Worker/process globals"
+  ],
+  "inventoryFiles": 392,
+  "httpRetries": [
+    {
+      "resource": "schemas/v1/JsonValue.schema.json",
+      "status": 503,
+      "attempt": 1,
+      "delayMs": 1000
+    }
+  ],
+  "modes": {
+    "monaco": {
+      "state": "succeeded",
+      "sourceHash": "fded287a8722855a5b5a237ebe6094a1b67b1db143c7b29b486abce91a8cb621",
+      "sourceRevision": 1,
+      "artifactCount": 4,
+      "artifacts": [
+        {
+          "id": "80aba56b-eaa8-4432-bf41-c4ca65a66534",
+          "hash": "d9022b5273f51d8b418904c4eb0c0832d13b9a08eaa8f83ff16f2da35ecef0a9",
+          "kind": "structure",
+          "status": "complete",
+          "bytes": 832,
+          "sourceHash": "fded287a8722855a5b5a237ebe6094a1b67b1db143c7b29b486abce91a8cb621"
+        },
+        {
+          "id": "ecec7648-bc0e-4174-b40a-41d07a7fc9c0",
+          "hash": "7c46fa26a46213062d9880ef9d75434af27fa45e96c8b8c46fcb30fc3db3252c",
+          "kind": "view",
+          "status": "complete",
+          "bytes": 295,
+          "sourceHash": "fded287a8722855a5b5a237ebe6094a1b67b1db143c7b29b486abce91a8cb621"
+        },
+        {
+          "id": "ffb3cd81-6494-464e-b16c-12468817645f",
+          "hash": "b050fee25871b71c0ff1f0a20d936dd366064914a67ffb80bf06673ea162d0fc",
+          "kind": "view",
+          "status": "complete",
+          "bytes": 944,
+          "sourceHash": "fded287a8722855a5b5a237ebe6094a1b67b1db143c7b29b486abce91a8cb621"
+        },
+        {
+          "id": "e79d6207-32d2-429b-9f37-30d7e82cd45b",
+          "hash": "197f8345d71741d03d2e33da2e545899107035ab2c98625f91832911e1b64109",
+          "kind": "json",
+          "status": "complete",
+          "bytes": 90,
+          "sourceHash": "fded287a8722855a5b5a237ebe6094a1b67b1db143c7b29b486abce91a8cb621"
+        }
+      ],
+      "runtime": {
+        "state": "succeeded",
+        "vmCreated": true,
+        "disposed": true,
+        "workerTerminated": true,
+        "elapsedMs": 53.80000000000291
+      },
+      "eventCount": 7,
+      "stop": {
+        "state": "cancelled",
+        "acknowledgementMs": 344.1000000000058,
+        "cleanup": {
+          "compilerDisposed": true,
+          "runtimeSettled": true,
+          "finalizerSettled": true,
+          "nativeDrained": true
+        },
+        "runId": "run:f7e35d48-e6ce-49ae-b0c8-3cd57b6771b2"
+      },
+      "metaCSP": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
+    },
+    "standalone": {
+      "state": "succeeded",
+      "sourceHash": "fded287a8722855a5b5a237ebe6094a1b67b1db143c7b29b486abce91a8cb621",
+      "sourceRevision": 1,
+      "artifactCount": 4,
+      "artifacts": [
+        {
+          "id": "8634f669-e079-4473-a01a-7e4f5df4b447",
+          "hash": "d9022b5273f51d8b418904c4eb0c0832d13b9a08eaa8f83ff16f2da35ecef0a9",
+          "kind": "structure",
+          "status": "complete",
+          "bytes": 832,
+          "sourceHash": "fded287a8722855a5b5a237ebe6094a1b67b1db143c7b29b486abce91a8cb621"
+        },
+        {
+          "id": "428c6eb7-e47d-4748-b664-969cbe28efa3",
+          "hash": "7c46fa26a46213062d9880ef9d75434af27fa45e96c8b8c46fcb30fc3db3252c",
+          "kind": "view",
+          "status": "complete",
+          "bytes": 295,
+          "sourceHash": "fded287a8722855a5b5a237ebe6094a1b67b1db143c7b29b486abce91a8cb621"
+        },
+        {
+          "id": "a8331ba9-f55e-4090-907e-8d568c7af3f4",
+          "hash": "69555e2340f0dc567f1d1a519c3231e7fd7d94c917bc5f38c77d1687f3428142",
+          "kind": "view",
+          "status": "complete",
+          "bytes": 944,
+          "sourceHash": "fded287a8722855a5b5a237ebe6094a1b67b1db143c7b29b486abce91a8cb621"
+        },
+        {
+          "id": "a21b60b6-2fec-465e-abd7-75114ef428cd",
+          "hash": "197f8345d71741d03d2e33da2e545899107035ab2c98625f91832911e1b64109",
+          "kind": "json",
+          "status": "complete",
+          "bytes": 90,
+          "sourceHash": "fded287a8722855a5b5a237ebe6094a1b67b1db143c7b29b486abce91a8cb621"
+        }
+      ],
+      "runtime": {
+        "state": "succeeded",
+        "vmCreated": true,
+        "disposed": true,
+        "workerTerminated": true,
+        "elapsedMs": 49.10000000000582
+      },
+      "eventCount": 7,
+      "stop": {
+        "state": "cancelled",
+        "acknowledgementMs": 307.8999999999942,
+        "cleanup": {
+          "compilerDisposed": true,
+          "runtimeSettled": true,
+          "finalizerSettled": true,
+          "nativeDrained": true
+        },
+        "runId": "run:0f93adea-ca12-40e8-98a8-34a849974cee"
+      },
+      "metaCSP": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
+    },
+    "headless": {
+      "state": "succeeded",
+      "sourceHash": "fded287a8722855a5b5a237ebe6094a1b67b1db143c7b29b486abce91a8cb621",
+      "sourceRevision": 1,
+      "artifactCount": 4,
+      "artifacts": [
+        {
+          "id": "416acb50-0585-4334-bd5a-3ac2b1ae5266",
+          "hash": "d9022b5273f51d8b418904c4eb0c0832d13b9a08eaa8f83ff16f2da35ecef0a9",
+          "kind": "structure",
+          "status": "complete",
+          "bytes": 832,
+          "sourceHash": "fded287a8722855a5b5a237ebe6094a1b67b1db143c7b29b486abce91a8cb621"
+        },
+        {
+          "id": "50222011-0022-430e-8f38-4496a0d0be6f",
+          "hash": "7c46fa26a46213062d9880ef9d75434af27fa45e96c8b8c46fcb30fc3db3252c",
+          "kind": "view",
+          "status": "complete",
+          "bytes": 295,
+          "sourceHash": "fded287a8722855a5b5a237ebe6094a1b67b1db143c7b29b486abce91a8cb621"
+        },
+        {
+          "id": "d411828c-4a66-4ee1-b4f5-6095c4dc187b",
+          "hash": "393b10c7a4b59eaeafe87119d0535f622aeed2ac9a412e311dc334f453b65bcb",
+          "kind": "view",
+          "status": "complete",
+          "bytes": 944,
+          "sourceHash": "fded287a8722855a5b5a237ebe6094a1b67b1db143c7b29b486abce91a8cb621"
+        },
+        {
+          "id": "adc29386-e3db-44b9-8576-a0dea4b09a90",
+          "hash": "197f8345d71741d03d2e33da2e545899107035ab2c98625f91832911e1b64109",
+          "kind": "json",
+          "status": "complete",
+          "bytes": 90,
+          "sourceHash": "fded287a8722855a5b5a237ebe6094a1b67b1db143c7b29b486abce91a8cb621"
+        }
+      ],
+      "runtime": {
+        "state": "succeeded",
+        "vmCreated": true,
+        "disposed": true,
+        "workerTerminated": true,
+        "elapsedMs": 35.20000000001164
+      },
+      "eventCount": 7,
+      "stop": {
+        "state": "cancelled",
+        "acknowledgementMs": 101.29999999998836,
+        "cleanup": {
+          "compilerDisposed": true,
+          "runtimeSettled": true,
+          "finalizerSettled": true,
+          "nativeDrained": true
+        },
+        "runId": "run:94b1de44-88a4-4bf5-baeb-b8d85e281dab"
+      },
+      "metaCSP": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
+    }
+  },
+  "limitations": [
+    "The current public profile is R0. R1, R2, physical device checks and final campaigns remain separate gates.",
+    "Three WASM request aborts were explicitly observed during navigation teardown; runtime and Stop cleanup passed. No unexpected request failures were observed.",
+    "The original publication verifier failed on transient HTTP 503. The first independent verifier then exposed stale test help wording after asset/runtime success. Both failures remain recorded; this successful verifier checks the same original deployed artifact."
+  ]
+}

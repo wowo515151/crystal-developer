@@ -202,7 +202,8 @@ try {
   const common = { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext,
     moduleResolution: ts.ModuleResolutionKind.Bundler, strict: true, noEmit: true, skipLibCheck: false,
     allowImportingTsExtensions: true, resolveJsonModule: true, allowSyntheticDefaultImports: true,
-    lib: ['lib.es2022.d.ts', 'lib.esnext.disposable.d.ts', 'lib.dom.d.ts'] };
+    lib: ['lib.es2022.d.ts', 'lib.esnext.disposable.d.ts', 'lib.dom.d.ts'], baseUrl: process.cwd(),
+    paths: Object.fromEntries(['colors', 'GLViewer', 'GLShape', 'Label', 'specs', 'GLModel', 'WebGL', 'WebGL/*'].map(name => [name, ['node_modules/3dmol/build/types/' + name]])) };
   const programs = [
     ts.createProgram(['apps/web/headless/main.ts'], { ...common, types: ['vite/client'] }),
     ts.createProgram(['apps/web/src/main.tsx'], { ...common, jsx: ts.JsxEmit.ReactJSX, types: ['vite/client', 'react', 'react-dom'] }),
