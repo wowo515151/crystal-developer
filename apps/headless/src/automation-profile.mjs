@@ -3,6 +3,7 @@ export const hostMethods = Object.freeze([
   'getCapabilities', 'getApiReference', 'getSource', 'setSource', 'getInputs',
   'setInputs', 'validate', 'submitRun', 'getRun', 'cancelRun', 'readEvents',
   'listArtifacts', 'readArtifact', 'exportProject', 'importProject',
+  'registerHypothesis', 'importScientificRecord', 'listImportedEvidence', 'compareExperiment', 'exportResult',
 ]);
 export const limits = Object.freeze({
   maxRuns: 256, maxIdempotencyKeys: 256, eventsPerRun: 128,

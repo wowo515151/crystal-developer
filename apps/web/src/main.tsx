@@ -15,6 +15,8 @@ type Selection = Awaited<ReturnType<WorkbenchSession['readArtifact']>>;
 type ResultTab = 'table' | 'crystal' | 'routes' | 'costs' | 'scatter' | 'line' | 'artifacts';
 const ScientificView = lazy(() => import('./scientific-views.tsx').then(module => ({ default: module.ScientificView })));
 const AutomationConsole = lazy(() => import('./automation-console.tsx'));
+const ResultExports = lazy(() => import('./result-exports.tsx'));
+const ScientificImports = lazy(() => import('./scientific-imports.tsx'));
 const resultTabLabels: Record<ResultTab, string> = { table: 'Table', crystal: 'Crystal', routes: 'Routes', costs: 'Costs', scatter: 'Scatter', line: 'Line', artifacts: 'Artifacts' };
 const sourceLimit = 262144;
 const messageOf = (error: unknown) => error instanceof Error ? error.message : String(error);
@@ -307,6 +309,8 @@ function Workbench({ session, r1Available }: { session: WorkbenchSession; r1Avai
         <div className="activity-content" role="tabpanel">{activityTab === 'diagnostics' ? snapshot.diagnostics.length ? <ul className="diagnostic-list">{snapshot.diagnostics.map((diagnostic, index) => <li key={index}><span className={`badge ${diagnostic.severity === 'error' ? 'danger' : ''}`}>{diagnostic.severity}</span><div><strong>{diagnostic.code}</strong>{diagnostic.category && <span className="diagnostic-category"> {diagnostic.category}</span>}<p>{diagnostic.message}</p>{diagnostic.line !== undefined && <span className="fineprint">research.ts · line {diagnostic.line}{diagnostic.column !== undefined ? `, column ${diagnostic.column}` : ''}</span>}{diagnostic.rawStack && <details><summary>Raw runtime stack</summary><pre>{diagnostic.rawStack}</pre></details>}</div></li>)}</ul> : <p className="quiet-message">{snapshot.state === 'idle' ? 'Compiler and runtime diagnostics will appear here after a run.' : 'No diagnostics reported for the latest run.'}</p> : snapshot.logs.length ? <ol className="log-list">{snapshot.logs.map((log, index) => <li key={index}><span className="log-sequence">{String(index + 1).padStart(2, '0')}</span><span className="badge">{log.level}</span><div><p>{log.message}</p>{log.data !== undefined && <pre>{pretty(log.data)}</pre>}</div></li>)}</ol> : <p className="quiet-message">No native log entries for the latest run.</p>}</div>
       </section>
       {r1 && <Suspense fallback={<p role="status">Loading local JSON command console…</p>}><AutomationConsole api={automation} snapshot={snapshot}/></Suspense>}
+      {r1 && <Suspense fallback={<p role="status">Loading study exports…</p>}><ResultExports api={automation} snapshot={snapshot}/></Suspense>}
+      {r1 && automation && snapshot.project && <Suspense fallback={<p role="status">Loading scientific evidence imports…</p>}><ScientificImports key={snapshot.project.id} api={automation} project={snapshot.project}/></Suspense>}
       <div className="notice" role="status">{notice}</div><footer className="page-footer"><span>CrystalDeveloper <span className="footer-divider">/</span> {r1 ? 'R1 candidate workbench' : 'R0 integration workbench'}</span><span>Edits create new revisions. Artifacts keep their original source.</span></footer>
     </main></>;
 }

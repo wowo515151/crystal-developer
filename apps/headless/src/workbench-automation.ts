@@ -35,6 +35,11 @@ export interface AutomationHooks {
   artifacts(runId: string): readonly DTO.ArtifactSummary[];
   exportProject(): Promise<DTO.ArtifactSummary>;
   importProject(data: DTO.JsonRecord): Promise<DTO.JsonRecord>;
+  registerHypothesis?(request: DTO.RegisterHypothesisRequest): Promise<DTO.JsonRecord>;
+  importScientificRecord?(request: DTO.ImportScientificRecordRequest): Promise<DTO.JsonRecord>;
+  listImportedEvidence?(request: DTO.ListImportedEvidenceRequest): Promise<DTO.JsonRecord>;
+  compareExperiment?(request: DTO.CompareExperimentRequest): Promise<DTO.JsonRecord>;
+  exportResult?(request: DTO.ExportResultRequest): Promise<DTO.ArtifactSummary>;
 }
 function checked<T>(test: (value: unknown) => value is T, value: unknown): T {
   if (!test(value)) throw new AutomationFault('VALIDATION_FAILED', 'Request failed its generated host contract.');
@@ -209,6 +214,31 @@ export class WorkbenchAutomation {
       case 'readArtifact': return this.#hooks.readArtifact(checked(validators.validateReadArtifactRequest, raw));
       case 'exportProject': return this.#hooks.exportProject();
       case 'importProject': return this.#hooks.importProject(checked(validators.validateImportProjectRequest, raw).data);
+      case 'registerHypothesis': {
+        const request = checked(validators.validateRegisterHypothesisRequest, raw);
+        if (!this.#hooks.registerHypothesis) throw new AutomationFault('UNAVAILABLE', 'Native evidence adapter is unavailable.');
+        return this.#hooks.registerHypothesis(request);
+      }
+      case 'importScientificRecord': {
+        const request = checked(validators.validateImportScientificRecordRequest, raw);
+        if (!this.#hooks.importScientificRecord) throw new AutomationFault('UNAVAILABLE', 'Native evidence adapter is unavailable.');
+        return this.#hooks.importScientificRecord(request);
+      }
+      case 'listImportedEvidence': {
+        const request = checked(validators.validateListImportedEvidenceRequest, raw);
+        if (!this.#hooks.listImportedEvidence) throw new AutomationFault('UNAVAILABLE', 'Native evidence adapter is unavailable.');
+        return this.#hooks.listImportedEvidence(request);
+      }
+      case 'compareExperiment': {
+        const request = checked(validators.validateCompareExperimentRequest, raw);
+        if (!this.#hooks.compareExperiment) throw new AutomationFault('UNAVAILABLE', 'Native evidence adapter is unavailable.');
+        return this.#hooks.compareExperiment(request);
+      }
+      case 'exportResult': {
+        const request = checked(validators.validateExportResultRequest, raw);
+        if (!this.#hooks.exportResult) throw new AutomationFault('UNAVAILABLE', 'Native result export adapter is unavailable.');
+        return this.#hooks.exportResult(request);
+      }
       default: throw new AutomationFault('UNAVAILABLE', 'R2 automation operations are unavailable.');
     }
   }

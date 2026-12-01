@@ -15,6 +15,7 @@ import { tutorialStudy, tutorialStructure } from '../../web/src/tutorial.ts';
 import type { R1Workbench, R1WorkbenchOptions } from './r1-workbench.ts';
 import type { R1NativeRun, R1View } from './r1-native.ts';
 import type { ProjectState } from '../../../packages/projects/src/store.ts';
+import type { R1Imports } from './r1-imports.ts';
 export type WorkbenchView = NativeView | R1View;
 export interface WorkbenchOptions { mode: WorkbenchSnapshot['mode']; profile?: 'r0' | 'r1'; r1?: R1WorkbenchOptions; signal?: AbortSignal }
 
@@ -31,7 +32,8 @@ export interface WorkbenchSnapshot {
   readonly runInputRevision?: number; readonly runInputHash?: string;
   readonly diagnostics: readonly WorkbenchDiagnostic[]; readonly artifacts: readonly ArtifactSummary[];
   readonly views: readonly WorkbenchView[]; readonly logs: readonly NativeLog[];
-  readonly project?: { readonly id: string; readonly revision: number; readonly durability: 'memory' | 'indexeddb'; readonly unsaved: boolean; readonly warning?: string };
+  readonly project?: { readonly id: string; readonly revision: number; readonly durability: 'memory' | 'indexeddb'; readonly unsaved: boolean; readonly warning?: string;
+    readonly sourceHash: string; readonly inputHash: string; readonly packs: readonly { readonly id: string; readonly version: string; readonly manifestSHA256: string }[] };
   readonly durability: 'memory' | 'indexeddb'; readonly error?: string;
 }
 export async function createWorkbenchSession(options: WorkbenchOptions): Promise<WorkbenchSession> {
@@ -65,6 +67,7 @@ export class WorkbenchSession {
   #automation: WorkbenchAutomation;
   #exports = new Map<string, ArtifactSummary>();
   #exportPending = 0;
+  #imports?: R1Imports; #importsPending?: Promise<R1Imports>;
   constructor(mode: WorkbenchSnapshot['mode'], backend: ArtifactBackend, catalogHash: string, schemaHash: string, r1?: R1Workbench) {
     if (!['monaco', 'standalone', 'headless'].includes(mode)) throw new TypeError('Unknown editor mode');
     this.#backend = backend; this.#catalogHash = catalogHash; this.#schemaHash = schemaHash; this.#r1 = r1;
@@ -178,6 +181,11 @@ export class WorkbenchSession {
           throw new AutomationFault('VALIDATION_FAILED', 'Portable project failed native project validation.');
         }));
       },
+      registerHypothesis: request => this.#evidenceCall(native => native.registerHypothesis(request.registration, request.expectedProjectRevision)),
+      importScientificRecord: request => this.#evidenceCall(native => native.importScientificRecord(request.text, request.expectedProjectRevision)),
+      listImportedEvidence: request => this.#evidenceCall(native => native.listImportedEvidence(request)),
+      compareExperiment: request => this.#evidenceCall(native => native.compareExperiment(request)),
+      exportResult: request => this.#stageResultExport(request),
     }, input);
   }
   get snapshot(): WorkbenchSnapshot { return this.#snapshot; }
@@ -186,8 +194,39 @@ export class WorkbenchSession {
     if (this.#disposed) throw new AutomationFault('CANCELLED', 'Session is disposed.');
     return this.#track(this.#automation.dispatch(method, request));
   }
-  #projectState(state: ProjectState): NonNullable<WorkbenchSnapshot['project']> { return { id: state.project.id, revision: state.project.revision, durability: state.durability, unsaved: state.unsaved, ...(state.warning ? { warning: state.warning } : {}) }; }
+  #projectState(state: ProjectState): NonNullable<WorkbenchSnapshot['project']> {
+    const saved = state.project.revisions[state.project.revisions.length - 1].document;
+    return { id: state.project.id, revision: state.project.revision, durability: state.durability, unsaved: state.unsaved,
+      sourceHash: saved.source.hash, inputHash: saved.input.hash, packs: saved.packs.map(pack => ({ ...pack })),
+      ...(state.warning ? { warning: state.warning } : {}) };
+  }
   #syncProject(): void { if (this.#r1) this.#update({ project: this.#projectState(this.#r1.state) }); }
+  async #ensureImports(): Promise<R1Imports> {
+    if (this.#disposed || this.#editorAbort.signal.aborted) throw new AutomationFault('CANCELLED', 'Session is disposed.');
+    const r1 = this.#r1;
+    if (!r1) throw new AutomationFault('UNAVAILABLE', 'An active native R1 project is required.');
+    if (this.#imports) return this.#imports;
+    if (this.#importsPending) return this.#importsPending;
+    const pending = import('./r1-imports.ts').then(({ R1Imports }) => R1Imports.open(r1.environment, {
+      state: () => r1.state, readArtifact: id => this.readArtifact(id),
+      appendAuthoredRecords: (expected, additions) => r1.project.appendAuthoredRecords(expected, additions),
+    }, this.#editorAbort.signal));
+    this.#importsPending = pending;
+    try { return this.#imports = await pending; }
+    finally { if (this.#importsPending === pending) this.#importsPending = undefined; }
+  }
+  async #evidenceCall(work: (native: R1Imports) => Promise<unknown>): Promise<JsonRecord> {
+    try { return automationCopy(await work(await this.#ensureImports())) as JsonRecord; }
+    catch (error) {
+      const code = error && typeof error === 'object' && 'code' in error ? error.code : 'INTERNAL_ERROR';
+      const field = error && typeof error === 'object' && 'field' in error ? error.field : undefined;
+      if (['VALIDATION_FAILED', 'RESOURCE_LIMIT', 'REVISION_CONFLICT', 'DEPENDENCY_UNAVAILABLE', 'CANCELLED', 'UNAVAILABLE', 'UNSUPPORTED_CAPABILITY'].includes(String(code))) {
+        throw new AutomationFault(code as import('../../../packages/contracts/generated/dtos.js').ProtocolError['code'], 'Scientific evidence operation was rejected.',
+          { fieldPath: typeof field === 'string' && /^[A-Za-z0-9_.]{1,100}$/.test(field) ? '/arguments/' + field.replaceAll('.', '/') : '/arguments' });
+      }
+      throw error;
+    } finally { this.#syncProject(); }
+  }
   #track<T>(task: Promise<T>): Promise<T> { this.#tasks.add(task); void task.then(() => this.#tasks.delete(task), () => this.#tasks.delete(task)); return task; }
   saveProject(): Promise<void> {
     if (this.#disposed || !this.#r1) throw new Error('An active native R1 project is required');
@@ -227,6 +266,38 @@ export class WorkbenchSession {
       const artifact = await staged.commit({ kind: 'project', name: 'project.json', value: transfer });
       await staged.finish('succeeded');
       // Authorization begins only after this native staging operation committed.
+      this.#inspectable.add(artifact.id);
+      const metadata = this.#store.inspect(await this.#store.select(artifact.id));
+      this.#exports.set(artifact.runId, metadata.summary);
+      return metadata.summary;
+    } finally { this.#exportPending--; }
+  }
+  async #stageResultExport(request: import('../../../packages/contracts/generated/dtos.js').ExportResultRequest): Promise<ArtifactSummary> {
+    const r1 = this.#r1;
+    if (!r1) throw new AutomationFault('UNAVAILABLE', 'An active native R1 project is required.');
+    if (this.#exports.size + this.#exportPending >= automationLimits.stagedExports) throw new AutomationFault('RESOURCE_LIMIT', 'Staged export capacity reached; prior exports are retained.');
+    this.#exportPending++;
+    try {
+      // Finalization must complete before the immutable saved run becomes exportable.
+      await this.#runTail;
+      if (this.#disposed) throw new AutomationFault('CANCELLED', 'Session is disposed.');
+      const run = r1.state.project.runs.find(run => run.runId === request.runId);
+      if (!run) throw new AutomationFault('RUN_NOT_FOUND', 'The run is not saved in the active project.');
+      const { prepareResultExport } = await import('./result-export.ts');
+      let events: JsonRecord = { state: 'unavailable', scope: 'historical-saved-run', reason: 'The prior live session event ring was not persisted; saved diagnostics remain in the run manifest.' };
+      if (this.#automation.ledger.has(run.runId)) {
+        const first = this.#automation.ledger.readEvents({ runId: run.runId, after: 0, limit: automationLimits.eventsPerRun });
+        const pages = [first];
+        if (first.truncated === true && typeof first.nextAfter === 'number') pages.push(this.#automation.ledger.readEvents({ runId: run.runId, after: first.nextAfter, limit: automationLimits.eventsPerRun }));
+        events = { state: 'available', scope: 'retained-live-session-ring', history: 'Earlier events may be absent; gap and cursor metadata remain explicit.', pages };
+      }
+      const prepared = await prepareResultExport(request, { store: this.#store, run, identity: r1.identity, hash: sha256, events, signal: this.#editorAbort.signal });
+      const staged = this.#store.openRun({ runId: 'export:' + crypto.randomUUID(), source: prepared.source,
+        provenance: { origin: 'user_input', extraction: 'direct_record', review: 'validated_schema', phaseMatch: 'unresolved',
+          sources: [], methodId: 'results:portable-export', methodVersion: '1.0.0', inputIds: [run.runId],
+          limitations: ['Inert saved result transport. CSV is presentation; original JSON remains authoritative.'] }, signal: this.#editorAbort.signal });
+      const artifact = await staged.commit({ kind: 'json', name: prepared.name, value: prepared.value });
+      await staged.finish('succeeded');
       this.#inspectable.add(artifact.id);
       const metadata = this.#store.inspect(await this.#store.select(artifact.id));
       this.#exports.set(artifact.runId, metadata.summary);
@@ -399,6 +470,8 @@ export class WorkbenchSession {
       await this.#controller.dispose();
       while (this.#tasks.size) await Promise.allSettled([...this.#tasks]);
       await this.#compilerPending?.catch(() => {});
+      await this.#importsPending?.catch(() => {});
+      await this.#imports?.settled();
       this.#compiler?.dispose(); this.#listeners.clear();
       try { await this.#r1?.close(); } finally { if (this.#backend instanceof IndexedDbArtifactBackend) await this.#backend.close().catch(() => {}); }
     })();

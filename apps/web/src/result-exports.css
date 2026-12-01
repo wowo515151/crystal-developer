@@ -1,0 +1,11 @@
+.result-exports { margin-top: 16px; }
+.export-body { padding: 18px; display: grid; gap: 14px; }
+.export-body p { margin: 0; line-height: 1.55; overflow-wrap: anywhere; }
+.export-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.export-body label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; min-width: 0; }
+.export-body select, .export-body textarea { width: 100%; box-sizing: border-box; min-width: 0; padding: 10px; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; }
+.export-body textarea { min-height: 120px; font: 12px/1.5 Consolas, monospace; resize: vertical; }
+.export-body details { min-width: 0; }
+.export-body details p { margin: 10px 0; }
+.export-warning { padding: 12px; border: 1px solid #b18c43; border-radius: 6px; }
+@media (max-width: 700px) { .export-body { padding: 14px; } .export-actions > button { min-height: 44px; flex: 1 1 180px; } .export-body select { min-height: 44px; } }

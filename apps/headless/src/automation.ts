@@ -127,6 +127,11 @@ export function createAutomation(session: AutomationSession) {
     readArtifact: (request: DTO.ReadArtifactRequest) => typed('readArtifact', request, validators.validateArtifactPage),
     exportProject: (request: DTO.ExportProjectRequest = {}) => typed('exportProject', request, validators.validateArtifactSummary),
     importProject: (request: DTO.ImportProjectRequest) => typed('importProject', request, validators.validateJsonRecord),
+    registerHypothesis: (request: DTO.RegisterHypothesisRequest) => typed('registerHypothesis', request, validators.validateJsonRecord),
+    importScientificRecord: (request: DTO.ImportScientificRecordRequest) => typed('importScientificRecord', request, validators.validateJsonRecord),
+    listImportedEvidence: (request: DTO.ListImportedEvidenceRequest = {}) => typed('listImportedEvidence', request, validators.validateJsonRecord),
+    compareExperiment: (request: DTO.CompareExperimentRequest) => typed('compareExperiment', request, validators.validateJsonRecord),
+    exportResult: (request: DTO.ExportResultRequest) => typed('exportResult', request, validators.validateArtifactSummary),
   });
 }
 export type InPageAutomation = ReturnType<typeof createAutomation>;
