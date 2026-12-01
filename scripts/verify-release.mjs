@@ -5,6 +5,7 @@ import path from 'node:path';
 import { assertHostedEnvironment } from './acquisition.mjs';
 import { assertNoRootExtensions } from './bootstrap-policy.mjs';
 import { staticInventory } from './hosted-browser.mjs';
+import { assertR1ReleaseEvidence } from './assert-r1-release.mjs';
 assertHostedEnvironment(); assertNoRootExtensions(process.cwd());
 const sha = value => createHash('sha256').update(value).digest('hex');
 const read = name => JSON.parse(readFileSync(name, 'utf8'));
@@ -32,6 +33,12 @@ try {
   assert.deepEqual(browser.assets, actual, 'tested inventory differs from packaged artifact');
   assert.deepEqual(browser.typeErrors, []);
   for (const field of ['consoleErrors', 'pageErrors', 'requestFailures', 'externalRequests']) assert.deepEqual(browser[field], []);
+  if (release.capabilityScope?.nativeBuild?.r1Enabled === true) {
+    report.r1ProductionEvidence = assertR1ReleaseEvidence({ release, inventory,
+      inputs: read('dist/' + release.inputs.path), evidence: read('headless-evidence/report.json'),
+      releaseSHA256: report.releaseSHA256, inventorySHA256: report.inventorySHA256 });
+    report.checks.push({ name: 'exact-production-r1-headless-equivalence-modules-and-cleanup', state: 'passed' });
+  }
   const measurements = {};
   for (const mode of ['monaco', 'standalone', 'headless']) {
     const observation = browser.modes[mode]; assert.equal(observation.tutorial.result.state, 'succeeded');
