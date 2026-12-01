@@ -1,0 +1,441 @@
+{
+  "schema": 1,
+  "state": "failed-before-network-timing-acceptance",
+  "reports": [
+    {
+      "profile": "desktop-20mbps-100ms",
+      "receipt": {
+        "runId": 46688105501,
+        "sourceCommit": "2791d93e940158c21c5bf1733374f98275eb1547",
+        "workflow": "r1-browser-origin.yml",
+        "conclusion": "failure",
+        "artifactId": 15510101933,
+        "archiveSHA256": "9f16bd6f8e97763185c67f43c34140f37389e1cad40823ef0cafca9127fdb9c6",
+        "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+        "reports": {
+          "published-target-evidence/report.json": {
+            "state": "succeeded",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": null,
+            "checks": null
+          },
+          "r1-deployed-evidence/report.json": {
+            "state": "failed",
+            "fixtures": 0,
+            "failure": {
+              "phase": "actual-initial-network-rule-coverage",
+              "code": "ERR_ASSERTION"
+            },
+            "typeDiagnostics": null,
+            "checks": [
+              {
+                "name": "trusted-publication-native-r1-enabled",
+                "state": "passed"
+              },
+              {
+                "name": "published-help-sdk-schemas-packs-and-literal-example",
+                "state": "passed",
+                "documents": 7,
+                "methods": 68,
+                "schemas": 127,
+                "packs": 2,
+                "exampleSHA256": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1"
+              },
+              {
+                "name": "actual-default-visual-and-minimal-public-facades",
+                "state": "passed"
+              }
+            ]
+          }
+        },
+        "metadataOnlyArtifacts": [
+          {
+            "artifactId": 15510677682,
+            "name": "r1-browser-origin-firefox",
+            "digest": "sha256:c82e72477d60910554e5f01054c395d5d7092b80988e9618a8468880ac53a4ff",
+            "sizeBytes": 30962,
+            "acquisition": "metadata only; archive not downloaded"
+          },
+          {
+            "artifactId": 15510473098,
+            "name": "r1-browser-origin-chromium",
+            "digest": "sha256:f58835e3cbf6a7c90887c0603f6db9b8c935b96a63677d3699c6a772e78b995a",
+            "sizeBytes": 34203,
+            "acquisition": "metadata only; archive not downloaded"
+          },
+          {
+            "artifactId": 15509941941,
+            "name": "r1-browser-origin-simple-5mbps",
+            "digest": "sha256:3fe54f4fa4c5b064f591e4e701c10208cf5450ab42fcd57847bba470239426e2",
+            "sizeBytes": 21857,
+            "acquisition": "metadata only; archive not downloaded"
+          },
+          {
+            "artifactId": 15509909847,
+            "name": "r1-browser-origin-webkit",
+            "digest": "sha256:c421d5e3883872dd8ac561ca51bc65c4ce92e8df971782fa699fd0408eb3776e",
+            "sizeBytes": 15492,
+            "acquisition": "metadata only; archive not downloaded"
+          }
+        ]
+      },
+      "reportSHA256": "7dc9d83baa56c7e96a713bff92a857ebdf89b93595874f72e07a3a6966ad9282",
+      "sourcePinsVerified": 19,
+      "phase": "actual-initial-network-rule-coverage",
+      "failure": {
+        "phase": "actual-initial-network-rule-coverage",
+        "code": "ERR_ASSERTION"
+      },
+      "networkSimulation": [
+        {
+          "page": "visual",
+          "profile": "desktop-20mbps-100ms",
+          "engine": "chromium",
+          "downloadBitsPerSecond": 20000000,
+          "configuredMinimumLatencyMs": 100,
+          "uploadThroughput": "unthrottled",
+          "CPUThrottlingRate": 1,
+          "method": "CDP-rule-per-page-and-paused-direct-native-Worker; actual-applied-rule-receipts-required",
+          "bandwidthScope": "per-target-CDP-rule; one-shared-cross-target-bottleneck-not-independently-verified",
+          "sharedAggregateBandwidthVerified": false,
+          "navigatorConnectionOverride": false,
+          "physicalHardwareEquivalence": false,
+          "state": "pending-actual-coverage",
+          "commandTimeoutMs": 30000,
+          "failures": [],
+          "targets": [
+            {
+              "type": "page",
+              "configured": true,
+              "requests": 44,
+              "appliedRuleRequests": 44,
+              "missingRuleRequests": 0
+            },
+            {
+              "type": "worker",
+              "path": "assets/standalone.worker-0SB_l8tS.js",
+              "configured": true,
+              "pausedBeforeConfiguration": true,
+              "resumedAfterConfiguration": true,
+              "requests": 0,
+              "appliedRuleRequests": 0,
+              "missingRuleRequests": 0
+            },
+            {
+              "type": "worker",
+              "path": "assets/r1-runtime.worker-CL_ZLg51.js",
+              "configured": true,
+              "pausedBeforeConfiguration": true,
+              "resumedAfterConfiguration": true,
+              "requests": 1,
+              "appliedRuleRequests": 0,
+              "missingRuleRequests": 1
+            },
+            {
+              "type": "worker",
+              "path": "assets/standalone.worker-0SB_l8tS.js",
+              "configured": true,
+              "pausedBeforeConfiguration": true,
+              "resumedAfterConfiguration": true,
+              "requests": 0,
+              "appliedRuleRequests": 0,
+              "missingRuleRequests": 0
+            }
+          ],
+          "cleanup": "detached"
+        },
+        {
+          "page": "headless",
+          "profile": "desktop-20mbps-100ms",
+          "engine": "chromium",
+          "downloadBitsPerSecond": 20000000,
+          "configuredMinimumLatencyMs": 100,
+          "uploadThroughput": "unthrottled",
+          "CPUThrottlingRate": 1,
+          "method": "CDP-rule-per-page-and-paused-direct-native-Worker; actual-applied-rule-receipts-required",
+          "bandwidthScope": "per-target-CDP-rule; one-shared-cross-target-bottleneck-not-independently-verified",
+          "sharedAggregateBandwidthVerified": false,
+          "navigatorConnectionOverride": false,
+          "physicalHardwareEquivalence": false,
+          "state": "pending-actual-coverage",
+          "commandTimeoutMs": 30000,
+          "failures": [],
+          "cleanup": "detached"
+        }
+      ],
+      "readiness": {
+        "visual": {
+          "shellEditableMs": 2238.584044999996,
+          "observation": "visible-editable-source-textarea-after-console-heading; host-observed-upper-bound",
+          "compilerReadyUpperBoundMs": 3950.264771000002,
+          "guestRuntimeReadyUpperBoundMs": 4968.249840999997,
+          "firstDatasetReadyUpperBoundMs": 8128.684074000004,
+          "limitations": "Public validation, terminal success and inspected data bound readiness; exact compiler/VM/dataset initialization instants are not exposed by these facade observations."
+        }
+      }
+    },
+    {
+      "profile": "simple-5mbps",
+      "receipt": {
+        "runId": 46688105501,
+        "sourceCommit": "2791d93e940158c21c5bf1733374f98275eb1547",
+        "workflow": "r1-browser-origin.yml",
+        "conclusion": "failure",
+        "artifactId": 15509941941,
+        "archiveSHA256": "3fe54f4fa4c5b064f591e4e701c10208cf5450ab42fcd57847bba470239426e2",
+        "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+        "reports": {
+          "published-target-evidence/report.json": {
+            "state": "succeeded",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": null,
+            "checks": null
+          },
+          "r1-deployed-evidence/report.json": {
+            "state": "failed",
+            "fixtures": 0,
+            "failure": {
+              "phase": "actual-initial-network-rule-coverage",
+              "code": "ERR_ASSERTION"
+            },
+            "typeDiagnostics": null,
+            "checks": [
+              {
+                "name": "trusted-publication-native-r1-enabled",
+                "state": "passed"
+              },
+              {
+                "name": "published-help-sdk-schemas-packs-and-literal-example",
+                "state": "passed",
+                "documents": 7,
+                "methods": 68,
+                "schemas": 127,
+                "packs": 2,
+                "exampleSHA256": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1"
+              },
+              {
+                "name": "actual-default-visual-and-minimal-public-facades",
+                "state": "passed"
+              }
+            ]
+          }
+        },
+        "metadataOnlyArtifacts": [
+          {
+            "artifactId": 15510677682,
+            "name": "r1-browser-origin-firefox",
+            "digest": "sha256:c82e72477d60910554e5f01054c395d5d7092b80988e9618a8468880ac53a4ff",
+            "sizeBytes": 30962,
+            "acquisition": "metadata only; archive not downloaded"
+          },
+          {
+            "artifactId": 15510473098,
+            "name": "r1-browser-origin-chromium",
+            "digest": "sha256:f58835e3cbf6a7c90887c0603f6db9b8c935b96a63677d3699c6a772e78b995a",
+            "sizeBytes": 34203,
+            "acquisition": "metadata only; archive not downloaded"
+          },
+          {
+            "artifactId": 15510101933,
+            "name": "r1-browser-origin-desktop-20mbps-100ms",
+            "digest": "sha256:9f16bd6f8e97763185c67f43c34140f37389e1cad40823ef0cafca9127fdb9c6",
+            "sizeBytes": 21861,
+            "acquisition": "metadata only; archive not downloaded"
+          },
+          {
+            "artifactId": 15509909847,
+            "name": "r1-browser-origin-webkit",
+            "digest": "sha256:c421d5e3883872dd8ac561ca51bc65c4ce92e8df971782fa699fd0408eb3776e",
+            "sizeBytes": 15492,
+            "acquisition": "metadata only; archive not downloaded"
+          }
+        ]
+      },
+      "reportSHA256": "96c0dfd1583ccf408db9522cf33c352d5ca4210ba11747eee304ab5a4e5177c3",
+      "sourcePinsVerified": 19,
+      "phase": "actual-initial-network-rule-coverage",
+      "failure": {
+        "phase": "actual-initial-network-rule-coverage",
+        "code": "ERR_ASSERTION"
+      },
+      "networkSimulation": [
+        {
+          "page": "visual",
+          "profile": "simple-5mbps",
+          "engine": "chromium",
+          "downloadBitsPerSecond": 5000000,
+          "configuredMinimumLatencyMs": 0,
+          "uploadThroughput": "unthrottled",
+          "CPUThrottlingRate": 1,
+          "method": "CDP-rule-per-page-and-paused-direct-native-Worker; actual-applied-rule-receipts-required",
+          "bandwidthScope": "per-target-CDP-rule; one-shared-cross-target-bottleneck-not-independently-verified",
+          "sharedAggregateBandwidthVerified": false,
+          "navigatorConnectionOverride": false,
+          "physicalHardwareEquivalence": false,
+          "state": "pending-actual-coverage",
+          "commandTimeoutMs": 30000,
+          "failures": [],
+          "targets": [
+            {
+              "type": "page",
+              "configured": true,
+              "requests": 44,
+              "appliedRuleRequests": 44,
+              "missingRuleRequests": 0
+            },
+            {
+              "type": "worker",
+              "path": "assets/standalone.worker-0SB_l8tS.js",
+              "configured": true,
+              "pausedBeforeConfiguration": true,
+              "resumedAfterConfiguration": true,
+              "requests": 0,
+              "appliedRuleRequests": 0,
+              "missingRuleRequests": 0
+            },
+            {
+              "type": "worker",
+              "path": "assets/r1-runtime.worker-CL_ZLg51.js",
+              "configured": true,
+              "pausedBeforeConfiguration": true,
+              "resumedAfterConfiguration": true,
+              "requests": 1,
+              "appliedRuleRequests": 0,
+              "missingRuleRequests": 1
+            },
+            {
+              "type": "worker",
+              "path": "assets/standalone.worker-0SB_l8tS.js",
+              "configured": true,
+              "pausedBeforeConfiguration": true,
+              "resumedAfterConfiguration": true,
+              "requests": 0,
+              "appliedRuleRequests": 0,
+              "missingRuleRequests": 0
+            }
+          ],
+          "cleanup": "detached"
+        },
+        {
+          "page": "headless",
+          "profile": "simple-5mbps",
+          "engine": "chromium",
+          "downloadBitsPerSecond": 5000000,
+          "configuredMinimumLatencyMs": 0,
+          "uploadThroughput": "unthrottled",
+          "CPUThrottlingRate": 1,
+          "method": "CDP-rule-per-page-and-paused-direct-native-Worker; actual-applied-rule-receipts-required",
+          "bandwidthScope": "per-target-CDP-rule; one-shared-cross-target-bottleneck-not-independently-verified",
+          "sharedAggregateBandwidthVerified": false,
+          "navigatorConnectionOverride": false,
+          "physicalHardwareEquivalence": false,
+          "state": "pending-actual-coverage",
+          "commandTimeoutMs": 30000,
+          "failures": [],
+          "cleanup": "detached"
+        }
+      ],
+      "readiness": {
+        "visual": {
+          "shellEditableMs": 1906.721594999999,
+          "observation": "visible-editable-source-textarea-after-console-heading; host-observed-upper-bound",
+          "compilerReadyUpperBoundMs": 5341.033304999997,
+          "guestRuntimeReadyUpperBoundMs": 6918.9573329999985,
+          "firstDatasetReadyUpperBoundMs": 10161.963529,
+          "limitations": "Public validation, terminal success and inspected data bound readiness; exact compiler/VM/dataset initialization instants are not exposed by these facade observations."
+        }
+      }
+    },
+    {
+      "profile": "webkit",
+      "receipt": {
+        "runId": 46688105501,
+        "sourceCommit": "2791d93e940158c21c5bf1733374f98275eb1547",
+        "workflow": "r1-browser-origin.yml",
+        "conclusion": "failure",
+        "artifactId": 15509909847,
+        "archiveSHA256": "c421d5e3883872dd8ac561ca51bc65c4ce92e8df971782fa699fd0408eb3776e",
+        "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+        "reports": {
+          "published-target-evidence/report.json": {
+            "state": "succeeded",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": null,
+            "checks": null
+          },
+          "r1-deployed-evidence/report.json": {
+            "state": "failed",
+            "fixtures": 0,
+            "failure": {
+              "phase": "browser-provision",
+              "code": "ERR_ASSERTION"
+            },
+            "typeDiagnostics": null,
+            "checks": [
+              {
+                "name": "trusted-publication-native-r1-enabled",
+                "state": "passed"
+              },
+              {
+                "name": "published-help-sdk-schemas-packs-and-literal-example",
+                "state": "passed",
+                "documents": 7,
+                "methods": 68,
+                "schemas": 127,
+                "packs": 2,
+                "exampleSHA256": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1"
+              }
+            ]
+          }
+        },
+        "metadataOnlyArtifacts": [
+          {
+            "artifactId": 15510677682,
+            "name": "r1-browser-origin-firefox",
+            "digest": "sha256:c82e72477d60910554e5f01054c395d5d7092b80988e9618a8468880ac53a4ff",
+            "sizeBytes": 30962,
+            "acquisition": "metadata only; archive not downloaded"
+          },
+          {
+            "artifactId": 15510473098,
+            "name": "r1-browser-origin-chromium",
+            "digest": "sha256:f58835e3cbf6a7c90887c0603f6db9b8c935b96a63677d3699c6a772e78b995a",
+            "sizeBytes": 34203,
+            "acquisition": "metadata only; archive not downloaded"
+          },
+          {
+            "artifactId": 15510101933,
+            "name": "r1-browser-origin-desktop-20mbps-100ms",
+            "digest": "sha256:9f16bd6f8e97763185c67f43c34140f37389e1cad40823ef0cafca9127fdb9c6",
+            "sizeBytes": 21861,
+            "acquisition": "metadata only; archive not downloaded"
+          },
+          {
+            "artifactId": 15509941941,
+            "name": "r1-browser-origin-simple-5mbps",
+            "digest": "sha256:3fe54f4fa4c5b064f591e4e701c10208cf5450ab42fcd57847bba470239426e2",
+            "sizeBytes": 21857,
+            "acquisition": "metadata only; archive not downloaded"
+          }
+        ]
+      },
+      "reportSHA256": "12a8983940da234c5c6d0047e6da0ee11a569ef52cd03c8097c31f3359856eff",
+      "sourcePinsVerified": 19,
+      "phase": "browser-provision",
+      "failure": {
+        "phase": "browser-provision",
+        "code": "ERR_ASSERTION"
+      },
+      "networkSimulation": null,
+      "readiness": null
+    }
+  ],
+  "limitations": [
+    "Both network profiles failed missing actual Worker applied-rule evidence; timing targets not evaluated.",
+    "WebKit repeat failed browser provisioning before browser launch, separate from successful previous three-engine run.",
+    "No CD054 acceptance or source158 deployment inferred."
+  ]
+}

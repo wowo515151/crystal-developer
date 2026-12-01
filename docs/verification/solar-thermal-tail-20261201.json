@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "state": "verified-analytic-thermal-tail-software-foundation-only",
+  "observedAt": "2026-12-01T16:28:44.740238+00:00",
+  "receipt": {
+    "runId": 46691061018,
+    "sourceCommit": "863c2fac7c56c595172a09cd4fa8d44cb12c0082",
+    "workflow": "solar-tail.yml",
+    "conclusion": "success",
+    "artifactId": 15511470363,
+    "archiveSHA256": "021c974ba35f61b963d51ffdec2b688ce07a076806727df4003727fafb67c9f9",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": [],
+        "checks": [
+          {
+            "name": "fixed boundary grid matches independent exact Fraction expressions and upward float bits",
+            "state": "passed"
+          },
+          {
+            "name": "independent high precision blackbody exponential series plus remainder stays below exact coarse bound",
+            "state": "passed"
+          },
+          {
+            "name": "outward conversion matches independent Python nextafter oracle across normal subnormal ties and carry",
+            "state": "passed"
+          },
+          {
+            "name": "every returned upper is not below its exact rational and its predecessor is strictly below",
+            "state": "passed"
+          },
+          {
+            "name": "exact dyadic hand case x0 one reduces the analytic expression to forty times prefactor",
+            "state": "passed"
+          },
+          {
+            "name": "floor and denominator branches are exact immediately below at and above x0 one",
+            "state": "passed"
+          },
+          {
+            "name": "extreme positive underflow returns minimum subnormal instead of a false zero",
+            "state": "passed"
+          },
+          {
+            "name": "temperature cutoff fields types and finite domain bounds reject without silent changes",
+            "state": "passed"
+          },
+          {
+            "name": "unsafe JSON accessors extra structure and oversized inputs remain inert rejected data",
+            "state": "passed"
+          },
+          {
+            "name": "rational conversion rejects zero negative unsafe type size and finite overflow",
+            "state": "passed"
+          },
+          {
+            "name": "domain work rational and output metadata bounds hold and snapshots are immutable",
+            "state": "passed"
+          },
+          {
+            "name": "native proof and conversion do not call floating exponential or logarithm functions",
+            "state": "passed"
+          },
+          {
+            "name": "scope is an omitted tail upper only without total quadrature or experimental uncertainty claims",
+            "state": "passed"
+          }
+        ]
+      }
+    }
+  },
+  "reportSHA256": "49fa1dcbddf3b90c3ab7b95ee46f7afbc413cec5c501849d1b24d404098f10c4",
+  "sourcePinsVerified": 17,
+  "caseCount": 13,
+  "typeDiagnosticCount": 0,
+  "limitations": [
+    "Coarse analytic omitted front-vacuum-hemisphere Planck-tail current upper only, for absorptivity between0and1.",
+    "Exact SI constants and supplied binary64 input values interpreted exactly; BigInt proof and least outward finite binary64 conversion.",
+    "No entire SLME interval, finite quadrature certificate, experimental uncertainty, spectrum permission, source adoption or public activation.",
+    "Independent high precision Decimal series are numerical cross-checks, not the basis of the exact analytic proof.",
+    "Only existing hosted TypeScript and first-party Python/builtins execute; no source/data acquisition, dependency addition or algorithm adoption.",
+    "Metadata only: fixed names/codes/positions/counts/hashes, no source/input/oracle bodies or exception messages/stacks."
+  ]
+}

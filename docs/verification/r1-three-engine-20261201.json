@@ -1,0 +1,453 @@
+{
+  "schema": 1,
+  "state": "verified-actual-three-engine-deployed-checks;not-CD054-acceptance",
+  "runs": [
+    {
+      "engine": "chromium",
+      "state": "succeeded",
+      "checks": 15,
+      "sourcePinsVerified": 19,
+      "receipt": {
+        "runId": 46687003990,
+        "sourceCommit": "2791d93e940158c21c5bf1733374f98275eb1547",
+        "workflow": "r1-browser-origin.yml",
+        "conclusion": "success",
+        "artifactId": 15511036410,
+        "archiveSHA256": "6cf1bae26e2b0c7097931bd5ddf8c9c9290b6679ba635e5f83c13b0efa4e022c",
+        "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+        "reports": {
+          "published-target-evidence/report.json": {
+            "state": "succeeded",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": null,
+            "checks": null
+          },
+          "r1-deployed-evidence/report.json": {
+            "state": "succeeded",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": null,
+            "checks": [
+              {
+                "name": "trusted-publication-native-r1-enabled",
+                "state": "passed"
+              },
+              {
+                "name": "published-help-sdk-schemas-packs-and-literal-example",
+                "state": "passed",
+                "documents": 7,
+                "methods": 68,
+                "schemas": 127,
+                "packs": 2,
+                "exampleSHA256": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1"
+              },
+              {
+                "name": "actual-default-visual-and-minimal-public-facades",
+                "state": "passed"
+              },
+              {
+                "name": "literal-published-reference-full-scientific-equivalence",
+                "state": "passed"
+              },
+              {
+                "name": "headless-durable-view-data-not-requested",
+                "state": "passed"
+              },
+              {
+                "name": "immutable-source-input-manifest-and-pack-binding",
+                "state": "passed"
+              },
+              {
+                "name": "visible-result-project-export-exact-text-inert-import",
+                "state": "passed",
+                "transferSHA256": "1ec71288d33c7b8769c2b9e7a3976c490630e3d4321bc0ec203cc1614870a36e",
+                "bytes": 56659,
+                "revisions": 3,
+                "runs": 1
+              },
+              {
+                "name": "visible-scientific-import-remains-quarantined-and-inert",
+                "state": "passed",
+                "sourceSHA256": "ab108c4bb226dd606e04a0d946d769bb20d443f2cceb03685f8d4ae27a3fe782",
+                "records": 1
+              },
+              {
+                "name": "actual-first-crystal-graph-cost-and-scatter-rendering-with-deferred-byte-receipts",
+                "state": "passed",
+                "graphics": {
+                  "browser": "chromium",
+                  "required": true,
+                  "available": true
+                },
+                "compositeSourceSHA256": "8900d5cae74d24cc4620c1f163035ff65331700e351d79e5e50577879dd61e73"
+              },
+              {
+                "name": "actual-warm-viewer-reopening-preserves-all-artifacts-and-disposes-owned-renderers",
+                "state": "passed"
+              },
+              {
+                "name": "public-stop-idempotent-cancel-and-full-scientific-recovery",
+                "state": "passed"
+              },
+              {
+                "name": "actual-r1-visible-console-desktop-phone-tablet-resize-controls",
+                "state": "passed",
+                "profiles": 3,
+                "engine": "chromium",
+                "browserVersion": "159.0.8154.6",
+                "physicalDeviceEvidence": false
+              },
+              {
+                "name": "loaded-public-js-and-worker-hashes-prove-minimal-module-inventory",
+                "state": "passed"
+              },
+              {
+                "name": "owned-session-workers-drain-and-facade-closes",
+                "state": "passed"
+              },
+              {
+                "name": "actual-r1-first-reference-bytes-and-milestones",
+                "state": "passed",
+                "dataOnlyTargets": "passed",
+                "crystalBudget": "passed"
+              }
+            ]
+          }
+        },
+        "metadataOnlyArtifacts": [
+          {
+            "artifactId": 15510131366,
+            "name": "r1-browser-origin-webkit",
+            "digest": "sha256:cc1c3bd80cb4208db4968c28e24942f5951eaba07234ea706a4808682e4b86d9",
+            "sizeBytes": 34205,
+            "acquisition": "metadata only; archive not downloaded"
+          },
+          {
+            "artifactId": 15509852092,
+            "name": "r1-browser-origin-firefox",
+            "digest": "sha256:d33129da53beef944649dddf4a3c60a5ac62412138c745bea6edef061ca7e8d5",
+            "sizeBytes": 30921,
+            "acquisition": "metadata only; archive not downloaded"
+          }
+        ]
+      },
+      "reportSHA256": "4d4aabd7bf0ccd732ded1941e950a9d5184d952296dbaaf5b6eeb09a7e56e40d",
+      "stop": {
+        "visual": {
+          "cancelled": true,
+          "recovery": "succeeded",
+          "acknowledgementMs": 217,
+          "scientificDataSHA256": "4aa3a7f4ec0c926c6ab685c0fc81329ba6ce795aeb5d7b154be3cbac912a5352"
+        },
+        "headless": {
+          "cancelled": true,
+          "recovery": "succeeded",
+          "acknowledgementMs": 216,
+          "scientificDataSHA256": "4aa3a7f4ec0c926c6ab685c0fc81329ba6ce795aeb5d7b154be3cbac912a5352"
+        }
+      },
+      "r1ColdWithCrystal": null
+    },
+    {
+      "engine": "firefox",
+      "state": "succeeded",
+      "checks": 15,
+      "sourcePinsVerified": 19,
+      "receipt": {
+        "runId": 46687003990,
+        "sourceCommit": "2791d93e940158c21c5bf1733374f98275eb1547",
+        "workflow": "r1-browser-origin.yml",
+        "conclusion": "success",
+        "artifactId": 15509852092,
+        "archiveSHA256": "d33129da53beef944649dddf4a3c60a5ac62412138c745bea6edef061ca7e8d5",
+        "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+        "reports": {
+          "published-target-evidence/report.json": {
+            "state": "succeeded",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": null,
+            "checks": null
+          },
+          "r1-deployed-evidence/report.json": {
+            "state": "succeeded",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": null,
+            "checks": [
+              {
+                "name": "trusted-publication-native-r1-enabled",
+                "state": "passed"
+              },
+              {
+                "name": "published-help-sdk-schemas-packs-and-literal-example",
+                "state": "passed",
+                "documents": 7,
+                "methods": 68,
+                "schemas": 127,
+                "packs": 2,
+                "exampleSHA256": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1"
+              },
+              {
+                "name": "actual-default-visual-and-minimal-public-facades",
+                "state": "passed"
+              },
+              {
+                "name": "literal-published-reference-full-scientific-equivalence",
+                "state": "passed"
+              },
+              {
+                "name": "headless-durable-view-data-not-requested",
+                "state": "passed"
+              },
+              {
+                "name": "immutable-source-input-manifest-and-pack-binding",
+                "state": "passed"
+              },
+              {
+                "name": "visible-result-project-export-exact-text-inert-import",
+                "state": "passed",
+                "transferSHA256": "55955cb496425060795211af518e9a1d8d7091521094e8cb99ae1a86e1409333",
+                "bytes": 56659,
+                "revisions": 3,
+                "runs": 1
+              },
+              {
+                "name": "visible-scientific-import-remains-quarantined-and-inert",
+                "state": "passed",
+                "sourceSHA256": "ab108c4bb226dd606e04a0d946d769bb20d443f2cceb03685f8d4ae27a3fe782",
+                "records": 1
+              },
+              {
+                "name": "actual-graph-cost-and-scatter-rendering-with-observed-crystal-unavailable",
+                "state": "passed",
+                "graphics": {
+                  "browser": "firefox",
+                  "required": false,
+                  "available": false
+                },
+                "compositeSourceSHA256": "8900d5cae74d24cc4620c1f163035ff65331700e351d79e5e50577879dd61e73"
+              },
+              {
+                "name": "actual-warm-viewer-reopening-preserves-all-artifacts-and-disposes-owned-renderers",
+                "state": "passed"
+              },
+              {
+                "name": "public-stop-idempotent-cancel-and-full-scientific-recovery",
+                "state": "passed"
+              },
+              {
+                "name": "actual-r1-visible-console-desktop-phone-tablet-resize-controls",
+                "state": "passed",
+                "profiles": 3,
+                "engine": "firefox",
+                "browserVersion": "159.0",
+                "physicalDeviceEvidence": false
+              },
+              {
+                "name": "loaded-public-js-and-worker-hashes-prove-minimal-module-inventory",
+                "state": "passed"
+              },
+              {
+                "name": "owned-session-workers-drain-and-facade-closes",
+                "state": "passed"
+              },
+              {
+                "name": "actual-r1-first-reference-bytes-and-milestones",
+                "state": "passed",
+                "dataOnlyTargets": "passed",
+                "crystalBudget": "not-applicable"
+              }
+            ]
+          }
+        },
+        "metadataOnlyArtifacts": [
+          {
+            "artifactId": 15511036410,
+            "name": "r1-browser-origin-chromium",
+            "digest": "sha256:6cf1bae26e2b0c7097931bd5ddf8c9c9290b6679ba635e5f83c13b0efa4e022c",
+            "sizeBytes": 34202,
+            "acquisition": "metadata only; archive not downloaded"
+          },
+          {
+            "artifactId": 15510131366,
+            "name": "r1-browser-origin-webkit",
+            "digest": "sha256:cc1c3bd80cb4208db4968c28e24942f5951eaba07234ea706a4808682e4b86d9",
+            "sizeBytes": 34205,
+            "acquisition": "metadata only; archive not downloaded"
+          }
+        ]
+      },
+      "reportSHA256": "9f9052901c647767572555b0549b70da0495f29569e4da4fabae06424ef278a4",
+      "stop": {
+        "visual": {
+          "cancelled": true,
+          "recovery": "succeeded",
+          "acknowledgementMs": 551,
+          "scientificDataSHA256": "4aa3a7f4ec0c926c6ab685c0fc81329ba6ce795aeb5d7b154be3cbac912a5352"
+        },
+        "headless": {
+          "cancelled": true,
+          "recovery": "succeeded",
+          "acknowledgementMs": 211,
+          "scientificDataSHA256": "4aa3a7f4ec0c926c6ab685c0fc81329ba6ce795aeb5d7b154be3cbac912a5352"
+        }
+      },
+      "r1ColdWithCrystal": null
+    },
+    {
+      "engine": "webkit",
+      "state": "succeeded",
+      "checks": 15,
+      "sourcePinsVerified": 19,
+      "receipt": {
+        "runId": 46687003990,
+        "sourceCommit": "2791d93e940158c21c5bf1733374f98275eb1547",
+        "workflow": "r1-browser-origin.yml",
+        "conclusion": "success",
+        "artifactId": 15510131366,
+        "archiveSHA256": "cc1c3bd80cb4208db4968c28e24942f5951eaba07234ea706a4808682e4b86d9",
+        "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+        "reports": {
+          "published-target-evidence/report.json": {
+            "state": "succeeded",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": null,
+            "checks": null
+          },
+          "r1-deployed-evidence/report.json": {
+            "state": "succeeded",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": null,
+            "checks": [
+              {
+                "name": "trusted-publication-native-r1-enabled",
+                "state": "passed"
+              },
+              {
+                "name": "published-help-sdk-schemas-packs-and-literal-example",
+                "state": "passed",
+                "documents": 7,
+                "methods": 68,
+                "schemas": 127,
+                "packs": 2,
+                "exampleSHA256": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1"
+              },
+              {
+                "name": "actual-default-visual-and-minimal-public-facades",
+                "state": "passed"
+              },
+              {
+                "name": "literal-published-reference-full-scientific-equivalence",
+                "state": "passed"
+              },
+              {
+                "name": "headless-durable-view-data-not-requested",
+                "state": "passed"
+              },
+              {
+                "name": "immutable-source-input-manifest-and-pack-binding",
+                "state": "passed"
+              },
+              {
+                "name": "visible-result-project-export-exact-text-inert-import",
+                "state": "passed",
+                "transferSHA256": "801ae7c4a7c08fb005ad0a846d9bdc9a1ff10a52e7253f77fad4988bc6f4c1ab",
+                "bytes": 56659,
+                "revisions": 3,
+                "runs": 1
+              },
+              {
+                "name": "visible-scientific-import-remains-quarantined-and-inert",
+                "state": "passed",
+                "sourceSHA256": "ab108c4bb226dd606e04a0d946d769bb20d443f2cceb03685f8d4ae27a3fe782",
+                "records": 1
+              },
+              {
+                "name": "actual-first-crystal-graph-cost-and-scatter-rendering-with-deferred-byte-receipts",
+                "state": "passed",
+                "graphics": {
+                  "browser": "webkit",
+                  "required": false,
+                  "available": true
+                },
+                "compositeSourceSHA256": "8900d5cae74d24cc4620c1f163035ff65331700e351d79e5e50577879dd61e73"
+              },
+              {
+                "name": "actual-warm-viewer-reopening-preserves-all-artifacts-and-disposes-owned-renderers",
+                "state": "passed"
+              },
+              {
+                "name": "public-stop-idempotent-cancel-and-full-scientific-recovery",
+                "state": "passed"
+              },
+              {
+                "name": "actual-r1-visible-console-desktop-phone-tablet-resize-controls",
+                "state": "passed",
+                "profiles": 3,
+                "engine": "webkit",
+                "browserVersion": "27.2",
+                "physicalDeviceEvidence": false
+              },
+              {
+                "name": "loaded-public-js-and-worker-hashes-prove-minimal-module-inventory",
+                "state": "passed"
+              },
+              {
+                "name": "owned-session-workers-drain-and-facade-closes",
+                "state": "passed"
+              },
+              {
+                "name": "actual-r1-first-reference-bytes-and-milestones",
+                "state": "passed",
+                "dataOnlyTargets": "passed",
+                "crystalBudget": "passed"
+              }
+            ]
+          }
+        },
+        "metadataOnlyArtifacts": [
+          {
+            "artifactId": 15511036410,
+            "name": "r1-browser-origin-chromium",
+            "digest": "sha256:6cf1bae26e2b0c7097931bd5ddf8c9c9290b6679ba635e5f83c13b0efa4e022c",
+            "sizeBytes": 34202,
+            "acquisition": "metadata only; archive not downloaded"
+          },
+          {
+            "artifactId": 15509852092,
+            "name": "r1-browser-origin-firefox",
+            "digest": "sha256:d33129da53beef944649dddf4a3c60a5ac62412138c745bea6edef061ca7e8d5",
+            "sizeBytes": 30921,
+            "acquisition": "metadata only; archive not downloaded"
+          }
+        ]
+      },
+      "reportSHA256": "7ab1aef19172373bcd219cedc192eb8b7ec01e955c90db1c3b780348a766b215",
+      "stop": {
+        "visual": {
+          "cancelled": true,
+          "recovery": "succeeded",
+          "acknowledgementMs": 1354,
+          "scientificDataSHA256": "4aa3a7f4ec0c926c6ab685c0fc81329ba6ce795aeb5d7b154be3cbac912a5352"
+        },
+        "headless": {
+          "cancelled": true,
+          "recovery": "succeeded",
+          "acknowledgementMs": 211,
+          "scientificDataSHA256": "4aa3a7f4ec0c926c6ab685c0fc81329ba6ce795aeb5d7b154be3cbac912a5352"
+        }
+      },
+      "r1ColdWithCrystal": null
+    }
+  ],
+  "limitations": [
+    "Targets old154 public release8b0, not source158.",
+    "Stop historical acknowledgementMs measures host roundtrip, not250ms UI or1s hard termination.",
+    "Firefox reported unavailable WebGL; no crystal-byte pass inferred.",
+    "Network profiles/new release remain separate open gates."
+  ]
+}
