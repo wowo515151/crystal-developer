@@ -19,6 +19,7 @@ export function economicRow(id: string, batchCost: string): RankingRow {
   const base = scenario(), flow: MaterialFlowScenario = { ...copy(base), stocks: base.stocks.map(stock => ({ ...copy(stock), offered: { ...stock.offered, value: '10' } })) }, costs = costScenario();
   for (const price of costs.stockPrices) { price.replacement = quote('0'); price.purchase = quote('0'); }
   for (const category of costs.categories) if (category.status === 'rates') for (const rate of category.rates) rate.quote = quote(rate.id === 'rate:overhead' ? batchCost : '0');
-  return { id, targetId: 'target:one', phase: phase('phase:water', 'composition:water'), properties: [], flow: { source: flow, context: contextFixture(flow), acceptedTargetId: 'target:water' }, economicScenario: costs };
+  const nativeContext = contextFixture(flow);
+  return { id, targetId: 'target:one', phase: phase('phase:water', 'composition:water'), properties: [], flow: { source: flow, context: { equipment: nativeContext.equipment, molarMasses: nativeContext.molarMasses ?? [] }, acceptedTargetId: 'target:water' }, economicScenario: costs };
 }
 export function economicRequest(costs = ['10', '2']): RankingRequest { const base = costScenario(); return { ...request([[1]]), rows: costs.map((v, i) => economicRow('cost-row:' + i, v)), metrics: [{ id: 'metric:0', kind: 'economic', field: 'batchCost', unit: 'currency/batch', context: { currency: 'CAD', scenarioId: base.id, scenarioVersion: base.version, priceDate: base.priceDate, scaleBasis: base.production.scaleBasis, acceptedMassKg: '0.036', form: 'powder', grade: 'fixture-grade' } }], objectives: [objective(0)] }; }

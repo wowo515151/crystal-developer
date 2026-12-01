@@ -101,7 +101,7 @@ one-input/one-output processing. General factory scheduling, allocation optimiza
 nonlinear scale-up and OR search remain outside this selected-DAG calculation.
 
 The guarded `node scripts/check-economics.mjs` checks strict TypeScript semantics
-and45 finite synthetic cases, including independently hand-computed base costs:
+and47 finite synthetic cases, including independently hand-computed base costs:
 consumed materials7, process13, batch20, purchase cash13, unused carry value6,
 accepted mass0.036kg. A two-stage half-yield fixture needs extents4/2 and
 batches4/2 for accepted1kg: cost99. Halving final acceptance renews extents8/4,
