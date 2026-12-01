@@ -48,6 +48,9 @@ jobs:
       - name: Verify condition-aware property, unit and evidence records
         if: ${{ !cancelled() && steps.contracts.outcome == 'success' }}
         run: node scripts/check-properties.mjs
+      - name: Verify explicitly bound synthetic transport derivation
+        if: ${{ !cancelled() && steps.contracts.outcome == 'success' }}
+        run: node scripts/check-derivation.mjs
       - name: Verify reaction hyperedges and exact bounded balancing
         if: ${{ !cancelled() && steps.contracts.outcome == 'success' }}
         run: node scripts/check-reactions.mjs
@@ -78,6 +81,7 @@ jobs:
             composition-evidence/report.json
             structures-evidence/report.json
             properties-evidence/report.json
+            derivation-evidence/report.json
             reactions-evidence/report.json
             process-evidence/report.json
             material-flow-evidence/report.json

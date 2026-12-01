@@ -125,7 +125,7 @@ export class EconomicsEngine {
     const rateOperations = (id: string) => (planning.operationGroups[id] ?? [id]).flatMap(key => operations.has(key) ? [operations.get(key)!] : []);
     const covers = (rate: EconomicRate, actualId: string) => (planning.operationGroups[rate.operationId] ?? [rate.operationId]).includes(actualId);
     const usage = (rate: EconomicRate): string | null => {
-      const driver = rate.driver; if (driver.kind === 'fixed') return money.normalize(driver.quantity);
+      const driver = rate.driver; if (driver.kind === 'fixed') { if (rate.scope === 'required-operation' && !rateOperations(rate.operationId).length) { missing.push(rate.id + ':operation-missing'); return null; } return money.normalize(driver.quantity); }
       const selected = rateOperations(rate.operationId); if (!selected.length) { missing.push(rate.id + ':operation-missing'); return null; }
       if (driver.kind === 'batch-count') return selected.length.toString();
       let total = '0';
@@ -152,7 +152,7 @@ export class EconomicsEngine {
       if (category.status === 'unknown') { missing.push(category.category + ':' + category.reasons.join('|')); categories.push({ category: category.category, state: 'unknown', cost: null }); }
       else if (category.status === 'not-applicable') { excluded.push(category.category + ':' + category.evidence.reference); categories.push({ category: category.category, state: 'explicit-not-applicable', cost: '0' }); }
       else if (category.status === 'included') { categories.push({ category: category.category, state: 'included-in-equipment', cost: null, includedBy: category.rateIds }); }
-      else { let total = '0', complete = true; for (const rate of category.rates) { const quantity = usage(rate), price = quote(rate.quote, rate.id); if (quantity === null || price === null) complete = false; else total = money.add(total, money.mul(quantity, price)); } processTotal = money.add(processTotal, total); anyProcessKnown = true; categories.push({ category: category.category, state: complete ? 'known' : 'partial', cost: complete ? total : null }); }
+      else { let total = '0', complete = true; for (const rate of category.rates) { if (rate.scope === 'selected-operation' && !rateOperations(rate.operationId).length) { excluded.push(rate.id + ':selected-operation-not-selected'); continue; } const quantity = usage(rate), price = quote(rate.quote, rate.id); if (quantity === null || price === null) complete = false; else total = money.add(total, money.mul(quantity, price)); } processTotal = money.add(processTotal, total); anyProcessKnown = true; categories.push({ category: category.category, state: complete ? 'known' : 'partial', cost: complete ? total : null }); }
     }
     // Coverage is derived from actual operation time/resources, not a category label alone.
     for (const operation of source.operations) {

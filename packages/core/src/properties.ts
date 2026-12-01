@@ -73,15 +73,15 @@ export function convertQuantity(value: Quantity, targetUnit: string, targetBasis
   quantity(converted); return freeze(converted);
 }
 
-export type ConditionKey = 'temperature' | 'pressure' | 'frequency' | 'carrierConcentration' | 'strain' | 'direction' | 'tensorConvention' | 'doping' | 'carrierType' | 'form' | 'measurementMethod' | 'contribution';
+export type ConditionKey = 'temperature' | 'pressure' | 'frequency' | 'carrierConcentration' | 'strain' | 'direction' | 'tensorConvention' | 'doping' | 'carrierType' | 'form' | 'measurementMethod' | 'contribution' | 'electricalBoundary';
 export interface PropertyConditions {
   readonly temperature?: Quantity; readonly pressure?: Quantity; readonly frequency?: Quantity;
   readonly carrierConcentration?: Quantity; readonly strain?: Quantity;
   readonly direction?: string; readonly tensorConvention?: string; readonly doping?: string; readonly carrierType?: string;
-  readonly form?: string; readonly measurementMethod?: string; readonly contribution?: string;
+  readonly form?: string; readonly measurementMethod?: string; readonly contribution?: string; readonly electricalBoundary?: string;
 }
 const conditionDimensions = { temperature: 'absolute-temperature', pressure: 'pressure', frequency: 'frequency', carrierConcentration: 'number-density', strain: 'dimensionless' } as const;
-const conditionKeys: ConditionKey[] = ['temperature', 'pressure', 'frequency', 'carrierConcentration', 'strain', 'direction', 'tensorConvention', 'doping', 'carrierType', 'form', 'measurementMethod', 'contribution'];
+const conditionKeys: ConditionKey[] = ['temperature', 'pressure', 'frequency', 'carrierConcentration', 'strain', 'direction', 'tensorConvention', 'doping', 'carrierType', 'form', 'measurementMethod', 'contribution', 'electricalBoundary'];
 const directional: ConditionKey[] = ['temperature', 'direction', 'tensorConvention', 'doping', 'carrierType', 'carrierConcentration', 'form', 'measurementMethod'];
 interface PropertyDefinition { readonly dimension: string; readonly requiredConditions: readonly ConditionKey[] }
 export const propertyDefinitions: Readonly<Record<string, PropertyDefinition>> = freeze<Record<string, PropertyDefinition>>({
@@ -89,6 +89,7 @@ export const propertyDefinitions: Readonly<Record<string, PropertyDefinition>> =
   density: { dimension: 'density', requiredConditions: ['temperature', 'pressure', 'form'] },
   electrical_conductivity: { dimension: 'electrical-conductivity', requiredConditions: directional },
   seebeck: { dimension: 'Seebeck', requiredConditions: directional },
+  zt: { dimension: 'dimensionless', requiredConditions: [...directional, 'contribution', 'electricalBoundary'] },
   thermal_conductivity: { dimension: 'thermal-conductivity', requiredConditions: ['temperature', 'direction', 'tensorConvention', 'form', 'contribution', 'measurementMethod'] },
   elastic_modulus: { dimension: 'pressure', requiredConditions: ['temperature', 'direction', 'tensorConvention', 'form', 'measurementMethod'] },
   melting_temperature: { dimension: 'absolute-temperature', requiredConditions: ['pressure', 'measurementMethod'] },
