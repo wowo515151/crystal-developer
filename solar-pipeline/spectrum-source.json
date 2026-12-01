@@ -1,14 +1,33 @@
 {
   "schema": 1,
   "id": "nlr-astm-g173-03-global37-source-proposal-v1",
-  "state": "inspection-before-exact-byte-and-layout-review",
+  "state": "prepared-pending-operator-terms-approval",
   "url": "https://www.nlr.gov/media/docs/libraries/grid/zip/astmg173.zip?sfvrsn=1ef05e45_5",
   "landingURL": "https://www.nlr.gov/grid/solar-resource/spectra-am1.5",
   "noticeURL": "https://www.nlr.gov/disclaimer",
   "reviewedRedirects": [],
-  "expectedCompressedBytes": null,
-  "expectedCompressedSHA256": null,
-  "csvProfile": null,
+  "expectedCompressedBytes": 25833,
+  "expectedCompressedSHA256": "de6ed831cd7426d9a7147d5c0a48b1e67a483cb7f8ecd6d3ae846848154a5657",
+  "csvProfile": {
+    "member": "ASTMG173.csv",
+    "preambleRows": [
+      [
+        "ASTM G173-03 Reference Spectra Derived from SMARTS v. 2.9.2"
+      ]
+    ],
+    "columns": [
+      "Wvlgth nm",
+      "Etr W*m-2*nm-1",
+      "Global tilt  W*m-2*nm-1",
+      "Direct+circumsolar W*m-2*nm-1"
+    ],
+    "roles": [
+      "wavelength_nm",
+      "extraterrestrial",
+      "global37Tilt",
+      "directNormal"
+    ]
+  },
   "noticeSection": "Data and Software",
   "bounds": {
     "compressedBytes": 1048576,
@@ -28,5 +47,27 @@
     "directNormal": "W/(m2*nm)"
   },
   "scientificInference": false,
-  "adopted": false
+  "adopted": false,
+  "noticeProfile": {
+    "heading": "Data and Software",
+    "containerTag": "div",
+    "containerClasses": [
+      "sfContentBlock",
+      "sf-Long-text"
+    ],
+    "paragraphs": 2,
+    "expectedSHA256": "1592c301d62f2722a6cc0d7366fb0209a5041239581271a1ba3af9638781c7ba"
+  },
+  "termsApproval": {
+    "state": "pending",
+    "approvedNoticeSHA256": null
+  },
+  "inspectionReceipt": {
+    "workflowRunId": "46652576357",
+    "sourceCommit": "df7821f9a63069b8cc5a9b241d5924a9292d26ae",
+    "artifactId": "15490546401",
+    "archiveSHA256": "9472694bf5871e90df15bf56e708dd559ef884fd13c920e35ed19ff78b145fc2",
+    "rawNoticeHTMLSHA256": "d36dfc208d71e4a71d89f5cd38665ac6a81378e9d4bbd890ddc7ea062b0f08c4",
+    "csvSHA256": "b48a6635ce398f7e0fa392150d68b5793ed7f2a65d9e2406bec7e6be9fb20954"
+  }
 }

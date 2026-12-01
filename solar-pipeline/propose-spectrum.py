@@ -55,7 +55,8 @@ def unique(items):
 def load_policy():
     policy = json.loads((ROOT / FILES[0]).read_bytes(), object_pairs_hook=unique)
     if (set(policy) != {'schema', 'id', 'state', 'url', 'landingURL', 'noticeURL', 'reviewedRedirects', 'expectedCompressedBytes',
-                       'expectedCompressedSHA256', 'csvProfile', 'noticeSection', 'bounds', 'quantities', 'scientificInference', 'adopted'}
+                       'expectedCompressedSHA256', 'csvProfile', 'noticeSection', 'noticeProfile', 'termsApproval', 'inspectionReceipt',
+                       'bounds', 'quantities', 'scientificInference', 'adopted'}
             or policy['schema'] != 1 or policy['id'] != 'nlr-astm-g173-03-global37-source-proposal-v1'
             or policy['url'] != ZIP_URL or policy['noticeURL'] != NOTICE_URL or policy['noticeSection'] != 'Data and Software'
             or policy['landingURL'] != 'https://www.nlr.gov/grid/solar-resource/spectra-am1.5' or policy['bounds'] != BOUNDS
@@ -77,7 +78,7 @@ def load_policy():
             path = urllib.parse.urlsplit(url).path
             if path not in ('/disclaimer', '/disclaimer/') and not path.lower().endswith('/astmg173.zip'):
                 fail('REDIRECT_RESOURCE_PROFILE')
-    reviewed = policy['state'] == 'reviewed-exact-byte-and-layout-proposal'
+    reviewed = policy['state'] in ('prepared-pending-operator-terms-approval', 'reviewed-exact-byte-and-layout-proposal')
     if reviewed:
         if (type(policy['expectedCompressedBytes']) is not int or not 0 < policy['expectedCompressedBytes'] <= BOUNDS['compressedBytes']
                 or type(policy['expectedCompressedSHA256']) is not str or not re.fullmatch('[a-f0-9]{64}', policy['expectedCompressedSHA256'])):
@@ -86,7 +87,28 @@ def load_policy():
     elif (policy['state'] != 'inspection-before-exact-byte-and-layout-review'
             or any(policy[key] is not None for key in ['expectedCompressedBytes', 'expectedCompressedSHA256', 'csvProfile'])):
         fail('SOURCE_REVIEW_STATE')
+    expected_notice = policy['noticeProfile']
+    if (type(expected_notice) is not dict or set(expected_notice) != {'heading', 'containerTag', 'containerClasses', 'paragraphs', 'expectedSHA256'}
+            or expected_notice['heading'] != 'Data and Software' or expected_notice['containerTag'] != 'div'
+            or expected_notice['containerClasses'] != ['sfContentBlock', 'sf-Long-text'] or expected_notice['paragraphs'] != 2
+            or not re.fullmatch('[a-f0-9]{64}', expected_notice['expectedSHA256'])):
+        fail('NOTICE_PROFILE')
+    approval = policy['termsApproval']
+    if (type(approval) is not dict or set(approval) != {'state', 'approvedNoticeSHA256'}
+            or approval['state'] not in ('pending', 'approved')
+            or approval['state'] == 'pending' and approval['approvedNoticeSHA256'] is not None):
+        fail('OPERATOR_TERMS_APPROVAL_PROFILE')
+    if type(policy['inspectionReceipt']) is not dict or policy['inspectionReceipt'].get('workflowRunId') != '46652576357':
+        fail('INSPECTION_RECEIPT')
     return policy
+
+
+def assert_terms_approval(policy):
+    if policy['termsApproval']['state'] != 'approved':
+        fail('OPERATOR_TERMS_APPROVAL_PENDING')
+    if (policy['termsApproval']['approvedNoticeSHA256'] != policy['noticeProfile']['expectedSHA256']
+            or policy['state'] != 'reviewed-exact-byte-and-layout-proposal'):
+        fail('OPERATOR_TERMS_APPROVAL_BINDING')
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -150,18 +172,26 @@ class NoticeParser(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.heading = None; self.heading_text = []; self.active = False; self.sections = 0
         self.paragraph = None; self.paragraphs = []; self.ignored = 0
+        self.div_depth = 0; self.content_blocks = []; self.target_depth = None; self.boundary_closed = False
 
     def handle_starttag(self, tag, attrs):
         if tag in ('script', 'style', 'template', 'noscript'):
             self.ignored += 1
         if self.ignored:
             return
+        if tag == 'div':
+            self.div_depth += 1
+            classes = dict(attrs).get('class', '').split()
+            if {'sfContentBlock', 'sf-Long-text'} <= set(classes):
+                self.content_blocks.append(self.div_depth)
         if tag in ('footer', 'nav'):
             self.active = False
         if tag in ('h1', 'h2', 'h3'):
+            if self.active:
+                fail('NOTICE_SECTION_BOUNDARY')
             self.active = False; self.heading = tag; self.heading_text = []
         if self.active and tag == 'p':
-            if self.paragraph is not None:
+            if self.paragraph is not None or self.div_depth != self.target_depth:
                 fail('NOTICE_PARAGRAPH_SHAPE')
             self.paragraph = []
         if self.active and tag == 'br' and self.paragraph is not None:
@@ -174,12 +204,23 @@ class NoticeParser(HTMLParser):
             return
         if self.heading == tag:
             if ' '.join(''.join(self.heading_text).split()) == 'Data and Software':
+                if not self.content_blocks or self.content_blocks[-1] != self.div_depth:
+                    fail('NOTICE_CONTENT_CONTAINER')
                 self.sections += 1; self.active = True
+                self.target_depth = self.div_depth
             self.heading = None
         if self.active and tag == 'p' and self.paragraph is not None:
             self.paragraphs.append(' '.join(''.join(self.paragraph).split())); self.paragraph = None
         if tag in ('main', 'footer'):
             self.active = False
+        if tag == 'div':
+            if self.active and self.div_depth == self.target_depth:
+                if self.paragraph is not None:
+                    fail('NOTICE_PARAGRAPH_SHAPE')
+                self.active = False; self.boundary_closed = True
+            if self.content_blocks and self.content_blocks[-1] == self.div_depth:
+                self.content_blocks.pop()
+            self.div_depth -= 1
 
     def handle_data(self, data):
         if self.ignored:
@@ -193,19 +234,23 @@ class NoticeParser(HTMLParser):
                 fail('NOTICE_NONPARAGRAPH_CONTENT')
 
 
-def notice(raw):
+def notice(raw, expected=None):
     if len(raw) > BOUNDS['noticeHTMLBytes']:
         fail('NOTICE_HTML_BOUND')
     parser = NoticeParser(); parser.feed(raw.decode('utf-8', errors='strict')); parser.close()
     text = 'Data and Software\n\n' + '\n\n'.join(parser.paragraphs)
-    if parser.sections != 1 or parser.paragraph is not None or not 3 <= len(parser.paragraphs) <= 8 or len(text) > BOUNDS['noticeCharacters']:
+    if (parser.sections != 1 or parser.paragraph is not None or not parser.boundary_closed
+            or len(parser.paragraphs) != 2 or len(text) > BOUNDS['noticeCharacters']):
         fail('NOTICE_SECTION_SHAPE')
     for phrase in ['entire notice', 'credit the U.S.', 'Department of Energy', 'endorse or promote', 'written permission',
                    'not obligated', 'not guarantee or endorse', 'INDEMNIFY', 'AS IS', 'LIABLE']:
         if phrase not in text:
             fail('NOTICE_REQUIRED_TERMS')
+    if expected is not None and sha(text.encode('utf-8')) != expected['expectedSHA256']:
+        fail('EXACT_NOTICE_PIN_MISMATCH')
     return {'sourceURL': NOTICE_URL, 'heading': 'Data and Software', 'text': text, 'sha256': sha(text.encode('utf-8')),
             'rawHTMLSHA256': sha(raw), 'paragraphs': len(parser.paragraphs), 'wholeSection': True,
+            'boundary': {'containerTag': 'div', 'containerClasses': ['sfContentBlock', 'sf-Long-text'], 'end': 'matching-container-close'},
             'textEncoding': 'UTF8-visible-text-HTML-entities-decoded-whitespace-collapsed',
             'credit': 'U.S. Department of Energy (DOE)/NLR/ALLIANCE', 'endorsementPermission': False}
 
@@ -314,8 +359,9 @@ def main():
         controller = importlib.util.module_from_spec(spec); spec.loader.exec_module(controller)
         controller.assert_hosted(json.loads((ROOT / 'data-pipeline/reviewed-pins.json').read_bytes()))
         policy = load_policy(); report['policySHA256'] = sha((ROOT / FILES[0]).read_bytes()); report['redirects'] = []
+        stage = 'operator-terms-approval'; assert_terms_approval(policy)
         stage = 'data-notice'; html, report['noticeRetrieval'] = fetch(NOTICE_URL, BOUNDS['noticeHTMLBytes'], policy, report['redirects'])
-        report['notice'] = notice(html); del html
+        report['notice'] = notice(html, policy['noticeProfile']); del html
         stage = 'official-numeric-zip'; raw, report['source'] = fetch(ZIP_URL, BOUNDS['compressedBytes'], policy, report['redirects'])
         report['retrievedAt'] = datetime.datetime.now(datetime.timezone.utc).isoformat()
         if policy['expectedCompressedSHA256'] is not None and (sha(raw) != policy['expectedCompressedSHA256'] or len(raw) != policy['expectedCompressedBytes']):

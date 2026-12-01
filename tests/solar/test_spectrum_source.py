@@ -19,9 +19,10 @@ SPEC.loader.exec_module(MODULE)
 POLICY = MODULE.load_policy()
 PROFILE = {'member': 'synthetic.csv', 'preambleRows': [['ASTM G173 synthetic test only']],
            'columns': ['Wavelength synthetic', 'Etr synthetic', 'Global synthetic', 'Direct synthetic'], 'roles': MODULE.ROLES}
-NOTICE = ('<h2>Data and Software</h2><p>Keep this entire notice and credit the U.S. Department of Energy. '
+NOTICE = ('<div class="sfContentBlock sf-Long-text"><h1>Disclaimer</h1><h2>Data and Software</h2>'
+          '<p>Keep this entire notice and credit the U.S. Department of Energy. '
           'Do not endorse or promote without written permission. Support is not obligated.</p>'
-          '<p>We do not guarantee or endorse any result.</p><p>INDEMNIFY. AS IS. Not LIABLE.</p>')
+          '<p>We do not guarantee or endorse any result. INDEMNIFY. AS IS. Not LIABLE.</p></div>')
 
 
 def packed(content=b'header\n1,2,3,4\n', names=('synthetic.csv',), compression=zipfile.ZIP_STORED, mode=None, comment=b''):
@@ -67,18 +68,21 @@ class SourceTests(unittest.TestCase):
             action()
         self.assertEqual(found.exception.code, code)
 
-    def test_initial_policy_has_no_invented_layout_byte_hash_or_redirect_permission(self):
+    def test_prepared_policy_pins_observed_layout_bytes_but_terms_are_pending(self):
         self.assertEqual(POLICY['url'], MODULE.ZIP_URL)
         self.assertEqual(POLICY['reviewedRedirects'], [])
-        for key in ['expectedCompressedBytes', 'expectedCompressedSHA256', 'csvProfile']:
-            self.assertIsNone(POLICY[key])
+        self.assertEqual(POLICY['state'], 'prepared-pending-operator-terms-approval')
+        self.assertEqual(POLICY['expectedCompressedBytes'], 25833)
+        self.assertEqual(POLICY['expectedCompressedSHA256'], 'de6ed831cd7426d9a7147d5c0a48b1e67a483cb7f8ecd6d3ae846848154a5657')
+        self.assertEqual(POLICY['csvProfile']['member'], 'ASTMG173.csv')
+        self.assertEqual(POLICY['termsApproval']['state'], 'pending')
         self.assertFalse(POLICY['adopted']); self.assertFalse(POLICY['scientificInference'])
 
     def test_notice_retains_all_section_paragraphs_excludes_scripts_and_footer(self):
         raw = ('<main><script>PRIVATE PROGRAM</script><h2>Other</h2><p>PRIVATE WEBSITE</p>' + NOTICE
                + '</main><footer><p>PRIVATE FOOTER</p></footer>').encode()
         result = MODULE.notice(raw)
-        self.assertEqual(result['paragraphs'], 3); self.assertTrue(result['wholeSection'])
+        self.assertEqual(result['paragraphs'], 2); self.assertTrue(result['wholeSection'])
         self.assertEqual(result['rawHTMLSHA256'], hashlib.sha256(raw).hexdigest())
         self.assertEqual(result['sha256'], hashlib.sha256(result['text'].encode()).hexdigest())
         self.assertNotIn('PRIVATE', result['text']); self.assertIn('INDEMNIFY', result['text'])
@@ -87,12 +91,43 @@ class SourceTests(unittest.TestCase):
     def test_notice_missing_section_terms_or_unclosed_paragraph_rejects(self):
         self.reject('NOTICE_SECTION_SHAPE', lambda: MODULE.notice(b'<h2>Other</h2><p>text</p>'))
         self.reject('NOTICE_REQUIRED_TERMS', lambda: MODULE.notice(NOTICE.replace('INDEMNIFY', 'omitted').encode()))
-        self.reject('NOTICE_SECTION_SHAPE', lambda: MODULE.notice(NOTICE[:-4].encode()))
+        self.reject('NOTICE_SECTION_SHAPE', lambda: MODULE.notice(NOTICE[:-6].encode()))
 
     def test_notice_duplicate_sections_nonparagraph_terms_and_size_reject(self):
         self.reject('NOTICE_SECTION_SHAPE', lambda: MODULE.notice((NOTICE + NOTICE).encode()))
         self.reject('NOTICE_NONPARAGRAPH_CONTENT', lambda: MODULE.notice(NOTICE.replace('<p>Keep', 'extra<p>Keep').encode()))
         self.reject('NOTICE_HTML_BOUND', lambda: MODULE.notice(b'x' * (MODULE.BOUNDS['noticeHTMLBytes'] + 1)))
+
+    def test_realistic_content_wrapper_closes_before_share_and_last_updated(self):
+        raw = ('<div id="content"><div class="container"><div class="row"><div class="sf_colsIn col-lg-9"><div>'
+               + NOTICE + '</div></div></div></div><div class="container"><div class="page-tools">'
+               '<p>Share</p><p>Last Updated Dec. 10, 2025</p></div></div></div>').encode()
+        result = MODULE.notice(raw)
+        self.assertEqual(result['paragraphs'], 2)
+        self.assertNotIn('Share', result['text']); self.assertNotIn('Last Updated', result['text'])
+        self.assertEqual(result['boundary']['end'], 'matching-container-close')
+
+    def test_notice_keeps_all_legal_words_and_rejects_additional_in_container_paragraph(self):
+        text = NOTICE.replace('Keep this', 'Share and Last Updated are literal legal words. Keep this')
+        result = MODULE.notice(text.encode())
+        self.assertIn('Share and Last Updated are literal legal words.', result['text'])
+        self.reject('NOTICE_SECTION_SHAPE', lambda: MODULE.notice(NOTICE.replace('</div>', '<p>additional legal terms</p></div>').encode()))
+
+    def test_notice_wrong_or_missing_container_changed_section_and_pin_reject(self):
+        self.reject('NOTICE_CONTENT_CONTAINER', lambda: MODULE.notice(NOTICE.replace('sf-Long-text', 'other').encode()))
+        self.reject('NOTICE_SECTION_BOUNDARY', lambda: MODULE.notice(NOTICE.replace('</div>', '<h2>New section</h2></div>').encode()))
+        self.reject('EXACT_NOTICE_PIN_MISMATCH', lambda: MODULE.notice(NOTICE.encode(), {'expectedSHA256': '0' * 64}))
+        result = MODULE.notice(NOTICE.encode())
+        self.assertEqual(MODULE.notice(NOTICE.encode(), {'expectedSHA256': result['sha256']})['sha256'], result['sha256'])
+
+    def test_pending_or_wrong_terms_approval_cannot_cross_network_gate(self):
+        self.reject('OPERATOR_TERMS_APPROVAL_PENDING', lambda: MODULE.assert_terms_approval(POLICY))
+        fixture = copy.deepcopy(POLICY); fixture['termsApproval']['state'] = 'approved'
+        self.reject('OPERATOR_TERMS_APPROVAL_BINDING', lambda: MODULE.assert_terms_approval(fixture))
+        fixture['state'] = 'reviewed-exact-byte-and-layout-proposal'
+        fixture['termsApproval']['approvedNoticeSHA256'] = fixture['noticeProfile']['expectedSHA256']
+        # Pure native gate fixture only: no fetch/controller invocation or authorization of real terms.
+        MODULE.assert_terms_approval(fixture)
 
     def test_zip_one_csv_size_crc_sha_and_regular_file(self):
         content = b'1,2,3,4\n'; unpacked, record = MODULE.archive(packed(content, mode=stat.S_IFREG | 0o644))
