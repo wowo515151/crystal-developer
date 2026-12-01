@@ -34,17 +34,23 @@ export async function resolveR1WorkerIdentity(worker, inventory, observe = () =>
   let url = worker.url();
   observe({ stage: 'event-url', ...r1WorkerURLMetadata(url) });
   if (typeof url !== 'string') throw Object.assign(new Error(), { code: 'R1_WORKER_IDENTITY_INVALID' });
-  const source = url ? 'worker-event-url' : 'owned-worker-location';
-  if (!url) {
+  const eventURL = url, rootRelative = /^\/(?!\/)/.test(eventURL);
+  const source = !url || rootRelative ? 'owned-worker-location' : 'worker-event-url';
+  if (source === 'owned-worker-location') {
     try { url = await withR1Deadline(() => worker.evaluate(() => globalThis.location.href), { code: 'R1_WORKER_IDENTITY_TIMEOUT' }); }
     catch (error) { throw Object.assign(new Error(), { code: error?.code === 'R1_WORKER_IDENTITY_TIMEOUT' ? error.code : 'R1_WORKER_LOCATION_UNAVAILABLE' }); }
   }
   if (source === 'owned-worker-location') observe({ stage: 'owned-location', ...r1WorkerURLMetadata(url) });
   let path;
   try { path = publicPath(url); } catch { throw Object.assign(new Error(), { code: 'R1_WORKER_IDENTITY_INVALID' }); }
+  if (rootRelative) {
+    try { assert.equal(publicPath(new URL(eventURL, pagesURL).href), path); }
+    catch { throw Object.assign(new Error(), { code: 'R1_WORKER_EVENT_LOCATION_MISMATCH' }); }
+  }
   const file = inventory.files.find(file => file.path === path);
   if (!/\.[cm]?js$/.test(path) || !file || !/^[a-f0-9]{64}$/.test(file.sha256)) throw Object.assign(new Error(), { code: 'R1_WORKER_MODULE_UNBOUND' });
-  return { url, path, source, inventorySHA256: file.sha256 };
+  return { url, path, source, inventorySHA256: file.sha256,
+    ...(rootRelative ? { eventBinding: 'observed-root-relative-path-matches-actual-owned-location' } : {}) };
 }
 const digest = /^[a-f0-9]{64}$/;
 const milestoneNames = new Set(['entry-navigation-start', 'console-visible', 'facade-ready',

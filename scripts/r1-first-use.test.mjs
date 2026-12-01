@@ -263,6 +263,23 @@ test('missing, foreign and unbound worker locations fail with fixed safe codes',
     error.code === 'R1_WORKER_LOCATION_UNAVAILABLE' && !String(error).includes('PRIVATE'));
 });
 
+test('root-relative Worker event requires actual owned location and exact observed path agreement', async () => {
+  const path = 'assets/compiler.worker.js', url = pagesURL + path;
+  const inventory = { files: [{ path, sha256: 'a'.repeat(64) }, { path: 'assets/other.worker.js', sha256: 'b'.repeat(64) }] };
+  const observed = [], eventURL = new URL(url).pathname;
+  let evaluations = 0;
+  const result = await resolveR1WorkerIdentity({ url: () => eventURL, evaluate: async () => { evaluations++; return url; } }, inventory, metadata => observed.push(metadata));
+  assert.equal(evaluations, 1); assert.equal(result.url, url); assert.equal(result.path, path);
+  assert.equal(result.source, 'owned-worker-location'); assert.equal(result.eventBinding, 'observed-root-relative-path-matches-actual-owned-location');
+  assert.deepEqual(observed.map(item => item.stage), ['event-url', 'owned-location']);
+  assert.equal(observed[0].scheme, 'none'); assert.equal(observed[1].scheme, 'https');
+  await assert.rejects(resolveR1WorkerIdentity({ url: () => eventURL, evaluate: async () => pagesURL + 'assets/other.worker.js' }, inventory), error => error.code === 'R1_WORKER_EVENT_LOCATION_MISMATCH');
+  await assert.rejects(resolveR1WorkerIdentity({ url: () => '/crystal-developer/%2e%2e/assets/compiler.worker.js', evaluate: async () => url }, inventory), error => error.code === 'R1_WORKER_EVENT_LOCATION_MISMATCH');
+  for (const eventURL of ['//outside.invalid/worker.js', 'blob:' + url, 'https://outside.invalid/worker.js']) {
+    await assert.rejects(resolveR1WorkerIdentity({ url: () => eventURL, evaluate: async () => { throw new Error('Must not replace foreign or opaque event identity'); } }, inventory), error => error.code === 'R1_WORKER_IDENTITY_INVALID');
+  }
+});
+
 test('worker URL diagnostics expose only fixed scheme/kind and a digest, never opaque bodies or addresses', async () => {
   for (const [value, scheme, urlKind] of [
     ['', 'none', 'empty'], [undefined, 'none', 'non-string'],

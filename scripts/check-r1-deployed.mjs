@@ -117,6 +117,7 @@ function trackPage(page, label) {
       workers.add(identity.url); if (measure) firstUse.worker(identity.path);
       report.workerIdentities ??= [];
       observation(report.workerIdentities, { page: label, path: identity.path, source: identity.source, inventorySHA256: identity.inventorySHA256,
+        ...(identity.eventBinding ? { eventBinding: identity.eventBinding } : {}),
         measuredFirstUseWindow: measure, byteProof: 'required-in-first-use-or-final-loaded-module-proof' });
     }).catch(error => observation(report.pageErrors, { page: label, ...safeFailure(error, 'worker-identity') }));
     workerIdentityPending.push(task);
@@ -578,9 +579,21 @@ async function renderReference(page, tracked, baseline, modules, result, { warm 
       crystalElement = await hold(rendered); const crystalCanvas = await hold(rendered.locator('canvas').first());
       // Inspect the actual rendered canvas, independently of the earlier
       // capability canvas; never substitute a probe for real rendering.
-      gl = await crystalCanvas.evaluateHandle(canvas => canvas.getContext('webgl2') ?? canvas.getContext('webgl') ?? canvas.getContext('experimental-webgl'));
-      ownedHandles.add(gl); const context = await gl.evaluate(context => ({ live: Boolean(context && !context.isContextLost()), lossSupported: Boolean(context?.getExtension('WEBGL_lose_context')) }));
-      receipt.crystalContext = context; save(); requireCheck(context.live, 'R1_CRYSTAL_OWNED_CONTEXT_NOT_LIVE'); realContextLossSupported = context.lossSupported;
+      // A locator's element handle may belong to the selector's isolated
+      // execution world. Inspect the renderer's existing context in the page
+      // main world, adopting this exact held canvas rather than substituting it.
+      gl = await withR1Deadline(() => page.evaluateHandle(canvas => canvas.getContext('webgl2') ?? canvas.getContext('webgl') ?? canvas.getContext('experimental-webgl'), crystalCanvas), { code: 'R1_CRYSTAL_CONTEXT_INSPECTION_TIMEOUT' });
+      ownedHandles.add(gl); const context = await withR1Deadline(() => gl.evaluate((context, canvas) => ({
+        contextPresent: Boolean(context), canvasMatches: Boolean(context && context.canvas === canvas),
+        live: Boolean(context && !context.isContextLost()), lossSupported: Boolean(context?.getExtension('WEBGL_lose_context')),
+        contextLost: context ? context.isContextLost() : null,
+        contextType: typeof WebGL2RenderingContext !== 'undefined' && context instanceof WebGL2RenderingContext ? 'webgl2'
+          : typeof WebGLRenderingContext !== 'undefined' && context instanceof WebGLRenderingContext ? 'webgl1' : context ? 'unrecognized' : 'absent',
+        width: canvas.width, height: canvas.height,
+      }), crystalCanvas), { code: 'R1_CRYSTAL_CONTEXT_INSPECTION_TIMEOUT' });
+      receipt.crystalContext = { ...context, inspectionWorld: 'page-main-execution-context; exact-held-rendered-canvas' }; save();
+      requireCheck(['webgl1', 'webgl2'].includes(context.contextType), 'R1_CRYSTAL_CONTEXT_TYPE_INVALID');
+      requireCheck(context.canvasMatches, 'R1_CRYSTAL_CONTEXT_CANVAS_MISMATCH'); requireCheck(context.live, 'R1_CRYSTAL_OWNED_CONTEXT_NOT_LIVE'); realContextLossSupported = context.lossSupported;
       if (report.graphics.required && !realContextLossSupported) throw Object.assign(new Error(), { code: 'R1_REQUIRED_CONTEXT_LOSS_UNAVAILABLE' });
       step('crystal-byte-proof'); receipt.oneCrystal = await tracked.viewerSnapshot('one-crystal', modules); save();
     } else {
