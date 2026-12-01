@@ -68,8 +68,35 @@ function save(report) {
 function safeCode(error) {
   const codes = new Set(['EXECUTION_DISABLED_PENDING_REVIEW', 'REVIEWED_LOCK_REQUIRED', 'REVIEWED_LOCK_HASH_MISMATCH',
     'REVIEWED_CLOSURE_REQUIRED', 'INSTALL_HELPER_UNAVAILABLE', 'BROWSER_PROVISION_FAILED', 'BROWSER_CHECK_FAILED',
-    'UNSAFE_DIST_PATH', 'DIST_MISSING', 'RUNNER_TEMP_REQUIRED', 'REPORT_LIMIT']);
+    'UNSAFE_DIST_PATH', 'DIST_MISSING', 'RUNNER_TEMP_REQUIRED', 'REPORT_LIMIT', 'MODE_INVALID', 'HOSTED_GUARD_FAILED',
+    'NODE_VERSION_REQUIRED', 'BUILD_FAILED']);
   return codes.has(error?.message) ? error.message : 'BROWSER_CHECK_FAILED';
+}
+function setStage(report, stage) { report.progressStage = stage; save(report); }
+function safeOwnedPath(value) {
+  if (typeof value !== 'string' || value.length > 4096) return null;
+  if (!path.isAbsolute(value) && !value.includes('/') && !value.includes('\\')) return null;
+  if (value.startsWith('/crystal-developer/')) {
+    const normalized = path.posix.normalize(value);
+    return normalized === value && !value.split('/').includes('..') ? normalized : null;
+  }
+  try {
+    const resolved = path.resolve(process.cwd(), value);
+    const relative = path.relative(process.cwd(), resolved);
+    return relative && relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative)
+      ? relative.split(path.sep).join('/') : null;
+  } catch { return null; }
+}
+function safeBuildMetadata(error) {
+  const allowedCodes = new Set(['UNRESOLVED_IMPORT', 'PLUGIN_ERROR', 'ERR_MODULE_NOT_FOUND', 'MODULE_NOT_FOUND', 'ENOENT', 'EINVAL']);
+  const result = { code: allowedCodes.has(error?.code) ? error.code : 'BUILD_FAILED' };
+  for (const key of ['id', 'importer']) {
+    const value = safeOwnedPath(error?.[key]);
+    if (value) result[key] = value;
+  }
+  if (Number.isInteger(error?.loc?.line) && error.loc.line > 0) result.line = error.loc.line;
+  if (Number.isInteger(error?.loc?.column) && error.loc.column >= 0) result.column = error.loc.column;
+  return result;
 }
 
 function validateAdoptedGate() {
@@ -130,10 +157,25 @@ async function executeBrowserChecks({ dependencyDirectory, lockSHA256, inventory
   process.env.MODEL_LIBRARY_DEPENDENCY_DIRECTORY = dependencyRoot;
   checkDist();
 
+  setStage(report, 'fixture-build');
+  try {
+    const { build } = await import('vite');
+    await build({ configFile: path.resolve('tests/library-models/browser-three/vite.config.mjs') });
+  } catch (error) {
+    report.failureStage = 'fixture-build';
+    report.failure = safeBuildMetadata(error);
+    report.progressStage = 'failed';
+    save(report);
+    const safeError = new Error('BUILD_FAILED');
+    safeError.code = 'BUILD_FAILED';
+    throw safeError;
+  }
+
+  setStage(report, 'hosted-chromium-provision-and-fixture-bootstrap');
   await withHostedBrowser({
-    configFile: 'tests/library-models/browser-three/vite.config.mjs',
-    dist: distPath, port, report, save: () => save(report), secureFixture: true, metadataOnlyErrors: true
+    dist: distPath, port, report, save: () => save(report), existingArtifact: true, secureFixture: true, metadataOnlyErrors: true
   }, async ({ browser: chromiumBrowser, context: chromiumContext, url }) => {
+    setStage(report, 'firefox-webkit-provision');
     await installRemainingBrowsers(report, () => save(report));
     const { chromium, firefox, webkit } = await import('@playwright/test');
     const engines = [
@@ -155,6 +197,7 @@ async function executeBrowserChecks({ dependencyDirectory, lockSHA256, inventory
     assert.equal(report.bundle.targetsMet, true, 'BROWSER_CHECK_FAILED');
 
     for (const engine of engines) {
+      setStage(report, `${engine.name}-compatibility-check`);
       const browser = engine.browser ?? await engine.type.launch({ headless: true });
       const context = engine.context ?? await browser.newContext({ viewport: { width: 1280, height: 900 }, ...fixtureContextOptions(true) });
       let externalRequests = 0, failedRequests = 0, pageErrors = 0, consoleErrors = 0, responseErrors = 0;
@@ -218,13 +261,9 @@ async function executeBrowserChecks({ dependencyDirectory, lockSHA256, inventory
 }
 
 async function main(mode) {
-  assertHostedEnvironment();
-  assertNoRootExtensions(process.cwd());
-  assert.equal(process.version, 'v24.22.3', 'pinned hosted Node release required');
-  assert.ok(process.env.RUNNER_TEMP && path.isAbsolute(process.env.RUNNER_TEMP), 'RUNNER_TEMP_REQUIRED');
   const report = {
     schema: 1, kind: 'synthetic-model-library-three-browser-compatibility', state: 'running',
-    ...identity(), targets, policy: {
+    ...identity(), targets, progressStage: 'hosted-bootstrap-guards', sourceHashes: {}, dependencyHashes: {}, policy: {
       mode, packageAcquisition: 'only the adopted exact lock through withReviewedModelLibraries',
       candidateExecutionRequiresAdoption: true, lifecycleScripts: 'disabled', browserTransport: 'HTTPS loopback TLS fixture',
       scope: 'synthetic software compatibility and measured bundle/resource evidence only'
@@ -236,18 +275,32 @@ async function main(mode) {
     ]
   };
   try {
+    assertHostedEnvironment();
+    assertNoRootExtensions(process.cwd());
+    assert.equal(process.version, 'v24.22.3', 'NODE_VERSION_REQUIRED');
+    assert.ok(process.env.RUNNER_TEMP && path.isAbsolute(process.env.RUNNER_TEMP), 'RUNNER_TEMP_REQUIRED');
+    report.sourceHashes = fileHashes(sourceFiles);
+    report.dependencyHashes = fileHashes(dependencyFiles);
+    setStage(report, 'candidate-review-gate');
     const gate = validateAdoptedGate();
     report.adoption = { state: 'reviewed-lock-present', lockSHA256: gate.lockSHA256, lockBytes: gate.lockBytes };
     if (mode === 'preflight') { report.state = 'ready-pending-hosted-tool-install'; save(report); return; }
     assert.equal(mode, 'run', 'MODE_INVALID');
+    setStage(report, 'candidate-resolution-install');
     const helper = await import('../library-pipeline/probe-model-libraries.mjs');
     assert.equal(typeof helper.withReviewedModelLibraries, 'function', 'INSTALL_HELPER_UNAVAILABLE');
     report.state = 'running-browser-checks'; save(report);
-    await helper.withReviewedModelLibraries(async context => executeBrowserChecks(context, report));
+    await helper.withReviewedModelLibraries(async context => {
+      setStage(report, 'candidate-install-complete');
+      await executeBrowserChecks(context, report);
+    });
     report.state = 'succeeded-software-compatibility-only';
+    setStage(report, 'complete');
   } catch (error) {
     report.state = 'blocked-or-failed';
-    report.failure = { code: safeCode(error), ...browserErrorMetadata(error) };
+    report.failureStage ??= report.progressStage;
+    report.progressStage = 'failed';
+    report.failure ??= { code: safeCode(error), ...browserErrorMetadata(error) };
     process.exitCode = 1;
   }
   save(report);

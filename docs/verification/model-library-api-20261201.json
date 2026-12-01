@@ -1,0 +1,240 @@
+{
+  "schema": 1,
+  "draftStatus": "owner-verified",
+  "observedAt": "2026-12-01T20:43:06Z",
+  "state": "hosted-api-probe-complete-pending-review",
+  "scope": "Synthetic Node API compatibility and bounded retained-notice metadata only; no package adoption, redistribution approval, browser/load evidence, scientific acceptance, or model claim.",
+  "collector": {
+    "runId": 46739598832,
+    "sourceCommit": "f3c04156f25bd958474268b2f0814d9f561ad0ec",
+    "workflow": "model-library-probe.yml",
+    "conclusion": "success",
+    "artifactId": 15537885152,
+    "archiveSHA256": "25175e40515ca8088247912c7ecd3d33717a4594c25012e59fda1619e362fc0c",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "declaredHashVerification": {
+      "reports": {
+        "report.json": {
+          "sourceCommit": "f3c04156f25bd958474268b2f0814d9f561ad0ec",
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "verified-declared-hashes"
+          },
+          "declaredEntries": 13,
+          "uniquePaths": 13,
+          "trackedPaths": 13,
+          "generatedBindings": [],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        }
+      },
+      "batch": {
+        "sourceCommit": "f3c04156f25bd958474268b2f0814d9f561ad0ec",
+        "uniqueGitPathLookups": 13,
+        "cachedGitPathLookups": 0
+      }
+    }
+  },
+  "apiProbe": {
+    "schema": 1,
+    "kind": "synthetic-model-library-api-probe",
+    "state": "api-checks-passed",
+    "fixture": {
+      "rows": 8,
+      "featureCount": 3,
+      "targetCount": 1,
+      "scientificData": false
+    },
+    "randomForest": {
+      "state": "regression-api-observed",
+      "optionNames": [
+        "maxFeatures",
+        "nEstimators",
+        "replacement",
+        "seed"
+      ],
+      "predictions": {
+        "rowCount": 8,
+        "expectedRows": 8,
+        "outputColumns": 1,
+        "expectedColumns": null,
+        "shapeValid": true,
+        "allFiniteNumbers": true
+      },
+      "jsonRoundTripPredictionsEqual": true,
+      "explicitSeedRepeatPredictionsEqual": true,
+      "malformedInput": {
+        "outcome": "threw",
+        "errorName": "RangeError"
+      },
+      "oobMethodCalled": false
+    },
+    "linear": {
+      "state": "multivariate-linear-api-observed",
+      "options": {
+        "intercept": true,
+        "statistics": false
+      },
+      "oneColumnOutputMatrixAccepted": true,
+      "predictions": {
+        "rowCount": 8,
+        "expectedRows": 8,
+        "outputColumns": 1,
+        "expectedColumns": 1,
+        "shapeValid": true,
+        "allFiniteNumbers": true
+      },
+      "malformedInput": {
+        "outcome": "threw",
+        "errorName": "TypeError"
+      },
+      "persistenceApiTested": false
+    },
+    "limitations": [
+      "Synthetic API compatibility only; the fixture is not scientific data and makes no accuracy or model acceptance claim.",
+      "The single-column MLR output matrix is an explicitly tested API edge; official README example shows multiple output columns.",
+      "This Node API smoke probe does not establish browser bundling, three-browser behavior, or measured load cost."
+    ]
+  },
+  "sourceControlsVerified": true,
+  "candidateLockSHA256": "ff8eb0730d3707ebeaafa9e56e44377bf1af40146ea2db40bc0e32128ab5d7eb",
+  "licenseNotices": {
+    "state": "copied-from-reviewed-installed-packages",
+    "items": [
+      {
+        "package": "is-any-array",
+        "version": "2.0.1",
+        "path": "LICENSE",
+        "textSHA256": "22ecd753de087c4ab9db906a518daf58a2c2e8a8336cebc43649b5587d4c6650",
+        "utf8Bytes": 1075
+      },
+      {
+        "package": "ml-array-max",
+        "version": "2.0.0",
+        "path": "LICENSE",
+        "textSHA256": "0103da9edf0666a0c855f75e6d661d19bad8e51bcdeb0eafac5c70ace30da838",
+        "utf8Bytes": 1062
+      },
+      {
+        "package": "is-any-array",
+        "version": "3.0.0",
+        "path": "LICENSE",
+        "textSHA256": "22ecd753de087c4ab9db906a518daf58a2c2e8a8336cebc43649b5587d4c6650",
+        "utf8Bytes": 1075
+      },
+      {
+        "package": "ml-array-mean",
+        "version": "1.1.6",
+        "path": "LICENSE",
+        "textSHA256": "0103da9edf0666a0c855f75e6d661d19bad8e51bcdeb0eafac5c70ace30da838",
+        "utf8Bytes": 1062
+      },
+      {
+        "package": "ml-array-median",
+        "version": "1.1.6",
+        "path": "LICENSE",
+        "textSHA256": "51c24e98d4c50e4d191d5d6a027ac4a4fda39c6c5b6731e43f4134971e5e1b56",
+        "utf8Bytes": 1061
+      },
+      {
+        "package": "ml-array-min",
+        "version": "2.0.0",
+        "path": "LICENSE",
+        "textSHA256": "b7c250e3df983b26576d03a86baeb2ce7432ce5bd4666553686a2ac33cade9e9",
+        "utf8Bytes": 1061
+      },
+      {
+        "package": "is-any-array",
+        "version": "3.0.0",
+        "path": "LICENSE",
+        "textSHA256": "22ecd753de087c4ab9db906a518daf58a2c2e8a8336cebc43649b5587d4c6650",
+        "utf8Bytes": 1075
+      },
+      {
+        "package": "ml-array-mode",
+        "version": "1.1.5",
+        "path": "LICENSE",
+        "textSHA256": "0103da9edf0666a0c855f75e6d661d19bad8e51bcdeb0eafac5c70ace30da838",
+        "utf8Bytes": 1062
+      },
+      {
+        "package": "ml-array-rescale",
+        "version": "2.0.0",
+        "path": "LICENSE",
+        "textSHA256": "b7c250e3df983b26576d03a86baeb2ce7432ce5bd4666553686a2ac33cade9e9",
+        "utf8Bytes": 1061
+      },
+      {
+        "package": "is-any-array",
+        "version": "3.0.0",
+        "path": "LICENSE",
+        "textSHA256": "22ecd753de087c4ab9db906a518daf58a2c2e8a8336cebc43649b5587d4c6650",
+        "utf8Bytes": 1075
+      },
+      {
+        "package": "ml-array-sum",
+        "version": "1.1.6",
+        "path": "LICENSE",
+        "textSHA256": "0103da9edf0666a0c855f75e6d661d19bad8e51bcdeb0eafac5c70ace30da838",
+        "utf8Bytes": 1062
+      },
+      {
+        "package": "ml-cart",
+        "version": "2.1.1",
+        "path": "LICENSE",
+        "textSHA256": "546d1e1289879403afd92f06a5c0f937463c18025aa0b931eabe0db8d605285d",
+        "utf8Bytes": 1073
+      },
+      {
+        "package": "ml-matrix",
+        "version": "6.15.1",
+        "path": "LICENSE",
+        "textSHA256": "000c48afb30b2f8fa4ecd6e927fef1cc31721c72e3ebc0e790a54fe29868bf36",
+        "utf8Bytes": 1084
+      },
+      {
+        "package": "is-any-array",
+        "version": "3.0.0",
+        "path": "LICENSE",
+        "textSHA256": "22ecd753de087c4ab9db906a518daf58a2c2e8a8336cebc43649b5587d4c6650",
+        "utf8Bytes": 1075
+      },
+      {
+        "package": "ml-random-forest",
+        "version": "2.1.0",
+        "path": "LICENSE",
+        "textSHA256": "c04f8ac7398ddae6e60411c5619f35d343cbe9025e63641daaf8b49fab815a18",
+        "utf8Bytes": 1072
+      },
+      {
+        "package": "ml-regression-multivariate-linear",
+        "version": "2.0.4",
+        "path": "LICENSE",
+        "textSHA256": "b7c250e3df983b26576d03a86baeb2ce7432ce5bd4666553686a2ac33cade9e9",
+        "utf8Bytes": 1061
+      },
+      {
+        "package": "random-js",
+        "version": "2.1.0",
+        "path": "LICENSE",
+        "textSHA256": "41763546e391de74d5baeef8d0faee8c3a89b54cba8896a963e0a73d89fb45b0",
+        "utf8Bytes": 1096
+      }
+    ],
+    "missingStandaloneNotice": [
+      {
+        "package": "median-quickselect",
+        "version": "1.0.1",
+        "path": "LICENSE",
+        "noticePresent": false,
+        "metadataLicense": "ISC"
+      }
+    ],
+    "redistributionRightsReview": "pending"
+  },
+  "limitations": [
+    "API checks use only the reported synthetic fixture; they do not establish browser compatibility, load cost, scientific accuracy, or model acceptance.",
+    "The API report records linear persistenceApiTested=false; do not infer linear serialization support.",
+    "The median-quickselect 1.0.1 package has no standalone retained LICENSE notice in this run; rights review remains pending."
+  ],
+  "ownerReview": "Compared exact retained collector/API fields and all17UTF8notice digests; corrected one draft ml-matrix digest/byte count to exact raw UTF8. No repeated archive/Git hash checks."
+}

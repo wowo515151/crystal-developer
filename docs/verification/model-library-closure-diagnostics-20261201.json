@@ -1,0 +1,163 @@
+{
+  "schema": 1,
+  "draftStatus": "owner-verified",
+  "observedAt": "2026-12-01T20:43:06Z",
+  "state": "review-required",
+  "scope": "Resolve-only lock and registry-metadata diagnostics; no installation, tarball fetch, third-party execution, source acquisition, or package approval.",
+  "collector": {
+    "runId": 46737258181,
+    "sourceCommit": "a23f0fdaebeaf4c57b342fee103a12f12a475a88",
+    "workflow": "model-library-probe.yml",
+    "conclusion": "failure",
+    "artifactId": 15534998349,
+    "archiveSHA256": "99209db832728646f50fe01b0ae894a13fbc8cbc8f65e7e3644e33901c7d32c9",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "declaredHashVerification": {
+      "reports": {
+        "report.json": {
+          "sourceCommit": "a23f0fdaebeaf4c57b342fee103a12f12a475a88",
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "verified-declared-hashes"
+          },
+          "declaredEntries": 13,
+          "uniquePaths": 13,
+          "trackedPaths": 13,
+          "generatedBindings": [],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        }
+      },
+      "batch": {
+        "sourceCommit": "a23f0fdaebeaf4c57b342fee103a12f12a475a88",
+        "uniqueGitPathLookups": 13,
+        "cachedGitPathLookups": 0
+      }
+    }
+  },
+  "diagnostic": {
+    "mode": "resolve-only",
+    "progressStage": "failed",
+    "failureStage": "lock-and-registry-metadata-inspection",
+    "errorCode": "PROBE_FAILED",
+    "sourceControlsVerified": true,
+    "sourceControlProbeResults": [
+      {
+        "key": "allow-git",
+        "phase": "unoverridden-default",
+        "expected": "all",
+        "exitStatus": 0,
+        "stdoutBytes": 4,
+        "stdoutSHA256": "722cdd399249d70c5dac1ff2b103a0b271d8fb9816fa52af6ce6b88eda1d389a",
+        "stderrBytes": 0,
+        "stderrSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "observed": "all"
+      },
+      {
+        "key": "allow-git",
+        "phase": "environment-override",
+        "expected": "none",
+        "exitStatus": 0,
+        "stdoutBytes": 5,
+        "stdoutSHA256": "fcf33dfbe13c2354bf0e1b063f9fb422747a46cee00b7420bceff2b81457b345",
+        "stderrBytes": 0,
+        "stderrSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "observed": "none"
+      },
+      {
+        "key": "allow-directory",
+        "phase": "unoverridden-default",
+        "expected": "all",
+        "exitStatus": 0,
+        "stdoutBytes": 4,
+        "stdoutSHA256": "722cdd399249d70c5dac1ff2b103a0b271d8fb9816fa52af6ce6b88eda1d389a",
+        "stderrBytes": 0,
+        "stderrSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "observed": "all"
+      },
+      {
+        "key": "allow-directory",
+        "phase": "environment-override",
+        "expected": "none",
+        "exitStatus": 0,
+        "stdoutBytes": 5,
+        "stdoutSHA256": "fcf33dfbe13c2354bf0e1b063f9fb422747a46cee00b7420bceff2b81457b345",
+        "stderrBytes": 0,
+        "stderrSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "observed": "none"
+      },
+      {
+        "key": "allow-file",
+        "phase": "unoverridden-default",
+        "expected": "all",
+        "exitStatus": 0,
+        "stdoutBytes": 4,
+        "stdoutSHA256": "722cdd399249d70c5dac1ff2b103a0b271d8fb9816fa52af6ce6b88eda1d389a",
+        "stderrBytes": 0,
+        "stderrSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "observed": "all"
+      },
+      {
+        "key": "allow-file",
+        "phase": "environment-override",
+        "expected": "none",
+        "exitStatus": 0,
+        "stdoutBytes": 5,
+        "stdoutSHA256": "fcf33dfbe13c2354bf0e1b063f9fb422747a46cee00b7420bceff2b81457b345",
+        "stderrBytes": 0,
+        "stderrSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "observed": "none"
+      },
+      {
+        "key": "allow-remote",
+        "phase": "unoverridden-default",
+        "expected": "all",
+        "exitStatus": 0,
+        "stdoutBytes": 4,
+        "stdoutSHA256": "722cdd399249d70c5dac1ff2b103a0b271d8fb9816fa52af6ce6b88eda1d389a",
+        "stderrBytes": 0,
+        "stderrSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "observed": "all"
+      },
+      {
+        "key": "allow-remote",
+        "phase": "environment-override",
+        "expected": "none",
+        "exitStatus": 0,
+        "stdoutBytes": 5,
+        "stdoutSHA256": "fcf33dfbe13c2354bf0e1b063f9fb422747a46cee00b7420bceff2b81457b345",
+        "stderrBytes": 0,
+        "stderrSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "observed": "none"
+      }
+    ],
+    "npmLockResolution": {
+      "exitStatus": 0,
+      "stdoutBytes": 18,
+      "stdoutSHA256": "ce7bf91f54adc7390cff6bf1c2572fd00ce9cfbd0611637e273059c4710a80c9",
+      "stderrBytes": 0,
+      "stderrSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "npmCommand": null,
+    "dependencyMapProjectionRegression": null,
+    "dependencyMapProjectionRegressionReported": false,
+    "distinction": "Source-control probes passed and npm lock resolution reported exitStatus 0; the run then failed during lock-and-registry-metadata inspection. The report did not include the projection-regression field or literal npm command."
+  },
+  "separateLaterResolveOutcome": {
+    "runId": 46738584183,
+    "sourceCommit": "94b5d86c5853e1a67f354cebc70d1e7039a8a7a7",
+    "workflow": "model-library-probe.yml",
+    "conclusion": "success",
+    "artifactId": 15536444219,
+    "archiveSHA256": "dc35fc20e6f2b9d3a94b9db25e2f7377e9c21e851a940167ed1b62b35a478c53",
+    "reportState": "resolved-awaiting-parent-review",
+    "failureStage": null,
+    "closurePackageCount": 18,
+    "candidateLockSHA256": "ff8eb0730d3707ebeaafa9e56e44377bf1af40146ea2db40bc0e32128ab5d7eb",
+    "relationship": "Separate later successful resolve-only run; it does not alter or rewrite this failed diagnostic run."
+  },
+  "limitations": [
+    "This diagnostic records a failed metadata-inspection run despite successful source-control probes and lock resolution.",
+    "No dependency closure approval, package execution approval, browser compatibility, scientific acceptance, or public model claim is made."
+  ],
+  "ownerReview": "Compared retained diagnostic/control/command fields and distinct later collector identities; historical results preserved."
+}
