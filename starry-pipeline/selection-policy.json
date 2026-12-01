@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "id": "starry-TE-reference-selection-v1",
+  "sourceId": "starrydata-TE-data-20261129",
+  "releaseId": 462761993,
+  "tag": "data-20261129",
+  "purpose": "bounded-primary-paper-review-candidates-only",
+  "maximumSamples": 3,
+  "distinctPaperDOIs": true,
+  "ranking": "exact-decimal-common-temperature-first-then-span-only-then-lexical-SID-sample_id",
+  "electricalBranch": "direct-conductivity-required-no-resistivity-inversion",
+  "xProperty": "Temperature",
+  "xUnit": "K",
+  "slots": {
+    "seebeck": { "property": "Seebeck coefficient", "sourceUnit": "V*K^(-1)", "canonicalUnit": "V/K", "ordinateRule": "finite-signed" },
+    "conductivity": { "property": "Electrical conductivity", "sourceUnit": "ohm^(-1)*m^(-1)", "canonicalUnit": "S/m", "ordinateRule": "finite-nonnegative" },
+    "thermal": { "property": "Thermal conductivity", "sourceUnit": "W*m^(-1)*K^(-1)", "canonicalUnit": "W/(m*K)", "ordinateRule": "finite-positive-contribution-unresolved" }
+  },
+  "categories": ["DataType", "Form", "ElectricalMeasurement", "ThermalMeasurement"],
+  "bounds": { "papers": 9592, "samples": 55998, "curves": 159596, "curvePoints": 20000, "retainedAxisPoints": 4000000, "categoryCharacters": 64, "formulaCharacters": 128, "temperatureSignificantDigits": 40, "reportBytes": 32768 },
+  "assetsSHA256": {
+    "papers": "1c99bfa216d52a0936f43928d030d35b47302fba5bd6f6472e1bcc00004601f0",
+    "samples": "b8ab0944f1cce81d88e8fbd1ade40efc9b69e991369639aacfbd9b5f5725f534",
+    "curves": "47ef1bda1930d637319c3d567597cd6e7e0ec4254163a915f3e4843dfc0a2058"
+  },
+  "admission": "unavailable-total-kappa-direction-form-carrier-boundary-method-and-uncertainty-need-primary-paper-review"
+}
