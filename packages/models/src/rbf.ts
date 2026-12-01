@@ -11,17 +11,17 @@ export class RbfError extends Error {
   constructor(field: string) { super('Numerical RBF request rejected'); this.name = 'RbfError'; this.field = field; }
 }
 function reject(field: string): never { throw new RbfError(field); }
-function bounded(raw: unknown, bytes = rbfLimits.bytes): void { inspectJson(raw, { maxBytes: bytes, maxDepth: 12, maxNodes: 10000, maxArrayLength: 1024, maxProperties: 32 }); }
+function bounded(raw: unknown, bytes: number = rbfLimits.bytes): void { inspectJson(raw, { maxBytes: bytes, maxDepth: 12, maxNodes: 10000, maxArrayLength: 1024, maxProperties: 32 }); }
 function object(raw: unknown, fields: readonly string[]): Record<string, unknown> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) reject('CLOSED_FIELDS');
   const data = raw as Record<string, unknown>;
   if (Object.keys(data).some(key => !fields.includes(key)) || fields.some(key => !Object.hasOwn(data, key))) reject('CLOSED_FIELDS');
   return data;
 }
-function number(raw: unknown, bound = rbfLimits.absolute): asserts raw is number { if (typeof raw !== 'number' || !Number.isFinite(raw) || Math.abs(raw) > bound) reject('NUMERIC_RANGE'); }
+function number(raw: unknown, bound: number = rbfLimits.absolute): asserts raw is number { if (typeof raw !== 'number' || !Number.isFinite(raw) || Math.abs(raw) > bound) reject('NUMERIC_RANGE'); }
 function positive(raw: unknown, lower: number, upper: number): asserts raw is number { number(raw, upper); if (raw < lower) reject('POSITIVE_RANGE'); }
 function integer(raw: unknown, lower: number, upper: number): asserts raw is number { number(raw, upper); if (!Number.isSafeInteger(raw) || raw < lower) reject('INTEGER_RANGE'); }
-function vector(raw: unknown, dimension?: number, bound = rbfLimits.absolute): asserts raw is number[] {
+function vector(raw: unknown, dimension?: number, bound: number = rbfLimits.absolute): asserts raw is number[] {
   if (!Array.isArray(raw) || raw.length < 1 || raw.length > rbfLimits.dimensions || dimension !== undefined && raw.length !== dimension) reject('VECTOR_SHAPE');
   for (const value of raw) number(value, bound);
 }
