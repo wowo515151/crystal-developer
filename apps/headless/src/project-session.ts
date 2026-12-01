@@ -62,9 +62,14 @@ export class WorkbenchProjectSession {
       if (!this.store.services.contracts.validateIdentifier?.(runId)) throw new ProjectError('VALIDATION_FAILED', 'Valid native run ID required');
       if (this.#runs.size >= 100) throw new ProjectError('RESOURCE_LIMIT', 'Too many pending project snapshots');
       if (this.#runs.has(runId)) throw new ProjectError('REVISION_CONFLICT', 'A run snapshot is already captured');
+      const current = this.document;
+      if (captured.packs.length !== current.packs.length || !captured.packs.every(pack => current.packs.some(other => pack.id === other.id && pack.version === other.version && pack.manifestSHA256 === other.manifestSHA256))
+        || captured.input.schemaId !== current.input.schemaId || captured.input.schemaVersion !== current.input.schemaVersion || captured.input.schemaHash !== current.input.schemaHash) {
+        throw new ProjectError('REVISION_CONFLICT', 'Native dependencies changed before queued run capture');
+      }
       // Keep the immutable submitted science, while retaining evidence appended
       // after submission and before this queued capture. Imports grant no handles.
-      await this.#save({ ...captured, authoredRecords: this.document.authoredRecords });
+      await this.#save({ ...current, source: captured.source, input: captured.input });
       const revision = this.#state.project.revisions[this.#state.project.revisions.length - 1];
       this.#runs.set(runId, { revision: revision.revision, source: revision.document.source, input: revision.document.input, packs: revision.document.packs });
     });
