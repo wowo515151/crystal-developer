@@ -1,0 +1,1443 @@
+{
+  "schema": 1,
+  "state": "verified-native-subsets-awaiting-competing-session-recovery-regression",
+  "observedAt": "2026-12-01T09:59:33.725931+00:00",
+  "proofs": [
+    {
+      "receipt": {
+        "runId": 46619256194,
+        "sourceCommit": "db389af50c744a0d32ee74f2680ba6be2598a1d6",
+        "workflow": "imports-project.yml",
+        "conclusion": "success",
+        "artifactId": 15472091737,
+        "archiveSHA256": "83c398a70d076d0b60949926734ba716d0082feb0d9968ca216eb8358d360c63",
+        "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+        "reports": {
+          "imports-evidence/report.json": {
+            "state": "succeeded",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": [],
+            "checks": [
+              {
+                "name": "actual saved run and authorized native route reconstruct immutable hypothesis",
+                "state": "passed"
+              },
+              {
+                "name": "hypothesis registration is idempotent and conflicting versions cannot overwrite",
+                "state": "passed"
+              },
+              {
+                "name": "forged saved source or artifact cannot become a hypothesis binding",
+                "state": "passed"
+              },
+              {
+                "name": "canonical structure validates finite geometry and remains quarantined user input",
+                "state": "passed"
+              },
+              {
+                "name": "singular duplicate-site and bad-occupancy structures use actual native rejection",
+                "state": "passed"
+              },
+              {
+                "name": "exact duplicate import deduplicates data while whitespace preserves source receipts",
+                "state": "passed"
+              },
+              {
+                "name": "conflicting property identity cannot overwrite earlier record",
+                "state": "passed"
+              },
+              {
+                "name": "distinct observation identities remain distinct evidence",
+                "state": "passed"
+              },
+              {
+                "name": "property units uncertainty and unsupported schema fields use native validators",
+                "state": "passed"
+              },
+              {
+                "name": "specimen form mismatch stays incomplete and never transfers property context",
+                "state": "passed"
+              },
+              {
+                "name": "scenario normalization preserves exact decimals and rejects negative supplier price",
+                "state": "passed"
+              },
+              {
+                "name": "native ProcessRecipe bundle reuses real reaction and process assessment",
+                "state": "passed"
+              },
+              {
+                "name": "mined source RecipeRecord is not silently treated as native ProcessRecipe",
+                "state": "passed"
+              },
+              {
+                "name": "failed experiment with no measurements is useful append-only evidence",
+                "state": "passed"
+              },
+              {
+                "name": "partial experiment retains separate conversion recovery acceptance and mass bases",
+                "state": "passed"
+              },
+              {
+                "name": "incorrect original route source scenario or recipe pin rejects without mutation",
+                "state": "passed"
+              },
+              {
+                "name": "accepted mass greater than recovered mass is rejected",
+                "state": "passed"
+              },
+              {
+                "name": "phase fraction total and basis are explicit and validated with exact arithmetic",
+                "state": "passed"
+              },
+              {
+                "name": "existing specimen scientific identity cannot be relabelled behind same id",
+                "state": "passed"
+              },
+              {
+                "name": "original prediction identities cannot be reused as observations or overwritten",
+                "state": "passed"
+              },
+              {
+                "name": "forged prepared token and unsupported CIF cannot enter ledger",
+                "state": "passed"
+              },
+              {
+                "name": "duplicate JSON keys including Unicode aliases reject before native normalization",
+                "state": "passed"
+              },
+              {
+                "name": "malformed nonfinite unsafe prototype deep large-array and byte inputs reject",
+                "state": "passed"
+              },
+              {
+                "name": "source URLs schemas code and notes remain inert data without fetch or eval",
+                "state": "passed"
+              },
+              {
+                "name": "exact specimen and process context compare original units without hidden relabeling",
+                "state": "passed"
+              },
+              {
+                "name": "all observations append while original saved predictions and run remain exact",
+                "state": "passed"
+              }
+            ]
+          },
+          "imports-project-evidence/report.json": {
+            "state": "succeeded",
+            "fixtures": 5,
+            "failure": null,
+            "typeDiagnostics": [],
+            "checks": [
+              {
+                "name": "strict native adapter and actual Worker graphs",
+                "state": "passed"
+              },
+              {
+                "name": "failed native persistence admits no record receipt or identity",
+                "state": "passed"
+              },
+              {
+                "name": "duplicate append still awaits native revision callback",
+                "state": "passed"
+              },
+              {
+                "name": "failed hypothesis persistence grants no experimental binding",
+                "state": "passed"
+              },
+              {
+                "name": "duplicate hypothesis registration still checks persistence",
+                "state": "passed"
+              },
+              {
+                "name": "execute",
+                "state": "passed"
+              },
+              {
+                "name": "reopen",
+                "state": "passed"
+              },
+              {
+                "name": "unsavedMemory",
+                "state": "passed"
+              },
+              {
+                "name": "portableInert",
+                "state": "passed"
+              },
+              {
+                "name": "queueRaces",
+                "state": "passed"
+              },
+              {
+                "name": "explicit cleanup succeeds without unexpected browser errors",
+                "state": "passed"
+              }
+            ]
+          }
+        }
+      },
+      "reports": [
+        {
+          "task": "CD-050",
+          "checks": [
+            {
+              "name": "actual saved run and authorized native route reconstruct immutable hypothesis",
+              "state": "passed"
+            },
+            {
+              "name": "hypothesis registration is idempotent and conflicting versions cannot overwrite",
+              "state": "passed"
+            },
+            {
+              "name": "forged saved source or artifact cannot become a hypothesis binding",
+              "state": "passed"
+            },
+            {
+              "name": "canonical structure validates finite geometry and remains quarantined user input",
+              "state": "passed"
+            },
+            {
+              "name": "singular duplicate-site and bad-occupancy structures use actual native rejection",
+              "state": "passed"
+            },
+            {
+              "name": "exact duplicate import deduplicates data while whitespace preserves source receipts",
+              "state": "passed"
+            },
+            {
+              "name": "conflicting property identity cannot overwrite earlier record",
+              "state": "passed"
+            },
+            {
+              "name": "distinct observation identities remain distinct evidence",
+              "state": "passed"
+            },
+            {
+              "name": "property units uncertainty and unsupported schema fields use native validators",
+              "state": "passed"
+            },
+            {
+              "name": "specimen form mismatch stays incomplete and never transfers property context",
+              "state": "passed"
+            },
+            {
+              "name": "scenario normalization preserves exact decimals and rejects negative supplier price",
+              "state": "passed"
+            },
+            {
+              "name": "native ProcessRecipe bundle reuses real reaction and process assessment",
+              "state": "passed"
+            },
+            {
+              "name": "mined source RecipeRecord is not silently treated as native ProcessRecipe",
+              "state": "passed"
+            },
+            {
+              "name": "failed experiment with no measurements is useful append-only evidence",
+              "state": "passed"
+            },
+            {
+              "name": "partial experiment retains separate conversion recovery acceptance and mass bases",
+              "state": "passed"
+            },
+            {
+              "name": "incorrect original route source scenario or recipe pin rejects without mutation",
+              "state": "passed"
+            },
+            {
+              "name": "accepted mass greater than recovered mass is rejected",
+              "state": "passed"
+            },
+            {
+              "name": "phase fraction total and basis are explicit and validated with exact arithmetic",
+              "state": "passed"
+            },
+            {
+              "name": "existing specimen scientific identity cannot be relabelled behind same id",
+              "state": "passed"
+            },
+            {
+              "name": "original prediction identities cannot be reused as observations or overwritten",
+              "state": "passed"
+            },
+            {
+              "name": "forged prepared token and unsupported CIF cannot enter ledger",
+              "state": "passed"
+            },
+            {
+              "name": "duplicate JSON keys including Unicode aliases reject before native normalization",
+              "state": "passed"
+            },
+            {
+              "name": "malformed nonfinite unsafe prototype deep large-array and byte inputs reject",
+              "state": "passed"
+            },
+            {
+              "name": "source URLs schemas code and notes remain inert data without fetch or eval",
+              "state": "passed"
+            },
+            {
+              "name": "exact specimen and process context compare original units without hidden relabeling",
+              "state": "passed"
+            },
+            {
+              "name": "all observations append while original saved predictions and run remain exact",
+              "state": "passed"
+            }
+          ],
+          "caseCount": 26
+        },
+        {
+          "task": "CD-050-native-project",
+          "checks": [
+            {
+              "name": "strict native adapter and actual Worker graphs",
+              "state": "passed"
+            },
+            {
+              "name": "failed native persistence admits no record receipt or identity",
+              "state": "passed"
+            },
+            {
+              "name": "duplicate append still awaits native revision callback",
+              "state": "passed"
+            },
+            {
+              "name": "failed hypothesis persistence grants no experimental binding",
+              "state": "passed"
+            },
+            {
+              "name": "duplicate hypothesis registration still checks persistence",
+              "state": "passed"
+            },
+            {
+              "name": "execute",
+              "state": "passed"
+            },
+            {
+              "name": "reopen",
+              "state": "passed"
+            },
+            {
+              "name": "unsavedMemory",
+              "state": "passed"
+            },
+            {
+              "name": "portableInert",
+              "state": "passed"
+            },
+            {
+              "name": "queueRaces",
+              "state": "passed"
+            },
+            {
+              "name": "explicit cleanup succeeds without unexpected browser errors",
+              "state": "passed"
+            }
+          ],
+          "caseCount": 11,
+          "observations": {
+            "execute": {
+              "state": "succeeded",
+              "actualVM": true,
+              "compilerVersion": "5.9.3",
+              "sourceHash": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1",
+              "inputHash": "14697ac13c302a977cbe6d42d7873b0c5aee23e0f5792a290ade53fa5eac52b1",
+              "originalRunHash": "4e288fc1719041646c7cc0a364aa1929ebf77b746cb4a38173c71e5f1cf7bd10",
+              "hypothesisHash": "c8129f739048fc343643fe1e83d1c916072fe96d48508126308d914e8d1da787",
+              "records": 2,
+              "authoredRecords": 3,
+              "failedCAS": 2,
+              "receiptHash": "273677d5a3e3022f0d4a0e77f077414686ed1cfb70858aec068f15df8a8d0011",
+              "exactTextHash": "b8035c17e7db05a0d4397e5d36fb93bd07b5d619383f6271a8f55bbb8e9f9375",
+              "comparisonRows": 1,
+              "revision": 8
+            },
+            "reopen": {
+              "records": 2,
+              "unavailable": 0,
+              "receiptHash": "273677d5a3e3022f0d4a0e77f077414686ed1cfb70858aec068f15df8a8d0011",
+              "originalRunHash": "4e288fc1719041646c7cc0a364aa1929ebf77b746cb4a38173c71e5f1cf7bd10",
+              "comparisonRows": 1
+            },
+            "unsavedMemory": {
+              "unsaved": true,
+              "warning": true,
+              "records": 3,
+              "backupHash": "b40277dedd244aa613b63923f74d1e13ed2ff9aaffc4e15089572cf15b00c221",
+              "retainedDurableRecords": 3
+            },
+            "portableInert": {
+              "records": 2,
+              "unavailable": 2,
+              "priorRuns": 1,
+              "authorityGranted": false,
+              "portableHash": "0acfdcb4a6fd4567d1e02d1a547acd747ab9047ab2e644d31539fc4131d6373d"
+            },
+            "queueRaces": {
+              "records": 2,
+              "sourceHash": "cbcfd38f5c64a481120239461e4daa28000de0f5941ca3d7f8b982d6901947e9",
+              "inputHash": "14697ac13c302a977cbe6d42d7873b0c5aee23e0f5792a290ade53fa5eac52b1",
+              "revision": 4,
+              "executedRuns": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "receipt": {
+        "runId": 46619261428,
+        "sourceCommit": "db389af50c744a0d32ee74f2680ba6be2598a1d6",
+        "workflow": "headless.yml",
+        "conclusion": "success",
+        "artifactId": 15472321320,
+        "archiveSHA256": "fe8b6019a3d99fbe287116b186bec3180bcc9321482cae19a9a509e4bc4945bf",
+        "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+        "reports": {
+          "report.json": {
+            "state": "succeeded",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": [],
+            "checks": [
+              {
+                "name": "Strict actual headless/visual/Worker source",
+                "state": "passed"
+              },
+              {
+                "name": "Disabled native flag loads no session/science/dependency/Worker/pack",
+                "state": "passed"
+              },
+              {
+                "name": "Disabled page cleanup is idempotent and owned",
+                "state": "passed"
+              },
+              {
+                "name": "Actual Vite output contains both intended HTML entries",
+                "state": "passed"
+              },
+              {
+                "name": "Minimal entry installs the public facade without an automatic study or renderer",
+                "state": "passed"
+              },
+              {
+                "name": "Exact original reference agrees on all normalized scientific fields/conditions/provenance/hashes",
+                "state": "passed"
+              },
+              {
+                "name": "Headless descriptors are successful data outputs with rendering not requested",
+                "state": "passed"
+              },
+              {
+                "name": "Actual SDK view acknowledgements distinguish headless presentation without science failure",
+                "state": "passed"
+              },
+              {
+                "name": "Loaded main/Worker module receipts exclude all graphical packages from actual headless execution",
+                "state": "passed"
+              },
+              {
+                "name": "Explicit close removes facade and drains actual active compiler/VM/session resources",
+                "state": "passed"
+              },
+              {
+                "name": "Pagehide closes old active Workers and a fresh inert session can reopen",
+                "state": "passed"
+              }
+            ]
+          }
+        }
+      },
+      "reports": [
+        {
+          "task": "CD-052-minimal-headless-browser",
+          "checks": [
+            {
+              "name": "Strict actual headless/visual/Worker source",
+              "state": "passed"
+            },
+            {
+              "name": "Disabled native flag loads no session/science/dependency/Worker/pack",
+              "state": "passed"
+            },
+            {
+              "name": "Disabled page cleanup is idempotent and owned",
+              "state": "passed"
+            },
+            {
+              "name": "Actual Vite output contains both intended HTML entries",
+              "state": "passed"
+            },
+            {
+              "name": "Minimal entry installs the public facade without an automatic study or renderer",
+              "state": "passed"
+            },
+            {
+              "name": "Exact original reference agrees on all normalized scientific fields/conditions/provenance/hashes",
+              "state": "passed"
+            },
+            {
+              "name": "Headless descriptors are successful data outputs with rendering not requested",
+              "state": "passed"
+            },
+            {
+              "name": "Actual SDK view acknowledgements distinguish headless presentation without science failure",
+              "state": "passed"
+            },
+            {
+              "name": "Loaded main/Worker module receipts exclude all graphical packages from actual headless execution",
+              "state": "passed"
+            },
+            {
+              "name": "Explicit close removes facade and drains actual active compiler/VM/session resources",
+              "state": "passed"
+            },
+            {
+              "name": "Pagehide closes old active Workers and a fresh inert session can reopen",
+              "state": "passed"
+            }
+          ],
+          "caseCount": 11,
+          "equivalence": {
+            "sourceHash": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1",
+            "inputHash": "14697ac13c302a977cbe6d42d7873b0c5aee23e0f5792a290ade53fa5eac52b1",
+            "sourceRevision": 4,
+            "inputRevision": 1,
+            "scientificRows": 2,
+            "scientificDataSHA256": "4aa3a7f4ec0c926c6ab685c0fc81329ba6ce795aeb5d7b154be3cbac912a5352",
+            "headlessDescriptorKinds": [
+              "costs",
+              "routes",
+              "scatter",
+              "table"
+            ],
+            "visualDescriptorKinds": [
+              "costs",
+              "routes",
+              "scatter",
+              "table"
+            ]
+          },
+          "headlessLoaded": {
+            "inventorySHA256": "3f6f676a7241597cc0a191e8a7690b9f4f4e73dc3fb47b35b346bb8322bb2aac",
+            "chunks": 12,
+            "packages": [
+              "@jitl/quickjs-ffi-types",
+              "@jitl/quickjs-wasmfile-release-sync",
+              "@jridgewell/resolve-uri",
+              "@jridgewell/sourcemap-codec",
+              "@jridgewell/trace-mapping",
+              "@typescript/vfs",
+              "decimal.js",
+              "dexie",
+              "fraction.js",
+              "quickjs-emscripten-core",
+              "typescript"
+            ],
+            "workers": 2
+          }
+        }
+      ]
+    },
+    {
+      "receipt": {
+        "runId": 46619735114,
+        "sourceCommit": "46174d44d3e00b57066aac8cae1da9c96af4a96a",
+        "workflow": "imports-interface.yml",
+        "conclusion": "success",
+        "artifactId": 15471399193,
+        "archiveSHA256": "998400106cfd2d49ebb2669c182499c74033afd2e2535a9b8617a220fecfbaf9",
+        "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+        "reports": {
+          "report.json": {
+            "state": "succeeded",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": [],
+            "checks": [
+              {
+                "name": "strict actual production UI native panel and Worker graphs",
+                "state": "passed"
+              },
+              {
+                "name": "visible console runs exact reference through real shared compiler Worker and saved project",
+                "state": "passed"
+              },
+              {
+                "name": "normal keyboard controls register actual saved route and preserve original source input scenario and recipe bindings",
+                "state": "passed"
+              },
+              {
+                "name": "canonical structure normal controls preserve exact text quarantine and real keyboard page twenty one",
+                "state": "passed"
+              },
+              {
+                "name": "JSON file controls retain failed and partial evidence with original prediction unknown comparison and duplicate CAS",
+                "state": "passed"
+              },
+              {
+                "name": "oversized file UTF8 text and unbound registration fail without admitted evidence",
+                "state": "passed"
+              },
+              {
+                "name": "portable backup preserves exact imported sources and immutable original prediction run",
+                "state": "passed"
+              },
+              {
+                "name": "narrow panel preserves readable hashes and keyboard scrollable exact comparison",
+                "state": "passed"
+              },
+              {
+                "name": "actual owned session and page cleanup without unexpected errors",
+                "state": "passed"
+              }
+            ]
+          }
+        }
+      },
+      "reports": [
+        {
+          "task": "CD-050-visible-native-imports",
+          "checks": [
+            {
+              "name": "strict actual production UI native panel and Worker graphs",
+              "state": "passed"
+            },
+            {
+              "name": "visible console runs exact reference through real shared compiler Worker and saved project",
+              "state": "passed"
+            },
+            {
+              "name": "normal keyboard controls register actual saved route and preserve original source input scenario and recipe bindings",
+              "state": "passed"
+            },
+            {
+              "name": "canonical structure normal controls preserve exact text quarantine and real keyboard page twenty one",
+              "state": "passed"
+            },
+            {
+              "name": "JSON file controls retain failed and partial evidence with original prediction unknown comparison and duplicate CAS",
+              "state": "passed"
+            },
+            {
+              "name": "oversized file UTF8 text and unbound registration fail without admitted evidence",
+              "state": "passed"
+            },
+            {
+              "name": "portable backup preserves exact imported sources and immutable original prediction run",
+              "state": "passed"
+            },
+            {
+              "name": "narrow panel preserves readable hashes and keyboard scrollable exact comparison",
+              "state": "passed"
+            },
+            {
+              "name": "actual owned session and page cleanup without unexpected errors",
+              "state": "passed"
+            }
+          ],
+          "caseCount": 9,
+          "interface": {
+            "checks": [
+              {
+                "name": "visible console runs exact reference through real shared compiler Worker and saved project",
+                "sourceHash": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1",
+                "inputHash": "14697ac13c302a977cbe6d42d7873b0c5aee23e0f5792a290ade53fa5eac52b1",
+                "emittedHash": "96c0639bff99f32c0ccc11340db43ad435c7debe874d44099bd170c8daf582d0",
+                "originalRunHash": "c831b82041cf9a8da75351d0d44a206c671b9e4c3a2c39bd53861ca53232e2f0"
+              },
+              {
+                "name": "normal keyboard controls register actual saved route and preserve original source input scenario and recipe bindings",
+                "hypothesisHash": "6393acbc2de297a42f5beedc71cd548905152fe697475ff94e1928a2af93c133",
+                "routeArtifactHash": "b99d0544be4feca5115a352db209b2c3a5ca4d8c7fd7199bb485497e21ebe3f7"
+              },
+              {
+                "name": "canonical structure normal controls preserve exact text quarantine and real keyboard page twenty one",
+                "records": 21,
+                "sourceHash": "98db9a2b604ee8d78a3ce268e0d5368286714f74639a3a0fe594c2c1bcf18709"
+              },
+              {
+                "name": "JSON file controls retain failed and partial evidence with original prediction unknown comparison and duplicate CAS",
+                "records": 23,
+                "comparisonRows": 1,
+                "failedTextHash": "3ed8b68ea9335d57a91b6ecac9ec8c71579175363ed294b2786351465b5146e9",
+                "partialTextHash": "251506ea171a931efadc2d82c2fd0674aba96673f96a30a529ce59f5ecf62c9b"
+              },
+              {
+                "name": "oversized file UTF8 text and unbound registration fail without admitted evidence",
+                "utf8TextBytes": 524290,
+                "rejectedFileBytes": 524289
+              },
+              {
+                "name": "portable backup preserves exact imported sources and immutable original prediction run",
+                "originalRunHash": "c831b82041cf9a8da75351d0d44a206c671b9e4c3a2c39bd53861ca53232e2f0",
+                "finalRunHash": "c831b82041cf9a8da75351d0d44a206c671b9e4c3a2c39bd53861ca53232e2f0",
+                "authoredRecords": 24,
+                "portableHash": "b9972b15257262b844b762a71ab505281fba51fc0ff572b5dcc08d21d040c672"
+              },
+              {
+                "name": "narrow panel preserves readable hashes and keyboard scrollable exact comparison",
+                "width": 351,
+                "viewport": 390,
+                "clientWidth": 349,
+                "scrollWidth": 349
+              }
+            ],
+            "commands": 1390,
+            "records": 23,
+            "sourceHash": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1",
+            "inputHash": "14697ac13c302a977cbe6d42d7873b0c5aee23e0f5792a290ade53fa5eac52b1",
+            "originalRunHash": "c831b82041cf9a8da75351d0d44a206c671b9e4c3a2c39bd53861ca53232e2f0",
+            "hypothesisHash": "6393acbc2de297a42f5beedc71cd548905152fe697475ff94e1928a2af93c133",
+            "portableHash": "b9972b15257262b844b762a71ab505281fba51fc0ff572b5dcc08d21d040c672"
+          }
+        }
+      ]
+    },
+    {
+      "receipt": {
+        "runId": 46621152946,
+        "sourceCommit": "f9260464a6f20a585f344a955b4c14be22cac200",
+        "workflow": "r1-real.yml",
+        "conclusion": "success",
+        "artifactId": 15472403395,
+        "archiveSHA256": "4b31e5e39788dd80410e1ece27b9ddbb329c78c15e74c1a254c92df76a69b48e",
+        "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+        "reports": {
+          "report.json": {
+            "state": "succeeded",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": [],
+            "checks": [
+              {
+                "name": "strict-actual-ui-worker-and-real-study-source",
+                "state": "passed",
+                "observation": {}
+              },
+              {
+                "name": "exact-real-publication-all-shard-hashes-and-native-loader",
+                "state": "passed",
+                "observation": {
+                  "manifestSHA256": "afa2952f91f8457e3df6f7c5427193473450a40803da03809116237327049259",
+                  "totalRecords": 143,
+                  "counts": {
+                    "compositions": 28,
+                    "phases": 28,
+                    "structures": 28,
+                    "properties": 52,
+                    "index": 1,
+                    "recipes": 6
+                  },
+                  "shardHashes": {
+                    "compositions/compositions_000_ee73941431856fe4.json": "ee73941431856fe4605a41387b9c91159e76b974498b997d46406eaa3c6a69f5",
+                    "phases/phases_000_e948275631624d21.json": "e948275631624d21f07da99adcc22cf84c6349b84d983e757711f8575ae8c4a7",
+                    "structures/structures_000_bb9b5e88b383c3fc.json": "bb9b5e88b383c3fc3dbf77713ec12a29ada764d2484dc906c855097cb81c1dd1",
+                    "properties/properties_000_d22f24d1ea5c2287.json": "d22f24d1ea5c2287096fc616512720fadd3fe77b408d7dd4add1abe674aeec6e",
+                    "index/index_000_5de9ff715fa83dea.json": "5de9ff715fa83dea46ff2a4fe6ecab9bbfce09dbc2a4c8374ea9251e3d80594d",
+                    "recipes/recipes_000_b9c51cd5822bb3d2.json": "b9c51cd5822bb3d210de186d34cbce535a09e7f7ce2f04ed408d54bd2ebcfdc9"
+                  }
+                }
+              },
+              {
+                "name": "real-identity-graph-independent-cell-and-cartesian-checks",
+                "state": "passed",
+                "observation": {
+                  "compositions": 28,
+                  "phases": 28,
+                  "structures": 28,
+                  "specimens": 0,
+                  "distinctFormulaGroups": 14,
+                  "inspectedSites": 203,
+                  "identityGraphSHA256": "6e783c72b640a7b50bd4b7733a0bb981de5c2745167ed9946b9641ff172be6d6"
+                }
+              },
+              {
+                "name": "source-properties-exact-values-context-and-no-evidence-promotion",
+                "state": "passed",
+                "observation": {
+                  "propertyRecords": 52,
+                  "contextRefusals": 208,
+                  "propertyDataSHA256": "d22f24d1ea5c2287096fc616512720fadd3fe77b408d7dd4add1abe674aeec6e",
+                  "currencyConversionRefused": true
+                }
+              },
+              {
+                "name": "native-queries-unknown-limited-unsupported-missing-and-corrupt-shards",
+                "state": "passed",
+                "observation": {
+                  "completeUnknown": 28,
+                  "limitedUnknown": 1,
+                  "ztUnknown": 28,
+                  "missingPropertiesExcluded": true,
+                  "corruptPropertiesExcluded": true
+                }
+              },
+              {
+                "name": "independent-real-quarantine-empty-planner-flow-and-cost-agree",
+                "state": "passed",
+                "observation": {
+                  "quarantinedRecipes": 6,
+                  "executableStudies": 0,
+                  "admittedProducers": 0,
+                  "routes": 0,
+                  "outcome": "missing_data",
+                  "inventoryCheck": "unknown",
+                  "financiallyRankable": false,
+                  "costStatus": "unknown",
+                  "completeness": "material_proxy",
+                  "syntheticPricesUsed": false
+                }
+              },
+              {
+                "name": "actual-sdk-worker-real-structure-phase-property-lineage-and-export",
+                "state": "passed",
+                "observation": {
+                  "structures": 28,
+                  "phases": 28,
+                  "properties": 52,
+                  "sourceHash": "503753e9555c455e1e539d819a9885def925d7b08077628e4a2ce5f2b4056c20",
+                  "inputHash": "14697ac13c302a977cbe6d42d7873b0c5aee23e0f5792a290ade53fa5eac52b1",
+                  "exportSHA256": "b2f27bac787935d9b59731f1ea2ef9a2239f0bcfd3f8f9150202d08cf52ef8be",
+                  "exportBytes": 385526
+                }
+              },
+              {
+                "name": "strict-real-source-evidence-remains-unknown-with-original-computed-values",
+                "state": "passed",
+                "observation": {
+                  "selectedProperties": 0,
+                  "retainedUnknownProperties": 52,
+                  "propertyRecordsSHA256": "d22f24d1ea5c2287096fc616512720fadd3fe77b408d7dd4add1abe674aeec6e",
+                  "completeNamedSnapshot": true
+                }
+              },
+              {
+                "name": "actual-sdk-worker-temperature-domain-limit-and-unsupported-target-outcomes-exported",
+                "state": "passed",
+                "observation": {
+                  "partialRows": 1,
+                  "ztUnknown": 28,
+                  "opticalUnknown": 28,
+                  "hotGapUnknown": 28,
+                  "sourceHash": "9e67c110acc8bb7d8580a56d25536d12c469522bdc867573c778e96b72f341c3",
+                  "exportSHA256": "20172fceae7a931b21739f6cbc39094db12f1cdc07996b0a804e8c65c158294a",
+                  "exportBytes": 80863
+                }
+              },
+              {
+                "name": "real-only-scenario-refusal-no-synthetic-prices-or-fabricated-route",
+                "state": "passed",
+                "observation": {
+                  "scenarioCode": "DATA_INCOMPLETE",
+                  "unsupportedCode": "VALIDATION_FAILED",
+                  "financiallyRankableRealRoutes": 0,
+                  "executableRealStudies": 0
+                }
+              },
+              {
+                "name": "owned-session-browser-cleanup-no-unexpected-network",
+                "state": "passed",
+                "observation": {}
+              }
+            ]
+          }
+        }
+      },
+      "reports": [
+        {
+          "task": "CD-053-real-workflow-subset",
+          "checks": [
+            {
+              "name": "strict-actual-ui-worker-and-real-study-source",
+              "state": "passed",
+              "observation": {}
+            },
+            {
+              "name": "exact-real-publication-all-shard-hashes-and-native-loader",
+              "state": "passed",
+              "observation": {
+                "manifestSHA256": "afa2952f91f8457e3df6f7c5427193473450a40803da03809116237327049259",
+                "totalRecords": 143,
+                "counts": {
+                  "compositions": 28,
+                  "phases": 28,
+                  "structures": 28,
+                  "properties": 52,
+                  "index": 1,
+                  "recipes": 6
+                },
+                "shardHashes": {
+                  "compositions/compositions_000_ee73941431856fe4.json": "ee73941431856fe4605a41387b9c91159e76b974498b997d46406eaa3c6a69f5",
+                  "phases/phases_000_e948275631624d21.json": "e948275631624d21f07da99adcc22cf84c6349b84d983e757711f8575ae8c4a7",
+                  "structures/structures_000_bb9b5e88b383c3fc.json": "bb9b5e88b383c3fc3dbf77713ec12a29ada764d2484dc906c855097cb81c1dd1",
+                  "properties/properties_000_d22f24d1ea5c2287.json": "d22f24d1ea5c2287096fc616512720fadd3fe77b408d7dd4add1abe674aeec6e",
+                  "index/index_000_5de9ff715fa83dea.json": "5de9ff715fa83dea46ff2a4fe6ecab9bbfce09dbc2a4c8374ea9251e3d80594d",
+                  "recipes/recipes_000_b9c51cd5822bb3d2.json": "b9c51cd5822bb3d210de186d34cbce535a09e7f7ce2f04ed408d54bd2ebcfdc9"
+                }
+              }
+            },
+            {
+              "name": "real-identity-graph-independent-cell-and-cartesian-checks",
+              "state": "passed",
+              "observation": {
+                "compositions": 28,
+                "phases": 28,
+                "structures": 28,
+                "specimens": 0,
+                "distinctFormulaGroups": 14,
+                "inspectedSites": 203,
+                "identityGraphSHA256": "6e783c72b640a7b50bd4b7733a0bb981de5c2745167ed9946b9641ff172be6d6"
+              }
+            },
+            {
+              "name": "source-properties-exact-values-context-and-no-evidence-promotion",
+              "state": "passed",
+              "observation": {
+                "propertyRecords": 52,
+                "contextRefusals": 208,
+                "propertyDataSHA256": "d22f24d1ea5c2287096fc616512720fadd3fe77b408d7dd4add1abe674aeec6e",
+                "currencyConversionRefused": true
+              }
+            },
+            {
+              "name": "native-queries-unknown-limited-unsupported-missing-and-corrupt-shards",
+              "state": "passed",
+              "observation": {
+                "completeUnknown": 28,
+                "limitedUnknown": 1,
+                "ztUnknown": 28,
+                "missingPropertiesExcluded": true,
+                "corruptPropertiesExcluded": true
+              }
+            },
+            {
+              "name": "independent-real-quarantine-empty-planner-flow-and-cost-agree",
+              "state": "passed",
+              "observation": {
+                "quarantinedRecipes": 6,
+                "executableStudies": 0,
+                "admittedProducers": 0,
+                "routes": 0,
+                "outcome": "missing_data",
+                "inventoryCheck": "unknown",
+                "financiallyRankable": false,
+                "costStatus": "unknown",
+                "completeness": "material_proxy",
+                "syntheticPricesUsed": false
+              }
+            },
+            {
+              "name": "actual-sdk-worker-real-structure-phase-property-lineage-and-export",
+              "state": "passed",
+              "observation": {
+                "structures": 28,
+                "phases": 28,
+                "properties": 52,
+                "sourceHash": "503753e9555c455e1e539d819a9885def925d7b08077628e4a2ce5f2b4056c20",
+                "inputHash": "14697ac13c302a977cbe6d42d7873b0c5aee23e0f5792a290ade53fa5eac52b1",
+                "exportSHA256": "b2f27bac787935d9b59731f1ea2ef9a2239f0bcfd3f8f9150202d08cf52ef8be",
+                "exportBytes": 385526
+              }
+            },
+            {
+              "name": "strict-real-source-evidence-remains-unknown-with-original-computed-values",
+              "state": "passed",
+              "observation": {
+                "selectedProperties": 0,
+                "retainedUnknownProperties": 52,
+                "propertyRecordsSHA256": "d22f24d1ea5c2287096fc616512720fadd3fe77b408d7dd4add1abe674aeec6e",
+                "completeNamedSnapshot": true
+              }
+            },
+            {
+              "name": "actual-sdk-worker-temperature-domain-limit-and-unsupported-target-outcomes-exported",
+              "state": "passed",
+              "observation": {
+                "partialRows": 1,
+                "ztUnknown": 28,
+                "opticalUnknown": 28,
+                "hotGapUnknown": 28,
+                "sourceHash": "9e67c110acc8bb7d8580a56d25536d12c469522bdc867573c778e96b72f341c3",
+                "exportSHA256": "20172fceae7a931b21739f6cbc39094db12f1cdc07996b0a804e8c65c158294a",
+                "exportBytes": 80863
+              }
+            },
+            {
+              "name": "real-only-scenario-refusal-no-synthetic-prices-or-fabricated-route",
+              "state": "passed",
+              "observation": {
+                "scenarioCode": "DATA_INCOMPLETE",
+                "unsupportedCode": "VALIDATION_FAILED",
+                "financiallyRankableRealRoutes": 0,
+                "executableRealStudies": 0
+              }
+            },
+            {
+              "name": "owned-session-browser-cleanup-no-unexpected-network",
+              "state": "passed",
+              "observation": {}
+            }
+          ],
+          "realPack": {
+            "id": "crystal:real:curated-v1",
+            "version": "v1-57ade924176f40260a33052c9ecfa5c84391d742c824f57cc134479280960693",
+            "manifestSHA256": "afa2952f91f8457e3df6f7c5427193473450a40803da03809116237327049259",
+            "counts": {
+              "compositions": 28,
+              "phases": 28,
+              "structures": 28,
+              "properties": 52,
+              "index": 1,
+              "recipes": 6
+            },
+            "records": 143
+          }
+        }
+      ]
+    },
+    {
+      "receipt": {
+        "runId": 46621169889,
+        "sourceCommit": "f9260464a6f20a585f344a955b4c14be22cac200",
+        "workflow": "projects-browser.yml",
+        "conclusion": "success",
+        "artifactId": 15472597891,
+        "archiveSHA256": "c15871755d6ce57a1079edb5e674b7c68ec4b0674742ce2a54876aaf7331d498",
+        "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+        "reports": {
+          "project-evidence/report.json": {
+            "state": "succeeded",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": [],
+            "checks": [
+              "memory project preserves exact source, key order, decimal strings and unknown values",
+              "project snapshot detached from later caller edits",
+              "portable export/import preserves exact immutable input hash and scientific flags",
+              "stale expected revision cannot overwrite project",
+              "two controllers serialize writes through atomic revision compare-and-swap",
+              "run finalization atomically appends an immutable run bound to its original revision",
+              "same run is idempotent and differing run payload cannot replace it",
+              "run source cannot differ from its captured project revision",
+              "portable source corruption is rejected without altering prior records",
+              "quota failure retains existing stored project and offers explicitly unsaved portable work",
+              "unknown project format is rejected without migration deletion",
+              "nonfinite imported or authored values cannot enter project snapshots",
+              "manifest run outcome source input pack and actual emission contradictions reject atomically",
+              "required version coverage emission budget model hash and seed manifest fields are validated",
+              "scenario hashes use exact captured JSON key order and diagnostic source revision cannot drift",
+              "portable run with recomputed outer checksum still rejects contradictory manifest",
+              "failed compilation roundtrips explicit null emission and unused runtime version",
+              "all actual artifact hashes sizes statuses bind exactly and normalized scenario hash remains separate metadata",
+              "oversized stored and portable text rejects before parsing or allocating a UTF8 buffer",
+              "UTF8 byte bound rejects multibyte text below character limit and preserves stored data",
+              "manifest adapter binds actual captured inputs and records absent compiler/runtime/emission explicitly",
+              "queued run capture retains its own revision while later edits survive finalization",
+              "native finalization snapshots manifest before asynchronous storage",
+              "concurrent duplicate run captures cannot replace the first snapshot",
+              "discarded pre-submit captures release pending identity without altering saved revisions or fabricating runs",
+              "native project adapter rejects accessors before cloning or queued mutation"
+            ]
+          },
+          "project-browser-evidence/report.json": {
+            "state": "succeeded",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": [],
+            "checks": null
+          }
+        }
+      },
+      "reports": [
+        {
+          "task": "CD-044",
+          "checks": [
+            "memory project preserves exact source, key order, decimal strings and unknown values",
+            "project snapshot detached from later caller edits",
+            "portable export/import preserves exact immutable input hash and scientific flags",
+            "stale expected revision cannot overwrite project",
+            "two controllers serialize writes through atomic revision compare-and-swap",
+            "run finalization atomically appends an immutable run bound to its original revision",
+            "same run is idempotent and differing run payload cannot replace it",
+            "run source cannot differ from its captured project revision",
+            "portable source corruption is rejected without altering prior records",
+            "quota failure retains existing stored project and offers explicitly unsaved portable work",
+            "unknown project format is rejected without migration deletion",
+            "nonfinite imported or authored values cannot enter project snapshots",
+            "manifest run outcome source input pack and actual emission contradictions reject atomically",
+            "required version coverage emission budget model hash and seed manifest fields are validated",
+            "scenario hashes use exact captured JSON key order and diagnostic source revision cannot drift",
+            "portable run with recomputed outer checksum still rejects contradictory manifest",
+            "failed compilation roundtrips explicit null emission and unused runtime version",
+            "all actual artifact hashes sizes statuses bind exactly and normalized scenario hash remains separate metadata",
+            "oversized stored and portable text rejects before parsing or allocating a UTF8 buffer",
+            "UTF8 byte bound rejects multibyte text below character limit and preserves stored data",
+            "manifest adapter binds actual captured inputs and records absent compiler/runtime/emission explicitly",
+            "queued run capture retains its own revision while later edits survive finalization",
+            "native finalization snapshots manifest before asynchronous storage",
+            "concurrent duplicate run captures cannot replace the first snapshot",
+            "discarded pre-submit captures release pending identity without altering saved revisions or fabricating runs",
+            "native project adapter rejects accessors before cloning or queued mutation"
+          ]
+        },
+        {
+          "task": "CD-044"
+        }
+      ]
+    },
+    {
+      "receipt": {
+        "runId": 46621164378,
+        "sourceCommit": "f9260464a6f20a585f344a955b4c14be22cac200",
+        "workflow": "workbench-r1.yml",
+        "conclusion": "success",
+        "artifactId": 15472803074,
+        "archiveSHA256": "292132e1b7de88690f421f88a99788f87962a9b2975e7a95f5b8b8555640cbf5",
+        "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+        "reports": {
+          "report.json": {
+            "state": "succeeded",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": [],
+            "checks": [
+              {
+                "mode": "headless",
+                "name": "execute",
+                "state": "passed"
+              },
+              {
+                "mode": "headless",
+                "name": "reopen",
+                "state": "passed"
+              },
+              {
+                "mode": "headless",
+                "name": "importedInert",
+                "state": "passed"
+              },
+              {
+                "mode": "headless",
+                "name": "captureStopAndRecover",
+                "state": "passed"
+              },
+              {
+                "mode": "headless",
+                "name": "disposeActiveAndReopen",
+                "state": "passed"
+              },
+              {
+                "mode": "standalone",
+                "name": "execute",
+                "state": "passed"
+              },
+              {
+                "mode": "standalone",
+                "name": "reopen",
+                "state": "passed"
+              },
+              {
+                "mode": "standalone",
+                "name": "importedInert",
+                "state": "passed"
+              },
+              {
+                "mode": "standalone",
+                "name": "captureStopAndRecover",
+                "state": "passed"
+              },
+              {
+                "mode": "standalone",
+                "name": "disposeActiveAndReopen",
+                "state": "passed"
+              },
+              {
+                "mode": "monaco",
+                "name": "execute",
+                "state": "passed"
+              },
+              {
+                "mode": "monaco",
+                "name": "reopen",
+                "state": "passed"
+              },
+              {
+                "mode": "monaco",
+                "name": "importedInert",
+                "state": "passed"
+              },
+              {
+                "mode": "monaco",
+                "name": "captureStopAndRecover",
+                "state": "passed"
+              },
+              {
+                "mode": "monaco",
+                "name": "disposeActiveAndReopen",
+                "state": "passed"
+              }
+            ]
+          }
+        }
+      },
+      "reports": [
+        {
+          "task": "CD-043-044-opt-in-workbench",
+          "checks": [
+            {
+              "mode": "headless",
+              "name": "execute",
+              "state": "passed"
+            },
+            {
+              "mode": "headless",
+              "name": "reopen",
+              "state": "passed"
+            },
+            {
+              "mode": "headless",
+              "name": "importedInert",
+              "state": "passed"
+            },
+            {
+              "mode": "headless",
+              "name": "captureStopAndRecover",
+              "state": "passed"
+            },
+            {
+              "mode": "headless",
+              "name": "disposeActiveAndReopen",
+              "state": "passed"
+            },
+            {
+              "mode": "standalone",
+              "name": "execute",
+              "state": "passed"
+            },
+            {
+              "mode": "standalone",
+              "name": "reopen",
+              "state": "passed"
+            },
+            {
+              "mode": "standalone",
+              "name": "importedInert",
+              "state": "passed"
+            },
+            {
+              "mode": "standalone",
+              "name": "captureStopAndRecover",
+              "state": "passed"
+            },
+            {
+              "mode": "standalone",
+              "name": "disposeActiveAndReopen",
+              "state": "passed"
+            },
+            {
+              "mode": "monaco",
+              "name": "execute",
+              "state": "passed"
+            },
+            {
+              "mode": "monaco",
+              "name": "reopen",
+              "state": "passed"
+            },
+            {
+              "mode": "monaco",
+              "name": "importedInert",
+              "state": "passed"
+            },
+            {
+              "mode": "monaco",
+              "name": "captureStopAndRecover",
+              "state": "passed"
+            },
+            {
+              "mode": "monaco",
+              "name": "disposeActiveAndReopen",
+              "state": "passed"
+            }
+          ],
+          "caseCount": 15
+        }
+      ]
+    },
+    {
+      "receipt": {
+        "runId": 46621159028,
+        "sourceCommit": "f9260464a6f20a585f344a955b4c14be22cac200",
+        "workflow": "result-exports.yml",
+        "conclusion": "success",
+        "artifactId": 15472917479,
+        "archiveSHA256": "57565ae1df8603938efea7fff56a307b3b3a8366294180ecc4f9791636371f62",
+        "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+        "reports": {
+          "report.json": {
+            "state": "succeeded",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": [],
+            "checks": [
+              {
+                "name": "strict-dom-and-worker-contracts",
+                "state": "passed",
+                "observation": {}
+              },
+              {
+                "name": "visible-export-and-console-discovery",
+                "state": "passed",
+                "observation": {}
+              },
+              {
+                "name": "ui-current-source-input-exact-revision-hash",
+                "state": "passed",
+                "observation": {
+                  "sourceHash": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1",
+                  "inputHash": "14697ac13c302a977cbe6d42d7873b0c5aee23e0f5792a290ade53fa5eac52b1"
+                }
+              },
+              {
+                "name": "ui-complete-reference-run-all-artifacts-views-snapshots-manifest-and-pack-pins",
+                "state": "passed",
+                "observation": {
+                  "artifacts": 8,
+                  "bytes": 119622,
+                  "sha256": "97a00e1069a7774491401804209fa75c9eba8fb6dff1039c1bd471122276fad6"
+                }
+              },
+              {
+                "name": "console-and-ui-export-identical-complete-reference-data",
+                "state": "passed",
+                "observation": {
+                  "pages": 131,
+                  "bytes": 119622,
+                  "sha256": "97a00e1069a7774491401804209fa75c9eba8fb6dff1039c1bd471122276fad6"
+                }
+              },
+              {
+                "name": "ui-project-export-console-inert-import-preserves-run-input-hashes-and-conditions",
+                "state": "passed",
+                "observation": {
+                  "runs": 1,
+                  "revisions": 2,
+                  "bytes": 46468,
+                  "sha256": "f183a50a6be7760a0bb1d98945b9421e96af492f7cbb82af4d87db1249eed029"
+                }
+              },
+              {
+                "name": "ui-and-console-complete151-row-csv-exact-decimals-conditions-unknowns-and-explicit-escaping",
+                "state": "passed",
+                "observation": {
+                  "rows": 151,
+                  "csvBytes": 26977,
+                  "csvSHA256": "520497bbf80c750061aa192bffecaad4c6f560926e4d798b5402adfb812c6b2d",
+                  "rawSHA256": "16b208309831d23169284d8bef500bc82afd84c03a71b45174c987c5681395f2",
+                  "escapedCells": 1,
+                  "escapedHeaders": 1
+                }
+              },
+              {
+                "name": "foreign-run-invalid-format-and-typed-injection-refusal-preserve-raw-results",
+                "state": "passed",
+                "observation": {}
+              },
+              {
+                "name": "owned-session-browser-cleanup-no-external-requests",
+                "state": "passed",
+                "observation": {}
+              }
+            ]
+          }
+        }
+      },
+      "reports": [
+        {
+          "task": "CD-051",
+          "checks": [
+            {
+              "name": "strict-dom-and-worker-contracts",
+              "state": "passed",
+              "observation": {}
+            },
+            {
+              "name": "visible-export-and-console-discovery",
+              "state": "passed",
+              "observation": {}
+            },
+            {
+              "name": "ui-current-source-input-exact-revision-hash",
+              "state": "passed",
+              "observation": {
+                "sourceHash": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1",
+                "inputHash": "14697ac13c302a977cbe6d42d7873b0c5aee23e0f5792a290ade53fa5eac52b1"
+              }
+            },
+            {
+              "name": "ui-complete-reference-run-all-artifacts-views-snapshots-manifest-and-pack-pins",
+              "state": "passed",
+              "observation": {
+                "artifacts": 8,
+                "bytes": 119622,
+                "sha256": "97a00e1069a7774491401804209fa75c9eba8fb6dff1039c1bd471122276fad6"
+              }
+            },
+            {
+              "name": "console-and-ui-export-identical-complete-reference-data",
+              "state": "passed",
+              "observation": {
+                "pages": 131,
+                "bytes": 119622,
+                "sha256": "97a00e1069a7774491401804209fa75c9eba8fb6dff1039c1bd471122276fad6"
+              }
+            },
+            {
+              "name": "ui-project-export-console-inert-import-preserves-run-input-hashes-and-conditions",
+              "state": "passed",
+              "observation": {
+                "runs": 1,
+                "revisions": 2,
+                "bytes": 46468,
+                "sha256": "f183a50a6be7760a0bb1d98945b9421e96af492f7cbb82af4d87db1249eed029"
+              }
+            },
+            {
+              "name": "ui-and-console-complete151-row-csv-exact-decimals-conditions-unknowns-and-explicit-escaping",
+              "state": "passed",
+              "observation": {
+                "rows": 151,
+                "csvBytes": 26977,
+                "csvSHA256": "520497bbf80c750061aa192bffecaad4c6f560926e4d798b5402adfb812c6b2d",
+                "rawSHA256": "16b208309831d23169284d8bef500bc82afd84c03a71b45174c987c5681395f2",
+                "escapedCells": 1,
+                "escapedHeaders": 1
+              }
+            },
+            {
+              "name": "foreign-run-invalid-format-and-typed-injection-refusal-preserve-raw-results",
+              "state": "passed",
+              "observation": {}
+            },
+            {
+              "name": "owned-session-browser-cleanup-no-external-requests",
+              "state": "passed",
+              "observation": {}
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "No task acceptance is added while the newly found production cross-session recovery fix is awaiting its facade-level regression.",
+    "Native import26 +project11, visible import9, minimal headless11 and real-source subset11 passed at their exact recorded source commits.",
+    "The reviewed real pack has143 records,6 quarantined source recipes and0 executable real studies. Positive real manufacturing route/price acceptance and novel prediction are not established.",
+    "Current public release remains verified R0 source15c1b74; exact production R1 artifact and public origin verification are pending."
+  ]
+}

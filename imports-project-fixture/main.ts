@@ -5,6 +5,7 @@ import type { WorkbenchBuildIdentity } from '../apps/headless/src/project-manife
 import { ProjectStore, type ProjectState } from '../packages/projects/src/store.ts';
 import { DexieProjectBackend } from '../packages/projects/src/dexie.ts';
 import { WorkbenchProjectSession } from '../apps/headless/src/project-session.ts';
+import { createAutomation } from '../apps/headless/src/automation.ts';
 import { catalogueSnapshot } from '../packages/data/src/catalogue.ts';
 import type { HypothesisRef } from '../packages/imports/src/types.ts';
 import type { JsonRecord } from '../packages/contracts/generated/dtos.js';
@@ -39,7 +40,7 @@ async function connect(id = projectId) {
     readArtifact: id => { assert(session, 'SESSION_PRESENT'); return session.readArtifact(id); },
     async appendAuthoredRecords(expected, additions) {
       try { const result = await projectSession.appendAuthoredRecords(expected, additions); state = result.state; return result; }
-      catch (error) { state = await store.open(id); projectSession = await WorkbenchProjectSession.open(store, id, state.project.title, currentDocument()); failedCAS++; throw error; }
+      catch (error) { state = projectSession.state; failedCAS++; throw error; }
     },
   };
   native = await R1Imports.open(environment, hooks, lifecycle.signal);
@@ -148,10 +149,41 @@ const probe = {
     const appendAgain = queued.appendAuthoredRecords(queued.state.project.revision, [{ recordType: 'native-queue-fixture', ordinal: 2 }]), capture = queued.capture('run:native-evidence-queue', stale);
     await Promise.all([appendAgain, capture]); await queued.discardCapture('run:native-evidence-queue');
     assert(Number(queued.document.authoredRecords.length) === 2 && queued.document.source.hash === nextSource.hash && queued.state.project.runs.length === 0, 'QUEUED_CAPTURE_PRESERVES_EVIDENCE_AND_SCIENCE');
-    const result = { records: queued.document.authoredRecords.length, sourceHash: queued.document.source.hash, inputHash: queued.document.input.hash, revision: queued.state.project.revision, executedRuns: 0 }; await close(); return result;
+    const staleMetadata = clone(queued.document), preferences = queued.save({ ...queued.document, preferences: { ...queued.document.preferences, queuePreference: 'retained' }, priceOverrides: { ...queued.document.priceOverrides, queueOverride: 'retained' } });
+    const metadataCapture = queued.capture('run:native-metadata-queue', staleMetadata); await Promise.all([preferences, metadataCapture]); await queued.discardCapture('run:native-metadata-queue');
+    assert(queued.document.preferences.queuePreference === 'retained' && queued.document.priceOverrides.queueOverride === 'retained', 'QUEUED_CAPTURE_PRESERVES_CURRENT_METADATA');
+    let dependencyChangesRejected = 0;
+    for (const kind of ['pack', 'schema']) {
+      const prior = clone(queued.document), changed = clone(prior);
+      if (kind === 'pack') { assert(changed.packs.length > 0, 'QUEUE_PACK_PRESENT'); changed.packs[0].version += '-unavailable-fixture'; }
+      else changed.input.schemaVersion += '-unavailable-fixture';
+      const update = queued.save(changed), rejectedCapture = rejected(() => queued.capture('run:native-dependency-' + kind, prior), 'REVISION_CONFLICT');
+      await Promise.all([update, rejectedCapture]); dependencyChangesRejected++;
+      // This separate data-only queue project never executes with these fixture dependencies.
+      await queued.save({ ...queued.document, packs: prior.packs, input: prior.input });
+    }
+    assert(dependencyChangesRejected === 2 && queued.state.project.runs.length === 0 && queued.document.preferences.queuePreference === 'retained', 'QUEUED_DEPENDENCY_CHANGES_REJECTED');
+    const result = { records: queued.document.authoredRecords.length, sourceHash: queued.document.source.hash, inputHash: queued.document.input.hash, revision: queued.state.project.revision, executedRuns: 0, preferencesPreserved: true, dependencyChangesRejected }; await close(); return result;
+  },
+  async facadeCrossWriter() {
+    checkpoint = 'actual-facade-cross-writer-prime'; session = await create('open'); await connect(); const api = createAutomation(session);
+    const before = await api.listImportedEvidence({ offset: 0, limit: 20 }), oldProject = before.project;
+    assert(before.total === 2 && oldProject && typeof oldProject === 'object' && !Array.isArray(oldProject) && typeof oldProject.revision === 'number', 'ACTUAL_FACADE_LEDGER_PRIMED');
+    const staleRevision = oldProject.revision, externalText = JSON.stringify({ ...JSON.parse(structureText), version: 'facade-external' }), localText = JSON.stringify({ ...JSON.parse(structureText), version: 'facade-local' });
+    checkpoint = 'native-external-writer-admission'; const external = await native.importScientificRecord(externalText, state.project.revision); assert(external.project.revision === staleRevision + 1, 'EXTERNAL_NATIVE_APPEND_COMMITTED');
+    checkpoint = 'same-facade-stale-cas-conflict'; await rejected(() => api.importScientificRecord({ text: localText, expectedProjectRevision: staleRevision }), 'REVISION_CONFLICT');
+    checkpoint = 'same-facade-refresh-sees-external'; const refreshed = await api.listImportedEvidence({ offset: 0, limit: 20 }), refreshedProject = refreshed.project;
+    assert(refreshedProject && typeof refreshedProject === 'object' && !Array.isArray(refreshedProject) && refreshedProject.revision === staleRevision + 1 && refreshed.total === 3 && Array.isArray(refreshed.rows), 'PRODUCTION_REFRESH_ADVANCES_REVISION_AND_LEDGER');
+    assert(refreshed.rows.some(row => row && typeof row === 'object' && !Array.isArray(row) && row.version === 'facade-external' && row.sourceHash === external.receipt.sourceHash), 'SAME_FACADE_EXPOSES_EXTERNAL_EVIDENCE');
+    checkpoint = 'same-facade-refreshed-retry'; const admitted = await api.importScientificRecord({ text: localText, expectedProjectRevision: staleRevision + 1 });
+    const final = await api.listImportedEvidence({ offset: 0, limit: 20 }), finalProject = final.project;
+    assert(admitted.deduplicated === false && final.total === 4 && finalProject && typeof finalProject === 'object' && !Array.isArray(finalProject) && finalProject.revision === staleRevision + 2, 'SAME_FACADE_RETRY_ADMITTED_ONCE');
+    // This read verifies storage only after the live facade itself proved recovery.
+    const stored = await store.open(projectId); assert(stored.project.runs.length === 1 && stored.project.runs[0].hash === originalRunHash, 'FACADE_RECOVERY_PRESERVES_ORIGINAL_RUN');
+    const result = { initialRecords: before.total, externalRecordsVisible: refreshed.total, finalRecords: final.total, staleRevision, finalRevision: finalProject.revision, originalRunHash, externalSourceHash: external.receipt.sourceHash, externalVisibleThroughSameFacade: true, refreshedRetryAdmitted: true }; await close(); return result;
   },
   close,
-  async invoke(name: 'execute' | 'reopen' | 'portableInert' | 'unsavedMemory' | 'queueRaces'): Promise<{ ok: true; observation: unknown } | { ok: false; failure: { check: string; code: string; field?: string } }> {
+  async invoke(name: 'execute' | 'reopen' | 'portableInert' | 'unsavedMemory' | 'queueRaces' | 'facadeCrossWriter'): Promise<{ ok: true; observation: unknown } | { ok: false; failure: { check: string; code: string; field?: string } }> {
     try { return { ok: true as const, observation: await probe[name]() }; }
     catch (error) {
       const field = error && typeof error === 'object' && 'field' in error ? error.field : undefined, code = errorCode(error);
