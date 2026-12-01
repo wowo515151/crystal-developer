@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "id": "literature:mg-al-spinel:ma14247674",
+  "doi": "10.3390/ma14247674",
+  "title": "Microstructural and Optical Properties of MgAl2O4 Spinel: Effects of Mechanical Activation, Y2O3 and Graphene Additions",
+  "authors": "Obradovic et al.",
+  "publicationYear": 2021,
+  "publisherURL": "https://www.mdpi.com/1996-1944/14/24/7674",
+  "pdfURL": "https://mdpi-res.com/d_attachment/materials/materials-14-07674/article_deploy/materials-14-07674.pdf",
+  "license": "CC BY 4.0",
+  "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+  "rightsEvidence": {
+    "kind": "manually-reviewed-publisher-notice",
+    "url": "https://www.mdpi.com/1996-1944/14/24/7674",
+    "locator": "Copyright notice below Table 2; PDF page 1 copyright panel",
+    "scope": "The publisher states CC BY 4.0. Hashing a PDF is not automated proof of its rights."
+  },
+  "acquisition": {
+    "maximumBytes": 8388608,
+    "allowedMediaType": "application/pdf",
+    "redirects": "refused",
+    "location": "Approved GitHub-hosted Linux runner only; opaque bytes are hashed in memory and never uploaded or published."
+  },
+  "adoption": "A successful pin proposal is not adopted automatically. The parent must approve the exact PDF byte hash before generation."
+}
