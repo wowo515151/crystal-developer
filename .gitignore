@@ -50,3 +50,9 @@ deployed-evidence/
 runtime-boundary-evidence/
 workflow-negative-evidence/
 .workflow-negative-fixtures-*/
+
+pages-readiness-evidence/
+composition-evidence/
+structures-evidence/
+properties-evidence/
+reactions-evidence/

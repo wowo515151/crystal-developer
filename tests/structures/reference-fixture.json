@@ -1,0 +1,64 @@
+{
+  "purpose": "Independent hand fixture crosschecked with Python standard-library exact rational arithmetic; no structural implementation used.",
+  "rows": [
+    [
+      2.0,
+      0.0,
+      0.0
+    ],
+    [
+      1.0,
+      3.0,
+      0.0
+    ],
+    [
+      0.5,
+      0.25,
+      4.0
+    ]
+  ],
+  "fractional": [
+    "1/4",
+    "1/2",
+    "3/4"
+  ],
+  "cartesian": [
+    "11/8",
+    "27/16",
+    "3"
+  ],
+  "volume": "24",
+  "supercell": {
+    "repeats": [
+      2,
+      3,
+      1
+    ],
+    "imageTranslation": [
+      1,
+      2,
+      0
+    ],
+    "fractional": [
+      "5/8",
+      "5/6",
+      "3/4"
+    ],
+    "cartesian": [
+      "43/8",
+      "123/16",
+      "3"
+    ],
+    "volume": "144",
+    "copies": 6
+  },
+  "occupancy": {
+    "twoOriginalSites": [
+      0.5,
+      1
+    ],
+    "sixCopiesSites": 12,
+    "sixCopiesWeightedOccupancy": "9",
+    "warning": "Twelve site records are not twelve fully occupied atoms."
+  }
+}
