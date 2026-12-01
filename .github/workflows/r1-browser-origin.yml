@@ -55,7 +55,9 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/prepare-published-verification.mjs
       - name: Verify actual native R1 Workers, science and responsive console
-        run: node scripts/check-r1-deployed.mjs
+        run: |
+          printf '%s\n' 'Acquire::Retries "2";' 'Acquire::http::Timeout "30";' 'Acquire::https::Timeout "30";' | sudo tee /etc/apt/apt.conf.d/80-crystal-downloads > /dev/null
+          node scripts/check-r1-deployed.mjs
       - name: Retain exact target provenance and R1 metadata only
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
@@ -106,7 +108,9 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/prepare-published-verification.mjs
       - name: Probe actual main and Worker coverage before enforcing timing goals
-        run: node scripts/check-r1-deployed.mjs
+        run: |
+          printf '%s\n' 'Acquire::Retries "2";' 'Acquire::http::Timeout "30";' 'Acquire::https::Timeout "30";' | sudo tee /etc/apt/apt.conf.d/80-crystal-downloads > /dev/null
+          node scripts/check-r1-deployed.mjs
       - name: Retain exact target provenance and profile metadata only
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
