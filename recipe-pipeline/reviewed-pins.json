@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "state": "publisher-metadata-and-head-proposal-only",
+  "pythonPinSource": "data-pipeline/reviewed-pins.json",
+  "source": {
+    "id": "solid-state-recipes-9722159-v3",
+    "metadataURL": "https://api.figshare.com/v2/articles/9722159/versions/3",
+    "doi": "10.6084/m9.figshare.9722159.v3",
+    "version": 3,
+    "fileId": 17412674,
+    "filename": "solid-state_dataset_2019-06-27_upd.json",
+    "url": "https://ndownloader.figshare.com/files/17412674",
+    "bytes": 91373699,
+    "md5": "a60a0107a784c0cc3f564ace5b136676",
+    "sha256": null,
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "acquisitionReviewed": false,
+    "redirectDestinations": [],
+    "rightsNotice": "Credit dataset DOI, Kononova et al.2019 and original scholarly sources; indicate normalization and text-mined extraction. Dataset rights are not authority to republish publisher paragraphs, figures or contacts."
+  },
+  "mapping": {
+    "state": "pending-observed-shape-review",
+    "recordContainer": null,
+    "fields": [],
+    "mappingReview": null
+  },
+  "bounds": {
+    "metadataBytes": 2097152,
+    "recordBytes": 2097152,
+    "uncompressedBytes": 91373699,
+    "records": 100000,
+    "summaryPaths": 512,
+    "summaryDepth": 4,
+    "arraySamples": 4,
+    "redirects": 3,
+    "normalizedSamples": 8,
+    "normalizedSampleBytes": 65536
+  }
+}
