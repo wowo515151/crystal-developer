@@ -2,10 +2,12 @@ import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { cpus, totalmem } from 'node:os';
+import { randomBytes } from 'node:crypto';
 import { assertHostedEnvironment } from './acquisition.mjs';
 import { assertNoRootExtensions } from './bootstrap-policy.mjs';
 import { assertReleaseBinding } from './release-binding.mjs';
 import { publicationFetch } from './publication-fetch.mjs';
+import { installCanvasBindingObserver } from './r1-canvas-binding.mjs';
 import { R1FirstUse, assertR1FirstUseBudget, R1RenderedUse, assertR1RenderedUseBudget, r1GraphicsPolicy, withR1Deadline, resolveR1WorkerIdentity } from './r1-first-use.mjs';
 import { pagesURL, sha256, safePath, publicPath, canonical, differenceMetadata, verifyReferenceRouteInput, normalizeScientificRows, normalizeScientificPayload,
   verifyModuleInventory, loadedModuleProof, requireNativeR1, safeFailure, verifyPublicationReceipt,
@@ -32,7 +34,7 @@ const report = {
     'No source, emitted JavaScript, source map, artifact/project/result body, exception message or stack is written to the evidence report.',
   ],
 };
-let phase = 'guards', browser, context, browserEngine, networkProfile;
+let phase = 'guards', browser, context, browserEngine, networkProfile, canvasObserver;
 const networkControllers = [];
 const checkpoint = name => { phase = name; report.phase = name; save(); };
 function save() {
@@ -579,23 +581,29 @@ async function renderReference(page, tracked, baseline, modules, result, { warm 
       receipt.crystal = { state: 'rendered', displayedSites: atoms, structureSHA256: sha256(canonical(crystal.structure)), geometrySHA256, liveWebGL: true };
       step('crystal-owned-context');
       crystalElement = await hold(rendered); const crystalCanvas = await hold(rendered.locator('canvas').first());
-      // Inspect the actual rendered canvas, independently of the earlier
-      // capability canvas; never substitute a probe for real rendering.
-      // A locator's element handle may belong to the selector's isolated
-      // execution world. Inspect the renderer's existing context in the page
-      // main world, adopting this exact held canvas rather than substituting it.
-      gl = await withR1Deadline(() => page.evaluateHandle(canvas => canvas.getContext('webgl2') ?? canvas.getContext('webgl') ?? canvas.getContext('experimental-webgl'), crystalCanvas), { code: 'R1_CRYSTAL_CONTEXT_INSPECTION_TIMEOUT' });
+      // Only an actual standard API return chain may connect this DOM canvas
+      // to a transferred OffscreenCanvas/context. Lookup never calls getContext.
+      const binding = await withR1Deadline(() => canvasObserver.evaluate((observer, canvas) => observer.inspect(canvas), crystalCanvas), { code: 'R1_CRYSTAL_CONTEXT_INSPECTION_TIMEOUT' });
+      receipt.crystalCanvasBinding = binding; save();
+      requireCheck(binding.methodsIntact && !binding.recordingError, 'R1_CANVAS_OBSERVER_INTEGRITY_FAILED');
+      requireCheck(binding.actualHTML && binding.htmlConnected && binding.nativeWebGLInstance && binding.contextCanvasMatchesBinding, 'R1_CRYSTAL_CONTEXT_CANVAS_MISMATCH');
+      gl = await withR1Deadline(() => canvasObserver.evaluateHandle((observer, canvas) => observer.contextFor(canvas), crystalCanvas), { code: 'R1_CRYSTAL_CONTEXT_INSPECTION_TIMEOUT' });
       ownedHandles.add(gl); const context = await withR1Deadline(() => gl.evaluate((context, canvas) => ({
-        contextPresent: Boolean(context), canvasMatches: Boolean(context && context.canvas === canvas),
+        contextPresent: Boolean(context), canvasMatchesHTML: Boolean(context && context.canvas === canvas),
         live: Boolean(context && !context.isContextLost()), lossSupported: Boolean(context?.getExtension('WEBGL_lose_context')),
         contextLost: context ? context.isContextLost() : null,
         contextType: typeof WebGL2RenderingContext !== 'undefined' && context instanceof WebGL2RenderingContext ? 'webgl2'
           : typeof WebGLRenderingContext !== 'undefined' && context instanceof WebGLRenderingContext ? 'webgl1' : context ? 'unrecognized' : 'absent',
-        width: canvas.width, height: canvas.height,
+        contextCanvasType: context?.canvas instanceof HTMLCanvasElement ? 'html-canvas'
+          : typeof OffscreenCanvas !== 'undefined' && context?.canvas instanceof OffscreenCanvas ? 'offscreen-canvas' : 'none',
+        width: context?.canvas.width ?? null, height: context?.canvas.height ?? null,
       }), crystalCanvas), { code: 'R1_CRYSTAL_CONTEXT_INSPECTION_TIMEOUT' });
-      receipt.crystalContext = { ...context, inspectionWorld: 'page-main-execution-context; exact-held-rendered-canvas' }; save();
+      const exactRecordedHandle = await withR1Deadline(() => canvasObserver.evaluate((observer, handles) => observer.matches(handles.html, handles.context), { html: crystalCanvas, context: gl }), { code: 'R1_CRYSTAL_CONTEXT_INSPECTION_TIMEOUT' });
+      receipt.crystalContext = { ...context, exactRecordedHandle, inspectionWorld: 'recorded-standard-API-returns; exact-DOM-to-native-context-chain' }; save();
       requireCheck(['webgl1', 'webgl2'].includes(context.contextType), 'R1_CRYSTAL_CONTEXT_TYPE_INVALID');
-      requireCheck(context.canvasMatches, 'R1_CRYSTAL_CONTEXT_CANVAS_MISMATCH'); requireCheck(context.live, 'R1_CRYSTAL_OWNED_CONTEXT_NOT_LIVE'); realContextLossSupported = context.lossSupported;
+      requireCheck(exactRecordedHandle && (binding.route === 'direct-html' && context.canvasMatchesHTML && context.contextCanvasType === 'html-canvas'
+        || binding.route === 'transferred-offscreen' && !context.canvasMatchesHTML && context.contextCanvasType === 'offscreen-canvas'), 'R1_CRYSTAL_CONTEXT_CANVAS_MISMATCH');
+      requireCheck(context.live && !context.contextLost, 'R1_CRYSTAL_OWNED_CONTEXT_NOT_LIVE'); realContextLossSupported = context.lossSupported;
       if (report.graphics.required && !realContextLossSupported) throw Object.assign(new Error(), { code: 'R1_REQUIRED_CONTEXT_LOSS_UNAVAILABLE' });
       step('crystal-byte-proof'); receipt.oneCrystal = await tracked.viewerSnapshot('one-crystal', modules); save();
     } else {
@@ -928,6 +936,10 @@ try {
     return route.continue();
   });
   const visual = await context.newPage(), headless = await context.newPage();
+  const canvasBridgeKey = '__cd_canvas_binding_' + randomBytes(16).toString('hex');
+  await withR1Deadline(() => visual.addInitScript(installCanvasBindingObserver, { bridgeKey: canvasBridgeKey }), { code: 'R1_CANVAS_OBSERVER_INSTALL_TIMEOUT' });
+  report.canvasObserver = { kind: 'external-standard-canvas-API-observer', installedBeforeNavigation: true, visualOnly: true,
+    overhead: 'transparent-original-call observer bookkeeping and driver inspection included in observed timings; no time subtraction; no production asset download' }; save();
   const visualRequests = trackPage(visual, 'visual'), headlessRequests = trackPage(headless, 'headless');
   const visualSend = client(visual, true), headlessSend = client(headless, false);
   checkpoint('network-profile-setup');
@@ -937,6 +949,16 @@ try {
     checkpoint('public-entries');
     visualRequests.startNavigation();
     await visual.goto(pagesURL + '?mode=standalone');
+    canvasObserver = await withR1Deadline(() => visual.evaluateHandle(key => {
+      const descriptor = Object.getOwnPropertyDescriptor(globalThis, key), observer = descriptor?.value;
+      if (!observer || observer.schema !== 1 || observer.kind !== 'external-standard-canvas-observer' || typeof observer.contextFor !== 'function'
+        || typeof observer.inspect !== 'function' || typeof observer.matches !== 'function' || typeof observer.dispose !== 'function') throw Object.assign(new Error(), { code: 'R1_CANVAS_OBSERVER_MISSING' });
+      if (!Reflect.deleteProperty(globalThis, key)) throw Object.assign(new Error(), { code: 'R1_CANVAS_OBSERVER_BRIDGE_RETAINED' });
+      return observer;
+    }, canvasBridgeKey), { code: 'R1_CANVAS_OBSERVER_CLAIM_TIMEOUT' });
+    report.canvasObserver.temporaryBridgeRemoved = true;
+    report.canvasObserver.initial = await withR1Deadline(() => canvasObserver.evaluate(observer => observer.status()), { code: 'R1_CANVAS_OBSERVER_INSPECTION_TIMEOUT' }); save();
+    requireCheck(report.canvasObserver.initial.methodsIntact, 'R1_CANVAS_OBSERVER_INTEGRITY_FAILED');
     await visual.getByRole('heading', { name: 'JSON command console', exact: true }).waitFor({ timeout: 90000 });
     visualRequests.milestone('console-visible');
     await visual.locator('#source-pane textarea:visible:not([readonly]):not([disabled])').first().waitFor({ timeout: 90000 });
@@ -1160,6 +1182,16 @@ try {
     for (const controller of networkControllers) {
       try { await controller.close(); } catch (error) { report.cleanupFailures.push(safeFailure(error, 'network-profile-close')); }
     }
+    if (canvasObserver) {
+      try {
+        report.canvasObserver.cleanup = await withR1Deadline(() => canvasObserver.evaluate(observer => observer.dispose()), { code: 'R1_CANVAS_OBSERVER_CLOSE_TIMEOUT' }); save();
+        requireCheck(report.canvasObserver.cleanup.conflicts === 0, 'R1_CANVAS_OBSERVER_RESTORE_CONFLICT');
+        requireCheck(report.canvasObserver.cleanup.restored === Object.values(report.canvasObserver.initial.APIs).filter(Boolean).length, 'R1_CANVAS_OBSERVER_RESTORE_INCOMPLETE');
+      } catch (error) { report.cleanupFailures.push(safeFailure(error, 'canvas-observer-close')); }
+      try { await withR1Deadline(() => canvasObserver.dispose(), { code: 'R1_CANVAS_OBSERVER_HANDLE_CLOSE_TIMEOUT' }); }
+      catch (error) { report.cleanupFailures.push(safeFailure(error, 'canvas-observer-handle-close')); }
+      canvasObserver = undefined;
+    }
     for (const page of [headless, visual]) {
       try { await withR1Deadline(() => page.close(), { code: 'PAGE_CLOSE_TIMEOUT' }); } catch (error) { report.cleanupFailures.push(safeFailure(error, 'page-close')); }
     }
@@ -1204,6 +1236,7 @@ try {
   report.sourceHashes = Object.fromEntries(['scripts/check-r1-deployed.mjs', 'scripts/r1-deployed-proof.mjs',
     'scripts/r1-deployed-proof.test.mjs', 'tests/r1-deployed/quarantine-structure.json', 'docs/r1-deployed.md',
     'scripts/r1-first-use.mjs', 'scripts/r1-first-use.test.mjs', 'docs/r1-first-use.md',
+    'scripts/r1-canvas-binding.mjs', 'scripts/r1-canvas-binding.test.mjs',
     'scripts/release-binding.mjs', 'scripts/publication-fetch.mjs', 'scripts/prepare-published-verification.mjs',
     'scripts/extract-publication-metadata.py', '.github/workflows/r1-browser-origin.yml', 'docs/device-verification-scope.md',
     'tests/contracts/r1-reference.ts', 'tests/contracts/r1-reference.json', 'tests/r1-deployed/viewer-tail.ts']
