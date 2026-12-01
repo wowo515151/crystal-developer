@@ -1,0 +1,525 @@
+{
+  "schema": 1,
+  "observedAt": "2026-12-01T15:20:07.732640+00:00",
+  "state": "Firefox15groupspass;Chromium-WebKit-ownership-unresolved;no-matrix-acceptance",
+  "targetPublisher": 46640299857,
+  "engines": [
+    {
+      "engine": "chromium",
+      "state": "failed",
+      "checks": 8,
+      "receipt": {
+        "runId": 46676698400,
+        "sourceCommit": "7656649aa257c95a7eaad59febbd06e542358a2e",
+        "workflow": "r1-browser-origin.yml",
+        "conclusion": "failure",
+        "artifactId": 15503956099,
+        "archiveSHA256": "5935c14cc5151d2a75c10835fdeba454e1842bf8535f5b8bc15b855982f43877",
+        "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+        "reports": {
+          "published-target-evidence/report.json": {
+            "state": "succeeded",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": null,
+            "checks": null
+          },
+          "r1-deployed-evidence/report.json": {
+            "state": "failed",
+            "fixtures": 0,
+            "failure": {
+              "phase": "first-viewer-crystal-owned-context",
+              "code": "R1_CRYSTAL_CONTEXT_CANVAS_MISMATCH"
+            },
+            "typeDiagnostics": null,
+            "checks": [
+              {
+                "name": "trusted-publication-native-r1-enabled",
+                "state": "passed"
+              },
+              {
+                "name": "published-help-sdk-schemas-packs-and-literal-example",
+                "state": "passed",
+                "documents": 7,
+                "methods": 68,
+                "schemas": 127,
+                "packs": 2,
+                "exampleSHA256": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1"
+              },
+              {
+                "name": "actual-default-visual-and-minimal-public-facades",
+                "state": "passed"
+              },
+              {
+                "name": "literal-published-reference-full-scientific-equivalence",
+                "state": "passed"
+              },
+              {
+                "name": "headless-durable-view-data-not-requested",
+                "state": "passed"
+              },
+              {
+                "name": "immutable-source-input-manifest-and-pack-binding",
+                "state": "passed"
+              },
+              {
+                "name": "visible-result-project-export-exact-text-inert-import",
+                "state": "passed",
+                "transferSHA256": "87a78ba1af268af2b567dc1d28d2c4c2ef9fa73806a4822626c2ab728ebcec2d",
+                "bytes": 56659,
+                "revisions": 3,
+                "runs": 1
+              },
+              {
+                "name": "visible-scientific-import-remains-quarantined-and-inert",
+                "state": "passed",
+                "sourceSHA256": "ab108c4bb226dd606e04a0d946d769bb20d443f2cceb03685f8d4ae27a3fe782",
+                "records": 1
+              }
+            ]
+          }
+        },
+        "metadataOnlyArtifacts": [
+          {
+            "artifactId": 15503986237,
+            "name": "r1-browser-origin-firefox",
+            "digest": "sha256:9db14b1d613c1e651494f71158cf4fff29569988198bedeb2d7f110aeb8cbae5",
+            "sizeBytes": 30397,
+            "acquisition": "metadata only; archive not downloaded"
+          },
+          {
+            "artifactId": 15502608711,
+            "name": "r1-browser-origin-webkit",
+            "digest": "sha256:fb768059e8078063665c9db35a7c7c4fa19621c2a531c361e66b0b8bedc60528",
+            "sizeBytes": 24050,
+            "acquisition": "metadata only; archive not downloaded"
+          }
+        ]
+      },
+      "reportSHA256": "05e96219031c40dff51830ad99b401c554cc51f29e915ed892e76eb736d4bcd4",
+      "sourceHashes": {
+        "scripts/check-r1-deployed.mjs": "f09637a7409dd7ab3da49ea9f6c90c2b02f58d8397f3c05f05efc9ec1c8f0dcf",
+        "scripts/r1-deployed-proof.mjs": "4659248777199747b1a1b752ac73551bb8f75eddb60810e11eace71765ffa9e4",
+        "scripts/r1-deployed-proof.test.mjs": "20b3047c6edc9651cbee017df2a5c6026e2fe223cfeb36e3c483c2f3e25b555b",
+        "tests/r1-deployed/quarantine-structure.json": "ab108c4bb226dd606e04a0d946d769bb20d443f2cceb03685f8d4ae27a3fe782",
+        "docs/r1-deployed.md": "01c5a8de6d7c0e4cb14fad3e80cb13eb58356d3df9f61eebb497938922513d8e",
+        "scripts/r1-first-use.mjs": "0009366af4ad34ddf31139497584c5b6ad659756ea352013bd022b219caaa8f0",
+        "scripts/r1-first-use.test.mjs": "f657d319259b21256d7b71c421c54d6a8cef339ba9a69e5fe548a8da62c3da9e",
+        "docs/r1-first-use.md": "e909bf4e3aec1ffe2e010a3f97a9037191ab0e12e202698e087bd3fdaffbc1fa",
+        "scripts/r1-canvas-binding.mjs": "ed80cc95c7934e8b57f19e5c988b43190f70ca224837f1c2b805560e44e62a50",
+        "scripts/r1-canvas-binding.test.mjs": "3e7ea56ff21280ec4c82bbf867ed88b667ff703bdec4fee2ae027114d7cb03f5",
+        "scripts/release-binding.mjs": "468cbf18fb37a42dec7cfd58a9f67f667906d9c0845465df157b8dba5e965017",
+        "scripts/publication-fetch.mjs": "383183f8c519daa979b3e1e211a92fea9a0b42061d0561aa51112a1a4ef6edc9",
+        "scripts/prepare-published-verification.mjs": "2b36f9f94df28b806311c307b7b3e24f4b54584cacf1370add53356e1a42040a",
+        "scripts/extract-publication-metadata.py": "70cce94da79d30b7bfc84146a3f08d221df1d0d22468f63909ddf2ee824d8caf",
+        ".github/workflows/r1-browser-origin.yml": "195f16abc3dd9e331aeb301a5cd2342565c57866b77540be3a28412d699f6c2f",
+        "docs/device-verification-scope.md": "c9fc586864996c00cea876f74319ce02797ecf6476dd79041fec8ca92ece7ac0",
+        "tests/contracts/r1-reference.ts": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1",
+        "tests/contracts/r1-reference.json": "0ec5793bb1c7c66eeec75ee6ad6792b9e0ac5bb43ac7cc5a720e478c564c7f60",
+        "tests/r1-deployed/viewer-tail.ts": "4a3d3e45cc19dbf0911e0c9eec426350281197107b70b0c04e8f6e19c73ba316"
+      },
+      "failure": {
+        "phase": "first-viewer-crystal-owned-context",
+        "code": "R1_CRYSTAL_CONTEXT_CANVAS_MISMATCH"
+      },
+      "canvasBinding": {
+        "schema": 1,
+        "route": "unrecorded",
+        "methodsIntact": true,
+        "recordingError": false,
+        "actualHTML": true,
+        "htmlConnected": true,
+        "contextObserved": false,
+        "nativeWebGLInstance": false,
+        "contextCanvasMatchesBinding": false,
+        "contextType": "absent",
+        "actualCanvasType": "html-canvas",
+        "contextLost": null,
+        "live": false,
+        "lossSupported": false,
+        "width": 1160,
+        "height": 640,
+        "htmlWidth": 1160,
+        "htmlHeight": 640
+      },
+      "canvasObserver": {
+        "kind": "external-standard-canvas-API-observer",
+        "installedBeforeNavigation": true,
+        "visualOnly": true,
+        "overhead": "transparent-original-call observer bookkeeping and driver inspection included in observed timings; no time subtraction; no production asset download",
+        "temporaryBridgeRemoved": true,
+        "initial": {
+          "disposed": false,
+          "recordingError": false,
+          "methodsIntact": true,
+          "APIs": {
+            "htmlGetContext": true,
+            "transfer": true,
+            "offscreenGetContext": true
+          },
+          "calls": {
+            "htmlGetContext": 0,
+            "transfer": 0,
+            "offscreenGetContext": 0
+          }
+        },
+        "cleanup": {
+          "alreadyDisposed": false,
+          "restored": 3,
+          "conflicts": 0,
+          "bridgeRemoved": false
+        }
+      }
+    },
+    {
+      "engine": "firefox",
+      "state": "succeeded",
+      "checks": 15,
+      "receipt": {
+        "runId": 46676698400,
+        "sourceCommit": "7656649aa257c95a7eaad59febbd06e542358a2e",
+        "workflow": "r1-browser-origin.yml",
+        "conclusion": "failure",
+        "artifactId": 15503986237,
+        "archiveSHA256": "9db14b1d613c1e651494f71158cf4fff29569988198bedeb2d7f110aeb8cbae5",
+        "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+        "reports": {
+          "r1-deployed-evidence/report.json": {
+            "state": "succeeded",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": null,
+            "checks": [
+              {
+                "name": "trusted-publication-native-r1-enabled",
+                "state": "passed"
+              },
+              {
+                "name": "published-help-sdk-schemas-packs-and-literal-example",
+                "state": "passed",
+                "documents": 7,
+                "methods": 68,
+                "schemas": 127,
+                "packs": 2,
+                "exampleSHA256": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1"
+              },
+              {
+                "name": "actual-default-visual-and-minimal-public-facades",
+                "state": "passed"
+              },
+              {
+                "name": "literal-published-reference-full-scientific-equivalence",
+                "state": "passed"
+              },
+              {
+                "name": "headless-durable-view-data-not-requested",
+                "state": "passed"
+              },
+              {
+                "name": "immutable-source-input-manifest-and-pack-binding",
+                "state": "passed"
+              },
+              {
+                "name": "visible-result-project-export-exact-text-inert-import",
+                "state": "passed",
+                "transferSHA256": "ebc6f7ad39dd58f48a06740da0f6ddc25a8066b6b95813ed768a0355cc343a86",
+                "bytes": 56659,
+                "revisions": 3,
+                "runs": 1
+              },
+              {
+                "name": "visible-scientific-import-remains-quarantined-and-inert",
+                "state": "passed",
+                "sourceSHA256": "ab108c4bb226dd606e04a0d946d769bb20d443f2cceb03685f8d4ae27a3fe782",
+                "records": 1
+              },
+              {
+                "name": "actual-graph-cost-and-scatter-rendering-with-observed-crystal-unavailable",
+                "state": "passed",
+                "graphics": {
+                  "browser": "firefox",
+                  "required": false,
+                  "available": false
+                },
+                "compositeSourceSHA256": "8900d5cae74d24cc4620c1f163035ff65331700e351d79e5e50577879dd61e73"
+              },
+              {
+                "name": "actual-warm-viewer-reopening-preserves-all-artifacts-and-disposes-owned-renderers",
+                "state": "passed"
+              },
+              {
+                "name": "public-stop-idempotent-cancel-and-full-scientific-recovery",
+                "state": "passed"
+              },
+              {
+                "name": "actual-r1-visible-console-desktop-phone-tablet-resize-controls",
+                "state": "passed",
+                "profiles": 3,
+                "engine": "firefox",
+                "browserVersion": "159.0",
+                "physicalDeviceEvidence": false
+              },
+              {
+                "name": "loaded-public-js-and-worker-hashes-prove-minimal-module-inventory",
+                "state": "passed"
+              },
+              {
+                "name": "owned-session-workers-drain-and-facade-closes",
+                "state": "passed"
+              },
+              {
+                "name": "actual-r1-first-reference-bytes-and-milestones",
+                "state": "passed",
+                "dataOnlyTargets": "passed",
+                "crystalBudget": "not-applicable"
+              }
+            ]
+          },
+          "published-target-evidence/report.json": {
+            "state": "succeeded",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": null,
+            "checks": null
+          }
+        },
+        "metadataOnlyArtifacts": [
+          {
+            "artifactId": 15503956099,
+            "name": "r1-browser-origin-chromium",
+            "digest": "sha256:5935c14cc5151d2a75c10835fdeba454e1842bf8535f5b8bc15b855982f43877",
+            "sizeBytes": 24071,
+            "acquisition": "metadata only; archive not downloaded"
+          },
+          {
+            "artifactId": 15502608711,
+            "name": "r1-browser-origin-webkit",
+            "digest": "sha256:fb768059e8078063665c9db35a7c7c4fa19621c2a531c361e66b0b8bedc60528",
+            "sizeBytes": 24050,
+            "acquisition": "metadata only; archive not downloaded"
+          }
+        ]
+      },
+      "reportSHA256": "37909b524cdca5c6efdb55552446e041723c326db9296bf6a0dbd28675336949",
+      "sourceHashes": {
+        "scripts/check-r1-deployed.mjs": "f09637a7409dd7ab3da49ea9f6c90c2b02f58d8397f3c05f05efc9ec1c8f0dcf",
+        "scripts/r1-deployed-proof.mjs": "4659248777199747b1a1b752ac73551bb8f75eddb60810e11eace71765ffa9e4",
+        "scripts/r1-deployed-proof.test.mjs": "20b3047c6edc9651cbee017df2a5c6026e2fe223cfeb36e3c483c2f3e25b555b",
+        "tests/r1-deployed/quarantine-structure.json": "ab108c4bb226dd606e04a0d946d769bb20d443f2cceb03685f8d4ae27a3fe782",
+        "docs/r1-deployed.md": "01c5a8de6d7c0e4cb14fad3e80cb13eb58356d3df9f61eebb497938922513d8e",
+        "scripts/r1-first-use.mjs": "0009366af4ad34ddf31139497584c5b6ad659756ea352013bd022b219caaa8f0",
+        "scripts/r1-first-use.test.mjs": "f657d319259b21256d7b71c421c54d6a8cef339ba9a69e5fe548a8da62c3da9e",
+        "docs/r1-first-use.md": "e909bf4e3aec1ffe2e010a3f97a9037191ab0e12e202698e087bd3fdaffbc1fa",
+        "scripts/r1-canvas-binding.mjs": "ed80cc95c7934e8b57f19e5c988b43190f70ca224837f1c2b805560e44e62a50",
+        "scripts/r1-canvas-binding.test.mjs": "3e7ea56ff21280ec4c82bbf867ed88b667ff703bdec4fee2ae027114d7cb03f5",
+        "scripts/release-binding.mjs": "468cbf18fb37a42dec7cfd58a9f67f667906d9c0845465df157b8dba5e965017",
+        "scripts/publication-fetch.mjs": "383183f8c519daa979b3e1e211a92fea9a0b42061d0561aa51112a1a4ef6edc9",
+        "scripts/prepare-published-verification.mjs": "2b36f9f94df28b806311c307b7b3e24f4b54584cacf1370add53356e1a42040a",
+        "scripts/extract-publication-metadata.py": "70cce94da79d30b7bfc84146a3f08d221df1d0d22468f63909ddf2ee824d8caf",
+        ".github/workflows/r1-browser-origin.yml": "195f16abc3dd9e331aeb301a5cd2342565c57866b77540be3a28412d699f6c2f",
+        "docs/device-verification-scope.md": "c9fc586864996c00cea876f74319ce02797ecf6476dd79041fec8ca92ece7ac0",
+        "tests/contracts/r1-reference.ts": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1",
+        "tests/contracts/r1-reference.json": "0ec5793bb1c7c66eeec75ee6ad6792b9e0ac5bb43ac7cc5a720e478c564c7f60",
+        "tests/r1-deployed/viewer-tail.ts": "4a3d3e45cc19dbf0911e0c9eec426350281197107b70b0c04e8f6e19c73ba316"
+      },
+      "failure": null,
+      "canvasBinding": null,
+      "canvasObserver": {
+        "kind": "external-standard-canvas-API-observer",
+        "installedBeforeNavigation": true,
+        "visualOnly": true,
+        "overhead": "transparent-original-call observer bookkeeping and driver inspection included in observed timings; no time subtraction; no production asset download",
+        "temporaryBridgeRemoved": true,
+        "initial": {
+          "disposed": false,
+          "recordingError": false,
+          "methodsIntact": true,
+          "APIs": {
+            "htmlGetContext": true,
+            "transfer": true,
+            "offscreenGetContext": true
+          },
+          "calls": {
+            "htmlGetContext": 0,
+            "transfer": 0,
+            "offscreenGetContext": 0
+          }
+        },
+        "cleanup": {
+          "alreadyDisposed": false,
+          "restored": 3,
+          "conflicts": 0,
+          "bridgeRemoved": false
+        }
+      }
+    },
+    {
+      "engine": "webkit",
+      "state": "failed",
+      "checks": 8,
+      "receipt": {
+        "runId": 46676698400,
+        "sourceCommit": "7656649aa257c95a7eaad59febbd06e542358a2e",
+        "workflow": "r1-browser-origin.yml",
+        "conclusion": "failure",
+        "artifactId": 15502608711,
+        "archiveSHA256": "fb768059e8078063665c9db35a7c7c4fa19621c2a531c361e66b0b8bedc60528",
+        "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+        "reports": {
+          "published-target-evidence/report.json": {
+            "state": "succeeded",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": null,
+            "checks": null
+          },
+          "r1-deployed-evidence/report.json": {
+            "state": "failed",
+            "fixtures": 0,
+            "failure": {
+              "phase": "first-viewer-crystal-owned-context",
+              "code": "R1_CRYSTAL_CONTEXT_CANVAS_MISMATCH"
+            },
+            "typeDiagnostics": null,
+            "checks": [
+              {
+                "name": "trusted-publication-native-r1-enabled",
+                "state": "passed"
+              },
+              {
+                "name": "published-help-sdk-schemas-packs-and-literal-example",
+                "state": "passed",
+                "documents": 7,
+                "methods": 68,
+                "schemas": 127,
+                "packs": 2,
+                "exampleSHA256": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1"
+              },
+              {
+                "name": "actual-default-visual-and-minimal-public-facades",
+                "state": "passed"
+              },
+              {
+                "name": "literal-published-reference-full-scientific-equivalence",
+                "state": "passed"
+              },
+              {
+                "name": "headless-durable-view-data-not-requested",
+                "state": "passed"
+              },
+              {
+                "name": "immutable-source-input-manifest-and-pack-binding",
+                "state": "passed"
+              },
+              {
+                "name": "visible-result-project-export-exact-text-inert-import",
+                "state": "passed",
+                "transferSHA256": "edfa6199b7a33c0ba4445fe00af034e3628ad1fef0c00f2d1496ad66ee2065f6",
+                "bytes": 56659,
+                "revisions": 3,
+                "runs": 1
+              },
+              {
+                "name": "visible-scientific-import-remains-quarantined-and-inert",
+                "state": "passed",
+                "sourceSHA256": "ab108c4bb226dd606e04a0d946d769bb20d443f2cceb03685f8d4ae27a3fe782",
+                "records": 1
+              }
+            ]
+          }
+        },
+        "metadataOnlyArtifacts": [
+          {
+            "artifactId": 15503986237,
+            "name": "r1-browser-origin-firefox",
+            "digest": "sha256:9db14b1d613c1e651494f71158cf4fff29569988198bedeb2d7f110aeb8cbae5",
+            "sizeBytes": 30397,
+            "acquisition": "metadata only; archive not downloaded"
+          },
+          {
+            "artifactId": 15503956099,
+            "name": "r1-browser-origin-chromium",
+            "digest": "sha256:5935c14cc5151d2a75c10835fdeba454e1842bf8535f5b8bc15b855982f43877",
+            "sizeBytes": 24071,
+            "acquisition": "metadata only; archive not downloaded"
+          }
+        ]
+      },
+      "reportSHA256": "ab1f226bc87ce890fe153ba6d7a489a269005db58ac4d24cc20f0bb17433b2cc",
+      "sourceHashes": {
+        "scripts/check-r1-deployed.mjs": "f09637a7409dd7ab3da49ea9f6c90c2b02f58d8397f3c05f05efc9ec1c8f0dcf",
+        "scripts/r1-deployed-proof.mjs": "4659248777199747b1a1b752ac73551bb8f75eddb60810e11eace71765ffa9e4",
+        "scripts/r1-deployed-proof.test.mjs": "20b3047c6edc9651cbee017df2a5c6026e2fe223cfeb36e3c483c2f3e25b555b",
+        "tests/r1-deployed/quarantine-structure.json": "ab108c4bb226dd606e04a0d946d769bb20d443f2cceb03685f8d4ae27a3fe782",
+        "docs/r1-deployed.md": "01c5a8de6d7c0e4cb14fad3e80cb13eb58356d3df9f61eebb497938922513d8e",
+        "scripts/r1-first-use.mjs": "0009366af4ad34ddf31139497584c5b6ad659756ea352013bd022b219caaa8f0",
+        "scripts/r1-first-use.test.mjs": "f657d319259b21256d7b71c421c54d6a8cef339ba9a69e5fe548a8da62c3da9e",
+        "docs/r1-first-use.md": "e909bf4e3aec1ffe2e010a3f97a9037191ab0e12e202698e087bd3fdaffbc1fa",
+        "scripts/r1-canvas-binding.mjs": "ed80cc95c7934e8b57f19e5c988b43190f70ca224837f1c2b805560e44e62a50",
+        "scripts/r1-canvas-binding.test.mjs": "3e7ea56ff21280ec4c82bbf867ed88b667ff703bdec4fee2ae027114d7cb03f5",
+        "scripts/release-binding.mjs": "468cbf18fb37a42dec7cfd58a9f67f667906d9c0845465df157b8dba5e965017",
+        "scripts/publication-fetch.mjs": "383183f8c519daa979b3e1e211a92fea9a0b42061d0561aa51112a1a4ef6edc9",
+        "scripts/prepare-published-verification.mjs": "2b36f9f94df28b806311c307b7b3e24f4b54584cacf1370add53356e1a42040a",
+        "scripts/extract-publication-metadata.py": "70cce94da79d30b7bfc84146a3f08d221df1d0d22468f63909ddf2ee824d8caf",
+        ".github/workflows/r1-browser-origin.yml": "195f16abc3dd9e331aeb301a5cd2342565c57866b77540be3a28412d699f6c2f",
+        "docs/device-verification-scope.md": "c9fc586864996c00cea876f74319ce02797ecf6476dd79041fec8ca92ece7ac0",
+        "tests/contracts/r1-reference.ts": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1",
+        "tests/contracts/r1-reference.json": "0ec5793bb1c7c66eeec75ee6ad6792b9e0ac5bb43ac7cc5a720e478c564c7f60",
+        "tests/r1-deployed/viewer-tail.ts": "4a3d3e45cc19dbf0911e0c9eec426350281197107b70b0c04e8f6e19c73ba316"
+      },
+      "failure": {
+        "phase": "first-viewer-crystal-owned-context",
+        "code": "R1_CRYSTAL_CONTEXT_CANVAS_MISMATCH"
+      },
+      "canvasBinding": {
+        "schema": 1,
+        "route": "unrecorded",
+        "methodsIntact": true,
+        "recordingError": false,
+        "actualHTML": true,
+        "htmlConnected": true,
+        "contextObserved": false,
+        "nativeWebGLInstance": false,
+        "contextCanvasMatchesBinding": false,
+        "contextType": "absent",
+        "actualCanvasType": "html-canvas",
+        "contextLost": null,
+        "live": false,
+        "lossSupported": false,
+        "width": 1160,
+        "height": 640,
+        "htmlWidth": 1160,
+        "htmlHeight": 640
+      },
+      "canvasObserver": {
+        "kind": "external-standard-canvas-API-observer",
+        "installedBeforeNavigation": true,
+        "visualOnly": true,
+        "overhead": "transparent-original-call observer bookkeeping and driver inspection included in observed timings; no time subtraction; no production asset download",
+        "temporaryBridgeRemoved": true,
+        "initial": {
+          "disposed": false,
+          "recordingError": false,
+          "methodsIntact": true,
+          "APIs": {
+            "htmlGetContext": true,
+            "transfer": true,
+            "offscreenGetContext": true
+          },
+          "calls": {
+            "htmlGetContext": 0,
+            "transfer": 0,
+            "offscreenGetContext": 0
+          }
+        },
+        "cleanup": {
+          "alreadyDisposed": false,
+          "restored": 3,
+          "conflicts": 0,
+          "bridgeRemoved": false
+        }
+      }
+    }
+  ],
+  "interpretation": "Root-relative short-lived Worker repair now passes15 actual deployed Firefox checks; truthful unavailable-WebGL branch has no crystalbudgetclaim. Chromium/WebKit complete8 original science/export/import checks then fail actual DOM-to-GL binding. Actual offscreenGLdiagnostic does not supply a missing direct-transfer chain. Standardimagepresentation diagnostic is next; no ownership/contextloss/byte gate waived."
+}

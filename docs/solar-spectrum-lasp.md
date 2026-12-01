@@ -1,5 +1,11 @@
 # LASP AM0 spectrum metadata preparation
 
+The original NetCDF path is retained as inspection history. Its hosted runs
+stopped on MIME or classic-format magic checks without numerical decoding.
+Active source review proceeded through the publisher's documented
+[CSV export](solar-spectrum-lasp-csv.md), whose exact identity, rights and grid
+are now separately pinned. No repeated NetCDF acquisition is planned.
+
 This is a metadata-only source proposal, not a spectrum adoption or scientific
 calculation. The rejected NLR G173 source remains disabled. This independently
 constructed LASP product is not a mirror, substitute license or renamed G173.

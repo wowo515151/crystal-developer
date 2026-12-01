@@ -1,0 +1,132 @@
+{
+  "schema": 1,
+  "state": "verified-source-rights-identity-and-grid-proposal; no-native-or-SLME-admission",
+  "observedAt": "2026-12-01T15:24:35.854301+00:00",
+  "receipt": {
+    "runId": 46677824828,
+    "sourceCommit": "593e7717bf9eaca0a4a0f7ae19b3ecc4e8978bf3",
+    "workflow": "solar-spectrum-lasp-csv.yml",
+    "conclusion": "success",
+    "artifactId": 15503436979,
+    "archiveSHA256": "6224f357dbe4fdaa33c695179da22e5e3df69934432fbb288477957e1e0e1087",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "proposed",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": null,
+        "checks": null
+      }
+    }
+  },
+  "reportSHA256": "bfdf03c97ec3ff2be5bfa63983a0bbeda98b01a2f64570de15f7f7ea09f29f7d",
+  "sourceHashes": {
+    "solar-pipeline/lasp-csv-source.json": "215442463f92ca1e28698977afd64b471df84b488ec48a5401c1399fc711eed8",
+    "solar-pipeline/inspect-lasp-csv.py": "9ab162fe8007c9a134e047a8fa40306e9b9b6637271fdb9d4ea756ed340fbb73",
+    "tests/solar/test_lasp_csv.py": "c731838f9d7deeec0c26ace0187f37c6bd12a12258c3bc7c2f7d962925d2f702",
+    "docs/solar-spectrum-lasp-csv.md": "9358837e641e62bb5f7b71b81a0b5363926de94f2b2c9ea1ed64230fedfe25a5",
+    ".github/workflows/solar-spectrum-lasp-csv.yml": "44b1a55da8c1d5ed5418e1b5711498e100d1f6af48a94acb8f2f3d946ddf34e3",
+    "data-pipeline/pipeline.py": "d6771b3e533ed440866d01b61cabf7ae0f6d92760996258df2fd8c4a46cee254",
+    "data-pipeline/normalization.py": "802e912750fa65383406f3b58d97c3aeb3e6c56e8da5faa56b0e59e5c0512491",
+    "data-pipeline/reviewed-pins.json": "6f32fc519835e088958634c3fe57288ee5a65a4441fa0d63eb19d66df90a261d"
+  },
+  "source": {
+    "url": "https://lasp.colorado.edu/lisird/latis/dap/tsis1_hsrs_binned_fs.csv",
+    "bytes": 10305808,
+    "sha256": "e63693db630363c0263847154a6aec4c3828d94ac13605dab27949de58f19bc1",
+    "pinState": "first-observed-proposal-not-adopted"
+  },
+  "inspection": {
+    "header": {
+      "bytes": 61,
+      "sha256": "3ce6f3b7f2e0272085c115f659fc466b397b7b20ae898b103e9394b4c5eb42ad",
+      "columnCount": 3,
+      "columns": [
+        {
+          "characters": 15,
+          "sha256": "ec0c106818d5a9bc78e90b3077218e8b5f0530abe3047cfd40bb7e3235ba3c12",
+          "classification": "recognized-identifier-and-unit",
+          "identifier": "wavelength",
+          "unit": "nm",
+          "wireForm": "space-parentheses"
+        },
+        {
+          "characters": 21,
+          "sha256": "82ac1558f98ec415d6c141e40d6bf63f0f69be4322bf80b5b9180cfc2ef6f9e8",
+          "classification": "recognized-identifier-and-unit",
+          "identifier": "irradiance",
+          "unit": "W/m^2/nm",
+          "wireForm": "space-parentheses"
+        },
+        {
+          "characters": 22,
+          "sha256": "d7e79d51ae5d8c4ad21e6944cdd7dcd1b705ca78c6731ea865ba8e03e350a9a4",
+          "classification": "recognized-identifier-and-unit",
+          "identifier": "uncertainty",
+          "unit": "W/m^2/nm",
+          "wireForm": "space-parentheses"
+        }
+      ],
+      "recognizedProfile": "three-parenthesized-unit-columns-v1"
+    },
+    "units": {
+      "wavelength": "nm",
+      "irradiance": "W/m^2/nm",
+      "uncertainty": "W/m^2/nm"
+    },
+    "wavelengthMedium": "vacuum",
+    "sourceSpectrumCompleteness": "unverified-no-observed-row-count-pin",
+    "validRows": 199885,
+    "observations": {
+      "rows": 199885,
+      "wavelengthRangeNm": [
+        "115.5",
+        "199999.5"
+      ],
+      "adjacentGapRangeNm": [
+        "1.0",
+        "1.0"
+      ],
+      "duplicateWavelengths": 0,
+      "nonincreasingAdjacentPairs": 0,
+      "nonOneNmAdjacentPairs": 0,
+      "irradianceRangeWPerM2PerNm": [
+        "0.000000001787559064821623",
+        "2.156526181577987"
+      ],
+      "uncertaintyRangeWPerM2PerNm": [
+        "0.0000000001529441989722713",
+        "0.020998772233724594"
+      ]
+    },
+    "rectangleDiagnostic": {
+      "value": "1361.4891697731835420979529346",
+      "unit": "W/m^2",
+      "assumedBinWidthNm": "1",
+      "method": "assumed-one-nanometre-midpoint-rectangle-sum-only-bin-mean-semantics-unverified",
+      "fullReferenceIntegralCertified": false,
+      "uncertaintyOfTotal": null,
+      "uncertaintyAggregation": "none-no-independent-error-assumption"
+    },
+    "numericRowsInspected": true,
+    "rawValuesRetained": false
+  },
+  "rights": {
+    "landingURL": "https://lasp.colorado.edu/lisird/data/tsis1_hsrs_binned_fs",
+    "publisherLicense": "CC-BY-4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Coddington et al. (2023), doi:10.1029/2022EA002637; TSIS-1 HSRS Full Spectrum Extension v2, LASP/LISIRD",
+    "rightsReview": "Official dataset Overview and Acknowledgments identify CC BY 4.0; the UI API-details panel identifies this exact CSV endpoint. Preserve supplied notices, attribution, license and modifications; unknown wire text requires review. No NLR/G173 rights are transferred."
+  },
+  "scope": "extraterrestrial-AM0-solar-minimum-not-AM1.5G",
+  "datasetVersion": 2,
+  "httpResponse": {
+    "status": 200,
+    "contentTypeHeaderCount": 1,
+    "contentTypeCharacters": 27,
+    "contentTypeSHA256": "293648d00521312feb5e3ef3dda6536b32a8835e0d558bd43eb6fe1c26d998d3",
+    "mimeToken": "text/csv"
+  },
+  "interpretation": "PublisherCCBY4 AM0solarminimum reference verified as exactnumericCSV;199885one-nmcentre rows, no gaps/duplicates. Scalarrectangle sum is diagnostic pending explicit integration/bin-mean contract and numerical convergence. No G173/mirror/AM1.5G/pymatgenparity, physicalomittedtailzero, sourceuncertaintyaggregation or native4096 bypass. Exact sourcepins may now govern separately reviewed conversion."
+}
