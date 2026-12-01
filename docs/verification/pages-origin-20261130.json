@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "repository": "wowo515151/crystal-developer",
+  "sourceCommit": "e84450c6e6afa68c3e3661a6e05dd3da06cfd3f6",
+  "runId": "46563572845",
+  "attempt": "1",
+  "releaseId": "r0-e84450c6e6af-46563572845-1",
+  "verifiedAt": "2026-12-01T03:06:32.085Z",
+  "releaseArchive": {
+    "id": 15447047282,
+    "sha256": "f63e34d6128f10290edef76957ceab95320f2a3423c8a96a049c46d5574e23cf"
+  },
+  "deployedArchive": {
+    "id": 15447106715,
+    "sha256": "cb3cc01a96b981e397dca50b708a3694846ffc13c9f400b0888df18ac4d2db0f"
+  },
+  "publisherArtifact": {
+    "artifactId": 15446927575,
+    "name": "github-pages",
+    "digest": "sha256:92422dfebfb94bbae9882d5d89610896374aa1e6fcb587ba4110feae71442554",
+    "sizeBytes": 4627513,
+    "acquisition": "Authenticated API metadata only; compiled archive not downloaded"
+  },
+  "releaseSHA256": "729f651e3c95e7a821a102b40105f1462f8f44a19408629ffb2f3770e8855b76",
+  "inventorySHA256": "2c5a3ca04ff4fb1e373e617327f7c9c439ac34173f9ccea69647edd74e29632e",
+  "lockSHA256": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779",
+  "task": "CD-020",
+  "state": "verified",
+  "pagesURL": "https://wowo515151.github.io/crystal-developer/",
+  "environmentDeploymentId": "8184717864",
+  "publishedInventoryFiles": 126,
+  "actualFetchObservations": 128,
+  "modes": {
+    "monaco": {
+      "state": "succeeded",
+      "sourceHash": "fded287a8722855a5b5a237ebe6094a1b67b1db143c7b29b486abce91a8cb621",
+      "artifacts": 4,
+      "stopAcknowledgementMs": 102.39999999999418,
+      "vmDisposed": true,
+      "workerTerminated": true
+    },
+    "standalone": {
+      "state": "succeeded",
+      "sourceHash": "fded287a8722855a5b5a237ebe6094a1b67b1db143c7b29b486abce91a8cb621",
+      "artifacts": 4,
+      "stopAcknowledgementMs": 102.10000000000582,
+      "vmDisposed": true,
+      "workerTerminated": true
+    },
+    "headless": {
+      "state": "succeeded",
+      "sourceHash": "fded287a8722855a5b5a237ebe6094a1b67b1db143c7b29b486abce91a8cb621",
+      "artifacts": 4,
+      "stopAcknowledgementMs": 101.59999999999127,
+      "vmDisposed": true,
+      "workerTerminated": true
+    }
+  },
+  "unexpectedFailures": 0,
+  "expectedNavigationCancellations": 3,
+  "checks": [
+    "every published inventory entry fetched and SHA-verified at actual origin",
+    "actual Worker/JS/WASM paths and MIME types",
+    "actual-origin rich/plain/headless tutorial, WebGL, Stop and fresh recovery",
+    "actual help navigation",
+    "observed restrictive meta CSP with actual Worker/WASM execution",
+    "guest lacks host network/DOM/Worker/process globals"
+  ],
+  "limitations": [
+    "Hosted Chromium against the actual Pages origin; not physical mobile or a full browser/device matrix.",
+    "Meta CSP is observed and tested; GitHub Pages custom response headers are not assumed.",
+    "Synthetic tutorial only; public scientific/data/model capabilities remain unavailable."
+  ],
+  "retainedEarlierFailures": [
+    46559464583,
+    46562531059
+  ]
+}

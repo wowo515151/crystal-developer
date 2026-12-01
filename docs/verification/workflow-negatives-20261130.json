@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "repository": "wowo515151/crystal-developer",
+  "sourceCommit": "e84450c6e6afa68c3e3661a6e05dd3da06cfd3f6",
+  "runId": "46563572845",
+  "attempt": "1",
+  "releaseId": "r0-e84450c6e6af-46563572845-1",
+  "verifiedAt": "2026-12-01T03:06:32.085Z",
+  "releaseArchive": {
+    "id": 15447047282,
+    "sha256": "f63e34d6128f10290edef76957ceab95320f2a3423c8a96a049c46d5574e23cf"
+  },
+  "deployedArchive": {
+    "id": 15447106715,
+    "sha256": "cb3cc01a96b981e397dca50b708a3694846ffc13c9f400b0888df18ac4d2db0f"
+  },
+  "publisherArtifact": {
+    "artifactId": 15446927575,
+    "name": "github-pages",
+    "digest": "sha256:92422dfebfb94bbae9882d5d89610896374aa1e6fcb587ba4110feae71442554",
+    "sizeBytes": 4627513,
+    "acquisition": "Authenticated API metadata only; compiled archive not downloaded"
+  },
+  "releaseSHA256": "729f651e3c95e7a821a102b40105f1462f8f44a19408629ffb2f3770e8855b76",
+  "inventorySHA256": "2c5a3ca04ff4fb1e373e617327f7c9c439ac34173f9ccea69647edd74e29632e",
+  "lockSHA256": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779",
+  "task": "CD-021",
+  "state": "verified",
+  "hostedNegativeChecks": 39,
+  "unsafeRefReceipt": {
+    "path": "docs/verification/unsafe-ref-20261130.json",
+    "sha256": "ad68d570f8b4c9eb5d6924206fab45ddf1d12723a8e10b85a2f1ad3483ea3e3c",
+    "runId": 46561191537,
+    "zeroExecutedSteps": true,
+    "priorDeploymentUnchanged": true
+  },
+  "checks": [
+    "actual workflow-readiness preinstall lock validation",
+    "native root extension guard",
+    "trusted release/artifact binding before publisher/deployment use"
+  ],
+  "limitations": [
+    "Release/artifact adversarial bytes are explicit synthetic fixtures, not a live GitHub event-policy test.",
+    "Actual unsafe-ref workflow dispatch/skipped jobs and no deployment change require a separate authenticated GitHub receipt.",
+    "No dependency hooks run in this check; the accepted actual hosted strict-hook fixture is referenced by immutable evidence."
+  ]
+}

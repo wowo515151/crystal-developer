@@ -4,11 +4,14 @@ An in-development TypeScript research workbench for crystalline materials,
 synthesis alternatives and manufacturing economics. Original code is MIT
 licensed; third-party components and scientific data retain their own terms.
 
-**Status:** exact hosted evidence covers both study compiler adapters, the
-bounded runtime and asynchronous bridge, scheduler/Stop, and immutable artifacts
-with actual browser IndexedDB persistence. The connected R0 workbench is under
-hosted integration testing. No application release, trained model, deployed
-Pages URL or research result has been accepted.
+**Status:** the synthetic R0 workbench is deployed at
+[CrystalDeveloper](https://wowo515151.github.io/crystal-developer/).
+Exact hosted and actual-origin evidence covers both compiler adapters and the
+headless mode, isolated runtime/bridge, Stop and fresh recovery, table/crystal
+outputs, IndexedDB persistence, and the published file inventory. Broader
+browser cold/warm readiness checks are in progress. The tutorial is a
+hand-authored synthetic example. Scientific R1/R2 services, trained models,
+validated research results and final release campaigns remain incomplete.
 The completion target includes validated scientific methods and independent
 research campaigns, beyond an editor and a 3D viewer.
 
@@ -38,4 +41,5 @@ No scientific capability is available merely because its directory is planned.
 See [architecture](docs/architecture.md) and [security](SECURITY.md).
 See [contract generation](docs/contract-generation.md) for the JSON hash baseline
 and hosted materialization process.
-A published site and agent guide will be linked here after deployed verification.
+See [the deployed Pages proof](docs/verification/pages-origin-20261130.json) for
+its exact source, workflow, artifact identities and scope.

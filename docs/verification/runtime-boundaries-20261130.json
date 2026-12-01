@@ -1,0 +1,215 @@
+{
+  "schema": 1,
+  "task": "CD-022",
+  "state": "verified",
+  "runId": 46563572845,
+  "sourceCommit": "e84450c6e6afa68c3e3661a6e05dd3da06cfd3f6",
+  "sourceRepository": "wowo515151/crystal-developer",
+  "sourceRef": "refs/heads/main",
+  "workflow": "r0-release.yml",
+  "workflowRunAttempt": 1,
+  "conclusion": "success",
+  "artifactId": 15447047282,
+  "archiveSHA256": "f63e34d6128f10290edef76957ceab95320f2a3423c8a96a049c46d5574e23cf",
+  "reportSHA256": "20af40475b55f5a47839e968c181bc524a79e5f4da6ed4a0609d77766599378e",
+  "reportBytes": 391062,
+  "receiptSHA256": "82e92efd8a2254cf3884cb4642fa5622d4b561a47eb69226bf23452ffb1caa8e",
+  "releaseSHA256": "729f651e3c95e7a821a102b40105f1462f8f44a19408629ffb2f3770e8855b76",
+  "browserVersion": "159.0.8154.6",
+  "sourceHashes": {
+    "tests/runtime-boundaries/fixtures.mjs": "77d9893af7f87c84c52a4eb9bdfc0bdc6432244098f88813a5d1f3fd7a4ee105",
+    "tests/runtime-boundaries/browser-probe.ts": "fa0a0fc47ad64cc1825e4512712f2b78c2f4e67b327083c4316b1635466c5299",
+    "scripts/check-runtime-boundaries.mjs": "2672cd5846673b09bce3fdf7f77d7ea02f69fa6b427894d868c919c6edeb491d",
+    "scripts/hosted-browser.mjs": "106e7fcb106db6df13b416a10e9c4a8c3f7f6e7285df4185fe8538d7de2293c7",
+    "apps/web/src/main.tsx": "617febfcc27aae9bd8dd99f29e8ecaea1cea26a2fd1989477a0b2c23d1b23532",
+    "apps/headless/src/workbench-session.ts": "9a82882ba538f03f91710786de207b4ae9c3b2f2b029dcf91e905a013bfd0b12",
+    "apps/headless/src/r0-native.ts": "743e50f7694317c154110160ed37678db7ccad98c7a7c997ee011d07898c17c1",
+    "packages/runner/src/run-controller.ts": "907048a44a82801c55861aafb530c1e7c91533bcd7c268a74287a13be5127211",
+    "packages/runner/src/runtime-core.ts": "03ee34397fc513d887416545bc63d5e4b9bed9ffc16c6b8bd116d704f809d10c",
+    "packages/runner/src/runtime-client.ts": "27fe82f2a60a0d9790ee63bad7d5cdfc5cc63770f6378572bf578ee8098e8ea6",
+    ".github/workflows/r0-release.yml": "0552c53be14b3dc8527b7008749582052cff9a852bc4f8087923ea536ac2192a"
+  },
+  "verification": "Independently matched the trusted archive/report entry digest and all persisted source/outcome/count fields against canonical Git fixture/checker blobs and the hosted release source-file attestation. Used only first-party fixture-data generation and native read/hash/assert tools locally; no dependency, compiler, guest or browser execution.",
+  "counts": {
+    "primaryScenarios": 17,
+    "negativeTerminalOutcomes": 16,
+    "recoveredCapabilityScenario": 1,
+    "freshFollowups": 17,
+    "recordedCaseRows": 46,
+    "shortRuns": 100,
+    "repeatedCycles": {
+      "cancelled": 4,
+      "failed": 4,
+      "freshSucceeded": 4
+    },
+    "uniqueHeadlessRuns": 148,
+    "headlessWorkers": {
+      "created": 295,
+      "terminated": 295,
+      "compilers": 148,
+      "runtimes": 147,
+      "liveAtSettlement": 0,
+      "liveWorkerListenerRegistrations": 0,
+      "postTerminationMessages": 0
+    },
+    "visualWorkers": {
+      "created": 3,
+      "terminated": 3,
+      "liveAfterDispose": 0
+    },
+    "offscreenContextCycles": 3,
+    "explicitlyLostContexts": 3,
+    "visibleCanvasesAfterEachUnmount": 0,
+    "httpResponses": 455,
+    "httpErrors": 0
+  },
+  "primaryOutcomes": [
+    {
+      "name": "busy-loop",
+      "state": "timed_out",
+      "sourceSHA256": "1cc88eedb03f8812df13469f1dc02b672f9a9059e0f759a060a4e06e3dc3675f"
+    },
+    {
+      "name": "endless-promise-jobs",
+      "state": "timed_out",
+      "sourceSHA256": "6401f06bae1dd93e6e7c0fc0f108a6ef136c729106709bbd7cc3fb9b4cf39c3a"
+    },
+    {
+      "name": "never-settled-promise",
+      "state": "timed_out",
+      "sourceSHA256": "7a827ed5839619a97b4d74cf3ba7f70661ccf28dfbb24efc58a2fa0940063f5f"
+    },
+    {
+      "name": "recursive-stack-overflow",
+      "state": "failed",
+      "sourceSHA256": "a67043235903ed31c426538b0744fcef29ccb1c7b8074567865388371f1937a2"
+    },
+    {
+      "name": "heap-growth",
+      "state": "failed",
+      "sourceSHA256": "fa463f0796c258a472f0afcdc7c920b1ff7f5a621cc75463ea3869fd3e642cca"
+    },
+    {
+      "name": "huge-array",
+      "state": "failed",
+      "sourceSHA256": "efa559b456272f7c4650cebfd38d197a17175c82b7a02be68d35e8ffb91e1c6c"
+    },
+    {
+      "name": "huge-string",
+      "state": "failed",
+      "sourceSHA256": "ee65e24b185b0c5fe77b79fa7e1e96ad1e6c5c15b7e87120c4cf466f26e43dce"
+    },
+    {
+      "name": "output-flood",
+      "state": "failed",
+      "sourceSHA256": "24e2bf6421fc3f9508931306acef528a436a34aa65a79f93522b57e18021c093"
+    },
+    {
+      "name": "log-event-flood",
+      "state": "failed",
+      "sourceSHA256": "f81ac82710afff0941f30a349234393bab22ac55fbd4ef5731bb2fef4991975b"
+    },
+    {
+      "name": "log-byte-flood",
+      "state": "failed",
+      "sourceSHA256": "9906cf7fae279765838a022fc569d0a16a59be1804da4a08295d26e3d28ae517"
+    },
+    {
+      "name": "ordinary-rpc-byte-limit",
+      "state": "failed",
+      "sourceSHA256": "a2816d009d3da5001d97877b8aafedaed48382b56d48f332cb79693863cc8d25"
+    },
+    {
+      "name": "pending-call-limit",
+      "state": "failed",
+      "sourceSHA256": "46c02bc41ac2a0abf63d342cf5d914a7b3befebd1a227f2d7619d6b2d58a8506"
+    },
+    {
+      "name": "cyclic-wire-data",
+      "state": "failed",
+      "sourceSHA256": "8729a06b75fc5eb0a93dc05653aca021f730a7a7fe1c4f9808a5ba40e224e722"
+    },
+    {
+      "name": "accessor-wire-data",
+      "state": "failed",
+      "sourceSHA256": "58f9d3f8090cee6ba74a7d6945f7887a911941b48a67ee6884d6fa2ff896827d"
+    },
+    {
+      "name": "unawaited-operation",
+      "state": "failed",
+      "sourceSHA256": "757c64bba4f2aaf2ee3bcde86741ef40bbd631623dde624a7d8f3c3443b4e9a6"
+    },
+    {
+      "name": "recovered-capability-failure",
+      "state": "succeeded",
+      "sourceSHA256": "512d5b1fe4e50da93fa1ef9e196fd93f69f78c89135a30a3bb1cc04fd2cfe689"
+    },
+    {
+      "name": "compiler-type-bomb",
+      "state": "timed_out",
+      "sourceSHA256": "130297e653b3bdcb09ce1c26d05a2ce6c16a9b9a313616f6a0cb8ea760f29192"
+    }
+  ],
+  "sourceIdentity": {
+    "freshRecoverySourceSHA256": "9d381770c0e8772fcd481108573d9c4e85e6a89e68b33ccd8e3189a07ffc9024",
+    "repeatedShortSourceSHA256": "c7ed02f66945ca9e951de6a0246f582d291cd85dd3ad8ab1a72ff3ebcc12deab",
+    "replacementOldSourceSHA256": "443e9866fdf62cab71cfe0348bcc651b26c9ab2110dff60680244305efc34333",
+    "replacementNewSourceSHA256": "bbf2f27a3040628092939b367ac8763a780a796e0e79f86ec6338e6bee29953e",
+    "independentPersistedCaseSourceHashes": 47,
+    "repetitionHashEvidence": "The canonical hosted checker asserts each short-run source hash before writing its compact row. Individual short-run source hashes are not persisted in the 100 repetition rows."
+  },
+  "observed": {
+    "compilerDeadlineMs": 1500,
+    "compilerElapsedMs": 1502.7,
+    "compilerWorkSubmitted": true,
+    "compilerWorkerTerminated": true,
+    "compilerGuestStarts": 0,
+    "compilerArtifacts": 0,
+    "maxNativePending": 2,
+    "logEventCap": 3,
+    "logByteCapAcceptedLogs": 1,
+    "rpcCapAcceptedLogs": 0,
+    "outputFloodRetainedPartialArtifacts": 1,
+    "durablePartialHashUnchanged": true,
+    "replacementLateViewsUnchanged": true,
+    "replacementPriorArtifactPartial": true,
+    "recoveredCapabilityWarningRetained": true,
+    "stringBoundary": "string too long; no engine-memory hint",
+    "heapAndArrayMemoryHints": "engine-memory at 2097152 guest bytes",
+    "hardStopVmStatistics": "Four hard-stop cases retain vmCreated/disposed=null; no invented cleanup counts",
+    "maximumRepeatedStopMs": 101.9,
+    "repeatedCampaignElapsedMs": 54553
+  },
+  "checks": [
+    "Exact archive/report/canonical-source/release inventory identities",
+    "All primary scenarios, fresh recoveries and repeated stress outcomes/source identities",
+    "Durable partial artifact, current-view replacement and warning/deadline diagnostic semantics",
+    "100 unique short-run rows and balanced compiler/VM Worker ownership",
+    "Three offscreen GL contexts explicitly lost; DOM connection remains unknown for offscreen canvases",
+    "No page/console/network failures; 127-file published inventory matches report metadata"
+  ],
+  "limitations": [
+    "R0 synthetic/native foundation only; not a scientific-service acceptance claim.",
+    "CDP task/script CPU durations and JS heap gauge describe the page target, not aggregate compiler/VM Worker or process memory.",
+    "performance.memory availability is reported but never substituted for a missing measurement. Worker/WASM/QuickJS-handle/GPU heap byte totals are not measured.",
+    "Listener counts cover registrations on live owned Workers; they do not enumerate all DOM subscriptions or prove garbage collection of retired JavaScript objects.",
+    "QuickJS disposal and Worker termination are observed; independent internal handle counts are unavailable.",
+    "Removed canvas DOM alone does not prove GPU reclamation; renderer checks require public context loss or an observed cleared WeakRef."
+  ],
+  "retainedFailures": [
+    {
+      "runId": 46561006764,
+      "sourceCommit": "b4d059d0267428b1267ef713f5755e6b5e1d5f8c",
+      "artifactId": 15445117860,
+      "archiveSHA256": "120e32091b4553f088a0bc607ff54b6709d95ee43c60cafc4f40fd7fef35094f",
+      "reason": "Incorrect huge-string heap expectation; retained actual string-too-long boundary and corrected authoritative deadline/recovered-warning projection."
+    },
+    {
+      "runId": 46561799140,
+      "sourceCommit": "61502237faf3d6cc71b378076b0fbc001105c4cc",
+      "artifactId": 15445019014,
+      "archiveSHA256": "994b533417e4edfcd5da15bd8e92ce5cca61546ab53f5ca48539ae24d03a759d",
+      "reason": "All primary/repeated cases passed, but the first unmounted offscreen GL context remained live and not lost; fixed real renderer cleanup without relaxing the probe."
+    }
+  ]
+}
