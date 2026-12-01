@@ -166,6 +166,7 @@ export function createR1NativeRun(options: R1NativeOptions): R1NativeRun {
   const catalogAliases = new Map<string, DTO.CatalogRef>();
   const scenarioNames = new Map<string, DTO.ScenarioRef>();
   const structureArtifacts = new Map<string, DTO.ArtifactSummary>();
+  const tableArtifacts = new Map<string, DTO.ArtifactSummary>();
   let sequence: Promise<unknown> = Promise.resolve();
   let logBytes = 0;
   let partial = false;
@@ -221,6 +222,19 @@ export function createR1NativeRun(options: R1NativeOptions): R1NativeRun {
     });
   };
   const hash = (value: unknown) => services.hashText(canonical(value));
+  const persistViewData = async (data: DTO.CollectionRef, signal: AbortSignal) => {
+    active(signal);
+    state.rows(data);
+    const key = canonical(data);
+    let artifact = tableArtifacts.get(key);
+    if (!artifact) {
+      artifact = await artifacts.outputTable({ name: 'view-data-' + tableArtifacts.size + '.json', data });
+      active(signal);
+      handles.register(json(artifact));
+      tableArtifacts.set(key, artifact);
+    }
+    return { id: artifact.id, hash: artifact.hash, rowType: data.rowType, count: data.count };
+  };
   const projectView = async (id: string, kind: R1View['kind'], value: unknown, signal: AbortSignal, p?: DTO.Provenance) => {
     active(signal);
     const artifact = await artifacts.commit({
@@ -716,23 +730,33 @@ export function createR1NativeRun(options: R1NativeOptions): R1NativeRun {
     if (!Array.isArray(values)) throw new BridgeFault('VALIDATION_FAILED', 'Stored table payload is not row data');
     // Rebind preserves the immutable prior source/provenance/hash; eligibility sources are not reissued.
     const ref = artifacts.rebind(selection);
-    return state.adopt(ref, values);
+    const adopted = state.adopt(ref, values);
+    tableArtifacts.set(canonical(adopted), metadata.summary);
+    return adopted;
   });
-  add('view.table', validators.validateViewTableArguments, ([request], _context, signal) => projectView(request.id, 'table', 'rows'in request.data ? {
-    kind: 'table',
-    table: request.data
-  }: {
-    kind: 'table',
-    data: request.data,
-    preview: state.page(request.data, {
-      offset: 0,
-      limit: Math.min(100, Math.max(1, request.data.count))
-    })
-  }, signal));
-  for (const [method, kind, validator] of [['view.scatter', 'scatter', validators.validateViewScatterArguments], ['view.line', 'line', validators.validateViewLineArguments]] as const)add(method, validator, ([request], _context, signal) => {
+  add('view.table', validators.validateViewTableArguments, async ([request], _context, signal) => {
+    const data = 'rows' in request.data ? state.issue('generic', request.data.rows) : request.data;
+    const dataArtifact = await persistViewData(data, signal);
+    return projectView(request.id, 'table', {
+      kind: 'table',
+      dataArtifact,
+      ...('rows' in request.data ? { table: request.data } : {
+        data: request.data,
+        preview: state.page(data, { offset: 0, limit: Math.min(100, Math.max(1, data.count)) }),
+      }),
+    }, signal);
+  });
+  for (const [method, kind, validator] of [['view.scatter', 'scatter', validators.validateViewScatterArguments], ['view.line', 'line', validators.validateViewLineArguments]] as const)add(method, validator, async ([request], _context, signal) => {
     if (!fieldUnits[request.x] || !fieldUnits[request.y]) throw new BridgeFault('UNSUPPORTED', 'Plot fields lack registered units');
     const rows = state.rows(request.data);
-    if (request.highlight)state.rows(request.highlight);
+    const dataIds = new Set(rows.flatMap(row => typeof row.id === 'string' ? [row.id] : []));
+    const highlightIds: string[] = [];
+    for (const row of request.highlight ? state.rows(request.highlight) : []) {
+      if (typeof row.id !== 'string' || !dataIds.has(row.id) || highlightIds.includes(row.id)) {
+        throw new BridgeFault('VALIDATION_FAILED', 'Plot highlights require distinct row IDs present in the actual plotted data');
+      }
+      highlightIds.push(row.id);
+    }
     const points = rows.map(row => ({
       id: row.id,
       x: scalar(field(row, request.x)),
@@ -742,9 +766,12 @@ export function createR1NativeRun(options: R1NativeOptions): R1NativeRun {
       x: point.x ?? null,
       y: point.y ?? null
     }));
+    const dataArtifact = await persistViewData(request.data, signal);
     return projectView(request.id, kind, {
       kind,
       data: request.data,
+      dataArtifact,
+      highlightIds,
       ...(request.highlight ? {
         highlight: request.highlight
       }: {
@@ -810,6 +837,8 @@ export function createR1NativeRun(options: R1NativeOptions): R1NativeRun {
       data
     });
     handles.register(json(result));
+    const key = canonical(data);
+    if (!tableArtifacts.has(key)) tableArtifacts.set(key, result);
     return result;
   });
   add('log', validators.validateLogArguments, ([entry]) => {

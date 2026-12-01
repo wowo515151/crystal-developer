@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "tasks": [
+    "CD-043",
+    "CD-044"
+  ],
+  "state": "accepted",
+  "acceptedAt": "2026-12-01T07:58:40.649825+00:00",
+  "nativeReceipt": {
+    "runId": 46601192635,
+    "sourceCommit": "3ace16afa16c780467db75a3f6326ee559b605ed",
+    "workflow": "r1-native.yml",
+    "conclusion": "success",
+    "artifactId": 15464101069,
+    "archiveSHA256": "9e7cbcb313256eea6716bf07f542b8ec8d91919108616c453909215c1286f65e",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution."
+  },
+  "browserReceipt": {
+    "runId": 46600264579,
+    "sourceCommit": "ac4c561f999316a2129a303391922707c026232b",
+    "workflow": "workbench-r1.yml",
+    "conclusion": "success",
+    "artifactId": 15463960337,
+    "archiveSHA256": "befb1fefb9f3836f3c0d5992680f099236d3977c829caf38bf415d0c17104554",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution."
+  },
+  "projectReceipt": {
+    "runId": 46594630535,
+    "sourceCommit": "a711800eeed87ea89952a471e283597d74670eb3",
+    "workflow": "projects-browser.yml",
+    "conclusion": "success",
+    "artifactId": 15461186786,
+    "archiveSHA256": "c418ad578e4fd3e0e56f068aa3b396d0feba8a13518598e236284748ca40c026",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution."
+  },
+  "reference": {
+    "sourceHash": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1",
+    "emittedHash": "96c0639bff99f32c0ccc11340db43ad435c7debe874d44099bd170c8daf582d0",
+    "consultedCatalogueHash": "9bc57ef79b1593a9b8a063da87f8382fc82fa648891eeaca84b508988c396b8d",
+    "frontierCount": 1,
+    "bridgeCalls": 13,
+    "artifactCount": 6,
+    "nativeCosts": [
+      "35",
+      "40"
+    ],
+    "ZT": [
+      0.9999999999999998,
+      0.8099999999999998
+    ]
+  },
+  "nativeCases": 36,
+  "projectCases": 26,
+  "browserObservations": 15,
+  "modes": [
+    {
+      "mode": "headless",
+      "compilerVersion": "5.9.3",
+      "sourceHash": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1",
+      "emittedHash": "96c0639bff99f32c0ccc11340db43ad435c7debe874d44099bd170c8daf582d0",
+      "sourceInputsAndRunReopened": true,
+      "inertImportChecked": true,
+      "preSubmissionStopAndRecovery": true,
+      "activeWorkerDisposePersistedCancelledRun": true,
+      "pageErrors": 0,
+      "cleanupFailures": 0
+    },
+    {
+      "mode": "standalone",
+      "compilerVersion": "5.9.3",
+      "sourceHash": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1",
+      "emittedHash": "96c0639bff99f32c0ccc11340db43ad435c7debe874d44099bd170c8daf582d0",
+      "sourceInputsAndRunReopened": true,
+      "inertImportChecked": true,
+      "preSubmissionStopAndRecovery": true,
+      "activeWorkerDisposePersistedCancelledRun": true,
+      "pageErrors": 0,
+      "cleanupFailures": 0
+    },
+    {
+      "mode": "monaco",
+      "compilerVersion": "5.9.3",
+      "sourceHash": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1",
+      "emittedHash": "96c0639bff99f32c0ccc11340db43ad435c7debe874d44099bd170c8daf582d0",
+      "sourceInputsAndRunReopened": true,
+      "inertImportChecked": true,
+      "preSubmissionStopAndRecovery": true,
+      "activeWorkerDisposePersistedCancelledRun": true,
+      "pageErrors": 0,
+      "cleanupFailures": 0
+    }
+  ],
+  "verification": "Every reported source hash matched its exact Git blob; native runtime implementation bytes match across the Node and browser source pins. The unchanged literal source and emitted hashes match all three actual compiler/Worker modes. Exact decimal costs35/40, tolerance-bounded physical values1/0.81 and frontier1 verified; private handle/subject/scenario/artifact authority and inert import cases pass.",
+  "limitations": [
+    "Explicit native R1 profile; the deployed public site remains R0 until later interface/release gates activate it.",
+    "Synthetic quantities, transport and prices are fictional; no measured manufacture/performance or current supplier-price claim.",
+    "Physical devices and real private-storage/quota exhaustion remain unmeasured; storage denial is tested by labeled injection.",
+    "Exact dependency mismatch refuses replay rather than silently replacing versions.",
+    "Durable full-row view backing and renderers are subsequent CD-046 candidates, not covered by this accepted runtime pin."
+  ]
+}

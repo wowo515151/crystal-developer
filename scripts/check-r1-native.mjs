@@ -23,6 +23,7 @@ const files = [
   'apps/headless/src/r1-process.ts', 'apps/headless/src/r1-science.ts',
   'apps/headless/src/r1-native.ts', 'packages/runner/src/bridge.ts',
   'tests/r1-native/fixture.mjs', 'tests/r1-native/cases.mjs', 'tests/r1-native/evidence.mjs',
+  'tests/r1-native/view-cases.mjs',
   'tests/contracts/r1-reference.ts', 'tests/contracts/r1-reference.json',
   'scripts/check-r1-native.mjs', 'docs/r1-native.md',
 ];

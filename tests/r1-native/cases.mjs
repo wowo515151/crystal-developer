@@ -11,6 +11,7 @@ import { fixtureReaction, processContext } from '../process/fixtures.ts';
 import { snapshotFlowContext } from '../../apps/headless/src/r1-state.ts';
 import { sourceFixture, sha, copy } from './fixture.mjs';
 import { failureEvidence, observationEvidence, statusFailure } from './evidence.mjs';
+import { runDurableViewCases } from './view-cases.mjs';
 
 const reference = readFileSync('tests/contracts/r1-reference.ts', 'utf8');
 const metadata = JSON.parse(readFileSync('tests/contracts/r1-reference.json', 'utf8'));
@@ -482,4 +483,5 @@ export async function runR1NativeCases(environment, observe) {
     assert.throws(() => run.native.createBroker(capabilityToken()), /closed/);
     assert.equal(r1Contracts.registry.methods.filter(method => method.availability === 'implemented').length, r1Methods.size);
   });
+  await runDurableViewCases({ validators, fixture, makeRun, check, copy });
 }
