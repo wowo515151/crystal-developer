@@ -112,15 +112,7 @@ For cross-language parity, pipe the first-party test module's `--export` JSON
 into a Node caller of `runRbfParityChecks`. The transient fixtures are synthetic
 data; no third-party numerical library is executed locally.
 
-The prepared manual/default-branch hosted workflow installs only existing pinned
-dependencies with lifecycle hooks disabled. Its checker applies hosted/root
-extension guards, verifies the existing exact Python-image pin, runs strict
-TypeScript, Python tests and Python/TypeScript parity. Only bounded fixed names,
-codes, positions, counts, environment metadata and source hashes are uploaded.
-Synthetic models/fixture bodies remain transient and are excluded from artifacts.
-These numerical checks do not establish browser parity or a scientific pass.
-Any future real descriptor/model profile, fit, calibration, independent final
-evidence and real model admission require separate reviewed work.
+The hosted workflow uses existing pinned dependencies with lifecycle hooks disabled. Run `46713833133` passed the separate 34-case numerical report and the native deployment report with 139 groups: 110 existing groups, 13 new native groups, 3 Python oracle groups and 13 actual Chromium groups. The Chromium result is recorded from the browser report, separately from fictional receipt resource fields. Only bounded fixed names, codes, positions, counts, environment metadata and source hashes are uploaded; synthetic models and fixture bodies remain transient. These results do not establish real-model applicability, a scientific pass or CD-057 acceptance. Any real descriptor/model profile, fit, calibration and admission require separate reviewed evidence.
 
 ## Synthetic native deployment checkpoint
 
@@ -199,10 +191,4 @@ Local permitted checks are the builtin Python oracle tests and first-party Node
 pure/parity tests. Actual generated validators, pinned Fraction arithmetic, strict
 TypeScript and browser execution remain hosted. The dedicated pinned manual
 `model-rbf-native.yml` runs the original numerical checkpoint plus the new native
-checker. The new checker requires110 existing native groups,13 new native groups,
-3 Python oracle groups, and13 repeated groups in an actual TLS-loopback Chromium
-fixture (139 groups total in its own report). The browser fixture uses Web Crypto
-and the same native implementation; its successful run is separately recorded,
-never copied into fictional admission-receipt measurements. Other browser engines,
-independent real training evidence, physical applicability and device resource
-measurements remain unverified. Only safe bounded metadata and hashes are uploaded.
+checker. The successful deployment run completed 110 existing native groups, 13 new native groups, 3 Python oracle groups and 13 actual TLS-loopback Chromium groups (139 total). Earlier run `46712930988` failed after 122 groups because the cancellation fixture omitted its abort signal; the one-line fixture correction passed on the later run. The production native RBF source hash and tolerance hash were unchanged. Other browser engines, independent real training evidence, physical applicability and device resource measurements remain unverified. No CD-057 acceptance, real-model claim or public activation follows. Descriptor bridge run `46715668328` at `c3f3cab` passed descriptor34, native-RBF139 and bridge13 groups with zero strict diagnostics. The bridge includes the actual generated-candidate path and adds no separate bridge-browser or scientific-admission claim.

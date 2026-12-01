@@ -1,0 +1,262 @@
+{
+  "schema": 1,
+  "draftStatus": "owner-verified",
+  "observedAt": "2026-12-01T18:42:14Z",
+  "scope": "Synthetic atomic-number descriptor bridge and synthetic native RBF deployment evidence only; no real model, scientific accuracy or public activation.",
+  "collector": {
+    "runId": 46715668328,
+    "sourceCommit": "c3f3cabe140aac78650f8e1d083b95fa879e94c4",
+    "workflow": "model-descriptor-bridge.yml",
+    "conclusion": "success",
+    "artifactId": 15524112689,
+    "archiveSHA256": "681ffd5217854df0d4fedb8e53d1f1cb26d133531e38d0bc08a6e12e228af716"
+  },
+  "reports": {
+    "composition-descriptor-evidence/report.json": {
+      "state": "succeeded",
+      "caseCount": 34,
+      "typeDiagnosticCount": 0,
+      "typeDiagnostics": [],
+      "independentOracle": null,
+      "pythonGroups": 14,
+      "nativeGroups": 15,
+      "legacyGroups": null,
+      "chromium": null,
+      "generatedArtifacts": {
+        "packages/contracts/generated/validators.mjs": {
+          "sha256": "548ae22b6001eea9a8dee3dbb683012f89d4d4656b56c712cad700fc8b1a1d3c",
+          "manifestBound": true
+        },
+        "packages/contracts/generated/dtos.d.ts": {
+          "sha256": "7c31e709029ed5e0c49f014cbea91434ef4e85859f58bdc7ea1c3b4e648e2e4b",
+          "manifestBound": true
+        }
+      },
+      "sourceHashes": {
+        "model-pipeline/composition-descriptors.py": "055892b2a00df1f5eee111b2d44676e1948c364b879eee735639b38487822e35",
+        "packages/models/src/composition-descriptors.ts": "dd1e270105de7f3a5f96431bbe73f6794b4895878403bfdc947dee91f6cea1ff",
+        "tests/model-training/test_composition_descriptors.py": "46093966955e7a2704c38c7c72691cd476c9aeaf3a8d457be3f272f80e5af9a8",
+        "tests/models/composition-descriptors.test.ts": "f84ab69997a1d70c974d2417cd44fee340a54b1ad9e08fb9208a217f4772100d",
+        "docs/composition-descriptors.md": "368c1a670d94a93d6b3ef22e3f64c1e6bb04a1728a8c3b381831ec395295677b",
+        "scripts/check-composition-descriptors.mjs": "eef8ad3b20dcb9dde4af8bb9717736381b1678bfc3ae44227b1684b34f726359",
+        ".github/workflows/composition-descriptors.yml": "4d0e03a27c9eeca19446d4b850157944decd72c21a495517a7975b325df24dce"
+      },
+      "dependencyHashes": {
+        "packages/contracts/schemas/v1/Element.schema.json": "e005776a04c5ff2114dc27bff74d624102b0243e1e2f24031a0fec1a46f0366a",
+        "packages/contracts/schemas/v1/Composition.schema.json": "885af085678fe2cf325679ccb4ed7dc5a36ff61db7791ee4857fed5389f5f83f",
+        "packages/contracts/generated/manifest.json": "9e26b6578d2473cb41db61338cc135844e66b586d43cdaa58a7d303bebd9f6b1",
+        "packages/contracts/src/json.ts": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590",
+        "packages/imports/src/json.ts": "3b88f9b540f4b054fa28e20d6e430178feed43437f0e9bb998821be9d866c05e",
+        "packages/core/src/composition.ts": "9a52f7f8ca05f44d008edfbe0fc9255f215e6e8b24c61f29b557fd4a9ae913f9",
+        "packages/core/src/rational.ts": "71d2bd509d6919ccc45f56b0cb9d99a4df18d7bc0af115909a716d15763533e0",
+        "tests/composition/fixtures.ts": "574d47b57c4daf5643948b453ae3fb526180b9f89089f97462488345ec2cc70c",
+        "package-lock.json": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779",
+        "scripts/acquisition.mjs": "0a08b2f9de31a78daa2087eecde14cfca0d20a57d24abd03b61c04f9488f4ed1",
+        "scripts/bootstrap-policy.mjs": "3947f9305a6043efc48e57825fed7e66a0101bf09992a4ebd324df23399d6dff",
+        "scripts/hosted-browser.mjs": "5bf61f6da79d9f3d127322fef1f58140cbd0b4a20eb13d5d087e1ef44b738023",
+        "scripts/workflow-readiness.mjs": "a0e025719db461162ffb498bd13d31c5fa47a78201a0e702af1b3ad0a4874743",
+        "scripts/generate-contracts.mjs": "3e296d69e6d84e31fc0868035233e6d6fc94b11edad80c67d0090fd4e964a8c7",
+        "data-pipeline/pipeline.py": "d6771b3e533ed440866d01b61cabf7ae0f6d92760996258df2fd8c4a46cee254",
+        "data-pipeline/normalization.py": "802e912750fa65383406f3b58d97c3aeb3e6c56e8da5faa56b0e59e5c0512491",
+        "data-pipeline/reviewed-pins.json": "6f32fc519835e088958634c3fe57288ee5a65a4441fa0d63eb19d66df90a261d"
+      },
+      "checkCount": 20,
+      "ownerVerificationCounts": {
+        "git": 24,
+        "generatedDeclarations": 2
+      }
+    },
+    "model-rbf-native-evidence/report.json": {
+      "state": "succeeded",
+      "caseCount": 139,
+      "typeDiagnosticCount": 0,
+      "typeDiagnostics": [],
+      "independentOracle": null,
+      "pythonGroups": 3,
+      "nativeGroups": 13,
+      "legacyGroups": 110,
+      "chromium": {
+        "groups": 13,
+        "state": "passed",
+        "fixtureSHA256": "fc0eb705659669bd5ba11a7010fb039189ef7939d8c0d0df67beb374f06f8d00",
+        "tolerancesSHA256": "912f963808636876a0aeeedc641c77182ab975127ed017f7e173aa7270793ce1"
+      },
+      "generatedArtifacts": null,
+      "sourceHashes": {
+        "packages/models/src/native-rbf.ts": "c070766609beb9d7cccaf9625fb8d7ec154d8d31d8b041632ae5af309f241020",
+        "packages/models/src/manifest.ts": "0de1d7ba701cd3a8f150cd60702bfe0fd89eb171f50061fef65e6e71a5d48151",
+        "packages/models/src/admission.ts": "4f4ea051030b6ad951bb577ca1104d3602a42ffe868f916617741dfa4eaa3a2f",
+        "packages/models/src/features.ts": "842c35331466273cc494ca1fe718f13c030e7ec04382d1ef7b4cfc2fe969f497",
+        "packages/models/src/coefficients.ts": "19c6d596dd5c311f4626a1c46fc1bdde742fa3917b4aae15c15d11f84c478ed1",
+        "packages/models/src/rbf.ts": "b800edbce3d15b531a548d0725fccd53411cb1e32ba3630b098a41d1cdbfafa2",
+        "tests/models-rbf/fixtures.ts": "5710494210ecf4a25ecbf7aa8693787ff30702c7c89f46c2657536fb9fd4ec6a",
+        "tests/models-rbf/deployment.test.ts": "26f23fa73e380d7823830e8692035d4575ebfad91cf8348738620aee0427fd03",
+        "tests/models-rbf/oracles.py": "1c6c3bd90c9a76dcab970ee9eec2fd167386b8dddd21603218413776a4fe962e",
+        "tests/models-rbf/tolerances.json": "912f963808636876a0aeeedc641c77182ab975127ed017f7e173aa7270793ce1",
+        "tests/models-rbf/browser.ts": "df2207fa26ed4ed30991dc06d140ec4aaa11b042c29f54231820133bbfa79511",
+        "tests/models-rbf/index.html": "7dd8faf822ebc51f878121ecf052f440c694aa02a44b2ccf1f3aa34080712524",
+        "tests/models-rbf/vite.config.mjs": "f59f2452c4138211c70a341f830c3d2bfba5864f4664564eb1660d95c7ecc28b",
+        "docs/model-rbf.md": "e618505d421d76532668357f52f460c54febab6d143dd8dd92d7dba47d689d82",
+        "scripts/check-model-rbf-native.mjs": "8c0f280b41213aff155fc197f1cc06d744129cd0d854d22a9c54771bfe37e61f",
+        "scripts/check-model-rbf.mjs": "d2c5d0a5b432685b372e78842d7b843e3f00426c5bec812f68afa328a88f14d8",
+        ".github/workflows/model-rbf-native.yml": "3d8c09eec177030897c504e7a92209a965f0918c6ea041fbede0076cfe11becd"
+      },
+      "dependencyHashes": {
+        "tests/models/fixtures.ts": "56dae294490e255e9cbb48e7e3dd108c1031c8e81cf31ff84bc84124c8943a5b",
+        "tests/models/manifest.test.ts": "99c70453067b3e3caa7ff5e3c5676d920230e6d89fcb70ca88888cfa3583a086",
+        "tests/models/admission.test.ts": "dbf8126c8260881c18c2092ee0e8f781a0d0c097cd9b7c69a569eb8e7241e780",
+        "tests/models/domain.test.ts": "fbfaa2e0d3d8f64709449a1af10e195ea7f7226aa52fa458543a8c7be8796a86",
+        "tests/models/features.test.ts": "036e876a99ef0d073908d271123909bf92166c6047b4d38b9136bf04b946a09f",
+        "tests/models/coefficients.test.ts": "d3d1416cf177be28b6a154eb56f11fad8f0d575e4ac6a8881e52a2b215987adc",
+        "tests/models/v2-fixtures.ts": "6b32d583d1ff6ce338f5eb36e2873f71a1e0b2606e0312da90a8cc486f9669d7",
+        "tests/models/v2.test.ts": "e26a50e20fb9c952d7f4ea0d0c3e9f1d18b0bca446b74989876942f845b40421",
+        "package-lock.json": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779",
+        "packages/models/src/domain.ts": "597ebb88105b09cbeb91179dfbb043eedf06c71b4abd762f730d934c0b112b9d",
+        "packages/contracts/generated/manifest.json": "9e26b6578d2473cb41db61338cc135844e66b586d43cdaa58a7d303bebd9f6b1",
+        "packages/contracts/generated/validators.mjs": "548ae22b6001eea9a8dee3dbb683012f89d4d4656b56c712cad700fc8b1a1d3c",
+        "packages/contracts/generated/validators.d.mts": "35d4dad36840763bde469a266c26b90829c3151c2290149fc73f0c2b236dabaf",
+        "packages/contracts/generated/dtos.d.ts": "7c31e709029ed5e0c49f014cbea91434ef4e85859f58bdc7ea1c3b4e648e2e4b",
+        "packages/contracts/schemas/v1/Element.schema.json": "e005776a04c5ff2114dc27bff74d624102b0243e1e2f24031a0fec1a46f0366a",
+        "packages/contracts/src/json.ts": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590",
+        "packages/imports/src/json.ts": "3b88f9b540f4b054fa28e20d6e430178feed43437f0e9bb998821be9d866c05e",
+        "packages/core/src/composition.ts": "9a52f7f8ca05f44d008edfbe0fc9255f215e6e8b24c61f29b557fd4a9ae913f9",
+        "packages/core/src/structures.ts": "92f004044e2cb855fea00950307ebbac9eaec12400c5a57234d3b44fe14f9e3a",
+        "packages/core/src/rational.ts": "71d2bd509d6919ccc45f56b0cb9d99a4df18d7bc0af115909a716d15763533e0",
+        "model-pipeline/rbf.py": "7c6e508bdff93030f501d2fb45d211630448c0094d7975c50549472cfe150b3f",
+        "model-pipeline/ridge.py": "8984e384d22689052998fdc75284a9fb8221b813330a2e3a1d43459aa2748580",
+        "tests/model-training/test_rbf.py": "d4f35af42ef386a3dbc9837ccbb36879f1a41b798401140d4a1af7335cd025f9",
+        "scripts/acquisition.mjs": "0a08b2f9de31a78daa2087eecde14cfca0d20a57d24abd03b61c04f9488f4ed1",
+        "scripts/bootstrap-policy.mjs": "3947f9305a6043efc48e57825fed7e66a0101bf09992a4ebd324df23399d6dff",
+        "scripts/hosted-browser.mjs": "5bf61f6da79d9f3d127322fef1f58140cbd0b4a20eb13d5d087e1ef44b738023",
+        "scripts/hosted-tls.mjs": "92c9072026c217a0ecc15be49d37cf1a193dadde562bf2326ffa2d3b1bc17b6b",
+        "scripts/generate-contracts.mjs": "3e296d69e6d84e31fc0868035233e6d6fc94b11edad80c67d0090fd4e964a8c7",
+        "scripts/workflow-readiness.mjs": "a0e025719db461162ffb498bd13d31c5fa47a78201a0e702af1b3ad0a4874743",
+        "data-pipeline/pipeline.py": "d6771b3e533ed440866d01b61cabf7ae0f6d92760996258df2fd8c4a46cee254",
+        "data-pipeline/reviewed-pins.json": "6f32fc519835e088958634c3fe57288ee5a65a4441fa0d63eb19d66df90a261d"
+      },
+      "checkCount": 123,
+      "ownerVerificationCounts": {
+        "git": 45,
+        "generatedDeclarations": 3
+      }
+    },
+    "model-descriptor-bridge-evidence/report.json": {
+      "state": "succeeded",
+      "caseCount": 13,
+      "typeDiagnosticCount": 0,
+      "typeDiagnostics": [],
+      "independentOracle": null,
+      "pythonGroups": null,
+      "nativeGroups": 9,
+      "legacyGroups": null,
+      "chromium": null,
+      "generatedArtifacts": {
+        "packages/contracts/generated/validators.mjs": {
+          "sha256": "548ae22b6001eea9a8dee3dbb683012f89d4d4656b56c712cad700fc8b1a1d3c",
+          "manifestBound": true
+        },
+        "packages/contracts/generated/validators.d.mts": {
+          "sha256": "35d4dad36840763bde469a266c26b90829c3151c2290149fc73f0c2b236dabaf",
+          "manifestBound": true
+        },
+        "packages/contracts/generated/dtos.d.ts": {
+          "sha256": "7c31e709029ed5e0c49f014cbea91434ef4e85859f58bdc7ea1c3b4e648e2e4b",
+          "manifestBound": true
+        }
+      },
+      "sourceHashes": {
+        "packages/models/src/manifest.ts": "0de1d7ba701cd3a8f150cd60702bfe0fd89eb171f50061fef65e6e71a5d48151",
+        "packages/models/src/features.ts": "842c35331466273cc494ca1fe718f13c030e7ec04382d1ef7b4cfc2fe969f497",
+        "tests/model-descriptor-bridge/preregistration.json": "a976b1661deae3a6d7386d2252ccac7c928f9bcf20aa3a7096d576528627a3b8",
+        "tests/model-descriptor-bridge/fixtures.ts": "b18b3a0f8858c1bc77ee438232184d9a4ac9f5a12110c296155c0c4184e496f2",
+        "tests/model-descriptor-bridge/bridge.test.ts": "16e3d6724f11b24eb0d0c55e830e5abfcd92f7eff3547e95b8170bb893b2d495",
+        "docs/model-descriptor-bridge.md": "0963461c864f6bcbbfd1604f754c3f082b7a132e7cb1359c473bbba0667fc7fe",
+        "scripts/check-model-descriptor-bridge.mjs": "3127eadf30ed28dd1df6588edc28d6d20937d7763417a879434bf8dc9c91ace9",
+        ".github/workflows/model-descriptor-bridge.yml": "ee647c88ff2f0c65c5a1309b896f36189ba032a9212453484b5ec4ab86a86e34"
+      },
+      "dependencyHashes": {
+        "packages/models/src/composition-descriptors.ts": "dd1e270105de7f3a5f96431bbe73f6794b4895878403bfdc947dee91f6cea1ff",
+        "model-pipeline/composition-descriptors.py": "055892b2a00df1f5eee111b2d44676e1948c364b879eee735639b38487822e35",
+        "tests/model-training/test_composition_descriptors.py": "46093966955e7a2704c38c7c72691cd476c9aeaf3a8d457be3f272f80e5af9a8",
+        "tests/models/composition-descriptors.test.ts": "f84ab69997a1d70c974d2417cd44fee340a54b1ad9e08fb9208a217f4772100d",
+        "packages/models/src/admission.ts": "4f4ea051030b6ad951bb577ca1104d3602a42ffe868f916617741dfa4eaa3a2f",
+        "packages/models/src/coefficients.ts": "19c6d596dd5c311f4626a1c46fc1bdde742fa3917b4aae15c15d11f84c478ed1",
+        "packages/models/src/native-rbf.ts": "c070766609beb9d7cccaf9625fb8d7ec154d8d31d8b041632ae5af309f241020",
+        "packages/models/src/rbf.ts": "b800edbce3d15b531a548d0725fccd53411cb1e32ba3630b098a41d1cdbfafa2",
+        "tests/models/fixtures.ts": "56dae294490e255e9cbb48e7e3dd108c1031c8e81cf31ff84bc84124c8943a5b",
+        "tests/models/v2-fixtures.ts": "6b32d583d1ff6ce338f5eb36e2873f71a1e0b2606e0312da90a8cc486f9669d7",
+        "tests/models/features.test.ts": "036e876a99ef0d073908d271123909bf92166c6047b4d38b9136bf04b946a09f",
+        "tests/models-rbf/fixtures.ts": "5710494210ecf4a25ecbf7aa8693787ff30702c7c89f46c2657536fb9fd4ec6a",
+        "packages/candidates/src/proposals.ts": "043a811845b2b6ce2f5a53e6da42b37e5e1da362d525f248595a7dea074af912",
+        "tests/candidates/fixtures.ts": "feec4a3a24f4ba5bd6b6cd6a689ab0ebf824636ee02851cf7e9efa36ffa5fd08",
+        "packages/contracts/generated/manifest.json": "9e26b6578d2473cb41db61338cc135844e66b586d43cdaa58a7d303bebd9f6b1",
+        "packages/contracts/generated/validators.mjs": "548ae22b6001eea9a8dee3dbb683012f89d4d4656b56c712cad700fc8b1a1d3c",
+        "packages/contracts/generated/validators.d.mts": "35d4dad36840763bde469a266c26b90829c3151c2290149fc73f0c2b236dabaf",
+        "packages/contracts/generated/dtos.d.ts": "7c31e709029ed5e0c49f014cbea91434ef4e85859f58bdc7ea1c3b4e648e2e4b",
+        "packages/contracts/schemas/v1/Element.schema.json": "e005776a04c5ff2114dc27bff74d624102b0243e1e2f24031a0fec1a46f0366a",
+        "packages/contracts/schemas/v1/Composition.schema.json": "885af085678fe2cf325679ccb4ed7dc5a36ff61db7791ee4857fed5389f5f83f",
+        "packages/contracts/src/json.ts": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590",
+        "packages/imports/src/json.ts": "3b88f9b540f4b054fa28e20d6e430178feed43437f0e9bb998821be9d866c05e",
+        "packages/core/src/composition.ts": "9a52f7f8ca05f44d008edfbe0fc9255f215e6e8b24c61f29b557fd4a9ae913f9",
+        "packages/core/src/structures.ts": "92f004044e2cb855fea00950307ebbac9eaec12400c5a57234d3b44fe14f9e3a",
+        "packages/core/src/rational.ts": "71d2bd509d6919ccc45f56b0cb9d99a4df18d7bc0af115909a716d15763533e0",
+        "package-lock.json": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779",
+        "scripts/check-composition-descriptors.mjs": "eef8ad3b20dcb9dde4af8bb9717736381b1678bfc3ae44227b1684b34f726359",
+        "scripts/check-model-rbf-native.mjs": "8c0f280b41213aff155fc197f1cc06d744129cd0d854d22a9c54771bfe37e61f",
+        "scripts/acquisition.mjs": "0a08b2f9de31a78daa2087eecde14cfca0d20a57d24abd03b61c04f9488f4ed1",
+        "scripts/bootstrap-policy.mjs": "3947f9305a6043efc48e57825fed7e66a0101bf09992a4ebd324df23399d6dff",
+        "scripts/hosted-browser.mjs": "5bf61f6da79d9f3d127322fef1f58140cbd0b4a20eb13d5d087e1ef44b738023",
+        "scripts/workflow-readiness.mjs": "a0e025719db461162ffb498bd13d31c5fa47a78201a0e702af1b3ad0a4874743",
+        "scripts/generate-contracts.mjs": "3e296d69e6d84e31fc0868035233e6d6fc94b11edad80c67d0090fd4e964a8c7",
+        "data-pipeline/pipeline.py": "d6771b3e533ed440866d01b61cabf7ae0f6d92760996258df2fd8c4a46cee254",
+        "data-pipeline/reviewed-pins.json": "6f32fc519835e088958634c3fe57288ee5a65a4441fa0d63eb19d66df90a261d"
+      },
+      "checkCount": 13,
+      "ownerVerificationCounts": {
+        "git": 40,
+        "generatedDeclarations": 6
+      }
+    }
+  },
+  "observed": {
+    "compositionDescriptor": {
+      "caseCount": 34,
+      "groups": {
+        "pythonGroups": 14,
+        "nativeGroups": 15,
+        "parityGroups": 3,
+        "authoritativeGroups": 2
+      },
+      "typeDiagnosticCount": 0
+    },
+    "nativeRbf": {
+      "caseCount": 139,
+      "checks": 123,
+      "groups": {
+        "legacyGroups": 110,
+        "nativeGroups": 13,
+        "pythonGroups": 3
+      },
+      "actualChromium": {
+        "browserVersion": "159.0.8154.6",
+        "groups": 13,
+        "state": "passed",
+        "fixtureSHA256": "fc0eb705659669bd5ba11a7010fb039189ef7939d8c0d0df67beb374f06f8d00",
+        "tolerancesSHA256": "912f963808636876a0aeeedc641c77182ab975127ed017f7e173aa7270793ce1"
+      }
+    },
+    "descriptorBridge": {
+      "caseCount": 13,
+      "checks": 13,
+      "pureGroups": 4,
+      "nativeGroups": 9,
+      "typeDiagnosticCount": 0,
+      "bridgeBrowserEvidence": false,
+      "actualProposalAuthorityGeneratedCandidates": 3,
+      "compositionBasis": "compatible-known-atom-count"
+    },
+    "allTypeDiagnosticsZero": true
+  },
+  "limitationsSummary": "All reports use synthetic fixtures. No real model, source mapping, rights, or scientific accuracy is admitted; no new bridge-browser result is claimed. Existing RBF Chromium evidence remains separate.",
+  "ownerVerifiedAt": "2026-12-01T18:50:38.153967+00:00"
+}

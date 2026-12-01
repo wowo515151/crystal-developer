@@ -1,0 +1,127 @@
+{
+  "schema": 1,
+  "draftStatus": "owner-verified",
+  "observedAt": "2026-12-01T18:27:12Z",
+  "state": "succeeded",
+  "collector": {
+    "runId": 46713739961,
+    "sourceCommit": "aeaccc0716682d9c4f01f0b36dcfc6f4ddc12e74",
+    "workflow": "candidate-scope.yml",
+    "conclusion": "success",
+    "artifactId": 15522672946,
+    "archiveSHA256": "abe5c894cea3ab051024a21777be8864986aabe33c6bd764ced8f96173159d0b"
+  },
+  "scope": "Bounded candidate identity/native scope screen; not scientific or model-applicability admission.",
+  "report": {
+    "state": "succeeded",
+    "workflowRunId": "46713739961",
+    "checks": {
+      "count": 34,
+      "states": {
+        "passed": 34
+      }
+    },
+    "caseCount": 34,
+    "typeDiagnosticCount": 0,
+    "typeDiagnostics": [],
+    "sourceHashes": {
+      "packages/candidates/src/screen.ts": "f74adabbf1254d6f242e8fefb83b1f9637efbdf0d585a52fc113469153005ad4",
+      "tests/candidate-scope/scope.test.ts": "be56638487575c7589340f1a0d5227607f1c4a58cb679ed22cde59481ba5e378",
+      "scripts/check-candidate-scope.mjs": "92cf350aa1dc02ef16eda86a8ea02774e6e8dc0072fdc8384cc320f66b8879b8",
+      "docs/candidate-scope.md": "d3bb4cb65f6358d1474512b1df73dfa1462814c0a3fa26bede6f3f7d9840b70a",
+      ".github/workflows/candidate-scope.yml": "4daf963c96185b8c62d86dd51039761e959b06624b893c41efe141b8db49c23b",
+      "packages/candidates/src/proposals.ts": "043a811845b2b6ce2f5a53e6da42b37e5e1da362d525f248595a7dea074af912",
+      "tests/candidates/proposals.test.ts": "e1e74e4d374509153bc30e96986bb2e9c6729110a71f90fddf0b51111365c068",
+      "tests/candidates/fixtures.ts": "feec4a3a24f4ba5bd6b6cd6a689ab0ebf824636ee02851cf7e9efa36ffa5fd08",
+      "scripts/check-candidate-proposals.mjs": "6eec71e04a08fdb28f4693dac88956e48b94448ef46a0d30fc5d3aaf438fa45a",
+      "docs/candidate-proposals.md": "ae0c6062eed14844c513a4ce37baa47f44a90364f488a343e8eb13027bbdc658",
+      "packages/core/src/structures.ts": "92f004044e2cb855fea00950307ebbac9eaec12400c5a57234d3b44fe14f9e3a",
+      "packages/core/src/composition.ts": "9a52f7f8ca05f44d008edfbe0fc9255f215e6e8b24c61f29b557fd4a9ae913f9",
+      "packages/core/src/rational.ts": "71d2bd509d6919ccc45f56b0cb9d99a4df18d7bc0af115909a716d15763533e0",
+      "packages/contracts/src/json.ts": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590",
+      "packages/contracts/generated/manifest.json": "9e26b6578d2473cb41db61338cc135844e66b586d43cdaa58a7d303bebd9f6b1",
+      "packages/contracts/schemas/v1/Element.schema.json": "e005776a04c5ff2114dc27bff74d624102b0243e1e2f24031a0fec1a46f0366a",
+      "package-lock.json": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779",
+      ".github/workflows/candidate-proposals.yml": "ff864044e351dc9acf79bbdce04ba42794d42f12db929ecab5ec59e68a1b5632"
+    },
+    "dependencyHashes": null,
+    "hashVerification": {
+      "sourceHashes": {
+        "declared": 18,
+        "gitBlobMatched": 18,
+        "manifestOutputChecks": [],
+        "mismatched": 0,
+        "mismatches": []
+      },
+      "dependencyHashes": null
+    },
+    "generatedArtifacts": {
+      "packages/contracts/generated/validators.mjs": {
+        "sha256": "548ae22b6001eea9a8dee3dbb683012f89d4d4656b56c712cad700fc8b1a1d3c",
+        "bytes": 2049634,
+        "binding": "matches-tracked-accepted-generator-output-manifest; derived-hosted-file-not-Git-source"
+      },
+      "packages/contracts/generated/dtos.d.ts": {
+        "sha256": "7c31e709029ed5e0c49f014cbea91434ef4e85859f58bdc7ea1c3b4e648e2e4b",
+        "bytes": 142954,
+        "binding": "matches-tracked-accepted-generator-output-manifest; derived-hosted-file-not-Git-source"
+      }
+    },
+    "generatedArtifactManifestOutputChecks": [
+      {
+        "path": "packages/contracts/generated/validators.mjs",
+        "reportedSHA256": "548ae22b6001eea9a8dee3dbb683012f89d4d4656b56c712cad700fc8b1a1d3c",
+        "manifestOutputSHA256": "548ae22b6001eea9a8dee3dbb683012f89d4d4656b56c712cad700fc8b1a1d3c",
+        "match": true
+      },
+      {
+        "path": "packages/contracts/generated/dtos.d.ts",
+        "reportedSHA256": "7c31e709029ed5e0c49f014cbea91434ef4e85859f58bdc7ea1c3b4e648e2e4b",
+        "manifestOutputSHA256": "7c31e709029ed5e0c49f014cbea91434ef4e85859f58bdc7ea1c3b4e648e2e4b",
+        "match": true
+      }
+    ],
+    "limitations": [
+      "Synthetic exact conformance fixtures only; no real prototype admission, scientific accuracy, SDK activation or real campaign acceptance.",
+      "Actual pinned Fraction.js and generated contract validators execute only on the approved hosted runner.",
+      "No actual model applicability, relaxation, stability, real reference admission, global/patent novelty or campaign acceptance; charge only explicit pinned heuristic."
+    ]
+  },
+  "observed": {
+    "workflowRunId": "46713739961",
+    "expectedCaseCount": 34,
+    "caseCount": 34,
+    "checkCount": 34,
+    "typeDiagnosticCount": 0,
+    "typeDiagnostics": [],
+    "fraction": {
+      "version": "5.3.4",
+      "exactIntegerDifference": true,
+      "exactHalfSum": true
+    },
+    "caseBreakdown": {
+      "priorGenerationRegressions": 16,
+      "newScopeCases": 18,
+      "total": 34
+    },
+    "unknowns": [
+      "triclinic support",
+      "rotation equivalence",
+      "supercell equivalence",
+      "model applicability",
+      "overall qualification"
+    ]
+  },
+  "limitations": [
+    "Synthetic exact conformance fixtures only; no real prototype admission, scientific accuracy, SDK activation or real campaign acceptance.",
+    "Actual pinned Fraction.js and generated contract validators execute only on the approved hosted runner.",
+    "No actual model applicability, relaxation, stability, real reference admission, global/patent novelty or campaign acceptance; charge only explicit pinned heuristic."
+  ],
+  "ownerVerifiedAt": "2026-12-01T18:43:11.400705+00:00",
+  "ownerVerificationCounts": {
+    "report.json": {
+      "git": 18,
+      "generated": 2
+    }
+  }
+}

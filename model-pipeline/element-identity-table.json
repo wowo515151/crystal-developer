@@ -1,0 +1,296 @@
+{
+  "schemaVersion": 1,
+  "id": "table:element-identity-n-o-chalcogen-screen-v1",
+  "version": "1",
+  "rightsSHA256": "9367584c72b97b97227c5c6da9bb0c487cd4381ab4e3a67ec57c79d328917cfe",
+  "fields": [
+    {
+      "id": "indicator:N",
+      "unit": "1"
+    },
+    {
+      "id": "indicator:O",
+      "unit": "1"
+    },
+    {
+      "id": "indicator:S",
+      "unit": "1"
+    },
+    {
+      "id": "indicator:Se",
+      "unit": "1"
+    },
+    {
+      "id": "indicator:Te",
+      "unit": "1"
+    },
+    {
+      "id": "indicator:Al",
+      "unit": "1"
+    },
+    {
+      "id": "indicator:Si",
+      "unit": "1"
+    },
+    {
+      "id": "indicator:Mg",
+      "unit": "1"
+    },
+    {
+      "id": "indicator:Ca",
+      "unit": "1"
+    },
+    {
+      "id": "indicator:Zn",
+      "unit": "1"
+    },
+    {
+      "id": "indicator:Ga",
+      "unit": "1"
+    },
+    {
+      "id": "indicator:In",
+      "unit": "1"
+    },
+    {
+      "id": "indicator:Sn",
+      "unit": "1"
+    }
+  ],
+  "elements": [
+    {
+      "element": "N",
+      "values": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "element": "O",
+      "values": [
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "element": "S",
+      "values": [
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "element": "Se",
+      "values": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "element": "Te",
+      "values": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "element": "Al",
+      "values": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "element": "Si",
+      "values": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "element": "Mg",
+      "values": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "element": "Ca",
+      "values": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "element": "Zn",
+      "values": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "element": "Ga",
+      "values": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "element": "In",
+      "values": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "element": "Sn",
+      "values": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    }
+  ]
+}

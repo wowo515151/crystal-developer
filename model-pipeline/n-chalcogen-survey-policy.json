@@ -1,0 +1,132 @@
+{
+  "schema": 1,
+  "id": "jarvis-v11-n-chalcogen-label-blind-availability-survey",
+  "version": "1.0.0",
+  "purpose": "prospective-N-chalcogen-screening-and-nitride-ceramic-population-and-availability-only",
+  "sourcePolicySHA256": "b8de06ef0ba10cfe198f39e063f994298d67363d728a25a9f86cb8764b29fea2",
+  "panelPolicySHA256": "e147e3e89d3db4f0b9681af6fb16097e0a9fe2f5974a64e2d3516185bc16e0a2",
+  "source": {
+    "id": "jarvis-dft-6815699-v11",
+    "articleVersion": 11,
+    "fileId": 64391379,
+    "archiveSHA256": "f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5",
+    "records": 93902,
+    "latticeUnit": "angstrom",
+    "functional": "OptB88vdW"
+  },
+  "domain": {
+    "elements": [
+      "N",
+      "O",
+      "S",
+      "Se",
+      "Te",
+      "Al",
+      "Si",
+      "Mg",
+      "Ca",
+      "Zn",
+      "Ga",
+      "In",
+      "Sn"
+    ],
+    "requiredAny": [
+      "N",
+      "S",
+      "Se",
+      "Te"
+    ],
+    "minimumElements": 2,
+    "maximumElements": 4,
+    "structures": "fully-ordered-source-reported-OptB88vdW; same-existing-structural-collector",
+    "variants": "every-structurally-qualified-source-record-of-each-exact-reduced-composition"
+  },
+  "assignment": {
+    "seed": "jarvis-v11-n-chalcogen-availability-20261201-1",
+    "algorithm": "sha256-canonical-seed-axis-key-modulo-10000",
+    "axisWidths": {
+      "training": 5000,
+      "selection": 2000,
+      "calibration": 1500,
+      "evaluation": 1500
+    },
+    "panel": "Pchem",
+    "membership": "whole-chemistry-and-all-exact-composition-variants-use-chemistry-ticket; family-overlap-reported-no-family-purge",
+    "selection": "no-values-availability-seedsearch-repartition-purge-or-target-based-exclusion"
+  },
+  "oldExposure": {
+    "domain": {
+      "elements": [
+        "O",
+        "Al",
+        "Si",
+        "Mg",
+        "Ca",
+        "Sr",
+        "Ba",
+        "Ti",
+        "Zr",
+        "Zn",
+        "Ga",
+        "In",
+        "Sn"
+      ],
+      "requiredElement": "O",
+      "minimumElements": 2,
+      "maximumElements": 3,
+      "population": "ordered source-owned structures in the exact pinned 3D dataset; no inferred oxidation state or phase"
+    },
+    "sourceRecords": 1006,
+    "compositions": 441,
+    "membershipSHA256": "3de85431bc5d8c8df480ac008cff6c669ad48baf614c303385c37ca424738226",
+    "disposition": "exclude-entire-previously-exposed-cohort-before-new-domain-classification; retain-three-failed-campaigns",
+    "history": {
+      "formation": "failed-no-retry-retune-or-relabel",
+      "volume": "failed-no-retry-retune-or-relabel",
+      "staticGap": "failed-run46716681625-no-retry-retune-or-relabel"
+    }
+  },
+  "priorReferenceExposure": {
+    "publicJarvisRecords": 143,
+    "overlapAudit": "unknown-no-approved-local-reference-ID-registry-found-in-reviewed-policy-or-receipts",
+    "filtering": "none-even-if-overlap-later-established",
+    "freshUnseenPopulationClaim": false
+  },
+  "observationFields": [
+    "formation_energy_peratom",
+    "optb88vdw_bandgap",
+    "mbj_bandgap",
+    "slme",
+    "density",
+    "bulk_modulus_kv",
+    "shear_modulus_gv",
+    "n-Seebeck",
+    "p-Seebeck",
+    "n-powerfact",
+    "p-powerfact",
+    "ncond",
+    "pcond",
+    "nkappa",
+    "pkappa",
+    "ehull"
+  ],
+  "volumeInputKey": "source_cell_volume_inputs",
+  "availability": {
+    "scalar": "finite-number-type-only; zero-and-negative-count-equally; no-value-sign-mean-range-or-physical-semantic-qualification",
+    "missing": "absent-null-reviewed-na-marker-or-source-nonfinite-marker",
+    "arrays": "bounded-fixed-shape-categories-and-finite-leaf-presence-only; no-array-values-exported; never-count-as-qualified-scalar",
+    "volume": "existing-structural-cell-and-ordered-site-inputs-available; no-volume-target-extraction",
+    "composition": "available-only-if-every-included-source-variant-has-finite-scalar-or-volume-input-state; unknown-variants-retain-denominator",
+    "meaning": "field-shape-and-finite-presence-only-not-method-unit-condition-validity-or-trained-prediction-availability"
+  },
+  "bounds": {
+    "records": 100000,
+    "compositions": 100000,
+    "fields": 17,
+    "arrayLeaves": 1024,
+    "arrayDepth": 4,
+    "reportBytes": 1048576,
+    "structurallyRejectedRecords": 0
+  },
+  "scope": "one-hosted-label-blind-availability-survey-for-a-distinct-fixed-domain-before-target-and-criteria-selection; no-local-data-acquisition-no-target-values-min-max-features-fit-coefficients-native-admission-or-public-model; no-global-unseen-claim; actual-prototype-and-arbitrary-equivalence-unknown"
+}

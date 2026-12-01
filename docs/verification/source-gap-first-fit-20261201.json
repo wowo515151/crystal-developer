@@ -1,0 +1,182 @@
+{
+  "schema": 1,
+  "draftStatus": "owner-verified",
+  "observedAt": "2026-12-01T18:42:14Z",
+  "state": "succeeded-data-only-gap-proposal",
+  "scope": "Single hosted data-only source-reported static-gap proposal; no scientific/native admission or retry/fallback. Fine-absorber qualification remains unknown.",
+  "collector": {
+    "runId": 46716681625,
+    "sourceCommit": "fa90d9abb979a58ccfaba7a74c89cbc80b1c8d13",
+    "workflow": "gap-pchem.yml",
+    "conclusion": "success",
+    "artifactId": 15525035794,
+    "archiveSHA256": "73afc88df3689a69dee4e314b3e642b79ec2be4184c4f8cf60ca98302fdfd0c5"
+  },
+  "report": {
+    "state": "succeeded-data-only-gap-proposal",
+    "caseCount": null,
+    "typeDiagnosticCount": null,
+    "typeDiagnostics": null,
+    "independentOracle": null,
+    "pythonGroups": null,
+    "nativeGroups": null,
+    "legacyGroups": null,
+    "chromium": null,
+    "generatedArtifacts": null,
+    "sourceHashes": {
+      "model-pipeline/gap-pchem-policy.json": "b2bd3b9c00689697075fbb5f549cf706408764213865c351e49a1036a5e94fe5",
+      "model-pipeline/gap-pchem-first-fit.py": "d05821a640a901cadb95fec2f2fb9c4116040e04026175d630fdb4b872fe2ccc",
+      "tests/model-training/test_gap_pchem.py": "533d845af7129e9e30bc92eb50d34ee085fd24b16550c0e9ea7d6f07ba96ef04",
+      "docs/gap-pchem.md": "35dd8166c0c22af8c051b2ec9685e5b186b8940c399f4c193bf0ef5611b094b6",
+      ".github/workflows/gap-pchem.yml": "c770e56fd1ab190ff6605741a8891050d74c634f527bd43113b4016f14488734",
+      "model-pipeline/fit-volume-pchem.py": "6aff5a940107870fac4c23f7c16e9b78b2e4b8d93938ccf7ae50777a5978fa74",
+      "model-pipeline/volume-pchem-policy.json": "ca4eee28cb57a7022bacf5bb47cc18131b3b49ba287115cd889066c631fe925f",
+      "formation-pipeline/pchem-first-fit.py": "300f4e5d5500df56ca4d1f746d8e3e455b5eb49087afbb9caa235e192440c235",
+      "formation-pipeline/pchem-policy-v2.json": "d7b3efcda0f2dad51d292e0a71a349a662d86394266c793c1fd908857b3a8cc2",
+      "model-pipeline/composition-descriptors.py": "055892b2a00df1f5eee111b2d44676e1948c364b879eee735639b38487822e35",
+      "model-pipeline/rbf.py": "7c6e508bdff93030f501d2fb45d211630448c0094d7975c50549472cfe150b3f",
+      "model-pipeline/ridge.py": "8984e384d22689052998fdc75284a9fb8221b813330a2e3a1d43459aa2748580",
+      "model-pipeline/formation-training-policy.json": "b3b85b29dfcba2a44761333ea136db6754190da8bdaa1de304e61fee2bfb6d91",
+      "model-pipeline/formation-panel-policy.json": "812e95765fee0fd0cdde8372fdfc8563f159550117fc17decce9d07acad505b5",
+      "model-pipeline/survey-formation-panels.py": "72a4fe84eea95f040c182150dc7bd699b74a6fb7eebf074be3f1ac0bb4b9042f",
+      "model-pipeline/formation-survey-policy.json": "7b63c59cc418a83cabb417c6da06f03e22d25e612b8b9686495d891756df1370",
+      "model-pipeline/survey-formation.py": "2da976dfa0523134cbb0289ecf155fa2f9830ccafbceee1b68c255668eaed0f6",
+      "model-pipeline/split-audit.py": "17b632fe63522c1ba12354f2a4838ef1ce71a243c09b28587b028165b8f122b4",
+      "model-pipeline/split-policy.json": "7d24403e9eb59f2215c40357795dd019624df877325752b7b86f99cd3b9dd4c6",
+      "packages/contracts/schemas/v1/Element.schema.json": "e005776a04c5ff2114dc27bff74d624102b0243e1e2f24031a0fec1a46f0366a",
+      "data-pipeline/pipeline.py": "d6771b3e533ed440866d01b61cabf7ae0f6d92760996258df2fd8c4a46cee254",
+      "data-pipeline/normalization.py": "802e912750fa65383406f3b58d97c3aeb3e6c56e8da5faa56b0e59e5c0512491",
+      "data-pipeline/reviewed-pins.json": "6f32fc519835e088958634c3fe57288ee5a65a4441fa0d63eb19d66df90a261d"
+    },
+    "dependencyHashes": null,
+    "checkCount": 0,
+    "ownerVerificationCounts": {
+      "git": 23,
+      "generatedDeclarations": 0
+    }
+  },
+  "observed": {
+    "state": "gap-proposal-engineering-checks-failed",
+    "target": {
+      "id": "source-reported-static-optb88-bandgap-scalar-composition-mean",
+      "field": "optb88vdw_bandgap",
+      "method": "OptB88vdW",
+      "methodId": "jarvis:optb88vdw",
+      "propertyId": "band_gap",
+      "unit": "eV",
+      "basis": "electron excitation",
+      "gapType": "unresolved-fundamental-direct-optical-classification",
+      "aggregation": "one-equal-weight-over-every-source-record-of-the-exact-reduced-composition; no-minimum-polymorph-or-stable-phase-selection",
+      "arithmetic": "exact-mean-of-source-numeric-integers-or-binary64-then-nearest-binary64",
+      "incomplete": "whole-composition-unknown-if-any-source-variant-missing-unknown-malformed-negative-nonfinite-or-incompatible; positive-mean-underflow-remains-unknown-never-zero",
+      "validZero": "preserved-as-valid-source-zero-never-imputed",
+      "sourceValueBounds": [
+        0,
+        null
+      ],
+      "predictionSupport": [
+        0,
+        20
+      ],
+      "sourceAbovePredictionSupport": "retain-valid-reference-and-count; never-filter-or-clip",
+      "experimental": false,
+      "temperatureK": null,
+      "pressurePa": null,
+      "directAllowedGap": false,
+      "temperatureTransferValidated": false,
+      "purpose": "coarse-static-gap-screening-and-ranking-only; not-fine-photovoltaic-absorber-qualification",
+      "fineAbsorberQualification": "unknown",
+      "primaryMethodReferences": [
+        "https://jarvis-materials-design.github.io/dbdocs/jarvisdft/",
+        "https://jarvis-materials-design.github.io/dbdocs/thedownloads/"
+      ],
+      "scope": "source-snapshot-composition-marginal-static-gap-mean; not-phase-resolved-direct-allowed-optical-temperature-adjusted-SLME-or-achieved-PV"
+    },
+    "failedCriteria": [
+      "absoluteMAE",
+      "intervalWidth",
+      "rankingAccuracy"
+    ],
+    "engineeringChecks": {
+      "availability": true,
+      "absoluteMAE": false,
+      "baselineImprovement": true,
+      "intervalWidth": false,
+      "intervalCoverage": true,
+      "rankingPopulation": true,
+      "rankingAccuracy": false,
+      "calibrationAvailability": true,
+      "finiteCalibrationRank": true
+    },
+    "selectionDecision": {
+      "gridOrdinal": 10,
+      "fitSHA256": "0936a32df804476cc867d7862083f7cde9ff8583abf541e1ba0241383ff49bcc",
+      "refit": false,
+      "tieRule": "fixed-width-then-ridge-grid-order"
+    },
+    "calibration": {
+      "composition": {
+        "potentialGroups": 34,
+        "usableGroups": 33,
+        "rank": 31,
+        "halfWidth": 2.632690084191788,
+        "finiteRankAvailable": true,
+        "nominalCoverage": 0.9,
+        "interpretation": "empirical-no-exchangeability-or-distribution-free-guarantee"
+      },
+      "chemistry": {
+        "potentialGroups": 6,
+        "usableGroups": 5,
+        "rank": 6,
+        "halfWidth": null,
+        "finiteRankAvailable": false,
+        "nominalCoverage": 0.9,
+        "interpretation": "empirical-no-exchangeability-or-distribution-free-guarantee"
+      }
+    },
+    "nativeAdmission": false,
+    "scientificAdmission": false,
+    "evaluationMetrics": {
+      "potentialCompositions": 113,
+      "sourceRecordObservations": 209,
+      "sourceLabelStates": {
+        "valid": 209,
+        "missing": 0,
+        "unknown": 0,
+        "malformed": 0,
+        "incompatible": 0
+      },
+      "referenceComplete": 113,
+      "referenceUnknown": 0,
+      "predicted": 112,
+      "abstained": 1,
+      "scored": 112,
+      "abstentionReasons": {
+        "INPUT_OUT_OF_SUPPORT": 1
+      },
+      "referenceAvailability": 1.0,
+      "predictionAvailability": 0.9911504424778761,
+      "scoringAvailability": 0.9911504424778761,
+      "mae": 1.0744563822257798,
+      "baselineMAE": 1.2612668829229026,
+      "penalizedMAE": 1.1091957062768791,
+      "coveredCompositions": 106,
+      "observedCoverage": 0.9464285714285714,
+      "ranking": {
+        "potentialPairs": 6328,
+        "referenceUnavailable": 0,
+        "belowMarginPredicted": 3944,
+        "belowMarginAbstained": 76,
+        "eligibleAbstained": 36,
+        "eligibleTied": 0,
+        "correct": 1751,
+        "incorrect": 521,
+        "eligibleReferencePairs": 2308,
+        "scoredEligiblePairs": 2272,
+        "accuracyIncludingAbstentions": 0.7586655112651647,
+        "conditionalScoredAccuracy": 0.7706866197183099
+      }
+    }
+  },
+  "ownerVerifiedAt": "2026-12-01T18:50:38.153967+00:00"
+}

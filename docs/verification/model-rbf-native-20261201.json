@@ -1,0 +1,492 @@
+{
+  "schema": 1,
+  "draftStatus": "owner-verified",
+  "observedAt": "2026-12-01T18:27:12Z",
+  "collector": {
+    "runId": 46713833133,
+    "sourceCommit": "50a24efa8c158680900996141dd334a179807575",
+    "workflow": "model-rbf-native.yml",
+    "conclusion": "success",
+    "artifactId": 15521668608,
+    "archiveSHA256": "437c5bd8e3a542ff0a2187f9b49d9fbdacf620c93b265f8424fd3b2b4762b0c8"
+  },
+  "scope": "Synthetic software/deployment evidence only; zero real models and no public activation. Actual Chromium result is reported separately from receipt resource fields.",
+  "reports": {
+    "model-rbf-evidence/report.json": {
+      "state": "succeeded",
+      "workflowRunId": "46713833133",
+      "checks": {
+        "count": 16,
+        "states": {
+          "passed": 16
+        }
+      },
+      "caseCount": 34,
+      "typeDiagnosticCount": 0,
+      "typeDiagnostics": [],
+      "sourceHashes": {
+        "model-pipeline/rbf.py": "7c6e508bdff93030f501d2fb45d211630448c0094d7975c50549472cfe150b3f",
+        "packages/models/src/rbf.ts": "b800edbce3d15b531a548d0725fccd53411cb1e32ba3630b098a41d1cdbfafa2",
+        "tests/model-training/test_rbf.py": "d4f35af42ef386a3dbc9837ccbb36879f1a41b798401140d4a1af7335cd025f9",
+        "tests/models/rbf.test.ts": "eea1fb740b9abfd0ecbc031927115609ee9599c5f35c1abed111c0aa4b850404",
+        "docs/model-rbf.md": "e618505d421d76532668357f52f460c54febab6d143dd8dd92d7dba47d689d82",
+        "scripts/check-model-rbf.mjs": "d2c5d0a5b432685b372e78842d7b843e3f00426c5bec812f68afa328a88f14d8",
+        ".github/workflows/model-rbf.yml": "72e7414bb9fee40e236a41a5cee33432a24ad4d558e0bbe49ebbe1cbb69c1f8a"
+      },
+      "dependencyHashes": {
+        "model-pipeline/ridge.py": "8984e384d22689052998fdc75284a9fb8221b813330a2e3a1d43459aa2748580",
+        "model-pipeline/formation-training-policy.json": "b3b85b29dfcba2a44761333ea136db6754190da8bdaa1de304e61fee2bfb6d91",
+        "packages/contracts/src/json.ts": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590",
+        "packages/imports/src/json.ts": "3b88f9b540f4b054fa28e20d6e430178feed43437f0e9bb998821be9d866c05e",
+        "package-lock.json": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779",
+        "scripts/acquisition.mjs": "0a08b2f9de31a78daa2087eecde14cfca0d20a57d24abd03b61c04f9488f4ed1",
+        "scripts/bootstrap-policy.mjs": "3947f9305a6043efc48e57825fed7e66a0101bf09992a4ebd324df23399d6dff",
+        "scripts/hosted-browser.mjs": "5bf61f6da79d9f3d127322fef1f58140cbd0b4a20eb13d5d087e1ef44b738023",
+        "scripts/workflow-readiness.mjs": "a0e025719db461162ffb498bd13d31c5fa47a78201a0e702af1b3ad0a4874743",
+        "data-pipeline/pipeline.py": "d6771b3e533ed440866d01b61cabf7ae0f6d92760996258df2fd8c4a46cee254",
+        "data-pipeline/normalization.py": "802e912750fa65383406f3b58d97c3aeb3e6c56e8da5faa56b0e59e5c0512491",
+        "data-pipeline/reviewed-pins.json": "6f32fc519835e088958634c3fe57288ee5a65a4441fa0d63eb19d66df90a261d"
+      },
+      "hashVerification": {
+        "sourceHashes": {
+          "declared": 7,
+          "gitBlobMatched": 7,
+          "manifestOutputChecks": [],
+          "mismatched": 0,
+          "mismatches": []
+        },
+        "dependencyHashes": {
+          "declared": 12,
+          "gitBlobMatched": 12,
+          "manifestOutputChecks": [],
+          "mismatched": 0,
+          "mismatches": []
+        }
+      },
+      "generatedArtifacts": null,
+      "generatedArtifactManifestOutputChecks": null,
+      "limitations": [
+        "Invented numerical vectors/labels and fictional hand-model metadata only; no real dataset, descriptor facts, fit campaign or scientific accuracy.",
+        "Python/TypeScript numerical parity is not measured three-browser parity, memory, latency or physical reference validation.",
+        "One output with unassigned units/descriptor semantics; coordinate boxes are numerical support only.",
+        "Gaussian basis underflow zero is not a physical zero. No uncertainty or chemical applicability guarantee.",
+        "Closed rbf-landmark-f64-v1 is separate from affine/native admitted models; no approval pins, tokens, receipt or SDK activation.",
+        "Only existing reviewed hosted TypeScript and first-party Python/builtins run. No acquisition or additional dependency.",
+        "Only safe fixed names/codes/positions/counts/hashes return; no fixture/model/input/exception/source bodies."
+      ]
+    },
+    "model-rbf-native-evidence/report.json": {
+      "state": "succeeded",
+      "workflowRunId": "46713833133",
+      "checks": {
+        "count": 123,
+        "states": {
+          "passed": 123
+        }
+      },
+      "caseCount": 139,
+      "typeDiagnosticCount": 0,
+      "typeDiagnostics": [],
+      "sourceHashes": {
+        "packages/models/src/native-rbf.ts": "c070766609beb9d7cccaf9625fb8d7ec154d8d31d8b041632ae5af309f241020",
+        "packages/models/src/manifest.ts": "d094bf2b14e97eb9f627f4cfb6e7343bf5a19a0ce0caeeed39380ba192233d89",
+        "packages/models/src/admission.ts": "4f4ea051030b6ad951bb577ca1104d3602a42ffe868f916617741dfa4eaa3a2f",
+        "packages/models/src/features.ts": "5bc8ae03d69e810f581c66a361f8cce77c93849369d3fc0f7886b23fb6c9508e",
+        "packages/models/src/coefficients.ts": "19c6d596dd5c311f4626a1c46fc1bdde742fa3917b4aae15c15d11f84c478ed1",
+        "packages/models/src/rbf.ts": "b800edbce3d15b531a548d0725fccd53411cb1e32ba3630b098a41d1cdbfafa2",
+        "tests/models-rbf/fixtures.ts": "5710494210ecf4a25ecbf7aa8693787ff30702c7c89f46c2657536fb9fd4ec6a",
+        "tests/models-rbf/deployment.test.ts": "26f23fa73e380d7823830e8692035d4575ebfad91cf8348738620aee0427fd03",
+        "tests/models-rbf/oracles.py": "1c6c3bd90c9a76dcab970ee9eec2fd167386b8dddd21603218413776a4fe962e",
+        "tests/models-rbf/tolerances.json": "912f963808636876a0aeeedc641c77182ab975127ed017f7e173aa7270793ce1",
+        "tests/models-rbf/browser.ts": "df2207fa26ed4ed30991dc06d140ec4aaa11b042c29f54231820133bbfa79511",
+        "tests/models-rbf/index.html": "7dd8faf822ebc51f878121ecf052f440c694aa02a44b2ccf1f3aa34080712524",
+        "tests/models-rbf/vite.config.mjs": "f59f2452c4138211c70a341f830c3d2bfba5864f4664564eb1660d95c7ecc28b",
+        "docs/model-rbf.md": "e618505d421d76532668357f52f460c54febab6d143dd8dd92d7dba47d689d82",
+        "scripts/check-model-rbf-native.mjs": "8c0f280b41213aff155fc197f1cc06d744129cd0d854d22a9c54771bfe37e61f",
+        "scripts/check-model-rbf.mjs": "d2c5d0a5b432685b372e78842d7b843e3f00426c5bec812f68afa328a88f14d8",
+        ".github/workflows/model-rbf-native.yml": "3d8c09eec177030897c504e7a92209a965f0918c6ea041fbede0076cfe11becd"
+      },
+      "dependencyHashes": {
+        "tests/models/fixtures.ts": "56dae294490e255e9cbb48e7e3dd108c1031c8e81cf31ff84bc84124c8943a5b",
+        "tests/models/manifest.test.ts": "99c70453067b3e3caa7ff5e3c5676d920230e6d89fcb70ca88888cfa3583a086",
+        "tests/models/admission.test.ts": "dbf8126c8260881c18c2092ee0e8f781a0d0c097cd9b7c69a569eb8e7241e780",
+        "tests/models/domain.test.ts": "fbfaa2e0d3d8f64709449a1af10e195ea7f7226aa52fa458543a8c7be8796a86",
+        "tests/models/features.test.ts": "036e876a99ef0d073908d271123909bf92166c6047b4d38b9136bf04b946a09f",
+        "tests/models/coefficients.test.ts": "d3d1416cf177be28b6a154eb56f11fad8f0d575e4ac6a8881e52a2b215987adc",
+        "tests/models/v2-fixtures.ts": "6b32d583d1ff6ce338f5eb36e2873f71a1e0b2606e0312da90a8cc486f9669d7",
+        "tests/models/v2.test.ts": "e26a50e20fb9c952d7f4ea0d0c3e9f1d18b0bca446b74989876942f845b40421",
+        "package-lock.json": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779",
+        "packages/models/src/domain.ts": "597ebb88105b09cbeb91179dfbb043eedf06c71b4abd762f730d934c0b112b9d",
+        "packages/contracts/generated/manifest.json": "9e26b6578d2473cb41db61338cc135844e66b586d43cdaa58a7d303bebd9f6b1",
+        "packages/contracts/generated/validators.mjs": "548ae22b6001eea9a8dee3dbb683012f89d4d4656b56c712cad700fc8b1a1d3c",
+        "packages/contracts/generated/validators.d.mts": "35d4dad36840763bde469a266c26b90829c3151c2290149fc73f0c2b236dabaf",
+        "packages/contracts/generated/dtos.d.ts": "7c31e709029ed5e0c49f014cbea91434ef4e85859f58bdc7ea1c3b4e648e2e4b",
+        "packages/contracts/schemas/v1/Element.schema.json": "e005776a04c5ff2114dc27bff74d624102b0243e1e2f24031a0fec1a46f0366a",
+        "packages/contracts/src/json.ts": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590",
+        "packages/imports/src/json.ts": "3b88f9b540f4b054fa28e20d6e430178feed43437f0e9bb998821be9d866c05e",
+        "packages/core/src/composition.ts": "9a52f7f8ca05f44d008edfbe0fc9255f215e6e8b24c61f29b557fd4a9ae913f9",
+        "packages/core/src/structures.ts": "92f004044e2cb855fea00950307ebbac9eaec12400c5a57234d3b44fe14f9e3a",
+        "packages/core/src/rational.ts": "71d2bd509d6919ccc45f56b0cb9d99a4df18d7bc0af115909a716d15763533e0",
+        "model-pipeline/rbf.py": "7c6e508bdff93030f501d2fb45d211630448c0094d7975c50549472cfe150b3f",
+        "model-pipeline/ridge.py": "8984e384d22689052998fdc75284a9fb8221b813330a2e3a1d43459aa2748580",
+        "tests/model-training/test_rbf.py": "d4f35af42ef386a3dbc9837ccbb36879f1a41b798401140d4a1af7335cd025f9",
+        "scripts/acquisition.mjs": "0a08b2f9de31a78daa2087eecde14cfca0d20a57d24abd03b61c04f9488f4ed1",
+        "scripts/bootstrap-policy.mjs": "3947f9305a6043efc48e57825fed7e66a0101bf09992a4ebd324df23399d6dff",
+        "scripts/hosted-browser.mjs": "5bf61f6da79d9f3d127322fef1f58140cbd0b4a20eb13d5d087e1ef44b738023",
+        "scripts/hosted-tls.mjs": "92c9072026c217a0ecc15be49d37cf1a193dadde562bf2326ffa2d3b1bc17b6b",
+        "scripts/generate-contracts.mjs": "3e296d69e6d84e31fc0868035233e6d6fc94b11edad80c67d0090fd4e964a8c7",
+        "scripts/workflow-readiness.mjs": "a0e025719db461162ffb498bd13d31c5fa47a78201a0e702af1b3ad0a4874743",
+        "data-pipeline/pipeline.py": "d6771b3e533ed440866d01b61cabf7ae0f6d92760996258df2fd8c4a46cee254",
+        "data-pipeline/reviewed-pins.json": "6f32fc519835e088958634c3fe57288ee5a65a4441fa0d63eb19d66df90a261d"
+      },
+      "hashVerification": {
+        "sourceHashes": {
+          "declared": 17,
+          "gitBlobMatched": 17,
+          "manifestOutputChecks": [],
+          "mismatched": 0,
+          "mismatches": []
+        },
+        "dependencyHashes": {
+          "declared": 31,
+          "gitBlobMatched": 28,
+          "manifestOutputChecks": [
+            {
+              "path": "packages/contracts/generated/validators.mjs",
+              "reportedSHA256": "548ae22b6001eea9a8dee3dbb683012f89d4d4656b56c712cad700fc8b1a1d3c",
+              "manifestOutputSHA256": "548ae22b6001eea9a8dee3dbb683012f89d4d4656b56c712cad700fc8b1a1d3c",
+              "match": true
+            },
+            {
+              "path": "packages/contracts/generated/validators.d.mts",
+              "reportedSHA256": "35d4dad36840763bde469a266c26b90829c3151c2290149fc73f0c2b236dabaf",
+              "manifestOutputSHA256": "35d4dad36840763bde469a266c26b90829c3151c2290149fc73f0c2b236dabaf",
+              "match": true
+            },
+            {
+              "path": "packages/contracts/generated/dtos.d.ts",
+              "reportedSHA256": "7c31e709029ed5e0c49f014cbea91434ef4e85859f58bdc7ea1c3b4e648e2e4b",
+              "manifestOutputSHA256": "7c31e709029ed5e0c49f014cbea91434ef4e85859f58bdc7ea1c3b4e648e2e4b",
+              "match": true
+            }
+          ],
+          "mismatched": 0,
+          "mismatches": []
+        }
+      },
+      "generatedArtifacts": null,
+      "generatedArtifactManifestOutputChecks": null,
+      "limitations": [
+        "Every model coefficient, descriptor, target, training/split/source declaration and admission receipt is synthetic software fixture data.",
+        "The existing owner authority and opaque tokens are exercised; no real model, source mapping, data rights or scientific accuracy is admitted.",
+        "Synthetic receipt browser/resource entries remain fictional protocol fixtures. This report separately records one actual Chromium fixture run.",
+        "One scalar output and 32 dimensions/16 landmarks maximum. Browser algebra parity does not validate an equilibrium property or physical model.",
+        "Training hashes bind declarations; no membership, target, landmark selection or fitted-training provenance is independently audited here.",
+        "Public SDK activation and scientific acceptance stay unavailable. Failed Pchem/source-volume campaigns are unchanged.",
+        "Only existing reviewed hosted dependencies execute. No dataset acquisition, new dependency, local browser or local third-party execution.",
+        "Report contains safe fixed names, codes, positions, counts and hashes; fixture/model/input/receipt/source bodies remain transient."
+      ]
+    }
+  },
+  "priorFailedRun": {
+    "collector": {
+      "runId": 46712930988,
+      "sourceCommit": "48fe45f8c09526f0a98463f7da6d586c9942d6ec",
+      "workflow": "model-rbf-native.yml",
+      "conclusion": "failure",
+      "artifactId": 15522652512,
+      "archiveSHA256": "33b3852fb6a662b45fb3306e8caaa0bc2641960a2284f35dd82b5819e967e021"
+    },
+    "reports": {
+      "model-rbf-evidence/report.json": {
+        "state": "succeeded",
+        "workflowRunId": "46712930988",
+        "checks": {
+          "count": 16,
+          "states": {
+            "passed": 16
+          }
+        },
+        "caseCount": 34,
+        "typeDiagnosticCount": 0,
+        "typeDiagnostics": [],
+        "sourceHashes": {
+          "model-pipeline/rbf.py": "7c6e508bdff93030f501d2fb45d211630448c0094d7975c50549472cfe150b3f",
+          "packages/models/src/rbf.ts": "b800edbce3d15b531a548d0725fccd53411cb1e32ba3630b098a41d1cdbfafa2",
+          "tests/model-training/test_rbf.py": "d4f35af42ef386a3dbc9837ccbb36879f1a41b798401140d4a1af7335cd025f9",
+          "tests/models/rbf.test.ts": "eea1fb740b9abfd0ecbc031927115609ee9599c5f35c1abed111c0aa4b850404",
+          "docs/model-rbf.md": "e618505d421d76532668357f52f460c54febab6d143dd8dd92d7dba47d689d82",
+          "scripts/check-model-rbf.mjs": "d2c5d0a5b432685b372e78842d7b843e3f00426c5bec812f68afa328a88f14d8",
+          ".github/workflows/model-rbf.yml": "72e7414bb9fee40e236a41a5cee33432a24ad4d558e0bbe49ebbe1cbb69c1f8a"
+        },
+        "dependencyHashes": {
+          "model-pipeline/ridge.py": "8984e384d22689052998fdc75284a9fb8221b813330a2e3a1d43459aa2748580",
+          "model-pipeline/formation-training-policy.json": "b3b85b29dfcba2a44761333ea136db6754190da8bdaa1de304e61fee2bfb6d91",
+          "packages/contracts/src/json.ts": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590",
+          "packages/imports/src/json.ts": "2a355931af4461ea7c3a54b7eff24d901adda538f0f28b39d6eb71ea97ae1c4b",
+          "package-lock.json": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779",
+          "scripts/acquisition.mjs": "0a08b2f9de31a78daa2087eecde14cfca0d20a57d24abd03b61c04f9488f4ed1",
+          "scripts/bootstrap-policy.mjs": "3947f9305a6043efc48e57825fed7e66a0101bf09992a4ebd324df23399d6dff",
+          "scripts/hosted-browser.mjs": "5bf61f6da79d9f3d127322fef1f58140cbd0b4a20eb13d5d087e1ef44b738023",
+          "scripts/workflow-readiness.mjs": "a0e025719db461162ffb498bd13d31c5fa47a78201a0e702af1b3ad0a4874743",
+          "data-pipeline/pipeline.py": "d6771b3e533ed440866d01b61cabf7ae0f6d92760996258df2fd8c4a46cee254",
+          "data-pipeline/normalization.py": "802e912750fa65383406f3b58d97c3aeb3e6c56e8da5faa56b0e59e5c0512491",
+          "data-pipeline/reviewed-pins.json": "6f32fc519835e088958634c3fe57288ee5a65a4441fa0d63eb19d66df90a261d"
+        },
+        "hashVerification": {
+          "sourceHashes": {
+            "declared": 7,
+            "gitBlobMatched": 7,
+            "manifestOutputChecks": [],
+            "mismatched": 0,
+            "mismatches": []
+          },
+          "dependencyHashes": {
+            "declared": 12,
+            "gitBlobMatched": 12,
+            "manifestOutputChecks": [],
+            "mismatched": 0,
+            "mismatches": []
+          }
+        },
+        "generatedArtifacts": null,
+        "generatedArtifactManifestOutputChecks": null,
+        "limitations": [
+          "Invented numerical vectors/labels and fictional hand-model metadata only; no real dataset, descriptor facts, fit campaign or scientific accuracy.",
+          "Python/TypeScript numerical parity is not measured three-browser parity, memory, latency or physical reference validation.",
+          "One output with unassigned units/descriptor semantics; coordinate boxes are numerical support only.",
+          "Gaussian basis underflow zero is not a physical zero. No uncertainty or chemical applicability guarantee.",
+          "Closed rbf-landmark-f64-v1 is separate from affine/native admitted models; no approval pins, tokens, receipt or SDK activation.",
+          "Only existing reviewed hosted TypeScript and first-party Python/builtins run. No acquisition or additional dependency.",
+          "Only safe fixed names/codes/positions/counts/hashes return; no fixture/model/input/exception/source bodies."
+        ]
+      },
+      "model-rbf-native-evidence/report.json": {
+        "state": "failed",
+        "workflowRunId": "46712930988",
+        "checks": {
+          "count": 122,
+          "states": {
+            "passed": 122
+          }
+        },
+        "caseCount": null,
+        "typeDiagnosticCount": 0,
+        "typeDiagnostics": [],
+        "sourceHashes": {
+          "packages/models/src/native-rbf.ts": "c070766609beb9d7cccaf9625fb8d7ec154d8d31d8b041632ae5af309f241020",
+          "packages/models/src/manifest.ts": "d094bf2b14e97eb9f627f4cfb6e7343bf5a19a0ce0caeeed39380ba192233d89",
+          "packages/models/src/admission.ts": "4f4ea051030b6ad951bb577ca1104d3602a42ffe868f916617741dfa4eaa3a2f",
+          "packages/models/src/features.ts": "5bc8ae03d69e810f581c66a361f8cce77c93849369d3fc0f7886b23fb6c9508e",
+          "packages/models/src/coefficients.ts": "19c6d596dd5c311f4626a1c46fc1bdde742fa3917b4aae15c15d11f84c478ed1",
+          "packages/models/src/rbf.ts": "b800edbce3d15b531a548d0725fccd53411cb1e32ba3630b098a41d1cdbfafa2",
+          "tests/models-rbf/fixtures.ts": "5710494210ecf4a25ecbf7aa8693787ff30702c7c89f46c2657536fb9fd4ec6a",
+          "tests/models-rbf/deployment.test.ts": "a3395b040a3f8846c5588717cd6b90ad2a52e8b662160b8ad70c9a0cc54450dd",
+          "tests/models-rbf/oracles.py": "1c6c3bd90c9a76dcab970ee9eec2fd167386b8dddd21603218413776a4fe962e",
+          "tests/models-rbf/tolerances.json": "912f963808636876a0aeeedc641c77182ab975127ed017f7e173aa7270793ce1",
+          "tests/models-rbf/browser.ts": "df2207fa26ed4ed30991dc06d140ec4aaa11b042c29f54231820133bbfa79511",
+          "tests/models-rbf/index.html": "7dd8faf822ebc51f878121ecf052f440c694aa02a44b2ccf1f3aa34080712524",
+          "tests/models-rbf/vite.config.mjs": "f59f2452c4138211c70a341f830c3d2bfba5864f4664564eb1660d95c7ecc28b",
+          "docs/model-rbf.md": "e618505d421d76532668357f52f460c54febab6d143dd8dd92d7dba47d689d82",
+          "scripts/check-model-rbf-native.mjs": "8c0f280b41213aff155fc197f1cc06d744129cd0d854d22a9c54771bfe37e61f",
+          "scripts/check-model-rbf.mjs": "d2c5d0a5b432685b372e78842d7b843e3f00426c5bec812f68afa328a88f14d8",
+          ".github/workflows/model-rbf-native.yml": "3d8c09eec177030897c504e7a92209a965f0918c6ea041fbede0076cfe11becd"
+        },
+        "dependencyHashes": {
+          "tests/models/fixtures.ts": "56dae294490e255e9cbb48e7e3dd108c1031c8e81cf31ff84bc84124c8943a5b",
+          "tests/models/manifest.test.ts": "99c70453067b3e3caa7ff5e3c5676d920230e6d89fcb70ca88888cfa3583a086",
+          "tests/models/admission.test.ts": "dbf8126c8260881c18c2092ee0e8f781a0d0c097cd9b7c69a569eb8e7241e780",
+          "tests/models/domain.test.ts": "fbfaa2e0d3d8f64709449a1af10e195ea7f7226aa52fa458543a8c7be8796a86",
+          "tests/models/features.test.ts": "036e876a99ef0d073908d271123909bf92166c6047b4d38b9136bf04b946a09f",
+          "tests/models/coefficients.test.ts": "d3d1416cf177be28b6a154eb56f11fad8f0d575e4ac6a8881e52a2b215987adc",
+          "tests/models/v2-fixtures.ts": "6b32d583d1ff6ce338f5eb36e2873f71a1e0b2606e0312da90a8cc486f9669d7",
+          "tests/models/v2.test.ts": "e26a50e20fb9c952d7f4ea0d0c3e9f1d18b0bca446b74989876942f845b40421",
+          "package-lock.json": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779",
+          "packages/models/src/domain.ts": "597ebb88105b09cbeb91179dfbb043eedf06c71b4abd762f730d934c0b112b9d",
+          "packages/contracts/generated/manifest.json": "9e26b6578d2473cb41db61338cc135844e66b586d43cdaa58a7d303bebd9f6b1",
+          "packages/contracts/generated/validators.mjs": "548ae22b6001eea9a8dee3dbb683012f89d4d4656b56c712cad700fc8b1a1d3c",
+          "packages/contracts/generated/validators.d.mts": "35d4dad36840763bde469a266c26b90829c3151c2290149fc73f0c2b236dabaf",
+          "packages/contracts/generated/dtos.d.ts": "7c31e709029ed5e0c49f014cbea91434ef4e85859f58bdc7ea1c3b4e648e2e4b",
+          "packages/contracts/schemas/v1/Element.schema.json": "e005776a04c5ff2114dc27bff74d624102b0243e1e2f24031a0fec1a46f0366a",
+          "packages/contracts/src/json.ts": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590",
+          "packages/imports/src/json.ts": "2a355931af4461ea7c3a54b7eff24d901adda538f0f28b39d6eb71ea97ae1c4b",
+          "packages/core/src/composition.ts": "9a52f7f8ca05f44d008edfbe0fc9255f215e6e8b24c61f29b557fd4a9ae913f9",
+          "packages/core/src/structures.ts": "92f004044e2cb855fea00950307ebbac9eaec12400c5a57234d3b44fe14f9e3a",
+          "packages/core/src/rational.ts": "71d2bd509d6919ccc45f56b0cb9d99a4df18d7bc0af115909a716d15763533e0",
+          "model-pipeline/rbf.py": "7c6e508bdff93030f501d2fb45d211630448c0094d7975c50549472cfe150b3f",
+          "model-pipeline/ridge.py": "8984e384d22689052998fdc75284a9fb8221b813330a2e3a1d43459aa2748580",
+          "tests/model-training/test_rbf.py": "d4f35af42ef386a3dbc9837ccbb36879f1a41b798401140d4a1af7335cd025f9",
+          "scripts/acquisition.mjs": "0a08b2f9de31a78daa2087eecde14cfca0d20a57d24abd03b61c04f9488f4ed1",
+          "scripts/bootstrap-policy.mjs": "3947f9305a6043efc48e57825fed7e66a0101bf09992a4ebd324df23399d6dff",
+          "scripts/hosted-browser.mjs": "5bf61f6da79d9f3d127322fef1f58140cbd0b4a20eb13d5d087e1ef44b738023",
+          "scripts/hosted-tls.mjs": "92c9072026c217a0ecc15be49d37cf1a193dadde562bf2326ffa2d3b1bc17b6b",
+          "scripts/generate-contracts.mjs": "3e296d69e6d84e31fc0868035233e6d6fc94b11edad80c67d0090fd4e964a8c7",
+          "scripts/workflow-readiness.mjs": "a0e025719db461162ffb498bd13d31c5fa47a78201a0e702af1b3ad0a4874743",
+          "data-pipeline/pipeline.py": "d6771b3e533ed440866d01b61cabf7ae0f6d92760996258df2fd8c4a46cee254",
+          "data-pipeline/reviewed-pins.json": "6f32fc519835e088958634c3fe57288ee5a65a4441fa0d63eb19d66df90a261d"
+        },
+        "hashVerification": {
+          "sourceHashes": {
+            "declared": 17,
+            "gitBlobMatched": 17,
+            "manifestOutputChecks": [],
+            "mismatched": 0,
+            "mismatches": []
+          },
+          "dependencyHashes": {
+            "declared": 31,
+            "gitBlobMatched": 28,
+            "manifestOutputChecks": [
+              {
+                "path": "packages/contracts/generated/validators.mjs",
+                "reportedSHA256": "548ae22b6001eea9a8dee3dbb683012f89d4d4656b56c712cad700fc8b1a1d3c",
+                "manifestOutputSHA256": "548ae22b6001eea9a8dee3dbb683012f89d4d4656b56c712cad700fc8b1a1d3c",
+                "match": true
+              },
+              {
+                "path": "packages/contracts/generated/validators.d.mts",
+                "reportedSHA256": "35d4dad36840763bde469a266c26b90829c3151c2290149fc73f0c2b236dabaf",
+                "manifestOutputSHA256": "35d4dad36840763bde469a266c26b90829c3151c2290149fc73f0c2b236dabaf",
+                "match": true
+              },
+              {
+                "path": "packages/contracts/generated/dtos.d.ts",
+                "reportedSHA256": "7c31e709029ed5e0c49f014cbea91434ef4e85859f58bdc7ea1c3b4e648e2e4b",
+                "manifestOutputSHA256": "7c31e709029ed5e0c49f014cbea91434ef4e85859f58bdc7ea1c3b4e648e2e4b",
+                "match": true
+              }
+            ],
+            "mismatched": 0,
+            "mismatches": []
+          }
+        },
+        "generatedArtifacts": null,
+        "generatedArtifactManifestOutputChecks": null,
+        "limitations": [
+          "Every model coefficient, descriptor, target, training/split/source declaration and admission receipt is synthetic software fixture data.",
+          "The existing owner authority and opaque tokens are exercised; no real model, source mapping, data rights or scientific accuracy is admitted.",
+          "Synthetic receipt browser/resource entries remain fictional protocol fixtures. This report separately records one actual Chromium fixture run.",
+          "One scalar output and 32 dimensions/16 landmarks maximum. Browser algebra parity does not validate an equilibrium property or physical model.",
+          "Training hashes bind declarations; no membership, target, landmark selection or fitted-training provenance is independently audited here.",
+          "Public SDK activation and scientific acceptance stay unavailable. Failed Pchem/source-volume campaigns are unchanged.",
+          "Only existing reviewed hosted dependencies execute. No dataset acquisition, new dependency, local browser or local third-party execution.",
+          "Report contains safe fixed names, codes, positions, counts and hashes; fixture/model/input/receipt/source bodies remain transient."
+        ]
+      }
+    },
+    "failure": {
+      "check": "native RBF output range abstains without clipping and late cancellation discards hashed prediction",
+      "category": "check",
+      "name": "Error",
+      "code": "MODEL_FIXTURE_ASSERTION"
+    },
+    "observedResolution": {
+      "fixtureFix": "one fixture line added signal to the cancellation request",
+      "productionMathHashUnchanged": true,
+      "productionMathSHA256Before": "c070766609beb9d7cccaf9625fb8d7ec154d8d31d8b041632ae5af309f241020",
+      "productionMathSHA256After": "c070766609beb9d7cccaf9625fb8d7ec154d8d31d8b041632ae5af309f241020",
+      "tolerancesSHA256Before": "912f963808636876a0aeeedc641c77182ab975127ed017f7e173aa7270793ce1",
+      "tolerancesSHA256After": "912f963808636876a0aeeedc641c77182ab975127ed017f7e173aa7270793ce1",
+      "tolerancesUnchanged": true
+    }
+  },
+  "actualChromium": {
+    "browserVersion": "159.0.8154.6",
+    "result": {
+      "groups": 13,
+      "state": "passed",
+      "fixtureSHA256": "fc0eb705659669bd5ba11a7010fb039189ef7939d8c0d0df67beb374f06f8d00",
+      "tolerancesSHA256": "912f963808636876a0aeeedc641c77182ab975127ed017f7e173aa7270793ce1"
+    },
+    "artifactMode": "fixture-build",
+    "transport": {
+      "scheme": "https",
+      "loopbackOnly": true,
+      "certificate": {
+        "source": "runner-provided-openssl",
+        "selfSigned": true,
+        "certificateSHA256": "7d751c7a1cc34991c9fb218f9b369b5b046a53e5450462c57abbab363400fcc2",
+        "generationMs": 163,
+        "validityDays": 1,
+        "loopbackOnly": true,
+        "clientTrust": "ignoreHTTPSErrors only in this Playwright fixture context",
+        "scope": "HTTPS production-protocol/origin test; not public-PKI or deployed-origin acceptance"
+      },
+      "productionRuntimeFlagsChanged": false,
+      "clientCertificateOverrideScope": "this fixture context only"
+    },
+    "browserProvision": {
+      "exitCode": 0,
+      "elapsedMs": 30991
+    },
+    "pageErrorCount": 0,
+    "consoleErrorCount": 0,
+    "externalRequestCount": 0,
+    "requestFailureCount": 0,
+    "testCertificateRemoved": true,
+    "hostedCleanupFailureCount": 0,
+    "receiptResourceResponsesCopied": false
+  },
+  "observedScope": {
+    "numericFoundation": {
+      "caseCount": 34,
+      "pythonGroups": 18,
+      "nativeGroups": 13,
+      "parityGroups": 3,
+      "typeDiagnosticCount": 0
+    },
+    "nativeDeployment": {
+      "checks": 123,
+      "caseCount": 139,
+      "legacyGroups": 110,
+      "pythonGroups": 3,
+      "nativeGroups": 13,
+      "actualChromiumGroups": 13,
+      "typeDiagnosticCount": 0,
+      "realModelCount": 0,
+      "publicActivation": false
+    }
+  },
+  "limitations": {
+    "numeric": [
+      "Invented numerical vectors/labels and fictional hand-model metadata only; no real dataset, descriptor facts, fit campaign or scientific accuracy.",
+      "Python/TypeScript numerical parity is not measured three-browser parity, memory, latency or physical reference validation.",
+      "One output with unassigned units/descriptor semantics; coordinate boxes are numerical support only.",
+      "Gaussian basis underflow zero is not a physical zero. No uncertainty or chemical applicability guarantee.",
+      "Closed rbf-landmark-f64-v1 is separate from affine/native admitted models; no approval pins, tokens, receipt or SDK activation.",
+      "Only existing reviewed hosted TypeScript and first-party Python/builtins run. No acquisition or additional dependency.",
+      "Only safe fixed names/codes/positions/counts/hashes return; no fixture/model/input/exception/source bodies."
+    ],
+    "native": [
+      "Every model coefficient, descriptor, target, training/split/source declaration and admission receipt is synthetic software fixture data.",
+      "The existing owner authority and opaque tokens are exercised; no real model, source mapping, data rights or scientific accuracy is admitted.",
+      "Synthetic receipt browser/resource entries remain fictional protocol fixtures. This report separately records one actual Chromium fixture run.",
+      "One scalar output and 32 dimensions/16 landmarks maximum. Browser algebra parity does not validate an equilibrium property or physical model.",
+      "Training hashes bind declarations; no membership, target, landmark selection or fitted-training provenance is independently audited here.",
+      "Public SDK activation and scientific acceptance stay unavailable. Failed Pchem/source-volume campaigns are unchanged.",
+      "Only existing reviewed hosted dependencies execute. No dataset acquisition, new dependency, local browser or local third-party execution.",
+      "Report contains safe fixed names, codes, positions, counts and hashes; fixture/model/input/receipt/source bodies remain transient."
+    ],
+    "priorFailure": [
+      "Every model coefficient, descriptor, target, training/split/source declaration and admission receipt is synthetic software fixture data.",
+      "The existing owner authority and opaque tokens are exercised; no real model, source mapping, data rights or scientific accuracy is admitted.",
+      "Synthetic receipt browser/resource entries remain fictional protocol fixtures. This report separately records one actual Chromium fixture run.",
+      "One scalar output and 32 dimensions/16 landmarks maximum. Browser algebra parity does not validate an equilibrium property or physical model.",
+      "Training hashes bind declarations; no membership, target, landmark selection or fitted-training provenance is independently audited here.",
+      "Public SDK activation and scientific acceptance stay unavailable. Failed Pchem/source-volume campaigns are unchanged.",
+      "Only existing reviewed hosted dependencies execute. No dataset acquisition, new dependency, local browser or local third-party execution.",
+      "Report contains safe fixed names, codes, positions, counts and hashes; fixture/model/input/receipt/source bodies remain transient."
+    ]
+  },
+  "ownerVerifiedAt": "2026-12-01T18:43:10.923550+00:00",
+  "ownerVerificationCounts": {
+    "model-rbf-evidence/report.json": {
+      "git": 19,
+      "generated": 0
+    },
+    "model-rbf-native-evidence/report.json": {
+      "git": 45,
+      "generated": 3
+    }
+  }
+}
