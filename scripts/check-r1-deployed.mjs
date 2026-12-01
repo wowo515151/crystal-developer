@@ -8,7 +8,8 @@ import { assertReleaseBinding } from './release-binding.mjs';
 import { publicationFetch } from './publication-fetch.mjs';
 import { R1FirstUse, assertR1FirstUseBudget, R1RenderedUse, assertR1RenderedUseBudget, r1GraphicsPolicy, withR1Deadline, resolveR1WorkerIdentity } from './r1-first-use.mjs';
 import { pagesURL, sha256, safePath, publicPath, canonical, differenceMetadata, verifyReferenceRouteInput, normalizeScientificRows, normalizeScientificPayload,
-  verifyModuleInventory, loadedModuleProof, requireNativeR1, safeFailure, verifyPublicationReceipt } from './r1-deployed-proof.mjs';
+  verifyModuleInventory, loadedModuleProof, requireNativeR1, safeFailure, verifyPublicationReceipt,
+  buildViewerReferenceSource, verifyViewerReferenceRouteInput, viewerTailSHA256 } from './r1-deployed-proof.mjs';
 
 const MiB = 1024 * 1024;
 const terminal = new Set(['succeeded', 'failed', 'cancelled', 'timed_out']);
@@ -23,6 +24,7 @@ const report = {
     'Read-only publication verification in the selected hosted Playwright engine against the exact HTTPS Pages origin; no build, flag change, deploy or certificate bypass.',
     'Complements the preceding R0 compatibility/full-inventory gate. This gate fetches relevant documentation, pack manifests and actual loaded resources.',
     'Unchanged published synthetic reference; financial decimal strings are exact and physical hand examples use a declared 1e-12 tolerance.',
+    'Additional viewer study preserves the literal science and binds independent real JARVIS geometry; no geometry/property/phase transfer to the synthetic pellet is claimed.',
     'Independent runs normalize only issued evaluation/route/cost IDs and exact lineage references. Manifest comparison additionally normalizes issued catalogue/scenario/collection/run handles.',
     'Presentation descriptors differ by renderStatus; the scientific comparison retains all row conditions, units, evidence, source hashes and financial proof bindings.',
     'One quarantined structure import exercises inert user evidence; it does not promote the record or establish measured science.',
@@ -91,6 +93,13 @@ function trackPage(page, label) {
   const initialCodeBodies = new Map(); let viewerJournalActive = true;
   let closing = false;
   const workerIdentityPending = [];
+  async function responsesReady() {
+    await withR1Deadline(async () => {
+      let offset = 0;
+      while (offset < pending.length) { const next = pending.length; await Promise.all(pending.slice(offset, next)); offset = next; }
+    }, { code: 'R1_RESPONSE_DRAIN_TIMEOUT' });
+    assert.deepEqual(report.pageErrors, []);
+  }
   async function workerIdentityReady() {
     let offset = 0;
     while (offset < workerIdentityPending.length) { const next = workerIdentityPending.length; await Promise.all(workerIdentityPending.slice(offset, next)); offset = next; }
@@ -102,7 +111,9 @@ function trackPage(page, label) {
   page.on('worker', worker => {
     const measure = measuringFirstUse;
     if (workerIdentityPending.length >= 64) { observation(report.pageErrors, { page: label, phase: 'worker-identity', code: 'R1_WORKER_IDENTITY_LIMIT' }); return; }
-    const task = resolveR1WorkerIdentity(worker, inventory).then(identity => {
+    const task = resolveR1WorkerIdentity(worker, inventory, metadata => {
+      report.workerIdentityObservations ??= []; observation(report.workerIdentityObservations, { page: label, ...metadata });
+    }).then(identity => {
       workers.add(identity.url); if (measure) firstUse.worker(identity.path);
       report.workerIdentities ??= [];
       observation(report.workerIdentities, { page: label, path: identity.path, source: identity.source, inventorySHA256: identity.inventorySHA256,
@@ -132,9 +143,11 @@ function trackPage(page, label) {
         if (relative.endsWith('.js')) scripts.add(relative);
         if (measure) firstUse.observe({ path: relative, body, status: response.status(),
           contentEncoding: response.headers()['content-encoding'] });
-        const viewerOwner = measuredViewer ?? viewer;
-        if (viewerOwner) viewerOwner.observe({ path: relative, body, status: response.status(), contentEncoding: response.headers()['content-encoding'] });
-        else if (label === 'visual' && viewerJournalActive && code && !initialCodeBodies.has(relative)) initialCodeBodies.set(relative, { path: relative, body, status: response.status(), contentEncoding: response.headers()['content-encoding'] });
+        const recorded = { path: relative, body, status: response.status(), contentEncoding: response.headers()['content-encoding'] };
+        // Journal independently of window ownership, including responses whose
+        // bodies complete after an older owner's immutable snapshot.
+        if (label === 'visual' && viewerJournalActive && code && !initialCodeBodies.has(relative)) initialCodeBodies.set(relative, recorded);
+        if (measuredViewer) measuredViewer.observe(recorded);
       }
     })().catch(error => { observation(report.pageErrors, { page: label, ...safeFailure(error, phase) }); });
     pending.push(observed);
@@ -148,12 +161,14 @@ function trackPage(page, label) {
     beginViewers(baseline, reuse = 'initial-viewer-window') {
       assert.equal(measuringFirstUse, false); assert.equal(viewer, undefined);
       viewer = new R1RenderedUse({ baseline, inventory, graphics: report.graphics, reuse });
-      for (const [path, response] of initialCodeBodies) if (!baseline.files.some(file => file.path === path)) viewer.observe(response);
-      initialCodeBodies.clear(); return viewer;
+      viewer.includeCodeTails(initialCodeBodies.values()); return viewer;
     },
-    async viewerSnapshot(stage, modules) { await page.waitForLoadState('networkidle', { timeout: 30000 }); await Promise.all(pending); await Promise.all(viewerPending); assert.deepEqual(report.pageErrors, []); return viewer.snapshot({ stage, modules }); },
-    endViewers() { viewer = undefined; },
-    finishViewerJournal() { initialCodeBodies.clear(); viewerJournalActive = false; },
+    async viewerSnapshot(stage, modules) {
+      await page.waitForLoadState('networkidle', { timeout: 30000 }); await responsesReady(); await Promise.all(viewerPending);
+      viewer.includeCodeTails(initialCodeBodies.values()); return viewer.snapshot({ stage, modules });
+    },
+    async endViewers() { await responsesReady(); viewer?.includeCodeTails(initialCodeBodies.values()); viewer = undefined; },
+    async finishViewerJournal() { assert.equal(viewer, undefined); await responsesReady(); initialCodeBodies.clear(); viewerJournalActive = false; },
     startNavigation() {
       assert.equal(navigationStart, undefined); navigationStart = performance.now();
       firstUse.mark('entry-navigation-start', 0);
@@ -328,7 +343,7 @@ function manifestScience(saved) {
     packs: manifest.packs, models: manifest.models, scenarios: manifest.scenarios, coverage: manifest.coverage });
 }
 
-function scientificViews(result, saved, { studies, referenceSHA256, label }) {
+function scientificViews(result, saved, { studies, referenceSHA256, label, viewerSource }) {
   const identities = new Map();
   // These are immutable artifact envelope identities, independently verified
   // against the actual stored row bytes before their semantic comparison.
@@ -354,7 +369,8 @@ function scientificViews(result, saved, { studies, referenceSHA256, label }) {
     }
     if (descriptor.kind === 'routes') {
       checkpoint('route-preimage-' + label);
-      const proof = verifyReferenceRouteInput({ descriptor, saved, studies, referenceSHA256,
+      const verify = viewerSource ? verifyViewerReferenceRouteInput : verifyReferenceRouteInput;
+      const proof = verify({ descriptor, saved, studies, referenceSHA256, ...viewerSource,
         onCheckpoint(step, metadata = {}) {
           report.routePreimageChecks ??= [];
           assert.ok(report.routePreimageChecks.length < 64);
@@ -507,9 +523,9 @@ async function renderReference(page, tracked, baseline, modules, result, { warm 
   const navigationMarkers = {}, ownedHandles = new Set();
   const receipt = { kind: warm ? 'same-page-warm-viewer-reopen' : 'separate-first-actual-viewer-window', baselineSnapshotSHA256: sha256(JSON.stringify(baseline)),
     timingScope: warm ? 'second-real-viewer-instantiation-after-owned-cold-viewer-disposal; same-page-modules-and-run-data-retained; no-new-navigation-or-study'
-      : 'host-observed-real-UI-actions-after-both-original-literal-data-snapshots; navigation-elapsed-values-include-earlier-facade-and-other-entry-shell-and-study-waits; later-network-settling-excluded-from-render-markers',
+      : 'host-observed-real-UI-actions-after-original-A/B-science-and-separate-composite-C-study; navigation-elapsed-values-include-all-earlier-work; later-network-settling-excluded-from-render-markers',
     fileScope: warm ? 'verified-cold-all-renderer-file-baseline-plus-actual-post-cold-tails-and-warm-browser-responses'
-      : 'immutable-data-baseline-plus-actual-post-baseline-code-tails-and-viewer-responses; no-asset-gap-omitted',
+      : 'immutable-original-literal-data-baseline-plus-every-actual-code-tail-through-additional-composite-study-and-independent-real-crystal; no-asset-gap-omitted',
     ...(warm ? { reopenedFromOriginalNavigationMs: navigationMarkers } : { firstRenderedFromNavigationMs: navigationMarkers }),
     cacheScope: warm ? 'same-context-and-page; verified-cold-ES-modules/libraries/run-data-retained; no-new-navigation-or-study; HTTP-cache-disabled-by-routing; IndexedDB-state-retained'
       : 'first-feature-use-after-initial-data; deferred-responses-as-observed; same-context/page; HTTP-cache-disabled-by-routing',
@@ -538,6 +554,9 @@ async function renderReference(page, tracked, baseline, modules, result, { warm 
       const atoms = crystal.structure.sites.length * (crystal.repeat ?? [1, 1, 1]).reduce((n, count) => n * count, 1);
       receipt.crystalExpected = { originalSites: crystal.structure.sites.length, displayedSites: atoms }; save();
       requireCheck(atoms > 0 && atoms <= 5000, 'R1_CRYSTAL_SITE_LIMIT');
+      // This real geometry is independent of the synthetic pellet row. Clear
+      // the UI link before opening it, then restore the actual C evaluation.
+      await linked.getByRole('button', { name: 'Clear selection', exact: true }).click(); await linked.waitFor({ state: 'hidden' });
       step('crystal-ui-render');
       mark('crystal-selected'); await page.getByRole('tab', { name: 'Crystal', exact: true }).click();
       const rendered = page.locator('#output-panel [data-testid="crystal-view"][data-render-status="rendered"]');
@@ -569,6 +588,10 @@ async function renderReference(page, tracked, baseline, modules, result, { warm 
       receipt.oneCrystal = { state: 'unavailable', budget: { state: 'not-applicable', reason: 'no-rendered-crystal' } }; save();
     }
 
+    step('restore-synthetic-evaluation-selection');
+    await page.getByRole('tab', { name: 'Table', exact: true }).click();
+    await page.locator('#output-panel').getByRole('button', { name: 'Select ' + evaluationId, exact: true }).click();
+    requireCheck(await linked.getAttribute('data-evaluation-id') === evaluationId && await linked.getAttribute('data-route-id') === routeId, 'R1_VIEWER_EVALUATION_RESTORE_FAILED');
     step('routes-ui-render'); mark('routes-selected'); await page.getByRole('tab', { name: 'Routes', exact: true }).click();
     const graph = page.locator('#output-panel [data-renderer="cytoscape"]'); await graph.waitFor({ timeout: 90000 });
     if (crystalElement) {
@@ -605,9 +628,11 @@ async function renderReference(page, tracked, baseline, modules, result, { warm 
     await released('scatter', scatterCanvas); assert.equal(receipt.disposal.length, report.graphics.available ? 4 : 3); save();
     return receipt;
   } finally {
-    tracked.endViewers();
+    let boundaryFailure;
+    try { await tracked.endViewers(); } catch (error) { boundaryFailure = error; }
     for (const handle of ownedHandles) { try { await withR1Deadline(() => handle.dispose(), { code: 'VIEWER_HANDLE_CLOSE_TIMEOUT' }); } catch (error) { observation(report.cleanupFailures, safeFailure(error, 'viewer-handle-close')); } }
     save();
+    if (boundaryFailure) throw boundaryFailure;
   }
 }
 
@@ -817,7 +842,7 @@ try {
   const expectedReference = JSON.parse(readFileSync('tests/contracts/r1-reference.json', 'utf8')).scriptSha256;
   assert.equal(sha256(source), expectedReference); assert.equal(sha256(readFileSync('tests/contracts/r1-reference.ts')), expectedReference);
   assert.equal(manifest.headless.url, 'headless/index.html');
-  const packs = [], studies = [];
+  const packs = [], studies = [], realStructures = [];
   assert.equal(manifest.dataManifests.length, 2);
   for (const pack of manifest.dataManifests) {
     assert.equal(pack.enabled, true); const file = await resource(pack.url, { mime: /application\/json/i });
@@ -840,8 +865,32 @@ try {
             context: record.context, costFlow: record.costFlow });
         }
       }
+    } else if (data.content === 'real') {
+      const sources = data.sources.filter(item => item.id === 'jarvis-dft-6815699-v11'); assert.equal(sources.length, 1);
+      assert.match(sources[0].sha256, /^[a-f0-9]{64}$/); assert.equal(sources[0].license, 'CC BY 4.0');
+      const directory = pack.url.slice(0, pack.url.lastIndexOf('/') + 1);
+      for (const shard of data.shards.filter(item => item.kind === 'structures')) {
+        safePath(shard.path); const file = await resource(directory + shard.path, { limit: 4 * MiB, mime: /application\/json/i });
+        assert.equal(file.sha256, shard.sha256); assert.equal(file.body.length, shard.bytes);
+        const records = JSON.parse(file.body); assert.equal(records.length, shard.records); assert.ok(records.length > 0 && records.length <= 64);
+        for (const structure of records) {
+          assert.equal(structure.kind, 'structure'); assert.match(structure.id, /^jarvis:v11:[a-f0-9]{64}:JVASP-[1-9][0-9]*:structure$/);
+          assert.equal(structure.provenance.origin, 'first_principles'); assert.equal(structure.provenance.phaseMatch, 'unresolved');
+          assert.ok(structure.provenance.sources.some(item => item.id === sources[0].id && item.snapshotHash === sources[0].sha256));
+          assert.ok(structure.sites.length > 0 && structure.sites.length <= 64); assert.ok(realStructures.length < 64);
+          realStructures.push({ structure, structureBinding: { structureId: structure.id, sourceSnapshotSHA256: sources[0].sha256,
+            pack: { id: pack.id, version: pack.version, manifestSHA256: pack.sha256 } }, shardSHA256: shard.sha256 });
+        }
+      }
     }
   }
+  assert.ok(realStructures.length > 0 && new Set(realStructures.map(item => item.structure.id)).size === realStructures.length);
+  const viewerGeometry = realStructures.sort((a, b) => a.structure.id.localeCompare(b.structure.id))[0];
+  const viewerTail = readFileSync('tests/r1-deployed/viewer-tail.ts', 'utf8'); assert.equal(sha256(viewerTail), viewerTailSHA256);
+  const viewerSource = buildViewerReferenceSource({ referenceSource: source, tailSource: viewerTail, structureId: viewerGeometry.structure.id });
+  report.viewerGeometryBinding = { ...viewerGeometry.structureBinding, shardSHA256: viewerGeometry.shardSHA256,
+    structureSHA256: sha256(canonical(viewerGeometry.structure)), selectedFromVerifiedStructures: realStructures.length,
+    relationToSyntheticPellet: 'none; independent-source-computed-geometry-only', viewerTailSHA256, compositeSourceSHA256: sha256(viewerSource) }; save();
   assert.equal(release.moduleInventory.path, 'module-inventory.json');
   const moduleFile = await resource(release.moduleInventory.path); assert.equal(moduleFile.sha256, release.moduleInventory.sha256);
   const modules = verifyModuleInventory(JSON.parse(moduleFile.body), release);
@@ -920,25 +969,6 @@ try {
       await Promise.all([visual.waitForLoadState('networkidle'), headless.waitForLoadState('networkidle')]);
       await visualNetwork.verify(visualRequests.workers, visualRequests.resources); await headlessNetwork.verify(headlessRequests.workers, headlessRequests.resources);
     }
-    await observeGraphics(visual);
-    const coldRendered = await renderReference(visual, visualRequests, report.r1FirstUse.visualPlain, modules, a);
-    const coldComplete = coldRendered.allRenderers ?? coldRendered.availableRenderers;
-    const immutableCold = { data: sha256(canonical(report.r1FirstUse)), oneCrystal: sha256(canonical(coldRendered.oneCrystal)), completeViewerWindow: sha256(canonical(coldComplete)) };
-    checkpoint('cold-rendered-scientific-artifact-binding');
-    const beforeWarm = await exactRenderData(visualSend, a);
-    const warmRendered = await renderReference(visual, visualRequests, coldComplete, modules, a, { warm: true });
-    checkpoint('warm-rendered-scientific-artifact-binding');
-    const afterWarm = await exactRenderData(visualSend, a); sameData(afterWarm, beforeWarm, 'cold-warm-exact-underlying-artifacts');
-    if (report.graphics.available) sameData(warmRendered.crystal, coldRendered.crystal, 'cold-warm-actual-crystal-geometry');
-    else { assert.equal(coldRendered.crystal.state, 'unavailable'); assert.equal(warmRendered.crystal.state, 'unavailable'); }
-    sameData(warmRendered.graph, coldRendered.graph, 'cold-warm-actual-route-graph');
-    assert.equal(warmRendered.scatter.points, coldRendered.scatter.points);
-    assert.equal(sha256(canonical(report.r1FirstUse)), immutableCold.data);
-    assert.equal(sha256(canonical(coldRendered.oneCrystal)), immutableCold.oneCrystal); assert.equal(sha256(canonical(coldComplete)), immutableCold.completeViewerWindow);
-    report.rendererWarmBinding = { beforeWarm, afterWarm, hashIdenticalArtifacts: true, coldSnapshotsSHA256: immutableCold,
-      actualWarmRenderers: [...(report.graphics.available ? ['crystal'] : []), 'cytoscape-route', 'chartjs-cost', 'chartjs-scatter'],
-      crystalState: report.graphics.available ? 'rendered' : 'unavailable', ownedColdAndWarmDisposals: coldRendered.disposal.length + warmRendered.disposal.length,
-      additionalNavigations: 0, additionalStudiesSubmitted: 0 }; visualRequests.finishViewerJournal(); save();
     assert.equal(a.source.revision, b.source.revision); assert.equal(a.input.revision, b.input.revision);
     assert.equal(a.source.hash, b.source.hash); assert.equal(a.input.hash, b.input.hash);
     for (const result of [a, b]) {
@@ -961,10 +991,6 @@ try {
       summarySHA256: sha256(canonical(a.summary)), headlessViewCount: b.descriptors.length };
     pass('literal-published-reference-full-scientific-equivalence');
     pass('headless-durable-view-data-not-requested');
-
-    pass(report.graphics.available ? 'actual-first-crystal-graph-cost-and-scatter-rendering-with-deferred-byte-receipts'
-      : 'actual-graph-cost-and-scatter-rendering-with-observed-crystal-unavailable', { graphics: report.graphics });
-    pass('actual-warm-viewer-reopening-preserves-all-artifacts-and-disposes-owned-renderers');
 
     checkpoint('saved-manifest');
     const visualExport = await exported(visualSend, a.run.runId, 'visual'), headlessExport = await exported(headlessSend, b.run.runId, 'headless');
@@ -1031,6 +1057,56 @@ try {
     assert.deepEqual(await visualSend('getSource'), before); assert.deepEqual(await visualSend('getInputs'), beforeInput);
     assert.equal((await visualSend('getRun', { runId: a.run.runId })).state, 'succeeded');
     pass('visible-scientific-import-remains-quarantined-and-inert', { sourceSHA256: sha256(fixtureText), records: evidence.total });
+
+    checkpoint('independent-composite-viewer-study');
+    assert.equal(a.descriptors.filter(view => view.kind === 'crystal').length, 0); assert.equal(b.descriptors.filter(view => view.kind === 'crystal').length, 0);
+    const c = await execute(visualSend, viewerSource, exampleInputs, 'visual', 'deployed-r1:independent-viewer');
+    checkpoint('composite-original-scientific-rows');
+    sameData(normalizeScientificRows(c.rows), normalizeScientificRows(a.rows), 'composite-original-full-scientific-rows');
+    checkpoint('composite-original-summary-and-input');
+    sameData(c.summary, a.summary, 'composite-original-complete-summary'); assert.equal(c.input.hash, a.input.hash);
+    checkpoint('composite-independent-crystal-descriptor');
+    const realCrystals = c.descriptors.filter(view => view.kind === 'crystal'); requireCheck(realCrystals.length === 1, 'R1_COMPOSITE_CRYSTAL_DESCRIPTOR_COUNT');
+    checkpoint('composite-exact-public-structure');
+    sameData(realCrystals[0].structure, viewerGeometry.structure, 'composite-crystal-exact-public-real-record');
+    const compositeExport = await exported(visualSend, c.run.runId, 'viewer-composite');
+    const viewerSourceProof = { referenceSource: source, tailSource: viewerTail, structureBinding: viewerGeometry.structureBinding };
+    const compositeViews = scientificViews({ ...c, descriptors: c.descriptors.filter(view => view.kind !== 'crystal') }, compositeExport.saved,
+      { studies, label: 'viewer-composite', viewerSource: viewerSourceProof });
+    checkpoint('composite-original-full-views-and-route-preimage');
+    sameData(compositeViews, viewsA, 'composite-original-full-views-and-verified-route-preimage');
+    checkpoint('composite-packs-source-and-input');
+    sameData(compositeExport.saved.manifest.packs, packs, 'composite-actual-pack-bindings');
+    assert.equal(compositeExport.saved.source.hash, sha256(viewerSource)); assert.equal(compositeExport.saved.input.hash, a.input.hash);
+    report.compositeViewerBinding = { state: 'verified-source-data-and-route-preimage', sourceSHA256: c.source.hash, inputSHA256: c.input.hash,
+      sourceRevision: c.source.revision, inputRevision: c.input.revision, runId: c.run.runId,
+      originalLiteralSourceSHA256: a.source.hash, originalScientificRowsSHA256: sha256(canonical(normalizeScientificRows(a.rows))),
+      compositeScientificRowsSHA256: sha256(canonical(normalizeScientificRows(c.rows))),
+      commonViewsAndRoutePreimageSHA256: sha256(canonical(compositeViews)), realStructureSHA256: sha256(canonical(realCrystals[0].structure)),
+      emittedSHA256: compositeExport.saved.manifest.emittedHash,
+      relation: 'original synthetic science preserved; real geometry independently bound and unrelated to synthetic pellet',
+      additionalStudy: true, originalFirstExampleTimingPreserved: true }; save();
+    await observeGraphics(visual);
+    const coldRendered = await renderReference(visual, visualRequests, report.r1FirstUse.visualPlain, modules, c);
+    const coldComplete = coldRendered.allRenderers ?? coldRendered.availableRenderers;
+    const immutableCold = { data: sha256(canonical(report.r1FirstUse)), oneCrystal: sha256(canonical(coldRendered.oneCrystal ?? null)), completeViewerWindow: sha256(canonical(coldComplete)) };
+    checkpoint('cold-rendered-scientific-artifact-binding');
+    const beforeWarm = await exactRenderData(visualSend, c);
+    const warmRendered = await renderReference(visual, visualRequests, coldComplete, modules, c, { warm: true });
+    checkpoint('warm-rendered-scientific-artifact-binding');
+    const afterWarm = await exactRenderData(visualSend, c); sameData(afterWarm, beforeWarm, 'cold-warm-exact-underlying-artifacts');
+    if (report.graphics.available) sameData(warmRendered.crystal, coldRendered.crystal, 'cold-warm-actual-crystal-geometry');
+    else { assert.equal(coldRendered.crystal.state, 'unavailable'); assert.equal(warmRendered.crystal.state, 'unavailable'); }
+    sameData(warmRendered.graph, coldRendered.graph, 'cold-warm-actual-route-graph'); assert.equal(warmRendered.scatter.points, coldRendered.scatter.points);
+    assert.equal(sha256(canonical(report.r1FirstUse)), immutableCold.data);
+    assert.equal(sha256(canonical(coldRendered.oneCrystal ?? null)), immutableCold.oneCrystal); assert.equal(sha256(canonical(coldComplete)), immutableCold.completeViewerWindow);
+    report.rendererWarmBinding = { beforeWarm, afterWarm, hashIdenticalArtifacts: true, coldSnapshotsSHA256: immutableCold,
+      actualWarmRenderers: [...(report.graphics.available ? ['independent-real-crystal'] : []), 'synthetic-cytoscape-route', 'synthetic-chartjs-cost', 'synthetic-chartjs-scatter'],
+      crystalState: report.graphics.available ? 'rendered' : 'unavailable', ownedColdAndWarmDisposals: coldRendered.disposal.length + warmRendered.disposal.length,
+      additionalNavigationsDuringReopen: 0, additionalStudiesDuringReopen: 0, separateCompositeStudy: true }; await visualRequests.finishViewerJournal(); save();
+    pass(report.graphics.available ? 'actual-first-crystal-graph-cost-and-scatter-rendering-with-deferred-byte-receipts'
+      : 'actual-graph-cost-and-scatter-rendering-with-observed-crystal-unavailable', { graphics: report.graphics, compositeSourceSHA256: c.source.hash });
+    pass('actual-warm-viewer-reopening-preserves-all-artifacts-and-disposes-owned-renderers');
 
     checkpoint('stop-recovery');
     report.stop = { visual: await stopAndRecover(visualSend, visual, true, exampleInputs, source),
@@ -1115,7 +1191,7 @@ try {
     'scripts/r1-first-use.mjs', 'scripts/r1-first-use.test.mjs', 'docs/r1-first-use.md',
     'scripts/release-binding.mjs', 'scripts/publication-fetch.mjs', 'scripts/prepare-published-verification.mjs',
     'scripts/extract-publication-metadata.py', '.github/workflows/r1-browser-origin.yml', 'docs/device-verification-scope.md',
-    'tests/contracts/r1-reference.ts', 'tests/contracts/r1-reference.json']
+    'tests/contracts/r1-reference.ts', 'tests/contracts/r1-reference.json', 'tests/r1-deployed/viewer-tail.ts']
     .map(file => [file, sha256(readFileSync(file))]));
   save();
 }

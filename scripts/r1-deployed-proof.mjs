@@ -64,12 +64,47 @@ export function verifyReferenceRouteInput({ descriptor, saved, studies, referenc
   onCheckpoint('source-binding');
   assert.equal(referenceSHA256, 'b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1');
   assert.equal(saved.source.hash, referenceSHA256);
+  assert.equal(saved.manifest.coverage.catalogues.length, 1);
+  return verifyExactReferencePreimage({ descriptor, saved, studies, catalogue: saved.manifest.coverage.catalogues[0], onCheckpoint });
+}
+
+export const viewerTailSHA256 = '4a3d3e45cc19dbf0911e0c9eec426350281197107b70b0c04e8f6e19c73ba316';
+export function buildViewerReferenceSource({ referenceSource, tailSource, structureId }) {
+  assert.equal(sha256(referenceSource), 'b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1');
+  assert.equal(sha256(tailSource), viewerTailSHA256);
+  assert.match(structureId, /^jarvis:v11:[a-f0-9]{64}:JVASP-[1-9][0-9]*:structure$/);
+  const original = 'export default async function main(ctx: StudyContext): Promise<void> {';
+  assert.equal(referenceSource.split(original).length, 2); assert.equal(referenceSource.includes('originalMain'), false);
+  assert.equal(tailSource.split('__VERIFIED_REAL_STRUCTURE_ID__').length, 2);
+  return referenceSource.replace(original, 'async function originalMain(ctx: StudyContext): Promise<void> {') + '\n'
+    + tailSource.replace('__VERIFIED_REAL_STRUCTURE_ID__', JSON.stringify(structureId));
+}
+
+/** Exact bounded first-party composite, never a generic alternative source flag. */
+export function verifyViewerReferenceRouteInput({ descriptor, saved, studies, referenceSource, tailSource, structureBinding, onCheckpoint = () => {} }) {
+  onCheckpoint('composite-source-binding');
+  const source = buildViewerReferenceSource({ referenceSource, tailSource, structureId: structureBinding.structureId });
+  assert.equal(saved.source.source, source); assert.equal(saved.source.hash, sha256(source));
+  assert.match(structureBinding.sourceSnapshotSHA256, hash);
+  assert.ok(structureBinding.structureId.startsWith('jarvis:v11:' + structureBinding.sourceSnapshotSHA256 + ':'));
+  const coverage = saved.manifest.coverage;
+  assert.equal(coverage.catalogues.length, 2);
+  const synthetic = coverage.catalogues.filter(entry => entry.coverage.alias === 'tutorial-solid-state@1');
+  const real = coverage.catalogues.filter(entry => entry.coverage.alias === 'jarvis-curated@1');
+  assert.equal(synthetic.length, 1); assert.equal(real.length, 1);
+  assert.equal(real[0].manifestSHA256, structureBinding.pack.manifestSHA256);
+  assert.equal(real[0].ref.runId, saved.runId); assert.equal(real[0].ref.version, structureBinding.pack.version);
+  assert.ok(saved.manifest.packs.some(pack => canonical(pack) === canonical(structureBinding.pack)));
+  return verifyExactReferencePreimage({ descriptor, saved, studies, catalogue: synthetic[0], onCheckpoint });
+}
+
+function verifyExactReferencePreimage({ descriptor, saved, studies, catalogue, onCheckpoint }) {
   assert.equal(descriptor.kind, 'routes');
   const route = descriptor.route, graph = descriptor.graph, coverage = saved.manifest.coverage;
   onCheckpoint('coverage-counts', { studies: studies.length, catalogues: coverage.catalogues.length, scenarios: coverage.scenarios.length });
   assert.ok(Array.isArray(studies) && studies.length > 0 && studies.length <= 16);
-  assert.equal(coverage.catalogues.length, 1); assert.equal(coverage.scenarios.length, 1);
-  const catalogue = coverage.catalogues[0], scenario = coverage.scenarios[0];
+  assert.equal(coverage.scenarios.length, 1);
+  const scenario = coverage.scenarios[0];
   onCheckpoint('catalogue-scenario-binding');
   assert.equal(catalogue.coverage.alias, 'tutorial-solid-state@1');
   assert.equal(scenario.name, 'baseline');

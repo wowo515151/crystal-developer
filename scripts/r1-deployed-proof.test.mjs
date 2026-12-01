@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { pagesURL, sha256, safePath, publicPath, canonical, differenceMetadata, verifyReferenceRouteInput, normalizeScientificRows, normalizeScientificPayload,
-  verifyModuleInventory, loadedModuleProof, requireNativeR1, safeFailure, verifyPublicationReceipt } from './r1-deployed-proof.mjs';
+  verifyModuleInventory, loadedModuleProof, requireNativeR1, safeFailure, verifyPublicationReceipt,
+  buildViewerReferenceSource, verifyViewerReferenceRouteInput, viewerTailSHA256 } from './r1-deployed-proof.mjs';
 
 const digest = 'a'.repeat(64);
 const source = { repository: 'wowo515151/crystal-developer', ref: 'refs/heads/main', commit: 'b'.repeat(40), workflowRunId: '12', workflowRunAttempt: '3' };
@@ -128,6 +129,33 @@ function referenceRouteCase(suffix = 'a') {
     producerIds: ['producer:hand'], catalogHash: digest, scenarioHash: 'c'.repeat(64), inputHash: sha256(canonical(expected)) } };
   return { descriptor, saved, studies: [study], referenceSHA256, expected };
 }
+
+function viewerRouteCase() {
+  const value = referenceRouteCase('viewer'), referenceSource = readFileSync('tests/contracts/r1-reference.ts', 'utf8').replaceAll('\r\n', '\n'), tailSource = readFileSync('tests/r1-deployed/viewer-tail.ts', 'utf8').replaceAll('\r\n', '\n');
+  const structureBinding = { structureId: 'jarvis:v11:' + 'f'.repeat(64) + ':JVASP-1002:structure', sourceSnapshotSHA256: 'f'.repeat(64),
+    pack: { id: 'crystal:real:curated-v1', version: 'v1:fixture', manifestSHA256: 'e'.repeat(64) } };
+  const source = buildViewerReferenceSource({ referenceSource, tailSource, structureId: structureBinding.structureId });
+  value.saved.source = { source, hash: sha256(source) };
+  value.saved.manifest.packs = [structureBinding.pack];
+  value.saved.manifest.coverage.catalogues.push({ ref: { id: 'catalog:real', runId: value.saved.runId, version: structureBinding.pack.version, hash: '9'.repeat(64) },
+    manifestSHA256: structureBinding.pack.manifestSHA256, coverage: { alias: 'jarvis-curated@1' } });
+  return { ...value, referenceSource, tailSource, structureBinding };
+}
+
+test('independent viewer composite proves exact original/tail/structure construction before identical native preimage checks', () => {
+  const value = viewerRouteCase(); assert.equal(sha256(value.tailSource), viewerTailSHA256);
+  const proof = verifyViewerReferenceRouteInput(value); assert.deepEqual(proof.preimage, value.expected);
+  assert.equal(proof.actualHash, value.descriptor.route.inputHash);
+  assert.throws(() => verifyReferenceRouteInput(value));
+  for (const mutate of [
+    value => { value.referenceSource += '\n'; }, value => { value.tailSource += '\n// altered'; },
+    value => { value.structureBinding.structureId += '";fake()'; },
+    value => { value.saved.source.source += '\n'; value.saved.source.hash = sha256(value.saved.source.source); },
+    value => { value.saved.manifest.coverage.catalogues[1].manifestSHA256 = '0'.repeat(64); },
+    value => { value.saved.manifest.coverage.catalogues[1].ref.runId = 'run:foreign'; },
+    value => { value.saved.manifest.packs = []; }, value => { value.descriptor.route.inputHash = '0'.repeat(64); },
+  ]) { const changed = viewerRouteCase(); mutate(changed); assert.throws(() => verifyViewerReferenceRouteInput(changed)); }
+});
 
 test('run-bound route hash verifies the complete actual preimage before semantic comparison', () => {
   const a = referenceRouteCase('a'), b = referenceRouteCase('b');

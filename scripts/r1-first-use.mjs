@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { gzipSync } from 'node:zlib';
-import { sha256, safePath, publicPath, loadedModuleProof } from './r1-deployed-proof.mjs';
+import { sha256, safePath, publicPath, pagesURL, loadedModuleProof } from './r1-deployed-proof.mjs';
 
 export const r1FirstUseTargetBytes = 3 * 1024 * 1024;
 export function r1GraphicsPolicy({ browser, available }) {
@@ -17,14 +17,29 @@ export function withR1Deadline(action, { code, timeoutMs = 30000 }) {
     Promise.resolve().then(action).then(value => { clearTimeout(timer); resolve(value); }, error => { clearTimeout(timer); reject(error); });
   });
 }
-export async function resolveR1WorkerIdentity(worker, inventory) {
+export function r1WorkerURLMetadata(value) {
+  if (typeof value !== 'string') return { scheme: 'none', urlKind: 'non-string', sha256: null };
+  assert.ok(Buffer.byteLength(value) <= 100 * 1024 * 1024);
+  const sha = sha256(value); if (!value) return { scheme: 'none', urlKind: 'empty', sha256: sha };
+  const parsedScheme = /^([a-z][a-z0-9+.-]*):/i.exec(value)?.[1].toLowerCase();
+  const scheme = ['https', 'http', 'blob', 'data', 'about', 'file'].includes(parsedScheme) ? parsedScheme : parsedScheme ? 'other' : 'none';
+  let urlKind = 'relative-or-invalid';
+  if (scheme === 'data' || scheme === 'about' || scheme === 'file') urlKind = 'opaque-or-local';
+  else if (value.length <= 8192) {
+    try { const parsed = new URL(value); urlKind = parsed.origin === new URL(pagesURL).origin ? 'same-origin' : parsed.origin === 'null' ? 'opaque' : 'foreign-origin'; } catch { /* A diagnostic is not an identity proof. */ }
+  }
+  return { scheme, urlKind, sha256: sha };
+}
+export async function resolveR1WorkerIdentity(worker, inventory, observe = () => {}) {
   let url = worker.url();
+  observe({ stage: 'event-url', ...r1WorkerURLMetadata(url) });
   if (typeof url !== 'string') throw Object.assign(new Error(), { code: 'R1_WORKER_IDENTITY_INVALID' });
   const source = url ? 'worker-event-url' : 'owned-worker-location';
   if (!url) {
     try { url = await withR1Deadline(() => worker.evaluate(() => globalThis.location.href), { code: 'R1_WORKER_IDENTITY_TIMEOUT' }); }
     catch (error) { throw Object.assign(new Error(), { code: error?.code === 'R1_WORKER_IDENTITY_TIMEOUT' ? error.code : 'R1_WORKER_LOCATION_UNAVAILABLE' }); }
   }
+  if (source === 'owned-worker-location') observe({ stage: 'owned-location', ...r1WorkerURLMetadata(url) });
   let path;
   try { path = publicPath(url); } catch { throw Object.assign(new Error(), { code: 'R1_WORKER_IDENTITY_INVALID' }); }
   const file = inventory.files.find(file => file.path === path);
@@ -159,6 +174,7 @@ export class R1RenderedUse {
   #baseline;
   #inventory;
   #files = new Map();
+  #retainedCodeTails = new Map();
   #milestones = new Map();
   #reuse;
   #graphics;
@@ -200,6 +216,14 @@ export class R1RenderedUse {
     this.#files.set(path, { path, category: category(path), bytes: body.byteLength, gzipLevel9Bytes: gzipSync(body, { level: 9 }).length,
       sha256: hash, requests: 1, observedHTTPEncodings: [encoding] });
   }
+  includeCodeTails(responses) {
+    for (const response of responses) {
+      const { path } = response; safePath(path); assert.ok(codeFile(path));
+      if (this.#baseline.files.some(file => file.path === path) || this.#files.has(path) || this.#retainedCodeTails.has(path)) continue;
+      this.observe(response);
+      this.#retainedCodeTails.set(path, this.#files.get(path)); this.#files.delete(path);
+    }
+  }
   snapshot({ stage, modules }) {
     assert.ok(stage === 'one-crystal' || stage === 'all-renderers' || stage === 'available-renderers');
     assert.equal(stage === 'available-renderers', !this.#graphics.available);
@@ -209,7 +233,7 @@ export class R1RenderedUse {
     assert.equal(this.#milestones.get('viewer-window-start'), 0);
     for (let i = 0; i < required.length; i++) { assert.ok(this.#milestones.has(required[i])); if (i) assert.ok(this.#milestones.get(required[i]) >= this.#milestones.get(required[i - 1])); }
     const files = new Map(this.#baseline.files.map(file => [file.path, structuredClone(file)]));
-    for (const [path, added] of this.#files) {
+    for (const [path, added] of [...this.#retainedCodeTails, ...this.#files]) {
       const prior = files.get(path);
       if (prior) { assert.equal(prior.sha256, added.sha256); prior.requests += added.requests;
         prior.observedHTTPEncodings = [...new Set([...prior.observedHTTPEncodings, ...added.observedHTTPEncodings])]; }
@@ -226,11 +250,13 @@ export class R1RenderedUse {
       crystal: this.#graphics.available ? { state: 'required-real-render' } : { state: 'unavailable', required: false, budgetState: 'not-applicable' }, binding: this.#baseline.binding,
       baselineSnapshotSHA256: sha256(JSON.stringify(this.#baseline)), baselineScope: this.#baseline.scope,
       scope: this.#reuse === 'same-page-viewer-reopen' ? 'same-page-reopening-with-retained-verified-modules-and-run-data; no-new-navigation-or-study'
-        : stage === 'one-crystal' ? 'initial-literal-data-files-plus-actual-viewer-window-through-first-crystal'
-          : this.#graphics.available ? 'initial-literal-data-files-plus-actual-crystal-graph-cost-and-scatter-rendering' : 'initial-literal-data-files-plus-actual-graph-cost-and-scatter; observed-WebGL-unavailable',
+        : stage === 'one-crystal' ? 'original-literal-data-files-plus-additional-composite-study-and-independent-real-crystal; cumulative-actual-code-union'
+          : this.#graphics.available ? 'original-literal-data-files-plus-additional-composite-study-and-actual-independent-crystal-synthetic-graph-cost-and-scatter' : 'original-literal-data-files-plus-additional-composite-study-and-actual-graph-cost-and-scatter; observed-WebGL-unavailable',
       moduleProofScope: this.#reuse === 'same-page-viewer-reopen' ? 'verified-retained-cold-files-plus-any-actual-new-browser-responses' : 'actual-initial-and-deferred-browser-response-files',
       environment: this.#baseline.environment, milestonesMs: Object.fromEntries(this.#milestones),
       code, files: sorted, viewerWindowFiles: [...this.#files.values()].sort((a, b) => a.path.localeCompare(b.path)),
+      retainedCodeTailFiles: [...this.#retainedCodeTails.values()].sort((a, b) => a.path.localeCompare(b.path)),
+      retainedCodeTailScope: 'first-verified-response-per-path-absent-from-baseline; retained-outside-current-window-ownership; not-a-new-window-request-or-full-historical-request-count',
       deferredUniqueCode: sum(sorted.filter(file => file.category === 'code' && !this.#baseline.files.some(prior => prior.path === file.path))), moduleProof,
       budget: stage === 'one-crystal' && this.#reuse === 'initial-viewer-window' ? { targetBytes: r1FirstUseTargetBytes, desktopReferenceTargetBytes: 6 * 1024 * 1024,
         scope: 'plain-literal-tutorial-plus-one-actually-rendered-crystal; unique-JS-Worker-WASM-CSS-gzip-level9',

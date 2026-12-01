@@ -3,7 +3,7 @@ import test from 'node:test';
 import { randomBytes } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { sha256, pagesURL } from './r1-deployed-proof.mjs';
-import { R1FirstUse, assertR1FirstUseBudget, r1FirstUseTargetBytes, R1RenderedUse, assertR1RenderedUseBudget, r1GraphicsPolicy, withR1Deadline, resolveR1WorkerIdentity } from './r1-first-use.mjs';
+import { R1FirstUse, assertR1FirstUseBudget, r1FirstUseTargetBytes, R1RenderedUse, assertR1RenderedUseBudget, r1GraphicsPolicy, withR1Deadline, resolveR1WorkerIdentity, r1WorkerURLMetadata } from './r1-first-use.mjs';
 
 function fixture({ mode = 'headless', big = false, browser } = {}) {
   const bodies = new Map([
@@ -164,6 +164,45 @@ test('same-page warm reopening retains proven cold modules without inventing new
   assert.throws(() => new R1RenderedUse({ baseline: cold, inventory: value.inventory, graphics: cold.graphics }));
 });
 
+test('late cold-owned body completion survives the immutable cold boundary as a retained warm tail without a refetch', async () => {
+  const value = rendererFixture(), journal = new Map();
+  const path = 'assets/late-disposal.js', body = Buffer.from('first-party late completion fixture');
+  value.inventory.files.push({ path, bytes: body.length, sha256: sha256(body) });
+  value.modules.chunks.push({ codeSHA256: sha256(body), writtenFiles: [{ path, sha256: sha256(body) }], modules: [{ idSHA256: sha256(path), path: 'apps/web/src/late-fixture.ts', renderedBytes: 1 }] });
+  value.rendered = new R1RenderedUse({ baseline: value.baseline, inventory: value.inventory, graphics: r1GraphicsPolicy({ browser: 'chromium', available: true }) });
+  value.rendered.mark('viewer-window-start', 0); value.rendered.mark('crystal-selected', 1);
+  value.rendered.observe({ path: 'assets/crystal.js', body: value.bodies.get('assets/crystal.js'), status: 200 }); value.rendered.mark('first-crystal-rendered', 5);
+  for (const [selected, rendered, path, start] of [['routes-selected', 'first-graph-rendered', 'assets/routes.js', 6],
+    ['costs-selected', 'first-cost-chart-rendered', 'assets/chart.js', 10], ['scatter-selected', 'first-scatter-rendered', 'assets/chart.js', 14]]) {
+    value.rendered.mark(selected, start); value.rendered.observe({ path, body: value.bodies.get(path), status: 200 }); value.rendered.mark(rendered, start + 2);
+  }
+  const cold = value.rendered.snapshot({ stage: 'all-renderers', modules: value.modules }), sealed = JSON.stringify(cold);
+  // The response event belongs to cold after its snapshot; body completion is
+  // deliberately delayed until after warm construction and initial seeding.
+  let releaseBody;
+  const pending = new Promise(resolve => { releaseBody = resolve; }).then(() => {
+    const response = { path, body, status: 200 }; journal.set(path, response); value.rendered.observe(response);
+  });
+  const warm = new R1RenderedUse({ baseline: cold, inventory: value.inventory, graphics: cold.graphics, reuse: 'same-page-viewer-reopen' });
+  warm.includeCodeTails(journal.values());
+  warm.mark('viewer-window-start', 0); warm.mark('crystal-selected', 1); warm.mark('first-crystal-rendered', 5);
+  for (const [name, time] of [['routes-selected', 6], ['first-graph-rendered', 8], ['costs-selected', 10], ['first-cost-chart-rendered', 12], ['scatter-selected', 14], ['first-scatter-rendered', 16]]) warm.mark(name, time);
+  releaseBody(); await pending; // Same stable-drain/absorb boundary as the checker.
+  warm.includeCodeTails(journal.values()); warm.includeCodeTails(journal.values());
+  const receipt = warm.snapshot({ stage: 'all-renderers', modules: value.modules });
+  assert.equal(JSON.stringify(cold), sealed); assert.equal(receipt.files.filter(file => file.path === path).length, 1);
+  assert.equal(receipt.files.find(file => file.path === path).sha256, sha256(body));
+  assert.equal(receipt.code.gzipLevel9Bytes, cold.code.gzipLevel9Bytes + gzipSync(body, { level: 9 }).length);
+  assert.deepEqual(receipt.viewerWindowFiles, []); assert.equal(receipt.retainedCodeTailFiles.length, 1);
+  assert.equal(receipt.retainedCodeTailFiles[0].path, path); assert.equal(receipt.retainedCodeTailFiles[0].requests, 1);
+  assert.equal(receipt.moduleProof.chunks, cold.moduleProof.chunks + 1); assert.equal(JSON.stringify(receipt).includes('late completion fixture'), false);
+  warm.observe({ path, body, status: 200 }); // A later actual warm refetch is separate.
+  const refetched = warm.snapshot({ stage: 'all-renderers', modules: value.modules });
+  assert.equal(refetched.files.find(file => file.path === path).requests, 2); assert.equal(refetched.viewerWindowFiles.length, 1);
+  assert.equal(refetched.code.gzipLevel9Bytes, receipt.code.gzipLevel9Bytes);
+  assert.throws(() => warm.includeCodeTails([{ path: 'data.json', body, status: 200 }]));
+});
+
 test('required Chromium graphics cannot be waived, while observed nonrequired absence cannot invent crystal markers or budgets', () => {
   assert.throws(() => r1GraphicsPolicy({ browser: 'chromium', available: false }), error => error.code === 'R1_REQUIRED_WEBGL_UNAVAILABLE');
   for (const browser of ['firefox', 'webkit']) assert.deepEqual(r1GraphicsPolicy({ browser, available: false }), { browser, required: false, available: false });
@@ -222,4 +261,25 @@ test('missing, foreign and unbound worker locations fail with fixed safe codes',
   }
   await assert.rejects(resolveR1WorkerIdentity({ url: () => '', evaluate: async () => { throw new Error('PRIVATE SOURCE BODY'); } }, inventory), error =>
     error.code === 'R1_WORKER_LOCATION_UNAVAILABLE' && !String(error).includes('PRIVATE'));
+});
+
+test('worker URL diagnostics expose only fixed scheme/kind and a digest, never opaque bodies or addresses', async () => {
+  for (const [value, scheme, urlKind] of [
+    ['', 'none', 'empty'], [undefined, 'none', 'non-string'],
+    [pagesURL + 'assets/compiler.worker.js', 'https', 'same-origin'],
+    ['blob:' + pagesURL + 'private-worker-identity', 'blob', 'same-origin'],
+    ['data:text/javascript,PRIVATE_SOURCE', 'data', 'opaque-or-local'],
+    ['about:blank', 'about', 'opaque-or-local'], ['file:///PRIVATE_PATH', 'file', 'opaque-or-local'],
+    ['https://private.invalid/worker.js', 'https', 'foreign-origin'], ['PRIVATE_INVALID', 'none', 'relative-or-invalid'],
+  ]) {
+    const metadata = r1WorkerURLMetadata(value);
+    assert.deepEqual(Object.keys(metadata).sort(), ['scheme', 'sha256', 'urlKind']);
+    assert.equal(metadata.scheme, scheme); assert.equal(metadata.urlKind, urlKind);
+    assert.equal(metadata.sha256, typeof value === 'string' ? sha256(value) : null);
+    assert.equal(JSON.stringify(metadata).includes('PRIVATE'), false); assert.equal(JSON.stringify(metadata).includes('private.invalid'), false);
+  }
+  const observations = [];
+  await assert.rejects(resolveR1WorkerIdentity({ url: () => '', evaluate: async () => 'blob:' + pagesURL + 'PRIVATE_UUID' }, { files: [] }, metadata => observations.push(metadata)), error => error.code === 'R1_WORKER_IDENTITY_INVALID');
+  assert.deepEqual(observations.map(item => item.stage), ['event-url', 'owned-location']);
+  assert.equal(observations[1].scheme, 'blob'); assert.equal(JSON.stringify(observations).includes('PRIVATE_UUID'), false);
 });
