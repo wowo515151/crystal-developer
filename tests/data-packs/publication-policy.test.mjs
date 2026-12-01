@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { makeSelection, orderedCounts, reducedKey, splitRecords } from '../../data-pipeline/build-packs.mjs';
+import { syntheticTransportProvenance } from '../../data-pipeline/synthetic-study.mjs';
 const policy = JSON.parse(readFileSync(new URL('../../data-pipeline/curation-policy.json', import.meta.url), 'utf8'));
 const structure = (elements, occupancy = 1) => ({ sites: Object.entries(elements).flatMap(([element, count]) => Array.from({ length: count }, () => ({ species: [{ element, occupancy }] }))) });
 test('hand counts preserve full cell while reduced identity is only selection', () => {
@@ -14,6 +15,13 @@ test('mixed/partial occupancy cannot be reduced into a deterministic exact pack'
   assert.throws(() => orderedCounts(structure({ Si: 1 }, 0.5)));
   assert.throws(() => orderedCounts({ sites: [{ species: [{ element: 'Si', occupancy: 0.5 }, { element: 'O', occupancy: 0.5 }] }] }));
   assert.throws(() => reducedKey({})); assert.throws(() => reducedKey({ Si: 0 }));
+});
+test('hand-declared transport evidence is direct; native derivation requires actual operand identities', () => {
+  const base = { origin: 'synthetic_fixture', extraction: 'derived', phaseMatch: 'unresolved', inputIds: [] };
+  const evidence = syntheticTransportProvenance(base);
+  assert.equal(evidence.extraction, 'direct_record'); assert.equal(evidence.origin, 'synthetic_fixture');
+  assert.equal(evidence.phaseMatch, 'exact'); assert.deepEqual(evidence.inputIds, []);
+  assert.equal(base.extraction, 'derived'); assert.equal(base.phaseMatch, 'unresolved');
 });
 test('numeric source identity ordering chooses same two across input permutations', () => {
   const records = [10, 2, 1].map(value => ({ sourceRecord: 'JVASP-' + value, structure: structure({ Si: 4, O: 8 }) }));

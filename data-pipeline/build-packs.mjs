@@ -383,7 +383,10 @@ async function main() {
       'packages/data/src/pack.ts', 'packages/core/src/derive.ts', 'packages/economics/src/scenario.ts', 'packages/economics/src/evaluate.ts'].map(file => [file, sha(readFileSync(file))]));
   } catch (error) {
     report.state = 'failed'; report.error = { stage, code: 'PACK_BUILD_REJECTED',
-      ...(['DATA_CORRUPT', 'RESOURCE_LIMIT', 'VALIDATION_FAILED', 'UNSUPPORTED_CAPABILITY', 'UNSUPPORTED', 'ERR_ASSERTION'].includes(error?.code) ? { nativeCode: error.code } : {}) };
+      ...(['DATA_CORRUPT', 'RESOURCE_LIMIT', 'VALIDATION_FAILED', 'UNSUPPORTED_CAPABILITY', 'UNSUPPORTED', 'ERR_ASSERTION'].includes(error?.code) ? { nativeCode: error.code } : {}),
+      ...(['species', 'process', 'index', 'search', 'flow', 'scenario', 'cost', 'transport'].includes(error?.checkpoint) ? { checkpoint: error.checkpoint } : {}),
+      ...(['CompositionError', 'ProcessError', 'PropertyError', 'EconomicsError', 'PackError', 'AssertionError', 'Error'].includes(error?.nativeName) ? { nativeName: error.nativeName } : {}),
+      ...(typeof error?.nativeLocation === 'string' && /^packages\/(?:core|economics|planner|ranking)\/src\/[A-Za-z0-9_.-]+\.ts:[0-9]+:[0-9]+$/.test(error.nativeLocation) ? { nativeLocation: error.nativeLocation } : {}) };
     process.exitCode = 1;
   }
   report.finishedAt = new Date().toISOString(); mkdirSync('pack-publication-evidence', { recursive: true });

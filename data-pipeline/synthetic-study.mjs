@@ -2,12 +2,16 @@ import assert from 'node:assert/strict';
 
 const copy = value => JSON.parse(JSON.stringify(value));
 const known = value => ({ status: 'known', value });
+export const syntheticTransportProvenance = base => ({ ...copy(base), extraction: 'direct_record', phaseMatch: 'exact',
+  methodId: 'synthetic:hand-transport', methodVersion: '1', limitations: ['Entirely synthetic hand values; not measured or predicted alumina performance.'] });
 export const syntheticStudyInputs = Object.freeze([
   { suffix: 'a', seebeck: 200, sigma: 100000, kappa: 2, zt: '1', recovery: '0.8', processCAD: '10', expectedCAD: '35', chargedMol: '25/2' },
   { suffix: 'b', seebeck: 180, sigma: 100000, kappa: 2, zt: '0.81', recovery: '1', processCAD: '20', expectedCAD: '40', chargedMol: '10' },
 ]);
 
 export async function buildSyntheticStudy(api) {
+  let checkpoint = 'species';
+  try {
   const material = await import('../tests/material-flow/fixtures.ts');
   const planner = await import('../tests/planner/fixtures.ts');
   const economic = await import('../tests/economics/fixtures.ts');
@@ -21,12 +25,12 @@ export async function buildSyntheticStudy(api) {
   const species = copy(material.species('synthetic:alumina', { Al: '2', O: '3' }));
   species.phaseId = 'phase:synthetic:alumina';
   species.composition.formulaLabel = 'Al2O3 (synthetic nominal fixture)';
-  const provenance = { ...copy(species.composition.provenance), phaseMatch: 'exact',
-    methodId: 'synthetic:hand-transport', methodVersion: '1', limitations: ['Entirely synthetic hand values; not measured or predicted alumina performance.'] };
+  const provenance = syntheticTransportProvenance(species.composition.provenance);
   const phase = { id: species.phaseId, kind: 'phase', compositionId: species.composition.id,
     formulaLabel: 'Al2O3', label: 'Synthetic alumina identity for a fictional pellet study', structureIds: [], provenance: copy(provenance) };
   const evidence = copy(material.evidence);
   const inputStock = copy(material.stock(species, '100')); inputStock.state.grade = known('synthetic-powder');
+  checkpoint = 'process';
   const producers = syntheticStudyInputs.map(values => {
     const producer = copy(planner.producer('densify-' + values.suffix, [{ species, coefficient: '1' }], [{ species, coefficient: '1' }]));
     delete producer.reaction;
@@ -45,6 +49,7 @@ export async function buildSyntheticStudy(api) {
   const equipment = producers.map(producer => ({ classId: producer.recipe.steps[0].equipment.classId,
     capacity: copy(producer.recipe.steps[0].equipment.capacity), atmospheres: known(['synthetic']), evidence }));
   const context = { equipment: known(equipment), reactionRecords: new Map(), molarMasses: [material.molarMass(species, '0.1')] };
+  checkpoint = 'scenario';
   const baseline = economic.costScenario(); baseline.id = 'cost-scenario:synthetic:baseline'; baseline.version = '1';
   baseline.acceptedTargetIds = ['target:synthetic:pellet']; baseline.label = 'base';
   baseline.production.scaleBasis = 'Synthetic accepted dense pellet,1kg,declared massmodel0.1kg/mol';
@@ -65,6 +70,7 @@ export async function buildSyntheticStudy(api) {
       processingHistoryIds: ['recipe:densify-' + suffix], conditions: { grade: 'synthetic-reference-grade', temperatureK: 500,
         state: 'solid', transportModel: 'synthetic-fixture' }, provenance: copy(provenance) };
     api.validateSpecimen(specimen, api.validators); specimens.push(specimen);
+    checkpoint = 'transport';
     const conditions = { temperature: { value: 500, unit: 'K' }, direction: 'synthetic-isotropic-average', tensorConvention: 'scalar-isotropic',
       doping: 'synthetic-undoped', carrierType: 'synthetic-electrons', carrierConcentration: { value: 1e25, unit: '1/m3' },
       form: 'dense-polycrystalline-pellet', measurementMethod: provenance.methodId };
@@ -87,16 +93,20 @@ export async function buildSyntheticStudy(api) {
     target.spec.acceptedQuantity = known({ value: 1, unit: 'kg', basis: speciesAmountBasis(species) });
     target.spec.propertyConditions = { temperature: { value: 500, unit: 'K' } };
     let tick = 0;
+    checkpoint = 'index';
     const boundCatalogue = copy(catalogue); boundCatalogue.scope.id = 'scope:synthetic:pellet-' + suffix;
     boundCatalogue.scope.allowedProducerIds = ['densify-' + suffix];
     const producerIndex = buildProducerIndex(boundCatalogue, api.validators, api.arithmetic, context);
+    checkpoint = 'search';
     const planned = await planRoutes(producerIndex, request, { context, createArithmetic: api.arithmetic,
       digest: async text => api.digest(text), now: () => tick++, yieldControl: async () => {} });
     assert.equal(planned.outcomes[0].state, 'found'); assert.equal(planned.outcomes[0].routes.length, 1);
     const route = planned.outcomes[0].routes[0]; assert.deepEqual(route.producerIds, ['densify-' + suffix]);
+    checkpoint = 'flow';
     assert.equal(route.forward.targets[0].acceptedMass.value, '1');
     const costs = copy(baseline), costFlow = copy(route.scenario);
     assert.equal(costFlow.operations.length, 1); costFlow.operations[0].id = 'synthetic-op:densify-' + suffix;
+    checkpoint = 'cost';
     const result = await new EconomicsEngine(Decimal, Fraction, api.validators).evaluate(costs, costFlow, context);
     scenarioHashes.add(result.scenarioHash);
     assert.equal(result.costPerKgAccepted.status, 'known'); assert.equal(result.costPerKgAccepted.value, values.expectedCAD);
@@ -118,4 +128,13 @@ export async function buildSyntheticStudy(api) {
       publicCatalogueAlias: 'tutorial-solid-state@1', costScenarioAlias: 'baseline', observations,
       expectedParetoSpecimenIds: ['specimen:synthetic:pellet-a'], nativeSpecimenRanking: 'pending-CD043-profile',
       limitations: ['A35CAD/kg,ZT1 dominates B40CAD/kg,ZT0.81 under these declared synthetic contexts; native specimen ranking integration is a later gate.'] }] };
+  } catch (error) {
+    const safe = new Error('SYNTHETIC_REFERENCE_REJECTED');
+    safe.code = ['DATA_CORRUPT', 'RESOURCE_LIMIT', 'VALIDATION_FAILED', 'UNSUPPORTED_CAPABILITY', 'UNSUPPORTED', 'ERR_ASSERTION'].includes(error?.code) ? error.code : 'SYNTHETIC_REFERENCE_REJECTED';
+    safe.checkpoint = checkpoint;
+    safe.nativeName = ['CompositionError', 'ProcessError', 'PropertyError', 'EconomicsError', 'PackError', 'AssertionError'].includes(error?.name) ? error.name : 'Error';
+    const frame = String(error?.stack ?? '').match(/packages\/(?:core|economics|planner|ranking)\/src\/[A-Za-z0-9_.-]+\.ts:[0-9]+:[0-9]+/);
+    if (frame) safe.nativeLocation = frame[0];
+    throw safe;
+  }
 }
