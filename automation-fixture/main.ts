@@ -26,6 +26,9 @@ function assert(value: unknown, name: string): asserts value { checkpoint(name);
 function record(value: unknown): value is DTO.JsonRecord { return validators.validateJsonRecord(value); }
 let session: WorkbenchSession, api: InPageAutomation, remove: (() => void) | undefined;
 let referenceRun: DTO.RunRecord, referenceRequest: DTO.SubmitRunRequest;
+let researchPackageText: string | undefined;
+let researchPackageValue: DTO.JsonRecord | undefined;
+let researchPackageRunCount = 0;
 async function rejected(work: () => Promise<unknown>, code: DTO.ProtocolError['code']): Promise<void> {
   let caught: unknown;
   try { await work(); } catch (error) { caught = error; }
@@ -56,7 +59,7 @@ async function terminal(runId: string): Promise<DTO.RunRecord> {
 async function replace(text: string): Promise<DTO.SourceSnapshot> {
   return api.setSource({ expectedRevision: (await api.getSource()).revision, source: text });
 }
-async function readJson(runId: string, artifactId: string): Promise<unknown> {
+async function readJsonText(runId: string, artifactId: string): Promise<string> {
   let offset = 0, text = '';
   for (let part = 0; part < 2500; part++) {
     checkpoint('PROJECT_READ_CHUNK', { part, offset });
@@ -65,21 +68,47 @@ async function readJson(runId: string, artifactId: string): Promise<unknown> {
     assert(row?.format === 'json-text' && row.encoding === 'utf-16' && typeof row.text === 'string'
       && typeof row.nextOffset === 'number', 'JSON_CHUNK_FORMAT');
     text += row.text;
-    if (!page.truncated) return JSON.parse(text);
+    if (!page.truncated) return text;
     assert(row.nextOffset > offset, 'JSON_CHUNK_PROGRESS'); offset = row.nextOffset;
   }
   throw new Error('JSON_CHUNK_BOUND');
+}
+async function readJson(runId: string, artifactId: string): Promise<unknown> { return JSON.parse(await readJsonText(runId, artifactId)); }
+async function writePackageChunks(handle: string, text: string): Promise<DTO.WriteImportChunkResult> {
+  let latest: DTO.WriteImportChunkResult | undefined;
+  for (let offsetUTF16 = 0; offsetUTF16 < text.length; offsetUTF16 += 65_536) {
+    const part = text.slice(offsetUTF16, offsetUTF16 + 65_536);
+    latest = await api.writeImportChunk({ handle, offsetUTF16, text: part });
+    assert(latest.nextOffsetUTF16 === offsetUTF16 + part.length, 'PACKAGE_CHUNK_OFFSET');
+  }
+  assert(latest, 'PACKAGE_HAS_CHUNKS');
+  return latest;
+}
+function r1ProjectOptions(action: 'create' | 'open', id: string) {
+  return { baseURL: new URL('/crystal-developer/', location.href).href, identity: __AUTOMATION_IDENTITY__, allowLoopbackTestOrigin: true,
+    project: action === 'create' ? { action, id, title: 'Automation staging isolation fixture' } : { action, id } };
+}
+async function assertProjectNotFound(id: string): Promise<void> {
+  let opened: WorkbenchSession | undefined, error: unknown;
+  try { opened = await createWorkbenchSession({ mode: 'headless', profile: 'r1', r1: r1ProjectOptions('open', id) }); }
+  catch (caught) { error = caught; }
+  if (opened) { await opened.dispose(); assert(false, 'REJECTED_PACKAGE_WROTE_PROJECT'); }
+  assert(Boolean(error && typeof error === 'object' && 'code' in error && error.code === 'NOT_FOUND'), 'REJECTED_PACKAGE_WROTE_PROJECT');
 }
 const cases: Record<string, () => Promise<DTO.JsonRecord>> = {
   async discovery() {
     await ready();
     const capabilities = await api.getCapabilities();
-    assert(Array.isArray(capabilities.methods) && capabilities.methods.length === 15 && capabilities.r2 === 'unavailable', 'CAPABILITIES');
+    const packageMethods = ['exportResearchPackage', 'stageImport', 'writeImportChunk', 'importResearchPackage'];
+    const methods = capabilities.methods;
+    assert(Array.isArray(methods) && methods.length === 24 && capabilities.profileVersion === 'crystal-in-page-r1/1.1.0'
+      && packageMethods.every(name => methods.includes(name)) && capabilities.r2 === 'unavailable', 'CAPABILITIES');
     const docs = await api.getApiReference({ section: 'host' });
-    assert(Array.isArray(docs.methods) && docs.methods.length >= 15, 'HOST_DOCUMENTATION');
+    const documented = docs.methods;
+    assert(Array.isArray(documented) && packageMethods.every(name => documented.some(method => record(method) && method.name === name)), 'HOST_DOCUMENTATION');
     const source = await api.getSource(), input = await api.getInputs();
     assert(source.hash === await hash(source.source) && input.hash === await hash(JSON.stringify(input.inputs)), 'SNAPSHOT_HASHES');
-    return { methods: capabilities.methods.length, sourceHash: source.hash, inputHash: input.hash };
+    return { methods: methods.length, sourceHash: source.hash, inputHash: input.hash };
   },
   async sourceCas() {
     const before = await api.getSource();
@@ -274,6 +303,103 @@ const cases: Record<string, () => Promise<DTO.JsonRecord>> = {
     const direct = await api.importProject({ data: portable });
     assert(direct.executed === false && JSON.stringify(direct.runHashes) === JSON.stringify(runHashes), 'DIRECT_ORIGINAL_OBJECT_IMPORT');
     return { artifactHash: staged.hash, transferHash: envelope.sha256, importedInert: true, retainedRuns: portable.runs.length };
+  },
+  async researchPackageExport() {
+    checkpoint('RESEARCH_PACKAGE_EXPORT');
+    const activeSource = await api.getSource(), activeInput = await api.getInputs(), activeRunId = session.snapshot.runId;
+    const staged = await api.exportResearchPackage({});
+    assert(staged.status === 'complete' && staged.bytes <= limits.stagedExportBytes, 'RESEARCH_PACKAGE_ARTIFACT_BOUNDED');
+    const text = await readJsonText(staged.runId, staged.id), value: unknown = JSON.parse(text);
+    assert(record(value) && value.format === 'crystal-research-package' && value.packageVersion === 1
+      && record(value.integrity) && typeof value.integrity.sha256 === 'string' && /^[a-f0-9]{64}$/.test(value.integrity.sha256), 'RESEARCH_PACKAGE_SHAPE');
+    const transferBytes = new TextEncoder().encode(text).length, transferHash = await hash(text);
+    assert(transferBytes <= 2 * 1024 * 1024 && transferBytes === staged.bytes && staged.hash === transferHash, 'RESEARCH_PACKAGE_TRANSFER_BOUNDS');
+    const entries = value.entries;
+    assert(Array.isArray(entries) && entries.length > 0 && entries.some(item => record(item) && item.id === 'entry:native-project'
+      && item.availability === 'included' && typeof item.data === 'string'), 'RESEARCH_PACKAGE_NATIVE_PROJECT_INCLUDED');
+    const nativeEntry = entries.find(item => record(item) && item.id === 'entry:native-project');
+    assert(record(nativeEntry) && typeof nativeEntry.data === 'string', 'NATIVE_PROJECT_TEXT');
+    const native: unknown = JSON.parse(nativeEntry.data);
+    assert(record(native) && Array.isArray(native.runs) && Array.isArray(native.revisions)
+      && native.runs.length >= 3 && native.revisions.length >= 1, 'RESEARCH_PACKAGE_NATIVE_HISTORY');
+    assert(value.completeness === undefined || record(value.completeness), 'RESEARCH_PACKAGE_COMPLETENESS_SHAPE');
+    assert(record(value.completeness) && value.completeness.state !== 'complete'
+      && record(value.replayCompatibility) && value.replayCompatibility.state !== 'declared-compatible', 'RESEARCH_PACKAGE_NOT_QUALIFIED');
+    assert((await api.getSource()).hash === activeSource.hash && (await api.getInputs()).hash === activeInput.hash
+      && session.snapshot.runId === activeRunId, 'PACKAGE_EXPORT_DID_NOT_CHANGE_ACTIVE_SESSION');
+    researchPackageText = text; researchPackageValue = value; researchPackageRunCount = native.runs.length;
+    return { artifactHash: staged.hash, transferHash, transferBytes, packageEntries: entries.length,
+      retainedRuns: native.runs.length, packageExported: true };
+  },
+  async researchPackageImport() {
+    assert(researchPackageText && researchPackageValue, 'RESEARCH_PACKAGE_EXPORT_PRECEDES_IMPORT');
+    const packageEntries = researchPackageValue.entries;
+    assert(Array.isArray(packageEntries), 'RESEARCH_PACKAGE_ENTRIES');
+    const beforeSource = await api.getSource(), beforeInput = await api.getInputs(), beforeRun = session.snapshot.runId;
+    const transferHash = await hash(researchPackageText), transferBytes = new TextEncoder().encode(researchPackageText).length;
+    const newProjectId = 'project:research-import:' + mode + ':' + crypto.randomUUID();
+    const staged = await api.stageImport({ format: 'crystal-research-package', version: 1, bytes: transferBytes, sha256: transferHash });
+    assert(staged.nextOffsetUTF16 === 0 && staged.receivedBytes === 0 && staged.maxChunkUTF16 === 65_536, 'RESEARCH_IMPORT_STAGE_START');
+    let isolated: WorkbenchSession | undefined;
+    try {
+      isolated = await createWorkbenchSession({ mode: 'headless', profile: 'r1', r1: r1ProjectOptions('create', 'project:import-isolation:' + crypto.randomUUID()) });
+      const isolatedApi = createAutomation(isolated);
+      await rejected(() => isolatedApi.writeImportChunk({ handle: staged.handle, offsetUTF16: 0, text: researchPackageText!.slice(0, 1) }), 'HANDLE_INVALID');
+    } finally { await isolated?.dispose(); }
+    const completed = await writePackageChunks(staged.handle, researchPackageText);
+    assert(completed.receivedBytes === transferBytes && completed.complete === true, 'RESEARCH_IMPORT_STAGE_COMPLETE');
+    const imported = await api.importResearchPackage({ handle: staged.handle, newProjectId });
+    assert(imported.projectId === newProjectId && imported.imported === true && imported.executed === false
+      && imported.activeProjectUnchanged === true && imported.replayPerformed === false
+      && imported.scientificQualification === 'not-assessed', 'RESEARCH_IMPORT_INERT_RESULT');
+    assert(imported.transferSHA256 === transferHash && imported.transferBytes === transferBytes
+      && imported.missingDependencyCount > 0 && imported.replayBlockers.length > 0, 'RESEARCH_IMPORT_BLOCKERS_AND_IDENTITY');
+    assert((await api.getSource()).hash === beforeSource.hash && (await api.getInputs()).hash === beforeInput.hash
+      && session.snapshot.runId === beforeRun, 'RESEARCH_IMPORT_LEFT_ACTIVE_SESSION_UNCHANGED');
+    assert(typeof imported.unsaved === 'boolean' && (imported.warning === null || typeof imported.warning === 'string'), 'RESEARCH_IMPORT_STORAGE_STATUS');
+    let nativeHistoryVerified = false;
+    if (!imported.unsaved) {
+      let reopened: WorkbenchSession | undefined;
+      try {
+        reopened = await createWorkbenchSession({ mode: 'headless', profile: 'r1', r1: r1ProjectOptions('open', newProjectId) });
+        assert(reopened.snapshot.project?.id === newProjectId, 'IMPORTED_PROJECT_REOPENED');
+        const restored: unknown = JSON.parse(await reopened.exportProject());
+        const entry = packageEntries.find(item => record(item) && item.id === 'entry:native-project');
+        assert(record(entry) && typeof entry.data === 'string', 'IMPORTED_NATIVE_SOURCE_TEXT');
+        const original: unknown = JSON.parse(entry.data);
+        assert(record(restored) && record(original), 'IMPORTED_NATIVE_HISTORY_SHAPE');
+        const restoredRuns = restored.runs, originalRuns = original.runs,
+          restoredRevisions = restored.revisions, originalRevisions = original.revisions;
+        assert(Array.isArray(restoredRuns) && Array.isArray(originalRuns) && Array.isArray(restoredRevisions) && Array.isArray(originalRevisions), 'IMPORTED_NATIVE_HISTORY_SHAPE');
+        assert(JSON.stringify(restoredRuns.map(row => record(row) ? row.hash : null)) === JSON.stringify(originalRuns.map(row => record(row) ? row.hash : null))
+          && JSON.stringify(restoredRevisions.map(row => record(row) ? row.hash : null)) === JSON.stringify(originalRevisions.map(row => record(row) ? row.hash : null)),
+        'IMPORTED_NATIVE_HISTORY_HASHES');
+        nativeHistoryVerified = true;
+      } finally { await reopened?.dispose(); }
+    }
+    return { importedInert: true, nativeHistoryVerified, retainedRuns: researchPackageRunCount,
+      transferHash: imported.transferSHA256, transferBytes: imported.transferBytes,
+      packageBlockers: imported.replayBlockers.length, missingDependencies: imported.missingDependencyCount };
+  },
+  async researchPackageRejects() {
+    assert(researchPackageText, 'RESEARCH_PACKAGE_EXPORT_PRECEDES_REJECTIONS');
+    const beforeSource = await api.getSource(), beforeInput = await api.getInputs(), beforeRun = session.snapshot.runId;
+    const expectedBytes = new TextEncoder().encode(researchPackageText).length;
+    const invalidHashId = 'project:rejected-hash:' + mode + ':' + crypto.randomUUID();
+    const wrongHash = await api.stageImport({ format: 'crystal-research-package', version: 1, bytes: expectedBytes, sha256: '0'.repeat(64) });
+    await writePackageChunks(wrongHash.handle, researchPackageText);
+    await rejected(() => api.importResearchPackage({ handle: wrongHash.handle, newProjectId: invalidHashId }), 'VALIDATION_FAILED');
+    await assertProjectNotFound(invalidHashId);
+    const invalidJSON = 'not a research package';
+    const invalidJSONId = 'project:rejected-json:' + mode + ':' + crypto.randomUUID();
+    const malformed = await api.stageImport({ format: 'crystal-research-package', version: 1,
+      bytes: new TextEncoder().encode(invalidJSON).length, sha256: await hash(invalidJSON) });
+    await writePackageChunks(malformed.handle, invalidJSON);
+    await rejected(() => api.importResearchPackage({ handle: malformed.handle, newProjectId: invalidJSONId }), 'VALIDATION_FAILED');
+    await assertProjectNotFound(invalidJSONId);
+    assert((await api.getSource()).hash === beforeSource.hash && (await api.getInputs()).hash === beforeInput.hash
+      && session.snapshot.runId === beforeRun, 'REJECTED_PACKAGES_PRESERVE_ACTIVE_SESSION');
+    return { packageRejected: true, activeProjectUnchanged: true };
   },
   async retentionCapacity() {
     const ledger = new AutomationLedger();

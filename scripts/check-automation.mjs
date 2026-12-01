@@ -10,6 +10,8 @@ const files = [
   'apps/headless/src/automation-profile.mjs', 'apps/headless/src/automation-profile.d.mts',
   'apps/headless/src/workbench-automation.ts', 'apps/headless/src/workbench-session.ts',
   'apps/headless/src/r1-workbench.ts', 'apps/headless/src/project-session.ts',
+  'apps/headless/src/project-research-package.ts', 'apps/headless/src/research-import-staging.ts',
+  'packages/projects/src/research-package.ts',
   'automation-fixture/main.ts', 'automation-fixture/index.html', 'automation-fixture/vite.config.mjs',
   'tests/runtime/build-assets.d.ts', 'tests/contracts/r1-reference.ts',
   'scripts/check-automation.mjs', 'docs/automation.md', '.github/workflows/automation.yml',
@@ -23,6 +25,8 @@ const report = { schema: 1, task: 'CD-047-shared-in-page-automation', state: 'ru
     'Same-page API and UI share the actual session/controller/compiler/Worker/project services.',
     'Source/emitted programs, maps, projects, artifact bodies, exception messages and stacks remain inside the hosted browser process/storage.',
     'Run/key retention is session-scoped and finite; durable project artifacts have separate native storage behavior.',
+    'Browser provisioning checks browser binaries only; this caller does not install or verify OS-library presence.',
+    'When a package import reports unsaved memory durability, cross-session native-history reopening is reported as unverified.',
   ],
 };
 const save = () => {
@@ -33,13 +37,15 @@ const save = () => {
 };
 function observation(value) {
   const projected = {};
-  for (const key of ['methods', 'sourceRevision', 'inputRevision', 'artifacts', 'rows', 'retained', 'latestSequence', 'retainedRuns']) {
+  for (const key of ['methods', 'sourceRevision', 'inputRevision', 'artifacts', 'rows', 'retained', 'latestSequence', 'retainedRuns',
+    'transferBytes', 'packageEntries', 'packageBlockers', 'missingDependencies']) {
     if (value[key] !== undefined) {
       assert.ok(Number.isSafeInteger(value[key]) && value[key] >= 0);
       projected[key] = value[key];
     }
   }
-  for (const key of ['accepted', 'executed', 'errorProjection', 'r2Unavailable', 'gap', 'cancelled', 'recovered', 'importedInert', 'noEviction', 'sharedController']) {
+  for (const key of ['accepted', 'executed', 'errorProjection', 'r2Unavailable', 'gap', 'cancelled', 'recovered', 'importedInert',
+    'packageExported', 'nativeHistoryVerified', 'packageRejected', 'activeProjectUnchanged', 'noEviction', 'sharedController']) {
     if (value[key] !== undefined) { assert.equal(typeof value[key], 'boolean'); projected[key] = value[key]; }
   }
   for (const key of ['sourceHash', 'inputHash', 'artifactHash', 'transferHash']) {
@@ -50,6 +56,9 @@ function observation(value) {
 try {
   report.phase = 'guards';
   assertHostedEnvironment(); assertNoRootExtensions(process.cwd()); save();
+  report.sourceHashes = Object.fromEntries(files.map(file => [file, createHash('sha256').update(readFileSync(file)).digest('hex')]));
+  report.dependencyHashes = Object.fromEntries(['package.json', 'package-lock.json', 'packages/contracts/generated/manifest.json']
+    .map(file => [file, createHash('sha256').update(readFileSync(file)).digest('hex')])); save();
   const { default: ts } = await import('typescript');
   assert.equal(ts.version, '5.9.3'); report.phase = 'strict';
   const common = { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext,
@@ -73,7 +82,7 @@ try {
   save(); assert.deepEqual(report.typeDiagnostics, []);
   report.phase = 'actual-browser-automation';
   await withHostedBrowser({ configFile: 'automation-fixture/vite.config.mjs', dist: '.automation-dist', port: 4192,
-    report, save, metadataOnlyErrors: true }, async ({ context, url }) => {
+    report, save, metadataOnlyErrors: true, installOSDependencies: false, browserLaunchFailureHints: true }, async ({ context, url }) => {
     for (const mode of ['headless', 'standalone', 'monaco']) {
       const page = await context.newPage();
       let failure;
@@ -82,7 +91,8 @@ try {
         await page.waitForFunction(() => Boolean(window.automationProbe));
         const names = mode === 'headless' ? ['discovery', 'sourceCas', 'inputCas', 'exactValidation', 'duplicateReference',
           'preservedArtifactsAndErrors', 'eventCursor', 'cancelAndRecover', 'rejectedPreparationRecovery',
-          'projectExportImport', 'retentionCapacity'] : ['sharedUIPath', 'selectedAdapterValidationAndApiModes'];
+          'projectExportImport', 'researchPackageExport', 'researchPackageImport', 'researchPackageRejects', 'retentionCapacity']
+          : ['sharedUIPath', 'selectedAdapterValidationAndApiModes'];
         for (const name of names) {
           report.currentCase = mode + ':' + name; save();
           const value = await page.evaluate(name => window.automationProbe.run(name), name);
@@ -106,7 +116,6 @@ try {
       assert.equal(report.cleanupFailure, undefined);
     }
   });
-  report.sourceHashes = Object.fromEntries(files.map(file => [file, createHash('sha256').update(readFileSync(file)).digest('hex')]));
   report.caseCount = report.checks.length; report.state = 'succeeded';
 } catch (error) {
   report.state = 'failed'; report.failure = browserErrorMetadata(error); process.exitCode = 1;

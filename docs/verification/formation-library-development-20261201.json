@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "state": "owner-verification",
+  "state": "owner-verified-metadata-not-qualified",
   "observedAt": "2026-12-01T22:50:57Z",
   "scope": "hosted development benchmark metadata; no model payload",
   "collector": {
@@ -90,10 +90,23 @@
       "calibrationAvailability": true,
       "finiteCalibrationRank": true
     },
-    "failedCriteria": ["baselineImprovement", "rankingAccuracy"],
+    "failedCriteria": [
+      "baselineImprovement",
+      "rankingAccuracy"
+    ],
     "depthEightCandidates": [
-      {"nEstimators": 64, "maxDepth": 8, "state": "fit-or-selection-failed", "code": "MODEL_JSON_BOUND"},
-      {"nEstimators": 128, "maxDepth": 8, "state": "fit-or-selection-failed", "code": "MODEL_JSON_BOUND"}
+      {
+        "nEstimators": 64,
+        "maxDepth": 8,
+        "state": "fit-or-selection-failed",
+        "code": "MODEL_JSON_BOUND"
+      },
+      {
+        "nEstimators": 128,
+        "maxDepth": 8,
+        "state": "fit-or-selection-failed",
+        "code": "MODEL_JSON_BOUND"
+      }
     ],
     "preservedPriorFailures": {
       "formation": "failed-no-retry-retune-or-relabel",
@@ -105,5 +118,6 @@
     "A successful workflow run indicates completion of a development benchmark only; evaluation did not meet baseline-improvement and ranking-accuracy checks.",
     "No threshold changes, retry, retuning, relabeling, model adoption, native admission, or scientific admission is recorded.",
     "Depth-eight candidates failed with MODEL_JSON_BOUND. No model body, source data, or fitted coefficients are included in this receipt."
-  ]
+  ],
+  "ownerReviewedAt": "2026-12-01T22:57:08.797878+00:00"
 }
