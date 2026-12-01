@@ -1,6 +1,6 @@
 import * as monaco from 'monaco-editor/editor/editor.api';
 import 'monaco-editor/languages/definitions/typescript/register';
-import { getTypeScriptWorker, typescriptDefaults, typescriptVersion } from 'monaco-editor/languages/features/typescript/register';
+import { getTypeScriptWorker, typescriptDefaults, typescriptVersion, type CompilerOptions as MonacoWorkerOptions } from 'monaco-editor/languages/features/typescript/register';
 import TypeScriptWorker from 'monaco-editor/languages/features/typescript/ts.worker?worker';
 import EditorWorker from 'monaco-editor/editor/editor.worker?worker';
 import policyWorkerUrl from './monaco-policy-extension.ts?worker&url';
@@ -131,7 +131,11 @@ export async function createMonacoCompilerService(options: MonacoCompilerOptions
   try {
     global.MonacoEnvironment = environment;
     typescriptDefaults.setWorkerOptions({ customWorkerPath: new URL(policyWorkerUrl, location.href).href });
-    typescriptDefaults.setCompilerOptions({ ...researchCompilerSettings, lib: ['lib.es2022.d.ts'], types: [], typeRoots: [], allowNonTsExtensions: true });
+    // Monaco declares its own target enum. The actual selected parser verifies
+    // ES2022=9 at startup; the browser corpus checks that target's semantics.
+    typescriptDefaults.setCompilerOptions({ ...researchCompilerSettings,
+      target: researchCompilerSettings.target as MonacoWorkerOptions['target'],
+      lib: ['lib.es2022.d.ts'], types: [], typeRoots: [], allowNonTsExtensions: true });
     typescriptDefaults.setDiagnosticsOptions({ noSemanticValidation: false, noSyntaxValidation: false });
     typescriptDefaults.setEagerModelSync(false);
     // Never mirror an unchecked editor model into the frozen compilation program.

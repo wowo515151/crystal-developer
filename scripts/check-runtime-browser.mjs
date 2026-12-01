@@ -60,7 +60,7 @@ try {
   const { default: ts } = await import('typescript');
   const program = ts.createProgram(['runtime-fixture/main.ts', 'packages/runner/src/runtime-client.ts'], {
     target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler,
-    strict: true, noEmit: true, skipLibCheck: false, lib: ['lib.es2022.d.ts', 'lib.dom.d.ts'], types: ['vite/client'], allowImportingTsExtensions: true });
+    strict: true, noEmit: true, skipLibCheck: false, lib: ['lib.es2022.d.ts', 'lib.esnext.disposable.d.ts', 'lib.dom.d.ts'], types: ['vite/client'], allowImportingTsExtensions: true });
   report.typeDiagnostics = ts.getPreEmitDiagnostics(program).map(value => ({ code: value.code, file: value.file?.fileName,
     message: ts.flattenDiagnosticMessageText(value.messageText, '\n') }));
   save(); assert.deepEqual(report.typeDiagnostics, [], 'runtime browser implementation types');

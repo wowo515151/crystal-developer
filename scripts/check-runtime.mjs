@@ -16,8 +16,8 @@ export async function runRuntimeChecks(onFixture = () => {}) {
     moduleResolution: ts.ModuleResolutionKind.Bundler, strict: true, noEmit: true, skipLibCheck: false,
     allowImportingTsExtensions: true, resolveJsonModule: true, allowSyntheticDefaultImports: true, types: [] };
   const typeChecks = [
-    { name: 'core-client', files: ['packages/runner/src/types.ts','packages/runner/src/runtime-core.ts','packages/runner/src/runtime-client.ts','tests/runtime/runtime-core.test.ts'], lib: ['lib.es2022.d.ts','lib.dom.d.ts'] },
-    { name: 'worker', files: ['packages/runner/src/runtime.worker.ts','tests/runtime/build-assets.d.ts'], lib: ['lib.es2022.d.ts','lib.webworker.d.ts'] }
+    { name: 'core-client', files: ['packages/runner/src/types.ts','packages/runner/src/runtime-core.ts','packages/runner/src/runtime-client.ts','tests/runtime/runtime-core.test.ts'], lib: ['lib.es2022.d.ts','lib.esnext.disposable.d.ts','lib.dom.d.ts'] },
+    { name: 'worker', files: ['packages/runner/src/runtime.worker.ts','tests/runtime/build-assets.d.ts'], lib: ['lib.es2022.d.ts','lib.esnext.disposable.d.ts','lib.webworker.d.ts'] }
   ];
   for (const check of typeChecks) {
     const program = ts.createProgram(check.files.map(file => path.resolve(file)), { ...common, lib: check.lib });
