@@ -6,6 +6,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { assertHostedEnvironment } from './acquisition.mjs';
 import { assertNoRootExtensions } from './bootstrap-policy.mjs';
+import { browserErrorMetadata } from './hosted-browser.mjs';
 
 const out = 'generated-contract-evidence';
 const mode = process.env.GENERATION_MODE ?? 'check';
@@ -86,11 +87,16 @@ export default async function main(ctx: StudyContext): Promise<void> {
   const program = ts.createProgram([fixture, path.resolve(first, 'packages/sdk/generated/crystal.d.ts'),
     path.resolve(first, 'packages/contracts/generated/dtos.d.ts'), path.resolve(first, 'packages/contracts/generated/validators.d.mts'),
     path.resolve('packages/contracts/src/json.ts')], options);
-  const diagnostics = ts.getPreEmitDiagnostics(program).map(value => ({ code: value.code,
-    file: value.file ? path.relative(process.cwd(), value.file.fileName) : null,
-    start: value.start, message: ts.flattenDiagnosticMessageText(value.messageText, '\n') }));
-  report.typeDiagnostics = diagnostics; save();
-  assert.deepEqual(diagnostics, [], 'strict semantic DTO/SDK/wire-guard check failed');
+  const diagnostics = ts.getPreEmitDiagnostics(program);
+  report.typeDiagnosticCount = diagnostics.length;
+  report.typeDiagnosticsTruncated = diagnostics.length > 128;
+  report.typeDiagnostics = diagnostics.slice(0, 128).map(value => {
+    const relative = value.file ? path.relative(process.cwd(), value.file.fileName).replaceAll('\\', '/') : undefined;
+    const file = relative && !relative.startsWith('/') && relative.split('/').every(part => /^[A-Za-z0-9_@.+-]+$/.test(part) && part !== '.' && part !== '..') ? relative : undefined;
+    const position = value.file && value.start !== undefined ? value.file.getLineAndCharacterOfPosition(value.start) : undefined;
+    return { code: value.code, ...(file ? { file } : {}), ...(position ? { line: position.line + 1, column: position.character + 1 } : {}) };
+  }); save();
+  assert.equal(diagnostics.length, 0, 'strict semantic DTO/SDK/wire-guard check failed');
   report.checks.push('strict semantic SDK positive and negative fixtures; no DOM or Node declarations');
 
   const validatorFile = path.resolve(first, 'packages/contracts/generated/validators.mjs');
@@ -147,7 +153,6 @@ export default async function main(ctx: StudyContext): Promise<void> {
   writeFileSync(path.join(out, 'manifest.json'), readFileSync(path.join(first, 'packages/contracts/generated/manifest.json')));
   report.state = 'succeeded'; report.finishedAt = new Date().toISOString(); save();
 } catch (error) {
-  report.state = 'failed'; report.failure = { message: error.message, stack: error.stack,
-    stdout: String(error.stdout ?? '').slice(0, 16384), stderr: String(error.stderr ?? '').slice(0, 16384) }; save();
+  report.state = 'failed'; report.failure = { completedChecks: report.checks.length, ...browserErrorMetadata(error) }; save();
   console.error(error); process.exitCode = 1;
 }
