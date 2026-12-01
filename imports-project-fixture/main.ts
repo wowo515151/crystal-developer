@@ -147,7 +147,7 @@ const probe = {
     const stale = clone(queued.document); stale.authoredRecords = [];
     const appendAgain = queued.appendAuthoredRecords(queued.state.project.revision, [{ recordType: 'native-queue-fixture', ordinal: 2 }]), capture = queued.capture('run:native-evidence-queue', stale);
     await Promise.all([appendAgain, capture]); await queued.discardCapture('run:native-evidence-queue');
-    assert(queued.document.authoredRecords.length === 2 && queued.document.source.hash === nextSource.hash && queued.state.project.runs.length === 0, 'QUEUED_CAPTURE_PRESERVES_EVIDENCE_AND_SCIENCE');
+    assert(Number(queued.document.authoredRecords.length) === 2 && queued.document.source.hash === nextSource.hash && queued.state.project.runs.length === 0, 'QUEUED_CAPTURE_PRESERVES_EVIDENCE_AND_SCIENCE');
     const result = { records: queued.document.authoredRecords.length, sourceHash: queued.document.source.hash, inputHash: queued.document.input.hash, revision: queued.state.project.revision, executedRuns: 0 }; await close(); return result;
   },
   close,
