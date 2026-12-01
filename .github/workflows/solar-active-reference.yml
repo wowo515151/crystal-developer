@@ -1,0 +1,53 @@
+name: LASP AM0 active reference data proposal
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: lasp-am0-active-reference
+  cancel-in-progress: false
+jobs:
+  proposal:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Synthetic source and active conversion guards
+        run: |
+          /usr/bin/python3 -I -B -m unittest discover -s tests/solar -p test_lasp_csv.py
+          /usr/bin/python3 -I -B -m unittest discover -s tests/solar -p test_lasp_active.py
+      - name: Guard and install reviewed hosted tools
+        run: |
+          node scripts/workflow-readiness.mjs preinstall
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Reacquire exact reviewed CSV and propose data only
+        run: /usr/bin/python3 -I -B solar-pipeline/convert-lasp-active.py
+      - name: Strict native authority and actual proposal boundary
+        run: node scripts/check-solar-illumination.mjs
+      - name: Retain explicit data proposal and metadata only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: solar-active-reference-evidence
+          path: |
+            solar-active-reference-evidence/report.json
+            solar-active-reference-evidence/bundle.json
+            solar-illumination-evidence/report.json
+          if-no-files-found: error
+          retention-days: 30
