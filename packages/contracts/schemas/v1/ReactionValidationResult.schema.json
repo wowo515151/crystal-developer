@@ -1,0 +1,74 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:ReactionValidationResult",
+  "title": "ReactionValidationResult",
+  "type": "object",
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": [
+        "nominal-exact",
+        "not-conserved",
+        "indeterminate",
+        "invalid",
+        "unsupported"
+      ]
+    },
+    "record": {
+      "$ref": "urn:crystal:v1:ReactionRecord"
+    },
+    "conservation": {
+      "type": "object",
+      "properties": {
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "minItems": 0,
+          "maxItems": 119
+        },
+        "residuals": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:crystal:v1:CanonicalRational"
+          },
+          "minItems": 0,
+          "maxItems": 119
+        },
+        "chargeKnown": {
+          "type": "boolean"
+        },
+        "basisExact": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "rows",
+        "residuals",
+        "chargeKnown",
+        "basisExact"
+      ],
+      "additionalProperties": false
+    },
+    "inputHash": {
+      "$ref": "urn:crystal:v1:Hash"
+    },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:crystal:v1:Diagnostic"
+      },
+      "minItems": 0,
+      "maxItems": 256
+    }
+  },
+  "required": [
+    "status",
+    "inputHash",
+    "diagnostics"
+  ],
+  "additionalProperties": false
+}

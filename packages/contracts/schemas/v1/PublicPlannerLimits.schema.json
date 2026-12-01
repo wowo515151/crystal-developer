@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:PublicPlannerLimits",
+  "title": "PublicPlannerLimits",
+  "type": "object",
+  "properties": {
+    "maxSteps": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 32
+    },
+    "maxStates": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10000
+    },
+    "maxRoutesPerTarget": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16
+    }
+  },
+  "required": [
+    "maxSteps",
+    "maxStates",
+    "maxRoutesPerTarget"
+  ],
+  "additionalProperties": false,
+  "description": "Requested public ceilings. Runtime independently applies effective native ceilings (currently maxStates2000), reports clamp diagnostics and never claims a global optimum."
+}

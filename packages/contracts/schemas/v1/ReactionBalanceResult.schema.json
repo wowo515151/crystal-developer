@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:ReactionBalanceResult",
+  "title": "ReactionBalanceResult",
+  "type": "object",
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": [
+        "balanced",
+        "ambiguous",
+        "sign-incompatible",
+        "unsupported",
+        "invalid"
+      ]
+    },
+    "record": {
+      "$ref": "urn:crystal:v1:ReactionRecord"
+    },
+    "validation": {
+      "$ref": "urn:crystal:v1:ReactionValidationResult"
+    },
+    "inputHash": {
+      "$ref": "urn:crystal:v1:Hash"
+    },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:crystal:v1:Diagnostic"
+      },
+      "minItems": 0,
+      "maxItems": 256
+    }
+  },
+  "required": [
+    "status",
+    "inputHash",
+    "diagnostics"
+  ],
+  "additionalProperties": false
+}

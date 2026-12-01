@@ -5,10 +5,10 @@
   "type": "object",
   "properties": {
     "routes": {
-      "$ref": "urn:crystal:v1:CollectionRef"
+      "$ref": "urn:crystal:v1:RouteCollectionRef"
     },
     "targets": {
-      "$ref": "urn:crystal:v1:CollectionRef"
+      "$ref": "urn:crystal:v1:TargetRouteOutcomeCollectionRef"
     },
     "completion": {
       "type": "string",

@@ -1,0 +1,58 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:ReactionTerm",
+  "title": "ReactionTerm",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "material"
+        },
+        "species": {
+          "$ref": "urn:crystal:v1:SpeciesRecord"
+        },
+        "coefficient": {
+          "$ref": "urn:crystal:v1:CanonicalRational"
+        },
+        "supply": {
+          "$ref": "urn:crystal:v1:ReactionSupply"
+        }
+      },
+      "required": [
+        "kind",
+        "species",
+        "coefficient"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "electron"
+        },
+        "speciesId": {
+          "$ref": "urn:crystal:v1:Identifier"
+        },
+        "charge": {
+          "const": "-1"
+        },
+        "coefficient": {
+          "$ref": "urn:crystal:v1:CanonicalRational"
+        },
+        "supply": {
+          "$ref": "urn:crystal:v1:ReactionSupply"
+        }
+      },
+      "required": [
+        "kind",
+        "speciesId",
+        "charge",
+        "coefficient",
+        "supply"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

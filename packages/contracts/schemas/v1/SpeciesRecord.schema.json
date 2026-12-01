@@ -1,0 +1,120 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:SpeciesRecord",
+  "title": "SpeciesRecord",
+  "type": "object",
+  "properties": {
+    "speciesId": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "composition": {
+      "$ref": "urn:crystal:v1:Composition"
+    },
+    "state": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "known"
+            },
+            "value": {
+              "type": "string",
+              "enum": [
+                "solid",
+                "liquid",
+                "gas",
+                "aqueous",
+                "solution",
+                "other"
+              ]
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "unknown"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            }
+          },
+          "required": [
+            "status",
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "charge": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "known"
+            },
+            "value": {
+              "type": "string",
+              "maxLength": 41,
+              "pattern": "^(?:0|-?[1-9][0-9]{0,39})$"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "unknown"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            }
+          },
+          "required": [
+            "status",
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "phaseId": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "material",
+        "gas",
+        "liquid",
+        "solution",
+        "reservoir"
+      ]
+    }
+  },
+  "required": [
+    "speciesId",
+    "composition",
+    "state",
+    "charge"
+  ],
+  "additionalProperties": false
+}

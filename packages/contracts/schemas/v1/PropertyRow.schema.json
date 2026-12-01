@@ -1,0 +1,31 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:PropertyRow",
+  "title": "PropertyRow",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "record": {
+      "$ref": "urn:crystal:v1:PropertyRecord"
+    },
+    "inputHash": {
+      "$ref": "urn:crystal:v1:Hash"
+    },
+    "catalogHash": {
+      "$ref": "urn:crystal:v1:Hash"
+    },
+    "provenance": {
+      "$ref": "urn:crystal:v1:Provenance"
+    }
+  },
+  "required": [
+    "id",
+    "record",
+    "inputHash",
+    "catalogHash",
+    "provenance"
+  ],
+  "additionalProperties": false
+}

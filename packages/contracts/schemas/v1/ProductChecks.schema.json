@@ -1,0 +1,55 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:ProductChecks",
+  "title": "ProductChecks",
+  "type": "object",
+  "properties": {
+    "dependency": {
+      "$ref": "urn:crystal:v1:MaterialFlowCheck"
+    },
+    "reaction": {
+      "$ref": "urn:crystal:v1:MaterialFlowCheck"
+    },
+    "phase": {
+      "$ref": "urn:crystal:v1:MaterialFlowCheck"
+    },
+    "form": {
+      "$ref": "urn:crystal:v1:MaterialFlowCheck"
+    },
+    "grade": {
+      "$ref": "urn:crystal:v1:MaterialFlowCheck"
+    },
+    "dimensions": {
+      "$ref": "urn:crystal:v1:MaterialFlowCheck"
+    },
+    "conditions": {
+      "$ref": "urn:crystal:v1:MaterialFlowCheck"
+    },
+    "equipment": {
+      "$ref": "urn:crystal:v1:MaterialFlowCheck"
+    },
+    "capacity": {
+      "$ref": "urn:crystal:v1:MaterialFlowCheck"
+    },
+    "productQuality": {
+      "$ref": "urn:crystal:v1:MaterialFlowCheck"
+    },
+    "acceptedQuantity": {
+      "$ref": "urn:crystal:v1:MaterialFlowCheck"
+    }
+  },
+  "required": [
+    "dependency",
+    "reaction",
+    "phase",
+    "form",
+    "grade",
+    "dimensions",
+    "conditions",
+    "equipment",
+    "capacity",
+    "productQuality",
+    "acceptedQuantity"
+  ],
+  "additionalProperties": false
+}

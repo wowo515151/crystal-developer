@@ -1,0 +1,10 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:FinancialDecimalString",
+  "title": "FinancialDecimalString",
+  "type": "string",
+  "minLength": 1,
+  "maxLength": 240,
+  "pattern": "^-?(?:0|[1-9][0-9]{0,99})(?:\\.[0-9]{1,179})?$",
+  "description": "Bounded decimal wire lexeme without binary float or exponent. Native financial adapter independently enforces 80 significant digits, exponent/operation limits and rounding policy; established protocol1 DecimalString is unchanged."
+}

@@ -1,0 +1,44 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:PropertyFilter",
+  "title": "PropertyFilter",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "enum": [
+        "band_gap",
+        "density",
+        "electrical_conductivity",
+        "seebeck",
+        "thermal_conductivity",
+        "zt",
+        "elastic_modulus",
+        "melting_temperature",
+        "optical_absorption_coefficient"
+      ]
+    },
+    "at": {
+      "type": "object",
+      "properties": {
+        "temperatureK": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "minimum": {
+      "type": "number"
+    },
+    "maximum": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "additionalProperties": false,
+  "description": "Bounded scalar threshold in the method registry canonical unit for this property ID. Optional absolute temperature is positive K. Native query resolves exact context/evidence, rejects contradictory bounds and never assumes implicit phase/form transfer."
+}

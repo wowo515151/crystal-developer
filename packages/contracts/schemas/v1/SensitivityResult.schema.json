@@ -1,0 +1,39 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:SensitivityResult",
+  "title": "SensitivityResult",
+  "type": "object",
+  "properties": {
+    "rows": {
+      "$ref": "urn:crystal:v1:EvaluationCollectionRef"
+    },
+    "scenarioIds": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:crystal:v1:Identifier"
+      },
+      "minItems": 1,
+      "maxItems": 48
+    },
+    "scope": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048
+    },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:crystal:v1:Diagnostic"
+      },
+      "minItems": 0,
+      "maxItems": 256
+    }
+  },
+  "required": [
+    "rows",
+    "scenarioIds",
+    "scope",
+    "diagnostics"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,83 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:SynthesisPlanArguments",
+  "title": "SynthesisPlanArguments",
+  "type": "array",
+  "items": [
+    {
+      "type": "object",
+      "properties": {
+        "catalog": {
+          "$ref": "urn:crystal:v1:CatalogRef"
+        },
+        "targets": {
+          "$ref": "urn:crystal:v1:MaterialCollectionRef"
+        },
+        "scenario": {
+          "$ref": "urn:crystal:v1:ScenarioRef"
+        },
+        "product": {
+          "type": "object",
+          "properties": {
+            "form": {
+              "type": "string",
+              "enum": [
+                "powder",
+                "dense-polycrystalline-pellet",
+                "thin-film",
+                "single-crystal",
+                "ceramic-body"
+              ]
+            },
+            "acceptedMassKg": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1000000000.0
+            },
+            "grade": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "dimensions": {
+              "type": "array",
+              "items": {
+                "$ref": "urn:crystal:v1:ProcessDimension"
+              },
+              "minItems": 0,
+              "maxItems": 4
+            },
+            "minimumPurity": {
+              "type": "string",
+              "maxLength": 42,
+              "pattern": "^(?:0(?:\\.[0-9]{1,39})?|1(?:\\.0{1,39})?)$"
+            },
+            "conditions": {
+              "$ref": "urn:crystal:v1:PropertyConditions"
+            }
+          },
+          "required": [
+            "form",
+            "acceptedMassKg"
+          ],
+          "additionalProperties": false
+        },
+        "limits": {
+          "$ref": "urn:crystal:v1:PublicPlannerLimits"
+        }
+      },
+      "required": [
+        "catalog",
+        "targets",
+        "scenario",
+        "product",
+        "limits"
+      ],
+      "additionalProperties": false
+    }
+  ],
+  "minItems": 1,
+  "maxItems": 1,
+  "additionalItems": false,
+  "description": "Target handles resolve actual subject/phase/product requirements. Requested limits are finite ceilings; unsupported forms, unknown inputs and truncated searches remain explicit."
+}

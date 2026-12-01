@@ -1,0 +1,178 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:PropertyRecord",
+  "title": "PropertyRecord",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "subject": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "phase",
+            "structure",
+            "specimen"
+          ]
+        },
+        "id": {
+          "$ref": "urn:crystal:v1:Identifier"
+        }
+      },
+      "required": [
+        "kind",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "propertyId": {
+      "type": "string",
+      "enum": [
+        "band_gap",
+        "density",
+        "electrical_conductivity",
+        "seebeck",
+        "thermal_conductivity",
+        "zt",
+        "elastic_modulus",
+        "melting_temperature",
+        "optical_absorption_coefficient"
+      ]
+    },
+    "unit": {
+      "type": "string",
+      "enum": [
+        "angstrom",
+        "m",
+        "nm",
+        "um",
+        "cm",
+        "kg",
+        "g",
+        "mol",
+        "mmol",
+        "K",
+        "degC",
+        "delta_K",
+        "delta_degC",
+        "Pa",
+        "kPa",
+        "MPa",
+        "GPa",
+        "kg/m3",
+        "g/cm3",
+        "J",
+        "eV",
+        "J/atom",
+        "eV/atom",
+        "S/m",
+        "S/cm",
+        "V/K",
+        "uV/K",
+        "W/(m*K)",
+        "Hz",
+        "kHz",
+        "1/m3",
+        "1/cm3",
+        "1/m",
+        "1/cm",
+        "1"
+      ]
+    },
+    "basis": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "conditions": {
+      "$ref": "urn:crystal:v1:PropertyConditions"
+    },
+    "method": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "urn:crystal:v1:Identifier"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "id",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "value": {
+      "$ref": "urn:crystal:v1:PropertyValue"
+    },
+    "uncertainty": {
+      "$ref": "urn:crystal:v1:PropertyUncertainty"
+    },
+    "provenance": {
+      "$ref": "urn:crystal:v1:Provenance"
+    },
+    "applicability": {
+      "type": "object",
+      "properties": {
+        "requiredConditions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "temperature",
+              "pressure",
+              "frequency",
+              "carrierConcentration",
+              "strain",
+              "direction",
+              "tensorConvention",
+              "doping",
+              "carrierType",
+              "form",
+              "measurementMethod",
+              "contribution",
+              "electricalBoundary"
+            ]
+          },
+          "minItems": 0,
+          "maxItems": 32
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "minItems": 0,
+          "maxItems": 128
+        }
+      },
+      "required": [
+        "requiredConditions",
+        "limitations"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "id",
+    "subject",
+    "propertyId",
+    "unit",
+    "conditions",
+    "method",
+    "value",
+    "uncertainty",
+    "provenance",
+    "applicability"
+  ],
+  "additionalProperties": false,
+  "description": "Serialized public scientific property record. Schema validity does not establish applicability; native evidence/context/unit validation remains required."
+}

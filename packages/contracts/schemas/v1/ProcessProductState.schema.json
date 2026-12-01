@@ -1,0 +1,143 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:ProcessProductState",
+  "title": "ProcessProductState",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "speciesId": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "identity": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "known"
+            },
+            "value": {
+              "type": "object",
+              "properties": {
+                "compositionId": {
+                  "$ref": "urn:crystal:v1:Identifier"
+                },
+                "phaseId": {
+                  "$ref": "urn:crystal:v1:Identifier"
+                }
+              },
+              "required": [
+                "compositionId"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "unknown"
+            },
+            "reasons": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "minItems": 1,
+              "maxItems": 64
+            }
+          },
+          "required": [
+            "status",
+            "reasons"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "form": {
+      "$ref": "urn:crystal:v1:UnknownString"
+    },
+    "grade": {
+      "$ref": "urn:crystal:v1:UnknownString"
+    },
+    "dimensions": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "known"
+            },
+            "value": {
+              "type": "array",
+              "items": {
+                "$ref": "urn:crystal:v1:ProcessDimension"
+              },
+              "minItems": 0,
+              "maxItems": 4
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "unknown"
+            },
+            "reasons": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "minItems": 1,
+              "maxItems": 64
+            }
+          },
+          "required": [
+            "status",
+            "reasons"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "purity": {
+      "$ref": "urn:crystal:v1:ProcessFraction"
+    },
+    "propertyConditions": {
+      "$ref": "urn:crystal:v1:PropertyConditions"
+    },
+    "evidence": {
+      "$ref": "urn:crystal:v1:ProcessEvidence"
+    }
+  },
+  "required": [
+    "id",
+    "identity",
+    "form",
+    "grade",
+    "dimensions",
+    "purity",
+    "propertyConditions",
+    "evidence"
+  ],
+  "additionalProperties": false
+}

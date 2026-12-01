@@ -1,0 +1,77 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:MaterialRow",
+  "title": "MaterialRow",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "subject": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "phase",
+            "structure",
+            "specimen"
+          ]
+        },
+        "id": {
+          "$ref": "urn:crystal:v1:Identifier"
+        }
+      },
+      "required": [
+        "kind",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "phaseId": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "compositionId": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "formulaLabel": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "form": {
+      "$ref": "urn:crystal:v1:UnknownString"
+    },
+    "specimenId": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "structureId": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "properties": {
+      "$ref": "urn:crystal:v1:PropertySummary"
+    },
+    "inputHash": {
+      "$ref": "urn:crystal:v1:Hash"
+    },
+    "catalogHash": {
+      "$ref": "urn:crystal:v1:Hash"
+    },
+    "provenance": {
+      "$ref": "urn:crystal:v1:Provenance"
+    }
+  },
+  "required": [
+    "id",
+    "subject",
+    "phaseId",
+    "compositionId",
+    "formulaLabel",
+    "form",
+    "properties",
+    "inputHash",
+    "catalogHash",
+    "provenance"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,21 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:ProcessDimension",
+  "title": "ProcessDimension",
+  "type": "object",
+  "properties": {
+    "axis": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "range": {
+      "$ref": "urn:crystal:v1:QuantityInterval"
+    }
+  },
+  "required": [
+    "axis",
+    "range"
+  ],
+  "additionalProperties": false
+}

@@ -21,6 +21,10 @@ export function assertRegistryCompatible(previous, next) {
   assert.ok(previous && next && Number.isInteger(previous.protocolVersion) && Number.isInteger(next.protocolVersion));
   assert.ok(next.protocolVersion >= previous.protocolVersion, 'protocol version cannot decrease');
   if (next.protocolVersion > previous.protocolVersion) return;
+  // Once a public row contract is published, its transitive schema is also protocol-bound.
+  for (const [kind, binding] of Object.entries(previous.rowSchemas ?? {}))
+    assert.equal(canonical(next.rowSchemas?.[kind]), canonical(binding), 'incompatible row schema: ' + kind);
+  if (previous.rowPaging) assert.equal(canonical(next.rowPaging), canonical(previous.rowPaging), 'incompatible typed paging metadata');
   const methods = new Map(next.methods.map(method => [method.surface + ':' + method.name, method]));
   for (const before of previous.methods) {
     const after = methods.get(before.surface + ':' + before.name);
@@ -84,6 +88,20 @@ function loadInputs() {
   for (const relative of ['packages/contracts/registry.json', 'packages/contracts/errors.json', 'packages/contracts/units.json',
     'package-lock.json', 'scripts/generate-contracts.mjs']) inputs[relative] = hash(readFileSync(path.join(root, relative)));
   const registry = readJson(path.join(root, 'packages/contracts/registry.json'));
+  const allowedRows = byId.get('urn:crystal:v1:CollectionRef').properties.rowType.enum;
+  for (const [kind, id] of Object.entries(registry.rowSchemas ?? {})) {
+    assert.ok(allowedRows.includes(kind), 'unregistered collection row discriminator: ' + kind);
+    assert.ok(byId.has(id), 'unresolved row schema: ' + kind);
+  }
+  if (registry.rowPaging) {
+    const metadata = registry.rowPaging, method = registry.methods.find(method => method.surface === 'sdk' && method.name === metadata.method);
+    assert.ok(method && method.contractStatus === 'defined' && method.parameterStyle === 'tuple' && method.execution === 'async');
+    assert.equal(method.requestSchema, metadata.requestSchema); assert.equal(method.responseSchema, metadata.responseSchema);
+    const collection = byId.get(metadata.collectionSchema), request = byId.get(metadata.requestSchema), response = byId.get(metadata.responseSchema);
+    assert.ok(collection?.properties[metadata.rowTypeField] && response?.properties[metadata.rowsField]?.type === 'array');
+    assert.ok(request?.items[0]?.$ref === metadata.collectionSchema && Number.isInteger(metadata.optionsArgumentIndex) && metadata.optionsArgumentIndex === 1 && request.items[metadata.optionsArgumentIndex]);
+    assert.ok(Object.keys(registry.rowSchemas ?? {}).length > 0, 'typed paging requires authoritative row schemas');
+  }
   const schemaHash = id => {
     const visited = new Set();
     const visit = next => {
@@ -101,7 +119,10 @@ function loadInputs() {
     // Hash whole schemas so property names such as "title" cannot be mistaken for annotations.
     return hash(canonical([...visited].sort().map(next => [next, byId.get(next)])));
   };
-  const snapshot = { protocolVersion: registry.protocolVersion, methods: registry.methods.map(method => ({
+  const snapshot = { protocolVersion: registry.protocolVersion,
+    ...(registry.rowSchemas ? { rowSchemas: Object.fromEntries(Object.entries(registry.rowSchemas).map(([kind, id]) => [kind, { schema: id, hash: schemaHash(id) }])) } : {}),
+    ...(registry.rowPaging ? { rowPaging: registry.rowPaging } : {}),
+    methods: registry.methods.map(method => ({
     name: method.name, surface: method.surface, parameterStyle: method.parameterStyle, execution: method.execution,
     contractStatus: method.contractStatus, requestSchema: method.requestSchema, responseSchema: method.responseSchema,
     requestHash: schemaHash(method.requestSchema), responseHash: schemaHash(method.responseSchema), units: method.units
@@ -135,10 +156,14 @@ async function declarations(schemas, compile) {
     `export type ${schema.title} = ${rejectAll(schema) ? 'never' : `GeneratedDtoCatalogue[${JSON.stringify(schema.title)}]`};`).join('\n') + '\n';
 }
 
-function sdkDeclaration(dtos, registry, byId) {
+export function sdkDeclaration(dtos, registry, byId) {
   const tree = Object.create(null);
   const signature = method => {
     const request = byId.get(method.requestSchema).title, response = byId.get(method.responseSchema).title;
+    if (method.surface === 'sdk' && registry.rowPaging?.method === method.name) {
+      const optionsIndex = registry.rowPaging.optionsArgumentIndex;
+      return `{ <K extends keyof RowSchemaMap>(collection: TypedCollectionRef<K>, options: ${request}[${optionsIndex}]): Promise<TypedResultPage<K>>; (...args: ${request}): Promise<${response}>; }`;
+    }
     const args = method.parameterStyle === 'tuple'
       ? (method.contractStatus === 'pending' ? `...args: [unavailable: ${request}]` : `...args: ${request}`)
       : `input: ${request}`;
@@ -161,8 +186,14 @@ function sdkDeclaration(dtos, registry, byId) {
     : `${indent}readonly ${name}: {\n${members(node[name], indent + '  ')}\n${indent}};`).join('\n');
   const host = registry.methods.filter(method => method.surface === 'host').sort((a, b) => a.name.localeCompare(b.name, 'en'))
     .map(method => `  readonly ${JSON.stringify(method.name)}: ${signature(method)};`).join('\n');
+  const paging = registry.rowPaging;
+  const rows = paging ? '\n  export interface RowSchemaMap {\n' + Object.entries(registry.rowSchemas).sort(([a], [b]) => a.localeCompare(b, 'en'))
+    .map(([kind, id]) => `    readonly ${JSON.stringify(kind)}: ${byId.get(id).title};`).join('\n') + '\n  }\n' +
+    `  export type TypedCollectionRef<K extends keyof RowSchemaMap> = Omit<${byId.get(paging.collectionSchema).title}, ${JSON.stringify(paging.rowTypeField)}> & { readonly ${JSON.stringify(paging.rowTypeField)}: K };\n` +
+    `  export type TypedResultPage<K extends keyof RowSchemaMap> = Omit<${byId.get(paging.responseSchema).title}, ${JSON.stringify(paging.rowsField)}> & { readonly ${JSON.stringify(paging.rowsField)}: RowSchemaMap[K][] };\n` : '';
   return '// Generated ambient guest SDK declarations. No DOM or Node authority. Do not edit.\n' +
     'declare module "@crystal/sdk" {\n' + dtos.split('\n').map(line => '  ' + line).join('\n') +
+    rows +
     '\n  export interface StudyContext {\n' + members(tree, '    ') + '\n  }\n' +
     '  export interface CrystalDeveloperApi {\n' + host.split('\n').map(line => '  ' + line).join('\n') + '\n  }\n}\n';
 }

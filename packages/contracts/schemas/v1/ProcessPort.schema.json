@@ -1,0 +1,19 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:ProcessPort",
+  "title": "ProcessPort",
+  "type": "object",
+  "properties": {
+    "stateId": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "amount": {
+      "$ref": "urn:crystal:v1:KnownQuantity"
+    }
+  },
+  "required": [
+    "stateId",
+    "amount"
+  ],
+  "additionalProperties": false
+}

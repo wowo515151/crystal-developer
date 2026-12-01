@@ -1,0 +1,54 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:PropertiesSelectArguments",
+  "title": "PropertiesSelectArguments",
+  "type": "array",
+  "items": [
+    {
+      "type": "object",
+      "properties": {
+        "catalog": {
+          "$ref": "urn:crystal:v1:CatalogRef"
+        },
+        "subjects": {
+          "$ref": "urn:crystal:v1:MaterialCollectionRef"
+        },
+        "properties": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:crystal:v1:PropertyFilter"
+          },
+          "minItems": 1,
+          "maxItems": 8
+        },
+        "evidencePolicy": {
+          "type": "string",
+          "enum": [
+            "tutorial-records",
+            "reviewed-source"
+          ]
+        },
+        "unknown": {
+          "const": "separate"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        }
+      },
+      "required": [
+        "catalog",
+        "subjects",
+        "properties",
+        "evidencePolicy",
+        "unknown",
+        "limit"
+      ],
+      "additionalProperties": false
+    }
+  ],
+  "minItems": 1,
+  "maxItems": 1,
+  "additionalItems": false
+}

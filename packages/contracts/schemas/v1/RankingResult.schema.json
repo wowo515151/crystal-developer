@@ -5,13 +5,13 @@
   "type": "object",
   "properties": {
     "frontier": {
-      "$ref": "urn:crystal:v1:CollectionRef"
+      "$ref": "urn:crystal:v1:EvaluationCollectionRef"
     },
     "dominated": {
-      "$ref": "urn:crystal:v1:CollectionRef"
+      "$ref": "urn:crystal:v1:EvaluationCollectionRef"
     },
     "unknown": {
-      "$ref": "urn:crystal:v1:CollectionRef"
+      "$ref": "urn:crystal:v1:EvaluationCollectionRef"
     },
     "diagnostics": {
       "type": "array",

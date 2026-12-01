@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:ResultsOpenArtifactArguments",
+  "title": "ResultsOpenArtifactArguments",
+  "type": "array",
+  "items": [
+    {
+      "type": "object",
+      "properties": {
+        "artifactId": {
+          "$ref": "urn:crystal:v1:Identifier"
+        },
+        "expectedHash": {
+          "$ref": "urn:crystal:v1:Hash"
+        },
+        "rowType": {
+          "type": "string",
+          "enum": [
+            "material",
+            "structure",
+            "property",
+            "recipe",
+            "route",
+            "targetRouteOutcome",
+            "evaluation",
+            "cost",
+            "generic"
+          ]
+        }
+      },
+      "required": [
+        "artifactId",
+        "expectedHash",
+        "rowType"
+      ],
+      "additionalProperties": false
+    }
+  ],
+  "minItems": 1,
+  "maxItems": 1,
+  "additionalItems": false,
+  "description": "Rebind only permitted immutable prior data after actual artifact/hash/rights/row-schema validation; previous run handles never become current authority."
+}

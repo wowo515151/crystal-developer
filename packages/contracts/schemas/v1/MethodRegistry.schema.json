@@ -138,6 +138,66 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 4096
+    },
+    "rowSchemas": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 32,
+      "propertyNames": {
+        "enum": [
+          "material",
+          "structure",
+          "property",
+          "recipe",
+          "route",
+          "targetRouteOutcome",
+          "evaluation",
+          "cost",
+          "candidate",
+          "evidence",
+          "generic"
+        ]
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^urn:crystal:v1:[A-Z][A-Za-z0-9]*$"
+      }
+    },
+    "rowPaging": {
+      "type": "object",
+      "properties": {
+        "method": {
+          "const": "results.page"
+        },
+        "collectionSchema": {
+          "const": "urn:crystal:v1:CollectionRef"
+        },
+        "requestSchema": {
+          "const": "urn:crystal:v1:ResultsPageArguments"
+        },
+        "responseSchema": {
+          "const": "urn:crystal:v1:ResultPage"
+        },
+        "rowTypeField": {
+          "const": "rowType"
+        },
+        "rowsField": {
+          "const": "rows"
+        },
+        "optionsArgumentIndex": {
+          "const": 1
+        }
+      },
+      "required": [
+        "method",
+        "collectionSchema",
+        "requestSchema",
+        "responseSchema",
+        "rowTypeField",
+        "rowsField",
+        "optionsArgumentIndex"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [

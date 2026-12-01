@@ -5,10 +5,10 @@
   "type": "object",
   "properties": {
     "matches": {
-      "$ref": "urn:crystal:v1:CollectionRef"
+      "$ref": "urn:crystal:v1:MaterialCollectionRef"
     },
     "unknown": {
-      "$ref": "urn:crystal:v1:CollectionRef"
+      "$ref": "urn:crystal:v1:MaterialCollectionRef"
     },
     "coverage": {
       "$ref": "urn:crystal:v1:Coverage"

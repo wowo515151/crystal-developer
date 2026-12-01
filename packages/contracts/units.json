@@ -75,6 +75,121 @@
       "id": "currency/kg_accepted",
       "dimension": "manufacturing-cost",
       "basis": "ISO currency and accepted ProductSpec basis required"
+    },
+    {
+      "id": "nm",
+      "dimension": "length",
+      "basis": "SI prefix"
+    },
+    {
+      "id": "um",
+      "dimension": "length",
+      "basis": "SI prefix"
+    },
+    {
+      "id": "cm",
+      "dimension": "length",
+      "basis": "SI prefix"
+    },
+    {
+      "id": "g",
+      "dimension": "mass",
+      "basis": "SI prefix"
+    },
+    {
+      "id": "mmol",
+      "dimension": "amount",
+      "basis": "same declared formula/reaction basis required"
+    },
+    {
+      "id": "degC",
+      "dimension": "absolute-temperature",
+      "basis": "273.15K offset; not a temperature difference"
+    },
+    {
+      "id": "delta_degC",
+      "dimension": "temperature-difference",
+      "basis": "offset-free interval"
+    },
+    {
+      "id": "kPa",
+      "dimension": "pressure",
+      "basis": "SI prefix"
+    },
+    {
+      "id": "MPa",
+      "dimension": "pressure",
+      "basis": "SI prefix"
+    },
+    {
+      "id": "GPa",
+      "dimension": "pressure",
+      "basis": "SI prefix"
+    },
+    {
+      "id": "g/cm3",
+      "dimension": "density",
+      "basis": "SI-compatible scale"
+    },
+    {
+      "id": "J",
+      "dimension": "energy",
+      "basis": "explicit reference basis required"
+    },
+    {
+      "id": "J/atom",
+      "dimension": "energy-per-atom",
+      "basis": "declared chemical reference convention"
+    },
+    {
+      "id": "S/cm",
+      "dimension": "electrical-conductivity",
+      "basis": "SI-compatible length scale"
+    },
+    {
+      "id": "uV/K",
+      "dimension": "Seebeck",
+      "basis": "direction/conditions required"
+    },
+    {
+      "id": "Hz",
+      "dimension": "frequency",
+      "basis": "SI"
+    },
+    {
+      "id": "kHz",
+      "dimension": "frequency",
+      "basis": "SI prefix"
+    },
+    {
+      "id": "1/m3",
+      "dimension": "number-density",
+      "basis": "explicit carrier context"
+    },
+    {
+      "id": "1/cm3",
+      "dimension": "number-density",
+      "basis": "explicit carrier context"
+    },
+    {
+      "id": "1/m",
+      "dimension": "inverse-length",
+      "basis": "explicit optical context"
+    },
+    {
+      "id": "1/cm",
+      "dimension": "inverse-length",
+      "basis": "explicit optical context"
+    },
+    {
+      "id": "s",
+      "dimension": "time",
+      "basis": "elapsed vs active labor remain distinct"
+    },
+    {
+      "id": "currency/batch",
+      "dimension": "manufacturing-cost",
+      "basis": "explicit ISO currency/scenario and selected finite batch basis"
     }
   ],
   "rule": "Unit labels are not conversion implementations. Scientific core validates compatible dimensions, conditions, contributions and applicability; financial values remain decimal strings."

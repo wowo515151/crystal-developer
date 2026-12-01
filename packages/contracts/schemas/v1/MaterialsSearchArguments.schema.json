@@ -1,0 +1,95 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:MaterialsSearchArguments",
+  "title": "MaterialsSearchArguments",
+  "type": "array",
+  "items": [
+    {
+      "type": "object",
+      "properties": {
+        "catalog": {
+          "$ref": "urn:crystal:v1:CatalogRef"
+        },
+        "properties": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:crystal:v1:PropertyFilter"
+          },
+          "minItems": 0,
+          "maxItems": 8
+        },
+        "evidencePolicy": {
+          "type": "string",
+          "enum": [
+            "tutorial-records",
+            "reviewed-source"
+          ]
+        },
+        "unknown": {
+          "const": "separate"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "elements": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z][a-z]?$"
+          },
+          "minItems": 0,
+          "maxItems": 118,
+          "uniqueItems": true
+        },
+        "composition": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 118,
+          "propertyNames": {
+            "pattern": "^[A-Z][a-z]?$"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          }
+        },
+        "phaseIds": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:crystal:v1:Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 118,
+          "uniqueItems": true
+        },
+        "subjectKinds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "phase",
+              "structure",
+              "specimen"
+            ]
+          },
+          "minItems": 0,
+          "maxItems": 3,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "catalog",
+        "evidencePolicy",
+        "unknown",
+        "limit"
+      ],
+      "additionalProperties": false
+    }
+  ],
+  "minItems": 1,
+  "maxItems": 1,
+  "additionalItems": false
+}

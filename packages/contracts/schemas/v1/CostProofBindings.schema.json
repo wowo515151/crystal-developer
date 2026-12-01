@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:CostProofBindings",
+  "title": "CostProofBindings",
+  "type": "object",
+  "properties": {
+    "sourceFlowHash": {
+      "$ref": "urn:crystal:v1:Hash"
+    },
+    "contextHash": {
+      "$ref": "urn:crystal:v1:Hash"
+    },
+    "projectedFlowHash": {
+      "$ref": "urn:crystal:v1:Hash"
+    },
+    "flowResultHash": {
+      "$ref": "urn:crystal:v1:Hash"
+    },
+    "outputHash": {
+      "$ref": "urn:crystal:v1:Hash"
+    },
+    "actualFlowEvaluations": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1024
+    }
+  },
+  "required": [
+    "sourceFlowHash",
+    "contextHash",
+    "projectedFlowHash",
+    "flowResultHash",
+    "outputHash",
+    "actualFlowEvaluations"
+  ],
+  "additionalProperties": false,
+  "description": "Copied only from actual native CostEvaluation. Hashes identify source/context/projection/result/output; counters record observed recomputation. Neither hashes nor counters are eligibility certificates. Full private source remains available to the broker for revalidation."
+}

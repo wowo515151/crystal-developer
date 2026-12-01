@@ -1,0 +1,78 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:EvaluationRow",
+  "title": "EvaluationRow",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "routeId": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "materialId": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "phaseId": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "specimenId": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "structureId": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "scenarioId": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "scenarioVersion": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "scenarioHash": {
+      "$ref": "urn:crystal:v1:Hash"
+    },
+    "inputHash": {
+      "$ref": "urn:crystal:v1:Hash"
+    },
+    "catalogHash": {
+      "$ref": "urn:crystal:v1:Hash"
+    },
+    "properties": {
+      "$ref": "urn:crystal:v1:PropertySummary"
+    },
+    "cost": {
+      "$ref": "urn:crystal:v1:CostRow"
+    },
+    "checks": {
+      "$ref": "urn:crystal:v1:ProductChecks"
+    },
+    "provenance": {
+      "$ref": "urn:crystal:v1:Provenance"
+    },
+    "flowChecks": {
+      "$ref": "urn:crystal:v1:MaterialFlowChecks"
+    },
+    "score": {
+      "$ref": "urn:crystal:v1:UnknownDecimal"
+    }
+  },
+  "required": [
+    "id",
+    "routeId",
+    "materialId",
+    "phaseId",
+    "scenarioId",
+    "scenarioVersion",
+    "scenarioHash",
+    "inputHash",
+    "catalogHash",
+    "properties",
+    "cost",
+    "checks",
+    "provenance",
+    "flowChecks"
+  ],
+  "additionalProperties": false
+}

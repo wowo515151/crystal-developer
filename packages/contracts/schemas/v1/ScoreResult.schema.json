@@ -1,0 +1,34 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:ScoreResult",
+  "title": "ScoreResult",
+  "type": "object",
+  "properties": {
+    "ranked": {
+      "$ref": "urn:crystal:v1:EvaluationCollectionRef"
+    },
+    "unknown": {
+      "$ref": "urn:crystal:v1:EvaluationCollectionRef"
+    },
+    "formula": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048
+    },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:crystal:v1:Diagnostic"
+      },
+      "minItems": 0,
+      "maxItems": 256
+    }
+  },
+  "required": [
+    "ranked",
+    "unknown",
+    "formula",
+    "diagnostics"
+  ],
+  "additionalProperties": false
+}

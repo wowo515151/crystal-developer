@@ -1,0 +1,194 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:PropertyUncertainty",
+  "title": "PropertyUncertainty",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "unknown"
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "minItems": 1,
+          "maxItems": 64
+        }
+      },
+      "required": [
+        "kind",
+        "reasons"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "reported"
+        },
+        "minus": {
+          "type": "number",
+          "minimum": 0
+        },
+        "plus": {
+          "type": "number",
+          "minimum": 0
+        },
+        "unit": {
+          "type": "string",
+          "enum": [
+            "angstrom",
+            "m",
+            "nm",
+            "um",
+            "cm",
+            "kg",
+            "g",
+            "mol",
+            "mmol",
+            "K",
+            "degC",
+            "delta_K",
+            "delta_degC",
+            "Pa",
+            "kPa",
+            "MPa",
+            "GPa",
+            "kg/m3",
+            "g/cm3",
+            "J",
+            "eV",
+            "J/atom",
+            "eV/atom",
+            "S/m",
+            "S/cm",
+            "V/K",
+            "uV/K",
+            "W/(m*K)",
+            "Hz",
+            "kHz",
+            "1/m3",
+            "1/cm3",
+            "1/m",
+            "1/cm",
+            "1"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "sourceIds": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:crystal:v1:Identifier"
+          },
+          "minItems": 1,
+          "maxItems": 256
+        }
+      },
+      "required": [
+        "kind",
+        "minus",
+        "plus",
+        "unit",
+        "description",
+        "sourceIds"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "model_interval"
+        },
+        "lower": {
+          "type": "number"
+        },
+        "upper": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string",
+          "enum": [
+            "angstrom",
+            "m",
+            "nm",
+            "um",
+            "cm",
+            "kg",
+            "g",
+            "mol",
+            "mmol",
+            "K",
+            "degC",
+            "delta_K",
+            "delta_degC",
+            "Pa",
+            "kPa",
+            "MPa",
+            "GPa",
+            "kg/m3",
+            "g/cm3",
+            "J",
+            "eV",
+            "J/atom",
+            "eV/atom",
+            "S/m",
+            "S/cm",
+            "V/K",
+            "uV/K",
+            "W/(m*K)",
+            "Hz",
+            "kHz",
+            "1/m3",
+            "1/cm3",
+            "1/m",
+            "1/cm",
+            "1"
+          ]
+        },
+        "modelId": {
+          "$ref": "urn:crystal:v1:Identifier"
+        },
+        "modelVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "inputIds": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:crystal:v1:Identifier"
+          },
+          "minItems": 1,
+          "maxItems": 10000
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        }
+      },
+      "required": [
+        "kind",
+        "lower",
+        "upper",
+        "unit",
+        "modelId",
+        "modelVersion",
+        "inputIds",
+        "description"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:RecipesFindArguments",
+  "title": "RecipesFindArguments",
+  "type": "array",
+  "items": [
+    {
+      "type": "object",
+      "properties": {
+        "catalog": {
+          "$ref": "urn:crystal:v1:CatalogRef"
+        },
+        "targets": {
+          "$ref": "urn:crystal:v1:MaterialCollectionRef"
+        },
+        "evidencePolicy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        }
+      },
+      "required": [
+        "catalog",
+        "targets",
+        "evidencePolicy",
+        "limit"
+      ],
+      "additionalProperties": false
+    }
+  ],
+  "minItems": 1,
+  "maxItems": 1,
+  "additionalItems": false
+}

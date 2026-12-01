@@ -70,9 +70,9 @@
       "name": "materials.search",
       "surface": "sdk",
       "parameterStyle": "tuple",
-      "requestSchema": "urn:crystal:v1:UnavailableArguments",
-      "responseSchema": "urn:crystal:v1:UnavailableResult",
-      "contractStatus": "pending",
+      "requestSchema": "urn:crystal:v1:MaterialsSearchArguments",
+      "responseSchema": "urn:crystal:v1:SearchResult",
+      "contractStatus": "defined",
       "capability": "materials.search",
       "availability": "unavailable",
       "phase": "R1",
@@ -83,9 +83,23 @@
         "UNAVAILABLE",
         "VALIDATION_FAILED",
         "RESOURCE_LIMIT",
-        "HANDLE_INVALID"
+        "HANDLE_INVALID",
+        "UNSUPPORTED",
+        "DATA_INCOMPLETE",
+        "SCIENTIFIC_INVALID"
       ],
-      "units": {}
+      "units": {
+        "at.temperatureK": "K",
+        "properties.zt": "1",
+        "properties.band_gap": "eV",
+        "properties.density": "kg/m3",
+        "properties.electrical_conductivity": "S/m",
+        "properties.seebeck": "uV/K",
+        "properties.thermal_conductivity": "W/(m*K)",
+        "properties.elastic_modulus": "GPa",
+        "properties.melting_temperature": "K",
+        "properties.optical_absorption_coefficient": "1/m"
+      }
     },
     {
       "name": "materials.get",
@@ -112,9 +126,9 @@
       "name": "properties.select",
       "surface": "sdk",
       "parameterStyle": "tuple",
-      "requestSchema": "urn:crystal:v1:UnavailableArguments",
-      "responseSchema": "urn:crystal:v1:UnavailableResult",
-      "contractStatus": "pending",
+      "requestSchema": "urn:crystal:v1:PropertiesSelectArguments",
+      "responseSchema": "urn:crystal:v1:PropertySelectionResult",
+      "contractStatus": "defined",
       "capability": "properties.select",
       "availability": "unavailable",
       "phase": "R1",
@@ -125,17 +139,31 @@
         "UNAVAILABLE",
         "VALIDATION_FAILED",
         "RESOURCE_LIMIT",
-        "HANDLE_INVALID"
+        "HANDLE_INVALID",
+        "UNSUPPORTED",
+        "DATA_INCOMPLETE",
+        "SCIENTIFIC_INVALID"
       ],
-      "units": {}
+      "units": {
+        "at.temperatureK": "K",
+        "properties.zt": "1",
+        "properties.band_gap": "eV",
+        "properties.density": "kg/m3",
+        "properties.electrical_conductivity": "S/m",
+        "properties.seebeck": "uV/K",
+        "properties.thermal_conductivity": "W/(m*K)",
+        "properties.elastic_modulus": "GPa",
+        "properties.melting_temperature": "K",
+        "properties.optical_absorption_coefficient": "1/m"
+      }
     },
     {
       "name": "properties.derive",
       "surface": "sdk",
       "parameterStyle": "tuple",
-      "requestSchema": "urn:crystal:v1:UnavailableArguments",
-      "responseSchema": "urn:crystal:v1:UnavailableResult",
-      "contractStatus": "pending",
+      "requestSchema": "urn:crystal:v1:PropertiesDeriveArguments",
+      "responseSchema": "urn:crystal:v1:PropertyDerivationResult",
+      "contractStatus": "defined",
       "capability": "properties.derive",
       "availability": "unavailable",
       "phase": "R1",
@@ -146,9 +174,15 @@
         "UNAVAILABLE",
         "VALIDATION_FAILED",
         "RESOURCE_LIMIT",
-        "HANDLE_INVALID"
+        "HANDLE_INVALID",
+        "UNSUPPORTED",
+        "DATA_INCOMPLETE",
+        "SCIENTIFIC_INVALID"
       ],
-      "units": {}
+      "units": {
+        "at.temperatureK": "K",
+        "properties.zt": "1"
+      }
     },
     {
       "name": "models.list",
@@ -301,9 +335,9 @@
       "name": "chemistry.balance",
       "surface": "sdk",
       "parameterStyle": "tuple",
-      "requestSchema": "urn:crystal:v1:UnavailableArguments",
-      "responseSchema": "urn:crystal:v1:UnavailableResult",
-      "contractStatus": "pending",
+      "requestSchema": "urn:crystal:v1:ChemistryBalanceArguments",
+      "responseSchema": "urn:crystal:v1:ReactionBalanceResult",
+      "contractStatus": "defined",
       "capability": "chemistry.balance",
       "availability": "unavailable",
       "phase": "R1",
@@ -314,7 +348,10 @@
         "UNAVAILABLE",
         "VALIDATION_FAILED",
         "RESOURCE_LIMIT",
-        "HANDLE_INVALID"
+        "HANDLE_INVALID",
+        "UNSUPPORTED",
+        "DATA_INCOMPLETE",
+        "SCIENTIFIC_INVALID"
       ],
       "units": {}
     },
@@ -322,9 +359,9 @@
       "name": "chemistry.validateReaction",
       "surface": "sdk",
       "parameterStyle": "tuple",
-      "requestSchema": "urn:crystal:v1:UnavailableArguments",
-      "responseSchema": "urn:crystal:v1:UnavailableResult",
-      "contractStatus": "pending",
+      "requestSchema": "urn:crystal:v1:ChemistryValidateReactionArguments",
+      "responseSchema": "urn:crystal:v1:ReactionValidationResult",
+      "contractStatus": "defined",
       "capability": "chemistry.validateReaction",
       "availability": "unavailable",
       "phase": "R1",
@@ -335,7 +372,10 @@
         "UNAVAILABLE",
         "VALIDATION_FAILED",
         "RESOURCE_LIMIT",
-        "HANDLE_INVALID"
+        "HANDLE_INVALID",
+        "UNSUPPORTED",
+        "DATA_INCOMPLETE",
+        "SCIENTIFIC_INVALID"
       ],
       "units": {}
     },
@@ -343,9 +383,9 @@
       "name": "recipes.find",
       "surface": "sdk",
       "parameterStyle": "tuple",
-      "requestSchema": "urn:crystal:v1:UnavailableArguments",
-      "responseSchema": "urn:crystal:v1:UnavailableResult",
-      "contractStatus": "pending",
+      "requestSchema": "urn:crystal:v1:RecipesFindArguments",
+      "responseSchema": "urn:crystal:v1:RecipeSearchResult",
+      "contractStatus": "defined",
       "capability": "recipes.find",
       "availability": "unavailable",
       "phase": "R1",
@@ -356,7 +396,10 @@
         "UNAVAILABLE",
         "VALIDATION_FAILED",
         "RESOURCE_LIMIT",
-        "HANDLE_INVALID"
+        "HANDLE_INVALID",
+        "UNSUPPORTED",
+        "DATA_INCOMPLETE",
+        "SCIENTIFIC_INVALID"
       ],
       "units": {}
     },
@@ -364,9 +407,9 @@
       "name": "synthesis.plan",
       "surface": "sdk",
       "parameterStyle": "tuple",
-      "requestSchema": "urn:crystal:v1:UnavailableArguments",
-      "responseSchema": "urn:crystal:v1:UnavailableResult",
-      "contractStatus": "pending",
+      "requestSchema": "urn:crystal:v1:SynthesisPlanArguments",
+      "responseSchema": "urn:crystal:v1:RouteSearchResult",
+      "contractStatus": "defined",
       "capability": "synthesis.plan",
       "availability": "unavailable",
       "phase": "R1",
@@ -377,17 +420,24 @@
         "UNAVAILABLE",
         "VALIDATION_FAILED",
         "RESOURCE_LIMIT",
-        "HANDLE_INVALID"
+        "HANDLE_INVALID",
+        "UNSUPPORTED",
+        "DATA_INCOMPLETE",
+        "SCIENTIFIC_INVALID"
       ],
-      "units": {}
+      "units": {
+        "product.acceptedMassKg": "kg",
+        "elapsedSeconds": "s",
+        "activeLaborSeconds": "s"
+      }
     },
     {
       "name": "synthesis.validate",
       "surface": "sdk",
       "parameterStyle": "tuple",
-      "requestSchema": "urn:crystal:v1:UnavailableArguments",
-      "responseSchema": "urn:crystal:v1:UnavailableResult",
-      "contractStatus": "pending",
+      "requestSchema": "urn:crystal:v1:SynthesisValidateArguments",
+      "responseSchema": "urn:crystal:v1:RouteValidationResult",
+      "contractStatus": "defined",
       "capability": "synthesis.validate",
       "availability": "unavailable",
       "phase": "R1",
@@ -398,9 +448,16 @@
         "UNAVAILABLE",
         "VALIDATION_FAILED",
         "RESOURCE_LIMIT",
-        "HANDLE_INVALID"
+        "HANDLE_INVALID",
+        "UNSUPPORTED",
+        "DATA_INCOMPLETE",
+        "SCIENTIFIC_INVALID"
       ],
-      "units": {}
+      "units": {
+        "product.acceptedMassKg": "kg",
+        "elapsedSeconds": "s",
+        "activeLaborSeconds": "s"
+      }
     },
     {
       "name": "synthesis.hypothesize",
@@ -427,9 +484,9 @@
       "name": "cost.evaluate",
       "surface": "sdk",
       "parameterStyle": "tuple",
-      "requestSchema": "urn:crystal:v1:UnavailableArguments",
-      "responseSchema": "urn:crystal:v1:UnavailableResult",
-      "contractStatus": "pending",
+      "requestSchema": "urn:crystal:v1:CostEvaluateArguments",
+      "responseSchema": "urn:crystal:v1:EvaluationCollectionRef",
+      "contractStatus": "defined",
       "capability": "cost.evaluate",
       "availability": "unavailable",
       "phase": "R1",
@@ -440,21 +497,24 @@
         "UNAVAILABLE",
         "VALIDATION_FAILED",
         "RESOURCE_LIMIT",
-        "HANDLE_INVALID"
+        "HANDLE_INVALID",
+        "UNSUPPORTED",
+        "DATA_INCOMPLETE",
+        "SCIENTIFIC_INVALID"
       ],
       "units": {
-        "financialValues": "decimal strings",
-        "basis": "accepted ProductSpec quantity",
-        "currency": "scenario ISO currency"
+        "cost.perKgAccepted": "currency/kg_accepted",
+        "properties.zt": "1",
+        "product.acceptedMassKg": "kg"
       }
     },
     {
       "name": "cost.sensitivity",
       "surface": "sdk",
       "parameterStyle": "tuple",
-      "requestSchema": "urn:crystal:v1:UnavailableArguments",
-      "responseSchema": "urn:crystal:v1:UnavailableResult",
-      "contractStatus": "pending",
+      "requestSchema": "urn:crystal:v1:CostSensitivityArguments",
+      "responseSchema": "urn:crystal:v1:SensitivityResult",
+      "contractStatus": "defined",
       "capability": "cost.sensitivity",
       "availability": "unavailable",
       "phase": "R1",
@@ -465,17 +525,24 @@
         "UNAVAILABLE",
         "VALIDATION_FAILED",
         "RESOURCE_LIMIT",
-        "HANDLE_INVALID"
+        "HANDLE_INVALID",
+        "UNSUPPORTED",
+        "DATA_INCOMPLETE",
+        "SCIENTIFIC_INVALID"
       ],
-      "units": {}
+      "units": {
+        "cost.perKgAccepted": "currency/kg_accepted",
+        "properties.zt": "1",
+        "product.acceptedMassKg": "kg"
+      }
     },
     {
       "name": "rank.pareto",
       "surface": "sdk",
       "parameterStyle": "tuple",
-      "requestSchema": "urn:crystal:v1:UnavailableArguments",
-      "responseSchema": "urn:crystal:v1:UnavailableResult",
-      "contractStatus": "pending",
+      "requestSchema": "urn:crystal:v1:RankParetoArguments",
+      "responseSchema": "urn:crystal:v1:RankingResult",
+      "contractStatus": "defined",
       "capability": "rank.pareto",
       "availability": "unavailable",
       "phase": "R1",
@@ -486,17 +553,24 @@
         "UNAVAILABLE",
         "VALIDATION_FAILED",
         "RESOURCE_LIMIT",
-        "HANDLE_INVALID"
+        "HANDLE_INVALID",
+        "UNSUPPORTED",
+        "DATA_INCOMPLETE",
+        "SCIENTIFIC_INVALID"
       ],
-      "units": {}
+      "units": {
+        "cost.perKgAccepted": "currency/kg_accepted",
+        "properties.zt": "1",
+        "product.acceptedMassKg": "kg"
+      }
     },
     {
       "name": "rank.score",
       "surface": "sdk",
       "parameterStyle": "tuple",
-      "requestSchema": "urn:crystal:v1:UnavailableArguments",
-      "responseSchema": "urn:crystal:v1:UnavailableResult",
-      "contractStatus": "pending",
+      "requestSchema": "urn:crystal:v1:RankScoreArguments",
+      "responseSchema": "urn:crystal:v1:ScoreResult",
+      "contractStatus": "defined",
       "capability": "rank.score",
       "availability": "unavailable",
       "phase": "R1",
@@ -507,9 +581,16 @@
         "UNAVAILABLE",
         "VALIDATION_FAILED",
         "RESOURCE_LIMIT",
-        "HANDLE_INVALID"
+        "HANDLE_INVALID",
+        "UNSUPPORTED",
+        "DATA_INCOMPLETE",
+        "SCIENTIFIC_INVALID"
       ],
-      "units": {}
+      "units": {
+        "cost.perKgAccepted": "currency/kg_accepted",
+        "properties.zt": "1",
+        "product.acceptedMassKg": "kg"
+      }
     },
     {
       "name": "results.page",
@@ -536,9 +617,9 @@
       "name": "results.openArtifact",
       "surface": "sdk",
       "parameterStyle": "tuple",
-      "requestSchema": "urn:crystal:v1:UnavailableArguments",
-      "responseSchema": "urn:crystal:v1:UnavailableResult",
-      "contractStatus": "pending",
+      "requestSchema": "urn:crystal:v1:ResultsOpenArtifactArguments",
+      "responseSchema": "urn:crystal:v1:CollectionRef",
+      "contractStatus": "defined",
       "capability": "results.openArtifact",
       "availability": "unavailable",
       "phase": "R1",
@@ -549,7 +630,10 @@
         "UNAVAILABLE",
         "VALIDATION_FAILED",
         "RESOURCE_LIMIT",
-        "HANDLE_INVALID"
+        "HANDLE_INVALID",
+        "UNSUPPORTED",
+        "DATA_INCOMPLETE",
+        "SCIENTIFIC_INVALID"
       ],
       "units": {}
     },
@@ -557,9 +641,9 @@
       "name": "results.select",
       "surface": "sdk",
       "parameterStyle": "tuple",
-      "requestSchema": "urn:crystal:v1:UnavailableArguments",
-      "responseSchema": "urn:crystal:v1:UnavailableResult",
-      "contractStatus": "pending",
+      "requestSchema": "urn:crystal:v1:ResultsSelectArguments",
+      "responseSchema": "urn:crystal:v1:ResultSelectionResult",
+      "contractStatus": "defined",
       "capability": "results.select",
       "availability": "unavailable",
       "phase": "R1",
@@ -570,7 +654,10 @@
         "UNAVAILABLE",
         "VALIDATION_FAILED",
         "RESOURCE_LIMIT",
-        "HANDLE_INVALID"
+        "HANDLE_INVALID",
+        "UNSUPPORTED",
+        "DATA_INCOMPLETE",
+        "SCIENTIFIC_INVALID"
       ],
       "units": {}
     },
@@ -1319,5 +1406,26 @@
       "units": {}
     }
   ],
-  "availabilityRule": "Contract-defined does not mean implemented. Pending contracts reject all payloads; required R1/R2 methods must gain reviewed schemas and implementation/validation before project completion. No unavailable scientific method fabricates a result."
+  "availabilityRule": "Contract-defined does not mean implemented. Pending contracts reject all payloads; required R1/R2 methods must gain reviewed schemas and implementation/validation before project completion. No unavailable scientific method fabricates a result.",
+  "rowSchemas": {
+    "material": "urn:crystal:v1:MaterialRow",
+    "structure": "urn:crystal:v1:StructureSummary",
+    "property": "urn:crystal:v1:PropertyRow",
+    "recipe": "urn:crystal:v1:RecipeRow",
+    "route": "urn:crystal:v1:RouteRow",
+    "targetRouteOutcome": "urn:crystal:v1:TargetRouteOutcomeRow",
+    "evaluation": "urn:crystal:v1:EvaluationRow",
+    "cost": "urn:crystal:v1:CostRow",
+    "evidence": "urn:crystal:v1:SourceRef",
+    "generic": "urn:crystal:v1:JsonRecord"
+  },
+  "rowPaging": {
+    "method": "results.page",
+    "collectionSchema": "urn:crystal:v1:CollectionRef",
+    "requestSchema": "urn:crystal:v1:ResultsPageArguments",
+    "responseSchema": "urn:crystal:v1:ResultPage",
+    "rowTypeField": "rowType",
+    "rowsField": "rows",
+    "optionsArgumentIndex": 1
+  }
 }

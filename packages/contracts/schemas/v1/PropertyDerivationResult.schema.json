@@ -1,0 +1,61 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:PropertyDerivationResult",
+  "title": "PropertyDerivationResult",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "known"
+        },
+        "record": {
+          "$ref": "urn:crystal:v1:PropertyRecord"
+        },
+        "inputHash": {
+          "$ref": "urn:crystal:v1:Hash"
+        }
+      },
+      "required": [
+        "status",
+        "record",
+        "inputHash"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "unknown"
+        },
+        "inputIds": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:crystal:v1:Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 128
+        },
+        "inputHash": {
+          "$ref": "urn:crystal:v1:Hash"
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:crystal:v1:Diagnostic"
+          },
+          "minItems": 1,
+          "maxItems": 256
+        }
+      },
+      "required": [
+        "status",
+        "inputIds",
+        "inputHash",
+        "diagnostics"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:TargetRouteOutcomeRow",
+  "title": "TargetRouteOutcomeRow",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "targetId": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "found",
+        "no_route_in_scope",
+        "missing_data",
+        "unsupported",
+        "limited",
+        "cancelled"
+      ]
+    },
+    "routeIds": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:crystal:v1:Identifier"
+      },
+      "minItems": 0,
+      "maxItems": 128
+    },
+    "completion": {
+      "type": "string",
+      "enum": [
+        "complete",
+        "partial"
+      ]
+    },
+    "stopReason": {
+      "type": "string",
+      "enum": [
+        "exhausted",
+        "state_limit",
+        "time_limit",
+        "depth_limit",
+        "route_limit",
+        "data_limit"
+      ]
+    },
+    "scope": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048
+    },
+    "scenarioId": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "scenarioVersion": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "scenarioHash": {
+      "$ref": "urn:crystal:v1:Hash"
+    },
+    "inputHash": {
+      "$ref": "urn:crystal:v1:Hash"
+    },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:crystal:v1:Diagnostic"
+      },
+      "minItems": 0,
+      "maxItems": 256
+    },
+    "provenance": {
+      "$ref": "urn:crystal:v1:Provenance"
+    }
+  },
+  "required": [
+    "id",
+    "targetId",
+    "state",
+    "routeIds",
+    "completion",
+    "stopReason",
+    "scope",
+    "scenarioId",
+    "scenarioVersion",
+    "scenarioHash",
+    "inputHash",
+    "diagnostics",
+    "provenance"
+  ],
+  "additionalProperties": false
+}

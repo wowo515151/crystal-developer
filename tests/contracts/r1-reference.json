@@ -1,0 +1,8 @@
+{
+  "kind": "literal-original-R1-reference",
+  "sourceSha256": "80f45e68f95ce9c3e103268ead3d64c86d78991b3a2df9ade9ddd4e71e58d1f9",
+  "startLine": 895,
+  "endLine": 976,
+  "scriptSha256": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1",
+  "note": "Exact unmodified research.ts source between original markers, with final newline. This is a synthetic contract fixture, not a scientific or capability claim."
+}

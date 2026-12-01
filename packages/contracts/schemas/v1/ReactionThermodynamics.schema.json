@@ -1,0 +1,105 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:ReactionThermodynamics",
+  "title": "ReactionThermodynamics",
+  "type": "object",
+  "properties": {
+    "quantityType": {
+      "type": "string",
+      "enum": [
+        "reaction_energy",
+        "formation_energy_difference",
+        "enthalpy",
+        "gibbs_energy",
+        "energy_above_hull",
+        "chemical_potential",
+        "heuristic_score"
+      ]
+    },
+    "quantity": {
+      "$ref": "urn:crystal:v1:PhysicalQuantity"
+    },
+    "referenceState": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "methodId": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "methodVersion": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "conditionsRef": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "temperatureModel": {
+      "type": "string",
+      "enum": [
+        "zero_temperature",
+        "finite_temperature",
+        "not_applicable"
+      ]
+    },
+    "methodKind": {
+      "type": "string",
+      "enum": [
+        "zero_temperature_dft",
+        "thermodynamic_model",
+        "experimental",
+        "heuristic"
+      ]
+    },
+    "coverage": {
+      "type": "object",
+      "properties": {
+        "speciesIds": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:crystal:v1:Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 128
+        },
+        "completeness": {
+          "type": "string",
+          "enum": [
+            "complete",
+            "partial",
+            "unknown"
+          ]
+        }
+      },
+      "required": [
+        "speciesIds",
+        "completeness"
+      ],
+      "additionalProperties": false
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2048
+      },
+      "minItems": 0,
+      "maxItems": 128
+    }
+  },
+  "required": [
+    "quantityType",
+    "quantity",
+    "referenceState",
+    "methodId",
+    "methodVersion",
+    "conditionsRef",
+    "temperatureModel",
+    "methodKind",
+    "coverage",
+    "limitations"
+  ],
+  "additionalProperties": false
+}

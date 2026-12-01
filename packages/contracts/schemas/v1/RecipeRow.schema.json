@@ -1,0 +1,35 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:RecipeRow",
+  "title": "RecipeRow",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "phaseId": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "recipe": {
+      "$ref": "urn:crystal:v1:RecipeRecord"
+    },
+    "inputHash": {
+      "$ref": "urn:crystal:v1:Hash"
+    },
+    "catalogHash": {
+      "$ref": "urn:crystal:v1:Hash"
+    },
+    "provenance": {
+      "$ref": "urn:crystal:v1:Provenance"
+    }
+  },
+  "required": [
+    "id",
+    "phaseId",
+    "recipe",
+    "inputHash",
+    "catalogHash",
+    "provenance"
+  ],
+  "additionalProperties": false
+}

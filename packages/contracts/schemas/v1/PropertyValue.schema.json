@@ -1,0 +1,232 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:PropertyValue",
+  "title": "PropertyValue",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "scalar"
+        },
+        "value": {
+          "$ref": "urn:crystal:v1:UnknownNumber"
+        }
+      },
+      "required": [
+        "kind",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "curve"
+        },
+        "axis": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "enum": [
+                "temperature",
+                "pressure",
+                "frequency",
+                "photon_energy",
+                "wavelength"
+              ]
+            },
+            "unit": {
+              "type": "string",
+              "enum": [
+                "angstrom",
+                "m",
+                "nm",
+                "um",
+                "cm",
+                "kg",
+                "g",
+                "mol",
+                "mmol",
+                "K",
+                "degC",
+                "delta_K",
+                "delta_degC",
+                "Pa",
+                "kPa",
+                "MPa",
+                "GPa",
+                "kg/m3",
+                "g/cm3",
+                "J",
+                "eV",
+                "J/atom",
+                "eV/atom",
+                "S/m",
+                "S/cm",
+                "V/K",
+                "uV/K",
+                "W/(m*K)",
+                "Hz",
+                "kHz",
+                "1/m3",
+                "1/cm3",
+                "1/m",
+                "1/cm",
+                "1"
+              ]
+            },
+            "basis": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          },
+          "required": [
+            "id",
+            "unit"
+          ],
+          "additionalProperties": false
+        },
+        "samples": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "$ref": "urn:crystal:v1:UnknownNumber"
+              }
+            },
+            "required": [
+              "x",
+              "y"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 2,
+          "maxItems": 4096
+        },
+        "interpolation": {
+          "type": "string",
+          "enum": [
+            "none",
+            "linear"
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "axis",
+        "samples",
+        "interpolation"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "artifact"
+        },
+        "artifactId": {
+          "$ref": "urn:crystal:v1:Identifier"
+        },
+        "hash": {
+          "$ref": "urn:crystal:v1:Hash"
+        },
+        "shape": {
+          "type": "string",
+          "enum": [
+            "tensor",
+            "field"
+          ]
+        },
+        "axes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "unit": {
+                "type": "string",
+                "enum": [
+                  "angstrom",
+                  "m",
+                  "nm",
+                  "um",
+                  "cm",
+                  "kg",
+                  "g",
+                  "mol",
+                  "mmol",
+                  "K",
+                  "degC",
+                  "delta_K",
+                  "delta_degC",
+                  "Pa",
+                  "kPa",
+                  "MPa",
+                  "GPa",
+                  "kg/m3",
+                  "g/cm3",
+                  "J",
+                  "eV",
+                  "J/atom",
+                  "eV/atom",
+                  "S/m",
+                  "S/cm",
+                  "V/K",
+                  "uV/K",
+                  "W/(m*K)",
+                  "Hz",
+                  "kHz",
+                  "1/m3",
+                  "1/cm3",
+                  "1/m",
+                  "1/cm",
+                  "1"
+                ]
+              },
+              "length": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4096
+              }
+            },
+            "required": [
+              "id",
+              "unit",
+              "length"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 4
+        },
+        "componentConvention": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      },
+      "required": [
+        "kind",
+        "artifactId",
+        "hash",
+        "shape",
+        "axes",
+        "componentConvention"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

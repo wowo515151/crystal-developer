@@ -1,0 +1,113 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:RouteRow",
+  "title": "RouteRow",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "materialId": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "phaseId": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "specimenId": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "structureId": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "product": {
+      "$ref": "urn:crystal:v1:ProductSpec"
+    },
+    "recipeIds": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:crystal:v1:Identifier"
+      },
+      "minItems": 0,
+      "maxItems": 128
+    },
+    "producerIds": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:crystal:v1:Identifier"
+      },
+      "minItems": 0,
+      "maxItems": 128
+    },
+    "purchaseIds": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:crystal:v1:Identifier"
+      },
+      "minItems": 0,
+      "maxItems": 128
+    },
+    "qualification": {
+      "type": "string",
+      "enum": [
+        "validated",
+        "conditional"
+      ]
+    },
+    "checks": {
+      "$ref": "urn:crystal:v1:ProductChecks"
+    },
+    "optimality": {
+      "type": "string",
+      "enum": [
+        "not_proven",
+        "proven_within_declared_scope"
+      ]
+    },
+    "scope": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048
+    },
+    "scenarioId": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "scenarioVersion": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "scenarioHash": {
+      "$ref": "urn:crystal:v1:Hash"
+    },
+    "inputHash": {
+      "$ref": "urn:crystal:v1:Hash"
+    },
+    "catalogHash": {
+      "$ref": "urn:crystal:v1:Hash"
+    },
+    "provenance": {
+      "$ref": "urn:crystal:v1:Provenance"
+    }
+  },
+  "required": [
+    "id",
+    "materialId",
+    "phaseId",
+    "product",
+    "recipeIds",
+    "producerIds",
+    "purchaseIds",
+    "qualification",
+    "checks",
+    "optimality",
+    "scope",
+    "scenarioId",
+    "scenarioVersion",
+    "scenarioHash",
+    "inputHash",
+    "catalogHash",
+    "provenance"
+  ],
+  "additionalProperties": false,
+  "description": "Native route binding and independently recomputed product checks. Handle ownership and source scenario revalidation remain host duties; no flag is an execution certificate."
+}

@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:SynthesisValidateArguments",
+  "title": "SynthesisValidateArguments",
+  "type": "array",
+  "items": [
+    {
+      "type": "object",
+      "properties": {
+        "routes": {
+          "$ref": "urn:crystal:v1:RouteCollectionRef"
+        },
+        "scenario": {
+          "$ref": "urn:crystal:v1:ScenarioRef"
+        }
+      },
+      "required": [
+        "routes",
+        "scenario"
+      ],
+      "additionalProperties": false
+    }
+  ],
+  "minItems": 1,
+  "maxItems": 1,
+  "additionalItems": false
+}

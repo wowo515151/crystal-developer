@@ -1,0 +1,48 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:MaterialFlowChecks",
+  "title": "MaterialFlowChecks",
+  "type": "object",
+  "properties": {
+    "balance": {
+      "$ref": "urn:crystal:v1:MaterialFlowCheck"
+    },
+    "charge": {
+      "$ref": "urn:crystal:v1:MaterialFlowCheck"
+    },
+    "nominalMass": {
+      "$ref": "urn:crystal:v1:MaterialFlowCheck"
+    },
+    "dependency": {
+      "$ref": "urn:crystal:v1:MaterialFlowCheck"
+    },
+    "inventory": {
+      "$ref": "urn:crystal:v1:MaterialFlowCheck"
+    },
+    "phase": {
+      "$ref": "urn:crystal:v1:MaterialFlowCheck"
+    },
+    "process": {
+      "$ref": "urn:crystal:v1:MaterialFlowCheck"
+    },
+    "productQuality": {
+      "$ref": "urn:crystal:v1:MaterialFlowCheck"
+    },
+    "financialCompleteness": {
+      "$ref": "urn:crystal:v1:MaterialFlowCheck"
+    }
+  },
+  "required": [
+    "balance",
+    "charge",
+    "nominalMass",
+    "dependency",
+    "inventory",
+    "phase",
+    "process",
+    "productQuality",
+    "financialCompleteness"
+  ],
+  "additionalProperties": false,
+  "description": "Actual nine independent material-flow checks; schema-valid status values are not authority and source scenarios are recomputed by native services."
+}

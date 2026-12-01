@@ -1,0 +1,72 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:CostSensitivityArguments",
+  "title": "CostSensitivityArguments",
+  "type": "array",
+  "items": [
+    {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "routes": {
+              "$ref": "urn:crystal:v1:RouteCollectionRef"
+            },
+            "scenario": {
+              "$ref": "urn:crystal:v1:ScenarioRef"
+            },
+            "mode": {
+              "const": "one-factor"
+            },
+            "variants": {
+              "type": "array",
+              "items": {
+                "$ref": "urn:crystal:v1:EconomicVariant"
+              },
+              "minItems": 1,
+              "maxItems": 16
+            },
+            "missingInputs": {
+              "const": "separate"
+            }
+          },
+          "required": [
+            "routes",
+            "scenario",
+            "mode",
+            "variants",
+            "missingInputs"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "routes": {
+              "$ref": "urn:crystal:v1:RouteCollectionRef"
+            },
+            "scenario": {
+              "$ref": "urn:crystal:v1:ScenarioRef"
+            },
+            "mode": {
+              "const": "low-base-high"
+            },
+            "missingInputs": {
+              "const": "separate"
+            }
+          },
+          "required": [
+            "routes",
+            "scenario",
+            "mode",
+            "missingInputs"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  ],
+  "minItems": 1,
+  "maxItems": 1,
+  "additionalItems": false
+}

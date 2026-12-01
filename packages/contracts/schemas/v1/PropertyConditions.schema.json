@@ -1,0 +1,65 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:PropertyConditions",
+  "title": "PropertyConditions",
+  "type": "object",
+  "properties": {
+    "temperature": {
+      "$ref": "urn:crystal:v1:PhysicalQuantity"
+    },
+    "pressure": {
+      "$ref": "urn:crystal:v1:PhysicalQuantity"
+    },
+    "frequency": {
+      "$ref": "urn:crystal:v1:PhysicalQuantity"
+    },
+    "carrierConcentration": {
+      "$ref": "urn:crystal:v1:PhysicalQuantity"
+    },
+    "strain": {
+      "$ref": "urn:crystal:v1:PhysicalQuantity"
+    },
+    "direction": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "tensorConvention": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "doping": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "carrierType": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "form": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "measurementMethod": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "contribution": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "electricalBoundary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}

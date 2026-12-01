@@ -1,0 +1,29 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:PropertySummary",
+  "title": "PropertySummary",
+  "type": "object",
+  "properties": {
+    "zt": {
+      "$ref": "urn:crystal:v1:UnknownNumber"
+    },
+    "conditions": {
+      "$ref": "urn:crystal:v1:PropertyConditions"
+    },
+    "observationIds": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:crystal:v1:Identifier"
+      },
+      "minItems": 0,
+      "maxItems": 128
+    }
+  },
+  "required": [
+    "zt",
+    "conditions",
+    "observationIds"
+  ],
+  "additionalProperties": false,
+  "description": "R1 selected scalar ZT with exact condition context and observation lineage. Full records retain units/uncertainty; missing/unknown values never become zero."
+}

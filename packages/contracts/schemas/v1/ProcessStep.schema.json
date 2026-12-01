@@ -1,0 +1,331 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:ProcessStep",
+  "title": "ProcessStep",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "operation": {
+      "type": "string",
+      "enum": [
+        "preparation",
+        "mixing",
+        "chemical-conversion",
+        "thermal-treatment",
+        "isolation",
+        "purification",
+        "growth",
+        "densification",
+        "cutting",
+        "polishing",
+        "quality-assessment"
+      ]
+    },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:crystal:v1:ProcessPort"
+      },
+      "minItems": 1,
+      "maxItems": 64
+    },
+    "outputs": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:crystal:v1:ProcessPort"
+      },
+      "minItems": 1,
+      "maxItems": 64
+    },
+    "reactionId": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "reservoirSpeciesIds": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:crystal:v1:Identifier"
+      },
+      "minItems": 0,
+      "maxItems": 128
+    },
+    "equipment": {
+      "type": "object",
+      "properties": {
+        "classId": {
+          "$ref": "urn:crystal:v1:Identifier"
+        },
+        "capacity": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "const": "known"
+                },
+                "value": {
+                  "$ref": "urn:crystal:v1:QuantityInterval"
+                }
+              },
+              "required": [
+                "status",
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "const": "unknown"
+                },
+                "reasons": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2048
+                  },
+                  "minItems": 1,
+                  "maxItems": 64
+                }
+              },
+              "required": [
+                "status",
+                "reasons"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "classId",
+        "capacity"
+      ],
+      "additionalProperties": false
+    },
+    "batchLoad": {
+      "$ref": "urn:crystal:v1:KnownQuantity"
+    },
+    "conditions": {
+      "type": "object",
+      "properties": {
+        "temperature": {
+          "$ref": "urn:crystal:v1:QuantityInterval"
+        },
+        "pressure": {
+          "$ref": "urn:crystal:v1:QuantityInterval"
+        },
+        "atmosphere": {
+          "$ref": "urn:crystal:v1:UnknownString"
+        }
+      },
+      "required": [
+        "atmosphere"
+      ],
+      "additionalProperties": false
+    },
+    "elapsedSeconds": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "known"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000000000000.0
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "unknown"
+            },
+            "reasons": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "minItems": 1,
+              "maxItems": 64
+            }
+          },
+          "required": [
+            "status",
+            "reasons"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "activeLaborSeconds": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "known"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000000000000.0
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "unknown"
+            },
+            "reasons": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "minItems": 1,
+              "maxItems": 64
+            }
+          },
+          "required": [
+            "status",
+            "reasons"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "resources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "urn:crystal:v1:Identifier"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "energy",
+              "gas",
+              "solvent",
+              "water",
+              "consumable",
+              "waste"
+            ]
+          },
+          "amount": {
+            "$ref": "urn:crystal:v1:KnownQuantity"
+          },
+          "evidence": {
+            "$ref": "urn:crystal:v1:ProcessEvidence"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "amount",
+          "evidence"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "maxItems": 64
+    },
+    "fractions": {
+      "type": "object",
+      "properties": {
+        "conversion": {
+          "$ref": "urn:crystal:v1:ProcessFraction"
+        },
+        "recovery": {
+          "$ref": "urn:crystal:v1:ProcessFraction"
+        },
+        "acceptance": {
+          "$ref": "urn:crystal:v1:ProcessFraction"
+        },
+        "purity": {
+          "$ref": "urn:crystal:v1:ProcessFraction"
+        }
+      },
+      "required": [
+        "conversion",
+        "recovery",
+        "acceptance",
+        "purity"
+      ],
+      "additionalProperties": false
+    },
+    "compatibility": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "supported",
+            "assumed",
+            "unknown",
+            "incompatible"
+          ]
+        },
+        "evidence": {
+          "$ref": "urn:crystal:v1:ProcessEvidence"
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "minItems": 0,
+          "maxItems": 128
+        }
+      },
+      "required": [
+        "status",
+        "evidence",
+        "limitations"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "id",
+    "operation",
+    "inputs",
+    "outputs",
+    "reservoirSpeciesIds",
+    "equipment",
+    "batchLoad",
+    "conditions",
+    "elapsedSeconds",
+    "activeLaborSeconds",
+    "resources",
+    "fractions",
+    "compatibility"
+  ],
+  "additionalProperties": false
+}

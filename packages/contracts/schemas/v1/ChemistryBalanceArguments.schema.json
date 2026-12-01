@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:ChemistryBalanceArguments",
+  "title": "ChemistryBalanceArguments",
+  "type": "array",
+  "items": [
+    {
+      "type": "object",
+      "properties": {
+        "reaction": {
+          "$ref": "urn:crystal:v1:ReactionRecord"
+        }
+      },
+      "required": [
+        "reaction"
+      ],
+      "additionalProperties": false
+    }
+  ],
+  "minItems": 1,
+  "maxItems": 1,
+  "additionalItems": false
+}

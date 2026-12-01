@@ -1,0 +1,58 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:ProcessFraction",
+  "title": "ProcessFraction",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "known"
+        },
+        "value": {
+          "type": "string",
+          "maxLength": 42,
+          "pattern": "^(?:0(?:\\.[0-9]{1,39})?|1(?:\\.0{1,39})?)$"
+        },
+        "basis": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "evidence": {
+          "$ref": "urn:crystal:v1:ProcessEvidence"
+        }
+      },
+      "required": [
+        "status",
+        "value",
+        "basis",
+        "evidence"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "unknown"
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "minItems": 1,
+          "maxItems": 64
+        }
+      },
+      "required": [
+        "status",
+        "reasons"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

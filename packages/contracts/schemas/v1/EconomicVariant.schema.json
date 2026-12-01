@@ -1,0 +1,205 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:EconomicVariant",
+  "title": "EconomicVariant",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "urn:crystal:v1:Identifier"
+        },
+        "kind": {
+          "const": "conversion"
+        },
+        "operationId": {
+          "$ref": "urn:crystal:v1:Identifier"
+        },
+        "value": {
+          "$ref": "urn:crystal:v1:FinancialDecimalString"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "operationId",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "urn:crystal:v1:Identifier"
+        },
+        "kind": {
+          "const": "recovery"
+        },
+        "operationId": {
+          "$ref": "urn:crystal:v1:Identifier"
+        },
+        "value": {
+          "$ref": "urn:crystal:v1:FinancialDecimalString"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "operationId",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "urn:crystal:v1:Identifier"
+        },
+        "kind": {
+          "const": "acceptance"
+        },
+        "operationId": {
+          "$ref": "urn:crystal:v1:Identifier"
+        },
+        "value": {
+          "$ref": "urn:crystal:v1:FinancialDecimalString"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "operationId",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "urn:crystal:v1:Identifier"
+        },
+        "kind": {
+          "const": "elapsed-seconds"
+        },
+        "operationId": {
+          "$ref": "urn:crystal:v1:Identifier"
+        },
+        "value": {
+          "$ref": "urn:crystal:v1:FinancialDecimalString"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "operationId",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "urn:crystal:v1:Identifier"
+        },
+        "kind": {
+          "const": "active-labor-seconds"
+        },
+        "operationId": {
+          "$ref": "urn:crystal:v1:Identifier"
+        },
+        "value": {
+          "$ref": "urn:crystal:v1:FinancialDecimalString"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "operationId",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "urn:crystal:v1:Identifier"
+        },
+        "kind": {
+          "const": "price"
+        },
+        "stockId": {
+          "$ref": "urn:crystal:v1:Identifier"
+        },
+        "field": {
+          "type": "string",
+          "enum": [
+            "replacement",
+            "purchase",
+            "historical"
+          ]
+        },
+        "value": {
+          "$ref": "urn:crystal:v1:FinancialDecimalString"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "stockId",
+        "field",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "urn:crystal:v1:Identifier"
+        },
+        "kind": {
+          "const": "assay"
+        },
+        "stockId": {
+          "$ref": "urn:crystal:v1:Identifier"
+        },
+        "value": {
+          "$ref": "urn:crystal:v1:FinancialDecimalString"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "stockId",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "urn:crystal:v1:Identifier"
+        },
+        "kind": {
+          "const": "scale"
+        },
+        "value": {
+          "$ref": "urn:crystal:v1:FinancialDecimalString"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "value"
+      ],
+      "additionalProperties": false
+    }
+  ],
+  "description": "Yield/assay/acceptance/scale variants require actual backward/forward material-flow recomputation, not stale cost multiplication. Native scalar/resource/time models remain explicit."
+}

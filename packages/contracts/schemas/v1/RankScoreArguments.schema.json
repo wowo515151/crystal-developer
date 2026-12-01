@@ -1,0 +1,77 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:RankScoreArguments",
+  "title": "RankScoreArguments",
+  "type": "array",
+  "items": [
+    {
+      "type": "object",
+      "properties": {
+        "rows": {
+          "$ref": "urn:crystal:v1:EvaluationCollectionRef"
+        },
+        "objectives": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "cost.perKgAccepted",
+                  "properties.zt"
+                ]
+              },
+              "direction": {
+                "type": "string",
+                "enum": [
+                  "minimize",
+                  "maximize"
+                ]
+              },
+              "weight": {
+                "$ref": "urn:crystal:v1:FinancialDecimalString"
+              },
+              "lower": {
+                "$ref": "urn:crystal:v1:FinancialDecimalString"
+              },
+              "upper": {
+                "$ref": "urn:crystal:v1:FinancialDecimalString"
+              },
+              "clipping": {
+                "type": "string",
+                "enum": [
+                  "clamp",
+                  "reject"
+                ]
+              }
+            },
+            "required": [
+              "field",
+              "direction",
+              "weight",
+              "lower",
+              "upper",
+              "clipping"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 8
+        },
+        "unknown": {
+          "const": "separate"
+        }
+      },
+      "required": [
+        "rows",
+        "objectives",
+        "unknown"
+      ],
+      "additionalProperties": false
+    }
+  ],
+  "minItems": 1,
+  "maxItems": 1,
+  "additionalItems": false
+}
