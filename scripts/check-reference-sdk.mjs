@@ -123,6 +123,19 @@ try {
   const native = await cases.runReferenceSDKCases(built, { validators, ...compiler,
     createVM: () => quickjs.newQuickJSWASMModuleFromVariant(variant),
     runtimeVersion: 'quickjs-emscripten-core@' + versions['quickjs-emscripten-core'],
+    onRuntimeFailure: value => {
+      assert.ok(['CapabilityError', 'InternalError', 'Error', 'TypeError', 'RangeError', 'SyntaxError', 'withheld'].includes(value.name));
+      assert.ok(['RESOURCE_LIMIT', 'SERIALIZATION_INVALID', 'VALIDATION_FAILED', 'UNSUPPORTED', 'INTERNAL_ERROR', 'HANDLE_INVALID', 'withheld'].includes(value.guestCode));
+      assert.ok(['engine-memory', 'engine-stack', 'none'].includes(value.resourceHint));
+      assert.ok(Array.isArray(value.calls) && value.calls.length <= 16);
+      report.runtimeFailure = { name: value.name, guestCode: value.guestCode, resourceHint: value.resourceHint,
+        calls: value.calls.map(row => {
+          assert.ok(/^[A-Za-z][A-Za-z0-9.]{0,79}$/.test(row.method) && typeof row.ok === 'boolean');
+          assert.ok(row.code === null || /^[A-Z][A-Z0-9_]{0,63}$/.test(row.code));
+          assert.ok(Number.isSafeInteger(row.responseBytes) && row.responseBytes >= 0 && row.responseBytes <= 1048576);
+          return { method: row.method, ok: row.ok, code: row.code, responseBytes: row.responseBytes };
+        }) };
+    },
     onSafeFailure: value => {
       // The shared failure formatter is already metadata-only. Copy only its closed fields.
       report.nativeFailure = { code: /^[A-Z][A-Z0-9_]{0,63}$/.test(value.code) ? value.code : 'UNCLASSIFIED',

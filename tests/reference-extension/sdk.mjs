@@ -104,7 +104,8 @@ export async function runReferenceSDKCases(built, environment, observe, checkpoi
                 checkpoint('sdk-' + message.method.replaceAll('.', '-'));
                 signal.addEventListener('abort', () => broker.cancel(message.requestId), { once: true });
                 void broker.dispatch(message).then(response => {
-                  calls.push({ method: message.method, ok: response.ok, code: response.ok ? null : response.error.code });
+                  calls.push({ method: message.method, ok: response.ok, code: response.ok ? null : response.error.code,
+                    responseBytes: Buffer.byteLength(JSON.stringify(response)) });
                   complete(response);
                 });
               } },
@@ -123,7 +124,16 @@ export async function runReferenceSDKCases(built, environment, observe, checkpoi
     suppliedSource.source = 'Changed after submission; never executed.';
     suppliedInput.inputs.costScenarios['hp1-unpriced'].priceDate = '2026-12-02';
     result = await handle.completion;
-    if (result.state !== 'succeeded') throw statusFailure('Reference run did not succeed.', result);
+    if (result.state !== 'succeeded') {
+      const error = result.runtime?.error;
+      environment.onRuntimeFailure?.({
+        name: ['CapabilityError', 'InternalError', 'Error', 'TypeError', 'RangeError', 'SyntaxError'].includes(error?.name) ? error.name : 'withheld',
+        guestCode: ['RESOURCE_LIMIT', 'SERIALIZATION_INVALID', 'VALIDATION_FAILED', 'UNSUPPORTED', 'INTERNAL_ERROR', 'HANDLE_INVALID'].includes(error?.guestCode) ? error.guestCode : 'withheld',
+        resourceHint: ['engine-memory', 'engine-stack'].includes(error?.resourceHint) ? error.resourceHint : 'none',
+        calls: calls.slice(0, 16),
+      });
+      throw statusFailure('Reference run did not succeed.', result);
+    }
 
     await test('actual-generated-sdk-strict-compiler-quickjs-and-native-broker', () => {
       assert.equal(result.state, 'succeeded'); assert.equal(result.compilation.accepted, true);
