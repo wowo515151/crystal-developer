@@ -1,0 +1,57 @@
+{
+  "runId": 46766156710,
+  "sourceCommit": "bf9d7fc0ada1a939af1fbe94d7a349cc3aa96bf1",
+  "artifactId": 15550692612,
+  "archiveSHA256": "daeeac55a13254ceb3e969c780f57701851c24eb4725721eb1b576e5a10ffc5e",
+  "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+  "state": "owner-verified-actual-session-package-integration",
+  "caseCount": 18,
+  "typeDiagnostics": [],
+  "browserVersion": "159.0.8154.6",
+  "packageChecks": [
+    {
+      "mode": "headless",
+      "name": "researchPackageExport",
+      "state": "passed",
+      "observation": {
+        "retainedRuns": 4,
+        "transferBytes": 137383,
+        "packageEntries": 16,
+        "packageExported": true,
+        "artifactHash": "d96d697faae219ede6dc4b63d1483f7b2921213f346de3954282d4d733431da9",
+        "transferHash": "ad352d258dfc3d918c1378559c36db250b786d1e88b5d2840334e6cce7560d0c"
+      }
+    },
+    {
+      "mode": "headless",
+      "name": "researchPackageImport",
+      "state": "passed",
+      "observation": {
+        "retainedRuns": 4,
+        "transferBytes": 137383,
+        "packageBlockers": 5,
+        "missingDependencies": 2,
+        "importedInert": true,
+        "nativeHistoryVerified": true,
+        "transferHash": "ad352d258dfc3d918c1378559c36db250b786d1e88b5d2840334e6cce7560d0c"
+      }
+    },
+    {
+      "mode": "headless",
+      "name": "researchPackageRejects",
+      "state": "passed",
+      "observation": {
+        "packageRejected": true,
+        "activeProjectUnchanged": true
+      }
+    }
+  ],
+  "cleanupFailures": [],
+  "limitations": [
+    "Hosted Chromium loopback native candidate, public R1 unchanged; Firefox/WebKit not assessed by this workflow.",
+    "New package API groups exercised in headless session; legacy UI/API regressions passed in standalone and Monaco.",
+    "Cross-session native history hashes observed after durable inert import; package still has five replay blockers and two missing dependencies.",
+    "No source execution by import, complete exact-version replay, scientific qualification or package UI button acceptance is implied.",
+    "Artifact payload hash and raw transfer text hash have distinct scopes; prior fixture failure46765759456 retained."
+  ]
+}

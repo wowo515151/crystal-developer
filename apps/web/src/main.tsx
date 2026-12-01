@@ -16,6 +16,7 @@ type ResultTab = 'table' | 'crystal' | 'routes' | 'costs' | 'scatter' | 'line' |
 const ScientificView = lazy(() => import('./scientific-views.tsx').then(module => ({ default: module.ScientificView })));
 const AutomationConsole = lazy(() => import('./automation-console.tsx'));
 const ResultExports = lazy(() => import('./result-exports.tsx'));
+const ResearchPackageControls = lazy(() => import('./research-package-controls.tsx'));
 const ScientificImports = lazy(() => import('./scientific-imports.tsx'));
 const resultTabLabels: Record<ResultTab, string> = { table: 'Table', crystal: 'Crystal', routes: 'Routes', costs: 'Costs', scatter: 'Scatter', line: 'Line', artifacts: 'Artifacts' };
 const sourceLimit = 262144;
@@ -49,7 +50,7 @@ function ArtifactDetails({ selection }: { selection: Selection }) {
   </div>;
 }
 
-function ProjectControls({ session, snapshot }: { session: WorkbenchSession; snapshot: WorkbenchSnapshot }) {
+function ProjectControls({ session, snapshot, api }: { session: WorkbenchSession; snapshot: WorkbenchSnapshot; api?: InPageAutomation }) {
   const [savedRevision, setSavedRevision] = useState(snapshot.revision);
   const [openId, setOpenId] = useState('');
   const [pending, setPending] = useState(false);
@@ -76,7 +77,7 @@ function ProjectControls({ session, snapshot }: { session: WorkbenchSession; sna
     } catch (error) { setMessage(`Export failed: ${messageOf(error)}`); }
     finally { setPending(false); }
   };
-  return <section className="project-strip" aria-label="Local project" data-testid="project-controls">
+  return <><section className="project-strip" aria-label="Local project" data-testid="project-controls">
     <div className="project-status">
       <strong>Local project</strong>
       <span className="project-id">{project.id}</span>
@@ -97,7 +98,9 @@ function ProjectControls({ session, snapshot }: { session: WorkbenchSession; sna
     {(project.warning || project.unsaved) && <p className="project-warning" role="status">{project.warning ?? 'This project is not durably saved. Export it before closing this tab.'}</p>}
     <p className="fineprint">Save pins the current source. Run also captures its own immutable revision. Browser storage is not a backup.</p>
     <p className="project-message" role="status">{message}</p>
-  </section>;
+  </section>
+    {api && <Suspense fallback={<p role="status">Loading research package controls…</p>}><ResearchPackageControls api={api} snapshot={snapshot}/></Suspense>}
+  </>;
 }
 
 function Workbench({ session, r1Available }: { session: WorkbenchSession; r1Available: boolean }) {
@@ -252,7 +255,7 @@ function Workbench({ session, r1Available }: { session: WorkbenchSession; r1Avai
   return <><header className="site-header"><a className="brand" href="#workbench-top"><Mark/><span>Crystal<span className="brand-light">Developer</span></span></a><div className="header-meta"><span className="badge">{r1 ? 'R1 candidate' : 'R0 workbench'}</span><span className="mode-label">{modeLabel}</span><a href="docs/agent-guide.txt">For agents</a>{r1 && <a href="#json-console">JSON console</a>}<a href={otherUrl.href} target="_blank" rel="noopener noreferrer">Open {otherMode}</a>{r1Available && <a href={profileURL(r1 ? 'r0' : 'r1')} target="_blank" rel="noopener noreferrer">{r1 ? 'Open R0 workbench' : 'Open R1 candidate'}</a>}</div></header>
     <main id="workbench-top"><section className="intro"><div><span className="eyebrow">A study, from source to inspection</span><h1>Explore the structure.<br/><span>Keep the evidence.</span></h1><p>Edit a TypeScript study, run it in the isolated runtime, and inspect the outputs with their exact source.</p></div><div className="intro-note"><span className="status-dot"/> Browser workbench<span>Source → checked execution → retained artifacts</span></div></section>
       <aside className="synthetic-banner"><span className="banner-symbol" aria-hidden="true">◇</span><div><strong>{r1 ? 'Synthetic R1 reference study' : 'Synthetic integration example'}</strong><p>{r1 ? 'The tutorial compares fictional pellet specimens and a declared cost scenario. These are synthetic fixtures, not measured performance, market prices or proof of manufacturability.' : 'The tutorial is a hand-authored two-site cell. It supplies no evidence of stability, material properties, synthesis, or cost.'}</p></div></aside>
-      {r1 && <ProjectControls session={session} snapshot={snapshot}/>}
+      {r1 && <ProjectControls session={session} snapshot={snapshot} api={automation}/>}
       {(operationError || snapshot.error) && <div className="alert" role="alert"><strong>Workbench needs attention</strong><p>{operationError || snapshot.error}</p></div>}
       <div className="layout-tools" aria-label="Workspace layout"><button onClick={() => { setMaximized(undefined); setSplit(50); }}>Restore split</button><button aria-pressed={maximized === 'source'} onClick={() => setMaximized(maximized === 'source' ? undefined : 'source')}>Focus source</button><button aria-pressed={maximized === 'results'} onClick={() => setMaximized(maximized === 'results' ? undefined : 'results')}>Focus results</button><button aria-pressed={plain} onClick={() => setPlainEditor(!plainEditor)} disabled={snapshot.mode === 'headless'}>{plain ? 'Use rich editor' : 'Use plain editor'}</button></div>
       <section ref={workspace} className={`workspace ${maximized ? `focus-${maximized}` : ''}`} style={{ '--source-share': `${split}fr`, '--results-share': `${100 - split}fr` } as React.CSSProperties} aria-label="Study workspace"><div className="panel source-panel" id="source-pane"><div className="panel-heading"><div className="panel-title"><h2>Study source</h2></div><span className="file-label">research.ts <span>· r{snapshot.revision}</span></span></div>
