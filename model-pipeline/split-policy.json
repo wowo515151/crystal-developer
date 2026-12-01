@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "id": "jarvis-v11-split-preparation",
+  "version": "1.0.0",
+  "purpose": "aggregate-policy-diagnostic-only",
+  "source": {
+    "id": "jarvis-dft-6815699-v11",
+    "articleVersion": 11,
+    "fileId": 64391379,
+    "archiveSHA256": "f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5",
+    "records": 93902,
+    "targetKind": "computed-method-specific"
+  },
+  "elementTable": {
+    "path": "packages/contracts/schemas/v1/Element.schema.json",
+    "enumSHA256": "e7c518bd6ab95bd3defb2fd214d3b7037184911d9759eccbc191090d7c426300"
+  },
+  "bounds": {
+    "records": 100000,
+    "sitesPerRecord": 10000,
+    "geometryAbsolute": 1000000,
+    "groupKeysPerMaterial": 6,
+    "reportBytes": 1048576
+  },
+  "grouping": {
+    "chemistry": "sorted-source-element-set",
+    "composition": "exact-integer-ordered-site-counts-reduced-by-gcd",
+    "sourceSymmetry": "canonical-integer-or-decimal-string-1-through-230",
+    "symmetryProxy": "source-spacegroup-plus-anonymous-reduced-counts",
+    "geometryFingerprint": "source-cell-frame-wrapped-fractional-f64hex-sorted-sites-v1",
+    "nearDuplicateProxy": "chemistry-plus-reduced-composition-plus-source-spacegroup",
+    "connect": "transitive-union-of-any-shared-key",
+    "prototypeCompleteness": "unresolved",
+    "nearDuplicateCompleteness": "unresolved"
+  },
+  "assignment": {
+    "algorithm": "sha256-policy-seed-and-component-membership-modulo-10000",
+    "seed": "jarvis-v11-preparation-20261201-1",
+    "partitions": { "training": 7000, "selection": 1000, "calibration": 1000, "evaluation": 1000 },
+    "minimumGroupsPerPartition": 1,
+    "maximumComponentFraction": 0.25,
+    "maximumRowFractionDeviation": 0.20
+  },
+  "targetFields": [
+    "formation_energy_peratom", "optb88vdw_bandgap", "mbj_bandgap", "slme", "density",
+    "bulk_modulus_kv", "shear_modulus_gv", "n-Seebeck", "p-Seebeck", "n-powerfact",
+    "p-powerfact", "ncond", "pcond", "nkappa", "pkappa", "ehull"
+  ],
+  "targetPolicy": "raw-availability-only-no-unit-conversion-or-condition-imputation",
+  "featurePolicy": "no-features-or-fit; future-preprocessing-training-only",
+  "admission": "unavailable-no-prototype-or-complete-near-duplicate-classifier"
+}
