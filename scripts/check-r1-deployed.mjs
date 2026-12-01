@@ -5,6 +5,7 @@ import { assertHostedEnvironment } from './acquisition.mjs';
 import { assertNoRootExtensions } from './bootstrap-policy.mjs';
 import { assertReleaseBinding } from './release-binding.mjs';
 import { publicationFetch } from './publication-fetch.mjs';
+import { R1FirstUse, assertR1FirstUseBudget } from './r1-first-use.mjs';
 import { pagesURL, sha256, safePath, publicPath, canonical, differenceMetadata, verifyReferenceRouteInput, normalizeScientificRows, normalizeScientificPayload,
   verifyModuleInventory, loadedModuleProof, requireNativeR1, safeFailure, verifyPublicationReceipt } from './r1-deployed-proof.mjs';
 
@@ -78,12 +79,19 @@ async function json(relative, options) {
 
 function trackPage(page, label) {
   const scripts = new Set(), workers = new Set(), resources = new Set(), pending = [], closings = [];
+  const firstUse = new R1FirstUse({ mode: label === 'visual' ? 'visual-plain' : 'headless',
+    inventory, binding: report.productionBinding });
+  const firstUsePending = [];
+  let measuringFirstUse = true, navigationStart;
   let closing = false;
   page.on('pageerror', error => { observation(report.pageErrors, { page: label, ...safeFailure(error, phase) }); });
   page.on('console', message => {
     if (message.type() === 'error') observation(report.consoleErrors, { page: label, phase, argumentCount: message.args().length });
   });
-  page.on('worker', worker => { workers.add(worker.url()); });
+  page.on('worker', worker => {
+    workers.add(worker.url());
+    if (measuringFirstUse) firstUse.worker(publicPath(worker.url()));
+  });
   page.on('requestfailed', request => {
     // Cancellation explicitly owns this request window. No network error text/body is copied.
     const text = request.failure()?.errorText;
@@ -93,19 +101,38 @@ function trackPage(page, label) {
   });
   page.on('response', response => {
     if (pending.length >= 5000) { observation(report.pageErrors, { page: label, phase, code: 'RESPONSE_LIMIT' }); return; }
-    pending.push((async () => {
+    const measure = measuringFirstUse;
+    const observed = (async () => {
       const relative = publicPath(response.url()); resources.add(relative);
       assert.ok(response.status() === 200 || response.status() === 304);
-      if (relative.endsWith('.js')) {
+      if (relative.endsWith('.js') || measure) {
         const body = await response.body(); assert.ok(body.length <= 100 * MiB);
         const entry = inventory.files.find(item => item.path === relative);
         assert.ok(entry); assert.equal(body.length, entry.bytes); assert.equal(sha256(body), entry.sha256);
-        scripts.add(relative);
+        if (relative.endsWith('.js')) scripts.add(relative);
+        if (measure) firstUse.observe({ path: relative, body, status: response.status(),
+          contentEncoding: response.headers()['content-encoding'] });
       }
-    })().catch(error => { observation(report.pageErrors, { page: label, ...safeFailure(error, phase) }); }));
+    })().catch(error => { observation(report.pageErrors, { page: label, ...safeFailure(error, phase) }); });
+    pending.push(observed);
+    if (measure) firstUsePending.push(observed);
   });
   return {
     scripts, workers, resources,
+    startNavigation() {
+      assert.equal(navigationStart, undefined); navigationStart = performance.now();
+      firstUse.mark('entry-navigation-start', 0);
+    },
+    milestone(name) {
+      assert.equal(typeof navigationStart, 'number');
+      firstUse.mark(name, performance.now() - navigationStart);
+    },
+    async firstUseSnapshot(modules) {
+      measuringFirstUse = false;
+      await Promise.all(firstUsePending);
+      assert.deepEqual(report.pageErrors, []);
+      return firstUse.snapshot({ modules });
+    },
     async proof(modules, minimal) {
       await Promise.all(pending);
       const paths = new Set([...scripts, ...[...workers].map(publicPath)]), loaded = [];
@@ -183,18 +210,23 @@ async function waitRun(send, runId) {
   throw Object.assign(new Error(), { code: 'RUN_POLL_TIMEOUT' });
 }
 
-async function execute(send, source, inputs, mode, key) {
+async function execute(send, source, inputs, mode, key, firstUse) {
   const previousSource = await send('getSource'), previousInput = await send('getInputs');
   const selectedInput = await send('setInputs', { expectedRevision: previousInput.revision, inputs });
   const selectedSource = await send('setSource', { expectedRevision: previousSource.revision, source });
   assert.equal(selectedSource.source, source); assert.equal(selectedSource.hash, sha256(source));
   assert.equal(selectedInput.hash, sha256(JSON.stringify(selectedInput.inputs)));
   const binding = { sourceRevision: selectedSource.revision, inputRevision: selectedInput.revision };
+  firstUse?.milestone('validation-start');
   const validation = await send('validate', binding);
   assert.equal(validation.accepted, true); assert.equal(validation.executed, false); assert.equal(validation.stale, false);
   assert.equal(validation.sourceHash, selectedSource.hash); assert.equal(validation.inputHash, selectedInput.hash);
+  firstUse?.milestone('validation-complete');
+  firstUse?.milestone('submission-start');
   const submitted = await send('submitRun', { ...binding, idempotencyKey: key, mode });
+  firstUse?.milestone('submission-returned');
   const run = await waitRun(send, submitted.runId); assert.equal(run.state, 'succeeded');
+  firstUse?.milestone('terminal-succeeded');
   assert.equal(run.sourceHash, selectedSource.hash); assert.equal(run.inputHash, selectedInput.hash);
   assert.equal(run.sourceRevision, selectedSource.revision); assert.equal(run.inputRevision, selectedInput.revision);
   const listed = await send('listArtifacts', { runId: run.runId });
@@ -214,6 +246,7 @@ async function execute(send, source, inputs, mode, key) {
       backingData.set(backing.id, data);
     }
   }
+  firstUse?.milestone('first-reference-inspected');
   return { run, rows, summary, descriptors, backingData, input: selectedInput, source: selectedSource };
 }
 
@@ -453,10 +486,16 @@ try {
   const visualSend = client(visual, true), headlessSend = client(headless, false);
   try {
     checkpoint('public-entries');
+    visualRequests.startNavigation();
     await visual.goto(pagesURL + '?mode=standalone');
     await visual.getByRole('heading', { name: 'JSON command console', exact: true }).waitFor({ timeout: 90000 });
+    visualRequests.milestone('console-visible');
+    await visual.waitForFunction(() => Boolean(window.crystalDeveloper), null, { timeout: 90000 });
+    visualRequests.milestone('facade-ready');
+    headlessRequests.startNavigation();
     await headless.goto(new URL(manifest.headless.url, pagesURL).href);
     await headless.waitForFunction(() => document.documentElement.dataset.headlessState === 'ready', null, { timeout: 90000 });
+    headlessRequests.milestone('facade-ready');
     assert.equal(await headless.locator('canvas,.monaco-editor').count(), 0);
     const caps = [];
     for (const send of [visualSend, headlessSend]) {
@@ -480,8 +519,10 @@ try {
       while (current.revision < targetRevision - 1) current = await send('setSource', {
         expectedRevision: current.revision, source: '// bounded public verification alignment ' + current.revision });
     }
-    const a = await execute(visualSend, source, exampleInputs, 'visual', 'deployed-r1:reference');
-    const b = await execute(headlessSend, source, exampleInputs, 'headless', 'deployed-r1:reference');
+    const a = await execute(visualSend, source, exampleInputs, 'visual', 'deployed-r1:reference', visualRequests);
+    report.r1FirstUse = { visualPlain: await visualRequests.firstUseSnapshot(modules) }; save();
+    const b = await execute(headlessSend, source, exampleInputs, 'headless', 'deployed-r1:reference', headlessRequests);
+    report.r1FirstUse.headless = await headlessRequests.firstUseSnapshot(modules); save();
     assert.equal(a.source.revision, b.source.revision); assert.equal(a.input.revision, b.input.revision);
     assert.equal(a.source.hash, b.source.hash); assert.equal(a.input.hash, b.input.hash);
     for (const result of [a, b]) {
@@ -504,6 +545,10 @@ try {
       summarySHA256: sha256(canonical(a.summary)), headlessViewCount: b.descriptors.length };
     pass('literal-published-reference-full-scientific-equivalence');
     pass('headless-durable-view-data-not-requested');
+
+    checkpoint('r1-first-use-budget');
+    assertR1FirstUseBudget(report.r1FirstUse.visualPlain); assertR1FirstUseBudget(report.r1FirstUse.headless);
+    pass('actual-r1-first-reference-bytes-and-milestones');
 
     checkpoint('saved-manifest');
     const visualExport = await exported(visualSend, a.run.runId, 'visual'), headlessExport = await exported(headlessSend, b.run.runId, 'headless');
@@ -611,6 +656,7 @@ try {
   }
   report.sourceHashes = Object.fromEntries(['scripts/check-r1-deployed.mjs', 'scripts/r1-deployed-proof.mjs',
     'scripts/r1-deployed-proof.test.mjs', 'tests/r1-deployed/quarantine-structure.json', 'docs/r1-deployed.md',
+    'scripts/r1-first-use.mjs', 'scripts/r1-first-use.test.mjs', 'docs/r1-first-use.md',
     'scripts/release-binding.mjs', 'scripts/publication-fetch.mjs', 'tests/contracts/r1-reference.ts', 'tests/contracts/r1-reference.json']
     .map(file => [file, sha256(readFileSync(file))]));
   save();
