@@ -38,6 +38,11 @@ jobs:
           node scripts/generate-contracts.mjs --check
           node scripts/check-contracts.mjs
           git diff --exit-code
+      - name: Bound transient official package-server connection failures
+        # Disposable hosted-runner settings only. Package signature checks and
+        # TLS verification remain unchanged; browser provisioning stays bounded.
+        run: |
+          printf '%s\n' 'Acquire::Retries "2";' 'Acquire::http::Timeout "30";' 'Acquire::https::Timeout "30";' | sudo tee /etc/apt/apt.conf.d/80-crystal-downloads > /dev/null
       - name: Audit actual source pack and execute bounded real-only SDK studies
         run: node scripts/check-r1-real.mjs
       - name: Retain metadata-only JSON evidence
