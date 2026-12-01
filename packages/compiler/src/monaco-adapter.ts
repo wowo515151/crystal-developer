@@ -124,6 +124,13 @@ export async function createMonacoCompilerService(options: MonacoCompilerOptions
       if (label !== 'typescript' && label !== 'javascript' && label !== 'editorWorkerService')
         throw error('COMPILER_UNAVAILABLE', 'Unconfigured editor language worker: ' + label);
       const worker = label === 'typescript' || label === 'javascript' ? new TypeScriptWorker() : new EditorWorker();
+      worker.addEventListener('error', event => {
+        if (disposed) return;
+        // Surface the concrete initialization failure through the pending RPC
+        // race instead of waiting for the generic startup/compile deadline.
+        stop(error('COMPILER_UNAVAILABLE', 'Owned Monaco Worker failed: ' + String(event.message || 'Worker error').slice(0, 16384)));
+        dispose();
+      });
       workers.add(worker); return worker;
     },
   };

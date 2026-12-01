@@ -15,6 +15,11 @@ methods. The extension imports only first-party policy code and TypeScript types
 No second compiler, private language-service property or private Monaco entrypoint
 is used. Asset/worker URLs are build outputs under the configured project base.
 The actual factory and extension-loading behavior require hosted browser evidence.
+An unsupported callback shape reports bounded argument types, public own key names
+and the types/descriptors of known public parser properties, including a possible
+public default namespace wrapper. It never reads library source, formats function
+bodies or accesses private worker fields. Owned Worker error events reject pending
+startup/compile work immediately, preserving the concrete error before disposal.
 The first browser run established that this pinned hook calls `importScripts`;
 an ES-module Worker rejected it. Bundle both the TypeScript Worker and policy
 extension with Vite's `worker.format: 'iife'` and inline dynamic chunks so that

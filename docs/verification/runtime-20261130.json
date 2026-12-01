@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "task": "CD-014",
+  "state": "verified",
+  "runId": 46545904232,
+  "sourceCommit": "3f4d4389ff58d84abca1416f06b87e58a7a2e890",
+  "artifactId": 15438332901,
+  "archiveSHA256": "166cf783709e7a99317b33292e5b2d105d9e94e7e3dac872e1bc744f85169114",
+  "browserVersion": "159.0.8154.6",
+  "coreFixtures": 25,
+  "browserFixtures": 13,
+  "coreTypeChecks": [
+    {
+      "name": "core-client",
+      "state": "passed"
+    },
+    {
+      "name": "worker",
+      "state": "passed"
+    }
+  ],
+  "browserChecks": [
+    "actual dedicated Worker/WASM under repository base",
+    "guest loop leaves browser main thread responsive",
+    "heap/stack/jobs/deadline and module/host boundaries",
+    "guest-thrown interrupted text remains runtime failure",
+    "fresh study succeeds after every negative fixture",
+    "wrong-run cancellation ignored; active cancellation preserves identity and recovers",
+    "unavailable capabilities reject and caught rejection can recover",
+    "bounded output and no external requests"
+  ],
+  "validation": {
+    "accessorCalls": 0,
+    "circularRejected": true,
+    "nonFiniteRejected": true,
+    "sourceLimitRejected": true
+  },
+  "priorFailures": [
+    {
+      "runId": 46544984726,
+      "sourceCommit": "f8c0970aa270b41f175bceb6508e4913803978e4",
+      "conclusion": "failure",
+      "artifactId": 15437467947,
+      "archiveSHA256": "8b3090a11c870e130a8bf6f611f15407fde7c2545f4240ffe057bd88417f676a"
+    },
+    {
+      "runId": 46545321124,
+      "sourceCommit": "2a6552771180b05b30f7129cef15d019fd7274d7",
+      "conclusion": "failure",
+      "artifactId": 15439150579,
+      "archiveSHA256": "4db20e7f9e00936b099432e71a85b50c87f3c1d538e1f04781d84e4e2870d612"
+    }
+  ],
+  "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution. Independently compared all25firstparty core fixture identities/states/sourcehashes/errorcodes/disposal, thirteen browser states/identities and freshrecoveries, cancellation, network and actualWASM MIME observations.",
+  "limitations": [
+    "Direct JavaScript VM fixtures intentionally bypass compiler policy to test the runtime boundary.",
+    "Minimal runtime only; asynchronous host capability broker and complete scheduler have separate tasks."
+  ]
+}
