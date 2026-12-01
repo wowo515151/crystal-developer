@@ -107,19 +107,22 @@ function thermo(value: unknown, record: NativeReaction): ReactionThermodynamics 
 function normalize(value: unknown, contracts: ReactionContracts, arithmetic: RationalArithmetic): NativeReaction {
   inspectJson(value, { maxBytes: 1_048_576, maxNodes: 50_000, maxDepth: 40, maxArrayLength: 1024 });
   const data = object(value, ['id', 'basis', 'reactants', 'products', 'direction', 'reverseOf', 'reverseAuthorizationRef', 'reverse', 'conditions', 'evidence', 'phaseSpecificity', 'thermodynamics'], ['id', 'basis', 'reactants', 'products', 'direction', 'reverse', 'conditions', 'evidence', 'phaseSpecificity']);
-  identifier(data.id); text(data.basis); if (!['forward', 'reverse-candidate'].includes(data.direction as string) || !['explicit', 'unresolved'].includes(data.phaseSpecificity as string)) invalid('Explicit reaction direction/phase specificity required');
-  const context = conditions(data.conditions), sources = evidence(data.evidence, contracts), reverse = object(data.reverse, ['status', 'authorizationRef'], ['status']);
-  if (reverse.status === 'authorized') { text(reverse.authorizationRef, 2048); if (!sources.references.includes(reverse.authorizationRef)) invalid('Reverse authorization evidence missing'); }
-  else if (reverse.status !== 'not-authorized' || reverse.authorizationRef !== undefined) invalid('Invalid reverse authorization');
+  identifier(data.id); text(data.basis);
+  if (data.direction !== 'forward' && data.direction !== 'reverse-candidate') invalid('Explicit reaction direction required');
+  if (data.phaseSpecificity !== 'explicit' && data.phaseSpecificity !== 'unresolved') invalid('Explicit phase specificity required');
+  const context = conditions(data.conditions), sources = evidence(data.evidence, contracts), reverseData = object(data.reverse, ['status', 'authorizationRef'], ['status']);
+  let reverse: NativeReaction['reverse'];
+  if (reverseData.status === 'authorized') { text(reverseData.authorizationRef, 2048); if (!sources.references.includes(reverseData.authorizationRef)) invalid('Reverse authorization evidence missing'); reverse = { status: 'authorized', authorizationRef: reverseData.authorizationRef }; }
+  else { if (reverseData.status !== 'not-authorized' || reverseData.authorizationRef !== undefined) invalid('Invalid reverse authorization'); reverse = { status: 'not-authorized' }; }
   const reactants = terms(data.reactants, context, sources, contracts, arithmetic), products = terms(data.products, context, sources, contracts, arithmetic);
   if (reactants.length + products.length > 64) limited('Total reaction species bound exceeded');
   const identities = new Map<string, string>();
   for (const term of [...reactants, ...products]) { const identity = stable(term.kind === 'material' ? { kind: term.kind, species: term.species } : { kind: term.kind, charge: term.charge }); const old = identities.get(speciesId(term)); if (old !== undefined && old !== identity) invalid('Conflicting reaction species identity'); identities.set(speciesId(term), identity); }
   if (![...reactants, ...products].some(term => term.kind === 'material')) unsupported('Electron-only reaction model unsupported');
-  if (data.direction === 'reverse-candidate') { identifier(data.reverseOf); text(data.reverseAuthorizationRef, 2048); if (!sources.references.includes(data.reverseAuthorizationRef)) invalid('Reverse candidate evidence missing'); }
+  let lineage: Pick<NativeReaction, 'reverseOf' | 'reverseAuthorizationRef'> = {};
+  if (data.direction === 'reverse-candidate') { identifier(data.reverseOf); text(data.reverseAuthorizationRef, 2048); if (!sources.references.includes(data.reverseAuthorizationRef)) invalid('Reverse candidate evidence missing'); lineage = { reverseOf: data.reverseOf, reverseAuthorizationRef: data.reverseAuthorizationRef }; }
   else if (data.reverseOf !== undefined || data.reverseAuthorizationRef !== undefined) invalid('Forward record cannot claim reverse lineage');
-  const record = { id: data.id, basis: data.basis, reactants, products, direction: data.direction, reverse, conditions: context, evidence: sources, phaseSpecificity: data.phaseSpecificity,
-    ...(data.reverseOf === undefined ? {} : { reverseOf: data.reverseOf, reverseAuthorizationRef: data.reverseAuthorizationRef }) } as NativeReaction;
+  const record: NativeReaction = { id: data.id, basis: data.basis, reactants, products, direction: data.direction, reverse, conditions: context, evidence: sources, phaseSpecificity: data.phaseSpecificity, ...lineage };
   return immutable(JSON.parse(JSON.stringify({ ...record, ...(data.thermodynamics === undefined ? {} : { thermodynamics: thermo(data.thermodynamics, record) }) })) as NativeReaction);
 }
 function matrix(record: NativeReaction, contracts: ReactionContracts, arithmetic: RationalArithmetic) {

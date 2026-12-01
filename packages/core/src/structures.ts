@@ -186,7 +186,9 @@ function historyOf(value: unknown, structure: Immutable<Structure>): readonly Su
     fail('Invalid explicit structure-history wrapper.', 'history');
   let imageCount = 0; const identities = new Set<string>();
   for (const [index, step] of (wrapper.history as readonly SupercellStep[]).entries()) {
-    if (!step || Object.keys(step).sort().join(',') !== 'kind,parentStructureId,parentSymmetry,repeat,siteImages,structureId' || step.kind !== 'diagonal-supercell' || !step.parentSymmetry || typeof step.parentSymmetry !== 'object' || Array.isArray(step.parentSymmetry)) fail('Unknown structural transformation.', 'history');
+    // The DTO symmetry is recursive JSON: runtime validation uses unknown instead of recursively narrowing its readonly mapped type.
+    const parentSymmetry: unknown = step?.parentSymmetry;
+    if (!step || Object.keys(step).sort().join(',') !== 'kind,parentStructureId,parentSymmetry,repeat,siteImages,structureId' || step.kind !== 'diagonal-supercell' || !parentSymmetry || typeof parentSymmetry !== 'object' || Array.isArray(parentSymmetry)) fail('Unknown structural transformation.', 'history');
     identifier(step.parentStructureId, 'history'); identifier(step.structureId, 'history'); const repeat = repeats(step.repeat);
     if (step.parentStructureId === step.structureId || identities.has(step.structureId) || (index > 0 && wrapper.history[index - 1].structureId !== step.parentStructureId)) fail('Transformation identity chain is cyclic or inconsistent.', 'history');
     identities.add(step.parentStructureId); identities.add(step.structureId);

@@ -20,7 +20,7 @@ try {
   save(); const { default: ts } = await import('typescript');
   const program = ts.createProgram(sources.filter(name => name.endsWith('.ts')), { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler,
     strict: true, noEmit: true, skipLibCheck: false, allowImportingTsExtensions: true, types: [], lib: ['lib.es2022.d.ts', 'lib.dom.d.ts'] });
-  report.typeErrors = ts.getPreEmitDiagnostics(program).map(item => ({ code: item.code, file: item.file?.fileName, message: ts.flattenDiagnosticMessageText(item.messageText, '\n') })); save(); assert.deepEqual(report.typeErrors, []);
+  report.typeErrors = ts.getPreEmitDiagnostics(program).map(item => { const at = item.file && item.start !== undefined ? item.file.getLineAndCharacterOfPosition(item.start) : undefined; return { code: item.code, file: item.file?.fileName, ...(at ? { line: at.line + 1, column: at.character + 1 } : {}), message: ts.flattenDiagnosticMessageText(item.messageText, '\n') }; }); save(); assert.deepEqual(report.typeErrors, []);
   const { default: Fraction } = await import('fraction.js'); assert.equal(JSON.parse(readFileSync('node_modules/fraction.js/package.json', 'utf8')).version, '5.3.4');
   assert.equal(new Fraction('9007199254740993').sub('9007199254740992').toFraction(), '1');
   const validators = await import('../packages/contracts/generated/validators.mjs');
