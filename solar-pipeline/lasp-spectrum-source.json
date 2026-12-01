@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "id": "lasp-tsis1-hsrs-full-spectrum-v2-metadata",
+  "state": "metadata-inspection-proposal-only",
+  "mode": "metadata-only",
+  "url": "https://lasp.colorado.edu/lisird/resources/lasp/hsrs/v2/binned_fs_hybrid_reference_spectrum_c2022-11-30_with_unc.nc",
+  "landingURL": "https://lasp.colorado.edu/lisird/data/tsis1_hsrs_binned_fs",
+  "version": "c2022-11-30",
+  "datasetVersion": 2,
+  "scope": "extraterrestrial-AM0-solar-minimum; not-AM1.5G",
+  "publisherLicense": "CC-BY-4.0",
+  "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+  "legalCodeURL": "https://creativecommons.org/licenses/by/4.0/legalcode.en",
+  "attribution": "Coddington et al. (2023), doi:10.1029/2022EA002637; TSIS-1 HSRS Full Spectrum Extension v2, LASP/LISIRD",
+  "rightsReview": "Publisher dataset Overview and Acknowledgments explicitly identify these data as CC BY 4.0; read-only primary metadata review 2026-12-01. Preserve supplied notices, credit, license link and modifications; no endorsement. File notices remain subject to inspection, not overridden by this policy.",
+  "reviewedRedirects": [],
+  "expectedBytes": null,
+  "expectedSHA256": null,
+  "adopted": false,
+  "scientificInference": false,
+  "bounds": {"fileBytes": 16777216, "headerBytes": 262144, "dimensions": 32, "variables": 32, "attributesPerList": 32, "totalAttributes": 256, "attributeBytes": 32768, "legalBytes": 16384, "totalLegalBytes": 32768, "rank": 8, "nameBytes": 128, "reportBytes": 262144}
+}
