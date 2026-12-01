@@ -1,0 +1,84 @@
+{
+  "runId": 46587077982,
+  "sourceCommit": "c4e34605ec9d8630b87e7f6ccbe53cf39baeec90",
+  "artifactId": 15458131567,
+  "archiveSHA256": "b295297513c9c6f533811edd745c04497cf0918f67cba983ebc88f86dbdf46f6",
+  "files": 15,
+  "bytes": 655803,
+  "verification": "Exact trusted run/attempt/report metadata, complete JSON-only allowlist, per-file bytes/hashes, index/manifest/shard/source/content linkage verified. No acquired code was executed.",
+  "state": "Prepared JSON copied byte-for-byte into public source assets; actual Pages deployment remains pending.",
+  "filesInventory": {
+    "index.json": {
+      "bytes": 859,
+      "sha256": "4f0e7b8181fc3a10a5cbc019e7316b15566518a0a948c87be288c95ba6d6cd40"
+    },
+    "packs/real_v1-6d7fae4c118009c937fb993adc13df35755b4bec5e4b4e27f23bc59fda1c5e10/compositions/compositions_000_479bf3001e2045ae.json": {
+      "bytes": 34370,
+      "sha256": "479bf3001e2045aec519848bded8402ea548e1165892a7893ca2bef646ee7da2"
+    },
+    "packs/real_v1-6d7fae4c118009c937fb993adc13df35755b4bec5e4b4e27f23bc59fda1c5e10/index/index_000_5de9ff715fa83dea.json": {
+      "bytes": 17652,
+      "sha256": "5de9ff715fa83dea46ff2a4fe6ecab9bbfce09dbc2a4c8374ea9251e3d80594d"
+    },
+    "packs/real_v1-6d7fae4c118009c937fb993adc13df35755b4bec5e4b4e27f23bc59fda1c5e10/manifest.json": {
+      "bytes": 7680,
+      "sha256": "5cbfebb96ffab139a598a6f96907e4c2bb4843f79d0c294682fcd654b0cf95a7"
+    },
+    "packs/real_v1-6d7fae4c118009c937fb993adc13df35755b4bec5e4b4e27f23bc59fda1c5e10/phases/phases_000_233f669b9aae1e08.json": {
+      "bytes": 40843,
+      "sha256": "233f669b9aae1e081d82308cf7a34c5d3a3e3011433686579f3e976a30f68093"
+    },
+    "packs/real_v1-6d7fae4c118009c937fb993adc13df35755b4bec5e4b4e27f23bc59fda1c5e10/properties/properties_000_af178054ae631e7d.json": {
+      "bytes": 80884,
+      "sha256": "af178054ae631e7d4773c4b3a1584215ddb35f4aa27ca2a37838e94865c2b123"
+    },
+    "packs/real_v1-6d7fae4c118009c937fb993adc13df35755b4bec5e4b4e27f23bc59fda1c5e10/recipes/recipes_000_53c3fe03468e79d2.json": {
+      "bytes": 154029,
+      "sha256": "53c3fe03468e79d2b1db5bdc1ee137f3ba77342f04ae182c817378010f62b430"
+    },
+    "packs/real_v1-6d7fae4c118009c937fb993adc13df35755b4bec5e4b4e27f23bc59fda1c5e10/structures/structures_000_44ecec196664de8f.json": {
+      "bytes": 78888,
+      "sha256": "44ecec196664de8f6ee7229bfefcb9f6bad19e2892c74f6b87b81b017cbfdc0e"
+    },
+    "packs/synthetic_v1-4554ea09cfa017cd99e7a27c954dbd5fdd10d8260dd3c5afbb7d88de9ec7bcef/compositions/compositions_000_f4a74373245bd203.json": {
+      "bytes": 3523,
+      "sha256": "f4a74373245bd2036ae71c3949f7938a2a0286c7d7706b157796c98eb05e1e6d"
+    },
+    "packs/synthetic_v1-4554ea09cfa017cd99e7a27c954dbd5fdd10d8260dd3c5afbb7d88de9ec7bcef/index/index_000_9d71c3fb6917668b.json": {
+      "bytes": 1126,
+      "sha256": "9d71c3fb6917668bef6b73d037cd86734cf92fecf866b98ab27fc14292bcbbe6"
+    },
+    "packs/synthetic_v1-4554ea09cfa017cd99e7a27c954dbd5fdd10d8260dd3c5afbb7d88de9ec7bcef/manifest.json": {
+      "bytes": 3784,
+      "sha256": "284bd218ab6c1de1e174cacba5435904ec905548fd00474e10f6a89c04e7585d"
+    },
+    "packs/synthetic_v1-4554ea09cfa017cd99e7a27c954dbd5fdd10d8260dd3c5afbb7d88de9ec7bcef/phases/phases_000_1354a41c2460d566.json": {
+      "bytes": 3911,
+      "sha256": "1354a41c2460d5662efe8099aaf99d0b3e74535d82e8fc8406bf141b8c75c39d"
+    },
+    "packs/synthetic_v1-4554ea09cfa017cd99e7a27c954dbd5fdd10d8260dd3c5afbb7d88de9ec7bcef/properties/properties_000_e54397542f35a0ca.json": {
+      "bytes": 15211,
+      "sha256": "e54397542f35a0ca38712ebd8add4a3cd2688ceb3fc45f7bab71c5b5e5c4b960"
+    },
+    "packs/synthetic_v1-4554ea09cfa017cd99e7a27c954dbd5fdd10d8260dd3c5afbb7d88de9ec7bcef/recipes/recipes_000_d0f97ed00bcc432b.json": {
+      "bytes": 210916,
+      "sha256": "d0f97ed00bcc432b6ad5ad4650230c6476b079e118747eea456b153f952f62dd"
+    },
+    "packs/synthetic_v1-4554ea09cfa017cd99e7a27c954dbd5fdd10d8260dd3c5afbb7d88de9ec7bcef/specimens/specimens_000_6c33d94af282b209.json": {
+      "bytes": 2127,
+      "sha256": "6c33d94af282b209208c09cfa40dfe2350222f994917eadf91be9720264c861b"
+    }
+  },
+  "sourceReportSHA256": "8d8147b648b1354dd6d7c9234c1bf1f1a9bf8f5b0d4964c6b06e8e5dbc58f676",
+  "coverage": {
+    "realStructures": 28,
+    "realCompositions": 14,
+    "quarantinedRecipes": 6,
+    "executableRealRecipes": 0,
+    "realRecipeTargetCoverage": [
+      "CaTiO3",
+      "BaTiO3",
+      "LiFePO4"
+    ]
+  }
+}
