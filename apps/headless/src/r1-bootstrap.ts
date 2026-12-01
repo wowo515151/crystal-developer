@@ -48,6 +48,7 @@ export async function createBrowserR1Environment(baseURL: string, signal: AbortS
   const contracts = { ...validators, elements: Object.freeze(checkedElements) };
   const createRational = () => new RationalArithmetic(Fraction);
   const createMoney = () => new FinancialArithmetic(Decimal);
+  const createEconomics = () => new EconomicsEngine(Decimal, Fraction, contracts);
   const warnings: string[] = [];
   let cache: IndexedDBPackCache | undefined;
   try { cache = await IndexedDBPackCache.open(); }
@@ -55,7 +56,8 @@ export async function createBrowserR1Environment(baseURL: string, signal: AbortS
   const now = () => performance.now();
   const yieldControl = () => new Promise<void>(resolve => setTimeout(resolve, 0));
   const catalogues = new CatalogueRegistry(site.origin, approved, { fetch: fetchPackResource, sha256: hashBytes,
-    ...(cache ? { cache } : {}), hashText, now, yieldControl, createArithmetic: createRational, createMoney }, contracts, { allowLoopbackTestOrigin: loopback });
+    ...(cache ? { cache } : {}), hashText, now, yieldControl, createArithmetic: createRational, createMoney,
+    referenceAudit: { Decimal, createEconomics } }, contracts, { allowLoopbackTestOrigin: loopback });
   try {
     const tutorial = await catalogues.open('tutorial-solid-state@1', { signal });
     const studies = tutorial.studies();
@@ -69,7 +71,7 @@ export async function createBrowserR1Environment(baseURL: string, signal: AbortS
     if (!validators.validateInputSnapshot(input)) throw new Error('Native R1 input snapshot failed its generated contract');
     const packs = published.packs.map(pack => ({ id: pack.id, version: pack.version, manifestSHA256: pack.manifestSHA256 }));
     const services: R1NativeServices = Object.freeze({ catalogues, contracts, createRational, createMoney,
-      createEconomics: () => new EconomicsEngine(Decimal, Fraction, contracts), now, yieldControl, hashText });
+      createEconomics, now, yieldControl, hashText });
     return { services, input, packs, warnings: Object.freeze(warnings),
       async clearCatalogueCache() { if (cache) await cache.clear(); }, close() { cache?.close(); } };
   } catch (error) { cache?.close(); throw error; }

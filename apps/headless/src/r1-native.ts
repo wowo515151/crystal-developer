@@ -412,7 +412,7 @@ export function createR1NativeRun(options: R1NativeOptions): R1NativeRun {
     selected: DTO.PropertyRow[] = [],
     unknown: DTO.PropertyRow[] = [];
     const diagnostics: DTO.Diagnostic[] = [];
-    let examined = 0;
+    let examined = 0, unsupportedWireRows = 0;
     for (const value of state.rows(request.subjects, 'material')) {
       const material = checked(validators.validateMaterialRow, value),
       binding = state.material(material);
@@ -441,6 +441,18 @@ export function createR1NativeRun(options: R1NativeOptions): R1NativeRun {
         for (const observation of records) {
           if (examined>=request.limit) break;
           examined++;
+          // Native historical observations remain retrievable as source-qualified
+          // JSON, while the published v1 typed-row contract remains unchanged.
+          if (observation.unit === 'degC_IPTS1948' || observation.unit === 'delta_degC_IPTS1948') {
+            if (decision.status !== 'unknown') throw new BridgeFault('VALIDATION_FAILED', 'Historical observation cannot qualify a modern-scale scalar selection');
+            unsupportedWireRows++;
+            if (diagnostics.length < 256) diagnostics.push({
+              code: 'PROPERTY_WIRE_UNIT_UNSUPPORTED', severity: 'warning',
+              message: 'The v1 typed property row cannot represent this historical temperature unit. Raw observation and source context are available in catalog.describe().propertyReferences; no modern-scale conversion is inferred.',
+              evidenceIds: [observation.id],
+            });
+            continue;
+          }
           const row = checked(validators.validatePropertyRow, {
             id: observation.id,
             record: observation,
@@ -463,9 +475,10 @@ export function createR1NativeRun(options: R1NativeOptions): R1NativeRun {
       selected: state.issue('property', selected),
       unknown: state.issue('property', unknown),
       coverage: {
-        status: examined>=request.limit ? 'partial': 'complete',
+        status: examined>=request.limit || unsupportedWireRows > 0 ? 'partial': 'complete',
         scope: 'Actual same-subject observations in pinned catalogue',
-        reasons: examined>=request.limit ? ['Selection row ceiling reached']: [],
+        reasons: [...(examined>=request.limit ? ['Selection row ceiling reached']: []),
+          ...(unsupportedWireRows > 0 ? ['Historical observations omitted from the v1 typed row collection; raw source-qualified observations remain in catalogue description.']: [])],
         visitedShards: snapshot.coverage.visitedShards,
         missingShards: snapshot.coverage.missingShards.map(shard => shard.id)
       },
