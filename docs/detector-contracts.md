@@ -1,6 +1,6 @@
-# Native detector calculation preparation
+# Native detector calculation and response-reference scope
 
-This finite software foundation prepares CD-061/CD-062. It does not establish acceptance, admit a real detector benchmark, enable public R2, or qualify a device. Calculations are conditional physical derivations from explicit declarations, with all source associations and experimental uncertainties still unverified. Public protocol/model-domain changes remain separately owned work.
+The owner accepted CD-061 for a narrow response-conversion reference on 2026-12-01. It covers two prose-reported EQE/responsivity pairs from a source-bound CC BY 4.0 article and their conditional SI conversions. It does not qualify a complete detector, resolve CD-062 real-noise evidence, or activate public R2. The existing calculator remains a finite declared-input foundation; source temperature and orientation, noise association and experimental uncertainty remain unknown.
 
 `prepareDetector(raw, issuedEQESpectrum)` accepts the existing spectral validator's native snapshot, requires external no-gain EQE, copies a strict versioned device scenario, and issues a native calculation token. The scenario includes device ID, bias, temperature, active area and its units, thickness or explicit unknown, orientation, power regime, electrical band, ENBW or explicit unknown, source references and exact spectrum/context bindings. A caller's device ID/source hash is an explicit association claim, not proof that a spectrum was measured on that device. Source admission must independently establish that relationship before results can be promoted beyond declared-input calculations. Serialized token clones cannot bypass native validation.
 
@@ -34,9 +34,9 @@ Requests are capped at 32 KiB JSON, depth 12, 2048 nodes and arrays/properties o
 
 There are 37 named software groups: 12 response, 12 noise, 13 context/resource/adversarial groups. The checked-in oracle is generated independently by Python standard-library Decimal at 90 digits, directly from decimal constants/equations. It imports no TypeScript helpers and contains only synthetic device values. The original draft's synthetic EQE 0.8 at 500 nm gives about 0.3226 A/W; synthetic total-power/irradiance cases, independent component variances, NEP, RMS and Jones conversions use fuller precision. Relative tolerance `2e-12` is a software arithmetic tolerance, not experimental uncertainty. The hosted manual workflow requires strict ES2022 semantic checking without DOM/Node ambient authority, then runs all groups. It uploads `detector-contract-evidence/report.json` metadata only.
 
-## Real benchmark research and admission gap
+## Earlier benchmark candidate research (before the response receipt)
 
-Read-only primary research on 2026-12-01 identified the following candidates. No benchmark payload was downloaded, digitized or admitted, and no manufacturer redistribution license was assumed.
+At the earlier research cutoff on 2026-12-01, the following candidates were considered for a complete response/noise benchmark. The conclusions below predate the subsequently accepted CD-061 response-only reference. No payload for these listed candidates was digitized or admitted, and no manufacturer redistribution license was assumed.
 
 | Candidate | Observed source/context | Remaining admission work |
 | --- | --- | --- |
@@ -46,17 +46,14 @@ Read-only primary research on 2026-12-01 identified the following candidates. No
 
 Primary source links: [Liu et al. author publication on PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC11688423/), [published DOI](https://doi.org/10.1038/s41377-024-01670-4), [NIST absolute spectral-response publication](https://pmc.ncbi.nlm.nih.gov/articles/PMC4907588/). Liu et al.'s stated [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) permits attribution-based reuse subject to credited third-party exclusions; exact files, attribution, measured-vs-modeled distinctions and applicable contexts still require a separate reviewed acquisition/mapping receipt. Public page access later encountered a CAPTCHA; no bypass was attempted. Search-indexed primary metadata and the previously readable article supported this bounded candidate record, not an unseen numeric noise table.
 
-**No permitted complete real benchmark has yet been admitted.** Consequently these software passes cannot satisfy the real-benchmark acceptance of CD-061/CD-062. Follow-up must select one device/specimen and one compatible operating context, review its rights and numerical fields, retain independent reference/uncertainty evidence, and observe actual conversions. Unsupported geometry/gain or missing terms must remain explicit gaps. No universal device predictor or detector qualification is claimed.
+At that cutoff, no complete real benchmark had been admitted. The later owner acceptance is limited to CD-061 response conversions; it does not supply the same-device noise and context needed for CD-062, or establish full detector qualification. Missing context remains explicit, and no universal device predictor is claimed.
 
-Hosted run **46638036957**, source `60d00d9835f4996d63c66525cd97d5ab16ded933`, passed strict checking and all **37** software groups. The [verified receipt](verification/detector-foundation-20261201.json) binds twelve source and three dependency hashes and retains the earlier strict type failure. Real benchmark admission, prerequisite tasks and public R2 integration remain pending.
+Hosted run **46638036957**, source `60d00d9835f4996d63c66525cd97d5ab16ded933`, passed strict checking and all **37** software groups. The [verified receipt](verification/detector-foundation-20261201.json) binds twelve source and three dependency hashes and retains the earlier strict type failure. The CD-061 response-only reference is now accepted. A complete response/noise benchmark, remaining prerequisite tasks and public R2 integration remain pending.
 
-### Additional response reference, awaiting pinned/native verification
+## Accepted CD-061 response conversions
 
-Primary-text review on 2026-12-01 of [Liu et al., Nature Communications 14, 5352 (2023)](https://www.nature.com/articles/s41467-023-40620-3) identified two reported pairs at −2 V. Independent 50-digit Decimal calculation using exact SI constants and `R = EQE*q*lambda/(h*c)` gives:
+The owner accepted the scoped CD-061 response reference on 2026-12-01. NCBI retrieval run **46710827781** passed 29 checks (6 inert HTML, 15 XML and 8 native response checks) with zero type diagnostics. The source-bound receipt records a complete 94,364-byte article representation, SHA-256 `387db9f589602ef3a7d2e92a6ff1cd7a7727dbd4d2e7528693913132b4923878`, and the article's CC BY 4.0 notice. See the [verified receipt](verification/detector-response-reference-20261201.json) and [retained response metadata](../detector-reference/liu-2023-response.json).
 
-| Wavelength | Reported EQE | Reported R (A/W) | Independently calculated R (A/W) |
-|---|---|---|---|
-| 620 nm | 76.6% | 0.38 | 0.3830488126725887593 |
-| 970 nm | 43.4% | 0.34 | 0.3395432686745271117 |
+At −2 V, the two prose-reported pairs are 620 nm / 76.6% EQE / 0.38 A/W and 970 nm / 43.4% / 0.34 A/W. Their SI conversions are 0.3830488126725887 and 0.33954326867452705 A/W, within the displayed-value tolerance. This acceptance covers the two response conversions only; the points are not interpolated or extended.
 
-Both differences are below half the displayed 0.01 A/W increment; this is a display-precision comparison, not experimental uncertainty. No payload, spectrum or device benchmark is admitted. Pin the permitted source and observe actual native conversion before acceptance. The main noise curve is at −1 V; it cannot be joined to these −2 V response values. The stated 0.5 Hz electrical bandwidth also requires resolving RMS versus spectral-density conventions, exact device area and source association. Equation rendering needs independent dimensional review before reuse; no extracted source equation overrides SI definitions. Supplementary same-bias data remain a candidate, not verified evidence.
+Source temperature and orientation are unknown. The separate 300 K software declaration is not a measurement or temperature transfer. Noise reported at −1 V cannot be joined to response at −2 V; ENBW and experimental uncertainty remain unknown. The reference is not a full detector benchmark, noise qualification, speed claim or public R2 activation. CD-062 and full-device qualification remain incomplete.

@@ -1,0 +1,170 @@
+{
+  "schema": 1,
+  "state": "owner-reviewed-response-conversion-reference-only",
+  "observedAt": "2026-12-01T18:08:39.762187+00:00",
+  "collector": {
+    "runId": 46710827781,
+    "sourceCommit": "fbc1d4485d57fad924a767bf817d2ff8775e47ff",
+    "workflow": "detector-reference.yml",
+    "conclusion": "success",
+    "artifactId": 15521586141,
+    "archiveSHA256": "ff268d75fa108f66328f267d07de1e65b1456b09f2a152affab75b4997faebb6"
+  },
+  "sourceHashes": {
+    "detector-pipeline/source.json": "6e77dd6b67df2866c1728bc53a1211174d7122af19045365afabdb7b8310e6a3",
+    "detector-pipeline/inspect.mjs": "490bf0a4c95cbcb5366232df0798f037df0575024d1772528a48b6cc2348682d",
+    "detector-pipeline/oracles.py": "9585ea49cef2b6682083f99377ad525cc0f6f9e169d4c32b75a43b97de9cac4b",
+    "detector-pipeline/oracles.json": "a815c22237af7fabb1c6c9aafd33d269f8f3cbf0df233a09ba95700522c0585b",
+    "detector-pipeline/inspect-jats.py": "a9f61069c25a36792870a9d9dfe77212447078a4e2d37e01eba2c7fe79a8ff53",
+    "tests/detectors/test_detector_jats.py": "547c8a463b3ad33b7fce46587bf988cc4bb724c4a07c88a348ece2dde0a5b628",
+    "tests/detectors/reference.test.ts": "9d85b1e8ffc7bdff0386e1505cbfeb3d606e13d9b6e4531271a8c37c928701a6",
+    "scripts/check-detector-reference.mjs": "1afb6d29f164be6c6a6d3ff6ef271717fa06badc7c0b5068ccd30ac75ed5ddd6",
+    "docs/detector-reference.md": "f51c64b646d1b1162feae4736748ac4829b97c6aaefb976e2b4a8c108ca1f6da",
+    ".github/workflows/detector-reference.yml": "97e42a15b36d9014543db0adfc16a9f72997e95e04a6aa373e0000fe5f95e3ed"
+  },
+  "dependencyHashes": {
+    "packages/detectors/src/context.ts": "5b393a4d304c4d524dbda5eb7c1afb47f61454c2131ebffac2771df6674ece84",
+    "packages/detectors/src/response.ts": "9e766e5a0243c120b4004511c2e238a184987c15409f7a9b3ece95cd3a2bedf4",
+    "packages/detectors/src/noise.ts": "4d39f1a3604f9599b1d39952cc692988b32f07d85c2ae2b834d688086b52505b",
+    "packages/spectra/src/series.ts": "a1d971364cd31da5fe61dbca19ed8ce1510adca8052944698996954a7934cc84",
+    "packages/spectra/src/constants.ts": "f578bae2a62985c67efd1c16158c8ae1611e763cef9bc94735764c7fd97ba1bd",
+    "packages/contracts/src/json.ts": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590",
+    "scripts/acquisition.mjs": "0a08b2f9de31a78daa2087eecde14cfca0d20a57d24abd03b61c04f9488f4ed1",
+    "scripts/bootstrap-policy.mjs": "3947f9305a6043efc48e57825fed7e66a0101bf09992a4ebd324df23399d6dff",
+    "scripts/hosted-browser.mjs": "5bf61f6da79d9f3d127322fef1f58140cbd0b4a20eb13d5d087e1ef44b738023",
+    "scripts/publication-fetch.mjs": "383183f8c519daa979b3e1e211a92fea9a0b42061d0561aa51112a1a4ef6edc9",
+    "scripts/workflow-readiness.mjs": "a0e025719db461162ffb498bd13d31c5fa47a78201a0e702af1b3ad0a4874743",
+    "package-lock.json": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779",
+    "data-pipeline/pipeline.py": "d6771b3e533ed440866d01b61cabf7ae0f6d92760996258df2fd8c4a46cee254",
+    "data-pipeline/normalization.py": "802e912750fa65383406f3b58d97c3aeb3e6c56e8da5faa56b0e59e5c0512491",
+    "data-pipeline/reviewed-pins.json": "6f32fc519835e088958634c3fe57288ee5a65a4441fa0d63eb19d66df90a261d"
+  },
+  "checks": {
+    "strictDiagnostics": 0,
+    "HTMLInert": 6,
+    "XMLInert": 15,
+    "nativeResponse": 8,
+    "total": 29
+  },
+  "source": {
+    "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=10475073&retmode=xml",
+    "publisherCitationURL": "https://www.nature.com/articles/s41467-023-40620-3",
+    "pmcArticleURL": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10475073/",
+    "doi": "10.1038/s41467-023-40620-3",
+    "pmcid": "PMC10475073",
+    "pmid": "37660051",
+    "sha256": "387db9f589602ef3a7d2e92a6ff1cd7a7727dbd4d2e7528693913132b4923878",
+    "bytes": 94364,
+    "retrievedAt": "2026-12-01T18:06:39.462Z",
+    "representation": "complete-decoded-HTTP-JATS-XML-entity-bytes-returned-by-Fetch",
+    "redirects": false,
+    "mediaType": "text/xml",
+    "paragraphCount": 25,
+    "nodeCount": 1568,
+    "responseParagraphSHA256": "6e3729cc16bd87f7990def0bb2e0a4e150c17ba74596c9a8bfc96096f3a11474",
+    "rightsParagraphSHA256": "48d1ad9dcf213381c578619831c32c77c23493886ac021450e6f9ba684dea505",
+    "externalDoctypeIgnored": true,
+    "singleArticleCollection": true,
+    "externalResourcesRead": false
+  },
+  "attribution": {
+    "authorsAndPublication": "Jing Liu and coauthors, Nature Communications 14, 5352 (2023)",
+    "title": "Flexible and broadband colloidal quantum dots photodiode array for pixel-level X-ray to near-infrared image fusion",
+    "sourceURL": "https://www.nature.com/articles/s41467-023-40620-3",
+    "doi": "10.1038/s41467-023-40620-3",
+    "changes": "Two prose-reported response points mapped to numeric fields; conditional SI formula checks only; no figure digitization."
+  },
+  "identity": {
+    "articleDOIVerified": true,
+    "articlePMCIDVerified": true,
+    "articlePMIDVerified": true,
+    "articleTitleVerified": true,
+    "journalYearVolumeLocationVerified": true
+  },
+  "rights": {
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "articlePermissionsNoticeObserved": true,
+    "thirdPartyExclusionsNoticeObserved": true,
+    "scope": "manual-primary-review-plus-article-permissions-association; not-automated-legal-authority"
+  },
+  "facts": {
+    "biasV": -2,
+    "pairs": [
+      {
+        "wavelengthNm": 620,
+        "eqePercent": 76.6,
+        "responsivityAW": 0.38
+      },
+      {
+        "wavelengthNm": 970,
+        "eqePercent": 43.4,
+        "responsivityAW": 0.34
+      }
+    ],
+    "unmatchedNoiseBiasV": -1,
+    "reportedElectricalBandwidthHz": 0.5,
+    "enbwHz": null,
+    "temperatureK": null,
+    "orientation": null,
+    "experimentalUncertainty": null
+  },
+  "nativeComparison": {
+    "scope": "conditional-native-response-only-no-source-adoption-or-complete-detector-benchmark",
+    "softwareOnlyDeclarations": {
+      "temperatureK": 300,
+      "orientation": "software-only declared orientation; not source-measured",
+      "noGainProfile": true,
+      "vacuumAxisConvention": true,
+      "opticalPowerRangeW": {
+        "min": 0,
+        "max": 1
+      },
+      "electricalBandHz": {
+        "min": 0,
+        "max": 1
+      },
+      "electricalResponse": "unverified",
+      "areaM2": null,
+      "thicknessM": null,
+      "enbwHz": null
+    },
+    "comparisons": [
+      {
+        "wavelengthNm": 620,
+        "nativeCalculatedResponsivityAW": 0.3830488126725887,
+        "reportedResponsivityAW": 0.38,
+        "absoluteDifferenceAW": 0.003048812672588719,
+        "displayToleranceAW": 0.005,
+        "displayComparisonMet": true,
+        "experimentalUncertainty": null,
+        "sourceSHA256": "387db9f589602ef3a7d2e92a6ff1cd7a7727dbd4d2e7528693913132b4923878"
+      },
+      {
+        "wavelengthNm": 970,
+        "nativeCalculatedResponsivityAW": 0.33954326867452705,
+        "reportedResponsivityAW": 0.34,
+        "absoluteDifferenceAW": 0.0004567313254729699,
+        "displayToleranceAW": 0.005,
+        "displayComparisonMet": true,
+        "experimentalUncertainty": null,
+        "sourceSHA256": "387db9f589602ef3a7d2e92a6ff1cd7a7727dbd4d2e7528693913132b4923878"
+      }
+    ],
+    "noiseBenchmark": {
+      "state": "unknown",
+      "reason": "minus-one-volt-noise-is-not-context-matched-to-minus-two-volt-response; ASD-convention-and-ENBW-unresolved"
+    }
+  },
+  "scope": "Two real reported EQE/responsivity conversions only, with editable declared-input calculator separately verified. No complete detector qualification, noise association, source-temperature transfer or public R2 activation.",
+  "scientificModelAdmission": false,
+  "limitations": [
+    "Proposal only; actual fetched JATS representation hash is unknown until this run. No source adoption, data-pack change or public model authority.",
+    "Only two reported minus-two-volt response points. The minus-one-volt noise and reported0.5Hz bandwidth do not supply context-matched ASD or ENBW.",
+    "Native formula checks use separate explicit software-only context declarations. Source temperature, orientation and experimental uncertainty remain unknown.",
+    "Display agreement within0.005A/W is distinct from2e-12 relative software arithmetic comparison and unknown experimental uncertainty.",
+    "Fixed official NCBI PMC EFetch primary-article JATS is a separately identified representation, not a redirect follow or alternate authentication path. Publisher citation and failed history remain explicit.",
+    "Bounded XML stays in hosted memory; ENTITY/internal DTD/PI/XInclude reject and bounded external article or collection doctype is removed before stdlib parsing. No resources, links or source equations execute.",
+    "Only fixed metadata, numeric response comparisons, hashes, counts and safe codes/positions are retained; no XML/HTML, source code, device body or exception stack/message."
+  ]
+}

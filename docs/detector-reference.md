@@ -1,8 +1,6 @@
-# Primary detector response reference proposal
+# Accepted CD-061 response reference
 
-This bounded preparation proposes a response-only reference for CD-061. It does
-not admit a source, qualify a detector, complete CD-061/CD-062 or enable a public
-model. Existing detector, spectral, authority and SDK code is unchanged.
+The owner accepted this narrowly scoped response-conversion reference on 2026-12-01. NCBI run **46710827781** retrieved the source-bound CC BY 4.0 article representation (94,364 bytes; SHA-256 `387db9f589602ef3a7d2e92a6ff1cd7a7727dbd4d2e7528693913132b4923878`) and passed 29 checks: 6 inert HTML, 15 XML and 8 native response checks, with zero type diagnostics. The [verified receipt](verification/detector-response-reference-20261201.json) and [retained response metadata](../detector-reference/liu-2023-response.json) record the accepted evidence. This accepts only two response conversions for CD-061; it does not qualify a full device, complete CD-062, or activate public R2.
 
 Primary-text review through SearchService on 2026-12-01 confirmed the following
 two pairs in Figure 2f's discussion, both at −2 V, in [Liu and coauthors,
@@ -22,11 +20,9 @@ spectral/RMS/ENBW meaning for this reference. Temperature, optical orientation,
 applicable device-area association and experimental uncertainty are not admitted.
 No NEP, detectivity, speed or complete context-matched benchmark follows.
 
-## Earlier hosted source proposal
+## Earlier hosted source proposal and failed publisher attempt
 
-`detector-pipeline/source.json` deliberately has no expected source hash. The
-publisher-HTML attempt, hosted run `46696440315`, failed on HTTP 303. That failure
-is retained, its redirect was not followed, and no publisher-body hash was adopted.
+The proposal acquisition policy `detector-pipeline/source.json` retains an unknown expected source hash; the separately retained response reference binds the reviewed representation hash. The publisher-HTML attempt, hosted run `46696440315`, failed on HTTP 303. That failure remains part of the history; its redirect was not followed and no publisher-body hash was adopted.
 
 The earlier proposal explicitly selected a separate primary-article representation:
 the fixed official [Europe PMC fullTextXML API URL](https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10475073/fullTextXML).
@@ -112,25 +108,26 @@ arithmetic and `python -I -B detector-pipeline/oracles.py --check`; they do not 
 the paper, install dependencies or establish strict hosted success. The workflow
 uses existing pinned official actions and reviewed dependencies with lifecycle
 hooks disabled. It uploads exactly the metadata report and optional numeric pin
-proposal. Actual source hash, hosted results and parent adoption remain pending.
+proposal. At that earlier proposal cutoff, the actual source hash, hosted result and parent adoption were pending. The later owner-reviewed receipt records the successful source retrieval and narrow CD-061 response-reference acceptance; the conditional software declarations below remain non-measurements.
 
-## Fixed NCBI representation after transport failures
+## NCBI retrieval history and accepted representation
 
 Europe PMC run `46702983438` timed out before response headers, and the single
 unchanged retry `46708566223` returned HTTP 500. Neither supplied article bytes
-or an adopted hash. The next source choice is the fixed official NCBI PMC
+or an adopted hash. The subsequent fixed source choice was the official NCBI PMC
 [EFetch API](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=10475073&retmode=xml), using the documented PMC database and XML retrieval
 parameters in [NCBI E-utilities](https://www.ncbi.nlm.nih.gov/sites/books/NBK25499/).
-This is a public API for the already identified open-access article, with no
-redirect following, authentication bypass, caller URL or runtime fallback.
+The later successful retrieval is recorded below. It is a fixed public source for the
+identified open-access article, not a runtime fallback; no redirect or authentication
+bypass was used.
 
 The parser accepts a single complete article, optionally inside a plain
 `pmc-articleset` collection. Duplicate articles, unexpected collection contents
 and front-matter-only replies fail. Bounds apply to the entire tree, and the
 source digest covers the complete original HTTP entity, including any wrapper.
 All identity, article permissions, response-pair and mismatched-noise checks
-remain required. Two new synthetic collection checks make 14 XML checks and
-28 total checks if the actual source and eight native comparisons succeed.
+remain required. At that earlier revision, two new collection fixtures made 14 XML checks and
+28 potential total checks; the subsequent declaration fix added one more.
 
 NCBI run `46710083789` returned HTTP200 and 94,364 bytes (SHA256
 `387db9f589602ef3a7d2e92a6ff1cd7a7727dbd4d2e7528693913132b4923878`),
@@ -139,5 +136,6 @@ The parser now discards a syntactically bounded external PUBLIC or SYSTEM
 declaration for `article` or `pmc-articleset` before XML parsing, regardless of
 the declaration URL. No DTD is fetched. Internal subsets/entities and unknown
 roots still reject. A patched-open parser test proves collection declarations
-never reach the XML parser or perform a resource read. There are now15 XML
-checks and29 total checks if source/native comparisons succeed.
+never reach the XML parser or perform a resource read. Those parser changes brought the proposed gate to 15 XML checks and 29 total checks, including 6 HTML and 8 native checks. The later run passed that gate as recorded below.
+
+The follow-up run `46710827781` passed all 29 checks (6 HTML, 15 XML and 8 native response checks) with zero strict diagnostics. Its 94,364-byte representation was reviewed for article identity, rights and the two −2 V response pairs. The [verified receipt](verification/detector-response-reference-20261201.json) supports the owner-accepted response-only CD-061 scope. Source temperature/orientation, −1 V noise/−2 V response association, ENBW, experimental uncertainty, speed and complete device qualification remain unknown; CD-062 and public R2 remain incomplete.

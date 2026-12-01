@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "state": "owner-reviewed-response-conversion-reference-only",
+  "source": {
+    "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=10475073&retmode=xml",
+    "publisherCitationURL": "https://www.nature.com/articles/s41467-023-40620-3",
+    "pmcArticleURL": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10475073/",
+    "doi": "10.1038/s41467-023-40620-3",
+    "pmcid": "PMC10475073",
+    "pmid": "37660051",
+    "sha256": "387db9f589602ef3a7d2e92a6ff1cd7a7727dbd4d2e7528693913132b4923878",
+    "bytes": 94364,
+    "retrievedAt": "2026-12-01T18:06:39.462Z",
+    "representation": "complete-decoded-HTTP-JATS-XML-entity-bytes-returned-by-Fetch",
+    "redirects": false,
+    "mediaType": "text/xml",
+    "paragraphCount": 25,
+    "nodeCount": 1568,
+    "responseParagraphSHA256": "6e3729cc16bd87f7990def0bb2e0a4e150c17ba74596c9a8bfc96096f3a11474",
+    "rightsParagraphSHA256": "48d1ad9dcf213381c578619831c32c77c23493886ac021450e6f9ba684dea505",
+    "externalDoctypeIgnored": true,
+    "singleArticleCollection": true,
+    "externalResourcesRead": false
+  },
+  "attribution": {
+    "authorsAndPublication": "Jing Liu and coauthors, Nature Communications 14, 5352 (2023)",
+    "title": "Flexible and broadband colloidal quantum dots photodiode array for pixel-level X-ray to near-infrared image fusion",
+    "sourceURL": "https://www.nature.com/articles/s41467-023-40620-3",
+    "doi": "10.1038/s41467-023-40620-3",
+    "changes": "Two prose-reported response points mapped to numeric fields; conditional SI formula checks only; no figure digitization."
+  },
+  "rights": {
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "articlePermissionsNoticeObserved": true,
+    "thirdPartyExclusionsNoticeObserved": true,
+    "scope": "manual-primary-review-plus-article-permissions-association; not-automated-legal-authority"
+  },
+  "facts": {
+    "biasV": -2,
+    "pairs": [
+      {
+        "wavelengthNm": 620,
+        "eqePercent": 76.6,
+        "responsivityAW": 0.38
+      },
+      {
+        "wavelengthNm": 970,
+        "eqePercent": 43.4,
+        "responsivityAW": 0.34
+      }
+    ],
+    "unmatchedNoiseBiasV": -1,
+    "reportedElectricalBandwidthHz": 0.5,
+    "enbwHz": null,
+    "temperatureK": null,
+    "orientation": null,
+    "experimentalUncertainty": null
+  },
+  "scope": "Two real reported EQE/responsivity conversions only, with editable declared-input calculator separately verified. No complete detector qualification, noise association, source-temperature transfer or public R2 activation.",
+  "scientificModelAdmission": false,
+  "changes": "Extracted two prose-reported EQE/responsivity pairs and explicit missing context; no figures, full text or experimental uncertainty copied."
+}
