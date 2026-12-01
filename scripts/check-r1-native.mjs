@@ -76,7 +76,11 @@ try {
   await runR1NativeCases({
     validators: contracts, Fraction, Decimal, ...compiler,
     createVM: () => newQuickJSWASMModuleFromVariant(variant),
-    onCaseStart: name => { report.currentCase = name; },
+    onCaseStart: name => { report.currentCase = name; delete report.currentCheckpoint; },
+    onCheckpoint: name => {
+      if (!/^[a-z0-9-]{1,100}$/.test(name)) throw new Error('Invalid checkpoint metadata');
+      report.currentCheckpoint = name;
+    },
   }, row => {
     report.checks.push(observationEvidence(row));
     if (row.name === 'exact-original-reference-real-typescript-controller-quickjs-native-broker') {

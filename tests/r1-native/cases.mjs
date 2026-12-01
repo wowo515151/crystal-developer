@@ -23,6 +23,7 @@ export async function runR1NativeCases(environment, observe) {
     const details = await work();
     observe({ name, state: 'passed', ...(details === undefined ? {} : { details }) });
   };
+  const checkpoint = name => environment.onCheckpoint?.(name);
   const fixture = await sourceFixture(environment);
   await check('evidence-failures-and-observations-never-copy-program-bodies', async () => {
     const marker = 'WITHHELD_PROGRAM_BODY_SENTINEL';
@@ -154,6 +155,7 @@ export async function runR1NativeCases(environment, observe) {
     const handle = controller.submit({ runId: 'run:r1-reference', mode: 'headless', source,
       input: copy(fixture.input), budget: { ...defaultRunBudget, wallTimeMs: 60000 }, seed: 1 });
     const result = await handle.completion;
+    checkpoint('reference-terminal-and-cleanup');
     if (result.state !== 'succeeded') throw statusFailure('Reference run did not succeed.', result);
     assert.equal(result.runtime.stats.disposed, true);
     assert.equal(result.cleanup.compilerDisposed, true);
@@ -161,17 +163,23 @@ export async function runR1NativeCases(environment, observe) {
     const table = result.artifacts.find(artifact => artifact.name === 'evaluations');
     assert.ok(table);
     const rows = store.read(await store.select(table.id), { offset: 0, limit: 100 }).rows;
+    checkpoint('reference-exact-money');
     assert.equal(rows.length, 2);
     assert.deepEqual(rows.map(row => row.cost.perKgAccepted.value).sort(), ['35', '40']);
-    assert.deepEqual(rows.map(row => row.properties.zt.value).sort(), [0.81, 1]);
+    checkpoint('reference-physical-zt-tolerance');
+    assert.ok(rows.every(row => row.properties.zt.status === 'known'));
+    const ztValues = rows.map(row => row.properties.zt.value).sort((a, b) => a - b);
+    assert.ok(ztValues.every((value, index) => Math.abs(value - [0.81, 1][index]) <= 1e-12));
     assert.ok(rows.every(row => row.cost.proof.actualFlowEvaluations >= 2));
     const summary = result.artifacts.find(artifact => artifact.name === 'study-summary');
     const value = store.read(await store.select(summary.id), { offset: 0, limit: 1 }).rows[0].value;
+    checkpoint('reference-frontier-and-unknown-counts');
     assert.equal(value.frontierCount, 1);
     assert.equal(value.unknownCount, 0);
     assert.ok(native.views().some(view => view.kind === 'scatter'));
     assert.ok(native.views().some(view => view.kind === 'routes'));
     const consulted = native.manifestData();
+    checkpoint('reference-consulted-manifest');
     assert.equal(consulted.catalogues.length, 1);
     assert.deepEqual(consulted.scenarios[0].inputPath, ['costScenarios', 'baseline']);
     assert.equal(consulted.partial, false);
@@ -461,7 +469,8 @@ export async function runR1NativeCases(environment, observe) {
       objectives: [{ field: 'cost.perKgAccepted', direction: 'minimize' }, { field: 'properties.zt', direction: 'maximize' }], unknown: 'separate' }]);
     const frontier = await independent.invoke('results.page', [ranked.frontier, { offset: 0, limit: 10 }]);
     assert.equal(frontier.rows[0].cost.perKgAccepted.value, '35');
-    assert.equal(frontier.rows[0].properties.zt.value, 1);
+    assert.equal(frontier.rows[0].properties.zt.status, 'known');
+    assert.ok(Math.abs(frontier.rows[0].properties.zt.value - 1) <= 1e-12);
     await independent.native.finish('succeeded');
   });
 
