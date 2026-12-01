@@ -1,0 +1,80 @@
+name: Immutable scientific pack preparation
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: immutable-scientific-pack-preparation
+  cancel-in-progress: false
+jobs:
+  prepare:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Verify isolated pinned Python before adding reviewed tooling
+        run: /usr/bin/python3 -I -B data-pipeline/pipeline.py check-environment
+      - name: Install only exact hash-bound Gemmi geometry tooling
+        run: |
+          /usr/bin/python3 -I -B -m venv .python-data
+          .python-data/bin/python -I -B data-pipeline/pipeline.py check-environment
+          .python-data/bin/python -I -B -m pip --isolated --disable-pip-version-check install --no-index --no-deps --only-binary=:all: --require-hashes -r data-pipeline/requirements.lock
+      - name: Guard and install the exact reviewed native dependencies
+        run: |
+          node scripts/workflow-readiness.mjs preinstall
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Generate and verify contracts
+        id: contracts
+        run: |
+          node scripts/generate-contracts.mjs
+          node scripts/generate-contracts.mjs --check
+          node scripts/check-contracts.mjs
+          git diff --exit-code
+      - name: Verify native pack and transport derivation boundaries
+        id: boundaries
+        run: |
+          node --test tests/data-packs/publication-policy.test.mjs
+          node scripts/check-data-packs.mjs
+          node scripts/check-derivation.mjs
+      - name: Normalize source and build validated real and synthetic JSON packs
+        id: normalize
+        run: |
+          /usr/bin/python3 -I -B data-pipeline/pipeline.py normalize --publish-packs
+          mv data-normalization-evidence/report.json data-normalization-evidence/acquisition.json
+          node scripts/check-data-normalization.mjs --normalized-report
+      - name: Retain bounded source-bound JSON evidence
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: pack-publication-evidence
+          path: |
+            data-normalization-evidence/report.json
+            data-packs-evidence/report.json
+            derivation-evidence/report.json
+            pack-publication-evidence/report.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Retain prepared numeric JSON packs without deployment
+        if: ${{ success() && steps.boundaries.outcome == 'success' && steps.normalize.outcome == 'success' }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: scientific-json-packs
+          path: pack-publication/**/*.json
+          if-no-files-found: error
+          retention-days: 30

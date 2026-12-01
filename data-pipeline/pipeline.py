@@ -224,7 +224,7 @@ def inspect_records(archive, entry, bounds):
             "duplicateSourceIDs": len(duplicates)}, duplicates
 
 
-def normalize_archive(archive, entry, pins, digest, retrieved_at, duplicates, output):
+def normalize_archive(archive, entry, pins, digest, retrieved_at, duplicates, output, publish_packs=False):
     if not pins["source"]["sha256"] or digest != pins["source"]["sha256"] or not pins["source"]["archiveEntry"]:
         fail("NORMALIZATION_DATA_PINS_REQUIRED")
     elements = set(json.loads((ROOT / "packages/contracts/schemas/v1/Element.schema.json").read_text(encoding="utf-8"))["enum"])
@@ -260,9 +260,11 @@ def normalize_archive(archive, entry, pins, digest, retrieved_at, duplicates, ou
                 rejected[error.code] += 1
     curated_hash = digest_file(output)
     native_validation = validate_all_native(output, curated_hash, accepted)
+    publication = build_reviewed_packs(output, curated_hash, accepted) if publish_packs else None
     return {"acceptedStructures": accepted, "rejectedRecords": sum(rejected.values()), "rejectionReasons": dict(rejected),
             "propertyRejections": dict(missing), "curatedJSONLSHA256": curated_hash, "samples": samples,
             "nativeValidation": native_validation,
+            "packPublication": publication,
             "sampleBytes": sample_bytes, "sampleOmittedForCountOrBytes": sample_omitted,
             "phaseMappings": "Source-owned IDs only; external phase mappings unresolved.",
             "curatedDataDisposition": "Hosted temporary file only; not included in evidence artifact."}
@@ -285,10 +287,29 @@ def validate_all_native(output, digest, accepted):
     return observed
 
 
+def build_reviewed_packs(output, digest, accepted):
+    # Fixed reviewed curation only: no URLs, commands, code or arbitrary policy paths from data/CLI.
+    result = subprocess.run(["node", str(HERE / "build-packs.mjs"), str(output), digest, str(accepted)],
+                            cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=600, check=False)
+    receipt = ROOT / "pack-publication-evidence/report.json"
+    if result.returncode != 0 or not receipt.is_file() or receipt.stat().st_size > 4 * 1024 * 1024:
+        fail("REVIEWED_PACK_PUBLICATION_FAILED")
+    observed = json.loads(receipt.read_bytes())
+    if observed.get("state") not in ("passed", "source-pack-build-passed-recipes-pending-CD039"):
+        fail("REVIEWED_PACK_RECEIPT_REJECTED")
+    if observed.get("input", {}).get("sha256") != digest or observed.get("input", {}).get("records") != accepted:
+        fail("REVIEWED_PACK_RECEIPT_MISMATCH")
+    return {"state": observed["state"], "reportSHA256": digest_file(receipt), "index": observed["index"],
+            "packs": [{"id": pack["id"], "version": pack["version"], "manifestSHA256": pack["manifestSHA256"], "records": pack["records"]} for pack in observed["packs"]]}
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("command", choices=["inspect", "normalize", "check-environment"])
+    parser.add_argument("--publish-packs", action="store_true", help="Build only the fixed reviewed immutable curation while validated temporary data remains alive")
     args = parser.parse_args()
+    if args.publish_packs and args.command != "normalize":
+        parser.error("--publish-packs requires normalize")
     report = {"schema": 1, "task": "CD-038", "stage": args.command, "startedAt": utc(),
               "sourceRepository": os.environ.get("GITHUB_REPOSITORY"), "sourceCommit": os.environ.get("GITHUB_SHA"),
               "sourceRef": os.environ.get("GITHUB_REF"), "workflowRunId": os.environ.get("GITHUB_RUN_ID"),
@@ -318,7 +339,7 @@ def main():
                     report["inspection"], duplicates = inspect_records(archive, entry, pins["bounds"])
                     if args.command == "normalize":
                         failure_stage = "normalization"
-                        report["normalization"] = normalize_archive(archive, entry, pins, report["acquisition"]["sha256"], report["startedAt"], duplicates, Path(temporary) / "curated.jsonl")
+                        report["normalization"] = normalize_archive(archive, entry, pins, report["acquisition"]["sha256"], report["startedAt"], duplicates, Path(temporary) / "curated.jsonl", publish_packs=args.publish_packs)
                         if report["inspection"]["rawRecords"] != report["normalization"]["acceptedStructures"] + report["normalization"]["rejectedRecords"]:
                             fail("RECORD_COUNT_CONSERVATION")
         report["state"] = "passed" if args.command != "inspect" else "inspected-pending-mapping-review"

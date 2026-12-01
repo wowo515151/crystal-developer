@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { makeSelection, orderedCounts, reducedKey, splitRecords } from '../../data-pipeline/build-packs.mjs';
+const policy = JSON.parse(readFileSync(new URL('../../data-pipeline/curation-policy.json', import.meta.url), 'utf8'));
+const structure = (elements, occupancy = 1) => ({ sites: Object.entries(elements).flatMap(([element, count]) => Array.from({ length: count }, () => ({ species: [{ element, occupancy }] }))) });
+test('hand counts preserve full cell while reduced identity is only selection', () => {
+  const counts = orderedCounts(structure({ Si: 4, O: 8 }));
+  assert.deepEqual(counts, { Si: 4, O: 8 }); assert.equal(reducedKey(counts), 'O:2|Si:1');
+  assert.equal(reducedKey({ Al: 4, O: 6 }), 'Al:2|O:3');
+  assert.notEqual(reducedKey({ Si: 1, O: 1 }), reducedKey(counts));
+});
+test('mixed/partial occupancy cannot be reduced into a deterministic exact pack', () => {
+  assert.throws(() => orderedCounts(structure({ Si: 1 }, 0.5)));
+  assert.throws(() => orderedCounts({ sites: [{ species: [{ element: 'Si', occupancy: 0.5 }, { element: 'O', occupancy: 0.5 }] }] }));
+  assert.throws(() => reducedKey({})); assert.throws(() => reducedKey({ Si: 0 }));
+});
+test('numeric source identity ordering chooses same two across input permutations', () => {
+  const records = [10, 2, 1].map(value => ({ sourceRecord: 'JVASP-' + value, structure: structure({ Si: 4, O: 8 }) }));
+  for (const order of [records, [...records].reverse(), [records[1], records[0], records[2]]]) {
+    const selection = makeSelection(policy); order.forEach(selection.offer);
+    assert.deepEqual(selection.finish().records.map(value => value.record.sourceRecord), ['JVASP-1', 'JVASP-2']);
+    const coverage = selection.finish().coverage.find(value => value.label === 'SiO2'); assert.equal(coverage.eligible, 3);
+  }
+});
+test('oversized structures and missing chemistry are reported without invented records', () => {
+  const selection = makeSelection(policy);
+  selection.offer({ sourceRecord: 'JVASP-1', structure: structure({ Si: 65 }) });
+  selection.offer({ sourceRecord: 'JVASP-2', structure: structure({ Xe: 1 }) });
+  assert.equal(selection.finish().records.length, 0);
+  assert.equal(selection.finish().coverage.filter(value => value.status === 'missing-in-curation-bounds').length, 14);
+});
+test('noninteger or unbounded integer composition policies fail', () => {
+  for (const invalid of [{ Si: 0.5 }, { Si: Infinity }, { Si: 10001 }, { Si: true }]) assert.throws(() => reducedKey(invalid));
+  assert.throws(() => makeSelection({ ...policy, maximumPerComposition: 20 }));
+});
+test('shard splitting respects exact bytes and independent record count bound', () => {
+  const rows = Array.from({ length: 2001 }, (_, index) => ({ id: 'row:' + index, value: index }));
+  const chunks = splitRecords(rows, JSON.stringify); assert.deepEqual(chunks.map(chunk => chunk.length), [2000, 1]);
+  const large = [{ id: 'a', text: 'x'.repeat(1100000) }, { id: 'b', text: 'x'.repeat(1100000) }];
+  assert.deepEqual(splitRecords(large, JSON.stringify).map(chunk => chunk.length), [1, 1]);
+  assert.throws(() => splitRecords([{ id: 'oversized', text: 'x'.repeat(2100000) }], JSON.stringify));
+});

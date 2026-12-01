@@ -4,6 +4,7 @@ from collections import Counter
 import hashlib
 import importlib.util
 import json
+import math
 from pathlib import Path
 import re
 import sys
@@ -31,6 +32,28 @@ DATA = "https://ndownloader.figshare.com/files/17412674"
 
 def fail(code):
     shared.fail(code)
+
+
+def iter_recipe_records(binary, bounds):
+    """Reuse bounded syntax parsing, then enforce the separately reviewed recipe JSON profile.
+
+    JARVIS may decode source-only nonfinite Enum markers. No such meaning is reviewed for recipes,
+    including fields omitted by later projection, so markers never leave this record boundary.
+    The shared parser already enforces record bytes/depth/array/object/count bounds.
+    """
+    for record in shared.normalization.iter_records(binary, bounds):
+        pending = [record]
+        while pending:
+            value = pending.pop()
+            if isinstance(value, shared.normalization.SourceNonfinite):
+                fail("RECIPE_SOURCE_NONFINITE_FORBIDDEN")
+            if isinstance(value, float) and not math.isfinite(value):
+                fail("RECIPE_SOURCE_NONFINITE_FORBIDDEN")
+            if isinstance(value, dict):
+                pending.extend(value.values())
+            elif isinstance(value, list):
+                pending.extend(value)
+        yield record
 
 
 def identity(source):
@@ -155,7 +178,7 @@ def inspect_file(path, pins):
                 "acceptedRecords": 0, "quarantinedRecords": None, "note": "Record container mapping requires another observed-shape review; no source keys or JSON validity inferred"}
     types, lengths, semantic, samples, sample_bytes, raw = Counter(), {}, Counter(), [], 0, 0
     with path.open("rb") as source:
-        for record in shared.normalization.iter_records(source, pins["bounds"]):
+        for record in iter_recipe_records(source, pins["bounds"]):
             raw += 1
             fields, arrays = adapter.field_types(record, pins["bounds"])
             types.update(fields)
@@ -190,7 +213,7 @@ def normalize_file(path, pins, digest, retrieved_at=None):
     destination = ROOT / "recipe-evidence/normalized-source-metadata.jsonl"
     destination.parent.mkdir(parents=True, exist_ok=True)
     with path.open("rb") as source, destination.open("x", encoding="utf-8") as target:
-        for ordinal, record in enumerate(shared.normalization.iter_records(source, pins["bounds"])):
+        for ordinal, record in enumerate(iter_recipe_records(source, pins["bounds"])):
             raw += 1
             try:
                 result = semantic.normalize(record, pins, digest, ordinal, retrieved_at) if structured else adapter.normalize_record(record, pins, digest, ordinal)

@@ -145,10 +145,18 @@ check("shape-summary-emits-no-source-values-or-prose", shape)
 
 
 def parse(text, bounds=None):
-    return list(controller.shared.normalization.iter_records(io.BytesIO(text.encode()), bounds or pins["bounds"]))
+    return list(controller.iter_recipe_records(io.BytesIO(text.encode()), bounds or pins["bounds"]))
 check("strict-streaming-data-parser-accepts-object-array", lambda: parse('[{"a":1},{"a":2}]'))
 for name, text in [("duplicate-key", '[{"a":1,"a":2}]'), ("trailing-comma", '[{"a":1},]'), ("trailing-payload", '[{}]{}'), ("nonfinite", '[{"a":NaN}]')]:
     check("strict-parser-" + name, lambda text=text: rejected(lambda: parse(text)))
+
+
+def nested_nonfinite():
+    for text in ('[{"ignored":{"nested":[NaN]}}]', '[{"ignored":[{"nested":Infinity}]}]', '[{"unused":-Infinity}]'):
+        rejected(lambda text=text: parse(text), "RECIPE_SOURCE_NONFINITE_FORBIDDEN")
+    values = parse('[{"label":"NaN","other":"Infinity","number":0}]')
+    assert values[0] == {"label": "NaN", "other": "Infinity", "number": 0}
+check("recipe-profile-rejects-nested-markers-without-reinterpreting-string-labels", nested_nonfinite)
 
 
 def root_and_count():

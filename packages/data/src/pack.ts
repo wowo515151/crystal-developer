@@ -12,7 +12,7 @@ export interface PackShard {
   readonly id: string; readonly path: string; readonly sha256: string; readonly bytes: number;
   /** Observed encoded size, or explicitly unknown; fetch byte bounds apply to decoded bytes. */
   readonly compressedBytes: number | null; readonly records: number;
-  readonly kind: 'structures' | 'properties' | 'recipes' | 'phases' | 'index';
+  readonly kind: 'compositions' | 'structures' | 'properties' | 'recipes' | 'phases' | 'specimens' | 'index';
   readonly elements: readonly string[]; readonly propertyIds: readonly string[]; readonly sourceIds: readonly string[];
 }
 export interface PackManifest {
@@ -61,7 +61,7 @@ export function validatePackManifest(input: unknown): PackManifest {
     if (ids.has(shard.id) || paths.has(shard.path)) fail('Duplicate shard identity/path'); ids.add(shard.id); paths.add(shard.path);
     count(shard.bytes, packBounds.shardBytes, 1); count(shard.records, packBounds.recordsPerShard);
     if (shard.compressedBytes !== null) count(shard.compressedBytes, packBounds.shardBytes, 1);
-    if (!['structures', 'properties', 'recipes', 'phases', 'index'].includes(shard.kind as string)) fail('Unknown shard kind');
+    if (!['compositions', 'structures', 'properties', 'recipes', 'phases', 'specimens', 'index'].includes(shard.kind as string)) fail('Unknown shard kind');
     strings(shard.elements, 118); strings(shard.propertyIds, 128); strings(shard.sourceIds, packBounds.sources);
     if (!shard.sourceIds.length || shard.sourceIds.some(source => !sourceIds.has(source))) fail('Unresolved shard source rights/snapshot');
     total += shard.bytes; if (total > packBounds.totalBytes) limited('Pack total byte bound');

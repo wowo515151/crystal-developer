@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "id": "r1-curated-compositions-v1",
+  "sourceID": "jarvis-dft-6815699-v11",
+  "sourceSHA256": "f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5",
+  "selection": "Exact reduced ordered-site integer counts; ascending numeric source JID; no energy, gap, geometry or formula-based phase inference",
+  "maximumPerComposition": 2,
+  "maximumStructures": 28,
+  "maximumSitesPerStructure": 64,
+  "maximumTotalSites": 1792,
+  "maximumRecipes": 28,
+  "targets": [
+    {"label":"Si","elements":{"Si":1}},
+    {"label":"C","elements":{"C":1}},
+    {"label":"SiO2","elements":{"Si":1,"O":2}},
+    {"label":"Al2O3","elements":{"Al":2,"O":3}},
+    {"label":"TiO2","elements":{"Ti":1,"O":2}},
+    {"label":"CaTiO3","elements":{"Ca":1,"Ti":1,"O":3}},
+    {"label":"BaTiO3","elements":{"Ba":1,"Ti":1,"O":3}},
+    {"label":"Fe2O3","elements":{"Fe":2,"O":3}},
+    {"label":"ZnO","elements":{"Zn":1,"O":1}},
+    {"label":"CuO","elements":{"Cu":1,"O":1}},
+    {"label":"MgO","elements":{"Mg":1,"O":1}},
+    {"label":"NaCl","elements":{"Na":1,"Cl":1}},
+    {"label":"SnO2","elements":{"Sn":1,"O":2}},
+    {"label":"LiFePO4","elements":{"Li":1,"Fe":1,"P":1,"O":4}}
+  ],
+  "realLimitations": [
+    "Small deterministic source-computed subset; missing compositions are reported, not synthesized.",
+    "Source-owned computed phases only; experimental phase matches remain unresolved.",
+    "Gap observations retain their original structure subject and DFT method; no transfer to another polymorph or specimen.",
+    "No measured properties, costs, supplier quotes, trained model or real synthesis-feasibility claim.",
+    "Recipe publication awaits separately accepted CD039 normalization; only explicit composition-only unresolved search links are permitted."
+  ],
+  "syntheticCases": [
+    {"name":"alternatives","expectedProducerSets":[["from-f"],["from-g"]]},
+    {"name":"diamond","expectedProducerSets":[["assemble","make-a","make-b","make-i"]],"sharedIntermediateExtent":"2"}
+  ]
+}
