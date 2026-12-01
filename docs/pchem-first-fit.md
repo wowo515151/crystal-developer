@@ -9,6 +9,16 @@ attempt identity as its metadata report. The envelope binds the unchanged data
 proposal by its declared Python canonical SHA256 and has the same 128 KiB total
 limit. It grants no native authority and needs no exception to metadata collection.
 
+The one frozen experiment ran as **46675842175** at source
+`d626106beba590da9eb3e1becec6de968a6a363e`. Its
+[verified receipt](verification/pchem-first-fit-20261201.json) records three
+failed criteria: evaluation MAE 0.553924 eV/atom, interval half-width
+1.076208 eV/atom, and correct/eligible ordering 2204/2868 (0.768480).
+107 of 113 evaluation compositions received predictions. The composition
+calibration rank was32/34; chemistry rank7/6 remained unavailable. Hosted
+execution success means the data-only experiment completed, not model acceptance.
+The result is retained without admission, a criterion change or another fit.
+
 The five owned files provide this finite task list: freeze the policy; independently
 recompute the exact label-blind Pchem population/tickets and key intersections;
 fit eight declared training-only candidates; choose once using selection; freeze

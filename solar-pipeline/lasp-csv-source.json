@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "id": "lasp-tsis1-hsrs-binned-fs-v2-csv-proposal",
+  "state": "metadata-and-numeric-inspection-proposal-only",
+  "url": "https://lasp.colorado.edu/lisird/latis/dap/tsis1_hsrs_binned_fs.csv",
+  "landingURL": "https://lasp.colorado.edu/lisird/data/tsis1_hsrs_binned_fs",
+  "datasetVersion": 2,
+  "publisherLicense": "CC-BY-4.0",
+  "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+  "attribution": "Coddington et al. (2023), doi:10.1029/2022EA002637; TSIS-1 HSRS Full Spectrum Extension v2, LASP/LISIRD",
+  "rightsReview": "Official dataset Overview and Acknowledgments identify CC BY 4.0; the UI API-details panel identifies this exact CSV endpoint. Preserve supplied notices, attribution, license and modifications; unknown wire text requires review. No NLR/G173 rights are transferred.",
+  "semantics": {
+    "scope": "extraterrestrial-AM0-solar-minimum-not-AM1.5G",
+    "wavelength": {"identifier": "wavelength", "unit": "nm", "medium": "vacuum", "grid": "one-nanometre-binned-centres", "publisherCoverageNm": ["115", "200000"]},
+    "irradiance": {"identifier": "irradiance", "unit": "W/m^2/nm"},
+    "uncertainty": {"identifier": "uncertainty", "unit": "W/m^2/nm", "interpretation": "source-uncertainty-no-independence-or-probability-model-inferred"}
+  },
+  "wireProfile": {
+    "id": "three-parenthesized-unit-columns-v1",
+    "status": "predeclared-not-observed-wire-header",
+    "columns": ["wavelength (nm)", "irradiance (W/m^2/nm)", "uncertainty (W/m^2/nm)"],
+    "unknown": "hash-count-and-closed-identifier-unit-classification-only-then-review-required",
+    "contentTypes": ["text/csv", "application/csv", "text/plain"]
+  },
+  "diagnostic": {"binWidthNm": "1", "method": "assumed-one-nanometre-midpoint-rectangle-sum-only-bin-mean-semantics-unverified", "uncertaintyAggregation": "none-no-independent-error-assumption"},
+  "expectedBytes": null,
+  "expectedSHA256": null,
+  "expectedRows": null,
+  "adopted": false,
+  "scientificAdmission": false,
+  "bounds": {"fileBytes": 16777216, "rows": 210000, "headerBytes": 4096, "lineBytes": 512, "tokenBytes": 64, "significantDigits": 48, "minimumDecimalExponent": -128, "maximumDecimalExponent": 100, "absoluteNumericInput": "1000000000000", "decimalPrecision": 256, "reportBytes": 262144}
+}

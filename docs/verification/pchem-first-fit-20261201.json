@@ -1,0 +1,2124 @@
+{
+  "schema": 1,
+  "observedAt": "2026-12-01T15:14:28.827927+00:00",
+  "state": "verified-completed-first-fit;engineering-criteria-failed;no-admission",
+  "receipt": {
+    "runId": 46675842175,
+    "sourceCommit": "d626106beba590da9eb3e1becec6de968a6a363e",
+    "workflow": "pchem-first-fit.yml",
+    "conclusion": "success",
+    "artifactId": 15501714013,
+    "archiveSHA256": "a856794e9fa7182ca94e5cff1c1a2da2e46a654c25ba79f4b7758ad0e1afd90c",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "succeeded-data-only-proposal",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": null,
+        "checks": null
+      },
+      "proposal.json": {
+        "state": "unadopted-data-only-proposal",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": null,
+        "checks": null
+      }
+    }
+  },
+  "reportSHA256": "a4047f8a9951378c051e6ad1457c2f2806ad9bc0574c1f2a7638447fbfbc74d6",
+  "proposalEnvelopeSHA256": "9641f1849f4ac67f7c0e701c71ca0a5403de0745316e816082b04bbc44489a5d",
+  "proposalDataSHA256": "0b0efaa6ed6144567551012ebab480654fc78a4d4ca39cf159ecc4c7bd0ad4e0",
+  "sourceHashes": {
+    "formation-pipeline/pchem-policy-v2.json": "d7b3efcda0f2dad51d292e0a71a349a662d86394266c793c1fd908857b3a8cc2",
+    "formation-pipeline/pchem-first-fit.py": "300f4e5d5500df56ca4d1f746d8e3e455b5eb49087afbb9caa235e192440c235",
+    "tests/formation/test_pchem_first_fit.py": "133d072ef7141359f3c1a869336014b580487eab98e30e78dd4392a1c7891e7c",
+    "docs/pchem-first-fit.md": "86dee69dd0c821eecff8f1a4e21177f3e50acf392b4c26c9c5c47975aabacea8",
+    ".github/workflows/pchem-first-fit.yml": "6253e01e1d2c5d0af5cc9ab6237e1acc3bf442f50d4cfc0f85fa4271a1ffcde0",
+    "model-pipeline/ridge.py": "8984e384d22689052998fdc75284a9fb8221b813330a2e3a1d43459aa2748580",
+    "model-pipeline/formation-training-policy.json": "b3b85b29dfcba2a44761333ea136db6754190da8bdaa1de304e61fee2bfb6d91",
+    "model-pipeline/formation-panel-policy.json": "812e95765fee0fd0cdde8372fdfc8563f159550117fc17decce9d07acad505b5",
+    "model-pipeline/survey-formation-panels.py": "72a4fe84eea95f040c182150dc7bd699b74a6fb7eebf074be3f1ac0bb4b9042f",
+    "model-pipeline/formation-survey-policy.json": "7b63c59cc418a83cabb417c6da06f03e22d25e612b8b9686495d891756df1370",
+    "model-pipeline/survey-formation.py": "2da976dfa0523134cbb0289ecf155fa2f9830ccafbceee1b68c255668eaed0f6",
+    "model-pipeline/split-audit.py": "17b632fe63522c1ba12354f2a4838ef1ce71a243c09b28587b028165b8f122b4",
+    "model-pipeline/split-policy.json": "7d24403e9eb59f2215c40357795dd019624df877325752b7b86f99cd3b9dd4c6",
+    "packages/contracts/schemas/v1/Element.schema.json": "e005776a04c5ff2114dc27bff74d624102b0243e1e2f24031a0fec1a46f0366a",
+    "data-pipeline/pipeline.py": "d6771b3e533ed440866d01b61cabf7ae0f6d92760996258df2fd8c4a46cee254",
+    "data-pipeline/normalization.py": "802e912750fa65383406f3b58d97c3aeb3e6c56e8da5faa56b0e59e5c0512491",
+    "data-pipeline/reviewed-pins.json": "6f32fc519835e088958634c3fe57288ee5a65a4441fa0d63eb19d66df90a261d"
+  },
+  "result": {
+    "schema": 2,
+    "procedureId": "jarvis-v11-oxide-composition-mean-formation-pchem-first-fit-v2",
+    "profile": "chemistry-held-out-v1",
+    "policySHA256": "3449ca5449b46f549bbbdb286454d566387c6edff237b206227e68eadabe623c",
+    "criteriaSHA256": "d471b13c453b3f012ae1ef089a2f88f1a05309c167c1cfe77807ff1144ec561a",
+    "targetMappingSHA256": "d7bb7838426732bb07f6d6b0aef0a591658fb9888f6fa9049e875aa908339ff3",
+    "groupDefinitionsSHA256": "f0b5ce204201ac9e191ae4e000287130bb22b41a35700b9bd9d31d25e0bc0cec",
+    "sourceSHA256": "f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5",
+    "population": {
+      "sourceMaterials": 93902,
+      "structurallyRejectedMaterials": 0,
+      "rejections": {},
+      "outsideDomainMaterials": 92896,
+      "domainMaterials": 1006,
+      "domainCompositions": 441,
+      "membershipSHA256": "3de85431bc5d8c8df480ac008cff6c669ad48baf614c303385c37ca424738226",
+      "audit": {
+        "material": {
+          "keysAcrossRoles": 0,
+          "rolePairs": {
+            "training:selection": 0,
+            "training:calibration": 0,
+            "training:evaluation": 0,
+            "selection:calibration": 0,
+            "selection:evaluation": 0,
+            "calibration:evaluation": 0
+          }
+        },
+        "chemistry": {
+          "keysAcrossRoles": 0,
+          "rolePairs": {
+            "training:selection": 0,
+            "training:calibration": 0,
+            "training:evaluation": 0,
+            "selection:calibration": 0,
+            "selection:evaluation": 0,
+            "calibration:evaluation": 0
+          }
+        },
+        "composition": {
+          "keysAcrossRoles": 0,
+          "rolePairs": {
+            "training:selection": 0,
+            "training:calibration": 0,
+            "training:evaluation": 0,
+            "selection:calibration": 0,
+            "selection:evaluation": 0,
+            "calibration:evaluation": 0
+          }
+        },
+        "source-symmetry-proxy": {
+          "keysAcrossRoles": 98,
+          "rolePairs": {
+            "training:selection": 62,
+            "training:calibration": 17,
+            "training:evaluation": 52,
+            "selection:calibration": 12,
+            "selection:evaluation": 26,
+            "calibration:evaluation": 19
+          }
+        },
+        "source-geometry-fingerprint": {
+          "keysAcrossRoles": 0,
+          "rolePairs": {
+            "training:selection": 0,
+            "training:calibration": 0,
+            "training:evaluation": 0,
+            "selection:calibration": 0,
+            "selection:evaluation": 0,
+            "calibration:evaluation": 0
+          }
+        },
+        "near-duplicate-proxy": {
+          "keysAcrossRoles": 0,
+          "rolePairs": {
+            "training:selection": 0,
+            "training:calibration": 0,
+            "training:evaluation": 0,
+            "selection:calibration": 0,
+            "selection:evaluation": 0,
+            "calibration:evaluation": 0
+          }
+        }
+      },
+      "auditSHA256": "bdc43552346012ee5ddbe4fafaf2197bc571b568dd66111bc838e71978284a3b",
+      "actualPrototypeAudit": null,
+      "arbitraryEquivalenceAudit": null
+    },
+    "stages": {
+      "training": {
+        "state": "labels-consumed-once",
+        "potentialCompositions": 197,
+        "potentialSourceRecords": 552,
+        "chemistries": 34,
+        "referenceComplete": 197,
+        "referenceUnknown": 0,
+        "sourceLabelStates": {
+          "valid": 552,
+          "missing": 0,
+          "unknown": 0,
+          "malformed": 0,
+          "incompatible": 0
+        }
+      },
+      "selection": {
+        "state": "labels-consumed-once",
+        "potentialCompositions": 97,
+        "potentialSourceRecords": 193,
+        "chemistries": 18,
+        "referenceComplete": 97,
+        "referenceUnknown": 0,
+        "sourceLabelStates": {
+          "valid": 193,
+          "missing": 0,
+          "unknown": 0,
+          "malformed": 0,
+          "incompatible": 0
+        }
+      },
+      "calibration": {
+        "state": "labels-consumed-once",
+        "potentialCompositions": 34,
+        "potentialSourceRecords": 52,
+        "chemistries": 6,
+        "referenceComplete": 34,
+        "referenceUnknown": 0,
+        "sourceLabelStates": {
+          "valid": 52,
+          "missing": 0,
+          "unknown": 0,
+          "malformed": 0,
+          "incompatible": 0
+        },
+        "metrics": {
+          "potentialCompositions": 34,
+          "sourceRecordObservations": 52,
+          "sourceLabelStates": {
+            "valid": 52,
+            "missing": 0,
+            "unknown": 0,
+            "malformed": 0,
+            "incompatible": 0
+          },
+          "referenceComplete": 34,
+          "referenceUnknown": 0,
+          "predicted": 34,
+          "abstained": 0,
+          "scored": 34,
+          "abstentionReasons": {},
+          "referenceAvailability": 1.0,
+          "predictionAvailability": 1.0,
+          "scoringAvailability": 1.0,
+          "mae": 0.5824745515781635,
+          "baselineMAE": 0.6322570293168344,
+          "penalizedMAE": 0.5824745515781635,
+          "coveredCompositions": null,
+          "observedCoverage": null,
+          "ranking": {
+            "potentialPairs": 561,
+            "referenceUnavailable": 0,
+            "belowMarginPredicted": 345,
+            "belowMarginAbstained": 0,
+            "eligibleAbstained": 0,
+            "eligibleTied": 0,
+            "correct": 180,
+            "incorrect": 36,
+            "eligibleReferencePairs": 216,
+            "scoredEligiblePairs": 216,
+            "accuracyIncludingAbstentions": 0.8333333333333334,
+            "conditionalScoredAccuracy": 0.8333333333333334
+          }
+        }
+      },
+      "evaluation": {
+        "state": "labels-consumed-once",
+        "potentialCompositions": 113,
+        "potentialSourceRecords": 209,
+        "chemistries": 16,
+        "referenceComplete": 113,
+        "referenceUnknown": 0,
+        "sourceLabelStates": {
+          "valid": 209,
+          "missing": 0,
+          "unknown": 0,
+          "malformed": 0,
+          "incompatible": 0
+        },
+        "metrics": {
+          "potentialCompositions": 113,
+          "sourceRecordObservations": 209,
+          "sourceLabelStates": {
+            "valid": 209,
+            "missing": 0,
+            "unknown": 0,
+            "malformed": 0,
+            "incompatible": 0
+          },
+          "referenceComplete": 113,
+          "referenceUnknown": 0,
+          "predicted": 107,
+          "abstained": 6,
+          "scored": 107,
+          "abstentionReasons": {
+            "FEATURE_OUT_OF_DOMAIN": 6
+          },
+          "referenceAvailability": 1.0,
+          "predictionAvailability": 0.9469026548672567,
+          "scoringAvailability": 0.9469026548672567,
+          "mae": 0.5539239638839347,
+          "baselineMAE": 0.8965291892843739,
+          "penalizedMAE": 0.6307067622617789,
+          "coveredCompositions": 96,
+          "observedCoverage": 0.897196261682243,
+          "ranking": {
+            "potentialPairs": 6328,
+            "referenceUnavailable": 0,
+            "belowMarginPredicted": 3241,
+            "belowMarginAbstained": 219,
+            "eligibleAbstained": 438,
+            "eligibleTied": 0,
+            "correct": 2204,
+            "incorrect": 226,
+            "eligibleReferencePairs": 2868,
+            "scoredEligiblePairs": 2430,
+            "accuracyIncludingAbstentions": 0.7684797768479776,
+            "conditionalScoredAccuracy": 0.9069958847736626
+          }
+        }
+      }
+    },
+    "scientificAdmission": false,
+    "nativeAdmission": false,
+    "browserEquivalence": "not-observed",
+    "actualPrototypeAudit": null,
+    "arbitraryEquivalenceAudit": null,
+    "selectionGrid": [
+      {
+        "gridOrdinal": 0,
+        "mode": "fractions",
+        "lambda": 0.01,
+        "state": "selection-evaluated-once",
+        "metrics": {
+          "potentialCompositions": 97,
+          "sourceRecordObservations": 193,
+          "sourceLabelStates": {
+            "valid": 193,
+            "missing": 0,
+            "unknown": 0,
+            "malformed": 0,
+            "incompatible": 0
+          },
+          "referenceComplete": 97,
+          "referenceUnknown": 0,
+          "predicted": 85,
+          "abstained": 12,
+          "scored": 85,
+          "abstentionReasons": {
+            "FEATURE_OUT_OF_DOMAIN": 12
+          },
+          "referenceAvailability": 1.0,
+          "predictionAvailability": 0.8762886597938144,
+          "scoringAvailability": 0.8762886597938144,
+          "mae": 0.7146904412211421,
+          "baselineMAE": 0.8077847433195606,
+          "penalizedMAE": 0.8736978093174957,
+          "coveredCompositions": null,
+          "observedCoverage": null,
+          "ranking": {
+            "potentialPairs": 4656,
+            "referenceUnavailable": 0,
+            "belowMarginPredicted": 1836,
+            "belowMarginAbstained": 543,
+            "eligibleAbstained": 543,
+            "eligibleTied": 0,
+            "correct": 1287,
+            "incorrect": 447,
+            "eligibleReferencePairs": 2277,
+            "scoredEligiblePairs": 1734,
+            "accuracyIncludingAbstentions": 0.5652173913043478,
+            "conditionalScoredAccuracy": 0.7422145328719724
+          }
+        },
+        "fitSHA256": "e63eccc045cc6d1905bb1c36bfa2ad436c36535cf18726c941be28525789eecd"
+      },
+      {
+        "gridOrdinal": 1,
+        "mode": "fractions",
+        "lambda": 0.1,
+        "state": "selection-evaluated-once",
+        "metrics": {
+          "potentialCompositions": 97,
+          "sourceRecordObservations": 193,
+          "sourceLabelStates": {
+            "valid": 193,
+            "missing": 0,
+            "unknown": 0,
+            "malformed": 0,
+            "incompatible": 0
+          },
+          "referenceComplete": 97,
+          "referenceUnknown": 0,
+          "predicted": 85,
+          "abstained": 12,
+          "scored": 85,
+          "abstentionReasons": {
+            "FEATURE_OUT_OF_DOMAIN": 12
+          },
+          "referenceAvailability": 1.0,
+          "predictionAvailability": 0.8762886597938144,
+          "scoringAvailability": 0.8762886597938144,
+          "mae": 0.7217250750482704,
+          "baselineMAE": 0.8077847433195606,
+          "penalizedMAE": 0.8798621791660102,
+          "coveredCompositions": null,
+          "observedCoverage": null,
+          "ranking": {
+            "potentialPairs": 4656,
+            "referenceUnavailable": 0,
+            "belowMarginPredicted": 1836,
+            "belowMarginAbstained": 543,
+            "eligibleAbstained": 543,
+            "eligibleTied": 0,
+            "correct": 1284,
+            "incorrect": 450,
+            "eligibleReferencePairs": 2277,
+            "scoredEligiblePairs": 1734,
+            "accuracyIncludingAbstentions": 0.5638998682476943,
+            "conditionalScoredAccuracy": 0.740484429065744
+          }
+        },
+        "fitSHA256": "434a8beae627081728290a0b79ab604157719973ead5a8374f1ea0551b770cbb"
+      },
+      {
+        "gridOrdinal": 2,
+        "mode": "fractions",
+        "lambda": 1.0,
+        "state": "selection-evaluated-once",
+        "metrics": {
+          "potentialCompositions": 97,
+          "sourceRecordObservations": 193,
+          "sourceLabelStates": {
+            "valid": 193,
+            "missing": 0,
+            "unknown": 0,
+            "malformed": 0,
+            "incompatible": 0
+          },
+          "referenceComplete": 97,
+          "referenceUnknown": 0,
+          "predicted": 85,
+          "abstained": 12,
+          "scored": 85,
+          "abstentionReasons": {
+            "FEATURE_OUT_OF_DOMAIN": 12
+          },
+          "referenceAvailability": 1.0,
+          "predictionAvailability": 0.8762886597938144,
+          "scoringAvailability": 0.8762886597938144,
+          "mae": 0.7596859910381067,
+          "baselineMAE": 0.8077847433195606,
+          "penalizedMAE": 0.9131268993632895,
+          "coveredCompositions": null,
+          "observedCoverage": null,
+          "ranking": {
+            "potentialPairs": 4656,
+            "referenceUnavailable": 0,
+            "belowMarginPredicted": 1836,
+            "belowMarginAbstained": 543,
+            "eligibleAbstained": 543,
+            "eligibleTied": 0,
+            "correct": 1275,
+            "incorrect": 459,
+            "eligibleReferencePairs": 2277,
+            "scoredEligiblePairs": 1734,
+            "accuracyIncludingAbstentions": 0.5599472990777339,
+            "conditionalScoredAccuracy": 0.7352941176470589
+          }
+        },
+        "fitSHA256": "582d241cbb4b7aaa9e67c3a286aad117a019b4fd07a530238a5da4fef548cb15"
+      },
+      {
+        "gridOrdinal": 3,
+        "mode": "fractions",
+        "lambda": 10.0,
+        "state": "selection-evaluated-once",
+        "metrics": {
+          "potentialCompositions": 97,
+          "sourceRecordObservations": 193,
+          "sourceLabelStates": {
+            "valid": 193,
+            "missing": 0,
+            "unknown": 0,
+            "malformed": 0,
+            "incompatible": 0
+          },
+          "referenceComplete": 97,
+          "referenceUnknown": 0,
+          "predicted": 85,
+          "abstained": 12,
+          "scored": 85,
+          "abstentionReasons": {
+            "FEATURE_OUT_OF_DOMAIN": 12
+          },
+          "referenceAvailability": 1.0,
+          "predictionAvailability": 0.8762886597938144,
+          "scoringAvailability": 0.8762886597938144,
+          "mae": 0.8115510877065483,
+          "baselineMAE": 0.8077847433195606,
+          "penalizedMAE": 0.9585756954129546,
+          "coveredCompositions": null,
+          "observedCoverage": null,
+          "ranking": {
+            "potentialPairs": 4656,
+            "referenceUnavailable": 0,
+            "belowMarginPredicted": 1836,
+            "belowMarginAbstained": 543,
+            "eligibleAbstained": 543,
+            "eligibleTied": 0,
+            "correct": 1262,
+            "incorrect": 472,
+            "eligibleReferencePairs": 2277,
+            "scoredEligiblePairs": 1734,
+            "accuracyIncludingAbstentions": 0.554238032498902,
+            "conditionalScoredAccuracy": 0.7277970011534025
+          }
+        },
+        "fitSHA256": "57710165f45e5465a743197dc63af00628670eee0d16bf2df698993ac7db7b62"
+      },
+      {
+        "gridOrdinal": 4,
+        "mode": "fractions-and-presence",
+        "lambda": 0.01,
+        "state": "selection-evaluated-once",
+        "metrics": {
+          "potentialCompositions": 97,
+          "sourceRecordObservations": 193,
+          "sourceLabelStates": {
+            "valid": 193,
+            "missing": 0,
+            "unknown": 0,
+            "malformed": 0,
+            "incompatible": 0
+          },
+          "referenceComplete": 97,
+          "referenceUnknown": 0,
+          "predicted": 85,
+          "abstained": 12,
+          "scored": 85,
+          "abstentionReasons": {
+            "FEATURE_OUT_OF_DOMAIN": 12
+          },
+          "referenceAvailability": 1.0,
+          "predictionAvailability": 0.8762886597938144,
+          "scoringAvailability": 0.8762886597938144,
+          "mae": 0.6339173769294524,
+          "baselineMAE": 0.8077847433195606,
+          "penalizedMAE": 0.8029172890618912,
+          "coveredCompositions": null,
+          "observedCoverage": null,
+          "ranking": {
+            "potentialPairs": 4656,
+            "referenceUnavailable": 0,
+            "belowMarginPredicted": 1836,
+            "belowMarginAbstained": 543,
+            "eligibleAbstained": 543,
+            "eligibleTied": 0,
+            "correct": 1438,
+            "incorrect": 296,
+            "eligibleReferencePairs": 2277,
+            "scoredEligiblePairs": 1734,
+            "accuracyIncludingAbstentions": 0.6315327184892402,
+            "conditionalScoredAccuracy": 0.8292964244521338
+          }
+        },
+        "fitSHA256": "eae4b6eb8e1d8217a4039955b4bb1d30f7476ea75fed4c6d942e673a2ced7190"
+      },
+      {
+        "gridOrdinal": 5,
+        "mode": "fractions-and-presence",
+        "lambda": 0.1,
+        "state": "selection-evaluated-once",
+        "metrics": {
+          "potentialCompositions": 97,
+          "sourceRecordObservations": 193,
+          "sourceLabelStates": {
+            "valid": 193,
+            "missing": 0,
+            "unknown": 0,
+            "malformed": 0,
+            "incompatible": 0
+          },
+          "referenceComplete": 97,
+          "referenceUnknown": 0,
+          "predicted": 85,
+          "abstained": 12,
+          "scored": 85,
+          "abstentionReasons": {
+            "FEATURE_OUT_OF_DOMAIN": 12
+          },
+          "referenceAvailability": 1.0,
+          "predictionAvailability": 0.8762886597938144,
+          "scoringAvailability": 0.8762886597938144,
+          "mae": 0.6313542329025916,
+          "baselineMAE": 0.8077847433195606,
+          "penalizedMAE": 0.800671235017735,
+          "coveredCompositions": null,
+          "observedCoverage": null,
+          "ranking": {
+            "potentialPairs": 4656,
+            "referenceUnavailable": 0,
+            "belowMarginPredicted": 1836,
+            "belowMarginAbstained": 543,
+            "eligibleAbstained": 543,
+            "eligibleTied": 0,
+            "correct": 1422,
+            "incorrect": 312,
+            "eligibleReferencePairs": 2277,
+            "scoredEligiblePairs": 1734,
+            "accuracyIncludingAbstentions": 0.6245059288537549,
+            "conditionalScoredAccuracy": 0.8200692041522492
+          }
+        },
+        "fitSHA256": "0ae7107797ef321c72fd1ba4fe21b0d71d93a221316dd79fcf717229ab0aee71"
+      },
+      {
+        "gridOrdinal": 6,
+        "mode": "fractions-and-presence",
+        "lambda": 1.0,
+        "state": "selection-evaluated-once",
+        "metrics": {
+          "potentialCompositions": 97,
+          "sourceRecordObservations": 193,
+          "sourceLabelStates": {
+            "valid": 193,
+            "missing": 0,
+            "unknown": 0,
+            "malformed": 0,
+            "incompatible": 0
+          },
+          "referenceComplete": 97,
+          "referenceUnknown": 0,
+          "predicted": 85,
+          "abstained": 12,
+          "scored": 85,
+          "abstentionReasons": {
+            "FEATURE_OUT_OF_DOMAIN": 12
+          },
+          "referenceAvailability": 1.0,
+          "predictionAvailability": 0.8762886597938144,
+          "scoringAvailability": 0.8762886597938144,
+          "mae": 0.719535107172494,
+          "baselineMAE": 0.8077847433195606,
+          "penalizedMAE": 0.8779431351511545,
+          "coveredCompositions": null,
+          "observedCoverage": null,
+          "ranking": {
+            "potentialPairs": 4656,
+            "referenceUnavailable": 0,
+            "belowMarginPredicted": 1836,
+            "belowMarginAbstained": 543,
+            "eligibleAbstained": 543,
+            "eligibleTied": 0,
+            "correct": 1351,
+            "incorrect": 383,
+            "eligibleReferencePairs": 2277,
+            "scoredEligiblePairs": 1734,
+            "accuracyIncludingAbstentions": 0.593324549846289,
+            "conditionalScoredAccuracy": 0.779123414071511
+          }
+        },
+        "fitSHA256": "7b357d1dfc73227038d9765637df41f81994184e985aca110bca9d042d4bae8e"
+      },
+      {
+        "gridOrdinal": 7,
+        "mode": "fractions-and-presence",
+        "lambda": 10.0,
+        "state": "selection-evaluated-once",
+        "metrics": {
+          "potentialCompositions": 97,
+          "sourceRecordObservations": 193,
+          "sourceLabelStates": {
+            "valid": 193,
+            "missing": 0,
+            "unknown": 0,
+            "malformed": 0,
+            "incompatible": 0
+          },
+          "referenceComplete": 97,
+          "referenceUnknown": 0,
+          "predicted": 85,
+          "abstained": 12,
+          "scored": 85,
+          "abstentionReasons": {
+            "FEATURE_OUT_OF_DOMAIN": 12
+          },
+          "referenceAvailability": 1.0,
+          "predictionAvailability": 0.8762886597938144,
+          "scoringAvailability": 0.8762886597938144,
+          "mae": 0.7995858262033497,
+          "baselineMAE": 0.8077847433195606,
+          "penalizedMAE": 0.9480906724462342,
+          "coveredCompositions": null,
+          "observedCoverage": null,
+          "ranking": {
+            "potentialPairs": 4656,
+            "referenceUnavailable": 0,
+            "belowMarginPredicted": 1836,
+            "belowMarginAbstained": 543,
+            "eligibleAbstained": 543,
+            "eligibleTied": 0,
+            "correct": 1294,
+            "incorrect": 440,
+            "eligibleReferencePairs": 2277,
+            "scoredEligiblePairs": 1734,
+            "accuracyIncludingAbstentions": 0.5682916117698726,
+            "conditionalScoredAccuracy": 0.7462514417531718
+          }
+        },
+        "fitSHA256": "97ae06eb10147712319c898365ce1e08324ed7fa607e3b4e389e86d723bc7a15"
+      }
+    ],
+    "trainingReferenceComplete": 197,
+    "trainingReferenceUnknown": 0,
+    "selectionDecision": {
+      "gridOrdinal": 5,
+      "fitSHA256": "0ae7107797ef321c72fd1ba4fe21b0d71d93a221316dd79fcf717229ab0aee71",
+      "tieRule": "fixed-grid-order",
+      "refit": false
+    },
+    "calibration": {
+      "composition": {
+        "potentialGroups": 34,
+        "usableGroups": 34,
+        "rank": 32,
+        "halfWidth": 1.0762081593680852,
+        "finiteRankAvailable": true,
+        "nominalCoverage": 0.9,
+        "interpretation": "empirical-no-exchangeability-or-distribution-free-guarantee"
+      },
+      "chemistry": {
+        "potentialGroups": 6,
+        "usableGroups": 6,
+        "rank": 7,
+        "halfWidth": null,
+        "finiteRankAvailable": false,
+        "nominalCoverage": 0.9,
+        "interpretation": "empirical-no-exchangeability-or-distribution-free-guarantee"
+      }
+    },
+    "engineeringChecks": {
+      "availability": true,
+      "absoluteMAE": false,
+      "baselineImprovement": true,
+      "intervalWidth": false,
+      "intervalCoverage": true,
+      "rankingPopulation": true,
+      "rankingAccuracy": false,
+      "calibrationAvailability": true,
+      "finiteCalibrationRank": true
+    },
+    "failedCriteria": [
+      "absoluteMAE",
+      "intervalWidth",
+      "rankingAccuracy"
+    ],
+    "state": "proposal-engineering-checks-failed",
+    "evaluationSensitivity": {
+      "chemistries": 16,
+      "perChemistry": [
+        {
+          "chemistryOrdinal": 0,
+          "metrics": {
+            "potentialCompositions": 12,
+            "sourceRecordObservations": 24,
+            "sourceLabelStates": {
+              "valid": 24,
+              "missing": 0,
+              "unknown": 0,
+              "malformed": 0,
+              "incompatible": 0
+            },
+            "referenceComplete": 12,
+            "referenceUnknown": 0,
+            "predicted": 12,
+            "abstained": 0,
+            "scored": 12,
+            "abstentionReasons": {},
+            "referenceAvailability": 1.0,
+            "predictionAvailability": 1.0,
+            "scoringAvailability": 1.0,
+            "mae": 0.43202201568238013,
+            "baselineMAE": 1.0987126535846852,
+            "penalizedMAE": 0.4320220156823802,
+            "coveredCompositions": 12,
+            "observedCoverage": 1.0,
+            "ranking": {
+              "potentialPairs": 66,
+              "referenceUnavailable": 0,
+              "belowMarginPredicted": 66,
+              "belowMarginAbstained": 0,
+              "eligibleAbstained": 0,
+              "eligibleTied": 0,
+              "correct": 0,
+              "incorrect": 0,
+              "eligibleReferencePairs": 0,
+              "scoredEligiblePairs": 0,
+              "accuracyIncludingAbstentions": null,
+              "conditionalScoredAccuracy": null
+            }
+          }
+        },
+        {
+          "chemistryOrdinal": 1,
+          "metrics": {
+            "potentialCompositions": 9,
+            "sourceRecordObservations": 14,
+            "sourceLabelStates": {
+              "valid": 14,
+              "missing": 0,
+              "unknown": 0,
+              "malformed": 0,
+              "incompatible": 0
+            },
+            "referenceComplete": 9,
+            "referenceUnknown": 0,
+            "predicted": 9,
+            "abstained": 0,
+            "scored": 9,
+            "abstentionReasons": {},
+            "referenceAvailability": 1.0,
+            "predictionAvailability": 1.0,
+            "scoringAvailability": 1.0,
+            "mae": 1.023966867670612,
+            "baselineMAE": 1.3855861997016687,
+            "penalizedMAE": 1.023966867670612,
+            "coveredCompositions": 5,
+            "observedCoverage": 0.5555555555555556,
+            "ranking": {
+              "potentialPairs": 36,
+              "referenceUnavailable": 0,
+              "belowMarginPredicted": 28,
+              "belowMarginAbstained": 0,
+              "eligibleAbstained": 0,
+              "eligibleTied": 0,
+              "correct": 8,
+              "incorrect": 0,
+              "eligibleReferencePairs": 8,
+              "scoredEligiblePairs": 8,
+              "accuracyIncludingAbstentions": 1.0,
+              "conditionalScoredAccuracy": 1.0
+            }
+          }
+        },
+        {
+          "chemistryOrdinal": 2,
+          "metrics": {
+            "potentialCompositions": 5,
+            "sourceRecordObservations": 8,
+            "sourceLabelStates": {
+              "valid": 8,
+              "missing": 0,
+              "unknown": 0,
+              "malformed": 0,
+              "incompatible": 0
+            },
+            "referenceComplete": 5,
+            "referenceUnknown": 0,
+            "predicted": 2,
+            "abstained": 3,
+            "scored": 2,
+            "abstentionReasons": {
+              "FEATURE_OUT_OF_DOMAIN": 3
+            },
+            "referenceAvailability": 1.0,
+            "predictionAvailability": 0.4,
+            "scoringAvailability": 0.4,
+            "mae": 1.0766518767404563,
+            "baselineMAE": 0.9861089575264259,
+            "penalizedMAE": 1.6306607506961825,
+            "coveredCompositions": 1,
+            "observedCoverage": 0.5,
+            "ranking": {
+              "potentialPairs": 10,
+              "referenceUnavailable": 0,
+              "belowMarginPredicted": 1,
+              "belowMarginAbstained": 8,
+              "eligibleAbstained": 1,
+              "eligibleTied": 0,
+              "correct": 0,
+              "incorrect": 0,
+              "eligibleReferencePairs": 1,
+              "scoredEligiblePairs": 0,
+              "accuracyIncludingAbstentions": 0.0,
+              "conditionalScoredAccuracy": null
+            }
+          }
+        },
+        {
+          "chemistryOrdinal": 3,
+          "metrics": {
+            "potentialCompositions": 7,
+            "sourceRecordObservations": 15,
+            "sourceLabelStates": {
+              "valid": 15,
+              "missing": 0,
+              "unknown": 0,
+              "malformed": 0,
+              "incompatible": 0
+            },
+            "referenceComplete": 7,
+            "referenceUnknown": 0,
+            "predicted": 7,
+            "abstained": 0,
+            "scored": 7,
+            "abstentionReasons": {},
+            "referenceAvailability": 1.0,
+            "predictionAvailability": 1.0,
+            "scoringAvailability": 1.0,
+            "mae": 0.7375183673888315,
+            "baselineMAE": 0.9446455794274501,
+            "penalizedMAE": 0.7375183673888316,
+            "coveredCompositions": 5,
+            "observedCoverage": 0.7142857142857143,
+            "ranking": {
+              "potentialPairs": 21,
+              "referenceUnavailable": 0,
+              "belowMarginPredicted": 9,
+              "belowMarginAbstained": 0,
+              "eligibleAbstained": 0,
+              "eligibleTied": 0,
+              "correct": 12,
+              "incorrect": 0,
+              "eligibleReferencePairs": 12,
+              "scoredEligiblePairs": 12,
+              "accuracyIncludingAbstentions": 1.0,
+              "conditionalScoredAccuracy": 1.0
+            }
+          }
+        },
+        {
+          "chemistryOrdinal": 4,
+          "metrics": {
+            "potentialCompositions": 6,
+            "sourceRecordObservations": 7,
+            "sourceLabelStates": {
+              "valid": 7,
+              "missing": 0,
+              "unknown": 0,
+              "malformed": 0,
+              "incompatible": 0
+            },
+            "referenceComplete": 6,
+            "referenceUnknown": 0,
+            "predicted": 6,
+            "abstained": 0,
+            "scored": 6,
+            "abstentionReasons": {},
+            "referenceAvailability": 1.0,
+            "predictionAvailability": 1.0,
+            "scoringAvailability": 1.0,
+            "mae": 0.4183360056546191,
+            "baselineMAE": 0.5208808474911913,
+            "penalizedMAE": 0.4183360056546191,
+            "coveredCompositions": 6,
+            "observedCoverage": 1.0,
+            "ranking": {
+              "potentialPairs": 15,
+              "referenceUnavailable": 0,
+              "belowMarginPredicted": 8,
+              "belowMarginAbstained": 0,
+              "eligibleAbstained": 0,
+              "eligibleTied": 0,
+              "correct": 7,
+              "incorrect": 0,
+              "eligibleReferencePairs": 7,
+              "scoredEligiblePairs": 7,
+              "accuracyIncludingAbstentions": 1.0,
+              "conditionalScoredAccuracy": 1.0
+            }
+          }
+        },
+        {
+          "chemistryOrdinal": 5,
+          "metrics": {
+            "potentialCompositions": 10,
+            "sourceRecordObservations": 22,
+            "sourceLabelStates": {
+              "valid": 22,
+              "missing": 0,
+              "unknown": 0,
+              "malformed": 0,
+              "incompatible": 0
+            },
+            "referenceComplete": 10,
+            "referenceUnknown": 0,
+            "predicted": 10,
+            "abstained": 0,
+            "scored": 10,
+            "abstentionReasons": {},
+            "referenceAvailability": 1.0,
+            "predictionAvailability": 1.0,
+            "scoringAvailability": 1.0,
+            "mae": 0.479738336252494,
+            "baselineMAE": 1.2764976292169545,
+            "penalizedMAE": 0.47973833625249407,
+            "coveredCompositions": 9,
+            "observedCoverage": 0.9,
+            "ranking": {
+              "potentialPairs": 45,
+              "referenceUnavailable": 0,
+              "belowMarginPredicted": 36,
+              "belowMarginAbstained": 0,
+              "eligibleAbstained": 0,
+              "eligibleTied": 0,
+              "correct": 9,
+              "incorrect": 0,
+              "eligibleReferencePairs": 9,
+              "scoredEligiblePairs": 9,
+              "accuracyIncludingAbstentions": 1.0,
+              "conditionalScoredAccuracy": 1.0
+            }
+          }
+        },
+        {
+          "chemistryOrdinal": 6,
+          "metrics": {
+            "potentialCompositions": 7,
+            "sourceRecordObservations": 11,
+            "sourceLabelStates": {
+              "valid": 11,
+              "missing": 0,
+              "unknown": 0,
+              "malformed": 0,
+              "incompatible": 0
+            },
+            "referenceComplete": 7,
+            "referenceUnknown": 0,
+            "predicted": 7,
+            "abstained": 0,
+            "scored": 7,
+            "abstentionReasons": {},
+            "referenceAvailability": 1.0,
+            "predictionAvailability": 1.0,
+            "scoringAvailability": 1.0,
+            "mae": 0.5956825800850927,
+            "baselineMAE": 0.7578946731954102,
+            "penalizedMAE": 0.5956825800850927,
+            "coveredCompositions": 6,
+            "observedCoverage": 0.8571428571428571,
+            "ranking": {
+              "potentialPairs": 21,
+              "referenceUnavailable": 0,
+              "belowMarginPredicted": 15,
+              "belowMarginAbstained": 0,
+              "eligibleAbstained": 0,
+              "eligibleTied": 0,
+              "correct": 6,
+              "incorrect": 0,
+              "eligibleReferencePairs": 6,
+              "scoredEligiblePairs": 6,
+              "accuracyIncludingAbstentions": 1.0,
+              "conditionalScoredAccuracy": 1.0
+            }
+          }
+        },
+        {
+          "chemistryOrdinal": 7,
+          "metrics": {
+            "potentialCompositions": 7,
+            "sourceRecordObservations": 11,
+            "sourceLabelStates": {
+              "valid": 11,
+              "missing": 0,
+              "unknown": 0,
+              "malformed": 0,
+              "incompatible": 0
+            },
+            "referenceComplete": 7,
+            "referenceUnknown": 0,
+            "predicted": 6,
+            "abstained": 1,
+            "scored": 6,
+            "abstentionReasons": {
+              "FEATURE_OUT_OF_DOMAIN": 1
+            },
+            "referenceAvailability": 1.0,
+            "predictionAvailability": 0.8571428571428571,
+            "scoringAvailability": 0.8571428571428571,
+            "mae": 0.7294368201857723,
+            "baselineMAE": 1.094421565822008,
+            "penalizedMAE": 0.910945845873519,
+            "coveredCompositions": 5,
+            "observedCoverage": 0.8333333333333334,
+            "ranking": {
+              "potentialPairs": 21,
+              "referenceUnavailable": 0,
+              "belowMarginPredicted": 10,
+              "belowMarginAbstained": 1,
+              "eligibleAbstained": 5,
+              "eligibleTied": 0,
+              "correct": 5,
+              "incorrect": 0,
+              "eligibleReferencePairs": 10,
+              "scoredEligiblePairs": 5,
+              "accuracyIncludingAbstentions": 0.5,
+              "conditionalScoredAccuracy": 1.0
+            }
+          }
+        },
+        {
+          "chemistryOrdinal": 8,
+          "metrics": {
+            "potentialCompositions": 6,
+            "sourceRecordObservations": 7,
+            "sourceLabelStates": {
+              "valid": 7,
+              "missing": 0,
+              "unknown": 0,
+              "malformed": 0,
+              "incompatible": 0
+            },
+            "referenceComplete": 6,
+            "referenceUnknown": 0,
+            "predicted": 6,
+            "abstained": 0,
+            "scored": 6,
+            "abstentionReasons": {},
+            "referenceAvailability": 1.0,
+            "predictionAvailability": 1.0,
+            "scoringAvailability": 1.0,
+            "mae": 0.44397469374193144,
+            "baselineMAE": 0.562275028315716,
+            "penalizedMAE": 0.4439746937419315,
+            "coveredCompositions": 6,
+            "observedCoverage": 1.0,
+            "ranking": {
+              "potentialPairs": 15,
+              "referenceUnavailable": 0,
+              "belowMarginPredicted": 10,
+              "belowMarginAbstained": 0,
+              "eligibleAbstained": 0,
+              "eligibleTied": 0,
+              "correct": 5,
+              "incorrect": 0,
+              "eligibleReferencePairs": 5,
+              "scoredEligiblePairs": 5,
+              "accuracyIncludingAbstentions": 1.0,
+              "conditionalScoredAccuracy": 1.0
+            }
+          }
+        },
+        {
+          "chemistryOrdinal": 9,
+          "metrics": {
+            "potentialCompositions": 3,
+            "sourceRecordObservations": 6,
+            "sourceLabelStates": {
+              "valid": 6,
+              "missing": 0,
+              "unknown": 0,
+              "malformed": 0,
+              "incompatible": 0
+            },
+            "referenceComplete": 3,
+            "referenceUnknown": 0,
+            "predicted": 3,
+            "abstained": 0,
+            "scored": 3,
+            "abstentionReasons": {},
+            "referenceAvailability": 1.0,
+            "predictionAvailability": 1.0,
+            "scoringAvailability": 1.0,
+            "mae": 0.1445835415357481,
+            "baselineMAE": 0.045100819175475225,
+            "penalizedMAE": 0.14458354153574807,
+            "coveredCompositions": 3,
+            "observedCoverage": 1.0,
+            "ranking": {
+              "potentialPairs": 3,
+              "referenceUnavailable": 0,
+              "belowMarginPredicted": 3,
+              "belowMarginAbstained": 0,
+              "eligibleAbstained": 0,
+              "eligibleTied": 0,
+              "correct": 0,
+              "incorrect": 0,
+              "eligibleReferencePairs": 0,
+              "scoredEligiblePairs": 0,
+              "accuracyIncludingAbstentions": null,
+              "conditionalScoredAccuracy": null
+            }
+          }
+        },
+        {
+          "chemistryOrdinal": 10,
+          "metrics": {
+            "potentialCompositions": 9,
+            "sourceRecordObservations": 12,
+            "sourceLabelStates": {
+              "valid": 12,
+              "missing": 0,
+              "unknown": 0,
+              "malformed": 0,
+              "incompatible": 0
+            },
+            "referenceComplete": 9,
+            "referenceUnknown": 0,
+            "predicted": 9,
+            "abstained": 0,
+            "scored": 9,
+            "abstentionReasons": {},
+            "referenceAvailability": 1.0,
+            "predictionAvailability": 1.0,
+            "scoringAvailability": 1.0,
+            "mae": 0.5387174216545556,
+            "baselineMAE": 1.1705480885905577,
+            "penalizedMAE": 0.5387174216545556,
+            "coveredCompositions": 8,
+            "observedCoverage": 0.8888888888888888,
+            "ranking": {
+              "potentialPairs": 36,
+              "referenceUnavailable": 0,
+              "belowMarginPredicted": 28,
+              "belowMarginAbstained": 0,
+              "eligibleAbstained": 0,
+              "eligibleTied": 0,
+              "correct": 8,
+              "incorrect": 0,
+              "eligibleReferencePairs": 8,
+              "scoredEligiblePairs": 8,
+              "accuracyIncludingAbstentions": 1.0,
+              "conditionalScoredAccuracy": 1.0
+            }
+          }
+        },
+        {
+          "chemistryOrdinal": 11,
+          "metrics": {
+            "potentialCompositions": 3,
+            "sourceRecordObservations": 4,
+            "sourceLabelStates": {
+              "valid": 4,
+              "missing": 0,
+              "unknown": 0,
+              "malformed": 0,
+              "incompatible": 0
+            },
+            "referenceComplete": 3,
+            "referenceUnknown": 0,
+            "predicted": 2,
+            "abstained": 1,
+            "scored": 2,
+            "abstentionReasons": {
+              "FEATURE_OUT_OF_DOMAIN": 1
+            },
+            "referenceAvailability": 1.0,
+            "predictionAvailability": 0.6666666666666666,
+            "scoringAvailability": 0.6666666666666666,
+            "mae": 0.44825338920765423,
+            "baselineMAE": 0.25327418082452474,
+            "penalizedMAE": 0.9655022594717696,
+            "coveredCompositions": 2,
+            "observedCoverage": 1.0,
+            "ranking": {
+              "potentialPairs": 3,
+              "referenceUnavailable": 0,
+              "belowMarginPredicted": 1,
+              "belowMarginAbstained": 2,
+              "eligibleAbstained": 0,
+              "eligibleTied": 0,
+              "correct": 0,
+              "incorrect": 0,
+              "eligibleReferencePairs": 0,
+              "scoredEligiblePairs": 0,
+              "accuracyIncludingAbstentions": null,
+              "conditionalScoredAccuracy": null
+            }
+          }
+        },
+        {
+          "chemistryOrdinal": 12,
+          "metrics": {
+            "potentialCompositions": 9,
+            "sourceRecordObservations": 16,
+            "sourceLabelStates": {
+              "valid": 16,
+              "missing": 0,
+              "unknown": 0,
+              "malformed": 0,
+              "incompatible": 0
+            },
+            "referenceComplete": 9,
+            "referenceUnknown": 0,
+            "predicted": 9,
+            "abstained": 0,
+            "scored": 9,
+            "abstentionReasons": {},
+            "referenceAvailability": 1.0,
+            "predictionAvailability": 1.0,
+            "scoringAvailability": 1.0,
+            "mae": 0.35399296404836367,
+            "baselineMAE": 0.529934560633467,
+            "penalizedMAE": 0.35399296404836367,
+            "coveredCompositions": 9,
+            "observedCoverage": 1.0,
+            "ranking": {
+              "potentialPairs": 36,
+              "referenceUnavailable": 0,
+              "belowMarginPredicted": 30,
+              "belowMarginAbstained": 0,
+              "eligibleAbstained": 0,
+              "eligibleTied": 0,
+              "correct": 6,
+              "incorrect": 0,
+              "eligibleReferencePairs": 6,
+              "scoredEligiblePairs": 6,
+              "accuracyIncludingAbstentions": 1.0,
+              "conditionalScoredAccuracy": 1.0
+            }
+          }
+        },
+        {
+          "chemistryOrdinal": 13,
+          "metrics": {
+            "potentialCompositions": 11,
+            "sourceRecordObservations": 21,
+            "sourceLabelStates": {
+              "valid": 21,
+              "missing": 0,
+              "unknown": 0,
+              "malformed": 0,
+              "incompatible": 0
+            },
+            "referenceComplete": 11,
+            "referenceUnknown": 0,
+            "predicted": 10,
+            "abstained": 1,
+            "scored": 10,
+            "abstentionReasons": {
+              "FEATURE_OUT_OF_DOMAIN": 1
+            },
+            "referenceAvailability": 1.0,
+            "predictionAvailability": 0.9090909090909091,
+            "scoringAvailability": 0.9090909090909091,
+            "mae": 0.34802189297404645,
+            "baselineMAE": 0.5992016999506683,
+            "penalizedMAE": 0.4982017208854968,
+            "coveredCompositions": 10,
+            "observedCoverage": 1.0,
+            "ranking": {
+              "potentialPairs": 55,
+              "referenceUnavailable": 0,
+              "belowMarginPredicted": 36,
+              "belowMarginAbstained": 9,
+              "eligibleAbstained": 1,
+              "eligibleTied": 0,
+              "correct": 9,
+              "incorrect": 0,
+              "eligibleReferencePairs": 10,
+              "scoredEligiblePairs": 9,
+              "accuracyIncludingAbstentions": 0.9,
+              "conditionalScoredAccuracy": 1.0
+            }
+          }
+        },
+        {
+          "chemistryOrdinal": 14,
+          "metrics": {
+            "potentialCompositions": 3,
+            "sourceRecordObservations": 4,
+            "sourceLabelStates": {
+              "valid": 4,
+              "missing": 0,
+              "unknown": 0,
+              "malformed": 0,
+              "incompatible": 0
+            },
+            "referenceComplete": 3,
+            "referenceUnknown": 0,
+            "predicted": 3,
+            "abstained": 0,
+            "scored": 3,
+            "abstentionReasons": {},
+            "referenceAvailability": 1.0,
+            "predictionAvailability": 1.0,
+            "scoringAvailability": 1.0,
+            "mae": 0.46100447303081704,
+            "baselineMAE": 0.8070925141578581,
+            "penalizedMAE": 0.4610044730308171,
+            "coveredCompositions": 3,
+            "observedCoverage": 1.0,
+            "ranking": {
+              "potentialPairs": 3,
+              "referenceUnavailable": 0,
+              "belowMarginPredicted": 1,
+              "belowMarginAbstained": 0,
+              "eligibleAbstained": 0,
+              "eligibleTied": 0,
+              "correct": 2,
+              "incorrect": 0,
+              "eligibleReferencePairs": 2,
+              "scoredEligiblePairs": 2,
+              "accuracyIncludingAbstentions": 1.0,
+              "conditionalScoredAccuracy": 1.0
+            }
+          }
+        },
+        {
+          "chemistryOrdinal": 15,
+          "metrics": {
+            "potentialCompositions": 6,
+            "sourceRecordObservations": 27,
+            "sourceLabelStates": {
+              "valid": 27,
+              "missing": 0,
+              "unknown": 0,
+              "malformed": 0,
+              "incompatible": 0
+            },
+            "referenceComplete": 6,
+            "referenceUnknown": 0,
+            "predicted": 6,
+            "abstained": 0,
+            "scored": 6,
+            "abstentionReasons": {},
+            "referenceAvailability": 1.0,
+            "predictionAvailability": 1.0,
+            "scoringAvailability": 1.0,
+            "mae": 0.801406008226324,
+            "baselineMAE": 1.1113027666831106,
+            "penalizedMAE": 0.801406008226324,
+            "coveredCompositions": 6,
+            "observedCoverage": 1.0,
+            "ranking": {
+              "potentialPairs": 15,
+              "referenceUnavailable": 0,
+              "belowMarginPredicted": 6,
+              "belowMarginAbstained": 0,
+              "eligibleAbstained": 0,
+              "eligibleTied": 0,
+              "correct": 8,
+              "incorrect": 1,
+              "eligibleReferencePairs": 9,
+              "scoredEligiblePairs": 9,
+              "accuracyIncludingAbstentions": 0.8888888888888888,
+              "conditionalScoredAccuracy": 0.8888888888888888
+            }
+          }
+        }
+      ],
+      "leaveOneEvaluationChemistryOut": [
+        {
+          "omittedChemistryOrdinal": 0,
+          "metrics": {
+            "potentialCompositions": 101,
+            "sourceRecordObservations": 185,
+            "sourceLabelStates": {
+              "valid": 185,
+              "missing": 0,
+              "unknown": 0,
+              "malformed": 0,
+              "incompatible": 0
+            },
+            "referenceComplete": 101,
+            "referenceUnknown": 0,
+            "predicted": 95,
+            "abstained": 6,
+            "scored": 95,
+            "abstentionReasons": {
+              "FEATURE_OUT_OF_DOMAIN": 6
+            },
+            "referenceAvailability": 1.0,
+            "predictionAvailability": 0.9405940594059405,
+            "scoringAvailability": 0.9405940594059405,
+            "mae": 0.5693221047093943,
+            "baselineMAE": 0.872507391545723,
+            "penalizedMAE": 0.6543128707662619,
+            "coveredCompositions": 84,
+            "observedCoverage": 0.8842105263157894,
+            "ranking": {
+              "potentialPairs": 5050,
+              "referenceUnavailable": 0,
+              "belowMarginPredicted": 2437,
+              "belowMarginAbstained": 217,
+              "eligibleAbstained": 368,
+              "eligibleTied": 0,
+              "correct": 1810,
+              "incorrect": 218,
+              "eligibleReferencePairs": 2396,
+              "scoredEligiblePairs": 2028,
+              "accuracyIncludingAbstentions": 0.7554257095158597,
+              "conditionalScoredAccuracy": 0.8925049309664694
+            }
+          }
+        },
+        {
+          "omittedChemistryOrdinal": 1,
+          "metrics": {
+            "potentialCompositions": 104,
+            "sourceRecordObservations": 195,
+            "sourceLabelStates": {
+              "valid": 195,
+              "missing": 0,
+              "unknown": 0,
+              "malformed": 0,
+              "incompatible": 0
+            },
+            "referenceComplete": 104,
+            "referenceUnknown": 0,
+            "predicted": 98,
+            "abstained": 6,
+            "scored": 98,
+            "abstentionReasons": {
+              "FEATURE_OUT_OF_DOMAIN": 6
+            },
+            "referenceAvailability": 1.0,
+            "predictionAvailability": 0.9423076923076923,
+            "scoringAvailability": 0.9423076923076923,
+            "mae": 0.5107567584341378,
+            "baselineMAE": 0.8542069479982618,
+            "penalizedMAE": 0.5966746377552453,
+            "coveredCompositions": 91,
+            "observedCoverage": 0.9285714285714286,
+            "ranking": {
+              "potentialPairs": 5356,
+              "referenceUnavailable": 0,
+              "belowMarginPredicted": 2744,
+              "belowMarginAbstained": 216,
+              "eligibleAbstained": 387,
+              "eligibleTied": 0,
+              "correct": 1832,
+              "incorrect": 177,
+              "eligibleReferencePairs": 2396,
+              "scoredEligiblePairs": 2009,
+              "accuracyIncludingAbstentions": 0.7646076794657763,
+              "conditionalScoredAccuracy": 0.9118964659034345
+            }
+          }
+        },
+        {
+          "omittedChemistryOrdinal": 2,
+          "metrics": {
+            "potentialCompositions": 108,
+            "sourceRecordObservations": 201,
+            "sourceLabelStates": {
+              "valid": 201,
+              "missing": 0,
+              "unknown": 0,
+              "malformed": 0,
+              "incompatible": 0
+            },
+            "referenceComplete": 108,
+            "referenceUnknown": 0,
+            "predicted": 105,
+            "abstained": 3,
+            "scored": 105,
+            "abstentionReasons": {
+              "FEATURE_OUT_OF_DOMAIN": 3
+            },
+            "referenceAvailability": 1.0,
+            "predictionAvailability": 0.9722222222222222,
+            "scoringAvailability": 0.9722222222222222,
+            "mae": 0.5439672417342867,
+            "baselineMAE": 0.8923819777916863,
+            "penalizedMAE": 0.5844125961305565,
+            "coveredCompositions": 95,
+            "observedCoverage": 0.9047619047619048,
+            "ranking": {
+              "potentialPairs": 5778,
+              "referenceUnavailable": 0,
+              "belowMarginPredicted": 3197,
+              "belowMarginAbstained": 100,
+              "eligibleAbstained": 218,
+              "eligibleTied": 0,
+              "correct": 2060,
+              "incorrect": 203,
+              "eligibleReferencePairs": 2481,
+              "scoredEligiblePairs": 2263,
+              "accuracyIncludingAbstentions": 0.8303103587263201,
+              "conditionalScoredAccuracy": 0.9102960671674768
+            }
+          }
+        },
+        {
+          "omittedChemistryOrdinal": 3,
+          "metrics": {
+            "potentialCompositions": 106,
+            "sourceRecordObservations": 194,
+            "sourceLabelStates": {
+              "valid": 194,
+              "missing": 0,
+              "unknown": 0,
+              "malformed": 0,
+              "incompatible": 0
+            },
+            "referenceComplete": 106,
+            "referenceUnknown": 0,
+            "predicted": 100,
+            "abstained": 6,
+            "scored": 100,
+            "abstentionReasons": {
+              "FEATURE_OUT_OF_DOMAIN": 6
+            },
+            "referenceAvailability": 1.0,
+            "predictionAvailability": 0.9433962264150944,
+            "scoringAvailability": 0.9433962264150944,
+            "mae": 0.5410723556385919,
+            "baselineMAE": 0.8933516918220953,
+            "penalizedMAE": 0.6236531656967849,
+            "coveredCompositions": 91,
+            "observedCoverage": 0.91,
+            "ranking": {
+              "potentialPairs": 5565,
+              "referenceUnavailable": 0,
+              "belowMarginPredicted": 2846,
+              "belowMarginAbstained": 207,
+              "eligibleAbstained": 408,
+              "eligibleTied": 0,
+              "correct": 1914,
+              "incorrect": 190,
+              "eligibleReferencePairs": 2512,
+              "scoredEligiblePairs": 2104,
+              "accuracyIncludingAbstentions": 0.7619426751592356,
+              "conditionalScoredAccuracy": 0.9096958174904943
+            }
+          }
+        },
+        {
+          "omittedChemistryOrdinal": 4,
+          "metrics": {
+            "potentialCompositions": 107,
+            "sourceRecordObservations": 202,
+            "sourceLabelStates": {
+              "valid": 202,
+              "missing": 0,
+              "unknown": 0,
+              "malformed": 0,
+              "incompatible": 0
+            },
+            "referenceComplete": 107,
+            "referenceUnknown": 0,
+            "predicted": 101,
+            "abstained": 6,
+            "scored": 101,
+            "abstentionReasons": {
+              "FEATURE_OUT_OF_DOMAIN": 6
+            },
+            "referenceAvailability": 1.0,
+            "predictionAvailability": 0.9439252336448598,
+            "scoringAvailability": 0.9439252336448598,
+            "mae": 0.5619786940757753,
+            "baselineMAE": 0.9175935822821224,
+            "penalizedMAE": 0.6426154028191896,
+            "coveredCompositions": 90,
+            "observedCoverage": 0.8910891089108911,
+            "ranking": {
+              "potentialPairs": 5671,
+              "referenceUnavailable": 0,
+              "belowMarginPredicted": 2907,
+              "belowMarginAbstained": 197,
+              "eligibleAbstained": 424,
+              "eligibleTied": 0,
+              "correct": 1940,
+              "incorrect": 203,
+              "eligibleReferencePairs": 2567,
+              "scoredEligiblePairs": 2143,
+              "accuracyIncludingAbstentions": 0.7557460070120764,
+              "conditionalScoredAccuracy": 0.9052729818012133
+            }
+          }
+        },
+        {
+          "omittedChemistryOrdinal": 5,
+          "metrics": {
+            "potentialCompositions": 103,
+            "sourceRecordObservations": 187,
+            "sourceLabelStates": {
+              "valid": 187,
+              "missing": 0,
+              "unknown": 0,
+              "malformed": 0,
+              "incompatible": 0
+            },
+            "referenceComplete": 103,
+            "referenceUnknown": 0,
+            "predicted": 97,
+            "abstained": 6,
+            "scored": 97,
+            "abstentionReasons": {
+              "FEATURE_OUT_OF_DOMAIN": 6
+            },
+            "referenceAvailability": 1.0,
+            "predictionAvailability": 0.941747572815534,
+            "scoringAvailability": 0.941747572815534,
+            "mae": 0.5615719667325368,
+            "baselineMAE": 0.8596390494850942,
+            "penalizedMAE": 0.6453638910005445,
+            "coveredCompositions": 87,
+            "observedCoverage": 0.8969072164948454,
+            "ranking": {
+              "potentialPairs": 5253,
+              "referenceUnavailable": 0,
+              "belowMarginPredicted": 2659,
+              "belowMarginAbstained": 213,
+              "eligibleAbstained": 384,
+              "eligibleTied": 0,
+              "correct": 1824,
+              "incorrect": 173,
+              "eligibleReferencePairs": 2381,
+              "scoredEligiblePairs": 1997,
+              "accuracyIncludingAbstentions": 0.7660646787064259,
+              "conditionalScoredAccuracy": 0.9133700550826239
+            }
+          }
+        },
+        {
+          "omittedChemistryOrdinal": 6,
+          "metrics": {
+            "potentialCompositions": 106,
+            "sourceRecordObservations": 198,
+            "sourceLabelStates": {
+              "valid": 198,
+              "missing": 0,
+              "unknown": 0,
+              "malformed": 0,
+              "incompatible": 0
+            },
+            "referenceComplete": 106,
+            "referenceUnknown": 0,
+            "predicted": 100,
+            "abstained": 6,
+            "scored": 100,
+            "abstentionReasons": {
+              "FEATURE_OUT_OF_DOMAIN": 6
+            },
+            "referenceAvailability": 1.0,
+            "predictionAvailability": 0.9433962264150944,
+            "scoringAvailability": 0.9433962264150944,
+            "mae": 0.5510008607498537,
+            "baselineMAE": 0.9056842988374186,
+            "penalizedMAE": 0.6330196799526921,
+            "coveredCompositions": 90,
+            "observedCoverage": 0.9,
+            "ranking": {
+              "potentialPairs": 5565,
+              "referenceUnavailable": 0,
+              "belowMarginPredicted": 2823,
+              "belowMarginAbstained": 204,
+              "eligibleAbstained": 411,
+              "eligibleTied": 0,
+              "correct": 1962,
+              "incorrect": 165,
+              "eligibleReferencePairs": 2538,
+              "scoredEligiblePairs": 2127,
+              "accuracyIncludingAbstentions": 0.7730496453900709,
+              "conditionalScoredAccuracy": 0.922425952045134
+            }
+          }
+        },
+        {
+          "omittedChemistryOrdinal": 7,
+          "metrics": {
+            "potentialCompositions": 106,
+            "sourceRecordObservations": 198,
+            "sourceLabelStates": {
+              "valid": 198,
+              "missing": 0,
+              "unknown": 0,
+              "malformed": 0,
+              "incompatible": 0
+            },
+            "referenceComplete": 106,
+            "referenceUnknown": 0,
+            "predicted": 101,
+            "abstained": 5,
+            "scored": 101,
+            "abstentionReasons": {
+              "FEATURE_OUT_OF_DOMAIN": 5
+            },
+            "referenceAvailability": 1.0,
+            "predictionAvailability": 0.9528301886792453,
+            "scoringAvailability": 0.9528301886792453,
+            "mae": 0.543497457568974,
+            "baselineMAE": 0.8834608247960396,
+            "penalizedMAE": 0.6122004076836451,
+            "coveredCompositions": 91,
+            "observedCoverage": 0.900990099009901,
+            "ranking": {
+              "potentialPairs": 5565,
+              "referenceUnavailable": 0,
+              "belowMarginPredicted": 2859,
+              "belowMarginAbstained": 194,
+              "eligibleAbstained": 321,
+              "eligibleTied": 0,
+              "correct": 1988,
+              "incorrect": 203,
+              "eligibleReferencePairs": 2512,
+              "scoredEligiblePairs": 2191,
+              "accuracyIncludingAbstentions": 0.7914012738853503,
+              "conditionalScoredAccuracy": 0.9073482428115016
+            }
+          }
+        },
+        {
+          "omittedChemistryOrdinal": 8,
+          "metrics": {
+            "potentialCompositions": 107,
+            "sourceRecordObservations": 202,
+            "sourceLabelStates": {
+              "valid": 202,
+              "missing": 0,
+              "unknown": 0,
+              "malformed": 0,
+              "incompatible": 0
+            },
+            "referenceComplete": 107,
+            "referenceUnknown": 0,
+            "predicted": 101,
+            "abstained": 6,
+            "scored": 101,
+            "abstentionReasons": {
+              "FEATURE_OUT_OF_DOMAIN": 6
+            },
+            "referenceAvailability": 1.0,
+            "predictionAvailability": 0.9439252336448598,
+            "scoringAvailability": 0.9439252336448598,
+            "mae": 0.5604556036943508,
+            "baselineMAE": 0.9152724132639248,
+            "penalizedMAE": 0.6411777193750413,
+            "coveredCompositions": 90,
+            "observedCoverage": 0.8910891089108911,
+            "ranking": {
+              "potentialPairs": 5671,
+              "referenceUnavailable": 0,
+              "belowMarginPredicted": 2851,
+              "belowMarginAbstained": 203,
+              "eligibleAbstained": 418,
+              "eligibleTied": 0,
+              "correct": 1986,
+              "incorrect": 213,
+              "eligibleReferencePairs": 2617,
+              "scoredEligiblePairs": 2199,
+              "accuracyIncludingAbstentions": 0.7588842185708827,
+              "conditionalScoredAccuracy": 0.903137789904502
+            }
+          }
+        },
+        {
+          "omittedChemistryOrdinal": 9,
+          "metrics": {
+            "potentialCompositions": 110,
+            "sourceRecordObservations": 203,
+            "sourceLabelStates": {
+              "valid": 203,
+              "missing": 0,
+              "unknown": 0,
+              "malformed": 0,
+              "incompatible": 0
+            },
+            "referenceComplete": 110,
+            "referenceUnknown": 0,
+            "predicted": 104,
+            "abstained": 6,
+            "scored": 104,
+            "abstentionReasons": {
+              "FEATURE_OUT_OF_DOMAIN": 6
+            },
+            "referenceAvailability": 1.0,
+            "predictionAvailability": 0.9454545454545454,
+            "scoringAvailability": 0.9454545454545454,
+            "mae": 0.5657318606824401,
+            "baselineMAE": 0.9197499630146165,
+            "penalizedMAE": 0.6439646682815797,
+            "coveredCompositions": 93,
+            "observedCoverage": 0.8942307692307693,
+            "ranking": {
+              "potentialPairs": 5995,
+              "referenceUnavailable": 0,
+              "belowMarginPredicted": 3076,
+              "belowMarginAbstained": 208,
+              "eligibleAbstained": 431,
+              "eligibleTied": 0,
+              "correct": 2066,
+              "incorrect": 214,
+              "eligibleReferencePairs": 2711,
+              "scoredEligiblePairs": 2280,
+              "accuracyIncludingAbstentions": 0.7620804131316857,
+              "conditionalScoredAccuracy": 0.906140350877193
+            }
+          }
+        },
+        {
+          "omittedChemistryOrdinal": 10,
+          "metrics": {
+            "potentialCompositions": 104,
+            "sourceRecordObservations": 197,
+            "sourceLabelStates": {
+              "valid": 197,
+              "missing": 0,
+              "unknown": 0,
+              "malformed": 0,
+              "incompatible": 0
+            },
+            "referenceComplete": 104,
+            "referenceUnknown": 0,
+            "predicted": 98,
+            "abstained": 6,
+            "scored": 98,
+            "abstentionReasons": {
+              "FEATURE_OUT_OF_DOMAIN": 6
+            },
+            "referenceAvailability": 1.0,
+            "predictionAvailability": 0.9423076923076923,
+            "scoringAvailability": 0.9423076923076923,
+            "mae": 0.5553204830682654,
+            "baselineMAE": 0.8728160153059541,
+            "penalizedMAE": 0.6386673782758656,
+            "coveredCompositions": 88,
+            "observedCoverage": 0.8979591836734694,
+            "ranking": {
+              "potentialPairs": 5356,
+              "referenceUnavailable": 0,
+              "belowMarginPredicted": 2695,
+              "belowMarginAbstained": 209,
+              "eligibleAbstained": 394,
+              "eligibleTied": 0,
+              "correct": 1889,
+              "incorrect": 169,
+              "eligibleReferencePairs": 2452,
+              "scoredEligiblePairs": 2058,
+              "accuracyIncludingAbstentions": 0.7703915171288744,
+              "conditionalScoredAccuracy": 0.9178814382896016
+            }
+          }
+        },
+        {
+          "omittedChemistryOrdinal": 11,
+          "metrics": {
+            "potentialCompositions": 110,
+            "sourceRecordObservations": 205,
+            "sourceLabelStates": {
+              "valid": 205,
+              "missing": 0,
+              "unknown": 0,
+              "malformed": 0,
+              "incompatible": 0
+            },
+            "referenceComplete": 110,
+            "referenceUnknown": 0,
+            "predicted": 105,
+            "abstained": 5,
+            "scored": 105,
+            "abstentionReasons": {
+              "FEATURE_OUT_OF_DOMAIN": 5
+            },
+            "referenceAvailability": 1.0,
+            "predictionAvailability": 0.9545454545454546,
+            "scoringAvailability": 0.9545454545454546,
+            "mae": 0.5559367367349115,
+            "baselineMAE": 0.9140725076969152,
+            "penalizedMAE": 0.6215759759742336,
+            "coveredCompositions": 94,
+            "observedCoverage": 0.8952380952380953,
+            "ranking": {
+              "potentialPairs": 5995,
+              "referenceUnavailable": 0,
+              "belowMarginPredicted": 3099,
+              "belowMarginAbstained": 160,
+              "eligibleAbstained": 375,
+              "eligibleTied": 0,
+              "correct": 2145,
+              "incorrect": 216,
+              "eligibleReferencePairs": 2736,
+              "scoredEligiblePairs": 2361,
+              "accuracyIncludingAbstentions": 0.7839912280701754,
+              "conditionalScoredAccuracy": 0.9085133418043202
+            }
+          }
+        },
+        {
+          "omittedChemistryOrdinal": 12,
+          "metrics": {
+            "potentialCompositions": 104,
+            "sourceRecordObservations": 193,
+            "sourceLabelStates": {
+              "valid": 193,
+              "missing": 0,
+              "unknown": 0,
+              "malformed": 0,
+              "incompatible": 0
+            },
+            "referenceComplete": 104,
+            "referenceUnknown": 0,
+            "predicted": 98,
+            "abstained": 6,
+            "scored": 98,
+            "abstentionReasons": {
+              "FEATURE_OUT_OF_DOMAIN": 6
+            },
+            "referenceAvailability": 1.0,
+            "predictionAvailability": 0.9423076923076923,
+            "scoringAvailability": 0.9423076923076923,
+            "mae": 0.5722849740729158,
+            "baselineMAE": 0.928253724456087,
+            "penalizedMAE": 0.6546531486456322,
+            "coveredCompositions": 87,
+            "observedCoverage": 0.8877551020408163,
+            "ranking": {
+              "potentialPairs": 5356,
+              "referenceUnavailable": 0,
+              "belowMarginPredicted": 2654,
+              "belowMarginAbstained": 198,
+              "eligibleAbstained": 405,
+              "eligibleTied": 0,
+              "correct": 1902,
+              "incorrect": 197,
+              "eligibleReferencePairs": 2504,
+              "scoredEligiblePairs": 2099,
+              "accuracyIncludingAbstentions": 0.7595846645367412,
+              "conditionalScoredAccuracy": 0.9061457837065269
+            }
+          }
+        },
+        {
+          "omittedChemistryOrdinal": 13,
+          "metrics": {
+            "potentialCompositions": 102,
+            "sourceRecordObservations": 188,
+            "sourceLabelStates": {
+              "valid": 188,
+              "missing": 0,
+              "unknown": 0,
+              "malformed": 0,
+              "incompatible": 0
+            },
+            "referenceComplete": 102,
+            "referenceUnknown": 0,
+            "predicted": 97,
+            "abstained": 5,
+            "scored": 97,
+            "abstentionReasons": {
+              "FEATURE_OUT_OF_DOMAIN": 5
+            },
+            "referenceAvailability": 1.0,
+            "predictionAvailability": 0.9509803921568627,
+            "scoringAvailability": 0.9509803921568627,
+            "mae": 0.5751509815035108,
+            "baselineMAE": 0.9285939185262441,
+            "penalizedMAE": 0.6449965216258877,
+            "coveredCompositions": 86,
+            "observedCoverage": 0.8865979381443299,
+            "ranking": {
+              "potentialPairs": 5151,
+              "referenceUnavailable": 0,
+              "belowMarginPredicted": 2856,
+              "belowMarginAbstained": 140,
+              "eligibleAbstained": 355,
+              "eligibleTied": 0,
+              "correct": 1604,
+              "incorrect": 196,
+              "eligibleReferencePairs": 2155,
+              "scoredEligiblePairs": 1800,
+              "accuracyIncludingAbstentions": 0.7443155452436195,
+              "conditionalScoredAccuracy": 0.8911111111111111
+            }
+          }
+        },
+        {
+          "omittedChemistryOrdinal": 14,
+          "metrics": {
+            "potentialCompositions": 110,
+            "sourceRecordObservations": 205,
+            "sourceLabelStates": {
+              "valid": 205,
+              "missing": 0,
+              "unknown": 0,
+              "malformed": 0,
+              "incompatible": 0
+            },
+            "referenceComplete": 110,
+            "referenceUnknown": 0,
+            "predicted": 104,
+            "abstained": 6,
+            "scored": 104,
+            "abstentionReasons": {
+              "FEATURE_OUT_OF_DOMAIN": 6
+            },
+            "referenceAvailability": 1.0,
+            "predictionAvailability": 0.9454545454545454,
+            "scoringAvailability": 0.9454545454545454,
+            "mae": 0.55660433381239,
+            "baselineMAE": 0.8989683713332789,
+            "penalizedMAE": 0.6353350065135325,
+            "coveredCompositions": 93,
+            "observedCoverage": 0.8942307692307693,
+            "ranking": {
+              "potentialPairs": 5995,
+              "referenceUnavailable": 0,
+              "belowMarginPredicted": 3046,
+              "belowMarginAbstained": 211,
+              "eligibleAbstained": 428,
+              "eligibleTied": 0,
+              "correct": 2090,
+              "incorrect": 220,
+              "eligibleReferencePairs": 2738,
+              "scoredEligiblePairs": 2310,
+              "accuracyIncludingAbstentions": 0.7633308984660336,
+              "conditionalScoredAccuracy": 0.9047619047619048
+            }
+          }
+        },
+        {
+          "omittedChemistryOrdinal": 15,
+          "metrics": {
+            "potentialCompositions": 107,
+            "sourceRecordObservations": 182,
+            "sourceLabelStates": {
+              "valid": 182,
+              "missing": 0,
+              "unknown": 0,
+              "malformed": 0,
+              "incompatible": 0
+            },
+            "referenceComplete": 107,
+            "referenceUnknown": 0,
+            "predicted": 101,
+            "abstained": 6,
+            "scored": 101,
+            "abstentionReasons": {
+              "FEATURE_OUT_OF_DOMAIN": 6
+            },
+            "referenceAvailability": 1.0,
+            "predictionAvailability": 0.9439252336448598,
+            "scoringAvailability": 0.9439252336448598,
+            "mae": 0.5392220602596344,
+            "baselineMAE": 0.8844858111124821,
+            "penalizedMAE": 0.6211348419273184,
+            "coveredCompositions": 90,
+            "observedCoverage": 0.8910891089108911,
+            "ranking": {
+              "potentialPairs": 5671,
+              "referenceUnavailable": 0,
+              "belowMarginPredicted": 2913,
+              "belowMarginAbstained": 209,
+              "eligibleAbstained": 412,
+              "eligibleTied": 0,
+              "correct": 1929,
+              "incorrect": 208,
+              "eligibleReferencePairs": 2549,
+              "scoredEligiblePairs": 2137,
+              "accuracyIncludingAbstentions": 0.7567673597489212,
+              "conditionalScoredAccuracy": 0.9026672905942911
+            }
+          }
+        }
+      ],
+      "refittedOrReselectedOrRecalibrated": false,
+      "coverageGuarantee": false
+    },
+    "proposalSHA256": "0b0efaa6ed6144567551012ebab480654fc78a4d4ca39cf159ecc4c7bd0ad4e0"
+  },
+  "limitations": [
+    "One fixed source/policy/seed/procedure; no retry, fallback, native or scientific admission.",
+    "Labels are source-static formation-energy composition means over all source polymorph records, not phase-specific or experimental truth.",
+    "Unknown labels, unsupported predictions and every potential pair retain their full population denominators.",
+    "Six chemistry calibration groups cannot give a finite 90-percent rank-seven interval; composition intervals have no chemistry-shift coverage guarantee.",
+    "Family overlap is diagnosed; verified prototypes and arbitrary equivalence remain unresolved.",
+    "Per-chemistry and leave-one-evaluation-chemistry summaries reuse frozen predictions, without selection or fitting.",
+    "Coefficient/table proposals contain numeric data only and have no native manifest, approval pins or admitted receipt."
+  ],
+  "interpretation": "One frozen Pchem campaign completed. Source composition-mean reference differs from phase/hull/experimental targets. Three frozen criteria failed; no retry, selection after evaluation, threshold adjustment, model admission or public activation. Conditional scored ranking0.907 cannot replace0.768 including abstentions; six calibration chemistries have unavailable rank7."
+}
