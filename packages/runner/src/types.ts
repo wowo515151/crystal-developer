@@ -1,8 +1,10 @@
 import type { JsonValue as WireJsonValue, SourceSnapshot } from '../../contracts/generated/dtos.js';
+import type { BridgeReport, GuestBridgeConfig } from './bridge.ts';
+import type { BridgeRequest } from '../../contracts/generated/dtos.js';
 
 export type RuntimeErrorCode =
   | 'INVALID_REQUEST' | 'SERIALIZATION_INVALID' | 'RESOURCE_LIMIT' | 'UNSUPPORTED' | 'UNAVAILABLE'
-  | 'DEPENDENCY_UNAVAILABLE' | 'RUNTIME_ERROR' | 'CANCELLED' | 'TIMED_OUT' | 'INTERNAL_ERROR';
+  | 'DEPENDENCY_UNAVAILABLE' | 'UNAWAITED_OPERATION' | 'RUNTIME_ERROR' | 'CANCELLED' | 'TIMED_OUT' | 'INTERNAL_ERROR';
 export type JsonValue = WireJsonValue;
 export interface RuntimeBudget {
   timeoutMs: number;
@@ -53,6 +55,8 @@ export interface RuntimeResult {
   state: 'succeeded' | 'failed' | 'cancelled' | 'timed_out';
   error?: RuntimeFailure;
   stats: RuntimeStats;
+  bridge?: BridgeReport;
+  partialOutputs?: boolean;
 }
 export interface RuntimeHost {
   now(): number;
@@ -61,9 +65,13 @@ export interface RuntimeHost {
   /** Trusted registry SDK paths; these reject UNAVAILABLE until CD-015 installs a broker. */
   sdkMethods?: readonly string[];
   onTurn?(stats: Readonly<RuntimeStats>): void;
+  bridge?: GuestBridgeConfig;
 }
 export type RuntimeWorkerRequest =
-  | { protocolVersion: 1; type: 'execute'; request: RuntimeRequest }
-  | { protocolVersion: 1; type: 'cancel'; runId: string };
+  | { protocolVersion: 1; type: 'execute'; request: RuntimeRequest; nativeBridgeToken?: string }
+  | { protocolVersion: 1; type: 'cancel'; runId: string }
+  | { protocolVersion: 1; type: 'bridge-response'; runId: string; response: unknown };
 export type RuntimeWorkerResponse =
-  | { protocolVersion: 1; type: 'result'; runId: string; result: RuntimeResult };
+  | { protocolVersion: 1; type: 'result'; runId: string; result: RuntimeResult }
+  | { protocolVersion: 1; type: 'bridge-request'; runId: string; request: BridgeRequest }
+  | { protocolVersion: 1; type: 'bridge-cancel'; runId: string; requestId: string };

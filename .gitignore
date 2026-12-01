@@ -35,3 +35,6 @@ runtime-evidence/
 runtime-browser-evidence/
 .runtime-fixture-dist/
 .runtime-dist/
+bridge-evidence/
+bridge-browser-evidence/
+.bridge-dist/

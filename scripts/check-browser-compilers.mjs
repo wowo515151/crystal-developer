@@ -66,12 +66,12 @@ try {
   report.reference = { runId: reference.sourceRunId, sourceCommit: reference.sourceCommit, sha256: sha(readFileSync('tests/compiler/monaco-reference-5.9.3.json')) };
   const checks = [
     { name: 'browser-host', files: ['compiler-fixture/main.ts', 'packages/compiler/src/monaco-adapter.ts', 'packages/compiler/src/monaco-policy-extension.ts', 'packages/compiler/src/standalone-adapter.ts'], lib: ['lib.es2022.d.ts', 'lib.dom.d.ts'] },
-    { name: 'standalone-worker', files: ['packages/compiler/src/standalone.worker.ts'], lib: ['lib.es2022.d.ts', 'lib.webworker.d.ts'] },
+    { name: 'standalone-worker', files: ['packages/compiler/src/standalone.worker.ts', 'tests/compiler/worker-build.d.ts'], lib: ['lib.es2022.d.ts', 'lib.webworker.d.ts'] },
   ];
   report.typeDiagnostics = checks.flatMap(check => {
     const program = ts.createProgram(check.files, { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext,
       moduleResolution: ts.ModuleResolutionKind.Bundler, strict: true, noEmit: true, skipLibCheck: false,
-      lib: check.lib, types: ['vite/client'], allowImportingTsExtensions: true });
+      lib: check.lib, types: check.name === 'standalone-worker' ? [] : ['vite/client'], allowImportingTsExtensions: true });
     return ts.getPreEmitDiagnostics(program).map(value => ({ program: check.name, code: value.code,
       file: value.file?.fileName, start: value.start, message: ts.flattenDiagnosticMessageText(value.messageText, '\n') }));
   });

@@ -1,5 +1,7 @@
-import type { QuickJSHandle, QuickJSWASMModule } from 'quickjs-emscripten-core';
+import type { QuickJSDeferredPromise, QuickJSHandle, QuickJSWASMModule } from 'quickjs-emscripten-core';
+import type { BridgeResponse } from '../../contracts/generated/dtos.js';
 import { inspectJson, JsonWireError } from '../../contracts/src/json.ts';
+import { BridgeFault, BridgeSession, guestSdkFactorySource, protocolError } from './bridge.ts';
 import type { RuntimeBudget, RuntimeFailure, RuntimeHost, RuntimeRequest, RuntimeResult, RuntimeStats } from './types.ts';
 
 export const defaultRuntimeBudget: Readonly<RuntimeBudget> = Object.freeze({
@@ -62,7 +64,12 @@ export async function runGuest(module: QuickJSWASMModule, request: RuntimeReques
   const started = host.now();
   let budget = { ...defaultRuntimeBudget };
   let phase = 'validation';
-  let interruption: 'cancelled' | 'deadline' | undefined;
+  let interruption: 'cancelled' | 'deadline' | 'bridge_quota' | undefined;
+  let bridge: BridgeSession | undefined;
+  let driverLive = true;
+  const deferreds = new Map<string,QuickJSDeferredPromise>();
+  const allDeferreds = new Set<QuickJSDeferredPromise>();
+  const completions: {requestId:string;response:BridgeResponse}[] = [];
   let runtime: ReturnType<QuickJSWASMModule['newRuntime']> | undefined;
   let context: ReturnType<ReturnType<QuickJSWASMModule['newRuntime']>['newContext']> | undefined;
   const owned = new Set<QuickJSHandle>();
@@ -76,16 +83,17 @@ export async function runGuest(module: QuickJSWASMModule, request: RuntimeReques
   const shouldInterrupt = (): boolean => {
     if (host.isCancelled?.()) interruption ??= 'cancelled';
     if (host.now() >= deadline) interruption ??= 'deadline';
+    if (bridge?.callQuotaExceeded) interruption ??= 'bridge_quota';
     return interruption !== undefined;
   };
   const check = (): void => {
     if (!shouldInterrupt()) return;
-    fault(interruption === 'cancelled' ? 'CANCELLED' : 'TIMED_OUT', interruption === 'cancelled' ? 'Study cancelled.' : 'Study deadline exceeded.', phase);
+    fault(interruption === 'cancelled' ? 'CANCELLED' : interruption === 'bridge_quota' ? 'RESOURCE_LIMIT' : 'TIMED_OUT', interruption === 'cancelled' ? 'Study cancelled.' : interruption === 'bridge_quota' ? 'Capability call quota exceeded.' : 'Study deadline exceeded.', phase);
   };
   const guestFailure = (handle: QuickJSHandle): RuntimeFailure => {
     const fallback: RuntimeFailure = { code: 'RUNTIME_ERROR', category: 'runtime', message: 'Guest execution failed.', phase };
     if (!context) return fallback;
-    if (interruption) return { code: interruption === 'cancelled' ? 'CANCELLED' : 'TIMED_OUT', category: interruption === 'deadline' ? 'resource' : 'runtime', message: interruption === 'cancelled' ? 'Study cancelled.' : 'Study deadline exceeded.', phase };
+    if (interruption) return { code: interruption === 'cancelled' ? 'CANCELLED' : interruption === 'bridge_quota' ? 'RESOURCE_LIMIT' : 'TIMED_OUT', category: interruption === 'cancelled' ? 'runtime' : 'resource', message: interruption === 'cancelled' ? 'Study cancelled.' : interruption === 'bridge_quota' ? 'Capability call quota exceeded.' : 'Study deadline exceeded.', phase };
     const text = (handle: QuickJSHandle, max: number): string | undefined => {
       if (context!.typeof(handle) !== 'string') return undefined;
       const length = context!.getProp(handle, 'length');
@@ -111,7 +119,7 @@ export async function runGuest(module: QuickJSWASMModule, request: RuntimeReques
         }
       } else fallback.message = 'Guest threw a ' + kind + ' value.';
     } catch { /* Keep bounded host fallback if an error accessor or allocation fails. */ }
-    if (interruption) return { ...fallback, code: interruption === 'cancelled' ? 'CANCELLED' : 'TIMED_OUT', category: interruption === 'deadline' ? 'resource' : 'runtime' };
+    if (interruption) return { ...fallback, code: interruption === 'cancelled' ? 'CANCELLED' : interruption === 'bridge_quota' ? 'RESOURCE_LIMIT' : 'TIMED_OUT', category: interruption === 'cancelled' ? 'runtime' : 'resource' };
     if (fallback.name === 'InternalError' && /out of memory|stack overflow/i.test(fallback.message)) {
       fallback.resourceHint = /out of memory/i.test(fallback.message) ? 'engine-memory' : 'engine-stack';
       fallback.classificationBasis = 'guest-reported-engine-signature';
@@ -126,14 +134,30 @@ export async function runGuest(module: QuickJSWASMModule, request: RuntimeReques
     if (!value.value) fault('INTERNAL_ERROR', 'VM returned no result.', phase);
     return own(value.value);
   };
+  const flushCompletions = ():void => {
+    if(!driverLive||!context)return;
+    while(completions.length){
+      check();const next=completions.shift()!,deferred=deferreds.get(next.requestId);
+      if(!deferred)continue;
+      deferreds.delete(next.requestId);
+      const text=context.newString(JSON.stringify(next.response));
+      try{deferred.resolve(text);}finally{text.dispose();deferred.dispose();allDeferreds.delete(deferred);}
+    }
+  };
   const settle = async (handle: QuickJSHandle, requirePromise = false): Promise<QuickJSHandle> => {
     if (!context || !runtime) fault('INTERNAL_ERROR', 'VM unavailable.', phase);
     let first = true;
     while (true) {
       check();
+      flushCompletions();
       const state = context.getPromiseState(handle);
       if (first && requirePromise && state.type === 'fulfilled' && state.notAPromise) fault('RUNTIME_ERROR', 'main must return a guest Promise.', phase);
       first = false;
+      if(requirePromise&&state.type!=='pending'&&(bridge?.pendingCount??0)>0){
+        if(state.type==='fulfilled'&&!state.notAPromise)state.value.dispose();
+        if(state.type==='rejected')state.error.dispose();
+        result.partialOutputs=true;fault('UNAWAITED_OPERATION','main settled with outstanding capability requests.',phase);
+      }
       if (state.type === 'fulfilled') return own(state.notAPromise ? state.value.dup() : state.value);
       if (state.type === 'rejected') {
         try { throw new RuntimeFault(guestFailure(state.error)); }
@@ -167,33 +191,44 @@ export async function runGuest(module: QuickJSWASMModule, request: RuntimeReques
     runtime.setInterruptHandler(shouldInterrupt);
     runtime.removeModuleLoader(); // no runtime module source, URL resolution or host fetch exists
     context = runtime.newContext(); stats.vmCreated = true;
-    const methods = [...new Set(host.sdkMethods ?? [])].filter(name => name !== 'random');
+    if(host.bridge){bridge=new BridgeSession(request.runId,host.bridge);host.bridge.onSession?.(bridge);}
+    const methods = [...new Set(bridge?.methodNames??host.sdkMethods??[])].filter(name => name !== 'random');
     if (methods.length > 128 || methods.some(name => !/^[a-zA-Z][a-zA-Z0-9]*(?:\.[a-zA-Z][a-zA-Z0-9]*){0,3}$/.test(name) || name.split('.').some(part => ['constructor', 'prototype', '__proto__'].includes(part)))) fault('INTERNAL_ERROR', 'Invalid trusted SDK registry paths.', phase);
     const random = seededRandom(request.seed);
     const randomHandle = own(context.newFunction('random', () => context!.newNumber(random())));
     const inputs = own(context.newString(validated.inputJSON));
     const methodNames = own(context.newString(JSON.stringify(methods)));
-    const factory = accept(context.evalCode(`(function(random, inputsJSON, methodsJSON) {
-      "use strict";
-      const freeze = value => {
-        if (value && typeof value === "object") { for (const key of Object.keys(value)) freeze(value[key]); Object.freeze(value); }
-        return value;
-      };
-      const sdk = Object.create(null);
-      sdk.random = Object.freeze(random);
-      sdk.inputsSnapshot = freeze(JSON.parse(inputsJSON));
-      for (const path of JSON.parse(methodsJSON)) {
-        const parts = path.split("."); let parent = sdk;
-        for (const key of parts.slice(0, -1)) parent = parent[key] ||= Object.create(null);
-        parent[parts[parts.length - 1]] = async function unavailable() {
-          const error = new Error(path + " is unavailable in this runtime foundation.");
-          error.name = "CapabilityUnavailableError"; error.code = "UNAVAILABLE"; throw error;
-        };
+    const invoke=bridge?own(context.newFunction('invokeCapability',(indexHandle,payloadHandle,invalidHandle)=>{
+      const deferred=context!.newPromise();
+      allDeferreds.add(deferred);
+      let attempt:ReturnType<BridgeSession['start']>;
+      try{
+        const index=context!.getNumber(indexHandle);
+        if(context!.typeof(indexHandle)!=='number'||!Number.isSafeInteger(index)||index<0||index>=methods.length)throw new BridgeFault('UNSUPPORTED','Unknown fixed capability.');
+        if(context!.typeof(payloadHandle)!=='string')throw new BridgeFault('SERIALIZATION_INVALID','Capability payload must be bounded JSON text.');
+        const length=context!.getProp(payloadHandle,'length');
+        try{if(context!.getNumber(length)>1048576)throw new BridgeFault('RESOURCE_LIMIT','Capability payload text exceeds quota.');}finally{length.dispose();}
+        const payload=JSON.parse(context!.getString(payloadHandle));
+        const invalid=context!.typeof(invalidHandle)==='boolean'&&context!.getNumber(invalidHandle)===1;
+        if(invalid)attempt=bridge!.rejectAttempt(methods[index],new BridgeFault(payload.code==='RESOURCE_LIMIT'?'RESOURCE_LIMIT':'SERIALIZATION_INVALID','Guest arguments are not bounded JSON data.'));
+        else attempt=bridge!.start(methods[index],payload);
+      }catch(error){attempt=bridge!.rejectAttempt('invalid',error);}
+      const returned=own(deferred.handle.dup());
+      if(attempt.immediate){
+        const text=context!.newString(JSON.stringify(attempt.immediate));
+        try{deferred.resolve(text);}finally{text.dispose();deferred.dispose();allDeferreds.delete(deferred);}
+      }else{
+        deferreds.set(attempt.requestId,deferred);
+        void attempt.promise.then(response=>{
+          if(!driverLive||!bridge?.live||!deferreds.has(attempt.requestId))return;
+          completions.push({requestId:attempt.requestId,response});
+        });
       }
-      return freeze(sdk);
-    })`, 'runtime-bootstrap.js', { type: 'global' }));
-    const sdk = accept(context.callFunction(factory, context.undefined, randomHandle, inputs, methodNames));
-    release(factory); release(randomHandle); release(inputs); release(methodNames);
+      owned.delete(returned);return returned;
+    })):undefined;
+    const factory = accept(context.evalCode(guestSdkFactorySource, 'runtime-bootstrap.js', { type: 'global' }));
+    const sdk = accept(context.callFunction(factory, context.undefined, randomHandle, inputs, methodNames, invoke??context.undefined));
+    release(factory); release(randomHandle); release(inputs); release(methodNames);if(invoke)release(invoke);
     check();
     const moduleHandle = accept(context.evalCode(request.javascript, 'research.js', { type: 'module' }));
     const namespace = await settle(moduleHandle);
@@ -206,6 +241,21 @@ export async function runGuest(module: QuickJSWASMModule, request: RuntimeReques
     const returned = await settle(mainPromise, true);
     if (context.typeof(returned) !== 'undefined') fault('RUNTIME_ERROR', 'main must resolve without a return value.', phase);
     release(returned); release(mainPromise);
+    phase='finalizing';
+    while(runtime.hasPendingJob()||completions.length){
+      check();flushCompletions();
+      if((bridge?.pendingCount??0)>0){result.partialOutputs=true;fault('UNAWAITED_OPERATION','Finalization found outstanding capabilities.',phase);}
+      let executed=0;const start=host.now();
+      while(runtime.hasPendingJob()&&executed<budget.jobsPerTurn&&host.now()-start<budget.turnMillis){
+        check();const job=runtime.executePendingJobs(1);
+        if(job.error){try{throw new RuntimeFault(guestFailure(job.error));}finally{job.error.dispose();}}
+        stats.jobsExecuted+=job.value;executed+=job.value;
+        if(stats.jobsExecuted>budget.maxJobs)fault('RESOURCE_LIMIT','Guest job budget exceeded.',phase);
+        if((bridge?.pendingCount??0)>0){result.partialOutputs=true;fault('UNAWAITED_OPERATION','A background job started an outstanding capability.',phase);}
+        if(job.value===0)break;
+      }
+      stats.turns++;host.onTurn?.(stats);await host.yieldControl();
+    }
     check(); result.state = 'succeeded';
   } catch (error) {
     const failure = error instanceof RuntimeFault ? error.failure : {
@@ -216,6 +266,16 @@ export async function runGuest(module: QuickJSWASMModule, request: RuntimeReques
     result.state = failure.code === 'CANCELLED' ? 'cancelled' : failure.code === 'TIMED_OUT' ? 'timed_out' : 'failed';
   } finally {
     phase = 'disposing';
+    driverLive=false;
+    bridge?.close(protocolError(new BridgeFault(result.error?.code??'CANCELLED',result.error?.message??'Run finalized.')));
+    for(const deferred of allDeferreds){
+      try{
+        if(context?.alive){const text=context.newString(JSON.stringify({ok:false,error:protocolError(new BridgeFault('CANCELLED','Run finalized.'))}));try{deferred.resolve(text);}finally{text.dispose();}}
+      }catch{/* Cleanup does not run user callbacks after interruption. */}
+      finally{deferred.dispose();}
+    }
+    allDeferreds.clear();deferreds.clear();completions.length=0;
+    if(bridge){result.bridge=bridge.safeSnapshot();if(result.state!=='succeeded'&&result.bridge.issued>0)result.partialOutputs=true;}
     try {
       for (const handle of [...owned].reverse()) release(handle);
       context?.dispose(); runtime?.dispose(); stats.disposed = stats.vmCreated;
