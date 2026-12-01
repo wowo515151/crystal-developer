@@ -48,6 +48,8 @@ export async function buildLiteraturePack({ validators, Fraction, Decimal, check
   const oldDirectory = path.resolve('apps/web/public/data-packs', safeRelative(oldPointer.basePath.replace(/\/$/, '')));
   const oldManifestBytes = ordinary(path.join(oldDirectory, safeRelative(oldPointer.manifestPath))); assert.equal(sha(oldManifestBytes), oldPointer.manifestSHA256);
   const oldManifest = validatePackManifest(JSON.parse(oldManifestBytes)); assert.equal(oldManifest.content, 'real');
+  if (oldManifest.sources.some(source => source.id === dataset.source.id))
+    throw Object.assign(new Error(), { code: 'LITERATURE_SOURCE_ALREADY_ADOPTED' });
   const oldFiles = oldManifest.shards.map(shard => {
     checkpoint('original-' + shard.kind + '-shard');
     const bytes = ordinary(path.join(oldDirectory, safeRelative(shard.path))); assert.equal(bytes.length, shard.bytes); assert.equal(sha(bytes), shard.sha256);

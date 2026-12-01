@@ -36,6 +36,13 @@ export async function auditRealPack({ validators, Fraction, Decimal }, observe) 
   }
   const counts = Object.fromEntries([...records].map(([kind, rows]) => [kind, rows.length]));
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  const literatureId = record => record.id.startsWith('literature:ma14247674:');
+  const originalRecords = new Map([...records].map(([kind, rows]) => [kind, rows.filter(record => !literatureId(record))]));
+  const literatureRecords = new Map([...records].map(([kind, rows]) => [kind, rows.filter(literatureId)]));
+  const originalCounts = Object.fromEntries(['compositions', 'phases', 'structures', 'specimens', 'properties', 'recipes', 'index'].map(kind => [kind, (originalRecords.get(kind) ?? []).length]));
+  const literatureCounts = Object.fromEntries(Object.keys(originalCounts).map(kind => [kind, (literatureRecords.get(kind) ?? []).length]));
+  assert.deepEqual(originalCounts, { compositions: 28, phases: 28, structures: 28, specimens: 0, properties: 52, recipes: 6, index: 1 });
+  assert.equal(Object.values(originalCounts).reduce((sum, count) => sum + count, 0), 143);
   const contracts = { ...validators, elements: JSON.parse(readFileSync('packages/contracts/schemas/v1/Element.schema.json', 'utf8')).enum };
   const createRational = () => new RationalArithmetic(Fraction), createMoney = () => new FinancialArithmetic(Decimal);
   const services = { hashText: async text => sha(text), sha256: async bytes => sha(bytes), createArithmetic: createRational, createMoney,
@@ -54,8 +61,8 @@ export async function auditRealPack({ validators, Fraction, Decimal }, observe) 
   assert.equal(snapshot.tables.structures.size, counts.structures); assert.equal(snapshot.tables.properties.size, counts.properties);
   observe('exact-real-publication-all-shard-hashes-and-native-loader', { manifestSHA256: published.manifestSHA256, totalRecords: total, counts, shardHashes });
 
-  const compositions = records.get('compositions') ?? [], phases = records.get('phases') ?? [], structures = records.get('structures') ?? [], specimens = records.get('specimens') ?? [];
-  validateIdentityRecords({ compositionIds: compositions.map(record => record.id), phases, structures, specimens }, contracts);
+  validateIdentityRecords({ compositionIds: (records.get('compositions') ?? []).map(record => record.id), phases: records.get('phases') ?? [], structures: records.get('structures') ?? [], specimens: records.get('specimens') ?? [] }, contracts);
+  const compositions = originalRecords.get('compositions') ?? [], phases = originalRecords.get('phases') ?? [], structures = originalRecords.get('structures') ?? [], specimens = originalRecords.get('specimens') ?? [];
   const byFormula = new Map();
   for (const composition of compositions) { const list = byFormula.get(composition.formulaLabel) ?? []; list.push(composition); byFormula.set(composition.formulaLabel, list); }
   let siteCount = 0;
@@ -75,7 +82,7 @@ export async function auditRealPack({ validators, Fraction, Decimal }, observe) 
   for (const group of groups) { assert.equal(group.compositions, new Set(group.phaseIds).size); assert.ok(group.phaseIds.every(id => snapshot.tables.phases.has(id))); }
   observe('real-identity-graph-independent-cell-and-cartesian-checks', { compositions: compositions.length, phases: phases.length, structures: structures.length, specimens: specimens.length, distinctFormulaGroups: groups.length, inspectedSites: siteCount, identityGraphSHA256: sha(canonicalPackJson({ compositions, phases, structures, specimens })) });
 
-  const properties = records.get('properties') ?? [], sourceIds = new Set(manifest.sources.map(source => source.id)); let contextRefusals = 0;
+  const properties = originalRecords.get('properties') ?? [], sourceIds = new Set(manifest.sources.map(source => source.id)); let contextRefusals = 0;
   for (const original of properties) {
     const property = validatePropertyRecord(original, contracts); assert.equal(canonicalPackJson(property), canonicalPackJson(original));
     assert.ok(property.provenance.sources.length); for (const source of property.provenance.sources) { assert.ok(sourceIds.has(source.id)); assert.ok(source.url || source.doi); assert.match(source.snapshotHash, /^[a-f0-9]{64}$/); assert.ok(source.license); }
@@ -98,6 +105,27 @@ export async function auditRealPack({ validators, Fraction, Decimal }, observe) 
   assert.throws(() => convertQuantity({ value: 1, unit: 'eV', basis: 'electron excitation' }, 'CAD'));
   observe('source-properties-exact-values-context-and-no-evidence-promotion', { propertyRecords: properties.length, contextRefusals, propertyDataSHA256: sha(canonicalPackJson(properties)), currencyConversionRefused: true });
 
+  const literatureReferences = catalogue.referenceStudies();
+  if (sourceIds.has('literature:mg-al-spinel:ma14247674')) {
+    assert.deepEqual(literatureCounts, { compositions: 3, phases: 2, structures: 0, specimens: 2, properties: 2, recipes: 2, index: 0 });
+    assert.equal(literatureReferences.length, 2); assert.equal(total, 154);
+    for (const reference of literatureReferences) {
+      assert.ok(literatureId(reference.record)); assert.ok(!phases.some(phase => phase.id === reference.record.phaseId));
+      assert.equal(reference.desiredProduct.minimumPurity, '0'); assert.equal(reference.desiredProduct.acceptedQuantity.status, 'unknown');
+      assert.equal(reference.assessment.checks.productQuality.status, 'unknown'); assert.equal(reference.assessment.checks.capacity.status, 'unknown');
+      assert.equal(reference.summary.evaluation.executableProducer, false);
+      const property = snapshot.tables.properties.get(reference.record.densityRecordId); assert.ok(property);
+      assert.equal(property.propertyId, 'density'); assert.equal(property.subject.id, reference.record.specimenId);
+      assert.equal(property.conditions.temperature, undefined); assert.equal(property.conditions.pressure, undefined);
+      assert.equal(property.provenance.phaseMatch, 'exact'); assert.equal(property.uncertainty.kind, 'unknown');
+      const decision = assessPropertyApplicability(property, { subject: property.subject, propertyId: 'density', unit: property.unit, conditions: copy(property.conditions) }, contracts);
+      assert.equal(decision.status, 'unknown');
+      for (const field of ['conditions.temperature', 'conditions.pressure']) assert.ok(decision.reasons.some(reason => reason.field === field));
+    }
+  } else { assert.equal(literatureReferences.length, 0); assert.ok(Object.values(literatureCounts).every(count => count === 0)); }
+  observe('original-jarvis-subset-and-separate-literature-reference-coverage', { originalRecords: 143, originalCounts, literatureCounts,
+    literatureReferences: literatureReferences.length, totalRecords: total, executableRealStudies: catalogue.studies().length, densityApplicabilityPromoted: false });
+
   const queryServices = { ...contracts, validateMaterialRow: validators.validateMaterialRow, hashText: services.hashText, now: services.now, yieldControl: services.yieldControl };
   const request = { subjectKinds: ['structure'], evidencePolicy: 'reviewed-source', unknown: 'separate', limit: 100 };
   const all = await searchMaterials(catalogue, request, queryServices);
@@ -110,13 +138,13 @@ export async function auditRealPack({ validators, Fraction, Decimal }, observe) 
   assert.equal(unsupported.coverage.query.stop, 'unsupported'); assert.equal(unsupported.coverage.query.truncated, true); assert.equal(unsupported.matches.length, 0);
   const propertyShard = manifest.shards.find(shard => shard.kind === 'properties'); assert.ok(propertyShard);
   const absent = await registry(url => url === baseURL + propertyShard.path ? { status: 404, url, bytes: new Uint8Array() } : undefined).open('jarvis-curated@1');
-  assert.notEqual(catalogueSnapshot(absent).coverage.state, 'complete-needed-kinds'); assert.equal(catalogueSnapshot(absent).tables.properties.size, 0);
+  assert.notEqual(catalogueSnapshot(absent).coverage.state, 'complete-needed-kinds'); assert.equal(catalogueSnapshot(absent).tables.properties.size, counts.properties - propertyShard.records);
   const changed = Buffer.from(resources.get(baseURL + propertyShard.path)); changed[changed.length - 2] ^= 1;
   const corrupt = await registry(url => url === baseURL + propertyShard.path ? { status: 200, url, bytes: changed } : undefined).open('jarvis-curated@1');
-  assert.notEqual(catalogueSnapshot(corrupt).coverage.state, 'complete-needed-kinds'); assert.equal(catalogueSnapshot(corrupt).tables.properties.size, 0);
+  assert.notEqual(catalogueSnapshot(corrupt).coverage.state, 'complete-needed-kinds'); assert.equal(catalogueSnapshot(corrupt).tables.properties.size, counts.properties - propertyShard.records);
   observe('native-queries-unknown-limited-unsupported-missing-and-corrupt-shards', { completeUnknown: all.unknown.length, limitedUnknown: limited.unknown.length, ztUnknown: zt.unknown.length, missingPropertiesExcluded: true, corruptPropertiesExcluded: true });
 
-  const sourceRecipes = catalogue.sourceRecipes(); assert.equal(sourceRecipes.length, counts.recipes ?? 0); assert.equal(catalogue.studies().length, 0);
+  const sourceRecipes = catalogue.sourceRecipes(); assert.equal(sourceRecipes.length, originalCounts.recipes); assert.equal(catalogue.studies().length, 0);
   for (const recipe of sourceRecipes) { assert.equal(recipe.review.planning, 'quarantined'); assert.equal(recipe.review.phaseMatch, 'unresolved'); assert.equal(recipe.links.plannerEligible, false); assert.equal(recipe.links.match, 'composition_only'); }
   const context = { equipment: { status: 'unknown', reasons: ['No qualified equipment context exists in the real snapshot.'] }, reactionRecords: new Map() };
   const empty = { scope: { id: 'real-r1:admitted-producers', version: manifest.version, coverage: 'partial', references: [manifest.id],
@@ -141,5 +169,5 @@ export async function auditRealPack({ validators, Fraction, Decimal }, observe) 
   observe('independent-real-quarantine-empty-planner-flow-and-cost-agree', { quarantinedRecipes: sourceRecipes.length, executableStudies: 0, admittedProducers: index.producers.length,
     routes: planning.outcomes[0].routes.length, outcome: planning.outcomes[0].state, inventoryCheck: evaluated.checks.inventory.status,
     financiallyRankable: cost.financiallyRankable, costStatus: cost.costPerKgAccepted.status, completeness: cost.completeness, syntheticPricesUsed: false });
-  return { published, manifest, counts, total, properties, structures, phases, services, catalogue, sourceRecipes };
+  return { published, manifest, counts, originalCounts, literatureCounts, literatureReferences, total, properties, structures, phases, services, catalogue, sourceRecipes };
 }

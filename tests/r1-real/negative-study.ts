@@ -29,7 +29,7 @@ export default async function main(ctx: StudyContext): Promise<void> {
     hotGapMatches: hotGap.matches.count, hotGapUnknown: hotGap.unknown.count, hotGapCoverage: hotGap.coverage,
     selectedZT: selectedZT.selected.count, retainedZT: selectedZT.unknown.count, ztDiagnostics: selectedZT.diagnostics,
     scenarioCode, unsupportedCode,
-    routeAssessment: "Unavailable: no phase/specimen/history-bound executable real recipe or ProductSpec exists in this named snapshot.",
+    routeAssessment: "Unavailable: no executable real study or route exists; baseline does not name an exact literature desired target.",
     costAssessment: "Unavailable: no admitted real route or accepted product quantity exists. Synthetic prices are not borrowed.",
   } });
 }

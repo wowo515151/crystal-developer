@@ -6,7 +6,7 @@ import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'n
 import path from 'node:path';
 import { assertHostedEnvironment } from './acquisition.mjs';
 import { assertNoRootExtensions } from './bootstrap-policy.mjs';
-import { staticInventory } from './hosted-browser.mjs';
+import { staticInventory, browserErrorMetadata } from './hosted-browser.mjs';
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const base = '/crystal-developer/', localOrigin = 'http://127.0.0.1:4189';
@@ -45,8 +45,15 @@ try {
   const program = ts.createProgram(roots, { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler,
     strict: true, noEmit: true, skipLibCheck: false, allowImportingTsExtensions: true, resolveJsonModule: true, allowSyntheticDefaultImports: true,
     lib: ['lib.es2022.d.ts', 'lib.dom.d.ts'], types: [] });
-  report.typeDiagnostics = ts.getPreEmitDiagnostics(program).slice(0, 64).map(item => ({ code: item.code, file: item.file?.fileName,
-    ...(item.file && item.start !== undefined ? (() => { const p = item.file.getLineAndCharacterOfPosition(item.start); return { line: p.line + 1, column: p.character + 1 }; })() : {}), message: ts.flattenDiagnosticMessageText(item.messageText, '\n') })); save(); assert.deepEqual(report.typeDiagnostics, []);
+  const diagnostics = ts.getPreEmitDiagnostics(program);
+  report.typeDiagnosticCount = diagnostics.length;
+  report.typeDiagnosticsTruncated = diagnostics.length > 64;
+  report.typeDiagnostics = diagnostics.slice(0, 64).map(item => {
+    const relative = item.file ? path.relative(process.cwd(), item.file.fileName).replaceAll('\\', '/') : undefined;
+    const file = relative && !relative.startsWith('/') && relative.split('/').every(part => /^[A-Za-z0-9_@.+-]+$/.test(part) && part !== '.' && part !== '..') ? relative : undefined;
+    const position = item.file && item.start !== undefined ? item.file.getLineAndCharacterOfPosition(item.start) : undefined;
+    return { code: item.code, ...(file ? { file } : {}), ...(position ? { line: position.line + 1, column: position.character + 1 } : {}) };
+  }); save(); assert.deepEqual(report.typeDiagnostics, []);
   stage = 'build';
   const { build } = await import('vite');
   await build({ configFile: path.resolve(pagesURL ? 'data-packs-fixture/pages.config.mjs' : 'data-packs-fixture/vite.config.mjs') });
@@ -82,7 +89,7 @@ try {
     try {
       const context = await browser.newContext(), page = await context.newPage(); page.setDefaultTimeout(60000);
       let positive = true;
-      page.on('pageerror', error => observation.pageErrors.push({ phase: stage, message: error.message.slice(0, 1024) }));
+      page.on('pageerror', error => { if (observation.pageErrors.length < 64) observation.pageErrors.push({ phase: stage, ...browserErrorMetadata(error, 'page') }); });
       page.on('response', response => {
         if (response.url().includes('/data-packs/')) observation.dataResponses.push({ url: response.url(), status: response.status(),
           type: response.headers()['content-type'] ?? null, encoding: response.headers()['content-encoding'] ?? null,
@@ -145,5 +152,5 @@ try {
     'data-packs-fixture/pages.config.mjs', 'scripts/check-catalogue-browser.mjs', 'packages/data/src/catalogue.ts', 'packages/data/src/pack.ts', 'packages/data/src/cache.ts',
     'packages/data/src/query.ts', 'packages/projects/src/store.ts', 'packages/projects/src/dexie.ts', 'packages/contracts/generated/manifest.json', 'packages/data/published-packs.json'].map(file => [file, sha(readFileSync(file))]));
   report.state = 'succeeded';
-} catch (error) { report.state = 'failed'; report.error = { stage, code: error?.code ?? 'CATALOGUE_BROWSER_REJECTED', message: String(error?.message ?? '').slice(0, 2048) }; process.exitCode = 1; }
+} catch (error) { report.state = 'failed'; report.error = { stage, ...browserErrorMetadata(error) }; process.exitCode = 1; }
 finally { if (server?.listening) await new Promise(resolve => server.close(resolve)); report.finishedAt = new Date().toISOString(); save(); }

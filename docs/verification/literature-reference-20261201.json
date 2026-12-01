@@ -1,0 +1,413 @@
+{
+  "schema": 1,
+  "state": "adopted-source-specific-real-reference-data; release verification pending",
+  "adoptedAt": "2026-12-01T11:14:11.463890+00:00",
+  "metadataReceipt": {
+    "runId": 46633037889,
+    "sourceCommit": "17562c0be08e13280291139388c5510df884d0d0",
+    "workflow": "literature-reference.yml",
+    "conclusion": "success",
+    "artifactId": 15481340781,
+    "archiveSHA256": "e9c0319dfb8cf098448cded06434074ec37dcdfff816701db10f9b05b9254026",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": [],
+        "checks": [
+          {
+            "name": "strict-reference-ui-worker-and-guest-contracts",
+            "state": "passed",
+            "observation": {}
+          },
+          {
+            "name": "new-immutable-pack-actual-loader-old-shards-and-active-pointers-preserved",
+            "state": "passed",
+            "observation": {
+              "priorManifestSHA256": "afa2952f91f8457e3df6f7c5427193473450a40803da03809116237327049259",
+              "manifestSHA256": "49d33bbe1aababf9fd17917545b330afa9f75776fdca2fe537f8abf156a4bf5f",
+              "sourcePinSHA256": "5a98d039d53d65ba200fd9654592760facf998dc68ef0386ef0960acf3e5f44a",
+              "factsSHA256": "1e4d045ee32cbd20e31528d354283cc402bd8906f064e249db85c2173cef4964",
+              "sourcePDFSHA256": "8282ca76dfe34d93566e0a11a73a1195f54bf135b04c74667c77bf012f63900e",
+              "version": "v1-36016a52fab1541d523e1bdcafbf70eab1970c436f8fd3f2a47b4a03e28bd4ff",
+              "basePath": "packs/real_v1-36016a52fab1541d523e1bdcafbf70eab1970c436f8fd3f2a47b4a03e28bd4ff/",
+              "records": 154,
+              "counts": {
+                "compositions": 31,
+                "phases": 30,
+                "structures": 28,
+                "specimens": 2,
+                "properties": 54,
+                "recipes": 8,
+                "index": 1
+              },
+              "preservedOldShards": 6,
+              "addedRecords": 11,
+              "references": 2,
+              "executableRealStudies": 0,
+              "quarantinedSourceRecipes": 6,
+              "activePointersUnchanged": true,
+              "rawPDFIncluded": false
+            }
+          },
+          {
+            "name": "reviewed-table-fields-two-pressures-and-nominal-reaction-independent-core",
+            "state": "passed",
+            "observation": {
+              "references": 2,
+              "nominalBalancedReactions": 2,
+              "wrongCoefficientRefused": true,
+              "actualProcessRecipeValidated": 2,
+              "unresolvedEvidenceReferenceRefused": 2,
+              "quantityYieldPurityCapacityUnknown": true
+            }
+          },
+          {
+            "name": "source-owned-identities-density-conditions-and-discrepancy-not-promoted",
+            "state": "passed",
+            "observation": {
+              "specimens": 2,
+              "rawDensityRecords": 2,
+              "inventedAtomicStructures": 0,
+              "inheritedJarvisIdentities": 0
+            }
+          },
+          {
+            "name": "altered-facts-pressure-phase-source-and-authored-eligibility-refused",
+            "state": "passed",
+            "observation": {
+              "refusedVariants": 6
+            }
+          },
+          {
+            "name": "actual-generated-broker-reference-targets-partial-plans-empty-costs-and-unsupported-forms",
+            "state": "passed",
+            "observation": {
+              "sourceSpecificTargets": 2,
+              "realRoutes": 0,
+              "realEvaluations": 0,
+              "executableRealStudies": 0,
+              "retainedQuarantinedRecipes": 6
+            }
+          },
+          {
+            "name": "actual-ui-worker-literature-inspection-explicit-scenarios-partial-plans-and-exact-exports",
+            "state": "passed",
+            "observation": {
+              "references": 2,
+              "rawDensityObservations": 2,
+              "missingDataOutcomes": 2,
+              "unsupportedFormOutcomes": 2,
+              "sourceHash": "0e0d428d0246a24fc0d890b09ed25b804b88791d4cf886f3798eedff560c3984",
+              "inputHash": "0c70285fdf76d1ab77c6af3b96dd93da3129b8494414f28f76a606bc5fc4b6cd",
+              "originalDefaultInputHash": "14697ac13c302a977cbe6d42d7873b0c5aee23e0f5792a290ade53fa5eac52b1",
+              "exportBytes": 106718,
+              "exportSHA256": "43b82fe253a1c350ebcf66a094c22120d583de9dd2dffda12b0ba218b746a2bb",
+              "issuedRealRoutes": 0,
+              "issuedRealEvaluations": 0
+            }
+          },
+          {
+            "name": "owned-session-browser-cleanup-no-unexpected-network",
+            "state": "passed",
+            "observation": {}
+          }
+        ]
+      }
+    },
+    "metadataOnlyArtifacts": [
+      {
+        "artifactId": 15478849147,
+        "name": "literature-reference-data",
+        "digest": "sha256:a5f483a78f1c4cb7b63203a81a06da3505b7e7622672948d687058638c7db3e9",
+        "sizeBytes": 38169,
+        "acquisition": "metadata only; archive not downloaded"
+      }
+    ]
+  },
+  "dataReceipt": {
+    "runId": 46633037889,
+    "sourceCommit": "17562c0be08e13280291139388c5510df884d0d0",
+    "artifactId": 15478849147,
+    "archiveSHA256": "a5f483a78f1c4cb7b63203a81a06da3505b7e7622672948d687058638c7db3e9",
+    "files": [
+      {
+        "path": "index.json",
+        "bytes": 859,
+        "sha256": "b47feec8c9c76ed24644d4357033a49feaf790cf25edc743a33950fa21a1a591"
+      },
+      {
+        "path": "packs/real_v1-36016a52fab1541d523e1bdcafbf70eab1970c436f8fd3f2a47b4a03e28bd4ff/compositions/compositions_000_ee73941431856fe4.json",
+        "bytes": 34370,
+        "sha256": "ee73941431856fe4605a41387b9c91159e76b974498b997d46406eaa3c6a69f5"
+      },
+      {
+        "path": "packs/real_v1-36016a52fab1541d523e1bdcafbf70eab1970c436f8fd3f2a47b4a03e28bd4ff/compositions/literature_9372468ea2c73fcd.json",
+        "bytes": 3587,
+        "sha256": "9372468ea2c73fcd1b1fb0adf6bb349c30e4a77996f94866ce6c5a526ff14042"
+      },
+      {
+        "path": "packs/real_v1-36016a52fab1541d523e1bdcafbf70eab1970c436f8fd3f2a47b4a03e28bd4ff/index/index_000_5de9ff715fa83dea.json",
+        "bytes": 17652,
+        "sha256": "5de9ff715fa83dea46ff2a4fe6ecab9bbfce09dbc2a4c8374ea9251e3d80594d"
+      },
+      {
+        "path": "packs/real_v1-36016a52fab1541d523e1bdcafbf70eab1970c436f8fd3f2a47b4a03e28bd4ff/manifest.json",
+        "bytes": 10381,
+        "sha256": "49d33bbe1aababf9fd17917545b330afa9f75776fdca2fe537f8abf156a4bf5f"
+      },
+      {
+        "path": "packs/real_v1-36016a52fab1541d523e1bdcafbf70eab1970c436f8fd3f2a47b4a03e28bd4ff/phases/literature_700b213397d14821.json",
+        "bytes": 2345,
+        "sha256": "700b213397d148210b63b194c9458425ef4711358e90099e89071d035163142e"
+      },
+      {
+        "path": "packs/real_v1-36016a52fab1541d523e1bdcafbf70eab1970c436f8fd3f2a47b4a03e28bd4ff/phases/phases_000_e948275631624d21.json",
+        "bytes": 40843,
+        "sha256": "e948275631624d21f07da99adcc22cf84c6349b84d983e757711f8575ae8c4a7"
+      },
+      {
+        "path": "packs/real_v1-36016a52fab1541d523e1bdcafbf70eab1970c436f8fd3f2a47b4a03e28bd4ff/properties/literature_a25c4a12672b43b1.json",
+        "bytes": 3435,
+        "sha256": "a25c4a12672b43b144172f9718a8ef2ef4aa912ddc6b45db1d17c627c9520753"
+      },
+      {
+        "path": "packs/real_v1-36016a52fab1541d523e1bdcafbf70eab1970c436f8fd3f2a47b4a03e28bd4ff/properties/properties_000_d22f24d1ea5c2287.json",
+        "bytes": 80884,
+        "sha256": "d22f24d1ea5c2287096fc616512720fadd3fe77b408d7dd4add1abe674aeec6e"
+      },
+      {
+        "path": "packs/real_v1-36016a52fab1541d523e1bdcafbf70eab1970c436f8fd3f2a47b4a03e28bd4ff/recipes/literature_01b250db5b435b5a.json",
+        "bytes": 10697,
+        "sha256": "01b250db5b435b5a9e862f0aeb5d7e2c7fa308ab5b2deec74dd1ab9d08d8fc98"
+      },
+      {
+        "path": "packs/real_v1-36016a52fab1541d523e1bdcafbf70eab1970c436f8fd3f2a47b4a03e28bd4ff/recipes/recipes_000_b9c51cd5822bb3d2.json",
+        "bytes": 154029,
+        "sha256": "b9c51cd5822bb3d210de186d34cbce535a09e7f7ce2f04ed408d54bd2ebcfdc9"
+      },
+      {
+        "path": "packs/real_v1-36016a52fab1541d523e1bdcafbf70eab1970c436f8fd3f2a47b4a03e28bd4ff/specimens/literature_e32f36d62c6df23d.json",
+        "bytes": 3373,
+        "sha256": "e32f36d62c6df23dc2821d7b239a07507d352b5c0627b8782203af9960d09328"
+      },
+      {
+        "path": "packs/real_v1-36016a52fab1541d523e1bdcafbf70eab1970c436f8fd3f2a47b4a03e28bd4ff/structures/structures_000_bb9b5e88b383c3fc.json",
+        "bytes": 78888,
+        "sha256": "bb9b5e88b383c3fc3dbf77713ec12a29ada764d2484dc906c855097cb81c1dd1"
+      },
+      {
+        "path": "published-packs.json",
+        "bytes": 859,
+        "sha256": "b47feec8c9c76ed24644d4357033a49feaf790cf25edc743a33950fa21a1a591"
+      }
+    ],
+    "packProposal": {
+      "priorManifestSHA256": "afa2952f91f8457e3df6f7c5427193473450a40803da03809116237327049259",
+      "manifestSHA256": "49d33bbe1aababf9fd17917545b330afa9f75776fdca2fe537f8abf156a4bf5f",
+      "sourcePinSHA256": "5a98d039d53d65ba200fd9654592760facf998dc68ef0386ef0960acf3e5f44a",
+      "factsSHA256": "1e4d045ee32cbd20e31528d354283cc402bd8906f064e249db85c2173cef4964",
+      "sourcePDFSHA256": "8282ca76dfe34d93566e0a11a73a1195f54bf135b04c74667c77bf012f63900e",
+      "version": "v1-36016a52fab1541d523e1bdcafbf70eab1970c436f8fd3f2a47b4a03e28bd4ff",
+      "basePath": "packs/real_v1-36016a52fab1541d523e1bdcafbf70eab1970c436f8fd3f2a47b4a03e28bd4ff/",
+      "records": 154,
+      "counts": {
+        "compositions": 31,
+        "phases": 30,
+        "structures": 28,
+        "specimens": 2,
+        "properties": 54,
+        "recipes": 8,
+        "index": 1
+      },
+      "preservedOldShards": 6,
+      "addedRecords": 11,
+      "references": 2,
+      "executableRealStudies": 0,
+      "quarantinedSourceRecipes": 6,
+      "activePointersUnchanged": true,
+      "rawPDFIncluded": false
+    },
+    "metadataReportSHA256": "5514a81553bada86df369ae8a16e43907dce3d96a7ac718c85de8425606ad456",
+    "state": "verified-inert-data-proposal-only; not adopted",
+    "verification": "Exact API provenance/digest; exact 14 bounded ordinary JSON files; strict UTF8/duplicate/nonfinite/no-code guards; all hashes/counts and prior six shards checked. Native full-loader, broker and browser evidence verified separately. No source code, PDF or executable acquired."
+  },
+  "packProposal": {
+    "priorManifestSHA256": "afa2952f91f8457e3df6f7c5427193473450a40803da03809116237327049259",
+    "manifestSHA256": "49d33bbe1aababf9fd17917545b330afa9f75776fdca2fe537f8abf156a4bf5f",
+    "sourcePinSHA256": "5a98d039d53d65ba200fd9654592760facf998dc68ef0386ef0960acf3e5f44a",
+    "factsSHA256": "1e4d045ee32cbd20e31528d354283cc402bd8906f064e249db85c2173cef4964",
+    "sourcePDFSHA256": "8282ca76dfe34d93566e0a11a73a1195f54bf135b04c74667c77bf012f63900e",
+    "version": "v1-36016a52fab1541d523e1bdcafbf70eab1970c436f8fd3f2a47b4a03e28bd4ff",
+    "basePath": "packs/real_v1-36016a52fab1541d523e1bdcafbf70eab1970c436f8fd3f2a47b4a03e28bd4ff/",
+    "records": 154,
+    "counts": {
+      "compositions": 31,
+      "phases": 30,
+      "structures": 28,
+      "specimens": 2,
+      "properties": 54,
+      "recipes": 8,
+      "index": 1
+    },
+    "preservedOldShards": 6,
+    "addedRecords": 11,
+    "references": 2,
+    "executableRealStudies": 0,
+    "quarantinedSourceRecipes": 6,
+    "activePointersUnchanged": true,
+    "rawPDFIncluded": false
+  },
+  "checks": [
+    {
+      "name": "strict-reference-ui-worker-and-guest-contracts",
+      "state": "passed",
+      "observation": {}
+    },
+    {
+      "name": "new-immutable-pack-actual-loader-old-shards-and-active-pointers-preserved",
+      "state": "passed",
+      "observation": {
+        "priorManifestSHA256": "afa2952f91f8457e3df6f7c5427193473450a40803da03809116237327049259",
+        "manifestSHA256": "49d33bbe1aababf9fd17917545b330afa9f75776fdca2fe537f8abf156a4bf5f",
+        "sourcePinSHA256": "5a98d039d53d65ba200fd9654592760facf998dc68ef0386ef0960acf3e5f44a",
+        "factsSHA256": "1e4d045ee32cbd20e31528d354283cc402bd8906f064e249db85c2173cef4964",
+        "sourcePDFSHA256": "8282ca76dfe34d93566e0a11a73a1195f54bf135b04c74667c77bf012f63900e",
+        "version": "v1-36016a52fab1541d523e1bdcafbf70eab1970c436f8fd3f2a47b4a03e28bd4ff",
+        "basePath": "packs/real_v1-36016a52fab1541d523e1bdcafbf70eab1970c436f8fd3f2a47b4a03e28bd4ff/",
+        "records": 154,
+        "counts": {
+          "compositions": 31,
+          "phases": 30,
+          "structures": 28,
+          "specimens": 2,
+          "properties": 54,
+          "recipes": 8,
+          "index": 1
+        },
+        "preservedOldShards": 6,
+        "addedRecords": 11,
+        "references": 2,
+        "executableRealStudies": 0,
+        "quarantinedSourceRecipes": 6,
+        "activePointersUnchanged": true,
+        "rawPDFIncluded": false
+      }
+    },
+    {
+      "name": "reviewed-table-fields-two-pressures-and-nominal-reaction-independent-core",
+      "state": "passed",
+      "observation": {
+        "references": 2,
+        "nominalBalancedReactions": 2,
+        "wrongCoefficientRefused": true,
+        "actualProcessRecipeValidated": 2,
+        "unresolvedEvidenceReferenceRefused": 2,
+        "quantityYieldPurityCapacityUnknown": true
+      }
+    },
+    {
+      "name": "source-owned-identities-density-conditions-and-discrepancy-not-promoted",
+      "state": "passed",
+      "observation": {
+        "specimens": 2,
+        "rawDensityRecords": 2,
+        "inventedAtomicStructures": 0,
+        "inheritedJarvisIdentities": 0
+      }
+    },
+    {
+      "name": "altered-facts-pressure-phase-source-and-authored-eligibility-refused",
+      "state": "passed",
+      "observation": {
+        "refusedVariants": 6
+      }
+    },
+    {
+      "name": "actual-generated-broker-reference-targets-partial-plans-empty-costs-and-unsupported-forms",
+      "state": "passed",
+      "observation": {
+        "sourceSpecificTargets": 2,
+        "realRoutes": 0,
+        "realEvaluations": 0,
+        "executableRealStudies": 0,
+        "retainedQuarantinedRecipes": 6
+      }
+    },
+    {
+      "name": "actual-ui-worker-literature-inspection-explicit-scenarios-partial-plans-and-exact-exports",
+      "state": "passed",
+      "observation": {
+        "references": 2,
+        "rawDensityObservations": 2,
+        "missingDataOutcomes": 2,
+        "unsupportedFormOutcomes": 2,
+        "sourceHash": "0e0d428d0246a24fc0d890b09ed25b804b88791d4cf886f3798eedff560c3984",
+        "inputHash": "0c70285fdf76d1ab77c6af3b96dd93da3129b8494414f28f76a606bc5fc4b6cd",
+        "originalDefaultInputHash": "14697ac13c302a977cbe6d42d7873b0c5aee23e0f5792a290ade53fa5eac52b1",
+        "exportBytes": 106718,
+        "exportSHA256": "43b82fe253a1c350ebcf66a094c22120d583de9dd2dffda12b0ba218b746a2bb",
+        "issuedRealRoutes": 0,
+        "issuedRealEvaluations": 0
+      }
+    },
+    {
+      "name": "owned-session-browser-cleanup-no-unexpected-network",
+      "state": "passed",
+      "observation": {}
+    }
+  ],
+  "browserPackBinding": {
+    "expectedManifestSHA256": "49d33bbe1aababf9fd17917545b330afa9f75776fdca2fe537f8abf156a4bf5f",
+    "expectedManifestURLSHA256": "d7352c5c22313fc0e7e2e993df221a467ae7bb7a9cdc7810311bb62cd9b61d55",
+    "candidateManifestRequested": true,
+    "originalManifestRequested": false
+  },
+  "sourceHashes": {
+    "literature-pipeline/sources.json": "3813ec050e85c5b18f1da4ec411c82bf5fdfd315de16305b3be8204b78037d0f",
+    "literature-pipeline/facts.json": "1e4d045ee32cbd20e31528d354283cc402bd8906f064e249db85c2173cef4964",
+    "literature-pipeline/adopted-pin.json": "5a98d039d53d65ba200fd9654592760facf998dc68ef0386ef0960acf3e5f44a",
+    "literature-pipeline/build-pack.mjs": "0acab057a0e3829d205d67010994e97255cf611d5be58a8a12f636298e77b349",
+    "literature-pipeline/fixture-public.mjs": "8bcba1b6e70821e8f1e3a319fda0353e7069e47b67325bf30415b3d1de1ef1a0",
+    "packages/data/src/literature-reference.ts": "b929da6700000b9481807240cefce94f52f9407805bad8777cba071ce77f66e6",
+    "packages/data/src/catalogue.ts": "f1984506b9c7e45c37eebba72ebe30e7b9c7880d92898fd188a72cc3678ff5db",
+    "apps/headless/src/r1-science.ts": "9bdb87076bcbf655ad87a8247eeb79e9c63591f17edf61df3796c4d42f6b7f40",
+    "apps/headless/src/r1-native.ts": "a809083412ac1f994e26a9a17390c0996a2793a35959841c73c29edcaefb9683",
+    "apps/headless/src/r1-bootstrap.ts": "9db0286dbb828da4e2bec24e15bd8b5724c4fb29ab03411110ecacffc13dda39",
+    "tests/literature-reference/cases.mjs": "44e3174fe4e0d4c87d0e46cb1e0ea3a37b0e4885f146452b7825848dcbd8b704",
+    "tests/literature-reference/study.ts": "0e0d428d0246a24fc0d890b09ed25b804b88791d4cf886f3798eedff560c3984",
+    "literature-reference-fixture/vite.config.mjs": "9c15c6bbb326361f58dd8e5070a8d93deb2e52a4fb750a53ae06565415bb361f",
+    "scripts/check-literature-reference.mjs": "938d489baa14b4788261f7cea0f4e6fdc0437917888b5dd9a9d1fdcbb528c6ea",
+    ".github/workflows/literature-reference.yml": "144cc7eae85127a88c8f3df15dc47814b2095f4566467651112010027274abf0",
+    "docs/literature-reference.md": "737c9220a1634e3f86653722bbc8612aa3127ae724a056022596c3afc2eb2e8c",
+    "packages/data/published-packs.json": "785c4391bb6b4a6137624f46e4c767c827a227c546656b3e5efed35b77145d68",
+    "apps/web/public/data-packs/index.json": "785c4391bb6b4a6137624f46e4c767c827a227c546656b3e5efed35b77145d68",
+    "packages/contracts/registry.json": "a220b1c8dbedf186a3a79b923a5ae672221b3aa9788eee27c431973f293b2a9f",
+    "packages/contracts/generated/manifest.json": "d442133b349acea921522ac3ec678268909762d9d431d4f93ebfe6e031a652b2"
+  },
+  "priorActiveRealPack": {
+    "basePath": "packs/real_v1-57ade924176f40260a33052c9ecfa5c84391d742c824f57cc134479280960693/",
+    "content": "real",
+    "id": "crystal:real:curated-v1",
+    "manifestPath": "manifest.json",
+    "manifestSHA256": "afa2952f91f8457e3df6f7c5427193473450a40803da03809116237327049259",
+    "version": "v1-57ade924176f40260a33052c9ecfa5c84391d742c824f57cc134479280960693"
+  },
+  "limitations": [
+    "A literature-specific recipe/phase reference comparison. No experimentally reproduced manufacturing route, quantified yield, chemical purity, capacity or price is claimed.",
+    "Reported chamber gas pressure and applied uniaxial pressure remain distinct; dwell, specimen mass and raw density are not converted into elapsed time, charge, yield or complete property applicability.",
+    "Reference target/scenario templates issue no executable producer. Partial/missing-data outcomes and empty cost evaluations do not mean zero cost or universal impossibility.",
+    "The new immutable pack is a proposal. Both checked-in active pointers and every existing published file remain unchanged until separate parent adoption.",
+    "Default synthetic input data/hash remain unchanged. Only explicit study setInputs adds unpriced literature scenarios with declared currency/date assumptions.",
+    "Source bytes were acquired and pinned in the separate approved hosted workflow. No raw PDF, compiled program, source map, scientific/project/browser-download body or arbitrary exception text is uploaded here.",
+    "Hosted real UI and browser Worker checks are separate from public deployed-origin and resized-browser acceptance. Physical-device checks are not required under the operator-selected scope; no physical-device behavior is claimed."
+  ],
+  "review": [
+    "All 14 exact inert JSON files passed authenticated API archive/hash/path/size/UTF8/duplicate/nonfinite/no-code checks before adoption.",
+    "All old pack files and six original real shards remain unchanged. Synthetic pack and default study inputs remain unchanged.",
+    "Two source-owned specimen references retain known nominal recipes and raw densities, but no executable real producer, route, evaluation, chemical assay, yield, capacity or cost was invented.",
+    "Historical project dependencies require exact pins or an explicit dependency-unavailable result; no project run was migrated or relabeled."
+  ]
+}

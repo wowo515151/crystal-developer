@@ -1,0 +1,216 @@
+{
+  "schema": 1,
+  "state": "verified-software-foundation-only",
+  "observedAt": "2026-12-01T11:30:48.427436+00:00",
+  "receipt": {
+    "runId": 46634759632,
+    "sourceCommit": "1127fe49c3ab47aac4b80c4b3ab3d5837805ae6e",
+    "workflow": "spectral-contracts.yml",
+    "conclusion": "success",
+    "artifactId": 15481277768,
+    "archiveSHA256": "7757f6a1f878f5c848f6d3b310fdd381dd562478a0f026321246d5a9c4710c93",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": [],
+        "checks": [
+          {
+            "name": "primary exact SI definitions and independent decimal photon energy references agree",
+            "state": "passed"
+          },
+          {
+            "name": "vacuum reciprocal axis conversion roundtrips and numeric profile endpoints remain valid",
+            "state": "passed"
+          },
+          {
+            "name": "density conversion applies the absolute per nanometre to per electronvolt Jacobian",
+            "state": "passed"
+          },
+          {
+            "name": "photon and irradiance densities conserve pointwise photon energy in either axis",
+            "state": "passed"
+          },
+          {
+            "name": "inverse energy density Jacobian has exact declared units rather than reused wavelength units",
+            "state": "passed"
+          },
+          {
+            "name": "absorption inverse centimetres normalize and spectral axis change never applies a density Jacobian",
+            "state": "passed"
+          },
+          {
+            "name": "external EQE fraction stays dimensionless and never becomes absorption or illumination",
+            "state": "passed"
+          },
+          {
+            "name": "ascending normalization retains original indices for descending and mixed sources",
+            "state": "passed"
+          },
+          {
+            "name": "display sample view sorts queries and preserves nonlinear transformed interpolation basis",
+            "state": "passed"
+          },
+          {
+            "name": "no interpolation policy still recognizes exact transformed original knots",
+            "state": "passed"
+          },
+          {
+            "name": "constant wavelength irradiance integral equals independent four hundred with axis invariant area",
+            "state": "passed"
+          },
+          {
+            "name": "constant irradiance wavelength photon count matches an independent polynomial antiderivative",
+            "state": "passed"
+          },
+          {
+            "name": "constant wavelength photon flux power matches an independent logarithmic antiderivative",
+            "state": "passed"
+          },
+          {
+            "name": "linear wavelength densities use analytic first and reciprocal moments",
+            "state": "passed"
+          },
+          {
+            "name": "energy domain irradiance and photon flux integrals include elementary charge conversion",
+            "state": "passed"
+          },
+          {
+            "name": "linear energy irradiance yields constant photon density with correct total",
+            "state": "passed"
+          },
+          {
+            "name": "clipped transformed windows preserve original linear interpolation rather than converted trapezoids",
+            "state": "passed"
+          },
+          {
+            "name": "converted display knots cannot silently redefine the source spectrum area",
+            "state": "passed"
+          },
+          {
+            "name": "tiny binary64 intervals retain nonzero reciprocal integrals without cancellation",
+            "state": "passed"
+          },
+          {
+            "name": "extreme supported axis ratio retains logarithmic energy conversion",
+            "state": "passed"
+          },
+          {
+            "name": "absorption and EQE cannot be integrated as illumination or device efficiency",
+            "state": "passed"
+          },
+          {
+            "name": "full requested coverage abstains while explicit intersection reports only the covered band",
+            "state": "passed"
+          },
+          {
+            "name": "explicit interpolation gaps remain missing and axis span coverage is never called a power fraction",
+            "state": "passed"
+          },
+          {
+            "name": "missing ordinate samples create explicit unsupported bands without interpolation across them",
+            "state": "passed"
+          },
+          {
+            "name": "no overlap and unavailable interpolation abstain instead of returning favorable zero",
+            "state": "passed"
+          },
+          {
+            "name": "a declared zero ordinate is distinct from unknown samples and missing coverage",
+            "state": "passed"
+          },
+          {
+            "name": "unknown orientation temperature collection and sub gap policies cause explicit abstention",
+            "state": "passed"
+          },
+          {
+            "name": "context omissions unsupported gain and vague orientation strings are rejected",
+            "state": "passed"
+          },
+          {
+            "name": "unsupported units air wavelength and unknown axis do not receive implicit conversion",
+            "state": "passed"
+          },
+          {
+            "name": "nonpositive nonfinite and out of profile axes are rejected",
+            "state": "passed"
+          },
+          {
+            "name": "negative nonfinite overflowing and positive subnormal values are rejected rather than clipped",
+            "state": "passed"
+          },
+          {
+            "name": "duplicate source and query coordinates are rejected after deterministic ordering",
+            "state": "passed"
+          },
+          {
+            "name": "unvalidated clones and display views never become an implicit native interpolation authority",
+            "state": "passed"
+          },
+          {
+            "name": "source snapshots are deeply immutable and caller edits cannot change calculation results",
+            "state": "passed"
+          },
+          {
+            "name": "executable shaped fields accessors and malformed Unicode are inertly rejected",
+            "state": "passed"
+          },
+          {
+            "name": "sample query byte and interpolation limits are finite and enforced before calculations",
+            "state": "passed"
+          },
+          {
+            "name": "maximum sample profile remains bounded and preserves all original identities",
+            "state": "passed"
+          },
+          {
+            "name": "tiny positive profile densities remain positive through photon energy and Jacobian conversions",
+            "state": "passed"
+          },
+          {
+            "name": "invalid integration policies degenerate windows and out of support samples cannot extrapolate",
+            "state": "passed"
+          },
+          {
+            "name": "reciprocal rounding never expands support to an adjacent outside energy coordinate",
+            "state": "passed"
+          }
+        ]
+      }
+    }
+  },
+  "caseCount": 40,
+  "sourceHashes": {
+    "packages/spectra/src/constants.ts": "f578bae2a62985c67efd1c16158c8ae1611e763cef9bc94735764c7fd97ba1bd",
+    "packages/spectra/src/series.ts": "a1d971364cd31da5fe61dbca19ed8ce1510adca8052944698996954a7934cc84",
+    "packages/spectra/src/integrate.ts": "729f9c582de8b31fc8b70a63a8485f9b27387b0f8ed5570fc12cf04e112d76c8",
+    "tests/spectra/fixtures.ts": "1237a704a76ab5f24855f9196b073a9e8477a82149000b19216e9c8599d8389d",
+    "tests/spectra/conversions.test.ts": "d375d7215519a786e8b078074fb501e1bcf3726c0e43dbc99d171acbacf86e33",
+    "tests/spectra/integration.test.ts": "21a8f7407be64c58c9fa4e5ab0499eef3151285a338e041c5ac4b8e7f2f9ea81",
+    "tests/spectra/boundaries.test.ts": "7e204528a181bd898f4ee348b5015dc4eb30b048bc98195b77d4d94c98aadb16",
+    "tests/spectra/oracles.py": "5d867d1bedde88bac39eafcc29b0fd9faf3631f51dcf93fcf020ef9803f4ae7f",
+    "tests/spectra/oracles.json": "fbc2724d88b9606b22cef108a425a143ea65421581df3adc25eec3a23f20213e",
+    "scripts/check-spectral-contracts.mjs": "14ac39d944519a3193f36c4562e8ef50db8a716dbe10bab65f43865ba842a85e",
+    "docs/spectral-contracts.md": "e733e48deaf9003bda12004a63f2747ae7f4f62c385b74d0b49b90e5e8074634",
+    ".github/workflows/spectral-contracts.yml": "598cd0548e69bc8a636b473c4917a23de2d99719518226f3f39b4bc05a61b756"
+  },
+  "priorFailures": [
+    {
+      "runId": 46633054968,
+      "state": "failed",
+      "scope": "Three strict TypeScript fixture cast diagnostics; runtime cases did not execute."
+    },
+    {
+      "runId": 46633721594,
+      "state": "failed",
+      "scope": "One remaining strict TypeScript fixture cast diagnostic; runtime cases did not execute."
+    }
+  ],
+  "limitations": [
+    "Synthetic analytic fixtures and independent Decimal antiderivatives verify software arithmetic, not a measured device benchmark.",
+    "No physical uncertainty bound, real spectrum admission, SLME or detector availability is established.",
+    "CD-055/CD-056 prerequisites, production R2 integration and final campaigns remain pending."
+  ]
+}

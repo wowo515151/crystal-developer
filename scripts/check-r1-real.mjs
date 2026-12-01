@@ -13,17 +13,18 @@ const files = ['tests/r1-real/study.ts', 'tests/r1-real/negative-study.ts', 'tes
   'scripts/check-r1-real.mjs', '.github/workflows/r1-real.yml', 'docs/r1-real.md',
   'apps/headless/src/r1-native.ts', 'apps/headless/src/r1-science.ts', 'apps/headless/src/r1-bootstrap.ts',
   'apps/headless/src/workbench-session.ts', 'apps/headless/src/result-export.ts', 'packages/data/src/catalogue.ts',
-  'packages/data/src/query.ts', 'packages/data/published-packs.json', 'packages/core/src/properties.ts', 'packages/core/src/structures.ts',
+  'packages/data/src/query.ts', 'packages/data/src/literature-reference.ts', 'literature-pipeline/facts.json', 'literature-pipeline/adopted-pin.json',
+  'packages/data/published-packs.json', 'packages/core/src/properties.ts', 'packages/core/src/structures.ts',
   'packages/core/src/material-flow.ts', 'packages/planner/src/index.ts', 'packages/planner/src/search.ts', 'packages/economics/src/evaluate.ts'];
 const report = { schema: 1, task: 'CD-053-real-workflow-subset', state: 'running',
   sourceRepository: process.env.GITHUB_REPOSITORY, sourceCommit: process.env.GITHUB_SHA, sourceRef: process.env.GITHUB_REF,
   workflowRunId: process.env.GITHUB_RUN_ID, workflowRunAttempt: process.env.GITHUB_RUN_ATTEMPT, checks: [], cleanupFailures: [],
-  limitations: ['This is a real source-inspection and negative/partial workflow subset. It does not establish a positive real manufacturing route, experimental phase match, real price or novel prediction.',
-    'The real pack has source-computed structures and band gaps, with unresolved external phase match and uncalibrated uncertainty; strict reviewed-source eligibility is not inferred from schema validation.',
-    'Real source recipes remain composition-only/quarantined. No native executable real specimen/history/ProductSpec binding is manufactured.',
+  limitations: ['This is a real source-inspection and negative/partial workflow subset. It does not establish a positive real manufacturing route, independently reproduced experimental phase identification, real price or novel prediction.',
+    'The preserved JARVIS subset has source-computed structures and band gaps, unresolved external phase match and uncalibrated uncertainty; strict reviewed-source eligibility is not inferred from schema validation.',
+    'Six mined recipes remain composition-only/quarantined. Added literature specimens and desired-target templates are separately reported and do not create executable producers.',
     'A native-only desired target and unknown-cost scenario test absence of supply. They are explicit negative fixtures, never added to the public catalogue or used to issue guest handles.',
     'The application bootstrap retains its existing synthetic input baseline. Guest studies open only the real catalogue; no synthetic scenario or prices are admitted into their native run.',
-    'Hosted Chromium, actual UI/controller/compiler/QuickJS Worker and approved pinned dependencies only. Physical-device and public deployed-origin acceptance remain separate.',
+    'Hosted Chromium, actual UI/controller/compiler/QuickJS Worker and approved pinned dependencies only. Resized-browser and public deployed-origin acceptance remain separate; physical-device checks are not required under the operator-selected scope.',
     'All guest source, compiled code, scientific/project/download bodies and arbitrary failure strings remain inside the hosted process. Only safe outcomes, counts, hashes and source identities are retained.'] };
 const save = () => { mkdirSync('r1-real-evidence', { recursive: true }); const text = JSON.stringify(report, null, 2) + '\n'; assert.ok(Buffer.byteLength(text) <= 2 * 1024 * 1024); writeFileSync('r1-real-evidence/report.json', text); };
 const pass = (name, observation = {}) => { report.checks.push({ name, state: 'passed', observation }); save(); };
@@ -57,7 +58,8 @@ try {
   const { default: Fraction } = await import('fraction.js'), { default: Decimal } = await import('decimal.js');
   const { auditRealPack } = await import('../tests/r1-real/audit.mjs');
   const expected = await auditRealPack({ validators, Fraction, Decimal }, pass);
-  report.realPack = { id: expected.published.id, version: expected.published.version, manifestSHA256: expected.published.manifestSHA256, counts: expected.counts, records: expected.total };
+  report.realPack = { id: expected.published.id, version: expected.published.version, manifestSHA256: expected.published.manifestSHA256, counts: expected.counts, records: expected.total,
+    originalCounts: expected.originalCounts, literatureCounts: expected.literatureCounts, literatureReferences: expected.literatureReferences.length };
   save(); phase = 'actual-browser';
   await withHostedBrowser({ configFile: 'real-workflow-fixture/vite.config.mjs', dist: '.real-workflow-dist', port: 4198,
     report, save, metadataOnlyErrors: true }, async ({ context, url }) => {
@@ -113,13 +115,18 @@ try {
       }
       const scope = artifact(bundle, 'real-source-scope').value;
       assert.equal(scope.structureMatches, 0); assert.equal(scope.structureUnknown, expected.structures.length); assert.equal(scope.propertySelected, 0);
+      assert.equal(scope.phaseUnknown, expected.phases.length); assert.equal(scope.phaseMatches, expected.literatureCounts.phases);
       assert.equal(scope.propertyUnknown, expected.properties.length); assert.equal(scope.materialCoverage.status, 'complete');
       assert.equal(scope.description.manifest.id, expected.published.id); assert.equal(scope.description.manifest.version, expected.published.version);
       assert.equal(scope.description.coverage.manifestSHA256, expected.published.manifestSHA256); assert.equal(scope.description.coverage.content, 'real');
+      assert.equal(scope.description.coverage.records, expected.total);
+      assert.equal(scope.description.literatureReferences?.length ?? 0, expected.literatureReferences.length);
       const structureArtifacts = bundle.artifacts.filter(row => row.summary.kind === 'structure'); assert.equal(structureArtifacts.length, 1);
       assert.equal(canonical(structureArtifacts[0].value), canonical(expected.structures.find(row => row.id === structureArtifacts[0].value.id)));
       assert.ok(bundle.artifacts.some(row => row.summary.kind === 'view'));
-      pass('actual-sdk-worker-real-structure-phase-property-lineage-and-export', { structures: structureRows.length, phases: phaseRows.length, properties: properties.length, sourceHash: observed.sourceHash, inputHash: observed.inputHash, exportSHA256: observed.sha256, exportBytes: observed.bytes });
+      pass('actual-sdk-worker-real-structure-phase-property-lineage-and-export', { originalStructures: structureRows.length, originalUnknownPhases: phaseRows.length,
+        originalComputedProperties: properties.length, separateLiteraturePhaseMatches: scope.phaseMatches, fullPackRecords: expected.total,
+        sourceHash: observed.sourceHash, inputHash: observed.inputHash, exportSHA256: observed.sha256, exportBytes: observed.bytes });
       pass('strict-real-source-evidence-remains-unknown-with-original-computed-values', { selectedProperties: scope.propertySelected, retainedUnknownProperties: scope.propertyUnknown, propertyRecordsSHA256: sha(canonical(properties.map(row => row.record).sort((a, b) => a.id.localeCompare(b.id)))), completeNamedSnapshot: true });
       const negative = await run('tests/r1-real/negative-study.ts'), outcomes = artifact(negative.bundle, 'real-negative-outcomes').value;
       assert.equal(outcomes.limitedMatches, 0); assert.equal(outcomes.limitedUnknown, 1); assert.equal(outcomes.limitedCoverage.status, 'partial');

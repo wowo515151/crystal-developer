@@ -1,0 +1,457 @@
+{
+  "schema": 1,
+  "state": "verified-public-r1-origin-and-documentation",
+  "observedAt": "2026-12-01T11:21:02.559813+00:00",
+  "deploymentId": 8193228874,
+  "pagesURL": "https://wowo515151.github.io/crystal-developer/",
+  "receipt": {
+    "runId": 46634746601,
+    "sourceCommit": "1127fe49c3ab47aac4b80c4b3ab3d5837805ae6e",
+    "workflow": "published-verification.yml",
+    "conclusion": "success",
+    "artifactId": 15481595817,
+    "archiveSHA256": "a90082d148b55d6d11777963abde9eed288ba8afe19f4a35c4fa5d285a6c306b",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "published-target-evidence/report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": null,
+        "checks": null
+      },
+      "deployed-evidence/report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": null,
+        "checks": [
+          "every published inventory entry fetched and SHA-verified at actual origin",
+          "actual Worker/JS/WASM paths and MIME types",
+          "actual-origin rich/plain/headless tutorial, WebGL, Stop and fresh recovery",
+          "actual help navigation",
+          "observed restrictive meta CSP with actual Worker/WASM execution",
+          "guest lacks host network/DOM/Worker/process globals"
+        ]
+      },
+      "r1-deployed-evidence/report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": null,
+        "checks": [
+          {
+            "name": "trusted-publication-native-r1-enabled",
+            "state": "passed"
+          },
+          {
+            "name": "published-help-sdk-schemas-packs-and-literal-example",
+            "state": "passed",
+            "documents": 7,
+            "methods": 68,
+            "schemas": 127,
+            "packs": 2,
+            "exampleSHA256": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1"
+          },
+          {
+            "name": "actual-default-visual-and-minimal-public-facades",
+            "state": "passed"
+          },
+          {
+            "name": "literal-published-reference-full-scientific-equivalence",
+            "state": "passed"
+          },
+          {
+            "name": "headless-durable-view-data-not-requested",
+            "state": "passed"
+          },
+          {
+            "name": "immutable-source-input-manifest-and-pack-binding",
+            "state": "passed"
+          },
+          {
+            "name": "visible-result-project-export-exact-text-inert-import",
+            "state": "passed",
+            "transferSHA256": "31bc92301f0dd156842929740cb1089a4ec033b5a2ea26a5a71b3a06f8ca1110",
+            "bytes": 56659,
+            "revisions": 3,
+            "runs": 1
+          },
+          {
+            "name": "visible-scientific-import-remains-quarantined-and-inert",
+            "state": "passed",
+            "sourceSHA256": "ab108c4bb226dd606e04a0d946d769bb20d443f2cceb03685f8d4ae27a3fe782",
+            "records": 1
+          },
+          {
+            "name": "public-stop-idempotent-cancel-and-full-scientific-recovery",
+            "state": "passed"
+          },
+          {
+            "name": "loaded-public-js-and-worker-hashes-prove-minimal-module-inventory",
+            "state": "passed"
+          },
+          {
+            "name": "owned-session-workers-drain-and-facade-closes",
+            "state": "passed"
+          }
+        ]
+      }
+    }
+  },
+  "target": {
+    "runId": "46629248453",
+    "attempt": "1",
+    "sourceCommit": "3f852617004fd3724db831fff31c61123483a9ef",
+    "pagesArtifactId": "15478341647",
+    "evidenceArtifactId": 15478426519,
+    "evidenceArchiveSHA256": "bcf0c2304a53e7793841062fcb29849e564f0b8b416adb4b430d3f7f91e40aa8",
+    "pagesArtifactDigest": "sha256:23850ff300f041de21d51b67efb9d895c59520b52f9365db477380626b675e51",
+    "source": {
+      "repository": "wowo515151/crystal-developer",
+      "commit": "3f852617004fd3724db831fff31c61123483a9ef",
+      "ref": "refs/heads/main",
+      "workflowRunId": "46629248453",
+      "workflowRunAttempt": "1",
+      "workflow": "Tested R0 or R1 static artifact",
+      "workflowRef": "wowo515151/crystal-developer/.github/workflows/r0-release.yml@refs/heads/main"
+    },
+    "releaseId": "r1-3f852617004f-46629248453-1",
+    "releaseSHA256": "4da62368dba19c8b5c7456dbfbd00c524a00a6a5568e9fb755fad4f5932e443b",
+    "inventorySHA256": "ea62762c6cfa9c363b3a2127751abac671ac0801d05c8e92ec78856c8fb7af29",
+    "lockSHA256": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779",
+    "r1Enabled": true,
+    "inventoryFiles": 419,
+    "archiveEntries": 16,
+    "python": "3.12.3"
+  },
+  "productionBinding": {
+    "releaseId": "r1-3f852617004f-46629248453-1",
+    "releaseSHA256": "4da62368dba19c8b5c7456dbfbd00c524a00a6a5568e9fb755fad4f5932e443b",
+    "inventorySHA256": "ea62762c6cfa9c363b3a2127751abac671ac0801d05c8e92ec78856c8fb7af29",
+    "moduleInventorySHA256": "496ab71750f7655f40c6b89686a99fa072009d774fab5075d50889cb2492a91c",
+    "builds": 1,
+    "r1Enabled": true,
+    "allowLoopbackTestOrigin": false
+  },
+  "checks": [
+    {
+      "name": "trusted-publication-native-r1-enabled",
+      "state": "passed"
+    },
+    {
+      "name": "published-help-sdk-schemas-packs-and-literal-example",
+      "state": "passed",
+      "documents": 7,
+      "methods": 68,
+      "schemas": 127,
+      "packs": 2,
+      "exampleSHA256": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1"
+    },
+    {
+      "name": "actual-default-visual-and-minimal-public-facades",
+      "state": "passed"
+    },
+    {
+      "name": "literal-published-reference-full-scientific-equivalence",
+      "state": "passed"
+    },
+    {
+      "name": "headless-durable-view-data-not-requested",
+      "state": "passed"
+    },
+    {
+      "name": "immutable-source-input-manifest-and-pack-binding",
+      "state": "passed"
+    },
+    {
+      "name": "visible-result-project-export-exact-text-inert-import",
+      "state": "passed",
+      "transferSHA256": "31bc92301f0dd156842929740cb1089a4ec033b5a2ea26a5a71b3a06f8ca1110",
+      "bytes": 56659,
+      "revisions": 3,
+      "runs": 1
+    },
+    {
+      "name": "visible-scientific-import-remains-quarantined-and-inert",
+      "state": "passed",
+      "sourceSHA256": "ab108c4bb226dd606e04a0d946d769bb20d443f2cceb03685f8d4ae27a3fe782",
+      "records": 1
+    },
+    {
+      "name": "public-stop-idempotent-cancel-and-full-scientific-recovery",
+      "state": "passed"
+    },
+    {
+      "name": "loaded-public-js-and-worker-hashes-prove-minimal-module-inventory",
+      "state": "passed"
+    },
+    {
+      "name": "owned-session-workers-drain-and-facade-closes",
+      "state": "passed"
+    }
+  ],
+  "equivalence": {
+    "sourceHash": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1",
+    "inputHash": "14697ac13c302a977cbe6d42d7873b0c5aee23e0f5792a290ade53fa5eac52b1",
+    "sourceRevision": 4,
+    "inputRevision": 2,
+    "scientificDataSHA256": "4aa3a7f4ec0c926c6ab685c0fc81329ba6ce795aeb5d7b154be3cbac912a5352",
+    "rows": 2,
+    "summarySHA256": "04c72bac99e112a1640099df330852a93aea81b3d1ac5678ae1481aa2a1714fa",
+    "headlessViewCount": 4,
+    "viewScientificDataSHA256": "bf66ca6dbce76b085f584fc748aeeb701611aefdd14801b745f895729092073c"
+  },
+  "routeInputBindings": [
+    {
+      "mode": "visual",
+      "actualInputHash": "c12b104e7dcbf7529bc833b3db8aa6ce0ee4d1a28811b225d1ef74a9ddaa5b01",
+      "normalizedPreimageSHA256": "3e1581eb297801e7f0717436b7b59684447e4b3290f6627dea55ee06aa6651b1",
+      "studyId": "synthetic:reference:pellet-a",
+      "materialSearch": {
+        "matches": 2,
+        "unknown": 7,
+        "scope": "saved-native-query-references",
+        "catalogueManifestSHA256": "64dc0a10df82b2471a6eb12a56d08e7b1e8dca402094294ae7ed312d5dc1d1ec"
+      }
+    },
+    {
+      "mode": "headless",
+      "actualInputHash": "87803fd25391b10adaa585fa4be94eec0dd9ab052a069aadc03b5b7fe1aeca2e",
+      "normalizedPreimageSHA256": "3e1581eb297801e7f0717436b7b59684447e4b3290f6627dea55ee06aa6651b1",
+      "studyId": "synthetic:reference:pellet-a",
+      "materialSearch": {
+        "matches": 2,
+        "unknown": 7,
+        "scope": "saved-native-query-references",
+        "catalogueManifestSHA256": "64dc0a10df82b2471a6eb12a56d08e7b1e8dca402094294ae7ed312d5dc1d1ec"
+      }
+    }
+  ],
+  "manifestBinding": {
+    "scientificManifestSHA256": "c90ef17b2c1a25ab5e8d9e8da51ecfe126657511617a38c28b5b0d220ae97c7d",
+    "emittedHash": "96c0639bff99f32c0ccc11340db43ad435c7debe874d44099bd170c8daf582d0",
+    "packs": [
+      {
+        "id": "crystal:real:curated-v1",
+        "version": "v1-57ade924176f40260a33052c9ecfa5c84391d742c824f57cc134479280960693",
+        "manifestSHA256": "afa2952f91f8457e3df6f7c5427193473450a40803da03809116237327049259"
+      },
+      {
+        "id": "crystal:synthetic:curated-v1",
+        "version": "v1-1220224a2421b2b5497d5d02812d8cdd4f235893a213514749d78d51ecff180b",
+        "manifestSHA256": "64dc0a10df82b2471a6eb12a56d08e7b1e8dca402094294ae7ed312d5dc1d1ec"
+      }
+    ],
+    "scenarios": [
+      {
+        "inputHash": "2fa197ca6f804d32d11306fef62e705cd737b42724dd8e6471947cedae12c7e0",
+        "normalizedHash": "2fa197ca6f804d32d11306fef62e705cd737b42724dd8e6471947cedae12c7e0"
+      }
+    ]
+  },
+  "headlessLoaded": {
+    "chunks": 12,
+    "modules": 145,
+    "packages": [
+      "@jitl/quickjs-ffi-types",
+      "@jitl/quickjs-wasmfile-release-sync",
+      "@jridgewell/resolve-uri",
+      "@jridgewell/sourcemap-codec",
+      "@jridgewell/trace-mapping",
+      "@typescript/vfs",
+      "decimal.js",
+      "dexie",
+      "fraction.js",
+      "quickjs-emscripten-core",
+      "typescript"
+    ],
+    "workers": 2,
+    "files": [
+      {
+        "path": "assets/console-json-C-0RXHP1.js",
+        "sha256": "8cca69667bffd1b817bd78c94c0d13f2fe7dc50813ac534cfa3d8e6f8f373ebb"
+      },
+      {
+        "path": "assets/ui-profile-h18_mT79.js",
+        "sha256": "6bde907d39187e50640ccd8c5b93fc4c1c3449050ce015b3e7aa619489f8acee"
+      },
+      {
+        "path": "assets/headless-C_0SFTxI.js",
+        "sha256": "030c59a90720add68aa50cf31fc62a74a6685151017eff77fdf992733ac38e10"
+      },
+      {
+        "path": "assets/rolldown-runtime-BLXQ4ufn.js",
+        "sha256": "a48dc314a578fa826f7bf2a99d74dd7a1459021e1a723eaf44bf290ec0e676d6"
+      },
+      {
+        "path": "assets/workbench-session-DaowzJCK.js",
+        "sha256": "537c743279e9df42017d88f3a42edf90797eeed5c3a14b3c14ea8f134f4335bf"
+      },
+      {
+        "path": "assets/automation-DmDFU2gA.js",
+        "sha256": "e8b2c106b92f775a205e2c61bf69f75524bda0eb4c2ee30905f5168d431d97b0"
+      },
+      {
+        "path": "assets/structures-D3murH4r.js",
+        "sha256": "f6225f79d285bc5c55f9d9f225fd2a26f2a8ab28c45bf75671071d8dcf208baf"
+      },
+      {
+        "path": "assets/catalogue-CAST7WOh.js",
+        "sha256": "4abdfdfa2aaea10281d1b4fa2ad686b4bc970bc17fef2cfa6373db17bc3b6225"
+      },
+      {
+        "path": "assets/r1-workbench-Cj-SBT7W.js",
+        "sha256": "172072a309f6a19c2d947a4b313ca98fff602dcb4015dca67ce35bb289072e5b"
+      },
+      {
+        "path": "assets/standalone-adapter-T-GV1vEQ.js",
+        "sha256": "1d18ee81e0423f93532b0ea7e4a9fcbe67f9525d2d729c1d12d5367e0fe7b8d5"
+      },
+      {
+        "path": "assets/standalone.worker-0SB_l8tS.js",
+        "sha256": "4ad7f8c65a73066db4c6e6bcd6c433780f0b3c37c8c634548660c8934d9b72b5"
+      },
+      {
+        "path": "assets/r1-runtime.worker-CL_ZLg51.js",
+        "sha256": "3eb54ee2c4e54c46c8bda589fa5ee56bf1012fe49e587a2282e8c3e85a815f48"
+      }
+    ]
+  },
+  "visualLoaded": {
+    "chunks": 18,
+    "modules": 215,
+    "packages": [
+      "@jitl/quickjs-ffi-types",
+      "@jitl/quickjs-wasmfile-release-sync",
+      "@jridgewell/resolve-uri",
+      "@jridgewell/sourcemap-codec",
+      "@jridgewell/trace-mapping",
+      "@tanstack/react-store",
+      "@tanstack/react-table",
+      "@tanstack/store",
+      "@tanstack/table-core",
+      "@typescript/vfs",
+      "decimal.js",
+      "dexie",
+      "fraction.js",
+      "quickjs-emscripten-core",
+      "react",
+      "react-dom",
+      "scheduler",
+      "typescript",
+      "use-sync-external-store"
+    ],
+    "workers": 2,
+    "files": [
+      {
+        "path": "assets/rolldown-runtime-BLXQ4ufn.js",
+        "sha256": "a48dc314a578fa826f7bf2a99d74dd7a1459021e1a723eaf44bf290ec0e676d6"
+      },
+      {
+        "path": "assets/ui-profile-h18_mT79.js",
+        "sha256": "6bde907d39187e50640ccd8c5b93fc4c1c3449050ce015b3e7aa619489f8acee"
+      },
+      {
+        "path": "assets/workbench-Bt0aXbKy.js",
+        "sha256": "cc8c33b380f1a4898e99280e2c21c91fa9106aedd73347d95ec8bb557241574c"
+      },
+      {
+        "path": "assets/workbench-session-DaowzJCK.js",
+        "sha256": "537c743279e9df42017d88f3a42edf90797eeed5c3a14b3c14ea8f134f4335bf"
+      },
+      {
+        "path": "assets/automation-DmDFU2gA.js",
+        "sha256": "e8b2c106b92f775a205e2c61bf69f75524bda0eb4c2ee30905f5168d431d97b0"
+      },
+      {
+        "path": "assets/structures-D3murH4r.js",
+        "sha256": "f6225f79d285bc5c55f9d9f225fd2a26f2a8ab28c45bf75671071d8dcf208baf"
+      },
+      {
+        "path": "assets/catalogue-CAST7WOh.js",
+        "sha256": "4abdfdfa2aaea10281d1b4fa2ad686b4bc970bc17fef2cfa6373db17bc3b6225"
+      },
+      {
+        "path": "assets/r1-workbench-Cj-SBT7W.js",
+        "sha256": "172072a309f6a19c2d947a4b313ca98fff602dcb4015dca67ce35bb289072e5b"
+      },
+      {
+        "path": "assets/result-exports-CYmBUlmN.js",
+        "sha256": "3e318a8f3c6c77d8dda79cb92314f1934ad1b3d7839f4528e9e4d3d0138af6f8"
+      },
+      {
+        "path": "assets/automation-console-DUvbdcT9.js",
+        "sha256": "7062572ab81861ffbe7474401b9a8e9c3e69acbc7c05000a78ec811384ac77e7"
+      },
+      {
+        "path": "assets/console-json-C-0RXHP1.js",
+        "sha256": "8cca69667bffd1b817bd78c94c0d13f2fe7dc50813ac534cfa3d8e6f8f373ebb"
+      },
+      {
+        "path": "assets/standalone-adapter-T-GV1vEQ.js",
+        "sha256": "1d18ee81e0423f93532b0ea7e4a9fcbe67f9525d2d729c1d12d5367e0fe7b8d5"
+      },
+      {
+        "path": "assets/scientific-imports-Z6Em9o-h.js",
+        "sha256": "4077728f477a8dc35b2713397cca326b38065f77e823ad623fa1efb42a8f19f3"
+      },
+      {
+        "path": "assets/standalone.worker-0SB_l8tS.js",
+        "sha256": "4ad7f8c65a73066db4c6e6bcd6c433780f0b3c37c8c634548660c8934d9b72b5"
+      },
+      {
+        "path": "assets/r1-imports-yhSdY3YS.js",
+        "sha256": "4abde6189c9ee4a7818946eff519be7750a03092cc51b77d284556dd3a9e0d1a"
+      },
+      {
+        "path": "assets/r1-runtime.worker-CL_ZLg51.js",
+        "sha256": "3eb54ee2c4e54c46c8bda589fa5ee56bf1012fe49e587a2282e8c3e85a815f48"
+      },
+      {
+        "path": "assets/scientific-views-C8wvGPx7.js",
+        "sha256": "cbb54447a124380731d581d1741686475516ce9744bdf8bdf14d8c40f15f72ab"
+      },
+      {
+        "path": "assets/scientific-table-J_ngzRul.js",
+        "sha256": "86164df457638fc8380511f73fc9ffbf803f0b5ee7fe18ddfcaa7d294c92082b"
+      }
+    ]
+  },
+  "stop": {
+    "visual": {
+      "cancelled": true,
+      "recovery": "succeeded",
+      "acknowledgementMs": 225,
+      "scientificDataSHA256": "4aa3a7f4ec0c926c6ab685c0fc81329ba6ce795aeb5d7b154be3cbac912a5352"
+    },
+    "headless": {
+      "cancelled": true,
+      "recovery": "succeeded",
+      "acknowledgementMs": 216,
+      "scientificDataSHA256": "4aa3a7f4ec0c926c6ab685c0fc81329ba6ce795aeb5d7b154be3cbac912a5352"
+    }
+  },
+  "sourceHashes": {
+    "scripts/check-r1-deployed.mjs": "8effbb08f1d36b8b147e6f8be14dcaf387c7f10eef12f6ff653037346d15b5e0",
+    "scripts/r1-deployed-proof.mjs": "5c5766ac6a6b2918b8d1b45067b6a9eea54ab8894c01d87ab394ef894a1874aa",
+    "scripts/r1-deployed-proof.test.mjs": "8c2b27601937f68bc51238063ec3866f75a2e1664a7250822d71071ee4dd9279",
+    "tests/r1-deployed/quarantine-structure.json": "ab108c4bb226dd606e04a0d946d769bb20d443f2cceb03685f8d4ae27a3fe782",
+    "docs/r1-deployed.md": "969d5a56da1fbe0948fdba8b0b627c74df6aac37e9c32ff69de263019e099684",
+    "scripts/release-binding.mjs": "468cbf18fb37a42dec7cfd58a9f67f667906d9c0845465df157b8dba5e965017",
+    "scripts/publication-fetch.mjs": "383183f8c519daa979b3e1e211a92fea9a0b42061d0561aa51112a1a4ef6edc9",
+    "tests/contracts/r1-reference.ts": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1",
+    "tests/contracts/r1-reference.json": "0ec5793bb1c7c66eeec75ee6ad6792b9e0ac5bb43ac7cc5a720e478c564c7f60"
+  },
+  "originalFailure": {
+    "runId": 46629248453,
+    "phase": "saved-manifest (later isolated to view-scientific-routes)",
+    "explanation": "Raw route hashes include fresh issued request handles. The repaired verifier checks each complete exact preimage before comparing normalized preimages and all scientific payloads. Material-search unknowns remain 7; ranking unknowns remain a separate count."
+  },
+  "limitations": [
+    "This is public documentation, API, scientific parity, transfer, minimal-module and cleanup evidence for the exact original deployed artifact.",
+    "Publisher/readiness loading measurements used explicit R0 compatibility URLs. Full R1 scientific first-use measurement is a separate pending targeted gate.",
+    "The deployed real pack is still the original 143-record subset; the separately adopted 154-record literature pack has not been deployed.",
+    "No R2 trained model, full R1 closure or final campaign acceptance is claimed."
+  ]
+}

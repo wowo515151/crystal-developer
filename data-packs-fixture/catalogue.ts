@@ -4,6 +4,7 @@ import type { JsonValue, MaterialRow, Provenance } from '../packages/contracts/g
 import published from '../packages/data/published-packs.json';
 import { CatalogueRegistry, catalogueSnapshot, type CatalogueAlias, type CatalogueServices, type CatalogueValidators } from '../packages/data/src/catalogue.ts';
 import { searchMaterials } from '../packages/data/src/query.ts';
+import { assessPropertyApplicability } from '../packages/core/src/properties.ts';
 import { fetchPackResource, type PackCache, type PackPointer } from '../packages/data/src/pack.ts';
 import { IndexedDBPackCache } from '../packages/data/src/cache.ts';
 import { RationalArithmetic } from '../packages/core/src/rational.ts';
@@ -35,11 +36,13 @@ for (const pack of published.packs) {
 type FailureMode = 'none' | 'missing-properties' | 'corrupt-properties';
 type RequestRecord = { url: string; status: number; bytes: number; hash: string };
 const state = { requests: [] as RequestRecord[], phase: 'idle', closed: true };
-function services(cache?: PackCache, failure: FailureMode = 'none'): CatalogueServices {
+function services(cache?: PackCache, failure: FailureMode | 'corrupt-literature-properties' = 'none'): CatalogueServices {
   return { cache, hashText, sha256: hash, now: () => performance.now(), yieldControl: () => new Promise(resolve => setTimeout(resolve, 0)),
     createArithmetic: () => new RationalArithmetic(Fraction), createMoney: () => new FinancialArithmetic(Decimal),
     fetch: async (url, maxBytes, signal) => {
-      if (failure !== 'none' && /\/properties\//.test(new URL(url).pathname)) {
+      const propertyPath = new URL(url).pathname, literatureProperty = /\/properties\/literature_/.test(propertyPath);
+      const injectedProperty = /\/properties\//.test(propertyPath) && (failure === 'corrupt-literature-properties' ? literatureProperty : !literatureProperty);
+      if (failure !== 'none' && injectedProperty) {
         if (failure === 'missing-properties') return { status: 404, url, bytes: new Uint8Array() };
         return { status: 200, url, bytes: new TextEncoder().encode('[{"id":"injected:corrupt"}]') };
       }
@@ -78,7 +81,7 @@ export async function loadAndQuery(mode: 'cold' | 'warm' | 'after-clear' | 'quot
     const queryServices = { ...services(), validateProvenance: contracts.validateProvenance,
       validateMaterialRow: (value: unknown): value is MaterialRow => validators.validateMaterialRow(value) };
     const tutorial = await searchMaterials(synthetic, { properties: [{ id: 'zt', at: { temperatureK: 500 }, minimum: 0.5 }], evidencePolicy: 'tutorial-records', unknown: 'separate', limit: 100 }, queryServices);
-    const realQuery = await searchMaterials(real, { evidencePolicy: 'reviewed-source', unknown: 'separate', limit: 100 }, queryServices);
+    const realQuery = await searchMaterials(real, { subjectKinds: ['structure'], evidencePolicy: 'reviewed-source', unknown: 'separate', limit: 100 }, queryServices);
     const syntheticData = catalogueSnapshot(synthetic), realData = catalogueSnapshot(real);
     const result = { mode, actualOrigin: location.origin, registry: 'actual-CatalogueRegistry/PackLoader/generated/native-validators',
       publishedSourceCommit: published.sourceCommit, pointers, requests: [...state.requests],
@@ -96,12 +99,36 @@ export async function loadAndQuery(mode: 'cold' | 'warm' | 'after-clear' | 'quot
       ensure(result.real.structures === 28 && result.synthetic.specimens === 2 && result.synthetic.studies.length === 2, 'Published coverage differs from reviewed pack');
       ensure(result.synthetic.matches.length === 2 && result.synthetic.matches.every(row => row.subject.kind === 'specimen'), 'Actual 500K synthetic query failed');
       ensure(result.synthetic.unknown.every(row => row.subject.kind !== 'specimen'), 'Specimen data incorrectly transferred to phase/structure');
-      ensure(result.real.matches.length === 0 && result.real.unknown.length > 0, 'Unresolved real evidence must remain unknown');
+      ensure(result.real.matches.length === 0 && result.real.unknown.length === 28 && realQuery.coverage.query.stop === 'complete', 'Original unresolved structure evidence must remain unknown');
       ensure(result.real.recipes.length > 0 && result.real.recipes.every(record => record.planning === 'quarantined' && record.phaseMatch === 'unresolved'), 'Source recipes gained planning/phase authority');
+      const phaseIds = ['hp1', 'hp2'].map(label => 'literature:ma14247674:phase:' + label + '-spinel');
+      const specimenIds = ['hp1', 'hp2'].map(label => 'literature:ma14247674:specimen:' + label);
+      const literaturePhases = await searchMaterials(real, { phaseIds, subjectKinds: ['phase'], evidencePolicy: 'reviewed-source', unknown: 'separate', limit: 10 }, queryServices);
+      const literatureSpecimens = await searchMaterials(real, { phaseIds, subjectKinds: ['specimen'], evidencePolicy: 'reviewed-source', unknown: 'separate', limit: 10 }, queryServices);
+      ensure(literaturePhases.matches.length === 2 && literaturePhases.unknown.length === 0
+        && literaturePhases.matches.every(row => phaseIds.includes(row.id)), 'Source-owned literature phases not separately queried');
+      ensure(literatureSpecimens.matches.length === 2 && literatureSpecimens.unknown.length === 0
+        && literatureSpecimens.matches.every(row => specimenIds.includes(row.id)), 'Source-owned literature specimens not separately queried');
+      ensure(real.referenceStudies().length === 2 && real.studies().length === 0, 'Literature references gained executable producer authority');
+      const densityRecords = [...realData.tables.properties.values()].filter(record => record.propertyId === 'density');
+      ensure(densityRecords.length === 2, 'Literature density records missing');
+      for (const record of densityRecords) {
+        const applicability = assessPropertyApplicability(record, { subject: record.subject, propertyId: 'density', unit: record.unit, conditions: record.conditions }, contracts);
+        ensure(record.subject.kind === 'specimen' && specimenIds.includes(record.subject.id) && record.conditions.temperature === undefined && record.conditions.pressure === undefined
+          && record.uncertainty.kind === 'unknown' && applicability.status === 'unknown', 'Density context was silently promoted');
+      }
     } else {
       ensure(result.synthetic.description.coverage.state === 'partial' && result.real.description.coverage.state === 'partial', 'Missing/corrupt property shard must cause partial coverage');
       ensure(result.synthetic.matches.length === 0 && result.synthetic.unknown.length > 0, 'Missing/corrupt shard became empty-success or false matches');
-      ensure(syntheticData.tables.properties.size === 0 && realData.tables.properties.size === 0, 'Bad property shard was not rolled back');
+      const expectedDensityIds = ['hp1', 'hp2'].map(label => 'literature:ma14247674:density:' + label).sort();
+      const retainedIds = [...realData.tables.properties.keys()].sort();
+      ensure(syntheticData.tables.properties.size === 0 && retainedIds.length === 2 && retainedIds.every((id, index) => id === expectedDensityIds[index]), 'Bad original property shard was not rolled back independently');
+      if (failure === 'corrupt-properties') {
+        const literatureCorrupt = await registry(services(undefined, 'corrupt-literature-properties')).open('jarvis-curated@1');
+        const retained = catalogueSnapshot(literatureCorrupt);
+        ensure(retained.coverage.state === 'partial' && retained.tables.properties.size === 52
+          && [...retained.tables.properties.keys()].every(id => !id.startsWith('literature:')), 'Bad literature property shard affected intact original observations');
+      }
     }
     return result;
   } finally { cache.close(); state.closed = true; state.phase = 'idle'; }
