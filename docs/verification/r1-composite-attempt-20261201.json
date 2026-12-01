@@ -1,0 +1,575 @@
+{
+  "schema": 1,
+  "state": "failed-actual-three-engine-check; public-release-unchanged",
+  "observedAt": "2026-12-01T13:43:29.071366+00:00",
+  "targetPublisherRunId": 46640299857,
+  "attempts": [
+    {
+      "engine": "chromium",
+      "receipt": {
+        "runId": 46657199493,
+        "sourceCommit": "09a573052073d70db3ab4eef079961bb64d6fa5b",
+        "workflow": "r1-browser-origin.yml",
+        "conclusion": "failure",
+        "artifactId": 15491629611,
+        "archiveSHA256": "520edb34ec2b6a7f04b7e2ec14086312990acef987231b5ac89c4f3517c9363d",
+        "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+        "reports": {
+          "published-target-evidence/report.json": {
+            "state": "succeeded",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": null,
+            "checks": null
+          },
+          "r1-deployed-evidence/report.json": {
+            "state": "failed",
+            "fixtures": 0,
+            "failure": {
+              "phase": "first-viewer-crystal-owned-context",
+              "code": "R1_CRYSTAL_OWNED_CONTEXT_NOT_LIVE"
+            },
+            "typeDiagnostics": null,
+            "checks": [
+              {
+                "name": "trusted-publication-native-r1-enabled",
+                "state": "passed"
+              },
+              {
+                "name": "published-help-sdk-schemas-packs-and-literal-example",
+                "state": "passed",
+                "documents": 7,
+                "methods": 68,
+                "schemas": 127,
+                "packs": 2,
+                "exampleSHA256": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1"
+              },
+              {
+                "name": "actual-default-visual-and-minimal-public-facades",
+                "state": "passed"
+              },
+              {
+                "name": "literal-published-reference-full-scientific-equivalence",
+                "state": "passed"
+              },
+              {
+                "name": "headless-durable-view-data-not-requested",
+                "state": "passed"
+              },
+              {
+                "name": "immutable-source-input-manifest-and-pack-binding",
+                "state": "passed"
+              },
+              {
+                "name": "visible-result-project-export-exact-text-inert-import",
+                "state": "passed",
+                "transferSHA256": "c9e37f410b371bda45860f20a833234581f9fd36f62afb0b840475bcf5f5df82",
+                "bytes": 56659,
+                "revisions": 3,
+                "runs": 1
+              },
+              {
+                "name": "visible-scientific-import-remains-quarantined-and-inert",
+                "state": "passed",
+                "sourceSHA256": "ab108c4bb226dd606e04a0d946d769bb20d443f2cceb03685f8d4ae27a3fe782",
+                "records": 1
+              }
+            ]
+          }
+        },
+        "metadataOnlyArtifacts": [
+          {
+            "artifactId": 15493291343,
+            "name": "r1-browser-origin-webkit",
+            "digest": "sha256:12ce43090b5467e5bc4a5a87a840537678baf8876aed8855e5c0b5c63f696382",
+            "sizeBytes": 23508,
+            "acquisition": "metadata only; archive not downloaded"
+          },
+          {
+            "artifactId": 15492479878,
+            "name": "r1-browser-origin-firefox",
+            "digest": "sha256:1f4f8630690df470b8cb70aeab6cba6fd5f83c198a95624ea2f14023a714f733",
+            "sizeBytes": 15958,
+            "acquisition": "metadata only; archive not downloaded"
+          }
+        ]
+      },
+      "reportSHA256": "26c64cc5651ee9003dc7729ee04ce678d36bca4af836c64bb7f4b3057ac56955",
+      "browserVersion": "159.0.8154.6",
+      "phase": "first-viewer-crystal-owned-context",
+      "failure": {
+        "phase": "first-viewer-crystal-owned-context",
+        "code": "R1_CRYSTAL_OWNED_CONTEXT_NOT_LIVE"
+      },
+      "checks": [
+        {
+          "name": "trusted-publication-native-r1-enabled",
+          "state": "passed"
+        },
+        {
+          "name": "published-help-sdk-schemas-packs-and-literal-example",
+          "state": "passed",
+          "documents": 7,
+          "methods": 68,
+          "schemas": 127,
+          "packs": 2,
+          "exampleSHA256": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1"
+        },
+        {
+          "name": "actual-default-visual-and-minimal-public-facades",
+          "state": "passed"
+        },
+        {
+          "name": "literal-published-reference-full-scientific-equivalence",
+          "state": "passed"
+        },
+        {
+          "name": "headless-durable-view-data-not-requested",
+          "state": "passed"
+        },
+        {
+          "name": "immutable-source-input-manifest-and-pack-binding",
+          "state": "passed"
+        },
+        {
+          "name": "visible-result-project-export-exact-text-inert-import",
+          "state": "passed",
+          "transferSHA256": "c9e37f410b371bda45860f20a833234581f9fd36f62afb0b840475bcf5f5df82",
+          "bytes": 56659,
+          "revisions": 3,
+          "runs": 1
+        },
+        {
+          "name": "visible-scientific-import-remains-quarantined-and-inert",
+          "state": "passed",
+          "sourceSHA256": "ab108c4bb226dd606e04a0d946d769bb20d443f2cceb03685f8d4ae27a3fe782",
+          "records": 1
+        }
+      ],
+      "workerIdentityObservations": [
+        {
+          "page": "visual",
+          "stage": "event-url",
+          "scheme": "https",
+          "urlKind": "same-origin",
+          "sha256": "f556498a214c64cf1eeb1c6357bceab5649e602223706ce65d31152a4d72bc52"
+        },
+        {
+          "page": "visual",
+          "stage": "event-url",
+          "scheme": "https",
+          "urlKind": "same-origin",
+          "sha256": "8a1905723167210d8da1c3dc2283e5a40ea252c36ce727c52de6d256db16a7cc"
+        },
+        {
+          "page": "visual",
+          "stage": "event-url",
+          "scheme": "https",
+          "urlKind": "same-origin",
+          "sha256": "f556498a214c64cf1eeb1c6357bceab5649e602223706ce65d31152a4d72bc52"
+        },
+        {
+          "page": "headless",
+          "stage": "event-url",
+          "scheme": "https",
+          "urlKind": "same-origin",
+          "sha256": "f556498a214c64cf1eeb1c6357bceab5649e602223706ce65d31152a4d72bc52"
+        },
+        {
+          "page": "headless",
+          "stage": "event-url",
+          "scheme": "https",
+          "urlKind": "same-origin",
+          "sha256": "8a1905723167210d8da1c3dc2283e5a40ea252c36ce727c52de6d256db16a7cc"
+        },
+        {
+          "page": "visual",
+          "stage": "event-url",
+          "scheme": "https",
+          "urlKind": "same-origin",
+          "sha256": "8a1905723167210d8da1c3dc2283e5a40ea252c36ce727c52de6d256db16a7cc"
+        },
+        {
+          "page": "visual",
+          "stage": "event-url",
+          "scheme": "https",
+          "urlKind": "same-origin",
+          "sha256": "f556498a214c64cf1eeb1c6357bceab5649e602223706ce65d31152a4d72bc52"
+        }
+      ],
+      "cleanupFailures": [],
+      "sourceHashes": {
+        "scripts/check-r1-deployed.mjs": "1ac77d621963136f4b8e0cad3d3d8cfe8cabd10a34a8d0d939202324e26ba3eb",
+        "scripts/r1-deployed-proof.mjs": "4659248777199747b1a1b752ac73551bb8f75eddb60810e11eace71765ffa9e4",
+        "scripts/r1-deployed-proof.test.mjs": "20b3047c6edc9651cbee017df2a5c6026e2fe223cfeb36e3c483c2f3e25b555b",
+        "tests/r1-deployed/quarantine-structure.json": "ab108c4bb226dd606e04a0d946d769bb20d443f2cceb03685f8d4ae27a3fe782",
+        "docs/r1-deployed.md": "6b90fbe7380a6ec0e3b3f0ecb67a7d7c7c31f56c0b03f7ca9e4836b7536a0c32",
+        "scripts/r1-first-use.mjs": "76889a991615157f3d701227008b094aa9a1b6601c8d47f1b1fec9facfc8490f",
+        "scripts/r1-first-use.test.mjs": "8828f632a143830c63429f6135a9ff6c4e8dddfdb91a0a3570947cf03f6554f1",
+        "docs/r1-first-use.md": "e909bf4e3aec1ffe2e010a3f97a9037191ab0e12e202698e087bd3fdaffbc1fa",
+        "scripts/release-binding.mjs": "468cbf18fb37a42dec7cfd58a9f67f667906d9c0845465df157b8dba5e965017",
+        "scripts/publication-fetch.mjs": "383183f8c519daa979b3e1e211a92fea9a0b42061d0561aa51112a1a4ef6edc9",
+        "scripts/prepare-published-verification.mjs": "2b36f9f94df28b806311c307b7b3e24f4b54584cacf1370add53356e1a42040a",
+        "scripts/extract-publication-metadata.py": "70cce94da79d30b7bfc84146a3f08d221df1d0d22468f63909ddf2ee824d8caf",
+        ".github/workflows/r1-browser-origin.yml": "fb243fc9584b5acd3cd3735a516a3083223e4423aa63304e81dd9806553f4a65",
+        "docs/device-verification-scope.md": "c9fc586864996c00cea876f74319ce02797ecf6476dd79041fec8ca92ece7ac0",
+        "tests/contracts/r1-reference.ts": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1",
+        "tests/contracts/r1-reference.json": "0ec5793bb1c7c66eeec75ee6ad6792b9e0ac5bb43ac7cc5a720e478c564c7f60",
+        "tests/r1-deployed/viewer-tail.ts": "4a3d3e45cc19dbf0911e0c9eec426350281197107b70b0c04e8f6e19c73ba316"
+      }
+    },
+    {
+      "engine": "firefox",
+      "receipt": {
+        "runId": 46657199493,
+        "sourceCommit": "09a573052073d70db3ab4eef079961bb64d6fa5b",
+        "workflow": "r1-browser-origin.yml",
+        "conclusion": "failure",
+        "artifactId": 15492479878,
+        "archiveSHA256": "1f4f8630690df470b8cb70aeab6cba6fd5f83c198a95624ea2f14023a714f733",
+        "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+        "reports": {
+          "published-target-evidence/report.json": {
+            "state": "succeeded",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": null,
+            "checks": null
+          },
+          "r1-deployed-evidence/report.json": {
+            "state": "failed",
+            "fixtures": 0,
+            "failure": {
+              "phase": "exact-reference",
+              "code": "ERR_ASSERTION"
+            },
+            "typeDiagnostics": null,
+            "checks": [
+              {
+                "name": "trusted-publication-native-r1-enabled",
+                "state": "passed"
+              },
+              {
+                "name": "published-help-sdk-schemas-packs-and-literal-example",
+                "state": "passed",
+                "documents": 7,
+                "methods": 68,
+                "schemas": 127,
+                "packs": 2,
+                "exampleSHA256": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1"
+              },
+              {
+                "name": "actual-default-visual-and-minimal-public-facades",
+                "state": "passed"
+              }
+            ]
+          }
+        },
+        "metadataOnlyArtifacts": [
+          {
+            "artifactId": 15493291343,
+            "name": "r1-browser-origin-webkit",
+            "digest": "sha256:12ce43090b5467e5bc4a5a87a840537678baf8876aed8855e5c0b5c63f696382",
+            "sizeBytes": 23508,
+            "acquisition": "metadata only; archive not downloaded"
+          },
+          {
+            "artifactId": 15491629611,
+            "name": "r1-browser-origin-chromium",
+            "digest": "sha256:520edb34ec2b6a7f04b7e2ec14086312990acef987231b5ac89c4f3517c9363d",
+            "sizeBytes": 23531,
+            "acquisition": "metadata only; archive not downloaded"
+          }
+        ]
+      },
+      "reportSHA256": "ffcc194b8999345d74e840eb88ca2124088315084d6eac622fe0948673416a19",
+      "browserVersion": "159.0",
+      "phase": "exact-reference",
+      "failure": {
+        "phase": "exact-reference",
+        "code": "ERR_ASSERTION"
+      },
+      "checks": [
+        {
+          "name": "trusted-publication-native-r1-enabled",
+          "state": "passed"
+        },
+        {
+          "name": "published-help-sdk-schemas-packs-and-literal-example",
+          "state": "passed",
+          "documents": 7,
+          "methods": 68,
+          "schemas": 127,
+          "packs": 2,
+          "exampleSHA256": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1"
+        },
+        {
+          "name": "actual-default-visual-and-minimal-public-facades",
+          "state": "passed"
+        }
+      ],
+      "workerIdentityObservations": [
+        {
+          "page": "visual",
+          "stage": "event-url",
+          "scheme": "none",
+          "urlKind": "relative-or-invalid",
+          "sha256": "cde2b23db16697b0f0e88b4778273e6d92f071e79b9859a4c3f25d116263f095"
+        },
+        {
+          "page": "visual",
+          "stage": "event-url",
+          "scheme": "https",
+          "urlKind": "same-origin",
+          "sha256": "8a1905723167210d8da1c3dc2283e5a40ea252c36ce727c52de6d256db16a7cc"
+        },
+        {
+          "page": "visual",
+          "stage": "event-url",
+          "scheme": "none",
+          "urlKind": "relative-or-invalid",
+          "sha256": "cde2b23db16697b0f0e88b4778273e6d92f071e79b9859a4c3f25d116263f095"
+        }
+      ],
+      "cleanupFailures": [],
+      "sourceHashes": {
+        "scripts/check-r1-deployed.mjs": "1ac77d621963136f4b8e0cad3d3d8cfe8cabd10a34a8d0d939202324e26ba3eb",
+        "scripts/r1-deployed-proof.mjs": "4659248777199747b1a1b752ac73551bb8f75eddb60810e11eace71765ffa9e4",
+        "scripts/r1-deployed-proof.test.mjs": "20b3047c6edc9651cbee017df2a5c6026e2fe223cfeb36e3c483c2f3e25b555b",
+        "tests/r1-deployed/quarantine-structure.json": "ab108c4bb226dd606e04a0d946d769bb20d443f2cceb03685f8d4ae27a3fe782",
+        "docs/r1-deployed.md": "6b90fbe7380a6ec0e3b3f0ecb67a7d7c7c31f56c0b03f7ca9e4836b7536a0c32",
+        "scripts/r1-first-use.mjs": "76889a991615157f3d701227008b094aa9a1b6601c8d47f1b1fec9facfc8490f",
+        "scripts/r1-first-use.test.mjs": "8828f632a143830c63429f6135a9ff6c4e8dddfdb91a0a3570947cf03f6554f1",
+        "docs/r1-first-use.md": "e909bf4e3aec1ffe2e010a3f97a9037191ab0e12e202698e087bd3fdaffbc1fa",
+        "scripts/release-binding.mjs": "468cbf18fb37a42dec7cfd58a9f67f667906d9c0845465df157b8dba5e965017",
+        "scripts/publication-fetch.mjs": "383183f8c519daa979b3e1e211a92fea9a0b42061d0561aa51112a1a4ef6edc9",
+        "scripts/prepare-published-verification.mjs": "2b36f9f94df28b806311c307b7b3e24f4b54584cacf1370add53356e1a42040a",
+        "scripts/extract-publication-metadata.py": "70cce94da79d30b7bfc84146a3f08d221df1d0d22468f63909ddf2ee824d8caf",
+        ".github/workflows/r1-browser-origin.yml": "fb243fc9584b5acd3cd3735a516a3083223e4423aa63304e81dd9806553f4a65",
+        "docs/device-verification-scope.md": "c9fc586864996c00cea876f74319ce02797ecf6476dd79041fec8ca92ece7ac0",
+        "tests/contracts/r1-reference.ts": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1",
+        "tests/contracts/r1-reference.json": "0ec5793bb1c7c66eeec75ee6ad6792b9e0ac5bb43ac7cc5a720e478c564c7f60",
+        "tests/r1-deployed/viewer-tail.ts": "4a3d3e45cc19dbf0911e0c9eec426350281197107b70b0c04e8f6e19c73ba316"
+      }
+    },
+    {
+      "engine": "webkit",
+      "receipt": {
+        "runId": 46657199493,
+        "sourceCommit": "09a573052073d70db3ab4eef079961bb64d6fa5b",
+        "workflow": "r1-browser-origin.yml",
+        "conclusion": "failure",
+        "artifactId": 15493291343,
+        "archiveSHA256": "12ce43090b5467e5bc4a5a87a840537678baf8876aed8855e5c0b5c63f696382",
+        "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+        "reports": {
+          "published-target-evidence/report.json": {
+            "state": "succeeded",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": null,
+            "checks": null
+          },
+          "r1-deployed-evidence/report.json": {
+            "state": "failed",
+            "fixtures": 0,
+            "failure": {
+              "phase": "first-viewer-crystal-owned-context",
+              "code": "R1_CRYSTAL_OWNED_CONTEXT_NOT_LIVE"
+            },
+            "typeDiagnostics": null,
+            "checks": [
+              {
+                "name": "trusted-publication-native-r1-enabled",
+                "state": "passed"
+              },
+              {
+                "name": "published-help-sdk-schemas-packs-and-literal-example",
+                "state": "passed",
+                "documents": 7,
+                "methods": 68,
+                "schemas": 127,
+                "packs": 2,
+                "exampleSHA256": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1"
+              },
+              {
+                "name": "actual-default-visual-and-minimal-public-facades",
+                "state": "passed"
+              },
+              {
+                "name": "literal-published-reference-full-scientific-equivalence",
+                "state": "passed"
+              },
+              {
+                "name": "headless-durable-view-data-not-requested",
+                "state": "passed"
+              },
+              {
+                "name": "immutable-source-input-manifest-and-pack-binding",
+                "state": "passed"
+              },
+              {
+                "name": "visible-result-project-export-exact-text-inert-import",
+                "state": "passed",
+                "transferSHA256": "14e9dc18f8618b22c23eac92524067532d259aee3a11cb56066430b93b89a127",
+                "bytes": 56659,
+                "revisions": 3,
+                "runs": 1
+              },
+              {
+                "name": "visible-scientific-import-remains-quarantined-and-inert",
+                "state": "passed",
+                "sourceSHA256": "ab108c4bb226dd606e04a0d946d769bb20d443f2cceb03685f8d4ae27a3fe782",
+                "records": 1
+              }
+            ]
+          }
+        },
+        "metadataOnlyArtifacts": [
+          {
+            "artifactId": 15492479878,
+            "name": "r1-browser-origin-firefox",
+            "digest": "sha256:1f4f8630690df470b8cb70aeab6cba6fd5f83c198a95624ea2f14023a714f733",
+            "sizeBytes": 15958,
+            "acquisition": "metadata only; archive not downloaded"
+          },
+          {
+            "artifactId": 15491629611,
+            "name": "r1-browser-origin-chromium",
+            "digest": "sha256:520edb34ec2b6a7f04b7e2ec14086312990acef987231b5ac89c4f3517c9363d",
+            "sizeBytes": 23531,
+            "acquisition": "metadata only; archive not downloaded"
+          }
+        ]
+      },
+      "reportSHA256": "1a8b08506e718901f0322ce517f80fe42de2584c8c1ad14f6b1a734e71d3405f",
+      "browserVersion": "27.2",
+      "phase": "first-viewer-crystal-owned-context",
+      "failure": {
+        "phase": "first-viewer-crystal-owned-context",
+        "code": "R1_CRYSTAL_OWNED_CONTEXT_NOT_LIVE"
+      },
+      "checks": [
+        {
+          "name": "trusted-publication-native-r1-enabled",
+          "state": "passed"
+        },
+        {
+          "name": "published-help-sdk-schemas-packs-and-literal-example",
+          "state": "passed",
+          "documents": 7,
+          "methods": 68,
+          "schemas": 127,
+          "packs": 2,
+          "exampleSHA256": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1"
+        },
+        {
+          "name": "actual-default-visual-and-minimal-public-facades",
+          "state": "passed"
+        },
+        {
+          "name": "literal-published-reference-full-scientific-equivalence",
+          "state": "passed"
+        },
+        {
+          "name": "headless-durable-view-data-not-requested",
+          "state": "passed"
+        },
+        {
+          "name": "immutable-source-input-manifest-and-pack-binding",
+          "state": "passed"
+        },
+        {
+          "name": "visible-result-project-export-exact-text-inert-import",
+          "state": "passed",
+          "transferSHA256": "14e9dc18f8618b22c23eac92524067532d259aee3a11cb56066430b93b89a127",
+          "bytes": 56659,
+          "revisions": 3,
+          "runs": 1
+        },
+        {
+          "name": "visible-scientific-import-remains-quarantined-and-inert",
+          "state": "passed",
+          "sourceSHA256": "ab108c4bb226dd606e04a0d946d769bb20d443f2cceb03685f8d4ae27a3fe782",
+          "records": 1
+        }
+      ],
+      "workerIdentityObservations": [
+        {
+          "page": "visual",
+          "stage": "event-url",
+          "scheme": "https",
+          "urlKind": "same-origin",
+          "sha256": "f556498a214c64cf1eeb1c6357bceab5649e602223706ce65d31152a4d72bc52"
+        },
+        {
+          "page": "visual",
+          "stage": "event-url",
+          "scheme": "https",
+          "urlKind": "same-origin",
+          "sha256": "8a1905723167210d8da1c3dc2283e5a40ea252c36ce727c52de6d256db16a7cc"
+        },
+        {
+          "page": "visual",
+          "stage": "event-url",
+          "scheme": "https",
+          "urlKind": "same-origin",
+          "sha256": "f556498a214c64cf1eeb1c6357bceab5649e602223706ce65d31152a4d72bc52"
+        },
+        {
+          "page": "headless",
+          "stage": "event-url",
+          "scheme": "https",
+          "urlKind": "same-origin",
+          "sha256": "f556498a214c64cf1eeb1c6357bceab5649e602223706ce65d31152a4d72bc52"
+        },
+        {
+          "page": "headless",
+          "stage": "event-url",
+          "scheme": "https",
+          "urlKind": "same-origin",
+          "sha256": "8a1905723167210d8da1c3dc2283e5a40ea252c36ce727c52de6d256db16a7cc"
+        },
+        {
+          "page": "visual",
+          "stage": "event-url",
+          "scheme": "https",
+          "urlKind": "same-origin",
+          "sha256": "8a1905723167210d8da1c3dc2283e5a40ea252c36ce727c52de6d256db16a7cc"
+        },
+        {
+          "page": "visual",
+          "stage": "event-url",
+          "scheme": "https",
+          "urlKind": "same-origin",
+          "sha256": "f556498a214c64cf1eeb1c6357bceab5649e602223706ce65d31152a4d72bc52"
+        }
+      ],
+      "cleanupFailures": [],
+      "sourceHashes": {
+        "scripts/check-r1-deployed.mjs": "1ac77d621963136f4b8e0cad3d3d8cfe8cabd10a34a8d0d939202324e26ba3eb",
+        "scripts/r1-deployed-proof.mjs": "4659248777199747b1a1b752ac73551bb8f75eddb60810e11eace71765ffa9e4",
+        "scripts/r1-deployed-proof.test.mjs": "20b3047c6edc9651cbee017df2a5c6026e2fe223cfeb36e3c483c2f3e25b555b",
+        "tests/r1-deployed/quarantine-structure.json": "ab108c4bb226dd606e04a0d946d769bb20d443f2cceb03685f8d4ae27a3fe782",
+        "docs/r1-deployed.md": "6b90fbe7380a6ec0e3b3f0ecb67a7d7c7c31f56c0b03f7ca9e4836b7536a0c32",
+        "scripts/r1-first-use.mjs": "76889a991615157f3d701227008b094aa9a1b6601c8d47f1b1fec9facfc8490f",
+        "scripts/r1-first-use.test.mjs": "8828f632a143830c63429f6135a9ff6c4e8dddfdb91a0a3570947cf03f6554f1",
+        "docs/r1-first-use.md": "e909bf4e3aec1ffe2e010a3f97a9037191ab0e12e202698e087bd3fdaffbc1fa",
+        "scripts/release-binding.mjs": "468cbf18fb37a42dec7cfd58a9f67f667906d9c0845465df157b8dba5e965017",
+        "scripts/publication-fetch.mjs": "383183f8c519daa979b3e1e211a92fea9a0b42061d0561aa51112a1a4ef6edc9",
+        "scripts/prepare-published-verification.mjs": "2b36f9f94df28b806311c307b7b3e24f4b54584cacf1370add53356e1a42040a",
+        "scripts/extract-publication-metadata.py": "70cce94da79d30b7bfc84146a3f08d221df1d0d22468f63909ddf2ee824d8caf",
+        ".github/workflows/r1-browser-origin.yml": "fb243fc9584b5acd3cd3735a516a3083223e4423aa63304e81dd9806553f4a65",
+        "docs/device-verification-scope.md": "c9fc586864996c00cea876f74319ce02797ecf6476dd79041fec8ca92ece7ac0",
+        "tests/contracts/r1-reference.ts": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1",
+        "tests/contracts/r1-reference.json": "0ec5793bb1c7c66eeec75ee6ad6792b9e0ac5bb43ac7cc5a720e478c564c7f60",
+        "tests/r1-deployed/viewer-tail.ts": "4a3d3e45cc19dbf0911e0c9eec426350281197107b70b0c04e8f6e19c73ba316"
+      }
+    }
+  ],
+  "limitations": [
+    "Original literal A/B scientific equivalence and export/import/quarantine checks passed in Chromium and WebKit before their real crystal-context check failed.",
+    "Firefox failed earlier at exact-reference checking. Worker observations are diagnostic metadata, not a completed module-identity proof.",
+    "No engine passed the complete matrix. No new publication, network-profile acceptance, R1 closure or physical-device result is claimed."
+  ]
+}

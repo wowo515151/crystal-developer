@@ -1,0 +1,25 @@
+{
+  "id": "scenario:reference-browser:hp1-unpriced",
+  "version": "1",
+  "label": "base",
+  "currency": "CAD",
+  "priceDate": "2026-12-01",
+  "location": { "status": "unknown", "reasons": ["No source-supported manufacturing location or quotation."] },
+  "acceptedTargetIds": ["literature:ma14247674:reference:hp1:desired-target"],
+  "inventoryValuation": "replacement",
+  "stockPrices": [],
+  "categories": [],
+  "credits": [],
+  "fx": [],
+  "production": {
+    "scaleBasis": "Unquantified desired source reference; no accepted output assumed",
+    "annualOutput": null,
+    "annualUnit": "kg_accepted/year",
+    "utilization": null,
+    "evidence": {
+      "kind": "user-assumption",
+      "reference": "fixture:reference-browser:currency-date",
+      "rationale": "Agent-selected illustrative currency/date labels only; no source or human-supplied prices or physical yield."
+    }
+  }
+}

@@ -1,0 +1,131 @@
+{
+  "schema": 1,
+  "state": "verified-label-blind-population-only; insufficient-held-out-population-for-proposed-training-profile",
+  "observedAt": "2026-12-01T13:43:29.071366+00:00",
+  "receipt": {
+    "runId": 46657423736,
+    "sourceCommit": "a0d07aedf2ace4ef43fcd42a9d8487d43e5c6107",
+    "workflow": "formation-survey.yml",
+    "conclusion": "success",
+    "artifactId": 15490709442,
+    "archiveSHA256": "5a59b3966b329ea4e63992bda0012549b6677bcfc7370ddc0c03531a012bafcb",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": null,
+        "checks": null
+      }
+    }
+  },
+  "reportSHA256": "d801305b7b9cdda5fe676cacf2c8ed0c5250386d60b2b86e3bb5f0032827abbb",
+  "sourceHashes": {
+    "model-pipeline/formation-survey-policy.json": "7b63c59cc418a83cabb417c6da06f03e22d25e612b8b9686495d891756df1370",
+    "model-pipeline/survey-formation.py": "2da976dfa0523134cbb0289ecf155fa2f9830ccafbceee1b68c255668eaed0f6",
+    "tests/model-splits/test_formation_survey.py": "c4d7023f10873fe675099bcd1ce67530fc6d1d576c5b84d4d63cd1501d321864",
+    "docs/formation-survey.md": "78b63bb35603628df362d61c782840f39805ca91d4f38eb09143552c0f1dd0cc",
+    ".github/workflows/formation-survey.yml": "5d80b7b1e674905d32187b8437c0dad1c58cc2971755166beb930c7ae5b45e99",
+    "model-pipeline/split-audit.py": "17b632fe63522c1ba12354f2a4838ef1ce71a243c09b28587b028165b8f122b4",
+    "model-pipeline/split-policy.json": "7d24403e9eb59f2215c40357795dd019624df877325752b7b86f99cd3b9dd4c6",
+    "data-pipeline/pipeline.py": "d6771b3e533ed440866d01b61cabf7ae0f6d92760996258df2fd8c4a46cee254",
+    "data-pipeline/normalization.py": "802e912750fa65383406f3b58d97c3aeb3e6c56e8da5faa56b0e59e5c0512491",
+    "data-pipeline/reviewed-pins.json": "6f32fc519835e088958634c3fe57288ee5a65a4441fa0d63eb19d66df90a261d"
+  },
+  "publisherMetadata": {
+    "url": "https://api.figshare.com/v2/articles/6815699/versions/11",
+    "responseSHA256": "8456edaa9e774267dd9db1c5176c25f6075747efab6ada25df446b7cca20d726",
+    "rights": "CC BY 4.0",
+    "doi": "10.6084/m9.figshare.6815699.v11",
+    "fileId": 64391379
+  },
+  "acquisition": {
+    "bytes": 48447610,
+    "sha256": "f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5",
+    "publisherMD5": "c3179161ef0d029cf1fa70da463aac6e",
+    "sha256State": "matches-reviewed-pin",
+    "note": "Publisher MD5 is a corruption check; first observed SHA256 requires separate review before normalization."
+  },
+  "retrievedAt": "2026-12-01T13:32:42.446197+00:00",
+  "survey": {
+    "state": "population-observed",
+    "policySHA256": "b8de06ef0ba10cfe198f39e063f994298d67363d728a25a9f86cb8764b29fea2",
+    "sourceRecords": 93902,
+    "sourceObservationSlots": 1502432,
+    "rejectedRecords": 0,
+    "rejections": {},
+    "rejectedObservationSlots": 0,
+    "outsideDomainRecords": 92896,
+    "outsideDomainObservationSlots": 1486336,
+    "domainRecords": 1006,
+    "domainChemistries": 74,
+    "domainCompositions": 441,
+    "domainSourceFamilies": 338,
+    "compositionAliasRows": 565,
+    "exactSourceFrameAliasRows": 3,
+    "retainedRecords": 137,
+    "purgedRecords": 869,
+    "purgedCompositions": 324,
+    "purgedObservationSlots": 13904,
+    "partitions": {
+      "training": {
+        "records": 115,
+        "observationSlots": 1840,
+        "chemistries": 33,
+        "compositions": 96,
+        "sourceFamilies": 59
+      },
+      "selection": {
+        "records": 12,
+        "observationSlots": 192,
+        "chemistries": 10,
+        "compositions": 11,
+        "sourceFamilies": 4
+      },
+      "calibration": {
+        "records": 3,
+        "observationSlots": 48,
+        "chemistries": 2,
+        "compositions": 3,
+        "sourceFamilies": 3
+      },
+      "evaluation": {
+        "records": 7,
+        "observationSlots": 112,
+        "chemistries": 5,
+        "compositions": 7,
+        "sourceFamilies": 7
+      }
+    },
+    "emptyPartitions": [],
+    "implementedKeyOverlaps": {
+      "material": 0,
+      "chemistry": 0,
+      "composition": 0,
+      "source-symmetry-proxy": 0,
+      "source-geometry-fingerprint": 0,
+      "near-duplicate-proxy": 0
+    },
+    "membershipSHA256": "68a4658f14aa7a2b69607fbee79c8fdf75bbeab57d9c0416eb10f69a4aa9e1d0",
+    "actualPrototypeAudit": {
+      "state": "unresolved",
+      "overlaps": null
+    },
+    "nearDuplicateAudit": {
+      "state": "exact-composition-and-source-frame-only; arbitrary-equivalence-unresolved",
+      "overlaps": null
+    },
+    "trainingPerformed": false,
+    "scientificAdmission": false
+  },
+  "temporarySourceRemoved": true,
+  "limitations": [
+    "No target values, material IDs, structures, comments or source prose return.",
+    "Observation slots count presence of sixteen fixed field names, not finite or qualified targets; all values are ignored.",
+    "50/20/15/15 are independent axis widths, not promised retained-row ratios; all off-diagonal composition aliases are purged.",
+    "Source SG/anonymous-count families are proxies, not verified prototype classifications; arbitrary near-duplicate equivalence is unresolved.",
+    "This survey neither trains nor admits a model and imposes no universal classifier prerequisite on later reviewed domain training."
+  ],
+  "interpretation": "The fixed survey retained 115/12/3/7 observations in training/selection/calibration/evaluation. This is population evidence only. No target values were inspected, no model was fitted, no accuracy was measured and no scientific admission was issued. A subsequent pre-fit validation-profile decision must retain this result and explain any changed design without favorable seed or label search."
+}

@@ -1,0 +1,57 @@
+name: Verify adopted reference through actual browser Worker
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: adopted-reference-browser-worker
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    env:
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Guard and install reviewed hosted dependencies
+        run: |
+          node scripts/workflow-readiness.mjs preinstall
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Materialize exact unchanged authoritative contracts
+        run: |
+          node scripts/generate-contracts.mjs
+          node scripts/generate-contracts.mjs --check
+          node scripts/check-contracts.mjs
+          git diff --exit-code
+      - name: Build one production R1 candidate without deployment
+        env:
+          RELEASE_PROFILE: r1
+          RELEASE_R1_ENABLED: 'true'
+        run: node scripts/build-release.mjs
+      - name: Execute exact candidate over isolated HTTPS in Chromium
+        run: node scripts/check-reference-browser.mjs
+      - name: Retain bounded metadata only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: reference-browser-evidence
+          path: |
+            reference-browser-evidence/report.json
+            release-evidence/report.json
+          if-no-files-found: error
+          retention-days: 30

@@ -9,6 +9,7 @@ import { fetchPackResource, type PackCache, type PackPointer } from '../packages
 import { IndexedDBPackCache } from '../packages/data/src/cache.ts';
 import { RationalArithmetic } from '../packages/core/src/rational.ts';
 import { FinancialArithmetic } from '../packages/economics/src/decimal.ts';
+import { EconomicsEngine } from '../packages/economics/src/evaluate.ts';
 import Fraction from 'fraction.js';
 import Decimal from 'decimal.js';
 import elements from '../packages/contracts/schemas/v1/Element.schema.json';
@@ -39,9 +40,12 @@ const state = { requests: [] as RequestRecord[], phase: 'idle', closed: true };
 function services(cache?: PackCache, failure: FailureMode | 'corrupt-literature-properties' = 'none'): CatalogueServices {
   return { cache, hashText, sha256: hash, now: () => performance.now(), yieldControl: () => new Promise(resolve => setTimeout(resolve, 0)),
     createArithmetic: () => new RationalArithmetic(Fraction), createMoney: () => new FinancialArithmetic(Decimal),
+    referenceAudit: { Decimal, createEconomics: () => new EconomicsEngine(Decimal, Fraction, contracts) },
     fetch: async (url, maxBytes, signal) => {
       const propertyPath = new URL(url).pathname, literatureProperty = /\/properties\/literature_/.test(propertyPath);
-      const injectedProperty = /\/properties\//.test(propertyPath) && (failure === 'corrupt-literature-properties' ? literatureProperty : !literatureProperty);
+      const referenceProperty = /\/properties\/reference_/.test(propertyPath);
+      const injectedProperty = /\/properties\//.test(propertyPath)
+        && (failure === 'corrupt-literature-properties' ? literatureProperty : !literatureProperty && !referenceProperty);
       if (failure !== 'none' && injectedProperty) {
         if (failure === 'missing-properties') return { status: 404, url, bytes: new Uint8Array() };
         return { status: 200, url, bytes: new TextEncoder().encode('[{"id":"injected:corrupt"}]') };
@@ -110,6 +114,9 @@ export async function loadAndQuery(mode: 'cold' | 'warm' | 'after-clear' | 'quot
       ensure(literatureSpecimens.matches.length === 2 && literatureSpecimens.unknown.length === 0
         && literatureSpecimens.matches.every(row => specimenIds.includes(row.id)), 'Source-owned literature specimens not separately queried');
       ensure(real.referenceStudies().length === 2 && real.studies().length === 0, 'Literature references gained executable producer authority');
+      ensure(result.real.description.propertyReferences?.length === 1 && result.real.description.planningReferenceAudits?.length === 1,
+        'Complete adopted source reference summaries missing');
+      ensure(realData.tables.properties.get('reference:nbs1967:melting:vacuum-tungsten')?.unit === 'degC_IPTS1948', 'Historical raw source record changed');
       const densityRecords = [...realData.tables.properties.values()].filter(record => record.propertyId === 'density');
       ensure(densityRecords.length === 2, 'Literature density records missing');
       for (const record of densityRecords) {
@@ -120,14 +127,20 @@ export async function loadAndQuery(mode: 'cold' | 'warm' | 'after-clear' | 'quot
     } else {
       ensure(result.synthetic.description.coverage.state === 'partial' && result.real.description.coverage.state === 'partial', 'Missing/corrupt property shard must cause partial coverage');
       ensure(result.synthetic.matches.length === 0 && result.synthetic.unknown.length > 0, 'Missing/corrupt shard became empty-success or false matches');
-      const expectedDensityIds = ['hp1', 'hp2'].map(label => 'literature:ma14247674:density:' + label).sort();
+      const expectedRetainedIds = [...['hp1', 'hp2'].map(label => 'literature:ma14247674:density:' + label), 'reference:nbs1967:melting:vacuum-tungsten'].sort();
       const retainedIds = [...realData.tables.properties.keys()].sort();
-      ensure(syntheticData.tables.properties.size === 0 && retainedIds.length === 2 && retainedIds.every((id, index) => id === expectedDensityIds[index]), 'Bad original property shard was not rolled back independently');
+      ensure(syntheticData.tables.properties.size === 0 && retainedIds.length === 3 && retainedIds.every((id, index) => id === expectedRetainedIds[index]), 'Bad original property shard was not rolled back independently');
+      ensure(realData.tables.properties.get('reference:nbs1967:melting:vacuum-tungsten')?.unit === 'degC_IPTS1948'
+        && result.real.description.propertyReferences === undefined && result.real.description.planningReferenceAudits === undefined,
+      'Partial original-shard failure lost raw historical data or issued qualified summaries');
       if (failure === 'corrupt-properties') {
         const literatureCorrupt = await registry(services(undefined, 'corrupt-literature-properties')).open('jarvis-curated@1');
         const retained = catalogueSnapshot(literatureCorrupt);
-        ensure(retained.coverage.state === 'partial' && retained.tables.properties.size === 52
+        ensure(retained.coverage.state === 'partial' && retained.tables.properties.size === 53
           && [...retained.tables.properties.keys()].every(id => !id.startsWith('literature:')), 'Bad literature property shard affected intact original observations');
+        ensure(retained.tables.properties.get('reference:nbs1967:melting:vacuum-tungsten')?.unit === 'degC_IPTS1948'
+          && literatureCorrupt.describe().propertyReferences === undefined && literatureCorrupt.describe().planningReferenceAudits === undefined,
+        'Partial literature-shard failure lost raw historical data or issued qualified summaries');
       }
     }
     return result;

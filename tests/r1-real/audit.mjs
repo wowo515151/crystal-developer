@@ -37,15 +37,21 @@ export async function auditRealPack({ validators, Fraction, Decimal }, observe) 
   const counts = Object.fromEntries([...records].map(([kind, rows]) => [kind, rows.length]));
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   const literatureId = record => record.id.startsWith('literature:ma14247674:');
-  const originalRecords = new Map([...records].map(([kind, rows]) => [kind, rows.filter(record => !literatureId(record))]));
+  const extensionIds = new Set(['reference:nbs1967:composition:alumina', 'reference:nbs1967:phase:aggregate-alpha-alumina',
+    'reference:nbs1967:melting:vacuum-tungsten', 'index:real:source-reference-extension-v1']);
+  const extensionId = record => extensionIds.has(record.id);
+  const originalRecords = new Map([...records].map(([kind, rows]) => [kind, rows.filter(record => !literatureId(record) && !extensionId(record))]));
   const literatureRecords = new Map([...records].map(([kind, rows]) => [kind, rows.filter(literatureId)]));
+  const extensionRecords = new Map([...records].map(([kind, rows]) => [kind, rows.filter(extensionId)]));
   const originalCounts = Object.fromEntries(['compositions', 'phases', 'structures', 'specimens', 'properties', 'recipes', 'index'].map(kind => [kind, (originalRecords.get(kind) ?? []).length]));
   const literatureCounts = Object.fromEntries(Object.keys(originalCounts).map(kind => [kind, (literatureRecords.get(kind) ?? []).length]));
+  const extensionCounts = Object.fromEntries(Object.keys(originalCounts).map(kind => [kind, (extensionRecords.get(kind) ?? []).length]));
   assert.deepEqual(originalCounts, { compositions: 28, phases: 28, structures: 28, specimens: 0, properties: 52, recipes: 6, index: 1 });
   assert.equal(Object.values(originalCounts).reduce((sum, count) => sum + count, 0), 143);
   const contracts = { ...validators, elements: JSON.parse(readFileSync('packages/contracts/schemas/v1/Element.schema.json', 'utf8')).enum };
   const createRational = () => new RationalArithmetic(Fraction), createMoney = () => new FinancialArithmetic(Decimal);
   const services = { hashText: async text => sha(text), sha256: async bytes => sha(bytes), createArithmetic: createRational, createMoney,
+    referenceAudit: { Decimal, createEconomics: () => new EconomicsEngine(Decimal, Fraction, contracts) },
     now: () => performance.now(), yieldControl: () => new Promise(resolve => setTimeout(resolve, 0)) };
   const pointer = { id: manifest.id, version: manifest.version, manifestPath: published.manifestPath, manifestSHA256: published.manifestSHA256, baseURL };
   function registry(alter = () => undefined) {
@@ -108,7 +114,20 @@ export async function auditRealPack({ validators, Fraction, Decimal }, observe) 
   const literatureReferences = catalogue.referenceStudies();
   if (sourceIds.has('literature:mg-al-spinel:ma14247674')) {
     assert.deepEqual(literatureCounts, { compositions: 3, phases: 2, structures: 0, specimens: 2, properties: 2, recipes: 2, index: 0 });
-    assert.equal(literatureReferences.length, 2); assert.equal(total, 154);
+    assert.equal(literatureReferences.length, 2);
+    const hasExtension = sourceIds.has('reference:alumina-melting:jres071A038');
+    assert.equal(total, hasExtension ? 158 : 154);
+    if (hasExtension) {
+      assert.deepEqual(extensionCounts, { compositions: 1, phases: 1, structures: 0, specimens: 0, properties: 1, recipes: 0, index: 1 });
+      const description = catalogue.describe();
+      assert.equal(description.propertyReferences.length, 1); assert.equal(description.planningReferenceAudits.length, 1);
+      const reference = description.propertyReferences[0], audit = description.planningReferenceAudits[0];
+      assert.equal(reference.record.unit, 'degC_IPTS1948'); assert.equal(reference.record.value.value.value, 2051);
+      assert.equal(reference.record.provenance.phaseMatch, 'unresolved'); assert.equal(reference.record.uncertainty.unit, 'delta_degC_IPTS1948');
+      assert.equal(reference.record.uncertainty.minus, 6); assert.equal(reference.record.uncertainty.plus, 6);
+      assert.equal(audit.cost.knownSubtotal, '0.912840385'); assert.equal(audit.cost.financiallyRankable, false);
+      assert.equal(audit.cost.acceptedMassKg.status, 'unknown'); assert.ok(audit.cost.actualFlowEvaluations >= 2);
+    } else assert.ok(Object.values(extensionCounts).every(count => count === 0));
     for (const reference of literatureReferences) {
       assert.ok(literatureId(reference.record)); assert.ok(!phases.some(phase => phase.id === reference.record.phaseId));
       assert.equal(reference.desiredProduct.minimumPurity, '0'); assert.equal(reference.desiredProduct.acceptedQuantity.status, 'unknown');
@@ -123,7 +142,7 @@ export async function auditRealPack({ validators, Fraction, Decimal }, observe) 
       for (const field of ['conditions.temperature', 'conditions.pressure']) assert.ok(decision.reasons.some(reason => reason.field === field));
     }
   } else { assert.equal(literatureReferences.length, 0); assert.ok(Object.values(literatureCounts).every(count => count === 0)); }
-  observe('original-jarvis-subset-and-separate-literature-reference-coverage', { originalRecords: 143, originalCounts, literatureCounts,
+  observe('original-jarvis-subset-and-separate-literature-reference-coverage', { originalRecords: 143, originalCounts, literatureCounts, extensionCounts,
     literatureReferences: literatureReferences.length, totalRecords: total, executableRealStudies: catalogue.studies().length, densityApplicabilityPromoted: false });
 
   const queryServices = { ...contracts, validateMaterialRow: validators.validateMaterialRow, hashText: services.hashText, now: services.now, yieldControl: services.yieldControl };
@@ -169,5 +188,6 @@ export async function auditRealPack({ validators, Fraction, Decimal }, observe) 
   observe('independent-real-quarantine-empty-planner-flow-and-cost-agree', { quarantinedRecipes: sourceRecipes.length, executableStudies: 0, admittedProducers: index.producers.length,
     routes: planning.outcomes[0].routes.length, outcome: planning.outcomes[0].state, inventoryCheck: evaluated.checks.inventory.status,
     financiallyRankable: cost.financiallyRankable, costStatus: cost.costPerKgAccepted.status, completeness: cost.completeness, syntheticPricesUsed: false });
-  return { published, manifest, counts, originalCounts, literatureCounts, literatureReferences, total, properties, structures, phases, services, catalogue, sourceRecipes };
+  return { published, manifest, counts, originalCounts, literatureCounts, extensionCounts, extensionPhases: extensionRecords.get('phases') ?? [],
+    literatureReferences, total, properties, structures, phases, services, catalogue, sourceRecipes };
 }

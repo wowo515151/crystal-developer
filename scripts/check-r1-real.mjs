@@ -107,24 +107,28 @@ try {
       await page.goto(url + '?mode=standalone'); await page.getByRole('heading', { name: 'JSON command console', exact: true }).waitFor();
       const observed = await run('tests/r1-real/study.ts'), bundle = observed.bundle;
       const structureRows = artifact(bundle, 'real-structures').value, phaseRows = artifact(bundle, 'real-phases').value, properties = artifact(bundle, 'real-source-properties').value;
-      assert.equal(structureRows.length, expected.structures.length); assert.equal(phaseRows.length, expected.phases.length); assert.equal(properties.length, expected.properties.length);
-      assert.deepEqual(structureRows.map(row => row.id).sort(), expected.structures.map(row => row.id).sort()); assert.deepEqual(phaseRows.map(row => row.id).sort(), expected.phases.map(row => row.id).sort());
+      const unknownPhases = [...expected.phases, ...expected.extensionPhases];
+      assert.equal(structureRows.length, expected.structures.length); assert.equal(phaseRows.length, unknownPhases.length); assert.equal(properties.length, expected.properties.length);
+      assert.deepEqual(structureRows.map(row => row.id).sort(), expected.structures.map(row => row.id).sort()); assert.deepEqual(phaseRows.map(row => row.id).sort(), unknownPhases.map(row => row.id).sort());
       for (const row of properties) {
         const original = expected.properties.find(record => record.id === row.id); assert.ok(original); assert.equal(canonical(row.record), canonical(original));
         assert.equal(canonical(row.provenance), canonical(original.provenance)); assert.ok(original.provenance.sources.length);
       }
       const scope = artifact(bundle, 'real-source-scope').value;
       assert.equal(scope.structureMatches, 0); assert.equal(scope.structureUnknown, expected.structures.length); assert.equal(scope.propertySelected, 0);
-      assert.equal(scope.phaseUnknown, expected.phases.length); assert.equal(scope.phaseMatches, expected.literatureCounts.phases);
+      assert.equal(scope.phaseUnknown, unknownPhases.length); assert.equal(scope.phaseMatches, expected.literatureCounts.phases);
       assert.equal(scope.propertyUnknown, expected.properties.length); assert.equal(scope.materialCoverage.status, 'complete');
       assert.equal(scope.description.manifest.id, expected.published.id); assert.equal(scope.description.manifest.version, expected.published.version);
       assert.equal(scope.description.coverage.manifestSHA256, expected.published.manifestSHA256); assert.equal(scope.description.coverage.content, 'real');
       assert.equal(scope.description.coverage.records, expected.total);
       assert.equal(scope.description.literatureReferences?.length ?? 0, expected.literatureReferences.length);
+      assert.equal(scope.description.propertyReferences?.length ?? 0, expected.extensionCounts.properties);
+      assert.equal(scope.description.planningReferenceAudits?.length ?? 0, expected.extensionCounts.index);
       const structureArtifacts = bundle.artifacts.filter(row => row.summary.kind === 'structure'); assert.equal(structureArtifacts.length, 1);
       assert.equal(canonical(structureArtifacts[0].value), canonical(expected.structures.find(row => row.id === structureArtifacts[0].value.id)));
       assert.ok(bundle.artifacts.some(row => row.summary.kind === 'view'));
-      pass('actual-sdk-worker-real-structure-phase-property-lineage-and-export', { originalStructures: structureRows.length, originalUnknownPhases: phaseRows.length,
+      pass('actual-sdk-worker-real-structure-phase-property-lineage-and-export', { originalStructures: structureRows.length, originalUnknownPhases: expected.phases.length,
+        sourceReferenceUnknownPhases: expected.extensionPhases.length, allUnknownPhases: phaseRows.length,
         originalComputedProperties: properties.length, separateLiteraturePhaseMatches: scope.phaseMatches, fullPackRecords: expected.total,
         sourceHash: observed.sourceHash, inputHash: observed.inputHash, exportSHA256: observed.sha256, exportBytes: observed.bytes });
       pass('strict-real-source-evidence-remains-unknown-with-original-computed-values', { selectedProperties: scope.propertySelected, retainedUnknownProperties: scope.propertyUnknown, propertyRecordsSHA256: sha(canonical(properties.map(row => row.record).sort((a, b) => a.id.localeCompare(b.id)))), completeNamedSnapshot: true });
