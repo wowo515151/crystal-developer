@@ -57,6 +57,9 @@ jobs:
       - name: Verify independent material and declared mass accounting
         if: ${{ !cancelled() && steps.contracts.outcome == 'success' }}
         run: node scripts/check-material-flow.mjs
+      - name: Verify finite indexes, quantitative routes and per-target outcomes
+        if: ${{ !cancelled() && steps.contracts.outcome == 'success' }}
+        run: node scripts/check-planner.mjs
       - name: Retain bounded synthetic JSON evidence only
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
@@ -69,5 +72,6 @@ jobs:
             reactions-evidence/report.json
             process-evidence/report.json
             material-flow-evidence/report.json
+            planner-evidence/report.json
           if-no-files-found: error
           retention-days: 30

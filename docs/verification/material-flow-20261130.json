@@ -1,0 +1,155 @@
+{
+  "schema": 1,
+  "task": "CD-029",
+  "state": "verified",
+  "verifiedAt": "2026-12-01T04:25:10.113617+00:00",
+  "repository": "wowo515151/crystal-developer",
+  "sourceCommit": "a465f29840628fd244b92b651bf420be90287eaf",
+  "runId": 46574739880,
+  "attempt": 1,
+  "workflow": "science-core.yml",
+  "artifactId": 15451668292,
+  "archiveSHA256": "0f108c308449eb7f858b06c9f4dec057c9e92a408f98b73800d8dbec5e5f3908",
+  "reportSHA256": "11e68f4d5530f9ebb9b8253d981d2316f925e721d6423ff723816ad55adf07ee",
+  "sourceHashes": {
+    "packages/core/src/material-flow.ts": "54988657de7d86b7ebffe11fc13253879a9fc27e2c8512ceb86fc8009b9fc0e7",
+    "tests/material-flow/fixtures.ts": "4fba2aeb198e1488c8d73cf68cbcfb1e47cf44abc305ea0e5a06722e8851e857",
+    "tests/material-flow/cases.mjs": "348eaefa6ce9ba82604f0de2fe1ee6f8f42ae298ff41130ac41357f02eb24e38",
+    "tests/material-flow/mass-reference.json": "0636d4f3e2d0e4760c84796e652f051223735407965ac2c12f024ee60a8d4eb7",
+    "scripts/check-material-flow.mjs": "ac4d756ed99a079d81cefefa6ddb5ec506a767d08632a788c67ce90732e80f3f"
+  },
+  "caseCount": 39,
+  "typeDiagnostics": 0,
+  "independentMassYieldReference": {
+    "scope": "Independent synthetic declared nominal mass/yield fixture, no measured atomic weights or accuracy claim",
+    "kgPerMol": {
+      "hydrogen": "0.002",
+      "oxygen": "0.032",
+      "water": "0.018"
+    },
+    "chargedExtent": "1",
+    "coefficients": {
+      "H2": "2",
+      "O2": "1",
+      "H2O": "2"
+    },
+    "conversion": "0.5",
+    "recovery": "0.8",
+    "acceptance": "0.75",
+    "massKg": {
+      "feed": "0.036",
+      "formed": "0.018",
+      "recovered": "0.0144",
+      "accepted": "0.0108",
+      "rejected": "0.0036",
+      "lost": "0.0036",
+      "unreactedH2": "0.002",
+      "unreactedO2": "0.016"
+    },
+    "oracle": "All values and closure independently crosschecked with Python standard-library Fraction."
+  },
+  "observedMassYield": {
+    "oracle": {
+      "feed": "0.036",
+      "formed": "0.018",
+      "recovered": "0.0144",
+      "accepted": "0.0108",
+      "rejected": "0.0036",
+      "lost": "0.0036",
+      "unreactedH2": "0.002",
+      "unreactedO2": "0.016"
+    },
+    "canonicalKg": {
+      "formed": "9/500",
+      "accepted": "27/2500",
+      "rejected": "9/2500",
+      "lost": "9/2500",
+      "unreactedH2": "1/500",
+      "unreactedO2": "2/125"
+    },
+    "residualKg": "0",
+    "acceptedMol": "3/5"
+  },
+  "cases": [
+    "independent-stoichiometric-full-conversion",
+    "hand-derived-conversion-recovery-acceptance-and-unreacted",
+    "assay-active-equivalent-offer-is-not-pure-active-stock",
+    "unknown-conversion-does-not-produce-free-output",
+    "unknown-recovery-does-not-produce-free-output",
+    "unknown-acceptance-does-not-produce-free-output",
+    "unknown-assay-prevents-active-material-claim",
+    "unknown-composition-loss-is-explicit-and-not-exact",
+    "all-required-AND-inputs-no-implicit-reservoir",
+    "explicit-stock-plus-purchase-withdrawal-is-aggregated-once",
+    "shared-intermediate-dependency-order-and-demand-once",
+    "shared-intermediate-overdraw-cannot-duplicate-material",
+    "coproduct-two-distinct-products-kept-without-credit",
+    "duplicate-target-coproduct-allocation-fails",
+    "target-specific-nonunit-recovery-not-invented-for-coproduct",
+    "source-less-cycle-and-recycle-rejected",
+    "product-form-mismatch-not-feasible",
+    "product-grade-mismatch-not-feasible",
+    "wrong-polymorph-target-does-not-inherit-phase",
+    "capacity-uses-recomputed-charge-not-caller-small-load",
+    "actual-equipment-availability-is-required",
+    "forged-status-and-extra-credit-fields-rejected",
+    "reaction-residuals-recomputed-not-caller-flags",
+    "unknown-charge-preserved-separately",
+    "gas-reservoir-needs-linked-explicit-quantity-and-availability",
+    "known-zero-conversion-retains-all-unreacted-with-no-output",
+    "zero-negative-unsupported-units-and-scale-bounds",
+    "immutable-result-does-not-freeze-or-mutate-scenario",
+    "waste-is-accounted-but-not-available-for-target",
+    "independent-hand-mass-yield-oracle-with-kg-and-g-input-targets",
+    "full-conversion-independent-mass-closure",
+    "missing-mass-model-is-unknown-never-guessed-from-elements",
+    "incompatible-formula-basis-mass-model-does-not-match",
+    "inconsistent-declared-masses-fail-mass-not-atom-charge-balance",
+    "mass-assay-and-wet-moisture-are-not-multiplied-twice",
+    "unknown-assay-and-moisture-preserve-unknown-material-split",
+    "moisture-assay-overcount-and-unscoped-dry-assay-rejected",
+    "molar-mass-model-provenance-uncertainty-and-positive-bounds",
+    "mass-capacity-uses-computed-kg-charge"
+  ],
+  "methods": [
+    {
+      "id": "stoichiometric-extent",
+      "source": "https://goldbook.iupac.org/terms/view/E02283",
+      "verification": "IUPAC dxi=dnB/nuB: each declared coefficient times charged extent times conversion; unreacted is charged minus converted."
+    },
+    {
+      "id": "conditional-partition",
+      "source": "https://goldbook.iupac.org/terms/view/A00297",
+      "verification": "Specified species entities only. Recovery partitions formed product; acceptance partitions recovered product. These are explicit scenario definitions, not empirical yield inference."
+    },
+    {
+      "id": "declared-molar-mass",
+      "source": "https://goldbook.iupac.org/terms/view/12214",
+      "verification": "IUPAC molar mass is mass divided by amount: m=nM and n=m/M. M is supplied per exact species/composition/formula basis; no atomic constants are inferred."
+    }
+  ],
+  "profile": {
+    "maxOperations": 64,
+    "maxLots": 512,
+    "maxTargets": 64,
+    "maxBindings": 64,
+    "maxAmount": "1000000000",
+    "maxMassKg": "1000000000000",
+    "minKgPerMol": "0.000000000001",
+    "maxKgPerMol": "1000000",
+    "unit": "mol"
+  },
+  "limitations": [
+    "Finite synthetic independent forward-accounting fixtures, not experimental synthesis or route-search validation.",
+    "Canonical mol ledger; kg/g requires explicit matching supplied kg/mol model. Electron ledgers, recycle, automatic purchase and financial valuation/credits unsupported.",
+    "Declared nominal mass closure is separate from exact atom/charge conservation and measured accuracy; source uncertainty is retained, not statistically propagated.",
+    "One actual validated process step per operation. Known values are conditional nominal values; uncertainty/evidence is not converted into experimental certainty.",
+    "Runtime imports of pinned Fraction.js, TypeScript and generated validators occur only after hosted environment/security guards."
+  ],
+  "retainedRepairs": [
+    "Explicit typed check records and target quantity-basis proof preserve strictness.",
+    "Positive test metadata uses explicit reviewed synthetic process evidence; production evidence gate is unchanged.",
+    "Multi-output target-specific nonunit recovery is explicitly unsupported until output scope is declared.",
+    "Explicit kg/mol models added before acceptance; mol-only ledger was not accepted as the full mass/yield requirement."
+  ]
+}
