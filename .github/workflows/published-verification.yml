@@ -1,0 +1,57 @@
+name: Verify an existing tested R0 publication
+on:
+  workflow_dispatch:
+    inputs:
+      workflow_run_id:
+        description: Existing R0 release run with successful build and deployment
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: existing-publication-verification
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    env:
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+      TARGET_WORKFLOW_RUN_ID: ${{ inputs.workflow_run_id }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Guard and install exact verification dependencies
+        run: |
+          node scripts/workflow-readiness.mjs preinstall
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Bind the original successful build and deployment
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/prepare-published-verification.mjs
+      - name: Inspect the same published bytes and browser behavior without deploying
+        run: node scripts/check-deployed.mjs
+      - name: Retain target provenance and actual-origin metadata only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: existing-publication-evidence
+          path: |
+            published-target-evidence/report.json
+            deployed-evidence/report.json
+          if-no-files-found: error
+          retention-days: 30

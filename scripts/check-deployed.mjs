@@ -6,6 +6,8 @@ import { assertHostedEnvironment } from './acquisition.mjs';
 import { assertNoRootExtensions } from './bootstrap-policy.mjs';
 import { tutorialStudy, tutorialStructure } from '../apps/web/src/tutorial.ts';
 import { assertReleaseBinding } from './release-binding.mjs';
+import { browserErrorMetadata } from './hosted-browser.mjs';
+import { publicationFetch, PublicationFetchError } from './publication-fetch.mjs';
 const expectedURL = 'https://wowo515151.github.io/crystal-developer/';
 const sha = value => createHash('sha256').update(value).digest('hex');
 const report = { schema: 1, task: 'CD-020', state: 'running', kind: 'actual-pages-origin',
@@ -14,7 +16,7 @@ const report = { schema: 1, task: 'CD-020', state: 'running', kind: 'actual-page
   pagesURL: process.env.PAGES_URL, expectedBuild: { sourceCommit: process.env.EXPECTED_SOURCE_COMMIT,
     runId: process.env.EXPECTED_WORKFLOW_RUN_ID, attempt: process.env.EXPECTED_WORKFLOW_RUN_ATTEMPT,
     pagesArtifactId: process.env.EXPECTED_PAGES_ARTIFACT_ID },
-  checks: [], fetchedFiles: [], pageErrors: [], consoleErrors: [], externalRequests: [], requestFailures: [], responses: [],
+  checks: [], fetchedFiles: [], httpRetries: [], cleanupFailures: [], pageErrors: [], consoleErrors: [], externalRequests: [], requestFailures: [], responses: [],
   limitations: ['Hosted Chromium against the actual Pages origin; not physical mobile or a full browser/device matrix.',
     'Meta CSP is observed and tested; GitHub Pages custom response headers are not assumed.',
     'Synthetic tutorial only; public scientific/data/model capabilities remain unavailable.'] };
@@ -23,7 +25,7 @@ const save = () => { mkdirSync('deployed-evidence', { recursive: true }); const 
 async function bytes(relative, limit = 4 * 1024 * 1024) {
   assert.match(relative, /^[A-Za-z0-9_./@+-]+$/); assert.ok(!relative.split('/').some(part => part === '.' || part === '..'));
   const url = new URL(relative, expectedURL); assert.ok(url.href.startsWith(expectedURL));
-  const response = await fetch(url.href + '?verify=' + process.env.EXPECTED_SOURCE_COMMIT, { signal: AbortSignal.timeout(30000), cache: 'no-store' });
+  const response = await publicationFetch(url.href + '?verify=' + process.env.EXPECTED_SOURCE_COMMIT, relative, retry => { report.httpRetries.push(retry); save(); });
   assert.equal(response.status, 200, relative); assert.equal(new URL(response.url).origin, new URL(expectedURL).origin);
   const chunks = []; let length = 0;
   for await (const chunk of response.body) { length += chunk.length; assert.ok(length <= limit, 'response exceeds declared bound'); chunks.push(chunk); }
@@ -39,8 +41,20 @@ let browser;
 try {
   assertHostedEnvironment(); assertNoRootExtensions(process.cwd()); save();
   assert.equal(report.pagesURL, expectedURL); assert.match(report.expectedBuild.sourceCommit, /^[a-f0-9]{40}$/);
-  assert.equal(report.expectedBuild.sourceCommit, report.sourceCommit); assert.equal(report.expectedBuild.runId, report.workflowRunId);
-  assert.equal(report.expectedBuild.attempt, report.workflowRunAttempt); assert.match(report.expectedBuild.pagesArtifactId, /^[1-9][0-9]*$/);
+  if (process.env.VERIFIED_PUBLICATION_TARGET === 'true') {
+    const targetBytes = readFileSync('published-target-evidence/report.json');
+    assert.equal(sha(targetBytes), process.env.VERIFIED_PUBLICATION_RECEIPT_SHA256);
+    const receipt = JSON.parse(targetBytes); assert.equal(receipt.state, 'succeeded');
+    for (const key of ['sourceRepository', 'sourceCommit', 'sourceRef', 'workflowRunId', 'workflowRunAttempt']) assert.equal(receipt[key], report[key]);
+    for (const [key, expected] of Object.entries(report.expectedBuild)) assert.equal(receipt.target[key], expected);
+    for (const [key, env] of [['releaseId', 'EXPECTED_RELEASE_ID'], ['releaseSHA256', 'EXPECTED_RELEASE_SHA256'], ['inventorySHA256', 'EXPECTED_INVENTORY_SHA256'], ['lockSHA256', 'EXPECTED_LOCK_SHA256']]) assert.equal(receipt.target[key], process.env[env]);
+    report.publicationTarget = { runId: receipt.target.runId, attempt: receipt.target.attempt, sourceCommit: receipt.target.sourceCommit,
+      evidenceArtifactId: receipt.target.evidenceArtifactId, evidenceArchiveSHA256: receipt.target.evidenceArchiveSHA256, receiptSHA256: sha(targetBytes) };
+  } else {
+    assert.equal(report.expectedBuild.sourceCommit, report.sourceCommit); assert.equal(report.expectedBuild.runId, report.workflowRunId);
+    assert.equal(report.expectedBuild.attempt, report.workflowRunAttempt);
+  }
+  assert.match(report.expectedBuild.pagesArtifactId, /^[1-9][0-9]*$/);
   const releaseResponse = await bytes('release.json'), inventoryResponse = await bytes('asset-inventory.json');
   assert.match(releaseResponse.type, /application\/json/i); assert.match(inventoryResponse.type, /application\/json/i);
   const manifest = JSON.parse(readFileSync('package.json', 'utf8'));
@@ -85,9 +99,9 @@ try {
   });
   const page = await context.newPage();
   let phase = 'opening';
-  page.on('pageerror', error => { report.pageErrors.push(error.message); save(); });
-  page.on('console', message => { if (message.type() === 'error') { report.consoleErrors.push(message.text().slice(0, 4000)); save(); } });
-  page.on('requestfailed', request => { report.requestFailures.push({ url: request.url(), failure: request.failure(), phase }); save(); });
+  page.on('pageerror', error => { report.pageErrors.push(browserErrorMetadata(error, 'page')); save(); });
+  page.on('console', message => { if (message.type() === 'error') { report.consoleErrors.push({ ...browserErrorMetadata(undefined, 'console'), argumentCount: message.args().length }); save(); } });
+  page.on('requestfailed', request => { const text = request.failure()?.errorText; report.requestFailures.push({ url: request.url(), failure: { errorText: typeof text === 'string' && /^net::ERR_[A-Z_]{1,64}$/.test(text) ? text : 'UNCLASSIFIED' }, phase }); save(); });
   page.on('response', response => { report.responses.push({ url: response.url(), status: response.status(), type: response.headers()['content-type'], contentEncoding: response.headers()['content-encoding'] }); });
   const modes = report.modes = {};
   for (const mode of ['monaco', 'standalone', 'headless']) {
@@ -159,5 +173,12 @@ try {
   report.checks.push('actual-origin rich/plain/headless tutorial, WebGL, Stop and fresh recovery', 'actual help navigation',
     'observed restrictive meta CSP with actual Worker/WASM execution', 'guest lacks host network/DOM/Worker/process globals');
   report.state = 'succeeded'; save();
-} catch (error) { report.state = 'failed'; report.error = { message: error.message, stack: String(error.stack).slice(0, 16000) }; save(); throw error; }
-finally { await browser?.close(); }
+} catch (error) { report.state = 'failed'; report.error = { ...browserErrorMetadata(error), ...(error instanceof PublicationFetchError ? { resource: error.resource, status: error.status, attempt: error.attempt } : {}) }; save(); throw new Error('Published-origin verification failed; inspect bounded JSON metadata.'); }
+finally {
+  try { await browser?.close(); }
+  catch (error) { report.cleanupFailures.push(browserErrorMetadata(error, 'cleanup')); report.state = 'failed'; process.exitCode = 1; }
+  if (report.state === 'succeeded' && (report.pageErrors.length || report.consoleErrors.length)) {
+    report.state = 'failed'; report.error = { code: 'POST_CLEANUP_BROWSER_ERROR', pageErrorCount: report.pageErrors.length, consoleErrorCount: report.consoleErrors.length }; process.exitCode = 1;
+  }
+  save();
+}
