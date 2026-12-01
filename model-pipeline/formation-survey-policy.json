@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "id": "jarvis-v11-oxide-formation-population-survey",
+  "version": "1.0.0",
+  "purpose": "label-blind-population-and-partition-survey-only",
+  "source": {
+    "id": "jarvis-dft-6815699-v11",
+    "articleVersion": 11,
+    "fileId": 64391379,
+    "archiveSHA256": "f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5",
+    "records": 93902,
+    "latticeUnit": "angstrom",
+    "functional": "OptB88vdW"
+  },
+  "domain": {
+    "elements": ["O", "Al", "Si", "Mg", "Ca", "Sr", "Ba", "Ti", "Zr", "Zn", "Ga", "In", "Sn"],
+    "requiredElement": "O",
+    "minimumElements": 2,
+    "maximumElements": 3,
+    "population": "ordered source-owned structures in the exact pinned 3D dataset; no inferred oxidation state or phase"
+  },
+  "assignment": {
+    "seed": "jarvis-v11-oxide-diagonal-survey-20261201-1",
+    "algorithm": "sha256-canonical-seed-axis-key-modulo-10000",
+    "axisWidths": {"training": 5000, "selection": 2000, "calibration": 1500, "evaluation": 1500},
+    "chemistry": "sorted-source-element-set",
+    "family": "source-spacegroup-plus-anonymous-reduced-counts",
+    "retain": "all-source-families-of-an-exact-composition-must-match-its-chemistry-partition",
+    "otherwise": "purge-entire-composition-alias-group",
+    "labelSelection": "forbidden; no target values, availability, ehull, fitted results or seed search"
+  },
+  "observationFields": ["formation_energy_peratom", "optb88vdw_bandgap", "mbj_bandgap", "slme", "density", "bulk_modulus_kv", "shear_modulus_gv", "n-Seebeck", "p-Seebeck", "n-powerfact", "p-powerfact", "ncond", "pcond", "nkappa", "pkappa", "ehull"],
+  "bounds": {"records": 100000, "observationSlots": 1600000, "reportBytes": 1048576},
+  "prototypeAudit": "unresolved; source family proxy is not a verified prototype classifier",
+  "scope": "no target mapping, features, fit, coefficients, model admission, pack adoption or R2 acceptance"
+}
