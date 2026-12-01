@@ -1,0 +1,48 @@
+name: Hosted synthetic formation library option contract
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: hosted-formation-option-contract
+  cancel-in-progress: false
+jobs:
+  contract:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.run_attempt == 1 &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+      NPM_CONFIG_REGISTRY: 'https://registry.npmjs.org'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Check the pinned hosted toolchain and repository policy
+        run: node scripts/workflow-readiness.mjs preinstall
+      - name: Check finite grid and stage behavior with invented adapters
+        run: node tests/library-models/formation-mock.test.mjs
+      - name: Exercise only invented-data API and tree option contracts through the adopted lock
+        run: node tests/library-models/formation-option-contract.mjs
+      - name: Retain bounded synthetic contract report
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: formation-option-contract-evidence
+          path: |
+            formation-option-contract/report.json
+            model-library-probe/report.json
+          if-no-files-found: warn
+          retention-days: 30

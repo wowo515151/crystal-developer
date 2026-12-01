@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "id": "n-chalcogen-formation-ml-library-v1",
+  "state": "prepared-unfit",
+  "sourcePolicy": "model-pipeline/n-chalcogen-formation-policy.json",
+  "sourcePolicySHA256": "e6938a9cf7f1823c3970564d54ecdfa70601ed188f786d5405c603fbe277f00a",
+  "target": {
+    "field": "formation_energy_peratom",
+    "method": "OptB88vdW",
+    "unit": "eV/atom",
+    "aggregation": "exact signed source-label arithmetic mean for every variant of each exact reduced composition; incomplete variants keep whole composition unknown"
+  },
+  "features": {
+    "source": "model-pipeline/element-identity-table.json",
+    "rights": "model-pipeline/element-identity-rights.txt",
+    "semantics": "existing ordered 26 identity features: 13 one-hot element fractions followed by 13 one-hot presence indicators",
+    "newFacts": false
+  },
+  "population": {
+    "sourceRecords": 925,
+    "compositions": 470,
+    "chemistries": 149,
+    "roles": {"training": 229, "selection": 103, "calibration": 71, "evaluation": 67},
+    "membershipSHA256": "ecfc4c5c6862b4f55b3723bad4cb3617c2d41ab5720357585d7a35bdd660deee",
+    "oldExposedRecordsExcluded": 1006,
+    "oldExposedCompositionsExcluded": 441,
+    "familyProxyOverlapsAcrossRoles": 105,
+    "actualPrototypeOrArbitraryEquivalence": "unknown",
+    "priorPublic143ReferenceOverlap": "unknown",
+    "unseenPopulationClaim": false
+  },
+  "grid": {
+    "baseline": {"library": "ml-regression-multivariate-linear@2.0.4", "intercept": true, "statistics": false},
+    "randomForest": {
+      "library": "ml-random-forest@2.1.0",
+      "estimators": [64, 128],
+      "maxDepth": [4, 8],
+      "seed": 3,
+      "minNumSamples": 2,
+      "maxFeatures": 26,
+      "replacement": false,
+      "treeOptionShape": "{treeOptions:{maxDepth,minNumSamples}}",
+      "apiSemantics": "integer26 requests all 26 feature columns per split; must pass hosted synthetic option-contract before any label fit"
+    },
+    "selection": "existing fixed criteria and selection-only ranking; stable grid order resolves ties; freeze chosen fit before calibration/evaluation; no final refit or second study"
+  },
+  "criteria": "unchanged from sourcePolicy.criteria",
+  "priorFailures": {
+    "formation": "failed; preserved, no retry",
+    "volume": "failed; preserved, no retry",
+    "staticGap": "failed run 46716681625; preserved, no retry",
+    "nChalcogenFormationRbf": "failed engineering checks (baseline improvement, interval width, ranking accuracy); preserved, no retry"
+  },
+  "exposure": "public reused/exposed development benchmark; not untouched, experimental, prototype-generalization or globally unseen evidence",
+  "execution": "no source acquisition, library import or real fit until separate parent review of this preparation; library access must use withReviewedModelLibraries and its adopted-lock gate"
+}
