@@ -69,18 +69,30 @@ function firstDifference(a, b, location = '$') {
   return undefined;
 }
 function loadedInventory(directory, scriptURLs, workerURLs, baseURL) {
+  report.phase = 'loaded-inventory-read';
   const filename = path.join(directory, 'headless-module-inventory.json');
   const bytes = readFileSync(filename), inventory = JSON.parse(bytes);
+  report.inventoryMetadata = { context: path.basename(directory), bytes: bytes.length, chunks: inventory.chunks.length,
+    requestedScripts: scriptURLs.size, requestedWorkers: workerURLs.size, schema: inventory.schema,
+    sourceCommitMatches: inventory.sourceCommit === process.env.GITHUB_SHA };
+  save();
   assert.equal(inventory.sourceCommit, process.env.GITHUB_SHA);
   const prefix = new URL(baseURL).pathname;
   const chunks = [];
   for (const address of new Set([...scriptURLs, ...workerURLs])) {
+    report.phase = 'loaded-chunk-identity';
     const url = new URL(address);
     assert.equal(url.origin, new URL(baseURL).origin); assert.ok(url.pathname.startsWith(prefix));
     const relative = decodeURIComponent(url.pathname.slice(prefix.length));
     assert.ok(relative.split('/').every(part => part && part !== '..' && part !== '.'));
     const hash = sha256(readFileSync(path.join(directory, relative)));
     const records = inventory.chunks.filter(chunk => chunk.codeSHA256 === hash);
+    const named = inventory.chunks.filter(chunk => chunk.file === relative);
+    report.receiptCheck = { pathSHA256: sha256(relative), actualCodeSHA256: hash,
+      matchingHashRecords: records.length, matchingNameRecords: named.length,
+      namedCodeSHA256: named.map(item => item.codeSHA256).filter(value => /^[a-f0-9]{64}$/.test(value)).slice(0, 8),
+      namedGenerateSHA256: named.map(item => item.generateCodeSHA256).filter(value => /^[a-f0-9]{64}$/.test(value ?? '')).slice(0, 8) };
+    save();
     assert.ok(records.length > 0, 'Loaded chunk lacks an exact actual-module receipt');
     const modules = new Map(records.flatMap(chunk => chunk.modules).map(item => [item.idSHA256, item]));
     chunks.push({ path: relative, sha256: hash, modules: [...modules.values()] });
@@ -215,17 +227,23 @@ try {
     ...(item.file && item.start !== undefined ? (() => { const p = item.file.getLineAndCharacterOfPosition(item.start); return { line: p.line + 1, column: p.character + 1 }; })() : {}),
   }));
   save(); assert.deepEqual(report.typeDiagnostics, []); pass('Strict actual headless/visual/Worker source');
-  process.env.HEADLESS_FIXTURE_ENABLED = 'false'; report.phase = 'disabled-entry';
+  process.env.HEADLESS_FIXTURE_ENABLED = 'false'; report.phase = 'disabled-build';
   await withHostedBrowser({ configFile: 'headless-fixture/vite.config.mjs', dist: '.headless-disabled-dist', port: 4193,
     report, save, metadataOnlyErrors: true }, async ({ context, url }) => {
+    report.phase = 'disabled-output-path'; save();
     assert.ok(existsSync('.headless-disabled-dist/headless/index.html'));
     const page = await context.newPage(), requests = observePage(page);
     try {
+      report.phase = 'disabled-navigation'; save();
       await page.goto(url + 'headless/?profile=r1&enabled=true');
       await page.waitForFunction(() => document.documentElement.dataset.headlessState === 'unavailable');
-      assert.equal(await page.evaluate(() => window.crystalDeveloper === undefined), true);
+      report.phase = 'disabled-startup-guards';
+      const facadeMissing = await page.evaluate(() => window.crystalDeveloper === undefined);
+      report.disabledStartup = { facadeMissing, workers: requests.workers.size, packs: requests.packs.size, scripts: requests.scripts.size };
+      save(); assert.equal(facadeMissing, true);
       assert.equal(requests.workers.size, 0); assert.equal(requests.packs.size, 0);
       report.disabled = loadedInventory('.headless-disabled-dist', requests.scripts, requests.workers, url);
+      report.phase = 'disabled-module-package-guards'; save();
       assertMinimal(report.disabled); assert.deepEqual(report.disabled.packages, []);
       pass('Disabled native flag loads no session/science/dependency/Worker/pack');
       await closeHeadless(page); pass('Disabled page cleanup is idempotent and owned');
@@ -319,5 +337,23 @@ try {
   report.caseCount = report.checks.length; report.state = 'succeeded';
 } catch (error) {
   report.state = 'failed'; report.failure = browserErrorMetadata(error); process.exitCode = 1;
+  const directory = process.env.HEADLESS_FIXTURE_ENABLED === 'true' ? '.headless-enabled-dist' : '.headless-disabled-dist';
+  const filename = path.join(directory, 'headless-module-inventory.json');
+  try {
+    if (existsSync(filename)) {
+      const bytes = readFileSync(filename);
+      if (bytes.length <= 4 * 1024 * 1024) {
+        const metadata = JSON.parse(bytes);
+        if (Array.isArray(metadata.finalMainBindings)) report.finalWriteBindings = {
+          count: metadata.finalMainBindings.length,
+          mismatches: metadata.finalMainBindings.filter(item => item.codeSHA256 !== item.writtenSHA256).slice(0, 8).map(item => ({
+            pathSHA256: sha256(String(item.file)), codeSHA256: /^[a-f0-9]{64}$/.test(item.codeSHA256) ? item.codeSHA256 : null,
+            writtenSHA256: /^[a-f0-9]{64}$/.test(item.writtenSHA256) ? item.writtenSHA256 : null,
+            writtenBytes: Number.isSafeInteger(item.writtenBytes) ? item.writtenBytes : null,
+          })),
+        };
+      }
+    }
+  } catch { report.receiptDiagnosticsUnavailable = true; }
 }
 save();

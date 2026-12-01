@@ -65,7 +65,7 @@ const probe = {
     const revision = state.project.revision, authored = currentDocument().authoredRecords.length;
     await native.registerHypothesis(registration, revision); assert(state.project.revision === revision && currentDocument().authoredRecords.length === authored, 'DUPLICATE_REGISTRATION_CAS');
     await rejected(() => native.registerHypothesis(registration, revision - 1), 'REVISION_CONFLICT');
-    checkpoint = 'actual-structure-selection'; const catalogue = await environment!.services.catalogues.open('tutorial-solid-state@1', { signal: lifecycle.signal }), snapshot = catalogueSnapshot(catalogue), structure = snapshot.tables.structures.values().next().value;
+    checkpoint = 'actual-structure-selection'; const catalogue = await environment!.services.catalogues.open('jarvis-curated@1', { signal: lifecycle.signal }), snapshot = catalogueSnapshot(catalogue), structure = snapshot.tables.structures.values().next().value;
     assert(structure, 'ACTUAL_STRUCTURE_PRESENT'); structureText = '\n  ' + JSON.stringify({ schema: 1, kind: 'structure', id: structure.id, version: '1', record: clone(structure) }, null, 1) + '\n';
     // A genuine competing Dexie writer wins after the adapter captured its old revision.
     checkpoint = 'competing-writer-cas'; const competitorBackend = new DexieProjectBackend(), competitor = new ProjectStore(competitorBackend, store.services);
