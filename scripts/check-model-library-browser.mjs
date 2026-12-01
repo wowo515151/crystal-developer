@@ -1,0 +1,258 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { assertHostedEnvironment } from './acquisition.mjs';
+import { assertNoRootExtensions } from './bootstrap-policy.mjs';
+import { browserErrorMetadata, withHostedBrowser } from './hosted-browser.mjs';
+import { fixtureContextOptions } from './hosted-tls.mjs';
+
+const candidatePath = 'library-pipeline/model-library-candidates.json';
+const reviewedLockPath = 'library-pipeline/reviewed-package-lock.json';
+const evidenceDirectory = 'model-library-browser-evidence';
+const evidencePath = path.join(evidenceDirectory, 'report.json');
+const distPath = 'dist-model-library-browser';
+const port = 43271;
+const packages = [
+  ['ml-random-forest', '2.1.0'],
+  ['ml-regression-multivariate-linear', '2.0.4']
+];
+const sourceFiles = [
+  'scripts/check-model-library-browser.mjs',
+  '.github/workflows/model-library-browser.yml',
+  'library-pipeline/probe-model-libraries.mjs', candidatePath,
+  'tests/library-models/browser-three/index.html',
+  'tests/library-models/browser-three/controller.mjs',
+  'tests/library-models/browser-three/worker.mjs',
+  'tests/library-models/browser-three/vite.config.mjs'
+];
+const dependencyFiles = [
+  'package.json', 'package-lock.json', 'scripts/acquisition.mjs', 'scripts/bootstrap-policy.mjs',
+  'scripts/workflow-readiness.mjs', 'scripts/hosted-browser.mjs', 'scripts/hosted-tls.mjs'
+];
+const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
+const targets = Object.freeze({
+  browsersRequired: ['chromium', 'firefox', 'webkit'],
+  bundleRawBytesMax: 1_000_000,
+  bundleGzipBytesMax: 300_000,
+  coldWorkerReadyMsMax: 5_000,
+  coldFirstResultMsMax: 10_000,
+  warmPredictMsMax: 2_000,
+  minimumUiHeartbeatTicks: 1,
+  syntheticLinear: {
+    trainingX: [0, 1, 2, 3], trainingY: [1, 3, 5, 7],
+    probeX: [0.5, 1.5], expected: [2, 4], absoluteTolerance: 1e-12
+  }
+});
+
+function identity() {
+  return {
+    sourceRepository: process.env.GITHUB_REPOSITORY ?? null,
+    sourceCommit: process.env.GITHUB_SHA ?? null,
+    sourceRef: process.env.GITHUB_REF ?? null,
+    workflowRunId: process.env.GITHUB_RUN_ID ?? null,
+    workflowRunAttempt: process.env.GITHUB_RUN_ATTEMPT ?? null
+  };
+}
+function fileHashes(files) {
+  return Object.fromEntries(files.map(file => [file, sha256(readFileSync(file))]));
+}
+function save(report) {
+  mkdirSync(evidenceDirectory, { recursive: true });
+  const bytes = Buffer.from(JSON.stringify(report, null, 2) + '\n', 'utf8');
+  assert.ok(bytes.length <= 512 * 1024, 'REPORT_LIMIT');
+  writeFileSync(evidencePath, bytes);
+}
+function safeCode(error) {
+  const codes = new Set(['EXECUTION_DISABLED_PENDING_REVIEW', 'REVIEWED_LOCK_REQUIRED', 'REVIEWED_LOCK_HASH_MISMATCH',
+    'REVIEWED_CLOSURE_REQUIRED', 'INSTALL_HELPER_UNAVAILABLE', 'BROWSER_PROVISION_FAILED', 'BROWSER_CHECK_FAILED',
+    'UNSAFE_DIST_PATH', 'DIST_MISSING', 'RUNNER_TEMP_REQUIRED', 'REPORT_LIMIT']);
+  return codes.has(error?.message) ? error.message : 'BROWSER_CHECK_FAILED';
+}
+
+function validateAdoptedGate() {
+  const bytes = readFileSync(candidatePath);
+  assert.ok(bytes.length <= 32 * 1024, 'REVIEWED_LOCK_REQUIRED');
+  const candidates = JSON.parse(bytes.toString('utf8'));
+  assert.deepEqual(candidates.packages?.map(item => [item.name, item.version]), packages, 'REVIEWED_LOCK_REQUIRED');
+  const execution = candidates.execution;
+  assert.equal(execution?.enabled, true, 'EXECUTION_DISABLED_PENDING_REVIEW');
+  assert.equal(execution.reviewedLockFile, reviewedLockPath, 'REVIEWED_LOCK_REQUIRED');
+  assert.ok(typeof execution.reviewedBy === 'string' && execution.reviewedBy.length > 0, 'REVIEWED_LOCK_REQUIRED');
+  assert.ok(typeof execution.reviewedAt === 'string' && execution.reviewedAt.length > 0, 'REVIEWED_LOCK_REQUIRED');
+  assert.ok(Array.isArray(execution.reviewedClosurePins) && execution.reviewedClosurePins.length > 0, 'REVIEWED_CLOSURE_REQUIRED');
+  const lockStat = lstatSync(reviewedLockPath);
+  assert.ok(lockStat.isFile() && !lockStat.isSymbolicLink() && lockStat.nlink === 1, 'REVIEWED_LOCK_REQUIRED');
+  const lockBytes = readFileSync(reviewedLockPath);
+  assert.ok(typeof execution.reviewedLockSHA256 === 'string' && /^[a-f0-9]{64}$/.test(execution.reviewedLockSHA256), 'REVIEWED_LOCK_REQUIRED');
+  assert.equal(sha256(lockBytes), execution.reviewedLockSHA256, 'REVIEWED_LOCK_HASH_MISMATCH');
+  return { candidates, lockSHA256: execution.reviewedLockSHA256, lockBytes: lockBytes.length };
+}
+
+function checkDist() {
+  const root = path.resolve(process.cwd());
+  const target = path.resolve(distPath);
+  assert.ok(target.startsWith(root + path.sep), 'UNSAFE_DIST_PATH');
+  if (!existsSync(target)) return;
+  const stat = lstatSync(target);
+  assert.ok(stat.isDirectory() && !stat.isSymbolicLink(), 'UNSAFE_DIST_PATH');
+}
+
+function browserTargetsMet(browser) {
+  return Number.isFinite(browser.coldWorkerReadyMs) && browser.coldWorkerReadyMs <= targets.coldWorkerReadyMsMax &&
+    Number.isFinite(browser.coldFirstResultMs) &&
+    browser.coldFirstResultMs <= targets.coldFirstResultMsMax &&
+    Number.isFinite(browser.warmPredictMs) &&
+    browser.warmPredictMs <= targets.warmPredictMsMax &&
+    browser.uiHeartbeatTicks >= targets.minimumUiHeartbeatTicks &&
+    browser.worker.state === 'passed';
+}
+
+async function installRemainingBrowsers(report, saveReport) {
+  const started = Date.now();
+  const result = spawnSync(process.execPath, ['node_modules/playwright/cli.js', 'install', '--with-deps', 'firefox', 'webkit'], {
+    encoding: 'utf8', timeout: 600_000, maxBuffer: 64 * 1024, windowsHide: true,
+    env: { ...process.env, PLAYWRIGHT_DOWNLOAD_CONNECTION_TIMEOUT: '30000' }
+  });
+  report.additionalBrowserProvision = { browsers: ['firefox', 'webkit'], exitCode: result.status, elapsedMs: Date.now() - started };
+  saveReport();
+  assert.equal(result.error, undefined, 'BROWSER_PROVISION_FAILED');
+  assert.equal(result.status, 0, 'BROWSER_PROVISION_FAILED');
+}
+
+async function executeBrowserChecks({ dependencyDirectory, lockSHA256, inventory }, report) {
+  assert.ok(path.isAbsolute(dependencyDirectory), 'INSTALL_HELPER_UNAVAILABLE');
+  const runnerTemp = path.resolve(process.env.RUNNER_TEMP ?? '');
+  const dependencyRoot = path.resolve(dependencyDirectory);
+  assert.ok(process.env.RUNNER_TEMP && dependencyRoot.startsWith(runnerTemp + path.sep), 'RUNNER_TEMP_REQUIRED');
+  process.env.MODEL_LIBRARY_DEPENDENCY_DIRECTORY = dependencyRoot;
+  checkDist();
+
+  await withHostedBrowser({
+    configFile: 'tests/library-models/browser-three/vite.config.mjs',
+    dist: distPath, port, report, save: () => save(report), secureFixture: true, metadataOnlyErrors: true
+  }, async ({ browser: chromiumBrowser, context: chromiumContext, url }) => {
+    await installRemainingBrowsers(report, () => save(report));
+    const { chromium, firefox, webkit } = await import('@playwright/test');
+    const engines = [
+      { name: 'chromium', type: chromium, browser: chromiumBrowser, context: chromiumContext, owned: false },
+      { name: 'firefox', type: firefox, owned: true },
+      { name: 'webkit', type: webkit, owned: true }
+    ];
+    report.candidateLockSHA256 = lockSHA256;
+    report.reviewedClosurePackageCount = Array.isArray(inventory?.packages) ? inventory.packages.length : null;
+    report.candidates = packages.map(([name, version]) => ({ name, version }));
+    report.bundle = {
+      assets: report.assets,
+      rawBytes: report.assets.reduce((sum, item) => sum + item.bytes, 0),
+      gzipBytes: report.assets.reduce((sum, item) => sum + item.gzipBytes, 0)
+    };
+    report.bundle.targetsMet = report.bundle.rawBytes <= targets.bundleRawBytesMax && report.bundle.gzipBytes <= targets.bundleGzipBytesMax;
+    report.browsers = [];
+    save(report);
+    assert.equal(report.bundle.targetsMet, true, 'BROWSER_CHECK_FAILED');
+
+    for (const engine of engines) {
+      const browser = engine.browser ?? await engine.type.launch({ headless: true });
+      const context = engine.context ?? await browser.newContext({ viewport: { width: 1280, height: 900 }, ...fixtureContextOptions(true) });
+      let externalRequests = 0, failedRequests = 0, pageErrors = 0, consoleErrors = 0, responseErrors = 0;
+      if (engine.owned) {
+        await context.route('**/*', route => {
+          const requestUrl = route.request().url();
+          if (!requestUrl.startsWith(url)) { externalRequests++; return route.abort('blockedbyclient'); }
+          return route.continue();
+        });
+        context.on('page', page => {
+          page.on('pageerror', () => { pageErrors++; });
+          page.on('console', message => { if (message.type() === 'error') consoleErrors++; });
+          page.on('requestfailed', () => { failedRequests++; });
+          page.on('response', response => { if (response.status() >= 400) responseErrors++; });
+        });
+      }
+      try {
+        const page = await context.newPage();
+        const response = await page.goto(url, { waitUntil: 'load', timeout: 30_000 });
+        assert.ok(response && response.status() < 400, 'BROWSER_CHECK_FAILED');
+        await page.waitForFunction(() => ['passed', 'failed'].includes(window.__modelLibraryBrowserResult?.state), null, { timeout: 30_000 });
+        const measured = await page.evaluate(async () => {
+          const value = window.__modelLibraryBrowserResult;
+          let postWorkerPageMemoryBytes = null;
+          if (typeof performance.measureUserAgentSpecificMemory === 'function') {
+            try {
+              const measurement = await performance.measureUserAgentSpecificMemory();
+              if (Number.isFinite(measurement?.bytes) && measurement.bytes >= 0) postWorkerPageMemoryBytes = measurement.bytes;
+            } catch { /* memory measurement is optional and browser-dependent */ }
+          }
+          return { ...value, postWorkerPageMemoryBytes };
+        });
+        const browserResult = {
+          name: engine.name,
+          version: browser.version(),
+          state: measured.state,
+          worker: measured.worker,
+          coldWorkerReadyMs: measured.coldWorkerReadyMs,
+          coldFirstResultMs: measured.coldFirstResultMs,
+          coldWorkMs: measured.coldWorkMs,
+          warmPredictMs: measured.warmPredictMs,
+          uiHeartbeatTicks: measured.uiHeartbeatTicks,
+          postWorkerPageMemoryBytes: measured.postWorkerPageMemoryBytes ?? null,
+          memoryObservation: measured.postWorkerPageMemoryBytes === null ? 'unavailable' : 'after-worker-termination-page-only',
+          randomForest: measured.randomForest,
+          linear: measured.linear,
+          externalRequests, failedRequests, pageErrors, consoleErrors, responseErrors
+        };
+        browserResult.targetsMet = browserTargetsMet(browserResult) && externalRequests === 0 && failedRequests === 0 &&
+          pageErrors === 0 && consoleErrors === 0 && responseErrors === 0;
+        report.browsers.push(browserResult);
+        save(report);
+        assert.equal(browserResult.state, 'passed', 'BROWSER_CHECK_FAILED');
+        assert.equal(browserResult.targetsMet, true, 'BROWSER_CHECK_FAILED');
+      } finally {
+        if (engine.owned) { await context.close(); await browser.close(); }
+      }
+    }
+    assert.equal(report.browsers.length, 3, 'BROWSER_CHECK_FAILED');
+  });
+}
+
+async function main(mode) {
+  assertHostedEnvironment();
+  assertNoRootExtensions(process.cwd());
+  assert.equal(process.version, 'v24.22.3', 'pinned hosted Node release required');
+  assert.ok(process.env.RUNNER_TEMP && path.isAbsolute(process.env.RUNNER_TEMP), 'RUNNER_TEMP_REQUIRED');
+  const report = {
+    schema: 1, kind: 'synthetic-model-library-three-browser-compatibility', state: 'running',
+    ...identity(), targets, policy: {
+      mode, packageAcquisition: 'only the adopted exact lock through withReviewedModelLibraries',
+      candidateExecutionRequiresAdoption: true, lifecycleScripts: 'disabled', browserTransport: 'HTTPS loopback TLS fixture',
+      scope: 'synthetic software compatibility and measured bundle/resource evidence only'
+    },
+    sourceHashes: fileHashes(sourceFiles), dependencyHashes: fileHashes(dependencyFiles), limitations: [
+      'Synthetic API and browser compatibility only; no real model, scientific accuracy, physical applicability, R2, or public activation claim.',
+      'Existing native Solar/model behavior and failed scientific campaigns are unaffected.',
+      'Package APIs are invoked only through host-owned fixed callbacks; no expression evaluation is used.'
+    ]
+  };
+  try {
+    const gate = validateAdoptedGate();
+    report.adoption = { state: 'reviewed-lock-present', lockSHA256: gate.lockSHA256, lockBytes: gate.lockBytes };
+    if (mode === 'preflight') { report.state = 'ready-pending-hosted-tool-install'; save(report); return; }
+    assert.equal(mode, 'run', 'MODE_INVALID');
+    const helper = await import('../library-pipeline/probe-model-libraries.mjs');
+    assert.equal(typeof helper.withReviewedModelLibraries, 'function', 'INSTALL_HELPER_UNAVAILABLE');
+    report.state = 'running-browser-checks'; save(report);
+    await helper.withReviewedModelLibraries(async context => executeBrowserChecks(context, report));
+    report.state = 'succeeded-software-compatibility-only';
+  } catch (error) {
+    report.state = 'blocked-or-failed';
+    report.failure = { code: safeCode(error), ...browserErrorMetadata(error) };
+    process.exitCode = 1;
+  }
+  save(report);
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main(process.argv[2]).catch(() => { process.exitCode = 1; });
+}
