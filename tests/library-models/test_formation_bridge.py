@@ -48,6 +48,16 @@ class BridgeMockTests(unittest.TestCase):
             BRIDGE.read_json(b'{"value":NaN}')
         self.assertEqual(found.exception.code, 'BRIDGE_NONFINITE_JSON')
 
+    def test_failure_diagnostic_excludes_exception_text(self):
+        try:
+            BRIDGE.read_json(b'{"value":NaN}')
+        except BRIDGE.BridgeError as error:
+            diagnostic = BRIDGE.safe_failure_diagnostic(error)
+        self.assertEqual(diagnostic['phase'], BRIDGE.ACTIVE_PHASE)
+        self.assertEqual(diagnostic['exceptionType'], 'BridgeError')
+        self.assertEqual(diagnostic['trace']['file'], 'formation-bridge.py')
+        self.assertNotIn('NaN', repr(diagnostic))
+
 
 if __name__ == '__main__':
     unittest.main()

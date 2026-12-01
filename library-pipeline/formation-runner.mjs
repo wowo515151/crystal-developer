@@ -1,11 +1,15 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { runHostedLibraryFormation } from './formation-training.mjs';
 
 const reportPath = path.join('formation-ml-evidence', 'report.json');
 const bridgePath = path.join(process.cwd(), 'library-pipeline', 'formation-bridge.py');
 const maxReportBytes = 2 * 1024 * 1024;
+const safeDigest = value => createHash('sha256').update(value).digest('hex');
+const safeCode = value => typeof value === 'string' && /^[A-Z0-9_]{1,64}$/.test(value) ? value : null;
 let sourceInfo = null;
 let report = { schema: 1, kind: 'hosted-n-chalcogen-library-formation-development', state: 'starting',
   sourceRepository: process.env.GITHUB_REPOSITORY ?? null, sourceCommit: process.env.GITHUB_SHA ?? null,
@@ -32,6 +36,47 @@ function writeReport() {
   writeFileSync(reportPath, text, { flag: 'w' });
 }
 
+export function bridgeFailureDiagnostic(action, child, responseCode = null) {
+  const stdout = typeof child?.stdout === 'string' ? child.stdout : '';
+  const stderr = typeof child?.stderr === 'string' ? child.stderr : '';
+  return { action, childStatus: Number.isInteger(child?.status) ? child.status : null,
+    childSignal: typeof child?.signal === 'string' && /^[A-Z0-9]+$/.test(child.signal) ? child.signal : null,
+    childErrorCode: safeCode(child?.error?.code), responseCode: safeCode(responseCode),
+    stdoutBytes: Buffer.byteLength(stdout), stdoutSHA256: safeDigest(stdout),
+    stderrBytes: Buffer.byteLength(stderr), stderrSHA256: safeDigest(stderr) };
+}
+
+export function safePythonDiagnostic(value) {
+  const source = value?.diagnostic;
+  if (!source || typeof source !== 'object') return null;
+  const result = {};
+  if (typeof source.phase === 'string' && /^[a-z-]{1,64}$/.test(source.phase)) result.phase = source.phase;
+  if (typeof source.exceptionType === 'string' && /^[A-Za-z0-9_]{1,64}$/.test(source.exceptionType)) result.exceptionType = source.exceptionType;
+  if (Number.isInteger(source.errno)) result.errno = source.errno;
+  if (source.trace && typeof source.trace === 'object' &&
+      ['formation-bridge.py', 'n-chalcogen-formation-first-fit.py', 'pipeline.py', 'normalization.py'].includes(source.trace.file) &&
+      typeof source.trace.function === 'string' && /^[A-Za-z0-9_]{1,64}$/.test(source.trace.function) && Number.isInteger(source.trace.line)) {
+    result.trace = { file: source.trace.file, function: source.trace.function, line: source.trace.line };
+  }
+  const observed = source.observedPython;
+  if (observed && typeof observed === 'object' &&
+      ['version', 'implementation', 'cacheTag'].every(key => typeof observed[key] === 'string') &&
+      ['imageOS', 'imageVersion'].every(key => typeof observed[key] === 'string' || observed[key] === null) &&
+      typeof observed.binarySHA256 === 'string' && /^[0-9a-f]{64}$/.test(observed.binarySHA256)) {
+    result.observedPython = { version: observed.version, implementation: observed.implementation, cacheTag: observed.cacheTag,
+      binarySHA256: observed.binarySHA256, imageOS: observed.imageOS, imageVersion: observed.imageVersion };
+  }
+  return Object.keys(result).length ? result : null;
+}
+
+function safeHashMap(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const entries = Object.entries(value);
+  if (entries.length > 128 || entries.some(([key, digest]) => !/^[A-Za-z0-9._/-]{1,256}$/.test(key) ||
+      typeof digest !== 'string' || !/^[0-9a-f]{64}$/.test(digest))) return null;
+  return Object.fromEntries(entries);
+}
+
 function bridge(action, token = null, request = null) {
   const args = ['-I', '-B', bridgePath, action];
   if (token !== null) args.push(token);
@@ -40,13 +85,28 @@ function bridge(action, token = null, request = null) {
     timeout: action === 'prepare' ? 10 * 60 * 1000 : 3 * 60 * 1000,
     maxBuffer: 2 * 1024 * 1024, windowsHide: true
   });
+  const persistFailure = (responseCode, value = null) => {
+    const diagnostic = bridgeFailureDiagnostic(action, child, responseCode);
+    const pythonDiagnostic = safePythonDiagnostic(value);
+    report.bridgeDiagnostic = pythonDiagnostic ? { ...diagnostic, python: pythonDiagnostic } : diagnostic;
+    const sourceHashes = safeHashMap(value?.sourceHashes);
+    const dependencyHashes = safeHashMap(value?.dependencyHashes);
+    if (sourceHashes) report.sourceHashes = sourceHashes;
+    if (dependencyHashes) report.dependencyHashes = dependencyHashes;
+    writeReport();
+  };
   if (child.error || child.status !== 0 || typeof child.stdout !== 'string') {
+    persistFailure('BRIDGE_PROCESS_FAILED');
     const error = new Error('BRIDGE_PROCESS_FAILED'); error.code = 'BRIDGE_PROCESS_FAILED'; throw error;
   }
   let value;
-  try { value = JSON.parse(child.stdout); } catch { const error = new Error('BRIDGE_RESPONSE_INVALID'); error.code = 'BRIDGE_RESPONSE_INVALID'; throw error; }
+  try { value = JSON.parse(child.stdout); } catch {
+    persistFailure('BRIDGE_RESPONSE_INVALID');
+    const error = new Error('BRIDGE_RESPONSE_INVALID'); error.code = 'BRIDGE_RESPONSE_INVALID'; throw error;
+  }
   if (!value || value.ok !== true) {
     const code = /^[A-Z0-9_]{1,64}$/.test(value?.code ?? '') ? value.code : 'BRIDGE_REJECTED';
+    persistFailure(code, value);
     const error = new Error(code); error.code = code; throw error;
   }
   return value;
@@ -117,9 +177,12 @@ async function main() {
   writeReport();
 }
 
-main().catch(error => {
+function handleFailure(error) {
+  const failedAt = report.state;
   report.state = 'failed';
-  report.failureCode = /^[A-Z0-9_]{1,64}$/.test(error?.code ?? '') ? error.code : 'RUNNER_FAILED';
+  report.failureCode = safeCode(error?.code) ?? report.bridgeDiagnostic?.responseCode ?? 'RUNNER_FAILED';
+  report.failureStage = failedAt;
+  report.lastProgressState = failedAt;
   report.hostedSource = sourceInfo;
   report.sourceHashes = sourceInfo?.sourceHashes ?? report.sourceHashes;
   report.dependencyHashes = sourceInfo?.dependencyHashes ?? report.dependencyHashes;
@@ -127,4 +190,6 @@ main().catch(error => {
   report.scientificAdmission = false;
   writeReport();
   process.exitCode = 1;
-});
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main().catch(handleFailure);

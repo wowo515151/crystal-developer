@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { fixedCandidates, inspectLibraryModel, runLibraryFormation } from '../../library-pipeline/formation-training.mjs';
+import { bridgeFailureDiagnostic, safePythonDiagnostic } from '../../library-pipeline/formation-runner.mjs';
 
 const row = (id, role, target) => ({ id, role, complete: true, target, chemistry: 'invented',
   vector: Array.from({ length: 26 }, (_, i) => Number(i === id % 26)),
@@ -32,6 +33,20 @@ const flatTargetModel = { toJSON: () => ({ y: exactRows.map(item => item.target)
 const matrixTargetModel = { toJSON: () => ({ y: exactRows.map(item => [item.target]) }) };
 assert.equal(inspectLibraryModel(flatTargetModel, exactRows).exactTrainingTargetVectorRetained, true);
 assert.equal(inspectLibraryModel(matrixTargetModel, exactRows).exactTrainingTargetMatrixRetained, true);
+const bridgeDiagnostic = bridgeFailureDiagnostic('prepare', { status: 1, signal: 'SIGTERM', stdout: 'private stdout',
+  stderr: 'sensitive stderr', error: { code: 'EIO' } }, 'INTERPRETER_PIN_MISMATCH');
+assert.equal(bridgeDiagnostic.responseCode, 'INTERPRETER_PIN_MISMATCH');
+assert.equal(bridgeDiagnostic.stderrBytes, Buffer.byteLength('sensitive stderr'));
+assert.equal(bridgeDiagnostic.stderrSHA256.length, 64);
+assert.equal(JSON.stringify(bridgeDiagnostic).includes('sensitive stderr'), false);
+assert.equal(JSON.stringify(bridgeDiagnostic).includes('private stdout'), false);
+const pythonDiagnostic = safePythonDiagnostic({ diagnostic: { phase: 'hosted-interpreter-guard', exceptionType: 'PipelineError',
+  trace: { file: 'pipeline.py', function: 'assert_hosted', line: 94 }, observedPython: { version: '3.12.3',
+    implementation: 'cpython', cacheTag: 'cpython-312', binarySHA256: 'a'.repeat(64), imageOS: 'ubuntu24',
+    imageVersion: '20261129.29.1' }, privateExtra: 'raw labels must not pass' } });
+assert.equal(pythonDiagnostic.observedPython.imageVersion, '20261129.29.1');
+assert.equal(pythonDiagnostic.trace.function, 'assert_hosted');
+assert.equal(JSON.stringify(pythonDiagnostic).includes('privateExtra'), false);
 
 const consumed = [];
 const stages = { selected_fit_hash: null, stage(role) { consumed.push(role); return data[role]; } };

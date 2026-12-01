@@ -12,6 +12,12 @@ Replace validated functions only after relevant existing checks and reference co
 
 The focused ml.js trial replaces custom numerical training code with library backed JavaScript. Established hosted Python training tools remain possible when their exported models have a verified browser deployment path. Keep scientific criteria, DTOs, authority/admission, units, provenance, coverage, abstentions, and unknown states unchanged. Make no new accuracy claims.
 
+## Review deferrals
+
+The human Spec update of 1 December 2026 at 15:32 ABT permits difficult or poorly defined parts to be skipped until review. Repeated browser provisioning and unresolved model qualification are deferred under that instruction. Their failed runs and missing evidence remain recorded; deferral is not acceptance, a relaxed scientific threshold, or permission to claim complete replay or a qualified candidate.
+
+Continue independent research-package, staged import and exact-version replay work using explicit included, reference-only and unavailable dependencies. Review browser provisioning before release compatibility acceptance, model scope before admitting a pack, and unresolved notices before distributing affected code. Keep the original task catalogue and prerequisites visible; component verification does not complete a dependent task prematurely.
+
 ## Task list
 
 1. Record library source/license/release/integrity/API/runtime/bundle metadata.

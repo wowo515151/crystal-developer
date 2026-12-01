@@ -6,11 +6,13 @@ import json
 import math
 import os
 from pathlib import Path
+import platform
 import re
 import shutil
 import stat
 import sys
 import tempfile
+import traceback
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -48,6 +50,10 @@ DEPENDENCY_FILES = [
     'scripts/bootstrap-policy.mjs', 'scripts/workflow-readiness.mjs',
     'docs/verification/science-library-metadata-20261201.json', 'package.json', 'package-lock.json'
 ]
+ACTIVE_PHASE = 'command-dispatch'
+LAST_DIAGNOSTIC = {}
+LAST_SOURCE_HASHES = None
+LAST_DEPENDENCY_HASHES = None
 
 
 def owned(name, relative):
@@ -102,7 +108,26 @@ def dependency_hashes():
     return {name: sha_file(ROOT / name) for name in DEPENDENCY_FILES}
 
 
+def safe_failure_diagnostic(error):
+    trace = error.__traceback__
+    safe_frame = None
+    owned_files = {'formation-bridge.py', 'n-chalcogen-formation-first-fit.py', 'pipeline.py', 'normalization.py'}
+    while trace:
+        frame = trace.tb_frame
+        filename = Path(frame.f_code.co_filename).name
+        if filename in owned_files:
+            safe_frame = {'file': filename, 'function': frame.f_code.co_name, 'line': trace.tb_lineno}
+        trace = trace.tb_next
+    diagnostic = {'phase': ACTIVE_PHASE, 'exceptionType': type(error).__name__, 'trace': safe_frame}
+    if isinstance(getattr(error, 'errno', None), int):
+        diagnostic['errno'] = error.errno
+    diagnostic.update(LAST_DIAGNOSTIC)
+    return diagnostic
+
+
 def load_context():
+    global ACTIVE_PHASE, LAST_DIAGNOSTIC
+    ACTIVE_PHASE = 'load-reviewed-context'
     formation = owned('cd_formation_ml_audited_formation', 'model-pipeline/n-chalcogen-formation-first-fit.py')
     policy = formation.load_policy()
     pins_path = ROOT / 'data-pipeline/reviewed-pins.json'
@@ -112,6 +137,13 @@ def load_context():
         reject('SOURCE_POLICY_PIN_MISMATCH')
     formation.dependencies(policy, pins)
     controller = formation.owned('cd_formation_ml_fixed_source_guard', 'data-pipeline/pipeline.py')
+    ACTIVE_PHASE = 'hosted-interpreter-guard'
+    LAST_DIAGNOSTIC['observedPython'] = {
+        'version': platform.python_version(),
+        'implementation': sys.implementation.name,
+        'cacheTag': sys.implementation.cache_tag,
+        'binarySHA256': sha_file(Path(sys.executable).resolve(strict=True)),
+        'imageOS': os.environ.get('ImageOS'), 'imageVersion': os.environ.get('ImageVersion')}
     controller.assert_hosted(pins)
     if os.environ.get('HOSTED_EXECUTION_AUTHORIZED') != 'true' or os.environ.get('GITHUB_RUN_ATTEMPT') != '1':
         reject('HOSTED_RUN_GATE')
@@ -185,9 +217,14 @@ def collect_runner(root, formation, policy, pins, controller):
 
 
 def prepare():
-    formation, policy, pins, controller = load_context()
+    global ACTIVE_PHASE, LAST_SOURCE_HASHES, LAST_DEPENDENCY_HASHES
+    ACTIVE_PHASE = 'declared-source-hashes'
     hashes = source_hashes()
     dependencies = dependency_hashes()
+    LAST_SOURCE_HASHES, LAST_DEPENDENCY_HASHES = hashes, dependencies
+    ACTIVE_PHASE = 'hosted-context-guard'
+    formation, policy, pins, controller = load_context()
+    ACTIVE_PHASE = 'synthetic-option-contract-check'
     option_receipt = json.loads((ROOT / 'docs/verification/formation-library-options-20261201.json').read_bytes())
     observation = option_receipt.get('observations', {})
     option_grid = observation.get('options', {})
@@ -200,15 +237,19 @@ def prepare():
             or observed_grid != {(64, 4, 4), (64, 8, 8), (128, 4, 4), (128, 8, 8)}):
         reject('SYNTHETIC_OPTION_CONTRACT_MISMATCH')
     source = pins['source']
+    ACTIVE_PHASE = 'publisher-identity-check'
     controller.source_identity(source)
+    ACTIVE_PHASE = 'publisher-metadata-check'
     publisher = controller.verify_metadata(source, pins['bounds'])
     temp = Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
     name = 'formation-ml-' + os.urandom(16).hex()
     root = temp / name
     root.mkdir(mode=0o700)
     try:
+        ACTIVE_PHASE = 'hosted-source-acquisition'
         archive_path = root / 'source.zip'
         acquisition = controller.acquire(source, archive_path)
+        ACTIVE_PHASE = 'frozen-population-rebuild'
         stages, population, summary = collect_runner(root, formation, policy, pins, controller)
         if stages.report['population'] != population:
             reject('POPULATION_BINDING_MISMATCH')
@@ -393,10 +434,12 @@ def evaluate(token, request):
 
 
 def main():
+    global ACTIVE_PHASE
     if len(sys.argv) < 2 or sys.argv[1] not in {'prepare', 'stage', 'evaluate', 'cleanup'}:
         reject('BRIDGE_COMMAND_INVALID')
     action = sys.argv[1]
     if action == 'prepare':
+        ACTIVE_PHASE = 'prepare'
         result = prepare()
     elif action == 'cleanup':
         if len(sys.argv) != 3:
@@ -413,10 +456,12 @@ def main():
             reject('BRIDGE_INPUT_BOUND')
         request = read_json(raw)
         if action == 'stage':
+            ACTIVE_PHASE = 'stage'
             result = stage(token, request.get('role'), request.get('selectedFitSHA256'))
             if result is None:
                 return
         else:
+            ACTIVE_PHASE = 'evaluate'
             result = evaluate(token, request)
     sys.stdout.buffer.write(json_bytes(result))
 
@@ -428,4 +473,10 @@ if __name__ == '__main__':
         code = error.code if isinstance(error, (BridgeError,)) else getattr(error, 'code', None)
         if not isinstance(code, str) or not re.fullmatch(r'[A-Z0-9_]{1,64}', code):
             code = 'BRIDGE_FAILURE'
-        sys.stdout.buffer.write(json.dumps({'ok': False, 'code': code}, separators=(',', ':')).encode('utf-8'))
+        diagnostic = safe_failure_diagnostic(error)
+        result = {'ok': False, 'code': code, 'diagnostic': diagnostic}
+        if LAST_SOURCE_HASHES is not None:
+            result['sourceHashes'] = LAST_SOURCE_HASHES
+        if LAST_DEPENDENCY_HASHES is not None:
+            result['dependencyHashes'] = LAST_DEPENDENCY_HASHES
+        sys.stdout.buffer.write(json.dumps(result, separators=(',', ':')).encode('utf-8'))

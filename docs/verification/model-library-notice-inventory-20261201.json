@@ -1,0 +1,164 @@
+{
+  "schema": 1,
+  "ownerReview": "verified-inventory-only-not-distribution-approval",
+  "observedAt": "2026-12-01T21:24:32Z",
+  "state": "notice-completeness-unresolved",
+  "scope": "Exact hosted inventory for median-quickselect 1.0.1 in the adopted 18-package lock; source/README evidence inventory only, not license advice or distribution approval.",
+  "collector": {
+    "runId": 46747844906,
+    "sourceCommit": "903c5fefc3e2fa92ba092d28889787ea600dcbec",
+    "workflow": "model-library-probe.yml",
+    "conclusion": "success",
+    "artifactId": 15540467279,
+    "archiveSHA256": "efd864342bfd7c0fc0ea35ea6ca160b147c63844c6fa654fc8c6f2882cbc1e08",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "hosted-library-callback-complete-pending-review",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": null,
+        "checks": null
+      },
+      "median-quickselect-notice-inventory.json": {
+        "state": "notice-candidate-text-found-pending-review",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": null,
+        "checks": null
+      }
+    },
+    "declaredHashVerification": {
+      "reports": {
+        "report.json": {
+          "sourceCommit": "903c5fefc3e2fa92ba092d28889787ea600dcbec",
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "verified-declared-hashes"
+          },
+          "declaredEntries": 13,
+          "uniquePaths": 13,
+          "trackedPaths": 13,
+          "generatedBindings": [],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        },
+        "median-quickselect-notice-inventory.json": {
+          "sourceCommit": "903c5fefc3e2fa92ba092d28889787ea600dcbec",
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "verified-declared-hashes"
+          },
+          "declaredEntries": 9,
+          "uniquePaths": 9,
+          "trackedPaths": 9,
+          "generatedBindings": [],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        }
+      },
+      "batch": {
+        "sourceCommit": "903c5fefc3e2fa92ba092d28889787ea600dcbec",
+        "uniqueGitPathLookups": 14,
+        "cachedGitPathLookups": 8
+      }
+    }
+  },
+  "lockedPackage": {
+    "name": "median-quickselect",
+    "version": "1.0.1",
+    "integrity": "sha512-/QL9ptNuLsdA68qO+2o10TKCyu621zwwTFdLvtu8rzRNKsn8zvuGoq/vDxECPyELFG8wu+BpyoMR9BnsJqfVZQ==",
+    "lockSHA256": "ff8eb0730d3707ebeaafa9e56e44377bf1af40146ea2db40bc0e32128ab5d7eb",
+    "closurePackageCount": 18
+  },
+  "observedReportState": "notice-candidate-text-found-pending-review",
+  "noticeInventory": {
+    "scan": {
+      "filesVisited": 9,
+      "entriesVisited": 12,
+      "directoriesVisited": 4,
+      "skippedSymlinks": 0,
+      "complete": true,
+      "limitReached": false
+    },
+    "standaloneNoticeFilesFound": 0,
+    "standaloneNoticeTextFound": false,
+    "files": [],
+    "sourceHeaderScan": {
+      "sourceFilesScanned": 5,
+      "entriesVisited": 12,
+      "directoriesVisited": 4,
+      "headerBytesScanned": 4094,
+      "skippedSymlinks": 0,
+      "complete": true,
+      "limitReached": false
+    },
+    "sourceHeaderCandidates": [],
+    "declaredMain": {
+      "path": "lib/median-quickselect.min.js",
+      "fileBytes": 566,
+      "inspectedHeaderBytes": 566,
+      "state": "no-license-like-leading-comment",
+      "candidateCount": 0
+    },
+    "summary": {
+      "standaloneNoticeFilesFound": 0,
+      "standaloneNoticeTextFound": false,
+      "sourceHeaderNoticeCandidatesFound": false,
+      "sourceHeaderTextIncluded": false,
+      "readmeRelevantTextIncluded": true,
+      "scanComplete": true,
+      "noNoticeTextFound": false
+    }
+  },
+  "packageMetadata": {
+    "path": "package.json",
+    "bytes": 1104,
+    "sha256": "cc7e2f35ac4ca226fe21e512b86b3ca10857c539c919a49383d55ffd228a0dca",
+    "name": "median-quickselect",
+    "version": "1.0.1",
+    "license": "ISC",
+    "gitHead": null,
+    "repository": {
+      "type": "git",
+      "url": "git+https://github.com/mad-gooze/median-quickselect.git"
+    },
+    "author": "https://github.com/mad-gooze",
+    "registryLicense": "ISC",
+    "registryInstallHooks": [],
+    "registryDeprecated": false
+  },
+  "readme": {
+    "path": "README.md",
+    "bytes": 2081,
+    "sha256": "6bae8c602a1ad6104fcdd7f1558603ea6d34ffd7f46f0615f4bbfa708cdd7fe9",
+    "relevantProseExcerpt": "Fast implementation of lower median search using Quick select algorithm. Ported from [this C implementation](http://ndevilla.free.fr/median/median/src/quickselect.c).\n\nPlease read [\"Fast median search: an ANSI C implementation\"](http://ndevilla.free.fr/median/median/) by Nicolas Devillard for more info.",
+    "relevantProseUTF8Bytes": 304,
+    "relevantProseSHA256": "f8315f2e8e6fe0153228b4af3db1ae0d11c76baa9d0af464c6a085f4465aedf5"
+  },
+  "interpretation": "The report state notice-candidate-text-found is due to the README attribution excerpt. The exact scan found zero standalone notice files and zero source leading-comment notice candidates. The excerpt credits a C implementation by Nicolas Devillard; it is not an ISC permission notice or package copyright line.",
+  "rightsStatus": "unresolved-pending-owner-review",
+  "limitations": [
+    "The registry and package.json ISC declarations are metadata; no ISC terms or copyright line were reconstructed.",
+    "No standalone notice text was found in the bounded scan; this does not establish absence of permission.",
+    "No source body, package archive, or executable was retained in this receipt; no maintainer contact or distribution decision is included."
+  ],
+  "reportIdentity": {
+    "sourceRepository": "wowo515151/crystal-developer",
+    "sourceCommit": "903c5fefc3e2fa92ba092d28889787ea600dcbec",
+    "sourceRef": "refs/heads/main",
+    "workflowRunId": "46747844906",
+    "workflowRunAttempt": "1"
+  },
+  "sourceHashes": {
+    "scripts/collect-median-quickselect-notice.mjs": "42c777dadd21f34d285ea865959b90a7df65e246c59545da9de4c28fc549ef8b",
+    ".github/workflows/model-library-probe.yml": "e0b5d15fd26d596b635a0314c31037e2cdf8c4d84586b0843207a977314479f6",
+    "library-pipeline/probe-model-libraries.mjs": "da606e53fedacee25008a25246fe040297292775352d698574497e28fae5d5b4",
+    "library-pipeline/model-library-candidates.json": "b77172fb76245456aeb985918bdae3cb53619e8dce64e46a1ca6638f52348d52"
+  },
+  "dependencyHashes": {
+    "scripts/acquisition.mjs": "0a08b2f9de31a78daa2087eecde14cfca0d20a57d24abd03b61c04f9488f4ed1",
+    "scripts/bootstrap-policy.mjs": "3947f9305a6043efc48e57825fed7e66a0101bf09992a4ebd324df23399d6dff",
+    "scripts/workflow-readiness.mjs": "a0e025719db461162ffb498bd13d31c5fa47a78201a0e702af1b3ad0a4874743",
+    "package.json": "e89db2e118113c6941caca9fef3691680af95beb1c7e5d10a6c647a254c9be11",
+    "package-lock.json": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779"
+  }
+}

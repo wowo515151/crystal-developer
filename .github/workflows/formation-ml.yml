@@ -39,11 +39,13 @@ jobs:
           /usr/bin/python3 -I -B -m unittest discover -s tests/library-models -p test_formation_bridge.py
       - name: One fixed library-backed development benchmark
         run: node library-pipeline/formation-runner.mjs
-      - name: Retain bounded report and data-only proposal only
+      - name: Retain bounded runner and library-gate reports
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: formation-ml-evidence
-          path: formation-ml-evidence/report.json
+          path: |
+            formation-ml-evidence/report.json
+            model-library-probe/report.json
           if-no-files-found: warn
           retention-days: 30

@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "ownerReview": "verified-failure-evidence-only",
+  "scope": "Initial library-backed study attempt failed with generic RUNNER_FAILED and empty source/dependency maps. No actual component stage or model result is established. Setup logs separately observed runner image20261129.29.1, while prior pinned image is20261122.23.1; interpreter identity requires diagnostic capture before repinning.",
+  "collector": {
+    "runId": 46748677152,
+    "sourceCommit": "aaa771acdf417484a62b090251e97ef829371c00",
+    "workflow": "formation-ml.yml",
+    "conclusion": "failure",
+    "artifactId": 15541812026,
+    "archiveSHA256": "2076b9676831f3cfdbc79c2c1aff34bfe68d35e92e54492bf67102c692be6046",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "failed",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": null,
+        "checks": null
+      }
+    },
+    "declaredHashVerification": {
+      "reports": {
+        "report.json": {
+          "sourceCommit": "aaa771acdf417484a62b090251e97ef829371c00",
+          "maps": {
+            "sourceHashes": "unverified-empty",
+            "dependencyHashes": "unverified-empty"
+          },
+          "declaredEntries": 0,
+          "uniquePaths": 0,
+          "trackedPaths": 0,
+          "generatedBindings": [],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        }
+      },
+      "batch": {
+        "sourceCommit": "aaa771acdf417484a62b090251e97ef829371c00",
+        "uniqueGitPathLookups": 0,
+        "cachedGitPathLookups": 0
+      }
+    }
+  },
+  "observations": {
+    "schema": 1,
+    "kind": "hosted-n-chalcogen-library-formation-development",
+    "state": "failed",
+    "sourceRepository": "wowo515151/crystal-developer",
+    "sourceCommit": "aaa771acdf417484a62b090251e97ef829371c00",
+    "sourceRef": "refs/heads/main",
+    "workflowRunId": "46748677152",
+    "workflowRunAttempt": "1",
+    "sourceHashes": {},
+    "dependencyHashes": {},
+    "nativeAdmission": false,
+    "scientificAdmission": false,
+    "failureCode": "RUNNER_FAILED",
+    "hostedSource": null
+  }
+}
