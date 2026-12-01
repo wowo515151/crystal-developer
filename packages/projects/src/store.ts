@@ -177,9 +177,12 @@ export class ProjectStore {
     return { project: freeze(clone(project)), durability: this.backend.durability, unsaved: this.backend.durability === 'memory',
       ...(this.backend.durability === 'memory' ? { warning: 'Project changes are in memory. Export a portable copy before closing.' } : {}) };
   }
-  #write(project: ProjectEnvelope, expected: number | null): Promise<ProjectState> {
+  #write(project: ProjectEnvelope, expected: number | null,
+    beforeCommit?: (validated: Readonly<ProjectEnvelope>) => void | Promise<void>): Promise<ProjectState> {
     return (async () => {
-      await validate(project, this.services); const text = json(project);
+      await validate(project, this.services);
+      if (beforeCommit) await beforeCommit(freeze(clone(project)));
+      const text = json(project);
       const memory = this.#fallback.get(project.id);
       if (memory) { if (memory.revision !== expected) fail('REVISION_CONFLICT', 'Project changed since the expected revision'); this.#fallback.set(project.id, clone(project)); return this.open(project.id); }
       let committed: boolean;
@@ -211,9 +214,10 @@ export class ProjectStore {
     return this.#serial(async () => { const { project } = await this.open(id); if (project.revision !== expectedRevision) fail('REVISION_CONFLICT', 'Project revision changed'); const old = project.runs.find(row => row.runId === snapshot.runId); const run = { ...snapshot, hash: await this.services.hash(json(snapshot)) }; if (old) { if (old.hash !== run.hash) fail('REVISION_CONFLICT', 'An immutable run cannot be replaced'); return this.open(id); } const next = clone(project); next.revision++; next.runs.push(run); return this.#write(next, expectedRevision); });
   }
   async export(id: string): Promise<string> { return json((await this.open(id)).project); }
-  import(text: string, newId: string): Promise<ProjectState> {
+  import(text: string, newId: string,
+    beforeCommit?: (validated: Readonly<ProjectEnvelope>) => void | Promise<void>): Promise<ProjectState> {
     boundedText(text);
     let parsed: unknown; try { parsed = JSON.parse(text); } catch { fail('VALIDATION_FAILED', 'Portable project must be JSON'); }
-    return this.#serial(async () => { const next = clone(await validate(parsed, this.services)); next.id = newId; return this.#write(next, null); });
+    return this.#serial(async () => { const next = clone(await validate(parsed, this.services)); next.id = newId; return this.#write(next, null, beforeCommit); });
   }
 }

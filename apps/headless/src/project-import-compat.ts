@@ -1,0 +1,31 @@
+import type { InputSnapshot } from '../../../packages/contracts/generated/dtos.js';
+import type { PinnedPack, ProjectEnvelope } from '../../../packages/projects/src/store.ts';
+
+function reject(message: string, code: 'DEPENDENCY_UNAVAILABLE' | 'CANCELLED'): never {
+  throw Object.assign(new Error(message), { code });
+}
+
+function samePacks(a: readonly PinnedPack[], b: readonly PinnedPack[]): boolean {
+  return a.length === b.length && a.every(pack => b.some(other =>
+    pack.id === other.id && pack.version === other.version && pack.manifestSHA256 === other.manifestSHA256));
+}
+
+/** Check the validated incoming snapshot before ProjectStore commits a startup import. */
+export function assertProjectImportCompatible(project: Readonly<ProjectEnvelope>, packs: readonly PinnedPack[], input: InputSnapshot,
+  signal: AbortSignal): void {
+  if (signal.aborted) reject('Workbench startup cancelled', 'CANCELLED');
+  const document = project.revisions.at(-1)?.document;
+  if (!document) reject('Portable project has no current revision', 'DEPENDENCY_UNAVAILABLE');
+  if (!samePacks(document.packs, packs)) reject('Saved pack versions/hashes are unavailable in this build; no newer pack was substituted', 'DEPENDENCY_UNAVAILABLE');
+  const savedInput = document.input;
+  if (savedInput.schemaId !== input.schemaId || savedInput.schemaVersion !== input.schemaVersion || savedInput.schemaHash !== input.schemaHash) {
+    reject('Saved input-schema version/hash is unavailable in this build', 'DEPENDENCY_UNAVAILABLE');
+  }
+  const values = savedInput.inputs, scenarios = values.costScenarios;
+  if (Object.keys(values).join(',') !== 'costScenarios' || !scenarios || typeof scenarios !== 'object' || Array.isArray(scenarios)
+    || Object.keys(scenarios).length < 1 || Object.keys(scenarios).length > 16
+    || Object.entries(scenarios).some(([key, value]) => !key.length || key.length > 128 || !value || typeof value !== 'object' || Array.isArray(value))) {
+    reject('Saved inputs do not match the approved R1 static input schema', 'DEPENDENCY_UNAVAILABLE');
+  }
+  if (signal.aborted) reject('Workbench startup cancelled', 'CANCELLED');
+}

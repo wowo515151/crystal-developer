@@ -1,5 +1,6 @@
 import type { InputSnapshot, JsonRecord, SourceSnapshot } from '../../packages/contracts/generated/dtos.js';
 import { MemoryProjectBackend, ProjectStore, ProjectError, type ProjectDocument, type ProjectServices, type ProjectBackend, type ProjectRun } from '../../packages/projects/src/store.ts';
+import { assertProjectImportCompatible } from '../../apps/headless/src/project-import-compat.ts';
 
 function assert(value: unknown, message: string): asserts value { if (!value) throw new Error(message); }
 async function rejected(work: () => Promise<unknown>, code: ProjectError['code']): Promise<void> { let failure: unknown; try { await work(); } catch (error) { failure = error; } assert(failure instanceof ProjectError && failure.code === code, 'Expected project error ' + code); }
@@ -27,6 +28,67 @@ export async function runProjectCases(services: ProjectServices, record: (name: 
   fixture.preferences.editor = 'changed'; assert(created.project.revisions[0].document.preferences.editor === 'plain', 'Caller aliases escaped'); record('project snapshot detached from later caller edits');
   const portable = await store.export('project:fixture'), restored = new ProjectStore(new MemoryProjectBackend(), services);
   const imported = await restored.import(portable, 'project:import'); assert(JSON.stringify(imported.project.revisions[0].document) === original, 'Portable snapshot changed'); record('portable export/import preserves exact immutable input hash and scientific flags');
+
+  const startupDocument = await projectFixture(services);
+  startupDocument.input = { ...startupDocument.input, inputs: { costScenarios: { baseline: { amount: 'synthetic' } } } };
+  startupDocument.input.hash = await services.hash(JSON.stringify(startupDocument.input.inputs));
+  const startupSource = new ProjectStore(new MemoryProjectBackend(), services);
+  await startupSource.create('project:startup-source', 'Startup import fixture', startupDocument);
+  const startupPortable = await startupSource.export('project:startup-source'), importBackend = new MemoryProjectBackend();
+  let importWrites = 0;
+  const countedBackend: ProjectBackend = { durability: 'indexeddb', get: id => importBackend.get(id),
+    compareAndSwap: async (id, expected, text) => { importWrites++; return importBackend.compareAndSwap(id, expected, text); } };
+  const startupStore = new ProjectStore(countedBackend, services), abort = new AbortController();
+  let compatibilityRejected = false;
+  try { await startupStore.import(startupPortable, 'project:blocked-schema', candidate =>
+    assertProjectImportCompatible(candidate, startupDocument.packs, { ...startupDocument.input, schemaHash: 'd'.repeat(64) }, abort.signal)); }
+  catch (error) { compatibilityRejected = error instanceof Error && 'code' in error && error.code === 'DEPENDENCY_UNAVAILABLE'; }
+  assert(compatibilityRejected && importWrites === 0, 'Incompatible startup project reached storage commit');
+  await rejected(() => startupStore.open('project:blocked-schema'), 'NOT_FOUND');
+  const packMismatches = [
+    [{ ...startupDocument.packs[0], version: 'other-version' }],
+    [{ ...startupDocument.packs[0], manifestSHA256: 'd'.repeat(64) }],
+  ];
+  for (const [index, expectedPacks] of packMismatches.entries()) {
+    const id = 'project:blocked-pack-' + index; let packRejected = false;
+    try { await startupStore.import(startupPortable, id, candidate =>
+      assertProjectImportCompatible(candidate, expectedPacks, startupDocument.input, abort.signal)); }
+    catch (error) { packRejected = error instanceof Error && 'code' in error && error.code === 'DEPENDENCY_UNAVAILABLE'; }
+    assert(packRejected && importWrites === 0, 'Mismatched pack version/hash reached storage commit');
+    await rejected(() => startupStore.open(id), 'NOT_FOUND');
+  }
+  const malformedDocument = JSON.parse(JSON.stringify(startupDocument)) as ProjectDocument;
+  malformedDocument.input = { ...malformedDocument.input, inputs: { costScenarios: [] } };
+  malformedDocument.input.hash = await services.hash(JSON.stringify(malformedDocument.input.inputs));
+  const malformedSource = new ProjectStore(new MemoryProjectBackend(), services);
+  await malformedSource.create('project:startup-malformed', 'Malformed startup input fixture', malformedDocument);
+  let shapeRejected = false;
+  try { await startupStore.import(await malformedSource.export('project:startup-malformed'), 'project:blocked-shape', candidate =>
+    assertProjectImportCompatible(candidate, startupDocument.packs, startupDocument.input, abort.signal)); }
+  catch (error) { shapeRejected = error instanceof Error && 'code' in error && error.code === 'DEPENDENCY_UNAVAILABLE'; }
+  assert(shapeRejected && importWrites === 0, 'Malformed startup input reached storage commit');
+  abort.abort(); let cancellationRejected = false;
+  try { await startupStore.import(startupPortable, 'project:blocked-cancel', candidate =>
+    assertProjectImportCompatible(candidate, startupDocument.packs, startupDocument.input, abort.signal)); }
+  catch (error) { cancellationRejected = error instanceof Error && 'code' in error && error.code === 'CANCELLED'; }
+  assert(cancellationRejected && importWrites === 0, 'Aborted startup import wrote to storage');
+  record('startup schema/pack/input-shape mismatch and pre-aborted cancellation reject before backend or fallback write');
+
+  const startupAbort = new AbortController();
+  const validStartup = await startupStore.import(startupPortable, 'project:startup-valid', candidate =>
+    assertProjectImportCompatible(candidate, startupDocument.packs, startupDocument.input, startupAbort.signal));
+  assert(validStartup.project.id === 'project:startup-valid' && importWrites === 1, 'Compatible startup import did not commit exactly once');
+  const priorBytes = await importBackend.get('project:startup-valid'); let duplicateRejected = false;
+  try { await startupStore.import(startupPortable, 'project:startup-valid', candidate =>
+    assertProjectImportCompatible(candidate, startupDocument.packs, startupDocument.input, startupAbort.signal)); }
+  catch (error) { duplicateRejected = error instanceof ProjectError && error.code === 'REVISION_CONFLICT'; }
+  assert(duplicateRejected && importWrites === 2 && await importBackend.get('project:startup-valid') === priorBytes,
+    'Duplicate startup import replaced prior project bytes');
+  const inertStore = new ProjectStore(new MemoryProjectBackend(), services);
+  const inertImport = await inertStore.import(startupPortable, 'project:inert-valid');
+  assert(inertImport.project.revisions.length === 1 && inertImport.project.runs.length === 0, 'Startup gate changed ordinary inert import behavior');
+  record('compatible startup import commits once; duplicate preserves existing record; ungated inert import remains valid');
+
   await rejected(() => store.save('project:fixture', 0, fixture), 'REVISION_CONFLICT'); assert((await store.open('project:fixture')).project.revision === 1, 'Conflict changed project'); record('stale expected revision cannot overwrite project');
   const second = new ProjectStore(backend, services);
   const concurrent = await Promise.allSettled([store.save('project:fixture', 1, fixture), second.save('project:fixture', 1, fixture)]);

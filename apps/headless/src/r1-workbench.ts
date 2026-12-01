@@ -10,6 +10,7 @@ import { createProjectRunManifest, type WorkbenchBuildIdentity } from './project
 import { createR1NativeRun, type R1NativeOptions, type R1NativeRun } from './r1-native.ts';
 import * as validators from '../../../packages/contracts/generated/validators.mjs';
 import { limits as automationLimits } from './automation-profile.mjs';
+import { assertProjectImportCompatible } from './project-import-compat.ts';
 
 export interface R1WorkbenchOptions {
   readonly baseURL: string; readonly identity: WorkbenchBuildIdentity;
@@ -107,14 +108,16 @@ export async function createR1Workbench(options: R1WorkbenchOptions, signal: Abo
     const hash = environment.services.hashText, store = new ProjectStore(backend, { hash, timestamp: () => new Date().toISOString(), contracts: validators });
     let state: ProjectState;
     if (selected.action === 'open') state = await store.open(selected.id);
-    else if (selected.action === 'import') { if (typeof selected.portable !== 'string') throw new Error('Portable project text required'); state = await store.import(selected.portable, selected.id); }
+    else if (selected.action === 'import') {
+      if (typeof selected.portable !== 'string') throw new Error('Portable project text required');
+      state = await store.import(selected.portable, selected.id,
+        imported => assertProjectImportCompatible(imported, environment.packs, environment.input, signal));
+    }
     else state = await store.create(selected.id, selected.title ?? 'R1 local study', {
       source: { documentId: 'document:research', revision: 1, source: initialSource, hash: await hash(initialSource) }, input: environment.input, packs: environment.packs,
       priceOverrides: {}, authoredRecords: [], preferences: {} });
-    const project = await WorkbenchProjectSession.open(store, state.project.id, state.project.title, state.project.revisions.at(-1)!.document), input = project.document.input, expected = environment.input;
-    if (!samePacks(project.document.packs, environment.packs)) mismatch('Saved pack versions/hashes are unavailable in this build; no newer pack was substituted');
-    if (input.schemaId !== expected.schemaId || input.schemaVersion !== expected.schemaVersion || input.schemaHash !== expected.schemaHash) mismatch('Saved input-schema version/hash is unavailable in this build');
-    const values = input.inputs; if (Object.keys(values).join(',') !== 'costScenarios' || !values.costScenarios || typeof values.costScenarios !== 'object' || Array.isArray(values.costScenarios) || Object.keys(values.costScenarios).length < 1 || Object.keys(values.costScenarios).length > 16 || Object.entries(values.costScenarios).some(([key, value]) => !key.length || key.length > 128 || !value || typeof value !== 'object' || Array.isArray(value))) throw new Error('Saved inputs do not match the approved R1 static input schema');
+    const project = await WorkbenchProjectSession.open(store, state.project.id, state.project.title, state.project.revisions.at(-1)!.document);
+    assertProjectImportCompatible(project.state.project, environment.packs, environment.input, signal);
     if (signal.aborted) throw Object.assign(new Error('Workbench startup cancelled'), { code: 'CANCELLED' });
     return new R1Workbench(project, environment, backend, options, selected.action === 'open', warnings);
   } catch (error) { await backend?.close?.(); environment.close(); throw error; }

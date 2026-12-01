@@ -44,5 +44,9 @@ The historical failed formation, volume and static-gap campaigns, and the
 N/chalcogen RBF campaign (failed baseline improvement, interval width and ranking
 accuracy) are unchanged. The published synthetic foundation remains historical
 software work, not an actual model. Selected-fit persistence/load parity is
-unverified and browser parity is unobserved; no native use follows. This task only
-prepares the code and workflow. It does not acquire source data or fit real labels.
+unverified and browser parity is unobserved; no native use follows. The approved
+hosted workflow can acquire source data and fit real labels inside its guarded
+callback. Initial attempt 46748677152 failed without usable model evidence;
+the component phase was not retained. Interpreter diagnostics are now implemented.
+Further execution and qualification are deferred until review under the latest
+human Spec. The original scientific criteria and five-candidate grid are unchanged.
