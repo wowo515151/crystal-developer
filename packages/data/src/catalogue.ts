@@ -153,9 +153,12 @@ export function checkedBudget(input: CatalogueBudget = catalogueBudget): Catalog
 
 /** Native configuration only. Queries receive an alias, never a URL, path or manifest hash. */
 export class CatalogueRegistry {
-  constructor(origin: string, approved: Partial<Record<CatalogueAlias, PackPointer>>, services: CatalogueServices, validators: CatalogueValidators) {
+  constructor(origin: string, approved: Partial<Record<CatalogueAlias, PackPointer>>, services: CatalogueServices, validators: CatalogueValidators,
+    options: { readonly allowLoopbackTestOrigin?: boolean } = {}) {
     inspectJson(approved, { maxBytes: 8192 });
-    const site = new URL(origin); if (site.origin !== origin || site.protocol !== 'https:') fail('VALIDATION_FAILED', 'Native same-origin base required');
+    inspectJson(options); if (Object.keys(options).some(key => key !== 'allowLoopbackTestOrigin') || options.allowLoopbackTestOrigin !== undefined && typeof options.allowLoopbackTestOrigin !== 'boolean') fail('VALIDATION_FAILED', 'Native origin options invalid');
+    const site = new URL(origin), loopback = options.allowLoopbackTestOrigin === true && site.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(site.hostname);
+    if (site.origin !== origin || site.protocol !== 'https:' && !loopback) fail('VALIDATION_FAILED', 'Native HTTPS same-origin base required');
     const pointers = new Map<CatalogueAlias, PackPointer>();
     for (const [alias, value] of Object.entries(approved)) {
       if (!Object.hasOwn(aliases, alias)) fail('UNSUPPORTED_CAPABILITY', 'Unapproved catalogue alias');

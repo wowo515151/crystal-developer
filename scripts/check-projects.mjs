@@ -9,7 +9,7 @@ function save() { mkdirSync('project-evidence', { recursive: true }); writeFileS
 try {
   assertHostedEnvironment(); assertNoRootExtensions(process.cwd()); save();
   const { default: ts } = await import('typescript');
-  const program = ts.createProgram(files, { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler, strict: true, noEmit: true, skipLibCheck: false, allowImportingTsExtensions: true, types: [], lib: ['lib.es2022.d.ts', 'lib.dom.d.ts'] });
+  const program = ts.createProgram(files, { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler, strict: true, noEmit: true, skipLibCheck: false, allowImportingTsExtensions: true, types: [], lib: ['lib.es2022.d.ts', 'lib.esnext.disposable.d.ts', 'lib.dom.d.ts'] });
   report.typeDiagnostics = ts.getPreEmitDiagnostics(program).map(row => ({ code: row.code, file: row.file?.fileName, message: ts.flattenDiagnosticMessageText(row.messageText, '\n') })); save(); assert.deepEqual(report.typeDiagnostics, []);
   const validators = await import('../packages/contracts/generated/validators.mjs');
   const { runProjectCases } = await import('../tests/projects/cases.ts');
