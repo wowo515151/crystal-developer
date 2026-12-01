@@ -4,8 +4,10 @@ An in-development TypeScript research workbench for crystalline materials,
 synthesis alternatives and manufacturing economics. Original code is MIT
 licensed; third-party components and scientific data retain their own terms.
 
-**Status:** initial source and hosted trust setup. No application release,
-trained model, deployed Pages URL or research result has been accepted.
+**Status:** hosted dependency acquisition, compiler/library compatibility and
+generated contract checks have passed. The study compiler and runtime are in
+development. No application release, trained model, deployed Pages URL or
+research result has been accepted.
 The completion target includes validated scientific methods and independent
 research campaigns, beyond an editor and a 3D viewer.
 
@@ -33,4 +35,6 @@ candidate generation and required application profiles before final campaigns.
 
 No scientific capability is available merely because its directory is planned.
 See [architecture](docs/architecture.md) and [security](SECURITY.md).
+See [contract generation](docs/contract-generation.md) for the JSON hash baseline
+and hosted materialization process.
 A published site and agent guide will be linked here after deployed verification.

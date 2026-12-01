@@ -27,3 +27,5 @@ packages/contracts/generated/dtos.d.ts
 packages/contracts/generated/validators.mjs
 packages/contracts/generated/validators.d.mts
 packages/sdk/generated/crystal.d.ts
+compiler-policy-evidence/
+.compiler-policy/

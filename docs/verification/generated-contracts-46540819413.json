@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "task": "CD-010",
+  "runId": 46540819413,
+  "sourceCommit": "cc7ca192a23b191881fdf00aaf3f170074e6c3bc",
+  "mode": "check",
+  "artifactId": 15435553511,
+  "archiveSHA256": "a699a72ae061e551dbbdc7b09f3abd81f0bd3c2f9d075658b7523938b7983240",
+  "state": "verified",
+  "generatedFiles": {
+    "packages/contracts/generated/dtos.d.ts": {
+      "sha256": "8494549d0070b59fa8bd8c042e892d78f856ef8bbf9b2d002a7dfdbbfa728b92",
+      "bytes": 49805
+    },
+    "packages/contracts/generated/manifest.json": {
+      "sha256": "60212ff7606049acb6add8f555f660e2e787397ab0870652352160581a2f9e0a",
+      "bytes": 48738
+    },
+    "packages/contracts/generated/validators.d.mts": {
+      "sha256": "caefbc17072f3fab27828ebf1c158f1db84308da10a578eddddab3d193d4c731",
+      "bytes": 6249
+    },
+    "packages/contracts/generated/validators.mjs": {
+      "sha256": "edf029af91d927b00369e6cacd3a06bfd9235e08ea29c6c2133891290b5fdb36",
+      "bytes": 647329
+    },
+    "packages/sdk/generated/crystal.d.ts": {
+      "sha256": "c8025c16896fd74f0b47e249e1d1531317cfa692f6fe9f569be88400c7fc111d",
+      "bytes": 59700
+    }
+  },
+  "checks": [
+    "incompatible registry mutation and stale/missing/extra output rejection",
+    "two independent generations byte-identical",
+    "strict semantic SDK positive and negative fixtures; no DOM or Node declarations",
+    "standalone ESM imports and validates with Function/eval disabled and no external imports",
+    "committed outputs match; deliberate stale declaration fails and is restored"
+  ],
+  "verification": "Exact run/defaultbranch/workflow/repository/source/attempt; archive digest and two bounded JSON files; all canonical source hashes, registry snapshot, output inventory and observed check results. Generated source code remained on the hosted runner."
+}
