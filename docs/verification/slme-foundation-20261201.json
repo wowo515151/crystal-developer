@@ -1,0 +1,228 @@
+{
+  "schema": 1,
+  "state": "verified-software-foundation-only",
+  "observedAt": "2026-12-01T12:11:18.550803+00:00",
+  "receipt": {
+    "runId": 46642477897,
+    "sourceCommit": "812cdf99f5603b900d06db9085b9b67b14fd16c2",
+    "workflow": "slme-contracts.yml",
+    "conclusion": "success",
+    "artifactId": 15485443758,
+    "archiveSHA256": "8b0a8cbb88bd6cc62fb16e2083c277af4a068e68c3979095fb8b96678ed0608e",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": [],
+        "checks": [
+          {
+            "name": "constant absorption finite band matches independent Decimal currents voltage and efficiency",
+            "state": "passed"
+          },
+          {
+            "name": "fundamental versus direct allowed gap changes radiative fraction without inventing absorption",
+            "state": "passed"
+          },
+          {
+            "name": "double pass thickness scaling preserves constant absorptivity current ratio and voltage",
+            "state": "passed"
+          },
+          {
+            "name": "nonlinear absorptivity product agrees with a separate exponential series reference",
+            "state": "passed"
+          },
+          {
+            "name": "denominator contains the entire reference including photons excluded by the gap cutoff",
+            "state": "passed"
+          },
+          {
+            "name": "thermal truncation and method assumptions are explicit rather than infinite band claims",
+            "state": "passed"
+          },
+          {
+            "name": "inverse centimetre and inverse metre absorption units give the same physical result",
+            "state": "passed"
+          },
+          {
+            "name": "wavelength source interpolation remains explicit and constant alpha is axis independent",
+            "state": "passed"
+          },
+          {
+            "name": "missing solar or thermal absorption coverage never normalizes an overlapping subset",
+            "state": "passed"
+          },
+          {
+            "name": "explicit maximum interpolation gaps and missing ordinates disable calculation",
+            "state": "passed"
+          },
+          {
+            "name": "temperature orientation and unknown spectral contexts cannot be silently reconciled",
+            "state": "passed"
+          },
+          {
+            "name": "unsupported sub gap policy missing choices and reversed gaps are rejected",
+            "state": "passed"
+          },
+          {
+            "name": "small declared work budgets abstain with honest bounded counters",
+            "state": "passed"
+          },
+          {
+            "name": "invalid resource limits and malformed nonfinite or oversized requests reject before math",
+            "state": "passed"
+          },
+          {
+            "name": "zero illumination and nonpositive radiative current cannot imply perfect efficiency",
+            "state": "passed"
+          },
+          {
+            "name": "radiative fraction underflow stays unknown instead of becoming zero or infinity",
+            "state": "passed"
+          },
+          {
+            "name": "a finite thermal band with no supported above gap emission remains unknown",
+            "state": "passed"
+          },
+          {
+            "name": "caller data remains unmodified and issued spectra and outputs remain immutable",
+            "state": "passed"
+          },
+          {
+            "name": "EQE cannot substitute for absorption and unavailable interpolation cannot fabricate a curve",
+            "state": "passed"
+          },
+          {
+            "name": "narrower finite thermal support changes the result and never claims omitted tails are bounded",
+            "state": "passed"
+          },
+          {
+            "name": "actual Planck flux and maximum power underflow reject instead of silently returning zero",
+            "state": "passed"
+          }
+        ]
+      }
+    }
+  },
+  "caseCount": 21,
+  "sourceHashes": {
+    "packages/solar/src/slme.ts": "ab17a8f226dd552dd54351a0a97818a5a39c588f5cbbd4c6167440c849414554",
+    "tests/solar/fixtures.ts": "369159b3b2e80a75ff8d525583d1f6d2cb541d6233e3a02e16499d8f1ee64dff",
+    "tests/solar/slme.test.ts": "45a4f4a189907601f065820bc1ce64bb06f43ade5e5c718feb7c7db1e18e4b62",
+    "tests/solar/oracles.py": "63fecff0b0c13ade94652634e31205355ef284e743086bc871326c6d7cc4f256",
+    "tests/solar/oracles.json": "8cd5d219a557223dc5dd1cb34afebd422aca522970e50ac90131c61dc3f24607",
+    "scripts/check-slme-contracts.mjs": "3e470dd4eaf15ae3fd1b77bbbc2561f810d34f4545b814e932b1cd8492b15564",
+    "docs/slme-contracts.md": "e7e28d55c7c58191d06b3a04c40dfcc4349c851de93779c4345c07ae1612bdd0",
+    ".github/workflows/slme-contracts.yml": "8ac6c90161ea4f3ec9be3a8544eaefd9655e1d28eece0acf38c9ce020b8c62c3"
+  },
+  "dependencyHashes": {
+    "packages/contracts/src/json.ts": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590",
+    "packages/spectra/src/constants.ts": "f578bae2a62985c67efd1c16158c8ae1611e763cef9bc94735764c7fd97ba1bd",
+    "packages/spectra/src/series.ts": "a1d971364cd31da5fe61dbca19ed8ce1510adca8052944698996954a7934cc84",
+    "packages/spectra/src/integrate.ts": "729f9c582de8b31fc8b70a63a8485f9b27387b0f8ed5570fc12cf04e112d76c8"
+  },
+  "checks": [
+    {
+      "name": "constant absorption finite band matches independent Decimal currents voltage and efficiency",
+      "state": "passed"
+    },
+    {
+      "name": "fundamental versus direct allowed gap changes radiative fraction without inventing absorption",
+      "state": "passed"
+    },
+    {
+      "name": "double pass thickness scaling preserves constant absorptivity current ratio and voltage",
+      "state": "passed"
+    },
+    {
+      "name": "nonlinear absorptivity product agrees with a separate exponential series reference",
+      "state": "passed"
+    },
+    {
+      "name": "denominator contains the entire reference including photons excluded by the gap cutoff",
+      "state": "passed"
+    },
+    {
+      "name": "thermal truncation and method assumptions are explicit rather than infinite band claims",
+      "state": "passed"
+    },
+    {
+      "name": "inverse centimetre and inverse metre absorption units give the same physical result",
+      "state": "passed"
+    },
+    {
+      "name": "wavelength source interpolation remains explicit and constant alpha is axis independent",
+      "state": "passed"
+    },
+    {
+      "name": "missing solar or thermal absorption coverage never normalizes an overlapping subset",
+      "state": "passed"
+    },
+    {
+      "name": "explicit maximum interpolation gaps and missing ordinates disable calculation",
+      "state": "passed"
+    },
+    {
+      "name": "temperature orientation and unknown spectral contexts cannot be silently reconciled",
+      "state": "passed"
+    },
+    {
+      "name": "unsupported sub gap policy missing choices and reversed gaps are rejected",
+      "state": "passed"
+    },
+    {
+      "name": "small declared work budgets abstain with honest bounded counters",
+      "state": "passed"
+    },
+    {
+      "name": "invalid resource limits and malformed nonfinite or oversized requests reject before math",
+      "state": "passed"
+    },
+    {
+      "name": "zero illumination and nonpositive radiative current cannot imply perfect efficiency",
+      "state": "passed"
+    },
+    {
+      "name": "radiative fraction underflow stays unknown instead of becoming zero or infinity",
+      "state": "passed"
+    },
+    {
+      "name": "a finite thermal band with no supported above gap emission remains unknown",
+      "state": "passed"
+    },
+    {
+      "name": "caller data remains unmodified and issued spectra and outputs remain immutable",
+      "state": "passed"
+    },
+    {
+      "name": "EQE cannot substitute for absorption and unavailable interpolation cannot fabricate a curve",
+      "state": "passed"
+    },
+    {
+      "name": "narrower finite thermal support changes the result and never claims omitted tails are bounded",
+      "state": "passed"
+    },
+    {
+      "name": "actual Planck flux and maximum power underflow reject instead of silently returning zero",
+      "state": "passed"
+    }
+  ],
+  "limitations": [
+    "Finite-band mathematical software checkpoint only. CD-058 acceptance and public R2 availability are not established.",
+    "All executed absorption and illumination curves are synthetic analytic functions. No source spectrum acquisition, training, measured accuracy or real material prediction is performed.",
+    "Thermal emission outside the explicit finite band is not integrated or bounded. No calculated result is labeled infinite-band SLME or achievable device efficiency.",
+    "Ideal double-pass optical and ideal-collection assumptions, gap cutoff and Boltzmann radiative fraction remain named screening assumptions; no physical coating or collection is inferred.",
+    "Source-axis interpolation is retained, the entire supplied reference determines incident power, and missing context/coverage/resource/convergence disables the result.",
+    "Independent Decimal references use solar antiderivatives/exponential series, finite-band Planck series and a Newton maximum-power solution, not the native Simpson/bisection implementation.",
+    "Only existing reviewed hosted TypeScript is executed for strict ES2022 checking. No pymatgen, Python dependency, ASTM table, executable model, external source or data is acquired here.",
+    "No actual pymatgen parity, published material benchmark, browser/offline parity or full numerical error certification has been observed.",
+    "Reports retain fixed check names, codes, counts, validated source positions and hashes only; no source text, spectra, model bodies or arbitrary exception messages/stacks."
+  ],
+  "priorFailure": {
+    "runId": 46641437733,
+    "artifactId": 15485372662,
+    "archiveSHA256": "ddfb1bbde5d627f0a909941228e7f764662569a8f31aaee86e5ba87ba8f8a11b",
+    "scope": "Strict TS2367 in a redundant test comparison after the stronger exact 2500 denominator assertion. Runtime cases did not execute. The redundant comparison was removed without changing the numerical implementation or expected denominator."
+  }
+}

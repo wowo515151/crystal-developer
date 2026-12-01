@@ -1,0 +1,2774 @@
+{
+  "schema": 1,
+  "state": "verified-aggregate-source-availability-only",
+  "observedAt": "2026-12-01T12:11:18.550803+00:00",
+  "receipt": {
+    "runId": 46639795100,
+    "sourceCommit": "76ca290ee558b744eee0eb8fef695da7ab317e26",
+    "workflow": "starry-inspection.yml",
+    "conclusion": "success",
+    "artifactId": 15484407094,
+    "archiveSHA256": "e3feeb41dbf3cfbbd238648de14cc3490cccf458c3b1c61445fcdbf51f6f849f",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": null,
+        "checks": null
+      }
+    }
+  },
+  "sourceHashes": {
+    "starry-pipeline/inspect.py": "35e14f415dfe0603b7fefa6a95e1b04540c27e43c64ff7be705ca969f5320f20",
+    "starry-pipeline/reviewed-pins.json": "627fdc7ad101f59f0aa88bdbeb976d98c4c11c7201d66b1cd7f5073f83521784",
+    ".github/workflows/starry-inspection.yml": "b4cfb387b3eb5e335fa476c5161d1549eaf22a14dd1295ef70fb8f0d0c57ec85",
+    "docs/starry-inspection.md": "f5c3e393d0e914a04be241b226ffc952924062eb24e5d265f94690655eb74d5b",
+    "tests/starry/test_inspection.py": "41d1591d6d64e490070c0c75a93a52dcf972baafe5fccfbd849dd9fc4618d89f",
+    "data-pipeline/pipeline.py": "d6771b3e533ed440866d01b61cabf7ae0f6d92760996258df2fd8c4a46cee254",
+    "data-pipeline/normalization.py": "802e912750fa65383406f3b58d97c3aeb3e6c56e8da5faa56b0e59e5c0512491",
+    "data-pipeline/reviewed-pins.json": "6f32fc519835e088958634c3fe57288ee5a65a4441fa0d63eb19d66df90a261d"
+  },
+  "publisher": {
+    "releaseId": 462761993,
+    "tag": "data-20261129",
+    "metadataSHA256": "9533f6e0bb7afd00ed03db625ae46167b9c0d9d8c67234033147b2319cd95e6e"
+  },
+  "acquisition": [
+    {
+      "role": "papers",
+      "bytes": 1488174,
+      "sha256": "1c99bfa216d52a0936f43928d030d35b47302fba5bd6f6472e1bcc00004601f0",
+      "decompressedBytes": 10158373
+    },
+    {
+      "role": "samples",
+      "bytes": 2102213,
+      "sha256": "b8ab0944f1cce81d88e8fbd1ade40efc9b69e991369639aacfbd9b5f5725f534",
+      "decompressedBytes": 41611865
+    },
+    {
+      "role": "curves",
+      "bytes": 25648184,
+      "sha256": "47ef1bda1930d637319c3d567597cd6e7e0ec4254163a915f3e4843dfc0a2058",
+      "decompressedBytes": 96349239
+    }
+  ],
+  "retrievedAt": "2026-12-01T11:47:24.544699+00:00",
+  "temporarySourceRemoved": true,
+  "inspection": {
+    "papers": 9592,
+    "samples": 55998,
+    "curves": 159596,
+    "samplesMissingPaper": 9,
+    "curveMissingReferences": {
+      "paper": 31,
+      "sample": 0
+    },
+    "sampleInfoShapes": {
+      "object": 53684,
+      "unresolved": 2314
+    },
+    "descriptorPresenceOnly": {
+      "MaterialFamily": 37250,
+      "DataType": 37472,
+      "Form": 37397,
+      "FabricationProcess": 37022,
+      "ElectricalMeasurement": 36313,
+      "ThermalMeasurement": 36059,
+      "Purity": 36008,
+      "RelativeDensity": 35854,
+      "GrainSize": 35771
+    },
+    "curveArrayInspection": {
+      "finiteCurves": 156956,
+      "points": 2720289,
+      "CURVE_ARRAY_SHAPE": 2640
+    },
+    "nonpositiveRawYCounts": {
+      "-": 22,
+      "--": 2,
+      "Calculated Seebeck coefficient": 0,
+      "Carrier Density n": 0,
+      "Carrier concentration": 503,
+      "Carrier mobility": 234,
+      "Carrier thermal conductivity": 0,
+      "Coercivity Field": 0,
+      "Conductivity": 0,
+      "Contact resistivity": 14,
+      "Conversion Voltage": 0,
+      "Conversion voltage": 0,
+      "Current": 163,
+      "Current density": 96,
+      "Discharge capacity": 1,
+      "Electric current": 46,
+      "Electrical conductivity": 941,
+      "Electrical conductivity0": 0,
+      "Electrical resistivity": 1640,
+      "Electrical thermal conductivity": 0,
+      "Electro Motive Force": 72,
+      "Electronic contribution": 6,
+      "Electronic thermal conductivity": 13,
+      "Fermi energy": 0,
+      "Figure of merit": 2,
+      "Figure of merit Z": 40,
+      "Figure of merit Zt": 0,
+      "Hall coefficient": 5147,
+      "Hall concentration": 0,
+      "Hall effect": 15,
+      "Hall mobility": 24,
+      "Inverse magnetic susceptibility": 0,
+      "Lattice contribution": 0,
+      "Lattice thermal conductivity": 84,
+      "Lattice+bipolar thermal conductivity": 0,
+      "Linewidth": 0,
+      "Log(row)": 110,
+      "Lorenz number": 0,
+      "Lorenz values": 0,
+      "Luminescence lifetime": 0,
+      "Magnetic susceptibility_per_weight": 424,
+      "Max Efficiency": 2,
+      "Maximum output power": 1,
+      "Micro Volts": 0,
+      "Mobility": 0,
+      "Nernst coefficient": 25,
+      "Normalised PL Integrated Intensity": 0,
+      "Open circuit voltage ": 98,
+      "Phonon transmission function": 17,
+      "Power factor": 1974,
+      "Power/frequency": 261,
+      "RH": 139,
+      "Resistance": 1,
+      "Resistivity": 0,
+      "S": 605,
+      "S/L0T": 13,
+      "Sab": 0,
+      "Seebeck  coefficient ": 20,
+      "Seebeck coefficient": 321069,
+      "Seebeck coefficient at 550 K": 0,
+      "Short-circuit current": 0,
+      "Specific heat": 1,
+      "Specific heat capacity": 0,
+      "Specific heat capacity (J/gK)": 0,
+      "Surface Conductivity": 0,
+      "TEP": 0,
+      "T^(-1)": 0,
+      "Temperature": 0,
+      "Thermal conductivity": 96,
+      "Thermal diffusivity": 0,
+      "Thermal expansion": 0,
+      "Thermo gravimetry": 137,
+      "Thermoelectric power": 484,
+      "Thermoelectric voltage": 353,
+      "Thermopower": 444,
+      "Thickness": 0,
+      "Voltage": 179,
+      "Voltage response": 36,
+      "ZT": 2757,
+      "absorbance": 0,
+      "conductance": 0,
+      "conductivity": 0,
+      "delta T": 101,
+      "electron thermal conductivity": 9,
+      "hall density": 0,
+      "inverse magnetic susceptibility_mol": 1,
+      "latice contribution": 0,
+      "lattice thermal conductance": 0,
+      "ln(Electrical conductivity)": 1303,
+      "ln(Electrical resistivity)": 857,
+      "ln(Hall coefficient)": 0,
+      "log(Electrical conductivity)": 16532,
+      "log(Electrical resistivity)": 1448,
+      "log(sigma)": 68,
+      "magnetic susceptibility": 170,
+      "magnetization_per_weight": 162,
+      "magnetoresistance": 0,
+      "majority carrier concentration": 0,
+      "minority carrier concentration": 0,
+      "mol %": 0,
+      "phonon contribution": 0,
+      "phonon thermal conductance": 0,
+      "sha256:330596f9e3ebaee95e01691771d78a32b00671a8bb1608af64d0d6b8691210d9": 0,
+      "sha256:5554e5bbe2e4137077932d59ec8087db263eed2b01f082205e28ef315832d439": 0,
+      "sha256:7f3ddae6696fde4714b3f9d1e191215df79a6711c7479437a3931887400f1ba8": 0,
+      "sha256:89345f4be3aec1e177cf051f40c3b3f88c0f56307b09b2bd5a0f5845c53721a0": 0,
+      "sha256:9574fa94b48f38d249cdf217339c05970f3c55816999e8a51a47dbeb9ff3d0f3": 386,
+      "sha256:98642b921c06759a5f1db41c2bd045b5b1ca5165c14d061eb2aab826b1e95bdf": 0,
+      "sha256:c6bb324c3d3ec40326fba3e008d11bf9bb404144e9229cce82d9235dc24e2172": 0,
+      "thermopower": 5462,
+      "total thermal conductivity": 0,
+      "zero-B thermopower": 0
+    },
+    "labelUnits": [
+      {
+        "xProperty": " Sr concentration, x",
+        "xUnit": "-",
+        "yProperty": "Power factor",
+        "yUnit": "W*m^(-1)*K^(-2)",
+        "curves": 1
+      },
+      {
+        "xProperty": " Sr concentration, x",
+        "xUnit": "-",
+        "yProperty": "Seebeck coefficient",
+        "yUnit": "V*K^(-1)",
+        "curves": 1
+      },
+      {
+        "xProperty": " mol% F4TCNQ",
+        "xUnit": "-",
+        "yProperty": "Seebeck coefficient",
+        "yUnit": "V*K^(-1)",
+        "curves": 1
+      },
+      {
+        "xProperty": "(10^3/T)^(1/4)",
+        "xUnit": "K^(-1/4)",
+        "yProperty": "Electrical conductivity",
+        "yUnit": "ohm^(-1)*m^(-1)",
+        "curves": 9
+      },
+      {
+        "xProperty": "-",
+        "xUnit": "-",
+        "yProperty": "-",
+        "yUnit": "-",
+        "curves": 52
+      },
+      {
+        "xProperty": "--",
+        "xUnit": "-",
+        "yProperty": "--",
+        "yUnit": "-",
+        "curves": 2
+      },
+      {
+        "xProperty": "1/T",
+        "xUnit": "K^(-1)",
+        "yProperty": "Carrier Density n",
+        "yUnit": "1/m**3",
+        "curves": 2
+      },
+      {
+        "xProperty": "1/T",
+        "xUnit": "K^(-1)",
+        "yProperty": "Electrical conductivity",
+        "yUnit": "ohm^(-1)*m^(-1)",
+        "curves": 3
+      },
+      {
+        "xProperty": "1/T",
+        "xUnit": "K^(-1)",
+        "yProperty": "Electrical resistivity",
+        "yUnit": "ohm*m",
+        "curves": 4
+      },
+      {
+        "xProperty": "1/T",
+        "xUnit": "K^(-1)",
+        "yProperty": "Seebeck coefficient",
+        "yUnit": "V*K^(-1)",
+        "curves": 1
+      },
+      {
+        "xProperty": "1/T^(-1/2)",
+        "xUnit": "1/K^(-1/2)",
+        "yProperty": "Electrical resistivity",
+        "yUnit": "ohm*m",
+        "curves": 1
+      },
+      {
+        "xProperty": "1/T^(-1/4)",
+        "xUnit": "T^(-1/4)",
+        "yProperty": "Electrical resistivity",
+        "yUnit": "ohm*m",
+        "curves": 5
+      },
+      {
+        "xProperty": "1/T^(-1/4)",
+        "xUnit": "T^(-1/4)",
+        "yProperty": "ln(Electrical resistivity)",
+        "yUnit": "ohm*m",
+        "curves": 3
+      },
+      {
+        "xProperty": "1000/T",
+        "xUnit": "K",
+        "yProperty": "Carrier concentration",
+        "yUnit": "m^(-3)",
+        "curves": 16
+      },
+      {
+        "xProperty": "1000/T",
+        "xUnit": "K",
+        "yProperty": "Carrier mobility",
+        "yUnit": "m^2*V^(-1)*s^(-1)",
+        "curves": 4
+      },
+      {
+        "xProperty": "1000/T",
+        "xUnit": "K",
+        "yProperty": "Conductivity",
+        "yUnit": "S/m",
+        "curves": 3
+      },
+      {
+        "xProperty": "1000/T",
+        "xUnit": "K",
+        "yProperty": "Electrical conductivity",
+        "yUnit": "ohm^(-1)*m^(-1)",
+        "curves": 83
+      },
+      {
+        "xProperty": "1000/T",
+        "xUnit": "K",
+        "yProperty": "Electrical resistivity",
+        "yUnit": "ohm*m",
+        "curves": 55
+      },
+      {
+        "xProperty": "1000/T",
+        "xUnit": "K",
+        "yProperty": "Hall coefficient",
+        "yUnit": "m^3*C^(-1)",
+        "curves": 11
+      },
+      {
+        "xProperty": "1000/T",
+        "xUnit": "K",
+        "yProperty": "Hall mobility",
+        "yUnit": "m^2*V^(-1)*s^(-1)",
+        "curves": 11
+      },
+      {
+        "xProperty": "1000/T",
+        "xUnit": "K",
+        "yProperty": "Log(row)",
+        "yUnit": "ohm*m",
+        "curves": 2
+      },
+      {
+        "xProperty": "1000/T",
+        "xUnit": "K",
+        "yProperty": "Seebeck coefficient",
+        "yUnit": "V*K^(-1)",
+        "curves": 55
+      },
+      {
+        "xProperty": "1000/T",
+        "xUnit": "K",
+        "yProperty": "ln(Electrical resistivity)",
+        "yUnit": "ohm*m",
+        "curves": 10
+      },
+      {
+        "xProperty": "1000/T",
+        "xUnit": "K",
+        "yProperty": "ln(Hall coefficient)",
+        "yUnit": "m",
+        "curves": 1
+      },
+      {
+        "xProperty": "1000/T",
+        "xUnit": "K",
+        "yProperty": "log(Electrical resistivity)",
+        "yUnit": "kg*m**3/A**2/s**3",
+        "curves": 10
+      },
+      {
+        "xProperty": "1000/T",
+        "xUnit": "K",
+        "yProperty": "log(sigma)",
+        "yUnit": "A**2*s**3/kg/m**3",
+        "curves": 4
+      },
+      {
+        "xProperty": "1000/T",
+        "xUnit": "K",
+        "yProperty": "thermopower",
+        "yUnit": "V*K^(-1)",
+        "curves": 42
+      },
+      {
+        "xProperty": "1000/T.",
+        "xUnit": "K^(-1)",
+        "yProperty": "Electrical conductivity",
+        "yUnit": "ohm^(-1)*m^(-1)",
+        "curves": 10
+      },
+      {
+        "xProperty": "Annealing Temperature",
+        "xUnit": "K",
+        "yProperty": "Conductivity",
+        "yUnit": "S/m",
+        "curves": 2
+      },
+      {
+        "xProperty": "Annealing Temperature",
+        "xUnit": "K",
+        "yProperty": "Electrical conductivity",
+        "yUnit": "ohm^(-1)*m^(-1)",
+        "curves": 3
+      },
+      {
+        "xProperty": "Annealing Temperature",
+        "xUnit": "K",
+        "yProperty": "Power factor",
+        "yUnit": "W*m^(-1)*K^(-2)",
+        "curves": 5
+      },
+      {
+        "xProperty": "Annealing Temperature",
+        "xUnit": "K",
+        "yProperty": "Seebeck coefficient",
+        "yUnit": "V*K^(-1)",
+        "curves": 8
+      },
+      {
+        "xProperty": "Annealing Temperature",
+        "xUnit": "K",
+        "yProperty": "Thermal conductivity",
+        "yUnit": "W*m^(-1)*K^(-1)",
+        "curves": 3
+      },
+      {
+        "xProperty": "Annealing Temperature",
+        "xUnit": "K",
+        "yProperty": "ZT",
+        "yUnit": "-",
+        "curves": 3
+      },
+      {
+        "xProperty": "Bi2Te3 nanoparticle fraction (vol %)",
+        "xUnit": "-",
+        "yProperty": "Electrical conductivity",
+        "yUnit": "ohm^(-1)*m^(-1)",
+        "curves": 3
+      },
+      {
+        "xProperty": "Bi2Te3 nanoparticle fraction (vol %)",
+        "xUnit": "-",
+        "yProperty": "Power factor",
+        "yUnit": "W*m^(-1)*K^(-2)",
+        "curves": 3
+      },
+      {
+        "xProperty": "Bi2Te3 nanoparticle fraction (vol %)",
+        "xUnit": "-",
+        "yProperty": "Seebeck coefficient",
+        "yUnit": "V*K^(-1)",
+        "curves": 3
+      },
+      {
+        "xProperty": "Bi2Te3 nanoparticle fraction (vol %)",
+        "xUnit": "-",
+        "yProperty": "Thermal conductivity",
+        "yUnit": "W*m^(-1)*K^(-1)",
+        "curves": 3
+      },
+      {
+        "xProperty": "Bi2Te3 nanoparticle fraction (vol %)",
+        "xUnit": "-",
+        "yProperty": "ZT",
+        "yUnit": "-",
+        "curves": 3
+      },
+      {
+        "xProperty": "C rate",
+        "xUnit": "-",
+        "yProperty": "Discharge capacity",
+        "yUnit": "A*s/kg",
+        "curves": 136
+      },
+      {
+        "xProperty": "Ca2.7Yb0.3Co4O9",
+        "xUnit": "K",
+        "yProperty": "Electrical resistivity",
+        "yUnit": "ohm*m",
+        "curves": 5
+      },
+      {
+        "xProperty": "Carrier concentration",
+        "xUnit": "m^(-3)",
+        "yProperty": "Carrier concentration",
+        "yUnit": "m^(-3)",
+        "curves": 3
+      },
+      {
+        "xProperty": "Carrier concentration",
+        "xUnit": "m^(-3)",
+        "yProperty": "Carrier mobility",
+        "yUnit": "m^2*V^(-1)*s^(-1)",
+        "curves": 97
+      },
+      {
+        "xProperty": "Carrier concentration",
+        "xUnit": "m^(-3)",
+        "yProperty": "Electrical conductivity",
+        "yUnit": "ohm^(-1)*m^(-1)",
+        "curves": 28
+      },
+      {
+        "xProperty": "Carrier concentration",
+        "xUnit": "m^(-3)",
+        "yProperty": "Electrical conductivity0",
+        "yUnit": "A**2*s**2/kg/m**2",
+        "curves": 2
+      },
+      {
+        "xProperty": "Carrier concentration",
+        "xUnit": "m^(-3)",
+        "yProperty": "Electrical resistivity",
+        "yUnit": "ohm*m",
+        "curves": 1
+      },
+      {
+        "xProperty": "Carrier concentration",
+        "xUnit": "m^(-3)",
+        "yProperty": "Electrical thermal conductivity",
+        "yUnit": "W*m^(-1)*K^(-1)",
+        "curves": 3
+      },
+      {
+        "xProperty": "Carrier concentration",
+        "xUnit": "m^(-3)",
+        "yProperty": "Fermi energy",
+        "yUnit": "m",
+        "curves": 4
+      },
+      {
+        "xProperty": "Carrier concentration",
+        "xUnit": "m^(-3)",
+        "yProperty": "Hall mobility",
+        "yUnit": "A*s**2/kg",
+        "curves": 10
+      },
+      {
+        "xProperty": "Carrier concentration",
+        "xUnit": "m^(-3)",
+        "yProperty": "Hall mobility",
+        "yUnit": "m^2*V^(-1)*s^(-1)",
+        "curves": 51
+      },
+      {
+        "xProperty": "Carrier concentration",
+        "xUnit": "m^(-3)",
+        "yProperty": "Lattice thermal conductivity",
+        "yUnit": "W*m^(-1)*K^(-1)",
+        "curves": 3
+      },
+      {
+        "xProperty": "Carrier concentration",
+        "xUnit": "m^(-3)",
+        "yProperty": "Power factor",
+        "yUnit": "W*m^(-1)*K^(-2)",
+        "curves": 27
+      },
+      {
+        "xProperty": "Carrier concentration",
+        "xUnit": "m^(-3)",
+        "yProperty": "Seebeck coefficient",
+        "yUnit": "V*K^(-1)",
+        "curves": 546
+      },
+      {
+        "xProperty": "Carrier concentration",
+        "xUnit": "m^(-3)",
+        "yProperty": "Thermal conductivity",
+        "yUnit": "W*m^(-1)*K^(-1)",
+        "curves": 3
+      },
+      {
+        "xProperty": "Carrier concentration",
+        "xUnit": "m^(-3)",
+        "yProperty": "ZT",
+        "yUnit": "-",
+        "curves": 94
+      },
+      {
+        "xProperty": "Carrier concentration",
+        "xUnit": "m^(-3)",
+        "yProperty": "mol %",
+        "yUnit": "-",
+        "curves": 1
+      },
+      {
+        "xProperty": "Carrier concentration",
+        "xUnit": "m^(-3)",
+        "yProperty": "thermopower",
+        "yUnit": "V*K^(-1)",
+        "curves": 8
+      },
+      {
+        "xProperty": "Carrier mobility",
+        "xUnit": "m^2*V^(-1)*s^(-1)",
+        "yProperty": "Carrier concentration",
+        "yUnit": "m^(-3)",
+        "curves": 1
+      },
+      {
+        "xProperty": "Charge capacity",
+        "xUnit": "A*s/kg",
+        "yProperty": "Voltage",
+        "yUnit": "V",
+        "curves": 289
+      },
+      {
+        "xProperty": "Concentration",
+        "xUnit": "kg",
+        "yProperty": "Power factor",
+        "yUnit": "W*m^(-1)*K^(-2)",
+        "curves": 12
+      },
+      {
+        "xProperty": "Conductivity",
+        "xUnit": "S/m",
+        "yProperty": "Seebeck  coefficient ",
+        "yUnit": "V",
+        "curves": 2
+      },
+      {
+        "xProperty": "Creep Strain",
+        "xUnit": "-",
+        "yProperty": "thermopower",
+        "yUnit": "V*K^(-1)",
+        "curves": 1
+      },
+      {
+        "xProperty": "Cycle number",
+        "xUnit": "-",
+        "yProperty": "Discharge capacity",
+        "yUnit": "A*s/kg",
+        "curves": 191
+      },
+      {
+        "xProperty": "DMSO doping percent",
+        "xUnit": "m",
+        "yProperty": "Electrical conductivity",
+        "yUnit": "ohm^(-1)*m^(-1)",
+        "curves": 1
+      },
+      {
+        "xProperty": "Days",
+        "xUnit": "-",
+        "yProperty": "Seebeck coefficient",
+        "yUnit": "V*K^(-1)",
+        "curves": 4
+      },
+      {
+        "xProperty": "Density",
+        "xUnit": "kg*m**3",
+        "yProperty": "Electrical conductivity",
+        "yUnit": "ohm^(-1)*m^(-1)",
+        "curves": 3
+      },
+      {
+        "xProperty": "Discharge capacity",
+        "xUnit": "A*s/kg",
+        "yProperty": "Voltage",
+        "yUnit": "V",
+        "curves": 298
+      },
+      {
+        "xProperty": "Dopant Concentration",
+        "xUnit": "mol/m**3",
+        "yProperty": "Carrier concentration",
+        "yUnit": "m^(-3)",
+        "curves": 2
+      },
+      {
+        "xProperty": "Dopant Concentration",
+        "xUnit": "mol/m**3",
+        "yProperty": "Electrical conductivity",
+        "yUnit": "ohm^(-1)*m^(-1)",
+        "curves": 2
+      },
+      {
+        "xProperty": "Dopant Concentration",
+        "xUnit": "mol/m**3",
+        "yProperty": "Power factor",
+        "yUnit": "W*m^(-1)*K^(-2)",
+        "curves": 3
+      },
+      {
+        "xProperty": "Dopant Concentration",
+        "xUnit": "mol/m**3",
+        "yProperty": "Seebeck  coefficient ",
+        "yUnit": "V",
+        "curves": 2
+      },
+      {
+        "xProperty": "Doping concentration, mol%",
+        "xUnit": "-",
+        "yProperty": "Electrical conductivity",
+        "yUnit": "ohm^(-1)*m^(-1)",
+        "curves": 2
+      },
+      {
+        "xProperty": "Doping concentration, mol%",
+        "xUnit": "-",
+        "yProperty": "Power factor",
+        "yUnit": "W*m^(-1)*K^(-2)",
+        "curves": 1
+      },
+      {
+        "xProperty": "Doping concentration, mol%",
+        "xUnit": "-",
+        "yProperty": "Seebeck coefficient",
+        "yUnit": "V*K^(-1)",
+        "curves": 1
+      },
+      {
+        "xProperty": "Doping level",
+        "xUnit": "-",
+        "yProperty": "Carrier concentration",
+        "yUnit": "m^(-3)",
+        "curves": 2
+      },
+      {
+        "xProperty": "Doping level",
+        "xUnit": "-",
+        "yProperty": "log(Electrical conductivity)",
+        "yUnit": "S*m^(-1)",
+        "curves": 4
+      },
+      {
+        "xProperty": "Duration",
+        "xUnit": "s",
+        "yProperty": "Electrical conductivity",
+        "yUnit": "ohm^(-1)*m^(-1)",
+        "curves": 4
+      },
+      {
+        "xProperty": "Duration",
+        "xUnit": "s",
+        "yProperty": "Power factor",
+        "yUnit": "W*m^(-1)*K^(-2)",
+        "curves": 4
+      },
+      {
+        "xProperty": "Electrical conductivity",
+        "xUnit": "ohm^(-1)*m^(-1)",
+        "yProperty": "Power factor",
+        "yUnit": "W*m^(-1)*K^(-2)",
+        "curves": 24
+      },
+      {
+        "xProperty": "Electrical conductivity",
+        "xUnit": "ohm^(-1)*m^(-1)",
+        "yProperty": "Seebeck coefficient",
+        "yUnit": "V*K^(-1)",
+        "curves": 15
+      },
+      {
+        "xProperty": "Electrical conductivity",
+        "xUnit": "ohm^(-1)*m^(-1)",
+        "yProperty": "Thermal conductivity",
+        "yUnit": "W*m^(-1)*K^(-1)",
+        "curves": 1
+      },
+      {
+        "xProperty": "Electrical conductivity",
+        "xUnit": "ohm^(-1)*m^(-1)",
+        "yProperty": "ZT",
+        "yUnit": "-",
+        "curves": 3
+      },
+      {
+        "xProperty": "Electrical resistivity",
+        "xUnit": "ohm*m",
+        "yProperty": "Figure of merit Z",
+        "yUnit": "K^(-1)",
+        "curves": 1
+      },
+      {
+        "xProperty": "Electrical resistivity",
+        "xUnit": "ohm*m",
+        "yProperty": "Power factor",
+        "yUnit": "W*m^(-1)*K^(-2)",
+        "curves": 1
+      },
+      {
+        "xProperty": "Electronic thermal conductivity",
+        "xUnit": "W*m^(-1)*K^(-1)",
+        "yProperty": "Lattice thermal conductivity",
+        "yUnit": "W*m^(-1)*K^(-1)",
+        "curves": 6
+      },
+      {
+        "xProperty": "Frequency",
+        "xUnit": "Hz",
+        "yProperty": "Power/frequency",
+        "yUnit": "-",
+        "curves": 2
+      },
+      {
+        "xProperty": "Gate voltage, Vg",
+        "xUnit": "V",
+        "yProperty": "Seebeck coefficient",
+        "yUnit": "V*K^(-1)",
+        "curves": 3
+      },
+      {
+        "xProperty": "Hall concentration",
+        "xUnit": "m**3",
+        "yProperty": "Hall mobility",
+        "yUnit": "m^2*V^(-1)*s^(-1)",
+        "curves": 2
+      },
+      {
+        "xProperty": "Hall concentration",
+        "xUnit": "m**3",
+        "yProperty": "Lattice thermal conductivity",
+        "yUnit": "W*m^(-1)*K^(-1)",
+        "curves": 4
+      },
+      {
+        "xProperty": "I/A",
+        "xUnit": "-",
+        "yProperty": "Resistance",
+        "yUnit": "ohm",
+        "curves": 1
+      },
+      {
+        "xProperty": "Inverse temperature",
+        "xUnit": "K^(-1)",
+        "yProperty": "Carrier concentration",
+        "yUnit": "m^(-3)",
+        "curves": 63
+      },
+      {
+        "xProperty": "Inverse temperature",
+        "xUnit": "K^(-1)",
+        "yProperty": "Carrier mobility",
+        "yUnit": "m^2*V^(-1)*s^(-1)",
+        "curves": 14
+      },
+      {
+        "xProperty": "Inverse temperature",
+        "xUnit": "K^(-1)",
+        "yProperty": "Electrical conductivity",
+        "yUnit": "ohm^(-1)*m^(-1)",
+        "curves": 2233
+      },
+      {
+        "xProperty": "Inverse temperature",
+        "xUnit": "K^(-1)",
+        "yProperty": "Electrical resistivity",
+        "yUnit": "ohm*m",
+        "curves": 619
+      },
+      {
+        "xProperty": "Inverse temperature",
+        "xUnit": "K^(-1)",
+        "yProperty": "Electronic thermal conductivity",
+        "yUnit": "W*m^(-1)*K^(-1)",
+        "curves": 2
+      },
+      {
+        "xProperty": "Inverse temperature",
+        "xUnit": "K^(-1)",
+        "yProperty": "Hall coefficient",
+        "yUnit": "m^3*C^(-1)",
+        "curves": 51
+      },
+      {
+        "xProperty": "Inverse temperature",
+        "xUnit": "K^(-1)",
+        "yProperty": "Hall mobility",
+        "yUnit": "m^2*V^(-1)*s^(-1)",
+        "curves": 2
+      },
+      {
+        "xProperty": "Inverse temperature",
+        "xUnit": "K^(-1)",
+        "yProperty": "Lattice thermal conductivity",
+        "yUnit": "W*m^(-1)*K^(-1)",
+        "curves": 62
+      },
+      {
+        "xProperty": "Inverse temperature",
+        "xUnit": "K^(-1)",
+        "yProperty": "Power factor",
+        "yUnit": "W*m^(-1)*K^(-2)",
+        "curves": 21
+      },
+      {
+        "xProperty": "Inverse temperature",
+        "xUnit": "K^(-1)",
+        "yProperty": "Seebeck coefficient",
+        "yUnit": "V*K^(-1)",
+        "curves": 756
+      },
+      {
+        "xProperty": "Inverse temperature",
+        "xUnit": "K^(-1)",
+        "yProperty": "Thermal conductivity",
+        "yUnit": "W*m^(-1)*K^(-1)",
+        "curves": 58
+      },
+      {
+        "xProperty": "Inverse temperature",
+        "xUnit": "K^(-1)",
+        "yProperty": "ZT",
+        "yUnit": "-",
+        "curves": 6
+      },
+      {
+        "xProperty": "Inverse temperature",
+        "xUnit": "K^(-1)",
+        "yProperty": "ln(Electrical conductivity)",
+        "yUnit": "S*m^(-1)",
+        "curves": 114
+      },
+      {
+        "xProperty": "Inverse temperature",
+        "xUnit": "K^(-1)",
+        "yProperty": "ln(Electrical resistivity)",
+        "yUnit": "ohm*m",
+        "curves": 107
+      },
+      {
+        "xProperty": "Inverse temperature",
+        "xUnit": "K^(-1)",
+        "yProperty": "log(Electrical conductivity)",
+        "yUnit": "S*m^(-1)",
+        "curves": 1616
+      },
+      {
+        "xProperty": "Inverse temperature",
+        "xUnit": "K^(-1)",
+        "yProperty": "log(Electrical resistivity)",
+        "yUnit": "kg*m**3/A**2/s**3",
+        "curves": 12
+      },
+      {
+        "xProperty": "Inverse temperature",
+        "xUnit": "K^(-1)",
+        "yProperty": "log(Electrical resistivity)",
+        "yUnit": "ohm*m",
+        "curves": 126
+      },
+      {
+        "xProperty": "Inverse temperature",
+        "xUnit": "K^(-1)",
+        "yProperty": "sha256:330596f9e3ebaee95e01691771d78a32b00671a8bb1608af64d0d6b8691210d9",
+        "yUnit": "-",
+        "curves": 6
+      },
+      {
+        "xProperty": "Inverse temperature",
+        "xUnit": "K^(-1)",
+        "yProperty": "sha256:5554e5bbe2e4137077932d59ec8087db263eed2b01f082205e28ef315832d439",
+        "yUnit": "A**2*s**3*K/kg/m**3",
+        "curves": 6
+      },
+      {
+        "xProperty": "Inverse temperature",
+        "xUnit": "K^(-1)",
+        "yProperty": "sha256:9574fa94b48f38d249cdf217339c05970f3c55816999e8a51a47dbeb9ff3d0f3",
+        "yUnit": "S*m^(-1)*K",
+        "curves": 45
+      },
+      {
+        "xProperty": "Inverse temperature",
+        "xUnit": "K^(-1)",
+        "yProperty": "sha256:98642b921c06759a5f1db41c2bd045b5b1ca5165c14d061eb2aab826b1e95bdf",
+        "yUnit": "A**2*s**3*K/kg/m**3",
+        "curves": 10
+      },
+      {
+        "xProperty": "Inverse temperature",
+        "xUnit": "K^(-1)",
+        "yProperty": "thermopower",
+        "yUnit": "V*K^(-1)",
+        "curves": 8
+      },
+      {
+        "xProperty": "Inversed Temperature",
+        "xUnit": "1/K",
+        "yProperty": "Electrical conductivity",
+        "yUnit": "ohm^(-1)*m^(-1)",
+        "curves": 10
+      },
+      {
+        "xProperty": "Inversed Temperature",
+        "xUnit": "1/K",
+        "yProperty": "Electrical resistivity",
+        "yUnit": "ohm*m",
+        "curves": 17
+      },
+      {
+        "xProperty": "Inversed Temperature",
+        "xUnit": "1/K",
+        "yProperty": "Hall coefficient",
+        "yUnit": "m^3*C^(-1)",
+        "curves": 6
+      },
+      {
+        "xProperty": "Inversed Temperature",
+        "xUnit": "1/K",
+        "yProperty": "Hall mobility",
+        "yUnit": "A*s**2/kg",
+        "curves": 6
+      },
+      {
+        "xProperty": "La content",
+        "xUnit": "-",
+        "yProperty": "Electrical conductivity",
+        "yUnit": "ohm^(-1)*m^(-1)",
+        "curves": 1
+      },
+      {
+        "xProperty": "La content",
+        "xUnit": "-",
+        "yProperty": "Power factor",
+        "yUnit": "W*m^(-1)*K^(-2)",
+        "curves": 1
+      },
+      {
+        "xProperty": "La content",
+        "xUnit": "-",
+        "yProperty": "Seebeck coefficient",
+        "yUnit": "V*K^(-1)",
+        "curves": 1
+      },
+      {
+        "xProperty": "La content",
+        "xUnit": "-",
+        "yProperty": "Thermal conductivity",
+        "yUnit": "W*m^(-1)*K^(-1)",
+        "curves": 1
+      },
+      {
+        "xProperty": "Lattice thermal conductivity",
+        "xUnit": "W*m^(-1)*K^(-1)",
+        "yProperty": "Temperature",
+        "yUnit": "K",
+        "curves": 1
+      },
+      {
+        "xProperty": "Magnetic Field",
+        "xUnit": "A/m",
+        "yProperty": "magnetization_per_weight",
+        "yUnit": "emu*g^(-1)",
+        "curves": 16
+      },
+      {
+        "xProperty": "Magnetic field",
+        "xUnit": "T",
+        "yProperty": "Magnetic susceptibility_per_weight",
+        "yUnit": "emu/g",
+        "curves": 4
+      },
+      {
+        "xProperty": "Magnetic field",
+        "xUnit": "T",
+        "yProperty": "magnetization_per_weight",
+        "yUnit": "emu*g^(-1)",
+        "curves": 4
+      },
+      {
+        "xProperty": "Magnetic field",
+        "xUnit": "T",
+        "yProperty": "magnetoresistance",
+        "yUnit": "-",
+        "curves": 2
+      },
+      {
+        "xProperty": "Magnetic field strength (H)",
+        "xUnit": "A/m",
+        "yProperty": "magnetization_per_weight",
+        "yUnit": "emu*g^(-1)",
+        "curves": 7
+      },
+      {
+        "xProperty": "Na concentration, x",
+        "xUnit": "N",
+        "yProperty": "hierarchy of energies of cluster models",
+        "yUnit": "m**2*kg/s**2",
+        "curves": 4
+      },
+      {
+        "xProperty": "Nanowire diameter",
+        "xUnit": "-",
+        "yProperty": "Electrical conductivity",
+        "yUnit": "ohm^(-1)*m^(-1)",
+        "curves": 2
+      },
+      {
+        "xProperty": "Nanowire diameter",
+        "xUnit": "-",
+        "yProperty": "Seebeck coefficient",
+        "yUnit": "V*K^(-1)",
+        "curves": 6
+      },
+      {
+        "xProperty": "Nanowire diameter",
+        "xUnit": "-",
+        "yProperty": "Thermal diffusivity",
+        "yUnit": "m**2/s",
+        "curves": 8
+      },
+      {
+        "xProperty": "Nb content",
+        "xUnit": "-",
+        "yProperty": "Carrier concentration",
+        "yUnit": "m^(-3)",
+        "curves": 1
+      },
+      {
+        "xProperty": "Nb content",
+        "xUnit": "-",
+        "yProperty": "Carrier mobility",
+        "yUnit": "m^2*V^(-1)*s^(-1)",
+        "curves": 1
+      },
+      {
+        "xProperty": "No. of BL",
+        "xUnit": "-",
+        "yProperty": "Electrical conductivity",
+        "yUnit": "ohm^(-1)*m^(-1)",
+        "curves": 1
+      },
+      {
+        "xProperty": "No. of BL",
+        "xUnit": "-",
+        "yProperty": "Power factor",
+        "yUnit": "W*m^(-1)*K^(-2)",
+        "curves": 1
+      },
+      {
+        "xProperty": "No. of BL",
+        "xUnit": "-",
+        "yProperty": "Seebeck coefficient",
+        "yUnit": "V*K^(-1)",
+        "curves": 1
+      },
+      {
+        "xProperty": "PEI",
+        "xUnit": "-",
+        "yProperty": "Electrical conductivity",
+        "yUnit": "ohm^(-1)*m^(-1)",
+        "curves": 3
+      },
+      {
+        "xProperty": "PEI",
+        "xUnit": "-",
+        "yProperty": "Thermopower",
+        "yUnit": "kg*m**2/A/s**3",
+        "curves": 4
+      },
+      {
+        "xProperty": "PRESSURE",
+        "xUnit": "Pa",
+        "yProperty": "Electrical conductivity",
+        "yUnit": "ohm^(-1)*m^(-1)",
+        "curves": 3
+      },
+      {
+        "xProperty": "PRESSURE",
+        "xUnit": "Pa",
+        "yProperty": "Power factor",
+        "yUnit": "W*m^(-1)*K^(-2)",
+        "curves": 3
+      },
+      {
+        "xProperty": "PRESSURE",
+        "xUnit": "Pa",
+        "yProperty": "S",
+        "yUnit": "V/K",
+        "curves": 1
+      },
+      {
+        "xProperty": "PRESSURE",
+        "xUnit": "Pa",
+        "yProperty": "Sab",
+        "yUnit": "V/K",
+        "curves": 2
+      },
+      {
+        "xProperty": "PRESSURE",
+        "xUnit": "Pa",
+        "yProperty": "Seebeck coefficient",
+        "yUnit": "V*K^(-1)",
+        "curves": 3
+      },
+      {
+        "xProperty": "PRESSURE",
+        "xUnit": "Pa",
+        "yProperty": "TEP",
+        "yUnit": "V/K",
+        "curves": 5
+      },
+      {
+        "xProperty": "PRESSURE",
+        "xUnit": "Pa",
+        "yProperty": "Voltage",
+        "yUnit": "V",
+        "curves": 7
+      },
+      {
+        "xProperty": "Pressure",
+        "xUnit": "Pa",
+        "yProperty": "Electrical resistivity",
+        "yUnit": "ohm*m",
+        "curves": 2
+      },
+      {
+        "xProperty": "RGO content (wt.%)",
+        "xUnit": "-",
+        "yProperty": "Electrical conductivity",
+        "yUnit": "ohm^(-1)*m^(-1)",
+        "curves": 1
+      },
+      {
+        "xProperty": "RGO content (wt.%)",
+        "xUnit": "-",
+        "yProperty": "Power factor",
+        "yUnit": "W*m^(-1)*K^(-2)",
+        "curves": 1
+      },
+      {
+        "xProperty": "RGO content (wt.%)",
+        "xUnit": "-",
+        "yProperty": "Seebeck coefficient",
+        "yUnit": "V*K^(-1)",
+        "curves": 1
+      },
+      {
+        "xProperty": "Rate",
+        "xUnit": "mA/g",
+        "yProperty": "Discharge capacity",
+        "yUnit": "A*s/kg",
+        "curves": 17
+      },
+      {
+        "xProperty": "SDBS",
+        "xUnit": "-",
+        "yProperty": "Electrical conductivity",
+        "yUnit": "ohm^(-1)*m^(-1)",
+        "curves": 2
+      },
+      {
+        "xProperty": "SDBS",
+        "xUnit": "-",
+        "yProperty": "Thermopower",
+        "yUnit": "kg*m**2/A/s**3",
+        "curves": 2
+      },
+      {
+        "xProperty": "SWCNTs content (wt%)",
+        "xUnit": "-",
+        "yProperty": "Electrical conductivity",
+        "yUnit": "ohm^(-1)*m^(-1)",
+        "curves": 4
+      },
+      {
+        "xProperty": "SWCNTs content (wt%)",
+        "xUnit": "-",
+        "yProperty": "Power factor",
+        "yUnit": "W*m^(-1)*K^(-2)",
+        "curves": 3
+      },
+      {
+        "xProperty": "SWCNTs content (wt%)",
+        "xUnit": "-",
+        "yProperty": "Seebeck coefficient",
+        "yUnit": "V*K^(-1)",
+        "curves": 3
+      },
+      {
+        "xProperty": "Seebeck coefficient",
+        "xUnit": "V*K^(-1)",
+        "yProperty": "Electrical conductivity",
+        "yUnit": "ohm^(-1)*m^(-1)",
+        "curves": 3
+      },
+      {
+        "xProperty": "Seebeck coefficient",
+        "xUnit": "V*K^(-1)",
+        "yProperty": "Seebeck coefficient",
+        "yUnit": "V*K^(-1)",
+        "curves": 7
+      },
+      {
+        "xProperty": "Solid content (mg/mL)",
+        "xUnit": "-",
+        "yProperty": "Electrical conductivity",
+        "yUnit": "ohm^(-1)*m^(-1)",
+        "curves": 1
+      },
+      {
+        "xProperty": "Solid content (mg/mL)",
+        "xUnit": "-",
+        "yProperty": "Power factor",
+        "yUnit": "W*m^(-1)*K^(-2)",
+        "curves": 1
+      },
+      {
+        "xProperty": "Solid content (mg/mL)",
+        "xUnit": "-",
+        "yProperty": "Seebeck coefficient",
+        "yUnit": "V*K^(-1)",
+        "curves": 1
+      },
+      {
+        "xProperty": "Solid content (mg/mL)",
+        "xUnit": "-",
+        "yProperty": "Thickness",
+        "yUnit": "m",
+        "curves": 1
+      },
+      {
+        "xProperty": "Sr concentration, x",
+        "xUnit": "-",
+        "yProperty": "Electrical conductivity",
+        "yUnit": "ohm^(-1)*m^(-1)",
+        "curves": 1
+      },
+      {
+        "xProperty": "Sr concentration, x",
+        "xUnit": "-",
+        "yProperty": "Seebeck coefficient",
+        "yUnit": "V*K^(-1)",
+        "curves": 4
+      },
+      {
+        "xProperty": "Sr concentration, x",
+        "xUnit": "-",
+        "yProperty": "Thermal diffusivity",
+        "yUnit": "m**2/s",
+        "curves": 4
+      },
+      {
+        "xProperty": "T",
+        "xUnit": "K",
+        "yProperty": "Electrical conductivity",
+        "yUnit": "ohm^(-1)*m^(-1)",
+        "curves": 10
+      },
+      {
+        "xProperty": "T",
+        "xUnit": "K",
+        "yProperty": "Electrical resistivity",
+        "yUnit": "ohm*m",
+        "curves": 44
+      },
+      {
+        "xProperty": "T",
+        "xUnit": "K",
+        "yProperty": "Hall coefficient",
+        "yUnit": "m^3*C^(-1)",
+        "curves": 28
+      },
+      {
+        "xProperty": "T",
+        "xUnit": "K",
+        "yProperty": "Hall mobility",
+        "yUnit": "A*s**2/kg",
+        "curves": 1
+      },
+      {
+        "xProperty": "T",
+        "xUnit": "K",
+        "yProperty": "Lattice thermal conductivity",
+        "yUnit": "W*m^(-1)*K^(-1)",
+        "curves": 28
+      },
+      {
+        "xProperty": "T",
+        "xUnit": "K",
+        "yProperty": "Lorenz number",
+        "yUnit": "V^2*K^-2",
+        "curves": 1
+      },
+      {
+        "xProperty": "T",
+        "xUnit": "K",
+        "yProperty": "Magnetic susceptibility_per_weight",
+        "yUnit": "emu/g",
+        "curves": 1
+      },
+      {
+        "xProperty": "T",
+        "xUnit": "K",
+        "yProperty": "Seebeck coefficient",
+        "yUnit": "V*K^(-1)",
+        "curves": 33
+      },
+      {
+        "xProperty": "T",
+        "xUnit": "K",
+        "yProperty": "Specific heat",
+        "yUnit": "J*mol^(-1)*K^(-2)",
+        "curves": 8
+      },
+      {
+        "xProperty": "T",
+        "xUnit": "K",
+        "yProperty": "Specific heat capacity",
+        "yUnit": "J*mol^(-1)*K^(-1)",
+        "curves": 1
+      },
+      {
+        "xProperty": "T",
+        "xUnit": "K",
+        "yProperty": "Thermal conductivity",
+        "yUnit": "W*m^(-1)*K^(-1)",
+        "curves": 40
+      },
+      {
+        "xProperty": "T",
+        "xUnit": "K",
+        "yProperty": "ZT",
+        "yUnit": "-",
+        "curves": 64
+      },
+      {
+        "xProperty": "T",
+        "xUnit": "K",
+        "yProperty": "magnetic susceptibility",
+        "yUnit": "A*m**2/mol",
+        "curves": 17
+      },
+      {
+        "xProperty": "T",
+        "xUnit": "K",
+        "yProperty": "phonon thermal conductance",
+        "yUnit": "W*m^(-1)*K^(-1)",
+        "curves": 6
+      },
+      {
+        "xProperty": "T^(-1)",
+        "xUnit": "K^(-1)",
+        "yProperty": "Electrical conductivity",
+        "yUnit": "ohm^(-1)*m^(-1)",
+        "curves": 7
+      },
+      {
+        "xProperty": "T^(-1)",
+        "xUnit": "K^(-1)",
+        "yProperty": "Thermal conductivity",
+        "yUnit": "W*m^(-1)*K^(-1)",
+        "curves": 3
+      },
+      {
+        "xProperty": "T^(-1/2)",
+        "xUnit": "K^(-1/2)",
+        "yProperty": "Electrical resistivity",
+        "yUnit": "ohm*m",
+        "curves": 4
+      },
+      {
+        "xProperty": "T^(-1/3)",
+        "xUnit": "K^(-1/3)",
+        "yProperty": "Electrical resistivity",
+        "yUnit": "ohm*m",
+        "curves": 1
+      },
+      {
+        "xProperty": "T^(-1/4)",
+        "xUnit": "K^(-1/2)",
+        "yProperty": "Electrical resistivity",
+        "yUnit": "ohm*m",
+        "curves": 18
+      },
+      {
+        "xProperty": "T^(-1/4)",
+        "xUnit": "K^(-1/2)",
+        "yProperty": "ln(Electrical conductivity)",
+        "yUnit": "S*m^(-1)",
+        "curves": 3
+      },
+      {
+        "xProperty": "T^(-1/4)",
+        "xUnit": "K^(-1/2)",
+        "yProperty": "log(Electrical conductivity)",
+        "yUnit": "S*m^(-1)",
+        "curves": 10
+      },
+      {
+        "xProperty": "T^(3/2)",
+        "xUnit": "K^(3/2)",
+        "yProperty": "Electrical resistivity",
+        "yUnit": "ohm*m",
+        "curves": 1
+      },
+      {
+        "xProperty": "T^2",
+        "xUnit": "K^2",
+        "yProperty": "Electrical resistivity",
+        "yUnit": "ohm*m",
+        "curves": 1
+      },
+      {
+        "xProperty": "T^2",
+        "xUnit": "K^2",
+        "yProperty": "Specific heat",
+        "yUnit": "J*mol^(-1)*K^(-2)",
+        "curves": 20
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Calculated Seebeck coefficient",
+        "yUnit": "V/K",
+        "curves": 6
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Carrier Density n",
+        "yUnit": "1/m**3",
+        "curves": 29
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Carrier concentration",
+        "yUnit": "m^(-3)",
+        "curves": 2086
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Carrier mobility",
+        "yUnit": "m^2*V^(-1)*s^(-1)",
+        "curves": 1448
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Carrier thermal conductivity",
+        "yUnit": "W*m^(-1)*K^(-1)",
+        "curves": 102
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Coercivity Field",
+        "yUnit": "A/m",
+        "curves": 7
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Conductivity",
+        "yUnit": "S/m",
+        "curves": 10
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Contact resistivity",
+        "yUnit": "ohm*m^2",
+        "curves": 6
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Density",
+        "yUnit": "kg*m**3",
+        "curves": 5
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Electrical conductivity",
+        "yUnit": "ohm^(-1)*m^(-1)",
+        "curves": 18340
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Electrical conductivity0",
+        "yUnit": "A**2*s**2/kg/m**2",
+        "curves": 3
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Electrical resistivity",
+        "yUnit": "ohm*m",
+        "curves": 18632
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Electro Motive Force",
+        "yUnit": "kg*m**2/A/s**3",
+        "curves": 9
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Electronic contribution",
+        "yUnit": "W*m^(-1)*K^(-1)",
+        "curves": 27
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Electronic thermal conductivity",
+        "yUnit": "W*m^(-1)*K^(-1)",
+        "curves": 645
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Figure of merit",
+        "yUnit": "K^(-1)",
+        "curves": 36
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Figure of merit Z",
+        "yUnit": "K^(-1)",
+        "curves": 500
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Figure of merit Z 1000",
+        "yUnit": "K^(-1)",
+        "curves": 1
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Figure of merit Zt",
+        "yUnit": "K^(-1)",
+        "curves": 4
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Hall coefficient",
+        "yUnit": "m^3*C^(-1)",
+        "curves": 591
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Hall concentration",
+        "yUnit": "m**3",
+        "curves": 10
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Hall mobility",
+        "yUnit": "A*s**2/kg",
+        "curves": 51
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Hall mobility",
+        "yUnit": "m^2*V^(-1)*s^(-1)",
+        "curves": 370
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Inverse magnetic susceptibility",
+        "yUnit": "emu^(-1)*g",
+        "curves": 3
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Lattice contribution",
+        "yUnit": "W*m^(-1)*K^(-1)",
+        "curves": 35
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Lattice thermal conductivity",
+        "yUnit": "W*m^(-1)*K^(-1)",
+        "curves": 6942
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Lattice+bipolar thermal conductivity",
+        "yUnit": "W*m^(-1)*K^(-1)",
+        "curves": 12
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Linewidth",
+        "yUnit": "m**2*kg/s**2",
+        "curves": 2
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Log(row)",
+        "yUnit": "ohm*m",
+        "curves": 13
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Lorenz number",
+        "yUnit": "V^2*K^-2",
+        "curves": 4
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Lorenz values",
+        "yUnit": "-",
+        "curves": 5
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Luminescence lifetime",
+        "yUnit": "-",
+        "curves": 1
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Magnetic susceptibility_per mol",
+        "yUnit": "A*m**2/mol",
+        "curves": 19
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Magnetic susceptibility_per_weight",
+        "yUnit": "emu/g",
+        "curves": 43
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Max Efficiency",
+        "yUnit": "-",
+        "curves": 9
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Mobility",
+        "yUnit": "A*s**3/kg",
+        "curves": 22
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Nernst coefficient",
+        "yUnit": "m**2/s/K",
+        "curves": 5
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Normalised PL Integrated Intensity",
+        "yUnit": "-",
+        "curves": 1
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Open circuit voltage ",
+        "yUnit": "V",
+        "curves": 4
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Phonon transmission function",
+        "yUnit": "kg*m**2/s**3/K",
+        "curves": 3
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Power factor",
+        "yUnit": "W*m^(-1)*K^(-2)",
+        "curves": 17829
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "RH",
+        "yUnit": "ohm*m*T^(-1)",
+        "curves": 20
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Resistance",
+        "yUnit": "ohm",
+        "curves": 32
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Resistivity",
+        "yUnit": "ohm*m^-1",
+        "curves": 14
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "S",
+        "yUnit": "V/K",
+        "curves": 70
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "S/L0T",
+        "yUnit": "V^(-1)",
+        "curves": 9
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Seebeck  coefficient ",
+        "yUnit": "V",
+        "curves": 1
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Seebeck coefficient",
+        "yUnit": "V*K^(-1)",
+        "curves": 36610
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Seebeck coefficient at 550 K",
+        "yUnit": "m**2*kg/A/s**3/K",
+        "curves": 1
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Specific heat",
+        "yUnit": "J*mol^(-1)*K^(-2)",
+        "curves": 11
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Specific heat capacity",
+        "yUnit": "J*mol^(-1)*K^(-1)",
+        "curves": 1
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Specific heat capacity (J/gK)",
+        "yUnit": "-",
+        "curves": 6
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Surface Conductivity",
+        "yUnit": "ohm^(-1)",
+        "curves": 1
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "TEP",
+        "yUnit": "V/K",
+        "curves": 4
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "T^(-1)",
+        "yUnit": "K^(-1)",
+        "curves": 4
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Thermal conductivity",
+        "yUnit": "W*m^(-1)*K^(-1)",
+        "curves": 23768
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Thermal diffusivity",
+        "yUnit": "m**2/s",
+        "curves": 55
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Thermal expansion",
+        "yUnit": "-",
+        "curves": 2
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Thermo gravimetry",
+        "yUnit": "-",
+        "curves": 2
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Thermoelectric power",
+        "yUnit": "V*K^(-1)",
+        "curves": 16
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Thermoelectric voltage",
+        "yUnit": "V",
+        "curves": 9
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Thermopower",
+        "yUnit": "kg*m**2/A/s**3",
+        "curves": 47
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "Voltage",
+        "yUnit": "V",
+        "curves": 28
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "ZT",
+        "yUnit": "-",
+        "curves": 20915
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "conductance",
+        "yUnit": "S",
+        "curves": 1
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "conductivity",
+        "yUnit": "-",
+        "curves": 2
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "electron thermal conductivity",
+        "yUnit": "W*m^(-1)*K^(-1)",
+        "curves": 99
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "hall density",
+        "yUnit": "1/m**3",
+        "curves": 20
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "inverse magnetic susceptibility_mol",
+        "yUnit": "mol/A/m**2",
+        "curves": 4
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "latice contribution",
+        "yUnit": "W*m^(-1)*K^(-1)",
+        "curves": 1
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "ln(Electrical conductivity)",
+        "yUnit": "S*m^(-1)",
+        "curves": 16
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "ln(Electrical resistivity)",
+        "yUnit": "ohm*m",
+        "curves": 30
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "log(Electrical conductivity)",
+        "yUnit": "S*m^(-1)",
+        "curves": 59
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "log(Electrical resistivity)",
+        "yUnit": "kg*m**3/A**2/s**3",
+        "curves": 6
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "log(Electrical resistivity)",
+        "yUnit": "ohm*m",
+        "curves": 33
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "magnetic susceptibility",
+        "yUnit": "A*m**2/mol",
+        "curves": 8
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "magnetoresistance",
+        "yUnit": "-",
+        "curves": 2
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "majority carrier concentration",
+        "yUnit": "1/m**3",
+        "curves": 4
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "minority carrier concentration",
+        "yUnit": "1/m**3",
+        "curves": 4
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "phonon contribution",
+        "yUnit": "W*m^(-1)*K^(-1)",
+        "curves": 6
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "phonon thermal conductance",
+        "yUnit": "W*m^(-1)*K^(-1)",
+        "curves": 25
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "sha256:7f3ddae6696fde4714b3f9d1e191215df79a6711c7479437a3931887400f1ba8",
+        "yUnit": "-",
+        "curves": 6
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "sha256:89345f4be3aec1e177cf051f40c3b3f88c0f56307b09b2bd5a0f5845c53721a0",
+        "yUnit": "-",
+        "curves": 11
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "sha256:c6bb324c3d3ec40326fba3e008d11bf9bb404144e9229cce82d9235dc24e2172",
+        "yUnit": "kg",
+        "curves": 4
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "thermopower",
+        "yUnit": "V*K^(-1)",
+        "curves": 489
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "total thermal conductivity",
+        "yUnit": "W*m^(-1)*K^(-1)",
+        "curves": 133
+      },
+      {
+        "xProperty": "Temperature",
+        "xUnit": "K",
+        "yProperty": "zero-B thermopower",
+        "yUnit": "m**2*kg/A/s**3/K",
+        "curves": 1
+      },
+      {
+        "xProperty": "Temperature (oC)",
+        "xUnit": "-",
+        "yProperty": "Electrical resistivity",
+        "yUnit": "ohm*m",
+        "curves": 19
+      },
+      {
+        "xProperty": "Temperature (oC)",
+        "xUnit": "-",
+        "yProperty": "Hall coefficient",
+        "yUnit": "m^3*C^(-1)",
+        "curves": 3
+      },
+      {
+        "xProperty": "Temperature (oC)",
+        "xUnit": "-",
+        "yProperty": "Seebeck coefficient",
+        "yUnit": "V*K^(-1)",
+        "curves": 7
+      },
+      {
+        "xProperty": "Temperature (oC)",
+        "xUnit": "-",
+        "yProperty": "Thermal conductivity",
+        "yUnit": "W*m^(-1)*K^(-1)",
+        "curves": 2
+      },
+      {
+        "xProperty": "Temperture Difference",
+        "xUnit": "K",
+        "yProperty": "Maximum output power",
+        "yUnit": "-",
+        "curves": 1
+      },
+      {
+        "xProperty": "Temperture Difference",
+        "xUnit": "K",
+        "yProperty": "Micro Volts",
+        "yUnit": "V",
+        "curves": 5
+      },
+      {
+        "xProperty": "Temperture Difference",
+        "xUnit": "K",
+        "yProperty": "Open circuit voltage ",
+        "yUnit": "V",
+        "curves": 1
+      },
+      {
+        "xProperty": "Temperture Difference",
+        "xUnit": "K",
+        "yProperty": "Seebeck  coefficient ",
+        "yUnit": "V",
+        "curves": 1
+      },
+      {
+        "xProperty": "Temperture Difference",
+        "xUnit": "K",
+        "yProperty": "Seebeck coefficient",
+        "yUnit": "V*K^(-1)",
+        "curves": 1
+      },
+      {
+        "xProperty": "Temperture Difference",
+        "xUnit": "K",
+        "yProperty": "Short-circuit current",
+        "yUnit": "-",
+        "curves": 1
+      },
+      {
+        "xProperty": "Temperture Difference",
+        "xUnit": "K",
+        "yProperty": "Thermal conductivity",
+        "yUnit": "W*m^(-1)*K^(-1)",
+        "curves": 1
+      },
+      {
+        "xProperty": "Temperture Difference",
+        "xUnit": "K",
+        "yProperty": "Thermoelectric voltage",
+        "yUnit": "V",
+        "curves": 5
+      },
+      {
+        "xProperty": "Temperture Difference",
+        "xUnit": "K",
+        "yProperty": "Thermopower",
+        "yUnit": "kg*m**2/A/s**3",
+        "curves": 1
+      },
+      {
+        "xProperty": "Temperture Difference",
+        "xUnit": "K",
+        "yProperty": "Voltage",
+        "yUnit": "V",
+        "curves": 15
+      },
+      {
+        "xProperty": "Temperture Difference",
+        "xUnit": "K",
+        "yProperty": "ZT",
+        "yUnit": "-",
+        "curves": 1
+      },
+      {
+        "xProperty": "Time",
+        "xUnit": "s",
+        "yProperty": "Carrier concentration",
+        "yUnit": "m^(-3)",
+        "curves": 4
+      },
+      {
+        "xProperty": "Time",
+        "xUnit": "s",
+        "yProperty": "Electrical conductivity",
+        "yUnit": "ohm^(-1)*m^(-1)",
+        "curves": 4
+      },
+      {
+        "xProperty": "Time",
+        "xUnit": "s",
+        "yProperty": "Open circuit voltage ",
+        "yUnit": "V",
+        "curves": 3
+      },
+      {
+        "xProperty": "Time",
+        "xUnit": "s",
+        "yProperty": "Resistance",
+        "yUnit": "ohm",
+        "curves": 2
+      },
+      {
+        "xProperty": "Time",
+        "xUnit": "s",
+        "yProperty": "Temperature",
+        "yUnit": "K",
+        "curves": 14
+      },
+      {
+        "xProperty": "Time",
+        "xUnit": "s",
+        "yProperty": "Voltage",
+        "yUnit": "V",
+        "curves": 4
+      },
+      {
+        "xProperty": "Time",
+        "xUnit": "s",
+        "yProperty": "delta T",
+        "yUnit": "-",
+        "curves": 8
+      },
+      {
+        "xProperty": "Time (hour)",
+        "xUnit": "-",
+        "yProperty": "Electrical conductivity",
+        "yUnit": "ohm^(-1)*m^(-1)",
+        "curves": 1
+      },
+      {
+        "xProperty": "Time (hour)",
+        "xUnit": "-",
+        "yProperty": "Power factor",
+        "yUnit": "W*m^(-1)*K^(-2)",
+        "curves": 1
+      },
+      {
+        "xProperty": "Time (hour)",
+        "xUnit": "-",
+        "yProperty": "Seebeck coefficient",
+        "yUnit": "V*K^(-1)",
+        "curves": 1
+      },
+      {
+        "xProperty": "Time Lapse",
+        "xUnit": "s",
+        "yProperty": "Conversion Voltage",
+        "yUnit": "kg*m**2/A/s**3",
+        "curves": 3
+      },
+      {
+        "xProperty": "Time Lapse",
+        "xUnit": "s",
+        "yProperty": "Conversion voltage",
+        "yUnit": "kg*m**2/A/s**3",
+        "curves": 1
+      },
+      {
+        "xProperty": "Vg",
+        "xUnit": "V",
+        "yProperty": "Electrical conductivity",
+        "yUnit": "ohm^(-1)*m^(-1)",
+        "curves": 6
+      },
+      {
+        "xProperty": "Vg",
+        "xUnit": "V",
+        "yProperty": "Voltage response",
+        "yUnit": "V",
+        "curves": 1
+      },
+      {
+        "xProperty": "Voltage",
+        "xUnit": "V",
+        "yProperty": "Current",
+        "yUnit": "-",
+        "curves": 9
+      },
+      {
+        "xProperty": "Voltage",
+        "xUnit": "V",
+        "yProperty": "Current density",
+        "yUnit": "A/m**2",
+        "curves": 4
+      },
+      {
+        "xProperty": "Voltage",
+        "xUnit": "V",
+        "yProperty": "Electric current",
+        "yUnit": "A",
+        "curves": 2
+      },
+      {
+        "xProperty": "Voltage",
+        "xUnit": "V",
+        "yProperty": "Resistance",
+        "yUnit": "ohm",
+        "curves": 7
+      },
+      {
+        "xProperty": "Voltage",
+        "xUnit": "V",
+        "yProperty": "Seebeck coefficient",
+        "yUnit": "V*K^(-1)",
+        "curves": 4
+      },
+      {
+        "xProperty": "Voltage",
+        "xUnit": "V",
+        "yProperty": "Temperature",
+        "yUnit": "K",
+        "curves": 8
+      },
+      {
+        "xProperty": "Wt.% SWCNT",
+        "xUnit": "-",
+        "yProperty": "Electrical conductivity",
+        "yUnit": "ohm^(-1)*m^(-1)",
+        "curves": 1
+      },
+      {
+        "xProperty": "Wt.% SWCNT",
+        "xUnit": "-",
+        "yProperty": "Power factor",
+        "yUnit": "W*m^(-1)*K^(-2)",
+        "curves": 1
+      },
+      {
+        "xProperty": "Wt.% SWCNT",
+        "xUnit": "-",
+        "yProperty": "Seebeck coefficient",
+        "yUnit": "V*K^(-1)",
+        "curves": 1
+      },
+      {
+        "xProperty": "ZT",
+        "xUnit": "-",
+        "yProperty": "Figure of merit",
+        "yUnit": "K^(-1)",
+        "curves": 4
+      },
+      {
+        "xProperty": "amount of Ag",
+        "xUnit": "-",
+        "yProperty": "Electrical resistivity",
+        "yUnit": "ohm*m",
+        "curves": 1
+      },
+      {
+        "xProperty": "amount of Ag",
+        "xUnit": "-",
+        "yProperty": "Power factor",
+        "yUnit": "W*m^(-1)*K^(-2)",
+        "curves": 1
+      },
+      {
+        "xProperty": "amount of Ag",
+        "xUnit": "-",
+        "yProperty": "Seebeck coefficient",
+        "yUnit": "V*K^(-1)",
+        "curves": 1
+      },
+      {
+        "xProperty": "composition x",
+        "xUnit": "-",
+        "yProperty": "Carrier mobility",
+        "yUnit": "m^2*V^(-1)*s^(-1)",
+        "curves": 2
+      },
+      {
+        "xProperty": "concentrations",
+        "xUnit": "-",
+        "yProperty": "Carrier concentration",
+        "yUnit": "m^(-3)",
+        "curves": 6
+      },
+      {
+        "xProperty": "concentrations",
+        "xUnit": "-",
+        "yProperty": "Seebeck coefficient",
+        "yUnit": "V*K^(-1)",
+        "curves": 4
+      },
+      {
+        "xProperty": "concentrations",
+        "xUnit": "-",
+        "yProperty": "thermopower",
+        "yUnit": "V*K^(-1)",
+        "curves": 3
+      },
+      {
+        "xProperty": "content",
+        "xUnit": "-",
+        "yProperty": "Carrier concentration",
+        "yUnit": "m^(-3)",
+        "curves": 12
+      },
+      {
+        "xProperty": "content",
+        "xUnit": "-",
+        "yProperty": "Carrier mobility",
+        "yUnit": "m^2*V^(-1)*s^(-1)",
+        "curves": 6
+      },
+      {
+        "xProperty": "content",
+        "xUnit": "-",
+        "yProperty": "Conductivity",
+        "yUnit": "S/m",
+        "curves": 1
+      },
+      {
+        "xProperty": "delta T",
+        "xUnit": "-",
+        "yProperty": "Voltage",
+        "yUnit": "V",
+        "curves": 1
+      },
+      {
+        "xProperty": "deltaVg",
+        "xUnit": "V",
+        "yProperty": "Seebeck coefficient",
+        "yUnit": "V*K^(-1)",
+        "curves": 6
+      },
+      {
+        "xProperty": "deposition temperature",
+        "xUnit": "K",
+        "yProperty": "log(Electrical resistivity)",
+        "yUnit": "kg*m**3/A**2/s**3",
+        "curves": 2
+      },
+      {
+        "xProperty": "diameter",
+        "xUnit": "-",
+        "yProperty": "Carrier concentration",
+        "yUnit": "m^(-3)",
+        "curves": 1
+      },
+      {
+        "xProperty": "diameter",
+        "xUnit": "-",
+        "yProperty": "Carrier mobility",
+        "yUnit": "m^2*V^(-1)*s^(-1)",
+        "curves": 2
+      },
+      {
+        "xProperty": "diameter",
+        "xUnit": "-",
+        "yProperty": "Electrical conductivity",
+        "yUnit": "ohm^(-1)*m^(-1)",
+        "curves": 3
+      },
+      {
+        "xProperty": "diameter",
+        "xUnit": "-",
+        "yProperty": "Hall coefficient",
+        "yUnit": "m^3*C^(-1)",
+        "curves": 1
+      },
+      {
+        "xProperty": "diameter",
+        "xUnit": "-",
+        "yProperty": "Power factor",
+        "yUnit": "W*m^(-1)*K^(-2)",
+        "curves": 1
+      },
+      {
+        "xProperty": "diameter",
+        "xUnit": "-",
+        "yProperty": "Seebeck coefficient",
+        "yUnit": "V*K^(-1)",
+        "curves": 3
+      },
+      {
+        "xProperty": "diameter",
+        "xUnit": "-",
+        "yProperty": "Thermal conductivity",
+        "yUnit": "W*m^(-1)*K^(-1)",
+        "curves": 1
+      },
+      {
+        "xProperty": "diameter",
+        "xUnit": "-",
+        "yProperty": "ZT",
+        "yUnit": "-",
+        "curves": 1
+      },
+      {
+        "xProperty": "distance",
+        "xUnit": "-",
+        "yProperty": "ZT",
+        "yUnit": "-",
+        "curves": 3
+      },
+      {
+        "xProperty": "energy",
+        "xUnit": "-",
+        "yProperty": "Electrical conductivity",
+        "yUnit": "ohm^(-1)*m^(-1)",
+        "curves": 3
+      },
+      {
+        "xProperty": "energy",
+        "xUnit": "-",
+        "yProperty": "Surface Conductivity",
+        "yUnit": "ohm^(-1)",
+        "curves": 2
+      },
+      {
+        "xProperty": "frequency",
+        "xUnit": "-",
+        "yProperty": "Temperture Difference",
+        "yUnit": "K",
+        "curves": 1
+      },
+      {
+        "xProperty": "frequency",
+        "xUnit": "-",
+        "yProperty": "Voltage",
+        "yUnit": "V",
+        "curves": 5
+      },
+      {
+        "xProperty": "hall density",
+        "xUnit": "1/m**3",
+        "yProperty": "Seebeck coefficient",
+        "yUnit": "V*K^(-1)",
+        "curves": 9
+      },
+      {
+        "xProperty": "hall density",
+        "xUnit": "1/m**3",
+        "yProperty": "ZT",
+        "yUnit": "-",
+        "curves": 4
+      },
+      {
+        "xProperty": "m",
+        "xUnit": "-",
+        "yProperty": "lattice thermal conductance",
+        "yUnit": "-",
+        "curves": 1
+      },
+      {
+        "xProperty": "magnetic field",
+        "xUnit": "T",
+        "yProperty": "Hall effect",
+        "yUnit": "-",
+        "curves": 1
+      },
+      {
+        "xProperty": "mol %",
+        "xUnit": "-",
+        "yProperty": "Carrier concentration",
+        "yUnit": "m^(-3)",
+        "curves": 1
+      },
+      {
+        "xProperty": "mol %",
+        "xUnit": "-",
+        "yProperty": "Electrical conductivity",
+        "yUnit": "ohm^(-1)*m^(-1)",
+        "curves": 1
+      },
+      {
+        "xProperty": "mol %",
+        "xUnit": "-",
+        "yProperty": "Lattice thermal conductivity",
+        "yUnit": "W*m^(-1)*K^(-1)",
+        "curves": 6
+      },
+      {
+        "xProperty": "mol %",
+        "xUnit": "-",
+        "yProperty": "Power factor",
+        "yUnit": "W*m^(-1)*K^(-2)",
+        "curves": 1
+      },
+      {
+        "xProperty": "mol %",
+        "xUnit": "-",
+        "yProperty": "Seebeck coefficient",
+        "yUnit": "V*K^(-1)",
+        "curves": 1
+      },
+      {
+        "xProperty": "mol% F4TCNQ",
+        "xUnit": "-",
+        "yProperty": "Electrical conductivity",
+        "yUnit": "ohm^(-1)*m^(-1)",
+        "curves": 1
+      },
+      {
+        "xProperty": "nm",
+        "xUnit": "m",
+        "yProperty": "absorbance",
+        "yUnit": "-",
+        "curves": 1
+      },
+      {
+        "xProperty": "position",
+        "xUnit": "m",
+        "yProperty": "Seebeck coefficient",
+        "yUnit": "V*K^(-1)",
+        "curves": 3
+      },
+      {
+        "xProperty": "ratio of intensity",
+        "xUnit": "-",
+        "yProperty": "Electrical resistivity",
+        "yUnit": "ohm*m",
+        "curves": 6
+      },
+      {
+        "xProperty": "ratio of intensity",
+        "xUnit": "-",
+        "yProperty": "Seebeck coefficient",
+        "yUnit": "V*K^(-1)",
+        "curves": 6
+      },
+      {
+        "xProperty": "ratio of intensity",
+        "xUnit": "-",
+        "yProperty": "Thermal conductivity",
+        "yUnit": "W*m^(-1)*K^(-1)",
+        "curves": 6
+      },
+      {
+        "xProperty": "ratio of intensity",
+        "xUnit": "-",
+        "yProperty": "ZT",
+        "yUnit": "-",
+        "curves": 6
+      },
+      {
+        "xProperty": "sample name",
+        "xUnit": "-",
+        "yProperty": "Thermal conductivity",
+        "yUnit": "W*m^(-1)*K^(-1)",
+        "curves": 4
+      },
+      {
+        "xProperty": "sha256:23e693a414377d52887527585372e9f91b27f86be974a3ba5fdf441e301fe622",
+        "xUnit": "-",
+        "yProperty": "Electrical conductivity",
+        "yUnit": "ohm^(-1)*m^(-1)",
+        "curves": 2
+      },
+      {
+        "xProperty": "sha256:5a130ac392691f63f530d00a1347bf46e7d4c027de13bad452c7aad490e758d5",
+        "xUnit": "-",
+        "yProperty": "Power factor",
+        "yUnit": "W*m^(-1)*K^(-2)",
+        "curves": 2
+      },
+      {
+        "xProperty": "sha256:5a130ac392691f63f530d00a1347bf46e7d4c027de13bad452c7aad490e758d5",
+        "xUnit": "-",
+        "yProperty": "Seebeck coefficient",
+        "yUnit": "V*K^(-1)",
+        "curves": 2
+      },
+      {
+        "xProperty": "sha256:deec86264668c4f17635c4f9346342fa3467c9448530eb0a84a1b7c3eb47d886",
+        "xUnit": "-",
+        "yProperty": "Power factor",
+        "yUnit": "W*m^(-1)*K^(-2)",
+        "curves": 1
+      },
+      {
+        "xProperty": "thermopower",
+        "xUnit": "V*K^(-1)",
+        "yProperty": "Carrier concentration",
+        "yUnit": "m^(-3)",
+        "curves": 1
+      },
+      {
+        "xProperty": "thickness",
+        "xUnit": "m",
+        "yProperty": "thermopower",
+        "yUnit": "V*K^(-1)",
+        "curves": 1
+      },
+      {
+        "xProperty": "width",
+        "xUnit": "-",
+        "yProperty": "Electrical conductivity",
+        "yUnit": "ohm^(-1)*m^(-1)",
+        "curves": 2
+      },
+      {
+        "xProperty": "width",
+        "xUnit": "-",
+        "yProperty": "Seebeck coefficient",
+        "yUnit": "V*K^(-1)",
+        "curves": 2
+      }
+    ],
+    "rawKelvinCurveSampleAvailability": {
+      "Seebeck coefficient": 35050,
+      "Electrical resistivity": 17692,
+      "Thermal conductivity": 22673,
+      "ZT": 20420,
+      "Electrical conductivity": 17710,
+      "Power factor": 17476
+    },
+    "potentialSameSampleTriples": {
+      "samplesWithThreeRawPropertyNames": 18652,
+      "uniqueCurveVariants": 17985,
+      "overlappingTemperatureSpans": 17932,
+      "ambiguousCurveVariants": 667
+    },
+    "scope": "Raw source names and temperature-span availability only. Thermal conductivity is not certified total; same key is not proof of compatible direction/carrier/form/method. No normalization, interpolation, PF/ZT computation, training or sample admission."
+  },
+  "limitations": [
+    "Aggregate metadata only; source curves and sample prose never returned.",
+    "Source extraction and unit/context/total-kappa admission remain pending.",
+    "No model training, active pack, candidate prediction or CD-063 acceptance."
+  ]
+}
