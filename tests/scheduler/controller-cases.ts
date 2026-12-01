@@ -1,5 +1,6 @@
 import { RunController, defaultRunBudget } from '../../packages/runner/src/run-controller.ts';
-import type { ControllerClock, RunControllerOptions } from '../../packages/runner/src/run-controller.ts';
+import type { ControllerClock, RunContext, RunControllerOptions } from '../../packages/runner/src/run-controller.ts';
+import type { RunEvent } from '../../packages/contracts/generated/dtos.js';
 import { NativeScheduler } from '../../packages/runner/src/scheduler.ts';
 import { RuntimeClient } from '../../packages/runner/src/runtime-client.ts';
 import { defaultRuntimeBudget } from '../../packages/runner/src/runtime-core.ts';
@@ -13,6 +14,14 @@ function equal(actual: unknown, expected: unknown, message: string): void { chec
 function gate<T>() { let resolve!: (value: T) => void, reject!: (reason: unknown) => void; const promise = new Promise<T>((yes, no) => { resolve = yes; reject = no; }); return { promise, resolve, reject }; }
 async function flush() { for (let index = 0; index < 20; index++) await Promise.resolve(); }
 async function rejected(promise: Promise<unknown>, code: string) { try { await promise; throw new Error('Expected rejection: ' + code); } catch (error) { equal((error as { code?: string }).code, code, 'Rejection code'); } }
+function denied(action: () => unknown, code: string) { let caught = false; try { action(); } catch (error) { caught = true; equal((error as { code?: string }).code, code, 'Native emission rejection'); } check(caught, 'Expected denied native emission'); }
+function nativeEventTypeBoundary(context: RunContext) {
+  // @ts-expect-error Lifecycle state authority is not exposed to native hooks.
+  context.emit('state', { state: 'succeeded' });
+  // @ts-expect-error Gap authority belongs to the controller/event reader.
+  context.emit('gap', {});
+}
+void nativeEventTypeBoundary;
 export class FakeClock implements ControllerClock {
   value = 0; next = 1; timers = new Map<number, { at: number; callback(): void }>();
   now() { return this.value; }
@@ -191,6 +200,32 @@ export async function runSchedulerCases(onCase: (observation: { name: string; pa
     send({ protocolVersion: 1, type: 'result', runId: request.runId, result: runtimeResult(request) });
     equal((await pending).state, 'cancelled', 'Cancelled result revival'); equal(nativeDispatches, 0, 'Native dispatch after Stop'); equal(phaseCallbacks, 1, 'Phase after Stop'); equal(terminated, 1, 'Worker cleanup');
     passed('runtime-client-phase-fence-and-immediate-broker-stop');
+  }
+  {
+    const clock = new FakeClock(), running = gate<void>(); let context!: RunContext;
+    const observed: RunEvent[] = [];
+    const controller = new RunController({ clock, createCompiler: () => fakeCompiler(), createRuntime(value) {
+      context = value; const runtime = new FakeRuntime(); runtime.hold = 'running'; return runtime;
+    }, onEvent(event) { observed.push(event); if (event.type === 'state' && (event.payload as { state: string }).state === 'running') running.resolve(); } });
+    const request = await submission('events:owned'); request.budget.rpcBytes = 512;
+    const handle = controller.submit(request); await running.promise;
+    const payload = { level: 'info', message: 'Native log', details: { value: 42 } };
+    const before = observed.length, event = context.emit('log', payload); payload.details.value = 999;
+    equal(event.sequence, before + 1, 'Native log did not share state event numbering'); equal(event.runId, request.runId, 'Native event run identity');
+    equal(observed.at(-1), event, 'Native event not published to controller stream');
+    equal((event.payload as { details: { value: number } }).details.value, 42, 'Native payload retained mutable alias');
+    check(Object.isFrozen(event) && Object.isFrozen(event.payload) && Object.isFrozen((event.payload as { details: object }).details), 'Native event not deeply immutable');
+    const unchecked = context.emit as (type: string, payload: RunEvent['payload']) => RunEvent;
+    denied(() => unchecked('state', { state: 'succeeded' }), 'INVALID_REQUEST'); denied(() => unchecked('gap', {}), 'INVALID_REQUEST');
+    denied(() => context.emit('log', { message: 'x'.repeat(513) }), 'RESOURCE_LIMIT');
+    let getters = 0;
+    const accessor = Object.defineProperty({}, 'message', { enumerable: true, get() { getters++; return 'hidden'; } });
+    denied(() => context.emit('log', accessor), 'SERIALIZATION_INVALID'); equal(getters, 0, 'Native event inspection invoked a getter');
+    equal(observed.length, before + 1, 'Denied emission consumed sequence/event');
+    const completion = handle.stop(); denied(() => context.emit('log', { message: 'after Stop' }), 'CANCELLED');
+    const result = await completion; denied(() => context.emit('log', { message: 'after terminal' }), 'CANCELLED');
+    equal(result.events.filter(item => item.type === 'log').length, 1, 'Native log missing from run record'); validSequence(result.events);
+    passed('native-event-sequence-immutability-and-authority', { sequence: event.sequence }); await controller.dispose();
   }
   return observations;
 }

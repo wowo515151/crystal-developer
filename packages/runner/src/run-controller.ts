@@ -7,6 +7,7 @@ import { RuntimeClient, type RuntimeClientOptions } from './runtime-client.ts';
 import { defaultRuntimeBudget, validateRuntimeRequest } from './runtime-core.ts';
 import type { RuntimeBudget, RuntimeExecutionOptions, RuntimeRequest, RuntimeResult } from './types.ts';
 import { NativeScheduler, nativeClock, type SchedulerClock } from './scheduler.ts';
+import { BridgeFault } from './bridge.ts';
 
 export type TerminalRunState = Extract<RunState, 'succeeded' | 'failed' | 'cancelled' | 'timed_out'>;
 export interface RunSubmission extends Pick<RunRecord, 'runId' | 'mode'> {
@@ -22,7 +23,12 @@ export interface RuntimeExecutor {
   execute(request: RuntimeRequest, options?: RuntimeExecutionOptions): Promise<RuntimeResult>;
   cancel(runId?: string): void;
 }
-export interface RunContext { readonly run: FrozenRun; readonly signal: AbortSignal; readonly scheduler: NativeScheduler; isCurrent(): boolean }
+export type NativeRunEventType = Exclude<RunEvent['type'], 'state' | 'gap'>;
+export interface RunContext {
+  readonly run: FrozenRun; readonly signal: AbortSignal; readonly scheduler: NativeScheduler;
+  isCurrent(): boolean;
+  emit(type: NativeRunEventType, payload: RunEvent['payload']): RunEvent;
+}
 export interface FinalizerContext extends RunContext { readonly runtime?: RuntimeResult; readonly terminalState: TerminalRunState }
 export interface ControllerFailure { readonly code: string; readonly message: string; readonly phase: RunState }
 export interface ControlledRunResult {
@@ -162,13 +168,22 @@ export class RunController {
     await this.#tail;
   }
   #context(entry: Entry): RunContext {
-    return { run: entry.run, signal: entry.abort.signal, scheduler: entry.scheduler,
-      isCurrent: () => this.#latest === entry && this.#active === entry && !entry.abort.signal.aborted && !terminal(entry.state) };
+    const isCurrent = () => this.#latest === entry && this.#active === entry && !entry.abort.signal.aborted && !terminal(entry.state);
+    return { run: entry.run, signal: entry.abort.signal, scheduler: entry.scheduler, isCurrent,
+      emit: (type, payload) => {
+        if (!isCurrent()) throw new BridgeFault('CANCELLED', 'Native event belongs to a stopped or stale run.');
+        if (!['diagnostic', 'log', 'capability-started', 'capability-finished', 'artifact', 'view'].includes(type))
+          throw new BridgeFault('INVALID_REQUEST', 'Native hooks cannot emit lifecycle state or gap events.');
+        inspectJson(payload, { maxBytes: entry.run.budget.rpcBytes, maxDepth: 32 });
+        return this.#event(entry, type, copy(payload), entry.run.budget.rpcBytes);
+      } };
   }
-  #event(entry: Entry, type: RunEvent['type'], payload: RunEvent['payload']): void {
+  #event(entry: Entry, type: RunEvent['type'], payload: RunEvent['payload'], wireLimit?: number): RunEvent {
     const event: RunEvent = freeze({ runId: entry.run.runId, sequence: entry.events.length + 1, type, timestamp: this.#clock.timestamp(), payload });
+    if (wireLimit !== undefined) inspectJson(event, { maxBytes: wireLimit, maxDepth: 32 });
     entry.events.push(event);
     try { this.#options.onEvent?.(event); } catch { /* Observers cannot alter lifecycle settlement. */ }
+    return event;
   }
   #state(entry: Entry, state: RunState): void {
     if (terminal(entry.state) || state === entry.state) return;

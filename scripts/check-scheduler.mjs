@@ -74,6 +74,7 @@ async function main() {
     report.checks = ['strict semantic controller/client and Worker checks', 'Stop in every lifecycle phase',
       'deterministic validation/compiler/VM/finalization deadlines and fresh recovery', 'immutable snapshots, replacement cleanup and stale callbacks',
       'native concurrency, queue/cancel/deadline bounds and honest drain', 'immediate broker stop and phase identity fence',
+      'native event stream shares sequence authority and rejects stale/unsafe lifecycle emissions',
       'exact pre-entry pending-job quota in both settlement and finalization loops', 'invalid runtime/bridge profiles rejected'];
     report.state = 'succeeded';
   } catch (error) {

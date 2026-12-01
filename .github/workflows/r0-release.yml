@@ -1,0 +1,79 @@
+name: R0 tested static artifact
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: r0-pages-release
+  cancel-in-progress: false
+jobs:
+  build:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true' &&
+      vars.CAMPAIGN_DEPLOYMENT_HOLD != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      pages_artifact_id: ${{ steps.pages.outputs.artifact_id }}
+    env:
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Refuse extensions and install the reviewed lock
+        run: |
+          node scripts/bootstrap-policy.mjs guard
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Generate exact contracts and check the canonical data boundary
+        run: |
+          node scripts/generate-contracts.mjs
+          node scripts/generate-contracts.mjs --check
+          node scripts/check-contracts.mjs
+          git diff --exit-code
+      - name: Check compiler, runtime, bridge, scheduler and artifacts
+        run: |
+          node scripts/check-compiler-policy.mjs
+          node scripts/check-runtime.mjs
+          node scripts/check-bridge.mjs
+          node scripts/check-scheduler.mjs
+          node scripts/check-artifacts.mjs
+      - name: Build the production artifact exactly once
+        run: node scripts/build-release.mjs
+      - name: Test the exact existing artifact without rebuilding
+        run: node scripts/check-vertical.mjs --existing-artifact
+      - name: Verify complete tested inventory and loading measurements
+        run: node scripts/verify-release.mjs
+      - name: Retain bounded JSON evidence only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: r0-release-evidence
+          path: |
+            release-evidence/report.json
+            vertical-evidence/report.json
+            contracts-evidence/report.json
+            compiler-policy-evidence/report.json
+            runtime-evidence/core.json
+            bridge-evidence/core.json
+            scheduler-evidence/report.json
+            artifact-evidence/report.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload the exact tested static Pages artifact
+        id: pages
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b
+        with:
+          name: github-pages
+          path: dist
+          retention-days: 14

@@ -1,6 +1,6 @@
 import registry from '../../../packages/contracts/registry.json';
 import * as validators from '../../../packages/contracts/generated/validators.mjs';
-import type { ArtifactSummary, CatalogRef, InlineTable, JsonValue, RunBudget, SourceSnapshot, StructureSummary } from '../../../packages/contracts/generated/dtos.js';
+import type { ArtifactSummary, CatalogRef, InlineTable, JsonValue, RunBudget, RunEvent, SourceSnapshot, StructureSummary } from '../../../packages/contracts/generated/dtos.js';
 import { ArtifactError, ArtifactStore, type RunArtifacts } from '../../../packages/artifacts/src/store.ts';
 import { inspectJson } from '../../../packages/contracts/src/json.ts';
 import { CapabilityBroker, BridgeFault, RunHandleRegistry, type BridgeContracts, type CapabilityContext, type CapabilityHandler } from '../../../packages/runner/src/bridge.ts';
@@ -34,7 +34,7 @@ function argumentsOf<T>(validator: (value: unknown) => value is T, value: unknow
   return value;
 }
 export function createR0NativeRun(options: { runId: string; source: SourceSnapshot; catalogHash: string;
-  budget: RunBudget; store: ArtifactStore; signal: AbortSignal }): R0NativeRun {
+  budget: RunBudget; store: ArtifactStore; signal: AbortSignal; emitLog(entry: JsonValue): RunEvent }): R0NativeRun {
   const handles = new RunHandleRegistry(options.runId);
   const authoredProvenance = { ...tutorialProvenance, origin: 'user_input' as const, methodId: 'study:authored-output',
     limitations: ['Script-authored JSON/table data, not independently verified measurements.', ...tutorialProvenance.limitations] };
@@ -109,8 +109,9 @@ export function createR0NativeRun(options: { runId: string; source: SourceSnapsh
     const bytes = new TextEncoder().encode(JSON.stringify(entry)).length;
     if (logs.length >= options.budget.logEvents || bytes > options.budget.logBytes - logBytes)
       throw new BridgeFault('RESOURCE_LIMIT', 'Log quota exceeded');
+    const event = options.emitLog(json(entry));
     logs.push(entry); logBytes += bytes;
-    return { runId: options.runId, sequence: logs.length, type: 'log', timestamp: new Date().toISOString(), payload: entry };
+    return event;
   });
   return { artifacts, createBroker: capabilityToken => new CapabilityBroker({ runId: options.runId, capabilityToken,
     contracts: r0Contracts, handlers, handles, limits: { maxPending: Math.min(options.budget.pendingCalls, 32), maxMessageBytes: options.budget.rpcBytes } }),

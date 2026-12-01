@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { assertImplementedScripts, requiredScripts } from './workflow-readiness.mjs';
 
 const read = name => readFileSync(new URL('../.github/workflows/' + name, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 const workflows = { bootstrap: read('bootstrap.yml'), validation: read('validate.yml'), release: read('release.yml') };
+const allWorkflows = Object.fromEntries(readdirSync(new URL('../.github/workflows/', import.meta.url))
+  .filter(name => name.endsWith('.yml')).map(name => [name, read(name)]));
 function job(text, name) {
   const start = text.indexOf('\n  ' + name + ':\n');
   assert.ok(start >= 0, 'job missing: ' + name);
@@ -14,7 +16,7 @@ function job(text, name) {
 }
 
 test('every workflow gates executable jobs on the standing hosted authorization', () => {
-  for (const [name, text] of Object.entries(workflows)) {
+  for (const [name, text] of Object.entries(allWorkflows)) {
     assert.doesNotMatch(text, /self-hosted|pull_request_target|workflow_run:/, name);
     assert.match(text, /vars\.HOSTED_EXECUTION_AUTHORIZED == 'true'/, name);
     for (const [, action, pin] of text.matchAll(/uses: ([^\s]+)@([^\s]+)/g)) {
@@ -30,6 +32,18 @@ test('every workflow gates executable jobs on the standing hosted authorization'
     const checkouts = text.split(/uses: actions\/checkout@/).slice(1);
     for (const checkout of checkouts) assert.match(checkout.split(/\n      - /)[0], /persist-credentials: false/);
   }
+});
+
+test('R0 Pages upload follows one production build and exact existing-artifact verification', () => {
+  const build = job(read('r0-release.yml'), 'build');
+  assert.match(build, /contents: read/); assert.doesNotMatch(build, /(?:contents|pages|id-token): write|environment:/);
+  const production = build.indexOf('node scripts/build-release.mjs');
+  const browser = build.indexOf('node scripts/check-vertical.mjs --existing-artifact');
+  const verify = build.indexOf('node scripts/verify-release.mjs');
+  const upload = build.indexOf('uses: actions/upload-pages-artifact@');
+  assert.ok(production >= 0 && browser > production && verify > browser && upload > verify);
+  assert.equal(build.match(/node scripts\/build-release\.mjs/g)?.length, 1);
+  assert.doesNotMatch(build.slice(build.lastIndexOf('      - name:', upload)), /if: always\(\)|continue-on-error/);
 });
 
 test('ordinary PR validation has no write/deploy permissions and no event-data shell interpolation', () => {

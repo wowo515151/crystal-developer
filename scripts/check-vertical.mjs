@@ -56,9 +56,11 @@ try {
       code: d.code, message: ts.flattenDiagnosticMessageText(d.messageText, '\n') })));
   }
   save(); assert.deepEqual(report.typeErrors, [], 'production web/worker strict semantic checks');
-  await withHostedBrowser({ configFile: 'apps/web/vite.config.mjs', dist: 'dist', port: 4179, report, save }, async ({ context, url }) => {
+  await withHostedBrowser({ configFile: 'apps/web/vite.config.mjs', dist: 'dist', port: 4179, report, save,
+    existingArtifact: process.argv.includes('--existing-artifact') }, async ({ context, url }) => {
     let baseline;
     for (const mode of ['monaco', 'standalone', 'headless']) {
+      const firstResponse = report.responses.length, firstUseStarted = Date.now();
       const page = await context.newPage(); await page.goto(url + '?mode=' + mode);
       await page.waitForFunction(() => window.crystalWorkbench?.snapshot.ready, null, { timeout: 60000 });
       const record = report.modes[mode] = {};
@@ -80,10 +82,12 @@ try {
         javascriptHash: sha(observed.result.compilation.emitted.javascript), sourceMapHash: sha(observed.result.compilation.emitted.sourceMap) };
       if (baseline) assert.deepEqual(underlying, baseline, 'rich/plain/headless underlying data and emission parity'); else baseline = underlying;
       record.underlying = underlying; save();
+      let firstUseElapsedMs = Date.now() - firstUseStarted;
       if (mode !== 'headless') {
         await page.getByRole('tab', { name: 'Crystal', exact: true }).click();
         await page.waitForSelector('[data-testid="crystal-view"][data-render-status="rendered"]', { timeout: 30000 });
         record.render = await page.locator('[data-testid="crystal-view"]').first().evaluate(element => ({ atoms: element.dataset.atomCount, webgl: element.dataset.webgl }));
+        firstUseElapsedMs = Date.now() - firstUseStarted;
         assert.equal(record.render.atoms, '2'); assert.equal(record.render.webgl, 'true');
         if (mode === 'monaco') {
           const png = await page.screenshot({ fullPage: true });
@@ -99,6 +103,11 @@ try {
           await page.setViewportSize({ width: 1440, height: 1000 });
         }
       }
+      const paths = [...new Set(report.responses.slice(firstResponse).map(response => new URL(response.url).pathname.slice('/crystal-developer/'.length)))];
+      record.firstUse = { profile: 'hosted Chromium localhost, unthrottled; not physical-device or network-profile timing',
+        elapsedMs: firstUseElapsedMs, requestedFiles: paths,
+        compressedCodeBytes: report.assets.filter(asset => paths.includes(asset.path) && /\.(?:js|css|html|wasm|ttf|woff2?)$/.test(asset.path)).reduce((sum, asset) => sum + asset.gzipBytes, 0),
+        compression: 'sum of actual per-file gzip level9 lengths for the observed first-use request set' };
       const runtimeErrorSource = study('  await Promise.resolve();\n  throw new Error("mapped vertical fixture");');
       const failed = record.runtimeError = await execute(page, runtimeErrorSource); resultChecks(failed, runtimeErrorSource, 'failed');
       const mapped = failed.snapshot.diagnostics.find(value => value.rawStack?.includes('research.js'));
@@ -115,12 +124,16 @@ try {
         while (session.snapshot.state !== 'running' && session.snapshot.busy && performance.now() < deadline)
           await new Promise(resolve => setTimeout(resolve, 5));
         if (session.snapshot.state !== 'running') throw new Error('Loop never reached running phase');
-        const stoppedAt = performance.now(); await session.stop(); await pending;
-        return { snapshot: session.snapshot, result: session.latestResult, stopElapsedMs: performance.now() - stoppedAt };
+        const stoppedAt = performance.now(); await session.stop(); const stopAcknowledgementMs = performance.now() - stoppedAt; await pending;
+        return { snapshot: session.snapshot, result: session.latestResult, stopAcknowledgementMs, stopElapsedMs: performance.now() - stoppedAt };
       }, loopSource);
       resultChecks(cancelled, loopSource, 'cancelled'); assert.ok(cancelled.stopElapsedMs < 5000);
       const timeout = record.timeout = await execute(page, loopSource, { budget: { wallTimeMs: 1000 } });
       resultChecks(timeout, loopSource, 'timed_out');
+      const logSource = study('  const event = await ctx.log({level:"info",message:"ordered native log"});\n  if (event.sequence <= 1) throw new Error("log sequence not global");');
+      const logged = record.nativeLog = await execute(page, logSource); resultChecks(logged, logSource, 'succeeded');
+      assert.equal(logged.result.events.filter(event => event.type === 'log').length, 1);
+      assert.equal(logged.snapshot.logs[0].message, 'ordered native log');
       const recovery = record.recovery = await execute(page, tutorialStudy); resultChecks(recovery, tutorialStudy, 'succeeded');
       assert.equal(recovery.result.runtime.stats.disposed, true); save(); await page.close();
     }

@@ -2,7 +2,7 @@
 
 Choose an editor mode before dynamically importing its adapter. The shared
 `CompilerService` interface has no runtime Monaco or TypeScript dependency.
-`createMonacoCompilerService({ container, sdkDeclarations, initialSource?, timeouts? })`
+`createMonacoCompilerService({ container, sdkDeclarations, initialSource?, timeouts?, signal?, onSourceChange? })`
 owns the public Monaco imports, editor and TypeScript Workers. It returns the
 service plus its `model` and `editor`, with `compilerVersion`,
 `getCompilerVersion()`, `setEditorSource`, `getSource`, `compile(snapshot, { signal? })`
@@ -55,6 +55,15 @@ public defaults. Late callbacks cannot publish accepted results. Create a fresh
 selected adapter after active cancellation. The session controller must allow
 only one compiler adapter at a time; this adapter also refuses a second active
 Monaco session.
+
+The optional factory signal cancels startup and disposes owned resources; it is
+removed when startup succeeds. Individual compile requests keep their separate
+signals. The public editor entry and editor feature registrations load before
+the first model is created, while language registration remains TypeScript only.
+This targets the editor recreation service failure retained from run46556065957;
+the focused hosted startup-abort/recovery probe checks that correction without
+filtering console errors. Source-change callbacks preserve edits across compiler
+disposal; they do not change an already captured run snapshot.
 
 The standalone adapter follows only after the Monaco gate is accepted. Browser
 fixture reports are evidence of the tested adapter and browser, not proof of

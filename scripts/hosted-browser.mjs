@@ -3,6 +3,7 @@ import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { spawnSync } from 'node:child_process';
+import { gzipSync } from 'node:zlib';
 import path from 'node:path';
 import { assertHostedEnvironment } from './acquisition.mjs';
 import { assertNoRootExtensions } from './bootstrap-policy.mjs';
@@ -14,14 +15,15 @@ export function staticInventory(directory, prefix = '') {
     assert.ok(!entry.isSymbolicLink()); const file = path.join(directory, entry.name), name = prefix + entry.name;
     if (entry.isDirectory()) return staticInventory(file, name + '/');
     const stat = lstatSync(file); assert.ok(stat.isFile() && stat.nlink === 1);
-    const bytes = readFileSync(file); return [{ path: name, bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') }];
+    const bytes = readFileSync(file); return [{ path: name, bytes: bytes.length, gzipBytes: gzipSync(bytes, { level: 9 }).length, sha256: createHash('sha256').update(bytes).digest('hex') }];
   });
 }
 /** Call only after the caller's strict type checks; never provisions browsers on the workstation. */
-export async function withHostedBrowser({ configFile, dist, port, report, save }, action) {
+export async function withHostedBrowser({ configFile, dist, port, report, save, existingArtifact = false }, action) {
   assertHostedEnvironment(); assertNoRootExtensions(process.cwd());
   const directory = path.resolve(dist), origin = 'http://127.0.0.1:' + port;
-  const { build } = await import('vite'); await build({ configFile: path.resolve(configFile) });
+  if (!existingArtifact) { const { build } = await import('vite'); await build({ configFile: path.resolve(configFile) }); }
+  report.artifactMode = existingArtifact ? 'existing-dist-without-rebuild' : 'fixture-build';
   report.assets = staticInventory(directory); save();
   const started = Date.now();
   const provision = spawnSync(process.execPath, ['node_modules/playwright/cli.js', 'install', '--with-deps', 'chromium'],
@@ -62,6 +64,7 @@ export async function withHostedBrowser({ configFile, dist, port, report, save }
     assert.deepEqual(report.pageErrors, []); assert.deepEqual(report.consoleErrors, []);
     assert.deepEqual(report.externalRequests, []); assert.deepEqual(report.requestFailures, []);
     assert.ok(report.responses.every(response => response.status < 400), 'unexpected HTTP error');
+    assert.deepEqual(staticInventory(directory), report.assets, 'browser checks changed the tested static artifact');
     save();
   } finally { await browser?.close(); await new Promise(resolve => server.close(resolve)); }
 }

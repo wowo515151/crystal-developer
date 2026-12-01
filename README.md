@@ -4,10 +4,11 @@ An in-development TypeScript research workbench for crystalline materials,
 synthesis alternatives and manufacturing economics. Original code is MIT
 licensed; third-party components and scientific data retain their own terms.
 
-**Status:** hosted dependency acquisition, compiler/library compatibility and
-generated contract checks have passed. The study compiler and runtime are in
-development. No application release, trained model, deployed Pages URL or
-research result has been accepted.
+**Status:** exact hosted evidence covers both study compiler adapters, the
+bounded runtime and asynchronous bridge, scheduler/Stop, and immutable artifacts
+with actual browser IndexedDB persistence. The connected R0 workbench is under
+hosted integration testing. No application release, trained model, deployed
+Pages URL or research result has been accepted.
 The completion target includes validated scientific methods and independent
 research campaigns, beyond an editor and a 3D viewer.
 

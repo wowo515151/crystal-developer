@@ -1,0 +1,168 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { gzipSync } from 'node:zlib';
+import { assertHostedEnvironment, inventoryInstalled } from './acquisition.mjs';
+import { assertNoRootExtensions, validateLock, validateManifest } from './bootstrap-policy.mjs';
+
+// This guard precedes every package import, build, and installed-code operation.
+assertHostedEnvironment(); assertNoRootExtensions(process.cwd());
+const root = realpathSync(process.cwd()), dist = path.resolve('dist'), evidence = path.resolve('release-evidence'), licenseScratch = path.resolve('.release-license-texts');
+const sha = value => createHash('sha256').update(value).digest('hex');
+const json = filename => JSON.parse(readFileSync(filename, 'utf8'));
+const encoded = value => JSON.stringify(value, null, 2) + '\n';
+const write = (filename, value) => { mkdirSync(path.dirname(filename), { recursive: true }); writeFileSync(filename, encoded(value)); };
+const report = { schema: 1, task: 'CD-019', state: 'running', sourceRepository: process.env.GITHUB_REPOSITORY,
+  sourceRef: process.env.GITHUB_REF, sourceCommit: process.env.GITHUB_SHA, workflowRunId: process.env.GITHUB_RUN_ID,
+  workflowRunAttempt: process.env.GITHUB_RUN_ATTEMPT, startedAt: new Date().toISOString(), checks: [],
+  limitations: ['Packaging measurements are not browser transfer/timing or deployed Pages evidence.', 'R0 synthetic tutorial only; no real scientific catalogue, property, stability, synthesis or cost capability.', 'A secret-pattern scan cannot prove absence of every possible private datum.'] };
+const save = () => write(path.join(evidence, 'report.json'), report);
+function identity(name, fallback, pattern) { const value = process.env[name] ?? fallback; assert.equal(typeof value, 'string', name); assert.match(value, pattern, name); return value; }
+function checkedFile(filename, limit = 100 * 1024 * 1024) {
+  const stat = lstatSync(filename); assert.ok(stat.isFile() && !stat.isSymbolicLink() && stat.nlink === 1, 'ordinary nonlinked file required: ' + filename);
+  assert.ok(stat.size <= limit, 'file size limit exceeded'); return readFileSync(filename);
+}
+function walk(directory, prefix = '') {
+  const stat = lstatSync(directory); assert.ok(stat.isDirectory() && !stat.isSymbolicLink(), 'ordinary directory required');
+  return readdirSync(directory, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name, 'en')).flatMap(entry => {
+    assert.ok(!entry.isSymbolicLink(), 'symlink forbidden');
+    assert.ok(!entry.name.startsWith('.') && !['node_modules', 'private', 'secrets'].includes(entry.name.toLowerCase()), 'private/dependency path forbidden');
+    const relative = prefix + entry.name, full = path.join(directory, entry.name);
+    if (entry.isDirectory()) return walk(full, relative + '/');
+    return [{ path: relative, full, content: checkedFile(full) }];
+  });
+}
+function inventory(files) { return files.map(file => ({ path: file.path, bytes: file.content.length, gzipBytes: gzipSync(file.content, { level: 9 }).length, sha256: sha(file.content) })); }
+const codeExt = /\.(?:js|css|html|wasm)$/;
+try {
+  save();
+  const source = {
+    repository: identity('RELEASE_SOURCE_REPOSITORY', process.env.GITHUB_REPOSITORY, /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/),
+    commit: identity('RELEASE_SOURCE_COMMIT', process.env.GITHUB_SHA, /^[0-9a-f]{40}$/),
+    ref: process.env.GITHUB_REF,
+    workflowRunId: identity('RELEASE_WORKFLOW_RUN_ID', process.env.GITHUB_RUN_ID, /^[1-9][0-9]*$/),
+    workflowRunAttempt: identity('RELEASE_WORKFLOW_RUN_ATTEMPT', process.env.GITHUB_RUN_ATTEMPT, /^[1-9][0-9]*$/),
+    workflow: process.env.GITHUB_WORKFLOW, workflowRef: process.env.GITHUB_WORKFLOW_REF,
+  };
+  assert.equal(source.repository, process.env.GITHUB_REPOSITORY); assert.equal(source.commit, process.env.GITHUB_SHA);
+  assert.equal(source.workflowRunId, process.env.GITHUB_RUN_ID); assert.equal(source.workflowRunAttempt, process.env.GITHUB_RUN_ATTEMPT);
+  assert.equal(execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(), source.commit, 'checkout/source mismatch');
+  const base = identity('RELEASE_BASE', '/crystal-developer/', /^\/(?:[A-Za-z0-9_-]+\/)?$/);
+  const releaseId = identity('RELEASE_ID', 'r0-' + source.commit.slice(0, 12) + '-' + source.workflowRunId + '-' + source.workflowRunAttempt, /^[A-Za-z0-9_.-]{1,160}$/);
+  const manifest = json('package.json'), lock = json('package-lock.json'); validateManifest(manifest); validateLock(lock, manifest);
+  assert.equal(process.version, 'v' + manifest.engines.node);
+  const npmVersion = execFileSync('npm', ['--version'], { encoding: 'utf8' }).trim(); assert.equal(npmVersion, manifest.engines.npm);
+  const toolchain = { node: process.version, npm: npmVersion, vite: json('node_modules/vite/package.json').version,
+    typescript: json('node_modules/typescript/package.json').version, monaco: json('node_modules/monaco-editor/package.json').version,
+    quickjs: json('node_modules/quickjs-emscripten-core/package.json').version, quickjsVariant: json('node_modules/@jitl/quickjs-wasmfile-release-sync/package.json').version };
+  assert.equal(toolchain.typescript, manifest.dependencies.typescript); assert.equal(toolchain.quickjs, manifest.dependencies['quickjs-emscripten-core']);
+  const inputPaths = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean).sort();
+  const sourceFiles = inputPaths.map(name => { assert.ok(!path.isAbsolute(name) && !name.split('/').includes('..')); const bytes = checkedFile(path.join(root, name)); return { path: name, bytes: bytes.length, sha256: sha(bytes) }; });
+  const generated = ['packages/contracts/generated/manifest.json', 'packages/contracts/generated/dtos.d.ts', 'packages/contracts/generated/validators.mjs', 'packages/sdk/generated/crystal.d.ts'].map(name => ({ path: name, sha256: sha(checkedFile(name)) }));
+  const inputs = { schema: 1, source, releaseId, base, lockSHA256: sha(checkedFile('package-lock.json')), manifestSHA256: sha(checkedFile('package.json')),
+    actionPinsSHA256: sha(checkedFile('policy/action-pins.json')), installPolicySHA256: sha(checkedFile('policy/install-scripts.json')),
+    licenseReviewSHA256: sha(checkedFile('policy/license-sources.json')), toolchain, generated, sourceFiles,
+    build: { config: 'apps/web/vite.config.mjs', productionSourceMaps: false, mode: 'production', builds: 1 } };
+  const bundled = new Map(), chunks = new Map();
+  function inventoryPlugin(lane) { return { name: 'crystal-release-inventory-' + lane, generateBundle(_options, bundle) {
+    for (const item of Object.values(bundle)) {
+      if (item.type === 'chunk') {
+        chunks.set(item.fileName, { lane, path: item.fileName, isEntry: item.isEntry, imports: item.imports, dynamicImports: item.dynamicImports });
+        for (const id of Object.keys(item.modules ?? {})) {
+          const clean = id.replaceAll('\\', '/').split('?')[0], marker = clean.indexOf('/node_modules/');
+          if (marker < 0) continue;
+          const relative = clean.slice(marker + 1);
+          const location = Object.keys(lock.packages).filter(name => name && !lock.packages[name].link && relative.startsWith(name + '/')).sort((a, b) => b.length - a.length)[0];
+          assert.ok(location, 'bundled dependency is absent from lock: ' + relative);
+          if (!bundled.has(location)) bundled.set(location, new Set()); bundled.get(location).add(item.fileName);
+        }
+      }
+    }
+  } }; }
+  const { build } = await import('vite');
+  await build({ configFile: path.resolve('apps/web/vite.config.mjs'), base, mode: 'production', build: { outDir: dist, emptyOutDir: true, sourcemap: false },
+    plugins: [inventoryPlugin('main')], worker: { plugins: () => [inventoryPlugin('worker')] } });
+  report.checks.push({ name: 'single-production-build', state: 'passed' }); save();
+  // Inventory helper retains only actual installed license/NOTICE text, never executable package files.
+  const installed = inventoryInstalled(lock, root, licenseScratch, json('policy/license-sources.json').reviews);
+  const missing = installed.inventory.filter(item => item.state === 'installed' && item.licenseTextStatus === 'missing_requires_review'); assert.deepEqual(missing, [], 'missing reviewed license texts');
+  const components = installed.inventory.map(item => {
+    const componentId = 'component-' + sha(item.location).slice(0, 16);
+    const licenses = (item.licenses ?? []).map(license => {
+      const input = path.resolve(licenseScratch, license.evidencePath); assert.ok(input.startsWith(licenseScratch + path.sep));
+      const bytes = checkedFile(input, 1024 * 1024); assert.equal(sha(bytes), license.sha256);
+      const name = path.basename(license.installedPath).replace(/[^A-Za-z0-9._-]/g, '_');
+      const relative = 'third-party/licenses/' + componentId + '/' + license.sha256.slice(0, 16) + '-' + name + '.txt';
+      const destination = path.join(dist, relative); mkdirSync(path.dirname(destination), { recursive: true }); writeFileSync(destination, bytes);
+      return { path: relative, bytes: bytes.length, sha256: license.sha256 };
+    });
+    return { id: componentId, name: item.name ?? item.location.slice(item.location.lastIndexOf('node_modules/') + 13), version: item.version,
+      packageLocation: item.location, state: item.state, role: bundled.has(item.location) ? 'observed-browser-bundle' : item.state === 'installed' ? 'build-tool-or-unused-installed' : 'optional-not-installed',
+      emittedChunks: [...(bundled.get(item.location) ?? [])].sort(), declaredLicense: item.declaredLicense ?? 'UNKNOWN', licenseTextStatus: item.licenseTextStatus ?? 'not-installed',
+      packageMetadataSHA256: item.metadataSHA256 ?? null, integrity: item.lockedIntegrity ?? lock.packages[item.location]?.integrity ?? null,
+      licenseSourceReview: item.reviewedLicenseSource ?? null, licenses };
+  });
+  assert.ok(components.some(component => component.name === 'quickjs-emscripten-core' && component.role === 'observed-browser-bundle'), 'runtime attribution absent');
+  assert.ok(components.some(component => component.name === 'typescript' && component.role === 'observed-browser-bundle'), 'compiler attribution absent');
+  assert.ok(components.some(component => component.name === 'monaco-editor' && component.role === 'observed-browser-bundle'), 'editor/worker attribution absent');
+  const sbom = { schema: 1, format: 'Crystal component inventory (SPDX-like; not certified SPDX)', releaseId, source, components,
+    methodology: 'Actual installed package metadata/lock plus main and worker bundler module IDs. Browser-observed means a module contributed to an emitted chunk; other installed packages are not claimed shipped as executable code. All installed license texts retained conservatively.',
+    limitations: ['Bundler attribution is not an independent byte-level dependency audit.', 'License declarations are package metadata; retained texts and reviewed upstream exceptions remain the compliance evidence.'] };
+  write(path.join(dist, 'sbom.json'), sbom);
+  write(path.join(dist, 'third-party/notices.json'), { schema: 1, releaseId, components: components.filter(component => component.state === 'installed').map(component => ({ name: component.name, version: component.version, role: component.role, declaredLicense: component.declaredLicense, licenses: component.licenses, licenseTextStatus: component.licenseTextStatus })) });
+  copyFileSync('LICENSE', path.join(dist, 'LICENSE.txt'));
+  write(path.join(dist, 'release-inputs.json'), inputs);
+  const payload = walk(dist);
+  const extensions = new Set(['.html', '.js', '.css', '.json', '.wasm', '.ttf', '.woff', '.woff2', '.txt', '.svg', '.png', '.ico']);
+  const secretPatterns = [/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/, /\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,})\b/, /\bAKIA[0-9A-Z]{16}\b/];
+  for (const file of payload) {
+    assert.ok(extensions.has(path.extname(file.path).toLowerCase()), 'unapproved published file type: ' + file.path);
+    assert.ok(!/(?:^|\/)(?:package-lock\.json|package\.json|\.env[^/]*|[^/]*\.pem|[^/]*\.key)$/i.test(file.path), 'private/build configuration forbidden');
+    if (!/\.(?:wasm|ttf|woff2?|png|ico)$/.test(file.path)) for (const pattern of secretPatterns) assert.ok(!pattern.test(file.content.toString('utf8')), 'potential secret/private key in ' + file.path);
+  }
+  const payloadInventory = inventory(payload);
+  const byteByPath = new Map(payloadInventory.map(item => [item.path, item]));
+  const initial = new Set();
+  const mainEntries = [...chunks.values()].filter(chunk => chunk.lane === 'main' && chunk.isEntry);
+  function addStatic(name) { if (initial.has(name)) return; initial.add(name); for (const dependency of chunks.get(name)?.imports ?? []) addStatic(dependency); }
+  for (const entry of mainEntries) addStatic(entry.path);
+  initial.add('index.html');
+  const html = checkedFile(path.join(dist, 'index.html')).toString('utf8');
+  for (const match of html.matchAll(/<link\b[^>]*href="([^"]+)"[^>]*>/g)) if (match[1].startsWith(base) && /\.css$/.test(match[1])) initial.add(match[1].slice(base.length));
+  for (const match of html.matchAll(/(?:src|href)="([^"]+)"/g)) assert.ok(match[1].startsWith(base) || /^(?:data:|#)/.test(match[1]), 'HTML asset not under configured base: ' + match[1]);
+  const shellFiles = [...initial].sort().map(name => { const item = byteByPath.get(name); assert.ok(item, 'initial chunk missing: ' + name); return item; });
+  const code = payloadInventory.filter(item => codeExt.test(item.path));
+  const totalBytes = payloadInventory.reduce((sum, item) => sum + item.bytes, 0), gzipBytes = payloadInventory.reduce((sum, item) => sum + item.gzipBytes, 0);
+  const budget = { methodology: 'Actual gzip level9 bytes of each emitted file, summed. These are compression measurements, not observed HTTP transfer encodings or browser startup timing.',
+    shell: { files: shellFiles, gzipBytes: shellFiles.reduce((sum, item) => sum + item.gzipBytes, 0), targetBytes: 350 * 1024, editableReadiness: 'requires existing-artifact browser test' },
+    allExecutableCode: { bytes: code.reduce((sum, item) => sum + item.bytes, 0), gzipBytes: code.reduce((sum, item) => sum + item.gzipBytes, 0), desktopFirstUseTargetBytes: 6 * 1024 * 1024, simpleFirstUseTargetBytes: 3 * 1024 * 1024, interpretation: 'All emitted code is a conservative upper bound, not a measured per-mode first-use request set.' },
+    staticSite: { bytes: totalBytes, sumGzipBytes: gzipBytes, targetBytes: 250 * 1024 * 1024 }, starterFixture: { observation: 'Tutorial fixture is bundled into application chunks; isolated compressed transfer is not separately measured.', targetBytes: 250 * 1024 },
+    remaining: ['Cold/warm per-mode requests and timings', 'actual Pages content encoding', 'declared desktop/network and physical mobile profiles'] };
+  budget.shell.withinTarget = budget.shell.gzipBytes <= budget.shell.targetBytes;
+  budget.staticSite.withinTarget = totalBytes <= budget.staticSite.targetBytes;
+  const release = { schema: 1, application: 'CrystalDeveloper', releaseId, scope: 'R0 synthetic tutorial integration', source, createdAt: new Date().toISOString(), base, toolchain,
+    inputs: { path: 'release-inputs.json', sha256: sha(checkedFile(path.join(dist, 'release-inputs.json'))), lockSHA256: inputs.lockSHA256, sdkDeclarationSHA256: generated.find(item => item.path.endsWith('crystal.d.ts')).sha256,
+      contractManifestSHA256: generated.find(item => item.path.endsWith('manifest.json')).sha256 },
+    sbom: { path: 'sbom.json', sha256: sha(checkedFile(path.join(dist, 'sbom.json'))) }, notices: 'third-party/notices.json', help: 'help/index.html',
+    compiler: { typescript: toolchain.typescript, monaco: toolchain.monaco, modes: ['monaco', 'standalone'], sdkProtocolVersion: 1 },
+    runtime: { quickjs: toolchain.quickjs, variant: '@jitl/quickjs-wasmfile-release-sync@' + toolchain.quickjsVariant, isolation: 'dedicated Worker + bounded QuickJS context', guestSourceMaps: 'retained per compiled snapshot; production bundle maps omitted' },
+    capabilityScope: { tutorial: 'synthetic_fixture', unavailable: ['real material catalogues', 'property/stability predictions', 'synthesis planning', 'cost evaluation', 'headless public JSON automation protocol'], scientificAcceptance: false },
+    dataModelManifests: [], payload: payloadInventory, budget,
+    inventory: { path: 'asset-inventory.json', rule: 'The final inventory hashes every published file except asset-inventory.json itself. This release embeds payload hashes made before release.json, avoiding a self-reference. Exact inventory/archive digests are recorded outside the site in trusted workflow evidence.' } };
+  write(path.join(dist, 'release.json'), release);
+  const finalFiles = walk(dist); const finalInventory = inventory(finalFiles);
+  assert.ok(!finalInventory.some(item => item.path === 'asset-inventory.json'), 'output directory reused unexpectedly');
+  const finalTotal = finalInventory.reduce((sum, item) => sum + item.bytes, 0);
+  assert.ok(finalTotal <= budget.staticSite.targetBytes, '250MiB published site budget exceeded');
+  write(path.join(dist, 'asset-inventory.json'), { schema: 1, releaseId, source, excluded: ['asset-inventory.json'], files: finalInventory });
+  const actualPublishedBytes = walk(dist).reduce((sum, item) => sum + item.content.length, 0); assert.ok(actualPublishedBytes <= budget.staticSite.targetBytes, 'final inventory exceeds site budget');
+  report.releaseId = releaseId; report.base = base; report.toolchain = toolchain; report.budget = budget;
+  report.publishedBytes = actualPublishedBytes; report.publishedFiles = finalFiles.length + 1; report.components = { total: components.length, bundled: components.filter(item => item.role === 'observed-browser-bundle').length, retainedLicenseBytes: installed.retainedLicenseBytes };
+  report.releaseSHA256 = sha(checkedFile(path.join(dist, 'release.json'))); report.inventorySHA256 = sha(checkedFile(path.join(dist, 'asset-inventory.json')));
+  report.checks.push({ name: 'static-path-link-type-secret-and-license-checks', state: 'passed' }, { name: 'noncircular-final-inventory', state: 'passed' }, { name: 'published-static-byte-budget', state: 'passed' });
+  report.shellBudget = budget.shell.withinTarget ? 'within-initial-target' : 'exceeded-needs-explicit-budget-review';
+  report.state = 'packaged-awaiting-existing-artifact-tests'; report.finishedAt = new Date().toISOString(); save();
+  console.log(JSON.stringify({ releaseId, dist: 'dist', files: report.publishedFiles, bytes: actualPublishedBytes, report: 'release-evidence/report.json', next: 'Test this exact dist without rebuilding before upload or deployment.' }));
+} catch (error) { report.state = 'failed'; report.error = { name: error.name, message: error.message, stack: String(error.stack).slice(0, 12000) }; save(); throw error; }

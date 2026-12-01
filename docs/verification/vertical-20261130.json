@@ -1,0 +1,506 @@
+{
+  "schema": 1,
+  "task": "CD-018",
+  "state": "verified",
+  "runId": 46556584060,
+  "sourceCommit": "575245ea3e8cdd108617b07949f46b20ade93928",
+  "workflow": "vertical.yml",
+  "conclusion": "success",
+  "artifactId": 15443267721,
+  "archiveSHA256": "51f781a222cdf611e26d17af51864a185edcf82fb011449ca557cfcd119a3946",
+  "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+  "modes": [
+    {
+      "mode": "monaco",
+      "tutorial": "passed",
+      "sourceHash": "fded287a8722855a5b5a237ebe6094a1b67b1db143c7b29b486abce91a8cb621",
+      "underlying": {
+        "table": {
+          "columns": [
+            {
+              "field": "label",
+              "label": "Example"
+            },
+            {
+              "field": "sites",
+              "label": "Sites"
+            },
+            {
+              "field": "a",
+              "label": "a",
+              "unit": "angstrom"
+            },
+            {
+              "field": "origin",
+              "label": "Evidence origin"
+            }
+          ],
+          "rows": [
+            {
+              "a": 4.1,
+              "label": "Synthetic two-site cubic cell",
+              "origin": "synthetic_fixture",
+              "sites": 2
+            }
+          ]
+        },
+        "structure": {
+          "id": "tutorial:two-site-cell:v1",
+          "kind": "structure",
+          "lattice": {
+            "convention": "row_vectors",
+            "unit": "angstrom",
+            "vectors": [
+              [
+                4.1,
+                0,
+                0
+              ],
+              [
+                0,
+                4.1,
+                0
+              ],
+              [
+                0,
+                0,
+                4.1
+              ]
+            ]
+          },
+          "periodic": [
+            true,
+            true,
+            true
+          ],
+          "phaseId": "tutorial:synthetic-phase:v1",
+          "provenance": {
+            "extraction": "derived",
+            "inputIds": [],
+            "limitations": [
+              "Hand-authored integration example, not an experimental material record.",
+              "No stability, property, synthesis or cost evidence is supplied."
+            ],
+            "methodId": "tutorial:two-site-cell",
+            "methodVersion": "1.0.0",
+            "origin": "synthetic_fixture",
+            "phaseMatch": "unresolved",
+            "review": "validated_schema",
+            "sources": []
+          },
+          "sites": [
+            {
+              "fractional": [
+                0,
+                0,
+                0
+              ],
+              "id": "site:1",
+              "species": [
+                {
+                  "element": "Cs",
+                  "occupancy": 1
+                }
+              ]
+            },
+            {
+              "fractional": [
+                0.5,
+                0.5,
+                0.5
+              ],
+              "id": "site:2",
+              "species": [
+                {
+                  "element": "Cl",
+                  "occupancy": 1
+                }
+              ]
+            }
+          ],
+          "symmetry": {
+            "convention": "explicitly-expanded-cell",
+            "expansion": "none"
+          }
+        },
+        "output": [
+          {
+            "a": 4.1,
+            "label": "Synthetic two-site cubic cell",
+            "origin": "synthetic_fixture",
+            "sites": 2
+          }
+        ],
+        "javascriptHash": "4ee487fe8e6d3307c7c732a03da0cae2df7900d3c89e336d438bdd9ac2ad879f",
+        "sourceMapHash": "8d9131a6bc79cd6c8f99edbe9a6b1ee41c3cdb16050f2be8abc462c68f3c6689"
+      },
+      "mappedError": {
+        "line": 4,
+        "column": 18,
+        "rawStack": "    at main (research.js:3:20)\n"
+      },
+      "stopUntilEditorReadyMs": 311.3000000000029,
+      "render": {
+        "atoms": "2",
+        "webgl": "true"
+      },
+      "visualSHA256": "a9b1eba4480a927814d8c58cc336fd5e262969920ff6d4d3638c2629d9676f92"
+    },
+    {
+      "mode": "standalone",
+      "tutorial": "passed",
+      "sourceHash": "fded287a8722855a5b5a237ebe6094a1b67b1db143c7b29b486abce91a8cb621",
+      "underlying": {
+        "table": {
+          "columns": [
+            {
+              "field": "label",
+              "label": "Example"
+            },
+            {
+              "field": "sites",
+              "label": "Sites"
+            },
+            {
+              "field": "a",
+              "label": "a",
+              "unit": "angstrom"
+            },
+            {
+              "field": "origin",
+              "label": "Evidence origin"
+            }
+          ],
+          "rows": [
+            {
+              "a": 4.1,
+              "label": "Synthetic two-site cubic cell",
+              "origin": "synthetic_fixture",
+              "sites": 2
+            }
+          ]
+        },
+        "structure": {
+          "id": "tutorial:two-site-cell:v1",
+          "kind": "structure",
+          "lattice": {
+            "convention": "row_vectors",
+            "unit": "angstrom",
+            "vectors": [
+              [
+                4.1,
+                0,
+                0
+              ],
+              [
+                0,
+                4.1,
+                0
+              ],
+              [
+                0,
+                0,
+                4.1
+              ]
+            ]
+          },
+          "periodic": [
+            true,
+            true,
+            true
+          ],
+          "phaseId": "tutorial:synthetic-phase:v1",
+          "provenance": {
+            "extraction": "derived",
+            "inputIds": [],
+            "limitations": [
+              "Hand-authored integration example, not an experimental material record.",
+              "No stability, property, synthesis or cost evidence is supplied."
+            ],
+            "methodId": "tutorial:two-site-cell",
+            "methodVersion": "1.0.0",
+            "origin": "synthetic_fixture",
+            "phaseMatch": "unresolved",
+            "review": "validated_schema",
+            "sources": []
+          },
+          "sites": [
+            {
+              "fractional": [
+                0,
+                0,
+                0
+              ],
+              "id": "site:1",
+              "species": [
+                {
+                  "element": "Cs",
+                  "occupancy": 1
+                }
+              ]
+            },
+            {
+              "fractional": [
+                0.5,
+                0.5,
+                0.5
+              ],
+              "id": "site:2",
+              "species": [
+                {
+                  "element": "Cl",
+                  "occupancy": 1
+                }
+              ]
+            }
+          ],
+          "symmetry": {
+            "convention": "explicitly-expanded-cell",
+            "expansion": "none"
+          }
+        },
+        "output": [
+          {
+            "a": 4.1,
+            "label": "Synthetic two-site cubic cell",
+            "origin": "synthetic_fixture",
+            "sites": 2
+          }
+        ],
+        "javascriptHash": "4ee487fe8e6d3307c7c732a03da0cae2df7900d3c89e336d438bdd9ac2ad879f",
+        "sourceMapHash": "8d9131a6bc79cd6c8f99edbe9a6b1ee41c3cdb16050f2be8abc462c68f3c6689"
+      },
+      "mappedError": {
+        "line": 4,
+        "column": 18,
+        "rawStack": "    at main (research.js:3:20)\n"
+      },
+      "stopUntilEditorReadyMs": 297.40000000000873,
+      "render": {
+        "atoms": "2",
+        "webgl": "true"
+      },
+      "visualSHA256": "ba492695537fb43a438e6a6f4c9b723bbac7fc852535546a4120b3726c1146a3"
+    },
+    {
+      "mode": "headless",
+      "tutorial": "passed",
+      "sourceHash": "fded287a8722855a5b5a237ebe6094a1b67b1db143c7b29b486abce91a8cb621",
+      "underlying": {
+        "table": {
+          "columns": [
+            {
+              "field": "label",
+              "label": "Example"
+            },
+            {
+              "field": "sites",
+              "label": "Sites"
+            },
+            {
+              "field": "a",
+              "label": "a",
+              "unit": "angstrom"
+            },
+            {
+              "field": "origin",
+              "label": "Evidence origin"
+            }
+          ],
+          "rows": [
+            {
+              "a": 4.1,
+              "label": "Synthetic two-site cubic cell",
+              "origin": "synthetic_fixture",
+              "sites": 2
+            }
+          ]
+        },
+        "structure": {
+          "id": "tutorial:two-site-cell:v1",
+          "kind": "structure",
+          "lattice": {
+            "convention": "row_vectors",
+            "unit": "angstrom",
+            "vectors": [
+              [
+                4.1,
+                0,
+                0
+              ],
+              [
+                0,
+                4.1,
+                0
+              ],
+              [
+                0,
+                0,
+                4.1
+              ]
+            ]
+          },
+          "periodic": [
+            true,
+            true,
+            true
+          ],
+          "phaseId": "tutorial:synthetic-phase:v1",
+          "provenance": {
+            "extraction": "derived",
+            "inputIds": [],
+            "limitations": [
+              "Hand-authored integration example, not an experimental material record.",
+              "No stability, property, synthesis or cost evidence is supplied."
+            ],
+            "methodId": "tutorial:two-site-cell",
+            "methodVersion": "1.0.0",
+            "origin": "synthetic_fixture",
+            "phaseMatch": "unresolved",
+            "review": "validated_schema",
+            "sources": []
+          },
+          "sites": [
+            {
+              "fractional": [
+                0,
+                0,
+                0
+              ],
+              "id": "site:1",
+              "species": [
+                {
+                  "element": "Cs",
+                  "occupancy": 1
+                }
+              ]
+            },
+            {
+              "fractional": [
+                0.5,
+                0.5,
+                0.5
+              ],
+              "id": "site:2",
+              "species": [
+                {
+                  "element": "Cl",
+                  "occupancy": 1
+                }
+              ]
+            }
+          ],
+          "symmetry": {
+            "convention": "explicitly-expanded-cell",
+            "expansion": "none"
+          }
+        },
+        "output": [
+          {
+            "a": 4.1,
+            "label": "Synthetic two-site cubic cell",
+            "origin": "synthetic_fixture",
+            "sites": 2
+          }
+        ],
+        "javascriptHash": "4ee487fe8e6d3307c7c732a03da0cae2df7900d3c89e336d438bdd9ac2ad879f",
+        "sourceMapHash": "8d9131a6bc79cd6c8f99edbe9a6b1ee41c3cdb16050f2be8abc462c68f3c6689"
+      },
+      "mappedError": {
+        "line": 4,
+        "column": 18,
+        "rawStack": "    at main (research.js:3:20)\n"
+      },
+      "stopUntilEditorReadyMs": 102.10000000000582,
+      "render": "not-requested-headless"
+    }
+  ],
+  "compilerStartup": [
+    {
+      "mode": "monaco",
+      "preaborted": {
+        "rejected": true,
+        "code": "COMPILER_CANCELLED",
+        "created": 0,
+        "terminated": 0
+      },
+      "activeAbort": {
+        "rejected": true,
+        "code": "COMPILER_CANCELLED",
+        "created": 1,
+        "terminated": 1,
+        "triggeredByCompilerConstruction": true,
+        "workerUrls": [
+          "/crystal-developer/assets/ts.worker-DO_2rl2L.js"
+        ],
+        "editorNodesRestored": true,
+        "publicDefaultsRestored": true,
+        "environmentRestored": true
+      },
+      "recovery": {
+        "accepted": true,
+        "compilerVersion": "5.9.3",
+        "hash": "a12cddb3bf9aa9d09d410394de6b8fc2e439a514c921ff81009606b8569ea0d8",
+        "revision": 1000,
+        "diagnostics": 0,
+        "javascriptHash": "28f187e4e396440019cb0dd504fbf565d2299686fb71ff159cb16815848abec0",
+        "sourceMapHash": "9aeedae344d7cabf23a9dcfa45e32d7fa9ec3fa82928393f21d44f52e22d8e46",
+        "created": 2,
+        "terminated": 2,
+        "editorNodesRestored": true,
+        "publicDefaultsRestored": true,
+        "environmentRestored": true
+      },
+      "restoredWorkerConstructor": true
+    },
+    {
+      "mode": "standalone",
+      "preaborted": {
+        "rejected": true,
+        "code": "COMPILER_CANCELLED",
+        "created": 0,
+        "terminated": 0
+      },
+      "activeAbort": {
+        "rejected": true,
+        "code": "COMPILER_CANCELLED",
+        "created": 1,
+        "terminated": 1,
+        "triggeredByCompilerConstruction": true,
+        "workerUrls": [
+          "/crystal-developer/assets/standalone.worker-B65q-XfU.js"
+        ],
+        "editorNodesRestored": true,
+        "publicDefaultsRestored": true,
+        "environmentRestored": true
+      },
+      "recovery": {
+        "accepted": true,
+        "compilerVersion": "5.9.3",
+        "hash": "a12cddb3bf9aa9d09d410394de6b8fc2e439a514c921ff81009606b8569ea0d8",
+        "revision": 1000,
+        "diagnostics": 0,
+        "javascriptHash": "28f187e4e396440019cb0dd504fbf565d2299686fb71ff159cb16815848abec0",
+        "sourceMapHash": "9aeedae344d7cabf23a9dcfa45e32d7fa9ec3fa82928393f21d44f52e22d8e46",
+        "created": 1,
+        "terminated": 1,
+        "editorNodesRestored": true,
+        "publicDefaultsRestored": true,
+        "environmentRestored": true
+      },
+      "restoredWorkerConstructor": true
+    }
+  ],
+  "visualReview": "Inspected exact SHA-verified desktop1440x1866 and narrow390x2396 PNGs. Source controls, real two-site cell, units/provenance and inspection details readable; narrow layout has no page overflow.",
+  "limitations": [
+    "Synthetic two-site tutorial only; not a material property, stability, synthesis or cost claim.",
+    "Localhost production build at repository base; actual Pages acceptance is a separate gate."
+  ],
+  "priorFailure": {
+    "runId": 46556065957,
+    "sourceCommit": "b0e83b283ea42c1598c894247903306334310f81",
+    "artifactId": 15443636663,
+    "archiveSHA256": "8957b8a9f409142ef663535bc7a8196fe128b22e87a144c22d8e2ad1789d5461",
+    "reason": "Native tuple typing, published viewer declaration paths and Monaco recreation services; fixed without weakening contract or console-error checks."
+  }
+}

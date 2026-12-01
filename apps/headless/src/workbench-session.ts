@@ -50,7 +50,8 @@ export class WorkbenchSession {
       validate: context => {
         if (Object.keys(context.run.input.inputs).length) throw new Error('R0 accepts only its static empty input schema');
         this.#native.set(context.run.runId, createR0NativeRun({ runId: context.run.runId, source: context.run.source,
-          budget: context.run.budget, signal: context.signal, catalogHash: this.#catalogHash, store: this.#store }));
+          budget: context.run.budget, signal: context.signal, catalogHash: this.#catalogHash, store: this.#store,
+          emitLog: entry => context.emit('log', entry) }));
       },
       createCompiler: context => this.#ensureCompiler(context.signal),
       runtimeOptions: context => ({
