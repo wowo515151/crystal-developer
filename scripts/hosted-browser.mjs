@@ -2,11 +2,13 @@ import assert from 'node:assert/strict';
 import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
+import { createServer as createSecureServer } from 'node:https';
 import { spawnSync } from 'node:child_process';
 import { gzipSync } from 'node:zlib';
 import path from 'node:path';
 import { assertHostedEnvironment } from './acquisition.mjs';
 import { assertNoRootExtensions } from './bootstrap-policy.mjs';
+import { assertSecureFixtureOptions, fixtureContextOptions, createHostedTLSFixture } from './hosted-tls.mjs';
 const base = '/crystal-developer/';
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json',
   '.wasm': 'application/wasm', '.css': 'text/css', '.map': 'application/json', '.ttf': 'font/ttf', '.woff2': 'font/woff2' };
@@ -33,9 +35,11 @@ export function staticInventory(directory, prefix = '') {
   });
 }
 /** Call only after the caller's strict type checks; never provisions browsers on the workstation. */
-export async function withHostedBrowser({ configFile, dist, port, report, save, existingArtifact = false, metadataOnlyErrors = false }, action) {
+export async function withHostedBrowser({ configFile, dist, port, report, save, existingArtifact = false, metadataOnlyErrors = false,
+  secureFixture = false }, action) {
   assertHostedEnvironment(); assertNoRootExtensions(process.cwd());
-  const directory = path.resolve(dist), origin = 'http://127.0.0.1:' + port;
+  assertSecureFixtureOptions({ secureFixture, metadataOnlyErrors });
+  const directory = path.resolve(dist), origin = (secureFixture ? 'https' : 'http') + '://127.0.0.1:' + port;
   if (!existingArtifact) { const { build } = await import('vite'); await build({ configFile: path.resolve(configFile) }); }
   report.artifactMode = existingArtifact ? 'existing-dist-without-rebuild' : 'fixture-build';
   report.assets = staticInventory(directory); save();
@@ -44,7 +48,7 @@ export async function withHostedBrowser({ configFile, dist, port, report, save, 
     { stdio: 'inherit', timeout: 600000 });
   report.browserProvision = { exitCode: provision.status, elapsedMs: Date.now() - started }; save();
   assert.equal(provision.status, 0, 'hosted browser provisioning');
-  const server = createServer((request, response) => {
+  const handleRequest = (request, response) => {
     try {
       const url = new URL(request.url, origin); if (!url.pathname.startsWith(base)) { response.writeHead(404); response.end(); return; }
       let relative = decodeURIComponent(url.pathname.slice(base.length)); if (!relative || relative.endsWith('/')) relative += 'index.html';
@@ -55,14 +59,20 @@ export async function withHostedBrowser({ configFile, dist, port, report, save, 
       response.writeHead(200, { 'Content-Type': mime[path.extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-store' });
       response.end(readFileSync(file));
     } catch { response.writeHead(400); response.end(); }
-  });
-  let browser, operationFailed = false;
+  };
+  let browser, context, server, tls, operationFailed = false;
   try {
-    await new Promise(resolve => server.listen(port, '127.0.0.1', resolve));
+    if (secureFixture) {
+      tls = createHostedTLSFixture();
+      report.transport = { scheme: 'https', loopbackOnly: true, certificate: tls.metadata,
+        productionRuntimeFlagsChanged: false, clientCertificateOverrideScope: 'this fixture context only' };
+      server = createSecureServer(tls.options, handleRequest);
+    } else server = createServer(handleRequest);
+    await new Promise((resolve, reject) => { server.once('error', reject); server.listen(port, '127.0.0.1', resolve); });
     const { chromium } = await import('@playwright/test'); browser = await chromium.launch({ headless: true });
     report.browserVersion = browser.version();
     report.pageErrors ??= []; report.consoleErrors ??= []; report.externalRequests ??= []; report.requestFailures ??= []; report.responses ??= [];
-    const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+    context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, ...fixtureContextOptions(secureFixture) });
     await context.route('**/*', route => {
       const url = route.request().url();
       if (/^https?:/.test(url) && !url.startsWith(origin + base)) { report.externalRequests.push(metadataOnlyErrors ? { category: 'external-request', urlSHA256: createHash('sha256').update(url).digest('hex') } : url); save(); return route.abort('blockedbyclient'); }
@@ -82,11 +92,19 @@ export async function withHostedBrowser({ configFile, dist, port, report, save, 
     save();
   } catch (error) { operationFailed = true; throw error; }
   finally {
-    if (!metadataOnlyErrors) { await browser?.close(); await new Promise(resolve => server.close(resolve)); }
+    if (!metadataOnlyErrors) { await browser?.close(); if (server?.listening) await new Promise(resolve => server.close(resolve)); }
     else {
       const failures = [];
+      if (secureFixture) {
+        try { await context?.close(); } catch (error) { failures.push({ phase: 'context.close', ...browserErrorMetadata(error, 'cleanup') }); }
+      }
       try { await browser?.close(); } catch (error) { failures.push({ phase: 'browser.close', ...browserErrorMetadata(error, 'cleanup') }); }
-      try { await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve())); } catch (error) { failures.push({ phase: 'server.close', ...browserErrorMetadata(error, 'cleanup') }); }
+      try { if (server?.listening) await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve())); }
+      catch (error) { failures.push({ phase: 'server.close', ...browserErrorMetadata(error, 'cleanup') }); }
+      if (tls) {
+        try { tls.cleanup(); report.testCertificateRemoved = true; }
+        catch (error) { report.testCertificateRemoved = false; failures.push({ phase: 'certificate.cleanup', ...browserErrorMetadata(error, 'cleanup') }); }
+      }
       report.hostedCleanupFailures = failures; save();
       if (!operationFailed) { assert.deepEqual(failures, []); assert.deepEqual(report.pageErrors, []); assert.deepEqual(report.consoleErrors, []); }
     }

@@ -5,8 +5,12 @@ import path from 'node:path';
 import { assertHostedEnvironment } from './acquisition.mjs';
 import { assertNoRootExtensions } from './bootstrap-policy.mjs';
 import { withHostedBrowser, browserErrorMetadata } from './hosted-browser.mjs';
+import { assertReleaseBinding } from './release-binding.mjs';
 
 const sha256 = value => createHash('sha256').update(value).digest('hex');
+const existingArtifactMode = process.argv.includes('--existing-artifact');
+const enabledDirectory = existingArtifactMode ? 'dist' : '.headless-enabled-dist';
+const enabledModuleInventory = existingArtifactMode ? 'module-inventory.json' : 'headless-module-inventory.json';
 const files = [
   'apps/web/headless/index.html', 'apps/web/headless/main.ts', 'headless-fixture/vite.config.mjs',
   'apps/web/src/ui-profile.ts', 'apps/web/src/console-json.ts', 'apps/web/src/main.tsx',
@@ -14,13 +18,18 @@ const files = [
   'apps/headless/src/workbench-session.ts', 'apps/headless/src/r1-native.ts',
   'tests/contracts/r1-reference.ts', 'tests/contracts/r1-reference.json',
   'scripts/check-headless.mjs', 'docs/headless.md', '.github/workflows/headless.yml',
+  'scripts/hosted-browser.mjs', 'scripts/hosted-tls.mjs', 'scripts/build-release.mjs', 'scripts/release-modules.mjs',
+  'scripts/hosted-tls.test.mjs', 'scripts/release-modules.test.mjs', '.github/workflows/headless-artifact.yml',
 ];
-const report = { schema: 1, task: 'CD-052-minimal-headless-browser', state: 'running',
+const report = { schema: 1, task: 'CD-052-minimal-headless-browser', state: 'running', mode: existingArtifactMode ? 'existing-artifact' : 'fixture',
+  kind: existingArtifactMode ? 'existing-production-headless-verification' : 'native-flag-headless-fixture',
   sourceRepository: process.env.GITHUB_REPOSITORY, sourceCommit: process.env.GITHUB_SHA,
   sourceRef: process.env.GITHUB_REF, workflowRunId: process.env.GITHUB_RUN_ID,
   workflowRunAttempt: process.env.GITHUB_RUN_ATTEMPT, checks: [], cleanupFailures: [],
   limitations: [
-    'Explicit fixture native build flags only; no public activation or deployed-origin acceptance.',
+    existingArtifactMode ? 'Exact previously built production-profile dist; runtime/loopback flags and all artifact bytes remain unchanged.'
+      : 'Explicit fixture native build flags only; no public activation or deployed-origin acceptance.',
+    ...(existingArtifactMode ? ['Loopback HTTPS uses a temporary selfsigned certificate trusted only by this Playwright context; not public-PKI/deployed-origin acceptance.'] : []),
     'Actual public headless and visual entries share WorkbenchSession and the native controller/compiler/Worker.',
     'No source/emission/source-map/project/artifact/result body is retained in the JSON report.',
     'Scientific comparison normalizes only declared issued evaluation/route/cost IDs and their exact lineage references; scientific hashes and source evidence remain exact.',
@@ -68,9 +77,9 @@ function firstDifference(a, b, location = '$') {
   }
   return undefined;
 }
-function loadedInventory(directory, scriptURLs, workerURLs, baseURL) {
+function loadedInventory(directory, scriptURLs, workerURLs, baseURL, inventoryFile = 'headless-module-inventory.json') {
   report.phase = 'loaded-inventory-read';
-  const filename = path.join(directory, 'headless-module-inventory.json');
+  const filename = path.join(directory, inventoryFile);
   const bytes = readFileSync(filename), inventory = JSON.parse(bytes);
   report.inventoryMetadata = { context: path.basename(directory), bytes: bytes.length, chunks: inventory.chunks.length,
     requestedScripts: scriptURLs.size, requestedWorkers: workerURLs.size, schema: inventory.schema,
@@ -94,6 +103,8 @@ function loadedInventory(directory, scriptURLs, workerURLs, baseURL) {
       namedGenerateSHA256: named.map(item => item.generateCodeSHA256).filter(value => /^[a-f0-9]{64}$/.test(value ?? '')).slice(0, 8) };
     save();
     assert.ok(records.length > 0, 'Loaded chunk lacks an exact actual-module receipt');
+    if (existingArtifactMode) assert.ok(records.every(record => Array.isArray(record.writtenFiles)
+      && record.writtenFiles.some(file => file.path === relative && file.sha256 === hash)));
     const modules = new Map(records.flatMap(chunk => chunk.modules).map(item => [item.idSHA256, item]));
     chunks.push({ path: relative, sha256: hash, modules: [...modules.values()] });
   }
@@ -209,6 +220,7 @@ async function execute(page, source, mode, suffix) {
 
 try {
   report.phase = 'guards'; assertHostedEnvironment(); assertNoRootExtensions(process.cwd()); save();
+  assert.ok(process.argv.slice(2).every(argument => argument === '--existing-artifact') && process.argv.slice(2).length <= 1);
   const { default: ts } = await import('typescript'); assert.equal(ts.version, '5.9.3');
   report.phase = 'strict';
   const common = { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext,
@@ -227,36 +239,74 @@ try {
     ...(item.file && item.start !== undefined ? (() => { const p = item.file.getLineAndCharacterOfPosition(item.start); return { line: p.line + 1, column: p.character + 1 }; })() : {}),
   }));
   save(); assert.deepEqual(report.typeDiagnostics, []); pass('Strict actual headless/visual/Worker source');
-  process.env.HEADLESS_FIXTURE_ENABLED = 'false'; report.phase = 'disabled-build';
-  await withHostedBrowser({ configFile: 'headless-fixture/vite.config.mjs', dist: '.headless-disabled-dist', port: 4193,
-    report, save, metadataOnlyErrors: true }, async ({ context, url }) => {
-    report.phase = 'disabled-output-path'; save();
-    assert.ok(existsSync('.headless-disabled-dist/headless/index.html'));
-    const page = await context.newPage(), requests = observePage(page);
-    try {
-      report.phase = 'disabled-navigation'; save();
-      await page.goto(url + 'headless/?profile=r1&enabled=true');
-      await page.waitForFunction(() => document.documentElement.dataset.headlessState === 'unavailable');
-      report.phase = 'disabled-startup-guards';
-      const facadeMissing = await page.evaluate(() => window.crystalDeveloper === undefined);
-      report.disabledStartup = { facadeMissing, workers: requests.workers.size, packs: requests.packs.size, scripts: requests.scripts.size };
-      save(); assert.equal(facadeMissing, true);
-      assert.equal(requests.workers.size, 0); assert.equal(requests.packs.size, 0);
-      report.disabled = loadedInventory('.headless-disabled-dist', requests.scripts, requests.workers, url);
-      report.phase = 'disabled-module-package-guards'; save();
-      assertMinimal(report.disabled); assert.deepEqual(report.disabled.packages, []);
-      pass('Disabled native flag loads no session/science/dependency/Worker/pack');
-      await closeHeadless(page); pass('Disabled page cleanup is idempotent and owned');
-    } finally { await page.close(); }
-  });
-  process.env.HEADLESS_FIXTURE_ENABLED = 'true'; report.phase = 'enabled-equivalence';
+  if (!existingArtifactMode) {
+    process.env.HEADLESS_FIXTURE_ENABLED = 'false'; report.phase = 'disabled-build';
+    await withHostedBrowser({ configFile: 'headless-fixture/vite.config.mjs', dist: '.headless-disabled-dist', port: 4193,
+      report, save, metadataOnlyErrors: true }, async ({ context, url }) => {
+      report.phase = 'disabled-output-path'; save();
+      assert.ok(existsSync('.headless-disabled-dist/headless/index.html'));
+      const page = await context.newPage(), requests = observePage(page);
+      try {
+        report.phase = 'disabled-navigation'; save();
+        await page.goto(url + 'headless/?profile=r1&enabled=true');
+        await page.waitForFunction(() => document.documentElement.dataset.headlessState === 'unavailable');
+        report.phase = 'disabled-startup-guards';
+        const facadeMissing = await page.evaluate(() => window.crystalDeveloper === undefined);
+        report.disabledStartup = { facadeMissing, workers: requests.workers.size, packs: requests.packs.size, scripts: requests.scripts.size };
+        save(); assert.equal(facadeMissing, true);
+        assert.equal(requests.workers.size, 0); assert.equal(requests.packs.size, 0);
+        report.disabled = loadedInventory('.headless-disabled-dist', requests.scripts, requests.workers, url);
+        report.phase = 'disabled-module-package-guards'; save();
+        assertMinimal(report.disabled); assert.deepEqual(report.disabled.packages, []);
+        pass('Disabled native flag loads no session/science/dependency/Worker/pack');
+        await closeHeadless(page); pass('Disabled page cleanup is idempotent and owned');
+      } finally { await page.close(); }
+    });
+    process.env.HEADLESS_FIXTURE_ENABLED = 'true';
+  } else {
+    report.phase = 'exact-production-bindings';
+    const read = filename => JSON.parse(readFileSync(filename, 'utf8'));
+    const buildReport = read('release-evidence/report.json');
+    const releaseBytes = readFileSync('dist/release.json'), inventoryBytes = readFileSync('dist/asset-inventory.json');
+    const expected = { repository: process.env.GITHUB_REPOSITORY, ref: process.env.GITHUB_REF, commit: process.env.GITHUB_SHA,
+      runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT, releaseId: buildReport.releaseId,
+      releaseSHA256: buildReport.releaseSHA256, inventorySHA256: buildReport.inventorySHA256,
+      lockSHA256: sha256(readFileSync('package-lock.json')), base: '/crystal-developer/', toolchain: buildReport.toolchain };
+    const { release, inventory } = assertReleaseBinding({ releaseBytes, inventoryBytes }, expected);
+    assert.equal(buildReport.state, 'packaged-awaiting-existing-artifact-tests');
+    assert.equal(sha256(readFileSync('dist/release-inputs.json')), release.inputs.sha256);
+    const inputs = read('dist/release-inputs.json');
+    assert.equal(inputs.build.builds, 1); assert.equal(inputs.build.nativeProfile.r1Enabled, true);
+    assert.equal(inputs.build.nativeProfile.allowLoopbackTestOrigin, false);
+    assert.equal(release.moduleInventory.path, enabledModuleInventory);
+    const moduleBytes = readFileSync(path.join('dist', enabledModuleInventory));
+    assert.equal(sha256(moduleBytes), release.moduleInventory.sha256);
+    assert.equal(sha256(moduleBytes), buildReport.moduleInventorySHA256);
+    assert.equal(inventory.files.find(file => file.path === enabledModuleInventory)?.sha256, release.moduleInventory.sha256);
+    const modules = JSON.parse(moduleBytes);
+    assert.equal(modules.kind, 'production-release-module-inventory');
+    assert.equal(modules.releaseId, release.releaseId); assert.equal(modules.sourceCommit, process.env.GITHUB_SHA);
+    for (const key of ['repository', 'ref', 'commit', 'workflowRunId', 'workflowRunAttempt']) assert.equal(modules.source[key], release.source[key]);
+    report.productionBinding = { releaseId: release.releaseId, releaseSHA256: sha256(releaseBytes),
+      inventorySHA256: sha256(inventoryBytes), moduleInventorySHA256: sha256(moduleBytes),
+      builds: 1, r1Enabled: true, allowLoopbackTestOrigin: false };
+    pass('Exact single production build and unchanged native HTTPS flags are hash bound');
+  }
+  report.phase = 'enabled-equivalence';
   const reference = readFileSync('tests/contracts/r1-reference.ts', 'utf8');
   assert.equal(sha256(reference), JSON.parse(readFileSync('tests/contracts/r1-reference.json', 'utf8')).scriptSha256);
   const validators = await import('../packages/contracts/generated/validators.mjs');
-  await withHostedBrowser({ configFile: 'headless-fixture/vite.config.mjs', dist: '.headless-enabled-dist', port: 4194,
+  await withHostedBrowser({ configFile: existingArtifactMode ? undefined : 'headless-fixture/vite.config.mjs', dist: enabledDirectory, port: 4194,
+    existingArtifact: existingArtifactMode, secureFixture: existingArtifactMode,
     report, save, metadataOnlyErrors: true }, async ({ context, url }) => {
-    assert.ok(existsSync('.headless-enabled-dist/headless/index.html'));
-    assert.ok(existsSync('.headless-enabled-dist/index.html')); pass('Actual Vite output contains both intended HTML entries');
+    assert.ok(existsSync(path.join(enabledDirectory, 'headless/index.html')));
+    assert.ok(existsSync(path.join(enabledDirectory, 'index.html'))); pass('Actual Vite output contains both intended HTML entries');
+    if (existingArtifactMode) {
+      const actual = report.assets.filter(file => file.path !== 'asset-inventory.json').map(({ path, bytes, sha256 }) => ({ path, bytes, sha256 })).sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
+      const inventory = JSON.parse(readFileSync('dist/asset-inventory.json', 'utf8'));
+      const expected = inventory.files.map(({ path, bytes, sha256 }) => ({ path, bytes, sha256 })).sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
+      assert.deepEqual(actual, expected);
+    }
     const headless = await context.newPage(), visual = await context.newPage();
     const headlessRequests = observePage(headless), visualRequests = observePage(visual);
     try {
@@ -301,9 +351,9 @@ try {
       assert.equal(ackA.ok, true); assert.equal(ackB.ok, true);
       assert.equal(ackA.ack.renderStatus, 'not_requested'); assert.equal(ackB.ack.renderStatus, 'pending');
       pass('Actual SDK view acknowledgements distinguish headless presentation without science failure');
-      report.headlessLoaded = loadedInventory('.headless-enabled-dist', headlessRequests.scripts, headlessRequests.workers, url);
+      report.headlessLoaded = loadedInventory(enabledDirectory, headlessRequests.scripts, headlessRequests.workers, url, enabledModuleInventory);
       assertMinimal(report.headlessLoaded); assert.ok(report.headlessLoaded.workers >= 2);
-      const visualInventory = loadedInventory('.headless-enabled-dist', visualRequests.scripts, visualRequests.workers, url);
+      const visualInventory = loadedInventory(enabledDirectory, visualRequests.scripts, visualRequests.workers, url, enabledModuleInventory);
       assert.ok(visualInventory.packages.includes('react') && visualInventory.packages.includes('monaco-editor'));
       report.visualLoaded = { inventorySHA256: visualInventory.inventorySHA256, chunks: visualInventory.chunks.length,
         workers: visualInventory.workers, packages: visualInventory.packages };
@@ -323,7 +373,7 @@ try {
       await headless.waitForFunction(() => document.documentElement.dataset.headlessState === 'ready');
       assert.equal(await headless.evaluate(() => document.querySelectorAll('canvas,.monaco-editor').length), 0);
       await closeHeadless(headless); await drained(headless);
-      report.headlessLoaded = loadedInventory('.headless-enabled-dist', headlessRequests.scripts, headlessRequests.workers, url);
+      report.headlessLoaded = loadedInventory(enabledDirectory, headlessRequests.scripts, headlessRequests.workers, url, enabledModuleInventory);
       assertMinimal(report.headlessLoaded);
       pass('Pagehide closes old active Workers and a fresh inert session can reopen');
       await visual.evaluate(() => window.crystalWorkbench.dispose());
@@ -337,8 +387,8 @@ try {
   report.caseCount = report.checks.length; report.state = 'succeeded';
 } catch (error) {
   report.state = 'failed'; report.failure = browserErrorMetadata(error); process.exitCode = 1;
-  const directory = process.env.HEADLESS_FIXTURE_ENABLED === 'true' ? '.headless-enabled-dist' : '.headless-disabled-dist';
-  const filename = path.join(directory, 'headless-module-inventory.json');
+  const directory = existingArtifactMode ? 'dist' : process.env.HEADLESS_FIXTURE_ENABLED === 'true' ? '.headless-enabled-dist' : '.headless-disabled-dist';
+  const filename = path.join(directory, existingArtifactMode ? enabledModuleInventory : 'headless-module-inventory.json');
   try {
     if (existsSync(filename)) {
       const bytes = readFileSync(filename);

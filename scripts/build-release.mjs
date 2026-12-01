@@ -8,6 +8,8 @@ import { assertHostedEnvironment, inventoryInstalled } from './acquisition.mjs';
 import { assertNoRootExtensions, validateLock, validateManifest } from './bootstrap-policy.mjs';
 import { writeSiteDocumentation } from './site-documentation.mjs';
 import { releaseHTMLInputs, releaseHTMLOutputs, entryStaticShell } from './release-entries.mjs';
+import { describeModuleChunk, productionModuleInventory } from './release-modules.mjs';
+import { browserErrorMetadata } from './hosted-browser.mjs';
 
 // This guard precedes every package import, build, and installed-code operation.
 assertHostedEnvironment(); assertNoRootExtensions(process.cwd());
@@ -19,7 +21,9 @@ const write = (filename, value) => { mkdirSync(path.dirname(filename), { recursi
 const report = { schema: 1, task: 'CD-019', state: 'running', sourceRepository: process.env.GITHUB_REPOSITORY,
   sourceRef: process.env.GITHUB_REF, sourceCommit: process.env.GITHUB_SHA, workflowRunId: process.env.GITHUB_RUN_ID,
   workflowRunAttempt: process.env.GITHUB_RUN_ATTEMPT, startedAt: new Date().toISOString(), checks: [],
-  limitations: ['Packaging measurements are not browser transfer/timing or deployed Pages evidence.', 'R0 synthetic tutorial only; no real scientific catalogue, property, stability, synthesis or cost capability.', 'A secret-pattern scan cannot prove absence of every possible private datum.'] };
+  limitations: ['Packaging measurements are not browser transfer/timing or deployed Pages evidence.',
+    'Runtime availability follows the explicit native build profile; scientific acceptance is not asserted by packaging.',
+    'A secret-pattern scan cannot prove absence of every possible private datum.'] };
 const save = () => write(path.join(evidence, 'report.json'), report);
 function identity(name, fallback, pattern) { const value = process.env[name] ?? fallback; assert.equal(typeof value, 'string', name); assert.match(value, pattern, name); return value; }
 function checkedFile(filename, limit = 100 * 1024 * 1024) {
@@ -40,6 +44,13 @@ function inventory(files) { return files.map(file => ({ path: file.path, bytes: 
 const codeExt = /\.(?:js|css|html|wasm)$/;
 try {
   save();
+  const r1Flag = process.env.RELEASE_R1_ENABLED ?? 'false';
+  assert.ok(['true', 'false'].includes(r1Flag), 'release R1 flag must be explicit');
+  report.profile = r1Flag === 'true' ? 'r1' : 'r0';
+  if (process.env.RELEASE_PROFILE !== undefined) {
+    assert.ok(['r0', 'r1'].includes(process.env.RELEASE_PROFILE), 'release profile must be r0 or r1');
+    assert.equal(process.env.RELEASE_PROFILE, report.profile, 'release profile and native R1 flag disagree');
+  }
   const source = {
     repository: identity('RELEASE_SOURCE_REPOSITORY', process.env.GITHUB_REPOSITORY, /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/),
     commit: identity('RELEASE_SOURCE_COMMIT', process.env.GITHUB_SHA, /^[0-9a-f]{40}$/),
@@ -52,7 +63,7 @@ try {
   assert.equal(source.workflowRunId, process.env.GITHUB_RUN_ID); assert.equal(source.workflowRunAttempt, process.env.GITHUB_RUN_ATTEMPT);
   assert.equal(execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(), source.commit, 'checkout/source mismatch');
   const base = identity('RELEASE_BASE', '/crystal-developer/', /^\/(?:[A-Za-z0-9_-]+\/)?$/);
-  const releaseId = identity('RELEASE_ID', 'r0-' + source.commit.slice(0, 12) + '-' + source.workflowRunId + '-' + source.workflowRunAttempt, /^[A-Za-z0-9_.-]{1,160}$/);
+  const releaseId = identity('RELEASE_ID', report.profile + '-' + source.commit.slice(0, 12) + '-' + source.workflowRunId + '-' + source.workflowRunAttempt, /^[A-Za-z0-9_.-]{1,160}$/);
   const manifest = json('package.json'), lock = json('package-lock.json'); validateManifest(manifest); validateLock(lock, manifest);
   assert.equal(process.version, 'v' + manifest.engines.node);
   const npmVersion = execFileSync('npm', ['--version'], { encoding: 'utf8' }).trim(); assert.equal(npmVersion, manifest.engines.npm);
@@ -68,11 +79,12 @@ try {
     licenseReviewSHA256: sha(checkedFile('policy/license-sources.json')), toolchain, generated, sourceFiles,
     build: { config: 'apps/web/vite.config.mjs', productionSourceMaps: false, mode: 'production', builds: 1,
       htmlInputs: releaseHTMLInputs, htmlOutputs: releaseHTMLOutputs } };
-  const bundled = new Map(), chunks = new Map();
+  const bundled = new Map(), chunks = new Map(), moduleRecords = [];
   function inventoryPlugin(lane) { return { name: 'crystal-release-inventory-' + lane, generateBundle(_options, bundle) {
     for (const item of Object.values(bundle)) {
       if (item.type === 'chunk') {
         chunks.set(item.fileName, { lane, path: item.fileName, isEntry: item.isEntry, imports: item.imports, dynamicImports: item.dynamicImports });
+        if (lane === 'worker') moduleRecords.push(describeModuleChunk(item, { lane, root, lock }));
         for (const id of Object.keys(item.modules ?? {})) {
           const clean = id.replaceAll('\\', '/').split('?')[0], marker = clean.indexOf('/node_modules/');
           if (marker < 0) continue;
@@ -83,19 +95,35 @@ try {
         }
       }
     }
+  }, writeBundle(_options, bundle) {
+    if (lane !== 'main') return;
+    for (const item of Object.values(bundle)) {
+      if (item.type !== 'chunk') continue;
+      chunks.set(item.fileName, { lane, path: item.fileName, isEntry: item.isEntry, imports: item.imports, dynamicImports: item.dynamicImports });
+      moduleRecords.push(describeModuleChunk(item, { lane, root, lock }));
+    }
   } }; }
   const { build } = await import('vite');
-  const r1Flag = process.env.RELEASE_R1_ENABLED ?? 'false';
-  assert.ok(['true', 'false'].includes(r1Flag), 'release R1 flag must be explicit');
   const nativeBuildIdentity = { releaseId, sourceCommit: source.commit,
     sdkVersion: 'protocol-1:' + generated.find(item => item.path.endsWith('crystal.d.ts')).sha256,
     runtimeVersion: 'quickjs-emscripten-core@' + toolchain.quickjs + ';release-sync@' + toolchain.quickjsVariant };
   inputs.build.nativeProfile = { r1Enabled: r1Flag === 'true', allowLoopbackTestOrigin: false, identity: nativeBuildIdentity };
+  report.phase = 'production-build';
   await build({ configFile: path.resolve('apps/web/vite.config.mjs'), base, mode: 'production', build: { outDir: dist, emptyOutDir: true, sourcemap: false },
     define: { __CRYSTAL_RELEASE_IDENTITY__: JSON.stringify(nativeBuildIdentity), __CRYSTAL_R1_ENABLED__: r1Flag,
       __CRYSTAL_ALLOW_LOOPBACK_TEST__: 'false' },
     plugins: [inventoryPlugin('main')], worker: { plugins: () => [inventoryPlugin('worker')] } });
   report.checks.push({ name: 'single-production-build', state: 'passed' }); save();
+  report.phase = 'module-inventory';
+  report.moduleRecords = { total: moduleRecords.length, main: moduleRecords.filter(record => record.lane === 'main').length,
+    worker: moduleRecords.filter(record => record.lane === 'worker').length };
+  assert.ok(moduleRecords.some(record => record.lane === 'main'));
+  const writtenJavaScript = walk(dist).filter(file => file.path.endsWith('.js')).map(file => ({ path: file.path,
+    sha256: sha(file.content), bytes: file.content.length }));
+  const modules = productionModuleInventory({ source, releaseId, records: moduleRecords, writtenFiles: writtenJavaScript });
+  write(path.join(dist, 'module-inventory.json'), modules);
+  report.moduleInventorySHA256 = sha(checkedFile(path.join(dist, 'module-inventory.json')));
+  report.checks.push({ name: 'actual-module-inventory-bound-to-written-javascript', state: 'passed' }); save();
   for (const filename of Object.values(releaseHTMLOutputs)) checkedFile(path.join(dist, filename));
   report.checks.push({ name: 'actual-production-html-entries', state: 'passed' }); save();
   report.documentation = await writeSiteDocumentation({ directory: dist, identity: nativeBuildIdentity, profile: r1Flag === 'true' ? 'r1' : 'r0' });
@@ -166,6 +194,7 @@ try {
     inputs: { path: 'release-inputs.json', sha256: sha(checkedFile(path.join(dist, 'release-inputs.json'))), lockSHA256: inputs.lockSHA256, sdkDeclarationSHA256: generated.find(item => item.path.endsWith('crystal.d.ts')).sha256,
       contractManifestSHA256: generated.find(item => item.path.endsWith('manifest.json')).sha256 },
     sbom: { path: 'sbom.json', sha256: sha(checkedFile(path.join(dist, 'sbom.json'))) }, notices: 'third-party/notices.json', help: 'help/index.html',
+    moduleInventory: { path: 'module-inventory.json', sha256: report.moduleInventorySHA256 },
     compiler: { typescript: toolchain.typescript, monaco: toolchain.monaco, modes: ['monaco', 'standalone'], sdkProtocolVersion: 1 },
     runtime: { quickjs: toolchain.quickjs, variant: '@jitl/quickjs-wasmfile-release-sync@' + toolchain.quickjsVariant, isolation: 'dedicated Worker + bounded QuickJS context', guestSourceMaps: 'retained per compiled snapshot; production bundle maps omitted' },
     capabilityScope: { tutorial: 'synthetic_fixture',
@@ -190,4 +219,7 @@ try {
   report.shellBudget = budget.shell.withinTarget ? 'within-initial-target' : 'exceeded-needs-explicit-budget-review';
   report.state = 'packaged-awaiting-existing-artifact-tests'; report.finishedAt = new Date().toISOString(); save();
   console.log(JSON.stringify({ releaseId, dist: 'dist', files: report.publishedFiles, bytes: actualPublishedBytes, report: 'release-evidence/report.json', next: 'Test this exact dist without rebuilding before upload or deployment.' }));
-} catch (error) { report.state = 'failed'; report.error = { name: error.name, message: error.message, stack: String(error.stack).slice(0, 12000) }; save(); throw error; }
+} catch (error) {
+  report.state = 'failed'; report.error = browserErrorMetadata(error); save(); process.exitCode = 1;
+  console.log(JSON.stringify({ state: 'failed', code: report.error.code, phase: report.phase ?? 'packaging' }));
+}
