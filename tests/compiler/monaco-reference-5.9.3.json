@@ -1,0 +1,634 @@
+{
+  "schema": 1,
+  "kind": "accepted-cross-adapter-conformance-reference",
+  "sourceRunId": 46547743982,
+  "sourceCommit": "858af8d4209a0af15636f9b32a3126f9b659c11d",
+  "compilerVersion": "5.9.3",
+  "scope": "Actual accepted Monaco results; valid emission hashes also independently match the accepted full-program TypeScript policy report. This is a reference observation, not a substitute for explicit corpus intent.",
+  "fixtures": [
+    {
+      "name": "valid-inferred-async",
+      "accepted": true,
+      "sourceHash": "aabd5d3616fd85c3e338b80d6c07fc8e18be1172dd62b0c5a98ab9dbd91d3649",
+      "diagnostics": [],
+      "emitted": {
+        "javascriptHash": "c0ab6a7219704d97385b1a795da47cb8f0ad745b3781bffe6365d516867b5ea4",
+        "sourceMapHash": "eeb8310f743311086534b1be64975c1703fd8d3b764246f7d72fb8a1d41bfd36",
+        "javascriptBytes": 175,
+        "sourceMapBytes": 536
+      }
+    },
+    {
+      "name": "valid-functions-classes-loops",
+      "accepted": true,
+      "sourceHash": "b2bccd1914c8dc167b91af009fe02f2ed6cfe38449aef6ccd8acbba185ca4586",
+      "diagnostics": [],
+      "emitted": {
+        "javascriptHash": "c3a37b8c7c02600c248fb029ad8783f0c44e3d16842a0179c0c4f5f0e75ac474",
+        "sourceMapHash": "018a06286ceb6ba55f91aad24f620a14ee0177f52459a95b589b4f6bc27e7f55",
+        "javascriptBytes": 404,
+        "sourceMapBytes": 1111
+      }
+    },
+    {
+      "name": "valid-renamed-parameter",
+      "accepted": true,
+      "sourceHash": "496f09daf07ab009b395357fa3995f06381fa5322969377265684518c9c75c6c",
+      "diagnostics": [],
+      "emitted": {
+        "javascriptHash": "c6ff314fe33bb0bb9c6e14e15bff2e5c6bea885503110daf995c55886050d672",
+        "sourceMapHash": "8220d2fb4215dfc785e543869e6479f824f72d07d1792033ad0eb45b9f5a8f56",
+        "javascriptBytes": 137,
+        "sourceMapBytes": 455
+      }
+    },
+    {
+      "name": "valid-destructured-parameter",
+      "accepted": true,
+      "sourceHash": "c855c2e0f0a0f52e971486e490df881f150a4481b15245f7dd36e4e08f3a3977",
+      "diagnostics": [],
+      "emitted": {
+        "javascriptHash": "5a2be57d59b331fbcb97c9a035851b4f8737d357a88a9ac1dbd572bd066aee99",
+        "sourceMapHash": "5a3a8f0a100c5d5905327b2d32753f234e3b0415d1b15b1be01acb374a79a6bd",
+        "javascriptBytes": 107,
+        "sourceMapBytes": 389
+      }
+    },
+    {
+      "name": "valid-sdk-type-query",
+      "accepted": true,
+      "sourceHash": "9c2dd59fc1643b1f2c2a714143c2a2f64df2cbd847f40521c02a1ef4ebc2b78a",
+      "diagnostics": [],
+      "emitted": {
+        "javascriptHash": "ba4a391bc2945d05ec64f5c1c05b2be406eeabaa76ae5eeca6c1845a9de42da8",
+        "sourceMapHash": "ad8a881eeab599c76852e3f5b6753c1843c69185134259d40442da467b30aea2",
+        "javascriptBytes": 94,
+        "sourceMapBytes": 333
+      }
+    },
+    {
+      "name": "valid-local-suppression",
+      "accepted": true,
+      "sourceHash": "81344ae33f1e0a2d5b0e0cf5e1491f7a1e4d8dc5391ff9cecda3fe6103a948c8",
+      "diagnostics": [],
+      "emitted": {
+        "javascriptHash": "8ede7fdb4f04f91ac181614dccf70313e654770cdbce5cf93fb8d3f09cd8d2a6",
+        "sourceMapHash": "f0160c181983fafb3b835794595800b61426931b3cd217b8c6f514a2d5d507ae",
+        "javascriptBytes": 280,
+        "sourceMapBytes": 626
+      }
+    },
+    {
+      "name": "valid-pragma-text-literals",
+      "accepted": true,
+      "sourceHash": "ee23a70a87a097d16925f56a3fff2cec68310a6ac30524725f323fc5c8aa57c1",
+      "diagnostics": [],
+      "emitted": {
+        "javascriptHash": "3199e00e7b48b2a4ee19b573ffdcffb30e65987ae80383fd058f79b38a3680a9",
+        "sourceMapHash": "7c3ad14e947cc2b05baf5523bf2c85be95e0a21cc11d1807ce9b2fc10e616e38",
+        "javascriptBytes": 204,
+        "sourceMapBytes": 537
+      }
+    },
+    {
+      "name": "valid-crlf-unicode",
+      "accepted": true,
+      "sourceHash": "888e6217a8ec232cd228b5e40cba595d1a0bc923fb9a87c30b136c541dba2c95",
+      "diagnostics": [],
+      "emitted": {
+        "javascriptHash": "73347300bf65192a7f2a8d6b6320a968612eab8e37d4ada752daefff9c6ecc13",
+        "sourceMapHash": "3636e08e405224281096f60173398f67e303eca7482d91b6e83841993f2b9e3b",
+        "javascriptBytes": 160,
+        "sourceMapBytes": 498
+      }
+    },
+    {
+      "name": "missing-entrypoint",
+      "accepted": false,
+      "sourceHash": "72342340ea6ddc123e4d372bacfeec657f7fc3f6cfc8e88333eb4d31a85f668c",
+      "diagnostics": [
+        {
+          "category": "import-policy",
+          "severity": "error",
+          "code": "ENTRYPOINT_POLICY",
+          "fileName": "research.ts",
+          "start": null,
+          "end": null
+        }
+      ],
+      "emitted": null
+    },
+    {
+      "name": "nonasync-entrypoint",
+      "accepted": false,
+      "sourceHash": "4af352fbff2fc40c3cc9f024d16be9b31e58ec8ef82a83c850a20fd249f50fa1",
+      "diagnostics": [
+        {
+          "category": "import-policy",
+          "severity": "error",
+          "code": "ENTRYPOINT_POLICY",
+          "fileName": "research.ts",
+          "start": 50,
+          "end": 106
+        }
+      ],
+      "emitted": null
+    },
+    {
+      "name": "generator-entrypoint",
+      "accepted": false,
+      "sourceHash": "d721dd724b59049f6530e0aee3ad37f1762361b508c636c12701324bdbb01f05",
+      "diagnostics": [
+        {
+          "category": "import-policy",
+          "severity": "error",
+          "code": "ENTRYPOINT_POLICY",
+          "fileName": "research.ts",
+          "start": 50,
+          "end": 107
+        }
+      ],
+      "emitted": null
+    },
+    {
+      "name": "default-expression",
+      "accepted": false,
+      "sourceHash": "d27c19e74c40283f278c12b7bf03a4d868f2727f7df86e5112be674848678187",
+      "diagnostics": [
+        {
+          "category": "import-policy",
+          "severity": "error",
+          "code": "ENTRYPOINT_POLICY",
+          "fileName": "research.ts",
+          "start": null,
+          "end": null
+        },
+        {
+          "category": "import-policy",
+          "severity": "error",
+          "code": "IMPORT_POLICY",
+          "fileName": "research.ts",
+          "start": 50,
+          "end": 97
+        }
+      ],
+      "emitted": null
+    },
+    {
+      "name": "extra-parameter",
+      "accepted": false,
+      "sourceHash": "e179737544df0b71fe0d697b49f649cc220f7df8fcf3d98d8629a9eb2274952d",
+      "diagnostics": [
+        {
+          "category": "import-policy",
+          "severity": "error",
+          "code": "ENTRYPOINT_POLICY",
+          "fileName": "research.ts",
+          "start": 50,
+          "end": 121
+        }
+      ],
+      "emitted": null
+    },
+    {
+      "name": "wrong-context",
+      "accepted": false,
+      "sourceHash": "5cccb8205f2ff88c94239de4e65d2f7cb83d7ef70ee38b28a44053722c1707a1",
+      "diagnostics": [
+        {
+          "category": "type",
+          "severity": "error",
+          "code": "ENTRY_SIGNATURE",
+          "fileName": "research.ts",
+          "start": 0,
+          "end": 65
+        }
+      ],
+      "emitted": null
+    },
+    {
+      "name": "any-context",
+      "accepted": false,
+      "sourceHash": "708bc7975d18c42220f81dfcbb8dc3c14583027f1150d05758e138ed3c4b5b15",
+      "diagnostics": [
+        {
+          "category": "type",
+          "severity": "error",
+          "code": "ENTRY_SIGNATURE",
+          "fileName": "research.ts",
+          "start": 0,
+          "end": 62
+        }
+      ],
+      "emitted": null
+    },
+    {
+      "name": "wrong-return",
+      "accepted": false,
+      "sourceHash": "ae780a1eb01c798ce9f9899d3218865b24c4b3e8900404f79413306a43b17b71",
+      "diagnostics": [
+        {
+          "category": "type",
+          "severity": "error",
+          "code": "ENTRY_SIGNATURE",
+          "fileName": "research.ts",
+          "start": 50,
+          "end": 118
+        }
+      ],
+      "emitted": null
+    },
+    {
+      "name": "type-error",
+      "accepted": false,
+      "sourceHash": "4019ad1fbf30713052ebd065ffba10ca398acb634e77e653d52db401914c5e57",
+      "diagnostics": [
+        {
+          "category": "type",
+          "severity": "error",
+          "code": "2322",
+          "fileName": "research.ts",
+          "start": 112,
+          "end": 113
+        }
+      ],
+      "emitted": null
+    },
+    {
+      "name": "pending-sdk-operation",
+      "accepted": false,
+      "sourceHash": "daf2d50c476dcebc4371640ce808e12d6aa1253ae4f66680c2f41a6af67b7339",
+      "diagnostics": [
+        {
+          "category": "type",
+          "severity": "error",
+          "code": "2345",
+          "fileName": "research.ts",
+          "start": 133,
+          "end": 135
+        }
+      ],
+      "emitted": null
+    },
+    {
+      "name": "no-dom-node",
+      "accepted": false,
+      "sourceHash": "46ce712acaf57dda99567b6cfdbd75d99f24b423e67743935173e1f1eca682fa",
+      "diagnostics": [
+        {
+          "category": "type",
+          "severity": "error",
+          "code": "2304",
+          "fileName": "research.ts",
+          "start": 106,
+          "end": 111
+        },
+        {
+          "category": "type",
+          "severity": "error",
+          "code": "2584",
+          "fileName": "research.ts",
+          "start": 157,
+          "end": 165
+        },
+        {
+          "category": "type",
+          "severity": "error",
+          "code": "2591",
+          "fileName": "research.ts",
+          "start": 140,
+          "end": 147
+        }
+      ],
+      "emitted": null
+    },
+    {
+      "name": "syntax-error",
+      "accepted": false,
+      "sourceHash": "b26bc7e94b6ce3017365945d642570b1e8bab4fabc9dc1a5167d2a23e96f47ac",
+      "diagnostics": [
+        {
+          "category": "syntax",
+          "severity": "error",
+          "code": "1134",
+          "fileName": "research.ts",
+          "start": 112,
+          "end": 113
+        }
+      ],
+      "emitted": null
+    },
+    {
+      "name": "runtime-sdk-import",
+      "accepted": false,
+      "sourceHash": "ea9d20163af7a9bf604ca556a6d49f71d986e8e9343ce894d2046454e4e7029d",
+      "diagnostics": [
+        {
+          "category": "import-policy",
+          "severity": "error",
+          "code": "IMPORT_POLICY",
+          "fileName": "research.ts",
+          "start": 0,
+          "end": 44
+        }
+      ],
+      "emitted": null
+    },
+    {
+      "name": "specifier-only-type-import",
+      "accepted": false,
+      "sourceHash": "f18a109a3dad35ab7ca6b347c872f06ceaefb1b95849b9ec696b1c9cf299028f",
+      "diagnostics": [
+        {
+          "category": "import-policy",
+          "severity": "error",
+          "code": "IMPORT_POLICY",
+          "fileName": "research.ts",
+          "start": 0,
+          "end": 49
+        }
+      ],
+      "emitted": null
+    },
+    {
+      "name": "foreign-type-import",
+      "accepted": false,
+      "sourceHash": "5cd0bc155ab37af33bd1e8809f6c92e638609d767fbda052255df38a3fd2863f",
+      "diagnostics": [
+        {
+          "category": "import-policy",
+          "severity": "error",
+          "code": "IMPORT_POLICY",
+          "fileName": "research.ts",
+          "start": 0,
+          "end": 59
+        }
+      ],
+      "emitted": null
+    },
+    {
+      "name": "foreign-type-query",
+      "accepted": false,
+      "sourceHash": "237158b6ce68e79ba26b37c68b2e14ba10ed1f8ee2beeae13d09e978b6afaae1",
+      "diagnostics": [
+        {
+          "category": "import-policy",
+          "severity": "error",
+          "code": "IMPORT_POLICY",
+          "fileName": "research.ts",
+          "start": 115,
+          "end": 146
+        }
+      ],
+      "emitted": null
+    },
+    {
+      "name": "import-equals",
+      "accepted": false,
+      "sourceHash": "d33e935096600c9a401bb57dc60f82a7aa476afb26c72dfe3cc3ea2714915e78",
+      "diagnostics": [
+        {
+          "category": "import-policy",
+          "severity": "error",
+          "code": "IMPORT_POLICY",
+          "fileName": "research.ts",
+          "start": 0,
+          "end": 42
+        }
+      ],
+      "emitted": null
+    },
+    {
+      "name": "reexport",
+      "accepted": false,
+      "sourceHash": "aad6ca9bbdabbaa82dfbfc5339d6337b141025e986a56ce56d8cd94227d733a7",
+      "diagnostics": [
+        {
+          "category": "import-policy",
+          "severity": "error",
+          "code": "IMPORT_POLICY",
+          "fileName": "research.ts",
+          "start": 109,
+          "end": 158
+        }
+      ],
+      "emitted": null
+    },
+    {
+      "name": "dynamic-import",
+      "accepted": false,
+      "sourceHash": "a79d26abc6af4fbe211576fa0448a2889bf217c24c5435381fb13fe975ff70c6",
+      "diagnostics": [
+        {
+          "category": "import-policy",
+          "severity": "error",
+          "code": "IMPORT_POLICY",
+          "fileName": "research.ts",
+          "start": 168,
+          "end": 197
+        }
+      ],
+      "emitted": null
+    },
+    {
+      "name": "require",
+      "accepted": false,
+      "sourceHash": "ffdfc8714ac89cb8bd7a79d6d59b5db6a5da27f8d9a9437280f10bb072bc2bb4",
+      "diagnostics": [
+        {
+          "category": "import-policy",
+          "severity": "error",
+          "code": "IMPORT_POLICY",
+          "fileName": "research.ts",
+          "start": 188,
+          "end": 200
+        }
+      ],
+      "emitted": null
+    },
+    {
+      "name": "wrapped-require",
+      "accepted": false,
+      "sourceHash": "d899a1484c81a8941413ec9c3aeb4bfc84956485043c116b28f76a72bca33769",
+      "diagnostics": [
+        {
+          "category": "import-policy",
+          "severity": "error",
+          "code": "IMPORT_POLICY",
+          "fileName": "research.ts",
+          "start": 142,
+          "end": 163
+        }
+      ],
+      "emitted": null
+    },
+    {
+      "name": "import-meta",
+      "accepted": false,
+      "sourceHash": "738d08ce23d09317aa572900bd384f38f4d2391755578f19e639942bf50786a9",
+      "diagnostics": [
+        {
+          "category": "import-policy",
+          "severity": "error",
+          "code": "IMPORT_POLICY",
+          "fileName": "research.ts",
+          "start": 119,
+          "end": 130
+        }
+      ],
+      "emitted": null
+    },
+    {
+      "name": "reference-override",
+      "accepted": false,
+      "sourceHash": "e1b65e15b1e29420460a6e0778892eb1e2888a54eeeb6075a823767219fd2a05",
+      "diagnostics": [
+        {
+          "category": "import-policy",
+          "severity": "error",
+          "code": "REFERENCE_POLICY",
+          "fileName": "research.ts",
+          "start": null,
+          "end": null
+        }
+      ],
+      "emitted": null
+    },
+    {
+      "name": "reference-path",
+      "accepted": false,
+      "sourceHash": "3c5431a799a324a0a31debf1bd43759ebd4ea499ed4dc38689ab336d9f09d2a6",
+      "diagnostics": [
+        {
+          "category": "import-policy",
+          "severity": "error",
+          "code": "REFERENCE_POLICY",
+          "fileName": "research.ts",
+          "start": null,
+          "end": null
+        }
+      ],
+      "emitted": null
+    },
+    {
+      "name": "no-default-lib",
+      "accepted": false,
+      "sourceHash": "c7be5b605bf7ab44c03f1ff30cbc3f3fe55c9d6ce9aa5f55c9997659565ee8ef",
+      "diagnostics": [
+        {
+          "category": "import-policy",
+          "severity": "error",
+          "code": "REFERENCE_POLICY",
+          "fileName": "research.ts",
+          "start": null,
+          "end": null
+        }
+      ],
+      "emitted": null
+    },
+    {
+      "name": "nocheck",
+      "accepted": false,
+      "sourceHash": "21be6883789cc29e2d859955ad7f2fd581c8e4a7d4792359f37fc315fd54c172",
+      "diagnostics": [
+        {
+          "category": "import-policy",
+          "severity": "error",
+          "code": "CHECKING_POLICY",
+          "fileName": "research.ts",
+          "start": null,
+          "end": null
+        }
+      ],
+      "emitted": null
+    },
+    {
+      "name": "decorator",
+      "accepted": false,
+      "sourceHash": "47a82622b3aba3d5fb3163d37fb3b298be6bb10b6da473d93554a375e5939429",
+      "diagnostics": [
+        {
+          "category": "import-policy",
+          "severity": "error",
+          "code": "LANGUAGE_POLICY",
+          "fileName": "research.ts",
+          "start": 144,
+          "end": 170
+        }
+      ],
+      "emitted": null
+    },
+    {
+      "name": "tsx",
+      "accepted": false,
+      "sourceHash": "78e05c7733f3c0c03688b3bc91326934311c9714902923f8a2fe724b67af5751",
+      "diagnostics": [
+        {
+          "category": "syntax",
+          "severity": "error",
+          "code": "1005",
+          "fileName": "research.ts",
+          "start": 124,
+          "end": 125
+        },
+        {
+          "category": "type",
+          "severity": "error",
+          "code": "2304",
+          "fileName": "research.ts",
+          "start": 120,
+          "end": 123
+        }
+      ],
+      "emitted": null
+    },
+    {
+      "name": "source-byte-limit",
+      "accepted": false,
+      "sourceHash": "fa0abe959170a5b91826e039d5e32714f5927ab75c326cbde32ca987982a0c5a",
+      "diagnostics": [
+        {
+          "category": "resource",
+          "severity": "error",
+          "code": "SOURCE_LIMIT",
+          "fileName": "research.ts",
+          "start": null,
+          "end": null
+        }
+      ],
+      "emitted": null
+    },
+    {
+      "name": "source-character-limit",
+      "accepted": false,
+      "sourceHash": "27cb03b898e978f2493818e414119edabc05246a6697a65ea42b21b682dc07d4",
+      "diagnostics": [
+        {
+          "category": "resource",
+          "severity": "error",
+          "code": "SOURCE_LIMIT",
+          "fileName": "research.ts",
+          "start": null,
+          "end": null
+        }
+      ],
+      "emitted": null
+    },
+    {
+      "name": "invalid-unicode",
+      "accepted": false,
+      "sourceHash": "968a7d3b442129002612b8380663c7388d86760ac595ccf1ac7de8e84931de0d",
+      "diagnostics": [
+        {
+          "category": "resource",
+          "severity": "error",
+          "code": "SOURCE_LIMIT",
+          "fileName": "research.ts",
+          "start": null,
+          "end": null
+        }
+      ],
+      "emitted": null
+    }
+  ]
+}

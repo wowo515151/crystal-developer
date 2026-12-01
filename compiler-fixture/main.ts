@@ -32,8 +32,15 @@ const probe = {
 declare global { interface Window { compilerProbe: typeof probe } }
 window.compilerProbe = probe;
 try {
-  const { createMonacoCompilerService } = await import('../packages/compiler/src/monaco-adapter');
-  service = await createMonacoCompilerService({ container: document.querySelector('#editor') as HTMLElement, sdkDeclarations });
+  const mode = new URLSearchParams(location.search).get('mode') ?? 'monaco';
+  if (mode === 'monaco') {
+    const { createMonacoCompilerService } = await import('../packages/compiler/src/monaco-adapter');
+    service = await createMonacoCompilerService({ container: document.querySelector('#editor') as HTMLElement, sdkDeclarations });
+  } else if (mode === 'standalone' || mode === 'headless') {
+    const { createStandaloneCompilerService } = await import('../packages/compiler/src/standalone-adapter');
+    service = await createStandaloneCompilerService({
+      ...(mode === 'standalone' ? { container: document.querySelector('#editor') as HTMLElement } : {}), sdkDeclarations });
+  } else throw new Error('Unknown compiler mode');
   probe.compilerVersion = service.getCompilerVersion();
   probe.ready = true;
   document.querySelector('#status')!.textContent = 'Compiler ready: ' + probe.compilerVersion;

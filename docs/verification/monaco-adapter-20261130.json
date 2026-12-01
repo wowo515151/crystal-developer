@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "task": "CD-012",
+  "state": "verified",
+  "runId": 46547743982,
+  "sourceCommit": "858af8d4209a0af15636f9b32a3126f9b659c11d",
+  "artifactId": 15440190356,
+  "archiveSHA256": "dc28423cf435a9fc456c737ebf45fa3e929e4b5152a10adf3305c0bfe64c3624",
+  "browserVersion": "159.0.8154.6",
+  "compilerVersion": "5.9.3",
+  "fixtureCount": 39,
+  "checks": [
+    "strict semantic browser implementation check",
+    "actual public Monaco worker and injected parser version 5.9.3",
+    "all39 core fixtures and accepted emission/map parity",
+    "unchecked editor isolated from immutable source snapshot",
+    "CRLF/mixed newline source map bytes preserved",
+    "queued revision identities, wrong hash and disposal rejection",
+    "project-base-only requests and no unrelated language/standalone workers"
+  ],
+  "hashMismatch": "SOURCE_HASH_MISMATCH",
+  "queuedDisposal": "COMPILER_DISPOSED",
+  "priorRuns": [
+    {
+      "runId": 46543992230,
+      "sourceCommit": "4cffad2e9279612245cf1746f3c12f15349a2682",
+      "conclusion": "failure",
+      "artifactId": 15437024034,
+      "archiveSHA256": "9fa00e902eacaafa35042f2f2e117d9a17dc5f4fb241db05a42b8a30568a486e"
+    },
+    {
+      "runId": 46544689195,
+      "sourceCommit": "96dc17f7bb5763f9440e2066df47f05c28f2e460",
+      "conclusion": "failure",
+      "artifactId": 15438171876,
+      "archiveSHA256": "2a19ce86cb2e29a1458489cb85e59743a63b36872f74fc9af3fe3f59ddf1993f"
+    },
+    {
+      "runId": 46545315013,
+      "sourceCommit": "2a6552771180b05b30f7129cef15d019fd7274d7",
+      "conclusion": "failure",
+      "artifactId": 15438202881,
+      "archiveSHA256": "062b4fe4f80e3d58ca576a67f52a10cf58774d263c4873a25723487f6764d209"
+    },
+    {
+      "runId": 46545907924,
+      "sourceCommit": "3f4d4389ff58d84abca1416f06b87e58a7a2e890",
+      "conclusion": "failure",
+      "artifactId": 15438432968,
+      "archiveSHA256": "301bf119e30260acfefd2ab01647d95def47126c7529faaa3c5066a84edd1016"
+    },
+    {
+      "runId": 46546788132,
+      "sourceCommit": "ca896ea032bf29a017e7e2cdd08f186f598bf2cd",
+      "conclusion": "failure",
+      "artifactId": 15438509647,
+      "archiveSHA256": "2d7245fa9860d725e62d6abdadc1a4c2045c39a138b38ffa27423f532a304cac"
+    },
+    {
+      "runId": 46547235839,
+      "sourceCommit": "c9acb9a5c9cf579c434c01edaadabc47bd3f5cb5",
+      "conclusion": "success",
+      "artifactId": 15439860293,
+      "archiveSHA256": "9e306d21cfeb42806fd01cc744bcddd5d06c7bf6ee47329f87e24e593a7857e4"
+    }
+  ],
+  "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution. Independently matched all39firstpartyfixture hashes/revisions/outcomes and all8valid emittedJS/sourceMap hashes to the accepted full-program compiler-policy receipt; verified exact boundary codes, clean requests and sole compiler mode.",
+  "limitations": [
+    "Hosted Chromium compiler integration, not a deployed workbench or guest execution proof.",
+    "Emitted programs remain inert; this artifact returns JSON observations and hashes only."
+  ]
+}

@@ -59,3 +59,37 @@ Monaco session.
 The standalone adapter follows only after the Monaco gate is accepted. Browser
 fixture reports are evidence of the tested adapter and browser, not proof of
 runtime isolation, scientific capabilities or other browser support.
+
+## Standalone and headless adapter
+
+After the accepted Monaco gate, `createStandaloneCompilerService({ container?,
+sdkDeclarations, initialSource?, timeouts? })` provides the same service API. A
+container adds one labelled plain textarea; omitting it creates no DOM elements
+or editor. Raw strings remain separate from textarea newline normalization.
+The controller dynamically imports only the selected adapter and disposes the old
+service before switching modes.
+
+Only `standalone.worker.ts` imports the pinned JavaScript TypeScript compiler and
+official `@typescript/vfs`. The adapter and Worker do not import Monaco. Build-time
+raw library imports cover ES5 through ES2022 plus the compiler's decorator type
+declarations; the Worker follows only the ES2022 reference graph. No DOM,
+WebWorker, ESNext, CDN, filesystem or automatic type-package fallback is supplied
+to the research program. The Worker itself has WebWorker platform declarations
+for its trusted implementation, distinct from the guest declaration profile.
+
+Every policy-accepted snapshot gets a fresh VFS system and actual virtual
+language-service host containing only packaged libraries, the generated SDK,
+the separate signature helper and `research.ts`. The public host snapshot getter
+preserves empty strings and raw line endings. VFS owns the source update,
+resolution and snapshots used by the TypeScript language service's full semantic
+diagnostics and emission. The language service is disposed after each compile.
+The shared AST policy, signature helper and compiler options match Monaco.
+
+The service verifies SHA-256 before sending a compile request, queues requests,
+checks Worker response/diagnostic identities, and verifies exact raw source-map
+content and LF emission. Failure returns no emitted code. Startup/compile
+deadlines, abort behavior and disposal error codes match the Monaco lifecycle;
+active cancellation terminates the dedicated Worker. The private transport types
+contain no DOM/editor models, allowing a separate strict WebWorker type check.
+The hosted CD-013 corpus must establish observed diagnostic/emission parity and
+mode-specific requests; no adapter runs emitted study code in the host.
