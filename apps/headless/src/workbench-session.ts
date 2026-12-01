@@ -140,10 +140,23 @@ export class WorkbenchSession {
       code: diagnostic.code, category: diagnostic.category, message: diagnostic.message, severity: diagnostic.severity,
       line: diagnostic.start?.line, column: diagnostic.start?.column,
     })) ?? [];
-    if (result.runtime?.error && result.compilation) {
-      const mapped = mapRuntimeDiagnostic(result.runtime.error, source, result.compilation);
+    let runtimeError = result.runtime?.error;
+    if (result.failure && (result.failure.code === 'TIMED_OUT' || result.failure.code === 'CANCELLED')) {
+      // The controller may cancel its Worker while enforcing a host deadline.
+      // Cleanup's CANCELLED result must not replace the actual timeout reason.
+      runtimeError = { ...runtimeError, code: result.failure.code, message: result.failure.message,
+        category: result.failure.code === 'TIMED_OUT' ? 'resource' : 'runtime' };
+    }
+    if (runtimeError && result.compilation) {
+      const mapped = mapRuntimeDiagnostic(runtimeError, source, result.compilation);
       diagnostics.push({ ...mapped, line: mapped.location?.line, column: mapped.location?.column });
     } else if (result.failure) diagnostics.push({ code: result.failure.code, message: result.failure.message, severity: 'error' });
+    for (const outcome of result.runtime?.bridge?.outcomes ?? []) {
+      if (!outcome.error || diagnostics.length >= 256) continue;
+      diagnostics.push({ code: outcome.error.code, severity: 'warning',
+        category: outcome.error.code === 'RESOURCE_LIMIT' ? 'resource' : 'runtime',
+        message: ('Capability ' + outcome.method + ': ' + outcome.error.message).slice(0, 4096) });
+    }
     this.#update({ busy: false, state: result.state, artifacts: result.artifacts, views: native?.views() ?? [], logs: native?.logs() ?? [],
       diagnostics, ready: this.#snapshot.mode === 'headless' });
     if (this.#container && !this.#disposed) {

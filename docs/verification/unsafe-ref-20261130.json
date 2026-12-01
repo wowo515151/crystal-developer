@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "task": "CD-021",
+  "state": "verified-unsafe-ref-boundary",
+  "observedAt": "2026-12-01T02:31:22.235391+00:00",
+  "repository": "wowo515151/crystal-developer",
+  "runId": 46561191537,
+  "sourceCommit": "b4d059d0267428b1267ef713f5755e6b5e1d5f8c",
+  "branch": "negative-r0-20261130-2027",
+  "workflow": ".github/workflows/r0-release.yml",
+  "conclusion": "skipped",
+  "jobs": [
+    {
+      "id": 142348799041,
+      "name": "build",
+      "conclusion": "skipped",
+      "steps": 0
+    },
+    {
+      "id": 142348800150,
+      "name": "verify",
+      "conclusion": "skipped",
+      "steps": 0
+    },
+    {
+      "id": 142348868056,
+      "name": "deploy",
+      "conclusion": "skipped",
+      "steps": 0
+    }
+  ],
+  "baselineDeployment": {
+    "id": 8184183896,
+    "sourceCommit": "d7674c99ba88efa57053c9cc49bbd6dd8e665e73"
+  },
+  "latestDeployment": {
+    "id": 8184183896,
+    "sourceCommit": "d7674c99ba88efa57053c9cc49bbd6dd8e665e73"
+  },
+  "verification": "Actual authenticated non-default-ref dispatch at the exact already published trusted commit; all three jobs skipped with zero steps and the prior deployment identity unchanged. No branch code, installer, build or deployment job executed.",
+  "limitations": [
+    "Does not replace successful main-ref release verification or the separate artifact/version negative cases.",
+    "GitHub environment deployment ID is recorded; no unsupported Pages-action deployment-id output is invented."
+  ]
+}

@@ -103,7 +103,7 @@ export function installBoundaryInstrumentation() {
       terminalEvents: result.events.filter(event => event.type === 'state' && ['succeeded', 'failed', 'cancelled', 'timed_out'].includes(String((event.payload as { state?: string }).state))).length,
       eventsNumbered: result.events.every((event, index) => event.sequence === index + 1 && event.runId === result.run.runId),
       phases: result.events.filter(event => event.type === 'state').map(event => (event.payload as { state: string }).state),
-      diagnostics: workbench.snapshot.diagnostics.map(value => ({ code: value.code, message: value.message.slice(0, 512) })),
+      diagnostics: workbench.snapshot.diagnostics.map(value => ({ code: value.code, severity: value.severity, message: value.message.slice(0, 512) })),
       compilation: result.compilation ? { accepted: result.compilation.accepted, version: result.compilation.compilerVersion,
         ...(result.compilation.emitted ? { javascriptHash: await sha(result.compilation.emitted.javascript), sourceMapHash: await sha(result.compilation.emitted.sourceMap) } : {}) } : null };
   };

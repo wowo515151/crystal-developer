@@ -88,8 +88,12 @@ try {
       report.cases.push({ name: fixture.name, expectedState: fixture.state, sourceBytes: Buffer.byteLength(fixture.source), ...observed }); save();
       verify(observed, fixture.source, fixture.state);
       if (fixture.code) assert.ok([observed.failure?.code, observed.runtimeError?.code].includes(fixture.code), fixture.name + ' failure code');
+      if (fixture.state === 'timed_out') assert.equal(observed.diagnostics[0]?.code, fixture.code, fixture.name + ' primary diagnostic must retain the authoritative deadline');
       if (fixture.bridgeCode) assert.ok(observed.bridge?.outcomes.some(value => value.error?.code === fixture.bridgeCode), fixture.name + ' missing retained capability error');
+      if (fixture.state === 'succeeded' && fixture.bridgeCode)
+        assert.ok(observed.diagnostics.some(value => value.severity === 'warning' && String(value.code) === fixture.bridgeCode), fixture.name + ' recovered capability error is missing from UI diagnostics');
       if (fixture.memoryHint) assert.equal(observed.runtimeError?.resourceHint, 'engine-memory', fixture.name + ' did not exercise the configured guest heap');
+      if (fixture.runtimeMessage) assert.ok(observed.runtimeError?.message.toLowerCase().includes(fixture.runtimeMessage), fixture.name + ' actual engine limit message changed');
       if (fixture.logs !== undefined) { assert.equal(observed.logs, fixture.logs); assert.equal(observed.logEvents, fixture.logs); }
       if (fixture.partial) { assert.ok(observed.artifacts.length >= 1, 'Output flood retained no committed partial'); retainedPartial = observed.artifacts[0]; }
       if (fixture.maxPending) assert.ok(observed.workersAfter.peakPending <= fixture.maxPending && observed.workersAfter.peakPending >= 1);
@@ -122,6 +126,7 @@ try {
       if ((index + 1) % 25 === 0) {
         const cancelled = await bounded(page.evaluate(source => window.runtimeBoundaryProbe.cancel(source), study('while (true) {}')), 'repeated cancellation');
         report.cases.push({ name: 'repeat-' + index + '-cancel', ...cancelled }); save(); verify(cancelled, study('while (true) {}'), 'cancelled'); assert.ok(cancelled.stopElapsedMs < 5000);
+        assert.equal(cancelled.diagnostics[0]?.code, 'CANCELLED', 'Stop primary diagnostic must retain cancellation');
         const failed = await execute(study('throw new Error("repeated boundary failure");'), undefined, 'repeated failure'); verify(failed, study('throw new Error("repeated boundary failure");'), 'failed');
         report.cases.push({ name: 'repeat-' + index + '-failure', ...failed });
         const recovery = await execute(shortStudy, undefined, 'repeat recovery'); verify(recovery, shortStudy, 'succeeded'); report.cases.push({ name: 'repeat-' + index + '-fresh-recovery', ...recovery }); save();
