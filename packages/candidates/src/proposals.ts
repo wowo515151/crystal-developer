@@ -43,6 +43,11 @@ interface NativeData { authority: ProposalAuthority; token: AdmittedPrototype; p
   groups: SelectionPolicy['groups']; total: number; sourceFingerprint: string; symmetrySHA256: string }
 interface BatchScope { native: NativeData; runId: string; seed: string; retained: { fingerprint: string; id: string }[] }
 const admitted = new WeakMap<object, NativeData>(), issuedBatches = new WeakMap<object, BatchScope>();
+/** Native adapter for downstream screening; serialized/caller-created batches grant no authority. */
+export function assertNativeProposalBatch(authority: ProposalAuthority, batch: ProposalBatch): void {
+  const scope = batch && issuedBatches.get(batch);
+  requireValue(scope && scope.native.authority === authority, 'PROTOTYPE_NOT_ADMITTED');
+}
 const digestPattern = /^[a-f0-9]{64}$/;
 export class ProposalError extends Error {
   readonly code: 'VALIDATION_FAILED' | 'RESOURCE_LIMIT' | 'PROTOTYPE_NOT_ADMITTED' | 'INTEGRITY_MISMATCH' | 'UNSUPPORTED';
