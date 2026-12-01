@@ -10,7 +10,7 @@ import { staticInventory } from './hosted-browser.mjs';
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const base = '/crystal-developer/', localOrigin = 'http://127.0.0.1:4189';
-const pagesURL = process.env.CATALOGUE_PAGES_URL;
+const pagesURL = process.env.CATALOGUE_PAGES_URL || undefined;
 const report = { schema: 1, tasks: ['CD-041', 'CD-042'], kind: 'published-numeric-catalogue-browser-query-cache', state: 'running',
   sourceRepository: process.env.GITHUB_REPOSITORY, sourceCommit: process.env.GITHUB_SHA, sourceRef: process.env.GITHUB_REF,
   workflowRunId: process.env.GITHUB_RUN_ID, workflowRunAttempt: process.env.GITHUB_RUN_ATTEMPT, startedAt: new Date().toISOString(), engines: [],
