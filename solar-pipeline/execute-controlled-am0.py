@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FILES = ['solar-pipeline/execute-controlled-am0.py', 'solar-pipeline/controlled-am0-execution-pins.json',
          'tests/solar/test_controlled_am0_execution.py', 'docs/controlled-am0-execution.md',
          '.github/workflows/controlled-am0-execution.yml']
-POLICY_SHA256 = 'a0a27314a4b78eaf814171af2cce1dd5e55a6d7773bc5c412c037a2636b23dc3'
+POLICY_SHA256 = 'c2f3186bc158a55b38d063e1d8a544f841652437fa61667c5cdd899621056d99'
 NP_ATTRIBUTES = frozenset({'array', 'exp', 'linspace', 'loadtxt', 'sqrt', 'zeros', 'pi'})
 CONSTANT_ATTRIBUTES = frozenset({'h', 'c', 'k', 'e', 'physical_constants', 'Planck', 'Boltzmann', 'elementary_charge', 'speed_of_light', 'electron_volt'})
 SAFE_BINDINGS = frozenset({'wavelength', 'wavelengths', 'solar_wavelength', 'solar_wavelengths', 'solar_irradiance', 'irradiance'})

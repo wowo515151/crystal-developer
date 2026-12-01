@@ -3,9 +3,14 @@
 This five-file phase prepares a comparison with one exact upstream `slme`
 function. Its default `inspect` phase does not install dependencies or execute
 that function. No wheel, module, notice or spectrum body is an output artifact.
-The current `executionProfile` and output scale are deliberately unresolved, so
-selecting `execute` currently fails before installation, imports or spectrum
-acquisition. This is source preparation, not a scientific admission receipt.
+The exact profile from hosted inspection 46697114987 is now adopted for the four
+fixed controlled cases. Read-only primary source and independent branch review
+confirmed the loader's nm/irradiance column meanings and percent output scale.
+The [inspection receipt](verification/controlled-am0-inspection-20261201.json)
+binds the source, wheel metadata, notices and review. Default `inspect` still
+executes no numerical algorithm. Explicit `execute` rechecks the adopted profile
+before spectrum acquisition, installation or imports; a missing or changed
+profile still rejects. This is diagnostic execution, not scientific admission.
 
 The previous hosted inert inspection, run 46691703316, identifies pymatgen commit
 `e3fdb6d4bb2a3bc1622f4c133e088d660f0c3c26`, the 9,792-byte module and 1,167-byte

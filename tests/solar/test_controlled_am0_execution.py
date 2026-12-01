@@ -83,9 +83,11 @@ class Tests(unittest.TestCase):
     def test_exact_policy_and_default_inspection_cannot_authorize_execution(self):
         self.assertEqual(M.sha(M.canonical(P).encode()), M.POLICY_SHA256)
         self.assertEqual([(row['name'], row['version']) for row in P['wheels']], [('numpy', '2.2.6'), ('scipy', '1.15.3')])
-        self.assertIsNone(P['executionProfile'])
-        self.assertIsNone(P['cases']['expectedOutputScale'])
-        self.rejected('EXECUTION_PROFILE_UNREVIEWED', lambda: M.verify_profile(P, {}, []))
+        self.assertEqual(P['executionProfile']['columnOrder'], ['vacuum-wavelength-nm', 'irradiance-W/m^2/nm'])
+        self.assertEqual(P['executionProfile']['outputScale'], 'percent')
+        self.assertEqual(P['cases']['expectedOutputScale'], 'percent')
+        unreviewed = deepcopy(P); unreviewed['executionProfile'] = None
+        self.rejected('EXECUTION_PROFILE_UNREVIEWED', lambda: M.verify_profile(unreviewed, {}, []))
 
     def test_empty_extra_markers_are_three_valued_not_a_resolver(self):
         self.assertFalse(M.marker_without_extras('extra == "test"'))
@@ -211,6 +213,7 @@ class Tests(unittest.TestCase):
             'returnEvidenceSHA256': M.sha(M.canonical(syntax['returnEvidence']).encode()),
             'wheelProfiles': {row['name']: row['profileSHA256'] for row in rows},
             'columnOrder': ['vacuum-wavelength-nm', 'irradiance-W/m^2/nm'], 'outputScale': 'percent'}
+        p['cases']['expectedOutputScale'] = None
         self.rejected('OUTPUT_SCALE_UNREVIEWED', lambda: M.verify_profile(p, syntax, rows))
         p['cases']['expectedOutputScale'] = 'percent'
         self.assertEqual(M.verify_profile(p, syntax, rows)['outputScale'], 'percent')

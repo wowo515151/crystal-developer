@@ -1,0 +1,283 @@
+{
+  "schema": 1,
+  "state": "verified-two-wheel-inert-inspection-and-reviewed-controlled-execution-profile",
+  "receipt": {
+    "runId": 46697114987,
+    "sourceCommit": "f43887279c5047bb69d126c772a74ae12607654d",
+    "workflow": "controlled-am0-execution.yml",
+    "conclusion": "success",
+    "artifactId": 15512124657,
+    "archiveSHA256": "0af7dbba64392b5e12e493604393df98bc132cb56f0322c0dbac283ff6811ba5",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "succeeded-inspection-only",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": null,
+        "checks": null
+      }
+    }
+  },
+  "reportSHA256": "8e352e4f8afa318100272411215413d0bedd2e938be3f75e3810b7d2de433a0e",
+  "sourcePinsVerified": 11,
+  "syntax": {
+    "function": {
+      "functionASTSHA256": "cf2c2bbd0626d196e095f14bebe7faca788a86ee51dede0e827e59a50968edb8",
+      "astHashProfile": "CPython-3.12.3-ast-dump-annotated-no-locations-v1",
+      "parameters": [
+        {
+          "token": "material_energy_for_absorbance_data"
+        },
+        {
+          "token": "material_absorbance_data"
+        },
+        {
+          "token": "material_direct_allowed_gap"
+        },
+        {
+          "token": "material_indirect_gap"
+        },
+        {
+          "token": "thickness"
+        },
+        {
+          "token": "temperature"
+        },
+        {
+          "token": "absorbance_in_inverse_centimeters"
+        },
+        {
+          "token": "cut_off_absorbance_below_direct_allowed_gap"
+        },
+        {
+          "token": "plot_current_voltage"
+        }
+      ],
+      "defaults": [
+        {
+          "kind": "number",
+          "value": 5e-05
+        },
+        {
+          "kind": "number",
+          "value": 293.15
+        },
+        {
+          "kind": "constant",
+          "value": false
+        },
+        {
+          "kind": "constant",
+          "value": true
+        },
+        {
+          "kind": "constant",
+          "value": false
+        }
+      ],
+      "decoratorCount": 0,
+      "freeGlobals": [
+        {
+          "token": "__file__"
+        },
+        {
+          "token": "constants"
+        },
+        {
+          "token": "interp1d"
+        },
+        {
+          "token": "len"
+        },
+        {
+          "token": "np"
+        },
+        {
+          "token": "os"
+        },
+        {
+          "token": "plt"
+        },
+        {
+          "token": "range"
+        },
+        {
+          "token": "simpson"
+        },
+        {
+          "token": "str"
+        }
+      ],
+      "freeGlobalsSHA256": "ed0f59a56be4a95f951e63de7eb19e91e4a0c51e9a0ab6c715bb0de8695ace4e",
+      "unknownGlobalCount": 0,
+      "unsupportedScopeConstructs": 0,
+      "loaders": [
+        {
+          "kind": "syntactic-numpy-loadtxt",
+          "literalArgumentsResolved": true,
+          "numpyShadowedInSomeFunctionScope": false,
+          "keywords": {
+            "usecols": [
+              0,
+              1
+            ],
+            "unpack": true,
+            "skiprows": 2
+          },
+          "argumentASTSHA256": "e63f19ee88e223e2cfe25647c96d0077678c3f621f02c2628da2a09c178d440f"
+        }
+      ],
+      "sourceExecuted": false,
+      "algorithmExecuted": false,
+      "namespaceReviewRequired": true,
+      "loaderReviewRequired": true,
+      "executionReady": false
+    },
+    "loaderAssignmentSHA256": "0f833ea4ced442444393908519ca7064c353f05b77e39c118be552aad4812014",
+    "loaderBindings": [
+      {
+        "sha256": "19da6406a00369f4f3ea67901df49a8b46af6aade05569af87489da71183fd8a"
+      },
+      {
+        "sha256": "436e4afdfd0457b44e2f4dd92d4494b2abd62d16c555cbad6412bab586470d9c"
+      }
+    ],
+    "attributeInventorySHA256": "f2ed9f141c8fd4bea44ca05d66cb9740e83406130b69b85845a49b41d5e826d6",
+    "attributeProjection": [
+      "constants.c",
+      "constants.e",
+      "constants.h",
+      "constants.k",
+      "sha256:9ad4347ada602ae922c33431df178ec863f3e580868ac2ad2298804965b4694e",
+      "np.exp",
+      "np.linspace",
+      "np.loadtxt",
+      "np.pi",
+      "np.zeros",
+      "os.path",
+      "os.path.dirname",
+      "os.path.join",
+      "sha256:d57e9d4d352deb73d018edef49807e94411c6aa28e706334b78aca1e198b34f7",
+      "sha256:9d57dc7ffbb7ea65dbb46f4e6dc4f6ad59dddfe0cb698eda3e9e531713c549f7",
+      "plt.plot",
+      "sha256:0b7b65a4624b0879b502abcf866c7c6ee9179ea154acac227240e804bc105d97",
+      "sha256:c624857c974f2160a489538537e0d368f5402aa95b1c5383366b8afbb0ececee",
+      "sha256:1413811b9b795e6b6d0dc7f914a5b0f78731cde649e081a1088e5705b591ab4a"
+    ],
+    "returnEvidence": {
+      "astSHA256": "976e1e0aff0f7992baf9811ad85bae4f2614b99c9b38471aa7a1e523b749c739",
+      "operators": [
+        "Mult"
+      ],
+      "numericConstants": [
+        100.0
+      ]
+    },
+    "columnMeaningReviewed": false,
+    "outputScaleReviewed": false
+  },
+  "wheels": [
+    {
+      "name": "numpy",
+      "version": "2.2.6",
+      "bytes": 16527618,
+      "sha256": "fd83c01228a688733f1ded5201c678f0c53ecc1006ffbc404db9f7a899ac6249",
+      "files": 876,
+      "uncompressedBytes": 57790150,
+      "profile": {
+        "metadataSHA256": "22d648f53848429464ca643b40d73b49a920d47876fc77c395d4dca4e834904a",
+        "wheelMetadataSHA256": "dea2037170a4e7bec05e22b7a4389f3be804f54fcc61660682d0fbf202dadbf5",
+        "requirements": {
+          "runtime": [],
+          "inactiveExtraCount": 0,
+          "inactiveExtraSHA256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "notices": {
+          "ddfcf34665e222416efa2510c584fa21c616460ea045556f025b072d371fe368": {
+            "bytes": 1593,
+            "sha256": "05f3b88351988ecfad10abe92c0c50e5875c6452d5009a0084cc291551ffcca6"
+          },
+          "c21c93791addfba9f758c5107cc15cef3e488e5fe218aeb20260a52a942c77e2": {
+            "bytes": 3511,
+            "sha256": "103166b62b80443afb9eb3488e052ea06be0cff566b908f199e561fde49af19f"
+          },
+          "0f4ffb2948b11d2f9a09ad2bd4158120bac0dcaeab83625285231d23d77329a1": {
+            "bytes": 1018,
+            "sha256": "fbc539f47d0cf83bc61378080fb873d5c14630126cacbfe754035c3926daa5ec"
+          },
+          "b50fb2d98036e5b1f4f7798bec57460908943997ed52ff27f34c17efc5eae9b2": {
+            "bytes": 47755,
+            "sha256": "c002bd26de7dc7aa464250a0de063d58fe55974452e4389e5c21c350a820bf06"
+          }
+        },
+        "noticeManifestSHA256": "944eff2820b113294c99bd0ff81e22a0251eb7fc1456952addbd73aa172a322f"
+      },
+      "profileSHA256": "b7819a9bfa72f73f0c1bfe86bca13b26ff7dd263e5e55f2dc4d63dddd8d0a19f",
+      "installed": false,
+      "imported": false
+    },
+    {
+      "name": "scipy",
+      "version": "1.15.3",
+      "bytes": 37309455,
+      "sha256": "271e3713e645149ea5ea3e97b57fdab61ce61333f97cfae392c28ba786f9bb49",
+      "files": 1424,
+      "uncompressedBytes": 119930507,
+      "profile": {
+        "metadataSHA256": "c75caf32b67a13a9fc16aacf993a8bb883b7a69744ffe77cbbd4f3bfbad28f3d",
+        "wheelMetadataSHA256": "dea2037170a4e7bec05e22b7a4389f3be804f54fcc61660682d0fbf202dadbf5",
+        "requirements": {
+          "runtime": [
+            "numpy<2.5,>=1.23.5"
+          ],
+          "inactiveExtraCount": 36,
+          "inactiveExtraSHA256": "0b9ceff09c6c4fe4f7273e50e96cf749c5b50d80d6ae99df8ec8ec9deea927b5"
+        },
+        "notices": {
+          "919c53684d9f97a6cd8d7a108865ecff34bf2723bb394ee7609ed3e1ce9c2c1a": {
+            "bytes": 46845,
+            "sha256": "828cb9a7369c0a9f633ce7c10023f8d822f0f76b54ce25c723361d45b088879a"
+          },
+          "1254351382112e576c13e28af22ec9caaee0f65144ee9d5d96a21b66b3ea75da": {
+            "bytes": 1514,
+            "sha256": "c80c39b5fce06ba4897e14e0b0a88b54458334d951eb1361402ffad2cfb863b4"
+          },
+          "02c7183ac6b808df2b08bd1aac07b7dae485aa4b206a0d4c8cdb90fe0ba3419a": {
+            "bytes": 1892,
+            "sha256": "0926566f9f406178d1214f8cc796e166b1213dd7c05e0c5b461a8b8ac9e50bbe"
+          },
+          "260d69ad5662372625b438c819c1670baca7d9be55cf7a06de2fbbad93859c91": {
+            "bytes": 1498,
+            "sha256": "c254b2b5fd30ae3c89d36ba061730563b9760fca04f1b746a1b2c3157da2c789"
+          },
+          "1483038dd81e96224b4bd6b5fabee9fce793e24e3dd62abf153582597853715b": {
+            "bytes": 1635,
+            "sha256": "34db0c0c4f931861d720555c9cd7a2e228d1290ba29af0f2ee80c41bb2038afb"
+          }
+        },
+        "noticeManifestSHA256": "74dc59b049d2568fb7c997132f651a3a5ef11655ce661b2538d47e6ecb0fed70"
+      },
+      "profileSHA256": "0a6af65e47ce5aebde7ac28649e9aa6c935b829e04e1cdd588d611adc5f46cdf",
+      "installed": false,
+      "imported": false
+    }
+  ],
+  "adoptedExecutionPolicySHA256": "c2f3186bc158a55b38d063e1d8a544f841652437fa61667c5cdd899621056d99",
+  "review": {
+    "inspectionRun": 46697114987,
+    "inspectionSourceCommit": "f43887279c5047bb69d126c772a74ae12607654d",
+    "upstreamSourceURL": "https://github.com/materialsproject/pymatgen/blob/e3fdb6d4bb2a3bc1622f4c133e088d660f0c3c26/src/pymatgen/analysis/solar/slme.py",
+    "method": "Read-only primary source review plus exact AST/global/loader/return/wheel profiles and independent execution-branch review",
+    "columnMeaning": "First loader binding is solar_spectra_wavelength multiplied by1e-9 for metres; second is solar_spectra_irradiance integrated against nm for W/m2. Controlled injection uses the independently licensed LASP AM0 data with those units.",
+    "scaleMeaning": "Pinned function returns100.0 times max_power/power_in. Report percent and fraction equivalent separately.",
+    "numericalDifferences": "Upstream1nm wavelength Simpson integration and0.001V voltage search differ from native nm-linear source integration, exact cutoff and bisection. No parity or published-material criterion is passed by authorizing this diagnostic.",
+    "rightsScope": "Official MIT numerical function and exact BSD-declared scientific wheels with all bundled notices retained only in private hosted temporary copies; no source/wheel/body redistribution. Independently licensed CC BY4 LASP data; no G173 acquisition."
+  },
+  "limitations": [
+    "Inspection executed no third-party algorithm/import/install/spectrum path.",
+    "Enabling the existing four-case diagnostic is not agreement, source/model/scientific admission or full redistribution-rights proof.",
+    "Native algorithms and source-grid/optimizer differences require actual comparison.",
+    "No G173 file, whole pymatgen package, top-level code, plot or local dependency execution."
+  ]
+}

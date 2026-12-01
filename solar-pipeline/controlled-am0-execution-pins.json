@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "controlled-am0-execution-v1",
-  "state": "source-preparation-default-inspection-execution-profile-unreviewed",
+  "state": "reviewed-pinned-controlled-AM0-diagnostic-profile",
   "source": {
     "commit": "e3fdb6d4bb2a3bc1622f4c133e088d660f0c3c26",
     "moduleBytes": 9792,
@@ -86,10 +86,23 @@
     "inverseCentimetres": false,
     "cutOffBelowDirectAllowedGap": true,
     "plot": false,
-    "expectedOutputScale": null,
+    "expectedOutputScale": "percent",
     "interpretation": "four-synthetic-constant-absorption-controlled-AM0-diagnostics-no-material-accuracy-or-stock-G173-parity"
   },
-  "executionProfile": null,
+  "executionProfile": {
+    "loaderAssignmentSHA256": "0f833ea4ced442444393908519ca7064c353f05b77e39c118be552aad4812014",
+    "attributeInventorySHA256": "f2ed9f141c8fd4bea44ca05d66cb9740e83406130b69b85845a49b41d5e826d6",
+    "returnEvidenceSHA256": "cc8580cf5b3f53cdcbdea122cad629b90e309977fec772ab5cec8dc66ffcaeff",
+    "wheelProfiles": {
+      "numpy": "b7819a9bfa72f73f0c1bfe86bca13b26ff7dd263e5e55f2dc4d63dddd8d0a19f",
+      "scipy": "0a6af65e47ce5aebde7ac28649e9aa6c935b829e04e1cdd588d611adc5f46cdf"
+    },
+    "columnOrder": [
+      "vacuum-wavelength-nm",
+      "irradiance-W/m^2/nm"
+    ],
+    "outputScale": "percent"
+  },
   "bounds": {
     "wheelFiles": 8192,
     "wheelUncompressedBytes": 536870912,
@@ -107,5 +120,15 @@
     "admission": false,
     "publishedCaseValidation": false,
     "defaultPhase": "inspect"
+  },
+  "executionReview": {
+    "inspectionRun": 46697114987,
+    "inspectionSourceCommit": "f43887279c5047bb69d126c772a74ae12607654d",
+    "upstreamSourceURL": "https://github.com/materialsproject/pymatgen/blob/e3fdb6d4bb2a3bc1622f4c133e088d660f0c3c26/src/pymatgen/analysis/solar/slme.py",
+    "method": "Read-only primary source review plus exact AST/global/loader/return/wheel profiles and independent execution-branch review",
+    "columnMeaning": "First loader binding is solar_spectra_wavelength multiplied by1e-9 for metres; second is solar_spectra_irradiance integrated against nm for W/m2. Controlled injection uses the independently licensed LASP AM0 data with those units.",
+    "scaleMeaning": "Pinned function returns100.0 times max_power/power_in. Report percent and fraction equivalent separately.",
+    "numericalDifferences": "Upstream1nm wavelength Simpson integration and0.001V voltage search differ from native nm-linear source integration, exact cutoff and bisection. No parity or published-material criterion is passed by authorizing this diagnostic.",
+    "rightsScope": "Official MIT numerical function and exact BSD-declared scientific wheels with all bundled notices retained only in private hosted temporary copies; no source/wheel/body redistribution. Independently licensed CC BY4 LASP data; no G173 acquisition."
   }
 }
