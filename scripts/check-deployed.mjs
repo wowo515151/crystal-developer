@@ -89,9 +89,10 @@ try {
   page.on('response', response => { report.responses.push({ url: response.url(), status: response.status(), type: response.headers()['content-type'], contentEncoding: response.headers()['content-encoding'] }); });
   const modes = report.modes = {};
   for (const mode of ['monaco', 'standalone', 'headless']) {
-    phase = 'tutorial:' + mode;
+    phase = 'navigation:' + mode;
     await page.goto(expectedURL + '?mode=' + mode, { waitUntil: 'networkidle' });
     await page.waitForFunction(() => window.crystalWorkbench?.snapshot.ready, null, { timeout: 60000 });
+    phase = 'tutorial:' + mode;
     const observed = await page.evaluate(async source => {
       const session = window.crystalWorkbench; session.setSource(source); await session.run();
       const artifacts = [];
@@ -127,10 +128,14 @@ try {
     const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
     assert.ok(csp.includes("script-src 'self' 'wasm-unsafe-eval'")); assert.ok(!csp.includes("'unsafe-eval'")); modes[mode].metaCSP = csp;
   }
-  phase = 'help';
+  phase = 'navigation:help';
   await page.goto(expectedURL + 'help/'); assert.equal(await page.locator('h1').textContent(), 'Run a bounded study');
+  phase = 'navigation:help-return';
   await page.getByRole('link', { name: 'Back to the workbench', exact: true }).click(); await page.waitForURL(expectedURL);
+  await page.waitForFunction(() => window.crystalWorkbench?.snapshot.ready, null, { timeout: 60000 });
+  phase = 'navigation:guest-boundary';
   await page.goto(expectedURL + '?mode=headless'); await page.waitForFunction(() => window.crystalWorkbench?.snapshot.ready);
+  phase = 'guest-boundary';
   const guestHostAbsence = await page.evaluate(async () => {
     const session = window.crystalWorkbench;
     session.setSource('import type { StudyContext } from "@crystal/sdk";\nexport default async function main(ctx: StudyContext): Promise<void> { const host = globalThis as unknown as Record<string, unknown>; for (const key of ["fetch","WebSocket","document","window","Worker","process","require"]) { if (typeof host[key] !== "undefined") throw new Error(key); } }');
@@ -140,7 +145,12 @@ try {
   const wasmURLs = new Set(inventory.files.filter(file => file.path.endsWith('.wasm')).map(file => new URL(file.path, expectedURL).href));
   report.expectedStopAbortRequests = report.requestFailures.filter(item => item.failure?.errorText === 'net::ERR_ABORTED' &&
     item.phase.startsWith('stop-probe:') && wasmURLs.has(item.url) && modes[item.phase.slice('stop-probe:'.length)]?.stop?.state === 'cancelled');
-  report.requestFailures = report.requestFailures.filter(item => !report.expectedStopAbortRequests.includes(item));
+  const verifiedAssetURLs = new Set(inventory.files.map(file => new URL(file.path, expectedURL).href));
+  report.expectedNavigationAbortRequests = report.requestFailures.filter(item => item.failure?.errorText === 'net::ERR_ABORTED' &&
+    item.phase.startsWith('navigation:') && verifiedAssetURLs.has(item.url));
+  // Deliberately leaving a document can cancel its remaining owned loads. Keep
+  // those exact lifecycle observations; normal execution failures remain fatal.
+  report.requestFailures = report.requestFailures.filter(item => !report.expectedStopAbortRequests.includes(item) && !report.expectedNavigationAbortRequests.includes(item));
   assert.deepEqual(report.pageErrors, []); assert.deepEqual(report.consoleErrors, []);
   assert.deepEqual(report.externalRequests, []); assert.deepEqual(report.requestFailures, []);
   assert.ok(report.responses.every(response => response.status < 400));
