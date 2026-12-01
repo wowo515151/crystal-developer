@@ -1,0 +1,174 @@
+{
+  "schemaVersion": 1,
+  "scope": "Fixed snapshot of collector run 46721006103 and its bounded terminal-hypotheses report. Synthetic template and analog conformance evidence only; no real source admission, scientific acceptance, or SDK/producer activation.",
+  "ownerReview": "verified against exact retained collector and artifact report; declared source hash checks reused from collector",
+  "collector": {
+    "runId": 46721006103,
+    "sourceCommit": "21827e78e82d5dec0ede1fa370204cc9730095a1",
+    "workflow": "terminal-hypotheses.yml",
+    "conclusion": "success",
+    "artifactId": 15526218515,
+    "archiveSHA256": "fb927428eb2eeaf58ae2b7576f79f99dfccc226dc60b2c7bacfafa0976f0d365",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "declaredHashVerification": {
+      "reports": {
+        "report.json": {
+          "sourceCommit": "21827e78e82d5dec0ede1fa370204cc9730095a1",
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "unverified-absent"
+          },
+          "declaredEntries": 27,
+          "uniquePaths": 27,
+          "trackedPaths": 27,
+          "generatedBindings": [],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        }
+      },
+      "batch": {
+        "sourceCommit": "21827e78e82d5dec0ede1fa370204cc9730095a1",
+        "uniqueGitPathLookups": 27,
+        "cachedGitPathLookups": 0
+      }
+    }
+  },
+  "observations": {
+    "reportState": "succeeded",
+    "kind": "bounded-reviewed-terminal-template-hypotheses",
+    "caseCount": 20,
+    "checks": [
+      {
+        "name": "terminal-native-issued-batch-pack-pin-and-token-required",
+        "state": "passed"
+      },
+      {
+        "name": "terminal-exact-conservation-and-native-target-identity",
+        "state": "passed"
+      },
+      {
+        "name": "terminal-analog-applicability-and-generated-evidence-lineage",
+        "state": "passed"
+      },
+      {
+        "name": "terminal-domain-family-and-element-abstention-before-balance",
+        "state": "passed"
+      },
+      {
+        "name": "terminal-gas-reservoir-retains-unknown-and-unavailable-supply",
+        "state": "passed"
+      },
+      {
+        "name": "terminal-gas-missing-supply-and-wrong-condition-never-conserved-pass",
+        "state": "passed"
+      },
+      {
+        "name": "terminal-ambiguous-and-sign-incompatible-equations-refuse",
+        "state": "passed"
+      },
+      {
+        "name": "terminal-actual-planner-independent-precursor-routes-and-forward-evidence",
+        "state": "passed"
+      },
+      {
+        "name": "terminal-direct-stock-precursors-retain-unknown-process-assessment",
+        "state": "passed"
+      },
+      {
+        "name": "terminal-missing-and-reactant-route-and-species-identity-remain-missing",
+        "state": "passed"
+      },
+      {
+        "name": "terminal-powder-cannot-satisfy-film-crystal-or-dense-product",
+        "state": "passed"
+      },
+      {
+        "name": "terminal-explicit-growth-purification-remain-inferred-and-unknown",
+        "state": "passed"
+      },
+      {
+        "name": "terminal-analog-yields-purity-times-and-energy-never-inherited",
+        "state": "passed"
+      },
+      {
+        "name": "terminal-scaled-explicit-choice-duplicates-accounted",
+        "state": "passed"
+      },
+      {
+        "name": "terminal-distinct-processing-requirements-and-output-bindings-not-duplicates",
+        "state": "passed"
+      },
+      {
+        "name": "terminal-exact-planner-demands-never-round-third-to-decimal",
+        "state": "passed"
+      },
+      {
+        "name": "terminal-template-and-generation-snapshots-immutable",
+        "state": "passed"
+      },
+      {
+        "name": "terminal-global-attempt-hypothesis-site-and-arithmetic-budgets",
+        "state": "passed"
+      },
+      {
+        "name": "terminal-route-target-and-call-budgets-leave-explicit-unevaluated",
+        "state": "passed"
+      },
+      {
+        "name": "terminal-cooperative-cancellation-retains-no-partial-hypothesis",
+        "state": "passed"
+      }
+    ],
+    "typeDiagnosticCount": 0,
+    "typeDiagnostics": [],
+    "typeDiagnosticsTruncated": false,
+    "fraction": {
+      "version": "5.3.4",
+      "exactIntegerDifference": true,
+      "exactHalfSum": true
+    },
+    "limitations": [
+      "Synthetic template/analog conformance only; no real source admission, chemical plausibility, SDK/producer activation or full campaign/task acceptance.",
+      "Actual pinned Fraction.js and generated contract validators execute only on the approved hosted runner.",
+      "Exact balance and independent precursor routes do not prove phase selectivity, kinetics, stability, thermodynamics, growth, yield, joint stock allocation or complete candidate manufacturing route."
+    ],
+    "priorFailure": {
+      "collector": {
+        "runId": 46719631893,
+        "sourceCommit": "83d5937d71df808f09ebf134d70f08e1e3661fd3",
+        "workflow": "terminal-hypotheses.yml",
+        "conclusion": "failure",
+        "artifactId": 15527006369,
+        "archiveSHA256": "d8936a1b786b7249509fc51c3d89f30ae693ee3dcc1df38dc47e6be1d11b3292"
+      },
+      "report": {
+        "state": "failed",
+        "failure": {
+          "phase": "terminal-actual-planner-independent-precursor-routes-and-forward-evidence",
+          "category": "check",
+          "name": "Error",
+          "code": "UNCLASSIFIED"
+        },
+        "passedChecks": [
+          "terminal-native-issued-batch-pack-pin-and-token-required",
+          "terminal-exact-conservation-and-native-target-identity",
+          "terminal-analog-applicability-and-generated-evidence-lineage",
+          "terminal-domain-family-and-element-abstention-before-balance",
+          "terminal-gas-reservoir-retains-unknown-and-unavailable-supply",
+          "terminal-gas-missing-supply-and-wrong-condition-never-conserved-pass",
+          "terminal-ambiguous-and-sign-incompatible-equations-refuse"
+        ],
+        "typeDiagnosticCount": 0,
+        "typeDiagnostics": [],
+        "declaredTotalCheckGroups": 19,
+        "declaredTotalCheckGroupsSource": "Historical test/checker declaration at source83d5937; incomplete failed report does not export caseCount."
+      }
+    }
+  },
+  "limitations": [
+    "Collector-reported declared source pins only: 27 declared entries, 27 unique paths and 27 tracked paths; dependency hashes are absent and dependency closure is not established. These counts are copied from collector verification and are not independently rechecked here.",
+    "The earlier terminal failure run 46719631893 is retained from its exact local collector receipt and report; the later successful run does not erase that historical failure.",
+    "Owner compared receipt fields with exact retained reports and collector identities. This reuses collector archive and declared source-pin verification; it does not establish undeclared dependency closure."
+  ],
+  "repair": "Test fixture supplies explicit synthetic precursor producers and adds a negative direct-stock unknown-quality case. Production terminal code and native planner unknown process/quality assessments were unchanged.",
+  "taskAcceptance": false
+}

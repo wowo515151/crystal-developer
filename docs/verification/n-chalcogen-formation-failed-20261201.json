@@ -1,0 +1,243 @@
+{
+  "schemaVersion": 1,
+  "scope": "Fixed snapshot of collector run 46724731223 and its bounded formation-evidence report. Data-only prospective composition-mean formation proposal; no real-model acceptance, scientific admission, native admission, or stability qualification.",
+  "ownerReview": "verified against exact retained collector and artifact report; declared source hash checks reused from collector",
+  "collector": {
+    "runId": 46724731223,
+    "sourceCommit": "26f69b643d0ecc868a9837122f35cf192d8ddc26",
+    "workflow": "n-chalcogen-formation.yml",
+    "conclusion": "success",
+    "artifactId": 15527988665,
+    "archiveSHA256": "ede15a5eca70e80a5907bff9e6f1877c89f01f3e2716e57a828eb3869585c420",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "declaredHashVerification": {
+      "reports": {
+        "report.json": {
+          "sourceCommit": "26f69b643d0ecc868a9837122f35cf192d8ddc26",
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "unverified-absent"
+          },
+          "declaredEntries": 29,
+          "uniquePaths": 29,
+          "trackedPaths": 29,
+          "generatedBindings": [],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        },
+        "proposal.json": {
+          "sourceCommit": "26f69b643d0ecc868a9837122f35cf192d8ddc26",
+          "maps": {
+            "sourceHashes": "unverified-absent",
+            "dependencyHashes": "unverified-absent"
+          },
+          "declaredEntries": 0,
+          "uniquePaths": 0,
+          "trackedPaths": 0,
+          "generatedBindings": [],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        }
+      },
+      "batch": {
+        "sourceCommit": "26f69b643d0ecc868a9837122f35cf192d8ddc26",
+        "uniqueGitPathLookups": 29,
+        "cachedGitPathLookups": 0
+      }
+    }
+  },
+  "observations": {
+    "reportState": "succeeded-data-only-formation-proposal",
+    "resultState": "formation-proposal-engineering-checks-failed",
+    "procedureId": "jarvis-v11-n-chalcogen-composition-mean-formation-identity26-rbf-first-fit-v1",
+    "target": {
+      "id": "source-reported-static-optb88-formation-energy-composition-mean",
+      "field": "formation_energy_peratom",
+      "method": "OptB88vdW",
+      "unit": "eV/atom",
+      "aggregation": "equal-arithmetic-mean-over-every-included-source-variant-of-exact-reduced-composition",
+      "arithmetic": "exact-mean-of-source-integers-or-binary64-then-nearest-binary64",
+      "validity": "all-finite-signed-source-numbers-including-zero-and-beyond-prediction-bounds-retained",
+      "incomplete": "whole-composition-unknown-if-any-source-variant-missing-unknown-malformed-nonfinite-or-incompatible; nonzero-mean-underflow-unknown-never-zero",
+      "temperatureK": null,
+      "experimental": false,
+      "thermodynamicTreatment": "static-electronic-calculation-no-temperature-model",
+      "scope": "source-snapshot-composition-marginal-mean-not-phase-energy-hull-Gibbs-stability-or-finite-temperature-qualification"
+    },
+    "nativeAdmission": false,
+    "scientificAdmission": false,
+    "stabilityQualification": "unknown",
+    "population": {
+      "sourceRecords": 93902,
+      "structurallyRejectedRecords": 0,
+      "domainRecords": 925,
+      "domainCompositions": 470,
+      "domainChemistries": 149,
+      "membershipSHA256": "ecfc4c5c6862b4f55b3723bad4cb3617c2d41ab5720357585d7a35bdd660deee",
+      "compositions": {
+        "training": 229,
+        "selection": 103,
+        "calibration": 71,
+        "evaluation": 67
+      },
+      "recordsByRole": {
+        "training": 487,
+        "selection": 207,
+        "calibration": 106,
+        "evaluation": 125
+      },
+      "chemistries": {
+        "training": 75,
+        "selection": 30,
+        "calibration": 22,
+        "evaluation": 22
+      },
+      "sourceFamilyProxyKeysAcrossRoles": 105,
+      "oldExposedCompositionsExcluded": 441,
+      "oldExposedRecordsExcluded": 1006
+    },
+    "engineeringChecks": {
+      "availability": true,
+      "absoluteMAE": true,
+      "baselineImprovement": false,
+      "intervalWidth": false,
+      "intervalCoverage": true,
+      "rankingPopulation": true,
+      "rankingAccuracy": false,
+      "calibrationAvailability": true,
+      "finiteCalibrationRank": true
+    },
+    "failedCriteria": [
+      "baselineImprovement",
+      "intervalWidth",
+      "rankingAccuracy"
+    ],
+    "selectionDecision": {
+      "gridOrdinal": 8,
+      "fitSHA256": "b6f12f9b71fa6fe49201b4c2138c59ef9814786d5624b1321e7360d5ecb334cb",
+      "refit": false,
+      "tieRule": "fixed-width-then-ridge-grid-order"
+    },
+    "calibrationMetrics": {
+      "potentialCompositions": 71,
+      "sourceRecordObservations": 106,
+      "sourceLabelStates": {
+        "valid": 106,
+        "missing": 0,
+        "unknown": 0,
+        "malformed": 0,
+        "incompatible": 0
+      },
+      "referenceComplete": 71,
+      "referenceUnknown": 0,
+      "predicted": 67,
+      "abstained": 4,
+      "scored": 67,
+      "abstentionReasons": {
+        "INPUT_OUT_OF_SUPPORT": 4
+      },
+      "referenceAvailability": 1.0,
+      "predictionAvailability": 0.9436619718309859,
+      "scoringAvailability": 0.9436619718309859,
+      "mae": 0.5042496356186335,
+      "baselineMAE": 0.5093606607628175,
+      "penalizedMAE": 0.588517261780964,
+      "coveredCompositions": null,
+      "observedCoverage": null,
+      "ranking": {
+        "potentialPairs": 2485,
+        "referenceUnavailable": 0,
+        "belowMarginPredicted": 916,
+        "belowMarginAbstained": 133,
+        "eligibleAbstained": 141,
+        "eligibleTied": 0,
+        "correct": 855,
+        "incorrect": 440,
+        "eligibleReferencePairs": 1436,
+        "scoredEligiblePairs": 1295,
+        "accuracyIncludingAbstentions": 0.5954038997214485,
+        "conditionalScoredAccuracy": 0.6602316602316602
+      }
+    },
+    "evaluationMetrics": {
+      "potentialCompositions": 67,
+      "sourceRecordObservations": 125,
+      "sourceLabelStates": {
+        "valid": 125,
+        "missing": 0,
+        "unknown": 0,
+        "malformed": 0,
+        "incompatible": 0
+      },
+      "referenceComplete": 67,
+      "referenceUnknown": 0,
+      "predicted": 63,
+      "abstained": 4,
+      "scored": 63,
+      "abstentionReasons": {
+        "INPUT_OUT_OF_SUPPORT": 4
+      },
+      "referenceAvailability": 1.0,
+      "predictionAvailability": 0.9402985074626866,
+      "scoringAvailability": 0.9402985074626866,
+      "mae": 0.4112639303938128,
+      "baselineMAE": 0.4134859845976794,
+      "penalizedMAE": 0.5061138449971673,
+      "coveredCompositions": 60,
+      "observedCoverage": 0.9523809523809523,
+      "ranking": {
+        "potentialPairs": 2211,
+        "referenceUnavailable": 0,
+        "belowMarginPredicted": 981,
+        "belowMarginAbstained": 166,
+        "eligibleAbstained": 92,
+        "eligibleTied": 0,
+        "correct": 703,
+        "incorrect": 269,
+        "eligibleReferencePairs": 1064,
+        "scoredEligiblePairs": 972,
+        "accuracyIncludingAbstentions": 0.6607142857142857,
+        "conditionalScoredAccuracy": 0.7232510288065843
+      }
+    },
+    "calibration": {
+      "composition": {
+        "potentialGroups": 71,
+        "usableGroups": 67,
+        "rank": 62,
+        "halfWidth": 1.321381502280682,
+        "finiteRankAvailable": true,
+        "nominalCoverage": 0.9,
+        "interpretation": "empirical-no-exchangeability-or-distribution-free-guarantee"
+      },
+      "chemistry": {
+        "potentialGroups": 22,
+        "usableGroups": 20,
+        "rank": 19,
+        "halfWidth": 1.3763274389907179,
+        "finiteRankAvailable": true,
+        "nominalCoverage": 0.9,
+        "interpretation": "empirical-no-exchangeability-or-distribution-free-guarantee"
+      }
+    },
+    "priorExposure": "new-domain-availability-and-source-geometry/panels-exposed; source-label-values-not-acquired-locally-before-freeze; prior143-public-reference-overlap-unknown; no-global-unseen-population-claim",
+    "priorFailedCampaigns": {
+      "formation": "failed-no-retry-retune-or-relabel",
+      "volume": "failed-no-retry-retune-or-relabel",
+      "staticGap": "failed-run46716681625-no-retry-retune-or-relabel"
+    },
+    "priorReferenceExposure": {
+      "publicJarvisRecords": 143,
+      "overlapAudit": "unknown-no-approved-local-reference-ID-registry-found-in-reviewed-policy-or-receipts",
+      "filtering": "none-even-if-overlap-later-established",
+      "freshUnseenPopulationClaim": false
+    },
+    "actualPrototypeAudit": null,
+    "arbitraryEquivalenceAudit": null
+  },
+  "limitations": [
+    "Collector-reported declared source pins only: 29 declared entries, 29 unique paths and 29 tracked paths; dependency hashes are absent and dependency closure is not established. These counts are copied from collector verification and are not independently rechecked here.",
+    "The report distinguishes a successful data-only proposal envelope from a failed engineering-check result.",
+    "Target is a source-reported static OptB88vdW composition marginal mean in eV/atom, not a phase-energy hull, Gibbs stability result, or finite-temperature qualification.",
+    "All four observed model campaign failures remain unadopted. This public benchmark is now exposed development data for any separately versioned successor; no untouched-test independence is established.",
+    "Owner compared receipt fields with exact retained reports and collector identities. This reuses collector archive and declared source-pin verification; it does not establish undeclared dependency closure."
+  ]
+}
