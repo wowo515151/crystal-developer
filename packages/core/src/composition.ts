@@ -12,7 +12,8 @@ export function normalizeComposition(value: unknown, contracts: CompositionContr
     if (!order.has(entry.element) || seen.has(entry.element)) invalid('Unknown or duplicate explicit composition element');
     seen.add(entry.element); return { element: entry.element, amount: arithmetic.positiveText(arithmetic.positive(entry.amount)) };
   }).sort((left, right) => order.get(left.element)! - order.get(right.element)!);
-  const result: Composition = { ...JSON.parse(JSON.stringify(composition)) as Composition, elements };
+  if (!elements.length) invalid('Composition requires at least one explicit element');
+  const result: Composition = { ...JSON.parse(JSON.stringify(composition)) as Composition, elements: [elements[0], ...elements.slice(1)] };
   if (!contracts.validateComposition(result)) invalid('Normalized composition schema rejected');
   return immutable(result);
 }

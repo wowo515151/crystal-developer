@@ -33,16 +33,20 @@ jobs:
           node scripts/workflow-readiness.mjs preinstall
           npm ci --ignore-scripts --no-audit --no-fund
       - name: Materialize reviewed contracts without adopting generated code locally
+        id: contracts
         run: |
           node scripts/generate-contracts.mjs
           node scripts/generate-contracts.mjs --check
           node scripts/check-contracts.mjs
           git diff --exit-code
       - name: Verify exact composition and separate species metadata
+        if: ${{ !cancelled() && steps.contracts.outcome == 'success' }}
         run: node scripts/check-composition.mjs
       - name: Verify lattice, identity, occupancy and bounded supercells
+        if: ${{ !cancelled() && steps.contracts.outcome == 'success' }}
         run: node scripts/check-structures.mjs
       - name: Verify condition-aware property, unit and evidence records
+        if: ${{ !cancelled() && steps.contracts.outcome == 'success' }}
         run: node scripts/check-properties.mjs
       - name: Retain bounded synthetic JSON evidence only
         if: always()

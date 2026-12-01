@@ -48,6 +48,8 @@ export function parseFormula(text: string, elements: readonly Element[], arithme
   }
   if (offset !== text.length) invalid('Trailing formula token at' + offset);
   const amounts = [...result].sort(([left], [right]) => order.get(left)! - order.get(right)!).map(([element, amount]) => ({ element, amount: arithmetic.positiveText(amount) }));
-  return immutable({ formulaLabel: text, basis: 'as-entered formula unit', elements: amounts,
-    interpretation: sawDecimal ? ['ASCII period is a decimal point, never a hydrate separator; use U+00B7 middle dot for hydrates.'] : [] });
+  if (!amounts.length) invalid('Formula requires at least one element');
+  const parsed: ParsedFormula = { formulaLabel: text, basis: 'as-entered formula unit', elements: [amounts[0], ...amounts.slice(1)],
+    interpretation: sawDecimal ? ['ASCII period is a decimal point, never a hydrate separator; use U+00B7 middle dot for hydrates.'] : [] };
+  return immutable(parsed);
 }
