@@ -12,6 +12,7 @@ export interface AutomationSession {
 export interface AutomationResponse {
   readonly protocolVersion: 1;
   readonly requestId: string;
+  readonly method?: string;
   readonly ok: boolean;
   readonly value?: DTO.JsonValue;
   readonly error?: DTO.ProtocolError;
@@ -48,14 +49,28 @@ export function automationError(error: unknown): DTO.ProtocolError {
 }
 const host = registry.methods.filter(method => method.surface === 'host');
 const validatorMap: Readonly<Record<string, ((value: unknown) => boolean) | undefined>> = validators;
-function validate(schema: string, value: unknown): void {
+function validate(schema: string, value: unknown, root = '/arguments'): void {
   const name = 'validate' + schema.slice(schema.lastIndexOf(':') + 1);
-  if (!validatorMap[name]?.(value)) throw new AutomationFault('VALIDATION_FAILED', 'Host method data failed its generated schema.');
+  const validator = validatorMap[name] as (((value: unknown) => boolean) & { errors?: readonly { instancePath?: unknown; params?: { missingProperty?: unknown; additionalProperty?: unknown } }[] | null }) | undefined;
+  if (!validator?.(value)) {
+    const error = validator?.errors?.[0];
+    const path = typeof error?.instancePath === 'string' && error.instancePath.length <= 512 ? error.instancePath : '';
+    const key = error?.params?.missingProperty ?? error?.params?.additionalProperty;
+    const missing = typeof key === 'string' ? '/' + key.replaceAll('~', '~0').replaceAll('/', '~1') : '';
+    throw new AutomationFault('VALIDATION_FAILED', 'Host method data failed its generated schema.', { fieldPath: (root + path + missing).slice(0, 1024) });
+  }
+}
+function contextualError(error: unknown, method: string, requestId: string): DTO.ProtocolError {
+  const protocol = automationError(error);
+  const details = protocol.details && typeof protocol.details === 'object' && !Array.isArray(protocol.details) ? protocol.details : {};
+  return { ...protocol, details: { ...details, method, requestId,
+    fieldPath: typeof details.fieldPath === 'string' ? details.fieldPath : '/arguments' } };
 }
 
 /** One local page/session only. This installs no message listener or HTTP service. */
 export function createAutomation(session: AutomationSession) {
-  const invoke = async (method: AutomationMethod, request: DTO.JsonRecord = {}): Promise<DTO.JsonValue> => {
+  const invoke = async (method: AutomationMethod, request: DTO.JsonRecord = {}, requestId = 'request:' + crypto.randomUUID()): Promise<DTO.JsonValue> => {
+    try {
     const definition = host.find(item => item.name === method);
     if (!definition || !automationMethods.includes(method)) throw new AutomationFault('UNAVAILABLE', 'This operation is unavailable.');
     const captured = automationCopy(request);
@@ -67,20 +82,26 @@ export function createAutomation(session: AutomationSession) {
       throw new AutomationFault(projected.code, projected.message, projected.details);
     }
     const value = automationCopy(output);
-    validate(definition.responseSchema, value);
+    validate(definition.responseSchema, value, '/value');
     if (!validators.validateJsonValue(value)) throw new AutomationFault('SERIALIZATION_INVALID', 'Host response is not JSON data.');
     return value;
+    } catch (error) {
+      const protocol = contextualError(error, method, requestId);
+      throw new AutomationFault(protocol.code, protocol.message, protocol.details);
+    }
   };
   const dispatch = async (command: unknown): Promise<AutomationResponse> => {
     let requestId = 'invalid-request';
+    let method = 'invalid-request';
     try {
       const captured = automationCopy(command);
       if (!validators.validateHostCommand(captured)) throw new AutomationFault('INVALID_REQUEST', 'Expected a protocol1 HostCommand.');
       requestId = captured.requestId;
+      method = captured.method;
       if (!automationMethods.some(method => method === captured.method)) throw new AutomationFault('UNAVAILABLE', 'R2 automation operations are unavailable.');
-      return { protocolVersion: 1, requestId, ok: true, value: await invoke(captured.method, captured.arguments) };
+      return { protocolVersion: 1, requestId, method, ok: true, value: await invoke(captured.method, captured.arguments, requestId) };
     } catch (error) {
-      return { protocolVersion: 1, requestId, ok: false, error: automationError(error) };
+      return { protocolVersion: 1, requestId, method, ok: false, error: contextualError(error, method, requestId) };
     }
   };
   const typed = async <T>(method: AutomationMethod, request: DTO.JsonRecord,

@@ -23,11 +23,13 @@ export async function checkVisibleConsole(page, { onPhase = () => {} } = {}) {
     }
     throw Object.assign(new Error('Console response deadline'), { code: 'CONSOLE_RESPONSE_TIMEOUT' });
   };
-  const send = async (method, arguments_ = {}, expectedCode) => {
+  const send = async (method, arguments_ = {}, expectedCode, step = method) => {
     const requestId = 'ui-console:' + ++ordinal;
     await request.fill(JSON.stringify({ protocolVersion: 1, requestId, method, arguments: arguments_ }));
+    await onPhase('command-' + step + '-ready');
     commands++; await page.getByRole('button', { name: 'Run command', exact: true }).click();
     const result = await readResponse(requestId);
+    await onPhase('command-' + step + '-response');
     assert.equal(result.protocolVersion, 1);
     if (expectedCode) { assert.equal(result.ok, false); assert.equal(result.error.code, expectedCode); }
     else assert.equal(result.ok, true);
@@ -79,15 +81,15 @@ export async function checkVisibleConsole(page, { onPhase = () => {} } = {}) {
 
   await onPhase('validate-submit-poll');
   const revisions = { sourceRevision: changed.revision, inputRevision: input.revision };
-  const validation = (await send('validate', revisions)).value;
+  const validation = (await send('validate', revisions, undefined, 'validate-exact')).value;
   assert.equal(validation.accepted, true); assert.equal(validation.executed, false); assert.equal(validation.sourceHash, changed.hash); assert.equal(validation.inputHash, input.hash);
   const submission = { ...revisions, mode: 'visual', idempotencyKey: 'visible-console:' + crypto.randomUUID() };
-  const queued = (await send('submitRun', submission)).value;
-  assert.equal((await send('submitRun', submission)).value.runId, queued.runId);
-  await send('submitRun', { ...submission, sourceRevision: changed.revision + 1 }, 'IDEMPOTENCY_CONFLICT');
+  const queued = (await send('submitRun', submission, undefined, 'submit-first')).value;
+  assert.equal((await send('submitRun', submission, undefined, 'submit-duplicate')).value.runId, queued.runId);
+  await send('submitRun', { ...submission, sourceRevision: changed.revision + 1 }, 'IDEMPOTENCY_CONFLICT', 'submit-conflict');
   let terminal;
   for (let attempt = 0; attempt < 1200; attempt++) {
-    terminal = (await send('getRun', { runId: queued.runId })).value;
+    terminal = (await send('getRun', { runId: queued.runId }, undefined, 'poll-status')).value;
     if (['succeeded', 'failed', 'cancelled', 'timed_out'].includes(terminal.state)) break;
     await page.waitForTimeout(100);
   }

@@ -82,7 +82,7 @@ try {
         await page.waitForFunction(() => Boolean(window.automationProbe));
         const names = mode === 'headless' ? ['discovery', 'sourceCas', 'inputCas', 'exactValidation', 'duplicateReference',
           'preservedArtifactsAndErrors', 'eventCursor', 'cancelAndRecover', 'rejectedPreparationRecovery',
-          'projectExportImport', 'retentionCapacity'] : ['sharedUIPath'];
+          'projectExportImport', 'retentionCapacity'] : ['sharedUIPath', 'selectedAdapterValidationAndApiModes'];
         for (const name of names) {
           report.currentCase = mode + ':' + name; save();
           const value = await page.evaluate(name => window.automationProbe.run(name), name);

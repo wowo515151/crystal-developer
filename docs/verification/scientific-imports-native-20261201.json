@@ -1,0 +1,125 @@
+{
+  "runId": 46609626101,
+  "sourceCommit": "42c085cfa52e0aedb20913527407d5029b21b1fa",
+  "workflow": "imports.yml",
+  "conclusion": "success",
+  "artifactId": 15467785595,
+  "archiveSHA256": "d7713ad3687f0d47b22843cd1078a3f0f01dda202c5f46bae7b407252c7ba0c4",
+  "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+  "schema": 1,
+  "task": "CD-050",
+  "state": "native-subset-verified-project-and-public-integration-pending",
+  "checks": [
+    {
+      "name": "actual saved run and authorized native route reconstruct immutable hypothesis",
+      "state": "passed"
+    },
+    {
+      "name": "hypothesis registration is idempotent and conflicting versions cannot overwrite",
+      "state": "passed"
+    },
+    {
+      "name": "forged saved source or artifact cannot become a hypothesis binding",
+      "state": "passed"
+    },
+    {
+      "name": "canonical structure validates finite geometry and remains quarantined user input",
+      "state": "passed"
+    },
+    {
+      "name": "singular duplicate-site and bad-occupancy structures use actual native rejection",
+      "state": "passed"
+    },
+    {
+      "name": "exact duplicate import deduplicates data while whitespace preserves source receipts",
+      "state": "passed"
+    },
+    {
+      "name": "conflicting property identity cannot overwrite earlier record",
+      "state": "passed"
+    },
+    {
+      "name": "distinct observation identities remain distinct evidence",
+      "state": "passed"
+    },
+    {
+      "name": "property units uncertainty and unsupported schema fields use native validators",
+      "state": "passed"
+    },
+    {
+      "name": "specimen form mismatch stays incomplete and never transfers property context",
+      "state": "passed"
+    },
+    {
+      "name": "scenario normalization preserves exact decimals and rejects negative supplier price",
+      "state": "passed"
+    },
+    {
+      "name": "native ProcessRecipe bundle reuses real reaction and process assessment",
+      "state": "passed"
+    },
+    {
+      "name": "mined source RecipeRecord is not silently treated as native ProcessRecipe",
+      "state": "passed"
+    },
+    {
+      "name": "failed experiment with no measurements is useful append-only evidence",
+      "state": "passed"
+    },
+    {
+      "name": "partial experiment retains separate conversion recovery acceptance and mass bases",
+      "state": "passed"
+    },
+    {
+      "name": "incorrect original route source scenario or recipe pin rejects without mutation",
+      "state": "passed"
+    },
+    {
+      "name": "accepted mass greater than recovered mass is rejected",
+      "state": "passed"
+    },
+    {
+      "name": "phase fraction total and basis are explicit and validated with exact arithmetic",
+      "state": "passed"
+    },
+    {
+      "name": "existing specimen scientific identity cannot be relabelled behind same id",
+      "state": "passed"
+    },
+    {
+      "name": "original prediction identities cannot be reused as observations or overwritten",
+      "state": "passed"
+    },
+    {
+      "name": "forged prepared token and unsupported CIF cannot enter ledger",
+      "state": "passed"
+    },
+    {
+      "name": "duplicate JSON keys including Unicode aliases reject before native normalization",
+      "state": "passed"
+    },
+    {
+      "name": "malformed nonfinite unsafe prototype deep large-array and byte inputs reject",
+      "state": "passed"
+    },
+    {
+      "name": "source URLs schemas code and notes remain inert data without fetch or eval",
+      "state": "passed"
+    },
+    {
+      "name": "exact specimen and process context compare original units without hidden relabeling",
+      "state": "passed"
+    },
+    {
+      "name": "all observations append while original saved predictions and run remain exact",
+      "state": "passed"
+    }
+  ],
+  "limitations": [
+    "Actual generated/native structure/property/reaction/process/scenario/project/artifact validators with pinned hosted arithmetic; no imported schema compilation, code execution or remote fetch.",
+    "Synthetic data-only saved-run fixture reconstructs the production resolver API; it does not claim actual experimental validation or VM execution.",
+    "Every imported source remains user_input/unreviewed/quarantined; no planner/native eligibility or model update is issued.",
+    "No UI, SDK, public protocol or CIF normalization activation. Experimental evidence never replaces prior predictions.",
+    "Reports contain names/codes/positions/counts/hashes only; no source, emitted code, note/attachment body or scientific file payload."
+  ]
+}

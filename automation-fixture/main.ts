@@ -160,6 +160,9 @@ const cases: Record<string, () => Promise<DTO.JsonRecord>> = {
     await rejected(() => api.readArtifact({ runId: referenceRun.runId, artifactId: 'artifact:missing', offset: 0, limit: 1 }), 'ARTIFACT_NOT_FOUND');
     const malformed = await api.dispatch({ protocolVersion: 1, requestId: 'bad:1', method: 'setSource', arguments: { source: 'inert' } });
     assert(!malformed.ok && malformed.error?.code === 'VALIDATION_FAILED', 'PER_METHOD_SCHEMA');
+    assert(malformed.method === 'setSource' && record(malformed.error?.details)
+      && malformed.error.details.method === 'setSource' && malformed.error.details.requestId === 'bad:1'
+      && malformed.error.details.fieldPath === '/arguments/expectedRevision', 'METHOD_REQUEST_AND_JSON_FIELD_PATH');
     const future = await api.dispatch({ protocolVersion: 1, requestId: 'future:1', method: 'createCampaign', arguments: {} });
     assert(!future.ok && future.error?.code === 'UNAVAILABLE', 'R2_UNAVAILABLE');
     let getterReads = 0;
@@ -292,6 +295,35 @@ const cases: Record<string, () => Promise<DTO.JsonRecord>> = {
     assert(session.latestResult.runtime?.stats.vmCreated === true, 'ACTUAL_WORKER_VM');
     assert(session.snapshot.runInputHash === (await api.getInputs()).hash, 'CAPTURED_INPUT_MARKER');
     return { runId, sourceHash: polled.sourceHash, inputHash: polled.inputHash, sharedController: true };
+  },
+  async selectedAdapterValidationAndApiModes() {
+    await ready();
+    const source = await replace(simple), input = await api.getInputs();
+    for (let attempt = 0; attempt < 2; attempt++) {
+      checkpoint('SELECTED_ADAPTER_VALIDATE', { attempt });
+      const validation = await api.validate({ sourceRevision: source.revision, inputRevision: input.revision });
+      assert(validation.accepted === true && validation.executed === false
+        && validation.sourceHash === source.hash, 'SELECTED_ADAPTER_VALIDATION_SUCCEEDED');
+      assert((await api.getSource()).source === simple, 'VALIDATION_PRESERVES_EDITOR');
+    }
+    for (const executionMode of ['headless', 'visual'] as const) {
+      checkpoint('SELECTED_ADAPTER_API_SUBMISSION');
+      const submitted = await api.submitRun({ sourceRevision: source.revision, inputRevision: input.revision,
+        idempotencyKey: 'selected-adapter-' + mode + '-' + executionMode, mode: executionMode });
+      const result = await terminal(submitted.runId);
+      assert(result.state === 'succeeded' && result.mode === executionMode, 'SELECTED_ADAPTER_RUN_SUCCEEDED');
+      assert(session.latestResult?.run.runId === result.runId && session.latestResult.runtime?.stats.vmCreated === true,
+        'SELECTED_ADAPTER_ACTUAL_CONTROLLER_VM');
+      assert((await api.getSource()).source === simple, 'SELECTED_ADAPTER_RUN_PRESERVES_EDITOR');
+      // UI adapter restart/ownership may still be settling after the terminal
+      // controller metadata; run completion includes the actual editor cleanup.
+      const readyDeadline = performance.now() + 30000;
+      while (session.snapshot.busy || !session.snapshot.ready) {
+        assert(performance.now() < readyDeadline, 'SELECTED_ADAPTER_READY_DEADLINE');
+        await new Promise(resolve => setTimeout(resolve, 25));
+      }
+    }
+    return { accepted: true, executed: true, sharedController: true };
   },
 };
 window.automationProbe = {

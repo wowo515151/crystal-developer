@@ -82,13 +82,7 @@ export class WorkbenchSession {
           budget: context.run.budget, signal: context.signal, catalogHash: this.#catalogHash, store: this.#store,
           emitLog: entry => context.emit('log', entry) }));
       },
-      createCompiler: async context => {
-        if (context.run.mode === 'headless' && this.#snapshot.mode !== 'headless') {
-          const { createStandaloneCompilerService } = await import('../../../packages/compiler/src/standalone-adapter.ts');
-          return createStandaloneCompilerService({ sdkDeclarations, initialSource: context.run.source.source, signal: context.signal });
-        }
-        return this.#ensureCompiler(context.signal);
-      },
+      createCompiler: context => this.#ensureCompiler(context.signal),
       runtimeOptions: context => ({
         createWorker: () => this.#r1 ? new Worker(new URL('./r1-runtime.worker.ts', import.meta.url), { type: 'module' }) : new Worker(new URL('./r0-runtime.worker.ts', import.meta.url), { type: 'module' }),
         brokerFactory: ({ capabilityToken }) => {
@@ -155,10 +149,11 @@ export class WorkbenchSession {
       },
       compile: async source => {
         if (this.#snapshot.busy) throw new AutomationFault('RESOURCE_LIMIT', 'Wait for the active run before validation.');
-        const { createStandaloneCompilerService } = await import('../../../packages/compiler/src/standalone-adapter.ts');
-        const compiler = await createStandaloneCompilerService({ sdkDeclarations, initialSource: source.source, signal: this.#editorAbort.signal });
-        try { return await compiler.compile(source, { signal: this.#editorAbort.signal }); }
-        finally { compiler.dispose(); }
+        // The selected adapter owns a module-global compiler resource. Compile
+        // the immutable snapshot through that owner; validation never disposes
+        // an editor-owned adapter. The automation validation lock blocks runs.
+        const compiler = await this.#ensureCompiler(this.#editorAbort.signal);
+        return compiler.compile(source, { signal: this.#editorAbort.signal });
       },
       readArtifact: async request => {
         const artifacts = this.#exports.has(request.runId) ? [this.#exports.get(request.runId)!] : this.#automation.ledger.get(request.runId).artifacts;

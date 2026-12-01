@@ -6,6 +6,7 @@ import { assertHostedEnvironment } from './acquisition.mjs';
 import { assertNoRootExtensions } from './bootstrap-policy.mjs';
 import { browserErrorMetadata, withHostedBrowser } from './hosted-browser.mjs';
 import { checkVisibleConsole, checkConsoleTouchFallback } from '../apps/web/tests/console-checks.mjs';
+import { hostMethods } from '../apps/headless/src/automation-profile.mjs';
 
 const sha = value => createHash('sha256').update(value).digest('hex');
 const files = ['apps/web/src/main.tsx', 'apps/web/src/ui-profile.ts', 'apps/web/src/automation-console.tsx', 'apps/web/src/automation-console.css',
@@ -14,7 +15,7 @@ const files = ['apps/web/src/main.tsx', 'apps/web/src/ui-profile.ts', 'apps/web/
   'interface-fixture/vite.config.mjs', 'scripts/check-console.mjs', '.github/workflows/console.yml'];
 const report = { schema: 1, task: 'CD-048', state: 'running', startedAt: new Date().toISOString(),
   sourceRepository: process.env.GITHUB_REPOSITORY, sourceCommit: process.env.GITHUB_SHA, sourceRef: process.env.GITHUB_REF,
-  workflowRunId: process.env.GITHUB_RUN_ID, workflowRunAttempt: process.env.GITHUB_RUN_ATTEMPT, checks: [], cleanupFailures: [], profiles: {},
+  workflowRunId: process.env.GITHUB_RUN_ID, workflowRunAttempt: process.env.GITHUB_RUN_ATTEMPT, checks: [], cleanupFailures: [], profiles: {}, commandCheckpoints: [], commandCheckpointCount: 0,
   limitations: ['Hosted real UI candidate only; production native flag remains false until separate release acceptance.',
     'The exercised discover/configure/validate/submit/poll/inspect/export path uses only normal DOM controls, never hidden API dispatch or page-JS injection.',
     'Teardown alone calls owned session.dispose; this is not part of the exercised discovery or scientific workflow.',
@@ -26,11 +27,15 @@ function save() {
 }
 let phase = 'guards';
 async function safeDOMCheckpoint(page) {
+  const requestText = await page.getByRole('textbox', { name: 'JSON request', exact: true }).inputValue();
+  let command; try { command = JSON.parse(requestText); } catch { command = undefined; }
+  const request = { method: [...hostMethods, 'createCampaign'].includes(command?.method) ? command.method : 'UNCLASSIFIED',
+    ...(typeof command?.requestId === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,159}$/.test(command.requestId) ? { requestId: command.requestId } : {}) };
   const text = await page.getByRole('textbox', { name: 'JSON response', exact: true }).inputValue();
-  if (!text) return { responsePresent: false };
-  let response; try { response = JSON.parse(text); } catch { return { responsePresent: true, validJSON: false }; }
+  if (!text) return { request, responsePresent: false };
+  let response; try { response = JSON.parse(text); } catch { return { request, responsePresent: true, validJSON: false }; }
   const value = response.value && typeof response.value === 'object' && !Array.isArray(response.value) ? response.value : {};
-  return { responsePresent: true, validJSON: true, bytes: Buffer.byteLength(text), responseSHA256: sha(text), ok: response.ok === true,
+  return { request, responsePresent: true, validJSON: true, bytes: Buffer.byteLength(text), responseSHA256: sha(text), ok: response.ok === true,
     code: typeof response.error?.code === 'string' && /^[A-Z][A-Z0-9_]{0,63}$/.test(response.error.code) ? response.error.code : null,
     ...(typeof value.accepted === 'boolean' ? { accepted: value.accepted } : {}),
     ...(['queued', 'validating', 'compiling', 'running', 'succeeded', 'failed', 'cancelled', 'timed_out'].includes(value.state) ? { state: value.state } : {}),
@@ -103,7 +108,16 @@ try {
           report.checks.push({ name: 'disabled-native-flag-keeps-r0-and-hides-console-even-with-r1-url', state: 'passed' });
         } else {
           phase = 'visible-console-full-workflow';
-          record.workflow = await checkVisibleConsole(page, { onPhase: async value => { phase = value; report.progress = { phase, response: await safeDOMCheckpoint(page) }; save(); } });
+          record.workflow = await checkVisibleConsole(page, { onPhase: async value => {
+            phase = value; const checkpoint = await safeDOMCheckpoint(page);
+            report.progress = { phase, request: checkpoint.request, response: checkpoint };
+            if (phase.endsWith('-response')) {
+              report.commandCheckpointCount++;
+              report.commandCheckpoints.push({ phase, ...checkpoint });
+              if (report.commandCheckpoints.length > 64) report.commandCheckpoints.shift();
+            }
+            save();
+          } });
           report.checks.push(...record.workflow.checks.map(check => ({ name: check.name, state: 'passed' })));
           phase = 'explicit-r0-navigation';
           const link = page.getByRole('link', { name: 'Open R0 workbench', exact: true });
