@@ -130,14 +130,26 @@ function projectMetadata(name, metadata) {
       typeof metadata.version !== 'string' || !/^\d+\.\d+\.\d+$/.test(metadata.version) || metadata.version.length > 64) {
     throw new Error('INVALID_METADATA_SHAPE');
   }
-  if (typeof metadata.dist?.tarball !== 'string' || metadata.dist.tarball.length > 2048 ||
-      typeof metadata.dist?.integrity !== 'string' || metadata.dist.integrity.length > 128) {
-    throw new Error('INVALID_DIST_METADATA');
+  const dist = metadata.dist && typeof metadata.dist === 'object' && !Array.isArray(metadata.dist) ? metadata.dist : {};
+  const requiredDistFields = ['tarball', 'integrity'];
+  const missingFields = requiredDistFields.filter(field => !Object.hasOwn(dist, field)).map(field => `dist.${field}`);
+  if (missingFields.length) {
+    const error = new Error('MISSING_REQUIRED_METADATA');
+    error.missingFields = missingFields;
+    throw error;
+  }
+  const invalidFields = [];
+  if (typeof dist.tarball !== 'string' || dist.tarball.length > 2048) invalidFields.push('dist.tarball');
+  if (typeof dist.integrity !== 'string' || dist.integrity.length > 128) invalidFields.push('dist.integrity');
+  for (const field of ['unpackedSize', 'fileCount']) {
+    if (Object.hasOwn(dist, field) && (!Number.isSafeInteger(dist[field]) || dist[field] < 0)) invalidFields.push(`dist.${field}`);
+  }
+  if (invalidFields.length) {
+    const error = new Error('INVALID_DIST_METADATA');
+    error.invalidFields = invalidFields;
+    throw error;
   }
   const validated = validateDirectMetadata(name, metadata);
-  if (!Number.isSafeInteger(metadata.dist?.unpackedSize) || metadata.dist.unpackedSize < 0 ||
-      !Number.isSafeInteger(metadata.dist?.fileCount) || metadata.dist.fileCount < 0) throw new Error('INVALID_DIST_METADATA');
-  const dist = metadata.dist && typeof metadata.dist === 'object' ? metadata.dist : {};
   const dependencies = {};
   for (const field of ['dependencies', 'optionalDependencies', 'peerDependencies', 'peerDependenciesMeta']) {
     const value = metadata[field];
@@ -161,8 +173,8 @@ function projectMetadata(name, metadata) {
     dist: {
       tarball: dist.tarball,
       integrity: validated.integrity,
-      unpackedSize: dist.unpackedSize,
-      fileCount: dist.fileCount
+      unpackedSize: Object.hasOwn(dist, 'unpackedSize') ? dist.unpackedSize : null,
+      fileCount: Object.hasOwn(dist, 'fileCount') ? dist.fileCount : null
     },
     dependencies,
     browserFields,
@@ -192,9 +204,12 @@ export async function observe(name, fetchImpl = fetch) {
   } catch (error) {
     const code = ['BODY_TOO_LARGE', 'EMPTY_BODY', 'INVALID_METADATA_SHAPE', 'INVALID_DEPENDENCY_METADATA',
       'METADATA_LIMIT', 'INVALID_METADATA_VALUE', 'INVALID_PATH_METADATA', 'INVALID_DIST_METADATA'].includes(error?.message)
+      || error?.message === 'MISSING_REQUIRED_METADATA'
       ? error.message
       : error?.name === 'TimeoutError' || error?.name === 'AbortError' ? 'TIMEOUT' : 'REQUEST_FAILED';
-    return { package: name, state: 'review-required', errorCode: code };
+    const fields = Array.isArray(error?.missingFields) ? { missingFields: error.missingFields } :
+      Array.isArray(error?.invalidFields) ? { invalidFields: error.invalidFields } : {};
+    return { package: name, state: 'review-required', errorCode: code, ...fields };
   }
 }
 
