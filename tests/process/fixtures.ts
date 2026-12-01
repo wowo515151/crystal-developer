@@ -4,7 +4,8 @@ import type { NativeReaction } from '../../packages/core/src/reaction.ts';
 import { material, reaction } from '../reactions/fixtures.ts';
 
 /** Deliberately synthetic metadata, not a synthesis procedure or real equipment capability. */
-export const processEvidence: ProcessEvidence = {
+type KnownProcessEvidence = Exclude<ProcessEvidence, { readonly status: 'unknown' }>;
+export const processEvidence: KnownProcessEvidence = {
   status: 'supported-model', references: ['fixture:process-source'], limitations: ['Synthetic conformance metadata only'],
   provenance: { origin: 'synthetic_fixture', extraction: 'direct_record', review: 'independently_tested', phaseMatch: 'exact',
     sources: [{ id: 'fixture:process-source', url: 'https://example.invalid/process-fixture', originalRecord: 'Hand-authored algebra and metadata fixture', snapshotVersion: '1', snapshotHash: '0'.repeat(64), license: 'CC0-1.0', retrievedAt: '2026-11-30T12:00:00Z' }],
