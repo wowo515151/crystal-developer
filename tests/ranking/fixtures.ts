@@ -1,10 +1,11 @@
-import type { Phase } from '../../packages/contracts/generated/dtos.js';
+import type { Phase, Specimen } from '../../packages/contracts/generated/dtos.js';
+import type { PlannerCatalogue } from '../../packages/planner/src/index.ts';
 import type { RankingRequest, RankingRow, RankingMetric, RankingObjective, RankingConstraint } from '../../packages/ranking/src/ranking.ts';
 import type { PropertyRecord } from '../../packages/core/src/properties.ts';
 import type { MaterialFlowScenario } from '../../packages/core/src/material-flow.ts';
 import { densityFixture } from '../properties/cases.ts';
 import { costScenario, contextFixture, quote } from '../economics/fixtures.ts';
-import { scenario } from '../material-flow/fixtures.ts';
+import { scenario, h2, o2, water } from '../material-flow/fixtures.ts';
 /** JSON-only first-party fixture copy preserves already-declared DTO tuple/readonly shape. */
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 export const zeroTolerance = { absolute: '0', relative: '0' };
@@ -23,3 +24,18 @@ export function economicRow(id: string, batchCost: string): RankingRow {
   return { id, targetId: 'target:one', phase: phase('phase:water', 'composition:water'), properties: [], flow: { source: flow, context: { equipment: nativeContext.equipment, molarMasses: nativeContext.molarMasses ?? [] }, acceptedTargetId: 'target:water' }, economicScenario: costs };
 }
 export function economicRequest(costs = ['10', '2']): RankingRequest { const base = costScenario(); return { ...request([[1]]), rows: costs.map((v, i) => economicRow('cost-row:' + i, v)), metrics: [{ id: 'metric:0', kind: 'economic', field: 'batchCost', unit: 'currency/batch', context: { currency: 'CAD', scenarioId: base.id, scenarioVersion: base.version, priceDate: base.priceDate, scaleBasis: base.production.scaleBasis, acceptedMassKg: '0.036', form: 'powder', grade: 'fixture-grade' } }], objectives: [objective(0)] }; }
+/** An actual source-backed synthetic Specimen: no inferred history or Phase property transfer. */
+export function specimenRequest(): RankingRequest {
+  const { economicScenario: _costs, ...base } = economicRow('specimen-row', '2');
+  if (!base.flow || !base.flow.source.operations[0]) throw new Error('Fixture source operation missing');
+  const operation = base.flow.source.operations[0], producerId = 'producer:source-water';
+  const specimen: Specimen = { id: 'specimen:source-water', kind: 'specimen', phaseId: base.phase.id, form: 'powder', processingHistoryIds: [operation.recipe.id],
+    conditions: { temperature: { value: 300, unit: 'K' }, pressure: { value: 101325, unit: 'Pa' }, grade: 'fixture-grade' }, provenance: copy(base.phase.provenance) };
+  const catalogue: PlannerCatalogue = { scope: { id: 'catalogue:specimen-fixture', version: '1', coverage: 'partial', references: ['fixture:source'], limitations: ['Synthetic finite source fixture only.'],
+    allowedSpeciesIds: [h2.speciesId, o2.speciesId, water.speciesId], allowedProducerIds: [producerId], allowedPurchaseIds: [] }, species: copy([h2, o2, water]),
+    producers: [{ id: producerId, recipe: copy(operation.recipe), ...(operation.reaction ? { reaction: copy(operation.reaction) } : {}), unknownLosses: [] }], purchases: [] };
+  const observation: PropertyRecord = { ...property('observation:source-water', base.phase.id, 0, 1000), subject: { kind: 'specimen', id: specimen.id } };
+  return { ...request([[1]]), rows: [{ ...base, specimen, properties: [{ metricId: 'metric:0', record: observation }],
+    processingBinding: { catalogue, operationProducers: [{ operationId: operation.id, producerId }] } }],
+    constraints: [{ id: 'constraint:source-history', kind: 'processing-history' }, { id: 'constraint:source-producer', kind: 'allowed-producers', producerIds: [producerId] }] };
+}

@@ -46,6 +46,15 @@ export function orderedCounts(structure) {
   }
   return counts;
 }
+export function chemicalSystemsFor(compositions) {
+  assert.ok(Array.isArray(compositions) && compositions.length > 0);
+  return [...new Set(compositions.map(composition => {
+    assert.ok(Array.isArray(composition.elements) && composition.elements.length > 0);
+    const symbols = composition.elements.map(entry => entry.element);
+    assert.ok(symbols.every(symbol => typeof symbol === 'string' && /^[A-Z][a-z]?$/.test(symbol)));
+    return [...new Set(symbols)].sort().join('-');
+  }))].sort();
+}
 export function reducedKey(counts) {
   const entries = Object.entries(counts).sort(([a], [b]) => a.localeCompare(b, 'en'));
   assert.ok(entries.length > 0);
@@ -318,7 +327,7 @@ function packDefinition(records, pins, policy, policyHash, api, synthetic = fals
   const specimenElements = new Map((records.specimens ?? []).map(value => [value.id, phaseElements.get(value.phaseId) ?? []]));
   const definition = { id: `crystal:${kind}:curated-v1`,
     label: synthetic ? 'Synthetic finite planning examples' : 'Curated JARVIS computed structures and method-specific gaps', content: kind, sources, records,
-    chemicalSystems: synthetic ? ['H'] : [...new Set((records.compositions ?? []).map(value => value.elements.map(item => item.element).sort().join('-')))].sort(),
+    chemicalSystems: chemicalSystemsFor(records.compositions),
     coverage: synthetic ? [...policy.syntheticCases.map(value => 'synthetic:' + value.name), 'synthetic:Al2O3-pellet-500K', 'synthetic:baseline-cost'] : policy.targets.map(value => 'curation-target:' + value.label),
     limitations: synthetic ? ['All records and expected route answers are synthetic; no real-world evidence or prices.'] : policy.realLimitations,
     planningDomains: synthetic ? ['synthetic-finite-planning'] : [],
@@ -338,7 +347,8 @@ function packDefinition(records, pins, policy, policyHash, api, synthetic = fals
     sourceIds() { return sources.map(source => source.id); } };
   const recordHashes = Object.fromEntries(Object.entries(records).map(([recordKind, values]) => [recordKind,
     values.map(record => ({ id: record.id, sha256: sha(api.canonicalPackJson(record)) })).sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)]));
-  definition.version = 'v1-' + sha(api.canonicalPackJson({ policyHash, sources, label: definition.label, recordSchema: 'crystal-native-pack-v1',
+  definition.version = 'v1-' + sha(api.canonicalPackJson({ policyHash, generatorSHA256: sha(readFileSync('data-pipeline/build-packs.mjs')),
+    sources, id: definition.id, label: definition.label, recordSchema: 'crystal-native-pack-v1', chemicalSystems: definition.chemicalSystems,
     content: kind, coverage: definition.coverage, limitations: definition.limitations, planningDomains: definition.planningDomains, recordHashes }));
   return definition;
 }

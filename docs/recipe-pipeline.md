@@ -25,3 +25,21 @@ Every normalized record is source/version/hash-qualified and retains `extraction
 The report `recipe-evidence/report.json` contains only source/run/environment hashes, bounded source identity, structural counts and constant failure codes. Acquisition/query tokens and raw exception messages are not printed. Normalized payloads stay on the hosted runner and are not included in that artifact. Publication and catalogue pointer changes require the later reviewed pack pipeline; this adapter does not publish or contact providers.
 
 Hosted `node scripts/check-recipes.mjs --normalized-report` applies policy guards, runs standard-library synthetic Python checks with the reviewed interpreter and strict TypeScript plus actual generated/Fraction/native checks, then audits every normalized JSONL record from this same source/run. It verifies the normalized-file hash, reconciles raw=accepted metadata+projection rejects and accepted=native reviewed+native rejects, counts actual element/process outcomes, and retains all source records quarantined. It writes bounded `recipe-check-evidence/report.json`; JSONL payload stays on the hosted runner. Local verification is only first-party AST/JavaScript syntax checking. Reviewed source/phase joins and publication remain separate gates.
+
+The operational normalization/native-audit gate passed in hosted run46583776255 at source`1b97daf627f2fb425a46f3b080e7951216852eed`: strict TypeScript had zero diagnostics and all42 fixture checks passed. Authenticated artifact15456336593 has ZIP SHA256`f1ae7f1d598921009fbc56c0caca90b7bdd31199adb999747ce38056a9c1eb42`. Both reports independently bind normalized JSONL SHA256`3f6f7aafd7d417f07a2797b29b70946d4027986dea2aafaaeabe6e8e33f28f19`.
+
+| Observed outcome | Records |
+| --- | ---: |
+| Raw, accepted source metadata, and native reviewed (each) | 19,488 |
+| Projection or native admission rejects | 0 |
+| Nominal element conserved | 7,690 |
+| Nonzero exact element residual | 788 |
+| Unsupported reaction interpretation | 11,010 |
+| Native process projection schema validated | 18,305 |
+| Process projection rejected/unsupported | 1,183 |
+| Quarantined planner records | 19,488 |
+| Executable planner inputs | 0 |
+
+These are data/nominal-mathematics results, not experimental validation: source review, charge/state, phase, chronology, reaction-to-step binding, yields and equipment remain unresolved. Process schema validity does not establish operating suitability. Real-pack consumers may select factual records and recompute native review, while retaining composition-only links, unresolved phase and ineligible planning status.
+
+Earlier authenticated failures remain evidence:46582691363 exposed the recipe parser's inherited JARVIS nonfinite-marker behavior;46583229155 exposed omitted absolute-temperature basis on native process quantities. The recipe-specific sentinel boundary and explicit basis corrected those defects without weakening shared/public guards or scientific evidence policy. Initial metadata/shape receipts46579122982,46579470997 and46580577651 remain the source/redirect/strong-hash/field-unit review chain. Management acceptance is recorded separately from these operational observations.

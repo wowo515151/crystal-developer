@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { makeSelection, orderedCounts, reducedKey, splitRecords } from '../../data-pipeline/build-packs.mjs';
+import { makeSelection, orderedCounts, reducedKey, splitRecords, chemicalSystemsFor } from '../../data-pipeline/build-packs.mjs';
 import { syntheticTransportProvenance, syntheticStudyInputs } from '../../data-pipeline/synthetic-study.mjs';
 import { exactTargetMatches } from '../../data-pipeline/select-recipes.mjs';
 const policy = JSON.parse(readFileSync(new URL('../../data-pipeline/curation-policy.json', import.meta.url), 'utf8'));
@@ -11,6 +11,13 @@ test('hand counts preserve full cell while reduced identity is only selection', 
   assert.deepEqual(counts, { Si: 4, O: 8 }); assert.equal(reducedKey(counts), 'O:2|Si:1');
   assert.equal(reducedKey({ Al: 4, O: 6 }), 'Al:2|O:3');
   assert.notEqual(reducedKey({ Si: 1, O: 1 }), reducedKey(counts));
+});
+test('chemical-system coverage is derived from every real or synthetic composition', () => {
+  const systems = chemicalSystemsFor([{ elements: [{ element: 'H', amount: '1' }] }, { elements: [{ element: 'Al', amount: '2' }, { element: 'O', amount: '3' }] },
+    { elements: [{ element: 'O', amount: '6' }, { element: 'Al', amount: '4' }] }]);
+  assert.deepEqual(systems, ['Al-O', 'H']);
+  assert.deepEqual(chemicalSystemsFor([{ elements: [{ element: 'Ti' }, { element: 'O' }, { element: 'Ca' }] }]), ['Ca-O-Ti']);
+  assert.throws(() => chemicalSystemsFor([{ elements: [] }]));
 });
 test('mixed/partial occupancy cannot be reduced into a deterministic exact pack', () => {
   assert.throws(() => orderedCounts(structure({ Si: 1 }, 0.5)));
