@@ -10,7 +10,7 @@ import { reconstructHypothesis } from './hypothesis.ts';
 import { normalizeExperiment } from './experiment.ts';
 import { canonical, copy, fail, freeze, hash, id, importProfile, inspect, jsonLimits, list, object, parseJSON, text } from './json.ts';
 import type { ImportServices } from './services.ts';
-import type { ComparisonRow, ExperimentalResult, HypothesisRegistration, ImportEnvelope, ImportedEvidence, ImportIdentityContext, ImportKind, ImportReceipt, ImportReason, ImportResolver, PreparedImport, RegisteredHypothesis } from './types.ts';
+import type { ComparisonRow, ExperimentalResult, HypothesisPersistence, HypothesisRegistration, ImportEnvelope, ImportedEvidence, ImportIdentityContext, ImportKind, ImportPersistence, ImportReceipt, ImportReason, ImportResolver, PreparedImport, RegisteredHypothesis } from './types.ts';
 export { ImportError, importProfile } from './json.ts';
 export type * from './types.ts';
 export type * from './services.ts';
@@ -31,14 +31,17 @@ export class ScientificImportLedger {
     this.#reserve({ phases: [...this.#phases.values()], specimens: [...this.#specimens.values()], structures: [...this.#structures.values()] });
   }
   #serial<T>(work: () => Promise<T>): Promise<T> { const next = this.#queue.then(work); this.#queue = next.then(() => undefined, () => undefined); return next; }
-  #reserve(value: unknown): void { const bytes = inspectJson(value, jsonLimits(importProfile.maxLedgerBytes)).bytes; if (bytes > importProfile.maxLedgerBytes - this.#bytes) fail('ledger.bytes', 'RESOURCE_LIMIT'); this.#bytes += bytes; }
-  registerHypothesis(request: HypothesisRegistration, resolver: ImportResolver): Promise<RegisteredHypothesis> {
+  #cost(value: unknown): number { const bytes = inspectJson(value, jsonLimits(importProfile.maxLedgerBytes)).bytes; if (bytes > importProfile.maxLedgerBytes - this.#bytes) fail('ledger.bytes', 'RESOURCE_LIMIT'); return bytes; }
+  #reserve(value: unknown): void { this.#bytes += this.#cost(value); }
+  registerHypothesis(request: HypothesisRegistration, resolver: ImportResolver, persist?: HypothesisPersistence): Promise<RegisteredHypothesis> {
     const captured = copy(request);
     return this.#serial(async () => {
       const { hypothesis, context } = await reconstructHypothesis(captured, resolver, this.#services), key = JSON.stringify([hypothesis.ref.id, hypothesis.ref.version]), old = this.#hypotheses.get(key);
-      if (old) { if (old.ref.hash !== hypothesis.ref.hash) fail('hypothesis.identity', 'REVISION_CONFLICT'); return old; }
+      if (old) { if (old.ref.hash !== hypothesis.ref.hash) fail('hypothesis.identity', 'REVISION_CONFLICT'); if (persist && !['durable', 'unsaved-memory'].includes(await persist(old))) fail('persistence.acceptance'); return old; }
       if (this.#hypotheses.size >= importProfile.maxHypotheses) fail('hypotheses', 'RESOURCE_LIMIT');
-      this.#reserve({ hypothesis, context: { equipment: context.equipment, molarMasses: context.molarMasses ?? [], reactions: [...context.reactionRecords] } });
+      const bytes = this.#cost({ hypothesis, context: { equipment: context.equipment, molarMasses: context.molarMasses ?? [], reactions: [...context.reactionRecords] } });
+      if (persist && !['durable', 'unsaved-memory'].includes(await persist(hypothesis))) fail('persistence.acceptance');
+      this.#bytes += bytes;
       this.#hypotheses.set(key, hypothesis); this.#contexts.set(hypothesis.ref.hash, context); return hypothesis;
     });
   }
@@ -86,15 +89,17 @@ export class ScientificImportLedger {
     const receipt: ImportReceipt = { id: 'import:' + await this.#services.hash(canonical({ recordHash, sourceHash })), kind, recordId: raw.id, version: raw.version, sourceHash, recordHash, importedAt, authority: 'user_input', review: 'unreviewed', eligibility: 'quarantined', context: reasons.length ? 'incomplete' : 'checked', reasons };
     const prepared = freeze({ envelope, receipt }); this.#prepared.add(prepared); return prepared;
   }
-  append(prepared: PreparedImport): Promise<{ entry: ImportedEvidence; receipt: ImportReceipt; deduplicated: boolean }> {
+  append(prepared: PreparedImport, persist?: ImportPersistence): Promise<{ entry: ImportedEvidence; receipt: ImportReceipt; deduplicated: boolean }> {
     if (!this.#prepared.has(prepared)) fail('prepared.nativeIssuer');
     return this.#serial(async () => {
       const { envelope, receipt } = prepared, key = JSON.stringify([envelope.kind, envelope.id, envelope.version]), old = this.#entries.get(key), priorReceipt = this.#receipts.get(receipt.id);
       if (old && old.recordHash !== receipt.recordHash) fail('record.identity', 'REVISION_CONFLICT');
-      if (priorReceipt && old) return { entry: old, receipt: priorReceipt, deduplicated: true };
+      if (priorReceipt && old) { const proposal = freeze({ entry: old, receipt: priorReceipt, deduplicated: true }); if (persist && !['durable', 'unsaved-memory'].includes(await persist(proposal))) fail('persistence.acceptance'); return proposal; }
       if (!old && this.#entries.size >= importProfile.maxRecords || this.#receipts.size >= importProfile.maxRecords * 2) fail('ledger.records', 'RESOURCE_LIMIT');
       const entry: ImportedEvidence = freeze({ envelope: old?.envelope ?? envelope, recordHash: receipt.recordHash, receiptIds: [...old?.receiptIds ?? [], receipt.id] });
-      this.#reserve(old ? { receipt, appendedReceiptId: receipt.id } : { entry, receipt }); this.#entries.set(key, entry); this.#receipts.set(receipt.id, receipt); return { entry, receipt, deduplicated: Boolean(old) };
+      const bytes = this.#cost(old ? { receipt, appendedReceiptId: receipt.id } : { entry, receipt }), proposal = freeze({ entry, receipt, deduplicated: Boolean(old) });
+      if (persist && !['durable', 'unsaved-memory'].includes(await persist(proposal))) fail('persistence.acceptance');
+      this.#bytes += bytes; this.#entries.set(key, entry); this.#receipts.set(receipt.id, receipt); return proposal;
     });
   }
   list(): readonly ImportedEvidence[] { return Object.freeze([...this.#entries.values()]); }

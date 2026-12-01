@@ -38,5 +38,10 @@ export interface RegisteredHypothesis { readonly ref: HypothesisRef; readonly so
 export interface ImportReceipt { readonly id: string; readonly kind: ImportKind; readonly recordId: string; readonly version: string; readonly sourceHash: string; readonly recordHash: string; readonly importedAt: string; readonly authority: 'user_input'; readonly review: 'unreviewed'; readonly eligibility: 'quarantined'; readonly context: 'checked' | 'incomplete'; readonly reasons: readonly ImportReason[] }
 export interface PreparedImport { readonly envelope: ImportEnvelope; readonly receipt: ImportReceipt }
 export interface ImportedEvidence { readonly envelope: ImportEnvelope; readonly recordHash: string; readonly receiptIds: readonly string[] }
+export type ImportPersistenceAcceptance = 'durable' | 'unsaved-memory';
+export interface ImportAppendProposal { readonly entry: ImportedEvidence; readonly receipt: ImportReceipt; readonly deduplicated: boolean }
+/** A native-owned storage callback, never a field in an import envelope. */
+export type ImportPersistence = (proposal: ImportAppendProposal) => Promise<ImportPersistenceAcceptance>;
+export type HypothesisPersistence = (hypothesis: RegisteredHypothesis) => Promise<ImportPersistenceAcceptance>;
 export interface ComparisonRow { readonly propertyId: string; readonly predictionId: string | null; readonly observationId: string | null; readonly compatibility: 'applicable' | 'unknown' | 'inapplicable'; readonly predicted: JsonValue; readonly observed: JsonValue; readonly predictedUnit: string | null; readonly observedUnit: string | null; readonly predictedBasis: string | null; readonly observedBasis: string | null; readonly predictedConditions: JsonValue; readonly observedConditions: JsonValue; readonly reasons: readonly string[] }
 export interface ImportIdentityContext { readonly phases?: readonly Phase[]; readonly specimens?: readonly Specimen[]; readonly structures?: readonly Structure[] }
