@@ -1,0 +1,198 @@
+{
+  "schema": 1,
+  "task": "CD-052",
+  "state": "accepted",
+  "acceptedAt": "2026-12-01T10:18:01.370484+00:00",
+  "receipt": {
+    "runId": 46623860340,
+    "sourceCommit": "3c4883f3b1e0c415f18951d1ccc97f9561cd0f49",
+    "workflow": "headless-artifact.yml",
+    "conclusion": "success",
+    "artifactId": 15475105451,
+    "archiveSHA256": "6db9fdfe85b2f2b333157ddb78e4fbfa75f491bb26444df1c5ab9ae0d8d6ce01",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "headless-evidence/report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": [],
+        "checks": [
+          {
+            "name": "Strict actual headless/visual/Worker source",
+            "state": "passed"
+          },
+          {
+            "name": "Exact single production build and unchanged native HTTPS flags are hash bound",
+            "state": "passed"
+          },
+          {
+            "name": "Actual Vite output contains both intended HTML entries",
+            "state": "passed"
+          },
+          {
+            "name": "Minimal entry installs the public facade without an automatic study or renderer",
+            "state": "passed"
+          },
+          {
+            "name": "Exact original reference agrees on all normalized scientific fields/conditions/provenance/hashes",
+            "state": "passed"
+          },
+          {
+            "name": "Headless descriptors are successful data outputs with rendering not requested",
+            "state": "passed"
+          },
+          {
+            "name": "Actual SDK view acknowledgements distinguish headless presentation without science failure",
+            "state": "passed"
+          },
+          {
+            "name": "Loaded main/Worker module receipts exclude all graphical packages from actual headless execution",
+            "state": "passed"
+          },
+          {
+            "name": "Explicit close removes facade and drains actual active compiler/VM/session resources",
+            "state": "passed"
+          },
+          {
+            "name": "Pagehide closes old active Workers and a fresh inert session can reopen",
+            "state": "passed"
+          }
+        ]
+      },
+      "release-evidence/report.json": {
+        "state": "packaged-awaiting-existing-artifact-tests",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": null,
+        "checks": [
+          {
+            "name": "single-production-build",
+            "state": "passed"
+          },
+          {
+            "name": "actual-module-inventory-bound-to-written-javascript",
+            "state": "passed"
+          },
+          {
+            "name": "actual-production-html-entries",
+            "state": "passed"
+          },
+          {
+            "name": "base-relative-profile-documentation",
+            "state": "passed"
+          },
+          {
+            "name": "static-path-link-type-secret-and-license-checks",
+            "state": "passed"
+          },
+          {
+            "name": "noncircular-final-inventory",
+            "state": "passed"
+          },
+          {
+            "name": "published-static-byte-budget",
+            "state": "passed"
+          }
+        ]
+      }
+    }
+  },
+  "productionBinding": {
+    "releaseId": "r1-3c4883f3b1e0-46623860340-1",
+    "releaseSHA256": "d165d29700e4d5a53684415ada3a8fd1fab000b546d60ea0172e064af80b1d48",
+    "inventorySHA256": "803edd677aa655146d2776a2ed3cbea515faf9ba6a58fafceb87faef3aa90ed0",
+    "moduleInventorySHA256": "37bf1bbb45e6a04f1b29542ec8771809cedb574ec5ee30e1d5ef9868ba39cfe0",
+    "builds": 1,
+    "r1Enabled": true,
+    "allowLoopbackTestOrigin": false
+  },
+  "checks": [
+    {
+      "name": "Strict actual headless/visual/Worker source",
+      "state": "passed"
+    },
+    {
+      "name": "Exact single production build and unchanged native HTTPS flags are hash bound",
+      "state": "passed"
+    },
+    {
+      "name": "Actual Vite output contains both intended HTML entries",
+      "state": "passed"
+    },
+    {
+      "name": "Minimal entry installs the public facade without an automatic study or renderer",
+      "state": "passed"
+    },
+    {
+      "name": "Exact original reference agrees on all normalized scientific fields/conditions/provenance/hashes",
+      "state": "passed"
+    },
+    {
+      "name": "Headless descriptors are successful data outputs with rendering not requested",
+      "state": "passed"
+    },
+    {
+      "name": "Actual SDK view acknowledgements distinguish headless presentation without science failure",
+      "state": "passed"
+    },
+    {
+      "name": "Loaded main/Worker module receipts exclude all graphical packages from actual headless execution",
+      "state": "passed"
+    },
+    {
+      "name": "Explicit close removes facade and drains actual active compiler/VM/session resources",
+      "state": "passed"
+    },
+    {
+      "name": "Pagehide closes old active Workers and a fresh inert session can reopen",
+      "state": "passed"
+    }
+  ],
+  "equivalence": {
+    "sourceHash": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1",
+    "inputHash": "14697ac13c302a977cbe6d42d7873b0c5aee23e0f5792a290ade53fa5eac52b1",
+    "sourceRevision": 4,
+    "inputRevision": 1,
+    "scientificRows": 2,
+    "scientificDataSHA256": "4aa3a7f4ec0c926c6ab685c0fc81329ba6ce795aeb5d7b154be3cbac912a5352",
+    "headlessDescriptorKinds": [
+      "costs",
+      "routes",
+      "scatter",
+      "table"
+    ],
+    "visualDescriptorKinds": [
+      "costs",
+      "routes",
+      "scatter",
+      "table"
+    ]
+  },
+  "loadedModules": {
+    "inventorySHA256": "37bf1bbb45e6a04f1b29542ec8771809cedb574ec5ee30e1d5ef9868ba39cfe0",
+    "chunks": 12,
+    "workers": 2,
+    "packages": [
+      "@jitl/quickjs-ffi-types",
+      "@jitl/quickjs-wasmfile-release-sync",
+      "@jridgewell/resolve-uri",
+      "@jridgewell/sourcemap-codec",
+      "@jridgewell/trace-mapping",
+      "@typescript/vfs",
+      "decimal.js",
+      "dexie",
+      "fraction.js",
+      "quickjs-emscripten-core",
+      "typescript"
+    ]
+  },
+  "findings": "All reported source hashes match exact Git blobs. A single actual production R1 build, with production HTTPS guard and loopback runtime flag false, was served unchanged. The shared public facade/compiler/QuickJS Worker/native science yields identical full scientific rows, exact source/input identities, conditions, financial strings, provenance and hashes. Only issued route/evaluation/cost identities and declared presentation status are normalized. View descriptors and acknowledgements retain not_requested rendering. Actual final main/Worker module records are bound to written JS hashes and observed loaded requests. Active Close/pagehide drain owned resources and remove the facade; no run starts automatically.",
+  "limitations": [
+    "The ephemeral selfsigned certificate was trusted only by the isolated Playwright fixture context. No production guard, runtime define, machine trust store or artifact bytes changed.",
+    "This is exact production-artifact HTTPS evidence, not a public Pages deployment or public-PKI test. The current public release remains R0.",
+    "The packaging report correctly remains packaged-awaiting-existing-artifact-tests because this no-deploy workflow does not execute all publisher R0 compatibility/runtime/loading gates. It is not presented as a fully verified or deployed release.",
+    "The separate native-flag fixture run46619261428 passed11 checks including disabled-build no-science/no-dependency behavior; existing-production mode passed10 checks.",
+    "Hosted Chromium and synthetic reference equivalence do not establish experimental material accuracy or physical-device certification."
+  ]
+}
