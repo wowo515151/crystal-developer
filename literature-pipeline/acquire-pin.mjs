@@ -34,10 +34,10 @@ try {
   finally { await reader.cancel().catch(() => {}); reader.releaseLock(); }
   const opaque = Buffer.concat(chunks, bytes); assert.ok(bytes > 1024);
   assert.equal(opaque.subarray(0, 5).toString('ascii'), '%PDF-'); assert.ok(opaque.subarray(-2048).includes(Buffer.from('%%EOF')));
-  const pdfSHA256 = sha(opaque); opaque.fill(0); for (const chunk of chunks) chunk.fill(0);
+  const pdfSHA256 = sha(opaque), retrievedAt = new Date().toISOString(); opaque.fill(0); for (const chunk of chunks) chunk.fill(0);
   report.sourceHashes = Object.fromEntries(files.map(file => [file, sha(readFileSync(file))]));
   const proposal = { schema: 1, ...identity, state: 'proposed-not-adopted', id: source.id,
-    source: { url: source.pdfURL, doi: source.doi, sha256: pdfSHA256, bytes, mediaType: 'application/pdf', acquisition: 'Approved hosted runner; opaque memory-only hash; no retained PDF body.' },
+    source: { url: source.pdfURL, doi: source.doi, sha256: pdfSHA256, bytes, retrievedAt, mediaType: 'application/pdf', acquisition: 'Approved hosted runner; opaque memory-only hash; no retained PDF body.' },
     rights: { license: source.license, licenseURL: source.licenseURL, evidence: source.rightsEvidence },
     facts: { path: files[1], sha256: report.sourceHashes[files[1]], samples: facts.samples.map(sample => ({ id: sample.id, phaseId: sample.phaseId, sourceLabel: sample.sourceLabel })) },
     specificationSHA256: report.sourceHashes[files[0]], adoption: 'Requires exact parent adoption before generation; this proposal is not an active pack or scientific authority.' };
