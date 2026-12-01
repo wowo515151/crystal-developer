@@ -129,7 +129,15 @@ export async function runReferenceIntegrationCases(built, validators, observe, c
     const again = referenceFixture(built, () => {}, { referenceAudit: { ...built.services.referenceAudit, createEconomics() { actualEconomics++; return built.createEconomics(); } } });
     const repeated = await again.registry.open('jarvis-curated@1');
     assert.equal(actualEconomics, 1);
-    assert.deepEqual(repeated.describe().planningReferenceAudits, description.planningReferenceAudits);
+    // The native engine issues a fresh cost UUID on each actual evaluation.
+    // Compare all scientific/accounting content and every proof hash exactly;
+    // only this independently validated, per-evaluation identity may differ.
+    const withoutIssuedCostId = rows => rows.map(row => {
+      assert.match(row.cost.id, /^cost:[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/);
+      const { id: _issuedId, ...cost } = row.cost;
+      return { ...row, cost };
+    });
+    assert.deepEqual(withoutIssuedCostId(repeated.describe().planningReferenceAudits), withoutIssuedCostId(description.planningReferenceAudits));
   });
   await test('source-quantities-and-assumptions-never-become-accepted-or-rankable', () => {
     const summary = description.planningReferenceAudits[0];
