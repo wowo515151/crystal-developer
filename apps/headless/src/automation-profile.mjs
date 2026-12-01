@@ -1,0 +1,19 @@
+// Pure first-party publication metadata. No browser, generated or dependency imports.
+export const hostMethods = Object.freeze([
+  'getCapabilities', 'getApiReference', 'getSource', 'setSource', 'getInputs',
+  'setInputs', 'validate', 'submitRun', 'getRun', 'cancelRun', 'readEvents',
+  'listArtifacts', 'readArtifact', 'exportProject', 'importProject',
+]);
+export const limits = Object.freeze({
+  maxRuns: 64, maxIdempotencyKeys: 64, eventsPerRun: 128,
+  eventBytesPerRun: 262144, eventBytes: 16384,
+  runMetadataBytes: 1048576, responseBytes: 1048576,
+  inputBytes: 524288, sourceBytes: 262144, artifactPageRows: 1000,
+  stagedExports: 16, stagedExportBytes: 2097152,
+});
+export const retention = Object.freeze({
+  idempotency: 'Current WorkbenchSession lifetime; no expiry or eviction. Capacity rejects new submissions.',
+  runs: 'Current WorkbenchSession lifetime; no eviction. Persisted project artifacts survive separately.',
+  events: 'Bounded per-run ring; dropped sequences are explicit gap/truncation metadata.',
+});
+export const profileVersion = 'crystal-in-page-r1/1.0.0';

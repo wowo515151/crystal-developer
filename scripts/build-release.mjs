@@ -6,6 +6,7 @@ import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { assertHostedEnvironment, inventoryInstalled } from './acquisition.mjs';
 import { assertNoRootExtensions, validateLock, validateManifest } from './bootstrap-policy.mjs';
+import { writeSiteDocumentation } from './site-documentation.mjs';
 
 // This guard precedes every package import, build, and installed-code operation.
 assertHostedEnvironment(); assertNoRootExtensions(process.cwd());
@@ -82,9 +83,19 @@ try {
     }
   } }; }
   const { build } = await import('vite');
+  const r1Flag = process.env.RELEASE_R1_ENABLED ?? 'false';
+  assert.ok(['true', 'false'].includes(r1Flag), 'release R1 flag must be explicit');
+  const nativeBuildIdentity = { releaseId, sourceCommit: source.commit,
+    sdkVersion: 'protocol-1:' + generated.find(item => item.path.endsWith('crystal.d.ts')).sha256,
+    runtimeVersion: 'quickjs-emscripten-core@' + toolchain.quickjs + ';release-sync@' + toolchain.quickjsVariant };
+  inputs.build.nativeProfile = { r1Enabled: r1Flag === 'true', allowLoopbackTestOrigin: false, identity: nativeBuildIdentity };
   await build({ configFile: path.resolve('apps/web/vite.config.mjs'), base, mode: 'production', build: { outDir: dist, emptyOutDir: true, sourcemap: false },
+    define: { __CRYSTAL_RELEASE_IDENTITY__: JSON.stringify(nativeBuildIdentity), __CRYSTAL_R1_ENABLED__: r1Flag,
+      __CRYSTAL_ALLOW_LOOPBACK_TEST__: 'false' },
     plugins: [inventoryPlugin('main')], worker: { plugins: () => [inventoryPlugin('worker')] } });
   report.checks.push({ name: 'single-production-build', state: 'passed' }); save();
+  report.documentation = await writeSiteDocumentation({ directory: dist, identity: nativeBuildIdentity, profile: r1Flag === 'true' ? 'r1' : 'r0' });
+  report.checks.push({ name: 'base-relative-profile-documentation', state: 'passed' }); save();
   // Inventory helper retains only actual installed license/NOTICE text, never executable package files.
   const installed = inventoryInstalled(lock, root, licenseScratch, json('policy/license-sources.json').reviews);
   const missing = installed.inventory.filter(item => item.state === 'installed' && item.licenseTextStatus === 'missing_requires_review'); assert.deepEqual(missing, [], 'missing reviewed license texts');
@@ -115,10 +126,11 @@ try {
   copyFileSync('LICENSE', path.join(dist, 'LICENSE.txt'));
   write(path.join(dist, 'release-inputs.json'), inputs);
   const payload = walk(dist);
-  const extensions = new Set(['.html', '.js', '.css', '.json', '.wasm', '.ttf', '.woff', '.woff2', '.txt', '.svg', '.png', '.ico']);
+  const extensions = new Set(['.html', '.js', '.css', '.json', '.wasm', '.ttf', '.woff', '.woff2', '.txt', '.svg', '.png', '.ico', '.ts']);
   const secretPatterns = [/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/, /\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,})\b/, /\bAKIA[0-9A-Z]{16}\b/];
   for (const file of payload) {
     assert.ok(extensions.has(path.extname(file.path).toLowerCase()), 'unapproved published file type: ' + file.path);
+    if (file.path.endsWith('.ts')) assert.ok(file.path === 'sdk/v1/crystal.d.ts' || /^examples\/[A-Za-z0-9_-]+\.ts$/.test(file.path), 'only documented SDK declarations and study examples may be published as TypeScript');
     assert.ok(!/(?:^|\/)(?:package-lock\.json|package\.json|\.env[^/]*|[^/]*\.pem|[^/]*\.key)$/i.test(file.path), 'private/build configuration forbidden');
     if (!/\.(?:wasm|ttf|woff2?|png|ico)$/.test(file.path)) for (const pattern of secretPatterns) assert.ok(!pattern.test(file.content.toString('utf8')), 'potential secret/private key in ' + file.path);
   }

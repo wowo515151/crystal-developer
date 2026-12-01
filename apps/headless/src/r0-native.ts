@@ -5,9 +5,9 @@ import { ArtifactError, ArtifactStore, type RunArtifacts } from '../../../packag
 import { inspectJson } from '../../../packages/contracts/src/json.ts';
 import { CapabilityBroker, BridgeFault, RunHandleRegistry, type BridgeContracts, type CapabilityContext, type CapabilityHandler } from '../../../packages/runner/src/bridge.ts';
 import { tutorialProvenance, tutorialStructure } from '../../web/src/tutorial.ts';
+import profiles from './sdk-profiles.json' with { type: 'json' };
 
-const supported = new Set(['catalog.open', 'catalog.describe', 'materials.get', 'results.page', 'view.table',
-  'view.crystal', 'output.json', 'output.table', 'log']);
+const supported = new Set(profiles.r0);
 /** The R0 profile implements only the named synthetic tutorial and bounded outputs. */
 export const r0Contracts: BridgeContracts = {
   registry: { ...registry, methods: registry.methods.map(method => ({ ...method,
