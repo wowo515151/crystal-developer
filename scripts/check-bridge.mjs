@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { assertHostedEnvironment } from './acquisition.mjs';
 import { assertNoRootExtensions } from './bootstrap-policy.mjs';
 import { runGuest } from '../packages/runner/src/runtime-core.ts';
-import { BridgeSession, capabilityToken } from '../packages/runner/src/bridge.ts';
+import { BridgeSession, RunHandleRegistry, capabilityToken } from '../packages/runner/src/bridge.ts';
 import { bridgeCases, syntheticContracts, fixtureBroker } from '../tests/runtime/bridge-cases.ts';
 const sha=value=>createHash('sha256').update(value).digest('hex');
 const report={schema:1,task:'CD-015',sourceRepository:process.env.GITHUB_REPOSITORY,sourceRef:process.env.GITHUB_REF,sourceCommit:process.env.GITHUB_SHA,
@@ -73,6 +73,7 @@ try{
   if(fixture.outcomeCode)assert.ok(result.bridge.outcomes.some(item=>item.error?.code===fixture.outcomeCode),fixture.name+' missing diagnostic');
   if(fixture.minIgnored)assert.ok(result.bridge.ignoredResponses>=fixture.minIgnored,fixture.name);
   if(fixture.name==='unawaited-operation')assert.equal(result.partialOutputs,true);
+  if(fixture.name==='json-id-runId-is-data')assert.equal(state.ordinaryJsonPayloadPreserved,true,'Native output handler did not receive the ordinary JSON value intact');
   if(fixture.name==='cancel-late-native'){assert.ok(droppedAfterClose>0);assert.equal(postDisposeVMCalls,0);}
   assert.equal(result.stats.disposed,true,fixture.name);assert.equal(result.stats.cleanupError,undefined,fixture.name);
   assert.ok(!JSON.stringify(observation).includes(token),'run token leaked into evidence');
@@ -81,6 +82,10 @@ try{
   assert.equal(recovery.state,'succeeded','fresh run failed after '+fixture.name);
  }
  const token=capabilityToken(),runId='bridge:native-policy';
+ const omittedCatalog=[{id:'structure:fixture'}];
+ assert.equal(validators.validateMaterialsGetArguments(omittedCatalog),true,'schema permits a default pinned catalogue');
+ const ownership=new RunHandleRegistry(runId);
+ assert.doesNotThrow(()=>ownership.validateArguments('urn:crystal:v1:MaterialsGetArguments',omittedCatalog,contracts));
  const {broker,state}=fixtureBroker(contracts,{runId,capabilityToken:token});
  const base={protocolVersion:1,runId,requestId:'request:policy',method:'log',arguments:[{level:'info',message:'policy'}],capabilityToken:token};
  const unauthorized=await broker.dispatch({...base,capabilityToken:'0'.repeat(64)});
@@ -92,6 +97,6 @@ try{
  broker.close();
  const empty=new BridgeSession('bridge:closed',{contracts,capabilityToken:capabilityToken(),send(){throw new Error('must not send');}});
  empty.close();assert.equal(empty.complete({protocolVersion:1,runId:'bridge:closed',requestId:'x',ok:true,value:null}),false);
- report.nativePolicy={wrongTokenRejected:true,hostMethodRejected:true,duplicateRejected:true,postCloseCompletionDropped:true};
+ report.nativePolicy={wrongTokenRejected:true,hostMethodRejected:true,duplicateRejected:true,postCloseCompletionDropped:true,omittedCatalogOwnershipPrepared:true};
  report.state='succeeded';save();
 }catch(error){report.state='failed';report.failure={message:error.message,stack:error.stack};console.error(error);process.exitCode=1;save();}

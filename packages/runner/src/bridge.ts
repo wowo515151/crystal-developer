@@ -145,10 +145,35 @@ function dataString(value: unknown, key: string): string | undefined {
   const descriptor = Object.getOwnPropertyDescriptor(value,key);
   return descriptor && 'value' in descriptor && typeof descriptor.value === 'string' ? descriptor.value : undefined;
 }
-function visitRefs(value: unknown, visit: (ref: Record<string,unknown>)=>void): void {
-  if (!value || typeof value !== 'object') return;
-  if (!Array.isArray(value) && typeof (value as Record<string,unknown>).id === 'string' && typeof (value as Record<string,unknown>).runId === 'string') visit(value as Record<string,unknown>);
-  for (const child of Object.values(value)) visitRefs(child,visit);
+function canonicalJSON(value:unknown):string {
+  if(value===null||typeof value!=='object'){
+    const text=JSON.stringify(value);if(text===undefined)throw new BridgeFault('SERIALIZATION_INVALID','Expected JSON reference metadata.');return text;
+  }
+  if(Array.isArray(value))return '['+value.map(canonicalJSON).join(',')+']';
+  const object=value as Record<string,unknown>;
+  return '{'+Object.keys(object).sort().map(key=>JSON.stringify(key)+':'+canonicalJSON(object[key])).join(',')+'}';
+}
+function schemaName(schema:string):string {
+  if(!/^urn:crystal:v1:[A-Za-z][A-Za-z0-9]*$/.test(schema))throw new BridgeFault('INTERNAL_ERROR','Unknown ownership schema namespace.');
+  return schema.split(':').at(-1)!;
+}
+/** Select only explicit typed reference positions AFTER the generated wire validator. */
+function argumentReferences(schema:string,args:unknown,contracts:BridgeContracts):unknown[] {
+  const tuple=args as Record<string,unknown>[];
+  switch(schemaName(schema)){
+    case 'CatalogDescribeArguments':case 'ResultsPageArguments':return[tuple[0]];
+    case 'MaterialsGetArguments':return tuple[0].catalog===undefined?[]:[tuple[0].catalog];
+    case 'ViewScatterArguments':case 'ViewLineArguments':return[tuple[0].data,...(tuple[0].highlight===undefined?[]:[tuple[0].highlight])];
+    case 'ViewTableArguments':case 'OutputTableArguments':{
+      // TableData is a validated oneOf(CollectionRef,InlineTable). Inline rows
+      // are ordinary JsonRecord data, even when they contain id/runId keys.
+      const validator=contracts.validators.validateCollectionRef;
+      if(typeof validator!=='function')throw new BridgeFault('INTERNAL_ERROR','Collection reference validator unavailable.');
+      return validator(tuple[0].data)?[tuple[0].data]:[];
+    }
+    case 'CatalogOpenArguments':case 'InputsCostScenarioArguments':case 'ViewCrystalArguments':case 'ViewRoutesArguments':case 'ViewCostsArguments':case 'OutputJsonArguments':case 'LogArguments':return[];
+    default:throw new BridgeFault('INTERNAL_ERROR','Typed ownership policy is not defined for '+schemaName(schema)+'.');
+  }
 }
 /** Explicit native registration is authority; a copied/guessed ID is not. */
 export class RunHandleRegistry {
@@ -158,22 +183,29 @@ export class RunHandleRegistry {
   register(ref: JsonValue): void {
     wire(ref,1048576);
     if (!ref || Array.isArray(ref) || typeof ref !== 'object' || typeof ref.id !== 'string' || ref.runId !== this.runId) throw new BridgeFault('HANDLE_INVALID','Invalid run handle registration.');
-    const canonical=JSON.stringify(ref), prior=this.#handles.get(ref.id);
+    const canonical=canonicalJSON(ref), prior=this.#handles.get(ref.id);
     if (prior && prior !== canonical) throw new BridgeFault('HANDLE_INVALID','Handle identity was rebound.');
     this.#handles.set(ref.id,canonical);
   }
-  validate(value: unknown): void {
-    visitRefs(value,ref=>{
-      if (ref.runId !== this.runId || this.#handles.get(ref.id as string) !== JSON.stringify(ref))
-        throw new BridgeFault('HANDLE_INVALID','Handle is unknown, stale or belongs to another run.');
-    });
+  validateReference(value:unknown):void {
+    wire(value,1048576);
+    if(!value||typeof value!=='object'||Array.isArray(value))throw new BridgeFault('HANDLE_INVALID','Expected a typed run reference.');
+    const ref=value as Record<string,unknown>;
+    if(ref.runId!==this.runId||typeof ref.id!=='string'||this.#handles.get(ref.id)!==canonicalJSON(ref))
+      throw new BridgeFault('HANDLE_INVALID','Handle is unknown, stale or belongs to another run.');
   }
-  validateReturned(value: unknown, register = false): void {
-    visitRefs(value,ref=>{
-      if (ref.runId !== this.runId) throw new BridgeFault('HANDLE_INVALID','Returned handle belongs to another run.');
-      if (register) this.register(ref as JsonValue);
-      else this.validate(ref);
-    });
+  validateArguments(schema:string,value:unknown,contracts:BridgeContracts):void {
+    for(const ref of argumentReferences(schema,value,contracts))this.validateReference(ref);
+  }
+  validateReturned(schema:string,value:unknown,register=false):void {
+    switch(schemaName(schema)){
+      case 'CatalogRef':case 'ScenarioRef':case 'CollectionRef':case 'ArtifactSummary':
+        if(register)this.register(value as JsonValue);else this.validateReference(value);return;
+      case 'RunEvent':
+        if((value as Record<string,unknown>).runId!==this.runId)throw new BridgeFault('INVALID_REQUEST','Returned event belongs to another run.');return;
+      case 'JsonRecord':case 'MaterialRecord':case 'ResultPage':case 'ViewAck':return;
+      default:throw new BridgeFault('INTERNAL_ERROR','Typed result ownership policy is not defined for '+schemaName(schema)+'.');
+    }
   }
   clear(): void { this.#handles.clear(); }
 }
@@ -208,12 +240,12 @@ export class CapabilityBroker {
       const method=this.#methods.get(request.method);
       if (!method) throw new BridgeFault('UNSUPPORTED','Method is not an asynchronous SDK capability.');
       if (method.availability!=='implemented' || !this.#handlers.has(method.name)) throw new BridgeFault('UNAVAILABLE','Capability is unavailable.');
-      validate(this.#contracts,method.requestSchema,request.arguments);this.#handles.validate(request.arguments);
+      validate(this.#contracts,method.requestSchema,request.arguments);this.#handles.validateArguments(method.requestSchema,request.arguments,this.#contracts);
       if (this.#active.size>=this.#limits.maxPending || this.#issued>=this.#limits.maxCalls) throw new BridgeFault('RESOURCE_LIMIT','Capability request quota exceeded.');
       this.#seen.add(request.requestId);this.#issued++;controller=new AbortController();this.#active.set(request.requestId,controller);
       const value=await this.#handlers.get(method.name)!(request.arguments,{runId:this.#runId,requestId:request.requestId,signal:controller.signal,handles:this.#handles});
       if (!this.#live || epoch!==this.#epoch || controller.signal.aborted) { this.#ignored++; throw new BridgeFault('CANCELLED','Late capability completion discarded.'); }
-      wire(value,this.#limits.maxMessageBytes);validate(this.#contracts,method.responseSchema,value);this.#handles.validateReturned(value);
+      wire(value,this.#limits.maxMessageBytes);validate(this.#contracts,method.responseSchema,value);this.#handles.validateReturned(method.responseSchema,value);
       const response:BridgeResponse={protocolVersion:1,runId:this.#runId,requestId:request.requestId,ok:true,value};
       wire(response,this.#limits.maxMessageBytes);validate(this.#contracts,'BridgeResponse',response);
       return response;
@@ -269,10 +301,10 @@ export class BridgeSession {
       if(!method)throw new BridgeFault('UNSUPPORTED','Unknown asynchronous SDK method.');
       if(method.availability!=='implemented')throw new BridgeFault('UNAVAILABLE','Capability is unavailable.');
       if(this.#pending.size>=this.#limits.maxPending||this.#issued>=this.#limits.maxCalls)throw new BridgeFault('RESOURCE_LIMIT','Capability request quota exceeded.');
-      wire(args,this.#limits.maxMessageBytes);validate(this.#config.contracts,method.requestSchema,args);this.#handles.validate(args);
+      wire(args,this.#limits.maxMessageBytes);validate(this.#config.contracts,method.requestSchema,args);this.#handles.validateArguments(method.requestSchema,args,this.#config.contracts);
     }catch(error){return this.rejectAttempt(methodName,error);}
     const requestId='request:'+ ++this.#issued;
-    const request:BridgeRequest={protocolVersion:1,runId:this.runId,requestId,method:methodName as BridgeRequest['method'],arguments:args as JsonValue[],capabilityToken:this.#token};
+    const request:BridgeRequest={protocolVersion:1,runId:this.runId,requestId,method:methodName as BridgeRequest['method'],arguments:args as BridgeRequest['arguments'],capabilityToken:this.#token};
     try {wire(request,this.#limits.maxMessageBytes);validate(this.#config.contracts,'BridgeRequest',request);}
     catch(error){const response=failed(this.runId,requestId,error);this.#record(requestId,methodName,response);return{requestId,promise:Promise.resolve(response),immediate:response};}
     const controller=new AbortController();
@@ -293,7 +325,7 @@ export class BridgeSession {
     let response:BridgeResponse;
     try{
       wire(input,this.#limits.maxMessageBytes);validate(this.#config.contracts,'BridgeResponse',input);response=input as BridgeResponse;
-      if(response.ok){validate(this.#config.contracts,pending.method.responseSchema,response.value);this.#handles.validateReturned(response.value,true);}
+      if(response.ok){validate(this.#config.contracts,pending.method.responseSchema,response.value);this.#handles.validateReturned(pending.method.responseSchema,response.value,true);}
     }catch(error){response=failed(this.runId,requestId,error);}
     this.#pending.delete(requestId);this.#record(requestId,pending.method.name,response);pending.resolve(response);return true;
   }

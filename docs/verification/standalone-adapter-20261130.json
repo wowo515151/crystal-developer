@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "task": "CD-013",
+  "state": "verified",
+  "runId": 46549731947,
+  "sourceCommit": "f2f2703b58dab3cb34b158779b7e00a71a7f06a5",
+  "artifactId": 15441071362,
+  "archiveSHA256": "a1a1e985d8819e6be19c4eadaf4c2351c4ca82158c5aad65dea747290209c5a9",
+  "compilerVersion": "5.9.3",
+  "browserVersion": "159.0.8154.6",
+  "fixturesPerMode": 39,
+  "modes": [
+    "standalone",
+    "headless"
+  ],
+  "reference": {
+    "runId": 46547743982,
+    "sourceCommit": "858af8d4209a0af15636f9b32a3126f9b659c11d",
+    "sha256": "28dd8da39c72d831e67ce38f19d79a548a9bdbb6a2e01dcb180b1d6cbe9aadc0"
+  },
+  "checks": [
+    "strict semantic browser and standalone Worker implementation checks",
+    "actual TypeScript 5.9.3 and official VFS in one selected Worker",
+    "all39 fixtures in plain and headless modes match accepted Monaco diagnostics and emission/map hashes",
+    "unchecked editor isolated from immutable source snapshot",
+    "CRLF/mixed newline source map bytes preserved",
+    "queued revision identities, wrong hash and disposal rejection",
+    "project-base-only requests and no Monaco or alternative compiler requests in standalone/headless modes"
+  ],
+  "priorFailure": {
+    "runId": 46548808630,
+    "sourceCommit": "ce5958c162937caf060ad6f43ce8bb17f4ecb3d5",
+    "artifactId": 15439512664,
+    "archiveSHA256": "ab3c8df58d1111c67e994e9518f04826092930bd3985ebad9eed0bdb2b06f11a"
+  },
+  "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution. Independently verified all78fixture sourcehashes/revisions/outcomes, normalizeddiagnostics and everyvalidemission/map againstacceptedMonaco; exactboundarycodes, queue/mixednewline andmode-specificrequestobservations verified.",
+  "limitations": [
+    "Hosted Chromium compiler integration, not a deployed workbench or guest execution proof.",
+    "Emitted programs remain inert; this artifact returns JSON observations and hashes only."
+  ]
+}

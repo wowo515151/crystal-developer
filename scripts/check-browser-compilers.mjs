@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { compilerPolicyFixtures } from './check-compiler-policy.mjs';
 import { assertHostedEnvironment } from './acquisition.mjs';
 import { assertNoRootExtensions } from './bootstrap-policy.mjs';
@@ -79,6 +80,10 @@ try {
   const { build } = await import('vite'); await build({ configFile: path.resolve('compiler-fixture/vite.config.mjs') });
   report.assets = inventory(dist); save();
   assert.ok(!report.assets.some(item => /(?:json|css|html)\.worker/.test(item.path)), 'unrelated language worker shipped');
+  const provisionStarted = Date.now();
+  const provision = spawnSync(process.execPath, ['node_modules/playwright/cli.js', 'install', '--with-deps', 'chromium'], { stdio: 'inherit', timeout: 600000 });
+  report.browserProvision = { exitCode: provision.status, elapsedMs: Date.now() - provisionStarted }; save();
+  assert.equal(provision.status, 0, 'hosted browser provisioning');
   server = createServer(serve); await new Promise(resolve => server.listen(4175, '127.0.0.1', resolve));
   const { chromium } = await import('@playwright/test'); browser = await chromium.launch({ headless: true });
   report.browserVersion = browser.version();

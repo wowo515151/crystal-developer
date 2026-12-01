@@ -35,11 +35,15 @@ jobs:
           node scripts/generate-contracts.mjs --check
       - name: Check real guest deferred Promises and native broker boundaries
         run: node scripts/check-bridge.mjs
+      - name: Check actual Worker bridge transport
+        run: node scripts/check-bridge-browser.mjs
       - name: Retain bridge observations as JSON only
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: bridge-evidence
-          path: bridge-evidence/core.json
+          path: |
+            bridge-evidence/core.json
+            bridge-browser-evidence/report.json
           if-no-files-found: error
           retention-days: 14

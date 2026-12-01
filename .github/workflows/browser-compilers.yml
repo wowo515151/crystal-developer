@@ -33,8 +33,6 @@ jobs:
         run: |
           node scripts/generate-contracts.mjs
           node scripts/generate-contracts.mjs --check
-      - name: Provision the pinned test browser on the hosted runner
-        run: node node_modules/playwright/cli.js install --with-deps chromium
       - name: Build and exercise the actual compiler Worker
         run: node scripts/check-browser-compilers.mjs
       - name: Retain compiler observations as JSON only
