@@ -74,6 +74,8 @@ export interface PackPointer { readonly baseURL: string; readonly manifestPath: 
 export interface PackResponse { readonly status: number; readonly url: string; readonly bytes: Uint8Array }
 export interface PackCache { get(key: string): Promise<Uint8Array | undefined>; put(key: string, bytes: Uint8Array): Promise<void>; remove(key: string): Promise<void> }
 export interface PackServices {
+  /** Native fixture transport only. Never read from manifest, source provenance or guest arguments. */
+  readonly allowLoopbackTestOrigin?: boolean;
   /** Native fetch implementation enforces streaming decoded-byte bound and aborts early. */
   readonly fetch: (url: string, maxBytes: number, signal?: AbortSignal) => Promise<PackResponse>;
   readonly sha256: (bytes: Uint8Array) => Promise<string>;
@@ -83,10 +85,12 @@ export interface PackServices {
 }
 export interface PackLoad<T> { readonly value: T; readonly cache: 'hit' | 'stored' | 'unavailable' | 'disabled'; readonly warnings: readonly string[] }
 const manifestBrands = new WeakMap<object, { pointer: PackPointer; hash: string }>();
-function pointer(input: PackPointer): PackPointer {
+function pointer(input: PackPointer, allowLoopbackTestOrigin = false): PackPointer {
   inspectJson(input); const value = object(input, ['baseURL', 'manifestPath', 'manifestSHA256', 'id', 'version']);
-  digest(value.manifestSHA256); id(value.id); text(value.version, 128); url(value.baseURL); text(value.manifestPath, 256);
-  const base = new URL(value.baseURL as string);
+  digest(value.manifestSHA256); id(value.id); text(value.version, 128); text(value.baseURL); text(value.manifestPath, 256);
+  let base: URL; try { base = new URL(value.baseURL); } catch { fail('Invalid pack pointer URL'); }
+  const loopback = allowLoopbackTestOrigin && base.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(base.hostname) && base.href === value.baseURL;
+  if ((base.protocol !== 'https:' && !loopback) || base.username || base.password || base.hash) fail('HTTPS pointer or explicitly approved native loopback fixture required');
   if (base.search || !base.pathname.endsWith('/') || !/^(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.json$/.test(value.manifestPath as string)) fail('Fixed pack directory and manifest path required');
   return freeze({ ...value } as unknown as PackPointer);
 }
@@ -94,7 +98,11 @@ function cancelled(signal?: AbortSignal): void { if (signal?.aborted) throw new 
 function resource(base: string, path: string): string { const result = new URL(path, base); if (result.origin !== new URL(base).origin || !result.href.startsWith(base)) fail('Resource leaves approved pack directory'); return result.href; }
 export class PackLoader {
   #services: PackServices;
-  constructor(services: PackServices) { this.#services = services; }
+  #allowLoopbackTestOrigin: boolean;
+  constructor(services: PackServices) {
+    if (services.allowLoopbackTestOrigin !== undefined && typeof services.allowLoopbackTestOrigin !== 'boolean') fail('Native fixture transport flag must be boolean');
+    this.#services = services; this.#allowLoopbackTestOrigin = services.allowLoopbackTestOrigin === true;
+  }
   async #read(url: string, hash: string, size: number | null, bound: number, key: string, signal?: AbortSignal): Promise<PackLoad<unknown>> {
     const warnings: string[] = []; let cache: PackLoad<unknown>['cache'] = this.#services.cache ? 'unavailable' : 'disabled';
     const verify = async (source: Uint8Array) => { cancelled(signal); const bytes = source.slice(); if (bytes.length > bound || size !== null && bytes.length !== size) fail('Pack resource byte count mismatch'); const actual = await this.#services.sha256(bytes); cancelled(signal); if (actual !== hash) fail('Pack resource SHA256 mismatch'); const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes); let value: unknown; try { value = JSON.parse(text); } catch { fail('Pack resource is not JSON'); } if (canonicalPackJson(value) !== text) fail('Pack JSON must use the canonical unique-key encoding'); return { bytes, value }; };
@@ -108,12 +116,14 @@ export class PackLoader {
     cancelled(signal); return { value: verified.value, cache, warnings };
   }
   async manifest(input: PackPointer, signal?: AbortSignal): Promise<PackLoad<PackManifest>> {
-    const reviewed = pointer(input), loaded = await this.#read(resource(reviewed.baseURL, reviewed.manifestPath), reviewed.manifestSHA256, null, packBounds.manifestBytes, 'crystal-pack:v1:manifest:' + reviewed.manifestSHA256, signal);
+    const reviewed = pointer(input, this.#allowLoopbackTestOrigin), loaded = await this.#read(resource(reviewed.baseURL, reviewed.manifestPath), reviewed.manifestSHA256, null, packBounds.manifestBytes, 'crystal-pack:v1:manifest:' + reviewed.manifestSHA256, signal);
     const manifest = validatePackManifest(loaded.value); if (manifest.id !== reviewed.id || manifest.version !== reviewed.version) fail('Pack pointer identity differs from manifest');
     manifestBrands.set(manifest, { pointer: reviewed, hash: reviewed.manifestSHA256 }); return { ...loaded, value: manifest };
   }
   async shard(manifest: PackManifest, shardId: string, signal?: AbortSignal): Promise<PackLoad<readonly unknown[]>> {
     const binding = manifestBrands.get(manifest); if (!binding) fail('Load and verify the manifest before requesting a shard');
+    // A manifest branded by another loader cannot carry its fixture transport exception here.
+    pointer(binding.pointer, this.#allowLoopbackTestOrigin);
     const shard = manifest.shards.find(item => item.id === shardId); if (!shard) throw new PackError('COVERAGE_UNAVAILABLE', 'Shard not present in this immutable snapshot');
     const loaded = await this.#read(resource(binding.pointer.baseURL, shard.path), shard.sha256, shard.bytes, packBounds.shardBytes,
       'crystal-pack:v1:shard:' + binding.hash + ':' + shard.sha256, signal);

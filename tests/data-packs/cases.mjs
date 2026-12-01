@@ -38,4 +38,37 @@ export async function runPackCases(observe) {
   await check('shard-record-schema-validator-is-required', async () => { const f = fixture(); f.services.validateRecord = () => { throw new PackError('DATA_CORRUPT', 'Fixture schema rejected'); }; const m = (await f.loader.manifest(f.pointer)).value; await assert.rejects(() => f.loader.shard(m, 'shard:1')); });
   await check('cache-eviction-refetches-without-touching-saved-projects', async () => { const f = fixture(), projects = new Map([['project:1', { source: 'preserved' }]]), m = (await f.loader.manifest(f.pointer)).value; await f.loader.shard(m, 'shard:1'); f.cache.clear(); assert.equal((await f.loader.shard(m, 'shard:1')).value.length, 2); assert.deepEqual(projects.get('project:1'), { source: 'preserved' }); });
   await check('decoded-stream-bound-aborts-before-unbounded-buffer', async () => { const original = globalThis.fetch; let cancelled = false; globalThis.fetch = async () => ({ ok: true, status: 200, url: 'https://example.org/x.json', body: new ReadableStream({ start(controller) { controller.enqueue(new Uint8Array(17)); }, cancel() { cancelled = true; } }) }); try { await assert.rejects(() => fetchPackResource('https://example.org/x.json', 16), error => error.code === 'RESOURCE_LIMIT'); assert.equal(cancelled, true); } finally { globalThis.fetch = original; } });
+  await check('default-http-loopback-pointer-denied-before-fetch', async () => {
+    for (const origin of ['http://localhost:4189', 'http://127.0.0.1:4189', 'http://[::1]:4189']) {
+      const f = fixture(); await assert.rejects(() => f.loader.manifest({ ...f.pointer, baseURL: origin + '/packs/1/' }), error => error.code === 'DATA_CORRUPT'); assert.equal(f.calls.length, 0);
+    }
+  });
+  await check('explicit-native-loopback-pointer-and-shard-use-unchanged-http-identities', async () => {
+    for (const origin of ['http://localhost:4189', 'http://127.0.0.1:4189', 'http://[::1]:4189']) {
+      const f = fixture(), baseURL = origin + '/packs/1/';
+      f.requests.set(baseURL + 'manifest.json', f.manifestBytes); f.requests.set(baseURL + f.manifest.shards[0].path, f.bytes);
+      const loader = new PackLoader({ ...f.services, allowLoopbackTestOrigin: true });
+      const manifest = await loader.manifest({ ...f.pointer, baseURL }), loaded = await loader.shard(manifest.value, 'shard:1');
+      assert.deepEqual(loaded.value, f.records); assert.deepEqual(f.calls, [baseURL + 'manifest.json', baseURL + f.manifest.shards[0].path]);
+      const defaultLoader = new PackLoader(f.services); await assert.rejects(() => defaultLoader.shard(manifest.value, 'shard:1'), error => error.code === 'DATA_CORRUPT'); assert.equal(f.calls.length, 2);
+    }
+  });
+  await check('explicit-loopback-never-admits-remote-http-normalization-or-pointer-secrets', async () => {
+    for (const baseURL of ['http://example.org/packs/1/', 'http://127.0.0.2/packs/1/', 'http://localhost.evil.invalid/packs/1/',
+      'http://127.1/packs/1/', 'http://LOCALHOST/packs/1/', 'http://user@localhost/packs/1/', 'http://localhost/packs/1/?secret=not-sent', 'http://localhost/packs/1/#fragment']) {
+      const f = fixture(), loader = new PackLoader({ ...f.services, allowLoopbackTestOrigin: true });
+      await assert.rejects(() => loader.manifest({ ...f.pointer, baseURL }), error => error.code === 'DATA_CORRUPT'); assert.equal(f.calls.length, 0);
+    }
+    const f = fixture(), services = { ...f.services }, loader = new PackLoader(services); services.allowLoopbackTestOrigin = true;
+    await assert.rejects(() => loader.manifest({ ...f.pointer, baseURL: 'http://localhost/packs/1/' }), error => error.code === 'DATA_CORRUPT');
+  });
+  await check('loopback-fixture-option-does-not-relax-source-or-license-https', async () => {
+    for (const field of ['url', 'licenseURL']) {
+      const f = fixture(), manifest = clone(f.manifest); manifest.sources[0][field] = 'http://localhost/source';
+      const bytes = encode(manifest), baseURL = 'http://localhost:4189/packs/1/'; f.requests.set(baseURL + 'manifest.json', bytes);
+      const loader = new PackLoader({ ...f.services, allowLoopbackTestOrigin: true });
+      await assert.rejects(() => loader.manifest({ ...f.pointer, baseURL, manifestSHA256: sha(bytes) }), error => error.code === 'DATA_CORRUPT');
+      assert.deepEqual(f.calls, [baseURL + 'manifest.json']);
+    }
+  });
 }

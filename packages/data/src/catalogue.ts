@@ -168,7 +168,7 @@ export class CatalogueRegistry {
           || pointer.id !== aliases[known].id || pointer.manifestPath !== 'manifest.json' || !/^[a-f0-9]{64}$/.test(pointer.manifestSHA256)) fail('VALIDATION_FAILED', 'Unapproved native catalogue pointer');
       pointers.set(known, pointer);
     }
-    registries.set(this, { pointers, services: Object.freeze({ ...services }), validators: Object.freeze({ ...validators, elements: Object.freeze([...validators.elements]) }) }); Object.freeze(this);
+    registries.set(this, { pointers, services: Object.freeze({ ...services, allowLoopbackTestOrigin: options.allowLoopbackTestOrigin === true }), validators: Object.freeze({ ...validators, elements: Object.freeze([...validators.elements]) }) }); Object.freeze(this);
   }
   open(alias: CatalogueAlias, options: { budget?: CatalogueBudget; signal?: AbortSignal } = {}): Promise<NativeCatalogue> { return NativeCatalogue.open(this, alias, options); }
 }
