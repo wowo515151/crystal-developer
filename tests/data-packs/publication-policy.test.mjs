@@ -52,11 +52,12 @@ test('hand equipment totals use supported elapsed-time tariffs', () => {
   for (const values of syntheticStudyInputs) assert.equal(BigInt(values.equipmentCADPerSecond) * 10n, BigInt(values.processCAD));
 });
 test('recipe links require exact explicit stoichiometry and retain no phase authority', () => {
-  const target = { formula: 'not an authority', oxygenDeficiency: false, amountVariables: [], elementVariables: [], additives: [],
+  const target = { formula: 'not an authority', oxygenDeficiency: false, amountVariables: [], elementVariables: [], additives: { status: 'source-labels', values: [], omitted: 0 },
     providerPhaseLookup: { id: 'mp-123', match: 'unresolved' }, composition: [{ unknownElementKeys: 0, amount: { status: 'exact-nominal', value: '1' },
       elements: [{ element: 'Al', amount: { status: 'exact-nominal', value: '4' } }, { element: 'O', amount: { status: 'exact-nominal', value: '6' } }] }] };
   assert.equal(exactTargetMatches(target, { Al: 2, O: 3 }), true); assert.equal(exactTargetMatches(target, { Al: 1, O: 1 }), false);
-  for (const patch of [{ amountVariables: [{ name: 'x' }] }, { elementVariables: [{ name: 'M' }] }, { oxygenDeficiency: true }, { additives: ['unquantified'] }]) assert.equal(exactTargetMatches({ ...target, ...patch }, { Al: 2, O: 3 }), false);
+  for (const patch of [{ amountVariables: [{ name: 'x' }] }, { elementVariables: [{ name: 'M' }] }, { oxygenDeficiency: true },
+    { additives: { status: 'source-labels', values: ['unquantified'], omitted: 0 } }, { additives: { status: 'partial', values: [], omitted: 1 } }]) assert.equal(exactTargetMatches({ ...target, ...patch }, { Al: 2, O: 3 }), false);
   assert.equal(target.providerPhaseLookup.match, 'unresolved');
 });
 test('shard splitting respects exact bytes and independent record count bound', () => {

@@ -11,7 +11,8 @@ const rational = value => {
 export function exactTargetMatches(target, expected) {
   if (!target || !Array.isArray(target.composition) || target.composition.length !== 1 || target.oxygenDeficiency !== false
       || !Array.isArray(target.amountVariables) || target.amountVariables.length || !Array.isArray(target.elementVariables) || target.elementVariables.length
-      || !Array.isArray(target.additives) || target.additives.length) return false;
+      || !target.additives || target.additives.status !== 'source-labels' || !Array.isArray(target.additives.values)
+      || target.additives.values.length || target.additives.omitted !== 0) return false;
   const part = target.composition[0];
   if (part.unknownElementKeys !== 0 || part.amount?.status !== 'exact-nominal' || !rational(part.amount.value) || !Array.isArray(part.elements)) return false;
   const entries = part.elements.map(entry => ({ element: entry.element, amount: entry.amount?.status === 'exact-nominal' ? rational(entry.amount.value) : null }));
