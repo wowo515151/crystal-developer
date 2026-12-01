@@ -1,0 +1,133 @@
+{
+  "schema": 1,
+  "id": "jarvis-v11-source-static-gap-pchem-first-fit",
+  "version": "1.0.0",
+  "procedureId": "jarvis-v11-oxide-composition-mean-optb88-static-gap-pchem-rbf-first-fit-v1",
+  "profile": "chemistry-held-out-static-gap-coarse-screen-preparation-v1",
+  "sourcePolicySHA256": "b8de06ef0ba10cfe198f39e063f994298d67363d728a25a9f86cb8764b29fea2",
+  "panelPolicySHA256": "e147e3e89d3db4f0b9681af6fb16097e0a9fe2f5974a64e2d3516185bc16e0a2",
+  "structuralCollectorPolicySHA256": "3449ca5449b46f549bbbdb286454d566387c6edff237b206227e68eadabe623c",
+  "target": {
+    "id": "source-reported-static-optb88-bandgap-scalar-composition-mean",
+    "field": "optb88vdw_bandgap",
+    "method": "OptB88vdW",
+    "methodId": "jarvis:optb88vdw",
+    "propertyId": "band_gap",
+    "unit": "eV",
+    "basis": "electron excitation",
+    "gapType": "unresolved-fundamental-direct-optical-classification",
+    "aggregation": "one-equal-weight-over-every-source-record-of-the-exact-reduced-composition; no-minimum-polymorph-or-stable-phase-selection",
+    "arithmetic": "exact-mean-of-source-numeric-integers-or-binary64-then-nearest-binary64",
+    "incomplete": "whole-composition-unknown-if-any-source-variant-missing-unknown-malformed-negative-nonfinite-or-incompatible; positive-mean-underflow-remains-unknown-never-zero",
+    "validZero": "preserved-as-valid-source-zero-never-imputed",
+    "sourceValueBounds": [
+      0,
+      null
+    ],
+    "predictionSupport": [
+      0,
+      20
+    ],
+    "sourceAbovePredictionSupport": "retain-valid-reference-and-count; never-filter-or-clip",
+    "experimental": false,
+    "temperatureK": null,
+    "pressurePa": null,
+    "directAllowedGap": false,
+    "temperatureTransferValidated": false,
+    "purpose": "coarse-static-gap-screening-and-ranking-only; not-fine-photovoltaic-absorber-qualification",
+    "fineAbsorberQualification": "unknown",
+    "primaryMethodReferences": [
+      "https://jarvis-materials-design.github.io/dbdocs/jarvisdft/",
+      "https://jarvis-materials-design.github.io/dbdocs/thedownloads/"
+    ],
+    "scope": "source-snapshot-composition-marginal-static-gap-mean; not-phase-resolved-direct-allowed-optical-temperature-adjusted-SLME-or-achieved-PV"
+  },
+  "population": {
+    "domainRecords": 1006,
+    "domainCompositions": 441,
+    "membershipSHA256": "3de85431bc5d8c8df480ac008cff6c669ad48baf614c303385c37ca424738226",
+    "compositions": {
+      "training": 197,
+      "selection": 97,
+      "calibration": 34,
+      "evaluation": 113
+    },
+    "chemistries": {
+      "training": 34,
+      "selection": 18,
+      "calibration": 6,
+      "evaluation": 16
+    },
+    "membership": "reuse-exact-Pchem-whole-composition-chemistry-tickets-no-reseed-repartition-domain-expansion-Pfamily-or-fallback",
+    "priorExposure": "formation-and-volume-labels-for-all441-compositions-exposed; same-public-source-geometry-and-panels-previously-inspected; gap-labels-not-yet-extracted-at-policy-freeze; new-target-evaluation-not-fresh-unseen-population",
+    "sourceRecords": 93902,
+    "structurallyRejectedMaterials": 0,
+    "outsideDomainMaterials": 92896
+  },
+  "features": {
+    "id": "atomic-number-stoichiometry-v1",
+    "profileSHA256": "5b37c74191d13227f4d77346dc6cf23710447000af9966738cdfe3df36d70bf7",
+    "dimensions": 13,
+    "sourceGeometryAsFeature": false,
+    "normalization": "training-complete-reference-rows-only"
+  },
+  "model": {
+    "format": "first-party-landmark-RBF-plus-ridge",
+    "landmarks": 16,
+    "widthGrid": [
+      0.5,
+      1.0,
+      2.0
+    ],
+    "lambdaGrid": [
+      0.01,
+      0.1,
+      1.0,
+      10.0
+    ],
+    "gridOrder": "width-outer-ridge-inner-fixed-order-ties-first",
+    "landmarkSelection": "train-only-target-blind-farthest-point-v1",
+    "targetTransform": "identity-no-log-no-rescaling",
+    "training": "one-weight-per-complete-composition; training-only-normalization-and-centres; no-refit-after-selection",
+    "outputBounds": [
+      0,
+      20
+    ],
+    "selection": "availability-qualified-full-reference-penalized-MAE-fixed-grid-order",
+    "predictionBounds": "zero-valid; negative-above20-nonfinite-or-out-of-training-support-abstain; never-clip"
+  },
+  "calibration": {
+    "nominalCoverage": 0.9,
+    "alphaNumerator": 1,
+    "alphaDenominator": 10,
+    "unit": "absolute-composition-mean-static-gap-residual-eV",
+    "rank": "ceil((usable+1)*0.9); finite-only-if-rank<=usable",
+    "chemistryDiagnostic": "maximum-residual-per-wholly-usable-chemistry",
+    "interpretation": "empirical-no-exchangeability-or-chemistry-shift-coverage-guarantee"
+  },
+  "criteria": {
+    "minimumAvailability": 0.8,
+    "maximumMAE": 1.0,
+    "minimumRelativeImprovement": 0.05,
+    "maximumIntervalHalfWidth": 2.5,
+    "minimumIntervalCoverage": 0.8,
+    "rankingMargin": 2.0,
+    "minimumRankingPairs": 20,
+    "minimumRankingAccuracy": 0.8,
+    "unavailablePenalty": 5.0
+  },
+  "criteriaMeaning": "broad-engineering-coarse-static-gap-screen-criteria-preregistered-before-gap-label-extraction; not-experimental-uncertainty-or-fine-absorber-qualification; scored-MAE-separate-from-full-reference-penalized-baseline-improvement",
+  "ranking": "all-potential-unordered-evaluation-pairs-reference-margin>=2eV-before-prediction-availability; ties-or-abstentions-not-correct",
+  "bounds": {
+    "records": 100000,
+    "compositions": 2000,
+    "rankingPairs": 2000000,
+    "metadataBytes": 1048576,
+    "proposalBytes": 131072,
+    "rationalBits": 16384,
+    "fitCandidates": 12,
+    "sourceReferencePolicy": "all-finite-nonnegative-reviewed-source-values-retained; prediction-support-not-source-eligibility"
+  },
+  "scope": "preparation-for-one-hosted-data-only-static-gap-proposal; no-local-source-acquisition-real-fit-native-model-manifest-receipt-weights-adoption-publicAPI-or-fine-PV-qualification; previous-formation-and-volume-failures-retained-never-retried-retuned-or-renamed; no-reseed-Pfamily-fallback-or-performance-driven-retry",
+  "normalizerMappingSHA256": "fa5eab052800183b66041f171017efc6b269829de6b45ee8fdd574d027f3127b"
+}
