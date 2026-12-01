@@ -37,7 +37,12 @@
         "stageImport",
         "writeImportChunk",
         "importResearchPackage",
-        "finalizeCampaign"
+        "finalizeCampaign",
+        "registerHypothesis",
+        "importScientificRecord",
+        "listImportedEvidence",
+        "compareExperiment",
+        "exportResult"
       ]
     },
     "arguments": {

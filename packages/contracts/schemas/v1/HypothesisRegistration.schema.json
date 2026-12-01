@@ -1,0 +1,52 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:HypothesisRegistration",
+  "title": "HypothesisRegistration",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9:_.@/-]{0,159}$"
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "runId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9:_.@/-]{0,159}$"
+    },
+    "routeArtifactId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9:_.@/-]{0,159}$"
+    },
+    "scenarioRefId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9:_.@/-]{0,159}$"
+    },
+    "evaluationArtifactId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9:_.@/-]{0,159}$"
+    }
+  },
+  "required": [
+    "id",
+    "version",
+    "runId",
+    "routeArtifactId",
+    "scenarioRefId"
+  ],
+  "additionalProperties": false,
+  "description": "Select an original saved run and native-authorized route/evaluation artifacts. Submitted identifiers grant no artifact or scientific authority."
+}

@@ -1,0 +1,32 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:CsvColumn",
+  "title": "CsvColumn",
+  "type": "object",
+  "properties": {
+    "field": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "label": {
+      "type": "string",
+      "maxLength": 512
+    },
+    "kind": {
+      "enum": [
+        "text",
+        "number",
+        "decimal",
+        "json"
+      ]
+    }
+  },
+  "required": [
+    "field",
+    "label",
+    "kind"
+  ],
+  "additionalProperties": false,
+  "description": "Explicit CSV presentation column type. Exact decimal strings remain authoritative; formula-like text is escaped only in presentation."
+}

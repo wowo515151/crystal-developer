@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:ExportResultRequest",
+  "title": "ExportResultRequest",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "enum": [
+        "artifact",
+        "run"
+      ]
+    },
+    "runId": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "artifactId": {
+      "$ref": "urn:crystal:v1:Identifier"
+    },
+    "format": {
+      "enum": [
+        "json",
+        "csv"
+      ]
+    },
+    "columns": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {
+        "$ref": "urn:crystal:v1:CsvColumn"
+      }
+    }
+  },
+  "required": [
+    "kind",
+    "runId",
+    "format"
+  ],
+  "additionalProperties": false,
+  "description": "Stage complete bounded retained result data. CSV requires a table artifact; run exports are JSON. Native validation rejects irrelevant fields or combinations; no truncation."
+}

@@ -1,0 +1,24 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:ImportScientificRecordRequest",
+  "title": "ImportScientificRecordRequest",
+  "type": "object",
+  "properties": {
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 524288
+    },
+    "expectedProjectRevision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "text",
+    "expectedProjectRevision"
+  ],
+  "additionalProperties": false,
+  "description": "Import canonical scientific JSON as quarantined user evidence. Native UTF-8 limit is 512 KiB; no code execution, promotion or prediction overwrite."
+}
