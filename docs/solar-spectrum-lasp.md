@@ -74,7 +74,7 @@ not permission to discard tails, silently thin data, renormalize to 1000 W/m2 or
 declare a missing tail zero. A future compact projection needs explicit units,
 bin semantics, full-reference incident-power accounting and convergence evidence.
 
-Thirty-six first-party tests cover classic header metadata without variable reads, CDF-2,
+Thirty-nine first-party tests cover classic header metadata without variable reads, CDF-2,
 record layouts, legal-notice hashing/withholding, malformed/bounded metadata,
 TLS/proxy/redirect and HTTP profiles, and the workflow/report boundary. Run only
 the synthetic tests locally with Python isolated mode; actual source bytes,
@@ -84,6 +84,11 @@ Transport failures retain `httpResponse` before MIME rejection: status, header
 count, a closed lowercase MIME token of at most 128 characters when representable,
 and header length/hash and parameter-presence metadata. Header parameters, malformed
 header text and response bodies are never emitted. Missing or unsupported header
-shapes stay explicit. This diagnostic does not widen the three accepted MIME types.
+shapes stay explicit. Run46674357043 observed HTTP200 and exact `text/plain` at
+the sole reviewed publisher endpoint. That exact header now additionally requires
+the first four response bytes to be CDF-1 or CDF-2 magic before the remaining
+bounded file is read. Other URLs, HTML/prose/code, header parameters and unsupported
+formats cannot use this exception. TLS, redirects, size limits and full header
+validation remain unchanged; a MIME label alone grants no data or execution trust.
 `datasetVersion` is the publisher's numeric version 2; `assetVersion` separately
 records the filename's `c2022-11-30` version.

@@ -137,12 +137,24 @@ def fetch(url, observations, http_observation=None):
             fail('HTTP_IDENTITY_OR_STATUS')
         if response.headers.get('Content-Encoding', 'identity').lower() != 'identity':
             fail('HTTP_ENCODING')
-        if response.headers.get_content_type() not in ('application/octet-stream', 'application/x-netcdf', 'application/netcdf'):
+        media = response.headers.get_content_type()
+        # Exact publisher endpoint was observed serving NetCDF as text/plain.
+        # Permit that one observed header only after a bounded binary magic check;
+        # prose, code, HTML, unknown formats and other URLs remain rejected.
+        plain_cdf = response.headers.get_all('Content-Type', []) == ['text/plain']
+        if media not in ('application/octet-stream', 'application/x-netcdf', 'application/netcdf') and not plain_cdf:
             fail('HTTP_CONTENT_TYPE')
         declared = response.headers.get('Content-Length')
         if declared is not None and (not re.fullmatch('[0-9]{1,10}', declared) or not 1 <= int(declared) <= BOUNDS['fileBytes']):
             fail('HTTP_DECLARED_SIZE')
         parts, size = [], 0
+        if plain_cdf:
+            prefix = response.read(4)
+            if prefix not in (b'CDF\x01', b'CDF\x02'):
+                fail('PLAINTEXT_CLASSIC_CDF_MAGIC_REQUIRED')
+            parts, size = [prefix], len(prefix)
+            if http_observation is not None:
+                http_observation['payloadFormatGate'] = 'exact-publisher-text/plain-with-classic-CDF-1-or-2-magic'
         while True:
             part = response.read(min(65536, BOUNDS['fileBytes'] + 1 - size))
             if not part:

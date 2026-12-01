@@ -302,16 +302,16 @@ class Tests(unittest.TestCase):
         self.rejected('URL_UNREVIEWED', lambda: M.fetch('https://outside.invalid/a.nc', []))
 
     def test_unaccepted_MIME_is_observed_before_rejection_without_parameters_or_body(self):
-        response = Response(b'PRIVATE BODY', media='Text/Plain; note=PRIVATE_PARAMETER')
+        response = Response(b'PRIVATE BODY', media='Text/Html; note=PRIVATE_PARAMETER')
         http, redirects = {}, []
         with patch.object(M, 'opener') as factory:
             factory.return_value.open.return_value = response
             self.rejected('HTTP_CONTENT_TYPE', lambda: M.fetch(M.URL, redirects, http))
         self.assertEqual(response.reads, 0); self.assertEqual(redirects, [])
         self.assertEqual(http['status'], 200)
-        self.assertEqual(http['contentType']['mimeToken'], 'text/plain')
+        self.assertEqual(http['contentType']['mimeToken'], 'text/html')
         self.assertTrue(http['contentType']['parametersPresent'])
-        self.assertEqual(http['contentType']['headerSHA256'], M.sha(b'Text/Plain; note=PRIVATE_PARAMETER'))
+        self.assertEqual(http['contentType']['headerSHA256'], M.sha(b'Text/Html; note=PRIVATE_PARAMETER'))
         self.assertNotIn('PRIVATE', json.dumps(http))
 
     def test_MIME_shape_diagnostics_do_not_emit_malformed_or_oversized_header_text(self):
@@ -338,6 +338,38 @@ class Tests(unittest.TestCase):
         self.assertEqual(result['contentType']['headerCount'], 2)
         self.assertEqual(result['contentType']['mimeToken'], 'text/plain')
         self.assertNotIn('PRIVATE', json.dumps(result))
+
+    def test_observed_exact_plain_MIME_requires_classic_binary_magic(self):
+        for version in (1, 2):
+            raw, _, _ = fixture(version=version)
+            response, observed = Response(raw, media='text/plain'), {}
+            with patch.object(M, 'opener') as factory:
+                factory.return_value.open.return_value = response
+                self.assertEqual(M.fetch(M.URL, [], observed), raw)
+            self.assertEqual(observed['payloadFormatGate'], 'exact-publisher-text/plain-with-classic-CDF-1-or-2-magic')
+            self.assertFalse(M.inspect_header(raw)['numericPayloadDecoded'])
+
+    def test_plain_MIME_rejects_source_prose_HTML_and_unsupported_magic_after_four_bytes(self):
+        for raw in (b'import os;PRIVATE', b'<html>PRIVATE', b'CDF\x05PRIVATE', b'\x89HDFPRIVATE', b'CDF', b''):
+            response, observed = Response(raw, media='text/plain'), {}
+            # Empty transport fails its declared-size bound before any read.
+            code = 'HTTP_DECLARED_SIZE' if not raw else 'PLAINTEXT_CLASSIC_CDF_MAGIC_REQUIRED'
+            with patch.object(M, 'opener') as factory:
+                factory.return_value.open.return_value = response
+                self.rejected(code, lambda: M.fetch(M.URL, [], observed))
+            self.assertLessEqual(response.stream.tell(), 4)
+            self.assertNotIn('PRIVATE', json.dumps(observed))
+            self.assertNotIn('payloadFormatGate', observed)
+
+    def test_plain_MIME_exception_cannot_expand_headers_origin_or_byte_bounds(self):
+        raw, _, _ = fixture()
+        for kwargs in ({'media': 'text/plain; charset=utf-8'}, {'media': 'text/plain', 'final': 'https://outside.invalid/a.nc'},
+                       {'media': 'text/plain', 'declared': str(M.BOUNDS['fileBytes'] + 1)}):
+            response = Response(raw, **kwargs)
+            with patch.object(M, 'opener') as factory:
+                factory.return_value.open.return_value = response
+                with self.assertRaises(M.SourceError): M.fetch(M.URL, [])
+            self.assertEqual(response.reads, 0)
 
     def test_redirect_is_metadata_only_no_follow_no_query_leak(self):
         response = Response(b'', status=302, location='https://outside.invalid/asset.nc?secret=PRIVATE')
