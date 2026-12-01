@@ -1,0 +1,266 @@
+{
+  "schema": 1,
+  "state": "verified-aggregate-inspection-only",
+  "receipt": {
+    "runId": 46629958661,
+    "sourceCommit": "8871aefc999814225438dcd117786f24e917ea22",
+    "workflow": "model-target-inspection.yml",
+    "conclusion": "success",
+    "artifactId": 15478837356,
+    "archiveSHA256": "bc5bdb444c0909417b9ea7417c50ba7a4f2538b721722e925cb3832436d35457",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": null,
+        "checks": null
+      }
+    }
+  },
+  "sourceHashes": {
+    "model-pipeline/inspect-targets.py": "f9bdbe1d13cf98e6030e2e5d8a8f900c746eb0a23263f7aeab24d41c6619d2ea",
+    ".github/workflows/model-target-inspection.yml": "47358e01dd29fa260512f3ae2c153e2440a76fc5ea457c7b2c22aa8d58de4b5d",
+    "docs/model-data-review.md": "f05bb93ae6af8c5cb524fdac884b58abc0371da167e7de401c046bb941a6218a",
+    "data-pipeline/pipeline.py": "d6771b3e533ed440866d01b61cabf7ae0f6d92760996258df2fd8c4a46cee254",
+    "data-pipeline/normalization.py": "802e912750fa65383406f3b58d97c3aeb3e6c56e8da5faa56b0e59e5c0512491",
+    "data-pipeline/reviewed-pins.json": "6f32fc519835e088958634c3fe57288ee5a65a4441fa0d63eb19d66df90a261d"
+  },
+  "acquisition": {
+    "bytes": 48447610,
+    "sha256": "f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5",
+    "publisherMD5": "c3179161ef0d029cf1fa70da463aac6e",
+    "sha256State": "matches-reviewed-pin",
+    "note": "Publisher MD5 is a corruption check; first observed SHA256 requires separate review before normalization."
+  },
+  "retrievedAt": "2026-12-01T10:46:51.639441+00:00",
+  "inspection": {
+    "records": 93902,
+    "fields": {
+      "formation_energy_peratom": {
+        "shapes": {
+          "finite-number": 93902
+        },
+        "finite": 93902,
+        "negative": 77779,
+        "zero": 140,
+        "positive": 15983,
+        "minimum": -4.42304,
+        "maximum": 5.35967
+      },
+      "optb88vdw_bandgap": {
+        "shapes": {
+          "finite-number": 93902
+        },
+        "finite": 93902,
+        "negative": 0,
+        "zero": 67062,
+        "positive": 26840,
+        "minimum": 0.0,
+        "maximum": 18.179
+      },
+      "mbj_bandgap": {
+        "shapes": {
+          "finite-number": 21559,
+          "string": 72343
+        },
+        "finite": 21559,
+        "negative": 0,
+        "zero": 12234,
+        "positive": 9325,
+        "minimum": 0.0,
+        "maximum": 32.563
+      },
+      "slme": {
+        "shapes": {
+          "finite-number": 10022,
+          "string": 83880
+        },
+        "finite": 10022,
+        "negative": 0,
+        "zero": 2782,
+        "positive": 7240,
+        "minimum": 0.0,
+        "maximum": 33.99
+      },
+      "density": {
+        "shapes": {
+          "finite-number": 93902
+        },
+        "finite": 93902,
+        "negative": 0,
+        "zero": 1,
+        "positive": 93901,
+        "minimum": 0.0,
+        "maximum": 24.266
+      },
+      "bulk_modulus_kv": {
+        "shapes": {
+          "finite-number": 32433,
+          "string": 61469
+        },
+        "finite": 32433,
+        "negative": 290,
+        "zero": 246,
+        "positive": 31897,
+        "minimum": -24.59,
+        "maximum": 470.81
+      },
+      "shear_modulus_gv": {
+        "shapes": {
+          "finite-number": 32433,
+          "string": 61469
+        },
+        "finite": 32433,
+        "negative": 2423,
+        "zero": 244,
+        "positive": 29766,
+        "minimum": -25.0,
+        "maximum": 529.3
+      },
+      "n-Seebeck": {
+        "shapes": {
+          "finite-number": 23218,
+          "string": 70684
+        },
+        "finite": 23218,
+        "negative": 16505,
+        "zero": 4,
+        "positive": 6709,
+        "minimum": -1439.5366666666666,
+        "maximum": 1196.31
+      },
+      "p-Seebeck": {
+        "shapes": {
+          "finite-number": 23218,
+          "string": 70684
+        },
+        "finite": 23218,
+        "negative": 6594,
+        "zero": 2,
+        "positive": 16622,
+        "minimum": -3408.5066666666667,
+        "maximum": 639.5
+      },
+      "n-powerfact": {
+        "shapes": {
+          "finite-number": 23218,
+          "string": 70684
+        },
+        "finite": 23218,
+        "negative": 0,
+        "zero": 11,
+        "positive": 23207,
+        "minimum": 0.0,
+        "maximum": 6940.45
+      },
+      "p-powerfact": {
+        "shapes": {
+          "finite-number": 23218,
+          "string": 70684
+        },
+        "finite": 23218,
+        "negative": 0,
+        "zero": 10,
+        "positive": 23208,
+        "minimum": 0.0,
+        "maximum": 6984.326666666667
+      },
+      "ncond": {
+        "shapes": {
+          "finite-number": 23218,
+          "string": 70684
+        },
+        "finite": 23218,
+        "negative": 0,
+        "zero": 2,
+        "positive": 23216,
+        "minimum": 0.0,
+        "maximum": 130345265.33333333
+      },
+      "pcond": {
+        "shapes": {
+          "finite-number": 23218,
+          "string": 70684
+        },
+        "finite": 23218,
+        "negative": 0,
+        "zero": 2,
+        "positive": 23216,
+        "minimum": 0.0,
+        "maximum": 132846268.66333334
+      },
+      "nkappa": {
+        "shapes": {
+          "finite-number": 23218,
+          "string": 70684
+        },
+        "finite": 23218,
+        "negative": 0,
+        "zero": 0,
+        "positive": 23218,
+        "minimum": 361.9733333333333,
+        "maximum": 1.845860466666667e+17
+      },
+      "pkappa": {
+        "shapes": {
+          "finite-number": 23218,
+          "string": 70684
+        },
+        "finite": 23218,
+        "negative": 0,
+        "zero": 1,
+        "positive": 23217,
+        "minimum": 0.0,
+        "maximum": 1.7824811666666672e+17
+      },
+      "ehull": {
+        "shapes": {
+          "finite-number": 93902
+        },
+        "finite": 93902,
+        "negative": 0,
+        "zero": 6325,
+        "positive": 87577,
+        "minimum": 0,
+        "maximum": 9.2516
+      }
+    },
+    "jointFiniteRawFields": {
+      "ceramic_raw_scalars": 32433,
+      "n_transport_electronic_only": 23218,
+      "p_transport_electronic_only": 23218,
+      "pv_raw_scalars": 9377
+    },
+    "chemicalSystemGroups": 32707,
+    "largestChemicalSystemGroups": [
+      407,
+      251,
+      222,
+      206,
+      170,
+      147,
+      143,
+      130,
+      127,
+      115
+    ],
+    "sourceSpaceGroupLabels": 0,
+    "largestSourceSpaceGroupGroups": [],
+    "caution": "Raw joint finite fields do not prove compatible context, units, target definitions or complete physical dependencies. Source space-group labels are not native prototype classifications."
+  },
+  "temporarySourceRemoved": true,
+  "limitations": [
+    "Aggregate inspection only; no training, model admission, active data pack, property normalization or R2 acceptance.",
+    "No raw records, source code, model coefficients or executable artifacts are returned.",
+    "Electronic thermal conductivity is never total thermal conductivity; no lattice term is invented.",
+    "Raw scalar labels cannot establish experimental conditions, fixed SLME assumptions, elastic averaging or a compatible training target.",
+    "No source-reported formula/space-group label is a trusted classification of a new hypothetical structure."
+  ],
+  "review": [
+    "No model was trained or admitted and no property mapping was activated.",
+    "Negative elastic values and zero density remain adverse source observations; none were repaired.",
+    "Zero integer space-group labels reflects the strict integer-only inspector. Prior exact-source shape evidence reports strings for this field in all 93902 rows; no absence of symmetry or native prototype classification is inferred."
+  ]
+}

@@ -5,7 +5,7 @@ import { assertHostedEnvironment } from './acquisition.mjs';
 import { assertNoRootExtensions } from './bootstrap-policy.mjs';
 import { assertReleaseBinding } from './release-binding.mjs';
 import { publicationFetch } from './publication-fetch.mjs';
-import { pagesURL, sha256, safePath, publicPath, canonical, normalizeScientificRows, normalizeScientificPayload,
+import { pagesURL, sha256, safePath, publicPath, canonical, differenceMetadata, normalizeScientificRows, normalizeScientificPayload,
   verifyModuleInventory, loadedModuleProof, requireNativeR1, safeFailure, verifyPublicationReceipt } from './r1-deployed-proof.mjs';
 
 const MiB = 1024 * 1024;
@@ -38,6 +38,11 @@ function save() {
 function pass(name, metadata = {}) {
   assert.match(name, /^[a-z0-9-]{1,100}$/);
   report.checks.push({ name, state: 'passed', ...metadata }); save();
+}
+function sameData(left, right, comparison) {
+  const difference = differenceMetadata(left, right);
+  if (difference) { report.comparisonDifference = { comparison, ...difference }; save(); }
+  assert.equal(difference, undefined);
 }
 const cache = new Map();
 let inventory;
@@ -212,12 +217,15 @@ async function execute(send, source, inputs, mode, key) {
   return { run, rows, summary, descriptors, backingData, input: selectedInput, source: selectedSource };
 }
 
-async function exported(send, runId) {
+async function exported(send, runId, label) {
+  checkpoint('project-export-' + label);
   const artifact = await send('exportProject');
   const envelope = await readArtifact(send, artifact);
+  checkpoint('project-envelope-' + label);
   assert.equal(envelope.format, 'crystal-project-text'); assert.equal(envelope.version, 1); assert.equal(envelope.encoding, 'utf-8');
   assert.equal(sha256(envelope.text), envelope.sha256); assert.equal(Buffer.byteLength(envelope.text), envelope.bytes);
   const project = JSON.parse(envelope.text), saved = project.runs.find(item => item.runId === runId); assert.ok(saved);
+  checkpoint('project-saved-hashes-' + label);
   assert.equal(saved.manifest.sourceHash, saved.source.hash); assert.equal(saved.manifest.inputHash, saved.input.hash);
   assert.equal(sha256(saved.source.source), saved.source.hash); assert.equal(sha256(JSON.stringify(saved.input.inputs)), saved.input.hash);
   assert.equal(sha256(saved.emittedJavaScript), saved.manifest.emittedHash);
@@ -458,23 +466,36 @@ try {
     pass('headless-durable-view-data-not-requested');
 
     checkpoint('saved-manifest');
-    const visualExport = await exported(visualSend, a.run.runId), headlessExport = await exported(headlessSend, b.run.runId);
-    for (const [result, saved] of [[a, visualExport.saved], [b, headlessExport.saved]]) {
+    const visualExport = await exported(visualSend, a.run.runId, 'visual'), headlessExport = await exported(headlessSend, b.run.runId, 'headless');
+    for (const [label, result, saved] of [['visual', a, visualExport.saved], ['headless', b, headlessExport.saved]]) {
+      checkpoint('manifest-bindings-' + label);
       assert.equal(saved.source.hash, result.source.hash); assert.equal(saved.input.hash, result.input.hash);
       assert.equal(saved.manifest.releaseId, release.releaseId); assert.equal(saved.manifest.versions.sdk, manifest.identity.sdkVersion);
       assert.equal(saved.manifest.versions.compiler, toolchain.typescript); assert.equal(saved.manifest.versions.runtime, manifest.identity.runtimeVersion);
-      assert.deepEqual(saved.manifest.packs, packs); assert.ok(saved.manifest.scenarios.length > 0);
+      checkpoint('manifest-packs-' + label);
+      sameData(saved.manifest.packs, packs, 'published-pack-bindings-' + label);
+      assert.ok(saved.manifest.scenarios.length > 0);
+      checkpoint('manifest-scenarios-' + label);
       for (const scenario of saved.manifest.scenarios) {
         let value = saved.input.inputs; for (const key of scenario.inputPath) value = value[key];
         assert.equal(sha256(JSON.stringify(value)), scenario.inputHash); assert.match(scenario.normalizedHash, /^[a-f0-9]{64}$/);
       }
+      checkpoint('manifest-coverage-' + label);
       assert.ok(saved.manifest.coverage.catalogues.length > 0);
       for (const catalogue of saved.manifest.coverage.catalogues) assert.ok(packs.some(pack => pack.manifestSHA256 === catalogue.manifestSHA256));
     }
+    checkpoint('manifest-scientific-comparison');
     const manifestA = manifestScience(visualExport.saved), manifestB = manifestScience(headlessExport.saved);
-    assert.equal(canonical(manifestA), canonical(manifestB));
-    const viewScience = canonical(scientificViews(a, visualExport.saved));
-    assert.equal(canonical(scientificViews(b, headlessExport.saved)), viewScience);
+    sameData(manifestA, manifestB, 'manifest-science');
+    const viewsA = scientificViews(a, visualExport.saved), viewsB = scientificViews(b, headlessExport.saved);
+    assert.equal(viewsA.length, viewsB.length);
+    for (let index = 0; index < viewsA.length; index++) {
+      const kind = viewsA[index].kind;
+      assert.ok(['table', 'scatter', 'line', 'routes', 'costs', 'crystal'].includes(kind));
+      checkpoint('view-scientific-' + kind);
+      sameData(viewsA[index], viewsB[index], 'view-science-' + kind);
+    }
+    const viewScience = canonical(viewsA);
     report.equivalence.viewScientificDataSHA256 = sha256(viewScience);
     report.manifestBinding = { scientificManifestSHA256: sha256(canonical(manifestA)), emittedHash: visualExport.saved.manifest.emittedHash,
       packs, scenarios: visualExport.saved.manifest.scenarios.map(item => ({ inputHash: item.inputHash, normalizedHash: item.normalizedHash })) };

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { pagesURL, sha256, safePath, publicPath, canonical, normalizeScientificRows, normalizeScientificPayload,
+import { pagesURL, sha256, safePath, publicPath, canonical, differenceMetadata, normalizeScientificRows, normalizeScientificPayload,
   verifyModuleInventory, loadedModuleProof, requireNativeR1, safeFailure, verifyPublicationReceipt } from './r1-deployed-proof.mjs';
 
 const digest = 'a'.repeat(64);
@@ -86,6 +86,18 @@ test('safe failure never includes exception messages, operands, code bodies or s
   assert.deepEqual(safeFailure(error, 'scientific-comparison'), { phase: 'scientific-comparison', code: 'ERR_ASSERTION' });
   assert.equal(JSON.stringify(safeFailure(error, 'bad source text!')).includes('SECRET'), false);
   assert.deepEqual(safeFailure({ code: 'unsafe code body' }, 'read'), { phase: 'read', code: 'UNCLASSIFIED' });
+});
+
+test('comparison diagnostics expose only a bounded field allowlist and hashes of the path/values', () => {
+  const a = { route: { inputHash: 'a'.repeat(64) } }, b = { route: { inputHash: 'b'.repeat(64) } };
+  const result = differenceMetadata(a, b);
+  assert.equal(result.field, 'inputHash'); assert.equal(result.depth, 2);
+  assert.equal(result.pathSHA256, sha256(JSON.stringify(['route', 'inputHash'])));
+  assert.equal(result.leftSHA256, sha256(JSON.stringify(a.route.inputHash)));
+  assert.equal(differenceMetadata(a, structuredClone(a)), undefined);
+  const withheld = differenceMetadata({ SECRET_KEY_BODY: 'SECRET_VALUE_BODY' }, { SECRET_KEY_BODY: 'different' });
+  assert.equal(withheld.field, 'withheld'); assert.equal(JSON.stringify(withheld).includes('SECRET'), false);
+  assert.equal(differenceMetadata({}, { extra: 1 }).leftType, 'undefined');
 });
 
 test('retry receipt binds verifier identity, original build attempt, artifact and enabled profile', () => {

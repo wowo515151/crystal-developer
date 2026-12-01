@@ -32,6 +32,30 @@ export function canonical(value) {
   return JSON.stringify(value);
 }
 
+/** Locate a mismatch without returning a value, arbitrary key or exception body. */
+export function differenceMetadata(left, right) {
+  const safeFields = new Set(['sourceHash', 'inputHash', 'emittedHash', 'releaseId', 'sdk', 'compiler', 'runtime',
+    'version', 'hash', 'manifestSHA256', 'count', 'runId', 'scenarioHash', 'catalogHash', 'renderStatus', 'id']);
+  let visited = 0;
+  const find = (a, b, path) => {
+    assert.ok(++visited <= 100000 && path.length <= 64);
+    if (a === b) return undefined;
+    const type = value => value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value;
+    if (type(a) === type(b) && a !== null && typeof a === 'object') {
+      for (const key of [...new Set([...Object.keys(a), ...Object.keys(b)])].sort()) {
+        const found = find(a[key], b[key], [...path, key]);
+        if (found) return found;
+      }
+      return undefined;
+    }
+    const digest = value => sha256(value === undefined ? 'undefined' : canonical(value));
+    return { pathSHA256: sha256(JSON.stringify(path)), depth: path.length,
+      field: safeFields.has(path.at(-1)) ? path.at(-1) : 'withheld',
+      leftType: type(a), rightType: type(b), leftSHA256: digest(a), rightSHA256: digest(b) };
+  };
+  return find(left, right, []);
+}
+
 /** Only fresh native evaluation/route/cost identities change between independent runs. */
 export function normalizeScientificRows(rows) {
   return normalizeScientificPayload(rows, rows).sort((a, b) => a.specimenId.localeCompare(b.specimenId));
