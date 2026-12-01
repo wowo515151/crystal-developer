@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { cpus, totalmem } from 'node:os';
 import { assertHostedEnvironment } from './acquisition.mjs';
 import { assertNoRootExtensions } from './bootstrap-policy.mjs';
 import { assertReleaseBinding } from './release-binding.mjs';
 import { publicationFetch } from './publication-fetch.mjs';
-import { R1FirstUse, assertR1FirstUseBudget } from './r1-first-use.mjs';
+import { R1FirstUse, assertR1FirstUseBudget, R1RenderedUse, assertR1RenderedUseBudget, r1GraphicsPolicy, withR1Deadline } from './r1-first-use.mjs';
 import { pagesURL, sha256, safePath, publicPath, canonical, differenceMetadata, verifyReferenceRouteInput, normalizeScientificRows, normalizeScientificPayload,
   verifyModuleInventory, loadedModuleProof, requireNativeR1, safeFailure, verifyPublicationReceipt } from './r1-deployed-proof.mjs';
 
@@ -19,16 +20,18 @@ const report = {
   checks: [], fetchedFiles: [], httpRetries: [], pageErrors: [], consoleErrors: [],
   externalRequests: [], requestFailures: [], cleanupFailures: [],
   limitations: [
-    'Read-only publication verification in hosted Chromium against the exact HTTPS Pages origin; no build, flag change, deploy or certificate bypass.',
+    'Read-only publication verification in the selected hosted Playwright engine against the exact HTTPS Pages origin; no build, flag change, deploy or certificate bypass.',
     'Complements the preceding R0 compatibility/full-inventory gate. This gate fetches relevant documentation, pack manifests and actual loaded resources.',
     'Unchanged published synthetic reference; financial decimal strings are exact and physical hand examples use a declared 1e-12 tolerance.',
     'Independent runs normalize only issued evaluation/route/cost IDs and exact lineage references. Manifest comparison additionally normalizes issued catalogue/scenario/collection/run handles.',
     'Presentation descriptors differ by renderStatus; the scientific comparison retains all row conditions, units, evidence, source hashes and financial proof bindings.',
     'One quarantined structure import exercises inert user evidence; it does not promote the record or establish measured science.',
+    'Responsive checks resize the same desktop browser page; no touch, physical-device, Safari/iOS, Android or reference-hardware observation is claimed.',
     'No source, emitted JavaScript, source map, artifact/project/result body, exception message or stack is written to the evidence report.',
   ],
 };
-let phase = 'guards', browser, context;
+let phase = 'guards', browser, context, browserEngine, networkProfile;
+const networkControllers = [];
 const checkpoint = name => { phase = name; report.phase = name; save(); };
 function save() {
   const text = JSON.stringify(report, null, 2) + '\n';
@@ -80,9 +83,11 @@ async function json(relative, options) {
 function trackPage(page, label) {
   const scripts = new Set(), workers = new Set(), resources = new Set(), pending = [], closings = [];
   const firstUse = new R1FirstUse({ mode: label === 'visual' ? 'visual-plain' : 'headless',
-    inventory, binding: report.productionBinding });
+    inventory, binding: report.productionBinding, browser: browserEngine });
   const firstUsePending = [];
   let measuringFirstUse = true, navigationStart;
+  let viewer; const viewerPending = [];
+  const initialCodeBodies = new Map(); let viewerJournalActive = true;
   let closing = false;
   page.on('pageerror', error => { observation(report.pageErrors, { page: label, ...safeFailure(error, phase) }); });
   page.on('console', message => {
@@ -102,23 +107,39 @@ function trackPage(page, label) {
   page.on('response', response => {
     if (pending.length >= 5000) { observation(report.pageErrors, { page: label, phase, code: 'RESPONSE_LIMIT' }); return; }
     const measure = measuringFirstUse;
+    const measuredViewer = viewer;
     const observed = (async () => {
       const relative = publicPath(response.url()); resources.add(relative);
       assert.ok(response.status() === 200 || response.status() === 304);
-      if (relative.endsWith('.js') || measure) {
+      const code = /\.(?:[cm]?js|wasm|css)$/.test(relative);
+      if (code || measure || measuredViewer) {
         const body = await response.body(); assert.ok(body.length <= 100 * MiB);
         const entry = inventory.files.find(item => item.path === relative);
         assert.ok(entry); assert.equal(body.length, entry.bytes); assert.equal(sha256(body), entry.sha256);
         if (relative.endsWith('.js')) scripts.add(relative);
         if (measure) firstUse.observe({ path: relative, body, status: response.status(),
           contentEncoding: response.headers()['content-encoding'] });
+        const viewerOwner = measuredViewer ?? viewer;
+        if (viewerOwner) viewerOwner.observe({ path: relative, body, status: response.status(), contentEncoding: response.headers()['content-encoding'] });
+        else if (label === 'visual' && viewerJournalActive && code && !initialCodeBodies.has(relative)) initialCodeBodies.set(relative, { path: relative, body, status: response.status(), contentEncoding: response.headers()['content-encoding'] });
       }
     })().catch(error => { observation(report.pageErrors, { page: label, ...safeFailure(error, phase) }); });
     pending.push(observed);
     if (measure) firstUsePending.push(observed);
+    if (measuredViewer) viewerPending.push(observed);
   });
   return {
     scripts, workers, resources,
+    elapsed() { assert.equal(typeof navigationStart, 'number'); return performance.now() - navigationStart; },
+    beginViewers(baseline, reuse = 'initial-viewer-window') {
+      assert.equal(measuringFirstUse, false); assert.equal(viewer, undefined);
+      viewer = new R1RenderedUse({ baseline, inventory, graphics: report.graphics, reuse });
+      for (const [path, response] of initialCodeBodies) if (!baseline.files.some(file => file.path === path)) viewer.observe(response);
+      initialCodeBodies.clear(); return viewer;
+    },
+    async viewerSnapshot(stage, modules) { await page.waitForLoadState('networkidle', { timeout: 30000 }); await Promise.all(pending); await Promise.all(viewerPending); assert.deepEqual(report.pageErrors, []); return viewer.snapshot({ stage, modules }); },
+    endViewers() { viewer = undefined; },
+    finishViewerJournal() { initialCodeBodies.clear(); viewerJournalActive = false; },
     startNavigation() {
       assert.equal(navigationStart, undefined); navigationStart = performance.now();
       firstUse.mark('entry-navigation-start', 0);
@@ -131,7 +152,10 @@ function trackPage(page, label) {
       measuringFirstUse = false;
       await Promise.all(firstUsePending);
       assert.deepEqual(report.pageErrors, []);
-      return firstUse.snapshot({ modules });
+      const measured = firstUse.snapshot({ modules }); measured.environment.browserVersion = report.browserVersion;
+      measured.environment.throttling = networkProfile === 'unthrottled' ? 'none' : networkProfile;
+      measured.environment.networkSimulation = networkProfile === 'unthrottled' ? 'none' : 'requested-closed-profile; actual-main-and-Worker-rule-proof-reported-separately';
+      measured.environment.CPUThrottlingRate = 1; return measured;
     },
     async proof(modules, minimal) {
       await Promise.all(pending);
@@ -363,11 +387,329 @@ async function stopAndRecover(send, page, visible, inputs, source) {
     scientificDataSHA256: sha256(canonical(normalizeScientificRows(recovered.rows))) };
 }
 
+async function responsiveConsole(page, send, expectedCapabilities) {
+  const beforeSource = await send('getSource'), beforeInput = await send('getInputs');
+  const profiles = [{ name: 'desktop', width: 1440, height: 1000 }, { name: 'phone-viewport', width: 390, height: 844 }, { name: 'tablet-viewport', width: 768, height: 1024 }];
+  report.responsive = { engine: browserEngine, browserVersion: report.browserVersion, kind: 'same-page-viewport-resize',
+    input: 'Playwright mouse-and-keyboard; no-touch-emulation', hostedHardware: 'github-hosted-ubuntu-24.04',
+    networkProfile, CPUThrottlingRate: 1, HTTPPolicy: 'existing-same-origin-routing; HTTP-cache-disabled-by-Playwright-routing', profiles: [] };
+  try {
+    const usePlain = page.getByRole('button', { name: 'Use plain editor', exact: true });
+    if (await usePlain.count()) await usePlain.click();
+    for (const profile of profiles) {
+      checkpoint('responsive-' + profile.name);
+      await page.setViewportSize({ width: profile.width, height: profile.height });
+      await page.getByRole('button', { name: 'Restore split', exact: true }).click();
+      const editor = page.getByRole('textbox', { name: 'Study source, plain editor', exact: true });
+      await editor.waitFor(); assert.equal(await editor.inputValue(), beforeSource.source);
+      await page.getByRole('button', { name: 'Focus source', exact: true }).click();
+      assert.equal(await page.locator('#source-pane').isVisible(), true); assert.equal(await page.locator('#results-pane').isVisible(), false);
+      assert.equal(await page.getByRole('button', { name: 'Focus source', exact: true }).getAttribute('aria-pressed'), 'true');
+      await page.getByRole('button', { name: 'Focus results', exact: true }).click();
+      assert.equal(await page.locator('#source-pane').isVisible(), false); assert.equal(await page.locator('#results-pane').isVisible(), true);
+      await page.getByRole('button', { name: 'Restore split', exact: true }).click();
+      assert.equal(await page.locator('#source-pane').isVisible(), true); assert.equal(await page.locator('#results-pane').isVisible(), true);
+      const separator = page.getByRole('separator', { name: 'Resize source and results', exact: true });
+      if (profile.width > 1100) {
+        await separator.focus(); assert.equal(await separator.evaluate(element => element === document.activeElement), true);
+        for (const [key, value] of [['ArrowRight', '55'], ['End', '70'], ['Home', '30'], ['Enter', '50']]) {
+          await separator.press(key); assert.equal(await separator.getAttribute('aria-valuenow'), value);
+        }
+      } else assert.equal(await separator.isVisible(), false);
+
+      // Exercise the real browser clipboard or the application's labelled
+      // fallback. No API is stubbed and no unrelated clipboard text is used.
+      await page.getByRole('button', { name: 'Copy source', exact: true }).click();
+      await page.waitForFunction(() => /^(Source copied\.|Clipboard access is unavailable\.)/.test(document.querySelector('.notice')?.textContent ?? ''));
+      const copyField = page.getByRole('textbox', { name: 'Source to copy', exact: true });
+      const copyFallback = await copyField.count() > 0;
+      if (copyFallback) { assert.equal(await copyField.inputValue(), beforeSource.source); await page.getByRole('button', { name: 'Close clipboard field', exact: true }).click(); }
+      await page.getByRole('button', { name: 'Paste source', exact: true }).click();
+      await page.waitForFunction(() => /^(Source replaced\.|Paste into the field below)/.test(document.querySelector('.notice')?.textContent ?? ''));
+      const pasteField = page.getByRole('textbox', { name: 'Source to paste', exact: true });
+      const pasteFallback = await pasteField.count() > 0;
+      if (pasteFallback) { await pasteField.fill(beforeSource.source); await page.getByRole('button', { name: 'Replace source', exact: true }).click(); }
+      assert.equal(await editor.inputValue(), beforeSource.source);
+
+      const request = page.getByRole('textbox', { name: 'JSON request', exact: true });
+      await request.scrollIntoViewIfNeeded(); await request.focus();
+      assert.equal(await request.evaluate(element => element === document.activeElement), true);
+      await request.press('Tab');
+      const runCommand = page.getByRole('button', { name: 'Run command', exact: true });
+      assert.equal(await runCommand.evaluate(element => element === document.activeElement), true);
+      sameData(await send('getCapabilities'), expectedCapabilities, 'responsive-public-capabilities');
+      const response = page.getByRole('textbox', { name: 'JSON response', exact: true });
+      await response.focus(); assert.equal(await response.evaluate(element => element === document.activeElement && element.readOnly), true);
+      const requestBox = await request.boundingBox(), responseBox = await response.boundingBox(), buttonBox = await runCommand.boundingBox();
+      for (const box of [requestBox, responseBox, buttonBox]) { assert.ok(box && box.width > 0 && box.x >= -1 && box.x + box.width <= profile.width + 1); }
+      const layout = await page.evaluate(() => ({ viewportWidth: window.innerWidth, documentWidth: document.documentElement.scrollWidth }));
+      assert.equal(layout.viewportWidth, profile.width); assert.ok(layout.documentWidth <= profile.width + 1);
+      assert.deepEqual(await send('getSource'), beforeSource); assert.deepEqual(await send('getInputs'), beforeInput);
+      report.responsive.profiles.push({ ...profile, copyFallback, pasteFallback, sourceSHA256: beforeSource.hash,
+        inputSHA256: beforeInput.hash, consoleKeyboardFocus: true, sourceResultsFocusRestore: true,
+        splitter: profile.width > 1100 ? 'actual-keyboard-30-to-70-restored50' : 'hidden-stacked-layout',
+        documentWidth: layout.documentWidth, additionalStudiesSubmitted: 0 }); save();
+    }
+  } finally { await page.setViewportSize({ width: 1440, height: 1000 }); }
+}
+
+async function observeGraphics(page) {
+  checkpoint('observed-graphics-capability');
+  const probe = await withR1Deadline(() => page.evaluate(async () => {
+    const canvas = document.createElement('canvas');
+    const value = { available: false, attempted: [], selectedContext: null, contextAPIErrors: 0,
+      contextLossSupported: false, lossRequested: false, lossObserved: null, detachedAndBufferReset: false };
+    let gl;
+    try {
+      for (const kind of ['webgl2', 'webgl']) {
+        value.attempted.push(kind);
+        try { gl = canvas.getContext(kind); } catch { value.contextAPIErrors++; }
+        if (gl) { value.selectedContext = kind; break; }
+      }
+      value.available = Boolean(gl && !gl.isContextLost());
+      if (gl) {
+        const loss = gl.getExtension('WEBGL_lose_context'); value.contextLossSupported = Boolean(loss);
+        if (loss) { loss.loseContext(); value.lossRequested = true; await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))); value.lossObserved = gl.isContextLost(); }
+      }
+    } finally { canvas.width = 0; canvas.height = 0; canvas.remove(); value.detachedAndBufferReset = !canvas.isConnected && canvas.width === 0 && canvas.height === 0; }
+    return value;
+  }), { code: 'GRAPHICS_CAPABILITY_TIMEOUT' });
+  assert.equal(typeof probe.available, 'boolean'); assert.equal(probe.detachedAndBufferReset, true);
+  report.graphicsCapability = { engine: browserEngine, browserVersion: report.browserVersion, requiredGraphicsBaseline: browserEngine === 'chromium',
+    method: 'separate-owned-capability-canvas; WebGL2-then-WebGL1; not-a-crystal-render',
+    scope: 'observed-in-this-hosted-page; precedes-viewer-windows-and-may-initialize-the-graphics-driver', probe,
+    contextDisposition: probe.lossObserved === true ? 'owned-context-loss-requested-and-observed' : 'canvas-detached-and-buffer-reset; context-final-release-at-owned-page-close-if-allocated' }; save();
+  if (probe.contextLossSupported && probe.lossObserved !== true) throw Object.assign(new Error(), { code: 'R1_GRAPHICS_PROBE_CLEANUP_FAILED' });
+  report.graphics = r1GraphicsPolicy({ browser: browserEngine, available: probe.available }); save();
+}
+
+async function renderReference(page, tracked, baseline, modules, result, { warm = false } = {}) {
+  checkpoint(warm ? 'warm-actual-renderers' : 'first-actual-renderers');
+  const measured = tracked.beginViewers(baseline, warm ? 'same-page-viewer-reopen' : 'initial-viewer-window'), started = performance.now(); measured.mark('viewer-window-start', 0);
+  const mark = name => measured.mark(name, performance.now() - started);
+  const navigationMarkers = {}, ownedHandles = new Set();
+  const receipt = { kind: warm ? 'same-page-warm-viewer-reopen' : 'separate-first-actual-viewer-window', baselineSnapshotSHA256: sha256(JSON.stringify(baseline)),
+    timingScope: warm ? 'second-real-viewer-instantiation-after-owned-cold-viewer-disposal; same-page-modules-and-run-data-retained; no-new-navigation-or-study'
+      : 'host-observed-real-UI-actions-after-both-original-literal-data-snapshots; navigation-elapsed-values-include-earlier-facade-and-other-entry-shell-and-study-waits; later-network-settling-excluded-from-render-markers',
+    fileScope: warm ? 'verified-cold-all-renderer-file-baseline-plus-actual-post-cold-tails-and-warm-browser-responses'
+      : 'immutable-data-baseline-plus-actual-post-baseline-code-tails-and-viewer-responses; no-asset-gap-omitted',
+    ...(warm ? { reopenedFromOriginalNavigationMs: navigationMarkers } : { firstRenderedFromNavigationMs: navigationMarkers }),
+    cacheScope: warm ? 'same-context-and-page; verified-cold-ES-modules/libraries/run-data-retained; no-new-navigation-or-study; HTTP-cache-disabled-by-routing; IndexedDB-state-retained'
+      : 'first-feature-use-after-initial-data; deferred-responses-as-observed; same-context/page; HTTP-cache-disabled-by-routing',
+    graphics: report.graphics, disposal: [], immutableDataBaselinePreserved: true };
+  if (warm) report.renderedWarmUse = receipt; else report.renderedFirstUse = receipt;
+  const hold = async locator => { const handle = await locator.elementHandle(); assert.ok(handle); ownedHandles.add(handle); return handle; };
+  const released = async (name, element, crystal = false) => {
+    await page.waitForFunction(crystal ? element => !element.isConnected && element.childElementCount === 0
+      : element => !element.isConnected && !element.dataset.renderer, element, { timeout: 15000 });
+    receipt.disposal.push({ viewer: name, disconnected: true, ...(crystal ? { canvasChildrenCleared: true } : { rendererCleanupMarkerRemoved: true }) });
+  };
+  try {
+    await page.getByRole('tab', { name: 'Table', exact: true }).click();
+    await page.locator('#output-panel').getByRole('button', { name: /^Select / }).first().click();
+    const linked = page.getByTestId('linked-selection'), evaluationId = await linked.getAttribute('data-evaluation-id'), routeId = await linked.getAttribute('data-route-id');
+    assert.ok(result.rows.some(row => row.id === evaluationId && row.routeId === routeId));
+    let crystalElement, gl, realContextLossSupported;
+    if (report.graphics.available) {
+      const crystal = result.descriptors.find(descriptor => descriptor.kind === 'crystal'); assert.ok(crystal);
+      const atoms = crystal.structure.sites.length * (crystal.repeat ?? [1, 1, 1]).reduce((n, count) => n * count, 1); assert.ok(atoms > 0 && atoms <= 5000);
+      mark('crystal-selected'); await page.getByRole('tab', { name: 'Crystal', exact: true }).click();
+      const rendered = page.locator('#output-panel [data-testid="crystal-view"][data-render-status="rendered"]');
+      await rendered.waitFor({ timeout: 90000 }).catch(() => { throw Object.assign(new Error(), { code: 'R1_AVAILABLE_WEBGL_CRYSTAL_RENDER_FAILED' }); });
+      assert.equal(await rendered.getAttribute('data-webgl'), 'true'); assert.equal(await rendered.getAttribute('data-original-id'), crystal.structure.id);
+      assert.equal(Number(await rendered.getAttribute('data-atom-count')), atoms); assert.equal(await rendered.locator('canvas').count() > 0, true);
+      const geometrySHA256 = await rendered.getAttribute('data-geometry-hash'); assert.match(geometrySHA256, /^[a-f0-9]{64}$/);
+      mark('first-crystal-rendered'); navigationMarkers.crystal = tracked.elapsed();
+      receipt.crystal = { state: 'rendered', displayedSites: atoms, structureSHA256: sha256(canonical(crystal.structure)), geometrySHA256, liveWebGL: true };
+      crystalElement = await hold(rendered); const crystalCanvas = await hold(rendered.locator('canvas').first());
+      // Inspect the actual rendered canvas, independently of the earlier
+      // capability canvas; never substitute a probe for real rendering.
+      gl = await crystalCanvas.evaluateHandle(canvas => canvas.getContext('webgl2') ?? canvas.getContext('webgl') ?? canvas.getContext('experimental-webgl'));
+      ownedHandles.add(gl); const context = await gl.evaluate(context => ({ live: Boolean(context && !context.isContextLost()), lossSupported: Boolean(context?.getExtension('WEBGL_lose_context')) }));
+      assert.equal(context.live, true); realContextLossSupported = context.lossSupported;
+      if (report.graphics.required && !realContextLossSupported) throw Object.assign(new Error(), { code: 'R1_REQUIRED_CONTEXT_LOSS_UNAVAILABLE' });
+      receipt.oneCrystal = await tracked.viewerSnapshot('one-crystal', modules); save();
+    } else {
+      mark('crystal-unavailable'); receipt.crystal = { state: 'unavailable', required: false, reason: 'observed-WebGL-unavailable-in-this-hosted-page' };
+      receipt.oneCrystal = { state: 'unavailable', budget: { state: 'not-applicable', reason: 'no-rendered-crystal' } }; save();
+    }
+
+    mark('routes-selected'); await page.getByRole('tab', { name: 'Routes', exact: true }).click();
+    const graph = page.locator('#output-panel [data-renderer="cytoscape"]'); await graph.waitFor({ timeout: 90000 });
+    if (crystalElement) {
+      await released('crystal', crystalElement, true);
+      receipt.disposal.at(-1).contextLossSupported = realContextLossSupported;
+      if (realContextLossSupported) { await page.waitForFunction(context => context.isContextLost(), gl, { timeout: 15000 }); receipt.disposal.at(-1).ownedWebGLContextLost = true; }
+      else receipt.disposal.at(-1).contextLossProof = 'unavailable-extension; DOM-and-container-cleanup-verified';
+    }
+    assert.ok(await graph.locator('canvas').count() > 0); assert.equal(await linked.getAttribute('data-route-id'), routeId);
+    const graphElement = await hold(graph);
+    const route = result.descriptors.find(descriptor => descriptor.kind === 'routes'); assert.ok(route);
+    const nodes = route.graph.stocks.length + route.graph.operations.length + route.graph.targets.length + route.graph.operations.reduce((n, operation) => n + operation.outputs.length, 0); assert.ok(nodes > 0 && nodes <= 300);
+    mark('first-graph-rendered'); navigationMarkers.graph = tracked.elapsed(); receipt.graph = { visibleTopologyNodeBound: nodes, routeGraphSHA256: sha256(canonical(route.graph)), renderer: 'cytoscape' };
+
+    mark('costs-selected'); await page.getByRole('tab', { name: 'Costs', exact: true }).click();
+    await page.locator('#output-panel canvas[data-renderer="chartjs"]').waitFor({ timeout: 90000 });
+    await released('routes', graphElement);
+    const costCanvas = await hold(page.locator('#output-panel canvas[data-renderer="chartjs"]'));
+    assert.equal(await linked.getAttribute('data-evaluation-id'), evaluationId);
+    mark('first-cost-chart-rendered'); navigationMarkers.costChart = tracked.elapsed();
+    mark('scatter-selected'); await page.getByRole('tab', { name: 'Scatter', exact: true }).click();
+    const plot = page.locator('#output-panel canvas[data-renderer="chartjs"]'); await plot.waitFor({ timeout: 90000 });
+    await released('costs', costCanvas); const scatterCanvas = await hold(plot);
+    const scatter = result.descriptors.find(descriptor => descriptor.kind === 'scatter'); assert.ok(scatter && scatter.points.length > 0 && scatter.points.length <= 10000);
+    const dimensions = await plot.evaluate(canvas => ({ width: canvas.width, height: canvas.height })); assert.ok(dimensions.width > 0 && dimensions.height > 0);
+    mark('first-scatter-rendered'); navigationMarkers.scatter = tracked.elapsed(); receipt.scatter = { points: scatter.points.length, renderer: 'chartjs', ...dimensions };
+    if (report.graphics.available) receipt.allRenderers = await tracked.viewerSnapshot('all-renderers', modules);
+    else receipt.availableRenderers = await tracked.viewerSnapshot('available-renderers', modules); save();
+    assert.equal(sha256(JSON.stringify(baseline)), receipt.baselineSnapshotSHA256);
+    await page.getByRole('tab', { name: 'Table', exact: true }).click();
+    await released('scatter', scatterCanvas); assert.equal(receipt.disposal.length, report.graphics.available ? 4 : 3); save();
+    return receipt;
+  } finally {
+    tracked.endViewers();
+    for (const handle of ownedHandles) { try { await withR1Deadline(() => handle.dispose(), { code: 'VIEWER_HANDLE_CLOSE_TIMEOUT' }); } catch (error) { observation(report.cleanupFailures, safeFailure(error, 'viewer-handle-close')); } }
+    save();
+  }
+}
+
+async function exactRenderData(send, result) {
+  sameData(await send('getSource'), result.source, 'viewer-reopen-preserves-current-source');
+  sameData(await send('getInputs'), result.input, 'viewer-reopen-preserves-current-input');
+  const run = await send('getRun', { runId: result.run.runId }); assert.equal(run.state, 'succeeded');
+  assert.equal(run.sourceHash, result.source.hash); assert.equal(run.inputHash, result.input.hash);
+  const listed = await send('listArtifacts', { runId: run.runId }); assert.ok(listed.artifacts.length > 0 && listed.artifacts.length <= 64);
+  const actual = [];
+  for (const artifact of listed.artifacts) actual.push({ artifact, value: await readArtifact(send, artifact) });
+  assert.equal(new Set(actual.map(item => item.artifact.id)).size, actual.length);
+  sameData(actual.find(item => item.artifact.name === 'evaluations')?.value, result.rows, 'reopened-original-evaluation-rows');
+  sameData(actual.find(item => item.artifact.name === 'study-summary')?.value, result.summary, 'reopened-original-study-summary');
+  sameData(actual.filter(item => item.artifact.kind === 'view').map(item => item.value), result.descriptors, 'reopened-original-view-descriptors');
+  const serialized = canonical(actual); assert.ok(Buffer.byteLength(serialized) <= 4 * MiB);
+  return { runId: run.runId, artifacts: actual.length, rows: result.rows.length, views: result.descriptors.length,
+    completeArtifactsSHA256: sha256(serialized), rowsSHA256: sha256(canonical(result.rows)), descriptorsSHA256: sha256(canonical(result.descriptors)) };
+}
+
+async function configureNetworkProfile(page, label) {
+  if (networkProfile === 'unthrottled') return { verify: () => ({ state: 'unthrottled', engine: browserEngine }), close: async () => {} };
+  assert.equal(browserEngine, 'chromium');
+  const profile = networkProfile === 'desktop-20mbps-100ms' ? { downloadThroughput: 2500000, latency: 100 } : { downloadThroughput: 625000, latency: 0 };
+  let root; const states = new Map(), commands = new Map(), failures = [], attachments = [];
+  let record;
+  let sequence = 0, closing = false;
+  const state = { type: 'page', requests: new Map(), configured: false }; states.set('', state);
+  record = { page: label, profile: networkProfile, engine: browserEngine, downloadBitsPerSecond: profile.downloadThroughput * 8,
+    configuredMinimumLatencyMs: profile.latency, uploadThroughput: 'unthrottled', CPUThrottlingRate: 1,
+    method: 'CDP-rule-per-page-and-paused-direct-native-Worker; actual-applied-rule-receipts-required',
+    bandwidthScope: 'per-target-CDP-rule; one-shared-cross-target-bottleneck-not-independently-verified', sharedAggregateBandwidthVerified: false,
+    navigatorConnectionOverride: false, physicalHardwareEquivalence: false, state: 'setting-up', commandTimeoutMs: 30000, failures };
+  report.networkSimulation ??= []; report.networkSimulation.push(record); save();
+  const rootSend = (method, params) => withR1Deadline(() => root.send(method, params), { code: 'CDP_ROOT_COMMAND_TIMEOUT' });
+  const bad = error => { observation(failures, safeFailure(error, 'network-profile')); if (record) { record.state = 'profile-instrumentation-failed'; save(); } };
+  function childSend(sessionId, method, params = {}) {
+    assert.ok(++sequence <= 2000 && commands.size < 128);
+    return new Promise((resolve, reject) => {
+      const key = sessionId + ':' + sequence, id = sequence;
+      const timer = setTimeout(() => { commands.delete(key); reject(Object.assign(new Error(), { code: 'CDP_COMMAND_TIMEOUT' })); }, 30000);
+      commands.set(key, { resolve: value => { clearTimeout(timer); commands.delete(key); resolve(value); }, reject: error => { clearTimeout(timer); commands.delete(key); reject(error); } });
+      rootSend('Target.sendMessageToTarget', { sessionId, message: JSON.stringify({ id, method, params }) }).catch(error => commands.get(key)?.reject(error));
+    });
+  }
+  const configure = async (send, target) => {
+    await send('Network.enable');
+    const result = await send('Network.emulateNetworkConditionsByRule', { offline: false, matchedNetworkConditions: [{ urlPattern: '', offline: false,
+      downloadThroughput: profile.downloadThroughput, uploadThroughput: -1, latency: profile.latency }] });
+    assert.ok(Array.isArray(result.ruleIds) && result.ruleIds.length === 1 && typeof result.ruleIds[0] === 'string');
+    target.ruleId = result.ruleIds[0]; target.configured = true;
+  };
+  function observeEvent(target, method, params) {
+    if (method === 'Network.requestWillBeSent') {
+      assert.ok(target.requests.size < 5000); const entry = target.requests.get(params.requestId) ?? {};
+      entry.path = publicPath(params.request.url); assert.ok(inventory.files.some(file => file.path === entry.path));
+      assert.equal(params.request.method, 'GET'); entry.seen = true; target.requests.set(params.requestId, entry);
+    } else if (method === 'Network.requestWillBeSentExtraInfo') {
+      assert.ok(target.requests.size < 5000); const entry = target.requests.get(params.requestId) ?? {};
+      entry.rule = params.appliedNetworkConditionsId; target.requests.set(params.requestId, entry);
+    } else if (method === 'Target.attachedToTarget') throw Object.assign(new Error(), { code: 'NESTED_WORKER_PROFILE_UNSUPPORTED' });
+  }
+  try {
+  root = await withR1Deadline(() => context.newCDPSession(page), { code: 'CDP_ROOT_SESSION_TIMEOUT' });
+  root.on('Network.requestWillBeSent', params => { try { observeEvent(state, 'Network.requestWillBeSent', params); } catch (error) { bad(error); } });
+  root.on('Network.requestWillBeSentExtraInfo', params => { try { observeEvent(state, 'Network.requestWillBeSentExtraInfo', params); } catch (error) { bad(error); } });
+  root.on('Target.receivedMessageFromTarget', event => {
+    try {
+      assert.ok(typeof event.message === 'string' && Buffer.byteLength(event.message) <= MiB);
+      const message = JSON.parse(event.message), target = states.get(event.sessionId); assert.ok(target);
+      if (message.id !== undefined) {
+        const command = commands.get(event.sessionId + ':' + message.id); assert.ok(command);
+        if (message.error) command.reject(Object.assign(new Error(), { code: 'CDP_PROFILE_COMMAND_REJECTED' })); else command.resolve(message.result);
+      } else observeEvent(target, message.method, message.params ?? {});
+    } catch (error) { if (!closing) bad(error); }
+  });
+  root.on('Target.attachedToTarget', event => {
+    if (closing) return;
+    const task = (async () => {
+      assert.ok(states.size < 65); assert.equal(event.targetInfo.type, 'worker'); assert.equal(event.waitingForDebugger, true);
+      const target = { type: 'worker', path: publicPath(event.targetInfo.url), requests: new Map(), configured: false, pausedBeforeConfiguration: true };
+      states.set(event.sessionId, target); const send = (method, params) => childSend(event.sessionId, method, params);
+      await configure(send, target);
+      // A direct native Worker may not create an unprofiled child Worker.
+      await send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: true, flatten: false });
+      await send('Runtime.runIfWaitingForDebugger'); target.resumedAfterConfiguration = true;
+    })().catch(bad); attachments.push(task);
+  });
+  await configure(rootSend, state);
+  await rootSend('Emulation.setCPUThrottlingRate', { rate: 1 });
+  await rootSend('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: true, flatten: false,
+    filter: [{ type: 'worker', exclude: false }, { exclude: true }] });
+  record.state = 'pending-actual-coverage'; save();
+  } catch (error) {
+    bad(error); record.state = 'setup-failed'; closing = true;
+    for (const command of [...commands.values()]) command.reject(Object.assign(new Error(), { code: 'CDP_PROFILE_SETUP_ABORTED' }));
+    try { if (root) await withR1Deadline(() => root.detach(), { code: 'CDP_ROOT_DETACH_TIMEOUT' }); }
+    catch (cleanup) { record.setupCleanupFailure = safeFailure(cleanup, 'network-profile-setup-close'); observation(report.cleanupFailures, record.setupCleanupFailure); }
+    save(); throw error;
+  }
+  return {
+    async verify(workers, resources) {
+      await Promise.all(attachments); record.failures = failures;
+      record.targets = [...states.values()].map(target => {
+        const requests = [...target.requests.values()].filter(value => value.seen);
+        return { type: target.type, ...(target.path ? { path: target.path } : {}), configured: target.configured,
+          ...(target.type === 'worker' ? { pausedBeforeConfiguration: target.pausedBeforeConfiguration, resumedAfterConfiguration: target.resumedAfterConfiguration } : {}),
+          requests: requests.length, appliedRuleRequests: requests.filter(value => value.rule === target.ruleId).length,
+          missingRuleRequests: requests.filter(value => value.rule !== target.ruleId).length };
+      }); save();
+      assert.deepEqual(failures, []); assert.ok(record.targets[0].requests > 0);
+      assert.ok(record.targets.filter(target => target.type === 'worker').length >= 2);
+      assert.ok(record.targets.some(target => target.type === 'worker' && target.requests > 0));
+      for (const target of record.targets) { assert.equal(target.configured, true); assert.equal(target.missingRuleRequests, 0); if (target.type === 'worker') assert.equal(target.resumedAfterConfiguration, true); }
+      for (const address of workers) assert.ok(record.targets.some(target => target.type === 'worker' && target.path === publicPath(address)));
+      const observedPaths = new Set([...states.values()].flatMap(target => [...target.requests.values()].filter(value => value.seen).map(value => value.path)));
+      for (const path of resources) assert.ok(observedPaths.has(path));
+      record.correlatedBrowserResponsePaths = resources.size;
+      record.state = 'actual-main-and-worker-rule-coverage-verified'; save();
+    },
+    async close() {
+      if (closing) return; closing = true;
+      for (const command of [...commands.values()]) command.reject(Object.assign(new Error(), { code: 'CDP_PROFILE_CLOSED' }));
+      await withR1Deadline(() => root.detach(), { code: 'CDP_ROOT_DETACH_TIMEOUT' }); record.cleanup = 'detached'; save();
+    },
+  };
+}
+
 try {
   assertHostedEnvironment(); assertNoRootExtensions(process.cwd());
   assert.equal(process.argv.length, 2); assert.equal(report.pagesURL, pagesURL);
   assert.equal(report.sourceRepository, 'wowo515151/crystal-developer'); assert.equal(report.sourceRef, 'refs/heads/main');
   const env = process.env;
+  const selectedEngine = env.R1_BROWSER_ENGINE ?? 'chromium';
+  assert.ok(['chromium', 'firefox', 'webkit'].includes(selectedEngine)); browserEngine = selectedEngine; report.browserEngine = browserEngine;
+  networkProfile = env.R1_NETWORK_PROFILE ?? 'unthrottled'; assert.ok(['unthrottled', 'desktop-20mbps-100ms', 'simple-5mbps'].includes(networkProfile));
+  if (networkProfile !== 'unthrottled') assert.equal(browserEngine, 'chromium'); report.networkProfile = networkProfile;
+  const processors = cpus(), model = processors[0]?.model ?? ''; report.host = { runner: 'github-hosted-ubuntu-24.04', logicalCPUs: processors.length, memoryBytes: totalmem(),
+    architecture: process.arch, cpuModel: /^[A-Za-z0-9 ()@.,+_-]{1,160}$/.test(model) ? model : 'withheld',
+    cpuModelSHA256: sha256(model), CPUThrottlingRate: 1, physicalFourCoreEightGBEquivalence: false };
   assert.match(env.EXPECTED_SOURCE_COMMIT, /^[a-f0-9]{40}$/);
   for (const name of ['EXPECTED_WORKFLOW_RUN_ID', 'EXPECTED_WORKFLOW_RUN_ATTEMPT', 'EXPECTED_PAGES_ARTIFACT_ID']) assert.match(env[name], /^[1-9][0-9]*$/);
   report.expectedBuild = { sourceCommit: env.EXPECTED_SOURCE_COMMIT, runId: env.EXPECTED_WORKFLOW_RUN_ID,
@@ -469,11 +811,13 @@ try {
     methods: api.methods.length, schemas: schemaNames.size, packs: packs.length, exampleSHA256: expectedReference });
 
   checkpoint('browser-provision');
-  const provision = spawnSync(process.execPath, ['node_modules/playwright/cli.js', 'install', '--with-deps', 'chromium'], { stdio: 'inherit', timeout: 600000 });
+  const provision = spawnSync(process.execPath, ['node_modules/playwright/cli.js', 'install', '--with-deps', browserEngine], { stdio: 'inherit', timeout: 600000 });
   assert.equal(provision.status, 0);
-  const { chromium } = await import('@playwright/test');
-  browser = await chromium.launch({ headless: true }); report.browserVersion = browser.version();
-  context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  const engines = await import('@playwright/test');
+  browser = await engines[browserEngine].launch({ headless: true }); report.browserVersion = browser.version();
+  const initialViewport = networkProfile === 'simple-5mbps' ? { width: 390, height: 844 } : { width: 1440, height: 1000 };
+  report.initialViewport = initialViewport;
+  context = await browser.newContext({ viewport: initialViewport, serviceWorkers: 'block' });
   await context.route('**/*', route => {
     const address = route.request().url();
     if (!address.startsWith(pagesURL)) {
@@ -484,12 +828,17 @@ try {
   const visual = await context.newPage(), headless = await context.newPage();
   const visualRequests = trackPage(visual, 'visual'), headlessRequests = trackPage(headless, 'headless');
   const visualSend = client(visual, true), headlessSend = client(headless, false);
+  checkpoint('network-profile-setup');
+  const visualNetwork = await configureNetworkProfile(visual, 'visual'); networkControllers.push(visualNetwork);
+  const headlessNetwork = await configureNetworkProfile(headless, 'headless'); networkControllers.push(headlessNetwork);
   try {
     checkpoint('public-entries');
     visualRequests.startNavigation();
     await visual.goto(pagesURL + '?mode=standalone');
     await visual.getByRole('heading', { name: 'JSON command console', exact: true }).waitFor({ timeout: 90000 });
     visualRequests.milestone('console-visible');
+    await visual.locator('#source-pane textarea:visible:not([readonly]):not([disabled])').first().waitFor({ timeout: 90000 });
+    report.readiness = { visual: { shellEditableMs: visualRequests.elapsed(), observation: 'visible-editable-source-textarea-after-console-heading; host-observed-upper-bound' } }; save();
     await visual.waitForFunction(() => Boolean(window.crystalDeveloper), null, { timeout: 90000 });
     visualRequests.milestone('facade-ready');
     headlessRequests.startNavigation();
@@ -523,6 +872,34 @@ try {
     report.r1FirstUse = { visualPlain: await visualRequests.firstUseSnapshot(modules) }; save();
     const b = await execute(headlessSend, source, exampleInputs, 'headless', 'deployed-r1:reference', headlessRequests);
     report.r1FirstUse.headless = await headlessRequests.firstUseSnapshot(modules); save();
+    report.readiness.visual.compilerReadyUpperBoundMs = report.r1FirstUse.visualPlain.milestonesMs['validation-complete'];
+    report.readiness.visual.guestRuntimeReadyUpperBoundMs = report.r1FirstUse.visualPlain.milestonesMs['terminal-succeeded'];
+    report.readiness.visual.firstDatasetReadyUpperBoundMs = report.r1FirstUse.visualPlain.milestonesMs['first-reference-inspected'];
+    report.readiness.visual.limitations = 'Public validation, terminal success and inspected data bound readiness; exact compiler/VM/dataset initialization instants are not exposed by these facade observations.';
+    if (networkProfile !== 'unthrottled') {
+      checkpoint('actual-initial-network-rule-coverage');
+      await Promise.all([visual.waitForLoadState('networkidle'), headless.waitForLoadState('networkidle')]);
+      await visualNetwork.verify(visualRequests.workers, visualRequests.resources); await headlessNetwork.verify(headlessRequests.workers, headlessRequests.resources);
+    }
+    await observeGraphics(visual);
+    const coldRendered = await renderReference(visual, visualRequests, report.r1FirstUse.visualPlain, modules, a);
+    const coldComplete = coldRendered.allRenderers ?? coldRendered.availableRenderers;
+    const immutableCold = { data: sha256(canonical(report.r1FirstUse)), oneCrystal: sha256(canonical(coldRendered.oneCrystal)), completeViewerWindow: sha256(canonical(coldComplete)) };
+    checkpoint('cold-rendered-scientific-artifact-binding');
+    const beforeWarm = await exactRenderData(visualSend, a);
+    const warmRendered = await renderReference(visual, visualRequests, coldComplete, modules, a, { warm: true });
+    checkpoint('warm-rendered-scientific-artifact-binding');
+    const afterWarm = await exactRenderData(visualSend, a); sameData(afterWarm, beforeWarm, 'cold-warm-exact-underlying-artifacts');
+    if (report.graphics.available) sameData(warmRendered.crystal, coldRendered.crystal, 'cold-warm-actual-crystal-geometry');
+    else { assert.equal(coldRendered.crystal.state, 'unavailable'); assert.equal(warmRendered.crystal.state, 'unavailable'); }
+    sameData(warmRendered.graph, coldRendered.graph, 'cold-warm-actual-route-graph');
+    assert.equal(warmRendered.scatter.points, coldRendered.scatter.points);
+    assert.equal(sha256(canonical(report.r1FirstUse)), immutableCold.data);
+    assert.equal(sha256(canonical(coldRendered.oneCrystal)), immutableCold.oneCrystal); assert.equal(sha256(canonical(coldComplete)), immutableCold.completeViewerWindow);
+    report.rendererWarmBinding = { beforeWarm, afterWarm, hashIdenticalArtifacts: true, coldSnapshotsSHA256: immutableCold,
+      actualWarmRenderers: [...(report.graphics.available ? ['crystal'] : []), 'cytoscape-route', 'chartjs-cost', 'chartjs-scatter'],
+      crystalState: report.graphics.available ? 'rendered' : 'unavailable', ownedColdAndWarmDisposals: coldRendered.disposal.length + warmRendered.disposal.length,
+      additionalNavigations: 0, additionalStudiesSubmitted: 0 }; visualRequests.finishViewerJournal(); save();
     assert.equal(a.source.revision, b.source.revision); assert.equal(a.input.revision, b.input.revision);
     assert.equal(a.source.hash, b.source.hash); assert.equal(a.input.hash, b.input.hash);
     for (const result of [a, b]) {
@@ -546,9 +923,9 @@ try {
     pass('literal-published-reference-full-scientific-equivalence');
     pass('headless-durable-view-data-not-requested');
 
-    checkpoint('r1-first-use-budget');
-    assertR1FirstUseBudget(report.r1FirstUse.visualPlain); assertR1FirstUseBudget(report.r1FirstUse.headless);
-    pass('actual-r1-first-reference-bytes-and-milestones');
+    pass(report.graphics.available ? 'actual-first-crystal-graph-cost-and-scatter-rendering-with-deferred-byte-receipts'
+      : 'actual-graph-cost-and-scatter-rendering-with-observed-crystal-unavailable', { graphics: report.graphics });
+    pass('actual-warm-viewer-reopening-preserves-all-artifacts-and-disposes-owned-renderers');
 
     checkpoint('saved-manifest');
     const visualExport = await exported(visualSend, a.run.runId, 'visual'), headlessExport = await exported(headlessSend, b.run.runId, 'headless');
@@ -623,6 +1000,16 @@ try {
     assert.equal(report.stop.headless.scientificDataSHA256, sha256(scientific));
     pass('public-stop-idempotent-cancel-and-full-scientific-recovery');
 
+    await responsiveConsole(visual, visualSend, caps[0]);
+    pass('actual-r1-visible-console-desktop-phone-tablet-resize-controls', { profiles: report.responsive.profiles.length,
+      engine: browserEngine, browserVersion: report.browserVersion, physicalDeviceEvidence: false });
+    if (networkProfile !== 'unthrottled') {
+      checkpoint('actual-final-network-rule-coverage');
+      await Promise.all([visual.waitForLoadState('networkidle'), headless.waitForLoadState('networkidle')]);
+      await visualNetwork.verify(visualRequests.workers, visualRequests.resources); await headlessNetwork.verify(headlessRequests.workers, headlessRequests.resources);
+      pass('actual-main-and-all-direct-native-worker-network-rules-verified');
+    }
+
     checkpoint('public-module-receipts');
     report.headlessLoaded = await headlessRequests.proof(modules, true);
     report.visualLoaded = await visualRequests.proof(modules, false);
@@ -639,25 +1026,56 @@ try {
     await Promise.all([headlessRequests.drained(), visualRequests.drained()]);
     pass('owned-session-workers-drain-and-facade-closes');
   } finally {
+    for (const controller of networkControllers) {
+      try { await controller.close(); } catch (error) { report.cleanupFailures.push(safeFailure(error, 'network-profile-close')); }
+    }
     for (const page of [headless, visual]) {
-      try { await page.close(); } catch (error) { report.cleanupFailures.push(safeFailure(error, 'page-close')); }
+      try { await withR1Deadline(() => page.close(), { code: 'PAGE_CLOSE_TIMEOUT' }); } catch (error) { report.cleanupFailures.push(safeFailure(error, 'page-close')); }
     }
   }
   checkpoint('final-observations');
   assert.deepEqual(report.pageErrors, []); assert.deepEqual(report.consoleErrors, []); assert.deepEqual(report.externalRequests, []);
   assert.deepEqual(report.requestFailures.filter(item => !item.expectedCancellation), []); assert.deepEqual(report.cleanupFailures, []);
   assert.notEqual(report.observationOverflow, true);
+  if (networkProfile !== 'unthrottled') {
+    const shellMs = report.readiness.visual.shellEditableMs, firstExampleMs = report.r1FirstUse.visualPlain.milestonesMs['terminal-succeeded'];
+    report.timingGoals = { profile: networkProfile, actualMainAndWorkerCoverageVerified: true, shellEditableMs: shellMs, firstSuccessfulExampleMs: firstExampleMs,
+      shellTargetMs: networkProfile === 'desktop-20mbps-100ms' ? 2500 : null, firstExampleTargetMs: networkProfile === 'desktop-20mbps-100ms' ? 8000 : 15000,
+      hardware: 'actual-hosted-hardware-reported-separately; no-reference-hardware-equivalence', CPUThrottlingRate: 1,
+      sharedAggregateBandwidthVerified: false, simulationScope: 'documented-per-target-CDP-rules-covering-actual-main-and-Worker-requests',
+      includes: 'actual-host-observed-console/revision-alignment-and-other-entry-shell-overhead; no-time-subtraction',
+      withinShellTarget: networkProfile !== 'desktop-20mbps-100ms' || shellMs <= 2500,
+      withinFirstExampleTarget: firstExampleMs <= (networkProfile === 'desktop-20mbps-100ms' ? 8000 : 15000) }; save();
+  }
+  checkpoint('r1-first-use-budget');
+  save(); assertR1FirstUseBudget(report.r1FirstUse.visualPlain); assertR1FirstUseBudget(report.r1FirstUse.headless);
+  report.renderedCrystalBudget = report.graphics.available ? { state: 'measured', requiredGraphicsBaseline: report.graphics.required,
+    targetBytes: report.renderedFirstUse.oneCrystal.budget.targetBytes, withinTarget: report.renderedFirstUse.oneCrystal.budget.withinTarget }
+    : { state: 'not-applicable', requiredGraphicsBaseline: false, reason: 'observed-WebGL-unavailable; no-crystal-render-or-budget-pass-claimed' }; save();
+  if (report.graphics.available) { assertR1RenderedUseBudget(report.renderedFirstUse.oneCrystal); report.renderedCrystalBudget.state = 'passed'; }
+  pass('actual-r1-first-reference-bytes-and-milestones', { dataOnlyTargets: 'passed', crystalBudget: report.renderedCrystalBudget.state });
+  if (networkProfile !== 'unthrottled') {
+    checkpoint('original-declared-network-timing-goals');
+    if (!report.timingGoals.withinShellTarget || !report.timingGoals.withinFirstExampleTarget) throw Object.assign(new Error(), { code: 'R1_DECLARED_PROFILE_TIMING_TARGET_EXCEEDED' });
+    pass('original-numeric-timing-goals-under-explicit-per-target-cdp-scope');
+  }
   report.caseCount = report.checks.length; report.state = 'succeeded';
 } catch (error) {
   report.state = 'failed'; report.failure = safeFailure(error, phase); process.exitCode = 1;
 } finally {
+  for (const controller of networkControllers) {
+    try { await controller.close(); } catch (error) { report.cleanupFailures.push(safeFailure(error, 'network-profile-close')); report.state = 'failed'; process.exitCode = 1; }
+  }
   for (const [name, item] of [['context', context], ['browser', browser]]) {
-    try { await item?.close(); } catch (error) { report.cleanupFailures.push(safeFailure(error, name + '-close')); report.state = 'failed'; process.exitCode = 1; }
+    try { await withR1Deadline(() => item?.close(), { code: name === 'context' ? 'CONTEXT_CLOSE_TIMEOUT' : 'BROWSER_CLOSE_TIMEOUT' }); }
+    catch (error) { report.cleanupFailures.push(safeFailure(error, name + '-close')); report.state = 'failed'; process.exitCode = 1; }
   }
   report.sourceHashes = Object.fromEntries(['scripts/check-r1-deployed.mjs', 'scripts/r1-deployed-proof.mjs',
     'scripts/r1-deployed-proof.test.mjs', 'tests/r1-deployed/quarantine-structure.json', 'docs/r1-deployed.md',
     'scripts/r1-first-use.mjs', 'scripts/r1-first-use.test.mjs', 'docs/r1-first-use.md',
-    'scripts/release-binding.mjs', 'scripts/publication-fetch.mjs', 'tests/contracts/r1-reference.ts', 'tests/contracts/r1-reference.json']
+    'scripts/release-binding.mjs', 'scripts/publication-fetch.mjs', 'scripts/prepare-published-verification.mjs',
+    'scripts/extract-publication-metadata.py', '.github/workflows/r1-browser-origin.yml', 'docs/device-verification-scope.md',
+    'tests/contracts/r1-reference.ts', 'tests/contracts/r1-reference.json']
     .map(file => [file, sha256(readFileSync(file))]));
   save();
 }

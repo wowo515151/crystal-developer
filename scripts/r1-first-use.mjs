@@ -3,6 +3,20 @@ import { gzipSync } from 'node:zlib';
 import { sha256, safePath, loadedModuleProof } from './r1-deployed-proof.mjs';
 
 export const r1FirstUseTargetBytes = 3 * 1024 * 1024;
+export function r1GraphicsPolicy({ browser, available }) {
+  assert.ok(['chromium', 'firefox', 'webkit'].includes(browser)); assert.equal(typeof available, 'boolean');
+  const required = browser === 'chromium';
+  if (required && !available) throw Object.assign(new Error(), { code: 'R1_REQUIRED_WEBGL_UNAVAILABLE' });
+  return { browser, required, available };
+}
+export function withR1Deadline(action, { code, timeoutMs = 30000 }) {
+  assert.equal(typeof action, 'function'); assert.match(code, /^[A-Z][A-Z0-9_]{0,63}$/);
+  assert.ok(Number.isSafeInteger(timeoutMs) && timeoutMs > 0 && timeoutMs <= 30000);
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(Object.assign(new Error(), { code })), timeoutMs);
+    Promise.resolve().then(action).then(value => { clearTimeout(timer); resolve(value); }, error => { clearTimeout(timer); reject(error); });
+  });
+}
 const digest = /^[a-f0-9]{64}$/;
 const milestoneNames = new Set(['entry-navigation-start', 'console-visible', 'facade-ready',
   'validation-start', 'validation-complete', 'submission-start', 'submission-returned',
@@ -23,10 +37,12 @@ export class R1FirstUse {
   #milestones = new Map();
   #binding;
   #mode;
+  #browser;
   #sealed = false;
   #requests = 0;
-  constructor({ mode, inventory, binding }) {
+  constructor({ mode, inventory, binding, browser = 'chromium' }) {
     assert.ok(mode === 'visual-plain' || mode === 'headless'); this.#mode = mode;
+    assert.ok(['chromium', 'firefox', 'webkit'].includes(browser)); this.#browser = browser;
     for (const key of ['releaseSHA256', 'inventorySHA256', 'moduleInventorySHA256']) assert.match(binding[key], digest);
     assert.equal(typeof binding.releaseId, 'string'); assert.ok(binding.releaseId.length > 0 && binding.releaseId.length <= 200);
     this.#binding = { releaseId: binding.releaseId, releaseSHA256: binding.releaseSHA256,
@@ -92,7 +108,7 @@ export class R1FirstUse {
     const milestonesMs = Object.fromEntries(this.#milestones);
     const result = { schema: 1, profile: 'native-r1', mode: this.#mode, binding: { ...this.#binding },
       scope: 'actual-entry-navigation-through-first-reference-inspection-before-later-tests',
-      environment: { runner: 'github-hosted', browser: 'chromium', throttling: 'none',
+      environment: { runner: 'github-hosted', browser: this.#browser, throttling: 'none',
         scheduling: 'visual-and-headless-pages-share-one-context-and-host; studies-execute-sequentially',
         storage: 'fresh-browser-context; second-entry-may-use-IndexedDB-pack-cache-populated-by-first-entry; request-routing-disables-HTTP-cache',
         instrumentation: 'host-observed-await-milestones; includes-protocol-roundtrips-and-concurrent-host-hash-gzip-audit-overhead',
@@ -120,4 +136,100 @@ export function assertR1FirstUseBudget(measurement) {
   assert.equal(measurement.code.gzipLevel9Bytes, actual);
   assert.equal(measurement.budget.withinTarget, actual <= r1FirstUseTargetBytes);
   if (!measurement.budget.withinTarget) throw Object.assign(new Error(), { code: 'R1_FIRST_USE_BYTE_TARGET_EXCEEDED' });
+}
+
+/** Separate viewer window. Earlier sealed data-only measurements are never
+ * relabelled. Only actual verified responses may extend their immutable files.
+ */
+export class R1RenderedUse {
+  #baseline;
+  #inventory;
+  #files = new Map();
+  #milestones = new Map();
+  #reuse;
+  #graphics;
+  constructor({ baseline, inventory, graphics, reuse = 'initial-viewer-window' }) {
+    assert.ok(reuse === 'initial-viewer-window' || reuse === 'same-page-viewer-reopen'); this.#reuse = reuse;
+    assert.equal(baseline.profile, reuse === 'initial-viewer-window' ? 'native-r1' : 'native-r1-rendered');
+    assert.deepEqual(graphics, r1GraphicsPolicy({ browser: baseline.environment.browser, available: graphics?.available })); this.#graphics = { ...graphics };
+    if (reuse === 'same-page-viewer-reopen') {
+      assert.equal(baseline.stage, graphics.available ? 'all-renderers' : 'available-renderers'); assert.equal(baseline.reuseScope, 'initial-viewer-window');
+      assert.deepEqual(baseline.graphics, graphics);
+    }
+    assert.equal(baseline.mode, 'visual-plain');
+    assert.ok(['chromium', 'firefox', 'webkit'].includes(baseline.environment.browser));
+    this.#baseline = JSON.parse(JSON.stringify(baseline));
+    this.#inventory = new Map(inventory.files.map(file => [safePath(file.path), file]));
+    for (const file of baseline.files) {
+      const expected = this.#inventory.get(file.path); assert.ok(expected);
+      assert.equal(file.bytes, expected.bytes); assert.equal(file.sha256, expected.sha256);
+      assert.ok(Number.isSafeInteger(file.gzipLevel9Bytes) && file.gzipLevel9Bytes >= 0);
+    }
+  }
+  mark(name, elapsedMs) {
+    const names = ['viewer-window-start', 'crystal-selected', 'first-crystal-rendered', 'routes-selected', 'first-graph-rendered',
+      'costs-selected', 'first-cost-chart-rendered', 'scatter-selected', 'first-scatter-rendered', 'crystal-unavailable'];
+    assert.ok(names.includes(name) && !this.#milestones.has(name));
+    if (name === 'crystal-unavailable') assert.equal(this.#graphics.available, false);
+    if (name === 'crystal-selected' || name === 'first-crystal-rendered') assert.equal(this.#graphics.available, true);
+    assert.ok(Number.isFinite(elapsedMs) && elapsedMs >= 0 && elapsedMs <= 3600000);
+    assert.ok(this.#milestones.size === 0 || elapsedMs >= [...this.#milestones.values()].at(-1));
+    this.#milestones.set(name, elapsedMs);
+  }
+  observe({ path, body, status, contentEncoding }) {
+    safePath(path); assert.ok(body instanceof Uint8Array && body.byteLength <= 100 * 1024 * 1024);
+    assert.ok(status === 200 || status === 304); const expected = this.#inventory.get(path); assert.ok(expected);
+    assert.equal(body.byteLength, expected.bytes); const hash = sha256(body); assert.equal(hash, expected.sha256);
+    const prior = this.#files.get(path), encoding = httpEncoding(contentEncoding);
+    if (prior) { assert.ok(prior.requests < 5000); prior.requests++; if (!prior.observedHTTPEncodings.includes(encoding)) prior.observedHTTPEncodings.push(encoding); return; }
+    assert.ok(this.#files.size < 5000);
+    this.#files.set(path, { path, category: category(path), bytes: body.byteLength, gzipLevel9Bytes: gzipSync(body, { level: 9 }).length,
+      sha256: hash, requests: 1, observedHTTPEncodings: [encoding] });
+  }
+  snapshot({ stage, modules }) {
+    assert.ok(stage === 'one-crystal' || stage === 'all-renderers' || stage === 'available-renderers');
+    assert.equal(stage === 'available-renderers', !this.#graphics.available);
+    const required = ['viewer-window-start', ...(this.#graphics.available ? ['crystal-selected', 'first-crystal-rendered'] : ['crystal-unavailable']), ...(stage !== 'one-crystal'
+      ? ['routes-selected', 'first-graph-rendered', 'costs-selected', 'first-cost-chart-rendered', 'scatter-selected', 'first-scatter-rendered'] : [])];
+    assert.equal(this.#milestones.size, required.length);
+    assert.equal(this.#milestones.get('viewer-window-start'), 0);
+    for (let i = 0; i < required.length; i++) { assert.ok(this.#milestones.has(required[i])); if (i) assert.ok(this.#milestones.get(required[i]) >= this.#milestones.get(required[i - 1])); }
+    const files = new Map(this.#baseline.files.map(file => [file.path, structuredClone(file)]));
+    for (const [path, added] of this.#files) {
+      const prior = files.get(path);
+      if (prior) { assert.equal(prior.sha256, added.sha256); prior.requests += added.requests;
+        prior.observedHTTPEncodings = [...new Set([...prior.observedHTTPEncodings, ...added.observedHTTPEncodings])]; }
+      else files.set(path, structuredClone(added));
+    }
+    const sorted = [...files.values()].sort((a, b) => a.path.localeCompare(b.path));
+    const moduleProof = loadedModuleProof(modules, sorted.filter(file => /\.[cm]?js$/.test(file.path)), { minimal: false });
+    if (this.#graphics.available) assert.ok(moduleProof.packages.includes('3dmol'));
+    if (stage !== 'one-crystal') for (const name of ['cytoscape', 'chart.js']) assert.ok(moduleProof.packages.includes(name));
+    const sum = selected => ({ files: selected.length, bytes: selected.reduce((n, file) => n + file.bytes, 0),
+      gzipLevel9Bytes: selected.reduce((n, file) => n + file.gzipLevel9Bytes, 0) });
+    const code = sum(sorted.filter(file => file.category === 'code'));
+    return JSON.parse(JSON.stringify({ schema: 1, profile: 'native-r1-rendered', stage, mode: 'visual-plain', reuseScope: this.#reuse, graphics: this.#graphics,
+      crystal: this.#graphics.available ? { state: 'required-real-render' } : { state: 'unavailable', required: false, budgetState: 'not-applicable' }, binding: this.#baseline.binding,
+      baselineSnapshotSHA256: sha256(JSON.stringify(this.#baseline)), baselineScope: this.#baseline.scope,
+      scope: this.#reuse === 'same-page-viewer-reopen' ? 'same-page-reopening-with-retained-verified-modules-and-run-data; no-new-navigation-or-study'
+        : stage === 'one-crystal' ? 'initial-literal-data-files-plus-actual-viewer-window-through-first-crystal'
+          : this.#graphics.available ? 'initial-literal-data-files-plus-actual-crystal-graph-cost-and-scatter-rendering' : 'initial-literal-data-files-plus-actual-graph-cost-and-scatter; observed-WebGL-unavailable',
+      moduleProofScope: this.#reuse === 'same-page-viewer-reopen' ? 'verified-retained-cold-files-plus-any-actual-new-browser-responses' : 'actual-initial-and-deferred-browser-response-files',
+      environment: this.#baseline.environment, milestonesMs: Object.fromEntries(this.#milestones),
+      code, files: sorted, viewerWindowFiles: [...this.#files.values()].sort((a, b) => a.path.localeCompare(b.path)),
+      deferredUniqueCode: sum(sorted.filter(file => file.category === 'code' && !this.#baseline.files.some(prior => prior.path === file.path))), moduleProof,
+      budget: stage === 'one-crystal' && this.#reuse === 'initial-viewer-window' ? { targetBytes: r1FirstUseTargetBytes, desktopReferenceTargetBytes: 6 * 1024 * 1024,
+        scope: 'plain-literal-tutorial-plus-one-actually-rendered-crystal; unique-JS-Worker-WASM-CSS-gzip-level9',
+        withinTarget: code.gzipLevel9Bytes <= r1FirstUseTargetBytes, policy: 'original-three-mib-target; no-R0-exception' } : null }));
+  }
+}
+
+export function assertR1RenderedUseBudget(measurement) {
+  assert.equal(measurement.profile, 'native-r1-rendered'); assert.equal(measurement.stage, 'one-crystal');
+  assert.equal(measurement.reuseScope, 'initial-viewer-window');
+  assert.equal(measurement.graphics.available, true);
+  assert.equal(measurement.budget.targetBytes, r1FirstUseTargetBytes);
+  const actual = measurement.files.filter(file => file.category === 'code').reduce((n, file) => n + file.gzipLevel9Bytes, 0);
+  assert.equal(actual, measurement.code.gzipLevel9Bytes); assert.equal(measurement.budget.withinTarget, actual <= r1FirstUseTargetBytes);
+  if (!measurement.budget.withinTarget) throw Object.assign(new Error(), { code: 'R1_RENDERED_FIRST_USE_BYTE_TARGET_EXCEEDED' });
 }

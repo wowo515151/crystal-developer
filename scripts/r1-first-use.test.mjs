@@ -3,9 +3,9 @@ import test from 'node:test';
 import { randomBytes } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { sha256 } from './r1-deployed-proof.mjs';
-import { R1FirstUse, assertR1FirstUseBudget, r1FirstUseTargetBytes } from './r1-first-use.mjs';
+import { R1FirstUse, assertR1FirstUseBudget, r1FirstUseTargetBytes, R1RenderedUse, assertR1RenderedUseBudget, r1GraphicsPolicy, withR1Deadline } from './r1-first-use.mjs';
 
-function fixture({ mode = 'headless', big = false } = {}) {
+function fixture({ mode = 'headless', big = false, browser } = {}) {
   const bodies = new Map([
     ['headless/index.html', Buffer.from('<html>fixture</html>')],
     ['assets/main.js', big ? randomBytes(r1FirstUseTargetBytes + 65536) : Buffer.from('first-party fixture')],
@@ -18,7 +18,7 @@ function fixture({ mode = 'headless', big = false } = {}) {
   ]);
   const inventory = { files: [...bodies].map(([path, body]) => ({ path, bytes: body.length, sha256: sha256(body) })) };
   const binding = { releaseId: 'r1:fixture', releaseSHA256: 'a'.repeat(64), inventorySHA256: 'b'.repeat(64), moduleInventorySHA256: 'c'.repeat(64) };
-  const tracker = new R1FirstUse({ mode, inventory, binding });
+  const tracker = new R1FirstUse({ mode, inventory, binding, browser });
   const modules = { chunks: [...bodies].filter(([path]) => path.endsWith('.js')).map(([path, body]) => ({
     codeSHA256: sha256(body), writtenFiles: [{ path, sha256: sha256(body) }],
     modules: [{ idSHA256: sha256(path), path: 'apps/web/headless/main.ts', renderedBytes: 1 }],
@@ -65,6 +65,17 @@ test('unknown paths, altered response bytes, HTTP failures and missing worker/mo
   assert.throws(() => unseen.tracker.snapshot({ modules: unseen.modules }));
 });
 
+test('browser metadata defaults to chromium and accepts only the three trusted engine labels', () => {
+  const defaultValue = fixture(); populate(defaultValue);
+  assert.equal(defaultValue.tracker.snapshot({ modules: defaultValue.modules }).environment.browser, 'chromium');
+  for (const browser of ['chromium', 'firefox', 'webkit']) {
+    const value = fixture({ browser }); populate(value);
+    const report = value.tracker.snapshot({ modules: value.modules });
+    assert.equal(report.environment.browser, browser); assertR1FirstUseBudget(report);
+  }
+  for (const browser of ['', 'chrome', 'safari', 'Chromium', 'https://invalid.example/', null, {}, ['chromium']]) assert.throws(() => fixture({ browser }));
+});
+
 test('headless actual module proof excludes renderer packages and visual requires console milestone', () => {
   const value = fixture(); populate(value); value.modules.chunks[0].modules[0].packageName = 'react';
   assert.throws(() => value.tracker.snapshot({ modules: value.modules }));
@@ -93,4 +104,100 @@ test('milestones reject reordered, duplicate or invented timing labels and unsaf
   const report = ready.tracker.snapshot({ modules: ready.modules });
   assert.ok(report.files.find(file => file.path === 'assets/main.js').observedHTTPEncodings.includes('other'));
   assert.equal(JSON.stringify(report).includes('SECRET'), false);
+});
+
+function rendererFixture({ big = false, browser = 'chromium' } = {}) {
+  const value = fixture({ mode: 'visual-plain', browser }); populate(value, 'visual-plain');
+  const baseline = value.tracker.snapshot({ modules: value.modules });
+  for (const [path, packageName, body] of [['assets/crystal.js', '3dmol', big ? randomBytes(r1FirstUseTargetBytes + 65536) : Buffer.from('viewer fixture')],
+    ['assets/routes.js', 'cytoscape', Buffer.from('graph fixture')], ['assets/chart.js', 'chart.js', Buffer.from('chart fixture')]]) {
+    value.bodies.set(path, body); value.inventory.files.push({ path, bytes: body.length, sha256: sha256(body) });
+    value.modules.chunks.push({ codeSHA256: sha256(body), writtenFiles: [{ path, sha256: sha256(body) }], modules: [{ idSHA256: sha256(path), packageName }] });
+  }
+  const tracker = new R1RenderedUse({ baseline, inventory: value.inventory, graphics: r1GraphicsPolicy({ browser, available: true }) }); tracker.mark('viewer-window-start', 0);
+  tracker.mark('crystal-selected', 1); tracker.observe({ path: 'assets/crystal.js', body: value.bodies.get('assets/crystal.js'), status: 200 }); tracker.mark('first-crystal-rendered', 5);
+  return { ...value, baseline, rendered: tracker };
+}
+
+test('viewer windows preserve sealed data-only receipts and count actual deferred crystal/graph/chart bytes', () => {
+  const value = rendererFixture(), original = JSON.stringify(value.baseline);
+  const crystal = value.rendered.snapshot({ stage: 'one-crystal', modules: value.modules }); assertR1RenderedUseBudget(crystal);
+  assert.equal(crystal.deferredUniqueCode.files, 1); assert.ok(crystal.moduleProof.packages.includes('3dmol'));
+  const frozen = JSON.stringify(crystal);
+  for (const [selected, rendered, path, start] of [['routes-selected', 'first-graph-rendered', 'assets/routes.js', 6],
+    ['costs-selected', 'first-cost-chart-rendered', 'assets/chart.js', 10], ['scatter-selected', 'first-scatter-rendered', 'assets/chart.js', 14]]) {
+    value.rendered.mark(selected, start); value.rendered.observe({ path, body: value.bodies.get(path), status: 200 }); value.rendered.mark(rendered, start + 2);
+  }
+  const all = value.rendered.snapshot({ stage: 'all-renderers', modules: value.modules });
+  assert.equal(all.deferredUniqueCode.files, 3); assert.equal(all.budget, null);
+  assert.equal(all.viewerWindowFiles.find(file => file.path === 'assets/chart.js').requests, 2);
+  assert.equal(JSON.stringify(value.baseline), original); assert.equal(JSON.stringify(crystal), frozen);
+  assert.equal(JSON.stringify(all).includes('viewer fixture'), false);
+  assert.throws(() => assertR1RenderedUseBudget(all));
+  assert.throws(() => value.rendered.observe({ path: 'assets/crystal.js', body: Buffer.from('altered'), status: 200 }));
+});
+
+test('plain tutorial plus one rendered crystal still fails the original 3MiB target', () => {
+  const value = rendererFixture({ big: true });
+  const report = value.rendered.snapshot({ stage: 'one-crystal', modules: value.modules });
+  assert.equal(report.budget.targetBytes, 3145728); assert.equal(report.budget.withinTarget, false);
+  assert.throws(() => assertR1RenderedUseBudget(report), error => error.code === 'R1_RENDERED_FIRST_USE_BYTE_TARGET_EXCEEDED');
+});
+
+test('same-page warm reopening retains proven cold modules without inventing new requests or altering cold receipts', () => {
+  const value = rendererFixture();
+  const later = [['routes-selected', 'first-graph-rendered', 'assets/routes.js', 6], ['costs-selected', 'first-cost-chart-rendered', 'assets/chart.js', 10], ['scatter-selected', 'first-scatter-rendered', 'assets/chart.js', 14]];
+  for (const [selected, rendered, path, start] of later) {
+    value.rendered.mark(selected, start); value.rendered.observe({ path, body: value.bodies.get(path), status: 200 }); value.rendered.mark(rendered, start + 2);
+  }
+  const cold = value.rendered.snapshot({ stage: 'all-renderers', modules: value.modules }), before = JSON.stringify(cold);
+  const warm = new R1RenderedUse({ baseline: cold, inventory: value.inventory, graphics: cold.graphics, reuse: 'same-page-viewer-reopen' });
+  warm.mark('viewer-window-start', 0); warm.mark('crystal-selected', 1); warm.mark('first-crystal-rendered', 5);
+  const crystal = warm.snapshot({ stage: 'one-crystal', modules: value.modules }); assert.equal(crystal.budget, null);
+  for (const [selected, rendered, , start] of later) { warm.mark(selected, start); warm.mark(rendered, start + 2); }
+  const reopened = warm.snapshot({ stage: 'all-renderers', modules: value.modules });
+  assert.equal(reopened.reuseScope, 'same-page-viewer-reopen'); assert.equal(reopened.baselineSnapshotSHA256, sha256(before));
+  assert.equal(reopened.deferredUniqueCode.files, 0); assert.deepEqual(reopened.viewerWindowFiles, []);
+  assert.deepEqual(reopened.moduleProof, cold.moduleProof); assert.equal(reopened.budget, null);
+  assert.equal(JSON.stringify(cold), before); assert.throws(() => assertR1RenderedUseBudget(crystal));
+  assert.throws(() => new R1RenderedUse({ baseline: value.baseline, inventory: value.inventory, graphics: cold.graphics, reuse: 'same-page-viewer-reopen' }));
+  assert.throws(() => new R1RenderedUse({ baseline: cold, inventory: value.inventory, graphics: cold.graphics }));
+});
+
+test('required Chromium graphics cannot be waived, while observed nonrequired absence cannot invent crystal markers or budgets', () => {
+  assert.throws(() => r1GraphicsPolicy({ browser: 'chromium', available: false }), error => error.code === 'R1_REQUIRED_WEBGL_UNAVAILABLE');
+  for (const browser of ['firefox', 'webkit']) assert.deepEqual(r1GraphicsPolicy({ browser, available: false }), { browser, required: false, available: false });
+  assert.throws(() => r1GraphicsPolicy({ browser: 'safari', available: false }));
+  assert.throws(() => r1GraphicsPolicy({ browser: 'firefox', available: 'false' }));
+  const value = rendererFixture({ browser: 'firefox' }), graphics = r1GraphicsPolicy({ browser: 'firefox', available: false });
+  const tracker = new R1RenderedUse({ baseline: value.baseline, inventory: value.inventory, graphics });
+  tracker.mark('viewer-window-start', 0); tracker.mark('crystal-unavailable', 1);
+  assert.throws(() => tracker.mark('first-crystal-rendered', 2));
+  assert.throws(() => tracker.snapshot({ stage: 'one-crystal', modules: value.modules }));
+  for (const [selected, rendered, path, start] of [['routes-selected', 'first-graph-rendered', 'assets/routes.js', 2],
+    ['costs-selected', 'first-cost-chart-rendered', 'assets/chart.js', 6], ['scatter-selected', 'first-scatter-rendered', 'assets/chart.js', 10]]) {
+    tracker.mark(selected, start); tracker.observe({ path, body: value.bodies.get(path), status: 200 }); tracker.mark(rendered, start + 2);
+  }
+  const report = tracker.snapshot({ stage: 'available-renderers', modules: value.modules });
+  assert.equal(report.crystal.state, 'unavailable'); assert.equal(report.crystal.budgetState, 'not-applicable'); assert.equal(report.budget, null);
+  assert.equal(report.moduleProof.packages.includes('3dmol'), false); assert.ok(report.moduleProof.packages.includes('chart.js'));
+  assert.throws(() => assertR1RenderedUseBudget(report));
+  const warmAbsent = new R1RenderedUse({ baseline: report, inventory: value.inventory, graphics, reuse: 'same-page-viewer-reopen' });
+  warmAbsent.mark('viewer-window-start', 0); warmAbsent.mark('crystal-unavailable', 1);
+  for (const [name, time] of [['routes-selected', 2], ['first-graph-rendered', 4], ['costs-selected', 6], ['first-cost-chart-rendered', 8], ['scatter-selected', 10], ['first-scatter-rendered', 12]]) warmAbsent.mark(name, time);
+  const warmReport = warmAbsent.snapshot({ stage: 'available-renderers', modules: value.modules });
+  assert.equal(warmReport.crystal.state, 'unavailable'); assert.equal(warmReport.budget, null); assert.deepEqual(warmReport.viewerWindowFiles, []);
+  assert.throws(() => value.rendered.mark('crystal-unavailable', 6));
+  const available = new R1RenderedUse({ baseline: value.baseline, inventory: value.inventory, graphics: r1GraphicsPolicy({ browser: 'firefox', available: true }) });
+  available.mark('viewer-window-start', 0); assert.throws(() => available.snapshot({ stage: 'available-renderers', modules: value.modules }));
+  assert.throws(() => available.snapshot({ stage: 'all-renderers', modules: value.modules }));
+  const chrome = rendererFixture(); assert.throws(() => new R1RenderedUse({ baseline: chrome.baseline, inventory: chrome.inventory, graphics: { browser: 'chromium', required: false, available: true } }));
+});
+
+test('CDP root deadlines bound stalled setup/detach work and permit subsequent cleanup', async () => {
+  await assert.rejects(withR1Deadline(() => new Promise(() => {}), { code: 'CDP_ROOT_COMMAND_TIMEOUT', timeoutMs: 5 }), error => error.code === 'CDP_ROOT_COMMAND_TIMEOUT');
+  await assert.rejects(withR1Deadline(() => new Promise(() => {}), { code: 'CDP_ROOT_DETACH_TIMEOUT', timeoutMs: 5 }), error => error.code === 'CDP_ROOT_DETACH_TIMEOUT');
+  assert.equal(await withR1Deadline(() => 'continued-cleanup', { code: 'CDP_ROOT_DETACH_TIMEOUT', timeoutMs: 20 }), 'continued-cleanup');
+  assert.throws(() => withR1Deadline(() => {}, { code: 'INVALID_TIMEOUT', timeoutMs: 30001 }));
+  assert.throws(() => withR1Deadline(() => {}, { code: 'arbitrary message', timeoutMs: 5 }));
 });

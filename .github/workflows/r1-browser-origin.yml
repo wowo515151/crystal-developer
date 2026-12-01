@@ -1,0 +1,119 @@
+name: Verify existing native R1 publication in three browser engines
+on:
+  workflow_dispatch:
+    inputs:
+      workflow_run_id:
+        description: Existing publisher run with successful native R1 build and deployment
+        required: true
+        type: string
+      network_profiles:
+        description: Opt in to reviewed Chromium network coverage probes and original timing goals
+        required: true
+        default: false
+        type: boolean
+permissions: {}
+concurrency:
+  group: existing-native-r1-browser-origin
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    env:
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+      TARGET_WORKFLOW_RUN_ID: ${{ inputs.workflow_run_id }}
+      R1_BROWSER_ENGINE: ${{ matrix.engine }}
+      R1_NETWORK_PROFILE: unthrottled
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Guard and install exact reviewed hosted dependencies
+        run: |
+          node scripts/workflow-readiness.mjs preinstall
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Bind the original tested publisher artifact and deployment
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/prepare-published-verification.mjs
+      - name: Verify actual native R1 Workers, science and responsive console
+        run: node scripts/check-r1-deployed.mjs
+      - name: Retain exact target provenance and R1 metadata only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: r1-browser-origin-${{ matrix.engine }}
+          path: |
+            published-target-evidence/report.json
+            r1-deployed-evidence/report.json
+          if-no-files-found: error
+          retention-days: 30
+  network_profiles:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true' &&
+      inputs.network_profiles == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [desktop-20mbps-100ms, simple-5mbps]
+    env:
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+      TARGET_WORKFLOW_RUN_ID: ${{ inputs.workflow_run_id }}
+      R1_BROWSER_ENGINE: chromium
+      R1_NETWORK_PROFILE: ${{ matrix.profile }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Guard and install exact reviewed hosted dependencies
+        run: |
+          node scripts/workflow-readiness.mjs preinstall
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Bind the original tested publisher artifact and deployment
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/prepare-published-verification.mjs
+      - name: Probe actual main and Worker coverage before enforcing timing goals
+        run: node scripts/check-r1-deployed.mjs
+      - name: Retain exact target provenance and profile metadata only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: r1-browser-origin-${{ matrix.profile }}
+          path: |
+            published-target-evidence/report.json
+            r1-deployed-evidence/report.json
+          if-no-files-found: error
+          retention-days: 30
