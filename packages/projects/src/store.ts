@@ -153,6 +153,9 @@ export class MemoryProjectBackend implements ProjectBackend {
   async get(id: string): Promise<string | undefined> { return this.#rows.get(id); }
   async compareAndSwap(id: string, expected: number | null, text: string): Promise<boolean> {
     const old = this.#rows.get(id); if ((old === undefined ? null : (JSON.parse(old) as ProjectEnvelope).revision) !== expected) return false;
+    const next = JSON.parse(text) as ProjectEnvelope;
+    if (next.id !== id || !Number.isSafeInteger(next.revision) || next.revision < 1 || (expected !== null && next.revision !== expected && next.revision !== expected + 1)) throw new TypeError('Invalid transactional project revision');
+    if (expected !== null && next.revision === expected) return old === text;
     this.#rows.set(id, text); return true;
   }
 }

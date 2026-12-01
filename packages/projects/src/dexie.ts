@@ -19,11 +19,14 @@ export class DexieProjectBackend implements ProjectBackend {
   async compareAndSwap(id: string, expected: number | null, text: string): Promise<boolean> {
     if (this.#closed) throw new Error('Project database is closed');
     const next = JSON.parse(text) as ProjectEnvelope;
-    if (next.id !== id || !Number.isSafeInteger(next.revision) || next.revision < 1 || (expected !== null && next.revision !== expected + 1)) throw new TypeError('Invalid transactional project revision');
+    if (next.id !== id || !Number.isSafeInteger(next.revision) || next.revision < 1 || (expected !== null && next.revision !== expected + 1 && next.revision !== expected)) throw new TypeError('Invalid transactional project revision');
     // Hashing/validation finish before this transaction; no unrelated async APIs inside it.
     return this.#database.transaction('rw', this.#table, async () => {
       const old = await this.#table.get(id);
       if ((old?.revision ?? null) !== expected) return false;
+      // A no-op confirmation must compare the exact stored envelope inside the
+      // transaction. An unchanged revision never authorizes changed data.
+      if (expected !== null && next.revision === expected) return old?.text === text;
       await this.#table.put({ id, revision: next.revision, text }); return true;
     });
   }
