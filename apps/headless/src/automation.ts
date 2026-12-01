@@ -35,10 +35,12 @@ export function automationCopy<T>(value: T, maxBytes = limits.responseBytes): T 
 export function automationError(error: unknown): DTO.ProtocolError {
   // Unknown host exceptions can contain source/emission/portable bodies. They
   // never become API error text, even if a native dependency failed noisily.
+  const ownCode = error && typeof error === 'object' ? Object.getOwnPropertyDescriptor(error, 'code') : undefined;
   const candidate = error instanceof AutomationFault ? {
     code: error.code, message: error.message, diagnostics: [],
     ...(error.details !== undefined ? { details: error.details } : {}),
-  } : { code: 'INTERNAL_ERROR', message: 'The local operation failed.', diagnostics: [] };
+  } : { code: ownCode && 'value' in ownCode ? ownCode.value : 'INTERNAL_ERROR',
+    message: 'The local operation failed.', diagnostics: [] };
   if (!validators.validateProtocolError(candidate)) {
     return { code: 'INTERNAL_ERROR', message: 'The local operation failed.', diagnostics: [] };
   }
@@ -58,7 +60,13 @@ export function createAutomation(session: AutomationSession) {
     if (!definition || !automationMethods.includes(method)) throw new AutomationFault('UNAVAILABLE', 'This operation is unavailable.');
     const captured = automationCopy(request);
     validate(definition.requestSchema, captured);
-    const value = automationCopy(await session.automation(method, captured));
+    let output: unknown;
+    try { output = await session.automation(method, captured); }
+    catch (error) {
+      const projected = automationError(error);
+      throw new AutomationFault(projected.code, projected.message, projected.details);
+    }
+    const value = automationCopy(output);
     validate(definition.responseSchema, value);
     if (!validators.validateJsonValue(value)) throw new AutomationFault('SERIALIZATION_INVALID', 'Host response is not JSON data.');
     return value;

@@ -27,6 +27,7 @@ export interface AutomationHooks {
   validateInputs(inputs: DTO.JsonRecord): void;
   hash(text: string): Promise<string>;
   reserve(runId: string): void;
+  preparationRejected(runId: string): void;
   start(submission: AutomationSubmission): Promise<void>;
   cancel(runId: string): Promise<void>;
   compile(source: DTO.SourceSnapshot): Promise<ResearchCompilationResult>;
@@ -127,7 +128,12 @@ export class WorkbenchAutomation {
       } };
     });
     this.#hooks.reserve(runId);
-    return pending;
+    return pending.catch(error => {
+      // Metadata preparation runs before start(). A failed hash/registry/copy
+      // must settle the reservation UI without clearing a newer submission.
+      this.#hooks.preparationRejected(runId);
+      throw error;
+    });
   }
   async runUI(mode: 'visual' | 'headless', budget: Partial<DTO.RunBudget> = {}): Promise<void> {
     const record = await this.submit({ sourceRevision: this.#hooks.source().revision, inputRevision: this.#input.revision,

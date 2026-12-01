@@ -81,13 +81,22 @@ try {
         await page.goto(url + '?mode=' + mode);
         await page.waitForFunction(() => Boolean(window.automationProbe));
         const names = mode === 'headless' ? ['discovery', 'sourceCas', 'inputCas', 'exactValidation', 'duplicateReference',
-          'preservedArtifactsAndErrors', 'eventCursor', 'cancelAndRecover', 'projectExportImport', 'retentionCapacity'] : ['sharedUIPath'];
+          'preservedArtifactsAndErrors', 'eventCursor', 'cancelAndRecover', 'rejectedPreparationRecovery',
+          'projectExportImport', 'retentionCapacity'] : ['sharedUIPath'];
         for (const name of names) {
           report.currentCase = mode + ':' + name; save();
           const value = await page.evaluate(name => window.automationProbe.run(name), name);
           report.checks.push({ mode, name, state: 'passed', observation: observation(value) }); save();
         }
-      } catch (error) { failure = error; }
+      } catch (error) {
+        failure = error;
+        const metadata = await page.evaluate(() => window.automationProbe?.failureMetadata()).catch(() => undefined);
+        if (metadata && /^[A-Z0-9_]{1,100}$/.test(metadata.checkpoint) && /^[A-Z0-9_]{1,64}$/.test(metadata.code)) {
+          report.nativeFailure = { checkpoint: metadata.checkpoint, code: metadata.code,
+            counts: Object.fromEntries(Object.entries(metadata.counts).filter(([key, value]) =>
+              /^[a-zA-Z]{1,32}$/.test(key) && Number.isSafeInteger(value) && value >= 0).slice(0, 16)) };
+        }
+      }
       finally {
         try { await page.evaluate(() => window.automationProbe?.close()); }
         catch (error) { report.cleanupFailure = browserErrorMetadata(error, 'cleanup'); }

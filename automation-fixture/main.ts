@@ -3,6 +3,7 @@ import * as validators from '../packages/contracts/generated/validators.mjs';
 import { createWorkbenchSession, type WorkbenchSession } from '../apps/headless/src/workbench-session.ts';
 import { createAutomation, installAutomation, AutomationFault, type InPageAutomation } from '../apps/headless/src/automation.ts';
 import { AutomationLedger } from '../apps/headless/src/automation-state.ts';
+import { inspectJson } from '../packages/contracts/src/json.ts';
 import { limits } from '../apps/headless/src/automation-profile.mjs';
 import type { WorkbenchBuildIdentity } from '../apps/headless/src/project-manifest.ts';
 import reference from '../tests/contracts/r1-reference.ts?raw';
@@ -14,7 +15,14 @@ const mode = requestedMode;
 const simple = 'import type {StudyContext} from "@crystal/sdk";\nexport default async function main(ctx:StudyContext):Promise<void>{await ctx.output.json({name:"shared-output",value:{ok:true}});}\n';
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 const hash = async (text: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map(value => value.toString(16).padStart(2, '0')).join('');
-function assert(value: unknown, checkpoint: string): asserts value { if (!value) throw new Error(checkpoint); }
+let lastCheckpoint = 'NOT_STARTED';
+let lastProtocolCode = 'UNCLASSIFIED';
+const checkpointCounts: Record<string, number> = {};
+function checkpoint(name: string, counts: Record<string, number> = {}): void {
+  lastCheckpoint = name;
+  for (const [key, value] of Object.entries(counts)) if (Number.isSafeInteger(value) && value >= 0) checkpointCounts[key] = value;
+}
+function assert(value: unknown, name: string): asserts value { checkpoint(name); if (!value) throw new Error(name); }
 function record(value: unknown): value is DTO.JsonRecord { return validators.validateJsonRecord(value); }
 let session: WorkbenchSession, api: InPageAutomation, remove: (() => void) | undefined;
 let referenceRun: DTO.RunRecord, referenceRequest: DTO.SubmitRunRequest;
@@ -51,6 +59,7 @@ async function replace(text: string): Promise<DTO.SourceSnapshot> {
 async function readJson(runId: string, artifactId: string): Promise<unknown> {
   let offset = 0, text = '';
   for (let part = 0; part < 2500; part++) {
+    checkpoint('PROJECT_READ_CHUNK', { part, offset });
     const page = await api.readArtifact({ runId, artifactId, offset, limit: 1000 });
     const row = page.rows[0];
     assert(row?.format === 'json-text' && row.encoding === 'utf-16' && typeof row.text === 'string'
@@ -186,10 +195,38 @@ const cases: Record<string, () => Promise<DTO.JsonRecord>> = {
     assert(session.snapshot.runId && (await api.getRun({ runId: session.snapshot.runId })).state === 'succeeded', 'RECOVER_SHARED_UI_RUN');
     return { cancelled: true, recovered: true };
   },
+  async rejectedPreparationRecovery() {
+    checkpoint('PREPARATION_REJECTION_CAPTURE');
+    const source = await api.getSource(), input = await api.getInputs();
+    const previous = session.latestResult?.run.runId;
+    const original = crypto.subtle.digest;
+    try {
+      crypto.subtle.digest = async () => { throw new Error('WITHHELD_HASH_FAILURE'); };
+      checkpoint('PREPARATION_HASH_REJECTION');
+      await rejected(() => api.submitRun({ sourceRevision: source.revision, inputRevision: input.revision,
+        idempotencyKey: 'rejected-preparation', mode: 'headless' }), 'INTERNAL_ERROR');
+    } finally { crypto.subtle.digest = original; }
+    const rejectedSnapshot = session.snapshot;
+    assert(!rejectedSnapshot.busy && rejectedSnapshot.state === 'failed', 'PREPARATION_UI_SETTLED');
+    assert(session.latestResult?.run.runId === previous, 'PREPARATION_DID_NOT_START_SCIENCE');
+    checkpoint('PREPARATION_RECOVERY_RUN');
+    await session.run();
+    assert(session.snapshot.state === 'succeeded' && session.latestResult?.run.runId !== previous, 'PREPARATION_RECOVERED');
+    return { recovered: true, errorProjection: true };
+  },
   async projectExportImport() {
+    checkpoint('PROJECT_EXPORT_PREFLIGHT');
+    const exported = await session.exportProject();
+    const stats = inspectJson(JSON.parse(exported), { maxBytes: 8 * 1024 * 1024, maxNodes: 1000000, maxDepth: 64 });
+    checkpoint('PROJECT_EXPORT_BOUNDED_COUNTS', { projectBytes: new TextEncoder().encode(exported).length,
+      projectNodes: stats.nodes, projectDepth: stats.depth });
+    checkpoint('PROJECT_STAGE_EXPORT');
     const staged = await api.exportProject();
+    checkpoint('PROJECT_STAGE_RETURNED', { stagedBytes: staged.bytes });
     const portable = await readJson(staged.runId, staged.id); assert(record(portable), 'STAGED_PROJECT_VALUE');
+    checkpoint('PROJECT_CURRENT_SNAPSHOTS');
     const before = await api.getSource(), input = await api.getInputs(), runId = session.snapshot.runId;
+    checkpoint('PROJECT_IMPORT_NATIVE');
     const imported = await api.importProject({ data: portable });
     assert(imported.executed === false && imported.activeProjectUnchanged === true, 'INERT_PROJECT_IMPORT');
     assert((await api.getSource()).hash === before.hash && (await api.getInputs()).hash === input.hash && session.snapshot.runId === runId, 'IMPORT_PRESERVES_ACTIVE_EDITS');
@@ -221,9 +258,20 @@ const cases: Record<string, () => Promise<DTO.JsonRecord>> = {
   },
 };
 window.automationProbe = {
-  run: async name => { const work = cases[name]; assert(work, 'KNOWN_FIXTURE_CASE'); return work(); },
+  run: async name => {
+    const work = cases[name]; assert(work, 'KNOWN_FIXTURE_CASE'); lastProtocolCode = 'UNCLASSIFIED';
+    try { return await work(); }
+    catch (error) {
+      const code = error && typeof error === 'object' && 'code' in error ? error.code : undefined;
+      const projected = { code, message: 'Native operation failed.', diagnostics: [] };
+      if (validators.validateProtocolError(projected)) lastProtocolCode = projected.code;
+      throw error;
+    }
+  },
+  failureMetadata: () => ({ checkpoint: lastCheckpoint, code: lastProtocolCode, counts: { ...checkpointCounts } }),
   close: async () => { remove?.(); await session?.dispose(); },
 };
 declare global {
-  interface Window { automationProbe: { run(name: string): Promise<DTO.JsonRecord>; close(): Promise<void> } }
+  interface Window { automationProbe: { run(name: string): Promise<DTO.JsonRecord>; close(): Promise<void>;
+    failureMetadata(): { checkpoint: string; code: string; counts: Record<string, number> } } }
 }

@@ -143,6 +143,10 @@ export class WorkbenchSession {
       inputChanged: next => this.#update({ inputRevision: next.revision, inputHash: next.hash }),
       hash: sha256,
       reserve: runId => { this.#preparing = runId; this.#update({ runId, busy: true, state: 'queued', diagnostics: [], error: undefined }); },
+      preparationRejected: runId => {
+        if (this.#preparing === runId) this.#preparing = undefined;
+        if (this.#snapshot.runId === runId) this.#update({ busy: false, state: 'failed', error: 'Immutable submission preparation failed.' });
+      },
       start: submission => this.#startCaptured(submission),
       cancel: async runId => {
         if (this.#preparing === runId) { this.#preparing = undefined; this.#automation.fail(runId, 'CANCELLED', 'Queued run was cancelled.');
