@@ -215,6 +215,10 @@ def normalize_record(record, pins, elements, digest, retrieved_at):
     jid = record.get("jid")
     if not isinstance(jid, str) or not re.fullmatch(r"JVASP-[1-9][0-9]{0,9}", jid):
         reject("SOURCE_RECORD_ID")
+    # Structural relaxation method is independent of the method-specific band-gap columns.
+    # Only this exact reviewed source functional is presently normalized.
+    if record.get("func") != "OptB88vdW":
+        reject("STRUCTURE_FUNCTIONAL_UNREVIEWED")
     atoms = record.get("atoms")
     if not isinstance(atoms, dict) or set(atoms) - set(policy["allowedAtomFields"]):
         reject("UNKNOWN_ATOM_FIELDS")
@@ -234,7 +238,9 @@ def normalize_record(record, pins, elements, digest, retrieved_at):
             or not 1 <= len(species) <= pins["bounds"]["sites"]):
         reject("SITE_COUNT")
     # Source props are not occupancy. Any nonempty per-site metadata needs explicit semantic review.
-    if atoms.get("props") not in (None, []):
+    props = atoms.get("props")
+    if not (props is None or props == [] or (isinstance(props, list) and len(props) == len(species)
+                                            and all(type(item) is str and item == "" for item in props))):
         reject("UNREVIEWED_SITE_METADATA")
     if any(not isinstance(element, str) or element not in elements for element in species):
         reject("ELEMENT_IDENTITY_OR_DISORDER")
@@ -322,4 +328,5 @@ def shape_summary(record):
             "atomFields": {safe_key(key): kind(value) for key, value in atoms.items()} if isinstance(atoms, dict) else {},
             "numericFields": [key for key in ("optb88vdw_bandgap", "mbj_bandgap", "bulk_modulus_kv", "shear_modulus_gv")
                               if type(record.get(key)) in (int, float) and math.isfinite(record[key])],
-            "sourceNonfinitePaths": dict(nonfinite)}
+            "sourceNonfinitePaths": dict(nonfinite),
+            "structureFunctionalCategory": "reviewed:OptB88vdW" if record.get("func") == "OptB88vdW" else "unreviewed-or-missing"}

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "state": "reviewed-environment-and-initial-numeric-data-inspection",
+  "state": "reviewed-hosted-normalization-candidate",
   "python": {
     "version": "3.12.3",
     "implementation": "cpython",
@@ -76,14 +76,34 @@
       "reviewRecordedAtUTC": "2026-12-01T04:43:48Z",
       "payloadDownloaded": false
     },
-    "reviewedAcquisitionScope": "First-party hosted inspect only under existing Warren authorization; exact numeric JSON-ZIP identity/rights/redirect/bytes/MD5 reviewed. No package install or model weights. Strong SHA256/archive-entry/field mappings require subsequent observed review before normalize."
+    "reviewedAcquisitionScope": "First-party hosted normalization under existing Warren authorization; exact archive SHA256/entry/rights and source fields independently reviewed from46578601756. Only separately pinned hosted Gemmi geometry tooling; no model weights."
   },
   "mapping": {
-    "state": "pending-hosted-field-review",
-    "latticeUnit": null,
-    "fullyExpandedOrderedSites": false,
-    "allowedAtomFields": [],
-    "propertyMappings": [],
+    "state": "reviewed-hosted-fields",
+    "latticeUnit": "angstrom",
+    "fullyExpandedOrderedSites": true,
+    "structureFunctional": {"acceptedSourceValues": ["OptB88vdW"], "methodId": "jarvis:optb88vdw"},
+    "allowedAtomFields": ["lattice_mat", "coords", "elements", "abc", "angles", "cartesian", "props"],
+    "propertyMappings": [
+      {"field": "optb88vdw_bandgap", "method": "jarvis:optb88vdw", "propertyId": "band_gap", "unit": "eV", "basis": "electron excitation"},
+      {"field": "mbj_bandgap", "method": "jarvis:tbmbj", "propertyId": "band_gap", "unit": "eV", "basis": "electron excitation"}
+    ],
+    "siteProps": "None, empty list, or one empty string per complete ordered site; no occupancy inference from props",
+    "inspectionReceipt": {
+      "workflowRunId": "46578601756",
+      "sourceCommit": "4c5ad10618e67ec947df60ed0397fc4c58a6e643",
+      "artifactId": "15452684338",
+      "artifactZIP_SHA256": "2164c3514bed74ce23b98e71c90cb2c64b362a5883551c180d0d51f6447e0e39",
+      "rawRecords": 93902,
+      "duplicateSourceIDs": 0,
+      "unmappedSourceNonfinite": {"elastic_tensor[][]:NaN": 1280}
+    },
+    "references": [
+      "https://jarvis-tools.readthedocs.io/en/master/tutorials.html",
+      "https://jarvis-tools.readthedocs.io/en/master/autoapi/jarvis/core/atoms/index.html",
+      "https://www.ctcms.nist.gov/~knc6/jsmol/JVASP-25055.html",
+      "https://jarvis-materials-design.github.io/dbdocs/jarvisdft/"
+    ],
     "externalPhaseMapping": "unresolved"
   },
   "bounds": {

@@ -11,6 +11,7 @@ import platform
 import re
 import sys
 import tempfile
+import subprocess
 import urllib.parse
 import urllib.request
 import urllib.error
@@ -46,6 +47,8 @@ def safe_failure(error, stage):
         code = "HTTP_TRANSPORT_FAILED"
     elif isinstance(error, TimeoutError):
         code = "HTTP_TIMEOUT"
+    elif isinstance(error, subprocess.TimeoutExpired):
+        code = "NATIVE_VALIDATION_TIMEOUT"
     elif isinstance(error, json.JSONDecodeError):
         code = "JSON_PARSE_FAILED"
     elif isinstance(error, zipfile.BadZipFile):
@@ -195,6 +198,7 @@ def inspect_records(archive, entry, bounds):
     atom_counts = Counter()
     numeric = Counter()
     nonfinite = Counter()
+    functionals = Counter()
     raw_count = 0
     ids = set()
     duplicates = set()
@@ -206,6 +210,7 @@ def inspect_records(archive, entry, bounds):
             atom_counts.update(key + ":" + kind for key, kind in summary["atomFields"].items())
             numeric.update(summary["numericFields"])
             nonfinite.update(summary["sourceNonfinitePaths"])
+            functionals[summary["structureFunctionalCategory"]] += 1
             if len(counts) > 1024 or len(atom_counts) > 128 or len(nonfinite) > 1024:
                 fail("FIELD_SUMMARY_BOUND")
             jid = record.get("jid")
@@ -215,7 +220,8 @@ def inspect_records(archive, entry, bounds):
                 ids.add(jid)
     return {"rawRecords": raw_count, "fieldTypes": dict(counts), "atomFieldTypes": dict(atom_counts),
             "finiteNumericCoverage": dict(numeric), "sourceNonfinitePaths": dict(nonfinite),
-            "sourceNonfiniteCount": sum(nonfinite.values()), "duplicateSourceIDs": len(duplicates)}, duplicates
+            "sourceNonfiniteCount": sum(nonfinite.values()), "structureFunctionalCategories": dict(functionals),
+            "duplicateSourceIDs": len(duplicates)}, duplicates
 
 
 def normalize_archive(archive, entry, pins, digest, retrieved_at, duplicates, output):
@@ -228,16 +234,23 @@ def normalize_archive(archive, entry, pins, digest, retrieved_at, duplicates, ou
     samples = []
     sample_bytes = 0
     sample_omitted = 0
+    output_bytes = 0
     with archive.open(entry) as handle, output.open("x", encoding="utf-8") as target:
         for record in normalization.iter_records(handle, pins["bounds"]):
             try:
                 if record.get("jid") in duplicates:
                     normalization.reject("DUPLICATE_SOURCE_ID")
                 result = normalization.normalize_record(record, pins, elements, digest, retrieved_at)
-                target.write(json.dumps(result, separators=(",", ":"), allow_nan=False) + "\n")
+                encoded = json.dumps(result, separators=(",", ":"), allow_nan=False) + "\n"
+                encoded_bytes = len(encoded.encode("utf-8"))
+                if encoded_bytes > 16 * 1024 * 1024:
+                    normalization.reject("CURATED_LINE_BOUND")
+                if output_bytes + encoded_bytes > 2 * 1024 * 1024 * 1024:
+                    fail("CURATED_FILE_BOUND")
+                target.write(encoded)
+                output_bytes += encoded_bytes
                 accepted += 1
                 missing.update(result["propertyRejections"])
-                encoded_bytes = len(json.dumps(result, separators=(",", ":"), allow_nan=False).encode("utf-8"))
                 if len(samples) < pins["bounds"]["sampleRecords"] and sample_bytes + encoded_bytes <= 1024 * 1024:
                     samples.append(result)
                     sample_bytes += encoded_bytes
@@ -245,11 +258,31 @@ def normalize_archive(archive, entry, pins, digest, retrieved_at, duplicates, ou
                     sample_omitted += 1
             except normalization.Rejected as error:
                 rejected[error.code] += 1
+    curated_hash = digest_file(output)
+    native_validation = validate_all_native(output, curated_hash, accepted)
     return {"acceptedStructures": accepted, "rejectedRecords": sum(rejected.values()), "rejectionReasons": dict(rejected),
-            "propertyRejections": dict(missing), "curatedJSONLSHA256": digest_file(output), "samples": samples,
+            "propertyRejections": dict(missing), "curatedJSONLSHA256": curated_hash, "samples": samples,
+            "nativeValidation": native_validation,
             "sampleBytes": sample_bytes, "sampleOmittedForCountOrBytes": sample_omitted,
             "phaseMappings": "Source-owned IDs only; external phase mappings unresolved.",
             "curatedDataDisposition": "Hosted temporary file only; not included in evidence artifact."}
+
+
+def validate_all_native(output, digest, accepted):
+    # Invoke only this reviewed first-party controller, never anything from the source archive/artifact.
+    # It imports actual generated/native validators after its own exact hosted/Node/extension guards.
+    receipt = output.parent / "native-validation.json"
+    with receipt.open("xb") as target:
+        result = subprocess.run(["node", str(HERE / "validate-records.mjs"), str(output), digest, str(accepted)],
+                                cwd=ROOT, stdout=target, stderr=subprocess.DEVNULL, timeout=600, check=False)
+    if receipt.stat().st_size > 64 * 1024:
+        fail("NATIVE_RECEIPT_BYTE_BOUND")
+    observed = json.loads(receipt.read_bytes())
+    if result.returncode != 0 or observed.get("state") != "passed":
+        fail("NATIVE_RECORD_VALIDATION_FAILED")
+    if observed.get("sha256") != digest or observed.get("records") != accepted:
+        fail("NATIVE_RECORD_RECEIPT_MISMATCH")
+    return observed
 
 
 def main():

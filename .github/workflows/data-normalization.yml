@@ -1,0 +1,60 @@
+name: Pinned scientific data normalization
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: scientific-data-normalization
+  cancel-in-progress: false
+jobs:
+  normalize:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Verify exact isolated hosted Python before creating tooling environment
+        run: /usr/bin/python3 -I -B data-pipeline/pipeline.py check-environment
+      - name: Install only the reviewed hash-bound Gemmi binary wheel
+        run: |
+          /usr/bin/python3 -I -B -m venv .python-data
+          .python-data/bin/python -I -B data-pipeline/pipeline.py check-environment
+          .python-data/bin/python -I -B -m pip --isolated --disable-pip-version-check install --no-index --no-deps --only-binary=:all: --require-hashes -r data-pipeline/requirements.lock
+      - name: Guard and install reviewed exact native validator dependencies
+        run: |
+          node scripts/workflow-readiness.mjs preinstall
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Materialize and verify exact contracts
+        run: |
+          node scripts/generate-contracts.mjs
+          node scripts/generate-contracts.mjs --check
+          node scripts/check-contracts.mjs
+          git diff --exit-code
+      - name: Normalize pinned source and validate every emitted record
+        run: |
+          /usr/bin/python3 -I -B data-pipeline/pipeline.py normalize
+          mv data-normalization-evidence/report.json data-normalization-evidence/acquisition.json
+          node scripts/check-data-normalization.mjs --normalized-report
+      - name: Retain bounded aggregate JSON evidence only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: data-normalization-evidence
+          path: data-normalization-evidence/report.json
+          if-no-files-found: error
+          retention-days: 30

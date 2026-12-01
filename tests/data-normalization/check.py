@@ -36,7 +36,7 @@ def policy():
 
 
 def fixture():
-    return {"jid": "JVASP-1", "atoms": {"lattice_mat": copy.deepcopy(GEOMETRY[1]["rows"]),
+    return {"jid": "JVASP-1", "func": "OptB88vdW", "atoms": {"lattice_mat": copy.deepcopy(GEOMETRY[1]["rows"]),
             "coords": [[0.5, 0.25, 0.75], [0, 0, 0]], "cartesian": False, "elements": ["Si", "O"], "props": []},
             "optb88vdw_bandgap": 1.25, "mbj_bandgap": 2.5,
             "email": "excluded@example.invalid", "paragraph": "Excluded raw text", "local_path": "C:/private/not-retained"}
@@ -129,6 +129,9 @@ def run_checks():
         return record
     bad_records = [
         (["jid"], "not-a-source-id", "SOURCE_RECORD_ID"),
+        (["func"], "PBE", "STRUCTURE_FUNCTIONAL_UNREVIEWED"),
+        (["func"], None, "STRUCTURE_FUNCTIONAL_UNREVIEWED"),
+        (["func"], "optb88vdw", "STRUCTURE_FUNCTIONAL_UNREVIEWED"),
         (["atoms", "cartesian"], "false", "COORDINATE_CONVENTION"),
         (["atoms", "elements"], ["Si/O", "O"], "ELEMENT_IDENTITY_OR_DISORDER"),
         (["atoms", "elements"], ["Si"], "SITE_COUNT"),
@@ -142,7 +145,19 @@ def run_checks():
     ]
     for path, value, code in bad_records:
         check("quarantine:" + code, lambda path=path, value=value, code=code: rejects(lambda: normalized(mutate(path, value)), code))
-    check("pending-real-mapping-denied", lambda: rejects(lambda: normalized(pins=json.loads((ROOT / "data-pipeline/reviewed-pins.json").read_text())), "MAPPING_REVIEW_REQUIRED"))
+    def pending_mapping():
+        pins = policy()
+        pins["mapping"]["state"] = "pending-hosted-field-review"
+        rejects(lambda: normalized(pins=pins), "MAPPING_REVIEW_REQUIRED")
+    check("pending-real-mapping-denied", pending_mapping)
+    def empty_site_props():
+        record = fixture()
+        record["atoms"]["props"] = ["", ""]
+        equal(len(normalized(record)["structure"]["sites"]), 2)
+        for props in ([""], ["", "partial"], [None, None]):
+            record["atoms"]["props"] = props
+            rejects(lambda: normalized(record), "UNREVIEWED_SITE_METADATA")
+    check("source-empty-per-site-props-not-occupancy", empty_site_props)
 
     def read(raw, bounds=None):
         return list(n.iter_records(io.BytesIO(raw), policy()["bounds"] if bounds is None else bounds))

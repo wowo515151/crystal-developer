@@ -1,0 +1,3 @@
+# Candidate cp312 Linux wheel; install only AFTER hosted interpreter pin acceptance.
+# Tooling only: Gemmi MPL-2.0, with license texts retained in the hosted tool inventory.
+gemmi @ https://files.pythonhosted.org/packages/e8/88/5a431cd1ea7587408a66947384b39beb2ab2bcc1c87b7c4082f05036719f/gemmi-0.7.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl --hash=sha256:217bb9ac9da7c90704026dacfc0a0652a38f4df1e318225d8f35c75f1f8c7ebf
