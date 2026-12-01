@@ -1,0 +1,74 @@
+{
+  "schema": 1,
+  "state": "reviewed-hosted-aggregate-inspection-only",
+  "sourceId": "starrydata-TE-data-20261129",
+  "releaseId": 462761993,
+  "tag": "data-20261129",
+  "publishedUTC": "2026-11-29T23:55:50Z",
+  "databaseSnapshot": "2026-11-30 02:00:01 UTC+0900 (JST)",
+  "rights": {
+    "declaredLicense": "CC BY4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "citationDOI": "10.1080/27660400.2025.2506976",
+    "notice": "Credit Starrydata and original paper DOI; indicate normalization/digitization. Exclude third-party figures and protected logos."
+  },
+  "metadataURLs": [
+    "https://github.com/starrydata/starrydata_datasets",
+    "https://starrydata.github.io/hp/license/",
+    "https://starrydata.github.io/hp/en/manual/download/",
+    "https://starrydata.github.io/starrydata_datasets/manifest.json",
+    "https://api.github.com/repos/starrydata/starrydata_datasets/releases/tags/data-20261129"
+  ],
+  "redirectReview": {
+    "observedAt": "2026-12-01T11:46:33.231185+00:00",
+    "method": "HEAD only; signed queries redacted; no asset bodies acquired by controller",
+    "host": "release-assets.githubusercontent.com",
+    "scope": "Exactly one redirect to each reviewed repository asset path; no wildcard asset path."
+  },
+  "bounds": {
+    "compressedBytesPerFile": 33554432,
+    "decompressedBytesPerFile": 268435456,
+    "fieldBytes": 1048576,
+    "curvePoints": 20000,
+    "reportBytes": 1048576
+  },
+  "files": [
+    {
+      "role": "papers",
+      "assetId": 810362847,
+      "url": "https://github.com/starrydata/starrydata_datasets/releases/download/data-20261129/ThermoelectricMaterials_papers.csv.gz",
+      "bytes": 1488174,
+      "rows": 9592,
+      "sha256": "1c99bfa216d52a0936f43928d030d35b47302fba5bd6f6472e1bcc00004601f0",
+      "filename": "ThermoelectricMaterials_papers.csv.gz",
+      "redirectPath": "/github-production-release-asset/140537659/b954c50b-cdda-4a3c-a33a-ad425e0cc80a"
+    },
+    {
+      "role": "samples",
+      "assetId": 810362875,
+      "url": "https://github.com/starrydata/starrydata_datasets/releases/download/data-20261129/ThermoelectricMaterials_samples.csv.gz",
+      "bytes": 2102213,
+      "rows": 55998,
+      "sha256": "b8ab0944f1cce81d88e8fbd1ade40efc9b69e991369639aacfbd9b5f5725f534",
+      "filename": "ThermoelectricMaterials_samples.csv.gz",
+      "redirectPath": "/github-production-release-asset/140537659/c4e431c2-4bc6-406d-aacb-d0f0f750f830"
+    },
+    {
+      "role": "curves",
+      "assetId": 810362833,
+      "url": "https://github.com/starrydata/starrydata_datasets/releases/download/data-20261129/ThermoelectricMaterials_curves.csv.gz",
+      "bytes": 25648184,
+      "rows": 159596,
+      "sha256": "47ef1bda1930d637319c3d567597cd6e7e0ec4254163a915f3e4843dfc0a2058",
+      "filename": "ThermoelectricMaterials_curves.csv.gz",
+      "redirectPath": "/github-production-release-asset/140537659/6e11c4bf-57da-4357-ba49-a0586f8052a3"
+    }
+  ],
+  "limitations": [
+    "Exact release numeric assets only. Source metadata and content hashes must match before CSV inspection.",
+    "Data are acquired only on the authorized disposable hosted runner and removed from private temporary storage.",
+    "No normalized source records, sample prose, paper text, training/model coefficients or active packs are returned.",
+    "Primary manual examples using sample_id-only joins are superseded by the source release correction: use (SID,sample_id).",
+    "Generic thermal-conductivity source naming is not certified total kappa; source conditions/rights/measurement validity remain separate admission work."
+  ]
+}
