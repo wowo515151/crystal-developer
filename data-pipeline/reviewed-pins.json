@@ -45,8 +45,19 @@
     "url": "https://ndownloader.figshare.com/files/64391379",
     "bytes": 48447610,
     "md5": "c3179161ef0d029cf1fa70da463aac6e",
-    "sha256": null,
-    "archiveEntry": null,
+    "sha256": "f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5",
+    "archiveEntry": "jdft_3d-9-24-2025.json",
+    "archiveObservation": {
+      "sourceRepository": "wowo515151/crystal-developer",
+      "sourceCommit": "d1209527aa48fe32b8752bf3a163097114e6a4b1",
+      "sourceRef": "refs/heads/main",
+      "workflowRunId": "46578047985",
+      "workflowRunAttempt": "1",
+      "bytes": 48447610,
+      "uncompressedBytes": 254061560,
+      "compressedBytes": 48447416,
+      "bindingState": "Parent-reported authenticated acquisition; mapping remains pending and this is not normalization acceptance."
+    },
     "acquisitionApproved": true,
     "redirectDestinations": [
       {

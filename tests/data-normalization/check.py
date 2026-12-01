@@ -147,7 +147,7 @@ def run_checks():
     def read(raw, bounds=None):
         return list(n.iter_records(io.BytesIO(raw), policy()["bounds"] if bounds is None else bounds))
     check("incremental-array-and-empty-array", lambda: (equal(read(b" [] \n"), []), equal(read(b'[{"x":1},{"x":2}]'), [{"x": 1}, {"x": 2}])))
-    for raw, code in [(b'[{"a":1,"a":2}]', "DUPLICATE_JSON_KEY"), (b'[{"a":NaN}]', "NONFINITE_JSON"),
+    for raw, code in [(b'[{"a":1,"a":2}]', "DUPLICATE_JSON_KEY"), (b'[{"a":1e999}]', "NONFINITE_JSON"),
                       (b'[{"a":1},]', "INVALID_JSON"), (b'{}', "TOP_LEVEL_ARRAY_REQUIRED"),
                       (b'[] {}', "TRAILING_JSON_DATA"), (b'[1]', "RECORD_OBJECT_REQUIRED")]:
         check("json-denial:" + code, lambda raw=raw, code=code: rejects(lambda: read(raw), code))
@@ -172,6 +172,26 @@ def run_checks():
         else:
             raise AssertionError("Invalid UTF8 accepted")
     check("unicode-across-chunks-and-invalid-UTF8", unicode_stream)
+    def source_sentinels():
+        data = read(b'[{"unused":[NaN,Infinity,-Infinity]}]')[0]
+        summary = n.shape_summary(data)
+        equal(summary["sourceNonfinitePaths"], {"unused[]:NaN": 1, "unused[]:Infinity": 1, "unused[]:-Infinity": 1})
+        try:
+            json.dumps(data, allow_nan=False)
+        except TypeError:
+            pass
+        else:
+            raise AssertionError("Native source sentinel escaped as JSON")
+        record = fixture()
+        record["unused"] = data["unused"]
+        record["optb88vdw_bandgap"] = n.SourceNonfinite.NAN
+        output = n.normalize_record(record, policy(), {"Si", "O"}, "0" * 64, "2026-12-01T00:00:00+00:00")
+        equal(len(output["properties"]), 1)
+        equal(output["propertyRejections"], {"optb88vdw_bandgap:nonfinite": 1})
+        json.dumps(output, allow_nan=False)
+        record["atoms"]["coords"][0][0] = n.SourceNonfinite.POSITIVE_INFINITY
+        rejects(lambda: n.normalize_record(record, policy(), {"Si", "O"}, "0" * 64, "2026-12-01T00:00:00+00:00"), "FINITE_NUMBER_REQUIRED")
+    check("native-source-nonfinite-tokens-counted-never-wire-values", source_sentinels)
 
     def archive(names, mode=None, expected=None):
         data = io.BytesIO()

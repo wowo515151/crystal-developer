@@ -194,6 +194,7 @@ def inspect_records(archive, entry, bounds):
     counts = Counter()
     atom_counts = Counter()
     numeric = Counter()
+    nonfinite = Counter()
     raw_count = 0
     ids = set()
     duplicates = set()
@@ -204,7 +205,8 @@ def inspect_records(archive, entry, bounds):
             counts.update(key + ":" + kind for key, kind in summary["fields"].items())
             atom_counts.update(key + ":" + kind for key, kind in summary["atomFields"].items())
             numeric.update(summary["numericFields"])
-            if len(counts) > 1024 or len(atom_counts) > 128:
+            nonfinite.update(summary["sourceNonfinitePaths"])
+            if len(counts) > 1024 or len(atom_counts) > 128 or len(nonfinite) > 1024:
                 fail("FIELD_SUMMARY_BOUND")
             jid = record.get("jid")
             if isinstance(jid, str) and re.fullmatch(r"JVASP-[1-9][0-9]{0,9}", jid):
@@ -212,7 +214,8 @@ def inspect_records(archive, entry, bounds):
                     duplicates.add(jid)
                 ids.add(jid)
     return {"rawRecords": raw_count, "fieldTypes": dict(counts), "atomFieldTypes": dict(atom_counts),
-            "finiteNumericCoverage": dict(numeric), "duplicateSourceIDs": len(duplicates)}, duplicates
+            "finiteNumericCoverage": dict(numeric), "sourceNonfinitePaths": dict(nonfinite),
+            "sourceNonfiniteCount": sum(nonfinite.values()), "duplicateSourceIDs": len(duplicates)}, duplicates
 
 
 def normalize_archive(archive, entry, pins, digest, retrieved_at, duplicates, output):

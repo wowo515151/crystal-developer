@@ -6,6 +6,7 @@ import math
 import re
 import stat
 import zipfile
+from enum import Enum
 from collections import Counter
 
 
@@ -28,8 +29,14 @@ def no_duplicates(pairs):
     return result
 
 
-DECODER = json.JSONDecoder(object_pairs_hook=no_duplicates,
-                           parse_constant=lambda _: reject("NONFINITE_JSON"))
+class SourceNonfinite(Enum):
+    """Source-only missing markers. Standard json.dumps cannot serialize these to wire data."""
+    NAN = "NaN"
+    POSITIVE_INFINITY = "Infinity"
+    NEGATIVE_INFINITY = "-Infinity"
+
+
+DECODER = json.JSONDecoder(object_pairs_hook=no_duplicates, parse_constant=SourceNonfinite)
 
 
 def inspect_value(value, depth=0):
@@ -261,6 +268,9 @@ def normalize_record(record, pins, elements, digest, retrieved_at):
                 or mapping["method"] != {"optb88vdw_bandgap": "jarvis:optb88vdw", "mbj_bandgap": "jarvis:tbmbj"}[mapping["field"]]):
             reject("PROPERTY_MAPPING_UNSUPPORTED")
         number = record.get(mapping["field"])
+        if isinstance(number, SourceNonfinite):
+            missing[mapping["field"] + ":nonfinite"] += 1
+            continue
         if number is None or number == "na":
             missing[mapping["field"] + ":missing"] += 1
             continue
@@ -289,12 +299,27 @@ def normalize_record(record, pins, elements, digest, retrieved_at):
 
 def shape_summary(record):
     def kind(value):
+        if isinstance(value, SourceNonfinite):
+            return "source_nonfinite"
         if value is None:
             return "null"
         return type(value).__name__
     atoms = record.get("atoms")
     safe_key = lambda key: key if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,63}", key) else "[redacted-key]"
+    nonfinite = Counter()
+    def visit(value, path=""):
+        if isinstance(value, SourceNonfinite):
+            nonfinite[(path or "[root]") + ":" + value.value] += 1
+        elif isinstance(value, dict):
+            for key, child in value.items():
+                child_path = (path + "." if path else "") + safe_key(key)
+                visit(child, child_path if len(child_path) <= 256 else "[redacted-long-path]")
+        elif isinstance(value, list):
+            for child in value:
+                visit(child, path + "[]")
+    visit(record)
     return {"fields": {safe_key(key): kind(value) for key, value in record.items()},
             "atomFields": {safe_key(key): kind(value) for key, value in atoms.items()} if isinstance(atoms, dict) else {},
             "numericFields": [key for key in ("optb88vdw_bandgap", "mbj_bandgap", "bulk_modulus_kv", "shear_modulus_gv")
-                              if type(record.get(key)) in (int, float) and math.isfinite(record[key])]}
+                              if type(record.get(key)) in (int, float) and math.isfinite(record[key])],
+            "sourceNonfinitePaths": dict(nonfinite)}
