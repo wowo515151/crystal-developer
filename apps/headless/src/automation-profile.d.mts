@@ -4,6 +4,8 @@ export const limits: Readonly<{
   eventBytesPerRun: number; eventBytes: number; runMetadataBytes: number;
   responseBytes: number; inputBytes: number; sourceBytes: number;
   artifactPageRows: number; stagedExports: number; stagedExportBytes: number;
+  importStages: number; importBytes: number; importTotalBytes: number;
+  importChunkUTF16: number; importChunks: number; importExpiryMs: number;
 }>;
 export const retention: Readonly<{ idempotency: string; runs: string; events: string }>;
 export const profileVersion: string;

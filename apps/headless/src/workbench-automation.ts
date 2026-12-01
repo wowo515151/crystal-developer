@@ -35,6 +35,10 @@ export interface AutomationHooks {
   artifacts(runId: string): readonly DTO.ArtifactSummary[];
   exportProject(): Promise<DTO.ArtifactSummary>;
   importProject(data: DTO.JsonRecord): Promise<DTO.JsonRecord>;
+  exportResearchPackage?(): Promise<DTO.ArtifactSummary>;
+  stageImport?(request: DTO.StageImportRequest): Promise<DTO.StageImportResult>;
+  writeImportChunk?(request: DTO.WriteImportChunkRequest): Promise<DTO.WriteImportChunkResult>;
+  importResearchPackage?(request: DTO.ImportResearchPackageRequest): Promise<DTO.ImportResearchPackageResult>;
   registerHypothesis?(request: DTO.RegisterHypothesisRequest): Promise<DTO.JsonRecord>;
   importScientificRecord?(request: DTO.ImportScientificRecordRequest): Promise<DTO.JsonRecord>;
   listImportedEvidence?(request: DTO.ListImportedEvidenceRequest): Promise<DTO.JsonRecord>;
@@ -214,6 +218,26 @@ export class WorkbenchAutomation {
       case 'readArtifact': return this.#hooks.readArtifact(checked(validators.validateReadArtifactRequest, raw));
       case 'exportProject': return this.#hooks.exportProject();
       case 'importProject': return this.#hooks.importProject(checked(validators.validateImportProjectRequest, raw).data);
+      case 'exportResearchPackage': {
+        checked(validators.validateExportProjectRequest, raw);
+        if (!this.#hooks.exportResearchPackage) throw new AutomationFault('UNAVAILABLE', 'Native research-package export is unavailable.');
+        return this.#hooks.exportResearchPackage();
+      }
+      case 'stageImport': {
+        const request = checked(validators.validateStageImportRequest, raw);
+        if (!this.#hooks.stageImport) throw new AutomationFault('UNAVAILABLE', 'Native research-package import staging is unavailable.');
+        return this.#hooks.stageImport(request);
+      }
+      case 'writeImportChunk': {
+        const request = checked(validators.validateWriteImportChunkRequest, raw);
+        if (!this.#hooks.writeImportChunk) throw new AutomationFault('UNAVAILABLE', 'Native research-package import staging is unavailable.');
+        return this.#hooks.writeImportChunk(request);
+      }
+      case 'importResearchPackage': {
+        const request = checked(validators.validateImportResearchPackageRequest, raw);
+        if (!this.#hooks.importResearchPackage) throw new AutomationFault('UNAVAILABLE', 'Native research-package import is unavailable.');
+        return this.#hooks.importResearchPackage(request);
+      }
       case 'registerHypothesis': {
         const request = checked(validators.validateRegisterHypothesisRequest, raw);
         if (!this.#hooks.registerHypothesis) throw new AutomationFault('UNAVAILABLE', 'Native evidence adapter is unavailable.');

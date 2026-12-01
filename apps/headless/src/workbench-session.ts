@@ -1,4 +1,5 @@
-import type { ArtifactSummary, InputSnapshot, JsonRecord, JsonValue, RunBudget, RunState, SourceSnapshot } from '../../../packages/contracts/generated/dtos.js';
+import type { ArtifactSummary, ImportResearchPackageRequest, ImportResearchPackageResult, InputSnapshot, JsonRecord, JsonValue,
+  RunBudget, RunState, SourceSnapshot, StageImportRequest, StageImportResult, WriteImportChunkRequest, WriteImportChunkResult } from '../../../packages/contracts/generated/dtos.js';
 import * as validators from '../../../packages/contracts/generated/validators.mjs';
 import sdkDeclarations from '../../../packages/sdk/generated/crystal.d.ts?raw';
 import type { CompilerService } from '../../../packages/compiler/src/compiler-service.ts';
@@ -16,6 +17,8 @@ import type { R1Workbench, R1WorkbenchOptions } from './r1-workbench.ts';
 import type { R1NativeRun, R1View } from './r1-native.ts';
 import type { ProjectState } from '../../../packages/projects/src/store.ts';
 import type { R1Imports } from './r1-imports.ts';
+import { createProjectResearchPackage, restoreProjectResearchPackageInert } from './project-research-package.ts';
+import { ResearchImportStaging } from './research-import-staging.ts';
 export type WorkbenchView = NativeView | R1View;
 export interface WorkbenchOptions { mode: WorkbenchSnapshot['mode']; profile?: 'r0' | 'r1'; r1?: R1WorkbenchOptions; signal?: AbortSignal }
 
@@ -68,10 +71,22 @@ export class WorkbenchSession {
   #exports = new Map<string, ArtifactSummary>();
   #exportPending = 0;
   #imports?: R1Imports; #importsPending?: Promise<R1Imports>;
+  #researchImportStaging?: ResearchImportStaging;
   #importsRecords?: string; #evidenceTail: Promise<unknown> = Promise.resolve();
   constructor(mode: WorkbenchSnapshot['mode'], backend: ArtifactBackend, catalogHash: string, schemaHash: string, r1?: R1Workbench) {
     if (!['monaco', 'standalone', 'headless'].includes(mode)) throw new TypeError('Unknown editor mode');
     this.#backend = backend; this.#catalogHash = catalogHash; this.#schemaHash = schemaHash; this.#r1 = r1;
+    if (r1) this.#researchImportStaging = new ResearchImportStaging(text => r1.environment.services.hashText(text),
+      async (text, newProjectId, signal) => {
+        const document = r1.project.document;
+        const restored = await restoreProjectResearchPackageInert(r1.project.store, text,
+          { newProjectId, packs: document.packs, input: document.input, signal }, value => r1.environment.services.hashText(value));
+        const state = restored.state;
+        return { projectId: state.project.id, revision: state.project.revision, imported: true, executed: false,
+          activeProjectUnchanged: true, replayPerformed: false, scientificQualification: 'not-assessed',
+          replayBlockers: restored.replayBlockers, missingDependencyCount: restored.missingDependencies.length,
+          durability: state.durability, unsaved: state.unsaved, warning: state.warning ?? null };
+      }, () => crypto.randomUUID(), () => Date.now());
     this.#snapshot = { mode, ready: mode === 'headless', busy: false, state: 'idle', source: tutorialStudy,
       revision: 1, diagnostics: [], artifacts: [], views: [], logs: [], durability: backend.durability,
       ...(r1 ? { profile: 'r1' as const, source: r1.project.document.source.source, revision: r1.project.document.source.revision, artifacts: r1.restoredArtifacts, project: this.#projectState(r1.state) } : {}) };
@@ -176,6 +191,10 @@ export class WorkbenchSession {
       },
       artifacts: runId => this.#exports.has(runId) ? [this.#exports.get(runId)!] : this.#automation.ledger.get(runId).artifacts,
       exportProject: () => this.#stageProjectExport(),
+      exportResearchPackage: () => this.#stageResearchPackageExport(),
+      stageImport: request => this.stageImport(request),
+      writeImportChunk: request => this.writeImportChunk(request),
+      importResearchPackage: request => this.importResearchPackage(request),
       importProject: data => {
         if (!this.#r1) throw new AutomationFault('UNAVAILABLE', 'An active R1 project is required.');
         return this.#track(this.#r1.importInert(automationCopy(data)).catch(() => {
@@ -249,6 +268,62 @@ export class WorkbenchSession {
   exportProject(): Promise<string> {
     if (this.#disposed || !this.#r1) throw new Error('An active native R1 project is required'); const r1 = this.#r1;
     return this.#track((async () => { await this.#runTail; if (this.#disposed) throw new Error('Session disposed'); await this.saveProject(); return r1.project.export(); })());
+  }
+  async stageImport(request: StageImportRequest): Promise<StageImportResult> {
+    return this.#requireResearchImportStaging().stageImport(request);
+  }
+  async writeImportChunk(request: WriteImportChunkRequest): Promise<WriteImportChunkResult> {
+    return this.#requireResearchImportStaging().writeImportChunk(request);
+  }
+  importResearchPackage(request: ImportResearchPackageRequest): Promise<ImportResearchPackageResult> {
+    const staging = this.#requireResearchImportStaging();
+    const captured = automationCopy(request) as ImportResearchPackageRequest;
+    return this.#track((async () => {
+      await this.#runTail;
+      if (this.#disposed) throw new AutomationFault('CANCELLED', 'Session is disposed.');
+      return staging.importResearchPackage(captured);
+    })());
+  }
+  #requireResearchImportStaging(): ResearchImportStaging {
+    if (this.#disposed) throw new AutomationFault('CANCELLED', 'Session is disposed.');
+    if (!this.#r1 || !this.#researchImportStaging) throw new AutomationFault('UNAVAILABLE', 'An active R1 project is required.');
+    return this.#researchImportStaging;
+  }
+  async #stageResearchPackageExport(): Promise<ArtifactSummary> {
+    const r1 = this.#r1;
+    if (this.#disposed) throw new AutomationFault('CANCELLED', 'Session is disposed.');
+    if (!r1) throw new AutomationFault('UNAVAILABLE', 'An active R1 project is required.');
+    if (this.#exports.size + this.#exportPending >= automationLimits.stagedExports) throw new AutomationFault('RESOURCE_LIMIT', 'Staged export capacity reached; prior exports are retained.');
+    this.#exportPending++;
+    try {
+      await this.#runTail;
+      if (this.#disposed) throw new AutomationFault('CANCELLED', 'Session is disposed.');
+      await this.saveProject();
+      const packaged = await createProjectResearchPackage(r1.project.store, r1.state.project.id, {
+        packageId: 'research-package:' + crypto.randomUUID(), createdAt: new Date(Date.now()).toISOString(),
+        producer: { id: 'crystal-developer', version: r1.identity.sourceCommit }, runtime: null, dependencyInventory: 'unknown'
+      }, text => r1.environment.services.hashText(text));
+      const bytes = new TextEncoder().encode(packaged.text).length;
+      if (bytes > automationLimits.stagedExportBytes) throw new AutomationFault('RESOURCE_LIMIT', 'Research package exceeds the bounded staged-export size.');
+      let value: unknown;
+      try { value = JSON.parse(packaged.text); } catch { throw new AutomationFault('VALIDATION_FAILED', 'Generated research package is invalid.'); }
+      if (!validators.validateJsonValue(value)) throw new AutomationFault('VALIDATION_FAILED', 'Generated research package is invalid.');
+      const source = r1.project.document.source;
+      const staged = this.#store.openRun({ runId: 'export:' + crypto.randomUUID(), source,
+        provenance: { origin: 'user_input', extraction: 'direct_record', review: 'validated_schema', phaseMatch: 'unresolved',
+          sources: [], methodId: 'project:research-package-export', methodVersion: '1.0.0', inputIds: [source.documentId],
+          limitations: ['Inert research package; imported source is never executed.', 'Artifact payloads, runtime body and rights are not included or assessed.', 'Dependency inventory is unknown; scientific qualification is not assessed.'] },
+        signal: this.#editorAbort.signal });
+      let finished = false;
+      try {
+        const artifact = await staged.commit({ kind: 'project', name: 'research-package.json', value: value as JsonValue });
+        await staged.finish('succeeded'); finished = true;
+        this.#inspectable.add(artifact.id);
+        const metadata = this.#store.inspect(await this.#store.select(artifact.id));
+        this.#exports.set(artifact.runId, metadata.summary);
+        return metadata.summary;
+      } finally { if (!finished) await staged.finish('failed').catch(() => {}); }
+    } finally { this.#exportPending--; }
   }
   async #stageProjectExport(): Promise<ArtifactSummary> {
     if (!this.#r1) throw new AutomationFault('UNAVAILABLE', 'An active R1 project is required.');
@@ -477,7 +552,7 @@ export class WorkbenchSession {
   }
   dispose(): Promise<void> {
     if (this.#disposeTask) return this.#disposeTask;
-    this.#disposed = true; this.#preparing = undefined; this.#editorAbort.abort();
+    this.#disposed = true; this.#preparing = undefined; this.#editorAbort.abort(); this.#researchImportStaging?.close();
     return this.#disposeTask = (async () => {
       await this.#controller.dispose();
       while (this.#tasks.size) await Promise.allSettled([...this.#tasks]);
