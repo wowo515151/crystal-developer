@@ -15,6 +15,7 @@ const nativeContext = (value: unknown): value is GL =>
   || typeof WebGLRenderingContext !== 'undefined' && value instanceof WebGLRenderingContext;
 const dimension = (value: number) => Number.isSafeInteger(value) && value >= 0 && value <= 65536 ? value : null;
 const rawHost = document.getElementById('raw-host')!, reactHost = document.getElementById('react-host')!;
+const rawProbeBridgeKey = '__rendererBindingRawOwnedContext';
 const receipt: Record<string, unknown> = { schema: 1, sampleKind: 'synthetic-two-markers', sampleCount: 2, stages: {} };
 const stages = receipt.stages as Record<string, unknown>;
 let viewer: Viewer | undefined, ownedGL: GL | undefined, reactRoot: Root | undefined;
@@ -51,6 +52,9 @@ control('raw-start', async () => {
   const library = typeof imported.createViewer === 'function' ? imported : fallback; requireValue(library?.createViewer, 'RAW_RENDERER_UNAVAILABLE');
   viewer = library.createViewer(rawHost, { backgroundColor: '#f7faf8', antialias: true });
   const actual = viewer.getRenderer().getContext(); ownedGL = nativeContext(actual) ? actual : undefined;
+  // Explicit synthetic-probe-only bridge for an owned driver JSHandle; the
+  // checker removes it immediately. Never used by the production component.
+  Object.defineProperty(rawHost, rawProbeBridgeKey, { configurable: true, enumerable: false, value: actual });
   stages.rawInitialized = binding(actual);
 });
 control('raw-render', async () => {
@@ -69,6 +73,7 @@ control('raw-cleanup', async () => {
   stages.rawCleanup = { lossSupported: Boolean(extension), lossObserved: gl ? gl.isContextLost() : false,
     ownedCanvasDisconnected: owned instanceof HTMLCanvasElement ? !owned.isConnected : owned ? null : true,
     hostChildren: rawHost.childElementCount, domCanvasCount: rawHost.querySelectorAll('canvas').length };
+  Reflect.deleteProperty(rawHost, rawProbeBridgeKey);
   viewer = undefined; ownedGL = undefined;
 });
 const synthetic: Structure = { id: 'structure:synthetic-binding-fixture', kind: 'structure', phaseId: 'phase:synthetic-binding-fixture',
