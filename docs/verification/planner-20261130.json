@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "tasks": [
+    "CD-030",
+    "CD-031",
+    "CD-032"
+  ],
+  "state": "verified",
+  "verifiedAt": "2026-12-01T04:37:30.944457+00:00",
+  "repository": "wowo515151/crystal-developer",
+  "sourceCommit": "f90bb2e3f03e3a0fbbb7acdb87660500e871cd9d",
+  "runId": 46576018008,
+  "attempt": 1,
+  "workflow": "science-core.yml",
+  "artifactId": 15452651577,
+  "archiveSHA256": "7e4ef58d5af696021ab3c1a32ce7015fd7f5911be23207e4dd699af654301abf",
+  "reportSHA256": "30503336af923d42de1bdeaae9f6e817d9fb8ce6ce798339840ee580872448e3",
+  "sourceHashes": {
+    "packages/planner/src/index.ts": "06dfa22c578f380255d0a9597428feb963ab084b4698488af886431c12976210",
+    "packages/planner/src/search.ts": "67110128a3fbb5e83489e24fa05d18d752dfdd8ec48721deb9d5d8ec0832cdf9",
+    "tests/planner/fixtures.ts": "5d46966f6ea887bce9cacfdf0560b20319d449096a107acd1e34ab2f69457529",
+    "tests/planner/cases.mjs": "28f095337ff4fe25efbcf7ec17ab077d7d6ced757ecbc93672ea55219f0f7373",
+    "scripts/check-planner.mjs": "4d78027d910ba19ddf907e9f1d06eaefefb0d4ad3a48932493ffb192b40906d8"
+  },
+  "caseCount": 23,
+  "typeDiagnostics": 0,
+  "cases": [
+    "phase-aware-finite-producer-consumer-purchase-index",
+    "two-independent-complete-alternatives-forward-validated",
+    "AND-reaction-missing-second-feed-never-complete",
+    "diamond-shared-intermediate-demand-produced-once",
+    "shared-coproduct-producer-uses-max-ratio-not-summed-extent",
+    "owned-inventory-split-with-produced-remainder-once",
+    "finite-multiple-offers-combine-without-unlimited-purchase",
+    "source-less-cycle-rejected-without-free-material",
+    "wrong-phase-and-single-crystal-not-matched-to-powder",
+    "partial-catalogue-absence-is-missing-not-impossibility",
+    "one-target-success-never-hides-another-truncated-target",
+    "independent-forward-rejects-deceptive-growth-state",
+    "unknown-yield-never-free-scaled-output",
+    "separate-conditional-yields-scale-only-their-producer",
+    "deterministic-order-hash-and-equation-scaling-pruning",
+    "state-frontier-time-data-route-and-arithmetic-limits-are-honest",
+    "cancellation-preserves-every-target-outcome",
+    "allowed-purchases-and-inventory-cannot-duplicate-one-lot",
+    "forged-index-or-status-certificates-rejected",
+    "missing-mass-model-remains-unknown-for-kg-target",
+    "known-zero-yield-is-not-missing-data-or-free-product",
+    "keep-policy-retains-unknown-physical-checks-separately",
+    "request-and-context-snapshots-survive-caller-mutation"
+  ],
+  "independentReference": "Standard-library Fraction confirms shared demand 1+1=2 and coproduct extent max(1,1)=1, charging 2 feed once. Returned routes are separately re-evaluated in the hosted checker.",
+  "profile": {
+    "maxSpecies": 128,
+    "maxProducers": 64,
+    "maxPurchases": 128,
+    "maxTargets": 16,
+    "maxStates": 2000,
+    "maxDepth": 32,
+    "maxRoutes": 16,
+    "maxFrontier": 2000,
+    "maxEdges": 2048,
+    "maxMilliseconds": 10000,
+    "maxBytes": 2097152
+  },
+  "limitations": [
+    "Finite hand-authored synthetic catalogue and expected route sets; no universal reaction discovery, experimental synthesis validation or global optimality claim.",
+    "Actual generated validators, reaction/process native checks and independent material-flow evaluation; financial status remains unknown.",
+    "One producer per exact material state with finite stock/offer combinations; no recycle, electron profile, or nonunit shared coproduct recovery/acceptance.",
+    "Cooperative first-party async search in this probe; no claim of Worker CPU isolation or measured application/device performance."
+  ]
+}
