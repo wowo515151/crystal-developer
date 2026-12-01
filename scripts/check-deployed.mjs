@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { assertHostedEnvironment } from './acquisition.mjs';
 import { assertNoRootExtensions } from './bootstrap-policy.mjs';
 import { tutorialStudy, tutorialStructure } from '../apps/web/src/tutorial.ts';
+import { assertReleaseBinding } from './release-binding.mjs';
 const expectedURL = 'https://wowo515151.github.io/crystal-developer/';
 const sha = value => createHash('sha256').update(value).digest('hex');
 const report = { schema: 1, task: 'CD-020', state: 'running', kind: 'actual-pages-origin',
@@ -38,11 +39,23 @@ try {
   assert.equal(report.pagesURL, expectedURL); assert.match(report.expectedBuild.sourceCommit, /^[a-f0-9]{40}$/);
   assert.equal(report.expectedBuild.sourceCommit, report.sourceCommit); assert.equal(report.expectedBuild.runId, report.workflowRunId);
   assert.equal(report.expectedBuild.attempt, report.workflowRunAttempt); assert.match(report.expectedBuild.pagesArtifactId, /^[1-9][0-9]*$/);
-  const release = await json('release.json'); report.release = release;
+  const releaseResponse = await bytes('release.json'), inventoryResponse = await bytes('asset-inventory.json');
+  assert.match(releaseResponse.type, /application\/json/i); assert.match(inventoryResponse.type, /application\/json/i);
+  const manifest = JSON.parse(readFileSync('package.json', 'utf8'));
+  const { release, inventory } = assertReleaseBinding({ releaseBytes: releaseResponse.body, inventoryBytes: inventoryResponse.body }, {
+    repository: report.sourceRepository, ref: report.sourceRef, commit: report.expectedBuild.sourceCommit,
+    runId: report.expectedBuild.runId, attempt: report.expectedBuild.attempt, base: '/crystal-developer/',
+    releaseId: process.env.EXPECTED_RELEASE_ID, releaseSHA256: process.env.EXPECTED_RELEASE_SHA256,
+    inventorySHA256: process.env.EXPECTED_INVENTORY_SHA256, lockSHA256: process.env.EXPECTED_LOCK_SHA256,
+    toolchain: { node: 'v' + manifest.engines.node, npm: manifest.engines.npm, vite: manifest.devDependencies.vite,
+      typescript: manifest.dependencies.typescript, monaco: manifest.dependencies['monaco-editor'],
+      quickjs: manifest.dependencies['quickjs-emscripten-core'], quickjsVariant: manifest.dependencies['@jitl/quickjs-wasmfile-release-sync'] },
+  });
+  report.release = release;
   assert.equal(release.source.commit, report.expectedBuild.sourceCommit); assert.equal(release.source.repository, report.sourceRepository);
   assert.equal(release.source.workflowRunId, report.expectedBuild.runId); assert.equal(release.source.workflowRunAttempt, report.expectedBuild.attempt);
   assert.equal(release.base, '/crystal-developer/');
-  const inventory = await json('asset-inventory.json'); assert.equal(inventory.releaseId, release.releaseId);
+  assert.equal(inventory.releaseId, release.releaseId);
   assert.deepEqual(inventory.excluded, ['asset-inventory.json']); assert.ok(inventory.files.length > 5 && inventory.files.length <= 5000);
   const names = inventory.files.map(file => file.path); assert.equal(new Set(names).size, names.length);
   assert.ok(names.includes('help/index.html')); assert.ok(names.some(name => name.endsWith('.wasm')));
@@ -69,12 +82,14 @@ try {
     return route.continue();
   });
   const page = await context.newPage();
+  let phase = 'opening';
   page.on('pageerror', error => { report.pageErrors.push(error.message); save(); });
   page.on('console', message => { if (message.type() === 'error') { report.consoleErrors.push(message.text().slice(0, 4000)); save(); } });
-  page.on('requestfailed', request => { report.requestFailures.push({ url: request.url(), failure: request.failure() }); save(); });
+  page.on('requestfailed', request => { report.requestFailures.push({ url: request.url(), failure: request.failure(), phase }); save(); });
   page.on('response', response => { report.responses.push({ url: response.url(), status: response.status(), type: response.headers()['content-type'], contentEncoding: response.headers()['content-encoding'] }); });
   const modes = report.modes = {};
   for (const mode of ['monaco', 'standalone', 'headless']) {
+    phase = 'tutorial:' + mode;
     await page.goto(expectedURL + '?mode=' + mode, { waitUntil: 'networkidle' });
     await page.waitForFunction(() => window.crystalWorkbench?.snapshot.ready, null, { timeout: 60000 });
     const observed = await page.evaluate(async source => {
@@ -96,6 +111,7 @@ try {
       assert.equal(await page.locator('[data-testid="crystal-view"]').getAttribute('data-atom-count'), '2');
     }
     const loopSource = 'import type { StudyContext } from "@crystal/sdk";\nexport default async function main(ctx: StudyContext): Promise<void> { while(true){} }';
+    phase = 'stop-probe:' + mode;
     const stopped = await page.evaluate(async source => {
       const session = window.crystalWorkbench; session.setSource(source); const pending = session.run();
       const deadline = performance.now() + 30000;
@@ -105,12 +121,15 @@ try {
       return { state: session.snapshot.state, acknowledgementMs, cleanup: session.latestResult.cleanup, runId: session.snapshot.runId };
     }, loopSource);
     assert.equal(stopped.state, 'cancelled'); assert.ok(stopped.acknowledgementMs < 5000); modes[mode].stop = stopped;
+    phase = 'recovery:' + mode;
     await page.evaluate(async source => { window.crystalWorkbench.setSource(source); await window.crystalWorkbench.run(); }, tutorialStudy);
     assert.equal(await page.evaluate(() => window.crystalWorkbench.snapshot.state), 'succeeded');
     const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
     assert.ok(csp.includes("script-src 'self' 'wasm-unsafe-eval'")); assert.ok(!csp.includes("'unsafe-eval'")); modes[mode].metaCSP = csp;
   }
-  await page.goto(expectedURL + 'help/'); assert.ok((await page.textContent('body')).includes('CrystalDeveloper'));
+  phase = 'help';
+  await page.goto(expectedURL + 'help/'); assert.equal(await page.locator('h1').textContent(), 'Run a bounded study');
+  await page.getByRole('link', { name: 'Back to the workbench', exact: true }).click(); await page.waitForURL(expectedURL);
   await page.goto(expectedURL + '?mode=headless'); await page.waitForFunction(() => window.crystalWorkbench?.snapshot.ready);
   const guestHostAbsence = await page.evaluate(async () => {
     const session = window.crystalWorkbench;
@@ -118,6 +137,10 @@ try {
     await session.run(); return { state: session.snapshot.state, diagnostics: session.snapshot.diagnostics };
   });
   assert.equal(guestHostAbsence.state, 'succeeded'); report.guestHostAbsence = guestHostAbsence;
+  const wasmURLs = new Set(inventory.files.filter(file => file.path.endsWith('.wasm')).map(file => new URL(file.path, expectedURL).href));
+  report.expectedStopAbortRequests = report.requestFailures.filter(item => item.failure?.errorText === 'net::ERR_ABORTED' &&
+    item.phase.startsWith('stop-probe:') && wasmURLs.has(item.url) && modes[item.phase.slice('stop-probe:'.length)]?.stop?.state === 'cancelled');
+  report.requestFailures = report.requestFailures.filter(item => !report.expectedStopAbortRequests.includes(item));
   assert.deepEqual(report.pageErrors, []); assert.deepEqual(report.consoleErrors, []);
   assert.deepEqual(report.externalRequests, []); assert.deepEqual(report.requestFailures, []);
   assert.ok(report.responses.every(response => response.status < 400));

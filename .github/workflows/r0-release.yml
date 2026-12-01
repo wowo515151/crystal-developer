@@ -20,6 +20,10 @@ jobs:
       pages_artifact_id: ${{ steps.pages.outputs.artifact_id }}
       evidence_artifact_id: ${{ steps.evidence.outputs.artifact-id }}
       evidence_artifact_digest: ${{ steps.evidence.outputs.artifact-digest }}
+      release_id: ${{ steps.binding.outputs.release_id }}
+      release_sha256: ${{ steps.binding.outputs.release_sha256 }}
+      inventory_sha256: ${{ steps.binding.outputs.inventory_sha256 }}
+      lock_sha256: ${{ steps.binding.outputs.lock_sha256 }}
     env:
       NPM_CONFIG_IGNORE_SCRIPTS: 'true'
       NPM_CONFIG_AUDIT: 'false'
@@ -35,8 +39,10 @@ jobs:
           package-manager-cache: false
       - name: Refuse extensions and install the reviewed lock
         run: |
-          node scripts/bootstrap-policy.mjs guard
+          node scripts/workflow-readiness.mjs preinstall
           npm ci --ignore-scripts --no-audit --no-fund
+      - name: Exercise preinstall and trusted metadata rejection boundaries
+        run: node scripts/check-workflow-negatives.mjs
       - name: Generate exact contracts and check the canonical data boundary
         run: |
           node scripts/generate-contracts.mjs
@@ -54,7 +60,10 @@ jobs:
         run: node scripts/build-release.mjs
       - name: Test the exact existing artifact without rebuilding
         run: node scripts/check-vertical.mjs --existing-artifact
+      - name: Exercise actual failure and repeated cleanup boundaries
+        run: node scripts/check-runtime-boundaries.mjs --existing-artifact
       - name: Verify complete tested inventory and loading measurements
+        id: binding
         run: node scripts/verify-release.mjs
       - name: Retain bounded JSON evidence only
         id: evidence
@@ -71,6 +80,8 @@ jobs:
             bridge-evidence/core.json
             scheduler-evidence/report.json
             artifact-evidence/report.json
+            workflow-negative-evidence/report.json
+            runtime-boundary-evidence/report.json
             dist/release.json
             dist/release-inputs.json
             dist/sbom.json
@@ -130,6 +141,10 @@ jobs:
       EXPECTED_WORKFLOW_RUN_ID: ${{ github.run_id }}
       EXPECTED_WORKFLOW_RUN_ATTEMPT: ${{ github.run_attempt }}
       EXPECTED_PAGES_ARTIFACT_ID: ${{ needs.build.outputs.pages_artifact_id }}
+      EXPECTED_RELEASE_ID: ${{ needs.build.outputs.release_id }}
+      EXPECTED_RELEASE_SHA256: ${{ needs.build.outputs.release_sha256 }}
+      EXPECTED_INVENTORY_SHA256: ${{ needs.build.outputs.inventory_sha256 }}
+      EXPECTED_LOCK_SHA256: ${{ needs.build.outputs.lock_sha256 }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -141,7 +156,7 @@ jobs:
           package-manager-cache: false
       - name: Install pinned read-only verification tools
         run: |
-          node scripts/bootstrap-policy.mjs guard
+          node scripts/workflow-readiness.mjs preinstall
           npm ci --ignore-scripts --no-audit --no-fund
       - name: Inspect actual Pages identity, bytes, MIME, help and runtime
         run: node scripts/check-deployed.mjs

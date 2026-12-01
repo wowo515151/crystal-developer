@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { existsSync, lstatSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs';
 import path from 'node:path';
 import { assertHostedEnvironment } from './acquisition.mjs';
 import { assertNoRootExtensions } from './bootstrap-policy.mjs';
@@ -60,6 +60,13 @@ try {
     { name: 'observed-first-use-bytes-and-explicit-budget-review', state: 'passed' });
   report.state = 'verified-existing-artifact'; report.verifiedAt = new Date().toISOString();
   writeFileSync('release-evidence/report.json', JSON.stringify(report, null, 2) + '\n');
+  if (process.env.GITHUB_OUTPUT) {
+    const outputs = { release_id: release.releaseId, release_sha256: report.releaseSHA256,
+      inventory_sha256: report.inventorySHA256, lock_sha256: release.inputs.lockSHA256 };
+    assert.match(outputs.release_id, /^[A-Za-z0-9_.-]{1,160}$/);
+    for (const key of ['release_sha256', 'inventory_sha256', 'lock_sha256']) assert.match(outputs[key], /^[a-f0-9]{64}$/);
+    appendFileSync(process.env.GITHUB_OUTPUT, Object.entries(outputs).map(([key, value]) => key + '=' + value).join('\n') + '\n');
+  }
   console.log(JSON.stringify({ state: report.state, releaseId: release.releaseId, measuredFirstUse: measurements, files: actual.length }));
 } catch (error) {
   report.state = 'failed'; report.error = { message: error.message, stack: String(error.stack).slice(0, 16000) };

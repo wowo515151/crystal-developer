@@ -33,7 +33,9 @@ function run(profile) {
   const npm = execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['--version'], { encoding: 'utf8' }).trim();
   assert.equal(npm, '11.19.1', 'pinned npm release required');
   const manifest = validateManifest(JSON.parse(readFileSync('package.json', 'utf8')));
-  assertImplementedScripts(manifest, profile);
+  // Acquisition validation is independently useful before npm ci in the staged
+  // R0 workflow. It does not assert that the later full-release commands exist.
+  if (profile !== 'preinstall') assertImplementedScripts(manifest, profile);
   assert.ok(existsSync('package-lock.json'), 'reviewed package-lock.json must be committed before npm ci');
   validateLock(JSON.parse(readFileSync('package-lock.json', 'utf8')), manifest);
 }

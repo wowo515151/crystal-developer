@@ -47,3 +47,6 @@ compiler-startup-evidence/
 release-evidence/
 deployed-evidence/
 .release-license-texts/
+runtime-boundary-evidence/
+workflow-negative-evidence/
+.workflow-negative-fixtures-*/

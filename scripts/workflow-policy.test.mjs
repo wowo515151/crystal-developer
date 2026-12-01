@@ -27,7 +27,7 @@ test('every workflow gates executable jobs on the standing hosted authorization'
     assert.doesNotMatch(text, /--ignore-extension|NPM_CONFIG_IGNORE_EXTENSION/);
     const lines = text.split('\n');
     for (let index = 0; index < lines.length; index++) {
-      if (lines[index].trimStart().startsWith('npm ')) assert.equal(lines[index - 1].trim(), 'node scripts/bootstrap-policy.mjs guard', 'npm command lacks preceding root extension guard');
+      if (lines[index].trimStart().startsWith('npm ')) assert.match(lines[index - 1].trim(), /^node scripts\/(?:bootstrap-policy\.mjs guard|workflow-readiness\.mjs preinstall)$/, 'npm command lacks preceding native acquisition/root extension guard');
     }
     const checkouts = text.split(/uses: actions\/checkout@/).slice(1);
     for (const checkout of checkouts) assert.match(checkout.split(/\n      - /)[0], /persist-credentials: false/);
