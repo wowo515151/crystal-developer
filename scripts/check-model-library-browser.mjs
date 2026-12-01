@@ -239,6 +239,10 @@ async function executeBrowserChecks({ dependencyDirectory, lockSHA256, inventory
           coldWorkMs: measured.coldWorkMs,
           warmPredictMs: measured.warmPredictMs,
           uiHeartbeatTicks: measured.uiHeartbeatTicks,
+          failureStage: measured.failureStage ?? null,
+          workerDiagnostic: measured.workerDiagnostic ?? null,
+          apiTypes: measured.apiTypes ?? null,
+          partialObservations: measured.partialObservations ?? null,
           postWorkerPageMemoryBytes: measured.postWorkerPageMemoryBytes ?? null,
           memoryObservation: measured.postWorkerPageMemoryBytes === null ? 'unavailable' : 'after-worker-termination-page-only',
           randomForest: measured.randomForest,
@@ -299,7 +303,7 @@ async function main(mode) {
     report.state = 'blocked-or-failed';
     report.failureStage ??= report.progressStage;
     report.progressStage = 'failed';
-    report.failure ??= { code: safeCode(error), ...browserErrorMetadata(error) };
+    report.failure ??= { ...browserErrorMetadata(error), code: safeCode(error) };
     process.exitCode = 1;
   }
   save(report);

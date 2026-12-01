@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "state": "owner-verification",
+  "observedAt": "2026-12-01T22:47:54Z",
+  "scope": "synthetic three-browser model-library compatibility attempt; metadata summary only",
+  "collector": {
+    "runId": 46760767798,
+    "sourceCommit": "5e6376aef3eb67dd1f94bd966da60e4b90abf617",
+    "workflow": "model-library-browser.yml",
+    "sourceRef": "refs/heads/main",
+    "attempt": "1",
+    "conclusion": "failure",
+    "artifactId": 15545524869,
+    "archiveSHA256": "2d1ba82103b7164628553c6ec376868b8c745a155550d3935ebb615ae2420f73",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution."
+  },
+  "observations": {
+    "reportState": "blocked-or-failed",
+    "failureStage": "chromium-compatibility-check",
+    "declaredHashVerification": {
+      "declaredEntries": 15,
+      "uniquePaths": 15,
+      "trackedPaths": 15,
+      "verification": "verified-declared-hashes",
+      "scope": "Declared canonical pins only; dependency closure is not established."
+    },
+    "browserProvision": {
+      "mode": "binaries-only",
+      "exitCode": 0,
+      "elapsedMs": 14843,
+      "osDependenciesInstallRequested": false,
+      "osDependenciesPresence": "not-checked"
+    },
+    "chromium": {
+      "version": "159.0.8154.6",
+      "state": "failed",
+      "coldWorkerReadyMs": 20.40000000000873,
+      "coldFirstResultMs": null,
+      "reportedWorkerImported": false,
+      "workerReadinessConflict": "The worker reported ready before the failure, while the report marked imported false.",
+      "randomForestOutcome": null,
+      "linearOutcome": null
+    },
+    "firefox": "not-attempted",
+    "webkit": "not-attempted"
+  },
+  "limitations": [
+    "The failure preceded any reported random-forest or linear-regression result; the worker import flag is inconsistent with its ready timing.",
+    "This attempt establishes no browser compatibility, model behavior, scientific acceptance, or public activation."
+  ]
+}
