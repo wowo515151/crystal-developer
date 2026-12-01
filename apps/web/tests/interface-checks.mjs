@@ -11,7 +11,7 @@ const source = 'import type { StudyContext } from "@crystal/sdk";\nexport defaul
 const loop = 'import type { StudyContext } from "@crystal/sdk";\nexport default async function main(ctx: StudyContext): Promise<void> { while (true) {} }\n';
 const snapshot = page => page.evaluate(() => {
   const value = window.crystalWorkbench.snapshot;
-  return { mode: value.mode, profile: value.profile ?? 'r0', revision: value.revision, runId: value.runId,
+  return { mode: value.mode, profile: value.profile ?? 'r0', ready: value.ready, revision: value.revision, runId: value.runId,
     busy: value.busy, state: value.state, source: value.source, artifacts: value.artifacts.map(item => ({ id: item.id, hash: item.hash })), project: value.project };
 });
 const safeSnapshot = value => ({ mode: value.mode, profile: value.profile, revision: value.revision, runId: value.runId,
@@ -22,7 +22,7 @@ const safeSnapshot = value => ({ mode: value.mode, profile: value.profile, revis
  * No server, build, package installation, browser launch or deployment occurs here.
  * `touch` requires a real Playwright hasTouch context; it is not a physical-device claim.
  */
-export async function checkWorkbenchInterface(page, { profile = 'r0', mode = 'standalone', touch = false, r1Enabled = false, onPhase = () => {} } = {}) {
+export async function checkWorkbenchInterface(page, { profile = 'r0', mode = 'standalone', touch = false, r1Enabled = false, onPhase = () => {}, onVisual = () => {} } = {}) {
   assertHostedEnvironment(); assertNoRootExtensions(process.cwd());
   await onPhase('startup-and-editor-switch');
   const checks = [];
@@ -76,6 +76,7 @@ export async function checkWorkbenchInterface(page, { profile = 'r0', mode = 'st
   assert.ok(tutorial.artifacts.length > 0);
   assert.equal(await page.evaluate(() => window.crystalWorkbench.latestResult.run.source.hash), hash(initial.source));
   checks.push({ name: 'exact-tutorial-explicit-ui-run', sourceSHA256: hash(initial.source), artifacts: tutorial.artifacts.length, runId: tutorial.runId });
+  if (profile === 'r0') await onVisual('r0-tutorial');
   if (profile === 'r1') {
     await onPhase('durable-table-and-linked-inspection');
     await page.getByTestId('scientific-table').first().waitFor();
@@ -90,7 +91,10 @@ export async function checkWorkbenchInterface(page, { profile = 'r0', mode = 'st
     await tap(page.getByRole('tab', { name: 'Costs', exact: true }));
     await page.locator('#output-panel [data-renderer="chartjs"]').waitFor();
     assert.equal(await selected.getAttribute('data-evaluation-id'), evaluationId);
+    if (!touch) await onVisual('r1-costs');
     await tap(page.getByRole('tab', { name: 'Table', exact: true }));
+    await page.getByTestId('scientific-table').first().waitFor();
+    if (touch) await onVisual('r1-table');
     assert.equal((await snapshot(page)).runId, tutorial.runId, 'linked inspection does not submit science');
     checks.push({ name: 'actual-durable-table-linked-route-cost-inspection', routeId, evaluationId });
   }
@@ -100,11 +104,15 @@ export async function checkWorkbenchInterface(page, { profile = 'r0', mode = 'st
   await editor.fill(source);
   await page.waitForFunction(expected => window.crystalWorkbench.snapshot.source === expected, source);
   assert.equal((await snapshot(page)).runId, before.runId, 'editing does not submit a run');
+  await page.waitForFunction(() => window.crystalWorkbench.snapshot.ready && !window.crystalWorkbench.snapshot.busy, null, { timeout: 90000 });
+  await onPhase('keyboard-run-ready');
   await editor.press('Control+Enter');
+  await onPhase('keyboard-run-submitted');
   await page.waitForFunction(previous => {
     const value = window.crystalWorkbench.snapshot;
     return value.runId !== previous && !value.busy && value.state === 'succeeded';
   }, before.runId ?? null, { timeout: 90000 });
+  await onPhase('keyboard-run-terminal');
   const executed = await snapshot(page);
   assert.ok(executed.artifacts.length > 0);
   assert.equal(await page.evaluate(() => window.crystalWorkbench.latestResult.run.source.source), source);

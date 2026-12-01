@@ -6,6 +6,7 @@ import { tutorialStudy } from './tutorial.ts';
 import { r1TutorialStudy } from './r1-tutorial.ts';
 import { nativeR1Options, profileURL } from './ui-profile.ts';
 import type { LinkedSelection, ReadScientificPage } from './scientific-views.tsx';
+import { CrystalView } from './crystal-view.tsx';
 import './styles.css';
 
 declare global { interface Window { crystalWorkbench?: WorkbenchSession } }
@@ -33,76 +34,6 @@ function TableView({ table }: { table: InlineTable }) {
   const columns = table.columns?.length ? table.columns : Array.from(new Set(table.rows.flatMap(row => Object.keys(row)))).map(field => ({ field, label: field, unit: undefined }));
   if (!table.rows.length) return <div className="empty compact">The retained table contains no rows.</div>;
   return <div className="table-scroll" data-testid="table-view"><table><caption className="sr-only">Retained study table</caption><thead><tr>{columns.map(column => <th key={column.field} scope="col">{column.label}{column.unit && <span className="unit">{column.unit}</span>}</th>)}</tr></thead><tbody>{table.rows.map((row, index) => <tr key={index}>{columns.map(column => <td key={column.field} title={cellText(row[column.field])}>{cellText(row[column.field])}</td>)}</tr>)}</tbody></table></div>;
-}
-
-function CrystalView({ structure, unitCell }: { structure: Structure; unitCell: boolean }) {
-  const host = useRef<HTMLDivElement>(null);
-  const [status, setStatus] = useState('Loading 3D renderer…');
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    const container = host.current;
-    if (!container) return;
-    let cancelled = false;
-    let cleanup: (() => void) | undefined;
-    setStatus('Loading 3D renderer…'); setFailed(false);
-    container.dataset.renderStatus = 'loading';
-    delete container.dataset.atomCount; delete container.dataset.webgl;
-    void (async () => {
-      if (structure.sites.some(site => site.species.length !== 1 || site.species[0].occupancy !== 1)) throw new Error('This viewer requires fully occupied, single-species sites. Inspect the retained structure JSON for this input.');
-      const imported = await import('3dmol');
-      if (cancelled) return;
-      const fallback = Reflect.get(imported, 'default') as typeof imported | undefined;
-      const mol = typeof imported.createViewer === 'function' ? imported : fallback;
-      if (!mol || typeof mol.createViewer !== 'function') throw new Error('The 3D renderer could not initialize.');
-      const viewer = mol.createViewer(container, { backgroundColor: '#f7faf8', antialias: true });
-      const ownedContext = viewer.getRenderer().getContext();
-      const contextLoss = ownedContext?.getExtension('WEBGL_lose_context');
-      let observer: ResizeObserver | undefined;
-      cleanup = () => {
-        observer?.disconnect();
-        try { viewer.clear(); }
-        finally {
-          // Removing a presentation canvas does not release its OffscreenCanvas
-          // WebGL context. Explicitly release this component's owned context.
-          if (ownedContext && !ownedContext.isContextLost()) contextLoss?.loseContext();
-          container.replaceChildren();
-        }
-      };
-      const vectors = structure.lattice.vectors;
-      const cartesian = (fractional: readonly number[]) => ({
-        x: fractional.reduce((sum, coordinate, index) => sum + coordinate * vectors[index][0], 0),
-        y: fractional.reduce((sum, coordinate, index) => sum + coordinate * vectors[index][1], 0),
-        z: fractional.reduce((sum, coordinate, index) => sum + coordinate * vectors[index][2], 0),
-      });
-      const xyz = `${structure.sites.length}\nSynthetic structure markers\n` + structure.sites.map(site => {
-        const point = cartesian(site.fractional);
-        return `${site.species[0].element} ${point.x} ${point.y} ${point.z}`;
-      }).join('\n');
-      viewer.addModel(xyz, 'xyz');
-      viewer.setStyle({}, { sphere: { radius: 0.45 } });
-      if (unitCell) for (let corner = 0; corner < 8; corner++) for (let axis = 0; axis < 3; axis++) {
-        if (corner & (1 << axis)) continue;
-        const start = cartesian([corner & 1 ? 1 : 0, corner & 2 ? 1 : 0, corner & 4 ? 1 : 0]);
-        const endCorner = corner | (1 << axis);
-        const end = cartesian([endCorner & 1 ? 1 : 0, endCorner & 2 ? 1 : 0, endCorner & 4 ? 1 : 0]);
-        viewer.addLine({ start, end, color: '#78958c', linewidth: 1 });
-      }
-      viewer.zoomTo(); viewer.render();
-      observer = new ResizeObserver(() => { viewer.resize(); viewer.render(); });
-      observer.observe(container);
-      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-      if (cancelled) return;
-      const gl = viewer.getRenderer().getContext();
-      const live = Boolean(gl && !gl.isContextLost());
-      container.dataset.webgl = String(live);
-      container.dataset.atomCount = String(viewer.selectedAtoms({}).length);
-      if (!live) throw new Error('A live WebGL context is unavailable. The structure remains available in artifact JSON.');
-      container.dataset.renderStatus = 'rendered';
-      setStatus(`${structure.sites.length} site markers · drag to rotate · scroll to zoom`);
-    })().catch(error => { if (!cancelled) { cleanup?.(); cleanup = undefined; container.dataset.renderStatus = 'failed'; setFailed(true); setStatus(messageOf(error)); } });
-    return () => { cancelled = true; cleanup?.(); };
-  }, [structure, unitCell]);
-  return <div className="crystal-view"><div ref={host} className="crystal-canvas" data-testid="crystal-view" aria-label="Interactive synthetic crystal structure"/><div className={failed ? 'viewer-caption error-text' : 'viewer-caption'} role="status">{status}</div><p className="fineprint">Markers show site positions, not measured atomic radii. Bonds are not displayed.</p></div>;
 }
 
 function ArtifactDetails({ selection }: { selection: Selection }) {
@@ -214,8 +145,7 @@ function Workbench({ session, r1Available }: { session: WorkbenchSession; r1Avai
   const r1 = snapshot.profile === 'r1';
   const readPage: ReadScientificPage = useCallback((id, options) => session.readArtifactPage(id, options), [session]);
   const renderCrystal = useCallback(({ structure, unitCell, repeat }: { structure: Structure; unitCell: boolean; repeat: readonly [number, number, number] }) =>
-    repeat.every(value => value === 1) ? <CrystalView structure={structure} unitCell={unitCell}/> :
-      <p role="status">Periodic repeat {repeat.join(' × ')} is unavailable in this renderer. The exact structure and requested repeat remain inspectable below; no substitute geometry was rendered.</p>, []);
+    <CrystalView structure={structure} unitCell={unitCell} repeat={repeat}/>, []);
   const desiredViewId = tab === 'routes' ? linkedSelection.routeId : tab === 'costs' ? linkedSelection.evaluationId : tab === 'crystal' ? linkedSelection.structureId : undefined;
   const linkedViewKey = `${snapshot.runId ?? 'restored'}:${tab}:${desiredViewId ?? ''}`;
   useEffect(() => {

@@ -1,0 +1,36 @@
+{
+  "runId": 46604457309,
+  "sourceCommit": "b9dc33a215c9b0ee680f27adbb3cc39062ddecc4",
+  "workflow": "scientific-views.yml",
+  "conclusion": "success",
+  "artifactId": 15465287263,
+  "archiveSHA256": "ca2a366d593f2b57ce3fba04e6fe805a280c22f6cb397489a480683c66afa274",
+  "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+  "schema": 1,
+  "task": "CD-046",
+  "state": "renderer-subset-verified-UI-prerequisite-pending",
+  "cases": 17,
+  "lifecycle": {
+    "created": 20,
+    "destroyed": 20,
+    "graphCreated": 6,
+    "graphDestroyed": 6,
+    "chartCreated": 14,
+    "chartDestroyed": 14,
+    "activeResizeObservers": 0,
+    "liveCanvases": 0
+  },
+  "export": {
+    "rows": 151,
+    "sha256": "2544b831a81a9225a965738d0a6d3f6665eef3af8bee8f77c4bf28a7004278e1",
+    "allExactDecimalsPreserved": true
+  },
+  "limitations": [
+    "Candidate hosted Chromium scientific view fixture only; no public activation/deployment or physical-device claim.",
+    "Actual native reference descriptors and separately labeled first-party native display fixtures; no measured material or scientific accuracy claim.",
+    "Chart coordinates are finite Number display copies; exact retained decimal strings remain authoritative.",
+    "Lifecycle checks observe actual renderer destroy events/plugins, DOM and ResizeObserver cleanup; no heap/GC/GPU-reclamation claim.",
+    "Existing 3Dmol renderer is provided by the UI callback; this fixture proves the data-only crystal fallback, not new physical geometry.",
+    "No source, portable project body, compiled emission or full artifact payload is uploaded by this report."
+  ]
+}

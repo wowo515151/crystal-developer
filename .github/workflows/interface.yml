@@ -48,3 +48,14 @@ jobs:
           path: interface-evidence/report.json
           if-no-files-found: error
           retention-days: 30
+      - name: Retain separate allowlisted visual PNGs
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: interface-images
+          path: |
+            interface-images/r0-desktop.png
+            interface-images/r1-desktop.png
+            interface-images/r1-touch.png
+          if-no-files-found: ignore
+          retention-days: 30
