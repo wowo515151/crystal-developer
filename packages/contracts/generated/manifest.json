@@ -51,6 +51,8 @@
     "packages/contracts/schemas/v1/HypothesisRegistration.schema.json": "4a087b058a693870c3dd98fe37ac78e8da3d3ca2da4b3c9e984965f8051b8d07",
     "packages/contracts/schemas/v1/Identifier.schema.json": "51842406719e78fa2ed563d8553f209aa89373ceb273c7cd35d2984cbd98b81d",
     "packages/contracts/schemas/v1/ImportProjectRequest.schema.json": "25c5fb81531defca41fcc290749748c9e7b14fa8298d97e6be30d50cd61ad3f4",
+    "packages/contracts/schemas/v1/ImportResearchPackageRequest.schema.json": "1a9f68b8c70c1db16bd8526fbd8d2d1bb971a72acf4365db23a0e99fd541ed42",
+    "packages/contracts/schemas/v1/ImportResearchPackageResult.schema.json": "c8bdc4376fc116f737e86c7ccbb1c3f802aebf5235b1c627c097084085709b86",
     "packages/contracts/schemas/v1/ImportScientificRecordRequest.schema.json": "f89d2ae67af159b0382bdc78764ed90f14ef546d00ce9a5754e0e1161cdb8c48",
     "packages/contracts/schemas/v1/InlineTable.schema.json": "1399b0d7dc2bd6216bd45ed499c699a7baaf7c53a628f9b8348b5750aa36e917",
     "packages/contracts/schemas/v1/InputSnapshot.schema.json": "7e2090c296fca941e99a3fb8a250bb76c25f0fa89a5aa005bb394ef8a380de88",
@@ -146,6 +148,8 @@
     "packages/contracts/schemas/v1/SourceSnapshot.schema.json": "e054a2791c954b59836cd99a616f8e1976e7b33c32e6bb73b7d030d3b46920a2",
     "packages/contracts/schemas/v1/SpeciesRecord.schema.json": "554de8303dade35bf07980c0ca74cf0badce5f4fa5faa72700ba2ebf677fe691",
     "packages/contracts/schemas/v1/Specimen.schema.json": "7926d5d01e40a48249b64cdd57b19f56fd88ebad0a903362e2966562f2a16e8b",
+    "packages/contracts/schemas/v1/StageImportRequest.schema.json": "bb40b2af4d1c48c0172f6d13b1f77cef27c574a358fd7bdee6fd23ddf1cd8cd6",
+    "packages/contracts/schemas/v1/StageImportResult.schema.json": "bf247510bd11e2822f676217e987e14be1d00aa97e9181e3a5f4f696a9a4c939",
     "packages/contracts/schemas/v1/Structure.schema.json": "5a0ca5b56cffc25561823ecd08c3e04d98a5f6174459bc44c7da67b4f4e036a6",
     "packages/contracts/schemas/v1/StructureSummary.schema.json": "62175a79c2f6bfc0d4928f8516b4dfd3be61cdc369ff4a1dfab2eaab85ba2090",
     "packages/contracts/schemas/v1/SubmitRunRequest.schema.json": "8326125aa7518d78f9a34ec7866687838586507029ce37d3e47a04028c3ee7d6",
@@ -168,13 +172,15 @@
     "packages/contracts/schemas/v1/ViewRoutesArguments.schema.json": "e3bec544497e52ee78c72c33516dbe10488dc2f3cf71edd472e3ead780c13415",
     "packages/contracts/schemas/v1/ViewScatterArguments.schema.json": "f4168de765b12e3d7c9463ba6d48184dbed378dec50779f0ca122c90c290d138",
     "packages/contracts/schemas/v1/ViewTableArguments.schema.json": "c2c66d309adb3a5405bf7307a6b7a803f97134d291b88dcc3829012a03727bc3",
-    "packages/contracts/registry.json": "a220b1c8dbedf186a3a79b923a5ae672221b3aa9788eee27c431973f293b2a9f",
+    "packages/contracts/schemas/v1/WriteImportChunkRequest.schema.json": "8cdd2d3527a5ceaaa196ebda1e4b801996eeff4f94dc38f231a2b9bee40d4a23",
+    "packages/contracts/schemas/v1/WriteImportChunkResult.schema.json": "d5355f97c853ad9c43b717ba11d92fb75249c5d530147cccc11c7600d1c2ab7a",
+    "packages/contracts/registry.json": "78c7cbc9d818a171bb04eedd21034ba428cb2162a830fffc51e8f4960e17c4ef",
     "packages/contracts/errors.json": "e609958d4db07144f8757b5238bede6ea4e9be6851f3d21dba5f4202c510a7c7",
     "packages/contracts/units.json": "c03900a3fc26731eb56a8c09f3c7874b08209938f8ae3ea9f6aab066c04284b4",
     "package-lock.json": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779",
     "scripts/generate-contracts.mjs": "3e296d69e6d84e31fc0868035233e6d6fc94b11edad80c67d0090fd4e964a8c7"
   },
-  "schemaCount": 160,
+  "schemaCount": 166,
   "methodCount": 68,
   "validatorExports": {
     "validateArtifactPage": "urn:crystal:v1:ArtifactPage",
@@ -220,6 +226,8 @@
     "validateHypothesisRegistration": "urn:crystal:v1:HypothesisRegistration",
     "validateIdentifier": "urn:crystal:v1:Identifier",
     "validateImportProjectRequest": "urn:crystal:v1:ImportProjectRequest",
+    "validateImportResearchPackageRequest": "urn:crystal:v1:ImportResearchPackageRequest",
+    "validateImportResearchPackageResult": "urn:crystal:v1:ImportResearchPackageResult",
     "validateImportScientificRecordRequest": "urn:crystal:v1:ImportScientificRecordRequest",
     "validateInlineTable": "urn:crystal:v1:InlineTable",
     "validateInputSnapshot": "urn:crystal:v1:InputSnapshot",
@@ -315,6 +323,8 @@
     "validateSourceSnapshot": "urn:crystal:v1:SourceSnapshot",
     "validateSpeciesRecord": "urn:crystal:v1:SpeciesRecord",
     "validateSpecimen": "urn:crystal:v1:Specimen",
+    "validateStageImportRequest": "urn:crystal:v1:StageImportRequest",
+    "validateStageImportResult": "urn:crystal:v1:StageImportResult",
     "validateStructure": "urn:crystal:v1:Structure",
     "validateStructureSummary": "urn:crystal:v1:StructureSummary",
     "validateSubmitRunRequest": "urn:crystal:v1:SubmitRunRequest",
@@ -336,7 +346,9 @@
     "validateViewLineArguments": "urn:crystal:v1:ViewLineArguments",
     "validateViewRoutesArguments": "urn:crystal:v1:ViewRoutesArguments",
     "validateViewScatterArguments": "urn:crystal:v1:ViewScatterArguments",
-    "validateViewTableArguments": "urn:crystal:v1:ViewTableArguments"
+    "validateViewTableArguments": "urn:crystal:v1:ViewTableArguments",
+    "validateWriteImportChunkRequest": "urn:crystal:v1:WriteImportChunkRequest",
+    "validateWriteImportChunkResult": "urn:crystal:v1:WriteImportChunkResult"
   },
   "registrySnapshot": {
     "protocolVersion": 1,
@@ -585,11 +597,11 @@
         "surface": "host",
         "parameterStyle": "object",
         "execution": "async",
-        "contractStatus": "pending",
-        "requestSchema": "urn:crystal:v1:UnavailableArguments",
-        "responseSchema": "urn:crystal:v1:UnavailableResult",
-        "requestHash": "e4e2a7be51a97a65b461df7ba874b2e98862dab6216a5ad955a9297af7a25a4e",
-        "responseHash": "336e0ce66a8e61270007368835284e028f2ffae78c05001429fddae9c97d4ad3",
+        "contractStatus": "defined",
+        "requestSchema": "urn:crystal:v1:ExportProjectRequest",
+        "responseSchema": "urn:crystal:v1:ArtifactSummary",
+        "requestHash": "9a693ebfcbeab73687f3225fe46dbda749137fb8356a0d474fab03f7dec29d18",
+        "responseHash": "d9d999d74dbcd818d414d3dd1dd9ad16d7a9fb89af19404d1661ce48d97a712f",
         "units": {}
       },
       {
@@ -705,11 +717,11 @@
         "surface": "host",
         "parameterStyle": "object",
         "execution": "async",
-        "contractStatus": "pending",
-        "requestSchema": "urn:crystal:v1:UnavailableArguments",
-        "responseSchema": "urn:crystal:v1:UnavailableResult",
-        "requestHash": "e4e2a7be51a97a65b461df7ba874b2e98862dab6216a5ad955a9297af7a25a4e",
-        "responseHash": "336e0ce66a8e61270007368835284e028f2ffae78c05001429fddae9c97d4ad3",
+        "contractStatus": "defined",
+        "requestSchema": "urn:crystal:v1:ImportResearchPackageRequest",
+        "responseSchema": "urn:crystal:v1:ImportResearchPackageResult",
+        "requestHash": "aacd1868e93342f1079f75797b8e307a9945aee190c453a399e95f21d8566c24",
+        "responseHash": "8896f6c58a2eca8e830ff1e7adee00f00a68b872dddd8b096e0a3d791b3371ac",
         "units": {}
       },
       {
@@ -1098,11 +1110,11 @@
         "surface": "host",
         "parameterStyle": "object",
         "execution": "async",
-        "contractStatus": "pending",
-        "requestSchema": "urn:crystal:v1:UnavailableArguments",
-        "responseSchema": "urn:crystal:v1:UnavailableResult",
-        "requestHash": "e4e2a7be51a97a65b461df7ba874b2e98862dab6216a5ad955a9297af7a25a4e",
-        "responseHash": "336e0ce66a8e61270007368835284e028f2ffae78c05001429fddae9c97d4ad3",
+        "contractStatus": "defined",
+        "requestSchema": "urn:crystal:v1:StageImportRequest",
+        "responseSchema": "urn:crystal:v1:StageImportResult",
+        "requestHash": "218e5dedb22fdd1e188914359afc72ca0e1fcb6ec2c1a7061d8b46f194ba804a",
+        "responseHash": "be28f5a0f8b3139b34f1f2d89cfd4ee0fae3b3f32b445b7cbb4398f6253cead5",
         "units": {}
       },
       {
@@ -1253,19 +1265,19 @@
         "surface": "host",
         "parameterStyle": "object",
         "execution": "async",
-        "contractStatus": "pending",
-        "requestSchema": "urn:crystal:v1:UnavailableArguments",
-        "responseSchema": "urn:crystal:v1:UnavailableResult",
-        "requestHash": "e4e2a7be51a97a65b461df7ba874b2e98862dab6216a5ad955a9297af7a25a4e",
-        "responseHash": "336e0ce66a8e61270007368835284e028f2ffae78c05001429fddae9c97d4ad3",
+        "contractStatus": "defined",
+        "requestSchema": "urn:crystal:v1:WriteImportChunkRequest",
+        "responseSchema": "urn:crystal:v1:WriteImportChunkResult",
+        "requestHash": "766af92cc2efb1fcfc0842b1be83aa97763f3c005021e994a8cc6b330bade84a",
+        "responseHash": "26d95a443bacfdcf94e722389a2417758e9a77e1accc40be0b475680aa3ae4e5",
         "units": {}
       }
     ]
   },
   "outputHashes": {
-    "packages/contracts/generated/dtos.d.ts": "7c31e709029ed5e0c49f014cbea91434ef4e85859f58bdc7ea1c3b4e648e2e4b",
-    "packages/contracts/generated/validators.mjs": "548ae22b6001eea9a8dee3dbb683012f89d4d4656b56c712cad700fc8b1a1d3c",
-    "packages/contracts/generated/validators.d.mts": "35d4dad36840763bde469a266c26b90829c3151c2290149fc73f0c2b236dabaf",
-    "packages/sdk/generated/crystal.d.ts": "e9473dbc442994bb19fc989c701d6fea0fca7dc997736b12aaeecab1c9851bbc"
+    "packages/contracts/generated/dtos.d.ts": "9f263e25bcaec2d0a9512d2f1bb87fa5b06128b9cacbee5ac86c00ca55d08838",
+    "packages/contracts/generated/validators.mjs": "2aac95961baaed92da2f51890c9c426f22cde20b8132b0fa8d73988a54fde39b",
+    "packages/contracts/generated/validators.d.mts": "c32c679eac4ed47c557a4042f2802b03389d3e5c223b66acb6d739a621aad801",
+    "packages/sdk/generated/crystal.d.ts": "2c3a89a51a41aabe80881136799313af44dd3df724899facf40ff610abf1bfc8"
   }
 }

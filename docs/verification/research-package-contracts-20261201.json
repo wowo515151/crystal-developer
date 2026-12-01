@@ -1,0 +1,22 @@
+{
+  "runId": 46763593497,
+  "sourceCommit": "50fbe6ddcb739e3f74f51fa70eefeebfaa093ef1",
+  "artifactId": 15548299222,
+  "archiveSHA256": "bb8e2589ba8ce07155d96005eb73be1b9d16f52e321e88057916eb4f053bacbc",
+  "state": "verified-json-hash-baseline-adopted",
+  "standaloneCases": 23,
+  "typeDiagnosticCount": 0,
+  "manifestSHA256": "726750b3b3275aebc0398fbc4c48c10f1cf578457fb5fa17cd5bfd91cf92b3a9",
+  "verifiedSourcePins": 171,
+  "checks": [
+    "incompatible registry mutation and stale/missing/extra output rejection",
+    "two independent generations byte-identical",
+    "strict semantic SDK positive and negative fixtures; no DOM or Node declarations",
+    "standalone ESM imports and validates with Function/eval disabled and no external imports"
+  ],
+  "limitations": [
+    "Only JSON metadata was collected; generated code remains on hosted runner.",
+    "Contracts remain unavailable until real host handlers and profile wiring pass focused checks.",
+    "No replay, scientific qualification or public deployment acceptance."
+  ]
+}
