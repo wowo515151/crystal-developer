@@ -1,0 +1,62 @@
+{
+  "runId": 46767612213,
+  "sourceCommit": "4b2419a575c7c0a03e6a30f76f3fc2a0bd58ef4f",
+  "artifactId": 15549623018,
+  "archiveSHA256": "a9b0d3730346c7f47bfcef4971bbbe588256fc41ec47ea199384b545e89fa04e",
+  "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+  "state": "owner-verified-focused-ui-component",
+  "browserVersion": "159.0.8154.6",
+  "typeDiagnostics": [],
+  "checks": [
+    {
+      "name": "visible-export-download-host-inspection",
+      "state": "passed",
+      "observation": {
+        "packageBytes": 65453,
+        "packageSHA256": "c7d5e5c3cdb48cbc10c9d44e048d4536d44792971b080e20468561112fa80162",
+        "entries": 6,
+        "dependencies": 2,
+        "hasUnavailableDependencies": true,
+        "runtimeBodyIncluded": false,
+        "actualWorker": true
+      },
+      "elapsedMs": 478
+    },
+    {
+      "name": "visible-file-import-inert-separate-project-current-unchanged",
+      "state": "passed",
+      "observation": {
+        "activeProjectUnchanged": true,
+        "sourceHash": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1",
+        "inputHash": "14697ac13c302a977cbe6d42d7873b0c5aee23e0f5792a290ade53fa5eac52b1",
+        "packageBytes": 65453,
+        "packageSHA256": "c7d5e5c3cdb48cbc10c9d44e048d4536d44792971b080e20468561112fa80162",
+        "missingDependencies": 2,
+        "importedInertSummaryPresent": true,
+        "separateProjectIdCreated": true,
+        "nativeImportCalls": 1
+      },
+      "elapsedMs": 344
+    },
+    {
+      "name": "malformed-and-tampered-files-rejected-before-native-import-with-active-project-unchanged",
+      "state": "passed",
+      "observation": {
+        "rejectedFiles": 2,
+        "activeProjectUnchanged": true,
+        "nativeImportCallsFromInvalidFiles": 0,
+        "sourceHash": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1",
+        "inputHash": "14697ac13c302a977cbe6d42d7873b0c5aee23e0f5792a290ade53fa5eac52b1"
+      },
+      "elapsedMs": 381
+    }
+  ],
+  "cleanupFailures": [],
+  "limitations": [
+    "Actual hosted Chromium R1 UI; no Firefox/WebKit or physical-device acceptance and no public deployment.",
+    "Successful inert restore used exactly one observed shared-session native import call; invalid files were rejected before that boundary.",
+    "The65KB package has two unavailable dependencies and no runtime body; it remains incomplete, without exact-version replay or scientific qualification.",
+    "Timings describe these three observed fixture operations, not a general performance guarantee.",
+    "Only bounded metadata was collected; source, projects, file contents and generated code stayed hosted."
+  ]
+}
