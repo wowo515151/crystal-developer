@@ -1,4 +1,4 @@
-import type { ArtifactSummary, InputSnapshot, JsonRecord, JsonValue, SourceSnapshot } from '../../contracts/generated/dtos.js';
+import type { ArtifactSummary, Diagnostic, InputSnapshot, JsonRecord, JsonValue, RunBudget, SourceSnapshot } from '../../contracts/generated/dtos.js';
 import { inspectJson } from '../../contracts/src/json.ts';
 
 export interface PinnedPack { id: string; version: string; manifestSHA256: string }
@@ -7,10 +7,20 @@ export interface ProjectDocument {
   priceOverrides: JsonRecord; authoredRecords: JsonRecord[]; preferences: JsonRecord;
 }
 export interface ProjectRevision { revision: number; savedAt: string; document: ProjectDocument; hash: string }
+export interface RunManifest {
+  schema: 1; runId: string; state: ProjectRun['state']; sourceHash: string; inputHash: string; emittedHash: string | null;
+  releaseId: string;
+  versions: { sdk: string; compiler: string | null; runtime: string | null; algorithms: { id: string; version: string }[] };
+  seed: number; budget: RunBudget; packs: PinnedPack[]; models: { id: string; version: string; sha256: string }[];
+  /** inputPath resolves from captured input.inputs; normalizedHash is separate native-engine metadata, not a store-issued scientific certificate. */
+  scenarios: { id: string; inputPath: string[]; inputHash: string; normalizedHash: string | null }[];
+  coverage: JsonRecord; diagnostics: Diagnostic[];
+  artifacts: Pick<ArtifactSummary, 'id' | 'hash' | 'bytes' | 'status'>[];
+}
 export interface ProjectRun {
   runId: string; projectRevision: number; source: SourceSnapshot; input: InputSnapshot; packs: PinnedPack[];
   state: 'succeeded' | 'failed' | 'cancelled' | 'timed_out';
-  manifest: JsonRecord; artifacts: ArtifactSummary[]; hash: string;
+  emittedJavaScript: string | null; manifest: RunManifest; artifacts: ArtifactSummary[]; hash: string;
 }
 export interface ProjectEnvelope { schema: 1; id: string; title: string; revision: number; revisions: ProjectRevision[]; runs: ProjectRun[] }
 export interface ProjectBackend {
@@ -29,6 +39,19 @@ export class ProjectError extends Error {
 }
 const limit = 8 * 1024 * 1024, digest = /^[a-f0-9]{64}$/, identifier = /^[A-Za-z0-9][A-Za-z0-9:_.@/-]{0,199}$/;
 function fail(code: ProjectError['code'], message: string): never { throw new ProjectError(code, message); }
+/** Check before parsing or allocating an encoded copy, including oversized stored/corrupt text. */
+function boundedText(text: string): void {
+  if (typeof text !== 'string') fail('VALIDATION_FAILED', 'Project text required');
+  if (text.length > limit) fail('RESOURCE_LIMIT', 'Project exceeds 8 MiB');
+  let bytes = 0;
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    if (code <= 0x7f) bytes++; else if (code <= 0x7ff) bytes += 2;
+    else if (code >= 0xd800 && code <= 0xdbff && i + 1 < text.length && text.charCodeAt(i + 1) >= 0xdc00 && text.charCodeAt(i + 1) <= 0xdfff) { bytes += 4; i++; }
+    else bytes += 3;
+    if (bytes > limit) fail('RESOURCE_LIMIT', 'Project exceeds 8 MiB');
+  }
+}
 function exact(value: unknown, keys: string[]): asserts value is Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).sort().join(',') !== keys.sort().join(',')) fail('VALIDATION_FAILED', 'Project fields do not match the supported schema');
 }
@@ -54,6 +77,47 @@ async function document(value: unknown, services: ProjectServices): Promise<Proj
   if (await services.hash(JSON.stringify(input.inputs)) !== input.hash) fail('DATA_CORRUPT', 'Project input hash mismatch');
   return value as unknown as ProjectDocument;
 }
+function shortText(value: unknown, max = 160): asserts value is string { if (typeof value !== 'string' || !value.trim() || value.length > max) fail('VALIDATION_FAILED', 'Bounded manifest text required'); }
+function hashValue(value: unknown): asserts value is string { if (typeof value !== 'string' || !digest.test(value)) fail('VALIDATION_FAILED', 'Manifest SHA-256 required'); }
+function manifestId(value: unknown): asserts value is string { if (typeof value !== 'string' || !identifier.test(value)) fail('VALIDATION_FAILED', 'Manifest identity required'); }
+function boundedList(value: unknown, max: number): asserts value is unknown[] { if (!Array.isArray(value)) fail('VALIDATION_FAILED', 'Manifest list required'); if (value.length > max) fail('RESOURCE_LIMIT', 'Manifest list exceeds profile'); }
+async function runManifest(value: unknown, run: ProjectRun, services: ProjectServices): Promise<void> {
+  exact(value, ['schema', 'runId', 'state', 'sourceHash', 'inputHash', 'emittedHash', 'releaseId', 'versions', 'seed', 'budget', 'packs', 'models', 'scenarios', 'coverage', 'diagnostics', 'artifacts']);
+  if (value.schema !== 1) fail('VALIDATION_FAILED', 'Unsupported run manifest version');
+  if (value.runId !== run.runId || value.state !== run.state || value.sourceHash !== run.source.hash || value.inputHash !== run.input.hash) fail('DATA_CORRUPT', 'Manifest identity/outcome/snapshot mismatch');
+  shortText(value.releaseId, 200); exact(value.versions, ['sdk', 'compiler', 'runtime', 'algorithms']); shortText(value.versions.sdk);
+  for (const key of ['compiler', 'runtime'] as const) if (value.versions[key] !== null) shortText(value.versions[key]);
+  if (run.state === 'succeeded' && (run.emittedJavaScript === null || value.versions.compiler === null || value.versions.runtime === null)) fail('DATA_CORRUPT', 'Successful run requires actual emission and compiler/runtime versions');
+  if (run.emittedJavaScript !== null && typeof run.emittedJavaScript !== 'string') fail('VALIDATION_FAILED', 'Actual emitted JavaScript or explicit null required');
+  if (run.emittedJavaScript === null) { if (value.emittedHash !== null) fail('DATA_CORRUPT', 'No emission requires a null emitted hash'); }
+  else { hashValue(value.emittedHash); if (value.versions.compiler === null || await services.hash(run.emittedJavaScript) !== value.emittedHash) fail('DATA_CORRUPT', 'Actual emitted JavaScript hash/compiler mismatch'); }
+  if (!Number.isSafeInteger(value.seed) || (value.seed as number) < 0 || (value.seed as number) > 0xffffffff) fail('VALIDATION_FAILED', 'Manifest seed must be uint32');
+  check(services, 'RunBudget', value.budget); packs(value.packs); if (json(value.packs) !== json(run.packs)) fail('DATA_CORRUPT', 'Manifest immutable packs mismatch');
+  boundedList(value.versions.algorithms, 64); const algorithmIds = new Set<string>();
+  for (const algorithm of value.versions.algorithms) { exact(algorithm, ['id', 'version']); manifestId(algorithm.id); shortText(algorithm.version); if (algorithmIds.has(algorithm.id)) fail('VALIDATION_FAILED', 'Duplicate algorithm binding'); algorithmIds.add(algorithm.id); }
+  boundedList(value.models, 64); const modelIds = new Set<string>();
+  for (const model of value.models) { exact(model, ['id', 'version', 'sha256']); manifestId(model.id); shortText(model.version); hashValue(model.sha256); if (modelIds.has(model.id)) fail('VALIDATION_FAILED', 'Duplicate model binding'); modelIds.add(model.id); }
+  boundedList(value.scenarios, 64); const scenarioIds = new Set<string>();
+  for (const scenario of value.scenarios) {
+    exact(scenario, ['id', 'inputPath', 'inputHash', 'normalizedHash']); manifestId(scenario.id); hashValue(scenario.inputHash); if (scenario.normalizedHash !== null) hashValue(scenario.normalizedHash);
+    if (scenarioIds.has(scenario.id)) fail('VALIDATION_FAILED', 'Duplicate scenario binding'); scenarioIds.add(scenario.id); boundedList(scenario.inputPath, 16);
+    let captured: JsonValue = run.input.inputs;
+    for (const key of scenario.inputPath) {
+      shortText(key, 256);
+      if (Array.isArray(captured)) { if (!/^(0|[1-9][0-9]{0,4})$/.test(key) || Number(key) >= captured.length) fail('DATA_CORRUPT', 'Scenario array path is absent'); captured = captured[Number(key)]; }
+      else { if (!object(captured) || !Object.hasOwn(captured, key)) fail('DATA_CORRUPT', 'Scenario path does not resolve in exact captured input JSON'); captured = captured[key]; }
+    }
+    if (!object(captured) || await services.hash(json(captured)) !== scenario.inputHash) fail('DATA_CORRUPT', 'Scenario exact captured input hash mismatch');
+  }
+  if (!object(value.coverage)) fail('VALIDATION_FAILED', 'Explicit manifest coverage record required');
+  boundedList(value.diagnostics, 2000); for (const diagnostic of value.diagnostics) { check(services, 'Diagnostic', diagnostic); const item = diagnostic as Diagnostic; if (item.sourceRevision !== undefined && item.sourceRevision !== run.source.revision) fail('DATA_CORRUPT', 'Diagnostic references another source revision'); }
+  boundedList(value.artifacts, 64); if (value.artifacts.length !== run.artifacts.length) fail('DATA_CORRUPT', 'Manifest must bind every actual artifact exactly once');
+  const ids = new Set<string>();
+  for (const binding of value.artifacts) {
+    exact(binding, ['id', 'hash', 'bytes', 'status']); manifestId(binding.id); hashValue(binding.hash); const actual = run.artifacts.find(item => item.id === binding.id);
+    if (ids.has(binding.id) || !actual || actual.hash !== binding.hash || actual.bytes !== binding.bytes || actual.status !== binding.status) fail('DATA_CORRUPT', 'Manifest artifact binding mismatch'); ids.add(binding.id);
+  }
+}
 async function validate(value: unknown, services: ProjectServices): Promise<ProjectEnvelope> {
   inspectJson(value, { maxBytes: limit, maxDepth: 64, maxNodes: 200000, maxArrayLength: 10000 });
   exact(value, ['schema', 'id', 'title', 'revision', 'revisions', 'runs']);
@@ -69,13 +133,14 @@ async function validate(value: unknown, services: ProjectServices): Promise<Proj
   }
   const runs = new Set<string>();
   for (const row of value.runs) {
-    exact(row, ['runId', 'projectRevision', 'source', 'input', 'packs', 'state', 'manifest', 'artifacts', 'hash']);
+    exact(row, ['runId', 'projectRevision', 'source', 'input', 'packs', 'state', 'emittedJavaScript', 'manifest', 'artifacts', 'hash']);
     if (typeof row.runId !== 'string' || !identifier.test(row.runId) || runs.has(row.runId) || !['succeeded', 'failed', 'cancelled', 'timed_out'].includes(String(row.state))) fail('VALIDATION_FAILED', 'Invalid immutable run identity/state');
     const revision = revisions.get(row.projectRevision as number); if (!revision) fail('VALIDATION_FAILED', 'Run refers to an absent project revision');
     for (const key of ['source', 'input', 'packs'] as const) if (json(row[key]) !== json(revision.document[key])) fail('DATA_CORRUPT', 'Run differs from its immutable project revision');
     if (!object(row.manifest) || !Array.isArray(row.artifacts) || row.artifacts.length > 64) fail('VALIDATION_FAILED', 'Run requires a bounded manifest and artifact summaries');
     const artifactIds = new Set<string>();
     for (const item of row.artifacts) { check(services, 'ArtifactSummary', item); const artifact = item as ArtifactSummary; if (artifact.runId !== row.runId || artifactIds.has(artifact.id)) fail('DATA_CORRUPT', 'Artifact is duplicated or belongs to another run'); artifactIds.add(artifact.id); }
+    await runManifest(row.manifest, row as unknown as ProjectRun, services);
     const { hash: runHash, ...content } = row;
     if (typeof runHash !== 'string' || await services.hash(json(content)) !== runHash) fail('DATA_CORRUPT', 'Immutable run hash mismatch');
     runs.add(row.runId);
@@ -103,6 +168,7 @@ export class ProjectStore {
     let text: string | undefined;
     try { text = await this.backend.get(id); } catch { fail('NOT_FOUND', 'Project storage is unavailable; stored projects were preserved'); }
     if (text === undefined) fail('NOT_FOUND', 'Project does not exist');
+    boundedText(text);
     let parsed: unknown; try { parsed = JSON.parse(text); } catch { fail('DATA_CORRUPT', 'Stored project is not valid JSON; no repair or deletion was attempted'); }
     const project = await validate(parsed, this.services); if (project.id !== id) fail('DATA_CORRUPT', 'Stored project ID mismatch');
     return { project: freeze(clone(project)), durability: this.backend.durability, unsaved: this.backend.durability === 'memory' };
@@ -133,7 +199,7 @@ export class ProjectStore {
   }
   async export(id: string): Promise<string> { return json((await this.open(id)).project); }
   import(text: string, newId: string): Promise<ProjectState> {
-    if (new TextEncoder().encode(text).length > limit) fail('RESOURCE_LIMIT', 'Portable project exceeds 8 MiB');
+    boundedText(text);
     let parsed: unknown; try { parsed = JSON.parse(text); } catch { fail('VALIDATION_FAILED', 'Portable project must be JSON'); }
     return this.#serial(async () => { const next = clone(await validate(parsed, this.services)); next.id = newId; return this.#write(next, null); });
   }

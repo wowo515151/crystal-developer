@@ -17,11 +17,14 @@ try {
     const first = await page.evaluate(() => window.projectProbe.prepare()); save(); assert.equal(first.closedRejected, true); assert.equal(first.state.durability, 'indexeddb'); assert.equal(first.state.unsaved, false);
     await page.reload(); await page.waitForFunction(() => Boolean(window.projectProbe));
     const second = await page.evaluate(() => window.projectProbe.reopen());
-    assert.deepEqual(second.state.project, first.state.project); assert.equal(second.successes, 1); assert.equal(second.rejected, 1); assert.equal(second.after.project.revision, 2);
+    assert.deepEqual(second.state.project, first.state.project); assert.equal(second.successes, 1); assert.equal(second.rejected, 1); assert.equal(second.after.project.revision, 3);
+    assert.equal(second.state.project.runs.length, 1);
+    const storedRun = second.state.project.runs[0];
+    assert.equal(createHash('sha256').update(storedRun.emittedJavaScript).digest('hex'), storedRun.manifest.emittedHash);
     const doc = second.state.project.revisions[0].document;
     assert.equal(doc.input.inputs.z, '123.00000000000000000001'); assert.equal(doc.input.inputs.a.status, 'unknown');
     assert.equal(createHash('sha256').update(JSON.stringify(doc.input.inputs)).digest('hex'), doc.input.hash);
-    report.observation = { actualDexie: true, actualPageReload: true, catalogueCacheCleared: true, exactProjectPreserved: true, source: doc.source, input: doc.input, priceOverrides: doc.priceOverrides, packs: doc.packs, durable: !second.state.unsaved, competingWrites: { succeeded: second.successes, rejected: second.rejected }, portableProjectBytes: Buffer.byteLength(second.portable) }; save();
+    report.observation = { actualDexie: true, actualPageReload: true, catalogueCacheCleared: true, exactProjectPreserved: true, source: doc.source, input: doc.input, priceOverrides: doc.priceOverrides, packs: doc.packs, runManifestPreserved: { runId: storedRun.runId, hash: storedRun.hash, emittedHash: storedRun.manifest.emittedHash, state: storedRun.state, versions: storedRun.manifest.versions, scientificExecution: 'not-established; first-party persistence fixture only' }, durable: !second.state.unsaved, competingWrites: { succeeded: second.successes, rejected: second.rejected }, portableProjectBytes: Buffer.byteLength(second.portable) }; save();
   });
   report.sourceHashes = Object.fromEntries(files.map(file => [file, createHash('sha256').update(readFileSync(file)).digest('hex')])); report.state = 'succeeded';
 } catch (error) { report.state = 'failed'; report.failure = { message: String(error.message).slice(0, 8192), stack: String(error.stack).slice(0, 8192) }; process.exitCode = 1; }
