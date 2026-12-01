@@ -1,0 +1,168 @@
+{
+  "schemaVersion": 1,
+  "state": "owner-verified-bounded-component-evidence",
+  "observedAt": "2026-12-01T23:33:49Z",
+  "sourceCommit": "71e0fa381151f929fee2f189c3988e27fd00744d",
+  "scope": "Metadata-only receipt for the successful native precommit, automation API, and UI evidence runs. Counts are per-run and overlap; they are not a count of unique integration cases.",
+  "runs": [
+    {
+      "role": "native-project-import-precommit-and-package-capture",
+      "collector": {
+        "runId": 46770386084,
+        "sourceCommit": "71e0fa381151f929fee2f189c3988e27fd00744d",
+        "workflow": "project-import-precommit.yml",
+        "conclusion": "success",
+        "artifactId": 15552680181,
+        "archiveSHA256": "5b6c8e3b8016899c871c52a8cf74661d152a27d6e98054c49852a3e5cd60ac1d",
+        "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+        "declaredHashVerification": {
+          "sourceCommit": "71e0fa381151f929fee2f189c3988e27fd00744d",
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "unverified-absent"
+          },
+          "declaredEntries": 17,
+          "uniquePaths": 17,
+          "trackedPaths": 17,
+          "generatedBindings": [],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        }
+      },
+      "report": {
+        "state": "succeeded",
+        "workflowRunId": 46770386084,
+        "workflowRunAttempt": 1,
+        "sourceRef": "refs/heads/main",
+        "checks": 34,
+        "typeDiagnostics": 0
+      },
+      "stagingCases": {
+        "exitCode": 0,
+        "tests": 12,
+        "passed": 12,
+        "failed": 0
+      },
+      "observations": [
+        "Native package preservation and integrity checks passed, including same-size artifact-value mutation rejection against the saved whole-payload hash.",
+        "Staging checks exercised bounded import validation and atomic rejection; no source execution was tested or enabled."
+      ]
+    },
+    {
+      "role": "automation-api-retained-evidence-and-inert-import",
+      "collector": {
+        "runId": 46770390296,
+        "sourceCommit": "71e0fa381151f929fee2f189c3988e27fd00744d",
+        "workflow": "automation.yml",
+        "conclusion": "success",
+        "artifactId": 15551463508,
+        "archiveSHA256": "0e159f022e26153f2a5a54b81c70302b13c5c6aaf7cb3f07369b5c78ad3138d3",
+        "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+        "declaredHashVerification": {
+          "sourceCommit": "71e0fa381151f929fee2f189c3988e27fd00744d",
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "verified-declared-hashes"
+          },
+          "declaredEntries": 23,
+          "uniquePaths": 23,
+          "trackedPaths": 23,
+          "generatedBindings": [],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        }
+      },
+      "report": {
+        "state": "succeeded",
+        "workflowRunId": 46770390296,
+        "workflowRunAttempt": 1,
+        "sourceRef": "refs/heads/main",
+        "checks": 18,
+        "typeDiagnostics": 0,
+        "browserVersion": "159.0.8154.6"
+      },
+      "capture": {
+        "state": "passed",
+        "retainedRuns": 4,
+        "transferBytes": 300574,
+        "packageEntries": 17,
+        "retainedPayloads": 10,
+        "unavailablePayloads": 0,
+        "payloadValueBytes": 712,
+        "retainedEventPages": 2,
+        "eventGap": true,
+        "historicalEventsPartial": true,
+        "nativeHistoryVerified": true,
+        "outerArtifactSHA256": "f7c8410f2ee727ef3e18e871d9cb947da63e541ae94b68d995d0925e1ef1ba3f",
+        "transferSHA256": "d0b53a9fa9a9756818b3a045978ff1d6709fcc7d2b67c7a3d50288ca7c169947",
+        "nativePayloadSHA256": "7e26b868404effd3a8d2b09fdebf1f2a8e8614ddd98f897b3bd76dacb0b5c665"
+      },
+      "inertImport": {
+        "state": "passed",
+        "packageBlockers": 5,
+        "missingDependencies": 2,
+        "importedInert": true,
+        "replayPerformed": false
+      },
+      "limits": [
+        "Event history is partial and gap-marked.",
+        "Rights remain unresolved; runtime body is excluded; replay remains blocked."
+      ]
+    },
+    {
+      "role": "visible-research-package-ui",
+      "collector": {
+        "runId": 46770391204,
+        "sourceCommit": "71e0fa381151f929fee2f189c3988e27fd00744d",
+        "workflow": "research-package-ui.yml",
+        "conclusion": "success",
+        "artifactId": 15550958617,
+        "archiveSHA256": "ac97beb32c6868f9c96fbf3424e93926fb4621df62b6efbf449f4d5ca829a2b1",
+        "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+        "declaredHashVerification": {
+          "sourceCommit": "71e0fa381151f929fee2f189c3988e27fd00744d",
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "verified-declared-hashes"
+          },
+          "declaredEntries": 39,
+          "uniquePaths": 39,
+          "trackedPaths": 35,
+          "generatedBindings": [
+            {
+              "count": 4,
+              "verifiedAgainst": "packages/contracts/generated/manifest.json",
+              "sourceCommit": "71e0fa381151f929fee2f189c3988e27fd00744d"
+            }
+          ],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        }
+      },
+      "report": {
+        "state": "succeeded",
+        "workflowRunId": 46770391204,
+        "workflowRunAttempt": 1,
+        "sourceRef": "refs/heads/main",
+        "checks": 3,
+        "typeDiagnostics": 0,
+        "browserVersion": "159.0.8154.6"
+      },
+      "observations": {
+        "packageBytes": 67477,
+        "packageSHA256": "e4ef79b103df4fbee381699d1ac51da25cdb47aed5f6f281d2ca47e45f513e3c",
+        "entries": 7,
+        "dependencies": 2,
+        "missingDependencies": 2,
+        "runtimeBodyIncluded": false,
+        "inertSeparateProjectCreated": true,
+        "activeProjectUnchanged": true,
+        "invalidFilesRejectedBeforeNativeImport": 2
+      },
+      "browserScope": "Chromium only; Firefox and WebKit were not exercised by this run."
+    }
+  ],
+  "limitations": [
+    "These three successful runs provide bounded software, API, and UI evidence only; their check counts overlap and are not unique integration-group counts.",
+    "They do not establish full artifact restoration, runtime or model availability, data/license rights, replay compatibility, scientific qualification, or public activation.",
+    "This receipt summarizes the listed successful runs only; previous failure reports remain separate and are not overwritten."
+  ],
+  "ownerReviewedAt": "2026-12-01T23:35:31.711677+00:00"
+}

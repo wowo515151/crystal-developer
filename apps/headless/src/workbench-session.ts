@@ -441,7 +441,7 @@ export class WorkbenchSession {
         if (bytes <= 524_288 && retainedEventBytes <= 524_288) {
           budget.eventBytes = retainedEventBytes;
           events = { status: 'retained', value };
-        }
+        } else events = { status: 'unavailable', reason: 'capture-budget' };
       } catch {
         events = { status: 'unavailable', reason: 'not-accessible' };
       }

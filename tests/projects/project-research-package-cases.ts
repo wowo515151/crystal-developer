@@ -129,6 +129,25 @@ export async function runProjectResearchPackageCases(services: ProjectServices, 
     && capturedPackage.manifest.completeness.reasons.includes('NATIVE_EVENT_HISTORY_GAP')
     && capturedPackage.manifest.completeness.reasons.includes('ARTIFACT_CAPTURE_BUDGET_EXCEEDED'),
     'Bounded event/artifact omissions or historical gaps were not explicit');
+  const eventBudgetCapture = async (capturedRun: Readonly<ProjectRun>): Promise<RetainedRunCapture> => ({
+    ...await retainedCapture(capturedRun), events: { status: 'unavailable', reason: 'capture-budget' }
+  });
+  const eventBudgetPackage = await createProjectResearchPackage(sourceStore, 'project:package-source',
+    { ...captureDeclarations, packageId: 'research:event-budget-fixture' }, hash, eventBudgetCapture);
+  const eventBudgetEntry = eventBudgetPackage.manifest.entries.find(item => item.id === 'entry:events')!;
+  const eventBudgetRows = JSON.parse(String(eventBudgetEntry.data));
+  assert(eventBudgetEntry.availability === 'included' && eventBudgetRows[0].reason === 'not-retained'
+    && eventBudgetPackage.manifest.completeness.reasons.includes('EVENT_CAPTURE_BUDGET_EXCEEDED'),
+    'Session event-budget omission was not distinguished from absent history');
+  const malformedReasonCapture = async (capturedRun: Readonly<ProjectRun>) => ({
+    ...await retainedCapture(capturedRun), events: { status: 'unavailable', reason: ['capture-budget'] }
+  }) as unknown as RetainedRunCapture;
+  const malformedReasonPackage = await createProjectResearchPackage(sourceStore, 'project:package-source',
+    { ...captureDeclarations, packageId: 'research:invalid-event-reason' }, hash, malformedReasonCapture);
+  const malformedEvents = malformedReasonPackage.manifest.entries.find(item => item.id === 'entry:events')!;
+  assert(typeof malformedEvents.data === 'string' && JSON.parse(malformedEvents.data)[0].reason === 'not-accessible'
+    && !malformedReasonPackage.manifest.completeness.reasons.includes('EVENT_CAPTURE_BUDGET_EXCEEDED'),
+    'Array capture reason was coerced into an accepted reason');
   const coverageEntry = capturedEntry('entry:retained-evidence-coverage');
   assert(coverageEntry.availability === 'included' && typeof coverageEntry.data === 'string'
     && JSON.parse(coverageEntry.data as string).artifactBudgetBytes === 524288, 'Capture budget coverage record was absent');

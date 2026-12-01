@@ -25,7 +25,7 @@ export type RetainedArtifactCapture =
 export type RetainedRunCapture = {
   readonly runId: string;
   readonly events: { readonly status: 'retained'; readonly value: JsonValue }
-    | { readonly status: 'unavailable'; readonly reason: 'not-retained' | 'not-accessible' };
+    | { readonly status: 'unavailable'; readonly reason: 'not-retained' | 'not-accessible' | 'capture-budget' };
   readonly artifacts: readonly RetainedArtifactCapture[];
 };
 export type CaptureRetainedRun = (run: Readonly<ProjectRun>) => Promise<RetainedRunCapture>;
@@ -62,10 +62,12 @@ function validCaptureShape(value: unknown): value is RetainedRunCapture {
   if (!exactFields(value, ['runId', 'events', 'artifacts']) || typeof value.runId !== 'string' || !Array.isArray(value.artifacts)) return false;
   const events = value.events;
   const validEvents = exactFields(events, ['status', 'value']) && events.status === 'retained'
-    || exactFields(events, ['status', 'reason']) && events.status === 'unavailable' && ['not-retained', 'not-accessible'].includes(String(events.reason));
+    || exactFields(events, ['status', 'reason']) && events.status === 'unavailable'
+      && typeof events.reason === 'string' && ['not-retained', 'not-accessible', 'capture-budget'].includes(events.reason);
   if (!validEvents) return false;
   return value.artifacts.every(item => exactFields(item, ['artifactId', 'status', 'reason']) && item.status === 'unavailable'
-    && typeof item.artifactId === 'string' && ['not-retained', 'not-accessible', 'unsupported-format', 'redacted'].includes(String(item.reason))
+    && typeof item.artifactId === 'string' && typeof item.reason === 'string'
+      && ['not-retained', 'not-accessible', 'unsupported-format', 'redacted'].includes(item.reason)
     || exactFields(item, ['artifactId', 'status', 'summary', 'source', 'format', 'kind', 'rowType', 'provenance', 'value', 'durability'])
       && item.status === 'retained' && typeof item.artifactId === 'string');
 }
@@ -151,8 +153,9 @@ export async function createProjectResearchPackage(store: ProjectStore, projectI
           if (partialEventScope(capture.events.value)) completenessReasons.add('NATIVE_EVENT_HISTORY_PARTIAL_SCOPE');
         } catch { eventRow = { runId: run.runId, status: 'unavailable', reason: 'not-accessible' }; completenessReasons.add('NATIVE_EVENT_LOG_NOT_RETAINED'); }
       } else {
-        eventRow = { runId: run.runId, status: 'unavailable', reason: capture?.events?.status === 'unavailable' ? capture.events.reason : 'not-accessible' };
-        completenessReasons.add('NATIVE_EVENT_LOG_NOT_RETAINED');
+        const reason = capture?.events?.status === 'unavailable' ? capture.events.reason : 'not-accessible';
+        eventRow = { runId: run.runId, status: 'unavailable', reason: reason === 'capture-budget' ? 'not-retained' : reason };
+        completenessReasons.add(reason === 'capture-budget' ? 'EVENT_CAPTURE_BUDGET_EXCEEDED' : 'NATIVE_EVENT_LOG_NOT_RETAINED');
       }
       eventRows.push(eventRow);
       const capturedArtifacts = new Map<string, RetainedArtifactCapture[]>();
