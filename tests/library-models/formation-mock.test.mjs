@@ -36,7 +36,8 @@ assert.equal(inspectLibraryModel(matrixTargetModel, exactRows).exactTrainingTarg
 const consumed = [];
 const stages = { selected_fit_hash: null, stage(role) { consumed.push(role); return data[role]; } };
 let selectionCalls = 0, constructors = 0;
-const report = await runLibraryFormation({ stages, RandomForestRegression: class extends MockRF { constructor(options) { super(options); constructors++; } },
+const report = await runLibraryFormation({ stages, minimumAvailability: 0.8,
+  RandomForestRegression: class extends MockRF { constructor(options) { super(options); constructors++; } },
   MLR: class extends MockMLR { constructor(...args) { super(...args); constructors++; } },
   inspect: inspectLibraryModel,
   async evaluate({ phase, rows }) {
@@ -55,7 +56,7 @@ assert.equal(report.nativeAdmission, false);
 assert.equal(report.scientificAdmission, false);
 
 const mutationStages = { selected_fit_hash: null, stage(role) { return data[role]; } };
-const mutation = await runLibraryFormation({ stages: mutationStages,
+const mutation = await runLibraryFormation({ stages: mutationStages, minimumAvailability: 0.8,
   RandomForestRegression: MockRF,
   MLR: MockMLR,
   inspect: inspectLibraryModel,

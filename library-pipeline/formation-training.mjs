@@ -54,14 +54,29 @@ export async function runHostedLibraryFormation({ prepare, evaluate }) {
     const RandomForestRegression = requireFromLock('ml-random-forest').RandomForestRegression;
     const MLR = requireFromLock('ml-regression-multivariate-linear');
     const prepared = await prepare(context);
-    return runLibraryFormation({ ...prepared, evaluate, RandomForestRegression, MLR, inspect: inspectLibraryModel });
+    let result, cleanupFailed = false;
+    try {
+      result = await runLibraryFormation({ ...prepared, evaluate, RandomForestRegression, MLR, inspect: inspectLibraryModel });
+    } finally {
+      if (typeof prepared.cleanup === 'function') {
+        try { await prepared.cleanup(); } catch { cleanupFailed = true; }
+      }
+    }
+    if (cleanupFailed) {
+      const partial = { ...result, state: 'temporary-source-cleanup-failed', failureCode: 'TEMP_SOURCE_CLEANUP_FAILED',
+        modelExported: false, hostedSource: prepared.hostedSource ?? null };
+      delete partial.model;
+      return partial;
+    }
+    return { ...result, hostedSource: prepared.hostedSource ?? null };
   });
 }
 
 // stages must be the existing FormationFirstFit instance; evaluate must call
 // the existing audited selection metrics, calibration and evaluation helpers.
-export async function runLibraryFormation({ stages, RandomForestRegression, MLR, evaluate, inspect }) {
+export async function runLibraryFormation({ stages, RandomForestRegression, MLR, evaluate, inspect, minimumAvailability }) {
   if (!stages || typeof stages.stage !== 'function' || typeof evaluate !== 'function' || typeof inspect !== 'function') fail('AUDITED_ADAPTER_REQUIRED');
+  if (typeof minimumAvailability !== 'number' || !Number.isFinite(minimumAvailability) || minimumAvailability < 0 || minimumAvailability > 1) fail('FROZEN_TRAINING_THRESHOLD_REQUIRED');
   const candidates = [];
   let selected = null;
   const training = frozenRows(stages.stage('training'));
@@ -69,6 +84,9 @@ export async function runLibraryFormation({ stages, RandomForestRegression, MLR,
   if (training.length !== 229 || selection.length !== 103) fail('FROZEN_ROLE_COUNT_MISMATCH');
   if (training.length + selection.length > 2000) fail('COMPOSITION_BOUND');
   const usable = training.filter(row => row.complete && finiteVector(row));
+  const trainingAvailability = usable.length / training.length;
+  if (trainingAvailability < minimumAvailability) return { state: 'training-availability-below-frozen-threshold',
+    trainingAvailability, minimumAvailability, usableTrainingCompositions: usable.length, candidates: [] };
   if (!usable.length || !selection.length) return { state: 'no-usable-training-or-selection-rows', candidates: [] };
   const xs = usable.map(row => [...row.vector]), ys = usable.map(row => row.target);
   const fit = async spec => {
@@ -87,7 +105,8 @@ export async function runLibraryFormation({ stages, RandomForestRegression, MLR,
       const result = model.predict([vector]);
       return prediction(Array.isArray(result) && result.length === 1 ? result[0] : null);
     };
-    const scored = await evaluate({ spec, model, predict, rows: selection, phase: 'selection' });
+    const scored = await evaluate({ spec, model, predict, rows: selection, trainingRows: training,
+      trainingAvailability, phase: 'selection' });
     return { model, predict, usableCount: usable.length, scored };
   };
 
@@ -141,7 +160,8 @@ export async function runLibraryFormation({ stages, RandomForestRegression, MLR,
   if (calibrationRows.length !== 71) return changed('FROZEN_ROLE_COUNT_MISMATCH');
   if (!unchanged()) return changed('SELECTED_FIT_CHANGED_BEFORE_CALIBRATION');
   try {
-    calibration = await evaluate({ spec: selected, model: selected._model, predict, rows: calibrationRows, phase: 'calibration' });
+    calibration = await evaluate({ spec: selected, model: selected._model, predict, rows: calibrationRows,
+      trainingRows: training, trainingAvailability, phase: 'calibration' });
   } catch (error) {
     if (!unchanged()) return changed('SELECTED_FIT_CHANGED_DURING_CALIBRATION');
     return { state: 'calibration-failed', failureCode: /^[A-Z0-9_]{1,64}$/.test(error?.code ?? '') ? error.code : 'CALIBRATION_FAILED',
@@ -159,7 +179,8 @@ export async function runLibraryFormation({ stages, RandomForestRegression, MLR,
     calibrationMetrics: calibration.metrics });
   try {
     evaluation = await evaluate({ spec: selected, model: selected._model, predict,
-      rows: evaluationRows, phase: 'evaluation', calibration: calibration.interval });
+      rows: evaluationRows, trainingRows: training, trainingAvailability, phase: 'evaluation',
+      calibration: calibration.interval, calibrationMetrics: calibration.metrics });
   } catch (error) {
     if (!unchanged()) return changed('SELECTED_FIT_CHANGED_DURING_EVALUATION', { calibration: calibration.interval,
       calibrationMetrics: calibration.metrics });
@@ -174,8 +195,10 @@ export async function runLibraryFormation({ stages, RandomForestRegression, MLR,
     selected.serialization.exactTrainingTargetVectorRetained || selected.serialization.exactTrainingTargetMatrixRetained;
   if (trainingDataRetained) return { state: 'model-serialization-retains-exact-training-data', candidates: clean(candidates),
     selectionOrdinal: candidates.indexOf(selected), selectedFitSHA256, serialization: selected.serialization,
+    calibration: calibration.interval, calibrationMetrics: calibration.metrics, evaluation,
     modelExported: false, nativeAdmission: false, scientificAdmission: false };
   return { state: 'development-benchmark-complete', candidates: clean(candidates), selectionOrdinal: candidates.indexOf(selected),
+    trainingAvailability, usableTrainingCompositions: usable.length,
     selectedFitSHA256, refit: false, calibration: calibration.interval, calibrationMetrics: calibration.metrics, evaluation,
     model: selected._modelJSON, serialization: selected.serialization,
     qualification: 'not-established', nativeAdmission: false, scientificAdmission: false };

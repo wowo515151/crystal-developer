@@ -1,0 +1,49 @@
+name: Hosted library-backed N/chalcogen formation development
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: hosted-n-chalcogen-formation-library-study
+  cancel-in-progress: false
+jobs:
+  development:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.run_attempt == 1 &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+      NPM_CONFIG_REGISTRY: 'https://registry.npmjs.org'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Validate pinned hosted Node and repository policy
+        run: node scripts/workflow-readiness.mjs preinstall
+      - name: First-party invented-data bridge checks
+        run: |
+          node tests/library-models/formation-mock.test.mjs
+          /usr/bin/python3 -I -B -m unittest discover -s tests/library-models -p test_formation_bridge.py
+      - name: One fixed library-backed development benchmark
+        run: node library-pipeline/formation-runner.mjs
+      - name: Retain bounded report and data-only proposal only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: formation-ml-evidence
+          path: formation-ml-evidence/report.json
+          if-no-files-found: warn
+          retention-days: 30
