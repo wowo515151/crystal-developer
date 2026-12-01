@@ -1408,6 +1408,30 @@
       "units": {}
     },
     {
+      "name": "readImportArchive",
+      "surface": "host",
+      "parameterStyle": "object",
+      "requestSchema": "urn:crystal:v1:ReadImportArchiveRequest",
+      "responseSchema": "urn:crystal:v1:ReadImportArchiveResult",
+      "contractStatus": "defined",
+      "capability": "host.readImportArchive",
+      "availability": "unavailable",
+      "phase": "R1",
+      "resourceClass": "controller",
+      "execution": "async",
+      "documentation": "Read bounded chunks of the current project's exact imported package as inert user data; the archive does not confer artifact or model authority.",
+      "errorCodes": [
+        "VALIDATION_FAILED",
+        "RESOURCE_LIMIT",
+        "REVISION_CONFLICT",
+        "DEPENDENCY_UNAVAILABLE",
+        "HANDLE_INVALID",
+        "CANCELLED",
+        "UNAVAILABLE"
+      ],
+      "units": {}
+    },
+    {
       "name": "finalizeCampaign",
       "surface": "host",
       "parameterStyle": "object",

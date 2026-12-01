@@ -145,7 +145,15 @@ export default async function main(ctx: StudyContext): Promise<void> {
         missingDependencyCount: 0, transferSHA256: h, transferBytes: 123, durability: 'memory', warning: 'Unsaved' }, false],
       ['ImportResearchPackageResult', { projectId: 'project:restored', revision: 1, imported: true, executed: false,
         activeProjectUnchanged: true, replayPerformed: false, scientificQualification: 'not-assessed', replayBlockers: [],
-        missingDependencyCount: 0, transferSHA256: h, transferBytes: 123, durability: 'memory', unsaved: true }, false]
+        missingDependencyCount: 0, transferSHA256: h, transferBytes: 123, durability: 'memory', unsaved: true }, false],
+      ['ReadImportArchiveRequest', { offsetUTF16: 0, limitUTF16: 1 }, true],
+      ['ReadImportArchiveRequest', { offsetUTF16: 2097152, limitUTF16: 65536, expectedSHA256: h }, true],
+      ['ReadImportArchiveRequest', { offsetUTF16: 0, limitUTF16: 1, projectId: 'project:foreign' }, false],
+      ['ReadImportArchiveRequest', { offsetUTF16: -1, limitUTF16: 65537 }, false],
+      ['ReadImportArchiveResult', { projectId: 'project:restored', packageId: 'package:source', sha256: h, bytes: 1,
+        totalUTF16: 1, offsetUTF16: 0, nextOffsetUTF16: 1, text: 'x', complete: true, trust: 'inert-user-data' }, true],
+      ['ReadImportArchiveResult', { projectId: 'project:restored', packageId: 'package:source', sha256: h, bytes: 1,
+        totalUTF16: 1, offsetUTF16: 0, nextOffsetUTF16: 1, text: 'x', complete: true, trust: 'model-authority' }, false]
     ];
     for (const [name, value, expected] of cases) {
       const validate = validators['validate' + name];

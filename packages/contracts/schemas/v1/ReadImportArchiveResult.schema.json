@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:ReadImportArchiveResult",
+  "title": "ReadImportArchiveResult",
+  "type": "object",
+  "properties": {
+    "projectId": {"$ref": "urn:crystal:v1:Identifier"},
+    "packageId": {"$ref": "urn:crystal:v1:Identifier"},
+    "sha256": {"$ref": "urn:crystal:v1:Hash"},
+    "bytes": {"type": "integer", "minimum": 1, "maximum": 2097152},
+    "totalUTF16": {"type": "integer", "minimum": 1, "maximum": 2097152},
+    "offsetUTF16": {"type": "integer", "minimum": 0, "maximum": 2097152},
+    "nextOffsetUTF16": {"type": "integer", "minimum": 0, "maximum": 2097152},
+    "text": {"type": "string", "maxLength": 65536},
+    "complete": {"type": "boolean"},
+    "trust": {"const": "inert-user-data"}
+  },
+  "required": ["projectId", "packageId", "sha256", "bytes", "totalUTF16", "offsetUTF16", "nextOffsetUTF16", "text", "complete", "trust"],
+  "additionalProperties": false
+}

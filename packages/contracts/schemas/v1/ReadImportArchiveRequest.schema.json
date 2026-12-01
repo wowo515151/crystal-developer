@@ -1,0 +1,13 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:ReadImportArchiveRequest",
+  "title": "ReadImportArchiveRequest",
+  "type": "object",
+  "properties": {
+    "offsetUTF16": {"type": "integer", "minimum": 0, "maximum": 2097152},
+    "limitUTF16": {"type": "integer", "minimum": 1, "maximum": 65536},
+    "expectedSHA256": {"$ref": "urn:crystal:v1:Hash"}
+  },
+  "required": ["offsetUTF16", "limitUTF16"],
+  "additionalProperties": false
+}

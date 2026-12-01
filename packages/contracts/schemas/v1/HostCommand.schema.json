@@ -37,6 +37,7 @@
         "stageImport",
         "writeImportChunk",
         "importResearchPackage",
+        "readImportArchive",
         "finalizeCampaign",
         "registerHypothesis",
         "importScientificRecord",
