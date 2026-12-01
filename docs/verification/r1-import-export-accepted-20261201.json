@@ -215,5 +215,27 @@
     "CSV tab-prefix escaping is presentation behavior, not a universal spreadsheet-client security guarantee. Original immutable JSON remains authoritative.",
     "Retained live event rings explicitly expose gaps; historical project reopens report session events unavailable. Referenced packs are not embedded complete offline replay dependencies.",
     "The successful visible import workflow predates the competing-session repair; the final12-group native/facade regression tests that repair without a fixture-owned reopen. The unchanged export helper/UI pass the f926046 integration source, with newer queued dependency guards separately exercised by the final native regression."
-  ]
+  ],
+  "postAcceptanceRegressions": {
+    "observedAt": "2026-12-01T10:24:18.938484+00:00",
+    "receipts": [
+      {
+        "runId": 46622440562,
+        "sourceCommit": "3578b4a8dc229c40dc8330b0a3176eba39fc792f",
+        "artifactId": 15473407335,
+        "archiveSHA256": "a61e76f78b336b64c386402b92718ee03084e9c7bf5242c0ba5f63ad7f94277d",
+        "workflow": "imports-interface.yml",
+        "checks": 9
+      },
+      {
+        "runId": 46622446613,
+        "sourceCommit": "3578b4a8dc229c40dc8330b0a3176eba39fc792f",
+        "artifactId": 15472424856,
+        "archiveSHA256": "b3663aec31e841bc9bdec1afadd6bb4c25ee94f8a4cb97d21da137a05462bc36",
+        "workflow": "workbench-r1.yml",
+        "checks": 15
+      }
+    ],
+    "finding": "All nine normal-control import groups and fifteen compiler/Worker/project lifecycle observations also pass at the same final3578b4a production recovery source as the accepted native26/project12 proof. Exact reported source hashes match Git blobs. The earlier visible-source scope limitation remains historical, not an unresolved regression."
+  }
 }
