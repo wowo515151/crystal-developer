@@ -29,3 +29,8 @@ packages/contracts/generated/validators.d.mts
 packages/sdk/generated/crystal.d.ts
 compiler-policy-evidence/
 .compiler-policy/
+.compiler-dist/
+browser-compiler-evidence/
+runtime-evidence/
+runtime-browser-evidence/
+.runtime-fixture-dist/

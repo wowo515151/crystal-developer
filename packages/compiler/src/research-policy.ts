@@ -53,15 +53,19 @@ const sourceLimit = 262144;
 const diagnosticLimit = 200;
 
 /** No DOM, Node types, external resolution, automatic type packages or output execution. */
+export const researchCompilerSettings: Readonly<TypeScript.CompilerOptions> = Object.freeze({
+  target: 9, module: 99, moduleResolution: 1, newLine: 1,
+  strict: true, sourceMap: true, inlineSources: true, noEmitOnError: true,
+  lib: ['lib.es2022.d.ts'], types: [], typeRoots: [], skipLibCheck: false,
+  allowJs: false, resolveJsonModule: false, verbatimModuleSyntax: true,
+  experimentalDecorators: false, emitDecoratorMetadata: false, forceConsistentCasingInFileNames: true,
+});
+
 export function researchCompilerOptions(ts: ResearchTypeScript): TypeScript.CompilerOptions {
+  if (ts.ScriptTarget.ES2022 !== 9 || ts.ModuleKind.ESNext !== 99 || ts.ModuleResolutionKind.Classic !== 1 || ts.NewLineKind.LineFeed !== 1)
+    throw new Error('Selected compiler enums differ from the pinned research settings');
   return {
-    target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext,
-    moduleResolution: ts.ModuleResolutionKind.Classic, strict: true,
-    newLine: ts.NewLineKind.LineFeed, sourceMap: true, inlineSources: true,
-    noEmitOnError: true, lib: ['lib.es2022.d.ts'], types: [], typeRoots: [],
-    skipLibCheck: false, allowJs: false, resolveJsonModule: false,
-    verbatimModuleSyntax: true, experimentalDecorators: false, emitDecoratorMetadata: false,
-    forceConsistentCasingInFileNames: true,
+    ...researchCompilerSettings, lib: ['lib.es2022.d.ts'], types: [], typeRoots: [],
   };
 }
 
@@ -75,7 +79,7 @@ function position(file: TypeScript.SourceFile, offset: number): ResearchPosition
   return { offset: bounded, line: location.line + 1, column: location.character + 1 };
 }
 
-function sourceProblem(source: string): string | undefined {
+export function researchSourceProblem(source: string): string | undefined {
   if (source.length > sourceLimit) return 'research.ts exceeds 262144 UTF-8 bytes.';
   let bytes = 0;
   for (let index = 0; index < source.length; index++) {
@@ -98,7 +102,7 @@ function analyze(ts: ResearchTypeScript, input: ResearchSourceSnapshot) {
     typeof snapshot.documentId !== 'string' || !/^[a-f0-9]{64}$/.test(snapshot.hash) || typeof snapshot.source !== 'string')
     throw new TypeError('Invalid research source snapshot identity');
   const diagnostics: ResearchDiagnostic[] = [];
-  const sourceError = sourceProblem(snapshot.source);
+  const sourceError = researchSourceProblem(snapshot.source);
   // Reject oversized or invalid UTF-8 text before giving it to the parser.
   const sourceFile = ts.createSourceFile(researchFile, sourceError ? '' : snapshot.source, ts.ScriptTarget.ES2022, true, ts.ScriptKind.TS);
   const add = (code: string, message: string, node?: TypeScript.Node, category: ResearchDiagnostic['category'] = 'import-policy') => {

@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "task": "CD-011",
+  "runId": 46542332322,
+  "sourceCommit": "87236f4ae832eacbdc15f26c14f1fd4d1a5e4e64",
+  "artifactId": 15435639958,
+  "archiveSHA256": "58d08d853535c281c4842ae201b742a0a1257c1e2c86136bd87152e5da4bcb7e",
+  "state": "verified",
+  "compilerVersion": "5.9.3",
+  "libraryCount": 57,
+  "fixtureCount": 39,
+  "acceptedFixtures": 8,
+  "checks": [
+    "shared policy strict semantic type check",
+    "full virtual-program positive and negative corpus",
+    "source revision/hash preserved in diagnostics and results",
+    "exact checked source map content and LF ES module emission",
+    "no code emitted on policy/syntax/type failure",
+    "packaged ES2022 libs only; DOM library rejected",
+    "oversized source rejected before parsing",
+    "emitted code never executed"
+  ],
+  "verification": "Exact repository/workflow/defaultbranch/run/source/attempt; bounded single-JSON archive and digest; all39fixture identities, exact source hashes, revisions, diagnostic presence and emission/failure outcomes independently verified. No dependency or emitted program executed locally.",
+  "limitations": [
+    "Compiler policy is not guest isolation or host capability authorization.",
+    "This probe emits inert text only; Monaco/standalone browser adapter parity and guest execution have separate tasks."
+  ]
+}
