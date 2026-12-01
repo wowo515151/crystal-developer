@@ -7,8 +7,10 @@ import { runGuest } from '../../packages/runner/src/runtime-core.ts';
 import { compileResearch } from '../../packages/compiler/src/research-policy.ts';
 import { createR1NativeRun } from '../../apps/headless/src/r1-native.ts';
 import { r1Contracts, r1Methods } from '../../apps/headless/src/r1-contracts.ts';
-import { fixtureReaction } from '../process/fixtures.ts';
+import { fixtureReaction, processContext } from '../process/fixtures.ts';
+import { snapshotFlowContext } from '../../apps/headless/src/r1-state.ts';
 import { sourceFixture, sha, copy } from './fixture.mjs';
+import { failureEvidence, observationEvidence, statusFailure } from './evidence.mjs';
 
 const reference = readFileSync('tests/contracts/r1-reference.ts', 'utf8');
 const metadata = JSON.parse(readFileSync('tests/contracts/r1-reference.json', 'utf8'));
@@ -17,10 +19,52 @@ const methodNames = [...r1Methods];
 export async function runR1NativeCases(environment, observe) {
   const { validators, ts, libraries, sdkDeclarations, createVM } = environment;
   const check = async (name, work) => {
+    environment.onCaseStart?.(name);
     const details = await work();
     observe({ name, state: 'passed', ...(details === undefined ? {} : { details }) });
   };
   const fixture = await sourceFixture(environment);
+  await check('evidence-failures-and-observations-never-copy-program-bodies', async () => {
+    const marker = 'WITHHELD_PROGRAM_BODY_SENTINEL';
+    const result = {
+      state: 'failed', failure: { phase: 'running', code: 'VALIDATION_FAILED', message: marker },
+      diagnostics: [{ message: marker }], artifacts: [],
+      get compilation() { throw new Error('Compilation must not be read for evidence'); },
+    };
+    const projected = failureEvidence(statusFailure('Reference run did not succeed.', result));
+    assert.equal(projected.code, 'VALIDATION_FAILED');
+    assert.equal(projected.diagnosticCount, 1);
+    const raw = new Error(marker);
+    raw.stack = marker;
+    assert.equal(JSON.stringify(failureEvidence(raw)).includes(marker), false);
+    assert.equal(JSON.stringify(projected).includes(marker), false);
+    const observation = observationEvidence({ name: 'safe-observation', state: 'passed',
+      details: { artifactCount: 2, compilation: { emitted: { javascript: marker, sourceMap: marker } }, portable: marker } });
+    assert.deepEqual(observation.details, { artifactCount: 2 });
+    assert.equal(JSON.stringify(observation).includes(marker), false);
+  });
+  await check('readonly-native-context-snapshot-preserves-reaction-records-and-independence', async () => {
+    const original = processContext(), records = original.reactionRecords;
+    const facade = Object.freeze({
+      size: records.size, get: records.get.bind(records), has: records.has.bind(records),
+      entries: records.entries.bind(records), keys: records.keys.bind(records),
+      values: records.values.bind(records), forEach: records.forEach.bind(records),
+      [Symbol.iterator]: records[Symbol.iterator].bind(records),
+    });
+    const captured = snapshotFlowContext({ ...original, reactionRecords: facade });
+    const id = 'reaction:process-fixture';
+    assert.ok(captured.reactionRecords instanceof Map);
+    assert.deepEqual(captured.reactionRecords.get(id), records.get(id));
+    assert.notEqual(captured.reactionRecords.get(id), records.get(id));
+    records.get(id).id = 'reaction:changed-after-snapshot';
+    original.equipment.value[0].classId = 'equipment:changed-after-snapshot';
+    assert.equal(captured.reactionRecords.get(id).id, id);
+    assert.equal(captured.equipment.value[0].classId, 'fixture:equipment');
+    let getterReads = 0;
+    const unsafe = { get id() { getterReads++; return 'reaction:unsafe'; } };
+    assert.throws(() => snapshotFlowContext({ ...original, reactionRecords: new Map([['unsafe', unsafe]]) }));
+    assert.equal(getterReads, 0);
+  });
   let ordinal = 0;
   const makeRun = (data = fixture, overrides = {}) => {
     const runId = 'run:r1-native:' + ++ordinal;
@@ -45,7 +89,7 @@ export async function runR1NativeCases(environment, observe) {
     });
     const invoke = async (name, args) => {
       const result = await response(name, args);
-      assert.equal(result.ok, true, name + ': ' + JSON.stringify(result));
+      if (!result.ok) throw statusFailure('Native method did not succeed.', result, name);
       return result.value;
     };
     return { runId, source, input, abort, store, native, broker, token, response, invoke,
@@ -110,7 +154,7 @@ export async function runR1NativeCases(environment, observe) {
     const handle = controller.submit({ runId: 'run:r1-reference', mode: 'headless', source,
       input: copy(fixture.input), budget: { ...defaultRunBudget, wallTimeMs: 60000 }, seed: 1 });
     const result = await handle.completion;
-    assert.equal(result.state, 'succeeded', JSON.stringify(result));
+    if (result.state !== 'succeeded') throw statusFailure('Reference run did not succeed.', result);
     assert.equal(result.runtime.stats.disposed, true);
     assert.equal(result.cleanup.compilerDisposed, true);
     assert.equal(result.cleanup.nativeDrained, true);

@@ -66,6 +66,7 @@ import {
   fresh,
   provenance,
   same,
+  snapshotFlowContext,
   type MaterialBinding
 } from './r1-state.ts';
 export interface R1ScienceServices {
@@ -350,7 +351,8 @@ export class R1Science {
   }
   async evaluateRoute(route: RouteBinding, scenario: CostScenario): Promise<DTO.EvaluationRow> {
     this.#active();
-    const cost = await this.economics.evaluate(scenario, route.source, route.study.context);
+    const context = snapshotFlowContext(route.study.context);
+    const cost = await this.economics.evaluate(scenario, route.source, context);
     this.#active();
     return this.#projectCost(route, scenario, cost);
   }
@@ -498,11 +500,13 @@ export class R1Science {
       const row = checked(validators.validateRouteRow, raw),
       bound = this.route(row.id);
       if (request.mode === 'one-factor')for (const variant of request.variants) {
-        const cost = await this.economics.vary(scenario, bound.source, bound.study.context, variant satisfies EconomicVariant);
+        const context = snapshotFlowContext(bound.study.context);
+        const cost = await this.economics.vary(scenario, bound.source, context, variant satisfies EconomicVariant);
         this.#active();
         await bind(bound, cost, variant);
       } else {
-        const named = await this.economics.named(scenario, bound.source, bound.study.context);
+        const context = snapshotFlowContext(bound.study.context);
+        const named = await this.economics.named(scenario, bound.source, context);
         for (const label of ['low', 'base', 'high'] as const)await bind(bound, named[label], undefined, label);
       }
       await this.services.yieldControl();

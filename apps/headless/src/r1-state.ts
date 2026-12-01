@@ -35,6 +35,7 @@ import type {
 import type {
   CostScenario
 } from '../../../packages/economics/src/scenario.ts';
+import type { MaterialFlowContext } from '../../../packages/core/src/material-flow.ts';
 export type Mutable<T> = T extends object ? {
   -readonly [K in keyof T]: Mutable<T[K]>
 } : T;
@@ -48,6 +49,25 @@ export function copyData<T>(value: T): T {
     maxDepth: 48, maxArrayLength: 10000,
   });
   return JSON.parse(JSON.stringify(value));
+}
+/** Catalogue-owned readonly map facades are native inputs, never JSON DTOs.
+ * Snapshot their bounded entries and data before crossing an async boundary.
+ * The private Map preserves records for actual native reaction recomputation.
+ */
+export function snapshotFlowContext(context: MaterialFlowContext): MaterialFlowContext {
+  if (context.reactionRecords.size > 4096) {
+    throw new BridgeFault('RESOURCE_LIMIT', 'Native reaction context exceeds the bounded snapshot');
+  }
+  const data = freeze(copyData({
+    equipment: context.equipment,
+    molarMasses: context.molarMasses ?? [],
+    reactions: [...context.reactionRecords],
+  }));
+  return {
+    equipment: data.equipment,
+    molarMasses: data.molarMasses,
+    reactionRecords: new Map(data.reactions),
+  };
 }
 export function freeze<T>(value: T): T {
   if (value && typeof value === 'object') {

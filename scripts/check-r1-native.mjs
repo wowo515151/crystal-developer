@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { assertHostedEnvironment } from './acquisition.mjs';
 import { assertNoRootExtensions } from './bootstrap-policy.mjs';
+import { failureEvidence, observationEvidence } from '../tests/r1-native/evidence.mjs';
 
 const report = {
   schema: 1, task: 'CD-043-native-R1-candidate', kind: 'actual-source-controller-QuickJS-native-profile',
@@ -21,7 +22,7 @@ const files = [
   'apps/headless/src/r1-contracts.ts', 'apps/headless/src/r1-state.ts',
   'apps/headless/src/r1-process.ts', 'apps/headless/src/r1-science.ts',
   'apps/headless/src/r1-native.ts', 'packages/runner/src/bridge.ts',
-  'tests/r1-native/fixture.mjs', 'tests/r1-native/cases.mjs',
+  'tests/r1-native/fixture.mjs', 'tests/r1-native/cases.mjs', 'tests/r1-native/evidence.mjs',
   'tests/contracts/r1-reference.ts', 'tests/contracts/r1-reference.json',
   'scripts/check-r1-native.mjs', 'docs/r1-native.md',
 ];
@@ -32,11 +33,13 @@ const save = () => {
   writeFileSync('r1-native-evidence/report.json', text);
 };
 try {
+  report.phase = 'guards';
   assertHostedEnvironment();
   assertNoRootExtensions(process.cwd());
   save();
   // No dependency/generated executable is imported before both environment/root guards.
   const { default: ts } = await import('typescript');
+  report.phase = 'strict';
   assert.equal(ts.version, '5.9.3');
   const roots = files.filter(file => file.endsWith('.ts') && !file.includes('r1-reference'));
   const program = ts.createProgram(roots, {
@@ -57,6 +60,7 @@ try {
   }));
   save();
   assert.deepEqual(report.typeDiagnostics, []);
+  report.phase = 'hosted-native-fixtures';
   const validators = await import('../packages/contracts/generated/validators.mjs');
   const { default: Fraction } = await import('fraction.js');
   const { default: Decimal } = await import('decimal.js');
@@ -72,8 +76,9 @@ try {
   await runR1NativeCases({
     validators: contracts, Fraction, Decimal, ...compiler,
     createVM: () => newQuickJSWASMModuleFromVariant(variant),
+    onCaseStart: name => { report.currentCase = name; },
   }, row => {
-    report.checks.push(row);
+    report.checks.push(observationEvidence(row));
     if (row.name === 'exact-original-reference-real-typescript-controller-quickjs-native-broker') {
       report.referenceExecuted = true;
     }
@@ -86,11 +91,7 @@ try {
   report.state = 'succeeded';
 } catch (error) {
   report.state = 'failed';
-  report.failure = {
-    code: error?.code ?? 'R1_NATIVE_REJECTED',
-    message: String(error?.message ?? '').slice(0, 16384),
-    stack: String(error?.stack ?? '').slice(0, 16384),
-  };
+  report.failure = failureEvidence(error);
   process.exitCode = 1;
 }
 report.finishedAt = new Date().toISOString();
