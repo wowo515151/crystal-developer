@@ -29,7 +29,9 @@ async function bytes(relative, limit = 4 * 1024 * 1024) {
   for await (const chunk of response.body) { length += chunk.length; assert.ok(length <= limit, 'response exceeds declared bound'); chunks.push(chunk); }
   const body = Buffer.concat(chunks), type = response.headers.get('content-type') ?? '';
   report.fetchedFiles.push({ path: relative, bytes: body.length, sha256: sha(body), type,
-    contentEncoding: response.headers.get('content-encoding'), etag: response.headers.get('etag') });
+    contentEncoding: response.headers.get('content-encoding'), etag: response.headers.get('etag'),
+    responsePolicy: Object.fromEntries(['content-security-policy', 'cross-origin-opener-policy', 'cross-origin-embedder-policy',
+      'cross-origin-resource-policy', 'x-content-type-options'].map(name => [name, response.headers.get(name)])) });
   return { body, type };
 }
 async function json(relative, limit) { const result = await bytes(relative, limit); assert.match(result.type, /application\/json/i); return JSON.parse(result.body); }

@@ -168,3 +168,50 @@ jobs:
           path: deployed-evidence/report.json
           if-no-files-found: error
           retention-days: 30
+
+  readiness:
+    needs: [build, deploy]
+    if: >-
+      needs.build.result == 'success' && needs.deploy.result == 'success' &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+      PAGES_REQUIRE_WEBGL_ENGINES: 'chromium'
+      PAGES_URL: ${{ needs.deploy.outputs.page_url }}
+      EXPECTED_SOURCE_COMMIT: ${{ github.sha }}
+      EXPECTED_WORKFLOW_RUN_ID: ${{ github.run_id }}
+      EXPECTED_WORKFLOW_RUN_ATTEMPT: ${{ github.run_attempt }}
+      EXPECTED_PAGES_ARTIFACT_ID: ${{ needs.build.outputs.pages_artifact_id }}
+      EXPECTED_RELEASE_ID: ${{ needs.build.outputs.release_id }}
+      EXPECTED_RELEASE_SHA256: ${{ needs.build.outputs.release_sha256 }}
+      EXPECTED_INVENTORY_SHA256: ${{ needs.build.outputs.inventory_sha256 }}
+      EXPECTED_LOCK_SHA256: ${{ needs.build.outputs.lock_sha256 }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Install pinned read-only verification tools
+        run: |
+          node scripts/workflow-readiness.mjs preinstall
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Observe three browser engines with real cold and warm caches
+        run: node scripts/check-pages-readiness.mjs
+      - name: Retain actual-origin observations as JSON only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: r0-pages-readiness-evidence
+          path: pages-readiness-evidence/report.json
+          if-no-files-found: error
+          retention-days: 30

@@ -137,6 +137,29 @@ try {
       const recovery = record.recovery = await execute(page, tutorialStudy); resultChecks(recovery, tutorialStudy, 'succeeded');
       assert.equal(recovery.result.runtime.stats.disposed, true); save(); await page.close();
     }
+    const editedSource = tutorialStudy + '\n// document edit while compiler startup is pending\n';
+    const editing = await context.newPage();
+    await editing.addInitScript(source => {
+      const OriginalWorker = globalThis.Worker;
+      let changed = false;
+      globalThis.Worker = new Proxy(OriginalWorker, { construct(target, args) {
+        const worker = Reflect.construct(target, args);
+        if (!changed && String(args[0]).includes('standalone.worker')) {
+          changed = true; queueMicrotask(() => window.crystalWorkbench.setSource(source));
+        }
+        return worker;
+      } });
+      window.restoreStartupWorker = () => { globalThis.Worker = OriginalWorker; return changed; };
+    }, editedSource);
+    await editing.goto(url + '?mode=standalone');
+    await editing.waitForFunction(() => window.crystalWorkbench?.snapshot.ready, null, { timeout: 60000 });
+    await editing.waitForSelector('[data-testid="study-editor"] textarea');
+    report.startupEdit = await editing.evaluate(() => ({ changedDuringWorkerStartup: window.restoreStartupWorker(),
+      source: window.crystalWorkbench.snapshot.source,
+      editor: document.querySelector('[data-testid="study-editor"] textarea').value }));
+    assert.equal(report.startupEdit.changedDuringWorkerStartup, true);
+    assert.equal(report.startupEdit.source, editedSource); assert.equal(report.startupEdit.editor, editedSource);
+    await editing.close(); save();
   });
   report.state = 'passed'; save();
 } catch (error) { report.state = 'failed'; report.error = { message: error.message, stack: String(error.stack).slice(0, 16000) }; save(); throw error; }

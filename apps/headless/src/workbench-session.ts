@@ -110,7 +110,14 @@ export class WorkbenchSession {
         ...(this.#snapshot.mode === 'standalone' && this.#container ? { container: this.#container } : {}) });
     })();
     this.#compilerPending = pending;
-    try { const compiler = await pending; if (this.#disposed) { compiler.dispose(); throw new Error('Session disposed'); } return this.#compiler = compiler; }
+    try {
+      const compiler = await pending;
+      if (this.#disposed) { compiler.dispose(); throw new Error('Session disposed'); }
+      // The fallback document can change while this adapter imports/starts.
+      // Its captured initialSource must not replace the current document.
+      if (compiler.getSource() !== this.#snapshot.source) compiler.setEditorSource(this.#snapshot.source);
+      return this.#compiler = compiler;
+    }
     finally { if (this.#compilerPending === pending) this.#compilerPending = undefined; }
   }
   async run(options: { budget?: Partial<RunBudget> } = {}): Promise<void> {
