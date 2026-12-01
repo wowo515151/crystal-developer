@@ -1,0 +1,39 @@
+{
+  "state": "owner-verified-metadata-followup",
+  "reviewedAt": "2026-12-01T23:38:54.692404+00:00",
+  "sourceCommit": "b0449db1d69595ab11a12084bd68b993b86c0c32",
+  "scope": "Event capture quota omissions are distinct from missing history; reason enums reject array coercion.",
+  "runs": [
+    {
+      "runId": 46771306533,
+      "sourceCommit": "b0449db1d69595ab11a12084bd68b993b86c0c32",
+      "artifactId": 15552820692,
+      "archiveSHA256": "71c0a1204b3ae69fef75ad0b978c8ce555eebb470f5fdac8dab042a58fa6c327",
+      "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+      "checkGroups": 34,
+      "typeDiagnostics": 0,
+      "stagingCases": {
+        "exitCode": 0,
+        "signal": null,
+        "tests": 12,
+        "passed": 12,
+        "failed": 0
+      }
+    },
+    {
+      "runId": 46771299325,
+      "sourceCommit": "b0449db1d69595ab11a12084bd68b993b86c0c32",
+      "artifactId": 15551537699,
+      "archiveSHA256": "9689c7960f3298c6efb587620595471bc67bdc77416672fbf2e0bcffc7ee3911",
+      "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+      "checkGroups": 18,
+      "typeDiagnostics": 0,
+      "stagingCases": null
+    }
+  ],
+  "limitations": [
+    "Counts are overlapping per-workflow groups, not a sum of independent tests.",
+    "The unchanged visible UI was verified separately at71e0fa3 in run46770391204.",
+    "Captured evidence remains inert; original package archive persistence, artifact rehydration, replay, rights, model qualification and public activation are separate."
+  ]
+}
