@@ -90,7 +90,7 @@ function safeErrorCode(error) {
   const fixedCodes = new Set([
     'API_CHECK_FAILED', 'API_PROBE_FAILED', 'EXECUTION_DISABLED_PENDING_PARENT_REVIEW',
     'EXECUTION_NOT_APPROVED', 'LOCK_HASH_NOT_REVIEWED', 'LOCK_INSTALL_HOOK_METADATA_MISMATCH',
-    'LOCK_LIMIT', 'MODE_INVALID', 'NPM_COMMAND_FAILED', 'REGISTRY_INVENTORY_LIMIT',
+    'LOCK_DEPENDENCY_EDGES_MISMATCH', 'LOCK_LIMIT', 'MODE_INVALID', 'NPM_COMMAND_FAILED', 'REGISTRY_INVENTORY_LIMIT',
     'REGISTRY_REDIRECT_REFUSED', 'REGISTRY_RESPONSE_TOO_LARGE', 'REPORT_LIMIT',
     'REVIEW_TIMESTAMP_REQUIRED', 'REVIEWED_CLOSURE_ENTRY_MISSING', 'REVIEWED_CLOSURE_INCOMPLETE',
     'REVIEWED_CLOSURE_REQUIRED', 'REVIEWED_INSTALL_HOOKS_MISMATCH', 'REVIEWED_LICENSE_MISMATCH',
@@ -279,12 +279,31 @@ function boundedJson(value, depth = 0, budget = { nodes: 0, textBytes: 0 }) {
   assert.ok(value && typeof value === 'object', 'invalid registry JSON value');
   const entries = Object.entries(value);
   assert.ok(entries.length <= 512, 'registry object limit');
-  const output = Object.create(null);
+  const output = [];
   for (const [key, item] of entries) {
     assert.ok(key.length <= 256 && !/[\u0000-\u001f]/.test(key), 'invalid registry key');
-    output[key] = boundedJson(item, depth + 1, budget);
+    output.push([key, boundedJson(item, depth + 1, budget)]);
   }
-  return output;
+  return Object.fromEntries(output);
+}
+
+function assertDependencyMapsMatch(lockDependencies, registryDependencies) {
+  assert.deepEqual(
+    Object.fromEntries(Object.entries(lockDependencies)),
+    Object.fromEntries(Object.entries(registryDependencies)),
+    'LOCK_DEPENDENCY_EDGES_MISMATCH'
+  );
+}
+
+function verifyDependencyMapProjectionRegression() {
+  const lockMap = JSON.parse('{"alpha":"^1.2.0","beta":"2.0.0"}');
+  const projectedMap = boundedJson(JSON.parse('{"alpha":"^1.2.0","beta":"2.0.0"}'));
+  assert.doesNotThrow(() => assertDependencyMapsMatch(lockMap, projectedMap));
+  assert.throws(
+    () => assertDependencyMapsMatch(lockMap, { alpha: '^1.2.0', beta: '^2.1.0' }),
+    error => error instanceof assert.AssertionError
+  );
+  return 'passed';
 }
 
 async function readBounded(response) {
@@ -352,13 +371,15 @@ function validateLock(lock, manifest) {
   assert.ok(entries.length > 0 && entries.length <= maxClosurePackages, 'resolved closure size outside policy');
   const packages = entries.map(([location, entry]) => {
     assert.ok(!entry.link, 'local/workspace package link is forbidden');
+    const name = entry.name ?? packageNameFromLocation(location);
+    validatePackageName(name);
     assert.match(entry.version ?? '', /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/, 'locked exact version required');
     assert.match(entry.integrity ?? '', /^sha512-[A-Za-z0-9+/]+={0,2}$/, 'locked SHA-512 integrity required');
     const resolved = new URL(entry.resolved);
     assert.equal(resolved.origin, registry, 'lock contains non-official source');
     assert.equal(resolved.username + resolved.password + resolved.port + resolved.search + resolved.hash, '', 'unexpected lock source authority/suffix');
     return {
-      location, name: entry.name ?? packageNameFromLocation(location), version: entry.version,
+      location, name, version: entry.version,
       resolved: entry.resolved, integrity: entry.integrity, lockLicense: entry.license ?? null,
       lockDependencies: entry.dependencies ?? {},
       lockHasInstallScript: entry.hasInstallScript === true,
@@ -530,19 +551,49 @@ async function inspectLock(tempRoot, candidateDoc, manifest, manifestBytes, lock
   assert.ok(lockBytes.length <= maxLockBytes, 'LOCK_LIMIT');
   const lock = JSON.parse(lockBytes.toString('utf8'));
   const lockInfo = validateLock(lock, manifest);
+  report.candidateLock = {
+    file: 'package-lock.json', lockfileVersion: 3,
+    sha256: sha256(lockBytes), rawUtf8: lockBytes.toString('utf8')
+  };
+  report.rootLock = { dependencies: lockInfo.root.dependencies ?? {}, hasScripts: Object.hasOwn(lockInfo.root, 'scripts') };
+  report.closure = lockInfo.packages.map(item => ({
+    location: item.location, name: item.name, version: item.version,
+    resolved: item.resolved, integrity: item.integrity, lockLicense: item.lockLicense,
+    lockHasInstallScript: item.lockHasInstallScript, dev: item.dev, optional: item.optional
+  }));
+  report.registryMetadata = [];
+  report.registryInspection = {
+    state: 'in-progress', packageCount: lockInfo.packages.length,
+    observedMetadataCount: 0, verifiedPackageCount: 0, current: null
+  };
+  setProgress(report, 'per-package-registry-metadata-inspection');
   const registryPackages = [];
-  for (const item of lockInfo.packages) registryPackages.push(await observeRegistryPackage(item.name, item.version));
-  assert.ok(Buffer.byteLength(JSON.stringify(registryPackages), 'utf8') <= maxRegistryInventoryBytes, 'REGISTRY_INVENTORY_LIMIT');
-  const inventory = { packages: lockInfo.packages, registryPackages };
-  assertRootMetadataMatches(candidateDoc, inventory);
-  for (const item of inventory.packages) {
-    const metadata = inventory.registryPackages.find(entry => entry.name === item.name && entry.version === item.version);
+  for (let index = 0; index < lockInfo.packages.length; index++) {
+    const item = lockInfo.packages[index];
+    report.registryInspection.current = { index, name: item.name, version: item.version };
+    writeReport(report);
+    const metadata = await observeRegistryPackage(item.name, item.version);
+    registryPackages.push(metadata);
+    report.registryMetadata.push(metadata);
+    assert.ok(Buffer.byteLength(JSON.stringify(report.registryMetadata), 'utf8') <= maxRegistryInventoryBytes, 'REGISTRY_INVENTORY_LIMIT');
+    report.registryInspection.observedMetadataCount++;
+    writeReport(report);
     assert.equal(item.resolved, metadata.tarball, 'lock tarball differs from official registry metadata');
     assert.equal(item.integrity, metadata.integrity, 'lock integrity differs from official registry metadata');
     if (item.lockLicense !== null && metadata.license !== null) assert.deepEqual(item.lockLicense, metadata.license, 'lock license differs from official metadata');
-    assert.deepEqual(item.lockDependencies, metadata.dependencies, 'lock dependency edges differ from exact-version registry metadata');
+    assertDependencyMapsMatch(item.lockDependencies, metadata.dependencies);
     assert.equal(item.lockHasInstallScript, metadata.installHooks.length > 0, 'lock install-hook flag differs from official metadata');
+    report.registryInspection.verifiedPackageCount++;
+    report.registryInspection.current = null;
+    writeReport(report);
   }
+  assert.ok(Buffer.byteLength(JSON.stringify(registryPackages), 'utf8') <= maxRegistryInventoryBytes, 'REGISTRY_INVENTORY_LIMIT');
+  const inventory = { packages: lockInfo.packages, registryPackages };
+  setProgress(report, 'fixed-root-metadata-comparison');
+  assertRootMetadataMatches(candidateDoc, inventory);
+  report.registryInspection.state = 'all-package-metadata-verified';
+  report.registryInspection.current = null;
+  writeReport(report);
   return { manifest, manifestBytes, lockBytes, lockInfo, inventory, npmEnv };
 }
 
@@ -560,6 +611,73 @@ async function inspectAdoptedLock(tempRoot, candidateDoc, report) {
   const npmEnv = npmEnvironment(tempRoot);
   verifyNpmSourceControls(tempRoot, npmEnv, report);
   return inspectLock(tempRoot, candidateDoc, manifest, manifestBytes, lockBytes, npmEnv, report);
+}
+
+async function withInstalledReviewedModelLibraries(candidates, report, callback) {
+  assert.equal(candidates.execution.enabled, true, 'EXECUTION_DISABLED_PENDING_PARENT_REVIEW');
+  assert.equal(typeof callback, 'function', 'MODEL_LIBRARY_CALLBACK_REQUIRED');
+  let temporaryDirectory;
+  try {
+    setProgress(report, 'temporary-workspace-setup');
+    temporaryDirectory = mkdtempSync(path.join(process.env.RUNNER_TEMP, 'model-library-probe-'));
+    setProgress(report, 'adopted-lock-and-closure-validation');
+    const resolved = await inspectAdoptedLock(temporaryDirectory, candidates, report);
+    Object.assign(report, baseReport(
+      candidates, resolved.manifestBytes, resolved.lockBytes, resolved.lockInfo,
+      resolved.inventory.registryPackages, resolved.inventory, 'execute'
+    ));
+    report.progressStage = 'execution-closure-gate';
+    writeReport(report);
+    executionGate(candidates, report.candidateLock.sha256, resolved.inventory);
+    report.policy.packageInstall = 'npm ci after reviewed lock/hash/closure checks';
+    report.policy.tarballFetch = 'npm ci may fetch fixed official-registry tarballs only after reviewed lock/hash/closure checks';
+    report.policy.tarballFetchNote = 'Registry package tarballs are permitted dependencies; Git, directory, file, and remote URL dependency specs remain disabled.';
+    report.policy.thirdPartyExecution = 'only after approved closure; scripts remain disabled';
+    setProgress(report, 'npm-ci-after-adopted-lock-gate');
+    runNpm([
+      'ci', '--ignore-scripts', '--no-audit', '--no-fund',
+      '--allow-git=none', '--allow-directory=none', '--allow-file=none', '--allow-remote=none',
+      `--registry=${registry}`
+    ], temporaryDirectory, resolved.npmEnv, summary => { report.npmCI = summary; writeReport(report); });
+    const context = {
+      temporaryDirectory,
+      dependencyDirectory: path.join(temporaryDirectory, 'node_modules'),
+      candidates,
+      inventory: resolved.inventory,
+      lockSHA256: report.candidateLock.sha256
+    };
+    return await callback(context);
+  } finally {
+    if (temporaryDirectory) rmSync(temporaryDirectory, { recursive: true, force: true });
+  }
+}
+
+export async function withReviewedModelLibraries(callback) {
+  const report = initialReport('reviewed-library-callback');
+  try {
+    writeReport(report);
+    setProgress(report, 'fixed-input-hashes');
+    Object.assign(report, declaredHashes());
+    writeReport(report);
+    setProgress(report, 'hosted-toolchain-and-policy');
+    assertHostedToolchain();
+    setProgress(report, 'candidate-metadata-validation');
+    const { candidates } = readCandidates();
+    setProgress(report, 'execution-adoption-gate');
+    assert.equal(candidates.execution.enabled, true, 'EXECUTION_DISABLED_PENDING_PARENT_REVIEW');
+    const result = await withInstalledReviewedModelLibraries(candidates, report, callback);
+    report.state = 'hosted-library-callback-complete-pending-review';
+    report.progressStage = 'complete';
+    writeReport(report);
+    return result;
+  } catch (error) {
+    report.failureStage = report.progressStage;
+    report.progressStage = 'failed';
+    report.state = 'review-required';
+    report.errorCode = safeErrorCode(error);
+    try { writeReport(report); } catch { /* Preserve the safe failure record. */ }
+    throw new Error('MODEL_LIBRARY_PROBE_FAILED');
+  }
 }
 
 function runProbe(tempRoot) {
@@ -595,6 +713,9 @@ async function main(mode) {
     assert.ok(['resolve-only', 'execute'].includes(mode), 'MODE_INVALID');
     setProgress(report, 'candidate-metadata-validation');
     const { candidates } = readCandidates();
+    setProgress(report, 'dependency-map-projection-regression');
+    report.dependencyMapProjectionRegression = verifyDependencyMapProjectionRegression();
+    writeReport(report);
     if (mode === 'execute') {
       setProgress(report, 'execution-adoption-gate');
       assert.equal(candidates.execution.enabled, true, 'EXECUTION_DISABLED_PENDING_PARENT_REVIEW');

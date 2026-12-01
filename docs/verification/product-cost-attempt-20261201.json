@@ -1,0 +1,323 @@
+{
+  "schema": 1,
+  "kind": "product-cost-finance-attempt-review",
+  "ownerReview": "Verified exact retained report, collector identities and copied declaration-verification facts; no repeated Git/hash closure checks.",
+  "reportedIdentity": {
+    "sourceRepository": "wowo515151/crystal-developer",
+    "sourceCommit": "b397e5268396d7f2132d398d6a4f9868c67d9caf",
+    "sourceRef": "refs/heads/main",
+    "workflowRunId": "46735737652",
+    "workflowRunAttempt": "1"
+  },
+  "collector": {
+    "runId": 46735737652,
+    "sourceCommit": "b397e5268396d7f2132d398d6a4f9868c67d9caf",
+    "workflow": "science-core.yml",
+    "conclusion": "failure",
+    "artifactId": 15535906718,
+    "archiveSHA256": "e19a47a286788cc2b71ba2e3f932b2f1f33db8c80d5da9257d3d715e220bf5ea",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "declaredHashVerification": {
+      "reports": {
+        "structures-evidence/report.json": {
+          "sourceCommit": "b397e5268396d7f2132d398d6a4f9868c67d9caf",
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "unverified-absent"
+          },
+          "declaredEntries": 4,
+          "uniquePaths": 4,
+          "trackedPaths": 4,
+          "generatedBindings": [],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        },
+        "properties-evidence/report.json": {
+          "sourceCommit": "b397e5268396d7f2132d398d6a4f9868c67d9caf",
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "unverified-absent"
+          },
+          "declaredEntries": 6,
+          "uniquePaths": 6,
+          "trackedPaths": 6,
+          "generatedBindings": [],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        },
+        "composition-evidence/report.json": {
+          "sourceCommit": "b397e5268396d7f2132d398d6a4f9868c67d9caf",
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "unverified-absent"
+          },
+          "declaredEntries": 7,
+          "uniquePaths": 7,
+          "trackedPaths": 7,
+          "generatedBindings": [],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        },
+        "derivation-evidence/report.json": {
+          "sourceCommit": "b397e5268396d7f2132d398d6a4f9868c67d9caf",
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "unverified-absent"
+          },
+          "declaredEntries": 10,
+          "uniquePaths": 10,
+          "trackedPaths": 10,
+          "generatedBindings": [],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        },
+        "reactions-evidence/report.json": {
+          "sourceCommit": "b397e5268396d7f2132d398d6a4f9868c67d9caf",
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "unverified-absent"
+          },
+          "declaredEntries": 4,
+          "uniquePaths": 4,
+          "trackedPaths": 4,
+          "generatedBindings": [],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        },
+        "process-evidence/report.json": {
+          "sourceCommit": "b397e5268396d7f2132d398d6a4f9868c67d9caf",
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "unverified-absent"
+          },
+          "declaredEntries": 8,
+          "uniquePaths": 8,
+          "trackedPaths": 8,
+          "generatedBindings": [],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        },
+        "material-flow-evidence/report.json": {
+          "sourceCommit": "b397e5268396d7f2132d398d6a4f9868c67d9caf",
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "unverified-absent"
+          },
+          "declaredEntries": 5,
+          "uniquePaths": 5,
+          "trackedPaths": 5,
+          "generatedBindings": [],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        },
+        "planner-evidence/report.json": {
+          "sourceCommit": "b397e5268396d7f2132d398d6a4f9868c67d9caf",
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "unverified-absent"
+          },
+          "declaredEntries": 5,
+          "uniquePaths": 5,
+          "trackedPaths": 5,
+          "generatedBindings": [],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        },
+        "economics-evidence/report.json": {
+          "sourceCommit": "b397e5268396d7f2132d398d6a4f9868c67d9caf",
+          "maps": {
+            "sourceHashes": "unverified-absent",
+            "dependencyHashes": "unverified-absent"
+          },
+          "declaredEntries": 0,
+          "uniquePaths": 0,
+          "trackedPaths": 0,
+          "generatedBindings": [],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        },
+        "ranking-evidence/report.json": {
+          "sourceCommit": "b397e5268396d7f2132d398d6a4f9868c67d9caf",
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "unverified-absent"
+          },
+          "declaredEntries": 5,
+          "uniquePaths": 5,
+          "trackedPaths": 5,
+          "generatedBindings": [],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        },
+        "data-packs-evidence/report.json": {
+          "sourceCommit": "b397e5268396d7f2132d398d6a4f9868c67d9caf",
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "unverified-absent"
+          },
+          "declaredEntries": 4,
+          "uniquePaths": 4,
+          "trackedPaths": 4,
+          "generatedBindings": [],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        },
+        "r1-contract-evidence/report.json": {
+          "sourceCommit": "b397e5268396d7f2132d398d6a4f9868c67d9caf",
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "unverified-absent"
+          },
+          "declaredEntries": 168,
+          "uniquePaths": 168,
+          "trackedPaths": 168,
+          "generatedBindings": [],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        },
+        "data-query-evidence/report.json": {
+          "sourceCommit": "b397e5268396d7f2132d398d6a4f9868c67d9caf",
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "unverified-absent"
+          },
+          "declaredEntries": 8,
+          "uniquePaths": 8,
+          "trackedPaths": 8,
+          "generatedBindings": [],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        },
+        "project-evidence/report.json": {
+          "sourceCommit": "b397e5268396d7f2132d398d6a4f9868c67d9caf",
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "unverified-absent"
+          },
+          "declaredEntries": 7,
+          "uniquePaths": 7,
+          "trackedPaths": 7,
+          "generatedBindings": [],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        }
+      },
+      "batch": {
+        "sourceCommit": "b397e5268396d7f2132d398d6a4f9868c67d9caf",
+        "uniqueGitPathLookups": 230,
+        "cachedGitPathLookups": 11
+      }
+    }
+  },
+  "report": {
+    "schema": 1,
+    "task": "CD-033-035",
+    "kind": "native-versioned-manufacturing-economics",
+    "state": "failed",
+    "sourceRepository": "wowo515151/crystal-developer",
+    "sourceCommit": "b397e5268396d7f2132d398d6a4f9868c67d9caf",
+    "sourceRef": "refs/heads/main",
+    "workflowRunId": "46735737652",
+    "workflowRunAttempt": "1",
+    "startedAt": "2026-12-01T20:16:22.003Z",
+    "cases": [],
+    "stages": {},
+    "policy": {
+      "precision": 80,
+      "rounding": "ROUND_HALF_EVEN",
+      "roundingCode": 6,
+      "minExponent": -100,
+      "maxExponent": 100,
+      "maxOperations": 100000,
+      "maxInputDigits": 80,
+      "display": {
+        "CAD": 2,
+        "USD": 2,
+        "EUR": 2,
+        "GBP": 2,
+        "JPY": 0,
+        "AUD": 2,
+        "CNY": 2,
+        "CHF": 2
+      }
+    },
+    "references": [
+      {
+        "url": "https://mikemcl.github.io/decimal.js/",
+        "verification": "Public string constructor, independent clone,80-digit half-even precision, arithmetic/comparison and unrounded toFixed() vs explicit display places verified2026-12-01."
+      },
+      {
+        "url": "https://www.acquisition.gov/far/31.201-1",
+        "verification": "Conceptual direct/indirect cost sum minus allocated credits; not a claim of government-contract allowability."
+      },
+      {
+        "url": "https://www.acquisition.gov/far/31.201-4",
+        "verification": "Conceptual explicit allocation to the relevant cost objective; original engineering scenario definitions govern implementation."
+      },
+      {
+        "url": "https://goldbook.iupac.org/terms/view/E02283/1000",
+        "verification": "Indexed primary extent relation verified2026-12-01. Reverse selected-DAG demands divide by stoichiometric/conditional factors, sum shared inputs and use maximum coproduct extent; actual forward flow remains authoritative."
+      }
+    ],
+    "limitations": [
+      "Synthetic literal money/flow fixtures only; no current quotes, investment advice, physical synthesis validation or public SDK activation.",
+      "80-digit half-even arithmetic is finite precision; only explicit currency display rounds to minor units. Physical uncertainty and model evidence remain separate.",
+      "Selected-DAG backward demands aggregate shared inputs and use coproduct max extents; serial batch expansion is bounded to64 operations/512 lots and preserves existing binding proportions. No OR choice, supply optimization or general scheduling.",
+      "Known conditional monetary totals and strict physical/rank compatibility are separate; incomplete/unknown estimates never become complete cheap alternatives."
+    ],
+    "typeDiagnostics": [
+      {
+        "code": 2339,
+        "file": "tests/applications/product-cost.test.ts",
+        "line": 37,
+        "column": 54,
+        "message": "Property 'value' does not exist on type 'FinancialValue'.\n  Property 'value' does not exist on type '{ readonly status: \"unknown\"; readonly reasons: readonly string[]; }'."
+      }
+    ],
+    "error": {
+      "name": "AssertionError",
+      "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ [\n+   {\n+     code: 2339,\n+     column: 54,\n+     file: 'tests/applications/product-cost.test.ts',\n+     line: 37,\n+     message: \"Property 'value' does not exist on type 'FinancialValue'.\\n\" +\n+       `  Property 'value' does not exist on type '{ readonly status: \"unknown\"; readonly reasons: readonly string[]; }'.`\n+   }\n+ ]\n- []\n",
+      "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ [\n+   {\n+     code: 2339,\n+     column: 54,\n+     file: 'tests/applications/product-cost.test.ts',\n+     line: 37,\n+     message: \"Property 'value' does not exist on type 'FinancialValue'.\\n\" +\n+       `  Property 'value' does not exist on type '{ readonly status: \"unknown\"; readonly reasons: readonly string[]; }'.`\n+   }\n+ ]\n- []\n\n    at file:///home/runner/work/crystal-developer/crystal-developer/scripts/check-economics.mjs:29:272"
+    },
+    "finishedAt": "2026-12-01T20:16:23.354Z"
+  },
+  "observations": {
+    "financeState": "failed",
+    "typeDiagnostics": [
+      {
+        "code": 2339,
+        "file": "tests/applications/product-cost.test.ts",
+        "line": 37,
+        "column": 54,
+        "message": "Property 'value' does not exist on type 'FinancialValue'.\n  Property 'value' does not exist on type '{ readonly status: \"unknown\"; readonly reasons: readonly string[]; }'."
+      }
+    ],
+    "runtimeCaseCount": 0,
+    "otherReportGroupCount": 13,
+    "otherReportGroups": {
+      "structures-evidence/report.json": "succeeded",
+      "properties-evidence/report.json": "succeeded",
+      "composition-evidence/report.json": "passed",
+      "derivation-evidence/report.json": "succeeded",
+      "reactions-evidence/report.json": "passed",
+      "process-evidence/report.json": "succeeded",
+      "material-flow-evidence/report.json": "succeeded",
+      "planner-evidence/report.json": "succeeded",
+      "ranking-evidence/report.json": "succeeded",
+      "data-packs-evidence/report.json": "succeeded",
+      "r1-contract-evidence/report.json": "succeeded",
+      "data-query-evidence/report.json": "succeeded",
+      "project-evidence/report.json": "succeeded"
+    }
+  },
+  "followUp": {
+    "runId": 46736674195,
+    "sourceCommit": "5e8054c95b8054857104bf30d63e7206122954fc",
+    "state": "succeeded",
+    "artifactId": 15534933000,
+    "archiveSHA256": "990fc6fa740673ab2ab11959de727c6f3b861acbdb063400100e20610c8bfaaf",
+    "caseCount": 60,
+    "productCostCases": 10,
+    "existingFinanceCases": 50,
+    "strictTypeDiagnosticCount": 0,
+    "linkedAsSeparateAttempt": true
+  },
+  "acceptanceSnapshot": {
+    "accepted": 60,
+    "pending": 35,
+    "state": "unchanged",
+    "decisionMadeByTheseReceipts": false
+  },
+  "limitations": [
+    "This retained finance attempt failed strict TypeScript checking with one TS2339 diagnostic; no runtime cases ran in this attempt.",
+    "The 13 other science-core report groups retain their individually reported succeeded/passed states; they do not erase the finance failure.",
+    "The linked retry is a separate successful hosted attempt, not a rewrite of this failed report and not product/science acceptance.",
+    "No physical, scientific, or manufactured-product qualification is established. Declared hash verification does not establish dependency closure."
+  ]
+}

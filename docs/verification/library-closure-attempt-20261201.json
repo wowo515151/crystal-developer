@@ -1,0 +1,116 @@
+{
+  "schema": 1,
+  "kind": "model-library-closure-attempt-review",
+  "ownerReview": "Verified exact retained report, collector identities and copied declaration-verification facts; no repeated Git/hash closure checks.",
+  "reportedIdentity": {
+    "sourceRepository": "wowo515151/crystal-developer",
+    "sourceCommit": "b397e5268396d7f2132d398d6a4f9868c67d9caf",
+    "sourceRef": "refs/heads/main",
+    "workflowRunId": "46735721533",
+    "workflowRunAttempt": "1"
+  },
+  "collector": {
+    "runId": 46735721533,
+    "sourceCommit": "b397e5268396d7f2132d398d6a4f9868c67d9caf",
+    "workflow": "model-library-probe.yml",
+    "conclusion": "failure",
+    "artifactId": 15535151908,
+    "archiveSHA256": "fba479d9e3bacb33df7b1d1e92e4a0b4f511f82f131610c69d03a737ce1b4656",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "review-required",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": null,
+        "checks": null
+      }
+    },
+    "declaredHashVerification": {
+      "reports": {
+        "report.json": {
+          "sourceCommit": "b397e5268396d7f2132d398d6a4f9868c67d9caf",
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "verified-declared-hashes"
+          },
+          "declaredEntries": 13,
+          "uniquePaths": 13,
+          "trackedPaths": 13,
+          "generatedBindings": [],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        }
+      },
+      "batch": {
+        "sourceCommit": "b397e5268396d7f2132d398d6a4f9868c67d9caf",
+        "uniqueGitPathLookups": 13,
+        "cachedGitPathLookups": 0
+      }
+    }
+  },
+  "report": {
+    "schema": 1,
+    "kind": "model-library-closure-probe",
+    "state": "review-required",
+    "sourceRepository": "wowo515151/crystal-developer",
+    "sourceCommit": "b397e5268396d7f2132d398d6a4f9868c67d9caf",
+    "sourceRef": "refs/heads/main",
+    "workflowRunId": "46735721533",
+    "workflowRunAttempt": "1",
+    "mode": "resolve-only",
+    "sourceHashes": {
+      "library-pipeline/model-library-candidates.json": "67869b0e08a12b728acec82fbfa9f1177f1742bf13d045a827fb4838311dfcc3",
+      "library-pipeline/probe-model-libraries.mjs": "321df81e5b0648f1863e4118d34848e4dab2aa1e48c55bfd02a16f90dec3c029",
+      "tests/library-models/probe.mjs": "8bf669e386100fd1d4f70d88f8a131557166a6316612363c332b10aa6a4ee6b2",
+      "tests/library-models/browser-fixture.html": "b7cc5cd23821beada84fc3ef9d6f31a804b97169e31dd623809743d1d34acba6",
+      "tests/library-models/browser-fixture.mjs": "2c924b3fa630bfc2acef55a65b46b11996d3a40c307c1fdbaba34b349d5ef3d0",
+      "docs/model-library-probe.md": "a9e2178d5051e98a6bd4533068fb593e994b583d70e70bcc19b1d4a64f8e3fab",
+      ".github/workflows/model-library-probe.yml": "e96d03dc58512b81ec3a6a338398893bfb09aac6a6f58ddac453c0bc1f61ad2e"
+    },
+    "dependencyHashes": {
+      "scripts/acquisition.mjs": "0a08b2f9de31a78daa2087eecde14cfca0d20a57d24abd03b61c04f9488f4ed1",
+      "scripts/bootstrap-policy.mjs": "3947f9305a6043efc48e57825fed7e66a0101bf09992a4ebd324df23399d6dff",
+      "scripts/workflow-readiness.mjs": "a0e025719db461162ffb498bd13d31c5fa47a78201a0e702af1b3ad0a4874743",
+      "docs/verification/science-library-metadata-20261201.json": "d2fd0fa489c83a8ca8eb9f1d9ae9c1afa71a874ef58960f0312a16387a5ade0c",
+      "package.json": "e89db2e118113c6941caca9fef3691680af95beb1c7e5d10a6c647a254c9be11",
+      "package-lock.json": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779"
+    },
+    "policy": {
+      "registry": "https://registry.npmjs.org",
+      "packageInstall": false,
+      "tarballFetch": false,
+      "thirdPartyExecution": false,
+      "ignoreScripts": true,
+      "sourceSpecControls": {
+        "allow-git": "none",
+        "allow-directory": "none",
+        "allow-file": "none",
+        "allow-remote": "none"
+      },
+      "sourceSpecPolicyDocumentation": "https://docs.npmjs.com/cli/v11/commands/npm-install/#allow-git",
+      "sourceControlVerification": "not-passed-before-resolution-or-install"
+    },
+    "errorCode": "PROBE_FAILED",
+    "licenseNotices": {
+      "state": "not-read",
+      "items": []
+    }
+  },
+  "observations": {
+    "reportState": "review-required",
+    "errorCode": "PROBE_FAILED",
+    "resolutionMode": "resolve-only",
+    "licenseNoticesState": "not-read"
+  },
+  "acceptanceSnapshot": {
+    "accepted": 60,
+    "pending": 35,
+    "state": "unchanged",
+    "decisionMadeByTheseReceipts": false
+  },
+  "limitations": [
+    "PROBE_FAILED is generic and does not establish the exact failing phase.",
+    "The report policy describes declared controls; it does not prove a successful resolution or establish library suitability.",
+    "License notices were not read. Declared canonical pin verification does not establish dependency closure."
+  ]
+}
