@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { makeSelection, orderedCounts, reducedKey, splitRecords } from '../../data-pipeline/build-packs.mjs';
-import { syntheticTransportProvenance } from '../../data-pipeline/synthetic-study.mjs';
+import { syntheticTransportProvenance, syntheticStudyInputs } from '../../data-pipeline/synthetic-study.mjs';
 const policy = JSON.parse(readFileSync(new URL('../../data-pipeline/curation-policy.json', import.meta.url), 'utf8'));
 const structure = (elements, occupancy = 1) => ({ sites: Object.entries(elements).flatMap(([element, count]) => Array.from({ length: count }, () => ({ species: [{ element, occupancy }] }))) });
 test('hand counts preserve full cell while reduced identity is only selection', () => {
@@ -45,6 +45,10 @@ test('oversized structures and missing chemistry are reported without invented r
 test('noninteger or unbounded integer composition policies fail', () => {
   for (const invalid of [{ Si: 0.5 }, { Si: Infinity }, { Si: 10001 }, { Si: true }]) assert.throws(() => reducedKey(invalid));
   assert.throws(() => makeSelection({ ...policy, maximumPerComposition: 20 }));
+});
+test('hand equipment totals use supported elapsed-time tariffs', () => {
+  assert.deepEqual(syntheticStudyInputs.map(values => [values.equipmentCADPerSecond, values.processCAD]), [['1', '10'], ['2', '20']]);
+  for (const values of syntheticStudyInputs) assert.equal(BigInt(values.equipmentCADPerSecond) * 10n, BigInt(values.processCAD));
 });
 test('shard splitting respects exact bytes and independent record count bound', () => {
   const rows = Array.from({ length: 2001 }, (_, index) => ({ id: 'row:' + index, value: index }));

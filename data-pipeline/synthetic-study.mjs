@@ -5,8 +5,8 @@ const known = value => ({ status: 'known', value });
 export const syntheticTransportProvenance = (base, source) => ({ ...copy(base), ...(source ? { sources: [copy(source)] } : {}), extraction: 'direct_record', phaseMatch: 'exact',
   methodId: 'synthetic:hand-transport', methodVersion: '1', limitations: ['Entirely synthetic hand values; not measured or predicted alumina performance.'] });
 export const syntheticStudyInputs = Object.freeze([
-  { suffix: 'a', seebeck: 200, sigma: 100000, kappa: 2, zt: '1', recovery: '0.8', processCAD: '10', expectedCAD: '35', chargedMol: '25/2' },
-  { suffix: 'b', seebeck: 180, sigma: 100000, kappa: 2, zt: '0.81', recovery: '1', processCAD: '20', expectedCAD: '40', chargedMol: '10' },
+  { suffix: 'a', seebeck: 200, sigma: 100000, kappa: 2, zt: '1', recovery: '0.8', processCAD: '10', equipmentCADPerSecond: '1', expectedCAD: '35', chargedMol: '25/2' },
+  { suffix: 'b', seebeck: 180, sigma: 100000, kappa: 2, zt: '0.81', recovery: '1', processCAD: '20', equipmentCADPerSecond: '2', expectedCAD: '40', chargedMol: '10' },
 ]);
 
 export async function buildSyntheticStudy(api) {
@@ -64,7 +64,10 @@ export async function buildSyntheticStudy(api) {
     unusedPolicy: 'carry-recoverable', unusedRationale: 'Explicit synthetic unused powder carried at replacement value; no real quote or credit.' }];
   baseline.categories = baseline.categories.map(category => category.category === 'equipment' ? { category: 'equipment', status: 'rates',
     rates: syntheticStudyInputs.map(values => ({ id: 'rate:synthetic:densify-' + values.suffix, operationId: 'synthetic-op:densify-' + values.suffix,
-      scope: 'selected-operation', quote: economic.quote(values.processCAD), driver: { kind: 'fixed', quantity: '1', basis: 'selected-synthetic-batch' }, includes: [] })) }
+      scope: 'selected-operation', quote: economic.quote(values.equipmentCADPerSecond), driver: { kind: 'elapsed-seconds' }, includes: [] })) }
+    : category.category === 'labor' ? { category: 'labor', status: 'rates', rates: syntheticStudyInputs.map(values => ({
+      id: 'rate:synthetic:labor-' + values.suffix, operationId: 'synthetic-op:densify-' + values.suffix,
+      scope: 'selected-operation', quote: economic.quote('0'), driver: { kind: 'active-labor-seconds' }, includes: [] })) }
     : { category: category.category, status: 'not-applicable', evidence: copy(economic.userEvidence) });
   baseline.operatingModels = syntheticStudyInputs.map(values => ({ operationId: 'synthetic-op:densify-' + values.suffix,
     elapsed: 'fixed-per-batch', labor: 'linear-with-extent', resources: [], evidence: copy(economic.userEvidence) }));
