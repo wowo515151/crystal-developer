@@ -1,0 +1,230 @@
+{
+  "schema": 1,
+  "tasks": [
+    "CD-047",
+    "CD-048"
+  ],
+  "state": "accepted",
+  "acceptedAt": "2026-12-01T09:15:30.447576+00:00",
+  "receipts": [
+    {
+      "runId": 46613065626,
+      "sourceCommit": "635c5d1a214e94f699b27aa7672407b4fc385134",
+      "workflow": "automation.yml",
+      "conclusion": "success",
+      "artifactId": 15467798721,
+      "archiveSHA256": "4e3bf5dbd995932b9c8335e716d087370f5f8ea4b4b6a4432c46a9b1b28b0f55",
+      "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution."
+    },
+    {
+      "runId": 46613077491,
+      "sourceCommit": "635c5d1a214e94f699b27aa7672407b4fc385134",
+      "workflow": "console.yml",
+      "conclusion": "success",
+      "artifactId": 15468777361,
+      "archiveSHA256": "b2b9f7a5c1d27ed11d717f06d58b88800bd3f37e087d866bcce1469b74089e30",
+      "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution."
+    }
+  ],
+  "apiObservations": 15,
+  "consoleChecks": 10,
+  "apiChecks": [
+    {
+      "mode": "headless",
+      "name": "discovery",
+      "state": "passed",
+      "observation": {
+        "methods": 15,
+        "sourceHash": "90260dcf5ebeec54e04bb9e667e899bba4706649520cc3608b3637dd73844816",
+        "inputHash": "14697ac13c302a977cbe6d42d7873b0c5aee23e0f5792a290ade53fa5eac52b1"
+      }
+    },
+    {
+      "mode": "headless",
+      "name": "sourceCas",
+      "state": "passed",
+      "observation": {
+        "sourceRevision": 3,
+        "executed": false
+      }
+    },
+    {
+      "mode": "headless",
+      "name": "inputCas",
+      "state": "passed",
+      "observation": {
+        "inputRevision": 2,
+        "executed": false,
+        "inputHash": "14697ac13c302a977cbe6d42d7873b0c5aee23e0f5792a290ade53fa5eac52b1"
+      }
+    },
+    {
+      "mode": "headless",
+      "name": "exactValidation",
+      "state": "passed",
+      "observation": {
+        "accepted": true,
+        "executed": false,
+        "sourceHash": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1"
+      }
+    },
+    {
+      "mode": "headless",
+      "name": "duplicateReference",
+      "state": "passed",
+      "observation": {
+        "artifacts": 8,
+        "rows": 2,
+        "sourceHash": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1",
+        "inputHash": "14697ac13c302a977cbe6d42d7873b0c5aee23e0f5792a290ade53fa5eac52b1"
+      }
+    },
+    {
+      "mode": "headless",
+      "name": "preservedArtifactsAndErrors",
+      "state": "passed",
+      "observation": {
+        "artifacts": 8,
+        "errorProjection": true,
+        "r2Unavailable": true
+      }
+    },
+    {
+      "mode": "headless",
+      "name": "eventCursor",
+      "state": "passed",
+      "observation": {
+        "retained": 128,
+        "latestSequence": 307,
+        "gap": true
+      }
+    },
+    {
+      "mode": "headless",
+      "name": "cancelAndRecover",
+      "state": "passed",
+      "observation": {
+        "cancelled": true,
+        "recovered": true
+      }
+    },
+    {
+      "mode": "headless",
+      "name": "rejectedPreparationRecovery",
+      "state": "passed",
+      "observation": {
+        "errorProjection": true,
+        "recovered": true
+      }
+    },
+    {
+      "mode": "headless",
+      "name": "projectExportImport",
+      "state": "passed",
+      "observation": {
+        "retainedRuns": 4,
+        "importedInert": true,
+        "artifactHash": "4e14a7d3ac05714c9cf9034631f4e5bbc45823254b0413e156570faecb8ae694",
+        "transferHash": "3dfd74e1a12ddd9784703f0f762dc31170bca5eb8fd430e561d320e0c0bf02b9"
+      }
+    },
+    {
+      "mode": "headless",
+      "name": "retentionCapacity",
+      "state": "passed",
+      "observation": {
+        "retainedRuns": 256,
+        "noEviction": true
+      }
+    },
+    {
+      "mode": "standalone",
+      "name": "sharedUIPath",
+      "state": "passed",
+      "observation": {
+        "sharedController": true,
+        "sourceHash": "317d093c5c2b74ef602f4df51f2ee5d467677cad39892466cd23df5115f36ab1",
+        "inputHash": "14697ac13c302a977cbe6d42d7873b0c5aee23e0f5792a290ade53fa5eac52b1"
+      }
+    },
+    {
+      "mode": "standalone",
+      "name": "selectedAdapterValidationAndApiModes",
+      "state": "passed",
+      "observation": {
+        "accepted": true,
+        "executed": true,
+        "sharedController": true
+      }
+    },
+    {
+      "mode": "monaco",
+      "name": "sharedUIPath",
+      "state": "passed",
+      "observation": {
+        "sharedController": true,
+        "sourceHash": "317d093c5c2b74ef602f4df51f2ee5d467677cad39892466cd23df5115f36ab1",
+        "inputHash": "14697ac13c302a977cbe6d42d7873b0c5aee23e0f5792a290ade53fa5eac52b1"
+      }
+    },
+    {
+      "mode": "monaco",
+      "name": "selectedAdapterValidationAndApiModes",
+      "state": "passed",
+      "observation": {
+        "accepted": true,
+        "executed": true,
+        "sharedController": true
+      }
+    }
+  ],
+  "consoleChecksObserved": [
+    {
+      "name": "disabled-native-flag-keeps-r0-and-hides-console-even-with-r1-url",
+      "state": "passed"
+    },
+    {
+      "name": "normal-control-capability-and-host-reference-discovery",
+      "state": "passed"
+    },
+    {
+      "name": "normal-control-atomic-source-input-revisions-and-conflict",
+      "state": "passed"
+    },
+    {
+      "name": "normal-control-validation-idempotent-submission-and-poll",
+      "state": "passed"
+    },
+    {
+      "name": "normal-control-event-and-exact-artifact-inspection-input-edit-stale-no-replacement",
+      "state": "passed"
+    },
+    {
+      "name": "normal-control-staged-project-export-all-utf16-chunks",
+      "state": "passed"
+    },
+    {
+      "name": "normal-control-no-eval-duplicate-utf8-byte-depth-and-r2-denials",
+      "state": "passed"
+    },
+    {
+      "name": "normal-control-response-copy-and-exact-json-download",
+      "state": "passed"
+    },
+    {
+      "name": "enabled-native-flag-defaults-r1-with-visible-console-and-explicit-r0-isolated",
+      "state": "passed"
+    },
+    {
+      "name": "touch-console-api-unavailable-injected-manual-copy-fallback",
+      "state": "passed"
+    }
+  ],
+  "findings": "All reported source hashes matched exact Git blobs. API and UI share the actual session/controller/compiler/Worker. Console discovery, source/input CAS, exact validation, idempotent submission/polling, events, artifact chunks and complete project export use visible DOM controls without page-JS injection. Portable transfer preserves exact original project text and all run/revision/input hashes. Selected standalone and Monaco adapters validate repeatedly without a second compiler owner. Errors retain safe method/requestId/JSON field paths. Capacity remains finite with explicit rejection and no run/key eviction.",
+  "limitations": [
+    "Hosted Chromium and simulated touch; physical device/browser acceptance remains pending.",
+    "Public R1 activation and final deployed console/documentation links are separate release gates. The current public deployment is R0.",
+    "Run/key history is limited to 256 in one live session; old event sequences may be explicitly truncated. Reload starts a new session, while durable projects are separate.",
+    "The console workflow is a synthetic protocol study, not evidence of scientific prediction validity."
+  ]
+}

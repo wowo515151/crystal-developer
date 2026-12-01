@@ -37,7 +37,7 @@ async function bytes(relative, limit = 4 * 1024 * 1024) {
   return { body, type };
 }
 async function json(relative, limit) { const result = await bytes(relative, limit); assert.match(result.type, /application\/json/i); return JSON.parse(result.body); }
-let browser;
+let browser, phase = 'policy-and-target-binding';
 try {
   assertHostedEnvironment(); assertNoRootExtensions(process.cwd()); save();
   assert.equal(report.pagesURL, expectedURL); assert.match(report.expectedBuild.sourceCommit, /^[a-f0-9]{40}$/);
@@ -98,7 +98,7 @@ try {
     return route.continue();
   });
   const page = await context.newPage();
-  let phase = 'opening';
+  phase = 'opening';
   page.on('pageerror', error => { report.pageErrors.push(browserErrorMetadata(error, 'page')); save(); });
   page.on('console', message => { if (message.type() === 'error') { report.consoleErrors.push({ ...browserErrorMetadata(undefined, 'console'), argumentCount: message.args().length }); save(); } });
   page.on('requestfailed', request => { const text = request.failure()?.errorText; report.requestFailures.push({ url: request.url(), failure: { errorText: typeof text === 'string' && /^net::ERR_[A-Z_]{1,64}$/.test(text) ? text : 'UNCLASSIFIED' }, phase }); save(); });
@@ -120,7 +120,12 @@ try {
     assert.equal(observed.runtime.stats.disposed, true); assert.equal(observed.runtime.stats.workerTerminated, true);
     const structure = observed.artifacts.find(item => item.value?.kind === 'crystal').value.structure;
     assert.deepEqual(structure, tutorialStructure); assert.ok(observed.artifacts.every(item => item.summary.status === 'complete'));
-    modes[mode] = observed; save();
+    modes[mode] = { state: observed.snapshot.state, sourceHash: observed.source.hash, sourceRevision: observed.source.revision,
+      artifactCount: observed.artifacts.length, artifacts: observed.artifacts.map(item => ({ id: item.summary.id, hash: item.summary.hash,
+        kind: item.summary.kind, status: item.summary.status, bytes: item.summary.bytes, sourceHash: item.source.hash })),
+      runtime: { state: observed.runtime.state, vmCreated: observed.runtime.stats.vmCreated, disposed: observed.runtime.stats.disposed,
+        workerTerminated: observed.runtime.stats.workerTerminated, elapsedMs: observed.runtime.stats.elapsedMs },
+      eventCount: observed.events.length }; save();
     if (mode !== 'headless') {
       await page.getByRole('tab', { name: 'Crystal', exact: true }).click();
       await page.waitForSelector('[data-testid="crystal-view"][data-render-status="rendered"]', { timeout: 30000 });
@@ -145,9 +150,9 @@ try {
     assert.ok(csp.includes("script-src 'self' 'wasm-unsafe-eval'")); assert.ok(!csp.includes("'unsafe-eval'")); modes[mode].metaCSP = csp;
   }
   phase = 'navigation:help';
-  await page.goto(expectedURL + 'help/'); assert.equal(await page.locator('h1').textContent(), 'Run a bounded study');
+  await page.goto(expectedURL + 'help/'); assert.equal(await page.locator('h1').textContent(), 'Run and inspect a bounded study');
   phase = 'navigation:help-return';
-  await page.getByRole('link', { name: 'Back to the workbench', exact: true }).click(); await page.waitForURL(expectedURL);
+  await page.getByRole('link', { name: 'Workbench', exact: true }).click(); await page.waitForURL(expectedURL);
   await page.waitForFunction(() => window.crystalWorkbench?.snapshot.ready, null, { timeout: 60000 });
   phase = 'navigation:guest-boundary';
   await page.goto(expectedURL + '?mode=headless'); await page.waitForFunction(() => window.crystalWorkbench?.snapshot.ready);
@@ -157,7 +162,8 @@ try {
     session.setSource('import type { StudyContext } from "@crystal/sdk";\nexport default async function main(ctx: StudyContext): Promise<void> { const host = globalThis as unknown as Record<string, unknown>; for (const key of ["fetch","WebSocket","document","window","Worker","process","require"]) { if (typeof host[key] !== "undefined") throw new Error(key); } }');
     await session.run(); return { state: session.snapshot.state, diagnostics: session.snapshot.diagnostics };
   });
-  assert.equal(guestHostAbsence.state, 'succeeded'); report.guestHostAbsence = guestHostAbsence;
+  assert.equal(guestHostAbsence.state, 'succeeded'); report.guestHostAbsence = { state: guestHostAbsence.state,
+    diagnosticCodes: guestHostAbsence.diagnostics.map(item => typeof item.code === 'number' ? item.code : /^[A-Z0-9_]{1,64}$/.test(String(item.code)) ? item.code : 'UNCLASSIFIED') };
   const wasmURLs = new Set(inventory.files.filter(file => file.path.endsWith('.wasm')).map(file => new URL(file.path, expectedURL).href));
   report.expectedStopAbortRequests = report.requestFailures.filter(item => item.failure?.errorText === 'net::ERR_ABORTED' &&
     item.phase.startsWith('stop-probe:') && wasmURLs.has(item.url) && modes[item.phase.slice('stop-probe:'.length)]?.stop?.state === 'cancelled');
@@ -173,7 +179,7 @@ try {
   report.checks.push('actual-origin rich/plain/headless tutorial, WebGL, Stop and fresh recovery', 'actual help navigation',
     'observed restrictive meta CSP with actual Worker/WASM execution', 'guest lacks host network/DOM/Worker/process globals');
   report.state = 'succeeded'; save();
-} catch (error) { report.state = 'failed'; report.error = { ...browserErrorMetadata(error), ...(error instanceof PublicationFetchError ? { resource: error.resource, status: error.status, attempt: error.attempt } : {}) }; save(); throw new Error('Published-origin verification failed; inspect bounded JSON metadata.'); }
+} catch (error) { report.state = 'failed'; report.error = { phase, ...browserErrorMetadata(error), ...(error instanceof PublicationFetchError ? { resource: error.resource, status: error.status, attempt: error.attempt } : {}) }; save(); throw new Error('Published-origin verification failed; inspect bounded JSON metadata.'); }
 finally {
   try { await browser?.close(); }
   catch (error) { report.cleanupFailures.push(browserErrorMetadata(error, 'cleanup')); report.state = 'failed'; process.exitCode = 1; }
