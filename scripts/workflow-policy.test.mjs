@@ -67,6 +67,19 @@ test('ordinary PR validation has no write/deploy permissions and no event-data s
   assert.match(validate, /npm ci --ignore-scripts/);
 });
 
+test('R1 publication is explicit and cannot skip exact production headless verification', () => {
+  const text = read('r0-release.yml'), build = job(text, 'build');
+  assert.match(text, /profile:\n\s+description: Native release profile\n\s+type: choice\n\s+required: true\n\s+default: r0\n\s+options:\n\s+- r0\n\s+- r1/);
+  assert.match(build, /RELEASE_R1_ENABLED: \$\{\{ inputs\.profile == 'r1' && 'true' \|\| 'false' \}\}/);
+  const production = build.indexOf('node scripts/build-release.mjs');
+  const exactR1 = build.indexOf('node scripts/check-headless.mjs --existing-artifact');
+  const binding = build.indexOf('node scripts/verify-release.mjs');
+  const upload = build.indexOf('uses: actions/upload-pages-artifact@');
+  assert.ok(production >= 0 && exactR1 > production && binding > exactR1 && upload > binding);
+  assert.match(build.slice(build.lastIndexOf('      - name:', exactR1), exactR1), /if: inputs\.profile == 'r1'/);
+  assert.match(build, /headless-evidence\/report\.json/);
+});
+
 test('trusted build is manual default-branch only, bounded, read-only and contains required checks', () => {
   const text = workflows.release;
   assert.match(text, /on:\n  workflow_dispatch:/);
