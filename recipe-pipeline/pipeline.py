@@ -150,19 +150,27 @@ def inspect_file(path, pins):
     if first != b"[":
         return {"state": "unreviewed-root-container", "rootKind": "object" if first == b"{" else "unsupported", "rawRecords": None,
                 "acceptedRecords": 0, "quarantinedRecords": None, "note": "Record container mapping requires another observed-shape review; no source keys or JSON validity inferred"}
-    types, lengths, raw = Counter(), {}, 0
+    types, lengths, semantic, samples, sample_bytes, raw = Counter(), {}, Counter(), [], 0, 0
     with path.open("rb") as source:
         for record in shared.normalization.iter_records(source, pins["bounds"]):
             raw += 1
             fields, arrays = adapter.field_types(record, pins["bounds"])
             types.update(fields)
+            facts, sample = adapter.semantic_shape(record)
+            semantic.update(facts)
+            size = len(json.dumps(sample, ensure_ascii=True).encode())
+            if len(samples) < pins["bounds"]["normalizedSamples"] and sample_bytes + size <= pins["bounds"]["normalizedSampleBytes"]:
+                samples.append(sample)
+                sample_bytes += size
             for key, (low, high) in arrays.items():
                 old = lengths.get(key, [low, high])
                 lengths[key] = [min(old[0], low), max(old[1], high)]
-            if len(types) > pins["bounds"]["summaryPaths"] or len(lengths) > pins["bounds"]["summaryPaths"]:
+            if len(types) > pins["bounds"]["summaryPaths"] or len(lengths) > pins["bounds"]["summaryPaths"] or len(semantic) > pins["bounds"]["summaryPaths"]:
                 fail("RECIPE_SHAPE_SUMMARY_BOUND")
     return {"state": "generic-shape-only-pending-field-review", "rootKind": "array", "rawRecords": raw, "acceptedRecords": 0, "quarantinedRecords": raw,
-            "fieldTypeCounts": dict(sorted(types.items())), "arrayLengthRanges": dict(sorted(lengths.items())), "valuesProjected": False}
+            "fieldTypeCounts": dict(sorted(types.items())), "arrayLengthRanges": dict(sorted(lengths.items())), "valuesProjected": False,
+            "structuredSemanticTypes": dict(sorted(semantic.items())), "structuredSamples": samples,
+            "samplePolicy": "At most8 DOI/formula/numeric-unit facts; no paragraph/string/material_string/reaction_string, contacts or source code"}
 
 
 def normalize_file(path, pins, digest):

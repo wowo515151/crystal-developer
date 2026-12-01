@@ -12,7 +12,16 @@
     "url": "https://ndownloader.figshare.com/files/17412674",
     "bytes": 91373699,
     "md5": "a60a0107a784c0cc3f564ace5b136676",
-    "sha256": null,
+    "sha256": "4be37c9ab9aa23d7ceaaec692e6900f391e628b175d56b89995fa501a5130ab0",
+    "payloadReview": {
+      "sourceCommit": "67fdf4f4d02742e488cbe36f3af745f425989b6d",
+      "workflowRunId": "46579470997",
+      "workflowRunAttempt": "1",
+      "artifactId": "15454131999",
+      "artifactZIP_SHA256": "afb6dfc3ebe71b46f2aa5cf95149cfa3da9fea3686d4dc52e1acce5c5c54b0d6",
+      "rawArrayRecords": 19488,
+      "scope": "Parent-approved exact strong SHA; field interpretations and source/phase review remain separate gates"
+    },
     "license": "CC BY 4.0",
     "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
     "acquisitionReviewed": true,
