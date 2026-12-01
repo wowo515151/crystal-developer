@@ -303,10 +303,12 @@ export function createR1NativeRun(options: R1NativeOptions): R1NativeRun {
     const scenario = science.economics.scenario(inputs[name]),
     scenarioHash = await hash(scenario);
     active(signal);
-    const products = [...state.catalogues.values()].flatMap(binding =>
-      binding.catalogue.studies().flatMap(study => study.request.targets
+    const products = [...state.catalogues.values()].flatMap(binding => [
+      ...binding.catalogue.studies().flatMap(study => study.request.targets
         .filter(target => scenario.acceptedTargetIds.includes(target.id))
-        .map(target => target.spec)));
+        .map(target => target.spec)),
+      ...binding.catalogue.referenceStudies().filter(reference => scenario.acceptedTargetIds.includes(reference.targetId)).map(reference => reference.desiredProduct),
+    ]);
     if (!products.length) throw new BridgeFault('DATA_INCOMPLETE', 'Scenario has no actual bound ProductSpec in an open verified catalogue');
     const productContexts = products.map(({
       id: _id,

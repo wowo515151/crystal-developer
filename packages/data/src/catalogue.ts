@@ -1,4 +1,4 @@
-import type { Composition, Phase, Structure, Specimen } from '../../contracts/generated/dtos.js';
+import type { Composition, Phase, Structure, Specimen, JsonRecord } from '../../contracts/generated/dtos.js';
 import { inspectJson } from '../../contracts/src/json.ts';
 import { normalizeComposition, type CompositionContracts } from '../../core/src/composition.ts';
 import type { RationalArithmetic } from '../../core/src/rational.ts';
@@ -11,6 +11,8 @@ import { evaluateMaterialFlow, type MaterialFlowContext, type MaterialFlowScenar
 import { normalizeCostScenario, type CostScenario } from '../../economics/src/scenario.ts';
 import type { FinancialArithmetic } from '../../economics/src/decimal.ts';
 import { reviewSolidStateRecipe, type SolidStateProjection, type SolidStateReview } from '../../../recipe-pipeline/semantic-review.ts';
+import { buildLiteratureDataset, readLiteratureReference, type NativeLiteratureReference, type AdoptedLiteraturePin } from './literature-reference.ts';
+import adoptedLiteraturePin from '../../../literature-pipeline/adopted-pin.json' with { type: 'json' };
 
 export class CatalogueError extends Error {
   readonly code: 'VALIDATION_FAILED' | 'COVERAGE_UNAVAILABLE' | 'DATA_CORRUPT' | 'RESOURCE_LIMIT' | 'CANCELLED' | 'NOT_FOUND' | 'UNSUPPORTED_CAPABILITY';
@@ -40,7 +42,8 @@ export interface NativeSourceRecipe { readonly id: string; readonly projection: 
   readonly links: { readonly targetLabel: string; readonly compositionIds: readonly string[]; readonly match: 'composition_only'; readonly phaseMatch: 'unresolved'; readonly plannerEligible: false } }
 export type NativeRecipeRecord = { readonly id: string; readonly kind: 'synthetic-reference-study'; readonly study: RecipeStudyWire }
   | { readonly id: string; readonly kind: 'synthetic-planning-fixture'; readonly catalogue: PlannerCatalogue; readonly request: PlannerRequest; readonly context: ContextWire }
-  | { readonly id: string; readonly kind: 'source-recipe-metadata'; readonly source: NativeSourceRecipe };
+  | { readonly id: string; readonly kind: 'source-recipe-metadata'; readonly source: NativeSourceRecipe }
+  | { readonly id: string; readonly kind: 'literature-reference-study'; readonly reference: NativeLiteratureReference };
 export interface NativeCatalogueIndex { readonly id: string; readonly kind: string; readonly content: 'real' | 'synthetic'; readonly schema: 1;
   readonly publicCatalogueAlias?: string; readonly costScenarioAlias?: string; readonly records?: readonly unknown[]; readonly recipeLinks?: readonly unknown[]; readonly selection?: readonly unknown[] }
 export interface CatalogueCoverage {
@@ -89,6 +92,10 @@ function readRecipe(raw: unknown, content: 'real' | 'synthetic', validators: Cat
   inspectJson(raw, { maxBytes: 2 * 1024 * 1024, maxNodes: 200000, maxArrayLength: 20000, maxDepth: 64 });
   const record = raw as Record<string, unknown>;
   if (content === 'real') {
+    if (record.kind === 'literature-reference-study') {
+      const reference = readLiteratureReference(raw, adoptedLiteraturePin as AdoptedLiteraturePin, validators, services.createArithmetic);
+      return Object.freeze({ id: reference.record.id, kind: 'literature-reference-study', reference });
+    }
     exactKeys(raw, ['id', 'schema', 'kind', 'content', 'projection', 'review', 'provenance', 'links', 'limitations']);
     if (record.kind !== 'source-recipe-metadata' || record.content !== 'real' || record.schema !== 1) fail('DATA_CORRUPT', 'Real recipes are quarantined source metadata only');
     const review = reviewSolidStateRecipe(record.projection, validators, services.createArithmetic, { sha256: '4be37c9ab9aa23d7ceaaec692e6900f391e628b175d56b89995fa501a5130ab0' });
@@ -199,6 +206,13 @@ export class NativeCatalogue {
             if (!sourceIds.includes(source.id) || !approved || source.snapshotHash !== approved.sha256 || source.snapshotVersion !== approved.version || source.license !== approved.license || source.url !== approved.url) fail('DATA_CORRUPT', 'Recipe source identity differs from manifest');
           }
         }
+        if (kind === 'recipes' && (normalized as NativeRecipeRecord).kind === 'literature-reference-study') {
+          for (const source of (normalized as Extract<NativeRecipeRecord, { kind: 'literature-reference-study' }>).reference.record.provenance.sources) {
+            const approved = approvedSources.find(item => item.id === source.id);
+            if (!sourceIds.includes(source.id) || !approved || source.snapshotHash !== approved.sha256 || source.snapshotVersion !== approved.version
+              || source.license !== approved.license || source.url !== approved.url) fail('DATA_CORRUPT', 'Literature source identity differs from manifest');
+          }
+        }
         recordCount++; return;
       }
       let normalized: Composition | Phase | Structure | Specimen | PropertyRecord;
@@ -252,6 +266,17 @@ export class NativeCatalogue {
           for (const id of recipe.source.links.compositionIds) if (!tables.compositions.has(id)) fail('DATA_CORRUPT', 'Source recipe composition link is unresolved in loaded pack');
           continue;
         }
+        if (recipe.kind === 'literature-reference-study') {
+          const expected = buildLiteratureDataset(adoptedLiteraturePin as AdoptedLiteraturePin, native.validators, native.services.createArithmetic);
+          const reference = recipe.reference.record;
+          for (const composition of expected.compositions) { const actual = tables.compositions.get(composition.id); if (!actual || canonicalPackJson(actual) !== canonicalPackJson(composition)) fail('DATA_CORRUPT', 'Literature nominal composition link differs from reviewed record'); }
+          const phase = expected.phases.find(value => value.id === reference.phaseId), specimen = expected.specimens.find(value => value.id === reference.specimenId), property = expected.properties.find(value => value.id === reference.densityRecordId);
+          const actualPhase = tables.phases.get(reference.phaseId), actualSpecimen = tables.specimens.get(reference.specimenId), actualProperty = tables.properties.get(reference.densityRecordId);
+          if (!phase || !specimen || !property || !actualPhase || !actualSpecimen || !actualProperty || canonicalPackJson(actualPhase) !== canonicalPackJson(phase)
+            || canonicalPackJson(actualSpecimen) !== canonicalPackJson(specimen)
+            || canonicalPackJson(actualProperty) !== canonicalPackJson(property)) fail('DATA_CORRUPT', 'Literature phase/specimen/history/property links differ from reviewed records');
+          continue;
+        }
         const wire = recipe.kind === 'synthetic-reference-study' ? recipe.study : recipe;
         for (const species of wire.catalogue.species) {
           const composition = tables.compositions.get(species.composition.id), normalized = normalizeComposition(species.composition, native.validators, native.services.createArithmetic());
@@ -293,7 +318,17 @@ export class NativeCatalogue {
       structures: readonlyTable(tables.structures), specimens: readonlyTable(tables.specimens), properties: readonlyTable(tables.properties), recipes: readonlyTable(tables.recipes), index: readonlyTable(tables.index) };
     return new NativeCatalogue(Object.freeze({ hash, manifest, coverage, tables: Object.freeze(readonlyTables) }));
   }
-  describe(): Readonly<{ hash: string; manifest: PackManifest; coverage: CatalogueCoverage }> { const data = catalogueSnapshot(this); return copied({ hash: data.hash, manifest: data.manifest, coverage: data.coverage }); }
+  describe(): Readonly<{ hash: string; manifest: PackManifest; coverage: CatalogueCoverage; literatureReferences?: readonly JsonRecord[] }> {
+    const data = catalogueSnapshot(this), references = data.coverage.state === 'complete-needed-kinds' ? this.referenceStudies().map(value => value.summary) : [];
+    return copied({ hash: data.hash, manifest: data.manifest, coverage: data.coverage, ...(references.length ? { literatureReferences: references } : {}) });
+  }
+  /** Read-only references remain separate from executable studies and producers. */
+  referenceStudies(): readonly NativeLiteratureReference[] {
+    const data = catalogueSnapshot(this);
+    if (data.coverage.state !== 'complete-needed-kinds') fail('COVERAGE_UNAVAILABLE', 'Complete literature identity coverage required');
+    return Object.freeze([...data.tables.recipes.values()].filter((record): record is Extract<NativeRecipeRecord, { kind: 'literature-reference-study' }> => record.kind === 'literature-reference-study')
+      .map(value => Object.freeze({ ...value.reference, context: Object.freeze({ ...value.reference.context, reactionRecords: readonlyTable(new Map(value.reference.context.reactionRecords)) }) })));
+  }
   studies(): readonly NativeRecipeStudy[] {
     const state = catalogueSnapshot(this);
     if (state.coverage.state !== 'complete-needed-kinds') fail('COVERAGE_UNAVAILABLE', 'Complete validated study/identity coverage required');

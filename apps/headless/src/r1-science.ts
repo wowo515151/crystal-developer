@@ -163,7 +163,23 @@ export class R1Science {
         targetReason = states>=effectiveStates ? 'state_limit': 'data_limit';
         notes.push(diagnostic('PUBLIC_NATIVE_LIMIT', 'Remaining subjects retain limited outcomes after native state/target ceiling'));
       }
-      if (!studies.length && !capped)notes.push(diagnostic('RECIPE_BINDING_MISSING', 'No actual phase/specimen/history-bound recipe study in this finite catalogue'));
+      if (!studies.length && !capped) {
+        const references = catalogue.referenceStudies().filter(reference => reference.record.specimenId === material.specimenId && reference.record.phaseId === material.phaseId);
+        if (!references.length) notes.push(diagnostic('RECIPE_BINDING_MISSING', 'No actual phase/specimen/history-bound executable recipe study in this finite catalogue'));
+        for (const reference of references) {
+          targetPartial = true;
+          const evidenceIds = [reference.record.id, reference.record.specimenId, reference.reaction.id];
+          if (!scenario.acceptedTargetIds.includes(reference.targetId)) {
+            notes.push({ ...diagnostic('REFERENCE_SCENARIO_TARGET_MISMATCH', 'The named economic scenario does not request this exact literature-owned specimen target.'), evidenceIds });
+            continue;
+          }
+          if (reference.desiredProduct.form.status === 'known' && request.product.form !== reference.desiredProduct.form.value) {
+            targetState = 'unsupported';
+            notes.push({ ...diagnostic('REFERENCE_PRODUCT_FORM_UNSUPPORTED', 'The reported ceramic-body reference does not establish the requested product form.'), evidenceIds });
+          } else notes.push({ ...diagnostic('LITERATURE_REFERENCE_INCOMPLETE', 'Known source recipe and reported phase identity are retained, but charged amounts, conversion/recovery/acceptance, chemical purity and qualified capacity do not establish an executable route.'), evidenceIds });
+          notes.push({ ...diagnostic('REFERENCE_COST_UNAVAILABLE', 'No real route or actual accepted mass was established. Unknown costs are not a zero-cost result; no synthetic prices were borrowed.'), evidenceIds });
+        }
+      }
       for (const study of studies) {
         if (states>=effectiveStates) {
           targetPartial = true;
