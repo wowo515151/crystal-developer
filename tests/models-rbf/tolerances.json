@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "scope": "synthetic-native-rbf-deployment-only",
+  "rule": "abs(actual-expected) <= absolute + relative*abs(expected)",
+  "feature": { "absolute": 1e-14, "relative": 1e-14 },
+  "basis": { "absolute": 5e-14, "relative": 5e-14 },
+  "prediction": { "absolute": 5e-12, "relative": 5e-13 },
+  "statesAndHashes": "exact",
+  "retuning": "no-outcome-dependent-change"
+}

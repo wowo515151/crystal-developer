@@ -3,6 +3,8 @@ import { validatePhase, validateStructure, type StructureContracts } from '../..
 import type { RationalArithmetic } from '../../core/src/rational.ts';
 import { modelData, tableData, type AdmittedModel, type AdmittedTable } from './admission.ts';
 import { bounded, canonical, clone, conditions, contextKeys, digest, finite, freeze, identifier, obj, reject, STATIC_TREATMENT, txt, type Condition, type ContextKey } from './manifest.ts';
+import { nativeRbfFormat } from './native-rbf.ts';
+import { rbfLimits } from './rbf.ts';
 export interface Abstention { readonly status: 'abstained'; readonly reasons: readonly string[] }
 export interface NativeFeatures { readonly status: 'prepared'; readonly modelSHA256: string; readonly inputSHA256: string; readonly vectorSHA256: string; readonly contextSHA256: string; readonly warnings: readonly string[]; readonly geometry: 'not_used' | 'hypothetical_unrelaxed'; readonly subject: { readonly kind: 'composition' | 'structure'; readonly id: string }; readonly conditions: Readonly<Partial<Record<Condition, number>>>; readonly context: Readonly<Partial<Record<ContextKey, string>>> }
 interface FeatureData { readonly model: AdmittedModel; readonly values: readonly number[] }
@@ -74,7 +76,9 @@ export async function prepareHypotheticalFeatures(model: AdmittedModel, raw: unk
       value = spec.kind === 'element_mean' ? entries.reduce((sum, value, i) => sum + value * fractions[i], 0) : spec.kind === 'element_min' ? Math.min(...entries) : Math.max(...entries);
     }
     const bound = manifest.domain.featureBounds[index]; if (!Number.isFinite(value)) return abstain('FEATURE_NUMERIC_RANGE'); if (value < bound.min || value > bound.max) return abstain('FEATURE_OUT_OF_DOMAIN');
-    const scaled = (value - manifest.features.means[index]) / manifest.features.scales[index]; if (!Number.isFinite(scaled)) return abstain('FEATURE_NUMERIC_RANGE'); values.push(scaled);
+    const difference = value - manifest.features.means[index], scaled = difference / manifest.features.scales[index]; if (!Number.isFinite(scaled)) return abstain('FEATURE_NUMERIC_RANGE');
+    if (manifest.format === nativeRbfFormat && (Math.abs(value) > rbfLimits.absolute || Math.abs(scaled) > rbfLimits.scaled || scaled === 0 && difference !== 0)) return abstain('FEATURE_NUMERIC_RANGE');
+    values.push(scaled);
   }
   const warnings = manifest.domain.subject === 'composition' ? ['COMPOSITION_ONLY_NO_POLYMORPH_OR_MICROSTRUCTURE_RESOLUTION'] : ['HYPOTHETICAL_UNRELAXED_GEOMETRY_NOT_EQUILIBRIUM'];
   if (isStatic) warnings.push('STATIC_COMPUTED_TARGET_NO_TEMPERATURE_TRANSFER');

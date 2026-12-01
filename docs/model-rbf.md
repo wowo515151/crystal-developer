@@ -1,9 +1,11 @@
 # Numerical landmark RBF foundation
 
-This seven-file source preparation introduces **rbf-landmark-f64-v1**, a closed
+The numerical foundation introduces **rbf-landmark-f64-v1**, a closed
 numerical format with one unassigned output. It provides no real descriptor facts,
 rights, labels, fitted material model, retrospective campaign evaluation, native
-model admission or public SDK capability. The failed Pchem campaign and its
+real model admission or public SDK capability. A separate synthetic native deployment
+checkpoint described below exercises existing authority and feature preparation.
+The failed Pchem and source-cell-volume campaigns and their frozen
 criteria remain untouched. All local fitting/tests use invented numerical vectors.
 
 The finite implementation checklist is: specify the numerical format and limits;
@@ -116,6 +118,91 @@ extension guards, verifies the existing exact Python-image pin, runs strict
 TypeScript, Python tests and Python/TypeScript parity. Only bounded fixed names,
 codes, positions, counts, environment metadata and source hashes are uploaded.
 Synthetic models/fixture bodies remain transient and are excluded from artifacts.
-No workflow execution, actual browser parity or scientific pass is established
-by this preparation. Any future descriptor/model profile, real fit, calibration,
-independent final evidence and native admission require separate reviewed work.
+These numerical checks do not establish browser parity or a scientific pass.
+Any future real descriptor/model profile, fit, calibration, independent final
+evidence and real model admission require separate reviewed work.
+
+## Synthetic native deployment checkpoint
+
+The finite checklist is: bind the numerical model to the existing authority;
+standardize native features once; preserve affine v1/v2 semantics; freeze independent
+Decimal tolerances; test native scope/integrity/resource/abstention boundaries;
+prepare strict offline and actual Chromium checks; freeze the reviewed source set.
+This checkpoint adds no fit campaign, model search, public SDK method or production pin.
+
+`rbf-landmark-native-f64-v1` is a native coefficient envelope, distinct from the
+unassigned numerical format. It supports both existing native manifest/receipt
+versions through the unchanged `ModelAuthority` owner-pin and opaque-token path.
+Its exact closed fields are `schemaVersion`, `format`, `featuresSHA256`, `outputIds`,
+`sourceModelSHA256` and `model`. The embedded model keeps the numerical format's
+unassigned units and synthetic scope. `sourceModelSHA256` hashes the existing
+native canonical JSON of that complete model, rather than its arbitrary source
+whitespace. Training vector and fitting digests remain unchanged declarations.
+
+The native envelope preserves existing manifest purposes and receipt scopes. Only
+an exact owner-reviewed native manifest/coefficient/receipt combination can bind
+the numerical coordinates and scalar to real descriptor/target semantics. The
+unassigned source format or its training hashes cannot provide that authority.
+This checkpoint supplies **only synthetic fixtures and no real admission pins**.
+Synthetic metric/unit labels exercise protocol behavior and assert no physical
+accuracy. Any future real artifact needs the original independent evidence and
+owner review; there is no automatic promotion through parsing or source hashing.
+
+The envelope binds one output, at most32 ordered features and16 landmarks. Input
+means, scales and raw support bounds must match the manifest exactly; scalar
+output bounds must also match. Existing exact coefficient byte/hash, descriptor
+hash/table rights, source/split hashes, receipt content, versioned profile and owner
+approval checks all still apply. Neither a parsed numerical model, receipt JSON,
+caller-supplied boolean nor copied token creates authority. Parsing does not audit
+training membership, landmark selection or the scientific meaning of declarations.
+
+`prepareHypotheticalFeatures` continues to validate actual composition/structure
+contracts, allowed conditions/context, chemistry, geometry and descriptor-table
+identity. Its frozen training input normalizer runs once. The RBF evaluator accepts
+that opaque standardized vector, applies the fixed Gaussian basis, then the frozen
+basis normalizer and affine terms. Future queries cannot update either normalizer
+or landmarks. Unsupported conditions, raw feature support, numeric normalization,
+geometry and declared output ranges retain abstentions without clipping. The new
+format additionally enforces numerical input/standardized magnitude and input
+normalization underflow guards. Affine behavior remains unchanged.
+
+`evaluateModel` dispatches the two admitted formats. `evaluateAffine` still accepts
+only affine models. RBF work is charged as `batch * landmarks * (dimensions + 2)`
+for distance components, basis standardization and weighted terms. The batch is
+bounded by the manifest and existing16-item cap; options remain closed, and
+pre-cancellation or cancellation while awaiting output hashing discards predictions.
+This finite synchronous loop makes no Worker-isolation or latency guarantee.
+
+RBF results retain all existing native model/coefficient/feature/input/vector/context
+hashes and units. Additional hashed deployment lineage carries canonical numerical
+source hash, receipt hash and the original training-vector/fitting digests, with
+`trainingStatus: declarations-bound-not-independently-audited`. Existing affine
+output hash preimages and v1/v2 receipt interpretations remain unchanged.
+
+`tests/models-rbf/tolerances.json` was declared before writing the new fixtures:
+feature absolute/relative1e-14; basis absolute/relative5e-14; prediction absolute
+5e-12 and relative5e-13. Comparison is `abs(actual-expected) <= absolute +
+relative*abs(expected)`; statuses and hashes require exact equality. These software
+tolerances are not uncertainty or acceptance criteria for physical models and must
+not be widened after observing a failure.
+
+The new builtin-only Python generator independently evaluates invented input
+normalization, Gaussian and affine expressions at90 Decimal digits. It imports no
+production code. New TypeScript checks compare raw/standardized paths and actual
+opaque native features in both versions, retain source/receipt lineage, and exercise
+closed fields, mismatched normalization/support, duplicate/outside landmarks,
+resource limits, units, conditions, forged tokens, abstention and cancellation.
+The original numerical tests and all110 existing affine/v2 native test groups
+remain required. No new local dependency or replacement scientific validator runs.
+
+Local permitted checks are the builtin Python oracle tests and first-party Node
+pure/parity tests. Actual generated validators, pinned Fraction arithmetic, strict
+TypeScript and browser execution remain hosted. The dedicated pinned manual
+`model-rbf-native.yml` runs the original numerical checkpoint plus the new native
+checker. The new checker requires110 existing native groups,13 new native groups,
+3 Python oracle groups, and13 repeated groups in an actual TLS-loopback Chromium
+fixture (139 groups total in its own report). The browser fixture uses Web Crypto
+and the same native implementation; its successful run is separately recorded,
+never copied into fictional admission-receipt measurements. Other browser engines,
+independent real training evidence, physical applicability and device resource
+measurements remain unverified. Only safe bounded metadata and hashes are uploaded.

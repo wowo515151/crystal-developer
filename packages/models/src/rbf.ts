@@ -74,6 +74,21 @@ export function evaluateRbf(rawModel: unknown, rawVector: unknown): NumericalRbf
   if (rawVector.some((value, i) => value < model.input.supportBounds[i].min || value > model.input.supportBounds[i].max)) return abstain('INPUT_OUT_OF_SUPPORT');
   const scaled: number[] = [];
   for (const [index, value] of rawVector.entries()) { const difference = value - model.input.means[index], item = difference / model.input.scales[index]; if (!Number.isFinite(item) || Math.abs(item) > rbfLimits.scaled || item === 0 && difference !== 0) return abstain('NORMALIZATION_RANGE'); scaled.push(item); }
+  return evaluateBasis(model, scaled);
+}
+/** Native feature preparation has already applied the exact frozen input normalizer.
+ * This numerical entry point grants no native authority and must not standardize twice.
+ */
+export function evaluateStandardizedRbf(rawModel: unknown, rawVector: unknown): NumericalRbfResult {
+  const model = parseRbf(rawModel); bounded(rawVector, 4096); vector(rawVector, model.input.dimensions, rbfLimits.scaled);
+  if (rawVector.some((value, i) => value < (model.input.supportBounds[i].min - model.input.means[i]) / model.input.scales[i]
+      || value > (model.input.supportBounds[i].max - model.input.means[i]) / model.input.scales[i])) {
+    return freeze({ status: 'abstained', reason: 'INPUT_OUT_OF_SUPPORT', scientificAdmission: false, nativeAdmission: false });
+  }
+  return evaluateBasis(model, rawVector);
+}
+function evaluateBasis(model: Readonly<NumericalRbfModel>, scaled: readonly number[]): NumericalRbfResult {
+  const abstain = (reason: string): NumericalRbfResult => freeze({ status: 'abstained' as const, reason, scientificAdmission: false as const, nativeAdmission: false as const });
   const basis = model.kernel.centres.map(center => gaussian(scaled, center, model.kernel.width)); let value = model.affine.intercept;
   for (const [index, item] of basis.entries()) { const difference = item - model.affine.means[index], normalized = difference / model.affine.scales[index];
     if (normalized === 0 && difference !== 0) return abstain('NUMERIC_UNDERFLOW');

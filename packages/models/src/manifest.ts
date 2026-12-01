@@ -49,7 +49,7 @@ export interface Features { id: string; version: string; sha256: string; tableSH
 export interface ModelOutput { id: string; metric: Metric; unit: string; target: string; methodId: string; methodVersion: string; bounds: Interval; uncertainty: { kind: 'unknown'; reasons: string[] } | { kind: 'empirical-interval'; minus: number; plus: number; calibrationSHA256: string; coverage: number; scope: 'held-out-marginal' } }
 export interface CompositionConstraints { requiredElements: string[]; minimumElements: number; maximumElements: number }
 export interface ModelManifest {
-  schemaVersion: 1; id: string; version: string; format: 'affine-f64-v1'; purpose: 'synthetic-fixture' | 'candidate-prediction';
+  schemaVersion: 1; id: string; version: string; format: 'affine-f64-v1' | 'rbf-landmark-native-f64-v1'; purpose: 'synthetic-fixture' | 'candidate-prediction';
   coefficients: { sha256: string; bytes: number }; features: Features;
   domain: { elements: string[]; compositionConstraints?: CompositionConstraints; prototypeIds: string[]; subject: 'composition' | 'structure'; geometry: Geometry[]; conditionBounds: Partial<Record<Condition, Interval>>; context: Partial<Record<ContextKey, string>>; featureBounds: Interval[]; limitation: string };
   outputs: ModelOutput[];
@@ -94,7 +94,7 @@ export function parseManifest(raw: ModelManifestV2): Readonly<ModelManifestV2>;
 export function parseManifest(raw: unknown): Readonly<AnyModelManifest>;
 export function parseManifest(raw: unknown): Readonly<AnyModelManifest> {
   bounded(raw, modelLimits.manifestBytes); const data = obj(raw, ['schemaVersion', 'id', 'version', 'format', 'purpose', 'coefficients', 'features', 'domain', 'outputs', 'training', 'rights', 'validationReceiptSHA256', 'maxBatch', 'maxWork']);
-  if ((data.schemaVersion !== 1 && data.schemaVersion !== 2) || data.format !== 'affine-f64-v1') reject('schemaVersion.format', 'UNSUPPORTED_MODEL'); identifier(data.id); txt(data.version, 'version'); member(data.purpose, ['synthetic-fixture', 'candidate-prediction'], 'purpose');
+  if ((data.schemaVersion !== 1 && data.schemaVersion !== 2) || !['affine-f64-v1', 'rbf-landmark-native-f64-v1'].includes(data.format as string)) reject('schemaVersion.format', 'UNSUPPORTED_MODEL'); identifier(data.id); txt(data.version, 'version'); member(data.purpose, ['synthetic-fixture', 'candidate-prediction'], 'purpose');
   const coefficients = obj(data.coefficients, ['sha256', 'bytes']); digest(coefficients.sha256); integer(coefficients.bytes, 1, modelLimits.coefficientBytes);
   const features = obj(data.features, ['id', 'version', 'sha256', 'tableSHA256', 'specs', 'means', 'scales', 'missing']); identifier(features.id); txt(features.version, 'feature.version'); digest(features.sha256); if (features.tableSHA256 !== null) digest(features.tableSHA256); if (features.missing !== 'abstain') reject('features.missing', 'UNSUPPORTED_MODEL');
   arr(features.specs, 1, modelLimits.features); const ids = new Set<string>();

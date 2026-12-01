@@ -1,4 +1,5 @@
 import { arr, bounded, canonical, clone, decode, digest, featureContent, finite, freeze, identifier, integer, member, modelLimits, obj, parseManifest, populationV2, reject, splitBindingV2, splitV2Content, STATIC_TREATMENT, textBytes, txt, uniqueTexts, validationBindingV2, validationRoles, type AnyModelManifest, type MarginalProfile, type ModelManifest, type ModelManifestV2, type PopulationV2, type ValidationBindingV2, type ValidationRole } from './manifest.ts';
+import { nativeRbfFormat, parseNativeRbf, type NativeRbfCoefficients } from './native-rbf.ts';
 export type HashText = (text: string) => Promise<string>;
 export interface ModelApproval { manifestSHA256: string; coefficientsSHA256: string; receiptSHA256: string; scope: 'synthetic-fixture' | 'independently-observed' }
 export interface ModelApprovalV2 extends ModelApproval { schemaVersion: 2; profile: MarginalProfile; procedureId: string; validationPlanSHA256: string; criteriaSHA256: string; auditSHA256: string }
@@ -40,7 +41,7 @@ export type AnyValidationReceipt = ValidationReceipt | ValidationReceiptV2;
 export interface AdmittedModel { readonly id: string; readonly version: string; readonly sha256: string; readonly scope: ModelApproval['scope'] }
 export interface AdmittedTable { readonly id: string; readonly version: string; readonly sha256: string }
 export interface FeatureTable { schemaVersion: 1; id: string; version: string; rightsSHA256: string; fields: { id: string; unit: string }[]; elements: { element: string; values: number[] }[] }
-export interface ModelData { readonly manifest: Readonly<AnyModelManifest>; readonly coefficients: Readonly<Coefficients>; readonly receipt: Readonly<AnyValidationReceipt>; readonly authority: ModelAuthority; readonly hash: HashText }
+export interface ModelData { readonly manifest: Readonly<AnyModelManifest>; readonly coefficients: Readonly<Coefficients> | Readonly<NativeRbfCoefficients>; readonly receipt: Readonly<AnyValidationReceipt>; readonly authority: ModelAuthority; readonly hash: HashText }
 const issuedModels = new WeakMap<object, ModelData>(), issuedTables = new WeakMap<object, { authority: ModelAuthority; table: FeatureTable }>();
 export function modelData(token: AdmittedModel): ModelData { const data = token && issuedModels.get(token); if (!data) reject('native.model', 'MODEL_NOT_ADMITTED'); return data; }
 export function tableData(model: AdmittedModel, token?: AdmittedTable): Readonly<FeatureTable> | undefined {
@@ -249,15 +250,23 @@ export class ModelAuthority {
     for (const key of ['data', 'coefficients', 'descriptors', 'references'] as const) if (manifest.rights[key] !== 'permitted') reject('rights.' + key, 'MODEL_NOT_ADMITTED');
     if (textBytes(coefficientText, modelLimits.coefficientBytes) !== manifest.coefficients.bytes) reject('coefficients.bytes', 'INTEGRITY_MISMATCH');
     if (manifest.schemaVersion === 1 && receipt.schemaVersion === 1 && (receipt.splitAudit.rows !== Object.values(manifest.training.split.partitions).reduce((sum, part) => sum + part.count, 0) || receipt.heldOut.samples !== manifest.training.split.partitions.evaluation.count)) reject('receipt.partitionCounts');
-    const coefficients = obj(coefficientsRaw, ['schemaVersion', 'featuresSHA256', 'outputIds', 'weights', 'intercepts']); if (coefficients.schemaVersion !== 1 || coefficients.featuresSHA256 !== manifest.features.sha256 || canonical(coefficients.outputIds) !== canonical(manifest.outputs.map(output => output.id))) reject('coefficients.shape');
-    arr(coefficients.weights, manifest.outputs.length, manifest.outputs.length); arr(coefficients.intercepts, manifest.outputs.length, manifest.outputs.length);
-    for (const row of coefficients.weights) { arr(row, manifest.features.specs.length, manifest.features.specs.length); for (const value of row) finite(value); } for (const value of coefficients.intercepts) finite(value);
+    let admittedCoefficients: Readonly<Coefficients> | Readonly<NativeRbfCoefficients>;
+    if (manifest.format === nativeRbfFormat) {
+      const coefficients = parseNativeRbf(coefficientsRaw, manifest);
+      if (await this.#hash(canonical(coefficients.model)) !== coefficients.sourceModelSHA256) reject('coefficients.rbfSourceModel', 'INTEGRITY_MISMATCH');
+      admittedCoefficients = coefficients;
+    } else {
+      const coefficients = obj(coefficientsRaw, ['schemaVersion', 'featuresSHA256', 'outputIds', 'weights', 'intercepts']); if (coefficients.schemaVersion !== 1 || coefficients.featuresSHA256 !== manifest.features.sha256 || canonical(coefficients.outputIds) !== canonical(manifest.outputs.map(output => output.id))) reject('coefficients.shape');
+      arr(coefficients.weights, manifest.outputs.length, manifest.outputs.length); arr(coefficients.intercepts, manifest.outputs.length, manifest.outputs.length);
+      for (const row of coefficients.weights) { arr(row, manifest.features.specs.length, manifest.features.specs.length); for (const value of row) finite(value); } for (const value of coefficients.intercepts) finite(value);
+      admittedCoefficients = freeze(clone(coefficientsRaw as Coefficients));
+    }
     if (manifest.schemaVersion === 1 && receipt.schemaVersion === 1) {
       if (receipt.heldOut.outputs.length !== manifest.outputs.length) reject('receipt.outputs');
       for (const output of manifest.outputs) { const actual = receipt.heldOut.outputs.find(item => item.id === output.id); if (!actual || actual.unit !== output.unit || output.uncertainty.kind === 'empirical-interval' && (actual.coverage === null || actual.minimumCoverage === null || actual.coverage < output.uncertainty.coverage || output.uncertainty.calibrationSHA256 !== manifest.training.split.partitions.calibration.sha256)) reject('receipt.outputBinding'); }
     } else if (manifest.schemaVersion === 2 && receipt.schemaVersion === 2 && isApprovalV2(pin)) await bindV2(manifest, receipt, pin, this.#hash);
     else reject('approval.schemaVersion');
-    const token = freeze({ id: manifest.id, version: manifest.version, sha256, scope: pin.scope }); issuedModels.set(token, { authority: this, hash: this.#hash, manifest, coefficients: freeze(clone(coefficientsRaw as Coefficients)), receipt }); return token;
+    const token = freeze({ id: manifest.id, version: manifest.version, sha256, scope: pin.scope }); issuedModels.set(token, { authority: this, hash: this.#hash, manifest, coefficients: admittedCoefficients, receipt }); return token;
   }
   async admitTable(text: string): Promise<AdmittedTable> {
     const raw = decode(text, modelLimits.tableBytes), data = obj(raw, ['schemaVersion', 'id', 'version', 'rightsSHA256', 'fields', 'elements']); if (data.schemaVersion !== 1) reject('table.schemaVersion', 'UNSUPPORTED_MODEL'); identifier(data.id); txt(data.version, 'table.version'); digest(data.rightsSHA256);
