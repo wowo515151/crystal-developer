@@ -101,7 +101,7 @@ export async function runReferenceSDKCases(built, environment, observe, checkpoi
             isCancelled: () => cancelled || context.signal.aborted, onPhase: options?.onPhase,
             bridge: { contracts: native.contracts, capabilityToken: token,
               send: (message, complete, signal) => {
-                checkpoint('sdk-' + message.method.replaceAll('.', '-'));
+                checkpoint('sdk-' + message.method.replaceAll('.', '-').toLowerCase());
                 signal.addEventListener('abort', () => broker.cancel(message.requestId), { once: true });
                 void broker.dispatch(message).then(response => {
                   calls.push({ method: message.method, ok: response.ok, code: response.ok ? null : response.error.code,
