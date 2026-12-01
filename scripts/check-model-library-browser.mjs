@@ -133,6 +133,7 @@ function browserTargetsMet(browser) {
     Number.isFinite(browser.warmPredictMs) &&
     browser.warmPredictMs <= targets.warmPredictMsMax &&
     browser.uiHeartbeatTicks >= targets.minimumUiHeartbeatTicks &&
+    browser.linear?.persistenceObserved === true && browser.linear?.jsonRoundTripPredictionsEqual === true &&
     browser.worker.state === 'passed';
 }
 

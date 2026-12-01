@@ -35,6 +35,7 @@ worker.addEventListener('message', event => {
   } else if (data.type === 'warm-result') {
     const passed = data.randomForest?.valid && data.randomForest?.inTrainingRange && data.randomForest?.nonconstant &&
       data.randomForest?.jsonRoundTripEqual && data.linear?.valid && data.linear?.expectedProbeOutputsMatch &&
+      data.linear?.persistenceObserved === true && data.linear?.jsonRoundTripPredictionsEqual === true &&
       data.warmPredictionsEqual && uiHeartbeatTicks >= 1;
     finish({
       state: passed ? 'passed' : 'failed',

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "task": "hosted-model-library-compatibility-probe",
-  "state": "resolve-only-pending-closure-review",
+  "state": "adopted-exact-lock-for-hosted-trials",
   "metadataEvidence": {
     "source": "docs/verification/science-library-metadata-20261201.json",
     "collectorRunId": 46730936790,

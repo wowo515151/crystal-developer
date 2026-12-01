@@ -3,13 +3,14 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Resolve metadata only; execute remains locked until reviewed closure pins are adopted.
+        description: Resolve metadata, run the synthetic API probe, or inventory exact adopted-lock notice candidates.
         required: true
         type: choice
         default: resolve-only
         options:
           - resolve-only
           - execute
+          - notice-inventory
 permissions: {}
 concurrency:
   group: hosted-model-library-probe
@@ -41,15 +42,22 @@ jobs:
           package-manager-cache: false
       - name: Validate the existing pinned hosted toolchain and repository policy
         run: node scripts/workflow-readiness.mjs preinstall
-      - name: Run guarded lock resolution or adopted-lock probe
+      - name: Run guarded resolve-only, API probe, or exact notice inventory
         env:
           PROBE_MODE: ${{ inputs.mode }}
-        run: node library-pipeline/probe-model-libraries.mjs "$PROBE_MODE"
+        run: |
+          case "$PROBE_MODE" in
+            resolve-only|execute) node library-pipeline/probe-model-libraries.mjs "$PROBE_MODE" ;;
+            notice-inventory) node scripts/collect-median-quickselect-notice.mjs ;;
+            *) exit 2 ;;
+          esac
       - name: Retain bounded lock and metadata evidence
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: model-library-probe-evidence
-          path: model-library-probe/report.json
-          if-no-files-found: error
+          path: |
+            model-library-probe/report.json
+            model-library-probe/median-quickselect-notice-inventory.json
+          if-no-files-found: warn
           retention-days: 30
