@@ -1,0 +1,57 @@
+import { normalizeComposition, type CompositionContracts } from '../../core/src/composition.ts';
+import { validatePhase, validateStructure, type StructureContracts } from '../../core/src/structures.ts';
+import type { RationalArithmetic } from '../../core/src/rational.ts';
+import { modelData, tableData, type AdmittedModel, type AdmittedTable } from './admission.ts';
+import { bounded, canonical, clone, conditions, contextKeys, digest, finite, freeze, identifier, obj, reject, txt, type Condition, type ContextKey } from './manifest.ts';
+export interface Abstention { readonly status: 'abstained'; readonly reasons: readonly string[] }
+export interface NativeFeatures { readonly status: 'prepared'; readonly modelSHA256: string; readonly inputSHA256: string; readonly vectorSHA256: string; readonly contextSHA256: string; readonly warnings: readonly string[]; readonly geometry: 'not_used' | 'hypothetical_unrelaxed'; readonly subject: { readonly kind: 'composition' | 'structure'; readonly id: string }; readonly conditions: Readonly<Partial<Record<Condition, number>>>; readonly context: Readonly<Partial<Record<ContextKey, string>>> }
+interface FeatureData { readonly model: AdmittedModel; readonly values: readonly number[] }
+const issued = new WeakMap<object, FeatureData>();
+export function featuresData(model: AdmittedModel, token: NativeFeatures): FeatureData { const data = token && issued.get(token); if (!data || data.model !== model) reject('native.features', 'MODEL_NOT_ADMITTED'); return data; }
+export function abstain(...reasons: string[]): Abstention { return freeze({ status: 'abstained', reasons }); }
+/** Novel hypothetical inputs only. No caller-supplied relaxed/experimental status is accepted.
+ * Atomic descriptors are supplied by exact approved tables; none are invented or fetched here.
+ * Scaling uses training-only frozen statistics; verification references: scikit-learn common_pitfalls,
+ * https://scikit-learn.org/stable/modules/generated/sklearn.preprocessing.StandardScaler.html
+ */
+export async function prepareHypotheticalFeatures(model: AdmittedModel, raw: unknown, services: { contracts: CompositionContracts & StructureContracts; arithmetic: RationalArithmetic }, table?: AdmittedTable): Promise<NativeFeatures | Abstention> {
+  bounded(raw, 524288); const captured = clone(raw), data = obj(captured, ['composition', 'phase', 'structure', 'prototypeId', 'conditions', 'context'], ['phase', 'structure', 'prototypeId']), native = modelData(model), manifest = native.manifest;
+  const composition = normalizeComposition(data.composition, services.contracts, services.arithmetic), numeric = obj(data.conditions, conditions, conditions), context = obj(data.context, contextKeys, contextKeys);
+  for (const [key, value] of Object.entries(numeric)) { finite(value); if (key !== 'biasV' && value < 0) reject('condition.physicalRange'); }
+  for (const value of Object.values(context)) txt(value, 'context', 256);
+  if (composition.basisStatus !== 'exact') return abstain('COMPOSITION_BASIS_UNRESOLVED');
+  if (composition.elements.some(item => !manifest.domain.elements.includes(item.element))) return abstain('CHEMISTRY_OUT_OF_DOMAIN');
+  if (data.prototypeId !== undefined) identifier(data.prototypeId);
+  if (manifest.domain.prototypeIds.length && (typeof data.prototypeId !== 'string' || !manifest.domain.prototypeIds.includes(data.prototypeId))) return abstain('PROTOTYPE_OUT_OF_DOMAIN');
+  for (const [key, bound] of Object.entries(manifest.domain.conditionBounds)) { const value = numeric[key]; if (typeof value !== 'number') return abstain('CONDITION_MISSING'); if (value < bound!.min || value > bound!.max) return abstain('CONDITION_OUT_OF_DOMAIN'); }
+  for (const [key, expected] of Object.entries(manifest.domain.context)) if (context[key] !== expected) return abstain('CONTEXT_INCOMPATIBLE_OR_MISSING');
+  let volume: number | undefined, subjectId = composition.id;
+  const geometry = manifest.domain.subject === 'composition' ? 'not_used' : 'hypothetical_unrelaxed';
+  if (!manifest.domain.geometry.includes(geometry)) return abstain('GEOMETRY_STATUS_UNSUPPORTED');
+  if (data.structure !== undefined || data.phase !== undefined || manifest.domain.subject === 'structure') {
+    if (data.structure === undefined || data.phase === undefined) return abstain('STRUCTURE_PHASE_MISSING');
+    const phase = validatePhase(data.phase, services.contracts), structure = validateStructure(data.structure, services.contracts);
+    if (phase.compositionId !== composition.id || structure.structure.phaseId !== phase.id) return abstain('STRUCTURE_COMPOSITION_BINDING_MISMATCH');
+    if (structure.structure.periodic.some(periodic => !periodic)) return abstain('NONPERIODIC_GEOMETRY_UNSUPPORTED');
+    if (!structure.ordered) return abstain('UNSUPPORTED_DISORDER'); volume = structure.volumeAngstrom3; if (manifest.domain.subject === 'structure') subjectId = structure.structure.id;
+  }
+  const descriptors = tableData(model, table); let total = services.arithmetic.signed('0'); for (const item of composition.elements) total = services.arithmetic.add(total, services.arithmetic.positive(item.amount));
+  const fractions = composition.elements.map(item => { const parts = services.arithmetic.text(services.arithmetic.div(services.arithmetic.positive(item.amount), total)).split('/'); return Number(parts[0]) / Number(parts[1] ?? '1'); });
+  const values: number[] = [];
+  for (const [index, spec] of manifest.features.specs.entries()) {
+    let value: number;
+    if (spec.kind === 'condition') { const condition = numeric[spec.field]; if (typeof condition !== 'number') return abstain('FEATURE_MISSING'); value = condition; }
+    else if (spec.kind === 'cell_volume') { if (volume === undefined) return abstain('FEATURE_MISSING'); value = volume; }
+    else {
+      if (!descriptors) return abstain('FEATURE_TABLE_MISSING'); const field = descriptors.fields.findIndex(field => field.id === spec.field && field.unit === spec.unit); if (field < 0) return abstain('FEATURE_UNIT_OR_FIELD_MISSING');
+      const entries: number[] = []; for (const item of composition.elements) { const row = descriptors.elements.find(row => row.element === item.element); if (!row) return abstain('FEATURE_ELEMENT_MISSING'); entries.push(row.values[field]); }
+      value = spec.kind === 'element_mean' ? entries.reduce((sum, value, i) => sum + value * fractions[i], 0) : spec.kind === 'element_min' ? Math.min(...entries) : Math.max(...entries);
+    }
+    const bound = manifest.domain.featureBounds[index]; if (!Number.isFinite(value)) return abstain('FEATURE_NUMERIC_RANGE'); if (value < bound.min || value > bound.max) return abstain('FEATURE_OUT_OF_DOMAIN');
+    const scaled = (value - manifest.features.means[index]) / manifest.features.scales[index]; if (!Number.isFinite(scaled)) return abstain('FEATURE_NUMERIC_RANGE'); values.push(scaled);
+  }
+  const warnings = manifest.domain.subject === 'composition' ? ['COMPOSITION_ONLY_NO_POLYMORPH_OR_MICROSTRUCTURE_RESOLUTION'] : ['HYPOTHETICAL_UNRELAXED_GEOMETRY_NOT_EQUILIBRIUM'];
+  const inputSHA256 = await native.hash(canonical(captured)), vectorSHA256 = await native.hash(canonical(values)), contextSHA256 = await native.hash(canonical({ conditions: numeric, context })); for (const h of [inputSHA256, vectorSHA256, contextSHA256]) digest(h);
+  const token: NativeFeatures = freeze({ status: 'prepared', modelSHA256: model.sha256, inputSHA256, vectorSHA256, contextSHA256, warnings, geometry, subject: { kind: manifest.domain.subject, id: subjectId }, conditions: numeric as Partial<Record<Condition, number>>, context: context as Partial<Record<ContextKey, string>> });
+  issued.set(token, { model, values: freeze(values) }); return token;
+}
