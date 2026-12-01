@@ -7,6 +7,7 @@ import { gzipSync } from 'node:zlib';
 import { assertHostedEnvironment, inventoryInstalled } from './acquisition.mjs';
 import { assertNoRootExtensions, validateLock, validateManifest } from './bootstrap-policy.mjs';
 import { writeSiteDocumentation } from './site-documentation.mjs';
+import { releaseHTMLInputs, releaseHTMLOutputs, entryStaticShell } from './release-entries.mjs';
 
 // This guard precedes every package import, build, and installed-code operation.
 assertHostedEnvironment(); assertNoRootExtensions(process.cwd());
@@ -65,7 +66,8 @@ try {
   const inputs = { schema: 1, source, releaseId, base, lockSHA256: sha(checkedFile('package-lock.json')), manifestSHA256: sha(checkedFile('package.json')),
     actionPinsSHA256: sha(checkedFile('policy/action-pins.json')), installPolicySHA256: sha(checkedFile('policy/install-scripts.json')),
     licenseReviewSHA256: sha(checkedFile('policy/license-sources.json')), toolchain, generated, sourceFiles,
-    build: { config: 'apps/web/vite.config.mjs', productionSourceMaps: false, mode: 'production', builds: 1 } };
+    build: { config: 'apps/web/vite.config.mjs', productionSourceMaps: false, mode: 'production', builds: 1,
+      htmlInputs: releaseHTMLInputs, htmlOutputs: releaseHTMLOutputs } };
   const bundled = new Map(), chunks = new Map();
   function inventoryPlugin(lane) { return { name: 'crystal-release-inventory-' + lane, generateBundle(_options, bundle) {
     for (const item of Object.values(bundle)) {
@@ -94,6 +96,8 @@ try {
       __CRYSTAL_ALLOW_LOOPBACK_TEST__: 'false' },
     plugins: [inventoryPlugin('main')], worker: { plugins: () => [inventoryPlugin('worker')] } });
   report.checks.push({ name: 'single-production-build', state: 'passed' }); save();
+  for (const filename of Object.values(releaseHTMLOutputs)) checkedFile(path.join(dist, filename));
+  report.checks.push({ name: 'actual-production-html-entries', state: 'passed' }); save();
   report.documentation = await writeSiteDocumentation({ directory: dist, identity: nativeBuildIdentity, profile: r1Flag === 'true' ? 'r1' : 'r0' });
   report.checks.push({ name: 'base-relative-profile-documentation', state: 'passed' }); save();
   // Inventory helper retains only actual installed license/NOTICE text, never executable package files.
@@ -136,31 +140,40 @@ try {
   }
   const payloadInventory = inventory(payload);
   const byteByPath = new Map(payloadInventory.map(item => [item.path, item]));
-  const initial = new Set();
-  const mainEntries = [...chunks.values()].filter(chunk => chunk.lane === 'main' && chunk.isEntry);
-  function addStatic(name) { if (initial.has(name)) return; initial.add(name); for (const dependency of chunks.get(name)?.imports ?? []) addStatic(dependency); }
-  for (const entry of mainEntries) addStatic(entry.path);
-  initial.add('index.html');
-  const html = checkedFile(path.join(dist, 'index.html')).toString('utf8');
-  for (const match of html.matchAll(/<link\b[^>]*href="([^"]+)"[^>]*>/g)) if (match[1].startsWith(base) && /\.css$/.test(match[1])) initial.add(match[1].slice(base.length));
-  for (const match of html.matchAll(/(?:src|href)="([^"]+)"/g)) assert.ok(match[1].startsWith(base) || /^(?:data:|#)/.test(match[1]), 'HTML asset not under configured base: ' + match[1]);
-  const shellFiles = [...initial].sort().map(name => { const item = byteByPath.get(name); assert.ok(item, 'initial chunk missing: ' + name); return item; });
+  const entryShells = Object.fromEntries(Object.entries(releaseHTMLOutputs).map(([name, htmlPath]) => {
+    const shell = entryStaticShell({ html: checkedFile(path.join(dist, htmlPath)).toString('utf8'), htmlPath, base, chunks });
+    const files = shell.files.map(filename => {
+      const item = byteByPath.get(filename); assert.ok(item, 'initial chunk missing: ' + filename); return item;
+    });
+    return [name, { html: shell.html, entryChunks: shell.entryChunks, files, gzipBytes: files.reduce((sum, item) => sum + item.gzipBytes, 0) }];
+  }));
+  const shellFiles = entryShells.workbench.files;
   const code = payloadInventory.filter(item => codeExt.test(item.path));
   const totalBytes = payloadInventory.reduce((sum, item) => sum + item.bytes, 0), gzipBytes = payloadInventory.reduce((sum, item) => sum + item.gzipBytes, 0);
   const budget = { methodology: 'Actual gzip level9 bytes of each emitted file, summed. These are compression measurements, not observed HTTP transfer encodings or browser startup timing.',
     shell: { files: shellFiles, gzipBytes: shellFiles.reduce((sum, item) => sum + item.gzipBytes, 0), targetBytes: 350 * 1024, editableReadiness: 'requires existing-artifact browser test' },
+    headlessShell: { ...entryShells.headless, targetBytes: 350 * 1024,
+      readiness: 'Static HTML/module closure only; actual minimal-entry behavior and loaded modules require the separate headless browser gate.' },
     allExecutableCode: { bytes: code.reduce((sum, item) => sum + item.bytes, 0), gzipBytes: code.reduce((sum, item) => sum + item.gzipBytes, 0), desktopFirstUseTargetBytes: 6 * 1024 * 1024, simpleFirstUseTargetBytes: 3 * 1024 * 1024, interpretation: 'All emitted code is a conservative upper bound, not a measured per-mode first-use request set.' },
     staticSite: { bytes: totalBytes, sumGzipBytes: gzipBytes, targetBytes: 250 * 1024 * 1024 }, starterFixture: { observation: 'Tutorial fixture is bundled into application chunks; isolated compressed transfer is not separately measured.', targetBytes: 250 * 1024 },
     remaining: ['Cold/warm per-mode requests and timings', 'actual Pages content encoding', 'declared desktop/network and physical mobile profiles'] };
   budget.shell.withinTarget = budget.shell.gzipBytes <= budget.shell.targetBytes;
+  budget.headlessShell.withinTarget = budget.headlessShell.gzipBytes <= budget.headlessShell.targetBytes;
   budget.staticSite.withinTarget = totalBytes <= budget.staticSite.targetBytes;
-  const release = { schema: 1, application: 'CrystalDeveloper', releaseId, scope: 'R0 synthetic tutorial integration', source, createdAt: new Date().toISOString(), base, toolchain,
+  const release = { schema: 1, application: 'CrystalDeveloper', releaseId,
+    scope: r1Flag === 'true' ? 'R1 finite native catalogue and synthetic planning/economics profile; scientific acceptance not asserted' : 'R0 synthetic tutorial integration',
+    source, createdAt: new Date().toISOString(), base, toolchain,
     inputs: { path: 'release-inputs.json', sha256: sha(checkedFile(path.join(dist, 'release-inputs.json'))), lockSHA256: inputs.lockSHA256, sdkDeclarationSHA256: generated.find(item => item.path.endsWith('crystal.d.ts')).sha256,
       contractManifestSHA256: generated.find(item => item.path.endsWith('manifest.json')).sha256 },
     sbom: { path: 'sbom.json', sha256: sha(checkedFile(path.join(dist, 'sbom.json'))) }, notices: 'third-party/notices.json', help: 'help/index.html',
     compiler: { typescript: toolchain.typescript, monaco: toolchain.monaco, modes: ['monaco', 'standalone'], sdkProtocolVersion: 1 },
     runtime: { quickjs: toolchain.quickjs, variant: '@jitl/quickjs-wasmfile-release-sync@' + toolchain.quickjsVariant, isolation: 'dedicated Worker + bounded QuickJS context', guestSourceMaps: 'retained per compiled snapshot; production bundle maps omitted' },
-    capabilityScope: { tutorial: 'synthetic_fixture', unavailable: ['real material catalogues', 'property/stability predictions', 'synthesis planning', 'cost evaluation', 'headless public JSON automation protocol'], scientificAcceptance: false },
+    capabilityScope: { tutorial: 'synthetic_fixture',
+      nativeBuild: { r1Enabled: r1Flag === 'true', entries: releaseHTMLOutputs,
+        minimalHeadless: r1Flag === 'true' ? 'enabled-by-native-profile' : 'unavailable-native-r1-disabled' },
+      unavailable: r1Flag === 'true' ? ['novel-candidate property/stability predictions', 'R2 campaigns and models']
+        : ['real material catalogues', 'property/stability predictions', 'synthesis planning', 'cost evaluation', 'headless public JSON automation protocol'],
+      scientificAcceptance: false },
     dataModelManifests: [], payload: payloadInventory, budget,
     inventory: { path: 'asset-inventory.json', rule: 'The final inventory hashes every published file except asset-inventory.json itself. This release embeds payload hashes made before release.json, avoiding a self-reference. Exact inventory/archive digests are recorded outside the site in trusted workflow evidence.' } };
   write(path.join(dist, 'release.json'), release);

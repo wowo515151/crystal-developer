@@ -59,7 +59,10 @@ export function documentationFiles({ identity, profile, registry, schemas, sdk, 
     identity, protocolVersion: registry.protocolVersion, profile, documents: { guide: 'docs/agent-guide.txt', help: 'help/index.html', sdk: 'sdk/v1/crystal.d.ts', api: 'sdk/v1/api.json', errors: 'sdk/v1/errors.json', units: 'sdk/v1/units.json', coverage: 'docs/coverage.json' },
     capabilitiesURL: 'sdk/v1/api.json', examples: [{ source: 'examples/' + exampleName + '.ts', inputs: 'examples/' + exampleName + '.inputs.json', evidence: 'synthetic_fixture' }],
     dataManifests: coverage.packs.map(pack => ({ id: pack.id, version: pack.version, sha256: pack.manifestSHA256, url: pack.manifestURL, enabled: profile === 'r1' })),
-    modelManifests: [], headless: { status: 'unavailable', reason: 'The minimal public automation entry is a subsequent release gate; editor mode=headless is not advertised as a separate minimal entry.' },
+    modelManifests: [], headless: { url: 'headless/index.html', profile: 'r1', mode: 'headless',
+      status: profile === 'r1' ? 'available' : 'unavailable', requiresNativeR1: true, renderStatus: 'not_requested',
+      reason: profile === 'r1' ? 'The explicit native R1 build enables the minimal entry and shared local facade; no study runs automatically.'
+        : 'The minimal entry is included, but the native R1 build flag is disabled; no session/science modules or public facade are loaded there.' },
     automation: profile === 'r1' ? host : { status: 'unavailable', methods: [] },
     outputFormats: ['retained JSON', 'table JSON', 'data-only view descriptors'],
   };
@@ -70,6 +73,9 @@ export function documentationFiles({ identity, profile, registry, schemas, sdk, 
     'Resolve every URL below relative to the application base, not the origin root.',
     'Read agent-manifest.json, sdk/v1/api.json, sdk/v1/errors.json, sdk/v1/units.json and docs/coverage.json.',
     'SDK declarations include defined contracts that may be unavailable. Only this release API availability and live getCapabilities determine enabled operations.',
+    'Minimal headless entry: headless/index.html — ' + (profile === 'r1'
+      ? 'uses the same local facade and controller without graphical packages; no automatic study. View data remains inspectable with renderStatus not_requested.'
+      : 'unavailable because the native R1 build flag is disabled; URL parameters cannot enable it.'),
     'Examples are synthetic. Inspect phase/specimen/conditions, provenance, exact decimal money, evidence scope, missing inputs and partial status before any comparison.',
     'Research TypeScript runs inside bounded QuickJS in a dedicated Worker; it has no host DOM/network/filesystem/storage. Runtime imports and arbitrary host JavaScript are not supported.',
     'Browser storage is not a backup. Explicitly export important work. Imports are inert and do not grant trusted source, planner or artifact authority.', '',

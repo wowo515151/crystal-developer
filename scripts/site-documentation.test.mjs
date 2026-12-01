@@ -20,8 +20,24 @@ test('published documentation has complete schema references and only base-relat
   for (const example of manifest.examples) { assert.ok(files.has(example.source)); assert.ok(files.has(example.inputs)); }
   for (const [, text] of files) assert.ok(!/(?:href|src)="\/(?!\/)/.test(text));
   assert.equal(manifest.automation.status, 'unavailable');
+  assert.equal(manifest.headless.url, 'headless/index.html');
+  assert.equal(manifest.headless.status, 'unavailable');
+  assert.equal(manifest.headless.requiresNativeR1, true);
   assert.equal(manifest.modelManifests.length, 0);
   assert.match(files.get('docs/agent-guide.txt'), /public JSON console\/API is unavailable/);
+});
+
+test('minimal entry metadata follows only the explicit native documentation profile', () => {
+  const source = { ...fixture, profile: 'r1', host: { status: 'implemented', methods: ['getCapabilities'], limits: {}, retention: {} } };
+  const files = documentationFiles(source), manifest = JSON.parse(files.get('agent-manifest.json'));
+  assert.equal(manifest.headless.status, 'available');
+  assert.equal(manifest.headless.renderStatus, 'not_requested');
+  assert.equal(manifest.headless.url, 'headless/index.html');
+  assert.match(files.get('docs/agent-guide.txt'), /no automatic study/);
+  for (const base of ['https://example.invalid/crystal-developer/', 'https://example.invalid/']) {
+    assert.equal(new URL(manifest.headless.url, base).href, base + 'headless/index.html');
+  }
+  assert.ok(!Object.hasOwn(manifest, 'scientificAcceptance') && !Object.hasOwn(manifest, 'CD052Accepted'));
 });
 test('documentation refuses uncontrolled paths and missing build identities', () => {
   assert.throws(() => documentationFiles({ ...fixture, identity: { ...fixture.identity, sourceCommit: 'invalid' } }));

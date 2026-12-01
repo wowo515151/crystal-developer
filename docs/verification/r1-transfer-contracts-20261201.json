@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "state": "adopted-json-baseline-only",
+  "runId": 46617792695,
+  "sourceCommit": "1e155966c491507fdf771197ef4e150edaae4d66",
+  "artifactId": 15471252020,
+  "archiveSHA256": "c73740bba83a74dd980a494b2ca861b60cabb0d18f95b3040974d175001cd013",
+  "manifestSHA256": "d442133b349acea921522ac3ec678268909762d9d431d4f93ebfe6e031a652b2",
+  "previousMethods": 63,
+  "methods": 68,
+  "existingDefinedTransitiveContractsUnchanged": true,
+  "newMethods": [
+    "compareExperiment",
+    "exportResult",
+    "importScientificRecord",
+    "listImportedEvidence",
+    "registerHypothesis"
+  ],
+  "limitations": [
+    "Additive definitions remain globally unavailable. Actual public facade/project/console binding and native adapter tests are separate implementation gates.",
+    "Generated declarations/validators/source were not acquired locally. Pinned hosted generation creates them only after this exact baseline matches."
+  ]
+}

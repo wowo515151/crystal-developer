@@ -22,6 +22,7 @@
     "packages/contracts/schemas/v1/ChemistryBalanceArguments.schema.json": "49a9f893795e47df587540b8ee101c00ced33aceacebe8dc05ca845cd8f0e1da",
     "packages/contracts/schemas/v1/ChemistryValidateReactionArguments.schema.json": "e588a5223756682518aa4b56ee593cb8e860f2870486da031cf401901482305a",
     "packages/contracts/schemas/v1/CollectionRef.schema.json": "d8eaf9a04e151322bf39fd223cb2176e20e8b4f25030a643d39f0d2c0e3b374d",
+    "packages/contracts/schemas/v1/CompareExperimentRequest.schema.json": "3908cbc0cb157179f8dcc3566d47d380304ac3b86ad6ecfade9f37dd6127ab7e",
     "packages/contracts/schemas/v1/Composition.schema.json": "885af085678fe2cf325679ccb4ed7dc5a36ff61db7791ee4857fed5389f5f83f",
     "packages/contracts/schemas/v1/CostCollectionRef.schema.json": "a2ae83412b89cec8e881840e6e52436286165ae945c098a793a861f60dab0ec2",
     "packages/contracts/schemas/v1/CostEvaluateArguments.schema.json": "65077e0cac92bf59e48743b3d1971dbb2006d67300965310c1fdda825013b404",
@@ -29,6 +30,7 @@
     "packages/contracts/schemas/v1/CostRow.schema.json": "e62ef345e07a08d72cdb6f7f97bbeb1f41c8f7b75dcd77a3c98f9e6571b0e2f6",
     "packages/contracts/schemas/v1/CostSensitivityArguments.schema.json": "30df9041ad2da45fc9313dab58f3c68b8cd5990dda12c6c274c22f4d8d24d833",
     "packages/contracts/schemas/v1/Coverage.schema.json": "e71e1d574fb9a3d82c3fa79bcb77ca5c40c654c3b84d5431cc5f9eae0e0bd079",
+    "packages/contracts/schemas/v1/CsvColumn.schema.json": "bf63455aa89ac020bc877ad6b0a309ee90fe8a4893dec55ab752c31269f1d1bc",
     "packages/contracts/schemas/v1/DecimalString.schema.json": "12c0707c1da4d925c71a0c2b63d29d633c562bbe16a23b7941e5d18be81f63bd",
     "packages/contracts/schemas/v1/Diagnostic.schema.json": "f688e233bda2203bd49e78ede2a7b5232d52aaf91528bf2a356049b5bf21bc5d",
     "packages/contracts/schemas/v1/EconomicVariant.schema.json": "eaa9290848488525561c7e24725ff2c4bc04978e60d88d750516204e08237fa7",
@@ -36,6 +38,7 @@
     "packages/contracts/schemas/v1/EvaluationCollectionRef.schema.json": "dfdfa46427c87b1ab2e97cc874c056cbe9efdc1851386f25fd52192d3f1e8a77",
     "packages/contracts/schemas/v1/EvaluationRow.schema.json": "20cef6c00bd8b9f921b59eef598f7e90dc5214d7bed2ab349883565ed3116e71",
     "packages/contracts/schemas/v1/ExportProjectRequest.schema.json": "e9ee7baeea77c034d4c05c720124dd03d833fa1cc91f2d0d2ed6c4bfc4f7ae67",
+    "packages/contracts/schemas/v1/ExportResultRequest.schema.json": "aaf2abfe8ae9678c2e9d0146eea950b05b22d6665d28e995fcbf928927542620",
     "packages/contracts/schemas/v1/FinancialDecimalString.schema.json": "d7fa88265723eed90cca236f46edab5db5d2e91e5f129cb410bed1c405e5ff28",
     "packages/contracts/schemas/v1/GenericCollectionRef.schema.json": "f43d24d2b4f7a9f993ff0f9d2f2d734984a11de3f41eaf0838954fb4642b5b0a",
     "packages/contracts/schemas/v1/GetApiReferenceRequest.schema.json": "13e36c87874b6a8d121a4191065109d616598254d9568f837369ff2f8dde539e",
@@ -44,9 +47,11 @@
     "packages/contracts/schemas/v1/GetRunRequest.schema.json": "82bd80abea6fe9c891557b8a4f02a27cb1453c3db8425481b93bf54aca840d7f",
     "packages/contracts/schemas/v1/GetSourceRequest.schema.json": "a698960f3242e6149f3e0e49cca87916c176de062d5da697a93bbb7a1fa9ff86",
     "packages/contracts/schemas/v1/Hash.schema.json": "0b70fb377a1f50eac919bef682a0f6f362d0c16ef739d93a8eb2e53b12f003ba",
-    "packages/contracts/schemas/v1/HostCommand.schema.json": "649cc33dc8b25a2c6c3b469ff2eed3bd91c2b0bdda9e4384300a229c3b5029f6",
+    "packages/contracts/schemas/v1/HostCommand.schema.json": "07199e8acecd3ef8da568356509addfcdb0731b7c687dff68fffd0c48fe9e6f6",
+    "packages/contracts/schemas/v1/HypothesisRegistration.schema.json": "4a087b058a693870c3dd98fe37ac78e8da3d3ca2da4b3c9e984965f8051b8d07",
     "packages/contracts/schemas/v1/Identifier.schema.json": "51842406719e78fa2ed563d8553f209aa89373ceb273c7cd35d2984cbd98b81d",
     "packages/contracts/schemas/v1/ImportProjectRequest.schema.json": "25c5fb81531defca41fcc290749748c9e7b14fa8298d97e6be30d50cd61ad3f4",
+    "packages/contracts/schemas/v1/ImportScientificRecordRequest.schema.json": "f89d2ae67af159b0382bdc78764ed90f14ef546d00ce9a5754e0e1161cdb8c48",
     "packages/contracts/schemas/v1/InlineTable.schema.json": "1399b0d7dc2bd6216bd45ed499c699a7baaf7c53a628f9b8348b5750aa36e917",
     "packages/contracts/schemas/v1/InputSnapshot.schema.json": "7e2090c296fca941e99a3fb8a250bb76c25f0fa89a5aa005bb394ef8a380de88",
     "packages/contracts/schemas/v1/InputsCostScenarioArguments.schema.json": "037f781f0cd0c9df825cd42fa9af03fc72d2e2b41562e56b7252b8e5eb2ea378",
@@ -55,6 +60,7 @@
     "packages/contracts/schemas/v1/KnownQuantity.schema.json": "dc393f8df387367856052ac27a302bc7fd2c80daf11f2505183a171c4e46b2a4",
     "packages/contracts/schemas/v1/Lattice.schema.json": "5ebfe51370763d8e87d8461c56639a8a20afd95b833a7463521e2810b177c1ce",
     "packages/contracts/schemas/v1/ListArtifactsRequest.schema.json": "2759f6ece52cdfedb24f24cb7ddd2b605eb3914908afce784ff0cc93f13b99e0",
+    "packages/contracts/schemas/v1/ListImportedEvidenceRequest.schema.json": "fc844f0f4ed03576e799cc91ca691c89277e4666ad06185c2b8baa8480b6140c",
     "packages/contracts/schemas/v1/LogArguments.schema.json": "19830787e77156b8cb4a94d15a6cf04d47418059f603d536473873016f406546",
     "packages/contracts/schemas/v1/MaterialCollectionRef.schema.json": "359a99da2e2f94b745f1483488a77108df60a02c329179099bb9a28b1f324171",
     "packages/contracts/schemas/v1/MaterialFlowCheck.schema.json": "25b0b01875036f2dacb15cfbd210464dcbfe043f0ab1ff21b33d8c69b4b8ba76",
@@ -114,6 +120,7 @@
     "packages/contracts/schemas/v1/RecipeRow.schema.json": "831c5d1abbe4f141ade34afef5d020d3f024d820795f1f5424ba74b2b15385ac",
     "packages/contracts/schemas/v1/RecipeSearchResult.schema.json": "76aee2950767dcf77f14eeb8cbffb5f2209d161d031b24a2702652c40e36f5b2",
     "packages/contracts/schemas/v1/RecipesFindArguments.schema.json": "55069c37ec5e83a6f50202043965777f03810283bc06186f9be546a464e2a928",
+    "packages/contracts/schemas/v1/RegisterHypothesisRequest.schema.json": "8bfcc82e079cd2217b106cfda0b9172c81d2e36475a78070685d24aa911abccb",
     "packages/contracts/schemas/v1/ResultPage.schema.json": "1b48d827f7377f934a12b1de4553a5d29e648fc6ccf44d09556c56b5a2e56a81",
     "packages/contracts/schemas/v1/ResultSelectionResult.schema.json": "399b143054f55053481c7920271e5598f70ce8b2071cad4438aabe6e99ed79d4",
     "packages/contracts/schemas/v1/ResultsOpenArtifactArguments.schema.json": "6a3e00db5005c8065786835a7e60e92958248c2c87b4cf31b4b6f1855dc5cc67",
@@ -161,14 +168,14 @@
     "packages/contracts/schemas/v1/ViewRoutesArguments.schema.json": "e3bec544497e52ee78c72c33516dbe10488dc2f3cf71edd472e3ead780c13415",
     "packages/contracts/schemas/v1/ViewScatterArguments.schema.json": "f4168de765b12e3d7c9463ba6d48184dbed378dec50779f0ca122c90c290d138",
     "packages/contracts/schemas/v1/ViewTableArguments.schema.json": "c2c66d309adb3a5405bf7307a6b7a803f97134d291b88dcc3829012a03727bc3",
-    "packages/contracts/registry.json": "9000c519ccf2c86f49b0e5761465e355b3677a999eef2447808221c364b6cc61",
+    "packages/contracts/registry.json": "a220b1c8dbedf186a3a79b923a5ae672221b3aa9788eee27c431973f293b2a9f",
     "packages/contracts/errors.json": "e609958d4db07144f8757b5238bede6ea4e9be6851f3d21dba5f4202c510a7c7",
     "packages/contracts/units.json": "b59c039e79b6f23a686f7b08020f3257630f0146d208ee21a44ee39ffe4b7047",
     "package-lock.json": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779",
     "scripts/generate-contracts.mjs": "3e296d69e6d84e31fc0868035233e6d6fc94b11edad80c67d0090fd4e964a8c7"
   },
-  "schemaCount": 153,
-  "methodCount": 63,
+  "schemaCount": 160,
+  "methodCount": 68,
   "validatorExports": {
     "validateArtifactPage": "urn:crystal:v1:ArtifactPage",
     "validateArtifactSummary": "urn:crystal:v1:ArtifactSummary",
@@ -184,6 +191,7 @@
     "validateChemistryBalanceArguments": "urn:crystal:v1:ChemistryBalanceArguments",
     "validateChemistryValidateReactionArguments": "urn:crystal:v1:ChemistryValidateReactionArguments",
     "validateCollectionRef": "urn:crystal:v1:CollectionRef",
+    "validateCompareExperimentRequest": "urn:crystal:v1:CompareExperimentRequest",
     "validateComposition": "urn:crystal:v1:Composition",
     "validateCostCollectionRef": "urn:crystal:v1:CostCollectionRef",
     "validateCostEvaluateArguments": "urn:crystal:v1:CostEvaluateArguments",
@@ -191,6 +199,7 @@
     "validateCostRow": "urn:crystal:v1:CostRow",
     "validateCostSensitivityArguments": "urn:crystal:v1:CostSensitivityArguments",
     "validateCoverage": "urn:crystal:v1:Coverage",
+    "validateCsvColumn": "urn:crystal:v1:CsvColumn",
     "validateDecimalString": "urn:crystal:v1:DecimalString",
     "validateDiagnostic": "urn:crystal:v1:Diagnostic",
     "validateEconomicVariant": "urn:crystal:v1:EconomicVariant",
@@ -198,6 +207,7 @@
     "validateEvaluationCollectionRef": "urn:crystal:v1:EvaluationCollectionRef",
     "validateEvaluationRow": "urn:crystal:v1:EvaluationRow",
     "validateExportProjectRequest": "urn:crystal:v1:ExportProjectRequest",
+    "validateExportResultRequest": "urn:crystal:v1:ExportResultRequest",
     "validateFinancialDecimalString": "urn:crystal:v1:FinancialDecimalString",
     "validateGenericCollectionRef": "urn:crystal:v1:GenericCollectionRef",
     "validateGetApiReferenceRequest": "urn:crystal:v1:GetApiReferenceRequest",
@@ -207,8 +217,10 @@
     "validateGetSourceRequest": "urn:crystal:v1:GetSourceRequest",
     "validateHash": "urn:crystal:v1:Hash",
     "validateHostCommand": "urn:crystal:v1:HostCommand",
+    "validateHypothesisRegistration": "urn:crystal:v1:HypothesisRegistration",
     "validateIdentifier": "urn:crystal:v1:Identifier",
     "validateImportProjectRequest": "urn:crystal:v1:ImportProjectRequest",
+    "validateImportScientificRecordRequest": "urn:crystal:v1:ImportScientificRecordRequest",
     "validateInlineTable": "urn:crystal:v1:InlineTable",
     "validateInputSnapshot": "urn:crystal:v1:InputSnapshot",
     "validateInputsCostScenarioArguments": "urn:crystal:v1:InputsCostScenarioArguments",
@@ -217,6 +229,7 @@
     "validateKnownQuantity": "urn:crystal:v1:KnownQuantity",
     "validateLattice": "urn:crystal:v1:Lattice",
     "validateListArtifactsRequest": "urn:crystal:v1:ListArtifactsRequest",
+    "validateListImportedEvidenceRequest": "urn:crystal:v1:ListImportedEvidenceRequest",
     "validateLogArguments": "urn:crystal:v1:LogArguments",
     "validateMaterialCollectionRef": "urn:crystal:v1:MaterialCollectionRef",
     "validateMaterialFlowCheck": "urn:crystal:v1:MaterialFlowCheck",
@@ -276,6 +289,7 @@
     "validateRecipeRow": "urn:crystal:v1:RecipeRow",
     "validateRecipeSearchResult": "urn:crystal:v1:RecipeSearchResult",
     "validateRecipesFindArguments": "urn:crystal:v1:RecipesFindArguments",
+    "validateRegisterHypothesisRequest": "urn:crystal:v1:RegisterHypothesisRequest",
     "validateResultPage": "urn:crystal:v1:ResultPage",
     "validateResultSelectionResult": "urn:crystal:v1:ResultSelectionResult",
     "validateResultsOpenArtifactArguments": "urn:crystal:v1:ResultsOpenArtifactArguments",
@@ -499,6 +513,18 @@
         "units": {}
       },
       {
+        "name": "compareExperiment",
+        "surface": "host",
+        "parameterStyle": "object",
+        "execution": "async",
+        "contractStatus": "defined",
+        "requestSchema": "urn:crystal:v1:CompareExperimentRequest",
+        "responseSchema": "urn:crystal:v1:JsonRecord",
+        "requestHash": "9e5531ccdc2a38802e4bb7b0c413d2d7c65e6483e5c9acdbbf777df48c6f4149",
+        "responseHash": "7d445ac8ec13f2a36b5acaf86f7cf61de36d72e5d506c0e08b4b716053cc339d",
+        "units": {}
+      },
+      {
         "name": "cost.evaluate",
         "surface": "sdk",
         "parameterStyle": "tuple",
@@ -564,6 +590,18 @@
         "responseSchema": "urn:crystal:v1:UnavailableResult",
         "requestHash": "e4e2a7be51a97a65b461df7ba874b2e98862dab6216a5ad955a9297af7a25a4e",
         "responseHash": "336e0ce66a8e61270007368835284e028f2ffae78c05001429fddae9c97d4ad3",
+        "units": {}
+      },
+      {
+        "name": "exportResult",
+        "surface": "host",
+        "parameterStyle": "object",
+        "execution": "async",
+        "contractStatus": "defined",
+        "requestSchema": "urn:crystal:v1:ExportResultRequest",
+        "responseSchema": "urn:crystal:v1:ArtifactSummary",
+        "requestHash": "517496ecbc0a815b05fafc290bbddca685890df8c182dd38af9f70a64d0e0402",
+        "responseHash": "d9d999d74dbcd818d414d3dd1dd9ad16d7a9fb89af19404d1661ce48d97a712f",
         "units": {}
       },
       {
@@ -675,6 +713,18 @@
         "units": {}
       },
       {
+        "name": "importScientificRecord",
+        "surface": "host",
+        "parameterStyle": "object",
+        "execution": "async",
+        "contractStatus": "defined",
+        "requestSchema": "urn:crystal:v1:ImportScientificRecordRequest",
+        "responseSchema": "urn:crystal:v1:JsonRecord",
+        "requestHash": "a7a22751751fe31bb9395cc0f3ab22c5d0bcabdd44a1553af0f7f692ccdd8f7e",
+        "responseHash": "7d445ac8ec13f2a36b5acaf86f7cf61de36d72e5d506c0e08b4b716053cc339d",
+        "units": {}
+      },
+      {
         "name": "inputs.costScenario",
         "surface": "sdk",
         "parameterStyle": "tuple",
@@ -695,6 +745,18 @@
         "requestSchema": "urn:crystal:v1:ListArtifactsRequest",
         "responseSchema": "urn:crystal:v1:JsonRecord",
         "requestHash": "e2122f9417376aabf396de69aa22b83b35e1750d98ecd21f7d3bffaff8fb0d96",
+        "responseHash": "7d445ac8ec13f2a36b5acaf86f7cf61de36d72e5d506c0e08b4b716053cc339d",
+        "units": {}
+      },
+      {
+        "name": "listImportedEvidence",
+        "surface": "host",
+        "parameterStyle": "object",
+        "execution": "async",
+        "contractStatus": "defined",
+        "requestSchema": "urn:crystal:v1:ListImportedEvidenceRequest",
+        "responseSchema": "urn:crystal:v1:JsonRecord",
+        "requestHash": "71c95f5ea680ee3c6fa44be1fc4fe82eed1e0e5a85ee47d30d13b94314a039da",
         "responseHash": "7d445ac8ec13f2a36b5acaf86f7cf61de36d72e5d506c0e08b4b716053cc339d",
         "units": {}
       },
@@ -948,6 +1010,18 @@
         "units": {}
       },
       {
+        "name": "registerHypothesis",
+        "surface": "host",
+        "parameterStyle": "object",
+        "execution": "async",
+        "contractStatus": "defined",
+        "requestSchema": "urn:crystal:v1:RegisterHypothesisRequest",
+        "responseSchema": "urn:crystal:v1:JsonRecord",
+        "requestHash": "6414cb92163d49290097017f694d1197325ac3ed8ca630085985e72045b79c74",
+        "responseHash": "7d445ac8ec13f2a36b5acaf86f7cf61de36d72e5d506c0e08b4b716053cc339d",
+        "units": {}
+      },
+      {
         "name": "results.openArtifact",
         "surface": "sdk",
         "parameterStyle": "tuple",
@@ -1189,9 +1263,9 @@
     ]
   },
   "outputHashes": {
-    "packages/contracts/generated/dtos.d.ts": "687d04bc3d26b4a3f1eee14fb3608e479bb70972786103dbcdb3748a9caa6c23",
-    "packages/contracts/generated/validators.mjs": "e780b066a82cd8519a73399fa4f53fd13c4684389a825cbef0f49b1f109e6421",
-    "packages/contracts/generated/validators.d.mts": "76643e49c12f2f07e09359a0fdd768421c84add27cb45382c07d3bc07ca28792",
-    "packages/sdk/generated/crystal.d.ts": "47df670d0743b1be2029e2c79bc29ba23a1e1af839d3100ecdb5927cd35591ef"
+    "packages/contracts/generated/dtos.d.ts": "7c31e709029ed5e0c49f014cbea91434ef4e85859f58bdc7ea1c3b4e648e2e4b",
+    "packages/contracts/generated/validators.mjs": "548ae22b6001eea9a8dee3dbb683012f89d4d4656b56c712cad700fc8b1a1d3c",
+    "packages/contracts/generated/validators.d.mts": "35d4dad36840763bde469a266c26b90829c3151c2290149fc73f0c2b236dabaf",
+    "packages/sdk/generated/crystal.d.ts": "e9473dbc442994bb19fc989c701d6fea0fca7dc997736b12aaeecab1c9851bbc"
   }
 }

@@ -25,6 +25,7 @@ try {
   const { normalizeCostScenario } = await import('../packages/economics/src/scenario.ts');
   const { FinancialArithmetic } = await import('../packages/economics/src/decimal.ts');
   const { default: Decimal } = await import('decimal.js');
+  const { hostMethods } = await import('../apps/headless/src/automation-profile.mjs');
   const identity = { releaseId: 'hosted-docs:' + process.env.GITHUB_SHA, sourceCommit: process.env.GITHUB_SHA,
     sdkVersion: 'protocol1:sha256:' + sha(sdkDeclarations), runtimeVersion: 'hosted-documentation-fixture' };
   for (const profile of ['r0', 'r1']) {
@@ -47,12 +48,15 @@ try {
     const diagnostics = compilation.diagnostics.map(item => ({ code: item.code, category: item.category, line: item.start?.line, column: item.start?.column }));
     assert.equal(compilation.accepted, true); assert.deepEqual(diagnostics, []); assert.ok(compilation.emitted);
     const inputs = read(example.inputs);
+    assert.equal(manifest.headless.url, 'headless/index.html');
+    assert.equal(manifest.headless.status, profile === 'r1' ? 'available' : 'unavailable');
+    assert.equal(manifest.headless.requiresNativeR1, true);
     if (profile === 'r0') { assert.deepEqual(inputs, {}); assert.equal(manifest.automation.status, 'unavailable'); }
     else {
       assert.equal(source, readFileSync('tests/contracts/r1-reference.ts', 'utf8'));
       assert.deepEqual(Object.keys(inputs), ['costScenarios']);
       normalizeCostScenario(inputs.costScenarios.baseline, validators, new FinancialArithmetic(Decimal));
-      assert.equal(manifest.automation.methods.length, 15);
+      assert.deepEqual([...manifest.automation.methods].sort(), [...hostMethods].sort());
       assert.equal(api.methods.filter(method => method.surface === 'sdk' && method.availability === 'implemented').length, 28);
       assert.ok(api.methods.filter(method => method.contractStatus === 'pending').every(method => method.availability === 'unavailable'));
     }
