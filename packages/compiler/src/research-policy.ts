@@ -53,13 +53,13 @@ const sourceLimit = 262144;
 const diagnosticLimit = 200;
 
 /** No DOM, Node types, external resolution, automatic type packages or output execution. */
-export const researchCompilerSettings: Readonly<TypeScript.CompilerOptions> = Object.freeze({
+export const researchCompilerSettings = Object.freeze({
   target: 9, module: 99, moduleResolution: 1, newLine: 1,
   strict: true, sourceMap: true, inlineSources: true, noEmitOnError: true,
   lib: ['lib.es2022.d.ts'], types: [], typeRoots: [], skipLibCheck: false,
   allowJs: false, resolveJsonModule: false, verbatimModuleSyntax: true,
   experimentalDecorators: false, emitDecoratorMetadata: false, forceConsistentCasingInFileNames: true,
-});
+}) satisfies Readonly<TypeScript.CompilerOptions>;
 
 export function researchCompilerOptions(ts: ResearchTypeScript): TypeScript.CompilerOptions {
   if (ts.ScriptTarget.ES2022 !== 9 || ts.ModuleKind.ESNext !== 99 || ts.ModuleResolutionKind.Classic !== 1 || ts.NewLineKind.LineFeed !== 1)
