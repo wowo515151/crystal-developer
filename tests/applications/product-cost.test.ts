@@ -32,7 +32,7 @@ export async function runProductCostChecks(input: { Decimal: DecimalConstructor;
 
   await check('product-cost-integrates-with-issued-native-finance-evaluation', () => {
     const result = derive(request);
-    equal(evaluation.costPerKgAccepted.status, 'known');
+    if (evaluation.costPerKgAccepted.status !== 'known') throw new Error('Synthetic finance fixture must produce known cost per kilogram');
     equal(result.status, 'known');
     equal(result.value, evaluation.costPerKgAccepted.value);
     equal(result.unit, 'CAD/kg');
