@@ -127,13 +127,21 @@ try {
         assert.equal(result.injected, true); if (mode === 'quota-injected') assert.ok(result.cache.deniedWrites > 0);
         observation.phases.push(summarize(result)); save();
       }
-      assert.ok(observation.dataResponses.filter(response => response.positive).every(response => response.status === 200));
+      const verifiedRequests = [...cold.requests, ...cleared.requests];
+      assert.ok(verifiedRequests.every(request => request.status === 200 && request.bytes > 0 && /^[a-f0-9]{64}$/.test(request.hash)));
+      const verifiedURLs = new Set(verifiedRequests.map(request => request.url));
+      if (observation.deployedIndex) verifiedURLs.add(observation.deployedIndex.url);
+      const positiveResponses = observation.dataResponses.filter(response => response.positive);
+      assert.ok(positiveResponses.every(response => verifiedURLs.has(response.url) && (response.status === 200 || response.status === 304)), 'positive network responses must bind verified complete native fetches');
+      observation.revalidations = positiveResponses.filter(response => response.status === 304).map(response => ({ url: response.url, status: response.status,
+        verification: 'Browser network revalidation; native fetch returned complete status-200 bytes and PackLoader verified the pinned SHA256.' }));
       observation.state = 'succeeded'; await context.close();
     } finally { await browser.close(); }
   }
   assert.deepEqual(staticInventory(dist), report.assets, 'browser checks changed tested static files');
   report.sourceHashes = Object.fromEntries(['data-packs-fixture/catalogue.ts', 'data-packs-fixture/main.ts', 'data-packs-fixture/pages-entry.ts', 'data-packs-fixture/vite.config.mjs',
-    'data-packs-fixture/pages.config.mjs', 'scripts/check-catalogue-browser.mjs', 'packages/data/src/catalogue.ts', 'packages/data/published-packs.json'].map(file => [file, sha(readFileSync(file))]));
+    'data-packs-fixture/pages.config.mjs', 'scripts/check-catalogue-browser.mjs', 'packages/data/src/catalogue.ts', 'packages/data/src/pack.ts', 'packages/data/src/cache.ts',
+    'packages/data/src/query.ts', 'packages/projects/src/store.ts', 'packages/projects/src/dexie.ts', 'packages/contracts/generated/manifest.json', 'packages/data/published-packs.json'].map(file => [file, sha(readFileSync(file))]));
   report.state = 'succeeded';
 } catch (error) { report.state = 'failed'; report.error = { stage, code: error?.code ?? 'CATALOGUE_BROWSER_REJECTED', message: String(error?.message ?? '').slice(0, 2048) }; process.exitCode = 1; }
 finally { if (server?.listening) await new Promise(resolve => server.close(resolve)); report.finishedAt = new Date().toISOString(); save(); }
