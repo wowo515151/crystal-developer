@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "ownerReview": "verified-inert-json-component",
+  "scope": "Nine first-party adversarial cases and strict TypeScript passed on the approved host. Declared15pins include one generatedDTO bound to the tracked manifest. JSON sealing/validation only, not native export/import/replay, ZIP, public activation, legal permission or scientific/model acceptance.",
+  "collector": {
+    "runId": 46756230923,
+    "sourceCommit": "de1fd8fc063ed62f5e896b817d17fa1fd4876c92",
+    "workflow": "research-package.yml",
+    "conclusion": "success",
+    "artifactId": 15543888674,
+    "archiveSHA256": "96037079e83fdd169ffc12fd4b367c39fa712553a280af88881b17a15a73a443",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": [],
+        "checks": null
+      }
+    },
+    "declaredHashVerification": {
+      "reports": {
+        "report.json": {
+          "sourceCommit": "de1fd8fc063ed62f5e896b817d17fa1fd4876c92",
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "verified-declared-hashes"
+          },
+          "declaredEntries": 15,
+          "uniquePaths": 15,
+          "trackedPaths": 14,
+          "generatedBindings": [
+            {
+              "path": "packages/contracts/generated/dtos.d.ts",
+              "sha256": "7c31e709029ed5e0c49f014cbea91434ef4e85859f58bdc7ea1c3b4e648e2e4b",
+              "manifest": "packages/contracts/generated/manifest.json",
+              "manifestSHA256": "9e26b6578d2473cb41db61338cc135844e66b586d43cdaa58a7d303bebd9f6b1",
+              "sourceCommit": "de1fd8fc063ed62f5e896b817d17fa1fd4876c92"
+            }
+          ],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        }
+      },
+      "batch": {
+        "sourceCommit": "de1fd8fc063ed62f5e896b817d17fa1fd4876c92",
+        "uniqueGitPathLookups": 15,
+        "cachedGitPathLookups": 1
+      }
+    }
+  },
+  "observations": {
+    "schema": 1,
+    "task": "research-package-json-integrity",
+    "state": "succeeded",
+    "sourceRepository": "wowo515151/crystal-developer",
+    "sourceCommit": "de1fd8fc063ed62f5e896b817d17fa1fd4876c92",
+    "sourceRef": "refs/heads/main",
+    "workflowRunId": "46756230923",
+    "workflowRunAttempt": "1",
+    "limitations": [
+      "Synthetic package fixtures only; no external source, data, model, or license acquisition.",
+      "The package remains inert staged JSON. No restore, replay, source execution, ZIP, UI, scientific admission, or legal permission decision.",
+      "Hosted artifact contains hashes, counts, type codes and outcomes only; package and fixture bodies remain in the process."
+    ],
+    "typeDiagnosticCount": 0,
+    "typeDiagnostics": [],
+    "fixtureTests": {
+      "exitCode": 0,
+      "passed": 9,
+      "failed": 0
+    },
+    "sourceHashes": {
+      "packages/projects/src/research-package.ts": "3b79799c81cae4ee71b97e3ff60fe127f3f1b7c6b2cc3d12210ae03ae1237580",
+      "tests/projects/research-package.test.mjs": "13689097b900cb849a1ea6df42d7222d52ff2185e4535562bacd5fb49f2a896d",
+      "scripts/check-research-package.mjs": "63881cdc631f7896b48fc57cc8d0914c9a46a5e098fc4cdbedf91aa61249e439",
+      "docs/research-package.md": "d8fc36003e094d0bfc87886e9c19bd6a9651f98e482e90adf1e5e794cbdeeede",
+      ".github/workflows/research-package.yml": "1dafdf9ef7b95739d90d926f260d209ab0bf40df5430adf4e4b7b744d5b7a7b9"
+    },
+    "dependencyHashes": {
+      "package-lock.json": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779",
+      "packages/imports/src/json.ts": "3b88f9b540f4b054fa28e20d6e430178feed43437f0e9bb998821be9d866c05e",
+      "packages/contracts/src/json.ts": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590",
+      "packages/contracts/generated/manifest.json": "9e26b6578d2473cb41db61338cc135844e66b586d43cdaa58a7d303bebd9f6b1",
+      "packages/contracts/generated/dtos.d.ts": "7c31e709029ed5e0c49f014cbea91434ef4e85859f58bdc7ea1c3b4e648e2e4b",
+      "scripts/acquisition.mjs": "0a08b2f9de31a78daa2087eecde14cfca0d20a57d24abd03b61c04f9488f4ed1",
+      "scripts/bootstrap-policy.mjs": "3947f9305a6043efc48e57825fed7e66a0101bf09992a4ebd324df23399d6dff",
+      "scripts/workflow-readiness.mjs": "a0e025719db461162ffb498bd13d31c5fa47a78201a0e702af1b3ad0a4874743",
+      "scripts/generate-contracts.mjs": "3e296d69e6d84e31fc0868035233e6d6fc94b11edad80c67d0090fd4e964a8c7",
+      "scripts/check-contracts.mjs": "97a7e64d091bcfd72661c9351f3a5b220585b7780bf1d0473a13ae11c569b7c9"
+    }
+  },
+  "priorFailureRun": 46754718764,
+  "separateOwnerRegression": "The reproduced requestedState:[complete] array is now rejected as VALIDATION_FAILED; no string coercion admission."
+}
