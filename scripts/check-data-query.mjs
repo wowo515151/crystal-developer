@@ -21,6 +21,7 @@ try {
   const contracts = { ...validators, elements: JSON.parse(readFileSync('packages/contracts/schemas/v1/Element.schema.json', 'utf8')).enum };
   await runDataQueryCases(contracts, () => new RationalArithmetic(Fraction), row => { report.checks.push(row); save(); });
   report.caseCount = report.checks.length; report.state = 'succeeded';
-  report.sourceHashes = Object.fromEntries([...roots, 'tests/data-query/cases.mjs', 'scripts/check-data-query.mjs', 'packages/core/src/derive.ts', 'packages/data/src/pack.ts'].map(file => [file, createHash('sha256').update(readFileSync(file)).digest('hex')]));
+  report.sourceHashes = Object.fromEntries([...roots, 'tests/data-query/cases.mjs', 'scripts/check-data-query.mjs', 'packages/core/src/derive.ts', 'packages/data/src/pack.ts',
+    'packages/economics/src/scenario.ts', 'recipe-pipeline/semantic-review.ts'].map(file => [file, createHash('sha256').update(readFileSync(file)).digest('hex')]));
 } catch (error) { report.state = 'failed'; report.failure = { code: error?.code ?? 'DATA_QUERY_REJECTED', message: String(error?.message ?? '').slice(0, 4096), stack: String(error?.stack ?? '').slice(0, 8192) }; process.exitCode = 1; }
 report.finishedAt = new Date().toISOString(); save();

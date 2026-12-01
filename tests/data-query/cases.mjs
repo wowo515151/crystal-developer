@@ -136,5 +136,22 @@ export async function runDataQueryCases(validators, createArithmetic, observe) {
     await assert.rejects(() => searchMaterials({}, request(), f.queryServices));
     assert.throws(() => selectPropertyObservations([], { id: 'zt', minimum: NaN }, 'tutorial-records', validators));
   });
+  await check('recipe-and-index-native-inputs-discard-oracle-fields', async () => {
+    const planner = await import('../planner/fixtures.ts');
+    const catalogueInput = planner.alternatives(), context = planner.context(catalogueInput);
+    const f = make(records => {
+      records.compositions.push(...catalogueInput.species.map(species => species.composition));
+      records.phases.push(...catalogueInput.species.map(species => ({ id: species.phaseId, kind: 'phase', compositionId: species.composition.id,
+        formulaLabel: species.composition.formulaLabel, label: 'Synthetic standalone planner fixture phase', structureIds: [], provenance: species.composition.provenance })));
+      records.recipes = [{ id: 'fixture:planning', kind: 'synthetic-planning-fixture', content: 'synthetic', catalogue: catalogueInput, request: planner.request(),
+        context: { ...context, reactionRecords: [...context.reactionRecords.entries()] }, expected: { mustNeverReachSolver: 'SECRET_ORACLE' }, observedProducerSets: [['SECRET_ORACLE']], limitations: ['Synthetic fixture'] }];
+      records.index = [{ id: 'fixture:index', kind: 'synthetic-coverage', content: 'synthetic', schema: 1, cases: [{ expected: 'SECRET_ORACLE' }], limitations: ['Synthetic fixture'] }];
+    });
+    const catalogue = await f.registry.open('tutorial-solid-state@1'), data = catalogueSnapshot(catalogue);
+    assert.equal(data.tables.recipes.size, 1); assert.equal(data.tables.index.size, 1);
+    assert.equal(JSON.stringify([...data.tables.recipes.values()]).includes('SECRET_ORACLE'), false);
+    assert.equal(JSON.stringify(catalogue.indexes()).includes('SECRET_ORACLE'), false);
+    assert.deepEqual(catalogue.studies(), []); assert.deepEqual(catalogue.sourceRecipes(), []);
+  });
   return checks;
 }

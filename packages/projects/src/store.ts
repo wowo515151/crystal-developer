@@ -24,7 +24,8 @@ export interface ProjectContracts { [name: string]: ((value: unknown) => boolean
 export interface ProjectServices { hash(text: string): Promise<string>; timestamp(): string; contracts: ProjectContracts }
 export interface ProjectState { project: ProjectEnvelope; durability: 'memory' | 'indexeddb'; unsaved: boolean; warning?: string }
 export class ProjectError extends Error {
-  constructor(readonly code: 'VALIDATION_FAILED' | 'REVISION_CONFLICT' | 'RESOURCE_LIMIT' | 'NOT_FOUND' | 'DATA_CORRUPT', message: string) { super(message); this.name = 'ProjectError'; }
+  readonly code: 'VALIDATION_FAILED' | 'REVISION_CONFLICT' | 'RESOURCE_LIMIT' | 'NOT_FOUND' | 'DATA_CORRUPT';
+  constructor(code: ProjectError['code'], message: string) { super(message); this.code = code; this.name = 'ProjectError'; }
 }
 const limit = 8 * 1024 * 1024, digest = /^[a-f0-9]{64}$/, identifier = /^[A-Za-z0-9][A-Za-z0-9:_.@/-]{0,199}$/;
 function fail(code: ProjectError['code'], message: string): never { throw new ProjectError(code, message); }
@@ -93,7 +94,8 @@ export class MemoryProjectBackend implements ProjectBackend {
 /** Native project controller. User projects are never repaired by deleting databases. */
 export class ProjectStore {
   #fallback = new Map<string, ProjectEnvelope>(); #queue: Promise<unknown> = Promise.resolve();
-  constructor(readonly backend: ProjectBackend, readonly services: ProjectServices) {}
+  readonly backend: ProjectBackend; readonly services: ProjectServices;
+  constructor(backend: ProjectBackend, services: ProjectServices) { this.backend = backend; this.services = services; }
   #serial<T>(work: () => Promise<T>): Promise<T> { const pending = this.#queue.then(work); this.#queue = pending.then(() => undefined, () => undefined); return pending; }
   async open(id: string): Promise<ProjectState> {
     if (!identifier.test(id)) fail('VALIDATION_FAILED', 'Invalid project ID');
