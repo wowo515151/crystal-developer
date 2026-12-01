@@ -175,12 +175,17 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
       - name: Inspect actual Pages identity, bytes, MIME, help and runtime
         run: node scripts/check-deployed.mjs
+      - name: Inspect the actual public R1 example and minimal headless entry
+        if: inputs.profile == 'r1'
+        run: node scripts/check-r1-deployed.mjs
       - name: Retain actual-origin observations as JSON only
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: r0-deployed-evidence
-          path: deployed-evidence/report.json
+          path: |
+            deployed-evidence/report.json
+            r1-deployed-evidence/report.json
           if-no-files-found: error
           retention-days: 30
 

@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "kind": "structure",
+  "id": "tutorial:two-site-cell:v1",
+  "version": "deployed-smoke-1",
+  "record": {
+    "id": "tutorial:two-site-cell:v1",
+    "kind": "structure",
+    "phaseId": "tutorial:synthetic-phase:v1",
+    "lattice": {
+      "vectors": [[4.1, 0, 0], [0, 4.1, 0], [0, 0, 4.1]],
+      "unit": "angstrom",
+      "convention": "row_vectors"
+    },
+    "sites": [
+      { "id": "site:1", "fractional": [0, 0, 0], "species": [{ "element": "Cs", "occupancy": 1 }] },
+      { "id": "site:2", "fractional": [0.5, 0.5, 0.5], "species": [{ "element": "Cl", "occupancy": 1 }] }
+    ],
+    "periodic": [true, true, true],
+    "symmetry": { "convention": "explicitly-expanded-cell", "expansion": "none" },
+    "provenance": {
+      "origin": "synthetic_fixture",
+      "extraction": "derived",
+      "review": "validated_schema",
+      "phaseMatch": "unresolved",
+      "sources": [],
+      "methodId": "tutorial:two-site-cell",
+      "methodVersion": "1.0.0",
+      "inputIds": [],
+      "limitations": [
+        "Hand-authored integration example, not an experimental material record.",
+        "No stability, property, synthesis or cost evidence is supplied."
+      ]
+    }
+  }
+}

@@ -39,6 +39,7 @@ try {
   const env = { PAGES_URL: pagesURL, EXPECTED_SOURCE_COMMIT: run.head_sha, EXPECTED_WORKFLOW_RUN_ID: id,
     EXPECTED_WORKFLOW_RUN_ATTEMPT: String(run.run_attempt), EXPECTED_PAGES_ARTIFACT_ID: String(pages.id), EXPECTED_RELEASE_ID: metadata.releaseId,
     EXPECTED_RELEASE_SHA256: metadata.releaseSHA256, EXPECTED_INVENTORY_SHA256: metadata.inventorySHA256, EXPECTED_LOCK_SHA256: metadata.lockSHA256,
-    VERIFIED_PUBLICATION_TARGET: 'true', VERIFIED_PUBLICATION_RECEIPT_SHA256: sha(Buffer.from(JSON.stringify(report, null, 2) + '\n')) };
+    VERIFIED_PUBLICATION_TARGET: 'true', VERIFIED_PUBLICATION_R1: metadata.r1Enabled === true ? 'true' : 'false',
+    VERIFIED_PUBLICATION_RECEIPT_SHA256: sha(Buffer.from(JSON.stringify(report, null, 2) + '\n')) };
   assert.ok(process.env.GITHUB_ENV); appendFileSync(process.env.GITHUB_ENV, Object.entries(env).map(([key, value]) => { assert.ok(!/[\r\n]/.test(value)); return key + '=' + value; }).join('\n') + '\n');
 } catch (error) { report.state = 'failed'; report.error = browserErrorMetadata(error); save(); process.exitCode = 1; }

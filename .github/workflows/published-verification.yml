@@ -1,9 +1,9 @@
-name: Verify an existing tested R0 publication
+name: Verify an existing tested R0 or R1 publication
 on:
   workflow_dispatch:
     inputs:
       workflow_run_id:
-        description: Existing R0 release run with successful build and deployment
+        description: Existing release run with successful build and deployment
         required: true
         type: string
 permissions: {}
@@ -45,6 +45,9 @@ jobs:
         run: node scripts/prepare-published-verification.mjs
       - name: Inspect the same published bytes and browser behavior without deploying
         run: node scripts/check-deployed.mjs
+      - name: Inspect the original public R1 example and headless entry when enabled
+        if: env.VERIFIED_PUBLICATION_R1 == 'true'
+        run: node scripts/check-r1-deployed.mjs
       - name: Retain target provenance and actual-origin metadata only
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
@@ -53,5 +56,6 @@ jobs:
           path: |
             published-target-evidence/report.json
             deployed-evidence/report.json
+            r1-deployed-evidence/report.json
           if-no-files-found: error
           retention-days: 30

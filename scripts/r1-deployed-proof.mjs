@@ -1,0 +1,135 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+
+export const pagesURL = 'https://wowo515151.github.io/crystal-developer/';
+export const sha256 = value => createHash('sha256').update(value).digest('hex');
+const hash = /^[a-f0-9]{64}$/;
+const forbiddenPackages = new Set(['react', 'react-dom', 'scheduler', 'monaco-editor', '3dmol', 'cytoscape', 'chart.js', '@tanstack/react-table']);
+
+export function safePath(value) {
+  assert.equal(typeof value, 'string');
+  assert.ok(value.length <= 512 && /^[A-Za-z0-9_./@+-]+$/.test(value));
+  assert.ok(value.split('/').every(part => part && part !== '.' && part !== '..'));
+  return value;
+}
+
+export function publicPath(address) {
+  assert.equal(typeof address, 'string');
+  assert.ok(!/%(?:2e|2f|5c)/i.test(address) && !address.includes('\\'));
+  assert.ok(!/\/\.{1,2}(?:\/|[?#]|$)/.test(address));
+  const url = new URL(address), base = new URL(pagesURL);
+  assert.equal(url.protocol, 'https:'); assert.equal(url.origin, base.origin);
+  assert.ok(url.pathname.startsWith(base.pathname));
+  assert.equal(url.username + url.password, '');
+  // Queries may be browser/Vite cache tags. They cannot select a different payload path.
+  const relative = decodeURIComponent(url.pathname.slice(base.pathname.length));
+  return safePath(relative === '' || relative.endsWith('/') ? relative + 'index.html' : relative);
+}
+
+export function canonical(value) {
+  if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
+  if (value && typeof value === 'object') return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + canonical(value[key])).join(',') + '}';
+  return JSON.stringify(value);
+}
+
+/** Only fresh native evaluation/route/cost identities change between independent runs. */
+export function normalizeScientificRows(rows) {
+  return normalizeScientificPayload(rows, rows).sort((a, b) => a.specimenId.localeCompare(b.specimenId));
+}
+
+export function normalizeScientificPayload(value, rows) {
+  assert.ok(Array.isArray(rows) && rows.length === 2);
+  const ids = new Map(), subjects = new Set();
+  for (const row of rows) {
+    assert.equal(typeof row.specimenId, 'string'); assert.ok(!subjects.has(row.specimenId)); subjects.add(row.specimenId);
+    assert.match(row.id, /^evaluation:/); assert.match(row.routeId, /^route:/); assert.match(row.cost.id, /^cost:/);
+    assert.equal(row.cost.routeId, row.routeId);
+    for (const [id, role] of [[row.id, 'evaluation'], [row.routeId, 'route'], [row.cost.id, 'cost']]) {
+      assert.ok(!ids.has(id)); ids.set(id, 'issued:' + role + ':' + row.specimenId);
+    }
+  }
+  const visit = value => {
+    if (typeof value === 'string') return ids.get(value) ?? value;
+    if (Array.isArray(value)) return value.map(visit);
+    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, visit(item)]));
+    return value;
+  };
+  return visit(value);
+}
+
+export function verifyModuleInventory(metadata, release) {
+  assert.equal(metadata.schema, 2); assert.equal(metadata.kind, 'production-release-module-inventory');
+  assert.equal(metadata.releaseId, release.releaseId); assert.equal(metadata.sourceCommit, release.source.commit);
+  for (const key of ['repository', 'ref', 'commit', 'workflowRunId', 'workflowRunAttempt']) assert.equal(metadata.source[key], release.source[key]);
+  assert.ok(Array.isArray(metadata.chunks) && metadata.chunks.length > 0 && metadata.chunks.length <= 5000);
+  for (const chunk of metadata.chunks) {
+    assert.match(chunk.codeSHA256, hash);
+    assert.ok(Array.isArray(chunk.modules) && chunk.modules.length <= 50000);
+    assert.ok(Array.isArray(chunk.writtenFiles) && chunk.writtenFiles.length > 0);
+    for (const file of chunk.writtenFiles) { safePath(file.path); assert.equal(file.sha256, chunk.codeSHA256); }
+    for (const item of chunk.modules) {
+      assert.match(item.idSHA256, hash);
+      if (item.path !== undefined) {
+        assert.ok(/^[A-Za-z0-9_./@+% -]{1,512}$/.test(item.path));
+        assert.ok(item.path.split('/').every(part => part && part !== '.' && part !== '..'));
+      }
+      if (item.packageName !== undefined) assert.ok(/^(?:@[A-Za-z0-9_.-]+\/)?[A-Za-z0-9_.-]+$/.test(item.packageName));
+    }
+  }
+  return metadata;
+}
+
+/** A filename by itself cannot prove which modules a requested chunk contains. */
+export function loadedModuleProof(metadata, loaded, { minimal = false } = {}) {
+  assert.ok(Array.isArray(loaded) && loaded.length > 0 && loaded.length <= 5000);
+  const packages = new Set(), moduleIDs = new Set();
+  for (const file of loaded) {
+    safePath(file.path); assert.match(file.sha256, hash);
+    const chunks = metadata.chunks.filter(chunk => chunk.codeSHA256 === file.sha256
+      && chunk.writtenFiles.some(written => written.path === file.path && written.sha256 === file.sha256));
+    assert.ok(chunks.length > 0);
+    for (const item of chunks.flatMap(chunk => chunk.modules)) {
+      moduleIDs.add(item.idSHA256);
+      if (item.packageName) packages.add(item.packageName);
+      if (minimal) {
+        assert.ok(!forbiddenPackages.has(item.packageName));
+        assert.ok(!item.path || !/apps\/web\/src\/(?:main|scientific-views|scientific-table|crystal-view|automation-console)\.tsx$/.test(item.path));
+      }
+    }
+  }
+  return { chunks: loaded.length, modules: moduleIDs.size, packages: [...packages].sort() };
+}
+
+export function requireNativeR1(release, inputs, manifest) {
+  assert.equal(inputs.build.builds, 1);
+  assert.equal(inputs.build.nativeProfile.r1Enabled, true);
+  assert.equal(inputs.build.nativeProfile.allowLoopbackTestOrigin, false);
+  assert.equal(release.capabilityScope.nativeBuild.r1Enabled, true);
+  assert.equal(manifest.profile, 'r1'); assert.equal(manifest.headless.status, 'available');
+  assert.equal(manifest.headless.renderStatus, 'not_requested');
+  assert.equal(manifest.identity.releaseId, release.releaseId);
+  assert.equal(manifest.identity.sourceCommit, release.source.commit);
+}
+
+/** Never project exception messages, assertion operands, stack/frame, source or bodies. */
+export function safeFailure(error, phase) {
+  const code = error && typeof error === 'object' && typeof error.code === 'string'
+    && /^[A-Z][A-Z0-9_]{0,63}$/.test(error.code) ? error.code : 'UNCLASSIFIED';
+  return { phase: typeof phase === 'string' && /^[a-z0-9-]{1,80}$/.test(phase) ? phase : 'unknown', code };
+}
+
+export function verifyPublicationReceipt(bytes, env, current) {
+  assert.ok(bytes.length > 0 && bytes.length <= 4 * 1024 * 1024);
+  assert.equal(sha256(bytes), env.VERIFIED_PUBLICATION_RECEIPT_SHA256);
+  const receipt = JSON.parse(bytes);
+  assert.equal(receipt.state, 'succeeded');
+  for (const key of ['sourceRepository', 'sourceCommit', 'sourceRef', 'workflowRunId', 'workflowRunAttempt']) assert.equal(receipt[key], current[key]);
+  for (const [key, name] of [['sourceCommit', 'EXPECTED_SOURCE_COMMIT'], ['runId', 'EXPECTED_WORKFLOW_RUN_ID'],
+    ['attempt', 'EXPECTED_WORKFLOW_RUN_ATTEMPT'], ['pagesArtifactId', 'EXPECTED_PAGES_ARTIFACT_ID'],
+    ['releaseId', 'EXPECTED_RELEASE_ID'], ['releaseSHA256', 'EXPECTED_RELEASE_SHA256'],
+    ['inventorySHA256', 'EXPECTED_INVENTORY_SHA256'], ['lockSHA256', 'EXPECTED_LOCK_SHA256']]) assert.equal(receipt.target[key], env[name]);
+  assert.equal(receipt.target.r1Enabled, true);
+  return { runId: receipt.target.runId, attempt: receipt.target.attempt, sourceCommit: receipt.target.sourceCommit,
+    evidenceArtifactId: receipt.target.evidenceArtifactId, evidenceArchiveSHA256: receipt.target.evidenceArchiveSHA256,
+    receiptSHA256: sha256(bytes), r1Enabled: true };
+}

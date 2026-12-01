@@ -95,6 +95,18 @@ test('trusted build is manual default-branch only, bounded, read-only and contai
   assert.match(build, /npm ci --ignore-scripts/);
 });
 
+test('R1 actual-origin verification follows the full R0 gate in publication and read-only retry', () => {
+  for (const [text, condition] of [[job(read('r0-release.yml'), 'verify'), "inputs.profile == 'r1'"],
+    [job(read('published-verification.yml'), 'verify'), "env.VERIFIED_PUBLICATION_R1 == 'true'"]]) {
+    const r0 = text.indexOf('node scripts/check-deployed.mjs');
+    const r1 = text.indexOf('node scripts/check-r1-deployed.mjs');
+    assert.ok(r0 >= 0 && r1 > r0);
+    assert.ok(text.slice(text.lastIndexOf('      - name:', r1), r1).includes('if: ' + condition));
+    assert.match(text, /r1-deployed-evidence\/report\.json/);
+    assert.doesNotMatch(text, /(?:pages|id-token|contents): write|environment:|build-release\.mjs|deploy-pages@/);
+  }
+});
+
 test('Pages deploy consumes the current successful trusted run and executes no project code', () => {
   const deploy = job(workflows.release, 'deploy');
   assert.match(deploy, /needs: build/);
