@@ -1,0 +1,302 @@
+{
+  "schema": 1,
+  "observedAt": "2026-12-01T14:58:11.411598+00:00",
+  "state": "verified-scoped-hosted-evidence",
+  "receipt": {
+    "runId": 46668479197,
+    "sourceCommit": "9966596215ffac712d9c87ba751a50d4c49b241f",
+    "workflow": "ceramic-derivations.yml",
+    "conclusion": "success",
+    "artifactId": 15499985528,
+    "archiveSHA256": "ca245b4da21edec37777d68513bd067ff1366f4ae2c1ecdbd0693d741ef50e45",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": [],
+        "checks": [
+          {
+            "name": "analytic elastic hand-isotropic",
+            "state": "passed"
+          },
+          {
+            "name": "analytic elastic decimal-nonterminating",
+            "state": "passed"
+          },
+          {
+            "name": "analytic elastic auxetic-valid",
+            "state": "passed"
+          },
+          {
+            "name": "analytic elastic zero-poisson",
+            "state": "passed"
+          },
+          {
+            "name": "analytic elastic large-scale-overflow-avoidance",
+            "state": "passed"
+          },
+          {
+            "name": "analytic elastic small-derived-values-not-clamped",
+            "state": "passed"
+          },
+          {
+            "name": "analytic density hand-volume-conversion",
+            "state": "passed"
+          },
+          {
+            "name": "analytic density decimal-volume-conversion",
+            "state": "passed"
+          },
+          {
+            "name": "analytic density small-operational-limit",
+            "state": "passed"
+          },
+          {
+            "name": "analytic density large-operational-limit",
+            "state": "passed"
+          },
+          {
+            "name": "static declarations omit temperature and all product science qualifications remain false",
+            "state": "passed"
+          },
+          {
+            "name": "exact temperature compatibility uses no tolerance or invented static zero kelvin",
+            "state": "passed"
+          },
+          {
+            "name": "subject kind identity method version form and averaging differences remain unknown",
+            "state": "passed"
+          },
+          {
+            "name": "incompatible density cannot erase valid elastic results or qualify specific stiffness",
+            "state": "passed"
+          },
+          {
+            "name": "own equilibrium density with explicit inapplicable averaging composes with matched Hill moduli",
+            "state": "passed"
+          },
+          {
+            "name": "density averaging neutrality cannot hide missing averaging or other assessment mismatches",
+            "state": "passed"
+          },
+          {
+            "name": "missing and explicitly unknown terms preserve partial outcomes without zero defaults",
+            "state": "passed"
+          },
+          {
+            "name": "missing partial and unresolved contexts stay unknown",
+            "state": "passed"
+          },
+          {
+            "name": "Voigt Reuss and Hill labels remain distinct isotropic surrogates without conversion",
+            "state": "passed"
+          },
+          {
+            "name": "density requires an explicit equilibrium per atom volume not unrelaxed geometry",
+            "state": "passed"
+          },
+          {
+            "name": "density context mismatch or missing mass remains unknown",
+            "state": "passed"
+          },
+          {
+            "name": "total cell volumes and caller atom counts cannot be promoted to equilibrium volume",
+            "state": "passed"
+          },
+          {
+            "name": "units schema extensions and undeclared thermodynamic aliases reject",
+            "state": "passed"
+          },
+          {
+            "name": "nonpositive nonfinite and operational numeric bounds reject rather than clip",
+            "state": "passed"
+          },
+          {
+            "name": "unknown status requires explicit null and reasons and cannot become a known favorable value",
+            "state": "passed"
+          },
+          {
+            "name": "unrelated input bounds remain exact inputs and do not create experimental uncertainty",
+            "state": "passed"
+          },
+          {
+            "name": "unsafe JSON accessors cycles classes and oversized data reject before executing getters",
+            "state": "passed"
+          },
+          {
+            "name": "exact source provenance input context and output hashes bind actual preimages",
+            "state": "passed"
+          },
+          {
+            "name": "canonical field order is stable without normalizing substantive context differences",
+            "state": "passed"
+          },
+          {
+            "name": "captured inputs survive asynchronous hashing mutation and output snapshots are frozen",
+            "state": "passed"
+          },
+          {
+            "name": "invalid native hash responses and duplicate quantity identities reject",
+            "state": "passed"
+          },
+          {
+            "name": "Poisson endpoint loss of precision fails closed without a physical clamp",
+            "state": "passed"
+          }
+        ]
+      }
+    }
+  },
+  "reportSHA256": "a7de9cc68e5c642e63a03e1b0357763ba832635794de2063f84528e2827a78f1",
+  "interpretation": "Actual native derivation software checks and strict types; synthetic inputs, no real-material benchmark or qualification.",
+  "sourceHashes": {
+    "packages/ceramics/src/elastic.ts": "dbf7f303c10284bca76651a12ad81fcd124f79e19b96866ff928ab9adff7057b",
+    "tests/ceramics/elastic.test.ts": "cfbd566b7fe7bf367d2898d630382c7b126c131c7b923f2b34453e53c336c8bd",
+    "tests/ceramics/reference.json": "3c267e210aba277d21951647f98b254d35b6a68a9911833e65c0565ff857402f",
+    "scripts/check-ceramics.mjs": "31fd6aca58585f43f8d1d3e7afe5d0023ef1d34299e57c775274c7f2cb929e41",
+    "docs/ceramic-derivations.md": "5b3d32e7411312acd315abce0d9e5c5ea08d1d0e504552daa6923eb51ad7d9cc",
+    ".github/workflows/ceramic-derivations.yml": "c03a283b22e017c42050f812dcae958e969e0f372a5c766193d4a53b8ef19d52"
+  },
+  "checks": [
+    {
+      "name": "analytic elastic hand-isotropic",
+      "state": "passed"
+    },
+    {
+      "name": "analytic elastic decimal-nonterminating",
+      "state": "passed"
+    },
+    {
+      "name": "analytic elastic auxetic-valid",
+      "state": "passed"
+    },
+    {
+      "name": "analytic elastic zero-poisson",
+      "state": "passed"
+    },
+    {
+      "name": "analytic elastic large-scale-overflow-avoidance",
+      "state": "passed"
+    },
+    {
+      "name": "analytic elastic small-derived-values-not-clamped",
+      "state": "passed"
+    },
+    {
+      "name": "analytic density hand-volume-conversion",
+      "state": "passed"
+    },
+    {
+      "name": "analytic density decimal-volume-conversion",
+      "state": "passed"
+    },
+    {
+      "name": "analytic density small-operational-limit",
+      "state": "passed"
+    },
+    {
+      "name": "analytic density large-operational-limit",
+      "state": "passed"
+    },
+    {
+      "name": "static declarations omit temperature and all product science qualifications remain false",
+      "state": "passed"
+    },
+    {
+      "name": "exact temperature compatibility uses no tolerance or invented static zero kelvin",
+      "state": "passed"
+    },
+    {
+      "name": "subject kind identity method version form and averaging differences remain unknown",
+      "state": "passed"
+    },
+    {
+      "name": "incompatible density cannot erase valid elastic results or qualify specific stiffness",
+      "state": "passed"
+    },
+    {
+      "name": "own equilibrium density with explicit inapplicable averaging composes with matched Hill moduli",
+      "state": "passed"
+    },
+    {
+      "name": "density averaging neutrality cannot hide missing averaging or other assessment mismatches",
+      "state": "passed"
+    },
+    {
+      "name": "missing and explicitly unknown terms preserve partial outcomes without zero defaults",
+      "state": "passed"
+    },
+    {
+      "name": "missing partial and unresolved contexts stay unknown",
+      "state": "passed"
+    },
+    {
+      "name": "Voigt Reuss and Hill labels remain distinct isotropic surrogates without conversion",
+      "state": "passed"
+    },
+    {
+      "name": "density requires an explicit equilibrium per atom volume not unrelaxed geometry",
+      "state": "passed"
+    },
+    {
+      "name": "density context mismatch or missing mass remains unknown",
+      "state": "passed"
+    },
+    {
+      "name": "total cell volumes and caller atom counts cannot be promoted to equilibrium volume",
+      "state": "passed"
+    },
+    {
+      "name": "units schema extensions and undeclared thermodynamic aliases reject",
+      "state": "passed"
+    },
+    {
+      "name": "nonpositive nonfinite and operational numeric bounds reject rather than clip",
+      "state": "passed"
+    },
+    {
+      "name": "unknown status requires explicit null and reasons and cannot become a known favorable value",
+      "state": "passed"
+    },
+    {
+      "name": "unrelated input bounds remain exact inputs and do not create experimental uncertainty",
+      "state": "passed"
+    },
+    {
+      "name": "unsafe JSON accessors cycles classes and oversized data reject before executing getters",
+      "state": "passed"
+    },
+    {
+      "name": "exact source provenance input context and output hashes bind actual preimages",
+      "state": "passed"
+    },
+    {
+      "name": "canonical field order is stable without normalizing substantive context differences",
+      "state": "passed"
+    },
+    {
+      "name": "captured inputs survive asynchronous hashing mutation and output snapshots are frozen",
+      "state": "passed"
+    },
+    {
+      "name": "invalid native hash responses and duplicate quantity identities reject",
+      "state": "passed"
+    },
+    {
+      "name": "Poisson endpoint loss of precision fails closed without a physical clamp",
+      "state": "passed"
+    }
+  ],
+  "caseCount": 32,
+  "limitations": [
+    "Synthetic analytic software preparation only; no measured material benchmark, fitted model, scientific admission or public SDK activation.",
+    "Closed declared context is not independently verified source truth. Voigt/Reuss/Hill and form labels remain explicit without inferred conversion.",
+    "No unrelaxed volume, porosity correction, strength, product geometry/form or manufacturing cost qualification is supplied.",
+    "Independent hand/Decimal references and scaled native arithmetic are separate; no experimental uncertainty or rigorous floating error certificate is inferred.",
+    "No data, executable model, dependency source or external benchmark acquisition. Only existing reviewed hosted TypeScript executes after host guards.",
+    "Evidence contains bounded fixed check names/codes/positions/counts/hashes; no input bodies, exception text or source dumps."
+  ],
+  "typeDiagnosticCount": 0
+}

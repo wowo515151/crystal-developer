@@ -1,0 +1,670 @@
+{
+  "schema": 1,
+  "observedAt": "2026-12-01T14:58:11.411598+00:00",
+  "state": "verified-scoped-hosted-evidence",
+  "receipt": {
+    "runId": 46668450699,
+    "sourceCommit": "9966596215ffac712d9c87ba751a50d4c49b241f",
+    "workflow": "model-contracts.yml",
+    "conclusion": "success",
+    "artifactId": 15499187185,
+    "archiveSHA256": "0869ac5484e2232459f253b038f1007735c812d75aed3d5c4dbd5e2108fa08a5",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": [],
+        "checks": [
+          {
+            "name": "closed synthetic manifest is immutable and preserves target conditions and unknown uncertainty",
+            "state": "passed"
+          },
+          {
+            "name": "unknown schema cannot become a model contract",
+            "state": "passed"
+          },
+          {
+            "name": "unknown format cannot become a model contract",
+            "state": "passed"
+          },
+          {
+            "name": "unknown extension cannot become a model contract",
+            "state": "passed"
+          },
+          {
+            "name": "zero normalization scale and missing-value imputation are rejected",
+            "state": "passed"
+          },
+          {
+            "name": "feature dimensions ordering duplicates and condition units are bounded",
+            "state": "passed"
+          },
+          {
+            "name": "composition models cannot claim geometry-sensitive feature certainty",
+            "state": "passed"
+          },
+          {
+            "name": "optional composition constraints preserve absent domain semantics and require a closed bounded explicit profile",
+            "state": "passed"
+          },
+          {
+            "name": "invalid composition constraint fields subsets duplicates and cardinalities cannot silently widen the domain",
+            "state": "passed"
+          },
+          {
+            "name": "changed composition constraints change exact content and cannot reuse existing approval or receipt pins",
+            "state": "passed"
+          },
+          {
+            "name": "unsupported geometry status and unresolved fixed context reject",
+            "state": "passed"
+          },
+          {
+            "name": "model output unit and finite physical bounds reject incompatible values",
+            "state": "passed"
+          },
+          {
+            "name": "partition identity reuse rejects",
+            "state": "passed"
+          },
+          {
+            "name": "SLME requires declared thickness spectrum orientation and temperature context",
+            "state": "passed"
+          },
+          {
+            "name": "duplicate escaped JSON keys unsafe prototype and nonfinite data reject",
+            "state": "passed"
+          },
+          {
+            "name": "raw UTF8 and character limits are checked before model parse",
+            "state": "passed"
+          },
+          {
+            "name": "closed static computed target declarations omit temperature without claiming admission or zero kelvin",
+            "state": "passed"
+          },
+          {
+            "name": "static treatment prohibits temperature bounds and features including an invented zero kelvin",
+            "state": "passed"
+          },
+          {
+            "name": "static treatment rejects transport SLME detector and mixed unsupported output groups",
+            "state": "passed"
+          },
+          {
+            "name": "static production target declarations reject experimental synthetic and mixed dataset kinds",
+            "state": "passed"
+          },
+          {
+            "name": "unknown static aliases do not exempt ordinary outputs from explicit temperature",
+            "state": "passed"
+          },
+          {
+            "name": "exact native synthetic pins admit software fixtures without production claims",
+            "state": "passed"
+          },
+          {
+            "name": "absent approval and forged native token reject",
+            "state": "passed"
+          },
+          {
+            "name": "coefficient receipt and manifest tampering reject exact digests",
+            "state": "passed"
+          },
+          {
+            "name": "review flags in unapproved JSON confer no admission",
+            "state": "passed"
+          },
+          {
+            "name": "unknown redistribution rights defer even digest-approved model",
+            "state": "passed"
+          },
+          {
+            "name": "overlapping chemistry prototype duplicates and sample partitions reject",
+            "state": "passed"
+          },
+          {
+            "name": "insufficient heldout evidence and failed declared accuracy reject",
+            "state": "passed"
+          },
+          {
+            "name": "offline browser mismatch and unobserved case counts reject",
+            "state": "passed"
+          },
+          {
+            "name": "synthetic receipt cannot masquerade as independently observed model",
+            "state": "passed"
+          },
+          {
+            "name": "coefficient dimensions and output identity reject despite native byte approval",
+            "state": "passed"
+          },
+          {
+            "name": "partition population counts and output measurement units are bound",
+            "state": "passed"
+          },
+          {
+            "name": "approved descriptor data exact table hash and rights are required",
+            "state": "passed"
+          },
+          {
+            "name": "approval pin input aliases cannot mutate an established native authority",
+            "state": "passed"
+          },
+          {
+            "name": "exact native static fixture pins preserve synthetic scope and no temperature claim",
+            "state": "passed"
+          },
+          {
+            "name": "reviewed looking method and dataset names cannot authorize an unapproved static model",
+            "state": "passed"
+          },
+          {
+            "name": "static output method version and dataset changes remain bound to exact reviewed receipt content",
+            "state": "passed"
+          },
+          {
+            "name": "pv-absorber required output contract is closed with no availability or science qualification claim",
+            "state": "passed"
+          },
+          {
+            "name": "thermoelectric required output contract is closed with no availability or science qualification claim",
+            "state": "passed"
+          },
+          {
+            "name": "structural-ceramic required output contract is closed with no availability or science qualification claim",
+            "state": "passed"
+          },
+          {
+            "name": "detector required output contract is closed with no availability or science qualification claim",
+            "state": "passed"
+          },
+          {
+            "name": "required output omission and unrelated favorable property cannot qualify a profile",
+            "state": "passed"
+          },
+          {
+            "name": "all transport inputs required and electronic kappa alone cannot establish ZT",
+            "state": "passed"
+          },
+          {
+            "name": "known record lookup cannot fulfill novel candidate assessment",
+            "state": "passed"
+          },
+          {
+            "name": "cyclic dependencies and duplicate inputs reject",
+            "state": "passed"
+          },
+          {
+            "name": "incompatible conditions and units cannot be combined into derived quantities",
+            "state": "passed"
+          },
+          {
+            "name": "detector missing noise does not become perfect detectivity",
+            "state": "passed"
+          },
+          {
+            "name": "unknown method version phase and economic boundary reject",
+            "state": "passed"
+          },
+          {
+            "name": "actual native composition and explicit descriptor table yield hand calculated scaled values",
+            "state": "passed"
+          },
+          {
+            "name": "novel explicit stoichiometry changes features without a record lookup",
+            "state": "passed"
+          },
+          {
+            "name": "missing context and out of range temperature abstain rather than use zero",
+            "state": "passed"
+          },
+          {
+            "name": "unsupported chemistry and approximate composition remain unknown",
+            "state": "passed"
+          },
+          {
+            "name": "phase form and method context cannot transfer silently",
+            "state": "passed"
+          },
+          {
+            "name": "missing descriptor element and unit mismatch abstain with no imputation",
+            "state": "passed"
+          },
+          {
+            "name": "descriptor authority cannot transfer across independently issued authorities",
+            "state": "passed"
+          },
+          {
+            "name": "actual native invalid composition and unsafe JSON reject",
+            "state": "passed"
+          },
+          {
+            "name": "matching caller prototype label cannot authorize geometry prediction or equilibrium density",
+            "state": "passed"
+          },
+          {
+            "name": "unsupported prototype missing geometry and forged relaxed flag reject or abstain",
+            "state": "passed"
+          },
+          {
+            "name": "structure phase composition binding disorder and nonperiodic inputs abstain",
+            "state": "passed"
+          },
+          {
+            "name": "actual site elements and ratios override matching caller composition and phase identifiers",
+            "state": "passed"
+          },
+          {
+            "name": "permuted sites proportional formula units and supercells pass exact stoichiometry without granting prototype authority",
+            "state": "passed"
+          },
+          {
+            "name": "composition only predictions reject inconsistent optional geometry and preserve their limited scope for consistent sites",
+            "state": "passed"
+          },
+          {
+            "name": "native static composition features contain no invented temperature and retain static scope warning",
+            "state": "passed"
+          },
+          {
+            "name": "zero kelvin finite temperature and other unbound numeric query conditions abstain",
+            "state": "passed"
+          },
+          {
+            "name": "static context must match exactly and cannot be attached to a temperature dependent query",
+            "state": "passed"
+          },
+          {
+            "name": "required positive oxygen and binary ternary cardinality use actual composition rather than formula labels",
+            "state": "passed"
+          },
+          {
+            "name": "composition constraints preserve zero duplicate unresolved and legacy absent-constraint behavior",
+            "state": "passed"
+          },
+          {
+            "name": "exact scaled compositions preserve constrained features and failed constraints precede additional arithmetic",
+            "state": "passed"
+          },
+          {
+            "name": "fixed affine output equals independent literal four and preserves synthetic scope unknown uncertainty and lineage",
+            "state": "passed"
+          },
+          {
+            "name": "novel composition and temperature produce independent literal four point five",
+            "state": "passed"
+          },
+          {
+            "name": "forged features and features from another issued model reject",
+            "state": "passed"
+          },
+          {
+            "name": "empty overfull batch and exact work budget reject before arithmetic",
+            "state": "passed"
+          },
+          {
+            "name": "precancelled inference yields explicit abstention",
+            "state": "passed"
+          },
+          {
+            "name": "cancellation during asynchronous output hashing rejects the otherwise valid late prediction",
+            "state": "passed"
+          },
+          {
+            "name": "intermediate overflow and physical output range abstain without clipping to zero",
+            "state": "passed"
+          },
+          {
+            "name": "unknown option dispatch cannot become an expression interpreter",
+            "state": "passed"
+          },
+          {
+            "name": "static affine prediction preserves no temperature treatment in exact context and output identity",
+            "state": "passed"
+          }
+        ]
+      }
+    }
+  },
+  "reportSHA256": "e5227f87af1470a26655988b5d4b3174640a792d51d282dae7966af4dc74fa7d",
+  "interpretation": "Actual native composition-constraint software checks; synthetic fixtures, no trained model or scientific admission.",
+  "sourceHashes": {
+    "packages/models/src/manifest.ts": "0877f79dac712d1597c75030aad3751e44696695d6765688ecbb6f00daf4fe42",
+    "packages/models/src/admission.ts": "f49429ae3cd5a5ae6f7a7c589bae3e6bec6429b6a4f57e84719f585050344273",
+    "packages/models/src/domain.ts": "597ebb88105b09cbeb91179dfbb043eedf06c71b4abd762f730d934c0b112b9d",
+    "packages/models/src/features.ts": "11d01d9c363103a475c5bd4cbc34ec79fa5a89859fe5b7ea1be2b29294e5b876",
+    "packages/models/src/coefficients.ts": "7f285ac622b22e9ef8aa5ca604b52c1cf4528fcbeec83549be84f514fe569ae2",
+    "tests/models/fixtures.ts": "56dae294490e255e9cbb48e7e3dd108c1031c8e81cf31ff84bc84124c8943a5b",
+    "tests/models/manifest.test.ts": "99c70453067b3e3caa7ff5e3c5676d920230e6d89fcb70ca88888cfa3583a086",
+    "tests/models/admission.test.ts": "dbf8126c8260881c18c2092ee0e8f781a0d0c097cd9b7c69a569eb8e7241e780",
+    "tests/models/domain.test.ts": "fbfaa2e0d3d8f64709449a1af10e195ea7f7226aa52fa458543a8c7be8796a86",
+    "tests/models/features.test.ts": "036e876a99ef0d073908d271123909bf92166c6047b4d38b9136bf04b946a09f",
+    "tests/models/coefficients.test.ts": "d3d1416cf177be28b6a154eb56f11fad8f0d575e4ac6a8881e52a2b215987adc",
+    "scripts/check-model-contracts.mjs": "763dbb5c581750adce89e40d30543970c75c239d37ff64aaff099b7f7c1fbbe2",
+    "docs/model-contracts.md": "31784e9d1f48fcd3aa94c4c2bc43a7945ad64f553445f53d7e695da42bd4414d",
+    ".github/workflows/model-contracts.yml": "f99ce441b60138415a250d2b919038a8509847fae2f40a461b9dd969056216b1"
+  },
+  "checks": [
+    {
+      "name": "closed synthetic manifest is immutable and preserves target conditions and unknown uncertainty",
+      "state": "passed"
+    },
+    {
+      "name": "unknown schema cannot become a model contract",
+      "state": "passed"
+    },
+    {
+      "name": "unknown format cannot become a model contract",
+      "state": "passed"
+    },
+    {
+      "name": "unknown extension cannot become a model contract",
+      "state": "passed"
+    },
+    {
+      "name": "zero normalization scale and missing-value imputation are rejected",
+      "state": "passed"
+    },
+    {
+      "name": "feature dimensions ordering duplicates and condition units are bounded",
+      "state": "passed"
+    },
+    {
+      "name": "composition models cannot claim geometry-sensitive feature certainty",
+      "state": "passed"
+    },
+    {
+      "name": "optional composition constraints preserve absent domain semantics and require a closed bounded explicit profile",
+      "state": "passed"
+    },
+    {
+      "name": "invalid composition constraint fields subsets duplicates and cardinalities cannot silently widen the domain",
+      "state": "passed"
+    },
+    {
+      "name": "changed composition constraints change exact content and cannot reuse existing approval or receipt pins",
+      "state": "passed"
+    },
+    {
+      "name": "unsupported geometry status and unresolved fixed context reject",
+      "state": "passed"
+    },
+    {
+      "name": "model output unit and finite physical bounds reject incompatible values",
+      "state": "passed"
+    },
+    {
+      "name": "partition identity reuse rejects",
+      "state": "passed"
+    },
+    {
+      "name": "SLME requires declared thickness spectrum orientation and temperature context",
+      "state": "passed"
+    },
+    {
+      "name": "duplicate escaped JSON keys unsafe prototype and nonfinite data reject",
+      "state": "passed"
+    },
+    {
+      "name": "raw UTF8 and character limits are checked before model parse",
+      "state": "passed"
+    },
+    {
+      "name": "closed static computed target declarations omit temperature without claiming admission or zero kelvin",
+      "state": "passed"
+    },
+    {
+      "name": "static treatment prohibits temperature bounds and features including an invented zero kelvin",
+      "state": "passed"
+    },
+    {
+      "name": "static treatment rejects transport SLME detector and mixed unsupported output groups",
+      "state": "passed"
+    },
+    {
+      "name": "static production target declarations reject experimental synthetic and mixed dataset kinds",
+      "state": "passed"
+    },
+    {
+      "name": "unknown static aliases do not exempt ordinary outputs from explicit temperature",
+      "state": "passed"
+    },
+    {
+      "name": "exact native synthetic pins admit software fixtures without production claims",
+      "state": "passed"
+    },
+    {
+      "name": "absent approval and forged native token reject",
+      "state": "passed"
+    },
+    {
+      "name": "coefficient receipt and manifest tampering reject exact digests",
+      "state": "passed"
+    },
+    {
+      "name": "review flags in unapproved JSON confer no admission",
+      "state": "passed"
+    },
+    {
+      "name": "unknown redistribution rights defer even digest-approved model",
+      "state": "passed"
+    },
+    {
+      "name": "overlapping chemistry prototype duplicates and sample partitions reject",
+      "state": "passed"
+    },
+    {
+      "name": "insufficient heldout evidence and failed declared accuracy reject",
+      "state": "passed"
+    },
+    {
+      "name": "offline browser mismatch and unobserved case counts reject",
+      "state": "passed"
+    },
+    {
+      "name": "synthetic receipt cannot masquerade as independently observed model",
+      "state": "passed"
+    },
+    {
+      "name": "coefficient dimensions and output identity reject despite native byte approval",
+      "state": "passed"
+    },
+    {
+      "name": "partition population counts and output measurement units are bound",
+      "state": "passed"
+    },
+    {
+      "name": "approved descriptor data exact table hash and rights are required",
+      "state": "passed"
+    },
+    {
+      "name": "approval pin input aliases cannot mutate an established native authority",
+      "state": "passed"
+    },
+    {
+      "name": "exact native static fixture pins preserve synthetic scope and no temperature claim",
+      "state": "passed"
+    },
+    {
+      "name": "reviewed looking method and dataset names cannot authorize an unapproved static model",
+      "state": "passed"
+    },
+    {
+      "name": "static output method version and dataset changes remain bound to exact reviewed receipt content",
+      "state": "passed"
+    },
+    {
+      "name": "pv-absorber required output contract is closed with no availability or science qualification claim",
+      "state": "passed"
+    },
+    {
+      "name": "thermoelectric required output contract is closed with no availability or science qualification claim",
+      "state": "passed"
+    },
+    {
+      "name": "structural-ceramic required output contract is closed with no availability or science qualification claim",
+      "state": "passed"
+    },
+    {
+      "name": "detector required output contract is closed with no availability or science qualification claim",
+      "state": "passed"
+    },
+    {
+      "name": "required output omission and unrelated favorable property cannot qualify a profile",
+      "state": "passed"
+    },
+    {
+      "name": "all transport inputs required and electronic kappa alone cannot establish ZT",
+      "state": "passed"
+    },
+    {
+      "name": "known record lookup cannot fulfill novel candidate assessment",
+      "state": "passed"
+    },
+    {
+      "name": "cyclic dependencies and duplicate inputs reject",
+      "state": "passed"
+    },
+    {
+      "name": "incompatible conditions and units cannot be combined into derived quantities",
+      "state": "passed"
+    },
+    {
+      "name": "detector missing noise does not become perfect detectivity",
+      "state": "passed"
+    },
+    {
+      "name": "unknown method version phase and economic boundary reject",
+      "state": "passed"
+    },
+    {
+      "name": "actual native composition and explicit descriptor table yield hand calculated scaled values",
+      "state": "passed"
+    },
+    {
+      "name": "novel explicit stoichiometry changes features without a record lookup",
+      "state": "passed"
+    },
+    {
+      "name": "missing context and out of range temperature abstain rather than use zero",
+      "state": "passed"
+    },
+    {
+      "name": "unsupported chemistry and approximate composition remain unknown",
+      "state": "passed"
+    },
+    {
+      "name": "phase form and method context cannot transfer silently",
+      "state": "passed"
+    },
+    {
+      "name": "missing descriptor element and unit mismatch abstain with no imputation",
+      "state": "passed"
+    },
+    {
+      "name": "descriptor authority cannot transfer across independently issued authorities",
+      "state": "passed"
+    },
+    {
+      "name": "actual native invalid composition and unsafe JSON reject",
+      "state": "passed"
+    },
+    {
+      "name": "matching caller prototype label cannot authorize geometry prediction or equilibrium density",
+      "state": "passed"
+    },
+    {
+      "name": "unsupported prototype missing geometry and forged relaxed flag reject or abstain",
+      "state": "passed"
+    },
+    {
+      "name": "structure phase composition binding disorder and nonperiodic inputs abstain",
+      "state": "passed"
+    },
+    {
+      "name": "actual site elements and ratios override matching caller composition and phase identifiers",
+      "state": "passed"
+    },
+    {
+      "name": "permuted sites proportional formula units and supercells pass exact stoichiometry without granting prototype authority",
+      "state": "passed"
+    },
+    {
+      "name": "composition only predictions reject inconsistent optional geometry and preserve their limited scope for consistent sites",
+      "state": "passed"
+    },
+    {
+      "name": "native static composition features contain no invented temperature and retain static scope warning",
+      "state": "passed"
+    },
+    {
+      "name": "zero kelvin finite temperature and other unbound numeric query conditions abstain",
+      "state": "passed"
+    },
+    {
+      "name": "static context must match exactly and cannot be attached to a temperature dependent query",
+      "state": "passed"
+    },
+    {
+      "name": "required positive oxygen and binary ternary cardinality use actual composition rather than formula labels",
+      "state": "passed"
+    },
+    {
+      "name": "composition constraints preserve zero duplicate unresolved and legacy absent-constraint behavior",
+      "state": "passed"
+    },
+    {
+      "name": "exact scaled compositions preserve constrained features and failed constraints precede additional arithmetic",
+      "state": "passed"
+    },
+    {
+      "name": "fixed affine output equals independent literal four and preserves synthetic scope unknown uncertainty and lineage",
+      "state": "passed"
+    },
+    {
+      "name": "novel composition and temperature produce independent literal four point five",
+      "state": "passed"
+    },
+    {
+      "name": "forged features and features from another issued model reject",
+      "state": "passed"
+    },
+    {
+      "name": "empty overfull batch and exact work budget reject before arithmetic",
+      "state": "passed"
+    },
+    {
+      "name": "precancelled inference yields explicit abstention",
+      "state": "passed"
+    },
+    {
+      "name": "cancellation during asynchronous output hashing rejects the otherwise valid late prediction",
+      "state": "passed"
+    },
+    {
+      "name": "intermediate overflow and physical output range abstain without clipping to zero",
+      "state": "passed"
+    },
+    {
+      "name": "unknown option dispatch cannot become an expression interpreter",
+      "state": "passed"
+    },
+    {
+      "name": "static affine prediction preserves no temperature treatment in exact context and output identity",
+      "state": "passed"
+    }
+  ],
+  "caseCount": 77,
+  "limitations": [
+    "Native software foundation only. R2 public methods remain pending and no production model is admitted or published.",
+    "All model coefficients, descriptor values, training partitions and receipt measurements are explicitly synthetic software fixtures; zero accuracy errors and example browser entries are not empirical measurements.",
+    "Feature tests use actual generated/native composition phase structure validators and hosted pinned Fraction arithmetic; no substitute scientific validators.",
+    "Domain graphs declare closed AND dependencies. Physical calculations, trained models, calibration and domain accuracy remain future separately verified work.",
+    "The affine kernel is bounded synchronous binary64 arithmetic, not a claim of CPU worker isolation or observed browser/offline equivalence.",
+    "No training/acquisition, executable model formats, model weights, imported code or remote scientific fetch is performed by this checker.",
+    "Only fixed check names, codes, positions, counts and hashes are retained; no source/model coefficient/input/receipt bodies or arbitrary exception text."
+  ]
+}

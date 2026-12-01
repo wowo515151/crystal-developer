@@ -1,0 +1,195 @@
+{
+  "schema": 1,
+  "observedAt": "2026-12-01T14:59:53.251456+00:00",
+  "state": "verified-actual-owned-offscreen-canvas-diagnostic; not-product-acceptance",
+  "receipt": {
+    "runId": 46673116342,
+    "sourceCommit": "a05c0d414cbb44ab400eeb34ec7b07d7a994f242",
+    "workflow": "renderer-binding.yml",
+    "conclusion": "success",
+    "artifactId": 15502765594,
+    "archiveSHA256": "2667d0d5bfb7fbf02dbcb5317deafd28936585d7af1ab9c760615e8c57fe598b",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": [],
+        "checks": [
+          {
+            "name": "strict-actual-library-and-component-types",
+            "state": "passed"
+          },
+          {
+            "name": "actual-owned-context-and-dom-binding-observed",
+            "state": "passed"
+          },
+          {
+            "name": "actual-owned-context-loss-and-raw-dom-drain",
+            "state": "passed"
+          },
+          {
+            "name": "actual-crystal-component-rendered-with-private-binding-unclaimed",
+            "state": "passed"
+          },
+          {
+            "name": "actual-component-unmount-and-dom-drain",
+            "state": "passed"
+          },
+          {
+            "name": "owned-browser-and-test-certificate-cleanup",
+            "state": "passed"
+          }
+        ]
+      }
+    }
+  },
+  "reportSHA256": "c94590fd2c86e705aadccce6b644d1a6731de407329285694fd949c240c6b984",
+  "sourceHashes": {
+    "renderer-binding-fixture/index.html": "d74ec9154feecb2122c3c49f3e59af650ce875cd114576fd922dd61d41e3846f",
+    "renderer-binding-fixture/main.ts": "5c7d07d79f3e7a9c69f51a4fccea7e8fbea83390ec29dc4aaef0099d7579d74e",
+    "renderer-binding-fixture/vite.config.mjs": "c5b951fcfab5cf1b4bf92dfb3eaefa24109edf2bee87dae773c258d7204c5ec9",
+    "scripts/check-renderer-binding.mjs": "4096ee9f6d75e2edb8e704a12c80371ab7f1da5ad2303cf7d9c6dfcfbe19c124",
+    ".github/workflows/renderer-binding.yml": "ba9ebb89e549dba0865d575c9185e8846d531b5e553f52f6bc5af71726cc3ae1",
+    "docs/renderer-binding.md": "620a903c624d262ddeccfbd7bea24728ac5f9161794853718b22b80fab8620a5",
+    "apps/web/index.html": "445e16a97923520c13210baa6128f2726e5c7644facf86d7898e42b8465db987",
+    "apps/web/src/crystal-view.tsx": "d5c59849681f8537a1783eb1f5cc485b6e004a4cb61bc916273330f5f962c524",
+    "apps/web/src/crystal-display.ts": "31aea144e0aa9e2907609f73d6f7fd1b9271a95a06dcc7cbbb5c774a42e82362",
+    "packages/core/src/structures.ts": "92f004044e2cb855fea00950307ebbac9eaec12400c5a57234d3b44fe14f9e3a",
+    "packages/contracts/generated/manifest.json": "9e26b6578d2473cb41db61338cc135844e66b586d43cdaa58a7d303bebd9f6b1",
+    "scripts/hosted-browser.mjs": "5bf61f6da79d9f3d127322fef1f58140cbd0b4a20eb13d5d087e1ef44b738023",
+    "scripts/hosted-tls.mjs": "92c9072026c217a0ecc15be49d37cf1a193dadde562bf2326ffa2d3b1bc17b6b",
+    "package-lock.json": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779"
+  },
+  "checks": [
+    {
+      "name": "strict-actual-library-and-component-types",
+      "state": "passed"
+    },
+    {
+      "name": "actual-owned-context-and-dom-binding-observed",
+      "state": "passed"
+    },
+    {
+      "name": "actual-owned-context-loss-and-raw-dom-drain",
+      "state": "passed"
+    },
+    {
+      "name": "actual-crystal-component-rendered-with-private-binding-unclaimed",
+      "state": "passed"
+    },
+    {
+      "name": "actual-component-unmount-and-dom-drain",
+      "state": "passed"
+    },
+    {
+      "name": "owned-browser-and-test-certificate-cleanup",
+      "state": "passed"
+    }
+  ],
+  "binding": {
+    "schema": 1,
+    "sampleKind": "synthetic-two-markers",
+    "sampleCount": 2,
+    "stages": {
+      "rawInitialized": {
+        "contextPresent": true,
+        "contextConstructor": "WebGL2RenderingContext",
+        "nativeWebGLInstance": true,
+        "contextType": "webgl2",
+        "contextLost": false,
+        "contextLive": true,
+        "contextCanvasType": "offscreen-canvas",
+        "ownedCanvasConnected": false,
+        "hostContainsOwnedCanvas": false,
+        "domCanvasCount": 1,
+        "domCanvasEqualsOwned": [
+          false
+        ],
+        "domCanvasConnected": [
+          true
+        ],
+        "ownedWidth": 300,
+        "ownedHeight": 150,
+        "domDimensions": [
+          {
+            "width": 1600,
+            "height": 1000
+          }
+        ]
+      },
+      "rawRendered": {
+        "contextPresent": true,
+        "contextConstructor": "WebGL2RenderingContext",
+        "nativeWebGLInstance": true,
+        "contextType": "webgl2",
+        "contextLost": false,
+        "contextLive": true,
+        "contextCanvasType": "offscreen-canvas",
+        "ownedCanvasConnected": false,
+        "hostContainsOwnedCanvas": false,
+        "domCanvasCount": 1,
+        "domCanvasEqualsOwned": [
+          false
+        ],
+        "domCanvasConnected": [
+          true
+        ],
+        "ownedWidth": 1600,
+        "ownedHeight": 1000,
+        "domDimensions": [
+          {
+            "width": 1600,
+            "height": 1000
+          }
+        ],
+        "selectedMarkerCount": 2,
+        "contextIdentityPreserved": true
+      },
+      "rawCleanup": {
+        "lossSupported": true,
+        "lossObserved": true,
+        "ownedCanvasDisconnected": null,
+        "hostChildren": 0,
+        "domCanvasCount": 0
+      },
+      "reactMounted": {
+        "requested": true
+      },
+      "reactRendered": {
+        "status": "rendered",
+        "nativeWebGLMarker": true,
+        "originalFixtureIdentityMatches": true,
+        "displayedMarkers": 2,
+        "geometrySHA256": "78dae23d55f351668373f151bcaedcdfd0bd09d26a50147cd6d76f4a751a88d4",
+        "domCanvasCount": 1,
+        "domCanvasConnected": [
+          true
+        ],
+        "domDimensions": [
+          {
+            "width": 1600,
+            "height": 1000
+          }
+        ],
+        "privateOwnedContextBinding": "not-exposed-by-component; not-inferred-from-DOM"
+      },
+      "reactCleanup": {
+        "hostChildren": 0,
+        "domCanvasCount": 0,
+        "heldDomCanvasesDisconnected": true,
+        "privateContextLoss": "not-directly-observed; component-owned-cleanup-only"
+      }
+    }
+  },
+  "limitations": [
+    "Synthetic two-marker fixture, not a material/phase/property or native scientific workflow.",
+    "Required Chromium baseline only. Firefox/WebKit are unmeasured by this bounded diagnostic.",
+    "Loopback HTTPS with context-scoped fixture certificate trust; no deployment, public-PKI or actual-origin acceptance.",
+    "Raw public 3Dmol viewer/getRenderer/getContext and standard WebGL.canvas observations; no third-party patch or substitute canvas.",
+    "The actual imported CrystalView component is inspected separately. Its private owned context is not exposed and its context-loss result is not inferred from DOM markers.",
+    "DOM/owned-canvas equality is observed, not assumed. This diagnostic does not mount/replace a production canvas or waive existing R1 graphics/byte gates."
+  ],
+  "interpretation": "Actual raw3Dmol nativeWebGL2 owns an OffscreenCanvas distinct from its connected DOM canvas. Actual imported CrystalView rendered synthetic markers; its private context identity was not observed. A queried DOMcanvas.getContext failure is not proof of product rendering failure. External actual-transfer identity instrumentation is needed for the existing ownedcontext/loss gate."
+}

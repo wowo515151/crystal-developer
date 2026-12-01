@@ -1,0 +1,190 @@
+{
+  "schema": 1,
+  "observedAt": "2026-12-01T14:58:11.411598+00:00",
+  "state": "verified-scoped-hosted-evidence",
+  "receipt": {
+    "runId": 46669563160,
+    "sourceCommit": "e6ab02ac48ee4fea5877a381d4c3ef788ec45c08",
+    "workflow": "candidate-proposals.yml",
+    "conclusion": "success",
+    "artifactId": 15500341174,
+    "archiveSHA256": "cbf1304546d1174a66b1503a60143956a48bf58d8fd966f393529d728d8a1891",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": [],
+        "checks": [
+          {
+            "name": "exact-native-pair-pin-and-opaque-token-required",
+            "state": "passed"
+          },
+          {
+            "name": "source-family-policy-and-native-pin-alias-tampering-rejects",
+            "state": "passed"
+          },
+          {
+            "name": "whole-site-stoichiometry-proportion-identity-and-real-contracts",
+            "state": "passed"
+          },
+          {
+            "name": "deterministic-seed-run-content-identities-and-ordered-traversal",
+            "state": "passed"
+          },
+          {
+            "name": "admitted-source-snapshots-immutable-and-no-parent-data-alias",
+            "state": "passed"
+          },
+          {
+            "name": "partial-mixed-nonperiodic-and-nominally-inconsistent-parents-refuse",
+            "state": "passed"
+          },
+          {
+            "name": "groups-elements-count-bounds-and-private-ceilings-cannot-expand",
+            "state": "passed"
+          },
+          {
+            "name": "cartesian-product-size-and-256-site-admission-limits",
+            "state": "passed"
+          },
+          {
+            "name": "whole-group-decoration-keeps-unselected-sites-and-exact-cell-counts",
+            "state": "passed"
+          },
+          {
+            "name": "same-composition-different-decorations-not-falsely-deduplicated",
+            "state": "passed"
+          },
+          {
+            "name": "finite-request-budgets-partial-accounting-and-128-retained-ceiling",
+            "state": "passed"
+          },
+          {
+            "name": "cancel-before-work-and-after-yield-preserves-partial-accounting",
+            "state": "passed"
+          },
+          {
+            "name": "cancel-during-hash-retains-no-half-created-candidate",
+            "state": "passed"
+          },
+          {
+            "name": "only-one-prior-native-issued-batch-can-supply-explicit-duplicate-scope",
+            "state": "passed"
+          },
+          {
+            "name": "composition-limits-filter-generated-cells-without-inventing-physics",
+            "state": "passed"
+          },
+          {
+            "name": "wire-accessors-extra-fields-and-serialization-tampering-reject",
+            "state": "passed"
+          }
+        ]
+      }
+    }
+  },
+  "reportSHA256": "606c091c8677d1771b96e32065889250ac46455637d9daeec2cd6626c2e72497",
+  "interpretation": "Actual Fraction/generated-validator proposal software checks; synthetic prototype inputs, no real prototype admission or public SDK activation.",
+  "sourceHashes": {
+    "packages/candidates/src/proposals.ts": "fb19af6b79da1d06c0364d1719de4a5d1ce30b4a32d21294767e38590ce5576b",
+    "tests/candidates/proposals.test.ts": "e1e74e4d374509153bc30e96986bb2e9c6729110a71f90fddf0b51111365c068",
+    "tests/candidates/fixtures.ts": "feec4a3a24f4ba5bd6b6cd6a689ab0ebf824636ee02851cf7e9efa36ffa5fd08",
+    "scripts/check-candidate-proposals.mjs": "6eec71e04a08fdb28f4693dac88956e48b94448ef46a0d30fc5d3aaf438fa45a",
+    "docs/candidate-proposals.md": "ae0c6062eed14844c513a4ce37baa47f44a90364f488a343e8eb13027bbdc658",
+    "packages/core/src/structures.ts": "92f004044e2cb855fea00950307ebbac9eaec12400c5a57234d3b44fe14f9e3a",
+    "packages/core/src/composition.ts": "9a52f7f8ca05f44d008edfbe0fc9255f215e6e8b24c61f29b557fd4a9ae913f9",
+    "packages/core/src/rational.ts": "71d2bd509d6919ccc45f56b0cb9d99a4df18d7bc0af115909a716d15763533e0",
+    "packages/contracts/src/json.ts": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590",
+    "packages/contracts/generated/manifest.json": "9e26b6578d2473cb41db61338cc135844e66b586d43cdaa58a7d303bebd9f6b1",
+    "packages/contracts/schemas/v1/Element.schema.json": "e005776a04c5ff2114dc27bff74d624102b0243e1e2f24031a0fec1a46f0366a",
+    "package-lock.json": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779",
+    ".github/workflows/candidate-proposals.yml": "ff864044e351dc9acf79bbdce04ba42794d42f12db929ecab5ec59e68a1b5632"
+  },
+  "checks": [
+    {
+      "name": "exact-native-pair-pin-and-opaque-token-required",
+      "state": "passed"
+    },
+    {
+      "name": "source-family-policy-and-native-pin-alias-tampering-rejects",
+      "state": "passed"
+    },
+    {
+      "name": "whole-site-stoichiometry-proportion-identity-and-real-contracts",
+      "state": "passed"
+    },
+    {
+      "name": "deterministic-seed-run-content-identities-and-ordered-traversal",
+      "state": "passed"
+    },
+    {
+      "name": "admitted-source-snapshots-immutable-and-no-parent-data-alias",
+      "state": "passed"
+    },
+    {
+      "name": "partial-mixed-nonperiodic-and-nominally-inconsistent-parents-refuse",
+      "state": "passed"
+    },
+    {
+      "name": "groups-elements-count-bounds-and-private-ceilings-cannot-expand",
+      "state": "passed"
+    },
+    {
+      "name": "cartesian-product-size-and-256-site-admission-limits",
+      "state": "passed"
+    },
+    {
+      "name": "whole-group-decoration-keeps-unselected-sites-and-exact-cell-counts",
+      "state": "passed"
+    },
+    {
+      "name": "same-composition-different-decorations-not-falsely-deduplicated",
+      "state": "passed"
+    },
+    {
+      "name": "finite-request-budgets-partial-accounting-and-128-retained-ceiling",
+      "state": "passed"
+    },
+    {
+      "name": "cancel-before-work-and-after-yield-preserves-partial-accounting",
+      "state": "passed"
+    },
+    {
+      "name": "cancel-during-hash-retains-no-half-created-candidate",
+      "state": "passed"
+    },
+    {
+      "name": "only-one-prior-native-issued-batch-can-supply-explicit-duplicate-scope",
+      "state": "passed"
+    },
+    {
+      "name": "composition-limits-filter-generated-cells-without-inventing-physics",
+      "state": "passed"
+    },
+    {
+      "name": "wire-accessors-extra-fields-and-serialization-tampering-reject",
+      "state": "passed"
+    }
+  ],
+  "caseCount": 16,
+  "limitations": [
+    "Synthetic exact conformance fixtures only; no real prototype admission, scientific accuracy, SDK activation or real campaign acceptance.",
+    "Actual pinned Fraction.js and generated contract validators execute only on the approved hosted runner.",
+    "No property model, relaxation, oxidation state, experimental identity, process/yield/cost inference or external reference novelty assessment."
+  ],
+  "typeDiagnosticCount": 0,
+  "generatedArtifacts": {
+    "packages/contracts/generated/validators.mjs": {
+      "sha256": "548ae22b6001eea9a8dee3dbb683012f89d4d4656b56c712cad700fc8b1a1d3c",
+      "bytes": 2049634,
+      "binding": "matches-tracked-accepted-generator-output-manifest; derived-hosted-file-not-Git-source"
+    },
+    "packages/contracts/generated/dtos.d.ts": {
+      "sha256": "7c31e709029ed5e0c49f014cbea91434ef4e85859f58bdc7ea1c3b4e648e2e4b",
+      "bytes": 142954,
+      "binding": "matches-tracked-accepted-generator-output-manifest; derived-hosted-file-not-Git-source"
+    }
+  }
+}

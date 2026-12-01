@@ -1,0 +1,782 @@
+{
+  "schema": 1,
+  "observedAt": "2026-12-01T14:58:11.411598+00:00",
+  "state": "verified-scoped-hosted-evidence",
+  "receipt": {
+    "runId": 46668464943,
+    "sourceCommit": "9966596215ffac712d9c87ba751a50d4c49b241f",
+    "workflow": "formation-panels.yml",
+    "conclusion": "success",
+    "artifactId": 15499890352,
+    "archiveSHA256": "2172ff8c050a31e3a1a128386b414d834ad0c9a58a563674c1374fc8ee727c30",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": null,
+        "checks": null
+      }
+    }
+  },
+  "reportSHA256": "5dd78f114e378a6329bf0dbd1b5bdf589dab5baaf1b0324f77f0f264605be214",
+  "interpretation": "Label-blind fixed marginal populations only. No target values, fit or scientific admission; old proposed population minima failed.",
+  "sourceHashes": {
+    "model-pipeline/formation-panel-policy.json": "812e95765fee0fd0cdde8372fdfc8563f159550117fc17decce9d07acad505b5",
+    "model-pipeline/survey-formation-panels.py": "72a4fe84eea95f040c182150dc7bd699b74a6fb7eebf074be3f1ac0bb4b9042f",
+    "tests/model-splits/test_formation_panels.py": "f53f0a3703d06d98d6ecd835e9d6a4edcfc6f8fecd5e207698c4752c08c41f43",
+    "docs/formation-panels.md": "50711327055ce93040fec05d4bbf88440db536b06d994bf8162c1f5505c052c0",
+    ".github/workflows/formation-panels.yml": "13b6ae75a4f0f5d604620b27e16201f52d19f61b38511078b3b563efce735255",
+    "model-pipeline/formation-survey-policy.json": "7b63c59cc418a83cabb417c6da06f03e22d25e612b8b9686495d891756df1370",
+    "model-pipeline/survey-formation.py": "2da976dfa0523134cbb0289ecf155fa2f9830ccafbceee1b68c255668eaed0f6",
+    "model-pipeline/formation-training-policy.json": "b3b85b29dfcba2a44761333ea136db6754190da8bdaa1de304e61fee2bfb6d91",
+    "model-pipeline/split-audit.py": "17b632fe63522c1ba12354f2a4838ef1ce71a243c09b28587b028165b8f122b4",
+    "model-pipeline/split-policy.json": "7d24403e9eb59f2215c40357795dd019624df877325752b7b86f99cd3b9dd4c6",
+    "packages/contracts/schemas/v1/Element.schema.json": "e005776a04c5ff2114dc27bff74d624102b0243e1e2f24031a0fec1a46f0366a",
+    "data-pipeline/pipeline.py": "d6771b3e533ed440866d01b61cabf7ae0f6d92760996258df2fd8c4a46cee254",
+    "data-pipeline/normalization.py": "802e912750fa65383406f3b58d97c3aeb3e6c56e8da5faa56b0e59e5c0512491",
+    "data-pipeline/reviewed-pins.json": "6f32fc519835e088958634c3fe57288ee5a65a4441fa0d63eb19d66df90a261d"
+  },
+  "limitations": [
+    "Two separately trained procedures/artifacts would be required; no pooled evaluation or better-panel selection.",
+    "No target values, finite availability, ehull, IDs, raw structures or source prose return.",
+    "Observation slots count fixed field-name presence only; future unknown-label mapping remains unimplemented.",
+    "Source family and exact source-frame proxies do not establish verified prototypes or arbitrary near-duplicate completeness.",
+    "Feature-box counts are label-blind support estimates, not fitted availability or guaranteed coverage.",
+    "Frozen minima are AI profile diagnostics, not human thresholds or admission; no automatic seed/domain fallback."
+  ],
+  "survey": {
+    "state": "label-blind-preparation-only",
+    "policySHA256": "e147e3e89d3db4f0b9681af6fb16097e0a9fe2f5974a64e2d3516185bc16e0a2",
+    "sourcePolicySHA256": "b8de06ef0ba10cfe198f39e063f994298d67363d728a25a9f86cb8764b29fea2",
+    "trainingPolicySHA256": "3bfe66e0f7584850f7402881255404545199a644ab19bd022db341999b9acd76",
+    "sourceRecords": 93902,
+    "sourceObservationSlots": 1502432,
+    "rejectedRecords": 0,
+    "rejections": {},
+    "rejectedObservationSlots": 0,
+    "outsideDomainRecords": 92896,
+    "outsideDomainObservationSlots": 1486336,
+    "domainRecords": 1006,
+    "domainObservationSlots": 16096,
+    "domainCompositions": 441,
+    "compositionAliasRows": 565,
+    "exactSourceFrameAliasRows": 3,
+    "panels": {
+      "Pchem": {
+        "partitions": {
+          "training": {
+            "records": 552,
+            "observationSlots": 8832,
+            "groups": {
+              "material": 552,
+              "chemistry": 34,
+              "composition": 197,
+              "source-symmetry-proxy": 262,
+              "source-geometry-fingerprint": 551,
+              "near-duplicate-proxy": 455
+            },
+            "largestGroupRecords": {
+              "material": 1,
+              "chemistry": 101,
+              "composition": 94,
+              "source-symmetry-proxy": 32,
+              "source-geometry-fingerprint": 2,
+              "near-duplicate-proxy": 7
+            }
+          },
+          "selection": {
+            "records": 193,
+            "observationSlots": 3088,
+            "groups": {
+              "material": 193,
+              "chemistry": 18,
+              "composition": 97,
+              "source-symmetry-proxy": 91,
+              "source-geometry-fingerprint": 193,
+              "near-duplicate-proxy": 163
+            },
+            "largestGroupRecords": {
+              "material": 1,
+              "chemistry": 38,
+              "composition": 28,
+              "source-symmetry-proxy": 16,
+              "source-geometry-fingerprint": 1,
+              "near-duplicate-proxy": 8
+            }
+          },
+          "calibration": {
+            "records": 52,
+            "observationSlots": 832,
+            "groups": {
+              "material": 52,
+              "chemistry": 6,
+              "composition": 34,
+              "source-symmetry-proxy": 33,
+              "source-geometry-fingerprint": 51,
+              "near-duplicate-proxy": 46
+            },
+            "largestGroupRecords": {
+              "material": 1,
+              "chemistry": 14,
+              "composition": 5,
+              "source-symmetry-proxy": 9,
+              "source-geometry-fingerprint": 2,
+              "near-duplicate-proxy": 3
+            }
+          },
+          "evaluation": {
+            "records": 209,
+            "observationSlots": 3344,
+            "groups": {
+              "material": 209,
+              "chemistry": 16,
+              "composition": 113,
+              "source-symmetry-proxy": 90,
+              "source-geometry-fingerprint": 208,
+              "near-duplicate-proxy": 178
+            },
+            "largestGroupRecords": {
+              "material": 1,
+              "chemistry": 27,
+              "composition": 11,
+              "source-symmetry-proxy": 26,
+              "source-geometry-fingerprint": 2,
+              "near-duplicate-proxy": 4
+            }
+          },
+          "purged": {
+            "records": 0,
+            "observationSlots": 0,
+            "groups": {
+              "material": 0,
+              "chemistry": 0,
+              "composition": 0,
+              "source-symmetry-proxy": 0,
+              "source-geometry-fingerprint": 0,
+              "near-duplicate-proxy": 0
+            },
+            "largestGroupRecords": {
+              "material": 0,
+              "chemistry": 0,
+              "composition": 0,
+              "source-symmetry-proxy": 0,
+              "source-geometry-fingerprint": 0,
+              "near-duplicate-proxy": 0
+            }
+          }
+        },
+        "emptyRetainedRoles": [],
+        "wholePopulationGroups": {
+          "material": 1006,
+          "chemistry": 74,
+          "composition": 441,
+          "source-symmetry-proxy": 338,
+          "source-geometry-fingerprint": 1003,
+          "near-duplicate-proxy": 842
+        },
+        "largestWholePopulationGroupRecords": {
+          "material": 1,
+          "chemistry": 101,
+          "composition": 94,
+          "source-symmetry-proxy": 83,
+          "source-geometry-fingerprint": 2,
+          "near-duplicate-proxy": 8
+        },
+        "implementedKeyOverlaps": {
+          "material": {
+            "keysAcrossRoles": 0,
+            "rolePairs": {
+              "training:selection": 0,
+              "training:calibration": 0,
+              "training:evaluation": 0,
+              "selection:calibration": 0,
+              "selection:evaluation": 0,
+              "calibration:evaluation": 0
+            }
+          },
+          "chemistry": {
+            "keysAcrossRoles": 0,
+            "rolePairs": {
+              "training:selection": 0,
+              "training:calibration": 0,
+              "training:evaluation": 0,
+              "selection:calibration": 0,
+              "selection:evaluation": 0,
+              "calibration:evaluation": 0
+            }
+          },
+          "composition": {
+            "keysAcrossRoles": 0,
+            "rolePairs": {
+              "training:selection": 0,
+              "training:calibration": 0,
+              "training:evaluation": 0,
+              "selection:calibration": 0,
+              "selection:evaluation": 0,
+              "calibration:evaluation": 0
+            }
+          },
+          "source-symmetry-proxy": {
+            "keysAcrossRoles": 98,
+            "rolePairs": {
+              "training:selection": 62,
+              "training:calibration": 17,
+              "training:evaluation": 52,
+              "selection:calibration": 12,
+              "selection:evaluation": 26,
+              "calibration:evaluation": 19
+            }
+          },
+          "source-geometry-fingerprint": {
+            "keysAcrossRoles": 0,
+            "rolePairs": {
+              "training:selection": 0,
+              "training:calibration": 0,
+              "training:evaluation": 0,
+              "selection:calibration": 0,
+              "selection:evaluation": 0,
+              "calibration:evaluation": 0
+            }
+          },
+          "near-duplicate-proxy": {
+            "keysAcrossRoles": 0,
+            "rolePairs": {
+              "training:selection": 0,
+              "training:calibration": 0,
+              "training:evaluation": 0,
+              "selection:calibration": 0,
+              "selection:evaluation": 0,
+              "calibration:evaluation": 0
+            }
+          }
+        },
+        "membershipSHA256": "3de85431bc5d8c8df480ac008cff6c669ad48baf614c303385c37ca424738226",
+        "frozenMinimaDiagnostics": {
+          "training": {
+            "required": 200,
+            "observedCompositions": 197,
+            "meetsFrozenDiagnostic": false
+          },
+          "selection": {
+            "required": 50,
+            "observedCompositions": 97,
+            "meetsFrozenDiagnostic": true
+          },
+          "calibration": {
+            "required": 50,
+            "observedCompositions": 34,
+            "meetsFrozenDiagnostic": false
+          },
+          "evaluation": {
+            "required": 50,
+            "observedCompositions": 113,
+            "meetsFrozenDiagnostic": true
+          }
+        },
+        "optimisticCalibrationRank": {
+          "compositionUpperBound": 34,
+          "numerator": 9,
+          "denominator": 10,
+          "rank": 32,
+          "mathematicallyFinite": true,
+          "actualAvailableCompositions": null,
+          "intervalHalfWidth": null,
+          "coverageGuarantee": false
+        },
+        "trainingFeatureBox": {
+          "fractions": {
+            "state": "support-estimate-only",
+            "trainingCompositions": 197,
+            "boxSHA256": "404d6c550d8e47c095ee6fb8166a6916bfdc374f791978a1ab38200237818eb6",
+            "dimensions": 13,
+            "roles": {
+              "training": {
+                "populationCompositions": 197,
+                "withinTrainingBox": 197
+              },
+              "selection": {
+                "populationCompositions": 97,
+                "withinTrainingBox": 85
+              },
+              "calibration": {
+                "populationCompositions": 34,
+                "withinTrainingBox": 34
+              },
+              "evaluation": {
+                "populationCompositions": 113,
+                "withinTrainingBox": 107
+              },
+              "purged": {
+                "populationCompositions": 0,
+                "withinTrainingBox": 0
+              }
+            },
+            "fittedAvailability": null,
+            "labelAvailability": null
+          },
+          "fractions-and-presence": {
+            "state": "support-estimate-only",
+            "trainingCompositions": 197,
+            "boxSHA256": "69342b44a4fd593d6f8d42360bf139a3006b2286a3f2e1e772dbd3930eba09eb",
+            "dimensions": 26,
+            "roles": {
+              "training": {
+                "populationCompositions": 197,
+                "withinTrainingBox": 197
+              },
+              "selection": {
+                "populationCompositions": 97,
+                "withinTrainingBox": 85
+              },
+              "calibration": {
+                "populationCompositions": 34,
+                "withinTrainingBox": 34
+              },
+              "evaluation": {
+                "populationCompositions": 113,
+                "withinTrainingBox": 107
+              },
+              "purged": {
+                "populationCompositions": 0,
+                "withinTrainingBox": 0
+              }
+            },
+            "fittedAvailability": null,
+            "labelAvailability": null
+          }
+        },
+        "actualPrototypeAudit": {
+          "state": "unresolved",
+          "overlaps": null
+        },
+        "arbitraryNearDuplicateAudit": {
+          "state": "unresolved",
+          "overlaps": null
+        },
+        "trainingPerformed": false,
+        "modelAvailability": null,
+        "scientificAdmission": false
+      },
+      "Pfamily": {
+        "partitions": {
+          "training": {
+            "records": 319,
+            "observationSlots": 5104,
+            "groups": {
+              "material": 319,
+              "chemistry": 72,
+              "composition": 246,
+              "source-symmetry-proxy": 96,
+              "source-geometry-fingerprint": 317,
+              "near-duplicate-proxy": 288
+            },
+            "largestGroupRecords": {
+              "material": 1,
+              "chemistry": 17,
+              "composition": 6,
+              "source-symmetry-proxy": 60,
+              "source-geometry-fingerprint": 2,
+              "near-duplicate-proxy": 4
+            }
+          },
+          "selection": {
+            "records": 61,
+            "observationSlots": 976,
+            "groups": {
+              "material": 61,
+              "chemistry": 42,
+              "composition": 55,
+              "source-symmetry-proxy": 25,
+              "source-geometry-fingerprint": 61,
+              "near-duplicate-proxy": 55
+            },
+            "largestGroupRecords": {
+              "material": 1,
+              "chemistry": 3,
+              "composition": 2,
+              "source-symmetry-proxy": 12,
+              "source-geometry-fingerprint": 1,
+              "near-duplicate-proxy": 2
+            }
+          },
+          "calibration": {
+            "records": 15,
+            "observationSlots": 240,
+            "groups": {
+              "material": 15,
+              "chemistry": 13,
+              "composition": 14,
+              "source-symmetry-proxy": 9,
+              "source-geometry-fingerprint": 15,
+              "near-duplicate-proxy": 14
+            },
+            "largestGroupRecords": {
+              "material": 1,
+              "chemistry": 2,
+              "composition": 2,
+              "source-symmetry-proxy": 4,
+              "source-geometry-fingerprint": 1,
+              "near-duplicate-proxy": 2
+            }
+          },
+          "evaluation": {
+            "records": 24,
+            "observationSlots": 384,
+            "groups": {
+              "material": 24,
+              "chemistry": 16,
+              "composition": 21,
+              "source-symmetry-proxy": 18,
+              "source-geometry-fingerprint": 24,
+              "near-duplicate-proxy": 22
+            },
+            "largestGroupRecords": {
+              "material": 1,
+              "chemistry": 4,
+              "composition": 2,
+              "source-symmetry-proxy": 4,
+              "source-geometry-fingerprint": 1,
+              "near-duplicate-proxy": 2
+            }
+          },
+          "purged": {
+            "records": 587,
+            "observationSlots": 9392,
+            "groups": {
+              "material": 587,
+              "chemistry": 51,
+              "composition": 105,
+              "source-symmetry-proxy": 242,
+              "source-geometry-fingerprint": 586,
+              "near-duplicate-proxy": 463
+            },
+            "largestGroupRecords": {
+              "material": 1,
+              "chemistry": 94,
+              "composition": 94,
+              "source-symmetry-proxy": 23,
+              "source-geometry-fingerprint": 2,
+              "near-duplicate-proxy": 8
+            }
+          }
+        },
+        "emptyRetainedRoles": [],
+        "wholePopulationGroups": {
+          "material": 1006,
+          "chemistry": 74,
+          "composition": 441,
+          "source-symmetry-proxy": 338,
+          "source-geometry-fingerprint": 1003,
+          "near-duplicate-proxy": 842
+        },
+        "largestWholePopulationGroupRecords": {
+          "material": 1,
+          "chemistry": 101,
+          "composition": 94,
+          "source-symmetry-proxy": 83,
+          "source-geometry-fingerprint": 2,
+          "near-duplicate-proxy": 8
+        },
+        "implementedKeyOverlaps": {
+          "material": {
+            "keysAcrossRoles": 0,
+            "rolePairs": {
+              "training:selection": 0,
+              "training:calibration": 0,
+              "training:evaluation": 0,
+              "selection:calibration": 0,
+              "selection:evaluation": 0,
+              "calibration:evaluation": 0
+            }
+          },
+          "chemistry": {
+            "keysAcrossRoles": 48,
+            "rolePairs": {
+              "training:selection": 40,
+              "training:calibration": 13,
+              "training:evaluation": 16,
+              "selection:calibration": 8,
+              "selection:evaluation": 11,
+              "calibration:evaluation": 3
+            }
+          },
+          "composition": {
+            "keysAcrossRoles": 0,
+            "rolePairs": {
+              "training:selection": 0,
+              "training:calibration": 0,
+              "training:evaluation": 0,
+              "selection:calibration": 0,
+              "selection:evaluation": 0,
+              "calibration:evaluation": 0
+            }
+          },
+          "source-symmetry-proxy": {
+            "keysAcrossRoles": 0,
+            "rolePairs": {
+              "training:selection": 0,
+              "training:calibration": 0,
+              "training:evaluation": 0,
+              "selection:calibration": 0,
+              "selection:evaluation": 0,
+              "calibration:evaluation": 0
+            }
+          },
+          "source-geometry-fingerprint": {
+            "keysAcrossRoles": 0,
+            "rolePairs": {
+              "training:selection": 0,
+              "training:calibration": 0,
+              "training:evaluation": 0,
+              "selection:calibration": 0,
+              "selection:evaluation": 0,
+              "calibration:evaluation": 0
+            }
+          },
+          "near-duplicate-proxy": {
+            "keysAcrossRoles": 0,
+            "rolePairs": {
+              "training:selection": 0,
+              "training:calibration": 0,
+              "training:evaluation": 0,
+              "selection:calibration": 0,
+              "selection:evaluation": 0,
+              "calibration:evaluation": 0
+            }
+          }
+        },
+        "membershipSHA256": "861c48c7329d731dde5523d4f2dfa04559f60c1a0772c60812e50c459b36cc63",
+        "frozenMinimaDiagnostics": {
+          "training": {
+            "required": 200,
+            "observedCompositions": 246,
+            "meetsFrozenDiagnostic": true
+          },
+          "selection": {
+            "required": 50,
+            "observedCompositions": 55,
+            "meetsFrozenDiagnostic": true
+          },
+          "calibration": {
+            "required": 50,
+            "observedCompositions": 14,
+            "meetsFrozenDiagnostic": false
+          },
+          "evaluation": {
+            "required": 50,
+            "observedCompositions": 21,
+            "meetsFrozenDiagnostic": false
+          }
+        },
+        "optimisticCalibrationRank": {
+          "compositionUpperBound": 14,
+          "numerator": 9,
+          "denominator": 10,
+          "rank": 14,
+          "mathematicallyFinite": true,
+          "actualAvailableCompositions": null,
+          "intervalHalfWidth": null,
+          "coverageGuarantee": false
+        },
+        "trainingFeatureBox": {
+          "fractions": {
+            "state": "support-estimate-only",
+            "trainingCompositions": 246,
+            "boxSHA256": "143c1dd51a9973eea2ac077a942d1814618307673677b8f73aacf59b07ed3af4",
+            "dimensions": 13,
+            "roles": {
+              "training": {
+                "populationCompositions": 246,
+                "withinTrainingBox": 246
+              },
+              "selection": {
+                "populationCompositions": 55,
+                "withinTrainingBox": 53
+              },
+              "calibration": {
+                "populationCompositions": 14,
+                "withinTrainingBox": 11
+              },
+              "evaluation": {
+                "populationCompositions": 21,
+                "withinTrainingBox": 20
+              },
+              "purged": {
+                "populationCompositions": 105,
+                "withinTrainingBox": 93
+              }
+            },
+            "fittedAvailability": null,
+            "labelAvailability": null
+          },
+          "fractions-and-presence": {
+            "state": "support-estimate-only",
+            "trainingCompositions": 246,
+            "boxSHA256": "188083b68442fd01ab3f6331f8b22f470b9e756b07f640bbe4e12b272b2b33e4",
+            "dimensions": 26,
+            "roles": {
+              "training": {
+                "populationCompositions": 246,
+                "withinTrainingBox": 246
+              },
+              "selection": {
+                "populationCompositions": 55,
+                "withinTrainingBox": 53
+              },
+              "calibration": {
+                "populationCompositions": 14,
+                "withinTrainingBox": 11
+              },
+              "evaluation": {
+                "populationCompositions": 21,
+                "withinTrainingBox": 20
+              },
+              "purged": {
+                "populationCompositions": 105,
+                "withinTrainingBox": 93
+              }
+            },
+            "fittedAvailability": null,
+            "labelAvailability": null
+          }
+        },
+        "actualPrototypeAudit": {
+          "state": "unresolved",
+          "overlaps": null
+        },
+        "arbitraryNearDuplicateAudit": {
+          "state": "unresolved",
+          "overlaps": null
+        },
+        "trainingPerformed": false,
+        "modelAvailability": null,
+        "scientificAdmission": false
+      }
+    },
+    "crossPanelRoleMatrix": {
+      "training": {
+        "training": {
+          "records": 115,
+          "compositions": 96
+        },
+        "selection": {
+          "records": 31,
+          "compositions": 28
+        },
+        "calibration": {
+          "records": 6,
+          "compositions": 5
+        },
+        "evaluation": {
+          "records": 15,
+          "compositions": 12
+        },
+        "purged": {
+          "records": 385,
+          "compositions": 56
+        }
+      },
+      "selection": {
+        "training": {
+          "records": 66,
+          "compositions": 56
+        },
+        "selection": {
+          "records": 12,
+          "compositions": 11
+        },
+        "calibration": {
+          "records": 3,
+          "compositions": 3
+        },
+        "evaluation": {
+          "records": 2,
+          "compositions": 2
+        },
+        "purged": {
+          "records": 110,
+          "compositions": 25
+        }
+      },
+      "calibration": {
+        "training": {
+          "records": 31,
+          "compositions": 23
+        },
+        "selection": {
+          "records": 4,
+          "compositions": 4
+        },
+        "calibration": {
+          "records": 3,
+          "compositions": 3
+        },
+        "evaluation": {
+          "records": 0,
+          "compositions": 0
+        },
+        "purged": {
+          "records": 14,
+          "compositions": 4
+        }
+      },
+      "evaluation": {
+        "training": {
+          "records": 107,
+          "compositions": 71
+        },
+        "selection": {
+          "records": 14,
+          "compositions": 12
+        },
+        "calibration": {
+          "records": 3,
+          "compositions": 3
+        },
+        "evaluation": {
+          "records": 7,
+          "compositions": 7
+        },
+        "purged": {
+          "records": 78,
+          "compositions": 20
+        }
+      },
+      "purged": {
+        "training": {
+          "records": 0,
+          "compositions": 0
+        },
+        "selection": {
+          "records": 0,
+          "compositions": 0
+        },
+        "calibration": {
+          "records": 0,
+          "compositions": 0
+        },
+        "evaluation": {
+          "records": 0,
+          "compositions": 0
+        },
+        "purged": {
+          "records": 0,
+          "compositions": 0
+        }
+      }
+    },
+    "crossPanelMembershipSHA256": "9463e75ab44d3988e335bd19ec379db2b8fe89a3fd63bc504f02197a87cc6975",
+    "targetValuesAccessed": false,
+    "targetFiniteAvailability": null,
+    "conditionInheritance": {
+      "rule": "all-variants-inherit-material-and-whole-composition-role",
+      "sourceConditionMapping": "unimplemented-no-conditions-inferred"
+    },
+    "fullPopulationDenominatorsFrozen": true,
+    "trainingPerformed": false,
+    "scientificAdmission": false
+  },
+  "temporarySourceRemoved": true
+}
