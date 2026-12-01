@@ -150,7 +150,7 @@ export default async function main(ctx: StudyContext): Promise<void> {
       ['ReadImportArchiveRequest', { offsetUTF16: 2097152, limitUTF16: 65536, expectedSHA256: h }, true],
       ['ReadImportArchiveRequest', { offsetUTF16: 0, limitUTF16: 1, projectId: 'project:foreign' }, false],
       ['ReadImportArchiveRequest', { offsetUTF16: -1, limitUTF16: 65537 }, false],
-      ['ReadImportArchiveResult', { projectId: 'project:restored', packageId: 'package:source', sha256: h, bytes: 1,
+      ['ReadImportArchiveResult', { projectId: 'project:restored', packageId: 'package:source/1', sha256: h, bytes: 1,
         totalUTF16: 1, offsetUTF16: 0, nextOffsetUTF16: 1, text: 'x', complete: true, trust: 'inert-user-data' }, true],
       ['ReadImportArchiveResult', { projectId: 'project:restored', packageId: 'package:source', sha256: h, bytes: 1,
         totalUTF16: 1, offsetUTF16: 0, nextOffsetUTF16: 1, text: 'x', complete: true, trust: 'model-authority' }, false]

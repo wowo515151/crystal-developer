@@ -1,0 +1,15 @@
+{
+  "runId": 46772752090,
+  "sourceCommit": "69cf4dce642708dcd0328c1bf4cc58a347e57ef5",
+  "artifactId": 15552951673,
+  "archiveSHA256": "050762a01772b20e3a67a6d595c4eca769d3c468b21404c51d939d00e60dafa3",
+  "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+  "state": "wire-validation-passed-baseline-not-adopted",
+  "standaloneCases": 29,
+  "typeDiagnosticCount": 0,
+  "ownerFinding": "The new packageId result field used Identifier, but the existing research-package domain also permits slash characters. Correct this still-unadopted field and verify before adopting a baseline.",
+  "limitations": [
+    "No generated code was acquired locally.",
+    "Wire fixtures alone do not establish archive integration or durability."
+  ]
+}
