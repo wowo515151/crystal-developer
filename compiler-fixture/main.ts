@@ -16,7 +16,8 @@ const probe = {
   },
   async compile(source: string, selectedRevision?: number) {
     if (!service) throw new Error('Compiler not ready');
-    return service.compile(await probe.snapshot(source, selectedRevision));
+    const compiler = service;
+    return compiler.compile(await probe.snapshot(source, selectedRevision));
   },
   async compileSnapshot(snapshot: ResearchSourceSnapshot) {
     if (!service) throw new Error('Compiler not ready');

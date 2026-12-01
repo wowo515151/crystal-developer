@@ -124,14 +124,17 @@ try {
   const badHash = await page.evaluate(async source => {
     const snapshot = await window.compilerProbe.snapshot(source, 103); snapshot.hash = '0'.repeat(64);
     try { await window.compilerProbe.compileSnapshot(snapshot); return { rejected: false }; }
-    catch (error) { return { rejected: true, message: String(error) }; }
+    catch (error) { return { rejected: true, code: error.code, message: String(error) }; }
   }, compilerPolicyFixtures[0].source);
-  assert.equal(badHash.rejected, true); report.hashMismatch = badHash;
+  assert.equal(badHash.rejected, true); assert.equal(badHash.code, 'SOURCE_HASH_MISMATCH'); report.hashMismatch = badHash;
   const disposed = await page.evaluate(async source => {
-    const pending = window.compilerProbe.compile(source, 104); window.compilerProbe.dispose();
-    try { await pending; return { rejected: false }; } catch (error) { return { rejected: true, message: String(error) }; }
+    const snapshot = await window.compilerProbe.snapshot(source, 104);
+    // Enter the real service queue before disposal, rather than failing in the
+    // page wrapper while asynchronous snapshot hashing is still in progress.
+    const pending = window.compilerProbe.compileSnapshot(snapshot); window.compilerProbe.dispose();
+    try { await pending; return { rejected: false }; } catch (error) { return { rejected: true, code: error.code, message: String(error) }; }
   }, compilerPolicyFixtures[0].source);
-  assert.equal(disposed.rejected, true); report.disposal = disposed;
+  assert.equal(disposed.rejected, true); assert.equal(disposed.code, 'COMPILER_DISPOSED'); report.disposal = disposed;
   assert.deepEqual(report.pageErrors, []); assert.deepEqual(report.consoleErrors, []);
   assert.deepEqual(report.externalRequests, []); assert.deepEqual(report.requestFailures, []);
   assert.ok(report.responses.every(response => response.status < 400));
