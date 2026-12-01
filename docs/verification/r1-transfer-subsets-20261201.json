@@ -1,0 +1,1450 @@
+{
+  "schema": 1,
+  "state": "verified-subsets-not-task-acceptance",
+  "observedAt": "2026-12-01T09:44:35.202691+00:00",
+  "proofs": [
+    {
+      "receipt": {
+        "runId": 46616717380,
+        "sourceCommit": "e0065bfbcd5c6351d789cd8d1ab96332f0543cd3",
+        "workflow": "r1-native.yml",
+        "conclusion": "success",
+        "artifactId": 15470222943,
+        "archiveSHA256": "8b23da5906e17f8f15bcc167b05cbfa6b2ac4967eb6f558f95c852bd3fdbf28c",
+        "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+        "reports": {
+          "contracts-evidence/report.json": {
+            "state": "succeeded",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": null,
+            "checks": [
+              {
+                "label": "source exact revision/hash fields",
+                "schema": "SourceSnapshot",
+                "expected": true,
+                "actual": true,
+                "errors": []
+              },
+              {
+                "label": "source revision rejects negative",
+                "schema": "SourceSnapshot",
+                "expected": false,
+                "actual": false,
+                "errors": [
+                  {
+                    "instancePath": "/revision",
+                    "schemaPath": "#/properties/revision/minimum",
+                    "keyword": "minimum",
+                    "params": {
+                      "comparison": ">=",
+                      "limit": 0
+                    },
+                    "message": "must be >= 0"
+                  }
+                ]
+              },
+              {
+                "label": "source extra property refused",
+                "schema": "SourceSnapshot",
+                "expected": false,
+                "actual": false,
+                "errors": [
+                  {
+                    "instancePath": "",
+                    "schemaPath": "#/additionalProperties",
+                    "keyword": "additionalProperties",
+                    "params": {
+                      "additionalProperty": "hiddenAuthority"
+                    },
+                    "message": "must NOT have additional properties"
+                  }
+                ]
+              },
+              {
+                "label": "run owner required on collection",
+                "schema": "CollectionRef",
+                "expected": true,
+                "actual": true,
+                "errors": []
+              },
+              {
+                "label": "owner omission refused",
+                "schema": "CollectionRef",
+                "expected": false,
+                "actual": false,
+                "errors": [
+                  {
+                    "instancePath": "",
+                    "schemaPath": "#/required",
+                    "keyword": "required",
+                    "params": {
+                      "missingProperty": "runId"
+                    },
+                    "message": "must have required property 'runId'"
+                  }
+                ]
+              },
+              {
+                "label": "unknown row discriminator refused",
+                "schema": "CollectionRef",
+                "expected": false,
+                "actual": false,
+                "errors": [
+                  {
+                    "instancePath": "/rowType",
+                    "schemaPath": "#/properties/rowType/enum",
+                    "keyword": "enum",
+                    "params": {
+                      "allowedValues": [
+                        "material",
+                        "structure",
+                        "property",
+                        "recipe",
+                        "route",
+                        "targetRouteOutcome",
+                        "evaluation",
+                        "cost",
+                        "candidate",
+                        "evidence",
+                        "generic"
+                      ]
+                    },
+                    "message": "must be equal to one of the allowed values"
+                  }
+                ]
+              },
+              {
+                "label": "unknown value explicitly tagged",
+                "schema": "UnknownNumber",
+                "expected": true,
+                "actual": true,
+                "errors": []
+              },
+              {
+                "label": "unknown is not favorable zero",
+                "schema": "UnknownNumber",
+                "expected": false,
+                "actual": false,
+                "errors": [
+                  {
+                    "instancePath": "/status",
+                    "schemaPath": "#/oneOf/0/properties/status/const",
+                    "keyword": "const",
+                    "params": {
+                      "allowedValue": "known"
+                    },
+                    "message": "must be equal to constant"
+                  },
+                  {
+                    "instancePath": "",
+                    "schemaPath": "#/oneOf/1/required",
+                    "keyword": "required",
+                    "params": {
+                      "missingProperty": "reasons"
+                    },
+                    "message": "must have required property 'reasons'"
+                  },
+                  {
+                    "instancePath": "",
+                    "schemaPath": "#/oneOf",
+                    "keyword": "oneOf",
+                    "params": {
+                      "passingSchemas": null
+                    },
+                    "message": "must match exactly one schema in oneOf"
+                  }
+                ]
+              },
+              {
+                "label": "financial decimal stays string",
+                "schema": "DecimalString",
+                "expected": true,
+                "actual": true,
+                "errors": []
+              },
+              {
+                "label": "binary float not financial wire type",
+                "schema": "DecimalString",
+                "expected": false,
+                "actual": false,
+                "errors": [
+                  {
+                    "instancePath": "",
+                    "schemaPath": "#/type",
+                    "keyword": "type",
+                    "params": {
+                      "type": "string"
+                    },
+                    "message": "must be string"
+                  }
+                ]
+              },
+              {
+                "label": "expanded structure/lattice convention",
+                "schema": "Structure",
+                "expected": true,
+                "actual": true,
+                "errors": []
+              },
+              {
+                "label": "unregistered lattice unit refused",
+                "schema": "Structure",
+                "expected": false,
+                "actual": false,
+                "errors": [
+                  {
+                    "instancePath": "/lattice/unit",
+                    "schemaPath": "#/properties/unit/const",
+                    "keyword": "const",
+                    "params": {
+                      "allowedValue": "angstrom"
+                    },
+                    "message": "must be equal to constant"
+                  }
+                ]
+              },
+              {
+                "label": "occupancy range enforced",
+                "schema": "Structure",
+                "expected": false,
+                "actual": false,
+                "errors": [
+                  {
+                    "instancePath": "/sites/0/species/0/occupancy",
+                    "schemaPath": "#/properties/species/items/properties/occupancy/maximum",
+                    "keyword": "maximum",
+                    "params": {
+                      "comparison": "<=",
+                      "limit": 1
+                    },
+                    "message": "must be <= 1"
+                  }
+                ]
+              },
+              {
+                "label": "trusted bridge envelope shape",
+                "schema": "BridgeRequest",
+                "expected": true,
+                "actual": true,
+                "errors": []
+              },
+              {
+                "label": "host controller method not guest capability",
+                "schema": "BridgeRequest",
+                "expected": false,
+                "actual": false,
+                "errors": [
+                  {
+                    "instancePath": "/method",
+                    "schemaPath": "#/properties/method/enum",
+                    "keyword": "enum",
+                    "params": {
+                      "allowedValues": [
+                        "catalog.open",
+                        "catalog.describe",
+                        "inputs.costScenario",
+                        "materials.search",
+                        "materials.get",
+                        "properties.select",
+                        "properties.derive",
+                        "models.list",
+                        "models.describe",
+                        "models.load",
+                        "properties.predict",
+                        "candidates.generate",
+                        "candidates.checkNovelty",
+                        "applications.evaluate",
+                        "chemistry.balance",
+                        "chemistry.validateReaction",
+                        "recipes.find",
+                        "synthesis.plan",
+                        "synthesis.validate",
+                        "synthesis.hypothesize",
+                        "cost.evaluate",
+                        "cost.sensitivity",
+                        "rank.pareto",
+                        "rank.score",
+                        "results.page",
+                        "results.openArtifact",
+                        "results.select",
+                        "view.crystal",
+                        "view.routes",
+                        "view.table",
+                        "view.scatter",
+                        "view.line",
+                        "view.costs",
+                        "output.table",
+                        "output.json",
+                        "output.researchPackage",
+                        "log"
+                      ]
+                    },
+                    "message": "must be equal to one of the allowed values"
+                  }
+                ]
+              },
+              {
+                "label": "guest-local RNG not bridge method",
+                "schema": "BridgeRequest",
+                "expected": false,
+                "actual": false,
+                "errors": [
+                  {
+                    "instancePath": "/method",
+                    "schemaPath": "#/properties/method/enum",
+                    "keyword": "enum",
+                    "params": {
+                      "allowedValues": [
+                        "catalog.open",
+                        "catalog.describe",
+                        "inputs.costScenario",
+                        "materials.search",
+                        "materials.get",
+                        "properties.select",
+                        "properties.derive",
+                        "models.list",
+                        "models.describe",
+                        "models.load",
+                        "properties.predict",
+                        "candidates.generate",
+                        "candidates.checkNovelty",
+                        "applications.evaluate",
+                        "chemistry.balance",
+                        "chemistry.validateReaction",
+                        "recipes.find",
+                        "synthesis.plan",
+                        "synthesis.validate",
+                        "synthesis.hypothesize",
+                        "cost.evaluate",
+                        "cost.sensitivity",
+                        "rank.pareto",
+                        "rank.score",
+                        "results.page",
+                        "results.openArtifact",
+                        "results.select",
+                        "view.crystal",
+                        "view.routes",
+                        "view.table",
+                        "view.scatter",
+                        "view.line",
+                        "view.costs",
+                        "output.table",
+                        "output.json",
+                        "output.researchPackage",
+                        "log"
+                      ]
+                    },
+                    "message": "must be equal to one of the allowed values"
+                  }
+                ]
+              },
+              {
+                "label": "wrong protocol refused",
+                "schema": "BridgeRequest",
+                "expected": false,
+                "actual": false,
+                "errors": [
+                  {
+                    "instancePath": "/protocolVersion",
+                    "schemaPath": "#/properties/protocolVersion/const",
+                    "keyword": "const",
+                    "params": {
+                      "allowedValue": 1
+                    },
+                    "message": "must be equal to constant"
+                  }
+                ]
+              },
+              {
+                "label": "diagnostic shape",
+                "schema": "Diagnostic",
+                "expected": true,
+                "actual": true,
+                "errors": []
+              },
+              {
+                "label": "structured error",
+                "schema": "ProtocolError",
+                "expected": true,
+                "actual": true,
+                "errors": []
+              },
+              {
+                "label": "defined get material arguments",
+                "schema": "MaterialsGetArguments",
+                "expected": true,
+                "actual": true,
+                "errors": []
+              },
+              {
+                "label": "arbitrary native callback argument refused",
+                "schema": "MaterialsGetArguments",
+                "expected": false,
+                "actual": false,
+                "errors": [
+                  {
+                    "instancePath": "/0",
+                    "schemaPath": "#/items/0/additionalProperties",
+                    "keyword": "additionalProperties",
+                    "params": {
+                      "additionalProperty": "callback"
+                    },
+                    "message": "must NOT have additional properties"
+                  }
+                ]
+              },
+              {
+                "label": "extra positional argument refused",
+                "schema": "MaterialsGetArguments",
+                "expected": false,
+                "actual": false,
+                "errors": [
+                  {
+                    "instancePath": "",
+                    "schemaPath": "#/maxItems",
+                    "keyword": "maxItems",
+                    "params": {
+                      "limit": 1
+                    },
+                    "message": "must NOT have more than 1 items"
+                  }
+                ]
+              },
+              {
+                "label": "guest RNG accepts no arguments",
+                "schema": "RandomArguments",
+                "expected": true,
+                "actual": true,
+                "errors": []
+              },
+              {
+                "label": "guest RNG rejects arguments",
+                "schema": "RandomArguments",
+                "expected": false,
+                "actual": false,
+                "errors": [
+                  {
+                    "instancePath": "",
+                    "schemaPath": "#/maxItems",
+                    "keyword": "maxItems",
+                    "params": {
+                      "limit": 0
+                    },
+                    "message": "must NOT have more than 0 items"
+                  }
+                ]
+              },
+              {
+                "label": "small authored table",
+                "schema": "ViewTableArguments",
+                "expected": true,
+                "actual": true,
+                "errors": []
+              },
+              {
+                "label": "arbitrary raw row array not table contract",
+                "schema": "ViewTableArguments",
+                "expected": false,
+                "actual": false,
+                "errors": [
+                  {
+                    "instancePath": "/0/data",
+                    "schemaPath": "#/type",
+                    "keyword": "type",
+                    "params": {
+                      "type": "object"
+                    },
+                    "message": "must be object"
+                  },
+                  {
+                    "instancePath": "/0/data",
+                    "schemaPath": "#/type",
+                    "keyword": "type",
+                    "params": {
+                      "type": "object"
+                    },
+                    "message": "must be object"
+                  },
+                  {
+                    "instancePath": "/0/data",
+                    "schemaPath": "#/oneOf",
+                    "keyword": "oneOf",
+                    "params": {
+                      "passingSchemas": null
+                    },
+                    "message": "must match exactly one schema in oneOf"
+                  }
+                ]
+              },
+              {
+                "label": "non-JSON rejected before recursive validation",
+                "actual": true
+              },
+              {
+                "label": "non-JSON rejected before recursive validation",
+                "actual": true
+              },
+              {
+                "label": "non-JSON rejected before recursive validation",
+                "actual": true
+              },
+              {
+                "label": "non-JSON rejected before recursive validation",
+                "actual": true
+              },
+              {
+                "label": "non-JSON rejected before recursive validation",
+                "actual": true
+              }
+            ]
+          },
+          "bridge-evidence/core.json": {
+            "state": "succeeded",
+            "fixtures": 23,
+            "failure": null,
+            "typeDiagnostics": null,
+            "checks": null
+          },
+          "r1-native-evidence/report.json": {
+            "state": "succeeded",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": [],
+            "checks": [
+              {
+                "name": "evidence-failures-and-observations-never-copy-program-bodies",
+                "state": "passed"
+              },
+              {
+                "name": "readonly-native-context-snapshot-preserves-reaction-records-and-independence",
+                "state": "passed"
+              },
+              {
+                "name": "exact-original-reference-real-typescript-controller-quickjs-native-broker",
+                "state": "passed",
+                "details": {
+                  "sourceHash": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1",
+                  "emittedHash": "96c0639bff99f32c0ccc11340db43ad435c7debe874d44099bd170c8daf582d0",
+                  "consultedCatalogueHash": "8a4447a9fba10b345e5b734e32200d522dad406b597d0d2646fa6d1c258b95d7",
+                  "frontierCount": 1,
+                  "bridgeCalls": 13,
+                  "artifactCount": 8,
+                  "nativeCosts": [
+                    "35",
+                    "40"
+                  ],
+                  "ZT": [
+                    0.9999999999999998,
+                    0.8099999999999998
+                  ]
+                }
+              },
+              {
+                "name": "all-R1-methods-have-real-native-handlers-and-concrete-row-pages",
+                "state": "passed",
+                "details": {
+                  "supportedMethodCount": 28,
+                  "concreteRows": 2
+                }
+              },
+              {
+                "name": "property-selection-preserves-context-reasons-and-explicit-bounds",
+                "state": "passed"
+              },
+              {
+                "name": "actual-native-Pareto-and-weighted-score-without-first-row-preference",
+                "state": "passed"
+              },
+              {
+                "name": "native-price-and-physical-sensitivity-recompute-source-and-proof",
+                "state": "passed"
+              },
+              {
+                "name": "physical-recovery-sensitivity-reruns-flow-and-does-not-transfer-ZT",
+                "state": "passed"
+              },
+              {
+                "name": "bounded-projection-decimal-comparison-and-unknown-partition",
+                "state": "passed"
+              },
+              {
+                "name": "ordinary-long-numeric-ID-strings-are-not-financial-values",
+                "state": "passed"
+              },
+              {
+                "name": "derived-output-cannot-alias-any-existing-catalogue-record",
+                "state": "passed"
+              },
+              {
+                "name": "ordinary-id-runId-JSON-is-data-not-handle-authority",
+                "state": "passed"
+              },
+              {
+                "name": "foreign-and-altered-reference-rejected-materials.search",
+                "state": "passed"
+              },
+              {
+                "name": "foreign-and-altered-reference-rejected-properties.select",
+                "state": "passed"
+              },
+              {
+                "name": "foreign-and-altered-reference-rejected-properties.derive",
+                "state": "passed"
+              },
+              {
+                "name": "foreign-and-altered-reference-rejected-recipes.find",
+                "state": "passed"
+              },
+              {
+                "name": "foreign-and-altered-reference-rejected-synthesis.plan",
+                "state": "passed"
+              },
+              {
+                "name": "foreign-and-altered-reference-rejected-synthesis.validate",
+                "state": "passed"
+              },
+              {
+                "name": "foreign-and-altered-reference-rejected-cost.evaluate",
+                "state": "passed"
+              },
+              {
+                "name": "foreign-and-altered-reference-rejected-cost.sensitivity",
+                "state": "passed"
+              },
+              {
+                "name": "foreign-and-altered-reference-rejected-rank.pareto",
+                "state": "passed"
+              },
+              {
+                "name": "foreign-and-altered-reference-rejected-rank.score",
+                "state": "passed"
+              },
+              {
+                "name": "foreign-and-altered-reference-rejected-results.select",
+                "state": "passed"
+              },
+              {
+                "name": "foreign-and-altered-reference-rejected-view.table",
+                "state": "passed"
+              },
+              {
+                "name": "foreign-and-altered-reference-rejected-view.scatter",
+                "state": "passed"
+              },
+              {
+                "name": "foreign-and-altered-reference-rejected-view.line",
+                "state": "passed"
+              },
+              {
+                "name": "foreign-and-altered-reference-rejected-output.table",
+                "state": "passed"
+              },
+              {
+                "name": "page-and-selected-record-IDs-cannot-cross-runs",
+                "state": "passed"
+              },
+              {
+                "name": "later-query-does-not-rebind-earlier-material-source",
+                "state": "passed"
+              },
+              {
+                "name": "pellet-to-single-crystal-transfer-is-not-inferred",
+                "state": "passed"
+              },
+              {
+                "name": "artifact-rebinding-pins-hash-rights-provenance-and-current-run",
+                "state": "passed"
+              },
+              {
+                "name": "captured-input-mutation-cannot-change-native-price",
+                "state": "passed"
+              },
+              {
+                "name": "nearby-decimal-costs-still-use-exact-financial-comparison",
+                "state": "passed"
+              },
+              {
+                "name": "missing-price-remains-partial-and-cannot-enter-financial-frontier",
+                "state": "passed"
+              },
+              {
+                "name": "oracle-index-and-expected-cost-data-never-drives-runtime-ranking",
+                "state": "passed"
+              },
+              {
+                "name": "R2-stays-unavailable-and-closed-native-run-cannot-reopen",
+                "state": "passed"
+              },
+              {
+                "name": "durable-view-full-table-beyond-preview-matches-output-hash-and-provenance",
+                "state": "passed"
+              },
+              {
+                "name": "durable-plots-reuse-table-and-retain-highlight-ids-beyond-preview",
+                "state": "passed"
+              },
+              {
+                "name": "native-view-collection-cache-reuses-prior-explicit-output-table",
+                "state": "passed"
+              },
+              {
+                "name": "durable-view-store-reload-after-run-close-retains-all-rows-and-identities",
+                "state": "passed"
+              },
+              {
+                "name": "inline-table-view-uses-same-durable-table-format",
+                "state": "passed"
+              },
+              {
+                "name": "durable-view-backing-tables-retain-native-artifact-quotas",
+                "state": "passed"
+              }
+            ]
+          }
+        }
+      },
+      "observations": [
+        {
+          "name": "r1-native-evidence/report.json",
+          "checks": [
+            {
+              "name": "evidence-failures-and-observations-never-copy-program-bodies",
+              "state": "passed"
+            },
+            {
+              "name": "readonly-native-context-snapshot-preserves-reaction-records-and-independence",
+              "state": "passed"
+            },
+            {
+              "name": "exact-original-reference-real-typescript-controller-quickjs-native-broker",
+              "state": "passed",
+              "details": {
+                "sourceHash": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1",
+                "emittedHash": "96c0639bff99f32c0ccc11340db43ad435c7debe874d44099bd170c8daf582d0",
+                "consultedCatalogueHash": "8a4447a9fba10b345e5b734e32200d522dad406b597d0d2646fa6d1c258b95d7",
+                "frontierCount": 1,
+                "bridgeCalls": 13,
+                "artifactCount": 8,
+                "nativeCosts": [
+                  "35",
+                  "40"
+                ],
+                "ZT": [
+                  0.9999999999999998,
+                  0.8099999999999998
+                ]
+              }
+            },
+            {
+              "name": "all-R1-methods-have-real-native-handlers-and-concrete-row-pages",
+              "state": "passed",
+              "details": {
+                "supportedMethodCount": 28,
+                "concreteRows": 2
+              }
+            },
+            {
+              "name": "property-selection-preserves-context-reasons-and-explicit-bounds",
+              "state": "passed"
+            },
+            {
+              "name": "actual-native-Pareto-and-weighted-score-without-first-row-preference",
+              "state": "passed"
+            },
+            {
+              "name": "native-price-and-physical-sensitivity-recompute-source-and-proof",
+              "state": "passed"
+            },
+            {
+              "name": "physical-recovery-sensitivity-reruns-flow-and-does-not-transfer-ZT",
+              "state": "passed"
+            },
+            {
+              "name": "bounded-projection-decimal-comparison-and-unknown-partition",
+              "state": "passed"
+            },
+            {
+              "name": "ordinary-long-numeric-ID-strings-are-not-financial-values",
+              "state": "passed"
+            },
+            {
+              "name": "derived-output-cannot-alias-any-existing-catalogue-record",
+              "state": "passed"
+            },
+            {
+              "name": "ordinary-id-runId-JSON-is-data-not-handle-authority",
+              "state": "passed"
+            },
+            {
+              "name": "foreign-and-altered-reference-rejected-materials.search",
+              "state": "passed"
+            },
+            {
+              "name": "foreign-and-altered-reference-rejected-properties.select",
+              "state": "passed"
+            },
+            {
+              "name": "foreign-and-altered-reference-rejected-properties.derive",
+              "state": "passed"
+            },
+            {
+              "name": "foreign-and-altered-reference-rejected-recipes.find",
+              "state": "passed"
+            },
+            {
+              "name": "foreign-and-altered-reference-rejected-synthesis.plan",
+              "state": "passed"
+            },
+            {
+              "name": "foreign-and-altered-reference-rejected-synthesis.validate",
+              "state": "passed"
+            },
+            {
+              "name": "foreign-and-altered-reference-rejected-cost.evaluate",
+              "state": "passed"
+            },
+            {
+              "name": "foreign-and-altered-reference-rejected-cost.sensitivity",
+              "state": "passed"
+            },
+            {
+              "name": "foreign-and-altered-reference-rejected-rank.pareto",
+              "state": "passed"
+            },
+            {
+              "name": "foreign-and-altered-reference-rejected-rank.score",
+              "state": "passed"
+            },
+            {
+              "name": "foreign-and-altered-reference-rejected-results.select",
+              "state": "passed"
+            },
+            {
+              "name": "foreign-and-altered-reference-rejected-view.table",
+              "state": "passed"
+            },
+            {
+              "name": "foreign-and-altered-reference-rejected-view.scatter",
+              "state": "passed"
+            },
+            {
+              "name": "foreign-and-altered-reference-rejected-view.line",
+              "state": "passed"
+            },
+            {
+              "name": "foreign-and-altered-reference-rejected-output.table",
+              "state": "passed"
+            },
+            {
+              "name": "page-and-selected-record-IDs-cannot-cross-runs",
+              "state": "passed"
+            },
+            {
+              "name": "later-query-does-not-rebind-earlier-material-source",
+              "state": "passed"
+            },
+            {
+              "name": "pellet-to-single-crystal-transfer-is-not-inferred",
+              "state": "passed"
+            },
+            {
+              "name": "artifact-rebinding-pins-hash-rights-provenance-and-current-run",
+              "state": "passed"
+            },
+            {
+              "name": "captured-input-mutation-cannot-change-native-price",
+              "state": "passed"
+            },
+            {
+              "name": "nearby-decimal-costs-still-use-exact-financial-comparison",
+              "state": "passed"
+            },
+            {
+              "name": "missing-price-remains-partial-and-cannot-enter-financial-frontier",
+              "state": "passed"
+            },
+            {
+              "name": "oracle-index-and-expected-cost-data-never-drives-runtime-ranking",
+              "state": "passed"
+            },
+            {
+              "name": "R2-stays-unavailable-and-closed-native-run-cannot-reopen",
+              "state": "passed"
+            },
+            {
+              "name": "durable-view-full-table-beyond-preview-matches-output-hash-and-provenance",
+              "state": "passed"
+            },
+            {
+              "name": "durable-plots-reuse-table-and-retain-highlight-ids-beyond-preview",
+              "state": "passed"
+            },
+            {
+              "name": "native-view-collection-cache-reuses-prior-explicit-output-table",
+              "state": "passed"
+            },
+            {
+              "name": "durable-view-store-reload-after-run-close-retains-all-rows-and-identities",
+              "state": "passed"
+            },
+            {
+              "name": "inline-table-view-uses-same-durable-table-format",
+              "state": "passed"
+            },
+            {
+              "name": "durable-view-backing-tables-retain-native-artifact-quotas",
+              "state": "passed"
+            }
+          ],
+          "caseCount": 42,
+          "observation": null
+        }
+      ]
+    },
+    {
+      "receipt": {
+        "runId": 46617313208,
+        "sourceCommit": "6b3d4c6bd5271bc231b0eb716c3c21b9434ab560",
+        "workflow": "workbench-r1.yml",
+        "conclusion": "success",
+        "artifactId": 15469978769,
+        "archiveSHA256": "06dfe3f514679e94988bd94649fae64a376a3b1059ee2082a323eb94bd64de66",
+        "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+        "reports": {
+          "report.json": {
+            "state": "succeeded",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": [],
+            "checks": [
+              {
+                "mode": "headless",
+                "name": "execute",
+                "state": "passed"
+              },
+              {
+                "mode": "headless",
+                "name": "reopen",
+                "state": "passed"
+              },
+              {
+                "mode": "headless",
+                "name": "importedInert",
+                "state": "passed"
+              },
+              {
+                "mode": "headless",
+                "name": "captureStopAndRecover",
+                "state": "passed"
+              },
+              {
+                "mode": "headless",
+                "name": "disposeActiveAndReopen",
+                "state": "passed"
+              },
+              {
+                "mode": "standalone",
+                "name": "execute",
+                "state": "passed"
+              },
+              {
+                "mode": "standalone",
+                "name": "reopen",
+                "state": "passed"
+              },
+              {
+                "mode": "standalone",
+                "name": "importedInert",
+                "state": "passed"
+              },
+              {
+                "mode": "standalone",
+                "name": "captureStopAndRecover",
+                "state": "passed"
+              },
+              {
+                "mode": "standalone",
+                "name": "disposeActiveAndReopen",
+                "state": "passed"
+              },
+              {
+                "mode": "monaco",
+                "name": "execute",
+                "state": "passed"
+              },
+              {
+                "mode": "monaco",
+                "name": "reopen",
+                "state": "passed"
+              },
+              {
+                "mode": "monaco",
+                "name": "importedInert",
+                "state": "passed"
+              },
+              {
+                "mode": "monaco",
+                "name": "captureStopAndRecover",
+                "state": "passed"
+              },
+              {
+                "mode": "monaco",
+                "name": "disposeActiveAndReopen",
+                "state": "passed"
+              }
+            ]
+          }
+        }
+      },
+      "observations": [
+        {
+          "name": "report.json",
+          "checks": [
+            {
+              "mode": "headless",
+              "name": "execute",
+              "state": "passed"
+            },
+            {
+              "mode": "headless",
+              "name": "reopen",
+              "state": "passed"
+            },
+            {
+              "mode": "headless",
+              "name": "importedInert",
+              "state": "passed"
+            },
+            {
+              "mode": "headless",
+              "name": "captureStopAndRecover",
+              "state": "passed"
+            },
+            {
+              "mode": "headless",
+              "name": "disposeActiveAndReopen",
+              "state": "passed"
+            },
+            {
+              "mode": "standalone",
+              "name": "execute",
+              "state": "passed"
+            },
+            {
+              "mode": "standalone",
+              "name": "reopen",
+              "state": "passed"
+            },
+            {
+              "mode": "standalone",
+              "name": "importedInert",
+              "state": "passed"
+            },
+            {
+              "mode": "standalone",
+              "name": "captureStopAndRecover",
+              "state": "passed"
+            },
+            {
+              "mode": "standalone",
+              "name": "disposeActiveAndReopen",
+              "state": "passed"
+            },
+            {
+              "mode": "monaco",
+              "name": "execute",
+              "state": "passed"
+            },
+            {
+              "mode": "monaco",
+              "name": "reopen",
+              "state": "passed"
+            },
+            {
+              "mode": "monaco",
+              "name": "importedInert",
+              "state": "passed"
+            },
+            {
+              "mode": "monaco",
+              "name": "captureStopAndRecover",
+              "state": "passed"
+            },
+            {
+              "mode": "monaco",
+              "name": "disposeActiveAndReopen",
+              "state": "passed"
+            }
+          ],
+          "caseCount": 15,
+          "observation": null
+        }
+      ]
+    },
+    {
+      "receipt": {
+        "runId": 46618760003,
+        "sourceCommit": "3b28e6e8736d64560dd3636e3a24078b19eb00d8",
+        "workflow": "projects-browser.yml",
+        "conclusion": "success",
+        "artifactId": 15469849622,
+        "archiveSHA256": "cb4786924090c868256e32721108e072e6082ad3ae804cca5ec7e5eee3f696a8",
+        "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+        "reports": {
+          "project-evidence/report.json": {
+            "state": "succeeded",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": [],
+            "checks": [
+              "memory project preserves exact source, key order, decimal strings and unknown values",
+              "project snapshot detached from later caller edits",
+              "portable export/import preserves exact immutable input hash and scientific flags",
+              "stale expected revision cannot overwrite project",
+              "two controllers serialize writes through atomic revision compare-and-swap",
+              "run finalization atomically appends an immutable run bound to its original revision",
+              "same run is idempotent and differing run payload cannot replace it",
+              "run source cannot differ from its captured project revision",
+              "portable source corruption is rejected without altering prior records",
+              "quota failure retains existing stored project and offers explicitly unsaved portable work",
+              "unknown project format is rejected without migration deletion",
+              "nonfinite imported or authored values cannot enter project snapshots",
+              "manifest run outcome source input pack and actual emission contradictions reject atomically",
+              "required version coverage emission budget model hash and seed manifest fields are validated",
+              "scenario hashes use exact captured JSON key order and diagnostic source revision cannot drift",
+              "portable run with recomputed outer checksum still rejects contradictory manifest",
+              "failed compilation roundtrips explicit null emission and unused runtime version",
+              "all actual artifact hashes sizes statuses bind exactly and normalized scenario hash remains separate metadata",
+              "oversized stored and portable text rejects before parsing or allocating a UTF8 buffer",
+              "UTF8 byte bound rejects multibyte text below character limit and preserves stored data",
+              "manifest adapter binds actual captured inputs and records absent compiler/runtime/emission explicitly",
+              "queued run capture retains its own revision while later edits survive finalization",
+              "native finalization snapshots manifest before asynchronous storage",
+              "concurrent duplicate run captures cannot replace the first snapshot",
+              "discarded pre-submit captures release pending identity without altering saved revisions or fabricating runs",
+              "native project adapter rejects accessors before cloning or queued mutation"
+            ]
+          },
+          "project-browser-evidence/report.json": {
+            "state": "succeeded",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": [],
+            "checks": null
+          }
+        }
+      },
+      "observations": [
+        {
+          "name": "project-evidence/report.json",
+          "checks": [
+            "memory project preserves exact source, key order, decimal strings and unknown values",
+            "project snapshot detached from later caller edits",
+            "portable export/import preserves exact immutable input hash and scientific flags",
+            "stale expected revision cannot overwrite project",
+            "two controllers serialize writes through atomic revision compare-and-swap",
+            "run finalization atomically appends an immutable run bound to its original revision",
+            "same run is idempotent and differing run payload cannot replace it",
+            "run source cannot differ from its captured project revision",
+            "portable source corruption is rejected without altering prior records",
+            "quota failure retains existing stored project and offers explicitly unsaved portable work",
+            "unknown project format is rejected without migration deletion",
+            "nonfinite imported or authored values cannot enter project snapshots",
+            "manifest run outcome source input pack and actual emission contradictions reject atomically",
+            "required version coverage emission budget model hash and seed manifest fields are validated",
+            "scenario hashes use exact captured JSON key order and diagnostic source revision cannot drift",
+            "portable run with recomputed outer checksum still rejects contradictory manifest",
+            "failed compilation roundtrips explicit null emission and unused runtime version",
+            "all actual artifact hashes sizes statuses bind exactly and normalized scenario hash remains separate metadata",
+            "oversized stored and portable text rejects before parsing or allocating a UTF8 buffer",
+            "UTF8 byte bound rejects multibyte text below character limit and preserves stored data",
+            "manifest adapter binds actual captured inputs and records absent compiler/runtime/emission explicitly",
+            "queued run capture retains its own revision while later edits survive finalization",
+            "native finalization snapshots manifest before asynchronous storage",
+            "concurrent duplicate run captures cannot replace the first snapshot",
+            "discarded pre-submit captures release pending identity without altering saved revisions or fabricating runs",
+            "native project adapter rejects accessors before cloning or queued mutation"
+          ],
+          "caseCount": null,
+          "observation": null
+        },
+        {
+          "name": "project-browser-evidence/report.json",
+          "checks": [],
+          "caseCount": null,
+          "observation": {
+            "actualDexie": true,
+            "actualPageReload": true,
+            "catalogueCacheCleared": true,
+            "exactProjectPreserved": true,
+            "source": {
+              "documentId": "document:project-fixture",
+              "revision": 7,
+              "hash": "8b0874aafee356767dd50a14edd5fbb499d1625886f13837f14d1e9c5752c685"
+            },
+            "input": {
+              "revision": 3,
+              "schemaId": "inputs:project-fixture",
+              "schemaVersion": "1",
+              "schemaHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "hash": "e2b4c9ddcbe528e07fce63d66f219f349a40b4ca6bfaccdb3dc3c03ada03106d"
+            },
+            "exactDecimalPreserved": true,
+            "unknownPreserved": true,
+            "priceOverridesHash": "1d978078315e79ced6477072bba7299233f811607a4542059e0890cb85c430ae",
+            "packs": [
+              {
+                "id": "fixture:synthetic",
+                "version": "v1-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "manifestSHA256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              }
+            ],
+            "runManifestPreserved": {
+              "runId": "run:project-fixture",
+              "hash": "133978768c9355d08f407e8f45415f203e3db9267f626890a7dfa1192828358c",
+              "emittedHash": "6ac54fbb77bfe32d3d4d68d62c5492d5f5aaaa6993d4b8b1d57eb4c4debc23f4",
+              "state": "succeeded",
+              "versions": {
+                "sdk": "synthetic-fixture-1",
+                "compiler": "synthetic-fixture-1",
+                "runtime": "synthetic-fixture-1",
+                "algorithms": [
+                  {
+                    "id": "fixture:algorithm",
+                    "version": "1"
+                  }
+                ]
+              },
+              "scientificExecution": "not-established; first-party persistence fixture only"
+            },
+            "durable": true,
+            "competingWrites": {
+              "succeeded": 1,
+              "rejected": 1
+            },
+            "portableProjectBytes": 4559
+          }
+        }
+      ]
+    },
+    {
+      "receipt": {
+        "runId": 46618754980,
+        "sourceCommit": "3b28e6e8736d64560dd3636e3a24078b19eb00d8",
+        "workflow": "result-exports.yml",
+        "conclusion": "success",
+        "artifactId": 15472015950,
+        "archiveSHA256": "1858b64dcd79b429913608a5dc0093a08d60d46e99813f70369f7dc82a241d14",
+        "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+        "reports": {
+          "report.json": {
+            "state": "succeeded",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": [],
+            "checks": [
+              {
+                "name": "strict-dom-and-worker-contracts",
+                "state": "passed",
+                "observation": {}
+              },
+              {
+                "name": "visible-export-and-console-discovery",
+                "state": "passed",
+                "observation": {}
+              },
+              {
+                "name": "ui-current-source-input-exact-revision-hash",
+                "state": "passed",
+                "observation": {
+                  "sourceHash": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1",
+                  "inputHash": "14697ac13c302a977cbe6d42d7873b0c5aee23e0f5792a290ade53fa5eac52b1"
+                }
+              },
+              {
+                "name": "ui-complete-reference-run-all-artifacts-views-snapshots-manifest-and-pack-pins",
+                "state": "passed",
+                "observation": {
+                  "artifacts": 8,
+                  "bytes": 119622,
+                  "sha256": "b309f0074d3eb4768b81ab1d7df2a947769f1c1009c9d00e6a84696289cc8563"
+                }
+              },
+              {
+                "name": "console-and-ui-export-identical-complete-reference-data",
+                "state": "passed",
+                "observation": {
+                  "pages": 131,
+                  "bytes": 119622,
+                  "sha256": "b309f0074d3eb4768b81ab1d7df2a947769f1c1009c9d00e6a84696289cc8563"
+                }
+              },
+              {
+                "name": "ui-project-export-console-inert-import-preserves-run-input-hashes-and-conditions",
+                "state": "passed",
+                "observation": {
+                  "runs": 1,
+                  "revisions": 2,
+                  "bytes": 46468,
+                  "sha256": "3a45756499d4cabaca3a046ea91e77250c7535c496b2c37ddc572f01539bc544"
+                }
+              },
+              {
+                "name": "ui-and-console-complete151-row-csv-exact-decimals-conditions-unknowns-and-explicit-escaping",
+                "state": "passed",
+                "observation": {
+                  "rows": 151,
+                  "csvBytes": 26977,
+                  "csvSHA256": "520497bbf80c750061aa192bffecaad4c6f560926e4d798b5402adfb812c6b2d",
+                  "rawSHA256": "7dfb1c2740bde2c071acf7fa8207877ce5cbbd76a367cddefb8ff4e11daf7509",
+                  "escapedCells": 1,
+                  "escapedHeaders": 1
+                }
+              },
+              {
+                "name": "foreign-run-invalid-format-and-typed-injection-refusal-preserve-raw-results",
+                "state": "passed",
+                "observation": {}
+              },
+              {
+                "name": "owned-session-browser-cleanup-no-external-requests",
+                "state": "passed",
+                "observation": {}
+              }
+            ]
+          }
+        }
+      },
+      "observations": [
+        {
+          "name": "report.json",
+          "checks": [
+            {
+              "name": "strict-dom-and-worker-contracts",
+              "state": "passed",
+              "observation": {}
+            },
+            {
+              "name": "visible-export-and-console-discovery",
+              "state": "passed",
+              "observation": {}
+            },
+            {
+              "name": "ui-current-source-input-exact-revision-hash",
+              "state": "passed",
+              "observation": {
+                "sourceHash": "b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1",
+                "inputHash": "14697ac13c302a977cbe6d42d7873b0c5aee23e0f5792a290ade53fa5eac52b1"
+              }
+            },
+            {
+              "name": "ui-complete-reference-run-all-artifacts-views-snapshots-manifest-and-pack-pins",
+              "state": "passed",
+              "observation": {
+                "artifacts": 8,
+                "bytes": 119622,
+                "sha256": "b309f0074d3eb4768b81ab1d7df2a947769f1c1009c9d00e6a84696289cc8563"
+              }
+            },
+            {
+              "name": "console-and-ui-export-identical-complete-reference-data",
+              "state": "passed",
+              "observation": {
+                "pages": 131,
+                "bytes": 119622,
+                "sha256": "b309f0074d3eb4768b81ab1d7df2a947769f1c1009c9d00e6a84696289cc8563"
+              }
+            },
+            {
+              "name": "ui-project-export-console-inert-import-preserves-run-input-hashes-and-conditions",
+              "state": "passed",
+              "observation": {
+                "runs": 1,
+                "revisions": 2,
+                "bytes": 46468,
+                "sha256": "3a45756499d4cabaca3a046ea91e77250c7535c496b2c37ddc572f01539bc544"
+              }
+            },
+            {
+              "name": "ui-and-console-complete151-row-csv-exact-decimals-conditions-unknowns-and-explicit-escaping",
+              "state": "passed",
+              "observation": {
+                "rows": 151,
+                "csvBytes": 26977,
+                "csvSHA256": "520497bbf80c750061aa192bffecaad4c6f560926e4d798b5402adfb812c6b2d",
+                "rawSHA256": "7dfb1c2740bde2c071acf7fa8207877ce5cbbd76a367cddefb8ff4e11daf7509",
+                "escapedCells": 1,
+                "escapedHeaders": 1
+              }
+            },
+            {
+              "name": "foreign-run-invalid-format-and-typed-injection-refusal-preserve-raw-results",
+              "state": "passed",
+              "observation": {}
+            },
+            {
+              "name": "owned-session-browser-cleanup-no-external-requests",
+              "state": "passed",
+              "observation": {}
+            }
+          ],
+          "caseCount": null,
+          "observation": null
+        }
+      ]
+    },
+    {
+      "receipt": {
+        "runId": 46618765704,
+        "sourceCommit": "3b28e6e8736d64560dd3636e3a24078b19eb00d8",
+        "workflow": "documentation.yml",
+        "conclusion": "success",
+        "artifactId": 15470243767,
+        "archiveSHA256": "6f0b4cc6450af66314f7b82a5c57b8a328f73fef1d27f4c7059d9da52c7a650f",
+        "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+        "reports": {
+          "report.json": {
+            "state": "succeeded",
+            "fixtures": 0,
+            "failure": null,
+            "typeDiagnostics": null,
+            "checks": [
+              {
+                "name": "r0-complete-base-relative-reference-and-exact-example",
+                "state": "passed"
+              },
+              {
+                "name": "r1-complete-base-relative-reference-and-exact-example",
+                "state": "passed"
+              }
+            ]
+          }
+        }
+      },
+      "observations": [
+        {
+          "name": "report.json",
+          "checks": [
+            {
+              "name": "r0-complete-base-relative-reference-and-exact-example",
+              "state": "passed"
+            },
+            {
+              "name": "r1-complete-base-relative-reference-and-exact-example",
+              "state": "passed"
+            }
+          ],
+          "caseCount": null,
+          "observation": null
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "CD050 scientific imports and CD052 headless still have pending hosted integration checks; their dependent task acceptance is not implied.",
+    "Result export verifies normal controls, all 151 rows, exact decimals/conditions/provenance and project roundtrip. R1 remains disabled in the current public deployment.",
+    "The older successful project-browser run46617318756 was not persisted by the collector because its reporter included redundant first-party source snapshots. The repaired reporter run46618760003 passed the stricter metadata guard.",
+    "Generated transfer definitions are additive; all existing defined transitive request/response hashes remain unchanged."
+  ]
+}
