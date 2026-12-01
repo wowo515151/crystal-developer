@@ -1,0 +1,261 @@
+{
+  "schemaVersion": 1,
+  "scope": "Exact dependency closure approved for bounded hosted synthetic library API checks; no scientific model acceptance.",
+  "ownerReview": "Compared exact retained lock bytes/hash,18 location metadata identities, SHA512 lengths, MIT/ISC licenses, no hooks/deprecation and dependency edges.",
+  "collector": {
+    "runId": 46738584183,
+    "sourceCommit": "94b5d86c5853e1a67f354cebc70d1e7039a8a7a7",
+    "workflow": "model-library-probe.yml",
+    "conclusion": "success",
+    "artifactId": 15536444219,
+    "archiveSHA256": "dc35fc20e6f2b9d3a94b9db25e2f7377e9c21e851a940167ed1b62b35a478c53",
+    "declaredHashVerification": {
+      "reports": {
+        "report.json": {
+          "sourceCommit": "94b5d86c5853e1a67f354cebc70d1e7039a8a7a7",
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "verified-declared-hashes"
+          },
+          "declaredEntries": 13,
+          "uniquePaths": 13,
+          "trackedPaths": 13,
+          "generatedBindings": [],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        }
+      },
+      "batch": {
+        "sourceCommit": "94b5d86c5853e1a67f354cebc70d1e7039a8a7a7",
+        "uniqueGitPathLookups": 13,
+        "cachedGitPathLookups": 0
+      }
+    }
+  },
+  "observations": {
+    "state": "resolved-awaiting-parent-review",
+    "sourceControlsVerified": true,
+    "dependencyMapProjectionRegression": "passed",
+    "lockSHA256": "ff8eb0730d3707ebeaafa9e56e44377bf1af40146ea2db40bc0e32128ab5d7eb",
+    "closureLocations": 18,
+    "pins": [
+      {
+        "location": "node_modules/is-any-array",
+        "name": "is-any-array",
+        "version": "2.0.1",
+        "resolved": "https://registry.npmjs.org/is-any-array/-/is-any-array-2.0.1.tgz",
+        "integrity": "sha512-UtilS7hLRu++wb/WBAw9bNuP1Eg04Ivn1vERJck8zJthEvXCBEBpGR/33u/xLKWEQf95803oalHrVDptcAvFdQ==",
+        "license": "MIT",
+        "installHooks": [],
+        "dependencies": {}
+      },
+      {
+        "location": "node_modules/median-quickselect",
+        "name": "median-quickselect",
+        "version": "1.0.1",
+        "resolved": "https://registry.npmjs.org/median-quickselect/-/median-quickselect-1.0.1.tgz",
+        "integrity": "sha512-/QL9ptNuLsdA68qO+2o10TKCyu621zwwTFdLvtu8rzRNKsn8zvuGoq/vDxECPyELFG8wu+BpyoMR9BnsJqfVZQ==",
+        "license": "ISC",
+        "installHooks": [],
+        "dependencies": {}
+      },
+      {
+        "location": "node_modules/ml-array-max",
+        "name": "ml-array-max",
+        "version": "2.0.0",
+        "resolved": "https://registry.npmjs.org/ml-array-max/-/ml-array-max-2.0.0.tgz",
+        "integrity": "sha512-QQZ4kENwpWmyNb98UXRDFXrmtIXuXtt1+bSbda/2KA85+F+rrJP8hZk6QOkCQXM2Th9mUDYdq/PNByPdT9ID4A==",
+        "license": "MIT",
+        "installHooks": [],
+        "dependencies": {
+          "is-any-array": "^3.0.0"
+        }
+      },
+      {
+        "location": "node_modules/ml-array-max/node_modules/is-any-array",
+        "name": "is-any-array",
+        "version": "3.0.0",
+        "resolved": "https://registry.npmjs.org/is-any-array/-/is-any-array-3.0.0.tgz",
+        "integrity": "sha512-o4h+tylWykC4BD1vaejp6gDxoM13bwW8FGuNs4yIKpj8xbBJcRxJx8vZpq0dCr7ZDEfeKjmsi/euolKhX6f/ww==",
+        "license": "MIT",
+        "installHooks": [],
+        "dependencies": {}
+      },
+      {
+        "location": "node_modules/ml-array-mean",
+        "name": "ml-array-mean",
+        "version": "1.1.6",
+        "resolved": "https://registry.npmjs.org/ml-array-mean/-/ml-array-mean-1.1.6.tgz",
+        "integrity": "sha512-MIdf7Zc8HznwIisyiJGRH9tRigg3Yf4FldW8DxKxpCCv/g5CafTw0RRu51nojVEOXuCQC7DRVVu5c7XXO/5joQ==",
+        "license": "MIT",
+        "installHooks": [],
+        "dependencies": {
+          "ml-array-sum": "^1.1.6"
+        }
+      },
+      {
+        "location": "node_modules/ml-array-median",
+        "name": "ml-array-median",
+        "version": "1.1.6",
+        "resolved": "https://registry.npmjs.org/ml-array-median/-/ml-array-median-1.1.6.tgz",
+        "integrity": "sha512-V6bV6bTPFRX8v5CaAx/7fuRXC39LLTHfPSVZZafdNaqNz2PFL5zEA7gesjv8dMXh+gwPeUMtB5QPovlTBaa4sw==",
+        "license": "MIT",
+        "installHooks": [],
+        "dependencies": {
+          "is-any-array": "^2.0.0",
+          "median-quickselect": "^1.0.1"
+        }
+      },
+      {
+        "location": "node_modules/ml-array-min",
+        "name": "ml-array-min",
+        "version": "2.0.0",
+        "resolved": "https://registry.npmjs.org/ml-array-min/-/ml-array-min-2.0.0.tgz",
+        "integrity": "sha512-GRj6Ky6sW9vGL6yIjgsHmXZ9YgrdmcQ8nCxPqEGeKc6dkfYg1XDYxGFxADUjNuZyoCd5PUscWAS4N+cFaX6hFg==",
+        "license": "MIT",
+        "installHooks": [],
+        "dependencies": {
+          "is-any-array": "^3.0.0"
+        }
+      },
+      {
+        "location": "node_modules/ml-array-min/node_modules/is-any-array",
+        "name": "is-any-array",
+        "version": "3.0.0",
+        "resolved": "https://registry.npmjs.org/is-any-array/-/is-any-array-3.0.0.tgz",
+        "integrity": "sha512-o4h+tylWykC4BD1vaejp6gDxoM13bwW8FGuNs4yIKpj8xbBJcRxJx8vZpq0dCr7ZDEfeKjmsi/euolKhX6f/ww==",
+        "license": "MIT",
+        "installHooks": [],
+        "dependencies": {}
+      },
+      {
+        "location": "node_modules/ml-array-mode",
+        "name": "ml-array-mode",
+        "version": "1.1.5",
+        "resolved": "https://registry.npmjs.org/ml-array-mode/-/ml-array-mode-1.1.5.tgz",
+        "integrity": "sha512-30dWTShQq05UzL+ZoG5OuuDvRl3APdz/bHwgZTgqRAJKOZApaWNQxg/ZnN5i/Uls3AjqabRZ70/QhX+/0bfZEA==",
+        "license": "MIT",
+        "installHooks": [],
+        "dependencies": {
+          "is-any-array": "^2.0.0"
+        }
+      },
+      {
+        "location": "node_modules/ml-array-rescale",
+        "name": "ml-array-rescale",
+        "version": "2.0.0",
+        "resolved": "https://registry.npmjs.org/ml-array-rescale/-/ml-array-rescale-2.0.0.tgz",
+        "integrity": "sha512-2GGtKfSno94/kIloWGvpp/U5Q5vLvLrza+SAaGsLeo6Xj4mEbA6Gqx+oTfZFkxnd1grT2X007HfJNs3T5BsiVg==",
+        "license": "MIT",
+        "installHooks": [],
+        "dependencies": {
+          "is-any-array": "^3.0.0",
+          "ml-array-max": "^2.0.0",
+          "ml-array-min": "^2.0.0"
+        }
+      },
+      {
+        "location": "node_modules/ml-array-rescale/node_modules/is-any-array",
+        "name": "is-any-array",
+        "version": "3.0.0",
+        "resolved": "https://registry.npmjs.org/is-any-array/-/is-any-array-3.0.0.tgz",
+        "integrity": "sha512-o4h+tylWykC4BD1vaejp6gDxoM13bwW8FGuNs4yIKpj8xbBJcRxJx8vZpq0dCr7ZDEfeKjmsi/euolKhX6f/ww==",
+        "license": "MIT",
+        "installHooks": [],
+        "dependencies": {}
+      },
+      {
+        "location": "node_modules/ml-array-sum",
+        "name": "ml-array-sum",
+        "version": "1.1.6",
+        "resolved": "https://registry.npmjs.org/ml-array-sum/-/ml-array-sum-1.1.6.tgz",
+        "integrity": "sha512-29mAh2GwH7ZmiRnup4UyibQZB9+ZLyMShvt4cH4eTK+cL2oEMIZFnSyB3SS8MlsTh6q/w/yh48KmqLxmovN4Dw==",
+        "license": "MIT",
+        "installHooks": [],
+        "dependencies": {
+          "is-any-array": "^2.0.0"
+        }
+      },
+      {
+        "location": "node_modules/ml-cart",
+        "name": "ml-cart",
+        "version": "2.1.1",
+        "resolved": "https://registry.npmjs.org/ml-cart/-/ml-cart-2.1.1.tgz",
+        "integrity": "sha512-f6rIj4EzbjqKLJa2Qmm5AjZ0WVgk+Y7J1N/+pQVaFr0d4oM1uZPLOh5h665LyH+bLBHTFEbvSR4OLKmJRQ8KfA==",
+        "license": "MIT",
+        "installHooks": [],
+        "dependencies": {
+          "ml-matrix": "^6.8.2",
+          "ml-array-mean": "^1.1.5"
+        }
+      },
+      {
+        "location": "node_modules/ml-matrix",
+        "name": "ml-matrix",
+        "version": "6.15.1",
+        "resolved": "https://registry.npmjs.org/ml-matrix/-/ml-matrix-6.15.1.tgz",
+        "integrity": "sha512-DUVxsB+hsXhha9FTp6kQiy6UopxW9F7IXsbWhYVTHRfKdb0UimLYUDYqLQ1WwGPERnp8T5Usbwb47xxkAzSfOg==",
+        "license": "MIT",
+        "installHooks": [],
+        "dependencies": {
+          "is-any-array": "^3.0.0",
+          "ml-array-rescale": "^2.0.0"
+        }
+      },
+      {
+        "location": "node_modules/ml-matrix/node_modules/is-any-array",
+        "name": "is-any-array",
+        "version": "3.0.0",
+        "resolved": "https://registry.npmjs.org/is-any-array/-/is-any-array-3.0.0.tgz",
+        "integrity": "sha512-o4h+tylWykC4BD1vaejp6gDxoM13bwW8FGuNs4yIKpj8xbBJcRxJx8vZpq0dCr7ZDEfeKjmsi/euolKhX6f/ww==",
+        "license": "MIT",
+        "installHooks": [],
+        "dependencies": {}
+      },
+      {
+        "location": "node_modules/ml-random-forest",
+        "name": "ml-random-forest",
+        "version": "2.1.0",
+        "resolved": "https://registry.npmjs.org/ml-random-forest/-/ml-random-forest-2.1.0.tgz",
+        "integrity": "sha512-5PpfMFWdCxchjte7N6W38XNqycbheOadrfKySV0mojAfKorXy1HnPLthz3NFDnSO4nnIOaxRtr26bc4ZQaautA==",
+        "license": "MIT",
+        "installHooks": [],
+        "dependencies": {
+          "ml-cart": "^2.1.1",
+          "ml-matrix": "^6.8.2",
+          "random-js": "^2.1.0",
+          "ml-array-mean": "^1.1.5",
+          "ml-array-mode": "^1.1.4",
+          "ml-array-median": "^1.1.5"
+        }
+      },
+      {
+        "location": "node_modules/ml-regression-multivariate-linear",
+        "name": "ml-regression-multivariate-linear",
+        "version": "2.0.4",
+        "resolved": "https://registry.npmjs.org/ml-regression-multivariate-linear/-/ml-regression-multivariate-linear-2.0.4.tgz",
+        "integrity": "sha512-/vShPAlP+mB7P2mC5TuXwObSJNl/UBI71/bszt9ilTg6yLKy6btDLpAYyJNa6t+JnL5a7q+Yy4dCltfpvqXRIw==",
+        "license": "MIT",
+        "installHooks": [],
+        "dependencies": {
+          "ml-matrix": "^6.10.1"
+        }
+      },
+      {
+        "location": "node_modules/random-js",
+        "name": "random-js",
+        "version": "2.1.0",
+        "resolved": "https://registry.npmjs.org/random-js/-/random-js-2.1.0.tgz",
+        "integrity": "sha512-CRUyWmnzmZBA7RZSVGq0xMqmgCyPPxbiKNLFA5ud7KenojVX2s7Gv+V7eB52beKTPGxWRnVZ7D/tCIgYJJ8vNQ==",
+        "license": "MIT",
+        "installHooks": [],
+        "dependencies": {}
+      }
+    ]
+  },
+  "rights": "Retain actual package license/notice texts during hosted installation and later redistribution. Registry license declarations are not the notice texts.",
+  "limitations": [
+    "No package code executed in this resolution job.",
+    "Browser compatibility, actual bundle size and scientific model accuracy remain unverified.",
+    "User authorized necessary hosted library imports/testing; this records owner pin review, not a new human permission request."
+  ]
+}
