@@ -1,0 +1,19 @@
+.automation-console { margin-top: 24px; }
+.console-body { padding: 20px; }
+.console-body > p, .console-body li { font-size: 16px; line-height: 1.75; }
+.header-meta { flex-wrap: wrap; }
+.console-body > p { margin-bottom: 14px; }
+.console-body > label { display: block; font-size: 16px; font-weight: 600; margin: 14px 0 8px; }
+.console-body textarea { display: block; width: 100%; min-height: 220px; resize: vertical; border: 1px solid #a7bfb1; border-radius: 5px; background: #fffefa; color: var(--ink); padding: 14px; font: 14px/1.7 Consolas, monospace; tab-size: 2; }
+.console-body #console-response { min-height: 280px; background: #f4f7f1; }
+.console-starters, .console-run, .console-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
+.console-starters label { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; }
+.console-starters select { max-width: 100%; min-height: 44px; appearance: none; background-color: var(--paper); background-image: linear-gradient(45deg, transparent 50%, #62746f 50%), linear-gradient(135deg, #62746f 50%, transparent 50%); background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%; background-size: 5px 5px; background-repeat: no-repeat; color: var(--ink); border: 1px solid var(--line); border-radius: 5px; padding: 10px 32px 10px 10px; }
+.console-body button { min-height: 44px; }
+.console-run span { font-size: 13px; color: var(--muted); }
+.console-status { min-height: 24px; color: var(--teal); overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .console-body { padding: 14px; }
+  .console-starters > button, .console-actions > button { flex: 1 1 44%; }
+  .console-body textarea { font-size: 16px; }
+}

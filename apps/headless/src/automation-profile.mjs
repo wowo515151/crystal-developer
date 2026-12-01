@@ -5,7 +5,7 @@ export const hostMethods = Object.freeze([
   'listArtifacts', 'readArtifact', 'exportProject', 'importProject',
 ]);
 export const limits = Object.freeze({
-  maxRuns: 64, maxIdempotencyKeys: 64, eventsPerRun: 128,
+  maxRuns: 256, maxIdempotencyKeys: 256, eventsPerRun: 128,
   eventBytesPerRun: 262144, eventBytes: 16384,
   runMetadataBytes: 1048576, responseBytes: 1048576,
   inputBytes: 524288, sourceBytes: 262144, artifactPageRows: 1000,

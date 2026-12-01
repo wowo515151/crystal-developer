@@ -223,17 +223,54 @@ const cases: Record<string, () => Promise<DTO.JsonRecord>> = {
     checkpoint('PROJECT_STAGE_EXPORT');
     const staged = await api.exportProject();
     checkpoint('PROJECT_STAGE_RETURNED', { stagedBytes: staged.bytes });
-    const portable = await readJson(staged.runId, staged.id); assert(record(portable), 'STAGED_PROJECT_VALUE');
+    const envelope = await readJson(staged.runId, staged.id);
+    assert(record(envelope) && envelope.format === 'crystal-project-text' && envelope.version === 1
+      && envelope.encoding === 'utf-8' && typeof envelope.text === 'string' && typeof envelope.sha256 === 'string', 'STAGED_PROJECT_ENVELOPE');
+    assert(envelope.text === exported && envelope.sha256 === await hash(exported)
+      && envelope.bytes === new TextEncoder().encode(exported).length, 'EXACT_PORTABLE_TEXT_AND_HASH');
+    const portable: unknown = JSON.parse(envelope.text); assert(record(portable), 'STAGED_PROJECT_VALUE');
     checkpoint('PROJECT_CURRENT_SNAPSHOTS');
     const before = await api.getSource(), input = await api.getInputs(), runId = session.snapshot.runId;
     checkpoint('PROJECT_IMPORT_NATIVE');
-    const imported = await api.importProject({ data: portable });
+    const imported = await api.importProject({ data: envelope });
     assert(imported.executed === false && imported.activeProjectUnchanged === true, 'INERT_PROJECT_IMPORT');
     assert((await api.getSource()).hash === before.hash && (await api.getInputs()).hash === input.hash && session.snapshot.runId === runId, 'IMPORT_PRESERVES_ACTIVE_EDITS');
     assert(Array.isArray(portable.runs) && portable.runs.length >= 3, 'ACTUAL_PROJECT_RUN_HISTORY');
+    assert(Array.isArray(portable.revisions), 'ACTUAL_PROJECT_REVISION_HISTORY');
+    const runHashes: string[] = [], runInputHashes: string[] = [], revisionHashes: string[] = [], inputHashes: string[] = [];
+    for (const run of portable.runs) {
+      assert(record(run) && typeof run.hash === 'string' && record(run.input) && typeof run.input.hash === 'string', 'ORIGINAL_RUN_HASHES');
+      runHashes.push(run.hash); runInputHashes.push(run.input.hash);
+    }
+    for (const revision of portable.revisions) {
+      assert(record(revision) && typeof revision.hash === 'string' && record(revision.document)
+        && record(revision.document.input) && typeof revision.document.input.hash === 'string', 'ORIGINAL_REVISION_HASHES');
+      revisionHashes.push(revision.hash); inputHashes.push(revision.document.input.hash);
+    }
+    assert(imported.transferSHA256 === envelope.sha256 && imported.transferBytes === envelope.bytes
+      && JSON.stringify(imported.runHashes) === JSON.stringify(runHashes)
+      && JSON.stringify(imported.runInputHashes) === JSON.stringify(runInputHashes)
+      && JSON.stringify(imported.revisionHashes) === JSON.stringify(revisionHashes)
+      && JSON.stringify(imported.inputHashes) === JSON.stringify(inputHashes), 'ROUND_TRIP_ORIGINAL_HISTORY_HASHES');
     const latest = portable.runs.at(-1);
-    assert(record(latest) && record(latest.input) && latest.input.hash === input.hash, 'UPDATED_INPUT_CAPTURE_PERSISTED');
-    return { artifactHash: staged.hash, importedInert: true, retainedRuns: portable.runs.length };
+    assert(record(latest) && record(latest.input) && latest.input.hash === input.hash
+      && latest.input.revision === input.revision, 'UPDATED_INPUT_CAPTURE_PERSISTED');
+    checkpoint('PROJECT_REJECT_CORRUPT_TRANSPORT');
+    await rejected(() => api.importProject({ data: { ...envelope, sha256: '0'.repeat(64) } }), 'VALIDATION_FAILED');
+    await rejected(() => api.importProject({ data: { ...envelope, bytes: Number(envelope.bytes) + 1 } }), 'VALIDATION_FAILED');
+    await rejected(() => api.importProject({ data: { ...envelope, unsupported: true } }), 'VALIDATION_FAILED');
+    checkpoint('PROJECT_REJECT_CORRUPT_HISTORY');
+    const damaged = clone(portable);
+    assert(Array.isArray(damaged.runs) && record(damaged.runs[0]), 'DAMAGE_HISTORY_FIXTURE');
+    damaged.runs[0].hash = '0'.repeat(64);
+    const damagedText = JSON.stringify(damaged);
+    const damagedEnvelope = { format: 'crystal-project-text', version: 1, encoding: 'utf-8', text: damagedText,
+      sha256: await hash(damagedText), bytes: new TextEncoder().encode(damagedText).length };
+    await rejected(() => api.importProject({ data: damagedEnvelope }), 'VALIDATION_FAILED');
+    checkpoint('PROJECT_DIRECT_ORIGINAL_OBJECT_COMPATIBILITY');
+    const direct = await api.importProject({ data: portable });
+    assert(direct.executed === false && JSON.stringify(direct.runHashes) === JSON.stringify(runHashes), 'DIRECT_ORIGINAL_OBJECT_IMPORT');
+    return { artifactHash: staged.hash, transferHash: envelope.sha256, importedInert: true, retainedRuns: portable.runs.length };
   },
   async retentionCapacity() {
     const ledger = new AutomationLedger();

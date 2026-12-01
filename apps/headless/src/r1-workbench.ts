@@ -9,6 +9,7 @@ import { createBrowserR1Environment, type BrowserR1Environment } from './r1-boot
 import { createProjectRunManifest, type WorkbenchBuildIdentity } from './project-manifest.ts';
 import { createR1NativeRun, type R1NativeOptions, type R1NativeRun } from './r1-native.ts';
 import * as validators from '../../../packages/contracts/generated/validators.mjs';
+import { limits as automationLimits } from './automation-profile.mjs';
 
 export interface R1WorkbenchOptions {
   readonly baseURL: string; readonly identity: WorkbenchBuildIdentity;
@@ -55,10 +56,33 @@ export class R1Workbench {
     }
   }
   async importInert(data: JsonRecord): Promise<JsonRecord> {
-    inspectJson(data, { maxBytes: 1048576, maxDepth: 64, maxNodes: 100000 });
-    const state = await this.project.store.import(JSON.stringify(data), 'project:import:' + crypto.randomUUID());
+    inspectJson(data, { maxBytes: automationLimits.responseBytes, maxDepth: 64, maxNodes: 100000 });
+    const captured: JsonRecord = JSON.parse(JSON.stringify(data));
+    let text: string;
+    let expectedHash: string | undefined;
+    if (Object.hasOwn(captured, 'format')) {
+      if (Object.keys(captured).sort().join(',') !== 'bytes,encoding,format,sha256,text,version'
+        || captured.format !== 'crystal-project-text' || captured.version !== 1 || captured.encoding !== 'utf-8'
+        || typeof captured.text !== 'string' || typeof captured.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(captured.sha256)
+        || typeof captured.bytes !== 'number' || !Number.isSafeInteger(captured.bytes) || captured.bytes < 0
+        || captured.bytes > automationLimits.stagedExportBytes
+        || new TextEncoder().encode(captured.text).length !== captured.bytes) throw new Error('Invalid portable project text envelope');
+      text = captured.text;
+      expectedHash = captured.sha256;
+    } else {
+      // Direct object imports retain their incoming insertion order; no sorting,
+      // repair or rehash of the existing project history is performed here.
+      text = JSON.stringify(captured);
+    }
+    const sha256 = await this.environment.services.hashText(text);
+    if (expectedHash !== undefined && expectedHash !== sha256) throw new Error('Portable project text hash differs');
+    const state = await this.project.store.import(text, 'project:import:' + crypto.randomUUID());
     return { projectId: state.project.id, revision: state.project.revision, imported: true,
-      executed: false, activeProjectUnchanged: true, durability: state.durability };
+      executed: false, activeProjectUnchanged: true, durability: state.durability,
+      transferSHA256: sha256, transferBytes: new TextEncoder().encode(text).length,
+      revisionHashes: state.project.revisions.map(revision => revision.hash),
+      inputHashes: state.project.revisions.map(revision => revision.document.input.hash),
+      runHashes: state.project.runs.map(run => run.hash), runInputHashes: state.project.runs.map(run => run.input.hash) };
   }
   async finalize(result: ControlledRunResult, native?: R1NativeRun): Promise<void> {
     const manifest = await createProjectRunManifest({ result, identity: this.identity, packs: this.project.document.packs,

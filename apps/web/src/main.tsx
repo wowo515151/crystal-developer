@@ -7,12 +7,14 @@ import { r1TutorialStudy } from './r1-tutorial.ts';
 import { nativeR1Options, profileURL } from './ui-profile.ts';
 import type { LinkedSelection, ReadScientificPage } from './scientific-views.tsx';
 import { CrystalView } from './crystal-view.tsx';
+import type { InPageAutomation } from '../../headless/src/automation.ts';
 import './styles.css';
 
 declare global { interface Window { crystalWorkbench?: WorkbenchSession } }
 type Selection = Awaited<ReturnType<WorkbenchSession['readArtifact']>>;
 type ResultTab = 'table' | 'crystal' | 'routes' | 'costs' | 'scatter' | 'line' | 'artifacts';
 const ScientificView = lazy(() => import('./scientific-views.tsx').then(module => ({ default: module.ScientificView })));
+const AutomationConsole = lazy(() => import('./automation-console.tsx'));
 const resultTabLabels: Record<ResultTab, string> = { table: 'Table', crystal: 'Crystal', routes: 'Routes', costs: 'Costs', scatter: 'Scatter', line: 'Line', artifacts: 'Artifacts' };
 const sourceLimit = 262144;
 const messageOf = (error: unknown) => error instanceof Error ? error.message : String(error);
@@ -107,6 +109,7 @@ function Workbench({ session, r1Available }: { session: WorkbenchSession; r1Avai
   const [selectionError, setSelectionError] = useState('');
   const [linkedSelection, setLinkedSelection] = useState<LinkedSelection>({});
   const [linkedView, setLinkedView] = useState<{ key: string; artifactId?: string; error?: string }>();
+  const [automation, setAutomation] = useState<InPageAutomation>();
   const [editorPresent, setEditorPresent] = useState(false);
   const [replacement, setReplacement] = useState<string>();
   const [plainEditor, setPlainEditor] = useState(() => window.matchMedia('(max-width: 700px)').matches);
@@ -118,6 +121,7 @@ function Workbench({ session, r1Available }: { session: WorkbenchSession; r1Avai
   const editor = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const mounted = useRef(true);
+  const releaseAutomation = useRef<(() => void) | undefined>(undefined);
   useEffect(() => {
     mounted.current = true;
     const unsubscribe = session.subscribe(setSnapshot);
@@ -125,9 +129,9 @@ function Workbench({ session, r1Available }: { session: WorkbenchSession; r1Avai
     const observer = new MutationObserver(() => setEditorPresent(Boolean(container.childNodes.length)));
     observer.observe(container, { childList: true });
     if (session.snapshot.mode !== 'headless') void session.bindEditor(container).catch(error => { if (mounted.current) setOperationError(`Editor startup failed: ${messageOf(error)}`); });
-    const pagehide = () => { void session.dispose(); };
+    const pagehide = () => { releaseAutomation.current?.(); void session.dispose(); };
     window.addEventListener('pagehide', pagehide, { once: true });
-    return () => { mounted.current = false; observer.disconnect(); unsubscribe(); window.removeEventListener('pagehide', pagehide); void session.dispose(); };
+    return () => { mounted.current = false; observer.disconnect(); unsubscribe(); window.removeEventListener('pagehide', pagehide); releaseAutomation.current?.(); void session.dispose(); };
   }, [session]);
   const act = (operation: () => void | Promise<void>) => {
     setOperationError('');
@@ -143,6 +147,23 @@ function Workbench({ session, r1Available }: { session: WorkbenchSession; r1Avai
     window.addEventListener('keydown', keydown); return () => window.removeEventListener('keydown', keydown);
   }, [session]);
   const r1 = snapshot.profile === 'r1';
+  useEffect(() => {
+    if (!r1) return;
+    let closed = false, starting = false;
+    let uninstall: (() => void) | undefined;
+    const release = () => { closed = true; uninstall?.(); };
+    releaseAutomation.current = release;
+    const unsubscribe = session.subscribe(value => {
+      if (!value.ready || starting || closed) return;
+      starting = true;
+      void import('../../headless/src/automation.ts').then(({ installAutomation }) => {
+        if (closed) return;
+        uninstall = installAutomation(window, session);
+        setAutomation(window.crystalDeveloper);
+      }).catch(error => { if (!closed) setOperationError(`Local automation startup failed: ${messageOf(error)}`); });
+    });
+    return () => { release(); unsubscribe(); if (releaseAutomation.current === release) releaseAutomation.current = undefined; };
+  }, [session, r1]);
   const readPage: ReadScientificPage = useCallback((id, options) => session.readArtifactPage(id, options), [session]);
   const renderCrystal = useCallback(({ structure, unitCell, repeat }: { structure: Structure; unitCell: boolean; repeat: readonly [number, number, number] }) =>
     <CrystalView structure={structure} unitCell={unitCell} repeat={repeat}/>, []);
@@ -218,10 +239,15 @@ function Workbench({ session, r1Available }: { session: WorkbenchSession; r1Avai
   const otherMode = snapshot.mode === 'monaco' ? 'standalone' : 'monaco';
   const otherUrl = new URL(window.location.href); otherUrl.searchParams.set('mode', otherMode);
   const resultSource = session.latestResult?.run.source ?? selection?.source;
-  const stale = Boolean(resultSource && resultSource.revision !== snapshot.revision);
+  const sourceStale = Boolean(resultSource && resultSource.revision !== snapshot.revision);
+  const resultInput = session.latestResult?.run.input;
+  const runInputRevision = resultInput?.revision ?? snapshot.runInputRevision;
+  const runInputHash = resultInput?.hash ?? snapshot.runInputHash;
+  const inputStale = runInputRevision !== undefined && (snapshot.inputRevision !== runInputRevision || snapshot.inputHash !== runInputHash);
+  const stale = sourceStale || inputStale;
   const plain = plainEditor || snapshot.mode === 'headless';
   const resultTabs: readonly ResultTab[] = r1 ? ['table', 'routes', 'costs', 'scatter', 'line', 'crystal', 'artifacts'] : ['table', 'crystal', 'artifacts'];
-  return <><header className="site-header"><a className="brand" href="#workbench-top"><Mark/><span>Crystal<span className="brand-light">Developer</span></span></a><div className="header-meta"><span className="badge">{r1 ? 'R1 candidate' : 'R0 workbench'}</span><span className="mode-label">{modeLabel}</span><a href="docs/agent-guide.txt">For agents</a><a href={otherUrl.href} target="_blank" rel="noopener noreferrer">Open {otherMode}</a>{r1Available && <a href={profileURL(r1 ? 'r0' : 'r1')} target="_blank" rel="noopener noreferrer">{r1 ? 'Open R0 workbench' : 'Open R1 candidate'}</a>}</div></header>
+  return <><header className="site-header"><a className="brand" href="#workbench-top"><Mark/><span>Crystal<span className="brand-light">Developer</span></span></a><div className="header-meta"><span className="badge">{r1 ? 'R1 candidate' : 'R0 workbench'}</span><span className="mode-label">{modeLabel}</span><a href="docs/agent-guide.txt">For agents</a>{r1 && <a href="#json-console">JSON console</a>}<a href={otherUrl.href} target="_blank" rel="noopener noreferrer">Open {otherMode}</a>{r1Available && <a href={profileURL(r1 ? 'r0' : 'r1')} target="_blank" rel="noopener noreferrer">{r1 ? 'Open R0 workbench' : 'Open R1 candidate'}</a>}</div></header>
     <main id="workbench-top"><section className="intro"><div><span className="eyebrow">A study, from source to inspection</span><h1>Explore the structure.<br/><span>Keep the evidence.</span></h1><p>Edit a TypeScript study, run it in the isolated runtime, and inspect the outputs with their exact source.</p></div><div className="intro-note"><span className="status-dot"/> Browser workbench<span>Source → checked execution → retained artifacts</span></div></section>
       <aside className="synthetic-banner"><span className="banner-symbol" aria-hidden="true">◇</span><div><strong>{r1 ? 'Synthetic R1 reference study' : 'Synthetic integration example'}</strong><p>{r1 ? 'The tutorial compares fictional pellet specimens and a declared cost scenario. These are synthetic fixtures, not measured performance, market prices or proof of manufacturability.' : 'The tutorial is a hand-authored two-site cell. It supplies no evidence of stability, material properties, synthesis, or cost.'}</p></div></aside>
       {r1 && <ProjectControls session={session} snapshot={snapshot}/>}
@@ -258,7 +284,7 @@ function Workbench({ session, r1Available }: { session: WorkbenchSession; r1Avai
         <span aria-hidden="true"/>
       </div>
       <div className="panel results-panel" id="results-pane" data-results-stale={String(stale)}><div className="panel-heading"><div className="panel-title"><h2>Inspect outputs</h2></div><span className="badge subtle">{snapshot.artifacts.length} artifacts</span></div>
-        {stale && <p className="stale-notice" role="status" data-testid="stale-results">Earlier source revision · these results belong to revision {resultSource?.revision}. Run explicitly to refresh them.</p>}
+        {stale && <p className="stale-notice" role="status" data-testid="stale-results">Earlier {sourceStale && inputStale ? 'source and input' : sourceStale ? 'source' : 'input'} snapshot · retained source revision {resultSource?.revision ?? 'unavailable'}, input revision {runInputRevision ?? 'unavailable'}. Run explicitly to refresh these results.</p>}
         {r1 && linkedSelection.rowId && <div className="linked-selection" data-testid="linked-selection" data-row-id={linkedSelection.rowId} data-route-id={linkedSelection.routeId} data-evaluation-id={linkedSelection.evaluationId}>
           <span>Selected row <code>{linkedSelection.rowId}</code></span><button onClick={() => setLinkedSelection({})}>Clear selection</button>
         </div>}
@@ -279,7 +305,9 @@ function Workbench({ session, r1Available }: { session: WorkbenchSession; r1Avai
       </div></section>
       <section className="panel activity-panel"><div className="activity-heading"><div className="tabs" role="tablist" aria-label="Run activity"><button role="tab" aria-selected={activityTab === 'diagnostics'} onClick={() => setActivityTab('diagnostics')}>Diagnostics <span>{snapshot.diagnostics.length}</span></button><button role="tab" aria-selected={activityTab === 'logs'} onClick={() => setActivityTab('logs')}>Run log <span>{snapshot.logs.length}</span></button></div><span className="fineprint">Latest run · {stateLabel}</span></div>
         <div className="activity-content" role="tabpanel">{activityTab === 'diagnostics' ? snapshot.diagnostics.length ? <ul className="diagnostic-list">{snapshot.diagnostics.map((diagnostic, index) => <li key={index}><span className={`badge ${diagnostic.severity === 'error' ? 'danger' : ''}`}>{diagnostic.severity}</span><div><strong>{diagnostic.code}</strong>{diagnostic.category && <span className="diagnostic-category"> {diagnostic.category}</span>}<p>{diagnostic.message}</p>{diagnostic.line !== undefined && <span className="fineprint">research.ts · line {diagnostic.line}{diagnostic.column !== undefined ? `, column ${diagnostic.column}` : ''}</span>}{diagnostic.rawStack && <details><summary>Raw runtime stack</summary><pre>{diagnostic.rawStack}</pre></details>}</div></li>)}</ul> : <p className="quiet-message">{snapshot.state === 'idle' ? 'Compiler and runtime diagnostics will appear here after a run.' : 'No diagnostics reported for the latest run.'}</p> : snapshot.logs.length ? <ol className="log-list">{snapshot.logs.map((log, index) => <li key={index}><span className="log-sequence">{String(index + 1).padStart(2, '0')}</span><span className="badge">{log.level}</span><div><p>{log.message}</p>{log.data !== undefined && <pre>{pretty(log.data)}</pre>}</div></li>)}</ol> : <p className="quiet-message">No native log entries for the latest run.</p>}</div>
-      </section><div className="notice" role="status">{notice}</div><footer className="page-footer"><span>CrystalDeveloper <span className="footer-divider">/</span> {r1 ? 'R1 candidate workbench' : 'R0 integration workbench'}</span><span>Edits create new revisions. Artifacts keep their original source.</span></footer>
+      </section>
+      {r1 && <Suspense fallback={<p role="status">Loading local JSON command console…</p>}><AutomationConsole api={automation} snapshot={snapshot}/></Suspense>}
+      <div className="notice" role="status">{notice}</div><footer className="page-footer"><span>CrystalDeveloper <span className="footer-divider">/</span> {r1 ? 'R1 candidate workbench' : 'R0 integration workbench'}</span><span>Edits create new revisions. Artifacts keep their original source.</span></footer>
     </main></>;
 }
 
@@ -295,7 +323,7 @@ function App() {
     const startup = new AbortController();
     void (async () => {
       const native = nativeR1Options(); setR1Available(Boolean(native));
-      const r1 = parameters.get('profile') === 'r1' && native;
+      const r1 = parameters.get('profile') !== 'r0' && native;
       const projectId = parameters.get('project');
       const value = await createWorkbenchSession(r1 ? {
         mode, profile: 'r1', signal: startup.signal,

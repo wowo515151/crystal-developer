@@ -24,8 +24,7 @@ export function nativeR1Options(): Omit<R1WorkbenchOptions, 'project'> | undefin
 
 export function profileURL(profile: 'r0' | 'r1', projectId?: string): string {
   const url = new URL(window.location.href);
-  if (profile === 'r1') url.searchParams.set('profile', 'r1');
-  else url.searchParams.delete('profile');
+  url.searchParams.set('profile', profile);
   if (projectId) url.searchParams.set('project', projectId);
   else url.searchParams.delete('project');
   return url.href;

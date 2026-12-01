@@ -219,12 +219,16 @@ export class WorkbenchSession {
         || typeof latest.document !== 'object' || Array.isArray(latest.document)
         || !validators.validateSourceSnapshot(latest.document.source)) throw new AutomationFault('VALIDATION_FAILED', 'Native project export lacks its exact source snapshot.');
       const source = latest.document.source;
+      // ArtifactStore canonicalizes object keys. Keep the exact portable JSON
+      // inside a string so its existing ordered revision/run/input hashes survive.
+      const transfer = { format: 'crystal-project-text', version: 1, encoding: 'utf-8', text,
+        sha256: await sha256(text), bytes: new TextEncoder().encode(text).length };
       const staged = this.#store.openRun({ runId: 'export:' + crypto.randomUUID(), source,
         provenance: { origin: 'user_input', extraction: 'direct_record', review: 'validated_schema', phaseMatch: 'unresolved',
           sources: [], methodId: 'project:portable-export', methodVersion: '1.0.0', inputIds: [source.documentId],
           limitations: ['Inert portable project snapshot; export does not execute imported source.'] },
         signal: this.#editorAbort.signal });
-      const artifact = await staged.commit({ kind: 'project', name: 'project.json', value: portable });
+      const artifact = await staged.commit({ kind: 'project', name: 'project.json', value: transfer });
       await staged.finish('succeeded');
       // Authorization begins only after this native staging operation committed.
       this.#inspectable.add(artifact.id);

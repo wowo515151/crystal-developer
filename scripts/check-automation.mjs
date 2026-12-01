@@ -42,7 +42,7 @@ function observation(value) {
   for (const key of ['accepted', 'executed', 'errorProjection', 'r2Unavailable', 'gap', 'cancelled', 'recovered', 'importedInert', 'noEviction', 'sharedController']) {
     if (value[key] !== undefined) { assert.equal(typeof value[key], 'boolean'); projected[key] = value[key]; }
   }
-  for (const key of ['sourceHash', 'inputHash', 'artifactHash']) {
+  for (const key of ['sourceHash', 'inputHash', 'artifactHash', 'transferHash']) {
     if (value[key] !== undefined) { assert.match(value[key], /^[a-f0-9]{64}$/); projected[key] = value[key]; }
   }
   return projected;
