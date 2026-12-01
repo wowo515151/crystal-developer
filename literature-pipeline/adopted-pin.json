@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "state": "adopted",
+  "id": "literature:mg-al-spinel:ma14247674",
+  "adoptedAt": "2026-12-01T10:31:07.873151+00:00",
+  "source": {
+    "url": "https://mdpi-res.com/d_attachment/materials/materials-14-07674/article_deploy/materials-14-07674.pdf",
+    "doi": "10.3390/ma14247674",
+    "sha256": "8282ca76dfe34d93566e0a11a73a1195f54bf135b04c74667c77bf012f63900e",
+    "bytes": 4507438
+  },
+  "facts": {
+    "sha256": "1e4d045ee32cbd20e31528d354283cc402bd8906f064e249db85c2173cef4964"
+  },
+  "specificationSHA256": "3813ec050e85c5b18f1da4ec411c82bf5fdfd315de16305b3be8204b78037d0f",
+  "rights": {
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "evidence": {
+      "kind": "manually-reviewed-publisher-notice",
+      "url": "https://www.mdpi.com/1996-1944/14/24/7674",
+      "locator": "Copyright notice below Table 2; PDF page 1 copyright panel",
+      "scope": "The publisher states CC BY 4.0. Hashing a PDF is not automated proof of its rights."
+    }
+  },
+  "receipt": {
+    "runId": 46626809760,
+    "sourceCommit": "11302a5f9dd8abe58c985ed9fe5cfe8e1470ff16",
+    "workflow": "literature-pin.yml",
+    "conclusion": "success",
+    "artifactId": 15477075460,
+    "archiveSHA256": "fa4bf0d4d2dc129740a8cdba741e8be7dbe6df8dc1d9607891d9484047675041",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": null,
+        "checks": null
+      },
+      "pin-proposal.json": {
+        "state": "proposed-not-adopted",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": null,
+        "checks": null
+      }
+    }
+  },
+  "review": {
+    "reviewedBy": "Executive51 implementation controller",
+    "scope": "Source-specific factual reference data only; no executable study, route, yield, accepted-product fraction, quote or model authority.",
+    "primaryChecks": [
+      "Publisher HTML experimental methods and phase-identification sections inspected independently.",
+      "Primary PDF page1 explicitly identifies CC BY4; Table1 text independently confirms both rows and column units.",
+      "Table1 specimen heights remain distinct from the later polished optical-sample thicknesses.",
+      "Applied pressure and chamber vacuum remain separate; dwell remains separate from total elapsed time.",
+      "Raw density statements and the relative-density disagreement are retained without favorable repair."
+    ],
+    "limitations": [
+      "Source-reported XRPD/Rietveld identity is not an independently reproduced experiment or JARVIS phase match.",
+      "Supplier purity lacks an assay basis; phase purity and specimen mass do not establish chemical purity, conversion, recovery or acceptance.",
+      "Density measurement temperature/pressure/uncertainty, full time/capacity/resources and manufacturing costs remain unknown.",
+      "Source bytes were hashed only on the hosted runner. No raw PDF was acquired locally or published. The facts candidate remains frozen at its reviewed hash; the separate adopted pin records adoption."
+    ]
+  }
+}
