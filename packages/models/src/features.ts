@@ -2,7 +2,7 @@ import { normalizeComposition, type CompositionContracts } from '../../core/src/
 import { validatePhase, validateStructure, type StructureContracts } from '../../core/src/structures.ts';
 import type { RationalArithmetic } from '../../core/src/rational.ts';
 import { modelData, tableData, type AdmittedModel, type AdmittedTable } from './admission.ts';
-import { bounded, canonical, clone, conditions, contextKeys, digest, finite, freeze, identifier, obj, reject, txt, type Condition, type ContextKey } from './manifest.ts';
+import { bounded, canonical, clone, conditions, contextKeys, digest, finite, freeze, identifier, obj, reject, STATIC_TREATMENT, txt, type Condition, type ContextKey } from './manifest.ts';
 export interface Abstention { readonly status: 'abstained'; readonly reasons: readonly string[] }
 export interface NativeFeatures { readonly status: 'prepared'; readonly modelSHA256: string; readonly inputSHA256: string; readonly vectorSHA256: string; readonly contextSHA256: string; readonly warnings: readonly string[]; readonly geometry: 'not_used' | 'hypothetical_unrelaxed'; readonly subject: { readonly kind: 'composition' | 'structure'; readonly id: string }; readonly conditions: Readonly<Partial<Record<Condition, number>>>; readonly context: Readonly<Partial<Record<ContextKey, string>>> }
 interface FeatureData { readonly model: AdmittedModel; readonly values: readonly number[] }
@@ -19,6 +19,10 @@ export async function prepareHypotheticalFeatures(model: AdmittedModel, raw: unk
   const composition = normalizeComposition(data.composition, services.contracts, services.arithmetic), numeric = obj(data.conditions, conditions, conditions), context = obj(data.context, contextKeys, contextKeys);
   for (const [key, value] of Object.entries(numeric)) { finite(value); if (key !== 'biasV' && value < 0) reject('condition.physicalRange'); }
   for (const value of Object.values(context)) txt(value, 'context', 256);
+  const isStatic = manifest.domain.context.thermodynamicTreatment === STATIC_TREATMENT;
+  if (isStatic && Object.hasOwn(numeric, 'temperatureK')) return abstain('STATIC_TEMPERATURE_UNSUPPORTED');
+  if (Object.keys(numeric).some(key => !Object.hasOwn(manifest.domain.conditionBounds, key))) return abstain('CONDITION_UNDECLARED');
+  if (Object.keys(context).some(key => !Object.hasOwn(manifest.domain.context, key))) return abstain('CONTEXT_UNDECLARED');
   if (composition.basisStatus !== 'exact') return abstain('COMPOSITION_BASIS_UNRESOLVED');
   if (composition.elements.some(item => !manifest.domain.elements.includes(item.element))) return abstain('CHEMISTRY_OUT_OF_DOMAIN');
   let total = services.arithmetic.signed('0'); for (const item of composition.elements) total = services.arithmetic.add(total, services.arithmetic.positive(item.amount));
@@ -66,6 +70,7 @@ export async function prepareHypotheticalFeatures(model: AdmittedModel, raw: unk
     const scaled = (value - manifest.features.means[index]) / manifest.features.scales[index]; if (!Number.isFinite(scaled)) return abstain('FEATURE_NUMERIC_RANGE'); values.push(scaled);
   }
   const warnings = manifest.domain.subject === 'composition' ? ['COMPOSITION_ONLY_NO_POLYMORPH_OR_MICROSTRUCTURE_RESOLUTION'] : ['HYPOTHETICAL_UNRELAXED_GEOMETRY_NOT_EQUILIBRIUM'];
+  if (isStatic) warnings.push('STATIC_COMPUTED_TARGET_NO_TEMPERATURE_TRANSFER');
   const inputSHA256 = await native.hash(canonical(captured)), vectorSHA256 = await native.hash(canonical(values)), contextSHA256 = await native.hash(canonical({ conditions: numeric, context })); for (const h of [inputSHA256, vectorSHA256, contextSHA256]) digest(h);
   const token: NativeFeatures = freeze({ status: 'prepared', modelSHA256: model.sha256, inputSHA256, vectorSHA256, contextSHA256, warnings, geometry, subject: { kind: manifest.domain.subject, id: subjectId }, conditions: numeric as Partial<Record<Condition, number>>, context: context as Partial<Record<ContextKey, string>> });
   issued.set(token, { model, values: freeze(values) }); return token;

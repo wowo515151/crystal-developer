@@ -37,7 +37,10 @@ export type Geometry = 'not_used' | 'hypothetical_unrelaxed' | 'model_relaxed' |
 export type Condition = 'temperatureK' | 'pressurePa' | 'carrierConcentrationM3' | 'photonEnergyEV' | 'thicknessM' | 'areaM2' | 'biasV' | 'bandwidthHz';
 export const conditions: readonly Condition[] = ['temperatureK', 'pressurePa', 'carrierConcentrationM3', 'photonEnergyEV', 'thicknessM', 'areaM2', 'biasV', 'bandwidthHz'];
 export const conditionUnits: Readonly<Record<Condition, string>> = Object.freeze({ temperatureK: 'K', pressurePa: 'Pa', carrierConcentrationM3: '1/m3', photonEnergyEV: 'eV', thicknessM: 'm', areaM2: 'm2', biasV: 'V', bandwidthHz: 'Hz' });
-export const contextKeys = ['form', 'direction', 'tensorConvention', 'carrierType', 'dopingModel', 'electricalBoundary', 'measurementMethod', 'spectrumSHA256', 'averaging', 'relaxationTimeModel'] as const;
+export const STATIC_TREATMENT = 'static-electronic-calculation-no-temperature-model' as const;
+// Eligibility categories only, not source mappings or permission to admit a teacher/model.
+export const staticMetrics: readonly Metric[] = Object.freeze(['band_gap_fundamental', 'formation_energy', 'equilibrium_volume', 'density', 'bulk_modulus', 'shear_modulus'] as const);
+export const contextKeys = ['form', 'direction', 'tensorConvention', 'carrierType', 'dopingModel', 'electricalBoundary', 'measurementMethod', 'spectrumSHA256', 'averaging', 'relaxationTimeModel', 'thermodynamicTreatment'] as const;
 export type ContextKey = typeof contextKeys[number];
 export interface Interval { min: number; max: number }
 export function interval(value: unknown): asserts value is Interval { const data = obj(value, ['min', 'max']); finite(data.min); finite(data.max); if (data.min > data.max) reject('interval'); }
@@ -68,13 +71,17 @@ export function parseManifest(raw: unknown): Readonly<ModelManifest> {
   if (domain.subject === 'composition' && ((domain.geometry as string[]).some(g => g !== 'not_used') || features.specs.some(f => (f as Feature).kind === 'cell_volume'))) reject('domain.compositionGeometry');
   const bounds = obj(domain.conditionBounds, conditions, conditions); for (const value of Object.values(bounds)) interval(value); arr(domain.featureBounds, features.specs.length, features.specs.length); for (const value of domain.featureBounds) interval(value);
   const context = obj(domain.context, contextKeys, contextKeys); for (const [key, value] of Object.entries(context)) { txt(value, 'context', 256); if (['unknown', 'unspecified', 'unresolved'].includes(value.toLowerCase())) reject('context.unknown'); if (key === 'spectrumSHA256') digest(value); }
+  if (context.thermodynamicTreatment !== undefined && context.thermodynamicTreatment !== STATIC_TREATMENT) reject('context.thermodynamicTreatment', 'UNSUPPORTED_MODEL');
+  const isStatic = context.thermodynamicTreatment === STATIC_TREATMENT;
+  if (isStatic && (bounds.temperatureK !== undefined || (features.specs as Feature[]).some(feature => feature.kind === 'condition' && feature.field === 'temperatureK'))) reject('static.temperature');
   if (domain.subject === 'structure' && !(domain.prototypeIds as string[]).length) reject('domain.prototype');
   for (const spec of features.specs as Feature[]) if (spec.kind === 'condition' && (bounds[spec.field] === undefined || spec.unit !== conditionUnits[spec.field])) reject('feature.conditionRangeUnit');
   arr(data.outputs, 1, modelLimits.outputs); const outputIds = new Set<string>();
   for (const raw of data.outputs) { const output = obj(raw, ['id', 'metric', 'unit', 'target', 'methodId', 'methodVersion', 'bounds', 'uncertainty']); identifier(output.id); if (outputIds.has(output.id)) reject('output.id'); outputIds.add(output.id); member(output.metric, Object.keys(metricUnits) as Metric[], 'output.metric'); if (output.unit !== metricUnits[output.metric]) reject('output.unit'); txt(output.target, 'output.target', 2048); identifier(output.methodId); txt(output.methodVersion, 'method.version'); interval(output.bounds);
     if (!['formation_energy', 'seebeck'].includes(output.metric) && output.bounds.min < 0 || ['predicted_slme', 'eqe'].includes(output.metric) && output.bounds.max > 1) reject('output.physicalBounds');
     if (['density', 'equilibrium_volume', 'mass_per_atom', 'bulk_modulus', 'shear_modulus', 'young_modulus', 'specific_stiffness'].includes(output.metric) && output.bounds.min <= 0) reject('output.positiveBounds');
-    if (bounds.temperatureK === undefined || context.measurementMethod === undefined || context.form === undefined) reject('output.context');
+    if ((!isStatic && bounds.temperatureK === undefined) || context.measurementMethod === undefined || context.form === undefined) reject('output.context');
+    if (isStatic && !staticMetrics.includes(output.metric)) reject('output.staticMetric', 'UNSUPPORTED_MODEL');
     if (['seebeck', 'electrical_conductivity', 'kappa_total', 'kappa_e', 'kappa_l'].includes(output.metric) && ['direction', 'tensorConvention', 'carrierType', 'dopingModel'].some(key => context[key] === undefined)) reject('output.transportContext');
     if (output.metric === 'predicted_slme' && (bounds.thicknessM === undefined || context.spectrumSHA256 === undefined || context.direction === undefined)) reject('output.slmeContext');
     const u = obj(output.uncertainty, ['kind', 'reasons', 'minus', 'plus', 'calibrationSHA256', 'coverage', 'scope'], ['reasons', 'minus', 'plus', 'calibrationSHA256', 'coverage', 'scope']);
@@ -82,6 +89,7 @@ export function parseManifest(raw: unknown): Readonly<ModelManifest> {
     else { obj(u, ['kind', 'minus', 'plus', 'calibrationSHA256', 'coverage', 'scope']); if (u.kind !== 'empirical-interval' || u.scope !== 'held-out-marginal') reject('uncertainty.kind', 'UNSUPPORTED_MODEL'); finite(u.minus); finite(u.plus); finite(u.coverage); if (u.minus < 0 || u.plus < 0 || u.coverage <= 0 || u.coverage >= 1) reject('uncertainty'); digest(u.calibrationSHA256); }
   }
   const training = obj(data.training, ['datasets', 'split']); arr(training.datasets, 1, 16); const datasets = new Set<string>(); for (const value of training.datasets) { const d = obj(value, ['id', 'version', 'sha256', 'targetKind', 'rightsSHA256']); identifier(d.id); txt(d.version, 'dataset.version'); digest(d.sha256); digest(d.rightsSHA256); member(d.targetKind, ['computed-method-specific', 'experimental-source-qualified', 'synthetic-fixture'], 'training.targetKind'); if (datasets.has(d.id + '@' + d.version)) reject('dataset.duplicate'); datasets.add(d.id + '@' + d.version); }
+  if (isStatic && training.datasets.some(value => (value as ModelManifest['training']['datasets'][number]).targetKind !== (data.purpose === 'synthetic-fixture' ? 'synthetic-fixture' : 'computed-method-specific'))) reject('static.trainingTargetKind');
   const split = obj(training.split, ['sha256', 'grouping', 'partitions']); digest(split.sha256); if (canonical(split.grouping) !== '["chemistry","prototype","near-duplicate"]') reject('split.grouping'); const partitions = obj(split.partitions, ['training', 'selection', 'calibration', 'evaluation']), hashes = new Set<string>();
   for (const raw of Object.values(partitions)) { const p = obj(raw, ['sha256', 'count']); digest(p.sha256); integer(p.count, 1, 10000000); if (hashes.has(p.sha256)) reject('split.partitionHash'); hashes.add(p.sha256); }
   const rights = obj(data.rights, ['data', 'coefficients', 'descriptors', 'references', 'noticeSHA256']); for (const name of ['data', 'coefficients', 'descriptors', 'references']) member(rights[name], ['permitted', 'unknown'], 'rights'); digest(rights.noticeSHA256); digest(data.validationReceiptSHA256); integer(data.maxBatch, 1, modelLimits.batch); integer(data.maxWork, 1, modelLimits.work);

@@ -1,5 +1,5 @@
 import { ModelAuthority, modelContent, type Coefficients, type FeatureTable, type ValidationReceipt } from '../../packages/models/src/admission.ts';
-import { canonical, featureContent, type ModelManifest } from '../../packages/models/src/manifest.ts';
+import { canonical, featureContent, STATIC_TREATMENT, type ModelManifest } from '../../packages/models/src/manifest.ts';
 import type { HashText } from '../../packages/models/src/admission.ts';
 import type { DomainManifest, DomainProfile } from '../../packages/models/src/domain.ts';
 import { tutorialProvenance, tutorialStructure } from '../../apps/web/src/tutorial.ts';
@@ -32,6 +32,17 @@ export function candidate() {
   return { composition: { id: 'composition:synthetic-CsCl', kind: 'composition', formulaLabel: 'CsCl synthetic software fixture', basis: 'formula-unit', basisStatus: 'exact', elements: [{ element: 'Cs', amount: '1' }, { element: 'Cl', amount: '1' }], provenance: clone(tutorialProvenance) },
     conditions: { temperatureK: 300 }, context: { form: 'synthetic-composition-fixture', measurementMethod: 'synthetic-math-fixture' } };
 }
+/** Static software fixture only; this does not describe a reviewed real DFT method. */
+export function makeStaticFixture(manifest: ModelManifest, coefficients: Coefficients): void {
+  manifest.domain.conditionBounds = {};
+  manifest.domain.context.thermodynamicTreatment = STATIC_TREATMENT;
+  manifest.features.specs = [manifest.features.specs[0]];
+  manifest.features.means = [manifest.features.means[0]];
+  manifest.features.scales = [manifest.features.scales[0]];
+  manifest.domain.featureBounds = [manifest.domain.featureBounds[0]];
+  coefficients.weights = coefficients.weights.map(row => [row[0]]);
+}
+export function staticCandidate() { const input = candidate(); return { ...input, conditions: {}, context: { ...input.context, thermodynamicTreatment: STATIC_TREATMENT } }; }
 export function structureCandidate() { const raw = candidate(); return { ...raw, prototypeId: 'prototype:synthetic-two-site', phase: { id: tutorialStructure.phaseId, kind: 'phase', compositionId: raw.composition.id, formulaLabel: 'CsCl', label: 'Synthetic hypothetical fixture', structureIds: [tutorialStructure.id], provenance: clone(tutorialProvenance) }, structure: clone(tutorialStructure) }; }
 export function domain(profile: DomainProfile): DomainManifest {
   const hash = 'a'.repeat(64), node = (id: string, metric: DomainManifest['nodes'][number]['metric'], unit: string): DomainManifest['nodes'][number] => ({ id, kind: 'prediction', metric, unit, conditionsSHA256: hash, modelSHA256: hash, outputId: 'output:' + id }), derived = (id: string, metric: DomainManifest['nodes'][number]['metric'], unit: string, method: string, inputs: string[]): DomainManifest['nodes'][number] => ({ id, kind: 'derivation', metric, unit, conditionsSHA256: hash, method, version: '1.0.0', inputs });

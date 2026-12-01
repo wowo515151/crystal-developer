@@ -1,4 +1,4 @@
-import { arr, bounded, canonical, clone, decode, digest, featureContent, finite, freeze, identifier, integer, member, modelLimits, obj, parseManifest, reject, textBytes, txt, uniqueTexts, type ModelManifest } from './manifest.ts';
+import { arr, bounded, canonical, clone, decode, digest, featureContent, finite, freeze, identifier, integer, member, modelLimits, obj, parseManifest, reject, STATIC_TREATMENT, textBytes, txt, uniqueTexts, type ModelManifest } from './manifest.ts';
 export type HashText = (text: string) => Promise<string>;
 export interface ModelApproval { manifestSHA256: string; coefficientsSHA256: string; receiptSHA256: string; scope: 'synthetic-fixture' | 'independently-observed' }
 export interface NativeApprovalPins { models: readonly ModelApproval[]; tables: readonly { sha256: string; rightsSHA256: string }[] }
@@ -54,6 +54,9 @@ export class ModelAuthority {
     const pin = this.#pins.models.find(pin => pin.manifestSHA256 === sha256); if (!pin) reject('approval.model', 'MODEL_NOT_ADMITTED');
     if (pin.coefficientsSHA256 !== coefficientsSHA256 || manifest.coefficients.sha256 !== coefficientsSHA256 || pin.receiptSHA256 !== receiptSHA256 || manifest.validationReceiptSHA256 !== receiptSHA256 || receipt.coefficientsSHA256 !== coefficientsSHA256 || receipt.modelContentSHA256 !== await this.#hash(canonical(modelContent(manifest))) || receipt.featuresSHA256 !== manifest.features.sha256 || manifest.features.sha256 !== await this.#hash(canonical(featureContent(manifest.features))) || receipt.splitSHA256 !== manifest.training.split.sha256 || canonical(receipt.datasetSHA256s.slice().sort()) !== canonical(manifest.training.datasets.map(dataset => dataset.sha256).sort())) reject('approval.binding', 'INTEGRITY_MISMATCH');
     if (pin.scope !== receipt.scope || (manifest.purpose === 'synthetic-fixture') !== (receipt.scope === 'synthetic-fixture') || manifest.purpose === 'candidate-prediction' && manifest.training.datasets.some(dataset => dataset.targetKind === 'synthetic-fixture')) reject('approval.scope');
+    // The exact reviewed manifest/content/receipt pins above already bind output methods,
+    // versions, static treatment and dataset digests. Source IDs alone confer no authority.
+    if (manifest.domain.context.thermodynamicTreatment === STATIC_TREATMENT && manifest.training.datasets.some(dataset => dataset.targetKind !== (pin.scope === 'synthetic-fixture' ? 'synthetic-fixture' : 'computed-method-specific'))) reject('approval.staticTargetKind');
     for (const key of ['data', 'coefficients', 'descriptors', 'references'] as const) if (manifest.rights[key] !== 'permitted') reject('rights.' + key, 'MODEL_NOT_ADMITTED');
     if (textBytes(coefficientText, modelLimits.coefficientBytes) !== manifest.coefficients.bytes) reject('coefficients.bytes', 'INTEGRITY_MISMATCH');
     if (receipt.splitAudit.rows !== Object.values(manifest.training.split.partitions).reduce((sum, part) => sum + part.count, 0) || receipt.heldOut.samples !== manifest.training.split.partitions.evaluation.count) reject('receipt.partitionCounts');
