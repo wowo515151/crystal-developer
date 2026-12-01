@@ -96,6 +96,28 @@ try {
       const queued = await send('submitRun', { sourceRevision: captured.revision, inputRevision: configured.revision, idempotencyKey: 'literature-ui-reference', mode: 'visual' });
       let terminal;
       for (let attempt = 0; attempt < 1200; attempt++) { terminal = await send('getRun', { runId: queued.runId }); if (['succeeded', 'failed', 'cancelled', 'timed_out'].includes(terminal.state)) break; await page.waitForTimeout(100); }
+      const safeCode = value => typeof value === 'string' && /^[A-Z][A-Z0-9_]{1,63}$/.test(value) ? value : 'UNCLASSIFIED';
+      const safeDiagnostic = value => ({ code: safeCode(value?.code),
+        ...Object.fromEntries(['line', 'column'].filter(key => Number.isSafeInteger(value?.[key]) && value[key] >= 1 && value[key] <= 1000000).map(key => [key, value[key]])) });
+      const expectedManifestURLSHA256 = sha(new URL('data-packs/' + built.basePath + 'manifest.json', url).href);
+      const oldRealPointer = built.previousIndex.packs.find(value => value.content === 'real');
+      const originalManifestURLSHA256 = sha(new URL('data-packs/' + oldRealPointer.basePath + oldRealPointer.manifestPath, url).href);
+      report.browserPackBinding = { expectedManifestSHA256: built.pointer.manifestSHA256, expectedManifestURLSHA256,
+        candidateManifestRequested: report.responses.some(value => value.urlSHA256 === expectedManifestURLSHA256),
+        originalManifestRequested: report.responses.some(value => value.urlSHA256 === originalManifestURLSHA256) };
+      report.terminalRun = { state: ['succeeded', 'failed', 'cancelled', 'timed_out', 'queued', 'compiling', 'running'].includes(terminal?.state) ? terminal.state : 'unclassified',
+        terminalCode: terminal?.terminalReason ? safeCode(terminal.terminalReason.code) : null,
+        diagnostics: Array.isArray(terminal?.diagnostics) ? terminal.diagnostics.slice(0, 64).map(safeDiagnostic) : [],
+        diagnosticCount: Array.isArray(terminal?.diagnostics) ? terminal.diagnostics.length : 0 };
+      if (terminal?.state !== 'succeeded') {
+        const retained = await send('readEvents', { runId: queued.runId, after: 0, limit: 128 });
+        report.terminalRun.retainedEvents = { count: Array.isArray(retained.events) ? retained.events.length : 0,
+          gap: retained.gap === true, truncated: retained.truncated === true,
+          diagnosticCodes: Array.isArray(retained.events) ? retained.events.filter(value => value.type === 'diagnostic').slice(0, 64).map(value => safeDiagnostic(value.payload)) : [] };
+      }
+      save();
+      if (!report.browserPackBinding.candidateManifestRequested || report.browserPackBinding.originalManifestRequested)
+        throw Object.assign(new Error(), { code: 'LITERATURE_BROWSER_PACK_MISMATCH' });
       if (terminal?.state !== 'succeeded') throw Object.assign(new Error(), { code: 'LITERATURE_RUN_NOT_SUCCEEDED' });
       assert.equal(terminal.sourceHash, sha(source)); assert.equal(terminal.inputHash, configured.hash);
       const downloadPromise = page.waitForEvent('download'); await page.getByRole('button', { name: 'Download complete run JSON', exact: true }).click();
