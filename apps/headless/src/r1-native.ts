@@ -37,6 +37,7 @@ import {
   R1State,
   checked,
   clone,
+  copyData,
   freeze,
   canonical,
   json,
@@ -129,7 +130,7 @@ function scalar(value: DTO.JsonValue | undefined): string | number | boolean | n
 }
 /** Candidate native R1 profile. Global registry availability is unchanged; the parent activates only after observed reference execution. */
 export function createR1NativeRun(options: R1NativeOptions): R1NativeRun {
-  const input = freeze(clone(checked(validators.validateInputSnapshot, options.input)));
+  const input = freeze(copyData(checked(validators.validateInputSnapshot, options.input)));
   const source = freeze(clone(checked(validators.validateSourceSnapshot, options.source)));
   const budget = freeze(clone(checked(validators.validateRunBudget, options.budget)));
   const handles = new RunHandleRegistry(options.runId);
@@ -180,7 +181,7 @@ export function createR1NativeRun(options: R1NativeOptions): R1NativeRun {
   ) => {
     handlers.set(name, (args, context) => {
       // Snapshot actual validated guest data before any await. No callbacks or data-authored code.
-      const request = freeze(clone(checked(validator, args)));
+      const request = freeze(copyData(checked(validator, args)));
       const signal = AbortSignal.any([options.signal, context.signal]);
       const task = sequence.then(async () => {
         if (closed) throw new BridgeFault('CANCELLED', 'Native run is closed');
@@ -649,6 +650,7 @@ export function createR1NativeRun(options: R1NativeOptions): R1NativeRun {
       if (filter.operator === 'isKnown') return !declaredUnknown;
       if (filter.operator === 'isUnknown') return declaredUnknown;
       if (value === undefined) return undefined;
+      if (!('value' in filter)) return undefined;
       const other = scalar(filter.value);
       if (other === undefined) return undefined;
       let order: number;
@@ -814,7 +816,7 @@ export function createR1NativeRun(options: R1NativeOptions): R1NativeRun {
     const bytes = new TextEncoder().encode(JSON.stringify(entry)).length;
     if (logs.length>=budget.logEvents || bytes>budget.logBytes - logBytes) throw new BridgeFault('RESOURCE_LIMIT', 'Log quota exceeded');
     logBytes += bytes;
-    logs.push(clone(entry));
+    logs.push(copyData(entry));
     return options.emitLog(json(entry));
   });
   if (handlers.size !== r1Methods.size || [...r1Methods].some(name => !handlers.has(name))) {
@@ -850,7 +852,7 @@ export function createR1NativeRun(options: R1NativeOptions): R1NativeRun {
     views: () => views.map(view => ({
       ...view
     })),
-    logs: () => logs.map(entry => clone(entry)),
+    logs: () => logs.map(entry => copyData(entry)),
     manifestData: () => json({
       catalogues: [...state.catalogues.values()].map(binding => ({
         ref: binding.ref,

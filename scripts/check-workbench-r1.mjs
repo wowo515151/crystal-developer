@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { assertHostedEnvironment } from './acquisition.mjs';
 import { assertNoRootExtensions } from './bootstrap-policy.mjs';
 import { withHostedBrowser } from './hosted-browser.mjs';
-const files = ['apps/headless/src/workbench-session.ts', 'apps/headless/src/r1-workbench.ts', 'apps/headless/src/r1-bootstrap.ts', 'apps/headless/src/project-session.ts', 'apps/headless/src/project-manifest.ts', 'workbench-r1-fixture/main.ts', 'workbench-r1-fixture/index.html', 'workbench-r1-fixture/vite.config.mjs', 'scripts/check-workbench-r1.mjs'];
+const files = ['apps/headless/src/workbench-session.ts', 'apps/headless/src/r1-workbench.ts', 'apps/headless/src/r1-bootstrap.ts', 'apps/headless/src/project-session.ts', 'apps/headless/src/project-manifest.ts', 'tests/runtime/build-assets.d.ts', 'workbench-r1-fixture/main.ts', 'workbench-r1-fixture/index.html', 'workbench-r1-fixture/vite.config.mjs', 'scripts/check-workbench-r1.mjs'];
 const report = { schema: 1, task: 'CD-043-044-opt-in-workbench', state: 'running', sourceRepository: process.env.GITHUB_REPOSITORY, sourceCommit: process.env.GITHUB_SHA,
   sourceRef: process.env.GITHUB_REF, workflowRunId: process.env.GITHUB_RUN_ID, workflowRunAttempt: process.env.GITHUB_RUN_ATTEMPT, checks: [], modes: {},
   limitations: ['Explicit native candidate R1 profile only; global public R1 registry remains unchanged.', 'Hosted Chromium loopback fixture opts in through native bootstrap origin guard; production default remains HTTPS.', 'Actual synthetic reference/controller/Worker/compiler/Dexie integration; no experimental accuracy or completed R1 renderer claim.', 'Portable/emitted/executable payloads stay in browser memory/storage; report includes hashes, counts and outcomes only.', 'Real quota exhaustion/physical devices/missing published dependency replay are not established by this fixture.'] };
@@ -15,7 +15,7 @@ try {
   const common = { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler, strict: true, noEmit: true, skipLibCheck: false,
     allowImportingTsExtensions: true, resolveJsonModule: true, allowSyntheticDefaultImports: true };
   const programs = [ts.createProgram(['workbench-r1-fixture/main.ts'], { ...common, types: ['vite/client'], lib: ['lib.es2022.d.ts', 'lib.esnext.disposable.d.ts', 'lib.dom.d.ts'] }),
-    ts.createProgram(['apps/headless/src/r1-runtime.worker.ts'], { ...common, types: [], lib: ['lib.es2022.d.ts', 'lib.esnext.disposable.d.ts', 'lib.webworker.d.ts'] })];
+    ts.createProgram(['apps/headless/src/r1-runtime.worker.ts', 'tests/runtime/build-assets.d.ts'], { ...common, types: [], lib: ['lib.es2022.d.ts', 'lib.esnext.disposable.d.ts', 'lib.webworker.d.ts'] })];
   report.typeDiagnostics = programs.flatMap(program => ts.getPreEmitDiagnostics(program)).map(item => ({ code: item.code, file: item.file?.fileName,
     ...(item.file && item.start !== undefined ? (() => { const p = item.file.getLineAndCharacterOfPosition(item.start); return { line: p.line + 1, column: p.character + 1 }; })() : {}), message: ts.flattenDiagnosticMessageText(item.messageText, '\n') }));
   save(); assert.deepEqual(report.typeDiagnostics, [], 'strict actual workbench and Worker programs');

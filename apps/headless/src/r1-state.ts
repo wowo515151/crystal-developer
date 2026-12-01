@@ -41,6 +41,14 @@ export type Mutable<T> = T extends object ? {
 export function clone<T>(value: T): Mutable<T> {
   return JSON.parse(JSON.stringify(value));
 }
+/** Serialized DTOs can contain recursive JSON records; retain their exact type without recursively mapping it. */
+export function copyData<T>(value: T): T {
+  inspectJson(value, {
+    maxBytes: 4 * 1024 * 1024, maxNodes: 100000,
+    maxDepth: 48, maxArrayLength: 10000,
+  });
+  return JSON.parse(JSON.stringify(value));
+}
 export function freeze<T>(value: T): T {
   if (value && typeof value === 'object') {
     for (const item of Object.values(value)) freeze(item);
@@ -113,7 +121,7 @@ export class R1State {
   constructor(runId: string, artifacts: RunArtifacts, handles: RunHandleRegistry, input: InputSnapshot) {
     this.handles = handles;
     this.artifacts = artifacts;
-    this.input = freeze(clone(checked(validators.validateInputSnapshot, input)));
+    this.input = freeze(copyData(checked(validators.validateInputSnapshot, input)));
     if (handles.runId !== runId) throw new BridgeFault('HANDLE_INVALID', 'Run identity differs');
   }
   catalogue(ref: CatalogRef): NativeCatalogue {
@@ -152,7 +160,7 @@ export class R1State {
     const ref = this.artifacts.createCollection(rows, rowType);
     this.collections.set(ref.id, {
       ref,
-      rows: freeze(clone(rows))
+      rows: freeze(copyData(rows))
     });
     return ref;
   }
@@ -169,7 +177,7 @@ export class R1State {
     });
     this.collections.set(ref.id, {
       ref,
-      rows: freeze(clone(rows))
+      rows: freeze(copyData(rows))
     });
     return ref;
   }

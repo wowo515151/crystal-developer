@@ -51,6 +51,7 @@ import {
   type RankingRequest,
   type RankingMetric,
   type RankingRow,
+  type ProcessingBinding,
   type WeightedRule
 } from '../../../packages/ranking/src/ranking.ts';
 import {
@@ -83,11 +84,7 @@ export interface RouteBinding {
   readonly source: MaterialFlowScenario;
   readonly planned: PlannedRoute;
   readonly outcome: PlannerOutcome;
-  readonly operationProducers: readonly {
-    operationId: string;
-    producerId: string
-  }
-  []
+  readonly operationProducers: ProcessingBinding['operationProducers'];
 }
 export interface EvaluationBinding {
   readonly row: DTO.EvaluationRow;
@@ -229,12 +226,8 @@ export class R1Science {
           targetPartial ||= outcome.exploration !== 'exhausted_within_scope';
           notes.push(...outcome.reasons.map(item => diagnostic(item.code, item.message)));
           for (const selected of [...outcome.routes, ...outcome.conditionalRoutes]) {
-            const source = clone(selected.scenario),
-            links: {
-              operationId: string;
-              producerId: string
-            }
-            [] = [];
+            const source = clone(selected.scenario);
+            const links: ProcessingBinding['operationProducers'][number][] = [];
             for (const operation of source.operations) {
               const producers = index.producers.filter(producer => selected.producerIds.includes(producer.id) && same(producer.recipe, operation.recipe) && same(producer.reaction, operation.reaction));
               const priced = study.costFlow.operations.filter(candidate => same(candidate.recipe, operation.recipe) && same(candidate.reaction, operation.reaction));
@@ -628,11 +621,7 @@ export class R1Science {
       phase = graph.tables.phases.get(entry.row.phaseId),
       specimen = entry.row.specimenId ? graph.tables.specimens.get(entry.row.specimenId): undefined;
       if (!phase) throw new BridgeFault('DATA_INCOMPLETE', 'Actual phase record unavailable');
-      const props: {
-        metricId: string;
-        record: PropertyRecord
-      }
-      [] = [];
+      const props: RankingRow['properties'][number][] = [];
       for (const metric of metrics) if (metric.kind === 'property') {
         const records = entry.route.material.observations.filter(record => record.propertyId === 'zt' && entry.row.properties.observationIds.includes(record.id));
         if (records.length === 1)props.push({
