@@ -32,7 +32,8 @@ export const runtimeCases: readonly RuntimeCase[] = [
   { name: 'tight-loop-deadline', javascript: main('while(true) {}'), expectedState: 'timed_out', errorCode: 'TIMED_OUT', budget: { timeoutMs: 60 } },
   { name: 'never-settling-main', javascript: main('await new Promise(()=>{});'), expectedState: 'timed_out', errorCode: 'TIMED_OUT', budget: { timeoutMs: 60 } },
   { name: 'recursion-stack-limit', javascript: main('function recurse(){return recurse()+1;} recurse();'), expectedState: 'failed', errorCode: 'RUNTIME_ERROR', errorContains: 'stack' },
-  { name: 'heap-memory-limit', javascript: main('const held=[]; while(true) held.push(new Array(10000).fill("allocation"));'), expectedState: 'failed', errorCode: 'RUNTIME_ERROR', errorContains: 'memory', budget: { memoryBytes: 2*1024*1024, timeoutMs: 1000 } },
+  { name: 'heap-small-buffer-control', javascript: main('const bytes=new Uint8Array(64*1024); bytes.fill(7); if(bytes.byteLength!==65536||bytes[65535]!==7) throw new Error("Small buffer control failed.");'), expectedState: 'succeeded', budget: { memoryBytes: 2*1024*1024, timeoutMs: 5000 } },
+  { name: 'heap-memory-limit', javascript: main('const bytes=new Uint8Array(16*1024*1024); bytes[0]=42; throw new Error("Oversized buffer was admitted.");'), expectedState: 'failed', errorCode: 'RUNTIME_ERROR', errorContains: 'memory', budget: { memoryBytes: 2*1024*1024, timeoutMs: 5000 } },
   { name: 'promise-job-quota', javascript: main('while(true) await Promise.resolve();'), expectedState: 'failed', errorCode: 'RESOURCE_LIMIT', budget: { maxJobs: 100, timeoutMs: 2000 } },
   { name: 'cooperative-cancel', javascript: main('for(let i=0;i<10000;i++) await Promise.resolve();'), expectedState: 'cancelled', errorCode: 'CANCELLED', cancelAfterTurns: 3 }
 ];

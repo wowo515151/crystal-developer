@@ -15,6 +15,11 @@ methods. The extension imports only first-party policy code and TypeScript types
 No second compiler, private language-service property or private Monaco entrypoint
 is used. Asset/worker URLs are build outputs under the configured project base.
 The actual factory and extension-loading behavior require hosted browser evidence.
+The first browser run established that this pinned hook calls `importScripts`;
+an ES-module Worker rejected it. Bundle both the TypeScript Worker and policy
+extension with Vite's `worker.format: 'iife'` and inline dynamic chunks so that
+they run as classic Workers. No upstream source patch or dynamic host evaluation
+is introduced. The core compiler still emits ES modules for the separate guest.
 
 The editable model supplies tokenization and editing. Its URI is never synced to
 the compiler worker, eager model sync is disabled, and automatic TypeScript

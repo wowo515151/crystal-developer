@@ -16,4 +16,6 @@ RuntimeClient.execute returns one terminal result. cancel uses run identity, att
 
 Build runtime-fixture/vite.config.mjs only on hosted CI. It uses base /crystal-developer/ and output .runtime-dist. window.runtimeProbe exposes ready, execute(request) and cancel(runId?). Strict semantic checks and actual Node/WASM cases are in scripts/check-runtime.mjs; a separate hosted browser driver must prove UI responsiveness, timeout/cancellation and a fresh successful Worker. Source preparation alone is not acceptance.
 
+The heap-limit fixture uses one finite 16 MiB Uint8Array allocation under a 2 MiB guest limit and a separate five-second deadline. A 64 KiB allocation/fill under the same limit is its successful control. An earlier unbounded array-growth loop reached its deadline and did not isolate a memory-limit failure; that timeout is not accepted as memory evidence. The oversized allocation must fail with the engine memory diagnostic, rather than time out or reach the explicit admitted-buffer failure.
+
 Public API references: https://github.com/justjake/quickjs-emscripten/blob/v0.32.0/README.md and its QuickJSContext/QuickJSRuntime documentation. The compatibility fixture previously proved the selected release-sync WASM URL path; this runtime adds production lifecycle boundaries that require their own observed evidence.

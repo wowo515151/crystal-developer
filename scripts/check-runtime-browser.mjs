@@ -42,7 +42,8 @@ const cases = [
   { name: 'thrown-interrupted-text', javascript: main('throw new Error("interrupted");'), state: 'failed', errorCode: 'RUNTIME_ERROR' },
   { name: 'tight-loop', javascript: main('while (true) {}'), state: 'timed_out', budget: { timeoutMs: 1000 } },
   { name: 'recursive-stack', javascript: main('function recurse() { return recurse() + 1; } recurse();'), state: 'failed', budget: { stackBytes: 65536 } },
-  { name: 'heap-allocation', javascript: main('const rows = new Array(10000000).fill(1); if (!rows.length) throw new Error("unreachable");'), state: 'failed', budget: { memoryBytes: 4 * 1024 * 1024 } },
+  { name: 'small-buffer-control', javascript: main('const buffer = new Uint8Array(64 * 1024); buffer.fill(7); if (buffer[buffer.length - 1] !== 7) throw new Error("Buffer control failed");'), state: 'succeeded', budget: { memoryBytes: 2 * 1024 * 1024 } },
+  { name: 'heap-allocation', javascript: main('const buffer = new Uint8Array(16 * 1024 * 1024); throw new Error("Oversized buffer was admitted.");'), state: 'failed', budget: { memoryBytes: 2 * 1024 * 1024 } },
   { name: 'promise-job-flood', javascript: main('while (true) await Promise.resolve();'), state: 'failed', budget: { maxJobs: 128 } },
   { name: 'unresolved-main', javascript: main('await new Promise(() => {});'), state: 'timed_out', budget: { timeoutMs: 1000 } },
   { name: 'unavailable-capability', javascript: main('await ctx.output.json({name:"fixture",value:1});'), state: 'failed' },
@@ -92,6 +93,11 @@ try {
     assert.equal(result.stats.seed, input.seed); assert.equal(result.stats.workerTerminated, true);
     assert.ok(result.stats.disposed || result.stats.hardStop, fixture.name + ': missing disposal/termination evidence');
     if (fixture.errorCode) assert.equal(result.error?.code, fixture.errorCode);
+    if (fixture.name === 'heap-allocation') {
+      assert.equal(result.error?.code, 'RUNTIME_ERROR');
+      assert.ok(result.error?.message.toLowerCase().includes('memory'));
+      assert.equal(result.error?.resourceHint, 'engine-memory');
+    }
     if (fixture.name === 'tight-loop') assert.ok(await page.evaluate(() => window.runtimeTicks) > before + 2, 'guest blocked the browser main thread');
     if (fixture.state !== 'succeeded') {
       const recovery = request(fixture.name + ':fresh', main('await Promise.resolve();'));

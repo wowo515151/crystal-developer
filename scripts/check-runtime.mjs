@@ -46,6 +46,10 @@ export async function runRuntimeChecks(onFixture = () => {}) {
     assert.equal(result.stats.disposed, true, fixture.name + ' did not dispose the VM');
     assert.equal(result.stats.cleanupError, undefined, fixture.name);
     if (fixture.name === 'guest-error-stack') assert.match(result.error.rawStack, /research\.js/);
+    if (fixture.name === 'heap-memory-limit') {
+      assert.equal(result.error?.resourceHint, 'engine-memory', 'finite oversized allocation did not produce the engine memory signature');
+      assert.equal(result.stats.limits.memoryBytes, 2 * 1024 * 1024);
+    }
     const fresh = await runGuest(await newQuickJSWASMModuleFromVariant(variant), request('recovery-' + fixture.name, 'export default async function main(){await Promise.resolve();}'), {
       now: () => performance.now(), yieldControl: () => new Promise(resolve => setTimeout(resolve,0)), sdkMethods
     });
