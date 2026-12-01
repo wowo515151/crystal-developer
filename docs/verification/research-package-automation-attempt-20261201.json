@@ -1,0 +1,31 @@
+{
+  "runId": 46765759456,
+  "sourceCommit": "e8b0e7dd903b2388220e9b6fc48851e9e1eb19dc",
+  "artifactId": 15549514137,
+  "archiveSHA256": "4f88203f49c24c29ccb7ebc1ecd75dc2ade925ec01cd5fc8a97c49a02b60cd35",
+  "conclusion": "failure",
+  "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+  "state": "failed-fixture-hash-semantics-before-import",
+  "typeDiagnostics": [],
+  "passedGroups": 10,
+  "currentCase": "headless:researchPackageExport",
+  "nativeFailure": {
+    "checkpoint": "RESEARCH_PACKAGE_TRANSFER_BOUNDS",
+    "code": "UNCLASSIFIED",
+    "counts": {
+      "projectBytes": 103017,
+      "projectNodes": 3153,
+      "projectDepth": 14,
+      "stagedBytes": 113387,
+      "part": 137,
+      "offset": 137000
+    }
+  },
+  "explanation": "Fixture incorrectly equated the raw package transfer SHA-256 with ArtifactSummary.hash, which binds the complete native payload including source/provenance/kind/format/value. ArtifactSummary.bytes describes the canonical JSON value. Preserve separate identities; no runtime model, replay or import acceptance follows.",
+  "limitations": [
+    "Strict actual session/Worker compilation passed; ten headless groups passed before this package assertion.",
+    "Package import/rejection and standalone/Monaco groups were not reached.",
+    "Browser provisioning was binaries-only; no OS-library presence claim.",
+    "No executable/source/project/artifact bodies were acquired locally."
+  ]
+}

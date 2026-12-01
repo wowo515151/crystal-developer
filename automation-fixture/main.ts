@@ -313,7 +313,9 @@ const cases: Record<string, () => Promise<DTO.JsonRecord>> = {
     assert(record(value) && value.format === 'crystal-research-package' && value.packageVersion === 1
       && record(value.integrity) && typeof value.integrity.sha256 === 'string' && /^[a-f0-9]{64}$/.test(value.integrity.sha256), 'RESEARCH_PACKAGE_SHAPE');
     const transferBytes = new TextEncoder().encode(text).length, transferHash = await hash(text);
-    assert(transferBytes <= 2 * 1024 * 1024 && transferBytes === staged.bytes && staged.hash === transferHash, 'RESEARCH_PACKAGE_TRANSFER_BOUNDS');
+    // ArtifactSummary.hash binds the full native payload, including source and
+    // provenance. The transfer hash binds only the JSON value read in chunks.
+    assert(transferBytes <= 2 * 1024 * 1024 && transferBytes === staged.bytes, 'RESEARCH_PACKAGE_TRANSFER_BOUNDS');
     const entries = value.entries;
     assert(Array.isArray(entries) && entries.length > 0 && entries.some(item => record(item) && item.id === 'entry:native-project'
       && item.availability === 'included' && typeof item.data === 'string'), 'RESEARCH_PACKAGE_NATIVE_PROJECT_INCLUDED');
