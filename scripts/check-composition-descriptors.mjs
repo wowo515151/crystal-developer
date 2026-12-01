@@ -25,11 +25,26 @@ const report = { schema: 1, task: 'atomic-number-stoichiometry-descriptor-founda
     'Reports contain fixed names, codes, positions, counts and hashes, never source, input, coefficients or exception bodies.'] };
 let activeCheck = 'hosted-policy';
 function save() { mkdirSync('composition-descriptor-evidence', { recursive: true }); const data = JSON.stringify(report, null, 2)+'\n'; assert.ok(Buffer.byteLength(data)<=262144); writeFileSync('composition-descriptor-evidence/report.json',data); }
-function python(args) {
+function python(args, permitReportedFailure = false) {
   const child = spawnSync('/usr/bin/python3',['-I','-B',...args],{timeout:60000,maxBuffer:262144,encoding:'utf8',windowsHide:true});
   report.lastPython = {status:child.status,stdoutBytes:Buffer.byteLength(child.stdout??''),stderrBytes:Buffer.byteLength(child.stderr??''),
     stdoutSHA256:sha(child.stdout??''),stderrSHA256:sha(child.stderr??''),signal:['SIGTERM','SIGKILL'].includes(child.signal)?child.signal:null};
-  save(); assert.equal(child.status,0); assert.equal(child.error,undefined); return child;
+  save(); if (!permitReportedFailure) assert.equal(child.status,0); assert.equal(child.error,undefined); return child;
+}
+function pythonTestMetadata(raw) {
+  assert.ok(Buffer.byteLength(raw)<=16384); const value=JSON.parse(raw);
+  assert.equal(value.schema,1); assert.ok(['passed','failed'].includes(value.state)); assert.ok(['module-import','unit-tests'].includes(value.stage));
+  assert.ok(Number.isSafeInteger(value.testsRun)&&value.testsRun>=0&&value.testsRun<=14); assert.ok(Array.isArray(value.failures)&&value.failures.length<=16);
+  const names=new Set(['AssertionError','DescriptorError','ImportError','ModuleNotFoundError','SyntaxError','ValueError','TypeError','KeyError','OverflowError','RecursionError','OSError','UnclassifiedError']);
+  const failures=value.failures.map(row=>{
+    assert.ok(typeof row.test==='string'&&/^(?:module_import|test_[a-z0-9_]{1,100})$/.test(row.test)&&names.has(row.name));
+    const result={test:row.test,name:row.name};
+    if(row.code!==undefined) {assert.ok(typeof row.code==='string'&&/^[A-Z_]{1,80}$/.test(row.code));result.code=row.code;}
+    if(row.file!==undefined) {assert.ok(typeof row.file==='string'&&/^(?:model-pipeline|tests\/model-training)\/[A-Za-z0-9_.-]{1,128}\.py$/.test(row.file));
+      assert.ok(Number.isSafeInteger(row.line)&&row.line>0&&row.line<=10000&&/^[a-f0-9]{64}$/.test(row.sourceSHA256));Object.assign(result,{file:row.file,line:row.line,sourceSHA256:row.sourceSHA256});}
+    return result;
+  });
+  return {schema:1,state:value.state,stage:value.stage,testsRun:value.testsRun,failures};
 }
 try {
   assertHostedEnvironment(); assertNoRootExtensions(process.cwd()); save();
@@ -52,8 +67,9 @@ try {
   python(['-c',"import importlib.util,json;from pathlib import Path;s=importlib.util.spec_from_file_location('cd_descriptor_host_guard',Path('data-pipeline/pipeline.py'));m=importlib.util.module_from_spec(s);s.loader.exec_module(m);p=json.loads(Path('data-pipeline/reviewed-pins.json').read_bytes());m.assert_hosted(p)"]);
   report.pythonPin=JSON.parse(readFileSync('data-pipeline/reviewed-pins.json','utf8')).python;
   activeCheck='python-independent-analytic-and-rational-tests';
-  const unit=python(['-m','unittest','discover','-s','tests/model-training','-p','test_composition_descriptors.py']);
-  assert.match(unit.stderr,/Ran 14 tests/); report.pythonGroups=14;
+  const unit=python(['tests/model-training/test_composition_descriptors.py','--metadata'],true);
+  report.pythonTests=pythonTestMetadata(unit.stdout);save();assert.equal(unit.status,0);assert.equal(report.pythonTests.state,'passed');
+  assert.equal(report.pythonTests.testsRun,14);assert.equal(report.pythonTests.failures.length,0);report.pythonGroups=report.pythonTests.testsRun;
   activeCheck='own-synthetic-parity-export'; const fixture=python(['tests/model-training/test_composition_descriptors.py','--export']);
   assert.ok(Buffer.byteLength(fixture.stdout)<=65536); const parity=JSON.parse(fixture.stdout); report.syntheticFixtureSHA256=sha(fixture.stdout);
   const test=async(name,work)=>{assert.ok(typeof name==='string'&&name.length<=200&&/^[A-Za-z0-9 ,.:;()/-]+$/.test(name));activeCheck=name;await work();report.checks.push({name,state:'passed'});save();};

@@ -8,10 +8,12 @@ import struct
 
 ROOT = Path(__file__).resolve().parents[1]
 ELEMENT_SCHEMA = 'packages/contracts/schemas/v1/Element.schema.json'
-ELEMENT_SCHEMA_SHA256 = '7de7527ac279d2409adce8bec327c7b3edd2cf4429b5d08a0899c44f23c3d6aa'
+ELEMENT_SCHEMA_SHA256 = 'e005776a04c5ff2114dc27bff74d624102b0243e1e2f24031a0fec1a46f0366a'
+ELEMENT_CHECKOUT_SHA256 = '7de7527ac279d2409adce8bec327c7b3edd2cf4429b5d08a0899c44f23c3d6aa'
 FEATURES = ('count-elements', 'stoich-L2', 'stoich-L3', 'stoich-L5', 'stoich-L7', 'stoich-L10', 'entropy-natural', 'mean-Z', 'sd-Z', 'min-Z', 'max-Z', 'range-Z', 'oxygen-fraction')
 LIMITS = {'inputBytes': 32768, 'elements': 118, 'features': 32, 'amountDigits': 40, 'rationalBits': 16384, 'intermediateBits': 32768, 'gcdIterations': 200000, 'rationalOperations': 1024}
 PROFILE = {'schemaVersion': 1, 'id': 'atomic-number-stoichiometry-v1', 'elementSchemaSHA256': ELEMENT_SCHEMA_SHA256,
+           'elementSchemaCheckoutSHA256': ELEMENT_CHECKOUT_SHA256, 'elementSourceIdentity': 'git-lf-canonical-windows-crlf-exact-representation-only',
            'features': [{'id': name, 'unit': '1'} for name in FEATURES], 'basis': 'atom-count-ratio',
            'fractions': 'exact-positive-ratios-then-nearest-even-binary64', 'norms': 'max-scaled-Lp-powers-2-3-5-7-10',
            'entropy': 'negative-sum-f-times-natural-log-f', 'atomicStatistics': 'fraction-weighted-population-two-pass',
@@ -44,7 +46,7 @@ def unique(pairs):
 
 
 def element_order(raw):
-    if type(raw) is not bytes or len(raw) > 16384 or hashlib.sha256(raw).hexdigest() != ELEMENT_SCHEMA_SHA256: reject('ELEMENT_SCHEMA_PIN')
+    if type(raw) is not bytes or len(raw) > 16384 or hashlib.sha256(raw).hexdigest() not in (ELEMENT_SCHEMA_SHA256, ELEMENT_CHECKOUT_SHA256): reject('ELEMENT_SCHEMA_PIN')
     schema = json.loads(raw, object_pairs_hook=unique)
     elements = schema.get('enum')
     if type(elements) is not list or len(elements) != 118 or any(type(v) is not str for v in elements) or len(set(elements)) != 118: reject('ELEMENT_ENUM')

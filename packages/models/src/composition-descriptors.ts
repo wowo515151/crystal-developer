@@ -3,11 +3,13 @@ import { inspectJson } from '../../contracts/src/json.ts';
 import { canonical, freeze, parseJSON } from '../../imports/src/json.ts';
 
 export type DescriptorComposition = Pick<Composition, 'basis' | 'basisStatus' | 'elements'>;
-export const descriptorElementSchemaSHA256 = '7de7527ac279d2409adce8bec327c7b3edd2cf4429b5d08a0899c44f23c3d6aa';
-export const compositionDescriptorProfileSHA256 = '58ade93d16a7f7b04afadd9bc0e647663b6bd111b8abd7198b46c67882c20720';
+export const descriptorElementSchemaSHA256 = 'e005776a04c5ff2114dc27bff74d624102b0243e1e2f24031a0fec1a46f0366a';
+const descriptorElementCheckoutSHA256 = '7de7527ac279d2409adce8bec327c7b3edd2cf4429b5d08a0899c44f23c3d6aa';
+export const compositionDescriptorProfileSHA256 = '5b37c74191d13227f4d77346dc6cf23710447000af9966738cdfe3df36d70bf7';
 export const compositionDescriptorNames = Object.freeze(['count-elements', 'stoich-L2', 'stoich-L3', 'stoich-L5', 'stoich-L7', 'stoich-L10', 'entropy-natural', 'mean-Z', 'sd-Z', 'min-Z', 'max-Z', 'range-Z', 'oxygen-fraction']);
 export const compositionDescriptorLimits = Object.freeze({ inputBytes: 32768, elements: 118, features: 32, amountDigits: 40, rationalBits: 16384, intermediateBits: 32768, gcdIterations: 200000, rationalOperations: 1024 });
 export const compositionDescriptorDefinition = freeze({ schemaVersion: 1, id: 'atomic-number-stoichiometry-v1', elementSchemaSHA256: descriptorElementSchemaSHA256,
+  elementSchemaCheckoutSHA256: descriptorElementCheckoutSHA256, elementSourceIdentity: 'git-lf-canonical-windows-crlf-exact-representation-only',
   features: compositionDescriptorNames.map(id => ({ id, unit: '1' })), basis: 'atom-count-ratio', fractions: 'exact-positive-ratios-then-nearest-even-binary64', norms: 'max-scaled-Lp-powers-2-3-5-7-10',
   entropy: 'negative-sum-f-times-natural-log-f', atomicStatistics: 'fraction-weighted-population-two-pass', order: 'ascending-atomic-number', normalization: 'none-model-training-only-separate', limits: compositionDescriptorLimits });
 export interface CompositionDescriptorProfile { readonly kind: 'native-composition-descriptor-profile'; readonly sha256: string }
@@ -22,7 +24,8 @@ interface ProfileData { readonly order: ReadonlyMap<string, number> }
 const profiles = new WeakMap<object, ProfileData>(), vectors = new WeakMap<object, { profile: CompositionDescriptorProfile; values: readonly number[] }>();
 export async function createCompositionDescriptorProfile(elementSchemaText: string, hashExactText: (text: string) => Promise<string>): Promise<CompositionDescriptorProfile> {
   if (typeof elementSchemaText !== 'string' || elementSchemaText.length > 16384 || typeof hashExactText !== 'function') reject('ELEMENT_SCHEMA_BOUND');
-  if (await hashExactText(elementSchemaText) !== descriptorElementSchemaSHA256) reject('ELEMENT_SCHEMA_PIN');
+  const sourceSHA256 = await hashExactText(elementSchemaText);
+  if (sourceSHA256 !== descriptorElementSchemaSHA256 && sourceSHA256 !== descriptorElementCheckoutSHA256) reject('ELEMENT_SCHEMA_PIN');
   const raw = parseJSON(elementSchemaText); if (!raw || typeof raw !== 'object' || !('enum' in raw)) reject('ELEMENT_ENUM'); const elements = raw.enum;
   if (!Array.isArray(elements) || elements.length !== 118 || elements.some(v => typeof v !== 'string') || new Set(elements).size !== 118) reject('ELEMENT_ENUM');
   for (const [name, z] of [['H', 1], ['He', 2], ['C', 6], ['O', 8], ['Fe', 26], ['Og', 118]] as const) if (elements[z - 1] !== name) reject('ELEMENT_LANDMARK');

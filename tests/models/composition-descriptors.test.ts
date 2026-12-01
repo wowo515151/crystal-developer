@@ -61,6 +61,9 @@ export async function runCompositionDescriptorChecks(hash: Hash, elementText: st
     rejected(()=>values({...water,basis:'x'.repeat(32769)}));
   });
   await test('Element source tampering and wrong profile hash fail before issuance', async () => {
+    const gitLF=elementText.replaceAll('\r\n','\n'), checkoutCRLF=gitLF.replaceAll('\n','\r\n');
+    assert((await createCompositionDescriptorProfile(gitLF,hash)).sha256===(await createCompositionDescriptorProfile(checkoutCRLF,hash)).sha256);
+    await rejectedAsync(()=>createCompositionDescriptorProfile(gitLF.replace('\n','\r\n'),hash));
     await rejectedAsync(()=>createCompositionDescriptorProfile(elementText+' ',hash));
     await rejectedAsync(()=>createCompositionDescriptorProfile(elementText.replace('"Og"','"XX"'),hash));
     let count=0; await rejectedAsync(()=>createCompositionDescriptorProfile(elementText,async text=>++count===1?hash(text):'0'.repeat(64)));

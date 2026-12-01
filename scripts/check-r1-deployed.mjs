@@ -793,7 +793,7 @@ async function configureNetworkProfile(page, label) {
   record = { page: label, profile: networkProfile, engine: browserEngine, downloadBitsPerSecond: profile.downloadThroughput * 8,
     configuredMinimumLatencyMs: profile.latency, uploadThroughput: 'unthrottled', CPUThrottlingRate: 1,
     method: 'CDP-rule-per-page-and-paused-direct-native-Worker; actual-applied-rule-receipts-required',
-    effectiveReceiptPolicy: 'single-exact-request-ID-owner-and-ExtraInfo-provider; local-or-measured-owned-page-WASM-routing-only',
+    effectiveReceiptPolicy: 'single-exact-request-ID-owner-and-ExtraInfo-provider; measured-owned-page-WASM-routing-or-owned-worker-startup-response-echo-only',
     bandwidthScope: 'per-target-CDP-rule; one-shared-cross-target-bottleneck-not-independently-verified', sharedAggregateBandwidthVerified: false,
     navigatorConnectionOverride: false, physicalHardwareEquivalence: false, state: 'setting-up', commandTimeoutMs: 30000, failures };
   report.networkSimulation ??= []; report.networkSimulation.push(record); save();
@@ -899,7 +899,25 @@ async function configureNetworkProfile(page, label) {
         if (provider.entry.extraInfoEvents !== 1) return rejected('extra-info-event-count-ambiguous');
         const local = provider.target === owner.target, rootRouted = provider.target === state && provider.target.type === 'page' && owner.target.type === 'worker';
         if (!local && !rootRouted) return rejected('extra-info-provider-not-owner-or-owned-page');
-        if (group.length !== (local ? 1 : 2)) return rejected('unexpected-correlated-target-record');
+        let responseEcho;
+        if (local && group.length === 2 && owner.target === state && owner.target.type === 'page') {
+          const echo = group.find(member => member.target !== owner.target);
+          // Actual desktop run46696434488 kept the startup request/ExtraInfo on
+          // the page and delivered only its Script response to the attached Worker.
+          if (!owner.entry.path?.endsWith('.js') || !inventory.files.some(file => file.path === owner.entry.path)
+            || (owner.entry.responseEvents ?? 0) !== 0 || !echo || echo.target.type !== 'worker'
+            || echo.target.path !== owner.entry.path || echo.entry.seen || (echo.entry.requestEvents ?? 0) !== 0
+            || (echo.entry.extraInfoEvents ?? 0) !== 0 || echo.entry.rule !== undefined || echo.entry.path !== undefined
+            || echo.entry.responseEvents !== 1 || echo.entry.responseType !== 'Script' || echo.entry.responseStatus !== 200
+            || echo.entry.fromDiskCache !== false || echo.entry.fromServiceWorker !== false)
+            return rejected('startup-response-echo-shape-not-observed');
+          if (!echo.target.configured || !echo.target.cacheDisabled || !owner.target.profileSHA256
+            || echo.target.profileSHA256 !== owner.target.profileSHA256
+            || echo.target.pausedBeforeConfiguration !== true || echo.target.resumedAfterConfiguration !== true)
+            return rejected('startup-response-echo-target-not-identically-configured');
+          responseEcho = { targetIndex: echo.targetIndex, role: 'owned-worker-startup-response-only',
+            correlation: 'exact-literal-request-id-and-attached-worker-module-path' };
+        } else if (group.length !== (local ? 1 : 2)) return rejected('unexpected-correlated-target-record');
         if (!owner.target.configured || !provider.target.configured || !owner.target.cacheDisabled || !provider.target.cacheDisabled
           || !owner.target.profileSHA256 || owner.target.profileSHA256 !== provider.target.profileSHA256) return rejected('provider-profile-not-identically-configured');
         if (ruleEvidence(provider.entry, provider.target) !== 'matched') return rejected('provider-applied-rule-id-missing-or-mismatched');
@@ -914,7 +932,8 @@ async function configureNetworkProfile(page, label) {
         }
         return { state: 'matched', providerTargetIndex: provider.targetIndex,
           providerRole: local ? 'request-owner' : 'owned-page-routed-extra-info',
-          correlation: 'exact-literal-request-id-single-owner-single-extra-info', profileSHA256: provider.target.profileSHA256 };
+          correlation: 'exact-literal-request-id-single-owner-single-extra-info', profileSHA256: provider.target.profileSHA256,
+          ...(responseEcho ? { responseEcho } : {}) };
       }
       targets.forEach((target, targetIndex) => {
         for (const [requestId, entry] of target.requests) {
@@ -956,7 +975,8 @@ async function configureNetworkProfile(page, label) {
           missingRuleRequests: requests.filter(value => value.rule !== target.ruleId).length,
           effectiveAppliedRuleRequests: effective.filter(value => value.effectiveRuleEvidence.state === 'matched').length,
           effectiveMissingRuleRequests: effective.filter(value => value.effectiveRuleEvidence.state !== 'matched').length,
-          ownedPageRoutedExtraInfoRequests: effective.filter(value => value.effectiveRuleEvidence.providerRole === 'owned-page-routed-extra-info').length };
+          ownedPageRoutedExtraInfoRequests: effective.filter(value => value.effectiveRuleEvidence.providerRole === 'owned-page-routed-extra-info').length,
+          ownedWorkerStartupResponseEchoRequests: effective.filter(value => value.effectiveRuleEvidence.responseEcho?.role === 'owned-worker-startup-response-only').length };
       }); save();
       requireCheck(failures.length === 0, 'R1_NETWORK_PROFILE_INSTRUMENTATION_FAILED'); requireCheck(record.targets[0].requests > 0, 'R1_NETWORK_PAGE_REQUESTS_MISSING');
       requireCheck(record.targets.filter(target => target.type === 'worker').length >= 2, 'R1_NETWORK_WORKER_TARGETS_MISSING');

@@ -1,6 +1,7 @@
 """Independent analytic fixtures, no labels, training, downloaded data or dependencies."""
 import copy
 from fractions import Fraction
+import hashlib
 import importlib.util
 import json
 import math
@@ -9,9 +10,41 @@ import sys
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def error_metadata(error, traceback):
+    """Fixed exception categories and source positions only; never format a traceback."""
+    names = {'AssertionError', 'DescriptorError', 'ImportError', 'ModuleNotFoundError', 'SyntaxError', 'ValueError', 'TypeError', 'KeyError', 'OverflowError', 'RecursionError', 'OSError'}
+    result = {'name': type(error).__name__ if type(error).__name__ in names else 'UnclassifiedError'}
+    code = getattr(error, 'code', None)
+    codes = {'ELEMENT_SCHEMA_PIN', 'ELEMENT_ENUM', 'ELEMENT_LANDMARK', 'INPUT_BOUND', 'JSON_INPUT', 'NONFINITE_JSON',
+             'DUPLICATE_JSON_KEY', 'CLOSED_FIELDS', 'ELEMENT_FIELDS', 'COMPOSITION_BASIS_UNRESOLVED', 'ELEMENT_COUNT',
+             'UNKNOWN_OR_DUPLICATE_ELEMENT', 'POSITIVE_RATIONAL', 'RATIONAL_WORK_BOUND', 'NORMALIZED_FRACTION',
+             'NORMALIZED_NUMERICAL_RANGE', 'NUMERICAL_RANGE'}
+    if type(code) is str and code in codes: result['code'] = code
+    for _ in range(64):
+        if traceback is None: break
+        filename = Path(traceback.tb_frame.f_code.co_filename)
+        try:
+            relative = filename.resolve().relative_to(ROOT).as_posix()
+            if (len(relative) <= 256 and all(char.isascii() and (char.isalnum() or char in '/_.-') for char in relative)
+                    and filename.is_file()):
+                result.update(file=relative, line=traceback.tb_lineno, sourceSHA256=hashlib.sha256(filename.read_bytes()).hexdigest())
+        except (ValueError, OSError): pass
+        traceback = traceback.tb_next
+    return result
+
+
 spec = importlib.util.spec_from_file_location('cd_composition_descriptors', ROOT / 'model-pipeline/composition-descriptors.py')
 m = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(m)
+try:
+    spec.loader.exec_module(m)
+except Exception as error:
+    if __name__ == '__main__' and sys.argv[1:] == ['--metadata']:
+        print(json.dumps({'schema': 1, 'state': 'failed', 'stage': 'module-import', 'testsRun': 0,
+                          'failures': [{'test': 'module_import', **error_metadata(error, error.__traceback__)}]}))
+        sys.exit(1)
+    raise
 
 
 def composition(*pairs):
@@ -34,9 +67,15 @@ class Descriptors(unittest.TestCase):
         self.assertEqual(len(m.ELEMENTS), 118)
         self.assertEqual(len(set(m.ELEMENTS)), 118)
         self.assertEqual([m.Z[e] for e in ('H', 'He', 'C', 'O', 'Fe', 'Og')], [1, 2, 6, 8, 26, 118])
-        self.assertEqual(m.PROFILE_SHA256, '58ade93d16a7f7b04afadd9bc0e647663b6bd111b8abd7198b46c67882c20720')
+        self.assertEqual(m.PROFILE_SHA256, '5b37c74191d13227f4d77346dc6cf23710447000af9966738cdfe3df36d70bf7')
         self.assertEqual(len(m.FEATURES), 13)
         raw = (ROOT / m.ELEMENT_SCHEMA).read_bytes()
+        git_lf = raw.replace(b'\r\n', b'\n')
+        checkout_crlf = git_lf.replace(b'\n', b'\r\n')
+        self.assertEqual(hashlib.sha256(git_lf).hexdigest(), m.ELEMENT_SCHEMA_SHA256)
+        self.assertEqual(hashlib.sha256(checkout_crlf).hexdigest(), m.ELEMENT_CHECKOUT_SHA256)
+        self.assertEqual(m.element_order(git_lf), m.element_order(checkout_crlf))
+        with self.assertRaises(m.DescriptorError): m.element_order(git_lf.replace(b'\n', b'\r\n', 1))
         for bad in (raw + b' ', raw.replace(b'"Og"', b'"XX"')):
             with self.assertRaises(m.DescriptorError): m.element_order(bad)
 
@@ -95,10 +134,21 @@ class Descriptors(unittest.TestCase):
     def test_explicit_arithmetic_limits(self):
         for n,d in ((0,1),(1,0),(2,1),(1,1<<1100)):
             with self.assertRaises(m.DescriptorError): m.nearest_fraction(n,d)
+        self.assertEqual(error_metadata(ValueError('PRIVATE_SOURCE_MESSAGE'), None), {'name': 'ValueError'})
 
 
 if __name__ == '__main__':
     if sys.argv[1:] == ['--export']:
         print(m.canonical({'profileSHA256':m.PROFILE_SHA256,'featureNames':list(m.FEATURES),
                            'cases':[{'composition':v,'values':list(m.descriptors(v))} for v in FIXTURES]}))
+    elif sys.argv[1:] == ['--metadata']:
+        class MetadataResult(unittest.TestResult):
+            def addFailure(self, test, error): self.failures.append({'test': test._testMethodName, **error_metadata(error[1], error[2])})
+            def addError(self, test, error): self.errors.append({'test': test._testMethodName, **error_metadata(error[1], error[2])})
+        result = MetadataResult()
+        unittest.defaultTestLoader.loadTestsFromTestCase(Descriptors).run(result)
+        print(json.dumps({'schema': 1, 'state': 'passed' if result.wasSuccessful() else 'failed', 'stage': 'unit-tests',
+                          'testsRun': result.testsRun, 'failureCount': len(result.failures)+len(result.errors),
+                          'failures': (result.failures+result.errors)[:16]}, allow_nan=False))
+        sys.exit(0 if result.wasSuccessful() else 1)
     else: unittest.main()
