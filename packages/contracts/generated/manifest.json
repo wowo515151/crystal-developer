@@ -47,7 +47,7 @@
     "packages/contracts/schemas/v1/GetRunRequest.schema.json": "82bd80abea6fe9c891557b8a4f02a27cb1453c3db8425481b93bf54aca840d7f",
     "packages/contracts/schemas/v1/GetSourceRequest.schema.json": "a698960f3242e6149f3e0e49cca87916c176de062d5da697a93bbb7a1fa9ff86",
     "packages/contracts/schemas/v1/Hash.schema.json": "0b70fb377a1f50eac919bef682a0f6f362d0c16ef739d93a8eb2e53b12f003ba",
-    "packages/contracts/schemas/v1/HostCommand.schema.json": "07199e8acecd3ef8da568356509addfcdb0731b7c687dff68fffd0c48fe9e6f6",
+    "packages/contracts/schemas/v1/HostCommand.schema.json": "d1c55d9851fe256bb0973962986279305cc17be1abee6fa491ea68113ea159ea",
     "packages/contracts/schemas/v1/HypothesisRegistration.schema.json": "4a087b058a693870c3dd98fe37ac78e8da3d3ca2da4b3c9e984965f8051b8d07",
     "packages/contracts/schemas/v1/Identifier.schema.json": "51842406719e78fa2ed563d8553f209aa89373ceb273c7cd35d2984cbd98b81d",
     "packages/contracts/schemas/v1/ImportProjectRequest.schema.json": "25c5fb81531defca41fcc290749748c9e7b14fa8298d97e6be30d50cd61ad3f4",
@@ -117,6 +117,8 @@
     "packages/contracts/schemas/v1/ReactionValidationResult.schema.json": "f287ad714403197450a014cae9a597d0603cf3fcfb74a87858ac66452c1b5125",
     "packages/contracts/schemas/v1/ReadArtifactRequest.schema.json": "d0294fd4dcc0b434aad1ff97a0ae58393098db35b6367fe9d9ffb5dd82c1d825",
     "packages/contracts/schemas/v1/ReadEventsRequest.schema.json": "17ddae5c0ca14d08abf4cfcb956bc863066eac68c3b3403a27b8e213681d3696",
+    "packages/contracts/schemas/v1/ReadImportArchiveRequest.schema.json": "09cbec969396da40da04316c41f3e5010a82d7e2c578e043237b6742055d6279",
+    "packages/contracts/schemas/v1/ReadImportArchiveResult.schema.json": "4b8492a9dd24c25846a33e5721b81c6feccfafa847b0d33a7b98ff53d7e6bda8",
     "packages/contracts/schemas/v1/RecipeCollectionRef.schema.json": "160f14f31512919aa1380e90fb755ea497fbdf23687bf60d4a8690c14803963b",
     "packages/contracts/schemas/v1/RecipeRecord.schema.json": "90f22e0cbebc78fcfa9db7829558ff40ea7676dd1fed43fc6e18b4caea97a40b",
     "packages/contracts/schemas/v1/RecipeRow.schema.json": "831c5d1abbe4f141ade34afef5d020d3f024d820795f1f5424ba74b2b15385ac",
@@ -174,14 +176,14 @@
     "packages/contracts/schemas/v1/ViewTableArguments.schema.json": "c2c66d309adb3a5405bf7307a6b7a803f97134d291b88dcc3829012a03727bc3",
     "packages/contracts/schemas/v1/WriteImportChunkRequest.schema.json": "8cdd2d3527a5ceaaa196ebda1e4b801996eeff4f94dc38f231a2b9bee40d4a23",
     "packages/contracts/schemas/v1/WriteImportChunkResult.schema.json": "d5355f97c853ad9c43b717ba11d92fb75249c5d530147cccc11c7600d1c2ab7a",
-    "packages/contracts/registry.json": "78c7cbc9d818a171bb04eedd21034ba428cb2162a830fffc51e8f4960e17c4ef",
+    "packages/contracts/registry.json": "c906707455a58ab60ea869bc291bdcf16af700ce9a4d542566df6e234e15111f",
     "packages/contracts/errors.json": "e609958d4db07144f8757b5238bede6ea4e9be6851f3d21dba5f4202c510a7c7",
     "packages/contracts/units.json": "c03900a3fc26731eb56a8c09f3c7874b08209938f8ae3ea9f6aab066c04284b4",
     "package-lock.json": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779",
     "scripts/generate-contracts.mjs": "3e296d69e6d84e31fc0868035233e6d6fc94b11edad80c67d0090fd4e964a8c7"
   },
-  "schemaCount": 166,
-  "methodCount": 68,
+  "schemaCount": 168,
+  "methodCount": 69,
   "validatorExports": {
     "validateArtifactPage": "urn:crystal:v1:ArtifactPage",
     "validateArtifactSummary": "urn:crystal:v1:ArtifactSummary",
@@ -292,6 +294,8 @@
     "validateReactionValidationResult": "urn:crystal:v1:ReactionValidationResult",
     "validateReadArtifactRequest": "urn:crystal:v1:ReadArtifactRequest",
     "validateReadEventsRequest": "urn:crystal:v1:ReadEventsRequest",
+    "validateReadImportArchiveRequest": "urn:crystal:v1:ReadImportArchiveRequest",
+    "validateReadImportArchiveResult": "urn:crystal:v1:ReadImportArchiveResult",
     "validateRecipeCollectionRef": "urn:crystal:v1:RecipeCollectionRef",
     "validateRecipeRecord": "urn:crystal:v1:RecipeRecord",
     "validateRecipeRow": "urn:crystal:v1:RecipeRow",
@@ -1010,6 +1014,18 @@
         "units": {}
       },
       {
+        "name": "readImportArchive",
+        "surface": "host",
+        "parameterStyle": "object",
+        "execution": "async",
+        "contractStatus": "defined",
+        "requestSchema": "urn:crystal:v1:ReadImportArchiveRequest",
+        "responseSchema": "urn:crystal:v1:ReadImportArchiveResult",
+        "requestHash": "f2f05407a59930bebb61705d32e951a2efc82021cd9c799bebe6ac76c2ef37d3",
+        "responseHash": "c5adb56ac42c8b76a32dcadcf76d9c124b9a7d44abe8ca31f9f410231fa316a4",
+        "units": {}
+      },
+      {
         "name": "recipes.find",
         "surface": "sdk",
         "parameterStyle": "tuple",
@@ -1275,9 +1291,9 @@
     ]
   },
   "outputHashes": {
-    "packages/contracts/generated/dtos.d.ts": "9f263e25bcaec2d0a9512d2f1bb87fa5b06128b9cacbee5ac86c00ca55d08838",
-    "packages/contracts/generated/validators.mjs": "2aac95961baaed92da2f51890c9c426f22cde20b8132b0fa8d73988a54fde39b",
-    "packages/contracts/generated/validators.d.mts": "c32c679eac4ed47c557a4042f2802b03389d3e5c223b66acb6d739a621aad801",
-    "packages/sdk/generated/crystal.d.ts": "2c3a89a51a41aabe80881136799313af44dd3df724899facf40ff610abf1bfc8"
+    "packages/contracts/generated/dtos.d.ts": "46ef261d482a4462463a03047444b5a48be210970747fa8d6eae0f0135a53627",
+    "packages/contracts/generated/validators.mjs": "539d0865ff47430a1a84ba4ffecdde8b318a5dfccf3f8094d8ebc3dc70068d03",
+    "packages/contracts/generated/validators.d.mts": "cb025311846ea3d143369d3ca3f77d9f30e8528e5744970d4fcfd036bf0f7ad0",
+    "packages/sdk/generated/crystal.d.ts": "c128af6549ab636a4f898fcd8437ac4743c4c84ee258a43f084da51f185aa6b3"
   }
 }

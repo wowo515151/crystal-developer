@@ -1,0 +1,17 @@
+{
+  "runId": 46773342127,
+  "sourceCommit": "d2a1832ce3d4802f59f054aa644b395051671f40",
+  "state": "owner-verified-json-baseline-adopted",
+  "typeDiagnosticCount": 0,
+  "standaloneCases": 29,
+  "manifestSHA256": "90c197db28cde05160c314c4df3500001d2b439644fd353dfb0adf3e022cf917",
+  "verifiedSourcePins": 173,
+  "scope": "Additive active-project inert archive reader; generated code stays hosted. Archive durability and integration remain separate checks.",
+  "artifactId": 15553572699,
+  "archiveSHA256": "063070db8ad286df7375576ce1d343a9bda81869e12dded506aae13866a5bac1",
+  "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+  "limitations": [
+    "Only declared canonical pins are verified; a complete dependency closure is not established.",
+    "The earlier successful wire proposal46772752090 was not adopted because its package-ID domain needed correction."
+  ]
+}
