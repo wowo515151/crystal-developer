@@ -17,13 +17,17 @@ export function validatePackIndex(record, content) {
   if (content === 'real') {
     exactKeys(record, ['id', 'kind', 'content', 'schema', 'selection', 'records', 'recipeLinks', 'limitations']);
     assert.equal(record.kind, 'curated-coverage'); assert.equal(record.selection.length, 14); assert.ok(record.records.length <= 28);
-    assert.deepEqual(record.recipeLinks, []);
+    assert.ok(Array.isArray(record.recipeLinks) && record.recipeLinks.length <= 28);
+    for (const link of record.recipeLinks) {
+      exactKeys(link, ['recipeId', 'targetLabel', 'compositionIds', 'match', 'phaseMatch', 'plannerEligible']);
+      assert.equal(link.match, 'composition_only'); assert.equal(link.phaseMatch, 'unresolved'); assert.equal(link.plannerEligible, false); assert.ok(link.compositionIds.length <= 2);
+    }
     for (const row of record.selection) {
       exactKeys(row, ['label', 'key', 'eligible', 'selected', 'status']); assert.ok(Number.isSafeInteger(row.eligible) && row.eligible >= 0 && row.eligible <= 100000);
       assert.ok(row.selected.length <= 2); row.selected.forEach(id => assert.match(id, /^JVASP-[1-9][0-9]{0,9}$/));
       assert.equal(row.status, row.selected.length ? 'covered-computed-only' : 'missing-in-curation-bounds');
     }
-    for (const row of record.records) { exactKeys(row, ['sourceRecord', 'targetLabel', 'reducedCountKey', 'compositionId', 'phaseId', 'structureId', 'externalPhaseMatch', 'recipeMatch']); assert.equal(row.externalPhaseMatch, 'unresolved'); assert.equal(row.recipeMatch, 'not-established'); }
+    for (const row of record.records) { exactKeys(row, ['sourceRecord', 'targetLabel', 'reducedCountKey', 'compositionId', 'phaseId', 'structureId', 'externalPhaseMatch', 'recipeMatch']); assert.equal(row.externalPhaseMatch, 'unresolved'); assert.ok(['not-established', 'composition-only-unresolved'].includes(row.recipeMatch)); }
   } else if (record.kind === 'synthetic-coverage') {
     exactKeys(record, ['id', 'kind', 'content', 'schema', 'cases', 'limitations']); assert.ok(record.cases.length <= 2);
   } else {
@@ -216,6 +220,7 @@ async function syntheticRecords(policy, api) {
 
 export async function verifyEmittedPack(output, directory, api) {
   const { buildProducerIndex } = await import('../packages/planner/src/index.ts');
+  const { reviewSolidStateRecipe } = await import('../recipe-pipeline/semantic-review.ts');
   const records = new Map();
   const sources = new Set(output.manifest.sources.map(source => source.id));
   const validate = (kind, record, content, sourceIds) => {
@@ -230,10 +235,18 @@ export async function verifyEmittedPack(output, directory, api) {
       assert.equal(record.content, content); assert.equal(record.schema ?? 1, 1);
       if (kind === 'index') validatePackIndex(record, content);
       if (kind === 'recipes') {
-        assert.equal(content, 'synthetic');
-        assert.ok(['synthetic-planning-fixture', 'synthetic-reference-study'].includes(record.kind));
-        const context = { ...record.context, reactionRecords: new Map(record.context.reactionRecords) };
-        buildProducerIndex(record.catalogue, api.validators, api.arithmetic, context);
+        if (content === 'synthetic') {
+          assert.ok(['synthetic-planning-fixture', 'synthetic-reference-study'].includes(record.kind));
+          const context = { ...record.context, reactionRecords: new Map(record.context.reactionRecords) };
+          buildProducerIndex(record.catalogue, api.validators, api.arithmetic, context);
+        } else {
+          exactKeys(record, ['id', 'schema', 'kind', 'content', 'projection', 'review', 'provenance', 'links', 'limitations']);
+          assert.equal(record.kind, 'source-recipe-metadata'); assert.equal(record.id, record.projection.id);
+          const reviewed = reviewSolidStateRecipe(record.projection, api.validators, api.arithmetic, { sha256: '4be37c9ab9aa23d7ceaaec692e6900f391e628b175d56b89995fa501a5130ab0' });
+          assert.deepEqual(record.review, reviewed); assert.deepEqual(record.provenance, reviewed.provenance);
+          assert.equal(reviewed.planning, 'quarantined'); assert.equal(reviewed.phaseMatch, 'unresolved'); assert.equal(reviewed.elementBalance, 'nominal-conserved');
+          assert.equal(record.links.match, 'composition_only'); assert.equal(record.links.phaseMatch, 'unresolved'); assert.equal(record.links.plannerEligible, false);
+        }
       }
     }
     if (record.provenance) {
@@ -278,12 +291,13 @@ export async function verifyEmittedPack(output, directory, api) {
     assert.equal(record.request.targets[0].spec.grade.value, specimen.conditions.grade);
     assert.equal(record.request.targets[0].spec.form.value, specimen.form);
   }
+  for (const recipe of recipes.filter(record => record.kind === 'source-recipe-metadata')) for (const id of recipe.links.compositionIds) assert.ok(compositionByID.has(id));
   return { state: 'passed', actualPackLoader: true, shards: manifest.value.shards.length,
     records: Object.fromEntries([...records].map(([kind, values]) => [kind, values.length])),
     completeIdentityGraph: true, structureCompositionCounts: true, propertySubjects: true };
 }
 
-function packDefinition(records, pins, policy, policyHash, api, synthetic = false) {
+function packDefinition(records, pins, policy, policyHash, api, synthetic = false, additionalSources = []) {
   const kind = synthetic ? 'synthetic' : 'real';
   const fixtureFiles = ['tests/planner/fixtures.ts', 'tests/reactions/fixtures.ts', 'tests/composition/fixtures.ts', 'tests/process/fixtures.ts',
     'tests/material-flow/fixtures.ts', 'tests/economics/fixtures.ts', 'data-pipeline/synthetic-study.mjs'];
@@ -296,7 +310,8 @@ function packDefinition(records, pins, policy, policyHash, api, synthetic = fals
   const sources = synthetic ? [source, { id: 'firstparty:synthetic-pellet-values', version: process.env.GITHUB_SHA,
     sha256: sha(readFileSync('data-pipeline/synthetic-study.mjs')),
     url: `https://github.com/wowo515151/crystal-developer/blob/${process.env.GITHUB_SHA}/data-pipeline/synthetic-study.mjs`,
-    license: 'MIT', licenseURL: 'https://opensource.org/license/mit', attribution: 'First-party explicitly synthetic hand-declared 500K transport and pellet accounting fixture values' }] : [source];
+    license: 'MIT', licenseURL: 'https://opensource.org/license/mit', attribution: 'First-party explicitly synthetic hand-declared 500K transport and pellet accounting fixture values' }] : [source, ...additionalSources];
+  assert.equal(new Set(sources.map(source => source.id)).size, sources.length);
   const structureElements = new Map((records.structures ?? []).map(value => [value.id, Object.keys(orderedCounts(value))]));
   const compositionElements = new Map((records.compositions ?? []).map(value => [value.id, value.elements.map(item => item.element)]));
   const phaseElements = new Map((records.phases ?? []).map(value => [value.id, compositionElements.get(value.compositionId) ?? []]));
@@ -358,7 +373,15 @@ async function main() {
     assert.ok(selection.records.length > 0 && selection.records.length <= policy.maximumStructures);
     report.input = { sha256: digest, records: selection.inputRecords, bytes: selection.inputBytes }; report.coverage = selection.coverage;
     stage = 'real-identity';
-    const real = packDefinition(realRecords(selection, pins, api), pins, policy, policyHash, api);
+    const realData = realRecords(selection, pins, api);
+    stage = 'source-recipes';
+    const { selectRecipeMetadata } = await import('./select-recipes.mjs');
+    const selectedRecipes = await selectRecipeMetadata(policy, realData, api);
+    realData.recipes = selectedRecipes.recipes;
+    realData.index[0].recipeLinks = selectedRecipes.recipes.map(record => ({ recipeId: record.id, ...record.links }));
+    for (const row of realData.index[0].records) if (selectedRecipes.recipes.some(record => record.links.compositionIds.includes(row.compositionId))) row.recipeMatch = 'composition-only-unresolved';
+    report.recipeSelection = { audit: selectedRecipes.audit, coverage: selectedRecipes.coverage };
+    const real = packDefinition(realData, pins, policy, policyHash, api, false, selectedRecipes.sources);
     stage = 'synthetic-solver';
     const syntheticData = await syntheticRecords(policy, api);
     stage = 'synthetic-reference';
@@ -379,11 +402,11 @@ async function main() {
     const index = { schema: 1, id: 'crystal:pack-publication-index', sourceRepository: report.sourceRepository, sourceCommit: report.sourceCommit,
       packs: packs.map(pack => ({ id: pack.id, version: pack.version, content: pack.content, basePath: pack.basePath, manifestPath: 'manifest.json', manifestSHA256: pack.manifestSHA256 })) };
     const indexText = api.canonicalPackJson(index); writeFileSync('pack-publication/index.json', indexText, { flag: 'wx' });
-    report.state = 'source-pack-build-passed-recipes-pending-CD039'; report.curationPolicySHA256 = policyHash;
+    report.state = 'passed'; report.curationPolicySHA256 = policyHash;
     report.input = { sha256: digest, records: selection.inputRecords, bytes: selection.inputBytes }; report.coverage = selection.coverage;
     report.packs = packs; report.index = { path: 'index.json', sha256: sha(indexText), bytes: Buffer.byteLength(indexText) };
-    report.limitations = ['Real recipes not included until separately accepted CD039 records are bound and validated.', 'No publication/deployment or scientific eligibility is performed by this script.'];
-    report.sourceHashes = Object.fromEntries(['data-pipeline/build-packs.mjs', 'data-pipeline/synthetic-study.mjs', 'data-pipeline/curation-policy.json',
+    report.limitations = ['Real recipe metadata remains text-mined/unreviewed/phase-unresolved and quarantined; no executable planner exports.', 'No publication/deployment or scientific eligibility is performed by this script.'];
+    report.sourceHashes = Object.fromEntries(['data-pipeline/build-packs.mjs', 'data-pipeline/synthetic-study.mjs', 'data-pipeline/select-recipes.mjs', 'data-pipeline/curation-policy.json',
       'packages/data/src/pack.ts', 'packages/core/src/derive.ts', 'packages/economics/src/scenario.ts', 'packages/economics/src/evaluate.ts'].map(file => [file, sha(readFileSync(file))]));
   } catch (error) {
     report.state = 'failed'; report.error = { stage, code: 'PACK_BUILD_REJECTED',

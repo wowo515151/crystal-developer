@@ -30,7 +30,7 @@
     "Source-owned computed phases only; experimental phase matches remain unresolved.",
     "Gap observations retain their original structure subject and DFT method; no transfer to another polymorph or specimen.",
     "No measured properties, costs, supplier quotes, trained model or real synthesis-feasibility claim.",
-    "Recipe publication awaits separately accepted CD039 normalization; only explicit composition-only unresolved search links are permitted."
+    "Published recipe metadata remains text-mined, unreviewed, phase-unresolved and quarantined; composition-only search links never grant executable planner eligibility."
   ],
   "syntheticCases": [
     {"name":"alternatives","expectedProducerSets":[["from-f"],["from-g"]]},

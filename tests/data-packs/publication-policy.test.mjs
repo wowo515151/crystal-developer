@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { makeSelection, orderedCounts, reducedKey, splitRecords } from '../../data-pipeline/build-packs.mjs';
 import { syntheticTransportProvenance, syntheticStudyInputs } from '../../data-pipeline/synthetic-study.mjs';
+import { exactTargetMatches } from '../../data-pipeline/select-recipes.mjs';
 const policy = JSON.parse(readFileSync(new URL('../../data-pipeline/curation-policy.json', import.meta.url), 'utf8'));
 const structure = (elements, occupancy = 1) => ({ sites: Object.entries(elements).flatMap(([element, count]) => Array.from({ length: count }, () => ({ species: [{ element, occupancy }] }))) });
 test('hand counts preserve full cell while reduced identity is only selection', () => {
@@ -49,6 +50,14 @@ test('noninteger or unbounded integer composition policies fail', () => {
 test('hand equipment totals use supported elapsed-time tariffs', () => {
   assert.deepEqual(syntheticStudyInputs.map(values => [values.equipmentCADPerSecond, values.processCAD]), [['1', '10'], ['2', '20']]);
   for (const values of syntheticStudyInputs) assert.equal(BigInt(values.equipmentCADPerSecond) * 10n, BigInt(values.processCAD));
+});
+test('recipe links require exact explicit stoichiometry and retain no phase authority', () => {
+  const target = { formula: 'not an authority', oxygenDeficiency: false, amountVariables: [], elementVariables: [], additives: [],
+    providerPhaseLookup: { id: 'mp-123', match: 'unresolved' }, composition: [{ unknownElementKeys: 0, amount: { status: 'exact-nominal', value: '1' },
+      elements: [{ element: 'Al', amount: { status: 'exact-nominal', value: '4' } }, { element: 'O', amount: { status: 'exact-nominal', value: '6' } }] }] };
+  assert.equal(exactTargetMatches(target, { Al: 2, O: 3 }), true); assert.equal(exactTargetMatches(target, { Al: 1, O: 1 }), false);
+  for (const patch of [{ amountVariables: [{ name: 'x' }] }, { elementVariables: [{ name: 'M' }] }, { oxygenDeficiency: true }, { additives: ['unquantified'] }]) assert.equal(exactTargetMatches({ ...target, ...patch }, { Al: 2, O: 3 }), false);
+  assert.equal(target.providerPhaseLookup.match, 'unresolved');
 });
 test('shard splitting respects exact bytes and independent record count bound', () => {
   const rows = Array.from({ length: 2001 }, (_, index) => ({ id: 'row:' + index, value: index }));

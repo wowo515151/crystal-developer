@@ -72,6 +72,12 @@ jobs:
       - name: Verify immutable manifest, shard and disposable cache boundaries
         if: ${{ !cancelled() && steps.contracts.outcome == 'success' }}
         run: node scripts/check-data-packs.mjs
+      - name: Verify R1 generated contracts and the original reference script
+        if: ${{ !cancelled() && steps.contracts.outcome == 'success' }}
+        run: node tests/contracts/r1-cases.mjs
+      - name: Verify finite catalogue loading and condition-aware queries
+        if: ${{ !cancelled() && steps.contracts.outcome == 'success' }}
+        run: node scripts/check-data-query.mjs
       - name: Retain bounded synthetic JSON evidence only
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
@@ -89,5 +95,7 @@ jobs:
             economics-evidence/report.json
             ranking-evidence/report.json
             data-packs-evidence/report.json
+            r1-contract-evidence/report.json
+            data-query-evidence/report.json
           if-no-files-found: error
           retention-days: 30
