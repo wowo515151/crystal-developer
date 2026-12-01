@@ -125,6 +125,22 @@ def safe_failure_diagnostic(error):
     return diagnostic
 
 
+def select_reviewed_python(base_python, accepted_image_versions, observed_python):
+    expected_fields = {'version', 'implementation', 'cacheTag', 'binarySHA256', 'imageOS', 'imageVersion'}
+    if (not isinstance(base_python, dict) or set(base_python) != expected_fields
+            or not isinstance(accepted_image_versions, list) or len(accepted_image_versions) != 2
+            or any(not isinstance(item, str) or not re.fullmatch(r'20[0-9]{6}\.[0-9]+\.[0-9]+', item)
+                   for item in accepted_image_versions)
+            or len(set(accepted_image_versions)) != len(accepted_image_versions)):
+        reject('INTERPRETER_CANDIDATES_INVALID')
+    for image_version in accepted_image_versions:
+        candidate = dict(base_python)
+        candidate['imageVersion'] = image_version
+        if candidate == observed_python:
+            return candidate
+    reject('INTERPRETER_PIN_MISMATCH')
+
+
 def load_context():
     global ACTIVE_PHASE, LAST_DIAGNOSTIC
     ACTIVE_PHASE = 'load-reviewed-context'
@@ -135,19 +151,26 @@ def load_context():
     expected_library_policy = json.loads((ROOT / 'library-pipeline/formation-policy.json').read_bytes())
     if expected_library_policy.get('sourcePolicySHA256') != formation.POLICY_SHA256:
         reject('SOURCE_POLICY_PIN_MISMATCH')
-    formation.dependencies(policy, pins)
     controller = formation.owned('cd_formation_ml_fixed_source_guard', 'data-pipeline/pipeline.py')
     ACTIVE_PHASE = 'hosted-interpreter-guard'
-    LAST_DIAGNOSTIC['observedPython'] = {
+    observed_python = {
         'version': platform.python_version(),
         'implementation': sys.implementation.name,
         'cacheTag': sys.implementation.cache_tag,
         'binarySHA256': sha_file(Path(sys.executable).resolve(strict=True)),
         'imageOS': os.environ.get('ImageOS'), 'imageVersion': os.environ.get('ImageVersion')}
-    controller.assert_hosted(pins)
+    LAST_DIAGNOSTIC['observedPython'] = observed_python
+    identity_observation = pins.get('pythonIdentityObservation')
+    if not isinstance(identity_observation, dict):
+        reject('INTERPRETER_CANDIDATES_INVALID')
+    selected_python = select_reviewed_python(pins.get('python'), identity_observation.get('acceptedImageVersions'), observed_python)
+    selected_pins = dict(pins)
+    selected_pins['python'] = selected_python
+    formation.dependencies(policy, selected_pins)
+    controller.assert_hosted(selected_pins)
     if os.environ.get('HOSTED_EXECUTION_AUTHORIZED') != 'true' or os.environ.get('GITHUB_RUN_ATTEMPT') != '1':
         reject('HOSTED_RUN_GATE')
-    return formation, policy, pins, controller
+    return formation, policy, selected_pins, controller
 
 
 def checked_run_dir(token):
@@ -262,6 +285,7 @@ def prepare():
             'schema': 1, 'state': 'source-and-population-bound', 'sourceCommit': os.environ['GITHUB_SHA'],
             'sourceRepository': os.environ['GITHUB_REPOSITORY'], 'sourceRef': os.environ['GITHUB_REF'],
             'workflowRunId': os.environ['GITHUB_RUN_ID'], 'workflowRunAttempt': os.environ['GITHUB_RUN_ATTEMPT'],
+            'observedPython': pins['python'],
             'publisherMetadata': publisher, 'acquisition': {key: acquisition[key] for key in ('bytes', 'sha256', 'publisherMD5', 'sha256State')},
             'population': population, 'sourceSummary': {key: summary[key] for key in ('sourceRecords', 'structurallyRejectedRecords',
                 'domainRecords', 'domainCompositions', 'domainChemistries', 'membershipSHA256', 'excludedOldExposedRecords',

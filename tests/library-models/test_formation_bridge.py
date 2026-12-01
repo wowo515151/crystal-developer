@@ -16,6 +16,26 @@ def synthetic_row(index=0, complete=True, target=0):
 
 
 class BridgeMockTests(unittest.TestCase):
+    def test_reviewed_python_image_candidates_require_exact_six_field_identity(self):
+        base = {'version': '3.12.3', 'implementation': 'cpython', 'cacheTag': 'cpython-312',
+            'binarySHA256': 'e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f',
+            'imageOS': 'ubuntu24', 'imageVersion': '20261129.29.1'}
+        accepted = ['20261122.23.1', '20261129.29.1']
+        for version in accepted:
+            observed = dict(base, imageVersion=version)
+            selected = BRIDGE.select_reviewed_python(base, accepted, observed)
+            self.assertEqual(selected, observed)
+            self.assertIsNot(selected, observed)
+        for field, wrong in [('imageVersion', '20261201.1.0'), ('binarySHA256', '0' * 64),
+                ('version', '3.12.4'), ('cacheTag', 'cpython-313'), ('imageOS', 'ubuntu22'),
+                ('implementation', 'pypy')]:
+            with self.subTest(field=field):
+                observed = dict(base)
+                observed[field] = wrong
+                with self.assertRaises(BRIDGE.BridgeError) as found:
+                    BRIDGE.select_reviewed_python(base, accepted, observed)
+                self.assertEqual(found.exception.code, 'INTERPRETER_PIN_MISMATCH')
+
     def test_declared_source_and_dependency_hash_maps_are_bounded_and_present(self):
         self.assertGreaterEqual(len(BRIDGE.SOURCE_FILES), 39)
         self.assertGreaterEqual(len(BRIDGE.DEPENDENCY_FILES), 8)

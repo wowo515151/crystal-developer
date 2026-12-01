@@ -126,6 +126,7 @@
     "observedImageVersion": "20261129.29.1",
     "binarySHA256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f",
     "sameBinary": true,
+    "acceptedImageVersions": ["20261122.23.1", "20261129.29.1"],
     "mismatchFields": ["imageVersion"]
   }
 }
