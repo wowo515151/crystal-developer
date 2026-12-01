@@ -1,0 +1,127 @@
+{
+  "schema": 1,
+  "state": "verified-executed-pinned-four-case-controlled-AM0-diagnostic-only",
+  "observedAt": "2026-12-01T17:25:24.498913+00:00",
+  "receipt": {
+    "runId": 46700365874,
+    "sourceCommit": "8ee45109b2c9cd4d1e61f75a0bb915d5a270d5e3",
+    "workflow": "controlled-am0-execution.yml",
+    "conclusion": "success",
+    "artifactId": 15515187136,
+    "archiveSHA256": "97ac21ca5ef380bdec041c8e741f65e83e6d86cfb7aca08d1fc3b9763ae9649c",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "completed-controlled-execution-diagnostic-only",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": null,
+        "checks": null
+      }
+    }
+  },
+  "reportSHA256": "cad52af3f194c0251a9c87fa6c3c1a5bf5c8f0f54a271adacfdd647373473004",
+  "sourcePinsVerified": 11,
+  "policySHA256": "c2f3186bc158a55b38d063e1d8a544f841652437fa61667c5cdd899621056d99",
+  "execution": {
+    "state": "completed-controlled-AM0-four-synthetic-cases",
+    "cases": [
+      {
+        "thicknessM": 5e-07,
+        "directAllowedGapEV": 1,
+        "fundamentalGapEV": 1,
+        "temperatureK": 300,
+        "upstreamValue": 18.2137617026111,
+        "reviewedScale": "percent",
+        "fractionEquivalent": 0.182137617026111
+      },
+      {
+        "thicknessM": 5e-07,
+        "directAllowedGapEV": 1.2,
+        "fundamentalGapEV": 1,
+        "temperatureK": 300,
+        "upstreamValue": 14.726541263614903,
+        "reviewedScale": "percent",
+        "fractionEquivalent": 0.14726541263614903
+      },
+      {
+        "thicknessM": 2e-06,
+        "directAllowedGapEV": 1,
+        "fundamentalGapEV": 1,
+        "temperatureK": 300,
+        "upstreamValue": 28.28600457734841,
+        "reviewedScale": "percent",
+        "fractionEquivalent": 0.2828600457734841
+      },
+      {
+        "thicknessM": 2e-06,
+        "directAllowedGapEV": 1.2,
+        "fundamentalGapEV": 1,
+        "temperatureK": 300,
+        "upstreamValue": 22.87034498378249,
+        "reviewedScale": "percent",
+        "fractionEquivalent": 0.22870344983782492
+      }
+    ],
+    "sourcePoints": 199885,
+    "illuminationLoaderCalls": 4,
+    "sourceSupportNm": [
+      115.5,
+      199999.5
+    ],
+    "sourceUncertaintyPropagated": false,
+    "fullSourceSimpsonPowerWPerM2": 1360.4163432495384,
+    "fullSourceLinearCentrePowerWPerM2": 1361.489160919811,
+    "algorithmExecuted": true,
+    "scientificAdmission": false,
+    "publishedCaseValidation": false,
+    "stockG173Parity": false,
+    "scope": "unchanged-upstream-function-controlled-AM0-numerical-diagnostics-only-no-native-parity-claim",
+    "dependenciesInstalled": true,
+    "wheelRootsInstalled": 2,
+    "dependencyImportsAttempted": true,
+    "functionDefinitionCompiled": true,
+    "algorithmInvocationsAttempted": 4,
+    "completedCases": 4
+  },
+  "acquisitions": [
+    {
+      "role": "exact-module",
+      "bytes": 9792,
+      "sha256": "2fe1ef263250a22048be8f0ee86fc4c1ae903cce84b062390a56aec7637a4de8",
+      "retrievedAt": "2026-12-01T17:12:27.962964+00:00"
+    },
+    {
+      "role": "exact-MIT-notice",
+      "bytes": 1167,
+      "sha256": "7e8f24f9b40be59291c7d82819edb8e93fb344f1d53997880e7db80bbc4f5d89",
+      "retrievedAt": "2026-12-01T17:12:27.962989+00:00"
+    },
+    {
+      "role": "exact-wheel-numpy",
+      "bytes": 16527618,
+      "sha256": "fd83c01228a688733f1ded5201c678f0c53ecc1006ffbc404db9f7a899ac6249",
+      "retrievedAt": "2026-12-01T17:12:28.076163+00:00"
+    },
+    {
+      "role": "exact-wheel-scipy",
+      "bytes": 37309455,
+      "sha256": "271e3713e645149ea5ea3e97b57fdab61ce61333f97cfae392c28ba786f9bb49",
+      "retrievedAt": "2026-12-01T17:12:28.650345+00:00"
+    },
+    {
+      "role": "exact-licensed-AM0",
+      "bytes": 10305808,
+      "sha256": "e63693db630363c0263847154a6aec4c3828d94ac13605dab27949de58f19bc1",
+      "retrievedAt": "2026-12-01T17:12:31.815226+00:00"
+    }
+  ],
+  "temporarySourceRemoved": true,
+  "rawSourceOrWheelArtifactsPersisted": false,
+  "limitations": [
+    "Exact unchanged upstream function ran on approved pinned standardhost with2exactwheels and independentlicensedLASPAM0; no localthirdparty execution or source/wheel body acquisition.",
+    "These4syntheticabsorption cases are notmaterial accuracy, scientificadmission, published-case validation or stockG173 parity.",
+    "Upstreamfull-sourceSimpson1360.4163432495384 differs from the declared nativepiecewise-linear-centre1361.4891609198107 denominator; reportmethoddifferences rather than silentlyrenormalize.",
+    "Nativehostcomparison stillpending; no posthoc scientifictolerance pass is claimed."
+  ]
+}

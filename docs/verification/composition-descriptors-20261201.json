@@ -1,0 +1,135 @@
+{
+  "schema": 1,
+  "state": "verified-first-party-descriptors-no-real-fit-admission",
+  "receipt": {
+    "runId": 46698978579,
+    "sourceCommit": "eceb32f0e532efac5b90b1a198f43059c279a10d",
+    "workflow": "composition-descriptors.yml",
+    "conclusion": "success",
+    "artifactId": 15515675555,
+    "archiveSHA256": "b0bf6208b3a6a818c01d33b180037bda63933e7129ac3c7349ae4d48414d54cc",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": [],
+        "checks": [
+          {
+            "name": "Atomic number profile binds all 118 accepted symbols and fixed feature order",
+            "state": "passed"
+          },
+          {
+            "name": "Water binary descriptors match independent analytic formulas",
+            "state": "passed"
+          },
+          {
+            "name": "Equal binary and ternary descriptors match analytic formulas",
+            "state": "passed"
+          },
+          {
+            "name": "Unequal ternary population variance and entropy are fraction weighted",
+            "state": "passed"
+          },
+          {
+            "name": "Pure element features distinguish absent oxygen from a missing value",
+            "state": "passed"
+          },
+          {
+            "name": "Maximum 118 element profile remains bounded and analytic",
+            "state": "passed"
+          },
+          {
+            "name": "Element order and proportional rational formulas produce identical vectors",
+            "state": "passed"
+          },
+          {
+            "name": "Exact rational normalization precedes nearest even binary64 conversion",
+            "state": "passed"
+          },
+          {
+            "name": "Unknown duplicate empty and excessive elements reject",
+            "state": "passed"
+          },
+          {
+            "name": "Zero negative non rational unresolved and excessive amounts reject",
+            "state": "passed"
+          },
+          {
+            "name": "Unresolved basis guest features geometry and prototype claims reject",
+            "state": "passed"
+          },
+          {
+            "name": "JSON accessors cycles symbols sparse arrays and input excess reject safely",
+            "state": "passed"
+          },
+          {
+            "name": "Element source tampering and wrong profile hash fail before issuance",
+            "state": "passed"
+          },
+          {
+            "name": "Copied profile and vector tokens cannot authorize feature access",
+            "state": "passed"
+          },
+          {
+            "name": "Native features preserve input and expose immutable values only",
+            "state": "passed"
+          },
+          {
+            "name": "Python and native closed descriptor profile hashes and feature order agree",
+            "state": "passed"
+          },
+          {
+            "name": "Nine synthetic analytic and extreme fixtures agree across Python and native arithmetic",
+            "state": "passed"
+          },
+          {
+            "name": "Cross language oxygen fraction beyond binary64 integer precision agrees exactly",
+            "state": "passed"
+          },
+          {
+            "name": "Actual generated Composition and native rational normalization feed identical descriptors",
+            "state": "passed"
+          },
+          {
+            "name": "Actual native validator rejects forged provenance and duplicate composition entries",
+            "state": "passed"
+          }
+        ]
+      }
+    }
+  },
+  "reportSHA256": "063600cdb960ca8ce87685829966fc34c02b98ed073c14958f01c90734a29a99",
+  "sourcePinsVerified": 24,
+  "caseCount": 34,
+  "strictTypeDiagnostics": 0,
+  "groups": {
+    "pythonGroups": 14,
+    "nativeGroups": 15,
+    "parityGroups": 3,
+    "authoritativeGroups": 2
+  },
+  "generatedArtifacts": {
+    "packages/contracts/generated/validators.mjs": {
+      "sha256": "548ae22b6001eea9a8dee3dbb683012f89d4d4656b56c712cad700fc8b1a1d3c",
+      "manifestBound": true
+    },
+    "packages/contracts/generated/dtos.d.ts": {
+      "sha256": "7c31e709029ed5e0c49f014cbea91434ef4e85859f58bdc7ea1c3b4e648e2e4b",
+      "manifestBound": true
+    }
+  },
+  "priorFailure": {
+    "runId": 46696994737,
+    "scope": "Pinned CRLF checkout bytes instead of canonical Git LF; strict0 then Python import rejected. Fixed two exact representation pins without changing mathematical criteria."
+  },
+  "limitations": [
+    "First-party numerical descriptor profile only; no real labels, fit, acquisition, admission, scientific accuracy or SDK activation.",
+    "Atomic numbers use only the exact accepted 118-symbol Element enum order. No mass, radius, electronegativity or inherited property table.",
+    "Exact nominal positive ratios precede binary64 point estimates. Numerical rounding is not measurement uncertainty.",
+    "Unitless composition entropy is a feature, not thermodynamic entropy. Composition features do not identify a Phase or Specimen.",
+    "Native generated validation and core normalization use existing reviewed dependencies on the hosted runner only.",
+    "Reports contain fixed names, codes, positions, counts and hashes, never source, input, coefficients or exception bodies."
+  ]
+}

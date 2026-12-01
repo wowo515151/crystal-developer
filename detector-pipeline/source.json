@@ -3,12 +3,21 @@
   "id": "source:liu-natcommun-2023-40620-response-reference",
   "doi": "10.1038/s41467-023-40620-3",
   "url": "https://www.nature.com/articles/s41467-023-40620-3",
+  "pmcid": "PMC10475073",
+  "pmid": "37660051",
+  "pmcArticleURL": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10475073/",
+  "retrieval": {
+    "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10475073/fullTextXML",
+    "format": "JATS-XML",
+    "provider": "Europe PMC official public fullTextXML API"
+  },
+  "priorAttempts": [{ "workflowRunId": "46696440315", "representation": "publisher-HTML", "httpStatus": 303, "state": "failed-redirect-refused-no-follow" }],
   "title": "Flexible and broadband colloidal quantum dots photodiode array for pixel-level X-ray to near-infrared image fusion",
   "attribution": "Jing Liu and coauthors, Nature Communications 14, 5352 (2023)",
   "license": "CC BY 4.0",
   "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
   "expectedSHA256": null,
-  "acquisition": { "maximumBytes": 4194304, "timeoutMs": 30000, "redirects": "error", "mediaType": "text/html", "storage": "hosted-memory-only" },
+  "acquisition": { "maximumBytes": 4194304, "timeoutMs": 30000, "redirects": "error", "mediaTypes": ["application/xml", "text/xml"], "storage": "hosted-memory-only" },
   "candidate": {
     "sourceLocation": "Results and discussion; Figure 2f response paragraph",
     "biasV": -2,

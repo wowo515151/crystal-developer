@@ -25,16 +25,41 @@ No NEP, detectivity, speed or complete context-matched benchmark follows.
 ## Hosted source proposal
 
 `detector-pipeline/source.json` deliberately has no expected source hash. The
-manual default-branch workflow first runs strict TypeScript and first-party
-checks, then fetches only the exact official HTTPS HTML URL above with redirects
-forbidden, normal TLS verification, a 30-second request/body deadline per attempt and a 4 MiB
-cap. It verifies UTF-8 HTML, the canonical URL and DOI metadata, two ordered
-response tuples in one associated paragraph, a same-document license notice and
-the conflicting noise/bandwidth contexts. Script/style/template/comment content
-cannot supply the checked facts; nothing executes and links are not followed.
-This narrow inert inspection is not a general HTML parser or automated legal
-decision. Publisher challenge/error pages fail; there is no access-control bypass
-or substitute source.
+publisher-HTML attempt, hosted run `46696440315`, failed on HTTP 303. That failure
+is retained, its redirect was not followed, and no publisher-body hash was adopted.
+
+The next proposal explicitly selects a separate primary-article representation:
+the fixed official [Europe PMC fullTextXML API URL](https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10475073/fullTextXML).
+This is a reviewed source choice, not an automatic fallback or caller-supplied
+URL. The [official service documentation](https://dev.europepmc.org/RestfulWebService)
+and its [reference guide](https://dev.europepmc.org/docs/EBI_Europe_PMC_Web_Service_Reference.pdf)
+describe public open-access full-text XML retrieval. SearchService review of
+[PubMed 37660051](https://pubmed.ncbi.nlm.nih.gov/37660051/) independently linked
+the exact DOI, title and 2023 journal citation to PMCID PMC10475073. The readable
+[primary PMC article](https://pmc.ncbi.nlm.nih.gov/articles/PMC10475073/) retained
+the body and CC BY 4.0 notice. A direct documentation-page fetch returned 403;
+that response was not bypassed. No authentication or access-control workaround
+is used.
+
+The manual default-branch workflow first runs strict TypeScript and first-party
+checks, then fetches only that fixed official HTTPS JATS URL with redirects
+refused, normal TLS verification, a 30-second request/body deadline per attempt
+and a 4 MiB cap. It accepts only UTF-8 application/xml or text/xml and checks the
+primary article's own DOI, PMCID, PMID, exact title, journal, year, volume and
+article location. The license and credited-third-party exclusions must be in
+that article's front-matter permissions. Two ordered response pairs must occur
+in the same body paragraph at −2 V; the noise and bandwidth context checks remain.
+References, figures, supplements and embedded code cannot supply these facts.
+
+The new stdlib-only inspector receives the memory buffer over stdin. It rejects
+ENTITY declarations, internal DTD subsets, unsupported doctypes, processing
+instructions and XInclude. A validated standard external JATS PUBLIC doctype is
+removed before `ElementTree.fromstring`; it is never fetched. The original
+complete representation is hashed before this inspection, without rewriting
+the source pin. UTF-8, byte, markup-count, tree-depth, node and paragraph limits
+bound parsing. Nothing executes, resources/links are not opened, and source
+equations never override SI definitions. This narrow inspection is not a general
+XML parser framework or automated legal decision. Error/challenge pages fail.
 
 Redirect responses are observed manually and refused without following their
 location. Diagnostics retain only HTTP status, exact-URL equality and a location
@@ -47,11 +72,13 @@ identity, rights or numeric inspection failures.
 
 Complete decoded HTTP entity bytes are hashed only on the hosted runner and
 kept only in memory. The retrieval timestamp follows complete body reading.
-Raw HTML and paragraph text are never artifacts. The report contains fixed
+Raw XML/HTML and paragraph text are never artifacts. The report contains fixed
 metadata/hashes/codes; `pin-proposal.json` adds the two numeric tuples, conditional
-native comparisons, attribution and rights association. Source and first-party
-file hashes bind the proposal. Parent review/adoption of those actual observed
-bytes is a separate decision; a successful proposal run grants no authority.
+native comparisons, attribution, primary identity, rights association and failed
+retrieval history. The XML hash identifies that representation, not unseen Nature
+HTML bytes. Source and first-party file hashes bind the proposal. Parent
+review/adoption of those actual observed bytes is a separate decision; a
+successful proposal run grants no authority.
 
 ## Native calculation and limits
 
@@ -76,8 +103,11 @@ density Jacobian; unsupported intermediate/outside points stay unknown. Actual
 native tests reject the −1 V noise join, forged tokens and source-binding changes,
 and retain the response-time abstention.
 
-Six inert parser groups and eight native groups form the prepared 14-check hosted
-gate. Local first-party checks may run the synthetic parser fixtures, native
+Six retained inert HTML regression groups, twelve synthetic JATS security/identity
+groups and the unchanged eight native groups form the prepared 26-check hosted
+gate. The JATS tests include external-doctype no-resource-read observations,
+pre-parse entity rejection, incorrect article identity/license/context and
+size/depth bounds. Local first-party checks may run these synthetic fixtures, native
 arithmetic and `python -I -B detector-pipeline/oracles.py --check`; they do not fetch
 the paper, install dependencies or establish strict hosted success. The workflow
 uses existing pinned official actions and reviewed dependencies with lifecycle

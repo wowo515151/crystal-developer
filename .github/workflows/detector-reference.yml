@@ -32,7 +32,7 @@ jobs:
         run: |
           node scripts/workflow-readiness.mjs preinstall
           npm ci --ignore-scripts --no-audit --no-fund
-      - name: Check strict native conversion and propose primary HTML identity
+      - name: Check strict native conversion and propose primary JATS representation identity
         run: node scripts/check-detector-reference.mjs
       - name: Retain bounded numeric metadata and source pin proposal
         if: always()
