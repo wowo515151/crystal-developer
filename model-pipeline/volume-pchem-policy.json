@@ -1,0 +1,121 @@
+{
+  "schema": 1,
+  "id": "jarvis-v11-source-cell-volume-pchem-first-fit",
+  "version": "1.0.0",
+  "procedureId": "jarvis-v11-oxide-composition-mean-source-cell-volume-pchem-rbf-first-fit-v1",
+  "profile": "chemistry-held-out-volume-preparation-v1",
+  "sourcePolicySHA256": "b8de06ef0ba10cfe198f39e063f994298d67363d728a25a9f86cb8764b29fea2",
+  "panelPolicySHA256": "e147e3e89d3db4f0b9681af6fb16097e0a9fe2f5974a64e2d3516185bc16e0a2",
+  "structuralCollectorPolicySHA256": "3449ca5449b46f549bbbdb286454d566387c6edff237b206227e68eadabe623c",
+  "target": {
+    "id": "source-reported-optb88-cell-volume-per-ordered-atom-composition-mean",
+    "field": "atoms.lattice_mat",
+    "atomCount": "len(atoms.elements)-fully-expanded-ordered-sites",
+    "method": "OptB88vdW",
+    "latticeUnit": "angstrom",
+    "unit": "angstrom^3/atom",
+    "arithmetic": "absolute-exact-rational-determinant-of-supplied-integers-or-binary64-over-ordered-site-count; exact-mean-then-nearest-binary64",
+    "aggregation": "one-equal-weight-over-every-source-record-of-the-exact-reduced-composition; no-minimum-polymorph-or-stable-phase-selection",
+    "incomplete": "whole-composition-unknown-if-any-included-source-record-is-missing-malformed-nonfinite-nonpositive-or-incompatible",
+    "geometryState": "source-reported-optimized-cell; not-independently-verified-equilibrium",
+    "equilibriumVerified": false,
+    "experimental": false,
+    "pressurePa": null,
+    "temperatureK": null,
+    "scope": "source-snapshot-composition-marginal-mean-not-phase-volume-Gibbs-density-or-generated-input-geometry",
+    "primaryMethodReferences": [
+      "https://jarvis-materials-design.github.io/dbdocs/jarvisdft/",
+      "https://jarvis-materials-design.github.io/dbdocs/thedownloads/",
+      "https://jarvis-tools.readthedocs.io/en/master/tutorials.html"
+    ],
+    "metadataReviewedAt": "2026-12-01",
+    "sourceBinding": "exact-v11-archive-and-existing-reviewed-angstrom-ordered-site-functional-mapping; general-primary-method-does-not-prove-each-convergence-or-global-equilibrium"
+  },
+  "population": {
+    "domainRecords": 1006,
+    "domainCompositions": 441,
+    "membershipSHA256": "3de85431bc5d8c8df480ac008cff6c669ad48baf614c303385c37ca424738226",
+    "compositions": {
+      "training": 197,
+      "selection": 97,
+      "calibration": 34,
+      "evaluation": 113
+    },
+    "chemistries": {
+      "training": 34,
+      "selection": 18,
+      "calibration": 6,
+      "evaluation": 16
+    },
+    "membership": "reuse-exact-Pchem-whole-composition-chemistry-tickets-no-reseed-repartition-domain-expansion-Pfamily-or-fallback",
+    "priorExposure": "formation-labels-for-all441-compositions-exposed; same-public-source-geometry-and-panels-previously-inspected; new-target-evaluation-not-fresh-unseen-population",
+    "sourceRecords": 93902,
+    "structurallyRejectedMaterials": 0,
+    "outsideDomainMaterials": 92896
+  },
+  "features": {
+    "id": "atomic-number-stoichiometry-v1",
+    "profileSHA256": "5b37c74191d13227f4d77346dc6cf23710447000af9966738cdfe3df36d70bf7",
+    "dimensions": 13,
+    "sourceGeometryAsFeature": false,
+    "normalization": "training-complete-reference-rows-only"
+  },
+  "model": {
+    "format": "first-party-landmark-RBF-plus-ridge",
+    "landmarks": 16,
+    "widthGrid": [
+      0.5,
+      1.0,
+      2.0
+    ],
+    "lambdaGrid": [
+      0.01,
+      0.1,
+      1.0,
+      10.0
+    ],
+    "gridOrder": "width-outer-ridge-inner-fixed-order-ties-first",
+    "landmarkSelection": "train-only-target-blind-farthest-point-v1",
+    "targetTransform": "identity-no-log-no-rescaling",
+    "training": "one-weight-per-complete-composition; training-only-normalization-and-centres; no-refit-after-selection",
+    "outputBounds": [
+      0,
+      6e+18
+    ],
+    "nonpositivePrediction": "abstain-never-clip-to-zero",
+    "selection": "availability-qualified-full-reference-penalized-MAE-fixed-grid-order"
+  },
+  "calibration": {
+    "nominalCoverage": 0.9,
+    "alphaNumerator": 1,
+    "alphaDenominator": 10,
+    "unit": "absolute-composition-mean-volume-residual",
+    "rank": "ceil((usable+1)*0.9); finite-only-if-rank<=usable",
+    "chemistryDiagnostic": "maximum-residual-per-wholly-usable-chemistry",
+    "interpretation": "empirical-no-exchangeability-or-chemistry-shift-coverage-guarantee"
+  },
+  "criteria": {
+    "minimumAvailability": 0.8,
+    "maximumMAE": 3.0,
+    "minimumRelativeImprovement": 0.1,
+    "maximumIntervalHalfWidth": 8.0,
+    "minimumIntervalCoverage": 0.8,
+    "rankingMargin": 10.0,
+    "minimumRankingPairs": 20,
+    "minimumRankingAccuracy": 0.8,
+    "unavailablePenalty": 20.0
+  },
+  "criteriaMeaning": "engineering-initial-preregistered-before-volume-label-extraction-not-experimental-truth; MAE-scored-and-penalized-reported-separately; baseline-improvement-uses-full-reference-penalized-score",
+  "ranking": "all-potential-unordered-evaluation-pairs-reference-margin>=10-before-prediction-availability; ties-or-abstentions-not-correct",
+  "bounds": {
+    "records": 100000,
+    "compositions": 2000,
+    "rankingPairs": 2000000,
+    "metadataBytes": 1048576,
+    "proposalBytes": 131072,
+    "rationalBits": 16384,
+    "fitCandidates": 12,
+    "sourceGeometryAbsolute": 1000000
+  },
+  "scope": "preparation-for-one-hosted-data-only-volume-proposal; no-local-source-acquisition-fit-native-model-manifest-receipt-weights-adoption-publicAPI-or-equilibrium-admission; failed-campaign-no-retry-or-fallback"
+}
