@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "scope": "synthetic-arithmetic-only",
+  "precision": 80,
+  "relativeTolerance": "1e-12",
+  "rows": [
+    {
+      "id": "signed-base",
+      "powerFactor": "0.00400000",
+      "zt": "1.00000000"
+    },
+    {
+      "id": "second",
+      "powerFactor": "0.0018000000",
+      "zt": "0.4500000000"
+    },
+    {
+      "id": "components",
+      "powerFactor": "0.0032400000",
+      "zt": "0.8100000000"
+    },
+    {
+      "id": "conditional-tau",
+      "powerFactor": "0.0016200000",
+      "zt": "0.46285714285714285714285714285714285714285714285714285714285714285714285714285714"
+    }
+  ]
+}

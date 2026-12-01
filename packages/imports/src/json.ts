@@ -17,6 +17,26 @@ export function id(value: unknown): asserts value is string { text(value, 'id');
 export function hash(value: unknown): asserts value is string { if (typeof value !== 'string' || !/^[a-f0-9]{64}$/.test(value)) fail('hash'); }
 export function list(value: unknown, max: number): asserts value is unknown[] { if (!Array.isArray(value)) fail('list'); if (value.length > max) fail('list', 'RESOURCE_LIMIT'); }
 /** A lexical admission guard, followed by the actual JSON parser; never a source evaluator. */
+function rejectNumberUnderflow(token: string): void {
+  // Recognize only the JSON number grammar. Invalid tokens still go to
+  // JSON.parse; Number alone would also accept non-JSON spellings.
+  let i = token[0] === '-' ? 1 : 0, nonzeroMantissa = false;
+  const digit = (c: string | undefined) => c !== undefined && c >= '0' && c <= '9';
+  if (token[i] === '0') i++;
+  else if (token[i] !== undefined && token[i] >= '1' && token[i] <= '9') {
+    do { nonzeroMantissa ||= token[i] !== '0'; i++; } while (digit(token[i]));
+  } else return;
+  if (token[i] === '.') {
+    i++; const start = i;
+    while (digit(token[i])) { nonzeroMantissa ||= token[i] !== '0'; i++; }
+    if (i === start) return;
+  }
+  if (token[i] === 'e' || token[i] === 'E') {
+    i++; if (token[i] === '+' || token[i] === '-') i++;
+    const start = i; while (digit(token[i])) i++; if (i === start) return;
+  }
+  if (i === token.length && nonzeroMantissa && Number(token) === 0) fail('json.numberUnderflow');
+}
 function lexicalBounds(text: string): void {
   const frames: { object: boolean; key: boolean; keys: Set<string>; values: number }[] = []; let nodes = 0;
   const value = () => { if (++nodes > importProfile.maxNodes) fail('json.nodes', 'RESOURCE_LIMIT'); const top = frames.at(-1); if (top && !top.object && ++top.values > importProfile.maxArrayLength) fail('json.array', 'RESOURCE_LIMIT'); };
@@ -35,7 +55,8 @@ function lexicalBounds(text: string): void {
       else value();
       continue;
     }
-    value(); do { i++; } while (i < text.length && !/[\s\[\]{},:"]/.test(text[i]));
+    value(); const start = i; do { i++; } while (i < text.length && !/[\s\[\]{},:"]/.test(text[i]));
+    rejectNumberUnderflow(text.slice(start, i));
   }
 }
 export function parseJSON(text: string): unknown {
