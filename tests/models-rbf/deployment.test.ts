@@ -147,6 +147,6 @@ export async function runNativeRbfFeatureChecks(hash: HashText, services: Native
     const controller = new AbortController(); let armed = false;
     const gated: HashText = async text => { const h = await hash(text); if (armed && text.startsWith('{"contextSHA256":')) controller.abort(); return h; };
     const g = await nativeFixture(gated), gm = await g.admit(), gt = await g.authority.admitTable(g.tableText), gv = await prepareHypotheticalFeatures(gm, candidate(), { contracts: services.contracts, arithmetic: services.createArithmetic() }, gt); assert(gv.status === 'prepared'); armed = true;
-    const result = (await evaluateModel(gm, [gv]))[0]; assert(controller.signal.aborted && result.status === 'abstained' && result.reasons[0] === 'CANCELLED');
+    const result = (await evaluateModel(gm, [gv], { signal: controller.signal }))[0]; assert(controller.signal.aborted && result.status === 'abstained' && result.reasons[0] === 'CANCELLED');
   });
 }
