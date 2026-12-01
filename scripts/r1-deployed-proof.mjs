@@ -56,6 +56,63 @@ export function differenceMetadata(left, right) {
   return find(left, right, []);
 }
 
+/** Reconstruct only the unchanged, hash-pinned public R1 literal's plan call.
+ * Studies must come from recipe shards already verified against the bound
+ * publication manifest and inventory. No expected/observed oracle is used.
+ */
+export function verifyReferenceRouteInput({ descriptor, saved, studies, referenceSHA256 }) {
+  assert.equal(referenceSHA256, 'b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1');
+  assert.equal(saved.source.hash, referenceSHA256);
+  assert.equal(descriptor.kind, 'routes');
+  const route = descriptor.route, graph = descriptor.graph, coverage = saved.manifest.coverage;
+  assert.ok(Array.isArray(studies) && studies.length > 0 && studies.length <= 16);
+  assert.equal(coverage.catalogues.length, 1); assert.equal(coverage.scenarios.length, 1);
+  const catalogue = coverage.catalogues[0], scenario = coverage.scenarios[0];
+  assert.equal(catalogue.coverage.alias, 'tutorial-solid-state@1');
+  assert.equal(scenario.name, 'baseline');
+  assert.deepEqual(scenario.inputPath, ['costScenarios', 'baseline']);
+  const materials = coverage.collections.filter(ref => ref.rowType === 'material');
+  // searchMaterials issues matches then unknown; the unchanged literal does
+  // one material search and plans from its two matches, never its unknowns.
+  assert.equal(materials.length, 2); assert.equal(materials[0].count, 2); assert.equal(materials[1].count, 0);
+  for (const ref of [catalogue.ref, scenario.ref, ...materials]) assert.equal(ref.runId, saved.runId);
+  assert.equal(new Set([catalogue.ref.id, scenario.ref.id, ...materials.map(ref => ref.id)]).size, 4);
+  assert.equal(route.catalogHash, catalogue.ref.hash); assert.equal(route.scenarioHash, scenario.ref.hash);
+  const selected = studies.filter(study => study.specimenId === route.specimenId && study.phaseId === route.phaseId
+    && study.binding.outputSpecimenId === route.specimenId);
+  assert.equal(selected.length, 1);
+  const study = selected[0];
+  assert.ok(Array.isArray(graph.operations) && graph.operations.length === 1);
+  assert.deepEqual(graph.operations.map(operation => operation.recipe.id), study.binding.processingHistoryIds);
+  assert.equal(study.recipeId, study.binding.processingHistoryIds[0]);
+  const links = graph.operations.map(operation => {
+    const producers = study.catalogue.producers.filter(producer => route.producerIds.includes(producer.id)
+      && canonical(producer.recipe) === canonical(operation.recipe) && canonical(producer.reaction) === canonical(operation.reaction));
+    const priced = study.costFlow.operations.filter(candidate => canonical(candidate.recipe) === canonical(operation.recipe)
+      && canonical(candidate.reaction) === canonical(operation.reaction));
+    assert.equal(producers.length, 1); assert.equal(priced.length, 1);
+    assert.equal(operation.id, priced[0].id); assert.equal(operation.id, study.binding.stableCostOperationId);
+    assert.ok(study.binding.allowedProducerIds.includes(producers[0].id));
+    return { operationId: operation.id, producerId: producers[0].id };
+  });
+  assert.deepEqual(route.producerIds, links.map(link => link.producerId));
+  const preimage = {
+    inputSnapshot: saved.input.hash,
+    catalogHash: catalogue.ref.hash,
+    request: {
+      catalog: catalogue.ref, targets: materials[0], scenario: scenario.ref,
+      product: { form: 'dense-polycrystalline-pellet', acceptedMassKg: 1 },
+      limits: { maxSteps: 4, maxStates: 10000, maxRoutesPerTarget: 3 },
+    },
+    source: graph,
+    context: { equipment: study.context.equipment, molarMasses: study.context.molarMasses ?? [] },
+    links,
+  };
+  const actualHash = sha256(canonical(preimage));
+  assert.equal(actualHash, route.inputHash);
+  return { preimage, actualHash, studyId: study.id };
+}
+
 /** Only fresh native evaluation/route/cost identities change between independent runs. */
 export function normalizeScientificRows(rows) {
   return normalizeScientificPayload(rows, rows).sort((a, b) => a.specimenId.localeCompare(b.specimenId));

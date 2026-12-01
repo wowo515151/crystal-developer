@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { pagesURL, sha256, safePath, publicPath, canonical, differenceMetadata, normalizeScientificRows, normalizeScientificPayload,
+import { pagesURL, sha256, safePath, publicPath, canonical, differenceMetadata, verifyReferenceRouteInput, normalizeScientificRows, normalizeScientificPayload,
   verifyModuleInventory, loadedModuleProof, requireNativeR1, safeFailure, verifyPublicationReceipt } from './r1-deployed-proof.mjs';
 
 const digest = 'a'.repeat(64);
@@ -98,6 +98,66 @@ test('comparison diagnostics expose only a bounded field allowlist and hashes of
   const withheld = differenceMetadata({ SECRET_KEY_BODY: 'SECRET_VALUE_BODY' }, { SECRET_KEY_BODY: 'different' });
   assert.equal(withheld.field, 'withheld'); assert.equal(JSON.stringify(withheld).includes('SECRET'), false);
   assert.equal(differenceMetadata({}, { extra: 1 }).leftType, 'undefined');
+});
+
+function referenceRouteCase(suffix = 'a') {
+  const runId = 'run:' + suffix, referenceSHA256 = 'b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1';
+  const catalog = { id: 'catalog:' + suffix, runId, version: '1', hash: digest };
+  const scenario = { id: 'scenario:' + suffix, runId, version: '1', hash: 'c'.repeat(64), currency: 'CAD', productSpecId: 'product:hand' };
+  const matches = { id: 'collection:matches:' + suffix, runId, rowType: 'material', count: 2 };
+  const unknown = { id: 'collection:unknown:' + suffix, runId, rowType: 'material', count: 0 };
+  const recipe = { id: 'recipe:hand', steps: [{ id: 'step:hand', activeLaborSeconds: { status: 'known', value: 2 } }] };
+  const graph = { id: 'flow:hand', operations: [{ id: 'operation:hand', recipe }], targets: [{ id: 'target:hand', accepted: '1' }] };
+  const context = { equipment: { status: 'known', value: [{ classId: 'equipment:hand' }] }, molarMasses: [{ id: 'mass:hand', value: '0.1', unit: 'kg/mol' }] };
+  const study = { id: 'study:hand', specimenId: 'specimen:hand', phaseId: 'phase:hand', recipeId: recipe.id,
+    binding: { outputSpecimenId: 'specimen:hand', processingHistoryIds: [recipe.id], allowedProducerIds: ['producer:hand'], stableCostOperationId: 'operation:hand' },
+    catalogue: { producers: [{ id: 'producer:hand', recipe }] }, context,
+    costFlow: { operations: [{ id: 'operation:hand', recipe }] } };
+  const saved = { runId, source: { hash: referenceSHA256 }, input: { hash: 'd'.repeat(64) }, manifest: { coverage: {
+    catalogues: [{ ref: catalog, coverage: { alias: 'tutorial-solid-state@1' } }],
+    scenarios: [{ name: 'baseline', ref: scenario, inputPath: ['costScenarios', 'baseline'] }], collections: [matches, unknown],
+  } } };
+  // Independent expected preimage spells out the native hash definition. It is
+  // not obtained from the function under test or from a claimed status flag.
+  const expected = { inputSnapshot: 'd'.repeat(64), catalogHash: digest,
+    request: { catalog, targets: matches, scenario,
+      product: { form: 'dense-polycrystalline-pellet', acceptedMassKg: 1 },
+      limits: { maxSteps: 4, maxStates: 10000, maxRoutesPerTarget: 3 } },
+    source: graph, context, links: [{ operationId: 'operation:hand', producerId: 'producer:hand' }] };
+  const descriptor = { kind: 'routes', graph, route: { id: 'route:' + suffix, specimenId: 'specimen:hand', phaseId: 'phase:hand',
+    producerIds: ['producer:hand'], catalogHash: digest, scenarioHash: 'c'.repeat(64), inputHash: sha256(canonical(expected)) } };
+  return { descriptor, saved, studies: [study], referenceSHA256, expected };
+}
+
+test('run-bound route hash verifies the complete actual preimage before semantic comparison', () => {
+  const a = referenceRouteCase('a'), b = referenceRouteCase('b');
+  const first = verifyReferenceRouteInput(a), second = verifyReferenceRouteInput(b);
+  assert.deepEqual(first.preimage, a.expected); assert.deepEqual(second.preimage, b.expected);
+  assert.equal(first.actualHash, a.descriptor.route.inputHash);
+  assert.notEqual(first.actualHash, second.actualHash);
+  assert.deepEqual(first.preimage.context, second.preimage.context);
+  assert.deepEqual(first.preimage.source, second.preimage.source);
+  assert.deepEqual(first.preimage.links, second.preimage.links);
+});
+
+test('route proof rejects forged raw hash, changed physical inputs, foreign handles and ambiguous source links', () => {
+  for (const mutate of [
+    value => { value.descriptor.route.inputHash = 'f'.repeat(64); },
+    value => { value.descriptor.graph.targets[0].accepted = '2'; },
+    value => { value.studies[0].context.equipment.value[0].classId = 'equipment:other'; },
+    value => { value.studies[0].context.molarMasses[0].value = '0.2'; },
+    value => { value.saved.manifest.coverage.catalogues[0].ref.runId = 'run:foreign'; },
+    value => { value.saved.manifest.coverage.collections[0].id = 'collection:tampered'; },
+    value => { value.saved.manifest.coverage.collections.push({ ...value.saved.manifest.coverage.collections[0] }); },
+    value => { value.studies[0].catalogue.producers.push({ ...value.studies[0].catalogue.producers[0] }); },
+    value => { value.studies[0].binding.allowedProducerIds = ['producer:other']; },
+    value => { value.studies[0].binding.processingHistoryIds = ['recipe:other']; },
+    value => { value.saved.source.hash = 'e'.repeat(64); },
+    value => { value.referenceSHA256 = 'e'.repeat(64); },
+  ]) {
+    const value = structuredClone(referenceRouteCase()); mutate(value);
+    assert.throws(() => verifyReferenceRouteInput(value));
+  }
 });
 
 test('retry receipt binds verifier identity, original build attempt, artifact and enabled profile', () => {

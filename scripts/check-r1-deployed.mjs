@@ -5,7 +5,7 @@ import { assertHostedEnvironment } from './acquisition.mjs';
 import { assertNoRootExtensions } from './bootstrap-policy.mjs';
 import { assertReleaseBinding } from './release-binding.mjs';
 import { publicationFetch } from './publication-fetch.mjs';
-import { pagesURL, sha256, safePath, publicPath, canonical, differenceMetadata, normalizeScientificRows, normalizeScientificPayload,
+import { pagesURL, sha256, safePath, publicPath, canonical, differenceMetadata, verifyReferenceRouteInput, normalizeScientificRows, normalizeScientificPayload,
   verifyModuleInventory, loadedModuleProof, requireNativeR1, safeFailure, verifyPublicationReceipt } from './r1-deployed-proof.mjs';
 
 const MiB = 1024 * 1024;
@@ -255,7 +255,7 @@ function manifestScience(saved) {
     packs: manifest.packs, models: manifest.models, scenarios: manifest.scenarios, coverage: manifest.coverage });
 }
 
-function scientificViews(result, saved) {
+function scientificViews(result, saved, { studies, referenceSHA256, label }) {
   const identities = new Map();
   // These are immutable artifact envelope identities, independently verified
   // against the actual stored row bytes before their semantic comparison.
@@ -278,6 +278,20 @@ function scientificViews(result, saved) {
       // A raw artifact hash changes with issued IDs. Compare its full verified
       // backing rows after only the declared identity normalization instead.
       projection.dataArtifact.hash = sha256(canonical(normalizeScientificPayload(rows, result.rows)));
+    }
+    if (descriptor.kind === 'routes') {
+      checkpoint('route-preimage-' + label);
+      const proof = verifyReferenceRouteInput({ descriptor, saved, studies, referenceSHA256 });
+      const preimage = manifestNormalizer(saved)(proof.preimage);
+      const normalizedHash = sha256(canonical(preimage));
+      // This comparison receipt is created only after verifying the exact raw
+      // native hash. Preserve and compare the entire normalized preimage too.
+      projection.route.inputHash = normalizedHash;
+      projection.verifiedRouteInputPreimage = preimage;
+      report.routeInputBindings ??= [];
+      assert.ok(report.routeInputBindings.length < 4);
+      report.routeInputBindings.push({ mode: label, actualInputHash: proof.actualHash,
+        normalizedPreimageSHA256: normalizedHash, studyId: proof.studyId });
     }
     return projection;
   });
@@ -381,13 +395,30 @@ try {
   const expectedReference = JSON.parse(readFileSync('tests/contracts/r1-reference.json', 'utf8')).scriptSha256;
   assert.equal(sha256(source), expectedReference); assert.equal(sha256(readFileSync('tests/contracts/r1-reference.ts')), expectedReference);
   assert.equal(manifest.headless.url, 'headless/index.html');
-  const packs = [];
+  const packs = [], studies = [];
   assert.equal(manifest.dataManifests.length, 2);
   for (const pack of manifest.dataManifests) {
     assert.equal(pack.enabled, true); const file = await resource(pack.url, { mime: /application\/json/i });
     assert.equal(file.sha256, pack.sha256);
     const data = JSON.parse(file.body); assert.equal(data.id, pack.id); assert.equal(data.version, pack.version);
     packs.push({ id: pack.id, version: pack.version, manifestSHA256: pack.sha256 });
+    if (data.content === 'synthetic') {
+      assert.ok(Array.isArray(data.shards) && data.shards.length <= 256);
+      const directory = pack.url.slice(0, pack.url.lastIndexOf('/') + 1);
+      for (const shard of data.shards.filter(item => item.kind === 'recipes')) {
+        safePath(shard.path);
+        const file = await resource(directory + shard.path, { limit: 2 * MiB, mime: /application\/json/i });
+        assert.equal(file.sha256, shard.sha256); assert.equal(file.body.length, shard.bytes);
+        const records = JSON.parse(file.body); assert.ok(Array.isArray(records) && records.length <= 2000);
+        for (const record of records.filter(item => item.kind === 'synthetic-reference-study')) {
+          assert.equal(record.content, 'synthetic'); assert.ok(studies.length < 16);
+          // Only exact binding/preimage ingredients; never source oracle fields.
+          studies.push({ id: record.id, specimenId: record.specimenId, phaseId: record.phaseId,
+            recipeId: record.recipeId, binding: record.binding, catalogue: record.catalogue,
+            context: record.context, costFlow: record.costFlow });
+        }
+      }
+    }
   }
   assert.equal(release.moduleInventory.path, 'module-inventory.json');
   const moduleFile = await resource(release.moduleInventory.path); assert.equal(moduleFile.sha256, release.moduleInventory.sha256);
@@ -487,7 +518,8 @@ try {
     checkpoint('manifest-scientific-comparison');
     const manifestA = manifestScience(visualExport.saved), manifestB = manifestScience(headlessExport.saved);
     sameData(manifestA, manifestB, 'manifest-science');
-    const viewsA = scientificViews(a, visualExport.saved), viewsB = scientificViews(b, headlessExport.saved);
+    const viewsA = scientificViews(a, visualExport.saved, { studies, referenceSHA256: expectedReference, label: 'visual' });
+    const viewsB = scientificViews(b, headlessExport.saved, { studies, referenceSHA256: expectedReference, label: 'headless' });
     assert.equal(viewsA.length, viewsB.length);
     for (let index = 0; index < viewsA.length; index++) {
       const kind = viewsA[index].kind;
