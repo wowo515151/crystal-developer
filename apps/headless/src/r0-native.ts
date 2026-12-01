@@ -1,7 +1,6 @@
 import registry from '../../../packages/contracts/registry.json';
 import * as validators from '../../../packages/contracts/generated/validators.mjs';
-import type { ArtifactSummary, CatalogRef, InlineTable, JsonValue, RunBudget, SourceSnapshot, StructureSummary,
-  ViewTableArguments, ViewCrystalArguments, OutputJsonArguments, OutputTableArguments, ResultsPageArguments, LogArguments } from '../../../packages/contracts/generated/dtos.js';
+import type { ArtifactSummary, CatalogRef, InlineTable, JsonValue, RunBudget, SourceSnapshot, StructureSummary } from '../../../packages/contracts/generated/dtos.js';
 import { ArtifactError, ArtifactStore, type RunArtifacts } from '../../../packages/artifacts/src/store.ts';
 import { inspectJson } from '../../../packages/contracts/src/json.ts';
 import { CapabilityBroker, BridgeFault, RunHandleRegistry, type BridgeContracts, type CapabilityContext, type CapabilityHandler } from '../../../packages/runner/src/bridge.ts';
@@ -29,6 +28,10 @@ export async function sha256(text: string): Promise<string> {
 function json(value: unknown): JsonValue {
   inspectJson(value, { maxBytes: 2097152, maxDepth: 32 });
   return value as JsonValue;
+}
+function argumentsOf<T>(validator: (value: unknown) => value is T, value: unknown): T {
+  if (!validator(value)) throw new BridgeFault('VALIDATION_FAILED', 'Capability arguments failed their generated contract');
+  return value;
 }
 export function createR0NativeRun(options: { runId: string; source: SourceSnapshot; catalogHash: string;
   budget: RunBudget; store: ArtifactStore; signal: AbortSignal }): R0NativeRun {
@@ -59,12 +62,13 @@ export function createR0NativeRun(options: { runId: string; source: SourceSnapsh
     return catalog;
   });
   add('catalog.describe', args => {
-    if (!catalog || (args[0] as CatalogRef).id !== catalog.id) throw new BridgeFault('HANDLE_INVALID', 'Tutorial catalogue is not open');
+    const [ref] = argumentsOf(validators.validateCatalogDescribeArguments, args);
+    if (!catalog || ref.id !== catalog.id) throw new BridgeFault('HANDLE_INVALID', 'Tutorial catalogue is not open');
     return { id: tutorialStructure.id, hash: catalogHash, version: '1.0.0', records: 1,
       origin: 'synthetic_fixture', limitations: tutorialProvenance.limitations };
   });
   add('materials.get', args => serial(async () => {
-    const request = args[0] as { id: string; catalog?: CatalogRef };
+    const [request] = argumentsOf(validators.validateMaterialsGetArguments, args);
     if (!catalog || request.id !== tutorialStructure.id || (request.catalog && request.catalog.id !== catalog.id))
       throw new BridgeFault('HANDLE_INVALID', 'Open the pinned tutorial catalogue before reading this structure');
     structureArtifact ??= await artifacts.commit({ kind: 'structure', name: 'synthetic-structure.json', value: json(tutorialStructure), provenance: tutorialProvenance });
@@ -74,7 +78,7 @@ export function createR0NativeRun(options: { runId: string; source: SourceSnapsh
     return summary;
   }));
   add('view.table', args => serial(async () => {
-    const [request] = args as ViewTableArguments;
+    const [request] = argumentsOf(validators.validateViewTableArguments, args);
     const table: InlineTable = 'rows' in request.data ? request.data : { rows: artifacts.page(request.data, { offset: 0, limit: 100 }).rows };
     if (!('rows' in request.data) && request.data.count > 100) throw new BridgeFault('RESOURCE_LIMIT', 'R0 table view supports at most100 rows; larger paging follows in R1');
     const artifact = await artifacts.commit({ kind: 'view', name: request.id + '.json', value: json({ kind: 'table', table }) });
@@ -82,7 +86,7 @@ export function createR0NativeRun(options: { runId: string; source: SourceSnapsh
     return { id: request.id, descriptorArtifactId: artifact.id, renderStatus: 'pending' };
   }));
   add('view.crystal', args => serial(async () => {
-    const [request] = args as ViewCrystalArguments;
+    const [request] = argumentsOf(validators.validateViewCrystalArguments, args);
     if (!structureArtifact || request.structureId !== tutorialStructure.id) throw new BridgeFault('HANDLE_INVALID', 'Structure is not bound in this run');
     if (request.repeat && request.repeat.some(n => n !== 1)) throw new BridgeFault('UNSUPPORTED', 'R0 renders one canonical cell');
     const artifact = await artifacts.commit({ kind: 'view', name: request.id + '.json', value: json({ kind: 'crystal', structure: tutorialStructure,
@@ -91,16 +95,17 @@ export function createR0NativeRun(options: { runId: string; source: SourceSnapsh
     return { id: request.id, descriptorArtifactId: artifact.id, renderStatus: 'pending' };
   }));
   add('output.json', args => serial(async () => {
-    const summary = await artifacts.outputJson((args as OutputJsonArguments)[0]); handles.register(json(summary)); return summary;
+    const [request] = argumentsOf(validators.validateOutputJsonArguments, args);
+    const summary = await artifacts.outputJson(request); handles.register(json(summary)); return summary;
   }));
   add('output.table', args => serial(async () => {
-    const [request] = args as OutputTableArguments;
+    const [request] = argumentsOf(validators.validateOutputTableArguments, args);
     const data = 'rows' in request.data ? artifacts.createCollection(request.data.rows) : request.data;
     const summary = await artifacts.outputTable({ name: request.name, data }); handles.register(json(summary)); return summary;
   }));
-  add('results.page', args => { const [ref, page] = args as ResultsPageArguments; return artifacts.page(ref, page); });
+  add('results.page', args => { const [ref, page] = argumentsOf(validators.validateResultsPageArguments, args); return artifacts.page(ref, page); });
   add('log', args => {
-    const [entry] = args as LogArguments;
+    const [entry] = argumentsOf(validators.validateLogArguments, args);
     const bytes = new TextEncoder().encode(JSON.stringify(entry)).length;
     if (logs.length >= options.budget.logEvents || bytes > options.budget.logBytes - logBytes)
       throw new BridgeFault('RESOURCE_LIMIT', 'Log quota exceeded');

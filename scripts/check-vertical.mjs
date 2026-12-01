@@ -39,7 +39,11 @@ try {
   const { default: ts } = await import('typescript');
   const common = { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler,
     strict: true, noEmit: true, skipLibCheck: false, allowImportingTsExtensions: true, resolveJsonModule: true,
-    allowSyntheticDefaultImports: true, jsx: ts.JsxEmit.ReactJSX };
+    allowSyntheticDefaultImports: true, jsx: ts.JsxEmit.ReactJSX,
+    // Pinned 3dmol3.0.0 publishes bare sibling imports in its declarations.
+    // Resolve only those exact published type names; runtime imports stay unchanged.
+    baseUrl: process.cwd(), paths: Object.fromEntries(['colors', 'GLViewer', 'GLShape', 'Label', 'specs', 'GLModel', 'WebGL', 'WebGL/*']
+      .map(name => [name, ['node_modules/3dmol/build/types/' + name]])) };
   report.typeErrors = [];
   for (const check of [
     { name: 'web-and-session', files: ['apps/web/src/main.tsx', 'apps/headless/src/workbench-session.ts'],

@@ -1,4 +1,7 @@
-import * as monaco from 'monaco-editor/editor/editor.api';
+import * as monaco from 'monaco-editor/editor';
+// Register editor services before creating any model, including recreated sessions.
+// Language definitions/features remain limited to the separately selected TypeScript entries.
+import 'monaco-editor/features/register.all';
 import 'monaco-editor/languages/definitions/typescript/register';
 import { getTypeScriptWorker, typescriptDefaults, typescriptVersion, type CompilerOptions as MonacoWorkerOptions } from 'monaco-editor/languages/features/typescript/register';
 import TypeScriptWorker from 'monaco-editor/languages/features/typescript/ts.worker?worker';
