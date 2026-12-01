@@ -1,4 +1,4 @@
-name: Synthesis source metadata inspection
+name: Synthesis source inspection
 on:
   workflow_dispatch:
 permissions: {}
@@ -20,8 +20,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 1
-      - name: Inspect official recipe snapshot metadata and unfollowed HEAD redirect
-        run: /usr/bin/python3 -I -B recipe-pipeline/pipeline.py metadata
+      - name: Inspect exact permitted synthesis source and aggregate field shapes
+        run: /usr/bin/python3 -I -B recipe-pipeline/pipeline.py inspect
       - name: Retain bounded metadata JSON only
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f

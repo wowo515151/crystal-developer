@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "state": "publisher-metadata-and-head-proposal-only",
+  "state": "reviewed-exact-payload-inspection-only",
   "pythonPinSource": "data-pipeline/reviewed-pins.json",
   "source": {
     "id": "solid-state-recipes-9722159-v3",
@@ -15,8 +15,23 @@
     "sha256": null,
     "license": "CC BY 4.0",
     "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
-    "acquisitionReviewed": false,
-    "redirectDestinations": [],
+    "acquisitionReviewed": true,
+    "redirectDestinations": [
+      { "host": "44c1cec316ec56bca76dfd65d2882b20.r2.cloudflarestorage.com", "path": "/figshare-com-storage/17412674/solidstate_dataset_20190627_upd.json" }
+    ],
+    "redirectReview": {
+      "scope": "Parent-approved exact host/path acquisition for bounded hosted INSPECT only under existing Warren numeric-data authorization; no normalization/publication authority",
+      "sourceCommit": "43005cec5672ad4a3bb7299a32fa3e983792d655",
+      "workflowRunId": "46579122982",
+      "workflowRunAttempt": "1",
+      "artifactId": "15453643212",
+      "artifactZIP_SHA256": "cd489ad23779a4ae69536be02342e050c662cfbdaadfb26f93027ba6a1180695",
+      "method": "HEAD",
+      "status": 302,
+      "followed": false,
+      "dataBodyRequested": false,
+      "signedQueryOmitted": true
+    },
     "rightsNotice": "Credit dataset DOI, Kononova et al.2019 and original scholarly sources; indicate normalization and text-mined extraction. Dataset rights are not authority to republish publisher paragraphs, figures or contacts."
   },
   "mapping": {

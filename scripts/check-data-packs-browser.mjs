@@ -4,7 +4,6 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { assertHostedEnvironment } from './acquisition.mjs';
 import { assertNoRootExtensions } from './bootstrap-policy.mjs';
 import { withHostedBrowser } from './hosted-browser.mjs';
-import { artifactSource } from '../tests/artifacts/fixtures.ts';
 const files = ['packages/data/src/cache.ts', 'packages/data/src/pack.ts', 'tests/data-packs/browser-probe.ts', 'data-packs-fixture/main.ts', 'data-packs-fixture/index.html', 'data-packs-fixture/vite.config.mjs', 'scripts/check-data-packs-browser.mjs'];
 const report = { schema: 1, task: 'CD-041', kind: 'browser-science-cache-preservation', state: 'running', sourceRepository: process.env.GITHUB_REPOSITORY, sourceCommit: process.env.GITHUB_SHA, sourceRef: process.env.GITHUB_REF, workflowRunId: process.env.GITHUB_RUN_ID, workflowRunAttempt: process.env.GITHUB_RUN_ATTEMPT,
   limitations: ['Synthetic fixture at hosted Chromium localhost, actual dedicated cache and artifact IndexedDB databases. Real immutable packs, actual Pages fetch, full project-manager integration and real quota exhaustion remain pending.'] };
@@ -19,7 +18,9 @@ try {
     const result = report.observation = await page.evaluate(() => window.packCacheProbe.run()); save();
     for (const field of ['artifactDatabaseDistinct', 'cacheEvicted', 'invalidKeyRejected', 'closedRejected', 'artifactHashPreserved']) assert.equal(result[field], true);
     assert.equal(result.cacheReopenedText, '[{"id":"synthetic:cache"}]'); assert.equal(result.artifactSummary.status, 'partial');
-    assert.deepEqual(result.source, artifactSource); assert.equal(result.page.rows[0].decimal, '123.00000000000000000001'); assert.equal(result.page.rows[0].unknown.status, 'unknown');
+    const expectedSource = 'const retainedStudy = "survives catalogue cache eviction";\n';
+    assert.equal(result.source.source, expectedSource); assert.equal(result.source.hash, createHash('sha256').update(expectedSource).digest('hex')); assert.equal(result.source.revision, 1);
+    assert.equal(result.page.rows[0].decimal, '123.00000000000000000001'); assert.equal(result.page.rows[0].unknown.status, 'unknown');
   });
   report.sourceHashes = Object.fromEntries(files.map(file => [file, createHash('sha256').update(readFileSync(file)).digest('hex')])); report.state = 'succeeded';
 } catch (error) { report.state = 'failed'; report.failure = { message: String(error.message).slice(0, 8192) }; process.exitCode = 1; }

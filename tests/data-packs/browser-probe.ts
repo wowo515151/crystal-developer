@@ -5,9 +5,12 @@ import { artifactSource, artifactProvenance } from '../artifacts/fixtures.ts';
 
 /** Actual browser database boundaries, synthetic artifact and disposable catalogue bytes. */
 export async function runPackCacheProbe(validators: Validators) {
+  const sourceText = 'const retainedStudy = "survives catalogue cache eviction";\n';
+  const sourceHash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(sourceText)))).map(x => x.toString(16).padStart(2, '0')).join('');
+  const savedSource = { ...artifactSource, source: sourceText, hash: sourceHash };
   const database = 'crystal-pack-artifact-proof-' + crypto.randomUUID(), firstBackend = new IndexedDbArtifactBackend(database);
   const firstStore = new ArtifactStore({ projectId: 'pack-cache-proof', backend: firstBackend, validators, authorizeSelection: () => true });
-  const run = firstStore.openRun({ runId: 'pack-cache:before', source: artifactSource, provenance: artifactProvenance });
+  const run = firstStore.openRun({ runId: 'pack-cache:before', source: savedSource, provenance: artifactProvenance });
   const collection = run.createCollection([{ id: 'synthetic:saved', decimal: '123.00000000000000000001', unknown: { status: 'unknown', reason: 'synthetic' } }]);
   const summary = await run.outputTable({ name: 'Synthetic cache-eviction preservation proof', data: collection });
   await run.finish('cancelled'); await firstBackend.close();
@@ -23,7 +26,7 @@ export async function runPackCacheProbe(validators: Validators) {
   try {
     const store = new ArtifactStore({ projectId: 'pack-cache-proof', backend: secondBackend, validators, authorizeSelection: () => true });
     const selection = await store.select(summary.id), metadata = store.inspect(selection);
-    const next = store.openRun({ runId: 'pack-cache:after', source: { ...artifactSource, revision: 2 }, provenance: artifactProvenance });
+    const next = store.openRun({ runId: 'pack-cache:after', source: { ...savedSource, revision: 2 }, provenance: artifactProvenance });
     const rebound = next.rebind(selection), page = next.page(rebound, { offset: 0, limit: 1 }); await next.finish('succeeded');
     return { cacheDatabase: IndexedDBPackCache.databaseName, artifactDatabaseDistinct: database !== IndexedDBPackCache.databaseName,
       cacheReopenedText: reopenedText, cacheEvicted: evicted === undefined, invalidKeyRejected, closedRejected,
