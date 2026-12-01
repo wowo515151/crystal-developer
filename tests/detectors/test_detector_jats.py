@@ -49,6 +49,22 @@ class JATS(unittest.TestCase):
         duplicate = ('<article-id pub-id-type="doi">' + m.DOI + '</article-id>').encode()
         self.rejected(fixture().replace(b'<title-group>', duplicate + b'<title-group>'), 'JATS_IDENTITY_SHAPE')
 
+    def test_single_efetch_article_collection_preserves_complete_source_hash(self):
+        article = fixture().split(b'?>', 1)[1]
+        raw = b'<pmc-articleset>' + article + b'</pmc-articleset>'
+        result = m.inspect_jats(raw)
+        self.assertEqual(result['sourceSHA256'], hashlib.sha256(raw).hexdigest())
+        self.assertTrue(result['inspection']['singleArticleCollection'])
+        self.assertEqual(result['facts'], m.inspect_jats(fixture())['facts'])
+
+    def test_collection_cannot_hide_duplicate_articles_or_metadata_only_response(self):
+        article = fixture().split(b'?>', 1)[1]
+        for payload in (article + article, article + b'<error/>', b'unexpected' + article):
+            self.rejected(b'<pmc-articleset>' + payload + b'</pmc-articleset>', 'JATS_COLLECTION_SHAPE')
+        begin, end = article.index(b'<body>'), article.index(b'</body>') + len(b'</body>')
+        metadata_only = article[:begin] + article[end:] + b'<!--' + b'padding ' * 128 + b'-->'
+        self.rejected(b'<pmc-articleset>' + metadata_only + b'</pmc-articleset>', 'JATS_IDENTITY_SHAPE')
+
     def test_wrong_primary_repository_and_pubmed_ids(self):
         self.rejected(fixture().replace(m.PMCID.encode(), b'PMC00000000'), 'JATS_PMCID')
         self.rejected(fixture().replace(m.PMID.encode(), b'00000000'), 'JATS_PMID')

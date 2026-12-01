@@ -8,7 +8,7 @@ import { assertNoRootExtensions } from './bootstrap-policy.mjs';
 import { browserErrorMetadata } from './hosted-browser.mjs';
 import { publicationFetch } from './publication-fetch.mjs';
 import { primaryURL, primaryDOI, runInspectionChecks } from '../detector-pipeline/inspect.mjs';
-const jatsURL = 'https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10475073/fullTextXML';
+const jatsURL = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=10475073&retmode=xml';
 const files = ['detector-pipeline/source.json', 'detector-pipeline/inspect.mjs', 'detector-pipeline/oracles.py', 'detector-pipeline/oracles.json',
   'detector-pipeline/inspect-jats.py', 'tests/detectors/test_detector_jats.py', 'tests/detectors/reference.test.ts',
   'scripts/check-detector-reference.mjs', 'docs/detector-reference.md', '.github/workflows/detector-reference.yml'];
@@ -24,7 +24,7 @@ const report = { schema: 1, task: 'CD-061-response-reference-pin-proposal', stat
     'Only two reported minus-two-volt response points. The minus-one-volt noise and reported0.5Hz bandwidth do not supply context-matched ASD or ENBW.',
     'Native formula checks use separate explicit software-only context declarations. Source temperature, orientation and experimental uncertainty remain unknown.',
     'Display agreement within0.005A/W is distinct from2e-12 relative software arithmetic comparison and unknown experimental uncertainty.',
-    'Fixed official Europe PMC primary-article JATS is a separately identified representation, not a redirect follow or alternate authentication path. Publisher citation and failed history remain explicit.',
+    'Fixed official NCBI PMC EFetch primary-article JATS is a separately identified representation, not a redirect follow or alternate authentication path. Publisher citation and failed history remain explicit.',
     'Bounded XML stays in hosted memory; ENTITY/internal DTD/PI/XInclude reject and validated external JATS doctype is removed before stdlib parsing. No resources, links or source equations execute.',
     'Only fixed metadata, numeric response comparisons, hashes, counts and safe codes/positions are retained; no XML/HTML, source code, device body or exception stack/message.'] };
 let phase = 'hosted-policy';
@@ -61,16 +61,16 @@ try {
   phase = 'synthetic-inert-JATS-security-and-identity';
   const unit = python(['tests/detectors/test_detector_jats.py', '--metadata'], { allowFailure: true });
   const metadata = JSON.parse(unit.stdout); assert.equal(metadata.schema, 1); assert.ok(['passed', 'failed'].includes(metadata.state));
-  assert.ok(Number.isSafeInteger(metadata.testsRun) && metadata.testsRun >= 0 && metadata.testsRun <= 12);
+  assert.ok(Number.isSafeInteger(metadata.testsRun) && metadata.testsRun >= 0 && metadata.testsRun <= 14);
   assert.ok(Array.isArray(metadata.failures) && metadata.failures.length <= 12);
   report.jatsTests = { state: metadata.state, testsRun: metadata.testsRun, failures: metadata.failures.map(row => {
     assert.match(row.test, /^test_[a-z0-9_]{1,100}$/); assert.match(row.code, /^JATS_[A-Z_]{1,80}$/); return { test: row.test, code: row.code };
-  }) }; save(); assert.equal(unit.status, 0); assert.equal(metadata.state, 'passed'); assert.equal(metadata.testsRun, 12); assert.equal(metadata.failures.length, 0);
+  }) }; save(); assert.equal(unit.status, 0); assert.equal(metadata.state, 'passed'); assert.equal(metadata.testsRun, 14); assert.equal(metadata.failures.length, 0);
   const source = JSON.parse(readFileSync('detector-pipeline/source.json', 'utf8'));
   assert.equal(source.schema, 1); assert.equal(source.url, primaryURL); assert.equal(source.doi, primaryDOI); assert.equal(source.expectedSHA256, null);
   assert.equal(source.pmcid, 'PMC10475073'); assert.equal(source.pmid, '37660051'); assert.equal(source.pmcArticleURL, 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10475073/');
-  assert.deepEqual(source.retrieval, { url: jatsURL, format: 'JATS-XML', provider: 'Europe PMC official public fullTextXML API' });
-  assert.deepEqual(source.priorAttempts, [{ workflowRunId: '46696440315', representation: 'publisher-HTML', httpStatus: 303, state: 'failed-redirect-refused-no-follow' }]);
+  assert.deepEqual(source.retrieval, { url: jatsURL, format: 'JATS-XML', provider: 'NCBI official public PMC EFetch API' });
+  assert.deepEqual(source.priorAttempts, [{"workflowRunId":"46696440315","representation":"publisher-HTML","httpStatus":303,"state":"failed-redirect-refused-no-follow"},{"workflowRunId":"46702983438","representation":"Europe-PMC-JATS-XML","state":"failed-pre-header-timeout-no-body"},{"workflowRunId":"46708566223","representation":"Europe-PMC-JATS-XML","httpStatus":500,"state":"failed-http-no-body"}]);
   assert.equal(source.license, 'CC BY 4.0'); assert.equal(source.licenseURL, 'https://creativecommons.org/licenses/by/4.0/');
   assert.deepEqual(source.acquisition, { maximumBytes: 4194304, timeoutMs: 30000, redirects: 'error', mediaTypes: ['application/xml', 'text/xml'], storage: 'hosted-memory-only' });
   report.representation = { format: source.retrieval.format, retrievalURL: jatsURL, publisherCitationURL: primaryURL, pmcid: source.pmcid, priorAttempts: source.priorAttempts }; save();
@@ -116,7 +116,7 @@ try {
   const { runDetectorReferenceChecks } = await import('../tests/detectors/reference.test.ts');
   const native = await runDetectorReferenceChecks({ state: 'proposed-not-adopted', sourceSHA256, facts: inspected.facts,
     oracles: JSON.parse(readFileSync('detector-pipeline/oracles.json', 'utf8')) }, test);
-  report.caseCount = report.checks.length + report.jatsTests.testsRun; assert.equal(report.checks.length, 14); assert.equal(report.caseCount, 26);
+  report.caseCount = report.checks.length + report.jatsTests.testsRun; assert.equal(report.checks.length, 14); assert.equal(report.caseCount, 28);
   const proposal = { schema: 1, state: 'proposed-not-adopted', source: report.primary,
     attribution: { authorsAndPublication: source.attribution, title: source.title, sourceURL: primaryURL, doi: primaryDOI,
       changes: 'Two prose-reported response points mapped to numeric fields; conditional SI formula checks only; no figure digitization.' },

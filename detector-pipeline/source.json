@@ -7,23 +7,58 @@
   "pmid": "37660051",
   "pmcArticleURL": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10475073/",
   "retrieval": {
-    "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10475073/fullTextXML",
+    "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=10475073&retmode=xml",
     "format": "JATS-XML",
-    "provider": "Europe PMC official public fullTextXML API"
+    "provider": "NCBI official public PMC EFetch API"
   },
-  "priorAttempts": [{ "workflowRunId": "46696440315", "representation": "publisher-HTML", "httpStatus": 303, "state": "failed-redirect-refused-no-follow" }],
+  "priorAttempts": [
+    {
+      "workflowRunId": "46696440315",
+      "representation": "publisher-HTML",
+      "httpStatus": 303,
+      "state": "failed-redirect-refused-no-follow"
+    },
+    {
+      "workflowRunId": "46702983438",
+      "representation": "Europe-PMC-JATS-XML",
+      "state": "failed-pre-header-timeout-no-body"
+    },
+    {
+      "workflowRunId": "46708566223",
+      "representation": "Europe-PMC-JATS-XML",
+      "httpStatus": 500,
+      "state": "failed-http-no-body"
+    }
+  ],
   "title": "Flexible and broadband colloidal quantum dots photodiode array for pixel-level X-ray to near-infrared image fusion",
   "attribution": "Jing Liu and coauthors, Nature Communications 14, 5352 (2023)",
   "license": "CC BY 4.0",
   "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
   "expectedSHA256": null,
-  "acquisition": { "maximumBytes": 4194304, "timeoutMs": 30000, "redirects": "error", "mediaTypes": ["application/xml", "text/xml"], "storage": "hosted-memory-only" },
+  "acquisition": {
+    "maximumBytes": 4194304,
+    "timeoutMs": 30000,
+    "redirects": "error",
+    "mediaTypes": [
+      "application/xml",
+      "text/xml"
+    ],
+    "storage": "hosted-memory-only"
+  },
   "candidate": {
     "sourceLocation": "Results and discussion; Figure 2f response paragraph",
     "biasV": -2,
     "pairs": [
-      { "wavelengthNm": 620, "eqePercent": 76.6, "responsivityAW": 0.38 },
-      { "wavelengthNm": 970, "eqePercent": 43.4, "responsivityAW": 0.34 }
+      {
+        "wavelengthNm": 620,
+        "eqePercent": 76.6,
+        "responsivityAW": 0.38
+      },
+      {
+        "wavelengthNm": 970,
+        "eqePercent": 43.4,
+        "responsivityAW": 0.34
+      }
     ],
     "unmatchedNoiseBiasV": -1,
     "reportedElectricalBandwidthHz": 0.5,

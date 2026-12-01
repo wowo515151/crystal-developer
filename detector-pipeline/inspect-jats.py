@@ -5,7 +5,7 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 
-URL = 'https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10475073/fullTextXML'
+URL = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=10475073&retmode=xml'
 DOI, PMCID, PMID = '10.1038/s41467-023-40620-3', 'PMC10475073', '37660051'
 TITLE = 'Flexible and broadband colloidal quantum dots photodiode array for pixel-level X-ray to near-infrared image fusion'
 MAX_BYTES, MAX_NODES, MAX_DEPTH = 4194304, 50000, 64
@@ -60,7 +60,6 @@ def inspect_jats(raw):
         root = ET.fromstring(xml)
     except (ET.ParseError, ValueError):
         raise JATSRejected('JATS_XML_INVALID') from None
-    require(root.tag == 'article', 'JATS_ARTICLE_ROOT')
     stack, node_count = [(root, 1)], 0
     while stack:
         node, depth = stack.pop()
@@ -68,6 +67,15 @@ def inspect_jats(raw):
         require(depth <= MAX_DEPTH and node_count <= MAX_NODES and len(node.attrib) <= 64, 'JATS_TREE_BOUND')
         require(not node.tag.startswith('{http://www.w3.org/2001/XInclude}'), 'JATS_XINCLUDE_FORBIDDEN')
         stack.extend((child, depth + 1) for child in node)
+    # EFetch may wrap a full article in a collection. Only a single complete
+    # article is accepted; metadata-only replies still fail the existing body
+    # and rights checks. The source hash covers the complete original entity.
+    collection = root.tag == 'pmc-articleset'
+    if collection:
+        require(not root.attrib and len(root) == 1 and root[0].tag == 'article'
+                and not (root.text or '').strip() and not (root[0].tail or '').strip(), 'JATS_COLLECTION_SHAPE')
+        root = root[0]
+    require(root.tag == 'article', 'JATS_ARTICLE_ROOT')
     front, body = one(root, 'front'), one(root, 'body')
     meta = one(front, 'article-meta')
     def article_id(kinds):
@@ -127,7 +135,8 @@ def inspect_jats(raw):
                       'temperatureK': None, 'orientation': None, 'experimentalUncertainty': None},
             'inspection': {'paragraphCount': len(paragraphs), 'nodeCount': node_count,
                            'responseParagraphSHA256': digest(responses[0]), 'rightsParagraphSHA256': digest(rights[0]),
-                           'externalDoctypeIgnored': external_doctype, 'externalResourcesRead': False}}
+                           'externalDoctypeIgnored': external_doctype, 'singleArticleCollection': collection,
+                           'externalResourcesRead': False}}
 
 
 if __name__ == '__main__':

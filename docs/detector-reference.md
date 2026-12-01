@@ -22,13 +22,13 @@ spectral/RMS/ENBW meaning for this reference. Temperature, optical orientation,
 applicable device-area association and experimental uncertainty are not admitted.
 No NEP, detectivity, speed or complete context-matched benchmark follows.
 
-## Hosted source proposal
+## Earlier hosted source proposal
 
 `detector-pipeline/source.json` deliberately has no expected source hash. The
 publisher-HTML attempt, hosted run `46696440315`, failed on HTTP 303. That failure
 is retained, its redirect was not followed, and no publisher-body hash was adopted.
 
-The next proposal explicitly selects a separate primary-article representation:
+The earlier proposal explicitly selected a separate primary-article representation:
 the fixed official [Europe PMC fullTextXML API URL](https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10475073/fullTextXML).
 This is a reviewed source choice, not an automatic fallback or caller-supplied
 URL. The [official service documentation](https://dev.europepmc.org/RestfulWebService)
@@ -113,3 +113,21 @@ the paper, install dependencies or establish strict hosted success. The workflow
 uses existing pinned official actions and reviewed dependencies with lifecycle
 hooks disabled. It uploads exactly the metadata report and optional numeric pin
 proposal. Actual source hash, hosted results and parent adoption remain pending.
+
+## Fixed NCBI representation after transport failures
+
+Europe PMC run `46702983438` timed out before response headers, and the single
+unchanged retry `46708566223` returned HTTP 500. Neither supplied article bytes
+or an adopted hash. The next source choice is the fixed official NCBI PMC
+[EFetch API](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=10475073&retmode=xml), using the documented PMC database and XML retrieval
+parameters in [NCBI E-utilities](https://www.ncbi.nlm.nih.gov/sites/books/NBK25499/).
+This is a public API for the already identified open-access article, with no
+redirect following, authentication bypass, caller URL or runtime fallback.
+
+The parser accepts a single complete article, optionally inside a plain
+`pmc-articleset` collection. Duplicate articles, unexpected collection contents
+and front-matter-only replies fail. Bounds apply to the entire tree, and the
+source digest covers the complete original HTTP entity, including any wrapper.
+All identity, article permissions, response-pair and mismatched-noise checks
+remain required. Two new synthetic collection checks make 14 XML checks and
+28 total checks if the actual source and eight native comparisons succeed.
