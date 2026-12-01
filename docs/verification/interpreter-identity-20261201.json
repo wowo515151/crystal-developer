@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "state": "owner-verified-image-descriptor-adoption",
+  "task": "hosted-interpreter-image-identity",
+  "collector": {
+    "workflowRunId": 46757592932,
+    "workflow": "interpreter-identity.yml",
+    "conclusion": "success",
+    "sourceCommit": "2c5acd6c5e16bc71fe837d56454d0c71280ceaf7",
+    "artifactId": 15546620622,
+    "artifactZIP_SHA256": "f5fdaf081a76b76c9d8f813b9ba16cff11ba5de4a274456f8477c721adbd49b3",
+    "reportPath": "artifact-reports/interpreter-identity-evidence/report.json",
+    "declaredHashVerification": {
+      "sourceCommit": "2c5acd6c5e16bc71fe837d56454d0c71280ceaf7",
+      "maps": {
+        "sourceHashes": "verified-declared-hashes",
+        "dependencyHashes": "verified-declared-hashes"
+      },
+      "declaredEntries": 3,
+      "uniquePaths": 3,
+      "trackedPaths": 3,
+      "generatedBindings": [],
+      "scope": "Declared canonical pins only; dependency closure is not established."
+    }
+  },
+  "observation": {
+    "sourceRepository": "wowo515151/crystal-developer",
+    "sourceCommit": "2c5acd6c5e16bc71fe837d56454d0c71280ceaf7",
+    "sourceRef": "refs/heads/main",
+    "workflowRunId": "46757592932",
+    "workflowRunAttempt": "1",
+    "state": "observed-pending-owner-review",
+    "sourceHashes": {
+      ".github/workflows/interpreter-identity.yml": "38c48108031d89e6596a8f9e4f05cf787965a672ebf0c3cc0ef426052b76dfd0",
+      "data-pipeline/identity_probe.py": "5af8a5259186aa6106b8c7625cf19d7533393c03eaf262143d7373537331074a"
+    },
+    "dependencyHashes": {
+      "data-pipeline/reviewed-pins.json": "6f32fc519835e088958634c3fe57288ee5a65a4441fa0d63eb19d66df90a261d"
+    },
+    "expected": {
+      "binarySHA256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f",
+      "cacheTag": "cpython-312",
+      "imageOS": "ubuntu24",
+      "imageVersion": "20261122.23.1",
+      "implementation": "cpython",
+      "version": "3.12.3"
+    },
+    "observed": {
+      "binarySHA256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f",
+      "cacheTag": "cpython-312",
+      "imageOS": "ubuntu24",
+      "imageVersion": "20261129.29.1",
+      "implementation": "cpython",
+      "version": "3.12.3"
+    },
+    "matches": false,
+    "mismatchFields": [
+      "imageVersion"
+    ],
+    "scope": "Metadata-only; no installs, acquisition, third-party execution, or adoption."
+  },
+  "interpretation": {
+    "change": "Only python.imageVersion is updated from 20261122.23.1 to 20261129.29.1.",
+    "sameBinary": true,
+    "binarySHA256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f",
+    "retainedHistory": "environmentReceipt remains the historical initial Gemmi/venv evidence.",
+    "limits": "This metadata update does not change runtime guards, scientific qualification, browser coverage, or model admission."
+  }
+}

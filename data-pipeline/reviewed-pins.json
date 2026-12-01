@@ -7,7 +7,7 @@
     "cacheTag": "cpython-312",
     "binarySHA256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f",
     "imageOS": "ubuntu24",
-    "imageVersion": "20261122.23.1"
+    "imageVersion": "20261129.29.1"
   },
   "environmentReceipt": {
     "sourceCommit": "f6210daed6b56bcfd7e66fada9d79ec093b1d498",
@@ -115,5 +115,17 @@
     "depth": 32,
     "redirects": 3,
     "sampleRecords": 12
+  },
+  "pythonIdentityObservation": {
+    "decision": "adopt-image-version-only",
+    "workflowRunId": "46757592932",
+    "sourceCommit": "2c5acd6c5e16bc71fe837d56454d0c71280ceaf7",
+    "artifactId": 15546620622,
+    "artifactZIP_SHA256": "f5fdaf081a76b76c9d8f813b9ba16cff11ba5de4a274456f8477c721adbd49b3",
+    "previousImageVersion": "20261122.23.1",
+    "observedImageVersion": "20261129.29.1",
+    "binarySHA256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f",
+    "sameBinary": true,
+    "mismatchFields": ["imageVersion"]
   }
 }

@@ -1,0 +1,164 @@
+{
+  "schema": 1,
+  "ownerReview": "verified-native-inert-package-component",
+  "scope": "31 native project and package-integration groups passed with zero strict diagnostics across project, adapter and R1 DOM roots. Original JSON order/hashes, malformed embedded JSON rejection, async argument capture and no-write rejected restore are checked. No source execution, actual Dexie reload, browser, ZIP, full replay, public deployment, legal or scientific qualification is established.",
+  "collector": {
+    "runId": 46758226650,
+    "sourceCommit": "7b625aefd60cdccb6168dc365d74f182294f810e",
+    "workflow": "project-import-precommit.yml",
+    "conclusion": "success",
+    "artifactId": 15547505338,
+    "archiveSHA256": "c2445f52dd7853430104937b2dfb474c8c7bb16d2b66fd78864d0a806d5a6acc",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": [],
+        "checks": [
+          "memory project preserves exact source, key order, decimal strings and unknown values",
+          "project snapshot detached from later caller edits",
+          "portable export/import preserves exact immutable input hash and scientific flags",
+          "startup schema/pack/input-shape mismatch and pre-aborted cancellation reject before backend or fallback write",
+          "compatible startup import commits once; duplicate preserves existing record; ungated inert import remains valid",
+          "stale expected revision cannot overwrite project",
+          "two controllers serialize writes through atomic revision compare-and-swap",
+          "run finalization atomically appends an immutable run bound to its original revision",
+          "same run is idempotent and differing run payload cannot replace it",
+          "run source cannot differ from its captured project revision",
+          "portable source corruption is rejected without altering prior records",
+          "quota failure retains existing stored project and offers explicitly unsaved portable work",
+          "unknown project format is rejected without migration deletion",
+          "nonfinite imported or authored values cannot enter project snapshots",
+          "manifest run outcome source input pack and actual emission contradictions reject atomically",
+          "required version coverage emission budget model hash and seed manifest fields are validated",
+          "scenario hashes use exact captured JSON key order and diagnostic source revision cannot drift",
+          "portable run with recomputed outer checksum still rejects contradictory manifest",
+          "failed compilation roundtrips explicit null emission and unused runtime version",
+          "all actual artifact hashes sizes statuses bind exactly and normalized scenario hash remains separate metadata",
+          "oversized stored and portable text rejects before parsing or allocating a UTF8 buffer",
+          "UTF8 byte bound rejects multibyte text below character limit and preserves stored data",
+          "manifest adapter binds actual captured inputs and records absent compiler/runtime/emission explicitly",
+          "queued run capture retains its own revision while later edits survive finalization",
+          "native finalization snapshots manifest before asynchronous storage",
+          "concurrent duplicate run captures cannot replace the first snapshot",
+          "discarded pre-submit captures release pending identity without altering saved revisions or fabricating runs",
+          "native project adapter rejects accessors before cloning or queued mutation",
+          "package preserves exact native JSON text, snapshots and all run hashes; missing events/artifact/model/rights/runtime stay explicit and incomplete",
+          "validated package restores exact project history through native store without executing source",
+          "tampered, dependency-incompatible, and pre-aborted restores reject without CAS or storage mutation"
+        ]
+      }
+    },
+    "declaredHashVerification": {
+      "reports": {
+        "report.json": {
+          "sourceCommit": "7b625aefd60cdccb6168dc365d74f182294f810e",
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "unverified-absent"
+          },
+          "declaredEntries": 15,
+          "uniquePaths": 15,
+          "trackedPaths": 15,
+          "generatedBindings": [],
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        }
+      },
+      "batch": {
+        "sourceCommit": "7b625aefd60cdccb6168dc365d74f182294f810e",
+        "uniqueGitPathLookups": 15,
+        "cachedGitPathLookups": 0
+      }
+    }
+  },
+  "observations": {
+    "schema": 1,
+    "task": "CD-044",
+    "state": "succeeded",
+    "sourceRepository": "wowo515151/crystal-developer",
+    "sourceCommit": "7b625aefd60cdccb6168dc365d74f182294f810e",
+    "sourceRef": "refs/heads/main",
+    "workflowRunId": "46758226650",
+    "workflowRunAttempt": "1",
+    "checks": [
+      "memory project preserves exact source, key order, decimal strings and unknown values",
+      "project snapshot detached from later caller edits",
+      "portable export/import preserves exact immutable input hash and scientific flags",
+      "startup schema/pack/input-shape mismatch and pre-aborted cancellation reject before backend or fallback write",
+      "compatible startup import commits once; duplicate preserves existing record; ungated inert import remains valid",
+      "stale expected revision cannot overwrite project",
+      "two controllers serialize writes through atomic revision compare-and-swap",
+      "run finalization atomically appends an immutable run bound to its original revision",
+      "same run is idempotent and differing run payload cannot replace it",
+      "run source cannot differ from its captured project revision",
+      "portable source corruption is rejected without altering prior records",
+      "quota failure retains existing stored project and offers explicitly unsaved portable work",
+      "unknown project format is rejected without migration deletion",
+      "nonfinite imported or authored values cannot enter project snapshots",
+      "manifest run outcome source input pack and actual emission contradictions reject atomically",
+      "required version coverage emission budget model hash and seed manifest fields are validated",
+      "scenario hashes use exact captured JSON key order and diagnostic source revision cannot drift",
+      "portable run with recomputed outer checksum still rejects contradictory manifest",
+      "failed compilation roundtrips explicit null emission and unused runtime version",
+      "all actual artifact hashes sizes statuses bind exactly and normalized scenario hash remains separate metadata",
+      "oversized stored and portable text rejects before parsing or allocating a UTF8 buffer",
+      "UTF8 byte bound rejects multibyte text below character limit and preserves stored data",
+      "manifest adapter binds actual captured inputs and records absent compiler/runtime/emission explicitly",
+      "queued run capture retains its own revision while later edits survive finalization",
+      "native finalization snapshots manifest before asynchronous storage",
+      "concurrent duplicate run captures cannot replace the first snapshot",
+      "discarded pre-submit captures release pending identity without altering saved revisions or fabricating runs",
+      "native project adapter rejects accessors before cloning or queued mutation",
+      "package preserves exact native JSON text, snapshots and all run hashes; missing events/artifact/model/rights/runtime stay explicit and incomplete",
+      "validated package restores exact project history through native store without executing source",
+      "tampered, dependency-incompatible, and pre-aborted restores reject without CAS or storage mutation"
+    ],
+    "limitations": [
+      "Native project semantics only. Actual Dexie reload, browser cache eviction and workbench integration need separate browser verification."
+    ],
+    "sourcePinGroups": {
+      "projectTypeRoots": [
+        "packages/projects/src/store.ts",
+        "packages/projects/src/dexie.ts",
+        "tests/projects/cases.ts",
+        "apps/headless/src/project-session.ts",
+        "apps/headless/src/project-manifest.ts",
+        "tests/projects/session-cases.ts"
+      ],
+      "researchPackageTypeRoots": [
+        "packages/projects/src/research-package.ts",
+        "apps/headless/src/project-research-package.ts",
+        "tests/projects/project-research-package-cases.ts"
+      ],
+      "r1DomTypeRoots": [
+        "apps/headless/src/r1-workbench.ts",
+        "apps/headless/src/project-import-compat.ts",
+        "tests/runtime/build-assets.d.ts"
+      ],
+      "nonTypeFiles": [
+        ".github/workflows/project-import-precommit.yml",
+        "docs/project-research-package.md"
+      ]
+    },
+    "sourceHashes": {
+      "packages/projects/src/store.ts": "558c1a2f7a80e288e483550738632ca5f70e445055cfaaeace69d0d3f456b37c",
+      "packages/projects/src/dexie.ts": "afacadddafede88e970a138ffecbba2690b2ed059928a86e87583d113295096e",
+      "tests/projects/cases.ts": "31e75d61cf6afb130021b10d66924000ed5f12056a8d21a42494cefa26dc8e77",
+      "apps/headless/src/project-session.ts": "d52e112f2629c0f3ff26fedb4774608c39de2c83f05fceb00b5fdbc33a2ff159",
+      "apps/headless/src/project-manifest.ts": "4af248444aacbccfd98ebb3eab8338c087c237db8b17ad0e1e9510eac624c15e",
+      "tests/projects/session-cases.ts": "b6ba682aa477fa90fd086ee1381d4bb1a34fd144eeee556b54505ba630557b97",
+      "packages/projects/src/research-package.ts": "3b79799c81cae4ee71b97e3ff60fe127f3f1b7c6b2cc3d12210ae03ae1237580",
+      "apps/headless/src/project-research-package.ts": "10567b2f259650af06957ebe9297b517d3841a60e5328476db798a4b13dacf33",
+      "tests/projects/project-research-package-cases.ts": "be8af7ae121c29b11350c17b30f044310e8760cb986cbefb5153e9d0168b1233",
+      "apps/headless/src/r1-workbench.ts": "44bb94d01b08da499bf39cd4a61ffcb280ebebf249f17f006a1fbecc84948053",
+      "apps/headless/src/project-import-compat.ts": "29ceb49ac0bb1f2a9b286498af9acbd4a72f3a981ae23cf8e285d7fc4652ec2d",
+      "tests/runtime/build-assets.d.ts": "b5fe04aed40ccd224c9058b52f32cf0629434f3fbb4e53bf291cf955cb46c225",
+      ".github/workflows/project-import-precommit.yml": "4e4cfb74f071170b34edfa448f958eaa36a04c998722d16e7cbd39db735caf0b",
+      "docs/project-research-package.md": "cf3f37e78aaedf3aeaa19bc23a64d2115d563d442a229a5133410dd98921f9a4",
+      "scripts/check-projects.mjs": "d59361e25c91162e8e3e5828c9a248bf3603c2f3d0d785868dd574ab2f8c93c4"
+    },
+    "typeDiagnostics": []
+  }
+}
