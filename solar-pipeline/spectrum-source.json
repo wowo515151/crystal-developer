@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "id": "nlr-astm-g173-03-global37-source-proposal-v1",
+  "state": "inspection-before-exact-byte-and-layout-review",
+  "url": "https://www.nlr.gov/media/docs/libraries/grid/zip/astmg173.zip?sfvrsn=1ef05e45_5",
+  "landingURL": "https://www.nlr.gov/grid/solar-resource/spectra-am1.5",
+  "noticeURL": "https://www.nlr.gov/disclaimer",
+  "reviewedRedirects": [],
+  "expectedCompressedBytes": null,
+  "expectedCompressedSHA256": null,
+  "csvProfile": null,
+  "noticeSection": "Data and Software",
+  "bounds": {
+    "compressedBytes": 1048576,
+    "uncompressedBytes": 2097152,
+    "compressionRatio": 100,
+    "archiveMembers": 1,
+    "noticeHTMLBytes": 524288,
+    "noticeCharacters": 24000,
+    "csvFieldCharacters": 240,
+    "rows": 2002,
+    "reportBytes": 1048576
+  },
+  "quantities": {
+    "wavelength_nm": "nm",
+    "extraterrestrial": "W/(m2*nm)",
+    "global37Tilt": "W/(m2*nm)",
+    "directNormal": "W/(m2*nm)"
+  },
+  "scientificInference": false,
+  "adopted": false
+}
