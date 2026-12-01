@@ -1,4 +1,4 @@
-import { inspectJson } from '../../contracts/src/json.ts';
+import { inspectJson, type JsonLimits } from '../../contracts/src/json.ts';
 export const importProfile = Object.freeze({ maxBytes: 2097152, maxLedgerBytes: 8388608, maxDepth: 40, maxNodes: 100000, maxRecords: 1000, maxHypotheses: 100, maxProperties: 128, maxArrayLength: 10000 });
 export class ImportError extends Error {
   readonly code: 'VALIDATION_FAILED' | 'RESOURCE_LIMIT' | 'REVISION_CONFLICT' | 'DEPENDENCY_UNAVAILABLE' | 'UNSUPPORTED_CAPABILITY';
@@ -6,7 +6,8 @@ export class ImportError extends Error {
   constructor(code: ImportError['code'], field: string) { super('Scientific import rejected: ' + code); this.name = 'ImportError'; this.code = code; this.field = field; }
 }
 export function fail(field: string, code: ImportError['code'] = 'VALIDATION_FAILED'): never { throw new ImportError(code, field); }
-export function inspect(value: unknown): void { inspectJson(value, importProfile); }
+export function jsonLimits(maxBytes: number = importProfile.maxBytes): JsonLimits { return { maxBytes, maxDepth: importProfile.maxDepth, maxNodes: importProfile.maxNodes, maxArrayLength: importProfile.maxArrayLength, maxProperties: importProfile.maxProperties }; }
+export function inspect(value: unknown): void { inspectJson(value, jsonLimits()); }
 export function canonical(value: unknown): string { if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']'; if (value && typeof value === 'object') return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + canonical((value as Record<string, unknown>)[key])).join(',') + '}'; return JSON.stringify(value) as string; }
 export function copy<T>(value: T): T { inspect(value); return JSON.parse(JSON.stringify(value)) as T; }
 export function freeze<T>(value: T): T { if (value && typeof value === 'object') { for (const child of Object.values(value)) freeze(child); Object.freeze(value); } return value; }

@@ -8,7 +8,7 @@ import { EconomicsEngine } from '../../economics/src/evaluate.ts';
 import { inspectJson } from '../../contracts/src/json.ts';
 import { reconstructHypothesis } from './hypothesis.ts';
 import { normalizeExperiment } from './experiment.ts';
-import { canonical, copy, fail, freeze, hash, id, importProfile, inspect, list, object, parseJSON, text } from './json.ts';
+import { canonical, copy, fail, freeze, hash, id, importProfile, inspect, jsonLimits, list, object, parseJSON, text } from './json.ts';
 import type { ImportServices } from './services.ts';
 import type { ComparisonRow, ExperimentalResult, HypothesisRegistration, ImportEnvelope, ImportedEvidence, ImportIdentityContext, ImportKind, ImportReceipt, ImportReason, ImportResolver, PreparedImport, RegisteredHypothesis } from './types.ts';
 export { ImportError, importProfile } from './json.ts';
@@ -31,7 +31,7 @@ export class ScientificImportLedger {
     this.#reserve({ phases: [...this.#phases.values()], specimens: [...this.#specimens.values()], structures: [...this.#structures.values()] });
   }
   #serial<T>(work: () => Promise<T>): Promise<T> { const next = this.#queue.then(work); this.#queue = next.then(() => undefined, () => undefined); return next; }
-  #reserve(value: unknown): void { const bytes = inspectJson(value, { ...importProfile, maxBytes: importProfile.maxLedgerBytes }).bytes; if (bytes > importProfile.maxLedgerBytes - this.#bytes) fail('ledger.bytes', 'RESOURCE_LIMIT'); this.#bytes += bytes; }
+  #reserve(value: unknown): void { const bytes = inspectJson(value, jsonLimits(importProfile.maxLedgerBytes)).bytes; if (bytes > importProfile.maxLedgerBytes - this.#bytes) fail('ledger.bytes', 'RESOURCE_LIMIT'); this.#bytes += bytes; }
   registerHypothesis(request: HypothesisRegistration, resolver: ImportResolver): Promise<RegisteredHypothesis> {
     const captured = copy(request);
     return this.#serial(async () => {

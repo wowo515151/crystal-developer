@@ -1,0 +1,122 @@
+{
+  "schema": 1,
+  "tasks": [
+    "CD-045",
+    "CD-046"
+  ],
+  "state": "accepted",
+  "acceptedAt": "2026-12-01T08:43:18.977872+00:00",
+  "receipts": [
+    {
+      "runId": 46608694133,
+      "sourceCommit": "aee1b84cee5fbd582881b588ebedd75a4b5d5695",
+      "workflow": "interface.yml",
+      "conclusion": "success",
+      "artifactId": 15466683002,
+      "archiveSHA256": "f13a772667f78a653a56b61e7acdc3d66172b438c29b20d777e1530b96ff0b08",
+      "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution."
+    },
+    {
+      "runId": 46607897540,
+      "sourceCommit": "ad2097d176729042247b71b65048d4b2f7fa8e1a",
+      "workflow": "scientific-views.yml",
+      "conclusion": "success",
+      "artifactId": 15467356174,
+      "archiveSHA256": "82f1cf20f4f746468eb9c5b2f7423773040f610789645799753ae5f3bcb8318f",
+      "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution."
+    },
+    {
+      "runId": 46606309976,
+      "sourceCommit": "3975744978cb3f5398cdf83f4e9007a21a188ef5",
+      "workflow": "r1-native.yml",
+      "conclusion": "success",
+      "artifactId": 15465449016,
+      "archiveSHA256": "a7bb14b886974704212d242a402d0ae37593fd4592e0e09cdab569b26e48dcd3",
+      "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution."
+    },
+    {
+      "runId": 46608109743,
+      "sourceCommit": "0f44087240d8a0b0c3a753d4da005fc7c98643fd",
+      "workflow": "workbench-r1.yml",
+      "conclusion": "success",
+      "artifactId": 15467451207,
+      "archiveSHA256": "6c73b5083eb235f46d8fa035e77cd66aa813c8df73821f2965899189865146f6",
+      "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution."
+    }
+  ],
+  "imageReceipt": {
+    "schema": 1,
+    "runId": 46608694133,
+    "sourceCommit": "aee1b84cee5fbd582881b588ebedd75a4b5d5695",
+    "artifactId": 15466524342,
+    "archiveSHA256": "2043ee88d80c84a282c499000598f31105832077961091f25636a7493ac7d2a7",
+    "files": [
+      {
+        "path": "r0-desktop.png",
+        "bytes": 193305,
+        "sha256": "20e09ddbc8920d01c1d54488a38c530781652df3c3db3fd8f322098125d0e3f5",
+        "width": 1440,
+        "height": 1995,
+        "profile": "r0",
+        "touch": false
+      },
+      {
+        "path": "r1-desktop.png",
+        "bytes": 363264,
+        "sha256": "b37ff292315e6e0dc053106d3431ae84a050d1f1d47dd834a8b09fdb28a55f0d",
+        "width": 1440,
+        "height": 3185,
+        "profile": "r1",
+        "touch": false
+      },
+      {
+        "path": "r1-touch.png",
+        "bytes": 225885,
+        "sha256": "c6a9386b7aba45b25e5542eb37ecca0c2310eea14e4e28842268761fc141eeda",
+        "width": 390,
+        "height": 3172,
+        "profile": "r1",
+        "touch": true
+      }
+    ],
+    "verification": "Exact trusted successful run/source/attempt; API digest, exact three-PNG archive allowlist, PNG signature/chunk CRC/dimensions, per-image byte/hash metadata verified. No source or executable artifact acquired."
+  },
+  "uiGroups": 7,
+  "uiChecks": 53,
+  "rendererChecks": 17,
+  "nativeGroups": 42,
+  "workerProjectObservations": 15,
+  "geometry": {
+    "nativeChecks": 6,
+    "browserChecks": 4,
+    "actualRepeated": {
+      "sites": 16,
+      "webgl": true,
+      "repeat": "2,2,2",
+      "originalId": "tutorial:two-site-cell:v1",
+      "displayId": "display:f6363591-8cc5-412d-be36-1feab7f0e0a8",
+      "geometrySHA256": "811ec31dce62e0815b3194185dfefbd2b94888c813d7d979d1a917d2c62b4f28",
+      "markerBounds": [
+        [
+          0,
+          6.1499999999999995
+        ],
+        [
+          0,
+          6.1499999999999995
+        ],
+        [
+          0,
+          6.1499999999999995
+        ]
+      ]
+    }
+  },
+  "visualReview": "The parent directly inspected all three final PNGs: R0 desktop crystal, R1 desktop costs and 390px R1 table. The initial crushed selection labels and clipped coverage caption were corrected. Controls and coverage labels are readable; wide exact data use an explicitly keyboard-focusable horizontal scroll region. No cropped image or downloaded executable was used.",
+  "limitations": [
+    "Hosted Chromium keyboard/pointer and simulated touch evidence, not physical Safari/iOS/Android or reference desktop acceptance.",
+    "The deployed public site remains R0 until release gates activate R1. The R0 editor fix is separately undergoing the existing publication pipeline.",
+    "Exact data and condition checks are scoped to supplied evidence; no material existence, phase-selective synthesis, practical manufacture or novel model validity is established.",
+    "Renderer cleanup observes actual destroy callbacks, context release, observers and DOM; it does not prove heap or GPU memory reclamation."
+  ]
+}
