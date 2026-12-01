@@ -312,6 +312,13 @@ try {
     try {
       await headless.goto(url + 'headless/'); await headless.waitForFunction(() => document.documentElement.dataset.headlessState === 'ready');
       await visual.goto(url + '?profile=r1&mode=monaco'); await visual.waitForFunction(() => Boolean(window.crystalDeveloper));
+      const expectedCSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'";
+      const observedCSP = {};
+      for (const [name, page] of [['headless', headless], ['visual', visual]]) {
+        const policy = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
+        assert.equal(policy, expectedCSP); observedCSP[name] = policy;
+      }
+      report.observedMetaCSP = observedCSP;
       assert.equal(await headless.evaluate(() => document.querySelectorAll('canvas,.monaco-editor').length), 0);
       assert.equal(await headless.evaluate(() => window.crystalDeveloper.getRun({ runId: 'run:never-started' }).then(() => false, error => error.code === 'RUN_NOT_FOUND')), true);
       pass('Minimal entry installs the public facade without an automatic study or renderer');

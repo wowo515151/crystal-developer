@@ -4,7 +4,7 @@ import { existsSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs
 import path from 'node:path';
 import { assertHostedEnvironment } from './acquisition.mjs';
 import { assertNoRootExtensions } from './bootstrap-policy.mjs';
-import { staticInventory } from './hosted-browser.mjs';
+import { staticInventory, browserErrorMetadata } from './hosted-browser.mjs';
 import { assertR1ReleaseEvidence } from './assert-r1-release.mjs';
 assertHostedEnvironment(); assertNoRootExtensions(process.cwd());
 const sha = value => createHash('sha256').update(value).digest('hex');
@@ -76,6 +76,6 @@ try {
   }
   console.log(JSON.stringify({ state: report.state, releaseId: release.releaseId, measuredFirstUse: measurements, files: actual.length }));
 } catch (error) {
-  report.state = 'failed'; report.error = { message: error.message, stack: String(error.stack).slice(0, 16000) };
+  report.state = 'failed'; report.error = browserErrorMetadata(error);
   writeFileSync('release-evidence/report.json', JSON.stringify(report, null, 2) + '\n'); throw error;
 }
