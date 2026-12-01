@@ -23,7 +23,7 @@ const report = { schema: 1, task: 'CD-053-literature-reference-integration', sta
     'The new immutable pack is a proposal. Both checked-in active pointers and every existing published file remain unchanged until separate parent adoption.',
     'Default synthetic input data/hash remain unchanged. Only explicit study setInputs adds unpriced literature scenarios with declared currency/date assumptions.',
     'Source bytes were acquired and pinned in the separate approved hosted workflow. No raw PDF, compiled program, source map, scientific/project/browser-download body or arbitrary exception text is uploaded here.',
-    'Hosted real UI and browser Worker checks are separate from public deployed-origin and physical-device acceptance.'] };
+    'Hosted real UI and browser Worker checks are separate from public deployed-origin and resized-browser acceptance. Physical-device checks are not required under the operator-selected scope; no physical-device behavior is claimed.'] };
 function save() { mkdirSync('literature-reference-evidence', { recursive: true }); const text = JSON.stringify(report, null, 2) + '\n'; assert.ok(Buffer.byteLength(text) <= 2 * 1024 * 1024); writeFileSync('literature-reference-evidence/report.json', text); }
 function pass(name, observation = {}) { report.checks.push({ name, state: 'passed', observation }); save(); }
 let phase = 'guards';
@@ -58,7 +58,12 @@ try {
   const { default: Fraction } = await import('fraction.js'), { default: Decimal } = await import('decimal.js');
   const { buildLiteraturePack } = await import('../literature-pipeline/build-pack.mjs');
   const { checkLiteratureReferenceCases, literatureScenario } = await import('../tests/literature-reference/cases.mjs');
-  const built = await buildLiteraturePack({ validators, Fraction, Decimal }); report.packProposal = built.metadata; report.dataFiles = built.dataFiles; save();
+  report.builderCheckpoints = [];
+  const built = await buildLiteraturePack({ validators, Fraction, Decimal, checkpoint: (name, observation = {}) => {
+    // Only fixed first-party stage names and bounded state/count/code metadata.
+    assert.match(name, /^[a-z0-9-]{1,80}$/); assert.ok(report.builderCheckpoints.length < 48);
+    report.builderCheckpoints.push({ name, observation }); save();
+  } }); report.packProposal = built.metadata; report.dataFiles = built.dataFiles; save();
   pass('new-immutable-pack-actual-loader-old-shards-and-active-pointers-preserved', built.metadata);
   phase = 'native-reference-cases'; await checkLiteratureReferenceCases(built, { validators, Fraction, Decimal }, pass);
   const { prepareLiteratureFixturePublic } = await import('../literature-pipeline/fixture-public.mjs');
@@ -122,4 +127,4 @@ try {
   for (const key of ['pageErrors', 'consoleErrors', 'externalRequests', 'requestFailures', 'cleanupFailures', 'hostedCleanupFailures']) assert.deepEqual(report[key] ?? [], []);
   pass('owned-session-browser-cleanup-no-unexpected-network');
   report.sourceHashes = Object.fromEntries(files.map(file => [file, sha(readFileSync(file))])); report.state = 'succeeded'; report.phase = 'proposal-verified-awaiting-parent-adoption'; save();
-} catch (error) { report.state = 'failed'; report.phase = phase; report.failure = browserErrorMetadata(error); save(); process.exitCode = 1; }
+} catch (error) { report.state = 'failed'; report.phase = phase; report.failure = browserErrorMetadata({ name: error?.name, code: error?.code, operator: error?.operator }); save(); process.exitCode = 1; }

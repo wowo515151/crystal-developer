@@ -98,7 +98,9 @@ export function buildLiteratureDataset(pin: AdoptedLiteraturePin, contracts: Lit
 }
 
 /** Full record equality binds wire facts to the reviewed normalization; no DTO flag issues authority. */
-export function readLiteratureReference(raw: unknown, pin: AdoptedLiteraturePin, contracts: LiteratureContracts, createArithmetic: () => RationalArithmetic): NativeLiteratureReference {
+export function readLiteratureReference(raw: unknown, pin: AdoptedLiteraturePin, contracts: LiteratureContracts, createArithmetic: () => RationalArithmetic,
+  checkpoint: (stage: 'factual-record-binding' | 'nominal-reaction' | 'partial-process-recipe' | 'desired-product' | 'process-assessment' | 'reference-summary') => void = () => {}): NativeLiteratureReference {
+  checkpoint('factual-record-binding');
   inspectJson(raw, { maxBytes: 65536, maxDepth: 48, maxNodes: 20000 });
   const dataset = buildLiteratureDataset(pin, contracts, createArithmetic), candidate = raw as Partial<LiteratureReferenceRecord>;
   const reference = dataset.recipes.find(value => value.id === candidate.id);
@@ -118,6 +120,7 @@ export function readLiteratureReference(raw: unknown, pin: AdoptedLiteraturePin,
       pressure: { lower: { value: 20, unit: 'Pa', basis: 'chamber gas pressure' }, upper: { value: 20, unit: 'Pa', basis: 'chamber gas pressure' } },
       limitations: ['Applied uniaxial pressure is separately reported as 30 MPa and is not the chamber gas pressure.', 'Nominal neutral formula entities and exact coefficients do not prove conversion, phase feasibility, measured charge state or isolated yield.'] },
     evidence: { references: [source.id, reference.id], provenance: provenance(source, 'literature:ma14247674:nominal-reaction', 'unresolved', 'derived') } };
+  checkpoint('nominal-reaction');
   const balanced = validateReaction(reaction, contracts, createArithmetic());
   if (!balanced.record || balanced.status !== 'nominal-exact') fail('Reviewed nominal oxide reaction did not independently balance');
   const states: ProcessProductState[] = species.map((value, index) => ({ id: reference.id + ':state:' + index, speciesId: value.speciesId,
@@ -126,6 +129,7 @@ export function readLiteratureReference(raw: unknown, pin: AdoptedLiteraturePin,
     purity: unknown('Supplier purity basis or final chemical assay is not established.'), propertyConditions: {},
     evidence: index === 2 ? experimental : unknown('Source names nominal powders; phase/assay qualification of an actual charged lot is not established.') }));
   const pc: ProcessContracts = { validateProvenance: contracts.validateProvenance, validateReaction: value => validateReaction(value, contracts, createArithmetic()) };
+  checkpoint('partial-process-recipe');
   const recipe = validateProcessRecipe({ id: reference.id + ':nominal-hotpress-boundary', states, inputs: states.slice(0, 2).map(value => value.id), outputs: [states[2].id],
     steps: [{ id: reference.id + ':hotpress-step', operation: 'chemical-conversion', inputs: states.slice(0, 2).map(value => ({ stateId: value.id, amount: unknown('Actual charged quantity is not reported.') })),
       outputs: [{ stateId: states[2].id, amount: unknown('Final specimen mass does not establish total recovered or accepted output.') }], reactionId: reaction.id, reservoirSpeciesIds: [],
@@ -135,13 +139,16 @@ export function readLiteratureReference(raw: unknown, pin: AdoptedLiteraturePin,
       resources: [{ id: reference.id + ':hotpress-energy', kind: 'energy', amount: unknown('Not reported.'), evidence: unknown('No resource consumption evidence.') }],
       fractions: { conversion: unknown('Not reported.'), recovery: unknown('Not reported.'), acceptance: unknown('Not reported.'), purity: unknown('Phase identification does not establish chemical purity.') },
       compatibility: { status: 'supported', evidence: experimental, limitations: ['Reported reference treatment only. Preceding milling/activation remain separate history facts, not a fabricated complete flow.', 'Applied uniaxial pressure requirement is 30 MPa; capacity/operating qualification is not inferred.'] } }], evidence: experimental }, pc);
+  checkpoint('desired-product');
   const desiredProduct = validateProductSpec({ id: reference.id + ':desired-product', target: { compositionId: reference.compositionId, phaseId: reference.phaseId, phaseMatchPolicy: 'exact' },
     form: known('ceramic-body'), grade: unknown('No requested grade selected.'), dimensions: [], minimumPurity: '0',
     acceptedQuantity: unknown('An explicit subsequent planning request must choose its desired mass.'), propertyConditions: {} });
   const context: ProcessContext = { equipment: unknown('No independently qualified equipment envelope or capacity supplied.'), reactionRecords: new Map([[reaction.id, balanced.record]]) };
+  checkpoint('process-assessment');
   const assessment = assessRecipeProduct(recipe, desiredProduct, states[2].id, context, pc);
   if (assessment.checks.productQuality.status === 'pass' || assessment.checks.capacity.status === 'pass' || assessment.checks.acceptedQuantity.status === 'pass') fail('Incomplete literature reference cannot establish quantified product/capacity acceptance');
   const targetId = reference.id + ':desired-target';
+  checkpoint('reference-summary');
   const summary = json({ id: reference.id, kind: reference.kind, sourceLabel: reference.sourceLabel, specimenId: reference.specimenId, phaseId: reference.phaseId,
     compositionId: reference.compositionId, densityRecordId: reference.densityRecordId, historyIds: reference.historyIds, provenance: reference.provenance,
     reported: reference.reported, nominalReaction: { id: reaction.id, equation: facts.nominalReaction.equation, status: balanced.status, conservation: balanced.conservation },
