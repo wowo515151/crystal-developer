@@ -18,10 +18,11 @@ const expectedRunAttempt = process.env.GITHUB_RUN_ATTEMPT;
 const expectedLibrarySha = process.env.EXPECTED_ORBITAL_LIBRARY_SHA256;
 const targetRoot = path.resolve('dist');
 const evidencePath = path.resolve('dataviewer-evidence/upgrade.json');
+const renderImageDirectory = path.resolve('dataviewer-evidence/render-images');
 const evidence = { schema: 1, state: 'running', url: baseUrl ?? null, startedAt: new Date().toISOString(), checks: [], sourceSearches: [], orbitalLoads: [], limitations: [
   'Live source searches are observations from this hosted run; provider changes or outages are reported as failures for this verification attempt.',
   'Volumetric integrity and rendering checks validate the packaged calculation outputs and viewer behavior; they are not independent quantum-chemistry validation.'
-] };
+], renderImages: [] };
 let server, browser;
 let localBase;
 let mainPage, mobilePage;
@@ -29,6 +30,13 @@ let mainPage, mobilePage;
 function save() {
   mkdirSync(path.dirname(evidencePath), { recursive: true });
   writeFileSync(evidencePath, JSON.stringify(evidence, null, 2) + '\n');
+}
+
+function retainRenderImage(name, bytes) {
+  mkdirSync(renderImageDirectory, { recursive: true });
+  writeFileSync(path.join(renderImageDirectory, name), bytes);
+  evidence.renderImages.push({ name, bytes: bytes.length, sha256: sha256(bytes) });
+  save();
 }
 
 async function fetchBounded(url, maximumBytes = 32 * 1024 * 1024) {
@@ -422,6 +430,7 @@ async function main() {
   assert.equal(waterGeometryState.orbital.fieldType, null, 'phase render baseline must contain water geometry with no active scalar field');
   await page.locator('#orbital-show-atoms').uncheck();
   const waterBlankCanvas = await page.locator('#viewer-host canvas').first().screenshot();
+  retainRenderImage('water-blank.png', waterBlankCanvas);
   await page.locator('#orbital-show-atoms').check();
   await page.locator('#orbital-dataset').selectOption({ value: water.id });
   const waterHomo = water.fields.find(field => field.quantity === 'orbital' && /^HOMO\s*\(/i.test(field.label));
@@ -429,6 +438,14 @@ async function main() {
   const waterDensity = water.fields.find(field => field.quantity === 'electron-density');
   for (const field of [waterHomo, waterLumo]) {
     await page.locator('#orbital-field').selectOption({ value: field.id });
+    const priorOrbitalState = await page.evaluate(() => window.__dataViewer.getState().orbital);
+    if (priorOrbitalState.fieldType !== null) await page.locator('#orbital-clear').click();
+    const clearedOrbitalState = await page.evaluate(() => window.__dataViewer.getState().orbital);
+    assert.equal(clearedOrbitalState.fieldType, null, 'phase-render baseline must start with no active scalar volume');
+    assert.equal(clearedOrbitalState.surfaceCount, 0, 'phase-render baseline must start without volume surfaces');
+    const showAtoms = page.locator('#orbital-show-atoms');
+    if (!(await showAtoms.isChecked())) await showAtoms.check();
+    await page.locator('#orbital-opacity').evaluate(input => { input.value = '0.72'; input.dispatchEvent(new Event('input', { bubbles: true })); });
     const optionText = await page.locator(`#orbital-field option[value="${field.id}"]`).textContent();
     assert.ok(optionText.includes(`${field.energyEV} eV`) && optionText.includes(`${field.occupation} e⁻`), 'orbital control must display its actual eigenvalue and occupation');
     await page.locator('#orbital-mode').selectOption('phase');
@@ -449,6 +466,7 @@ async function main() {
     assert.match(await page.locator('#orbital-provenance').innerText(), /orbital/u);
     assert.equal(await page.locator('#orbital-legend-swatches').isVisible(), true, 'signed orbital phase legend must be visible');
     const fieldCanvas = await page.locator('#viewer-host canvas').first().screenshot();
+    retainRenderImage(field === waterHomo ? 'water-homo.png' : 'water-lumo.png', fieldCanvas);
     const changed = pixelChanges(emptyCanvas, fieldCanvas);
     assert.ok(changed.changedPixels > 100, `${field.label} must change rendered canvas pixels`);
     const phaseColorPixels = volumeHuePixels(fieldCanvas);
@@ -495,6 +513,7 @@ async function main() {
       await page.locator('#orbital-mode').selectOption('cloud');
       await page.waitForFunction(() => /volumetric cloud/u.test(document.querySelector('#orbital-message')?.textContent ?? ''), null, { timeout: 20_000 });
       const cloudCanvas = await page.locator('#viewer-host canvas').first().screenshot();
+      retainRenderImage('water-cloud.png', cloudCanvas);
       const cloudColorPixels = volumeHuePixels(cloudCanvas);
       const blankColorPixels = volumeHuePixels(waterBlankCanvas, cloudColorPixels);
       const cloudColorDelta = {
