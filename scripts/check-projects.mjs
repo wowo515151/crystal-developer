@@ -30,7 +30,7 @@ try {
   const researchPackageProgram = ts.createProgram(researchPackageTypeRoots, { ...common, types: [], lib: ['lib.es2022.d.ts', 'lib.esnext.disposable.d.ts', 'lib.dom.d.ts'] });
   const stagingProgram = ts.createProgram(stagingTypeRoots, { ...common, types: [], lib: ['lib.es2022.d.ts', 'lib.esnext.disposable.d.ts', 'lib.dom.d.ts'] });
   const archiveProgram = ts.createProgram(archiveTypeRoots, { ...common, types: [], lib: ['lib.es2022.d.ts', 'lib.esnext.disposable.d.ts', 'lib.dom.d.ts'] });
-  const r1Program = ts.createProgram(r1DomTypeRoots, { ...common, types: [], lib: ['lib.es2022.d.ts', 'lib.esnext.disposable.d.ts', 'lib.dom.d.ts'] });
+  const r1Program = ts.createProgram(r1DomTypeRoots, { ...common, types: ['vite/client'], lib: ['lib.es2022.d.ts', 'lib.esnext.disposable.d.ts', 'lib.dom.d.ts'] });
   const diagnostics = (name, program) => ts.getPreEmitDiagnostics(program).map(item => {
     const relative = item.file ? path.relative(process.cwd(), item.file.fileName).replaceAll('\\', '/') : undefined;
     const file = relative && !relative.startsWith('/') && relative.split('/').every(part => /^[A-Za-z0-9_@.+-]+$/.test(part) && part !== '.' && part !== '..') ? relative : undefined;
