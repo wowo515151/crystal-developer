@@ -201,7 +201,26 @@ try {
   const mobile = await browser.newPage({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 1 });
   await mobile.goto(new URL('dataviewer/', rootUrl).href, { waitUntil: 'domcontentloaded', timeout: 30_000 });
   await mobile.locator('#viewer-host canvas').waitFor({ state: 'visible', timeout: 20_000 });
-  const overflow = await mobile.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  const mobileGeometry = await mobile.evaluate(() => {
+    const viewport = { innerWidth: window.innerWidth, clientWidth: document.documentElement.clientWidth,
+      scrollWidth: document.documentElement.scrollWidth, bodyClientWidth: document.body.clientWidth,
+      bodyScrollWidth: document.body.scrollWidth };
+    const offenders = [...document.querySelectorAll('body *')].flatMap(element => {
+      const rect = element.getBoundingClientRect(), style = getComputedStyle(element);
+      const visible = rect.width > 0 && rect.height > 0 && style.display !== 'none'
+        && style.visibility !== 'hidden' && Number(style.opacity) > 0;
+      if (!visible || (rect.left >= -1 && rect.right <= window.innerWidth + 1)) return [];
+      return [{ tag: element.tagName.toLowerCase(), id: element.id || null, className: String(element.className?.baseVal ?? element.className ?? '').slice(0, 160),
+        rect: { left: Math.round(rect.left * 100) / 100, right: Math.round(rect.right * 100) / 100,
+          width: Math.round(rect.width * 100) / 100, height: Math.round(rect.height * 100) / 100 },
+        style: { display: style.display, width: style.width, minWidth: style.minWidth,
+          whiteSpace: style.whiteSpace, overflow: style.overflow, overflowX: style.overflowX } }];
+    }).sort((a, b) => b.rect.right - a.rect.right).slice(0, 20);
+    return { viewport, offenders };
+  });
+  evidence.mobileLayout = mobileGeometry;
+  const overflow = mobileGeometry.viewport.scrollWidth > mobileGeometry.viewport.innerWidth;
+  if (overflow) await save();
   assert.equal(overflow, false, '375px layout must not have horizontal page overflow');
   checks.push({ name: 'representations-reset-valid-and-invalid-file-import-mobile-layout', state: 'passed', width: 375 });
 
