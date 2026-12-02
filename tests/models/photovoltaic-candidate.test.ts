@@ -4,7 +4,7 @@ import type { HashText } from '../../packages/models/src/admission.ts';
 import { assert, candidate, clone, fixture, makeStaticFixture, rejects, staticCandidate, type Observe } from './fixtures.ts';
 import type { NativeFeatureServices } from './features.test.ts';
 
-const SPECTRUM = 'a'.repeat(64), CALIBRATION = 'b'.repeat(64);
+const SPECTRUM = 'a'.repeat(64);
 type CompositionPVInput = ReturnType<typeof candidate> & { conditions: Record<string, number>; context: Record<string, string> };
 function req(candidateId: string, inputSHA256: string, thicknessM = 5e-7, spectrumSHA256 = SPECTRUM) {
   return { candidateId, inputSHA256, temperatureK: 300, thicknessM, spectrumSHA256, orientation: 'isotropic-polycrystal' as const };
@@ -25,7 +25,7 @@ async function setup(hash: HashText, services: NativeFeatureServices, target: 'b
       c.weights = [[0, 0, 0]]; c.intercepts = [0.2];
       m.outputs[0].metric = 'predicted_slme'; m.outputs[0].unit = '1'; m.outputs[0].target = 'Synthetic fixed-condition fraction fixture.';
       m.outputs[0].bounds = { min: 0, max: 1 };
-      m.outputs[0].uncertainty = { kind: 'empirical-interval', minus: 0.05, plus: 0.05, calibrationSHA256: CALIBRATION, coverage: 0.9, scope: 'held-out-marginal' };
+      m.outputs[0].uncertainty = { kind: 'empirical-interval', minus: 0.05, plus: 0.05, calibrationSHA256: m.training.split.partitions.calibration.sha256, coverage: 0.9, scope: 'held-out-marginal' };
       r.heldOut.outputs[0].unit = '1'; r.heldOut.outputs[0].coverage = 0.9; r.heldOut.outputs[0].minimumCoverage = 0.8;
     }
   });
@@ -124,7 +124,7 @@ export async function runPhotovoltaicCandidateChecks(hash: HashText, services: N
     assert(performance.inputSubjectKind === 'composition' && performance.geometry === 'not_used'
       && performance.limitations.some(value => value.includes('cannot distinguish polymorphs')));
     assert(performance.context?.spectrumSHA256 === SPECTRUM && performance.methodId !== null && performance.methodVersion !== null && performance.modelVersion !== null);
-    assert(performance.validationReceiptSHA256 !== null && performance.predictionSHA256 !== null && performance.calibrationSHA256 === CALIBRATION);
+    assert(performance.validationReceiptSHA256 !== null && performance.predictionSHA256 !== null && performance.calibrationSHA256 === exact.f.manifest.training.split.partitions.calibration.sha256);
     assert(performance.coefficientsSHA256 !== null && performance.featuresSHA256 !== null && performance.vectorSHA256 === exact.features.vectorSHA256 && performance.contextSHA256 === exact.features.contextSHA256);
     assert(performance.rights?.noticeSHA256 !== undefined && performance.datasetSHA256s.length === 1 && performance.datasetRightsSHA256s.length === 1);
     assert(performance.interval === null && Object.isFrozen(performance) && Object.isFrozen(performance.conditions) && Object.isFrozen(performance.context));
