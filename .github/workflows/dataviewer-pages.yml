@@ -61,6 +61,8 @@ jobs:
       - name: Test the exact packaged site in Chromium
         run: node scripts/check-dataviewer.mjs
       - name: Verify crystal supercells and source electronic-data interactions
+        env:
+          BROWSER_CHANNEL: chrome
         run: node scripts/check-lattice-electronic.mjs
       - name: Bind final site metadata digests
         id: binding

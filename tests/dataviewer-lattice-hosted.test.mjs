@@ -9,6 +9,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const checker = readFileSync(path.join(root, 'scripts/check-lattice-electronic.mjs'), 'utf8');
 const baselineChecker = readFileSync(path.join(root, 'scripts/check-dataviewer.mjs'), 'utf8');
 const app = readFileSync(path.join(root, 'dataviewer/app.mjs'), 'utf8');
+const workflow = readFileSync(path.join(root, '.github/workflows/dataviewer-pages.yml'), 'utf8');
 
 test('hosted guard runs before Playwright import and refuses workstation execution', () => {
   const guard = checker.indexOf('assertHostedEnvironment();');
@@ -32,6 +33,19 @@ test('Pages checks bind fixed repository URL and immutable source commit', () =>
   assert.match(checker, /wowo515151\/crystal-developer/u);
   assert.match(checker, /site-release\.json/u);
   assert.match(checker, /manifest\.sourceCommit, release\.source\.commit/u);
+});
+
+test('packaged lattice verifier uses only the reviewed preinstalled Chrome channel', () => {
+  assert.match(checker, /browserChannel === null \|\| browserChannel === 'chrome'/u);
+  assert.match(checker, /channel: browserChannel/u);
+  assert.match(checker, /browser\.version\(\)/u);
+  assert.match(checker, /assert\.equal\(browserVersion, '158\.0\.8127\.36'/u);
+  const packagedStep = workflow.slice(workflow.indexOf('name: Verify crystal supercells and source electronic-data interactions'),
+    workflow.indexOf('name: Bind final site metadata digests'));
+  assert.match(packagedStep, /BROWSER_CHANNEL:\s*chrome/u);
+  const deployedStep = workflow.slice(workflow.indexOf('name: Verify deployed lattices and acquired electronic-data interactions'),
+    workflow.indexOf('name: Retain actual-origin JSON evidence'));
+  assert.doesNotMatch(deployedStep, /BROWSER_CHANNEL/u, 'deployed checks remain on Playwright Chromium');
 });
 
 test('own-Pages static GET checks retry one bounded transient 5xx without retrying 429 or following redirects', () => {

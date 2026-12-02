@@ -14,6 +14,8 @@ const expectedRepository = process.env.GITHUB_REPOSITORY;
 const expectedRef = process.env.GITHUB_REF;
 const expectedRunId = process.env.GITHUB_RUN_ID;
 const expectedAttempt = process.env.GITHUB_RUN_ATTEMPT;
+const browserChannel = process.env.BROWSER_CHANNEL || null;
+assert.ok(browserChannel === null || browserChannel === 'chrome', 'BROWSER_CHANNEL only permits the pinned preinstalled Chrome channel');
 if (baseUrl) {
   assert.match(expectedCommit || '', /^[a-f0-9]{40}$/iu, 'a Pages check must bind to EXPECTED_SOURCE_COMMIT');
   assert.equal(expectedRepository, 'wowo515151/crystal-developer', 'Pages verification is pinned to the expected repository');
@@ -226,7 +228,11 @@ async function main() {
     materialsCloud: { datasetId: aluminum.id, sourceId: aluminum.source.id, doi: aluminum.source.doi, license: aluminum.license || aluminum.source.license, fields: aluminum.fields.map(field => field.id) } };
   check('source-acquired-manifest-source-identity-and-volume-hashes', { verifiedFields: verifiedFields.length });
 
-  browser = await chromium.launch({ headless: true, args: ['--enable-webgl', '--ignore-gpu-blocklist'] });
+  browser = await chromium.launch({ headless: true, ...(browserChannel ? { channel: browserChannel } : {}), args: ['--enable-webgl', '--ignore-gpu-blocklist'] });
+  const browserVersion = browser.version();
+  if (browserChannel === 'chrome') assert.equal(browserVersion, '158.0.8127.36', 'preinstalled Google Chrome version differs from the reviewed hosted runner image');
+  evidence.browser = { channel: browserChannel || 'playwright-chromium', version: browserVersion };
+  save();
   const pageErrors = [], consoleErrors = [];
   page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
   page.on('pageerror', error => pageErrors.push(String(error.message).slice(0, 300)));
