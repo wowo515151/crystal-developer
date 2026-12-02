@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "kind": "sklearn-onnx-adapter-contract-verification",
+  "observedAtUtc": "2026-12-02T07:29:45.801907+00:00",
+  "history": [
+    {
+      "runId": 46832000603,
+      "sourceCommit": "6c4017bb7788397d60738d9c3243590c411b8c6d",
+      "state": "failed",
+      "typeDiagnosticCount": 0,
+      "groupsPassed": 77,
+      "failure": {
+        "check": "sklearn ONNX sidecar binds source provenance, standardized feature order, output units, rights and exact WASM operator path",
+        "category": "check",
+        "name": "UnclassifiedError",
+        "code": "MODEL_NOT_ADMITTED",
+        "field": "onnx.sourceAdmission"
+      },
+      "counts": {
+        "legacyGroups": 77,
+        "onnxAdapterGroups": null,
+        "v2PureGroups": null,
+        "v2NativeFeatureGroups": null,
+        "caseCount": null
+      },
+      "artifactId": 15580456559,
+      "archiveSHA256": "2ac39a4b9b1854d68f68ddef23ada5e95e1bd4ca9c9653894e78396a232e1ccd",
+      "reportSHA256": "769b0188cd503d62c51af780f3be8d5aab0731b699a0d7b08ac85906d5b69fae",
+      "declaredHashVerification": {
+        "reports": {},
+        "batch": {
+          "sourceCommit": "6c4017bb7788397d60738d9c3243590c411b8c6d",
+          "uniqueGitPathLookups": 25,
+          "cachedGitPathLookups": 0
+        },
+        "verified": false,
+        "failures": {
+          "report.json": {
+            "state": "unverified",
+            "reason": "generated binding lacks declared manifest pin"
+          }
+        }
+      }
+    },
+    {
+      "runId": 46832708507,
+      "sourceCommit": "647afd9004e4d6011687bc88167d03c121dd3cf2",
+      "state": "succeeded",
+      "typeDiagnosticCount": 0,
+      "groupsPassed": 113,
+      "failure": null,
+      "counts": {
+        "legacyGroups": 77,
+        "onnxAdapterGroups": 3,
+        "v2PureGroups": 30,
+        "v2NativeFeatureGroups": 3,
+        "caseCount": 113
+      },
+      "artifactId": 15581215497,
+      "archiveSHA256": "0fb991fffe768241c05ee4711963819a640a96d65ed3e192d09b10fa3f947376",
+      "reportSHA256": "d6c1a4e33f51fd6fcd882719f6b799f3ba05e0979e7d995fbf17a0eb3eb38e95",
+      "declaredHashVerification": {
+        "reports": {
+          "report.json": {
+            "sourceCommit": "647afd9004e4d6011687bc88167d03c121dd3cf2",
+            "maps": {
+              "sourceHashes": "verified-declared-hashes",
+              "dependencyHashes": "verified-declared-hashes"
+            },
+            "declaredEntries": 32,
+            "uniquePaths": 32,
+            "trackedPaths": 31,
+            "generatedBindings": [
+              {
+                "path": "packages/contracts/generated/validators.mjs",
+                "sha256": "539d0865ff47430a1a84ba4ffecdde8b318a5dfccf3f8094d8ebc3dc70068d03",
+                "manifest": "packages/contracts/generated/manifest.json",
+                "manifestSHA256": "90c197db28cde05160c314c4df3500001d2b439644fd353dfb0adf3e022cf917",
+                "sourceCommit": "647afd9004e4d6011687bc88167d03c121dd3cf2"
+              }
+            ],
+            "scope": "Declared canonical pins only; dependency closure is not established."
+          }
+        },
+        "batch": {
+          "sourceCommit": "647afd9004e4d6011687bc88167d03c121dd3cf2",
+          "uniqueGitPathLookups": 32,
+          "cachedGitPathLookups": 1
+        }
+      }
+    }
+  ],
+  "correction": "The source rights permission check now names permission fields and excludes noticeSHA256. The checker records its generated-manifest pin. Original failure is preserved; no threshold, split, estimator, or scientific criteria changed.",
+  "evidenceScope": "Hosted TypeScript compilation and existing native software regressions plus three injected ONNX adapter contract groups. Mock runtime and three inert bytes only; no sklearn export or actual ONNX/ORT/WASM runtime executes.",
+  "scientificAdmission": false,
+  "realModelsAdmitted": 0,
+  "realExporterOrWasmParity": false,
+  "publicDeploymentChanged": false,
+  "limitations": [
+    "Existing admitted native model identity is a binding, not admission of a new ONNX graph. Diagnostic outputs carry unknown uncertainty.",
+    "Exact training/export/runtime dependency closure, actual graph/operator inspection, cross-browser preprocessing/inference parity and measured resources remain pending.",
+    "First failed report has an incomplete declared generated-hash binding; successful corrected report verifies declared canonical source and generated bindings."
+  ]
+}
