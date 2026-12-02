@@ -40,18 +40,19 @@ class CubeOrderTests(unittest.TestCase):
             {"atomic_number": 13, "position_angstrom": [0.0, 0.0, 0.0]},
             {"atomic_number": 8, "position_angstrom": [1.0, 0.0, 0.0]},
         ]
-        evidence = acquire.map_cube_species_from_xyz(parsed, xyz)
-        self.assertEqual(parsed["atoms_bohr"][0]["atomic_number"], 13)
+        evidence = acquire.compare_cube_geometry_reference(parsed, xyz, "reference.cube")
+        self.assertEqual(parsed["atoms_bohr"][0]["atomic_number"], 0)
+        self.assertTrue(evidence["coordinateOrderVerified"])
         self.assertEqual(evidence["mappedAtoms"], [{
             "atomIndex": 1, "sourceAtomicNumber": 0, "mappedAtomicNumber": 13,
         }])
         wrong_order = [xyz[1], xyz[0]]
         with self.assertRaises(acquire.AcquisitionError):
-            acquire.map_cube_species_from_xyz({"atoms_bohr": [dict(a) for a in [
+            acquire.compare_cube_geometry_reference({"atoms_bohr": [dict(a) for a in [
                 {"atomic_number": 0, "charge": 0.0, "position_bohr": [0.0, 0.0, 0.0]},
                 {"atomic_number": 8, "charge": 8.0,
                  "position_bohr": [1.0 / acquire.BOHR_ANGSTROM, 0.0, 0.0]},
-            ]]}, wrong_order)
+            ]]}, wrong_order, "reference.cube")
 
 
 if __name__ == "__main__":

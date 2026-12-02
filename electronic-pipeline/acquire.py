@@ -19,6 +19,7 @@ import re
 import sys
 import time
 import zlib
+from collections import Counter
 from pathlib import Path
 from typing import Any
 from urllib.parse import urljoin, urlsplit
@@ -37,10 +38,19 @@ MATERIALS_RECORD_ID = "8sbz4-6ng07"
 MATERIALS_DOI = "10.24435/materialscloud:1p-1m"
 MATERIALS_RECORD_PAGE = "https://archive.materialscloud.org/records/8sbz4-6ng07"
 MATERIALS_README_PREVIEW_URL = "https://archive.materialscloud.org/records/8sbz4-6ng07/preview/README.md?include_deleted=0"
-SAPPHIRE_XYZ_MEMBER = "PublicationData - Kopie/simulation_data/DFT_binding_energy/sapphire_relaxed.xyz"
-SAPPHIRE_XYZ_PIN = {
-    "method": 8, "flags": 0, "compressed_bytes": 823, "uncompressed_bytes": 6685,
-    "crc32": 1498789425, "local_offset": 3138502,
+REFERENCE_CUBE_SPECS = {
+    "materials-cloud-al-neutral": {
+        "member": "PublicationData - Kopie/simulation_data/DFT_charge_density/Al_tot0_no_core/reference_charge_density.cube",
+        "method": 8, "flags": 0, "compressed_bytes": 4_533_624,
+        "uncompressed_bytes": 44_443_586, "crc32": 1_458_543_325,
+        "local_offset": 53_526_403,
+    },
+    "materials-cloud-alumina-neutral": {
+        "member": "PublicationData - Kopie/simulation_data/DFT_charge_density/Al2O3_tot0_no_core/reference_charge_density.cube",
+        "method": 8, "flags": 0, "compressed_bytes": 7_511_031,
+        "uncompressed_bytes": 33_181_310, "crc32": 3_956_342_538,
+        "local_offset": 10_616_337,
+    },
 }
 GEOMETRY_COORDINATE_TOLERANCE_ANGSTROM = 0.000005
 MATERIALS_LICENSE_ID = "cc-by-4.0"
@@ -568,15 +578,19 @@ def parse_cube_header(raw: bytes) -> dict[str, Any]:
     first_tokens = data_lines[data_line_start].split() if data_line_start < len(data_lines) else []
     nval_candidate = len(first_tokens) == 1 and first_tokens[0] == "1"
 
-    def scan_values(start_line: int) -> tuple[list[str], list[float], int]:
+    def scan_values(start_line: int) -> tuple[list[str], list[float], int, float, float]:
         sampled_text: list[str] = []
         sampled_values: list[float] = []
         count = 0
+        minimum = math.inf
+        maximum = -math.inf
         for line in data_lines[start_line:]:
             for token in line.split():
                 value = finite_float(token, "density value")
                 if count >= voxel_count:
                     raise AcquisitionError("CUBE contains more values than its declared grid")
+                minimum = min(minimum, value)
+                maximum = max(maximum, value)
                 ix, iy, iz = cube_voxel_coordinates(count, dimensions)
                 if ix % sample_stride == 0 and iy % sample_stride == 0 and iz % sample_stride == 0:
                     if len(sampled_text) >= MAX_RENDER_VOXELS:
@@ -584,17 +598,17 @@ def parse_cube_header(raw: bytes) -> dict[str, Any]:
                     sampled_text.append(token.replace("D", "E").replace("d", "e"))
                     sampled_values.append(value)
                 count += 1
-        return sampled_text, sampled_values, count
+        return sampled_text, sampled_values, count, minimum, maximum
 
     if nval_candidate:
         try:
-            sampled_text, sampled_values, count = scan_values(data_line_start + 1)
+            sampled_text, sampled_values, count, source_minimum, source_maximum = scan_values(data_line_start + 1)
         except AcquisitionError:
-            sampled_text, sampled_values, count = scan_values(data_line_start)
+            sampled_text, sampled_values, count, source_minimum, source_maximum = scan_values(data_line_start)
         if count != voxel_count:
-            sampled_text, sampled_values, count = scan_values(data_line_start)
+            sampled_text, sampled_values, count, source_minimum, source_maximum = scan_values(data_line_start)
     else:
-        sampled_text, sampled_values, count = scan_values(data_line_start)
+        sampled_text, sampled_values, count, source_minimum, source_maximum = scan_values(data_line_start)
     if count != voxel_count or len(sampled_text) != sample_count:
         raise AcquisitionError("CUBE value count does not match the declared native grid")
     if not sampled_values or max(sampled_values) <= 0:
@@ -610,6 +624,8 @@ def parse_cube_header(raw: bytes) -> dict[str, Any]:
         "sample_dimensions": sample_dimensions,
         "sampled_tokens": sampled_text,
         "sampled_values": sampled_values,
+        "source_minimum": source_minimum,
+        "source_maximum": source_maximum,
         "origin_bohr": origin_bohr,
         "axes_bohr": axes_bohr,
         "atoms_bohr": atoms_bohr,
@@ -625,67 +641,89 @@ def reduced_formula_counts(counts: dict[int, int]) -> dict[int, int]:
     return {atomic_number: amount // divisor for atomic_number, amount in counts.items() if amount}
 
 
-def parse_xyz_geometry(raw: bytes) -> list[dict[str, Any]]:
+def parse_cube_geometry_header(raw: bytes) -> dict[str, Any]:
     if len(raw) > MAX_MEMBER_RAW_BYTES:
-        raise AcquisitionError("reference geometry exceeds the raw-data bound")
+        raise AcquisitionError("reference CUBE exceeds the raw-data bound")
     try:
         lines = raw.decode("ascii", errors="strict").splitlines()
     except UnicodeDecodeError as exc:
-        raise AcquisitionError("reference XYZ geometry is not ASCII text") from exc
-    if len(lines) < 2:
-        raise AcquisitionError("reference XYZ geometry is truncated")
-    atom_count = parse_int(lines[0].strip(), "reference XYZ atom count", 1, 25_000)
-    rows = lines[2:]
-    if len(rows) != atom_count:
-        raise AcquisitionError("reference XYZ atom count does not match its coordinate rows")
-    symbols = {symbol: index for index, symbol in enumerate(ELEMENT_SYMBOLS) if index > 0}
+        raise AcquisitionError("reference CUBE is not ASCII text") from exc
+    if len(lines) < 6:
+        raise AcquisitionError("reference CUBE header is truncated")
+    atom_header = lines[2].split()
+    if len(atom_header) != 4:
+        raise AcquisitionError("reference CUBE atom header is malformed")
+    atom_count = parse_int(atom_header[0], "reference CUBE atom count", 1, 25_000)
+    signed_dimensions = []
+    for axis in range(3):
+        row = lines[3 + axis].split()
+        if len(row) != 4:
+            raise AcquisitionError("reference CUBE axis header is malformed")
+        signed_dimensions.append(parse_int(row[0], f"reference CUBE dimension {axis + 1}", -2_000_000, 2_000_000))
+        if signed_dimensions[-1] == 0:
+            raise AcquisitionError("reference CUBE grid dimension is zero")
+    sign_modes = {value < 0 for value in signed_dimensions}
+    if len(sign_modes) != 1:
+        raise AcquisitionError("reference CUBE axes mix length-unit conventions")
+    length_factor_to_angstrom = 1.0 if signed_dimensions[0] < 0 else BOHR_ANGSTROM
     atoms = []
-    for index, line in enumerate(rows):
+    for index, line in enumerate(lines[6:6 + atom_count], 1):
         tokens = line.split()
-        if len(tokens) < 4 or tokens[0] not in symbols:
-            raise AcquisitionError(f"reference XYZ atom {index + 1} has an unknown element or truncated coordinates")
-        coords = [finite_float(token, f"reference XYZ atom {index + 1} coordinate") for token in tokens[1:4]]
-        atoms.append({"atomic_number": symbols[tokens[0]], "position_angstrom": coords})
-    return atoms
+        if len(tokens) < 5:
+            raise AcquisitionError(f"reference CUBE atom {index} row is truncated")
+        atomic_number = parse_int(tokens[0], f"reference CUBE atom {index} atomic number", 0, 118)
+        finite_float(tokens[1], f"reference CUBE atom {index} charge")
+        coords = [finite_float(token, f"reference CUBE atom {index} coordinate") * length_factor_to_angstrom
+                  for token in tokens[2:5]]
+        atoms.append({"atomic_number": atomic_number, "position_angstrom": coords})
+    if len(atoms) != atom_count:
+        raise AcquisitionError("reference CUBE atom rows are truncated")
+    return {"atoms": atoms, "atom_count": atom_count,
+            "first_two_lines": [re.sub(r"[^\x20-\x7e]", "?", line)[:512] for line in lines[:2]]}
 
 
-def map_cube_species_from_xyz(parsed: dict[str, Any], xyz_atoms: list[dict[str, Any]]) -> dict[str, Any]:
+def compare_cube_geometry_reference(parsed: dict[str, Any], reference_atoms: list[dict[str, Any]],
+                                   reference_member: str) -> dict[str, Any]:
     cube_atoms = parsed["atoms_bohr"]
-    if len(cube_atoms) != len(xyz_atoms):
-        raise AcquisitionError("reference XYZ atom count differs from the CUBE atom frame")
-    mapped = []
+    if len(cube_atoms) != len(reference_atoms):
+        raise AcquisitionError("reference CUBE atom count differs from the target CUBE atom frame")
     max_deviation = 0.0
     unknowns = []
-    for index, (cube_atom, xyz_atom) in enumerate(zip(cube_atoms, xyz_atoms), 1):
+    for index, (cube_atom, reference_atom) in enumerate(zip(cube_atoms, reference_atoms), 1):
         cube_angstrom = [value * BOHR_ANGSTROM for value in cube_atom["position_bohr"]]
-        deviation = max(abs(left - right) for left, right in zip(cube_angstrom, xyz_atom["position_angstrom"]))
+        deviation = max(abs(left - right) for left, right in zip(cube_angstrom, reference_atom["position_angstrom"]))
         max_deviation = max(max_deviation, deviation)
         if deviation > GEOMETRY_COORDINATE_TOLERANCE_ANGSTROM:
-            raise AcquisitionError(f"reference XYZ coordinates do not match CUBE atom order at atom {index}")
-        reference_z = xyz_atom["atomic_number"]
+            raise AcquisitionError(f"reference CUBE coordinates do not match target atom order at atom {index}")
+        reference_z = reference_atom["atomic_number"]
         source_z = cube_atom["atomic_number"]
         if source_z not in (0, reference_z):
-            raise AcquisitionError(f"reference XYZ element disagrees with CUBE atom {index}")
+            raise AcquisitionError(f"reference CUBE element disagrees with target atom {index}")
         if source_z == 0:
+            if reference_z == 0:
+                raise AcquisitionError(f"reference CUBE also has an unknown element at target atom {index}")
             unknowns.append({"atomIndex": index, "sourceAtomicNumber": 0,
                              "mappedAtomicNumber": reference_z})
-        mapped.append({**cube_atom, "atomic_number": reference_z})
-    if not unknowns:
-        raise AcquisitionError("reference XYZ was requested but no CUBE species needed mapping")
-    parsed["atoms_bohr"] = mapped
-    return {"member": SAPPHIRE_XYZ_MEMBER, "maxCoordinateDeviationAngstrom": max_deviation,
+    return {"member": reference_member, "maxCoordinateDeviationAngstrom": max_deviation,
             "coordinateToleranceAngstrom": GEOMETRY_COORDINATE_TOLERANCE_ANGSTROM,
             "coordinateOrderVerified": True, "mappedAtoms": unknowns}
 
 
 def make_cube_and_geometry(raw: bytes, spec: dict[str, Any],
-                           xyz_atoms: list[dict[str, Any]] | None = None) -> dict[str, Any]:
-    parsed = parse_cube_header(raw)
+                           reference_atoms: list[dict[str, Any]] | None = None,
+                           reference_member: str | None = None,
+                           parsed: dict[str, Any] | None = None) -> dict[str, Any]:
+    parsed = parsed or parse_cube_header(raw)
     species_mapping = None
     if any(atom["atomic_number"] == 0 for atom in parsed["atoms_bohr"]):
-        if xyz_atoms is None:
+        if reference_atoms is None or reference_member is None:
             raise AcquisitionError("CUBE contains an unmapped atomic number 0")
-        species_mapping = map_cube_species_from_xyz(parsed, xyz_atoms)
+        species_mapping = compare_cube_geometry_reference(parsed, reference_atoms, reference_member)
+        by_index = {item["atomIndex"] - 1: item["mappedAtomicNumber"]
+                    for item in species_mapping["mappedAtoms"]}
+        for index, atom in enumerate(parsed["atoms_bohr"]):
+            if index in by_index:
+                atom["atomic_number"] = by_index[index]
     element_counts: dict[int, int] = {}
     for atom in parsed["atoms_bohr"]:
         element_counts[atom["atomic_number"]] = element_counts.get(atom["atomic_number"], 0) + 1
@@ -882,22 +920,48 @@ def read_named_cubes(probe: Any, budget: TransferBudget,
                                         total, "zip-central-directory")
     members = parse_central_directory(central_data, eocd, total)
     selected = resolve_documented_members(members)
-    xyz_entry = next((entry for entry in members if entry["name"] == SAPPHIRE_XYZ_MEMBER), None)
-    if xyz_entry is None or any(xyz_entry.get(key) != value for key, value in SAPPHIRE_XYZ_PIN.items()):
-        raise AcquisitionError("pinned sapphire XYZ geometry member metadata changed or is unavailable")
-    xyz_source, xyz_compressed = get_local_member_data(probe, budget, xyz_entry, total)
-    xyz_raw = decompress_member(xyz_entry["method"], xyz_compressed, xyz_entry["uncompressed_bytes"])
-    xyz_crc = zlib.crc32(xyz_raw) & 0xFFFFFFFF
-    if xyz_crc != xyz_entry["crc32"]:
-        raise AcquisitionError("sapphire XYZ member CRC32 does not match the ZIP central directory")
-    xyz_atoms = parse_xyz_geometry(xyz_raw)
-    xyz_source.update({"member_crc32_actual": f"{xyz_crc:08x}",
-                       "member_raw_sha256": sha256(xyz_raw),
-                       "member_compressed_sha256": sha256(xyz_compressed),
-                       "atom_count": len(xyz_atoms),
-                       "geometry_sha256": sha256(xyz_raw)})
+    references = {}
+    reference_summaries = []
+    for dataset_id, pin in REFERENCE_CUBE_SPECS.items():
+        member_name = pin["member"]
+        reference_entry = next((entry for entry in members if entry["name"] == member_name), None)
+        pin_metadata = {key: value for key, value in pin.items() if key != "member"}
+        if reference_entry is None or any(reference_entry.get(key) != value
+                                          for key, value in pin_metadata.items()):
+            raise AcquisitionError(f"pinned same-folder reference CUBE metadata changed: {member_name}")
+        reference_source, reference_compressed = get_local_member_data(probe, budget, reference_entry, total)
+        reference_raw = decompress_member(reference_entry["method"], reference_compressed,
+                                          reference_entry["uncompressed_bytes"])
+        reference_crc = zlib.crc32(reference_raw) & 0xFFFFFFFF
+        if reference_crc != reference_entry["crc32"]:
+            raise AcquisitionError(f"same-folder reference CUBE CRC32 mismatch: {member_name}")
+        reference_parsed = parse_cube_header(reference_raw)
+        reference_atoms = [{"atomic_number": atom["atomic_number"],
+                            "position_angstrom": [value * BOHR_ANGSTROM for value in atom["position_bohr"]]}
+                           for atom in reference_parsed["atoms_bohr"]]
+        reference_source.update({"member_crc32_actual": f"{reference_crc:08x}",
+                                 "member_raw_sha256": sha256(reference_raw),
+                                 "member_compressed_sha256": sha256(reference_compressed),
+                                 "atom_count": len(reference_atoms),
+                                 "elementHistogram": {ELEMENT_SYMBOLS[z] or "unknown-0": amount for z, amount in sorted(
+                                     Counter(atom["atomic_number"] for atom in reference_atoms).items())},
+                                 "grid": {"size": reference_parsed["dimensions"],
+                                          "sourceSpatialUnits": reference_parsed["source_units"]},
+                                 "fieldMinimum": reference_parsed["source_minimum"],
+                                 "fieldMaximum": reference_parsed["source_maximum"],
+                                 "firstTwoLines": reference_parsed["comments"]})
+        references[dataset_id] = {"member": member_name, "atoms": reference_atoms,
+                                  "parsed": reference_parsed, "source": reference_source,
+                                  "compressed": reference_compressed, "raw": reference_raw}
+        reference_summaries.append(reference_source)
+    diagnostic = {
+        "referenceGeometries": reference_summaries,
+        "referenceSemantics": "Each neutral-folder file is named reference_charge_density.cube. The available README does not define these files' scientific role; they are used only as candidate atom-frame/species cross-checks and are not exposed as fields.",
+        "neutralCubes": [],
+    }
     source_records = []
     acquired: dict[str, dict[str, Any]] = {}
+    pending = []
     for documented_path, entry in selected.items():
         spec = DOCUMENTED_NEUTRAL_MEMBERS[documented_path]
         if entry["compressed_bytes"] > MAX_MEMBER_COMPRESSED_BYTES:
@@ -909,27 +973,75 @@ def read_named_cubes(probe: Any, budget: TransferBudget,
         actual_crc = zlib.crc32(raw) & 0xFFFFFFFF
         if actual_crc != entry["crc32"]:
             raise AcquisitionError(f"{entry['name']} CRC32 does not match the ZIP central directory")
+        parsed = parse_cube_header(raw)
+        histogram = {}
+        for atom in parsed["atoms_bohr"]:
+            symbol = ELEMENT_SYMBOLS[atom["atomic_number"]] or "unknown-0"
+            histogram[symbol] = histogram.get(symbol, 0) + 1
+        summary = {
+            "member": entry["name"], "rawSHA256": sha256(raw),
+            "crc32": f"{actual_crc:08x}", "atomCount": len(parsed["atoms_bohr"]),
+            "elementHistogram": histogram,
+            "grid": {"size": parsed["dimensions"], "sourceSpatialUnits": parsed["source_units"]},
+            "fieldMinimum": parsed["source_minimum"],
+            "fieldMaximum": parsed["source_maximum"],
+            "firstTwoLines": parsed["comments"],
+        }
+        reference = references[spec["dataset_id"]]
+        comparison = {"referenceMember": reference["member"],
+                      "targetAtomCount": len(parsed["atoms_bohr"]),
+                      "referenceAtomCount": len(reference["atoms"]),
+                      "sameAtomCount": len(parsed["atoms_bohr"]) == len(reference["atoms"])}
+        if len(parsed["atoms_bohr"]) == len(reference["atoms"]):
+            try:
+                comparison.update(compare_cube_geometry_reference(parsed, reference["atoms"], reference["member"]))
+            except AcquisitionError as exc:
+                comparison.update({"coordinateOrderVerified": False, "reason": str(exc)[:240]})
+        diagnostic["neutralCubes"].append({**summary, "referenceComparison": comparison})
+        pending.append({"spec": spec, "entry": entry, "source_metadata": source_metadata,
+                        "compressed": compressed, "raw": raw, "actual_crc": actual_crc,
+                        "parsed": parsed, "reference": reference, "comparison": comparison})
+
+    for target in pending:
+        spec = target["spec"]
+        entry = target["entry"]
+        source_metadata = target["source_metadata"]
+        compressed = target["compressed"]
+        raw = target["raw"]
+        actual_crc = target["actual_crc"]
+        parsed = target["parsed"]
+        reference = target["reference"]
         try:
-            result = make_cube_and_geometry(raw, spec, xyz_atoms)
+            result = make_cube_and_geometry(raw, spec, reference["atoms"], reference["member"], parsed)
         except AcquisitionError as exc:
             # Header-only evidence permits review of an unsupported source
             # convention without retaining scalar arrays on the workstation.
             lines = raw[:8192].decode('ascii', errors='replace').splitlines()
             header_count = 6
+            cube_atom_count = None
             if len(lines) > 2:
                 try:
-                    header_count += min(10, max(0, int(lines[2].split()[0])))
+                    cube_atom_count = int(lines[2].split()[0])
+                    header_count += min(10, max(0, cube_atom_count))
                 except (ValueError, IndexError):
                     pass
             exc.source_header = {
                 'member': entry['name'], 'rawSHA256': sha256(raw),
+                'cubeAtomCount': cube_atom_count,
+                'referenceGeometry': {
+                    'member': reference["member"],
+                    'atomCount': len(reference["atoms"]),
+                    'rawSHA256': reference["source"]['member_raw_sha256'],
+                    'crc32': reference["source"]['member_crc32_actual'],
+                },
+                'sourceGeometryDiagnostic': diagnostic,
                 'lines': [re.sub(r'[^\x20-\x7e]', '?', line)[:512] for line in lines[:header_count]],
             }
             raise
         if result["species_mapping"]:
             result["species_mapping"].update({
-                "sourceCRC32": xyz_source["member_crc32_actual"],
-                "sourceSHA256": xyz_source["member_raw_sha256"],
+                "sourceCRC32": reference["source"]["member_crc32_actual"],
+                "sourceSHA256": reference["source"]["member_raw_sha256"],
                 "sourceRecord": MATERIALS_RECORD_ID,
                 "sourceLicense": MATERIALS_LICENSE_LABEL,
             })
@@ -944,6 +1056,7 @@ def read_named_cubes(probe: Any, budget: TransferBudget,
             "cube_header_has_units": result["cube_header_evidence"]["units_declared"],
             "cube_header_first_two_lines": result["cube_header_evidence"]["first_two_lines"],
             "species_mapping": result["species_mapping"],
+            "reference_geometry_comparison": target["comparison"],
         })
         acquired[spec["dataset_id"]] = {
             "spec": spec,
@@ -964,9 +1077,10 @@ def read_named_cubes(probe: Any, budget: TransferBudget,
             "central_directory_response": {k: v for k, v in cd_meta.items() if k != "body"},
         },
         "members": source_records,
-        "geometry_reference": xyz_source,
+        "geometry_references": reference_summaries,
         "downloaded_member_bytes": sum(item["compressed_bytes"] for item in source_records)
-                                    + xyz_source["compressed_bytes"],
+                                    + sum(item["compressed_bytes"] for item in reference_summaries),
+        "sourceGeometryDiagnostic": diagnostic,
     }
     return acquired, archive_report
 
@@ -1087,10 +1201,10 @@ def new_dataset(item: dict[str, Any], record_info: dict[str, Any]) -> dict[str, 
     mapping = source_metadata.get("species_mapping")
     if mapping:
         mapped_indices = ", ".join(str(atom["atomIndex"]) for atom in mapping["mappedAtoms"])
-        changes += (f" CUBE atom index/indices {mapped_indices} had source atomic number 0; normalized atom labels were mapped from the separately documented sapphire_relaxed.xyz only after atom counts matched and every atom coordinate matched in the same order within {mapping['coordinateToleranceAngstrom']} Å. Coordinates were not reordered or inferred from formula; the source archive is unchanged and the raw source-member SHA-256 is recorded in the report. The displayed CUBE is stride-sampled and its Z=0 atom label is normalized from the exact-matching deposited XYZ.")
+        changes += (f" CUBE atom index/indices {mapped_indices} had source atomic number 0; normalized atom labels were mapped from {mapping['member']} only after atom counts matched and every atom coordinate matched in the same order within {mapping['coordinateToleranceAngstrom']} Å. The available README does not define that reference file's scientific role, so it was used only as an atom-frame/species cross-check. Coordinates were not reordered or inferred from formula; the source archive is unchanged and raw member SHA-256 is recorded in the report. The displayed CUBE is stride-sampled and its Z=0 atom label is normalized from the exact-matching paired CUBE geometry.")
     description = ("The record README identifies these as Quantum ESPRESSO charge-density CUBEs. The field is labeled electron density; the CUBE header and README do not establish whether the deposited grid is valence-only or all-electron.")
     if mapping:
-        description += (f" CUBE atom index/indices {', '.join(str(atom['atomIndex']) for atom in mapping['mappedAtoms'])} had source atomic number 0; normalized labels use the element symbols from sapphire_relaxed.xyz after atom-count equality and same-order coordinate verification within {mapping['coordinateToleranceAngstrom']} angstrom. The source archive remains unchanged; the raw source-member SHA-256 is recorded in the report, while the displayed CUBE is stride-sampled with that label normalized.")
+        description += (f" CUBE atom index/indices {', '.join(str(atom['atomIndex']) for atom in mapping['mappedAtoms'])} had source atomic number 0; normalized labels use element symbols from {mapping['member']} after atom-count equality and same-order coordinate verification within {mapping['coordinateToleranceAngstrom']} angstrom. The available README does not define the reference file's role; it is used only as an atom-frame/species cross-check. The source archive remains unchanged; raw source-member SHA-256 is recorded in the report, while the displayed CUBE is stride-sampled and that label is normalized.")
     return {
         "id": spec["dataset_id"],
         "providerId": "materials-cloud-electron-density",
@@ -1115,6 +1229,7 @@ def new_dataset(item: dict[str, Any], record_info: dict[str, Any]) -> dict[str, 
             "cubeHeaderQESignatureDetected": item["cube_header_evidence"]["qe_signature_detected"],
             "cubeHeaderUnitsDeclared": item["cube_header_evidence"]["units_declared"],
             "cubeSpeciesMapping": mapping,
+            "referenceGeometryComparison": source_metadata.get("reference_geometry_comparison"),
             "quantityReference": QE_PP_DOCS,
             "originalGridSize": meta["grid"]["sourceSize"],
             "sampleGridSize": meta["grid"]["size"],
@@ -1244,7 +1359,7 @@ def main() -> int:
             f"DOI: https://doi.org/{MATERIALS_DOI}",
             "Creators: " + "; ".join(record_info["creators"]),
             f"License: {MATERIALS_LICENSE_LABEL} ({record_info['rights_url']})",
-            "Changes: only the two documented neutral charge-density CUBE members were selected by HTTP byte ranges; their numeric values were stride-sampled without interpolation. Where a CUBE used atomic number 0, the displayed label was mapped only after atom-count equality and a same-order coordinate match within the reported tolerance against the separately documented sapphire_relaxed.xyz member. The source archive remains unchanged and raw member SHA-256 values are recorded in the acquisition report; displayed CUBEs are stride-sampled and any verified Z=0 label is normalized.",
+            "Changes: only the two documented neutral charge-density CUBE members were selected by HTTP byte ranges; their numeric values were stride-sampled without interpolation. Where a CUBE used atomic number 0, the displayed label was mapped only after atom-count equality and same-order coordinate matching against the same-folder reference_charge_density.cube within the reported tolerance. The available README does not define the reference file's role; it is used only as an atom-frame/species cross-check. The source archive remains unchanged and raw member SHA-256 values are recorded in the acquisition report; displayed CUBEs are stride-sampled and verified Z=0 labels are normalized.",
             "Quantity convention: the record README identifies Quantum ESPRESSO charge-density CUBEs, but neither it nor the CUBE header establishes valence-only versus all-electron content. The DataViewer labels these as electron density without choosing between those conventions.",
             "Units: electron/bohr^3 is an explicit assumption based on the Quantum ESPRESSO pp atomic-unit density convention; the deposited CUBE and README do not state value units.",
             f"Quantum ESPRESSO quantity documentation: {QE_PP_DOCS}",
@@ -1310,6 +1425,8 @@ def main() -> int:
         report["error"] = str(exc)[:500]
         if hasattr(exc, 'source_header'):
             report['unsupportedSourceHeader'] = exc.source_header
+            if isinstance(exc.source_header, dict) and isinstance(exc.source_header.get('sourceGeometryDiagnostic'), dict):
+                report['sourceGeometryDiagnostic'] = exc.source_header['sourceGeometryDiagnostic']
         report["transfer"] = {"downloadedBytes": budget.bytes, "requestCount": budget.requests,
                                "maximumBytes": MAX_ARCHIVE_BYTES}
         write_atomic(report_path, (json.dumps(report, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
