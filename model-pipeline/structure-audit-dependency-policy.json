@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "id": "jarvis-v11-structure-audit-pymatgen-core-proposal-v1",
+  "state": "dependency-closure-deferred-not-approved-or-installed",
+  "purpose": "Record a candidate structural grouping API and the strict evidence still required before any package installation or library execution.",
+  "library": {
+    "name": "pymatgen-core",
+    "version": "2026.10.31",
+    "licenseExpression": "MIT",
+    "requiresPython": ">=3.11",
+    "pypiMetadataURL": "https://pypi.org/pypi/pymatgen-core/2026.10.31/json",
+    "rootWheel": {
+      "filename": "pymatgen_core-2026.10.31-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+      "sha256": "0431d216850a118903a0ab62ca788752567f4f0e8f037b7c87f351f73365d477",
+      "platformFit": "CPython 3.12, Linux x86-64; existing hosted controller observes CPython 3.12.3 and pins the interpreter binary/image.",
+      "bytes": 4683898,
+      "sizeEvidence": "Exact root wheel size was checked against official PyPI release metadata; transitive closure sizes remain unresolved."
+    },
+    "transitiveClosure": "unresolved; no dependency resolver or package acquisition was run. A safe bounded resolver must use only exact official PyPI JSON metadata, reject direct URLs/local/VCS requirements before following them, validate the selected wheel filename/hash/size from that same project/version metadata, evaluate environment markers and wheel tags for the pinned CPython 3.12 Linux x86-64 runner, and stop on ambiguity or unsupported metadata. Review complete pins, hashes, exact sizes, licenses, Python constraints, and origins before any install/import/execution.",
+    "officialMetadataObservation": "The current official PyPI metadata lists a broad base closure (including numpy, scipy, pandas, matplotlib, lxml, requests, and others); resolve and assess the complete exact closure rather than assuming pymatgen-core is dependency-light. No optional extras are requested."
+  },
+  "apiProposal": {
+    "structureConstruction": "Construct pymatgen.core.Structure only from the existing first-party validated lattice_mat, ordered elements and fractional coords arrays. Never call from_dict/from_str or Monty decoders on publisher records.",
+    "sameSpeciesMatcher": "pymatgen.core.structure_matcher.StructureMatcher with explicit tolerances, primitive_cell=true, scale=true, attempt_supercell=true, allow_subset=false, and default SpeciesComparator; compare each unordered pair with fit(a,b,symmetric=true).",
+    "anonymousPrototypeMatcher": "Use StructureMatcher.fit_anonymous(a,b) AND fit_anonymous(b,a) for each candidate pair because the documented anonymous API has no symmetric parameter. This produces a distinct prototype relation; it must not be conflated with same-species duplicates.",
+    "grouping": "Do not use group_structures. Record pair edges; compute conservative connected components for leakage grouping only after symmetric pair comparison. A component is a transitive leakage block, not a claim that every pair in it is a direct match.",
+    "officialApiEvidence": [
+      "https://pymatgen.org/pymatgen.core.html#pymatgen.core.structure.Structure",
+      "https://pymatgen.org/pymatgen.core.html#pymatgen.core.structure_matcher.StructureMatcher",
+      "https://pymatgen.org/pymatgen.core.html#pymatgen.core.structure_matcher.StructureMatcher.group_structures"
+    ],
+    "apiRisk": "Official docs state group_structures uses a greedy first-reference pass; default fit is directional and grouping is order-dependent. symmetric=True checks both fit directions; it is ignored for anonymous matching, so both directions must be called explicitly."
+  },
+  "auditScopeProposal": {
+    "source": "Reuse the existing pinned JARVIS-DFT v11 acquisition/collector and validated numeric structure fields; no new source acquisition.",
+    "cohort": {
+      "policy": "model-pipeline/n-chalcogen-formation-policy.json",
+      "records": 925,
+      "membershipSHA256": "ecfc4c5c6862b4f55b3723bad4cb3617c2d41ab5720357585d7a35bdd660deee",
+      "partition": "Keep current frozen training/selection/calibration/evaluation assignment. Audit cross-role edges; never reassign, purge, select a new seed or inspect labels to choose groups."
+    },
+    "privacy": "No raw structures, material IDs, source labels, model bodies or fitted coefficients in returned reports; output bounded aggregate counts, hashes, thresholds and limitations only.",
+    "unknownHandling": "Unsupported or ambiguous records/pairs, any work-limit skip, or an incomplete traversal remain explicitly unknown. Never count unexamined pairs as non-matches or report zero overlap from a partial pass.",
+    "pairing": "Use only mathematically necessary stoichiometry-signature prefilters after the exact matcher semantics are covered by hosted synthetic invariants; do not prefilter by source space group, source site count, geometry frame, or any unproven proxy.",
+    "completion": "Complete only after every required candidate pair in both exact-species and anonymous-prototype relations has a recorded symmetric outcome and the frozen membership/role hashes bind to the 925-record cohort. A confirmed cross-role edge is a positive leakage finding; it does not authorize partition repair or model fitting."
+  },
+  "metadataJob": {
+    "state": "not-created-or-dispatched",
+    "operation": "No closure job is approved. Pip resolution is excluded because configuration, index, URL, or local/VCS fetch policy cannot be proven fail-closed before acquisition by checking its report afterward.",
+    "permittedFutureApproach": "A small first-party, official-PyPI-JSON-only metadata resolver may be proposed if it can resolve the complete selected wheel closure and environment markers without downloading any distribution bytes. Do not create a proxy or a general package resolver; defer if closure semantics exceed a bounded reviewable implementation.",
+    "packageBytesFetched": false,
+    "packageInstall": false,
+    "packageImportOrExecution": false,
+    "reviewGate": "Parent must review and adopt exact closure, official origins, hashes, sizes, license evidence, Python ABI and bounds before authoring a separate hosted install/execution workflow."
+  },
+  "sources": [
+    {
+      "url": "https://pypi.org/project/pymatgen-core/",
+      "facts": "pymatgen-core is MIT; Python >=3.11; release 2026.10.31 is available; CPython 3.12 manylinux x86-64 wheel is listed."
+    },
+    {
+      "url": "https://pypi.org/project/pymatgen-core/2026.10.31/",
+      "facts": "Exact root wheel filename and SHA-256 are as pinned above."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/materialsproject/pymatgen-core/v2026.10.31/CHANGES.md",
+      "facts": "Versioned official change log used only to track API and algorithm changes for the exact proposed release."
+    }
+  ]
+}
