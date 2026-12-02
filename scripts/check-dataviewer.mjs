@@ -94,7 +94,7 @@ if (!baseUrl) {
 }
 
 const evidence = { schema: 1, state: 'running', url: baseUrl ?? localBase, expectedCommit: expectedCommit ?? null,
-  checks, liveSources: [], startedAt: new Date().toISOString(), limitations: [
+  checks, liveSources: [], pagesGetRetries: [], pagesGetRetryOverflow: 0, startedAt: new Date().toISOString(), limitations: [
     'Public source availability is measured from this hosted browser run; a provider outage is reported separately from application defects.',
     'A successful record load demonstrates retrieval and rendering, not independent scientific validation.' ] };
 const save = async () => {
@@ -102,8 +102,37 @@ const save = async () => {
   mkdirSync(path.dirname(output), { recursive: true });
   writeFileSync(output, JSON.stringify(evidence, null, 2) + '\n');
 };
+function retryDelayMs(header) {
+  if (header == null || header.trim() === '') return 1000;
+  const value = header.trim();
+  if (/^\d{1,6}$/u.test(value)) return Number(value) * 1000;
+  const date = Date.parse(value);
+  if (Number.isFinite(date)) return Math.max(0, date - Date.now());
+  return null;
+}
+function recordPagesRetry(item) {
+  if (evidence.pagesGetRetries.length < 64) evidence.pagesGetRetries.push(item);
+  else evidence.pagesGetRetryOverflow++;
+}
 async function fetchBytes(url, maxBytes = 1024 * 1024) {
-  const response = await fetch(url, { signal: AbortSignal.timeout(15_000), redirect: 'error' });
+  const target = new URL(url);
+  const isOwnPagesGet = Boolean(baseUrl) && target.origin === 'https://wowo515151.github.io'
+    && (target.pathname === '/crystal-developer' || target.pathname.startsWith('/crystal-developer/'));
+  let response = await fetch(target, { signal: AbortSignal.timeout(15_000), redirect: 'error' });
+  if (isOwnPagesGet && [502, 503, 504].includes(response.status)) {
+    const retryAfter = response.headers.get('retry-after');
+    const waitMs = retryDelayMs(retryAfter);
+    const retryEvidence = { path: target.pathname, firstStatus: response.status, retryAfter,
+      waitMs, retried: false, retryStatus: null };
+    recordPagesRetry(retryEvidence); await save();
+    if (waitMs == null || waitMs > 5000) {
+      throw new Error(`Published Pages GET returned ${response.status}; Retry-After ${retryAfter ?? '(invalid)'} exceeds the 5 second recovery bound. Rerun the read-only deployed check after the origin recovers.`);
+    }
+    retryEvidence.retried = true; await save();
+    if (waitMs > 0) await new Promise(resolve => setTimeout(resolve, waitMs));
+    response = await fetch(target, { signal: AbortSignal.timeout(15_000), redirect: 'error' });
+    retryEvidence.retryStatus = response.status; await save();
+  }
   if (!response.ok) return { response, bytes: null };
   const claimed = Number(response.headers.get('content-length') ?? 0);
   assert.ok(!claimed || claimed <= maxBytes, 'server response content-length exceeds bounded verification size');

@@ -30,7 +30,7 @@ const targetRoot = path.resolve('dist');
 const evidencePath = path.resolve('dataviewer-evidence/upgrade.json');
 const imageDirectory = path.resolve('dataviewer-evidence/render-images');
 const evidence = {
-  schema: 1, state: 'running', url: baseUrl ?? null, startedAt: new Date().toISOString(), checks: [],
+  schema: 1, state: 'running', url: baseUrl ?? null, startedAt: new Date().toISOString(), checks: [], pagesGetRetries: [], pagesGetRetryOverflow: 0,
   sourceSearches: [], orbitalLoads: [], renderImages: [], limitations: [
     'Live provider results describe this hosted run; provider contents and availability can change.',
     'The verifier checks source attribution, retrieved bytes, UI geometry, plotted values and rendered pixels. It does not run or validate an electronic-structure solver.'
@@ -52,7 +52,34 @@ function saveImage(name, bytes) {
 }
 
 async function fetchBounded(url, maximumBytes = 32 * 1024 * 1024) {
-  const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(20_000) });
+  const target = new URL(url);
+  const isOwnPagesGet = Boolean(baseUrl) && target.origin === 'https://wowo515151.github.io'
+    && (target.pathname === '/crystal-developer' || target.pathname.startsWith('/crystal-developer/'));
+  let response = await fetch(target, { redirect: 'error', signal: AbortSignal.timeout(20_000) });
+  if (isOwnPagesGet && [502, 503, 504].includes(response.status)) {
+    const retryAfter = response.headers.get('retry-after');
+    let waitMs = 1000;
+    if (retryAfter != null && retryAfter.trim() !== '') {
+      const value = retryAfter.trim();
+      if (/^\d{1,6}$/u.test(value)) waitMs = Number(value) * 1000;
+      else {
+        const date = Date.parse(value);
+        waitMs = Number.isFinite(date) ? Math.max(0, date - Date.now()) : null;
+      }
+    }
+    const retryEvidence = { path: target.pathname, firstStatus: response.status, retryAfter,
+      waitMs, retried: false, retryStatus: null };
+    if (evidence.pagesGetRetries.length < 64) evidence.pagesGetRetries.push(retryEvidence);
+    else evidence.pagesGetRetryOverflow++;
+    save();
+    if (waitMs == null || waitMs > 5000) {
+      throw new Error(`Published Pages GET returned ${response.status}; Retry-After ${retryAfter ?? '(invalid)'} exceeds the 5 second recovery bound. Rerun the read-only deployed check after the origin recovers.`);
+    }
+    retryEvidence.retried = true; save();
+    if (waitMs > 0) await new Promise(resolve => setTimeout(resolve, waitMs));
+    response = await fetch(target, { redirect: 'error', signal: AbortSignal.timeout(20_000) });
+    retryEvidence.retryStatus = response.status; save();
+  }
   if (!response.ok) throw new Error(`GET ${new URL(url).pathname}: HTTP ${response.status}`);
   const claimed = Number(response.headers.get('content-length') || 0);
   assert.ok(!claimed || claimed <= maximumBytes, 'response content-length exceeds verifier bound');
@@ -345,6 +372,36 @@ async function main() {
     dosPointCount: nomadState.electronic.dosPointCount, energyReference: nomadState.electronic.energyReference, units: nomadState.electronic.energyUnits,
     bandPixelsChangedByRotation: true });
   check('nomad-live-bands-dos-numeric-series-units-and-interactive-3d-rotation');
+
+  assert.ok(nomadEnd.lattice.sourceCell, 'the selected NOMAD Si entry must expose its source cell for the rollback check');
+  assert.equal(nomadEnd.periodicDisplay.atomCount, nomadEnd.atomCount);
+  await page.locator('#repeat-x').fill('2'); await page.locator('#repeat-y').fill('1'); await page.locator('#repeat-z').fill('1');
+  await page.locator('#repeat-apply').click();
+  await page.waitForFunction(() => window.__dataViewer?.getState()?.periodicDisplay?.cells?.join(',') === '2,1,1', null, { timeout: 15_000 });
+  await page.locator('[data-view-mode="dos"]').click();
+  const graphBeforeRejectedImport = await page.evaluate(() => window.__dataViewer.getState());
+  const rejectedCif = `data_invalid_after_electronic\n_cell_length_a 4\n_cell_length_b 4\n_cell_length_c 4\n_cell_angle_alpha 90\n_cell_angle_beta 90\n_cell_angle_gamma 90\n_space_group_IT_number 1\nloop_\n_atom_site.type_symbol\n_atom_site.fract_x\n_atom_site.fract_y\n_atom_site.fract_z\nC nope 0.5 0.5\n`;
+  await page.locator('#file-input').setInputFiles({ name: 'invalid-fractional-coordinate.cif', mimeType: 'chemical/x-cif', buffer: Buffer.from(rejectedCif) });
+  await page.waitForFunction(() => document.querySelector('#search-status')?.textContent?.startsWith('File could not be rendered:')
+    && document.querySelector('#viewer-host')?.dataset.status === 'rendered', null, { timeout: 20_000 });
+  const graphAfterRejectedImport = await page.evaluate(() => window.__dataViewer.getState());
+  assert.equal(graphAfterRejectedImport.selectedSource, graphBeforeRejectedImport.selectedSource);
+  assert.equal(graphAfterRejectedImport.recordId, graphBeforeRejectedImport.recordId);
+  assert.equal(graphAfterRejectedImport.sourceUrl, graphBeforeRejectedImport.sourceUrl);
+  assert.equal(graphAfterRejectedImport.viewerMode, 'dos');
+  assert.deepEqual(graphAfterRejectedImport.electronic, graphBeforeRejectedImport.electronic);
+  assert.deepEqual(graphAfterRejectedImport.lattice.repeat, [2, 1, 1]);
+  assert.deepEqual(graphAfterRejectedImport.periodicDisplay.cells, [2, 1, 1]);
+  assert.equal(graphAfterRejectedImport.atomCount, graphBeforeRejectedImport.atomCount);
+  assert.equal(graphAfterRejectedImport.lattice.sourceSiteCount, graphBeforeRejectedImport.lattice.sourceSiteCount);
+  assert.equal(await page.locator('#dos-plot').isVisible(), true, 'failed imported CIF must leave the prior source DOS graph visible');
+  assert.match(await page.locator('#electronic-caption').innerText(), /eV/u);
+  evidence.sourceSearches.push({ source: 'nomad-electronic', query: 'Si', recordId: graphBeforeRejectedImport.recordId,
+    rollback: { rejectedLocalCif: true, selectedSource: graphAfterRejectedImport.selectedSource, recordId: graphAfterRejectedImport.recordId,
+      viewerMode: graphAfterRejectedImport.viewerMode, repeat: graphAfterRejectedImport.lattice.repeat,
+      atomCountBeforeAndAfter: graphAfterRejectedImport.atomCount, bandLineCount: graphAfterRejectedImport.electronic.bandLineCount,
+      dosCurveCount: graphAfterRejectedImport.electronic.dosCurveCount } });
+  check('rejected-local-structure-preserves-prior-nomad-identity-graph-mode-and-repeat');
 
   const nomadAluminaCards = await search('Al2O3', 'nomad-electronic', 'electronic', 90_000);
   assert.ok(await nomadAluminaCards.count() > 0, `NOMAD returned no electronic Al2O3 records: ${await page.locator('#search-status').innerText()}`);

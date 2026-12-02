@@ -412,7 +412,17 @@ function renderRecord(record, { fit = true } = {}) {
 function commitRecord(record) {
   const previous = activeRecord;
   const previousSourceId = activeSourceId(previous) || loadedSourceId;
-  const previousSupercell = showSupercell;
+  const previousState = {
+    showSupercell, appliedRepeat: [...appliedRepeat], showCell, periodicReplicaCount,
+    activeElectronic, viewerMode, electronicCaption: el.electronicCaption.textContent,
+    electronicActionsHidden: el.electronicActions.hidden,
+    bandButtonDisabled: document.querySelector('[data-view-mode="bands"]').disabled,
+    dosButtonDisabled: document.querySelector('[data-view-mode="dos"]').disabled,
+    orbitalPanelOpen: el.orbitalPanel.open,
+    repeatValues: [el.repeatX.value, el.repeatY.value, el.repeatZ.value],
+    cellToggleChecked: el.cellToggle.checked, cellToggleDisabled: el.cellToggle.disabled,
+    repeatApplyDisabled: el.repeatApply.disabled, repeatResetDisabled: el.repeatReset.disabled,
+  };
   activeRecord = record;
   activeElectronic = record?.electronic && typeof record.electronic === 'object' ? record.electronic : null;
   viewerMode = 'structure';
@@ -437,14 +447,26 @@ function commitRecord(record) {
   } catch (error) {
     activeRecord = previous;
     loadedSourceId = previousSourceId;
-    showSupercell = previousSupercell;
-    showCell = Boolean(metadataOf(previous).latticeVectors);
-    el.cellToggle.checked = showCell;
-    const oldPeriodic = previous && periodicStructureInfo(previous)?.structure;
-    [el.repeatApply, el.repeatReset].forEach(button => { button.disabled = !oldPeriodic; });
+    showSupercell = previousState.showSupercell;
+    appliedRepeat = previousState.appliedRepeat;
+    showCell = previousState.showCell;
+    periodicReplicaCount = previousState.periodicReplicaCount;
+    activeElectronic = previousState.activeElectronic;
+    viewerMode = previousState.viewerMode;
+    el.electronicCaption.textContent = previousState.electronicCaption;
+    el.electronicActions.hidden = previousState.electronicActionsHidden;
+    document.querySelector('[data-view-mode="bands"]').disabled = previousState.bandButtonDisabled;
+    document.querySelector('[data-view-mode="dos"]').disabled = previousState.dosButtonDisabled;
+    el.orbitalPanel.open = previousState.orbitalPanelOpen;
+    [el.repeatX, el.repeatY, el.repeatZ].forEach((input, index) => { input.value = previousState.repeatValues[index]; });
+    el.cellToggle.checked = previousState.cellToggleChecked;
+    el.cellToggle.disabled = previousState.cellToggleDisabled;
+    el.repeatApply.disabled = previousState.repeatApplyDisabled;
+    el.repeatReset.disabled = previousState.repeatResetDisabled;
+    drawElectronicMode();
     if (previous) {
       updateProvenance(previous);
-      try { renderRecord(previous); }
+      try { renderRecord(previous); drawElectronicMode(); }
       catch { currentAtomCount = 0; el.atomCount.textContent = '0'; el.detailAtoms.textContent = '0'; el.overlay.hidden = false; }
     } else {
       currentAtomCount = 0; el.atomCount.textContent = '0'; el.detailAtoms.textContent = '0';
@@ -713,8 +735,7 @@ async function selectResult(summary, selectedCard) {
     const record = normalizeRecord(loaded);
     if (record.source == null) record.source = sourceId;
     if (summary.matchType === 'exact' && String(record.id) === String(summary.id) && sourceIdOf(record) === sourceId) record.title = resultLabel(summary);
-    clearActiveVolume();
-    showCell = false; el.cellToggle.checked = false;
+    clearActiveVolume({ preserveStructureState: true });
     setState('rendering'); commitRecord(record);
     let loadedVolume = true;
     if (record.volume) {
@@ -800,8 +821,7 @@ async function importFile(file) {
     const record = normalizeRecord({ id: `local-file-${file.name}`, source: 'Local file', title: file.name, format, data,
       license: 'User-provided file · terms not assessed', sourceUrl: null,
       metadata: { atomCount: count || undefined, description: `Imported locally as inert ${formatLabel(format)} text. Source, license, and geometry claims were not independently verified.`, geometryUnits: format === 'xyz' ? 'angstrom' : undefined } });
-    clearActiveVolume();
-    showCell = false; el.cellToggle.checked = false;
+    clearActiveVolume({ preserveStructureState: true });
     setState('rendering'); commitRecord(record); el.searchStatus.textContent = 'Imported local text. Source and license are not verified.';
     announce(`Imported ${file.name}, ${currentAtomCount} atoms.`);
   } catch (error) {
@@ -995,7 +1015,7 @@ async function importVolumeFile(file) {
   } catch (error) { el.orbitalMessage.textContent = messageOf(error); el.orbitalMessage.classList.add('is-error'); }
 }
 
-function clearActiveVolume() {
+function clearActiveVolume({ preserveStructureState = false } = {}) {
   orbitalLoadGeneration++;
   const hadVolume = Boolean(activeVolume);
   if (activeVolumeShapes.length && viewer && typeof viewer.removeShape === 'function') for (const shape of activeVolumeShapes) viewer.removeShape(shape);
@@ -1004,10 +1024,12 @@ function clearActiveVolume() {
   el.orbitalExport.disabled = true; el.orbitalClear.disabled = true; el.orbitalLegend.hidden = true;
   el.orbitalMessage.textContent = 'Volume field cleared.'; el.orbitalMessage.classList.remove('is-error');
   const periodic = activeRecord ? periodicStructureInfo(activeRecord) : null;
-  showSupercell = false; appliedRepeat = [1, 1, 1];
-  [el.repeatX, el.repeatY, el.repeatZ].forEach(input => { input.value = '1'; });
-  periodicReplicaCount = periodic?.count || 1;
-  el.repeatApply.disabled = !periodic?.structure; el.repeatReset.disabled = !periodic?.structure;
+  if (!preserveStructureState) {
+    showSupercell = false; appliedRepeat = [1, 1, 1];
+    [el.repeatX, el.repeatY, el.repeatZ].forEach(input => { input.value = '1'; });
+    periodicReplicaCount = periodic?.count || 1;
+    el.repeatApply.disabled = !periodic?.structure; el.repeatReset.disabled = !periodic?.structure;
+  }
   if (activeRecord && hadVolume) { try { renderRecord(activeRecord, { fit: false }); } catch (error) { el.orbitalMessage.textContent = messageOf(error); } }
   else if (activeRecord) { if (showCell) drawCell(); viewer.render(); }
   updateTestingHook();
@@ -1060,7 +1082,7 @@ function updateTestingHook() {
   const bandLineCount = electronicSegments.reduce((total, segment) => total + Math.min(...(segment.energies || []).map(row => row.length)), 0);
   const bandPointCount = electronicSegments.reduce((total, segment) => total + (segment.kpoints?.length || 0) * Math.min(...(segment.energies || []).map(row => row.length)), 0);
   const dosPointCount = activeElectronic?.dos?.reduce((total, channel) => total + (channel.values?.length || 0), 0) || 0;
-  globalThis.__dataViewerState = Object.freeze({ status: state, selectedSource: activeSourceId(activeRecord), searchSource: selectedSource,
+  globalThis.__dataViewerState = Object.freeze({ status: state, selectedSource: activeSourceId(activeRecord), searchSource: selectedSource, viewerMode,
     recordId: activeRecord?.id ?? null, sourceUrl: activeRecord ? safeHttps(activeRecord.sourceUrl) : null,
     format: activeRecord?.format || null, atomCount: currentAtomCount, sourceName: activeRecord ? displaySource(activeRecord) : null,
     periodicDisplay: Object.freeze({ repeated: showSupercell, cells: [...appliedRepeat], sourceCellAtoms: periodicStructureInfo(activeRecord)?.count || 0, atomCount: currentAtomCount, replicaGeometryCount: periodicReplicaCount, unitCellOutline: showCell }),
@@ -1156,8 +1178,7 @@ globalThis.__dataViewer = Object.freeze({
   loadResult: index => { const card = el.resultList.querySelector(`[data-result-index="${Number(index)}"]`); return card?.click(); },
   loadRecord: async record => {
     const safe = normalizeRecord(record);
-    clearActiveVolume();
-    showCell = false; el.cellToggle.checked = false;
+    clearActiveVolume({ preserveStructureState: true });
     setState('rendering'); commitRecord(safe);
     if (safe.volume) await loadRecordVolume(safe.volume);
     return globalThis.__dataViewerState;

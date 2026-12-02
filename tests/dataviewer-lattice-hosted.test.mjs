@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const checker = readFileSync(path.join(root, 'scripts/check-lattice-electronic.mjs'), 'utf8');
+const baselineChecker = readFileSync(path.join(root, 'scripts/check-dataviewer.mjs'), 'utf8');
 const app = readFileSync(path.join(root, 'dataviewer/app.mjs'), 'utf8');
 
 test('hosted guard runs before Playwright import and refuses workstation execution', () => {
@@ -33,6 +34,19 @@ test('Pages checks bind fixed repository URL and immutable source commit', () =>
   assert.match(checker, /manifest\.sourceCommit, release\.source\.commit/u);
 });
 
+test('own-Pages static GET checks retry one bounded transient 5xx without retrying 429 or following redirects', () => {
+  for (const verifier of [checker, baselineChecker]) {
+    assert.match(verifier, /target\.origin === 'https:\/\/wowo515151\.github\.io'/u);
+    assert.match(verifier, /\[502, 503, 504\]\.includes\(response\.status\)/u);
+    assert.match(verifier, /retry-after/u);
+    assert.match(verifier, /waitMs > 5000/u);
+    assert.match(verifier, /redirect: 'error'/u);
+    assert.match(verifier, /retryStatus: null/u);
+  }
+  assert.doesNotMatch(checker.slice(checker.indexOf('async function fetchBounded'), checker.indexOf('function serveLocalDist')),
+    /\[429/u, 'provider throttles are not retried');
+});
+
 test('hosted verifier covers acquired sources, UI workflows and cell bounds without solver acceptance gates', () => {
   for (const name of [
     'source-acquired-manifest-source-identity-and-volume-hashes',
@@ -40,6 +54,7 @@ test('hosted verifier covers acquired sources, UI workflows and cell bounds with
     'cif-oblique-p1-dedup-repeat-metrics-outlines-reset-and-invalid-axis-rollback',
     'alexandria-diamond-live-phase-and-configurable-repeat-preserves-source-cell',
     'nomad-live-bands-dos-numeric-series-units-and-interactive-3d-rotation',
+    'rejected-local-structure-preserves-prior-nomad-identity-graph-mode-and-repeat',
     'nomad-live-alumina-bands-dos-numeric-series-and-unit-labels',
     'search-discovered-archived-water-homo-hash-locked-signed-volume-and-display-controls',
     'materials-cloud-retrieved-al-density-attribution-geometry-render-and-unrelated-structure-clear',
