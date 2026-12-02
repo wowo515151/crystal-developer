@@ -148,8 +148,16 @@ export function parseOpenDx(input) {
   if (axesAreSingular(axes)) throw new Error('OpenDX grid axes are zero or singular.');
   const offAxis = axes.some((row, i) => row.some((v, j) => i !== j && Math.abs(v) > 1e-12));
   if (offAxis) throw new Error('OpenDX oblique grids are not rendered because volume matrix behavior is not verified.');
-  const dataStart = lines.findIndex(line => /\bdata\s+follows\b/i.test(line));
-  if (dataStart < 0) throw new Error('OpenDX scalar data section is missing.');
+  const arrayLine = lines.findIndex(line => /\bclass\s+array\b/i.test(line));
+  if (arrayLine < 0) throw new Error('OpenDX scalar array declaration is missing.');
+  const declaration = lines[arrayLine];
+  if (/\bdata\s+file\b|\bbinary\b/i.test(declaration)) throw new Error('Binary OpenDX arrays are not supported; import a text data-follows scalar array.');
+  const array = declaration.match(/\bclass\s+array\b.*?\btype\s+(?:double|float|int|integer|short|byte)\b.*?\brank\s+(\d+)\b.*?\bitems\s+(\d+)\b/i);
+  if (!array) throw new Error('OpenDX array declaration must provide a supported numeric type, rank, and item count.');
+  if (Number(array[1]) !== 0) throw new Error('OpenDX vector and tensor arrays are not supported; the field must have scalar rank 0.');
+  if (Number(array[2]) !== voxelCount) throw new Error(`OpenDX scalar array declares ${array[2]} items but grid contains ${voxelCount} voxels.`);
+  if (!/\bdata\s+follows\b/i.test(declaration)) throw new Error('OpenDX scalar text data-follows section is missing.');
+  const dataStart = arrayLine;
   const tokens = [];
   for (const line of lines.slice(dataStart + 1)) {
     if (tokens.length >= voxelCount) break;

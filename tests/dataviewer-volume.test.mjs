@@ -65,6 +65,9 @@ test('OpenDX parser retains grid shape and accepts standard metadata after value
   assert.deepEqual(parsed.dimensions, [2, 2, 2]);
   assert.equal(parsed.voxelCount, 8);
   assert.deepEqual(Array.from(parsed.values), [0, 1, 2, 3, 4, 5, 6, 7]);
+  assert.throws(() => parseOpenDx(dx.replace('rank 0 items 8', 'rank 1 items 8')), /vector and tensor arrays are not supported/);
+  assert.throws(() => parseOpenDx(dx.replace('rank 0 items 8', 'rank 0 items 7')), /declares 7 items but grid contains 8 voxels/);
+  assert.throws(() => parseOpenDx(dx.replace('rank 0 items 8 data follows', 'rank 0 items 8 data file density.bin')), /Binary OpenDX arrays are not supported/);
   assert.throws(() => parseOpenDx(dx.replace('delta 0 1 0', 'delta 0.2 1 0')), /oblique grids are not rendered/);
   assert.throws(() => parseOpenDx(dx.replace('delta 0 0 1', 'delta 0 0 0')), /grid axes are zero or singular/);
 });
