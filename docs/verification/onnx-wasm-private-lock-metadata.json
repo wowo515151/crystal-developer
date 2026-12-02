@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "kind": "private-onnx-wasm-pilot-lock-metadata-receipt",
+  "observedAtUTCDate": "2026-12-02",
+  "state": "metadata-only-success-no-package-payload-acquired",
+  "workflow": {
+    "runId": 46844778177,
+    "sourceCommit": "fe6e613df0c152e80a173de6080b8f671cfd26a9",
+    "workflowFile": ".github/workflows/onnx-wasm-pilot-npm-lock-proposal.yml",
+    "artifactName": "onnx-wasm-private-lock-metadata",
+    "artifactId": 15585479952,
+    "archiveSHA256": "ffaa2e558ae714fd7654c2b2444f602ec76090b97b80d081b01739ee66f71095",
+    "reportPath": "report.json",
+    "reportState": "metadata-only-lock-proposal-ready-for-parent-review",
+    "reportSHA256": "426d61ff04448e478445a7f6802c948a10d7e3a7f664dc4c4b08c1f9a29a2a42"
+  },
+  "proposal": {
+    "directPackage": "onnxruntime-web@1.31.1",
+    "lockFile": "model-pipeline/onnx-wasm-pilot/package-lock.json",
+    "lockBytes": 6700,
+    "lockSHA256": "fc2ae0e6499f45cf821e79aecfeaefdd528da78d0625fac2734eaaf889475af8",
+    "lockedPackageCount": 18,
+    "unknownLicenseLabelCount": 0,
+    "installScriptFlaggedPackages": ["protobufjs@7.6.6"],
+    "scriptsExecuted": false,
+    "packageTarballsFetched": false,
+    "thirdPartyPackageCodeExecuted": false
+  },
+  "limits": {
+    "workflowTimeoutMinutes": 10,
+    "lockReportMaxBytes": 196608,
+    "lockClosureMaxPackages": 256,
+    "artifactRetentionDays": 7,
+    "scope": "registry metadata, SHA-512 integrity fields, license labels and lifecycle-script flags only; install and redistribution rights are not established"
+  },
+  "nextPhase": "A distinct parent-reviewed synthetic compatibility workflow uses this exact lock hash, runs npm ci with scripts disabled, and keeps packages private to the hosted runner."
+}

@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "id": "onnx-wasm-synthetic-pilot-v1",
+  "state": "source-preparation-parent-review-required-before-hosted-package-acquisition-or-dispatch",
+  "purpose": "Fit one two-feature LinearRegression on fully synthetic deterministic rows, export with the official sklearn-onnx converter, execute exact private ONNX bytes with the real onnxruntime-web WASM provider, and call the existing model feature-preparation and ONNX adapter APIs.",
+  "guard": {
+    "event": "workflow_dispatch",
+    "defaultBranchOnly": true,
+    "runAttempt": 1,
+    "standardGitHubHostedUbuntu": "ubuntu-24.04",
+    "hostedAuthorizationVariable": "HOSTED_EXECUTION_AUTHORIZED=true",
+    "unprivilegedNetworkNamespaceRequiredForThirdPartyExecution": true,
+    "noNetworkExecutionFallback": "If a private network namespace cannot be independently verified, stop before importing or executing acquired dependencies."
+  },
+  "python": {
+    "interpreter": "standard Ubuntu 24.04 CPython 3.12.3 identity pinned by the reviewed workflow",
+    "wheelsOnly": true,
+    "noIndexInstall": true,
+    "noDependencyResolutionDuringInstall": true,
+    "noSourceBuilds": true,
+    "packages": ["numpy", "scipy", "scikit-learn", "skl2onnx", "onnx", "joblib", "threadpoolctl", "ml-dtypes", "protobuf", "typing-extensions"],
+    "exactWheelManifest": "model-pipeline/onnx-wasm-pilot-python-pins.json",
+    "wheelCount": 10,
+    "maximumWheelhouseBytes": 80000000,
+    "joblibChoice": "1.5.3 satisfies scikit-learn>=1.2 and has no mandatory cloudpickle dependency; latest Joblib is intentionally not selected to keep the exact synthetic closure smaller",
+    "existingReviewedWheelReuse": ["numpy 2.2.6", "scipy 1.15.3"],
+    "state": "exact official PyPI wheels pinned; parent review remains required before dispatch; hosted trial inventories installed licenses/notices before model-library imports; no redistribution is proposed"
+  },
+  "javascript": {
+    "package": "onnxruntime-web",
+    "version": "1.31.1",
+    "subpath": "onnxruntime-web/wasm",
+    "provider": "wasm",
+    "wasmThreads": 1,
+    "wasmPaths": "runner-local pinned package files only; no CDN",
+    "privatePackageManifestAndLock": "pilot-only model-pipeline/onnx-wasm-pilot/ package; exact npm closure metadata collected in reviewed metadata-only run 46844778177; install scripts remain disabled",
+    "existingAdapter": "packages/models/src/sklearn-onnx-adapter.ts",
+    "newProductionDependencies": false
+  },
+  "syntheticCase": {
+    "fit": "sklearn.linear_model.LinearRegression on deterministic synthetic (x0,x1) rows generated from y=1+3*x0+2*x1",
+    "exporter": "skl2onnx 1.20.0 convert_sklearn, float32 input, default ai.onnx opset 17 and ai.onnx.ml opset 3",
+    "adapterFeatureRows": "existing fixture's native feature preparation yields [1,0] and [0.5,1]",
+    "frozenFloat32ParityTolerance": 0.00001,
+    "metric": "maximum absolute output difference across both rows between sklearn predictions, existing adapter+real WASM, and existing synthetic native affine fixture",
+    "uncertainty": "unknown; no MAPIE calibration, no empirical prediction interval"
+  },
+  "bounds": {
+    "maxArtifactBytes": 2097152,
+    "privateDirectoryRelative": "crystal-onnx-wasm-run/private",
+    "maxInputRows": 2,
+    "pythonWallSeconds": 60,
+    "runtimeWallSeconds": 60,
+    "reportBytes": 65536,
+    "temporaryModelAndWheels": "RUNNER_TEMP private directory only; fixed-size SHA-verified wheels, lock-only npm packages, ONNX model, rows and virtual environment removed by final cleanup",
+    "retainedData": "bounded JSON metadata only; no ONNX bytes, wheel/npm archive, raw rows, coefficients, predictions, or source file contents"
+  },
+  "notAuthorizedByThisPilot": ["real/cohort data", "frozen 925-row audit", "scientific model acceptance/admission", "threshold changes", "source-model/product manifest changes", "root package changes", "browser deployment qualification", "MAPIE/calibration qualification", "private uploads or outbound messages"]
+}

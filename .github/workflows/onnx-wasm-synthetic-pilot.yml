@@ -1,0 +1,193 @@
+name: Private synthetic sklearn to ONNX WASM pilot
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: private-synthetic-onnx-wasm-pilot
+  cancel-in-progress: false
+
+jobs:
+  synthetic-compatibility:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.run_attempt == 1 &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    env:
+      HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+      ONNX_PILOT_EXPECTED_REF: refs/heads/main
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+
+      - name: Run bounded first-party manifest and fixture checks
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -B -m unittest discover -s tests/model-training -p 'test_onnx_wasm*.py'
+          /usr/bin/python3 - <<'PY'
+          import sys
+          if sys.version_info[:3] != (3, 12, 3):
+              raise SystemExit('expected CPython 3.12.3 on the reviewed runner image')
+          PY
+          node --check scripts/prepare-onnx-wasm-pilot.mjs
+          node --check model-pipeline/onnx-wasm-pilot/run-synthetic-adapter.mjs
+
+      - name: Install existing reviewed workspace dependencies
+        env:
+          NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+          NPM_CONFIG_AUDIT: 'false'
+          NPM_CONFIG_FUND: 'false'
+        run: |
+          set -euo pipefail
+          node scripts/workflow-readiness.mjs preinstall
+          npm ci --ignore-scripts --no-audit --no-fund
+          node scripts/generate-contracts.mjs
+          node scripts/generate-contracts.mjs --check
+          git diff --exit-code
+
+      - name: Create private runner-only workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          pilot_dir="$RUNNER_TEMP/crystal-onnx-wasm-run"
+          mkdir -m 700 "$pilot_dir"
+          mkdir -m 700 "$pilot_dir/private"
+          printf 'ONNX_PILOT_TEMP=%s\n' "$pilot_dir" >> "$GITHUB_ENV"
+          printf 'ONNX_PILOT_PRIVATE_DIR=%s\n' "$pilot_dir/private" >> "$GITHUB_ENV"
+
+      - name: Acquire only the fixed official PyPI wheel closure
+        id: python-wheels
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+          RUNNER_OS: ${{ runner.os }}
+          RUNNER_ARCH: ${{ runner.arch }}
+        run: /usr/bin/python3 -I -B model-pipeline/onnx_wasm_pilot_acquire.py --directory "$ONNX_PILOT_TEMP"
+
+      - name: Install hash-verified binary wheels without resolution or scripts
+        id: python-install
+        if: steps.python-wheels.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -m venv "$ONNX_PILOT_TEMP/python"
+          "$ONNX_PILOT_TEMP/python/bin/python" -m pip install \
+            --no-index --find-links "$ONNX_PILOT_TEMP/wheelhouse" --no-deps \
+            --require-hashes --only-binary=:all: --no-compile --disable-pip-version-check \
+            -r "$ONNX_PILOT_TEMP/wheelhouse/requirements.txt"
+
+      - name: Acquire and stage exact private ONNX Runtime Web npm lock
+        id: node-runtime
+        if: steps.python-wheels.outcome == 'success'
+        env:
+          NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+          NPM_CONFIG_AUDIT: 'false'
+          NPM_CONFIG_FUND: 'false'
+        run: node scripts/prepare-onnx-wasm-pilot.mjs
+
+      - name: Configure runner-local WASM loader
+        if: steps.node-runtime.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$ONNX_PILOT_TEMP" = "$RUNNER_TEMP/crystal-onnx-wasm-run"
+          test -d "$ONNX_PILOT_TEMP/node/node_modules/onnxruntime-web/dist"
+          printf "import * as ort from 'onnxruntime-web/wasm';\nexport default ort;\n" \
+            > "$ONNX_PILOT_TEMP/node/ort-loader.mjs"
+
+      - name: Export and execute only inside a private offline namespace
+        id: isolated-pilot
+        if: steps.node-runtime.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          runner_uid="$(id -u)"
+          runner_gid="$(id -g)"
+          host_netns="$(readlink /proc/self/ns/net)"
+          node_bin="$(command -v node)"
+          if [ "$runner_uid" -eq 0 ] || [ ! -x /usr/bin/setpriv ] || ! sudo -n unshare --net -- true >/dev/null 2>&1; then
+            echo 'Private unprivileged network namespace unavailable; no acquired package will be imported.' >&2
+            exit 1
+          fi
+          timeout --signal=TERM --kill-after=10s 140s sudo -n unshare --net -- /usr/bin/setpriv \
+            --reuid="$runner_uid" --regid="$runner_gid" --clear-groups \
+            --bounding-set=-all --inh-caps=-all --ambient-caps=-all --no-new-privs -- \
+            /usr/bin/env \
+            PATH="$PATH" HOME="$RUNNER_TEMP" RUNNER_TEMP="$RUNNER_TEMP" \
+            ImageOS="${ImageOS:-}" ImageVersion="${ImageVersion:-}" \
+            GITHUB_ACTIONS="$GITHUB_ACTIONS" RUNNER_ENVIRONMENT="$RUNNER_ENVIRONMENT" RUNNER_OS="$RUNNER_OS" RUNNER_ARCH="$RUNNER_ARCH" \
+            GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_SHA="$GITHUB_SHA" GITHUB_REF="$GITHUB_REF" \
+            GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" GITHUB_WORKFLOW_REF="${GITHUB_WORKFLOW_REF:-}" \
+            GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" \
+            HOSTED_EXECUTION_AUTHORIZED="$HOSTED_EXECUTION_AUTHORIZED" ONNX_PILOT_EXPECTED_REF="$ONNX_PILOT_EXPECTED_REF" \
+            ONNX_PILOT_UID="$runner_uid" ONNX_PILOT_GID="$runner_gid" ONNX_PILOT_HOST_NETNS="$host_netns" \
+            ONNX_PILOT_PRIVATE_DIR="$ONNX_PILOT_PRIVATE_DIR" ONNX_PILOT_NODE_ROOT="$ONNX_PILOT_TEMP/node" \
+            ONNX_PILOT_TEMP="$ONNX_PILOT_TEMP" NODE_BIN="$node_bin" \
+            /bin/bash --noprofile --norc -euo pipefail -c '
+              timeout --signal=TERM --kill-after=5s 25s "$ONNX_PILOT_TEMP/python/bin/python" -I -B -m pip check
+              timeout --signal=TERM --kill-after=5s 70s "$ONNX_PILOT_TEMP/python/bin/python" -I -B \
+                model-pipeline/onnx_wasm_synthetic_export.py --out-dir "$ONNX_PILOT_PRIVATE_DIR"
+              timeout --signal=TERM --kill-after=5s 70s "$NODE_BIN" --experimental-strip-types \
+                model-pipeline/onnx-wasm-pilot/run-synthetic-adapter.mjs
+            '
+
+      - name: Record bounded unavailable or failed-run receipt
+        if: always()
+        env:
+          PYTHON_WHEELS_OUTCOME: ${{ steps.python-wheels.outcome }}
+          PYTHON_INSTALL_OUTCOME: ${{ steps.python-install.outcome }}
+          NODE_RUNTIME_OUTCOME: ${{ steps.node-runtime.outcome }}
+          ISOLATED_PILOT_OUTCOME: ${{ steps.isolated-pilot.outcome }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          report='model-pipeline/onnx-wasm-pilot-evidence/report.json'
+          if [ ! -f "$report" ]; then
+            if [ "$PYTHON_WHEELS_OUTCOME" != 'success' ]; then
+              export ONNX_PILOT_FAILURE_CODE='PYTHON_WHEEL_ACQUISITION_OR_INSTALL_FAILED'
+              export ONNX_PILOT_THIRD_PARTY_EXECUTION_STATUS='not-started'
+            elif [ "$PYTHON_INSTALL_OUTCOME" != 'success' ]; then
+              export ONNX_PILOT_FAILURE_CODE='PYTHON_WHEEL_INSTALL_FAILED'
+              export ONNX_PILOT_THIRD_PARTY_EXECUTION_STATUS='not-started'
+            elif [ "$NODE_RUNTIME_OUTCOME" != 'success' ]; then
+              export ONNX_PILOT_FAILURE_CODE='NODE_RUNTIME_ACQUISITION_FAILED'
+              export ONNX_PILOT_THIRD_PARTY_EXECUTION_STATUS='not-started'
+            elif [ "$ISOLATED_PILOT_OUTCOME" = 'failure' ] || [ "$ISOLATED_PILOT_OUTCOME" = 'cancelled' ]; then
+              export ONNX_PILOT_FAILURE_CODE='ISOLATED_EXECUTION_REPORT_MISSING'
+              export ONNX_PILOT_THIRD_PARTY_EXECUTION_STATUS='unknown'
+            elif [ "$ISOLATED_PILOT_OUTCOME" != 'success' ]; then
+              export ONNX_PILOT_FAILURE_CODE='ISOLATED_EXECUTION_NOT_STARTED'
+              export ONNX_PILOT_THIRD_PARTY_EXECUTION_STATUS='not-started'
+            else
+              export ONNX_PILOT_FAILURE_CODE='PILOT_REPORT_NOT_CREATED'
+              export ONNX_PILOT_THIRD_PARTY_EXECUTION_STATUS='unknown'
+            fi
+            node --experimental-strip-types model-pipeline/onnx-wasm-pilot/run-synthetic-adapter.mjs --record-unavailable
+          fi
+          test -f "$report"
+
+      - name: Remove private payloads before evidence upload
+        if: always()
+        run: node scripts/finalize-onnx-wasm-pilot.mjs
+
+      - name: Retain only bounded JSON metadata
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: onnx-wasm-synthetic-pilot-evidence
+          path: model-pipeline/onnx-wasm-pilot-evidence/report.json
+          if-no-files-found: error
+          retention-days: 7
