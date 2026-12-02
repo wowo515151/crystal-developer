@@ -42,7 +42,14 @@
     "jsonSeconds": 90,
     "wheelSeconds": 900
   },
-  "forbiddenInventoryTokens": ["am1.5", "am15", "g173", "astmg173", "solar_spectra", "nrel"],
+  "forbiddenInventoryTokens": [
+    "am1.5",
+    "am15",
+    "g173",
+    "astmg173",
+    "solar_spectra",
+    "nrel"
+  ],
   "execution": {
     "sourceDistributionsAllowed": false,
     "transitiveWheelsAllowed": false,
@@ -51,5 +58,22 @@
     "packageExecutionOrCompilation": false,
     "scientificAudit": false,
     "scientificAdmission": false
+  },
+  "hostProfile": {
+    "version": "3.12.3",
+    "implementation": "cpython",
+    "cacheTag": "cpython-312",
+    "binarySHA256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f",
+    "imageOS": "ubuntu24",
+    "imageVersion": "20261122.23.1"
+  },
+  "hostProfileEvidence": {
+    "sourceCommit": "d5d2c450fd01b813b80ba3cf61f7c2181e9f8e7a",
+    "workflow": "python-environment.yml",
+    "workflowRunId": "46821915867",
+    "artifactId": 15575994139,
+    "artifactZIP_SHA256": "e98e7acf4623c57bf6ea5d1973bc6afc21b0d85577fe9ed78e34ee94303eb94b",
+    "reportSHA256": "570917cf333c2ca7e2b03cb70a07fb73cb486d86d1b271f0d64e0a705695cc48",
+    "observedAtUTC": "2026-12-02T06:05:28.587248+00:00"
   }
 }

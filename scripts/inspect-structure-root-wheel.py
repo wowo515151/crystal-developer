@@ -11,6 +11,7 @@ import io
 import json
 import os
 from pathlib import Path
+import platform
 import re
 import signal
 import ssl
@@ -33,6 +34,15 @@ FILENAME = 'pymatgen_core-2026.10.31-cp312-cp312-manylinux2014_x86_64.manylinux_
 WHEEL_URL = 'https://files.pythonhosted.org/packages/ac/88/01991e5197bf687ea35186c9898a50fc6744859e409d4f2381c8e60552f3/' + FILENAME
 WHEEL_BYTES = 4683898
 WHEEL_SHA = '0431d216850a118903a0ab62ca788752567f4f0e8f037b7c87f351f73365d477'
+ROOT_PYTHON = {'version': '3.12.3', 'implementation': 'cpython', 'cacheTag': 'cpython-312',
+               'binarySHA256': 'e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f',
+               'imageOS': 'ubuntu24', 'imageVersion': '20261122.23.1'}
+ROOT_PYTHON_EVIDENCE = {'sourceCommit': 'd5d2c450fd01b813b80ba3cf61f7c2181e9f8e7a',
+                        'workflow': 'python-environment.yml', 'workflowRunId': '46821915867',
+                        'artifactId': 15575994139,
+                        'artifactZIP_SHA256': 'e98e7acf4623c57bf6ea5d1973bc6afc21b0d85577fe9ed78e34ee94303eb94b',
+                        'reportSHA256': '570917cf333c2ca7e2b03cb70a07fb73cb486d86d1b271f0d64e0a705695cc48',
+                        'observedAtUTC': '2026-12-02T06:05:28.587248+00:00'}
 SHA = re.compile(r'[a-f0-9]{64}\Z')
 SAFE_REQ = re.compile(r"[A-Za-z0-9._<>=!~,*; ()\"'&|\[\]-]{1,1024}\Z")
 MIT_TOKENS = {
@@ -58,6 +68,22 @@ def fail(code):
 
 def sha(raw):
     return hashlib.sha256(raw).hexdigest()
+
+
+def sha_file(path):
+    digest = hashlib.sha256()
+    with Path(path).open('rb') as stream:
+        for block in iter(lambda: stream.read(65536), b''):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+HOST_GUARD_CODES = {'HOSTED_ENVIRONMENT_GUARD', 'SOURCE_COMMIT_INVALID', 'INTERPRETER_MODE_INVALID',
+                    'INTERPRETER_PIN_REQUIRED', 'INTERPRETER_PIN_MISMATCH'}
+
+
+def safe_host_error(code):
+    return 'HOST_GUARD_' + code if type(code) is str and code in HOST_GUARD_CODES else None
 
 
 def unique(pairs):
@@ -118,6 +144,8 @@ def pins():
         fail('BOUNDS_MISMATCH')
     if p.get('forbiddenInventoryTokens') != ['am1.5', 'am15', 'g173', 'astmg173', 'solar_spectra', 'nrel']:
         fail('INVENTORY_POLICY_MISMATCH')
+    if p.get('hostProfile') != ROOT_PYTHON or p.get('hostProfileEvidence') != ROOT_PYTHON_EVIDENCE:
+        fail('HOST_PROFILE_PIN_MISMATCH')
     if p.get('execution') != {'sourceDistributionsAllowed': False, 'transitiveWheelsAllowed': False,
                               'extractOrInstall': False, 'packageImport': False,
                               'packageExecutionOrCompilation': False, 'scientificAudit': False,
@@ -405,19 +433,31 @@ def source_hashes():
     return result
 
 
-def host_guard(p):
+def host_guard(p, report):
     if (os.environ.get('HOSTED_EXECUTION_AUTHORIZED') != 'true' or os.environ.get('GITHUB_RUN_ATTEMPT') != '1'
             or os.environ.get('GITHUB_EVENT_NAME') != 'workflow_dispatch' or os.environ.get('GITHUB_REF') != 'refs/heads/main'
             or os.environ.get('GITHUB_REPOSITORY') != 'wowo515151/crystal-developer'):
         fail('HOSTED_WORKFLOW_GUARD')
+    executable = Path(sys.executable).resolve(strict=True)
+    observed = {'version': platform.python_version(), 'implementation': sys.implementation.name,
+                'cacheTag': sys.implementation.cache_tag, 'binarySHA256': sha_file(executable),
+                'imageOS': os.environ.get('ImageOS'), 'imageVersion': os.environ.get('ImageVersion')}
+    report['python'] = observed
+    report['hostProfileEvidence'] = p['hostProfileEvidence']
     spec = importlib.util.spec_from_file_location('cd_structure_root_host_guard', ROOT / 'data-pipeline/pipeline.py')
     if spec is None or spec.loader is None:
         fail('HOST_GUARD_UNAVAILABLE')
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    reviewed = json.loads((ROOT / 'data-pipeline/reviewed-pins.json').read_bytes(), object_pairs_hook=unique)
-    module.assert_hosted(reviewed)
-    return reviewed['python']
+    try:
+        module.assert_hosted({'python': p['hostProfile']})
+    except module.PipelineError as error:
+        code = error.args[0] if len(error.args) == 1 else None
+        mapped = safe_host_error(code)
+        if mapped is None:
+            raise
+        fail(mapped)
+    return observed
 
 
 def run():
@@ -440,7 +480,7 @@ def run():
         report['policySHA256'], report['pinSHA256'] = sha(policy_raw), sha(PINS_PATH.read_bytes())
         report['sourceHashes'] = source_hashes()
         report['phase'] = 'hosted-environment'
-        report['python'] = host_guard(p)
+        host_guard(p, report)
         report['runner'] = {'os': os.environ.get('RUNNER_OS'), 'architecture': os.environ.get('RUNNER_ARCH'),
                             'imageOS': os.environ.get('ImageOS'), 'imageVersion': os.environ.get('ImageVersion')}
 
@@ -526,8 +566,11 @@ def make_fixture(*, bad_name=False, traversal=False, symlink=False, duplicate=Fa
 
 def self_test():
     p = pins()
+    assert p['hostProfile'] == ROOT_PYTHON and p['hostProfileEvidence'] == ROOT_PYTHON_EVIDENCE
+    assert safe_host_error('INTERPRETER_PIN_MISMATCH') == 'HOST_GUARD_INTERPRETER_PIN_MISMATCH'
+    assert safe_host_error('unreviewed or exception text') is None
+    cases = 2
     official = {'requiresPython': '>=3.11', 'requiresDist': []}
-    cases = 0
     synthetic_metadata = {'info': {'name': NAME, 'version': VERSION, 'license_expression': 'MIT',
                                    'requires_python': '>=3.11', 'requires_dist': [], 'provides_extra': []},
                           'urls': [{'filename': FILENAME, 'packagetype': 'bdist_wheel', 'url': WHEEL_URL,
