@@ -637,11 +637,17 @@ function renderResultCards(results, container, related = false) {
   results.forEach((result, index) => {
     const button = document.createElement('button'); button.type = 'button'; button.className = 'result-card'; button.role = 'option';
     button.setAttribute('aria-selected', 'false'); button.dataset.resultIndex = String(index);
+    const recordId = typeof result?.id === 'string' ? result.id : '';
+    if (recordId) button.dataset.recordId = recordId;
     const title = document.createElement('span'); title.className = 'result-title'; title.textContent = resultLabel(result);
     const meta = document.createElement('span'); meta.className = 'result-meta';
     const source = sourceById(sourceIdOf(result)); const formula = result?.metadata?.formula || result?.formula;
     meta.textContent = [formula, source?.name || (typeof result?.source === 'string' ? result.source : ''), typeof result.format === 'string' ? result.format.toUpperCase() : ''].filter(Boolean).join(' · ');
     button.append(title, meta);
+    if (sourceIdOf(result) === 'nomad-electronic' && recordId) {
+      const record = document.createElement('span'); record.className = 'result-id'; record.textContent = `Entry ${recordId}`;
+      button.append(record); button.title = `NOMAD entry ${recordId}`;
+    }
     if (related) { button.title = 'Related full-text mention; not verified as an exact chemical identity match.'; button.dataset.matchType = 'related'; }
     button.addEventListener('click', () => void selectResult(result, button));
     container.append(button);
@@ -1054,7 +1060,9 @@ function updateTestingHook() {
   const bandLineCount = electronicSegments.reduce((total, segment) => total + Math.min(...(segment.energies || []).map(row => row.length)), 0);
   const bandPointCount = electronicSegments.reduce((total, segment) => total + (segment.kpoints?.length || 0) * Math.min(...(segment.energies || []).map(row => row.length)), 0);
   const dosPointCount = activeElectronic?.dos?.reduce((total, channel) => total + (channel.values?.length || 0), 0) || 0;
-  globalThis.__dataViewerState = Object.freeze({ status: state, selectedSource: activeSourceId(activeRecord), searchSource: selectedSource, format: activeRecord?.format || null, atomCount: currentAtomCount, sourceName: activeRecord ? displaySource(activeRecord) : null,
+  globalThis.__dataViewerState = Object.freeze({ status: state, selectedSource: activeSourceId(activeRecord), searchSource: selectedSource,
+    recordId: activeRecord?.id ?? null, sourceUrl: activeRecord ? safeHttps(activeRecord.sourceUrl) : null,
+    format: activeRecord?.format || null, atomCount: currentAtomCount, sourceName: activeRecord ? displaySource(activeRecord) : null,
     periodicDisplay: Object.freeze({ repeated: showSupercell, cells: [...appliedRepeat], sourceCellAtoms: periodicStructureInfo(activeRecord)?.count || 0, atomCount: currentAtomCount, replicaGeometryCount: periodicReplicaCount, unitCellOutline: showCell }),
     lattice: Object.freeze({ sourceSiteCount: periodic?.structure?.sites?.length ?? null, repeat: [...appliedRepeat], sourceCell, displayCell, warnings: periodic?.warnings || (periodic?.error ? [periodic.error] : []) }),
     electronic: Object.freeze({ hasBands: Boolean(electronicSegments.length), segmentCount: electronicSegments.length, bandLineCount, bandPointCount,

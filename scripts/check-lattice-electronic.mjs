@@ -348,9 +348,10 @@ async function main() {
 
   const nomadAluminaCards = await search('Al2O3', 'nomad-electronic', 'electronic', 90_000);
   assert.ok(await nomadAluminaCards.count() > 0, `NOMAD returned no electronic Al2O3 records: ${await page.locator('#search-status').innerText()}`);
-  const knownAluminaCard = nomadAluminaCards.filter({ hasText: /FHI-aims.*Al2O3/u }).first();
-  assert.ok(await knownAluminaCard.count() > 0, 'exact formula search must include the independently verified FHI-aims Al2O3 entry');
-  assert.match(await knownAluminaCard.innerText(), /FHI-aims.*Al2O3/u, 'visible NOMAD card must identify the verified calculation program and material');
+  const knownAluminaId = 'Wq4p4eJG7cDP_W5LiW9rjvowkwUA';
+  const knownAluminaCard = page.locator(`#result-list .result-card[data-record-id="${knownAluminaId}"]`);
+  assert.ok(await knownAluminaCard.count() > 0, 'exact formula search must expose the independently verified Al2O3 entry by its record ID');
+  assert.match(await knownAluminaCard.locator('.result-id').innerText(), new RegExp(knownAluminaId, 'u'), 'NOMAD card must visibly distinguish the verified entry ID');
   const aluminaLoad = await loadCardOutcome(knownAluminaCard, 90_000);
   if (aluminaLoad.failure) {
     evidence.sourceSearches.push({ source: 'nomad-electronic', query: 'Al2O3', recordId: 'Wq4p4eJG7cDP_W5LiW9rjvowkwUA', loadFailure: aluminaLoad.failure,
@@ -360,6 +361,9 @@ async function main() {
   }
   const nomadAluminaState = aluminaLoad.state;
   assert.equal(nomadAluminaState.selectedSource, 'nomad-electronic');
+  assert.equal(nomadAluminaState.recordId, knownAluminaId, 'loaded record must retain the exact selected NOMAD ID');
+  assert.equal(nomadAluminaState.sourceUrl, `https://nomad-lab.eu/prod/v1/gui/search/entries/entry/id/${knownAluminaId}`,
+    'loaded record source URL must resolve to the same NOMAD entry');
   assert.equal(nomadAluminaState.atomCount, 10, 'known Al2O3 electronic entry must retain all 10 source geometry sites');
   assert.ok(nomadAluminaState.electronic.bandLineCount > 0 && nomadAluminaState.electronic.bandPointCount > 0);
   assert.ok(nomadAluminaState.electronic.dosCurveCount > 0 && nomadAluminaState.electronic.dosPointCount > 1);
