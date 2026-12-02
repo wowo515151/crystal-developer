@@ -207,6 +207,7 @@ async function main() {
   await page.goto(new URL('dataviewer/', rootUrl).href, { waitUntil: 'domcontentloaded', timeout: 30_000 });
   await page.locator('#viewer-host canvas').first().waitFor({ state: 'visible', timeout: 30_000 });
   await page.waitForFunction(() => window.__dataViewer?.getState()?.status === 'rendered', null, { timeout: 30_000 });
+  await page.locator('#source-list [data-source-id]').first().waitFor({ state: 'visible', timeout: 30_000 });
   const frame = await page.locator('.viewer-frame').boundingBox();
   assert.ok(frame && frame.height >= 540, `1440×1000 viewer should be large, got ${JSON.stringify(frame)}`);
   assert.equal(await page.locator('#orbital-panel').getAttribute('open'), null, 'volume drawer must start collapsed');
