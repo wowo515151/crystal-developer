@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "state": "verified-software-component-and-r1-release",
+  "observedAtUTC": "2026-12-02T02:34:40Z",
+  "scope": "Bounded ZIP transport for the existing incomplete inert JSON research package, verified in the exact R1 production artifact. This records a software component and maintenance release only; it does not accept CD-074, CD-075, CD-076, scientific qualification, replay, or rights claims.",
+  "identity": {
+    "repository": "wowo515151/crystal-developer",
+    "sourceCommit": "765bf81c2e8406ff7037990858971f73d276797f",
+    "sourceRef": "refs/heads/main",
+    "workflow": ".github/workflows/r0-release.yml",
+    "runId": 46794377478,
+    "attempt": "1",
+    "workflowConclusion": "success",
+    "profile": "r1",
+    "releaseId": "r1-765bf81c2e84-46794377478-1",
+    "pagesURL": "https://wowo515151.github.io/crystal-developer/",
+    "pagesArtifactId": "15563397239"
+  },
+  "focusedVerification": {
+    "integrityWorkflow": {
+      "runId": 46794246610,
+      "sourceCommit": "765bf81c2e8406ff7037990858971f73d276797f",
+      "state": "succeeded",
+      "testsPassed": 13,
+      "testsFailed": 0,
+      "typeDiagnostics": 0,
+      "artifactReceipt": ".runtime/hosted/46794246610/receipt.json"
+    },
+    "hostedUiWorkflow": {
+      "runId": 46793734343,
+      "sourceCommit": "2e698b5ca6f7331de64f7698b58a1b651f8fc9ef",
+      "state": "succeeded",
+      "checksPassed": 4,
+      "checksFailed": 0,
+      "artifactReceipt": ".runtime/hosted/46793734343/receipt.json"
+    },
+    "initialIntegrityAttempt": {
+      "runId": 46793715415,
+      "sourceCommit": "2e698b5ca6f7331de64f7698b58a1b651f8fc9ef",
+      "state": "failed",
+      "fixtureTestsPassed": 9,
+      "fixtureTestsFailed": 4,
+      "failure": "Two added non-included fixture entries duplicated the required source and inputs kinds; the unchanged package validator requires one of each."
+    },
+    "fixtureCorrection": "Changed only those two fixture kinds and paths to evidence; retained unavailable/reference-only interleaving and all included entries. No validator or fixture case was removed or weakened.",
+    "productionR1PackageUi": {
+      "state": "succeeded",
+      "checksPassed": 5,
+      "checksFailed": 0,
+      "exactOriginalZipBytes": { "preservedAfterReopen": true, "bytes": 69718 },
+      "covered": [
+        "JSON export and import retain existing behavior",
+        "ZIP transport reconstructs validated inert JSON for staging",
+        "Malformed and tampered imports are rejected before native import",
+        "Original ZIP bytes are restored after durable import and project reopen",
+        "Sidecar retention failure does not undo native import and displays a keep-source warning"
+      ],
+      "cleanupFailures": 0
+    }
+  },
+  "releaseArtifact": {
+    "state": "verified-existing-artifact",
+    "builds": 1,
+    "publishedFiles": 458,
+    "publishedBytes": 27923200,
+    "releaseSHA256": "b1891a9f86536a8a7a5939891f671b6ea19eebed65a5db363ed2cf733768a2f2",
+    "inventorySHA256": "7eede10a6605360ae9d607eaf49af6c001db82286f531b6573619a7be3438bff",
+    "sbomComponents": 119,
+    "noticeComponents": 92,
+    "noticeMetadataIsNotLegalApproval": true,
+    "deployedChecks": { "state": "succeeded", "passed": 15, "failed": 0 },
+    "browserReadiness": {
+      "state": "passed-r0-deployed-browser-matrix",
+      "engines": ["chromium", "firefox", "webkit"],
+      "modesPerEngine": ["monaco", "standalone", "headless"]
+    }
+  },
+  "collectedEvidence": {
+    "collectionMethod": "First-party metadata-checked JSON collector; each archive digest, exact member allowlist, run, commit and report identity was verified.",
+    "main": {
+      "name": "r0-release-evidence",
+      "artifactId": 15562843126,
+      "archiveSHA256": "545f0a4667575c93a5c6335690bee359471f4e8068076b5f3d145cab899026a2",
+      "jsonReports": 17,
+      "receipt": ".runtime/hosted/46794377478/receipt-r0-release-evidence.json"
+    },
+    "deployed": {
+      "name": "r0-deployed-evidence",
+      "artifactId": 15564212155,
+      "archiveSHA256": "705fcd7294570b67350f79f8458553a9d309aca9d5d50436264f8c0fe31e7a59",
+      "jsonReports": 2,
+      "receipt": ".runtime/hosted/46794377478/receipt-r0-deployed-evidence.json"
+    },
+    "readiness": {
+      "name": "r0-pages-readiness-evidence",
+      "artifactId": 15564046077,
+      "archiveSHA256": "a5f04e3f0bd4c1ebac4a9e343c126038ea2f9383b13b2752975cc8ba22332d87",
+      "jsonReports": 1,
+      "receipt": ".runtime/hosted/46794377478/receipt-r0-pages-readiness-evidence.json"
+    },
+    "githubPagesArtifact": "Observed as artifact metadata only; its archive was not downloaded."
+  },
+  "limits": [
+    "The ZIP contains only bounded transport metadata and included JSON payload entries. ZIP import restores the unchanged package JSON through the existing validator and inert import path.",
+    "Exact source ZIP preservation uses separate bounded browser storage and is available only for durable imports; users are told to retain the input file if storage fails.",
+    "The package continues to report unavailable dependencies, incomplete contents, unresolved rights and replay requirements. No dependency body, execution, replay, legal permission, or scientific qualification is asserted. Emitted notice and SBOM component counts are inventory metadata only, not legal approval.",
+    "Browser readiness used GitHub-hosted Chromium, Firefox and WebKit; it does not establish branded desktop browser or physical mobile-device performance."
+  ]
+}
