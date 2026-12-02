@@ -97,6 +97,7 @@ const record = {
     datasets: orbitalSummary.datasets, datasetCount: orbitalSummary.datasets.length, fieldCount: orbitalSummary.fieldCount,
     signedOrbitalFieldCount: orbitalSummary.signedOrbitalCount, positiveDensityFieldCount: orbitalSummary.positiveDensityCount,
     retrievedDatasetCount: orbitalSummary.retrievedDatasetCount, archivedDatasetCount: orbitalSummary.archivedDatasetCount, noSolvers: true,
+    excludedDatasets: orbitalSummary.excludedDatasets,
     toolchain: orbitalManifest.toolchain, noticesPath: `dataviewer/orbitals/${orbitalManifest.notices}`,
     noticesSHA256: sha256(orbitalNoticesBytes), acquisitionEvidenceSHA256: sha256(readFileSync(orbitalEvidencePath)),
     note: 'Fields are acquired source data or hash-locked historical references. No solver is installed, built or run in this release. Orbital amplitude and electron density remain separate quantities.' },

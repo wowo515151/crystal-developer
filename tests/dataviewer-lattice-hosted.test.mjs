@@ -39,6 +39,7 @@ test('hosted verifier covers acquired sources, UI workflows and cell bounds with
     'cif-oblique-p1-dedup-repeat-metrics-outlines-reset-and-invalid-axis-rollback',
     'alexandria-diamond-live-phase-and-configurable-repeat-preserves-source-cell',
     'nomad-live-bands-dos-numeric-series-units-and-interactive-3d-rotation',
+    'nomad-live-alumina-bands-dos-numeric-series-and-unit-labels',
     'search-discovered-archived-water-homo-hash-locked-signed-volume-and-display-controls',
     'materials-cloud-retrieved-al-density-attribution-geometry-render-and-unrelated-structure-clear',
     'mock-429-retry-after-guidance-and-no-automatic-retry',
@@ -54,4 +55,8 @@ test('hosted verifier covers acquired sources, UI workflows and cell bounds with
   assert.match(checker, /nomad-electronic', 'electronic', 90_000/u, 'live NOMAD discovery needs a 90 second deadline');
   assert.match(checker, /aluminumProvenance\.includes\(aluminumField\.unitsBasis\)/u, 'retrieved field units basis must be visible in the drawer');
   assert.match(checker, /all-electron versus valence-electron convention remains unresolved/u, 'retrieved density convention must be visibly qualified');
+  assert.match(checker, /only the source-verified neutral Al density is currently indexed/u);
+  assert.match(checker, /providerId: 'archived-orbital-fields'[\s\S]*?not a provider failure/u);
+  assert.match(checker, /manifest\.excludedDatasets/u, 'unsupported Al2O3 must be explicitly documented in the published manifest');
+  assert.doesNotMatch(checker, /secondaryDensity|at least two source-retrieved Materials Cloud/u);
 });

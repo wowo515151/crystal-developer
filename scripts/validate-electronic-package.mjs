@@ -31,8 +31,20 @@ export function validateElectronicPackage({ siteRoot, evidencePath, identity }) 
     assert.equal(String(manifest[key]), String(value), `source manifest ${key} differs from this workflow`);
     assert.equal(String(evidence[key]), String(value), `acquisition receipt ${key} differs from this workflow`);
   }
-  assert.ok(Array.isArray(manifest.datasets) && manifest.datasets.length >= 9, 'existing references plus new retrieved datasets are required');
+  assert.ok(Array.isArray(manifest.datasets) && manifest.datasets.length >= 8, 'seven archived datasets and at least one retrieved dataset are required');
   const summary = { datasets: [], fieldCount: 0, signedOrbitalCount: 0, positiveDensityCount: 0, retrievedDatasetCount: 0, archivedDatasetCount: 0, noSolvers: true };
+  const excludedDatasets = Array.isArray(evidence.excludedDatasets) ? evidence.excludedDatasets : [];
+  const excludedAlumina = excludedDatasets.find(item => String(item.formula).replace(/\s+/gu, '') === 'Al2O3');
+  assert.ok(excludedAlumina, 'unsupported Al2O3 candidate must remain documented in the acquisition report');
+  assert.ok(excludedAlumina.atomicNumberZeroCount > 0 && excludedAlumina.referenceAtomicNumberZeroCount > 0,
+    'excluded Al2O3 evidence must retain unresolved target/reference atomic-number-zero counts');
+  assert.match(excludedAlumina.reason || '', /atomic number 0|Z=0/iu);
+  assert.match(excludedAlumina.reason || '', /sapphire_relaxed\.xyz/iu);
+  assert.ok(Array.isArray(manifest.excludedDatasets), 'published manifest must preserve rejected source candidates and reasons');
+  const manifestExcludedAlumina = manifest.excludedDatasets.find(item => item.candidateId === excludedAlumina.candidateId);
+  assert.ok(manifestExcludedAlumina, 'published manifest must bind the excluded Al2O3 candidate');
+  assert.equal(manifestExcludedAlumina.reason, excludedAlumina.reason, 'manifest exclusion reason must match acquisition evidence');
+  summary.excludedDatasets = [excludedAlumina];
   const ids = new Set();
   for (const dataset of manifest.datasets) {
     assert.match(dataset.id, /^[a-z0-9][a-z0-9._-]{0,79}$/iu);
@@ -89,7 +101,7 @@ export function validateElectronicPackage({ siteRoot, evidencePath, identity }) 
     summary.datasets.push({ id: dataset.id, providerId: dataset.providerId, origin: dataset.provenance.kind, atoms: atomCount,
       fields: dataset.fields.map(field => ({ id: field.id, quantity: field.quantity, bytes: field.bytes, sha256: field.sha256 })) });
   }
-  assert.ok(summary.retrievedDatasetCount >= 2 && summary.archivedDatasetCount === 7 && summary.signedOrbitalCount > 0 && summary.positiveDensityCount > 0);
+  assert.ok(summary.retrievedDatasetCount >= 1 && summary.archivedDatasetCount === 7 && summary.signedOrbitalCount > 0 && summary.positiveDensityCount > 0);
   const noticesPath = safePath(root, manifest.notices); const noticesBytes = readFileSync(noticesPath);
   assert.ok(noticesBytes.length > 0 && !noticesBytes.includes(0));
   return { manifest, manifestBytes, noticesBytes, evidence, summary };

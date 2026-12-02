@@ -138,15 +138,26 @@ async function main() {
   assert.equal(manifest.sourceRepository, release.source.repository); assert.equal(manifest.sourceRef, release.source.ref);
   assert.equal(String(manifest.workflowRunId), String(release.source.workflowRunId));
   assert.equal(String(manifest.workflowRunAttempt), String(release.source.workflowRunAttempt));
-  assert.ok(Array.isArray(manifest.datasets) && manifest.datasets.length >= 9, 'manifest must retain seven archived fields and acquired electronic/volume datasets');
+  assert.ok(Array.isArray(manifest.datasets) && manifest.datasets.length >= 8, 'manifest must retain seven archived datasets and the verified acquired Al density');
+  const excludedAlumina = manifest.excludedDatasets?.find(item => String(item.formula).replace(/\s+/gu, '') === 'Al2O3');
+  assert.ok(excludedAlumina, 'manifest must retain the unresolved Al2O3 source exclusion');
+  assert.ok(excludedAlumina.atomicNumberZeroCount > 0 && excludedAlumina.referenceAtomicNumberZeroCount > 0,
+    'excluded Al2O3 evidence must retain unresolved target/reference atomic-number-zero counts');
+  assert.match(excludedAlumina.reason || '', /atomic number 0|Z=0/iu);
+  assert.match(excludedAlumina.reason || '', /sapphire_relaxed\.xyz/iu);
+  assert.ok(!manifest.datasets.some(dataset => dataset.providerId === 'materials-cloud-electron-density'
+    && String(dataset.formula).replace(/\s+/gu, '') === 'Al2O3'), 'no unresolved Al2O3 field may be advertised as available');
+  const releaseExclusion = release.orbitalLibrary?.excludedDatasets?.find(item => item.candidateId === excludedAlumina.candidateId);
+  assert.ok(releaseExclusion, 'public release metadata must expose the excluded candidate and reason');
+  assert.equal(releaseExclusion.reason, excludedAlumina.reason);
   const archivedWater = manifest.datasets.find(dataset => dataset.providerId === 'archived-orbital-fields' && dataset.formula === 'H2O');
   assert.ok(archivedWater?.fields.some(field => field.quantity === 'orbital' && /HOMO/iu.test(field.label)), 'archived water HOMO field is required');
   const materialsCloudDatasets = manifest.datasets.filter(dataset => dataset.providerId === 'materials-cloud-electron-density' && dataset.provenance?.kind === 'retrieved-data');
-  assert.ok(materialsCloudDatasets.length >= 2, 'at least two source-retrieved Materials Cloud fields are required');
+  assert.ok(materialsCloudDatasets.length >= 1, 'the verified source-retrieved Materials Cloud Al density is required');
   const aluminum = materialsCloudDatasets.find(dataset => String(dataset.formula).replace(/\s+/gu, '') === 'Al');
   assert.ok(aluminum, 'retrieved neutral aluminum density dataset is required');
-  const secondaryDensity = materialsCloudDatasets.find(dataset => dataset.id !== aluminum.id && dataset.fields.length);
-  assert.ok(secondaryDensity, 'second retrieved dataset is required for a cold-cache integrity failure check');
+  assert.equal(materialsCloudDatasets.length, 1, 'only the source-verified neutral Al density is currently indexed');
+  assert.equal(manifest.datasets.filter(dataset => dataset.providerId === 'archived-orbital-fields').length, 7, 'all seven archived datasets remain available');
   assert.match(aluminum.license || aluminum.source?.license || '', /CC\s*BY\s*4\.0/iu, 'retrieved dataset must retain its CC BY 4.0 license');
   assert.ok(aluminum.source?.id && /^https:\/\//iu.test(aluminum.source.url || '') && aluminum.source.doi && Array.isArray(aluminum.source.creators) && aluminum.source.creators.length,
     'retrieved dataset must bind its source record, URL, DOI, and creators');
@@ -322,6 +333,26 @@ async function main() {
     bandPixelsChangedByRotation: true });
   check('nomad-live-bands-dos-numeric-series-units-and-interactive-3d-rotation');
 
+  const nomadAluminaCards = await search('Al2O3', 'nomad-electronic', 'electronic', 90_000);
+  assert.ok(await nomadAluminaCards.count() > 0, `NOMAD returned no electronic Al2O3 records: ${await page.locator('#search-status').innerText()}`);
+  assert.match(await nomadAluminaCards.first().innerText(), /Al2O3/u, 'NOMAD card must identify the actual aluminum oxide record');
+  const nomadAluminaState = await loadCard(nomadAluminaCards.first(), 90_000);
+  assert.equal(nomadAluminaState.selectedSource, 'nomad-electronic');
+  assert.ok(nomadAluminaState.electronic.bandLineCount > 0 && nomadAluminaState.electronic.bandPointCount > 0);
+  assert.ok(nomadAluminaState.electronic.dosCurveCount > 0 && nomadAluminaState.electronic.dosPointCount > 1);
+  assert.equal(nomadAluminaState.electronic.energyUnits, 'eV');
+  assert.match(nomadAluminaState.electronic.energyReference, /Fermi level|absolute/u);
+  await page.locator('[data-view-mode="bands"]').click();
+  await page.waitForFunction(() => !document.querySelector('#electronic-plot')?.hidden, null, { timeout: 5_000 });
+  assert.ok(await page.locator('#electronic-plot').evaluate(canvas => canvas.width > 0 && canvas.height > 0));
+  await page.locator('[data-view-mode="dos"]').click();
+  assert.ok(await page.locator('#dos-plot').evaluate(canvas => canvas.width > 0 && canvas.height > 0));
+  assert.match(await page.locator('#dos-plot').getAttribute('aria-label'), /states per electron volt.*energy in electron volts/iu);
+  evidence.sourceSearches.push({ source: 'nomad-electronic', query: 'Al2O3', bandLineCount: nomadAluminaState.electronic.bandLineCount,
+    bandPointCount: nomadAluminaState.electronic.bandPointCount, dosCurveCount: nomadAluminaState.electronic.dosCurveCount,
+    dosPointCount: nomadAluminaState.electronic.dosPointCount, energyReference: nomadAluminaState.electronic.energyReference, units: nomadAluminaState.electronic.energyUnits });
+  check('nomad-live-alumina-bands-dos-numeric-series-and-unit-labels');
+
   const archiveCards = await search('water', 'archived-orbital-fields', 'volumes');
   const archiveHomo = archiveCards.filter({ hasText: /HOMO/iu }).first(); assert.ok(await archiveHomo.count() > 0, 'volume search must find archived water HOMO');
   const archiveState = await loadCard(archiveHomo);
@@ -371,24 +402,27 @@ async function main() {
   const aluminumPixels = await page.locator('#viewer-host canvas').first().screenshot();
   await page.locator('#orbital-clear').click(); const aluminumClearPixels = await page.locator('#viewer-host canvas').first().screenshot();
   assert.notEqual(sha256(aluminumPixels), sha256(aluminumClearPixels), 'source density must add visible pixels to the matching source geometry');
-  const corruptDataset = secondaryDensity;
-  const corruptField = corruptDataset.fields.find(field => field.quantity === 'electron-density') || corruptDataset.fields[0]; assert.ok(corruptField);
+  const corruptDataset = manifest.datasets.find(dataset => dataset.providerId === 'archived-orbital-fields'
+    && dataset.id !== archivedWater.id && dataset.fields.some(field => field.quantity === 'orbital'));
+  assert.ok(corruptDataset, 'a second archived field is available for the integrity fixture');
+  const corruptField = corruptDataset.fields.find(field => field.quantity === 'orbital'); assert.ok(corruptField);
   const corruptPath = corruptField.file.split('/').map(encodeURIComponent).join('/');
   const corruptUrl = new URL(`dataviewer/orbitals/${corruptPath}`, rootUrl).href;
   const corruptRoute = async route => route.fulfill({ status: 200, headers: { 'content-type': 'text/plain', 'cache-control': 'no-store' }, body: 'controlled integrity corruption fixture' });
   await page.route(corruptUrl, corruptRoute);
   try {
-    const secondaryCards = await search(corruptDataset.formula, 'materials-cloud-electron-density', 'volumes');
-    assert.ok(await secondaryCards.count() > 0);
-    const targetCard = secondaryCards.filter({ hasText: new RegExp(String(corruptField.label).replace(/[.*+?^${}()|[\]\\]/gu, '\\$&'), 'iu') }).first();
+    const archivedCards = await search(corruptDataset.formula, 'archived-orbital-fields', 'volumes');
+    assert.ok(await archivedCards.count() > 0);
+    const targetCard = archivedCards.filter({ hasText: new RegExp(String(corruptField.label).replace(/[.*+?^${}()|[\]\\]/gu, '\\$&'), 'iu') }).first();
     assert.ok(await targetCard.count() > 0, 'cold-cache UI result must expose the selected field');
     const failedLoadState = await loadCard(targetCard);
-    assert.equal(failedLoadState.selectedSource, 'materials-cloud-electron-density');
+    assert.equal(failedLoadState.selectedSource, 'archived-orbital-fields');
+    assert.equal(failedLoadState.orbital.providerId, 'archived-orbital-fields', 'same-origin corruption fixture must not be attributed to a live provider');
     assert.equal(failedLoadState.orbital.fieldType, null, 'corrupted source bytes must never leave an active volume');
     assert.equal(failedLoadState.atomCount, Number(corruptDataset.geometry.data.trim().split(/\r?\n/u)[0]), 'integrity failure must preserve the provider XYZ geometry');
     assert.match(await page.locator('#orbital-message').innerText(), /hash|integrity/u);
     assert.match(await page.locator('#search-status').innerText(), /volume could not be displayed/u);
-    evidence.corruptVolumeFixture = { kind: 'controlled same-origin byte corruption, not a provider failure', datasetId: corruptDataset.id,
+    evidence.corruptVolumeFixture = { kind: 'controlled same-origin byte corruption on an archived field, not a provider failure', providerId: 'archived-orbital-fields', datasetId: corruptDataset.id,
       fieldId: corruptField.id, responseStatus: 200, activeVolumeAfterFailure: failedLoadState.orbital.fieldType,
       preservedGeometryAtoms: failedLoadState.atomCount };
   } finally { await page.unroute(corruptUrl, corruptRoute); }
