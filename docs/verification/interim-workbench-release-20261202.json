@@ -1,0 +1,213 @@
+{
+  "schemaVersion": 1,
+  "state": "owner-verified-software-maintenance-release",
+  "observedAtUTC": "2026-12-02T01:02:52Z",
+  "scope": "Software-only R1 maintenance evidence; no science/model/R2 acceptance.",
+  "identity": {
+    "repository": "wowo515151/crystal-developer",
+    "sourceCommit": "2339af0453498b0be9d1f0b11771d14a36718682",
+    "sourceRef": "refs/heads/main",
+    "workflow": ".github/workflows/r0-release.yml",
+    "runId": 46782245393,
+    "attempt": "1",
+    "workflowConclusion": "success",
+    "profile": "r1",
+    "releaseId": "r1-2339af045349-46782245393-1",
+    "pagesURL": "https://wowo515151.github.io/crystal-developer/",
+    "pagesArtifactId": "15557368331",
+    "pagesDeploymentId": null,
+    "pagesDeploymentIdNote": "Not exposed in collected reports; Pages artifact ID and URL identify deployment."
+  },
+  "collectedArtifacts": {
+    "main": {
+      "name": "r0-release-evidence",
+      "artifactId": 15557764105,
+      "archiveSHA256": "b89a7c022a37cca3bc61f465c4c33da6a3e39da50e8f27c258462106374690fc",
+      "jsonReports": 17
+    },
+    "deployed": {
+      "name": "r0-deployed-evidence",
+      "artifactId": 15557148782,
+      "archiveSHA256": "df26df7758833ef3e7e004dafda9ee072d7370b875460744f2c282c31ad0b040",
+      "jsonReports": 2
+    },
+    "readiness": {
+      "name": "r0-pages-readiness-evidence",
+      "artifactId": 15558540114,
+      "archiveSHA256": "c6dbf9456048b00581ffaa399e74cd3058cae8e7afaa5a07f43701ba84924b50",
+      "jsonReports": 1,
+      "uploadedPath": "report.json"
+    }
+  },
+  "releaseArtifact": {
+    "state": "verified-existing-artifact",
+    "builds": 1,
+    "r1Enabled": true,
+    "allowLoopbackTestOrigin": false,
+    "productionAssetsMatchInventory": true,
+    "checks": {
+      "count": 10,
+      "passed": 10
+    },
+    "publishedFiles": 458,
+    "publishedBytes": 27910521,
+    "releaseSHA256": "e245da65f981f83de07eb8b39160e500c55326a4d7fa5bb8844f7eda16a899fa",
+    "inventorySHA256": "d6e393cbd5b579ee539e001fe58f7f292383b3166811e7485156fd71111a32ce",
+    "staticGzipBytes": 5851401,
+    "staticSiteTargetBytes": 262144000,
+    "staticSiteWithinTarget": true,
+    "shellGzipBytes": 251480,
+    "shellTargetBytes": 358400,
+    "shellWithinTarget": true,
+    "inventoryPayloadBytes": 27811531,
+    "inventorySelfBytes": 98990,
+    "byteAccounting": "457 inventoried (27,811,531 B) + 98,990 B inventory = 458 published files / 27,910,521 B."
+  },
+  "checkGroups": {
+    "productionHeadless": {
+      "state": "succeeded",
+      "checks": 10,
+      "typeDiagnostics": 0
+    },
+    "productionResearchPackageUI": {
+      "state": "succeeded",
+      "checks": 4,
+      "typeDiagnostics": 0
+    },
+    "compilerPolicy": {
+      "state": "succeeded",
+      "fixtureCases": 39
+    },
+    "deployedR0": {
+      "state": "succeeded",
+      "checks": 6
+    },
+    "deployedR1": {
+      "state": "succeeded",
+      "checks": 15
+    },
+    "pagesReadiness": {
+      "state": "passed-r0-deployed-browser-matrix",
+      "checks": 4
+    }
+  },
+  "researchPackageUI": {
+    "state": "succeeded",
+    "checks": 4,
+    "strictTypeDiagnostics": 0,
+    "generatedExport": {
+      "bytes": 67474,
+      "sha256": "9e62dae00edfeab2ad5064dd79ed7b0d1d3194c124b8d54f31d7cd981bacb50b",
+      "entries": 7,
+      "dependencies": 2,
+      "unavailableDependencies": true,
+      "runtimeBodyIncluded": false
+    },
+    "originalImport": {
+      "bytes": 67481,
+      "sha256": "5a3050892d5a7f895d5412975a67b2a31d45ae9319f85caf63982a2b23688c0e",
+      "whitespacePreserved": true,
+      "archiveDurability": "indexeddb",
+      "trust": "inert-user-data",
+      "archiveReads": 2,
+      "separateProjectReopened": true,
+      "activeProjectUnchanged": true,
+      "nativeImports": 1
+    },
+    "invalidFiles": {
+      "rejected": 2,
+      "nativeImports": 0,
+      "activeProjectUnchanged": true
+    },
+    "limits": "Two dependencies unavailable; inert import and byte preservation do not establish rights, replay or qualification."
+  },
+  "shippedMetadataReachability": {
+    "sbomComponents": 119,
+    "sbomSHA256": "775a0a14df4557021f4425fb4c071d09d77d40069a65d5da5b6fb252ada374de",
+    "noticesComponents": 92,
+    "noticesSHA256": "719b81dc203fc28a002e82cfbb5fe17ff0f5e2da828af8be1a18bbe2c8fa2b35",
+    "checkedResearchLibraryNamesAbsentFromBoth": [
+      "integrate-adaptive-simpson",
+      "minimize-golden-section-1d",
+      "ml-random-forest",
+      "ml-regression-multivariate-linear",
+      "onnxruntime-web",
+      "mathjs",
+      "median-quickselect"
+    ],
+    "limit": "Zero missing included license texts; no legal clearance. Name absence covers emitted metadata only; bundler attribution is not a byte audit.",
+    "missingIncludedLicenseTexts": 0
+  },
+  "actualOrigin": {
+    "pagesURL": "https://wowo515151.github.io/crystal-developer/",
+    "pagesDeploymentId": null,
+    "deploymentIdNote": "not exposed; Pages artifact ID and workflow identity recorded",
+    "pagesArtifactId": 15557368331,
+    "r0": {
+      "state": "succeeded",
+      "checks": 6,
+      "fetchedFiles": 459,
+      "inventoryFiles": 457,
+      "browser": "Chromium 159.0.8154.6",
+      "provisionMs": 97652
+    },
+    "r1": {
+      "state": "succeeded",
+      "checks": 15,
+      "browser": "Chromium 159.0.8154.6",
+      "network": "unthrottled",
+      "publishedDocs": 7,
+      "methods": 69,
+      "schemas": 135,
+      "packs": 2,
+      "workers": {
+        "headless": 2,
+        "visual": 2
+      },
+      "visualReadinessMs": {
+        "shellEditable": 2167.679971999998,
+        "compilerReadyUpperBound": 3400.9988650000014,
+        "guestRuntimeReadyUpperBound": 4432.241912999998,
+        "firstDatasetReadyUpperBound": 7540.8224370000025
+      },
+      "stopHostRoundtripMs": 213,
+      "stopDOMDisabledMs": 134.40000000002328,
+      "hardWorkerTermination": {
+        "state": "unknown",
+        "targetMs": 1000,
+        "targetMet": null
+      }
+    }
+  },
+  "readiness": {
+    "state": "passed-r0-deployed-browser-matrix",
+    "checks": 4,
+    "publicFetches": 32,
+    "engines": {
+      "chromium": "159.0.8154.6",
+      "firefox": "159.0",
+      "webkit": "27.2"
+    },
+    "coldWarm": "All three modes (Monaco, standalone, headless) completed cold and warm in each of the three engines.",
+    "representativeChromiumMonacoMs": {
+      "coldSessionReady": 1376.764734000004,
+      "warmSessionReady": 539.7774359999967,
+      "coldStudySettled": 2157.3174270000018,
+      "warmStudySettled": 1280.2683469999974
+    },
+    "inventoryPayloadBytes": 27811531,
+    "inventorySelfBytes": 98990,
+    "publishedBytes": 27910521,
+    "profile": "GitHub-hosted Linux, unthrottled, no simulated network, 1440x1000 headless; no physical-device equivalence."
+  },
+  "scopeLimits": [
+    "Synthetic tutorial; no data-model manifests, scientific acceptance, real-model admission or R2.",
+    "Original 95-task campaign remains 60/95.",
+    "No physical iOS/Android or throttled-network evidence; hard Worker termination target is unknown."
+  ],
+  "collectionNote": "Single readiness file normalized to report.json; exact corrected allowlist succeeded without broadening.",
+  "ownerReview": {
+    "observedAtUTC": "2026-12-02T01:08:04.517717+00:00",
+    "verification": "Parent independently matched all three artifact receipts/digests, release/inventory/SBOM/notices SHA-256, full published file/byte totals, production UI values and zero diagnostics, headless group count, private-library exclusions and retained included license text status. Scientific/R2/original campaign acceptance unchanged."
+  }
+}

@@ -1,18 +1,20 @@
-# Proposed interim workbench maintenance release
+# Interim workbench maintenance release
 
-This is a proposed software-only maintenance release scope, not a deployment or completion claim. It has independent user value in the verified project workflow: users can export/import a research package inertly, retain the exact uploaded file, and retrieve that original file later. Existing native software and basic accounting remain usable with their declared assumptions and unknowns.
+The software-only R1 maintenance release is deployed and verified. Release run `46782245393` built and deployed source `2339af0453498b0be9d1f0b11771d14a36718682` as `r1-2339af045349-46782245393-1` at <https://wowo515151.github.io/crystal-developer/>. Build, deployment, public verification, and readiness completed successfully. The [release verification receipt](verification/interim-workbench-release-20261202.json) records the exact artifact and limits. Later receipt or documentation commits do not change that immutable deployed source.
 
-The archive path was checked in three hosted runs: native storage/integrity `46774946103`, session/API `46774941447`, and original-file UI retrieval `46775752767`. The UI run retrieved the exact 67,484-byte uploaded file. See the [package design](project-research-package.md), [archive verification receipt](verification/import-package-archive-20261202.json), and [single-integrator closure receipt](verification/solar-integrator-closure-20261202.json).
+## Delivered scope
 
-The single integrator gate is complete. Corrected hosted run `46781637838` loaded in Chromium and passed the solar comparisons and API/resource checks, but failed all four thermal-current comparisons. Production replacement is deferred; the candidate remains private research. See the [compatibility receipt](verification/solar-integrator-probe-20261202.json).
+The release provides the verified workbench and an inert research-package workflow. The production package UI passed four checks with zero type diagnostics. It reopened the imported project and retrieved the exact original 67,481-byte upload (the generated package was 67,474 bytes plus seven whitespace bytes). The data remains inert user data: package completeness is incomplete, `replayPerformed` is false, scientific qualification is `not-assessed`, and there are zero admitted real models.
 
-The package remains incomplete. Import is inert; `replayPerformed` is false and scientific qualification is `not-assessed`. No real candidate models are admitted. Do not describe this release as a complete research package, model or domain qualification, exact replay, or completion of the original 95-task campaign. The accepted baseline remains 60/95.
+Earlier archive runs remain historical component evidence: native storage/integrity `46774946103`, session/API `46774941447`, and original-file UI `46775752767` retrieving 67,484 bytes. See the [package design](project-research-package.md) and [archive component receipt](verification/import-package-archive-20261202.json). These historical runs are distinct from the deployed production UI result above.
 
-Public R1 remains the current release until a proposed artifact is built, its exact deployed identity is verified, and a read-only deployment check passes. This note does not claim those steps have happened. The unresolved model-qualification and model-library browser work may wait for review under the human Spec; preserve all failed results and do not retune or relax criteria. Review notices for the actual emitted artifact before publication; unrelated private model-library closure data is not presumed to be in that artifact.
+The one scalar integrator gate is complete and the candidate is unsuitable as a direct replacement at unchanged criteria: all four thermal comparisons failed. Production Solar was not changed. See the [integrator compatibility receipt](verification/solar-integrator-probe-20261202.json). Difficult model qualification and model-library browser work remain deferred for review; failed evidence is preserved.
 
-## Finite checkpoints
+## Release checkpoints completed
 
-1. Finish the one hosted API/resource/bundle gate for the adopted integrator pin. Record one pass or failure; keep production Solar unchanged. If documented budgets or failure semantics cannot be preserved, defer replacement and stop.
-2. Freeze one release source/build snapshot and list only verified software features and limitations in the release notes. Keep package, model, science, replay, and task statuses explicit.
-3. Build that exact artifact on the hosted release path; run its bounded software checks and inspect notices/licenses reachable from the emitted artifact. Hold publication only for an unresolved issue in the actual artifact.
-4. If eligible, publish once and verify the exact deployed commit/artifact identity with the declared read-only smoke check. Record the result and stop; this interim release does not close the original campaign.
+1. The one adopted-candidate API/resource/browser gate reached a terminal result; replacement was deferred without changing production Solar.
+2. The software-only scope and its incomplete, inert, unqualified limits were recorded.
+3. The exact release artifact was built; bounded production checks and emitted-artifact notice metadata were recorded. That metadata is not legal approval.
+4. The artifact was deployed once and its public identity, verification, and readiness were checked against the recorded release.
+
+The original catalogue remains 60 of 95 accepted. This maintenance release is not final project completion, a complete research package, exact replay, real-model or domain qualification, or completion of the original campaigns.
