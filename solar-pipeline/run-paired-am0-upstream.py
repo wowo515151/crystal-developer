@@ -12,7 +12,6 @@ import math
 import os
 from pathlib import Path
 import re
-import resource
 import socket
 import struct
 import subprocess
@@ -44,6 +43,15 @@ SOURCE_PATHS = [
 ]
 PINS_SHA256 = '0e141fd093d2510a7b1dca28ef8b12adb8391581e6e9bb1da740431fe24e5b38'
 ACTIVE_STAGE = 'initialization'
+CHILD_PHASES = frozenset({'set-child-resource-limits', 'read-pinned-module', 'parse-function-metadata', 'inspect-pinned-wheels',
+    'verify-reviewed-execution-profile', 'install-pinned-wheel-files', 'import-pinned-dependencies',
+    'check-import-identities', 'prepare-shared-inputs', 'compile-reviewed-function', 'execute-four-cases',
+    'complete', 'write-child-report'})
+CHILD_ERROR_CLASSES = frozenset({'AttributeError', 'AssertionError', 'BadZipFile', 'BufferError', 'EOFError',
+    'ExecutionError', 'FileExistsError', 'FileNotFoundError', 'ImportError', 'IndexError', 'KeyError',
+    'LargeZipFile', 'MemoryError', 'ModuleNotFoundError', 'NotADirectoryError', 'OSError', 'OverflowError',
+    'PairError', 'PermissionError', 'RecursionError', 'RuntimeError', 'SyntaxError', 'TimeoutError',
+    'TypeError', 'ValueError', 'ZeroDivisionError'})
 VIRTUAL_MODULE = '/__crystal_reference__/pymatgen/analysis/solar/slme.py'
 VIRTUAL_DIRECTORY = '/__crystal_reference__/pymatgen/analysis/solar'
 VIRTUAL_SPECTRUM = VIRTUAL_DIRECTORY + '/am1.5G.dat'
@@ -199,6 +207,22 @@ def source_loader_arrays(wavelengths, irradiances, numpy):
     return factory
 
 
+def project_reviewed_upstream_function(controller, module_raw):
+    inspection = owned('cd_paired_am0_inert_inspection', FILES['inspection'])
+    return controller.ast_projection(module_raw, inspection)
+
+
+def child_error_class(error):
+    name = type(error).__name__
+    return name if name in CHILD_ERROR_CLASSES else 'OtherException'
+
+
+def mark_child_phase(report, phase):
+    if phase not in CHILD_PHASES:
+        fail('CHILD_PHASE_UNREVIEWED')
+    report['phase'] = phase
+
+
 def run_upstream_child(directory, manifest_sha):
     controller = owned('cd_paired_am0_controller', FILES['controller'])
     inspector = owned('cd_paired_am0_host_guard', FILES['hostGuard'])
@@ -215,31 +239,39 @@ def run_upstream_child(directory, manifest_sha):
     expected_manifest = {'pinsSHA256': PINS_SHA256, 'profileSHA256': profile_sha, 'bundleSHA256': sha(bundle_raw), 'inputSHA256': input_sha, 'arraysSHA256': arrays_sha}
     if manifest != expected_manifest:
         fail('CHILD_MANIFEST')
-    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
-    resource.setrlimit(resource.RLIMIT_CPU, (p['bounds']['childCPUSeconds'], p['bounds']['childCPUSeconds']))
-    resource.setrlimit(resource.RLIMIT_AS, (p['bounds']['childMemoryBytes'], p['bounds']['childMemoryBytes']))
-    report = {'status': 'failed', 'algorithmExecuted': False, 'dependenciesInstalled': False,
+    report = {'status': 'failed', 'phase': 'set-child-resource-limits', 'failurePhase': None, 'failureClass': None,
+              'algorithmExecuted': False, 'dependenciesInstalled': False,
               'dependencyImportsAttempted': False, 'functionDefinitionCompiled': False, 'completedCases': 0}
-    stage = 'child-load'
     try:
+        mark_child_phase(report, 'set-child-resource-limits')
+        import resource
+        resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+        resource.setrlimit(resource.RLIMIT_CPU, (p['bounds']['childCPUSeconds'], p['bounds']['childCPUSeconds']))
+        resource.setrlimit(resource.RLIMIT_AS, (p['bounds']['childMemoryBytes'], p['bounds']['childMemoryBytes']))
+        mark_child_phase(report, 'read-pinned-module')
         module_raw = (directory / 'module.bin').read_bytes()
         if len(module_raw) != p['source']['moduleBytes'] or sha(module_raw) != p['source']['moduleSHA256']:
             fail('PINNED_MODULE')
-        function, syntax = controller.ast_projection(module_raw, inspector)
+        mark_child_phase(report, 'parse-function-metadata')
+        function, syntax = project_reviewed_upstream_function(controller, module_raw)
         if (syntax['function']['functionASTSHA256'] != profile['upstream']['functionASTSHA256']
                 or syntax['function']['freeGlobalsSHA256'] != p['source']['freeGlobalsSHA256']
                 or syntax['function']['unsupportedScopeConstructs'] or syntax['function']['unknownGlobalCount']):
             fail('UPSTREAM_FUNCTION_PROFILE')
+        mark_child_phase(report, 'inspect-pinned-wheels')
         wheel_raws, wheel_rows = [], []
         for expected in p['wheels']:
             raw = (directory / expected['filename']).read_bytes()
             wheel_rows.append(controller.inspect_wheel(raw, expected, p['bounds']))
             wheel_raws.append((expected, raw))
+        mark_child_phase(report, 'verify-reviewed-execution-profile')
         controller.verify_profile(p, syntax, wheel_rows)
+        mark_child_phase(report, 'install-pinned-wheel-files')
         site = directory / 'site'; site.mkdir()
         for expected, raw in wheel_raws:
             controller.install_root_wheel(raw, expected, p['bounds'], site)
         report['dependenciesInstalled'] = True
+        mark_child_phase(report, 'import-pinned-dependencies')
         sys.path.insert(0, str(site))
         socket.socket = lambda *a, **k: fail('NETWORK_DENIED')
         socket.create_connection = lambda *a, **k: fail('NETWORK_DENIED')
@@ -249,12 +281,14 @@ def run_upstream_child(directory, manifest_sha):
         from scipy import constants
         from scipy.integrate import simpson
         from scipy.interpolate import interp1d
+        mark_child_phase(report, 'check-import-identities')
         if np.__version__ != profile['upstream']['numpyVersion'] or scipy.__version__ != profile['upstream']['scipyVersion']:
             fail('IMPORTED_VERSION')
         for imported in (np, scipy):
             if not Path(imported.__file__).resolve().is_relative_to(site.resolve()):
                 fail('IMPORTED_PATH')
         loader_calls = []
+        mark_child_phase(report, 'prepare-shared-inputs')
         loader_factory = source_loader_arrays(wavelengths, irradiances, np)
         def loader(*args, **kwargs):
             loader_calls.append(1)
@@ -282,10 +316,12 @@ def run_upstream_child(directory, manifest_sha):
                     'plt': Facade({'plot': denied, 'show': denied}),
                     'constants': Facade({name: getattr(constants, name) for name in controller.CONSTANT_ATTRIBUTES}),
                     'interp1d': interp1d, 'simpson': simpson}
+        mark_child_phase(report, 'compile-reviewed-function')
         tree = ast.Module(body=[function], type_ignores=[]); ast.fix_missing_locations(tree)
         code = compile(tree, '<exact-pinned-slme-function>', 'exec', flags=__future__.annotations.compiler_flag, dont_inherit=True)
         exec(code, globals_)
         report['functionDefinitionCompiled'] = True
+        mark_child_phase(report, 'execute-four-cases')
         grid = np.array([x for x, _ in grid_alpha], dtype=float)
         alpha = np.array([y for _, y in grid_alpha], dtype=float)
         source_cases = []
@@ -307,13 +343,17 @@ def run_upstream_child(directory, manifest_sha):
                     'efficiencyFraction': fraction, 'sourceSHA256': profile['referenceSource']['sourceSHA256'],
                     'absorptionUnit': '1/m', 'irradianceUnit': 'W/m2/nm', 'referenceAxis': 'vacuum-nm'})
                 report['completedCases'] = len(source_cases)
+        mark_child_phase(report, 'complete')
         report.update({'status': 'upstream-cases-complete', 'cases': source_cases, 'inputSHA256': input_sha,
             'sharedArraysSHA256': arrays_sha, 'sourceBundleSHA256': pins['bundle']['sha256'],
             'sourceSHA256': profile['referenceSource']['sourceSHA256'], 'sourceKnots': len(wavelengths),
             'illuminationLoaderCalls': len(loader_calls), 'sourceInterpolation': 'exact active wavelength/irradiance source knots; upstream interpolation unchanged',
             'algorithmFunctionASTSHA256': syntax['function']['functionASTSHA256'], 'wheelProfiles': [v['profileSHA256'] for v in wheel_rows]})
     except Exception as error:
+        report['failurePhase'] = report['phase']
+        report['failureClass'] = child_error_class(error)
         report['failureCode'] = error.code if isinstance(error, (PairError, controller.ExecutionError)) else 'CONTROLLED_UPSTREAM_FAILURE'
+    mark_child_phase(report, 'write-child-report')
     raw = json.dumps(report, indent=2, allow_nan=False).encode() + b'\n'
     if len(raw) > 65536: fail('CHILD_REPORT_BOUND')
     (directory / 'child.json').write_bytes(raw)
@@ -388,8 +428,7 @@ def acquire_and_run():
             wheel_rows.append(controller.inspect_wheel(raw, expected, p['bounds']))
             (directory / expected['filename']).write_bytes(raw)
             acquisitions.append(controller.acquisition('exact-wheel-' + expected['name'], raw))
-        inspection = owned('cd_paired_am0_inspection_host', FILES['inspection'])
-        function, syntax = controller.ast_projection(module, inspection)
+        function, syntax = project_reviewed_upstream_function(controller, module)
         if (syntax['function']['functionASTSHA256'] != profile['upstream']['functionASTSHA256']
                 or syntax['function']['freeGlobalsSHA256'] != p['source']['freeGlobalsSHA256']
                 or syntax['function']['unsupportedScopeConstructs'] or syntax['function']['unknownGlobalCount']):

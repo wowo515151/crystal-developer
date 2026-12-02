@@ -12,6 +12,9 @@ SPEC.loader.exec_module(GUARD)
 CONTROLLER_SPEC = importlib.util.spec_from_file_location('cd_paired_controller_under_test', ROOT / 'solar-pipeline/execute-controlled-am0.py')
 CONTROLLER = importlib.util.module_from_spec(CONTROLLER_SPEC)
 CONTROLLER_SPEC.loader.exec_module(CONTROLLER)
+RUNNER_SPEC = importlib.util.spec_from_file_location('cd_paired_runner_under_test', ROOT / 'solar-pipeline/run-paired-am0-upstream.py')
+RUNNER = importlib.util.module_from_spec(RUNNER_SPEC)
+RUNNER_SPEC.loader.exec_module(RUNNER)
 
 
 class ScopedHostedGuardTests(unittest.TestCase):
@@ -62,6 +65,23 @@ class ScopedHostedGuardTests(unittest.TestCase):
                 CONTROLLER.fetch_fixed('http://invalid.example/file', 1, '0' * 64, inspector, {'application/octet-stream'}, profile)
             self.assertEqual(error.exception.code, 'ACQUISITION_URL')
             self.assertEqual(inspector.calls, [expected])
+
+    def test_upstream_syntax_projection_uses_the_first_party_function_metadata_helper(self):
+        synthetic = b'''def slme(energy, alpha, direct_gap, indirect_gap, thickness=1.0, temperature=300,
+            absorbance_in_inverse_centimeters=False, cut_off_absorbance_below_direct_allowed_gap=True,
+            plot_current_voltage=False):
+    wavelength, irradiance = np.loadtxt(os.path.join(os.path.dirname(__file__), "am1.5G.dat"),
+        usecols=(0, 1), unpack=True, skiprows=2)
+    return energy + alpha
+'''
+        function, syntax = RUNNER.project_reviewed_upstream_function(CONTROLLER, synthetic)
+        self.assertEqual(function.name, 'slme')
+        self.assertRegex(syntax['function']['functionASTSHA256'], r'^[a-f0-9]{64}$')
+        self.assertEqual(syntax['function']['sourceExecuted'], False)
+        self.assertEqual(syntax['function']['algorithmExecuted'], False)
+        self.assertEqual(len(syntax['loaderBindings']), 2)
+        with self.assertRaises(AttributeError):
+            CONTROLLER.ast_projection(synthetic, GUARD)
 
 
 if __name__ == '__main__':
