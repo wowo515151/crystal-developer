@@ -11,3 +11,4 @@
 @media(max-width:390px){.toolbar-actions{gap:4px}.button{font-size:14px;padding:0 7px}.source-list{max-height:230px}}
 @media(max-width:720px){.toolbar-actions{flex-wrap:wrap}}
 @media(max-width:720px){.model-toolbar,.model-identity,.toolbar-actions{width:100%;max-width:100%;min-width:0}.model-identity h2,.model-summary{max-width:100%}.viewer-frame,.viewer-host{min-width:0;max-width:100%}.viewer-help{left:10px;right:10px;max-width:calc(100% - 20px);transform:none;white-space:normal;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 5px;text-align:center}}
+@media(max-width:720px){.results-section{margin-left:-15px;margin-right:-15px;padding-left:15px;padding-right:15px}}
