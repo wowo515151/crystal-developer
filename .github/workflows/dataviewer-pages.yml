@@ -27,9 +27,7 @@ jobs:
       NPM_CONFIG_IGNORE_SCRIPTS: 'true'
       NPM_CONFIG_AUDIT: 'false'
       NPM_CONFIG_FUND: 'false'
-      OMP_NUM_THREADS: '2'
-      OPENBLAS_NUM_THREADS: '2'
-      MKL_NUM_THREADS: '2'
+      HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
       PYTHONNOUSERSITE: '1'
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -51,19 +49,17 @@ jobs:
           node scripts/check-contracts.mjs
           git diff --exit-code
       - name: Test first-party DataViewer clients and hosted-runner guards
-        run: node --test tests/dataviewer-clients.test.mjs tests/dataviewer-search.test.mjs tests/dataviewer-source-errors.test.mjs tests/dataviewer-source-status.test.mjs tests/dataviewer-optimade-recovery.test.mjs tests/dataviewer-volume.test.mjs tests/dataviewer-orbital-library.test.mjs tests/orbital-pipeline-guard.test.mjs tests/dataviewer-packaging.test.mjs tests/dataviewer-upgrade-hosted.test.mjs
-      - name: Prepare pinned scientific environment and generate original fields
-        run: |
-          /usr/bin/python3 -I -B orbital-pipeline/prepare.py
-          .orbital-python/bin/python -I -B orbital-pipeline/generate.py
+        run: node --test tests/dataviewer-clients.test.mjs tests/dataviewer-search.test.mjs tests/dataviewer-source-errors.test.mjs tests/dataviewer-source-status.test.mjs tests/dataviewer-optimade-recovery.test.mjs tests/dataviewer-lattice.test.mjs tests/dataviewer-nomad-electronic.test.mjs tests/dataviewer-field-library.test.mjs tests/dataviewer-volume.test.mjs tests/dataviewer-orbital-library.test.mjs tests/orbital-pipeline-guard.test.mjs tests/dataviewer-packaging.test.mjs tests/dataviewer-upgrade-hosted.test.mjs tests/electronic-acquisition-guard.test.mjs tests/dataviewer-lattice-hosted.test.mjs tests/dataviewer-asset-version.test.mjs tests/dataviewer-electronic-plot.test.mjs
+      - name: Acquire existing source electronic data without solvers
+        run: /usr/bin/python3 -I -B electronic-pipeline/acquire.py
       - name: Provision pinned Chromium on the hosted runner
         run: node node_modules/playwright/cli.js install --with-deps chromium
       - name: Build the R1 workbench and package the DataViewer portal
         run: node scripts/build-dataviewer-site.mjs
       - name: Test the exact packaged site in Chromium
         run: node scripts/check-dataviewer.mjs
-      - name: Verify calculated field interactions and exact scientific search
-        run: node scripts/check-dataviewer-upgrade.mjs
+      - name: Verify crystal supercells and source electronic-data interactions
+        run: node scripts/check-lattice-electronic.mjs
       - name: Bind final site metadata digests
         id: binding
         run: |
@@ -79,7 +75,7 @@ jobs:
             dataviewer-evidence/build.json
             dataviewer-evidence/report.json
             dataviewer-evidence/upgrade.json
-            orbital-evidence/report.json
+            electronic-evidence/report.json
           if-no-files-found: error
           retention-days: 30
       - name: Retain only rendered orbital diagnostic images
@@ -158,8 +154,8 @@ jobs:
           node node_modules/playwright/cli.js install --with-deps chromium
       - name: Verify final Pages bytes, release binding and actual browser
         run: node scripts/check-dataviewer.mjs
-      - name: Verify deployed scientific fields and exact query behavior
-        run: node scripts/check-dataviewer-upgrade.mjs
+      - name: Verify deployed lattices and acquired electronic-data interactions
+        run: node scripts/check-lattice-electronic.mjs
       - name: Retain actual-origin JSON evidence
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f

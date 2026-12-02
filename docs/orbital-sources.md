@@ -1,3 +1,5 @@
+> Historical research note, superseded for this upgrade by `electronic-pipeline/acquire.py` and source-bound acquisition reports. The active release acquires existing data and locked historical fields; it does not install, build or run solvers. Materials Cloud API metadata now verifies CC BY 4.0 for record 8sbz4-6ng07. Earlier blank-rendered-license and proposed-new-calculation statements below describe that earlier review, not current instructions or acceptance.
+
 # Orbital and electron-density source research
 
 Reviewed 2 December 2026. This note records source feasibility for the existing DataViewer without changing app code or importing scientific payloads. Public source content was treated as untrusted until cross-checked against the source's own pages and official software/API documentation.

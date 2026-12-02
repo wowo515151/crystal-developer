@@ -1,0 +1,445 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { createServer } from 'node:http';
+import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { gunzipSync } from 'node:zlib';
+import { assertHostedEnvironment } from './acquisition.mjs';
+
+// Keep all release and workstation guards ahead of loading the hosted browser.
+assertHostedEnvironment();
+const baseUrl = process.env.PAGES_URL;
+const expectedCommit = process.env.EXPECTED_SOURCE_COMMIT;
+const expectedRepository = process.env.GITHUB_REPOSITORY;
+const expectedRef = process.env.GITHUB_REF;
+const expectedRunId = process.env.GITHUB_RUN_ID;
+const expectedAttempt = process.env.GITHUB_RUN_ATTEMPT;
+if (baseUrl) {
+  assert.match(expectedCommit || '', /^[a-f0-9]{40}$/iu, 'a Pages check must bind to EXPECTED_SOURCE_COMMIT');
+  assert.equal(expectedRepository, 'wowo515151/crystal-developer', 'Pages verification is pinned to the expected repository');
+  const pageUrl = new URL(baseUrl);
+  assert.equal(pageUrl.protocol, 'https:');
+  assert.equal(pageUrl.origin, 'https://wowo515151.github.io', 'Pages verifier origin is fixed');
+  assert.equal(pageUrl.pathname.replace(/\/+$/u, ''), '/crystal-developer', 'Pages verifier project path is fixed');
+  assert.equal(pageUrl.username + pageUrl.password + pageUrl.search + pageUrl.hash, '', 'Pages URL cannot carry credentials or extra URL state');
+}
+const { chromium } = await import('playwright');
+
+const sha256 = value => createHash('sha256').update(value).digest('hex');
+const targetRoot = path.resolve('dist');
+const evidencePath = path.resolve('dataviewer-evidence/upgrade.json');
+const imageDirectory = path.resolve('dataviewer-evidence/render-images');
+const evidence = {
+  schema: 1, state: 'running', url: baseUrl ?? null, startedAt: new Date().toISOString(), checks: [],
+  sourceSearches: [], orbitalLoads: [], renderImages: [], limitations: [
+    'Live provider results describe this hosted run; provider contents and availability can change.',
+    'The verifier checks source attribution, retrieved bytes, UI geometry, plotted values and rendered pixels. It does not run or validate an electronic-structure solver.'
+  ]
+};
+let server, browser, page, mobilePage;
+
+function save() {
+  mkdirSync(path.dirname(evidencePath), { recursive: true });
+  writeFileSync(evidencePath, JSON.stringify(evidence, null, 2) + '\n');
+}
+function check(name, detail = {}) { evidence.checks.push({ name, state: 'passed', ...detail }); save(); }
+function saveImage(name, bytes) {
+  assert.ok(evidence.renderImages.length < 3, 'retain no more than three hosted PNGs');
+  assert.match(name, /^[a-z0-9-]+\.png$/u);
+  assert.ok(bytes.length <= 8 * 1024 * 1024, 'retained screenshot exceeds the 8 MiB evidence limit');
+  mkdirSync(imageDirectory, { recursive: true }); writeFileSync(path.join(imageDirectory, name), bytes);
+  evidence.renderImages.push({ name, bytes: bytes.length, sha256: sha256(bytes) }); save();
+}
+
+async function fetchBounded(url, maximumBytes = 32 * 1024 * 1024) {
+  const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(20_000) });
+  if (!response.ok) throw new Error(`GET ${new URL(url).pathname}: HTTP ${response.status}`);
+  const claimed = Number(response.headers.get('content-length') || 0);
+  assert.ok(!claimed || claimed <= maximumBytes, 'response content-length exceeds verifier bound');
+  const reader = response.body.getReader(), chunks = []; let length = 0;
+  for (;;) { const { value, done } = await reader.read(); if (done) break; length += value.byteLength;
+    if (length > maximumBytes) { await reader.cancel(); assert.fail('response exceeds verifier byte bound'); } chunks.push(Buffer.from(value)); }
+  return { response, bytes: Buffer.concat(chunks, length) };
+}
+
+function serveLocalDist() {
+  assert.ok(existsSync(path.join(targetRoot, 'index.html')), 'hosted packaged dist is required for local HTTP verification');
+  const rootStat = lstatSync(targetRoot); assert.ok(rootStat.isDirectory() && !rootStat.isSymbolicLink(), 'dist root must be an ordinary directory');
+  server = createServer((request, response) => {
+    let pathname;
+    try { pathname = decodeURIComponent(new URL(request.url, 'http://127.0.0.1').pathname); } catch { response.writeHead(400).end(); return; }
+    const normalized = path.posix.normalize(pathname.replace(/^\/+/, ''));
+    const relative = normalized.startsWith('crystal-developer/') ? normalized.slice('crystal-developer/'.length) : normalized;
+    const file = path.resolve(targetRoot, relative.endsWith('/') ? `${relative}index.html` : relative || 'index.html');
+    if (!['GET', 'HEAD'].includes(request.method) || relative.startsWith('..') || relative.includes('\\') || !file.startsWith(targetRoot + path.sep)) { response.writeHead(400).end(); return; }
+    try {
+      const stat = lstatSync(file); if (!stat.isFile() || stat.isSymbolicLink()) throw new Error('not an ordinary file');
+      const bytes = readFileSync(file), ext = path.extname(file).toLowerCase();
+      const types = { '.html': 'text/html', '.mjs': 'text/javascript', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.cube': 'text/plain', '.dx': 'text/plain', '.xyz': 'text/plain', '.gz': 'application/gzip', '.wasm': 'application/wasm', '.txt': 'text/plain' };
+      response.writeHead(200, { 'content-type': `${types[ext] || 'application/octet-stream'}; charset=utf-8`, 'cache-control': 'no-store', 'content-length': bytes.length });
+      if (request.method === 'HEAD') response.end(); else response.end(bytes);
+    } catch { response.writeHead(404).end(); }
+  });
+  return new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve(`http://127.0.0.1:${server.address().port}/crystal-developer/`)));
+}
+
+function parseCube(text) {
+  const lines = text.replace(/\r\n?/gu, '\n').split('\n'); assert.ok(lines.length > 7, 'CUBE header or values are missing');
+  const header = lines[2].trim().split(/\s+/u).map(Number), signedAtoms = header[0];
+  assert.ok(Number.isSafeInteger(signedAtoms) && Math.abs(signedAtoms) > 0, 'CUBE atom count is invalid');
+  const dimensions = [], axes = []; let unit = null;
+  for (let i = 0; i < 3; i++) { const row = lines[3 + i].trim().split(/\s+/u).map(Number), n = row[0];
+    assert.ok(Number.isSafeInteger(n) && n !== 0 && row.slice(1, 4).every(Number.isFinite), 'CUBE grid row is invalid');
+    if (unit !== null) assert.equal(unit, n < 0 ? 'angstrom' : 'bohr', 'CUBE grid units are mixed');
+    unit = n < 0 ? 'angstrom' : 'bohr'; dimensions.push(Math.abs(n)); axes.push(row.slice(1, 4)); }
+  const atomCount = Math.abs(signedAtoms); let valueStart = 6 + atomCount, datasets = 1;
+  const atomSymbols = ['', 'H','He','Li','Be','B','C','N','O','F','Ne','Na','Mg','Al','Si','P','S','Cl','Ar','K','Ca','Sc','Ti','V','Cr','Mn','Fe','Co','Ni','Cu','Zn','Ga','Ge','As','Se','Br','Kr','Rb','Sr','Y','Zr','Nb','Mo','Tc','Ru','Rh','Pd','Ag','Cd','In','Sn','Sb','Te','I','Xe','Cs','Ba','La','Ce','Pr','Nd','Pm','Sm','Eu','Gd','Tb','Dy','Ho','Er','Tm','Yb','Lu','Hf','Ta','W','Re','Os','Ir','Pt','Au','Hg','Tl','Pb','Bi','Po','At','Rn','Fr','Ra','Ac','Th','Pa','U','Np','Pu','Am','Cm','Bk','Cf','Es','Fm','Md','No','Lr','Rf','Db','Sg','Bh','Hs','Mt','Ds','Rg','Cn','Nh','Fl','Mc','Lv','Ts','Og'];
+  const atomUnitScale = unit === 'bohr' ? 0.529177210903 : 1;
+  const atoms = lines.slice(6, 6 + atomCount).map((line, index) => {
+    const row = line.trim().split(/\s+/u).map(Number), atomicNumber = Math.abs(Math.trunc(row[0]));
+    assert.ok(row.length >= 5 && Number.isSafeInteger(atomicNumber) && atomSymbols[atomicNumber] && row.slice(2,5).every(Number.isFinite), `CUBE atom ${index + 1} is invalid`);
+    return { element: atomSymbols[atomicNumber], position: row.slice(2,5).map(value => value * atomUnitScale) };
+  });
+  if (signedAtoms < 0) { const ids = lines[valueStart]?.trim().split(/\s+/u).map(Number); assert.ok(ids && ids[0] >= 1 && ids[0] <= 64 && ids.length >= ids[0] + 1); datasets = ids[0]; valueStart++; }
+  const tokens = lines.slice(valueStart).join(' ').trim().split(/\s+/u).filter(Boolean), voxelCount = dimensions.reduce((a,b) => a*b, 1);
+  assert.equal(tokens.length, voxelCount * datasets, 'CUBE samples do not match grid dimensions'); let min = Infinity, max = -Infinity;
+  for (const token of tokens) { const value = Number(token); assert.ok(Number.isFinite(value), 'CUBE contains a nonfinite sample'); min = Math.min(min, value); max = Math.max(max, value); }
+  return { atomCount, atoms, dimensions, axes, voxelCount, datasets, min, max };
+}
+
+function assertGeometryMatchesCube(geometry, cube, label) {
+  const lines = geometry.data.replace(/\r\n?/gu, '\n').trimEnd().split('\n');
+  const count = Number(lines[0]); assert.equal(count, cube.atoms.length, `${label} CUBE atom block and XYZ geometry counts differ`);
+  for (let i = 0; i < count; i++) {
+    const row = lines[i + 2].trim().split(/\s+/u), coords = row.slice(1,4).map(Number), atom = cube.atoms[i];
+    assert.equal(row[0], atom.element, `${label} atom ${i + 1} element/order differs between CUBE and XYZ`);
+    assert.ok(coords.length === 3 && coords.every((value, axis) => Number.isFinite(value) && Math.abs(value - atom.position[axis]) <= 2e-5),
+      `${label} atom ${i + 1} position differs between CUBE and XYZ`);
+  }
+}
+
+async function main() {
+  const rootUrl = baseUrl ? new URL('/crystal-developer/', new URL(baseUrl).origin).href : await serveLocalDist();
+  if (baseUrl) evidence.url = rootUrl;
+  const releaseResponse = await fetchBounded(new URL('site-release.json', rootUrl), 2 * 1024 * 1024);
+  const release = JSON.parse(releaseResponse.bytes.toString('utf8'));
+  assert.equal(release.schema, 1); assert.equal(release.source?.repository, 'wowo515151/crystal-developer');
+  if (expectedCommit) assert.equal(release.source.commit, expectedCommit, 'published source commit differs from this run');
+  if (expectedRef) assert.equal(release.source.ref, expectedRef, 'published source ref differs from this run');
+  if (expectedRunId) assert.equal(String(release.source.workflowRunId), expectedRunId, 'published workflow run differs from this run');
+  if (expectedAttempt) assert.equal(String(release.source.workflowRunAttempt), expectedAttempt, 'published attempt differs from this run');
+  const libraryRelease = release.orbitalLibrary;
+  assert.ok(libraryRelease?.path === 'dataviewer/orbitals/library.json' && /^[a-f0-9]{64}$/iu.test(libraryRelease.sha256 || ''), 'site release must bind a hashed electronic-data manifest');
+  assert.equal(libraryRelease.noSolvers, true, 'release must record that no solver was used');
+  const manifestResponse = await fetchBounded(new URL(libraryRelease.path, rootUrl), 1_000_000);
+  assert.equal(sha256(manifestResponse.bytes), libraryRelease.sha256, 'published source-acquired manifest hash differs from release');
+  const manifest = JSON.parse(manifestResponse.bytes.toString('utf8'));
+  assert.equal(manifest.schema, 1); assert.equal(manifest.sourceCommit, release.source.commit);
+  assert.equal(manifest.sourceRepository, release.source.repository); assert.equal(manifest.sourceRef, release.source.ref);
+  assert.equal(String(manifest.workflowRunId), String(release.source.workflowRunId));
+  assert.equal(String(manifest.workflowRunAttempt), String(release.source.workflowRunAttempt));
+  assert.ok(Array.isArray(manifest.datasets) && manifest.datasets.length >= 9, 'manifest must retain seven archived fields and acquired electronic/volume datasets');
+  const archivedWater = manifest.datasets.find(dataset => dataset.providerId === 'archived-orbital-fields' && dataset.formula === 'H2O');
+  assert.ok(archivedWater?.fields.some(field => field.quantity === 'orbital' && /HOMO/iu.test(field.label)), 'archived water HOMO field is required');
+  const materialsCloudDatasets = manifest.datasets.filter(dataset => dataset.providerId === 'materials-cloud-electron-density' && dataset.provenance?.kind === 'retrieved-data');
+  assert.ok(materialsCloudDatasets.length >= 2, 'at least two source-retrieved Materials Cloud fields are required');
+  const aluminum = materialsCloudDatasets.find(dataset => String(dataset.formula).replace(/\s+/gu, '') === 'Al');
+  assert.ok(aluminum, 'retrieved neutral aluminum density dataset is required');
+  const secondaryDensity = materialsCloudDatasets.find(dataset => dataset.id !== aluminum.id && dataset.fields.length);
+  assert.ok(secondaryDensity, 'second retrieved dataset is required for a cold-cache integrity failure check');
+  assert.match(aluminum.license || aluminum.source?.license || '', /CC\s*BY\s*4\.0/iu, 'retrieved dataset must retain its CC BY 4.0 license');
+  assert.ok(aluminum.source?.id && /^https:\/\//iu.test(aluminum.source.url || '') && aluminum.source.doi && Array.isArray(aluminum.source.creators) && aluminum.source.creators.length,
+    'retrieved dataset must bind its source record, URL, DOI, and creators');
+  assert.ok(aluminum.provenance?.sourceUrl?.startsWith('https://') && typeof aluminum.provenance.changes === 'string' && aluminum.provenance.changes.length,
+    'retrieval provenance must retain source URL and sampling changes');
+
+  const verifiedFields = [];
+  for (const dataset of manifest.datasets) {
+    const geometryBytes = Buffer.from(dataset.geometry?.data || '', 'utf8');
+    assert.ok(geometryBytes.length > 0 && geometryBytes.length <= 2 * 1024 * 1024);
+    assert.equal(sha256(geometryBytes), dataset.geometry.sha256, `${dataset.id} source geometry hash mismatch`);
+    assert.equal(dataset.geometry.units, 'angstrom');
+    assert.ok(Array.isArray(dataset.fields) && dataset.fields.length);
+    for (const field of dataset.fields) {
+      assert.ok(['orbital','electron-density','valence-electron-density'].includes(field.quantity));
+      assert.match(field.sha256 || '', /^[a-f0-9]{64}$/iu); assert.match(field.textSHA256 || '', /^[a-f0-9]{64}$/iu);
+      assert.ok(Number.isSafeInteger(field.bytes) && field.bytes > 0 && field.bytes <= 32 * 1024 * 1024);
+      assert.ok(typeof field.file === 'string' && !field.file.startsWith('/') && !field.file.includes('\\') && field.file.split('/').every(part => part && part !== '.' && part !== '..'));
+      const encodedPath = field.file.split('/').map(encodeURIComponent).join('/');
+      const { bytes } = await fetchBounded(new URL(`dataviewer/orbitals/${encodedPath}`, rootUrl), field.bytes + 1);
+      assert.equal(bytes.length, field.bytes, `${dataset.id}/${field.id} retrieved bytes differ from manifest`);
+      assert.equal(sha256(bytes), field.sha256, `${dataset.id}/${field.id} compressed hash mismatch`);
+      const decoded = field.compression === 'gzip' ? gunzipSync(bytes, { maxOutputLength: 32 * 1024 * 1024 }) : bytes;
+      assert.equal(decoded.length, field.textBytes); assert.equal(sha256(decoded), field.textSHA256);
+      const cube = parseCube(decoded.toString('ascii'));
+      assert.deepEqual(cube.dimensions, field.grid.size); assert.ok(cube.max > 0 || cube.min < 0);
+      assertGeometryMatchesCube(dataset.geometry, cube, `${dataset.id}/${field.id}`);
+      if (dataset === aluminum) assert.equal(field.quantity, 'electron-density', 'retrieved aluminum field must be density, never an orbital');
+      verifiedFields.push({ datasetId: dataset.id, fieldId: field.id, quantity: field.quantity, bytes: field.bytes, sha256: field.sha256, dimensions: cube.dimensions });
+    }
+  }
+  assert.ok(aluminum.fields.some(field => field.quantity === 'electron-density'));
+  assert.equal(libraryRelease.datasetCount, manifest.datasets.length);
+  assert.equal(libraryRelease.fieldCount, verifiedFields.length);
+  evidence.source = { repository: manifest.sourceRepository, ref: manifest.sourceRef, commit: manifest.sourceCommit,
+    workflowRunId: manifest.workflowRunId, attempt: String(manifest.workflowRunAttempt) };
+  evidence.library = { path: libraryRelease.path, sha256: libraryRelease.sha256, datasetCount: manifest.datasets.length,
+    fieldCount: verifiedFields.length, archivedWaterDataset: archivedWater.id,
+    materialsCloud: { datasetId: aluminum.id, sourceId: aluminum.source.id, doi: aluminum.source.doi, license: aluminum.license || aluminum.source.license, fields: aluminum.fields.map(field => field.id) } };
+  check('source-acquired-manifest-source-identity-and-volume-hashes', { verifiedFields: verifiedFields.length });
+
+  browser = await chromium.launch({ headless: true, args: ['--enable-webgl', '--ignore-gpu-blocklist'] });
+  const pageErrors = [], consoleErrors = [];
+  page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
+  page.on('pageerror', error => pageErrors.push(String(error.message).slice(0, 300)));
+  page.on('console', message => { if (message.type() === 'error') consoleErrors.push(String(message.text()).slice(0, 300)); });
+  await page.goto(new URL('dataviewer/', rootUrl).href, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+  await page.locator('#viewer-host canvas').first().waitFor({ state: 'visible', timeout: 30_000 });
+  await page.waitForFunction(() => window.__dataViewer?.getState()?.status === 'rendered', null, { timeout: 30_000 });
+  const frame = await page.locator('.viewer-frame').boundingBox();
+  assert.ok(frame && frame.height >= 540, `1440×1000 viewer should be large, got ${JSON.stringify(frame)}`);
+  assert.equal(await page.locator('#orbital-panel').getAttribute('open'), null, 'volume drawer must start collapsed');
+  assert.equal(await page.locator('.viewer-column #orbital-panel').count(), 0, 'the old large field panel must not sit below the viewer');
+  assert.ok(await page.locator('.details-panel #orbital-panel').count() === 1, 'volume controls must be in the right details drawer');
+  const capabilityIds = await page.evaluate(async () => {
+    const appScript = [...document.scripts].find(script => script.type === 'module' && new URL(script.src).pathname.endsWith('/app.mjs'));
+    if (!appScript) throw new Error('Could not locate the loaded app module for version-bound client inspection.');
+    const version = new URL(appScript.src).search;
+    const clientsUrl = new URL(`./clients/index.mjs${version}`, location.href);
+    const { sources } = await import(clientsUrl.href);
+    const expected = {};
+    for (const kind of ['structures','crystals','electronic','volumes']) {
+      const tag = kind === 'structures' ? 'structure' : kind === 'crystals' ? 'crystal' : kind === 'volumes' ? 'volume' : 'electronic';
+      expected[kind] = sources.filter(source => source.supported !== false && source.available !== false && source.capabilities?.includes(tag)).map(source => source.id).sort();
+    }
+    return expected;
+  });
+  for (const kind of ['structures','crystals','electronic','volumes']) {
+    await page.locator('#data-kind').selectOption(kind);
+    const visible = await page.locator('#source-list [data-source-id]').evaluateAll(nodes => nodes.map(node => node.dataset.sourceId).sort());
+    assert.deepEqual(visible, capabilityIds[kind], `${kind} filter must exactly match available source capability tags`);
+    assert.equal(Number(await page.locator('#source-count').innerText()), visible.length);
+  }
+  await page.locator('#data-kind').selectOption('structures');
+  check('default-closed-volume-drawer-large-viewer-and-capability-filtered-sources', { frame, capabilityIds });
+
+  async function selectSource(id, kind) {
+    if (kind && await page.locator('#data-kind').inputValue() !== kind) await page.locator('#data-kind').selectOption(kind);
+    const row = page.locator(`#source-list [data-source-id="${id}"]`);
+    await row.waitFor({ state: 'visible', timeout: 15_000 });
+    if (await row.getAttribute('aria-pressed') !== 'true') await row.click();
+    assert.equal(await row.getAttribute('aria-pressed'), 'true', `${id} must be selected`);
+  }
+  async function search(query, id, kind, timeoutMs = 35_000) {
+    await selectSource(id, kind); await page.locator('#query').fill(query); await page.locator('#search-form button[type="submit"]').click();
+    await page.waitForFunction(() => { const count = document.querySelector('#result-count')?.textContent?.trim(); return count !== '…' && document.querySelector('#cancel-search')?.hidden !== false; }, null, { timeout: timeoutMs });
+    return page.locator('#result-list .result-card');
+  }
+  async function loadCard(card, timeoutMs = 35_000) {
+    await card.click();
+    await card.page().waitForFunction(element => element?.getAttribute('aria-selected') === 'true', await card.elementHandle(), { timeout: timeoutMs });
+    await page.waitForFunction(() => document.querySelector('#viewer-host')?.dataset.status === 'rendered' && Number(document.querySelector('#atom-count')?.textContent || 0) > 0, null, { timeout: timeoutMs });
+    return page.evaluate(() => window.__dataViewer.getState());
+  }
+
+  // Authored P1 skew cell verifies deduplication, nonorthogonal metrics, bounded repeat and rollback.
+  const cif = `data_ui_repeat\n_cell_length_a 4\n_cell_length_b 4\n_cell_length_c 5\n_cell_angle_alpha 90\n_cell_angle_beta 90\n_cell_angle_gamma 60\n_space_group_IT_number 1\nloop_\n_atom_site.type_symbol\n_atom_site.fract_x\n_atom_site.fract_y\n_atom_site.fract_z\nC 0 0 0\nO 0.25 0.5 0.75\nC 1 0 0\n`;
+  await page.locator('#file-input').setInputFiles({ name: 'skew-p1.cif', mimeType: 'chemical/x-cif', buffer: Buffer.from(cif) });
+  await page.waitForFunction(() => document.querySelector('#viewer-host')?.dataset.status === 'rendered', null, { timeout: 20_000 });
+  assert.equal((await page.evaluate(() => window.__dataViewer.getState())).lattice.sourceSiteCount, 2, 'fractional boundary duplicate must deduplicate to two sites');
+  await page.locator('#repeat-x').fill('3'); await page.locator('#repeat-y').fill('2'); await page.locator('#repeat-z').fill('1');
+  const sourceImage = await page.locator('#viewer-host canvas').first().screenshot();
+  await page.locator('#repeat-apply').click();
+  await page.waitForFunction(() => window.__dataViewer?.getState()?.periodicDisplay?.cells?.join(',') === '3,2,1', null, { timeout: 15_000 });
+  const repeated = await page.evaluate(() => window.__dataViewer.getState());
+  assert.equal(repeated.atomCount, 12); assert.equal(repeated.lattice.sourceSiteCount, 2);
+  assert.deepEqual(repeated.lattice.repeat, [3,2,1]);
+  assert.ok(Math.abs(repeated.lattice.sourceCell.volume - 69.2820323027551) < 0.001);
+  assert.ok(Math.abs(repeated.lattice.displayCell.volume - 415.6921938165305) < 0.002);
+  assert.deepEqual(repeated.lattice.sourceCell.vectors[0], [4,0,0]);
+  assert.deepEqual(repeated.lattice.displayCell.vectors[0], [12,0,0]);
+  assert.match(await page.locator('#viewer-caption-text').innerText(), /Amber outline marks the source cell; blue-gray outline marks the display cell/u);
+  const repeatImage = await page.locator('#viewer-host canvas').first().screenshot();
+  assert.notEqual(sha256(repeatImage), sha256(sourceImage), 'repeat and source cell outlines must change rendered pixels');
+  await page.locator('#repeat-reset').click();
+  await page.waitForFunction(() => window.__dataViewer?.getState()?.periodicDisplay?.cells?.join(',') === '1,1,1', null, { timeout: 15_000 });
+  const reset = await page.evaluate(() => window.__dataViewer.getState()); assert.equal(reset.atomCount, 2);
+  await page.locator('#repeat-x').fill('9'); await page.locator('#repeat-apply').click();
+  await page.waitForFunction(() => /1 to 8/u.test(document.querySelector('#viewer-caption-text')?.textContent || ''), null, { timeout: 5_000 });
+  const invalidRepeat = await page.evaluate(() => window.__dataViewer.getState()); assert.equal(invalidRepeat.atomCount, 2); assert.deepEqual(invalidRepeat.lattice.repeat, [1,1,1]);
+  evidence.latticeFixture = { sourceSites: repeated.lattice.sourceSiteCount, repeatedAtoms: repeated.atomCount, sourceVolumeA3: repeated.lattice.sourceCell.volume,
+    displayVolumeA3: repeated.lattice.displayCell.volume, sourceVectors: repeated.lattice.sourceCell.vectors,
+    displayVectors: repeated.lattice.displayCell.vectors, resetAtoms: reset.atomCount, invalidAxisPreservedAtoms: invalidRepeat.atomCount };
+  check('cif-oblique-p1-dedup-repeat-metrics-outlines-reset-and-invalid-axis-rollback', evidence.latticeFixture);
+
+  // Exact identity structure still resolves through the normal public UI.
+  const waterCards = await search('water', 'pubchem', 'structures');
+  const waterState = await loadCard(waterCards.first());
+  assert.equal(waterState.sourceName, 'PubChem'); assert.equal(waterState.atomCount, 3);
+  evidence.sourceSearches.push({ source: 'pubchem', query: 'water', atoms: waterState.atomCount });
+  check('pubchem-water-exact-identity-three-atom-structure');
+
+  const diamondCards = await search('diamond', 'optimade-alexandria', 'crystals');
+  assert.ok(await diamondCards.count() > 0, 'Alexandria phase lookup must return diamond');
+  const diamondState = await loadCard(diamondCards.first());
+  assert.equal(diamondState.selectedSource, 'optimade-alexandria');
+  const sourceAtoms = diamondState.lattice.sourceSiteCount;
+  assert.ok(Number.isInteger(sourceAtoms) && sourceAtoms > 0);
+  await page.locator('#repeat-x').fill('3'); await page.locator('#repeat-y').fill('2'); await page.locator('#repeat-z').fill('1'); await page.locator('#repeat-apply').click();
+  await page.waitForFunction(expected => window.__dataViewer?.getState()?.periodicDisplay?.cells?.join(',') === '3,2,1'
+    && window.__dataViewer.getState().atomCount === expected * 6, sourceAtoms, { timeout: 15_000 });
+  const diamondRepeated = await page.evaluate(() => window.__dataViewer.getState());
+  assert.deepEqual(diamondRepeated.lattice.repeat, [3,2,1]); assert.equal(diamondRepeated.atomCount, sourceAtoms * 6);
+  assert.deepEqual(diamondRepeated.lattice.sourceCell.vectors, diamondState.lattice.sourceCell.vectors);
+  await page.locator('#repeat-reset').click();
+  await page.waitForFunction(count => window.__dataViewer?.getState()?.atomCount === count, sourceAtoms, { timeout: 15_000 });
+  evidence.sourceSearches.push({ source: 'optimade-alexandria', query: 'diamond', sourceAtoms, repeatedAtoms: diamondRepeated.atomCount,
+    cellVolumeA3: diamondRepeated.lattice.sourceCell.volume, sourceCell: diamondRepeated.lattice.sourceCell.vectors });
+  check('alexandria-diamond-live-phase-and-configurable-repeat-preserves-source-cell', { sourceAtoms, repeatedAtoms: diamondRepeated.atomCount });
+
+  const nomadCards = await search('Si', 'nomad-electronic', 'electronic', 90_000);
+  assert.ok(await nomadCards.count() > 0, `NOMAD returned no electronic Si records: ${await page.locator('#search-status').innerText()}`);
+  const nomadState = await loadCard(nomadCards.first(), 90_000);
+  assert.equal(nomadState.selectedSource, 'nomad-electronic'); assert.ok(nomadState.electronic.bandLineCount > 0 && nomadState.electronic.bandPointCount > 0);
+  assert.ok(nomadState.electronic.dosCurveCount > 0 && nomadState.electronic.dosPointCount > 1);
+  assert.equal(nomadState.electronic.energyUnits, 'eV');
+  assert.match(nomadState.electronic.energyReference, /Fermi level|absolute/u);
+  assert.match(await page.locator('#electronic-caption').innerText(), /eV/u);
+  await page.locator('[data-view-mode="bands"]').click();
+  await page.waitForFunction(() => !document.querySelector('#electronic-plot')?.hidden, null, { timeout: 5_000 });
+  const bandImage = await page.locator('#electronic-plot').screenshot(); saveImage('nomad-band.png', bandImage);
+  await page.locator('#electronic-plot').hover({ position: { x: 280, y: 220 } });
+  await page.mouse.down(); await page.mouse.move(410, 290, { steps: 5 }); await page.mouse.up();
+  const rotatedBandImage = await page.locator('#electronic-plot').screenshot();
+  assert.notEqual(sha256(rotatedBandImage), sha256(bandImage), 'drag must rotate the 3D band plot and change rendered pixels'); saveImage('nomad-band-rotated.png', rotatedBandImage);
+  await page.locator('[data-view-mode="dos"]').click();
+  const dosImage = await page.locator('#dos-plot').screenshot(); assert.notEqual(sha256(dosImage), sha256(bandImage));
+  assert.match(await page.locator('#dos-plot').getAttribute('aria-label'), /states per electron volt.*energy in electron volts/iu);
+  const nomadEnd = await page.evaluate(() => window.__dataViewer.getState()); assert.equal(nomadEnd.selectedSource, 'nomad-electronic');
+  evidence.sourceSearches.push({ source: 'nomad-electronic', query: 'Si', bandLineCount: nomadState.electronic.bandLineCount,
+    bandPointCount: nomadState.electronic.bandPointCount, dosCurveCount: nomadState.electronic.dosCurveCount,
+    dosPointCount: nomadState.electronic.dosPointCount, energyReference: nomadState.electronic.energyReference, units: nomadState.electronic.energyUnits,
+    bandPixelsChangedByRotation: true });
+  check('nomad-live-bands-dos-numeric-series-units-and-interactive-3d-rotation');
+
+  const archiveCards = await search('water', 'archived-orbital-fields', 'volumes');
+  const archiveHomo = archiveCards.filter({ hasText: /HOMO/iu }).first(); assert.ok(await archiveHomo.count() > 0, 'volume search must find archived water HOMO');
+  const archiveState = await loadCard(archiveHomo);
+  assert.equal(archiveState.orbital.fieldType, 'orbital'); assert.equal(archiveState.orbital.surfaceCount, 2);
+  assert.ok(archiveState.orbital.min < 0 && archiveState.orbital.max > 0);
+  assert.equal(archiveState.orbital.datasetId, archivedWater.id); assert.equal(archiveState.orbital.providerId, 'archived-orbital-fields');
+  assert.equal(archiveState.orbital.fieldQuantity, 'orbital'); assert.equal(archiveState.orbital.provenanceKind, 'archived-reference');
+  const archiveImage = await page.locator('#viewer-host canvas').first().screenshot(); saveImage('archived-water-homo.png', archiveImage);
+  await page.locator('#orbital-mode').selectOption('probability');
+  await page.waitForFunction(() => window.__dataViewer?.getState()?.orbital?.min >= 0, null, { timeout: 10_000 });
+  assert.equal((await page.evaluate(() => window.__dataViewer.getState())).orbital.fieldQuantity, 'orbital');
+  await page.locator('#orbital-mode').selectOption('phase');
+  await page.locator('#orbital-show-atoms').uncheck();
+  await page.locator('#orbital-mode').selectOption('cloud');
+  await page.waitForFunction(() => /volumetric cloud/u.test(document.querySelector('#orbital-message')?.textContent || ''), null, { timeout: 20_000 });
+  const cloudBefore = await page.locator('#viewer-host canvas').first().screenshot();
+  const threshold = page.locator('#orbital-isovalue'), startThreshold = Number(await threshold.inputValue()), maxThreshold = Number(await threshold.getAttribute('max'));
+  const nextThreshold = Math.min(maxThreshold, startThreshold + Math.max(0.002, startThreshold * 0.2));
+  await threshold.evaluate((input, value) => { input.value = String(value); input.dispatchEvent(new Event('input', { bubbles: true })); }, nextThreshold);
+  const cloudAfter = await page.locator('#viewer-host canvas').first().screenshot(); assert.notEqual(sha256(cloudAfter), sha256(cloudBefore), 'cloud threshold must change rendered pixels');
+  await page.locator('#orbital-clear').click(); const clearedArchive = await page.evaluate(() => window.__dataViewer.getState());
+  assert.equal(clearedArchive.orbital.fieldType, null); assert.equal(clearedArchive.selectedSource, 'archived-orbital-fields');
+  const clearImage = await page.locator('#viewer-host canvas').first().screenshot(); assert.notEqual(sha256(clearImage), sha256(archiveImage));
+  evidence.orbitalLoads.push({ providerId: 'archived-orbital-fields', datasetId: archivedWater.id, fieldId: archiveState.orbital.fieldId,
+    quantity: archiveState.orbital.fieldQuantity, min: archiveState.orbital.min, max: archiveState.orbital.max,
+    phaseSurfaces: archiveState.orbital.surfaceCount, probabilityNonnegative: true, cloudThresholdPixelChange: true,
+    clearedSourceGeometryAtoms: clearedArchive.atomCount });
+  check('search-discovered-archived-water-homo-hash-locked-signed-volume-and-display-controls');
+
+  const aluminumCards = await search('Al', 'materials-cloud-electron-density', 'volumes');
+  assert.ok(await aluminumCards.count() > 0, `Materials Cloud Al density lookup failed: ${await page.locator('#search-status').innerText()}`);
+  const aluminumState = await loadCard(aluminumCards.first());
+  assert.equal(aluminumState.selectedSource, 'materials-cloud-electron-density');
+  assert.equal(aluminumState.orbital.fieldQuantity, 'electron-density'); assert.equal(aluminumState.orbital.fieldType, 'electron-density');
+  assert.equal(aluminumState.orbital.providerId, 'materials-cloud-electron-density'); assert.equal(aluminumState.orbital.datasetId, aluminum.id);
+  assert.equal(aluminumState.orbital.sourceRecordId, aluminum.source.id); assert.equal(aluminumState.orbital.sourceDoi, aluminum.source.doi);
+  assert.equal(aluminumState.orbital.provenanceKind, 'retrieved-data'); assert.match(aluminumState.orbital.sourceLicense, /CC\s*BY\s*4\.0/iu);
+  const aluminumField = aluminum.fields.find(field => field.id === aluminumState.orbital.fieldId);
+  assert.ok(aluminumField?.unitsBasis, 'retrieved density field must identify its sampling and units basis');
+  assert.equal(aluminumState.orbital.fieldUnitsBasis, aluminumField.unitsBasis, 'viewer state must retain the published units basis');
+  const aluminumProvenance = await page.locator('#orbital-provenance').innerText();
+  assert.ok(aluminumProvenance.includes(aluminumField.unitsBasis), 'drawer must visibly show the field units basis');
+  assert.match(aluminumProvenance, /all-electron versus valence-electron convention remains unresolved in the source record/iu,
+    'drawer must qualify the unresolved density convention');
+  assert.ok(aluminumState.orbital.min >= -1e-7 && aluminumState.orbital.max > 0);
+  assert.equal(aluminumState.atomCount, Number(aluminum.geometry.data.trim().split(/\r?\n/u)[0]), 'volume uses its exact source geometry atom count');
+  const aluminumPixels = await page.locator('#viewer-host canvas').first().screenshot();
+  await page.locator('#orbital-clear').click(); const aluminumClearPixels = await page.locator('#viewer-host canvas').first().screenshot();
+  assert.notEqual(sha256(aluminumPixels), sha256(aluminumClearPixels), 'source density must add visible pixels to the matching source geometry');
+  const corruptDataset = secondaryDensity;
+  const corruptField = corruptDataset.fields.find(field => field.quantity === 'electron-density') || corruptDataset.fields[0]; assert.ok(corruptField);
+  const corruptPath = corruptField.file.split('/').map(encodeURIComponent).join('/');
+  const corruptUrl = new URL(`dataviewer/orbitals/${corruptPath}`, rootUrl).href;
+  const corruptRoute = async route => route.fulfill({ status: 200, headers: { 'content-type': 'text/plain', 'cache-control': 'no-store' }, body: 'controlled integrity corruption fixture' });
+  await page.route(corruptUrl, corruptRoute);
+  try {
+    const secondaryCards = await search(corruptDataset.formula, 'materials-cloud-electron-density', 'volumes');
+    assert.ok(await secondaryCards.count() > 0);
+    const targetCard = secondaryCards.filter({ hasText: new RegExp(String(corruptField.label).replace(/[.*+?^${}()|[\]\\]/gu, '\\$&'), 'iu') }).first();
+    assert.ok(await targetCard.count() > 0, 'cold-cache UI result must expose the selected field');
+    const failedLoadState = await loadCard(targetCard);
+    assert.equal(failedLoadState.selectedSource, 'materials-cloud-electron-density');
+    assert.equal(failedLoadState.orbital.fieldType, null, 'corrupted source bytes must never leave an active volume');
+    assert.equal(failedLoadState.atomCount, Number(corruptDataset.geometry.data.trim().split(/\r?\n/u)[0]), 'integrity failure must preserve the provider XYZ geometry');
+    assert.match(await page.locator('#orbital-message').innerText(), /hash|integrity/u);
+    assert.match(await page.locator('#search-status').innerText(), /volume could not be displayed/u);
+    evidence.corruptVolumeFixture = { kind: 'controlled same-origin byte corruption, not a provider failure', datasetId: corruptDataset.id,
+      fieldId: corruptField.id, responseStatus: 200, activeVolumeAfterFailure: failedLoadState.orbital.fieldType,
+      preservedGeometryAtoms: failedLoadState.atomCount };
+  } finally { await page.unroute(corruptUrl, corruptRoute); }
+  await page.locator('#data-kind').selectOption('structures');
+  const waterReload = await search('water', 'pubchem', 'structures'); const waterAgain = await loadCard(waterReload.first());
+  assert.equal(waterAgain.orbital.fieldType, null, 'loading an unrelated structure must clear the retrieved density');
+  assert.equal(waterAgain.selectedSource, 'pubchem');
+  evidence.orbitalLoads.push({ providerId: aluminumState.orbital.providerId, datasetId: aluminumState.orbital.datasetId,
+    sourceRecordId: aluminumState.orbital.sourceRecordId, sourceDoi: aluminumState.orbital.sourceDoi, license: aluminumState.orbital.sourceLicense,
+    quantity: aluminumState.orbital.fieldQuantity, min: aluminumState.orbital.min, max: aluminumState.orbital.max,
+    geometryAtoms: aluminumState.atomCount, clearedOnUnrelatedStructure: waterAgain.orbital.fieldType === null });
+  check('materials-cloud-retrieved-al-density-attribution-geometry-render-and-unrelated-structure-clear');
+
+  // A controlled route is explicitly a mock, not a live provider failure.
+  const mock429Url = 'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/controlled-429-fixture/cids/JSON';
+  let mockRequests = 0;
+  const mockRoute = async route => { mockRequests++; await route.fulfill({ status: 429, headers: { 'content-type': 'application/json', 'retry-after': '17',
+    'access-control-allow-origin': '*', 'access-control-expose-headers': 'retry-after' },
+    body: JSON.stringify({ Fault: { Code: 'PUGREST.ServerBusy', Message: 'Verifier-only 429 mock; not a live PubChem response.' } }) }); };
+  await page.route(mock429Url, mockRoute);
+  try {
+    await search('controlled-429-fixture', 'pubchem', 'structures'); const status = await page.locator('#search-status').innerText();
+    assert.match(status, /PubChem/u); assert.match(status, /No automatic retry/u); assert.match(status, /17 seconds/u); assert.equal(mockRequests, 1);
+    evidence.controlled429 = { kind: 'mock browser route, not a live provider observation', responseStatus: 429, retryAfterSeconds: 17, requests: mockRequests, uiStatus: status };
+  } finally { await page.unroute(mock429Url, mockRoute); }
+  check('mock-429-retry-after-guidance-and-no-automatic-retry');
+
+  mobilePage = await browser.newPage({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 1 });
+  await mobilePage.goto(new URL('dataviewer/', rootUrl).href, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+  await mobilePage.waitForFunction(() => window.__dataViewer?.getState()?.status === 'rendered', null, { timeout: 30_000 });
+  await mobilePage.locator('#orbital-panel > summary').click();
+  const mobile = await mobilePage.evaluate(() => ({ viewport: innerWidth, pageWidth: document.documentElement.scrollWidth,
+    frame: document.querySelector('.viewer-frame')?.getBoundingClientRect().toJSON(), drawer: document.querySelector('#orbital-panel')?.getBoundingClientRect().toJSON(),
+    canvas: document.querySelector('#viewer-host canvas')?.getBoundingClientRect().toJSON(), controls: [...document.querySelectorAll('.orbital-controls label')].map(node => node.getBoundingClientRect().toJSON()) }));
+  assert.ok(mobile.pageWidth <= mobile.viewport, '375px layout must not overflow horizontally');
+  assert.ok(mobile.frame?.width >= 320 && mobile.frame.height >= 500, 'mobile structure viewer must remain large and usable');
+  assert.ok(mobile.canvas?.width >= 300 && mobile.canvas.height >= 400, 'mobile 3D canvas must remain usable');
+  assert.ok(mobile.controls.every(rect => rect.width > 0 && rect.right <= mobile.viewport + 1), 'compact volume drawer controls must fit the phone width');
+  evidence.mobile = mobile; check('375px-mobile-large-viewer-and-compact-volume-drawer');
+
+  assert.deepEqual(pageErrors, [], 'DataViewer must not emit uncaught browser errors');
+  evidence.pageErrors = pageErrors; evidence.consoleErrors = consoleErrors.slice(0, 30);
+  evidence.state = 'passed'; evidence.finishedAt = new Date().toISOString();
+}
+
+try { await main(); }
+catch (error) {
+  evidence.state = 'failed'; evidence.error = { name: error?.name || 'Error', message: String(error?.message || error).slice(0, 1000) };
+  evidence.finishedAt = new Date().toISOString();
+  throw error;
+} finally {
+  save(); if (browser) await browser.close(); if (server) await new Promise(resolve => server.close(resolve));
+}
+console.log(JSON.stringify({ state: evidence.state, checks: evidence.checks.length, sourceSearches: evidence.sourceSearches.length, orbitalLoads: evidence.orbitalLoads.length }));

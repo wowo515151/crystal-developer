@@ -30,6 +30,9 @@ const origins = {
   'optimade-nomad': ['https://nomad-lab.eu'], 'optimade-oqmd': ['https://oqmd.org'],
   'optimade-mp': ['https://optimade.materialsproject.org'],
   'materials-cloud-mc3d-pbesol-v2': ['https://optimade.materialscloud.org'],
+  'nomad-electronic': ['https://nomad-lab.eu'],
+  'materials-cloud-electron-density': ['https://wowo515151.github.io'],
+  'archived-orbital-fields': ['https://wowo515151.github.io'],
 };
 const plan = {
   pubchem: [{ query: 'Water' }, { query: 'aspirin' }],
@@ -43,6 +46,9 @@ const plan = {
   'optimade-oqmd': [{ query: 'Si' }, { query: 'SiO2' }],
   'optimade-mp': [{ query: 'Si' }, { query: 'SiO2' }],
   'materials-cloud-mc3d-pbesol-v2': [{ query: 'Si' }, { query: 'SiO2' }],
+  'nomad-electronic': [{ query: 'Si' }, { query: 'Al2O3' }],
+  'materials-cloud-electron-density': [{ query: 'Al' }, { query: 'Al2O3' }],
+  'archived-orbital-fields': [{ query: 'water' }],
 };
 const evidence = { schema: 1, state: 'running', startedAt: new Date().toISOString(), pagesUrl: appUrl.href,
   workflowIdentity: { repository: process.env.GITHUB_REPOSITORY ?? null, ref: process.env.GITHUB_REF ?? null,
@@ -139,9 +145,11 @@ async function runCase(sourceId, test) {
   active = observation;
   try {
     observation.result = await page.evaluate(async ({ sourceId, query, broadText }) => {
-      const api = await import(new URL('clients/index.mjs', location.href));
+      const moduleUrl = new URL('clients/index.mjs', location.href);
+      moduleUrl.search = new URL(document.querySelector('script[type=module][src]').src).search;
+      const api = await import(moduleUrl);
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(new DOMException('audit request timed out', 'TimeoutError')), 20_000);
+      const timer = setTimeout(() => controller.abort(new DOMException('audit request timed out', 'TimeoutError')), 90_000);
       try {
         const results = await api.searchDatabases(query, { sourceIds: [sourceId], signal: controller.signal, broadText });
         const related = broadText ? results.relatedResults ?? [] : [];
@@ -216,8 +224,8 @@ try {
   if (clientRevision === 'checkout') {
     // Execute only reviewed first-party client files from this workflow checkout
     // in the hosted browser. No remote module acquisition or redirect bypass.
-    const clientFiles = new Set(['index.mjs', 'http.mjs', 'query.mjs', 'pubchem.mjs', 'rcsb.mjs', 'cod.mjs', 'optimade.mjs']);
-    await page.route(`${pagesUrl.origin}/crystal-developer/dataviewer/clients/*.mjs`, async route => {
+    const clientFiles = new Set(['index.mjs', 'http.mjs', 'query.mjs', 'pubchem.mjs', 'rcsb.mjs', 'cod.mjs', 'optimade.mjs', 'nomad-electronic.mjs', 'field-library.mjs']);
+    await page.route(`${pagesUrl.origin}/crystal-developer/dataviewer/clients/*.mjs*`, async route => {
       const filename = new URL(route.request().url()).pathname.split('/').pop();
       assert.ok(clientFiles.has(filename), 'candidate client file must be allowlisted');
       await route.fulfill({ status: 200, contentType: 'text/javascript', body: readFileSync(path.resolve('dataviewer/clients', filename), 'utf8') });
@@ -254,8 +262,10 @@ try {
   });
   const { families: catalogue, release } = siteMetadata;
   const registry = await page.evaluate(async () => {
-    const { sources } = await import('./clients/index.mjs');
-    return sources.map(({ id, supported, available, unavailableReason }) => ({ id, supported, available, unavailableReason }));
+    const moduleUrl = new URL('./clients/index.mjs', location.href);
+    moduleUrl.search = new URL(document.querySelector('script[type=module][src]').src).search;
+    const { sources } = await import(moduleUrl);
+    return sources.map(({ id, supported, available, unavailableReason, capabilities }) => ({ id, supported, available, unavailableReason, capabilities }));
   });
   evidence.sourceVisibility = { registry, visibleIds: await page.locator('#source-list [data-source-id]').evaluateAll(rows => rows.map(row => row.dataset.sourceId)) };
   const implemented = catalogue.filter(item => item.status === 'implemented');
@@ -314,14 +324,14 @@ try {
     corsInvestigations: allCases.filter(item => item.corsAssessment?.startsWith('browser_cors')).length };
   if (clientRevision === 'published' && registry.some(source => source.available === false)) {
     const retained = registry.filter(source => source.supported && source.available !== false).map(source => source.id);
-    assert.deepEqual([...evidence.sourceVisibility.visibleIds].sort(), [...retained].sort(), 'published selector must contain only available implemented sources');
+    assert.deepEqual([...evidence.sourceVisibility.visibleIds].sort(), retained.filter(id => registry.find(item => item.id === id)?.capabilities?.includes('structure')).sort(), 'published selector must contain only available implemented sources');
     evidence.retainedSourceVerification = retained.map(id => ({ id, rendered: evidence.audits.find(source => source.id === id)?.cases.some(item => item.outcome === 'loaded_and_rendered') ?? false }));
     assert.ok(evidence.retainedSourceVerification.every(source => source.rendered), 'every retained source must load and render a real record in this final audit');
   }
   evidence.state = 'completed_observation';
   evidence.finishedAt = new Date().toISOString();
   evidence.auto51Handoff = { state: 'ready_for_owner_review', specDevelopmentReady: false, requiresExplicitApproval: true,
-    note: 'Manager review determines source availability under the current cleanup authorization. Further Spec development requires explicit owner approval.' };
+    note: 'Manager review determines source availability under the current lattice and electronic upgrade authorization. Further Spec development requires explicit owner approval.' };
   save();
 } catch (error) {
   evidence.state = 'audit_setup_or_application_error';

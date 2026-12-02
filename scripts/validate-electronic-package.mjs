@@ -1,0 +1,96 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { lstatSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { gunzipSync } from 'node:zlib';
+import { parseCube } from '../dataviewer/orbitals/volume.mjs';
+
+const symbols = ['','H','He','Li','Be','B','C','N','O','F','Ne','Na','Mg','Al','Si','P','S','Cl','Ar','K','Ca','Sc','Ti','V','Cr','Mn','Fe','Co','Ni','Cu','Zn','Ga','Ge','As','Se','Br','Kr','Rb','Sr','Y','Zr','Nb','Mo','Tc','Ru','Rh','Pd','Ag','Cd','In','Sn','Sb','Te','I','Xe','Cs','Ba','La','Ce','Pr','Nd','Pm','Sm','Eu','Gd','Tb','Dy','Ho','Er','Tm','Yb','Lu','Hf','Ta','W','Re','Os','Ir','Pt','Au','Hg','Tl','Pb','Bi','Po','At','Rn','Fr','Ra','Ac','Th','Pa','U','Np','Pu','Am','Cm','Bk','Cf','Es','Fm','Md','No','Lr','Rf','Db','Sg','Bh','Hs','Mt','Ds','Rg','Cn','Nh','Fl','Mc','Lv','Ts','Og'];
+const sha256 = value => createHash('sha256').update(value).digest('hex');
+function safePath(root, relative) {
+  assert.match(relative, /^(?:[A-Za-z0-9._-]+\/)*[A-Za-z0-9._-]+$/u);
+  assert.ok(relative.split('/').every(part => part !== '.' && part !== '..'));
+  const target = path.resolve(root, relative);
+  assert.ok(target.startsWith(root + path.sep));
+  const stat = lstatSync(target);
+  assert.ok(stat.isFile() && !stat.isSymbolicLink() && stat.nlink === 1 && stat.size <= 32 * 1024 * 1024);
+  return target;
+}
+export function validateElectronicPackage({ siteRoot, evidencePath, identity }) {
+  const root = path.resolve(siteRoot, 'dataviewer/orbitals');
+  const manifestPath = safePath(root, 'library.json');
+  const manifestBytes = readFileSync(manifestPath);
+  assert.ok(manifestBytes.length <= 1024 * 1024);
+  const manifest = JSON.parse(manifestBytes.toString('utf8'));
+  assert.equal(manifest.schema, 1);
+  const evidence = JSON.parse(readFileSync(evidencePath, 'utf8'));
+  assert.equal(evidence.state, 'passed', 'source acquisition must pass before packaging');
+  assert.equal(evidence.noSolvers, true, 'this upgrade must acquire data without running solvers');
+  assert.equal(evidence.manifestSHA256, sha256(manifestBytes));
+  for (const [key, value] of Object.entries(identity)) {
+    assert.equal(String(manifest[key]), String(value), `source manifest ${key} differs from this workflow`);
+    assert.equal(String(evidence[key]), String(value), `acquisition receipt ${key} differs from this workflow`);
+  }
+  assert.ok(Array.isArray(manifest.datasets) && manifest.datasets.length >= 9, 'existing references plus new retrieved datasets are required');
+  const summary = { datasets: [], fieldCount: 0, signedOrbitalCount: 0, positiveDensityCount: 0, retrievedDatasetCount: 0, archivedDatasetCount: 0, noSolvers: true };
+  const ids = new Set();
+  for (const dataset of manifest.datasets) {
+    assert.match(dataset.id, /^[a-z0-9][a-z0-9._-]{0,79}$/iu);
+    assert.ok(!ids.has(dataset.id)); ids.add(dataset.id);
+    assert.ok(['retrieved-data', 'archived-reference'].includes(dataset.provenance?.kind), 'each dataset needs an explicit data origin');
+    assert.ok(dataset.source?.provider && /^https:\/\//u.test(dataset.source?.url ?? '') && dataset.source?.license);
+    if (dataset.provenance.kind === 'retrieved-data') {
+      assert.equal(dataset.providerId, 'materials-cloud-electron-density');
+      assert.match(dataset.source.license, /CC\s*BY\s*4\.0/iu);
+      assert.equal(dataset.source.doi, '10.24435/materialscloud:1p-1m');
+      assert.ok(dataset.source.creators?.length > 0 && dataset.provenance.changes, 'retrieved fields need attribution and transformation disclosure');
+      summary.retrievedDatasetCount++;
+    } else summary.archivedDatasetCount++;
+    const geometry = dataset.geometry;
+    assert.equal(geometry?.format, 'xyz'); assert.equal(geometry.units, 'angstrom');
+    assert.equal(sha256(Buffer.from(geometry.data, 'utf8')), geometry.sha256);
+    const rows = geometry.data.trimEnd().split(/\r?\n/u);
+    const atomCount = Number(rows[0]);
+    assert.ok(Number.isSafeInteger(atomCount) && atomCount > 0 && atomCount <= 25_000 && rows.length === atomCount + 2);
+    const atoms = rows.slice(2).map(row => { const tokens = row.trim().split(/\s+/u); return { symbol: tokens[0], xyz: tokens.slice(1, 4).map(Number) }; });
+    assert.ok(atoms.every(atom => symbols.includes(atom.symbol) && atom.xyz.length === 3 && atom.xyz.every(Number.isFinite)));
+    assert.ok(Array.isArray(dataset.fields) && dataset.fields.length);
+    const fieldIds = new Set();
+    for (const field of dataset.fields) {
+      assert.ok(!fieldIds.has(field.id)); fieldIds.add(field.id);
+      assert.ok(['orbital','electron-density','valence-electron-density'].includes(field.quantity));
+      assert.ok(field.label && field.units && /\.cube(?:\.gz)?$/u.test(field.file));
+      const compressed = readFileSync(safePath(root, field.file));
+      assert.equal(compressed.length, field.bytes); assert.equal(sha256(compressed), field.sha256);
+      const raw = field.compression === 'gzip' ? gunzipSync(compressed, { maxOutputLength: 32 * 1024 * 1024 }) : compressed;
+      assert.equal(raw.length, field.textBytes); assert.equal(sha256(raw), field.textSHA256);
+      const grid = parseCube(raw.toString('utf8'));
+      assert.equal(grid.datasetCount, 1); assert.ok(grid.voxelCount <= 300_000);
+      assert.deepEqual([...grid.dimensions], field.grid.size);
+      assert.ok(field.grid.originBohr?.length === 3 && field.grid.axesBohr?.length === 3);
+      for (let axis = 0; axis < 3; axis++) {
+        assert.ok(Number.isFinite(field.grid.originBohr[axis]) && Math.abs(grid.origin[axis] - field.grid.originBohr[axis] * 0.529177210903) < 2e-6);
+        assert.ok(field.grid.axesBohr[axis]?.length === 3);
+        for (let component = 0; component < 3; component++) assert.ok(Number.isFinite(field.grid.axesBohr[axis][component]) && Math.abs(grid.axes[axis][component] - field.grid.axesBohr[axis][component] * 0.529177210903) < 2e-6);
+      }
+      assert.equal(grid.atoms.length, atoms.length);
+      grid.atoms.forEach((atom, index) => {
+        assert.equal(symbols[atom.atomicNumber], atoms[index].symbol);
+        atom.position.forEach((value, axis) => assert.ok(Math.abs(value - atoms[index].xyz[axis]) <= 2e-5, 'CUBE atoms must match the accompanying geometry/frame'));
+      });
+      let minimum = Infinity, maximum = -Infinity;
+      for (const value of grid.values) { minimum = Math.min(minimum, value); maximum = Math.max(maximum, value); }
+      const tolerance = 2e-6 * Math.max(1, Math.abs(minimum), Math.abs(maximum));
+      assert.ok(Number.isFinite(field.minimum) && Number.isFinite(field.maximum) && Math.abs(minimum - field.minimum) <= tolerance && Math.abs(maximum - field.maximum) <= tolerance);
+      if (field.quantity === 'orbital') { assert.ok(minimum !== 0 || maximum !== 0); if (minimum < 0 && maximum > 0) summary.signedOrbitalCount++; }
+      else { assert.ok(maximum > 0); summary.positiveDensityCount++; }
+      summary.fieldCount++;
+    }
+    summary.datasets.push({ id: dataset.id, providerId: dataset.providerId, origin: dataset.provenance.kind, atoms: atomCount,
+      fields: dataset.fields.map(field => ({ id: field.id, quantity: field.quantity, bytes: field.bytes, sha256: field.sha256 })) });
+  }
+  assert.ok(summary.retrievedDatasetCount >= 2 && summary.archivedDatasetCount === 7 && summary.signedOrbitalCount > 0 && summary.positiveDensityCount > 0);
+  const noticesPath = safePath(root, manifest.notices); const noticesBytes = readFileSync(noticesPath);
+  assert.ok(noticesBytes.length > 0 && !noticesBytes.includes(0));
+  return { manifest, manifestBytes, noticesBytes, evidence, summary };
+}

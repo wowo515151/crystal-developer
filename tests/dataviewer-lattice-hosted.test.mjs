@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const checker = readFileSync(path.join(root, 'scripts/check-lattice-electronic.mjs'), 'utf8');
+
+test('hosted guard runs before Playwright import and refuses workstation execution', () => {
+  const guard = checker.indexOf('assertHostedEnvironment();');
+  const browserImport = checker.indexOf("await import('playwright')");
+  assert.ok(guard >= 0 && browserImport > guard, 'host environment guard must precede dynamic Playwright import');
+  assert.doesNotMatch(checker.slice(0, guard), /playwright/u, 'Playwright must not be loaded before the hosted guard');
+  const result = spawnSync(process.execPath, ['scripts/check-lattice-electronic.mjs'], {
+    cwd: root,
+    env: { ...process.env, GITHUB_ACTIONS: 'false', RUNNER_ENVIRONMENT: '', RUNNER_OS: '' },
+    encoding: 'utf8', timeout: 10_000,
+  });
+  assert.notEqual(result.status, 0, 'workstation invocation must be denied');
+  assert.match(result.stderr, /dependency execution is restricted to GitHub Actions/u);
+  assert.doesNotMatch(result.stderr, /Cannot find package ['"]playwright/u, 'guard must stop before browser dependency loading');
+});
+
+test('Pages checks bind fixed repository URL and immutable source commit', () => {
+  assert.match(checker, /EXPECTED_SOURCE_COMMIT/u);
+  assert.match(checker, /https:\/\/wowo515151\.github\.io/u);
+  assert.match(checker, /\/crystal-developer/u);
+  assert.match(checker, /wowo515151\/crystal-developer/u);
+  assert.match(checker, /site-release\.json/u);
+  assert.match(checker, /manifest\.sourceCommit, release\.source\.commit/u);
+});
+
+test('hosted verifier covers acquired sources, UI workflows and cell bounds without solver acceptance gates', () => {
+  for (const name of [
+    'source-acquired-manifest-source-identity-and-volume-hashes',
+    'default-closed-volume-drawer-large-viewer-and-capability-filtered-sources',
+    'cif-oblique-p1-dedup-repeat-metrics-outlines-reset-and-invalid-axis-rollback',
+    'alexandria-diamond-live-phase-and-configurable-repeat-preserves-source-cell',
+    'nomad-live-bands-dos-numeric-series-units-and-interactive-3d-rotation',
+    'search-discovered-archived-water-homo-hash-locked-signed-volume-and-display-controls',
+    'materials-cloud-retrieved-al-density-attribution-geometry-render-and-unrelated-structure-clear',
+    'mock-429-retry-after-guidance-and-no-automatic-retry',
+    '375px-mobile-large-viewer-and-compact-volume-drawer',
+  ]) assert.ok(checker.includes(name), `missing acceptance case ${name}`);
+  assert.doesNotMatch(checker, /toolchain\.pyscf|SCF\s+must\s+converge|periodicDiamondValidated|generated molecule and crystal reference set/iu);
+  assert.match(checker, /does not run or validate an electronic-structure solver/u);
+  assert.match(checker, /saveImage\('nomad-band\.png'/u);
+  assert.match(checker, /assert\.ok\(evidence\.renderImages\.length < 3/u);
+  assert.match(checker, /kind: 'mock browser route, not a live provider observation'/u);
+  assert.match(checker, /createServer\(/u, 'local hosted checks must serve the first-party dist over HTTP');
+  assert.match(checker, /await import\(clientsUrl\.href\)/u, 'browser module inspection must use the app module cache version');
+  assert.match(checker, /nomad-electronic', 'electronic', 90_000/u, 'live NOMAD discovery needs a 90 second deadline');
+  assert.match(checker, /aluminumProvenance\.includes\(aluminumField\.unitsBasis\)/u, 'retrieved field units basis must be visible in the drawer');
+  assert.match(checker, /all-electron versus valence-electron convention remains unresolved/u, 'retrieved density convention must be visibly qualified');
+});
