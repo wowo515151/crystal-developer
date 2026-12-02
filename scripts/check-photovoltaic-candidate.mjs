@@ -15,6 +15,7 @@ const sha = value => createHash('sha256').update(value).digest('hex');
 const report = { schema: 1, task: 'cd059-photovoltaic-result-adapter-contract', state: 'running', sourceRepository: process.env.GITHUB_REPOSITORY,
   sourceCommit: process.env.GITHUB_SHA, sourceRef: process.env.GITHUB_REF, workflowRunId: process.env.GITHUB_RUN_ID, workflowRunAttempt: process.env.GITHUB_RUN_ATTEMPT,
   checks: [], limitations: ['All admitted model/data/receipt values are synthetic software fixtures; no result is scientifically supported.',
+    'Composition-input model results cannot distinguish polymorphs, crystal structures, morphology or orientation-dependent behavior.',
     'No independent model exists to exercise positive calibrated interval display. Synthetic calibration metadata is retained while the interval and value remain withheld.',
     'No local third-party execution, model artifact acquisition, training, or browser scientific parity is performed.'] };
 let activeCheck = 'hosted-policy';

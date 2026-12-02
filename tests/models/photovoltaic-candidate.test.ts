@@ -1,24 +1,22 @@
 import { assessPhotovoltaicCandidate, slmePercentToFraction } from '../../packages/models/src/photovoltaic-candidate.ts';
 import { prepareHypotheticalFeatures, type NativeFeatures } from '../../packages/models/src/features.ts';
 import type { HashText } from '../../packages/models/src/admission.ts';
-import { assert, candidate, clone, fixture, makeStaticFixture, rejects, staticCandidate, structureCandidate, type Observe } from './fixtures.ts';
+import { assert, candidate, clone, fixture, makeStaticFixture, rejects, staticCandidate, type Observe } from './fixtures.ts';
 import type { NativeFeatureServices } from './features.test.ts';
 
 const SPECTRUM = 'a'.repeat(64), CALIBRATION = 'b'.repeat(64);
-type StructuredPVInput = ReturnType<typeof structureCandidate> & { conditions: Record<string, number>; context: Record<string, string> };
+type CompositionPVInput = ReturnType<typeof candidate> & { conditions: Record<string, number>; context: Record<string, string> };
 function req(candidateId: string, inputSHA256: string, thicknessM = 5e-7, spectrumSHA256 = SPECTRUM) {
   return { candidateId, inputSHA256, temperatureK: 300, thicknessM, spectrumSHA256, orientation: 'isotropic-polycrystal' as const };
 }
 async function setup(hash: HashText, services: NativeFeatureServices, target: 'bandgap' | 'formation' | 'slme' = 'bandgap', rangedThickness = false) {
   const f = await fixture(hash, (m, r, c) => {
     if (target === 'bandgap') {
-      m.domain.subject = 'structure'; m.domain.geometry = ['hypothetical_unrelaxed']; m.domain.prototypeIds = ['prototype:synthetic-two-site'];
       m.outputs[0].metric = 'band_gap_fundamental'; m.outputs[0].unit = 'eV'; m.outputs[0].bounds = { min: 0, max: 10 };
       r.heldOut.outputs[0].unit = 'eV';
     }
     if (target === 'formation') { m.outputs[0].metric = 'formation_energy'; m.outputs[0].unit = 'eV/atom'; m.outputs[0].bounds = { min: -10, max: 10 }; r.heldOut.outputs[0].unit = 'eV/atom'; }
     if (target === 'slme') {
-      m.domain.subject = 'structure'; m.domain.geometry = ['hypothetical_unrelaxed']; m.domain.prototypeIds = ['prototype:synthetic-two-site'];
       m.domain.conditionBounds.temperatureK = { min: 300, max: 300 };
       m.domain.conditionBounds.thicknessM = rangedThickness ? { min: 4e-7, max: 6e-7 } : { min: 5e-7, max: 5e-7 };
       m.domain.context = { ...m.domain.context, direction: 'isotropic-polycrystal', spectrumSHA256: SPECTRUM, averaging: 'isotropic-polycrystal' };
@@ -32,21 +30,20 @@ async function setup(hash: HashText, services: NativeFeatureServices, target: 'b
     }
   });
   const model = await f.admit(), table = await f.authority.admitTable(f.tableText);
-  const input = target === 'formation' ? candidate() : structureCandidate();
+  const input = candidate();
   if (target === 'slme') {
-    const structured = input as unknown as StructuredPVInput;
-    structured.conditions.thicknessM = rangedThickness ? 4.5e-7 : 5e-7;
-    structured.context = { ...structured.context, direction: 'isotropic-polycrystal', spectrumSHA256: SPECTRUM, averaging: 'isotropic-polycrystal' };
+    const compositionInput = input as unknown as CompositionPVInput;
+    compositionInput.conditions.thicknessM = rangedThickness ? 4.5e-7 : 5e-7;
+    compositionInput.context = { ...compositionInput.context, direction: 'isotropic-polycrystal', spectrumSHA256: SPECTRUM, averaging: 'isotropic-polycrystal' };
   }
   const features = await prepareHypotheticalFeatures(model, input, { contracts: services.contracts, arithmetic: services.createArithmetic() }, table);
   assert(features.status === 'prepared');
-  const candidateId = target === 'formation' ? input.composition.id : (input as unknown as ReturnType<typeof structureCandidate>).structure.id;
-  return { f, model, input, features, request: req(candidateId, features.inputSHA256) };
+  return { f, model, input, features, request: req(input.composition.id, features.inputSHA256) };
 }
 
 export async function runPhotovoltaicCandidateChecks(hash: HashText, services: NativeFeatureServices, test: Observe) {
   await test('trusted native prediction binds candidate input and rejects copied authority tokens', async () => {
-    const { model, features, request } = await setup(hash, services);
+    const { f, model, features, request } = await setup(hash, services);
     await rejects(() => assessPhotovoltaicCandidate({ ...model, scope: 'independently-observed' }, features, request), 'MODEL_NOT_ADMITTED');
     await rejects(() => assessPhotovoltaicCandidate(model, { ...features } as NativeFeatures, request), 'MODEL_NOT_ADMITTED');
     const wrong = await assessPhotovoltaicCandidate(model, features, { ...request, candidateId: request.candidateId + ':other' });
@@ -57,18 +54,24 @@ export async function runPhotovoltaicCandidateChecks(hash: HashText, services: N
     const candidateFeatures = await prepareHypotheticalFeatures(unsupportedModel, candidate(), { contracts: services.contracts, arithmetic: services.createArithmetic() }, table);
     assert(candidateFeatures.status === 'prepared'); const ignored = await assessPhotovoltaicCandidate(unsupportedModel, candidateFeatures, req(candidateFeatures.subject.id, candidateFeatures.inputSHA256));
     assert(ignored.status === 'abstain' && Object.values(ignored.outputs).every(output => output.value === null));
+    const nativeTable = await f.authority.admitTable(f.tableText);
+    const novel = candidate(); novel.composition.id += '-novel'; novel.composition.elements[0].amount = '3'; novel.conditions.temperatureK = 310;
+    const novelFeatures = await prepareHypotheticalFeatures(model, novel, { contracts: services.contracts, arithmetic: services.createArithmetic() }, nativeTable);
+    assert(novelFeatures.status === 'prepared');
+    const novelResult = await assessPhotovoltaicCandidate(model, novelFeatures, { ...req(novel.composition.id, novelFeatures.inputSHA256), temperatureK: 310 });
+    assert(novelResult.status === 'abstain' && novelResult.outputs.bandgap.reason === 'SYNTHETIC_OR_UNQUALIFIED_MODEL'
+      && novelResult.inputSHA256 === novelFeatures.inputSHA256 && novelResult.outputs.bandgap.inputSubjectKind === 'composition' && novelResult.outputs.bandgap.geometry === 'not_used');
   });
   await test('synthetic or caller-relabelled models never qualify and rights key order is irrelevant', async () => {
     for (const reverse of [false, true]) {
       const f = await fixture(hash, (m, r) => {
-        m.domain.subject = 'structure'; m.domain.geometry = ['hypothetical_unrelaxed']; m.domain.prototypeIds = ['prototype:synthetic-two-site'];
         m.outputs[0].metric = 'band_gap_fundamental'; m.outputs[0].unit = 'eV'; m.outputs[0].bounds = { min: 0, max: 10 };
         r.heldOut.outputs[0].unit = 'eV';
         if (reverse) m.rights = { references: 'permitted', descriptors: 'permitted', coefficients: 'permitted', data: 'permitted', noticeSHA256: m.rights.noticeSHA256 };
       });
-      const model = await f.admit(), table = await f.authority.admitTable(f.tableText), input = structureCandidate();
+      const model = await f.admit(), table = await f.authority.admitTable(f.tableText), input = candidate();
       const features = await prepareHypotheticalFeatures(model, input, { contracts: services.contracts, arithmetic: services.createArithmetic() }, table);
-      assert(features.status === 'prepared'); const result = await assessPhotovoltaicCandidate(model, features, req(input.structure.id, features.inputSHA256));
+      assert(features.status === 'prepared'); const result = await assessPhotovoltaicCandidate(model, features, req(input.composition.id, features.inputSHA256));
       assert(result.status === 'abstain' && result.outputs.bandgap.reason === 'SYNTHETIC_OR_UNQUALIFIED_MODEL');
       assert(Object.values(result.outputs).every(output => output.status === 'abstain' && output.value === null));
     }
@@ -102,16 +105,15 @@ export async function runPhotovoltaicCandidateChecks(hash: HashText, services: N
   });
   await test('duplicate target heads abstain instead of choosing by manifest order', async () => {
     const f = await fixture(hash, (m, r, c) => {
-      m.domain.subject = 'structure'; m.domain.geometry = ['hypothetical_unrelaxed']; m.domain.prototypeIds = ['prototype:synthetic-two-site'];
       m.outputs[0].metric = 'band_gap_fundamental'; m.outputs[0].unit = 'eV'; m.outputs[0].bounds = { min: 0, max: 10 };
       r.heldOut.outputs[0].unit = 'eV';
       const duplicate = clone(m.outputs[0]); duplicate.id = 'output:second-gap-head'; m.outputs.push(duplicate);
       c.outputIds.push(duplicate.id); c.weights.push([...c.weights[0]]); c.intercepts.push(c.intercepts[0]);
       const heldOut = clone(r.heldOut.outputs[0]); heldOut.id = duplicate.id; heldOut.unit = 'eV'; r.heldOut.outputs.push(heldOut);
     });
-    const model = await f.admit(), table = await f.authority.admitTable(f.tableText), input = structureCandidate();
+    const model = await f.admit(), table = await f.authority.admitTable(f.tableText), input = candidate();
     const features = await prepareHypotheticalFeatures(model, input, { contracts: services.contracts, arithmetic: services.createArithmetic() }, table);
-    assert(features.status === 'prepared'); const result = await assessPhotovoltaicCandidate(model, features, req(input.structure.id, features.inputSHA256));
+    assert(features.status === 'prepared'); const result = await assessPhotovoltaicCandidate(model, features, req(input.composition.id, features.inputSHA256));
     assert(result.outputs.bandgap.reason === 'AMBIGUOUS_MODEL_HEAD_FOR_PV_TARGET' && result.outputs.bandgap.value === null);
   });
   await test('SLME requires exact admitted spectrum and fixed temperature thickness runtime context', async () => {
@@ -119,12 +121,14 @@ export async function runPhotovoltaicCandidateChecks(hash: HashText, services: N
     const performance = exactResult.outputs.performance;
     assert(exactResult.status === 'abstain' && performance.reason === 'SYNTHETIC_OR_UNQUALIFIED_MODEL' && performance.value === null && performance.unit === null);
     assert(performance.conditions?.temperatureK === 300 && performance.conditions?.thicknessM === 5e-7);
+    assert(performance.inputSubjectKind === 'composition' && performance.geometry === 'not_used'
+      && performance.limitations.some(value => value.includes('cannot distinguish polymorphs')));
     assert(performance.context?.spectrumSHA256 === SPECTRUM && performance.methodId !== null && performance.methodVersion !== null && performance.modelVersion !== null);
     assert(performance.validationReceiptSHA256 !== null && performance.predictionSHA256 !== null && performance.calibrationSHA256 === CALIBRATION);
     assert(performance.coefficientsSHA256 !== null && performance.featuresSHA256 !== null && performance.vectorSHA256 === exact.features.vectorSHA256 && performance.contextSHA256 === exact.features.contextSHA256);
     assert(performance.rights?.noticeSHA256 !== undefined && performance.datasetSHA256s.length === 1 && performance.datasetRightsSHA256s.length === 1);
     assert(performance.interval === null && Object.isFrozen(performance) && Object.isFrozen(performance.conditions) && Object.isFrozen(performance.context));
-    const source = exact.input as unknown as StructuredPVInput;
+    const source = exact.input as unknown as CompositionPVInput;
     source.conditions.thicknessM = 9e-7; source.context.spectrumSHA256 = 'c'.repeat(64);
     assert(performance.conditions.thicknessM === 5e-7 && performance.context.spectrumSHA256 === SPECTRUM);
     const wrongSpectrum = await assessPhotovoltaicCandidate(exact.model, exact.features, { ...exact.request, spectrumSHA256: 'c'.repeat(64) });

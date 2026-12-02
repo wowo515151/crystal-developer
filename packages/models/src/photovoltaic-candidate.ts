@@ -37,6 +37,8 @@ export interface PVAssessmentOutput {
   datasetSHA256s: readonly string[];
   datasetRightsSHA256s: readonly string[];
   inputSHA256: string | null;
+  inputSubjectKind: NativeFeatures['subject']['kind'] | null;
+  geometry: NativeFeatures['geometry'] | null;
   conditions: Readonly<Record<string, number>> | null;
   context: Readonly<Record<string, string>> | null;
   limitations: readonly string[];
@@ -56,6 +58,7 @@ const baseLimitations = Object.freeze([
   'This adapter consumes an admitted native prediction; it trains no model and performs no scientific calculation.',
   'Formation energy is not phase stability; this workspace model contract has no energy-above-hull target, so stability abstains.',
   'A scalar predicted SLME is fixed to one recorded spectrum, thickness, temperature and averaging convention; it cannot produce a thickness sweep or achieved cell efficiency.',
+  'Composition-only predictions cannot distinguish polymorphs, crystal structures, morphology or orientation-dependent behavior.',
   'Spectral integration belongs to the separate CD-058 SLME path and is not substituted here.'
 ]);
 function fail(field: string): never { const error = new TypeError(`CD-059 photovoltaic input rejected: ${field}`); Object.assign(error, { code: 'PV_CANDIDATE_REJECTED', field }); throw error; }
@@ -86,7 +89,7 @@ function blank(reason: string, candidateId: string, inputSHA256: string, limitat
   return freeze({ status: 'abstain', reason, value: null, unit: null, interval: null, outputId: null, methodId: null, methodVersion: null, target: null,
     modelId: null, modelVersion: null, modelSHA256: null, coefficientsSHA256: null, featuresSHA256: null, vectorSHA256: null, contextSHA256: null,
     predictionSHA256: null, validationReceiptSHA256: null, calibrationSHA256: null, scope: null, rights: null, datasetSHA256s: Object.freeze([]), datasetRightsSHA256s: Object.freeze([]),
-    inputSHA256: HASH.test(inputSHA256) ? inputSHA256 : null, conditions: null, context: null, limitations });
+    inputSHA256: HASH.test(inputSHA256) ? inputSHA256 : null, inputSubjectKind: null, geometry: null, conditions: null, context: null, limitations });
 }
 function provenance(model: AdmittedModel, output: ModelOutput | ModelOutputV2, features: NativeFeatures, value: number,
   interval: { lower: number; upper: number } | null, reason: string | null): PVAssessmentOutput {
@@ -101,6 +104,7 @@ function provenance(model: AdmittedModel, output: ModelOutput | ModelOutputV2, f
       descriptors: data.manifest.rights.descriptors, references: data.manifest.rights.references, noticeSHA256: data.manifest.rights.noticeSHA256 },
     datasetSHA256s: Object.freeze(data.manifest.training.datasets.map(dataset => dataset.sha256)),
     datasetRightsSHA256s: Object.freeze(data.manifest.training.datasets.map(dataset => dataset.rightsSHA256)), inputSHA256: features.inputSHA256,
+    inputSubjectKind: features.subject.kind, geometry: features.geometry,
     conditions: freeze({ ...features.conditions }) as Readonly<Record<string, number>>,
     context: freeze({ ...features.context }) as Readonly<Record<string, string>>, limitations: baseLimitations };
   return freeze(outputData);
@@ -110,9 +114,10 @@ function modelOutputReason(model: AdmittedModel, output: ModelOutput | ModelOutp
   const data = modelData(model), manifest = data.manifest, rights = manifest.rights;
   if (features.modelSHA256 !== model.sha256 || features.subject.id !== request.candidateId || features.inputSHA256 !== request.inputSHA256) return 'CANDIDATE_OR_SOURCE_BINDING_MISMATCH';
   if (features.status !== 'prepared') return 'MODEL_INPUT_NOT_PREPARED';
+  if (features.subject.kind !== manifest.domain.subject) return 'MODEL_SUBJECT_KIND_MISMATCH';
   if (features.conditions.temperatureK !== undefined && features.conditions.temperatureK !== request.temperatureK) return 'RUNTIME_TEMPERATURE_MISMATCH';
   if (output.metric === 'band_gap_fundamental') {
-    if (output.unit !== 'eV' || features.subject.kind !== 'structure') return 'BANDGAP_METHOD_OR_STRUCTURE_UNSUPPORTED';
+    if (output.unit !== 'eV') return 'BANDGAP_METHOD_OR_UNIT_UNSUPPORTED';
     if (model.scope !== 'independently-observed') return 'SYNTHETIC_OR_UNQUALIFIED_MODEL';
     if (rights.data !== 'permitted' || rights.coefficients !== 'permitted' || rights.descriptors !== 'permitted' || rights.references !== 'permitted') return 'MODEL_RIGHTS_UNRESOLVED';
     return null;
@@ -125,7 +130,6 @@ function modelOutputReason(model: AdmittedModel, output: ModelOutput | ModelOutp
   if (domain.context.spectrumSHA256 !== request.spectrumSHA256 || features.context.spectrumSHA256 !== request.spectrumSHA256) return 'SLME_SPECTRUM_MISMATCH';
   if (request.orientation !== 'isotropic-polycrystal' || domain.context.averaging !== 'isotropic-polycrystal' || features.context.averaging !== request.orientation
       || domain.context.direction !== request.orientation || features.context.direction !== request.orientation) return 'SLME_ORIENTATION_UNSUPPORTED';
-  if (features.subject.kind !== 'structure') return 'SLME_STRUCTURE_REQUIRED';
   if (Object.keys(features.conditions).some(key => key !== 'temperatureK' && key !== 'thicknessM')) return 'SLME_EXTRA_RUNTIME_CONDITION';
   if (features.conditions.temperatureK !== request.temperatureK || features.conditions.thicknessM !== request.thicknessM) return 'SLME_RUNTIME_CONDITIONS_MISMATCH';
   if (model.scope !== 'independently-observed') return 'SYNTHETIC_OR_UNQUALIFIED_MODEL';
