@@ -78,6 +78,10 @@ test('hosted verifier covers acquired sources, UI workflows and cell bounds with
   assert.match(app, /recordId: activeRecord\?\.id/u, 'read-only UI state must expose the identity of the loaded result');
   assert.match(checker, /nomad-electronic', 'electronic', 90_000/u, 'live NOMAD discovery needs a 90 second deadline');
   assert.match(checker, /aluminumProvenance\.includes\(aluminumField\.unitsBasis\)/u, 'retrieved field units basis must be visible in the drawer');
+  assert.match(checker, /aluminumState\.orbital\.isovalue > aluminumState\.orbital\.min && aluminumState\.orbital\.isovalue < aluminumState\.orbital\.max/u,
+    'retrieved density threshold must be inside the sampled data range');
+  assert.match(checker, /#orbital-show-atoms'\)\.uncheck\(\)[\s\S]*?#orbital-isovalue'\)\.press\('End'\)[\s\S]*?atomsHiddenDensityPixels/u,
+    'hosted pixels must show threshold-sensitive density with atoms hidden');
   assert.match(checker, /all-electron versus valence-electron convention remains unresolved/u, 'retrieved density convention must be visibly qualified');
   assert.match(checker, /only the source-verified neutral Al density is currently indexed/u);
   assert.match(checker, /providerId: 'archived-orbital-fields'[\s\S]*?not a provider failure/u);

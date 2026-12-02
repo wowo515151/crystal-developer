@@ -45,6 +45,14 @@ class CubeOrderTests(unittest.TestCase):
         self.assertEqual(excluded["referenceAtomicNumberZeroCount"], 1)
         self.assertIn("omitted rather than mapped", excluded["reason"])
 
+    def test_offset_positive_density_default_is_inside_displayed_range(self):
+        minimum, maximum = 0.011402, 0.076585
+        old_default = maximum * 0.05
+        threshold = acquire.default_density_isovalue(minimum, maximum)
+        self.assertLess(old_default, minimum)
+        self.assertGreater(threshold, minimum)
+        self.assertLess(threshold, maximum)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -633,6 +633,17 @@ def reduced_formula_counts(counts: dict[int, int]) -> dict[int, int]:
     return {atomic_number: amount // divisor for atomic_number, amount in counts.items() if amount}
 
 
+def default_density_isovalue(minimum: float, maximum: float) -> float:
+    """Choose a finite positive threshold inside a varying density range."""
+    if not math.isfinite(minimum) or not math.isfinite(maximum) or maximum < minimum or maximum <= 0:
+        raise AcquisitionError("density range cannot provide a positive isovalue")
+    if maximum == minimum:
+        return maximum
+    if minimum >= 0:
+        return minimum + 0.2 * (maximum - minimum)
+    return maximum * 0.2
+
+
 def make_cube_and_geometry(raw: bytes, spec: dict[str, Any],
                            parsed: dict[str, Any] | None = None) -> dict[str, Any]:
     parsed = parsed or parse_cube_header(raw)
@@ -721,7 +732,7 @@ def make_cube_and_geometry(raw: bytes, spec: dict[str, Any],
             },
             "minimum": min(sampled),
             "maximum": max(sampled),
-            "defaultIsovalue": max(1e-8, max(sampled) * 0.05),
+            "defaultIsovalue": default_density_isovalue(min(sampled), max(sampled)),
             "sourceVoxelCount": parsed["voxel_count"],
             "sampleVoxelCount": len(sampled),
             "sourceValuesChanged": False,

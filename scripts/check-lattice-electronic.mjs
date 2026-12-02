@@ -482,8 +482,21 @@ async function main() {
   assert.match(aluminumProvenance, /all-electron versus valence-electron convention remains unresolved in the source record/iu,
     'drawer must qualify the unresolved density convention');
   assert.ok(aluminumState.orbital.min >= -1e-7 && aluminumState.orbital.max > 0);
+  assert.ok(aluminumState.orbital.isovalue > aluminumState.orbital.min && aluminumState.orbital.isovalue < aluminumState.orbital.max,
+    'retrieved electron-density default contour must lie strictly inside its actual sampled range');
   assert.equal(aluminumState.atomCount, Number(aluminum.geometry.data.trim().split(/\r?\n/u)[0]), 'volume uses its exact source geometry atom count');
   const aluminumPixels = await page.locator('#viewer-host canvas').first().screenshot();
+  await page.locator('#orbital-mode').selectOption('density');
+  await page.locator('#orbital-show-atoms').uncheck();
+  const atomsHiddenDensityPixels = await page.locator('#viewer-host canvas').first().screenshot();
+  await page.locator('#orbital-isovalue').press('End');
+  await page.waitForFunction(maximum => window.__dataViewer?.getState()?.orbital?.isovalue > maximum,
+    aluminumState.orbital.max, { timeout: 10_000 });
+  const outOfRangeThresholdState = await page.evaluate(() => window.__dataViewer.getState());
+  const outOfRangeDensityPixels = await page.locator('#viewer-host canvas').first().screenshot();
+  assert.notEqual(sha256(atomsHiddenDensityPixels), sha256(outOfRangeDensityPixels),
+    'changing the density contour with atoms hidden must change rendered field pixels, not only atom geometry');
+  await page.locator('#orbital-show-atoms').check();
   await page.locator('#orbital-clear').click(); const aluminumClearPixels = await page.locator('#viewer-host canvas').first().screenshot();
   assert.notEqual(sha256(aluminumPixels), sha256(aluminumClearPixels), 'source density must add visible pixels to the matching source geometry');
   const corruptDataset = manifest.datasets.find(dataset => dataset.providerId === 'archived-orbital-fields'
@@ -519,7 +532,10 @@ async function main() {
   evidence.orbitalLoads.push({ providerId: aluminumState.orbital.providerId, datasetId: aluminumState.orbital.datasetId,
     sourceRecordId: aluminumState.orbital.sourceRecordId, sourceDoi: aluminumState.orbital.sourceDoi, license: aluminumState.orbital.sourceLicense,
     quantity: aluminumState.orbital.fieldQuantity, min: aluminumState.orbital.min, max: aluminumState.orbital.max,
-    geometryAtoms: aluminumState.atomCount, clearedOnUnrelatedStructure: waterAgain.orbital.fieldType === null });
+    defaultIsovalue: aluminumState.orbital.isovalue, geometryAtoms: aluminumState.atomCount,
+    atomsHiddenThresholdPixelChange: sha256(atomsHiddenDensityPixels) !== sha256(outOfRangeDensityPixels),
+    outOfRangeIsovalue: outOfRangeThresholdState.orbital.isovalue,
+    clearedOnUnrelatedStructure: waterAgain.orbital.fieldType === null });
   check('materials-cloud-retrieved-al-density-attribution-geometry-render-and-unrelated-structure-clear');
 
   // A controlled route is explicitly a mock, not a live provider failure.
