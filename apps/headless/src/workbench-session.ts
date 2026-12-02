@@ -106,7 +106,8 @@ export class WorkbenchSession {
       async (text, newProjectId, signal) => {
         const document = r1.project.document;
         const restored = await restoreProjectResearchPackageInert(r1.project.store, text,
-          { newProjectId, packs: document.packs, input: document.input, signal }, value => r1.environment.services.hashText(value));
+          { newProjectId, packs: document.packs, input: document.input, signal }, value => r1.environment.services.hashText(value),
+          r1.environment.replayIdentityInventory);
         const state = restored.state;
         let archiveWarning: string | undefined;
         const latest = state.project.revisions.at(-1), revisionHash = latest?.hash;
@@ -119,10 +120,12 @@ export class WorkbenchSession {
             archiveWarning = saved ? this.#archive.durability === 'memory' ? archiveSessionWarning : undefined : archiveFailureWarning;
           } catch { archiveWarning = archiveFailureWarning; }
         }
+        const readinessWarning = `Replay identity preflight: ${restored.replayReadiness.status}. Only manifest runtime/dependency identities were compared; SDK/compiler/algorithm closure remains unresolved. Replay was not performed; scientific qualification remains not assessed.`;
+        const importWarning = mergeImportWarning(state.warning, readinessWarning);
         return { projectId: state.project.id, revision: state.project.revision, imported: true, executed: false,
           activeProjectUnchanged: true, replayPerformed: false, scientificQualification: 'not-assessed',
           replayBlockers: restored.replayBlockers, missingDependencyCount: restored.missingDependencies.length,
-          durability: state.durability, unsaved: state.unsaved, warning: mergeImportWarning(state.warning, archiveWarning) };
+          durability: state.durability, unsaved: state.unsaved, warning: mergeImportWarning(importWarning ?? undefined, archiveWarning) };
       }, () => crypto.randomUUID(), () => Date.now());
     this.#snapshot = { mode, ready: mode === 'headless', busy: false, state: 'idle', source: tutorialStudy,
       revision: 1, diagnostics: [], artifacts: [], views: [], logs: [], durability: backend.durability,

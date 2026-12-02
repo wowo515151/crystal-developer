@@ -17,6 +17,15 @@ export interface InertPackageRestoreOptions {
   readonly newProjectId: string; readonly packs: readonly PinnedPack[];
   readonly input: InputSnapshot; readonly signal: AbortSignal;
 }
+export interface ReplayIdentity {
+  readonly kind: 'runtime' | 'data' | 'model' | 'license'; readonly id: string; readonly version: string; readonly sha256: string;
+}
+export interface ReplayIdentityInventory {
+  readonly state: 'available' | 'unavailable'; readonly identities: readonly ReplayIdentity[];
+}
+export interface ReplayReadiness {
+  readonly status: 'blocked' | 'identities-matched'; readonly blockers: readonly string[];
+}
 export type RetainedArtifactCapture =
   | { readonly artifactId: string; readonly status: 'unavailable'; readonly reason: 'not-retained' | 'not-accessible' | 'unsupported-format' | 'redacted' }
   | { readonly artifactId: string; readonly status: 'retained'; readonly summary: ArtifactSummary; readonly source: SourceSnapshot;
@@ -51,6 +60,67 @@ function addReference(map: Map<string, { id: string; version: string; sha256: st
   const key = value.id + '\0' + value.version, old = map.get(key);
   if (old && old.sha256 !== value.sha256) conflicts.add(kind + '_REFERENCE_IDENTITY_CONFLICT');
   else if (!old) map.set(key, { ...value });
+}
+
+const replayIdentityHash = /^[a-f0-9]{64}$/;
+function captureReplayIdentityInventory(value: unknown): ReplayIdentityInventory | null {
+  try {
+    inspect(value);
+    if (!exactFields(value, ['state', 'identities']) || typeof value.state !== 'string' || !['available', 'unavailable'].includes(value.state)
+      || !Array.isArray(value.identities) || value.identities.length > researchPackageLimits.dependencies + 1) return null;
+    const seen = new Set<string>();
+    const identities: ReplayIdentity[] = [];
+    for (const item of value.identities) {
+      if (!exactFields(item, ['kind', 'id', 'version', 'sha256'])
+        || typeof item.kind !== 'string' || !['runtime', 'data', 'model', 'license'].includes(item.kind) || typeof item.id !== 'string'
+        || !/^[A-Za-z0-9][A-Za-z0-9:_.@/-]{0,159}$/.test(item.id) || typeof item.version !== 'string'
+        || item.version.length < 1 || item.version.length > 200 || typeof item.sha256 !== 'string' || !replayIdentityHash.test(item.sha256)) return null;
+      const key = item.kind + '\0' + item.id + '\0' + item.version;
+      if (seen.has(key)) return null;
+      seen.add(key);
+      identities.push({ kind: item.kind as ReplayIdentity['kind'], id: item.id, version: item.version, sha256: item.sha256 });
+    }
+    if (value.state === 'unavailable' && identities.length !== 0) return null;
+    return freeze({ state: value.state as ReplayIdentityInventory['state'], identities });
+  } catch { return null; }
+}
+/** Compare only manifest runtime/dependency identities. A match never authorizes replay or scientific qualification. */
+export function assessResearchPackageReplayReadiness(pkg: ResearchPackage, inventoryValue: unknown): ReplayReadiness {
+  const capturedInventory = inventoryValue === null ? null : captureReplayIdentityInventory(inventoryValue);
+  const blockers = new Set(pkg.replayCompatibility.blockers);
+  let blocked = blockers.size > 0;
+  const block = (code: string) => { blocked = true; if (blockers.size < 64) blockers.add(code); };
+  for (const reason of pkg.completeness.reasons) {
+    if (['RIGHTS_NOT_ASSESSED', 'MODEL_BODY_INVENTORY_UNAVAILABLE', 'MODEL_NOT_QUALIFIED', 'SCIENTIFIC_MODEL_NOT_QUALIFIED'].includes(reason)) block(reason);
+  }
+  if (!capturedInventory) {
+    block('REPLAY_IDENTITY_INVENTORY_INVALID');
+    block('DEPENDENCY_UNAVAILABLE');
+    return { status: 'blocked', blockers: [...blockers].sort() };
+  }
+  const inventory = capturedInventory;
+  if (inventory.state === 'unavailable') {
+    block('DEPENDENCY_UNAVAILABLE');
+    block('REPLAY_IDENTITY_INVENTORY_UNAVAILABLE');
+  }
+  const compare = (expected: ReplayIdentity, kind: ReplayIdentity['kind']) => {
+    const candidates = inventory.identities.filter(item => item.kind === kind && item.id === expected.id && item.version === expected.version);
+    if (candidates.length !== 1) { block('DEPENDENCY_UNAVAILABLE'); block(kind === 'runtime' ? 'RUNTIME_IDENTITY_UNAVAILABLE' : kind.toUpperCase() + '_IDENTITY_UNAVAILABLE'); }
+    else if (candidates[0].sha256 !== expected.sha256) { block('DEPENDENCY_UNAVAILABLE'); block(kind === 'runtime' ? 'RUNTIME_IDENTITY_MISMATCH' : kind.toUpperCase() + '_IDENTITY_MISMATCH'); }
+  };
+  const runtime = pkg.replayCompatibility.runtime;
+  if (!runtime) { block('DEPENDENCY_UNAVAILABLE'); block('RUNTIME_NOT_PINNED'); }
+  else compare({ kind: 'runtime', ...runtime }, 'runtime');
+  for (const dependency of pkg.dependencies) {
+    if (dependency.availability !== 'included' || !dependency.sha256) {
+      block('DEPENDENCY_UNAVAILABLE');
+      block(dependency.kind === 'data' ? 'DATA_DEPENDENCY_NOT_INCLUDED'
+        : dependency.kind === 'model' ? 'MODEL_NOT_INCLUDED' : 'LICENSE_NOT_INCLUDED');
+      continue;
+    }
+    compare({ kind: dependency.kind, id: dependency.id, version: dependency.version, sha256: dependency.sha256 }, dependency.kind);
+  }
+  return { status: blocked ? 'blocked' : 'identities-matched', blockers: [...blockers].sort() };
 }
 
 const captureBytes = 512 * 1024, encoder = new TextEncoder();
@@ -244,9 +314,10 @@ export async function createProjectResearchPackage(store: ProjectStore, projectI
 
 /** Validate the whole package, then import only its exact native project text through the precommit gate. */
 export async function restoreProjectResearchPackageInert(store: ProjectStore, text: string,
-  options: InertPackageRestoreOptions, hashText: ResearchPackageHash): Promise<{
+  options: InertPackageRestoreOptions, hashText: ResearchPackageHash, currentInventory: unknown): Promise<{
     state: ProjectState; importedInert: true; executed: false; replayPerformed: false;
     replayBlockers: string[]; missingDependencies: ResearchPackage['dependencies']; scientificQualification: 'not-assessed';
+    replayReadiness: ReplayReadiness;
   }> {
   const own = (key: 'newProjectId' | 'packs' | 'input' | 'signal'): unknown => {
     const descriptor = Object.getOwnPropertyDescriptor(options, key);
@@ -255,6 +326,7 @@ export async function restoreProjectResearchPackageInert(store: ProjectStore, te
   };
   const signal = own('signal') as AbortSignal;
   const plainOptions = { newProjectId: own('newProjectId'), packs: own('packs'), input: own('input') };
+  const capturedInventory = currentInventory === null ? null : captureReplayIdentityInventory(currentInventory);
   inspect(plainOptions);
   const capturedOptions = copy(plainOptions) as Pick<InertPackageRestoreOptions, 'newProjectId' | 'packs' | 'input'>;
   const checked = await validateResearchPackageJSON(text, hashText), entries = checked.manifest.entries;
@@ -264,10 +336,11 @@ export async function restoreProjectResearchPackageInert(store: ProjectStore, te
   if (typeof nativeText !== 'string' || typeof sourceText !== 'string' || typeof inputText !== 'string') throw new ResearchPackageError('VALIDATION_FAILED');
   const original = projectEnvelope(nativeText), latest = latestDocument(original);
   if (JSON.stringify(latest.source) !== sourceText || JSON.stringify(latest.input) !== inputText) throw new ResearchPackageError('INTEGRITY_MISMATCH');
+  const replayReadiness = assessResearchPackageReplayReadiness(checked.manifest, capturedInventory);
   const state = await store.import(nativeText, capturedOptions.newProjectId,
     candidate => assertProjectImportCompatible(candidate, capturedOptions.packs, capturedOptions.input, signal));
   return { state, importedInert: true, executed: false, replayPerformed: false,
-    replayBlockers: [...checked.manifest.replayCompatibility.blockers],
+    replayBlockers: [...replayReadiness.blockers],
     missingDependencies: checked.manifest.dependencies.filter(item => item.availability !== 'included'),
-    scientificQualification: 'not-assessed' };
+    scientificQualification: 'not-assessed', replayReadiness };
 }

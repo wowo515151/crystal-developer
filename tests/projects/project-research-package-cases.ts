@@ -3,7 +3,7 @@ import { canonical } from '../../packages/imports/src/json.ts';
 import { MemoryProjectBackend, ProjectError, ProjectStore, type ProjectBackend, type ProjectRun, type ProjectServices } from '../../packages/projects/src/store.ts';
 import { ResearchPackageError, sealResearchPackage, type ResearchDependencyDraft, type ResearchEntryDraft, type ResearchPackageDraft } from '../../packages/projects/src/research-package.ts';
 import { createProjectResearchPackage, restoreProjectResearchPackageInert,
-  type RetainedRunCapture } from '../../apps/headless/src/project-research-package.ts';
+  assessResearchPackageReplayReadiness, type RetainedRunCapture, type ReplayIdentity, type ReplayIdentityInventory } from '../../apps/headless/src/project-research-package.ts';
 import { projectFixture } from './cases.ts';
 
 function assert(value: unknown, message: string): asserts value { if (!value) throw new Error(message); }
@@ -85,6 +85,64 @@ export async function runProjectResearchPackageCases(services: ProjectServices, 
     && referenceEvidence.includes('runtime:declared-fixture') && referenceEvidence.includes('"version":"fixture"')
     && !referenceEvidence.includes('mutated'), 'Known hashes/runtime declaration were not retained as evidence');
   record('package preserves exact native JSON text, snapshots and all run hashes; missing events/artifact/model/rights/runtime stay explicit and incomplete');
+
+  const runtimeHash = await hash('synthetic-runtime-body-v1');
+  const replayEntries: ResearchEntryDraft[] = sealed.manifest.entries.map(item => {
+    const common = { id: item.id, kind: item.kind, path: item.path, required: item.required,
+      ...(item.kind === 'dependency' ? { dependencyKind: item.dependencyKind! } : {}) };
+    if (item.id === 'entry:events') return { ...common, availability: 'included', data: '[]' };
+    if (item.availability === 'included') return { ...common, availability: 'included', data: item.data! };
+    if (item.availability === 'reference-only') return { ...common, availability: 'reference-only', reference: item.reference! };
+    return { ...common, availability: 'unavailable', unavailableReason: item.unavailableReason! };
+  });
+  const replayDependencies: ResearchDependencyDraft[] = sealed.manifest.dependencies.filter(item => item.kind !== 'license').map((item, index) => {
+    const entryId = `entry:replay-dependency:${index}`;
+    replayEntries.push({ id: entryId, kind: 'dependency', dependencyKind: item.kind, path: `dependencies/${index}.json`, required: false,
+      availability: 'included', data: { fixture: 'synthetic-exact-identity' } });
+    return { kind: item.kind, id: item.id, version: item.version, availability: 'included', entryId };
+  });
+  replayEntries.push({ id: 'entry:replay-license', kind: 'dependency', dependencyKind: 'license', path: 'dependencies/license.json', required: false,
+    availability: 'included', data: { fixture: 'synthetic-license-identity' } });
+  replayEntries.push({ id: 'entry:replay-rights-evidence', kind: 'evidence', path: 'evidence/synthetic-rights.json', required: true,
+    availability: 'included', data: { fixture: 'synthetic-only', rightsDecision: 'not-a-real-license-review' } });
+  replayDependencies.push({ kind: 'license', id: 'license:synthetic-fixture', version: '1', availability: 'included', entryId: 'entry:replay-license',
+    rightsStatus: 'evidence-recorded', rightsEvidenceEntryId: 'entry:replay-rights-evidence' });
+  const replayDraft: ResearchPackageDraft = { packageId: 'research:synthetic-identity-match', createdAt: sealed.manifest.createdAt,
+    producer: { ...sealed.manifest.producer }, completeness: { requestedState: 'complete', dependencyInventory: 'complete', reasons: [] },
+    replayCompatibility: { state: 'declared-compatible', runtime: { id: 'runtime:synthetic-fixture', version: '1', sha256: runtimeHash } },
+    entries: replayEntries, dependencies: replayDependencies };
+  const readyPackage = await sealResearchPackage(replayDraft, hash);
+  const replayManifest = readyPackage.manifest;
+  const exactInventory: ReplayIdentityInventory = { state: 'available', identities: [
+    { kind: 'runtime', ...replayManifest.replayCompatibility.runtime! },
+    ...replayManifest.dependencies.map(item => ({ kind: item.kind, id: item.id, version: item.version, sha256: item.sha256! }))
+  ] };
+  const exactReplayIdentity = assessResearchPackageReplayReadiness(replayManifest, exactInventory);
+  assert(exactReplayIdentity.status === 'identities-matched' && exactReplayIdentity.blockers.length === 0,
+    'Exact synthetic identity set did not match');
+  const runtimeMismatch = assessResearchPackageReplayReadiness(replayManifest, { ...exactInventory, identities: exactInventory.identities.map(item =>
+    item.kind === 'runtime' ? { ...item, sha256: '5'.repeat(64) } : item) });
+  assert(runtimeMismatch.status === 'blocked' && runtimeMismatch.blockers.includes('DEPENDENCY_UNAVAILABLE')
+    && runtimeMismatch.blockers.includes('RUNTIME_IDENTITY_MISMATCH'), 'Runtime hash mismatch did not fail closed');
+  const missingModelAndData = assessResearchPackageReplayReadiness(replayManifest, { ...exactInventory,
+    identities: exactInventory.identities.filter(item => item.kind !== 'data' && item.kind !== 'model') });
+  assert(missingModelAndData.status === 'blocked' && missingModelAndData.blockers.includes('DATA_IDENTITY_UNAVAILABLE')
+    && missingModelAndData.blockers.includes('MODEL_IDENTITY_UNAVAILABLE'), 'Missing data/model bodies were not blocked');
+  const malformedInventory = assessResearchPackageReplayReadiness(replayManifest, { ...exactInventory,
+    identities: [...exactInventory.identities, exactInventory.identities[0]] });
+  assert(malformedInventory.status === 'blocked' && malformedInventory.blockers.includes('REPLAY_IDENTITY_INVENTORY_INVALID'),
+    'Duplicate inventory identities were accepted');
+  const declaredCompatibleOnly = assessResearchPackageReplayReadiness(replayManifest, { state: 'available', identities: [] });
+  assert(declaredCompatibleOnly.status === 'blocked' && declaredCompatibleOnly.blockers.includes('RUNTIME_IDENTITY_UNAVAILABLE')
+    && declaredCompatibleOnly.blockers.includes('DEPENDENCY_UNAVAILABLE'), 'Self-declared package compatibility passed without current body identities');
+  const fullReasons = ['RIGHTS_NOT_ASSESSED', 'SCIENTIFIC_MODEL_NOT_QUALIFIED', ...Array.from({ length: 62 }, (_, index) => 'FIXTURE_GATE_' + index)];
+  const fullReasonPackage = await sealResearchPackage({ ...replayDraft, packageId: 'research:synthetic-gates',
+    completeness: { ...replayDraft.completeness, reasons: fullReasons } }, hash);
+  const retainedGates = assessResearchPackageReplayReadiness(fullReasonPackage.manifest, exactInventory);
+  assert(retainedGates.status === 'blocked' && retainedGates.blockers.includes('RIGHTS_NOT_ASSESSED')
+    && retainedGates.blockers.includes('SCIENTIFIC_MODEL_NOT_QUALIFIED') && retainedGates.blockers.length <= 64,
+    'Identity match cleared rights/model qualification blockers or overflowed the bounded blocker response');
+  record('replay identity preflight exact-match, hash-mismatch, missing-body, malformed-inventory and retained-gate cases pass');
 
   const retainedCapture = async (capturedRun: Readonly<ProjectRun>): Promise<RetainedRunCapture> => {
     assert(Object.isFrozen(capturedRun) && Object.isFrozen(capturedRun.source) && Object.isFrozen(capturedRun.artifacts),
@@ -176,14 +234,19 @@ export async function runProjectResearchPackageCases(services: ProjectServices, 
   const restoreHashStartedPromise = new Promise<void>(resolve => { restoreHashStarted = resolve; });
   const restoreHashWait = new Promise<void>(resolve => { releaseRestoreHash = resolve; });
   const gatedRestoreHash = async (text: string) => { restoreHashStarted(); await restoreHashWait; return hash(text); };
-  const restoring = restoreProjectResearchPackageInert(target, sealed.text, restoreOptions, gatedRestoreHash);
+  const mutableInventory: { state: 'available' | 'unavailable'; identities: ReplayIdentity[] } = { state: 'unavailable', identities: [] };
+  const restoring = restoreProjectResearchPackageInert(target, sealed.text, restoreOptions, gatedRestoreHash, mutableInventory);
   await restoreHashStartedPromise;
   restoreOptions.newProjectId = 'project:retargeted'; restoreOptions.packs = []; restoreOptions.input = { ...document.input, schemaHash: 'e'.repeat(64) };
+  mutableInventory.state = 'available';
   releaseRestoreHash();
   const restored = await restoring;
   assert(restored.importedInert && restored.executed === false && restored.replayPerformed === false
     && restored.scientificQualification === 'not-assessed' && restored.state.project.id === 'project:package-copy'
-    && Number(writes) === 1, 'Restore executed, retargeted, or was not single-commit inert import');
+    && restored.replayReadiness.status === 'blocked' && restored.replayBlockers.includes('REPLAY_IDENTITY_INVENTORY_UNAVAILABLE')
+    && sealed.manifest.replayCompatibility.blockers.every(code => restored.replayBlockers.includes(code))
+    && restored.replayBlockers.length <= 64
+    && Number(writes) === 1, 'Restore executed, retargeted, changed its captured inventory, or was not single-commit inert import');
   assert(JSON.stringify(restored.state.project.revisions) === JSON.stringify(native.revisions)
     && JSON.stringify(restored.state.project.runs) === JSON.stringify(native.runs), 'Restore changed revision/run history or hashes');
   record('validated package restores exact project history through native store without executing source');
@@ -209,24 +272,24 @@ export async function runProjectResearchPackageCases(services: ProjectServices, 
   const resealedDuplicate = await sealResearchPackage(duplicateDraft, hash);
   let duplicateRejected = false;
   try { await restoreProjectResearchPackageInert(target, resealedDuplicate.text,
-    { newProjectId: 'project:duplicate-key', packs: document.packs, input: document.input, signal: abort.signal }, hash); }
+    { newProjectId: 'project:duplicate-key', packs: document.packs, input: document.input, signal: abort.signal }, hash, null); }
   catch (error) { duplicateRejected = error instanceof ResearchPackageError && error.code === 'VALIDATION_FAILED'; }
   assert(duplicateRejected && Number(writes) === 1, 'Resealed duplicate-key native JSON reached ProjectStore');
   await notFound(() => target.open('project:duplicate-key'));
 
   const tampered = JSON.parse(sealed.text); tampered.entries.find((item: { id: string }) => item.id === 'entry:native-project').data += ' ';
   const before = await targetBackend.get('project:package-copy'); let tamperRejected = false;
-  try { await restoreProjectResearchPackageInert(target, JSON.stringify(tampered), { ...restoreOptions, newProjectId: 'project:tampered' }, hash); }
+  try { await restoreProjectResearchPackageInert(target, JSON.stringify(tampered), { ...restoreOptions, newProjectId: 'project:tampered' }, hash, null); }
   catch (error) { tamperRejected = error instanceof ResearchPackageError; }
   assert(tamperRejected && Number(writes) === 1 && await targetBackend.get('project:package-copy') === before, 'Tampered package wrote or changed prior storage');
   await notFound(() => target.open('project:tampered'));
   const compatibleOptions = { newProjectId: 'project:blocked-pack', packs: document.packs, input: document.input, signal: abort.signal };
   let compatibilityRejected = false;
-  try { await restoreProjectResearchPackageInert(target, sealed.text, { ...compatibleOptions, packs: [] }, hash); }
+  try { await restoreProjectResearchPackageInert(target, sealed.text, { ...compatibleOptions, packs: [] }, hash, null); }
   catch (error) { compatibilityRejected = error instanceof Error && 'code' in error && error.code === 'DEPENDENCY_UNAVAILABLE'; }
   assert(compatibilityRejected && Number(writes) === 1, 'Pack mismatch reached storage commit');
   abort.abort(); let cancellationRejected = false;
-  try { await restoreProjectResearchPackageInert(target, sealed.text, { ...compatibleOptions, newProjectId: 'project:blocked-abort' }, hash); }
+  try { await restoreProjectResearchPackageInert(target, sealed.text, { ...compatibleOptions, newProjectId: 'project:blocked-abort' }, hash, null); }
   catch (error) { cancellationRejected = error instanceof Error && 'code' in error && error.code === 'CANCELLED'; }
   assert(cancellationRejected && Number(writes) === 1, 'Aborted package restore reached storage commit');
   record('tampered, dependency-incompatible, and pre-aborted restores reject without CAS or storage mutation');

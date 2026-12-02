@@ -12,6 +12,7 @@ import { FinancialArithmetic } from '../../../packages/economics/src/decimal.ts'
 import { EconomicsEngine } from '../../../packages/economics/src/evaluate.ts';
 import type { PinnedPack } from '../../../packages/projects/src/store.ts';
 import type { R1NativeServices } from './r1-native.ts';
+import type { ReplayIdentityInventory } from './project-research-package.ts';
 
 export const approvedR1InputSchema = Object.freeze({
   $id: 'inputs:r1-cost-scenarios', type: 'object', additionalProperties: false,
@@ -26,6 +27,7 @@ async function hashBytes(bytes: Uint8Array): Promise<string> {
 const hashText = (text: string) => hashBytes(new TextEncoder().encode(text));
 export interface BrowserR1Environment {
   readonly services: R1NativeServices; readonly input: InputSnapshot; readonly packs: PinnedPack[];
+  readonly replayIdentityInventory: ReplayIdentityInventory;
   readonly warnings: readonly string[]; clearCatalogueCache(): Promise<void>; close(): void;
 }
 /** Called by native UI/session setup. Guest code never receives the environment or URLs. */
@@ -64,6 +66,11 @@ export async function createBrowserR1Environment(baseURL: string, signal: AbortS
     if (!studies.length) throw new Error('Verified tutorial studies are unavailable');
     const snapshot = catalogueSnapshot(tutorial);
     if (snapshot.coverage.state !== 'complete-needed-kinds') throw new Error('Tutorial input snapshot requires complete verified study coverage');
+    // This inventory is built from the opened, source-pinned catalogue instance and its verified manifest identity.
+    // R1 has no qualified model or verified runtime-body hash, so neither is inventoried.
+    const replayIdentityInventory: ReplayIdentityInventory = Object.freeze({ state: 'available', identities: Object.freeze([
+      Object.freeze({ kind: 'data' as const, id: snapshot.manifest.id, version: snapshot.manifest.version, sha256: snapshot.coverage.manifestSHA256 })
+    ]) });
     // The catalogue validator independently requires the same scenario across all studies.
     const inputs = JSON.parse(JSON.stringify({ costScenarios: { baseline: studies[0].costScenario } })) as JsonRecord;
     const input: InputSnapshot = { revision: 1, schemaId: approvedR1InputSchema.$id, schemaVersion: '1.0.0',
@@ -72,7 +79,7 @@ export async function createBrowserR1Environment(baseURL: string, signal: AbortS
     const packs = published.packs.map(pack => ({ id: pack.id, version: pack.version, manifestSHA256: pack.manifestSHA256 }));
     const services: R1NativeServices = Object.freeze({ catalogues, contracts, createRational, createMoney,
       createEconomics, now, yieldControl, hashText });
-    return { services, input, packs, warnings: Object.freeze(warnings),
+    return { services, input, packs, replayIdentityInventory, warnings: Object.freeze(warnings),
       async clearCatalogueCache() { if (cache) await cache.clear(); }, close() { cache?.close(); } };
   } catch (error) { cache?.close(); throw error; }
 }
