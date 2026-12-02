@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "jarvis-v11-structure-audit-pymatgen-core-proposal-v1",
-  "state": "dependency-closure-deferred-not-approved-or-installed",
+  "state": "dependency-closure-deferred-root-only-inert-wheel-inspection-capability",
   "purpose": "Record a candidate structural grouping API and the strict evidence still required before any package installation or library execution.",
   "library": {
     "name": "pymatgen-core",
@@ -45,13 +45,16 @@
     "completion": "Complete only after every required candidate pair in both exact-species and anonymous-prototype relations has a recorded symmetric outcome and the frozen membership/role hashes bind to the 925-record cohort. A confirmed cross-role edge is a positive leakage finding; it does not authorize partition repair or model fitting."
   },
   "metadataJob": {
-    "state": "not-created-or-dispatched",
-    "operation": "No closure job is approved. Pip resolution is excluded because configuration, index, URL, or local/VCS fetch policy cannot be proven fail-closed before acquisition by checking its report afterward.",
-    "permittedFutureApproach": "A small first-party, official-PyPI-JSON-only metadata resolver may be proposed if it can resolve the complete selected wheel closure and environment markers without downloading any distribution bytes. Do not create a proxy or a general package resolver; defer if closure semantics exceed a bounded reviewable implementation.",
-    "packageBytesFetched": false,
+    "state": "root-only-inert-inspection-proposed-for-parent-review; transitive-closure-deferred",
+    "operation": "A narrowly scoped manual run may first verify exact official PyPI version JSON, then fetch only the already-pinned root pymatgen-core wheel and inspect its archive inertly. This is not dependency resolution; the complete transitive closure remains unresolved.",
+    "rootWheelInspection": "one-exact-pinned-root-wheel-only-no-transitive-closure-install-import-or-execution",
+    "rawPipResolution": "disabled; do not use pip index resolution, pip dry-run, installer, cache, or environment-derived package configuration",
+    "packageBytesFetched": "only after the parent reviews and accepts the fixed-root inspection source; metadata JSON and exact root wheel only",
+    "transitiveWheelBytesFetched": false,
     "packageInstall": false,
     "packageImportOrExecution": false,
-    "reviewGate": "Parent must review and adopt exact closure, official origins, hashes, sizes, license evidence, Python ABI and bounds before authoring a separate hosted install/execution workflow."
+    "rootInspectionOutput": "bounded metadata-only report: PyPI identity and direct Requires-Dist, root wheel hash/size, selected METADATA/WHEEL/RECORD/license projection, safe member counts/layout and explicit unsupported/unexamined flags; no wheel bytes, source text, or material data",
+    "reviewGate": "This phase cannot establish full dependency closure, compatible imports, API behavior, package adoption, the 925-record audit, model quality, or scientific admission. Parent review of root inspection evidence and a separately reviewed complete wheel closure/license/API plan is required before any wheel extraction, install, import, or execution."
   },
   "sources": [
     {

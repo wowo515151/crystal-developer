@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "id": "pymatgen-core-2026.10.31-root-wheel-inert-inspection-v1",
+  "state": "reviewed-root-wheel-inspection-candidate-no-closure-or-execution",
+  "package": {
+    "name": "pymatgen-core",
+    "version": "2026.10.31",
+    "metadataURL": "https://pypi.org/pypi/pymatgen-core/2026.10.31/json",
+    "licenseExpression": "MIT",
+    "requiresPython": ">=3.11"
+  },
+  "wheel": {
+    "filename": "pymatgen_core-2026.10.31-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+    "url": "https://files.pythonhosted.org/packages/ac/88/01991e5197bf687ea35186c9898a50fc6744859e409d4f2381c8e60552f3/pymatgen_core-2026.10.31-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+    "bytes": 4683898,
+    "sha256": "0431d216850a118903a0ab62ca788752567f4f0e8f037b7c87f351f73365d477",
+    "pythonTag": "cp312",
+    "abiTag": "cp312",
+    "platformTags": [
+      "manylinux2014_x86_64",
+      "manylinux_2_17_x86_64",
+      "manylinux_2_28_x86_64"
+    ]
+  },
+  "bounds": {
+    "pypiJSONBytes": 4194304,
+    "wheelMembers": 8192,
+    "wheelBytes": 4683898,
+    "wheelUncompressedBytes": 536870912,
+    "memberBytes": 134217728,
+    "compressionRatio": 100,
+    "metadataBytes": 1048576,
+    "wheelMetadataBytes": 32768,
+    "recordBytes": 8388608,
+    "licenseBytes": 2097152,
+    "licenseFiles": 64,
+    "requiresDistCount": 128,
+    "requiresDistItemBytes": 1024,
+    "requiresDistTotalBytes": 65536,
+    "reportBytes": 262144,
+    "requestSeconds": 30,
+    "jsonSeconds": 90,
+    "wheelSeconds": 900
+  },
+  "forbiddenInventoryTokens": ["am1.5", "am15", "g173", "astmg173", "solar_spectra", "nrel"],
+  "execution": {
+    "sourceDistributionsAllowed": false,
+    "transitiveWheelsAllowed": false,
+    "extractOrInstall": false,
+    "packageImport": false,
+    "packageExecutionOrCompilation": false,
+    "scientificAudit": false,
+    "scientificAdmission": false
+  }
+}
