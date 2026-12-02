@@ -8,13 +8,14 @@ import { browserErrorMetadata, staticInventory, withHostedBrowser } from './host
 import { assertReleaseBinding } from './release-binding.mjs';
 
 const sourceFiles = [
-  'apps/web/src/main.tsx', 'apps/web/src/research-package-controls.tsx', 'apps/headless/src/workbench-session.ts',
+  'apps/web/src/main.tsx', 'apps/web/src/research-package-controls.tsx', 'apps/web/src/automation-console.tsx', 'apps/headless/src/workbench-session.ts',
   'apps/headless/src/workbench-automation.ts', 'apps/headless/src/automation.ts', 'apps/headless/src/automation-profile.mjs',
   'apps/headless/src/research-import-staging.ts', 'apps/headless/src/project-research-package.ts',
-  'apps/headless/src/import-package-archive.ts', 'apps/web/src/import-archive-file.ts',
-  'tests/projects/import-package-archive.test.mjs',
+  'apps/headless/src/import-package-archive.ts', 'apps/web/src/import-archive-file.ts', 'apps/web/src/research-package-zip.ts',
+  'tests/projects/import-package-archive.test.mjs', 'tests/projects/research-package-zip.test.mjs',
   'apps/headless/src/project-import-compat.ts', 'apps/headless/src/r1-runtime.worker.ts', 'apps/headless/src/r1-workbench.ts',
   'apps/headless/src/r1-bootstrap.ts', 'interface-fixture/vite.config.mjs', 'packages/projects/src/research-package.ts',
+  'docs/research-package.md', 'docs/project-research-package.md',
   'packages/contracts/registry.json', 'packages/contracts/generated/manifest.json', 'packages/contracts/generated/dtos.d.ts',
   'packages/contracts/generated/validators.mjs', 'packages/contracts/generated/validators.d.mts',
   'packages/sdk/generated/crystal.d.ts', 'packages/contracts/schemas/v1/StageImportRequest.schema.json',
@@ -155,12 +156,12 @@ async function main(mode) {
         requireThat(envelope.ok === true, 'RPC_COMMAND_FAILED');
         return envelope.value;
       }
-      async function downloadPackage() {
+      async function downloadPackage(format = 'json') {
         const pending = page.waitForEvent('download');
-        await page.getByRole('button', { name: 'Export research package', exact: true }).click();
+        await page.getByRole('button', { name: `Export research package ${format.toUpperCase()}`, exact: true }).click();
         const download = await pending, filename = download.suggestedFilename();
         const target = await download.path(); requireThat(Boolean(target), 'PACKAGE_DOWNLOAD_MISSING');
-        const stat = statSync(target); requireThat(stat.isFile() && stat.size >= 1 && stat.size <= 2_097_152, 'PACKAGE_BYTES_LIMIT');
+        const stat = statSync(target); requireThat(stat.isFile() && stat.size >= 1 && stat.size <= (format === 'zip' ? 4_194_304 : 2_097_152), 'PACKAGE_BYTES_LIMIT');
         const bytes = readFileSync(target); return { filename, bytes, text: bytes.toString('utf8'), sha256: sha(bytes) };
       }
       async function waitForImportStatus(expected) {
@@ -174,6 +175,10 @@ async function main(mode) {
       }
       async function upload(text, name) {
         await page.locator('#research-package-file').setInputFiles({ name, mimeType: 'application/json', buffer: Buffer.from(text, 'utf8') });
+        await page.getByRole('button', { name: 'Import research package inertly', exact: true }).click();
+      }
+      async function uploadBytes(bytes, name, mimeType) {
+        await page.locator('#research-package-file').setInputFiles({ name, mimeType, buffer: bytes });
         await page.getByRole('button', { name: 'Import research package inertly', exact: true }).click();
       }
       async function currentIdentity() {
@@ -329,13 +334,101 @@ async function main(mode) {
         pass('malformed-and-tampered-files-rejected-before-native-import-with-active-project-unchanged', { rejectedFiles: 2,
           activeProjectUnchanged: true, nativeImportCallsFromInvalidFiles: importsAfterFailures - nativeCallsBefore,
           sourceHash: failuresAfter.source.hash, inputHash: failuresAfter.inputs.hash });
+
+        stage('zip-export-and-inert-file-import');
+        const zipExport = await downloadPackage('zip');
+        requireThat(zipExport.filename === 'research-package.crystal.zip' && zipExport.bytes.subarray(0, 4).equals(Buffer.from([0x50, 0x4b, 0x03, 0x04])), 'PACKAGE_ZIP_INVALID');
+        await waitForImportStatus('Research package ZIP downloaded.');
+        const invalidZipBefore = await currentIdentity(), invalidZipCallsBefore = await importCalls();
+        const malformedZip = Buffer.from(zipExport.bytes); malformedZip[malformedZip.length - 1] = 1;
+        await uploadBytes(malformedZip, 'malformed.crystal.zip', 'application/zip');
+        await waitForImportStatus('Package operation failed (VALIDATION_FAILED).');
+        const invalidZipAfter = await currentIdentity(), invalidZipCallsAfter = await importCalls();
+        requireThat(invalidZipCallsAfter === invalidZipCallsBefore && invalidZipAfter.projectId === invalidZipBefore.projectId
+          && invalidZipAfter.source.hash === invalidZipBefore.source.hash && invalidZipAfter.inputs.hash === invalidZipBefore.inputs.hash,
+          'MALFORMED_ZIP_REACHED_NATIVE_IMPORT');
+        const retentionCallsBefore = await importCalls(), retentionActiveBefore = await currentIdentity();
+        await page.evaluate(() => {
+          const original = indexedDB.open.bind(indexedDB);
+          window.__restoreZipArchiveOpen = () => { indexedDB.open = original; };
+          indexedDB.open = function(name, version) {
+            if (name === 'crystal-original-zip-archives-v1') throw new DOMException('Synthetic quota boundary', 'QuotaExceededError');
+            return original(name, version);
+          };
+        });
+        await uploadBytes(zipExport.bytes, zipExport.filename, 'application/zip');
+        await waitForImportStatus('Exact original ZIP preservation is unavailable; keep the source file.');
+        const retentionSummary = await page.getByTestId('research-package-import-summary').textContent();
+        const retentionCallsAfter = await importCalls(), retentionActiveAfter = await currentIdentity();
+        requireThat(retentionCallsAfter === retentionCallsBefore + 1 && /Imported: true/.test(retentionSummary)
+          && /Executed: false/.test(retentionSummary) && retentionActiveAfter.projectId === retentionActiveBefore.projectId
+          && retentionActiveAfter.source.hash === retentionActiveBefore.source.hash, 'ZIP_RETENTION_FAILURE_UNDONE_OR_MISREPORTED_IMPORT');
+        await page.evaluate(() => window.__restoreZipArchiveOpen?.());
+        const zipImportBefore = await currentIdentity(), zipImportCallsBefore = await importCalls();
+        await uploadBytes(zipExport.bytes, zipExport.filename, 'application/zip');
+        await waitForImportStatus('Research package ZIP imported inertly as a separate project.');
+        const zipImportSummary = await page.getByTestId('research-package-import-summary').textContent();
+        const zipImportCallsAfter = await importCalls();
+        requireThat(Boolean(zipImportSummary) && zipImportCallsAfter === zipImportCallsBefore + 1
+          && /Missing dependency count: [1-9][0-9]*/.test(zipImportSummary), 'ZIP_IMPORT_NOT_STAGED_OR_EXPLICITLY_INCOMPLETE');
+        const zipImportAfter = await currentIdentity();
+        requireThat(zipImportAfter.projectId === zipImportBefore.projectId && zipImportAfter.source.hash === zipImportBefore.source.hash
+          && zipImportAfter.source.revision === zipImportBefore.source.revision && zipImportAfter.inputs.hash === zipImportBefore.inputs.hash
+          && zipImportAfter.inputs.revision === zipImportBefore.inputs.revision, 'ZIP_IMPORT_CHANGED_ACTIVE_PROJECT');
+        const zipHeading = await page.getByTestId('research-package-import-summary').locator('strong').textContent();
+        const zipProjectId = zipHeading?.replace('Separate project created:', '').trim();
+        requireThat(Boolean(zipProjectId && zipProjectId !== zipImportAfter.projectId), 'ZIP_IMPORTED_PROJECT_ID_INVALID');
+        const zipPopup = page.waitForEvent('popup');
+        await page.getByRole('link', { name: 'Open imported project in new tab', exact: true }).click();
+        archivePage = await zipPopup; await archivePage.getByTestId('research-package-controls').waitFor();
+        const zipButton = archivePage.getByRole('button', { name: 'Download original imported ZIP file', exact: true });
+        await zipButton.waitFor();
+        await archivePage.evaluate(() => {
+          const session = window.crystalWorkbench;
+          if (!session) throw new Error('ZIP_ARCHIVE_SESSION_MISSING');
+          const original = session.automation.bind(session); window.__zipArchiveReadCalls = 0;
+          session.automation = (method, request) => {
+            if (method === 'readImportArchive') window.__zipArchiveReadCalls++;
+            return original(method, request);
+          };
+          const create = URL.createObjectURL.bind(URL);
+          window.__originalZipDownload = { size: 0, type: '' };
+          URL.createObjectURL = blob => {
+            if (blob instanceof Blob && blob.type === 'application/zip') {
+              const capture = window.__originalZipDownload; capture.size = blob.size; capture.type = blob.type;
+            }
+            return create(blob);
+          };
+        });
+        const zipDownloadWait = archivePage.waitForEvent('download'); await zipButton.click();
+        const originalZipDownload = await zipDownloadWait;
+        requireThat(originalZipDownload.suggestedFilename() === 'research-package-original.crystal.zip', 'ZIP_ARCHIVE_FILENAME_INVALID');
+        const zipArchiveCapture = await archivePage.evaluate(() => {
+          const capture = window.__originalZipDownload;
+          return capture?.size ? { size: capture.size, type: capture.type, nativeReads: window.__zipArchiveReadCalls } : null;
+        });
+        const originalZipPath = await originalZipDownload.path();
+        requireThat(Boolean(originalZipPath), 'ZIP_ORIGINAL_FILE_MISSING');
+        const originalZipBytes = readFileSync(originalZipPath);
+        requireThat(Boolean(zipArchiveCapture) && zipArchiveCapture.type === 'application/zip'
+          && zipArchiveCapture.size === zipExport.bytes.length && originalZipBytes.equals(zipExport.bytes)
+          && zipArchiveCapture.nativeReads > 0, 'ZIP_ORIGINAL_BYTES_NOT_PRESERVED');
+        await archivePage.getByTestId('research-package-message').filter({ hasText: /Original imported ZIP downloaded byte-for-byte/ }).waitFor();
+        try { await archivePage.evaluate(async () => { await window.crystalWorkbench?.dispose(); }); }
+        catch (error) { report.cleanupFailures.push(browserErrorMetadata(error, 'zip-archive-page-dispose')); }
+        await archivePage.close(); archivePage = undefined;
+        pass('zip-roundtrip-staged-inert-and-original-bytes-preserved-after-reopen', { zipBytes: zipExport.bytes.length,
+          zipSHA256: zipExport.sha256, originalBytes: originalZipBytes.length, originalSHA256: sha(originalZipBytes),
+          importedProjectReopened: true, activeProjectUnchanged: true, nativeImportCalls: zipImportCallsAfter - zipImportCallsBefore,
+          archiveBoundToNativePackage: true, missingDependenciesVisible: true, sourceNotExecuted: true,
+          sidecarStorageFailure: 'native inert import succeeded with explicit keep-source warning' });
       } finally {
         if (archivePage) {
           try { await archivePage.evaluate(async () => { await window.crystalWorkbench?.dispose(); }); }
           catch (error) { report.cleanupFailures.push(browserErrorMetadata(error, 'archive-page-dispose')); }
           try { await archivePage.close(); } catch (error) { report.cleanupFailures.push(browserErrorMetadata(error, 'archive-page-close')); }
         }
-        try { await page.evaluate(async () => { await window.crystalWorkbench?.dispose(); }); }
+        try { await page.evaluate(async () => { window.__restoreZipArchiveOpen?.(); await window.crystalWorkbench?.dispose(); }); }
         catch (error) { report.cleanupFailures.push(browserErrorMetadata(error, 'cleanup')); }
         await page.close(); save();
       }

@@ -4,6 +4,7 @@ import type { InPageAutomation } from '../../headless/src/automation.ts';
 import type { WorkbenchSnapshot } from '../../headless/src/workbench-session.ts';
 import { validateResearchPackageJSON, type ResearchPackage } from '../../../packages/projects/src/research-package.ts';
 import { readVerifiedImportArchive } from './import-archive-file.ts';
+import { decodeResearchPackageZip, encodeResearchPackageZip, readOriginalResearchPackageZip, saveOriginalResearchPackageZip } from './research-package-zip.ts';
 import { profileURL } from './ui-profile.ts';
 
 const maxBytes = 2_097_152;
@@ -39,6 +40,8 @@ export default function ResearchPackageControls({ api, snapshot }: { api?: InPag
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState('');
   const [selectedFile, setSelectedFile] = useState<File>();
+  const [originalZipAvailable, setOriginalZipAvailable] = useState(false);
+  const [originalZipWarning, setOriginalZipWarning] = useState(false);
   const [exportManifest, setExportManifest] = useState<ResearchPackage>();
   const [importResult, setImportResult] = useState<ImportResearchPackageResult>();
   const pendingRef = useRef(false);
@@ -47,6 +50,19 @@ export default function ResearchPackageControls({ api, snapshot }: { api?: InPag
   const activeProjectIdRef = useRef(activeProjectId);
   activeProjectIdRef.current = activeProjectId;
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  useEffect(() => {
+    let current = true;
+    if (!activeProjectId) { setOriginalZipAvailable(false); return () => { current = false; }; }
+    void (async () => {
+      if (!api?.readImportArchive) { setOriginalZipAvailable(false); return; }
+      const nativeText = await readVerifiedImportArchive(api.readImportArchive, activeProjectId,
+        () => current && alive.current ? activeProjectIdRef.current : undefined, sha256);
+      const native = await validateResearchPackageJSON(nativeText, sha256);
+      const zip = await readOriginalResearchPackageZip(activeProjectId, native.manifest.packageId, await sha256(nativeText));
+      if (current && alive.current) setOriginalZipAvailable(zip !== undefined);
+    })().catch(() => { if (current && alive.current) setOriginalZipAvailable(false); });
+    return () => { current = false; };
+  }, [activeProjectId, api]);
   if (!snapshot.project) return null;
 
   const operate = async (work: () => Promise<void>) => {
@@ -63,7 +79,7 @@ export default function ResearchPackageControls({ api, snapshot }: { api?: InPag
     }
   };
 
-  const exportPackage = () => operate(async () => {
+  const exportPackage = (format: 'json' | 'zip') => operate(async () => {
     if (!api) return;
     setExportManifest(undefined); setImportResult(undefined);
     const summary: ArtifactSummary = await api.exportResearchPackage();
@@ -95,24 +111,40 @@ export default function ResearchPackageControls({ api, snapshot }: { api?: InPag
     if (checked.manifest.format !== 'crystal-research-package' || checked.manifest.packageVersion !== 1) throw new Error('INVALID_PACKAGE_FORMAT');
     if (!alive.current) return;
     setExportManifest(checked.manifest);
-    const url = URL.createObjectURL(new Blob([text], { type: 'application/json;charset=utf-8' }));
-    const anchor = document.createElement('a'); anchor.href = url; anchor.download = 'research-package.json'; anchor.click();
+    const output = format === 'zip' ? await encodeResearchPackageZip(checked.manifest, sha256) : bytes;
+    if (!alive.current) return;
+    const url = URL.createObjectURL(new Blob([output.slice().buffer as ArrayBuffer], { type: format === 'zip' ? 'application/zip' : 'application/json;charset=utf-8' }));
+    const anchor = document.createElement('a'); anchor.href = url; anchor.download = format === 'zip' ? 'research-package.crystal.zip' : 'research-package.json'; anchor.click();
     requestAnimationFrame(() => URL.revokeObjectURL(url));
-    if (alive.current) setMessage('Research package downloaded. It is incomplete; review the missing dependencies and limitations below.');
+    if (alive.current) setMessage(format === 'json'
+      ? 'Research package downloaded. It is incomplete; review the missing dependencies and limitations below.'
+      : 'Research package ZIP downloaded. It is incomplete; review the missing dependencies and limitations below.');
   });
 
   const importPackage = () => operate(async () => {
     if (!api || !selectedFile) throw new Error('FILE_REQUIRED');
     setImportResult(undefined); setExportManifest(undefined);
-    if (selectedFile.size < 1 || selectedFile.size > maxBytes) throw new Error('RESOURCE_LIMIT');
+    const maxZipBytes = 4 * 1024 * 1024;
+    if (selectedFile.size < 1 || selectedFile.size > maxZipBytes) throw new Error('RESOURCE_LIMIT');
     const raw = new Uint8Array(await selectedFile.arrayBuffer());
     if (!alive.current) return;
-    const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(raw);
-    const bytes = new TextEncoder().encode(text);
-    if (bytes.length !== raw.length || bytes.some((byte, index) => byte !== raw[index])) throw new Error('INVALID_UTF8');
+    const looksLikeZip = raw.length >= 4 && raw[0] === 0x50 && raw[1] === 0x4b && raw[2] === 0x03 && raw[3] === 0x04;
+    let text: string;
+    let checked: Awaited<ReturnType<typeof validateResearchPackageJSON>>;
+    if (looksLikeZip) {
+      const decoded = await decodeResearchPackageZip(raw, sha256);
+      text = decoded.text; checked = await validateResearchPackageJSON(text, sha256);
+    } else {
+      if (raw.length > maxBytes) throw new Error('RESOURCE_LIMIT');
+      text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(raw);
+      const bytes = new TextEncoder().encode(text);
+      if (bytes.length !== raw.length || bytes.some((byte, index) => byte !== raw[index])) throw new Error('INVALID_UTF8');
+      checked = await validateResearchPackageJSON(text, sha256);
+    }
     if (!alive.current) return;
-    const checked = await validateResearchPackageJSON(text, sha256);
     if (checked.manifest.format !== 'crystal-research-package' || checked.manifest.packageVersion !== 1) throw new Error('INVALID_PACKAGE_FORMAT');
+    const bytes = new TextEncoder().encode(text);
+    if (bytes.length > maxBytes) throw new Error('RESOURCE_LIMIT');
     const transferSHA256 = await sha256(text);
     if (!alive.current) return;
     const staged = await api.stageImport({ format: 'crystal-research-package', version: 1, bytes: bytes.length, sha256: transferSHA256 });
@@ -142,15 +174,42 @@ export default function ResearchPackageControls({ api, snapshot }: { api?: InPag
     const result = await api.importResearchPackage({ handle: staged.handle });
     if (!result.imported || result.executed || !result.activeProjectUnchanged || result.replayPerformed || result.scientificQualification !== 'not-assessed' ||
         result.transferSHA256 !== transferSHA256 || result.transferBytes !== bytes.length) throw new Error('INVALID_IMPORT_RESULT');
+    if (alive.current) setImportResult(result);
+    let originalZipRetained = false;
+    if (looksLikeZip && result.durability === 'indexeddb' && !result.unsaved) {
+      try {
+        await saveOriginalResearchPackageZip(result.projectId, checked.manifest.packageId, transferSHA256, raw);
+        originalZipRetained = true;
+        if (alive.current) setOriginalZipWarning(false);
+      } catch {
+        if (alive.current) setOriginalZipWarning(true);
+      }
+    } else if (looksLikeZip) {
+      originalZipRetained = false;
+      if (alive.current) setOriginalZipWarning(true);
+    } else if (alive.current) setOriginalZipWarning(false);
     if (!alive.current) return;
-    setImportResult(result);
     setExportManifest(checked.manifest);
-    setMessage('Research package imported inertly as a separate project. The current project is unchanged; imported source was not executed.');
+    setMessage(`${looksLikeZip ? 'Research package ZIP' : 'Research package'} imported inertly as a separate project. The current project is unchanged; imported source was not executed.${looksLikeZip && !originalZipRetained ? ' Exact original ZIP preservation is unavailable; keep the source file.' : ''}`);
   });
 
   const downloadImportedArchive = () => operate(async () => {
     if (!api || !activeProjectId) return;
     setImportResult(undefined); setExportManifest(undefined);
+    if (originalZipAvailable) {
+      if (!api.readImportArchive) throw new Error('UNAVAILABLE');
+      const nativeText = await readVerifiedImportArchive(api.readImportArchive, activeProjectId,
+        () => alive.current ? activeProjectIdRef.current : undefined, sha256);
+      const native = await validateResearchPackageJSON(nativeText, sha256);
+      const bytes = await readOriginalResearchPackageZip(activeProjectId, native.manifest.packageId, await sha256(nativeText));
+      if (!bytes) { setOriginalZipAvailable(false); throw new Error('UNAVAILABLE'); }
+      if (!alive.current || activeProjectIdRef.current !== activeProjectId) throw new Error('REVISION_CONFLICT');
+      const url = URL.createObjectURL(new Blob([bytes.slice().buffer as ArrayBuffer], { type: 'application/zip' }));
+      const anchor = document.createElement('a'); anchor.href = url; anchor.download = 'research-package-original.crystal.zip'; anchor.click();
+      requestAnimationFrame(() => URL.revokeObjectURL(url));
+      if (alive.current) setMessage('Original imported ZIP downloaded byte-for-byte as inert user data; its contents were not executed.');
+      return;
+    }
     let text: string;
     try {
       text = await readVerifiedImportArchive(api.readImportArchive, activeProjectId,
@@ -171,15 +230,16 @@ export default function ResearchPackageControls({ api, snapshot }: { api?: InPag
 
   return <section className="project-strip" aria-label="Research package" data-testid="research-package-controls">
     <div className="project-status"><strong>Research package</strong><span className="badge">Incomplete · inert only</span></div>
-    <p>Export creates a bounded JSON package with explicit missing dependencies. Import validates and restores it under a new project ID without running source or changing this project.</p>
-    <p>The original import archive belongs to that separate project. Open it to download the original file later.</p>
+    <p>Export creates a bounded JSON or ZIP package with explicit missing dependencies. Validated imports create a separate project without running source or changing this project.</p>
+    <p>The exact original ZIP bytes are retained separately in this browser after a durable import; JSON imports use the native archive. Open the imported project to download its original file later.</p>
     <div className="project-actions">
-      <button onClick={() => void exportPackage()} disabled={!api || pending || snapshot.busy}>Export research package</button>
-      <label htmlFor="research-package-file">Research package JSON file</label>
-      <input id="research-package-file" type="file" accept="application/json,.json" disabled={!api || pending}
+      <button onClick={() => void exportPackage('json')} disabled={!api || pending || snapshot.busy}>Export research package JSON</button>
+      <button onClick={() => void exportPackage('zip')} disabled={!api || pending || snapshot.busy}>Export research package ZIP</button>
+      <label htmlFor="research-package-file">Research package JSON or ZIP file</label>
+      <input id="research-package-file" type="file" accept="application/json,.json,application/zip,.zip,.crystal.zip" disabled={!api || pending}
         onChange={event => { setSelectedFile(event.currentTarget.files?.[0]); setImportResult(undefined); setMessage(''); }}/>
       <button onClick={() => void importPackage()} disabled={!api || !selectedFile || pending || snapshot.busy}>Import research package inertly</button>
-      <button onClick={() => void downloadImportedArchive()} disabled={!api || pending || snapshot.busy}>Download original imported package</button>
+      <button onClick={() => void downloadImportedArchive()} disabled={!api || pending || snapshot.busy}>{originalZipAvailable ? 'Download original imported ZIP file' : 'Download original imported package'}</button>
     </div>
     {exportManifest && <PackageCompleteness manifest={exportManifest}/>}
     {importResult && <div className="project-warning" data-testid="research-package-import-summary">
@@ -188,6 +248,7 @@ export default function ResearchPackageControls({ api, snapshot }: { api?: InPag
       <p>Missing dependency count: {importResult.missingDependencyCount}. Replay blockers: {importResult.replayBlockers.length ? importResult.replayBlockers.join(', ') : 'none reported'}.</p>
       <p>Durability: {importResult.durability}; unsaved: {String(importResult.unsaved)}{importResult.warning ? ' — a native storage warning was reported.' : ''}</p>
       {importResult.warning && <p>{importResult.warning}</p>}
+      {originalZipWarning && <p>The project imported successfully, but the exact original ZIP could not be retained in browser storage. Keep the selected source file.</p>}
       {importResult.durability === 'indexeddb' && !importResult.unsaved
         ? <a className="button-link" href={profileURL('r1', importResult.projectId)} target="_blank" rel="noopener noreferrer">Open imported project in new tab</a>
         : <p>This imported copy is only in memory in this tab; it cannot be reopened in another tab.</p>}

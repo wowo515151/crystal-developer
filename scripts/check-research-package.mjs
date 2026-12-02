@@ -6,18 +6,19 @@ import { spawnSync } from 'node:child_process';
 import { assertHostedEnvironment } from './acquisition.mjs';
 import { assertNoRootExtensions } from './bootstrap-policy.mjs';
 
-const sources = ['packages/projects/src/research-package.ts', 'tests/projects/research-package.test.mjs',
-  'scripts/check-research-package.mjs', 'docs/research-package.md', '.github/workflows/research-package.yml'];
+const sources = ['packages/projects/src/research-package.ts', 'apps/web/src/research-package-zip.ts',
+  'tests/projects/research-package.test.mjs', 'tests/projects/research-package-zip.test.mjs',
+  'scripts/check-research-package.mjs', 'docs/research-package.md', 'docs/project-research-package.md', '.github/workflows/research-package.yml'];
 const dependencies = ['package-lock.json', 'packages/imports/src/json.ts', 'packages/contracts/src/json.ts',
   'packages/contracts/generated/manifest.json', 'packages/contracts/generated/dtos.d.ts',
   'scripts/acquisition.mjs', 'scripts/bootstrap-policy.mjs', 'scripts/workflow-readiness.mjs',
   'scripts/generate-contracts.mjs', 'scripts/check-contracts.mjs'];
 const sha = value => createHash('sha256').update(value).digest('hex');
-const report = { schema: 1, task: 'research-package-json-integrity', state: 'running',
+const report = { schema: 1, task: 'research-package-json-and-zip-integrity', state: 'running',
   sourceRepository: process.env.GITHUB_REPOSITORY, sourceCommit: process.env.GITHUB_SHA, sourceRef: process.env.GITHUB_REF,
   workflowRunId: process.env.GITHUB_RUN_ID, workflowRunAttempt: process.env.GITHUB_RUN_ATTEMPT,
   limitations: ['Synthetic package fixtures only; no external source, data, model, or license acquisition.',
-    'The package remains inert staged JSON. No restore, replay, source execution, ZIP, UI, scientific admission, or legal permission decision.',
+    'ZIP transport wraps the same bounded inert JSON package. No replay, source execution, scientific admission, or legal permission decision.',
     'Hosted artifact contains hashes, counts, type codes and outcomes only; package and fixture bodies remain in the process.'],
   typeDiagnosticCount: null, typeDiagnostics: [], fixtureTests: null };
 const save = () => {
@@ -33,7 +34,7 @@ try {
   assert.equal(process.versions.node, '24.22.3');
   phase = 'strict-typecheck';
   const { default: ts } = await import('typescript');
-  const program = ts.createProgram(['packages/projects/src/research-package.ts'], {
+  const program = ts.createProgram(['packages/projects/src/research-package.ts', 'apps/web/src/research-package-zip.ts'], {
     target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext,
     moduleResolution: ts.ModuleResolutionKind.Bundler, strict: true, noEmit: true,
     skipLibCheck: false, allowImportingTsExtensions: true, types: [], lib: ['lib.es2022.d.ts', 'lib.dom.d.ts']
@@ -48,7 +49,7 @@ try {
   });
   assert.equal(diagnostics.length, 0, 'strict type check failed');
   phase = 'first-party-fixtures';
-  const result = spawnSync(process.execPath, ['--test', 'tests/projects/research-package.test.mjs'], {
+  const result = spawnSync(process.execPath, ['--test', 'tests/projects/research-package.test.mjs', 'tests/projects/research-package-zip.test.mjs'], {
     encoding: 'utf8', timeout: 30000, maxBuffer: 1024 * 1024
   });
   const output = `${result.stdout ?? ''}\n${result.stderr ?? ''}`;

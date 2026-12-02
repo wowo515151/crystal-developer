@@ -35,3 +35,13 @@ inclusion; they have different scopes from package-entry integrity. Memory-only
 payloads can be included when accessible. Coverage records identify omissions,
 and event-ring gaps and partial history remain explicit. Capturing retained data
 does not grant redistribution rights or make runtime/model dependencies available.
+
+The visible R1 package controls additionally wrap the unchanged validated JSON
+package in a deterministic stored ZIP for multi-entry transport. ZIP import
+reconstructs and stages that same canonical JSON through the existing inert
+validator and native precommit restore. Exact original ZIP bytes are retained in
+a separate same-origin browser store, keyed to the new project and checked
+against its native archived package ID/digest before download. This sidecar is
+user-provided inert data; it does not change native project state or package
+completeness and disappears when browser storage is cleared. ZIP support does
+not complete CD-074–076 or enable replay.
