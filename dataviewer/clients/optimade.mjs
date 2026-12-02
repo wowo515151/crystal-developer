@@ -79,7 +79,7 @@ export function createOptimadeClient(provider) {
       const comment = `CrystalDeveloper OPTIMADE ${provider.name}; formula=${formula}; lattice=${JSON.stringify(lattice)}`;
       const data = `${symbols.length}\n${comment}\n${symbols.map((symbol, index) => `${symbol} ${positions[index].map((v) => Number(v).toFixed(6)).join(' ')}`).join('\n')}\n`;
       return { id: String(item.id), source: provider.id, title: `${provider.name} ${formula}`, format: 'xyz', data,
-        metadata: { chemicalFormula: formula, latticeVectors: lattice, siteCount: symbols.length, coordinateUnits: 'angstrom', sourceFormat: 'OPTIMADE JSON', retrievedAt: new Date().toISOString() },
+        metadata: { chemicalFormula: formula, latticeVectors: lattice, siteCount: symbols.length, coordinateUnits: 'angstrom', sourceFormat: 'OPTIMADE JSON', description: 'Normalized XYZ from OPTIMADE JSON; Cartesian coordinates rounded to six decimal places. Source lattice vectors and units retained; XYZ is not the original provider JSON.', retrievedAt: new Date().toISOString() },
         sourceUrl: url.href, license: provider.license };
     },
   };

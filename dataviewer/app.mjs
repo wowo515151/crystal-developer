@@ -108,7 +108,7 @@ function countFromText(data, format) {
     for (const raw of lines) {
       const line = raw.trim();
       if (/^loop_$/i.test(line)) { atomLoop = false; headers = []; continue; }
-      if (/^_atom_site_/i.test(line)) { atomLoop = true; headers.push(line); continue; }
+      if (/^_atom_site[_.]/i.test(line)) { atomLoop = true; headers.push(line); continue; }
       if (atomLoop && headers.length) {
         if (!line || line.startsWith('#')) break;
         if (line.startsWith('_') || /^data_/i.test(line) || /^loop_$/i.test(line)) break;

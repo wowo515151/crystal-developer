@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "kind": "sanitized-hosted-browser-observation",
+  "state": "passed-provisional",
+  "publicSite": "https://wowo515151.github.io/crystal-developer/",
+  "publicWorkflow": {
+    "provider": "GitHub Actions",
+    "runId": "46924327529",
+    "runUrl": "https://github.com/wowo515151/crystal-developer/actions/runs/46924327529",
+    "event": "workflow_dispatch"
+  },
+  "sourceCommit": "85f3a7aa1e871f907c249f2baebd7dfcadaaa809",
+  "observedAt": {
+    "startedUtc": "2026-12-02T16:25:24.245Z",
+    "finishedUtc": "2026-12-02T16:26:00.378Z",
+    "finishedAlbertaTime": "2026-12-02T10:26:00.378-06:00"
+  },
+  "release": {
+    "sha256": "385dc8441e0b2688aa2da136082c56d86d8c5db3fffc5ba45dd192f7b2e5992f",
+    "sourceCommit": "85f3a7aa1e871f907c249f2baebd7dfcadaaa809",
+    "inventoriedFiles": 473,
+    "matchedFiles": 473,
+    "mismatches": 0,
+    "inventorySha256": "6d588fe861c404bc37c8720d35fa3c81baf21ccc86e829cca35427372ab81619"
+  },
+  "checks": [
+    { "name": "published site SHA and inventoried files", "state": "passed" },
+    { "name": "DataViewer water fixture and rendered pixels", "state": "passed" },
+    { "name": "representation reset, valid and invalid file import, mobile layout", "state": "passed", "viewportWidth": 375, "horizontalOverflow": false },
+    { "name": "live source clients and real record rendering", "state": "passed", "note": "Individual provider outcomes are recorded below; failures were reported separately." },
+    { "name": "workbench route and no uncaught page errors", "state": "passed", "reportedConsoleErrors": 8 }
+  ],
+  "renderedModels": {
+    "waterFixture": { "atomCount": 3, "renderedPixels": { "width": 796, "height": 710 } },
+    "liveStructure": { "source": "Alexandria (PBE)", "atomCount": 12 }
+  },
+  "sourceObservations": [
+    { "source": "pubchem", "family": "molecule", "state": "loaded", "durationMs": 112 },
+    { "source": "rcsb-pdb", "family": "macromolecule", "state": "loaded", "durationMs": 21 },
+    { "source": "cod", "family": "crystal", "state": "unavailable", "observation": "request timed out", "durationMs": 12001 },
+    { "source": "optimade-aflow", "family": "computed materials", "state": "unavailable", "observation": "network request failed", "durationMs": 6491 },
+    { "source": "optimade-alexandria", "family": "computed materials", "state": "loaded", "durationMs": 4549 },
+    { "source": "optimade-cod", "family": "crystal", "state": "unavailable", "observation": "request timed out", "durationMs": 12000 },
+    { "source": "optimade-jarvis", "family": "computed materials", "state": "unavailable", "observation": "network request failed", "durationMs": 120 },
+    { "source": "optimade-nomad", "family": "computed materials", "state": "loaded", "durationMs": 2806 },
+    { "source": "optimade-oqmd", "family": "computed materials", "state": "unavailable", "observation": "request timed out", "durationMs": 12000 },
+    { "source": "optimade-mp", "family": "computed materials", "state": "unavailable", "observation": "network request failed", "durationMs": 79 },
+    { "source": "materials-cloud-mc3d-pbesol-v2", "family": "computed materials", "state": "loaded", "durationMs": 415 }
+  ],
+  "limits": [
+    "Provider results describe one hosted Chromium run; transient failures do not establish permanent provider unavailability, absence of a no-key endpoint, or an API-key requirement.",
+    "A successful load demonstrates retrieval and rendering, not independent scientific validation.",
+    "Eight console errors were reported, including empty-image CSP notices and failed requests for providers observed unavailable; the no-uncaught-page-error check passed. Raw console text and request traces are omitted."
+  ],
+  "provisionalNote": "This receipt verifies source commit 85f3a7aa1e871f907c249f2baebd7dfcadaaa809. Later CSS changes require a separate final gate."
+}

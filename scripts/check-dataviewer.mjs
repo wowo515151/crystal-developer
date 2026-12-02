@@ -167,6 +167,12 @@ try {
   await page.waitForURL(/\/dataviewer\//, { timeout: 10_000 });
   await page.locator('#atom-count').waitFor({ state: 'visible', timeout: 20_000 });
   await page.waitForFunction(() => Number(document.querySelector('#atom-count')?.textContent ?? 0) > 0, null, { timeout: 20_000 });
+  await page.locator('#source-list [data-source-id="pubchem"]').waitFor({ state: 'visible', timeout: 20_000 });
+  const sourceListGeometry = await page.locator('#source-list').evaluate(list => ({ clientWidth: list.clientWidth, scrollWidth: list.scrollWidth }));
+  assert.ok(sourceListGeometry.scrollWidth <= sourceListGeometry.clientWidth, 'source list must keep source names and access badges inside its width');
+  assert.equal(await page.locator('#source-link').isVisible(), false, 'demonstration without a source URL must not show a source-record link');
+  evidence.sourceList = sourceListGeometry;
+  checks.push({ name: 'source-list-contained-and-demonstration-source-link-hidden', state: 'passed' });
   const canvas = page.locator('#viewer-host canvas').first();
   const canvasBox = await canvas.boundingBox();
   assert.ok(canvasBox && canvasBox.width >= 100 && canvasBox.height >= 100, '3D model canvas must be mounted and sized');
@@ -201,6 +207,10 @@ try {
   const mobile = await browser.newPage({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 1 });
   await mobile.goto(new URL('dataviewer/', rootUrl).href, { waitUntil: 'domcontentloaded', timeout: 30_000 });
   await mobile.locator('#viewer-host canvas').waitFor({ state: 'visible', timeout: 20_000 });
+  await mobile.locator('#source-list [data-source-id="pubchem"]').waitFor({ state: 'visible', timeout: 20_000 });
+  const mobileSources = await mobile.locator('#source-list').evaluate(list => ({ clientWidth: list.clientWidth, scrollWidth: list.scrollWidth }));
+  evidence.mobileSourceList = mobileSources;
+  assert.ok(mobileSources.scrollWidth <= mobileSources.clientWidth, 'phone source list must not scroll horizontally');
   const mobileGeometry = await mobile.evaluate(() => {
     const viewport = { innerWidth: window.innerWidth, clientWidth: document.documentElement.clientWidth,
       scrollWidth: document.documentElement.scrollWidth, bodyClientWidth: document.body.clientWidth,
@@ -251,6 +261,13 @@ try {
     await Promise.all(Array.from({ length: 3 }, async () => {
       while (next < cases.length) { const index = next++; output[index] = await runCase(cases[index]); }
     }));
+    const molecularRenders = [];
+    for (const candidate of output.filter(item => item.state === 'loaded' && ['pubchem', 'rcsb-pdb'].includes(item.source))) {
+      await window.__dataViewer.loadRecord(candidate.record);
+      const state = window.__dataViewer.getState();
+      if (state.status !== 'rendered' || state.atomCount <= 0) throw new Error('Retrieved molecular structure did not render');
+      molecularRenders.push({ source: candidate.source, format: candidate.record.format, atomCount: state.atomCount });
+    }
     let rendered = null; const renderAttempts = [];
     for (const candidate of output.filter(item => item.state === 'loaded'
       && (item.expectedFamily === 'crystal' || item.expectedFamily === 'computed materials'))) {
@@ -264,9 +281,10 @@ try {
       }
       await window.__dataViewer.loadLocalFixture();
     }
-    return { output: output.map(({ record, ...item }) => item), rendered, renderAttempts };
+    return { output: output.map(({ record, ...item }) => item), rendered, renderAttempts, molecularRenders };
   });
   evidence.liveSources = live.output;
+  evidence.molecularRenders = live.molecularRenders;
   const successfulFamilies = new Set(live.output.filter(item => item.state === 'loaded').map(item => item.expectedFamily));
   assert.ok(successfulFamilies.size >= 2, 'at least two independent live source families must return and load a real structure');
   evidence.liveRenderAttempts = live.renderAttempts;
@@ -278,6 +296,14 @@ try {
   const liveCanvas = await page.locator('#viewer-host canvas').first().screenshot();
   const livePixels = inspectRenderedModel(pngPixels(liveCanvas));
   evidence.liveRender = { sourceName: renderedState.sourceName, atomCount: renderedState.atomCount, ...livePixels };
+  if (await page.locator('#cell-toggle').isEnabled()) {
+    await page.locator('.cell-toggle').click();
+    assert.equal(await page.locator('#cell-toggle').evaluate(input => input.checked), true);
+    assert.equal((await page.evaluate(() => window.__dataViewer.getState())).atomCount, renderedState.atomCount);
+    await page.locator('.cell-toggle').click();
+    assert.equal(await page.locator('#cell-toggle').evaluate(input => input.checked), false);
+    checks.push({ name: 'live-crystal-unit-cell-display-preserves-atom-count', state: 'passed' });
+  }
   checks.push({ name: 'all-live-source-clients-and-real-record-rendered', state: 'passed', successfulFamilies: [...successfulFamilies] });
 
   await page.goto(rootUrl, { waitUntil: 'domcontentloaded', timeout: 30_000 });
