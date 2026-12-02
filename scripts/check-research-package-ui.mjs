@@ -252,6 +252,8 @@ async function main(mode) {
         const importsAfterSuccess = await importCalls();
         requireThat(Boolean(summaryText) && importsAfterSuccess === importCallsBefore + 1, 'IMPORT_SUMMARY_OR_NATIVE_CALL_MISSING');
         requireThat(/Missing dependency count: [1-9][0-9]*/.test(summaryText), 'MISSING_DEPENDENCIES_NOT_VISIBLE');
+        requireThat(summaryText.includes('DEPENDENCY_UNAVAILABLE') && summaryText.includes('RUNTIME_NOT_PINNED'), 'REPLAY_IDENTITY_BLOCKERS_NOT_VISIBLE');
+        requireThat(/Imported: true · Executed: false · Current project unchanged: true · Replay performed: false · Scientific qualification: not-assessed/.test(summaryText), 'IMPORT_NOT_INERT');
         requireThat(/Durability: indexeddb; unsaved: false/.test(summaryText), 'IMPORTED_PROJECT_NOT_DURABLE');
         const importedAfter = await currentIdentity();
         requireThat(importedAfter.projectId === importedBefore.projectId && importedAfter.source.hash === importedBefore.source.hash
@@ -316,6 +318,8 @@ async function main(mode) {
           originalPackageSHA256: sha(downloadedArchiveBytes), originalWhitespacePreserved: true,
           packageBytes: exported.bytes.length, packageSHA256: exported.sha256,
           missingDependencies: manifest.dependencies.filter(row => row.availability !== 'included').length,
+          replayIdentityPreflightBlocked: true, replayBlockers: ['DEPENDENCY_UNAVAILABLE', 'RUNTIME_NOT_PINNED'],
+          importedInert: true, replayPerformed: false, scientificQualification: 'not-assessed',
           importedInertSummaryPresent: true, separateProjectIdCreated: true, nativeImportCalls: importsAfterSuccess });
 
         stage('malformed-and-tampered-import-rejection');
