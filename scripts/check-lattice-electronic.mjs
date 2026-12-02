@@ -406,9 +406,11 @@ async function main() {
     && dataset.id !== archivedWater.id && dataset.fields.some(field => field.quantity === 'orbital'));
   assert.ok(corruptDataset, 'a second archived field is available for the integrity fixture');
   const corruptField = corruptDataset.fields.find(field => field.quantity === 'orbital'); assert.ok(corruptField);
+  assert.ok(Number.isInteger(corruptField.bytes) && corruptField.bytes > 0 && corruptField.bytes <= 32 * 1024 * 1024,
+    'integrity fixture field size must stay within the hosted verification bound');
   const corruptPath = corruptField.file.split('/').map(encodeURIComponent).join('/');
   const corruptUrl = new URL(`dataviewer/orbitals/${corruptPath}`, rootUrl).href;
-  const corruptRoute = async route => route.fulfill({ status: 200, headers: { 'content-type': 'text/plain', 'cache-control': 'no-store' }, body: 'controlled integrity corruption fixture' });
+  const corruptRoute = async route => route.fulfill({ status: 200, headers: { 'content-type': 'application/octet-stream', 'cache-control': 'no-store' }, body: Buffer.alloc(corruptField.bytes, 0x41) });
   await page.route(corruptUrl, corruptRoute);
   try {
     const archivedCards = await search(corruptDataset.formula, 'archived-orbital-fields', 'volumes');
