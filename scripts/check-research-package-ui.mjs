@@ -4,7 +4,8 @@ import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { assertHostedEnvironment } from './acquisition.mjs';
 import { assertNoRootExtensions } from './bootstrap-policy.mjs';
-import { browserErrorMetadata, withHostedBrowser } from './hosted-browser.mjs';
+import { browserErrorMetadata, staticInventory, withHostedBrowser } from './hosted-browser.mjs';
+import { assertReleaseBinding } from './release-binding.mjs';
 
 const sourceFiles = [
   'apps/web/src/main.tsx', 'apps/web/src/research-package-controls.tsx', 'apps/headless/src/workbench-session.ts',
@@ -20,22 +21,28 @@ const sourceFiles = [
   'packages/contracts/schemas/v1/StageImportResult.schema.json', 'packages/contracts/schemas/v1/WriteImportChunkRequest.schema.json',
   'packages/contracts/schemas/v1/WriteImportChunkResult.schema.json', 'packages/contracts/schemas/v1/ImportResearchPackageRequest.schema.json',
   'packages/contracts/schemas/v1/ImportResearchPackageResult.schema.json', 'packages/data/published-packs.json', 'tests/runtime/build-assets.d.ts',
-  'scripts/check-research-package-ui.mjs', '.github/workflows/research-package-ui.yml'
+  'scripts/check-research-package-ui.mjs', '.github/workflows/research-package-ui.yml',
+  'scripts/release-binding.mjs', 'scripts/build-release.mjs', 'scripts/check-headless.mjs', '.github/workflows/r0-release.yml'
 ];
 const dependencyFiles = ['package.json', 'package-lock.json', 'scripts/generate-contracts.mjs', 'scripts/check-contracts.mjs', 'scripts/workflow-readiness.mjs', 'scripts/acquisition.mjs',
-  'scripts/bootstrap-policy.mjs', 'scripts/hosted-browser.mjs', 'scripts/hosted-tls.mjs'];
+  'scripts/bootstrap-policy.mjs', 'scripts/hosted-browser.mjs', 'scripts/hosted-tls.mjs', 'scripts/release-binding.mjs'];
 const evidenceDirectory = 'research-package-ui-evidence', evidencePath = path.join(evidenceDirectory, 'report.json');
 const sha = value => createHash('sha256').update(value).digest('hex');
 const identity = () => ({ sourceRepository: process.env.GITHUB_REPOSITORY ?? null, sourceCommit: process.env.GITHUB_SHA ?? null,
   sourceRef: process.env.GITHUB_REF ?? null, workflowRunId: process.env.GITHUB_RUN_ID ?? null,
   workflowRunAttempt: process.env.GITHUB_RUN_ATTEMPT ?? null });
-const report = { schema: 1, task: 'research-package-r1-ui', state: 'running', ...identity(), checks: [], cleanupFailures: [],
+const existingArtifactMode = process.argv.includes('--existing-artifact');
+const report = { schema: 1, task: 'research-package-r1-ui', state: 'running',
+  mode: existingArtifactMode ? 'existing-artifact' : 'fixture',
+  targetMode: existingArtifactMode ? 'exact-production-r1-artifact' : 'r1-interface-fixture',
+  ...identity(), checks: [], cleanupFailures: [],
   sourceHashes: {}, dependencyHashes: {}, limitations: [
     'Hosted R1 interface verification only; this is not scientific qualification, public activation, or replay admission.',
+    ...(existingArtifactMode ? ['The exact already-built production R1 dist is served through secured loopback HTTPS without rebuilding; this is not public-origin deployment verification.'] : []),
     'The package, source, inputs, and failed imports remain in process memory or the host download buffer and are never uploaded.',
     'The import path creates a separate inert project; it does not execute package source or replace the active project.',
     'Original imported-package archive bytes are checked as inert user data; byte preservation does not establish rights, replay, or scientific qualification.',
-    'Unavailable pack references, artifact payloads, rights, runtime body, and scientific qualification remain explicitly unresolved.'
+    'Unavailable pack references, unretained artifact payloads, rights, runtime body, and scientific qualification remain explicitly unresolved.'
   ] };
 let phase = 'guards', phaseStarted = Date.now();
 const save = () => {
@@ -62,6 +69,39 @@ async function main(mode) {
     requireThat(mode === 'run', 'MODE_INVALID');
     report.sourceHashes = hashes(sourceFiles); report.dependencyHashes = hashes(dependencyFiles); save();
 
+    if (existingArtifactMode) {
+      stage('exact-production-r1-bindings');
+      const read = filename => JSON.parse(readFileSync(filename, 'utf8'));
+      const buildReport = read('release-evidence/report.json');
+      const releaseBytes = readFileSync('dist/release.json'), inventoryBytes = readFileSync('dist/asset-inventory.json');
+      const expected = { repository: process.env.GITHUB_REPOSITORY, ref: process.env.GITHUB_REF, commit: process.env.GITHUB_SHA,
+        runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT, releaseId: buildReport.releaseId,
+        releaseSHA256: buildReport.releaseSHA256, inventorySHA256: buildReport.inventorySHA256,
+        lockSHA256: sha(readFileSync('package-lock.json')), base: '/crystal-developer/', toolchain: buildReport.toolchain };
+      const { release, inventory } = assertReleaseBinding({ releaseBytes, inventoryBytes }, expected);
+      requireThat(buildReport.state === 'packaged-awaiting-existing-artifact-tests' && buildReport.profile === 'r1'
+        && buildReport.sourceRepository === expected.repository && buildReport.sourceCommit === expected.commit
+        && buildReport.sourceRef === expected.ref && buildReport.workflowRunId === expected.runId
+        && buildReport.workflowRunAttempt === expected.attempt, 'RELEASE_BUILD_IDENTITY_MISMATCH');
+      requireThat(sha(readFileSync('dist/release-inputs.json')) === release.inputs.sha256, 'RELEASE_INPUTS_HASH_MISMATCH');
+      const inputs = read('dist/release-inputs.json');
+      requireThat(inputs.build.builds === 1 && inputs.build.nativeProfile.r1Enabled === true
+        && inputs.build.nativeProfile.allowLoopbackTestOrigin === false && release.capabilityScope?.nativeBuild?.r1Enabled === true,
+      'PRODUCTION_R1_PROFILE_MISMATCH');
+      const actual = staticInventory('dist')
+        .filter(file => file.path !== 'asset-inventory.json').map(({ path, bytes, sha256 }) => ({ path, bytes, sha256 }))
+        .sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
+      const expectedAssets = inventory.files.map(({ path, bytes, sha256 }) => ({ path, bytes, sha256 }))
+        .sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
+      assert.deepEqual(actual, expectedAssets, 'production dist differs from release asset inventory');
+      report.productionBinding = { repository: process.env.GITHUB_REPOSITORY, sourceCommit: process.env.GITHUB_SHA,
+        sourceRef: process.env.GITHUB_REF, workflowRunId: process.env.GITHUB_RUN_ID,
+        workflowRunAttempt: process.env.GITHUB_RUN_ATTEMPT, releaseId: release.releaseId,
+        releaseSHA256: expected.releaseSHA256, inventorySHA256: expected.inventorySHA256, lockSHA256: expected.lockSHA256,
+        builds: inputs.build.builds, r1Enabled: true, allowLoopbackTestOrigin: false, productionAssetsMatchInventory: true };
+      pass('Exact existing production R1 build and asset inventory are source bound');
+    }
+
     stage('strict-dom-and-r1-worker');
     const { default: ts } = await import('typescript');
     const common = { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler,
@@ -86,8 +126,10 @@ async function main(mode) {
     }
     save(); requireThat(report.typeDiagnostics.length === 0, 'STRICT_TYPECHECK_FAILED');
 
-    process.env.CRYSTAL_INTERFACE_FIXTURE_PROFILE = 'r1';
-    await withHostedBrowser({ configFile: 'interface-fixture/vite.config.mjs', dist: '.interface-dist-r1', port: 4203,
+    if (!existingArtifactMode) process.env.CRYSTAL_INTERFACE_FIXTURE_PROFILE = 'r1';
+    await withHostedBrowser({ configFile: existingArtifactMode ? undefined : 'interface-fixture/vite.config.mjs',
+      dist: existingArtifactMode ? 'dist' : '.interface-dist-r1', port: 4203,
+      existingArtifact: existingArtifactMode, secureFixture: existingArtifactMode,
       report, save, metadataOnlyErrors: true, browserProvisionTimeoutMs: 900_000,
       installOSDependencies: false, browserLaunchFailureHints: true }, async ({ context, url }) => {
       const page = await context.newPage();

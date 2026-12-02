@@ -76,6 +76,9 @@ jobs:
       - name: Verify the exact production R1 headless entry
         if: inputs.profile == 'r1'
         run: node scripts/check-headless.mjs --existing-artifact
+      - name: Verify research package UI in the exact production R1 artifact
+        if: inputs.profile == 'r1'
+        run: node scripts/check-research-package-ui.mjs run --existing-artifact
       - name: Verify complete tested inventory and loading measurements
         id: binding
         run: node scripts/verify-release.mjs
@@ -97,6 +100,7 @@ jobs:
             workflow-negative-evidence/report.json
             runtime-boundary-evidence/report.json
             headless-evidence/report.json
+            research-package-ui-evidence/report.json
             dist/release.json
             dist/release-inputs.json
             dist/sbom.json
