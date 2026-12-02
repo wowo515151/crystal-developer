@@ -60,3 +60,17 @@ Initial hosted run 46627001327 at source d334429 had zero strict diagnostics and
 Known gaps: reviewed JARVIS normalization currently covers geometry and method-qualified bandgaps; further target mappings need review. Source-qualified complete TE transport joins, PV spectra/fixed SLME conditions, detector benchmarks, descriptor rights/pins, model training/calibration, independent reference cases and actual browser equivalence/performance are unfinished. There is no training/export acquisition in this change. Shared protocol/global registry and existing R1 property/quantity/deriveZT contracts are unchanged; no fictitious Specimen or weakened unit validation supplies hypothetical predictions.
 
 Hosted run **46642484738**, source `812cdf99f5603b900d06db9085b9b67b14fd16c2`, passed strict checking and all **71** groups. Its [verified receipt](verification/model-static-foundation-20261201.json) binds source/dependency hashes. This is software preparation; scientific admission, actual trained models, real-material validation and public R2 integration remain pending.
+
+PV domain schema version 2 requires the explicit `energy_above_hull` target in
+`eV/atom` for its stability slot. Version 1 retains its formation-energy wire
+meaning; the candidate adapter never promotes formation energy to phase stability.
+An Ehull model binds the existing static electronic treatment, correction scheme
+and version, competing-phase set identity/version/hash, and declared coverage hash.
+These identify a reference-relative prediction, not proof of a complete phase
+universe, a thermodynamic ground state or finite-temperature stability. Negative
+predictions abstain rather than being clipped. Composition-only limitations remain.
+
+The [Ehull verification receipt](verification/pv-ehull-contracts-20261202.json)
+records nine PV software groups and 113 shared native regression groups, each with
+zero type diagnostics. All model fixtures are synthetic; no real model, positive
+independently calibrated display or browser/scientific parity is qualified.

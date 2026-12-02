@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "kind": "predicted-ehull-pv-domain-v2-contract-verification",
+  "observedAtUtc": "2026-12-02T08:22:30.802034+00:00",
+  "runs": [
+    {
+      "runId": 46839689986,
+      "workflow": "photovoltaic-candidate.yml",
+      "sourceCommit": "6b7b251b8c9553844116b4c24506b87cd7be4717",
+      "state": "succeeded",
+      "typeDiagnosticCount": 0,
+      "groupsPassed": 9,
+      "counts": {},
+      "artifactId": 15583676280,
+      "archiveSHA256": "7b526a25bbef21600808b72628d51da4837bcb1eedb9f2dc2c6fdc515dd44459",
+      "reportSHA256": "5f22390ba33668f25f6ac528d437bce83c4c2b0870bcb96e385d05d872b36884",
+      "declaredHashVerification": {
+        "reports": {
+          "report.json": {
+            "sourceCommit": "6b7b251b8c9553844116b4c24506b87cd7be4717",
+            "maps": {
+              "sourceHashes": "verified-declared-hashes",
+              "dependencyHashes": "verified-declared-hashes"
+            },
+            "declaredEntries": 21,
+            "uniquePaths": 21,
+            "trackedPaths": 20,
+            "generatedBindings": [
+              {
+                "path": "packages/contracts/generated/validators.mjs",
+                "sha256": "539d0865ff47430a1a84ba4ffecdde8b318a5dfccf3f8094d8ebc3dc70068d03",
+                "manifest": "packages/contracts/generated/manifest.json",
+                "manifestSHA256": "90c197db28cde05160c314c4df3500001d2b439644fd353dfb0adf3e022cf917",
+                "sourceCommit": "6b7b251b8c9553844116b4c24506b87cd7be4717"
+              }
+            ],
+            "scope": "Declared canonical pins only; dependency closure is not established."
+          }
+        },
+        "batch": {
+          "sourceCommit": "6b7b251b8c9553844116b4c24506b87cd7be4717",
+          "uniqueGitPathLookups": 21,
+          "cachedGitPathLookups": 1
+        }
+      }
+    },
+    {
+      "runId": 46839687219,
+      "workflow": "model-contracts-v2.yml",
+      "sourceCommit": "6b7b251b8c9553844116b4c24506b87cd7be4717",
+      "state": "succeeded",
+      "typeDiagnosticCount": 0,
+      "groupsPassed": 113,
+      "counts": {
+        "legacyGroups": 77,
+        "onnxAdapterGroups": 3,
+        "v2PureGroups": 30,
+        "v2NativeFeatureGroups": 3,
+        "caseCount": 113
+      },
+      "artifactId": 15584620481,
+      "archiveSHA256": "5af6d2f45ac9e4ce5c8ec201a1329ffd978d1f00789d4fe5d37e945930f61420",
+      "reportSHA256": "78762cf39e9ad95b0c3f5b33f2313f158ac7fcac502d6d74dfc897c3eb309f5d",
+      "declaredHashVerification": {
+        "reports": {
+          "report.json": {
+            "sourceCommit": "6b7b251b8c9553844116b4c24506b87cd7be4717",
+            "maps": {
+              "sourceHashes": "verified-declared-hashes",
+              "dependencyHashes": "verified-declared-hashes"
+            },
+            "declaredEntries": 32,
+            "uniquePaths": 32,
+            "trackedPaths": 31,
+            "generatedBindings": [
+              {
+                "path": "packages/contracts/generated/validators.mjs",
+                "sha256": "539d0865ff47430a1a84ba4ffecdde8b318a5dfccf3f8094d8ebc3dc70068d03",
+                "manifest": "packages/contracts/generated/manifest.json",
+                "manifestSHA256": "90c197db28cde05160c314c4df3500001d2b439644fd353dfb0adf3e022cf917",
+                "sourceCommit": "6b7b251b8c9553844116b4c24506b87cd7be4717"
+              }
+            ],
+            "scope": "Declared canonical pins only; dependency closure is not established."
+          }
+        },
+        "batch": {
+          "sourceCommit": "6b7b251b8c9553844116b4c24506b87cd7be4717",
+          "uniqueGitPathLookups": 32,
+          "cachedGitPathLookups": 1
+        }
+      }
+    }
+  ],
+  "behavior": "Explicit energy_above_hull eV/atom target with static electronic treatment and correction/phase-reference identity and declared coverage bindings. PV domain v2 stability accepts that target; v1 formation-energy meaning is preserved and never promoted to stability by the candidate adapter.",
+  "scope": "Synthetic software contract and regression evidence only; no model fitting, external solver or real material validation. Negative native predictions abstain rather than being clipped.",
+  "scientificAdmission": false,
+  "realModelsAdmitted": 0,
+  "publicDeploymentChanged": false,
+  "limitations": [
+    "Phase-reference identity/coverage hashes are bindings, not independent physical verification or proof of a complete phase universe.",
+    "No real Ehull model, reference phase dataset, independently calibrated interval display or browser/scientific parity was qualified.",
+    "Composition-only models retain their inability to distinguish polymorph or geometry-dependent properties."
+  ]
+}
