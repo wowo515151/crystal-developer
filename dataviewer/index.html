@@ -61,7 +61,7 @@
         <div class="display-controls">
           <div class="control-group"><span class="control-label">DISPLAY</span><div class="segmented" role="group" aria-label="Molecular representation"><button type="button" data-representation="stick" aria-pressed="true">Stick</button><button type="button" data-representation="sphere" aria-pressed="false">Sphere</button><button type="button" data-representation="cartoon" aria-pressed="false">Cartoon</button></div></div>
           <label class="cell-toggle"><input id="cell-toggle" type="checkbox" disabled><span class="toggle-track" aria-hidden="true"></span><span>Unit cell</span><span id="cell-note" class="cell-note">CIF / PDB</span></label>
-          <label class="cell-toggle supercell-toggle"><input id="supercell-toggle" type="checkbox" disabled><span class="toggle-track" aria-hidden="true"></span><span>2×2×2 repeat</span></label>
+          <label class="supercell-toggle"><input id="supercell-toggle" type="checkbox" disabled><span class="toggle-track" aria-hidden="true"></span><span>2×2×2 repeat</span></label>
           <div class="atom-readout"><span class="atom-icon" aria-hidden="true">✣</span><strong id="atom-count">—</strong><span>atoms</span><span class="readout-separator">·</span><span id="format-readout">XYZ format</span></div>
         </div>
         <section class="orbital-panel" aria-labelledby="orbital-heading">
@@ -70,12 +70,13 @@
             <label>Calculation<select id="orbital-dataset" class="compact-select" disabled><option value="">No calculations available</option></select></label>
             <label>Field<select id="orbital-field" class="compact-select" disabled><option value="">Choose a calculation</option></select></label>
             <label>Display<select id="orbital-mode" class="compact-select"><option value="phase">Signed orbital amplitude · phase colors</option><option value="probability">Orbital probability |ψ|²</option><option value="density">Electron density · positive</option><option value="cloud">Volumetric cloud</option></select></label>
-            <label class="orbital-range-label">Isovalue <output id="orbital-isovalue-readout" for="orbital-isovalue">0.03</output><input id="orbital-isovalue" type="range" min="0.001" max="0.2" step="0.001" value="0.03" disabled></label>
+            <label class="orbital-range-label">Contour / cloud threshold <output id="orbital-isovalue-readout" for="orbital-isovalue">0.03</output><input id="orbital-isovalue" type="range" min="0.001" max="0.2" step="0.001" value="0.03" disabled></label>
             <label class="orbital-range-label">Opacity <output id="orbital-opacity-readout" for="orbital-opacity">0.72</output><input id="orbital-opacity" type="range" min="0.1" max="1" step="0.02" value="0.72" disabled></label>
             <label class="orbital-check"><input id="orbital-show-atoms" type="checkbox" checked> Show atoms</label>
           </div>
           <div class="orbital-actions"><button id="orbital-load" class="button" type="button" disabled>Load calculation field</button><button id="orbital-import" class="button button-quiet" type="button">Import CUBE / DX</button><input id="orbital-file-input" type="file" accept=".cube,.cub,.dx,.cube.gz,.cub.gz,.dx.gz,application/gzip" hidden><button id="orbital-export" class="button button-quiet" type="button" disabled>Export volume + metadata</button><button id="orbital-clear" class="text-button" type="button" disabled>Clear field</button><span id="orbital-message" class="orbital-message" role="status" aria-live="polite">A field uses only the geometry from its own calculation.</span></div>
           <div id="orbital-legend" class="orbital-legend" hidden><span id="orbital-legend-swatches"><i class="orbital-positive"></i> positive phase <i class="orbital-negative"></i> negative phase</span><span id="orbital-provenance"></span></div>
+          <p id="orbital-cloud-note" class="orbital-cloud-note" hidden>Cloud opacity accumulates along viewing rays, so overlapping regions appear denser.</p>
           <p class="orbital-note">Computed Hartree–Fock/DFT fields are calculation outputs, not measurements or database wavefunctions. Orbital phase is not electric charge; |ψ|² is probability density, distinct from occupied electron density. Contour units remain those of the source field.</p>
         </section>
         <div class="viewer-caption"><span class="caption-icon" aria-hidden="true">i</span><span id="viewer-caption-text">The local water example is for interaction testing only. Its coordinates are illustrative and are not a measured structure.</span></div>

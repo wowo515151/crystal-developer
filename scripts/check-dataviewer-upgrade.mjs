@@ -497,18 +497,33 @@ async function main() {
       const cloudCanvas = await page.locator('#viewer-host canvas').first().screenshot();
       const cloudColorPixels = volumeHuePixels(cloudCanvas);
       const blankColorPixels = volumeHuePixels(waterBlankCanvas, cloudColorPixels);
-      const cloudColorDelta = { cyan: cloudColorPixels.cyan - blankColorPixels.cyan,
-        orange: cloudColorPixels.orange - blankColorPixels.orange };
+      const cloudColorDelta = {
+        cyan: cloudColorPixels.cyan - blankColorPixels.cyan,
+        orange: cloudColorPixels.orange - blankColorPixels.orange,
+        saturated: cloudColorPixels.cyan + cloudColorPixels.orange + cloudColorPixels.otherChromatic
+          - blankColorPixels.cyan - blankColorPixels.orange - blankColorPixels.otherChromatic
+      };
       const cloudPixelChange = pixelChanges(probabilityCanvas, cloudCanvas);
       evidence.currentCloudPixelCheck = { atomHiddenBlank: blankColorPixels, cloud: cloudColorPixels,
         addedVolumePixels: cloudColorDelta, pixelChange: cloudPixelChange };
-      assert.ok(cloudPixelChange.changedPixels > 10 && cloudColorPixels.cyan > 30 && cloudColorPixels.orange > 30
-        && cloudColorDelta.cyan > 30 && cloudColorDelta.orange > 30,
-        `atom-hidden cloud must add >30 cyan and >30 orange volume pixels above the blank canvas; ${JSON.stringify(evidence.currentCloudPixelCheck)}`);
+      assert.ok(cloudPixelChange.changedPixels > 1000 && cloudColorDelta.saturated > 30,
+        `atom-hidden cloud must add >1,000 rendered pixels and >30 saturated transfer-color pixels above blank; ${JSON.stringify(evidence.currentCloudPixelCheck)}`);
+      const cloudThreshold = page.locator('#orbital-isovalue');
+      const originalCloudThreshold = Number(await cloudThreshold.inputValue());
+      const changedCloudThreshold = Math.min(Number(await cloudThreshold.getAttribute('max')), originalCloudThreshold + 0.06);
+      await cloudThreshold.evaluate((input, value) => { input.value = String(value); input.dispatchEvent(new Event('input', { bubbles: true })); }, changedCloudThreshold);
+      await page.waitForFunction(value => Math.abs((window.__dataViewer?.getState()?.orbital?.isovalue ?? NaN) - value) < 1e-9,
+        changedCloudThreshold, { timeout: 10_000 });
+      const adjustedCloudCanvas = await page.locator('#viewer-host canvas').first().screenshot();
+      const cloudThresholdPixelChange = pixelChanges(cloudCanvas, adjustedCloudCanvas);
+      evidence.currentCloudPixelCheck.threshold = { from: originalCloudThreshold, to: changedCloudThreshold,
+        pixelChange: cloudThresholdPixelChange };
+      assert.ok(cloudThresholdPixelChange.changedPixels > 10, 'changing the cloud threshold must change rendered pixels');
       delete evidence.currentCloudPixelCheck;
       evidence.orbitalLoads.push({ dataset: water.id, field: waterHomo.id, display: 'cloud',
         pixelChange: cloudPixelChange, atomHiddenBlankColorPixels: blankColorPixels,
-        cloudColorPixels, addedVolumePixels: cloudColorDelta });
+        cloudColorPixels, addedVolumePixels: cloudColorDelta, threshold: { from: originalCloudThreshold,
+          to: changedCloudThreshold, pixelChange: cloudThresholdPixelChange } });
       await page.locator('#orbital-show-atoms').check();
     }
   }

@@ -21,7 +21,7 @@ const el = {
   orbitalOpacityReadout: $('orbital-opacity-readout'), orbitalShowAtoms: $('orbital-show-atoms'), orbitalLoad: $('orbital-load'),
   orbitalImport: $('orbital-import'), orbitalFileInput: $('orbital-file-input'), orbitalExport: $('orbital-export'), orbitalClear: $('orbital-clear'),
   orbitalMessage: $('orbital-message'), orbitalLegend: $('orbital-legend'), orbitalLegendSwatches: $('orbital-legend-swatches'),
-  orbitalProvenance: $('orbital-provenance'),
+  orbitalProvenance: $('orbital-provenance'), orbitalCloudNote: $('orbital-cloud-note'),
 };
 
 let api;
@@ -146,6 +146,28 @@ function volumeRange(values) {
   return { min, max };
 }
 
+function cloudTransferFunction(range, threshold, opacity, signed) {
+  if (!(range.max > range.min)) throw new Error('This constant field has no visible volumetric range.');
+  const clamp = value => Math.max(range.min, Math.min(range.max, value));
+  const ramp = Math.min(threshold * 0.02, Math.max(Number.EPSILON, (range.max - range.min) * 0.01));
+  const deadband = Math.max(0, threshold - ramp);
+  const values = signed ? [range.min, -threshold, -deadband, 0, deadband, threshold, range.max] : [range.min, deadband, threshold, range.max];
+  const points = [];
+  for (const raw of values) {
+    const value = clamp(raw);
+    const color = signed ? (value < 0 ? '#e78a62' : value > 0 ? '#57b9df' : '#c4d5e0') : '#57b9df';
+    const magnitude = signed ? Math.abs(value) : value;
+    const feather = ramp > 0 ? Math.max(0, Math.min(1, (magnitude - deadband) / ramp)) : Number(magnitude >= threshold);
+    const point = { value, color, opacity: opacity * feather };
+    const existing = points.find(item => Math.abs(item.value - value) <= Number.EPSILON * Math.max(1, Math.abs(value)));
+    if (existing) { existing.color = color; existing.opacity = Math.max(existing.opacity, point.opacity); }
+    else points.push(point);
+  }
+  points.sort((a, b) => a.value - b.value);
+  if (points.length < 2 || points[0].value === points.at(-1).value) throw new Error('This field has no cloud-renderable value interval.');
+  return points;
+}
+
 function renderActiveVolume() {
   if (!activeVolume || !viewer) return;
   if (!globalThis.$3Dmol?.VolumeData || typeof viewer.addIsosurface !== 'function') throw new Error('The pinned renderer does not expose volumetric isosurfaces.');
@@ -162,11 +184,8 @@ function renderActiveVolume() {
   volumeSurfaceCount = 0;
   if (mode === 'cloud') {
     if (typeof viewer.addVolumetricRender !== 'function') throw new Error('Volumetric cloud rendering is unavailable in the pinned 3Dmol build; use a surface mode.');
-    if (!(range.max > range.min)) throw new Error('This constant field has no visible volumetric range.');
-    const zero = Math.max(range.min, Math.min(0, range.max));
-    const transferfn = range.min < 0 && range.max > 0
-      ? [{ value: range.min, color: '#e78a62', opacity }, { value: zero, color: '#c4d5e0', opacity: 0 }, { value: range.max, color: '#57b9df', opacity }]
-      : [{ value: range.min, color: '#57b9df', opacity: 0 }, { value: range.max, color: '#57b9df', opacity }];
+    const signedField = activeOrbitalField?.quantity === 'orbital' || (importedVolume && range.min < 0 && range.max > 0);
+    const transferfn = cloudTransferFunction(range, threshold, opacity, signedField);
     const cloud = viewer.addVolumetricRender(volumeData, { transferfn, subsamples: 4 });
     if (cloud) activeVolumeShapes.push(cloud);
   } else if (mode === 'phase' && (isOrbital || importedVolume)) {
@@ -680,6 +699,7 @@ function setOrbitalModeAvailability(field, imported = false) {
   }
   const valid = Array.from(el.orbitalMode.options).find(option => option.value === el.orbitalMode.value && !option.disabled);
   if (!valid) el.orbitalMode.value = isDensity ? 'density' : 'phase';
+  el.orbitalCloudNote.hidden = el.orbitalMode.value !== 'cloud';
 }
 
 function populateOrbitalFields(dataset) {
@@ -958,6 +978,7 @@ el.orbitalMode.addEventListener('change', () => {
     if (el.orbitalMode.value === 'probability') setOrbitalIsovalue(activeOrbitalField.defaultIsovalue ** 2, volumeUnits());
     else setOrbitalIsovalue(activeOrbitalField.defaultIsovalue, volumeUnits());
   }
+  el.orbitalCloudNote.hidden = el.orbitalMode.value !== 'cloud';
   if (activeVolume) refreshActiveVolume(); updateOrbitalProvenance(activeOrbitalDataset, activeOrbitalField, { imported: importedVolume });
 });
 el.orbitalIsovalue.addEventListener('input', () => { el.orbitalIsovalueReadout.textContent = `${Number(el.orbitalIsovalue.value).toPrecision(4)} ${volumeUnits()}`; refreshActiveVolume(); });
