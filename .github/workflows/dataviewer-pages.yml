@@ -1,0 +1,145 @@
+name: DataViewer tested GitHub Pages release
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: r0-pages-release
+  cancel-in-progress: false
+jobs:
+  build-and-test:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true' &&
+      vars.CAMPAIGN_DEPLOYMENT_HOLD != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    outputs:
+      pages_artifact_id: ${{ steps.pages.outputs.artifact_id }}
+      site_release_sha256: ${{ steps.binding.outputs.site_release_sha256 }}
+      site_inventory_sha256: ${{ steps.binding.outputs.site_inventory_sha256 }}
+    env:
+      RELEASE_PROFILE: r1
+      RELEASE_R1_ENABLED: 'true'
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Validate the reviewed lock and install without package hooks
+        run: |
+          node scripts/workflow-readiness.mjs preinstall
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Generate and check canonical contracts
+        run: |
+          node scripts/generate-contracts.mjs
+          node scripts/generate-contracts.mjs --check
+          node scripts/check-contracts.mjs
+          git diff --exit-code
+      - name: Test first-party DataViewer clients and hosted-runner guards
+        run: node --test tests/dataviewer-clients.test.mjs tests/dataviewer-packaging.test.mjs
+      - name: Provision pinned Chromium on the hosted runner
+        run: node node_modules/playwright/cli.js install --with-deps chromium
+      - name: Build the R1 workbench and package the DataViewer portal
+        run: node scripts/build-dataviewer-site.mjs
+      - name: Test the exact packaged site in Chromium
+        run: node scripts/check-dataviewer.mjs
+      - name: Bind final site metadata digests
+        id: binding
+        run: |
+          echo "site_release_sha256=$(sha256sum dist/site-release.json | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          echo "site_inventory_sha256=$(sha256sum dist/site-inventory.json | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - name: Retain bounded JSON test evidence
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: dataviewer-build-evidence
+          path: |
+            dataviewer-evidence/build.json
+            dataviewer-evidence/report.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload the exact tested site for Pages
+        id: pages
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b
+        with:
+          name: github-pages
+          path: dist
+          retention-days: 14
+
+  deploy:
+    needs: build-and-test
+    if: >-
+      needs.build-and-test.result == 'success' &&
+      needs.build-and-test.outputs.pages_artifact_id != '' &&
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true' &&
+      vars.CAMPAIGN_DEPLOYMENT_HOLD != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy the tested artifact
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e
+        with:
+          artifact_name: github-pages
+
+  verify-deployed:
+    needs: [build-and-test, deploy]
+    if: >-
+      needs.build-and-test.result == 'success' && needs.deploy.result == 'success' &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+      PAGES_URL: https://wowo515151.github.io/crystal-developer/
+      EXPECTED_SOURCE_COMMIT: ${{ github.sha }}
+      EXPECTED_SITE_RELEASE_SHA256: ${{ needs.build-and-test.outputs.site_release_sha256 }}
+      EXPECTED_SITE_INVENTORY_SHA256: ${{ needs.build-and-test.outputs.site_inventory_sha256 }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Install pinned browser verifier without package hooks
+        run: |
+          node scripts/workflow-readiness.mjs preinstall
+          npm ci --ignore-scripts --no-audit --no-fund
+          node node_modules/playwright/cli.js install --with-deps chromium
+      - name: Verify final Pages bytes, release binding and actual browser
+        run: node scripts/check-dataviewer.mjs
+      - name: Retain actual-origin JSON evidence
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: dataviewer-deployed-evidence
+          path: dataviewer-evidence/report.json
+          if-no-files-found: error
+          retention-days: 30

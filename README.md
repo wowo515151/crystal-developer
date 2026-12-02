@@ -1,20 +1,30 @@
 # CrystalDeveloper
 
-An in-development TypeScript research workbench for crystalline materials,
-synthesis alternatives and manufacturing economics. Original code is MIT
-licensed; third-party components and scientific data retain their own terms.
+Structure acquisition and viewing tools alongside an in-development TypeScript
+research workbench for crystalline materials. Original code is MIT licensed;
+third-party components and scientific data retain their own terms.
 
-**Status:** the synthetic R0 workbench is deployed at
+The current development goal is the standalone [DataViewer](dataviewer/README.md):
+document public database access, build key-free JavaScript clients, and publish
+a Chrome-tested molecular and crystal viewer. The broader research campaign is
+deferred. See the [database inventory](docs/dataviewer-sources.md) for source
+terms, access limits and supported clients. The Pages landing page routes to
+DataViewer and the existing workbench; a successful workflow and browser report
+are required before claiming the new viewer is deployed.
+
+**Existing workbench status:** the R1 workbench is deployed at
 [CrystalDeveloper](https://wowo515151.github.io/crystal-developer/).
 Exact hosted and actual-origin evidence covers both compiler adapters and the
 headless mode, isolated runtime/bridge, Stop and fresh recovery, table/crystal
 outputs, IndexedDB persistence, and the published file inventory. Eighteen cold/warm studies across hosted Chromium, Firefox and WebKit passed.
 Chromium/WebKit rendered; this Firefox profile used valid data-only degradation
 when WebGL was unavailable. Physical browser/device release checks remain open. The tutorial is a
-hand-authored synthetic example. Scientific R1/R2 services, trained models,
-validated research results and final release campaigns remain incomplete.
-The completion target includes validated scientific methods and independent
-research campaigns, beyond an editor and a 3D viewer.
+hand-authored synthetic example. The finite R1 catalogue and planning services
+are available; trained scientific models and final R2 research campaigns remain
+incomplete.
+The deferred workbench campaign includes validated scientific methods and
+independent research campaigns. Those criteria do not expand the current
+DataViewer delivery scope.
 
 Development uses source-only editing and GitHub-hosted Actions. Do not run
 npm install, downloaded build tools or a self-hosted runner on a workstation.

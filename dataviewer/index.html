@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101b2b">
+  <meta name="description" content="Explore molecular and crystal structures with traceable source and license information.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <title>Crystal Data Viewer</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Crystal Data Viewer home"><span class="brand-mark" aria-hidden="true">C</span><span>Crystal<span class="brand-light"> / Viewer</span></span></a>
+      <div class="topbar-center"><span class="live-dot" aria-hidden="true"></span><span>STRUCTURE EXPLORER</span><span class="topbar-divider">/</span><span>PUBLIC DATA</span></div>
+      <div class="topbar-right"><a class="workbench-link" href="../workbench.html">Workbench <span aria-hidden="true">↗</span></a><span class="privacy-lock" aria-hidden="true">⌑</span><span>Browser-based · no account</span></div>
+    </header>
+
+    <main class="workspace">
+      <aside class="sidebar" aria-label="Structure sources and search">
+        <div class="sidebar-heading"><div><div class="eyebrow">DISCOVERY</div><h1>Find a structure</h1></div><span class="source-count" id="source-count">—</span></div>
+        <label class="search-label" for="query">Search structures</label>
+        <form class="search-form" id="search-form" role="search">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input id="query" name="query" type="search" placeholder="Formula, name, or ID" autocomplete="off" maxlength="180" aria-describedby="search-hint">
+          <button type="submit" class="search-submit" aria-label="Search">↵</button>
+        </form>
+        <div id="search-hint" class="search-hint">Search terms go to the selected public database. Imported files stay in this browser. No credentials are collected.</div>
+        <section class="source-section" aria-labelledby="sources-heading">
+          <div class="section-heading"><h2 id="sources-heading">DATA SOURCES</h2><span class="eyebrow-muted">ACCESS</span></div>
+          <div id="source-list" class="source-list"><div class="skeleton-row"></div><div class="skeleton-row"></div></div>
+        </section>
+        <div class="results-section" aria-labelledby="results-heading">
+          <div class="section-heading results-head"><h2 id="results-heading">RESULTS</h2><span id="result-count" class="eyebrow-muted">DEMO</span></div>
+          <div id="result-list" class="result-list" role="listbox" aria-label="Structure results"></div>
+          <div id="search-status" class="search-status" role="status" aria-live="polite"></div>
+          <button type="button" id="cancel-search" class="text-button cancel-search" hidden>Cancel search</button>
+        </div>
+        <div class="sidebar-footer"><span class="footer-mark" aria-hidden="true">◈</span><span>Source terms travel with every record.</span></div>
+      </aside>
+
+      <section class="viewer-column" aria-label="Structure viewer">
+        <div class="model-toolbar">
+          <div class="model-identity"><div class="model-kicker"><span id="record-origin" class="origin-pill">LOCAL EXAMPLE</span><span id="record-format" class="format-label">XYZ</span></div><h2 id="model-title">Water · isolated molecule</h2><div id="model-summary" class="model-summary">Three atoms · demonstration geometry · no empirical source claim</div></div>
+          <div class="toolbar-actions"><button id="import-button" class="button button-quiet" type="button"><span aria-hidden="true">＋</span> Import file</button><input id="file-input" type="file" accept=".cif,.mmcif,.sdf,.mol,.pdb,.ent,.xyz,text/plain,chemical/x-cif,chemical/x-mdl-sdfile" hidden><button id="export-button" class="button button-quiet" type="button" disabled title="Download data and provenance as JSON"><span aria-hidden="true">↓</span> Export record</button><button id="export-original-button" class="button button-quiet" type="button" disabled title="Download original structure text"><span aria-hidden="true">↧</span> Raw text</button><button id="reset-button" class="icon-button" type="button" title="Reset camera" aria-label="Reset camera">⟳</button></div>
+        </div>
+        <div class="viewer-frame">
+          <div class="viewer-grid" aria-hidden="true"></div>
+          <div id="viewer-host" class="viewer-host" role="application" tabindex="0" aria-label="Interactive three-dimensional structure. Drag to rotate and scroll to zoom. Focus this viewer and use the arrow keys to rotate."></div>
+          <div id="viewer-overlay" class="viewer-overlay"><span class="spinner" aria-hidden="true"></span><span>Preparing local example…</span></div>
+          <div class="viewer-hud"><span class="hud-dot" aria-hidden="true"></span><span id="render-state">INITIALIZING RENDERER</span></div>
+          <div class="viewer-help"><span>DRAG</span> rotate <i></i><span>SCROLL</span> zoom <i></i><span>SHIFT + DRAG</span> pan</div>
+          <div class="axis-legend" aria-label="Element color guide"><span><i class="element-oxygen"></i> O</span><span><i class="element-hydrogen"></i> H</span><span><i class="element-carbon"></i> C</span><span><i class="element-other"></i> other</span></div>
+        </div>
+        <div class="display-controls">
+          <div class="control-group"><span class="control-label">DISPLAY</span><div class="segmented" role="group" aria-label="Molecular representation"><button type="button" data-representation="stick" aria-pressed="true">Stick</button><button type="button" data-representation="sphere" aria-pressed="false">Sphere</button><button type="button" data-representation="cartoon" aria-pressed="false">Cartoon</button></div></div>
+          <label class="cell-toggle"><input id="cell-toggle" type="checkbox" disabled><span class="toggle-track" aria-hidden="true"></span><span>Unit cell</span><span id="cell-note" class="cell-note">CIF / PDB</span></label>
+          <div class="atom-readout"><span class="atom-icon" aria-hidden="true">✣</span><strong id="atom-count">—</strong><span>atoms</span><span class="readout-separator">·</span><span id="format-readout">XYZ format</span></div>
+        </div>
+        <div class="viewer-caption"><span class="caption-icon" aria-hidden="true">i</span><span id="viewer-caption-text">The local water example is for interaction testing only. Its coordinates are illustrative and are not a measured structure.</span></div>
+      </section>
+
+      <aside class="details-panel" aria-label="Structure details and provenance">
+        <div class="details-top"><div><div class="eyebrow">RECORD DETAILS</div><h2>Structure record</h2></div><span class="details-menu-mark" aria-hidden="true">⋯</span></div>
+        <section class="detail-block"><div class="section-heading"><h3>MODEL</h3><span class="detail-glyph" aria-hidden="true">⌬</span></div><dl class="detail-list"><div><dt>Title</dt><dd id="detail-title">Water · isolated molecule</dd></div><div><dt>Format</dt><dd id="detail-format">XYZ</dd></div><div><dt>Atoms</dt><dd id="detail-atoms">3</dd></div><div id="detail-id-row" hidden><dt>Record ID</dt><dd id="detail-id">—</dd></div><div id="detail-formula-row"><dt>Formula</dt><dd id="detail-formula">H₂O</dd></div></dl></section>
+        <section class="detail-block provenance-block"><div class="section-heading"><h3>PROVENANCE &amp; TERMS</h3><span class="detail-glyph" aria-hidden="true">⌑</span></div><div class="source-card"><div class="source-card-head"><span class="source-avatar" id="source-avatar">L</span><div><strong id="detail-source">Local demonstration</strong><span id="detail-license" class="license-label">Illustrative · not empirical data</span></div></div><p id="detail-description">A small water molecule used to demonstrate viewer controls. Coordinates are approximate and carry no experimental or computational claim.</p><a id="source-link" class="source-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Open source record <span aria-hidden="true">↗</span></a><div id="docs-line" class="docs-line" hidden></div></div></section>
+        <section class="detail-block geometry-block"><div class="section-heading"><h3>GEOMETRY</h3><span class="detail-glyph" aria-hidden="true">⌖</span></div><p class="geometry-copy">Atoms and bonds are rendered from the selected record. Viewer styling is for inspection and does not represent measured atomic radii, bonding certainty, or scientific validation.</p><div class="geometry-legend"><span><i class="element-oxygen"></i> Oxygen</span><span><i class="element-hydrogen"></i> Hydrogen</span><span><i class="element-carbon"></i> Carbon</span></div></section>
+        <div class="integrity-note"><span aria-hidden="true">◇</span><p><strong>Evidence stays attached.</strong><br>Source, license and record identifiers are shown as supplied by the data provider.</p></div>
+      </aside>
+    </main>
+    <div id="announcement" class="sr-only" role="status" aria-live="polite"></div>
+  </div>
+  <script src="../assets/dataviewer-3dmol.js"></script>
+  <script type="module" src="./app.mjs"></script>
+</body>
+</html>

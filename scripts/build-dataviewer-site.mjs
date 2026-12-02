@@ -1,0 +1,104 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { assertHostedEnvironment } from './acquisition.mjs';
+
+// Keep the native runner boundary before invoking the existing release builder.
+assertHostedEnvironment();
+assert.equal(process.env.RELEASE_PROFILE, 'r1', 'DataViewer site uses the R1 native build');
+assert.equal(process.env.RELEASE_R1_ENABLED, 'true', 'DataViewer site requires explicit R1 enablement');
+
+const root = process.cwd();
+const dist = path.resolve(root, 'dist');
+const evidenceDir = path.resolve(root, 'dataviewer-evidence');
+const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
+const writeJson = (name, value) => writeFileSync(path.join(dist, name), JSON.stringify(value, null, 2) + '\n');
+
+execFileSync(process.execPath, ['scripts/build-release.mjs'], { cwd: root, stdio: 'inherit', env: process.env });
+assert.ok(existsSync(path.join(dist, 'index.html')), 'existing build must produce workbench at index.html');
+assert.ok(existsSync(path.join(root, 'dataviewer-portal.html')), 'first-party portal is required');
+assert.ok(existsSync(path.join(root, 'dataviewer/index.html')), 'first-party DataViewer is required');
+
+renameSync(path.join(dist, 'index.html'), path.join(dist, 'workbench.html'));
+cpSync(path.join(root, 'dataviewer-portal.html'), path.join(dist, 'index.html'));
+cpSync(path.join(root, 'dataviewer'), path.join(dist, 'dataviewer'), { recursive: true, dereference: false, filter: source => {
+  const relative = path.relative(path.join(root, 'dataviewer'), source);
+  return !relative.split(path.sep).some(part => part === 'node_modules' || part.startsWith('.'));
+} });
+
+const molPath = path.join(root, 'node_modules/3dmol/build/3Dmol-min.js');
+assert.ok(existsSync(molPath), 'locked 3dmol package lacks expected build/3Dmol-min.js');
+const molStat = lstatSync(molPath);
+assert.ok(molStat.isFile() && !molStat.isSymbolicLink(), '3dmol asset must be a regular package file');
+const molDir = path.join(dist, 'assets');
+mkdirSync(molDir, { recursive: true });
+cpSync(molPath, path.join(molDir, 'dataviewer-3dmol.js'));
+
+// The old R1 inventory is preserved as provenance. It describes the original
+// workbench build and is expressly superseded for final-site path claims.
+const priorInventory = JSON.parse(readFileSync(path.join(dist, 'asset-inventory.json'), 'utf8'));
+const priorRelease = JSON.parse(readFileSync(path.join(dist, 'release.json'), 'utf8'));
+const notices = JSON.parse(readFileSync(path.join(dist, 'third-party/notices.json'), 'utf8'));
+const rendererNotice = notices.components.find(component => component.name === '3dmol');
+assert.ok(rendererNotice && rendererNotice.licenses?.length > 0, 'pinned renderer license text must be retained');
+function walk(directory, collected = [], prefix = '') {
+  for (const entry of readdirSync(directory, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name, 'en'))) {
+    assert.ok(!entry.isSymbolicLink(), 'published tree must not contain symlinks');
+    const relative = prefix + entry.name;
+    const absolute = path.join(directory, entry.name);
+    if (entry.isDirectory()) walk(absolute, collected, relative + '/');
+    else {
+      const stat = lstatSync(absolute);
+      assert.ok(stat.isFile() && stat.nlink === 1, 'published files must be ordinary single-link files');
+      const bytes = readFileSync(absolute);
+      assert.ok(bytes.length <= 100 * 1024 * 1024, 'individual published file exceeds size bound');
+      collected.push({ path: relative, bytes: bytes.length, sha256: sha256(bytes) });
+    }
+  }
+  return collected;
+}
+const files = walk(dist);
+const record = {
+  schema: 1,
+  application: 'Crystal DataViewer + CrystalDeveloper workbench',
+  source: { repository: process.env.GITHUB_REPOSITORY, commit: process.env.GITHUB_SHA,
+    workflowRunId: process.env.GITHUB_RUN_ID, workflowRunAttempt: process.env.GITHUB_RUN_ATTEMPT },
+  nativeBuild: { profile: 'r1', releaseId: priorRelease.releaseId, releasePath: 'release.json',
+    releaseSHA256: sha256(readFileSync(path.join(dist, 'release.json'))) },
+  routes: { portal: 'index.html', dataViewer: 'dataviewer/index.html', workbench: 'workbench.html',
+    basePath: '/crystal-developer/' },
+  supersedes: { path: 'asset-inventory.json', status: 'original-workbench-build-inventory; not the final-site inventory',
+    originalInventorySHA256: sha256(readFileSync(path.join(dist, 'asset-inventory.json'))),
+    originalInventoryFiles: priorInventory.files?.length ?? null,
+    note: 'The preserved native R1 release metadata and asset inventory describe the pre-portal workbench build. site-inventory.json below describes the final published site.' },
+  dataviewer3Dmol: { package: '3dmol@3.0.0', sourcePath: 'node_modules/3dmol/build/3Dmol-min.js',
+    publishedPath: 'assets/dataviewer-3dmol.js', sha256: sha256(readFileSync(path.join(molDir, 'dataviewer-3dmol.js'))),
+    declaredLicense: rendererNotice.declaredLicense, licenseTextStatus: rendererNotice.licenseTextStatus,
+    licenseTexts: rendererNotice.licenses, noticesPath: 'third-party/notices.json' },
+  payloadBeforeSiteMetadata: files,
+  inventory: { path: 'site-inventory.json', coverage: 'all final published files except site-inventory.json itself',
+    selfReference: 'The final inventory digest is retained in hosted workflow evidence.' },
+};
+writeJson('site-release.json', record);
+const finalFiles = walk(dist);
+const publishedBytes = finalFiles.reduce((sum, file) => sum + file.bytes, 0)
+  + Buffer.byteLength(JSON.stringify({ schema: 1, release: 'site-release.json', source: record.source,
+    excluded: ['site-inventory.json'], files: finalFiles }, null, 2) + '\n');
+assert.ok(publishedBytes <= 250 * 1024 * 1024, 'final site exceeds the 250 MiB publication bound');
+writeJson('site-inventory.json', { schema: 1, release: 'site-release.json',
+  source: record.source, excluded: ['site-inventory.json'], files: finalFiles });
+
+const inventoryBytes = readFileSync(path.join(dist, 'site-inventory.json'));
+const releaseBytes = readFileSync(path.join(dist, 'site-release.json'));
+assert.ok(JSON.parse(inventoryBytes).files.some(file => file.path === 'site-release.json'));
+assert.ok(JSON.parse(inventoryBytes).files.some(file => file.path === 'index.html'));
+assert.ok(JSON.parse(inventoryBytes).files.some(file => file.path === 'dataviewer/index.html'));
+const result = { schema: 1, state: 'packaged', sourceCommit: process.env.GITHUB_SHA,
+  route: 'index.html', files: finalFiles.length + 1, publishedBytes,
+  releaseSHA256: sha256(releaseBytes), inventorySHA256: sha256(inventoryBytes),
+  inventoryPath: 'dist/site-inventory.json', releasePath: 'dist/site-release.json' };
+mkdirSync(evidenceDir, { recursive: true });
+writeFileSync(path.join(evidenceDir, 'build.json'), JSON.stringify(result, null, 2) + '\n');
+console.log(JSON.stringify(result));
