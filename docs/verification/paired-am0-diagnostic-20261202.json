@@ -1,0 +1,225 @@
+{
+  "schemaVersion": 1,
+  "kind": "CD-058-paired-finite-active-band-AM0-implementation-diagnostic",
+  "state": "reviewed-permanent-run-metadata; diagnostic-only-not-task-acceptance",
+  "observedAtUTC": "2026-12-02T08:55:16Z",
+  "qualification": {
+    "scientificAdmission": false,
+    "publishedMaterialValidation": false,
+    "achievedCellEfficiency": false,
+    "fullSourceSLME": false,
+    "stockG173Parity": false,
+    "CD058Acceptance": false,
+    "statement": "The successful attempt establishes a bounded four-case, synthetic-alpha implementation comparison on identical finite active LASP AM0 knots. It does not establish a material prediction, measured efficiency, scientific accuracy, published-case agreement, production readiness or task completion."
+  },
+  "frozenProfile": {
+    "id": "cd058-paired-native-pymatgen-am0-four-cases-v1",
+    "sha256": "5cc9fbdd8af9af91ce4188a8f794c190b0429c4c2340aef6729a85906b98f716",
+    "inputSHA256": "056648e72055c0f48bb1b8624ba2326f4f2946643dca0b922473f08ece9913be",
+    "sharedArraysSHA256": "966600847a987835eb4e4f69081f0969a719ea7b99f0e2299a6f6087aa493da5",
+    "sourceBundleSHA256": "f64bb0108b8de491fa61c995f3d34d36d22a4fe0380f83fce0d644c0e0756776",
+    "sourceSHA256": "e63693db630363c0263847154a6aec4c3828d94ac13605dab27949de58f19bc1",
+    "sourceSupport": "2366 exact active vacuum-nm / W/m2/nm LASP AM0 knots supplied to both implementations; finite active support only.",
+    "absorption": "Synthetic constant 1,000,000 1/m on 4,000 energy knots from 0.005 to 20 eV.",
+    "caseInputs": {
+      "thicknessM": [
+        5e-07,
+        2e-06
+      ],
+      "fundamentalGapEV": 1,
+      "directAllowedGapEV": [
+        1,
+        1.2
+      ],
+      "temperatureK": 300,
+      "thermalBandEV": "Native thermal integration only: [directAllowedGapEV, 6]. The pinned upstream function retains its own unchanged integration and maximum-power algorithm.",
+      "opticalModel": "ideal double pass"
+    },
+    "tolerance": {
+      "maximumAbsoluteFractionDifference": 0.002,
+      "maximumRelativeDifference": 0.01,
+      "relativeDifferenceDenominator": "absolute native efficiency fraction",
+      "changedBetweenAttempts": false,
+      "meaning": "Predeclared gross implementation-parity diagnostic only; not an error bound or scientific acceptance criterion."
+    }
+  },
+  "solverIdentity": {
+    "upstream": {
+      "repository": "materialsproject/pymatgen",
+      "commit": "e3fdb6d4bb2a3bc1622f4c133e088d660f0c3c26",
+      "moduleSHA256": "2fe1ef263250a22048be8f0ee86fc4c1ae903cce84b062390a56aec7637a4de8",
+      "functionASTSHA256": "cf2c2bbd0626d196e095f14bebe7faca788a86ee51dede0e827e59a50968edb8",
+      "codeLicense": "MIT notice recognized for the pinned code; no additional rights inferred"
+    },
+    "runtimeWheels": [
+      {
+        "name": "numpy",
+        "version": "2.2.6",
+        "sha256": "fd83c01228a688733f1ded5201c678f0c53ecc1006ffbc404db9f7a899ac6249"
+      },
+      {
+        "name": "scipy",
+        "version": "1.15.3",
+        "sha256": "271e3713e645149ea5ea3e97b57fdab61ce61333f97cfae392c28ba786f9bb49"
+      }
+    ],
+    "wheelLicenseScope": "The report records pinned wheel notice/profile hashes. Code MIT recognition does not imply a shared license for wheels, source data or runtime."
+  },
+  "attempts": [
+    {
+      "runId": 46844100562,
+      "attempt": 1,
+      "workflow": "paired-am0-slme-diagnostic.yml",
+      "conclusion": "failure",
+      "sourceCommit": "3b67e2647c376379e6c0c1926138dd65f9c05ac8",
+      "collector": ".runtime/collect-json-evidence.py",
+      "artifact": {
+        "id": 15586175773,
+        "name": "paired-am0-slme-diagnostic",
+        "bytes": 5873,
+        "sha256": "ed3362c79348b2fa51fc5c0cfdda70a9ccc1ec52e232e7833be49c789b580135"
+      },
+      "report": {
+        "path": ".runtime/hosted/46844100562/report.json",
+        "bytes": 17587,
+        "sha256": "9fb007fac5b4426c4390dcf42a64989af3bda20ca1fcc0c89b96182801822bb7",
+        "state": "failed"
+      },
+      "declaredSourceHashVerification": {
+        "declared": 19,
+        "unique": 19,
+        "tracked": 19,
+        "state": "verified"
+      },
+      "dependencyHashClosure": "unverified-absent",
+      "nativeFractions": [
+        0.18855033017998177,
+        0.15248162451700778,
+        0.2928190007980027,
+        0.2368042362402973
+      ],
+      "upstream": {
+        "failureStage": "execute-isolated-upstream-function",
+        "failureCode": "UPSTREAM_CHILD_FAILED",
+        "childFailureCode": "CONTROLLED_UPSTREAM_FAILURE",
+        "failurePhaseNotRetained": true,
+        "algorithmExecuted": false,
+        "functionDefinitionCompiled": false,
+        "dependenciesInstalled": false,
+        "dependencyImportsAttempted": false,
+        "completedCases": 0
+      },
+      "comparisons": [],
+      "interpretation": "Preserved failed attempt. Exact pinned module/license and wheel payloads were acquired and inspected only on the disposable hosted runner; no dependency import or upstream algorithm completed. Temporary artifacts were removed. The report did not retain the underlying exception; source review identified the incorrect metadata-helper interface, which was corrected in the subsequent attempt."
+    },
+    {
+      "runId": 46845777307,
+      "attempt": 1,
+      "workflow": "paired-am0-slme-diagnostic.yml",
+      "conclusion": "success",
+      "sourceCommit": "a7049e7abce253fd14587f5cf4633a5623680031",
+      "collector": ".runtime/collect-json-evidence.py",
+      "artifact": {
+        "id": 15586951047,
+        "name": "paired-am0-slme-diagnostic",
+        "bytes": 6532,
+        "sha256": "e53d7051ae33f3eb684f0b08458ef4116bbe7755d9bcdc78b7ebf5d21baef498"
+      },
+      "report": {
+        "path": ".runtime/hosted/46845777307/report.json",
+        "bytes": 23033,
+        "sha256": "ef2e056dd22784a014d4fd15a7497c8812238eb16c4d28830e9297afa4eac672",
+        "state": "completed-paired-finite-active-band-diagnostic"
+      },
+      "declaredSourceHashVerification": {
+        "declared": 19,
+        "unique": 19,
+        "tracked": 19,
+        "state": "verified"
+      },
+      "dependencyHashClosure": "unverified-absent",
+      "nativeFractions": [
+        0.18855033017998177,
+        0.15248162451700778,
+        0.2928190007980027,
+        0.2368042362402973
+      ],
+      "upstreamFractions": [
+        0.18858685295822933,
+        0.15247987303284527,
+        0.29287572073809875,
+        0.2368015161822532
+      ],
+      "upstreamPercentValues": [
+        18.858685295822934,
+        15.247987303284527,
+        29.287572073809876,
+        23.68015161822532
+      ],
+      "comparisons": [
+        {
+          "caseId": "paired-case-0-0",
+          "absoluteFractionDifference": 3.652277824756078e-05,
+          "relativeDifference": 0.00019370307234518105,
+          "withinBothTolerances": true
+        },
+        {
+          "caseId": "paired-case-0-1",
+          "absoluteFractionDifference": 1.7514841625099198e-06,
+          "relativeDifference": 1.1486526117870415e-05,
+          "withinBothTolerances": true
+        },
+        {
+          "caseId": "paired-case-1-0",
+          "absoluteFractionDifference": 5.671994009603942e-05,
+          "relativeDifference": 0.0001937030723466163,
+          "withinBothTolerances": true
+        },
+        {
+          "caseId": "paired-case-1-1",
+          "absoluteFractionDifference": 2.7200580441089084e-06,
+          "relativeDifference": 1.1486526116655814e-05,
+          "withinBothTolerances": true
+        }
+      ],
+      "ordering": {
+        "nativeDescending": [
+          "paired-case-1-0",
+          "paired-case-1-1",
+          "paired-case-0-0",
+          "paired-case-0-1"
+        ],
+        "upstreamDescending": [
+          "paired-case-1-0",
+          "paired-case-1-1",
+          "paired-case-0-0",
+          "paired-case-0-1"
+        ],
+        "sameOrdering": true
+      },
+      "gate": {
+        "passed": true,
+        "maximumAbsoluteObserved": 5.671994009603942e-05,
+        "maximumRelativeObserved": 0.0001937030723466163,
+        "tolerancesChanged": false
+      },
+      "runtime": {
+        "python": "3.12.3",
+        "imageOS": "ubuntu24",
+        "imageVersion": "20261122.23.1",
+        "binarySHA256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f"
+      },
+      "temporaryArtifactsRemoved": true,
+      "interpretation": "Four identical-input synthetic cases completed with the predeclared gross parity gate passed. This does not qualify the algorithms or any material."
+    }
+  ],
+  "explicitScopeLimits": [
+    "No real material absorption data or published material case was evaluated.",
+    "No AM1.5G spectrum dataset was fetched or used; the controlled loader supplied the same finite active AM0 LASP knots to both functions.",
+    "Neither result uses the full reference-source power denominator; this is not full-source SLME, infinite-band SLME or G173 parity.",
+    "The four cases use synthetic constant absorption, ideal double pass, direct-gap choices of 1.0/1.2 eV and thicknesses of 0.5/2 micrometres at 300 K.",
+    "The prior upstream-only run 46700365874 was not treated as a paired numeric baseline. The first paired attempt is retained separately as a failure.",
+    "The collector verified the 19 declared tracked source hashes for each run, not full dependency hash closure. No model/source/wheel payload was collected locally."
+  ],
+  "decision": "Record the successful finite-support implementation diagnostic as metadata only. Do not infer scientific validation, product acceptance, measured performance or CD-058 completion from the gate."
+}
