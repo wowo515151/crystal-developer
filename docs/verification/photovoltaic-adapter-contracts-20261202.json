@@ -1,0 +1,152 @@
+{
+  "schemaVersion": 1,
+  "kind": "photovoltaic-result-adapter-contract-verification",
+  "observedAtUtc": "2026-12-02T08:00:17.809880+00:00",
+  "history": [
+    {
+      "runId": 46834658448,
+      "sourceCommit": "20e6dd6bf0b12c0da39bd6e225af34eba8e01a49",
+      "state": "failed",
+      "typeDiagnosticCount": 0,
+      "groupsPassed": 0,
+      "failure": {
+        "check": "trusted native prediction binds candidate input and rejects copied authority tokens",
+        "category": "check",
+        "name": "Error",
+        "code": "MODEL_FIXTURE_ASSERTION"
+      },
+      "artifactId": 15580394770,
+      "archiveSHA256": "63dfba05c38a1c281897338526007914a8eccdd9931e6e47511e9325bd77775f",
+      "reportSHA256": "62737ce0d9e3deda7b99d841bee1b7ac5749ff0e932a5f1ccc8798a8b46455c0",
+      "declaredHashVerification": {
+        "reports": {
+          "report.json": {
+            "sourceCommit": "20e6dd6bf0b12c0da39bd6e225af34eba8e01a49",
+            "maps": {
+              "sourceHashes": "verified-declared-hashes",
+              "dependencyHashes": "verified-declared-hashes"
+            },
+            "declaredEntries": 21,
+            "uniquePaths": 21,
+            "trackedPaths": 20,
+            "generatedBindings": [
+              {
+                "path": "packages/contracts/generated/validators.mjs",
+                "sha256": "539d0865ff47430a1a84ba4ffecdde8b318a5dfccf3f8094d8ebc3dc70068d03",
+                "manifest": "packages/contracts/generated/manifest.json",
+                "manifestSHA256": "90c197db28cde05160c314c4df3500001d2b439644fd353dfb0adf3e022cf917",
+                "sourceCommit": "20e6dd6bf0b12c0da39bd6e225af34eba8e01a49"
+              }
+            ],
+            "scope": "Declared canonical pins only; dependency closure is not established."
+          }
+        },
+        "batch": {
+          "sourceCommit": "20e6dd6bf0b12c0da39bd6e225af34eba8e01a49",
+          "uniqueGitPathLookups": 21,
+          "cachedGitPathLookups": 1
+        }
+      }
+    },
+    {
+      "runId": 46835960721,
+      "sourceCommit": "193a18c67157442de22d4f9012cf2705733584d9",
+      "state": "failed",
+      "typeDiagnosticCount": 0,
+      "groupsPassed": 6,
+      "failure": {
+        "check": "SLME requires exact admitted spectrum and fixed temperature thickness runtime context",
+        "category": "check",
+        "name": "UnclassifiedError",
+        "code": "VALIDATION_FAILED",
+        "field": "receipt.outputBinding"
+      },
+      "artifactId": 15583010604,
+      "archiveSHA256": "d5230fe1d38b35a4b2f26ece84325a9639a1b8e9b900b7f333f7332c53c842db",
+      "reportSHA256": "c6bda41078e7561a0545d1a09a10c9dcd5282bad0308b0eb1bb4e9f06f0e6690",
+      "declaredHashVerification": {
+        "reports": {
+          "report.json": {
+            "sourceCommit": "193a18c67157442de22d4f9012cf2705733584d9",
+            "maps": {
+              "sourceHashes": "verified-declared-hashes",
+              "dependencyHashes": "verified-declared-hashes"
+            },
+            "declaredEntries": 21,
+            "uniquePaths": 21,
+            "trackedPaths": 20,
+            "generatedBindings": [
+              {
+                "path": "packages/contracts/generated/validators.mjs",
+                "sha256": "539d0865ff47430a1a84ba4ffecdde8b318a5dfccf3f8094d8ebc3dc70068d03",
+                "manifest": "packages/contracts/generated/manifest.json",
+                "manifestSHA256": "90c197db28cde05160c314c4df3500001d2b439644fd353dfb0adf3e022cf917",
+                "sourceCommit": "193a18c67157442de22d4f9012cf2705733584d9"
+              }
+            ],
+            "scope": "Declared canonical pins only; dependency closure is not established."
+          }
+        },
+        "batch": {
+          "sourceCommit": "193a18c67157442de22d4f9012cf2705733584d9",
+          "uniqueGitPathLookups": 21,
+          "cachedGitPathLookups": 1
+        }
+      }
+    },
+    {
+      "runId": 46836404468,
+      "sourceCommit": "d91a094b4210fe37aa4d3d7b7882d1e4d3f2827d",
+      "state": "succeeded",
+      "typeDiagnosticCount": 0,
+      "groupsPassed": 8,
+      "failure": null,
+      "artifactId": 15582198909,
+      "archiveSHA256": "167d9ee5826e08c0a8c3f2f692a0e292b64a3002da81a74473aff39a62cde8d0",
+      "reportSHA256": "786583fabdc8dedf0e7d64998de448c30f69fd325205564d6ba5366077cfcf14",
+      "declaredHashVerification": {
+        "reports": {
+          "report.json": {
+            "sourceCommit": "d91a094b4210fe37aa4d3d7b7882d1e4d3f2827d",
+            "maps": {
+              "sourceHashes": "verified-declared-hashes",
+              "dependencyHashes": "verified-declared-hashes"
+            },
+            "declaredEntries": 21,
+            "uniquePaths": 21,
+            "trackedPaths": 20,
+            "generatedBindings": [
+              {
+                "path": "packages/contracts/generated/validators.mjs",
+                "sha256": "539d0865ff47430a1a84ba4ffecdde8b318a5dfccf3f8094d8ebc3dc70068d03",
+                "manifest": "packages/contracts/generated/manifest.json",
+                "manifestSHA256": "90c197db28cde05160c314c4df3500001d2b439644fd353dfb0adf3e022cf917",
+                "sourceCommit": "d91a094b4210fe37aa4d3d7b7882d1e4d3f2827d"
+              }
+            ],
+            "scope": "Declared canonical pins only; dependency closure is not established."
+          }
+        },
+        "batch": {
+          "sourceCommit": "d91a094b4210fe37aa4d3d7b7882d1e4d3f2827d",
+          "uniqueGitPathLookups": 21,
+          "cachedGitPathLookups": 1
+        }
+      }
+    }
+  ],
+  "corrections": [
+    "Use supported native composition input with explicit subject/geometry and polymorph limitations; retain the native structure prototype-classification safeguard.",
+    "Bind synthetic SLME calibration metadata to its declared calibration partition hash; no scientific criterion or runtime admission rule changed."
+  ],
+  "evidenceScope": "Eight native software contract groups and strict TypeScript compilation. All model/data/receipt fixtures are synthetic; predictions remain withheld.",
+  "scientificAdmission": false,
+  "realModelsAdmitted": 0,
+  "positiveIndependentModelIntervalDisplayTested": false,
+  "publicDeploymentChanged": false,
+  "limitations": [
+    "This adapter performs no training or new scientific solver calculation. No real pretrained weights or browser scientific parity were exercised.",
+    "Formation energy cannot establish phase stability. Current model target contract has no energy-above-hull head; its future versioned extension is separate work.",
+    "Composition-only outputs do not distinguish crystal structure, polymorph, morphology or orientation-specific behavior."
+  ]
+}

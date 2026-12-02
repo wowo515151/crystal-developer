@@ -1,0 +1,175 @@
+{
+  "schemaVersion": 1,
+  "kind": "aflow-xtalfinder-synthetic-comparison-verification",
+  "observedAtUtc": "2026-12-02T07:51:53.765009+00:00",
+  "history": [
+    {
+      "runId": 46832856609,
+      "sourceCommit": "647afd9004e4d6011687bc88167d03c121dd3cf2",
+      "conclusion": "failure",
+      "trialState": "dependency-metadata-missing",
+      "artifactId": 15580472440,
+      "archiveSHA256": "2ead2a05d35ff02d279ce2d09d594efce2716c47b9486cf0f1d4084aba4c8689",
+      "reportSHA256": "2d81c92bef088e3cf2f381939bf27ff7e1b1a100e28c1fae5e5a9c43b200d4dd",
+      "artifact": {
+        "packageMetadata": {
+          "Architecture": "amd64",
+          "Depends": null,
+          "Package": "aflow",
+          "Version": "4.1.0"
+        },
+        "sha256Expected": "fdfb87dffbc46aa49eccf81b700acf0ee1266fe7236cdf5f4c3ec94512aca04e",
+        "sha256Observed": "fdfb87dffbc46aa49eccf81b700acf0ee1266fe7236cdf5f4c3ec94512aca04e",
+        "sizeBytes": 22151102,
+        "versionExpected": "4.1"
+      },
+      "callsAttempted": 0,
+      "outcomesObserved": 0,
+      "unknownOutcomes": 32,
+      "expectationMismatches": [],
+      "peakChildRssKiB": null,
+      "runtimeDependencyClosure": "not-established",
+      "runtime": {
+        "architecture": "X64",
+        "imageOS": "ubuntu24",
+        "imageVersion": "20261122.23.1",
+        "os": "Linux",
+        "pythonImplementation": "cpython",
+        "pythonVersion": "3.12.3"
+      },
+      "isolation": {
+        "networkIsolation": "netns",
+        "uid": 1001,
+        "euid": 1001,
+        "securityState": {
+          "CapAmb": "0000000000000000",
+          "CapBnd": "0000000000000000",
+          "CapEff": "0000000000000000",
+          "CapInh": "0000000000000000",
+          "CapPrm": "0000000000000000",
+          "NoNewPrivs": "1",
+          "networkNamespace": "net:[4026532374]"
+        }
+      },
+      "declaredHashVerification": {
+        "reports": {
+          "report.json": {
+            "sourceCommit": "647afd9004e4d6011687bc88167d03c121dd3cf2",
+            "maps": {
+              "sourceHashes": "verified-declared-hashes",
+              "dependencyHashes": "unverified-absent"
+            },
+            "declaredEntries": 5,
+            "uniquePaths": 5,
+            "trackedPaths": 5,
+            "generatedBindings": [],
+            "scope": "Declared canonical pins only; dependency closure is not established."
+          }
+        },
+        "batch": {
+          "sourceCommit": "647afd9004e4d6011687bc88167d03c121dd3cf2",
+          "uniqueGitPathLookups": 5,
+          "cachedGitPathLookups": 0
+        }
+      }
+    },
+    {
+      "runId": 46834657778,
+      "sourceCommit": "20e6dd6bf0b12c0da39bd6e225af34eba8e01a49",
+      "conclusion": "failure",
+      "trialState": "complete-synthetic-observation",
+      "artifactId": 15581672635,
+      "archiveSHA256": "3c580e200a5ece37a63c3ad912d32ee4d102c83152459fc94054cd83ce68b4cd",
+      "reportSHA256": "ae1ba6965c37d9c7f8a9b466a3fd65138621d72d6dcc65544e31334c4b90ddaf",
+      "artifact": {
+        "packageMetadata": {
+          "Architecture": "amd64",
+          "Depends": null,
+          "Package": "aflow",
+          "Version": "4.1.0"
+        },
+        "sha256Expected": "fdfb87dffbc46aa49eccf81b700acf0ee1266fe7236cdf5f4c3ec94512aca04e",
+        "sha256Observed": "fdfb87dffbc46aa49eccf81b700acf0ee1266fe7236cdf5f4c3ec94512aca04e",
+        "sizeBytes": 22151102,
+        "sizeBytesExpected": 22151102,
+        "versionExpected": "4.1"
+      },
+      "callsAttempted": 32,
+      "outcomesObserved": 32,
+      "unknownOutcomes": 0,
+      "expectationMismatches": [
+        {
+          "case": "species-block-order",
+          "relation": "same-species-material",
+          "direction": "forward",
+          "expected": true,
+          "observed": false
+        },
+        {
+          "case": "species-block-order",
+          "relation": "same-species-material",
+          "direction": "reverse",
+          "expected": true,
+          "observed": false
+        }
+      ],
+      "peakChildRssKiB": 60920,
+      "runtimeDependencyClosure": "unverified",
+      "runtime": {
+        "architecture": "X64",
+        "imageOS": "ubuntu24",
+        "imageVersion": "20261122.23.1",
+        "os": "Linux",
+        "pythonImplementation": "cpython",
+        "pythonVersion": "3.12.3"
+      },
+      "isolation": {
+        "networkIsolation": "netns",
+        "uid": 1001,
+        "euid": 1001,
+        "securityState": {
+          "CapAmb": "0000000000000000",
+          "CapBnd": "0000000000000000",
+          "CapEff": "0000000000000000",
+          "CapInh": "0000000000000000",
+          "CapPrm": "0000000000000000",
+          "NoNewPrivs": "1",
+          "networkNamespace": "net:[4026532327]"
+        }
+      },
+      "declaredHashVerification": {
+        "reports": {
+          "report.json": {
+            "sourceCommit": "20e6dd6bf0b12c0da39bd6e225af34eba8e01a49",
+            "maps": {
+              "sourceHashes": "verified-declared-hashes",
+              "dependencyHashes": "unverified-absent"
+            },
+            "declaredEntries": 5,
+            "uniquePaths": 5,
+            "trackedPaths": 5,
+            "generatedBindings": [],
+            "scope": "Declared canonical pins only; dependency closure is not established."
+          }
+        },
+        "batch": {
+          "sourceCommit": "20e6dd6bf0b12c0da39bd6e225af34eba8e01a49",
+          "uniqueGitPathLookups": 5,
+          "cachedGitPathLookups": 0
+        }
+      }
+    }
+  ],
+  "controllerCorrection": "Debian Depends/Pre-Depends fields are optional. The changed controller checks present declarations and records absent declarations without inferring runtime closure. Artifact identity and all isolation controls remain required.",
+  "source": "https://www.debian.org/doc/debian-policy/ch-controlfields.html#binary-package-control-files-debian-control",
+  "decision": "Retain the actual solver observations and defer cohort use: both same-species species-block-order expectations failed. No expectation or tolerance was relaxed.",
+  "actualCohortAudited": false,
+  "scientificAdmission": false,
+  "publicDeploymentChanged": false,
+  "limitations": [
+    "Only eight synthetic pairs, two relations, both orders were evaluated. No 925-record grouping or complete pair audit occurred.",
+    "Declared source hashes verify first-party trial inputs, not full binary/system dependency closure. Peak child RSS covers all child processes, not a standalone admitted-model resource benchmark.",
+    "Workflow metadata confirmed report-only artifact upload and temporary-payload cleanup succeeded; no raw binary/model/source payload returned locally.",
+    "AFLOW code is GPL-3.0; binary was used temporarily on an authorized isolated standard hosted runner and is not distributed in the browser product."
+  ]
+}
