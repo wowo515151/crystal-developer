@@ -297,10 +297,11 @@ try {
   const livePixels = inspectRenderedModel(pngPixels(liveCanvas));
   evidence.liveRender = { sourceName: renderedState.sourceName, atomCount: renderedState.atomCount, ...livePixels };
   if (await page.locator('#cell-toggle').isEnabled()) {
-    await page.locator('.cell-toggle').click();
+    await page.locator('#cell-toggle').uncheck();
+    await page.locator('#cell-toggle').check();
     assert.equal(await page.locator('#cell-toggle').evaluate(input => input.checked), true);
     assert.equal((await page.evaluate(() => window.__dataViewer.getState())).atomCount, renderedState.atomCount);
-    await page.locator('.cell-toggle').click();
+    await page.locator('#cell-toggle').uncheck();
     assert.equal(await page.locator('#cell-toggle').evaluate(input => input.checked), false);
     checks.push({ name: 'live-crystal-unit-cell-display-preserves-atom-count', state: 'passed' });
   }
