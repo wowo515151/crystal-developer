@@ -96,24 +96,22 @@ async function checkCostScenarioEditor(page, { tap, onPhase }) {
   let selectedCategory;
   for (let index = 0; index < categoryCount; index++) {
     const row = categories.nth(index);
-    const categoryId = await row.getAttribute('data-cost-category');
-    const categoryStatus = row.getByLabel(`${categoryId} status`, { exact: true });
-    const status = await categoryStatus.inputValue();
+    const status = await row.getByRole('combobox').inputValue();
     if (status === 'unknown') {
-      selectedCategory = categoryId;
-      await categoryStatus.selectOption('not-applicable');
+      selectedCategory = await row.getAttribute('data-cost-category');
+      await row.getByRole('combobox').selectOption('not-applicable');
       assert.equal(await row.locator('.cost-evidence input').inputValue(), '', 'new category coverage starts with a blank assumption reference');
       assert.equal(await row.locator('.cost-evidence textarea').inputValue(), '', 'new category coverage starts with a blank assumption rationale');
-      await categoryStatus.selectOption('unknown');
+      await row.getByRole('combobox').selectOption('unknown');
       break;
     }
   }
   assert.ok(selectedCategory, 'scenario has unknown category coverage to exercise fresh assumption evidence');
   await date.fill(draftDate);
   const selectedRow = page.locator(`[data-cost-category="${selectedCategory}"]`);
-  await selectedRow.getByLabel(`${selectedCategory} status`, { exact: true }).selectOption('unknown');
+  await selectedRow.getByLabel(`${selectedCategory} status`).selectOption('unknown');
   const unknownReason = 'Hosted UI fixture: no declared category value.';
-  await selectedRow.getByLabel(`${selectedCategory} unknown reason(s)`, { exact: true }).fill(unknownReason);
+  await selectedRow.getByLabel(`${selectedCategory} unknown reason(s)`).fill(unknownReason);
   const beforeSave = await page.evaluate(async () => ({ runId: window.crystalWorkbench.snapshot.runId ?? null,
     saved: await window.crystalDeveloper.getInputs() }));
   await tap(editor.getByRole('button', { name: 'Save input revision', exact: true }));
