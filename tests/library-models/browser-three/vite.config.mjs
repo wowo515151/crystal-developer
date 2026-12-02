@@ -7,8 +7,8 @@ const runnerTemp = realpathSync(process.env.RUNNER_TEMP ?? '');
 const dependencyDirectory = realpathSync(process.env.MODEL_LIBRARY_DEPENDENCY_DIRECTORY ?? '');
 assert.ok(dependencyDirectory.startsWith(runnerTemp + path.sep), 'candidate dependencies must stay in RUNNER_TEMP');
 const root = path.join(workspace, 'tests/library-models/browser-three');
-const output = path.join(workspace, 'dist-model-library-browser');
-assert.ok(output.startsWith(workspace + path.sep));
+const output = path.join(path.dirname(dependencyDirectory), 'dist-model-library-browser');
+assert.ok(output.startsWith(runnerTemp + path.sep));
 
 export default {
   root,

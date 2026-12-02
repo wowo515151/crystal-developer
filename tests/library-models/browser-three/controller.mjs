@@ -11,21 +11,30 @@ let workerReadySeen = false;
 let finished = false;
 let latestWorkerObservation = { randomForest: null, linear: null, apiTypes: null, partialObservations: null };
 
-const workerPhases = new Set(['random-forest-construct', 'random-forest-train', 'random-forest-predict', 'random-forest-json-reload',
-  'random-forest-reload-predict', 'random-forest-result-checks', 'linear-construct', 'linear-predict', 'linear-json-reload',
-  'linear-reload-predict', 'linear-result-checks', 'random-forest-warm-predict', 'linear-warm-predict',
-  'linear-reload-warm-predict', 'warm-result-checks']);
-const observationKeys = ['randomForestConstructed', 'randomForestTrained', 'randomForestPredicted', 'randomForestJSONReloaded',
-  'randomForestReloadPredicted', 'linearConstructed', 'linearPredicted', 'linearJSONReloaded', 'linearReloadPredicted',
-  'randomForestWarmPredicted', 'linearWarmPredicted', 'linearReloadWarmPredicted'];
+const workerPhases = new Set(['fixture-fetch', 'random-forest-load', 'random-forest-predict', 'random-forest-json-roundtrip',
+  'linear-load', 'linear-predict', 'linear-json-roundtrip']);
+const observationKeys = ['randomForestModelLoaded', 'randomForestPredicted', 'randomForestJSONReloaded', 'randomForestReloadPredicted',
+  'linearModelLoaded', 'linearPredicted', 'linearJSONReloaded', 'linearReloadPredicted'];
 const typeKeys = ['randomForestConstructor', 'randomForestStaticLoad', 'randomForestTrain', 'randomForestPredict', 'randomForestToJSON',
   'linearConstructor', 'linearStaticLoad', 'linearPredict', 'linearToJSON', 'restoredForestPredict', 'restoredLinearPredict'];
-const forestStatusKeys = ['valid', 'inTrainingRange', 'nonconstant', 'jsonRoundTripEqual'];
-const linearStatusKeys = ['valid', 'expectedProbeOutputsMatch', 'jsonRoundTripPredictionsEqual', 'persistenceObserved'];
+const forestStatusKeys = ['valid', 'inTrainingRange', 'nonconstant', 'jsonRoundTripEqual', 'offlineParity'];
+const linearStatusKeys = ['valid', 'expectedProbeOutputsMatch', 'jsonRoundTripPredictionsEqual', 'persistenceObserved', 'offlineParity'];
 function safeBooleanRecord(value, keys) {
   return value && typeof value === 'object' && !Array.isArray(value) &&
     keys.every(key => typeof value[key] === 'boolean')
     ? Object.fromEntries(keys.map(key => [key, value[key]])) : null;
+}
+function safeModelStatus(value, keys) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const states = new Set(['passed', 'failed', 'offline-fit-failed']);
+  const phases = new Set(['offline-fit', 'module-load', 'fixture-fetch', 'random-forest-load', 'random-forest-predict',
+    'random-forest-json-roundtrip', 'linear-load', 'linear-predict', 'linear-json-roundtrip']);
+  const names = new Set(['Error', 'TypeError', 'RangeError', 'ReferenceError', 'SyntaxError', 'OtherError']);
+  if (!states.has(value.state)) return null;
+  const flags = safeBooleanRecord(value, keys);
+  return { ...flags, state: value.state, predictionCount: Number.isInteger(value.predictionCount) ? value.predictionCount : null,
+    failureStage: phases.has(value.failureStage) ? value.failureStage : null,
+    errorName: names.has(value.errorName) ? value.errorName : null };
 }
 function safeTypes(value) {
   const choices = new Set(['function', 'undefined', 'object', 'string', 'number', 'boolean', 'unavailable']);
@@ -41,7 +50,7 @@ function safeWorkerDiagnostic(value) {
     observationKeys.every(key => typeof value.partialObservations[key] === 'boolean')
     ? Object.fromEntries(observationKeys.map(key => [key, value.partialObservations[key]])) : null;
   return { phase: value.phase, errorName: value.errorName, apiTypes, partialObservations,
-    randomForest: safeBooleanRecord(value.randomForest, forestStatusKeys), linear: safeBooleanRecord(value.linear, linearStatusKeys) };
+    randomForest: safeModelStatus(value.randomForest, forestStatusKeys), linear: safeModelStatus(value.linear, linearStatusKeys) };
 }
 
 function finish(result) {
@@ -74,7 +83,7 @@ worker.addEventListener('message', event => {
       linear: diagnostic?.linear ?? latestWorkerObservation.linear, apiTypes: diagnostic?.apiTypes ?? latestWorkerObservation.apiTypes,
       partialObservations: diagnostic?.partialObservations ?? latestWorkerObservation.partialObservations, warmPredictionsEqual: false });
   } else if (data.type === 'cold-result') {
-    latestWorkerObservation = { randomForest: safeBooleanRecord(data.randomForest, forestStatusKeys), linear: safeBooleanRecord(data.linear, linearStatusKeys),
+    latestWorkerObservation = { randomForest: safeModelStatus(data.randomForest, forestStatusKeys), linear: safeModelStatus(data.linear, linearStatusKeys),
       apiTypes: safeTypes(data.apiTypes), partialObservations: data.partialObservations && typeof data.partialObservations === 'object' && !Array.isArray(data.partialObservations) &&
         observationKeys.every(key => typeof data.partialObservations[key] === 'boolean')
         ? Object.fromEntries(observationKeys.map(key => [key, data.partialObservations[key]])) : null };
@@ -83,14 +92,16 @@ worker.addEventListener('message', event => {
     coldWorkMs = data.coldWorkMs;
     worker.postMessage({ type: 'warm' });
   } else if (data.type === 'warm-result') {
-    latestWorkerObservation = { randomForest: safeBooleanRecord(data.randomForest, forestStatusKeys), linear: safeBooleanRecord(data.linear, linearStatusKeys),
+    latestWorkerObservation = { randomForest: safeModelStatus(data.randomForest, forestStatusKeys), linear: safeModelStatus(data.linear, linearStatusKeys),
       apiTypes: safeTypes(data.apiTypes), partialObservations: data.partialObservations && typeof data.partialObservations === 'object' && !Array.isArray(data.partialObservations) &&
         observationKeys.every(key => typeof data.partialObservations[key] === 'boolean')
         ? Object.fromEntries(observationKeys.map(key => [key, data.partialObservations[key]])) : null };
-    const passed = data.randomForest?.valid && data.randomForest?.inTrainingRange && data.randomForest?.nonconstant &&
-      data.randomForest?.jsonRoundTripEqual && data.linear?.valid && data.linear?.expectedProbeOutputsMatch &&
-      data.linear?.persistenceObserved === true && data.linear?.jsonRoundTripPredictionsEqual === true &&
-      data.warmPredictionsEqual && uiHeartbeatTicks >= 1;
+    const rf = safeModelStatus(data.randomForest, forestStatusKeys), linear = safeModelStatus(data.linear, linearStatusKeys);
+    const passed = rf?.state === 'passed' && rf.valid && rf.inTrainingRange && rf.nonconstant &&
+      rf.jsonRoundTripEqual && rf.offlineParity && linear?.state === 'passed' && linear.valid &&
+      linear.expectedProbeOutputsMatch && linear.persistenceObserved === true &&
+      linear.jsonRoundTripPredictionsEqual === true && linear.offlineParity &&
+      data.randomForestWarm?.state === 'passed' && data.linearWarm?.state === 'passed' && data.warmPredictionsEqual && uiHeartbeatTicks >= 1;
     finish({
       state: passed ? 'passed' : 'failed',
       worker: { state: passed ? 'passed' : 'failed', imported: true },
@@ -99,8 +110,10 @@ worker.addEventListener('message', event => {
       coldWorkMs,
       warmPredictMs: data.warmPredictMs,
       uiHeartbeatTicks,
-      randomForest: data.randomForest,
-      linear: data.linear,
+      randomForest: rf,
+      linear,
+      randomForestWarm: data.randomForestWarm?.state === 'passed' && data.randomForestWarm?.predictionEqual === true,
+      linearWarm: data.linearWarm?.state === 'passed' && data.linearWarm?.predictionEqual === true,
       apiTypes: data.apiTypes,
       partialObservations: data.partialObservations,
       warmPredictionsEqual: data.warmPredictionsEqual
