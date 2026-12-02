@@ -121,7 +121,8 @@ class AflowSyntheticTrialTests(unittest.TestCase):
             for candidate in (changed_geometry, changed_lattice):
                 self.assertEqual(candidate[5:7], base[5:7])
                 self.assertNotEqual(candidate[2:5] + candidate[8:], base[2:5] + base[8:])
-            self.assertEqual(changed_geometry[9], "0.110000000000  0.170000000000  0.290000000000")
+            self.assertEqual(changed_geometry[8], "0.110000000000  0.170000000000  0.290000000000")
+            self.assertEqual(changed_geometry[9], "0.000000000000  0.000000000000  0.000000000000")
             self.assertEqual(changed_lattice[4], "0  0  15")
             hashes = MODULE._normalization_hashes(original, normalized)
             self.assertEqual(set(hashes), set(original))

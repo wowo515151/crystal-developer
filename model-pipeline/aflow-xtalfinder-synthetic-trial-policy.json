@@ -61,9 +61,10 @@
       {"id": "unimodular-cell-basis", "construction": "same motif represented under an integer determinant-one row-basis shear", "expected": [true, true]},
       {"id": "anonymous-species-change", "construction": "same 1:1 geometry with both element identities changed", "expected": [false, true]},
       {"id": "reduced-stoichiometry-change", "construction": "same lattice with reduced 1:1 versus 1:2 species ratio", "expected": [false, false]},
-      {"id": "same-formula-coordinate-mismatch", "construction": "same 1:1 NaCl composition and lattice, with the chlorine fractional z coordinate changed from 0.75 to 0.25", "expected": [false, false]},
-      {"id": "same-formula-lattice-mismatch", "construction": "same 1:1 NaCl composition and fractional coordinates, with the third lattice vector changed from 5 to 6 angstroms", "expected": [false, false]}
+      {"id": "same-formula-coordinate-mismatch", "construction": "same 1:1 NaCl composition and lattice, with the chlorine coordinate changed from a symmetry-special (0.25, 0.5, 0.75) position to a generic (0.11, 0.17, 0.29) position", "expected": [false, false]},
+      {"id": "same-formula-lattice-mismatch", "construction": "same 1:1 NaCl composition and fractional coordinates, with the third lattice vector changed from 5 to 15 angstroms", "expected": [false, false]}
     ],
+    "negativeExpectations": "The added false outcomes are method-specific expectations for these exact AFLOW CLI settings and synthetic pairs. Only the hosted observations can establish whether AFLOW reports them as distinct; they are not general geometric dissimilarity claims.",
     "solverOptions": ["--print=json", "--screen_only", "--quiet", "--np=1", "--optimize_match", "--misfit_match=0.1", "--misfit_family=0.2"],
     "tolerances": "Explicitly keep documented AFLOW defaults epsilon_match=0.1 and epsilon_family=0.2; no project cutoff is changed or inferred.",
     "bounds": "At most 40 CLI invocations, 35 seconds per call, 600 seconds total, stdout/stderr each capped at 2 MB, JSON report capped at 16 KB; workflow timeout 20 minutes.",
