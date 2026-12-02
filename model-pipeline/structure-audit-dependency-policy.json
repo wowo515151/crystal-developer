@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "jarvis-v11-structure-audit-pymatgen-core-proposal-v1",
-  "state": "dependency-closure-deferred-root-only-inert-wheel-inspection-capability",
+  "state": "dependency-closure-deferred-root-wheel-candidate-quarantined-after-forbidden-inventory",
   "purpose": "Record a candidate structural grouping API and the strict evidence still required before any package installation or library execution.",
   "library": {
     "name": "pymatgen-core",
@@ -45,16 +45,28 @@
     "completion": "Complete only after every required candidate pair in both exact-species and anonymous-prototype relations has a recorded symmetric outcome and the frozen membership/role hashes bind to the 925-record cohort. A confirmed cross-role edge is a positive leakage finding; it does not authorize partition repair or model fitting."
   },
   "metadataJob": {
-    "state": "root-only-inert-inspection-proposed-for-parent-review; transitive-closure-deferred",
-    "operation": "A narrowly scoped manual run may first verify exact official PyPI version JSON, then fetch only the already-pinned root pymatgen-core wheel and inspect its archive inertly. This is not dependency resolution; the complete transitive closure remains unresolved.",
-    "rootWheelInspection": "one-exact-pinned-root-wheel-only-no-transitive-closure-install-import-or-execution",
+    "state": "root-candidate-quarantined-pending-review; transitive-closure-deferred",
+    "operation": "The exact pinned root wheel was fetched and inspected inertly in a reviewed hosted run. Its ZIP inventory matched the forbidden-token policy, so this root candidate is now quarantined. No transitive resolution or package execution occurred.",
+    "rootWheelInspection": "disabled-after-forbidden-inventory-token-pending-review",
     "rawPipResolution": "disabled; do not use pip index resolution, pip dry-run, installer, cache, or environment-derived package configuration",
-    "packageBytesFetched": "only after the parent reviews and accepts the fixed-root inspection source; metadata JSON and exact root wheel only",
+    "packageBytesFetched": "The one exact pinned root wheel was fetched in the reviewed hosted run; do not reacquire this candidate automatically.",
     "transitiveWheelBytesFetched": false,
     "packageInstall": false,
     "packageImportOrExecution": false,
-    "rootInspectionOutput": "bounded metadata-only report: PyPI identity and direct Requires-Dist, root wheel hash/size, selected METADATA/WHEEL/RECORD/license projection, safe member counts/layout and explicit unsupported/unexamined flags; no wheel bytes, source text, or material data",
-    "reviewGate": "This phase cannot establish full dependency closure, compatible imports, API behavior, package adoption, the 925-record audit, model quality, or scientific admission. Parent review of root inspection evidence and a separately reviewed complete wheel closure/license/API plan is required before any wheel extraction, install, import, or execution."
+    "rootInspectionOutput": "Historic failure report includes bounded PyPI metadata, run identity, and control-flow status only; the matching archive member/path, selected METADATA/WHEEL/license/RECORD contents and tags are not reported.",
+    "reviewGate": "This phase cannot establish full dependency closure, compatible imports, API behavior, package adoption, the 925-record audit, model quality, or scientific admission. Parent review of root inspection evidence and a separately reviewed complete wheel closure/license/API plan is required before any wheel extraction, install, import, or execution.",
+    "candidateQuarantine": {
+      "candidate": "pymatgen-core 2026.10.31 exact pinned CPython 3.12 manylinux x86-64 root wheel",
+      "state": "quarantined-pending-review",
+      "trigger": "Hosted inert inventory report returned FORBIDDEN_SOLAR_INVENTORY after the pinned whole-wheel size and SHA-256 checks.",
+      "matchedArchivePathOrToken": "not reported; unknown",
+      "specificDatasetPresenceEstablished": false,
+      "automaticReacquisition": false,
+      "forbiddenTokenPolicy": "unchanged; do not weaken or remove a token to clear this finding",
+      "scope": "This exact root-wheel candidate only; unrelated candidates and project work remain unblocked.",
+      "evidence": "docs/verification/structure-root-wheel-inspection-20261202.json"
+    },
+    "priorRightsBoundary": "The human refusal of NLR G173 source/data remains in force; this report does not establish that this wheel contains G173 or identify which source/path caused the token match."
   },
   "sources": [
     {

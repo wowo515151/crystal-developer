@@ -1,0 +1,181 @@
+{
+  "schemaVersion": 1,
+  "id": "structure-root-wheel-inert-inspection-quarantine-20261202",
+  "state": "root-candidate-quarantined-after-forbidden-inventory-token",
+  "recordedAtUTC": "2026-12-02T06:18:39Z",
+  "candidate": {
+    "name": "pymatgen-core",
+    "version": "2026.10.31",
+    "metadataURL": "https://pypi.org/pypi/pymatgen-core/2026.10.31/json",
+    "licenseExpression": "MIT",
+    "requiresPython": ">=3.11",
+    "wheel": {
+      "filename": "pymatgen_core-2026.10.31-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+      "url": "https://files.pythonhosted.org/packages/ac/88/01991e5197bf687ea35186c9898a50fc6744859e409d4f2381c8e60552f3/pymatgen_core-2026.10.31-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+      "bytes": 4683898,
+      "sha256": "0431d216850a118903a0ab62ca788752567f4f0e8f037b7c87f351f73365d477",
+      "pythonTag": "cp312",
+      "abiTag": "cp312",
+      "platformTags": [
+        "manylinux2014_x86_64",
+        "manylinux_2_17_x86_64",
+        "manylinux_2_28_x86_64"
+      ]
+    }
+  },
+  "rootPhaseHostProfile": {
+    "version": "3.12.3",
+    "implementation": "cpython",
+    "cacheTag": "cpython-312",
+    "binarySHA256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f",
+    "imageOS": "ubuntu24",
+    "imageVersion": "20261122.23.1"
+  },
+  "hostProfileEvidence": {
+    "sourceCommit": "d5d2c450fd01b813b80ba3cf61f7c2181e9f8e7a",
+    "workflow": "python-environment.yml",
+    "workflowRunId": "46821915867",
+    "artifactId": 15575994139,
+    "artifactZIP_SHA256": "e98e7acf4623c57bf6ea5d1973bc6afc21b0d85577fe9ed78e34ee94303eb94b",
+    "reportSHA256": "570917cf333c2ca7e2b03cb70a07fb73cb486d86d1b271f0d64e0a705695cc48",
+    "observedAtUTC": "2026-12-02T06:05:28.587248+00:00"
+  },
+  "runs": [
+    {
+      "runId": 46821111181,
+      "sourceCommit": "d5d2c450fd01b813b80ba3cf61f7c2181e9f8e7a",
+      "workflow": "structure-root-wheel-metadata.yml",
+      "attempt": "1",
+      "conclusion": "failure",
+      "artifactId": 15575451996,
+      "artifactArchiveSHA256": "60d0a8a4971b495bbe1e6d2c34a81076fbe3407a6c4328c5e7a02e906866b00a",
+      "reportSHA256": "1358bcea917834b7d489e9f8829c87b6d5de744a31d03c6a8e8092683f129574",
+      "receiptSHA256": "b682e0e35670433b8d6fc3c638e1064ad74f90ddd785c5da51cf7de876531900",
+      "phase": "hosted-environment",
+      "errorCode": "UNEXPECTED_SAFE_FAILURE",
+      "reportState": "failed",
+      "sourceHashVerification": {
+        "sourceCommit": "d5d2c450fd01b813b80ba3cf61f7c2181e9f8e7a",
+        "maps": {
+          "sourceHashes": "verified-declared-hashes",
+          "dependencyHashes": "unverified-absent"
+        },
+        "declaredEntries": 7,
+        "uniquePaths": 7,
+        "trackedPaths": 7,
+        "scope": "Declared canonical pins only; dependency closure is not established."
+      }
+    },
+    {
+      "runId": 46821915867,
+      "sourceCommit": "d5d2c450fd01b813b80ba3cf61f7c2181e9f8e7a",
+      "workflow": "python-environment.yml",
+      "attempt": "1",
+      "conclusion": "success",
+      "artifactId": 15575994139,
+      "artifactArchiveSHA256": "e98e7acf4623c57bf6ea5d1973bc6afc21b0d85577fe9ed78e34ee94303eb94b",
+      "reportSHA256": "570917cf333c2ca7e2b03cb70a07fb73cb486d86d1b271f0d64e0a705695cc48",
+      "receiptSHA256": "9a5d838563428c3101e73a529cfdb6d1bb9a40b203e97475c239b70726cfa15c",
+      "phase": null,
+      "errorCode": null,
+      "reportState": "metadata-observed-pending-pin-review",
+      "pythonProfile": {
+        "version": "3.12.3",
+        "implementation": "cpython",
+        "cacheTag": "cpython-312",
+        "binarySHA256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f"
+      },
+      "sourceHashVerification": {
+        "state": "no source hashes declared or required by metadata observer; no package/source bytes acquired"
+      }
+    },
+    {
+      "runId": 46822839538,
+      "sourceCommit": "6732f090f9f788696771dbdc8f86617d6b4018e5",
+      "workflow": "structure-root-wheel-metadata.yml",
+      "attempt": "1",
+      "conclusion": "failure",
+      "artifactId": 15574889581,
+      "artifactArchiveSHA256": "29999d90c8d98c65b3ce8ba19145da83bb33f0ae7dc214862925deced22b55a1",
+      "reportSHA256": "11e59c22f485b597a9a7e353635e512c22d504f9313b64df25ae74458840f3b5",
+      "receiptSHA256": "742bf6488625a4b6f40a85c522c7dc386f48250afdfe86cb52376f9611055fb5",
+      "phase": "inert-selected-metadata-inspection",
+      "errorCode": "FORBIDDEN_SOLAR_INVENTORY",
+      "reportState": "failed",
+      "pythonProfile": {
+        "version": "3.12.3",
+        "implementation": "cpython",
+        "cacheTag": "cpython-312",
+        "binarySHA256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f",
+        "imageOS": "ubuntu24",
+        "imageVersion": "20261122.23.1"
+      },
+      "officialMetadata": {
+        "url": "https://pypi.org/pypi/pymatgen-core/2026.10.31/json",
+        "responseSHA256": "63992a01acf9ea2266a6a60d249dfd2d5cba68f6b7adab163b65491cd52c36c2",
+        "name": "pymatgen-core",
+        "version": "2026.10.31",
+        "licenseExpression": "MIT",
+        "requiresPython": ">=3.11",
+        "requiresDistDeclarationCount": 38,
+        "optionalExtrasListed": 9,
+        "pinnedWheelMatched": true
+      },
+      "temporaryWheelRemoved": true,
+      "verifiedSourceHashBindings": {
+        "scripts/inspect-structure-root-wheel.py": "183016194d3182c1da723b59a8269b66af2ef4ff9157e90681a4cca930935b48",
+        "model-pipeline/structure-root-wheel-pins.json": "729bb842c9a00adadda5346defea289ff0049992101792a50d74e60aa5927524",
+        "model-pipeline/structure-audit-dependency-policy.json": "4328d12625db7fd78125386a45e52c1c09eb8d14d43649462149e09e2c3420ef",
+        ".github/workflows/structure-root-wheel-metadata.yml": "b554c82620819ec279e0635bd806054bbf8d7cff7569d4caf20092cdae85f3d0",
+        "data-pipeline/pipeline.py": "d6771b3e533ed440866d01b61cabf7ae0f6d92760996258df2fd8c4a46cee254",
+        "data-pipeline/normalization.py": "802e912750fa65383406f3b58d97c3aeb3e6c56e8da5faa56b0e59e5c0512491",
+        "data-pipeline/reviewed-pins.json": "0f8d236e6a98dba1703ddfa71cc6370b33914b8c78b998787284e205749c4565"
+      },
+      "sourceHashVerification": {
+        "sourceCommit": "6732f090f9f788696771dbdc8f86617d6b4018e5",
+        "maps": {
+          "sourceHashes": "verified-declared-hashes",
+          "dependencyHashes": "unverified-absent"
+        },
+        "declaredEntries": 7,
+        "uniquePaths": 7,
+        "trackedPaths": 7,
+        "scope": "Declared canonical pins only; dependency closure is not established."
+      }
+    }
+  ],
+  "inventoryFinding": {
+    "result": "FORBIDDEN_SOLAR_INVENTORY",
+    "phase": "inert-selected-metadata-inspection",
+    "temporaryWheelRemoved": true,
+    "memberPathOrMatchedTokenReported": false,
+    "actualMatchedMemberOrToken": "unknown-not-reported",
+    "g173PresenceEstablished": false,
+    "causeAttribution": "The report does not identify which path/token matched; no specific bundled dataset or license can be inferred."
+  },
+  "inspectionBoundary": {
+    "pypiRequiresDistDeclarationCount": 38,
+    "declarationsIncludeMarkersAndOptionalExtras": true,
+    "optionalExtrasListed": 9,
+    "rootWheelSizeAndSHA256CheckedBeforeInventory": true,
+    "rootWheelMetadataContentsInspected": false,
+    "wheelTagsObserved": false,
+    "includedLicenseFilesInspected": false,
+    "recordEntriesOrMemberHashesInspected": false,
+    "memberPayloadHashesRecomputed": false,
+    "temporaryWheelRemoved": true,
+    "transitiveWheelFetched": false,
+    "packageExtractedInstalledImportedExecutedOrCompiled": false,
+    "dependencyClosureComplete": false,
+    "scientificAuditOrAdmission": false
+  },
+  "priorRightsDecision": {
+    "NLRG173Source": "refused-by-human; unchanged",
+    "note": "This finding does not establish that the quarantined root wheel contains NLR G173 data. Do not acquire this root candidate again automatically."
+  },
+  "quarantine": {
+    "scope": "This exact pymatgen-core root wheel candidate only; does not block independent candidate/source research.",
+    "action": "No automatic reacquisition or retry. Parent review required before any separate inspection proposal.",
+    "forbiddenInventoryPolicy": "Unchanged; do not weaken the token list to clear this result."
+  }
+}
