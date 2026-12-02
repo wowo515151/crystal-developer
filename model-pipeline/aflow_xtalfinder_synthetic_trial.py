@@ -27,6 +27,7 @@ except ImportError:  # Importable for first-party parser tests on Windows.
 
 
 DEB_SHA256 = "fdfb87dffbc46aa49eccf81b700acf0ee1266fe7236cdf5f4c3ec94512aca04e"
+DEB_BYTES_EXPECTED = 22_151_102
 DEB_BYTES_UPPER_BOUND = 25_000_000
 MAX_OUTPUT_BYTES = 2_000_000
 MAX_REPORT_BYTES = 16_000
@@ -118,6 +119,8 @@ CASES = (
 def _deb_metadata(deb: Path) -> tuple[dict[str, str], list[dict[str, str]], str | None]:
     if not deb.is_file() or deb.stat().st_size <= 0 or deb.stat().st_size > DEB_BYTES_UPPER_BOUND:
         return {}, [], "artifact-size-or-file-invalid"
+    if deb.stat().st_size != DEB_BYTES_EXPECTED:
+        return {}, [], "artifact-size-mismatch"
     digest = hashlib.sha256(deb.read_bytes()).hexdigest()
     if digest != DEB_SHA256:
         return {}, [], "artifact-sha256-mismatch"
@@ -139,9 +142,15 @@ def _deb_metadata(deb: Path) -> tuple[dict[str, str], list[dict[str, str]], str 
         return metadata, [], "package-identity-mismatch"
 
     dependencies = []
-    depends = ", ".join(value for value in (metadata.get("Pre-Depends", ""), metadata.get("Depends", "")) if value)
-    if not depends:
-        return metadata, [], "dependency-metadata-missing"
+    dependency_fields = [key for key in ("Pre-Depends", "Depends") if key in metadata]
+    # Debian Policy makes Depends and Pre-Depends optional control fields. Their
+    # absence is not malformed metadata and says nothing about ELF/runtime closure.
+    # Conversely, a present but empty field is not treated as absent.
+    if not dependency_fields:
+        return metadata, [], None
+    if any(not metadata[key].strip() for key in dependency_fields):
+        return metadata, [], "dependency-syntax-unsupported"
+    depends = ", ".join(metadata[key] for key in dependency_fields)
     for clause in depends.split(","):
         options = []
         for alternative in clause.split("|"):
@@ -457,14 +466,19 @@ def main() -> None:
         report["unknowns"] = ["Hosted runner/source identity did not clear; the AFLOW artifact was not inspected, extracted, or executed."]
         _emit(report, 2)
     metadata, dependencies, failure = _deb_metadata(args.deb)
+    declared_dependency_fields = [key for key in ("Pre-Depends", "Depends") if key in metadata]
     report["artifact"] = {
         "versionExpected": "4.1",
         "sha256Expected": DEB_SHA256,
+        "sizeBytesExpected": DEB_BYTES_EXPECTED,
         "sha256Observed": hashlib.sha256(args.deb.read_bytes()).hexdigest() if args.deb.is_file() and args.deb.stat().st_size <= DEB_BYTES_UPPER_BOUND else None,
         "sizeBytes": args.deb.stat().st_size if args.deb.is_file() else None,
         "packageMetadata": {key: metadata.get(key) for key in ("Package", "Version", "Architecture", "Depends")},
     }
     report["dependencies"] = dependencies
+    report["declaredDependencyMetadata"] = "declared" if declared_dependency_fields else "none-declared"
+    report["declaredDependencyFields"] = declared_dependency_fields
+    report["runtimeDependencyClosure"] = "unverified"
     if failure:
         report["trialState"] = failure
         report["unknowns"] = ["No comparison calls completed because artifact/dependency preflight did not clear."]

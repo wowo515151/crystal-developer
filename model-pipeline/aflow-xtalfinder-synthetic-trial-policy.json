@@ -12,8 +12,10 @@
     "name": "aflow-4.1-ubuntu24-amd64.deb",
     "url": "https://github.com/aflow-org/aflow/releases/download/v4.1/aflow-4.1-ubuntu24-amd64.deb",
     "sha256": "fdfb87dffbc46aa49eccf81b700acf0ee1266fe7236cdf5f4c3ec94512aca04e",
-    "reportedSize": "21.1 MB in official GitHub release metadata; exact byte count not exposed",
-    "packageMetadataGate": "On the hosted runner only, verify package=aflow, version begins 4.1, architecture=amd64, SHA-256, size<=25,000,000 bytes, and all Depends resolve to already-installed runner packages satisfying any parsed version constraint. Unsupported dependency syntax or any missing dependency stops before extraction/execution; no apt/pip/package resolver is used.",
+    "reportedSize": "21.1 MB in official GitHub release metadata; prior approved hosted run observed 22151102 bytes",
+    "sizeBytesExpected": 22151102,
+    "debianControlFieldsReference": "https://www.debian.org/doc/debian-policy/ch-controlfields.html#binary-package-control-files-debian-control",
+    "packageMetadataGate": "On the hosted runner only, verify package=aflow, version begins 4.1, architecture=amd64, SHA-256, exact sizeBytesExpected, and every present Depends/Pre-Depends field resolves to already-installed runner packages satisfying parsed version constraints. Debian Policy 5.3 makes these fields optional; if both are absent, record declaredDependencyMetadata=none-declared and runtimeDependencyClosure=unverified, then allow the pinned artifact loader to try only inside the already-verified isolated nonroot trial. Missing libraries, nonzero exit, timeout, or malformed output leave pair outcomes unknown. A present empty/unsupported field or missing declared dependency stops before extraction/execution. No dependency is fetched or installed and no runtime closure is claimed.",
     "execution": "Extract with dpkg-deb into TemporaryDirectory; run executable only from that temp tree and remove it when the process ends. Do not install the system package."
   },
   "workflow": {

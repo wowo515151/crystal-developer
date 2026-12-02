@@ -1,6 +1,7 @@
 """First-party invariant checks for the AFLOW synthetic trial controller."""
 
 import importlib.util
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -34,6 +35,42 @@ def json_groups(representatives, duplicates=None):
 
 
 class AflowSyntheticTrialTests(unittest.TestCase):
+    def _check_deb_dependency_metadata(self, fields, expected_failure):
+        package = b"synthetic pinned-test bytes"
+        with tempfile.TemporaryDirectory() as directory:
+            deb = Path(directory) / "synthetic.deb"
+            deb.write_bytes(package)
+            metadata_output = "Package: aflow\nVersion: 4.1.0\nArchitecture: amd64\n" + fields
+            metadata_result = Mock(returncode=0, stdout=metadata_output, stderr="")
+            with patch.object(MODULE, "DEB_BYTES_EXPECTED", len(package)), \
+                    patch.object(MODULE, "DEB_SHA256", hashlib.sha256(package).hexdigest()), \
+                    patch.object(MODULE.subprocess, "run", return_value=metadata_result) as run:
+                result = MODULE._deb_metadata(deb)
+        self.assertEqual(result[2], expected_failure)
+        return run, result
+
+    def test_absent_optional_dependency_fields_allow_loader_trial_without_closure_claim(self):
+        run, (metadata, dependencies, failure) = self._check_deb_dependency_metadata("", None)
+        self.assertNotIn("Depends", metadata)
+        self.assertNotIn("Pre-Depends", metadata)
+        self.assertEqual(dependencies, [])
+        self.assertIsNone(failure)
+        run.assert_called_once()
+        self.assertEqual(run.call_args.args[0][0], "dpkg-deb")
+
+    def test_malformed_present_dependency_is_refused_without_query_or_fetch(self):
+        run, (metadata, dependencies, failure) = self._check_deb_dependency_metadata("Depends: libfoo[]\n", "dependency-syntax-unsupported")
+        self.assertEqual(metadata["Depends"], "libfoo[]")
+        self.assertEqual(dependencies, [])
+        run.assert_called_once()
+        self.assertEqual(run.call_args.args[0][0], "dpkg-deb")
+
+    def test_empty_present_dependency_field_is_not_treated_as_absent(self):
+        _, (metadata, dependencies, failure) = self._check_deb_dependency_metadata("Depends: \n", "dependency-syntax-unsupported")
+        self.assertIn("Depends", metadata)
+        self.assertEqual(dependencies, [])
+        self.assertEqual(failure, "dependency-syntax-unsupported")
+
     def test_fixture_set_is_deterministic_and_bounded(self):
         with tempfile.TemporaryDirectory() as left_temp, tempfile.TemporaryDirectory() as right_temp:
             left = MODULE._fixtures(Path(left_temp))
