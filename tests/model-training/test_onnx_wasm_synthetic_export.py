@@ -1,4 +1,5 @@
 import importlib.util
+import inspect
 import json
 from pathlib import Path
 import tempfile
@@ -19,6 +20,60 @@ acquire_spec.loader.exec_module(acquirer)
 
 
 class SyntheticExportHelpers(unittest.TestCase):
+    def test_process_namespace_metadata_accepts_loopback_only_and_no_routes(self):
+        dev = (
+            "Inter-| Receive | Transmit\n"
+            " face |bytes packets errs drop fifo frame compressed multicast|bytes packets errs drop fifo colls carrier compressed\n"
+            "    lo: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n"
+        )
+        route = "Iface Destination Gateway Flags RefCnt Use Metric Mask MTU Window IRTT\n"
+        requested = []
+        def read_file(name):
+            requested.append(name)
+            return {"dev": dev, "route": route}[name]
+        result = exporter.inspect_process_network_namespace(read_file)
+        self.assertEqual(requested, ["dev", "route"])
+        self.assertEqual(result["networkInterfacesSource"], "/proc/self/net/dev")
+        self.assertEqual(result["ipv4RoutesSource"], "/proc/self/net/route")
+        self.assertEqual(result["interfaceCount"], 1)
+        self.assertEqual(result["nonLoopbackInterfaces"], 0)
+        self.assertEqual(result["ipv4Routes"], 0)
+        self.assertNotIn("/sys/class/net", inspect.getsource(exporter.verify_isolated_hosted_execution))
+
+    def test_process_namespace_metadata_refuses_interfaces_routes_and_malformed_files(self):
+        dev = (
+            "Inter-| Receive | Transmit\n"
+            " face |bytes packets errs drop fifo frame compressed multicast|bytes packets errs drop fifo colls carrier compressed\n"
+            "    lo: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n"
+        )
+        route = "Iface Destination Gateway Flags RefCnt Use Metric Mask MTU Window IRTT\n"
+        nonloopback = dev + "  eth0: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n"
+        route_row = route + "eth0 00000000 0102A8C0 0003 0 0 100 00000000 0 0 0\n"
+        cases = [
+            (nonloopback, route, "network-interfaces-present"),
+            (dev, route_row, "network-routes-present"),
+            ("", route, "network-interface-metadata-invalid"),
+            (dev[:-1], route, "network-interface-metadata-invalid"),
+            (dev.replace("0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0", "0 0", 1), route,
+             "network-interface-metadata-invalid"),
+            (dev, route[:-1], "network-route-metadata-invalid"),
+            (dev, route + "malformed\n", "network-route-metadata-invalid"),
+        ]
+        for observed_dev, observed_route, expected in cases:
+            with self.subTest(expected=expected, dev=observed_dev[-20:], route=observed_route[-20:]):
+                with self.assertRaisesRegex(RuntimeError, expected):
+                    exporter.inspect_process_network_namespace(lambda name: {"dev": observed_dev, "route": observed_route}[name])
+
+    def test_failure_receipt_uses_only_allowlisted_network_failure_code(self):
+        progress = exporter.RunProgress()
+        error = RuntimeError("network-routes-present")
+        record = exporter.build_failure_record(error, progress)
+        self.assertEqual(record["failureCode"], "network-routes-present")
+        self.assertFalse(record["exceptionMessageIncluded"])
+        self.assertNotIn("routes-present", json.dumps({key: value for key, value in record.items() if key != "failureCode"}))
+        arbitrary = exporter.build_failure_record(RuntimeError("private interface enp3s0"), progress)
+        self.assertIsNone(arbitrary["failureCode"])
+
     def test_safe_json_helper_writes_bounded_deterministic_metadata(self):
         with tempfile.TemporaryDirectory() as directory:
             report = Path(directory) / "report.json"

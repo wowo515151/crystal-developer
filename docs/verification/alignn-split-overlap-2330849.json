@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "kind": "hosted-alignn-split-overlap-receipt",
+  "source": {
+    "repository": "wowo515151/crystal-developer",
+    "commit": "23308498937d2102c7a85492e118d32da44b279c",
+    "ref": "refs/heads/main",
+    "workflow": ".github/workflows/alignn-split-overlap.yml",
+    "workflowRunId": "46895662250",
+    "workflowRunAttempt": "1",
+    "event": "workflow_dispatch"
+  },
+  "runConclusion": "success",
+  "auditState": "audited-unqualified",
+  "artifact": {
+    "name": "cd057-alignn-split-overlap",
+    "reportFile": "report.json",
+    "artifactId": 15611827523,
+    "archiveSha256": "b051e823ccebd9eec0643c9d4f13be79e03d63156bf2974e6427eb4502b6df2d",
+    "reportSha256": "159478e3595f580235f53fffc1958861b6e9454abaa632bf43292d69957a6d2a"
+  },
+  "archiveMetadata": {
+    "bytes": 47501164,
+    "sha256": "d80f5e067c0b0b0f569b8158ecfeeeb68472bebe2ceb27ff787dcfcc68948e20",
+    "splitMember": "jv_formation_energy_peratom_alignn/ids_train_val_test.json",
+    "splitMemberBytes": 846534,
+    "splitMemberSha256": "4572a078db04801698c3d1f432a95a2f5e02270bffda6ffca3f5a3b40a5584ae",
+    "archiveMembersExtracted": false,
+    "checkpointTensorsRead": false
+  },
+  "splitAudit": {
+    "trainEntries": 44578,
+    "trainUniqueIds": 44569,
+    "trainDuplicateIds": 9,
+    "validationIds": 5572,
+    "testIds": 5572,
+    "trainTestIntersectionCount": 2,
+    "trainValidationIntersectionCount": 0,
+    "validationTestIntersectionCount": 0,
+    "rawIdsRetained": false
+  },
+  "declaredHashVerification": {
+    "sourceHashes": "verified-declared-hashes",
+    "declaredEntries": 9,
+    "trackedPaths": 9,
+    "dependencyHashes": "unverified-absent",
+    "scope": "Declared pins only; dependency closure is not established."
+  },
+  "limitations": [
+    "A train/test overlap of two IDs and nine duplicate train entries disqualifies this split metadata for independence claims.",
+    "The audit retained no raw IDs and extracted no archive members beyond reading the split-ID JSON member.",
+    "ID disjointness does not establish structure, composition, or scientific independence; no cohort qualification, model performance, or scientific admission is claimed."
+  ]
+}

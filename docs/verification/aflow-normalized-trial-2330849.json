@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "kind": "hosted-aflow-normalized-synthetic-trial-receipt",
+  "source": {
+    "repository": "wowo515151/crystal-developer",
+    "commit": "23308498937d2102c7a85492e118d32da44b279c",
+    "ref": "refs/heads/main",
+    "workflow": ".github/workflows/aflow-xtalfinder-v4.1-synthetic-pair-trial.yml",
+    "workflowRunId": "46895704266",
+    "workflowRunAttempt": "1",
+    "event": "workflow_dispatch"
+  },
+  "runConclusion": "failure",
+  "trialState": "complete-synthetic-observation",
+  "artifact": {
+    "name": "aflow-xtalfinder-normalized-synthetic-pair-evidence-v2",
+    "reportFile": "report.json",
+    "artifactId": 15611662918,
+    "archiveSha256": "3886188abe541a9c7226260857146b26aafe24f913c04b57fe318c9b2ca4ab7b",
+    "reportSha256": "ebd1baf4a9239cb3651298a3c31d00527b7c204a2d86e50f46574122ed1e8f0c"
+  },
+  "execution": {
+    "aflowSha256": "fdfb87dffbc46aa49eccf81b700acf0ee1266fe7236cdf5f4c3ec94512aca04e",
+    "aflowBytes": 22151102,
+    "packageVersion": "4.1.0",
+    "networkIsolation": "netns",
+    "fixtureCount": 12,
+    "caseRelationRows": 20,
+    "cliCallsAttempted": 40,
+    "unknowns": 0
+  },
+  "expectationSummary": {
+    "rowsPassing": 19,
+    "rowsFailing": 1,
+    "expectationsAllObserved": false,
+    "mismatch": {
+      "case": "same-formula-lattice-mismatch",
+      "relation": "anonymous-structure",
+      "expectedForwardAndReverse": false,
+      "observedForwardAndReverse": true
+    }
+  },
+  "declaredHashVerification": {
+    "sourceHashes": "verified-declared-hashes",
+    "declaredEntries": 5,
+    "trackedPaths": 5,
+    "dependencyHashes": "unverified-absent",
+    "scope": "Declared pins only; dependency closure is not established."
+  },
+  "limitations": [
+    "This was a synthetic-only CLI sensitivity trial; it read no cohort structures and made no model or partition changes.",
+    "AFLOW matched the strongly stretched lattice negative in both argument orders for anonymous-structure comparison under the frozen settings; this is a method-specific observed false positive for this fixture.",
+    "The observation does not establish universal AFLOW sensitivity, scientific equivalence, or model eligibility. The failed expectation is preserved without changing the fixture or thresholds."
+  ]
+}

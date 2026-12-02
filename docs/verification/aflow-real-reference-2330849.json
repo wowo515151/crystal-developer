@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "kind": "hosted-aflow-real-reference-trial-receipt",
+  "source": {
+    "repository": "wowo515151/crystal-developer",
+    "commit": "23308498937d2102c7a85492e118d32da44b279c",
+    "ref": "refs/heads/main",
+    "workflow": ".github/workflows/aflow-real-reference.yml",
+    "workflowRunId": "46895732233",
+    "workflowRunAttempt": "1",
+    "event": "workflow_dispatch"
+  },
+  "runConclusion": "success",
+  "trialState": "prototype-comparison-observed",
+  "expectationsAllObserved": true,
+  "artifact": {
+    "name": "aflow-real-reference-evidence-v1",
+    "reportFile": "report.json",
+    "artifactId": 15611403229,
+    "archiveSha256": "f0e414455e76c6e44752c7d8841486467c1ed0964ca8795ca18a9c7ee373def2",
+    "reportSha256": "5574933407effcb59a313f83f80f192471aa45ea493ab3e857e0dbfc9853c7f2"
+  },
+  "execution": {
+    "aflowSha256ExpectedAndObserved": "fdfb87dffbc46aa49eccf81b700acf0ee1266fe7236cdf5f4c3ec94512aca04e",
+    "aflowBytes": 22151102,
+    "packageVersion": "4.1.0",
+    "catalogSelection": "aflow",
+    "catalogDataRevisionSeparatelyPinned": false,
+    "networkIsolation": "netns",
+    "runtimeGuard": "passed",
+    "cliCallsAttempted": 6,
+    "candidateLabelHits": 6,
+    "candidateLabelMismatches": 0,
+    "unknownRecords": 0,
+    "contrastChecks": 3,
+    "contrastPassed": 3
+  },
+  "sourceDataset": {
+    "packId": "crystal:real:curated-v1",
+    "snapshotSha256": "f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5",
+    "shardSha256": "bb9b5e88b383c3fc3dbf77713ec12a29ada764d2484dc906c855097cb81c1dd1",
+    "recordsBoundByCanonicalHash": 6,
+    "normalizationProtocol": "species-site-block-sort-v1"
+  },
+  "recordOutcomes": [
+    {"recordId":"JVASP-23862","formula":"NaCl","candidateLabel":"AB_cF8_225_a_b-001","candidateHit":true,"contrastLabelHit":false},
+    {"recordId":"JVASP-8555","formula":"NaCl","candidateLabel":"AB_cP2_221_a_b-002","candidateHit":true,"contrastLabelHit":false},
+    {"recordId":"JVASP-7923","formula":"ZnO","candidateLabel":"AB_cF8_216_a_c-001","candidateHit":true,"contrastLabelHit":false},
+    {"recordId":"JVASP-1195","formula":"ZnO","candidateLabel":"AB_hP4_186_b_b-001","candidateHit":true,"contrastLabelHit":false},
+    {"recordId":"JVASP-5","formula":"TiO2","candidateLabel":"A2B_tP6_136_f_a-001","candidateHit":true,"contrastLabelHit":false},
+    {"recordId":"JVASP-104","formula":"TiO2","candidateLabel":"A2B_tI12_141_e_a-001","candidateHit":true,"contrastLabelHit":false}
+  ],
+  "declaredHashVerification": {
+    "sourceHashes": "verified-declared-hashes",
+    "declaredEntries": 8,
+    "trackedPaths": 8,
+    "dependencyHashes": "unverified-absent",
+    "scope": "Declared pins only; dependency closure is not established."
+  },
+  "limitations": [
+    "The six prototype labels were observed for the exact predeclared records under AFLOW 4.1.0 compare2prototypes with catalog=aflow, misfit_match=0.1, misfit_family=0.2, and optimize_match.",
+    "JARVIS source-computed structures and space-group metadata do not establish experimental phase truth; no experimental match is claimed.",
+    "The result is limited to six reference comparisons and three same-formula contrasts; it does not qualify a cohort or admit a model."
+  ]
+}

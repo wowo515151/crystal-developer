@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "state": "review-ready-not-dispatched",
+  "source": {
+    "id": "jarvis-dft-6815699-v11",
+    "doi": "10.6084/m9.figshare.6815699.v11",
+    "fileId": 64391379,
+    "filename": "jdft_3d-9-24-2025.json.zip",
+    "archiveSHA256": "f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5",
+    "records": 93902,
+    "functional": "OptB88vdW",
+    "license": "CC BY 4.0"
+  },
+  "domain": {
+    "elements": ["Al", "Si", "Mg", "Ca", "Zn", "Ga", "In", "Sn"],
+    "minimumDistinctElements": 2,
+    "maximumDistinctElements": 3,
+    "allElementsMustBeAllowed": true,
+    "population": "All structurally supported source records for this functional with two or three distinct allowed elements; all retained reduced-composition variants stay together by chemistry role."
+  },
+  "targetAvailability": {
+    "field": "formation_energy_peratom",
+    "semantics": "Survey logic checks field-key presence only and does not access, compare, classify, serialize or hash target values. The existing bounded JSON parser decodes complete source records as parser input; no target-specific value analysis occurs. Key presence is not finite-label availability or scientific usability.",
+    "diagnosticPresenceFloor": {"numerator": 4, "denominator": 5},
+    "floorBasis": "Unchanged 0.8 minimumAvailability diagnostic in existing formation-training-policy.json; applied only to key-presence counts as a weak feasibility diagnostic, not as model availability or admission."
+  },
+  "referenceExclusion": {
+    "count": 28,
+    "ids": [
+      "JVASP-1002", "JVASP-10076", "JVASP-101", "JVASP-104", "JVASP-110", "JVASP-116",
+      "JVASP-1195", "JVASP-1219", "JVASP-1231", "JVASP-17291", "JVASP-23862", "JVASP-284",
+      "JVASP-287", "JVASP-32", "JVASP-34228", "JVASP-41", "JVASP-42723", "JVASP-43052",
+      "JVASP-4516", "JVASP-48", "JVASP-5", "JVASP-7577", "JVASP-7923", "JVASP-8101",
+      "JVASP-8555", "JVASP-87336", "JVASP-91", "JVASP-9409"
+    ],
+    "sha256": "c35c89b5f789dc66e089cb2d60e40fa411102840a5044f31fa4ad3e243b7f497",
+    "meaning": "Exclude these exact public reference record IDs from candidate model membership. Their overlap with prior fitted role memberships is unknown; exclusion does not assert prior formation-label exposure."
+  },
+  "assignment": {
+    "axis": "whole chemistry using existing survey-formation-panels Pchem assignment helper",
+    "algorithm": "SHA256 canonical seed-axis-key modulo 10000",
+    "seed": "jarvis-v11-nonchalcogen-feasibility-20261202-1",
+    "axisWidths": {"training": 5000, "selection": 2000, "calibration": 1500, "evaluation": 1500},
+    "selection": "Freeze this single seed and width scheme before observing new-domain counts. No seed search, repartition, label-based filter, or retuning."
+  },
+  "minimumCompositions": {
+    "training": 200,
+    "selection": 50,
+    "calibration": 50,
+    "evaluation": 50,
+    "basis": "Exact unchanged counts from the already disclosed formation-training-policy.json; pre-fit feasibility diagnostics only."
+  },
+  "priorExposureDisclosure": {
+    "wholeSourceTargetAggregates": "Prior hosted inspection exposed source-wide marginal field summaries including target finite/sign/minimum/maximum and joint-field counts. This does not show every row was used for model fitting, selection, calibration or evaluation.",
+    "frozenFailures": "Keep the prior 1006 O-required cohort and 925 N/S/Se/Te-required cohort and their failed outcomes unchanged; do not repartition, relabel, retry or include their rows.",
+    "domainDisjointness": "This domain requires all elements to come from the eight-element list, so it contains no O, N, S, Se or Te and is disjoint from both prior cohort predicates by chemistry."
+  },
+  "bounds": {
+    "sourceRecords": 93902,
+    "maximumRecords": 100000,
+    "maximumCompositions": 100000,
+    "reportBytes": 65536,
+    "temporarySourceOnly": true
+  },
+  "reportPolicy": {
+    "include": ["source identity and exact archive SHA256", "domain record/composition/chemistry counts", "chemistry role counts and deterministic membership SHA256", "target key-presence counts only", "excluded public-reference counts", "unsupported/minimum-count diagnostics", "fixed source/helper hashes and cleanup status"],
+    "exclude": ["raw JARVIS IDs", "source rows or structures", "target values or value-derived summaries", "training, model metrics or admission claims"]
+  },
+  "scienceLimits": {
+    "actualPrototypeAudit": "unresolved-not-run",
+    "arbitraryStructuralEquivalence": "unresolved-not-run",
+    "freshUnseenPopulationClaim": false,
+    "trainingPerformed": false,
+    "scientificAdmission": false
+  }
+}

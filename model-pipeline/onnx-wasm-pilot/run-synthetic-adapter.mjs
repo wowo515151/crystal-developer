@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, lstatSync, mkdirSync, openSync, readFileSync, readlinkSync, readSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -10,6 +10,9 @@ const evidenceDir = path.join(repoRoot, 'model-pipeline/onnx-wasm-pilot-evidence
 const reportPath = path.join(evidenceDir, 'report.json');
 const reportLimit = policy.bounds.reportBytes;
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+const maxProcNetBytes = 32 * 1024;
+const networkGuardFailureCodes = ['network-interface-metadata-invalid', 'network-interfaces-present',
+  'network-route-metadata-invalid', 'network-routes-present'];
 const report = { schema: 1, task: 'onnx-wasm-synthetic-export-runtime-pilot', state: 'running', sourceRepository: process.env.GITHUB_REPOSITORY ?? null,
   sourceCommit: process.env.GITHUB_SHA ?? null, sourceRef: process.env.GITHUB_REF ?? null, workflowRunId: process.env.GITHUB_RUN_ID ?? null,
   workflowRunAttempt: process.env.GITHUB_RUN_ATTEMPT ?? null, sourceHashes: sourceHashes(), scope: 'synthetic-software-fixture-only', checks: [], limitations: [
@@ -32,6 +35,91 @@ function save() {
   assert.ok(bytes.length <= reportLimit, 'report bound');
   writeFileSync(reportPath, bytes);
 }
+
+function invalidNetworkMetadata(code) { throw new Error(code); }
+
+export function safePilotFailureCode(message) {
+  return /^[A-Z0-9_:-]{1,64}$/.test(message) || networkGuardFailureCodes.includes(message) ? message : 'PILOT_CHECK_FAILED';
+}
+
+function boundedNetworkText(text, code) {
+  if (typeof text !== 'string' || !text.endsWith('\n') || Buffer.byteLength(text, 'utf8') > maxProcNetBytes
+    || /[^\x00-\x7f]/.test(text) || text.includes('\0') || text.includes('\r')) invalidNetworkMetadata(code);
+  return text.split('\n').slice(0, -1);
+}
+
+export function parseProcessNetDev(text) {
+  const lines = boundedNetworkText(text, 'network-interface-metadata-invalid');
+  const interfaceHeader = 'face bytes packets errs drop fifo frame compressed multicast bytes packets errs drop fifo colls carrier compressed';
+  if (lines.length < 3 || lines[0].replaceAll('|', ' ').trim().split(/\s+/).join(' ') !== 'Inter- Receive Transmit'
+    || lines[1].replaceAll('|', ' ').trim().split(/\s+/).join(' ') !== interfaceHeader) {
+    invalidNetworkMetadata('network-interface-metadata-invalid');
+  }
+  const names = new Set();
+  for (const line of lines.slice(2)) {
+    const colon = line.indexOf(':');
+    if (colon < 0 || colon !== line.lastIndexOf(':')) invalidNetworkMetadata('network-interface-metadata-invalid');
+    const name = line.slice(0, colon).trim();
+    const values = line.slice(colon + 1).trim().split(/\s+/);
+    if (!/^[A-Za-z0-9_.-]{1,15}$/.test(name) || names.has(name) || values.length !== 16
+      || values.some(value => !/^\d+$/.test(value))) invalidNetworkMetadata('network-interface-metadata-invalid');
+    names.add(name);
+  }
+  if (!names.has('lo')) invalidNetworkMetadata('network-interface-metadata-invalid');
+  return { interfaceCount: names.size, nonLoopbackInterfaces: names.size - 1 };
+}
+
+export function parseProcessNetRoute(text) {
+  const header = 'Iface Destination Gateway Flags RefCnt Use Metric Mask MTU Window IRTT';
+  const lines = boundedNetworkText(text, 'network-route-metadata-invalid');
+  if (!lines.length || lines[0].trim().split(/\s+/).join(' ') !== header) invalidNetworkMetadata('network-route-metadata-invalid');
+  let count = 0;
+  for (const line of lines.slice(1)) {
+    const fields = line.trim().split(/\s+/);
+    if (fields.length !== 11 || !/^[A-Za-z0-9_.-]{1,15}$/.test(fields[0])
+      || fields.slice(1).some(value => !/^[0-9a-fA-F]{1,16}$/.test(value))) {
+      invalidNetworkMetadata('network-route-metadata-invalid');
+    }
+    count += 1;
+  }
+  return { ipv4Routes: count };
+}
+
+function readProcessNetFile(file) {
+  const code = file === '/proc/self/net/dev' ? 'network-interface-metadata-invalid' : 'network-route-metadata-invalid';
+  if (!['/proc/self/net/dev', '/proc/self/net/route'].includes(file)) invalidNetworkMetadata('network-route-metadata-invalid');
+  let descriptor;
+  try {
+    descriptor = openSync(file, 'r');
+    const bytes = Buffer.alloc(maxProcNetBytes + 1);
+    let length = 0;
+    while (length < bytes.length) {
+      const read = readSync(descriptor, bytes, length, bytes.length - length, null);
+      if (read === 0) break;
+      length += read;
+    }
+    if (length > maxProcNetBytes) invalidNetworkMetadata(code);
+    return bytes.subarray(0, length).toString('utf8');
+  } catch {
+    invalidNetworkMetadata(code);
+  } finally {
+    if (descriptor !== undefined) closeSync(descriptor);
+  }
+}
+
+// A sysfs mount can expose a different network namespace; use this process's procfs view.
+// https://docs.kernel.org/5.19/networking/sysfs-tagging.html
+// https://man7.org/linux/man-pages/man5/proc_pid_net.5.html
+export function inspectProcessNetworkNamespace(readFile = readProcessNetFile) {
+  const interfaces = parseProcessNetDev(readFile('/proc/self/net/dev'));
+  if (interfaces.nonLoopbackInterfaces !== 0) invalidNetworkMetadata('network-interfaces-present');
+  const routes = parseProcessNetRoute(readFile('/proc/self/net/route'));
+  if (routes.ipv4Routes !== 0) invalidNetworkMetadata('network-routes-present');
+  return { networkNamespaceChanged: true, networkInterfacesSource: '/proc/self/net/dev',
+    interfaceCount: interfaces.interfaceCount, nonLoopbackInterfaces: interfaces.nonLoopbackInterfaces,
+    ipv4RoutesSource: '/proc/self/net/route', ipv4Routes: routes.ipv4Routes };
+}
+
 function identity() {
   assert.equal(process.env.GITHUB_ACTIONS, 'true');
   assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted');
@@ -53,13 +141,10 @@ function identity() {
   assert.match(status, /^NoNewPrivs:\s+1$/m);
   const netns = readlinkSync('/proc/self/ns/net');
   assert.notEqual(netns, process.env.ONNX_PILOT_HOST_NETNS);
-  const nonLoopback = readdirSync('/sys/class/net').filter(name => name !== 'lo');
-  assert.deepEqual(nonLoopback, []);
-  const routes = readFileSync('/proc/net/route', 'utf8').trim().split(/\r?\n/).slice(1).filter(Boolean);
-  assert.deepEqual(routes, []);
+  const network = inspectProcessNetworkNamespace();
   report.runner = { environment: process.env.RUNNER_ENVIRONMENT, os: process.env.RUNNER_OS, arch: process.env.RUNNER_ARCH,
     imageOS: process.env.ImageOS ?? null, imageVersion: process.env.ImageVersion ?? null,
-    node: process.version, networkNamespaceChanged: true, nonLoopbackInterfaces: 0, ipv4Routes: 0, effectiveCapabilities: '0',
+    node: process.version, ...network, effectiveCapabilities: '0',
     boundingCapabilities: '0', ambientCapabilities: '0', noNewPrivileges: true };
 }
 
@@ -109,7 +194,7 @@ function sourceHashes() {
 
 export function validatePythonExportFailure(value) {
   const keys = ['schema', 'state', 'phase', 'exceptionType', 'ownTraceback', 'milestones', 'scope',
-    'exceptionMessageIncluded', 'sourceTextIncluded'];
+    'failureCode', 'exceptionMessageIncluded', 'sourceTextIncluded'];
   assert.ok(value && typeof value === 'object' && !Array.isArray(value));
   assert.deepEqual(Object.keys(value).sort(), [...keys].sort());
   assert.equal(value.schema, 1);
@@ -117,6 +202,7 @@ export function validatePythonExportFailure(value) {
   assert.ok(pythonFailurePhases.has(value.phase));
   assert.match(value.exceptionType, /^[A-Za-z][A-Za-z0-9_]{0,63}$/);
   assert.equal(value.scope, 'synthetic-software-fixture-only');
+  assert.ok(value.failureCode === null || networkGuardFailureCodes.includes(value.failureCode));
   assert.equal(value.exceptionMessageIncluded, false);
   assert.equal(value.sourceTextIncluded, false);
   assert.ok(Array.isArray(value.ownTraceback) && value.ownTraceback.length > 0 && value.ownTraceback.length <= 8);
@@ -211,6 +297,7 @@ async function main() {
       report.exporterFailure = exporterFailure;
       report.failure = { code, thirdPartyExecutionStatus: 'unknown', pythonExporterEntered: true,
         phase: exporterFailure.phase, exceptionType: exporterFailure.exceptionType,
+        networkGuardFailureCode: exporterFailure.failureCode,
         candidateImportsAttempted: exporterFailure.milestones.candidateImportsAttempted,
         fitCompleted: exporterFailure.milestones.fitCompleted,
         converterReturned: exporterFailure.milestones.converterReturned,
@@ -353,7 +440,7 @@ async function main() {
   } catch (error) {
     report.state = 'failed';
     const message = error && typeof error === 'object' && 'message' in error ? String(error.message) : '';
-    report.failure = { code: /^[A-Z0-9_:-]{1,64}$/.test(message) ? message : 'PILOT_CHECK_FAILED' };
+    report.failure = { code: safePilotFailureCode(message) };
     process.exitCode = 1;
   } finally {
     if (input?.directory) {

@@ -39,8 +39,14 @@ function validFailure(overrides = {}) {
   return { schema: 1, state: 'synthetic-export-failed', phase: 'dependency-metadata-audit', exceptionType: 'RuntimeError',
     ownTraceback: [{ file: 'onnx_wasm_synthetic_export.py', line: 154, function: 'installed_dependency_audit' }],
     milestones: Object.fromEntries(milestoneNames.map(name => [name, false])),
-    scope: 'synthetic-software-fixture-only', exceptionMessageIncluded: false, sourceTextIncluded: false, ...overrides };
+    scope: 'synthetic-software-fixture-only', failureCode: null, exceptionMessageIncluded: false, sourceTextIncluded: false, ...overrides };
 }
+
+const loopbackOnlyDev = 'Inter-| Receive | Transmit\n'
+  + ' face |bytes packets errs drop fifo frame compressed multicast|bytes packets errs drop fifo colls carrier compressed\n'
+  + '    lo: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n';
+const noRoutes = 'Iface Destination Gateway Flags RefCnt Use Metric Mask MTU Window IRTT\n';
+const defaultRoute = noRoutes + 'eth0 00000000 0102A8C0 0003 0 0 100 00000000 0 0 0\n';
 
 test('valid failure record retains phase, safe exception type and own frame only', () => {
   const record = validFailure();
@@ -61,6 +67,45 @@ test('failure record rejects messages, non-first-party frames and impossible sta
   const impossible = validFailure();
   impossible.milestones.converterReturned = true;
   assert.throws(() => adapter.validatePythonExportFailure(impossible));
+  assert.throws(() => adapter.validatePythonExportFailure(validFailure({ failureCode: 'private-interface-name' })));
+  for (const failureCode of ['network-interface-metadata-invalid', 'network-interfaces-present',
+    'network-route-metadata-invalid', 'network-routes-present']) {
+    assert.equal(adapter.validatePythonExportFailure(validFailure({ failureCode })).failureCode, failureCode);
+    assert.equal(adapter.safePilotFailureCode(failureCode), failureCode);
+  }
+  assert.equal(adapter.safePilotFailureCode('private interface enp3s0'), 'PILOT_CHECK_FAILED');
+});
+
+test('process namespace parsers accept loopback-only and no-route metadata', () => {
+  assert.deepEqual(adapter.parseProcessNetDev(loopbackOnlyDev), { interfaceCount: 1, nonLoopbackInterfaces: 0 });
+  assert.deepEqual(adapter.parseProcessNetRoute(noRoutes), { ipv4Routes: 0 });
+  const requested = [];
+  const sources = adapter.inspectProcessNetworkNamespace(file => {
+    requested.push(file);
+    return file === '/proc/self/net/dev' ? loopbackOnlyDev : noRoutes;
+  });
+  assert.deepEqual(requested, ['/proc/self/net/dev', '/proc/self/net/route']);
+  assert.equal(sources.networkInterfacesSource, '/proc/self/net/dev');
+  assert.equal(sources.ipv4RoutesSource, '/proc/self/net/route');
+  assert.equal(sources.interfaceCount, 1);
+  assert.equal(sources.nonLoopbackInterfaces, 0);
+  assert.equal(sources.ipv4Routes, 0);
+  const source = readFileSync(adapterUrl, 'utf8');
+  assert.equal(source.includes('/sys/class/net'), false, 'the current network namespace must be measured through procfs');
+});
+
+test('process namespace parsers fail closed for interfaces, routes and malformed metadata', () => {
+  const nonLoopback = loopbackOnlyDev + '  eth0: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n';
+  assert.throws(() => adapter.inspectProcessNetworkNamespace(file => file.endsWith('/dev') ? nonLoopback : noRoutes),
+    { message: 'network-interfaces-present' });
+  assert.throws(() => adapter.inspectProcessNetworkNamespace(file => file.endsWith('/dev') ? loopbackOnlyDev : defaultRoute),
+    { message: 'network-routes-present' });
+  for (const malformed of ['', loopbackOnlyDev.slice(0, -1), loopbackOnlyDev.replace('Inter-', 'Inter-\u00a0'), loopbackOnlyDev.replace('0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0', '0 0')]) {
+    assert.throws(() => adapter.parseProcessNetDev(malformed), { message: 'network-interface-metadata-invalid' });
+  }
+  for (const malformed of ['', noRoutes.slice(0, -1), noRoutes.replace('Iface', 'Iface\u00a0'), noRoutes + 'malformed\n']) {
+    assert.throws(() => adapter.parseProcessNetRoute(malformed), { message: 'network-route-metadata-invalid' });
+  }
 });
 
 test('fallback reads and retains only a bounded receipt under the exact private path', () => {

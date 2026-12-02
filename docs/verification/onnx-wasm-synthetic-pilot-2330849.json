@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "task": "onnx-wasm-synthetic-export-runtime-pilot",
+  "state": "failed-python-export-in-isolated-step",
+  "sourceRepository": "wowo515151/crystal-developer",
+  "sourceCommit": "23308498937d2102c7a85492e118d32da44b279c",
+  "sourceRef": "refs/heads/main",
+  "workflow": ".github/workflows/onnx-wasm-synthetic-pilot.yml",
+  "workflowRunId": "46895767841",
+  "workflowRunAttempt": "1",
+  "workflowRunUrl": "https://github.com/wowo515151/crystal-developer/actions/runs/46895767841",
+  "artifact": "onnx-wasm-synthetic-pilot-evidence",
+  "artifactId": 15611293574,
+  "artifactSHA256": "966bf9e75bfca9c7e89da6729c549a024b7fac8430974ed8e08debc42e566880",
+  "report": "report.json",
+  "failureCode": "ISOLATED_EXECUTION_REPORT_MISSING",
+  "phase": "hosted-and-isolation-guard",
+  "exceptionType": "RuntimeError",
+  "tracebackLocation": {"file": "onnx_wasm_synthetic_export.py", "function": "verify_isolated_hosted_execution", "line": 150},
+  "diagnosis": "The isolation guard rejected the private network namespace because it observed at least one non-loopback interface or IPv4 route. The bounded report does not identify which condition was present.",
+  "milestones": {
+    "isolationVerified": false,
+    "candidateImportsAttempted": false,
+    "fitCompleted": false,
+    "converterReturned": false,
+    "exportCompleted": false,
+    "graphChecksStarted": false,
+    "predictionAttempted": false
+  },
+  "checks": [{"name": "python-candidate-library-imports", "state": "not-attempted"}],
+  "verification": "Exact authorized workflow run, branch, commit, attempt, artifact digest, bounded JSON member, report identity and declared source hashes verified by the existing collector; dependencyHashes were absent from this failure report.",
+  "limitations": [
+    "No candidate model-library import, fit, conversion, graph check or ONNX execution was reached.",
+    "The synthetic export/runtime compatibility pilot failed and provides no qualification, scientific validation or deployment evidence.",
+    "The report intentionally omits exception message and values identifying the visible interface/route; this evidence cannot narrow the guard condition further."
+  ]
+}

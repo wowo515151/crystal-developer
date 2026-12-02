@@ -18,6 +18,7 @@ MAX_REPORT_BYTES = 32768
 MAX_MODEL_BYTES = 2 * 1024 * 1024
 MAX_LICENSE_FILES = 256
 MAX_LICENSE_TOTAL_BYTES = 8 * 1024 * 1024
+MAX_PROC_NET_BYTES = 32 * 1024
 PRIVATE_RELATIVE_PATH = Path("crystal-onnx-wasm-run") / "private"
 PHASES = (
     "startup", "hosted-and-isolation-guard", "private-path-validation", "dependency-metadata-audit",
@@ -67,9 +68,14 @@ def build_failure_record(error: Exception, progress: RunProgress) -> dict:
     exception_type = type(error).__name__
     if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,63}", exception_type):
         exception_type = "OtherException"
+    failure_code = str(error) if str(error) in {
+        "network-interface-metadata-invalid", "network-interfaces-present",
+        "network-route-metadata-invalid", "network-routes-present",
+    } else None
     return {"schema": 1, "state": "synthetic-export-failed", "phase": progress.phase,
             "exceptionType": exception_type, "ownTraceback": frames[-8:], "milestones": dict(progress.milestones),
-            "scope": "synthetic-software-fixture-only", "exceptionMessageIncluded": False, "sourceTextIncluded": False}
+            "scope": "synthetic-software-fixture-only", "failureCode": failure_code,
+            "exceptionMessageIncluded": False, "sourceTextIncluded": False}
 
 
 def failure_receipt_allowed(out_dir: Path, runner_temp: Path) -> bool:
@@ -118,6 +124,84 @@ def write_json(path: Path, value: object, limit: int = MAX_REPORT_BYTES) -> None
     path.write_bytes(raw)
 
 
+def _parse_process_net_dev(text: str) -> dict:
+    if not isinstance(text, str) or not text.endswith("\n") or "\r" in text:
+        raise RuntimeError("network-interface-metadata-invalid")
+    try:
+        if len(text.encode("ascii", errors="strict")) > MAX_PROC_NET_BYTES:
+            raise RuntimeError("network-interface-metadata-invalid")
+    except UnicodeError:
+        raise RuntimeError("network-interface-metadata-invalid") from None
+    lines = text.splitlines()
+    expected_interface_header = "face bytes packets errs drop fifo frame compressed multicast bytes packets errs drop fifo colls carrier compressed".split()
+    if (len(lines) < 3 or lines[0].replace("|", " ").split() != ["Inter-", "Receive", "Transmit"]
+            or lines[1].replace("|", " ").split() != expected_interface_header):
+        raise RuntimeError("network-interface-metadata-invalid")
+    names = set()
+    for line in lines[2:]:
+        if not line or line.count(":") != 1:
+            raise RuntimeError("network-interface-metadata-invalid")
+        name, stats = line.split(":", 1)
+        name = name.strip()
+        values = stats.split()
+        if (not re.fullmatch(r"[A-Za-z0-9_.-]{1,15}", name) or name in names or len(values) != 16
+                or any(not value.isdecimal() for value in values)):
+            raise RuntimeError("network-interface-metadata-invalid")
+        names.add(name)
+    if "lo" not in names:
+        raise RuntimeError("network-interface-metadata-invalid")
+    return {"interfaceCount": len(names), "nonLoopbackInterfaces": len(names - {"lo"})}
+
+
+def _parse_process_net_route(text: str) -> dict:
+    header = "Iface Destination Gateway Flags RefCnt Use Metric Mask MTU Window IRTT"
+    if not isinstance(text, str) or not text.endswith("\n") or "\r" in text:
+        raise RuntimeError("network-route-metadata-invalid")
+    try:
+        if len(text.encode("ascii", errors="strict")) > MAX_PROC_NET_BYTES:
+            raise RuntimeError("network-route-metadata-invalid")
+    except UnicodeError:
+        raise RuntimeError("network-route-metadata-invalid") from None
+    lines = text.splitlines()
+    if not lines or " ".join(lines[0].split()) != header:
+        raise RuntimeError("network-route-metadata-invalid")
+    count = 0
+    for line in lines[1:]:
+        fields = line.split()
+        if (len(fields) != 11 or not re.fullmatch(r"[A-Za-z0-9_.-]{1,15}", fields[0])
+                or any(not re.fullmatch(r"[0-9A-Fa-f]{1,16}", value) for value in fields[1:])):
+            raise RuntimeError("network-route-metadata-invalid")
+        count += 1
+    return {"ipv4Routes": count}
+
+
+def _read_process_net_file(name: str) -> str:
+    try:
+        with (Path("/proc/self/net") / name).open("rb") as stream:
+            raw = stream.read(MAX_PROC_NET_BYTES + 1)
+        if len(raw) > MAX_PROC_NET_BYTES:
+            raise ValueError
+        return raw.decode("ascii", errors="strict")
+    except (OSError, UnicodeError, ValueError):
+        raise RuntimeError("network-interface-metadata-invalid" if name == "dev" else "network-route-metadata-invalid") from None
+
+
+# A sysfs mount can expose a different network namespace; use this process's procfs view.
+# https://docs.kernel.org/5.19/networking/sysfs-tagging.html
+# https://man7.org/linux/man-pages/man5/proc_pid_net.5.html
+def inspect_process_network_namespace(read_file=_read_process_net_file) -> dict:
+    interfaces = _parse_process_net_dev(read_file("dev"))
+    if interfaces["nonLoopbackInterfaces"]:
+        raise RuntimeError("network-interfaces-present")
+    routes = _parse_process_net_route(read_file("route"))
+    if routes["ipv4Routes"]:
+        raise RuntimeError("network-routes-present")
+    return {"networkNamespaceChanged": True,
+            "networkInterfacesSource": "/proc/self/net/dev", "interfaceCount": interfaces["interfaceCount"],
+            "nonLoopbackInterfaces": interfaces["nonLoopbackInterfaces"],
+            "ipv4RoutesSource": "/proc/self/net/route", "ipv4Routes": routes["ipv4Routes"]}
+
+
 def verify_isolated_hosted_execution() -> dict:
     expected = {
         "GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted", "RUNNER_OS": "Linux",
@@ -144,12 +228,9 @@ def verify_isolated_hosted_execution() -> dict:
     namespace = os.readlink("/proc/self/ns/net")
     if namespace == os.environ.get("ONNX_PILOT_HOST_NETNS"):
         raise RuntimeError("network-namespace-refused")
-    interfaces = sorted(name for name in os.listdir("/sys/class/net") if name != "lo")
-    routes = [line for line in Path("/proc/net/route").read_text(encoding="ascii").splitlines()[1:] if line.strip()]
-    if interfaces or routes:
-        raise RuntimeError("network-routes-refused")
-    return {"networkNamespaceChanged": True, "nonLoopbackInterfaces": len(interfaces), "ipv4Routes": len(routes),
-            "effectiveCapabilities": "0", "boundingCapabilities": "0", "ambientCapabilities": "0", "noNewPrivileges": True}
+    network = inspect_process_network_namespace()
+    return {**network, "effectiveCapabilities": "0", "boundingCapabilities": "0", "ambientCapabilities": "0",
+            "noNewPrivileges": True}
 
 
 def installed_dependency_audit() -> dict:
@@ -358,7 +439,8 @@ if __name__ == "__main__":
             "temporary-path-out-of-scope", "root-execution-refused", "synthetic-fit-invariant",
             "unexpected-onnx-model-form", "external-onnx-data-refused", "custom-onnx-domain-refused",
             "onnx-io-count", "onnx-input-contract", "onnx-output-contract", "onnx-size-bound", "report-limit",
-            "python-wall-limit",
+            "python-wall-limit", "network-interface-metadata-invalid", "network-interfaces-present",
+            "network-route-metadata-invalid", "network-routes-present",
         }
         code = str(exc) if str(exc) in permitted else "export-failed"
         print(code, file=sys.stderr)

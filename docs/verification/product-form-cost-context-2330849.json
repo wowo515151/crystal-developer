@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "task": "cd066-product-form-and-accepted-cost-context",
+  "state": "succeeded",
+  "sourceRepository": "wowo515151/crystal-developer",
+  "sourceCommit": "23308498937d2102c7a85492e118d32da44b279c",
+  "sourceRef": "refs/heads/main",
+  "workflow": ".github/workflows/product-form-cost-context.yml",
+  "workflowRunId": "46895742873",
+  "workflowRunAttempt": "1",
+  "workflowRunUrl": "https://github.com/wowo515151/crystal-developer/actions/runs/46895742873",
+  "artifact": "product-form-cost-context-evidence",
+  "artifactId": 15610653715,
+  "artifactSHA256": "b199ba2465bee7a20c501379a82f0e9fb614822a26a69bb53f23bd12f8b73277",
+  "report": "report.json",
+  "verification": "Exact authorized workflow run, branch, commit, attempt, artifact digest, bounded JSON member, report identity and declared source/dependency hashes verified by the existing collector.",
+  "checksPassed": [
+    "target-linked-film-growth-and-supported-measures-produce-accepted-area-cost",
+    "dense-ceramic-piece-cost-requires-target-linked-densification-and-count",
+    "matching-form-alone-does-not-prove-required-manufacturing-operation",
+    "missing-measure-or-unresolved-product-form-stays-unknown",
+    "bounded-processed-leg-template-needs-densification-cutting-every-target-lot-and-count"
+  ],
+  "typeDiagnostics": [],
+  "limitations": [
+    "All cost and route evidence is synthetic software fixture data; no CD-066 application or manufacturing acceptance is established.",
+    "The thermoelectric-leg profile is a bounded route template, not a universal manufacturing requirement.",
+    "No yield, current quote, device cost, market claim, or scientific candidate property is established."
+  ]
+}
