@@ -1,4 +1,4 @@
-"""Bounded, label-free synthetic CLI trial for a pinned AFLOW-XtalFinder .deb.
+"""Bounded synthetic CLI trial for a pinned AFLOW-XtalFinder .deb.
 
 This driver deliberately knows only about hand-authored synthetic POSCARs.
 It makes exactly two-file CLI calls, checks both argument orders and emits a
@@ -33,6 +33,7 @@ MAX_OUTPUT_BYTES = 2_000_000
 MAX_REPORT_BYTES = 16_000
 MAX_TRIAL_SECONDS = 600
 PER_CALL_SECONDS = 35
+NORMALIZATION_PROTOCOL = "species-block-order-v1"
 RELATIONS = ("same-species-material", "anonymous-structure")
 ROOT = Path(__file__).resolve().parents[1]
 REPORT_PATH = Path("aflow-xtalfinder-synthetic-evidence/report.json")
@@ -82,6 +83,10 @@ def _fixtures(root: Path) -> dict[str, Path]:
                       ("Na", "Cl"), (1, 1), ((0, 0, 0), (0.25, 0.25, 0.75)))
     renamed = _poscar("synthetic anonymous species change", orthorhombic, ("K", "F"), (1, 1),
                       ((0, 0, 0), (0.25, 0.5, 0.75)))
+    changed_geometry = _poscar("synthetic same-formula coordinate mismatch", orthorhombic, ("Na", "Cl"), (1, 1),
+                               ((0, 0, 0), (0.11, 0.17, 0.29)))
+    changed_lattice = _poscar("synthetic same-formula lattice mismatch", ((3, 0, 0), (0, 4, 0), (0, 0, 15)),
+                              ("Na", "Cl"), (1, 1), ((0, 0, 0), (0.25, 0.5, 0.75)))
     changed_ratio = _poscar("synthetic reduced-ratio mismatch", orthorhombic, ("Na", "Cl"), (1, 2),
                             ((0, 0, 0), (0.25, 0.5, 0.75), (0.75, 0.5, 0.25)))
     contents = {
@@ -95,6 +100,8 @@ def _fixtures(root: Path) -> dict[str, Path]:
         "sheared": sheared,
         "renamed": renamed,
         "changed-ratio": changed_ratio,
+        "same-formula-coordinate-mismatch": changed_geometry,
+        "same-formula-lattice-mismatch": changed_lattice,
     }
     result = {}
     for key, content in contents.items():
@@ -113,7 +120,68 @@ CASES = (
     ("unimodular-cell-basis", "base", "sheared", True, True),
     ("anonymous-species-change", "base", "renamed", False, True),
     ("reduced-stoichiometry-change", "base", "changed-ratio", False, False),
+    ("same-formula-coordinate-mismatch", "base", "same-formula-coordinate-mismatch", False, False),
+    ("same-formula-lattice-mismatch", "base", "same-formula-lattice-mismatch", False, False),
 )
+
+
+def _normalize_poscar_species_blocks(content: str) -> str:
+    """Sort species labels with counts and intact direct-coordinate blocks."""
+    lines = content.splitlines(keepends=True)
+    if len(lines) < 8:
+        raise ValueError("poscar-too-short")
+    species = lines[5].split()
+    count_tokens = lines[6].split()
+    if not species or len(species) != len(count_tokens):
+        raise ValueError("poscar-species-count-shape")
+    try:
+        counts = [int(token) for token in count_tokens]
+    except ValueError as error:
+        raise ValueError("poscar-count-invalid") from error
+    if any(count < 0 for count in counts) or len(set(species)) != len(species):
+        raise ValueError("poscar-species-or-count-invalid")
+    coordinate_line = 7
+    if lines[coordinate_line].strip().lower().startswith("s"):
+        coordinate_line += 1
+    if coordinate_line >= len(lines) or not lines[coordinate_line].strip().lower().startswith("d"):
+        raise ValueError("normalization-requires-direct-coordinates")
+    site_start = coordinate_line + 1
+    if len(lines) != site_start + sum(counts):
+        raise ValueError("poscar-site-count-mismatch")
+    blocks = []
+    offset = site_start
+    for label, count in zip(species, counts):
+        blocks.append((label, count, lines[offset:offset + count]))
+        offset += count
+    blocks.sort(key=lambda item: item[0])
+    normalized = lines[:5]
+    normalized.extend(("  ".join(block[0] for block in blocks) + "\n",
+                       "  ".join(str(block[1]) for block in blocks) + "\n"))
+    normalized.extend(lines[7:site_start])
+    for _, _, coordinates in blocks:
+        normalized.extend(coordinates)
+    result = "".join(normalized)
+    if [block[0] for block in blocks] != sorted(species):
+        raise ValueError("normalization-order-invalid")
+    return result
+
+
+def _normalized_fixtures(fixtures: dict[str, Path], root: Path) -> dict[str, Path]:
+    root.mkdir(parents=True, exist_ok=True)
+    normalized = {}
+    for key, source in fixtures.items():
+        destination = root / source.name
+        destination.write_text(_normalize_poscar_species_blocks(source.read_text(encoding="ascii")),
+                               encoding="ascii", newline="")
+        normalized[key] = destination
+    return normalized
+
+
+def _normalization_hashes(original: dict[str, Path], normalized: dict[str, Path]) -> dict[str, dict[str, str]]:
+    return {key: {
+        "originalSha256": hashlib.sha256(original[key].read_bytes()).hexdigest(),
+        "normalizedSha256": hashlib.sha256(normalized[key].read_bytes()).hexdigest(),
+    } for key in sorted(original)}
 
 
 def _deb_metadata(deb: Path) -> tuple[dict[str, str], list[dict[str, str]], str | None]:
@@ -425,13 +493,14 @@ def main() -> None:
     report: dict[str, object] = {
         "schemaVersion": 1,
         "kind": "aflow-xtalfinder-synthetic-pair-trial",
-        "trial": "aflow-xtalfinder-v4.1-synthetic-pair-cli",
+        "trial": "aflow-xtalfinder-v4.1-normalized-synthetic-pair-cli-v2",
         "artifact": {"versionExpected": "4.1", "sha256Expected": DEB_SHA256},
         "rights": "AFLOW GPL-3.0; authorized use is temporary hosted CI test only; no redistribution or AFLOW database fetch; not legal clearance.",
         "networkIsolation": args.network_isolation,
-        "fixtureCount": 10,
-        "plannedCliCalls": 32,
-        "pairCallContract": "Every call has exactly two synthetic files; each relation is tested in both input orders. Only structures_duplicate versus representative names establishes a match; grouped output is not generalized beyond the tested pair.",
+        "fixtureCount": 12,
+        "plannedCliCalls": 40,
+        "normalization": {"protocol": NORMALIZATION_PROTOCOL, "scope": "synthetic POSCAR direct-coordinate serialization; species labels, counts, and complete coordinate blocks sorted together; lattice, scale, coordinate mode, and coordinates preserved", "originalFixtureFiles": 12, "normalizedInputFiles": 12, "materializedPoscarFiles": 24},
+        "pairCallContract": "Every call has exactly two species-block-normalized synthetic files; each relation is tested in both input orders. Only structures_duplicate versus representative names establishes a match; grouped output is not generalized beyond the tested pair.",
         "tolerances": {"misfitMatch": 0.1, "misfitFamily": 0.2, "explicitlyUnchangedFromDocumentedDefaults": True},
         "dependencies": [],
         "caseResults": _initial_rows(),
@@ -512,7 +581,9 @@ def main() -> None:
         executable = executables[0]
         fixture_root = work / "fixtures"
         fixture_root.mkdir()
-        fixtures = _fixtures(fixture_root)
+        original_fixtures = _fixtures(fixture_root)
+        fixtures = _normalized_fixtures(original_fixtures, work / "normalized")
+        report["normalizationHashes"] = _normalization_hashes(original_fixtures, fixtures)
         rows = report["caseResults"]
         assert isinstance(rows, list)
         row_by_key = {(row["case"], row["relation"]): row for row in rows}

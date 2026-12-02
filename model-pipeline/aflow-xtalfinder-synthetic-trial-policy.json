@@ -1,8 +1,13 @@
 {
   "schemaVersion": 1,
-  "id": "aflow-xtalfinder-v4.1-hosted-synthetic-pair-trial-v1",
+  "id": "aflow-xtalfinder-v4.1-normalized-hosted-synthetic-pair-trial-v2",
   "state": "implementation-prepared-for-parent-review-not-dispatched",
-  "purpose": "Bounded offline verification of AFLOW-XtalFinder's published local two-file CLI semantics on synthetic POSCAR pairs only.",
+  "purpose": "A changed, bounded offline synthetic trial using deterministic POSCAR species-block serialization to probe whether the original same-species ordering failure can be handled without losing distinct structures.",
+  "provenance": {
+    "priorTrial": "aflow-xtalfinder-v4.1-hosted-synthetic-pair-trial-v1",
+    "priorHostedFailure": "The original ten-fixture, eight-case, 32-call result and assessment remain immutable. Both directions of the original species-block-order same-species case were false; the anonymous comparison was true.",
+    "change": "This v2 does not change AFLOW code, thresholds, comparison semantics, source data, or cohort processing. It creates normalized copies of the same hand-authored synthetic inputs and adds two same-formula negative controls. Original fixtures are retained unmodified until their hashes are recorded in the report."
+  },
   "authorization": {
     "humanInstruction": "Spec.html line 20 authorizes importing new libraries in GitHub Actions and running/testing them there, with no local downloads. management/Security.html records the scoped 2026-11-30 hosted-runner approval.",
     "executionBoundary": "Standard GitHub-hosted ubuntu-24.04 runner only. No local acquisition/execution, self-hosted runner, source build, apt resolver, external structure lookup, product/browser shipping, or raw structure return.",
@@ -23,7 +28,7 @@
     "trigger": "workflow_dispatch only, first attempt on repository default branch, with HOSTED_EXECUTION_AUTHORIZED=true",
     "checkoutAction": "actions/checkout d23441a48e516b6c34aea4fa41551a30e30af803 per policy/action-pins.json",
     "uploadAction": "actions/upload-artifact b7c566a772e6b6bfb58ed0dc250532a479d7789f per policy/action-pins.json",
-    "report": "Only aflow-xtalfinder-synthetic-evidence/report.json is retained for 30 days; release bytes and fixtures are not uploaded.",
+    "report": "Only aflow-xtalfinder-synthetic-evidence/report.json is retained under aflow-xtalfinder-normalized-synthetic-pair-evidence-v2 for 30 days; release bytes and fixtures are not uploaded.",
     "token": "Top-level permissions are empty; job has contents:read only; checkout does not persist credentials."
   },
   "rights": {
@@ -32,9 +37,16 @@
     "clearance": "Records the approved scope and known code license; not a legal conclusion or broader product clearance."
   },
   "trial": {
-    "fixtureCount": 10,
-    "pairCases": 8,
-    "plannedCliCalls": 32,
+    "fixtureCount": 12,
+    "pairCases": 10,
+    "plannedCliCalls": 40,
+    "normalization": {
+      "protocol": "species-block-order-v1",
+      "input": "Hand-authored synthetic POSCAR fixtures only, using direct coordinates.",
+      "operation": "Sort species labels lexicographically and move each label with its count and complete contiguous coordinate block. Write separate normalized copies; preserve lattice, scale, coordinate mode, and coordinate text. Do not translate, round, sort coordinates within a species block, scale the cell, change stoichiometry, or alter thresholds.",
+      "accounting": "12 original fixture files, 12 normalized CLI input copies, and 24 total materialized POSCAR files.",
+      "provenance": "Report SHA-256 for each original and normalized synthetic file. The original files remain present and unchanged for the duration of the trial; raw structures are not emitted."
+    },
     "relations": {
       "same-species-material": "--compare_materials, species retained",
       "anonymous-structure": "--compare_structures, species identities ignored; reduced ratio retained"
@@ -48,11 +60,13 @@
       {"id": "primitive-supercell", "construction": "exact 2x1x1 cell expansion", "expected": [true, true]},
       {"id": "unimodular-cell-basis", "construction": "same motif represented under an integer determinant-one row-basis shear", "expected": [true, true]},
       {"id": "anonymous-species-change", "construction": "same 1:1 geometry with both element identities changed", "expected": [false, true]},
-      {"id": "reduced-stoichiometry-change", "construction": "same lattice with reduced 1:1 versus 1:2 species ratio", "expected": [false, false]}
+      {"id": "reduced-stoichiometry-change", "construction": "same lattice with reduced 1:1 versus 1:2 species ratio", "expected": [false, false]},
+      {"id": "same-formula-coordinate-mismatch", "construction": "same 1:1 NaCl composition and lattice, with the chlorine fractional z coordinate changed from 0.75 to 0.25", "expected": [false, false]},
+      {"id": "same-formula-lattice-mismatch", "construction": "same 1:1 NaCl composition and fractional coordinates, with the third lattice vector changed from 5 to 6 angstroms", "expected": [false, false]}
     ],
     "solverOptions": ["--print=json", "--screen_only", "--quiet", "--np=1", "--optimize_match", "--misfit_match=0.1", "--misfit_family=0.2"],
     "tolerances": "Explicitly keep documented AFLOW defaults epsilon_match=0.1 and epsilon_family=0.2; no project cutoff is changed or inferred.",
-    "bounds": "At most 32 CLI invocations, 35 seconds per call, 600 seconds total, stdout/stderr each capped at 2 MB, JSON report capped at 16 KB; workflow timeout 20 minutes.",
+    "bounds": "At most 40 CLI invocations, 35 seconds per call, 600 seconds total, stdout/stderr each capped at 2 MB, JSON report capped at 16 KB; workflow timeout 20 minutes.",
     "offline": "Download only the exact SHA-pinned release asset first. Create a disposable network namespace via standard-runner sudo/unshare; setpriv drops to original nonroot runner UID/GID, clears groups and all Linux capabilities, and sets no_new_privs before Python/AFLOW execution. Driver verifies the net namespace differs, UID/GID remain original and all capability sets are empty before artifact inspection/extraction. No host firewall/network setting is changed. If this cannot be established, validate metadata/dependencies and emit JSON, but do not extract or execute AFLOW; all outcomes remain unknown.",
     "outputs": "Only bounded JSON report is uploaded. No AFLOW stdout/stderr, structure content, local paths, package payload, input files or IDs are returned. Temporary fixture/unpacked binary storage and the downloaded .deb are removed on runner cleanup."
   },

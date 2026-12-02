@@ -76,13 +76,69 @@ class AflowSyntheticTrialTests(unittest.TestCase):
             left = MODULE._fixtures(Path(left_temp))
             right = MODULE._fixtures(Path(right_temp))
             self.assertEqual(set(left), set(right))
-            self.assertEqual(len(left), 10)
+            self.assertEqual(len(left), 12)
             self.assertEqual(
                 {key: path.read_bytes() for key, path in left.items()},
                 {key: path.read_bytes() for key, path in right.items()},
             )
-            self.assertEqual(len(MODULE.CASES), 8)
-            self.assertEqual(len(MODULE.CASES) * len(MODULE.RELATIONS) * 2, 32)
+            self.assertEqual(len(MODULE.CASES), 10)
+            self.assertEqual(len(MODULE.CASES) * len(MODULE.RELATIONS) * 2, 40)
+            self.assertEqual(len(MODULE.CASES[:8]) * len(MODULE.RELATIONS) * 2, 32)
+            self.assertEqual([case[0] for case in MODULE.CASES[:8]], [
+                "identity", "origin-translation", "species-block-order", "site-coordinate-order",
+                "primitive-supercell", "unimodular-cell-basis", "anonymous-species-change",
+                "reduced-stoichiometry-change",
+            ])
+            self.assertEqual([case[3:] for case in MODULE.CASES[:8]], [
+                (True, True), (True, True), (True, True), (True, True),
+                (True, True), (True, True), (False, True), (False, False),
+            ])
+
+    def test_species_normalization_moves_whole_blocks_and_preserves_original_inputs(self):
+        with tempfile.TemporaryDirectory() as source_temp, tempfile.TemporaryDirectory() as normalized_temp:
+            original = MODULE._fixtures(Path(source_temp))
+            before = {key: path.read_bytes() for key, path in original.items()}
+            normalized = MODULE._normalized_fixtures(original, Path(normalized_temp))
+            self.assertEqual({key: path.read_bytes() for key, path in original.items()}, before)
+            base = normalized["base"].read_text(encoding="ascii").splitlines()
+            reordered = normalized["reordered"].read_text(encoding="ascii").splitlines()
+            self.assertEqual(base[5:7], ["Cl  Na", "1  1"])
+            self.assertEqual(reordered[5:7], ["Cl  Na", "1  1"])
+            self.assertEqual(base[8:], ["0.250000000000  0.500000000000  0.750000000000",
+                                       "0.000000000000  0.000000000000  0.000000000000"])
+            self.assertEqual(reordered[8:], base[8:])
+            self.assertEqual(MODULE._normalize_poscar_species_blocks(
+                normalized["reordered"].read_text(encoding="ascii")),
+                normalized["reordered"].read_text(encoding="ascii"))
+
+    def test_same_formula_negative_controls_remain_distinct_after_normalization(self):
+        with tempfile.TemporaryDirectory() as source_temp, tempfile.TemporaryDirectory() as normalized_temp:
+            original = MODULE._fixtures(Path(source_temp))
+            normalized = MODULE._normalized_fixtures(original, Path(normalized_temp))
+            base = normalized["base"].read_text(encoding="ascii").splitlines()
+            changed_geometry = normalized["same-formula-coordinate-mismatch"].read_text(encoding="ascii").splitlines()
+            changed_lattice = normalized["same-formula-lattice-mismatch"].read_text(encoding="ascii").splitlines()
+            for candidate in (changed_geometry, changed_lattice):
+                self.assertEqual(candidate[5:7], base[5:7])
+                self.assertNotEqual(candidate[2:5] + candidate[8:], base[2:5] + base[8:])
+            self.assertEqual(changed_geometry[9], "0.110000000000  0.170000000000  0.290000000000")
+            self.assertEqual(changed_lattice[4], "0  0  15")
+            hashes = MODULE._normalization_hashes(original, normalized)
+            self.assertEqual(set(hashes), set(original))
+            for values in hashes.values():
+                self.assertEqual(len(values["originalSha256"]), 64)
+                self.assertEqual(len(values["normalizedSha256"]), 64)
+
+    def test_policy_names_new_protocol_and_exact_expanded_accounting(self):
+        policy = json.loads((ROOT / "model-pipeline/aflow-xtalfinder-synthetic-trial-policy.json").read_text())
+        self.assertEqual(policy["trial"]["normalization"]["protocol"], MODULE.NORMALIZATION_PROTOCOL)
+        self.assertEqual(policy["trial"]["fixtureCount"], 12)
+        self.assertEqual(policy["trial"]["pairCases"], 10)
+        self.assertEqual(policy["trial"]["plannedCliCalls"], 40)
+        self.assertEqual(len(policy["trial"]["cases"]), len(MODULE.CASES))
+        self.assertEqual(policy["provenance"]["priorTrial"], "aflow-xtalfinder-v4.1-hosted-synthetic-pair-trial-v1")
+        self.assertIn("normalized synthetic pair trial v2", (ROOT / ".github/workflows/aflow-xtalfinder-v4.1-synthetic-pair-trial.yml").read_text())
+        self.assertIn("aflow-xtalfinder-normalized-synthetic-pair-evidence-v2", policy["workflow"]["report"])
 
     def test_pair_json_positive_means_one_representative_plus_one_duplicate(self):
         output = json_groups(["left.poscar"], {"left.poscar": ["right.poscar"]})

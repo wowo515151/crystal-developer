@@ -1,4 +1,4 @@
-name: AFLOW-XtalFinder v4.1 synthetic pair trial
+name: AFLOW-XtalFinder v4.1 normalized synthetic pair trial v2
 
 on:
   workflow_dispatch:
@@ -30,7 +30,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 1
 
-      - name: Verify first-party pair accounting and isolation controls
+      - name: Verify normalized pair accounting and isolation controls
         run: /usr/bin/python3 -I -B -m unittest discover -s tests/model-training -p test_aflow_xtalfinder_synthetic_trial.py
 
       - name: Create disposable runner directory
@@ -103,7 +103,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
-          name: aflow-xtalfinder-synthetic-pair-evidence
+          name: aflow-xtalfinder-normalized-synthetic-pair-evidence-v2
           path: aflow-xtalfinder-synthetic-evidence/report.json
           if-no-files-found: error
           retention-days: 30
