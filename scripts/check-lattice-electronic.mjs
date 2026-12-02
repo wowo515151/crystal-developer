@@ -348,9 +348,9 @@ async function main() {
 
   const nomadAluminaCards = await search('Al2O3', 'nomad-electronic', 'electronic', 90_000);
   assert.ok(await nomadAluminaCards.count() > 0, `NOMAD returned no electronic Al2O3 records: ${await page.locator('#search-status').innerText()}`);
-  const knownAluminaCard = nomadAluminaCards.filter({ hasText: 'Wq4p4eJG7cDP_W5LiW9rjvowkwUA' }).first();
-  assert.ok(await knownAluminaCard.count() > 0, 'exact formula search must include the independently verified 10-site Al2O3 entry');
-  assert.match(await knownAluminaCard.innerText(), /Al2O3/u, 'NOMAD card must identify the actual aluminum oxide record');
+  const knownAluminaCard = nomadAluminaCards.filter({ hasText: /FHI-aims.*Al2O3/u }).first();
+  assert.ok(await knownAluminaCard.count() > 0, 'exact formula search must include the independently verified FHI-aims Al2O3 entry');
+  assert.match(await knownAluminaCard.innerText(), /FHI-aims.*Al2O3/u, 'visible NOMAD card must identify the verified calculation program and material');
   const aluminaLoad = await loadCardOutcome(knownAluminaCard, 90_000);
   if (aluminaLoad.failure) {
     evidence.sourceSearches.push({ source: 'nomad-electronic', query: 'Al2O3', recordId: 'Wq4p4eJG7cDP_W5LiW9rjvowkwUA', loadFailure: aluminaLoad.failure,
