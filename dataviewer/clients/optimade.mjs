@@ -106,7 +106,7 @@ export function createOptimadeClient(provider) {
         ? 'Normalized XYZ from OPTIMADE JSON; Cartesian coordinates rounded to six decimal places. Source lattice vectors and units retained; XYZ is not the original provider JSON.'
         : 'Cartesian atom coordinates from OPTIMADE JSON; the provider lattice is singular, so periodic cell vectors are unavailable. This XYZ is non-periodic and is not the original provider JSON.', retrievedAt: new Date().toISOString() };
       if (hasUsableCell) metadata.latticeVectors = lattice;
-      else metadata.providerCellStatus = 'unavailable';
+      else { metadata.providerCellStatus = 'unavailable'; metadata.geometryType = 'Cartesian atoms; provider cell unavailable'; }
       return { id: String(item.id), source: provider.id, title: `${provider.name} ${formula}`, format: 'xyz', data,
         metadata,
         sourceUrl: url.href, license: provider.license };

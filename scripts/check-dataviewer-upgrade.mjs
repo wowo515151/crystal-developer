@@ -351,7 +351,8 @@ async function main() {
   let controlled429Requests = 0;
   const controlled429Route = async route => {
     controlled429Requests++;
-    await route.fulfill({ status: 429, headers: { 'content-type': 'application/json', 'retry-after': '17' },
+    await route.fulfill({ status: 429, headers: { 'content-type': 'application/json', 'retry-after': '17',
+      'access-control-allow-origin': '*', 'access-control-expose-headers': 'retry-after' },
       body: JSON.stringify({ Fault: { Code: 'PUGREST.ServerBusy', Message: 'Controlled hosted verifier HTTP 429 fixture; this is not a live PubChem rate-limit observation.' } }) });
   };
   await page.route(controlled429Url, controlled429Route);

@@ -272,6 +272,13 @@ try {
   save();
 
   for (const source of implemented) {
+    if (clientRevision === 'published' && registry.find(item => item.id === source.id)?.available === false) {
+      evidence.audits.push({ id: source.id, name: source.name, currentStatus: source.status, cases: [],
+        recommendation: 'not_requested_unavailable_in_published_ui',
+        reason: registry.find(item => item.id === source.id)?.unavailableReason });
+      save();
+      continue;
+    }
     const cases = [];
     const tests = plan[source.id] ?? [];
     let backoffObserved = false;
