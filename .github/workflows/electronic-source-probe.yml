@@ -1,0 +1,35 @@
+name: Bounded electronic-source metadata and range probe
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: electronic-source-probe
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.run_attempt == 1 &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Probe public metadata and bounded HTTP ranges
+        run: /usr/bin/python3 -I -B scripts/probe-electronic-sources.py
+      - name: Retain bounded JSON evidence only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: electronic-source-probe-${{ github.run_id }}
+          path: evidence/electronic-source-probe/report.json
+          if-no-files-found: error
+          retention-days: 30

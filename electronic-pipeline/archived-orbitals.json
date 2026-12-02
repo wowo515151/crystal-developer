@@ -1,0 +1,1812 @@
+{
+  "schema": 1,
+  "sourceManifestURL": "https://wowo515151.github.io/crystal-developer/dataviewer/orbitals/library.json",
+  "sourceManifestSHA256": "8d238b1939698d74a4e2d3cfe0790ac20e352208cbde123a8bade25707051caa",
+  "originalSourceCommit": "76254ca281983a4d0e8421aac0798e48cf5a82e5",
+  "originalWorkflowRunId": "46956102794",
+  "originalToolchain": {
+    "pyscf": "2.15.1",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "h5py": "3.16.0",
+    "setuptools": "84.2.1"
+  },
+  "datasets": [
+    {
+      "id": "water-b3lyp-631gstar",
+      "name": "Water",
+      "formula": "H2O",
+      "pubchemCid": "962",
+      "kind": "molecule",
+      "method": "RKS/B3LYP",
+      "basis": "6-31g*",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry": {
+        "format": "xyz",
+        "data": "3\nFixed calculation geometry in angstroms\nO 0.000000000000 0.000000000000 0.000000000000\nH 0.277400000000 0.892900000000 0.254400000000\nH 0.606800000000 -0.238300000000 -0.716900000000\n",
+        "units": "angstrom",
+        "sha256": "6c039cdab7fd85e8672f4038039b9bf9cd3642ec7af1b324b746c89d86a262c1"
+      },
+      "fields": [
+        {
+          "id": "mo4",
+          "label": "HOMO-1 (MO 4)",
+          "quantity": "orbital",
+          "file": "data/water-b3lyp-631gstar/mo4.cube.gz",
+          "compression": "gzip",
+          "bytes": 1177802,
+          "sha256": "1c1056c0101c441f56e8fd3afc6bd651351baeeb12a661b798324c789a6bf9c9",
+          "textBytes": 3715515,
+          "textSHA256": "d7091bae74cb00f6325bd809b0d093556667beefbf7cf275d71060f3683d15b8",
+          "units": "bohr^(-3/2)",
+          "defaultIsovalue": 0.03,
+          "grid": {
+            "size": [
+              64,
+              64,
+              64
+            ],
+            "originBohr": [
+              -4.0,
+              -4.450322,
+              -5.354745
+            ],
+            "axesBohr": [
+              [
+                0.145185,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.160915,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.156119
+              ]
+            ]
+          },
+          "minimum": -0.688484,
+          "maximum": 0.749643,
+          "orbitalIndex": 4,
+          "energyHartree": -0.3702388044151719,
+          "energyEV": -10.074711026524522,
+          "occupation": 2.0,
+          "spin": "restricted"
+        },
+        {
+          "id": "mo5",
+          "label": "HOMO (MO 5)",
+          "quantity": "orbital",
+          "file": "data/water-b3lyp-631gstar/mo5.cube.gz",
+          "compression": "gzip",
+          "bytes": 1227261,
+          "sha256": "b4c936a0e331ae07f8cff14bd9e45d2b8bb3ff444fb8d6d959e67660e2aa1a0b",
+          "textBytes": 3715515,
+          "textSHA256": "289ab4fe701148b34821ac37ebc631969864ee4fcef6da510c8367c421cf0778",
+          "units": "bohr^(-3/2)",
+          "defaultIsovalue": 0.03,
+          "grid": {
+            "size": [
+              64,
+              64,
+              64
+            ],
+            "originBohr": [
+              -4.0,
+              -4.450322,
+              -5.354745
+            ],
+            "axesBohr": [
+              [
+                0.145185,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.160915,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.156119
+              ]
+            ]
+          },
+          "minimum": -0.692685,
+          "maximum": 0.70393,
+          "orbitalIndex": 5,
+          "energyHartree": -0.2901327199444852,
+          "energyEV": -7.89491343944194,
+          "occupation": 2.0,
+          "spin": "restricted"
+        },
+        {
+          "id": "mo6",
+          "label": "LUMO (MO 6)",
+          "quantity": "orbital",
+          "file": "data/water-b3lyp-631gstar/mo6.cube.gz",
+          "compression": "gzip",
+          "bytes": 1129975,
+          "sha256": "c0157925388a55d663c598c85da691eb57dedc246db73b22eda61527c20e8050",
+          "textBytes": 3715515,
+          "textSHA256": "a151542543505b448c25afa659f949913400fb9e796c0b083b2e59621505acac",
+          "units": "bohr^(-3/2)",
+          "defaultIsovalue": 0.03,
+          "grid": {
+            "size": [
+              64,
+              64,
+              64
+            ],
+            "originBohr": [
+              -4.0,
+              -4.450322,
+              -5.354745
+            ],
+            "axesBohr": [
+              [
+                0.145185,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.160915,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.156119
+              ]
+            ]
+          },
+          "minimum": -0.426127,
+          "maximum": 0.404718,
+          "orbitalIndex": 6,
+          "energyHartree": 0.06518763246084047,
+          "energyEV": 1.7738458306218126,
+          "occupation": 0.0,
+          "spin": "restricted"
+        },
+        {
+          "id": "mo7",
+          "label": "LUMO+1 (MO 7)",
+          "quantity": "orbital",
+          "file": "data/water-b3lyp-631gstar/mo7.cube.gz",
+          "compression": "gzip",
+          "bytes": 1191854,
+          "sha256": "c9bd9ceb09cb725da564d66d2eee19cf2629b3e1a0a54454ddec8a248306d04b",
+          "textBytes": 3715515,
+          "textSHA256": "e347153f7f46376d80b0bc4672d44a8444921858e8a6654532f6fef6978d44a0",
+          "units": "bohr^(-3/2)",
+          "defaultIsovalue": 0.03,
+          "grid": {
+            "size": [
+              64,
+              64,
+              64
+            ],
+            "originBohr": [
+              -4.0,
+              -4.450322,
+              -5.354745
+            ],
+            "axesBohr": [
+              [
+                0.145185,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.160915,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.156119
+              ]
+            ]
+          },
+          "minimum": -0.447337,
+          "maximum": 0.440655,
+          "orbitalIndex": 7,
+          "energyHartree": 0.14878085632996285,
+          "energyEV": 4.048533313980779,
+          "occupation": 0.0,
+          "spin": "restricted"
+        },
+        {
+          "id": "density",
+          "label": "Total occupied electron density",
+          "quantity": "electron-density",
+          "file": "data/water-b3lyp-631gstar/density.cube.gz",
+          "compression": "gzip",
+          "bytes": 1214586,
+          "sha256": "cf5050f81a84ad220efff0b578848bb44439d453ffe7e56771b24da29a75c82a",
+          "textBytes": 3715518,
+          "textSHA256": "135f3ea053020e6291fe326a0d3c3171f60ab755e8252a437727ecb1cb8e735e",
+          "units": "electron/bohr^3",
+          "defaultIsovalue": 0.05,
+          "grid": {
+            "size": [
+              64,
+              64,
+              64
+            ],
+            "originBohr": [
+              -4.0,
+              -4.450322,
+              -5.354745
+            ],
+            "axesBohr": [
+              [
+                0.145185,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.160915,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.156119
+              ]
+            ]
+          },
+          "minimum": 2.53937e-14,
+          "maximum": 66.6605,
+          "gridIntegralElectrons": 9.91402441814859,
+          "gridIntegralNote": "Finite-grid quadrature diagnostic; overlap-matrix electron count is the normalization check."
+        }
+      ],
+      "calculation": {
+        "software": "PySCF",
+        "version": "2.15.1",
+        "converged": true,
+        "energyHartree": -76.40702406763099,
+        "electrons": 10,
+        "overlapElectronCount": 10.0,
+        "orbitalOrthonormalityMaxError": 3.655245148083455e-15,
+        "numericalIntegrationGridLevel": 2,
+        "sourceGeometry": {
+          "provider": "PubChem",
+          "cid": "962",
+          "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/962/SDF?record_type=3d",
+          "sha256": "646f3c0a50e50af6062c559aa7c9ad839e599f8a89b3905173ee316f1d14cc4d",
+          "coordinateUnits": "angstrom",
+          "note": "Public PubChem3D geometry; annotations are not republished."
+        },
+        "geometryOptimized": false,
+        "energyConversionHartreeEV": 27.21138602
+      },
+      "provenance": "Original fixed-geometry Kohn-Sham calculation. Geometry source: PubChem; Public PubChem3D geometry; annotations are not republished. Not measured orbitals or a downloaded database wavefunction; atom coordinates and fields share this exact calculation frame.",
+      "references": [
+        "https://pyscf.org/user/dft.html",
+        "https://pyscf.org/pyscf_api_docs/pyscf.tools.html",
+        "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/962/SDF?record_type=3d"
+      ]
+    },
+    {
+      "id": "methane-b3lyp-631gstar",
+      "name": "Methane",
+      "formula": "CH4",
+      "pubchemCid": "297",
+      "kind": "molecule",
+      "method": "RKS/B3LYP",
+      "basis": "6-31g*",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry": {
+        "format": "xyz",
+        "data": "5\nFixed calculation geometry in angstroms\nC 0.000000000000 0.000000000000 0.000000000000\nH 0.554100000000 0.799600000000 0.496500000000\nH 0.683300000000 -0.813400000000 -0.253600000000\nH -0.778200000000 -0.373500000000 0.669200000000\nH -0.459300000000 0.387400000000 -0.912100000000\n",
+        "units": "angstrom",
+        "sha256": "f9daedd6d1a12508e96e3430ceaa92fbcd38719d028c0de596c3d6c68b4b0d72"
+      },
+      "fields": [
+        {
+          "id": "mo4",
+          "label": "HOMO-1 (MO 4)",
+          "quantity": "orbital",
+          "file": "data/methane-b3lyp-631gstar/mo4.cube.gz",
+          "compression": "gzip",
+          "bytes": 1193586,
+          "sha256": "7f6e03fbfb22d441daeabb4a4f80b1ad0c8b548bf2b957315b06ae33f36ea6fd",
+          "textBytes": 3715629,
+          "textSHA256": "f8ad5c6f6aaeaa14a0d759059336f94297a761bb68a54390f9eadf5c81e990de",
+          "units": "bohr^(-3/2)",
+          "defaultIsovalue": 0.03,
+          "grid": {
+            "size": [
+              64,
+              64,
+              64
+            ],
+            "originBohr": [
+              -5.470585,
+              -5.537103,
+              -5.723619
+            ],
+            "axesBohr": [
+              [
+                0.170823,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.175367,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.174416
+              ]
+            ]
+          },
+          "minimum": -0.301649,
+          "maximum": 0.384813,
+          "orbitalIndex": 4,
+          "energyHartree": -0.38930063876212184,
+          "energyEV": -10.593409959188673,
+          "occupation": 2.0,
+          "spin": "restricted"
+        },
+        {
+          "id": "mo5",
+          "label": "HOMO (MO 5)",
+          "quantity": "orbital",
+          "file": "data/methane-b3lyp-631gstar/mo5.cube.gz",
+          "compression": "gzip",
+          "bytes": 1185383,
+          "sha256": "e3d44bfe0d9e3e93ece7861c1daf7e7937e01be1576a23ff2ad9c2ce70928778",
+          "textBytes": 3715629,
+          "textSHA256": "2c83f76b4a6aa1cb7d4cd52ebf099992be260f7ff51404d70223f5abfc9e259b",
+          "units": "bohr^(-3/2)",
+          "defaultIsovalue": 0.03,
+          "grid": {
+            "size": [
+              64,
+              64,
+              64
+            ],
+            "originBohr": [
+              -5.470585,
+              -5.537103,
+              -5.723619
+            ],
+            "axesBohr": [
+              [
+                0.170823,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.175367,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.174416
+              ]
+            ]
+          },
+          "minimum": -0.348831,
+          "maximum": 0.310174,
+          "orbitalIndex": 5,
+          "energyHartree": -0.38929598314098457,
+          "energyEV": -10.593283273284742,
+          "occupation": 2.0,
+          "spin": "restricted"
+        },
+        {
+          "id": "mo6",
+          "label": "LUMO (MO 6)",
+          "quantity": "orbital",
+          "file": "data/methane-b3lyp-631gstar/mo6.cube.gz",
+          "compression": "gzip",
+          "bytes": 1130954,
+          "sha256": "c07f5b717ac7e5c53f6cb78f48e840aa1a0861e516be86643bb9ec32eb151e9f",
+          "textBytes": 3715629,
+          "textSHA256": "ad8fb1a9ee91930fd3b06ca6a04320fc72454869b53b158f583633990fea0454",
+          "units": "bohr^(-3/2)",
+          "defaultIsovalue": 0.03,
+          "grid": {
+            "size": [
+              64,
+              64,
+              64
+            ],
+            "originBohr": [
+              -5.470585,
+              -5.537103,
+              -5.723619
+            ],
+            "axesBohr": [
+              [
+                0.170823,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.175367,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.174416
+              ]
+            ]
+          },
+          "minimum": -0.656911,
+          "maximum": 0.136071,
+          "orbitalIndex": 6,
+          "energyHartree": 0.11841944700966733,
+          "energyEV": 3.222357284854992,
+          "occupation": 0.0,
+          "spin": "restricted"
+        },
+        {
+          "id": "mo7",
+          "label": "LUMO+1 (MO 7)",
+          "quantity": "orbital",
+          "file": "data/methane-b3lyp-631gstar/mo7.cube.gz",
+          "compression": "gzip",
+          "bytes": 1186139,
+          "sha256": "dd23a58da4ae0eb358e51d9b1196320fe01d1f14683b7d4206c04c63dbf2c5bb",
+          "textBytes": 3715629,
+          "textSHA256": "d5995d7611ad813a2520dc53ac64be7013db1e68ee455c5c12919196dc899401",
+          "units": "bohr^(-3/2)",
+          "defaultIsovalue": 0.03,
+          "grid": {
+            "size": [
+              64,
+              64,
+              64
+            ],
+            "originBohr": [
+              -5.470585,
+              -5.537103,
+              -5.723619
+            ],
+            "axesBohr": [
+              [
+                0.170823,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.175367,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.174416
+              ]
+            ]
+          },
+          "minimum": -0.244552,
+          "maximum": 0.266285,
+          "orbitalIndex": 7,
+          "energyHartree": 0.17686375052229916,
+          "energyEV": 4.812707788407259,
+          "occupation": 0.0,
+          "spin": "restricted"
+        },
+        {
+          "id": "density",
+          "label": "Total occupied electron density",
+          "quantity": "electron-density",
+          "file": "data/methane-b3lyp-631gstar/density.cube.gz",
+          "compression": "gzip",
+          "bytes": 1208187,
+          "sha256": "ea253ca20da0c835cd4407329bf9f73751f6881dcfa2c47188440fa7cb9632dd",
+          "textBytes": 3715632,
+          "textSHA256": "1c6e96947698538ba793085f503b1ada07970021e15ea6817cc745316830e1c4",
+          "units": "electron/bohr^3",
+          "defaultIsovalue": 0.05,
+          "grid": {
+            "size": [
+              64,
+              64,
+              64
+            ],
+            "originBohr": [
+              -5.470585,
+              -5.537103,
+              -5.723619
+            ],
+            "axesBohr": [
+              [
+                0.170823,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.175367,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.174416
+              ]
+            ]
+          },
+          "minimum": 9.59546e-14,
+          "maximum": 47.7332,
+          "gridIntegralElectrons": 9.995710326549204,
+          "gridIntegralNote": "Finite-grid quadrature diagnostic; overlap-matrix electron count is the normalization check."
+        }
+      ],
+      "calculation": {
+        "software": "PySCF",
+        "version": "2.15.1",
+        "converged": true,
+        "energyHartree": -40.51765237804146,
+        "electrons": 10,
+        "overlapElectronCount": 10.000000000000004,
+        "orbitalOrthonormalityMaxError": 4.440892098500626e-15,
+        "numericalIntegrationGridLevel": 2,
+        "sourceGeometry": {
+          "provider": "PubChem",
+          "cid": "297",
+          "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/297/SDF?record_type=3d",
+          "sha256": "fe637309f5f5d5bf106db6ad476e92524dde5b340d402a117eb43d681fc247ee",
+          "coordinateUnits": "angstrom",
+          "note": "Public PubChem3D geometry; annotations are not republished."
+        },
+        "geometryOptimized": false,
+        "energyConversionHartreeEV": 27.21138602
+      },
+      "provenance": "Original fixed-geometry Kohn-Sham calculation. Geometry source: PubChem; Public PubChem3D geometry; annotations are not republished. Not measured orbitals or a downloaded database wavefunction; atom coordinates and fields share this exact calculation frame.",
+      "references": [
+        "https://pyscf.org/user/dft.html",
+        "https://pyscf.org/pyscf_api_docs/pyscf.tools.html",
+        "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/297/SDF?record_type=3d"
+      ]
+    },
+    {
+      "id": "ammonia-b3lyp-631gstar",
+      "name": "Ammonia",
+      "formula": "H3N",
+      "pubchemCid": "222",
+      "kind": "molecule",
+      "method": "RKS/B3LYP",
+      "basis": "6-31g*",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry": {
+        "format": "xyz",
+        "data": "4\nFixed calculation geometry in angstroms\nN 0.000000000000 0.000000000000 0.000000000000\nH -0.441700000000 0.290600000000 0.871100000000\nH 0.725600000000 0.689600000000 -0.190700000000\nH 0.487500000000 -0.870100000000 0.208900000000\n",
+        "units": "angstrom",
+        "sha256": "a3c707feb55fde1f565e8b26964d42494ecca2b0e564bf21e4dcf82abc561010"
+      },
+      "fields": [
+        {
+          "id": "mo4",
+          "label": "HOMO-1 (MO 4)",
+          "quantity": "orbital",
+          "file": "data/ammonia-b3lyp-631gstar/mo4.cube.gz",
+          "compression": "gzip",
+          "bytes": 1198130,
+          "sha256": "e94787d6d51c974195dd265914f99be1e0b8c344d8c2823d982b474f1b1732d0",
+          "textBytes": 3715572,
+          "textSHA256": "f5274242b1b7d066beed47d7543ca28fa74d4115fbeaafffdd81cd9b002937b7",
+          "units": "bohr^(-3/2)",
+          "defaultIsovalue": 0.03,
+          "grid": {
+            "size": [
+              64,
+              64,
+              64
+            ],
+            "originBohr": [
+              -4.834692,
+              -5.644251,
+              -4.360371
+            ],
+            "axesBohr": [
+              [
+                0.161998,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.173768,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.158834
+              ]
+            ]
+          },
+          "minimum": -0.421764,
+          "maximum": 0.424681,
+          "orbitalIndex": 4,
+          "energyHartree": -0.4523407482717463,
+          "energyEV": -12.308818713798136,
+          "occupation": 2.0,
+          "spin": "restricted"
+        },
+        {
+          "id": "mo5",
+          "label": "HOMO (MO 5)",
+          "quantity": "orbital",
+          "file": "data/ammonia-b3lyp-631gstar/mo5.cube.gz",
+          "compression": "gzip",
+          "bytes": 1189864,
+          "sha256": "5146ed4f5ad4674adf2a29115484217d8e559e612698c2098f3f30ca2fe953c3",
+          "textBytes": 3715572,
+          "textSHA256": "493d3ad02967e8cf01029889de64279b66bbcb28a8fe41382db92576f37d7349",
+          "units": "bohr^(-3/2)",
+          "defaultIsovalue": 0.03,
+          "grid": {
+            "size": [
+              64,
+              64,
+              64
+            ],
+            "originBohr": [
+              -4.834692,
+              -5.644251,
+              -4.360371
+            ],
+            "axesBohr": [
+              [
+                0.161998,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.173768,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.158834
+              ]
+            ]
+          },
+          "minimum": -0.552344,
+          "maximum": 0.476072,
+          "orbitalIndex": 5,
+          "energyHartree": -0.2513711362528004,
+          "energyEV": -6.840157022860968,
+          "occupation": 2.0,
+          "spin": "restricted"
+        },
+        {
+          "id": "mo6",
+          "label": "LUMO (MO 6)",
+          "quantity": "orbital",
+          "file": "data/ammonia-b3lyp-631gstar/mo6.cube.gz",
+          "compression": "gzip",
+          "bytes": 1129846,
+          "sha256": "0d96af3c80090d7353e6c24c256878015accce6fbb0922d778ad7634f021eb97",
+          "textBytes": 3715572,
+          "textSHA256": "d6c8b457eb66e06c9114e79bb0ec144631c4801c000b2a3748c52183872e55d7",
+          "units": "bohr^(-3/2)",
+          "defaultIsovalue": 0.03,
+          "grid": {
+            "size": [
+              64,
+              64,
+              64
+            ],
+            "originBohr": [
+              -4.834692,
+              -5.644251,
+              -4.360371
+            ],
+            "axesBohr": [
+              [
+                0.161998,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.173768,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.158834
+              ]
+            ]
+          },
+          "minimum": -0.47865,
+          "maximum": 0.290936,
+          "orbitalIndex": 6,
+          "energyHartree": 0.08052347403357007,
+          "energyEV": 2.1911553355989217,
+          "occupation": 0.0,
+          "spin": "restricted"
+        },
+        {
+          "id": "mo7",
+          "label": "LUMO+1 (MO 7)",
+          "quantity": "orbital",
+          "file": "data/ammonia-b3lyp-631gstar/mo7.cube.gz",
+          "compression": "gzip",
+          "bytes": 1179224,
+          "sha256": "4e1dfe1c6c3e343dcb80a9db60390b33ea528d5f7ac878eb46d46f50b08d929e",
+          "textBytes": 3715572,
+          "textSHA256": "6da7a1505047d02e04ceffdd8a84cc24a8d7105ec940fe3e8acea7944eb6164a",
+          "units": "bohr^(-3/2)",
+          "defaultIsovalue": 0.03,
+          "grid": {
+            "size": [
+              64,
+              64,
+              64
+            ],
+            "originBohr": [
+              -4.834692,
+              -5.644251,
+              -4.360371
+            ],
+            "axesBohr": [
+              [
+                0.161998,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.173768,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.158834
+              ]
+            ]
+          },
+          "minimum": -0.346036,
+          "maximum": 0.353649,
+          "orbitalIndex": 7,
+          "energyHartree": 0.1683066325699962,
+          "energyEV": 4.579856748588471,
+          "occupation": 0.0,
+          "spin": "restricted"
+        },
+        {
+          "id": "density",
+          "label": "Total occupied electron density",
+          "quantity": "electron-density",
+          "file": "data/ammonia-b3lyp-631gstar/density.cube.gz",
+          "compression": "gzip",
+          "bytes": 1208592,
+          "sha256": "ff374881c1e674b35faa9e6ed76ba93cd4d90847e9b8f4a7eae59147242f7145",
+          "textBytes": 3715575,
+          "textSHA256": "f57afcc8c3c948fd14b995a157ec9bdcb991053be8dd14896fe2f935a4aa72b7",
+          "units": "electron/bohr^3",
+          "defaultIsovalue": 0.05,
+          "grid": {
+            "size": [
+              64,
+              64,
+              64
+            ],
+            "originBohr": [
+              -4.834692,
+              -5.644251,
+              -4.360371
+            ],
+            "axesBohr": [
+              [
+                0.161998,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.173768,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.158834
+              ]
+            ]
+          },
+          "minimum": 2.59963e-13,
+          "maximum": 42.707,
+          "gridIntegralElectrons": 9.93115783208173,
+          "gridIntegralNote": "Finite-grid quadrature diagnostic; overlap-matrix electron count is the normalization check."
+        }
+      ],
+      "calculation": {
+        "software": "PySCF",
+        "version": "2.15.1",
+        "converged": true,
+        "energyHartree": -56.546689005578244,
+        "electrons": 10,
+        "overlapElectronCount": 10.000000000000009,
+        "orbitalOrthonormalityMaxError": 3.121485102400831e-15,
+        "numericalIntegrationGridLevel": 2,
+        "sourceGeometry": {
+          "provider": "PubChem",
+          "cid": "222",
+          "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/222/SDF?record_type=3d",
+          "sha256": "230172ef5334b5b82aafd5a5bd813870c20f3967e319c22ab01160a595111151",
+          "coordinateUnits": "angstrom",
+          "note": "Public PubChem3D geometry; annotations are not republished."
+        },
+        "geometryOptimized": false,
+        "energyConversionHartreeEV": 27.21138602
+      },
+      "provenance": "Original fixed-geometry Kohn-Sham calculation. Geometry source: PubChem; Public PubChem3D geometry; annotations are not republished. Not measured orbitals or a downloaded database wavefunction; atom coordinates and fields share this exact calculation frame.",
+      "references": [
+        "https://pyscf.org/user/dft.html",
+        "https://pyscf.org/pyscf_api_docs/pyscf.tools.html",
+        "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/222/SDF?record_type=3d"
+      ]
+    },
+    {
+      "id": "carbon-dioxide-b3lyp-631gstar",
+      "name": "Carbon dioxide",
+      "formula": "CO2",
+      "pubchemCid": "280",
+      "kind": "molecule",
+      "method": "RKS/B3LYP",
+      "basis": "6-31g*",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry": {
+        "format": "xyz",
+        "data": "3\nFixed calculation geometry in angstroms\nO -1.197000000000 0.000000000000 0.000000000000\nO 1.197000000000 0.000000000000 0.000000000000\nC 0.000000000000 0.000000000000 0.000000000000\n",
+        "units": "angstrom",
+        "sha256": "8d34564a05c2192d7f5edd3864fc27ca3d4011644209174651ea0acca0336e4e"
+      },
+      "fields": [
+        {
+          "id": "mo10",
+          "label": "HOMO-1 (MO 10)",
+          "quantity": "orbital",
+          "file": "data/carbon-dioxide-b3lyp-631gstar/mo10.cube.gz",
+          "compression": "gzip",
+          "bytes": 1139180,
+          "sha256": "a9039723ab229444e116f88b438cbddfe594c4e3b6ef35480f65440918fb2524",
+          "textBytes": 3715515,
+          "textSHA256": "1556ea4eee1d4aef915f0a26591e5c9fa1191d17b4f622ba686ed4aec986818e",
+          "units": "bohr^(-3/2)",
+          "defaultIsovalue": 0.03,
+          "grid": {
+            "size": [
+              64,
+              64,
+              64
+            ],
+            "originBohr": [
+              -6.262002,
+              -4.0,
+              -4.0
+            ],
+            "axesBohr": [
+              [
+                0.198794,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.126984,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.126984
+              ]
+            ]
+          },
+          "minimum": -0.509506,
+          "maximum": 0.509506,
+          "orbitalIndex": 10,
+          "energyHartree": -0.368527699745849,
+          "energyEV": -10.028149496846952,
+          "occupation": 2.0,
+          "spin": "restricted"
+        },
+        {
+          "id": "mo11",
+          "label": "HOMO (MO 11)",
+          "quantity": "orbital",
+          "file": "data/carbon-dioxide-b3lyp-631gstar/mo11.cube.gz",
+          "compression": "gzip",
+          "bytes": 1142099,
+          "sha256": "2c840839ab83c149c4cb416ea0fffb25c2d500c714f1cdfaf415a7737685ab90",
+          "textBytes": 3715515,
+          "textSHA256": "063e2ad67541809c57ee5ed35443f14fe9954046e52960b4fe7314faa610d0bd",
+          "units": "bohr^(-3/2)",
+          "defaultIsovalue": 0.03,
+          "grid": {
+            "size": [
+              64,
+              64,
+              64
+            ],
+            "originBohr": [
+              -6.262002,
+              -4.0,
+              -4.0
+            ],
+            "axesBohr": [
+              [
+                0.198794,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.126984,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.126984
+              ]
+            ]
+          },
+          "minimum": -0.509506,
+          "maximum": 0.509506,
+          "orbitalIndex": 11,
+          "energyHartree": -0.3685276997458479,
+          "energyEV": -10.028149496846924,
+          "occupation": 2.0,
+          "spin": "restricted"
+        },
+        {
+          "id": "mo12",
+          "label": "LUMO (MO 12)",
+          "quantity": "orbital",
+          "file": "data/carbon-dioxide-b3lyp-631gstar/mo12.cube.gz",
+          "compression": "gzip",
+          "bytes": 1125530,
+          "sha256": "e9e36ab373f5bdf521522607e62923451aa6d2873c43cf421f4816f8bd927abb",
+          "textBytes": 3715515,
+          "textSHA256": "55224a5415e76b23dc05e24fcd90b086d608077a23600398394b0b9a48406bcf",
+          "units": "bohr^(-3/2)",
+          "defaultIsovalue": 0.03,
+          "grid": {
+            "size": [
+              64,
+              64,
+              64
+            ],
+            "originBohr": [
+              -6.262002,
+              -4.0,
+              -4.0
+            ],
+            "axesBohr": [
+              [
+                0.198794,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.126984,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.126984
+              ]
+            ]
+          },
+          "minimum": -0.397216,
+          "maximum": 0.397216,
+          "orbitalIndex": 12,
+          "energyHartree": 0.011517669460155928,
+          "energyEV": 0.31341174973106795,
+          "occupation": 0.0,
+          "spin": "restricted"
+        },
+        {
+          "id": "mo13",
+          "label": "LUMO+1 (MO 13)",
+          "quantity": "orbital",
+          "file": "data/carbon-dioxide-b3lyp-631gstar/mo13.cube.gz",
+          "compression": "gzip",
+          "bytes": 1135231,
+          "sha256": "03dbd4ee6959b3765be2f5b5b6498813d6da138cdbe0011242dc5c88fd7ce41d",
+          "textBytes": 3715515,
+          "textSHA256": "d7a8bffe8f4a2d887ee896939108a393ff0599e26244ca6ecf83e4e81eeb6cd0",
+          "units": "bohr^(-3/2)",
+          "defaultIsovalue": 0.03,
+          "grid": {
+            "size": [
+              64,
+              64,
+              64
+            ],
+            "originBohr": [
+              -6.262002,
+              -4.0,
+              -4.0
+            ],
+            "axesBohr": [
+              [
+                0.198794,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.126984,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.126984
+              ]
+            ]
+          },
+          "minimum": -0.397216,
+          "maximum": 0.397216,
+          "orbitalIndex": 13,
+          "energyHartree": 0.011517669460160194,
+          "energyEV": 0.313411749731184,
+          "occupation": 0.0,
+          "spin": "restricted"
+        },
+        {
+          "id": "density",
+          "label": "Total occupied electron density",
+          "quantity": "electron-density",
+          "file": "data/carbon-dioxide-b3lyp-631gstar/density.cube.gz",
+          "compression": "gzip",
+          "bytes": 522507,
+          "sha256": "466f00eba698c898e59ec1286e8d211695361fd21cba9fb000709dd87357f2c9",
+          "textBytes": 3715518,
+          "textSHA256": "48342b5d44772651828e47a7b69ef5674d90c496573b0896d1126354a12bb09a",
+          "units": "electron/bohr^3",
+          "defaultIsovalue": 0.05,
+          "grid": {
+            "size": [
+              64,
+              64,
+              64
+            ],
+            "originBohr": [
+              -6.262002,
+              -4.0,
+              -4.0
+            ],
+            "axesBohr": [
+              [
+                0.198794,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.126984,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.126984
+              ]
+            ]
+          },
+          "minimum": 9.81107e-12,
+          "maximum": 71.2245,
+          "gridIntegralElectrons": 22.001365411363544,
+          "gridIntegralNote": "Finite-grid quadrature diagnostic; overlap-matrix electron count is the normalization check."
+        }
+      ],
+      "calculation": {
+        "software": "PySCF",
+        "version": "2.15.1",
+        "converged": true,
+        "energyHartree": -188.57470476538668,
+        "electrons": 22,
+        "overlapElectronCount": 22.000000000000007,
+        "orbitalOrthonormalityMaxError": 1.1794123281421027e-14,
+        "numericalIntegrationGridLevel": 2,
+        "sourceGeometry": {
+          "provider": "PubChem",
+          "cid": "280",
+          "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/280/SDF?record_type=3d",
+          "sha256": "c62191315de03b534d484106a098bc59828c3f64ff1f7d70523774bf31c2c33e",
+          "coordinateUnits": "angstrom",
+          "note": "Public PubChem3D geometry; annotations are not republished."
+        },
+        "geometryOptimized": false,
+        "energyConversionHartreeEV": 27.21138602
+      },
+      "provenance": "Original fixed-geometry Kohn-Sham calculation. Geometry source: PubChem; Public PubChem3D geometry; annotations are not republished. Not measured orbitals or a downloaded database wavefunction; atom coordinates and fields share this exact calculation frame.",
+      "references": [
+        "https://pyscf.org/user/dft.html",
+        "https://pyscf.org/pyscf_api_docs/pyscf.tools.html",
+        "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/280/SDF?record_type=3d"
+      ]
+    },
+    {
+      "id": "benzene-b3lyp-631gstar",
+      "name": "Benzene",
+      "formula": "C6H6",
+      "pubchemCid": "241",
+      "kind": "molecule",
+      "method": "RKS/B3LYP",
+      "basis": "6-31g*",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry": {
+        "format": "xyz",
+        "data": "12\nFixed calculation geometry in angstroms\nC -1.213100000000 -0.688400000000 0.000000000000\nC -1.202800000000 0.706400000000 0.000100000000\nC -0.010300000000 -1.394800000000 0.000000000000\nC 0.010400000000 1.394800000000 -0.000100000000\nC 1.202800000000 -0.706300000000 0.000000000000\nC 1.213100000000 0.688400000000 0.000000000000\nH -2.157700000000 -1.224400000000 0.000000000000\nH -2.139300000000 1.256400000000 0.000100000000\nH -0.018400000000 -2.480900000000 -0.000100000000\nH 0.018400000000 2.480800000000 0.000000000000\nH 2.139400000000 -1.256300000000 0.000100000000\nH 2.157700000000 1.224500000000 0.000000000000\n",
+        "units": "angstrom",
+        "sha256": "2964d53e4e273c53ffdeca402029b97202b0e8bdaa0cc88da8f6d635b1474b5b"
+      },
+      "fields": [
+        {
+          "id": "mo20",
+          "label": "HOMO-1 (MO 20)",
+          "quantity": "orbital",
+          "file": "data/benzene-b3lyp-631gstar/mo20.cube.gz",
+          "compression": "gzip",
+          "bytes": 1202725,
+          "sha256": "5c0a876af40f27b3782f7f463a09a5a66cbcef1d7550b754b12cd3d12d7b4c53",
+          "textBytes": 3716028,
+          "textSHA256": "070b4e2dec16f48339e8294fe97c09d89496fbb1c789ca5f0e2f4420bc7d23bf",
+          "units": "bohr^(-3/2)",
+          "defaultIsovalue": 0.03,
+          "grid": {
+            "size": [
+              64,
+              64,
+              64
+            ],
+            "originBohr": [
+              -8.077462,
+              -8.688222,
+              -4.000189
+            ],
+            "axesBohr": [
+              [
+                0.256427,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.275814,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.12699
+              ]
+            ]
+          },
+          "minimum": -0.203101,
+          "maximum": 0.203091,
+          "orbitalIndex": 20,
+          "energyHartree": -0.24643969422086895,
+          "energyEV": -6.705965650094828,
+          "occupation": 2.0,
+          "spin": "restricted"
+        },
+        {
+          "id": "mo21",
+          "label": "HOMO (MO 21)",
+          "quantity": "orbital",
+          "file": "data/benzene-b3lyp-631gstar/mo21.cube.gz",
+          "compression": "gzip",
+          "bytes": 1196354,
+          "sha256": "24da93fa21fe8cf1a77c596eee21f12995058d43fe21119af74506768d6a7829",
+          "textBytes": 3716028,
+          "textSHA256": "03b689e4e45b8549d008c864a15a448919344d6661f7c7b66d645d1089b7e9ca",
+          "units": "bohr^(-3/2)",
+          "defaultIsovalue": 0.03,
+          "grid": {
+            "size": [
+              64,
+              64,
+              64
+            ],
+            "originBohr": [
+              -8.077462,
+              -8.688222,
+              -4.000189
+            ],
+            "axesBohr": [
+              [
+                0.256427,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.275814,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.12699
+              ]
+            ]
+          },
+          "minimum": -0.227554,
+          "maximum": 0.22754,
+          "orbitalIndex": 21,
+          "energyHartree": -0.2464206455666096,
+          "energyEV": -6.705447309810615,
+          "occupation": 2.0,
+          "spin": "restricted"
+        },
+        {
+          "id": "mo22",
+          "label": "LUMO (MO 22)",
+          "quantity": "orbital",
+          "file": "data/benzene-b3lyp-631gstar/mo22.cube.gz",
+          "compression": "gzip",
+          "bytes": 1200497,
+          "sha256": "0ceb0bd2faf181447d25c2e35795c3fe1b755bc1d91c85b85497a053b5e29d78",
+          "textBytes": 3716028,
+          "textSHA256": "a4e95bb6ac3488b738d397d1bab7839cee384b7f237e4522cb2895c8a76d48f3",
+          "units": "bohr^(-3/2)",
+          "defaultIsovalue": 0.03,
+          "grid": {
+            "size": [
+              64,
+              64,
+              64
+            ],
+            "originBohr": [
+              -8.077462,
+              -8.688222,
+              -4.000189
+            ],
+            "axesBohr": [
+              [
+                0.256427,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.275814,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.12699
+              ]
+            ]
+          },
+          "minimum": -0.234202,
+          "maximum": 0.234205,
+          "orbitalIndex": 22,
+          "energyHartree": 0.00406467433629624,
+          "energyEV": 0.11060542241054427,
+          "occupation": 0.0,
+          "spin": "restricted"
+        },
+        {
+          "id": "mo23",
+          "label": "LUMO+1 (MO 23)",
+          "quantity": "orbital",
+          "file": "data/benzene-b3lyp-631gstar/mo23.cube.gz",
+          "compression": "gzip",
+          "bytes": 1201438,
+          "sha256": "581dc5d503619ec509cb3ac29f5a6081f53bd1bf4d1e59b231f76c53de91c01f",
+          "textBytes": 3716028,
+          "textSHA256": "042ffa7510ad95488538c48b5d937f4dcb254d4b8476034c49111ec4c9f3223a",
+          "units": "bohr^(-3/2)",
+          "defaultIsovalue": 0.03,
+          "grid": {
+            "size": [
+              64,
+              64,
+              64
+            ],
+            "originBohr": [
+              -8.077462,
+              -8.688222,
+              -4.000189
+            ],
+            "axesBohr": [
+              [
+                0.256427,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.275814,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.12699
+              ]
+            ]
+          },
+          "minimum": -0.227939,
+          "maximum": 0.227936,
+          "orbitalIndex": 23,
+          "energyHartree": 0.0040875137023285235,
+          "energyEV": 0.11122691321610083,
+          "occupation": 0.0,
+          "spin": "restricted"
+        },
+        {
+          "id": "density",
+          "label": "Total occupied electron density",
+          "quantity": "electron-density",
+          "file": "data/benzene-b3lyp-631gstar/density.cube.gz",
+          "compression": "gzip",
+          "bytes": 1137951,
+          "sha256": "fffbfd650b4c87109b03a3ca7e07b64e4871a3a2d9b785830f5fc2761c7d6e7a",
+          "textBytes": 3716031,
+          "textSHA256": "87474194263e9bb839c6d4658ba02de211c3d3b7535a492fc3ccfc27dc8bc446",
+          "units": "electron/bohr^3",
+          "defaultIsovalue": 0.05,
+          "grid": {
+            "size": [
+              64,
+              64,
+              64
+            ],
+            "originBohr": [
+              -8.077462,
+              -8.688222,
+              -4.000189
+            ],
+            "axesBohr": [
+              [
+                0.256427,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.275814,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.12699
+              ]
+            ]
+          },
+          "minimum": 3.49729e-13,
+          "maximum": 28.1801,
+          "gridIntegralElectrons": 41.4315122034323,
+          "gridIntegralNote": "Finite-grid quadrature diagnostic; overlap-matrix electron count is the normalization check."
+        }
+      ],
+      "calculation": {
+        "software": "PySCF",
+        "version": "2.15.1",
+        "converged": true,
+        "energyHartree": -232.24380008537946,
+        "electrons": 42,
+        "overlapElectronCount": 42.000000000000014,
+        "orbitalOrthonormalityMaxError": 1.2034817586936697e-13,
+        "numericalIntegrationGridLevel": 2,
+        "sourceGeometry": {
+          "provider": "PubChem",
+          "cid": "241",
+          "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/241/SDF?record_type=3d",
+          "sha256": "c4e6e705c7563a517878007b23648c7539c93412eb81b3982691f4192c686e27",
+          "coordinateUnits": "angstrom",
+          "note": "Public PubChem3D geometry; annotations are not republished."
+        },
+        "geometryOptimized": false,
+        "energyConversionHartreeEV": 27.21138602
+      },
+      "provenance": "Original fixed-geometry Kohn-Sham calculation. Geometry source: PubChem; Public PubChem3D geometry; annotations are not republished. Not measured orbitals or a downloaded database wavefunction; atom coordinates and fields share this exact calculation frame.",
+      "references": [
+        "https://pyscf.org/user/dft.html",
+        "https://pyscf.org/pyscf_api_docs/pyscf.tools.html",
+        "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/241/SDF?record_type=3d"
+      ]
+    },
+    {
+      "id": "hydrogen-b3lyp-631gstar",
+      "name": "Hydrogen molecule",
+      "formula": "H2",
+      "pubchemCid": "783",
+      "kind": "molecule",
+      "method": "RKS/B3LYP",
+      "basis": "6-31g*",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry": {
+        "format": "xyz",
+        "data": "2\nFixed calculation geometry in angstroms\nH 0.000000000000 0.000000000000 -0.370000000000\nH 0.000000000000 0.000000000000 0.370000000000\n",
+        "units": "angstrom",
+        "sha256": "070ea4c794935003443a2e1b75357b9bbd0566ccf7fb38278077afbaa2a6edec"
+      },
+      "fields": [
+        {
+          "id": "mo1",
+          "label": "HOMO (MO 1)",
+          "quantity": "orbital",
+          "file": "data/hydrogen-b3lyp-631gstar/mo1.cube.gz",
+          "compression": "gzip",
+          "bytes": 629653,
+          "sha256": "ea25784dff31d322f82a5c277b2a763711e830879acd9384e76ff3bed706be98",
+          "textBytes": 3715458,
+          "textSHA256": "22b8d94f1b4d1e99ea6886e3703d1c65634638737d99d602f7e0069cc73bb2f5",
+          "units": "bohr^(-3/2)",
+          "defaultIsovalue": 0.03,
+          "grid": {
+            "size": [
+              64,
+              64,
+              64
+            ],
+            "originBohr": [
+              -4.0,
+              -4.0,
+              -4.699199
+            ],
+            "axesBohr": [
+              [
+                0.126984,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.126984,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.149181
+              ]
+            ]
+          },
+          "minimum": 2.35117e-05,
+          "maximum": 0.44228,
+          "orbitalIndex": 1,
+          "energyHartree": -0.43451747782553474,
+          "energyEV": -11.823822821547415,
+          "occupation": 2.0,
+          "spin": "restricted"
+        },
+        {
+          "id": "mo2",
+          "label": "LUMO (MO 2)",
+          "quantity": "orbital",
+          "file": "data/hydrogen-b3lyp-631gstar/mo2.cube.gz",
+          "compression": "gzip",
+          "bytes": 715658,
+          "sha256": "a9a129b9a66c5913397cbd8ff9541014fb32bad6feed449af15261f4356aa35a",
+          "textBytes": 3715458,
+          "textSHA256": "eec2b4dbd5dfa34cdf59d785e8897fd3985dad2b09586f6b6bba57e33a8c3e47",
+          "units": "bohr^(-3/2)",
+          "defaultIsovalue": 0.03,
+          "grid": {
+            "size": [
+              64,
+              64,
+              64
+            ],
+            "originBohr": [
+              -4.0,
+              -4.0,
+              -4.699199
+            ],
+            "axesBohr": [
+              [
+                0.126984,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.126984,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.149181
+              ]
+            ]
+          },
+          "minimum": -0.234928,
+          "maximum": 0.234928,
+          "orbitalIndex": 2,
+          "energyHartree": 0.10089600920674471,
+          "energyEV": 2.745520254402204,
+          "occupation": 0.0,
+          "spin": "restricted"
+        },
+        {
+          "id": "mo3",
+          "label": "LUMO+1 (MO 3)",
+          "quantity": "orbital",
+          "file": "data/hydrogen-b3lyp-631gstar/mo3.cube.gz",
+          "compression": "gzip",
+          "bytes": 627913,
+          "sha256": "9f610b2c19e0d587643678eeb5077ffe9d9b720668141d9e7efbee057e273e63",
+          "textBytes": 3715458,
+          "textSHA256": "430e91b9f03fed87cc9466a352e5c77dc10bc127ef441e55441faba3cc06ba94",
+          "units": "bohr^(-3/2)",
+          "defaultIsovalue": 0.03,
+          "grid": {
+            "size": [
+              64,
+              64,
+              64
+            ],
+            "originBohr": [
+              -4.0,
+              -4.0,
+              -4.699199
+            ],
+            "axesBohr": [
+              [
+                0.126984,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.126984,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.149181
+              ]
+            ]
+          },
+          "minimum": -0.0857445,
+          "maximum": 0.605153,
+          "orbitalIndex": 3,
+          "energyHartree": 0.5801889103358189,
+          "energyEV": 15.787744403671134,
+          "occupation": 0.0,
+          "spin": "restricted"
+        },
+        {
+          "id": "density",
+          "label": "Total occupied electron density",
+          "quantity": "electron-density",
+          "file": "data/hydrogen-b3lyp-631gstar/density.cube.gz",
+          "compression": "gzip",
+          "bytes": 652685,
+          "sha256": "7b37f42827cd93087144b982c86424f129ae8c06d4d001c5630fb3c92c7623db",
+          "textBytes": 3715461,
+          "textSHA256": "d41d9fe715272d84f9e6deed0ed3310f78016bc8597a9e5632351a725b3c89d7",
+          "units": "electron/bohr^3",
+          "defaultIsovalue": 0.05,
+          "grid": {
+            "size": [
+              64,
+              64,
+              64
+            ],
+            "originBohr": [
+              -4.0,
+              -4.0,
+              -4.699199
+            ],
+            "axesBohr": [
+              [
+                0.126984,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.126984,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.149181
+              ]
+            ]
+          },
+          "minimum": 1.1056e-09,
+          "maximum": 0.391223,
+          "gridIntegralElectrons": 1.9986649365569487,
+          "gridIntegralNote": "Finite-grid quadrature diagnostic; overlap-matrix electron count is the normalization check."
+        }
+      ],
+      "calculation": {
+        "software": "PySCF",
+        "version": "2.15.1",
+        "converged": true,
+        "energyHartree": -1.1754770847266531,
+        "electrons": 2,
+        "overlapElectronCount": 2.000000000000002,
+        "orbitalOrthonormalityMaxError": 1.6653345369377348e-15,
+        "numericalIntegrationGridLevel": 2,
+        "sourceGeometry": {
+          "provider": "Original idealized geometry",
+          "cid": "783",
+          "url": "https://pubchem.ncbi.nlm.nih.gov/compound/783",
+          "sha256": "2a497f953245038c887803e3a99bd2ff3aa75ea30191c9cc4d2ef0e61d32771a",
+          "coordinateUnits": "angstrom",
+          "bondLengthAngstrom": 0.74,
+          "note": "Original fixed H2 geometry with a 0.74 angstrom bond. Not a downloaded conformer, measured structure, or geometry optimization."
+        },
+        "geometryOptimized": false,
+        "energyConversionHartreeEV": 27.21138602
+      },
+      "provenance": "Original fixed-geometry Kohn-Sham calculation. Geometry source: Original idealized geometry; Original fixed H2 geometry with a 0.74 angstrom bond. Not a downloaded conformer, measured structure, or geometry optimization. Not measured orbitals or a downloaded database wavefunction; atom coordinates and fields share this exact calculation frame.",
+      "references": [
+        "https://pyscf.org/user/dft.html",
+        "https://pyscf.org/pyscf_api_docs/pyscf.tools.html",
+        "https://pubchem.ncbi.nlm.nih.gov/compound/783"
+      ]
+    },
+    {
+      "id": "diamond-lda-gth-szv",
+      "name": "Diamond (periodic valence density)",
+      "formula": "C",
+      "kind": "crystal",
+      "method": "Periodic Gamma-point RKS/LDA-VWN",
+      "basis": "GTH-SZV",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometryLicense": "Alexandria geometry: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Attribution: Alexandria database, Cavignac et al. (2026), https://doi.org/10.1088/2515-7639/ae6620. Conventional-cell transformation and original density calculation by CrystalDeveloper; no endorsement implied.",
+      "geometry": {
+        "format": "xyz",
+        "data": "8\nFixed calculation geometry in angstroms\nC 0.000000000000 0.000000000000 0.000000000000\nC 0.000000000000 1.786912279189 1.786912279189\nC 1.786912279189 0.000000000000 1.786912279189\nC 1.786912279189 1.786912279189 0.000000000000\nC 0.893456139594 0.893456139594 0.893456139594\nC 0.893456139594 2.680368418783 2.680368418783\nC 2.680368418783 0.893456139594 2.680368418783\nC 2.680368418783 2.680368418783 0.893456139594\n",
+        "units": "angstrom",
+        "sha256": "29654ba74cc9783f681c52dfdd43859e825cd51945d9abf0c5435f05e6c208b4",
+        "latticeVectorsAngstrom": [
+          [
+            3.5738245583778556,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            3.5738245583778556,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            3.5738245583778556
+          ]
+        ]
+      },
+      "fields": [
+        {
+          "id": "valence-density",
+          "label": "Periodic valence electron density",
+          "quantity": "valence-electron-density",
+          "file": "data/diamond-lda-gth-szv/valence-density.cube.gz",
+          "compression": "gzip",
+          "bytes": 743267,
+          "sha256": "740e1e83bce1f4cd35dee3b5f7b70b9151ea4c93831882e38423b375b104b82b",
+          "textBytes": 3715803,
+          "textSHA256": "c764cef0a1f932bec8f213b7cda0712db5beb90c1b9a2e48953d476bb579caf8",
+          "units": "electron/bohr^3",
+          "defaultIsovalue": 0.15,
+          "grid": {
+            "size": [
+              64,
+              64,
+              64
+            ],
+            "originBohr": [
+              -0.844194,
+              -0.844194,
+              -0.844194
+            ],
+            "axesBohr": [
+              [
+                0.105524,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.105524,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.105524
+              ]
+            ]
+          },
+          "minimum": 0.00671668,
+          "maximum": 0.290618,
+          "gridIntegralElectrons": 31.999806213807027,
+          "gridIntegralNote": "Finite-grid quadrature diagnostic; overlap-matrix electron count is the normalization check."
+        }
+      ],
+      "calculation": {
+        "software": "PySCF",
+        "version": "2.15.1",
+        "converged": true,
+        "energyHartree": -44.883809260894914,
+        "electrons": 32,
+        "overlapElectronCount": 32.000000000000014,
+        "pseudopotential": "GTH-PADE",
+        "kPoints": [
+          [
+            0,
+            0,
+            0
+          ]
+        ],
+        "fftMesh": [
+          25,
+          25,
+          25
+        ],
+        "geometryOptimized": false,
+        "sourceGeometry": {
+          "provider": "Alexandria PBE",
+          "id": "agm003844302",
+          "url": "https://alexandria.icams.rub.de/pbe/v1/structures/agm003844302",
+          "sha256": "765634fed97669fafb92fdf8f1b6fed0d89a07cdb5aaacbb2fdb19f20935d5ae",
+          "spaceGroup": 227,
+          "transformation": "Conventional cubic FCC diamond cell derived from the validated source primitive-cell metric; fixed geometry."
+        }
+      },
+      "provenance": "Original periodic pseudopotential calculation on a diamond cell adapted from Alexandria (Cavignac et al., 2026), CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Changes: conventional-cell transformation and new numerical calculation; no endorsement implied. Valence electron density only; carbon core electrons are excluded. Gamma-only and finite basis/grid are approximations, not an experimental charge-density map.",
+      "references": [
+        "https://pyscf.org/user/pbcgto.html",
+        "https://pyscf.org/pyscf_api_docs/pyscf.tools.html",
+        "https://alexandria.icams.rub.de/pbe/v1/structures/agm003844302",
+        "https://alexandria.icams.rub.de/about.html",
+        "https://doi.org/10.1088/2515-7639/ae6620",
+        "https://creativecommons.org/licenses/by/4.0/"
+      ]
+    }
+  ],
+  "note": "Existing project-authored reference data acquired by exact hashes. No solver is added, installed, built or run by this upgrade."
+}
