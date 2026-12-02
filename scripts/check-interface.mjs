@@ -8,7 +8,7 @@ import { browserErrorMetadata, withHostedBrowser } from './hosted-browser.mjs';
 import { checkWorkbenchInterface } from '../apps/web/tests/interface-checks.mjs';
 
 const sha = value => createHash('sha256').update(value).digest('hex');
-const files = ['apps/web/src/main.tsx', 'apps/web/src/styles.css', 'apps/web/src/cost-scenario-editor.tsx', 'apps/web/src/cost-scenario-editor.css', 'apps/web/src/ui-profile.ts', 'apps/web/src/r1-tutorial.ts',
+const files = ['apps/web/src/main.tsx', 'apps/web/src/styles.css', 'apps/web/src/ui-profile.ts', 'apps/web/src/r1-tutorial.ts',
   'apps/web/src/crystal-display.ts', 'apps/web/src/crystal-view.tsx', 'apps/web/tests/crystal-display-cases.ts',
   'apps/web/src/scientific-views.tsx', 'apps/web/src/scientific-view-data.ts', 'apps/web/src/scientific-table.tsx',
   'apps/web/tests/interface-checks.mjs', 'interface-fixture/vite.config.mjs', 'interface-fixture/crystal.html', 'interface-fixture/crystal.tsx', 'interface-fixture/crystal.vite.config.mjs', 'scripts/check-interface.mjs', '.github/workflows/interface.yml'];

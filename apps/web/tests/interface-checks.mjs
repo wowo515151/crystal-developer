@@ -18,122 +18,6 @@ const safeSnapshot = value => ({ mode: value.mode, profile: value.profile, revis
   busy: value.busy, state: value.state, sourceSHA256: hash(value.source), artifacts: value.artifacts,
   ...(value.project ? { project: { id: value.project.id, revision: value.project.revision, durability: value.project.durability, unsaved: value.project.unsaved } } : {}) });
 
-async function checkCostScenarioEditor(page, { tap, onPhase }) {
-  await onPhase('cost-scenario-editor-load');
-  const editor = page.getByTestId('cost-scenario-editor');
-  await editor.waitFor();
-  const disclosure = editor.getByTestId('cost-editor-disclosure');
-  assert.equal(await disclosure.evaluate(element => element.open), false, 'detailed scenario fields are collapsed initially');
-  await tap(disclosure.locator('summary'));
-  const original = await page.evaluate(async () => await window.crystalDeveloper.getInputs());
-  const scenarioName = Object.keys(original.inputs.costScenarios)[0];
-  assert.ok(scenarioName);
-  const originalScenario = original.inputs.costScenarios[scenarioName];
-  assert.equal(await editor.getByLabel('Named cost scenario').inputValue(), scenarioName);
-  const beforeRun = await snapshot(page);
-  const date = page.getByLabel('Price date · explicit');
-  let sourceEvidenceCheck = 'not-exercised-no-source-money-fixture';
-  const sourceQuote = editor.locator('.cost-money').getByRole('button', { name: 'Replace with my assumption', exact: true });
-  if (await sourceQuote.count()) {
-    const sourceQuotePanel = sourceQuote.first().locator('xpath=ancestor::fieldset[contains(@class,"cost-money")]');
-    assert.equal(await sourceQuotePanel.getByRole('textbox').first().isDisabled(), true, 'source-backed amount is read-only before conversion');
-    sourceEvidenceCheck = 'dynamic-source-money-fixture';
-  }
-
-  await onPhase('cost-scenario-editor-invalid-draft');
-  await date.fill('');
-  await tap(editor.getByRole('button', { name: 'Save input revision', exact: true }));
-  await page.getByTestId('cost-editor-message').waitFor();
-  await page.waitForFunction(() => document.querySelector('[data-testid="cost-editor-message"]')?.textContent?.includes('Native validation rejected'));
-  assert.equal(await date.inputValue(), '', 'invalid date remains in the user draft');
-  const invalidState = await page.evaluate(async () => {
-    const value = await window.crystalDeveloper.getInputs();
-    return { revision: value.revision, hash: value.hash, runId: window.crystalWorkbench.snapshot.runId ?? null };
-  });
-  assert.equal(invalidState.revision, original.revision, 'rejected inputs do not advance the revision');
-  assert.equal(invalidState.hash, original.hash, 'rejected inputs do not change the saved hash');
-  assert.equal(invalidState.runId, beforeRun.runId ?? null, 'validation never submits a run');
-
-  await onPhase('cost-scenario-editor-conflict');
-  const draftDate = '2026-12-02';
-  await date.fill(draftDate);
-  const external = await page.evaluate(async name => {
-    const current = await window.crystalDeveloper.getInputs();
-    const inputs = JSON.parse(JSON.stringify(current.inputs));
-    inputs.costScenarios[name].version = String(inputs.costScenarios[name].version) + '.external';
-    const saved = await window.crystalDeveloper.setInputs({ expectedRevision: current.revision, inputs });
-    return { revision: saved.revision, hash: saved.hash };
-  }, scenarioName);
-  await page.getByRole('alert').filter({ hasText: 'Input revision conflict' }).waitFor();
-  assert.equal(await date.inputValue(), draftDate, 'revision conflict preserves the local draft');
-  assert.equal(await editor.getByRole('button', { name: 'Save input revision', exact: true }).isDisabled(), true);
-  const conflicted = await page.evaluate(() => ({ runId: window.crystalWorkbench.snapshot.runId ?? null,
-    inputRevision: window.crystalWorkbench.snapshot.inputRevision, inputHash: window.crystalWorkbench.snapshot.inputHash }));
-  assert.equal(conflicted.runId, beforeRun.runId ?? null, 'external input edit does not submit a run');
-  assert.equal(conflicted.inputRevision, external.revision);
-  assert.equal(conflicted.inputHash, external.hash);
-
-  await onPhase('cost-scenario-editor-explicit-reload');
-  await tap(editor.getByRole('button', { name: 'Discard draft and load current inputs', exact: true }));
-  await page.waitForFunction(revision => document.querySelector('[data-testid="cost-input-revision"]')?.textContent?.includes(String(revision)), external.revision);
-  assert.equal(await date.inputValue(), originalScenario.priceDate, 'only explicit discard reloads over the draft');
-
-  const currentSourceQuote = editor.locator('.cost-money').getByRole('button', { name: 'Replace with my assumption', exact: true });
-  if (await currentSourceQuote.count()) {
-    const sourceQuotePanel = currentSourceQuote.first().locator('xpath=ancestor::fieldset[contains(@class,"cost-money")]');
-    const amount = sourceQuotePanel.getByRole('textbox').first();
-    assert.equal(await amount.isDisabled(), true);
-    await tap(currentSourceQuote.first());
-    assert.equal(await amount.isDisabled(), false, 'explicit assumption conversion unlocks the quote');
-    const assumptionFields = sourceQuotePanel.locator('.cost-evidence');
-    await assumptionFields.locator('input').fill('Hosted editor assumption reference');
-    await assumptionFields.locator('textarea').fill('Explicit user replacement for the source-backed quote in this synthetic UI check.');
-  }
-
-  // Exercise fresh user-assumption evidence on a category transition, then restore unknown coverage.
-  const categories = page.locator('.cost-category');
-  const categoryCount = await categories.count();
-  let selectedCategory;
-  for (let index = 0; index < categoryCount; index++) {
-    const row = categories.nth(index);
-    const status = await row.getByRole('combobox').inputValue();
-    if (status === 'unknown') {
-      selectedCategory = await row.getAttribute('data-cost-category');
-      await row.getByRole('combobox').selectOption('not-applicable');
-      assert.equal(await row.locator('.cost-evidence input').inputValue(), '', 'new category coverage starts with a blank assumption reference');
-      assert.equal(await row.locator('.cost-evidence textarea').inputValue(), '', 'new category coverage starts with a blank assumption rationale');
-      await row.getByRole('combobox').selectOption('unknown');
-      break;
-    }
-  }
-  assert.ok(selectedCategory, 'scenario has unknown category coverage to exercise fresh assumption evidence');
-  await date.fill(draftDate);
-  const selectedRow = page.locator(`[data-cost-category="${selectedCategory}"]`);
-  await selectedRow.getByLabel(`${selectedCategory} status`).selectOption('unknown');
-  const unknownReason = 'Hosted UI fixture: no declared category value.';
-  await selectedRow.getByLabel(`${selectedCategory} unknown reason(s)`).fill(unknownReason);
-  const beforeSave = await page.evaluate(async () => ({ runId: window.crystalWorkbench.snapshot.runId ?? null,
-    saved: await window.crystalDeveloper.getInputs() }));
-  await tap(editor.getByRole('button', { name: 'Save input revision', exact: true }));
-  await page.waitForFunction(() => document.querySelector('[data-testid="cost-editor-message"]')?.textContent?.startsWith('Saved input revision'));
-  const saved = await page.evaluate(async () => ({ snapshot: window.crystalWorkbench.snapshot,
-    inputs: await window.crystalDeveloper.getInputs() }));
-  assert.ok(saved.inputs.revision > beforeSave.saved.revision);
-  assert.notEqual(saved.inputs.hash, beforeSave.saved.hash);
-  assert.equal(saved.snapshot.runId ?? null, beforeSave.runId, 'saving revised inputs never submits a run');
-  assert.equal(saved.inputs.inputs.costScenarios[scenarioName].priceDate, draftDate);
-  assert.equal(saved.inputs.inputs.costScenarios[scenarioName].categories.find(value => value.category === selectedCategory)?.status, 'unknown');
-  assert.deepEqual(saved.inputs.inputs.costScenarios[scenarioName].categories.find(value => value.category === selectedCategory)?.reasons, [unknownReason]);
-  if (sourceEvidenceCheck === 'dynamic-source-money-fixture') {
-    const retained = JSON.stringify(saved.inputs.inputs.costScenarios[scenarioName]);
-    assert.ok(retained.includes('Hosted editor assumption reference'));
-    assert.ok(retained.includes('Explicit user replacement for the source-backed quote in this synthetic UI check.'));
-  }
-  return { scenarioName, originalInputRevision: original.revision, conflictInputRevision: external.revision,
-    savedInputRevision: saved.inputs.revision, savedInputHash: saved.inputs.hash, priceDate: draftDate,
-    unknownCategory: selectedCategory, sourceEvidenceCheck, categoryEvidenceCheck: 'dynamic-reset-to-unknown', runIdBeforeManualRun: saved.snapshot.runId ?? null };
-}
-
 /** Called only by the parent's guarded hosted browser runner after navigation.
  * No server, build, package installation, browser launch or deployment occurs here.
  * `touch` requires a real Playwright hasTouch context; it is not a physical-device claim.
@@ -185,17 +69,13 @@ export async function checkWorkbenchInterface(page, { profile = 'r0', mode = 'st
   assert.equal((await snapshot(page)).source, initial.source, 'normal clipboard or manual paste preserves exact source');
   checks.push({ name: 'clipboard-or-labelled-fallback', copyFallback, pasteFallback, touch });
 
-  let costScenarioCheck;
-  if (profile === 'r1') costScenarioCheck = await checkCostScenarioEditor(page, { tap, onPhase });
-
   await onPhase('exact-tutorial-run');
   await tap(page.getByRole('button', { name: 'Run study', exact: true }));
   await page.waitForFunction(() => !window.crystalWorkbench.snapshot.busy && window.crystalWorkbench.snapshot.state === 'succeeded', null, { timeout: 120000 });
   const tutorial = await snapshot(page);
   assert.ok(tutorial.artifacts.length > 0);
   assert.equal(await page.evaluate(() => window.crystalWorkbench.latestResult.run.source.hash), hash(initial.source));
-  checks.push({ name: 'exact-tutorial-explicit-ui-run', sourceSHA256: hash(initial.source), artifacts: tutorial.artifacts.length, runId: tutorial.runId,
-    ...(costScenarioCheck ? { costScenarioInputRevision: costScenarioCheck.savedInputRevision, costScenarioInputHash: costScenarioCheck.savedInputHash } : {}) });
+  checks.push({ name: 'exact-tutorial-explicit-ui-run', sourceSHA256: hash(initial.source), artifacts: tutorial.artifacts.length, runId: tutorial.runId });
   if (profile === 'r0') await onVisual('r0-tutorial');
   if (profile === 'r1') {
     await onPhase('durable-table-and-linked-inspection');
@@ -211,15 +91,6 @@ export async function checkWorkbenchInterface(page, { profile = 'r0', mode = 'st
     await tap(page.getByRole('tab', { name: 'Costs', exact: true }));
     await page.locator('#output-panel [data-renderer="chartjs"]').waitFor();
     assert.equal(await selected.getAttribute('data-evaluation-id'), evaluationId);
-    assert.ok(await page.locator('#output-panel').innerText().then(value => value.includes(`price date ${costScenarioCheck.priceDate}`)), 'CostsPanel reflects the explicitly saved price date');
-    assert.ok(await page.locator('#output-panel').innerText().then(value => value.includes(costScenarioCheck.unknownCategory)), 'CostsPanel shows the explicitly unknown category');
-    const retainedInput = await page.evaluate(async () => await window.crystalDeveloper.getInputs());
-    assert.equal(retainedInput.revision, costScenarioCheck.savedInputRevision, 'manual run used the saved input revision');
-    assert.equal(retainedInput.hash, costScenarioCheck.savedInputHash, 'manual run retained the saved input hash');
-    const provenance = page.getByText('Exact totals, unknowns, missing inputs, conditions, method and provenance', { exact: true });
-    await tap(provenance);
-    await page.locator('#output-panel pre').filter({ hasText: costScenarioCheck.unknownCategory }).waitFor();
-    assert.ok(await page.locator('#output-panel pre').filter({ hasText: 'user-assumption' }).count() > 0, 'existing user-assumption provenance remains visible');
     if (!touch) await onVisual('r1-costs');
     await tap(page.getByRole('tab', { name: 'Table', exact: true }));
     await page.getByTestId('scientific-table').first().waitFor();

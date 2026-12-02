@@ -17,7 +17,6 @@ const ScientificView = lazy(() => import('./scientific-views.tsx').then(module =
 const AutomationConsole = lazy(() => import('./automation-console.tsx'));
 const ResultExports = lazy(() => import('./result-exports.tsx'));
 const ResearchPackageControls = lazy(() => import('./research-package-controls.tsx'));
-const CostScenarioEditor = lazy(() => import('./cost-scenario-editor.tsx'));
 const ScientificImports = lazy(() => import('./scientific-imports.tsx'));
 const resultTabLabels: Record<ResultTab, string> = { table: 'Table', crystal: 'Crystal', routes: 'Routes', costs: 'Costs', scatter: 'Scatter', line: 'Line', artifacts: 'Artifacts' };
 const sourceLimit = 262144;
@@ -100,7 +99,6 @@ function ProjectControls({ session, snapshot, api }: { session: WorkbenchSession
     <p className="fineprint">Save pins the current source. Run also captures its own immutable revision. Browser storage is not a backup.</p>
     <p className="project-message" role="status">{message}</p>
   </section>
-    {api && <Suspense fallback={<p role="status">Loading cost scenario controls…</p>}><CostScenarioEditor api={api} snapshot={snapshot}/></Suspense>}
     {api && <Suspense fallback={<p role="status">Loading research package controls…</p>}><ResearchPackageControls api={api} snapshot={snapshot}/></Suspense>}
   </>;
 }
