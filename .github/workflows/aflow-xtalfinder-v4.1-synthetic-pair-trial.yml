@@ -1,0 +1,117 @@
+name: AFLOW-XtalFinder v4.1 synthetic pair trial
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: aflow-xtalfinder-synthetic-pair-trial
+  cancel-in-progress: false
+
+jobs:
+  synthetic-pairs:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.run_attempt == 1 &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    name: Hosted synthetic-only pair checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+      AFLOW_EXPECTED_REF: ${{ format('refs/heads/{0}', github.event.repository.default_branch) }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Verify first-party pair accounting and isolation controls
+        run: /usr/bin/python3 -I -B -m unittest discover -s tests/model-training -p test_aflow_xtalfinder_synthetic_trial.py
+
+      - name: Create disposable runner directory
+        shell: bash
+        run: |
+          set -euo pipefail
+          trial_dir="$RUNNER_TEMP/aflow-xf-synthetic"
+          mkdir -m 700 "$trial_dir"
+          printf 'AFLOW_TRIAL_DIR=%s\n' "$trial_dir" >> "$GITHUB_ENV"
+
+      - name: Acquire only the reviewed AFLOW release asset
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location \
+            --proto '=https' --tlsv1.2 --connect-timeout 20 --max-time 180 \
+            --max-filesize 25000000 \
+            'https://github.com/aflow-org/aflow/releases/download/v4.1/aflow-4.1-ubuntu24-amd64.deb' \
+            --output "$AFLOW_TRIAL_DIR/aflow-4.1-ubuntu24-amd64.deb"
+
+      - name: Run bounded trial only inside a network namespace
+        shell: bash
+        run: |
+          set -euo pipefail
+          runner_uid="$(id -u)"
+          runner_gid="$(id -g)"
+          host_netns="$(readlink /proc/self/ns/net)"
+          if [ "$runner_uid" -ne 0 ] && command -v sudo >/dev/null 2>&1 && \
+             sudo -n unshare --net -- true >/dev/null 2>&1; then
+            if sudo -n unshare --net -- /usr/bin/setpriv \
+              --reuid="$runner_uid" --regid="$runner_gid" --clear-groups \
+              --bounding-set=-all --inh-caps=-all --ambient-caps=-all --no-new-privs -- \
+              /usr/bin/env \
+              GITHUB_ACTIONS="$GITHUB_ACTIONS" \
+              RUNNER_ENVIRONMENT="$RUNNER_ENVIRONMENT" RUNNER_OS="$RUNNER_OS" RUNNER_ARCH="$RUNNER_ARCH" \
+              ImageOS="${ImageOS:-}" ImageVersion="${ImageVersion:-}" \
+              GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_SHA="$GITHUB_SHA" GITHUB_REF="$GITHUB_REF" \
+              GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" GITHUB_RUN_ID="$GITHUB_RUN_ID" \
+              GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" \
+              HOSTED_EXECUTION_AUTHORIZED="$HOSTED_EXECUTION_AUTHORIZED" AFLOW_EXPECTED_REF="$AFLOW_EXPECTED_REF" \
+              AFLOW_EXPECTED_UID="$runner_uid" AFLOW_EXPECTED_GID="$runner_gid" AFLOW_HOST_NETNS="$host_netns" \
+              /usr/bin/python3 -I -B model-pipeline/aflow_xtalfinder_synthetic_trial.py \
+                --deb "$AFLOW_TRIAL_DIR/aflow-4.1-ubuntu24-amd64.deb" --network-isolation netns; then
+              :
+            elif [ ! -f aflow-xtalfinder-synthetic-evidence/report.json ]; then
+              /usr/bin/python3 -I -B model-pipeline/aflow_xtalfinder_synthetic_trial.py \
+                --deb "$AFLOW_TRIAL_DIR/aflow-4.1-ubuntu24-amd64.deb" \
+                --metadata-only --network-isolation unavailable
+              exit 1
+            else
+              exit 1
+            fi
+          else
+            /usr/bin/python3 -I -B model-pipeline/aflow_xtalfinder_synthetic_trial.py \
+              --deb "$AFLOW_TRIAL_DIR/aflow-4.1-ubuntu24-amd64.deb" \
+              --metadata-only --network-isolation unavailable
+          fi
+
+      - name: Retain bounded JSON report only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: aflow-xtalfinder-synthetic-pair-evidence
+          path: aflow-xtalfinder-synthetic-evidence/report.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Remove temporary release payload
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "${AFLOW_TRIAL_DIR:-}" in
+            "$RUNNER_TEMP"/aflow-xf-synthetic)
+              rm -rf -- "$AFLOW_TRIAL_DIR"
+              ;;
+            "")
+              ;;
+            *)
+              echo 'Refusing cleanup path outside the exact trial directory.' >&2
+              exit 1
+              ;;
+          esac

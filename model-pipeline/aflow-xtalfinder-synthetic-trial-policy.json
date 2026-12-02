@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "id": "aflow-xtalfinder-v4.1-hosted-synthetic-pair-trial-v1",
+  "state": "implementation-prepared-for-parent-review-not-dispatched",
+  "purpose": "Bounded offline verification of AFLOW-XtalFinder's published local two-file CLI semantics on synthetic POSCAR pairs only.",
+  "authorization": {
+    "humanInstruction": "Spec.html line 20 authorizes importing new libraries in GitHub Actions and running/testing them there, with no local downloads. management/Security.html records the scoped 2026-11-30 hosted-runner approval.",
+    "executionBoundary": "Standard GitHub-hosted ubuntu-24.04 runner only. No local acquisition/execution, self-hosted runner, source build, apt resolver, external structure lookup, product/browser shipping, or raw structure return.",
+    "dispatchGate": "Parent must review this policy, driver, and manual-only workflow before dispatch."
+  },
+  "artifact": {
+    "name": "aflow-4.1-ubuntu24-amd64.deb",
+    "url": "https://github.com/aflow-org/aflow/releases/download/v4.1/aflow-4.1-ubuntu24-amd64.deb",
+    "sha256": "fdfb87dffbc46aa49eccf81b700acf0ee1266fe7236cdf5f4c3ec94512aca04e",
+    "reportedSize": "21.1 MB in official GitHub release metadata; exact byte count not exposed",
+    "packageMetadataGate": "On the hosted runner only, verify package=aflow, version begins 4.1, architecture=amd64, SHA-256, size<=25,000,000 bytes, and all Depends resolve to already-installed runner packages satisfying any parsed version constraint. Unsupported dependency syntax or any missing dependency stops before extraction/execution; no apt/pip/package resolver is used.",
+    "execution": "Extract with dpkg-deb into TemporaryDirectory; run executable only from that temp tree and remove it when the process ends. Do not install the system package."
+  },
+  "workflow": {
+    "path": ".github/workflows/aflow-xtalfinder-v4.1-synthetic-pair-trial.yml",
+    "trigger": "workflow_dispatch only, first attempt on repository default branch, with HOSTED_EXECUTION_AUTHORIZED=true",
+    "checkoutAction": "actions/checkout d23441a48e516b6c34aea4fa41551a30e30af803 per policy/action-pins.json",
+    "uploadAction": "actions/upload-artifact b7c566a772e6b6bfb58ed0dc250532a479d7789f per policy/action-pins.json",
+    "report": "Only aflow-xtalfinder-synthetic-evidence/report.json is retained for 30 days; release bytes and fixtures are not uploaded.",
+    "token": "Top-level permissions are empty; job has contents:read only; checkout does not persist credentials."
+  },
+  "rights": {
+    "softwareLicense": "GPL-3.0 per official aflow-org/aflow repository.",
+    "use": "Temporary execution of the unmodified release binary in the approved hosted CI validation job only; no redistributing or shipping the AFLOW binary and no AFLOW database access.",
+    "clearance": "Records the approved scope and known code license; not a legal conclusion or broader product clearance."
+  },
+  "trial": {
+    "fixtureCount": 10,
+    "pairCases": 8,
+    "plannedCliCalls": 32,
+    "relations": {
+      "same-species-material": "--compare_materials, species retained",
+      "anonymous-structure": "--compare_structures, species identities ignored; reduced ratio retained"
+    },
+    "directions": "Exactly two files per CLI call; run every case/relation in both file orders (32 total planned calls). Only recognized representative/structures_duplicate JSON names from that two-file call yield true or false. Exactly one representative plus the other input in structures_duplicate means true; two distinct representatives and no duplicates means false. Any malformed/incomplete output is unknown.",
+    "cases": [
+      {"id": "identity", "construction": "identical copy under a distinct file name", "expected": [true, true]},
+      {"id": "origin-translation", "construction": "same orthorhombic motif translated by a generic fractional vector", "expected": [true, true]},
+      {"id": "species-block-order", "construction": "same motif with POSCAR species blocks listed in reverse order", "expected": [true, true]},
+      {"id": "site-coordinate-order", "construction": "two-site-per-species motif with coordinate order reversed within both species blocks", "expected": [true, true]},
+      {"id": "primitive-supercell", "construction": "exact 2x1x1 cell expansion", "expected": [true, true]},
+      {"id": "unimodular-cell-basis", "construction": "same motif represented under an integer determinant-one row-basis shear", "expected": [true, true]},
+      {"id": "anonymous-species-change", "construction": "same 1:1 geometry with both element identities changed", "expected": [false, true]},
+      {"id": "reduced-stoichiometry-change", "construction": "same lattice with reduced 1:1 versus 1:2 species ratio", "expected": [false, false]}
+    ],
+    "solverOptions": ["--print=json", "--screen_only", "--quiet", "--np=1", "--optimize_match", "--misfit_match=0.1", "--misfit_family=0.2"],
+    "tolerances": "Explicitly keep documented AFLOW defaults epsilon_match=0.1 and epsilon_family=0.2; no project cutoff is changed or inferred.",
+    "bounds": "At most 32 CLI invocations, 35 seconds per call, 600 seconds total, stdout/stderr each capped at 2 MB, JSON report capped at 16 KB; workflow timeout 20 minutes.",
+    "offline": "Download only the exact SHA-pinned release asset first. Create a disposable network namespace via standard-runner sudo/unshare; setpriv drops to original nonroot runner UID/GID, clears groups and all Linux capabilities, and sets no_new_privs before Python/AFLOW execution. Driver verifies the net namespace differs, UID/GID remain original and all capability sets are empty before artifact inspection/extraction. No host firewall/network setting is changed. If this cannot be established, validate metadata/dependencies and emit JSON, but do not extract or execute AFLOW; all outcomes remain unknown.",
+    "outputs": "Only bounded JSON report is uploaded. No AFLOW stdout/stderr, structure content, local paths, package payload, input files or IDs are returned. Temporary fixture/unpacked binary storage and the downloaded .deb are removed on runner cleanup."
+  },
+  "interpretation": {
+    "groupedOutput": "The CLI groups more than two structures. This test calls it only with exactly two distinct filenames and checks that both inputs appear exactly once as representatives or a representative/duplicate pair. It never converts cohort grouped output into a complete pair matrix or zero-overlap claim.",
+    "unknowns": "A failed preflight, isolation failure, timeout, parse failure, missing/extra pair name, or incomplete run stays unknown and cannot be counted as nonmatch.",
+    "notEstablished": "This trial cannot establish 925-record runtime, complete cohort pair outcomes, general scientific sensitivity, threshold equivalence with another matcher, model quality/admission, or safe product redistribution."
+  },
+  "primaryEvidence": [
+    "https://github.com/aflow-org/aflow/releases/expanded_assets/v4.1",
+    "https://github.com/aflow-org/aflow/releases/tag/v4.1",
+    "https://github.com/aflow-org/aflow",
+    "https://aflow.org/aflow-documentation/d4/dd1/aflow__compare__structure_8cpp_source.html",
+    "https://aflow.org/aflow-documentation/da/d3f/aflow__compare__structure__function_8cpp_source.html",
+    "https://aflow.org/aflow-documentation/d0/d65/aflow__aconvasp__main_8cpp_source.html",
+    "https://aflow.org/aflow-school/past_schools/20210906/10_aflow_school_xtalfinder.pdf",
+    "https://www.nature.com/articles/s41524-020-00483-4",
+    "https://www.gnu.org/licenses/gpl-3.0.html",
+    "https://github.com/actions/checkout/releases/tag/v6",
+    "https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md"
+  ]
+}
