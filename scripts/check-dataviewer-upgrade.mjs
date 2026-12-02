@@ -259,7 +259,7 @@ async function main() {
   page.on('pageerror', error => pageErrors.push(String(error.message).slice(0, 300)));
   page.on('console', message => { if (message.type() === 'error') consoleErrors.push(String(message.text()).slice(0, 300)); });
   page.on('request', request => { if (new URL(request.url()).origin === 'https://search.rcsb.org') rcsbRequests.push(request.url()); });
-  await page.goto(new URL('dataviewer/', rootUrl), { waitUntil: 'domcontentloaded', timeout: 30_000 });
+  await page.goto(new URL('dataviewer/', rootUrl).href, { waitUntil: 'domcontentloaded', timeout: 30_000 });
   await page.locator('#viewer-host canvas').first().waitFor({ state: 'visible', timeout: 30_000 });
   await page.locator('#source-list [data-source-id="pubchem"]').waitFor({ state: 'visible', timeout: 20_000 });
   await page.waitForFunction(() => /source-attributed calculations/u.test(document.querySelector('#orbital-library-status')?.textContent ?? ''), null, { timeout: 30_000 });
@@ -580,7 +580,7 @@ async function main() {
   evidence.checks.push({ name: 'cube-units-oblique-axes-multi-orbitals-invalid-size-bounds-and-opendx', state: 'passed' });
 
   const mobile = await browser.newPage({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 1 });
-  await mobile.goto(new URL('dataviewer/', rootUrl), { waitUntil: 'domcontentloaded', timeout: 30_000 });
+  await mobile.goto(new URL('dataviewer/', rootUrl).href, { waitUntil: 'domcontentloaded', timeout: 30_000 });
   await mobile.locator('#orbital-dataset').waitFor({ state: 'visible', timeout: 20_000 });
   await mobile.waitForFunction(() => /source-attributed calculations/u.test(document.querySelector('#orbital-library-status')?.textContent ?? ''), null, { timeout: 30_000 });
   await mobile.locator('#orbital-dataset').selectOption({ value: water.id });
