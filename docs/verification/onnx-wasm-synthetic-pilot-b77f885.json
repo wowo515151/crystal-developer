@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "task": "onnx-wasm-synthetic-export-runtime-pilot",
+  "state": "failed-python-export-in-isolated-step",
+  "sourceRepository": "wowo515151/crystal-developer",
+  "sourceCommit": "b77f8855436bc0b8f34ab85ba16d1edc0150e206",
+  "sourceRef": "refs/heads/main",
+  "workflow": ".github/workflows/onnx-wasm-synthetic-pilot.yml",
+  "workflowRunId": "46899767733",
+  "workflowRunAttempt": "1",
+  "workflowRunUrl": "https://github.com/wowo515151/crystal-developer/actions/runs/46899767733",
+  "artifact": "onnx-wasm-synthetic-pilot-evidence",
+  "artifactId": 15614517241,
+  "artifactSHA256": "fdef49fc86fd1cfde5d5460a570ec7e80f6873d8506c570cdbce37253c90c052",
+  "report": "report.json",
+  "failure": {
+    "code": "ISOLATED_EXECUTION_REPORT_MISSING",
+    "phase": "hosted-and-isolation-guard",
+    "exceptionType": "RuntimeError",
+    "networkGuardFailureCode": "network-route-metadata-invalid",
+    "candidateImportsAttempted": false,
+    "fitCompleted": false,
+    "converterReturned": false,
+    "exportCompleted": false
+  },
+  "diagnosis": {
+    "interfaceCheck": "No interface-refusal code preceded the route check; the failure report retains no interface count.",
+    "routeCheck": "The process-network route read or bounded parser failed. The report does not distinguish file access, size, decoding, or format validation.",
+    "candidateModelLibraryImports": "not-attempted",
+    "modelFitAndConversion": "not-attempted",
+    "runtimeParity": "not-demonstrated"
+  },
+  "cleanup": {
+    "privateModelRowsAndRuntimeRemoved": true,
+    "evidenceRetention": "bounded-report-json-only",
+    "rawPackageOrModelArtifactsUploaded": false
+  },
+  "declaredSourceHashVerification": {
+    "state": "verified",
+    "entries": 17,
+    "files": [
+      "model-pipeline/onnx-wasm-pilot-policy.json",
+      "model-pipeline/onnx-wasm-pilot-python-pins.json",
+      "model-pipeline/onnx_wasm_synthetic_export.py",
+      "model-pipeline/onnx_wasm_pilot_acquire.py",
+      "model-pipeline/onnx-wasm-pilot/run-synthetic-adapter.mjs",
+      "model-pipeline/onnx-wasm-pilot/package.json",
+      "model-pipeline/onnx-wasm-pilot/package-lock.json",
+      "scripts/prepare-onnx-wasm-pilot.mjs",
+      "scripts/finalize-onnx-wasm-pilot.mjs",
+      "scripts/acquisition.mjs",
+      "scripts/bootstrap-policy.mjs",
+      "tests/model-training/test_onnx_wasm_synthetic_export.py",
+      "tests/model-training/test_onnx_wasm_failure_evidence.mjs",
+      ".github/workflows/onnx-wasm-synthetic-pilot.yml",
+      "packages/models/src/sklearn-onnx-adapter.ts",
+      "packages/models/src/features.ts",
+      "tests/models/fixtures.ts"
+    ],
+    "dependencyHashes": "absent; dependency closure is unverified"
+  },
+  "verification": "The existing strict collector verified the authorized workflow run, main ref, attempt, commit, exact report.json allowlist, artifact digest, report identity, and all 17 declared source hashes."
+}

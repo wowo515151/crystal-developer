@@ -10,6 +10,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import platform
 import re
 import sys
 import tempfile
@@ -35,6 +36,7 @@ SOURCE_HASH_PATHS = (
     "model-pipeline/split-policy.json",
     "model-pipeline/split-audit.py",
     "packages/contracts/schemas/v1/Element.schema.json",
+    "library-pipeline/formation-bridge.py",
     "data-pipeline/pipeline.py",
     "data-pipeline/normalization.py",
     "data-pipeline/reviewed-pins.json",
@@ -61,6 +63,7 @@ def owned(name, relative):
 PANELS = owned("cd_nonchalc_existing_panels", "model-pipeline/survey-formation-panels.py")
 SURVEY, AUDIT = PANELS.SURVEY, PANELS.AUDIT
 CONTROLLER = owned("cd_nonchalc_exact_source_controller", "data-pipeline/pipeline.py")
+BRIDGE = owned("cd_nonchalc_reviewed_python_profile_selector", "library-pipeline/formation-bridge.py")
 digest = AUDIT.digest
 
 
@@ -107,6 +110,35 @@ def load_policy():
 def source_hashes():
     return {path: hashlib.sha256((ROOT / path).read_bytes()).hexdigest()
             for path in SOURCE_HASH_PATHS}
+
+
+def observed_python_profile():
+    return {
+        "version": platform.python_version(),
+        "implementation": sys.implementation.name,
+        "cacheTag": sys.implementation.cache_tag,
+        "binarySHA256": BRIDGE.sha_file(Path(sys.executable).resolve(strict=True)),
+        "imageOS": os.environ.get("ImageOS"),
+        "imageVersion": os.environ.get("ImageVersion"),
+    }
+
+
+def select_runtime_pins(base_pins, observed):
+    """Select one existing exact profile from the reviewed same-binary image set."""
+    base_python = base_pins.get("python")
+    identity = base_pins.get("pythonIdentityObservation")
+    if (not isinstance(identity, dict) or identity.get("sameBinary") is not True
+            or not isinstance(base_python, dict)
+            or identity.get("binarySHA256") != base_python.get("binarySHA256")):
+        fail("INTERPRETER_IDENTITY_EVIDENCE_MISMATCH")
+    try:
+        selected_python = BRIDGE.select_reviewed_python(
+            base_python, identity.get("acceptedImageVersions"), observed)
+    except BRIDGE.BridgeError as error:
+        fail(error.code)
+    selected_pins = dict(base_pins)
+    selected_pins["python"] = selected_python
+    return selected_python, selected_pins
 
 
 def dependencies(policy, pins):
@@ -354,17 +386,22 @@ def main():
     temporary_path = None
     archive_path = None
     try:
-        pins = json.loads((ROOT / "data-pipeline/reviewed-pins.json").read_bytes(), object_pairs_hook=AUDIT._unique)
+        base_pins = json.loads((ROOT / "data-pipeline/reviewed-pins.json").read_bytes(), object_pairs_hook=AUDIT._unique)
+        observed = observed_python_profile()
+        selected_python, pins = select_runtime_pins(base_pins, observed)
         source, _, _, _, _, _ = dependencies(policy, pins)
-        if (pins["python"].get("imageVersion") not in ("20261122.23.1", "20261129.29.1")
-                or pins["source"].get("sha256") != policy["source"]["archiveSHA256"]):
+        if pins["source"].get("sha256") != policy["source"]["archiveSHA256"]:
             fail("REVIEWED_SOURCE_OR_PROFILE_MISMATCH")
         stage = "hosted-runtime"
         CONTROLLER.assert_hosted(pins)
         if os.environ.get("HOSTED_EXECUTION_AUTHORIZED") != "true" or os.environ.get("GITHUB_RUN_ATTEMPT") != "1":
             fail("ONE_AUTHORIZED_FIRST_ATTEMPT_REQUIRED")
         CONTROLLER.source_identity(pins["source"])
-        report["hostedRuntime"] = pins["python"]
+        report["hostedRuntime"] = {"baseProfile": base_pins["python"],
+                                    "selectedProfile": selected_python,
+                                    "observedProfile": observed,
+                                    "selectionEvidence": {"sameBinary": base_pins["pythonIdentityObservation"]["sameBinary"],
+                                                          "acceptedImageVersions": base_pins["pythonIdentityObservation"]["acceptedImageVersions"]}}
         stage = "publisher-metadata"
         report["publisherMetadata"] = CONTROLLER.verify_metadata(pins["source"], pins["bounds"])
         temporary = tempfile.TemporaryDirectory(prefix="cd-nonchalc-feasibility-")
@@ -385,7 +422,7 @@ def main():
     except Exception as error:
         report["state"] = "failed-closed"
         report["survey"] = None
-        if isinstance(error, (FeasibilityError, AUDIT.AuditError, PANELS.PanelError, SURVEY.SurveyError)):
+        if isinstance(error, (FeasibilityError, AUDIT.AuditError, PANELS.PanelError, SURVEY.SurveyError, BRIDGE.BridgeError)):
             failure_code = error.code
         else:
             failure_code = CONTROLLER.safe_failure(error, stage)["code"]

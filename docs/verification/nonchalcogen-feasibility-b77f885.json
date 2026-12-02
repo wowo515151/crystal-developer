@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "kind": "hosted-nonchalcogen-feasibility-receipt",
+  "source": {
+    "repository": "wowo515151/crystal-developer",
+    "commit": "b77f8855436bc0b8f34ab85ba16d1edc0150e206",
+    "ref": "refs/heads/main",
+    "workflow": ".github/workflows/nonchalcogen-feasibility.yml",
+    "workflowRunId": "46900070245",
+    "workflowRunAttempt": "1",
+    "event": "workflow_dispatch"
+  },
+  "runConclusion": "failure",
+  "auditState": "failed-closed-before-source-acquisition",
+  "artifact": {
+    "name": "jarvis-v11-nonchalcogen-feasibility",
+    "reportFile": "report.json",
+    "artifactId": 15615781490,
+    "archiveSha256": "aab5ab3a6591663119f27fcf33dea8c393a8da2d9abf4d0183ab8c6fa1a0091b",
+    "reportSha256": "6924fad32ad1db91abde8f5758aaf43f51d3fdb88fad9dce2fed892d54389f74",
+    "exactAllowlistVerified": [
+      "report.json"
+    ]
+  },
+  "execution": {
+    "failedStage": "hosted-runtime",
+    "failureCode": "INTERPRETER_PIN_MISMATCH",
+    "expectedImageVersion": "20261129.29.1",
+    "observedRunnerImageVersion": "20261122.23.1",
+    "publisherMetadataVerified": false,
+    "sourceArchiveAcquired": false,
+    "temporaryDirectoryCreated": false,
+    "hostedSyntheticTests": "6 passed"
+  },
+  "evidenceVerification": {
+    "runHeadSHA": "b77f8855436bc0b8f34ab85ba16d1edc0150e206",
+    "runBranch": "main",
+    "reportRef": "refs/heads/main",
+    "event": "workflow_dispatch",
+    "attempt": "1",
+    "artifactCount": 1,
+    "exactJSONFiles": 1,
+    "declaredHashState": "verified-declared-hashes",
+    "declaredEntries": 15,
+    "trackedPaths": 15,
+    "dependencyHashes": "unverified-absent",
+    "reportContainsRawJIDs": false
+  },
+  "diagnosis": {
+    "existingAcceptedImageVersions": [
+      "20261122.23.1",
+      "20261129.29.1"
+    ],
+    "samePythonBinaryPreviouslyObserved": true,
+    "proposedSingleChange": "Manager review a narrow runtime-profile normalization: accept only an observed image in the existing acceptedImageVersions list when sameBinary=true, while preserving exact Python version, implementation, cacheTag, binary SHA256 and image OS checks. No unchanged retry."
+  },
+  "limitations": [
+    "No source archive was acquired and no feasibility counts were produced.",
+    "Actual domain size, role counts, 28-reference intersections and target-key-presence counts remain unknown.",
+    "Key presence is not finite-label availability or label validity.",
+    "Whole-source target aggregate min/max exposure is disclosed but does not prove all rows were used in model fitting/selection/calibration/evaluation.",
+    "Prior oxide and N/chalcogen failures remain frozen; actual prototype and arbitrary structural equivalence remain unresolved.",
+    "No model qualification, fresh unseen-population claim or scientific admission."
+  ]
+}
