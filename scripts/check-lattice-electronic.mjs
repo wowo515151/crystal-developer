@@ -417,7 +417,7 @@ async function main() {
     assert.ok(await targetCard.count() > 0, 'cold-cache UI result must expose the selected field');
     const failedLoadState = await loadCard(targetCard);
     assert.equal(failedLoadState.selectedSource, 'archived-orbital-fields');
-    assert.equal(failedLoadState.orbital.providerId, 'archived-orbital-fields', 'same-origin corruption fixture must not be attributed to a live provider');
+    assert.equal(failedLoadState.orbital.providerId, null, 'failed field integrity must leave no active volume-provider attribution');
     assert.equal(failedLoadState.orbital.fieldType, null, 'corrupted source bytes must never leave an active volume');
     assert.equal(failedLoadState.atomCount, Number(corruptDataset.geometry.data.trim().split(/\r?\n/u)[0]), 'integrity failure must preserve the provider XYZ geometry');
     assert.match(await page.locator('#orbital-message').innerText(), /hash|integrity/u);
