@@ -68,9 +68,10 @@ export function resultScore(result, query) {
   const names = [result?.title, meta.title, meta.iupacName, meta.commonName, meta.name, meta.formula, meta.chemicalFormula, meta.reducedFormula].filter((item) => typeof item === 'string').map((item) => item.trim().toLocaleLowerCase('en-US'));
   if (query.intent === 'identifier') return String(result?.id).toUpperCase() === query.normalized ? 1000 : 0;
   if (query.intent === 'formula') {
+    const formulaValues = [meta.chemicalFormula, meta.reducedFormula, meta.formula].filter((item) => typeof item === 'string');
     const matches = result?.source === 'pubchem'
       ? sameMolecularFormula(meta.formula, query.formula)
-      : names.some((name) => sameFormula(name, query.formula));
+      : formulaValues.some((value) => sameFormula(value, query.formula));
     return matches ? 1000 : 0;
   }
   if (query.intent === 'phase') return meta.phaseIdentity === query.phase.phase && meta.spaceGroupITNumber === query.phase.spaceGroupITNumber ? 1000 : 0;

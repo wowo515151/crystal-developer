@@ -24,6 +24,7 @@ const evidence = { schema: 1, state: 'running', url: baseUrl ?? null, startedAt:
 ] };
 let server, browser;
 let localBase;
+let mainPage, mobilePage;
 
 function save() {
   mkdirSync(path.dirname(evidencePath), { recursive: true });
@@ -163,6 +164,7 @@ function pixelChanges(leftBuffer, rightBuffer) {
 
 async function main() {
   const rootUrl = baseUrl ? new URL(baseUrl).href : await localServer();
+  if (!baseUrl) localBase = rootUrl;
   if (baseUrl) {
     const parsed = new URL(baseUrl);
     assert.equal(parsed.origin, 'https://wowo515151.github.io', 'live verifier is pinned to the project Pages origin');
@@ -254,7 +256,7 @@ async function main() {
   save();
 
   browser = await chromium.launch({ headless: true, args: ['--enable-webgl', '--ignore-gpu-blocklist'] });
-  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
+  const page = mainPage = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
   const pageErrors = [], consoleErrors = [], rcsbRequests = [];
   page.on('pageerror', error => pageErrors.push(String(error.message).slice(0, 300)));
   page.on('console', message => { if (message.type() === 'error') consoleErrors.push(String(message.text()).slice(0, 300)); });
@@ -295,11 +297,13 @@ async function main() {
   for (const query of ['Water', 'water', 'H2O']) {
     const cards = await search(query, 'pubchem');
     const labels = await cards.allTextContents();
-    assert.equal(labels.length, 1, `${query} must return only the exact water identity in this test source`);
-    assert.match(labels[0], /\b(?:Water|H2O|962)\b/iu, `${query} result must identify water, not a macromolecule`);
+    if (query.toUpperCase() === 'H2O') assert.ok(labels.length >= 1, 'formula lookup must return at least one formula-validated water record');
+    else assert.equal(labels.length, 1, `${query} name lookup must return only the canonical exact water identity`);
+    assert.match(labels[0], /^(?:WaterH2O|Water|H2O)(?:\s|·|$)|\b962\b/iu,
+      `${query} first result must identify canonical water, not an unrelated molecule`);
     const state = await loadFirstResult(cards, query);
     assert.equal(state.sourceName, 'PubChem'); assert.equal(state.selectedSource, 'pubchem'); assert.equal(state.atomCount, 3);
-    waterSearches.push({ query, result: labels[0].trim(), atoms: state.atomCount, source: state.sourceName });
+    waterSearches.push({ query, resultCount: labels.length, result: labels[0].trim(), atoms: state.atomCount, source: state.sourceName });
   }
   evidence.sourceSearches.push({ family: 'PubChem exact molecule', searches: waterSearches });
   evidence.checks.push({ name: 'water-name-case-and-formula-return-three-atom-water-records', state: 'passed' });
@@ -579,7 +583,7 @@ async function main() {
     oversizeRejectedAt32MiB: true, axisAlignedOpenDxStandalone: { dimensions: [3, 3, 3], atomCount: dxState.atomCount } };
   evidence.checks.push({ name: 'cube-units-oblique-axes-multi-orbitals-invalid-size-bounds-and-opendx', state: 'passed' });
 
-  const mobile = await browser.newPage({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 1 });
+  const mobile = mobilePage = await browser.newPage({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 1 });
   await mobile.goto(new URL('dataviewer/', rootUrl).href, { waitUntil: 'domcontentloaded', timeout: 30_000 });
   await mobile.locator('#orbital-dataset').waitFor({ state: 'visible', timeout: 20_000 });
   await mobile.waitForFunction(() => /source-attributed calculations/u.test(document.querySelector('#orbital-library-status')?.textContent ?? ''), null, { timeout: 30_000 });
@@ -613,6 +617,26 @@ try {
   await main();
 } catch (error) {
   evidence.state = 'failed'; evidence.error = { name: error?.name ?? 'Error', message: String(error?.message ?? error).slice(0, 1000) };
+  const allowedOrigin = baseUrl ? new URL(baseUrl).origin : localBase ? new URL(localBase).origin : null;
+  evidence.failureContext = [];
+  for (const candidate of [mainPage, mobilePage].filter(Boolean)) {
+    try {
+      const current = new URL(candidate.url());
+      if (!allowedOrigin || current.origin !== allowedOrigin || !current.pathname.includes('/dataviewer/')) continue;
+      const context = await candidate.evaluate(() => {
+        const state = window.__dataViewer?.getState?.();
+        const short = selector => (document.querySelector(selector)?.innerText ?? '').trim().slice(0, 240);
+        return { pathname: location.pathname, searchStatus: short('#search-status'), orbitalMessage: short('#orbital-message'),
+          viewerStatus: document.querySelector('#render-state')?.dataset?.state ?? null,
+          atomCount: state?.atomCount ?? null, selectedSource: state?.selectedSource ?? null,
+          orbital: state?.orbital ? { fieldType: state.orbital.fieldType, min: state.orbital.min, max: state.orbital.max,
+            surfaceCount: state.orbital.surfaceCount, gridDimensions: state.orbital.gridDimensions } : null };
+      });
+      evidence.failureContext.push(context);
+    } catch (diagnosticError) {
+      evidence.failureContext.push({ diagnostic: String(diagnosticError?.message ?? diagnosticError).slice(0, 160) });
+    }
+  }
   evidence.finishedAt = new Date().toISOString();
   throw error;
 } finally {

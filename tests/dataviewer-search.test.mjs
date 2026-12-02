@@ -67,6 +67,18 @@ test('PubChem formula results are validated against genuine formula metadata', a
   assert.deepEqual(result.map((item) => item.id), ['962']);
 });
 
+test('aggregate formula ranking preserves PubChem provider order for equally exact CIDs', async () => {
+  const result = await searchDatabases('H2O', { sourceIds: ['pubchem'], fetchImpl: async (url) => {
+    if (url.includes('/fastformula/')) return jsonResponse({ IdentifierList: { CID: [962, 24602] } });
+    return jsonResponse({ PropertyTable: { Properties: [
+      { CID: 962, Title: 'Water', IUPACName: 'water', MolecularFormula: 'H2O' },
+      { CID: 24602, Title: 'Deuterium Oxide', IUPACName: 'deuterium oxide', MolecularFormula: 'H2O' },
+    ] } });
+  } });
+  assert.deepEqual(result.map(({ id }) => id), ['962', '24602']);
+  assert.deepEqual(result.map(({ title }) => title), ['Water', 'Deuterium Oxide']);
+});
+
 test('PubChem name aliases retain canonical source titles while ranking genuine name lookup hits', async () => {
   const result = await searchDatabases('ethanoic acid', { sourceIds: ['pubchem'], fetchImpl: async (url) => {
     if (url.includes('/compound/name/')) return jsonResponse({ IdentifierList: { CID: [176] } });
@@ -139,6 +151,20 @@ test('OPTIMADE filters and verifies exact formulas instead of matching element m
   assert.doesNotMatch(request.searchParams.get('filter'), /elements HAS/u);
   assert.deepEqual(result.map((item) => item.id), ['quartz']);
   await assert.rejects(client.search('SiO2garbage', { fetchImpl: async () => jsonResponse({ data: [] }) }), /invalid chemical formula/u);
+});
+
+test('aggregate formula ranking preserves element case and exact stoichiometric intent', async () => {
+  const exactFormula = await searchDatabases('SiO2', { sourceIds: ['optimade-alexandria'], fetchImpl: async () => jsonResponse({ data: [
+    { id: 'source-silica', attributes: { chemical_formula_reduced: 'SiO2', chemical_formula_descriptive: 'SiO2' } },
+  ] }) });
+  assert.equal(exactFormula.length, 1);
+  assert.equal(exactFormula[0].matchType, 'exact');
+  const exactElement = await searchDatabases('Si', { sourceIds: ['optimade-alexandria'], fetchImpl: async () => jsonResponse({ data: [
+    { id: 'elemental-silicon', attributes: { chemical_formula_reduced: 'Si', chemical_formula_descriptive: 'Si' } },
+    { id: 'silica-is-not-silicon', attributes: { chemical_formula_reduced: 'SiO2', chemical_formula_descriptive: 'SiO2' } },
+  ] }) });
+  assert.deepEqual(exactElement.map((item) => item.id), ['elemental-silicon']);
+  assert.equal(exactElement[0].matchType, 'exact');
 });
 
 test('elemental carbon is exact composition but receives no automatic phase label', async () => {

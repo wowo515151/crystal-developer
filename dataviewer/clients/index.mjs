@@ -40,7 +40,8 @@ export async function searchDatabases(query, { sourceIds = sources.filter((sourc
   const sourcePriority = (result) => intent.intent === 'identifier'
     ? result.source === (intent.numericId ? 'pubchem' : 'rcsb-pdb') ? 0 : 1
     : (intent.intent === 'name' || intent.intent === 'formula') && result.source === 'pubchem' ? 0 : 1;
-  const ranked = candidates.map((result) => ({ result, score: resultScore(result, intent) })).sort((a, b) => b.score - a.score || sourcePriority(a.result) - sourcePriority(b.result) || String(a.result.source).localeCompare(String(b.result.source)) || String(a.result.id).localeCompare(String(b.result.id)));
+  const ranked = candidates.map((result, candidateIndex) => ({ result, score: resultScore(result, intent), candidateIndex }))
+    .sort((a, b) => b.score - a.score || sourcePriority(a.result) - sourcePriority(b.result) || String(a.result.source).localeCompare(String(b.result.source)) || a.candidateIndex - b.candidateIndex);
   const seen = new Set();
   const unique = ranked.filter(({ result }) => {
     const key = `${result.source}\u0000${result.id}`;
