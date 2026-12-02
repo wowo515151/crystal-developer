@@ -1,0 +1,256 @@
+{
+  "schema": 1,
+  "state": "review-ready-not-dispatched",
+  "source": {
+    "id": "jarvis-dft-6815699-v11",
+    "doi": "10.6084/m9.figshare.6815699.v11",
+    "fileId": 64391379,
+    "filename": "jdft_3d-9-24-2025.json.zip",
+    "archiveSHA256": "f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5",
+    "records": 93902,
+    "functional": "OptB88vdW",
+    "license": "CC BY 4.0"
+  },
+  "domain": {
+    "elements": [
+      "Li",
+      "Be",
+      "B",
+      "C",
+      "F",
+      "Na",
+      "Mg",
+      "Al",
+      "Si",
+      "P",
+      "Cl",
+      "K",
+      "Ca",
+      "Sc",
+      "Ti",
+      "V",
+      "Cr",
+      "Mn",
+      "Fe",
+      "Co",
+      "Ni",
+      "Cu",
+      "Zn",
+      "Ga",
+      "Ge",
+      "As",
+      "Br",
+      "Rb",
+      "Sr",
+      "Y",
+      "Zr",
+      "Nb",
+      "Mo",
+      "Tc",
+      "Ru",
+      "Rh",
+      "Pd",
+      "Ag",
+      "Cd",
+      "In",
+      "Sn",
+      "Sb",
+      "I",
+      "Cs",
+      "Ba",
+      "La",
+      "Ce",
+      "Pr",
+      "Nd",
+      "Pm",
+      "Sm",
+      "Eu",
+      "Gd",
+      "Tb",
+      "Dy",
+      "Ho",
+      "Er",
+      "Tm",
+      "Yb",
+      "Lu",
+      "Hf",
+      "Ta",
+      "W",
+      "Re",
+      "Os",
+      "Ir",
+      "Pt",
+      "Au",
+      "Hg",
+      "Tl",
+      "Pb",
+      "Bi"
+    ],
+    "minimumDistinctElements": 2,
+    "maximumDistinctElements": 3,
+    "allElementsMustBeAllowed": true,
+    "population": "All structurally supported source records for this functional with two or three distinct allowed elements; all retained reduced-composition variants stay together by chemistry role.",
+    "atomicNumberRange": [
+      1,
+      83
+    ]
+  },
+  "targetAvailability": {
+    "field": "formation_energy_peratom",
+    "semantics": "Survey logic checks field-key presence only and does not access, compare, classify, serialize or hash target values. The existing bounded JSON parser decodes complete source records as parser input; no target-specific value analysis occurs. Key presence is not finite-label availability or scientific usability.",
+    "diagnosticPresenceFloor": {
+      "numerator": 4,
+      "denominator": 5
+    },
+    "floorBasis": "Unchanged 0.8 minimumAvailability diagnostic in existing formation-training-policy.json; applied only to key-presence counts as a weak feasibility diagnostic, not as model availability or admission."
+  },
+  "referenceExclusion": {
+    "count": 28,
+    "ids": [
+      "JVASP-1002",
+      "JVASP-10076",
+      "JVASP-101",
+      "JVASP-104",
+      "JVASP-110",
+      "JVASP-116",
+      "JVASP-1195",
+      "JVASP-1219",
+      "JVASP-1231",
+      "JVASP-17291",
+      "JVASP-23862",
+      "JVASP-284",
+      "JVASP-287",
+      "JVASP-32",
+      "JVASP-34228",
+      "JVASP-41",
+      "JVASP-42723",
+      "JVASP-43052",
+      "JVASP-4516",
+      "JVASP-48",
+      "JVASP-5",
+      "JVASP-7577",
+      "JVASP-7923",
+      "JVASP-8101",
+      "JVASP-8555",
+      "JVASP-87336",
+      "JVASP-91",
+      "JVASP-9409"
+    ],
+    "sha256": "c35c89b5f789dc66e089cb2d60e40fa411102840a5044f31fa4ad3e243b7f497",
+    "meaning": "Exclude these exact public reference record IDs from candidate model membership. Their overlap with prior fitted role memberships is unknown; exclusion does not assert prior formation-label exposure."
+  },
+  "assignment": {
+    "axis": "whole chemistry using existing survey-formation-panels Pchem assignment helper",
+    "algorithm": "SHA256 canonical seed-axis-key modulo 10000",
+    "seed": "jarvis-v11-nonchalcogen-feasibility-20261202-1",
+    "axisWidths": {
+      "training": 5000,
+      "selection": 2000,
+      "calibration": 1500,
+      "evaluation": 1500
+    },
+    "selection": "Freeze this single seed and width scheme before observing new-domain counts. No seed search, repartition, label-based filter, or retuning."
+  },
+  "minimumCompositions": {
+    "training": 200,
+    "selection": 50,
+    "calibration": 50,
+    "evaluation": 50,
+    "basis": "Exact unchanged counts from the already disclosed formation-training-policy.json; pre-fit feasibility diagnostics only."
+  },
+  "priorExposureDisclosure": {
+    "wholeSourceTargetAggregates": "Prior hosted inspection exposed source-wide marginal field summaries including target finite/sign/minimum/maximum and joint-field counts. This does not show every row was used for model fitting, selection, calibration or evaluation.",
+    "frozenFailures": "Keep the prior 1006 O-required cohort and 925 N/S/Se/Te-required cohort and their failed outcomes unchanged; do not repartition, relabel, retry or include their rows.",
+    "domainDisjointness": "The allowed element set excludes O, N, S, Se and Te, so the original O-required and N/S/Se/Te-required fitted cohorts are disjoint by chemistry and remain unchanged."
+  },
+  "bounds": {
+    "sourceRecords": 93902,
+    "maximumRecords": 100000,
+    "maximumCompositions": 100000,
+    "reportBytes": 65536,
+    "temporarySourceOnly": true
+  },
+  "reportPolicy": {
+    "include": [
+      "source identity and exact archive SHA256",
+      "domain record/composition/chemistry counts",
+      "chemistry role counts and deterministic membership SHA256",
+      "target key-presence counts only",
+      "excluded public-reference counts",
+      "unsupported/minimum-count diagnostics",
+      "fixed source/helper hashes and cleanup status",
+      "exact reproduction check for the prior eight-element study before broad-domain counts"
+    ],
+    "exclude": [
+      "raw JARVIS IDs",
+      "source rows or structures",
+      "target values or value-derived summaries",
+      "training, model metrics or admission claims"
+    ]
+  },
+  "scienceLimits": {
+    "actualPrototypeAudit": "unresolved-not-run",
+    "arbitraryStructuralEquivalence": "unresolved-not-run",
+    "freshUnseenPopulationClaim": false,
+    "trainingPerformed": false,
+    "scientificAdmission": false
+  },
+  "study": {
+    "id": "broad-nonchalcogen-v1",
+    "selectionBasis": "Availability-guided label-blind count survey only; no target values, label-derived filter, performance result or fit outcome influenced domain membership.",
+    "elementsSource": "packages/contracts/schemas/v1/Element.schema.json enum entries 1 through 83 in atomic-number order.",
+    "excludedElements": [
+      "H",
+      "He",
+      "Ne",
+      "Ar",
+      "Kr",
+      "Xe",
+      "N",
+      "O",
+      "S",
+      "Se",
+      "Te"
+    ],
+    "reproduceOriginalEightElementStudyBeforeBroadCounts": {
+      "elements": [
+        "Al",
+        "Si",
+        "Mg",
+        "Ca",
+        "Zn",
+        "Ga",
+        "In",
+        "Sn"
+      ],
+      "records": 485,
+      "compositions": 228,
+      "chemistries": 61,
+      "membershipSHA256": "8336e5ee19ec8c98bfac32cc91e1db45191a12404e665b44e263044b59bf0a81",
+      "roleCounts": {
+        "training": {
+          "records": 318,
+          "chemistries": 33,
+          "compositions": 136
+        },
+        "selection": {
+          "records": 79,
+          "chemistries": 13,
+          "compositions": 42
+        },
+        "calibration": {
+          "records": 58,
+          "chemistries": 8,
+          "compositions": 29
+        },
+        "evaluation": {
+          "records": 30,
+          "chemistries": 7,
+          "compositions": 21
+        }
+      },
+      "mismatchBehavior": "Fail closed before reporting broad-domain counts."
+    },
+    "priorDomainTreatment": "The original O-required 1006 and N/S/Se/Te-required 925 cohorts and their failed outcomes remain unchanged and excluded by construction; this study does not repartition or relabel them."
+  }
+}

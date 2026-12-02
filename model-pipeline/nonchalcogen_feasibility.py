@@ -22,6 +22,9 @@ POLICY_PATH = ROOT / "model-pipeline/nonchalcogen-feasibility-policy.json"
 REPORT_PATH = ROOT / "nonchalcogen-feasibility-evidence/report.json"
 WORKFLOW_REF = "wowo515151/crystal-developer/.github/workflows/nonchalcogen-feasibility.yml@refs/heads/main"
 POLICY_SHA256 = "81e2e28d7f0bb7e265864c29ef7b88a849836a418bd2ee322e6305795cbfbaf7"
+BROAD_POLICY_SHA256 = "a07ef313bbdf28602d5b8c49cfb975a81b8e98695c5a117cecb15df42f4bc3b5"
+BASELINE_ELEMENTS = ["Al", "Si", "Mg", "Ca", "Zn", "Ga", "In", "Sn"]
+BROAD_EXCLUDED_ELEMENTS = ["H", "He", "Ne", "Ar", "Kr", "Xe", "N", "O", "S", "Se", "Te"]
 ROLES = ("training", "selection", "calibration", "evaluation")
 SOURCE_HASH_PATHS = (
     "model-pipeline/nonchalcogen-feasibility-policy.json",
@@ -68,12 +71,31 @@ digest = AUDIT.digest
 
 
 def validate_policy(policy):
-    if digest(policy) != POLICY_SHA256:
+    policy_digest = digest(policy)
+    if policy_digest not in (POLICY_SHA256, BROAD_POLICY_SHA256):
         fail("POLICY_SHA256_MISMATCH")
     if policy.get("schema") != 1 or policy.get("state") != "review-ready-not-dispatched":
         fail("POLICY_STATE")
     domain = policy["domain"]
-    if (domain["elements"] != ["Al", "Si", "Mg", "Ca", "Zn", "Ga", "In", "Sn"]
+    expected_elements = BASELINE_ELEMENTS
+    if policy_digest == BROAD_POLICY_SHA256:
+        try:
+            schema = json.loads((ROOT / "packages/contracts/schemas/v1/Element.schema.json").read_bytes(),
+                                object_pairs_hook=AUDIT._unique)
+            first_83 = schema["enum"][:83]
+            expected_elements = [symbol for symbol in first_83 if symbol not in set(BROAD_EXCLUDED_ELEMENTS)]
+        except (OSError, KeyError, TypeError, ValueError):
+            fail("ELEMENT_SCHEMA_CONTRACT_MISMATCH")
+        study = policy.get("study", {})
+        if (not isinstance(first_83, list) or len(first_83) != 83
+                or any(not isinstance(symbol, str) for symbol in first_83)
+                or len(set(first_83)) != 83 or study.get("id") != "broad-nonchalcogen-v1"
+                or study.get("excludedElements") != BROAD_EXCLUDED_ELEMENTS
+                or study.get("elementsSource") != "packages/contracts/schemas/v1/Element.schema.json enum entries 1 through 83 in atomic-number order."
+                or policy.get("domain", {}).get("atomicNumberRange") != [1, 83]
+                or domain.get("elements") != expected_elements):
+            fail("BROAD_ELEMENT_DOMAIN_MISMATCH")
+    if (domain["elements"] != expected_elements
             or domain["minimumDistinctElements"] != 2 or domain["maximumDistinctElements"] != 3):
         fail("DOMAIN_POLICY_MISMATCH")
     assignment = policy["assignment"]

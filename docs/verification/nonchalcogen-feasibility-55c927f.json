@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "kind": "hosted-nonchalcogen-feasibility-receipt",
+  "source": {
+    "repository": "wowo515151/crystal-developer",
+    "commit": "55c927f6988a4e3b892aacd8abfa29f0e14f1f3c",
+    "ref": "refs/heads/main",
+    "workflow": ".github/workflows/nonchalcogen-feasibility.yml",
+    "workflowRunId": "46902764982",
+    "workflowRunAttempt": "1",
+    "workflowEvent": "workflow_dispatch",
+    "workflowConclusion": "success",
+    "runURL": "https://github.com/wowo515151/crystal-developer/actions/runs/46902764982"
+  },
+  "artifact": {
+    "name": "jarvis-v11-nonchalcogen-feasibility",
+    "artifactId": 15615941251,
+    "exactFiles": ["report.json"],
+    "archiveSHA256": "030ff48b671999820486f391a2616f693b7f5e519ba8c4ed1f0786a471b97b23",
+    "reportSHA256": "c3aefa23e1dea1cf3ccd316bd261d96a79bf5396d14e4019cdff72082a26abae",
+    "verification": "Exact run, default branch, workflow, commit, attempt, artifact digest, JSON allowlist, report identity and declared source-file hashes verified by the strict JSON evidence collector."
+  },
+  "sourceArchive": {
+    "id": "jarvis-dft-6815699-v11",
+    "doi": "10.6084/m9.figshare.6815699.v11",
+    "fileId": 64391379,
+    "license": "CC BY 4.0",
+    "archiveSHA256": "f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5",
+    "records": 93902
+  },
+  "counts": {
+    "domain": {
+      "records": 485,
+      "compositions": 228,
+      "chemistries": 61,
+      "membershipSHA256": "8336e5ee19ec8c98bfac32cc91e1db45191a12404e665b44e263044b59bf0a81"
+    },
+    "knownPublicReferences": {
+      "pinned": 28,
+      "presentInSnapshot": 28,
+      "domainCandidateHitsExcluded": 0,
+      "idsSHA256": "c35c89b5f789dc66e089cb2d60e40fa411102840a5044f31fa4ad3e243b7f497"
+    },
+    "chemistryRoles": {
+      "training": {"records": 318, "chemistries": 33, "compositions": 136, "minimumCompositions": 200},
+      "selection": {"records": 79, "chemistries": 13, "compositions": 42, "minimumCompositions": 50},
+      "calibration": {"records": 58, "chemistries": 8, "compositions": 29, "minimumCompositions": 50},
+      "evaluation": {"records": 30, "chemistries": 7, "compositions": 21, "minimumCompositions": 50}
+    },
+    "unsupportedMinimumCompositions": 122,
+    "allRoleMinimumCompositionDiagnosticsMet": false,
+    "targetKeyPresenceOnly": {
+      "field": "formation_energy_peratom",
+      "presentRecords": 485,
+      "absentRecords": 0,
+      "allVariantsPresentCompositions": 228,
+      "compositionsWithMissingVariantKey": 0,
+      "fourOfFivePresenceFloorMet": true
+    },
+    "implementedProxyCrossRoleOverlaps": {
+      "chemistry": 0,
+      "composition": 0,
+      "material": 0,
+      "nearDuplicateProxy": 0,
+      "sourceGeometryFingerprint": 0,
+      "sourceSymmetryProxy": 44
+    }
+  },
+  "limitations": {
+    "feasibility": "Fails the unchanged per-role minimum-composition diagnostics: training 136/200, selection 42/50, calibration 29/50, evaluation 21/50.",
+    "targetAvailability": "Key presence only; finite or scientifically usable label availability was not evaluated, and target values were not used for membership or reported.",
+    "priorExposure": "Prior source-wide marginal target summaries were exposed. This does not show that every row was used for fitting, selection, calibration or evaluation.",
+    "structuralIndependence": "Implemented proxy counts do not establish structural independence; actual prototype and arbitrary structural-equivalence audits remain unresolved.",
+    "modelAdmission": false,
+    "trainingPerformed": false,
+    "freshUnseenPopulationClaim": false,
+    "dependencyClosure": "Dependency hashes were absent; declared file pins were verified, dependency closure was not established."
+  }
+}
