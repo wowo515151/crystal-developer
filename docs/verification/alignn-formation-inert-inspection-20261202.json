@@ -1,0 +1,181 @@
+{
+  "schema": 1,
+  "observedUTC": "2026-12-02T09:24:33.21045Z",
+  "state": "inert-metadata-inspected-unqualified",
+  "task": "CD-057",
+  "scope": "One hosted-only inspection of the official ALIGNN formation-energy archive. The archive was never acquired on the workstation, extracted, imported, deserialized, or run. The strict collector acquired only report.json.",
+  "hostedRun": {
+    "runId": 46850659307,
+    "attempt": 1,
+    "workflow": "alignn-formation-inspection.yml",
+    "conclusion": "success",
+    "sourceCommit": "91d5066864b40ebcd3c0582b3d056185efa59a16",
+    "artifactId": 15588930877,
+    "artifactName": "cd057-alignn-inert-inspection",
+    "artifactZIP_SHA256": "2d424373835d588acb4e56c04ab8c7f70c9a7cb5cb4eb7c55f1d021368cf9319",
+    "reportPath": ".runtime/hosted/46850659307/report.json",
+    "reportBytes": 9429,
+    "reportSHA256": "8b32187709419b7e6e36440b1f1a4a025346903fcb806962a2d2408938e525d9",
+    "collector": ".runtime/collect-json-evidence.py",
+    "collectorOutcome": "Exact run, commit, default branch, workflow, attempt, artifact, single JSON file and declared Git source hashes verified; dependency hash closure remains absent.",
+    "sourceHashes": {
+      ".github/workflows/alignn-formation-inspection.yml": "b5fd4098e747eadf28d23fae4ccfdc2b0eaff514fb66c086861358624c62e612",
+      ".gitignore": "58a6d0e4e2434afeaf353651f330f36b02a63824d4dd9ad357914c2433f3fc4f",
+      "model-pipeline/alignn-formation-inspection-policy.json": "a37c5ccddf211ae07a64c0fe4d2f6a33d97114a705050aee24cdc71538a6afac",
+      "model-pipeline/alignn-formation-inspection.py": "496ceaafbba09fa55fedadb08ca094c18a1830b611fc6d552bdee3cc4a6acc88",
+      "tests/model-training/test_alignn_formation_inspection.py": "a2d72a6dc60ea4c8b35c7d0f21ee99912f5f29641db5f204162efb083fdd8aad"
+    }
+  },
+  "runner": {
+    "python": "3.12.3",
+    "implementation": "cpython",
+    "cacheTag": "cpython-312",
+    "binarySHA256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f",
+    "imageOS": "ubuntu24",
+    "imageVersion": "20261122.23.1",
+    "authorizationFlagObserved": true,
+    "workflowRef": "wowo515151/crystal-developer/.github/workflows/alignn-formation-inspection.yml@refs/heads/main"
+  },
+  "checkpoint": {
+    "modelId": "jv_formation_energy_peratom_alignn",
+    "sourceArticle": "https://api.figshare.com/v2/articles/17005681/versions/9",
+    "doi": "10.6084/m9.figshare.17005681.v9",
+    "articleVersion": 9,
+    "author": "Kamal Choudhary",
+    "articleLicense": "CC BY 4.0",
+    "licenseScope": "Official Figshare article lists this archive file under CC BY 4.0; this does not establish rights for source/runtime software, training data, or unrelated package distribution. Attribution is recorded; do not infer data licensing from the archive license.",
+    "fileId": 31458679,
+    "filename": "jv_formation_energy_peratom_alignn.zip",
+    "downloadURL": "https://ndownloader.figshare.com/files/31458679",
+    "bytes": 47501164,
+    "publisherMD5": "3de8105dfd5bfb8f9b70b00158a00b35",
+    "observedMD5": "3de8105dfd5bfb8f9b70b00158a00b35",
+    "observedSHA256": "d80f5e067c0b0b0f569b8158ecfeeeb68472bebe2ceb27ff787dcfcc68948e20",
+    "configPath": "jv_formation_energy_peratom_alignn/config.json",
+    "configBytes": 1611,
+    "configSHA256": "abfb9b6922e90157210e7583ccdd41eea9204df08794489654ea1f4f67bd2589",
+    "configVersionField": "9835fe0d4b313e2522034ff39f0ebdbfecde99a2",
+    "versionInterpretation": "Recorded as a config string only; not independently mapped to the actual ALIGNN source/checkpoint build commit."
+  },
+  "configuration": {
+    "target": "formation_energy_peratom",
+    "datasetLabel": "dft_3d",
+    "outputFeatures": 1,
+    "targetUnitAssessment": "The config does not serialize a unit. The property name convention is formation energy per atom, but eV/atom must be verified against this checkpoint's training source before treating it as method-matched.",
+    "modelName": "alignn",
+    "alignnLayers": 4,
+    "gcnLayers": 4,
+    "atomFeatures": "cgcnn",
+    "atomInputFeatures": 92,
+    "edgeInputFeatures": 80,
+    "tripletInputFeatures": 40,
+    "embeddingFeatures": 64,
+    "hiddenFeatures": 256,
+    "link": "identity",
+    "classification": false,
+    "neighborStrategy": "k-nearest",
+    "cutoffAngstrom": 8.0,
+    "maxNeighbors": 12,
+    "trainRatio": 0.8,
+    "validationRatio": 0.1,
+    "randomSeed": 123,
+    "optimizer": "adamw",
+    "criterion": "mse",
+    "scheduler": "onecycle",
+    "epochs": 300,
+    "batchSize": 64,
+    "learningRate": 0.001,
+    "weightDecay": 0.00001,
+    "targetDataMethod": "The inspected config names dft_3d and formation_energy_peratom but does not specify the calculation functional or exact snapshot. The dataset label is not a verified target-method match to the frozen CD-057 references."
+  },
+  "archiveInventory": {
+    "memberCount": 19,
+    "uncompressedBytes": 95242144,
+    "checkpointMember": {
+      "name": "jv_formation_energy_peratom_alignn/checkpoint_300.pt",
+      "uncompressedBytes": 48614953,
+      "contentsRead": false
+    },
+    "trainValidationTestIdMember": {
+      "name": "jv_formation_energy_peratom_alignn/ids_train_val_test.json",
+      "uncompressedBytes": 846534,
+      "contentsRead": false,
+      "implication": "A split-ID file is present, but its IDs, exact split counts and canonical digest were not inspected or reported. No overlap join is established."
+    },
+    "additionalMembersNotRead": [
+      "history_train.json",
+      "history_val.json",
+      "prediction_results_train_set.csv",
+      "prediction_results_test_set.csv",
+      "job.out",
+      "job.out1",
+      "job.err",
+      "train.py"
+    ],
+    "inventoryBoundary": "Names, member sizes and compression sizes only. No member content other than the 1,611-byte config.json was read; the checkpoint tensor payload and all split/result/log/source files were untouched."
+  },
+  "frozenCohortIDAvailability": {
+    "frozenPopulation": "925 source rows / 470 exact compositions / 149 chemistries from survey run 46719646968",
+    "membershipSHA256": "ecfc4c5c6862b4f55b3723bad4cb3617c2d41ab5720357585d7a35bdd660deee",
+    "rawIDsInReviewedPolicyOrRetainedSurveyReport": false,
+    "surveyTemporarySourceRemoved": true,
+    "reasonNoCurrentSetJoin": "The reviewed formation policy and survey receipt retain counts and the opaque membership digest but not the 925 row identifiers. The prior JARVIS v11 source archive was temporary and removed.",
+    "sourceArchiveIfSeparateOverlapAuditIsApproved": {
+      "articleDOI": "10.6084/m9.figshare.6815699.v11",
+      "fileId": 64391379,
+      "filename": "jdft_3d-9-24-2025.json.zip",
+      "bytes": 48447610,
+      "sha256": "f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5",
+      "note": "Reacquiring this roughly 48 MB source archive would be a new hosted input and is outside the IDs-only model-archive proposal."
+    }
+  },
+  "runtimeCleanup": {
+    "temporaryDirectoryCreated": true,
+    "temporaryDirectoryRemoved": true,
+    "archivePayloadCreatedOnRunner": true,
+    "archivePayloadRemovedOnRunner": true,
+    "checkpointArchiveRetainedLocally": false,
+    "modelTensorPayloadRead": false,
+    "archiveMembersExtracted": false,
+    "packagesInstalled": false,
+    "modelImportedOrRun": false
+  },
+  "interpretation": {
+    "bestUse": "A direct scalar formation-energy-per-atom checkpoint is now concretely identified as an existing candidate; the archive config is sufficient to fix the architecture/target family for a future, separately reviewed evaluation proposal.",
+    "notEstablished": [
+      "No inference or performance outcome was measured.",
+      "No independent qualification or admission; prior RF failure and frozen cohort criteria remain unchanged.",
+      "No exact training/validation/test IDs, counts or overlap assessment despite an ID-list member being present.",
+      "No verified functional/snapshot provenance or model-to-code build identity from the checkpoint's version field.",
+      "No calibration, abstention, uncertainty, applicability-domain, CPU latency/memory or browser/ONNX deployment evidence.",
+      "No independent training-data rights review."
+    ],
+    "nextReviewCandidate": {
+      "proposalOnly": true,
+      "scope": "Use the same reviewed hosted profile and exact checkpoint archive identity (47,501,164 bytes, MD5 3de8105dfd5bfb8f9b70b00158a00b35, SHA256 d80f5e067c0b0b0f569b8158ecfeeeb68472bebe2ceb27ff787dcfcc68948e20). Read only the exact `jv_formation_energy_peratom_alignn/ids_train_val_test.json` member (846,534 bytes) with a 1 MiB decompressed limit; do not extract other members or load/run model code or tensors.",
+      "reportOnly": "For each recognized train/validation/test ID array emit count, unique count, canonical ordered SHA256, canonical sorted-set SHA256; emit pairwise intersection counts among these three arrays. Retain no raw IDs. Reject unexpected JSON schema, duplicate IDs, malformed IDs, or size mismatch with fixed failure codes.",
+      "frozen925Join": "Not currently computable from reviewed local materials: the 925 cohort identifiers are not retained in tracked policies or the survey report, which carries only membershipSHA256. A true split-vs-cohort overlap audit would require a separately approved hosted reacquisition/reconstruction of the pinned JARVIS v11 source archive (48,447,610 bytes), which is outside this IDs-only proposal.",
+      "authorization": "Parent review is required before changing source/workflow or dispatching. This receipt authorizes no follow-up run."
+    },
+    "scientificAdmission": false,
+    "taskAcceptance": false
+  },
+  "sources": [
+    {
+      "url": "https://api.figshare.com/v2/articles/17005681/versions/9",
+      "supports": "Official Figshare article version 9, file identity, listed CC BY 4.0 license, size, download endpoint and checksum; the retained local source receipt is .runtime/cd057-internet-research/alignn-official-article-metadata.json."
+    },
+    {
+      "url": "https://docs.figshare.com/old_docs/api/articles/",
+      "supports": "Official public-file download behavior uses GET to the listed download_url."
+    },
+    {
+      "url": "https://github.com/usnistgov/alignn/blob/main/alignn/pretrained.py",
+      "supports": "Maintainer registry maps jv_formation_energy_peratom_alignn to file 31458679 and expects config plus PyTorch checkpoint; does not prove this binary's source commit."
+    },
+    {
+      "url": "https://github.com/usnistgov/alignn/blob/main/alignn/examples/sample_data_ff/mlearn_data/all/config_example.json",
+      "supports": "Primary example config field conventions used for the allowlisted metadata projection; not a claim that this example is the selected checkpoint config."
+    }
+  ]
+}

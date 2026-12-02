@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "kind": "private-synthetic-onnx-wasm-pilot-run-receipt",
+  "observedAtUTCDate": "2026-12-02",
+  "state": "hosted-acquisition-completed-export-stage-failed-runtime-and-parity-unverified",
+  "workflow": {
+    "runId": 46850631419,
+    "sourceCommit": "91d5066864b40ebcd3c0582b3d056185efa59a16",
+    "workflowFile": ".github/workflows/onnx-wasm-synthetic-pilot.yml",
+    "event": "workflow_dispatch",
+    "branch": "main",
+    "attempt": 1,
+    "conclusion": "failure",
+    "artifactName": "onnx-wasm-synthetic-pilot-evidence",
+    "artifactId": 15589655815,
+    "artifactArchiveSHA256": "dc7175a1774692db58f9d8f504833406d38ac86806ddfb8a5eb7fe073ad7fd98",
+    "reportFile": ".runtime/hosted/46850631419/report.json",
+    "reportBytes": 3203,
+    "reportSHA256": "905c25acbb44a154b0f01c0d1b41238f3c0720392b90d0377cdd3ca2154fc37e",
+    "reportState": "inconclusive-before-complete-report",
+    "reportThirdPartyExecutionStatus": "unknown",
+    "cleanupVerified": true
+  },
+  "completedStages": {
+    "firstPartyManifestAndFixtureChecks": "success",
+    "existingWorkspaceNpmInstallScriptsDisabled": "success",
+    "fixedOfficialPyPIWheelAcquisition": "success; exact manifest size/hash checks passed",
+    "HashVerifiedWheelInstall": "success; binary wheels only, no index or dependency resolution",
+    "offlinePipCheck": "success; log reported no broken requirements",
+    "PrivateExactNpmLockInstall": "success; 18-package lock and actual license notice inventory step completed with lifecycle scripts disabled",
+    "RunnerLocalWasmLoaderSetup": "success",
+    "PrivateTemporaryTreeRemovalBeforeReportUpload": "success"
+  },
+  "failure": {
+    "stage": "Python synthetic export process, before Node adapter/runtime invocation",
+    "observedDiagnostic": "The exporter emitted generic `export-failed`; its exception handler suppressed the underlying exception details.",
+    "causalPhase": "unknown; the exception may have occurred during the exporter isolation assertion, installed metadata/license audit, imports, sklearn fit/conversion, or ONNX graph checks.",
+    "networkNamespace": "The offline wrapper and pip check ran. The artifact does not establish that the Python identity/capability/route checks passed.",
+    "nodeRuntimeImported": false,
+    "onnxGraphObserved": false,
+    "adapterInferenceObserved": false,
+    "float32ParityObserved": false
+  },
+  "interpretation": {
+    "scientificModelAcceptance": false,
+    "deploymentQualification": false,
+    "browserEvidence": false,
+    "uncertaintyCalibration": false,
+    "cohortOrFrozen925Evidence": false,
+    "retainedPayloads": "Only the bounded JSON artifact was uploaded. Temporary wheels, npm packages, license notice text, model bytes and fixture rows were removed before upload.",
+    "nextAction": "Do not infer the missing cause or retry unchanged. If further work is requested, add a first-party phase-coded failure receipt that remains generic about exception text, then obtain parent review before a single changed hosted attempt."
+  }
+}
