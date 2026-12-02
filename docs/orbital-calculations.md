@@ -23,7 +23,11 @@ field are the matching calculation geometry, not a differently oriented search h
 
 A periodic diamond reference derives its conventional cubic cell from the
 validated Alexandria diamond record `agm003844302`. The source primitive cell,
-space-group identity and tetrahedral neighbour geometry are independently checked
+used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), is credited to
+Alexandria, [Cavignac et al. (2026)](https://doi.org/10.1088/2515-7639/ae6620).
+The calculation discloses the conventional-cell transformation and new computed
+field; see the provider's [license and attribution page](https://alexandria.icams.rub.de/about.html).
+The source space-group identity and tetrahedral neighbour geometry are independently checked
 by the search client. The periodic calculation uses Gamma-point LDA/VWN, GTH-SZV,
 GTH-PADE pseudopotentials and a 25³ FFT mesh. Its field is **valence** electron
 density: carbon core electrons are not included. The conventional-cell transformation,

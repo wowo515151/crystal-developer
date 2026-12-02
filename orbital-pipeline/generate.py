@@ -197,13 +197,14 @@ def diamond_dataset():
     if abs(electrons-cell.nelectron)>1e-5: raise RuntimeError('Periodic electron count failed')
     dataset={'id':'diamond-lda-gth-szv','name':'Diamond (periodic valence density)','formula':'C','kind':'crystal',
       'method':'Periodic Gamma-point RKS/LDA-VWN','basis':'GTH-SZV','charge':0,'multiplicity':1,
+      'geometryLicense':'Alexandria geometry: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Attribution: Alexandria database, Cavignac et al. (2026), https://doi.org/10.1088/2515-7639/ae6620. Conventional-cell transformation and original density calculation by CrystalDeveloper; no endorsement implied.',
       'geometry':xyz_geometry(cell,lattice.tolist()),'fields':[],
       'calculation':{'software':'PySCF','version':report['toolVersions']['pyscf'],'converged':True,'energyHartree':float(energy),
         'electrons':cell.nelectron,'overlapElectronCount':electrons,'pseudopotential':'GTH-PADE','kPoints':[[0,0,0]],
         'fftMesh':[25,25,25],'geometryOptimized':False,'sourceGeometry':{'provider':'Alexandria PBE','id':record['id'],
         'url':url,'sha256':sha(raw),'spaceGroup':227,'transformation':'Conventional cubic FCC diamond cell derived from the validated source primitive-cell metric; fixed geometry.'}},
-      'provenance':'Original periodic pseudopotential calculation on a source-derived diamond cell. Valence electron density only; carbon core electrons are excluded. Gamma-only and finite basis/grid are approximations, not an experimental charge-density map.',
-      'references':['https://pyscf.org/user/pbcgto.html','https://pyscf.org/pyscf_api_docs/pyscf.tools.html',url]}
+      'provenance':'Original periodic pseudopotential calculation on a diamond cell adapted from Alexandria (Cavignac et al., 2026), CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Changes: conventional-cell transformation and new numerical calculation; no endorsement implied. Valence electron density only; carbon core electrons are excluded. Gamma-only and finite basis/grid are approximations, not an experimental charge-density map.',
+      'references':['https://pyscf.org/user/pbcgto.html','https://pyscf.org/pyscf_api_docs/pyscf.tools.html',url,'https://alexandria.icams.rub.de/about.html','https://doi.org/10.1088/2515-7639/ae6620','https://creativecommons.org/licenses/by/4.0/']}
     write_field(dataset,cell,'valence-density','Periodic valence electron density','valence-electron-density',dm=dm)
     return dataset
 
@@ -234,7 +235,9 @@ try:
         report['datasets'].append({'id':dataset['id'],'atoms':len(dataset['geometry']['data'].splitlines())-2,
             'fields':len(dataset['fields']),'calculation':dataset['calculation']});save()
     report['currentDataset']='diamond';save();print('Calculating periodic diamond',flush=True)
-    datasets.append(diamond_dataset());notices()
+    diamond=diamond_dataset();datasets.append(diamond)
+    report['datasets'].append({'id':diamond['id'],'atoms':len(diamond['geometry']['data'].splitlines())-2,
+        'fields':len(diamond['fields']),'calculation':diamond['calculation']});save();notices()
     manifest={'schema':1,'title':'Calculated orbital reference library',
        'dataLicense':'MIT (original project-generated numerical results); cited source geometry and tool terms remain separate.',
        'createdAt':datetime.datetime.now(datetime.timezone.utc).isoformat(),'sourceCommit':os.environ['GITHUB_SHA'],
