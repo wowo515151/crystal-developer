@@ -1,0 +1,59 @@
+name: Paired finite-support AM0 SLME diagnostic
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: paired-finite-am0-slme-diagnostic
+  cancel-in-progress: false
+jobs:
+  paired-diagnostic:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.run_attempt == 1 &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - id: native-contract-tests
+        name: Test paired input binding and native diagnostic contracts
+        run: |
+          node --experimental-strip-types --test tests/solar/test-paired-am0-native.mjs
+      - id: native-run
+        if: always()
+        name: Emit native finite-band results or bounded failure receipt
+        run: |
+          node --experimental-strip-types solar-pipeline/run-paired-am0-native.mjs
+      - id: upstream-contract-tests
+        if: always()
+        name: Test the first-party upstream adapter contracts
+        run: /usr/bin/python3 -I -B -m unittest discover -s tests/solar -p 'test_paired_am0*.py'
+      - id: upstream-pair
+        if: always()
+        name: Execute the exact pinned Pymatgen SLME FunctionDef on identical shared inputs
+        env:
+          PAIR_PREREQUISITES_PASSED: ${{ steps.native-contract-tests.outcome == 'success' && steps.native-run.outcome == 'success' && steps.upstream-contract-tests.outcome == 'success' }}
+        run: /usr/bin/python3 -I -B solar-pipeline/run-paired-am0-upstream.py
+      - name: Retain bounded scalar pair evidence only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: paired-am0-slme-diagnostic
+          path: paired-am0-evidence/report.json
+          if-no-files-found: error
+          retention-days: 30

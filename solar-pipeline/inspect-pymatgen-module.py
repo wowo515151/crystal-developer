@@ -23,6 +23,15 @@ BASE = 'https://raw.githubusercontent.com/materialsproject/pymatgen/' + COMMIT +
 PINS = {
     'module': {'path': 'src/pymatgen/analysis/solar/slme.py', 'bytes': 9792, 'gitBlobSHA1': '6b1be149831acb17603afd6dc8d7378e9470c649'},
     'license': {'path': 'LICENSE', 'bytes': 1167, 'gitBlobSHA1': '5533d21a204942bc370fab54a4472e121820dc37'}}
+SCOPED_OBSERVER_PROFILE = {
+    'observerRunId': '46821915867',
+    'observerSourceCommit': 'd5d2c450fd01b813b80ba3cf61f7c2181e9f8e7a',
+    'observerReportSHA256': '570917cf333c2ca7e2b03cb70a07fb73cb486d86d1b271f0d64e0a705695cc48',
+    'observerArtifactArchiveSHA256': 'e98e7acf4623c57bf6ea5d1973bc6afc21b0d85577fe9ed78e34ee94303eb94b',
+    'python': {'version': '3.12.3', 'implementation': 'cpython', 'cacheTag': 'cpython-312',
+               'binarySHA256': 'e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f',
+               'imageOS': 'ubuntu24', 'imageVersion': '20261122.23.1'},
+    'scope': 'this paired workflow only; exact independently observed host image and interpreter; all other standard hosted, repo, ref, isolation and runtime checks remain enforced'}
 FILES = ['solar-pipeline/inspect-pymatgen-module.py', 'tests/solar/test_pymatgen_module.py',
          'docs/pymatgen-solar-inspection.md', '.github/workflows/pymatgen-solar-inspection.yml']
 LIMITS = {'bytes': 32768, 'seconds': 30, 'nodes': 10000, 'depth': 64, 'functions': 64, 'imports': 128,
@@ -87,17 +96,37 @@ def verify_payload(raw, expected_bytes, expected_blob):
     return {'bytes': len(raw), 'gitBlobSHA1': git_blob(raw), 'firstObservedSHA256': sha(raw)}
 
 
-def host_guard():
+def resolve_host_pins(global_pins, scoped_profile=None):
+    if scoped_profile is None:
+        return global_pins
+    if scoped_profile != SCOPED_OBSERVER_PROFILE:
+        fail('SCOPED_HOST_PROFILE_NOT_PINNED')
+    global_python = global_pins.get('python')
+    if not isinstance(global_python, dict):
+        fail('GLOBAL_PYTHON_PIN_MISSING')
+    for field in ('version', 'implementation', 'cacheTag', 'binarySHA256', 'imageOS'):
+        if global_python.get(field) != scoped_profile['python'].get(field):
+            fail('SCOPED_HOST_BASE_IDENTITY_MISMATCH')
+    # Preserve every assertion in pipeline.assert_hosted; only the exact image
+    # version is supplied from the separately pinned observer profile.
+    return {'python': dict(scoped_profile['python'])}
+
+
+def host_guard(scoped_profile=None):
     spec = importlib.util.spec_from_file_location('cd_pymatgen_inspection_host_guard', ROOT / 'data-pipeline/pipeline.py')
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     pins = json.loads((ROOT / 'data-pipeline/reviewed-pins.json').read_bytes())
     if pins.get('python', {}).get('version') != '3.12.3':
         fail('REVIEWED_PYTHON_3123_REQUIRED')
-    module.assert_hosted(pins)
+    if scoped_profile is not None:
+        expected_ref = 'wowo515151/crystal-developer/.github/workflows/paired-am0-slme-diagnostic.yml@refs/heads/main'
+        if os.environ.get('GITHUB_WORKFLOW_REF') != expected_ref:
+            fail('SCOPED_PROFILE_WORKFLOW_MISMATCH')
+    module.assert_hosted(resolve_host_pins(pins, scoped_profile))
     if os.environ.get('HOSTED_EXECUTION_AUTHORIZED') != 'true':
         fail('HOSTED_AUTHORIZATION_REQUIRED')
-    return pins['python']
+    return resolve_host_pins(pins, scoped_profile)['python']
 
 
 @contextmanager
@@ -146,10 +175,13 @@ def explicit_plain_media(headers):
         fail('HTTP_MEDIA')
 
 
-def fetch(kind):
+def fetch(kind, scoped_profile=None):
     if kind not in PINS:
         fail('UNREVIEWED_FILE')
-    host_guard()  # Fetch itself is guarded, not just main.
+    if scoped_profile is None:
+        host_guard()  # Default keeps the established global guard call path.
+    else:
+        host_guard(scoped_profile)
     pin = PINS[kind]
     url = BASE + pin['path']
     request = urllib.request.Request(url, headers={'User-Agent': 'CrystalDeveloper-inert-syntax-inspection/1', 'Accept-Encoding': 'identity'})

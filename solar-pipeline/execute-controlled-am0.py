@@ -85,9 +85,12 @@ def policy():
     return value
 
 
-def fetch_fixed(url, expected_bytes, expected_sha, inspector, media):
+def fetch_fixed(url, expected_bytes, expected_sha, inspector, media, scoped_profile=None):
     """Only a caller's fixed policy URL is used; no redirects or proxies."""
-    inspector.host_guard()
+    if scoped_profile is None:
+        inspector.host_guard()
+    else:
+        inspector.host_guard(scoped_profile)
     if not re.fullmatch(r'https://(?:files\.pythonhosted\.org|lasp\.colorado\.edu)/[A-Za-z0-9_./+-]+', url): fail('ACQUISITION_URL')
     if type(expected_bytes) is not int or not 1 <= expected_bytes <= 67108864: fail('ACQUISITION_BOUND')
     if not re.fullmatch('[a-f0-9]{64}', expected_sha): fail('ACQUISITION_PIN')

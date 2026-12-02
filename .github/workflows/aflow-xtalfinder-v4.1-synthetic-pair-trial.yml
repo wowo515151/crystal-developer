@@ -41,8 +41,8 @@ jobs:
           mkdir -m 700 "$trial_dir"
           printf 'AFLOW_TRIAL_DIR=%s\n' "$trial_dir" >> "$GITHUB_ENV"
 
-      - name: Acquire only the reviewed AFLOW release asset
-        continue-on-error: true
+      - id: acquire-reviewed-asset
+        name: Acquire only the reviewed AFLOW release asset
         shell: bash
         run: |
           set -euo pipefail
@@ -53,9 +53,18 @@ jobs:
             --output "$AFLOW_TRIAL_DIR/aflow-4.1-ubuntu24-amd64.deb"
 
       - name: Run bounded trial only inside a network namespace
+        if: always()
+        env:
+          AFLOW_ACQUISITION_PASSED: ${{ steps.acquire-reviewed-asset.outcome == 'success' }}
         shell: bash
         run: |
           set -euo pipefail
+          if [ "$AFLOW_ACQUISITION_PASSED" != 'true' ]; then
+            /usr/bin/python3 -I -B model-pipeline/aflow_xtalfinder_synthetic_trial.py \
+              --deb "${AFLOW_TRIAL_DIR:-$RUNNER_TEMP/aflow-xf-synthetic}/aflow-4.1-ubuntu24-amd64.deb" \
+              --metadata-only --network-isolation unavailable
+            exit 1
+          fi
           runner_uid="$(id -u)"
           runner_gid="$(id -g)"
           host_netns="$(readlink /proc/self/ns/net)"

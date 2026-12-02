@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "id": "cd058-paired-native-pymatgen-am0-four-cases-v1",
+  "status": "frozen-finite-band-diagnostic-awaiting-parent-review",
+  "scopedRuntime": {
+    "observerRunId": "46821915867",
+    "observerSourceCommit": "d5d2c450fd01b813b80ba3cf61f7c2181e9f8e7a",
+    "observerReportSHA256": "570917cf333c2ca7e2b03cb70a07fb73cb486d86d1b271f0d64e0a705695cc48",
+    "observerArtifactArchiveSHA256": "e98e7acf4623c57bf6ea5d1973bc6afc21b0d85577fe9ed78e34ee94303eb94b",
+    "python": {
+      "version": "3.12.3",
+      "implementation": "cpython",
+      "cacheTag": "cpython-312",
+      "binarySHA256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f",
+      "imageOS": "ubuntu24",
+      "imageVersion": "20261122.23.1"
+    },
+    "scope": "this paired workflow only; exact independently observed host image and interpreter; all other standard hosted, repo, ref, isolation and runtime checks remain enforced"
+  },
+  "upstream": {
+    "repository": "materialsproject/pymatgen",
+    "commit": "e3fdb6d4bb2a3bc1622f4c133e088d660f0c3c26",
+    "moduleSHA256": "2fe1ef263250a22048be8f0ee86fc4c1ae903cce84b062390a56aec7637a4de8",
+    "functionASTSHA256": "cf2c2bbd0626d196e095f14bebe7faca788a86ee51dede0e827e59a50968edb8",
+    "numpyVersion": "2.2.6",
+    "scipyVersion": "1.15.3",
+    "upstreamReturnScale": "percent",
+    "codeLicense": "MIT",
+    "scope": "exact-reviewed-code-and-wheel-only; no whole-pymatgen-wheel"
+  },
+  "referenceSource": {
+    "bundlePath": "solar-reference/lasp-am0-v2.bundle.json",
+    "bundleBytes": 215973,
+    "bundleSHA256": "f64bb0108b8de491fa61c995f3d34d36d22a4fe0380f83fce0d644c0e0756776",
+    "sourceId": "source:lasp-tsis1-hsrs-binned-fs-v2-am0",
+    "sourceSHA256": "e63693db630363c0263847154a6aec4c3828d94ac13605dab27949de58f19bc1",
+    "rightsSHA256": "ad8bbdb47e456ae3eda016e98e1e06cab19aaacae13e6d491a7ae83390786195",
+    "policySHA256": "bae9c7514ba469a98bdfaaf12e21369c369e03eafd0580d4ce495f1201fce2b1",
+    "usage": "The identical committed 2366 active (vacuum-wavelength-nm, irradiance-W/m2/nm) samples are passed to each implementation. This compares a finite active-band source only; the full 115.5–199999.5 nm reference-power denominator is intentionally not claimed by either paired result.",
+    "rights": "CC-BY-4.0; attribution and modifications retained in the source bundle. No G173/NLR data."
+  },
+  "sharedInputs": {
+    "absorption": {
+      "quantity": "absorption coefficient",
+      "unit": "1/m",
+      "axis": "photon energy eV",
+      "construction": "constant 1000000 1/m at every exact profile knot",
+      "count": 4000,
+      "firstEV": 0.005,
+      "stepEV": 0.005,
+      "lastEV": 20,
+      "interpolationMaxGapEV": 0.00500000000001,
+      "interpolationGapNote": "0.005-eV knot spacing plus 1e-14 eV to cover binary64 endpoint-rounding from vacuum-wavelength to photon-energy conversion; no knots or values are added.",
+      "cutoffBelowDirectAllowedGap": true
+    },
+    "illumination": {
+      "quantity": "spectral irradiance",
+      "xUnit": "vacuum nm",
+      "yUnit": "W/m2/nm",
+      "inputGrid": "exact source bundle active knots, including reviewed 0.5-eV cutoff knot",
+      "count": 2366
+    },
+    "temperatureK": 300,
+    "thermalIntegrationUpperEV": 6,
+    "fundamentalGapEV": 1,
+    "directAllowedGapEV": [1, 1.2],
+    "thicknessM": [5e-7, 2e-6],
+    "opticalModel": "ideal double pass",
+    "subGapPolicy": "cut off alpha below direct allowed gap",
+    "plot": false
+  },
+  "predeclaredComparison": {
+    "quantity": "SLME fraction; upstream percent divided by exactly 100 at adapter boundary",
+    "passDiagnosticOnly": {
+      "maximumAbsoluteFractionDifference": 0.002,
+      "maximumRelativeDifference": 0.01,
+      "reason": "These bounds were fixed before this pair as a conservative gross implementation mismatch screen across differing finite-support denominators, wavelength/energy interpolation, upstream quadrature, and 1-mV voltage search. No prior paired baseline is claimed as evidence or calibration. This is not a certified numerical error bound, model-accuracy claim, or scientific acceptance criterion."
+    },
+    "ordering": "retain all four per-case differences; also compare both outputs' rank ordering over the same four profile points",
+    "scopeRestrictions": ["synthetic alpha only", "finite active source support only", "no published-material validation", "no achieved-cell-efficiency claim", "no full-source SLME or G173 parity", "no scientific admission"]
+  }
+}

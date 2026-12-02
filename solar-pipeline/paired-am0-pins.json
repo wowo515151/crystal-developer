@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "id": "cd058-paired-native-pymatgen-am0-four-cases-pins-v1",
+  "state": "frozen-scoped-hosted-diagnostic-awaiting-parent-review",
+  "profile": {
+    "path": "solar-pipeline/paired-am0-profile.json",
+    "bytes": 4496,
+    "sha256": "5cc9fbdd8af9af91ce4188a8f794c190b0429c4c2340aef6729a85906b98f716"
+  },
+  "bundle": {
+    "path": "solar-reference/lasp-am0-v2.bundle.json",
+    "bytes": 215973,
+    "sha256": "f64bb0108b8de491fa61c995f3d34d36d22a4fe0380f83fce0d644c0e0756776",
+    "sourceSha256": "e63693db630363c0263847154a6aec4c3828d94ac13605dab27949de58f19bc1"
+  },
+  "sharedInputDigest": "sha256(domain-separator || exact-profile-json-bytes || exact-source-bundle-json-bytes); same value recorded in native and upstream reports",
+  "output": {
+    "path": "paired-am0-evidence/report.json",
+    "maxBytes": 65536,
+    "retainedData": "four scalar paired outcomes plus run/source/input hashes, method labels and limits; no spectral vectors, source body, package or wheel bodies"
+  },
+  "runtime": {
+    "python": "Other workflows retain the global image pin 20261129.29.1. This paired workflow accepts only the exact observer-backed 20261122.23.1 profile through an explicit scoped host-guard API; all repo/ref/host/isolation/interpreter/binary checks remain enforced, and global pins are unchanged.",
+    "node": "24.22.3 via the repository's existing immutable setup-node action digest",
+    "permission": "contents:read only; artifact upload; no repository writes, no unpinned package resolution, no model or dataset downloads"
+  },
+  "scopedObserver": {
+    "runId": "46821915867",
+    "reportPath": ".runtime/hosted/46821915867/report.json",
+    "imageOS": "ubuntu24",
+    "imageVersion": "20261122.23.1",
+    "pythonVersion": "3.12.3",
+    "binarySHA256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f",
+    "sourceCommit": "d5d2c450fd01b813b80ba3cf61f7c2181e9f8e7a",
+    "reportSHA256": "570917cf333c2ca7e2b03cb70a07fb73cb486d86d1b271f0d64e0a705695cc48",
+    "artifactArchiveSHA256": "e98e7acf4623c57bf6ea5d1973bc6afc21b0d85577fe9ed78e34ee94303eb94b",
+    "scope": "metadata-only observer; not a replacement for the global image profile or hosted execution proof"
+  },
+  "workflowDispatch": {
+    "requiresDefaultBranch": true,
+    "requiresHostedExecutionAuthorizedVariable": true,
+    "dispatch": "not performed; parent review required"
+  }
+}
