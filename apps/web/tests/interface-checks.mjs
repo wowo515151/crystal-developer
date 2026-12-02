@@ -24,7 +24,7 @@ async function checkCostScenarioEditor(page, { tap, onPhase }) {
   await editor.waitFor();
   const disclosure = editor.getByTestId('cost-editor-disclosure');
   assert.equal(await disclosure.evaluate(element => element.open), false, 'detailed scenario fields are collapsed initially');
-  await tap(disclosure.locator(':scope > summary'));
+  await tap(disclosure.locator('summary'));
   const original = await page.evaluate(async () => await window.crystalDeveloper.getInputs());
   const scenarioName = Object.keys(original.inputs.costScenarios)[0];
   assert.ok(scenarioName);
