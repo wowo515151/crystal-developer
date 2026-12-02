@@ -1,0 +1,132 @@
+{
+  "schema": 1,
+  "ownerReview": "verified-exact-hosted-release-and-current-origin",
+  "scope": "Bounded R1 release evidence for the inert research-package identity preflight. It demonstrates byte/identity blocker visibility and inert import, not complete replay readiness or scientific qualification.",
+  "release": {
+    "workflow": ".github/workflows/r0-release.yml",
+    "runId": 46811968241,
+    "runAttempt": 1,
+    "sourceRepository": "wowo515151/crystal-developer",
+    "sourceCommit": "db75a1cb6bac092077b57462afdc00d63f12351c",
+    "sourceRef": "refs/heads/main",
+    "profile": "r1",
+    "releaseId": "r1-db75a1cb6bac-46811968241-1",
+    "releaseSHA256": "4e3b49e9123b0f7f6d24e3d5c39e5b81f2a6e0657046480aa6d94ccc71fa4468",
+    "inventorySHA256": "cd4a2c242ad852eca9394393b59cae99ad73eb9fa0ed3c94ba31492653ab949d",
+    "publishedFileCountIncludingInventory": 458,
+    "inventoryEntryCountExcludingInventory": 457,
+    "publishedBytes": 27928356,
+    "inventoryPayloadBytes": 27829366,
+    "inventorySelfBytes": 98990,
+    "rootLockSHA256": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779",
+    "buildCount": 1,
+    "generatedHelp": {
+      "path": "help/index.html",
+      "bytes": 4666,
+      "sha256": "c900ba2c28ca98f7cf74a388a3624be193d90c251e53cb38cfaf10c6409661aa",
+      "identityEmbedded": true
+    },
+    "sbom": {
+      "format": "Crystal component inventory (SPDX-like; not certified SPDX)",
+      "componentCount": 119,
+      "fileSHA256": "c09989858ecf40e63e1d0514e2cdc9c3fac87172926a30b972d9eba204291e88"
+    },
+    "notices": {
+      "componentCount": 92,
+      "fileSHA256": "e48db9257b9441c19c135f62fbc0996f898ac5c576de51e81646f4d388b77d41"
+    }
+  },
+  "hostedEvidence": {
+    "collectorVerification": "Exact run, source commit, workflow, attempt, artifact count/name/digest, bounded JSON members, and report identities verified by .runtime/collect-json-evidence.py. The github-pages archive was metadata-only and was not acquired.",
+    "artifacts": [
+      {
+        "name": "r0-release-evidence",
+        "artifactId": 15572076375,
+        "archiveSHA256": "d32c896075f9fdebba38e601121236a5fb0ead206730eae01a7a42a033b01d6f",
+        "receiptPath": ".runtime/hosted/46811968241/receipt-r0-release-evidence.json",
+        "receiptSHA256": "10a6569291ac24b48db3555daef88de375b74afa7d2aec0c38fc557424b65d04",
+        "state": "success"
+      },
+      {
+        "name": "r0-deployed-evidence",
+        "artifactId": 15571779530,
+        "archiveSHA256": "32005631a3c7018a18505c2be8febf42e40c42f23f137314e40e8e5a4bfe3c40",
+        "receiptPath": ".runtime/hosted/46811968241/receipt-r0-deployed-evidence.json",
+        "receiptSHA256": "537f0441dc0ea197daa9e3cdeca3133212905f01eabd1582fa00ebcd6379c73c",
+        "state": "success"
+      },
+      {
+        "name": "r0-pages-readiness-evidence",
+        "artifactId": 15571868440,
+        "archiveSHA256": "8b6fe35ae651e9a1cb108e5074b3dc210429c25e95031992ef9f80d80b9dbc73",
+        "receiptPath": ".runtime/hosted/46811968241/receipt-r0-pages-readiness-evidence.json",
+        "receiptSHA256": "634da0b17b2c69f0c424105b2f879949f6040e80363b3dbe38923be6adb2cc1d",
+        "state": "passed-r0-deployed-browser-matrix"
+      }
+    ],
+    "nativePreflightGate": {
+      "runId": 46811545396,
+      "sourceCommit": "23503a3e8dd4c3c72fa6c70f03911c097a5febf2",
+      "state": "succeeded",
+      "nativeChecks": 36,
+      "syntheticResearchImportStagingTests": 12,
+      "syntheticImportPackageArchiveTests": 9,
+      "typeDiagnostics": []
+    },
+    "earlierHarnessFailures": [
+      {
+        "runId": 46810809884,
+        "sourceCommit": "11aead9b8252faf73d55bac511fdc24594ce0b1c",
+        "state": "failed",
+        "phase": "r1-dom type harness",
+        "diagnostics": 9,
+        "cause": "Harness omitted vite/client module declarations; no native runtime fixtures ran."
+      },
+      {
+        "runId": 46811265704,
+        "sourceCommit": "4557fd70dd0c6da9e82ddf7012bad93535f171df",
+        "state": "failed",
+        "phase": "r1-dom type harness",
+        "diagnostics": 2,
+        "cause": "The harness loaded Vite client declarations and a duplicate build-assets stub; no native runtime fixtures ran."
+      }
+    ]
+  },
+  "deployedChecks": {
+    "r1PublicChecksPassed": 15,
+    "researchPackageProductionUiChecksPassed": 5,
+    "importObservation": {
+      "replayIdentityPreflightBlocked": true,
+      "visibleBlockerCodes": [
+        "DEPENDENCY_UNAVAILABLE",
+        "RUNTIME_NOT_PINNED"
+      ],
+      "importedInert": true,
+      "replayPerformed": false,
+      "scientificQualification": "not-assessed",
+      "activeProjectUnchanged": true,
+      "separateProjectCreated": true,
+      "sourceNotExecuted": true,
+      "nativeImportCalls": 1
+    },
+    "readiness": {
+      "state": "passed-r0-deployed-browser-matrix",
+      "engines": {
+        "chromium": "159.0.8154.6",
+        "firefox": "159.0",
+        "webkit": "27.2"
+      },
+      "modes": ["monaco", "standalone", "headless"],
+      "perEngineMode": ["cold:passed", "warm:passed"],
+      "caseCount": 18,
+      "publishedBytes": 27928356
+    }
+  },
+  "limitations": [
+    "Zero qualified real-material models; campaign status remains 60/95 tasks accepted.",
+    "Imported research packages remain incomplete and inert where dependencies, runtime body, rights, or qualified model evidence are missing.",
+    "No SDK/compiler/algorithm identity closure or full replay readiness is established by this manifest identity preflight.",
+    "The release validates current-origin R1 software behavior and its declared synthetic reference/economics examples; it is not full scientific qualification or broad scientific equivalence.",
+    "The SBOM is SPDX-like, not certified SPDX. Complete scientific/model/data replay dependency closure is not established; verified root production lock and source hash evidence do not establish qualified model/data/runtime closure."
+  ]
+}
