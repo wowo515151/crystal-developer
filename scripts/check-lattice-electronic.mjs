@@ -230,7 +230,7 @@ async function main() {
 
   browser = await chromium.launch({ headless: true, ...(browserChannel ? { channel: browserChannel } : {}), args: ['--enable-webgl', '--ignore-gpu-blocklist'] });
   const browserVersion = browser.version();
-  if (browserChannel === 'chrome') assert.equal(browserVersion, '158.0.8127.36', 'preinstalled Google Chrome version differs from the reviewed hosted runner image');
+  if (browserChannel === 'chrome') assert.equal(browserVersion, '158.0.8127.88', 'preinstalled Google Chrome version differs from the reviewed hosted runner image');
   evidence.browser = { channel: browserChannel || 'playwright-chromium', version: browserVersion };
   save();
   const pageErrors = [], consoleErrors = [];

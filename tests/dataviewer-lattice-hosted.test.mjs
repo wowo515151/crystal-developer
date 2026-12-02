@@ -39,7 +39,7 @@ test('packaged lattice verifier uses only the reviewed preinstalled Chrome chann
   assert.match(checker, /browserChannel === null \|\| browserChannel === 'chrome'/u);
   assert.match(checker, /channel: browserChannel/u);
   assert.match(checker, /browser\.version\(\)/u);
-  assert.match(checker, /assert\.equal\(browserVersion, '158\.0\.8127\.36'/u);
+  assert.match(checker, /assert\.equal\(browserVersion, '158\.0\.8127\.88'/u);
   const packagedStep = workflow.slice(workflow.indexOf('name: Verify crystal supercells and source electronic-data interactions'),
     workflow.indexOf('name: Bind final site metadata digests'));
   assert.match(packagedStep, /BROWSER_CHANNEL:\s*chrome/u);
