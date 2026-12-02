@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Acquire locked archived fields and two licensed Materials Cloud CUBEs.
+"""Acquire locked archived fields and one verified licensed Materials Cloud CUBE.
 
 The workflow is intentionally hosted-only. This standard-library script uses
 bounded HTTP ranges for two named inert CUBE members, never extracts the ZIP,
@@ -38,21 +38,6 @@ MATERIALS_RECORD_ID = "8sbz4-6ng07"
 MATERIALS_DOI = "10.24435/materialscloud:1p-1m"
 MATERIALS_RECORD_PAGE = "https://archive.materialscloud.org/records/8sbz4-6ng07"
 MATERIALS_README_PREVIEW_URL = "https://archive.materialscloud.org/records/8sbz4-6ng07/preview/README.md?include_deleted=0"
-REFERENCE_CUBE_SPECS = {
-    "materials-cloud-al-neutral": {
-        "member": "PublicationData - Kopie/simulation_data/DFT_charge_density/Al_tot0_no_core/reference_charge_density.cube",
-        "method": 8, "flags": 0, "compressed_bytes": 4_533_624,
-        "uncompressed_bytes": 44_443_586, "crc32": 1_458_543_325,
-        "local_offset": 53_526_403,
-    },
-    "materials-cloud-alumina-neutral": {
-        "member": "PublicationData - Kopie/simulation_data/DFT_charge_density/Al2O3_tot0_no_core/reference_charge_density.cube",
-        "method": 8, "flags": 0, "compressed_bytes": 7_511_031,
-        "uncompressed_bytes": 33_181_310, "crc32": 3_956_342_538,
-        "local_offset": 10_616_337,
-    },
-}
-GEOMETRY_COORDINATE_TOLERANCE_ANGSTROM = 0.000005
 MATERIALS_LICENSE_ID = "cc-by-4.0"
 MATERIALS_LICENSE_LABEL = "CC BY 4.0"
 QE_PP_DOCS = "https://www.quantum-espresso.org/Doc/INPUT_PP.html"
@@ -92,20 +77,27 @@ DOCUMENTED_NEUTRAL_MEMBERS = {
                 "uncompressed_bytes": 44_443_586, "crc32": 2_761_258_892,
                 "local_offset": 33_252_639},
     },
-    "PublicationData - Kopie/simulation_data/DFT_charge_density/Al2O3_tot0_no_core/charge_density.cube": {
-        "documented_path": "simulation_data/DFT_charge_density/Al2O3_tot0_no_core/charge_density.cube",
-        "id": "neutral-electron-density",
-        "label": "Deposited neutral electron density",
-        "name": "Alumina · neutral charge density",
-        "formula": "Al2O3",
-        "dataset_id": "materials-cloud-alumina-neutral",
-        "file": "data/materials-cloud-alumina-neutral/neutral-density.cube.gz",
-        "formula_counts": {13: 2, 8: 3},
-        "zip": {"method": 8, "flags": 0, "compressed_bytes": 7_471_338,
-                "uncompressed_bytes": 33_181_310, "crc32": 3_989_117_105,
-                "local_offset": 3_144_872},
-    },
 }
+
+EXCLUDED_DATASETS = [{
+    "candidateId": "materials-cloud-alumina-neutral",
+    "formula": "Al2O3",
+    "sourceRecordId": MATERIALS_RECORD_ID,
+    "sourceLicense": MATERIALS_LICENSE_LABEL,
+    "sourceEvidenceRunId": "46976964831",
+    "sourceMember": "PublicationData - Kopie/simulation_data/DFT_charge_density/Al2O3_tot0_no_core/charge_density.cube",
+    "sourceCRC32": "edc518b1",
+    "sourceRawSHA256": "fed66f606e6a39f32a90c21d350683699a41734eb24d11111dd0171a1cad0911",
+    "atomCount": 160,
+    "atomicNumberZeroCount": 1,
+    "sameFolderReferenceMember": "PublicationData - Kopie/simulation_data/DFT_charge_density/Al2O3_tot0_no_core/reference_charge_density.cube",
+    "referenceCRC32": "ebd0ff0a",
+    "referenceRawSHA256": "581d2372646cf5b726a81ad002e72c018307751b7e796dc48cce30c3265b9887",
+    "referenceAtomCount": 160,
+    "referenceAtomicNumberZeroCount": 1,
+    "mappingStatus": "unresolved",
+    "reason": "Excluded from the graphable library: target and same-folder reference CUBEs both retain atomic number 0 at atom index 1. No independent exact-match species mapping was found; the separately documented sapphire_relaxed.xyz has a different atom count. The candidate is omitted rather than mapped.",
+}]
 
 ELEMENT_SYMBOLS = [
     "", "H", "He", "Li", "Be", "B", "C", "N", "O", "F", "Ne", "Na", "Mg", "Al", "Si", "P", "S", "Cl", "Ar",
@@ -641,89 +633,11 @@ def reduced_formula_counts(counts: dict[int, int]) -> dict[int, int]:
     return {atomic_number: amount // divisor for atomic_number, amount in counts.items() if amount}
 
 
-def parse_cube_geometry_header(raw: bytes) -> dict[str, Any]:
-    if len(raw) > MAX_MEMBER_RAW_BYTES:
-        raise AcquisitionError("reference CUBE exceeds the raw-data bound")
-    try:
-        lines = raw.decode("ascii", errors="strict").splitlines()
-    except UnicodeDecodeError as exc:
-        raise AcquisitionError("reference CUBE is not ASCII text") from exc
-    if len(lines) < 6:
-        raise AcquisitionError("reference CUBE header is truncated")
-    atom_header = lines[2].split()
-    if len(atom_header) != 4:
-        raise AcquisitionError("reference CUBE atom header is malformed")
-    atom_count = parse_int(atom_header[0], "reference CUBE atom count", 1, 25_000)
-    signed_dimensions = []
-    for axis in range(3):
-        row = lines[3 + axis].split()
-        if len(row) != 4:
-            raise AcquisitionError("reference CUBE axis header is malformed")
-        signed_dimensions.append(parse_int(row[0], f"reference CUBE dimension {axis + 1}", -2_000_000, 2_000_000))
-        if signed_dimensions[-1] == 0:
-            raise AcquisitionError("reference CUBE grid dimension is zero")
-    sign_modes = {value < 0 for value in signed_dimensions}
-    if len(sign_modes) != 1:
-        raise AcquisitionError("reference CUBE axes mix length-unit conventions")
-    length_factor_to_angstrom = 1.0 if signed_dimensions[0] < 0 else BOHR_ANGSTROM
-    atoms = []
-    for index, line in enumerate(lines[6:6 + atom_count], 1):
-        tokens = line.split()
-        if len(tokens) < 5:
-            raise AcquisitionError(f"reference CUBE atom {index} row is truncated")
-        atomic_number = parse_int(tokens[0], f"reference CUBE atom {index} atomic number", 0, 118)
-        finite_float(tokens[1], f"reference CUBE atom {index} charge")
-        coords = [finite_float(token, f"reference CUBE atom {index} coordinate") * length_factor_to_angstrom
-                  for token in tokens[2:5]]
-        atoms.append({"atomic_number": atomic_number, "position_angstrom": coords})
-    if len(atoms) != atom_count:
-        raise AcquisitionError("reference CUBE atom rows are truncated")
-    return {"atoms": atoms, "atom_count": atom_count,
-            "first_two_lines": [re.sub(r"[^\x20-\x7e]", "?", line)[:512] for line in lines[:2]]}
-
-
-def compare_cube_geometry_reference(parsed: dict[str, Any], reference_atoms: list[dict[str, Any]],
-                                   reference_member: str) -> dict[str, Any]:
-    cube_atoms = parsed["atoms_bohr"]
-    if len(cube_atoms) != len(reference_atoms):
-        raise AcquisitionError("reference CUBE atom count differs from the target CUBE atom frame")
-    max_deviation = 0.0
-    unknowns = []
-    for index, (cube_atom, reference_atom) in enumerate(zip(cube_atoms, reference_atoms), 1):
-        cube_angstrom = [value * BOHR_ANGSTROM for value in cube_atom["position_bohr"]]
-        deviation = max(abs(left - right) for left, right in zip(cube_angstrom, reference_atom["position_angstrom"]))
-        max_deviation = max(max_deviation, deviation)
-        if deviation > GEOMETRY_COORDINATE_TOLERANCE_ANGSTROM:
-            raise AcquisitionError(f"reference CUBE coordinates do not match target atom order at atom {index}")
-        reference_z = reference_atom["atomic_number"]
-        source_z = cube_atom["atomic_number"]
-        if source_z not in (0, reference_z):
-            raise AcquisitionError(f"reference CUBE element disagrees with target atom {index}")
-        if source_z == 0:
-            if reference_z == 0:
-                raise AcquisitionError(f"reference CUBE also has an unknown element at target atom {index}")
-            unknowns.append({"atomIndex": index, "sourceAtomicNumber": 0,
-                             "mappedAtomicNumber": reference_z})
-    return {"member": reference_member, "maxCoordinateDeviationAngstrom": max_deviation,
-            "coordinateToleranceAngstrom": GEOMETRY_COORDINATE_TOLERANCE_ANGSTROM,
-            "coordinateOrderVerified": True, "mappedAtoms": unknowns}
-
-
 def make_cube_and_geometry(raw: bytes, spec: dict[str, Any],
-                           reference_atoms: list[dict[str, Any]] | None = None,
-                           reference_member: str | None = None,
                            parsed: dict[str, Any] | None = None) -> dict[str, Any]:
     parsed = parsed or parse_cube_header(raw)
-    species_mapping = None
     if any(atom["atomic_number"] == 0 for atom in parsed["atoms_bohr"]):
-        if reference_atoms is None or reference_member is None:
-            raise AcquisitionError("CUBE contains an unmapped atomic number 0")
-        species_mapping = compare_cube_geometry_reference(parsed, reference_atoms, reference_member)
-        by_index = {item["atomIndex"] - 1: item["mappedAtomicNumber"]
-                    for item in species_mapping["mappedAtoms"]}
-        for index, atom in enumerate(parsed["atoms_bohr"]):
-            if index in by_index:
-                atom["atomic_number"] = by_index[index]
+        raise AcquisitionError("CUBE contains an unresolved atomic number 0; element labels are not inferred")
     element_counts: dict[int, int] = {}
     for atom in parsed["atoms_bohr"]:
         element_counts[atom["atomic_number"]] = element_counts.get(atom["atomic_number"], 0) + 1
@@ -825,7 +739,6 @@ def make_cube_and_geometry(raw: bytes, spec: dict[str, Any],
             "units_declared": any(re.search(r"\b(?:bohr|angstrom|electron|density\s+units)\b", line, re.IGNORECASE)
                                    for line in parsed["comments"]),
         },
-        "species_mapping": species_mapping,
     }
 
 
@@ -920,50 +833,15 @@ def read_named_cubes(probe: Any, budget: TransferBudget,
                                         total, "zip-central-directory")
     members = parse_central_directory(central_data, eocd, total)
     selected = resolve_documented_members(members)
-    references = {}
-    reference_summaries = []
-    for dataset_id, pin in REFERENCE_CUBE_SPECS.items():
-        member_name = pin["member"]
-        reference_entry = next((entry for entry in members if entry["name"] == member_name), None)
-        pin_metadata = {key: value for key, value in pin.items() if key != "member"}
-        if reference_entry is None or any(reference_entry.get(key) != value
-                                          for key, value in pin_metadata.items()):
-            raise AcquisitionError(f"pinned same-folder reference CUBE metadata changed: {member_name}")
-        reference_source, reference_compressed = get_local_member_data(probe, budget, reference_entry, total)
-        reference_raw = decompress_member(reference_entry["method"], reference_compressed,
-                                          reference_entry["uncompressed_bytes"])
-        reference_crc = zlib.crc32(reference_raw) & 0xFFFFFFFF
-        if reference_crc != reference_entry["crc32"]:
-            raise AcquisitionError(f"same-folder reference CUBE CRC32 mismatch: {member_name}")
-        reference_parsed = parse_cube_header(reference_raw)
-        reference_atoms = [{"atomic_number": atom["atomic_number"],
-                            "position_angstrom": [value * BOHR_ANGSTROM for value in atom["position_bohr"]]}
-                           for atom in reference_parsed["atoms_bohr"]]
-        reference_source.update({"member_crc32_actual": f"{reference_crc:08x}",
-                                 "member_raw_sha256": sha256(reference_raw),
-                                 "member_compressed_sha256": sha256(reference_compressed),
-                                 "atom_count": len(reference_atoms),
-                                 "elementHistogram": {ELEMENT_SYMBOLS[z] or "unknown-0": amount for z, amount in sorted(
-                                     Counter(atom["atomic_number"] for atom in reference_atoms).items())},
-                                 "grid": {"size": reference_parsed["dimensions"],
-                                          "sourceSpatialUnits": reference_parsed["source_units"]},
-                                 "fieldMinimum": reference_parsed["source_minimum"],
-                                 "fieldMaximum": reference_parsed["source_maximum"],
-                                 "firstTwoLines": reference_parsed["comments"]})
-        references[dataset_id] = {"member": member_name, "atoms": reference_atoms,
-                                  "parsed": reference_parsed, "source": reference_source,
-                                  "compressed": reference_compressed, "raw": reference_raw}
-        reference_summaries.append(reference_source)
-    diagnostic = {
-        "referenceGeometries": reference_summaries,
-        "referenceSemantics": "Each neutral-folder file is named reference_charge_density.cube. The available README does not define these files' scientific role; they are used only as candidate atom-frame/species cross-checks and are not exposed as fields.",
-        "neutralCubes": [],
-    }
+    if len(selected) != 1:
+        raise AcquisitionError("only the single pinned neutral aluminum CUBE is admitted")
     source_records = []
     acquired: dict[str, dict[str, Any]] = {}
-    pending = []
     for documented_path, entry in selected.items():
         spec = DOCUMENTED_NEUTRAL_MEMBERS[documented_path]
+        expected = spec["zip"]
+        if any(entry.get(key) != value for key, value in expected.items()):
+            raise AcquisitionError(f"pinned neutral CUBE metadata changed: {entry['name']}")
         if entry["compressed_bytes"] > MAX_MEMBER_COMPRESSED_BYTES:
             raise AcquisitionError(f"{entry['name']} exceeds 32 MiB compressed-member ceiling")
         if entry["uncompressed_bytes"] > MAX_MEMBER_RAW_BYTES:
@@ -974,77 +852,7 @@ def read_named_cubes(probe: Any, budget: TransferBudget,
         if actual_crc != entry["crc32"]:
             raise AcquisitionError(f"{entry['name']} CRC32 does not match the ZIP central directory")
         parsed = parse_cube_header(raw)
-        histogram = {}
-        for atom in parsed["atoms_bohr"]:
-            symbol = ELEMENT_SYMBOLS[atom["atomic_number"]] or "unknown-0"
-            histogram[symbol] = histogram.get(symbol, 0) + 1
-        summary = {
-            "member": entry["name"], "rawSHA256": sha256(raw),
-            "crc32": f"{actual_crc:08x}", "atomCount": len(parsed["atoms_bohr"]),
-            "elementHistogram": histogram,
-            "grid": {"size": parsed["dimensions"], "sourceSpatialUnits": parsed["source_units"]},
-            "fieldMinimum": parsed["source_minimum"],
-            "fieldMaximum": parsed["source_maximum"],
-            "firstTwoLines": parsed["comments"],
-        }
-        reference = references[spec["dataset_id"]]
-        comparison = {"referenceMember": reference["member"],
-                      "targetAtomCount": len(parsed["atoms_bohr"]),
-                      "referenceAtomCount": len(reference["atoms"]),
-                      "sameAtomCount": len(parsed["atoms_bohr"]) == len(reference["atoms"])}
-        if len(parsed["atoms_bohr"]) == len(reference["atoms"]):
-            try:
-                comparison.update(compare_cube_geometry_reference(parsed, reference["atoms"], reference["member"]))
-            except AcquisitionError as exc:
-                comparison.update({"coordinateOrderVerified": False, "reason": str(exc)[:240]})
-        diagnostic["neutralCubes"].append({**summary, "referenceComparison": comparison})
-        pending.append({"spec": spec, "entry": entry, "source_metadata": source_metadata,
-                        "compressed": compressed, "raw": raw, "actual_crc": actual_crc,
-                        "parsed": parsed, "reference": reference, "comparison": comparison})
-
-    for target in pending:
-        spec = target["spec"]
-        entry = target["entry"]
-        source_metadata = target["source_metadata"]
-        compressed = target["compressed"]
-        raw = target["raw"]
-        actual_crc = target["actual_crc"]
-        parsed = target["parsed"]
-        reference = target["reference"]
-        try:
-            result = make_cube_and_geometry(raw, spec, reference["atoms"], reference["member"], parsed)
-        except AcquisitionError as exc:
-            # Header-only evidence permits review of an unsupported source
-            # convention without retaining scalar arrays on the workstation.
-            lines = raw[:8192].decode('ascii', errors='replace').splitlines()
-            header_count = 6
-            cube_atom_count = None
-            if len(lines) > 2:
-                try:
-                    cube_atom_count = int(lines[2].split()[0])
-                    header_count += min(10, max(0, cube_atom_count))
-                except (ValueError, IndexError):
-                    pass
-            exc.source_header = {
-                'member': entry['name'], 'rawSHA256': sha256(raw),
-                'cubeAtomCount': cube_atom_count,
-                'referenceGeometry': {
-                    'member': reference["member"],
-                    'atomCount': len(reference["atoms"]),
-                    'rawSHA256': reference["source"]['member_raw_sha256'],
-                    'crc32': reference["source"]['member_crc32_actual'],
-                },
-                'sourceGeometryDiagnostic': diagnostic,
-                'lines': [re.sub(r'[^\x20-\x7e]', '?', line)[:512] for line in lines[:header_count]],
-            }
-            raise
-        if result["species_mapping"]:
-            result["species_mapping"].update({
-                "sourceCRC32": reference["source"]["member_crc32_actual"],
-                "sourceSHA256": reference["source"]["member_raw_sha256"],
-                "sourceRecord": MATERIALS_RECORD_ID,
-                "sourceLicense": MATERIALS_LICENSE_LABEL,
-            })
+        result = make_cube_and_geometry(raw, spec, parsed=parsed)
         source_metadata.update({
             "member_crc32_actual": f"{actual_crc:08x}",
             "member_raw_sha256": sha256(raw),
@@ -1055,8 +863,10 @@ def read_named_cubes(probe: Any, budget: TransferBudget,
             "cube_header_qe_signature": result["cube_header_evidence"]["qe_signature_detected"],
             "cube_header_has_units": result["cube_header_evidence"]["units_declared"],
             "cube_header_first_two_lines": result["cube_header_evidence"]["first_two_lines"],
-            "species_mapping": result["species_mapping"],
-            "reference_geometry_comparison": target["comparison"],
+            "elementHistogram": {ELEMENT_SYMBOLS[z]: amount for z, amount in sorted(
+                Counter(atom["atomic_number"] for atom in parsed["atoms_bohr"]).items())},
+            "fieldMinimum": parsed["source_minimum"],
+            "fieldMaximum": parsed["source_maximum"],
         })
         acquired[spec["dataset_id"]] = {
             "spec": spec,
@@ -1077,10 +887,7 @@ def read_named_cubes(probe: Any, budget: TransferBudget,
             "central_directory_response": {k: v for k, v in cd_meta.items() if k != "body"},
         },
         "members": source_records,
-        "geometry_references": reference_summaries,
-        "downloaded_member_bytes": sum(item["compressed_bytes"] for item in source_records)
-                                    + sum(item["compressed_bytes"] for item in reference_summaries),
-        "sourceGeometryDiagnostic": diagnostic,
+        "downloaded_member_bytes": sum(item["compressed_bytes"] for item in source_records),
     }
     return acquired, archive_report
 
@@ -1195,16 +1002,10 @@ def new_dataset(item: dict[str, Any], record_info: dict[str, Any]) -> dict[str, 
         "creators": record_info["creators"],
     }
     changes = (
-        f"Retrieved only the documented neutral CUBE member {source_metadata['member_name']} from the record ZIP by verified HTTP byte ranges. "
-        f"Converted spatial coordinates to Bohr, retained CUBE atom coordinates and grid frame, and selected every {meta['grid']['axisStride'][0]}th source voxel on each axis; no interpolation or rescaling."
+        f"Retrieved only the documented neutral aluminum CUBE member {source_metadata['member_name']} from the record ZIP by verified HTTP byte ranges. "
+        f"Converted spatial coordinates to Bohr and selected every {meta['grid']['axisStride'][0]}th source voxel on each axis; no interpolation or rescaling. Original atom labels and coordinates were retained."
     )
-    mapping = source_metadata.get("species_mapping")
-    if mapping:
-        mapped_indices = ", ".join(str(atom["atomIndex"]) for atom in mapping["mappedAtoms"])
-        changes += (f" CUBE atom index/indices {mapped_indices} had source atomic number 0; normalized atom labels were mapped from {mapping['member']} only after atom counts matched and every atom coordinate matched in the same order within {mapping['coordinateToleranceAngstrom']} Å. The available README does not define that reference file's scientific role, so it was used only as an atom-frame/species cross-check. Coordinates were not reordered or inferred from formula; the source archive is unchanged and raw member SHA-256 is recorded in the report. The displayed CUBE is stride-sampled and its Z=0 atom label is normalized from the exact-matching paired CUBE geometry.")
-    description = ("The record README identifies these as Quantum ESPRESSO charge-density CUBEs. The field is labeled electron density; the CUBE header and README do not establish whether the deposited grid is valence-only or all-electron.")
-    if mapping:
-        description += (f" CUBE atom index/indices {', '.join(str(atom['atomIndex']) for atom in mapping['mappedAtoms'])} had source atomic number 0; normalized labels use element symbols from {mapping['member']} after atom-count equality and same-order coordinate verification within {mapping['coordinateToleranceAngstrom']} angstrom. The available README does not define the reference file's role; it is used only as an atom-frame/species cross-check. The source archive remains unchanged; raw source-member SHA-256 is recorded in the report, while the displayed CUBE is stride-sampled and that label is normalized.")
+    description = ("The record README identifies this as a Quantum ESPRESSO charge-density CUBE for neutral aluminum. The field is labeled electron density; the CUBE header and README do not establish whether the deposited grid is valence-only or all-electron.")
     return {
         "id": spec["dataset_id"],
         "providerId": "materials-cloud-electron-density",
@@ -1228,8 +1029,8 @@ def new_dataset(item: dict[str, Any], record_info: dict[str, Any]) -> dict[str, 
             "recordReadmeEvidence": record_info["readmeEvidence"],
             "cubeHeaderQESignatureDetected": item["cube_header_evidence"]["qe_signature_detected"],
             "cubeHeaderUnitsDeclared": item["cube_header_evidence"]["units_declared"],
-            "cubeSpeciesMapping": mapping,
-            "referenceGeometryComparison": source_metadata.get("reference_geometry_comparison"),
+            "originalAtomLabelsRetained": True,
+            "sourceElementHistogram": source_metadata.get("elementHistogram"),
             "quantityReference": QE_PP_DOCS,
             "originalGridSize": meta["grid"]["sourceSize"],
             "sampleGridSize": meta["grid"]["size"],
@@ -1290,6 +1091,7 @@ def main() -> int:
         "workflowRunId": str(environment["run_id"] or ""),
         "workflowRunAttempt": str(environment["run_attempt"] or ""),
         "toolchain": {"acquisition": "Python standard library", "noSolvers": True},
+        "excludedDatasets": EXCLUDED_DATASETS,
         "budgets": {
             "overallDownloadBytesMax": MAX_ARCHIVE_BYTES,
             "perRangeBytesMax": MAX_RANGE_CHUNK_BYTES,
@@ -1359,7 +1161,7 @@ def main() -> int:
             f"DOI: https://doi.org/{MATERIALS_DOI}",
             "Creators: " + "; ".join(record_info["creators"]),
             f"License: {MATERIALS_LICENSE_LABEL} ({record_info['rights_url']})",
-            "Changes: only the two documented neutral charge-density CUBE members were selected by HTTP byte ranges; their numeric values were stride-sampled without interpolation. Where a CUBE used atomic number 0, the displayed label was mapped only after atom-count equality and same-order coordinate matching against the same-folder reference_charge_density.cube within the reported tolerance. The available README does not define the reference file's role; it is used only as an atom-frame/species cross-check. The source archive remains unchanged and raw member SHA-256 values are recorded in the acquisition report; displayed CUBEs are stride-sampled and verified Z=0 labels are normalized.",
+            "Changes: the documented neutral aluminum charge-density CUBE was selected by HTTP byte ranges; its numeric values were stride-sampled without interpolation. Original atom labels and coordinates were retained. The Al2O3 neutral candidate is excluded because both its source CUBE and same-folder reference CUBE have atomic number 0 at atom index 1; no element is inferred from formula or an unresolved reference site.",
             "Quantity convention: the record README identifies Quantum ESPRESSO charge-density CUBEs, but neither it nor the CUBE header establishes valence-only versus all-electron content. The DataViewer labels these as electron density without choosing between those conventions.",
             "Units: electron/bohr^3 is an explicit assumption based on the Quantum ESPRESSO pp atomic-unit density convention; the deposited CUBE and README do not state value units.",
             f"Quantum ESPRESSO quantity documentation: {QE_PP_DOCS}",
@@ -1384,6 +1186,7 @@ def main() -> int:
             "toolchain": {"acquisition": "Python standard library", "noSolvers": True},
             "notices": "NOTICES.txt",
             "datasets": all_datasets,
+            "excludedDatasets": EXCLUDED_DATASETS,
         }
         manifest_bytes = (json.dumps(manifest, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
         if len(manifest_bytes) > MAX_OUTPUT_MANIFEST_BYTES:
@@ -1415,9 +1218,9 @@ def main() -> int:
         report["transfer"] = {"downloadedBytes": budget.bytes, "requestCount": budget.requests,
                                "maximumBytes": MAX_ARCHIVE_BYTES}
         report["status"] = "completed"
-        report["state"] = "passed" if len(all_datasets) == 9 and len(all_fields) == 32 else "failed"
+        report["state"] = "passed" if len(all_datasets) == 8 and len(all_fields) == 31 else "failed"
         if report["state"] != "passed":
-            raise AcquisitionError("library did not contain all nine datasets and 32 fields")
+            raise AcquisitionError("library did not contain the seven archived datasets and one verified Materials Cloud dataset (eight datasets, 31 fields)")
     except Exception as exc:
         report["status"] = "failed"
         report["state"] = "failed"

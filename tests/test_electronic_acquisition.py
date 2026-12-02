@@ -30,29 +30,20 @@ class CubeOrderTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             acquire.cube_voxel_coordinates(30, [5, 3, 2])
 
-    def test_zero_atomic_number_requires_exact_ordered_geometry_match(self):
+    def test_unresolved_zero_atomic_number_is_never_guessed(self):
         parsed = {"atoms_bohr": [
             {"atomic_number": 0, "charge": 0.0, "position_bohr": [0.0, 0.0, 0.0]},
-            {"atomic_number": 8, "charge": 8.0,
-             "position_bohr": [1.0 / acquire.BOHR_ANGSTROM, 0.0, 0.0]},
         ]}
-        xyz = [
-            {"atomic_number": 13, "position_angstrom": [0.0, 0.0, 0.0]},
-            {"atomic_number": 8, "position_angstrom": [1.0, 0.0, 0.0]},
-        ]
-        evidence = acquire.compare_cube_geometry_reference(parsed, xyz, "reference.cube")
-        self.assertEqual(parsed["atoms_bohr"][0]["atomic_number"], 0)
-        self.assertTrue(evidence["coordinateOrderVerified"])
-        self.assertEqual(evidence["mappedAtoms"], [{
-            "atomIndex": 1, "sourceAtomicNumber": 0, "mappedAtomicNumber": 13,
-        }])
-        wrong_order = [xyz[1], xyz[0]]
-        with self.assertRaises(acquire.AcquisitionError):
-            acquire.compare_cube_geometry_reference({"atoms_bohr": [dict(a) for a in [
-                {"atomic_number": 0, "charge": 0.0, "position_bohr": [0.0, 0.0, 0.0]},
-                {"atomic_number": 8, "charge": 8.0,
-                 "position_bohr": [1.0 / acquire.BOHR_ANGSTROM, 0.0, 0.0]},
-            ]]}, wrong_order, "reference.cube")
+        with self.assertRaisesRegex(acquire.AcquisitionError, "unresolved atomic number 0"):
+            acquire.make_cube_and_geometry(b"", {}, parsed=parsed)
+
+    def test_alumina_candidate_is_reported_as_excluded(self):
+        excluded = acquire.EXCLUDED_DATASETS[0]
+        self.assertEqual(excluded["candidateId"], "materials-cloud-alumina-neutral")
+        self.assertEqual(excluded["atomCount"], 160)
+        self.assertEqual(excluded["atomicNumberZeroCount"], 1)
+        self.assertEqual(excluded["referenceAtomicNumberZeroCount"], 1)
+        self.assertIn("omitted rather than mapped", excluded["reason"])
 
 
 if __name__ == "__main__":
