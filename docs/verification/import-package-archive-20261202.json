@@ -1,0 +1,170 @@
+{
+  "schemaVersion": 1,
+  "state": "owner-verified-bounded-archive-milestone",
+  "observedAt": "2026-12-02T00:10:37Z",
+  "scope": "Source-bound evidence for native archive validation, automation API behavior, and hosted UI retrieval. Per-run check counts overlap and are not summed as unique tests.",
+  "hashSemantics": {
+    "archiveSHA256": "SHA-256 of the exact imported raw UTF-8 package text, including surrounding whitespace; archiveBytes counts those raw UTF-8 bytes.",
+    "nativeArtifactPayloadSHA256": "ArtifactStore whole-payload hash; it is distinct from raw package transfer/archive SHA-256.",
+    "payloadValueBytes": "Canonical JSON value byte count for the package artifact; it is distinct from full artifact payload bytes and raw package bytes."
+  },
+  "runs": [
+    {
+      "role": "native-precommit-and-archive-core",
+      "collector": {
+        "runId": 46774946103,
+        "sourceCommit": "a6b8179ab03b393e0039777fc557964372fd3c79",
+        "workflow": "project-import-precommit.yml",
+        "conclusion": "success",
+        "artifactId": 15553719800,
+        "archiveSHA256": "51ae4b53c4d50b6561c6df99de1bfb8b0a0b617ea44e98fea2515656cec33520",
+        "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+        "declaredHashVerification": {
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "unverified-absent"
+          },
+          "declaredEntries": 19,
+          "uniquePaths": 19,
+          "trackedPaths": 19,
+          "generatedBindings": 0,
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        }
+      },
+      "report": {
+        "state": "succeeded",
+        "sourceRef": "refs/heads/main",
+        "workflowRunAttempt": 1,
+        "checks": 35,
+        "typeDiagnostics": 0
+      },
+      "staging": {
+        "exitCode": 0,
+        "tests": 12,
+        "passed": 12,
+        "failed": 0
+      },
+      "archiveCore": "Nine focused builtin tests cover exact raw text/chunks, async snapshotting, put-if-absent, per-record/count/aggregate-byte quotas, tamper detection, active-project/revision/SHA binding, and UTF-16 surrogate boundaries."
+    },
+    {
+      "role": "automation-api-archive-capture-and-inert-import",
+      "collector": {
+        "runId": 46774941447,
+        "sourceCommit": "a6b8179ab03b393e0039777fc557964372fd3c79",
+        "workflow": "automation.yml",
+        "conclusion": "success",
+        "artifactId": 15553669985,
+        "archiveSHA256": "71da92e14644837e7ded911c95a529a8935346915185ee985cdebff6838a4c0d",
+        "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+        "declaredHashVerification": {
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "verified-declared-hashes"
+          },
+          "declaredEntries": 30,
+          "uniquePaths": 29,
+          "trackedPaths": 27,
+          "generatedBindings": 2,
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        }
+      },
+      "report": {
+        "state": "succeeded",
+        "sourceRef": "refs/heads/main",
+        "workflowRunAttempt": 1,
+        "checks": 18,
+        "typeDiagnostics": 0,
+        "browserVersion": "159.0.8154.6"
+      },
+      "archiveCapture": {
+        "state": "passed",
+        "importedRuns": 4,
+        "archiveBytes": 300578,
+        "archiveChunks": 37,
+        "archiveExact": true,
+        "expectedSHARejected": true,
+        "archiveProjectBound": true,
+        "archiveUnavailableOnSourceProject": true,
+        "trust": "inert-user-data",
+        "rawTransferSHA256": "7362af400dc3636afbb40d1c116849a7f4fc75a704682111dbf05bcff55b040e",
+        "archiveSHA256": "7362af400dc3636afbb40d1c116849a7f4fc75a704682111dbf05bcff55b040e",
+        "rawPackageTransferBytes": 300578
+      },
+      "packageExportObservations": {
+        "exportedTransferBytes": 300574,
+        "entries": 17,
+        "retainedPayloads": 10,
+        "unavailablePayloads": 0,
+        "payloadValueBytes": 712,
+        "retainedEventPages": 2,
+        "eventGap": true,
+        "historicalEventsPartial": true,
+        "rightsUnresolved": true,
+        "runtimeBlocked": true,
+        "replayBlocked": true,
+        "outerArtifactSHA256": "bc880e85738b113259a3aa38406321a81d4ebe50c4f3555d72a89a467f6a56a9",
+        "exportTransferSHA256": "9f5d41a66e1b88ad0d91f3d58b3c62a5b6dc1e1fc7061a665bd3a0688a4ce6fe",
+        "nativeArtifactPayloadSHA256": "7e26b868404effd3a8d2b09fdebf1f2a8e8614ddd98f897b3bd76dacb0b5c665"
+      },
+      "inertImport": {
+        "state": "passed",
+        "packageBlockers": 5,
+        "missingDependencies": 2,
+        "nativeHistoryVerified": true,
+        "replayPerformed": false
+      }
+    },
+    {
+      "role": "hosted-ui-original-archive-retrieval",
+      "collector": {
+        "runId": 46775752767,
+        "sourceCommit": "01f9f74e553e61e1a241755ab87a0314b91e785d",
+        "workflow": "research-package-ui.yml",
+        "conclusion": "success",
+        "artifactId": 15555141434,
+        "archiveSHA256": "2ae0a9867ea1849088ad9f907a3de41da781efc8b71e5f3e2f33d82441697a7f",
+        "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+        "declaredHashVerification": {
+          "maps": {
+            "sourceHashes": "verified-declared-hashes",
+            "dependencyHashes": "verified-declared-hashes"
+          },
+          "declaredEntries": 42,
+          "uniquePaths": 42,
+          "trackedPaths": 38,
+          "generatedBindings": 4,
+          "scope": "Declared canonical pins only; dependency closure is not established."
+        }
+      },
+      "report": {
+        "state": "succeeded",
+        "sourceRef": "refs/heads/main",
+        "workflowRunAttempt": 1,
+        "checks": 3,
+        "typeDiagnostics": 0,
+        "browserVersion": "159.0.8154.6"
+      },
+      "visibleArchiveRetrieval": {
+        "state": "passed",
+        "archiveBytes": 67484,
+        "archiveSHA256": "8ef7ed694b456192375547b8f8d327c3c1ebecf162997df98d663fdc0e2ca199",
+        "whitespacePreserved": true,
+        "readerCalls": 2,
+        "trust": "inert-user-data",
+        "durability": "indexeddb",
+        "importedProjectReopened": true,
+        "projectIdMatched": true,
+        "originalProjectUnchanged": true,
+        "invalidFilesRejectedBeforeNativeImport": 2
+      },
+      "browserScope": "Chromium only; Firefox and WebKit were not exercised."
+    }
+  ],
+  "implementationLimits": [
+    "Archive text is stored separately from ArtifactStore and ModelAuthority, with one immutable record per imported project ID; limits are 32 records, 16 MiB aggregate raw UTF-8 bytes, and 2 MiB per package. Reads require the active project ID and the saved native revision-hash anchor in that project's revision history; returned chunks are UTF-16 bounded to 65536 code units and labelled inert-user-data.",
+    "Native project import commits before archive persistence. Archive storage is a separate database transaction; there is no cross-database atomicity or rollback claim. Archive-save failure is surfaced as a warning while preserving the native project. Unavailable archive reads use the normal UNAVAILABLE path; integrity failures are mapped to validation failure and expected-SHA conflicts to revision conflict.",
+    "Archive retrieval returns original package text only as inert user data; it is not treated as a native artifact, replay source, or authoritative model body.",
+    "These checks establish bounded software behavior and byte integrity only. They do not establish redistribution rights, full artifact restoration, runtime/model/data availability, replay compatibility, scientific qualification, or public activation."
+  ],
+  "ownerReviewedAt": "2026-12-02T00:13:43.085803+00:00"
+}
