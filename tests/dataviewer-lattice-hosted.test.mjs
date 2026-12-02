@@ -52,6 +52,10 @@ test('hosted verifier covers acquired sources, UI workflows and cell bounds with
   assert.match(checker, /kind: 'mock browser route, not a live provider observation'/u);
   assert.match(checker, /createServer\(/u, 'local hosted checks must serve the first-party dist over HTTP');
   assert.match(checker, /await import\(clientsUrl\.href\)/u, 'browser module inspection must use the app module cache version');
+  assert.match(checker, /loadCardOutcome/u, 'provider selection must observe terminal load outcomes instead of waiting blindly');
+  assert.ok(checker.includes('Load failed\\.'), 'provider failures must be captured as visible UI statuses');
+  assert.ok(checker.includes('Wq4p4eJG7cDP_W5LiW9rjvowkwUA'), 'known Al2O3 entry must be selected from real formula search results');
+  assert.match(checker, /source-list \[data-source-id\].*waitFor/u, 'actual-origin checks must wait for async source initialization without fixed sleeps');
   assert.match(checker, /nomad-electronic', 'electronic', 90_000/u, 'live NOMAD discovery needs a 90 second deadline');
   assert.match(checker, /aluminumProvenance\.includes\(aluminumField\.unitsBasis\)/u, 'retrieved field units basis must be visible in the drawer');
   assert.match(checker, /all-electron versus valence-electron convention remains unresolved/u, 'retrieved density convention must be visibly qualified');

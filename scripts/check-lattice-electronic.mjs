@@ -247,11 +247,23 @@ async function main() {
     await page.waitForFunction(() => { const count = document.querySelector('#result-count')?.textContent?.trim(); return count !== '…' && document.querySelector('#cancel-search')?.hidden !== false; }, null, { timeout: timeoutMs });
     return page.locator('#result-list .result-card');
   }
-  async function loadCard(card, timeoutMs = 35_000) {
+  async function loadCardOutcome(card, timeoutMs = 35_000) {
     await card.click();
-    await card.page().waitForFunction(element => element?.getAttribute('aria-selected') === 'true', await card.elementHandle(), { timeout: timeoutMs });
+    const handle = await card.elementHandle();
+    const outcomeHandle = await page.waitForFunction(element => {
+      if (element?.getAttribute('aria-selected') === 'true') return 'selected';
+      const status = document.querySelector('#search-status')?.textContent?.trim() || '';
+      return /^(?:Load failed\.|Structure loaded; matching source volume could not be displayed\.)/u.test(status) ? 'failed' : false;
+    }, handle, { timeout: timeoutMs });
+    const outcome = await outcomeHandle.jsonValue(); await outcomeHandle.dispose();
+    if (outcome === 'failed') return { state: await page.evaluate(() => window.__dataViewer.getState()), failure: await page.locator('#search-status').innerText(), resultText: await card.innerText() };
     await page.waitForFunction(() => document.querySelector('#viewer-host')?.dataset.status === 'rendered' && Number(document.querySelector('#atom-count')?.textContent || 0) > 0, null, { timeout: timeoutMs });
-    return page.evaluate(() => window.__dataViewer.getState());
+    return { state: await page.evaluate(() => window.__dataViewer.getState()), failure: null, resultText: await card.innerText() };
+  }
+  async function loadCard(card, timeoutMs = 35_000) {
+    const outcome = await loadCardOutcome(card, timeoutMs);
+    if (outcome.failure) throw new Error(`Selected source record failed to load: ${outcome.failure}; result: ${outcome.resultText}`);
+    return outcome.state;
   }
 
   // Authored P1 skew cell verifies deduplication, nonorthogonal metrics, bounded repeat and rollback.
@@ -336,9 +348,19 @@ async function main() {
 
   const nomadAluminaCards = await search('Al2O3', 'nomad-electronic', 'electronic', 90_000);
   assert.ok(await nomadAluminaCards.count() > 0, `NOMAD returned no electronic Al2O3 records: ${await page.locator('#search-status').innerText()}`);
-  assert.match(await nomadAluminaCards.first().innerText(), /Al2O3/u, 'NOMAD card must identify the actual aluminum oxide record');
-  const nomadAluminaState = await loadCard(nomadAluminaCards.first(), 90_000);
+  const knownAluminaCard = nomadAluminaCards.filter({ hasText: 'Wq4p4eJG7cDP_W5LiW9rjvowkwUA' }).first();
+  assert.ok(await knownAluminaCard.count() > 0, 'exact formula search must include the independently verified 10-site Al2O3 entry');
+  assert.match(await knownAluminaCard.innerText(), /Al2O3/u, 'NOMAD card must identify the actual aluminum oxide record');
+  const aluminaLoad = await loadCardOutcome(knownAluminaCard, 90_000);
+  if (aluminaLoad.failure) {
+    evidence.sourceSearches.push({ source: 'nomad-electronic', query: 'Al2O3', recordId: 'Wq4p4eJG7cDP_W5LiW9rjvowkwUA', loadFailure: aluminaLoad.failure,
+      resultText: aluminaLoad.resultText, providerStatus: await page.locator('#search-status').innerText() });
+    check('nomad-live-alumina-known-entry-load-failure', { recordId: 'Wq4p4eJG7cDP_W5LiW9rjvowkwUA', status: aluminaLoad.failure });
+    assert.fail(`Verified NOMAD Al2O3 record failed to load through the UI: ${aluminaLoad.failure}`);
+  }
+  const nomadAluminaState = aluminaLoad.state;
   assert.equal(nomadAluminaState.selectedSource, 'nomad-electronic');
+  assert.equal(nomadAluminaState.atomCount, 10, 'known Al2O3 electronic entry must retain all 10 source geometry sites');
   assert.ok(nomadAluminaState.electronic.bandLineCount > 0 && nomadAluminaState.electronic.bandPointCount > 0);
   assert.ok(nomadAluminaState.electronic.dosCurveCount > 0 && nomadAluminaState.electronic.dosPointCount > 1);
   assert.equal(nomadAluminaState.electronic.energyUnits, 'eV');
@@ -349,7 +371,7 @@ async function main() {
   await page.locator('[data-view-mode="dos"]').click();
   assert.ok(await page.locator('#dos-plot').evaluate(canvas => canvas.width > 0 && canvas.height > 0));
   assert.match(await page.locator('#dos-plot').getAttribute('aria-label'), /states per electron volt.*energy in electron volts/iu);
-  evidence.sourceSearches.push({ source: 'nomad-electronic', query: 'Al2O3', bandLineCount: nomadAluminaState.electronic.bandLineCount,
+  evidence.sourceSearches.push({ source: 'nomad-electronic', query: 'Al2O3', recordId: 'Wq4p4eJG7cDP_W5LiW9rjvowkwUA', bandLineCount: nomadAluminaState.electronic.bandLineCount,
     bandPointCount: nomadAluminaState.electronic.bandPointCount, dosCurveCount: nomadAluminaState.electronic.dosCurveCount,
     dosPointCount: nomadAluminaState.electronic.dosPointCount, energyReference: nomadAluminaState.electronic.energyReference, units: nomadAluminaState.electronic.energyUnits });
   check('nomad-live-alumina-bands-dos-numeric-series-and-unit-labels');
