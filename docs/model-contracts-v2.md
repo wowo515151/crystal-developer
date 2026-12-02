@@ -132,3 +132,12 @@ hosted dependency installation. It retains safe metadata only. Local pure tests
 use Node builtins and first-party code; generated validators, Fraction and strict
 TypeScript run only in a separately authorized hosted execution. No hosted pass
 or real scientific admission is claimed by this source preparation.
+
+The sklearn-ONNX diagnostic adapter calls an injected ONNX Runtime Web WASM
+interface with already standardized native features. It binds bounded model
+bytes, source identities and exact operator capabilities, uses issued immutable
+tokens, checks public tensor fields, and releases the session after inference.
+Its results remain `diagnostic-unqualified`, with unknown uncertainty: a sidecar
+cannot establish exported-weight parity or scientific admission. Three synthetic
+contract groups use an injected runtime and inert bytes. They do not execute
+sklearn, an ONNX graph, or ORT/WASM, and add no production dependency or model.
