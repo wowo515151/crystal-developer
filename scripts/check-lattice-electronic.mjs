@@ -182,7 +182,7 @@ async function main() {
   assert.equal(libraryRelease.datasetCount, manifest.datasets.length);
   assert.equal(libraryRelease.fieldCount, verifiedFields.length);
   evidence.source = { repository: manifest.sourceRepository, ref: manifest.sourceRef, commit: manifest.sourceCommit,
-    workflowRunId: manifest.workflowRunId, attempt: String(manifest.workflowRunAttempt) };
+    workflowRunId: manifest.workflowRunId, workflowRunAttempt: String(manifest.workflowRunAttempt) };
   evidence.library = { path: libraryRelease.path, sha256: libraryRelease.sha256, datasetCount: manifest.datasets.length,
     fieldCount: verifiedFields.length, archivedWaterDataset: archivedWater.id,
     materialsCloud: { datasetId: aluminum.id, sourceId: aluminum.source.id, doi: aluminum.source.doi, license: aluminum.license || aluminum.source.license, fields: aluminum.fields.map(field => field.id) } };
