@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 
 SCRIPT = Path(__file__).resolve().parents[2] / "model-pipeline" / "onnx_wasm_synthetic_export.py"
@@ -68,6 +69,49 @@ class SyntheticExportHelpers(unittest.TestCase):
             pins_path.write_text(original.replace(".whl", ".tar.gz", 1), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "pins-wheel-bounds|pins-url"):
                 acquirer.load_pins(pins_path)
+
+    def test_failure_receipt_keeps_only_allowlisted_phase_type_and_own_traceback(self):
+        progress = exporter.RunProgress()
+        self.assertEqual(progress.phase, "startup")
+        self.assertTrue(all(value is False for value in progress.milestones.values()))
+        progress.set_phase("private-path-validation")
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                exporter.validate_private_output_directory(Path(directory) / "wrong", Path(directory))
+        except RuntimeError as error:
+            record = exporter.build_failure_record(error, progress)
+        else:
+            self.fail("invalid private path should fail")
+        self.assertEqual(record["phase"], "private-path-validation")
+        self.assertEqual(record["exceptionType"], "RuntimeError")
+        self.assertFalse(record["milestones"]["candidateImportsAttempted"])
+        self.assertTrue(record["ownTraceback"])
+        self.assertTrue(all(frame["file"] == "onnx_wasm_synthetic_export.py" for frame in record["ownTraceback"]))
+        self.assertNotIn("message", record)
+        self.assertNotIn("sensitive", json.dumps(record))
+
+    def test_failure_receipt_is_written_only_to_exact_hosted_private_path(self):
+        with tempfile.TemporaryDirectory() as directory:
+            runner_temp = Path(directory)
+            private = runner_temp / "crystal-onnx-wasm-run" / "private"
+            private.mkdir(parents=True)
+            environment = {
+                "GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted", "RUNNER_OS": "Linux", "RUNNER_ARCH": "X64",
+                "GITHUB_REPOSITORY": "wowo515151/crystal-developer", "GITHUB_EVENT_NAME": "workflow_dispatch",
+                "GITHUB_REF": "refs/heads/main",
+                "GITHUB_WORKFLOW_REF": "wowo515151/crystal-developer/.github/workflows/onnx-wasm-synthetic-pilot.yml@refs/heads/main",
+                "HOSTED_EXECUTION_AUTHORIZED": "true", "GITHUB_RUN_ATTEMPT": "1", "GITHUB_SHA": "a" * 40,
+            }
+            progress = exporter.RunProgress()
+            progress.set_phase("dependency-metadata-audit")
+            progress.mark("metadataAuditAttempted")
+            with patch.dict(exporter.os.environ, environment, clear=True):
+                self.assertTrue(exporter.write_failure_record(private, runner_temp, ValueError("private details"), progress))
+                receipt = json.loads((private / "export-failure.json").read_text(encoding="utf-8"))
+                self.assertEqual(receipt["phase"], "dependency-metadata-audit")
+                self.assertTrue(receipt["milestones"]["metadataAuditAttempted"])
+                self.assertFalse(receipt["milestones"]["metadataAuditCompleted"])
+                self.assertNotIn("private details", json.dumps(receipt))
 
 
 if __name__ == "__main__":

@@ -12,12 +12,103 @@ import re
 import subprocess
 import sys
 import time
+import traceback
 
 MAX_REPORT_BYTES = 32768
 MAX_MODEL_BYTES = 2 * 1024 * 1024
 MAX_LICENSE_FILES = 256
 MAX_LICENSE_TOTAL_BYTES = 8 * 1024 * 1024
 PRIVATE_RELATIVE_PATH = Path("crystal-onnx-wasm-run") / "private"
+PHASES = (
+    "startup", "hosted-and-isolation-guard", "private-path-validation", "dependency-metadata-audit",
+    "candidate-imports", "synthetic-fit", "synthetic-prediction", "onnx-conversion", "graph-validation",
+    "private-artifact-write", "export-report-write",
+)
+MILESTONES = (
+    "isolationVerified", "metadataAuditAttempted", "metadataAuditCompleted", "candidateImportsAttempted",
+    "candidateImportsCompleted", "fitAttempted", "fitCompleted", "predictionAttempted", "predictionCompleted",
+    "conversionAttempted", "converterReturned", "graphChecksStarted", "graphChecksCompleted",
+    "artifactWriteAttempted", "artifactWriteCompleted", "privateRowsWritten", "exportCompleted", "exportReportWriteAttempted",
+)
+OWN_FUNCTIONS = {
+    "verify_isolated_hosted_execution", "installed_dependency_audit", "validate_private_output_directory", "run_export", "main",
+}
+
+
+class RunProgress:
+    def __init__(self) -> None:
+        self.phase = "startup"
+        self.milestones = {name: False for name in MILESTONES}
+
+    def set_phase(self, phase: str) -> None:
+        if phase not in PHASES:
+            raise ValueError("diagnostic-phase-invalid")
+        self.phase = phase
+
+    def mark(self, name: str) -> None:
+        if name not in self.milestones:
+            raise ValueError("diagnostic-milestone-invalid")
+        self.milestones[name] = True
+
+    def snapshot(self) -> dict:
+        return {"phase": self.phase, "milestones": dict(self.milestones)}
+
+
+def build_failure_record(error: Exception, progress: RunProgress) -> dict:
+    frames = []
+    own_file = Path(__file__).resolve()
+    for frame in traceback.extract_tb(error.__traceback__):
+        try:
+            if Path(frame.filename).resolve() != own_file or frame.name not in OWN_FUNCTIONS:
+                continue
+        except (OSError, RuntimeError):
+            continue
+        frames.append({"file": own_file.name, "line": int(frame.lineno), "function": frame.name})
+    exception_type = type(error).__name__
+    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,63}", exception_type):
+        exception_type = "OtherException"
+    return {"schema": 1, "state": "synthetic-export-failed", "phase": progress.phase,
+            "exceptionType": exception_type, "ownTraceback": frames[-8:], "milestones": dict(progress.milestones),
+            "scope": "synthetic-software-fixture-only", "exceptionMessageIncluded": False, "sourceTextIncluded": False}
+
+
+def failure_receipt_allowed(out_dir: Path, runner_temp: Path) -> bool:
+    expected = {
+        "GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted",
+        "RUNNER_OS": "Linux", "RUNNER_ARCH": "X64",
+        "GITHUB_REPOSITORY": "wowo515151/crystal-developer", "GITHUB_EVENT_NAME": "workflow_dispatch",
+        "GITHUB_REF": "refs/heads/main", "GITHUB_WORKFLOW_REF":
+            "wowo515151/crystal-developer/.github/workflows/onnx-wasm-synthetic-pilot.yml@refs/heads/main",
+        "HOSTED_EXECUTION_AUTHORIZED": "true", "GITHUB_RUN_ATTEMPT": "1",
+    }
+    if any(os.environ.get(key) != value for key, value in expected.items()):
+        return False
+    if not re.fullmatch(r"[a-f0-9]{40}", os.environ.get("GITHUB_SHA", "")):
+        return False
+    try:
+        temp = runner_temp.resolve(strict=True)
+        candidate = Path(os.path.abspath(out_dir))
+        return (candidate == temp / PRIVATE_RELATIVE_PATH and candidate.is_dir() and not candidate.is_symlink()
+                and candidate.resolve(strict=True) == candidate)
+    except (OSError, RuntimeError):
+        return False
+
+
+def write_failure_record(out_dir: Path, runner_temp: Path, error: Exception, progress: RunProgress) -> bool:
+    if not failure_receipt_allowed(out_dir, runner_temp):
+        return False
+    receipt = out_dir / "export-failure.json"
+    raw = (json.dumps(build_failure_record(error, progress), sort_keys=True, separators=(",", ":")) + "\n").encode()
+    if len(raw) > 8192:
+        return False
+    try:
+        with receipt.open("xb") as stream:
+            stream.write(raw)
+            stream.flush()
+            os.fsync(stream.fileno())
+        return True
+    except (FileExistsError, OSError):
+        return False
 
 
 def write_json(path: Path, value: object, limit: int = MAX_REPORT_BYTES) -> None:
@@ -130,14 +221,37 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--out-dir", required=True)
     args = parser.parse_args()
+    progress = RunProgress()
+    runner_temp = None
+    out_dir = None
+    try:
+        runner_temp = Path(os.environ.get("RUNNER_TEMP", "")).resolve(strict=True)
+        progress.set_phase("private-path-validation")
+        out_dir = validate_private_output_directory(Path(args.out_dir), runner_temp)
+        return run_export(out_dir, progress)
+    except Exception as exc:
+        if runner_temp is not None and out_dir is not None:
+            try:
+                write_failure_record(out_dir, runner_temp, exc, progress)
+            except Exception:
+                pass
+        raise
+
+
+def run_export(out_dir: Path, progress: RunProgress) -> int:
+    progress.set_phase("hosted-and-isolation-guard")
     isolation = verify_isolated_hosted_execution()
-    runner_temp = Path(os.environ.get("RUNNER_TEMP", "")).resolve(strict=True)
-    out_dir = validate_private_output_directory(Path(args.out_dir), runner_temp)
+    progress.mark("isolationVerified")
     if os.geteuid() == 0:
         raise RuntimeError("root-execution-refused")
 
     started = time.monotonic()
+    progress.set_phase("dependency-metadata-audit")
+    progress.mark("metadataAuditAttempted")
     dependency_audit = installed_dependency_audit()
+    progress.mark("metadataAuditCompleted")
+    progress.set_phase("candidate-imports")
+    progress.mark("candidateImportsAttempted")
     import numpy as np
     import onnx
     import sklearn
@@ -147,18 +261,30 @@ def main() -> int:
     from skl2onnx import convert_sklearn
     from skl2onnx.common.data_types import FloatTensorType
     from sklearn.linear_model import LinearRegression
+    progress.mark("candidateImportsCompleted")
 
     # Synthetic rows only; values and predictions stay private to the runner.
     train_x = np.asarray([[0, 0], [1, 0], [0, 1], [1, 1], [2, 1]], dtype=np.float32)
     train_y = np.asarray([1, 4, 3, 6, 9], dtype=np.float32)
     rows = np.asarray([[1, 0], [0.5, 1]], dtype=np.float32)
+    progress.set_phase("synthetic-fit")
+    progress.mark("fitAttempted")
     model = LinearRegression().fit(train_x, train_y)
+    progress.mark("fitCompleted")
+    progress.set_phase("synthetic-prediction")
+    progress.mark("predictionAttempted")
     predictions = model.predict(rows).astype(np.float32)
+    progress.mark("predictionCompleted")
     if not np.allclose(predictions, np.asarray([4.0, 4.5], dtype=np.float32), rtol=0.0, atol=1e-6):
         raise RuntimeError("synthetic-fit-invariant")
 
+    progress.set_phase("onnx-conversion")
+    progress.mark("conversionAttempted")
     graph = convert_sklearn(model, initial_types=[("features", FloatTensorType([None, 2]))],
                             target_opset={"": 17, "ai.onnx.ml": 3})
+    progress.mark("converterReturned")
+    progress.set_phase("graph-validation")
+    progress.mark("graphChecksStarted")
     onnx.checker.check_model(graph)
     if graph.functions or graph.training_info:
         raise RuntimeError("unexpected-onnx-model-form")
@@ -177,16 +303,24 @@ def main() -> int:
     model_bytes = graph.SerializeToString()
     if not model_bytes or len(model_bytes) > MAX_MODEL_BYTES:
         raise RuntimeError("onnx-size-bound")
+    progress.mark("graphChecksCompleted")
 
+    progress.set_phase("private-artifact-write")
     artifact = out_dir / "synthetic-model.onnx"
+    progress.mark("artifactWriteAttempted")
     artifact.write_bytes(model_bytes)
+    progress.mark("artifactWriteCompleted")
     write_json(out_dir / "synthetic-private.json", {"rows": rows.tolist(), "sklearnValues": predictions.tolist()})
+    progress.mark("privateRowsWritten")
     opsets = sorted(({"domain": entry.domain, "version": entry.version} for entry in graph.opset_import),
                     key=lambda item: (item["domain"], item["version"]))
     operators = sorted({(node.domain, node.op_type) for node in graph.graph.node})
     elapsed_ms = round((time.monotonic() - started) * 1000)
     if elapsed_ms > 60_000:
         raise RuntimeError("python-wall-limit")
+    progress.set_phase("export-report-write")
+    progress.mark("exportCompleted")
+    progress.mark("exportReportWriteAttempted")
     report = {
         "schema": 1,
         "state": "exported-synthetic-model-private-to-runner",
@@ -210,6 +344,7 @@ def main() -> int:
         "customDomains": False,
         "trainingInfoCount": len(graph.training_info),
         "elapsedMs": elapsed_ms,
+        "executionProgress": progress.snapshot(),
     }
     write_json(out_dir / "export-report.json", report)
     return 0

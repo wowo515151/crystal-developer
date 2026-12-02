@@ -44,7 +44,9 @@ jobs:
               raise SystemExit('expected CPython 3.12.3 on the reviewed runner image')
           PY
           node --check scripts/prepare-onnx-wasm-pilot.mjs
+          node --check scripts/finalize-onnx-wasm-pilot.mjs
           node --check model-pipeline/onnx-wasm-pilot/run-synthetic-adapter.mjs
+          node --test tests/model-training/test_onnx_wasm_failure_evidence.mjs
 
       - name: Install existing reviewed workspace dependencies
         env:
@@ -111,6 +113,10 @@ jobs:
       - name: Export and execute only inside a private offline namespace
         id: isolated-pilot
         if: steps.node-runtime.outcome == 'success'
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+          RUNNER_OS: ${{ runner.os }}
+          RUNNER_ARCH: ${{ runner.arch }}
         shell: bash
         run: |
           set -euo pipefail

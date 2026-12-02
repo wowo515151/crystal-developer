@@ -17,6 +17,14 @@ const report = { schema: 1, task: 'onnx-wasm-synthetic-export-runtime-pilot', st
     'The generated ONNX bytes, private feature rows, coefficients and predictions remain runner-local and are removed after execution.',
     'The official runtime WASM documentation is broad capability evidence; the exact graph is separately exercised through the pinned runtime.',
     'MAPIE calibration and uncertainty qualification are deferred and no interval coverage claim is made.'] };
+const pythonFailurePhases = new Set(['startup', 'hosted-and-isolation-guard', 'private-path-validation', 'dependency-metadata-audit',
+  'candidate-imports', 'synthetic-fit', 'synthetic-prediction', 'onnx-conversion', 'graph-validation', 'private-artifact-write', 'export-report-write']);
+const pythonFailureMilestones = ['isolationVerified', 'metadataAuditAttempted', 'metadataAuditCompleted', 'candidateImportsAttempted',
+  'candidateImportsCompleted', 'fitAttempted', 'fitCompleted', 'predictionAttempted', 'predictionCompleted', 'conversionAttempted',
+  'converterReturned', 'graphChecksStarted', 'graphChecksCompleted', 'artifactWriteAttempted', 'artifactWriteCompleted',
+  'privateRowsWritten', 'exportCompleted', 'exportReportWriteAttempted'];
+const pythonFailureFunctions = new Set(['verify_isolated_hosted_execution', 'installed_dependency_audit',
+  'validate_private_output_directory', 'run_export', 'main']);
 
 function save() {
   mkdirSync(evidenceDir, { recursive: true });
@@ -90,12 +98,65 @@ function sourceHashes() {
     'scripts/acquisition.mjs',
     'scripts/bootstrap-policy.mjs',
     'tests/model-training/test_onnx_wasm_synthetic_export.py',
+    'tests/model-training/test_onnx_wasm_failure_evidence.mjs',
     '.github/workflows/onnx-wasm-synthetic-pilot.yml',
     'packages/models/src/sklearn-onnx-adapter.ts',
     'packages/models/src/features.ts',
     'tests/models/fixtures.ts',
   ];
   return Object.fromEntries(files.map(file => [file, hash(readFileSync(path.join(repoRoot, file)))]));
+}
+
+export function validatePythonExportFailure(value) {
+  const keys = ['schema', 'state', 'phase', 'exceptionType', 'ownTraceback', 'milestones', 'scope',
+    'exceptionMessageIncluded', 'sourceTextIncluded'];
+  assert.ok(value && typeof value === 'object' && !Array.isArray(value));
+  assert.deepEqual(Object.keys(value).sort(), [...keys].sort());
+  assert.equal(value.schema, 1);
+  assert.equal(value.state, 'synthetic-export-failed');
+  assert.ok(pythonFailurePhases.has(value.phase));
+  assert.match(value.exceptionType, /^[A-Za-z][A-Za-z0-9_]{0,63}$/);
+  assert.equal(value.scope, 'synthetic-software-fixture-only');
+  assert.equal(value.exceptionMessageIncluded, false);
+  assert.equal(value.sourceTextIncluded, false);
+  assert.ok(Array.isArray(value.ownTraceback) && value.ownTraceback.length > 0 && value.ownTraceback.length <= 8);
+  for (const frame of value.ownTraceback) {
+    assert.deepEqual(Object.keys(frame).sort(), ['file', 'function', 'line']);
+    assert.equal(frame.file, 'onnx_wasm_synthetic_export.py');
+    assert.ok(Number.isInteger(frame.line) && frame.line > 0 && frame.line <= 2048);
+    assert.ok(pythonFailureFunctions.has(frame.function));
+  }
+  assert.ok(value.milestones && typeof value.milestones === 'object' && !Array.isArray(value.milestones));
+  assert.deepEqual(Object.keys(value.milestones).sort(), [...pythonFailureMilestones].sort());
+  assert.ok(Object.values(value.milestones).every(item => typeof item === 'boolean'));
+  const m = value.milestones;
+  for (const [later, earlier] of [['metadataAuditAttempted', 'isolationVerified'],
+    ['metadataAuditCompleted', 'metadataAuditAttempted'],
+    ['candidateImportsAttempted', 'isolationVerified'], ['candidateImportsAttempted', 'metadataAuditCompleted'],
+    ['candidateImportsCompleted', 'candidateImportsAttempted'], ['fitAttempted', 'candidateImportsCompleted'],
+    ['fitCompleted', 'fitAttempted'], ['predictionAttempted', 'fitCompleted'], ['predictionCompleted', 'predictionAttempted'],
+    ['conversionAttempted', 'predictionCompleted'], ['converterReturned', 'conversionAttempted'],
+    ['graphChecksStarted', 'converterReturned'], ['graphChecksCompleted', 'graphChecksStarted'],
+    ['artifactWriteAttempted', 'graphChecksCompleted'], ['artifactWriteCompleted', 'artifactWriteAttempted'],
+    ['privateRowsWritten', 'artifactWriteCompleted'], ['exportCompleted', 'privateRowsWritten'],
+    ['exportReportWriteAttempted', 'exportCompleted']]) {
+    assert.ok(!m[later] || m[earlier], `milestone order: ${later}`);
+  }
+  return value;
+}
+
+export function readPythonExportFailure(privateDirectory) {
+  const expected = path.join(path.resolve(process.env.RUNNER_TEMP), policy.bounds.privateDirectoryRelative);
+  const directory = path.resolve(privateDirectory);
+  assert.equal(directory, expected);
+  const dirStat = lstatSync(directory);
+  assert.ok(dirStat.isDirectory() && !dirStat.isSymbolicLink());
+  const filename = path.join(directory, 'export-failure.json');
+  let stat;
+  try { stat = lstatSync(filename); }
+  catch (error) { if (error.code === 'ENOENT') return null; throw error; }
+  assert.ok(stat.isFile() && !stat.isSymbolicLink() && stat.size <= 8192);
+  return validatePythonExportFailure(JSON.parse(readFileSync(filename, 'utf8')));
 }
 
 function verifyAcquisitionEvidence() {
@@ -139,8 +200,27 @@ async function main() {
     const executionStatus = process.env.ONNX_PILOT_THIRD_PARTY_EXECUTION_STATUS;
     assert.ok(['not-started', 'unknown'].includes(executionStatus));
     report.state = 'inconclusive-before-complete-report';
-    report.failure = { code, thirdPartyExecutionStatus: executionStatus };
-    report.checks.push({ name: 'third-party-code-import-or-execution', state: executionStatus });
+    let exporterFailure = null;
+    try {
+      if (process.env.ONNX_PILOT_PRIVATE_DIR) exporterFailure = readPythonExportFailure(process.env.ONNX_PILOT_PRIVATE_DIR);
+    } catch {
+      report.failureMetadataState = 'invalid-or-unreadable';
+    }
+    if (exporterFailure) {
+      report.state = 'failed-python-export-in-isolated-step';
+      report.exporterFailure = exporterFailure;
+      report.failure = { code, thirdPartyExecutionStatus: 'unknown', pythonExporterEntered: true,
+        phase: exporterFailure.phase, exceptionType: exporterFailure.exceptionType,
+        candidateImportsAttempted: exporterFailure.milestones.candidateImportsAttempted,
+        fitCompleted: exporterFailure.milestones.fitCompleted,
+        converterReturned: exporterFailure.milestones.converterReturned,
+        exportCompleted: exporterFailure.milestones.exportCompleted };
+      report.checks.push({ name: 'python-candidate-library-imports',
+        state: exporterFailure.milestones.candidateImportsAttempted ? 'attempted' : 'not-attempted' });
+    } else {
+      report.failure = { code, thirdPartyExecutionStatus: executionStatus };
+      report.checks.push({ name: 'third-party-code-import-or-execution', state: executionStatus });
+    }
     save();
     return;
   }
@@ -288,4 +368,6 @@ async function main() {
   }
 }
 
-main();
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  main();
+}
