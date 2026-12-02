@@ -816,7 +816,23 @@ def read_named_cubes(probe: Any, budget: TransferBudget,
         actual_crc = zlib.crc32(raw) & 0xFFFFFFFF
         if actual_crc != entry["crc32"]:
             raise AcquisitionError(f"{entry['name']} CRC32 does not match the ZIP central directory")
-        result = make_cube_and_geometry(raw, spec)
+        try:
+            result = make_cube_and_geometry(raw, spec)
+        except AcquisitionError as exc:
+            # Header-only evidence permits review of an unsupported source
+            # convention without retaining scalar arrays on the workstation.
+            lines = raw[:8192].decode('ascii', errors='replace').splitlines()
+            header_count = 6
+            if len(lines) > 2:
+                try:
+                    header_count += min(10, max(0, int(lines[2].split()[0])))
+                except (ValueError, IndexError):
+                    pass
+            exc.source_header = {
+                'member': entry['name'], 'rawSHA256': sha256(raw),
+                'lines': [re.sub(r'[^\x20-\x7e]', '?', line)[:512] for line in lines[:header_count]],
+            }
+            raise
         source_metadata.update({
             "member_crc32_actual": f"{actual_crc:08x}",
             "member_raw_sha256": sha256(raw),
@@ -1181,6 +1197,8 @@ def main() -> int:
         report["state"] = "failed"
         report["error_type"] = type(exc).__name__
         report["error"] = str(exc)[:500]
+        if hasattr(exc, 'source_header'):
+            report['unsupportedSourceHeader'] = exc.source_header
         report["transfer"] = {"downloadedBytes": budget.bytes, "requestCount": budget.requests,
                                "maximumBytes": MAX_ARCHIVE_BYTES}
         write_atomic(report_path, (json.dumps(report, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
