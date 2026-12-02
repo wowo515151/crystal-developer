@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "task": "CD-066 product form and accepted cost context",
+  "verifiedAt": "2026-12-02T09:20:00Z",
+  "source": {
+    "repository": "wowo515151/crystal-developer",
+    "commit": "e68832875a0c403e2d4e9be3b48d4b3d1a516a4d",
+    "ref": "refs/heads/main",
+    "workflow": "product-form-cost-context.yml",
+    "runId": "46849681038",
+    "runAttempt": "1",
+    "conclusion": "success",
+    "artifact": {
+      "name": "product-form-cost-context-evidence",
+      "id": "15588460791",
+      "archiveSHA256": "7e73ea7eba83ed801c329879b7111f3132b59e323e9c37ab79965555c772b90f",
+      "reportPath": "report.json",
+      "reportSHA256": "6cfb024bdb192caa0e3a42d5c3ce1d88d887ef5ab0839ea012039825f473ac52",
+      "receiptSHA256": "33fa9a0433cfcca07f895ef557f917831cfea8ca0e96e6e2159b59705b7c05aa",
+      "sizeBytes": 2564
+    }
+  },
+  "hostedVerification": {
+    "strictTypeDiagnostics": 0,
+    "softwareCheckGroups": 5,
+    "passed": 5,
+    "failed": 0,
+    "declaredSourceAndDependencyEntries": 31,
+    "declaredPathHashes": "verified",
+    "generatedValidatorManifestBinding": "verified",
+    "dependencyClosure": "not established"
+  },
+  "sourceHashes": {
+    "packages/applications/src/product-form-cost-context.ts": "898b26a94836710a9a855c46bb1b9690c72a632a9c0f2841f75301cac12cd6b9",
+    "tests/applications/product-form-cost-context.test.ts": "39525bb471ef0f5a1741fdda970ca0ac5ce6509f2825baa4e9f5c483ae53ab87",
+    "scripts/check-product-form-cost-context.mjs": "b922c7db88dd458ca80db62c2790d0d5418b7925627619783b50c7760432db98",
+    ".github/workflows/product-form-cost-context.yml": "b0829ec6c52aa9730f0f183d5c4c7f24827e0c66f1ff380bb45e190000865a48",
+    "docs/discovery-contracts.md": "e0757bc3c055d94fac0eb0b1174c6e43949975db113eaccdd443195da2420e7a",
+    "packages/candidates/src/terminal-hypotheses.ts": "0d4807d425390946c18b68640ee3ef24e0e2a9aebc6934567201584cf141d0df"
+  },
+  "verifiedSoftwareBehaviors": [
+    "A target-linked film-growth operation, passing native target checks and supported synthetic density/thickness measures derive the existing accepted-area cost basis.",
+    "A target-linked dense-ceramic densification operation, passing native target checks and an explicit supported piece count derive accepted CAD/piece; the same route supports accepted CAD/kg.",
+    "A matching form declaration without the required target-linked manufacturing operation does not produce a cost basis.",
+    "Missing area measures, mismatched product form and extra caller-supplied process/qualification labels leave the result unknown or reject input.",
+    "The processed thermoelectric-leg profile stays unknown because no canonical native processed-leg product form and target-linked operation template is defined."
+  ],
+  "limits": [
+    "All flows, prices, measures and process evidence are synthetic fixtures. No CD-066 application, manufacturing or economic acceptance is established.",
+    "The film-growth and dense-ceramic densification mappings are existing software templates, not universal manufacturing requirements; alternative film, formulated-leg and ceramic routes are unsupported by this component.",
+    "No scientific candidate-property pairing is produced. The repository lacks the TE and ceramic candidate-result adapters needed to join those properties to product costs.",
+    "Known software cost bases are not real candidate prices, a market quote, proof of manufacturability, device/module cost or process yield beyond the declared flow.",
+    "Evidence collection read only the bounded report.json artifact and verified run identity, artifact digest, report identity and declared hashes. It did not establish dependency closure or scientific validation.",
+    "Route matching in this run checks the required operation in target-producer ancestry. It does not prove every withdrawn lot passed that operation or establish manufacturing qualification. A stricter direct-producer-only proposal was archived separately rather than adopted, since downstream finishing can legitimately follow growth or densification."
+  ]
+}
