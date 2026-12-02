@@ -1,0 +1,50 @@
+name: Audited read-only DataViewer source review
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: dataviewer-source-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+      HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+      PAGES_URL: https://wowo515151.github.io/crystal-developer/
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Install only the reviewed lock without package hooks
+        run: |
+          node scripts/workflow-readiness.mjs preinstall
+          npm ci --ignore-scripts --no-audit --no-fund
+          node node_modules/playwright/cli.js install --with-deps chromium
+      - name: Audit each published source sequentially
+        run: node scripts/audit-dataviewer-sources.mjs
+      - name: Retain bounded source and handoff JSON evidence
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: dataviewer-source-audit-${{ github.run_id }}
+          path: |
+            source-audit-evidence/report.json
+            .runtime/source-audit-delivery.json
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30

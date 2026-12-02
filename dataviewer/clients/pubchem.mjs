@@ -1,4 +1,4 @@
-import { boundedFetch, boundedJson, queryText } from './http.mjs';
+import { boundedFetch, boundedJson, DataSourceError, queryText } from './http.mjs';
 import { resolveQuery, sameMolecularFormula } from './query.mjs';
 
 const origin = 'https://pubchem.ncbi.nlm.nih.gov';
@@ -43,7 +43,14 @@ export async function load(id, { signal, fetchImpl } = {}) {
   if (!/^\d{1,10}$/u.test(String(id))) throw new TypeError('PubChem CID must be a positive integer');
   const cid = String(id);
   const url = `${origin}/rest/pug/compound/cid/${cid}/SDF?record_type=3d`;
-  const { data } = await boundedFetch(url, { source, allowedOrigins: [origin], signal, fetchImpl, maxBytes: 4 * 1024 * 1024, headers: { Accept: 'chemical/x-mdl-sdfile' } });
+  let data;
+  try { ({ data } = await boundedFetch(url, { source, allowedOrigins: [origin], signal, fetchImpl, maxBytes: 4 * 1024 * 1024, headers: { Accept: 'chemical/x-mdl-sdfile' } })); }
+  catch (error) {
+    if (error instanceof DataSourceError && error.status === 404) {
+      throw new DataSourceError(source, `3D conformer unavailable for CID ${cid} (HTTP 404); this CID may not have a PubChem 3D record`, { status: 404, kind: 'missing-conformer', cause: error });
+    }
+    throw error;
+  }
   if (!data.trim() || /\bPUGREST\.NotFound\b/u.test(data)) throw new Error(`PubChem: no 3D SDF record for CID ${cid}`);
   return { id: cid, source, title: `PubChem CID ${cid}`, format: 'sdf', data, metadata: { cid, geometryType: 'PubChem3D computed conformer', coordinateUnits: 'angstrom', retrievedAt: new Date().toISOString() }, sourceUrl: url, license };
 }

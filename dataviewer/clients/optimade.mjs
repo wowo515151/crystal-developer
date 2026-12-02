@@ -8,6 +8,7 @@ export const optimadeProviders = Object.freeze(Object.fromEntries(Object.entries
   'optimade-cod': { id: 'optimade-cod', name: 'Crystallography Open Database (OPTIMADE)', base: 'https://www.crystallography.net/cod/optimade', homepage: 'https://www.crystallography.net/cod', sourceUrl: 'https://www.optimade.org/providers-dashboard/providers/cod.html', license: 'COD is documented as open access; cite the database and original publication, and verify record-level rights before republication.' },
   'optimade-jarvis': { id: 'optimade-jarvis', name: 'JARVIS-DFT', base: 'https://jarvis.nist.gov/optimade/jarvisdft', homepage: 'https://jarvis.nist.gov', sourceUrl: 'https://providers.optimade.org/index-metadbs/jarvis/v1/links', license: commonLicense },
   'optimade-oqmd': { id: 'optimade-oqmd', name: 'OQMD', base: 'https://oqmd.org/optimade', homepage: 'https://oqmd.org', sourceUrl: 'https://providers.optimade.org/index-metadbs/oqmd/v1/links', license: commonLicense },
+  // NOMAD's official provider info page lists this OPTIMADE base; the client appends /v1/structures.
   'optimade-nomad': { id: 'optimade-nomad', name: 'NOMAD', base: 'https://nomad-lab.eu/prod/v1/optimade', homepage: 'https://nomad-lab.eu', sourceUrl: 'https://providers.optimade.org/index-metadbs/nmd/v1/links', license: commonLicense },
   'optimade-mp': { id: 'optimade-mp', name: 'Materials Project (OPTIMADE)', base: 'https://optimade.materialsproject.org', homepage: 'https://materialsproject.org', sourceUrl: 'https://www.optimade.org/providers-dashboard/providers/mp.html', license: 'Materials Project data are public; cite the database version and follow current Materials Project terms.' },
   'materials-cloud-mc3d-pbesol-v2': { id: 'materials-cloud-mc3d-pbesol-v2', name: 'Materials Cloud MC3D PBEsol-v2', base: 'https://optimade.materialscloud.org/main/mc3d-pbesol-v2', homepage: 'https://archive.materialscloud.org/record/2025.139', sourceUrl: 'https://optimade.materialscloud.org/main/mc3d-pbesol-v2/v1/', license: 'Public OPTIMADE endpoint; the dataset record does not state a license in the viewed metadata. Cite DOI 10.24435/materialscloud:jn-ac and verify upstream source rights before republication.' },
@@ -44,8 +45,9 @@ export function createOptimadeClient(provider) {
       const url = new URL(`${provider.base}/v1/structures`);
       url.searchParams.set('filter', compositionFilter(intent, provider));
       url.searchParams.set('page_limit', '30');
-      const spaceGroupProperty = provider.spaceGroupProperty ?? 'space_group_it_number';
-      url.searchParams.set('response_fields', ['chemical_formula_descriptive', 'chemical_formula_reduced', 'nsites', 'lattice_vectors', spaceGroupProperty, 'species_at_sites', 'species', 'cartesian_site_positions'].join(','));
+      const responseFields = ['chemical_formula_descriptive', 'chemical_formula_reduced', 'nsites', 'lattice_vectors'];
+      if (intent.intent === 'phase') responseFields.push(provider.spaceGroupProperty ?? 'space_group_it_number', 'species_at_sites', 'species', 'cartesian_site_positions');
+      url.searchParams.set('response_fields', responseFields.join(','));
       const json = await boundedJson(url.href, { source: sourceFor(provider), allowedOrigins: [origin], signal, fetchImpl, maxBytes: 1_000_000 });
       return (json?.data ?? []).slice(0, 30).filter((item) => typeof item?.id === 'string').flatMap((item) => {
         const attr = item.attributes ?? {};
@@ -54,12 +56,13 @@ export function createOptimadeClient(provider) {
         if (intent.intent === 'phase' && !sameFormula(formula, intent.phase.formula)) return [];
         const result = itemResult(provider, item);
         if (intent.intent === 'phase') {
+          const spaceGroupProperty = provider.spaceGroupProperty ?? 'space_group_it_number';
           const spaceGroup = attr[spaceGroupProperty];
           if (spaceGroup !== intent.phase.spaceGroupITNumber || !hasPhaseIdentity(attr, intent.phase, spaceGroup)) return [];
           result.title = `${provider.name} ${formula} · ${intent.phase.phase}`;
           result.metadata.phaseIdentity = intent.phase.phase;
           result.metadata.spaceGroupITNumber = spaceGroup;
-          result.metadata.structureIdentity = 'space group 227, elemental carbon, four near-equal nearest periodic neighbors per site';
+          result.metadata.structureIdentity = `space group ${intent.phase.spaceGroupITNumber}, elemental carbon, checked coordination and bond angles for ${intent.phase.phase}`;
         }
         return [result];
       }).slice(0, 20);
@@ -67,7 +70,9 @@ export function createOptimadeClient(provider) {
     async load(id, { signal, fetchImpl } = {}) {
       const key = queryText(String(id), 'OPTIMADE structure ID', 160);
       const url = new URL(`${provider.base}/v1/structures/${encodeURIComponent(key)}`);
-      url.searchParams.set('response_fields', ['chemical_formula_descriptive', 'chemical_formula_reduced', 'nsites', 'lattice_vectors', provider.spaceGroupProperty ?? 'space_group_it_number', 'cartesian_site_positions', 'species_at_sites', 'species'].join(','));
+      const responseFields = ['chemical_formula_descriptive', 'chemical_formula_reduced', 'nsites', 'lattice_vectors', 'cartesian_site_positions', 'species_at_sites', 'species'];
+      if (provider.spaceGroupProperty) responseFields.push(provider.spaceGroupProperty);
+      url.searchParams.set('response_fields', responseFields.join(','));
       const json = await boundedJson(url.href, { source: sourceFor(provider), allowedOrigins: [origin], signal, fetchImpl, maxBytes: 8 * 1024 * 1024 });
       const item = Array.isArray(json?.data) ? json.data[0] : json?.data;
       if (!item?.id || !item?.attributes) throw new Error(`${provider.name}: no structure returned for this ID`);
