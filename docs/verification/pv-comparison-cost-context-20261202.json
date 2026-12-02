@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "task": "CD-060 photovoltaic comparison and cost context",
+  "verifiedAt": "2026-12-02T09:08:23Z",
+  "source": {
+    "repository": "wowo515151/crystal-developer",
+    "commit": "2f2db910fc84a6124873022073f66ba3cfbdd7d4",
+    "ref": "refs/heads/main",
+    "workflow": "photovoltaic-comparison.yml",
+    "runId": "46847683103",
+    "runAttempt": "1",
+    "conclusion": "success",
+    "artifact": {
+      "name": "photovoltaic-comparison-evidence",
+      "id": "15585564919",
+      "archiveSHA256": "27fe9b983bada43142565a10e90794d047389d8488704cc1d22c4b95d150348c",
+      "reportPath": "report.json",
+      "reportSHA256": "78e2c105b144d161d671c4a22bff8dc8a1dcb6cf8c3ef0af788b221d358e2534",
+      "receiptSHA256": "40e7d45b93281317997cd99c22883fa96c1f49ddc67ebcf228e3a8c099e5c35b",
+      "sizeBytes": 2924
+    }
+  },
+  "hostedVerification": {
+    "strictTypeDiagnostics": 0,
+    "softwareCheckGroups": 5,
+    "passed": 5,
+    "failed": 0,
+    "declaredSourceAndDependencyEntries": 37,
+    "declaredPathHashes": "verified",
+    "generatedValidatorManifestBinding": "verified",
+    "dependencyClosure": "not established"
+  },
+  "sourceHashes": {
+    "packages/applications/src/photovoltaic-comparison.ts": "bdd522d9f89c924e32ba32e1a6bbc636fc3761a5e7f947637dc33afe85354d38",
+    "tests/applications/photovoltaic-comparison.test.ts": "abb333075a6118a85f7be9e22b824a44dac8880cb24c072c1b2c496ccd7bd190",
+    "scripts/check-photovoltaic-comparison.mjs": "ede71fea96fca4c641e2037f3091ec4a4cca0d5eec1b2fb0ee23a24351327e62",
+    ".github/workflows/photovoltaic-comparison.yml": "a998c61594fff7ef412e2e0078d85f515e29ab7b4aaa117d01d39b80da7bd213"
+  },
+  "verifiedSoftwareBehaviors": [
+    "Matched screening conditions are represented separately from scientific comparability; synthetic SLME values remain withheld.",
+    "An engine-issued synthetic process cost evaluation with supported synthetic density/thickness inputs yields the existing accepted-film CAD/m2 basis and process-scenario-cost-basis scope.",
+    "Composition-mismatched cost, condition mismatch, caller-provided measured efficiency or watt denominator, duplicate candidate IDs, and extra context fields do not produce a comparison.",
+    "Asynchronous mutation of caller-owned conditions and cost measures does not relabel the captured comparison inputs or cost basis."
+  ],
+  "limits": [
+    "All model, material, process and measurement values in this run are synthetic fixtures. No CD-060 scientific or economic acceptance is established.",
+    "The synthetic model output is withheld; no positive pairwise SLME comparison or model qualification is evidenced.",
+    "Accepted-area cost is a software result from the existing engine-issued evaluation and declared supported measures; it is not demonstrated candidate cost, measured market price, complete device cost or module cost.",
+    "Modeled cost per SLME screening watt remains unavailable because the exact power denominator from the same reference-bound SLME integration is not exposed by the adapter.",
+    "No measured module-efficiency gain is computed. No browser parity, deployment, real-model inference, current price lookup, or experiment was performed.",
+    "Evidence collection read only the bounded report.json artifact and verified run identity, artifact digest, report identity and declared hashes; it did not establish closure of every transitive dependency."
+  ]
+}
