@@ -1,6 +1,12 @@
 name: Audited read-only DataViewer source review
 on:
   workflow_dispatch:
+    inputs:
+      client_revision:
+        description: Review published clients or the reviewed checkout candidate
+        type: choice
+        options: [published, checkout]
+        default: published
 permissions: {}
 concurrency:
   group: dataviewer-source-audit
@@ -21,6 +27,7 @@ jobs:
       NPM_CONFIG_FUND: 'false'
       HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
       PAGES_URL: https://wowo515151.github.io/crystal-developer/
+      AUDIT_CLIENT_REVISION: ${{ inputs.client_revision }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:

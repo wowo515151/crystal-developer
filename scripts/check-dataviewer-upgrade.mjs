@@ -300,6 +300,26 @@ async function main() {
   await page.locator('#source-list [data-source-id="pubchem"]').waitFor({ state: 'visible', timeout: 20_000 });
   await page.waitForFunction(() => /source-attributed calculations/u.test(document.querySelector('#orbital-library-status')?.textContent ?? ''), null, { timeout: 30_000 });
   assert.equal(await page.locator('#orbital-dataset').isDisabled(), false, 'real calculation datasets must be interactive');
+  const sourceVisibility = await page.evaluate(async () => {
+    const { sources } = await import('./clients/index.mjs');
+    return {
+      expectedVisible: sources.filter(source => source.supported !== false && source.available !== false).map(source => source.id).sort(),
+      unavailable: sources.filter(source => source.supported !== false && source.available === false).map(source => source.id).sort(),
+      unsupported: sources.filter(source => source.supported === false).map(source => source.id).sort(),
+    };
+  });
+  const renderedSourceIds = await page.locator('#source-list [data-source-id]').evaluateAll(rows => rows.map(row => row.dataset.sourceId).sort());
+  assert.deepEqual(renderedSourceIds, sourceVisibility.expectedVisible, 'source choices must exactly match live API entries that are supported and available');
+  assert.equal(Number(await page.locator('#source-count').innerText()), sourceVisibility.expectedVisible.length,
+    'source count must count only visible choices');
+  assert.ok(sourceVisibility.unsupported.length > 0, 'the hosted API must include catalogue entries explicitly marked unsupported');
+  assert.ok(sourceVisibility.unsupported.every(id => !renderedSourceIds.includes(id)), 'unsupported catalogue entries must not appear as searchable UI rows');
+  if (sourceVisibility.unavailable.length) {
+    assert.ok(sourceVisibility.unavailable.every(id => !renderedSourceIds.includes(id)), 'unavailable live clients must not appear as searchable UI rows');
+  }
+  evidence.sourceAvailability = { visibleIds: renderedSourceIds, unavailableIds: sourceVisibility.unavailable,
+    unsupportedIds: sourceVisibility.unsupported, visibleCount: Number(await page.locator('#source-count').innerText()) };
+  evidence.checks.push({ name: 'source-choices-match-live-supported-and-available-api', state: 'passed' });
 
   async function chooseSource(id) {
     const row = page.locator(`#source-list [data-source-id="${id}"]`);
@@ -325,6 +345,30 @@ async function main() {
     await page.waitForFunction(() => document.querySelector('#viewer-host')?.dataset.status === 'rendered'
       && Number(document.querySelector('#atom-count')?.textContent ?? 0) > 0, null, { timeout: 20_000 });
     return (await page.evaluate(() => window.__dataViewer.getState()));
+  }
+
+  const controlled429Url = 'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/controlled-429-fixture/cids/JSON';
+  let controlled429Requests = 0;
+  const controlled429Route = async route => {
+    controlled429Requests++;
+    await route.fulfill({ status: 429, headers: { 'content-type': 'application/json', 'retry-after': '17' },
+      body: JSON.stringify({ Fault: { Code: 'PUGREST.ServerBusy', Message: 'Controlled hosted verifier HTTP 429 fixture; this is not a live PubChem rate-limit observation.' } }) });
+  };
+  await page.route(controlled429Url, controlled429Route);
+  try {
+    await search('controlled-429-fixture', 'pubchem');
+    const rateLimitStatus = await page.locator('#search-status').innerText();
+    assert.match(rateLimitStatus, /PubChem/u, 'controlled 429 UI must identify the human provider name');
+    assert.match(rateLimitStatus, /No automatic retry/u, 'controlled 429 UI must state that it did not automatically retry');
+    assert.match(rateLimitStatus, /Retry after about 17 seconds/u, 'controlled 429 UI must communicate the bounded Retry-After delay');
+    assert.match(rateLimitStatus, /try later|narrow the search/iu, 'controlled 429 UI must offer a next action');
+    assert.equal(controlled429Requests, 1, 'single-source search must issue exactly one request for the controlled 429 fixture');
+    evidence.controlledRateLimitFixture = { route: new URL(controlled429Url).pathname, responseStatus: 429,
+      retryAfterSeconds: 17, requests: controlled429Requests, uiMessage: rateLimitStatus,
+      note: 'Controlled browser-route fixture only; not an observation that PubChem rate-limited this run.' };
+    evidence.checks.push({ name: 'controlled-429-human-guidance-delay-and-no-automatic-retry', state: 'passed' });
+  } finally {
+    await page.unroute(controlled429Url, controlled429Route);
   }
 
   const waterSearches = [];

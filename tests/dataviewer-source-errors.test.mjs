@@ -3,10 +3,32 @@ import assert from 'node:assert/strict';
 import { boundedFetch, DataSourceError } from '../dataviewer/clients/http.mjs';
 import { createOptimadeClient, optimadeProviders } from '../dataviewer/clients/optimade.mjs';
 import * as pubchem from '../dataviewer/clients/pubchem.mjs';
+import { searchDatabases } from '../dataviewer/clients/index.mjs';
 
 const response = (status, headers = {}) => new Response('', { status, headers });
 const rejectHttp = (status, headers = {}, source = 'probe') => boundedFetch('https://data.example/endpoint', {
   source, allowedOrigins: ['https://data.example'], fetchImpl: async () => response(status, headers),
+});
+
+test('partial multi-source failure preserves rate-limit details for UI guidance', async () => {
+  const results = await searchDatabases('Si', { sourceIds: ['optimade-alexandria', 'optimade-nomad'], fetchImpl: async url =>
+    String(url).includes('alexandria') ? response(429, { 'retry-after': '45' })
+      : new Response(JSON.stringify({ data: [] }), { headers: { 'content-type': 'application/json' } }),
+  });
+  assert.equal(results.errors.length, 1);
+  assert.equal(results.errors[0].source, 'optimade-alexandria');
+  assert.equal(results.errors[0].kind, 'rate-limit');
+  assert.equal(results.errors[0].status, 429);
+  assert.equal(results.errors[0].retryAfterMs, 45_000);
+});
+
+test('PubChem optional property enrichment does not hide a provider backoff response', async () => {
+  let calls = 0;
+  await assert.rejects(pubchem.search('water', { fetchImpl: async () => ++calls === 1
+    ? new Response(JSON.stringify({ IdentifierList: { CID: [962] } }))
+    : response(429, { 'retry-after': '12' }),
+  }), error => error.kind === 'rate-limit' && error.retryAfterMs === 12_000);
+  assert.equal(calls, 2);
 });
 
 test('429 rate limit carries valid Retry-After seconds and rate metadata', async () => {

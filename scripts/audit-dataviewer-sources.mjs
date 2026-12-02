@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { assertHostedEnvironment } from './acquisition.mjs';
 
@@ -14,6 +14,8 @@ assert.equal(pagesUrl.pathname.replace(/\/$/u, ''), '/crystal-developer', 'audit
 const appUrl = new URL('dataviewer/', pagesUrl);
 const reportPath = path.resolve('source-audit-evidence/report.json');
 const privatePath = path.resolve('.runtime/source-audit-delivery.json');
+const clientRevision = process.env.AUDIT_CLIENT_REVISION ?? 'published';
+assert.ok(['published', 'checkout'].includes(clientRevision), 'unsupported client audit revision');
 const headerNames = new Set(['access-control-allow-origin', 'access-control-allow-methods', 'access-control-allow-headers',
   'access-control-expose-headers', 'access-control-request-method', 'access-control-request-headers',
   'origin', 'retry-after', 'location', 'content-type', 'date', 'server', 'via',
@@ -45,7 +47,7 @@ const plan = {
 const evidence = { schema: 1, state: 'running', startedAt: new Date().toISOString(), pagesUrl: appUrl.href,
   workflowIdentity: { repository: process.env.GITHUB_REPOSITORY ?? null, ref: process.env.GITHUB_REF ?? null,
     checkoutCommit: process.env.GITHUB_SHA ?? null, runId: process.env.GITHUB_RUN_ID ?? null, attempt: process.env.GITHUB_RUN_ATTEMPT ?? null },
-  publishedSiteIdentity: null,
+  publishedSiteIdentity: null, clientRevision,
   sourceCatalogue: [], audits: [], deferredUiRemovalCandidates: [], browserErrors: [],
   notes: ['Hosted observations only; transient provider failures do not prove permanent unavailability.',
     'No-match, CORS, HTTP, timeout, and rate-limit outcomes are kept distinct.',
@@ -127,7 +129,7 @@ function classify(observation) {
   if (observation.result?.state === 'record_load_failed') return 'record_load_failed';
   if (observation.result?.state === 'no_matches') return 'no_matches';
   const failures = observation.requests.map(item => item.failure ?? '').join(' ');
-  if (/timeout|timed out/iu.test(failures) || /timed out|TimeoutError/iu.test(observation.result?.error ?? '')) return 'timeout';
+  if (/timeout|timed out/iu.test(failures) || /timed out|TimeoutError/iu.test([observation.result?.error, ...(observation.result?.aggregateErrors ?? [])].join(' '))) return 'timeout';
   if (failures || observation.result?.state === 'error') return 'browser_network_or_client_error';
   return 'audit_interaction_error';
 }
@@ -142,13 +144,14 @@ async function runCase(sourceId, test) {
       const timer = setTimeout(() => controller.abort(new DOMException('audit request timed out', 'TimeoutError')), 20_000);
       try {
         const results = await api.searchDatabases(query, { sourceIds: [sourceId], signal: controller.signal, broadText });
-        if (!results.length) return { state: 'no_matches', errors: (results.errors ?? []).map(item => String(item.error).slice(0, 500)) };
-        const selected = results[0];
+        const related = broadText ? results.relatedResults ?? [] : [];
+        if (!results.length && !related.length) return { state: 'no_matches', errors: (results.errors ?? []).map(item => String(item.error).slice(0, 500)) };
+        const selected = results[0] ?? related[0];
         const record = await api.loadStructure(sourceId, selected.id, { signal: controller.signal });
         if (!record || typeof record.data !== 'string' || !record.data.trim()) throw new Error('empty structure payload');
         const state = await window.__dataViewer.loadRecord(record);
         const rendered = state?.status === 'rendered' && Number(state.atomCount) > 0 && state.selectedSource === sourceId;
-        return { state: rendered ? 'loaded_and_rendered' : 'record_load_failed', resultCount: results.length,
+        return { state: rendered ? 'loaded_and_rendered' : 'record_load_failed', resultCount: results.length, relatedCount: related.length, matchType: selected.matchType ?? null,
           recordId: String(selected.id).slice(0, 120), title: String(selected.title ?? '').slice(0, 240), format: selected.format ?? null,
           sourceUrl: String(record.sourceUrl ?? '').slice(0, 700), atomCount: Number(state?.atomCount ?? 0),
           viewerStatus: state?.status ?? null, errors: (results.errors ?? []).map(item => String(item.error).slice(0, 500)) };
@@ -169,7 +172,7 @@ async function runCase(sourceId, test) {
     || observation.result?.state === 'error';
   if (browserFailure && !observation.requests.some(item => item.status === 429 || item.responseHeaders?.['retry-after']
     || hasThrottleSignal(item.responseHeaders ?? {}))) {
-    const request = observation.requests.find(item => item.failure || item.status >= 400);
+    const request = observation.requests.find(item => item.failure || item.status >= 400) ?? observation.requests.find(item => item.status === null);
     observation.nodeProbe = await metadataProbe(sourceId, request);
     const browserMessage = [...observation.consoleErrors, ...observation.requests.map(item => item.failure ?? '')].join(' ');
     const acaOrigin = observation.nodeProbe.headers?.['access-control-allow-origin'];
@@ -210,6 +213,16 @@ try {
   browser = await chromium.launch({ headless: true, args: ['--disable-dev-shm-usage'] });
   context = await browser.newContext({ viewport: { width: 1360, height: 900 }, acceptDownloads: false });
   page = await context.newPage();
+  if (clientRevision === 'checkout') {
+    // Execute only reviewed first-party client files from this workflow checkout
+    // in the hosted browser. No remote module acquisition or redirect bypass.
+    const clientFiles = new Set(['index.mjs', 'http.mjs', 'query.mjs', 'pubchem.mjs', 'rcsb.mjs', 'cod.mjs', 'optimade.mjs']);
+    await page.route(`${pagesUrl.origin}/crystal-developer/dataviewer/clients/*.mjs`, async route => {
+      const filename = new URL(route.request().url()).pathname.split('/').pop();
+      assert.ok(clientFiles.has(filename), 'candidate client file must be allowlisted');
+      await route.fulfill({ status: 200, contentType: 'text/javascript', body: readFileSync(path.resolve('dataviewer/clients', filename), 'utf8') });
+    });
+  }
   page.on('request', request => {
     if (!active || !matchesProvider(active.sourceId, request.url()) || active.requests.length >= 25) return;
     const body = request.postData();
@@ -240,6 +253,11 @@ try {
       return { families: (await response.json()).families ?? [], release: await fetch('../site-release.json', { cache: 'no-store' }).then(result => result.ok ? result.json() : null) };
   });
   const { families: catalogue, release } = siteMetadata;
+  const registry = await page.evaluate(async () => {
+    const { sources } = await import('./clients/index.mjs');
+    return sources.map(({ id, supported, available, unavailableReason }) => ({ id, supported, available, unavailableReason }));
+  });
+  evidence.sourceVisibility = { registry, visibleIds: await page.locator('#source-list [data-source-id]').evaluateAll(rows => rows.map(row => row.dataset.sourceId)) };
   const implemented = catalogue.filter(item => item.status === 'implemented');
   const deferred = catalogue.filter(item => item.status !== 'implemented');
   assert.equal(implemented.length, Object.keys(plan).length, 'audit plan and published implemented-source catalogue differ');
@@ -250,7 +268,7 @@ try {
     ref: release.source.ref ?? null, commit: release.source.commit ?? null, workflowRunId: release.source.workflowRunId ?? null,
     workflowRunAttempt: release.source.workflowRunAttempt ?? null } : { url: pagesUrl.href, state: 'site-release-metadata-unavailable' };
   evidence.deferredUiRemovalCandidates = deferred.map(item => ({ id: item.id, name: item.name, apiKey: item.apiKey,
-    reason: item.limitations, candidate: 'remove_from_selectable_source_ui_after_owner_approval', tested: false }));
+    reason: item.limitations, candidate: 'remove_from_selectable_source_ui_after_manager_review', tested: false }));
   save();
 
   for (const source of implemented) {
@@ -287,10 +305,16 @@ try {
     renderedRecords: allCases.filter(item => item.outcome === 'loaded_and_rendered').length,
     rateLimitOrBackoffObservations: allCases.filter(item => ['rate_limited_backoff_observed', 'provider_throttle_signal_observed'].includes(item.outcome)).length,
     corsInvestigations: allCases.filter(item => item.corsAssessment?.startsWith('browser_cors')).length };
+  if (clientRevision === 'published' && registry.some(source => source.available === false)) {
+    const retained = registry.filter(source => source.supported && source.available !== false).map(source => source.id);
+    assert.deepEqual([...evidence.sourceVisibility.visibleIds].sort(), [...retained].sort(), 'published selector must contain only available implemented sources');
+    evidence.retainedSourceVerification = retained.map(id => ({ id, rendered: evidence.audits.find(source => source.id === id)?.cases.some(item => item.outcome === 'loaded_and_rendered') ?? false }));
+    assert.ok(evidence.retainedSourceVerification.every(source => source.rendered), 'every retained source must load and render a real record in this final audit');
+  }
   evidence.state = 'completed_observation';
   evidence.finishedAt = new Date().toISOString();
   evidence.auto51Handoff = { state: 'ready_for_owner_review', specDevelopmentReady: false, requiresExplicitApproval: true,
-    note: 'Owner review and explicit approval are required before Spec development or source catalogue changes.' };
+    note: 'Manager review determines source availability under the current cleanup authorization. Further Spec development requires explicit owner approval.' };
   save();
 } catch (error) {
   evidence.state = 'audit_setup_or_application_error';

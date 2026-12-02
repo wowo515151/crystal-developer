@@ -6,7 +6,7 @@ export const optimadeProviders = Object.freeze(Object.fromEntries(Object.entries
   'optimade-aflow': { id: 'optimade-aflow', name: 'AFLOW', base: 'https://aflow.org/API/optimade', homepage: 'https://aflow.org', sourceUrl: 'https://providers.optimade.org/index-metadbs/aflow/v1/links', license: 'AFLOW data are openly accessible; check AFLOW attribution and reuse terms for each record.' },
   'optimade-alexandria': { id: 'optimade-alexandria', name: 'Alexandria (PBE)', base: 'https://alexandria.icams.rub.de/pbe', homepage: 'https://alexandria.icams.rub.de', sourceUrl: 'https://providers.optimade.org/index-metadbs/alexandria/v1/links', spaceGroupProperty: '_alexandria_space_group', license: commonLicense },
   'optimade-cod': { id: 'optimade-cod', name: 'Crystallography Open Database (OPTIMADE)', base: 'https://www.crystallography.net/cod/optimade', homepage: 'https://www.crystallography.net/cod', sourceUrl: 'https://www.optimade.org/providers-dashboard/providers/cod.html', license: 'COD is documented as open access; cite the database and original publication, and verify record-level rights before republication.' },
-  'optimade-jarvis': { id: 'optimade-jarvis', name: 'JARVIS-DFT', base: 'https://jarvis.nist.gov/optimade/jarvisdft', homepage: 'https://jarvis.nist.gov', sourceUrl: 'https://providers.optimade.org/index-metadbs/jarvis/v1/links', license: commonLicense },
+  'optimade-jarvis': { id: 'optimade-jarvis', name: 'JARVIS-DFT', base: 'https://jarvis.nist.gov/optimade/jarvisdft', homepage: 'https://jarvis.nist.gov', sourceUrl: 'https://providers.optimade.org/index-metadbs/jarvis/v1/links', trailingSlash: true, license: commonLicense },
   'optimade-oqmd': { id: 'optimade-oqmd', name: 'OQMD', base: 'https://oqmd.org/optimade', homepage: 'https://oqmd.org', sourceUrl: 'https://providers.optimade.org/index-metadbs/oqmd/v1/links', license: commonLicense },
   // NOMAD's official provider info page lists this OPTIMADE base; the client appends /v1/structures.
   'optimade-nomad': { id: 'optimade-nomad', name: 'NOMAD', base: 'https://nomad-lab.eu/prod/v1/optimade', homepage: 'https://nomad-lab.eu', sourceUrl: 'https://providers.optimade.org/index-metadbs/nmd/v1/links', license: commonLicense },
@@ -15,6 +15,7 @@ export const optimadeProviders = Object.freeze(Object.fromEntries(Object.entries
 }).map(([id, provider]) => [id, Object.freeze(provider)])));
 
 const sourceFor = (provider) => provider.id;
+const structuresUrl = (provider) => `${provider.base}/v1/structures${provider.trailingSlash ? '/' : ''}`;
 
 function compositionFilter(intent, provider) {
   const spaceGroupProperty = provider.spaceGroupProperty ?? 'space_group_it_number';
@@ -28,7 +29,7 @@ function itemResult(provider, item) {
   const attr = item.attributes ?? {};
   return { id: String(item.id), source: provider.id,
     title: `${provider.name} ${attr.chemical_formula_descriptive ?? attr.chemical_formula_reduced ?? item.id}`,
-    format: 'xyz', sourceUrl: `${provider.base}/v1/structures/${encodeURIComponent(String(item.id))}`,
+    format: 'xyz', sourceUrl: `${provider.base}/v1/structures/${encodeURIComponent(String(item.id))}${provider.trailingSlash ? '/' : ''}`,
     metadata: { chemicalFormula: attr.chemical_formula_descriptive ?? null, reducedFormula: attr.chemical_formula_reduced ?? null,
       nsites: attr.nsites ?? null, latticeVectors: attr.lattice_vectors ?? null,
       spaceGroupITNumber: attr.space_group_it_number ?? attr._alexandria_space_group ?? null }, license: provider.license };
@@ -42,7 +43,7 @@ export function createOptimadeClient(provider) {
       const intent = typeof query === 'object' && query?.intent ? query : resolveQuery(query);
       if (intent.intent !== 'formula' && intent.intent !== 'phase' && intent.intent !== 'identifier') return [];
       const term = queryText(intent.text);
-      const url = new URL(`${provider.base}/v1/structures`);
+      const url = new URL(structuresUrl(provider));
       url.searchParams.set('filter', compositionFilter(intent, provider));
       url.searchParams.set('page_limit', '30');
       const responseFields = ['chemical_formula_descriptive', 'chemical_formula_reduced', 'nsites', 'lattice_vectors'];
@@ -69,7 +70,7 @@ export function createOptimadeClient(provider) {
     },
     async load(id, { signal, fetchImpl } = {}) {
       const key = queryText(String(id), 'OPTIMADE structure ID', 160);
-      const url = new URL(`${provider.base}/v1/structures/${encodeURIComponent(key)}`);
+      const url = new URL(`${provider.base}/v1/structures/${encodeURIComponent(key)}${provider.trailingSlash ? '/' : ''}`);
       const responseFields = ['chemical_formula_descriptive', 'chemical_formula_reduced', 'nsites', 'lattice_vectors', 'cartesian_site_positions', 'species_at_sites', 'species'];
       if (provider.spaceGroupProperty) responseFields.push(provider.spaceGroupProperty);
       url.searchParams.set('response_fields', responseFields.join(','));
@@ -79,6 +80,7 @@ export function createOptimadeClient(provider) {
       const attr = item.attributes;
       const lattice = attr.lattice_vectors;
       if (!Array.isArray(lattice) || lattice.length !== 3 || lattice.some((row) => !Array.isArray(row) || row.length !== 3 || row.some((v) => !Number.isFinite(v)))) throw new Error(`${provider.name}: structure has no valid 3×3 lattice_vectors`);
+      const hasUsableCell = usableLattice(lattice);
       const sites = attr.species_at_sites;
       const species = attr.species;
       if (!Array.isArray(sites) || !Array.isArray(species) || sites.length > 100_000) throw new Error(`${provider.name}: structure has invalid or oversized site data`);
@@ -91,20 +93,32 @@ export function createOptimadeClient(provider) {
         }
         symbolByName.set(entry.name, symbols[0]);
       }
-      const positions = attr.cartesian_site_positions ?? (Array.isArray(attr.fractional_site_positions)
+      const positions = attr.cartesian_site_positions ?? (hasUsableCell && Array.isArray(attr.fractional_site_positions)
         ? attr.fractional_site_positions.map((f) => [0, 1, 2].map((axis) => f[0] * lattice[0][axis] + f[1] * lattice[1][axis] + f[2] * lattice[2][axis]))
         : null);
       if (!Array.isArray(positions) || positions.length !== sites.length || positions.some((pos) => !Array.isArray(pos) || pos.length !== 3 || pos.some((v) => !Number.isFinite(v)))) throw new Error(`${provider.name}: structure has invalid or missing atom positions`);
       const symbols = sites.map((site) => symbolByName.get(site));
       if (symbols.some((symbol) => !symbol)) throw new Error(`${provider.name}: site references an unknown species`);
       const formula = String(attr.chemical_formula_descriptive ?? attr.chemical_formula_reduced ?? item.id).replace(/[\u0000-\u001f\u007f]/gu, ' ').slice(0, 120);
-      const comment = `CrystalDeveloper OPTIMADE ${provider.name}; formula=${formula}; lattice=${JSON.stringify(lattice)}`;
+      const comment = `CrystalDeveloper OPTIMADE ${provider.name}; formula=${formula}; ${hasUsableCell ? `lattice=${JSON.stringify(lattice)}` : 'provider-cell-unavailable: source lattice vectors are singular'}`;
       const data = `${symbols.length}\n${comment}\n${symbols.map((symbol, index) => `${symbol} ${positions[index].map((v) => Number(v).toFixed(6)).join(' ')}`).join('\n')}\n`;
+      const metadata = { chemicalFormula: formula, spaceGroupITNumber: attr[provider.spaceGroupProperty ?? 'space_group_it_number'] ?? null, siteCount: symbols.length, coordinateUnits: 'angstrom', sourceFormat: 'OPTIMADE JSON', description: hasUsableCell
+        ? 'Normalized XYZ from OPTIMADE JSON; Cartesian coordinates rounded to six decimal places. Source lattice vectors and units retained; XYZ is not the original provider JSON.'
+        : 'Cartesian atom coordinates from OPTIMADE JSON; the provider lattice is singular, so periodic cell vectors are unavailable. This XYZ is non-periodic and is not the original provider JSON.', retrievedAt: new Date().toISOString() };
+      if (hasUsableCell) metadata.latticeVectors = lattice;
+      else metadata.providerCellStatus = 'unavailable';
       return { id: String(item.id), source: provider.id, title: `${provider.name} ${formula}`, format: 'xyz', data,
-        metadata: { chemicalFormula: formula, latticeVectors: lattice, spaceGroupITNumber: attr[provider.spaceGroupProperty ?? 'space_group_it_number'] ?? null, siteCount: symbols.length, coordinateUnits: 'angstrom', sourceFormat: 'OPTIMADE JSON', description: 'Normalized XYZ from OPTIMADE JSON; Cartesian coordinates rounded to six decimal places. Source lattice vectors and units retained; XYZ is not the original provider JSON.', retrievedAt: new Date().toISOString() },
+        metadata,
         sourceUrl: url.href, license: provider.license };
     },
   };
+}
+
+function usableLattice(lattice) {
+  const [a, b, c] = lattice;
+  const determinant = a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0]);
+  const scale = Math.max(...lattice.map((row) => Math.hypot(...row)));
+  return Number.isFinite(determinant) && scale > 0 && Math.abs(determinant) >= Math.max(1e-8, 1e-12 * scale ** 3);
 }
 
 function hasPhaseIdentity(attr, phase, spaceGroup) {

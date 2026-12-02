@@ -238,7 +238,7 @@ try {
   // network interception or mocked provider responses are installed.
   const live = await page.evaluate(async () => {
     const api = await import(new URL('clients/index.mjs', location.href));
-    const cases = api.sources.filter(source => source.supported).map(source => ({ source: source.id,
+    const cases = api.sources.filter(source => source.supported && source.available !== false).map(source => ({ source: source.id,
       query: source.id === 'pubchem' ? 'aspirin' : source.id === 'rcsb-pdb' ? '1CRN' : source.id === 'cod' ? '9008565' : 'Si',
       expectedFamily: source.family }));
     const runCase = async item => {

@@ -21,7 +21,7 @@ export async function search(query, { signal, fetchImpl } = {}) {
   const propertyUrl = `${origin}/rest/pug/compound/cid/${valid.join(',')}/property/Title,IUPACName,MolecularFormula/JSON`;
   let propertyJson = null;
   try { propertyJson = await boundedJson(propertyUrl, { source, allowedOrigins: [origin], signal, fetchImpl, maxBytes: 512_000 }); }
-  catch (error) { if (signal?.aborted || intent.intent !== 'name') throw error; }
+  catch (error) { if (signal?.aborted || intent.intent !== 'name' || error?.kind === 'rate-limit' || error?.retryAfterMs != null) throw error; }
   const properties = new Map((propertyJson?.PropertyTable?.Properties ?? []).map((item) => [String(item.CID), item]));
   return valid.flatMap((cid) => {
     const property = properties.get(String(cid));

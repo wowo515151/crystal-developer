@@ -3,9 +3,10 @@ const MAX_FILE_BYTES = 2 * 1024 * 1024;
 const MAX_ATOMS = 25_000;
 import { loadOrbitalField, loadOrbitalLibrary } from './orbitals/library.mjs';
 import { decodeVolumeFile, singleFieldCube, VOLUME_LIMITS } from './orbitals/volume.mjs';
+import { formatSourceFailures, formatSourceFailure, searchableSources, sourceQueryHint } from './source-status.mjs';
 const $ = (id) => document.getElementById(id);
 const el = {
-  query: $('query'), searchForm: $('search-form'), sourceList: $('source-list'), sourceCount: $('source-count'),
+  query: $('query'), searchForm: $('search-form'), searchHint: $('search-hint'), sourceList: $('source-list'), sourceCount: $('source-count'),
   resultList: $('result-list'), resultCount: $('result-count'), searchStatus: $('search-status'), cancelSearch: $('cancel-search'),
   title: $('model-title'), summary: $('model-summary'), origin: $('record-origin'), format: $('record-format'),
   host: $('viewer-host'), overlay: $('viewer-overlay'), renderState: $('render-state'), caption: $('viewer-caption-text'), supercellToggle: $('supercell-toggle'),
@@ -489,37 +490,42 @@ function formatSourceAccess(source) {
 
 function renderSources() {
   el.sourceList.replaceChildren();
-  if (!sources.length) {
+  const choices = searchableSources(sources);
+  if (selectedSource && !choices.some(source => source.id === selectedSource)) selectedSource = null;
+  if (!choices.length) {
     const empty = document.createElement('div'); empty.className = 'no-results';
-    empty.textContent = 'Source catalogue is unavailable. Local example remains ready.';
-    el.sourceList.append(empty); el.sourceCount.textContent = '0'; return;
+    empty.textContent = 'No live search sources are available right now. The local example remains ready.';
+    el.sourceList.append(empty); el.sourceCount.textContent = '0'; updateSearchHint(); return;
   }
-  el.sourceCount.textContent = String(sources.length).padStart(2, '0');
+  el.sourceCount.textContent = String(choices.length).padStart(2, '0');
   const all = document.createElement('button'); all.type = 'button'; all.className = 'source-row';
   all.setAttribute('aria-pressed', selectedSource === null ? 'true' : 'false');
   const allAvatar = document.createElement('span'); allAvatar.className = 'source-avatar'; allAvatar.textContent = '✧';
   const allCopy = document.createElement('span'); allCopy.className = 'source-copy';
-  const allName = document.createElement('span'); allName.className = 'source-name'; allName.textContent = 'All sources';
-  const allSub = document.createElement('span'); allSub.className = 'source-sub'; allSub.textContent = 'Search every supported provider';
+  const allName = document.createElement('span'); allName.className = 'source-name'; allName.textContent = 'All available sources';
+  const allSub = document.createElement('span'); allSub.className = 'source-sub'; allSub.textContent = `${choices.length} live provider${choices.length === 1 ? '' : 's'}`;
   allCopy.append(allName, allSub); all.append(allAvatar, allCopy);
   all.addEventListener('click', () => { selectedSource = null; renderSources(); }); el.sourceList.append(all);
-  for (const source of sources) {
+  for (const source of choices) {
     const row = document.createElement('button'); row.type = 'button'; row.className = 'source-row';
-    const unsupported = source.supported === false;
-    row.disabled = unsupported;
-    if (unsupported) row.classList.add('source-unavailable');
     row.setAttribute('aria-pressed', selectedSource === source.id ? 'true' : 'false'); row.dataset.sourceId = source.id;
     const avatar = document.createElement('span'); avatar.className = 'source-avatar'; avatar.textContent = text(source.name, '?').slice(0, 1).toUpperCase();
     const copy = document.createElement('span'); copy.className = 'source-copy';
     const name = document.createElement('span'); name.className = 'source-name'; name.textContent = text(source.name, source.id);
-    const sub = document.createElement('span'); sub.className = 'source-sub'; sub.textContent = text(source.description, text(source.family, 'Public structure data'));
-    const status = document.createElement('span'); status.className = 'source-status'; status.textContent = unsupported ? `Not implemented · ${[source.access, source.limits].filter(Boolean).join(' · ') || 'search unavailable'}` : [source.access, source.browser, source.limits].filter(Boolean).join(' · ') || text(source.status, 'Supported by the browser client; provider availability may vary.');
+    const sub = document.createElement('span'); sub.className = 'source-sub'; sub.textContent = text(source.family, text(source.description, 'Public structure data'));
+    const status = document.createElement('span'); status.className = 'source-status'; status.textContent = text(source.shortStatus, source.available === false ? text(source.unavailableReason, 'Unavailable') : 'Live search');
     copy.append(name, sub, status); row.append(avatar, copy, formatSourceAccess(source));
     row.title = [source.access, source.browser, source.limits, source.license, source.docs ? `Documentation: ${source.docs}` : ''].filter(Boolean).join(' · ');
-    row.setAttribute('aria-label', `${text(source.name, source.id)}. ${unsupported ? 'Not currently searchable.' : source.noKey === false ? 'API key required.' : 'No API key required.'} ${text(source.status, '')}`);
+    row.setAttribute('aria-label', `${text(source.name, source.id)}. ${source.noKey === false ? 'API key required.' : 'No API key required.'} ${text(source.status, '')}`);
     row.addEventListener('click', () => { selectedSource = selectedSource === source.id ? null : source.id; renderSources(); });
     el.sourceList.append(row);
   }
+  updateSearchHint();
+}
+
+function updateSearchHint() {
+  const source = selectedSource ? sourceById(selectedSource) : null;
+  el.searchHint.textContent = sourceQueryHint(source, el.searchMode.value === 'broad');
 }
 
 function resultLabel(result) {
@@ -551,7 +557,7 @@ function renderResults(results) {
   el.relatedSection.hidden = !(el.searchMode.value === 'broad' && related.length);
   renderResultCards(related, el.relatedResults, true);
   if (!results.length) {
-    const empty = document.createElement('div'); empty.className = 'no-results'; empty.textContent = related.length && el.searchMode.value === 'broad' ? 'No exact identity matches. Related mentions appear separately below.' : 'No structures matched this query. Try a formula, common name, or provider record ID.'; el.resultList.append(empty); return;
+    const empty = document.createElement('div'); empty.className = 'no-results'; empty.textContent = related.length && el.searchMode.value === 'broad' ? 'No exact identity matches. Related mentions appear separately below.' : 'No exact identity matches. Check this source’s query guidance and examples above. For text mentions, opt in to full-text mode.'; el.resultList.append(empty); return;
   }
 }
 
@@ -560,29 +566,31 @@ async function runSearch(query = el.query.value) {
   if (!clean) { el.searchStatus.textContent = 'Enter a name, formula, or record ID to search.'; el.searchStatus.className = 'search-status'; return; }
   if (!api || typeof api.searchDatabases !== 'function') { el.searchStatus.textContent = 'Live source clients are unavailable. Check the source catalog and try again.'; el.searchStatus.className = 'search-status is-error'; return; }
   searchController?.abort(); searchController = new AbortController(); const controller = searchController;
-  setState('searching', `Searching ${selectedSource ? sourceById(selectedSource)?.name || 'selected source' : 'all supported sources'}.`);
-  el.searchStatus.textContent = 'Searching supported sources…'; el.searchStatus.className = 'search-status';
+  setState('searching', `Searching ${selectedSource ? sourceById(selectedSource)?.name || 'selected source' : 'all available sources'}.`);
+  el.searchStatus.textContent = 'Searching available sources…'; el.searchStatus.className = 'search-status';
   el.cancelSearch.hidden = false; el.resultCount.textContent = '…';
   try {
     const broadText = el.searchMode.value === 'broad';
-    const options = { signal: controller.signal, broadText, ...(selectedSource ? { sourceIds: [selectedSource] } : {}) };
+    const sourceIds = selectedSource && searchableSources(sources).some(source => source.id === selectedSource)
+      ? [selectedSource] : searchableSources(sources).map(source => source.id);
+    if (!sourceIds.length) { el.searchStatus.textContent = 'No live search sources are available. The local example remains ready.'; el.searchStatus.className = 'search-status is-error'; setState(activeRecord ? 'rendered' : 'ready'); return; }
+    const options = { signal: controller.signal, broadText, sourceIds };
     const results = await api.searchDatabases(clean, options);
     if (controller.signal.aborted) return;
     if (!Array.isArray(results)) throw new Error('The search client returned an invalid response.');
     renderResults(results);
-    const partialErrors = Array.isArray(results.errors) ? results.errors : [];
-    const failedSources = partialErrors.slice(0, 3).map(item => `${text(sourceById(item?.source)?.name, text(item?.source, 'Source'))}: ${text(item?.message, text(item?.error, 'search failed'))}`);
-    const partialNote = partialErrors.length ? ` ${partialErrors.length} source${partialErrors.length === 1 ? '' : 's'} could not be searched${failedSources.length ? ` (${failedSources.join('; ')}${partialErrors.length > failedSources.length ? '; …' : ''})` : ''}.` : '';
+    const partialErrors = Array.isArray(results.errors) ? results.errors : Array.isArray(results.errorspartial) ? results.errorspartial : [];
+    const partialNote = partialErrors.length ? ` ${partialErrors.length} source${partialErrors.length === 1 ? '' : 's'} could not be searched: ${formatSourceFailures(partialErrors, sources, 3).text}` : '';
     const relatedCount = Array.isArray(results.relatedResults) ? results.relatedResults.length : 0;
     el.searchStatus.textContent = results.length
       ? `Found ${results.length} exact record${results.length === 1 ? '' : 's'}.${relatedCount ? ` Also found ${relatedCount} related full-text mention${relatedCount === 1 ? '' : 's'}, listed separately.` : ''}${partialNote}${partialErrors.length ? '' : ' Select an exact result to load its structure.'}`
-      : partialErrors.length ? `No matches returned. ${partialNote}` : 'No matches returned by the selected source(s).';
+      : partialErrors.length ? `No matches returned. ${partialNote}` : 'No exact identity matches. Check this source’s query guidance and examples above. For text mentions, switch to full-text mode.';
     setState(activeRecord ? 'rendered' : 'ready');
   } catch (error) {
     if (controller.signal.aborted) return;
     el.resultList.replaceChildren(); el.resultCount.textContent = 'ERR';
-    const details = Array.isArray(error?.errors) ? error.errors.map(item => messageOf(item)).join('; ') : '';
-    el.searchStatus.textContent = `Search failed: ${details || messageOf(error)}`; el.searchStatus.className = 'search-status is-error';
+    const failures = Array.isArray(error?.errors) ? formatSourceFailures(error.errors, sources, 3).text : formatSourceFailure(error, sources);
+    el.searchStatus.textContent = `Search failed. ${failures}`; el.searchStatus.className = 'search-status is-error';
     setState(activeRecord ? 'rendered' : 'error', 'Search failed. The displayed model, if any, is unchanged.');
   } finally { if (searchController === controller) { searchController = null; el.cancelSearch.hidden = true; } }
 }
@@ -607,9 +615,10 @@ async function selectResult(summary, selectedCard) {
     el.searchStatus.textContent = `Loaded ${record.title || record.id} from ${displaySource(record)}.`;
   } catch (error) {
     if (controller.signal.aborted) return;
+    const failureText = formatSourceFailure(error, sources);
     if (activeRecord) { el.overlay.hidden = true; setState('rendered', `Could not load ${resultLabel(summary)}. The previously selected structure remains displayed.`); }
-    else { el.overlay.hidden = false; el.overlay.replaceChildren(); const label = document.createElement('span'); label.textContent = `Could not load this record: ${messageOf(error)}`; el.overlay.append(label); setState('load-error', `Could not load ${resultLabel(summary)}. No substitute was selected.`); }
-    el.searchStatus.textContent = `Load failed: ${messageOf(error)}`; el.searchStatus.className = 'search-status is-error';
+    else { el.overlay.hidden = false; el.overlay.replaceChildren(); const label = document.createElement('span'); label.textContent = `Could not load this record. ${failureText}`; el.overlay.append(label); setState('load-error', `Could not load ${resultLabel(summary)}. ${failureText}`); }
+    el.searchStatus.textContent = `Load failed. ${failureText}`; el.searchStatus.className = 'search-status is-error';
     el.exportButton.disabled = !activeRecord;
   } finally { if (loadController === controller) loadController = null; }
 }
@@ -930,14 +939,6 @@ async function initializeClients() {
       if (response.ok) catalogue = (await response.json()).families || [];
     } catch { /* catalogue metadata is optional; the client registry remains authoritative */ }
     sources = implemented.map(source => ({ ...(catalogue.find(item => item.id === source.id) || {}), ...source }));
-    for (const entry of catalogue) if (!sources.some(source => source.id === entry.id)) sources.push({
-      id: entry.id, name: entry.name, family: entry.kind, supported: entry.status === 'implemented',
-      noKey: /not required/i.test(entry.apiKey) || /no documented public.*key/i.test(entry.apiKey),
-      description: entry.limitations, docs: entry.docs?.split('; ')[0], endpoint: entry.endpoint,
-      access: entry.apiKey, license: entry.terms, browser: entry.browserAccess, limits: entry.limitations,
-      status: entry.status === 'implemented' ? 'Client implemented; browser CORS / service availability may vary.' : 'Not implemented · informational catalogue entry only',
-      limitations: entry.limitations,
-    });
     renderSources();
   } catch (error) {
     sources = []; renderSources(); el.searchStatus.textContent = `Source catalogue unavailable: ${messageOf(error)}`; el.searchStatus.className = 'search-status is-error';
@@ -945,6 +946,7 @@ async function initializeClients() {
 }
 
 el.searchForm.addEventListener('submit', event => { event.preventDefault(); void runSearch(); });
+el.searchMode.addEventListener('change', updateSearchHint);
 el.cancelSearch.addEventListener('click', () => { searchController?.abort(); searchController = null; el.cancelSearch.hidden = true; el.searchStatus.textContent = 'Search cancelled.'; setState(activeRecord ? 'rendered' : 'ready'); });
 el.importButton.addEventListener('click', () => el.fileInput.click());
 el.fileInput.addEventListener('change', event => { const file = event.currentTarget.files?.[0]; void importFile(file); event.currentTarget.value = ''; });
