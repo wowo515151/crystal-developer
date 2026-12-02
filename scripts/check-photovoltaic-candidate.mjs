@@ -37,7 +37,7 @@ try {
   const services = { contracts: { ...validators, elements: JSON.parse(readFileSync('packages/contracts/schemas/v1/Element.schema.json', 'utf8')).enum }, createArithmetic: () => new RationalArithmetic(Fraction) };
   const { runPhotovoltaicCandidateChecks } = await import('../tests/models/photovoltaic-candidate.test.ts');
   const test = async (name, work) => { assert.ok(typeof name === 'string' && /^[A-Za-z0-9 ,.:;()/-]{1,200}$/.test(name)); activeCheck = name; await work(); report.checks.push({ name, state: 'passed' }); save(); };
-  await runPhotovoltaicCandidateChecks(async value => sha(value), services, test); assert.equal(report.checks.length, 8); report.state = 'succeeded';
+  await runPhotovoltaicCandidateChecks(async value => sha(value), services, test); assert.equal(report.checks.length, 9); report.state = 'succeeded';
 } catch (error) {
   report.state = 'failed'; report.failure = { check: activeCheck, ...browserErrorMetadata(error), ...(typeof error?.field === 'string' && /^[A-Za-z0-9_.]{1,100}$/.test(error.field) ? { field: error.field } : {}) }; process.exitCode = 1;
 }

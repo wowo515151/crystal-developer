@@ -56,9 +56,10 @@ const HASH = /^[a-f0-9]{64}$/;
 const id = /^[A-Za-z0-9][A-Za-z0-9:_.@/-]{0,159}$/;
 const baseLimitations = Object.freeze([
   'This adapter consumes an admitted native prediction; it trains no model and performs no scientific calculation.',
-  'Formation energy is not phase stability; this workspace model contract has no energy-above-hull target, so stability abstains.',
+  'Formation energy is not phase stability; the versioned PV stability target is energy above a declared competing-phase reference hull.',
   'A scalar predicted SLME is fixed to one recorded spectrum, thickness, temperature and averaging convention; it cannot produce a thickness sweep or achieved cell efficiency.',
   'Composition-only predictions cannot distinguish polymorphs, crystal structures, morphology or orientation-dependent behavior.',
+  'Predicted energy above hull is relative to its declared reference set; its identity/coverage metadata is not independent proof of a complete phase universe or thermodynamic ground state.',
   'Spectral integration belongs to the separate CD-058 SLME path and is not substituted here.'
 ]);
 function fail(field: string): never { const error = new TypeError(`CD-059 photovoltaic input rejected: ${field}`); Object.assign(error, { code: 'PV_CANDIDATE_REJECTED', field }); throw error; }
@@ -123,6 +124,15 @@ function modelOutputReason(model: AdmittedModel, output: ModelOutput | ModelOutp
     return null;
   }
   if (output.metric === 'formation_energy') return 'FORMATION_ENERGY_IS_NOT_PHASE_STABILITY';
+  if (output.metric === 'energy_above_hull') {
+    const referenceKeys = ['energyCorrectionId', 'energyCorrectionVersion', 'competingPhaseSetId', 'competingPhaseSetVersion', 'competingPhaseSetSHA256', 'competingPhaseCoverageSHA256'] as const;
+    if (output.unit !== 'eV/atom' || output.bounds.min < 0) return 'EHULL_METHOD_OR_UNIT_UNSUPPORTED';
+    if (manifest.domain.context.thermodynamicTreatment !== 'static-electronic-calculation-no-temperature-model'
+        || referenceKeys.some(key => typeof manifest.domain.context[key] !== 'string' || features.context[key] !== manifest.domain.context[key])) return 'EHULL_REFERENCE_CONTEXT_MISMATCH';
+    if (model.scope !== 'independently-observed') return 'SYNTHETIC_OR_UNQUALIFIED_MODEL';
+    if (rights.data !== 'permitted' || rights.coefficients !== 'permitted' || rights.descriptors !== 'permitted' || rights.references !== 'permitted') return 'MODEL_RIGHTS_UNRESOLVED';
+    return null;
+  }
   if (output.metric !== 'predicted_slme' || output.unit !== '1') return 'TARGET_IS_NOT_SUPPORTED_PV_OUTPUT';
   const domain = manifest.domain, thickness = domain.conditionBounds.thicknessM, temperature = domain.conditionBounds.temperatureK;
   if (!thickness || thickness.min !== thickness.max || thickness.min !== request.thicknessM
@@ -178,7 +188,7 @@ export async function assessPhotovoltaicCandidate(model: AdmittedModel, features
     performance: blank('FIXED_SLME_MODEL_HEAD_MISSING', request.candidateId, request.inputSHA256)
   };
   const outputSlot = (metric: string): 'bandgap' | 'stability' | 'performance' | null => metric === 'band_gap_fundamental' ? 'bandgap'
-    : metric === 'formation_energy' || metric === 'energy_above_hull' ? 'stability' : metric === 'predicted_slme' ? 'performance' : null;
+    : metric === 'energy_above_hull' || metric === 'formation_energy' ? 'stability' : metric === 'predicted_slme' ? 'performance' : null;
   const slotCounts = new Map<string, number>();
   for (const output of data.manifest.outputs) { const slot = outputSlot(String(output.metric)); if (slot) slotCounts.set(slot, (slotCounts.get(slot) ?? 0) + 1); }
   for (const output of data.manifest.outputs) {

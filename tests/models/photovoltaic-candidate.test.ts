@@ -1,13 +1,27 @@
 import { assessPhotovoltaicCandidate, slmePercentToFraction } from '../../packages/models/src/photovoltaic-candidate.ts';
 import { prepareHypotheticalFeatures, type NativeFeatures } from '../../packages/models/src/features.ts';
+import { inspectDomainSupport, parseDomain } from '../../packages/models/src/domain.ts';
+import { STATIC_TREATMENT } from '../../packages/models/src/manifest.ts';
 import type { HashText } from '../../packages/models/src/admission.ts';
-import { assert, candidate, clone, fixture, makeStaticFixture, rejects, staticCandidate, type Observe } from './fixtures.ts';
+import { assert, candidate, clone, domain as fixtureDomain, fixture, makeStaticFixture, rejects, staticCandidate, type Observe } from './fixtures.ts';
 import type { NativeFeatureServices } from './features.test.ts';
 
 const SPECTRUM = 'a'.repeat(64);
+const EHULL_CONTEXT = Object.freeze({ energyCorrectionId: 'correction:none-declared', energyCorrectionVersion: '1',
+  competingPhaseSetId: 'phase-set:synthetic-declared', competingPhaseSetVersion: '1',
+  competingPhaseSetSHA256: 'c'.repeat(64), competingPhaseCoverageSHA256: 'd'.repeat(64) });
 type CompositionPVInput = ReturnType<typeof candidate> & { conditions: Record<string, number>; context: Record<string, string> };
 function req(candidateId: string, inputSHA256: string, thicknessM = 5e-7, spectrumSHA256 = SPECTRUM) {
   return { candidateId, inputSHA256, temperatureK: 300, thicknessM, spectrumSHA256, orientation: 'isotropic-polycrystal' as const };
+}
+async function ehullFixture(hash: HashText, intercept = 0.2, omitCoverage = false) {
+  return fixture(hash, (m, r, c) => {
+    makeStaticFixture(m, c); m.outputs[0].metric = 'energy_above_hull'; m.outputs[0].unit = 'eV/atom';
+    m.outputs[0].target = 'Synthetic predicted energy above the declared competing-phase reference set.'; m.outputs[0].bounds = { min: 0, max: 10 };
+    r.heldOut.outputs[0].unit = 'eV/atom'; c.weights = [[0]]; c.intercepts = [intercept];
+    m.domain.context = { ...m.domain.context, thermodynamicTreatment: STATIC_TREATMENT, ...EHULL_CONTEXT };
+    if (omitCoverage) delete m.domain.context.competingPhaseCoverageSHA256;
+  });
 }
 async function setup(hash: HashText, services: NativeFeatureServices, target: 'bandgap' | 'formation' | 'slme' = 'bandgap', rangedThickness = false) {
   const f = await fixture(hash, (m, r, c) => {
@@ -79,6 +93,36 @@ export async function runPhotovoltaicCandidateChecks(hash: HashText, services: N
   await test('formation energy is never promoted to energy above hull or stability', async () => {
     const { model, features, request } = await setup(hash, services, 'formation'), result = await assessPhotovoltaicCandidate(model, features, request);
     assert(result.outputs.stability.reason === 'FORMATION_ENERGY_IS_NOT_PHASE_STABILITY' && result.outputs.stability.value === null);
+  });
+  await test('versioned predicted Ehull binds its static method and declared phase reference without upgrading v1', async () => {
+    const f = await ehullFixture(hash), model = await f.admit(), table = await f.authority.admitTable(f.tableText), input = staticCandidate() as unknown as CompositionPVInput;
+    input.context = { ...input.context, ...EHULL_CONTEXT };
+    const features = await prepareHypotheticalFeatures(model, input, { contracts: services.contracts, arithmetic: services.createArithmetic() }, table);
+    assert(features.status === 'prepared'); const request = req(input.composition.id, features.inputSHA256), result = await assessPhotovoltaicCandidate(model, features, request), output = result.outputs.stability;
+    assert(result.status === 'abstain' && output.reason === 'SYNTHETIC_OR_UNQUALIFIED_MODEL' && output.value === null && output.interval === null);
+    assert(output.outputId === f.manifest.outputs[0].id && output.unit === null && output.methodId === f.manifest.outputs[0].methodId);
+    assert(output.context?.thermodynamicTreatment === STATIC_TREATMENT && output.context?.competingPhaseSetSHA256 === EHULL_CONTEXT.competingPhaseSetSHA256
+      && output.context?.competingPhaseCoverageSHA256 === EHULL_CONTEXT.competingPhaseCoverageSHA256 && output.geometry === 'not_used');
+    const legacy = parseDomain(fixtureDomain('pv-absorber')), legacyStability = legacy.nodes.find(node => node.id === 'stability');
+    assert(legacy.schemaVersion === 1 && legacyStability?.metric === 'formation_energy');
+    const v2 = clone(fixtureDomain('pv-absorber')) as unknown as { schemaVersion: number; nodes: Record<string, unknown>[]; outputs: Record<string, string> };
+    v2.schemaVersion = 2; const stability = v2.nodes.find(node => node.id === 'stability')!;
+    stability.metric = 'energy_above_hull'; stability.unit = 'eV/atom'; stability.modelSHA256 = model.sha256; stability.outputId = f.manifest.outputs[0].id;
+    const parsedV2 = parseDomain(v2), support = inspectDomainSupport(parsedV2, [model]);
+    assert(parsedV2.schemaVersion === 2 && support.publicAvailability === 'unavailable' && support.qualification === 'not-evaluated'
+      && support.outcomes.find(node => node.id === 'stability')?.status === 'synthetic-only');
+    const legacyPromotion = clone(v2); legacyPromotion.nodes.find(node => node.id === 'stability')!.metric = 'formation_energy';
+    await rejects(() => parseDomain(legacyPromotion), 'VALIDATION_FAILED');
+    const missing = await ehullFixture(hash, 0.2, true); await rejects(() => missing.admit(), 'UNSUPPORTED_MODEL');
+    const mismatchedInput = staticCandidate() as unknown as CompositionPVInput;
+    mismatchedInput.context = { ...mismatchedInput.context, ...EHULL_CONTEXT, competingPhaseSetSHA256: 'e'.repeat(64) };
+    const mismatchedFeatures = await prepareHypotheticalFeatures(model, mismatchedInput, { contracts: services.contracts, arithmetic: services.createArithmetic() }, table);
+    assert(mismatchedFeatures.status === 'abstained' && mismatchedFeatures.reasons.includes('CONTEXT_INCOMPATIBLE_OR_MISSING'));
+    const negative = await ehullFixture(hash, -0.2), negativeModel = await negative.admit(), negativeTable = await negative.authority.admitTable(negative.tableText), negativeInput = staticCandidate() as unknown as CompositionPVInput;
+    negativeInput.context = { ...negativeInput.context, ...EHULL_CONTEXT };
+    const negativeFeatures = await prepareHypotheticalFeatures(negativeModel, negativeInput, { contracts: services.contracts, arithmetic: services.createArithmetic() }, negativeTable);
+    assert(negativeFeatures.status === 'prepared'); const negativeResult = await assessPhotovoltaicCandidate(negativeModel, negativeFeatures, req(negativeInput.composition.id, negativeFeatures.inputSHA256));
+    assert(negativeResult.status === 'abstain' && negativeResult.outputs.stability.value === null && negativeResult.outputs.stability.reason === 'PREDICTION_NUMERIC_OR_PHYSICAL_RANGE');
   });
   await test('request mutation during asynchronous prediction cannot relabel candidate identity', async () => {
     let mutate = false, requestRef: ReturnType<typeof req> | undefined;

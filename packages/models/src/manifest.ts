@@ -31,7 +31,7 @@ export function decode(text: string, maxBytes: number): unknown {
   // Reuse the first-party duplicate-key/Unicode/lexical bounds parser. Its global cap is 2MiB.
   const value = parseJSON(text); bounded(value, maxBytes); return value;
 }
-export const metricUnits = Object.freeze({ band_gap_fundamental: 'eV', band_gap_direct_allowed: 'eV', formation_energy: 'eV/atom', absorption: '1/m', predicted_slme: '1',
+export const metricUnits = Object.freeze({ band_gap_fundamental: 'eV', band_gap_direct_allowed: 'eV', formation_energy: 'eV/atom', energy_above_hull: 'eV/atom', absorption: '1/m', predicted_slme: '1',
   slme: '1', seebeck: 'V/K', electrical_conductivity: 'S/m', kappa_total: 'W/(m*K)', kappa_e: 'W/(m*K)', kappa_l: 'W/(m*K)', power_factor: 'W/(m*K^2)', zt: '1', equilibrium_volume: 'angstrom^3/atom', mass_per_atom: 'kg/atom', density: 'kg/m3', bulk_modulus: 'Pa', shear_modulus: 'Pa', young_modulus: 'Pa', specific_stiffness: 'Pa*m3/kg', eqe: '1', responsivity: 'A/W', photocurrent: 'A', noise_current: 'A/sqrt(Hz)', nep: 'W/sqrt(Hz)', detectivity: 'cm*sqrt(Hz)/W' });
 export type Metric = keyof typeof metricUnits;
 export type Geometry = 'not_used' | 'hypothetical_unrelaxed' | 'model_relaxed' | 'dft_relaxed' | 'experimental';
@@ -40,8 +40,9 @@ export const conditions: readonly Condition[] = ['temperatureK', 'pressurePa', '
 export const conditionUnits: Readonly<Record<Condition, string>> = Object.freeze({ temperatureK: 'K', pressurePa: 'Pa', carrierConcentrationM3: '1/m3', photonEnergyEV: 'eV', thicknessM: 'm', areaM2: 'm2', biasV: 'V', bandwidthHz: 'Hz' });
 export const STATIC_TREATMENT = 'static-electronic-calculation-no-temperature-model' as const;
 // Eligibility categories only, not source mappings or permission to admit a teacher/model.
-export const staticMetrics: readonly Metric[] = Object.freeze(['band_gap_fundamental', 'formation_energy', 'equilibrium_volume', 'density', 'bulk_modulus', 'shear_modulus'] as const);
-export const contextKeys = ['form', 'direction', 'tensorConvention', 'carrierType', 'dopingModel', 'electricalBoundary', 'measurementMethod', 'spectrumSHA256', 'averaging', 'relaxationTimeModel', 'thermodynamicTreatment'] as const;
+export const staticMetrics: readonly Metric[] = Object.freeze(['band_gap_fundamental', 'formation_energy', 'energy_above_hull', 'equilibrium_volume', 'density', 'bulk_modulus', 'shear_modulus'] as const);
+export const contextKeys = ['form', 'direction', 'tensorConvention', 'carrierType', 'dopingModel', 'electricalBoundary', 'measurementMethod', 'spectrumSHA256', 'averaging', 'relaxationTimeModel', 'thermodynamicTreatment',
+  'energyCorrectionId', 'energyCorrectionVersion', 'competingPhaseSetId', 'competingPhaseSetVersion', 'competingPhaseSetSHA256', 'competingPhaseCoverageSHA256'] as const;
 export type ContextKey = typeof contextKeys[number];
 export interface Interval { min: number; max: number }
 export function interval(value: unknown): asserts value is Interval { const data = obj(value, ['min', 'max']); finite(data.min); finite(data.max); if (data.min > data.max) reject('interval'); }
@@ -120,7 +121,7 @@ export function parseManifest(raw: unknown): Readonly<AnyModelManifest> {
   }
   if (domain.subject === 'composition' && ((domain.geometry as string[]).some(g => g !== 'not_used') || features.specs.some(f => (f as Feature).kind === 'cell_volume'))) reject('domain.compositionGeometry');
   const bounds = obj(domain.conditionBounds, conditions, conditions); for (const value of Object.values(bounds)) interval(value); arr(domain.featureBounds, features.specs.length, features.specs.length); for (const value of domain.featureBounds) interval(value);
-  const context = obj(domain.context, contextKeys, contextKeys); for (const [key, value] of Object.entries(context)) { txt(value, 'context', 256); if (['unknown', 'unspecified', 'unresolved'].includes(value.toLowerCase())) reject('context.unknown'); if (key === 'spectrumSHA256') digest(value); }
+  const context = obj(domain.context, contextKeys, contextKeys); for (const [key, value] of Object.entries(context)) { txt(value, 'context', 256); if (['unknown', 'unspecified', 'unresolved'].includes(value.toLowerCase())) reject('context.unknown'); if (['spectrumSHA256', 'competingPhaseSetSHA256', 'competingPhaseCoverageSHA256'].includes(key)) digest(value); }
   if (context.thermodynamicTreatment !== undefined && context.thermodynamicTreatment !== STATIC_TREATMENT) reject('context.thermodynamicTreatment', 'UNSUPPORTED_MODEL');
   const isStatic = context.thermodynamicTreatment === STATIC_TREATMENT;
   if (data.schemaVersion === 2 && (!isStatic || domain.subject !== 'composition' || (domain.prototypeIds as string[]).length !== 0)) reject('v2.staticCompositionScope', 'UNSUPPORTED_MODEL');
@@ -135,6 +136,13 @@ export function parseManifest(raw: unknown): Readonly<AnyModelManifest> {
     if (isStatic && !staticMetrics.includes(output.metric)) reject('output.staticMetric', 'UNSUPPORTED_MODEL');
     if (['seebeck', 'electrical_conductivity', 'kappa_total', 'kappa_e', 'kappa_l'].includes(output.metric) && ['direction', 'tensorConvention', 'carrierType', 'dopingModel'].some(key => context[key] === undefined)) reject('output.transportContext');
     if (output.metric === 'predicted_slme' && (bounds.thicknessM === undefined || context.spectrumSHA256 === undefined || context.direction === undefined)) reject('output.slmeContext');
+    if (output.metric === 'energy_above_hull') {
+      if (!isStatic || context.energyCorrectionId === undefined || context.energyCorrectionVersion === undefined
+          || context.competingPhaseSetId === undefined || context.competingPhaseSetVersion === undefined
+          || context.competingPhaseSetSHA256 === undefined || context.competingPhaseCoverageSHA256 === undefined) reject('output.ehullReferenceContext', 'UNSUPPORTED_MODEL');
+      identifier(context.energyCorrectionId); txt(context.energyCorrectionVersion, 'context.energyCorrectionVersion');
+      identifier(context.competingPhaseSetId); txt(context.competingPhaseSetVersion, 'context.competingPhaseSetVersion');
+    }
     const intervalFields = data.schemaVersion === 1 ? ['coverage'] : ['nominalCoverage', 'observedCoverage', 'minimumCoverage'];
     const u = obj(output.uncertainty, ['kind', 'reasons', 'minus', 'plus', 'calibrationSHA256', ...intervalFields, 'scope'], ['reasons', 'minus', 'plus', 'calibrationSHA256', ...intervalFields, 'scope']);
     if (u.kind === 'unknown') { obj(u, ['kind', 'reasons']); uniqueTexts(u.reasons, 32); if (!(u.reasons as string[]).length) reject('uncertainty.reasons'); }
