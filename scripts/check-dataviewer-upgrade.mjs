@@ -371,13 +371,14 @@ async function main() {
   const diamondState = await loadFirstResult(diamondCards, 'diamond');
   assert.equal(diamondState.selectedSource, 'optimade-alexandria');
   const sourceCellToggle = page.locator('#cell-toggle');
+  const sourceCellLabel = page.locator('label.cell-toggle:not(.supercell-toggle)');
   assert.equal(await sourceCellToggle.isEnabled(), true, 'diamond result must expose its periodic unit cell');
   const sourceCellInitiallyChecked = await sourceCellToggle.isChecked();
-  if (!sourceCellInitiallyChecked) await sourceCellToggle.check();
+  if (!sourceCellInitiallyChecked) await sourceCellLabel.click();
   assert.equal(await sourceCellToggle.isChecked(), true, 'unit-cell control must show the cell for the loaded crystal');
-  await sourceCellToggle.uncheck();
+  await sourceCellLabel.click();
   assert.equal(await sourceCellToggle.isChecked(), false, 'unit-cell control must hide the cell when disabled');
-  await sourceCellToggle.check();
+  await sourceCellLabel.click();
   assert.equal(await sourceCellToggle.isChecked(), true, 'unit-cell control must restore the crystal cell');
   assert.ok(diamondState.atomCount >= 2, 'periodic phase must remain a crystal structure rather than a molecule label');
   evidence.sourceSearches.push({ family: 'Alexandria phase-qualified diamond', ...diamondEvidence,
@@ -490,12 +491,13 @@ async function main() {
   assert.equal(computedDiamond.atomCount, 8, 'calculated valence density must use the unrepeated eight-atom diamond geometry');
   assert.equal(computedDiamond.periodicDisplay?.repeated, false, 'calculation fields must not repeat their matching unit-cell geometry');
   const calculatedCellToggle = page.locator('#cell-toggle');
+  const calculatedCellLabel = page.locator('label.cell-toggle:not(.supercell-toggle)');
   const calculatedCellInitiallyChecked = await calculatedCellToggle.isChecked();
-  if (!calculatedCellInitiallyChecked) await calculatedCellToggle.check();
+  if (!calculatedCellInitiallyChecked) await calculatedCellLabel.click();
   assert.equal(await calculatedCellToggle.isChecked(), true, 'calculation geometry must display its unit cell');
-  await calculatedCellToggle.uncheck();
+  await calculatedCellLabel.click();
   assert.equal(await calculatedCellToggle.isChecked(), false, 'calculation unit-cell control must turn off');
-  await calculatedCellToggle.check();
+  await calculatedCellLabel.click();
   assert.equal(await calculatedCellToggle.isChecked(), true, 'calculation unit-cell control must turn on again');
   evidence.orbitalLoads.push({ dataset: diamond.id, field: diamondDensity.id, quantity: diamondDensity.quantity,
     units: diamondDensity.units, min: computedDiamond.orbital.min, max: computedDiamond.orbital.max,
