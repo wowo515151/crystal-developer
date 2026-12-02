@@ -50,7 +50,7 @@ export async function validateSklearnOnnxPack(raw: unknown, model: AdmittedModel
   for (const [key, value] of [['sourceModelSHA256', packData.sourceModelSHA256], ['sourceManifestSHA256', packData.sourceManifestSHA256], ['featureSHA256', packData.featureSHA256], ['splitSHA256', packData.splitSHA256]] as const) digest(value);
   if (packData.sourceModelSHA256 !== model.sha256 || packData.sourceManifestSHA256 !== sourceManifestSHA256 || packData.featureSHA256 !== manifest.features.sha256 || packData.splitSHA256 !== manifest.training.split.sha256) reject('onnx.sourceBinding', 'INTEGRITY_MISMATCH');
   if (canonical(packData.datasetSHA256s) !== canonical(manifest.training.datasets.map(dataset => dataset.sha256))) reject('onnx.datasets', 'INTEGRITY_MISMATCH');
-  if (Object.values(manifest.rights).some(value => value !== 'permitted')) reject('onnx.sourceAdmission', 'MODEL_NOT_ADMITTED');
+  if (['data', 'coefficients', 'descriptors', 'references'].some(key => manifest.rights[key as keyof typeof manifest.rights] !== 'permitted')) reject('onnx.sourceAdmission', 'MODEL_NOT_ADMITTED');
 
   const artifactData = obj(packData.artifact, ['sha256', 'bytes']); digest(artifactData.sha256); integer(artifactData.bytes, 1, onnxPackLimits.artifactBytes);
   if (!(artifact instanceof Uint8Array) || artifact.byteLength !== artifactData.bytes) reject('onnx.artifact', 'INTEGRITY_MISMATCH');

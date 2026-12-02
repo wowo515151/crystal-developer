@@ -11,7 +11,7 @@ const owned = ['packages/models/src/manifest.ts', 'packages/models/src/admission
 const legacy = ['packages/models/src/features.ts', 'packages/models/src/domain.ts', 'tests/models/fixtures.ts', 'tests/models/manifest.test.ts',
   'tests/models/admission.test.ts', 'tests/models/domain.test.ts', 'tests/models/features.test.ts', 'tests/models/coefficients.test.ts'];
 const dependencies = ['package-lock.json', 'packages/contracts/src/json.ts', 'packages/imports/src/json.ts', 'packages/core/src/composition.ts',
-  'packages/core/src/structures.ts', 'packages/core/src/rational.ts', 'packages/contracts/generated/validators.mjs', 'scripts/acquisition.mjs',
+  'packages/core/src/structures.ts', 'packages/core/src/rational.ts', 'packages/contracts/generated/validators.mjs', 'packages/contracts/generated/manifest.json', 'scripts/acquisition.mjs',
   'scripts/bootstrap-policy.mjs', 'scripts/hosted-browser.mjs', 'scripts/hosted-tls.mjs', 'scripts/workflow-readiness.mjs', 'scripts/generate-contracts.mjs'];
 const report = { schema: 1, task: 'native-marginal-model-receipt-v2-source-preparation', state: 'running', sourceRepository: process.env.GITHUB_REPOSITORY,
   sourceCommit: process.env.GITHUB_SHA, sourceRef: process.env.GITHUB_REF, workflowRunId: process.env.GITHUB_RUN_ID, workflowRunAttempt: process.env.GITHUB_RUN_ATTEMPT,
