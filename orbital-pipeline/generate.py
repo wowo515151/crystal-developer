@@ -18,7 +18,7 @@ import urllib.request
 
 
 def hosted():
-    required = {'GITHUB_ACTIONS':'true','RUNNER_ENVIRONMENT':'github-hosted','RUNNER_OS':'Linux',
+    required = {'GITHUB_ACTIONS':'true','RUNNER_ENVIRONMENT':'github-hosted','RUNNER_OS':'Linux','RUNNER_ARCH':'X64',
                 'GITHUB_REPOSITORY':'wowo515151/crystal-developer','GITHUB_EVENT_NAME':'workflow_dispatch',
                 'GITHUB_REF':'refs/heads/main'}
     for key,value in required.items():
@@ -49,6 +49,8 @@ REPORT=ROOT/'orbital-evidence/report.json'
 REPORT.parent.mkdir(exist_ok=True)
 sha=lambda value:hashlib.sha256(value).hexdigest()
 report={'schema':1,'state':'running','sourceCommit':os.environ['GITHUB_SHA'],
+        'sourceRepository':os.environ['GITHUB_REPOSITORY'],'sourceRef':os.environ['GITHUB_REF'],
+        'workflowRunAttempt':os.environ.get('GITHUB_RUN_ATTEMPT','1'),
         'workflowRunId':os.environ['GITHUB_RUN_ID'],'python':platform.python_version(),
         'toolVersions':{p['name']:p['version'] for p in PINS['packages']},'datasets':[],
         'startedAt':datetime.datetime.now(datetime.timezone.utc).isoformat()}
@@ -241,6 +243,8 @@ try:
     manifest={'schema':1,'title':'Calculated orbital reference library',
        'dataLicense':'MIT (original project-generated numerical results); cited source geometry and tool terms remain separate.',
        'createdAt':datetime.datetime.now(datetime.timezone.utc).isoformat(),'sourceCommit':os.environ['GITHUB_SHA'],
+       'sourceRepository':os.environ['GITHUB_REPOSITORY'],'sourceRef':os.environ['GITHUB_REF'],
+       'workflowRunAttempt':os.environ.get('GITHUB_RUN_ATTEMPT','1'),
        'workflowRunId':os.environ['GITHUB_RUN_ID'],'datasets':datasets,'toolchain':report['toolVersions'],
        'notices':'tool-notices.txt','limitations':['Kohn-Sham orbital eigenvalues are not measured excitation energies.',
        'Orbital phase is not charge. The probability of a virtual orbital is not occupied ground-state electron density.',
