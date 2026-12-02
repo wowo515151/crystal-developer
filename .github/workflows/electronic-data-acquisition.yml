@@ -1,0 +1,37 @@
+name: Hosted electronic field data acquisition
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: electronic-data-acquisition
+  cancel-in-progress: false
+jobs:
+  acquire:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == 'refs/heads/main' &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Acquire locked archived fields and named licensed CUBEs
+        run: /usr/bin/python3 -I -B electronic-pipeline/acquire.py
+      - name: Retain JSON manifest and bounded acquisition evidence only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: electronic-data-acquisition-${{ github.run_id }}
+          path: |
+            dataviewer/orbitals/library.json
+            electronic-evidence/report.json
+          if-no-files-found: warn
+          retention-days: 30
