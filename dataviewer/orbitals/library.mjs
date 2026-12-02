@@ -1,0 +1,176 @@
+import { parseCube } from './volume.mjs';
+
+const MAX_MANIFEST_BYTES = 1_000_000;
+const MAX_GEOMETRY_BYTES = 2 * 1024 * 1024;
+const MAX_FIELD_BYTES = 32 * 1024 * 1024;
+const MAX_CACHE_ENTRIES = 3;
+const MAX_CACHE_BYTES = 32 * 1024 * 1024;
+const REQUEST_TIMEOUT_MS = 20_000;
+const BOHR_ANGSTROM = 0.529177210903;
+const cache = new Map();
+let cacheBytes = 0;
+
+function digestHex(buffer) { return [...new Uint8Array(buffer)].map(value => value.toString(16).padStart(2, '0')).join(''); }
+
+async function sha256(buffer) {
+  if (!globalThis.crypto?.subtle) throw new Error('This browser cannot verify calculation file integrity.');
+  return digestHex(await crypto.subtle.digest('SHA-256', buffer));
+}
+
+async function fetchBounded(fetchImpl, url, limit, externalSignal) {
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  if (externalSignal?.aborted) controller.abort();
+  else externalSignal?.addEventListener('abort', abort, { once: true });
+  const timer = setTimeout(abort, REQUEST_TIMEOUT_MS);
+  try {
+    const response = await fetchImpl(url, { cache: 'no-store', signal: controller.signal });
+    if (!response.ok) { await response.body?.cancel?.(); return { response, bytes: null }; }
+    const length = Number(response.headers?.get?.('content-length'));
+    if (Number.isFinite(length) && length > limit) { await response.body?.cancel?.(); throw new Error(`Response exceeds the ${limit.toLocaleString()} byte limit.`); }
+    if (!response.body?.getReader) {
+      const buffer = await response.arrayBuffer();
+      if (buffer.byteLength > limit) throw new Error(`Response exceeds the ${limit.toLocaleString()} byte limit.`);
+      return { response, bytes: new Uint8Array(buffer) };
+    }
+    const reader = response.body.getReader(); const chunks = []; let total = 0;
+    try {
+      for (;;) {
+        const { value, done } = await reader.read(); if (done) break;
+        total += value.byteLength;
+        if (total > limit) { await reader.cancel(); throw new Error(`Response exceeds the ${limit.toLocaleString()} byte limit.`); }
+        chunks.push(value);
+      }
+    } finally { reader.releaseLock?.(); }
+    const bytes = new Uint8Array(total); let offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+    return { response, bytes };
+  } catch (error) {
+    if (controller.signal.aborted) throw new Error('Orbital library request timed out or was cancelled.');
+    throw error;
+  } finally {
+    clearTimeout(timer); externalSignal?.removeEventListener('abort', abort);
+  }
+}
+
+function safeRelative(path) {
+  if (typeof path !== 'string' || !path || path.length > 240 || path.startsWith('/') || path.includes('\\') || path.includes(':')) throw new Error('Orbital file path is not a safe library-relative path.');
+  const parts = path.split('/');
+  if (parts.some(part => !part || part === '.' || part === '..' || !/^[a-zA-Z0-9._-]+$/.test(part))) throw new Error('Orbital file path contains an invalid segment.');
+  return parts.map(encodeURIComponent).join('/');
+}
+
+function validHash(value, label) {
+  if (typeof value !== 'string' || !/^[a-f0-9]{64}$/i.test(value)) throw new Error(`${label} SHA-256 is missing or invalid.`);
+  return value.toLowerCase();
+}
+
+function validateManifest(manifest) {
+  if (!manifest || typeof manifest !== 'object' || !Array.isArray(manifest.datasets)) throw new Error('Orbital library manifest is malformed.');
+  const seen = new Set();
+  for (const dataset of manifest.datasets) {
+    if (!dataset || typeof dataset.id !== 'string' || !/^[a-z0-9][a-z0-9._-]{0,79}$/i.test(dataset.id) || seen.has(dataset.id)) throw new Error('Orbital library dataset IDs must be unique safe identifiers.');
+    seen.add(dataset.id);
+    if (!dataset.geometry || dataset.geometry.format !== 'xyz' || typeof dataset.geometry.data !== 'string' || dataset.geometry.units !== 'angstrom') throw new Error(`Dataset ${dataset.id} has no supported calculation geometry.`);
+    if (new TextEncoder().encode(dataset.geometry.data).byteLength > MAX_GEOMETRY_BYTES) throw new Error(`Dataset ${dataset.id} geometry exceeds 2 MiB.`);
+    if (!Array.isArray(dataset.fields)) throw new Error(`Dataset ${dataset.id} has no field list.`);
+    const fieldIds = new Set();
+    for (const field of dataset.fields) {
+      if (!field || typeof field.id !== 'string' || !/^[a-z0-9][a-z0-9._-]{0,79}$/i.test(field.id) || fieldIds.has(field.id)) throw new Error(`Dataset ${dataset.id} has an invalid field ID.`);
+      fieldIds.add(field.id);
+      if (!['orbital', 'electron-density', 'valence-electron-density'].includes(field.quantity)) throw new Error(`Field ${field.id} has an unsupported quantity.`);
+      if (!field.file || !Number.isSafeInteger(field.bytes) || field.bytes < 1 || field.bytes > MAX_FIELD_BYTES || !Number.isSafeInteger(field.textBytes) || field.textBytes < 1 || field.textBytes > MAX_FIELD_BYTES) throw new Error(`Field ${field.id} exceeds the allowed volume size.`);
+      if (field.compression !== 'gzip' && field.compression !== 'none' && field.compression !== undefined) throw new Error(`Field ${field.id} declares an unsupported compression format.`);
+      if (!/\.(?:cube|cub|dx)(?:\.gz)?$/i.test(field.file)) throw new Error(`Field ${field.id} must reference an inert CUBE or OpenDX text file.`);
+      if (field.file.toLowerCase().endsWith('.gz') && field.compression !== 'gzip') throw new Error(`Field ${field.id} gzip filename and compression metadata disagree.`);
+      safeRelative(field.file);
+      validHash(field.sha256, `Field ${field.id} compressed`);
+      validHash(field.textSHA256, `Field ${field.id} text`);
+      if (field.units !== 'bohr^-3' && field.units !== 'bohr^-3/2' && field.units !== 'hartree' && field.units !== 'eV') {
+        if (!String(field.units || '').trim() || String(field.units).length > 32) throw new Error(`Field ${field.id} has no usable units.`);
+      }
+      if (!field.grid || !Array.isArray(field.grid.size) || field.grid.size.length !== 3 || field.grid.size.some(n => !Number.isSafeInteger(n) || n < 1)) throw new Error(`Field ${field.id} has invalid grid dimensions.`);
+      const voxels = field.grid.size.reduce((a, b) => a * b, 1);
+      if (!Number.isSafeInteger(voxels) || voxels > 1_000_000) throw new Error(`Field ${field.id} exceeds the one-million-voxel limit.`);
+    }
+  }
+  return manifest;
+}
+
+export async function loadOrbitalLibrary({ fetchImpl = globalThis.fetch, manifestUrl = './orbitals/library.json', signal } = {}) {
+  if (typeof fetchImpl !== 'function') throw new Error('Fetch is unavailable for the local orbital library.');
+  const url = new URL(manifestUrl, globalThis.location?.href || 'https://localhost/dataviewer/');
+  const base = new URL('./', url);
+  const actualOrigin = globalThis.location?.origin || base.origin;
+  if (url.origin !== actualOrigin) throw new Error('Orbital manifest must be same-origin.');
+  const { response, bytes } = await fetchBounded(fetchImpl, url.href, MAX_MANIFEST_BYTES, signal);
+  if (!response.ok) throw new Error(`Orbital calculations are unavailable (HTTP ${response.status}).`);
+  let manifest;
+  try { manifest = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)); }
+  catch { throw new Error('Orbital library manifest is invalid JSON.'); }
+  return validateManifest(manifest);
+}
+
+async function decompressBounded(buffer) {
+  if (typeof globalThis.DecompressionStream !== 'function') throw new Error('Gzip volume decoding is not supported in this browser.');
+  const stream = new Blob([buffer]).stream().pipeThrough(new DecompressionStream('gzip'));
+  const reader = stream.getReader(); const chunks = []; let total = 0;
+  try {
+    for (;;) {
+      const { value, done } = await reader.read(); if (done) break;
+      total += value.byteLength;
+      if (total > MAX_FIELD_BYTES) { await reader.cancel(); throw new Error('Decompressed orbital field exceeds 32 MiB.'); }
+      chunks.push(value);
+    }
+  } finally { reader.releaseLock?.(); }
+  const output = new Uint8Array(total); let offset = 0;
+  for (const chunk of chunks) { output.set(chunk, offset); offset += chunk.byteLength; }
+  return output;
+}
+
+function remember(key, value) {
+  const size = value.bytes.byteLength + value.text.length * 2 + value.grid.values.byteLength;
+  if (size > MAX_CACHE_BYTES) return value;
+  if (cache.has(key)) { cacheBytes -= cache.get(key).cacheFootprint; cache.delete(key); }
+  const cached = Object.freeze({ ...value, cacheFootprint: size });
+  cache.set(key, cached); cacheBytes += size;
+  while (cache.size > MAX_CACHE_ENTRIES || cacheBytes > MAX_CACHE_BYTES) {
+    const oldest = cache.keys().next().value;
+    cacheBytes -= cache.get(oldest).cacheFootprint; cache.delete(oldest);
+  }
+  return cached;
+}
+
+export async function loadOrbitalField(dataset, field, { fetchImpl = globalThis.fetch, baseUrl = './orbitals/', signal } = {}) {
+  if (!dataset || !field || !Array.isArray(dataset.fields) || !dataset.fields.includes(field)) throw new Error('Choose a field belonging to the selected calculation.');
+  const key = `${dataset.id}/${field.id}`;
+  if (cache.has(key)) { const value = cache.get(key); cache.delete(key); cache.set(key, value); return value; }
+  const relative = safeRelative(field.file);
+  const base = new URL(baseUrl, globalThis.location?.href || 'https://localhost/dataviewer/');
+  const url = new URL(relative, base);
+  const actualOrigin = globalThis.location?.origin || base.origin;
+  if (url.origin !== actualOrigin || !url.href.startsWith(base.href)) throw new Error('Orbital file must stay inside the same-origin library.');
+  const { response, bytes: compressedBytes } = await fetchBounded(fetchImpl, url.href, MAX_FIELD_BYTES, signal);
+  if (!response.ok) throw new Error(`Orbital field is unavailable (HTTP ${response.status}).`);
+  if (compressedBytes.byteLength !== field.bytes || compressedBytes.byteLength > MAX_FIELD_BYTES) throw new Error('Orbital field byte count does not match its manifest.');
+  if (await sha256(compressedBytes.buffer) !== validHash(field.sha256, `Field ${field.id} compressed`)) throw new Error('Orbital field integrity check failed.');
+  const rawBytes = field.compression === 'gzip' ? await decompressBounded(compressedBytes.buffer) : compressedBytes;
+  if (rawBytes.byteLength !== field.textBytes || rawBytes.byteLength > MAX_FIELD_BYTES) throw new Error('Orbital field decoded byte count does not match its manifest.');
+  if (await sha256(rawBytes.buffer) !== validHash(field.textSHA256, `Field ${field.id} text`)) throw new Error('Decoded orbital field integrity check failed.');
+  const text = new TextDecoder('utf-8', { fatal: true }).decode(rawBytes);
+  const format = /\.dx(?:\.gz)?$/i.test(field.file) ? 'dx' : 'cube';
+  const { parseCube, parseOpenDx } = await import('./volume.mjs');
+  const grid = format === 'cube' ? parseCube(text) : parseOpenDx(text);
+  if (field.grid.size.some((dimension, i) => grid.dimensions[i] !== dimension)) throw new Error('Orbital grid dimensions do not match the manifest.');
+  if (Array.isArray(field.grid.originBohr)) {
+    if (field.grid.originBohr.length !== 3 || field.grid.originBohr.some((value, i) => !Number.isFinite(value) || Math.abs(grid.origin[i] - value * BOHR_ANGSTROM) > 1e-5)) throw new Error('Orbital grid origin does not match the manifest.');
+  }
+  if (Array.isArray(field.grid.axesBohr)) {
+    if (field.grid.axesBohr.length !== 3 || field.grid.axesBohr.some((row, i) => !Array.isArray(row) || row.length !== 3 || row.some((value, j) => !Number.isFinite(value) || Math.abs(grid.axes[i][j] - value * BOHR_ANGSTROM) > 1e-5))) throw new Error('Orbital grid axes do not match the manifest.');
+  }
+  return remember(key, Object.freeze({ text, bytes: rawBytes, format, grid }));
+}
+
+export function orbitalLibraryState() { return Object.freeze({ entries: cache.size, bytes: cacheBytes, maxEntries: MAX_CACHE_ENTRIES, maxBytes: MAX_CACHE_BYTES }); }
+
+export const ORBITAL_LIBRARY_LIMITS = Object.freeze({ maxManifestBytes: MAX_MANIFEST_BYTES, maxGeometryBytes: MAX_GEOMETRY_BYTES, maxFieldBytes: MAX_FIELD_BYTES, maxCacheEntries: MAX_CACHE_ENTRIES, maxCacheBytes: MAX_CACHE_BYTES });

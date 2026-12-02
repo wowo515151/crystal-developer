@@ -1,18 +1,27 @@
 const MAX_QUERY = 180;
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 const MAX_ATOMS = 25_000;
+import { loadOrbitalField, loadOrbitalLibrary } from './orbitals/library.mjs';
+import { decodeVolumeFile, singleFieldCube, VOLUME_LIMITS } from './orbitals/volume.mjs';
 const $ = (id) => document.getElementById(id);
 const el = {
   query: $('query'), searchForm: $('search-form'), sourceList: $('source-list'), sourceCount: $('source-count'),
   resultList: $('result-list'), resultCount: $('result-count'), searchStatus: $('search-status'), cancelSearch: $('cancel-search'),
   title: $('model-title'), summary: $('model-summary'), origin: $('record-origin'), format: $('record-format'),
-  host: $('viewer-host'), overlay: $('viewer-overlay'), renderState: $('render-state'), caption: $('viewer-caption-text'),
+  host: $('viewer-host'), overlay: $('viewer-overlay'), renderState: $('render-state'), caption: $('viewer-caption-text'), supercellToggle: $('supercell-toggle'),
   atomCount: $('atom-count'), formatReadout: $('format-readout'), importButton: $('import-button'), fileInput: $('file-input'),
   exportButton: $('export-button'), exportOriginalButton: $('export-original-button'), resetButton: $('reset-button'), cellToggle: $('cell-toggle'), cellNote: $('cell-note'),
   detailTitle: $('detail-title'), detailFormat: $('detail-format'), detailAtoms: $('detail-atoms'), detailIdRow: $('detail-id-row'),
   detailId: $('detail-id'), detailFormulaRow: $('detail-formula-row'), detailFormula: $('detail-formula'),
   sourceAvatar: $('source-avatar'), detailSource: $('detail-source'), detailLicense: $('detail-license'),
   detailDescription: $('detail-description'), sourceLink: $('source-link'), docsLine: $('docs-line'), announcement: $('announcement'),
+  searchMode: $('search-mode'), relatedSection: $('related-results-section'), relatedResults: $('related-result-list'),
+  orbitalStatus: $('orbital-library-status'), orbitalDataset: $('orbital-dataset'), orbitalField: $('orbital-field'), orbitalMode: $('orbital-mode'),
+  orbitalIsovalue: $('orbital-isovalue'), orbitalIsovalueReadout: $('orbital-isovalue-readout'), orbitalOpacity: $('orbital-opacity'),
+  orbitalOpacityReadout: $('orbital-opacity-readout'), orbitalShowAtoms: $('orbital-show-atoms'), orbitalLoad: $('orbital-load'),
+  orbitalImport: $('orbital-import'), orbitalFileInput: $('orbital-file-input'), orbitalExport: $('orbital-export'), orbitalClear: $('orbital-clear'),
+  orbitalMessage: $('orbital-message'), orbitalLegend: $('orbital-legend'), orbitalLegendSwatches: $('orbital-legend-swatches'),
+  orbitalProvenance: $('orbital-provenance'),
 };
 
 let api;
@@ -25,9 +34,22 @@ let viewer = null;
 let resizeObserver = null;
 let representation = 'stick';
 let showCell = false;
+let showSupercell = false;
+let periodicReplicaCount = 1;
+let recordCaption = '';
+let recordSummary = '';
 let state = 'starting';
 let currentAtomCount = 0;
 let loadedSourceId = 'local-demo';
+let orbitalManifest = null;
+let activeOrbitalDataset = null;
+let activeOrbitalField = null;
+let activeVolume = null;
+let activeVolumeShapes = [];
+let volumeSurfaceCount = 0;
+let importedDatasetIndex = 0;
+let importedVolume = false;
+let orbitalLoadGeneration = 0;
 
 const localRecord = {
   id: 'water-illustrative-xyz', source: 'Local demonstration', title: 'Water · isolated molecule', format: 'xyz',
@@ -85,6 +107,100 @@ function makeViewer() {
 function detachModels() {
   if (!viewer) return;
   viewer.clear();
+  activeVolumeShapes = [];
+  volumeSurfaceCount = 0;
+}
+
+function fieldSlice(volume, datasetIndex = 0, probability = false) {
+  const grid = volume.grid;
+  if (grid.valueCount > 1_000_000 || grid.voxelCount > 300_000) throw new Error('This grid exceeds the 300,000 voxel interactive mesh limit. Use a coarser source grid.');
+  const datasetCount = grid.datasetCount || 1;
+  if (!Number.isSafeInteger(datasetIndex) || datasetIndex < 0 || datasetIndex >= datasetCount) throw new Error('Volume dataset index is out of range.');
+  const values = new Float32Array(grid.voxelCount);
+  for (let i = 0; i < grid.voxelCount; i++) {
+    const amplitude = grid.values[i * datasetCount + datasetIndex];
+    values[i] = probability ? amplitude * amplitude : amplitude;
+  }
+  return values;
+}
+
+function volumeUnits() {
+  if (importedVolume) return 'units not supplied';
+  const sourceUnits = text(activeOrbitalField?.units, 'units not supplied');
+  if (el.orbitalMode.value !== 'probability') return sourceUnits;
+  if (sourceUnits === 'bohr^(-3/2)' || sourceUnits === 'bohr^-3/2') return 'bohr^-3';
+  if (sourceUnits === 'angstrom^-3/2') return 'angstrom^-3';
+  return `(${sourceUnits})²`;
+}
+
+function fieldVolumeText(values, mode) {
+  if (!activeVolume) throw new Error('Load a volume field first.');
+  if (activeVolume.format === 'cube') return singleFieldCube(activeVolume.text, activeVolume.grid, values, importedVolume ? importedDatasetIndex : 0);
+  if (mode === 'probability') throw new Error('Probability mode needs an orbital amplitude CUBE field.');
+  return activeVolume.text;
+}
+
+function volumeRange(values) {
+  let min = Infinity, max = -Infinity;
+  for (const value of values) { if (value < min) min = value; if (value > max) max = value; }
+  return { min, max };
+}
+
+function renderActiveVolume() {
+  if (!activeVolume || !viewer) return;
+  if (!globalThis.$3Dmol?.VolumeData || typeof viewer.addIsosurface !== 'function') throw new Error('The pinned renderer does not expose volumetric isosurfaces.');
+  const mode = el.orbitalMode.value;
+  const isOrbital = activeOrbitalField?.quantity === 'orbital';
+  if (mode === 'probability' && !isOrbital) throw new Error('Probability mode is defined only for orbital amplitude fields.');
+  if (mode === 'density' && isOrbital && !importedVolume) throw new Error('An orbital amplitude cannot be displayed as occupied electron density.');
+  const values = fieldSlice(activeVolume, importedVolume ? importedDatasetIndex : 0, mode === 'probability');
+  const range = volumeRange(values);
+  const volumeData = new globalThis.$3Dmol.VolumeData(fieldVolumeText(values, mode), activeVolume.format);
+  const opacity = Number(el.orbitalOpacity.value);
+  const threshold = Number(el.orbitalIsovalue.value);
+  activeVolumeShapes = [];
+  volumeSurfaceCount = 0;
+  if (mode === 'cloud') {
+    if (typeof viewer.addVolumetricRender !== 'function') throw new Error('Volumetric cloud rendering is unavailable in the pinned 3Dmol build; use a surface mode.');
+    if (!(range.max > range.min)) throw new Error('This constant field has no visible volumetric range.');
+    const zero = Math.max(range.min, Math.min(0, range.max));
+    const transferfn = range.min < 0 && range.max > 0
+      ? [{ value: range.min, color: '#e78a62', opacity }, { value: zero, color: '#c4d5e0', opacity: 0 }, { value: range.max, color: '#57b9df', opacity }]
+      : [{ value: range.min, color: '#57b9df', opacity: 0 }, { value: range.max, color: '#57b9df', opacity }];
+    const cloud = viewer.addVolumetricRender(volumeData, { transferfn, subsamples: 4 });
+    if (cloud) activeVolumeShapes.push(cloud);
+  } else if (mode === 'phase' && (isOrbital || importedVolume)) {
+    const positive = viewer.addIsosurface(volumeData, { isoval: threshold, color: '#57b9df', opacity, alpha: opacity, smoothness: 6 });
+    const negative = viewer.addIsosurface(volumeData, { isoval: -threshold, color: '#e78a62', opacity, alpha: opacity, smoothness: 6 });
+    if (positive) activeVolumeShapes.push(positive);
+    if (negative) activeVolumeShapes.push(negative);
+    volumeSurfaceCount = 2;
+  } else {
+    const surface = viewer.addIsosurface(volumeData, { isoval: threshold, color: '#73c8ad', opacity, alpha: opacity, smoothness: 6 });
+    if (surface) activeVolumeShapes.push(surface);
+    volumeSurfaceCount = 1;
+  }
+  viewer.render();
+  updateTestingHook();
+}
+
+function refreshActiveVolume() {
+  if (!viewer || !activeVolume) return;
+  try {
+    if (activeVolumeShapes.length && typeof viewer.removeShape === 'function') {
+      for (const shape of activeVolumeShapes) viewer.removeShape(shape);
+    } else if (activeVolumeShapes.length && typeof viewer.removeAllShapes === 'function') {
+      viewer.removeAllShapes();
+      if (showCell) drawCell();
+    }
+    activeVolumeShapes = [];
+    renderActiveVolume();
+    el.orbitalMessage.textContent = `Rendered ${volumeSurfaceCount ? `${volumeSurfaceCount} isosurfaces` : 'volumetric cloud'} at ${Number(el.orbitalIsovalue.value).toPrecision(4)} ${volumeUnits()}.`;
+    el.orbitalMessage.classList.remove('is-error');
+  } catch (error) {
+    el.orbitalMessage.textContent = messageOf(error);
+    el.orbitalMessage.classList.add('is-error');
+  }
 }
 
 function countFromText(data, format) {
@@ -126,6 +242,48 @@ function representationStyle(kind) {
   return { stick: { radius: 0.18, colorscheme: 'Jmol' }, sphere: { scale: 0.19, colorscheme: 'Jmol' } };
 }
 
+function periodicXYZInfo(record) {
+  const meta = metadataOf(record); const vectors = meta.latticeVectors;
+  if (String(record?.format || '').toLowerCase() !== 'xyz' || !Array.isArray(vectors) || vectors.length !== 3 || !vectors.every(row => Array.isArray(row) && row.length === 3 && row.every(Number.isFinite))) return null;
+  if (!/angstrom/i.test(String(meta.coordinateUnits || meta.geometryUnits || ''))) return null;
+  const count = countFromText(record.data, 'xyz');
+  if (!count || count * 8 > MAX_ATOMS) return null;
+  return { vectors, count };
+}
+
+function expandXYZCell(record) {
+  const periodic = periodicXYZInfo(record);
+  if (!periodic) throw new Error('A bounded XYZ structure with angstrom lattice vectors is required for 2×2×2 repetition.');
+  const [a, b, c] = periodic.vectors;
+  const cross = (u, v) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+  const dot = (u, v) => u.reduce((sum, value, i) => sum + value * v[i], 0);
+  const bc = cross(b, c), ca = cross(c, a), ab = cross(a, b), determinant = dot(a, bc);
+  if (!Number.isFinite(determinant) || Math.abs(determinant) < 1e-8) throw new Error('The lattice vectors do not define a finite periodic cell.');
+  const lines = record.data.replace(/\r\n?/g, '\n').trimEnd().split('\n');
+  const atoms = [];
+  for (const line of lines.slice(2, periodic.count + 2)) {
+    const fields = line.trim().split(/\s+/);
+    if (!/^[A-Z][a-z]?$/u.test(fields[0] || '') || fields.length < 4) throw new Error('XYZ periodic sites must contain an element and three coordinates.');
+    const point = fields.slice(1, 4).map(Number);
+    if (point.some(value => !Number.isFinite(value))) throw new Error('XYZ periodic coordinates must be finite.');
+    const fractional = [dot(point, bc) / determinant, dot(point, ca) / determinant, dot(point, ab) / determinant].map(value => ((value % 1) + 1) % 1);
+    atoms.push({ element: fields[0], fractional });
+  }
+  const replicated = [];
+  const seen = new Set();
+  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) for (let k = 0; k < 2; k++) for (const atom of atoms) {
+    const key = `${atom.element}:${atom.fractional.map(value => value.toFixed(6)).join(',')}:${i},${j},${k}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const f = atom.fractional.map((value, axis) => value + [i, j, k][axis]);
+    const point = [0, 1, 2].map(axis => f[0] * a[axis] + f[1] * b[axis] + f[2] * c[axis]);
+    replicated.push(`${atom.element} ${point.map(value => value.toFixed(6)).join(' ')}`);
+  }
+  if (replicated.length > MAX_ATOMS) throw new Error('The 2×2×2 periodic view exceeds the rendered atom limit.');
+  periodicReplicaCount = replicated.length;
+  return `${replicated.length}\n2×2×2 periodic supercell expanded from ${periodic.count} source sites.\n${replicated.join('\n')}\n`;
+}
+
 function drawCell() {
   if (!viewer || !activeRecord || !showCell) return;
   const vectors = metadataOf(activeRecord).latticeVectors;
@@ -148,7 +306,9 @@ function renderRecord(record, { fit = true } = {}) {
   if (!['cif', 'mmcif', 'sdf', 'mol', 'pdb', 'ent', 'xyz'].includes(format)) throw new Error(`Unsupported structure format: ${format || 'unknown'}`);
   const normalizedFormat = format === 'mmcif' ? 'cif' : format === 'mol' ? 'sdf' : format === 'ent' ? 'pdb' : format;
   detachModels();
-  viewer.addModel(record.data, normalizedFormat, normalizedFormat === 'cif' ? { doAssembly: false } : {});
+  const modelText = showSupercell ? expandXYZCell(record) : record.data;
+  periodicReplicaCount = showSupercell ? periodicReplicaCount : periodicXYZInfo(record)?.count || 1;
+  viewer.addModel(modelText, normalizedFormat, normalizedFormat === 'cif' ? { doAssembly: false } : {});
   const atoms = viewer.selectedAtoms({});
   if (!atoms.length) { detachModels(); currentAtomCount = 0; el.atomCount.textContent = '0'; el.detailAtoms.textContent = '0'; throw new Error('The structure contains no atoms the viewer can read. Original data remain available for export.'); }
   if (atoms.length > MAX_ATOMS) { detachModels(); currentAtomCount = 0; el.atomCount.textContent = '0'; el.detailAtoms.textContent = '0'; throw new Error(`This structure expands to ${atoms.length.toLocaleString()} atoms; the viewer limit is ${MAX_ATOMS.toLocaleString()}. Original data remain available for export.`); }
@@ -158,14 +318,20 @@ function renderRecord(record, { fit = true } = {}) {
     // Providers can count asymmetric sites while a parser expands a model; show the rendered count and preserve the provider count in metadata.
   }
   currentAtomCount = atoms.length;
-  viewer.setStyle({}, representationStyle(representation));
+  viewer.setStyle({}, el.orbitalShowAtoms.checked ? representationStyle(representation) : {});
   if (showCell) drawCell();
+  if (activeVolume) renderActiveVolume();
   if (fit) viewer.zoomTo();
   viewer.render();
   el.overlay.hidden = true;
   el.atomCount.textContent = atoms.length.toLocaleString();
   el.detailAtoms.textContent = atoms.length.toLocaleString();
   el.formatReadout.textContent = `${formatLabel(normalizedFormat)} format`;
+  if (showSupercell) {
+    const sourceSites = periodicXYZInfo(record)?.count || 0;
+    el.summary.textContent = `${sourceSites} source sites · 2×2×2 periodic supercell · ${atoms.length} rendered atoms`;
+    el.caption.textContent = `${recordCaption} Displayed as a 2×2×2 periodic repeat (${sourceSites} source sites, ${atoms.length} rendered atoms); the outline marks the original unit cell.`;
+  } else { el.summary.textContent = recordSummary; el.caption.textContent = recordCaption; }
   setState('rendered', `${atoms.length} atoms rendered from ${displaySource(record)}.`);
   updateTestingHook();
 }
@@ -173,14 +339,28 @@ function renderRecord(record, { fit = true } = {}) {
 function commitRecord(record) {
   const previous = activeRecord;
   const previousSourceId = activeSourceId(previous) || loadedSourceId;
+  const previousSupercell = showSupercell;
   activeRecord = record;
   loadedSourceId = activeSourceId(record) || loadedSourceId;
+  const periodic = periodicXYZInfo(record);
+  showSupercell = Boolean(periodic && !activeVolume);
+  showCell = Boolean(periodic);
+  el.cellToggle.checked = showCell;
+  el.cellToggle.disabled = !periodic && !metadataOf(record).latticeVectors;
+  periodicReplicaCount = periodic ? periodic.count * (showSupercell ? 8 : 1) : 1;
+  el.supercellToggle.disabled = !periodic || Boolean(activeVolume);
+  el.supercellToggle.checked = showSupercell;
   updateProvenance(record);
   try {
     renderRecord(record);
   } catch (error) {
     activeRecord = previous;
     loadedSourceId = previousSourceId;
+    showSupercell = previousSupercell;
+    showCell = Boolean(metadataOf(previous).latticeVectors);
+    el.cellToggle.checked = showCell;
+    el.supercellToggle.disabled = !periodicXYZInfo(previous);
+    el.supercellToggle.checked = showSupercell;
     if (previous) {
       updateProvenance(previous);
       try { renderRecord(previous); }
@@ -225,6 +405,7 @@ function updateProvenance(record) {
   const formula = text(meta.formula, text(meta.chemicalFormula, text(meta.chemicalFormulaReduced, '')));
   const geometrySummary = text(meta.geometryType, meta.latticeVectors ? 'periodic crystal structure' : text(meta.coordinateUnits, 'structure record'));
   el.summary.textContent = local ? 'Three atoms · illustrative geometry · no empirical source claim' : [formula, geometrySummary, meta.geometryUnits || meta.coordinateUnits].filter(Boolean).join(' · ');
+  recordSummary = el.summary.textContent;
   el.detailFormulaRow.hidden = !formula;
   el.detailFormula.textContent = formula || '—';
   el.sourceAvatar.textContent = local ? 'L' : text(source?.name, displaySource(record)).slice(0, 1).toUpperCase();
@@ -254,6 +435,7 @@ function updateProvenance(record) {
   el.caption.textContent = local
     ? 'The local water example is for interaction testing only. Coordinates are illustrative, in angstroms, and are not a measured structure.'
     : `Structure text from ${displaySource(record)}. ${text(meta.geometryType, meta.latticeVectors ? 'periodic crystal structure' : 'geometry type not specified')}${meta.geometryUnits || meta.coordinateUnits ? ` · ${meta.geometryUnits || meta.coordinateUnits}` : ''}. Renderer bonds and atom appearance are a visual aid; bond inference and display styling are not evidence.`;
+  recordCaption = el.caption.textContent;
   const siteCount = Number(meta.atomCount ?? meta.siteCount);
   $('detail-atoms').textContent = siteCount > 0 ? siteCount.toLocaleString() : 'Count from rendered model';
   $('model-summary').textContent = local ? el.summary.textContent : el.summary.textContent;
@@ -273,6 +455,7 @@ async function prepareLocalExample() {
 
 async function loadLocalExample() {
   await prepareLocalExample();
+  clearActiveVolume();
   commitRecord(localRecord);
 }
 
@@ -325,12 +508,9 @@ function resultLabel(result) {
   return text(result.title, text(meta.title, text(result.id, 'Untitled structure')));
 }
 
-function renderResults(results) {
-  el.resultList.replaceChildren();
-  el.resultCount.textContent = String(results.length).padStart(2, '0');
-  if (!results.length) {
-    const empty = document.createElement('div'); empty.className = 'no-results'; empty.textContent = 'No structures matched this query. Try a formula, common name, or provider record ID.'; el.resultList.append(empty); return;
-  }
+function renderResultCards(results, container, related = false) {
+  container.replaceChildren();
+  if (!Array.isArray(results) || !results.length) return;
   results.forEach((result, index) => {
     const button = document.createElement('button'); button.type = 'button'; button.className = 'result-card'; button.role = 'option';
     button.setAttribute('aria-selected', 'false'); button.dataset.resultIndex = String(index);
@@ -339,9 +519,21 @@ function renderResults(results) {
     const source = sourceById(sourceIdOf(result)); const formula = result?.metadata?.formula || result?.formula;
     meta.textContent = [formula, source?.name || (typeof result?.source === 'string' ? result.source : ''), typeof result.format === 'string' ? result.format.toUpperCase() : ''].filter(Boolean).join(' · ');
     button.append(title, meta);
+    if (related) { button.title = 'Related full-text mention; not verified as an exact chemical identity match.'; button.dataset.matchType = 'related'; }
     button.addEventListener('click', () => void selectResult(result, button));
-    el.resultList.append(button);
+    container.append(button);
   });
+}
+
+function renderResults(results) {
+  const related = Array.isArray(results.relatedResults) ? results.relatedResults : [];
+  renderResultCards(results, el.resultList);
+  el.resultCount.textContent = String(results.length).padStart(2, '0');
+  el.relatedSection.hidden = !(el.searchMode.value === 'broad' && related.length);
+  renderResultCards(related, el.relatedResults, true);
+  if (!results.length) {
+    const empty = document.createElement('div'); empty.className = 'no-results'; empty.textContent = related.length && el.searchMode.value === 'broad' ? 'No exact identity matches. Related mentions appear separately below.' : 'No structures matched this query. Try a formula, common name, or provider record ID.'; el.resultList.append(empty); return;
+  }
 }
 
 async function runSearch(query = el.query.value) {
@@ -353,7 +545,8 @@ async function runSearch(query = el.query.value) {
   el.searchStatus.textContent = 'Searching supported sources…'; el.searchStatus.className = 'search-status';
   el.cancelSearch.hidden = false; el.resultCount.textContent = '…';
   try {
-    const options = { signal: controller.signal, ...(selectedSource ? { sourceIds: [selectedSource] } : {}) };
+    const broadText = el.searchMode.value === 'broad';
+    const options = { signal: controller.signal, broadText, ...(selectedSource ? { sourceIds: [selectedSource] } : {}) };
     const results = await api.searchDatabases(clean, options);
     if (controller.signal.aborted) return;
     if (!Array.isArray(results)) throw new Error('The search client returned an invalid response.');
@@ -361,8 +554,9 @@ async function runSearch(query = el.query.value) {
     const partialErrors = Array.isArray(results.errors) ? results.errors : [];
     const failedSources = partialErrors.slice(0, 3).map(item => `${text(sourceById(item?.source)?.name, text(item?.source, 'Source'))}: ${text(item?.message, text(item?.error, 'search failed'))}`);
     const partialNote = partialErrors.length ? ` ${partialErrors.length} source${partialErrors.length === 1 ? '' : 's'} could not be searched${failedSources.length ? ` (${failedSources.join('; ')}${partialErrors.length > failedSources.length ? '; …' : ''})` : ''}.` : '';
+    const relatedCount = Array.isArray(results.relatedResults) ? results.relatedResults.length : 0;
     el.searchStatus.textContent = results.length
-      ? `Found ${results.length} record${results.length === 1 ? '' : 's'}.${partialNote}${partialErrors.length ? '' : ' Select one to load its structure.'}`
+      ? `Found ${results.length} exact record${results.length === 1 ? '' : 's'}.${relatedCount ? ` Also found ${relatedCount} related full-text mention${relatedCount === 1 ? '' : 's'}, listed separately.` : ''}${partialNote}${partialErrors.length ? '' : ' Select an exact result to load its structure.'}`
       : partialErrors.length ? `No matches returned. ${partialNote}` : 'No matches returned by the selected source(s).';
     setState(activeRecord ? 'rendered' : 'ready');
   } catch (error) {
@@ -386,6 +580,8 @@ async function selectResult(summary, selectedCard) {
     if (controller.signal.aborted) return;
     const record = normalizeRecord(loaded);
     if (record.source == null) record.source = sourceId;
+    if (summary.matchType === 'exact' && String(record.id) === String(summary.id) && sourceIdOf(record) === sourceId) record.title = resultLabel(summary);
+    clearActiveVolume();
     showCell = false; el.cellToggle.checked = false;
     setState('rendering'); commitRecord(record);
     for (const item of el.resultList.querySelectorAll('.result-card')) item.setAttribute('aria-selected', String(item === selectedCard));
@@ -410,6 +606,7 @@ function exportData() {
     data: activeRecord.data, metadata: meta,
     sourceUrl: safeHttps(activeRecord.sourceUrl), license: activeRecord.license ?? null,
     retrievedAt: activeRecord.retrievedAt ?? meta.retrievedAt ?? null,
+    displayGeometry: showSupercell ? { sourceSites: periodicXYZInfo(activeRecord)?.count ?? null, repeatedCells: [2, 2, 2], renderedAtoms: currentAtomCount, originalUnitCellOutlined: showCell } : { repeatedCells: [1, 1, 1], renderedAtoms: currentAtomCount },
     provenanceNotice: activeRecord === localRecord ? 'Illustrative demonstration; not empirical data.' : 'Provider claims are shown as supplied and have not been independently verified.',
   };
   const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json;charset=utf-8' });
@@ -453,6 +650,7 @@ async function importFile(file) {
     const record = normalizeRecord({ id: `local-file-${file.name}`, source: 'Local file', title: file.name, format, data,
       license: 'User-provided file · terms not assessed', sourceUrl: null,
       metadata: { atomCount: count || undefined, description: `Imported locally as inert ${formatLabel(format)} text. Source, license, and geometry claims were not independently verified.`, geometryUnits: format === 'xyz' ? 'angstrom' : undefined } });
+    clearActiveVolume();
     showCell = false; el.cellToggle.checked = false;
     setState('rendering'); commitRecord(record); el.searchStatus.textContent = 'Imported local text. Source and license are not verified.';
     announce(`Imported ${file.name}, ${currentAtomCount} atoms.`);
@@ -463,8 +661,243 @@ async function importFile(file) {
   }
 }
 
+function selectedOrbitalDataset() {
+  return orbitalManifest?.datasets?.find(dataset => dataset.id === el.orbitalDataset.value) || null;
+}
+
+function selectedOrbitalField(dataset = selectedOrbitalDataset()) {
+  return dataset?.fields?.find(field => field.id === el.orbitalField.value) || null;
+}
+
+function setOrbitalModeAvailability(field, imported = false) {
+  const isOrbital = field?.quantity === 'orbital';
+  const isDensity = field?.quantity === 'electron-density' || field?.quantity === 'valence-electron-density';
+  for (const option of el.orbitalMode.options) {
+    if (option.value === 'phase') { option.disabled = !isOrbital && !imported; option.textContent = imported ? 'Signed scalar · ± surface colors' : 'Signed orbital amplitude · phase colors'; }
+    if (option.value === 'probability') { option.disabled = !isOrbital; option.textContent = 'Orbital probability |ψ|²'; }
+    if (option.value === 'density') { option.disabled = !isDensity && !imported; option.textContent = imported ? 'Positive imported scalar · no density claim' : 'Electron density · positive'; }
+    if (option.value === 'cloud') option.disabled = !viewer || typeof viewer.addVolumetricRender !== 'function';
+  }
+  const valid = Array.from(el.orbitalMode.options).find(option => option.value === el.orbitalMode.value && !option.disabled);
+  if (!valid) el.orbitalMode.value = isDensity ? 'density' : 'phase';
+}
+
+function populateOrbitalFields(dataset) {
+  el.orbitalField.replaceChildren();
+  if (!dataset) {
+    const option = document.createElement('option'); option.value = ''; option.textContent = 'Choose a calculation'; el.orbitalField.append(option); el.orbitalField.disabled = true; el.orbitalLoad.disabled = true; return;
+  }
+  for (const field of dataset.fields) {
+    const option = document.createElement('option'); option.value = field.id;
+    const identity = field.quantity === 'orbital' ? `${field.label} · ${field.occupation ?? 'occupation not supplied'} e⁻ · ${field.spin || 'spin not supplied'} spin · ${field.energyEV ?? 'energy not supplied'} eV`
+      : `${field.label} · ${field.quantity} · ${field.units || 'units not supplied'}`;
+    option.textContent = identity; el.orbitalField.append(option);
+  }
+  el.orbitalField.disabled = !dataset.fields.length;
+  const field = selectedOrbitalField(dataset);
+  el.orbitalLoad.disabled = !field;
+  setOrbitalModeAvailability(field);
+  if (field?.defaultIsovalue > 0) setOrbitalIsovalue(field.defaultIsovalue, field.units);
+}
+
+function setOrbitalIsovalue(value, units = '') {
+  if (!Number.isFinite(Number(value)) || Number(value) <= 0) return;
+  const number = Number(value);
+  const precision = Math.min(8, Math.max(3, -Math.floor(Math.log10(number)) + 1));
+  el.orbitalIsovalue.min = String(number / 100);
+  el.orbitalIsovalue.max = String(number * 6);
+  el.orbitalIsovalue.step = String(number / 100);
+  el.orbitalIsovalue.value = String(number);
+  el.orbitalIsovalue.disabled = false;
+  el.orbitalIsovalueReadout.textContent = `${number.toPrecision(precision)}${units ? ` ${units}` : ''}`;
+}
+
+function assertFieldGeometryMatches(geometry, grid) {
+  if (!grid.atoms?.length) return;
+  const lines = geometry.data.replace(/\r\n?/g, '\n').trimEnd().split('\n');
+  const count = Number(lines[0]);
+  if (!Number.isSafeInteger(count) || count !== grid.atoms.length) throw new Error('Volume atom block does not match its calculation geometry atom count.');
+  const symbols = ['','H','He','Li','Be','B','C','N','O','F','Ne','Na','Mg','Al','Si','P','S','Cl','Ar','K','Ca','Sc','Ti','V','Cr','Mn','Fe','Co','Ni','Cu','Zn','Ga','Ge','As','Se','Br','Kr','Rb','Sr','Y','Zr','Nb','Mo','Tc','Ru','Rh','Pd','Ag','Cd','In','Sn','Sb','Te','I','Xe','Cs','Ba','La','Ce','Pr','Nd','Pm','Sm','Eu','Gd','Tb','Dy','Ho','Er','Tm','Yb','Lu','Hf','Ta','W','Re','Os','Ir','Pt','Au','Hg','Tl','Pb','Bi','Po','At','Rn','Fr','Ra','Ac','Th','Pa','U','Np','Pu','Am','Cm','Bk','Cf','Es','Fm','Md','No','Lr','Rf','Db','Sg','Bh','Hs','Mt','Ds','Rg','Cn','Nh','Fl','Mc','Lv','Ts','Og'];
+  for (let index = 0; index < count; index++) {
+    const fields = lines[index + 2]?.trim().split(/\s+/) || [];
+    const expected = grid.atoms[index];
+    const coordinates = fields.slice(1, 4).map(Number);
+    if (fields[0] !== symbols[expected.atomicNumber] || coordinates.length !== 3 || coordinates.some((value, axis) => !Number.isFinite(value) || Math.abs(value - expected.position[axis]) > 0.02)) throw new Error(`Volume atom ${index + 1} does not match the calculation geometry.`);
+  }
+}
+
+function updateOrbitalProvenance(dataset, field, { imported = false } = {}) {
+  el.orbitalLegend.hidden = false;
+  const orbital = field?.quantity === 'orbital';
+  el.orbitalLegendSwatches.hidden = !((orbital || imported) && el.orbitalMode.value === 'phase');
+  if (el.orbitalMode.value === 'phase' && el.orbitalLegendSwatches.childNodes.length >= 4) {
+    el.orbitalLegendSwatches.childNodes[1].textContent = imported ? ' positive scalar' : ' positive phase';
+    el.orbitalLegendSwatches.childNodes[3].textContent = imported ? ' negative scalar' : ' negative phase';
+  }
+  const sourceGeometry = dataset?.calculation?.sourceGeometry || {};
+  const references = Array.isArray(dataset?.references) ? dataset.references.filter(value => typeof value === 'string' && value.trim()) : [];
+  const source = dataset ? [sourceGeometry.provider, sourceGeometry.id, dataset.geometryLicense, dataset.provenance, references.join(', ')].filter(value => typeof value === 'string' && value.trim()).join(' · ')
+    : imported ? 'User-supplied local volume · provenance not assessed' : 'Original calculation output';
+  const quantityLabel = el.orbitalMode.value === 'probability' ? 'orbital probability |ψ|²' : field?.quantity || (imported ? 'user-imported scalar field' : 'scalar field');
+  const orbitalDetails = field?.quantity === 'orbital' ? [field.orbitalIndex != null && `MO ${field.orbitalIndex}`, field.energyEV != null && `${field.energyEV} eV`, field.occupation != null && `occupation ${field.occupation}`, field.spin && `${field.spin} spin`].filter(Boolean).join(' · ') : '';
+  el.orbitalProvenance.textContent = `${imported ? 'Local import' : `${dataset?.name || dataset?.id} · ${dataset?.method || 'method not supplied'} / ${dataset?.basis || 'basis not supplied'}`} · ${quantityLabel} · ${volumeUnits()}${orbitalDetails ? ` · ${orbitalDetails}` : ''}${source ? ` · ${source}` : ''}`;
+}
+
+async function loadSelectedOrbital() {
+  const dataset = selectedOrbitalDataset(); const field = selectedOrbitalField(dataset);
+  if (!dataset || !field) return;
+  const generation = ++orbitalLoadGeneration;
+  const previous = { dataset: activeOrbitalDataset, field: activeOrbitalField, volume: activeVolume, imported: importedVolume };
+  let renderAttempted = false;
+  el.orbitalLoad.disabled = true; el.orbitalMessage.textContent = 'Verifying and loading the calculation field…'; el.orbitalMessage.classList.remove('is-error');
+  try {
+    const geometryText = dataset.geometry.data;
+    if (dataset.geometry.sha256) {
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(geometryText));
+      const hash = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+      if (hash.toLowerCase() !== String(dataset.geometry.sha256).toLowerCase()) throw new Error('Calculation geometry integrity check failed.');
+    }
+    const loaded = await loadOrbitalField(dataset, field);
+    if (generation !== orbitalLoadGeneration || selectedOrbitalDataset()?.id !== dataset.id || selectedOrbitalField()?.id !== field.id) throw new Error('Calculation or field selection changed while the volume was loading.');
+    if (loaded.grid.voxelCount > 300_000) throw new Error('This field exceeds the 300,000 voxel interactive surface limit.');
+    assertFieldGeometryMatches(dataset.geometry, loaded.grid);
+    const count = countFromText(geometryText, 'xyz');
+    if (!count || count > MAX_ATOMS) throw new Error('Calculation geometry has an unsupported atom count.');
+    const sourceGeometry = dataset.calculation?.sourceGeometry || {};
+    const references = Array.isArray(dataset.references) ? dataset.references.filter(value => typeof value === 'string') : [];
+    const provenance = text(dataset.provenance, 'Original calculation provenance not supplied.');
+    const description = `${provenance} New ${dataset.method || 'quantum chemistry'} calculation with ${dataset.basis || 'basis not supplied'}; charge ${dataset.charge ?? 'not supplied'}, multiplicity ${dataset.multiplicity ?? 'not supplied'}, ${dataset.calculation?.electrons ?? 'electron count not supplied'} electrons; ${dataset.calculation?.converged ? 'converged' : 'convergence not reported'}. This is a calculated reference field, not a measurement or a database-retrieved wavefunction.`;
+    const record = normalizeRecord({ id: `calculation-${dataset.id}`, source: 'Local calculation', title: `${dataset.name || dataset.id} · calculated geometry`, format: 'xyz', data: geometryText,
+      license: text(dataset.geometryLicense, text(dataset.dataLicense, text(orbitalManifest?.dataLicense, 'Calculation output · input-data rights and redistribution terms are recorded with the source'))), sourceUrl: safeHttps(sourceGeometry.url),
+      metadata: { formula: dataset.formula, atomCount: count, geometryType: 'calculated isolated-molecule geometry', geometryUnits: dataset.geometry.units,
+        ...(Array.isArray(dataset.geometry.latticeVectorsAngstrom) ? { latticeVectors: dataset.geometry.latticeVectorsAngstrom, coordinateUnits: 'angstrom', geometryType: 'calculated periodic crystal geometry' } : {}),
+        description, provenance: [provenance, sourceGeometry.provider, sourceGeometry.id, sourceGeometry.url, dataset.geometryLicense, dataset.dataLicense || orbitalManifest?.dataLicense, references.join(', '), dataset.calculation?.software && `${dataset.calculation.software} ${dataset.calculation.version || ''}`, dataset.method, dataset.basis, dataset.calculation?.energyHartree != null && `${dataset.calculation.energyHartree} Hartree`, dataset.calculation?.converged ? 'SCF converged' : 'convergence not reported'].filter(Boolean).join(' · '),
+        geometryLicense: dataset.geometryLicense || null, dataLicense: dataset.dataLicense || orbitalManifest?.dataLicense || null, references,
+        quantity: field.quantity, fieldId: field.id, orbitalIndex: field.orbitalIndex, occupation: field.occupation, spin: field.spin, energyEV: field.energyEV, fieldUnits: field.units } });
+    activeOrbitalDataset = dataset; activeOrbitalField = field; activeVolume = loaded; importedVolume = false; importedDatasetIndex = 0;
+    showCell = Boolean(dataset.geometry.latticeVectorsAngstrom); el.cellToggle.checked = showCell;
+    setOrbitalModeAvailability(field);
+    updateOrbitalProvenance(dataset, field);
+    el.orbitalIsovalue.disabled = false; el.orbitalOpacity.disabled = false;
+    setState('rendering'); renderAttempted = true; commitRecord(record);
+    el.orbitalExport.disabled = false; el.orbitalClear.disabled = false;
+    el.orbitalMessage.textContent = `${field.label} loaded on the matching ${dataset.geometry.units} calculation geometry. Grid: ${loaded.grid.dimensions.join(' × ')} voxels.`;
+    announce(`Loaded ${field.label} for ${dataset.name || dataset.id}; the displayed geometry is from the same calculation.`);
+  } catch (error) {
+    if (generation !== orbitalLoadGeneration) return;
+    activeVolume = previous.volume; activeOrbitalDataset = previous.dataset; activeOrbitalField = previous.field; importedVolume = previous.imported;
+    if (renderAttempted && activeRecord) { try { renderRecord(activeRecord, { fit: false }); } catch { /* Keep the selected calculation model if field recovery fails. */ } }
+    el.orbitalMessage.textContent = messageOf(error); el.orbitalMessage.classList.add('is-error');
+  } finally { if (generation === orbitalLoadGeneration) el.orbitalLoad.disabled = false; }
+}
+
+function geometryFromCube(grid) {
+  if (!grid.atoms.length) return null;
+  const symbols = ['','H','He','Li','Be','B','C','N','O','F','Ne','Na','Mg','Al','Si','P','S','Cl','Ar','K','Ca','Sc','Ti','V','Cr','Mn','Fe','Co','Ni','Cu','Zn','Ga','Ge','As','Se','Br','Kr','Rb','Sr','Y','Zr','Nb','Mo','Tc','Ru','Rh','Pd','Ag','Cd','In','Sn','Sb','Te','I','Xe','Cs','Ba','La','Ce','Pr','Nd','Pm','Sm','Eu','Gd','Tb','Dy','Ho','Er','Tm','Yb','Lu','Hf','Ta','W','Re','Os','Ir','Pt','Au','Hg','Tl','Pb','Bi','Po','At','Rn','Fr','Ra','Ac','Th','Pa','U','Np','Pu','Am','Cm','Bk','Cf','Es','Fm','Md','No','Lr','Rf','Db','Sg','Bh','Hs','Mt','Ds','Rg','Cn','Nh','Fl','Mc','Lv','Ts','Og'];
+  return `${grid.atoms.length}\nImported from CUBE volumetric atom block; coordinates converted to angstrom.\n${grid.atoms.map(atom => `${symbols[atom.atomicNumber] || `E${atom.atomicNumber}`} ${atom.position.map(value => value.toFixed(8)).join(' ')}`).join('\n')}\n`;
+}
+
+async function importVolumeFile(file) {
+  if (!file) return;
+  el.orbitalMessage.textContent = 'Parsing local volume with byte, grid and value limits…'; el.orbitalMessage.classList.remove('is-error');
+  try {
+    if (file.size > VOLUME_LIMITS.maxTextBytes) throw new Error('Compressed volume exceeds the 32 MiB limit.');
+    const loaded = await decodeVolumeFile(file);
+    if (loaded.grid.voxelCount > 300_000) throw new Error('This field exceeds the 300,000 voxel interactive surface limit.');
+    activeOrbitalDataset = null; activeOrbitalField = null; activeVolume = loaded; importedVolume = true; importedDatasetIndex = 0;
+    const geometry = loaded.format === 'cube' ? geometryFromCube(loaded.grid) : null;
+    if (geometry) {
+      const count = loaded.grid.atoms.length;
+      const record = normalizeRecord({ id: `local-volume-${Date.now()}`, source: 'Local volume file', title: file.name, format: 'xyz', data: geometry, license: 'User-provided local volume · source and terms not assessed', sourceUrl: null,
+        metadata: { atomCount: count, geometryType: 'atom block embedded with imported CUBE', geometryUnits: 'angstrom', description: 'Displayed geometry comes from the atom block in this same imported CUBE file.' } });
+      showCell = false; el.cellToggle.checked = false; commitRecord(record);
+    } else {
+      setState('rendering', 'Displaying a standalone volume because the imported field has no atom coordinates.');
+      activeRecord = null; currentAtomCount = 0; detachModels();
+      showSupercell = false; periodicReplicaCount = 1; el.supercellToggle.checked = false; el.supercellToggle.disabled = true;
+      el.title.textContent = file.name; el.summary.textContent = 'Imported scalar field · no structure geometry supplied'; el.origin.textContent = 'LOCAL VOLUME'; el.format.textContent = loaded.format.toUpperCase();
+      el.atomCount.textContent = '0'; el.detailAtoms.textContent = '0'; el.formatReadout.textContent = `${loaded.format.toUpperCase()} volume`;
+      el.detailTitle.textContent = file.name; el.detailFormat.textContent = loaded.format.toUpperCase(); el.detailIdRow.hidden = true; el.detailFormulaRow.hidden = true;
+      el.detailSource.textContent = 'User-provided local volume'; el.detailLicense.textContent = 'Source and terms not assessed'; el.detailDescription.textContent = 'This scalar field has no attached atom coordinates or source calculation record; it is displayed without a molecular structure.';
+      el.overlay.hidden = true;
+    }
+    const first = Number(loaded.grid.values[0]); const signed = loaded.grid.values.some(value => value < 0);
+    el.orbitalMode.value = signed ? 'phase' : 'density'; setOrbitalModeAvailability(null, true);
+    el.orbitalDataset.replaceChildren(); const importedOption = document.createElement('option'); importedOption.value = ''; importedOption.textContent = 'Local imported field'; el.orbitalDataset.append(importedOption);
+    el.orbitalField.replaceChildren();
+    const datasetCount = loaded.grid.datasetCount || 1;
+    for (let index = 0; index < datasetCount; index++) { const option = document.createElement('option'); option.value = String(index); const orbitalId = loaded.grid.orbitalIds[index]; option.textContent = orbitalId == null ? `${loaded.format.toUpperCase()} field` : `Orbital dataset ${orbitalId}`; el.orbitalField.append(option); }
+    el.orbitalDataset.disabled = true; el.orbitalField.disabled = datasetCount < 2; el.orbitalLoad.disabled = true;
+    setOrbitalIsovalue(Math.max(0.001, Math.abs(Number.isFinite(first) ? first : 0.03) * 0.25), 'source units');
+    el.orbitalOpacity.disabled = false; el.orbitalExport.disabled = false; el.orbitalClear.disabled = false;
+    updateOrbitalProvenance(null, null, { imported: true });
+    refreshActiveVolume();
+    if (!activeRecord) { viewer.zoomTo(); viewer.render(); setState('rendered', 'Standalone scalar volume displayed without a structure.'); }
+    el.orbitalMessage.textContent = `Imported ${loaded.format.toUpperCase()} scalar field (${loaded.grid.dimensions.join(' × ')}; ${loaded.grid.voxelCount.toLocaleString()} voxels). ${datasetCount > 1 ? 'Select a dataset ID.' : geometry ? 'Structure atoms came from this CUBE.' : 'No structure geometry was supplied; volume displayed alone.'}`;
+  } catch (error) { el.orbitalMessage.textContent = messageOf(error); el.orbitalMessage.classList.add('is-error'); }
+}
+
+function clearActiveVolume() {
+  orbitalLoadGeneration++;
+  const hadVolume = Boolean(activeVolume);
+  if (activeVolumeShapes.length && viewer && typeof viewer.removeShape === 'function') for (const shape of activeVolumeShapes) viewer.removeShape(shape);
+  else if (activeVolumeShapes.length && viewer && typeof viewer.removeAllShapes === 'function') viewer.removeAllShapes();
+  activeVolumeShapes = []; volumeSurfaceCount = 0; activeVolume = null; activeOrbitalDataset = null; activeOrbitalField = null; importedVolume = false;
+  el.orbitalExport.disabled = true; el.orbitalClear.disabled = true; el.orbitalLegend.hidden = true;
+  el.orbitalMessage.textContent = 'Volume field cleared.'; el.orbitalMessage.classList.remove('is-error');
+  const periodic = activeRecord ? periodicXYZInfo(activeRecord) : null;
+  showSupercell = Boolean(periodic);
+  periodicReplicaCount = periodic ? periodic.count * (showSupercell ? 8 : 1) : 1;
+  el.supercellToggle.disabled = !periodic;
+  el.supercellToggle.checked = showSupercell;
+  if (activeRecord && hadVolume) { try { renderRecord(activeRecord, { fit: false }); } catch (error) { el.orbitalMessage.textContent = messageOf(error); } }
+  else if (activeRecord) { if (showCell) drawCell(); viewer.render(); }
+  updateTestingHook();
+}
+
+function exportOrbitalData() {
+  if (!activeVolume) return;
+  const mode = el.orbitalMode.value;
+  const displayValues = fieldSlice(activeVolume, importedVolume ? importedDatasetIndex : 0, mode === 'probability');
+  const bundle = { schema: 'crystal-developer.volume-field.v1', dataset: activeOrbitalDataset ? { id: activeOrbitalDataset.id, name: activeOrbitalDataset.name, formula: activeOrbitalDataset.formula, method: activeOrbitalDataset.method, basis: activeOrbitalDataset.basis, calculation: activeOrbitalDataset.calculation, geometry: activeOrbitalDataset.geometry, provenance: activeOrbitalDataset.provenance || null, geometryLicense: activeOrbitalDataset.geometryLicense || null, dataLicense: activeOrbitalDataset.dataLicense || orbitalManifest?.dataLicense || null, references: Array.isArray(activeOrbitalDataset.references) ? activeOrbitalDataset.references : [] } : null,
+    field: activeOrbitalField || { quantity: 'user-imported scalar field', fileFormat: activeVolume.format }, grid: { dimensions: activeVolume.grid.dimensions, origin: activeVolume.grid.origin, axes: activeVolume.grid.axes, coordinateUnits: activeVolume.grid.units, valueUnits: volumeUnits() },
+    originalText: activeVolume.text, displayedVolumeText: fieldVolumeText(displayValues, mode), displayedValuesExported: true,
+    display: { mode, isovalue: Number(el.orbitalIsovalue.value), valueUnits: volumeUnits(), opacity: Number(el.orbitalOpacity.value) },
+    sourceValueUnits: importedVolume ? null : activeOrbitalField?.units || null, notice: importedVolume ? 'User-supplied volume; source and rights were not assessed.' : 'Original calculation output; the field is paired with this calculation geometry and is not a measurement.' };
+  const blob = new Blob([JSON.stringify(bundle)], { type: 'application/json;charset=utf-8' }); const url = URL.createObjectURL(blob); const link = document.createElement('a');
+  link.href = url; link.download = `${String(activeOrbitalDataset?.id || 'local-volume').replace(/[^a-zA-Z0-9._-]/g, '_')}-volume.json`; document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function initializeOrbitalLibrary() {
+  try {
+    orbitalManifest = await loadOrbitalLibrary();
+    el.orbitalDataset.replaceChildren();
+    for (const dataset of orbitalManifest.datasets) { const option = document.createElement('option'); option.value = dataset.id; option.textContent = `${dataset.name || dataset.id} · ${dataset.formula || 'formula not supplied'} · ${dataset.method || 'method not supplied'} / ${dataset.basis || 'basis not supplied'}`; el.orbitalDataset.append(option); }
+    el.orbitalDataset.disabled = !orbitalManifest.datasets.length;
+    populateOrbitalFields(selectedOrbitalDataset());
+    el.orbitalStatus.textContent = orbitalManifest.datasets.length ? `${orbitalManifest.datasets.length} source-attributed calculations` : 'No calculation fields are available.';
+    el.orbitalIsovalue.disabled = !orbitalManifest.datasets.length; el.orbitalOpacity.disabled = !orbitalManifest.datasets.length;
+  } catch (error) {
+    el.orbitalStatus.textContent = 'Reference calculations unavailable.';
+    el.orbitalMessage.textContent = messageOf(error);
+    el.orbitalMessage.classList.add('is-error');
+  }
+}
+
 function updateTestingHook() {
-  globalThis.__dataViewerState = Object.freeze({ status: state, selectedSource: activeSourceId(activeRecord), searchSource: selectedSource, format: activeRecord?.format || null, atomCount: currentAtomCount, sourceName: activeRecord ? displaySource(activeRecord) : null });
+  let minmax = null;
+  if (activeVolume?.grid?.voxelCount) {
+    const grid = activeVolume.grid; const datasetCount = grid.datasetCount || 1; const datasetIndex = importedVolume ? importedDatasetIndex : 0; const probability = el.orbitalMode.value === 'probability';
+    let min = Infinity, max = -Infinity;
+    for (let i = 0; i < grid.voxelCount; i++) { const raw = grid.values[i * datasetCount + datasetIndex]; const value = probability ? raw * raw : raw; if (value < min) min = value; if (value > max) max = value; }
+    if (Number.isFinite(min) && Number.isFinite(max)) minmax = { min, max };
+  }
+  const type = activeOrbitalField?.quantity || (importedVolume ? 'user-imported-scalar' : null);
+  const provenanceSummary = activeOrbitalDataset ? `${activeOrbitalDataset.id}: ${activeOrbitalDataset.method || 'method unspecified'} / ${activeOrbitalDataset.basis || 'basis unspecified'}` : importedVolume ? 'User-provided local volume; provenance unassessed' : null;
+  globalThis.__dataViewerState = Object.freeze({ status: state, selectedSource: activeSourceId(activeRecord), searchSource: selectedSource, format: activeRecord?.format || null, atomCount: currentAtomCount, sourceName: activeRecord ? displaySource(activeRecord) : null,
+    periodicDisplay: Object.freeze({ repeated: showSupercell, cells: showSupercell ? [2, 2, 2] : [1, 1, 1], atomCount: currentAtomCount, replicaGeometryCount: periodicReplicaCount, unitCellOutline: showCell }),
+    orbital: Object.freeze({ fieldType: type, min: minmax?.min ?? null, max: minmax?.max ?? null, isovalue: activeVolume ? Number(el.orbitalIsovalue.value) : null, surfaceCount: volumeSurfaceCount,
+      gridDimensions: activeVolume ? [...activeVolume.grid.dimensions] : null, atomCount: currentAtomCount, provenanceSummary }) });
 }
 
 async function initializeClients() {
@@ -507,11 +940,34 @@ el.host.addEventListener('keydown', event => {
   viewer.render();
 });
 el.cellToggle.addEventListener('change', () => { showCell = el.cellToggle.checked; if (activeRecord) { try { renderRecord(activeRecord, { fit: false }); } catch (error) { setState('error', messageOf(error)); } } });
+el.supercellToggle.addEventListener('change', () => { showSupercell = el.supercellToggle.checked; if (activeRecord) { try { renderRecord(activeRecord, { fit: true }); } catch (error) { setState('error', messageOf(error)); } } });
 document.querySelectorAll('[data-representation]').forEach(button => button.addEventListener('click', () => {
   representation = button.dataset.representation;
   document.querySelectorAll('[data-representation]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
   if (activeRecord) { try { renderRecord(activeRecord, { fit: false }); } catch (error) { setState('error', messageOf(error)); } }
 }));
+el.orbitalDataset.addEventListener('change', () => { orbitalLoadGeneration++; if (activeVolume && !importedVolume) clearActiveVolume(); populateOrbitalFields(selectedOrbitalDataset()); });
+el.orbitalField.addEventListener('change', () => {
+  orbitalLoadGeneration++;
+  if (activeVolume && !importedVolume && (activeOrbitalDataset?.id !== selectedOrbitalDataset()?.id || activeOrbitalField?.id !== el.orbitalField.value)) clearActiveVolume();
+  if (importedVolume) { importedDatasetIndex = Number(el.orbitalField.value) || 0; refreshActiveVolume(); }
+  else { const field = selectedOrbitalField(); el.orbitalLoad.disabled = !field; setOrbitalModeAvailability(field); if (field?.defaultIsovalue > 0) setOrbitalIsovalue(field.defaultIsovalue, field.units); }
+});
+el.orbitalMode.addEventListener('change', () => {
+  if (!importedVolume && activeOrbitalField?.quantity === 'orbital' && activeOrbitalField.defaultIsovalue > 0) {
+    if (el.orbitalMode.value === 'probability') setOrbitalIsovalue(activeOrbitalField.defaultIsovalue ** 2, volumeUnits());
+    else setOrbitalIsovalue(activeOrbitalField.defaultIsovalue, volumeUnits());
+  }
+  if (activeVolume) refreshActiveVolume(); updateOrbitalProvenance(activeOrbitalDataset, activeOrbitalField, { imported: importedVolume });
+});
+el.orbitalIsovalue.addEventListener('input', () => { el.orbitalIsovalueReadout.textContent = `${Number(el.orbitalIsovalue.value).toPrecision(4)} ${volumeUnits()}`; refreshActiveVolume(); });
+el.orbitalOpacity.addEventListener('input', () => { el.orbitalOpacityReadout.textContent = Number(el.orbitalOpacity.value).toFixed(2); refreshActiveVolume(); });
+el.orbitalShowAtoms.addEventListener('change', () => { if (activeRecord) { try { renderRecord(activeRecord, { fit: false }); } catch (error) { setState('error', messageOf(error)); } } });
+el.orbitalLoad.addEventListener('click', () => void loadSelectedOrbital());
+el.orbitalImport.addEventListener('click', () => el.orbitalFileInput.click());
+el.orbitalFileInput.addEventListener('change', event => { const file = event.currentTarget.files?.[0]; void importVolumeFile(file); event.currentTarget.value = ''; });
+el.orbitalExport.addEventListener('click', exportOrbitalData);
+el.orbitalClear.addEventListener('click', clearActiveVolume);
 
 globalThis.__dataViewer = Object.freeze({
   getState: () => globalThis.__dataViewerState,
@@ -519,12 +975,19 @@ globalThis.__dataViewer = Object.freeze({
   loadResult: index => { const card = el.resultList.querySelector(`[data-result-index="${Number(index)}"]`); return card?.click(); },
   loadRecord: record => {
     const safe = normalizeRecord(record);
+    clearActiveVolume();
     showCell = false; el.cellToggle.checked = false;
     setState('rendering'); commitRecord(safe); return globalThis.__dataViewerState;
   },
   selectSource: id => { selectedSource = id || null; renderSources(); },
   cancelSearch: () => { searchController?.abort(); searchController = null; el.cancelSearch.hidden = true; el.searchStatus.textContent = 'Search cancelled.'; setState(activeRecord ? 'rendered' : 'ready'); },
   loadLocalFixture: () => loadLocalExample(),
+  loadOrbital: (datasetId, fieldId) => {
+    const dataset = orbitalManifest?.datasets?.find(item => item.id === String(datasetId));
+    if (!dataset || !dataset.fields.some(field => field.id === String(fieldId))) throw new Error('Unknown calculation or field ID.');
+    el.orbitalDataset.value = dataset.id; populateOrbitalFields(dataset); el.orbitalField.value = String(fieldId); return loadSelectedOrbital();
+  },
+  clearOrbital: () => clearActiveVolume(),
 });
 updateTestingHook();
 void initializeClients();
@@ -538,4 +1001,5 @@ catch (error) {
   el.exportButton.disabled = !activeRecord; el.exportOriginalButton.disabled = !activeRecord;
   setState('error', messageOf(error));
 }
+void initializeOrbitalLibrary();
 globalThis.addEventListener('pagehide', () => { searchController?.abort(); loadController?.abort(); resizeObserver?.disconnect(); viewer?.clear(); }, { once: true });

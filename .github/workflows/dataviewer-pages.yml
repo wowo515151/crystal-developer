@@ -20,12 +20,17 @@ jobs:
       pages_artifact_id: ${{ steps.pages.outputs.artifact_id }}
       site_release_sha256: ${{ steps.binding.outputs.site_release_sha256 }}
       site_inventory_sha256: ${{ steps.binding.outputs.site_inventory_sha256 }}
+      orbital_library_sha256: ${{ steps.binding.outputs.orbital_library_sha256 }}
     env:
       RELEASE_PROFILE: r1
       RELEASE_R1_ENABLED: 'true'
       NPM_CONFIG_IGNORE_SCRIPTS: 'true'
       NPM_CONFIG_AUDIT: 'false'
       NPM_CONFIG_FUND: 'false'
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONNOUSERSITE: '1'
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -46,18 +51,25 @@ jobs:
           node scripts/check-contracts.mjs
           git diff --exit-code
       - name: Test first-party DataViewer clients and hosted-runner guards
-        run: node --test tests/dataviewer-clients.test.mjs tests/dataviewer-packaging.test.mjs
+        run: node --test tests/dataviewer-clients.test.mjs tests/dataviewer-search.test.mjs tests/dataviewer-volume.test.mjs tests/dataviewer-orbital-library.test.mjs tests/orbital-pipeline-guard.test.mjs tests/dataviewer-packaging.test.mjs tests/dataviewer-upgrade-hosted.test.mjs
+      - name: Prepare pinned scientific environment and generate original fields
+        run: |
+          /usr/bin/python3 -I -B orbital-pipeline/prepare.py
+          .orbital-python/bin/python -I -B orbital-pipeline/generate.py
       - name: Provision pinned Chromium on the hosted runner
         run: node node_modules/playwright/cli.js install --with-deps chromium
       - name: Build the R1 workbench and package the DataViewer portal
         run: node scripts/build-dataviewer-site.mjs
       - name: Test the exact packaged site in Chromium
         run: node scripts/check-dataviewer.mjs
+      - name: Verify calculated field interactions and exact scientific search
+        run: node scripts/check-dataviewer-upgrade.mjs
       - name: Bind final site metadata digests
         id: binding
         run: |
           echo "site_release_sha256=$(sha256sum dist/site-release.json | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
           echo "site_inventory_sha256=$(sha256sum dist/site-inventory.json | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          echo "orbital_library_sha256=$(sha256sum dist/dataviewer/orbitals/library.json | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
       - name: Retain bounded JSON test evidence
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
@@ -66,6 +78,8 @@ jobs:
           path: |
             dataviewer-evidence/build.json
             dataviewer-evidence/report.json
+            dataviewer-evidence/upgrade.json
+            orbital-evidence/report.json
           if-no-files-found: error
           retention-days: 30
       - name: Upload the exact tested site for Pages
@@ -119,6 +133,7 @@ jobs:
       EXPECTED_SOURCE_COMMIT: ${{ github.sha }}
       EXPECTED_SITE_RELEASE_SHA256: ${{ needs.build-and-test.outputs.site_release_sha256 }}
       EXPECTED_SITE_INVENTORY_SHA256: ${{ needs.build-and-test.outputs.site_inventory_sha256 }}
+      EXPECTED_ORBITAL_LIBRARY_SHA256: ${{ needs.build-and-test.outputs.orbital_library_sha256 }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -135,11 +150,15 @@ jobs:
           node node_modules/playwright/cli.js install --with-deps chromium
       - name: Verify final Pages bytes, release binding and actual browser
         run: node scripts/check-dataviewer.mjs
+      - name: Verify deployed scientific fields and exact query behavior
+        run: node scripts/check-dataviewer-upgrade.mjs
       - name: Retain actual-origin JSON evidence
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: dataviewer-deployed-evidence
-          path: dataviewer-evidence/report.json
+          path: |
+            dataviewer-evidence/report.json
+            dataviewer-evidence/upgrade.json
           if-no-files-found: error
           retention-days: 30

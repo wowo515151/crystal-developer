@@ -1,0 +1,197 @@
+const MAX_TEXT_BYTES = 32 * 1024 * 1024;
+const MAX_VOXELS = 1_000_000;
+const BOHR_ANGSTROM = 0.529177210903;
+
+function finiteList(line, count, label) {
+  const fields = line.trim().split(/\s+/);
+  if (fields.length < count) throw new Error(`Volume ${label} row is incomplete.`);
+  const values = fields.slice(0, count).map(Number);
+  if (values.some(value => !Number.isFinite(value))) throw new Error(`Volume ${label} contains a non-finite number.`);
+  return values;
+}
+
+function decodeText(input) {
+  if (typeof input !== 'string') throw new TypeError('Volume data must be text.');
+  if (new TextEncoder().encode(input).byteLength > MAX_TEXT_BYTES) throw new Error('Volume text exceeds the 32 MiB input limit.');
+  if (input.includes('\0')) throw new Error('Binary volume content is not accepted.');
+  return input.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+}
+
+function productWithin(dimensions) {
+  const product = dimensions.reduce((a, b) => a * b, 1);
+  if (!Number.isSafeInteger(product) || product < 1 || product > MAX_VOXELS) {
+    throw new Error(`Volume grid must contain between 1 and ${MAX_VOXELS.toLocaleString()} voxels.`);
+  }
+  return product;
+}
+
+function axesAreSingular(axes) {
+  const dot = (u, v) => u.reduce((sum, value, i) => sum + value * v[i], 0);
+  const cross = (u, v) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+  const [a, b, c] = axes; const denominator = Math.hypot(...a) * Math.hypot(...b) * Math.hypot(...c);
+  return !Number.isFinite(denominator) || denominator === 0 || Math.abs(dot(a, cross(b, c))) <= denominator * 1e-10;
+}
+
+/** Parse Gaussian CUBE without allocating a second full-size value array. Grid axes and origin are retained. */
+export function parseCube(input) {
+  const text = decodeText(input);
+  const lines = text.split('\n');
+  if (lines.length < 7) throw new Error('CUBE volume is missing its header.');
+  const atomHeader = finiteList(lines[2], 4, 'atom/origin');
+  if (!Number.isSafeInteger(atomHeader[0])) throw new Error('CUBE atom count must be an integer.');
+  const signedAtoms = Math.trunc(atomHeader[0]);
+  if (!Number.isSafeInteger(signedAtoms) || Math.abs(signedAtoms) > 25_000) throw new Error('CUBE atom count is outside the supported range.');
+  const dimensions = [];
+  const axes = [];
+  let angstrom = null;
+  for (let axis = 0; axis < 3; axis++) {
+    const row = finiteList(lines[3 + axis], 4, `grid ${axis + 1}`);
+    if (!Number.isSafeInteger(row[0])) throw new Error('CUBE grid dimensions must be integers.');
+    const count = Math.trunc(row[0]);
+    if (!Number.isSafeInteger(count) || count === 0) throw new Error('CUBE grid dimensions must be nonzero integers.');
+    const currentAngstrom = count < 0;
+    if (angstrom !== null && angstrom !== currentAngstrom) throw new Error('CUBE grid axes use inconsistent Bohr/angstrom conventions.');
+    angstrom = currentAngstrom;
+    dimensions.push(Math.abs(count));
+    axes.push(row.slice(1));
+  }
+  if (axesAreSingular(axes)) throw new Error('CUBE grid axes are zero or singular.');
+  const voxelCount = productWithin(dimensions);
+  const atomCount = Math.abs(signedAtoms);
+  let cursor = 6;
+  const atoms = [];
+  for (let index = 0; index < atomCount; index++, cursor++) {
+    if (!lines[cursor]) throw new Error('CUBE atom list is truncated.');
+    const atom = finiteList(lines[cursor], 5, `atom ${index + 1}`);
+    if (!Number.isSafeInteger(atom[0])) throw new Error(`CUBE atom ${index + 1} atomic number must be an integer.`);
+    const atomicNumber = Math.trunc(atom[0]);
+    if (atomicNumber < 0 || atomicNumber > 118) throw new Error('CUBE atom has an invalid atomic number.');
+    atoms.push({ atomicNumber, charge: atom[1], position: atom.slice(2, 5) });
+  }
+  let orbitalIds = [];
+  let valueCount = voxelCount;
+  if (signedAtoms < 0) {
+    const headerTokens = [];
+    while (cursor < lines.length && headerTokens.length < 65) {
+      const row = lines[cursor].trim().split(/\s+/).filter(Boolean);
+      if (!row.length) { cursor++; continue; }
+      if (row.some(token => !Number.isFinite(Number(token)))) throw new Error('CUBE orbital ID list must contain only numeric IDs.');
+      headerTokens.push(...row.map(Number));
+      cursor++;
+      const n = headerTokens[0];
+      if (Number.isSafeInteger(n) && n >= 1 && n <= 64 && headerTokens.length >= n + 1) {
+        if (headerTokens.length !== n + 1) throw new Error('CUBE orbital ID row contains extra tokens.');
+        break;
+      }
+    }
+    const n = headerTokens[0];
+    if (!Number.isSafeInteger(n) || n < 1 || n > 64 || headerTokens.length < n + 1) throw new Error('CUBE orbital ID list is invalid or truncated.');
+    orbitalIds = headerTokens.slice(1, n + 1);
+    if (orbitalIds.some(id => !Number.isSafeInteger(id))) throw new Error('CUBE orbital IDs must be integers.');
+    valueCount *= n;
+  } else {
+    let headerLine = cursor;
+    while (headerLine < lines.length && !lines[headerLine].trim()) headerLine++;
+    const candidate = (lines[headerLine] || '').trim().split(/\s+/).filter(Boolean);
+    const valuesAfterHeader = lines.slice(headerLine + 1).join(' ').trim().split(/\s+/).filter(Boolean);
+    const nval = candidate.length === 1 ? Number(candidate[0]) : NaN;
+    if (Number.isSafeInteger(nval) && nval >= 1 && nval <= 64 && valuesAfterHeader.length === nval * voxelCount) {
+      if (nval > 1) throw new Error('Positive-NATOMS CUBE NVAL>1 fields are unsupported; use a negative-NATOMS orbital-ID file.');
+      cursor = headerLine + 1;
+    }
+  }
+  if (valueCount > MAX_VOXELS) throw new Error('Multi-orbital CUBE value count exceeds the one-million-value limit.');
+  const tokens = lines.slice(cursor).join(' ').trim().split(/\s+/).filter(Boolean);
+  if (tokens.length !== valueCount) throw new Error(`CUBE declares ${valueCount} values but contains ${tokens.length}.`);
+  const values = new Float32Array(valueCount);
+  for (let index = 0; index < tokens.length; index++) {
+    const value = Number(tokens[index]);
+    if (!Number.isFinite(value) || Math.abs(value) > 3.4e38) throw new Error('CUBE contains a non-finite or out-of-range value.');
+    values[index] = value;
+  }
+  const factor = angstrom ? 1 : BOHR_ANGSTROM;
+  return Object.freeze({ format: 'cube', voxelCount, valueCount, dimensions: Object.freeze(dimensions),
+    origin: Object.freeze(atomHeader.slice(1).map(value => value * factor)),
+    axes: Object.freeze(axes.map(row => Object.freeze(row.map(value => value * factor)))),
+    atoms: Object.freeze(atoms.map(atom => Object.freeze({ ...atom, position: Object.freeze(atom.position.map(value => value * factor)) }))),
+    orbitalIds: Object.freeze(orbitalIds), datasetCount: orbitalIds.length || 1, dataStartLine: cursor, inputUnits: angstrom ? 'angstrom' : 'bohr', units: 'angstrom', values });
+}
+
+/** Build a canonical bohr CUBE with one scalar field for renderer APIs. */
+export function singleFieldCube(input, parsed, values, datasetIndex = 0) {
+  const lines = decodeText(input).split('\n');
+  if (parsed?.format !== 'cube' || !(values instanceof Float32Array) || values.length !== parsed.voxelCount) throw new Error('A valid scalar CUBE field is required.');
+  if (!Number.isSafeInteger(datasetIndex) || datasetIndex < 0 || datasetIndex >= parsed.datasetCount) throw new Error('CUBE orbital dataset index is out of range.');
+  const factor = parsed.inputUnits === 'angstrom' ? 1 / BOHR_ANGSTROM : 1;
+  const origin = parsed.origin.map(value => value * factor);
+  const prefix = [lines[0], lines[1], `${parsed.atoms.length} ${origin.map(value => value.toExponential(9)).join(' ')}`];
+  parsed.dimensions.forEach((dimension, axis) => prefix.push(`${dimension} ${parsed.axes[axis].map(value => (value * factor).toExponential(9)).join(' ')}`));
+  for (const atom of parsed.atoms) prefix.push(`${atom.atomicNumber} ${atom.charge.toExponential(9)} ${atom.position.map(value => (value * factor).toExponential(9)).join(' ')}`);
+  const data = [];
+  for (let i = 0; i < parsed.voxelCount; i += 6) data.push(Array.from(values.subarray(i, Math.min(i + 6, parsed.voxelCount)), value => Number(value).toExponential(6)).join(' '));
+  return `${prefix.join('\n')}\n${data.join('\n')}\n`;
+}
+
+/** Parse OpenDX regular-grid scalar fields, rejecting non-axis-aligned grids until renderer matrix support is proven. */
+export function parseOpenDx(input) {
+  const text = decodeText(input);
+  const lines = text.split('\n');
+  const countsLine = lines.find(line => /^\s*object\s+\S+\s+class\s+gridpositions\s+counts\s+/i.test(line));
+  const originLine = lines.find(line => /^\s*origin\s+/i.test(line));
+  const deltaLines = lines.filter(line => /^\s*delta\s+/i.test(line));
+  const counts = countsLine && countsLine.trim().split(/\s+/).slice(-3).map(Number);
+  if (!counts || counts.some(n => !Number.isSafeInteger(n) || n < 1)) throw new Error('OpenDX grid counts are invalid.');
+  const voxelCount = productWithin(counts);
+  if (!originLine || deltaLines.length < 3) throw new Error('OpenDX origin or grid axes are missing.');
+  const origin = finiteList(originLine.replace(/^\s*origin\s+/i, ''), 3, 'origin');
+  const axes = deltaLines.slice(0, 3).map(line => finiteList(line.replace(/^\s*delta\s+/i, ''), 3, 'axis'));
+  if (axesAreSingular(axes)) throw new Error('OpenDX grid axes are zero or singular.');
+  const offAxis = axes.some((row, i) => row.some((v, j) => i !== j && Math.abs(v) > 1e-12));
+  if (offAxis) throw new Error('OpenDX oblique grids are not rendered because volume matrix behavior is not verified.');
+  const dataStart = lines.findIndex(line => /\bdata\s+follows\b/i.test(line));
+  if (dataStart < 0) throw new Error('OpenDX scalar data section is missing.');
+  const tokens = [];
+  for (const line of lines.slice(dataStart + 1)) {
+    if (tokens.length >= voxelCount) break;
+    const row = line.trim().split(/\s+/).filter(Boolean);
+    for (const token of row) { if (tokens.length >= voxelCount) break; tokens.push(token); }
+  }
+  if (tokens.length < voxelCount) throw new Error(`OpenDX declares ${voxelCount} values but is truncated.`);
+  const values = new Float32Array(voxelCount);
+  for (let i = 0; i < voxelCount; i++) {
+    const value = Number(tokens[i]);
+    if (!Number.isFinite(value) || Math.abs(value) > 3.4e38) throw new Error('OpenDX contains a non-finite or out-of-range value.');
+    values[i] = value;
+  }
+  return Object.freeze({ format: 'dx', voxelCount, valueCount: voxelCount, dimensions: Object.freeze(counts),
+    origin: Object.freeze(origin), axes: Object.freeze(axes.map(row => Object.freeze(row))), atoms: Object.freeze([]), orbitalIds: Object.freeze([]), units: 'unspecified', values });
+}
+
+export async function decodeVolumeFile(file, { maxBytes = MAX_TEXT_BYTES, decompress = globalThis.DecompressionStream } = {}) {
+  if (!file || typeof file.arrayBuffer !== 'function') throw new TypeError('Choose a local volume file.');
+  if (file.size > maxBytes) throw new Error('Compressed volume exceeds the input byte limit.');
+  const name = String(file.name || '').toLowerCase();
+  let bytes = new Uint8Array(await file.arrayBuffer());
+  let format = name.endsWith('.dx') || name.endsWith('.dx.gz') ? 'dx' : name.endsWith('.cube') || name.endsWith('.cub') || name.endsWith('.cube.gz') || name.endsWith('.cub.gz') ? 'cube' : null;
+  if (!format) throw new Error('Supported volume imports are CUBE, CUB, OpenDX, and their gzip forms.');
+  if (name.endsWith('.gz')) {
+    if (typeof decompress !== 'function') throw new Error('This browser does not support bounded gzip volume decoding.');
+    const stream = new Blob([bytes]).stream().pipeThrough(new decompress('gzip'));
+    const reader = stream.getReader(); const chunks = []; let total = 0;
+    try {
+      for (;;) {
+        const { value, done } = await reader.read(); if (done) break;
+        total += value.byteLength;
+        if (total > maxBytes) { await reader.cancel(); throw new Error('Decompressed volume exceeds the 32 MiB input limit.'); }
+        chunks.push(value);
+      }
+    } finally { reader.releaseLock?.(); }
+    bytes = new Uint8Array(total); let offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  }
+  const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  const grid = format === 'cube' ? parseCube(text) : parseOpenDx(text);
+  return Object.freeze({ format, text, grid });
+}
+
+export const VOLUME_LIMITS = Object.freeze({ maxTextBytes: MAX_TEXT_BYTES, maxVoxels: MAX_VOXELS });
