@@ -282,7 +282,7 @@ def zip_range_probe(expected_size: int) -> dict[str, Any]:
     tail_start = expected_size - TAIL_BYTES
     first = request(
         MATERIALS_ZIP_URL,
-        headers={"Range": f"bytes=-{TAIL_BYTES}", "Accept": "application/octet-stream"},
+        headers={"Range": f"bytes=-{TAIL_BYTES}", "Accept": "*/*"},
         read_limit=TAIL_BYTES,
         expected_range=(tail_start, expected_size - 1, expected_size),
     )
@@ -326,7 +326,7 @@ def zip_range_probe(expected_size: int) -> dict[str, Any]:
     cd_request = f"bytes={cd_offset}-{cd_offset + cd_size - 1}"
     cd = request(
         MATERIALS_ZIP_URL,
-        headers={"Range": cd_request, "Accept": "application/octet-stream"},
+        headers={"Range": cd_request, "Accept": "*/*"},
         read_limit=MAX_CENTRAL_DIRECTORY_BYTES,
         expected_range=(cd_offset, cd_offset + cd_size - 1, expected_size),
     )
@@ -364,7 +364,7 @@ def zip_range_probe(expected_size: int) -> dict[str, Any]:
         header_range = f"bytes={offset}-{offset + 29}"
         local = request(
             MATERIALS_ZIP_URL,
-            headers={"Range": header_range, "Accept": "application/octet-stream"},
+            headers={"Range": header_range, "Accept": "*/*"},
             read_limit=30,
             expected_range=(offset, offset + 29, expected_size),
         )
@@ -410,7 +410,7 @@ def nomad_probe() -> dict[str, Any]:
             "results.properties.electronic.band_structure_electronic", "results.properties.electronic.dos_electronic"]},
         "pagination": {"page_size": 3, "order_by": "entry_id", "order": "asc"},
         "required": {"include": [
-            "entry_id", "upload_id", "mainfile", "results.material",
+            "entry_id", "upload_id", "mainfile", "results.material.chemical_formula_hill",
             "results.properties.available_properties",
         ]},
     }
