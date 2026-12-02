@@ -30,6 +30,8 @@ NOMAD_SEARCH_URL = f"{NOMAD_BASE}/entries/query"
 NOMAD_SAMPLE_ID = "kAarJxUt4bGajfLZFyqEPnxRK59_"
 NOMAD_SAMPLE_ARCHIVE_URL = f"{NOMAD_BASE}/entries/{NOMAD_SAMPLE_ID}/archive/query"
 EXPECTED_MATERIALS_ZIP_SIZE = 1_513_020_699
+APPROVED_STORAGE_ORIGIN = 'https://rgw.cscs.ch'
+APPROVED_STORAGE_PATH = '/mc-archive/2f/24/f24d-6d62-4afe-b39c-130e737ec434/data'
 MAX_JSON_BYTES = 1_000_000
 TAIL_BYTES = 65_557  # maximum ZIP comment (65,535) plus EOCD (22 bytes)
 MAX_CENTRAL_DIRECTORY_BYTES = 4 * 1024 * 1024
@@ -137,6 +139,16 @@ def request(url: str, *, method: str = "GET", body: bytes | None = None,
         result["url"] = public_url_parts(url)
         result["elapsed_ms"] = int((time.monotonic() - started) * 1000)
         if exc.code in (301, 302, 303, 307, 308):
+            location = urllib.parse.urljoin(url, exc.headers.get('Location', ''))
+            target = urllib.parse.urlsplit(location)
+            if (url == MATERIALS_ZIP_URL and method == 'GET' and expected_range is not None
+                    and target.scheme == 'https' and target.netloc == 'rgw.cscs.ch'
+                    and target.path == APPROVED_STORAGE_PATH and not target.fragment):
+                followed = request(location, method='GET', headers=request_headers,
+                                   read_limit=read_limit, expected_range=expected_range)
+                followed['approved_storage_redirect_followed'] = True
+                followed['redirected_from'] = public_url_parts(url)
+                return followed
             result["redirect"] = safe_redirect_location(exc.headers.get("Location"))
         # Do not read error bodies from range/download endpoints.
         if read_limit and exc.code not in (301, 302, 303, 307, 308):
@@ -152,7 +164,7 @@ def request(url: str, *, method: str = "GET", body: bytes | None = None,
             "status": None,
             "url": public_url_parts(url),
             "error": type(exc).__name__,
-            "message": str(exc)[:240],
+            "message": "Request failed; URL query strings are not logged.",
             "elapsed_ms": int((time.monotonic() - started) * 1000),
         }
 
@@ -527,7 +539,7 @@ def main() -> int:
             "no_zip_extraction": True,
             "no_scientific_volume_bytes": True,
             "no_downloaded_code_execution": True,
-            "redirects_followed": False,
+            "redirect_policy": "Only one reviewed HTTPS Materials Cloud content redirect to the exact CSCS object path; signed query strings never retained.",
         },
     }
     authorized = (
