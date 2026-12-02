@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 1,
+  "kind": "synthetic-model-library-browser-diagnostic",
+  "state": "deferred-browser-check-provision-timeout",
+  "scope": "One authorized run of the existing synthetic compatibility workflow. Browser checks did not start. This records bounded JSON evidence only; it is not CD-057 acceptance or model qualification.",
+  "run": {
+    "repository": "wowo515151/crystal-developer",
+    "workflow": ".github/workflows/model-library-browser.yml",
+    "runId": "46815610415",
+    "attempt": "1",
+    "sourceCommit": "de75711459504d5bd9c2e835bd8d27e9c0c22fd8",
+    "sourceRef": "refs/heads/main",
+    "event": "workflow_dispatch",
+    "conclusion": "failure",
+    "failureStage": "three-browser-provision-and-fixture-bootstrap",
+    "mainFailure": {
+      "name": "Error",
+      "code": "BROWSER_CHECK_FAILED"
+    }
+  },
+  "artifactEvidence": {
+    "artifactName": "model-library-browser-evidence",
+    "artifactId": 15573029043,
+    "archiveSHA256": "d617edb474d5596d136bea3166224ff92438bf19f00551a0c7d70776081dd04c",
+    "collector": ".runtime/collect-json-evidence.py",
+    "allowlist": [
+      "model-library-browser-evidence/report.json",
+      "model-library-probe/report.json"
+    ],
+    "browserReportSHA256": "9218711284fb5b05a6e6c9fa030799782a15c93d0b8b771c5783184467dedb84",
+    "probeReportSHA256": "431eab47e872740f281a17b9e7e6cdb6d2106dbb1ebbbc2993fe7ad66be483fd",
+    "collectorReceiptSHA256": "e9da4702bcdd123b601ddad484605e4ef6ae7b313aa11aa5c9b105cf8bce254b",
+    "verification": "Collector verified exact run, repository, default branch, workflow, attempt and archive digest. It retrieved only the two allowlisted JSON members; no source, logs, package archives or browser binaries were retrieved locally."
+  },
+  "hashVerification": {
+    "browserReport": {
+      "sourceHashes": "verified-declared-hashes",
+      "dependencyHashes": "verified-declared-hashes",
+      "declaredEntries": 17,
+      "trackedPaths": 17,
+      "changedSourceHashes": {
+        "scripts/check-model-library-browser.mjs": "2282a9cca33e4ca09efa7298d80ab30bdf0b1193d5568215d9f1e4f7f3fb0dd6",
+        "tests/library-models/browser-three/controller.mjs": "89f9d9e7185a0d30317f9635dd41a65005c7b8daa6810b1c349f23f19238a04b",
+        "tests/library-models/browser-three/worker.mjs": "ede96379108bd7892cdba63792456572c2903b6c79414165fca14360f7c2520f"
+      }
+    },
+    "probeReport": {
+      "sourceHashes": "verified-declared-hashes",
+      "dependencyHashes": "verified-declared-hashes",
+      "declaredEntries": 13,
+      "trackedPaths": 13
+    },
+    "batch": {
+      "uniqueGitPathLookups": 22,
+      "cachedGitPathLookups": 8
+    },
+    "limit": "Verification covers only the reports' declared file lists. It does not prove complete transitive dependency/source closure."
+  },
+  "browserProvision": {
+    "requestedEngines": [
+      "chromium",
+      "firefox",
+      "webkit"
+    ],
+    "mode": "binaries-and-os-dependencies",
+    "osDependenciesInstallRequested": true,
+    "osDependencyInstallCommandSucceeded": false,
+    "osDependenciesPresence": "install-failed-or-incomplete",
+    "timeoutMs": 900000,
+    "elapsedMs": 900021,
+    "exitCode": null,
+    "signal": "SIGTERM",
+    "errorCode": "ETIMEDOUT",
+    "stdoutBytes": 29456,
+    "stdoutSHA256": "4d81981aa8599a5b704a6bfbe2044317a2af0593bd916d2deeb1b607135e4bfe",
+    "stderrBytes": 0
+  },
+  "offlineSyntheticFixture": {
+    "state": "both-models-frozen",
+    "performedByExistingWorkflow": "Fixed synthetic fixture training/fitting, trained-instance serialization/load and probe prediction ran before browser provisioning. This is not real-cohort fitting.",
+    "randomForest": {
+      "state": "fitted",
+      "jsonBytes": 214105,
+      "roundTripEqual": true,
+      "seededRepeatEqual": true
+    },
+    "linear": {
+      "state": "fitted",
+      "jsonBytes": 133,
+      "expectedOutputsMatch": true,
+      "roundTripEqual": true
+    },
+    "scientificData": false,
+    "limit": "No real cohort fit, retuning, repartitioning, or scientific inference was performed. Synthetic fit checks do not establish model quality or admission."
+  },
+  "browserInferenceOutcome": {
+    "browserRowsPresent": false,
+    "browserVersions": null,
+    "browserStates": null,
+    "directFrozenPackLoadPredictShapeExpectedOutputAndOfflineParity": "unobserved; provisioning timed out before browser launch",
+    "secondaryLoadedObjectSerializationReloadPredictionPhase": "unobserved; no browser worker ran",
+    "randomForestBrowserOutcome": "unobserved",
+    "persistenceBrowserOutcome": "unobserved",
+    "warmPredictionOutcome": "unobserved",
+    "allBrowserTargetsMet": null,
+    "workflowGate": "failed at provisioning; no primary-only pass or browser pass is recorded"
+  },
+  "secondaryProbeArtifact": {
+    "state": "review-required",
+    "failureStage": "npm-ci-after-adopted-lock-gate",
+    "closurePackageCount": null,
+    "lockSHA256": null,
+    "interpretation": "This is the separate model-library-probe JSON member. It is not a browser outcome or closure/production approval; no package closure is inferred from it."
+  },
+  "cleanup": {
+    "privateWorkspace": "removed-confirmed",
+    "privateWorkspaceRemoved": true,
+    "testCertificateRemoved": true,
+    "hostedCleanupFailures": []
+  },
+  "evidenceDistinctions": {
+    "priorFailedBrowserRun": {
+      "runId": "46788247520",
+      "sourceCommit": "60bb6545b7692cac0e98bea44e2ffa8683173995",
+      "scope": "Earlier compatibility run recorded Chromium/Firefox RF success and a TypeError in the combined linear-json-roundtrip block; WebKit launch failed. It remains unchanged history."
+    },
+    "currentPublicR1Evidence": {
+      "runId": "46811968241",
+      "sourceCommit": "db75a1cb6bac092077b57462afdc00d63f12351c",
+      "scope": "Separate public R1 release/readiness evidence. It remains current and is not replaced by this synthetic workflow failure."
+    },
+    "interpretation": "The 2026-12-02 failure is a provisioning timeout. It neither localizes the MLR browser phase nor identifies why the earlier WebKit launch failed."
+  },
+  "decision": {
+    "status": "defer after the one bounded run",
+    "nextAction": "No retry or code repair in this batch. Resume only in a separately reviewed bounded task if warranted.",
+    "productionChange": false,
+    "packageShipping": false,
+    "realModelAdmission": false,
+    "cd057Accepted": false,
+    "rightsOrScientificInference": false
+  }
+}
