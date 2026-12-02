@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "kind": "solar-integrator-single-candidate-compatibility-gate",
+  "state": "completed-candidate-unsuitable-as-direct-replacement",
+  "scope": "One hosted scalar API/browser gate for integrate-adaptive-simpson@1.1.1 at unchanged tolerance 1e-8, max depth 20, and existing 2e-7 comparison criterion. Defer production replacement; no rerun.",
+  "collector": {
+    "runId": 46781637838,
+    "sourceCommit": "83c2b988f2b31ecdb7cf58a22c22cc773f535e0b",
+    "workflow": "solar-integrator-probe.yml",
+    "attempt": "1",
+    "conclusion": "failure",
+    "artifactId": 15557451563,
+    "archiveSHA256": "e12c7607f6186d91d57fa7743a27400f2cc6fc5bbd89c26d5ae659c8f8045ba1",
+    "observedAt": "2026-12-02T00:45:59.936Z",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; artifact digest, bounded JSON allowlist and report identities verified.",
+    "declaredHashVerification": "14 declared paths verified; dependency closure not established"
+  },
+  "priorHarnessAttempt": ".source/docs/verification/solar-integrator-probe-initial-20261202.json",
+  "gateOutcome": {
+    "apiAvailable": true,
+    "export": "default",
+    "fixtureFailureCode": "BROWSER_CHECK_FAILED",
+    "analyticCases": {"count": 2, "passed": 2},
+    "apiResourceChecks": {"count": 7, "passed": 7},
+    "unchangedAcceptanceRelativeError": 2e-7,
+    "quadratureTolerance": 1e-8,
+    "maxDepth": 20,
+    "comparisons": [
+      {"case": "constant", "solarRelativeError": 4.911193812639818e-16, "solarPass": true, "thermalRelativeError": 4.714079302963767, "thermalPass": false},
+      {"case": "loss", "solarRelativeError": 4.911193812639818e-16, "solarPass": true, "thermalRelativeError": 4.714079302963767, "thermalPass": false},
+      {"case": "halfThickness", "solarRelativeError": 7.889983435796849e-16, "solarPass": true, "thermalRelativeError": 4.714079302963768, "thermalPass": false},
+      {"case": "ramp", "solarRelativeError": 6.961349782617558e-16, "solarPass": true, "thermalRelativeError": 4.640272861068006, "thermalPass": false}
+    ],
+    "callbackBudget": {"limit": 200000, "evaluations": 200000, "interrupted": true},
+    "depthWarning": {"count": 1, "partialResultAccepted": false},
+    "intervalBudget": {"nativeLimit": 32768, "parity": "unknown-candidate-does-not-expose-interval-count"}
+  },
+  "browserMeasurement": {
+    "engine": "Chromium",
+    "version": "159.0.8154.6",
+    "pageLoadMs": 72.2,
+    "candidateBundleLoadMs": 5.4,
+    "wholeHarnessRawBytes": 22087,
+    "wholeHarnessGzipBytes": 6143,
+    "candidatePlusWrapperRawBytes": 3574,
+    "candidatePlusWrapperGzipBytes": 1338,
+    "candidateBundleFormat": "unminified IIFE with small API export wrapper; not a pure library-size delta",
+    "otherBrowsers": "not tested"
+  },
+  "cleanup": {"hostedCleanupFailures": [], "temporaryDirectoryRemoved": true},
+  "decisionAndLimits": [
+    "The library passes synthetic solar-integrand comparisons but fails all four thermal-integrand comparisons by large margins at the unchanged criterion. The direct replacement gate therefore fails; do not adjust tolerance or infer a physical cause.",
+    "This is not a full SLME or voltage/root-solver run, cross-browser compatibility result, production change, scientific acceptance, or domain/model qualification.",
+    "Keep current Solar implementation and all criteria unchanged; preserve the first harness failure as linked historical evidence."
+  ],
+  "retainedEvidence": {
+    "hostedReport": ".runtime/hosted/46781637838/artifact-reports/solar-integrator-api-browser-probe/report.json",
+    "collectorReceipt": ".runtime/hosted/46781637838/receipt-solar-integrator-api-browser-probe.json"
+  }
+}
