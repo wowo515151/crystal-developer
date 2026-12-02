@@ -13,8 +13,8 @@ async function fixture() {
     completeness: { requestedState: 'incomplete', dependencyInventory: 'unknown', reasons: ['MODEL_BODY_INVENTORY_UNAVAILABLE'] },
     replayCompatibility: { state: 'requires-dependencies' },
     entries: [
-      { id: 'source:missing', kind: 'source', path: 'source/missing.json', required: true, availability: 'unavailable', unavailableReason: 'not-retained' },
-      { id: 'inputs:reference', kind: 'inputs', path: 'inputs/reference.json', required: true, availability: 'reference-only',
+      { id: 'evidence:missing', kind: 'evidence', path: 'evidence/missing.json', required: true, availability: 'unavailable', unavailableReason: 'not-retained' },
+      { id: 'evidence:reference', kind: 'evidence', path: 'evidence/reference.json', required: true, availability: 'reference-only',
         reference: { dependencyKind: 'data', id: 'input-ref', version: '1', sha256: 'a'.repeat(64), bytes: 20 } },
       entry('source:1', 'source', 'source/source.json', 'export default function inertOnly() {}'),
       entry('inputs:1', 'inputs', 'inputs/inputs.json', { value: '0.01', scope: 'synthetic' }),
