@@ -238,6 +238,7 @@ def parse_central_directory(data: bytes, *, expected_count: int,
         name = decode_zip_name(data[offset + 46:offset + 46 + name_len], flags)
         members.append({
             "name": name,
+            "crc32": int.from_bytes(data[offset + 16:offset + 20], 'little'),
             "flags": flags,
             "compression_method": method,
             "compressed_bytes": compressed,
@@ -366,6 +367,9 @@ def zip_range_probe(expected_size: int) -> dict[str, Any]:
 
     known_members = [m for m in members if m["name"] in DOCUMENTED_CUBE_PATHS]
     result["charge_density_cube_members"] = known_members
+    cube_candidates = [m for m in members if m['name'].lower().endswith('.cube')]
+    if len(cube_candidates) > 64: raise ValueError('CUBE directory metadata exceeds the 64-member bound')
+    result['cube_member_metadata'] = cube_candidates
     result["documented_cube_member_count"] = len(known_members)
     headers_report: list[dict[str, Any]] = []
     for member in known_members:
