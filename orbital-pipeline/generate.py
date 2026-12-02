@@ -68,6 +68,15 @@ def fetch_json_or_text(url,limit=2*1024*1024):
 
 
 def geometry_from_pubchem(cid,expected):
+    if cid==783:
+        # H2 has no PubChem3D conformer: use an explicitly original geometry.
+        if expected!={'H':2}: raise RuntimeError('Unexpected idealized geometry identity')
+        atoms=[('H',[0.0,0.0,-0.37]),('H',[0.0,0.0,0.37])]
+        raw=json.dumps(atoms,separators=(',',':')).encode()
+        return atoms,{'provider':'Original idealized geometry','cid':'783',
+            'url':'https://pubchem.ncbi.nlm.nih.gov/compound/783','sha256':sha(raw),
+            'coordinateUnits':'angstrom','bondLengthAngstrom':0.74,
+            'note':'Original fixed H2 geometry with a 0.74 angstrom bond. Not a downloaded conformer, measured structure, or geometry optimization.'}
     url=f'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/{cid}/SDF?record_type=3d'
     raw=fetch_json_or_text(url,500000);lines=raw.decode('utf-8').splitlines()
     if len(lines)<5 or 'V2000' not in lines[3]: raise RuntimeError('Expected a bounded V2000 structure')
@@ -149,7 +158,7 @@ def molecular_dataset(identifier,name,formula,cid,expected):
                 'energyHartree':float(energy),'electrons':mol.nelectron,'overlapElectronCount':electrons,
                 'orbitalOrthonormalityMaxError':normalization,'numericalIntegrationGridLevel':2,
                 'sourceGeometry':source,'geometryOptimized':False,'energyConversionHartreeEV':float(nist.HARTREE2EV)},
-             'provenance':'Original fixed-geometry Kohn-Sham calculation on the cited PubChem3D geometry. Not measured orbitals, not a downloaded database wavefunction; atom coordinates and fields share this exact calculation frame.',
+             'provenance':f"Original fixed-geometry Kohn-Sham calculation. Geometry source: {source['provider']}; {source['note']} Not measured orbitals or a downloaded database wavefunction; atom coordinates and fields share this exact calculation frame.",
              'references':['https://pyscf.org/user/dft.html','https://pyscf.org/pyscf_api_docs/pyscf.tools.html',source['url']]}
     homo=int(np.flatnonzero(mf.mo_occ>0)[-1])
     for label,index in [('HOMO-1',homo-1),('HOMO',homo),('LUMO',homo+1),('LUMO+1',homo+2)]:
@@ -220,9 +229,11 @@ try:
     for args in [('water','Water','H2O',962,{'H':2,'O':1}),('methane','Methane','CH4',297,{'C':1,'H':4}),
                  ('ammonia','Ammonia','H3N',222,{'N':1,'H':3}),('carbon-dioxide','Carbon dioxide','CO2',280,{'C':1,'O':2}),
                  ('benzene','Benzene','C6H6',241,{'C':6,'H':6}),('hydrogen','Hydrogen molecule','H2',783,{'H':2})]:
+        report['currentDataset']=args[0];save();print('Calculating '+args[0],flush=True)
         dataset=molecular_dataset(*args);datasets.append(dataset)
         report['datasets'].append({'id':dataset['id'],'atoms':len(dataset['geometry']['data'].splitlines())-2,
             'fields':len(dataset['fields']),'calculation':dataset['calculation']});save()
+    report['currentDataset']='diamond';save();print('Calculating periodic diamond',flush=True)
     datasets.append(diamond_dataset());notices()
     manifest={'schema':1,'title':'Calculated orbital reference library',
        'dataLicense':'MIT (original project-generated numerical results); cited source geometry and tool terms remain separate.',

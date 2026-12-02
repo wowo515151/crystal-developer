@@ -6,8 +6,10 @@ acquires five exact official binary wheels and checks their SHA-256 digests befo
 an isolated, dependency-free-resolution install on a standard GitHub-hosted runner.
 `generate.py` refuses workstation execution before importing scientific packages.
 
-Six neutral, closed-shell molecular references use fixed PubChem3D coordinates:
-water, methane, ammonia, carbon dioxide, benzene and hydrogen. PySCF 2.15.1 performs
+Five neutral, closed-shell molecular references use fixed PubChem3D coordinates:
+water, methane, ammonia, carbon dioxide and benzene. Hydrogen uses an explicitly
+original idealized 0.74 Å H–H geometry because PubChem has no 3D conformer for it.
+PySCF 2.15.1 performs
 restricted Kohn-Sham B3LYP/6-31G* calculations. There is no geometry optimization.
 The actual coordinate response URL/hash, software versions, convergence, energy,
 electron count and orbital orthonormality diagnostics accompany every dataset.
