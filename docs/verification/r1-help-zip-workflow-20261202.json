@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "state": "verified-r1-generated-help-release",
+  "observedAtUTC": "2026-12-02T03:36:25Z",
+  "scope": "R1 generated help documentation for the existing JSON/ZIP research-package workflow. The R1 package feature implementation was unchanged; this release adds help content only.",
+  "identity": {
+    "repository": "wowo515151/crystal-developer",
+    "sourceCommit": "224343372fc2f62a17552e1762d140ff08b24e1a",
+    "sourceRef": "refs/heads/main",
+    "workflow": ".github/workflows/r0-release.yml",
+    "runId": 46802660063,
+    "attempt": "1",
+    "workflowConclusion": "success",
+    "profile": "r1",
+    "releaseId": "r1-224343372fc2-46802660063-1",
+    "pagesURL": "https://wowo515151.github.io/crystal-developer/",
+    "pagesArtifactId": "15566279185"
+  },
+  "generatedHelp": {
+    "path": "help/index.html",
+    "profile": "r1",
+    "bytes": 4666,
+    "sha256": "1ade72783f3a4276fd61899414bfd82f2588bb8f1d994eb42460a86371915a26",
+    "inventorySHA256": "21cffc00a4d22ff4ec041030e8d63c83751000c95a661494f9cb39df384ee248",
+    "changes": [
+      "Use the actual JSON and ZIP export/import control labels.",
+      "State the 2 MiB JSON and 4 MiB ZIP file limits.",
+      "Explain inert import, separate project creation, and keeping the active project unchanged.",
+      "Explain reopening a durably saved imported project and downloading the original ZIP only when both project and ZIP retention succeeded.",
+      "Explain local-browser-storage clearing/eviction and the instruction to keep the source file when ZIP retention is unavailable.",
+      "Describe finite R1 reference data and synthetic planning/economics examples, zero qualified real-material models, and unfinished R2 campaigns."
+    ],
+    "r0HelpUnchanged": true
+  },
+  "releaseVerification": {
+    "builds": 1,
+    "publishedFiles": 458,
+    "publishedBytes": 27925139,
+    "releaseSHA256": "2a8fdf854dbeac5f002e72ab252b26cefb9f7761a1e26e08a705e33841413917",
+    "deployedR1": { "state": "succeeded", "checksPassed": 15, "checksFailed": 0 },
+    "publishedHelpCheck": {
+      "state": "passed",
+      "name": "published-help-sdk-schemas-packs-and-literal-example",
+      "documents": 7,
+      "methods": 69,
+      "schemas": 135,
+      "packs": 2
+    },
+    "productionPackageUi": { "state": "succeeded", "checksPassed": 5, "checksFailed": 0 },
+    "readiness": {
+      "state": "passed-r0-deployed-browser-matrix",
+      "engines": ["chromium", "firefox", "webkit"],
+      "modesPerEngine": ["monaco", "standalone", "headless"]
+    },
+    "documentationChecks": { "nodeSyntax": "passed", "existingNodeBuiltinTests": { "passed": 3, "failed": 0 }, "diffCheck": "passed" }
+  },
+  "collectedEvidence": {
+    "method": "The first-party JSON evidence collector verified each archive digest, exact member allowlist, run, source commit, and report identity. The Pages artifact was observed as metadata only; its archive and raw HTML response were not collected.",
+    "main": {
+      "name": "r0-release-evidence",
+      "artifactId": 15566299160,
+      "archiveSHA256": "a310b65189b2a84385deeefca4377c99e1e9857c74f9b5a35307b9180fb93298",
+      "jsonReports": 17
+    },
+    "deployed": {
+      "name": "r0-deployed-evidence",
+      "artifactId": 15566149964,
+      "archiveSHA256": "d78e1e4e16cdaa596080eec06181a8acdee913647be167c64b203da48d8801ff",
+      "jsonReports": 2
+    },
+    "readiness": {
+      "name": "r0-pages-readiness-evidence",
+      "artifactId": 15567712349,
+      "archiveSHA256": "71b25276fcd788c8f9962c243d1383fdff8adde1780d1816fbdff6d85deb1e1f",
+      "jsonReports": 1
+    }
+  },
+  "historicalZipFeatureRelease": {
+    "sourceCommit": "765bf81c2e8406ff7037990858971f73d276797f",
+    "runId": 46794377478,
+    "releaseId": "r1-765bf81c2e84-46794377478-1",
+    "receipt": "docs/verification/research-package-zip-release-20261202.json",
+    "relationship": "Historical source and component evidence. The current R1 help release leaves that ZIP feature implementation unchanged."
+  },
+  "limits": [
+    "This is a documentation and software-maintenance release, not a science or model qualification result.",
+    "Research packages can remain incomplete and may report unavailable dependencies, unresolved rights, and replay blockers. ZIP transport does not establish legal permission, completeness, or successful replay.",
+    "The campaign baseline remains 60 of 95 accepted, with zero qualified real-material models; CD-074 through CD-076 and R2 remain unaccepted or unfinished.",
+    "Actual-origin reports bind checks to the release run and asset inventory; this receipt does not reproduce or claim an independently retrieved HTML response body."
+  ]
+}
