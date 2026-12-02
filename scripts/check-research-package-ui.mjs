@@ -10,6 +10,8 @@ const sourceFiles = [
   'apps/web/src/main.tsx', 'apps/web/src/research-package-controls.tsx', 'apps/headless/src/workbench-session.ts',
   'apps/headless/src/workbench-automation.ts', 'apps/headless/src/automation.ts', 'apps/headless/src/automation-profile.mjs',
   'apps/headless/src/research-import-staging.ts', 'apps/headless/src/project-research-package.ts',
+  'apps/headless/src/import-package-archive.ts', 'apps/web/src/import-archive-file.ts',
+  'tests/projects/import-package-archive.test.mjs',
   'apps/headless/src/project-import-compat.ts', 'apps/headless/src/r1-runtime.worker.ts', 'apps/headless/src/r1-workbench.ts',
   'apps/headless/src/r1-bootstrap.ts', 'interface-fixture/vite.config.mjs', 'packages/projects/src/research-package.ts',
   'packages/contracts/registry.json', 'packages/contracts/generated/manifest.json', 'packages/contracts/generated/dtos.d.ts',
@@ -32,6 +34,7 @@ const report = { schema: 1, task: 'research-package-r1-ui', state: 'running', ..
     'Hosted R1 interface verification only; this is not scientific qualification, public activation, or replay admission.',
     'The package, source, inputs, and failed imports remain in process memory or the host download buffer and are never uploaded.',
     'The import path creates a separate inert project; it does not execute package source or replace the active project.',
+    'Original imported-package archive bytes are checked as inert user data; byte preservation does not establish rights, replay, or scientific qualification.',
     'Unavailable pack references, artifact payloads, rights, runtime body, and scientific qualification remain explicitly unresolved.'
   ] };
 let phase = 'guards', phaseStarted = Date.now();
@@ -88,6 +91,7 @@ async function main(mode) {
       report, save, metadataOnlyErrors: true, browserProvisionTimeoutMs: 900_000,
       installOSDependencies: false, browserLaunchFailureHints: true }, async ({ context, url }) => {
       const page = await context.newPage();
+      let archivePage;
       const request = page.getByRole('textbox', { name: 'JSON request', exact: true });
       const response = page.getByRole('textbox', { name: 'JSON response', exact: true });
       let ordinal = 0;
@@ -193,12 +197,15 @@ async function main(mode) {
 
         stage('package-inert-file-import');
         const importedBefore = await currentIdentity(), importCallsBefore = await importCalls();
-        await upload(exported.text, exported.filename);
+        const importedPackageText = ' \r\n\t' + exported.text + '\n \t';
+        const importedPackageBytes = Buffer.from(importedPackageText, 'utf8');
+        await upload(importedPackageText, exported.filename);
         await waitForImportStatus('Research package imported inertly as a separate project.');
         const summaryText = await page.getByTestId('research-package-import-summary').textContent();
         const importsAfterSuccess = await importCalls();
         requireThat(Boolean(summaryText) && importsAfterSuccess === importCallsBefore + 1, 'IMPORT_SUMMARY_OR_NATIVE_CALL_MISSING');
         requireThat(/Missing dependency count: [1-9][0-9]*/.test(summaryText), 'MISSING_DEPENDENCIES_NOT_VISIBLE');
+        requireThat(/Durability: indexeddb; unsaved: false/.test(summaryText), 'IMPORTED_PROJECT_NOT_DURABLE');
         const importedAfter = await currentIdentity();
         requireThat(importedAfter.projectId === importedBefore.projectId && importedAfter.source.hash === importedBefore.source.hash
           && importedAfter.source.revision === importedBefore.source.revision && importedAfter.inputs.hash === importedBefore.inputs.hash
@@ -206,8 +213,60 @@ async function main(mode) {
         const importedHeading = await page.getByTestId('research-package-import-summary').locator('strong').textContent();
         const importedProjectId = importedHeading?.replace('Separate project created:', '').trim();
         requireThat(Boolean(importedProjectId && importedProjectId !== importedAfter.projectId), 'IMPORTED_PROJECT_ID_INVALID');
+        const popup = page.waitForEvent('popup');
+        await page.getByRole('link', { name: 'Open imported project in new tab', exact: true }).click();
+        archivePage = await popup;
+        await archivePage.getByTestId('research-package-controls').waitFor();
+        const openedProjectId = (await archivePage.locator('[data-testid="project-controls"] .project-id').textContent())?.trim();
+        requireThat(openedProjectId === importedProjectId, 'IMPORTED_PROJECT_REOPEN_ID_MISMATCH');
+        await archivePage.evaluate(() => {
+          const session = window.crystalWorkbench;
+          if (!session) throw new Error('ARCHIVE_UI_SESSION_MISSING');
+          const original = session.automation.bind(session);
+          window.__researchPackageUIArchiveReads = 0;
+          session.automation = (method, request) => {
+            if (method === 'readImportArchive') window.__researchPackageUIArchiveReads++;
+            return original(method, request);
+          };
+          const createObjectURL = URL.createObjectURL.bind(URL);
+          window.__researchPackageOriginalDownload = { count: 0, textPromise: undefined, size: 0, type: '' };
+          URL.createObjectURL = blob => {
+            if (blob instanceof Blob && blob.type.startsWith('application/json')) {
+              const capture = window.__researchPackageOriginalDownload;
+              capture.count++;
+              capture.size = blob.size;
+              capture.type = blob.type;
+              capture.textPromise = blob.text();
+            }
+            return createObjectURL(blob);
+          };
+        });
+        const archiveDownloadPromise = archivePage.waitForEvent('download');
+        await archivePage.getByRole('button', { name: 'Download original imported package', exact: true }).click();
+        const archiveDownload = await archiveDownloadPromise;
+        requireThat(archiveDownload.suggestedFilename() === 'research-package-original.json', 'ORIGINAL_ARCHIVE_FILENAME_INVALID');
+        const archiveCapture = await archivePage.evaluate(async () => {
+          const capture = window.__researchPackageOriginalDownload;
+          if (!capture || !capture.textPromise) return null;
+          return { count: capture.count, size: capture.size, type: capture.type, text: await capture.textPromise,
+            readCalls: window.__researchPackageUIArchiveReads };
+        });
+        requireThat(Boolean(archiveCapture) && archiveCapture.count === 1 && archiveCapture.type === 'application/json;charset=utf-8'
+          && archiveCapture.size === importedPackageBytes.length && archiveCapture.readCalls > 0, 'ORIGINAL_ARCHIVE_DOWNLOAD_CAPTURE_FAILED');
+        const downloadedArchiveBytes = Buffer.from(archiveCapture.text, 'utf8');
+        requireThat(archiveCapture.text === importedPackageText && downloadedArchiveBytes.equals(importedPackageBytes), 'ORIGINAL_ARCHIVE_RAW_BYTES_CHANGED');
+        const afterArchiveOpen = await currentIdentity();
+        requireThat(afterArchiveOpen.projectId === importedBefore.projectId && afterArchiveOpen.source.hash === importedBefore.source.hash
+          && afterArchiveOpen.source.revision === importedBefore.source.revision && afterArchiveOpen.inputs.hash === importedBefore.inputs.hash
+          && afterArchiveOpen.inputs.revision === importedBefore.inputs.revision, 'ORIGINAL_PAGE_CHANGED_AFTER_ARCHIVE_READ');
+        await archivePage.getByTestId('research-package-message').filter({ hasText: /Original imported package downloaded as inert user data/ }).waitFor();
+        try { await archivePage.evaluate(async () => { await window.crystalWorkbench?.dispose(); }); }
+        catch (error) { report.cleanupFailures.push(browserErrorMetadata(error, 'archive-page-dispose')); }
+        await archivePage.close(); archivePage = undefined;
         pass('visible-file-import-inert-separate-project-current-unchanged', { activeProjectUnchanged: true,
-          sourceHash: importedAfter.source.hash, inputHash: importedAfter.inputs.hash,
+          importedProjectReopened: true, archiveDurability: 'indexeddb', archiveTrust: 'inert-user-data',
+          archiveReadCalls: archiveCapture.readCalls, originalPackageBytes: downloadedArchiveBytes.length,
+          originalPackageSHA256: sha(downloadedArchiveBytes), originalWhitespacePreserved: true,
           packageBytes: exported.bytes.length, packageSHA256: exported.sha256,
           missingDependencies: manifest.dependencies.filter(row => row.availability !== 'included').length,
           importedInertSummaryPresent: true, separateProjectIdCreated: true, nativeImportCalls: importsAfterSuccess });
@@ -229,6 +288,11 @@ async function main(mode) {
           activeProjectUnchanged: true, nativeImportCallsFromInvalidFiles: importsAfterFailures - nativeCallsBefore,
           sourceHash: failuresAfter.source.hash, inputHash: failuresAfter.inputs.hash });
       } finally {
+        if (archivePage) {
+          try { await archivePage.evaluate(async () => { await window.crystalWorkbench?.dispose(); }); }
+          catch (error) { report.cleanupFailures.push(browserErrorMetadata(error, 'archive-page-dispose')); }
+          try { await archivePage.close(); } catch (error) { report.cleanupFailures.push(browserErrorMetadata(error, 'archive-page-close')); }
+        }
         try { await page.evaluate(async () => { await window.crystalWorkbench?.dispose(); }); }
         catch (error) { report.cleanupFailures.push(browserErrorMetadata(error, 'cleanup')); }
         await page.close(); save();
