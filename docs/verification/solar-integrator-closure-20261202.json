@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "state": "parent-reviewed-adopted-for-hosted-probe-only",
+  "observedAt": "2026-12-02T00:30:22Z",
+  "run": {
+    "runId": 46779166972,
+    "sourceRepository": "wowo515151/crystal-developer",
+    "sourceCommit": "ba1b777d599502f52d2d8cd9bd9ff13f48b47ed4",
+    "sourceRef": "refs/heads/main",
+    "workflowRunAttempt": 1,
+    "workflow": "solar-integrator-closure.yml",
+    "conclusion": "success",
+    "artifactId": 15556490293,
+    "artifactZipSHA256": "cd6c1367a912d573c4b65c9ffcc5dacd5fe87716e77e6852506395dac0715eab",
+    "reportState": "proposal-ready-owner-review"
+  },
+  "lock": {
+    "path": ".source/library-pipeline/solar-integrator/package-lock.json",
+    "bytes": 679,
+    "sha256": "a3ae2aa5384b0d03d8eb20c6ab06c2c92b9511b159c4e0876c880ce0be3d0674",
+    "verification": "Independently measured 679 raw file bytes and SHA-256; both matched the report. The raw file bytes exactly matched the report's proposed exactJSON UTF-8 bytes.",
+    "directPackage": {
+      "name": "integrate-adaptive-simpson",
+      "version": "1.1.1",
+      "declaredLicense": "MIT",
+      "hasInstallScript": false,
+      "dependencies": []
+    }
+  },
+  "declaredHashVerification": {
+    "sourceCommit": "ba1b777d599502f52d2d8cd9bd9ff13f48b47ed4",
+    "sourceHashes": "verified-declared-hashes",
+    "dependencyHashes": "verified-declared-hashes",
+    "declaredEntries": 8,
+    "uniquePaths": 8,
+    "trackedPaths": 8,
+    "generatedBindings": 0,
+    "scope": "Declared canonical pins only; this collector did not establish full dependency closure."
+  },
+  "probeBoundary": {
+    "parentReview": "Reviewed and adopted only for a separate hosted compatibility probe.",
+    "packageInstall": false,
+    "tarballFetch": false,
+    "thirdPartyExecution": false,
+    "sourceInspection": false,
+    "licenseInspection": false,
+    "browserBehaviorInspected": false
+  },
+  "limitations": [
+    "The MIT license is registry/lock metadata only. The actual package source and license notice have not been inspected; browser behavior has not been tested.",
+    "No production Solar implementation, numerical behavior, scientific parity, task acceptance, or public activation is established.",
+    "This lock-only proposal did not acquire a tarball, install the package, or execute candidate code."
+  ]
+}

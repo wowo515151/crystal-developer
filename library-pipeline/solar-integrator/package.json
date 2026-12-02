@@ -1,0 +1,9 @@
+{
+  "name": "crystal-solar-integrator-lock-proposal",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "dependencies": {
+    "integrate-adaptive-simpson": "1.1.1"
+  }
+}
