@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "task": "integrate-adaptive-simpson-lock-closure",
+  "state": "reviewed-direct-pin-only",
+  "review": {
+    "reviewedBy": "Luna metadata review",
+    "reviewedAt": "2026-12-02T00:21:39Z",
+    "sourceCommit": "bc07704276bb520b86482442107bdc56d41ef275",
+    "metadataRunId": 46732958864,
+    "registry": "https://registry.npmjs.org",
+    "install": false,
+    "tarballFetch": false,
+    "thirdPartyExecution": false
+  },
+  "directPackage": {
+    "name": "integrate-adaptive-simpson",
+    "version": "1.1.1",
+    "resolved": "https://registry.npmjs.org/integrate-adaptive-simpson/-/integrate-adaptive-simpson-1.1.1.tgz",
+    "integrity": "sha512-PYMJUQTHDpdqj83C+FfgKEG1dFSGFp0ltIkTc8zSeZukNQhMUlK2oBs6G9ZNdV8GCeOMckvBdb29mauNnozZUg==",
+    "license": "MIT"
+  },
+  "metadata": {
+    "provenance": {
+      "retainedReceipt": ".runtime/hosted/46732958864/receipt-science-library-metadata-evidence.json",
+      "artifactId": 15533144473,
+      "archiveSHA256": "c6f94c7bc660164d0d341b3ea75497fe920dcffed2b0031da847ce2e57c35e84",
+      "workflow": "science-library-metadata.yml",
+      "conclusion": "success",
+      "reportState": "metadata-observed",
+      "declaredHashVerification": "5 declared paths verified; dependency closure not established"
+    },
+    "repository": {
+      "url": "https://github.com/scijs/integrate-adaptive-simpson",
+      "source": "Official project repository README opened through Search Service; version-specific source/tarball contents not fetched or checked."
+    },
+    "shasum": null,
+    "shasumStatus": "Not present in retained metadata; no value inferred.",
+    "unpackedSizeBytes": null,
+    "fileCount": null,
+    "browserBundleBytes": null,
+    "dependencyMetadata": "Retained run reports an empty direct dependency map; archive contents and transitive closure were not inspected."
+  }
+}
