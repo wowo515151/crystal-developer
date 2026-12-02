@@ -370,6 +370,14 @@ def zip_range_probe(expected_size: int) -> dict[str, Any]:
     cube_candidates = [m for m in members if m['name'].lower().endswith('.cube')]
     if len(cube_candidates) > 64: raise ValueError('CUBE directory metadata exceeds the 64-member bound')
     result['cube_member_metadata'] = cube_candidates
+    geometry_candidates = [m for m in members if (
+        any('/DFT_charge_density/' + folder + '/' in m['name']
+            for folder in ('Al_tot0_no_core', 'Al2O3_tot0_no_core'))
+        and m['name'].rsplit('/', 1)[-1] in ('aiida.out', 'aiida.in')
+    ) or m['name'].endswith('/sapphire_relaxed.xyz')]
+    if len(geometry_candidates) > 16:
+        raise ValueError('geometry metadata exceeds its member count bound')
+    result['geometry_member_metadata'] = geometry_candidates
     result["documented_cube_member_count"] = len(known_members)
     headers_report: list[dict[str, Any]] = []
     for member in known_members:
