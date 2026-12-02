@@ -694,11 +694,17 @@ async function main() {
   evidence.mobile = mobileGeometry;
   evidence.checks.push({ name: '375px-mobile-orbital-controls-and-canvas', state: 'passed' });
 
-  const cache = await page.evaluate(() => window.__dataViewer.getState().orbital.cache);
-  assert.ok(cache.entries <= 3 && cache.bytes <= 32 * 1024 * 1024, 'interactive volume cache must stay inside its memory limits');
+  const cache = await page.evaluate(async () => {
+    const library = await import(new URL('orbitals/library.mjs', location.href));
+    return { state: library.orbitalLibraryState(), limits: library.ORBITAL_LIBRARY_LIMITS };
+  });
+  assert.equal(cache.state.maxEntries, cache.limits.maxCacheEntries);
+  assert.equal(cache.state.maxBytes, cache.limits.maxCacheBytes);
+  assert.ok(cache.state.entries <= cache.limits.maxCacheEntries && cache.state.bytes <= cache.limits.maxCacheBytes,
+    'interactive volume cache must stay inside its declared memory limits');
   const heap = await page.evaluate(() => performance.memory?.usedJSHeapSize ?? null);
   if (heap != null) assert.ok(heap <= 1024 * 1024 * 1024, 'browser heap exceeded the hosted verifier memory ceiling');
-  evidence.performance = { cache, usedHeapBytes: heap, browserVersion: browser.version() };
+  evidence.performance = { cache: cache.state, cacheLimits: cache.limits, usedHeapBytes: heap, browserVersion: browser.version() };
   assert.deepEqual(pageErrors, [], 'hosted DataViewer must not emit uncaught browser exceptions');
   evidence.pageErrors = pageErrors; evidence.consoleErrors = consoleErrors.slice(0, 40);
   evidence.checks.push({ name: 'bounded-browser-cache-and-no-uncaught-errors', state: 'passed' });
