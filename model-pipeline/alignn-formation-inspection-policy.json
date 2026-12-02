@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "state": "review-proposal-not-dispatched",
+  "modelId": "jv_formation_energy_peratom_alignn",
+  "officialRegistryURL": "https://github.com/usnistgov/alignn/blob/main/alignn/pretrained.py",
+  "articleURL": "https://api.figshare.com/v2/articles/17005681/versions/9",
+  "articleDOI": "10.6084/m9.figshare.17005681.v9",
+  "articleVersion": 9,
+  "articleLicense": "CC BY 4.0",
+  "articleLicenseURL": "https://creativecommons.org/licenses/by/4.0/",
+  "attribution": "Kamal Choudhary, ALIGNN models on JARVIS-DFT dataset, DOI 10.6084/m9.figshare.17005681.v9; CC BY 4.0 applies to the listed archive file.",
+  "fileId": 31458679,
+  "filename": "jv_formation_energy_peratom_alignn.zip",
+  "downloadURL": "https://ndownloader.figshare.com/files/31458679",
+  "bytes": 47501164,
+  "md5": "3de8105dfd5bfb8f9b70b00158a00b35",
+  "downloadProvenance": "Official article v9 response; public-file download_url; Figshare documents GET of each public file download_url at https://docs.figshare.com/old_docs/api/articles/ and the public file presenter at https://docs.figshare.com/old_docs/api/presenters/file/.",
+  "allowedInspection": [
+    "Verify response size and publisher-supplied MD5; calculate and retain the archive SHA256 in the bounded JSON evidence report. Never retain the archive payload.",
+    "Read ZIP central directory only; report bounded member name and size inventory.",
+    "Read only exact config.json or model_config.json members, parse bounded JSON, and emit an allowlisted metadata projection. Split ID arrays, if any, are summarized by count and canonical ordered SHA256; raw IDs are not retained.",
+    "Never extract archive members, execute/import any archive content, deserialize model tensors, install packages, run inference, or retain archive payloads."
+  ],
+  "archiveBounds": {
+    "bytes": 47501164,
+    "members": 64,
+    "uncompressedBytes": 536870912,
+    "configBytes": 262144,
+    "redirects": 3,
+    "temporaryOnly": true,
+    "reportMaxBytes": 30000
+  },
+  "hostProfile": {
+    "version": "3.12.3",
+    "implementation": "cpython",
+    "cacheTag": "cpython-312",
+    "binarySHA256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f",
+    "imageOS": "ubuntu24",
+    "imageVersion": "20261122.23.1"
+  },
+  "hostProfileEvidence": {
+    "sourceCommit": "d5d2c450fd01b813b80ba3cf61f7c2181e9f8e7a",
+    "workflow": "python-environment.yml",
+    "workflowRunId": "46821915867",
+    "artifactId": 15575994139,
+    "artifactZIP_SHA256": "e98e7acf4623c57bf6ea5d1973bc6afc21b0d85577fe9ed78e34ee94303eb94b",
+    "reportSHA256": "570917cf333c2ca7e2b03cb70a07fb73cb486d86d1b271f0d64e0a705695cc48",
+    "observedAtUTC": "2026-12-02T06:05:28.587248+00:00",
+    "successfulScopedUse": {
+      "sourceCommit": "a7049e7abce253fd14587f5cf4633a5623680031",
+      "workflow": "paired-am0-slme-diagnostic.yml",
+      "workflowRunId": "46845777307",
+      "attempt": 1,
+      "artifactId": 15586951047,
+      "artifactZIP_SHA256": "e53d7051ae33f3eb684f0b08458ef4116bbe7755d9bcdc78b7ebf5d21baef498",
+      "reportSHA256": "ef2e056dd22784a014d4fd15a7497c8812238eb16c4d28830e9297afa4eac672",
+      "observedRuntime": {
+        "version": "3.12.3",
+        "implementation": "cpython",
+        "cacheTag": "cpython-312",
+        "binarySHA256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f",
+        "imageOS": "ubuntu24",
+        "imageVersion": "20261122.23.1"
+      },
+      "meaning": "Successful finite-support diagnostic runtime observation; not scientific qualification of ALIGNN or this archive."
+    }
+  },
+  "redirectPolicy": "Initial URL must be exactly the pinned public Figshare downloader URL. Any redirect must remain HTTPS, have no credentials or nonstandard port, and either repeat that exact URL path or use a host under .r2.cloudflarestorage.com with the Figshare storage path and exact archive filename. Redirect behavior and this destination rule require parent review before a hosted trial.",
+  "rightsBoundary": "The official Figshare article declares CC BY 4.0 for its listed archive file. This does not establish the separate rights for ALIGNN source/runtime, its training data, or downstream package distribution. Preserve attribution; do not treat this inspection as scientific qualification or a deployment license review.",
+  "qualificationBoundary": "An archive hash and config inventory do not establish model-to-code commit, exact training rows/splits, target method details, independence from the frozen CD-057 cohort, data rights, calibration, CPU compatibility, or scientific performance. No claims admitted.",
+  "configProjectionProvenance": "The allowlist includes documented ALIGNN training/model configuration fields (dataset/target/split counts, graph cutoffs, CGCNN input dimensions, ALIGNN/GCN depth and model dimensions). Unknown keys and any nonallowlisted architecture/config text are omitted.",
+  "sources": [
+    {"url": "https://api.figshare.com/v2/articles/17005681/versions/9", "supports": "Official article v9 and file listing: DOI, article-level license, selected file ID/name/size/download URL and supplied/computed MD5; retained receipt .runtime/cd057-internet-research/alignn-official-article-metadata.json."},
+    {"url": "https://docs.figshare.com/old_docs/api/articles/", "supports": "Official Figshare docs say public files are downloaded by HTTP GET to the file download_url."},
+    {"url": "https://docs.figshare.com/old_docs/api/presenters/file/", "supports": "Official public-file metadata schema includes download_url."},
+    {"url": "https://github.com/usnistgov/alignn/blob/main/alignn/pretrained.py", "supports": "Maintainer model registry and archive loader expectations; not proof of this file's exact build/runtime pairing."},
+    {"url": "https://github.com/usnistgov/alignn/blob/main/alignn/examples/sample_data_ff/mlearn_data/all/config_example.json", "supports": "Official example config field names and nested model parameters used to scope the allowlisted projection; not evidence that the selected checkpoint has those values."}
+  ]
+}
