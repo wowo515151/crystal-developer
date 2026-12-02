@@ -393,7 +393,8 @@ async function main() {
     const cards = await search(word, 'rcsb-pdb');
     assert.equal(await cards.count(), 0, `${word} must not become an RCSB identifier or exact macromolecule result`);
     assert.equal(rcsbRequests.length, before, `${word} exact search must not submit a PDB full-text request`);
-    assert.match(await page.locator('#search-status').innerText(), /No matches/u);
+    assert.match(await page.locator('#search-status').innerText(), /No exact identity matches/u,
+      `${word} exact identity search must communicate that no records matched`);
   }
   await page.locator('#search-mode').selectOption('broad');
   const broadGold = await search('gold', 'rcsb-pdb');
