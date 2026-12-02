@@ -15,7 +15,15 @@ const expectedRef = process.env.GITHUB_REF;
 const expectedRunId = process.env.GITHUB_RUN_ID;
 const expectedAttempt = process.env.GITHUB_RUN_ATTEMPT;
 const browserChannel = process.env.BROWSER_CHANNEL || null;
+const runnerImageVersion = process.env.ImageVersion || process.env.RUNNER_IMAGE_VERSION || null;
 assert.ok(browserChannel === null || browserChannel === 'chrome', 'BROWSER_CHANNEL only permits the pinned preinstalled Chrome channel');
+const reviewedChromeImages = new Map([
+  ['20261122.23.1', { browserVersion: '158.0.8127.36', manifestUrl: 'https://github.com/actions/runner-images/blob/ubuntu24/20261122.23/images/ubuntu/Ubuntu2404-Readme.md' }],
+  ['20261129.29.1', { browserVersion: '158.0.8127.88', manifestUrl: 'https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md' }],
+]);
+const runnerImageAliases = new Map([
+  ['20261122.23', '20261122.23.1'], ['20261129.29', '20261129.29.1'],
+]);
 if (baseUrl) {
   assert.match(expectedCommit || '', /^[a-f0-9]{40}$/iu, 'a Pages check must bind to EXPECTED_SOURCE_COMMIT');
   assert.equal(expectedRepository, 'wowo515151/crystal-developer', 'Pages verification is pinned to the expected repository');
@@ -230,8 +238,20 @@ async function main() {
 
   browser = await chromium.launch({ headless: true, ...(browserChannel ? { channel: browserChannel } : {}), args: ['--enable-webgl', '--ignore-gpu-blocklist'] });
   const browserVersion = browser.version();
-  if (browserChannel === 'chrome') assert.equal(browserVersion, '158.0.8127.88', 'preinstalled Google Chrome version differs from the reviewed hosted runner image');
-  evidence.browser = { channel: browserChannel || 'playwright-chromium', version: browserVersion };
+  const browserImage = [...reviewedChromeImages.values()].find(image => image.browserVersion === browserVersion);
+  if (browserChannel === 'chrome') {
+    assert.ok(browserImage, `preinstalled Google Chrome ${browserVersion} is not in the reviewed runner image allowlist`);
+    if (runnerImageVersion) {
+      const normalizedRunnerImageVersion = runnerImageVersion.replace(/^ubuntu24\//u, '').replace(/\/$/u, '');
+      const canonicalRunnerImageVersion = runnerImageAliases.get(normalizedRunnerImageVersion) || normalizedRunnerImageVersion;
+      const reviewedImage = reviewedChromeImages.get(canonicalRunnerImageVersion);
+      assert.ok(reviewedImage, `hosted runner image ${runnerImageVersion} is not in the reviewed image allowlist`);
+      assert.equal(browserVersion, reviewedImage.browserVersion, 'Google Chrome version does not match the reported runner image');
+    }
+  }
+  evidence.browser = { channel: browserChannel || 'playwright-chromium', version: browserVersion,
+    runnerImageVersion, runnerImageIdentityAvailable: Boolean(runnerImageVersion),
+    officialRunnerManifestUrl: browserChannel === 'chrome' ? browserImage?.manifestUrl || null : null };
   save();
   const pageErrors = [], consoleErrors = [];
   page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
