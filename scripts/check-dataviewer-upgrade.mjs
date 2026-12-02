@@ -166,10 +166,13 @@ function pixelChanges(leftBuffer, rightBuffer) {
     rightSize: { width: right.width, height: right.height }, changedPixels: changed, changedPercent: changedChannels };
 }
 
-function volumeHuePixels(buffer) {
+function volumeHuePixels(buffer, requestedRegion = null) {
   const image = decodePng(buffer);
+  const width = Math.min(image.width, requestedRegion?.width ?? image.width);
+  const height = Math.min(image.height, requestedRegion?.height ?? image.height);
   let cyan = 0, orange = 0, chromatic = 0;
-  for (let offset = 0; offset < image.pixels.length; offset += image.channels) {
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const offset = (y * image.width + x) * image.channels;
     const red = image.pixels[offset], green = image.pixels[offset + 1], blue = image.pixels[offset + 2];
     const maximum = Math.max(red, green, blue), minimum = Math.min(red, green, blue), delta = maximum - minimum;
     if (maximum < 60 || delta < 45 || delta / maximum < 0.22) continue;
@@ -182,7 +185,7 @@ function volumeHuePixels(buffer) {
     else if (hue >= 5 && hue <= 35) orange++;
     else chromatic++;
   }
-  return { cyan, orange, otherChromatic: chromatic, width: image.width, height: image.height };
+  return { cyan, orange, otherChromatic: chromatic, width, height };
 }
 
 async function main() {
@@ -417,6 +420,9 @@ async function main() {
   const waterGeometryState = await loadFirstResult(waterGeometryCards, 'water geometry before orbital rendering');
   assert.equal(waterGeometryState.sourceName, 'PubChem'); assert.equal(waterGeometryState.atomCount, 3);
   assert.equal(waterGeometryState.orbital.fieldType, null, 'phase render baseline must contain water geometry with no active scalar field');
+  await page.locator('#orbital-show-atoms').uncheck();
+  const waterBlankCanvas = await page.locator('#viewer-host canvas').first().screenshot();
+  await page.locator('#orbital-show-atoms').check();
   await page.locator('#orbital-dataset').selectOption({ value: water.id });
   const waterHomo = water.fields.find(field => field.quantity === 'orbital' && /^HOMO\s*\(/i.test(field.label));
   const waterLumo = water.fields.find(field => field.quantity === 'orbital' && /^LUMO\s*\(/i.test(field.label));
@@ -427,7 +433,6 @@ async function main() {
     assert.ok(optionText.includes(`${field.energyEV} eV`) && optionText.includes(`${field.occupation} e⁻`), 'orbital control must display its actual eigenvalue and occupation');
     await page.locator('#orbital-mode').selectOption('phase');
     const emptyCanvas = await page.locator('#viewer-host canvas').first().screenshot();
-    const emptyColorPixels = volumeHuePixels(emptyCanvas);
     await page.locator('#orbital-load').click();
     await page.waitForFunction(id => {
       const state = window.__dataViewer?.getState();
@@ -447,14 +452,19 @@ async function main() {
     const changed = pixelChanges(emptyCanvas, fieldCanvas);
     assert.ok(changed.changedPixels > 100, `${field.label} must change rendered canvas pixels`);
     const phaseColorPixels = volumeHuePixels(fieldCanvas);
-    assert.ok(emptyColorPixels.cyan < 30 && emptyColorPixels.orange < 30,
-      'water atom-only baseline must not contain orbital phase surface colors');
-    assert.ok(phaseColorPixels.cyan > 30 && phaseColorPixels.orange > 30,
-      `${field.label} phase rendering must visibly contain both positive cyan and negative orange surfaces`);
+    const baselineColorPixels = volumeHuePixels(emptyCanvas, phaseColorPixels);
+    const phaseColorDelta = { cyan: phaseColorPixels.cyan - baselineColorPixels.cyan,
+      orange: phaseColorPixels.orange - baselineColorPixels.orange };
+    evidence.currentPhasePixelCheck = { field: field.label, atomOnly: baselineColorPixels,
+      phase: phaseColorPixels, addedSurfacePixels: phaseColorDelta };
+    assert.ok(phaseColorPixels.cyan > 30 && phaseColorPixels.orange > 30
+      && phaseColorDelta.cyan > 30 && phaseColorDelta.orange > 30,
+      `${field.label} phase rendering must add >30 cyan and >30 orange surface pixels above matching atom-only canvas; ${JSON.stringify(evidence.currentPhasePixelCheck)}`);
+    delete evidence.currentPhasePixelCheck;
     evidence.orbitalLoads.push({ dataset: water.id, field: field.id, quantity: field.quantity, units: field.units,
       energyEV: field.energyEV, occupation: field.occupation, min: state.orbital.min, max: state.orbital.max,
       surfaceCount: state.orbital.surfaceCount, geometryAtomCount: state.atomCount, pixelChange: changed,
-      atomOnlyColorPixels: emptyColorPixels, phaseColorPixels });
+      atomOnlyColorPixels: baselineColorPixels, phaseColorPixels, addedSurfacePixels: phaseColorDelta });
     if (field === waterHomo) {
       await page.locator('#orbital-clear').click();
       const cleared = await page.evaluate(() => window.__dataViewer.getState());
@@ -485,12 +495,20 @@ async function main() {
       await page.locator('#orbital-mode').selectOption('cloud');
       await page.waitForFunction(() => /volumetric cloud/u.test(document.querySelector('#orbital-message')?.textContent ?? ''), null, { timeout: 20_000 });
       const cloudCanvas = await page.locator('#viewer-host canvas').first().screenshot();
-      assert.ok(pixelChanges(probabilityCanvas, cloudCanvas).changedPixels > 10, 'cloud mode must produce a visible volumetric rendering');
       const cloudColorPixels = volumeHuePixels(cloudCanvas);
-      assert.ok(cloudColorPixels.cyan > 30 && cloudColorPixels.orange > 30,
-        'atom-hidden cloud rendering must contain visible positive and negative wavefunction volume');
+      const blankColorPixels = volumeHuePixels(waterBlankCanvas, cloudColorPixels);
+      const cloudColorDelta = { cyan: cloudColorPixels.cyan - blankColorPixels.cyan,
+        orange: cloudColorPixels.orange - blankColorPixels.orange };
+      const cloudPixelChange = pixelChanges(probabilityCanvas, cloudCanvas);
+      evidence.currentCloudPixelCheck = { atomHiddenBlank: blankColorPixels, cloud: cloudColorPixels,
+        addedVolumePixels: cloudColorDelta, pixelChange: cloudPixelChange };
+      assert.ok(cloudPixelChange.changedPixels > 10 && cloudColorPixels.cyan > 30 && cloudColorPixels.orange > 30
+        && cloudColorDelta.cyan > 30 && cloudColorDelta.orange > 30,
+        `atom-hidden cloud must add >30 cyan and >30 orange volume pixels above the blank canvas; ${JSON.stringify(evidence.currentCloudPixelCheck)}`);
+      delete evidence.currentCloudPixelCheck;
       evidence.orbitalLoads.push({ dataset: water.id, field: waterHomo.id, display: 'cloud',
-        pixelChange: pixelChanges(probabilityCanvas, cloudCanvas), cloudColorPixels });
+        pixelChange: cloudPixelChange, atomHiddenBlankColorPixels: blankColorPixels,
+        cloudColorPixels, addedVolumePixels: cloudColorDelta });
       await page.locator('#orbital-show-atoms').check();
     }
   }
