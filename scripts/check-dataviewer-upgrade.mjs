@@ -613,11 +613,39 @@ async function main() {
   await page.waitForFunction(() => window.__dataViewer?.getState()?.orbital?.fieldType === 'orbital'
     && window.__dataViewer.getState().orbital.surfaceCount === 2, null, { timeout: 30_000 });
   const stateBeforeCancel = await page.evaluate(() => window.__dataViewer.getState());
-  await page.locator('#query').fill('bounded-cancel-smoke-2047');
-  await page.locator('#search-form button[type="submit"]').click();
-  await page.locator('#cancel-search').click({ timeout: 5_000 });
-  await page.waitForFunction(() => document.querySelector('#cancel-search')?.hidden === true, null, { timeout: 5_000 });
-  assert.equal(await page.locator('#search-status').innerText(), 'Search cancelled.');
+  const cancelQuery = 'bounded-cancel-smoke-2047';
+  const cancelRouteUrl = 'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/bounded-cancel-smoke-2047/cids/JSON';
+  let releaseCancelRoute;
+  let heldCancelRoute;
+  let routeHandlerFinished;
+  const routeFinished = new Promise(resolve => { routeHandlerFinished = resolve; });
+  const cancelRouteHeld = new Promise(resolve => { releaseCancelRoute = resolve; });
+  const holdSyntheticCancelRequest = async route => {
+    heldCancelRoute = route;
+    try {
+      await cancelRouteHeld;
+      try { await route.abort(); } catch {}
+    } finally { routeHandlerFinished(); }
+  };
+  await page.route(cancelRouteUrl, holdSyntheticCancelRequest);
+  try {
+    const cancelRequestSeen = page.waitForRequest(request => request.url() === cancelRouteUrl, { timeout: 5_000 });
+    await page.locator('#query').fill(cancelQuery);
+    await page.locator('#search-form button[type="submit"]').click();
+    const heldCancelRequestUrl = (await cancelRequestSeen).url();
+    await page.locator('#cancel-search').waitFor({ state: 'visible', timeout: 5_000 });
+    assert.equal(heldCancelRequestUrl, cancelRouteUrl, 'the synthetic cancellation search must reach its held request');
+    await page.locator('#cancel-search').click({ timeout: 5_000 });
+    await page.waitForFunction(() => document.querySelector('#search-status')?.textContent === 'Search cancelled.'
+      && document.querySelector('#cancel-search')?.hidden === true, null, { timeout: 5_000 });
+    assert.equal(await page.locator('#search-status').innerText(), 'Search cancelled.');
+    evidence.searchCancellation = { query: cancelQuery, requestUrl: heldCancelRequestUrl, requestHeldBeforeClick: true,
+      userInterfaceReportedCancelled: true, routeReleasedAfterCancel: true };
+  } finally {
+    releaseCancelRoute();
+    if (heldCancelRoute) await routeFinished;
+    await page.unroute(cancelRouteUrl, holdSyntheticCancelRequest);
+  }
   const stateAfterCancel = await page.evaluate(() => window.__dataViewer.getState());
   assert.equal(stateAfterCancel.orbital.fieldType, stateBeforeCancel.orbital.fieldType, 'cancelling a source search must preserve the active scientific field');
   assert.equal(stateAfterCancel.orbital.surfaceCount, stateBeforeCancel.orbital.surfaceCount);
