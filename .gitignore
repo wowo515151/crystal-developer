@@ -82,3 +82,10 @@ alignn-split-overlap-evidence/
 aflow-real-reference-evidence/
 nonchalcogen-feasibility-evidence/
 broad-nonchalcogen-feasibility-evidence/
+.orbital-python/
+.orbital-wheels/
+.orbital-generation/
+orbital-evidence/
+dataviewer/orbitals/data/
+dataviewer/orbitals/library.json
+dataviewer/orbitals/tool-notices.txt

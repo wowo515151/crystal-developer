@@ -1,4 +1,5 @@
 import { boundedFetch, boundedJson, queryText } from './http.mjs';
+import { resolveQuery } from './query.mjs';
 
 const searchOrigin = 'https://search.rcsb.org';
 const fileOrigin = 'https://files.rcsb.org';
@@ -7,11 +8,15 @@ const source = 'rcsb-pdb';
 const license = 'PDB archive data are distributed under the wwPDB data usage policy; review the linked policy for attribution and reuse terms.';
 
 export async function search(query, { signal, fetchImpl } = {}) {
-  const term = queryText(query);
-  if (/^[A-Za-z0-9]{4}$/u.test(term)) {
-    const id = term.toUpperCase();
+  const intent = typeof query === 'object' && query?.intent ? query : resolveQuery(query);
+  const term = queryText(intent.text);
+  if (intent.intent === 'identifier' && intent.recordId && /^[A-Za-z0-9]{4}$/u.test(term)) {
+    const id = intent.recordId;
     return [{ id, source, title: `RCSB PDB ${id}`, format: 'cif', sourceUrl: `${fileOrigin}/download/${id}.cif`, metadata: { entryId: id }, license }];
   }
+  // RCSB full-text searches target macromolecular records. Keep this opt-in so
+  // a molecule name does not silently become a protein text search.
+  if (intent.intent !== 'broad-text') return [];
   const body = {
     query: { type: 'terminal', service: 'full_text', parameters: { value: term } },
     return_type: 'entry',

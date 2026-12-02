@@ -1,21 +1,42 @@
 import { boundedFetch, boundedJson, queryText } from './http.mjs';
+import { resolveQuery, sameMolecularFormula } from './query.mjs';
 
 const origin = 'https://pubchem.ncbi.nlm.nih.gov';
 const source = 'pubchem';
 const license = 'PubChem data are public domain in the United States; individual third-party annotations may have separate terms.';
 
 export async function search(query, { signal, fetchImpl } = {}) {
-  const term = queryText(query);
-  if (/^\d{1,10}$/u.test(term)) return [{ id: term, source, title: `PubChem CID ${term}`, format: 'sdf', sourceUrl: `${origin}/compound/${term}`, metadata: { cid: term }, license }];
-  const url = `${origin}/rest/pug/compound/name/${encodeURIComponent(term)}/cids/JSON`;
+  const intent = typeof query === 'object' && query?.intent ? query : resolveQuery(query);
+  const term = queryText(intent.text);
+  if (intent.intent === 'identifier' && /^\d{1,10}$/u.test(term)) return [{ id: term, source, title: `PubChem CID ${term}`, format: 'sdf', sourceUrl: `${origin}/compound/${term}`, metadata: { cid: term }, license }];
+  if (intent.intent === 'identifier' || intent.intent === 'phase') return [];
+  const namespace = intent.intent === 'formula' ? 'fastformula' : 'name';
+  const lookup = intent.intent === 'formula' ? intent.formula.molecularFormula : term;
+  const url = `${origin}/rest/pug/compound/${namespace}/${encodeURIComponent(lookup)}/cids/JSON`;
   const json = await boundedJson(url, { source, allowedOrigins: [origin], signal, fetchImpl, maxBytes: 512_000 });
   const cids = json?.IdentifierList?.CID;
   if (!Array.isArray(cids)) return [];
-  return cids.slice(0, 20).filter((cid) => /^\d{1,10}$/u.test(String(cid))).map((cid) => ({
-    id: String(cid), source, title: `${term} (CID ${cid})`, format: 'sdf',
+  const valid = cids.slice(0, 50).filter((cid) => /^\d{1,10}$/u.test(String(cid)));
+  if (!valid.length) return [];
+  const propertyUrl = `${origin}/rest/pug/compound/cid/${valid.join(',')}/property/Title,IUPACName,MolecularFormula/JSON`;
+  let propertyJson = null;
+  try { propertyJson = await boundedJson(propertyUrl, { source, allowedOrigins: [origin], signal, fetchImpl, maxBytes: 512_000 }); }
+  catch (error) { if (signal?.aborted || intent.intent !== 'name') throw error; }
+  const properties = new Map((propertyJson?.PropertyTable?.Properties ?? []).map((item) => [String(item.CID), item]));
+  return valid.flatMap((cid) => {
+    const property = properties.get(String(cid));
+    // PubChem's name endpoint is itself a compound-name lookup. If its optional
+    // property enrichment is unavailable, preserve only that genuine CID hit.
+    if (!property && intent.intent === 'name') return [{ id: String(cid), source, title: `PubChem CID ${cid}`, format: 'sdf', sourceUrl: `${origin}/compound/${encodeURIComponent(String(cid))}`, metadata: { cid: String(cid), matchedBy: 'PubChem name lookup' }, license }];
+    if (!property || (intent.intent === 'formula' && !sameMolecularFormula(property.MolecularFormula, intent.formula))) return [];
+    const title = typeof property.Title === 'string' && property.Title ? property.Title : typeof property.IUPACName === 'string' ? property.IUPACName : `PubChem CID ${cid}`;
+    return [{
+    id: String(cid), source, title, format: 'sdf',
     sourceUrl: `${origin}/compound/${encodeURIComponent(String(cid))}`,
-    metadata: { cid: String(cid), query: term }, license,
-  }));
+    metadata: { cid: String(cid), title: property.Title ?? null, iupacName: property.IUPACName ?? null, formula: property.MolecularFormula ?? null,
+      ...(intent.intent === 'name' ? { matchedBy: 'PubChem name lookup' } : {}) }, license,
+  }];
+  }).slice(0, 20);
 }
 
 export async function load(id, { signal, fetchImpl } = {}) {

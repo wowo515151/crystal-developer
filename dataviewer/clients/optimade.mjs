@@ -1,9 +1,10 @@
 import { boundedJson, queryText } from './http.mjs';
+import { resolveQuery, sameFormula } from './query.mjs';
 
 const commonLicense = 'OPTIMADE standardizes API access, not provider data rights. Check the provider record and source terms before reuse.';
 export const optimadeProviders = Object.freeze(Object.fromEntries(Object.entries({
   'optimade-aflow': { id: 'optimade-aflow', name: 'AFLOW', base: 'https://aflow.org/API/optimade', homepage: 'https://aflow.org', sourceUrl: 'https://providers.optimade.org/index-metadbs/aflow/v1/links', license: 'AFLOW data are openly accessible; check AFLOW attribution and reuse terms for each record.' },
-  'optimade-alexandria': { id: 'optimade-alexandria', name: 'Alexandria (PBE)', base: 'https://alexandria.icams.rub.de/pbe', homepage: 'https://alexandria.icams.rub.de', sourceUrl: 'https://providers.optimade.org/index-metadbs/alexandria/v1/links', license: commonLicense },
+  'optimade-alexandria': { id: 'optimade-alexandria', name: 'Alexandria (PBE)', base: 'https://alexandria.icams.rub.de/pbe', homepage: 'https://alexandria.icams.rub.de', sourceUrl: 'https://providers.optimade.org/index-metadbs/alexandria/v1/links', spaceGroupProperty: '_alexandria_space_group', license: commonLicense },
   'optimade-cod': { id: 'optimade-cod', name: 'Crystallography Open Database (OPTIMADE)', base: 'https://www.crystallography.net/cod/optimade', homepage: 'https://www.crystallography.net/cod', sourceUrl: 'https://www.optimade.org/providers-dashboard/providers/cod.html', license: 'COD is documented as open access; cite the database and original publication, and verify record-level rights before republication.' },
   'optimade-jarvis': { id: 'optimade-jarvis', name: 'JARVIS-DFT', base: 'https://jarvis.nist.gov/optimade/jarvisdft', homepage: 'https://jarvis.nist.gov', sourceUrl: 'https://providers.optimade.org/index-metadbs/jarvis/v1/links', license: commonLicense },
   'optimade-oqmd': { id: 'optimade-oqmd', name: 'OQMD', base: 'https://oqmd.org/optimade', homepage: 'https://oqmd.org', sourceUrl: 'https://providers.optimade.org/index-metadbs/oqmd/v1/links', license: commonLicense },
@@ -14,15 +15,12 @@ export const optimadeProviders = Object.freeze(Object.fromEntries(Object.entries
 
 const sourceFor = (provider) => provider.id;
 
-function compositionFilter(raw) {
-  const query = raw.replace(/[\s._-]/gu, '');
-  const symbols = [...query.matchAll(/[A-Z][a-z]?/gu)].map(([symbol]) => symbol);
-  const rest = query.replace(/[A-Z][a-z]?/gu, '').replace(/\d+/gu, '');
-  if (!symbols.length || rest || symbols.some((symbol) => symbol.length > 2)) throw new TypeError('OPTIMADE search accepts a chemical formula or element symbols (for example, SiO2 or Fe)');
-  const distinct = [...new Set(symbols)];
-  return distinct.length === 1
-    ? `elements HAS "${distinct[0]}"`
-    : `elements HAS ALL ${distinct.map((symbol) => `"${symbol}"`).join(', ')}`;
+function compositionFilter(intent, provider) {
+  const spaceGroupProperty = provider.spaceGroupProperty ?? 'space_group_it_number';
+  if (intent.intent === 'phase') return `chemical_formula_reduced="${intent.phase.formula}" AND ${spaceGroupProperty}=${intent.phase.spaceGroupITNumber}`;
+  if (intent.intent === 'formula') return `chemical_formula_reduced="${intent.formula.canonical}"`;
+  if (intent.intent === 'identifier') return `id="${String(intent.recordId ?? intent.numericId).replaceAll('"', '\\"')}"`;
+  throw new TypeError('OPTIMADE search requires an exact formula or named phase');
 }
 
 function itemResult(provider, item) {
@@ -31,7 +29,8 @@ function itemResult(provider, item) {
     title: `${provider.name} ${attr.chemical_formula_descriptive ?? attr.chemical_formula_reduced ?? item.id}`,
     format: 'xyz', sourceUrl: `${provider.base}/v1/structures/${encodeURIComponent(String(item.id))}`,
     metadata: { chemicalFormula: attr.chemical_formula_descriptive ?? null, reducedFormula: attr.chemical_formula_reduced ?? null,
-      nsites: attr.nsites ?? null, latticeVectors: attr.lattice_vectors ?? null }, license: provider.license };
+      nsites: attr.nsites ?? null, latticeVectors: attr.lattice_vectors ?? null,
+      spaceGroupITNumber: attr.space_group_it_number ?? attr._alexandria_space_group ?? null }, license: provider.license };
 }
 
 export function createOptimadeClient(provider) {
@@ -39,18 +38,36 @@ export function createOptimadeClient(provider) {
   const origin = new URL(provider.base).origin;
   return {
     async search(query, { signal, fetchImpl } = {}) {
-      const term = queryText(query);
+      const intent = typeof query === 'object' && query?.intent ? query : resolveQuery(query);
+      if (intent.intent !== 'formula' && intent.intent !== 'phase' && intent.intent !== 'identifier') return [];
+      const term = queryText(intent.text);
       const url = new URL(`${provider.base}/v1/structures`);
-      url.searchParams.set('filter', compositionFilter(term));
-      url.searchParams.set('page_limit', '20');
-      url.searchParams.set('response_fields', 'chemical_formula_descriptive,chemical_formula_reduced,nsites,lattice_vectors');
+      url.searchParams.set('filter', compositionFilter(intent, provider));
+      url.searchParams.set('page_limit', '30');
+      const spaceGroupProperty = provider.spaceGroupProperty ?? 'space_group_it_number';
+      url.searchParams.set('response_fields', ['chemical_formula_descriptive', 'chemical_formula_reduced', 'nsites', 'lattice_vectors', spaceGroupProperty, 'species_at_sites', 'species', 'cartesian_site_positions'].join(','));
       const json = await boundedJson(url.href, { source: sourceFor(provider), allowedOrigins: [origin], signal, fetchImpl, maxBytes: 1_000_000 });
-      return (json?.data ?? []).slice(0, 20).filter((item) => typeof item?.id === 'string').map((item) => itemResult(provider, item));
+      return (json?.data ?? []).slice(0, 30).filter((item) => typeof item?.id === 'string').flatMap((item) => {
+        const attr = item.attributes ?? {};
+        const formula = attr.chemical_formula_reduced ?? attr.chemical_formula_descriptive;
+        if (intent.intent === 'formula' && !sameFormula(formula, intent.formula)) return [];
+        if (intent.intent === 'phase' && !sameFormula(formula, intent.phase.formula)) return [];
+        const result = itemResult(provider, item);
+        if (intent.intent === 'phase') {
+          const spaceGroup = attr[spaceGroupProperty];
+          if (spaceGroup !== intent.phase.spaceGroupITNumber || !hasPhaseIdentity(attr, intent.phase, spaceGroup)) return [];
+          result.title = `${provider.name} ${formula} · ${intent.phase.phase}`;
+          result.metadata.phaseIdentity = intent.phase.phase;
+          result.metadata.spaceGroupITNumber = spaceGroup;
+          result.metadata.structureIdentity = 'space group 227, elemental carbon, four near-equal nearest periodic neighbors per site';
+        }
+        return [result];
+      }).slice(0, 20);
     },
     async load(id, { signal, fetchImpl } = {}) {
       const key = queryText(String(id), 'OPTIMADE structure ID', 160);
       const url = new URL(`${provider.base}/v1/structures/${encodeURIComponent(key)}`);
-      url.searchParams.set('response_fields', 'chemical_formula_descriptive,chemical_formula_reduced,nsites,lattice_vectors,cartesian_site_positions,species_at_sites,species');
+      url.searchParams.set('response_fields', ['chemical_formula_descriptive', 'chemical_formula_reduced', 'nsites', 'lattice_vectors', provider.spaceGroupProperty ?? 'space_group_it_number', 'cartesian_site_positions', 'species_at_sites', 'species'].join(','));
       const json = await boundedJson(url.href, { source: sourceFor(provider), allowedOrigins: [origin], signal, fetchImpl, maxBytes: 8 * 1024 * 1024 });
       const item = Array.isArray(json?.data) ? json.data[0] : json?.data;
       if (!item?.id || !item?.attributes) throw new Error(`${provider.name}: no structure returned for this ID`);
@@ -79,8 +96,49 @@ export function createOptimadeClient(provider) {
       const comment = `CrystalDeveloper OPTIMADE ${provider.name}; formula=${formula}; lattice=${JSON.stringify(lattice)}`;
       const data = `${symbols.length}\n${comment}\n${symbols.map((symbol, index) => `${symbol} ${positions[index].map((v) => Number(v).toFixed(6)).join(' ')}`).join('\n')}\n`;
       return { id: String(item.id), source: provider.id, title: `${provider.name} ${formula}`, format: 'xyz', data,
-        metadata: { chemicalFormula: formula, latticeVectors: lattice, siteCount: symbols.length, coordinateUnits: 'angstrom', sourceFormat: 'OPTIMADE JSON', description: 'Normalized XYZ from OPTIMADE JSON; Cartesian coordinates rounded to six decimal places. Source lattice vectors and units retained; XYZ is not the original provider JSON.', retrievedAt: new Date().toISOString() },
+        metadata: { chemicalFormula: formula, latticeVectors: lattice, spaceGroupITNumber: attr[provider.spaceGroupProperty ?? 'space_group_it_number'] ?? null, siteCount: symbols.length, coordinateUnits: 'angstrom', sourceFormat: 'OPTIMADE JSON', description: 'Normalized XYZ from OPTIMADE JSON; Cartesian coordinates rounded to six decimal places. Source lattice vectors and units retained; XYZ is not the original provider JSON.', retrievedAt: new Date().toISOString() },
         sourceUrl: url.href, license: provider.license };
     },
   };
+}
+
+function hasPhaseIdentity(attr, phase, spaceGroup) {
+  const neighborCount = phase.phase === 'diamond' ? 4 : phase.phase === 'graphite' ? 3 : 0;
+  const idealCosine = phase.phase === 'diamond' ? -1 / 3 : -1 / 2;
+  if (!neighborCount || Number(attr.nsites) < 2 || Number(attr.nsites) > 64 || spaceGroup !== phase.spaceGroupITNumber) return false;
+  const sites = attr.species_at_sites;
+  const species = attr.species;
+  if (!Array.isArray(sites) || !Array.isArray(species) || sites.length !== Number(attr.nsites)) return false;
+  const elements = new Map();
+  for (const item of species) {
+    if (!Array.isArray(item?.chemical_symbols) || item.chemical_symbols.length !== 1 || item.chemical_symbols[0] !== 'C' || !Array.isArray(item.concentration) || item.concentration.length !== 1 || item.concentration[0] !== 1) return false;
+    elements.set(item.name, 'C');
+  }
+  if (sites.some((site) => elements.get(site) !== 'C')) return false;
+  const lattice = attr.lattice_vectors;
+  if (!Array.isArray(lattice) || lattice.length !== 3 || lattice.some((row) => !Array.isArray(row) || row.length !== 3 || row.some((v) => !Number.isFinite(v)))) return false;
+  let points = attr.cartesian_site_positions;
+  if (!Array.isArray(points) && Array.isArray(attr.fractional_site_positions)) points = attr.fractional_site_positions.map((f) => [0, 1, 2].map((axis) => f[0] * lattice[0][axis] + f[1] * lattice[1][axis] + f[2] * lattice[2][axis]));
+  if (!Array.isArray(points) || points.length !== sites.length || points.some((p) => !Array.isArray(p) || p.length !== 3 || p.some((n) => !Number.isFinite(n)))) return false;
+  const distances = points.map((point, i) => {
+    const found = [];
+    for (let j = 0; j < points.length; j++) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) {
+      if (i === j && a === 0 && b === 0 && c === 0) continue;
+      const delta = [0, 1, 2].map((axis) => points[j][axis] + a * lattice[0][axis] + b * lattice[1][axis] + c * lattice[2][axis] - point[axis]);
+      const distance = Math.hypot(...delta);
+      if (distance > 1e-6) found.push({ distance, delta });
+    }
+    found.sort((x, y) => x.distance - y.distance);
+    if (found.length <= neighborCount) return null;
+    return found;
+  });
+  return distances.every((nearest) => {
+    if (!nearest || nearest[neighborCount - 1].distance / nearest[0].distance >= 1.08 || nearest[neighborCount].distance / nearest[neighborCount - 1].distance <= 1.1) return false;
+    for (let i = 0; i < neighborCount; i++) for (let j = i + 1; j < neighborCount; j++) {
+      const left = nearest[i].delta, right = nearest[j].delta;
+      const cosine = (left[0] * right[0] + left[1] * right[1] + left[2] * right[2]) / (nearest[i].distance * nearest[j].distance);
+      if (Math.abs(cosine - idealCosine) > 0.15) return false;
+    }
+    return true;
+  });
 }

@@ -1,23 +1,30 @@
 import { boundedFetch, boundedJson, queryText } from './http.mjs';
+import { resolveQuery, sameFormula } from './query.mjs';
 
 const origin = 'https://www.crystallography.net';
 const source = 'cod';
 const license = 'COD is documented as open access; cite the database and the original record publication, and verify record-level rights before republication.';
 
 export async function search(query, { signal, fetchImpl } = {}) {
-  const term = queryText(query);
-  if (/^\d{5,9}$/u.test(term)) return [{ id: term, source, title: `COD ${term}`, format: 'cif', sourceUrl: `${origin}/cod/${term}.cif`, metadata: { codId: term }, license }];
+  const intent = typeof query === 'object' && query?.intent ? query : resolveQuery(query);
+  const term = queryText(intent.text);
+  if (intent.intent === 'identifier' && /^\d{5,9}$/u.test(term)) return [{ id: term, source, title: `COD ${term}`, format: 'cif', sourceUrl: `${origin}/cod/${term}.cif`, metadata: { codId: term }, license }];
+  if (intent.intent === 'identifier' || intent.intent === 'phase') return [];
   const url = new URL(`${origin}/cod/result`);
   url.searchParams.set('text', term);
   url.searchParams.set('format', 'json');
   const json = await boundedJson(url.href, { source, allowedOrigins: [origin], signal, fetchImpl, maxBytes: 1_000_000 });
   const entries = Array.isArray(json) ? json : Array.isArray(json?.data) ? json.data : Array.isArray(json?.results) ? json.results : [];
-  return entries.slice(0, 20).flatMap((entry) => {
+  return entries.slice(0, 100).flatMap((entry) => {
     const id = String(entry.file ?? entry.id ?? entry.codid ?? '');
     if (!/^\d{5,9}$/u.test(id)) return [];
-    return [{ id, source, title: entry.common_name || entry.name || entry.formula || `COD ${id}`, format: 'cif',
+    const title = entry.common_name || entry.name || entry.formula || `COD ${id}`;
+    const formula = entry.formula || entry.chemical_formula_sum || null;
+    if (intent.intent === 'formula' && !sameFormula(formula, intent.formula)) return [];
+    if (intent.intent === 'name' && ![entry.common_name, entry.name, entry.title].some((name) => typeof name === 'string' && name.trim().toLocaleLowerCase('en-US') === intent.normalized)) return [];
+    return [{ id, source, title, format: 'cif',
       sourceUrl: `${origin}/cod/${id}.cif`, metadata: entry, license }];
-  });
+  }).slice(0, 20);
 }
 
 export async function load(id, { signal, fetchImpl } = {}) {

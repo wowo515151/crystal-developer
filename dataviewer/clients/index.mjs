@@ -2,6 +2,7 @@ import * as pubchem from './pubchem.mjs';
 import * as rcsb from './rcsb.mjs';
 import * as cod from './cod.mjs';
 import { createOptimadeClient, optimadeProviders } from './optimade.mjs';
+import { resolveQuery, resultScore } from './query.mjs';
 
 export const sources = Object.freeze([
   { id: 'pubchem', name: 'PubChem', family: 'molecule', supported: true, noKey: true, formats: ['sdf'], docs: 'https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest', endpoint: 'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound', access: 'Public; no key for the implemented endpoints.', license: 'US government data are generally public domain; third-party annotations may have separate terms.', browser: 'Hosted Chromium 2026-12-02 10:26 ABT: aspirin/CID 2244 loaded in 112 ms (one observation; not a continuing availability guarantee).', limits: '20 search hits; 4 MiB structure response; CID/name search and 3D SDF only.' },
@@ -29,14 +30,36 @@ export const optimadeClients = Object.freeze(Object.fromEntries(
 
 const clients = Object.freeze({ pubchem, 'rcsb-pdb': rcsb, cod, ...optimadeClients });
 
-export async function searchDatabases(query, { sourceIds = sources.filter((source) => source.supported).map((source) => source.id), signal, fetchImpl } = {}) {
+export async function searchDatabases(query, { sourceIds = sources.filter((source) => source.supported).map((source) => source.id), signal, fetchImpl, broadText = false } = {}) {
   if (!Array.isArray(sourceIds) || sourceIds.length > 12 || sourceIds.some((id) => !Object.hasOwn(clients, id))) {
     throw new TypeError('sourceIds must contain up to 12 supported source IDs');
   }
-  const settled = await Promise.allSettled(sourceIds.map((id) => clients[id].search(query, { signal, fetchImpl })));
-  const results = settled.flatMap((item) => item.status === 'fulfilled' ? item.value : []);
-  Object.defineProperty(results, 'errors', { value: settled.flatMap((item, index) => item.status === 'rejected' ? [{ source: sourceIds[index], error: item.reason?.message ?? 'Search failed' }] : []), enumerable: false });
-  if (!results.length && results.errors.length) throw new AggregateError(settled.filter((item) => item.status === 'rejected').map((item) => item.reason), 'All selected data source searches failed');
+  const intent = resolveQuery(query, { broadText });
+  const settled = await Promise.allSettled(sourceIds.map((id) => clients[id].search(intent, { signal, fetchImpl })));
+  const candidates = settled.flatMap((item) => item.status === 'fulfilled' ? item.value : []);
+  const sourcePriority = (result) => intent.intent === 'identifier'
+    ? result.source === (intent.numericId ? 'pubchem' : 'rcsb-pdb') ? 0 : 1
+    : (intent.intent === 'name' || intent.intent === 'formula') && result.source === 'pubchem' ? 0 : 1;
+  const ranked = candidates.map((result) => ({ result, score: resultScore(result, intent) })).sort((a, b) => b.score - a.score || sourcePriority(a.result) - sourcePriority(b.result) || String(a.result.source).localeCompare(String(b.result.source)) || String(a.result.id).localeCompare(String(b.result.id)));
+  const seen = new Set();
+  const unique = ranked.filter(({ result }) => {
+    const key = `${result.source}\u0000${result.id}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  const exactCutoff = intent.broadText ? 700 : 1;
+  const exact = unique.filter((item) => item.score >= exactCutoff).map(({ result }) => ({ ...result, matchType: 'exact' }));
+  const related = intent.broadText ? unique.filter((item) => item.score < exactCutoff).map(({ result }) => ({ ...result, matchType: 'related' })) : [];
+  const results = exact;
+  Object.defineProperties(results, {
+    errors: { value: settled.flatMap((item, index) => item.status === 'rejected' ? [{ source: sourceIds[index], error: item.reason?.message ?? 'Search failed' }] : []), enumerable: false },
+    relatedResults: { value: related, enumerable: false },
+    query: { value: Object.freeze({ intent: intent.intent, exact: intent.exact, related: intent.related, text: intent.text }), enumerable: false },
+  });
+  if (!results.length && !related.length && results.errors.length && settled.every((item) => item.status === 'rejected')) {
+    throw new AggregateError(settled.filter((item) => item.status === 'rejected').map((item) => item.reason), 'All selected data source searches failed');
+  }
   return results;
 }
 
@@ -46,4 +69,4 @@ export async function loadStructure(source, id, options = {}) {
   return client.load(id, options);
 }
 
-export { pubchem, rcsb, cod, optimadeProviders };
+export { pubchem, rcsb, cod, optimadeProviders, resolveQuery };
