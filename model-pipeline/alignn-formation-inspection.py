@@ -27,6 +27,10 @@ SOURCE_HASH_PATHS = (
     "model-pipeline/alignn-formation-inspection-policy.json",
     "tests/model-training/test_alignn_formation_inspection.py",
     ".github/workflows/alignn-formation-inspection.yml",
+    "model-pipeline/alignn-split-overlap.py",
+    "model-pipeline/alignn-split-overlap-policy.json",
+    "tests/model-training/test_alignn_split_overlap.py",
+    ".github/workflows/alignn-split-overlap.yml",
     ".gitignore",
 )
 MAX_ARCHIVE_BYTES = 47_501_164
@@ -34,6 +38,9 @@ MAX_MEMBERS = 64
 MAX_UNCOMPRESSED_BYTES = 512 * 1024 * 1024
 MAX_CONFIG_BYTES = 256 * 1024
 MAX_REDIRECTS = 3
+INSPECTION_WORKFLOW_REF = "wowo515151/crystal-developer/.github/workflows/alignn-formation-inspection.yml@refs/heads/main"
+FOLLOWUP_WORKFLOW_REF = "wowo515151/crystal-developer/.github/workflows/alignn-split-overlap.yml@refs/heads/main"
+ALLOWED_WORKFLOW_REFS = {INSPECTION_WORKFLOW_REF, FOLLOWUP_WORKFLOW_REF}
 CONFIG_NAMES = {"config.json", "model_config.json"}
 SAFE_KEYS = {
     "model", "model_name", "model_type", "name", "target", "target_name", "target_units",
@@ -90,7 +97,24 @@ def verify_host_profile(expected, observed):
         fail("INTERPRETER_PIN_MISMATCH")
 
 
-def verify_hosted(policy, report):
+def check_hosted_context(env, expected_workflow_ref):
+    if expected_workflow_ref not in ALLOWED_WORKFLOW_REFS:
+        fail("WORKFLOW_REF_NOT_REVIEWED")
+    expected_env = {
+        "GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted",
+        "RUNNER_OS": "Linux", "RUNNER_ARCH": "X64",
+        "GITHUB_REPOSITORY": "wowo515151/crystal-developer",
+        "GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_REF": "refs/heads/main",
+        "GITHUB_WORKFLOW_REF": expected_workflow_ref,
+        "HOSTED_EXECUTION_AUTHORIZED": "true", "GITHUB_RUN_ATTEMPT": "1",
+    }
+    if any(env.get(key) != value for key, value in expected_env.items()):
+        fail("HOSTED_ENVIRONMENT_GUARD")
+    if not re.fullmatch(r"[0-9a-f]{40}", env.get("GITHUB_SHA", "")):
+        fail("SOURCE_COMMIT_INVALID")
+
+
+def verify_hosted(policy, report, expected_workflow_ref=INSPECTION_WORKFLOW_REF):
     observed = {
         "version": platform.python_version(), "implementation": sys.implementation.name,
         "cacheTag": sys.implementation.cache_tag,
@@ -103,18 +127,7 @@ def verify_hosted(policy, report):
         "runAttempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
         "authorizationFlagObserved": os.environ.get("HOSTED_EXECUTION_AUTHORIZED") == "true",
     }
-    expected_env = {
-        "GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted",
-        "RUNNER_OS": "Linux", "RUNNER_ARCH": "X64",
-        "GITHUB_REPOSITORY": "wowo515151/crystal-developer",
-        "GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_REF": "refs/heads/main",
-        "GITHUB_WORKFLOW_REF": "wowo515151/crystal-developer/.github/workflows/alignn-formation-inspection.yml@refs/heads/main",
-        "HOSTED_EXECUTION_AUTHORIZED": "true", "GITHUB_RUN_ATTEMPT": "1",
-    }
-    if any(os.environ.get(key) != value for key, value in expected_env.items()):
-        fail("HOSTED_ENVIRONMENT_GUARD")
-    if not re.fullmatch(r"[0-9a-f]{40}", os.environ.get("GITHUB_SHA", "")):
-        fail("SOURCE_COMMIT_INVALID")
+    check_hosted_context(os.environ, expected_workflow_ref)
     if platform.system() != "Linux" or platform.machine() != "x86_64":
         fail("HOST_PLATFORM_MISMATCH")
     if not sys.flags.isolated or not sys.flags.dont_write_bytecode:

@@ -117,7 +117,25 @@ class InspectionSafetyTests(unittest.TestCase):
         with self.assertRaisesRegex(INSPECTOR.InspectionError, "INTERPRETER_PIN_MISMATCH"):
             INSPECTOR.verify_host_profile(expected, changed)
 
-    def test_report_declares_all_four_source_hashes_and_attribution(self):
+    def test_host_context_is_bound_to_each_reviewed_workflow_and_first_attempt(self):
+        env = {
+            "GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted", "RUNNER_OS": "Linux",
+            "RUNNER_ARCH": "X64", "GITHUB_REPOSITORY": "wowo515151/crystal-developer",
+            "GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_REF": "refs/heads/main",
+            "GITHUB_WORKFLOW_REF": INSPECTOR.FOLLOWUP_WORKFLOW_REF,
+            "HOSTED_EXECUTION_AUTHORIZED": "true", "GITHUB_RUN_ATTEMPT": "1",
+            "GITHUB_SHA": "a" * 40,
+        }
+        INSPECTOR.check_hosted_context(env, INSPECTOR.FOLLOWUP_WORKFLOW_REF)
+        for changed in ({**env, "GITHUB_RUN_ATTEMPT": "2"},
+                        {**env, "GITHUB_WORKFLOW_REF": INSPECTOR.INSPECTION_WORKFLOW_REF},
+                        {**env, "HOSTED_EXECUTION_AUTHORIZED": "false"}):
+            with self.subTest(changed=changed), self.assertRaises(INSPECTOR.InspectionError):
+                INSPECTOR.check_hosted_context(changed, INSPECTOR.FOLLOWUP_WORKFLOW_REF)
+        with self.assertRaisesRegex(INSPECTOR.InspectionError, "WORKFLOW_REF_NOT_REVIEWED"):
+            INSPECTOR.check_hosted_context(env, "wowo515151/crystal-developer/.github/workflows/other.yml@refs/heads/main")
+
+    def test_report_declares_all_source_hashes_and_attribution(self):
         policy = json.loads((ROOT / "model-pipeline/alignn-formation-inspection-policy.json").read_text(encoding="utf-8"))
         report = INSPECTOR.base_report(policy)
         self.assertEqual(set(report["sourceHashes"]), set(INSPECTOR.SOURCE_HASH_PATHS))

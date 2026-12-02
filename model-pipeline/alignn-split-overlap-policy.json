@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "state": "parent-review-proposal-not-dispatched",
+  "workflowRef": "wowo515151/crystal-developer/.github/workflows/alignn-split-overlap.yml@refs/heads/main",
+  "modelArchive": {
+    "modelId": "jv_formation_energy_peratom_alignn",
+    "fileId": 31458679,
+    "filename": "jv_formation_energy_peratom_alignn.zip",
+    "downloadURL": "https://ndownloader.figshare.com/files/31458679",
+    "bytes": 47501164,
+    "md5": "3de8105dfd5bfb8f9b70b00158a00b35",
+    "sha256": "d80f5e067c0b0b0f569b8158ecfeeeb68472bebe2ceb27ff787dcfcc68948e20",
+    "sha256EvidenceRunId": "46850659307",
+    "idMember": "jv_formation_energy_peratom_alignn/ids_train_val_test.json",
+    "idMemberBytes": 846534,
+    "idMemberMaxBytes": 1048576,
+    "keys": ["id_train", "id_val", "id_test"],
+    "idPattern": "JVASP-[1-9][0-9]{0,9}",
+    "idDigest": "SHA256 of UTF-8 compact JSON arrays with ensure_ascii=true and separators=[comma,colon]; ordered digest preserves source array order; sorted-set digest hashes lexically sorted unique strings.",
+    "rights": "Article 10.6084/m9.figshare.17005681.v9 lists this archive under CC BY 4.0; training-data rights remain independently reviewed."
+  },
+  "hostProfile": {
+    "version": "3.12.3",
+    "implementation": "cpython",
+    "cacheTag": "cpython-312",
+    "binarySHA256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f",
+    "imageOS": "ubuntu24",
+    "imageVersion": "20261122.23.1"
+  },
+  "hostProfileEvidence": {
+    "observerRunId": "46821915867",
+    "observerReportSHA256": "570917cf333c2ca7e2b03cb70a07fb73cb486d86d1b271f0d64e0a705695cc48",
+    "successfulUseRunId": "46845777307",
+    "successfulUseReportSHA256": "ef2e056dd22784a014d4fd15a7497c8812238eb16c4d28830e9297afa4eac672",
+    "meaning": "Existing scoped Python runtime evidence only; not an ALIGNN split audit or scientific qualification."
+  },
+  "bounds": {
+    "archiveBytes": 47501164,
+    "archiveMembers": 64,
+    "archiveUncompressedBytes": 536870912,
+    "idMemberBytes": 846534,
+    "idMemberMaxBytes": 1048576,
+    "idCountPerSplit": 100000,
+    "reportBytes": 30000,
+    "temporaryOnly": true
+  },
+  "retainedReport": [
+    "Pinned model archive identity and exact SHA256.",
+    "Observed split keys, counts, unique and duplicate counts, ordered SHA256, and sorted-set SHA256; never raw IDs.",
+    "Pairwise split intersection counts and unique union count.",
+    "Observed runtime, fixed failure codes, and temporary archive cleanup outcomes."
+  ],
+  "forbidden": [
+    "No raw IDs, source records, or archive payloads in report/artifact.",
+    "No checkpoint tensor reads, model import/inference, source-code execution from archive, package installation, or training.",
+    "No target labels, source target fields, performance results, fit, or scientific criteria changes.",
+    "No mapping from ID non-overlap to structural independence; no prototype or near-duplicate audit claim."
+  ],
+  "scientificAdmission": false,
+  "taskAcceptance": false
+}
