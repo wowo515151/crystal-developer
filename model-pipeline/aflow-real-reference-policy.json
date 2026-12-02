@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "id": "aflow-v4.1-jarvis-six-record-prototype-reference-v1",
+  "state": "preparation-only-not-published-or-dispatched",
+  "purpose": "A source-bound check of AFLOW-XtalFinder v4.1 prototype-encyclopedia matching for six already-owned JARVIS v11 records.",
+  "provenance": {
+    "sourcePack": "crystal:real:curated-v1 (first-party curated pack of source-owned CC BY 4.0 JARVIS records)",
+    "packPath": "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955",
+    "sourceSnapshotSha256": "f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5",
+    "sourceShardPath": "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/structures/structures_000_bb9b5e88b383c3fc.json",
+    "sourceShardSha256": "bb9b5e88b383c3fc3dbf77713ec12a29ada764d2484dc906c855097cb81c1dd1",
+    "sourceManifestSha256": "1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3",
+    "sourceShardRecordCount": 28,
+    "recordHashMeaning": "The expected canonical JSON hash binds the entire existing record, including provenance. It is not a normalized POSCAR hash or a claim of physical equivalence."
+  },
+  "authorization": {
+    "executionBoundary": "Standard GitHub-hosted ubuntu-24.04 only, after separate approved publication and manual dispatch. Do not acquire the AFLOW package, data, or dependencies locally. No package installation, source build, self-hosted runner, external structure fetch, AFLOW database query, or raw structure upload. All record selection and expectations are fully specified here and bound by the source shard and canonical record hashes; no private dossier is needed by the runner.",
+    "dispatch": "workflow_dispatch only on the default branch, first attempt, with HOSTED_EXECUTION_AUTHORIZED=true. This preparation does not authorize publication or dispatch."
+  },
+  "artifact": {
+    "name": "aflow-4.1-ubuntu24-amd64.deb",
+    "url": "https://github.com/aflow-org/aflow/releases/download/v4.1/aflow-4.1-ubuntu24-amd64.deb",
+    "sha256": "fdfb87dffbc46aa49eccf81b700acf0ee1266fe7236cdf5f4c3ec94512aca04e",
+    "sizeBytes": 22151102,
+    "package": "aflow",
+    "versionPrefix": "4.1",
+    "architecture": "amd64",
+    "dependencies": "Use the existing first-party metadata verifier. Do not install or fetch dependencies; absent optional Debian dependency metadata is recorded as unverified runtime closure."
+  },
+  "records": [
+    {"id":"JVASP-23862","formula":"NaCl","expectedLabel":"AB_cF8_225_a_b-001","contrastId":"JVASP-8555","contrastLabel":"AB_cP2_221_a_b-002","canonicalRecordSha256":"7aed203264c0aa8f2922bd2cb47dcfe9ae1f405a00158703ccdcacb8861e8e47","sourceMetadata":"Fm-3m, space group 225; independently source-supported rock-salt candidate"},
+    {"id":"JVASP-8555","formula":"NaCl","expectedLabel":"AB_cP2_221_a_b-002","contrastId":"JVASP-23862","contrastLabel":"AB_cF8_225_a_b-001","canonicalRecordSha256":"93a450b98e6d2a358025568882cbcde400bc559a1ec245a6c9a20895f4551f2d","sourceMetadata":"Pm-3m, space group 221; independently source-supported CsCl candidate"},
+    {"id":"JVASP-7923","formula":"ZnO","expectedLabel":"AB_cF8_216_a_c-001","contrastId":"JVASP-1195","contrastLabel":"AB_hP4_186_b_b-001","canonicalRecordSha256":"4a614c53b1c0cbf90a04a733c8e62aa97fb64ba31c896ff3b0c37394bac03b3b","sourceMetadata":"F-43m, space group 216; independently source-supported zincblende candidate"},
+    {"id":"JVASP-1195","formula":"ZnO","expectedLabel":"AB_hP4_186_b_b-001","contrastId":"JVASP-7923","contrastLabel":"AB_cF8_216_a_c-001","canonicalRecordSha256":"1c56679744eaab07f0eb2f371bc5af65c47ed5812bdbe1a465088236cd2b8751","sourceMetadata":"P6_3mc, space group 186; independently source-supported wurtzite candidate"},
+    {"id":"JVASP-5","formula":"TiO2","expectedLabel":"A2B_tP6_136_f_a-001","contrastId":"JVASP-104","contrastLabel":"A2B_tI12_141_e_a-001","canonicalRecordSha256":"2ed9119234f45920df542c72d2d4b3d4013879f32905374c6e1635d4d292ec60","sourceMetadata":"P4_2/mnm, space group 136; independently source-supported rutile candidate"},
+    {"id":"JVASP-104","formula":"TiO2","expectedLabel":"A2B_tI12_141_e_a-001","contrastId":"JVASP-5","contrastLabel":"A2B_tP6_136_f_a-001","canonicalRecordSha256":"9e577ab5bea1f325a33589fb963b4234cfc0bf5e720866f8071b3036b5df0c21","sourceMetadata":"I4_1/amd, space group 141; independently source-supported anatase candidate"}
+  ],
+  "method": {
+    "primaryCommand": "aflow --compare2prototypes --catalog=aflow --print=json --screen_only --quiet --np=1 --misfit_match=0.1 --misfit_family=0.2 --optimize_match < normalized POSCAR",
+    "catalog": "aflow",
+    "catalogSemantics": "Use only catalog=aflow as selected by the AFLOW 4.1.0 CLI. Official documentation lists AFLOW, HTQC, ANRL, and all as catalog selectors and identifies this command as comparison against AFLOW prototypes. The selector is bound to the pinned 4.1.0 executable release; no independent catalog revision or offline catalog population is asserted. The workflow disables network access for the process; if this command requires network resolution under that boundary, record an unknown/nonzero result. Do not fall back to a database command or remote lookup.",
+    "contract": "Run exactly once for each of the six inputs. Official AFLOW 4.1.0 JSON comparison output is a list of StructurePrototype result objects; read only each structure_representative and structures_duplicate entry's name and misfit. Compare the full documented names byte-for-byte to the predeclared full AFLOW labels. Do not normalize/decorate labels after observing results. Missing/malformed/empty output, absent expected label, or absent representative is unknown or mismatch as appropriate. The report retains only the six predeclared candidate-label hits, not AFLOW stdout or arbitrary prototype-page text.",
+    "normalization": {
+      "protocol": "species-site-block-sort-v1",
+      "operation": "Write a POSCAR with scale 1.0, original angstrom row lattice and direct fractional coordinates. Sort element labels lexically; move each complete site coordinate block with its element and preserve within-element source order. Reject partial occupancy, multiple species on one site, non-periodic cells, unsupported lattice metadata, invalid numbers, or missing site identifiers. Do not change, reduce, rotate, round, translate, or symmetrize the cell or coordinates.",
+      "precision": "Serialize finite source numbers with 17 significant digits so binary64 values round-trip.",
+    "binding": "For each input report predeclared and observed canonical-record SHA-256, normalized-POSCAR SHA-256, and an ordered site-ID/element/fractional-coordinate binding SHA-256. Hashes do not expose coordinates."
+    },
+    "settings": {"catalog":"aflow","misfitMatch":0.1,"misfitFamily":0.2,"optimizeMatch":true,"thresholdsUnchanged":true,"maximumCallsPerRecord":1},
+    "expectedChecks": "Each record should include its predeclared candidate label and exclude its same-formula contrast label. These are hypotheses inferred from source JARVIS formula/space-group metadata and official AFLOW label metadata, not prior XtalFinder outcomes or experimental phase truth. A hosted mismatch remains a narrow method observation, not a universal sensitivity finding.",
+    "contrasts": ["NaCl: B1 versus B2", "ZnO: B3 versus B4", "TiO2: rutile versus anatase"]
+  },
+  "bounds": {"cliCalls":6,"perCallSeconds":60,"totalSeconds":600,"stdoutAndStderrBytesEach":2000000,"reportBytes":16000,"workflowMinutes":20,"temporaryPoscars":6,"retainedRawStructures":false},
+  "output": "Only bounded JSON with source/runtime/artifact/normalization hash bindings, record IDs, predeclared candidate-label outcomes, aggregate contrast checks, counts, and limitations. Do not upload structures, AFLOW stdout/stderr, external page text, package bytes, or raw artifacts.",
+  "limits": [
+    "JARVIS records are CC BY 4.0 source-computed structures; phaseMatch remains unresolved and no experimental identity is claimed.",
+    "Candidate prototype labels are predeclared hypotheses inferred from source-reported metadata, not preexisting AFLOW results.",
+    "Six observations do not establish cohort coverage, universal AFLOW sensitivity, model eligibility, formation-energy performance, or product redistribution rights.",
+    "Official docs establish command and selector semantics, not whether AFLOW 4.1.0 resolves its selected catalog entirely offline; network-dependent execution remains unknown under isolation.",
+    "AFLOW-XtalFinder/AFLOW software rights are separate from source-data and model rights."
+  ],
+  "primaryEvidence": [
+    {"title":"AFLOW School, Prototype functionality and compare-to-prototypes output","url":"https://aflow.org/aflow-school/past_schools/20200616/04_aflow_school_prototypes_and_xtalfinder.pdf#page=41"},
+    {"title":"AFLOW 4.1.0 CLI parser and prototype input/output implementation","url":"https://aflow.org/aflow-documentation/d4/dd1/aflow__compare__structure_8cpp_source.html"},
+    {"title":"AFLOW 4.1.0 JSON comparison output implementation","url":"https://aflow.org/aflow-documentation/da/d3f/aflow__compare__structure__function_8cpp_source.html"},
+    {"title":"AFLOW 4.1.0 prototype comparison catalog selector","url":"https://aflow.org/aflow-documentation/d4/dd1/aflow__compare__structure_8cpp_source.html"},
+    {"title":"AFLOW 4.1 release","url":"https://github.com/aflow-org/aflow/releases/tag/v4.1"},
+    {"title":"JARVIS DFT v11 source snapshot","url":"https://api.figshare.com/v2/articles/6815699/versions/11"}
+  ]
+}

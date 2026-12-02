@@ -6,7 +6,7 @@ import type { ReactionContracts } from '../../packages/core/src/reaction.ts';
 import type { ProcessContracts } from '../../packages/core/src/process.ts';
 import type { FlowOperation } from '../../packages/core/src/material-flow.ts';
 import { speciesAmountBasis } from '../../packages/core/src/material-flow.ts';
-import { costScenario, flowFixture, contextFixture, clone } from '../economics/fixtures.ts';
+import { costScenario, flowFixture, contextFixture, clone, userEvidence } from '../economics/fixtures.ts';
 import { stock, water } from '../material-flow/fixtures.ts';
 import { processEvidence } from '../process/fixtures.ts';
 import type { SupportedProductMeasure } from '../../packages/applications/src/product-cost.ts';
@@ -21,30 +21,56 @@ function productFlow(operation: FlowOperation['recipe']['steps'][number]['operat
   flow.targets[0].spec.form = { status: 'known', value: form };
   return flow;
 }
-function thermoelectricLegFlow(options: { cutting?: boolean; mixedStock?: boolean } = {}) {
-  const flow = flowFixture(), operation = flow.operations[0], terminal = operation.outputs[0];
-  const conversionStep = clone(operation.recipe.steps[0]), intermediate = clone(operation.recipe.states.find(state => state.id === terminal.stateId)!);
-  const preform = clone(intermediate); preform.id = 'make:state:leg-preform'; preform.form = { status: 'known', value: 'thermoelectric-leg-preform' };
-  const leg = clone(intermediate); leg.id = 'make:state:thermoelectric-leg'; leg.form = { status: 'known', value: 'thermoelectric-leg' };
-  const densification = clone(conversionStep); densification.id = 'step:densification'; densification.operation = 'densification'; delete densification.reactionId;
-  densification.inputs = [{ stateId: intermediate.id, amount: clone(conversionStep.outputs[0].amount) }];
-  densification.outputs = [{ stateId: preform.id, amount: clone(conversionStep.outputs[0].amount) }];
-  const cutting = clone(conversionStep); cutting.id = 'step:cutting'; cutting.operation = 'cutting'; delete cutting.reactionId;
-  cutting.inputs = [{ stateId: preform.id, amount: clone(conversionStep.outputs[0].amount) }];
-  cutting.outputs = [{ stateId: leg.id, amount: clone(conversionStep.outputs[0].amount) }];
-  operation.recipe.states.push(preform, leg);
-  operation.recipe.steps.push(densification);
-  if (options.cutting !== false) operation.recipe.steps.push(cutting);
-  operation.recipe.outputs = [options.cutting === false ? preform.id : leg.id];
-  terminal.stateId = options.cutting === false ? preform.id : leg.id;
+function thermoelectricLegFlow(options: { cutting?: boolean; mixedStock?: boolean; unrelatedCutting?: boolean } = {}) {
+  const flow = flowFixture(), conversion = flow.operations[0], terminal = conversion.outputs[0];
+  const conversionStep = clone(conversion.recipe.steps[0]), intermediate = clone(conversion.recipe.states.find(state => state.id === terminal.stateId)!);
+  const preform = clone(intermediate); preform.id = 'densify:state:leg-preform'; preform.form = { status: 'known', value: 'thermoelectric-leg-preform' };
+  const leg = clone(intermediate); leg.id = 'cut:state:thermoelectric-leg'; leg.form = { status: 'known', value: 'thermoelectric-leg' };
+  const makeProcessingOperation = (id: string, kind: 'densification' | 'cutting', inputState: typeof intermediate, outputState: typeof intermediate,
+    inputLotId: string, outputLotId: string, amount: string): typeof conversion => {
+    const recipe = clone(conversion.recipe), step = clone(conversionStep), recipeId = 'recipe:' + id;
+    recipe.id = recipeId; recipe.states = [clone(inputState), clone(outputState)]; recipe.inputs = [inputState.id]; recipe.outputs = [outputState.id];
+    step.id = 'step:' + id; step.operation = kind; delete step.reactionId;
+    const waterAmount = clone(conversionStep.outputs[0].amount);
+    step.inputs = [{ stateId: inputState.id, amount: clone(waterAmount) }];
+    step.outputs = [{ stateId: outputState.id, amount: waterAmount }];
+    step.equipment.classId = 'equipment:' + id;
+    if (step.batchLoad.status === 'known') step.batchLoad.value.basis = 'charged:' + recipeId;
+    if (step.equipment.capacity.status === 'known') {
+      step.equipment.capacity.value.lower.basis = 'charged:' + recipeId;
+      step.equipment.capacity.value.upper.basis = 'charged:' + recipeId;
+    }
+    recipe.steps = [step];
+    return { id, recipe, extent: { value: amount, unit: 'mol-reaction', basis: 'processing:' + recipeId },
+      feeds: [{ stateId: inputState.id, lotId: inputLotId, amount: { value: amount, unit: 'mol', basis: speciesAmountBasis(water) } }],
+      outputs: [{ stateId: outputState.id, lotId: outputLotId, disposition: 'inventory' }], unknownLosses: [] };
+  };
+  const densification = makeProcessingOperation('densify', 'densification', intermediate, preform, terminal.lotId, 'densify:lot:leg-preform', '2');
+  const cutting = makeProcessingOperation('cut', 'cutting', preform, leg, densification.outputs[0].lotId, 'cut:lot:thermoelectric-leg', '2');
+  flow.operations.push(densification);
+  if (options.cutting !== false) flow.operations.push(cutting);
+  const targetLotId = options.cutting === false ? densification.outputs[0].lotId : cutting.outputs[0].lotId;
+  flow.targets[0].withdrawals = [{ lotId: targetLotId, amount: { value: '2', unit: 'mol', basis: speciesAmountBasis(water) } }];
   flow.targets[0].spec.form = { status: 'known', value: options.cutting === false ? 'thermoelectric-leg-preform' : 'thermoelectric-leg' };
   if (options.mixedStock) {
     const unprocessedLot = clone(stock(water, '1')); unprocessedLot.state.form = { status: 'known', value: 'thermoelectric-leg' };
     flow.stocks.push(unprocessedLot);
     flow.targets[0].withdrawals = [
-      { lotId: terminal.lotId, amount: { value: '1', unit: 'mol', basis: speciesAmountBasis(water) } },
+      { lotId: targetLotId, amount: { value: '1', unit: 'mol', basis: speciesAmountBasis(water) } },
       { lotId: unprocessedLot.id, amount: { value: '1', unit: 'mol', basis: speciesAmountBasis(water) } }
     ];
+  }
+  if (options.cutting === false && options.unrelatedCutting) {
+    const unrelatedPreform = clone(stock(water, '1')); unrelatedPreform.state.form = { status: 'known', value: 'thermoelectric-leg-preform' };
+    flow.stocks.push(unrelatedPreform);
+    const unrelatedOutput = clone(leg); unrelatedOutput.id = 'unrelated-cut:state:thermoelectric-leg';
+    flow.operations.push(makeProcessingOperation('unrelated-cut', 'cutting', unrelatedPreform.state, unrelatedOutput,
+      unrelatedPreform.id, 'unrelated-cut:lot:thermoelectric-leg', '1'));
+    // Give the target the declared final form so this case isolates route ancestry,
+    // rather than relying on the product-form mismatch to make it unknown.
+    const targetPreformState = flow.operations.find(operation => operation.id === 'densify')!.recipe.states.find(state => state.id === preform.id)!;
+    targetPreformState.form = { status: 'known', value: 'thermoelectric-leg' };
+    flow.targets[0].spec.form = { status: 'known', value: 'thermoelectric-leg' };
   }
   return flow;
 }
@@ -55,7 +81,18 @@ export async function runProductFormCostContextChecks(input: {
   const { Decimal, Fraction, contracts, check } = input, engine = new EconomicsEngine(Decimal, Fraction, contracts), scenario = costScenario();
   const knownMeasure = (value: string, unit: SupportedProductMeasure['unit']): SupportedProductMeasure => ({ value, unit,
     basis: 'accepted-target:target:water', context: {}, evidence: clone(processEvidence) });
-  const evaluate = async (flow: ReturnType<typeof productFlow>) => engine.evaluate(scenario, flow, contextFixture(flow));
+  const evaluate = async (flow: ReturnType<typeof productFlow>) => {
+    const scenarioForFlow = clone(scenario);
+    for (const category of scenarioForFlow.categories) if (category.status === 'rates' && (category.category === 'equipment' || category.category === 'labor')) {
+      const template = category.rates[0]; if (!template) throw new Error('Expected synthetic operation rate template');
+      category.rates = flow.operations.map(operation => ({ ...clone(template), id: `rate:${category.category}:${operation.id}`, operationId: operation.id }));
+    }
+    scenarioForFlow.operatingModels = flow.operations.map(operation => ({ operationId: operation.id, elapsed: 'fixed-per-batch', labor: 'linear-with-extent', resources: [], evidence: clone(userEvidence) }));
+    const baseContext = contextFixture(flow);
+    const equipment = flow.operations.map(operation => ({ classId: operation.recipe.steps[0].equipment.classId,
+      capacity: clone(operation.recipe.steps[0].equipment.capacity), atmospheres: { status: 'known' as const, value: ['synthetic'] }, evidence: clone(processEvidence) }));
+    return engine.evaluate(scenarioForFlow, flow, { ...baseContext, equipment: { status: 'known', value: equipment } });
+  };
   const filmFlow = productFlow('growth', 'film'), filmEvaluation = await evaluate(filmFlow);
   const ceramicFlow = productFlow('densification', 'dense-ceramic'), ceramicEvaluation = await evaluate(ceramicFlow);
   const legEvaluation = await evaluate(thermoelectricLegFlow());
@@ -105,11 +142,17 @@ export async function runProductFormCostContextChecks(input: {
     const positive = deriveApplicationProductCostContext({ profile: 'processed-thermoelectric-leg', evaluation: legEvaluation,
       targetId: 'target:water', count: knownMeasure('3', 'piece') }, { economics: engine, Decimal, processContracts: contracts });
     assert(positive.status === 'known' && positive.routeStatus === 'matched' && positive.basis?.unit === 'CAD/piece');
-    assert(positive.candidatePropertyPairing === 'unavailable' && positive.routeOperationIds.includes('make'));
+    assert(positive.candidatePropertyPairing === 'unavailable' && positive.routeOperationIds.length === 3);
+    assert(positive.routeOperationIds.includes('make') && positive.routeOperationIds.includes('densify') && positive.routeOperationIds.includes('cut'));
     const missingCuttingEvaluation = await evaluate(thermoelectricLegFlow({ cutting: false }));
     const missingCutting = deriveApplicationProductCostContext({ profile: 'processed-thermoelectric-leg', evaluation: missingCuttingEvaluation,
       targetId: 'target:water', count: knownMeasure('3', 'piece') }, { economics: engine, Decimal, processContracts: contracts });
     assert(missingCutting.status === 'unknown' && missingCutting.reasons.includes('TARGET_LINKED_CUTTING_STEP_NOT_FOUND'));
+    const unrelatedCutEvaluation = await evaluate(thermoelectricLegFlow({ cutting: false, unrelatedCutting: true }));
+    const unrelatedCut = deriveApplicationProductCostContext({ profile: 'processed-thermoelectric-leg', evaluation: unrelatedCutEvaluation,
+      targetId: 'target:water', count: knownMeasure('3', 'piece') }, { economics: engine, Decimal, processContracts: contracts });
+    assert(unrelatedCut.status === 'unknown' && unrelatedCut.reasons.length === 1 && unrelatedCut.reasons.includes('TARGET_LINKED_CUTTING_STEP_NOT_FOUND'));
+    assert(!unrelatedCut.routeOperationIds.includes('unrelated-cut'));
     const mixedEvaluation = await evaluate(thermoelectricLegFlow({ mixedStock: true }));
     const mixed = deriveApplicationProductCostContext({ profile: 'processed-thermoelectric-leg', evaluation: mixedEvaluation,
       targetId: 'target:water', count: knownMeasure('3', 'piece') }, { economics: engine, Decimal, processContracts: contracts });
