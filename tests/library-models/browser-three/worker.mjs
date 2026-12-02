@@ -71,29 +71,90 @@ async function runForest(input) {
 async function runLinear(input) {
   if (!input || input.state !== 'fitted') return { state: 'offline-fit-failed', failureStage: 'offline-fit', errorName: null };
   if (linearModuleFailure) return { ...linearModuleFailure };
+  const status = {
+    valid: false, directLoadReturned: false, directPredictionReturned: false, expectedProbeOutputsMatch: false,
+    offlineParity: false, secondaryToJSONReturned: false, secondaryStringifyReturned: false, secondaryParseReturned: false,
+    secondaryLoadReturned: false, secondaryPredictionReturned: false, jsonRoundTripPredictionsEqual: false,
+    persistenceObserved: false, predictionCount: null, directFailureStage: null, directErrorName: null,
+    secondaryFailureStage: null, secondaryErrorName: null, failureStage: null, errorName: null
+  };
+  const fail = (scope, stage, error = null) => {
+    const stageKey = scope === 'direct' ? 'directFailureStage' : 'secondaryFailureStage';
+    const errorKey = scope === 'direct' ? 'directErrorName' : 'secondaryErrorName';
+    if (!status[stageKey]) { status[stageKey] = stage; status[errorKey] = error ? safeName(error) : null; }
+  };
   try {
     currentPhase = 'linear-load';
-    linear = MLR.load(input.model); observations.linearModelLoaded = true;
-  } catch (error) { return failedModel(currentPhase, error); }
+    linear = MLR.load(input.model); status.directLoadReturned = true; observations.linearModelLoaded = true;
+  } catch (error) {
+    fail('direct', currentPhase, error);
+    status.failureStage = status.directFailureStage; status.errorName = status.directErrorName;
+    return { ...status, state: 'failed' };
+  }
   try {
     currentPhase = 'linear-predict';
     linearPredictionInputs = input.probeInputs;
     linearPredictions = linearPredictionInputs.map(row => linear.predict([...row]));
-    observations.linearPredicted = true;
-    const valid = shapeLinear(linearPredictions, linearPredictionInputs.length);
-    const expectedProbeOutputsMatch = valid && equalLinear(linearPredictions, input.expectedOutputs);
-    const offlineParity = valid && equalLinear(linearPredictions, input.expectedPredictions);
-    currentPhase = 'linear-json-roundtrip';
-    const stored = JSON.parse(JSON.stringify(linear.toJSON()));
-    restoredLinear = MLR.load(stored); observations.linearJSONReloaded = true;
-    const restoredPredictions = linearPredictionInputs.map(row => restoredLinear.predict([...row]));
-    observations.linearReloadPredicted = true;
-    const jsonRoundTripPredictionsEqual = valid && equalLinear(linearPredictions, restoredPredictions);
-    return { state: valid && expectedProbeOutputsMatch && offlineParity && jsonRoundTripPredictionsEqual ? 'passed' : 'failed',
-      valid, expectedProbeOutputsMatch, offlineParity, jsonRoundTripPredictionsEqual, persistenceObserved: true,
-      predictionCount: valid ? linearPredictions.length : null, failureStage: null, errorName: null };
-  } catch (error) { return failedModel(currentPhase, error, { valid: false, expectedProbeOutputsMatch: false, offlineParity: false,
-    jsonRoundTripPredictionsEqual: false, persistenceObserved: false, predictionCount: null }); }
+    status.directPredictionReturned = true; observations.linearPredicted = true;
+  } catch (error) { fail('direct', currentPhase, error); }
+
+  if (status.directPredictionReturned) {
+    currentPhase = 'linear-direct-shape-check';
+    status.valid = shapeLinear(linearPredictions, linearPredictionInputs.length);
+    status.predictionCount = status.valid ? linearPredictions.length : null;
+    if (!status.valid) fail('direct', currentPhase);
+    if (status.valid) {
+      currentPhase = 'linear-direct-expected-comparison';
+      status.expectedProbeOutputsMatch = equalLinear(linearPredictions, input.expectedOutputs);
+      currentPhase = 'linear-direct-offline-parity';
+      status.offlineParity = equalLinear(linearPredictions, input.expectedPredictions);
+      if (!status.expectedProbeOutputsMatch) fail('direct', 'linear-direct-expected-comparison');
+      if (!status.offlineParity) fail('direct', 'linear-direct-offline-parity');
+    }
+  }
+
+  // Keep the original persistence requirement, but isolate each operation so a failure
+  // cannot erase the direct frozen-pack load, prediction, shape, or parity observations.
+  let serialized, stored;
+  try {
+    currentPhase = 'linear-loaded-to-json';
+    serialized = linear.toJSON(); status.secondaryToJSONReturned = true;
+  } catch (error) { fail('secondary', currentPhase, error); }
+  if (status.secondaryToJSONReturned) {
+    try {
+      currentPhase = 'linear-json-stringify';
+      serialized = JSON.stringify(serialized); status.secondaryStringifyReturned = true;
+    } catch (error) { fail('secondary', currentPhase, error); }
+  }
+  if (status.secondaryStringifyReturned) {
+    try {
+      currentPhase = 'linear-json-parse';
+      stored = JSON.parse(serialized); status.secondaryParseReturned = true;
+    } catch (error) { fail('secondary', currentPhase, error); }
+  }
+  if (status.secondaryParseReturned) {
+    try {
+      currentPhase = 'linear-reload-load';
+      restoredLinear = MLR.load(stored); status.secondaryLoadReturned = true; observations.linearJSONReloaded = true;
+    } catch (error) { fail('secondary', currentPhase, error); }
+  }
+  if (status.secondaryLoadReturned) {
+    try {
+      currentPhase = 'linear-reload-predict';
+      const restoredPredictions = linearPredictionInputs.map(row => restoredLinear.predict([...row]));
+      status.secondaryPredictionReturned = true; observations.linearReloadPredicted = true;
+      currentPhase = 'linear-reload-parity';
+      status.jsonRoundTripPredictionsEqual = status.valid && equalLinear(linearPredictions, restoredPredictions);
+      if (!status.jsonRoundTripPredictionsEqual) fail('secondary', currentPhase);
+    } catch (error) { fail('secondary', currentPhase, error); }
+  }
+  status.persistenceObserved = status.secondaryToJSONReturned && status.secondaryStringifyReturned && status.secondaryParseReturned &&
+    status.secondaryLoadReturned && status.secondaryPredictionReturned;
+  const passed = status.directLoadReturned && status.directPredictionReturned && status.valid && status.expectedProbeOutputsMatch &&
+    status.offlineParity && status.persistenceObserved && status.jsonRoundTripPredictionsEqual;
+  status.failureStage = status.directFailureStage ?? status.secondaryFailureStage;
+  status.errorName = status.directFailureStage ? status.directErrorName : status.secondaryErrorName;
+  return { ...status, state: passed ? 'passed' : 'failed' };
 }
 async function cold() {
   const started = performance.now();

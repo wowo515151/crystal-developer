@@ -196,7 +196,12 @@ function browserTargetsMet(browser) {
     browser.uiHeartbeatTicks >= targets.minimumUiHeartbeatTicks &&
     browser.randomForest?.state === 'passed' && browser.randomForest?.offlineParity === true &&
     browser.randomForest?.jsonRoundTripEqual === true && browser.linear?.state === 'passed' &&
-    browser.linear?.offlineParity === true && browser.linear?.persistenceObserved === true && browser.linear?.jsonRoundTripPredictionsEqual === true &&
+    browser.linear?.directLoadReturned === true && browser.linear?.directPredictionReturned === true && browser.linear?.valid === true &&
+    browser.linear?.expectedProbeOutputsMatch === true && browser.linear?.offlineParity === true &&
+    browser.linear?.secondaryToJSONReturned === true && browser.linear?.secondaryStringifyReturned === true &&
+    browser.linear?.secondaryParseReturned === true && browser.linear?.secondaryLoadReturned === true &&
+    browser.linear?.secondaryPredictionReturned === true && browser.linear?.persistenceObserved === true &&
+    browser.linear?.jsonRoundTripPredictionsEqual === true &&
     browser.randomForestWarm === true && browser.linearWarm === true &&
     browser.worker.state === 'passed';
 }
@@ -204,19 +209,28 @@ function browserTargetsMet(browser) {
 function safeModelOutcome(value, model) {
   const states = new Set(['passed', 'failed', 'offline-fit-failed']);
   const phases = new Set(['offline-fit', 'module-load', 'fixture-fetch', 'random-forest-load', 'random-forest-predict',
-    'random-forest-json-roundtrip', 'linear-load', 'linear-predict', 'linear-json-roundtrip']);
+    'random-forest-json-roundtrip', 'linear-load', 'linear-predict', 'linear-direct-shape-check', 'linear-direct-expected-comparison',
+    'linear-direct-offline-parity', 'linear-loaded-to-json', 'linear-json-stringify', 'linear-json-parse', 'linear-reload-load',
+    'linear-reload-predict', 'linear-reload-parity']);
   const names = new Set(['Error', 'TypeError', 'RangeError', 'ReferenceError', 'SyntaxError', 'OtherError']);
   if (!value || typeof value !== 'object' || !states.has(value.state)) return { state: 'failed', projectionValid: false };
   const keys = model === 'randomForest' ? ['valid', 'inTrainingRange', 'nonconstant', 'jsonRoundTripEqual', 'offlineParity']
-    : ['valid', 'expectedProbeOutputsMatch', 'offlineParity', 'jsonRoundTripPredictionsEqual', 'persistenceObserved'];
+    : ['valid', 'directLoadReturned', 'directPredictionReturned', 'expectedProbeOutputsMatch', 'offlineParity',
+      'secondaryToJSONReturned', 'secondaryStringifyReturned', 'secondaryParseReturned', 'secondaryLoadReturned',
+      'secondaryPredictionReturned', 'jsonRoundTripPredictionsEqual', 'persistenceObserved'];
   if (!keys.every(key => typeof value[key] === 'boolean')) return { state: value.state, projectionValid: false,
     failureStage: phases.has(value.failureStage) ? value.failureStage : null,
     errorName: names.has(value.errorName) ? value.errorName : null };
+  const safePhase = phase => phases.has(phase) ? phase : null;
+  const safeName = name => names.has(name) ? name : null;
   return { state: value.state, projectionValid: true,
     ...Object.fromEntries(keys.map(key => [key, value[key]])),
     predictionCount: Number.isInteger(value.predictionCount) && value.predictionCount >= 0 && value.predictionCount <= 8 ? value.predictionCount : null,
-    failureStage: phases.has(value.failureStage) ? value.failureStage : null,
-    errorName: names.has(value.errorName) ? value.errorName : null };
+    failureStage: safePhase(value.failureStage), errorName: safeName(value.errorName),
+    ...(model === 'linear' ? {
+      directFailureStage: safePhase(value.directFailureStage), directErrorName: safeName(value.directErrorName),
+      secondaryFailureStage: safePhase(value.secondaryFailureStage), secondaryErrorName: safeName(value.secondaryErrorName)
+    } : {}) };
 }
 function safeApiTypes(value) {
   const keys = ['randomForestConstructor', 'randomForestStaticLoad', 'randomForestTrain', 'randomForestPredict', 'randomForestToJSON',
@@ -267,7 +281,7 @@ async function executeBrowserChecks({ dependencyDirectory, lockSHA256, inventory
   await withHostedBrowser({
     dist: distPath(), port, report, save: () => save(report), existingArtifact: true, secureFixture: true, metadataOnlyErrors: true,
     browserEngines: [...targets.browsersRequired], browserProvisionTimeoutMs: 900_000,
-    installOSDependencies: false, browserLaunchFailureHints: true
+    installOSDependencies: true, browserLaunchFailureHints: true
   }, async ({ browser: chromiumBrowser, context: chromiumContext, url }) => {
     let playwright;
     try { playwright = await import('@playwright/test'); }

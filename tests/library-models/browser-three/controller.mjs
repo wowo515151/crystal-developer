@@ -12,13 +12,16 @@ let finished = false;
 let latestWorkerObservation = { randomForest: null, linear: null, apiTypes: null, partialObservations: null };
 
 const workerPhases = new Set(['fixture-fetch', 'random-forest-load', 'random-forest-predict', 'random-forest-json-roundtrip',
-  'linear-load', 'linear-predict', 'linear-json-roundtrip']);
+  'linear-load', 'linear-predict', 'linear-direct-shape-check', 'linear-direct-expected-comparison', 'linear-direct-offline-parity',
+  'linear-loaded-to-json', 'linear-json-stringify', 'linear-json-parse', 'linear-reload-load', 'linear-reload-predict', 'linear-reload-parity']);
 const observationKeys = ['randomForestModelLoaded', 'randomForestPredicted', 'randomForestJSONReloaded', 'randomForestReloadPredicted',
   'linearModelLoaded', 'linearPredicted', 'linearJSONReloaded', 'linearReloadPredicted'];
 const typeKeys = ['randomForestConstructor', 'randomForestStaticLoad', 'randomForestTrain', 'randomForestPredict', 'randomForestToJSON',
   'linearConstructor', 'linearStaticLoad', 'linearPredict', 'linearToJSON', 'restoredForestPredict', 'restoredLinearPredict'];
 const forestStatusKeys = ['valid', 'inTrainingRange', 'nonconstant', 'jsonRoundTripEqual', 'offlineParity'];
-const linearStatusKeys = ['valid', 'expectedProbeOutputsMatch', 'jsonRoundTripPredictionsEqual', 'persistenceObserved', 'offlineParity'];
+const linearStatusKeys = ['valid', 'directLoadReturned', 'directPredictionReturned', 'expectedProbeOutputsMatch', 'offlineParity',
+  'secondaryToJSONReturned', 'secondaryStringifyReturned', 'secondaryParseReturned', 'secondaryLoadReturned',
+  'secondaryPredictionReturned', 'jsonRoundTripPredictionsEqual', 'persistenceObserved'];
 function safeBooleanRecord(value, keys) {
   return value && typeof value === 'object' && !Array.isArray(value) &&
     keys.every(key => typeof value[key] === 'boolean')
@@ -28,13 +31,20 @@ function safeModelStatus(value, keys) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const states = new Set(['passed', 'failed', 'offline-fit-failed']);
   const phases = new Set(['offline-fit', 'module-load', 'fixture-fetch', 'random-forest-load', 'random-forest-predict',
-    'random-forest-json-roundtrip', 'linear-load', 'linear-predict', 'linear-json-roundtrip']);
+    'random-forest-json-roundtrip', 'linear-load', 'linear-predict', 'linear-direct-shape-check', 'linear-direct-expected-comparison',
+    'linear-direct-offline-parity', 'linear-loaded-to-json', 'linear-json-stringify', 'linear-json-parse', 'linear-reload-load',
+    'linear-reload-predict', 'linear-reload-parity']);
   const names = new Set(['Error', 'TypeError', 'RangeError', 'ReferenceError', 'SyntaxError', 'OtherError']);
   if (!states.has(value.state)) return null;
   const flags = safeBooleanRecord(value, keys);
+  const safePhase = phase => phases.has(phase) ? phase : null;
+  const safeName = name => names.has(name) ? name : null;
   return { ...flags, state: value.state, predictionCount: Number.isInteger(value.predictionCount) ? value.predictionCount : null,
-    failureStage: phases.has(value.failureStage) ? value.failureStage : null,
-    errorName: names.has(value.errorName) ? value.errorName : null };
+    failureStage: safePhase(value.failureStage), errorName: safeName(value.errorName),
+    ...(keys === linearStatusKeys ? {
+      directFailureStage: safePhase(value.directFailureStage), directErrorName: safeName(value.directErrorName),
+      secondaryFailureStage: safePhase(value.secondaryFailureStage), secondaryErrorName: safeName(value.secondaryErrorName)
+    } : {}) };
 }
 function safeTypes(value) {
   const choices = new Set(['function', 'undefined', 'object', 'string', 'number', 'boolean', 'unavailable']);
