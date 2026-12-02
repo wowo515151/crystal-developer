@@ -28,6 +28,13 @@ let stage = 'hosted-guard', tempRoot, startedAt = Date.now();
 
 function fixedError(code) { const error = new Error(code); error.code = code; return error; }
 function requireThat(value, code) { if (!value) throw fixedError(code); }
+function safeBuildFailure(error, buildStage) {
+  const names = new Set(['Error', 'TypeError', 'RangeError', 'SyntaxError', 'AssertionError']);
+  const codes = new Set(['UNRESOLVED_ENTRY', 'UNRESOLVED_IMPORT', 'MISSING_EXPORT', 'PLUGIN_ERROR', 'INVALID_OPTION',
+    'ERR_MODULE_NOT_FOUND', 'MODULE_NOT_FOUND', 'ENOENT', 'EINVAL']);
+  return { stage: buildStage, name: names.has(error?.name) ? error.name : 'UnclassifiedError',
+    code: codes.has(error?.code) ? error.code : 'BUILD_FAILED' };
+}
 function hashMap(files) { return Object.fromEntries([...files].sort().map(file => [file, sha256(readFileSync(file))])); }
 function reportIdentity() { return { sourceRepository: process.env.GITHUB_REPOSITORY ?? null, sourceCommit: process.env.GITHUB_SHA ?? null,
   sourceRef: process.env.GITHUB_REF ?? null, workflowRunId: process.env.GITHUB_RUN_ID ?? null,
@@ -216,23 +223,38 @@ async function main() {
     const fixtureConfig = await fixtureConfiguration();
     const dist = path.join(tempRoot, 'dist'); mkdirSync(dist, { recursive: true });
     const entry = browserEntry(fixtureConfig);
-    let built;
+    const candidateOnlySource = `import * as namespace from '${packageName}'; import candidateDefault from '${packageName}'; ` +
+      `const candidate=typeof candidateDefault==='function'?candidateDefault:typeof namespace.default==='function'?namespace.default:typeof namespace.integrate==='function'?namespace.integrate:null; ` +
+      `if(typeof candidate!=='function')throw new Error('API_UNAVAILABLE'); globalThis.__candidateAPI=candidate;`;
+    const candidateOnlyEntry = path.join(tempRoot, 'candidate-only-size-entry.mjs');
+    const harnessEntry = path.join(tempRoot, 'solar-integrator-probe-entry.mjs');
+    writeFileSync(candidateOnlyEntry, candidateOnlySource, { flag: 'wx' });
+    writeFileSync(harnessEntry, entry, { flag: 'wx' });
+    const outputBytes = result => {
+      const outputs = (Array.isArray(result) ? result : [result]).flatMap(item => Array.isArray(item?.output) ? item.output : []);
+      const chunks = outputs.filter(item => item?.type === 'chunk' && typeof item.code === 'string');
+      requireThat(chunks.length === 1, 'BUNDLE_FAILED');
+      return Buffer.from(chunks[0].code, 'utf8');
+    };
+    const buildOptions = entryPath => ({ root: tempRoot, configFile: false, logLevel: 'silent', clearScreen: false,
+      build: { write: false, outDir: dist, emptyOutDir: false, minify: false,
+        lib: { entry: entryPath, name: 'SolarIntegratorProbe', formats: ['iife'], fileName: () => 'probe.js' } } });
+    let viteBuild;
     try {
-      const { build } = await import('esbuild');
-      const common = { bundle: true, write: false, format: 'iife', platform: 'browser', target: 'es2022', minify: true,
-        legalComments: 'none', logLevel: 'silent', nodePaths: [path.join(tempRoot, 'node_modules')] };
-      const candidateOnlySource = `import * as namespace from '${packageName}'; import candidateDefault from '${packageName}'; ` +
-        `const candidate=typeof candidateDefault==='function'?candidateDefault:typeof namespace.default==='function'?namespace.default:typeof namespace.integrate==='function'?namespace.integrate:null; ` +
-        `if(typeof candidate!=='function')throw new Error('API_UNAVAILABLE'); globalThis.__candidateAPI=candidate;`;
-      const candidateOnly = await build({ stdin: { contents: candidateOnlySource, resolveDir: tempRoot, sourcefile: 'candidate-only-size-entry.mjs', loader: 'js' }, ...common });
-      requireThat(candidateOnly.outputFiles?.length === 1, 'BUNDLE_FAILED');
-      const candidateBytes = candidateOnly.outputFiles[0].contents;
-      report.candidateOnlyBundle = { rawBytes: candidateBytes.length, gzipBytes: gzipSync(candidateBytes, { level: 9 }).length,
-        retainedInMemoryOnly: true, executed: false };
-      built = await build({ stdin: { contents: entry, resolveDir: tempRoot, sourcefile: 'solar-integrator-probe-entry.mjs', loader: 'js' }, ...common });
-    } catch { throw fixedError('BUNDLE_FAILED'); }
-    requireThat(built.outputFiles?.length === 1 && built.outputFiles[0].contents.length <= 2 * 1024 * 1024, 'BUNDLE_FAILED');
-    writeFileSync(path.join(dist, 'probe.js'), built.outputFiles[0].contents, { flag: 'wx' });
+      viteBuild = (await import('vite')).build;
+    } catch (error) {
+      report.buildFailure = safeBuildFailure(error, 'vite-import'); save(); throw fixedError('BUNDLE_FAILED');
+    }
+    let candidateOnlyBytes;
+    try { candidateOnlyBytes = outputBytes(await viteBuild(buildOptions(candidateOnlyEntry))); }
+    catch (error) { report.buildFailure = safeBuildFailure(error, 'candidate-only-bundle-build'); save(); throw fixedError('BUNDLE_FAILED'); }
+    report.candidateOnlyBundle = { rawBytes: candidateOnlyBytes.length, gzipBytes: gzipSync(candidateOnlyBytes, { level: 9 }).length,
+      format: 'unminified-iife-with-small-api-export-wrapper', retainedInMemoryOnly: true, executed: false };
+    let harnessBytes;
+    try { harnessBytes = outputBytes(await viteBuild(buildOptions(harnessEntry))); }
+    catch (error) { report.buildFailure = safeBuildFailure(error, 'harness-bundle-build'); save(); throw fixedError('BUNDLE_FAILED'); }
+    requireThat(harnessBytes.length <= 2 * 1024 * 1024, 'BUNDLE_FAILED');
+    writeFileSync(path.join(dist, 'probe.js'), harnessBytes, { flag: 'wx' });
     writeFileSync(path.join(dist, 'index.html'), '<!doctype html><meta charset="utf-8"><script src="/crystal-developer/probe.js"></script>', { flag: 'wx' });
     setStage('hosted-browser');
     const started = Date.now();

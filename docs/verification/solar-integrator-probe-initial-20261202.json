@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "kind": "solar-integrator-api-browser-probe-attempt",
+  "state": "failed-harness-before-candidate-api",
+  "scope": "Fixed snapshot of the first hosted scalar-integrator API/browser compatibility attempt. No candidate suitability, scientific qualification, production replacement, or domain acceptance is established.",
+  "collector": {
+    "runId": 46781180317,
+    "sourceCommit": "7792d07ef073eb6d5d4a4ad86b3fe2aafb9976f9",
+    "workflow": "solar-integrator-probe.yml",
+    "attempt": "1",
+    "conclusion": "failure",
+    "artifactId": 15557191910,
+    "archiveSHA256": "713f63c0ec30d2a8132cd8a8603071611e6924dc70f6c81b2db200248764648a",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "declaredHashVerification": {
+      "sourceEntries": 7,
+      "dependencyEntries": 7,
+      "sourceHashes": "verified-declared-hashes",
+      "dependencyHashes": "verified-declared-hashes",
+      "dependencyClosure": "not established"
+    }
+  },
+  "observations": {
+    "timestampUTC": "2026-12-02T00:42:48.553Z",
+    "reportState": "failed",
+    "progressStage": "browser-fixture-build",
+    "failureCode": "BUNDLE_FAILED",
+    "failureClassification": "Harness build failure, not a candidate API result.",
+    "harnessFinding": "The harness imported esbuild directly, but esbuild is absent from the root lock; only optional peer metadata was present.",
+    "candidateInstall": {
+      "exitCode": 0,
+      "elapsedMs": 668,
+      "lifecycleScriptsDisabled": true,
+      "installedPackage": "integrate-adaptive-simpson@1.1.1",
+      "packageFileCount": 13,
+      "packageTotalBytes": 25370,
+      "licenseFileBytes": 1080,
+      "licenseFileSHA256": "80f50da103896aef70375931d3bb6200ceaf79ae0bda7ab1cb7dfed140f711e2",
+      "licenseTextReturned": false,
+      "sourceReturned": false
+    },
+    "fixturesExecuted": 0,
+    "browserAPIResult": null,
+    "typeDiagnostics": null,
+    "temporaryDirectoryRemoved": true
+  },
+  "nextBoundedAction": "After parent review, correct only the fixture bundling path to use the already approved Vite setup, with no new dependency. Preserve the exact adopted candidate lock and all existing fixture/resource criteria; stop after one corrected hosted API/browser gate.",
+  "limitations": [
+    "No candidate API or numerical compatibility fixture executed; do not infer success or failure of the library itself.",
+    "The hosted package inventory reports filenames, byte counts and hashes only; no license text or source was returned for inspection.",
+    "No API/depth/evaluation-budget behavior, browser load or bundle size was measured.",
+    "Production Solar remains unchanged; no scientific criteria, candidate model, or task acceptance changes follow from this attempt."
+  ],
+  "retainedEvidence": {
+    "hostedReport": ".runtime/hosted/46781180317/artifact-reports/solar-integrator-api-browser-probe/report.json",
+    "collectorReceipt": ".runtime/hosted/46781180317/receipt-solar-integrator-api-browser-probe.json"
+  }
+}
