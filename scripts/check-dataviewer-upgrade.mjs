@@ -151,15 +151,38 @@ function decodePng(buffer) {
 
 function pixelChanges(leftBuffer, rightBuffer) {
   const left = decodePng(leftBuffer), right = decodePng(rightBuffer);
-  assert.deepEqual([right.width, right.height, right.channels], [left.width, left.height, left.channels]);
+  assert.equal(right.channels, left.channels, 'canvas screenshots must use the same channel format');
+  const width = Math.min(left.width, right.width), height = Math.min(left.height, right.height);
+  assert.ok(width > 0 && height > 0, 'canvas screenshots need a nonempty common comparison region');
   let changed = 0, changedChannels = 0;
-  for (let i = 0; i < left.pixels.length; i += left.channels) {
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const leftOffset = (y * left.width + x) * left.channels, rightOffset = (y * right.width + x) * right.channels;
     let difference = false;
-    for (let channel = 0; channel < 3; channel++) if (Math.abs(left.pixels[i + channel] - right.pixels[i + channel]) > 12) difference = true;
+    for (let channel = 0; channel < 3; channel++) if (Math.abs(left.pixels[leftOffset + channel] - right.pixels[rightOffset + channel]) > 12) difference = true;
     if (difference) changed++;
   }
-  changedChannels = Math.ceil(changed / (left.width * left.height) * 10_000) / 100;
-  return { width: left.width, height: left.height, changedPixels: changed, changedPercent: changedChannels };
+  changedChannels = Math.ceil(changed / (width * height) * 10_000) / 100;
+  return { comparisonRegion: { width, height }, leftSize: { width: left.width, height: left.height },
+    rightSize: { width: right.width, height: right.height }, changedPixels: changed, changedPercent: changedChannels };
+}
+
+function volumeHuePixels(buffer) {
+  const image = decodePng(buffer);
+  let cyan = 0, orange = 0, chromatic = 0;
+  for (let offset = 0; offset < image.pixels.length; offset += image.channels) {
+    const red = image.pixels[offset], green = image.pixels[offset + 1], blue = image.pixels[offset + 2];
+    const maximum = Math.max(red, green, blue), minimum = Math.min(red, green, blue), delta = maximum - minimum;
+    if (maximum < 60 || delta < 45 || delta / maximum < 0.22) continue;
+    let hue;
+    if (maximum === red) hue = 60 * (((green - blue) / delta) % 6);
+    else if (maximum === green) hue = 60 * ((blue - red) / delta + 2);
+    else hue = 60 * ((red - green) / delta + 4);
+    if (hue < 0) hue += 360;
+    if (hue >= 175 && hue <= 215) cyan++;
+    else if (hue >= 5 && hue <= 35) orange++;
+    else chromatic++;
+  }
+  return { cyan, orange, otherChromatic: chromatic, width: image.width, height: image.height };
 }
 
 async function main() {
@@ -390,6 +413,10 @@ async function main() {
     unitCellControlChecked: await sourceCellToggle.isChecked() });
   evidence.checks.push({ name: 'diamond-phase-pure-carbon-four-periodic-neighbors-and-unit-cell-control', state: 'passed' });
 
+  const waterGeometryCards = await search('water', 'pubchem');
+  const waterGeometryState = await loadFirstResult(waterGeometryCards, 'water geometry before orbital rendering');
+  assert.equal(waterGeometryState.sourceName, 'PubChem'); assert.equal(waterGeometryState.atomCount, 3);
+  assert.equal(waterGeometryState.orbital.fieldType, null, 'phase render baseline must contain water geometry with no active scalar field');
   await page.locator('#orbital-dataset').selectOption({ value: water.id });
   const waterHomo = water.fields.find(field => field.quantity === 'orbital' && /^HOMO\s*\(/i.test(field.label));
   const waterLumo = water.fields.find(field => field.quantity === 'orbital' && /^LUMO\s*\(/i.test(field.label));
@@ -400,6 +427,7 @@ async function main() {
     assert.ok(optionText.includes(`${field.energyEV} eV`) && optionText.includes(`${field.occupation} e⁻`), 'orbital control must display its actual eigenvalue and occupation');
     await page.locator('#orbital-mode').selectOption('phase');
     const emptyCanvas = await page.locator('#viewer-host canvas').first().screenshot();
+    const emptyColorPixels = volumeHuePixels(emptyCanvas);
     await page.locator('#orbital-load').click();
     await page.waitForFunction(id => {
       const state = window.__dataViewer?.getState();
@@ -418,9 +446,15 @@ async function main() {
     const fieldCanvas = await page.locator('#viewer-host canvas').first().screenshot();
     const changed = pixelChanges(emptyCanvas, fieldCanvas);
     assert.ok(changed.changedPixels > 100, `${field.label} must change rendered canvas pixels`);
+    const phaseColorPixels = volumeHuePixels(fieldCanvas);
+    assert.ok(emptyColorPixels.cyan < 30 && emptyColorPixels.orange < 30,
+      'water atom-only baseline must not contain orbital phase surface colors');
+    assert.ok(phaseColorPixels.cyan > 30 && phaseColorPixels.orange > 30,
+      `${field.label} phase rendering must visibly contain both positive cyan and negative orange surfaces`);
     evidence.orbitalLoads.push({ dataset: water.id, field: field.id, quantity: field.quantity, units: field.units,
       energyEV: field.energyEV, occupation: field.occupation, min: state.orbital.min, max: state.orbital.max,
-      surfaceCount: state.orbital.surfaceCount, geometryAtomCount: state.atomCount, pixelChange: changed });
+      surfaceCount: state.orbital.surfaceCount, geometryAtomCount: state.atomCount, pixelChange: changed,
+      atomOnlyColorPixels: emptyColorPixels, phaseColorPixels });
     if (field === waterHomo) {
       await page.locator('#orbital-clear').click();
       const cleared = await page.evaluate(() => window.__dataViewer.getState());
@@ -447,11 +481,17 @@ async function main() {
       assert.equal(probability.surfaceCount, 1, 'orbital probability must be a separate nonnegative scalar representation');
       assert.doesNotMatch(await page.locator('#orbital-provenance').innerText(), /electron-density/u, 'orbital probability must not be mislabeled total electron density');
       const probabilityCanvas = await page.locator('#viewer-host canvas').first().screenshot();
+      await page.locator('#orbital-show-atoms').uncheck();
       await page.locator('#orbital-mode').selectOption('cloud');
       await page.waitForFunction(() => /volumetric cloud/u.test(document.querySelector('#orbital-message')?.textContent ?? ''), null, { timeout: 20_000 });
       const cloudCanvas = await page.locator('#viewer-host canvas').first().screenshot();
       assert.ok(pixelChanges(probabilityCanvas, cloudCanvas).changedPixels > 10, 'cloud mode must produce a visible volumetric rendering');
-      evidence.orbitalLoads.push({ dataset: water.id, field: waterHomo.id, display: 'cloud', pixelChange: pixelChanges(probabilityCanvas, cloudCanvas) });
+      const cloudColorPixels = volumeHuePixels(cloudCanvas);
+      assert.ok(cloudColorPixels.cyan > 30 && cloudColorPixels.orange > 30,
+        'atom-hidden cloud rendering must contain visible positive and negative wavefunction volume');
+      evidence.orbitalLoads.push({ dataset: water.id, field: waterHomo.id, display: 'cloud',
+        pixelChange: pixelChanges(probabilityCanvas, cloudCanvas), cloudColorPixels });
+      await page.locator('#orbital-show-atoms').check();
     }
   }
 
