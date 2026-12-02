@@ -22,8 +22,8 @@ const report = { schema: 1, task: 'cd066-product-form-and-accepted-cost-context'
   workflowRunId: process.env.GITHUB_RUN_ID, workflowRunAttempt: process.env.GITHUB_RUN_ATTEMPT, checks: [], typeDiagnosticCount: null,
   typeDiagnostics: [], limitations: ['All cost/route evidence in this checker is synthetic software fixture data; no CD-066 application or manufacturing acceptance is established.',
     'Product-cost results reuse the issued native economics evaluation. This adapter does not validate scientific candidate properties; pairing remains unavailable.',
-    'The processed thermoelectric-leg route remains unknown because the existing native product form/route contracts do not define a canonical target-linked template.',
-    'Only the existing film-growth and dense-ceramic densification mappings are exercised. No universal process recipe, yield, current quote, device cost, or market claim is made.'] };
+    'The thermoelectric-leg profile is one declared route template: exact thermoelectric-leg form with densification and cutting on every target-withdrawal producer ancestry. Other forms and process routes remain unknown.',
+    'The film-growth, dense-ceramic densification and thermoelectric-leg templates are bounded software mappings, not universal manufacturing requirements. No yield, current quote, device cost, or market claim is made.'] };
 let activeCheck = 'hosted-policy';
 function save() { const text = JSON.stringify(report, null, 2) + '\n'; assert.ok(Buffer.byteLength(text) < 262144); mkdirSync('product-form-cost-context-evidence', { recursive: true }); writeFileSync('product-form-cost-context-evidence/report.json', text); }
 try {
