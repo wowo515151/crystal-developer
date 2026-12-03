@@ -286,6 +286,11 @@ try {
     const card = page.locator(`#result-list .result-card[data-source-id="nomad-electronic"][data-record-id="${siliconElectronicCard.recordId}"]`);
     await loadRecord(card, { sourceId: 'nomad-electronic', query: 'Si', kind: 'electronic', recordId: siliconElectronicCard.recordId }, 95_000);
   }
+  const siliconVaspCard = siliconElectronicSearch.cards.find(item => item.sourceId === 'nomad-electronic' && item.recordId === '4L2AFCIuYbEwEw-qWFU-ECNhrw_0');
+  if (siliconVaspCard) {
+    const card = page.locator(`#result-list .result-card[data-source-id="nomad-electronic"][data-record-id="${siliconVaspCard.recordId}"]`);
+    await loadRecord(card, { sourceId: 'nomad-electronic', query: 'Si', kind: 'electronic', recordId: siliconVaspCard.recordId }, 95_000);
+  }
 
   const electronicSearch = await searchSource('nomad-electronic', 'Al2O3', 'electronic');
   const al2o3Card = electronicSearch.cards.find(item => item.sourceId === 'nomad-electronic' && item.recordId === 'Wq4p4eJG7cDP_W5LiW9rjvowkwUA');
