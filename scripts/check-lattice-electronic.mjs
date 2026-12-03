@@ -1276,6 +1276,19 @@ async function main() {
   const nomadAluminaState = await attemptNomadElectronic('Al2O3', knownAluminaId);
   const nomadState = nomadAluminaState || nomadSiState;
   if (nomadState) {
+    let retainedErrorOverlay = null;
+    if (!nomadAluminaState && nomadSiState) {
+      const overlay = page.locator('#viewer-overlay');
+      assert.equal(await overlay.isVisible(), true, 'a failed NOMAD replacement must keep its source-specific error alert visible');
+      retainedErrorOverlay = await overlay.evaluate(element => ({
+        text: element.innerText, passThrough: getComputedStyle(element).pointerEvents === 'none',
+        backdropFilter: getComputedStyle(element).backdropFilter,
+      }));
+      assert.match(retainedErrorOverlay.text, /Still displaying .*NOMAD/iu,
+        'the visible alert must name the prior NOMAD record retained behind the failed selection');
+      assert.equal(retainedErrorOverlay.passThrough, true, 'a retained graph remains interactive under its nonblocking error alert');
+      assert.equal(retainedErrorOverlay.backdropFilter, 'none', 'the retained graph remains readable under the error alert');
+    }
     assert.match(await page.locator('#electronic-caption').innerText(), /eV/u);
     await page.locator('[data-view-mode="bands"]').click();
     await page.waitForFunction(() => !document.querySelector('#electronic-plot')?.hidden, null, { timeout: 5_000 });
@@ -1294,7 +1307,7 @@ async function main() {
     assert.match(await page.locator('#dos-plot').getAttribute('aria-label'), /states per electron volt.*energy in electron volts/iu);
     let nomadEnd = await page.evaluate(() => window.__dataViewer.getState());
     assert.equal(nomadEnd.recordId, nomadState.recordId);
-    check('nomad-live-bands-dos-numeric-series-units-and-interactive-3d-rotation', { recordId: nomadState.recordId,
+    check('nomad-live-bands-dos-numeric-series-units-and-interactive-3d-rotation', { recordId: nomadState.recordId, retainedErrorOverlay,
       bandLineCount: nomadState.electronic.bandLineCount, bandPointCount: nomadState.electronic.bandPointCount,
       dosCurveCount: nomadState.electronic.dosCurveCount, dosPointCount: nomadState.electronic.dosPointCount,
       units: nomadState.electronic.energyUnits, energyReference: nomadState.electronic.energyReference });
@@ -1454,16 +1467,36 @@ async function main() {
   assert.deepEqual(nioState.orbital.gridDimensions, nioField.grid.size);
   const nioCameraBaseline = await page.locator('#viewer-host canvas').first().screenshot();
   const nioCameraCanvas = page.locator('#viewer-host canvas').first(), nioCameraBox = await nioCameraCanvas.boundingBox();
+  const nioReadCameraView = async () => page.evaluate(() => window.__dataViewer.getRendererView());
+  const nioCameraViewBaseline = await nioReadCameraView();
+  assert.ok(Array.isArray(nioCameraViewBaseline) && nioCameraViewBaseline.length > 0 && nioCameraViewBaseline.every(Number.isFinite));
   assert.ok(nioCameraBox && nioCameraBox.width > 200 && nioCameraBox.height > 200);
   await nioCameraCanvas.hover({ position: { x: nioCameraBox.width / 2, y: nioCameraBox.height / 2 } });
   await page.mouse.down(); await page.mouse.move(nioCameraBox.x + nioCameraBox.width / 2 + 75, nioCameraBox.y + nioCameraBox.height / 2 + 25, { steps: 5 }); await page.mouse.up();
   await page.waitForTimeout(120);
   const nioCameraRotated = await page.locator('#viewer-host canvas').first().screenshot();
   assert.notEqual(sha256(nioCameraRotated), sha256(nioCameraBaseline), 'camera rotation with the NiO source field visible must change source-field pixels');
+  const nioCameraViewRotated = await nioReadCameraView();
+  assert.ok(Array.isArray(nioCameraViewRotated) && nioCameraViewRotated.length === nioCameraViewBaseline.length
+    && nioCameraViewRotated.every(Number.isFinite));
+  const nioCameraMoveDelta = Math.max(...nioCameraViewBaseline.map((value, index) => Math.abs(value - nioCameraViewRotated[index])));
+  assert.ok(nioCameraMoveDelta > 1e-9, 'NiO camera gesture must change the live renderer camera vector');
   await page.locator('#reset-button').click(); await page.waitForTimeout(120);
   const nioCameraReset = await page.locator('#viewer-host canvas').first().screenshot();
-  assert.equal(sha256(nioCameraReset), sha256(nioCameraBaseline), 'Reset camera must restore the NiO field geometry and view');
-  evidence.fieldCameraReset = { recordId: nioState.recordId, before: sha256(nioCameraBaseline), rotated: sha256(nioCameraRotated), reset: sha256(nioCameraReset), resetMatchesInitial: true };
+  const nioCameraViewReset = await nioReadCameraView();
+  const nioCameraViewResetMatches = Array.isArray(nioCameraViewReset) && nioCameraViewReset.length === nioCameraViewBaseline.length
+    && nioCameraViewReset.every((value, index) => Number.isFinite(value)
+      && Math.abs(value - nioCameraViewBaseline[index]) <= 1e-9 + 1e-9 * Math.abs(nioCameraViewBaseline[index]));
+  const nioCameraPixels = compareCameraPixels(nioCameraBaseline, nioCameraReset);
+  const nioCameraPixelsWithinTolerance = nioCameraPixels.changedPixels <= 100 && nioCameraPixels.maxChannelDelta <= 16
+    && nioCameraPixels.meanMaxChannelDeltaRaw <= 0.001;
+  if (!nioCameraViewResetMatches || !nioCameraPixelsWithinTolerance) {
+    saveImage('nio-camera-reset-before.png', nioCameraBaseline); saveImage('nio-camera-reset-after.png', nioCameraReset);
+  }
+  assert.ok(nioCameraViewResetMatches, 'NiO camera reset must restore the live renderer view within 1e-9 absolute plus relative tolerance');
+  assert.ok(nioCameraPixelsWithinTolerance, `NiO camera reset pixels must remain within the strict bounded raster tolerance: ${JSON.stringify(nioCameraPixels)}`);
+  evidence.fieldCameraReset = { recordId: nioState.recordId, before: sha256(nioCameraBaseline), rotated: sha256(nioCameraRotated), reset: sha256(nioCameraReset),
+    movedViewDelta: nioCameraMoveDelta, resetViewMatchesInitial: nioCameraViewResetMatches, pixelComparison: nioCameraPixels, resetMatchesInitial: true };
   const nioGrid = verifiedFields.find(item => item.datasetId === nioProjectors.id && item.fieldId === nioField.id);
   if (nioGrid) { nioEvidence.sourceGridOrigin = [...nioGrid.gridOriginAngstrom]; nioEvidence.sourceGridAxes = nioGrid.gridAxesAngstrom.map(vector => [...vector]); }
   assert.ok(nioGrid && nioGrid.dimensions.every(dimension => dimension === 54), 'NiO display grid must be the documented 54³ stride-4 sample');

@@ -434,6 +434,7 @@ function renderRecord(record, { fit = true } = {}) {
     initialCameraView = typeof viewer.getView === 'function' ? [...viewer.getView()] : null;
   }
   viewer.render();
+  el.overlay.classList.remove('retained-model-error');
   el.overlay.hidden = true;
   el.atomCount.textContent = atoms.length.toLocaleString();
   el.detailAtoms.textContent = atoms.length.toLocaleString();
@@ -766,7 +767,7 @@ async function runSearch(query = el.query.value) {
     el.orbitalMessage.classList.remove('is-error');
   }
   el.exportButton.disabled = !activeRecord;
-  el.overlay.hidden = true; el.overlay.replaceChildren();
+  el.overlay.classList.remove('retained-model-error'); el.overlay.hidden = true; el.overlay.replaceChildren();
   searchController?.abort(); searchController = new AbortController(); const controller = searchController;
   setDiscoveryTab('results'); el.resultsTab.focus({ preventScroll: true });
   el.searchTab.disabled = true;
@@ -816,7 +817,7 @@ async function selectResult(summary, selectedCard) {
   }
   const id = summary.id; const sourceId = sourceIdOf(summary);
   if (!id || !sourceId) { el.searchStatus.textContent = 'This result is missing a source or record ID; it cannot be loaded safely.'; el.searchStatus.className = 'search-status is-error'; return; }
-  el.overlay.hidden = false; el.overlay.replaceChildren(); const spinner = document.createElement('span'); spinner.className = 'spinner'; spinner.setAttribute('aria-hidden', 'true'); const status = document.createElement('span'); status.textContent = `Loading ${resultLabel(summary)}…`; el.overlay.append(spinner, status);
+  el.overlay.classList.remove('retained-model-error'); el.overlay.hidden = false; el.overlay.replaceChildren(); const spinner = document.createElement('span'); spinner.className = 'spinner'; spinner.setAttribute('aria-hidden', 'true'); const status = document.createElement('span'); status.textContent = `Loading ${resultLabel(summary)}…`; el.overlay.append(spinner, status);
   setState('loading', `Loading ${resultLabel(summary)}.`); el.exportButton.disabled = true;
   try {
     const loaded = await api.loadStructure(sourceId, id, { signal: controller.signal });
@@ -838,15 +839,17 @@ async function selectResult(summary, selectedCard) {
   } catch (error) {
     if (controller.signal.aborted || intentGeneration !== recordIntentGeneration) return;
     const failureText = formatSourceFailure(error, sources);
-    if (activeRecord) {
-      const previousLabel = text(activeRecord.title, text(activeRecord.id, 'the previously selected record'));
+    if (activeRecord || activeVolume) {
+      const previousLabel = activeRecord
+        ? `${text(activeRecord.title, text(activeRecord.id, 'the previously selected record'))} from ${displaySource(activeRecord)}${activeVolume ? ` with ${activeOrbitalField?.displayLabel || activeOrbitalField?.id || 'a scalar field'}` : ''}`
+        : `${activeOrbitalField?.displayLabel || activeOrbitalField?.id || 'the retained scalar volume'}${activeOrbitalDataset ? ` from ${activeOrbitalDataset.source?.provider || activeOrbitalDataset.providerId || activeOrbitalDataset.id}` : ' imported locally'}`;
       const notice = document.createElement('span');
       notice.setAttribute('role', 'alert');
-      notice.textContent = `Could not load ${resultLabel(summary)}. Still displaying ${previousLabel} from ${displaySource(activeRecord)}; choose a result with a usable structure to replace it.`;
-      el.overlay.replaceChildren(notice); el.overlay.hidden = false;
+      notice.textContent = `Could not load ${resultLabel(summary)}. Still displaying ${previousLabel}; choose a result with usable data to replace it.`;
+      el.overlay.replaceChildren(notice); el.overlay.hidden = false; el.overlay.classList.add('retained-model-error');
       setState('rendered', notice.textContent);
     }
-    else { el.overlay.hidden = false; el.overlay.replaceChildren(); const label = document.createElement('span'); label.textContent = `Could not load this record. ${failureText}`; el.overlay.append(label); setState('load-error', `Could not load ${resultLabel(summary)}. ${failureText}`); }
+    else { el.overlay.classList.remove('retained-model-error'); el.overlay.hidden = false; el.overlay.replaceChildren(); const label = document.createElement('span'); label.textContent = `Could not load this record. ${failureText}`; el.overlay.append(label); setState('load-error', `Could not load ${resultLabel(summary)}. ${failureText}`); }
     el.searchStatus.textContent = `Load failed. ${failureText}`; el.searchStatus.className = 'search-status is-error';
     el.exportButton.disabled = !activeRecord;
   } finally { if (loadController === controller) loadController = null; }
@@ -941,7 +944,7 @@ function beginLocalImportIntent() {
   }
   el.exportButton.disabled = !activeRecord;
   el.exportOriginalButton.disabled = !activeRecord || typeof activeRecord.data !== 'string';
-  el.overlay.hidden = true; el.overlay.replaceChildren();
+  el.overlay.classList.remove('retained-model-error'); el.overlay.hidden = true; el.overlay.replaceChildren();
   return ++recordIntentGeneration;
 }
 

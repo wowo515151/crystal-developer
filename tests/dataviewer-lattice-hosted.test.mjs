@@ -9,6 +9,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const checker = readFileSync(path.join(root, 'scripts/check-lattice-electronic.mjs'), 'utf8');
 const baselineChecker = readFileSync(path.join(root, 'scripts/check-dataviewer.mjs'), 'utf8');
 const app = readFileSync(path.join(root, 'dataviewer/app.mjs'), 'utf8');
+const style = readFileSync(path.join(root, 'dataviewer/style.css'), 'utf8');
 const workflow = readFileSync(path.join(root, '.github/workflows/dataviewer-pages.yml'), 'utf8');
 
 test('hosted guard runs before Playwright import and refuses workstation execution', () => {
@@ -112,6 +113,15 @@ test('hosted verifier covers acquired sources, UI workflows and cell bounds with
     'camera reset must compare the renderer vector and enforce the reviewed bounded raster tolerance');
   assert.match(checker, /saveImage\('camera-reset-before\.png'[\s\S]*?saveImage\('camera-reset-after\.png'/u,
     'camera reset mismatches must preserve aligned before and after screenshots');
+  assert.match(app, /Still displaying \$\{previousLabel\}[\s\S]*?el\.overlay\.classList\.add\('retained-model-error'\)/u,
+    'a failed replacement keeps a source-bound alert for the retained structure or field');
+  assert.match(app, /activeRecord \|\| activeVolume[\s\S]*?retained scalar volume/u,
+    'failed replacement while a standalone volume is active must identify the retained field');
+  assert.match(app, /remove\('retained-model-error'\)/u, 'pending searches, loads, imports and successful renders must clear retained-error state');
+  assert.match(style, /\.viewer-overlay\.retained-model-error\{(?=[^}]*pointer-events:none)(?=[^}]*backdrop-filter:none)[^}]*\}/u,
+    'a visible retained-model alert must leave the existing structure or graph readable and interactive');
+  assert.match(checker, /retainedErrorOverlay\.passThrough[\s\S]*?retainedErrorOverlay\.backdropFilter/u,
+    'the NOMAD timeout case must exercise the visible nonblocking alert before graph interaction');
   assert.match(checker, /saveImage\('zno-pubchem-2d-visible\.png'/u);
   assert.match(checker, /saveImage\('zno-mc3d-crystal-3d-visible\.png'/u);
   assert.match(checker, /saveImage\('nio-projector-cloud-field-only\.png'/u);
