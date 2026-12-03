@@ -224,12 +224,14 @@ test('generic live-source smoke separates structure search from dedicated electr
 
 test('ZnO all-source partial failures stay visible while every returned card is still exercised', () => {
   assert.match(checker, /if \(await odbxZnO\.count\(\) === 0\)/u);
-  assert.match(checker, /requestFailures: currentOdbxRequestFailures, httpStatus: null, cause: 'unknown'/u);
+  assert.match(checker, /requestFailures: currentOdbxRequestFailures, httpStatus: null/u);
+  assert.match(checker, /net::ERR_CERT_DATE_INVALID/u);
   assert.match(checker, /priorSuccessfulUiRunId: '47122109605'/u);
   assert.match(checker, /if \(await odbxZnO\.count\(\)\) \{/u,
     'a returned ODBX result must still be loaded and rendered through the ordinary card action');
   assert.match(checker, /every-returned-zno-result-card-visited-once-without-retrying-throttled-sources/u);
   assert.match(checker, /\$\{sourceId\}\\u0000\$\{recordId\}/u, 'ZnO card coverage identity must include source and record ID');
+  assert.match(checker, /coveredZnOIdsPresent\.size/u, 'covered card accounting must intersect fixed identities with this run’s actual result list');
   assert.match(checker, /#result-list \.result-card\[data-source-id="pubchem"\]\[data-record-id="3007857"\]/u,
     'PubChem ZnO selection is bound to source and record identity rather than card position');
 });

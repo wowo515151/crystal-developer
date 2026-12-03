@@ -757,7 +757,11 @@ async function main() {
     assert.match(currentStatus, /could not be searched/u, 'a missing ODBX ZnO result must have a visible partial-search failure');
     assert.ok(currentOdbxRequestFailures.length > 0, 'a missing ODBX ZnO card must be bound to an observed request failure in this search');
     currentOdbxZnOOutcome = { outcome: 'unavailable-in-this-search', query: 'ZnO', status: currentStatus,
-      requestFailures: currentOdbxRequestFailures, httpStatus: null, cause: 'unknown', priorSuccessfulUiRunId: '47122109605' };
+      requestFailures: currentOdbxRequestFailures, httpStatus: null,
+      classification: currentOdbxRequestFailures.every(item => item.failure === 'net::ERR_CERT_DATE_INVALID')
+        ? 'Browser TLS certificate date validation failed; there was no HTTP response and no permanence is inferred.'
+        : 'Browser requests failed before an HTTP response; see exact failure strings and infer no permanence.',
+      priorSuccessfulUiRunId: '47122109605' };
   } else assert.equal(await odbxZnO.count(), 1, 'if ODBX returns its verified ZnO card, retain the exact card contract');
   assert.match(await pubChemZnO.innerText(), /Zinc Oxide[\s\S]*OZn[\s\S]*PubChem[\s\S]*Record 3007857/u);
   const pubChemContext = { stage: 'visible UI load', query: 'ZnO', sourceId: 'pubchem', kind: 'structures', recordId: '3007857' };
@@ -821,10 +825,11 @@ async function main() {
     'materials-cloud-mc3d-pbe-v1\u00004423310c-1ab9-467f-96c5-258a41b3fce1',
     'optimade-odbx-misc\u0000camd-oqmd_4908',
   ]);
-  const blockedZnOSources = new Map(); const remainingZnOCards = [];
+  const blockedZnOSources = new Map(); const remainingZnOCards = []; const coveredZnOIdsPresent = new Set();
   for (let index = 0; index < znOCardCount; index++) {
     const card = znOCards.nth(index), recordId = await card.getAttribute('data-record-id'), sourceId = await card.getAttribute('data-source-id');
-    if (coveredZnOIds.has(`${sourceId}\u0000${recordId}`)) continue;
+    const coveredKey = `${sourceId}\u0000${recordId}`;
+    if (coveredZnOIds.has(coveredKey)) { coveredZnOIdsPresent.add(coveredKey); continue; }
     if (blockedZnOSources.has(sourceId)) { remainingZnOCards.push({ sourceId, recordId, outcome: 'not-requested-after-same-source-rate-limit' }); continue; }
     const before = await page.locator('#viewer-host canvas').first().screenshot();
     const context = { stage: 'visible UI load', query: 'ZnO', sourceId, kind: 'structures', recordId };
@@ -860,8 +865,10 @@ async function main() {
   }
   evidence.znOSelection.remainingCards = remainingZnOCards;
   evidence.znOSelection.stoppedSourcesAfterSingleRateLimit = [...blockedZnOSources.entries()].map(([sourceId, detail]) => ({ sourceId, ...detail }));
-  assert.equal(remainingZnOCards.length + coveredZnOIds.size, znOCardCount, 'every selectable ZnO card must be visited once unless later same-source records are blocked after a single 429');
-  check('every-returned-zno-result-card-visited-once-without-retrying-throttled-sources', { totalCards: znOCardCount, visited: remainingZnOCards.length,
+  assert.equal(remainingZnOCards.length + coveredZnOIdsPresent.size, znOCardCount, 'every selectable ZnO card must be visited once unless later same-source records are blocked after a single 429');
+  evidence.znOSelection.precoveredReturnedCards = [...coveredZnOIdsPresent];
+  check('every-returned-zno-result-card-visited-once-without-retrying-throttled-sources', { totalCards: znOCardCount,
+    visited: remainingZnOCards.length, precoveredReturned: coveredZnOIdsPresent.size,
     stoppedSourcesAfterRateLimit: evidence.znOSelection.stoppedSourcesAfterSingleRateLimit });
 
   const pubchemOnlyZnO = await search('ZnO', 'pubchem', 'structures');
