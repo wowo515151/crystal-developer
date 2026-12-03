@@ -24,6 +24,7 @@ const maxDosPoints = 100_000;
 const maxSites = 25_000;
 const maxLoadTimeMs = 90_000;
 const archivePhaseTimeoutMs = 30_000;
+const graphPlain = Object.freeze({ m_request: Object.freeze({ directive: 'plain' }) });
 
 function cleanText(value, limit = 240) {
   if (typeof value !== 'string') return null;
@@ -168,26 +169,21 @@ function requiredArrays(refs) {
     for (let i = 0; i < segments.length - 1; i++) node = node[segments[i]] ??= {};
     node[segments.at(-1)] = value;
   };
-  const bandKeys = new Set();
   for (const ref of refs.selectedSegments) {
-    setPath([`run[${ref.run}]`, `calculation[${ref.calculation}]`, 'system_ref'], '*');
-    const prefix = [`run[${ref.run}]`, `calculation[${ref.calculation}]`, `band_structure_electronic[${ref.band}]`, `segment[${ref.segment}]`];
-    const key = prefix.slice(0, 3).join('/');
-    if (!bandKeys.has(key)) {
-      setPath(prefix.slice(0, 3).concat('segment'), { kpoints: '*', energies: '*', endpoints_labels: '*' });
-      bandKeys.add(key);
-    }
+    setPath([`run[${ref.run}]`, `calculation[${ref.calculation}]`, 'system_ref'], graphPlain);
+    const segment = [`run[${ref.run}]`, `calculation[${ref.calculation}]`, `band_structure_electronic[${ref.band}]`, `segment[${ref.segment}]`];
+    setPath(segment, { kpoints: graphPlain, energies: graphPlain, endpoints_labels: graphPlain });
   }
   const dosEnergyKeys = new Set();
   for (const ref of refs.selectedDos) {
     const prefix = [`run[${ref.run}]`, `calculation[${ref.calculation}]`, `dos_electronic[${ref.dos}]`];
-    setPath([`run[${ref.run}]`, `calculation[${ref.calculation}]`, 'system_ref'], '*');
+    setPath([`run[${ref.run}]`, `calculation[${ref.calculation}]`, 'system_ref'], graphPlain);
     const key = prefix.join('/');
     if (!dosEnergyKeys.has(key)) {
-      setPath([...prefix, 'energies'], '*');
+      setPath([...prefix, 'energies'], graphPlain);
       dosEnergyKeys.add(key);
     }
-    setPath([...prefix, `total[${ref.spin}]`], '*');
+    setPath([...prefix, `total[${ref.spin}]`], graphPlain);
   }
   return required;
 }
@@ -199,12 +195,9 @@ function calculationAt(archive, ref, requested) {
   return choose(run?.calculation, ref.calculation, calculations);
 }
 
-function choose(array, index, requestedIndices) {
-  if (!Array.isArray(array)) return undefined;
-  const compactIndex = requestedIndices.indexOf(index);
-  if (compactIndex >= 0 && array.length === requestedIndices.length && requestedIndices.some((value, i) => value !== i)) return array[compactIndex];
-  if (array.length > index) return array[index];
-  return compactIndex >= 0 ? array[compactIndex] : undefined;
+function choose(array, index) {
+  if (!Array.isArray(array) || !Number.isSafeInteger(index) || index < 0) return undefined;
+  return array[index];
 }
 
 function atRefPath(archive, ref, kind, requested) {
@@ -245,10 +238,27 @@ function requiredSystems(systemRefs) {
   for (const ref of systemRefs) {
     required[`run[${ref.run}]`] ??= {};
     required[`run[${ref.run}]`][`system[${ref.system}]`] = { atoms: {
-      labels: '*', positions: '*', lattice_vectors: '*', periodic: '*',
+      labels: graphPlain, positions: graphPlain, lattice_vectors: graphPlain, periodic: graphPlain,
     } };
   }
   return required;
+}
+
+function graphRequestBody(entryId, uploadId, selectedArchiveFields) {
+  return JSON.stringify({ entries: { [entryId]: { archive: {
+    metadata: { entry_id: graphPlain, upload_id: graphPlain },
+    ...selectedArchiveFields,
+  } } } });
+}
+
+function graphArchive(response, entryId, uploadId, phase) {
+  const entries = response?.entries;
+  const archive = entries?.[entryId]?.archive;
+  if (!entries || Object.keys(entries).length !== 1 || !archive
+    || archive.metadata?.entry_id !== entryId || archive.metadata?.upload_id !== uploadId) {
+    throw new Error(`NOMAD electronic: ${phase} Graph response did not match the requested entry and upload identity`);
+  }
+  return archive;
 }
 
 function finiteVector(value, length, label) {
@@ -365,7 +375,6 @@ function normalizeElectronic(archive, refs) {
 
 export async function load(id, { signal, fetchImpl } = {}) {
   const entryId = idText(id);
-  const archiveUrl = `${base}/entries/${encodeURIComponent(entryId)}/archive/query`;
   const graphUrl = `${base}/graph/query`;
   const startedAt = performance.now();
   const loadController = new AbortController();
@@ -374,14 +383,6 @@ export async function load(id, { signal, fetchImpl } = {}) {
   else signal?.addEventListener('abort', abortFromCaller, { once: true });
   const loadTimer = setTimeout(() => loadController.abort(new DOMException('NOMAD total load deadline exceeded', 'TimeoutError')), maxLoadTimeMs);
   const remainingMs = () => Math.max(0, maxLoadTimeMs - (performance.now() - startedAt));
-  const requestArchive = (body, timeoutMs) => {
-    if (timeoutMs <= 0) throw new DataSourceError(source, 'total retrieval deadline exceeded', { kind: 'timeout' });
-    return boundedJson(archiveUrl, {
-      source, allowedOrigins: [origin], signal: loadController.signal, fetchImpl, maxBytes: maxArchiveBytes,
-      timeoutMs: Math.min(archivePhaseTimeoutMs, Math.floor(timeoutMs)),
-      method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body,
-    });
-  };
   const requestGraph = (body, timeoutMs) => {
     if (timeoutMs <= 0) throw new DataSourceError(source, 'total retrieval deadline exceeded', { kind: 'timeout' });
     return boundedJson(graphUrl, {
@@ -392,15 +393,14 @@ export async function load(id, { signal, fetchImpl } = {}) {
   };
   try {
     if (loadController.signal.aborted) throw loadController.signal.reason ?? new DOMException('NOMAD load aborted', 'AbortError');
-    const plain = { m_request: { directive: 'plain' } };
     const pointerQuery = JSON.stringify({ entries: { [entryId]: { archive: {
-      metadata: { entry_id: plain, upload_id: plain, mainfile: plain, license: plain },
+      metadata: { entry_id: graphPlain, upload_id: graphPlain, mainfile: graphPlain, license: graphPlain },
       results: {
-        material: { chemical_formula_descriptive: plain, chemical_formula_reduced: plain, chemical_formula_hill: plain },
-        method: { simulation: { program_name: plain } },
+        material: { chemical_formula_descriptive: graphPlain, chemical_formula_reduced: graphPlain, chemical_formula_hill: graphPlain },
+        method: { simulation: { program_name: graphPlain } },
         properties: { electronic: {
-          band_structure_electronic: { segment: plain, energy_fermi: plain },
-          dos_electronic: { energies: plain, total: plain, energy_fermi: plain },
+          band_structure_electronic: { segment: graphPlain, energy_fermi: graphPlain },
+          dos_electronic: { energies: graphPlain, total: graphPlain, energy_fermi: graphPlain },
         } },
       },
     } } } });
@@ -414,16 +414,17 @@ export async function load(id, { signal, fetchImpl } = {}) {
   }
   const programName = initialArchive?.results?.method?.simulation?.program_name;
   if (!supportedPrograms.includes(programName)) throw new Error(`NOMAD electronic: supported programs are ${supportedPrograms.join(' and ')}`);
+  const uploadId = initialArchive.metadata.upload_id;
   const refs = refsFromArchive(initialArchive);
   const arrayTimeoutMs = Math.min(archivePhaseTimeoutMs, Math.floor(remainingMs() - archivePhaseTimeoutMs));
-  const arrays = await requestArchive(JSON.stringify({ required: requiredArrays(refs) }), arrayTimeoutMs);
-  const archive = arrays?.data?.archive;
-  if (arrays?.data?.entry_id !== entryId || !archive?.run) throw new Error('NOMAD electronic: array response did not match the requested entry ID');
+  const arrays = await requestGraph(graphRequestBody(entryId, uploadId, requiredArrays(refs)), arrayTimeoutMs);
+  const archive = graphArchive(arrays, entryId, uploadId, 'selected arrays');
+  if (!archive.run) throw new Error('NOMAD electronic: selected array Graph response is missing indexed run data');
   const systemRefs = systemRefsFromArchive(archive, refs);
   const systemTimeoutMs = Math.min(archivePhaseTimeoutMs, Math.floor(remainingMs()));
-  const systems = await requestArchive(JSON.stringify({ required: requiredSystems(systemRefs) }), systemTimeoutMs);
-  const systemArchive = systems?.data?.archive;
-  if (systems?.data?.entry_id !== entryId || !systemArchive?.run) throw new Error('NOMAD electronic: calculation system response did not match the requested entry ID');
+  const systems = await requestGraph(graphRequestBody(entryId, uploadId, requiredSystems(systemRefs)), systemTimeoutMs);
+  const systemArchive = graphArchive(systems, entryId, uploadId, 'selected system geometry');
+  if (!systemArchive.run) throw new Error('NOMAD electronic: system Graph response is missing indexed run data');
   const geometry = buildGeometry(systemArchive, systemRefs, initialArchive.results.material, entryId, programName);
   const metadata = {
     ...geometry.metadata,

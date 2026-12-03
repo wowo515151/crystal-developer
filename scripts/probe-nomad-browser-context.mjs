@@ -47,7 +47,7 @@ const evidence = {
   entry: { id: entryId, source: 'nomad-electronic', query: 'Si', expectedProgram: 'FHI-aims' },
   safety: { tls: 'strict Node HTTPS and normal Chrome validation; NODE_TLS_REJECT_UNAUTHORIZED is not disabled',
     browserCors: 'normal page origin; no CORS bypass, request interception, or response mocking',
-    graphMode: 'one exact-entry metadata/reference query, followed only by existing bounded array/system archive queries',
+    graphMode: 'three exact-entry Graph queries: identity/reference discovery, indexed selected arrays, and indexed system geometry; identity is checked on every response',
     retries: 0, redirectPolicy: 'manual for optional direct request; browser uses ordinary application behavior',
     browserCache: 'default Chrome behavior; no cache or service-worker overrides',
     maxResponseBytes: maxBytes, persistedResponseContent: false, persistedScalarArrays: false },
@@ -336,6 +336,13 @@ try {
   evidence.ui.graphAndArchiveRequests = evidence.ui.requestEvents.filter(item => item.event === 'request'
     && item.host === 'nomad-lab.eu').map(item => ({ stage: item.stage, method: item.method, path: item.path,
       requestBytes: item.requestBytes, initialGraphPointerQuery: item.initialGraphPointerQuery === true }));
+  const graphEvents = evidence.ui.requestEvents.filter(item => item.host === 'nomad-lab.eu' && item.path.endsWith('/graph/query'));
+  const graphPosts = graphEvents.filter(item => item.method === 'POST');
+  const graphPostRequests = graphPosts.filter(item => item.event === 'request');
+  const graphPostResponses = graphPosts.filter(item => item.event === 'response');
+  evidence.ui.graphPhases = graphPostRequests.map((request, index) => ({ phase: index + 1, requestBytes: request.requestBytes,
+    responseStatus: graphPostResponses[index]?.status ?? null, responseElapsedMs: graphPostResponses[index]?.elapsedMs ?? null,
+    requestCompleted: graphPostResponses[index]?.status === 200 }));
   if (evidence.ui.terminal.viewerStatus === 'rendered' && evidence.ui.terminal.electronic?.bandPointCount > 0
     && evidence.ui.terminal.electronic?.dosPointCount > 0) {
     const bandsButton = page.locator('[data-view-mode="bands"]');
@@ -367,6 +374,9 @@ try {
     assert.equal(evidence.candidateOverlay.files['nomad-electronic.mjs'].servedCount, 1, 'the browser must load exactly the candidate NOMAD client module');
     assert.equal(evidence.ui.graphPointerQueryCount, 1, 'the selected entry must use exactly one Graph pointer query');
     assert.equal(evidence.ui.graphPointerQuery[0]?.httpStatus, 200, 'the Graph pointer query must receive a real HTTP response');
+    assert.equal(graphPostRequests.length, 3, 'discovery, selected arrays and system geometry must each use one Graph request');
+    assert.equal(graphPostResponses.length, 3, 'each bounded Graph phase must receive an HTTP response');
+    assert.ok(evidence.ui.graphPhases.every(item => item.requestCompleted && item.requestBytes <= maxBytes), 'all three exact Graph phases must return HTTP 200 within the request body cap');
     assert.equal(evidence.candidateOverlay.uiOutcome, 'loaded-bands-and-dos-rendered', 'candidate UI must render the exact real source record and numeric bands/DOS');
   }
   if (evidence.ui.terminal.viewerStatus === 'rendered') {

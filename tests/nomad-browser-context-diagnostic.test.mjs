@@ -27,7 +27,7 @@ test('candidate diagnostic overlays only the first-party NOMAD client and keeps 
   assert.doesNotMatch(script, /page\.route\([^\n]*(?:nomad-lab\.eu|archive\/query)/u);
 });
 
-test('candidate graph evidence captures one Graph request and visible band and DOS plots before success assertions', () => {
+test('candidate graph evidence binds all three Graph phases and visible band and DOS plots before success assertions', () => {
   const bandCapture = script.indexOf("page.locator('#electronic-plot').screenshot()");
   const bandAssertion = script.indexOf("assert.notEqual(evidence.ui.canvasPngSha256", bandCapture);
   const dosCapture = script.indexOf("page.locator('#dos-plot').screenshot()", bandCapture);
@@ -36,5 +36,8 @@ test('candidate graph evidence captures one Graph request and visible band and D
   assert.ok(dosCapture > bandCapture && candidateAssertion > dosCapture);
   assert.match(script, /graphPointerQueryCount/u);
   assert.match(script, /graphAndArchiveRequests/u);
+  assert.match(script, /graphPhases = graphPostRequests.map/u);
+  assert.match(script, /graphPostRequests.length, 3/u);
+  assert.match(script, /graphPostResponses.length, 3/u);
   assert.match(script, /assert\.equal\(evidence\.ui\.graphPointerQueryCount, 1/u);
 });
