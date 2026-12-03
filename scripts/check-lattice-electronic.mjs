@@ -211,7 +211,7 @@ async function main() {
   const nioProjectors = manifest.datasets.find(dataset => dataset.providerId === 'materials-cloud-nio-spin-projectors'
     && String(dataset.formula).replace(/\s+/gu, '') === 'NiO');
   assert.ok(nioProjectors, 'the selected CC BY Materials Cloud NiO projector field must be in the source-locked manifest');
-  assert.equal(nioProjectors.id, 'materials-cloud-nio-down-projectors');
+  assert.equal(nioProjectors.id, 'materialscloud-nio-down-projectors');
   assert.equal(nioProjectors.source?.id, '8ag45-80d77'); assert.match(nioProjectors.source?.doi || '', /10\.24435\/materialscloud:zb-sz/iu);
   assert.match(nioProjectors.license || nioProjectors.source?.license || '', /CC\s*BY\s*4\.0/iu);
   const nioGeometryLines = nioProjectors.geometry.data.trimEnd().split(/\r?\n/u);
@@ -714,6 +714,7 @@ async function main() {
   assert.equal(nioState.orbital.spatialUnits, 'bohr');
   assert.match(nioState.orbital.spatialUnitsBasis, /convention-derived interpretation/u);
   assert.equal(nioState.atomCount, 572, 'the loaded field must retain its exact 572-atom source frame');
+  assert.ok(nioState.orbital.min < 0 && nioState.orbital.max > 0, 'the sampled source field must contain positive and negative amplitudes for signed display');
   assert.deepEqual(nioState.orbital.gridDimensions, nioField.grid.size);
   const nioGrid = verifiedFields.find(item => item.datasetId === nioProjectors.id && item.fieldId === nioField.id);
   assert.ok(nioGrid && nioGrid.dimensions.every(dimension => dimension === 54), 'NiO display grid must be the documented 54³ stride-4 sample');
@@ -740,6 +741,8 @@ async function main() {
   assert.match(await page.locator('#orbital-mode option[value="phase"]').innerText(), /Wannier\/projector amplitude/u);
   assert.doesNotMatch(nioProvenance, /\b(?:MO|HOMO|occupation|energy)\b/iu, 'source field must not claim molecular-orbital identity or occupation semantics');
   await page.locator('#orbital-mode').selectOption('phase');
+  const nioPhaseState = await page.evaluate(() => window.__dataViewer.getState());
+  assert.equal(nioPhaseState.orbital.surfaceCount, 2, 'phase mode must draw the source field positive and negative isosurfaces');
   const nioPhasePixels = await page.locator('#viewer-host canvas').first().screenshot();
   await page.locator('#orbital-mode').selectOption('cloud');
   await page.waitForFunction(() => /volumetric cloud/u.test(document.querySelector('#orbital-message')?.textContent || ''), null, { timeout: 20_000 });
@@ -754,7 +757,8 @@ async function main() {
   evidence.orbitalLoads.push({ providerId: nioState.orbital.providerId, datasetId: nioState.orbital.datasetId, fieldId: nioState.orbital.fieldId,
     sourceRecordId: nioState.orbital.sourceRecordId, sourceDoi: nioState.orbital.sourceDoi, orbitalKind: nioState.orbital.orbitalKind,
     scalarUnits: nioState.orbital.fieldUnits, unitsUnknown: nioState.orbital.unitsUnknown, probabilityAllowed: nioState.orbital.probabilityAllowed,
-    gridDimensions: nioState.orbital.gridDimensions, obliqueBasis: rendererGrid.basis, gridOrigin: rendererGrid.origin,
+    gridDimensions: nioState.orbital.gridDimensions, signedRange: { min: nioState.orbital.min, max: nioState.orbital.max },
+    phaseSurfaces: nioPhaseState.orbital.surfaceCount, obliqueBasis: rendererGrid.basis, gridOrigin: rendererGrid.origin,
     sourceAtoms: rendererGrid.atomCount, atomsInsideGrid: rendererGrid.mappedAtomCount, atomsOutsideGrid: rendererGrid.unmappedAtomCount,
     phaseCloudPixelDifference: sha256(nioPhasePixels) !== sha256(nioCloudBefore), cloudThresholdPixelChange: sha256(nioCloudBefore) !== sha256(nioCloudAfter) });
   check('search-discovered-nio-projector-units-and-live-affine-oblique-grid-rendering');

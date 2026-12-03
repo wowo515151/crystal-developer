@@ -168,7 +168,7 @@ test('source audit records the already-authorized upgrade as technical acceptanc
 
 test('hosted acceptance binds the NiO projector to its source frame and oblique grid', () => {
   assert.match(checker, /materials-cloud-nio-spin-projectors/u);
-  assert.match(checker, /materials-cloud-nio-down-projectors/u);
+  assert.match(checker, /materialscloud-nio-down-projectors/u);
   assert.match(checker, /nio-dn-00001/u);
   assert.match(checker, /f1d1f75058ee63e7d6c66adc43ca98f83c1b04073d6f5b0974293ef02f10a967/u);
   assert.match(checker, /assert\.equal\(Number\(nioGeometryLines\[0\]\), 572/u);
@@ -176,6 +176,8 @@ test('hosted acceptance binds the NiO projector to its source frame and oblique 
   assert.match(checker, /rendererGrid\.corners\[mask\]/u);
   assert.match(checker, /nioNextThreshold/u);
   assert.match(checker, /nioCloudBefore[\s\S]*?nioCloudAfter[\s\S]*?changing the projector cloud threshold must change rendered pixels/u);
+  assert.match(checker, /nioState\.orbital\.min < 0 && nioState\.orbital\.max > 0/u);
+  assert.match(checker, /nioPhaseState\.orbital\.surfaceCount, 2/u);
 });
 
 test('MC3D terms distinguish withheld starting CIFs from published relaxed records', () => {
@@ -183,4 +185,14 @@ test('MC3D terms distinguish withheld starting CIFs from published relaxed recor
   assert.match(optimade, /Some original starting CIFs or ICSD\/MPDS provenance may be withheld where redistribution is restricted/u);
   assert.match(optimade, /serves its published final DFT-relaxed structures/u);
   assert.doesNotMatch(optimade, /ICSD\/MPDS source structures are not redistributed by the archive/u);
+});
+
+test('electronic package policy requires the verified Al and NiO source records', () => {
+  const validator = readFileSync(path.join(root, 'scripts/validate-electronic-package.mjs'), 'utf8');
+  assert.match(validator, /materials-cloud-electron-density', 'materials-cloud-nio-spin-projectors'/u);
+  assert.match(validator, /10\.24435\/materialscloud:zb-sz/u);
+  assert.match(validator, /f1d1f75058ee63e7d6c66adc43ca98f83c1b04073d6f5b0974293ef02f10a967/u);
+  assert.match(validator, /fieldCount, 32/u);
+  assert.match(validator, /summary\.datasets\.length, 9/u);
+  assert.match(validator, /summary\.retrievedDatasetCount, 2/u);
 });
