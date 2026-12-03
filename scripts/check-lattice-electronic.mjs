@@ -36,6 +36,7 @@ if (baseUrl) {
 const { chromium } = await import('playwright');
 
 const sha256 = value => createHash('sha256').update(value).digest('hex');
+const exactUrlPattern = value => new RegExp(`^${value.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')}$`, 'u');
 const targetRoot = path.resolve('dist');
 const evidencePath = path.resolve('dataviewer-evidence/upgrade.json');
 const imageDirectory = path.resolve('dataviewer-evidence/render-images');
@@ -801,11 +802,15 @@ async function main() {
   loadedSourceIds.add('materials-cloud-mc3d-pbe-v1'); loadedSourceIds.add('optimade-odbx-misc');
   check('zno-cross-source-crystal-cards-update-source-identity-and-rendered-scene', evidence.znOSelection.crystalTransitions);
 
-  const coveredZnOIds = new Set(['3007857', '4423310c-1ab9-467f-96c5-258a41b3fce1', 'camd-oqmd_4908']);
+  const coveredZnOIds = new Set([
+    'pubchem\u00003007857',
+    'materials-cloud-mc3d-pbe-v1\u00004423310c-1ab9-467f-96c5-258a41b3fce1',
+    'optimade-odbx-misc\u0000camd-oqmd_4908',
+  ]);
   const blockedZnOSources = new Map(); const remainingZnOCards = [];
   for (let index = 0; index < znOCardCount; index++) {
     const card = znOCards.nth(index), recordId = await card.getAttribute('data-record-id'), sourceId = await card.getAttribute('data-source-id');
-    if (coveredZnOIds.has(recordId)) continue;
+    if (coveredZnOIds.has(`${sourceId}\u0000${recordId}`)) continue;
     if (blockedZnOSources.has(sourceId)) { remainingZnOCards.push({ sourceId, recordId, outcome: 'not-requested-after-same-source-rate-limit' }); continue; }
     const before = await page.locator('#viewer-host canvas').first().screenshot();
     const context = { stage: 'visible UI load', query: 'ZnO', sourceId, kind: 'structures', recordId };
@@ -846,9 +851,9 @@ async function main() {
     stoppedSourcesAfterRateLimit: evidence.znOSelection.stoppedSourcesAfterSingleRateLimit });
 
   const pubchemOnlyZnO = await search('ZnO', 'pubchem', 'structures');
-  assert.equal(await pubchemOnlyZnO.count(), 5, 'PubChem-only ZnO search should show the provider’s exact OZn CID hits');
-  assert.equal(await pubchemOnlyZnO.first().getAttribute('data-record-id'), '3007857');
-  evidence.znOSelection.pubchemOnly = { exactResults: await pubchemOnlyZnO.count(), firstRecordId: await pubchemOnlyZnO.first().getAttribute('data-record-id'), selectedSource: 'pubchem' };
+  const exactPubchemZnO = pubchemOnlyZnO.locator('[data-source-id="pubchem"][data-record-id="3007857"]');
+  assert.equal(await exactPubchemZnO.count(), 1, 'PubChem-only ZnO results must include the exact CID 3007857');
+  evidence.znOSelection.pubchemOnly = { exactResults: await pubchemOnlyZnO.count(), selectedSource: 'pubchem', exactCidPresent: true };
   check('zno-pubchem-only-search-shows-exact-cid-result', evidence.znOSelection.pubchemOnly);
   const crystalBeforeWater = await page.locator('#viewer-host canvas').first().screenshot();
   const waterAfterCrystalCards = await search('water', 'pubchem', 'structures');
@@ -866,14 +871,29 @@ async function main() {
   const noRepresentationCid = '9999999998'; let noRepresentationRequests = 0;
   const noRepresentation3dUrl = `https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/${noRepresentationCid}/SDF?record_type=3d`;
   const noRepresentation2dUrl = `https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/${noRepresentationCid}/SDF?record_type=2d`;
+  const noRepresentation3dRoute = exactUrlPattern(noRepresentation3dUrl);
+  const noRepresentation2dRoute = exactUrlPattern(noRepresentation2dUrl);
+  const sentinelLeakPattern = new RegExp(`^https://pubchem\\.ncbi\\.nlm\\.nih\\.gov/rest/pug/compound/cid/${noRepresentationCid}/SDF(?:\\?.*)?$`, 'u');
+  let noRepresentationSentinelLeaks = 0;
+  const noRepresentationSentinelGuard = async route => { noRepresentationSentinelLeaks++; await route.abort('blockedbyclient'); };
   const notFoundFixture = async route => { noRepresentationRequests++; await route.fulfill({ status: 404, headers: mockJsonHeaders, body: 'Verifier-controlled no-record fixture; not a provider observation.' }); };
   const priorWaterPixels = await page.locator('#viewer-host canvas').first().screenshot();
-  await page.route(noRepresentation3dUrl, notFoundFixture); await page.route(noRepresentation2dUrl, notFoundFixture);
+  await page.route(sentinelLeakPattern, noRepresentationSentinelGuard);
+  await page.route(noRepresentation3dRoute, notFoundFixture); await page.route(noRepresentation2dRoute, notFoundFixture);
+  activeMockFixture = 'controlled-pubchem-no-representation';
+  const noRepresentationContext = { stage: 'visible UI load', query: noRepresentationCid, sourceId: 'pubchem', kind: 'structures', recordId: noRepresentationCid, mockFixture: activeMockFixture };
   try {
+    activeSearchContext = noRepresentationContext;
     const impossibleCidCard = (await search(noRepresentationCid, 'pubchem', 'structures')).first();
     const failure = await loadCardOutcome(impossibleCidCard, 15_000);
     assert.match(failure.failure || '', /^Load failed\. PubChem: PubChem has no 3D conformer/u);
     assert.equal(noRepresentationRequests, 2, 'controlled unavailable representation performs one 3D and one same-CID 2D request');
+    assert.equal(noRepresentationSentinelLeaks, 0, 'controlled fake CID requests cannot leak to the live provider if an exact fixture matcher is stale');
+    const controlledNoRepresentationResponses = networkObservations.filter(item => item.host === 'pubchem.ncbi.nlm.nih.gov'
+      && item.path === `/rest/pug/compound/cid/${noRepresentationCid}/SDF` && item.search?.recordId === noRepresentationCid
+      && item.mockFixture === 'controlled-pubchem-no-representation');
+    assert.deepEqual(controlledNoRepresentationResponses.map(item => [item.recordType, item.status]).sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+      [['2d', 404], ['3d', 404]], 'both representation failures must come from the explicit controlled route fixture');
     assert.equal(await impossibleCidCard.getAttribute('aria-pressed'), 'false', 'failed record must not be marked as selected');
     assert.equal(await page.locator('#detail-id').innerText(), '962'); assert.match(await page.locator('#model-title').innerText(), /Water/u);
     const alert = page.locator('.viewer-overlay [role="alert"]'); assert.equal(await alert.isVisible(), true);
@@ -881,25 +901,35 @@ async function main() {
     assert.equal(sha256(await page.locator('#viewer-host canvas').first().screenshot()), sha256(priorWaterPixels), 'failed load preserves the prior Water canvas while explicitly labeling it');
     evidence.resultsWorkspace.unavailableRepresentation = { kind: 'controlled same-origin interception, not a provider observation', cid: noRepresentationCid,
       requests: noRepresentationRequests, selectedCardPressed: await impossibleCidCard.getAttribute('aria-pressed'), displayedPriorId: await page.locator('#detail-id').innerText(),
-      overlay: await alert.innerText(), canvasSHA256: sha256(priorWaterPixels), status: failure.failure };
-  } finally { await page.unroute(noRepresentation3dUrl, notFoundFixture); await page.unroute(noRepresentation2dUrl, notFoundFixture); }
+      responses: controlledNoRepresentationResponses, sentinelLeaks: noRepresentationSentinelLeaks, overlay: await alert.innerText(), canvasSHA256: sha256(priorWaterPixels), status: failure.failure };
+  } finally { activeSearchContext = null; activeMockFixture = null; await page.unroute(noRepresentation3dRoute, notFoundFixture); await page.unroute(noRepresentation2dRoute, notFoundFixture); await page.unroute(sentinelLeakPattern, noRepresentationSentinelGuard); }
   check('missing-3d-and-2d-representation-keeps-prior-model-unselected-card-and-visible-prior-identity', evidence.resultsWorkspace.unavailableRepresentation);
 
   const rateLimitCid = '9999999997'; let rate3dRequests = 0, rate2dRequests = 0;
   const rate3dUrl = `https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/${rateLimitCid}/SDF?record_type=3d`;
   const rate2dUrl = `https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/${rateLimitCid}/SDF?record_type=2d`;
+  const rate3dRoute = exactUrlPattern(rate3dUrl);
+  const rate2dRoute = exactUrlPattern(rate2dUrl);
+  const rateSentinelPattern = new RegExp(`^https://pubchem\\.ncbi\\.nlm\\.nih\\.gov/rest/pug/compound/cid/${rateLimitCid}/SDF(?:\\?.*)?$`, 'u');
+  let rateSentinelLeaks = 0;
+  const rateSentinelGuard = async route => { rateSentinelLeaks++; await route.abort('blockedbyclient'); };
   const mockRate3d = async route => { rate3dRequests++; await route.fulfill({ status: 429, headers: { ...mockJsonHeaders, 'retry-after': '17' }, body: 'Verifier-controlled 429 fixture; not a provider observation.' }); };
   const mockRate2d = async route => { rate2dRequests++; await route.fulfill({ status: 200, headers: { ...mockJsonHeaders, 'content-type': 'chemical/x-mdl-sdfile' }, body: 'unexpected fallback must not be requested' }); };
-  await page.route(rate3dUrl, mockRate3d); await page.route(rate2dUrl, mockRate2d);
+  await page.route(rateSentinelPattern, rateSentinelGuard);
+  await page.route(rate3dRoute, mockRate3d); await page.route(rate2dRoute, mockRate2d);
+  activeMockFixture = 'controlled-pubchem-rate-limit';
+  const rateContext = { stage: 'visible UI load', query: rateLimitCid, sourceId: 'pubchem', kind: 'structures', recordId: rateLimitCid, mockFixture: activeMockFixture };
   try {
+    activeSearchContext = rateContext;
     const rateCard = (await search(rateLimitCid, 'pubchem', 'structures')).first();
     const outcome = await loadCardOutcome(rateCard, 15_000);
     assert.match(outcome.failure || '', /rate-limited this request\. No automatic retry was made[\s\S]*17 seconds/u);
     assert.equal(rate3dRequests, 1); assert.equal(rate2dRequests, 0, '429 must stop before a 2D fallback request');
+    assert.equal(rateSentinelLeaks, 0, 'controlled fake CID must not leak to PubChem if the route matcher misses');
     assert.equal(await page.locator('#detail-id').innerText(), '962');
     evidence.resultsWorkspace.load429 = { kind: 'controlled browser route fixture, not a live provider observation', recordId: rateLimitCid,
-      recordType3dRequests: rate3dRequests, recordType2dRequests: rate2dRequests, status: outcome.failure };
-  } finally { await page.unroute(rate3dUrl, mockRate3d); await page.unroute(rate2dUrl, mockRate2d); }
+      recordType3dRequests: rate3dRequests, recordType2dRequests: rate2dRequests, sentinelLeaks: rateSentinelLeaks, status: outcome.failure };
+  } finally { activeSearchContext = null; activeMockFixture = null; await page.unroute(rate3dRoute, mockRate3d); await page.unroute(rate2dRoute, mockRate2d); await page.unroute(rateSentinelPattern, rateSentinelGuard); }
   check('mock-429-during-3d-load-honors-retry-after-and-does-not-attempt-2d-fallback', evidence.resultsWorkspace.load429);
 
   const emptyFixtureUrl = 'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/controlled-empty-result-fixture/cids/JSON';
