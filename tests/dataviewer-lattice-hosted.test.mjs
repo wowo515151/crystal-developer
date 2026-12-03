@@ -99,6 +99,8 @@ test('hosted verifier covers acquired sources, UI workflows and cell bounds with
   assert.match(checker, /activeSearchContext = context/u, 'network observations must be tied to the specific visible query and selected source');
   assert.match(checker, /mockRequestObservations: controlledRouteObservations/u, 'synthetic route responses must be separately identified as mocks');
   assert.match(checker, /page\.reload\(\{ waitUntil: 'domcontentloaded'/u, 'live source checks must start in a fresh app after controlled route tests');
+  assert.match(checker, /item\.search\?\.stage === 'visible UI load'[\s\S]*?item\.search\?\.recordId === recordId && item\.mockFixture == null/u,
+    'NOMAD timeout allowance must be bound to that exact record load and nonmock request');
   assert.match(checker, /assert\.deepEqual\(blockingSourceFailures, \[\]/u, 'unexpected provider errors remain fatal after independent checks finish');
   assert.ok(checker.includes('Load failed\\.'), 'provider failures must be captured as visible UI statuses');
   assert.ok(checker.includes('data-record-id=') && checker.includes('knownAluminaId'), 'known Al2O3 entry must be selected by stable public result identity');

@@ -406,7 +406,8 @@ async function main() {
       const status = await page.locator('#search-status').innerText();
       if (/^Search failed\. NOMAD bands & DOS: The request timed out\./u.test(status)) {
         const requestFailure = networkObservations.findLast(item => item.kind === 'requestfailed' && item.host === 'nomad-lab.eu'
-          && /\/prod\/v1\/api\/v1\/entries\/query$/u.test(item.path) && item.search?.query === query && item.search?.sourceId === 'nomad-electronic');
+          && /\/prod\/v1\/api\/v1\/entries\/query$/u.test(item.path) && item.search?.stage === 'visible UI search'
+          && item.search?.query === query && item.search?.sourceId === 'nomad-electronic' && item.mockFixture == null);
         assert.ok(requestFailure, `NOMAD ${query} search timeout must match a failed electronic entry request`);
         const after = await page.evaluate(() => {
           const state = window.__dataViewer.getState();
@@ -431,12 +432,18 @@ async function main() {
     const card = page.locator(`#result-list .result-card[data-record-id="${recordId}"]`);
     assert.equal(await card.count(), 1, `NOMAD ${query} search must expose the receipt-bound record ${recordId}`);
     assert.match(await card.locator('.result-id').innerText(), new RegExp(recordId, 'u'));
-    const outcome = await loadCardOutcome(card, 90_000);
+    const loadContext = { stage: 'visible UI load', query: String(query).slice(0, 100), sourceId: 'nomad-electronic', kind: 'electronic', recordId };
+    activeSearchContext = loadContext;
+    let outcome;
+    try { outcome = await loadCardOutcome(card, 90_000); }
+    finally { if (activeSearchContext === loadContext) activeSearchContext = null; }
     if (outcome.failure) {
       assert.match(outcome.failure, /^Load failed\. NOMAD bands & DOS: The request timed out\./u,
         `NOMAD ${query} may continue only after its exact source reports a provider timeout`);
       const requestFailure = networkObservations.findLast(item => item.kind === 'requestfailed' && item.host === 'nomad-lab.eu'
-        && /\/prod\/v1\/api\/v1\/entries\//u.test(item.path) && /\/archive\/query$/u.test(item.path));
+        && /\/prod\/v1\/api\/v1\/entries\//u.test(item.path) && /\/archive\/query$/u.test(item.path)
+        && item.search?.stage === 'visible UI load' && item.search?.query === query && item.search?.sourceId === 'nomad-electronic'
+        && item.search?.recordId === recordId && item.mockFixture == null);
       assert.ok(requestFailure, `NOMAD ${query} timeout must correspond to a failed archive request`);
       const after = await page.evaluate(() => {
         const state = window.__dataViewer.getState();
@@ -479,7 +486,8 @@ async function main() {
       assert.match(status, /^Search failed\. NOMAD: The request timed out\./u, `${source} may continue only for its documented exact-query timeout`);
       const afterTimeout = await page.evaluate(() => { const state = window.__dataViewer.getState(); return { source: state.selectedSource, recordId: state.recordId, sourceUrl: state.sourceUrl, atomCount: state.atomCount }; });
       assert.deepEqual(afterTimeout, priorModel, `${providerName} timeout must preserve the previously loaded model and source identity`);
-      const requestFailure = networkObservations.findLast(item => item.kind === 'requestfailed' && item.host === 'nomad-lab.eu' && /\/structures\/?$/u.test(item.path));
+      const requestFailure = networkObservations.findLast(item => item.kind === 'requestfailed' && item.host === 'nomad-lab.eu'
+        && /\/structures\/?$/u.test(item.path) && item.search?.query === query && item.search?.sourceId === source && item.mockFixture == null);
       assert.ok(requestFailure, `${providerName} timeout must correspond to an actual failed OPTIMADE request`);
       const timeoutEvidence = { source, query, status, priorModelPreserved: afterTimeout, requestFailure };
       evidence.sourceSearches.push({ ...timeoutEvidence, outcome: 'provider-timeout' });
