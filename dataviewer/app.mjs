@@ -822,6 +822,7 @@ async function selectResult(summary, selectedCard) {
   const id = summary.id; const sourceId = sourceIdOf(summary);
   if (!id || !sourceId) { el.searchStatus.textContent = 'This result is missing a source or record ID; it cannot be loaded safely.'; el.searchStatus.className = 'search-status is-error'; return; }
   el.overlay.classList.remove('retained-model-error'); el.overlay.hidden = false; el.overlay.replaceChildren(); const spinner = document.createElement('span'); spinner.className = 'spinner'; spinner.setAttribute('aria-hidden', 'true'); const status = document.createElement('span'); status.textContent = `Loading ${resultLabel(summary)}…`; el.overlay.append(spinner, status);
+  el.searchStatus.textContent = `Loading ${resultLabel(summary)}…`; el.searchStatus.className = 'search-status';
   setState('loading', `Loading ${resultLabel(summary)}.`); el.exportButton.disabled = true;
   try {
     const loaded = await api.loadStructure(sourceId, id, { signal: controller.signal });

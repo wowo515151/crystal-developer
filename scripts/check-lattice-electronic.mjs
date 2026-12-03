@@ -487,10 +487,12 @@ async function main() {
       const expectedSource = element?.dataset?.sourceId;
       const expectedDataset = element?.dataset?.volumeDatasetId;
       const expectedField = element?.dataset?.volumeFieldId;
-      if (/^(?:Load failed\.|Structure loaded; matching source volume could not be displayed\.)/u.test(status)) return 'failed';
+      const state = window.__dataViewer?.getState?.();
+      const overlay = document.querySelector('#viewer-overlay');
+      const loadSettled = state?.status !== 'loading' && !overlay?.querySelector('.spinner');
+      if (loadSettled && /^(?:Load failed\.|Structure loaded; matching source volume could not be displayed\.)/u.test(status)) return 'failed';
       if (element && !element.isConnected && document.querySelector('#viewer-overlay')?.hidden
         && document.querySelector('#cancel-search')?.hidden && document.querySelector('#viewer-host')?.dataset.status === 'rendered') return 'superseded';
-      const state = window.__dataViewer?.getState?.();
       if (element?.isConnected && expectedSource && state?.status === 'rendered'
         && state.selectedSource !== expectedSource && document.querySelector('#viewer-overlay')?.hidden
         && document.querySelector('#cancel-search')?.hidden) return 'superseded';
@@ -1033,15 +1035,25 @@ async function main() {
       }
       if (sourceId === 'pubchem' && /no retrievable 2D SDF record|no usable 2D SDF/u.test(outcome.failure)) {
         assert.equal(await page.locator('#detail-id').innerText(), outcome.state.recordId, 'a missing PubChem representation must preserve the preceding record identity');
-        assert.equal(await page.locator('.viewer-overlay [role="alert"]').isVisible(), true, 'unavailable depiction must be explained over the retained scene');
+        assert.equal(await page.locator('#viewer-overlay [role="alert"]').isVisible(), true, 'unavailable depiction must be explained over the retained scene');
         remainingZnOCards.push({ sourceId, recordId, outcome: 'no-2d-or-3d-representation', status: outcome.failure,
-          previousRecordId: outcome.state.recordId, visibleAlert: await page.locator('.viewer-overlay [role="alert"]').innerText() });
+          previousRecordId: outcome.state.recordId, visibleAlert: await page.locator('#viewer-overlay [role="alert"]').innerText() });
         evidence.znOSelection.remainingCards = remainingZnOCards; save();
         continue;
       }
       if (sourceId === 'optimade-nomad'
         && outcome.failure === 'Load failed. Data source: NOMAD: disordered or non-element species cannot be represented as XYZ atoms') {
-        const visibleAlert = page.locator('.viewer-overlay [role="alert"]');
+        const overlay = page.locator('#viewer-overlay');
+        const visibleAlert = overlay.locator('[role="alert"]');
+        const overlayDiagnostic = await overlay.evaluate(element => ({
+          id: element.id, className: element.className, hidden: element.hidden,
+          roleAlertCount: element.querySelectorAll('[role="alert"]').length,
+          text: (element.innerText || '').slice(0, 500), html: element.innerHTML.slice(0, 1000),
+        }));
+        evidence.znOSelection.lastCardFailure = { ...evidence.znOSelection.lastCardFailure, overlayDiagnostic };
+        save();
+        assert.equal(overlayDiagnostic.roleAlertCount, 1,
+          `the settled failed selection must leave one accessible alert in #viewer-overlay: ${JSON.stringify(overlayDiagnostic)}`);
         const visibleAlertBounds = await visibleAlert.boundingBox();
         const viewerHudBounds = await page.locator('.viewer-hud').boundingBox();
         const visibleFailureFrame = await page.locator('.viewer-column').screenshot();
@@ -1195,7 +1207,7 @@ async function main() {
       [['2d', 404], ['3d', 404]], 'both representation failures must come from the explicit controlled route fixture');
     assert.equal(await impossibleCidCard.getAttribute('aria-pressed'), 'false', 'failed record must not be marked as selected');
     assert.equal(await page.locator('#detail-id').innerText(), '962'); assert.match(await page.locator('#model-title').innerText(), /Water/u);
-    const alert = page.locator('.viewer-overlay [role="alert"]'); assert.equal(await alert.isVisible(), true);
+    const alert = page.locator('#viewer-overlay [role="alert"]'); assert.equal(await alert.isVisible(), true);
     assert.match(await alert.innerText(), /Could not load PubChem CID 9999999998[\s\S]*Still displaying Water.*PubChem/u);
     const visibleFailureFrame = await page.locator('.viewer-column').screenshot();
     const overlayMask = await page.addStyleTag({ content: '.viewer-overlay{visibility:hidden!important}' });

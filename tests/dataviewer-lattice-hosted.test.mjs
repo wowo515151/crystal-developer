@@ -27,6 +27,17 @@ test('hosted guard runs before Playwright import and refuses workstation executi
   assert.doesNotMatch(result.stderr, /Cannot find package ['"]playwright/u, 'guard must stop before browser dependency loading');
 });
 
+test('new result selection clears a stale failure before the current load is awaited', () => {
+  const selectStart = app.indexOf('async function selectResult(');
+  const selectCatch = app.indexOf('} catch (error) {', selectStart);
+  assert.ok(selectStart >= 0 && selectCatch > selectStart);
+  const start = app.slice(selectStart, selectCatch);
+  assert.match(start, /el\.searchStatus\.textContent\s*=\s*`Loading \$\{resultLabel\(summary\)\}…`[\s\S]*?setState\('loading'/u,
+    'the prior Load failed message must be replaced synchronously when a new record selection starts');
+  assert.match(checker, /const loadSettled = state\?\.status !== 'loading' && !overlay\?\.querySelector\('\.spinner'\)[\s\S]*?if \(loadSettled && \/\^\(\?:Load failed/u,
+    'a stale failed status must not terminate the new card wait while its current request is loading');
+});
+
 test('Pages checks bind fixed repository URL and immutable source commit', () => {
   assert.match(checker, /EXPECTED_SOURCE_COMMIT/u);
   assert.match(checker, /https:\/\/wowo515151\.github\.io/u);
