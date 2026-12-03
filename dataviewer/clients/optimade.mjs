@@ -1,5 +1,5 @@
-import { boundedJson, queryText } from './http.mjs';
-import { resolveQuery, sameFormula } from './query.mjs';
+import { boundedJson, DataSourceError, queryText } from './http.mjs';
+import { parseFormula, resolveQuery, sameFormula } from './query.mjs';
 
 const commonLicense = 'OPTIMADE standardizes API access, not provider data rights. Check the provider record and source terms before reuse.';
 export const optimadeProviders = Object.freeze(Object.fromEntries(Object.entries({
@@ -9,7 +9,7 @@ export const optimadeProviders = Object.freeze(Object.fromEntries(Object.entries
   'optimade-jarvis': { id: 'optimade-jarvis', name: 'JARVIS-DFT', base: 'https://jarvis.nist.gov/optimade/jarvisdft', homepage: 'https://jarvis.nist.gov', sourceUrl: 'https://providers.optimade.org/index-metadbs/jarvis/v1/links', trailingSlash: true, license: commonLicense },
   'optimade-oqmd': { id: 'optimade-oqmd', name: 'OQMD', base: 'https://oqmd.org/optimade', homepage: 'https://oqmd.org', sourceUrl: 'https://providers.optimade.org/index-metadbs/oqmd/v1/links', license: commonLicense },
   // NOMAD's official provider info page lists this OPTIMADE base; the client appends /v1/structures.
-  'optimade-nomad': { id: 'optimade-nomad', name: 'NOMAD', base: 'https://nomad-lab.eu/prod/v1/optimade', homepage: 'https://nomad-lab.eu', sourceUrl: 'https://providers.optimade.org/index-metadbs/nmd/v1/links', license: commonLicense },
+  'optimade-nomad': { id: 'optimade-nomad', name: 'NOMAD', base: 'https://nomad-lab.eu/prod/v1/optimade', entriesBase: 'https://nomad-lab.eu/prod/v1/api/v1', homepage: 'https://nomad-lab.eu', sourceUrl: 'https://providers.optimade.org/index-metadbs/nmd/v1/links', license: commonLicense },
   'optimade-mp': { id: 'optimade-mp', name: 'Materials Project (OPTIMADE)', base: 'https://optimade.materialsproject.org', homepage: 'https://materialsproject.org', sourceUrl: 'https://www.optimade.org/providers-dashboard/providers/mp.html', license: 'Materials Project data are public; cite the database version and follow current Materials Project terms.' },
   'materials-cloud-mc3d-pbesol-v2': { id: 'materials-cloud-mc3d-pbesol-v2', name: 'Materials Cloud MC3D PBEsol-v2', base: 'https://optimade.materialscloud.org/main/mc3d-pbesol-v2', homepage: 'https://archive.materialscloud.org/record/2025.139', sourceUrl: 'https://optimade.materialscloud.org/main/mc3d-pbesol-v2/v1/', license: 'Public OPTIMADE endpoint; the dataset record does not state a license in the viewed metadata. Cite DOI 10.24435/materialscloud:jn-ac and verify upstream source rights before republication.' },
   'materials-cloud-mc3d-pbe-v1': { id: 'materials-cloud-mc3d-pbe-v1', name: 'Materials Cloud MC3D PBE-v1', base: 'https://optimade.materialscloud.org/main/mc3d-pbe-v1', homepage: 'https://optimade.materialscloud.org/', sourceUrl: 'https://optimade.materialscloud.org/', license: 'PSDI lists multiple licenses for this dataset. Some original starting CIFs or ICSD/MPDS provenance may be withheld where redistribution is restricted; this endpoint serves its published final DFT-relaxed structures. Check record-level terms before reuse, cite MC3D, and retain returned provenance and source URLs.' },
@@ -40,10 +40,163 @@ function itemResult(provider, item) {
       spaceGroupITNumber: attr.space_group_it_number ?? attr._alexandria_space_group ?? null }, license: provider.license };
 }
 
+const nomadEntryIdPattern = /^[A-Za-z0-9_-]{20,40}$/u;
+const nomadFallbackCacheMs = 5 * 60_000;
+const nomadFallbackCacheLimit = 20;
+const nomadFallbackMaxSites = 25_000;
+
+function eligibleNomadServerFailure(provider, error) {
+  return provider.id === 'optimade-nomad' && provider.entriesBase
+    && error?.kind === 'temporarily-unavailable' && Number.isInteger(error.status) && error.status >= 500 && error.status <= 599
+    && error.retryAfterMs == null && error.rateLimit == null;
+}
+
+function nomadGuiEntryUrl(id) {
+  return `https://nomad-lab.eu/prod/v1/gui/search/entries/entry/id/${encodeURIComponent(id)}`;
+}
+
+function normalizedOptimadeStructure(provider, item, { retrievalUrl, sourceUrl = retrievalUrl, retrievalMode, license = provider.license,
+  nativeEntryId = null, nativeUploadId = null, nativeMainfile = null } = {}) {
+  const native = Boolean(nativeEntryId);
+  if (!item?.id || !item?.attributes) throw new Error(`${provider.name}: no structure returned for this ID`);
+  const attr = item.attributes;
+  const lattice = attr.lattice_vectors;
+  if (!Array.isArray(lattice) || lattice.length !== 3 || lattice.some(row => !Array.isArray(row) || row.length !== 3 || row.some(value => !Number.isFinite(value)))) {
+    throw new Error(`${provider.name}: structure has no valid 3×3 lattice_vectors`);
+  }
+  const hasUsableCell = usableLattice(lattice);
+  const sites = attr.species_at_sites, species = attr.species;
+  const maxSites = native ? nomadFallbackMaxSites : 100_000;
+  if (!Array.isArray(sites) || !Array.isArray(species) || (native && sites.length < 1) || sites.length > maxSites) {
+    throw new Error(`${provider.name}: structure has invalid or oversized site data`);
+  }
+  const symbolByName = new Map();
+  for (const entry of species) {
+    const symbols = entry?.chemical_symbols, concentration = entry?.concentration;
+    const name = native ? (typeof entry?.name === 'string' ? entry.name : '') : entry?.name;
+    if ((native && (!name || name.length > 64 || symbolByName.has(name))) || !Array.isArray(symbols) || symbols.length !== 1
+      || !/^[A-Z][a-z]?$/u.test(symbols[0]) || !Array.isArray(concentration) || concentration.length !== 1 || concentration[0] !== 1) {
+      throw new Error(`${provider.name}: disordered or non-element species cannot be represented as XYZ atoms`);
+    }
+    symbolByName.set(name, symbols[0]);
+  }
+  const positions = attr.cartesian_site_positions ?? (hasUsableCell && Array.isArray(attr.fractional_site_positions)
+    ? attr.fractional_site_positions.map(fractional => [0, 1, 2].map(axis => fractional[0] * lattice[0][axis] + fractional[1] * lattice[1][axis] + fractional[2] * lattice[2][axis]))
+    : null);
+  if (!Array.isArray(positions) || positions.length !== sites.length
+    || positions.some(position => !Array.isArray(position) || position.length !== 3 || position.some(value => !Number.isFinite(value)))) {
+    throw new Error(`${provider.name}: structure has invalid or missing ${native ? 'Cartesian ' : ''}atom positions`);
+  }
+  const symbols = sites.map(site => symbolByName.get(site));
+  if (symbols.some(symbol => !symbol)) throw new Error(`${provider.name}: site references an unknown species`);
+  const formula = String(attr.chemical_formula_descriptive ?? attr.chemical_formula_reduced ?? item.id).replace(/[\u0000-\u001f\u007f]/gu, ' ').slice(0, 120);
+  const reducedFormula = String(attr.chemical_formula_reduced ?? formula).slice(0, 80);
+  if (native) {
+    const actualCounts = new Map();
+    for (const symbol of symbols) actualCounts.set(symbol, (actualCounts.get(symbol) ?? 0) + 1);
+    let divisor = 0;
+    for (const count of actualCounts.values()) { let a = divisor, b = count; while (b) [a, b] = [b, a % b]; divisor = a; }
+    const atomFormula = [...actualCounts].sort(([a], [b]) => a.localeCompare(b)).map(([symbol, count]) => `${symbol}${count / divisor === 1 ? '' : count / divisor}`).join('');
+    if (!sameFormula(parseFormula(atomFormula), reducedFormula)) throw new Error(`${provider.name}: atom species do not match the returned reduced formula`);
+    if (attr.nsites !== symbols.length) throw new Error(`${provider.name}: nsites does not match the returned atom frame`);
+  }
+  const comment = `CrystalDeveloper ${provider.name}; formula=${formula}; ${hasUsableCell ? `lattice=${JSON.stringify(lattice)}` : 'provider-cell-unavailable: source lattice vectors are singular'}`;
+  const data = `${symbols.length}\n${comment}\n${symbols.map((symbol, index) => `${symbol} ${positions[index].map(value => Number(value).toFixed(6)).join(' ')}`).join('\n')}\n`;
+  const metadata = { chemicalFormula: formula, spaceGroupITNumber: attr[provider.spaceGroupProperty ?? 'space_group_it_number'] ?? null,
+    siteCount: symbols.length, coordinateUnits: 'angstrom', sourceFormat: native ? 'NOMAD Graph metadata.optimade' : 'OPTIMADE JSON', retrievalMode,
+    description: native
+      ? `Structure geometry from NOMAD's public Entries API and an identity-matched Graph query for entry ${nativeEntryId}, upload ${nativeUploadId}. Cartesian positions${hasUsableCell ? ' and lattice vectors' : ''} are in angstroms; ${hasUsableCell ? 'source cell vectors are retained' : 'the source cell is singular and treated as unavailable'}. Entry rights and source are linked below.`
+      : (hasUsableCell ? 'Normalized XYZ from OPTIMADE JSON; Cartesian coordinates rounded to six decimal places. Source lattice vectors and units retained; XYZ is not the original provider JSON.'
+        : 'Cartesian atom coordinates from OPTIMADE JSON; the provider lattice is singular, so periodic cell vectors are unavailable. This XYZ is non-periodic and is not the original provider JSON.'),
+    retrievedAt: new Date().toISOString() };
+  if (hasUsableCell) metadata.latticeVectors = lattice;
+  else { metadata.providerCellStatus = 'unavailable'; metadata.geometryType = 'Cartesian atoms; provider cell unavailable'; }
+  if (native) {
+    metadata.chemicalFormulaReduced = reducedFormula;
+    metadata.atomCount = symbols.length; metadata.geometryUnits = hasUsableCell ? 'angstrom' : undefined;
+    if (hasUsableCell) metadata.geometryType = 'periodic crystal structure';
+    metadata.nativeFallback = true; metadata.nativeEntryId = nativeEntryId; metadata.nativeUploadId = nativeUploadId;
+    metadata.nativeMainfile = nativeMainfile; metadata.nativeEntryEndpoint = provider.entriesBase + '/entries/query';
+    metadata.nativeGraphEndpoint = provider.entriesBase + '/graph/query';
+    metadata.sourceLicense = typeof license === 'string' && license !== 'Review entry metadata' ? license : null;
+  }
+  return { id: String(item.id), source: provider.id, title: `${provider.name} ${formula}`, format: 'xyz', data, metadata,
+    sourceUrl, license: typeof license === 'string' && license.trim() ? license : 'Review entry metadata' };
+}
+
+async function searchNomadPublicEntries(provider, intent, { signal, fetchImpl } = {}) {
+  const isFormula = intent.intent === 'formula';
+  if (!isFormula && !(intent.intent === 'identifier' && typeof intent.recordId === 'string' && nomadEntryIdPattern.test(intent.recordId))) return [];
+  const pageSize = isFormula ? 20 : 1;
+  const query = isFormula ? { 'results.material.chemical_formula_reduced': intent.formula.canonical } : { entry_id: intent.recordId };
+  const body = { owner: 'public', query, pagination: { page_size: pageSize, order_by: 'entry_id', order: 'asc' },
+    required: { include: ['entry_id', 'upload_id', 'mainfile', 'results.material.chemical_formula_hill',
+      'results.material.chemical_formula_reduced', 'results.material.elements'] } };
+  const url = `${provider.entriesBase}/entries/query`;
+  const json = await boundedJson(url, { source: provider.id, allowedOrigins: [new URL(provider.entriesBase).origin], signal, fetchImpl,
+    timeoutMs: 12_000, maxBytes: 1_000_000, method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(body) });
+  const hits = Array.isArray(json?.data) ? json.data.slice(0, pageSize) : [];
+  return hits.filter(hit => typeof hit?.entry_id === 'string' && nomadEntryIdPattern.test(hit.entry_id)
+    && typeof hit?.upload_id === 'string' && hit.upload_id.length > 0 && hit.upload_id.length <= 128
+    && (isFormula ? sameFormula(hit.results?.material?.chemical_formula_reduced ?? hit.results?.material?.chemical_formula_hill, intent.formula)
+      : hit.entry_id === intent.recordId));
+}
+
+function nativeNomadSearchResult(provider, hit) {
+  const material = hit.results?.material ?? {};
+  const formula = typeof material.chemical_formula_hill === 'string' ? material.chemical_formula_hill : material.chemical_formula_reduced;
+  const reducedFormula = typeof material.chemical_formula_reduced === 'string' ? material.chemical_formula_reduced : formula;
+  return { id: hit.entry_id, source: provider.id, title: `NOMAD public entry ${formula ?? hit.entry_id}`, format: 'xyz',
+    sourceUrl: nomadGuiEntryUrl(hit.entry_id), license: 'Review entry metadata',
+    metadata: { chemicalFormula: formula ?? null, reducedFormula: reducedFormula ?? null, siteCount: Number.isInteger(material.nsites) ? material.nsites : null,
+      uploadId: hit.upload_id, mainfile: typeof hit.mainfile === 'string' ? hit.mainfile.slice(0, 240) : null,
+      retrievalMode: 'NOMAD public Entries API search; geometry loads through exact-entry Graph metadata.optimade',
+      description: 'Public NOMAD Entry search result. The viewer will request geometry only from a Graph response bound to this exact entry and upload.' } };
+}
+
+async function loadNomadGraphOptimade(provider, cached, { signal, fetchImpl } = {}) {
+  if (!cached || !nomadEntryIdPattern.test(cached.entryId) || typeof cached.uploadId !== 'string' || !cached.uploadId) {
+    throw new Error('NOMAD fallback entry identity is missing or invalid; search again to refresh the result.');
+  }
+  const graphUrl = `${provider.entriesBase}/graph/query`;
+  const plain = { m_request: { directive: 'plain' } };
+  const body = { entries: { [cached.entryId]: { archive: { metadata: {
+    entry_id: plain, upload_id: plain, license: plain,
+    optimade: { chemical_formula_reduced: plain, chemical_formula_descriptive: plain, nsites: plain,
+      lattice_vectors: plain, cartesian_site_positions: plain, species_at_sites: plain, species: plain },
+  } } } } };
+  const response = await boundedJson(graphUrl, { source: provider.id, allowedOrigins: [new URL(provider.entriesBase).origin], signal, fetchImpl,
+    timeoutMs: 12_000, maxBytes: 8 * 1024 * 1024, method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(body) });
+  const entries = response?.entries, archive = entries?.[cached.entryId]?.archive;
+  if (!entries || Object.keys(entries).length !== 1 || archive?.metadata?.entry_id !== cached.entryId || archive?.metadata?.upload_id !== cached.uploadId) {
+    throw new Error('NOMAD Graph response did not match the selected entry and upload identity');
+  }
+  const attr = archive.metadata.optimade;
+  if (!attr || !sameFormula(attr.chemical_formula_reduced, cached.reducedFormula)) {
+    throw new Error('NOMAD Graph OPTIMADE formula did not match the selected search result');
+  }
+  const license = typeof archive.metadata.license === 'string' && archive.metadata.license.trim() ? archive.metadata.license.trim().slice(0, 240) : 'Review entry metadata';
+  return normalizedOptimadeStructure(provider, { id: cached.entryId, attributes: attr }, {
+    retrievalUrl: graphUrl, sourceUrl: nomadGuiEntryUrl(cached.entryId), retrievalMode: 'NOMAD public Entries API + exact-entry Graph metadata.optimade',
+    license, nativeEntryId: cached.entryId, nativeUploadId: cached.uploadId, nativeMainfile: cached.mainfile,
+  });
+}
+
 export function createOptimadeClient(provider) {
   if (!provider || !Object.values(optimadeProviders).some((known) => known === provider)) throw new TypeError('OPTIMADE provider must be selected from the built-in allowlist');
   const origin = new URL(provider.base).origin;
   const searchedRecords = new Map();
+  const nativeRecords = new Map();
+  const rememberNativeRecord = (hit, formula = null) => {
+    const now = Date.now();
+    for (const [id, cached] of nativeRecords) if (cached.expiresAt <= now) nativeRecords.delete(id);
+    nativeRecords.delete(hit.entry_id);
+    nativeRecords.set(hit.entry_id, { entryId: hit.entry_id, uploadId: hit.upload_id,
+      mainfile: typeof hit.mainfile === 'string' ? hit.mainfile.slice(0, 240) : null,
+      reducedFormula: formula ?? hit.results?.material?.chemical_formula_reduced ?? hit.results?.material?.chemical_formula_hill ?? null,
+      expiresAt: now + nomadFallbackCacheMs });
+    while (nativeRecords.size > nomadFallbackCacheLimit) nativeRecords.delete(nativeRecords.keys().next().value);
+  };
   return {
     async search(query, { signal, fetchImpl } = {}) {
       const intent = typeof query === 'object' && query?.intent ? query : resolveQuery(query);
@@ -56,7 +209,17 @@ export function createOptimadeClient(provider) {
       if (intent.intent === 'phase') responseFields.push(provider.spaceGroupProperty ?? 'space_group_it_number', 'species_at_sites', 'species', 'cartesian_site_positions');
       else if (provider.searchStructureFields) responseFields.push('species_at_sites', 'species', 'cartesian_site_positions');
       url.searchParams.set('response_fields', responseFields.join(','));
-      const json = await boundedJson(url.href, { source: sourceFor(provider), allowedOrigins: [origin], signal, fetchImpl, maxBytes: 1_000_000 });
+      let json;
+      try {
+        json = await boundedJson(url.href, { source: sourceFor(provider), allowedOrigins: [origin], signal, fetchImpl, maxBytes: 1_000_000 });
+      } catch (error) {
+        if (signal?.aborted || (intent.intent !== 'formula' && intent.intent !== 'identifier') || !eligibleNomadServerFailure(provider, error)) throw error;
+        const hits = await searchNomadPublicEntries(provider, intent, { signal, fetchImpl });
+        if (!hits.length) throw new DataSourceError(provider.id, `OPTIMADE returned HTTP ${error.status}; the public Entries API returned no exact matching records`, { kind: 'temporarily-unavailable', status: error.status, cause: error });
+        const nativeHits = hits.slice(0, intent.intent === 'formula' ? 20 : 1);
+        for (const hit of nativeHits) rememberNativeRecord(hit, intent.intent === 'formula' ? intent.formula.canonical : null);
+        return nativeHits.map(hit => nativeNomadSearchResult(provider, hit));
+      }
       const rows = (json?.data ?? []).slice(0, 30).filter((item) => typeof item?.id === 'string');
       if (provider.searchStructureFields) {
         const now = Date.now();
@@ -87,6 +250,10 @@ export function createOptimadeClient(provider) {
     },
     async load(id, { signal, fetchImpl } = {}) {
       const key = queryText(String(id), 'OPTIMADE structure ID', 160);
+      if (provider.id === 'optimade-nomad' && provider.entriesBase) {
+        const cachedNative = nativeRecords.get(key);
+        if (cachedNative && cachedNative.expiresAt > Date.now()) return loadNomadGraphOptimade(provider, cachedNative, { signal, fetchImpl });
+      }
       const responseFields = ['chemical_formula_descriptive', 'chemical_formula_reduced', 'nsites', 'lattice_vectors', 'cartesian_site_positions', 'species_at_sites', 'species'];
       if (provider.spaceGroupProperty) responseFields.push(provider.spaceGroupProperty);
       let item, retrievalUrl, retrievalMode;
@@ -100,53 +267,41 @@ export function createOptimadeClient(provider) {
         url.searchParams.set('filter', `id="${key.replaceAll('"', '\\"')}"`);
         url.searchParams.set('page_limit', '1');
         url.searchParams.set('response_fields', responseFields.join(','));
-        const json = await boundedJson(url.href, { source: sourceFor(provider), allowedOrigins: [origin], signal, fetchImpl, maxBytes: 1_000_000 });
+        let json;
+        try {
+          json = await boundedJson(url.href, { source: sourceFor(provider), allowedOrigins: [origin], signal, fetchImpl, maxBytes: 1_000_000 });
+        } catch (error) {
+          if (signal?.aborted || !eligibleNomadServerFailure(provider, error)) throw error;
+          const hits = await searchNomadPublicEntries(provider, { intent: 'identifier', recordId: key }, { signal, fetchImpl });
+          const hit = hits.find(candidate => candidate.entry_id === key);
+          if (!hit) throw new DataSourceError(provider.id, `OPTIMADE returned HTTP ${error.status}; the public Entries API did not confirm this exact entry`, { kind: 'temporarily-unavailable', status: error.status, cause: error });
+          rememberNativeRecord(hit);
+          return loadNomadGraphOptimade(provider, nativeRecords.get(key), { signal, fetchImpl });
+        }
         item = (json?.data ?? []).find((record) => record?.id === key);
         retrievalUrl = url.href;
         retrievalMode = 'exact-id-filter';
       } else {
         const url = new URL(`${provider.base}/v1/structures/${encodeURIComponent(key)}${provider.trailingSlash ? '/' : ''}`);
         url.searchParams.set('response_fields', responseFields.join(','));
-        const json = await boundedJson(url.href, { source: sourceFor(provider), allowedOrigins: [origin], signal, fetchImpl, maxBytes: 8 * 1024 * 1024 });
+        let json;
+        try {
+          json = await boundedJson(url.href, { source: sourceFor(provider), allowedOrigins: [origin], signal, fetchImpl, maxBytes: 8 * 1024 * 1024 });
+        } catch (error) {
+          if (signal?.aborted || !eligibleNomadServerFailure(provider, error)) throw error;
+          const hits = await searchNomadPublicEntries(provider, { intent: 'identifier', recordId: key }, { signal, fetchImpl });
+          const hit = hits.find(candidate => candidate.entry_id === key);
+          if (!hit) throw new DataSourceError(provider.id, `OPTIMADE returned HTTP ${error.status}; the public Entries API did not confirm this exact entry`, { kind: 'temporarily-unavailable', status: error.status, cause: error });
+          rememberNativeRecord(hit);
+          return loadNomadGraphOptimade(provider, nativeRecords.get(key), { signal, fetchImpl });
+        }
         item = Array.isArray(json?.data) ? json.data[0] : json?.data;
         retrievalUrl = url.href;
         retrievalMode = 'record-endpoint';
       }
       if (!item?.id || !item?.attributes) throw new Error(`${provider.name}: no structure returned for this ID`);
       if (item.id !== key) throw new Error(`${provider.name}: returned structure ID did not match the requested ID`);
-      const attr = item.attributes;
-      const lattice = attr.lattice_vectors;
-      if (!Array.isArray(lattice) || lattice.length !== 3 || lattice.some((row) => !Array.isArray(row) || row.length !== 3 || row.some((v) => !Number.isFinite(v)))) throw new Error(`${provider.name}: structure has no valid 3×3 lattice_vectors`);
-      const hasUsableCell = usableLattice(lattice);
-      const sites = attr.species_at_sites;
-      const species = attr.species;
-      if (!Array.isArray(sites) || !Array.isArray(species) || sites.length > 100_000) throw new Error(`${provider.name}: structure has invalid or oversized site data`);
-      const symbolByName = new Map();
-      for (const entry of species) {
-        const symbols = entry?.chemical_symbols;
-        const concentration = entry?.concentration;
-        if (!Array.isArray(symbols) || symbols.length !== 1 || !/^[A-Z][a-z]?$/u.test(symbols[0]) || !Array.isArray(concentration) || concentration.length !== 1 || concentration[0] !== 1) {
-          throw new Error(`${provider.name}: disordered or non-element species cannot be represented as XYZ atoms`);
-        }
-        symbolByName.set(entry.name, symbols[0]);
-      }
-      const positions = attr.cartesian_site_positions ?? (hasUsableCell && Array.isArray(attr.fractional_site_positions)
-        ? attr.fractional_site_positions.map((f) => [0, 1, 2].map((axis) => f[0] * lattice[0][axis] + f[1] * lattice[1][axis] + f[2] * lattice[2][axis]))
-        : null);
-      if (!Array.isArray(positions) || positions.length !== sites.length || positions.some((pos) => !Array.isArray(pos) || pos.length !== 3 || pos.some((v) => !Number.isFinite(v)))) throw new Error(`${provider.name}: structure has invalid or missing atom positions`);
-      const symbols = sites.map((site) => symbolByName.get(site));
-      if (symbols.some((symbol) => !symbol)) throw new Error(`${provider.name}: site references an unknown species`);
-      const formula = String(attr.chemical_formula_descriptive ?? attr.chemical_formula_reduced ?? item.id).replace(/[\u0000-\u001f\u007f]/gu, ' ').slice(0, 120);
-      const comment = `CrystalDeveloper OPTIMADE ${provider.name}; formula=${formula}; ${hasUsableCell ? `lattice=${JSON.stringify(lattice)}` : 'provider-cell-unavailable: source lattice vectors are singular'}`;
-      const data = `${symbols.length}\n${comment}\n${symbols.map((symbol, index) => `${symbol} ${positions[index].map((v) => Number(v).toFixed(6)).join(' ')}`).join('\n')}\n`;
-      const metadata = { chemicalFormula: formula, spaceGroupITNumber: attr[provider.spaceGroupProperty ?? 'space_group_it_number'] ?? null, siteCount: symbols.length, coordinateUnits: 'angstrom', sourceFormat: 'OPTIMADE JSON', retrievalMode, description: hasUsableCell
-        ? 'Normalized XYZ from OPTIMADE JSON; Cartesian coordinates rounded to six decimal places. Source lattice vectors and units retained; XYZ is not the original provider JSON.'
-        : 'Cartesian atom coordinates from OPTIMADE JSON; the provider lattice is singular, so periodic cell vectors are unavailable. This XYZ is non-periodic and is not the original provider JSON.', retrievedAt: new Date().toISOString() };
-      if (hasUsableCell) metadata.latticeVectors = lattice;
-      else { metadata.providerCellStatus = 'unavailable'; metadata.geometryType = 'Cartesian atoms; provider cell unavailable'; }
-      return { id: String(item.id), source: provider.id, title: `${provider.name} ${formula}`, format: 'xyz', data,
-        metadata,
-        sourceUrl: retrievalUrl, license: provider.license };
+      return normalizedOptimadeStructure(provider, item, { retrievalUrl, retrievalMode });
     },
   };
 }

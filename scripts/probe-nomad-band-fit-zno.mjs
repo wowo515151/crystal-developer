@@ -5,8 +5,8 @@ import path from 'node:path';
 import { assertHostedEnvironment } from './acquisition.mjs';
 import { bandInkMetrics } from './dataviewer-band-metrics.mjs';
 
-// One bounded hosted normal-UI diagnostic for the scaled NOMAD graph and the
-// current OPTIMADE ZnO query outcome. Only first-party app/plot modules are
+// One bounded hosted normal-UI diagnostic for the readable NOMAD graph and
+// the candidate identity-bound ZnO fallback. Only first-party modules are
 // overlaid; provider requests and responses are never intercepted or changed.
 assertHostedEnvironment();
 assert.equal(process.env.GITHUB_REPOSITORY, 'wowo515151/crystal-developer');
@@ -25,14 +25,15 @@ const sha256 = value => createHash('sha256').update(value).digest('hex');
 const moduleSources = {
   'app.mjs': readFileSync(path.resolve('dataviewer/app.mjs'), 'utf8'),
   'electronic/plot.mjs': readFileSync(path.resolve('dataviewer/electronic/plot.mjs'), 'utf8'),
+  'clients/index.mjs': readFileSync(path.resolve('dataviewer/clients/index.mjs'), 'utf8'),
+  'clients/optimade.mjs': readFileSync(path.resolve('dataviewer/clients/optimade.mjs'), 'utf8'),
 };
-const servedModules = {
-  ...moduleSources,
-  'app.mjs': moduleSources['app.mjs'].replace(/((?:from\s*|import\s*\(\s*|import\s*)['"])(\.{1,2}\/[^'"\s?]+\.mjs)(['"])/gu,
-    (_, prefix, specifier, quote) => `${prefix}${specifier}?v=${expectedCommit}${quote}`),
-};
+const withVersionedImports = source => source.replace(/((?:from\s*|import\s*\(\s*|import\s*)['"])(\.{1,2}\/[^'"\s?]+\.mjs)(['"])/gu,
+  (_, prefix, specifier, quote) => `${prefix}${specifier}?v=${expectedCommit}${quote}`);
+const servedModules = Object.fromEntries(Object.entries(moduleSources).map(([name, source]) => [name, withVersionedImports(source)]));
 const evidencePath = path.resolve('.runtime/nomad-band-fit-zno.json');
 const imageDirectory = path.resolve('.runtime/nomad-band-fit-zno-images');
+const nomadUploadId = 'JhbxQD1lRlKWk6RvU779Lg';
 const evidence = {
   schema: 1, state: 'running', observedAt: new Date().toISOString(),
   source: { repository: process.env.GITHUB_REPOSITORY, ref: process.env.GITHUB_REF, commit: process.env.GITHUB_SHA,
@@ -80,9 +81,24 @@ try {
   const safeEvent = (kind, request, status = null, failure = null, responseHeaders = null) => {
     const url = new URL(request.url());
     if (url.hostname !== 'nomad-lab.eu') return;
+    let safePost = null;
+    if (url.pathname.endsWith('/entries/query') && request.method() === 'POST') {
+      try {
+        const body = request.postDataJSON();
+        safePost = { owner: body?.owner ?? null, pageSize: body?.pagination?.page_size ?? null,
+          reducedFormula: body?.query?.['results.material.chemical_formula_reduced'] ?? null,
+          exactEntryId: body?.query?.entry_id ?? null };
+      } catch { safePost = { parse: 'bounded JSON request metadata unavailable' }; }
+    } else if (url.pathname.endsWith('/graph/query') && request.method() === 'POST') {
+      try {
+        const body = request.postDataJSON();
+        safePost = { entryKeys: body?.entries && typeof body.entries === 'object' ? Object.keys(body.entries).slice(0, 1) : [] };
+      } catch { safePost = { parse: 'bounded JSON request metadata unavailable' }; }
+    }
     requestEvents.push({ kind, query: activeUiContext?.query ?? null, sourceId: activeUiContext?.sourceId ?? null,
       stage: activeUiContext?.stage ?? null, method: request.method(), host: url.host, path: url.pathname.slice(0, 180),
       queryParameters: /\/structures\/?$/u.test(url.pathname) ? { filter: url.searchParams.get('filter'), pageLimit: url.searchParams.get('page_limit'), responseFields: url.searchParams.get('response_fields') } : null,
+      safePost,
       status, failure: failure?.slice(0, 160) || null,
       responseHeaders: responseHeaders ? { contentType: responseHeaders['content-type'] || null, retryAfter: responseHeaders['retry-after'] || null } : null });
   };
@@ -104,7 +120,7 @@ try {
   async function searchVisible(query, sourceId, kind) {
     if (await page.locator('#results-tab').getAttribute('aria-selected') === 'true') await page.locator('#edit-search').click();
     if (await page.locator('#data-kind').inputValue() !== kind) await page.locator('#data-kind').selectOption(kind);
-    const row = page.locator(`#source-list [data-source-id="${sourceId}"]`);
+    const row = sourceId === 'all' ? page.locator('#source-list .source-row:not([data-source-id])') : page.locator(`#source-list [data-source-id="${sourceId}"]`);
     await row.waitFor({ state: 'visible', timeout: 10_000 });
     if (await row.getAttribute('aria-pressed') !== 'true') await row.click();
     assert.equal(await row.getAttribute('aria-pressed'), 'true');
@@ -198,104 +214,71 @@ try {
   ];
   for (const entry of entries) await loadAndMeasure(entry);
 
-  evidence.nomadOptimadeZnO = { query: 'ZnO', canonicalReducedFormula: 'OZn', sourceId: 'optimade-nomad',
-    stage: 'prior visible source-only UI search', previousRunId: '47191648215', exactCardCount: 0, recordIds: [],
-    request: { method: 'GET', path: '/prod/v1/optimade/v1/structures', filter: 'chemical_formula_reduced="OZn"',
-      pageLimit: 30, responseFields: ['chemical_formula_descriptive', 'chemical_formula_reduced', 'nsites', 'lattice_vectors'],
-      requestParametersReconstructedFromReviewedClientBuilder: true },
-    responseStatuses: [{ status: 500, classification: 'HTTP server response; body not retained' }],
-    classification: 'http-response-error-no-retry' };
-  // One bounded diagnostic of NOMAD's official public Entry search and, only
-  // for a matching hit, a single exact-entry Graph request for OPTIMADE geometry.
-  // This does not alter the product UI or intercept/modify provider traffic.
-  activeUiContext = { query: 'OZn', sourceId: 'nomad-native-entry-query', stage: 'bounded browser-origin diagnosis' };
-  try { evidence.nomadNativeZnO = await page.evaluate(async () => {
-    const base = 'https://nomad-lab.eu/prod/v1/api/v1';
-    const safeHeaders = response => ({ contentType: response.headers.get('content-type'), retryAfter: response.headers.get('retry-after') });
-    async function boundedJson(url, body, cap) {
-      const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 20_000);
-      try {
-        const response = await fetch(url, { method: 'POST', mode: 'cors', redirect: 'error', cache: 'default', signal: controller.signal,
-          headers: { accept: 'application/json', 'content-type': 'application/json' }, body: JSON.stringify(body) });
-        const headers = safeHeaders(response), length = Number(response.headers.get('content-length'));
-        if (Number.isFinite(length) && length > cap) { await response.body?.cancel(); return { status: response.status, headers, error: 'content-length-exceeds-bound' }; }
-        if (!response.ok) { await response.body?.cancel(); return { status: response.status, headers, error: `HTTP ${response.status}` }; }
-        const reader = response.body?.getReader();
-        if (!reader) return { status: response.status, headers, error: 'response-body-unavailable' };
-        const chunks = []; let size = 0;
-        for (;;) {
-          const { done, value } = await reader.read(); if (done) break;
-          size += value.byteLength; if (size > cap) { await reader.cancel(); return { status: response.status, headers, error: 'response-exceeds-bound' }; }
-          chunks.push(value);
-        }
-        let cursor = 0; const merged = new Uint8Array(size);
-        for (const chunk of chunks) { merged.set(chunk, cursor); cursor += chunk.length; }
-        const json = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(merged));
-        return { status: response.status, headers, json };
-      } catch (error) { return { status: null, headers: null, error: String(error?.message || error).slice(0, 180) }; }
-      finally { clearTimeout(timer); }
+  async function exerciseNomadStructureSearch(query, sourceId, suffix, expectedId, timeoutMs) {
+    const search = await searchVisible(query, sourceId, 'structures');
+    const card = page.locator('#result-list .result-card[data-source-id="optimade-nomad"][data-record-id="' + expectedId + '"]');
+    assert.equal(await card.count(), 1, sourceId + ' NOMAD ' + query + ' must show the receipt-bound exact entry; status=' + search.status);
+    assert.ok((await card.innerText()).includes(expectedId));
+    const searchEvents = requestEvents.filter(event => event.query === query && event.sourceId === sourceId && event.stage === 'visible UI search');
+    const primary = searchEvents.find(event => event.method === 'GET' && event.path.endsWith('/optimade/v1/structures'));
+    const entries = searchEvents.find(event => event.method === 'POST' && event.path.endsWith('/entries/query'));
+    assert.ok(primary && primary.status === 500, sourceId + ' ' + query + ' must record the primary OPTIMADE 500');
+    assert.ok(entries && entries.status === 200, sourceId + ' ' + query + ' must record the Entries API fallback');
+    assert.deepEqual(entries.safePost, { owner: 'public', pageSize: 20, reducedFormula: query === 'ZnO' ? 'OZn' : null, exactEntryId: null });
+    const before = await canvasPng(page.locator('#viewer-host canvas').first());
+    activeUiContext = { query, sourceId, stage: 'visible UI load', recordId: expectedId };
+    try {
+      await card.click();
+      await page.waitForFunction(id => {
+        const state = window.__dataViewer?.getState();
+        return state?.selectedSource === 'optimade-nomad' && state?.recordId === id && document.querySelector('#viewer-host')?.dataset.status === 'rendered';
+      }, expectedId, { timeout: timeoutMs });
+    } finally { activeUiContext = null; }
+    const state = await page.evaluate(() => window.__dataViewer.getState());
+    const after = await canvasPng(page.locator('#viewer-host canvas').first());
+    assert.equal(state.recordId, expectedId);
+    assert.equal(state.atomCount, query === 'SiO2' ? 12 : 2);
+    assert.ok(state.lattice.sourceCell && state.lattice.sourceCell.volume > 0, query + ' must load the actual source cell');
+    assert.notEqual(sha256(after), sha256(before), query + ' selection must replace the prior rendered model');
+    assert.equal(await page.locator('#detail-source').innerText(), 'NOMAD');
+    assert.equal(await page.locator('#source-link').getAttribute('href'), 'https://nomad-lab.eu/prod/v1/gui/search/entries/entry/id/' + expectedId);
+    const description = await page.locator('#detail-description').innerText();
+    if (query === 'ZnO') {
+      assert.match(description, /public Entries API.*identity-matched Graph/u);
+      assert.ok(description.includes('upload ' + nomadUploadId));
+      assert.match(await page.locator('#detail-license').innerText(), /CC BY 4\.0/u);
+    } else {
+      assert.match(description, /OPTIMADE JSON/u, 'SiO2 must continue to use the primary OPTIMADE record path');
     }
-    const queryBody = { owner: 'public', query: { 'results.material.chemical_formula_reduced': 'OZn' },
-      pagination: { page_size: 3, order_by: 'entry_id', order: 'asc' },
-      required: { include: ['entry_id', 'upload_id', 'mainfile', 'results.material.chemical_formula_reduced', 'results.material.chemical_formula_hill', 'results.material.elements'] } };
-    const search = await boundedJson(`${base}/entries/query`, queryBody, 1_000_000);
-    const hits = search.json && Array.isArray(search.json.data) ? search.json.data.slice(0, 3) : [];
-    const hitSummary = hits.map(hit => ({ entryId: typeof hit?.entry_id === 'string' ? hit.entry_id.slice(0, 40) : null,
-      uploadId: typeof hit?.upload_id === 'string' ? hit.upload_id.slice(0, 128) : null,
-      mainfile: typeof hit?.mainfile === 'string' ? hit.mainfile.slice(0, 240) : null,
-      formulaReduced: typeof hit?.results?.material?.chemical_formula_reduced === 'string' ? hit.results.material.chemical_formula_reduced.slice(0, 80) : null,
-      formulaHill: typeof hit?.results?.material?.chemical_formula_hill === 'string' ? hit.results.material.chemical_formula_hill.slice(0, 80) : null,
-      elements: Array.isArray(hit?.results?.material?.elements) ? hit.results.material.elements.slice(0, 16) : null }));
-    const result = { endpoint: `${base}/entries/query`, query: queryBody.query, owner: 'public', pageSize: 3,
-      response: { status: search.status, headers: search.headers, error: search.error || null, hitCount: hits.length, hits: hitSummary },
-      graph: null, responseBodiesPersisted: false };
-    const first = hits[0], entryId = first?.entry_id, uploadId = first?.upload_id;
-    if (!search.json || search.status !== 200 || typeof entryId !== 'string' || typeof uploadId !== 'string') return result;
-    const plain = { m_request: { directive: 'plain' } };
-    const graphBody = { entries: { [entryId]: { archive: { metadata: {
-      entry_id: plain, upload_id: plain, license: plain,
-      optimade: { chemical_formula_reduced: plain, chemical_formula_descriptive: plain, nsites: plain,
-        lattice_vectors: plain, cartesian_site_positions: plain, species_at_sites: plain, species: plain },
-    } } } } };
-    const graph = await boundedJson(`${base}/graph/query`, graphBody, 8 * 1024 * 1024);
-    const graphEntries = graph.json?.entries;
-    const archive = graphEntries?.[entryId]?.archive;
-    const optimade = archive?.metadata?.optimade;
-    const vectors = optimade?.lattice_vectors, positions = optimade?.cartesian_site_positions;
-    const validCell = Array.isArray(vectors) && vectors.length === 3 && vectors.every(row => Array.isArray(row) && row.length === 3 && row.every(Number.isFinite))
-      && Math.abs(vectors[0][0] * (vectors[1][1] * vectors[2][2] - vectors[1][2] * vectors[2][1])
-        - vectors[0][1] * (vectors[1][0] * vectors[2][2] - vectors[1][2] * vectors[2][0])
-        + vectors[0][2] * (vectors[1][0] * vectors[2][1] - vectors[1][1] * vectors[2][0])) > 1e-8;
-    const siteCount = Array.isArray(positions) ? positions.length : null;
-    const speciesDefinitions = Array.isArray(optimade?.species) ? optimade.species.slice(0, 32) : [];
-    const speciesNames = new Set(speciesDefinitions.map(species => species?.name).filter(name => typeof name === 'string' && name.length <= 64));
-    const validSites = Array.isArray(positions) && positions.length <= 25_000 && positions.every(row => Array.isArray(row) && row.length === 3 && row.every(Number.isFinite))
-      && Array.isArray(optimade?.species_at_sites) && optimade.species_at_sites.length === positions.length
-      && optimade.species_at_sites.every(name => speciesNames.has(name)) && Array.isArray(optimade?.species)
-      && Number.isInteger(optimade?.nsites) && optimade.nsites === positions.length;
-    const compositionMatch = ['OZn', 'ZnO'].includes(optimade?.chemical_formula_reduced);
-    const determinant = validCell ? Math.abs(vectors[0][0] * (vectors[1][1] * vectors[2][2] - vectors[1][2] * vectors[2][1])
-      - vectors[0][1] * (vectors[1][0] * vectors[2][2] - vectors[1][2] * vectors[2][0])
-      + vectors[0][2] * (vectors[1][0] * vectors[2][1] - vectors[1][1] * vectors[2][0])) : null;
-    const speciesCounts = validSites ? Object.fromEntries([...new Set(optimade.species_at_sites)].slice(0, 16)
-      .map(name => [name.slice(0, 32), optimade.species_at_sites.filter(item => item === name).length])) : null;
-    result.graph = { endpoint: `${base}/graph/query`, status: graph.status, headers: graph.headers, error: graph.error || null,
-      entryId, uploadId, graphEntryCount: graphEntries && typeof graphEntries === 'object' ? Object.keys(graphEntries).length : 0,
-      returnedEntryId: archive?.metadata?.entry_id ?? null, returnedUploadId: archive?.metadata?.upload_id ?? null,
-      license: typeof archive?.metadata?.license === 'string' ? archive.metadata.license.slice(0, 240) : null,
-      optimadeKeys: optimade && typeof optimade === 'object' ? Object.keys(optimade).slice(0, 32) : [],
-      formulaReduced: typeof optimade?.chemical_formula_reduced === 'string' ? optimade.chemical_formula_reduced.slice(0, 80) : null,
-      cellVectorsPresent: validCell, cellVolumeAbs: determinant, siteCount, speciesCounts, sitesMatch: validSites, compositionMatch,
-      geometryReady: graph.status === 200 && graphEntries && Object.keys(graphEntries).length === 1
-        && archive?.metadata?.entry_id === entryId && archive?.metadata?.upload_id === uploadId
-        && validCell && determinant > 1e-8 && validSites && compositionMatch };
+    const loadEvents = requestEvents.filter(event => event.query === query && event.sourceId === sourceId && event.stage === 'visible UI load');
+    const graph = loadEvents.find(event => event.method === 'POST' && event.path.endsWith('/graph/query'));
+    if (query === 'ZnO') {
+      assert.ok(graph && graph.status === 200, 'selected ZnO must load geometry from one matching Graph request');
+      assert.deepEqual(graph.safePost && graph.safePost.entryKeys, [expectedId]);
+    } else {
+      assert.equal(loadEvents.some(event => event.method === 'POST'), false, 'SiO2 primary success must not invoke the native fallback');
+    }
+    const image = saveImage('nomad-' + suffix + '-visible.png', await page.locator('.viewer-column').screenshot());
+    const result = { query, sourceId, status: search.status, recordId: state.recordId, atoms: state.atomCount,
+      sourceCell: state.lattice.sourceCell, sourceUrl: state.sourceUrl, detailLicense: await page.locator('#detail-license').innerText(),
+      detailDescription: description, changedCanvasPixels: sha256(after) !== sha256(before),
+      searchEvents, loadEvents, screenshot: image };
+    evidence.records.push({ kind: 'visible-structure-selection', ...result }); save();
     return result;
-  }); } finally { activeUiContext = null; }
+  }
+
+  const nomadSourceOnlyZnO = await exerciseNomadStructureSearch('ZnO', 'optimade-nomad', 'source-only-zno', '-0PErIpuBxg6lWmUYMB9KfppzNF5', 30_000);
+  const nomadAllSourcesZnO = await exerciseNomadStructureSearch('ZnO', 'all', 'all-sources-zno', '-0PErIpuBxg6lWmUYMB9KfppzNF5', 90_000);
+  const nomadSiO2 = await exerciseNomadStructureSearch('SiO2', 'optimade-nomad', 'primary-sio2', '-2nsqKeGm9AP7ql3dm8vVyPRt_3K', 30_000);
+  evidence.nomadNativeZnO = { sourceOnly: nomadSourceOnlyZnO, allSources: nomadAllSourcesZnO,
+    priorIdentityBoundDiagnosticRun: '47195276543', noDirectProviderOrBrowserRequestBypass: true };
+  evidence.nomadSiO2Primary = nomadSiO2;
   save();
-  assert.deepEqual(evidence.records.map(record => record.recordId), entries.map(entry => entry.id));
-  assert.deepEqual(Object.values(evidence.moduleOverlay).map(module => module.servedCount), [1, 1]);
-  assert.deepEqual(evidence.records.map(record => record.resetMatchesInitial), [true, true, true]);
-  assert.deepEqual(evidence.records.map(record => record.bandDragChangesPixels), [true, true, true]);
+  const electronicRecords = evidence.records.filter(record => !record.kind);
+  assert.deepEqual(electronicRecords.map(record => record.recordId), entries.map(entry => entry.id));
+  assert.deepEqual(Object.values(evidence.moduleOverlay).map(module => module.servedCount), [1, 1, 1, 1]);
+  assert.deepEqual(electronicRecords.map(record => record.resetMatchesInitial), [true, true, true]);
+  assert.deepEqual(electronicRecords.map(record => record.bandDragChangesPixels), [true, true, true]);
   assert.equal(evidence.pageErrors.length, 0);
   evidence.state = 'passed'; evidence.finishedAt = new Date().toISOString(); save();
 } catch (error) {

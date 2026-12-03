@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bandAxisRanges, bandLines, clampBandTextPosition, dosPlotRanges, normalizeBandPoint, projectDosPoint } from '../dataviewer/electronic/plot.mjs';
+import { bandAxisRanges, bandLines, clampBandTextPosition, dosPlotRanges, drawBandPlot, normalizeBandPoint, projectDosPoint } from '../dataviewer/electronic/plot.mjs';
 
 test('band path segments keep fractional k coordinates and accumulate with explicit breaks', () => {
   const lines = bandLines({ bands: [{ segments: [
@@ -39,4 +39,27 @@ test('band display normalization gives unlike units readable equal spans and pre
 test('band axis labels and ticks stay within the canvas while retaining their true labels', () => {
   assert.deepEqual(clampBandTextPosition('k-path distance', 685, 742, 710, 718, 92), { x: 610, y: 708 });
   assert.deepEqual(clampBandTextPosition('0.123', -12, 1, 710, 718, 34), { x: 8, y: 14 });
+});
+
+test('band curves are painted before axis text so labels remain readable', () => {
+  const calls = [];
+  const context = {
+    setTransform() {}, clearRect() {}, fillRect() {}, beginPath() {}, moveTo() {}, lineTo() {},
+    stroke() { calls.push({ type: 'stroke', style: this.strokeStyle }); },
+    fillText(text) { calls.push({ type: 'text', text }); },
+    measureText(text) { return { width: String(text).length * 6 }; },
+  };
+  const canvas = { clientWidth: 400, clientHeight: 300, getContext: () => context };
+  const prior = globalThis.devicePixelRatio;
+  globalThis.devicePixelRatio = 1;
+  try {
+    drawBandPlot(canvas, { energyUnits: 'eV', bands: [{ segments: [{
+      kpoints: [[0, 0, 0], [0.5, 0, 0], [1, 0, 0]], energies: [[-2], [0], [3]],
+    }] }] });
+  } finally {
+    if (prior === undefined) delete globalThis.devicePixelRatio; else globalThis.devicePixelRatio = prior;
+  }
+  const seriesStroke = Math.max(...calls.map((call, index) => call.type === 'stroke' && ['#62b8e6', '#75d6b6'].includes(call.style) ? index : -1));
+  const firstAxisText = calls.findIndex(call => call.type === 'text' && (call.text.startsWith('Energy') || call.text === 'k-path distance'));
+  assert.ok(seriesStroke >= 0 && firstAxisText > seriesStroke, 'colored band series must be behind the readable tick and axis labels');
 });

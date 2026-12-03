@@ -60,3 +60,180 @@ test('fractional positions are not converted through a singular provider lattice
 
   await assert.rejects(client.load('jarvis-si-record', { fetchImpl: async () => jsonResponse(payload) }), /invalid or missing atom positions/u);
 });
+
+const nomadEntryId = '-0PErIpuBxg6lWmUYMB9KfppzNF5';
+const nomadUploadId = 'JhbxQD1lRlKWk6RvU779Lg';
+const nomadHit = (overrides = {}) => ({ entry_id: nomadEntryId, upload_id: nomadUploadId,
+  mainfile: 'scr_relaxation_dataset/B3/ZnO/pbesol/trm_2012/aims.out',
+  results: { material: { chemical_formula_hill: 'ZnO', chemical_formula_reduced: 'OZn', elements: ['O', 'Zn'] } }, ...overrides });
+const nomadOptimade = (overrides = {}) => ({ chemical_formula_descriptive: 'ZnO', chemical_formula_reduced: 'OZn', nsites: 2,
+  lattice_vectors: [[2.8, 0, 0], [0, 2.8, 0], [0, 0, 3.0]],
+  species_at_sites: ['oxygen', 'zinc'],
+  species: [{ name: 'oxygen', chemical_symbols: ['O'], concentration: [1] }, { name: 'zinc', chemical_symbols: ['Zn'], concentration: [1] }],
+  cartesian_site_positions: [[0, 0, 0], [1.4, 1.4, 1.5]], ...overrides });
+const graphResponse = (overrides = {}) => jsonResponse({ entries: { [nomadEntryId]: { archive: { metadata: {
+  entry_id: nomadEntryId, upload_id: nomadUploadId, license: 'CC BY 4.0', optimade: nomadOptimade(), ...overrides,
+} } } } });
+
+test('NOMAD 5xx formula search falls back to public Entry and identity-matched Graph geometry', async () => {
+  const client = createOptimadeClient(optimadeProviders['optimade-nomad']);
+  const requests = [];
+  const fetchImpl = async (url, init = {}) => {
+    const parsed = new URL(url); requests.push({ url: parsed, init });
+    if (parsed.pathname.endsWith('/optimade/v1/structures')) return new Response('upstream error', { status: 500 });
+    if (parsed.pathname.endsWith('/api/v1/entries/query')) return jsonResponse({ data: [nomadHit()] });
+    if (parsed.pathname.endsWith('/api/v1/graph/query')) return graphResponse();
+    throw new Error(`unexpected request ${parsed.href}`);
+  };
+  const results = await client.search('ZnO', { fetchImpl });
+  assert.equal(results.length, 1);
+  assert.equal(results[0].id, nomadEntryId);
+  assert.match(results[0].sourceUrl, /gui\/search\/entries\/entry\/id\//u);
+  assert.match(results[0].metadata.retrievalMode, /public Entries API/u);
+  assert.deepEqual(JSON.parse(requests[1].init.body).query, { 'results.material.chemical_formula_reduced': 'OZn' });
+  assert.equal(JSON.parse(requests[1].init.body).owner, 'public');
+
+  const loaded = await client.load(results[0].id, { fetchImpl });
+  assert.equal(requests.length, 3, 'the cached Entry identity should go directly to one exact Graph read');
+  assert.equal(new URL(requests[2].url).pathname, '/prod/v1/api/v1/graph/query');
+  assert.equal(loaded.id, nomadEntryId);
+  assert.equal(loaded.source, 'optimade-nomad');
+  assert.equal(loaded.license, 'CC BY 4.0');
+  assert.equal(loaded.metadata.nativeUploadId, nomadUploadId);
+  assert.equal(loaded.metadata.siteCount, 2);
+  assert.equal(loaded.metadata.geometryUnits, 'angstrom');
+  assert.deepEqual(loaded.metadata.latticeVectors, nomadOptimade().lattice_vectors);
+  assert.match(loaded.data, /O 0\.000000 0\.000000 0\.000000/u);
+  assert.match(loaded.data, /Zn 1\.400000 1\.400000 1\.500000/u);
+});
+
+test('NOMAD Graph rejects a response from a different entry or upload', async (t) => {
+  for (const [name, metadata] of [
+    ['entry', { entry_id: '0000000000000000000000000000' }],
+    ['upload', { upload_id: 'different-upload' }],
+  ]) {
+    await t.test(name, async () => {
+      const client = createOptimadeClient(optimadeProviders['optimade-nomad']);
+      let calls = 0;
+      const fetchImpl = async url => {
+        calls++;
+        const path = new URL(url).pathname;
+        if (path.endsWith('/optimade/v1/structures')) return new Response('upstream error', { status: 500 });
+        if (path.endsWith('/api/v1/entries/query')) return jsonResponse({ data: [nomadHit()] });
+        const response = graphResponse();
+        const json = await response.json();
+        Object.assign(json.entries[nomadEntryId].archive.metadata, metadata);
+        return jsonResponse(json);
+      };
+      const [result] = await client.search('ZnO', { fetchImpl });
+      await assert.rejects(client.load(result.id, { fetchImpl }), /did not match the selected entry and upload identity/u);
+      assert.equal(calls, 3);
+    });
+  }
+});
+
+test('NOMAD Graph rejects formula and malformed geometry instead of normalizing it', async (t) => {
+  const cases = [
+    ['formula', { ...nomadOptimade(), chemical_formula_reduced: 'Si' }, /formula did not match/u],
+    ['invalid cell shape', { ...nomadOptimade(), lattice_vectors: [[1, 0], [0, 1], [0, 0, 1]] }, /valid 3×3/u],
+    ['frame count', { ...nomadOptimade(), nsites: 3 }, /nsites does not match/u],
+    ['missing position', { ...nomadOptimade(), cartesian_site_positions: [[0, 0, 0]] }, /invalid or missing Cartesian/u],
+    ['unknown site species', { ...nomadOptimade(), species_at_sites: ['oxygen', 'unknown'] }, /unknown species/u],
+  ];
+  for (const [name, optimade, expected] of cases) await t.test(name, async () => {
+    const client = createOptimadeClient(optimadeProviders['optimade-nomad']);
+    const fetchImpl = async url => {
+      const path = new URL(url).pathname;
+      if (path.endsWith('/optimade/v1/structures')) return new Response('upstream error', { status: 500 });
+      if (path.endsWith('/api/v1/entries/query')) return jsonResponse({ data: [nomadHit()] });
+      return jsonResponse({ entries: { [nomadEntryId]: { archive: { metadata: {
+        entry_id: nomadEntryId, upload_id: nomadUploadId, license: 'CC BY 4.0', optimade,
+      } } } } });
+    };
+    const [result] = await client.search('ZnO', { fetchImpl });
+    await assert.rejects(client.load(result.id, { fetchImpl }), expected);
+  });
+});
+
+test('NOMAD Graph preserves a valid nonperiodic Cartesian structure with singular-cell status', async () => {
+  const client = createOptimadeClient(optimadeProviders['optimade-nomad']);
+  const singular = { ...nomadOptimade(), lattice_vectors: [[1, 0, 0], [2, 0, 0], [0, 0, 1]] };
+  const fetchImpl = async url => {
+    const path = new URL(url).pathname;
+    if (path.endsWith('/optimade/v1/structures')) return new Response('upstream error', { status: 500 });
+    if (path.endsWith('/api/v1/entries/query')) return jsonResponse({ data: [nomadHit()] });
+    return jsonResponse({ entries: { [nomadEntryId]: { archive: { metadata: {
+      entry_id: nomadEntryId, upload_id: nomadUploadId, license: 'CC BY 4.0', optimade: singular,
+    } } } } });
+  };
+  const [result] = await client.search('ZnO', { fetchImpl });
+  const loaded = await client.load(result.id, { fetchImpl });
+  assert.equal(loaded.metadata.providerCellStatus, 'unavailable');
+  assert.equal(Object.hasOwn(loaded.metadata, 'latticeVectors'), false);
+  assert.match(loaded.metadata.description, /singular/u);
+  assert.match(loaded.data, /O 0\.000000 0\.000000 0\.000000/u);
+});
+
+test('NOMAD fallback is excluded for throttling, Retry-After, authorization, and network failures', async (t) => {
+  const excluded = [
+    ['429', () => new Response('slow down', { status: 429 })],
+    ['500 with Retry-After', () => new Response('try later', { status: 500, headers: { 'Retry-After': '17' } })],
+    ['500 with rate-reset metadata', () => new Response('capacity limited', { status: 500, headers: { 'X-RateLimit-Reset': '17' } })],
+    ['401', () => new Response('auth required', { status: 401 })],
+    ['403', () => new Response('denied', { status: 403 })],
+    ['successful HTTP with invalid JSON', () => new Response('not-json', { status: 200, headers: { 'content-type': 'application/json' } })],
+    ['network/no headers', () => { throw new Error('connection reset'); }],
+  ];
+  for (const [name, response] of excluded) await t.test(name, async () => {
+    const client = createOptimadeClient(optimadeProviders['optimade-nomad']);
+    let calls = 0;
+    await assert.rejects(client.search('ZnO', { fetchImpl: async () => { calls++; return response(); } }));
+    assert.equal(calls, 1, 'an excluded failure must not start the public Entries request');
+  });
+  await t.test('caller cancellation', async () => {
+    const client = createOptimadeClient(optimadeProviders['optimade-nomad']);
+    const controller = new AbortController();
+    let calls = 0;
+    await assert.rejects(client.search('ZnO', { signal: controller.signal, fetchImpl: async (_url, init) => {
+      calls++;
+      if (calls === 1) { controller.abort(); return new Response('upstream error', { status: 500 }); }
+      if (init.signal.aborted) throw new DOMException('aborted', 'AbortError');
+      return jsonResponse({ data: [nomadHit()] });
+    } }));
+    assert.equal(calls, 1, 'a cancelled load must not start the native fallback');
+  });
+});
+
+test('NOMAD 5xx fallback returns no substitute when the public Entry result is not an exact formula match', async () => {
+  const client = createOptimadeClient(optimadeProviders['optimade-nomad']);
+  let calls = 0;
+  await assert.rejects(client.search('ZnO', { fetchImpl: async url => {
+    calls++;
+    if (new URL(url).pathname.endsWith('/optimade/v1/structures')) return new Response('upstream error', { status: 500 });
+    return jsonResponse({ data: [nomadHit({ results: { material: { chemical_formula_reduced: 'Si', elements: ['Si'] } } })] });
+  } }), /no exact matching records/u);
+  assert.equal(calls, 2);
+});
+
+test('explicit NOMAD identifier fallback revalidates the exact public entry before Graph geometry', async () => {
+  const client = createOptimadeClient(optimadeProviders['optimade-nomad']);
+  const requested = [];
+  const fetchImpl = async (url, init = {}) => {
+    const parsed = new URL(url); requested.push({ parsed, init });
+    if (parsed.pathname.includes('/optimade/v1/structures/')) return new Response('upstream error', { status: 500 });
+    if (parsed.pathname.endsWith('/api/v1/entries/query')) return jsonResponse({ data: [nomadHit()] });
+    return graphResponse();
+  };
+  const loaded = await client.load(nomadEntryId, { fetchImpl });
+  assert.equal(requested.length, 3);
+  assert.equal(JSON.parse(requested[1].init.body).query.entry_id, nomadEntryId);
+  assert.equal(loaded.id, nomadEntryId);
+  assert.equal(loaded.metadata.nativeUploadId, nomadUploadId);
+});
+
+test('NOMAD phase queries do not invoke formula or exact-ID fallback', async () => {
+  const client = createOptimadeClient(optimadeProviders['optimade-nomad']);
+  let calls = 0;
+  await assert.rejects(client.search('diamond', { fetchImpl: async () => { calls++; return new Response('upstream error', { status: 500 }); } }));
+  assert.equal(calls, 1);
+});

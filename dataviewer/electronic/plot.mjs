@@ -109,6 +109,7 @@ export function drawBandPlot(canvas, electronic, rotation = { x: -0.35, y: 0.55 
   const yEnd = project({ x: ranges.kPath[0], y: ranges.bandOrdinal[1] - 1, z: ranges.energy[0] });
   const zEnd = project({ x: ranges.kPath[0], y: ranges.bandOrdinal[0] - 1, z: ranges.energy[1] });
   for (const [a,b] of [[origin,xEnd],[origin,yEnd],[origin,zEnd]]) { ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); }
+  lines.forEach((line, index) => { ctx.beginPath(); line.forEach((point, i) => { const [x,y] = project(point); if (i) ctx.lineTo(x,y); else ctx.moveTo(x,y); }); ctx.strokeStyle = index % 2 ? '#75d6b6' : '#62b8e6'; ctx.lineWidth = 1.6; ctx.stroke(); });
   ctx.fillStyle = '#d6e0e7'; ctx.font = '12px system-ui';
   const drawBoundedText = (text, x, y) => {
     const position = clampBandTextPosition(text, x, y, w, h, ctx.measureText(text).width);
@@ -128,7 +129,6 @@ export function drawBandPlot(canvas, electronic, rotation = { x: -0.35, y: 0.55 
   drawBoundedText('Band ordinal', yEnd[0] - 28, yEnd[1] + 35);
   drawBoundedText(`Energy (${electronic.energyUnits || 'eV'})`, zEnd[0] + 8, zEnd[1] - 8);
   drawBoundedText('Axes scaled independently; tick labels show each axis range.', 18, h - 10);
-  lines.forEach((line, index) => { ctx.beginPath(); line.forEach((point, i) => { const [x,y] = project(point); if (i) ctx.lineTo(x,y); else ctx.moveTo(x,y); }); ctx.strokeStyle = index % 2 ? '#75d6b6' : '#62b8e6'; ctx.lineWidth = 1.6; ctx.stroke(); });
   return { bands: lines.length, energyRange: ranges.energy, axisRanges: ranges,
     displayAxisSpan: { kPath: 2, bandOrdinal: 2, energy: 2 }, plotFrame: frame };
 }

@@ -34,7 +34,7 @@ jobs:
         run: |
           node scripts/workflow-readiness.mjs preinstall
           npm ci --ignore-scripts --no-audit --no-fund
-      - name: Fit and inspect three visible NOMAD electronic records and ZnO source status
+      - name: Fit NOMAD bands and verify normal-UI ZnO Entry/Graph recovery
         run: node scripts/probe-nomad-band-fit-zno.mjs
       - name: Retain bounded UI metadata and graph PNGs
         if: always()
