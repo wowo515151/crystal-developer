@@ -530,7 +530,18 @@ async function main() {
   assert.equal(diamondState.selectedSource, 'optimade-alexandria');
   const sourceAtoms = diamondState.lattice.sourceSiteCount;
   assert.ok(Number.isInteger(sourceAtoms) && sourceAtoms > 0);
-  await page.locator('#repeat-x').fill('3'); await page.locator('#repeat-y').fill('2'); await page.locator('#repeat-z').fill('1'); await page.locator('#repeat-apply').click();
+  await page.locator('#repeat-x').fill('3'); await page.locator('#repeat-y').fill('2'); await page.locator('#repeat-z').fill('1');
+  const repeatControlLayout = await page.evaluate(() => {
+    const button = document.querySelector('#repeat-apply'), buttonRect = button.getBoundingClientRect();
+    const details = document.querySelector('.details-panel'), detailsRect = details.getBoundingClientRect();
+    const hit = document.elementFromPoint(buttonRect.left + buttonRect.width / 2, buttonRect.top + buttonRect.height / 2);
+    return { viewport: { width: innerWidth, height: innerHeight }, scroll: { x: scrollX, y: scrollY },
+      repeatButton: buttonRect.toJSON(), detailsPanel: detailsRect.toJSON(), detailsDisplay: getComputedStyle(details).display,
+      hitTag: hit?.tagName || null, hitId: hit?.id || null, hitClass: typeof hit?.className === 'string' ? hit.className : null };
+  });
+  evidence.resultsWorkspace.repeatControlLayout = repeatControlLayout;
+  if (!evidence.resultsWorkspace.repeatImageSaved) { saveImage('repeat-control-layout.png', await page.screenshot()); evidence.resultsWorkspace.repeatImageSaved = true; }
+  await page.locator('#repeat-apply').click();
   await page.waitForFunction(expected => window.__dataViewer?.getState()?.periodicDisplay?.cells?.join(',') === '3,2,1'
     && window.__dataViewer.getState().atomCount === expected * 6, sourceAtoms, { timeout: 15_000 });
   const diamondRepeated = await page.evaluate(() => window.__dataViewer.getState());
