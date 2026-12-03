@@ -176,7 +176,42 @@ test('all-source search dispatch remains bounded above twelve and deduplicates s
   const targetId = 'optimade-odbx-gnome';
   await searchDatabases('Si', { sourceIds: [targetId, targetId], fetchImpl: async () => { duplicateTargetCalls++; return jsonResponse({ data: [] }); } });
   assert.equal(duplicateTargetCalls, 1, 'repeating one selected provider never duplicates its request');
-  await assert.rejects(searchDatabases('Si', { sourceIds: [...structureIds, 'not-a-source'], fetchImpl: async () => jsonResponse({ data: [] }) }), /supported structure-search source IDs/u);
+  await assert.rejects(searchDatabases('Si', { sourceIds: [...structureIds, 'not-a-source'], fetchImpl: async () => jsonResponse({ data: [] }) }), /supported search client IDs/u);
+});
+
+test('search dispatcher routes supported electronic and volume clients by explicit source ID', async () => {
+  let nomadRequest;
+  const electronic = await searchDatabases('Si', { sourceIds: ['nomad-electronic'], fetchImpl: async (url, options) => {
+    nomadRequest = { url: new URL(url), options };
+    return jsonResponse({ data: [{ entry_id: '1EJK0UuAd17kH1qdaTkAR_ISH9nc', mainfile: 'vasp.xml',
+      results: { material: { chemical_formula_hill: 'Si', chemical_formula_reduced: 'Si' },
+        method: { simulation: { program_name: 'VASP' } }, properties: { available_properties: ['band_structure_electronic', 'dos_electronic'] } } }] });
+  } });
+  assert.equal(nomadRequest.url.host, 'nomad-lab.eu');
+  assert.equal(nomadRequest.options.method, 'POST');
+  assert.equal(electronic[0].source, 'nomad-electronic');
+  assert.equal(electronic[0].id, '1EJK0UuAd17kH1qdaTkAR_ISH9nc');
+
+  const manifest = { datasets: [{ id: 'archived-water', providerId: 'archived-orbital-fields', kind: 'molecule', formula: 'H2O',
+    name: 'Water historical reference', license: 'fixture terms', geometry: { format: 'xyz', units: 'angstrom', data: '1\nwater fixture\nH 0 0 0\n' },
+    fields: [{ id: 'homo', label: 'HOMO', quantity: 'orbital', file: 'water/homo.cube', bytes: 1, textBytes: 1,
+      sha256: 'a'.repeat(64), textSHA256: 'b'.repeat(64), units: 'bohr^-3/2', grid: { size: [1, 1, 1] } }] }] };
+  const volume = await searchDatabases('water', { sourceIds: ['archived-orbital-fields'], fetchImpl: async url => {
+    assert.match(String(url), /orbitals\/library\.json/u);
+    return jsonResponse(manifest);
+  } });
+  assert.equal(volume[0].source, 'archived-orbital-fields');
+  assert.deepEqual(volume[0].volume, { datasetId: 'archived-water', fieldId: 'homo' });
+  assert.match(volume[0].title, /HOMO/u);
+
+  const defaultRequests = [];
+  await searchDatabases('Si', { fetchImpl: async url => {
+    defaultRequests.push(new URL(url));
+    return jsonResponse({ data: [] });
+  } });
+  assert.ok(defaultRequests.length > 0, 'default discovery still dispatches structure providers');
+  assert.equal(defaultRequests.some(url => url.pathname === '/prod/v1/api/v1/entries/query'
+    || url.pathname.endsWith('/orbitals/library.json')), false, 'electronic and field searches remain explicit capability selections');
 });
 
 test('OPTIMADE sanitizes untrusted formulas and rejects disordered sites', async () => {

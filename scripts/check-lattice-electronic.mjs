@@ -307,19 +307,26 @@ async function main() {
   assert.equal(await page.locator('#orbital-panel').getAttribute('open'), null, 'volume drawer must start collapsed');
   assert.equal(await page.locator('.viewer-column #orbital-panel').count(), 0, 'the old large field panel must not sit below the viewer');
   assert.ok(await page.locator('.details-panel #orbital-panel').count() === 1, 'volume controls must be in the right details drawer');
-  const capabilityIds = await page.evaluate(async () => {
+  const capabilitySnapshot = await page.evaluate(async () => {
     const appScript = [...document.scripts].find(script => script.type === 'module' && new URL(script.src).pathname.endsWith('/app.mjs'));
     if (!appScript) throw new Error('Could not locate the loaded app module for version-bound client inspection.');
     const version = new URL(appScript.src).search;
     const clientsUrl = new URL(`./clients/index.mjs${version}`, location.href);
     const { sources } = await import(clientsUrl.href);
-    const expected = {};
+    const expected = {}, matterverse = sources.find(source => source.id === 'optimade-matterverse');
     for (const kind of ['structures','crystals','electronic','volumes']) {
       const tag = kind === 'structures' ? 'structure' : kind === 'crystals' ? 'crystal' : kind === 'volumes' ? 'volume' : 'electronic';
       expected[kind] = sources.filter(source => source.supported !== false && source.available !== false && source.capabilities?.includes(tag)).map(source => source.id).sort();
     }
-    return expected;
+    return { expected, matterverse: matterverse ? { id: matterverse.id, available: matterverse.available !== false, unavailableReason: matterverse.unavailableReason || null } : null };
   });
+  const capabilityIds = capabilitySnapshot.expected;
+  assert.deepEqual(capabilitySnapshot.matterverse, { id: 'optimade-matterverse', available: false,
+    unavailableReason: 'Normal UI exact-ID search for verified candidate mv-31000000 timed out at 12 seconds in hosted run 47044775061. Hidden after this single UI attempt; no further query was sent.' },
+  'the single normal-UI Matterverse exact-ID timeout must be disclosed and hidden pending later review');
+  evidence.sourceAvailabilityObservations = [{ sourceId: 'optimade-matterverse', recordId: 'mv-31000000', priorMetadataOnlySiteCount: 28,
+    uiRunId: '47044775061', uiOutcome: 'bounded 12-second explicit exact-ID timeout', modelPreserved: true, availability: 'hidden', furtherQueries: 0 }];
+  check('matterverse-hidden-after-single-explicit-ui-timeout', evidence.sourceAvailabilityObservations[0]);
   for (const kind of ['structures','crystals','electronic','volumes']) {
     await page.locator('#data-kind').selectOption(kind);
     const visible = await page.locator('#source-list [data-source-id]').evaluateAll(nodes => nodes.map(node => node.dataset.sourceId).sort());
@@ -329,7 +336,6 @@ async function main() {
   const expectedActiveSourceIds = [...new Set(Object.values(capabilityIds).flat())].sort();
   const loadedSourceIds = new Set();
   const intermittentSourceOutcomes = new Map();
-  const deferredSourceOutcomes = new Map();
   await page.locator('#data-kind').selectOption('structures');
   assert.equal(await page.locator('#search-tab').getAttribute('role'), 'tab');
   assert.equal(await page.locator('#results-tab').getAttribute('role'), 'tab');
@@ -389,28 +395,21 @@ async function main() {
   async function verifySourceStructure({ source, query, kind, host, id, atoms, requireCell = false, cellFallback = false, allowIntermittentTimeout = false }) {
     const priorModel = await page.evaluate(() => { const state = window.__dataViewer.getState(); return { source: state.selectedSource, recordId: state.recordId, sourceUrl: state.sourceUrl, atomCount: state.atomCount }; });
     const cards = await search(query, source, kind, 60_000);
-    if (!(await cards.count()) && ((allowIntermittentTimeout && source === 'optimade-nomad' && query === 'SiO2')
-      || (source === 'optimade-matterverse' && query === 'id:mv-31000000'))) {
+    if (allowIntermittentTimeout && source === 'optimade-nomad' && query === 'SiO2' && !(await cards.count())) {
       const status = await page.locator('#search-status').innerText();
-      const providerName = source === 'optimade-nomad' ? 'NOMAD' : 'Matterverse';
-      assert.match(status, new RegExp(`^Search failed\\. ${providerName}: The request timed out\\.`,'u'), `${source} may continue only for its documented exact-query timeout`);
+      const providerName = 'NOMAD';
+      assert.match(status, /^Search failed\. NOMAD: The request timed out\./u, `${source} may continue only for its documented exact-query timeout`);
       const afterTimeout = await page.evaluate(() => { const state = window.__dataViewer.getState(); return { source: state.selectedSource, recordId: state.recordId, sourceUrl: state.sourceUrl, atomCount: state.atomCount }; });
       assert.deepEqual(afterTimeout, priorModel, `${providerName} timeout must preserve the previously loaded model and source identity`);
-      const expectedHost = source === 'optimade-nomad' ? 'nomad-lab.eu' : 'optimade.matterverse.ai';
-      const requestFailure = networkObservations.findLast(item => item.kind === 'requestfailed' && item.host === expectedHost && /\/structures\/?$/u.test(item.path));
+      const requestFailure = networkObservations.findLast(item => item.kind === 'requestfailed' && item.host === 'nomad-lab.eu' && /\/structures\/?$/u.test(item.path));
       assert.ok(requestFailure, `${providerName} timeout must correspond to an actual failed OPTIMADE request`);
       const timeoutEvidence = { source, query, status, priorModelPreserved: afterTimeout, requestFailure };
       evidence.sourceSearches.push({ ...timeoutEvidence, outcome: 'provider-timeout' });
-      if (source === 'optimade-nomad') {
-        const priorSuccess = { runId: '47042551356', recordId: '-2nsqKeGm9AP7ql3dm8vVyPRt_3K', atomCount: 12, parsedSourceCell: true,
-          receipt: '.runtime/evidence-fail-47042551356/dataviewer-evidence/upgrade.json' };
-        intermittentSourceOutcomes.set(source, { ...timeoutEvidence, priorSuccess });
-        evidence.sourceSearches.at(-1).priorSuccessfulUiReceipt = priorSuccess;
-        check('nomad-optimade-timeout-ui-preserves-prior-model-with-prior-success-receipt', { status, priorModelPreserved: afterTimeout, requestFailure, priorSuccessfulUiReceipt: priorSuccess });
-      } else {
-        deferredSourceOutcomes.set(source, timeoutEvidence);
-        check('matterverse-exact-id-single-ui-attempt-timed-out-and-preserved-prior-model', timeoutEvidence);
-      }
+      const priorSuccess = { runId: '47042551356', recordId: '-2nsqKeGm9AP7ql3dm8vVyPRt_3K', atomCount: 12, parsedSourceCell: true,
+        receipt: '.runtime/evidence-fail-47042551356/dataviewer-evidence/upgrade.json' };
+      intermittentSourceOutcomes.set(source, { ...timeoutEvidence, priorSuccess });
+      evidence.sourceSearches.at(-1).priorSuccessfulUiReceipt = priorSuccess;
+      check('nomad-optimade-timeout-ui-preserves-prior-model-with-prior-success-receipt', { status, priorModelPreserved: afterTimeout, requestFailure, priorSuccessfulUiReceipt: priorSuccess });
       return { source, query, outcome: 'provider-timeout', status };
     }
     assert.ok(await cards.count() > 0, `${source} returned no UI cards for ${query}: ${await page.locator('#search-status').innerText()}`);
@@ -608,7 +607,6 @@ async function main() {
   check('all-active-legacy-structure-clients-search-load-and-render', { records: activeStructureVisuals });
 
   const expansionRecords = [
-    { source: 'optimade-matterverse', query: 'id:mv-31000000', id: 'mv-31000000', host: 'optimade.matterverse.ai', sites: 28 },
     { source: 'materials-cloud-mc3d-pbe-v1', query: 'P2Zn', id: '3f646254-95ef-45a8-a2b4-236a6fb174a6', host: 'optimade.materialscloud.org', sites: 24 },
     { source: 'optimade-odbx-gnome', query: 'CsS6Zr3', id: '000006a8c4', host: 'optimade-gnome.odbx.science', sites: 10 },
     { source: 'optimade-odbx-misc', query: 'Ge2Li2O5', id: 'law-gnn-Li2Ge2O5_icsd_280481_1', host: 'optimade-misc.odbx.science', sites: 36 },
@@ -616,7 +614,7 @@ async function main() {
   const expansionVisuals = [];
   for (const expected of expansionRecords) expansionVisuals.push(await verifySourceStructure({ ...expected, kind: 'crystals', atoms: expected.sites, requireCell: true }));
   evidence.sourceSearches.push(...expansionVisuals);
-  check('new-optimade-crystal-cases-render-or-record-the-single-exact-id-timeout', { records: expansionVisuals });
+  check('new-available-optimade-crystal-records-load-and-render-source-bound-3d', { records: expansionVisuals });
 
   const nomadStructureVisual = await verifySourceStructure({ source: 'optimade-nomad', query: 'SiO2', kind: 'crystals', id: '-2nsqKeGm9AP7ql3dm8vVyPRt_3K',
     host: 'nomad-lab.eu', atoms: 12, requireCell: true, allowIntermittentTimeout: true });
@@ -934,7 +932,6 @@ async function main() {
 
   assert.deepEqual(pageErrors, [], 'DataViewer must not emit uncaught browser errors');
   evidence.pageErrors = pageErrors; evidence.consoleErrors = consoleErrors.slice(0, 30);
-  if (deferredSourceOutcomes.size) assert.fail(`Matterverse exact-ID lookup timed out; mark this source unavailable before a release. No further query was attempted: ${JSON.stringify([...deferredSourceOutcomes.values()])}`);
   const uiLoadedSourceIds = [...loadedSourceIds].sort();
   const intermittentSources = [...intermittentSourceOutcomes.keys()].sort();
   assert.deepEqual(expectedActiveSourceIds.filter(id => !loadedSourceIds.has(id) && !intermittentSourceOutcomes.has(id)), [],
@@ -943,7 +940,8 @@ async function main() {
     intermittentTimeoutsWithPriorUiSuccess: [...intermittentSourceOutcomes.entries()].map(([sourceId, outcome]) => ({ sourceId, ...outcome })),
     count: expectedActiveSourceIds.length, exactMatch: true, allCurrentProviderResultsLoaded: intermittentSources.length === 0 };
   check('all-available-sources-rendered-or-have-bounded-timeout-and-prior-ui-success', { currentUiLoadedSourceIds: uiLoadedSourceIds,
-    intermittentTimeoutSourceIds: intermittentSources });
+    intermittentTimeoutSourceIds: intermittentSources,
+    diagnosedDispatcherIssue: 'A prior audit passed electronic/volume IDs to a structure-only validator. The dispatcher now accepts registered clients exposing search() for explicit source selection; default source dispatch remains structure-only.' });
   evidence.state = 'passed'; evidence.finishedAt = new Date().toISOString();
 }
 
