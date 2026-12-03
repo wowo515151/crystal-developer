@@ -52,13 +52,28 @@ CHARGEFLOW_MD5 = "e772c8f0b1303dcfd1d938ea2f150f44"
 MAX_METADATA = 2 * 1024 * 1024
 MAX_README = 64 * 1024
 MAX_TRANSFER_BYTES = 256 * 1024 * 1024
-MAX_NIO_PREFIX_BYTES = 256 * 1024 * 1024
+MAX_NIO_INITIAL_PREFIX_BYTES = 8 * 1024 * 1024
+MAX_NIO_CUMULATIVE_PREFIX_BYTES = 256 * 1024 * 1024
 MAX_JSON_ARTIFACT = 2 * 1024 * 1024
 CHARGEFLOW_SPLIT = (
     "https://zenodo.org/records/19211405/files/"
     "external_periodic_test_special_diamond_defects_split.csv?download=1"
 )
 CHARGEFLOW_INVENTORY = "https://zenodo.org/records/19211405/files/archive_inventory.csv?download=1"
+CODE_SUFFIXES = {".py", ".pyc", ".pyo", ".ipynb", ".sh", ".bash", ".js", ".mjs",
+                 ".c", ".cc", ".cpp", ".h", ".hpp", ".so", ".dll", ".exe", ".bat",
+                 ".ps1", ".rb", ".pl", ".jl", ".f", ".f90", ".for"}
+TEXT_METADATA_SUFFIXES = {".md", ".txt", ".csv", ".json", ".yaml", ".yml", ".toml"}
+SCIENTIFIC_FORMATS = {
+    ".cube": "gaussian_cube", ".cub": "gaussian_cube",
+    ".chg": "vasp_chg", ".chgcar": "vasp_chgcar",
+    ".npz": "numpy_npz_container", ".npy": "numpy_array",
+    ".h5": "hdf5_array_container", ".hdf5": "hdf5_array_container",
+    ".cif": "crystal_structure", ".xyz": "atomic_structure",
+    ".vasp": "vasp_text_or_structure_unknown", ".vol": "volumetric_unknown",
+    ".grid": "volumetric_unknown",
+}
+VALID_MODES = {"metadata", "nio_header", "chargeflow_sample", "both_samples"}
 
 
 class ProbeError(RuntimeError):
@@ -265,6 +280,15 @@ def parse_cube_header(data: bytes) -> dict[str, Any]:
             "header_bytes_read": len(data)}
 
 
+def classify_member(name: str) -> str:
+    suffix = Path(name).suffix.lower()
+    if suffix in CODE_SUFFIXES:
+        return "code_or_executable"
+    if suffix in TEXT_METADATA_SUFFIXES:
+        return "text_metadata"
+    return SCIENTIFIC_FORMATS.get(suffix, "unknown")
+
+
 def ni_o_probe(report: dict[str, Any], payload_mode: bool) -> None:
     result: dict[str, Any] = {"id": "materialscloud-niO-projector-cubes",
                               "status": "metadata_pending"}
@@ -326,10 +350,10 @@ def ni_o_probe(report: dict[str, Any], payload_mode: bool) -> None:
     if not payload_mode:
         result["status"] = "primary_rights_confirmed_metadata_only"
         return
-    # Archive is gzip-compressed TAR. A range prefix is bounded so a selected
-    # member can be found without transferring the complete 468 MiB object.
+    # Start with an 8 MiB gzip prefix. Escalation to the 256 MiB cumulative
+    # ceiling requires a later reviewed run if member order demands it.
     entry_size = archive_entry["size"]
-    limit = min(MAX_NIO_PREFIX_BYTES, entry_size)
+    limit = min(MAX_NIO_INITIAL_PREFIX_BYTES, entry_size)
     content_url = result["archive_file"]["content_url"]
     range_meta, prefix = request(content_url, headers={"Range": f"bytes=0-{limit - 1}"},
                                  body_limit=limit,
@@ -338,7 +362,8 @@ def ni_o_probe(report: dict[str, Any], payload_mode: bool) -> None:
                                  expected_range=(0, limit - 1, entry_size))
     result["archive_prefix_response"] = range_meta
     result["archive_prefix_bytes"] = len(prefix)
-    result["archive_prefix_sha256"] = hashlib.sha256(prefix).hexdigest()
+    result["cumulative_archive_prefix_bytes"] = len(prefix)
+    result["cumulative_prefix_cap_bytes"] = MAX_NIO_CUMULATIVE_PREFIX_BYTES
     if (range_meta.get("status") != 206
             or range_meta.get("content_range") != f"bytes 0-{limit - 1}/{entry_size}"):
         result["status"] = "range_not_exact_payload_stopped"
@@ -347,13 +372,26 @@ def ni_o_probe(report: dict[str, Any], payload_mode: bool) -> None:
     if not prefix.startswith(b"\x1f\x8b"):
         result["status"] = "unexpected_archive_format"
         return
+    observed_members = []
     try:
         with tarfile.open(fileobj=io.BytesIO(prefix), mode="r|gz") as tf:
             for member in tf:
-                if not member.isfile() or not MATERIALS_MEMBER_PATTERN.search(member.name):
+                if not member.isfile():
+                    continue
+                kind = classify_member(member.name)
+                observed_members.append({"name": member.name[:512],
+                                         "size_bytes": member.size,
+                                         "kind": kind})
+                result["archive_members_seen"] = observed_members
+                if kind == "code_or_executable":
+                    result["status"] = "code_member_before_selected_cube_stopped"
+                    result["stopped_at_member"] = member.name[:512]
+                    break
+                if not MATERIALS_MEMBER_PATTERN.search(member.name):
                     continue
                 if member.size > MAX_TRANSFER_BYTES:
-                    continue
+                    result["status"] = "selected_cube_member_exceeds_cap"
+                    break
                 stream = tf.extractfile(member)
                 if stream is None:
                     continue
@@ -367,13 +405,17 @@ def ni_o_probe(report: dict[str, Any], payload_mode: bool) -> None:
                     "tar_header_valid": True,
                     "cube_header": header_info,
                     "member_header_read_bytes": len(header),
+                    "member_header_sha256": hashlib.sha256(header).hexdigest(),
                     "value_array_read": False,
+                    "full_archive_md5_verified": False,
                 }
                 result["status"] = "niO_cube_header_verified"
                 break
     except (tarfile.TarError, OSError, EOFError, zlib.error) as exc:
         result["archive_parse_error"] = type(exc).__name__
-    if result.get("status") != "niO_cube_header_verified":
+    if result.get("status") not in {"niO_cube_header_verified",
+                                     "code_member_before_selected_cube_stopped",
+                                     "selected_cube_member_exceeds_cap"}:
         result["status"] = "selected_cube_not_found_in_bounded_prefix"
 
 
@@ -453,6 +495,7 @@ def chargeflow_probe(report: dict[str, Any], payload_mode: bool) -> None:
     members = []
     declared_uncompressed_bytes = 0
     stopped_at_scientific_member = False
+    code_member_stopped = False
     try:
         with tarfile.open(fileobj=io.BytesIO(payload), mode="r:gz") as tf:
             for member in tf:
@@ -461,15 +504,23 @@ def chargeflow_probe(report: dict[str, Any], payload_mode: bool) -> None:
                     break
                 if not member.isfile():
                     continue
+                kind = classify_member(member.name)
                 if member.size < 0 or member.size > MAX_TRANSFER_BYTES:
                     result["oversized_member_name"] = member.name[:512]
                     result["oversized_member_bytes"] = member.size
                     break
+                if kind == "code_or_executable":
+                    result["unsafe_member_name"] = member.name[:512]
+                    result["unsafe_member_kind"] = kind
+                    result["status"] = "code_member_encountered_inventory_stopped"
+                    code_member_stopped = True
+                    break
                 declared_uncompressed_bytes += member.size
-                members.append({"name": member.name[:512], "size_bytes": member.size})
-                suffix = Path(member.name).suffix.lower()
-                if suffix not in {".md", ".txt", ".csv", ".json"}:
+                members.append({"name": member.name[:512], "size_bytes": member.size,
+                                "kind": kind})
+                if kind not in {"text_metadata", "crystal_structure"}:
                     stopped_at_scientific_member = True
+                    result["first_scientific_member_format"] = kind
                     break
                 if member.size > 1024 * 1024:
                     result["inventory_truncated"] = "metadata member exceeded 1 MiB"
@@ -484,7 +535,12 @@ def chargeflow_probe(report: dict[str, Any], payload_mode: bool) -> None:
         result["sample_member_metadata"] = members
         result["stopped_at_first_scientific_member"] = stopped_at_scientific_member
         result["scientific_array_values_read"] = False
-        result["status"] = "chargeflow_archive_inventory_verified_payload_format_needs_record_probe"
+        if not code_member_stopped:
+            result["status"] = (
+                "chargeflow_first_scientific_member_identified_no_array_values_read"
+                if stopped_at_scientific_member else
+                "chargeflow_bounded_member_metadata_read"
+            )
     except (tarfile.TarError, OSError, EOFError, zlib.error) as exc:
         result["archive_parse_error"] = type(exc).__name__
         result["status"] = "chargeflow_archive_parse_failed"
@@ -492,7 +548,7 @@ def chargeflow_probe(report: dict[str, Any], payload_mode: bool) -> None:
 
 def main() -> int:
     mode = sys.argv[1] if len(sys.argv) == 2 else "metadata"
-    if mode not in {"metadata", "nio_header", "chargeflow_sample", "both_samples"}:
+    if mode not in VALID_MODES:
         print("Allowed probe modes: metadata, nio_header, chargeflow_sample, both_samples", file=sys.stderr)
         return 2
     env = authorized()
@@ -508,17 +564,17 @@ def main() -> int:
         "budgets": {"max_metadata_bytes": MAX_METADATA,
                     "max_readme_bytes": MAX_README,
                     "max_total_source_bytes": MAX_TRANSFER_BYTES,
-                    "nio_prefix_bytes": MAX_NIO_PREFIX_BYTES,
+                    "nio_initial_prefix_bytes": MAX_NIO_INITIAL_PREFIX_BYTES,
+                    "nio_cumulative_prefix_cap_bytes": MAX_NIO_CUMULATIVE_PREFIX_BYTES,
                     "chargeflow_subset_bytes": MAX_TRANSFER_BYTES},
         "sources": [],
         "notes": [],
         "status": "refused_before_network" if not env["passed"] else "running",
     }
-    REPORT.parent.mkdir(parents=True, exist_ok=True)
     if not env["passed"]:
-        REPORT.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         print("Refused before network: hosted authorization guard failed.", file=sys.stderr)
         return 2
+    REPORT.parent.mkdir(parents=True, exist_ok=True)
     try:
         if mode in {"metadata", "nio_header", "both_samples"}:
             ni_o_probe(report, payload_mode=mode in {"nio_header", "both_samples"})

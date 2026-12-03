@@ -42,6 +42,21 @@ class CubeHeaderTests(unittest.TestCase):
         with self.assertRaises(probe.ProbeError):
             probe.parse_cube_header(b"only one line\n")
 
+
+class ArchiveMemberClassificationTests(unittest.TestCase):
+    def test_only_allowlisted_binary_fields_are_called_scientific(self):
+        self.assertEqual(probe.classify_member("field/result.npz"), "numpy_npz_container")
+        self.assertEqual(probe.classify_member("field/orbital.cube"), "gaussian_cube")
+        self.assertEqual(probe.classify_member("field/opaque.dat"), "unknown")
+
+    def test_code_or_notebook_member_is_never_classified_as_field(self):
+        self.assertEqual(probe.classify_member("scripts/parse.py"), "code_or_executable")
+        self.assertEqual(probe.classify_member("analysis/report.ipynb"), "code_or_executable")
+
+    def test_workflow_exposes_canonical_nio_mode(self):
+        self.assertIn("nio_header", probe.VALID_MODES)
+        self.assertNotIn("niO_header", probe.VALID_MODES)
+
     def test_only_primary_cc_by_rights_pass_reuse_gate(self):
         self.assertTrue(probe.licensed_ccby({"metadata": {"rights": [
             {"id": "cc-by-4.0"},
