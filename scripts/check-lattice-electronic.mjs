@@ -489,7 +489,7 @@ async function main() {
       const expectedField = element?.dataset?.volumeFieldId;
       const state = window.__dataViewer?.getState?.();
       const overlay = document.querySelector('#viewer-overlay');
-      const loadSettled = state?.status !== 'loading' && !overlay?.querySelector('.spinner');
+      const loadSettled = state?.status !== 'loading' && (overlay?.hidden || !overlay?.querySelector('.spinner'));
       if (loadSettled && /^(?:Load failed\.|Structure loaded; matching source volume could not be displayed\.)/u.test(status)) return 'failed';
       if (element && !element.isConnected && document.querySelector('#viewer-overlay')?.hidden
         && document.querySelector('#cancel-search')?.hidden && document.querySelector('#viewer-host')?.dataset.status === 'rendered') return 'superseded';

@@ -34,8 +34,8 @@ test('new result selection clears a stale failure before the current load is awa
   const start = app.slice(selectStart, selectCatch);
   assert.match(start, /el\.searchStatus\.textContent\s*=\s*`Loading \$\{resultLabel\(summary\)\}…`[\s\S]*?setState\('loading'/u,
     'the prior Load failed message must be replaced synchronously when a new record selection starts');
-  assert.match(checker, /const loadSettled = state\?\.status !== 'loading' && !overlay\?\.querySelector\('\.spinner'\)[\s\S]*?if \(loadSettled && \/\^\(\?:Load failed/u,
-    'a stale failed status must not terminate the new card wait while its current request is loading');
+  assert.match(checker, /const loadSettled = state\?\.status !== 'loading' && \(overlay\?\.hidden \|\| !overlay\?\.querySelector\('\.spinner'\)\)[\s\S]*?if \(loadSettled && \/\^\(\?:Load failed/u,
+    'failure handling must ignore stale status during a load and treat a hidden overlay as settled even if it retains spinner markup');
 });
 
 test('Pages checks bind fixed repository URL and immutable source commit', () => {
