@@ -370,6 +370,7 @@ async function main() {
 
   // Exact identity structure still resolves through the normal public UI.
   const waterCards = await search('water', 'pubchem', 'structures');
+  assert.match(await waterCards.first().innerText(), /Record\s+\d+/u, 'result cards should show stable provider record IDs');
   await page.locator('#results-tab').press('ArrowLeft');
   assert.equal(await page.locator('#search-tab').getAttribute('aria-selected'), 'true', 'left arrow activates the Search tab');
   await page.locator('#search-tab').press('ArrowRight');

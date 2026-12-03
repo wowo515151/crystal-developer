@@ -123,6 +123,7 @@ test('discovery results use an accessible dedicated workspace and remain respons
   assert.match(app, /el\.resultsHeading\.focus\(\{ preventScroll: true \}\)/u);
   assert.match(app, /Source catalogue unavailable:[^\n]*setDiscoveryTab\('results'\)/u, 'source initialization failures must be shown in the visible Results panel');
   assert.match(app, /button\.setAttribute\('aria-pressed', 'false'\)/u, 'result cards must retain native button selection semantics');
+  assert.match(app, /nomadEntry \? 'Entry' : 'Record'/u, 'all sources should expose their stable result identifiers');
   assert.match(app, /el\.searchTab\.disabled = true/u, 'the Search tab must not hide the Cancel control during a live request');
   assert.match(app, /ArrowLeft.*ArrowRight.*Home.*End/u, 'tablist must support standard arrow/Home/End navigation');
   assert.match(css, /\.result-title\{font-size:14px;line-height:1\.4;white-space:normal;overflow-wrap:anywhere/u);

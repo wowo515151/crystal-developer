@@ -667,9 +667,10 @@ function renderResultCards(results, container, related = false) {
     const source = sourceById(sourceIdOf(result)); const formula = result?.metadata?.formula || result?.formula;
     meta.textContent = [formula, source?.name || (typeof result?.source === 'string' ? result.source : ''), typeof result.format === 'string' ? result.format.toUpperCase() : ''].filter(Boolean).join(' · ');
     button.append(title, meta);
-    if (sourceIdOf(result) === 'nomad-electronic' && recordId) {
-      const record = document.createElement('span'); record.className = 'result-id'; record.textContent = `Entry ${recordId}`;
-      button.append(record); button.title = `NOMAD entry ${recordId}`;
+    if (recordId) {
+      const nomadEntry = sourceIdOf(result) === 'nomad-electronic';
+      const record = document.createElement('span'); record.className = 'result-id'; record.textContent = `${nomadEntry ? 'Entry' : 'Record'} ${recordId}`;
+      button.append(record); button.title = `${nomadEntry ? 'NOMAD entry' : 'Provider record'} ${recordId}`;
     }
     if (related) { button.title = 'Related full-text mention; not verified as an exact chemical identity match.'; button.dataset.matchType = 'related'; }
     button.addEventListener('click', () => void selectResult(result, button));
