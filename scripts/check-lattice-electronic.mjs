@@ -1835,7 +1835,7 @@ async function main() {
   await providerGate.close();
   const localStructureFinal = await page.evaluate(() => window.__dataViewer.getState());
   assert.equal(supersededProvider.superseded, true, 'a local import must own the latest structure intent');
-  assert.match(localStructureFinal.recordId, /^local-file-local-intent\.xyz$/u); assert.equal(localStructureFinal.selectedSource, 'Local file');
+  assert.match(localStructureFinal.recordId, /^local-file-local-intent\.xyz$/u); assert.equal(localStructureFinal.selectedSource, 'local-file');
   assert.equal(localStructureFinal.atomCount, 2); assert.match(await page.locator('#search-status').innerText(), /Imported local text/u);
   assert.equal(await providerPendingCard.getAttribute('aria-pressed'), 'false');
   evidence.selectionRaces.push({ case: 'pending-provider-structure-A-then-local-structure-import', delayedProviderRequests: providerGate.requestCount,
