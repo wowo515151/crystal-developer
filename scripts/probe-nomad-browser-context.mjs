@@ -42,7 +42,7 @@ const evidence = {
     maxResponseBytes: maxBytes, persistedResponseContent: false, persistedScalarArrays: false },
   direct: null,
   browser: null,
-  ui: { requestEvents: [], consoleErrors: [], terminal: null },
+  ui: { requestEvents: [], chromeNetworkEvents: [], consoleErrors: [], terminal: null },
 };
 function save() {
   mkdirSync(path.dirname(evidencePath), { recursive: true });
@@ -113,6 +113,66 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, de
 const tracked = new WeakMap();
 let active = null;
 const relevantUrl = raw => { try { const url = new URL(raw); return url.protocol === 'https:' && url.hostname === 'nomad-lab.eu'; } catch { return false; } };
+// CDP supplies the browser's preflight and CORS failure details that ordinary
+// Playwright request events intentionally omit. Persist only allowlisted
+// headers and event metadata, never cookies, authorization, or response bodies.
+const cdp = await page.context().newCDPSession(page);
+await cdp.send('Network.enable');
+const cdpRequests = new Map();
+const cdpHeaders = headers => {
+  const allowed = new Set(['origin', 'content-type', 'accept', 'access-control-request-method',
+    'access-control-request-headers', 'access-control-allow-origin', 'access-control-allow-methods',
+    'access-control-allow-headers', 'access-control-max-age', 'content-length', 'date', 'retry-after']);
+  return Object.fromEntries(Object.entries(headers ?? {}).filter(([key]) => allowed.has(key.toLowerCase()))
+    .map(([key, value]) => [key.toLowerCase(), String(value).slice(0, 300)]));
+};
+const cdpTarget = raw => {
+  try {
+    const url = new URL(raw);
+    return url.protocol === 'https:' && url.hostname === 'nomad-lab.eu'
+      && /^\/prod\/v1\/api\/v1\/entries(?:\/|$)/u.test(url.pathname)
+      ? { host: url.hostname, path: url.pathname.slice(0, 220) } : null;
+  } catch { return null; }
+};
+const recordCdp = row => {
+  if (evidence.ui.chromeNetworkEvents.length >= 80) return;
+  evidence.ui.chromeNetworkEvents.push({ stage: active, ...row }); save();
+};
+cdp.on('Network.requestWillBeSent', event => {
+  const target = cdpTarget(event.request.url); if (!target) return;
+  const item = { host: target.host, path: target.path, method: event.request.method,
+    resourceType: event.type, initiatorType: event.initiator?.type ?? null,
+    requestHeaders: cdpHeaders(event.request.headers), timestamp: event.timestamp };
+  cdpRequests.set(event.requestId, item);
+  recordCdp({ event: 'requestWillBeSent', ...item });
+});
+cdp.on('Network.requestWillBeSentExtraInfo', event => {
+  const item = cdpRequests.get(event.requestId); if (!item) return;
+  recordCdp({ event: 'requestExtraInfo', method: item.method, path: item.path,
+    associatedCookiesCount: Array.isArray(event.associatedCookies) ? event.associatedCookies.length : null,
+    requestHeaders: cdpHeaders(event.headers) });
+});
+cdp.on('Network.responseReceived', event => {
+  const item = cdpRequests.get(event.requestId); if (!item) return;
+  recordCdp({ event: 'responseReceived', method: item.method, path: item.path, status: event.response.status,
+    mimeType: String(event.response.mimeType ?? '').slice(0, 80), fromDiskCache: event.response.fromDiskCache === true,
+    fromServiceWorker: event.response.fromServiceWorker === true, responseHeaders: cdpHeaders(event.response.headers),
+    timestamp: event.timestamp });
+});
+cdp.on('Network.responseReceivedExtraInfo', event => {
+  const item = cdpRequests.get(event.requestId); if (!item) return;
+  recordCdp({ event: 'responseExtraInfo', method: item.method, path: item.path, status: event.statusCode,
+    blockedResponseHeaders: Array.isArray(event.blockedCookies) ? event.blockedCookies.length : null,
+    responseHeaders: cdpHeaders(event.headers) });
+});
+cdp.on('Network.loadingFailed', event => {
+  const item = cdpRequests.get(event.requestId); if (!item) return;
+  recordCdp({ event: 'loadingFailed', method: item.method, path: item.path, canceled: event.canceled === true,
+    blockedReason: event.blockedReason ?? null, errorText: String(event.errorText ?? '').slice(0, 160),
+    corsErrorStatus: event.corsErrorStatus ? { code: event.corsErrorStatus.corsError ?? null,
+      failedParameter: String(event.corsErrorStatus.failedParameter ?? '').slice(0, 160) } : null,
+    timestamp: event.timestamp });
+});
 page.on('request', request => {
   if (!relevantUrl(request.url()) || evidence.ui.requestEvents.length >= 40) return;
   const url = new URL(request.url());
@@ -198,7 +258,7 @@ try {
 } catch (error) {
   evidence.ui.state = 'diagnostic-error'; evidence.ui.error = String(error?.message ?? error).slice(0, 300);
 } finally {
-  active = null; await browser.close();
+  active = null; await cdp.detach().catch(() => {}); await browser.close();
   evidence.state = evidence.ui.state; save();
 }
 process.stdout.write(`${JSON.stringify({ state: evidence.state, directStatus: evidence.direct?.status ?? null,
