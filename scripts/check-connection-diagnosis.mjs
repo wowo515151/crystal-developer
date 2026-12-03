@@ -219,14 +219,21 @@ async function searchSource(sourceId, query, kind) {
 
 async function loadRecord(card, context, timeoutMs = 95_000) {
   activeUiContext = { stage: 'visible UI load', sourceId: context.sourceId, query: context.query, kind: context.kind, recordId: context.recordId };
+  const previousStatus = await page.locator('#search-status').innerText();
+  const previousOverlayText = await page.locator('#viewer-overlay').innerText().catch(() => '');
   try {
     await card.click();
     await page.waitForFunction(expected => {
       const state = window.__dataViewer?.getState?.();
       const status = document.querySelector('#search-status')?.textContent?.trim() ?? '';
-      return state?.status === 'rendered' && state?.selectedSource === expected.sourceId && state?.recordId === expected.recordId
-        || /^Load failed\./u.test(status);
-    }, { sourceId: context.sourceId, recordId: context.recordId }, { timeout: timeoutMs });
+      const viewerStatus = document.querySelector('#viewer-host')?.dataset.status;
+      const overlayText = document.querySelector('#viewer-overlay')?.textContent?.trim() ?? '';
+      const terminalFailure = /^Load failed\./u.test(status) && viewerStatus !== 'loading'
+        && document.querySelector('#cancel-search')?.hidden === true
+        && (status !== expected.previousStatus || overlayText !== expected.previousOverlayText);
+      return (state?.status === 'rendered' && state?.selectedSource === expected.sourceId && state?.recordId === expected.recordId)
+        || terminalFailure;
+    }, { sourceId: context.sourceId, recordId: context.recordId, previousStatus, previousOverlayText }, { timeout: timeoutMs });
   } catch (error) {
     diagnosis.ui.recordLoads.push({ ...context, outcome: 'diagnostic-wait-timeout', message: String(error?.message ?? error).slice(0, 220) });
     save();
