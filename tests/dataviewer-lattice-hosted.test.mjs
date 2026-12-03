@@ -120,7 +120,7 @@ test('discovery results use an accessible dedicated workspace and remain respons
   assert.match(html, /id="result-list"[^>]*role="group"[^>]*aria-label="Exact search matches"/u);
   assert.match(html, /id="edit-search"/u);
   assert.match(app, /setDiscoveryTab\('results'\); el\.resultsTab\.focus/u, 'search must move keyboard focus into the visible Results workspace');
-  assert.match(app, /el\.resultsHeading\.focus\(\{ preventScroll: true \}\)/u);
+  assert.match(app, /el\.resultsHeading\.focus\(\)/u, 'focus should scroll results into view on smaller screens');
   assert.match(app, /Source catalogue unavailable:[^\n]*setDiscoveryTab\('results'\)/u, 'source initialization failures must be shown in the visible Results panel');
   assert.match(app, /button\.setAttribute\('aria-pressed', 'false'\)/u, 'result cards must retain native button selection semantics');
   assert.match(app, /nomadEntry \? 'Entry' : 'Record'/u, 'all sources should expose their stable result identifiers');

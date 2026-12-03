@@ -703,8 +703,8 @@ function setDiscoveryTab(tab) {
 
 async function runSearch(query = el.query.value) {
   const clean = String(query || '').trim().slice(0, MAX_QUERY);
-  if (!clean) { el.searchStatus.textContent = 'Enter a name, formula, or record ID to search.'; el.searchStatus.className = 'search-status is-error'; setDiscoveryTab('results'); el.resultsHeading.focus({ preventScroll: true }); return; }
-  if (!api || typeof api.searchDatabases !== 'function') { el.searchStatus.textContent = 'Live source clients are unavailable. Check the source catalog and try again.'; el.searchStatus.className = 'search-status is-error'; setDiscoveryTab('results'); el.resultsHeading.focus({ preventScroll: true }); return; }
+  if (!clean) { el.searchStatus.textContent = 'Enter a name, formula, or record ID to search.'; el.searchStatus.className = 'search-status is-error'; setDiscoveryTab('results'); el.resultsHeading.focus(); return; }
+  if (!api || typeof api.searchDatabases !== 'function') { el.searchStatus.textContent = 'Live source clients are unavailable. Check the source catalog and try again.'; el.searchStatus.className = 'search-status is-error'; setDiscoveryTab('results'); el.resultsHeading.focus(); return; }
   searchController?.abort(); searchController = new AbortController(); const controller = searchController;
   setDiscoveryTab('results'); el.resultsTab.focus({ preventScroll: true });
   el.searchTab.disabled = true;
@@ -717,7 +717,7 @@ async function runSearch(query = el.query.value) {
     const available = sourceChoices();
     const sourceIds = selectedSource && available.some(source => source.id === selectedSource)
       ? [selectedSource] : available.map(source => source.id);
-    if (!sourceIds.length) { el.searchStatus.textContent = 'No live search sources are available. The local example remains ready.'; el.searchStatus.className = 'search-status is-error'; el.resultCount.textContent = '0'; el.tabResultCount.textContent = '0'; el.resultsHeading.focus({ preventScroll: true }); setState(activeRecord ? 'rendered' : 'ready'); return; }
+    if (!sourceIds.length) { el.searchStatus.textContent = 'No live search sources are available. The local example remains ready.'; el.searchStatus.className = 'search-status is-error'; el.resultCount.textContent = '0'; el.tabResultCount.textContent = '0'; el.resultsHeading.focus(); setState(activeRecord ? 'rendered' : 'ready'); return; }
     const options = { signal: controller.signal, broadText, sourceIds };
     const results = await api.searchDatabases(clean, options);
     if (controller.signal.aborted) return;
@@ -730,13 +730,13 @@ async function runSearch(query = el.query.value) {
       ? `Found ${results.length} exact record${results.length === 1 ? '' : 's'}.${relatedCount ? ` Also found ${relatedCount} related full-text mention${relatedCount === 1 ? '' : 's'}, listed separately.` : ''}${partialNote}${partialErrors.length ? '' : ' Select an exact result to load its structure.'}`
       : partialErrors.length ? `No matches returned. ${partialNote}` : 'No exact identity matches. Use Edit search to review the source query guidance and examples. For text mentions, switch to full-text mode.';
     setState(activeRecord ? 'rendered' : 'ready');
-    el.resultsHeading.focus({ preventScroll: true });
+    el.resultsHeading.focus();
   } catch (error) {
     if (controller.signal.aborted) return;
     el.resultList.replaceChildren(); el.resultCount.textContent = 'ERR'; el.tabResultCount.textContent = '—';
     const failures = Array.isArray(error?.errors) ? formatSourceFailures(error.errors, sources, 3).text : formatSourceFailure(error, sources);
     el.searchStatus.textContent = `Search failed. ${failures}`; el.searchStatus.className = 'search-status is-error';
-    el.resultsHeading.focus({ preventScroll: true });
+    el.resultsHeading.focus();
     setState(activeRecord ? 'rendered' : 'error', 'Search failed. The displayed model, if any, is unchanged.');
   } finally { if (searchController === controller) { searchController = null; el.cancelSearch.hidden = true; el.searchTab.disabled = false; } }
 }
@@ -1150,7 +1150,7 @@ document.querySelector('.discovery-tabs').addEventListener('keydown', event => {
 });
 el.searchMode.addEventListener('change', updateSearchHint);
 el.dataKind.addEventListener('change', () => { if (selectedSource && !sourceChoices().some(source => source.id === selectedSource)) selectedSource = null; renderSources(); el.resultList.replaceChildren(); el.relatedResults.replaceChildren(); el.relatedSection.hidden = true; el.resultCount.textContent = '—'; el.tabResultCount.textContent = '—'; el.searchStatus.textContent = 'Choose a source and search for this data type.'; });
-el.cancelSearch.addEventListener('click', () => { searchController?.abort(); searchController = null; el.cancelSearch.hidden = true; el.searchTab.disabled = false; el.resultCount.textContent = '—'; el.tabResultCount.textContent = '—'; el.searchStatus.textContent = 'Search cancelled. No results from this search are shown.'; el.searchStatus.className = 'search-status'; el.resultsHeading.focus({ preventScroll: true }); setState(activeRecord ? 'rendered' : 'ready'); });
+el.cancelSearch.addEventListener('click', () => { searchController?.abort(); searchController = null; el.cancelSearch.hidden = true; el.searchTab.disabled = false; el.resultCount.textContent = '—'; el.tabResultCount.textContent = '—'; el.searchStatus.textContent = 'Search cancelled. No results from this search are shown.'; el.searchStatus.className = 'search-status'; el.resultsHeading.focus(); setState(activeRecord ? 'rendered' : 'ready'); });
 el.importButton.addEventListener('click', () => el.fileInput.click());
 el.fileInput.addEventListener('change', event => { const file = event.currentTarget.files?.[0]; void importFile(file); event.currentTarget.value = ''; });
 el.exportButton.addEventListener('click', exportData);

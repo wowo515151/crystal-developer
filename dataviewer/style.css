@@ -59,6 +59,7 @@
 .results-section{display:flex;flex-direction:column;gap:10px;margin:0 -17px;padding:15px 17px 12px;border-top:1px solid #edf0f1;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
 .results-workspace-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:3px}
 .results-workspace-heading h2{margin:4px 0 0;color:#21313d;font:700 20px/1.2 var(--display);letter-spacing:-.4px}
+.results-workspace-heading h2:focus{outline:3px solid #4caa8b80;outline-offset:4px;border-radius:2px}
 .results-workspace-heading .button{height:34px;flex:none;font-size:13px}
 .results-head{margin:5px 0 0}
 .results-head h3,.related-results-section .section-heading h2{font:600 11px var(--mono);letter-spacing:.8px;color:#697982;margin:0}
