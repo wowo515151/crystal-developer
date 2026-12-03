@@ -47,6 +47,7 @@ const evidence = {
   ]
 };
 let server, browser, page, mobilePage;
+const networkObservations = [];
 
 function save() {
   mkdirSync(path.dirname(evidencePath), { recursive: true });
@@ -288,6 +289,14 @@ async function main() {
   page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
   page.on('pageerror', error => pageErrors.push(String(error.message).slice(0, 300)));
   page.on('console', message => { if (message.type() === 'error') consoleErrors.push(String(message.text()).slice(0, 300)); });
+  page.on('response', response => {
+    if (networkObservations.length >= 160) return;
+    try { const url = new URL(response.url()); if (url.protocol === 'https:' && !url.hostname.endsWith('github.io')) networkObservations.push({ kind: 'response', host: url.host, path: url.pathname.slice(0, 180), status: response.status() }); } catch { /* ignore non-URL browser responses */ }
+  });
+  page.on('requestfailed', request => {
+    if (networkObservations.length >= 160) return;
+    try { const url = new URL(request.url()); if (url.protocol === 'https:' && !url.hostname.endsWith('github.io')) networkObservations.push({ kind: 'requestfailed', host: url.host, path: url.pathname.slice(0, 180), method: request.method(), failure: request.failure()?.errorText?.slice(0, 160) || null }); } catch { /* ignore non-URL browser requests */ }
+  });
   await page.goto(new URL('dataviewer/', rootUrl).href, { waitUntil: 'domcontentloaded', timeout: 30_000 });
   await page.locator('#viewer-host canvas').first().waitFor({ state: 'visible', timeout: 30_000 });
   await page.waitForFunction(() => window.__dataViewer?.getState()?.status === 'rendered', null, { timeout: 30_000 });
@@ -903,6 +912,21 @@ async function main() {
 try { await main(); }
 catch (error) {
   evidence.state = 'failed'; evidence.error = { name: error?.name || 'Error', message: String(error?.message || error).slice(0, 1000) };
+  if (page) {
+    try {
+      evidence.failureSnapshot = await page.evaluate(() => {
+        const state = window.__dataViewer?.getState?.() || {};
+        return { viewport: { width: innerWidth, height: innerHeight }, query: document.querySelector('#query')?.value || '',
+          selectedSource: state.searchSource || null, activeRecord: { source: state.selectedSource || null, recordId: state.recordId || null,
+            sourceUrlHost: (() => { try { return state.sourceUrl ? new URL(state.sourceUrl).host : null; } catch { return null; } })() },
+          activeTab: document.querySelector('#results-tab')?.getAttribute('aria-selected') === 'true' ? 'results' : 'search',
+          status: document.querySelector('#search-status')?.textContent?.trim().slice(0, 500) || '',
+          visibleCards: [...document.querySelectorAll('#result-list .result-card')].slice(0, 20).map(node => ({ sourceRecordId: node.dataset.recordId || null,
+            title: node.querySelector('.result-title')?.textContent?.slice(0, 160) || '', metadata: node.querySelector('.result-meta')?.textContent?.slice(0, 160) || '' })) };
+      });
+    } catch (snapshotError) { evidence.failureSnapshotError = String(snapshotError?.message || snapshotError).slice(0, 200); }
+    evidence.recentNetworkObservations = networkObservations.slice(-60);
+  }
   evidence.finishedAt = new Date().toISOString();
   throw error;
 } finally {
