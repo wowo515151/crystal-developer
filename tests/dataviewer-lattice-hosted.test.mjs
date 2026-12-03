@@ -78,6 +78,8 @@ test('hosted verifier covers acquired sources, UI workflows and cell bounds with
     'nomad-live-alumina-bands-dos-numeric-series-and-unit-labels',
     'search-discovered-archived-water-homo-hash-locked-signed-volume-and-display-controls',
     'materials-cloud-retrieved-al-density-attribution-geometry-render-and-unrelated-structure-clear',
+    'all-active-legacy-structure-clients-search-load-and-render',
+    'every-available-registry-source-was-searched-loaded-and-rendered',
     'mock-429-retry-after-guidance-and-no-automatic-retry',
     '375px-mobile-large-viewer-and-compact-volume-drawer',
   ]) assert.ok(checker.includes(name), `missing acceptance case ${name}`);

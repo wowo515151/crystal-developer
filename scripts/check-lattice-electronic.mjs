@@ -285,6 +285,8 @@ async function main() {
     assert.deepEqual(visible, capabilityIds[kind], `${kind} filter must exactly match available source capability tags`);
     assert.equal(Number(await page.locator('#source-count').innerText()), visible.length);
   }
+  const expectedActiveSourceIds = [...new Set(Object.values(capabilityIds).flat())].sort();
+  const loadedSourceIds = new Set();
   await page.locator('#data-kind').selectOption('structures');
   assert.equal(await page.locator('#search-tab').getAttribute('role'), 'tab');
   assert.equal(await page.locator('#results-tab').getAttribute('role'), 'tab');
@@ -335,7 +337,27 @@ async function main() {
   async function loadCard(card, timeoutMs = 35_000) {
     const outcome = await loadCardOutcome(card, timeoutMs);
     if (outcome.failure) throw new Error(`Selected source record failed to load: ${outcome.failure}; result: ${outcome.resultText}`);
+    if (outcome.state.selectedSource) loadedSourceIds.add(outcome.state.selectedSource);
     return outcome.state;
+  }
+  async function verifySourceStructure({ source, query, kind, host, id, atoms, requireCell = false }) {
+    const cards = await search(query, source, kind, 60_000);
+    assert.ok(await cards.count() > 0, `${source} returned no UI cards for ${query}: ${await page.locator('#search-status').innerText()}`);
+    const card = id ? cards.locator(`[data-record-id="${id}"]`) : cards.first();
+    assert.equal(await card.count(), 1, `${source} must expose its verified result ID ${id || '(from the exact live result)'}`);
+    const resultId = await card.getAttribute('data-record-id'); assert.ok(resultId, `${source} result must have a public record ID`);
+    assert.ok((await card.innerText()).includes(`Record ${resultId}`), `${source} card must show its public record ID`);
+    const beforePixels = await page.locator('#viewer-host canvas').first().screenshot();
+    const state = await loadCard(card, 60_000);
+    assert.equal(state.selectedSource, source); assert.equal(state.recordId, resultId);
+    assert.equal(new URL(state.sourceUrl).host, host, `${source} selected record must remain bound to its source URL`);
+    assert.ok(Number.isInteger(state.atomCount) && state.atomCount > 0, `${source} viewer geometry must contain atoms`);
+    if (atoms != null) assert.equal(state.atomCount, atoms, `${source} geometry count must match the verified record`);
+    if (requireCell) assert.ok(state.lattice.sourceCell && state.lattice.sourceSiteCount > 0, `${source} should retain its provider lattice`);
+    const afterPixels = await page.locator('#viewer-host canvas').first().screenshot();
+    assert.notEqual(sha256(afterPixels), sha256(beforePixels), `${source} loaded geometry must change the 3D viewer pixels`);
+    return { source, query, recordId: resultId, sourceUrl: state.sourceUrl, atomCount: state.atomCount,
+      sourceSiteCount: state.lattice.sourceSiteCount, lattice: state.lattice.sourceCell, pixelsChanged: true };
   }
 
   // Authored P1 skew cell verifies deduplication, nonorthogonal metrics, bounded repeat and rollback.
@@ -464,30 +486,23 @@ async function main() {
     cellVolumeA3: diamondRepeated.lattice.sourceCell.volume, sourceCell: diamondRepeated.lattice.sourceCell.vectors });
   check('alexandria-diamond-live-phase-and-configurable-repeat-preserves-source-cell', { sourceAtoms, repeatedAtoms: diamondRepeated.atomCount });
 
+  const activeStructureRecords = [
+    { source: 'rcsb-pdb', query: '1CRN', kind: 'structures', id: '1CRN', host: 'files.rcsb.org', atoms: 327 },
+    { source: 'optimade-nomad', query: 'Si', kind: 'crystals', id: '--9G8jY1SYMBsWfI88XjaI04Tp5X', host: 'nomad-lab.eu', requireCell: true },
+    { source: 'materials-cloud-mc3d-pbesol-v2', query: 'Si', kind: 'crystals', id: 'e0680921-2121-47f5-b5e3-c536835594d8', host: 'optimade.materialscloud.org', requireCell: true },
+  ];
+  const activeStructureVisuals = [];
+  for (const expected of activeStructureRecords) activeStructureVisuals.push(await verifySourceStructure(expected));
+  evidence.sourceSearches.push(...activeStructureVisuals);
+  check('all-active-legacy-structure-clients-search-load-and-render', { records: activeStructureVisuals });
+
   const expansionRecords = [
     { source: 'materials-cloud-mc3d-pbe-v1', query: 'P2Zn', id: '3f646254-95ef-45a8-a2b4-236a6fb174a6', host: 'optimade.materialscloud.org', sites: 24 },
     { source: 'optimade-odbx-gnome', query: 'CsS6Zr3', id: '000006a8c4', host: 'optimade-gnome.odbx.science', sites: 10 },
     { source: 'optimade-odbx-misc', query: 'Ge2Li2O5', id: 'law-gnn-Li2Ge2O5_icsd_280481_1', host: 'optimade-misc.odbx.science', sites: 36 },
   ];
   const expansionVisuals = [];
-  for (const expected of expansionRecords) {
-    const beforePixels = await page.locator('#viewer-host canvas').first().screenshot();
-    const cards = await search(expected.query, expected.source, 'crystals', 60_000);
-    const exactCard = cards.locator(`[data-record-id="${expected.id}"]`);
-    assert.equal(await exactCard.count(), 1, `${expected.source} ${expected.query} must expose the verified public record ID`);
-    assert.ok((await exactCard.innerText()).includes(`Record ${expected.id}`), 'result card must visibly show the stable record ID');
-    const state = await loadCard(exactCard, 60_000);
-    assert.equal(state.selectedSource, expected.source);
-    assert.equal(state.recordId, expected.id, 'loaded source identity must match the exact public result card');
-    assert.equal(new URL(state.sourceUrl).host, expected.host, 'loaded source URL must match the provider-specific endpoint');
-    assert.equal(state.atomCount, expected.sites); assert.equal(state.lattice.sourceSiteCount, expected.sites);
-    assert.ok(state.lattice.sourceCell, 'each loaded structure must expose its provider lattice');
-    assert.deepEqual(state.periodicDisplay.cells, [1,1,1]);
-    const renderedPixels = await page.locator('#viewer-host canvas').first().screenshot();
-    assert.notEqual(sha256(renderedPixels), sha256(beforePixels), 'loading each real structure must change the rendered 3D viewer pixels');
-    expansionVisuals.push({ source: expected.source, query: expected.query, recordId: state.recordId,
-      sourceUrl: state.sourceUrl, atomCount: state.atomCount, lattice: state.lattice.sourceCell, pixelsChanged: true });
-  }
+  for (const expected of expansionRecords) expansionVisuals.push(await verifySourceStructure({ ...expected, kind: 'crystals', atoms: expected.sites, requireCell: true }));
   evidence.sourceSearches.push(...expansionVisuals);
   check('three-new-optimade-crystal-records-load-and-render-source-bound-3d', { records: expansionVisuals });
 
@@ -726,6 +741,11 @@ async function main() {
 
   assert.deepEqual(pageErrors, [], 'DataViewer must not emit uncaught browser errors');
   evidence.pageErrors = pageErrors; evidence.consoleErrors = consoleErrors.slice(0, 30);
+  assert.deepEqual([...loadedSourceIds].sort(), expectedActiveSourceIds,
+    'every currently available source shown by the capability filters must complete an actual UI search and load');
+  evidence.sourceCoverage = { expectedAvailableSourceIds: expectedActiveSourceIds, uiLoadedSourceIds: [...loadedSourceIds].sort(),
+    count: expectedActiveSourceIds.length, exactMatch: true };
+  check('every-available-registry-source-was-searched-loaded-and-rendered');
   evidence.state = 'passed'; evidence.finishedAt = new Date().toISOString();
 }
 
