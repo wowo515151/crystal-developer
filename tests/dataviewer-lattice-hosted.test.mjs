@@ -152,6 +152,11 @@ test('discovery results use an accessible dedicated workspace and remain respons
 });
 
 test('oblique CUBE fields require and expose the renderer affine grid mapping', () => {
+  assert.match(app, /button\.dataset\.volumeDatasetId = result\.volume\.datasetId/u);
+  assert.match(app, /button\.dataset\.volumeFieldId = result\.volume\.fieldId/u,
+    'source volume result cards must expose their exact dataset and field identity');
+  assert.match(checker, /state\?\.orbital\?\.datasetId === expectedDataset && state\?\.orbital\?\.fieldId === expectedField/u,
+    'hosted source-volume checks must bind loaded field identity even when structure IDs differ');
   assert.match(app, /typeof volumeData\.getCoordinates !== 'function' \|\| typeof volumeData\.getIndex !== 'function'/u,
     'the UI must reject fields when the renderer cannot map coordinates');
   assert.match(app, /if \(!hasMatrix\) \{\s+const orthogonal = axes\.every/u,

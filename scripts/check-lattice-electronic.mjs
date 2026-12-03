@@ -391,8 +391,13 @@ async function main() {
       const state = window.__dataViewer?.getState?.();
       const expectedRecord = element?.dataset?.recordId;
       const expectedSource = element?.dataset?.sourceId;
+      const expectedDataset = element?.dataset?.volumeDatasetId;
+      const expectedField = element?.dataset?.volumeFieldId;
+      const matchingVolume = expectedDataset && expectedField
+        && state?.orbital?.datasetId === expectedDataset && state?.orbital?.fieldId === expectedField;
       if (element?.getAttribute('aria-pressed') === 'true' && state?.status === 'rendered'
-        && expectedRecord && state.recordId === expectedRecord && (!expectedSource || state.selectedSource === expectedSource)) return 'selected';
+        && (matchingVolume || (expectedRecord && state?.recordId === expectedRecord))
+        && (!expectedSource || state.selectedSource === expectedSource)) return 'selected';
       return false;
     }, handle, { timeout: timeoutMs });
     const outcome = await outcomeHandle.jsonValue(); await outcomeHandle.dispose();
@@ -826,8 +831,10 @@ async function main() {
   }
 
   const archiveCards = await search('water', 'archived-orbital-fields', 'volumes');
-  const archiveHomo = archiveCards.filter({ hasText: /HOMO/iu }).first(); assert.ok(await archiveHomo.count() > 0, 'volume search must find archived water HOMO');
+  const archiveHomo = archiveCards.filter({ hasText: /HOMO \(MO 5\)/u }).first();
+  assert.ok(await archiveHomo.count() > 0, 'volume search must find the exact archived Water HOMO field (MO 5)');
   const archiveState = await loadCard(archiveHomo);
+  assert.equal(archiveState.orbital.fieldId, 'mo5', 'the HOMO assertion must bind to the manifest HOMO field, not HOMO-1');
   assert.equal(archiveState.orbital.fieldType, 'orbital'); assert.equal(archiveState.orbital.surfaceCount, 2);
   assert.ok(archiveState.orbital.min < 0 && archiveState.orbital.max > 0);
   assert.equal(archiveState.orbital.datasetId, archivedWater.id); assert.equal(archiveState.orbital.providerId, 'archived-orbital-fields');

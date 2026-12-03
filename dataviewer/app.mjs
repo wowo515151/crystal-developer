@@ -700,6 +700,8 @@ function renderResultCards(results, container, related = false) {
     const sourceId = sourceIdOf(result);
     if (recordId) button.dataset.recordId = recordId;
     if (sourceId) button.dataset.sourceId = sourceId;
+    if (typeof result?.volume?.datasetId === 'string') button.dataset.volumeDatasetId = result.volume.datasetId;
+    if (typeof result?.volume?.fieldId === 'string') button.dataset.volumeFieldId = result.volume.fieldId;
     const title = document.createElement('span'); title.className = 'result-title'; title.textContent = resultLabel(result);
     const meta = document.createElement('span'); meta.className = 'result-meta';
     const source = sourceById(sourceIdOf(result)); const formula = result?.metadata?.formula || result?.formula;
