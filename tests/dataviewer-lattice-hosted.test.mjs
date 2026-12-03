@@ -36,6 +36,8 @@ test('new result selection clears a stale failure before the current load is awa
     'the prior Load failed message must be replaced synchronously when a new record selection starts');
   assert.match(checker, /const loadSettled = state\?\.status !== 'loading' && \(overlay\?\.hidden \|\| !overlay\?\.querySelector\('\.spinner'\)\)[\s\S]*?if \(loadSettled && \/\^\(\?:Load failed/u,
     'failure handling must ignore stale status during a load and treat a hidden overlay as settled even if it retains spinner markup');
+  assert.match(checker, /if \(loadSettled && \/\^Loaded \/u\.test\(status\) && element\?\.getAttribute\('aria-pressed'\) === 'true'/u,
+    'matching geometry and pressed-card state must not count as loaded while an attached scalar field is still pending');
 });
 
 test('Pages checks bind fixed repository URL and immutable source commit', () => {

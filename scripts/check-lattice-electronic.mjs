@@ -500,7 +500,7 @@ async function main() {
         && element?.getAttribute('aria-pressed') !== 'true' && document.querySelector('#viewer-host')?.dataset.status === 'rendered') return 'superseded';
       const matchingVolume = expectedDataset && expectedField
         && state?.orbital?.datasetId === expectedDataset && state?.orbital?.fieldId === expectedField;
-      if (element?.getAttribute('aria-pressed') === 'true' && state?.status === 'rendered'
+      if (loadSettled && /^Loaded /u.test(status) && element?.getAttribute('aria-pressed') === 'true' && state?.status === 'rendered'
         && (matchingVolume || (expectedRecord && state?.recordId === expectedRecord))
         && (!expectedSource || state.selectedSource === expectedSource)) return 'selected';
       return false;
