@@ -10,6 +10,11 @@ const expectedOrigin = new URL(pagesUrl).origin;
 const reportPath = 'dataviewer-provider-probe/report.json';
 const maxBytes = 1_000_000;
 const expectedWorkflow = 'Read-only OPTIMADE search and structure probe from Pages origin';
+const reviewedChromeImages = new Map([
+  ['20261122.23.1', { browserVersion: '158.0.8127.36', manifestUrl: 'https://github.com/actions/runner-images/blob/ubuntu24/20261122.23/images/ubuntu/Ubuntu2404-Readme.md' }],
+  ['20261129.29.1', { browserVersion: '158.0.8127.88', manifestUrl: 'https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md' }],
+]);
+const runnerImageAliases = new Map([['20261122.23', '20261122.23.1'], ['20261129.29', '20261129.29.1']]);
 assertHostedEnvironment();
 assert.equal(process.platform, 'linux', 'probe is restricted to the reviewed hosted Linux image');
 assert.equal(process.env.GITHUB_REPOSITORY, 'wowo515151/crystal-developer', 'probe repository identity');
@@ -21,6 +26,7 @@ assert.match(process.env.GITHUB_SHA ?? '', /^[a-f0-9]{40}$/u, 'probe commit iden
 assert.match(process.env.GITHUB_RUN_ID ?? '', /^\d+$/u, 'probe run identity');
 assert.match(process.env.GITHUB_RUN_ATTEMPT ?? '', /^\d+$/u, 'probe run attempt identity');
 assert.equal(process.env.GITHUB_RUN_ATTEMPT, '1', 'automatic reruns are disabled');
+assert.equal(process.env.BROWSER_CHANNEL, 'chrome', 'probe may only use reviewed preinstalled Google Chrome');
 const providers = [
   { id: 'materials-cloud-mc3d-pbe-v1', base: 'https://optimade.materialscloud.org/main/mc3d-pbe-v1', docs: 'https://optimade.materialscloud.org/' },
   { id: 'optimade-odbx-gnome', base: 'https://optimade-gnome.odbx.science', docs: 'https://www.optimade.org/providers-dashboard/providers/odbx.html' },
@@ -31,6 +37,11 @@ const providers = [
 
 function chromePath() {
   return ['/usr/bin/google-chrome', '/usr/bin/google-chrome-stable'].find(executable => existsSync(executable)) ?? null;
+}
+
+function reviewedImageVersion(value) {
+  const normalized = String(value ?? '').replace(/^ubuntu24\//u, '').replace(/\/$/u, '');
+  return runnerImageAliases.get(normalized) ?? normalized;
 }
 
 async function waitForJson(url, attempts = 50) {
@@ -65,6 +76,8 @@ const report = { schema: 'crystaldeveloper.dataviewer.optimade-pages-probe.v1', 
   sourceIdentity: { repository: process.env.GITHUB_REPOSITORY, ref: process.env.GITHUB_REF, commit: process.env.GITHUB_SHA, runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT,
     nodeVersion: process.versions.node, runnerOS: process.env.RUNNER_OS, runnerArch: process.env.RUNNER_ARCH, imageOS: process.env.ImageOS ?? null, imageVersion: process.env.ImageVersion ?? null }, browser: null, providers: [] };
 const binary = chromePath();
+const normalizedImageVersion = reviewedImageVersion(process.env.ImageVersion);
+const reviewedImage = reviewedChromeImages.get(normalizedImageVersion);
 if (!binary) {
   report.browser = { status: 'not-run', reason: 'No reviewed preinstalled Google Chrome binary found; no downloads or installs were attempted.' };
   report.providers = providers.map(({ id, base }) => ({ id, base, status: 'not-run' }));
@@ -74,19 +87,20 @@ if (!binary) {
   throw new Error('No reviewed preinstalled Google Chrome binary found; see bounded JSON report');
 }
 const chromeVersion = spawnSync(binary, ['--version'], { encoding: 'utf8', timeout: 5_000 });
-if (chromeVersion.status !== 0 || !/^Google Chrome [\d.]+/u.test(chromeVersion.stdout)) {
-  report.browser = { status: 'not-run', reason: 'The reviewed preinstalled Google Chrome binary could not be identified.' };
+const detectedChromeVersion = chromeVersion.status === 0 ? chromeVersion.stdout.match(/^Google Chrome ([\d.]+)/u)?.[1] ?? null : null;
+if (!reviewedImage || !detectedChromeVersion || detectedChromeVersion !== reviewedImage.browserVersion) {
+  report.browser = { status: 'not-run', reason: 'The hosted image and Chrome binary pair is not in the reviewed allowlist.', detectedChromeVersion, reviewedImageVersion: normalizedImageVersion || null };
   report.providers = providers.map(({ id, base }) => ({ id, base, status: 'not-run' }));
   report.finishedAt = new Date().toISOString();
   await mkdir('dataviewer-provider-probe', { recursive: true });
   await writeFile(reportPath, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
-  throw new Error('Preinstalled Chrome identity check failed; see bounded JSON report');
+  throw new Error('Preinstalled Chrome image/version pair was not reviewed; see bounded JSON report');
 }
 const chrome = spawn(binary, ['--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', '--remote-debugging-address=127.0.0.1', '--remote-debugging-port=9222', '--user-data-dir=/tmp/crystal-optimade-probe-profile', 'about:blank'], { stdio: 'ignore' });
 let socket;
 try {
   const version = await waitForJson('http://127.0.0.1:9222/json/version');
-  report.browser = { product: version.Browser, binaryVersion: chromeVersion.stdout.trim(), userAgent: version['User-Agent'] };
+  report.browser = { product: version.Browser, binaryVersion: chromeVersion.stdout.trim(), userAgent: version['User-Agent'], runnerImageVersion: normalizedImageVersion, officialRunnerManifestUrl: reviewedImage.manifestUrl };
   const page = await fetch('http://127.0.0.1:9222/json/new?about:blank', { method: 'PUT' }).then((response) => response.json());
   socket = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise((resolve, reject) => { socket.addEventListener('open', resolve, { once: true }); socket.addEventListener('error', reject, { once: true }); });
