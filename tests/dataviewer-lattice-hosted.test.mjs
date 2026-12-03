@@ -100,7 +100,9 @@ test('hosted verifier covers acquired sources, UI workflows and cell bounds with
   ]) assert.ok(checker.includes(name), `missing acceptance case ${name}`);
   assert.doesNotMatch(checker, /toolchain\.pyscf|SCF\s+must\s+converge|periodicDiamondValidated|generated molecule and crystal reference set/iu);
   assert.match(checker, /does not run or validate an electronic-structure solver/u);
-  assert.match(checker, /saveImage\('viewer-toolbar-1440x640\.png'/u);
+  assert.match(checker, /saveImage\('failed-selection-alert-and-toolbar\.png'/u, 'the visible failed-selection alert is retained as a screenshot alongside the toolbar');
+  assert.match(checker, /viewer-overlay \[role="alert"\]\{visibility:hidden!important\}[\s\S]*?unchangedWaterHash/u,
+    'underlying prior-scene pixel equality is checked with the obscuring visible alert masked only in the comparison capture');
   assert.match(checker, /saveImage\('zno-pubchem-2d-visible\.png'/u);
   assert.match(checker, /saveImage\('zno-mc3d-crystal-3d-visible\.png'/u);
   assert.match(checker, /saveImage\('nio-projector-cloud-field-only\.png'/u);

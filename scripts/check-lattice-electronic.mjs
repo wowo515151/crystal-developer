@@ -746,7 +746,6 @@ async function main() {
   assert.ok(compactHeight.cards > 0, 'short-height Results still show exact records');
   assert.ok(compactHeight.repeatButton.left >= compactHeight.viewerColumn.left && compactHeight.repeatButton.right <= compactHeight.viewerColumn.right + 1,
     'repeat Apply must stay inside the viewer column at 1440x640');
-  saveImage('viewer-toolbar-1440x640.png', await page.screenshot({ fullPage: false }));
   evidence.resultsWorkspace.smallHeight = compactHeight;
   await page.setViewportSize({ width: 1440, height: 1000 });
   check('readable-auto-focused-results-workspace-preserves-viewer-and-supports-keyboard-tabs', evidence.resultsWorkspace);
@@ -921,13 +920,13 @@ async function main() {
   let noRepresentationSentinelLeaks = 0;
   const noRepresentationSentinelGuard = async route => { noRepresentationSentinelLeaks++; await route.abort('blockedbyclient'); };
   const notFoundFixture = async route => { noRepresentationRequests++; await route.fulfill({ status: 404, headers: mockJsonHeaders, body: 'Verifier-controlled no-record fixture; not a provider observation.' }); };
-  const priorWaterPixels = await page.locator('#viewer-host canvas').first().screenshot();
   await page.route(sentinelLeakPattern, noRepresentationSentinelGuard);
   await page.route(noRepresentation3dRoute, notFoundFixture); await page.route(noRepresentation2dRoute, notFoundFixture);
   activeMockFixture = 'controlled-pubchem-no-representation';
   const noRepresentationContext = { stage: 'visible UI load', query: noRepresentationCid, sourceId: 'pubchem', kind: 'structures', recordId: noRepresentationCid, mockFixture: activeMockFixture };
   try {
     const impossibleCidCard = (await search(noRepresentationCid, 'pubchem', 'structures')).first();
+    const priorWaterPixels = await page.locator('#viewer-host canvas').first().screenshot();
     activeSearchContext = noRepresentationContext;
     const failure = await loadCardOutcome(impossibleCidCard, 15_000);
     assert.match(failure.failure || '', /^Load failed\. PubChem: PubChem has no 3D conformer/u);
@@ -942,10 +941,20 @@ async function main() {
     assert.equal(await page.locator('#detail-id').innerText(), '962'); assert.match(await page.locator('#model-title').innerText(), /Water/u);
     const alert = page.locator('.viewer-overlay [role="alert"]'); assert.equal(await alert.isVisible(), true);
     assert.match(await alert.innerText(), /Could not load PubChem CID 9999999998[\s\S]*Still displaying Water.*PubChem/u);
-    assert.equal(sha256(await page.locator('#viewer-host canvas').first().screenshot()), sha256(priorWaterPixels), 'failed load preserves the prior Water canvas while explicitly labeling it');
+    const visibleFailureFrame = await page.locator('.viewer-column').screenshot();
+    saveImage('failed-selection-alert-and-toolbar.png', visibleFailureFrame);
+    const alertMask = await page.addStyleTag({ content: '.viewer-overlay [role="alert"]{visibility:hidden!important}' });
+    let unchangedWaterPixels;
+    try { unchangedWaterPixels = await page.locator('#viewer-host canvas').first().screenshot(); }
+    finally { await alertMask.evaluate(style => style.remove()); }
+    const unchangedWaterHash = sha256(unchangedWaterPixels);
+    assert.equal(unchangedWaterHash, sha256(priorWaterPixels), 'failed load preserves the prior Water canvas under identical Results layout with only the alert masked for comparison');
     evidence.resultsWorkspace.unavailableRepresentation = { kind: 'controlled same-origin interception, not a provider observation', cid: noRepresentationCid,
       requests: noRepresentationRequests, selectedCardPressed: await impossibleCidCard.getAttribute('aria-pressed'), displayedPriorId: await page.locator('#detail-id').innerText(),
-      responses: controlledNoRepresentationResponses, sentinelLeaks: noRepresentationSentinelLeaks, overlay: await alert.innerText(), canvasSHA256: sha256(priorWaterPixels), status: failure.failure };
+      responses: controlledNoRepresentationResponses, sentinelLeaks: noRepresentationSentinelLeaks, overlay: await alert.innerText(),
+      visibleAlertScreenshotSHA256: sha256(visibleFailureFrame), screenshotName: 'failed-selection-alert-and-toolbar.png',
+      comparison: 'Same Results layout; only the visible alert was temporarily masked in a supplemental screenshot because it overlays the canvas element clip.',
+      unchangedCanvasSHA256: unchangedWaterHash, status: failure.failure };
   } finally { activeSearchContext = null; activeMockFixture = null; await page.unroute(noRepresentation3dRoute, notFoundFixture); await page.unroute(noRepresentation2dRoute, notFoundFixture); await page.unroute(sentinelLeakPattern, noRepresentationSentinelGuard); }
   check('missing-3d-and-2d-representation-keeps-prior-model-unselected-card-and-visible-prior-identity', evidence.resultsWorkspace.unavailableRepresentation);
 
