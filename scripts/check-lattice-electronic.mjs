@@ -325,6 +325,9 @@ async function main() {
   check('default-closed-volume-drawer-large-viewer-and-capability-filtered-sources', { frame, capabilityIds });
 
   async function selectSource(id, kind) {
+    if (await page.locator('#results-tab').getAttribute('aria-selected') === 'true') {
+      await page.locator('#edit-search').click();
+    }
     if (kind && await page.locator('#data-kind').inputValue() !== kind) await page.locator('#data-kind').selectOption(kind);
     const row = page.locator(`#source-list [data-source-id="${id}"]`);
     await row.waitFor({ state: 'visible', timeout: 15_000 });
