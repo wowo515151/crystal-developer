@@ -86,6 +86,7 @@ test('official COD, Materials Project, and Materials Cloud provider bases are pi
     ['optimade-cod', 'https://www.crystallography.net/cod/optimade/v1/structures'],
     ['optimade-mp', 'https://optimade.materialsproject.org/v1/structures'],
     ['materials-cloud-mc3d-pbesol-v2', 'https://optimade.materialscloud.org/main/mc3d-pbesol-v2/v1/structures'],
+    ['materials-cloud-mc3d-pbe-v1', 'https://optimade.materialscloud.org/main/mc3d-pbe-v1/v1/structures'],
   ];
   for (const [id, endpoint] of expected) {
     const client = createOptimadeClient(optimadeProviders[id]);
@@ -93,6 +94,54 @@ test('official COD, Materials Project, and Materials Cloud provider bases are pi
     await client.search('SiO2', { fetchImpl: async (url) => { requested = url; return jsonResponse({ data: [] }); } });
     assert.ok(requested.startsWith(endpoint), `${id} should use its official fixed endpoint`);
   }
+});
+
+test('new official OPTIMADE collections map to distinct fixed providers and preserve normalized cells', async () => {
+  const expected = [
+    ['materials-cloud-mc3d-pbe-v1', 'https://optimade.materialscloud.org/main/mc3d-pbe-v1/v1/structures'],
+    ['optimade-odbx-gnome', 'https://optimade-gnome.odbx.science/v1/structures'],
+    ['optimade-odbx-misc', 'https://optimade-misc.odbx.science/v1/structures'],
+    ['optimade-matterverse', 'https://optimade.matterverse.ai/v1/structures'],
+    ['optimade-anyterial-altermagnets', 'https://altermagnets.anyterial.se/optimade/amdb/v1/structures'],
+  ];
+  const payload = { data: [{ id: 'record-1', attributes: {
+    chemical_formula_descriptive: 'Si2', chemical_formula_reduced: 'Si', nsites: 2,
+    lattice_vectors: [[2, 0, 0], [0, 2, 0], [0, 0, 2]], cartesian_site_positions: [[0, 0, 0], [1, 1, 1]],
+    species_at_sites: ['Si', 'Si'], species: [{ name: 'Si', chemical_symbols: ['Si'], concentration: [1] }],
+  } }] };
+  for (const [id, endpoint] of expected) {
+    const client = createOptimadeClient(optimadeProviders[id]);
+    let requestUrl;
+    const hits = await client.search('Si', { fetchImpl: async (url) => { requestUrl = url; return jsonResponse(payload); } });
+    assert.ok(requestUrl.startsWith(endpoint), `${id} should use its pinned official collection`);
+    assert.equal(hits[0].source, id);
+    assert.equal(hits[0].metadata.latticeVectors[0][0], 2);
+    const loaded = await client.load('record-1', { fetchImpl: async (url) => { requestUrl = url; return jsonResponse(payload); } });
+    assert.ok(requestUrl.startsWith(endpoint));
+    assert.equal(loaded.source, id);
+    assert.equal(loaded.metadata.coordinateUnits, 'angstrom');
+    assert.deepEqual(loaded.metadata.latticeVectors, payload.data[0].attributes.lattice_vectors);
+    assert.match(loaded.data, /^2\n/u);
+    assert.match(loaded.sourceUrl, new RegExp(new URL(endpoint).host.replaceAll('.', '\\.'), 'u'));
+  }
+});
+
+test('all-source search dispatch remains bounded above twelve and deduplicates selected providers', async () => {
+  const structureIds = sources.filter((source) => source.supported && source.capabilities.includes('structure')).map((source) => source.id);
+  assert.ok(structureIds.length > 12, 'registry includes more than twelve supported structure clients');
+  let calls = 0;
+  let duplicateTargetCalls = 0;
+  const hits = await searchDatabases('Si', { sourceIds: [...structureIds, structureIds[0]], fetchImpl: async () => {
+    calls++;
+    return jsonResponse({ data: [{ id: 'same-record', attributes: { chemical_formula_reduced: 'Si' } }] });
+  } });
+  assert.ok(calls > 12, 'all matching remote providers are dispatched without the old twelve-source ceiling');
+  assert.ok(calls <= structureIds.length, 'duplicate source IDs are never queried more than once');
+  assert.equal(new Set(hits.map((item) => item.source)).size, hits.length, 'duplicate provider IDs are collapsed without merging different sources');
+  const targetId = 'optimade-odbx-gnome';
+  await searchDatabases('Si', { sourceIds: [targetId, targetId], fetchImpl: async () => { duplicateTargetCalls++; return jsonResponse({ data: [] }); } });
+  assert.equal(duplicateTargetCalls, 1, 'repeating one selected provider never duplicates its request');
+  await assert.rejects(searchDatabases('Si', { sourceIds: [...structureIds, 'not-a-source'], fetchImpl: async () => jsonResponse({ data: [] }) }), /supported structure-search source IDs/u);
 });
 
 test('OPTIMADE sanitizes untrusted formulas and rejects disordered sites', async () => {
