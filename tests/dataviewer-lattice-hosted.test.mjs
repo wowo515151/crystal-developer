@@ -103,6 +103,8 @@ test('hosted verifier covers acquired sources, UI workflows and cell bounds with
   assert.match(checker, /saveImage\('failed-selection-alert-and-toolbar\.png'/u, 'the visible failed-selection alert is retained as a screenshot alongside the toolbar');
   assert.match(checker, /\.viewer-overlay\{visibility:hidden!important\}[\s\S]*?unchangedWaterHash/u,
     'underlying prior-scene pixel equality is checked with the full translucent alert overlay masked only in the comparison capture');
+  assert.match(checker, /\.viewer-host:focus-visible\{outline:none!important\}[\s\S]*?keyboardFocusState\.outlineStyle[\s\S]*?resetMatchesInitial/u,
+    'camera reset pixel comparison must normalize only the focus outline while separately asserting real keyboard focus visibility');
   assert.match(checker, /saveImage\('zno-pubchem-2d-visible\.png'/u);
   assert.match(checker, /saveImage\('zno-mc3d-crystal-3d-visible\.png'/u);
   assert.match(checker, /saveImage\('nio-projector-cloud-field-only\.png'/u);

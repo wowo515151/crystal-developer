@@ -653,7 +653,21 @@ async function main() {
     assert.equal(state.selectedSource, expectedSource); assert.equal(state.recordId, expectedId); assert.equal(state.atomCount, expectedAtoms);
     const canvas = page.locator('#viewer-host canvas').first();
     const resetButton = page.locator('#reset-button');
-    const capture = async () => sha256(await canvas.screenshot());
+    let lastStableCapture = null;
+    const capture = async () => {
+      const focusMask = await page.addStyleTag({ content: '.viewer-host:focus-visible{outline:none!important}' });
+      let previousHash = null, previousBytes = null;
+      try {
+        for (let attempt = 0; attempt < 8; attempt++) {
+          const bytes = await canvas.screenshot(); const hash = sha256(bytes);
+          if (hash === previousHash) { lastStableCapture = bytes; return hash; }
+          previousHash = hash; previousBytes = bytes;
+          await page.waitForTimeout(80);
+        }
+        lastStableCapture = previousBytes;
+        return previousHash;
+      } finally { await focusMask.evaluate(style => style.remove()); }
+    };
     const basePixels = await capture();
     const styleResults = []; let previousStylePixels = basePixels;
     for (const style of ['stick', 'sphere', 'cartoon']) {
@@ -669,12 +683,18 @@ async function main() {
     }
     await page.locator('[data-representation="stick"]').click(); await page.waitForTimeout(100);
     const stickBaseline = await capture();
+    const stickBaselinePixels = lastStableCapture;
     async function gesture(name, action) {
       await action(); await page.waitForTimeout(120);
       const moved = await capture();
       assert.notEqual(moved, stickBaseline, `${name} must change the visible molecular camera view`);
       await resetButton.click(); await page.waitForTimeout(120);
       const reset = await capture();
+      const resetPixels = lastStableCapture;
+      if (reset !== stickBaseline && evidence.renderImages.length <= 3) {
+        saveImage('camera-reset-before.png', stickBaselinePixels);
+        saveImage('camera-reset-after.png', resetPixels);
+      }
       assert.equal(reset, stickBaseline, `Reset camera must restore the complete initial ${name} view`);
       return { gesture: name, beforeSHA256: stickBaseline, changedSHA256: moved, resetSHA256: reset, resetMatchesInitial: true };
     }
@@ -689,7 +709,15 @@ async function main() {
       await page.keyboard.down('Shift'); await canvas.hover({ position: center }); await page.mouse.down();
       await page.mouse.move(box.x + center.x + 48, box.y + center.y + 28, { steps: 5 }); await page.mouse.up(); await page.keyboard.up('Shift');
     });
-    const keyboard = await gesture('focused-arrow-key-rotate', async () => { await page.locator('#viewer-host').focus(); await page.keyboard.press('ArrowRight'); });
+    let keyboardFocusState = null;
+    const keyboard = await gesture('focused-arrow-key-rotate', async () => {
+      await page.locator('#viewer-host').focus();
+      keyboardFocusState = await page.locator('#viewer-host').evaluate(element => ({ active: document.activeElement === element,
+        outlineStyle: getComputedStyle(element).outlineStyle, outlineWidth: getComputedStyle(element).outlineWidth }));
+      assert.equal(keyboardFocusState.active, true, 'the viewer must receive visible keyboard focus before arrow-key rotation');
+      assert.notEqual(keyboardFocusState.outlineStyle, 'none'); assert.notEqual(keyboardFocusState.outlineWidth, '0px');
+      await page.keyboard.press('ArrowRight');
+    });
 
     const structureExport = await downloadEvidence('#export-button');
     assert.equal(structureExport.filename, `${expectedId}.json`);
@@ -701,6 +729,8 @@ async function main() {
     assert.equal(rawExport.bytes.toString('utf8'), structurePayload.data, 'Raw text download must exactly match the selected original record data');
     return { source: expectedSource, recordId: expectedId, atomCount: expectedAtoms, styles: styleResults,
       camera: [rotate, zoom, pan, keyboard], resetMatchesInitial: true,
+      keyboardFocus: keyboardFocusState,
+      cameraPixelComparison: 'Stable rendered frames; focus-visible outline is recorded then masked only during screenshot comparison because it overlays the viewer canvas clip.',
       exports: { record: { filename: structureExport.filename, bytes: structureExport.bytes.length, sha256: structureExport.sha256,
         payloadId: structurePayload.id, payloadSource: structurePayload.source, payloadFormat: structurePayload.format },
         raw: { filename: rawExport.filename, bytes: rawExport.bytes.length, sha256: rawExport.sha256, exactBytesMatchRecord: true } } };
