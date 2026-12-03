@@ -87,6 +87,7 @@ test('hosted verifier covers acquired sources, UI workflows and cell bounds with
     'mock-429-retry-after-guidance-and-no-automatic-retry',
     '375px-mobile-large-viewer-and-compact-volume-drawer',
     'mobile-375px-long-source-field-result-wraps-without-overflow',
+    'mobile-nioprojector-result-loads-exact-volume-identity-and-frame',
   ]) assert.ok(checker.includes(name), `missing acceptance case ${name}`);
   assert.doesNotMatch(checker, /toolchain\.pyscf|SCF\s+must\s+converge|periodicDiamondValidated|generated molecule and crystal reference set/iu);
   assert.match(checker, /does not run or validate an electronic-structure solver/u);

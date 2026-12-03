@@ -1065,6 +1065,23 @@ async function main() {
   evidence.resultsWorkspace.mobileLongVolume = mobileNioCardLayout;
   saveImage('mobile-results-375.png', await mobilePage.screenshot({ fullPage: false }));
   check('mobile-375px-long-source-field-result-wraps-without-overflow', mobileNioCardLayout);
+  await mobileNioCard.click();
+  await mobilePage.waitForFunction(() => {
+    const state = window.__dataViewer?.getState();
+    return state?.selectedSource === 'materials-cloud-nio-spin-projectors'
+      && state.orbital?.datasetId === 'materialscloud-nio-down-projectors'
+      && state.orbital?.fieldId === 'nio-dn-00001'
+      && document.querySelector('#viewer-host')?.dataset.status === 'rendered';
+  }, null, { timeout: 30_000 });
+  const mobileNioLoaded = await mobilePage.evaluate(() => {
+    const state = window.__dataViewer.getState();
+    return { sourceId: state.selectedSource, datasetId: state.orbital.datasetId, fieldId: state.orbital.fieldId,
+      atomCount: state.atomCount, viewerStatus: document.querySelector('#viewer-host')?.dataset.status || null };
+  });
+  assert.deepEqual(mobileNioLoaded, { sourceId: 'materials-cloud-nio-spin-projectors', datasetId: 'materialscloud-nio-down-projectors',
+    fieldId: 'nio-dn-00001', atomCount: 572, viewerStatus: 'rendered' }, 'mobile result selection must load the exact source-bound field into its full atom frame');
+  evidence.resultsWorkspace.mobileLongVolumeLoad = mobileNioLoaded;
+  check('mobile-nioprojector-result-loads-exact-volume-identity-and-frame', mobileNioLoaded);
   await mobilePage.locator('#search-tab').click();
   await mobilePage.locator('#orbital-panel > summary').click();
   await mobilePage.locator('#repeat-apply').scrollIntoViewIfNeeded();
