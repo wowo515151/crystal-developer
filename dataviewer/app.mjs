@@ -9,6 +9,7 @@ import { drawBandPlot, drawDosPlot } from './electronic/plot.mjs';
 const $ = (id) => document.getElementById(id);
 const el = {
   query: $('query'), searchForm: $('search-form'), searchHint: $('search-hint'), sourceList: $('source-list'), sourceCount: $('source-count'),
+  searchTab: $('search-tab'), resultsTab: $('results-tab'), searchPane: $('search-pane'), resultsPane: $('results-pane'), resultsHeading: $('results-heading'), editSearch: $('edit-search'), tabResultCount: $('tab-result-count'),
   resultList: $('result-list'), resultCount: $('result-count'), searchStatus: $('search-status'), cancelSearch: $('cancel-search'),
   title: $('model-title'), summary: $('model-summary'), origin: $('record-origin'), format: $('record-format'),
   host: $('viewer-host'), overlay: $('viewer-overlay'), renderState: $('render-state'), caption: $('viewer-caption-text'), electronicPlot: $('electronic-plot'), dosPlot: $('dos-plot'), electronicActions: $('electronic-actions'), electronicCaption: $('electronic-caption'),
@@ -657,8 +658,8 @@ function renderResultCards(results, container, related = false) {
   container.replaceChildren();
   if (!Array.isArray(results) || !results.length) return;
   results.forEach((result, index) => {
-    const button = document.createElement('button'); button.type = 'button'; button.className = 'result-card'; button.role = 'option';
-    button.setAttribute('aria-selected', 'false'); button.dataset.resultIndex = String(index);
+    const button = document.createElement('button'); button.type = 'button'; button.className = 'result-card';
+    button.setAttribute('aria-pressed', 'false'); button.dataset.resultIndex = String(index);
     const recordId = typeof result?.id === 'string' ? result.id : '';
     if (recordId) button.dataset.recordId = recordId;
     const title = document.createElement('span'); title.className = 'result-title'; title.textContent = resultLabel(result);
@@ -680,27 +681,41 @@ function renderResults(results) {
   const related = Array.isArray(results.relatedResults) ? results.relatedResults : [];
   renderResultCards(results, el.resultList);
   el.resultCount.textContent = String(results.length).padStart(2, '0');
+  el.tabResultCount.textContent = String(results.length);
   el.relatedSection.hidden = !(el.searchMode.value === 'broad' && related.length);
   renderResultCards(related, el.relatedResults, true);
   if (!results.length) {
-    const empty = document.createElement('div'); empty.className = 'no-results'; empty.textContent = related.length && el.searchMode.value === 'broad' ? 'No exact identity matches. Related mentions appear separately below.' : 'No exact identity matches. Check this source’s query guidance and examples above. For text mentions, opt in to full-text mode.'; el.resultList.append(empty); return;
+    const empty = document.createElement('div'); empty.className = 'no-results'; empty.textContent = related.length && el.searchMode.value === 'broad' ? 'No exact identity matches. Related mentions appear separately below.' : 'No exact identity matches. Use Edit search to review the source query guidance and examples. For text mentions, opt in to full-text mode.'; el.resultList.append(empty); return;
   }
+}
+
+function setDiscoveryTab(tab) {
+  const showResults = tab === 'results';
+  el.searchTab.setAttribute('aria-selected', String(!showResults));
+  el.resultsTab.setAttribute('aria-selected', String(showResults));
+  el.searchTab.tabIndex = showResults ? -1 : 0;
+  el.resultsTab.tabIndex = showResults ? 0 : -1;
+  el.searchPane.hidden = showResults;
+  el.resultsPane.hidden = !showResults;
+  document.querySelector('.sidebar').classList.toggle('results-active', showResults);
 }
 
 async function runSearch(query = el.query.value) {
   const clean = String(query || '').trim().slice(0, MAX_QUERY);
-  if (!clean) { el.searchStatus.textContent = 'Enter a name, formula, or record ID to search.'; el.searchStatus.className = 'search-status'; return; }
-  if (!api || typeof api.searchDatabases !== 'function') { el.searchStatus.textContent = 'Live source clients are unavailable. Check the source catalog and try again.'; el.searchStatus.className = 'search-status is-error'; return; }
+  if (!clean) { el.searchStatus.textContent = 'Enter a name, formula, or record ID to search.'; el.searchStatus.className = 'search-status is-error'; setDiscoveryTab('results'); el.resultsHeading.focus({ preventScroll: true }); return; }
+  if (!api || typeof api.searchDatabases !== 'function') { el.searchStatus.textContent = 'Live source clients are unavailable. Check the source catalog and try again.'; el.searchStatus.className = 'search-status is-error'; setDiscoveryTab('results'); el.resultsHeading.focus({ preventScroll: true }); return; }
   searchController?.abort(); searchController = new AbortController(); const controller = searchController;
+  setDiscoveryTab('results'); el.resultsTab.focus({ preventScroll: true });
   setState('searching', `Searching ${selectedSource ? sourceById(selectedSource)?.name || 'selected source' : 'all available sources'}.`);
   el.searchStatus.textContent = 'Searching available sources…'; el.searchStatus.className = 'search-status';
-  el.cancelSearch.hidden = false; el.resultCount.textContent = '…';
+  el.resultList.replaceChildren(); el.relatedResults.replaceChildren(); el.relatedSection.hidden = true;
+  el.cancelSearch.hidden = false; el.resultCount.textContent = '…'; el.tabResultCount.textContent = '…';
   try {
     const broadText = el.searchMode.value === 'broad';
     const available = sourceChoices();
     const sourceIds = selectedSource && available.some(source => source.id === selectedSource)
       ? [selectedSource] : available.map(source => source.id);
-    if (!sourceIds.length) { el.searchStatus.textContent = 'No live search sources are available. The local example remains ready.'; el.searchStatus.className = 'search-status is-error'; setState(activeRecord ? 'rendered' : 'ready'); return; }
+    if (!sourceIds.length) { el.searchStatus.textContent = 'No live search sources are available. The local example remains ready.'; el.searchStatus.className = 'search-status is-error'; el.resultCount.textContent = '0'; el.tabResultCount.textContent = '0'; el.resultsHeading.focus({ preventScroll: true }); setState(activeRecord ? 'rendered' : 'ready'); return; }
     const options = { signal: controller.signal, broadText, sourceIds };
     const results = await api.searchDatabases(clean, options);
     if (controller.signal.aborted) return;
@@ -711,13 +726,15 @@ async function runSearch(query = el.query.value) {
     const relatedCount = Array.isArray(results.relatedResults) ? results.relatedResults.length : 0;
     el.searchStatus.textContent = results.length
       ? `Found ${results.length} exact record${results.length === 1 ? '' : 's'}.${relatedCount ? ` Also found ${relatedCount} related full-text mention${relatedCount === 1 ? '' : 's'}, listed separately.` : ''}${partialNote}${partialErrors.length ? '' : ' Select an exact result to load its structure.'}`
-      : partialErrors.length ? `No matches returned. ${partialNote}` : 'No exact identity matches. Check this source’s query guidance and examples above. For text mentions, switch to full-text mode.';
+      : partialErrors.length ? `No matches returned. ${partialNote}` : 'No exact identity matches. Use Edit search to review the source query guidance and examples. For text mentions, switch to full-text mode.';
     setState(activeRecord ? 'rendered' : 'ready');
+    el.resultsHeading.focus({ preventScroll: true });
   } catch (error) {
     if (controller.signal.aborted) return;
-    el.resultList.replaceChildren(); el.resultCount.textContent = 'ERR';
+    el.resultList.replaceChildren(); el.resultCount.textContent = 'ERR'; el.tabResultCount.textContent = '—';
     const failures = Array.isArray(error?.errors) ? formatSourceFailures(error.errors, sources, 3).text : formatSourceFailure(error, sources);
     el.searchStatus.textContent = `Search failed. ${failures}`; el.searchStatus.className = 'search-status is-error';
+    el.resultsHeading.focus({ preventScroll: true });
     setState(activeRecord ? 'rendered' : 'error', 'Search failed. The displayed model, if any, is unchanged.');
   } finally { if (searchController === controller) { searchController = null; el.cancelSearch.hidden = true; } }
 }
@@ -742,7 +759,7 @@ async function selectResult(summary, selectedCard) {
       try { loadedVolume = await loadRecordVolume(record.volume); }
       catch (error) { loadedVolume = false; el.orbitalMessage.textContent = messageOf(error); el.orbitalMessage.classList.add('is-error'); }
     }
-    for (const item of el.resultList.querySelectorAll('.result-card')) item.setAttribute('aria-selected', String(item === selectedCard));
+    for (const item of el.resultsPane.querySelectorAll('.result-card')) item.setAttribute('aria-pressed', String(item === selectedCard));
     el.searchStatus.textContent = loadedVolume ? `Loaded ${record.title || record.id} from ${displaySource(record)}.` : `Structure loaded; matching source volume could not be displayed. ${el.orbitalMessage.textContent}`;
     el.searchStatus.className = loadedVolume ? 'search-status' : 'search-status is-error';
   } catch (error) {
@@ -1115,9 +1132,23 @@ async function initializeClients() {
 }
 
 el.searchForm.addEventListener('submit', event => { event.preventDefault(); void runSearch(); });
+function activateDiscoveryTab(tab) {
+  setDiscoveryTab(tab);
+  (tab === 'results' ? el.resultsTab : el.searchTab).focus({ preventScroll: true });
+}
+el.searchTab.addEventListener('click', () => activateDiscoveryTab('search'));
+el.resultsTab.addEventListener('click', () => activateDiscoveryTab('results'));
+el.editSearch.addEventListener('click', () => { activateDiscoveryTab('search'); el.query.focus({ preventScroll: true }); });
+document.querySelector('.discovery-tabs').addEventListener('keydown', event => {
+  const tabs = [el.searchTab, el.resultsTab]; const current = tabs.indexOf(document.activeElement);
+  if (current < 0 || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+  event.preventDefault();
+  const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (current + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
+  activateDiscoveryTab(next ? 'results' : 'search');
+});
 el.searchMode.addEventListener('change', updateSearchHint);
-el.dataKind.addEventListener('change', () => { if (selectedSource && !sourceChoices().some(source => source.id === selectedSource)) selectedSource = null; renderSources(); el.resultList.replaceChildren(); el.relatedResults.replaceChildren(); el.resultCount.textContent = '—'; el.searchStatus.textContent = 'Choose a source and search for this data type.'; });
-el.cancelSearch.addEventListener('click', () => { searchController?.abort(); searchController = null; el.cancelSearch.hidden = true; el.searchStatus.textContent = 'Search cancelled.'; setState(activeRecord ? 'rendered' : 'ready'); });
+el.dataKind.addEventListener('change', () => { if (selectedSource && !sourceChoices().some(source => source.id === selectedSource)) selectedSource = null; renderSources(); el.resultList.replaceChildren(); el.relatedResults.replaceChildren(); el.relatedSection.hidden = true; el.resultCount.textContent = '—'; el.tabResultCount.textContent = '—'; el.searchStatus.textContent = 'Choose a source and search for this data type.'; });
+el.cancelSearch.addEventListener('click', () => { searchController?.abort(); searchController = null; el.cancelSearch.hidden = true; el.resultCount.textContent = '—'; el.tabResultCount.textContent = '—'; el.searchStatus.textContent = 'Search cancelled. No results from this search are shown.'; el.searchStatus.className = 'search-status'; el.resultsHeading.focus({ preventScroll: true }); setState(activeRecord ? 'rendered' : 'ready'); });
 el.importButton.addEventListener('click', () => el.fileInput.click());
 el.fileInput.addEventListener('change', event => { const file = event.currentTarget.files?.[0]; void importFile(file); event.currentTarget.value = ''; });
 el.exportButton.addEventListener('click', exportData);

@@ -286,6 +286,9 @@ async function main() {
     assert.equal(Number(await page.locator('#source-count').innerText()), visible.length);
   }
   await page.locator('#data-kind').selectOption('structures');
+  assert.equal(await page.locator('#search-tab').getAttribute('role'), 'tab');
+  assert.equal(await page.locator('#results-tab').getAttribute('role'), 'tab');
+  assert.equal(await page.locator('#results-pane').getAttribute('role'), 'tabpanel');
   check('default-closed-volume-drawer-large-viewer-and-capability-filtered-sources', { frame, capabilityIds });
 
   async function selectSource(id, kind) {
@@ -296,15 +299,31 @@ async function main() {
     assert.equal(await row.getAttribute('aria-pressed'), 'true', `${id} must be selected`);
   }
   async function search(query, id, kind, timeoutMs = 35_000) {
+    const before = await page.evaluate(() => { const state = window.__dataViewer.getState(); return { recordId: state.recordId, atomCount: state.atomCount }; });
     await selectSource(id, kind); await page.locator('#query').fill(query); await page.locator('#search-form button[type="submit"]').click();
-    await page.waitForFunction(() => { const count = document.querySelector('#result-count')?.textContent?.trim(); return count !== '…' && document.querySelector('#cancel-search')?.hidden !== false; }, null, { timeout: timeoutMs });
+    await page.waitForFunction(() => document.querySelector('#search-status')?.textContent !== 'Searching available sources…'
+      && document.querySelector('#cancel-search')?.hidden === true, null, { timeout: timeoutMs });
+    assert.equal(await page.locator('#results-tab').getAttribute('aria-selected'), 'true', 'search must show the Results workspace automatically');
+    assert.equal(await page.locator('#results-pane').isVisible(), true, 'results pane must be visible after search');
+    await page.waitForFunction(() => document.activeElement?.id === 'results-heading', null, { timeout: 5_000 });
+    const layout = await page.evaluate(() => ({ pane: document.querySelector('#results-pane').getBoundingClientRect().toJSON(),
+      titleSize: parseFloat(getComputedStyle(document.querySelector('.result-title') || document.querySelector('#results-heading')).fontSize),
+      metaSize: parseFloat(getComputedStyle(document.querySelector('.result-meta') || document.querySelector('#search-status')).fontSize),
+      viewer: document.querySelector('.viewer-frame').getBoundingClientRect().toJSON(), state: window.__dataViewer.getState() }));
+    assert.ok(layout.pane.height >= 500, `results pane must use available desktop height: ${JSON.stringify(layout.pane)}`);
+    assert.ok(layout.titleSize >= 14 && layout.metaSize >= 12, 'result titles and metadata must be readable');
+    assert.ok(layout.viewer.height >= 540, 'opening results must preserve the large 3D viewer');
+    assert.equal(layout.state.recordId, before.recordId, 'search must preserve the active source record');
+    assert.equal(layout.state.atomCount, before.atomCount, 'search must preserve the active model');
+    if (!evidence.resultsWorkspace) evidence.resultsWorkspace = { desktopPane: layout.pane, titleFontPx: layout.titleSize, metadataFontPx: layout.metaSize, viewerFrame: layout.viewer };
+    if (!evidence.resultsWorkspace.imageSaved) { saveImage('results-workspace.png', await page.locator('.sidebar').screenshot()); evidence.resultsWorkspace.imageSaved = true; }
     return page.locator('#result-list .result-card');
   }
   async function loadCardOutcome(card, timeoutMs = 35_000) {
     await card.click();
     const handle = await card.elementHandle();
     const outcomeHandle = await page.waitForFunction(element => {
-      if (element?.getAttribute('aria-selected') === 'true') return 'selected';
+      if (element?.getAttribute('aria-pressed') === 'true') return 'selected';
       const status = document.querySelector('#search-status')?.textContent?.trim() || '';
       return /^(?:Load failed\.|Structure loaded; matching source volume could not be displayed\.)/u.test(status) ? 'failed' : false;
     }, handle, { timeout: timeoutMs });
@@ -351,10 +370,76 @@ async function main() {
 
   // Exact identity structure still resolves through the normal public UI.
   const waterCards = await search('water', 'pubchem', 'structures');
+  await page.locator('#results-tab').press('ArrowLeft');
+  assert.equal(await page.locator('#search-tab').getAttribute('aria-selected'), 'true', 'left arrow activates the Search tab');
+  await page.locator('#search-tab').press('ArrowRight');
+  assert.equal(await page.locator('#results-tab').getAttribute('aria-selected'), 'true', 'right arrow restores the Results tab');
+  assert.equal((await page.evaluate(() => window.__dataViewer.getState())).atomCount, 2, 'tab changes must not discard the existing structure');
+  await page.setViewportSize({ width: 1440, height: 640 });
+  const compactHeight = await page.evaluate(() => ({ viewportHeight: innerHeight, pane: document.querySelector('#results-pane').getBoundingClientRect().toJSON(),
+    cards: document.querySelectorAll('#result-list .result-card').length, firstCard: document.querySelector('#result-list .result-card')?.getBoundingClientRect().toJSON(),
+    viewer: document.querySelector('.viewer-frame').getBoundingClientRect().toJSON() }));
+  assert.ok(compactHeight.pane.height >= 300 && compactHeight.firstCard?.width >= 300, 'results and cards must remain usable in a short desktop viewport');
+  assert.ok(compactHeight.cards > 0, 'short-height Results still show exact records');
+  evidence.resultsWorkspace.smallHeight = compactHeight;
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  check('readable-auto-focused-results-workspace-preserves-viewer-and-supports-keyboard-tabs', evidence.resultsWorkspace);
   const waterState = await loadCard(waterCards.first());
   assert.equal(waterState.sourceName, 'PubChem'); assert.equal(waterState.atomCount, 3);
   evidence.sourceSearches.push({ source: 'pubchem', query: 'water', atoms: waterState.atomCount });
   check('pubchem-water-exact-identity-three-atom-structure');
+
+  const mockJsonHeaders = { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'no-store' };
+  const emptyFixtureUrl = 'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/controlled-empty-result-fixture/cids/JSON';
+  const emptyFixture = route => route.fulfill({ status: 200, headers: mockJsonHeaders, body: JSON.stringify({ IdentifierList: { CID: [] } }) });
+  await page.route(emptyFixtureUrl, emptyFixture);
+  try {
+    const emptyCards = await search('controlled-empty-result-fixture', 'pubchem', 'structures');
+    assert.equal(await emptyCards.count(), 0);
+    assert.match(await page.locator('#search-status').innerText(), /No exact identity matches/u);
+    assert.equal((await page.evaluate(() => window.__dataViewer.getState())).atomCount, 3);
+    evidence.resultsWorkspace.empty = { kind: 'controlled same-origin browser route fixture, not a provider observation', status: await page.locator('#search-status').innerText() };
+  } finally { await page.unroute(emptyFixtureUrl, emptyFixture); }
+
+  const errorFixtureUrl = 'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/controlled-error-fixture/cids/JSON';
+  const errorFixture = route => route.fulfill({ status: 503, headers: mockJsonHeaders, body: JSON.stringify({ Fault: { Message: 'Verifier-controlled temporary outage.' } }) });
+  await page.route(errorFixtureUrl, errorFixture);
+  try {
+    const errorCards = await search('controlled-error-fixture', 'pubchem', 'structures');
+    assert.equal(await errorCards.count(), 0);
+    assert.match(await page.locator('#search-status').innerText(), /Search failed\..*PubChem.*temporarily unavailable/iu);
+    evidence.resultsWorkspace.error = { kind: 'controlled same-origin browser route fixture, not a provider observation', status: await page.locator('#search-status').innerText() };
+  } finally { await page.unroute(errorFixtureUrl, errorFixture); }
+
+  const cancelFixtureUrl = 'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/controlled-cancel-fixture/cids/JSON';
+  const cancelFixture = async route => { await new Promise(resolve => setTimeout(resolve, 1_200)); try { await route.fulfill({ status: 200, headers: mockJsonHeaders, body: JSON.stringify({ IdentifierList: { CID: [] } }) }); } catch { /* cancellation may dispose of the pending route */ } };
+  await page.route(cancelFixtureUrl, cancelFixture);
+  try {
+    await selectSource('pubchem', 'structures'); await page.locator('#query').fill('controlled-cancel-fixture'); await page.locator('#search-form button[type="submit"]').click();
+    await page.locator('#cancel-search').waitFor({ state: 'visible', timeout: 5_000 }); await page.locator('#cancel-search').click();
+    assert.equal(await page.locator('#search-status').innerText(), 'Search cancelled. No results from this search are shown.');
+    assert.equal(await page.locator('#result-list .result-card').count(), 0);
+    assert.equal((await page.evaluate(() => window.__dataViewer.getState())).atomCount, 3);
+    evidence.resultsWorkspace.cancelled = { kind: 'controlled delayed browser route fixture, not a provider observation', modelAtomsPreserved: 3 };
+  } finally { await page.unroute(cancelFixtureUrl, cancelFixture); }
+
+  const genericErrorFixture = async route => route.fulfill({ status: 503, headers: mockJsonHeaders, body: JSON.stringify({ error: 'Verifier-only partial failure fixture.' }) });
+  const partialPubChemUrl = 'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/controlled-partial-fixture/cids/JSON';
+  const partialPubChemFixture = route => route.fulfill({ status: 200, headers: mockJsonHeaders, body: JSON.stringify({ IdentifierList: { CID: [2244] } }) });
+  await page.route('https://**/*', genericErrorFixture); await page.route(partialPubChemUrl, partialPubChemFixture);
+  try {
+    await page.locator('.source-row').first().click();
+    await page.locator('#query').fill('controlled-partial-fixture'); await page.locator('#search-form button[type="submit"]').click();
+    await page.waitForFunction(() => document.querySelector('#search-status')?.textContent !== 'Searching available sources…'
+      && document.querySelector('#cancel-search')?.hidden === true, null, { timeout: 35_000 });
+    assert.equal(await page.locator('#results-tab').getAttribute('aria-selected'), 'true');
+    assert.equal(await page.locator('#result-list .result-card').count(), 1, 'one successful provider result remains visible beside partial errors');
+    assert.match(await page.locator('#search-status').innerText(), /Found 1 exact record.*could not be searched/u);
+    evidence.resultsWorkspace.partial = { kind: 'controlled browser routes: PubChem hit plus synthetic failures, not provider observations', retainedExactCards: 1,
+      status: await page.locator('#search-status').innerText() };
+  } finally { await page.unroute('https://**/*', genericErrorFixture); await page.unroute(partialPubChemUrl, partialPubChemFixture); }
+  await page.locator('.source-row').first().click();
+  check('results-workspace-empty-error-partial-and-cancel-states', evidence.resultsWorkspace);
 
   const diamondCards = await search('diamond', 'optimade-alexandria', 'crystals');
   assert.ok(await diamondCards.count() > 0, 'Alexandria phase lookup must return diamond');
@@ -388,7 +473,8 @@ async function main() {
   await page.locator('#electronic-plot').hover({ position: { x: 280, y: 220 } });
   await page.mouse.down(); await page.mouse.move(410, 290, { steps: 5 }); await page.mouse.up();
   const rotatedBandImage = await page.locator('#electronic-plot').screenshot();
-  assert.notEqual(sha256(rotatedBandImage), sha256(bandImage), 'drag must rotate the 3D band plot and change rendered pixels'); saveImage('nomad-band-rotated.png', rotatedBandImage);
+  assert.notEqual(sha256(rotatedBandImage), sha256(bandImage), 'drag must rotate the 3D band plot and change rendered pixels');
+  evidence.bandRotation = { before: sha256(bandImage), after: sha256(rotatedBandImage), pixelsChanged: true };
   await page.locator('[data-view-mode="dos"]').click();
   const dosImage = await page.locator('#dos-plot').screenshot(); assert.notEqual(sha256(dosImage), sha256(bandImage));
   assert.match(await page.locator('#dos-plot').getAttribute('aria-label'), /states per electron volt.*energy in electron volts/iu);
@@ -581,6 +667,21 @@ async function main() {
   mobilePage = await browser.newPage({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 1 });
   await mobilePage.goto(new URL('dataviewer/', rootUrl).href, { waitUntil: 'domcontentloaded', timeout: 30_000 });
   await mobilePage.waitForFunction(() => window.__dataViewer?.getState()?.status === 'rendered', null, { timeout: 30_000 });
+  await mobilePage.locator('#source-list [data-source-id="pubchem"]').waitFor({ state: 'visible', timeout: 30_000 });
+  await mobilePage.locator('#source-list [data-source-id="pubchem"]').click();
+  await mobilePage.locator('#query').fill('water'); await mobilePage.locator('#search-form button[type="submit"]').click();
+  await mobilePage.waitForFunction(() => document.querySelector('#search-status')?.textContent !== 'Searching available sources…'
+    && document.querySelector('#cancel-search')?.hidden === true, null, { timeout: 35_000 });
+  const mobileResults = await mobilePage.evaluate(() => ({ viewport: innerWidth, pageWidth: document.documentElement.scrollWidth,
+    pane: document.querySelector('#results-pane')?.getBoundingClientRect().toJSON(), titleSize: parseFloat(getComputedStyle(document.querySelector('.result-title') || document.querySelector('#results-heading')).fontSize),
+    cardCount: document.querySelectorAll('#result-list .result-card').length, viewerStatus: document.querySelector('#viewer-host')?.dataset.status,
+    tabs: [...document.querySelectorAll('.discovery-tab')].map(tab => tab.getAttribute('aria-selected')) }));
+  assert.ok(mobileResults.pageWidth <= mobileResults.viewport, 'mobile results must not cause horizontal document overflow');
+  assert.equal(mobileResults.tabs[1], 'true'); assert.ok(mobileResults.pane.width >= 340 && mobileResults.pane.height >= 300);
+  assert.ok(mobileResults.titleSize >= 15 && mobileResults.cardCount > 0, 'mobile results must be populated and readable');
+  assert.equal(mobileResults.viewerStatus, 'rendered', 'mobile search must leave the viewer mounted');
+  evidence.resultsWorkspace.mobile = mobileResults;
+  await mobilePage.locator('#search-tab').click();
   await mobilePage.locator('#orbital-panel > summary').click();
   const mobile = await mobilePage.evaluate(() => ({ viewport: innerWidth, pageWidth: document.documentElement.scrollWidth,
     frame: document.querySelector('.viewer-frame')?.getBoundingClientRect().toJSON(), drawer: document.querySelector('#orbital-panel')?.getBoundingClientRect().toJSON(),
@@ -589,7 +690,7 @@ async function main() {
   assert.ok(mobile.frame?.width >= 320 && mobile.frame.height >= 500, 'mobile structure viewer must remain large and usable');
   assert.ok(mobile.canvas?.width >= 300 && mobile.canvas.height >= 400, 'mobile 3D canvas must remain usable');
   assert.ok(mobile.controls.every(rect => rect.width > 0 && rect.right <= mobile.viewport + 1), 'compact volume drawer controls must fit the phone width');
-  evidence.mobile = mobile; check('375px-mobile-large-viewer-and-compact-volume-drawer');
+  evidence.mobile = mobile; check('375px-mobile-large-viewer-and-compact-volume-drawer', mobileResults);
 
   assert.deepEqual(pageErrors, [], 'DataViewer must not emit uncaught browser errors');
   evidence.pageErrors = pageErrors; evidence.consoleErrors = consoleErrors.slice(0, 30);

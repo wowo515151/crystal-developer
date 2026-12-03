@@ -67,6 +67,7 @@ test('own-Pages static GET checks retry one bounded transient 5xx without retryi
 
 test('hosted verifier covers acquired sources, UI workflows and cell bounds without solver acceptance gates', () => {
   for (const name of [
+    'readable-auto-focused-results-workspace-preserves-viewer-and-supports-keyboard-tabs',
     'source-acquired-manifest-source-identity-and-volume-hashes',
     'default-closed-volume-drawer-large-viewer-and-capability-filtered-sources',
     'cif-oblique-p1-dedup-repeat-metrics-outlines-reset-and-invalid-axis-rollback',
@@ -100,9 +101,30 @@ test('hosted verifier covers acquired sources, UI workflows and cell bounds with
     'retrieved density threshold must be inside the sampled data range');
   assert.match(checker, /#orbital-show-atoms'\)\.uncheck\(\)[\s\S]*?#orbital-isovalue'\)\.press\('End'\)[\s\S]*?atomsHiddenDensityPixels/u,
     'hosted pixels must show threshold-sensitive density with atoms hidden');
+  assert.match(checker, /saveImage\('results-workspace\.png'/u, 'hosted visual evidence must include the readable search-results workspace');
+  assert.match(checker, /setViewportSize\(\{ width: 1440, height: 640 \}\)/u, 'results must be checked at a short desktop height');
   assert.match(checker, /all-electron versus valence-electron convention remains unresolved/u, 'retrieved density convention must be visibly qualified');
   assert.match(checker, /only the source-verified neutral Al density is currently indexed/u);
   assert.match(checker, /providerId: 'archived-orbital-fields'[\s\S]*?not a provider failure/u);
   assert.match(checker, /manifest\.excludedDatasets/u, 'unsupported Al2O3 must be explicitly documented in the published manifest');
   assert.doesNotMatch(checker, /secondaryDensity|at least two source-retrieved Materials Cloud/u);
+});
+
+test('discovery results use an accessible dedicated workspace and remain responsive', () => {
+  const html = readFileSync(path.join(root, 'dataviewer/index.html'), 'utf8');
+  const css = readFileSync(path.join(root, 'dataviewer/style.css'), 'utf8');
+  assert.match(html, /role="tablist" aria-label="Discovery workspace"/u);
+  assert.match(html, /id="search-tab"[^>]*role="tab"[^>]*aria-controls="search-pane"/u);
+  assert.match(html, /id="results-tab"[^>]*role="tab"[^>]*aria-controls="results-pane"/u);
+  assert.match(html, /id="results-pane"[^>]*role="tabpanel"[^>]*aria-labelledby="results-tab"/u);
+  assert.match(html, /id="result-list"[^>]*role="group"[^>]*aria-label="Exact search matches"/u);
+  assert.match(html, /id="edit-search"/u);
+  assert.match(app, /setDiscoveryTab\('results'\); el\.resultsTab\.focus/u, 'search must move keyboard focus into the visible Results workspace');
+  assert.match(app, /el\.resultsHeading\.focus\(\{ preventScroll: true \}\)/u);
+  assert.match(app, /button\.setAttribute\('aria-pressed', 'false'\)/u, 'result cards must retain native button selection semantics');
+  assert.match(app, /ArrowLeft.*ArrowRight.*Home.*End/u, 'tablist must support standard arrow/Home/End navigation');
+  assert.match(css, /\.result-title\{font-size:14px;line-height:1\.4;white-space:normal;overflow-wrap:anywhere/u);
+  assert.match(css, /\.result-meta\{font-size:12px;line-height:1\.45;overflow-wrap:anywhere/u);
+  assert.match(css, /\.workspace:has\(\.sidebar\.results-active\)/u, 'desktop results mode must give the discovery pane more width');
+  assert.match(css, /@media\(max-width:720px\).*?\.sidebar\.results-active/u, 'mobile results mode must have its own usable layout');
 });

@@ -19,31 +19,38 @@
     </header>
 
     <main class="workspace">
-      <aside class="sidebar" aria-label="Structure sources and search">
-        <div class="sidebar-heading"><div><div class="eyebrow">DISCOVERY</div><h1>Find a structure</h1></div><span class="source-count" id="source-count">—</span></div>
-        <label class="search-label" for="query">Search structures</label>
-        <form class="search-form" id="search-form" role="search">
-          <span class="search-icon" aria-hidden="true">⌕</span>
-          <input id="query" name="query" type="search" placeholder="Formula, name, or ID" autocomplete="off" maxlength="180" aria-describedby="search-hint">
-          <button type="submit" class="search-submit" aria-label="Search">↵</button>
-        </form>
-        <div id="search-hint" class="search-hint">Exact chemical identity is the default. Choose a provider for its query types and examples; related full-text mentions are opt-in. Imported files stay in this browser, and no credentials are collected.</div>
-        <label class="search-mode-label" for="data-kind">DATA TYPE</label>
-        <select id="data-kind" class="compact-select"><option value="structures">Structures</option><option value="crystals">Crystals</option><option value="electronic">Electronic structure</option><option value="volumes">Electron density / volumes</option></select>
-        <label class="search-mode-label" for="search-mode">MATCH MODE</label>
-        <select id="search-mode" class="compact-select" aria-describedby="search-mode-hint"><option value="exact">Exact chemical identity (default)</option><option value="broad">Also show related full-text mentions</option></select>
-        <div id="search-mode-hint" class="search-hint">Related mentions are kept in a separate list and never counted as exact identity matches.</div>
-        <section class="source-section" aria-labelledby="sources-heading">
-          <div class="section-heading"><h2 id="sources-heading">DATA SOURCES</h2><span class="eyebrow-muted">ACCESS</span></div>
-          <div id="source-list" class="source-list"><div class="skeleton-row"></div><div class="skeleton-row"></div></div>
-        </section>
-        <div class="results-section" aria-labelledby="results-heading">
-          <div class="section-heading results-head"><h2 id="results-heading">RESULTS</h2><span id="result-count" class="eyebrow-muted">DEMO</span></div>
-          <div id="result-list" class="result-list" role="listbox" aria-label="Structure results"></div>
-          <section id="related-results-section" class="related-results-section" aria-labelledby="related-results-heading" hidden><div class="section-heading"><h2 id="related-results-heading">RELATED MENTIONS</h2><span class="eyebrow-muted">FULL TEXT</span></div><div id="related-result-list" class="result-list" role="listbox" aria-label="Related full-text results"></div></section>
+      <aside class="sidebar" aria-label="Structure discovery">
+        <div class="sidebar-heading"><div><div class="eyebrow">DISCOVERY</div><h1>Find source data</h1></div><span class="source-count" id="source-count">—</span></div>
+        <div class="discovery-tabs" role="tablist" aria-label="Discovery workspace">
+          <button id="search-tab" class="discovery-tab" type="button" role="tab" aria-selected="true" aria-controls="search-pane" tabindex="0">Search</button>
+          <button id="results-tab" class="discovery-tab" type="button" role="tab" aria-selected="false" aria-controls="results-pane" tabindex="-1">Results <span id="tab-result-count" class="tab-result-count">0</span></button>
+        </div>
+        <div id="search-pane" class="discovery-pane search-pane" role="tabpanel" aria-labelledby="search-tab">
+          <label class="search-label" for="query">Search source data</label>
+          <form class="search-form" id="search-form" role="search">
+            <span class="search-icon" aria-hidden="true">⌕</span>
+            <input id="query" name="query" type="search" placeholder="Formula, name, or ID" autocomplete="off" maxlength="180" aria-describedby="search-hint">
+            <button type="submit" class="search-submit" aria-label="Search">↵</button>
+          </form>
+          <div id="search-hint" class="search-hint">Exact chemical identity is the default. Choose a provider for its query types and examples; related full-text mentions are opt-in. Imported files stay in this browser, and no credentials are collected.</div>
+          <label class="search-mode-label" for="data-kind">DATA TYPE</label>
+          <select id="data-kind" class="compact-select"><option value="structures">Structures</option><option value="crystals">Crystals</option><option value="electronic">Electronic structure</option><option value="volumes">Electron density / volumes</option></select>
+          <label class="search-mode-label" for="search-mode">MATCH MODE</label>
+          <select id="search-mode" class="compact-select" aria-describedby="search-mode-hint"><option value="exact">Exact chemical identity (default)</option><option value="broad">Also show related full-text mentions</option></select>
+          <div id="search-mode-hint" class="search-hint">Related mentions are kept in a separate list and never counted as exact identity matches.</div>
+          <section class="source-section" aria-labelledby="sources-heading">
+            <div class="section-heading"><h2 id="sources-heading">DATA SOURCES</h2><span class="eyebrow-muted">ACCESS</span></div>
+            <div id="source-list" class="source-list"><div class="skeleton-row"></div><div class="skeleton-row"></div></div>
+          </section>
+        </div>
+        <section id="results-pane" class="discovery-pane results-section" role="tabpanel" aria-labelledby="results-tab" hidden>
+          <div class="results-workspace-heading"><div><div class="eyebrow">DISCOVERY RESULTS</div><h2 id="results-heading" tabindex="-1">Search results</h2></div><button type="button" id="edit-search" class="button button-quiet">Edit search</button></div>
+          <div class="section-heading results-head"><h3>EXACT MATCHES</h3><span id="result-count" class="eyebrow-muted">0</span></div>
+          <div id="result-list" class="result-list" role="group" aria-label="Exact search matches"></div>
+          <section id="related-results-section" class="related-results-section" aria-labelledby="related-results-heading" hidden><div class="section-heading"><h2 id="related-results-heading">RELATED MENTIONS</h2><span class="eyebrow-muted">FULL TEXT</span></div><div id="related-result-list" class="result-list" role="group" aria-label="Related full-text results"></div></section>
           <div id="search-status" class="search-status" role="status" aria-live="polite"></div>
           <button type="button" id="cancel-search" class="text-button cancel-search" hidden>Cancel search</button>
-        </div>
+        </section>
         <div class="sidebar-footer"><span class="footer-mark" aria-hidden="true">◈</span><span>Source terms travel with every record.</span></div>
       </aside>
 
