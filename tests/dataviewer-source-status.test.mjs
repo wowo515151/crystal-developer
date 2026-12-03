@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { formatRetryDelay, formatSourceFailure, formatSourceFailures, searchableSources, sourceQueryHint } from '../dataviewer/source-status.mjs';
+import { DataSourceError } from '../dataviewer/clients/http.mjs';
 
 const sources = [
   { id: 'pubchem', name: 'PubChem' },
@@ -52,6 +53,20 @@ test('HTTP error kinds keep access, network, conformer, and rate-limit meanings 
 
   const conformer = formatSourceFailure({ source: 'pubchem', error: { kind: 'missing-conformer' } }, sources);
   assert.match(conformer, /no 3D conformer/);
+});
+
+test('typed missing-representation errors retain their classification over an HTTP 404 cause', () => {
+  const cause = new DataSourceError('pubchem', 'record or endpoint not found', { status: 404, kind: 'not-found' });
+  const missingRepresentation = new DataSourceError('pubchem', '3D and 2D representations unavailable', {
+    status: 404, kind: 'missing-conformer', cause,
+  });
+  const direct = formatSourceFailure(missingRepresentation, sources);
+  assert.match(direct, /no 3D conformer and no usable 2D depiction/);
+  assert.doesNotMatch(direct, /record or endpoint was not found/);
+
+  const aggregate = formatSourceFailure({ source: 'pubchem', error: missingRepresentation }, sources);
+  assert.match(aggregate, /no 3D conformer and no usable 2D depiction/);
+  assert.doesNotMatch(aggregate, /record or endpoint was not found/);
 });
 
 test('multiple source failures are capped with an accurate remainder', () => {

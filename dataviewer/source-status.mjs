@@ -48,7 +48,11 @@ export function formatRetryDelay(milliseconds) {
 }
 
 function failureParts(item) {
-  const error = item?.error ?? item?.cause ?? item;
+  // Aggregate failures commonly wrap the actual provider error under `error`.
+  // A typed outer DataSourceError, however, may intentionally refine its
+  // cause (for example, a 2D/3D representation failure wrapping an HTTP 404).
+  // Keep that outer classification instead of accidentally downgrading it.
+  const error = item?.error ?? (item?.kind ? item : item?.cause ?? item);
   return {
     error,
     sourceId: item?.source ?? item?.sourceId ?? error?.source ?? null,
@@ -74,7 +78,7 @@ export function formatSourceFailure(item, sources = []) {
     case 'authentication': reason = 'The provider requested authentication; this viewer does not collect credentials. Choose a public source or review the provider’s access guidance.'; break;
     case 'access-denied': reason = 'The provider denied access; the response does not identify the underlying access policy. Try another available source or review the provider’s access terms.'; break;
     case 'not-found': reason = 'The provider reported that the record or endpoint was not found. Check the query or identifier, then try another source.'; break;
-    case 'missing-conformer': reason = 'PubChem has no 3D conformer for this compound. Try another CID or a different source.'; break;
+    case 'missing-conformer': reason = 'PubChem has no 3D conformer and no usable 2D depiction for this compound. Try another CID or a different source.'; break;
     case 'network': reason = 'The browser request failed; connectivity and CORS causes cannot be distinguished. Try another source.'; break;
     case 'timeout': reason = 'The request timed out. Try again later or use another source.'; break;
     case 'aborted': reason = 'The request was cancelled.'; break;

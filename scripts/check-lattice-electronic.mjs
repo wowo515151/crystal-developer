@@ -851,7 +851,7 @@ async function main() {
     stoppedSourcesAfterRateLimit: evidence.znOSelection.stoppedSourcesAfterSingleRateLimit });
 
   const pubchemOnlyZnO = await search('ZnO', 'pubchem', 'structures');
-  const exactPubchemZnO = pubchemOnlyZnO.locator('[data-source-id="pubchem"][data-record-id="3007857"]');
+  const exactPubchemZnO = page.locator('#result-list .result-card[data-source-id="pubchem"][data-record-id="3007857"]');
   assert.equal(await exactPubchemZnO.count(), 1, 'PubChem-only ZnO results must include the exact CID 3007857');
   evidence.znOSelection.pubchemOnly = { exactResults: await pubchemOnlyZnO.count(), selectedSource: 'pubchem', exactCidPresent: true };
   check('zno-pubchem-only-search-shows-exact-cid-result', evidence.znOSelection.pubchemOnly);
