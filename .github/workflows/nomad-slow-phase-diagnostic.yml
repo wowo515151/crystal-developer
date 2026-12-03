@@ -1,0 +1,33 @@
+name: NOMAD single slow-phase diagnostic
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  measure:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Run one strict-TLS 60-second bounded NOMAD request
+        run: node scripts/probe-nomad-slow-phase.mjs
+      - name: Retain bounded JSON metrics only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: nomad-slow-phase-diagnostic-${{ github.run_id }}
+          path: .runtime/nomad-slow-phase-diagnostic.json
+          if-no-files-found: error
+          retention-days: 30
