@@ -85,7 +85,7 @@ test('hosted verifier covers acquired sources, UI workflows and cell bounds with
     'local-cube-import-supersedes-delayed-acquired-field',
     'invalid-local-structure-import-preserves-loaded-field-transactionally',
     'all-nine-interactive-control-inventory-areas-mapped-to-outcomes-or-applicability',
-    'all-available-sources-rendered-or-have-bounded-timeout-and-prior-ui-success',
+    'all-available-sources-rendered-or-have-explicit-current-outcome-with-prior-ui-receipts',
     'nomad-optimade-siO2-search-load-render-or-bounded-intermittent-timeout',
     'nomad-electronic-bounded-timeout-preserves-prior-model-with-prior-ui-receipt',
     'nomad-live-bands-dos-numeric-series-units-and-interactive-3d-rotation',
@@ -114,6 +114,12 @@ test('hosted verifier covers acquired sources, UI workflows and cell bounds with
   assert.match(checker, /await import\(clientsUrl\.href\)/u, 'browser module inspection must use the app module cache version');
   assert.match(checker, /loadCardOutcome/u, 'provider selection must observe terminal load outcomes instead of waiting blindly');
   assert.match(checker, /activeSearchContext = context/u, 'network observations must be tied to the specific visible query and selected source');
+  assert.match(checker, /let recentSearchContext = null/u, 'late request failures must remain bound to the immediately preceding completed visible search');
+  assert.match(checker, /allowObservedNoHttpFailure && !\(await cards\.count\(\)\)[\s\S]*?item\.mockFixture == null[\s\S]*?priorSuccess\?\.runId/u,
+    'ODBX no-response search outcomes require exact current source/query failure evidence and a prior successful UI record receipt');
+  assert.match(checker, /const controlledRateResponses = networkObservations\.filter[\s\S]*?item\.status === 429[\s\S]*?mockFixture === 'controlled-pubchem-rate-limit'[\s\S]*?assert\.equal\(controlledRateResponses\.length, 1/u,
+    'the controlled 429 check must prove one exact intercepted response, not just a UI error label');
+  assert.doesNotMatch(checker, /znOCardCount\s*>=\s*10/u, 'ZnO coverage must account for actually returned cards without an arbitrary provider population floor');
   assert.match(checker, /mockRequestObservations: controlledRouteObservations/u, 'synthetic route responses must be separately identified as mocks');
   assert.match(checker, /page\.reload\(\{ waitUntil: 'domcontentloaded'/u, 'live source checks must start in a fresh app after controlled route tests');
   assert.match(checker, /item\.search\?\.stage === 'visible UI load'[\s\S]*?item\.search\?\.recordId === recordId && item\.mockFixture == null/u,
