@@ -258,7 +258,7 @@ try {
     const remoteDependencyHashes = await page.evaluate(async () => {
       const names = ['http.mjs', 'query.mjs']; const result = {};
       for (const name of names) {
-        const response = await fetch(new URL(`clients/${name}`, new URL('dataviewer/', location.href)), { cache: 'no-store' });
+        const response = await fetch(new URL(`clients/${name}`, location.href), { cache: 'no-store' });
         if (!response.ok) throw new Error(`Published ${name} HTTP ${response.status}`);
         const bytes = await response.arrayBuffer();
         let binary = ''; for (const value of new Uint8Array(bytes)) binary += String.fromCharCode(value);
