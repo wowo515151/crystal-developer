@@ -706,6 +706,7 @@ async function runSearch(query = el.query.value) {
   if (!api || typeof api.searchDatabases !== 'function') { el.searchStatus.textContent = 'Live source clients are unavailable. Check the source catalog and try again.'; el.searchStatus.className = 'search-status is-error'; setDiscoveryTab('results'); el.resultsHeading.focus({ preventScroll: true }); return; }
   searchController?.abort(); searchController = new AbortController(); const controller = searchController;
   setDiscoveryTab('results'); el.resultsTab.focus({ preventScroll: true });
+  el.searchTab.disabled = true;
   setState('searching', `Searching ${selectedSource ? sourceById(selectedSource)?.name || 'selected source' : 'all available sources'}.`);
   el.searchStatus.textContent = 'Searching available sources…'; el.searchStatus.className = 'search-status';
   el.resultList.replaceChildren(); el.relatedResults.replaceChildren(); el.relatedSection.hidden = true;
@@ -736,7 +737,7 @@ async function runSearch(query = el.query.value) {
     el.searchStatus.textContent = `Search failed. ${failures}`; el.searchStatus.className = 'search-status is-error';
     el.resultsHeading.focus({ preventScroll: true });
     setState(activeRecord ? 'rendered' : 'error', 'Search failed. The displayed model, if any, is unchanged.');
-  } finally { if (searchController === controller) { searchController = null; el.cancelSearch.hidden = true; } }
+  } finally { if (searchController === controller) { searchController = null; el.cancelSearch.hidden = true; el.searchTab.disabled = false; } }
 }
 
 async function selectResult(summary, selectedCard) {
@@ -1144,11 +1145,11 @@ document.querySelector('.discovery-tabs').addEventListener('keydown', event => {
   if (current < 0 || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
   event.preventDefault();
   const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (current + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
-  activateDiscoveryTab(next ? 'results' : 'search');
+  if (!tabs[next].disabled) activateDiscoveryTab(next ? 'results' : 'search');
 });
 el.searchMode.addEventListener('change', updateSearchHint);
 el.dataKind.addEventListener('change', () => { if (selectedSource && !sourceChoices().some(source => source.id === selectedSource)) selectedSource = null; renderSources(); el.resultList.replaceChildren(); el.relatedResults.replaceChildren(); el.relatedSection.hidden = true; el.resultCount.textContent = '—'; el.tabResultCount.textContent = '—'; el.searchStatus.textContent = 'Choose a source and search for this data type.'; });
-el.cancelSearch.addEventListener('click', () => { searchController?.abort(); searchController = null; el.cancelSearch.hidden = true; el.resultCount.textContent = '—'; el.tabResultCount.textContent = '—'; el.searchStatus.textContent = 'Search cancelled. No results from this search are shown.'; el.searchStatus.className = 'search-status'; el.resultsHeading.focus({ preventScroll: true }); setState(activeRecord ? 'rendered' : 'ready'); });
+el.cancelSearch.addEventListener('click', () => { searchController?.abort(); searchController = null; el.cancelSearch.hidden = true; el.searchTab.disabled = false; el.resultCount.textContent = '—'; el.tabResultCount.textContent = '—'; el.searchStatus.textContent = 'Search cancelled. No results from this search are shown.'; el.searchStatus.className = 'search-status'; el.resultsHeading.focus({ preventScroll: true }); setState(activeRecord ? 'rendered' : 'ready'); });
 el.importButton.addEventListener('click', () => el.fileInput.click());
 el.fileInput.addEventListener('change', event => { const file = event.currentTarget.files?.[0]; void importFile(file); event.currentTarget.value = ''; });
 el.exportButton.addEventListener('click', exportData);
@@ -1215,7 +1216,7 @@ globalThis.__dataViewer = Object.freeze({
     return globalThis.__dataViewerState;
   },
   selectSource: id => { selectedSource = id || null; renderSources(); },
-  cancelSearch: () => { searchController?.abort(); searchController = null; el.cancelSearch.hidden = true; el.searchStatus.textContent = 'Search cancelled.'; setState(activeRecord ? 'rendered' : 'ready'); },
+  cancelSearch: () => { searchController?.abort(); searchController = null; el.cancelSearch.hidden = true; el.searchTab.disabled = false; el.resultCount.textContent = '—'; el.tabResultCount.textContent = '—'; el.searchStatus.textContent = 'Search cancelled. No results from this search are shown.'; setState(activeRecord ? 'rendered' : 'ready'); },
   loadLocalFixture: () => loadLocalExample(),
   loadOrbital: (datasetId, fieldId) => {
     const dataset = orbitalManifest?.datasets?.find(item => item.id === String(datasetId));

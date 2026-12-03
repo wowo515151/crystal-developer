@@ -416,8 +416,12 @@ async function main() {
   await page.route(cancelFixtureUrl, cancelFixture);
   try {
     await selectSource('pubchem', 'structures'); await page.locator('#query').fill('controlled-cancel-fixture'); await page.locator('#search-form button[type="submit"]').click();
-    await page.locator('#cancel-search').waitFor({ state: 'visible', timeout: 5_000 }); await page.locator('#cancel-search').click();
+    await page.locator('#cancel-search').waitFor({ state: 'visible', timeout: 5_000 });
+    assert.equal(await page.locator('#search-status').innerText(), 'Searching available sources…');
+    assert.equal(await page.locator('#search-tab').isDisabled(), true, 'Search cannot hide the only Cancel control while a request is pending');
+    await page.locator('#cancel-search').click();
     assert.equal(await page.locator('#search-status').innerText(), 'Search cancelled. No results from this search are shown.');
+    assert.equal(await page.locator('#search-tab').isDisabled(), false, 'cancel restores access to the Search tab');
     assert.equal(await page.locator('#result-list .result-card').count(), 0);
     assert.equal((await page.evaluate(() => window.__dataViewer.getState())).atomCount, 3);
     evidence.resultsWorkspace.cancelled = { kind: 'controlled delayed browser route fixture, not a provider observation', modelAtomsPreserved: 3 };
