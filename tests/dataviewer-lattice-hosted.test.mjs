@@ -72,9 +72,12 @@ test('hosted verifier covers acquired sources, UI workflows and cell bounds with
     'default-closed-volume-drawer-large-viewer-and-capability-filtered-sources',
     'cif-oblique-p1-dedup-repeat-metrics-outlines-reset-and-invalid-axis-rollback',
     'alexandria-diamond-live-phase-and-configurable-repeat-preserves-source-cell',
-    'new-optimade-crystal-records-load-and-render-source-bound-3d',
+    'new-optimade-crystal-cases-render-or-record-the-single-exact-id-timeout',
+    'matterverse-exact-id-single-ui-attempt-timed-out-and-preserved-prior-model',
+    'nomad-optimade-timeout-ui-preserves-prior-model-with-prior-success-receipt',
     'all-active-legacy-structure-clients-search-load-and-render',
-    'every-available-registry-source-was-searched-loaded-and-rendered',
+    'all-available-sources-rendered-or-have-bounded-timeout-and-prior-ui-success',
+    'nomad-optimade-siO2-search-load-render-or-bounded-intermittent-timeout',
     'nomad-live-bands-dos-numeric-series-units-and-interactive-3d-rotation',
     'rejected-local-structure-preserves-prior-nomad-identity-graph-mode-and-repeat',
     'nomad-live-alumina-bands-dos-numeric-series-and-unit-labels',
@@ -128,7 +131,7 @@ test('discovery results use an accessible dedicated workspace and remain respons
   assert.match(app, /button\.setAttribute\('aria-pressed', 'false'\)/u, 'result cards must retain native button selection semantics');
   assert.match(app, /nomadEntry \? 'Entry' : 'Record'/u, 'all sources should expose their stable result identifiers');
   assert.match(app, /vectors \? 'unavailable' : 'CIF \/ PDB'/u, 'a malformed provider lattice must be called unavailable');
-  assert.match(checker, /source: 'optimade-nomad', query: 'SiO2',[^\n]*atoms: 12, requireCell: true/u,
+  assert.match(checker, /verifySourceStructure\(\{ source: 'optimade-nomad', query: 'SiO2',[\s\S]{0,240}?atoms: 12, requireCell: true, allowIntermittentTimeout: true/u,
     'NOMAD coverage must use the receipt-proven 12-site SiO2 record and validate the cell actually returned by the provider');
   assert.match(app, /el\.searchTab\.disabled = true/u, 'the Search tab must not hide the Cancel control during a live request');
   assert.match(app, /ArrowLeft.*ArrowRight.*Home.*End/u, 'tablist must support standard arrow/Home/End navigation');
