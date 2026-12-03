@@ -137,6 +137,8 @@ test('hosted verifier covers acquired sources, UI workflows and cell bounds with
     'all retained screenshots must use the named finite artifact budget');
   assert.match(checker, /let disorderedNomadImagesRetained = false[\s\S]*?const disorderImagesRetained = !disorderedNomadImagesRetained[\s\S]*?if \(disorderImagesRetained\)/u,
     'only the first unsupported NOMAD record may consume its three reserved screenshots');
+  assert.match(checker, /visibleAlertBounds\.y >= viewerHudBounds\.y \+ viewerHudBounds\.height/u,
+    'the retained-model notice must remain below the viewer HUD');
   assert.match(app, /function commitRecordReplacingVolume\(record\)/u, 'failed structure replacement must restore the active source field transactionally');
   assert.match(checker, /activeFieldRejectedStructureImport/u, 'invalid local import from a loaded source field must be exercised visibly');
   assert.match(checker, /kind: 'mock browser route, not a live provider observation'/u);

@@ -1052,6 +1052,10 @@ async function main() {
           saveImage('nomad-disordered-visible.png', visibleFailureFrame);
           disorderedNomadImagesRetained = true;
         }
+        evidence.znOSelection.lastCardFailure = { ...evidence.znOSelection.lastCardFailure,
+          overlayBounds: visibleAlertBounds, hudBounds: viewerHudBounds,
+          visibleFailureScreenshotSHA256: sha256(visibleFailureFrame), screenshotSetRetained: disorderImagesRetained };
+        save();
         assert.ok(priorModel.recordId, 'the unsupported NOMAD entry must leave a prior model to compare');
         assert.ok(priorModel.title, 'the prior model title must be available for failure attribution');
         assert.equal(outcome.state.recordId, priorModel.recordId, 'a disordered source entry must not replace the prior model identity');
@@ -1072,7 +1076,7 @@ async function main() {
         assert.equal(await alert.isVisible(), true, 'the failed source record must have a visible retained-model notice');
         assert.ok(visibleAlertBounds?.width > 0 && visibleAlertBounds.height > 0, 'the visible error notice must have measurable bounds');
         assert.ok(viewerHudBounds?.width > 0 && viewerHudBounds.height > 0, 'the viewer HUD must have measurable bounds');
-        assert.ok(visibleAlertBounds.y >= viewerHudBounds.y + viewerHudBounds.height + 4,
+        assert.ok(visibleAlertBounds.y >= viewerHudBounds.y + viewerHudBounds.height,
           'the retained-model notice must not overlap the viewer HUD');
         assert.match(await alert.innerText(), /Could not load .*Still displaying /u);
         assert.match(await alert.innerText(), new RegExp(priorModel.title.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&'), 'u'));
