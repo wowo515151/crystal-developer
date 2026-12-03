@@ -136,3 +136,51 @@ test('discovery results use an accessible dedicated workspace and remain respons
   assert.match(css, /\.workspace:has\(\.sidebar\.results-active\)/u, 'desktop results mode must give the discovery pane more width');
   assert.match(css, /@media\(max-width:720px\).*?\.sidebar\.results-active/u, 'mobile results mode must have its own usable layout');
 });
+
+test('oblique CUBE fields require and expose the renderer affine grid mapping', () => {
+  assert.match(app, /!volumeData\.matrix \|\| typeof volumeData\.getCoordinates !== 'function' \|\| typeof volumeData\.getIndex !== 'function'/u,
+    'the UI must reject oblique fields when the renderer cannot preserve affine coordinates');
+  assert.match(app, /basis\.some\(\(vector, index\) => vector\.some\(\(value, component\) => Math\.abs\(value - axes\[index\]\[component\]\) > tolerance\)\)/u,
+    'renderer basis steps must match all three original oblique CUBE axes');
+  assert.match(app, /mappedAtomCount = atoms\.filter\(atom => volumeData\.getIndex\(atom\.x, atom\.y, atom\.z\) >= 0\)\.length/u,
+    'the hosted viewer hook must report source-frame atoms inside the grid without requiring every atom to be inside');
+  assert.match(app, /unmappedAtomCount: atoms\.length - mappedAtomCount/u,
+    'atoms outside the finite grid domain must be reported rather than silently rejected');
+  assert.match(app, /rendererGeometry: activeVolumeRendererGeometry \? Object\.freeze/u,
+    'read-only hosted evidence must expose only bounded affine matrix, corners and mapped counts');
+  assert.match(app, /Signed Wannier\/projector amplitude/u, 'source projector fields need a source-accurate signed amplitude mode label');
+  assert.match(app, /field\?\.quantity === 'orbital' \|\| Boolean\(field\?\.orbitalKind\)/u,
+    'renderer mode availability must recognize source-typed projectors even if quantity is not the legacy MO orbital type');
+  assert.match(app, /Squared amplitude \|ψ\|² unavailable · source units not reported/u,
+    'unknown scalar units must disable probability conversion and state why');
+  assert.match(app, /Grid spatial units: \$\{field\.spatialUnits\}/u,
+    'source CUBE spatial units must be shown separately from unknown scalar units');
+  assert.match(app, /Paired geometry displayed in \$\{dataset\.geometry\.units\}/u,
+    'the paired XYZ frame coordinate units must be explicit');
+});
+
+test('source audit records the already-authorized upgrade as technical acceptance work', () => {
+  const audit = readFileSync(path.join(root, 'scripts/audit-dataviewer-sources.mjs'), 'utf8');
+  assert.match(audit, /state: 'authorized_scope_technical_evidence_pending', specDevelopmentReady: true, requiresExplicitApproval: false/u);
+  assert.match(audit, /original CrystalDeveloper R2 work remains deferred/iu);
+  assert.doesNotMatch(audit, /Do not begin Spec development|requiresExplicitApproval: true|requires explicit owner approval/iu);
+});
+
+test('hosted acceptance binds the NiO projector to its source frame and oblique grid', () => {
+  assert.match(checker, /materials-cloud-nio-spin-projectors/u);
+  assert.match(checker, /materials-cloud-nio-down-projectors/u);
+  assert.match(checker, /nio-dn-00001/u);
+  assert.match(checker, /f1d1f75058ee63e7d6c66adc43ca98f83c1b04073d6f5b0974293ef02f10a967/u);
+  assert.match(checker, /assert\.equal\(Number\(nioGeometryLines\[0\]\), 572/u);
+  assert.match(checker, /nioGrid\.gridAxesAngstrom/u);
+  assert.match(checker, /rendererGrid\.corners\[mask\]/u);
+  assert.match(checker, /nioNextThreshold/u);
+  assert.match(checker, /nioCloudBefore[\s\S]*?nioCloudAfter[\s\S]*?changing the projector cloud threshold must change rendered pixels/u);
+});
+
+test('MC3D terms distinguish withheld starting CIFs from published relaxed records', () => {
+  const optimade = readFileSync(path.join(root, 'dataviewer/clients/optimade.mjs'), 'utf8');
+  assert.match(optimade, /Some original starting CIFs or ICSD\/MPDS provenance may be withheld where redistribution is restricted/u);
+  assert.match(optimade, /serves its published final DFT-relaxed structures/u);
+  assert.doesNotMatch(optimade, /ICSD\/MPDS source structures are not redistributed by the archive/u);
+});

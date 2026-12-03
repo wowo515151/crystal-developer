@@ -141,7 +141,9 @@ function parseCube(text) {
   const tokens = lines.slice(valueStart).join(' ').trim().split(/\s+/u).filter(Boolean), voxelCount = dimensions.reduce((a,b) => a*b, 1);
   assert.equal(tokens.length, voxelCount * datasets, 'CUBE samples do not match grid dimensions'); let min = Infinity, max = -Infinity;
   for (const token of tokens) { const value = Number(token); assert.ok(Number.isFinite(value), 'CUBE contains a nonfinite sample'); min = Math.min(min, value); max = Math.max(max, value); }
-  return { atomCount, atoms, dimensions, axes, voxelCount, datasets, min, max };
+  const gridScale = unit === 'bohr' ? 0.529177210903 : 1;
+  return { atomCount, atoms, dimensions, axes: axes.map(axis => axis.map(value => value * gridScale)),
+    origin: lines[2].trim().split(/\s+/u).slice(1, 4).map(Number).map(value => value * gridScale), voxelCount, datasets, min, max };
 }
 
 function assertGeometryMatchesCube(geometry, cube, label) {
@@ -153,6 +155,12 @@ function assertGeometryMatchesCube(geometry, cube, label) {
     assert.ok(coords.length === 3 && coords.every((value, axis) => Number.isFinite(value) && Math.abs(value - atom.position[axis]) <= 2e-5),
       `${label} atom ${i + 1} position differs between CUBE and XYZ`);
   }
+}
+
+function assertVectorClose(actual, expected, label, tolerance = 2e-5) {
+  assert.ok(Array.isArray(actual) && actual.length === expected.length, `${label} vector dimensions differ`);
+  actual.forEach((value, index) => assert.ok(Number.isFinite(value) && Math.abs(value - expected[index]) <= tolerance,
+    `${label} component ${index + 1} differs: ${value} vs ${expected[index]}`));
 }
 
 async function main() {
@@ -175,7 +183,7 @@ async function main() {
   assert.equal(manifest.sourceRepository, release.source.repository); assert.equal(manifest.sourceRef, release.source.ref);
   assert.equal(String(manifest.workflowRunId), String(release.source.workflowRunId));
   assert.equal(String(manifest.workflowRunAttempt), String(release.source.workflowRunAttempt));
-  assert.ok(Array.isArray(manifest.datasets) && manifest.datasets.length >= 8, 'manifest must retain seven archived datasets and the verified acquired Al density');
+  assert.ok(Array.isArray(manifest.datasets) && manifest.datasets.length >= 9, 'manifest must retain seven archived datasets, verified Al density, and NiO projector field');
   const excludedAlumina = manifest.excludedDatasets?.find(item => String(item.formula).replace(/\s+/gu, '') === 'Al2O3');
   assert.ok(excludedAlumina, 'manifest must retain the unresolved Al2O3 source exclusion');
   assert.ok(excludedAlumina.atomicNumberZeroCount > 0 && excludedAlumina.referenceAtomicNumberZeroCount > 0,
@@ -200,6 +208,28 @@ async function main() {
     'retrieved dataset must bind its source record, URL, DOI, and creators');
   assert.ok(aluminum.provenance?.sourceUrl?.startsWith('https://') && typeof aluminum.provenance.changes === 'string' && aluminum.provenance.changes.length,
     'retrieval provenance must retain source URL and sampling changes');
+  const nioProjectors = manifest.datasets.find(dataset => dataset.providerId === 'materials-cloud-nio-spin-projectors'
+    && String(dataset.formula).replace(/\s+/gu, '') === 'NiO');
+  assert.ok(nioProjectors, 'the selected CC BY Materials Cloud NiO projector field must be in the source-locked manifest');
+  assert.equal(nioProjectors.id, 'materials-cloud-nio-down-projectors');
+  assert.equal(nioProjectors.source?.id, '8ag45-80d77'); assert.match(nioProjectors.source?.doi || '', /10\.24435\/materialscloud:zb-sz/iu);
+  assert.match(nioProjectors.license || nioProjectors.source?.license || '', /CC\s*BY\s*4\.0/iu);
+  const nioGeometryLines = nioProjectors.geometry.data.trimEnd().split(/\r?\n/u);
+  assert.equal(Number(nioGeometryLines[0]), 572, 'NiO field geometry must retain the full 572-atom CUBE frame');
+  const nioElements = nioGeometryLines.slice(2).map(line => line.trim().split(/\s+/u)[0]);
+  assert.equal(nioElements.filter(element => element === 'Ni').length, 308);
+  assert.equal(nioElements.filter(element => element === 'O').length, 264);
+  const nioField = nioProjectors.fields.find(field => field.id === 'nio-dn-00001');
+  assert.ok(nioField, 'selected source member must resolve to the stable NiO field ID');
+  assert.equal(nioField.sourceMember, 'linscott-2026-dftuv-is-equivalent-version-1/NiO/01-wannierization/04-wannierize-down/03-w90/NiO.dn_00001.cube');
+  assert.equal(nioField.sourceMemberSHA256, 'f1d1f75058ee63e7d6c66adc43ca98f83c1b04073d6f5b0974293ef02f10a967');
+  assert.equal(nioField.geometryFrameSHA256, '42c9063c2a4ff3f9cf312e8412212d2cdba36b8b01ad442edae6332e3e9dcb9e');
+  assert.equal(nioProjectors.provenance?.sourceMemberSHA256, nioField.sourceMemberSHA256);
+  assert.equal(nioField.quantity, 'orbital'); assert.equal(nioField.orbitalKind, 'wannier-function-projector');
+  assert.equal(nioField.displayLabel, 'NiO spin-down Wannier/projector field 1 (as deposited)');
+  assert.equal(nioField.rawDeclaredScalarUnits, null); assert.equal(nioField.units, 'source units (not supplied)');
+  assert.equal(nioField.unitsUnknown, true); assert.equal(nioField.probabilityAllowed, false);
+  assert.ok(nioField.grid?.size?.reduce((a, b) => a * b, 1) <= 300_000, 'sampled NiO grid must fit the bounded interactive renderer');
 
   const verifiedFields = [];
   for (const dataset of manifest.datasets) {
@@ -223,7 +253,8 @@ async function main() {
       assert.deepEqual(cube.dimensions, field.grid.size); assert.ok(cube.max > 0 || cube.min < 0);
       assertGeometryMatchesCube(dataset.geometry, cube, `${dataset.id}/${field.id}`);
       if (dataset === aluminum) assert.equal(field.quantity, 'electron-density', 'retrieved aluminum field must be density, never an orbital');
-      verifiedFields.push({ datasetId: dataset.id, fieldId: field.id, quantity: field.quantity, bytes: field.bytes, sha256: field.sha256, dimensions: cube.dimensions });
+      verifiedFields.push({ datasetId: dataset.id, fieldId: field.id, quantity: field.quantity, bytes: field.bytes, sha256: field.sha256,
+        dimensions: cube.dimensions, ...(dataset === nioProjectors && field === nioField ? { gridOriginAngstrom: cube.origin, gridAxesAngstrom: cube.axes, atomCount: cube.atomCount } : {}) });
     }
   }
   assert.ok(aluminum.fields.some(field => field.quantity === 'electron-density'));
@@ -666,6 +697,69 @@ async function main() {
   await page.locator('#orbital-show-atoms').check();
   await page.locator('#orbital-clear').click(); const aluminumClearPixels = await page.locator('#viewer-host canvas').first().screenshot();
   assert.notEqual(sha256(aluminumPixels), sha256(aluminumClearPixels), 'source density must add visible pixels to the matching source geometry');
+
+  const nioCards = await search('NiO', 'materials-cloud-nio-spin-projectors', 'volumes');
+  assert.ok(await nioCards.count() > 0, `Materials Cloud NiO projector search failed: ${await page.locator('#search-status').innerText()}`);
+  const nioTarget = nioCards.filter({ hasText: /NiO spin-down Wannier\/projector field 1 \(as deposited\)/iu }).first();
+  assert.ok(await nioTarget.count() > 0, 'volume results must identify the deposited NiO spin-down projector field');
+  const nioState = await loadCard(nioTarget);
+  assert.equal(nioState.selectedSource, 'materials-cloud-nio-spin-projectors');
+  assert.equal(nioState.orbital.providerId, 'materials-cloud-nio-spin-projectors');
+  assert.equal(nioState.orbital.datasetId, nioProjectors.id); assert.equal(nioState.orbital.fieldId, nioField.id);
+  assert.equal(nioState.orbital.sourceRecordId, '8ag45-80d77'); assert.match(nioState.orbital.sourceDoi, /10\.24435\/materialscloud:zb-sz/iu);
+  assert.equal(nioState.orbital.orbitalKind, 'wannier-function-projector');
+  assert.equal(nioState.orbital.displayLabel, 'NiO spin-down Wannier/projector field 1 (as deposited)');
+  assert.equal(nioState.orbital.unitsUnknown, true); assert.equal(nioState.orbital.probabilityAllowed, false);
+  assert.equal(nioState.orbital.fieldUnits, 'source units (not supplied)');
+  assert.equal(nioState.orbital.spatialUnits, 'bohr');
+  assert.match(nioState.orbital.spatialUnitsBasis, /convention-derived interpretation/u);
+  assert.equal(nioState.atomCount, 572, 'the loaded field must retain its exact 572-atom source frame');
+  assert.deepEqual(nioState.orbital.gridDimensions, nioField.grid.size);
+  const nioGrid = verifiedFields.find(item => item.datasetId === nioProjectors.id && item.fieldId === nioField.id);
+  assert.ok(nioGrid && nioGrid.dimensions.every(dimension => dimension === 54), 'NiO display grid must be the documented 54³ stride-4 sample');
+  const rendererGrid = nioState.orbital.rendererGeometry;
+  assert.ok(rendererGrid && rendererGrid.matrix.length === 16 && rendererGrid.corners.length === 8);
+  assertVectorClose(rendererGrid.origin, nioGrid.gridOriginAngstrom, 'pinned renderer CUBE origin');
+  rendererGrid.basis.forEach((vector, index) => assertVectorClose(vector, nioGrid.gridAxesAngstrom[index], `pinned renderer grid axis ${index + 1}`));
+  assert.ok(nioGrid.gridAxesAngstrom.some((axis, index) => axis.some((value, component) => component !== index && Math.abs(value) > 1e-6)),
+    'NiO source CUBE must retain its oblique axes in the sampled grid');
+  for (let mask = 0; mask < 8; mask++) {
+    const expectedCorner = [0, 1, 2].map(component => nioGrid.gridOriginAngstrom[component] + [0, 1, 2].reduce((sum, axis) =>
+      sum + ((mask >> axis) & 1) * (nioGrid.dimensions[axis] - 1) * nioGrid.gridAxesAngstrom[axis][component], 0));
+    assertVectorClose(rendererGrid.corners[mask], expectedCorner, `pinned renderer grid corner ${mask}`);
+  }
+  assert.equal(rendererGrid.atomCount, 572); assert.equal(rendererGrid.mappedAtomCount + rendererGrid.unmappedAtomCount, 572);
+  const nioProvenance = await page.locator('#orbital-provenance').innerText();
+  assert.ok(nioProvenance.includes(nioField.displayLabel));
+  assert.match(nioProvenance, /units not reported/u); assert.match(nioProvenance, /normalization is not assessed/u);
+  assert.match(nioProvenance, /Grid spatial units: bohr/u); assert.match(nioProvenance, /Paired geometry displayed in angstrom/u);
+  assert.match(nioProvenance, /positive grid counts signal Bohr/u);
+  assert.match(await page.locator('#orbital-field option:checked').innerText(), /NiO spin-down Wannier\/projector field 1 \(as deposited\).*units not reported/u);
+  assert.equal(await page.locator('#orbital-mode option[value="probability"]').isDisabled(), true,
+    'unknown source scalar units must prevent a probability or density conversion');
+  assert.match(await page.locator('#orbital-mode option[value="phase"]').innerText(), /Wannier\/projector amplitude/u);
+  assert.doesNotMatch(nioProvenance, /\b(?:MO|HOMO|occupation|energy)\b/iu, 'source field must not claim molecular-orbital identity or occupation semantics');
+  await page.locator('#orbital-mode').selectOption('phase');
+  const nioPhasePixels = await page.locator('#viewer-host canvas').first().screenshot();
+  await page.locator('#orbital-mode').selectOption('cloud');
+  await page.waitForFunction(() => /volumetric cloud/u.test(document.querySelector('#orbital-message')?.textContent || ''), null, { timeout: 20_000 });
+  const nioCloudBefore = await page.locator('#viewer-host canvas').first().screenshot();
+  assert.notEqual(sha256(nioPhasePixels), sha256(nioCloudBefore), 'signed phase and volumetric cloud modes must render distinct source field pixels');
+  const nioThreshold = page.locator('#orbital-isovalue'), nioInitialThreshold = Number(await nioThreshold.inputValue());
+  const nioMaximumThreshold = Number(await nioThreshold.getAttribute('max'));
+  const nioNextThreshold = Math.min(nioMaximumThreshold, nioInitialThreshold + Math.max(0.00001, Math.abs(nioInitialThreshold) * 0.2));
+  await nioThreshold.evaluate((input, value) => { input.value = String(value); input.dispatchEvent(new Event('input', { bubbles: true })); }, nioNextThreshold);
+  const nioCloudAfter = await page.locator('#viewer-host canvas').first().screenshot();
+  assert.notEqual(sha256(nioCloudBefore), sha256(nioCloudAfter), 'changing the projector cloud threshold must change rendered pixels');
+  evidence.orbitalLoads.push({ providerId: nioState.orbital.providerId, datasetId: nioState.orbital.datasetId, fieldId: nioState.orbital.fieldId,
+    sourceRecordId: nioState.orbital.sourceRecordId, sourceDoi: nioState.orbital.sourceDoi, orbitalKind: nioState.orbital.orbitalKind,
+    scalarUnits: nioState.orbital.fieldUnits, unitsUnknown: nioState.orbital.unitsUnknown, probabilityAllowed: nioState.orbital.probabilityAllowed,
+    gridDimensions: nioState.orbital.gridDimensions, obliqueBasis: rendererGrid.basis, gridOrigin: rendererGrid.origin,
+    sourceAtoms: rendererGrid.atomCount, atomsInsideGrid: rendererGrid.mappedAtomCount, atomsOutsideGrid: rendererGrid.unmappedAtomCount,
+    phaseCloudPixelDifference: sha256(nioPhasePixels) !== sha256(nioCloudBefore), cloudThresholdPixelChange: sha256(nioCloudBefore) !== sha256(nioCloudAfter) });
+  check('search-discovered-nio-projector-units-and-live-affine-oblique-grid-rendering');
+  await page.locator('#orbital-show-atoms').check(); await page.locator('#orbital-clear').click();
+
   const corruptDataset = manifest.datasets.find(dataset => dataset.providerId === 'archived-orbital-fields'
     && dataset.id !== archivedWater.id && dataset.fields.some(field => field.quantity === 'orbital'));
   assert.ok(corruptDataset, 'a second archived field is available for the integrity fixture');

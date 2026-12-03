@@ -57,6 +57,7 @@ let activeOrbitalDataset = null;
 let activeOrbitalField = null;
 let activeVolume = null;
 let activeVolumeShapes = [];
+let activeVolumeRendererGeometry = null;
 let volumeSurfaceCount = 0;
 let importedDatasetIndex = 0;
 let importedVolume = false;
@@ -149,6 +150,7 @@ function detachModels() {
   if (!viewer) return;
   viewer.clear();
   activeVolumeShapes = [];
+  activeVolumeRendererGeometry = null;
   volumeSurfaceCount = 0;
 }
 
@@ -167,7 +169,7 @@ function fieldSlice(volume, datasetIndex = 0, probability = false) {
 
 function volumeUnits() {
   if (importedVolume) return 'units not supplied';
-  const sourceUnits = text(activeOrbitalField?.units, 'units not supplied');
+  const sourceUnits = activeOrbitalField?.unitsUnknown ? 'units not reported' : text(activeOrbitalField?.units, 'units not supplied');
   if (el.orbitalMode.value !== 'probability') return sourceUnits;
   if (sourceUnits === 'bohr^(-3/2)' || sourceUnits === 'bohr^-3/2') return 'bohr^-3';
   if (sourceUnits === 'angstrom^-3/2') return 'angstrom^-3';
@@ -213,19 +215,43 @@ function renderActiveVolume() {
   if (!activeVolume || !viewer) return;
   if (!globalThis.$3Dmol?.VolumeData || typeof viewer.addIsosurface !== 'function') throw new Error('The pinned renderer does not expose volumetric isosurfaces.');
   const mode = el.orbitalMode.value;
-  const isOrbital = activeOrbitalField?.quantity === 'orbital';
+  const isOrbital = activeOrbitalField?.quantity === 'orbital' || Boolean(activeOrbitalField?.orbitalKind);
   if (mode === 'probability' && !isOrbital) throw new Error('Probability mode is defined only for orbital amplitude fields.');
   if (mode === 'density' && isOrbital && !importedVolume) throw new Error('An orbital amplitude cannot be displayed as occupied electron density.');
   const values = fieldSlice(activeVolume, importedVolume ? importedDatasetIndex : 0, mode === 'probability');
   const range = volumeRange(values);
   const volumeData = new globalThis.$3Dmol.VolumeData(fieldVolumeText(values, mode), activeVolume.format);
+  activeVolumeRendererGeometry = null;
+  const axes = activeVolume.grid.axes;
+  if (Array.isArray(axes) && axes.length === 3 && axes.some((axis, index) => axis.some((value, component) => component !== index && Math.abs(value) > 1e-8))) {
+    if (!volumeData.matrix || typeof volumeData.getCoordinates !== 'function' || typeof volumeData.getIndex !== 'function') {
+      throw new Error('This oblique volume grid cannot be rendered with its full affine axes by the pinned renderer.');
+    }
+    const dimensions = volumeData.size;
+    const coordinateAt = (x, y, z) => volumeData.getCoordinates(x * dimensions.y * dimensions.z + y * dimensions.z + z);
+    const origin = coordinateAt(0, 0, 0);
+    const basis = [coordinateAt(1, 0, 0), coordinateAt(0, 1, 0), coordinateAt(0, 0, 1)]
+      .map(point => [point.x - origin.x, point.y - origin.y, point.z - origin.z]);
+    const tolerance = 2e-5;
+    if (basis.some((vector, index) => vector.some((value, component) => Math.abs(value - axes[index][component]) > tolerance))) {
+      throw new Error('The renderer affine volume transform does not match the source CUBE grid axes.');
+    }
+    const corners = [];
+    for (let mask = 0; mask < 8; mask++) {
+      const point = coordinateAt((mask & 1) ? dimensions.x - 1 : 0, (mask & 2) ? dimensions.y - 1 : 0, (mask & 4) ? dimensions.z - 1 : 0);
+      corners.push([point.x, point.y, point.z]);
+    }
+    const atoms = viewer.selectedAtoms({});
+    const mappedAtomCount = atoms.filter(atom => volumeData.getIndex(atom.x, atom.y, atom.z) >= 0).length;
+    activeVolumeRendererGeometry = { matrix: Array.from(volumeData.matrix.elements).slice(0, 16), origin: [origin.x, origin.y, origin.z], basis, corners, mappedAtomCount, unmappedAtomCount: atoms.length - mappedAtomCount, atomCount: atoms.length };
+  }
   const opacity = Number(el.orbitalOpacity.value);
   const threshold = Number(el.orbitalIsovalue.value);
   activeVolumeShapes = [];
   volumeSurfaceCount = 0;
   if (mode === 'cloud') {
     if (typeof viewer.addVolumetricRender !== 'function') throw new Error('Volumetric cloud rendering is unavailable in the pinned 3Dmol build; use a surface mode.');
-    const signedField = activeOrbitalField?.quantity === 'orbital' || (importedVolume && range.min < 0 && range.max > 0);
+    const signedField = isOrbital || (importedVolume && range.min < 0 && range.max > 0);
     const transferfn = cloudTransferFunction(range, threshold, opacity, signedField);
     const cloud = viewer.addVolumetricRender(volumeData, { transferfn, subsamples: 4 });
     if (cloud) activeVolumeShapes.push(cloud);
@@ -859,11 +885,13 @@ function selectedOrbitalField(dataset = selectedOrbitalDataset()) {
 }
 
 function setOrbitalModeAvailability(field, imported = false) {
-  const isOrbital = field?.quantity === 'orbital';
+  const isOrbital = field?.quantity === 'orbital' || Boolean(field?.orbitalKind);
+  const sourceProjector = field?.orbitalKind === 'wannier-function-projector';
+  const probabilityAllowed = isOrbital && field?.probabilityAllowed !== false;
   const isDensity = field?.quantity === 'electron-density' || field?.quantity === 'valence-electron-density';
   for (const option of el.orbitalMode.options) {
-    if (option.value === 'phase') { option.disabled = !isOrbital && !imported; option.textContent = imported ? 'Signed scalar · ± surface colors' : 'Signed orbital amplitude · phase colors'; }
-    if (option.value === 'probability') { option.disabled = !isOrbital; option.textContent = 'Orbital probability |ψ|²'; }
+    if (option.value === 'phase') { option.disabled = !isOrbital && !imported; option.textContent = sourceProjector ? 'Signed Wannier/projector amplitude · sign colors' : imported ? 'Signed scalar · ± surface colors' : 'Signed orbital amplitude · phase colors'; }
+    if (option.value === 'probability') { option.disabled = !probabilityAllowed; option.textContent = field?.unitsUnknown ? 'Squared amplitude |ψ|² unavailable · source units not reported' : field?.probabilityAllowed === false ? 'Squared amplitude |ψ|² unavailable for this field' : 'Orbital probability |ψ|²'; }
     if (option.value === 'density') { option.disabled = !isDensity && !imported; option.textContent = imported ? 'Positive imported scalar · no density claim' : 'Electron density · positive'; }
     if (option.value === 'cloud') option.disabled = !viewer || typeof viewer.addVolumetricRender !== 'function';
   }
@@ -879,7 +907,8 @@ function populateOrbitalFields(dataset) {
   }
   for (const field of dataset.fields) {
     const option = document.createElement('option'); option.value = field.id;
-    const identity = field.quantity === 'orbital' ? `${field.label} · ${field.occupation ?? 'occupation not supplied'} e⁻ · ${field.spin || 'spin not supplied'} spin · ${field.energyEV ?? 'energy not supplied'} eV`
+    const identity = field.orbitalKind ? `${field.displayLabel || field.label} · ${field.unitsUnknown ? 'units not reported' : field.units || 'units not supplied'}`
+      : field.quantity === 'orbital' ? `${field.label} · ${field.occupation ?? 'occupation not supplied'} e⁻ · ${field.spin || 'spin not supplied'} spin · ${field.energyEV ?? 'energy not supplied'} eV`
       : `${field.label} · ${field.quantity} · ${field.units || 'units not supplied'}`;
     option.textContent = identity; el.orbitalField.append(option);
   }
@@ -918,23 +947,28 @@ function assertFieldGeometryMatches(geometry, grid) {
 
 function updateOrbitalProvenance(dataset, field, { imported = false } = {}) {
   el.orbitalLegend.hidden = false;
-  const orbital = field?.quantity === 'orbital';
+  const orbital = field?.quantity === 'orbital' || Boolean(field?.orbitalKind);
+  const sourceProjector = field?.orbitalKind === 'wannier-function-projector';
   el.orbitalLegendSwatches.hidden = !((orbital || imported) && el.orbitalMode.value === 'phase');
   if (el.orbitalMode.value === 'phase' && el.orbitalLegendSwatches.childNodes.length >= 4) {
-    el.orbitalLegendSwatches.childNodes[1].textContent = imported ? ' positive scalar' : ' positive phase';
-    el.orbitalLegendSwatches.childNodes[3].textContent = imported ? ' negative scalar' : ' negative phase';
+    el.orbitalLegendSwatches.childNodes[1].textContent = imported ? ' positive scalar' : sourceProjector ? ' positive sign' : ' positive phase';
+    el.orbitalLegendSwatches.childNodes[3].textContent = imported ? ' negative scalar' : sourceProjector ? ' negative sign' : ' negative phase';
   }
   const source = dataset?.source || dataset?.provenance || {};
   const references = Array.isArray(dataset?.references) ? dataset.references.filter(value => typeof value === 'string' && value.trim()) : [];
   const sourceText = dataset ? [source.provider, source.name, source.recordId, source.doi, source.license, dataset.geometryLicense, dataset.provenance?.description || dataset.provenance, references.join(', ')].filter(value => typeof value === 'string' && value.trim()).join(' · ')
     : imported ? 'User-supplied local volume · provenance not assessed' : 'Source volume';
-  const quantityLabel = el.orbitalMode.value === 'probability' ? 'orbital probability |ψ|²' : field?.quantity || (imported ? 'user-imported scalar field' : 'scalar field');
-  const orbitalDetails = field?.quantity === 'orbital' ? [field.orbitalIndex != null && `MO ${field.orbitalIndex}`, field.energyEV != null && `${field.energyEV} eV`, field.occupation != null && `occupation ${field.occupation}`, field.spin && `${field.spin} spin`].filter(Boolean).join(' · ') : '';
-  const unitsBasis = typeof field?.unitsBasis === 'string' && field.unitsBasis.trim() ? `Units basis: ${field.unitsBasis.trim()}` : '';
+  const quantityLabel = el.orbitalMode.value === 'probability' ? 'squared supplied amplitude |ψ|² (not a normalized probability)' : field?.orbitalKind ? `${field.orbitalKind} amplitude` : field?.quantity || (imported ? 'user-imported scalar field' : 'scalar field');
+  const orbitalDetails = field?.orbitalKind ? text(field.displayLabel, text(field.label, 'Source field label not supplied'))
+    : field?.quantity === 'orbital' ? [field.orbitalIndex != null && `MO ${field.orbitalIndex}`, field.energyEV != null && `${field.energyEV} eV`, field.occupation != null && `occupation ${field.occupation}`, field.spin && `${field.spin} spin`].filter(Boolean).join(' · ') : '';
+  const unitsBasis = field?.unitsUnknown ? 'Source did not report scalar amplitude units; normalization is not assessed.'
+    : typeof field?.unitsBasis === 'string' && field.unitsBasis.trim() ? `Units basis: ${field.unitsBasis.trim()}` : '';
+  const spatialUnitsBasis = field?.spatialUnits ? `Grid spatial units: ${field.spatialUnits}${field.spatialUnitsBasis || field.spatialUnitsConfidence ? ` (${field.spatialUnitsBasis || field.spatialUnitsConfidence})` : ''}` : '';
+  const geometryUnits = dataset?.geometry?.units ? `Paired geometry displayed in ${dataset.geometry.units}.` : '';
   const densityConvention = dataset?.providerId === 'materials-cloud-electron-density'
     && (field?.quantity === 'electron-density' || field?.quantity === 'valence-electron-density')
     ? 'All-electron versus valence-electron convention remains unresolved in the source record.' : '';
-  el.orbitalProvenance.textContent = `${imported ? 'Local import' : `${dataset?.name || dataset?.id}${dataset?.method ? ` · ${dataset.method}` : ''}`} · ${quantityLabel} · ${volumeUnits()}${unitsBasis ? ` · ${unitsBasis}` : ''}${densityConvention ? ` · ${densityConvention}` : ''}${orbitalDetails ? ` · ${orbitalDetails}` : ''}${sourceText ? ` · ${sourceText}` : ''}`;
+  el.orbitalProvenance.textContent = `${imported ? 'Local import' : `${dataset?.name || dataset?.id}${dataset?.method ? ` · ${dataset.method}` : ''}`} · ${quantityLabel} · ${volumeUnits()}${unitsBasis ? ` · ${unitsBasis}` : ''}${spatialUnitsBasis ? ` · ${spatialUnitsBasis}` : ''}${geometryUnits ? ` · ${geometryUnits}` : ''}${densityConvention ? ` · ${densityConvention}` : ''}${orbitalDetails ? ` · ${orbitalDetails}` : ''}${sourceText ? ` · ${sourceText}` : ''}`;
 }
 
 async function loadSelectedOrbital() {
@@ -1039,7 +1073,7 @@ function clearActiveVolume({ preserveStructureState = false } = {}) {
   const hadVolume = Boolean(activeVolume);
   if (activeVolumeShapes.length && viewer && typeof viewer.removeShape === 'function') for (const shape of activeVolumeShapes) viewer.removeShape(shape);
   else if (activeVolumeShapes.length && viewer && typeof viewer.removeAllShapes === 'function') viewer.removeAllShapes();
-  activeVolumeShapes = []; volumeSurfaceCount = 0; activeVolume = null; activeOrbitalDataset = null; activeOrbitalField = null; importedVolume = false;
+  activeVolumeShapes = []; activeVolumeRendererGeometry = null; volumeSurfaceCount = 0; activeVolume = null; activeOrbitalDataset = null; activeOrbitalField = null; importedVolume = false;
   el.orbitalExport.disabled = true; el.orbitalClear.disabled = true; el.orbitalLegend.hidden = true;
   el.orbitalMessage.textContent = 'Volume field cleared.'; el.orbitalMessage.classList.remove('is-error');
   const periodic = activeRecord ? periodicStructureInfo(activeRecord) : null;
@@ -1114,7 +1148,11 @@ function updateTestingHook() {
       datasetId: activeOrbitalDataset?.id || null, providerId: activeOrbitalDataset?.providerId || null, sourceRecordId: activeOrbitalDataset?.source?.id || null,
       sourceDoi: activeOrbitalDataset?.source?.doi || null, sourceLicense: activeOrbitalDataset?.source?.license || activeOrbitalDataset?.license || null,
       provenanceKind: activeOrbitalDataset?.provenance?.kind || null, fieldId: activeOrbitalField?.id || null, fieldQuantity: activeOrbitalField?.quantity || type,
-      fieldUnits: activeOrbitalField?.units || null, fieldUnitsBasis: activeOrbitalField?.unitsBasis || null }) });
+      fieldUnits: activeOrbitalField?.units || null, fieldUnitsBasis: activeOrbitalField?.unitsBasis || null,
+      orbitalKind: activeOrbitalField?.orbitalKind || null, displayLabel: activeOrbitalField?.displayLabel || null,
+      unitsUnknown: activeOrbitalField?.unitsUnknown === true, probabilityAllowed: activeOrbitalField?.probabilityAllowed !== false,
+      spatialUnits: activeOrbitalField?.spatialUnits || null, spatialUnitsBasis: activeOrbitalField?.spatialUnitsBasis || activeOrbitalField?.spatialUnitsConfidence || null,
+      rendererGeometry: activeVolumeRendererGeometry ? Object.freeze({ matrix: [...activeVolumeRendererGeometry.matrix], origin: [...activeVolumeRendererGeometry.origin], basis: activeVolumeRendererGeometry.basis.map(vector => [...vector]), corners: activeVolumeRendererGeometry.corners.map(point => [...point]), mappedAtomCount: activeVolumeRendererGeometry.mappedAtomCount, unmappedAtomCount: activeVolumeRendererGeometry.unmappedAtomCount, atomCount: activeVolumeRendererGeometry.atomCount }) : null }) });
 }
 
 async function initializeClients() {
@@ -1189,7 +1227,7 @@ el.orbitalField.addEventListener('change', () => {
   else { const field = selectedOrbitalField(); el.orbitalLoad.disabled = !field; setOrbitalModeAvailability(field); if (field?.defaultIsovalue > 0) setOrbitalIsovalue(field.defaultIsovalue, field.units); }
 });
 el.orbitalMode.addEventListener('change', () => {
-  if (!importedVolume && activeOrbitalField?.quantity === 'orbital' && activeOrbitalField.defaultIsovalue > 0) {
+  if (!importedVolume && (activeOrbitalField?.quantity === 'orbital' || activeOrbitalField?.orbitalKind) && activeOrbitalField.defaultIsovalue > 0) {
     if (el.orbitalMode.value === 'probability') setOrbitalIsovalue(activeOrbitalField.defaultIsovalue ** 2, volumeUnits());
     else setOrbitalIsovalue(activeOrbitalField.defaultIsovalue, volumeUnits());
   }

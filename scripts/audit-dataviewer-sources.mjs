@@ -74,7 +74,8 @@ const evidence = { schema: 1, state: 'running', startedAt: new Date().toISOStrin
     'No API keys are supplied, no provider data are retained, and no catalogue row is changed.',
     'Deferred entries are review candidates for selectable-UI removal, not automatic removals.',
     'Real-source evidence does not inject a mocked 429; UI rate-limit messaging can be verified separately with a controlled fixture.'],
-  auto51Handoff: { state: 'awaiting_owner_review', specDevelopmentReady: false, requiresExplicitApproval: true } };
+  auto51Handoff: { state: 'authorized_scope_technical_evidence_pending', specDevelopmentReady: true, requiresExplicitApproval: false,
+    note: 'The current DataViewer upgrade is authorized. Source evidence and hosted acceptance remain technical gates; original CrystalDeveloper R2 work remains deferred.' } };
 let browser, context, page, active;
 
 function short(value, limit = 500) { return String(value ?? '').replace(/[\u0000-\u001f\u007f]/gu, ' ').slice(0, limit); }
@@ -101,7 +102,7 @@ function save() {
       commit: process.env.GITHUB_SHA ?? null, runId: process.env.GITHUB_RUN_ID ?? null, attempt: process.env.GITHUB_RUN_ATTEMPT ?? null },
     sourceFindings: evidence.audits, deferredUiRemovalCandidates: evidence.deferredUiRemovalCandidates,
     auto51Handoff: evidence.auto51Handoff,
-    approval: 'Do not begin Spec development until the owner reviews this audit and explicitly approves the proposed scope.' }, null, 2) + '\n');
+    approval: 'The current DataViewer upgrade is authorized; technical source evidence and hosted acceptance remain pending. Original CrystalDeveloper R2 work remains deferred.' }, null, 2) + '\n');
 }
 
 async function metadataProbe(sourceId, request) {
@@ -349,8 +350,8 @@ try {
   }
   evidence.state = 'completed_observation';
   evidence.finishedAt = new Date().toISOString();
-  evidence.auto51Handoff = { state: 'ready_for_owner_review', specDevelopmentReady: false, requiresExplicitApproval: true,
-    note: 'Manager review determines source availability under the current lattice and electronic upgrade authorization. Further Spec development requires explicit owner approval.' };
+  evidence.auto51Handoff = { state: 'authorized_scope_technical_evidence_pending', specDevelopmentReady: true, requiresExplicitApproval: false,
+    note: 'The current DataViewer upgrade is authorized. Source evidence and hosted acceptance remain technical gates; original CrystalDeveloper R2 work remains deferred.' };
   save();
 } catch (error) {
   evidence.state = 'audit_setup_or_application_error';
