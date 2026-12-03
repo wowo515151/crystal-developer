@@ -386,7 +386,7 @@ async function main() {
   async function verifySourceStructure({ source, query, kind, host, id, atoms, requireCell = false, cellFallback = false }) {
     const cards = await search(query, source, kind, 60_000);
     assert.ok(await cards.count() > 0, `${source} returned no UI cards for ${query}: ${await page.locator('#search-status').innerText()}`);
-    const card = id ? cards.locator(`[data-record-id="${id}"]`) : cards.first();
+    const card = id ? page.locator(`#result-list .result-card[data-record-id="${id}"]`) : cards.first();
     assert.equal(await card.count(), 1, `${source} must expose its verified result ID ${id || '(from the exact live result)'}`);
     const resultId = await card.getAttribute('data-record-id'); assert.ok(resultId, `${source} result must have a public record ID`);
     assert.ok((await card.innerText()).includes(`Record ${resultId}`), `${source} card must show its public record ID`);
