@@ -297,7 +297,7 @@ async function main() {
   page.on('console', message => { if (message.type() === 'error') consoleErrors.push(String(message.text()).slice(0, 300)); });
   page.on('response', response => {
     if (networkObservations.length >= 160) return;
-    try { const url = new URL(response.url()); if (url.protocol === 'https:' && !url.hostname.endsWith('github.io')) networkObservations.push({ kind: 'response', host: url.host, path: url.pathname.slice(0, 180), status: response.status(), ...(url.hostname === 'pubchem.ncbi.nlm.nih.gov' && /\/SDF$/u.test(url.pathname) ? { recordType: url.searchParams.get('record_type') } : {}), search: activeSearchContext || recentSearchContext, mockFixture: activeMockFixture }); } catch { /* ignore non-URL browser responses */ }
+    try { const url = new URL(response.url()); if (url.protocol === 'https:' && !url.hostname.endsWith('github.io')) networkObservations.push({ kind: 'response', host: url.host, path: url.pathname.slice(0, 180), status: response.status(), ...(url.hostname === 'pubchem.ncbi.nlm.nih.gov' && /\/SDF$/u.test(url.pathname) ? { recordType: url.searchParams.get('record_type'), retryAfter: response.headers()['retry-after'] || null } : {}), search: activeSearchContext || recentSearchContext, mockFixture: activeMockFixture }); } catch { /* ignore non-URL browser responses */ }
   });
   page.on('requestfailed', request => {
     if (networkObservations.length >= 160) return;
@@ -966,7 +966,8 @@ async function main() {
   const rateSentinelPattern = new RegExp(`^https://pubchem\\.ncbi\\.nlm\\.nih\\.gov/rest/pug/compound/cid/${rateLimitCid}/SDF(?:\\?.*)?$`, 'u');
   let rateSentinelLeaks = 0;
   const rateSentinelGuard = async route => { rateSentinelLeaks++; await route.abort('blockedbyclient'); };
-  const mockRate3d = async route => { rate3dRequests++; await route.fulfill({ status: 429, headers: { ...mockJsonHeaders, 'retry-after': '17' }, body: 'Verifier-controlled 429 fixture; not a provider observation.' }); };
+  const mockRate3d = async route => { rate3dRequests++; await route.fulfill({ status: 429,
+    headers: { ...mockJsonHeaders, 'retry-after': '17', 'access-control-expose-headers': 'Retry-After' }, body: 'Verifier-controlled 429 fixture; not a provider observation.' }); };
   const mockRate2d = async route => { rate2dRequests++; await route.fulfill({ status: 200, headers: { ...mockJsonHeaders, 'content-type': 'chemical/x-mdl-sdfile' }, body: 'unexpected fallback must not be requested' }); };
   await page.route(rateSentinelPattern, rateSentinelGuard);
   await page.route(rate3dRoute, mockRate3d); await page.route(rate2dRoute, mockRate2d);
@@ -985,6 +986,7 @@ async function main() {
       && item.search?.sourceId === 'pubchem' && item.status === 429 && item.recordType === '3d'
       && item.mockFixture === 'controlled-pubchem-rate-limit');
     assert.equal(controlledRateResponses.length, 1, 'the visible 429 and Retry-After must come from exactly one controlled response for this exact record request');
+    assert.equal(controlledRateResponses[0].retryAfter, '17', 'the exact controlled 429 response must carry the declared Retry-After header');
     assert.equal(await page.locator('#detail-id').innerText(), '962');
     evidence.resultsWorkspace.load429 = { kind: 'controlled browser route fixture, not a live provider observation', recordId: rateLimitCid,
       recordType3dRequests: rate3dRequests, recordType2dRequests: rate2dRequests, sentinelLeaks: rateSentinelLeaks,

@@ -121,6 +121,8 @@ test('hosted verifier covers acquired sources, UI workflows and cell bounds with
     'ODBX no-response search outcomes require exact current source/query failure evidence and a prior successful UI record receipt');
   assert.match(checker, /const controlledRateResponses = networkObservations\.filter[\s\S]*?item\.status === 429[\s\S]*?mockFixture === 'controlled-pubchem-rate-limit'[\s\S]*?assert\.equal\(controlledRateResponses\.length, 1/u,
     'the controlled 429 check must prove one exact intercepted response, not just a UI error label');
+  assert.match(checker, /'access-control-expose-headers': 'Retry-After'[\s\S]*?controlledRateResponses\[0\]\.retryAfter, '17'/u,
+    'the controlled cross-origin fixture must expose the exact Retry-After header to browser JavaScript and verify it');
   assert.doesNotMatch(checker, /znOCardCount\s*>=\s*10/u, 'ZnO coverage must account for actually returned cards without an arbitrary provider population floor');
   assert.match(checker, /mockRequestObservations: controlledRouteObservations/u, 'synthetic route responses must be separately identified as mocks');
   assert.match(checker, /page\.reload\(\{ waitUntil: 'domcontentloaded'/u, 'live source checks must start in a fresh app after controlled route tests');
