@@ -78,9 +78,10 @@ test('hosted verifier covers acquired sources, UI workflows and cell bounds with
     'all-active-legacy-structure-clients-search-load-and-render',
     'all-available-sources-rendered-or-have-bounded-timeout-and-prior-ui-success',
     'nomad-optimade-siO2-search-load-render-or-bounded-intermittent-timeout',
+    'nomad-electronic-bounded-timeout-preserves-prior-model-with-prior-ui-receipt',
     'nomad-live-bands-dos-numeric-series-units-and-interactive-3d-rotation',
     'rejected-local-structure-preserves-prior-nomad-identity-graph-mode-and-repeat',
-    'nomad-live-alumina-bands-dos-numeric-series-and-unit-labels',
+    'nomad-live-bands-dos-numeric-series-and-unit-labels',
     'search-discovered-archived-water-homo-hash-locked-signed-volume-and-display-controls',
     'materials-cloud-retrieved-al-density-attribution-geometry-render-and-unrelated-structure-clear',
     'mock-429-retry-after-guidance-and-no-automatic-retry',
@@ -96,12 +97,13 @@ test('hosted verifier covers acquired sources, UI workflows and cell bounds with
   assert.match(checker, /loadCardOutcome/u, 'provider selection must observe terminal load outcomes instead of waiting blindly');
   assert.ok(checker.includes('Load failed\\.'), 'provider failures must be captured as visible UI statuses');
   assert.ok(checker.includes('data-record-id=') && checker.includes('knownAluminaId'), 'known Al2O3 entry must be selected by stable public result identity');
-  assert.ok(checker.includes("recordId: 'Wq4p4eJG7cDP_W5LiW9rjvowkwUA'"), 'known Al2O3 entry identity must be recorded with the live observation');
+  assert.ok(checker.includes("const knownAluminaId = 'Wq4p4eJG7cDP_W5LiW9rjvowkwUA'"), 'known Al2O3 entry identity must be pinned in the live check');
   assert.match(checker, /source-list \[data-source-id\].*waitFor/u, 'actual-origin checks must wait for async source initialization without fixed sleeps');
   assert.match(app, /button\.dataset\.recordId = recordId/u, 'search cards must expose stable public record identity');
   assert.match(app, /className = 'result-id'/u, 'NOMAD result cards must visibly distinguish entries with the same formula');
   assert.match(app, /recordId: activeRecord\?\.id/u, 'read-only UI state must expose the identity of the loaded result');
-  assert.match(checker, /nomad-electronic', 'electronic', 90_000/u, 'live NOMAD discovery needs a 90 second deadline');
+  assert.match(checker, /search\(query, 'nomad-electronic', 'electronic', 90_000\)/u, 'live NOMAD discovery needs a 90 second deadline');
+  assert.match(checker, /attemptNomadElectronic\('Si', '1EJK0UuAd17kH1qdaTkAR_ISH9nc'\)/u, 'verified Si lookup must be attempted by exact public ID');
   assert.match(checker, /aluminumProvenance\.includes\(aluminumField\.unitsBasis\)/u, 'retrieved field units basis must be visible in the drawer');
   assert.match(checker, /aluminumState\.orbital\.isovalue > aluminumState\.orbital\.min && aluminumState\.orbital\.isovalue < aluminumState\.orbital\.max/u,
     'retrieved density threshold must be inside the sampled data range');
