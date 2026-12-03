@@ -492,13 +492,15 @@ async function main() {
   } finally { await page.unroute(cancelFixtureUrl, cancelFixture); }
 
   const genericErrorFixture = async route => route.fulfill({ status: 503, headers: mockJsonHeaders, body: JSON.stringify({ error: 'Verifier-only partial failure fixture.' }) });
-  const partialPubChemUrl = 'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/controlled-partial-fixture/cids/JSON';
-  const partialPubChemFixture = route => route.fulfill({ status: 200, headers: mockJsonHeaders, body: JSON.stringify({ IdentifierList: { CID: [2244] } }) });
+  const partialPubChemUrl = 'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/water/cids/JSON';
+  const partialPubChemFixture = route => route.fulfill({ status: 200, headers: mockJsonHeaders, body: JSON.stringify({ IdentifierList: { CID: [962] } }) });
   await page.route('https://**/*', genericErrorFixture); await page.route(partialPubChemUrl, partialPubChemFixture);
   try {
     await page.locator('#edit-search').click();
-    await page.locator('.source-row').first().click();
-    await page.locator('#query').fill('controlled-partial-fixture'); await page.locator('#search-form button[type="submit"]').click();
+    const allSourcesRow = page.locator('#source-list .source-row').filter({ hasText: 'All available sources' });
+    await allSourcesRow.click();
+    assert.equal(await allSourcesRow.getAttribute('aria-pressed'), 'true', 'partial-failure fixture must search every available source');
+    await page.locator('#query').fill('water'); await page.locator('#search-form button[type="submit"]').click();
     await page.waitForFunction(() => document.querySelector('#search-status')?.textContent !== 'Searching available sources…'
       && document.querySelector('#cancel-search')?.hidden === true, null, { timeout: 35_000 });
     assert.equal(await page.locator('#results-tab').getAttribute('aria-selected'), 'true');
