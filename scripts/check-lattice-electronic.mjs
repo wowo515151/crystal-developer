@@ -442,9 +442,13 @@ async function main() {
   await page.setViewportSize({ width: 1440, height: 640 });
   const compactHeight = await page.evaluate(() => ({ viewportHeight: innerHeight, pane: document.querySelector('#results-pane').getBoundingClientRect().toJSON(),
     cards: document.querySelectorAll('#result-list .result-card').length, firstCard: document.querySelector('#result-list .result-card')?.getBoundingClientRect().toJSON(),
-    viewer: document.querySelector('.viewer-frame').getBoundingClientRect().toJSON() }));
+    viewer: document.querySelector('.viewer-frame').getBoundingClientRect().toJSON(),
+    viewerColumn: document.querySelector('.viewer-column').getBoundingClientRect().toJSON(),
+    repeatButton: document.querySelector('#repeat-apply').getBoundingClientRect().toJSON() }));
   assert.ok(compactHeight.pane.height >= 300 && compactHeight.firstCard?.width >= 300, 'results and cards must remain usable in a short desktop viewport');
   assert.ok(compactHeight.cards > 0, 'short-height Results still show exact records');
+  assert.ok(compactHeight.repeatButton.left >= compactHeight.viewerColumn.left && compactHeight.repeatButton.right <= compactHeight.viewerColumn.right + 1,
+    'repeat Apply must stay inside the viewer column at 1440x640');
   evidence.resultsWorkspace.smallHeight = compactHeight;
   await page.setViewportSize({ width: 1440, height: 1000 });
   check('readable-auto-focused-results-workspace-preserves-viewer-and-supports-keyboard-tabs', evidence.resultsWorkspace);
@@ -534,13 +538,17 @@ async function main() {
   const repeatControlLayout = await page.evaluate(() => {
     const button = document.querySelector('#repeat-apply'), buttonRect = button.getBoundingClientRect();
     const details = document.querySelector('.details-panel'), detailsRect = details.getBoundingClientRect();
+    const viewerColumn = document.querySelector('.viewer-column').getBoundingClientRect();
     const hit = document.elementFromPoint(buttonRect.left + buttonRect.width / 2, buttonRect.top + buttonRect.height / 2);
     return { viewport: { width: innerWidth, height: innerHeight }, scroll: { x: scrollX, y: scrollY },
-      repeatButton: buttonRect.toJSON(), detailsPanel: detailsRect.toJSON(), detailsDisplay: getComputedStyle(details).display,
+      repeatButton: buttonRect.toJSON(), viewerColumn: viewerColumn.toJSON(), detailsPanel: detailsRect.toJSON(), detailsDisplay: getComputedStyle(details).display,
       hitTag: hit?.tagName || null, hitId: hit?.id || null, hitClass: typeof hit?.className === 'string' ? hit.className : null };
   });
   evidence.resultsWorkspace.repeatControlLayout = repeatControlLayout;
-  if (!evidence.resultsWorkspace.repeatImageSaved) { saveImage('repeat-control-layout.png', await page.screenshot()); evidence.resultsWorkspace.repeatImageSaved = true; }
+  assert.ok(repeatControlLayout.repeatButton.left >= repeatControlLayout.viewerColumn.left
+    && repeatControlLayout.repeatButton.right <= repeatControlLayout.viewerColumn.right + 1,
+    'repeat Apply must remain within the viewer column at 1440x1000');
+  assert.equal(repeatControlLayout.hitId, 'repeat-apply', 'the Apply button must be the actual pointer target, not the Details panel');
   await page.locator('#repeat-apply').click();
   await page.waitForFunction(expected => window.__dataViewer?.getState()?.periodicDisplay?.cells?.join(',') === '3,2,1'
     && window.__dataViewer.getState().atomCount === expected * 6, sourceAtoms, { timeout: 15_000 });
@@ -864,10 +872,19 @@ async function main() {
   evidence.resultsWorkspace.mobile = mobileResults;
   await mobilePage.locator('#search-tab').click();
   await mobilePage.locator('#orbital-panel > summary').click();
+  await mobilePage.locator('#repeat-apply').scrollIntoViewIfNeeded();
   const mobile = await mobilePage.evaluate(() => ({ viewport: innerWidth, pageWidth: document.documentElement.scrollWidth,
     frame: document.querySelector('.viewer-frame')?.getBoundingClientRect().toJSON(), drawer: document.querySelector('#orbital-panel')?.getBoundingClientRect().toJSON(),
-    canvas: document.querySelector('#viewer-host canvas')?.getBoundingClientRect().toJSON(), controls: [...document.querySelectorAll('.orbital-controls label')].map(node => node.getBoundingClientRect().toJSON()) }));
+    canvas: document.querySelector('#viewer-host canvas')?.getBoundingClientRect().toJSON(),
+    viewerColumn: document.querySelector('.viewer-column')?.getBoundingClientRect().toJSON(),
+    repeatButton: document.querySelector('#repeat-apply')?.getBoundingClientRect().toJSON(),
+    repeatHitId: document.elementFromPoint(document.querySelector('#repeat-apply').getBoundingClientRect().left + document.querySelector('#repeat-apply').getBoundingClientRect().width / 2,
+      document.querySelector('#repeat-apply').getBoundingClientRect().top + document.querySelector('#repeat-apply').getBoundingClientRect().height / 2)?.id || null,
+    controls: [...document.querySelectorAll('.orbital-controls label')].map(node => node.getBoundingClientRect().toJSON()) }));
   assert.ok(mobile.pageWidth <= mobile.viewport, '375px layout must not overflow horizontally');
+  assert.ok(mobile.repeatButton.left >= mobile.viewerColumn.left && mobile.repeatButton.right <= mobile.viewerColumn.right + 1,
+    'repeat Apply must stay inside the viewer column at 375px');
+  assert.equal(mobile.repeatHitId, 'repeat-apply', 'mobile Details panel must not cover the repeat Apply control');
   assert.ok(mobile.frame?.width >= 320 && mobile.frame.height >= 500, 'mobile structure viewer must remain large and usable');
   assert.ok(mobile.canvas?.width >= 300 && mobile.canvas.height >= 400, 'mobile 3D canvas must remain usable');
   assert.ok(mobile.controls.every(rect => rect.width > 0 && rect.right <= mobile.viewport + 1), 'compact volume drawer controls must fit the phone width');
