@@ -30,6 +30,11 @@ const origins = {
   'optimade-nomad': ['https://nomad-lab.eu'], 'optimade-oqmd': ['https://oqmd.org'],
   'optimade-mp': ['https://optimade.materialsproject.org'],
   'materials-cloud-mc3d-pbesol-v2': ['https://optimade.materialscloud.org'],
+  'materials-cloud-mc3d-pbe-v1': ['https://optimade.materialscloud.org'],
+  'optimade-odbx-gnome': ['https://optimade-gnome.odbx.science'],
+  'optimade-odbx-misc': ['https://optimade-misc.odbx.science'],
+  'optimade-matterverse': ['https://optimade.matterverse.ai'],
+  'optimade-anyterial-altermagnets': ['https://altermagnets.anyterial.se'],
   'nomad-electronic': ['https://nomad-lab.eu'],
   'materials-cloud-electron-density': ['https://wowo515151.github.io'],
   'archived-orbital-fields': ['https://wowo515151.github.io'],
@@ -46,6 +51,13 @@ const plan = {
   'optimade-oqmd': [{ query: 'Si' }, { query: 'SiO2' }],
   'optimade-mp': [{ query: 'Si' }, { query: 'SiO2' }],
   'materials-cloud-mc3d-pbesol-v2': [{ query: 'Si' }, { query: 'SiO2' }],
+  'materials-cloud-mc3d-pbe-v1': [{ query: 'P2Zn' }],
+  'optimade-odbx-gnome': [{ query: 'CsS6Zr3' }],
+  'optimade-odbx-misc': [{ query: 'Ge2Li2O5' }],
+  'optimade-matterverse': [{ query: 'B2O4Pd' }],
+  // CrSb is one of the provider's documented altermagnet examples. This is a
+  // single finite formula query; prior discovery failed without an HTTP reply.
+  'optimade-anyterial-altermagnets': [{ query: 'CrSb' }],
   'nomad-electronic': [{ query: 'Si' }, { query: 'Al2O3' }],
   'materials-cloud-electron-density': [{ query: 'Al' }, { query: 'Al2O3' }],
   'archived-orbital-fields': [{ query: 'water' }],
@@ -230,6 +242,9 @@ try {
       assert.ok(clientFiles.has(filename), 'candidate client file must be allowlisted');
       await route.fulfill({ status: 200, contentType: 'text/javascript', body: readFileSync(path.resolve('dataviewer/clients', filename), 'utf8') });
     });
+    await page.route(`${pagesUrl.origin}/crystal-developer/dataviewer/sources.json*`, async route => {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: readFileSync(path.resolve('dataviewer/sources.json'), 'utf8') });
+    });
   }
   page.on('request', request => {
     if (!active || !matchesProvider(active.sourceId, request.url()) || active.requests.length >= 25) return;
@@ -270,7 +285,9 @@ try {
   evidence.sourceVisibility = { registry, visibleIds: await page.locator('#source-list [data-source-id]').evaluateAll(rows => rows.map(row => row.dataset.sourceId)) };
   const implemented = catalogue.filter(item => item.status === 'implemented');
   const deferred = catalogue.filter(item => item.status !== 'implemented');
-  assert.equal(implemented.length, Object.keys(plan).length, 'audit plan and published implemented-source catalogue differ');
+  const plannedIds = Object.keys(plan).sort();
+  const implementedIds = implemented.map(item => item.id).sort();
+  assert.deepEqual(plannedIds, implementedIds, 'audit plan and published implemented-source catalogue differ');
   assert.equal(deferred.length, 6, 'expected six deferred catalogue rows; review audit plan if the catalogue changed');
   evidence.sourceCatalogue = catalogue.map(({ id, name, kind, status, apiKey, endpoint, access, terms, limitations }) =>
     ({ id, name, kind, status, apiKey, endpoint, access, terms, limitations }));

@@ -12,10 +12,10 @@ export const optimadeProviders = Object.freeze(Object.fromEntries(Object.entries
   'optimade-nomad': { id: 'optimade-nomad', name: 'NOMAD', base: 'https://nomad-lab.eu/prod/v1/optimade', homepage: 'https://nomad-lab.eu', sourceUrl: 'https://providers.optimade.org/index-metadbs/nmd/v1/links', license: commonLicense },
   'optimade-mp': { id: 'optimade-mp', name: 'Materials Project (OPTIMADE)', base: 'https://optimade.materialsproject.org', homepage: 'https://materialsproject.org', sourceUrl: 'https://www.optimade.org/providers-dashboard/providers/mp.html', license: 'Materials Project data are public; cite the database version and follow current Materials Project terms.' },
   'materials-cloud-mc3d-pbesol-v2': { id: 'materials-cloud-mc3d-pbesol-v2', name: 'Materials Cloud MC3D PBEsol-v2', base: 'https://optimade.materialscloud.org/main/mc3d-pbesol-v2', homepage: 'https://archive.materialscloud.org/record/2025.139', sourceUrl: 'https://optimade.materialscloud.org/main/mc3d-pbesol-v2/v1/', license: 'Public OPTIMADE endpoint; the dataset record does not state a license in the viewed metadata. Cite DOI 10.24435/materialscloud:jn-ac and verify upstream source rights before republication.' },
-  'materials-cloud-mc3d-pbe-v1': { id: 'materials-cloud-mc3d-pbe-v1', name: 'Materials Cloud MC3D PBE-v1', base: 'https://optimade.materialscloud.org/main/mc3d-pbe-v1', homepage: 'https://optimade.materialscloud.org/', sourceUrl: 'https://optimade.materialscloud.org/', license: 'Dataset rights were not verified for this collection; cite the dataset and confirm its terms and original-source rights before reuse.' },
-  'optimade-odbx-gnome': { id: 'optimade-odbx-gnome', name: 'Open Database of Xtals · GNoME', base: 'https://optimade-gnome.odbx.science', homepage: 'https://odbx.science', sourceUrl: 'https://www.optimade.org/providers-dashboard/providers/odbx.html', license: commonLicense },
+  'materials-cloud-mc3d-pbe-v1': { id: 'materials-cloud-mc3d-pbe-v1', name: 'Materials Cloud MC3D PBE-v1', base: 'https://optimade.materialscloud.org/main/mc3d-pbe-v1', homepage: 'https://optimade.materialscloud.org/', sourceUrl: 'https://optimade.materialscloud.org/', license: 'PSDI lists multiple licenses for this dataset. Check the original source record before redistribution; ICSD/MPDS source structures are not redistributed by the archive. Cite MC3D and preserve provenance.' },
+  'optimade-odbx-gnome': { id: 'optimade-odbx-gnome', name: 'Open Database of Xtals · GNoME', base: 'https://optimade-gnome.odbx.science', homepage: 'https://odbx.science', sourceUrl: 'https://www.optimade.org/providers-dashboard/providers/odbx.html', license: 'CC BY-NC 4.0 per the PSDI dataset record; noncommercial use with attribution only. Cite GNoME and verify applicable source-record terms.' },
   'optimade-odbx-misc': { id: 'optimade-odbx-misc', name: 'Open Database of Xtals · Miscellaneous discovery data', base: 'https://optimade-misc.odbx.science', homepage: 'https://odbx.science', sourceUrl: 'https://www.optimade.org/providers-dashboard/providers/odbx.html', license: commonLicense },
-  'optimade-matterverse': { id: 'optimade-matterverse', name: 'Matterverse', base: 'https://optimade.matterverse.ai', homepage: 'https://matterverse.ai', sourceUrl: 'https://providers.optimade.org/index-metadbs/matterverse/v1/links', license: 'Public OPTIMADE endpoint; verify Matterverse record and dataset terms before reuse.' },
+  'optimade-matterverse': { id: 'optimade-matterverse', name: 'Matterverse', base: 'https://optimade.matterverse.ai', homepage: 'https://matterverse.ai', sourceUrl: 'https://providers.optimade.org/index-metadbs/matterverse/v1/links', searchStructureFields: true, filteredRecordLoad: true, license: 'Public OPTIMADE endpoint; verify Matterverse record and dataset terms before reuse.' },
   'optimade-anyterial-altermagnets': { id: 'optimade-anyterial-altermagnets', name: 'Anyterial Altermagnets', base: 'https://altermagnets.anyterial.se/optimade/amdb', homepage: 'https://www.anyterial.se', sourceUrl: 'https://www.optimade.org/providers-dashboard/providers/anyterial.html', license: 'Provider describes its databases as open; confirm the dataset terms and record attribution before reuse.' },
 }).map(([id, provider]) => [id, Object.freeze(provider)])));
 
@@ -43,6 +43,7 @@ function itemResult(provider, item) {
 export function createOptimadeClient(provider) {
   if (!provider || !Object.values(optimadeProviders).some((known) => known === provider)) throw new TypeError('OPTIMADE provider must be selected from the built-in allowlist');
   const origin = new URL(provider.base).origin;
+  const searchedRecords = new Map();
   return {
     async search(query, { signal, fetchImpl } = {}) {
       const intent = typeof query === 'object' && query?.intent ? query : resolveQuery(query);
@@ -53,9 +54,20 @@ export function createOptimadeClient(provider) {
       url.searchParams.set('page_limit', '30');
       const responseFields = ['chemical_formula_descriptive', 'chemical_formula_reduced', 'nsites', 'lattice_vectors'];
       if (intent.intent === 'phase') responseFields.push(provider.spaceGroupProperty ?? 'space_group_it_number', 'species_at_sites', 'species', 'cartesian_site_positions');
+      else if (provider.searchStructureFields) responseFields.push('species_at_sites', 'species', 'cartesian_site_positions');
       url.searchParams.set('response_fields', responseFields.join(','));
       const json = await boundedJson(url.href, { source: sourceFor(provider), allowedOrigins: [origin], signal, fetchImpl, maxBytes: 1_000_000 });
-      return (json?.data ?? []).slice(0, 30).filter((item) => typeof item?.id === 'string').flatMap((item) => {
+      const rows = (json?.data ?? []).slice(0, 30).filter((item) => typeof item?.id === 'string');
+      if (provider.searchStructureFields) {
+        const now = Date.now();
+        for (const [id, cached] of searchedRecords) if (cached.expiresAt <= now) searchedRecords.delete(id);
+        for (const item of rows) if (item?.attributes?.cartesian_site_positions && item?.attributes?.species_at_sites && item?.attributes?.species) {
+          searchedRecords.delete(item.id);
+          searchedRecords.set(item.id, { item, url: url.href, expiresAt: now + 120_000 });
+          while (searchedRecords.size > 20) searchedRecords.delete(searchedRecords.keys().next().value);
+        }
+      }
+      return rows.flatMap((item) => {
         const attr = item.attributes ?? {};
         const formula = attr.chemical_formula_reduced ?? attr.chemical_formula_descriptive;
         if (intent.intent === 'formula' && !sameFormula(formula, intent.formula)) return [];
@@ -75,13 +87,33 @@ export function createOptimadeClient(provider) {
     },
     async load(id, { signal, fetchImpl } = {}) {
       const key = queryText(String(id), 'OPTIMADE structure ID', 160);
-      const url = new URL(`${provider.base}/v1/structures/${encodeURIComponent(key)}${provider.trailingSlash ? '/' : ''}`);
       const responseFields = ['chemical_formula_descriptive', 'chemical_formula_reduced', 'nsites', 'lattice_vectors', 'cartesian_site_positions', 'species_at_sites', 'species'];
       if (provider.spaceGroupProperty) responseFields.push(provider.spaceGroupProperty);
-      url.searchParams.set('response_fields', responseFields.join(','));
-      const json = await boundedJson(url.href, { source: sourceFor(provider), allowedOrigins: [origin], signal, fetchImpl, maxBytes: 8 * 1024 * 1024 });
-      const item = Array.isArray(json?.data) ? json.data[0] : json?.data;
+      let item, retrievalUrl, retrievalMode;
+      const cached = provider.searchStructureFields ? searchedRecords.get(key) : null;
+      if (cached && cached.expiresAt > Date.now()) {
+        item = cached.item;
+        retrievalUrl = cached.url;
+        retrievalMode = 'formula-search-response-cache';
+      } else if (provider.filteredRecordLoad) {
+        const url = new URL(structuresUrl(provider));
+        url.searchParams.set('filter', `id="${key.replaceAll('"', '\\"')}"`);
+        url.searchParams.set('page_limit', '1');
+        url.searchParams.set('response_fields', responseFields.join(','));
+        const json = await boundedJson(url.href, { source: sourceFor(provider), allowedOrigins: [origin], signal, fetchImpl, maxBytes: 1_000_000 });
+        item = (json?.data ?? []).find((record) => record?.id === key);
+        retrievalUrl = url.href;
+        retrievalMode = 'exact-id-filter';
+      } else {
+        const url = new URL(`${provider.base}/v1/structures/${encodeURIComponent(key)}${provider.trailingSlash ? '/' : ''}`);
+        url.searchParams.set('response_fields', responseFields.join(','));
+        const json = await boundedJson(url.href, { source: sourceFor(provider), allowedOrigins: [origin], signal, fetchImpl, maxBytes: 8 * 1024 * 1024 });
+        item = Array.isArray(json?.data) ? json.data[0] : json?.data;
+        retrievalUrl = url.href;
+        retrievalMode = 'record-endpoint';
+      }
       if (!item?.id || !item?.attributes) throw new Error(`${provider.name}: no structure returned for this ID`);
+      if (item.id !== key) throw new Error(`${provider.name}: returned structure ID did not match the requested ID`);
       const attr = item.attributes;
       const lattice = attr.lattice_vectors;
       if (!Array.isArray(lattice) || lattice.length !== 3 || lattice.some((row) => !Array.isArray(row) || row.length !== 3 || row.some((v) => !Number.isFinite(v)))) throw new Error(`${provider.name}: structure has no valid 3×3 lattice_vectors`);
@@ -107,14 +139,14 @@ export function createOptimadeClient(provider) {
       const formula = String(attr.chemical_formula_descriptive ?? attr.chemical_formula_reduced ?? item.id).replace(/[\u0000-\u001f\u007f]/gu, ' ').slice(0, 120);
       const comment = `CrystalDeveloper OPTIMADE ${provider.name}; formula=${formula}; ${hasUsableCell ? `lattice=${JSON.stringify(lattice)}` : 'provider-cell-unavailable: source lattice vectors are singular'}`;
       const data = `${symbols.length}\n${comment}\n${symbols.map((symbol, index) => `${symbol} ${positions[index].map((v) => Number(v).toFixed(6)).join(' ')}`).join('\n')}\n`;
-      const metadata = { chemicalFormula: formula, spaceGroupITNumber: attr[provider.spaceGroupProperty ?? 'space_group_it_number'] ?? null, siteCount: symbols.length, coordinateUnits: 'angstrom', sourceFormat: 'OPTIMADE JSON', description: hasUsableCell
+      const metadata = { chemicalFormula: formula, spaceGroupITNumber: attr[provider.spaceGroupProperty ?? 'space_group_it_number'] ?? null, siteCount: symbols.length, coordinateUnits: 'angstrom', sourceFormat: 'OPTIMADE JSON', retrievalMode, description: hasUsableCell
         ? 'Normalized XYZ from OPTIMADE JSON; Cartesian coordinates rounded to six decimal places. Source lattice vectors and units retained; XYZ is not the original provider JSON.'
         : 'Cartesian atom coordinates from OPTIMADE JSON; the provider lattice is singular, so periodic cell vectors are unavailable. This XYZ is non-periodic and is not the original provider JSON.', retrievedAt: new Date().toISOString() };
       if (hasUsableCell) metadata.latticeVectors = lattice;
       else { metadata.providerCellStatus = 'unavailable'; metadata.geometryType = 'Cartesian atoms; provider cell unavailable'; }
       return { id: String(item.id), source: provider.id, title: `${provider.name} ${formula}`, format: 'xyz', data,
         metadata,
-        sourceUrl: url.href, license: provider.license };
+        sourceUrl: retrievalUrl, license: provider.license };
     },
   };
 }

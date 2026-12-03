@@ -126,6 +126,41 @@ test('new official OPTIMADE collections map to distinct fixed providers and pres
   }
 });
 
+test('Matterverse loads bounded exact formula search geometry and uses an exact-ID filter when no cache exists', async () => {
+  const provider = optimadeProviders['optimade-matterverse'];
+  const payload = { data: [{ id: 'mv-31000000', attributes: {
+    chemical_formula_descriptive: 'B2O4Pd', chemical_formula_reduced: 'B2O4Pd', nsites: 3,
+    lattice_vectors: [[3, 0, 0], [0, 3, 0], [0, 0, 3]], cartesian_site_positions: [[0, 0, 0], [1, 1, 1], [2, 2, 2]],
+    species_at_sites: ['B', 'O', 'Pd'], species: [
+      { name: 'B', chemical_symbols: ['B'], concentration: [1] },
+      { name: 'O', chemical_symbols: ['O'], concentration: [1] },
+      { name: 'Pd', chemical_symbols: ['Pd'], concentration: [1] },
+    ],
+  } }] };
+  const client = createOptimadeClient(provider);
+  let calls = 0, searchUrl;
+  const fetchImpl = async (url) => { calls++; searchUrl = url; return jsonResponse(payload); };
+  const results = await client.search('B2O4Pd', { fetchImpl });
+  assert.equal(results[0].id, 'mv-31000000');
+  assert.match(new URL(searchUrl).searchParams.get('response_fields'), /cartesian_site_positions/u);
+  const loaded = await client.load(results[0].id, { fetchImpl: async () => { calls++; throw new Error('cached geometry should avoid another request'); } });
+  assert.equal(calls, 1);
+  assert.equal(loaded.id, 'mv-31000000');
+  assert.equal(loaded.source, 'optimade-matterverse');
+  assert.equal(loaded.metadata.retrievalMode, 'formula-search-response-cache');
+  assert.equal(loaded.sourceUrl, searchUrl);
+  assert.match(loaded.data, /Pd 2\.000000 2\.000000 2\.000000/u);
+
+  const uncachedClient = createOptimadeClient(provider);
+  let filteredUrl;
+  const filtered = await uncachedClient.load('mv-31000000', { fetchImpl: async (url) => { filteredUrl = new URL(url); return jsonResponse(payload); } });
+  assert.equal(filtered.metadata.retrievalMode, 'exact-id-filter');
+  assert.equal(filteredUrl.searchParams.get('filter'), 'id="mv-31000000"');
+  assert.equal(filteredUrl.searchParams.get('page_limit'), '1');
+  assert.equal(filtered.id, 'mv-31000000');
+  await assert.rejects(uncachedClient.load('other-record', { fetchImpl: async () => jsonResponse(payload) }), /no structure returned for this ID/u);
+});
+
 test('all-source search dispatch remains bounded above twelve and deduplicates selected providers', async () => {
   const structureIds = sources.filter((source) => source.supported && source.capabilities.includes('structure')).map((source) => source.id);
   assert.ok(structureIds.length > 12, 'registry includes more than twelve supported structure clients');

@@ -152,7 +152,13 @@ try {
         const matches = Array.isArray(search.json?.data) ? search.json.data : [];
         const selected = matches.find((row) => row?.id === item.id) ?? matches.find((row) => row?.attributes?.chemical_formula_reduced === formula);
         if (!selected) return { discovery: { ok: true, status: discovery.status, count: candidates.length }, search: { ok: true, status: search.status, count: matches.length, formula }, structure: null };
-        const structureUrl = new URL(${JSON.stringify(provider.base + '/v1/structures/') } + encodeURIComponent(selected.id));
+        const structureUrl = ${JSON.stringify(provider.id)} === 'optimade-matterverse'
+          ? new URL(${JSON.stringify(provider.base + '/v1/structures')})
+          : new URL(${JSON.stringify(provider.base + '/v1/structures/') } + encodeURIComponent(selected.id));
+        if (${JSON.stringify(provider.id)} === 'optimade-matterverse') {
+          structureUrl.searchParams.set('filter', 'id="' + selected.id.replaceAll('"', '\\"') + '"');
+          structureUrl.searchParams.set('page_limit', '1');
+        }
         structureUrl.searchParams.set('response_fields', fields);
         const loaded = await json(structureUrl.href);
         if (!loaded.ok) return { discovery: { ok: true, status: discovery.status, count: candidates.length }, search: { ok: true, status: search.status, count: matches.length, id: selected.id, formula }, structure: { status: loaded.status ?? null, retryAfter: loaded.retryAfter ?? null, errorName: loaded.errorName ?? null, error: loaded.error } };
@@ -160,12 +166,17 @@ try {
         const lattice = attr.lattice_vectors, positions = attr.cartesian_site_positions, sites = attr.species_at_sites, species = attr.species;
         const valid = Array.isArray(lattice) && lattice.length === 3 && lattice.every((row) => Array.isArray(row) && row.length === 3 && row.every(Number.isFinite)) && Array.isArray(positions) && Array.isArray(sites) && Array.isArray(species) && sites.length > 0 && sites.length <= 100000 && positions.length === sites.length && positions.every((row) => Array.isArray(row) && row.length === 3 && row.every(Number.isFinite));
         const speciesValid = valid && sites.every(site => species.some(s => s?.name === site && Array.isArray(s.chemical_symbols) && s.chemical_symbols.length === 1 && /^[A-Z][a-z]?$/u.test(s.chemical_symbols[0]) && Array.isArray(s.concentration) && s.concentration.length === 1 && s.concentration[0] === 1));
-        return { discovery: { ok: true, status: discovery.status, count: candidates.length }, search: { ok: true, status: search.status, count: matches.length, id: selected.id, formula }, structure: { ok: Boolean(speciesValid && record?.id === selected.id && attr.chemical_formula_reduced === formula), status: loaded.status, id: record?.id ?? null, siteCount: sites?.length ?? null, latticeValid: Boolean(valid), orderedSpeciesValid: Boolean(speciesValid), coordinateUnits: 'OPTIMADE Cartesian coordinates and lattice vectors are angstroms' } };
+        return { discovery: { ok: true, status: discovery.status, count: candidates.length }, search: { ok: true, status: search.status, count: matches.length, id: selected.id, formula }, structure: { ok: Boolean(speciesValid && record?.id === selected.id && attr.chemical_formula_reduced === formula), status: loaded.status, id: record?.id ?? null, siteCount: sites?.length ?? null, latticeValid: Boolean(valid), orderedSpeciesValid: Boolean(speciesValid), retrievalMode: ${JSON.stringify(provider.id)} === 'optimade-matterverse' ? 'exact-id-filter' : 'record-endpoint', coordinateUnits: 'OPTIMADE Cartesian coordinates and lattice vectors are angstroms' } };
       })())`);
       entry.discovery = result?.discovery ?? null;
       entry.search = result?.search ?? null;
       entry.structure = result?.structure ?? null;
-      entry.status = result?.search?.ok && result?.search?.count > 0 && result?.structure?.ok ? 'browser-search-load-pass' : result?.discovery?.ok ? 'no-usable-record-in-bounded-page' : 'browser-search-or-structure-failed';
+      if (result?.search?.ok && result.search.count > 0 && result?.structure?.ok) entry.status = 'browser-search-load-pass';
+      else if (!result?.discovery?.ok) entry.status = 'browser-discovery-failed';
+      else if (result?.discovery?.ok && result?.search === null) entry.status = 'no-usable-record-in-bounded-page';
+      else if (result?.search?.ok && result.search.count === 0) entry.status = 'exact-formula-search-no-match';
+      else if (result?.search?.ok && result.search.count > 0 && result?.structure && !result.structure.ok) entry.status = 'selected-structure-load-failed';
+      else entry.status = 'browser-search-or-structure-failed';
     } catch (error) {
       entry.error = String(error?.message ?? error).slice(0, 300);
     }
