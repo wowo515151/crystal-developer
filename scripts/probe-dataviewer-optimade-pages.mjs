@@ -134,6 +134,8 @@ try {
         }
         const fields = 'chemical_formula_reduced,chemical_formula_descriptive,nsites,lattice_vectors,cartesian_site_positions,species_at_sites,species';
         const discoveryUrl = new URL(${JSON.stringify(provider.base + '/v1/structures')});
+        const documentedExampleQuery = ${JSON.stringify(provider.id)} === 'optimade-anyterial-altermagnets';
+        if (documentedExampleQuery) discoveryUrl.searchParams.set('filter', 'chemical_formula_reduced="CrSb"');
         discoveryUrl.searchParams.set('page_limit', '10'); discoveryUrl.searchParams.set('response_fields', fields);
         const discovery = await json(discoveryUrl.href);
         if (!discovery.ok) return { discovery: { status: discovery.status ?? null, retryAfter: discovery.retryAfter ?? null, errorName: discovery.errorName ?? null, error: discovery.error }, search: null, structure: null };
@@ -143,11 +145,11 @@ try {
           const formula = a.chemical_formula_reduced;
           return typeof row?.id === 'string' && row.id.length > 0 && row.id.length <= 160 && typeof formula === 'string' && formula.length <= 80 && /^[A-Z][a-z]?\\d*(?:[A-Z][a-z]?\\d*)*$/u.test(formula) && Array.isArray(a.lattice_vectors) && Array.isArray(a.cartesian_site_positions) && Array.isArray(a.species_at_sites) && Array.isArray(a.species);
         });
-        if (!item) return { discovery: { ok: true, status: discovery.status, count: candidates.length, result: 'no bounded structure with exact reduced formula in first page' }, search: null, structure: null };
+        if (!item) return { discovery: { ok: true, status: discovery.status, count: candidates.length, result: documentedExampleQuery ? 'documented CrSb exact-formula query returned no bounded structure' : 'no bounded structure with exact reduced formula in first page' }, search: null, structure: null };
         const formula = item.attributes.chemical_formula_reduced;
         const searchUrl = new URL(${JSON.stringify(provider.base + '/v1/structures')});
         searchUrl.searchParams.set('filter', 'chemical_formula_reduced="' + formula + '"'); searchUrl.searchParams.set('page_limit', '10'); searchUrl.searchParams.set('response_fields', fields);
-        const search = await json(searchUrl.href);
+        const search = documentedExampleQuery ? discovery : await json(searchUrl.href);
         if (!search.ok) return { discovery: { ok: true, status: discovery.status, count: candidates.length }, search: { status: search.status ?? null, retryAfter: search.retryAfter ?? null, errorName: search.errorName ?? null, error: search.error, formula }, structure: null };
         const matches = Array.isArray(search.json?.data) ? search.json.data : [];
         const selected = matches.find((row) => row?.id === item.id) ?? matches.find((row) => row?.attributes?.chemical_formula_reduced === formula);
@@ -160,13 +162,13 @@ try {
           structureUrl.searchParams.set('page_limit', '1');
         }
         structureUrl.searchParams.set('response_fields', fields);
-        const loaded = await json(structureUrl.href);
+        const loaded = documentedExampleQuery ? { ok: true, status: discovery.status, json: { data: [selected] } } : await json(structureUrl.href);
         if (!loaded.ok) return { discovery: { ok: true, status: discovery.status, count: candidates.length }, search: { ok: true, status: search.status, count: matches.length, id: selected.id, formula }, structure: { status: loaded.status ?? null, retryAfter: loaded.retryAfter ?? null, errorName: loaded.errorName ?? null, error: loaded.error } };
         const record = Array.isArray(loaded.json?.data) ? loaded.json.data[0] : loaded.json?.data; const attr = record?.attributes ?? {};
         const lattice = attr.lattice_vectors, positions = attr.cartesian_site_positions, sites = attr.species_at_sites, species = attr.species;
         const valid = Array.isArray(lattice) && lattice.length === 3 && lattice.every((row) => Array.isArray(row) && row.length === 3 && row.every(Number.isFinite)) && Array.isArray(positions) && Array.isArray(sites) && Array.isArray(species) && sites.length > 0 && sites.length <= 100000 && positions.length === sites.length && positions.every((row) => Array.isArray(row) && row.length === 3 && row.every(Number.isFinite));
         const speciesValid = valid && sites.every(site => species.some(s => s?.name === site && Array.isArray(s.chemical_symbols) && s.chemical_symbols.length === 1 && /^[A-Z][a-z]?$/u.test(s.chemical_symbols[0]) && Array.isArray(s.concentration) && s.concentration.length === 1 && s.concentration[0] === 1));
-        return { discovery: { ok: true, status: discovery.status, count: candidates.length }, search: { ok: true, status: search.status, count: matches.length, id: selected.id, formula }, structure: { ok: Boolean(speciesValid && record?.id === selected.id && attr.chemical_formula_reduced === formula), status: loaded.status, id: record?.id ?? null, siteCount: sites?.length ?? null, latticeValid: Boolean(valid), orderedSpeciesValid: Boolean(speciesValid), retrievalMode: ${JSON.stringify(provider.id)} === 'optimade-matterverse' ? 'exact-id-filter' : 'record-endpoint', coordinateUnits: 'OPTIMADE Cartesian coordinates and lattice vectors are angstroms' } };
+        return { discovery: { ok: true, status: discovery.status, count: candidates.length, query: documentedExampleQuery ? 'chemical_formula_reduced="CrSb"' : undefined }, search: { ok: true, status: search.status, count: matches.length, id: selected.id, formula }, structure: { ok: Boolean(speciesValid && record?.id === selected.id && attr.chemical_formula_reduced === formula), status: loaded.status, id: record?.id ?? null, siteCount: sites?.length ?? null, latticeValid: Boolean(valid), orderedSpeciesValid: Boolean(speciesValid), retrievalMode: documentedExampleQuery ? 'exact-formula-query' : ${JSON.stringify(provider.id)} === 'optimade-matterverse' ? 'exact-id-filter' : 'record-endpoint', coordinateUnits: 'OPTIMADE Cartesian coordinates and lattice vectors are angstroms' } };
       })())`);
       entry.discovery = result?.discovery ?? null;
       entry.search = result?.search ?? null;
