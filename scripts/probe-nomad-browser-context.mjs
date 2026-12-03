@@ -411,4 +411,4 @@ try {
 process.stdout.write(`${JSON.stringify({ state: evidence.state, directStatus: evidence.direct?.status ?? null,
   directElapsedMs: evidence.direct?.headersElapsedMs ?? evidence.direct?.elapsedMs ?? null,
   browserSelectionMs: evidence.ui.selectionElapsedMs ?? null, graphPointerQuery: evidence.ui.graphPointerQuery ?? [], requestEvents: evidence.ui.requestEvents.length,
-  terminal: evidence.ui.terminal ?? null, evidencePath }, null, 2)}\n`);
+  terminal: evidence.ui.terminal ?? null, error: evidence.ui.error ?? null, evidencePath }, null, 2)}\n`);
