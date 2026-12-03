@@ -89,7 +89,10 @@ if (!binary) {
 const chromeVersion = spawnSync(binary, ['--version'], { encoding: 'utf8', timeout: 5_000 });
 const detectedChromeVersion = chromeVersion.status === 0 ? chromeVersion.stdout.match(/^Google Chrome ([\d.]+)/u)?.[1] ?? null : null;
 if (!reviewedImage || !detectedChromeVersion || detectedChromeVersion !== reviewedImage.browserVersion) {
-  report.browser = { status: 'not-run', reason: 'The hosted image and Chrome binary pair is not in the reviewed allowlist.', detectedChromeVersion, reviewedImageVersion: normalizedImageVersion || null };
+  report.browser = { status: 'not-run', reason: 'The hosted image and Chrome binary pair is not in the reviewed allowlist.', binaryPath: binary,
+    versionProbe: { exitCode: chromeVersion.status, signal: chromeVersion.signal ?? null, errorCode: chromeVersion.error?.code ?? null,
+      stdout: String(chromeVersion.stdout ?? '').trim().slice(0, 120), stderr: String(chromeVersion.stderr ?? '').trim().slice(0, 120) },
+    detectedChromeVersion, reviewedImageVersion: normalizedImageVersion || null };
   report.providers = providers.map(({ id, base }) => ({ id, base, status: 'not-run' }));
   report.finishedAt = new Date().toISOString();
   await mkdir('dataviewer-provider-probe', { recursive: true });
