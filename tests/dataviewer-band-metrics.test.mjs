@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { deflateSync } from 'node:zlib';
-import { bandInkMetrics } from '../scripts/dataviewer-band-metrics.mjs';
+import { bandInkMetrics, sceneInkMetrics } from '../scripts/dataviewer-band-metrics.mjs';
 
 const crcTable = Uint32Array.from({ length: 256 }, (_, value) => {
   let crc = value;
@@ -33,6 +33,22 @@ function seriesPng(mode) {
   return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]), pngChunk('IHDR', header), pngChunk('IDAT', deflateSync(raw)), pngChunk('IEND', Buffer.alloc(0))]);
 }
 
+function scenePng(mode) {
+  const width = 200, height = 200, rowBytes = width * 3, raw = Buffer.alloc(height * (rowBytes + 1));
+  for (let y = 0; y < height; y++) {
+    const rowStart = y * (rowBytes + 1) + 1;
+    for (let x = 0; x < width; x++) {
+      const at = rowStart + x * 3; raw[at] = 17; raw[at + 1] = 29; raw[at + 2] = 44;
+      const overlayOnly = mode === 'overlay-only' && x >= 15 && x <= 185 && y >= 6 && y <= 32;
+      const visibleAtom = mode === 'atom-scene' && ((x - 84) ** 2 + (y - 100) ** 2 <= 16 ** 2 || (x - 116) ** 2 + (y - 100) ** 2 <= 16 ** 2);
+      if (overlayOnly) { raw[at] = 220; raw[at + 1] = 170; raw[at + 2] = 80; }
+      if (visibleAtom) { raw[at] = 218; raw[at + 1] = 60; raw[at + 2] = 46; }
+    }
+  }
+  const header = Buffer.alloc(13); header.writeUInt32BE(width, 0); header.writeUInt32BE(height, 4); header[8] = 8; header[9] = 2;
+  return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]), pngChunk('IHDR', header), pngChunk('IDAT', deflateSync(raw)), pngChunk('IEND', Buffer.alloc(0))]);
+}
+
 test('canvas band metrics reject a diagonal-only plot and accept a readable plot area', () => {
   const region = { top: 44, bottom: 670 };
   const compressed = bandInkMetrics(seriesPng('compressed'), region);
@@ -40,4 +56,14 @@ test('canvas band metrics reject a diagonal-only plot and accept a readable plot
   const passes = metrics => metrics.inkPixels > 200 && metrics.coverageX >= 0.35 && metrics.coverageY >= 0.35;
   assert.equal(passes(compressed), false, 'a thin diagonal axis must not count as readable bands');
   assert.equal(passes(readable), true, 'broad band series should cover a readable canvas area');
+});
+
+test('retained-scene metrics require central model pixels and ignore a top overlay on a solid canvas', () => {
+  const empty = sceneInkMetrics(scenePng('empty'));
+  const overlayOnly = sceneInkMetrics(scenePng('overlay-only'));
+  const atomScene = sceneInkMetrics(scenePng('atom-scene'));
+  assert.equal(empty.sceneInkPixels, 0, 'solid background alone is not a rendered model');
+  assert.equal(overlayOnly.sceneInkPixels, 0, 'a HUD/error overlay outside the plot region is not model evidence');
+  assert.ok(atomScene.dominantBackgroundPixels > atomScene.width * atomScene.height * 0.5);
+  assert.ok(atomScene.sceneInkPixels > 100, 'visible central atom pixels count as a nonblank renderer frame');
 });

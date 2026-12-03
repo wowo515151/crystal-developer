@@ -57,3 +57,26 @@ export function bandInkMetrics(buffer, region = {}) {
     coverageY: inkPixels ? (maxY - minY + 1) / regionHeight : 0,
     measuredRegion: { left, top, right, bottom } };
 }
+
+export function sceneInkMetrics(buffer, { tolerance = 8, region = { left: 0.25, right: 0.75, top: 0.2, bottom: 0.8 } } = {}) {
+  const image = decodePngRgb(buffer), histogram = new Map();
+  for (let index = 0; index < image.pixels.length; index += image.channels) {
+    const color = `${image.pixels[index]},${image.pixels[index + 1]},${image.pixels[index + 2]}`;
+    histogram.set(color, (histogram.get(color) || 0) + 1);
+  }
+  const backgroundEntry = [...histogram].sort((left, right) => right[1] - left[1])[0];
+  const backgroundRgb = backgroundEntry[0].split(',').map(Number);
+  const left = Math.floor(image.width * region.left), right = Math.ceil(image.width * region.right);
+  const top = Math.floor(image.height * region.top), bottom = Math.ceil(image.height * region.bottom);
+  if (!(left >= 0 && right <= image.width && right > left && top >= 0 && bottom <= image.height && bottom > top)) {
+    throw new RangeError('Scene-ink region must be a nonempty normalized rectangle within the image');
+  }
+  let sceneInkPixels = 0;
+  for (let y = top; y < bottom; y++) for (let x = left; x < right; x++) {
+    const index = (y * image.width + x) * image.channels;
+    if (Math.max(Math.abs(image.pixels[index] - backgroundRgb[0]), Math.abs(image.pixels[index + 1] - backgroundRgb[1]),
+      Math.abs(image.pixels[index + 2] - backgroundRgb[2])) > tolerance) sceneInkPixels++;
+  }
+  return { width: image.width, height: image.height, backgroundRgb, dominantBackgroundPixels: backgroundEntry[1],
+    sceneRegion: { left, right, top, bottom }, sceneInkPixels };
+}

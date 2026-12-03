@@ -5,7 +5,7 @@ import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'n
 import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { assertHostedEnvironment } from './acquisition.mjs';
-import { bandInkMetrics, decodePngRgb } from './dataviewer-band-metrics.mjs';
+import { bandInkMetrics, decodePngRgb, sceneInkMetrics } from './dataviewer-band-metrics.mjs';
 
 // Keep all release and workstation guards ahead of loading the hosted browser.
 assertHostedEnvironment();
@@ -86,6 +86,23 @@ function compareCameraPixels(beforeBytes, afterBytes) {
   }
   return { width: before.width, height: before.height, changedPixels, maxChannelDelta,
     meanMaxChannelDeltaRaw: totalMaxPixelDelta / pixelCount };
+}
+
+async function captureStableCanvas(locator, { maskOverlay = false, attempts = 12 } = {}) {
+  const mask = maskOverlay ? await page.addStyleTag({ content: '.viewer-overlay{visibility:hidden!important}' }) : null;
+  let priorHash = null, bytes = null;
+  try {
+    for (let attempt = 1; attempt <= attempts; attempt++) {
+      bytes = await locator.screenshot();
+      const hash = sha256(bytes);
+      if (hash === priorHash) return { bytes, sha256: hash, stable: true, captures: attempt };
+      priorHash = hash;
+      await page.waitForTimeout(80);
+    }
+    return { bytes, sha256: priorHash, stable: false, captures: attempts };
+  } finally {
+    if (mask) await mask.evaluate(style => style.remove());
+  }
 }
 
 async function fetchBounded(url, maximumBytes = 32 * 1024 * 1024) {
@@ -983,7 +1000,9 @@ async function main() {
     const coveredKey = `${sourceId}\u0000${recordId}`;
     if (coveredZnOIds.has(coveredKey)) { coveredZnOIdsPresent.add(coveredKey); continue; }
     if (blockedZnOSources.has(sourceId)) { remainingZnOCards.push({ sourceId, recordId, outcome: 'not-requested-after-same-source-rate-limit' }); continue; }
-    const before = await page.locator('#viewer-host canvas').first().screenshot();
+    const sceneCanvas = page.locator('#viewer-host canvas').first();
+    const beforeCapture = await captureStableCanvas(sceneCanvas);
+    const before = beforeCapture.bytes;
     const priorModel = await page.evaluate(() => {
       const state = window.__dataViewer?.getState?.();
       return { recordId: state?.recordId ?? null, sourceId: state?.selectedSource ?? null, sourceUrl: state?.sourceUrl ?? null,
@@ -997,9 +1016,12 @@ async function main() {
     let outcome;
     try { outcome = await loadCardOutcome(card, 30_000); }
     finally { if (activeSearchContext === context) activeSearchContext = null; }
-    const after = await page.locator('#viewer-host canvas').first().screenshot();
+    const afterCapture = await captureStableCanvas(sceneCanvas, { maskOverlay: Boolean(outcome.failure) });
+    const after = afterCapture.bytes;
     if (outcome.failure) {
-      evidence.znOSelection.lastCardFailure = { sourceId, recordId, status: outcome.failure, priorRecordId: priorModel.recordId };
+      evidence.znOSelection.lastCardFailure = { sourceId, recordId, status: outcome.failure, priorRecordId: priorModel.recordId,
+        beforeCanvas: { sha256: beforeCapture.sha256, stable: beforeCapture.stable, captures: beforeCapture.captures },
+        afterCanvas: { sha256: afterCapture.sha256, stable: afterCapture.stable, captures: afterCapture.captures } };
       evidence.znOSelection.remainingCards = remainingZnOCards; save();
       if (/rate-limited this request/u.test(outcome.failure)) {
         blockedZnOSources.set(sourceId, { reason: 'one visible UI load returned provider rate limit; no more records from this source were requested', recordId, status: outcome.failure });
@@ -1016,6 +1038,13 @@ async function main() {
       }
       if (sourceId === 'optimade-nomad'
         && outcome.failure === 'Load failed. Data source: NOMAD: disordered or non-element species cannot be represented as XYZ atoms') {
+        const visibleAlert = page.locator('.viewer-overlay [role="alert"]');
+        const visibleAlertBounds = await visibleAlert.boundingBox();
+        const viewerHudBounds = await page.locator('.viewer-hud').boundingBox();
+        const visibleFailureFrame = await page.locator('.viewer-column').screenshot();
+        saveImage('nomad-disordered-before.png', before);
+        saveImage('nomad-disordered-after-masked.png', after);
+        saveImage('nomad-disordered-visible.png', visibleFailureFrame);
         assert.ok(priorModel.recordId, 'the unsupported NOMAD entry must leave a prior model to compare');
         assert.ok(priorModel.title, 'the prior model title must be available for failure attribution');
         assert.equal(outcome.state.recordId, priorModel.recordId, 'a disordered source entry must not replace the prior model identity');
@@ -1032,8 +1061,12 @@ async function main() {
         assert.equal(Number((await page.locator('#atom-count').innerText()).replace(/,/gu, '')), priorModel.atomCount,
           'the retained model atom count must remain unchanged');
         assert.equal(await card.getAttribute('aria-pressed'), 'false', 'an unrenderable card must not appear selected');
-        const alert = page.locator('.viewer-overlay [role="alert"]');
+        const alert = visibleAlert;
         assert.equal(await alert.isVisible(), true, 'the failed source record must have a visible retained-model notice');
+        assert.ok(visibleAlertBounds?.width > 0 && visibleAlertBounds.height > 0, 'the visible error notice must have measurable bounds');
+        assert.ok(viewerHudBounds?.width > 0 && viewerHudBounds.height > 0, 'the viewer HUD must have measurable bounds');
+        assert.ok(visibleAlertBounds.y >= viewerHudBounds.y + viewerHudBounds.height + 4,
+          'the retained-model notice must not overlap the viewer HUD');
         assert.match(await alert.innerText(), /Could not load .*Still displaying /u);
         assert.match(await alert.innerText(), new RegExp(priorModel.title.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&'), 'u'));
         const afterRendererView = await page.evaluate(() => window.__dataViewer?.getRendererView?.() ?? null);
@@ -1043,6 +1076,21 @@ async function main() {
         assert.ok(priorRendererView.every((value, index) => Math.abs(afterRendererView[index] - value) <= 1e-9 + 1e-9 * Math.abs(value)),
           `rejecting disordered sites must preserve the renderer view; max delta ${rendererViewMaxDelta}`);
         const preservedScenePixels = compareCameraPixels(before, after);
+        const priorSceneInk = sceneInkMetrics(before);
+        assert.ok(priorSceneInk.dominantBackgroundPixels > priorSceneInk.width * priorSceneInk.height * 0.5,
+          'the canvas must have a dominant background for a reliable nonblank-scene comparison');
+        assert.ok(priorSceneInk.sceneInkPixels > 100,
+          'the central plot region must contain visible model pixels, not only a HUD/footer or cleared frame');
+        const preservedSceneEvidence = { before: { sha256: beforeCapture.sha256, stable: beforeCapture.stable, captures: beforeCapture.captures },
+          after: { sha256: afterCapture.sha256, stable: afterCapture.stable, captures: afterCapture.captures },
+          changedPixels: preservedScenePixels.changedPixels, maxChannelDelta: preservedScenePixels.maxChannelDelta,
+          meanMaxChannelDeltaRaw: preservedScenePixels.meanMaxChannelDeltaRaw, rendererViewMaxDelta, priorSceneInk,
+          overlayBounds: visibleAlertBounds, hudBounds: viewerHudBounds,
+          comparison: 'Stable canvas-element screenshots before/after; full viewer screenshot retained separately with the error alert visible.' };
+        evidence.znOSelection.lastCardFailure = { sourceId, recordId, status: outcome.failure, priorRecordId: priorModel.recordId,
+          ...preservedSceneEvidence };
+        save();
+        assert.ok(beforeCapture.stable && afterCapture.stable, 'scene comparison requires stable before and after canvas frames');
         assert.ok(preservedScenePixels.changedPixels <= 100 && preservedScenePixels.maxChannelDelta <= 16
           && preservedScenePixels.meanMaxChannelDeltaRaw <= 0.001,
         `rejecting disordered sites must preserve the rendered prior scene within the reviewed raster tolerance: ${JSON.stringify(preservedScenePixels)}`);
@@ -1138,7 +1186,6 @@ async function main() {
     const alert = page.locator('.viewer-overlay [role="alert"]'); assert.equal(await alert.isVisible(), true);
     assert.match(await alert.innerText(), /Could not load PubChem CID 9999999998[\s\S]*Still displaying Water.*PubChem/u);
     const visibleFailureFrame = await page.locator('.viewer-column').screenshot();
-    saveImage('failed-selection-alert-and-toolbar.png', visibleFailureFrame);
     const overlayMask = await page.addStyleTag({ content: '.viewer-overlay{visibility:hidden!important}' });
     let unchangedWaterPixels;
     try { unchangedWaterPixels = await page.locator('#viewer-host canvas').first().screenshot(); }
@@ -1148,7 +1195,7 @@ async function main() {
     evidence.resultsWorkspace.unavailableRepresentation = { kind: 'controlled same-origin interception, not a provider observation', cid: noRepresentationCid,
       requests: noRepresentationRequests, selectedCardPressed: await impossibleCidCard.getAttribute('aria-pressed'), displayedPriorId: await page.locator('#detail-id').innerText(),
       responses: controlledNoRepresentationResponses, sentinelLeaks: noRepresentationSentinelLeaks, overlay: await alert.innerText(),
-      visibleAlertScreenshotSHA256: sha256(visibleFailureFrame), screenshotName: 'failed-selection-alert-and-toolbar.png',
+      visibleAlertScreenshotSHA256: sha256(visibleFailureFrame), screenshotName: null, screenshotRetained: false,
       comparison: 'Same Results layout; the full translucent overlay was temporarily masked in a supplemental screenshot because its backdrop and blur cover the canvas clip.',
       unchangedCanvasSHA256: unchangedWaterHash, status: failure.failure };
   } finally { activeSearchContext = null; activeMockFixture = null; await page.unroute(noRepresentation3dRoute, notFoundFixture); await page.unroute(noRepresentation2dRoute, notFoundFixture); await page.unroute(sentinelLeakPattern, noRepresentationSentinelGuard); }
