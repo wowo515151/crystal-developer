@@ -34,6 +34,7 @@ let sources = [];
 let selectedSource = null;
 let searchController = null;
 let loadController = null;
+let recordIntentGeneration = 0;
 let activeRecord = null;
 let viewer = null;
 let resizeObserver = null;
@@ -609,7 +610,7 @@ function updateProvenance(record) {
   el.exportOriginalButton.disabled = false;
   const baseCaption = local
     ? 'The local water example is for interaction testing only. Coordinates are illustrative, in angstroms, and are not a measured structure.'
-    : `Structure text from ${displaySource(record)}. ${text(meta.geometryType, meta.latticeVectors ? 'periodic crystal structure' : 'geometry type not specified')}${meta.geometryUnits || meta.coordinateUnits ? ` · ${meta.geometryUnits || meta.coordinateUnits}` : ''}. Renderer bonds and atom appearance are a visual aid; bond inference and display styling are not evidence.`;
+    : `Structure text from ${displaySource(record)}. ${text(meta.geometryType, meta.latticeVectors ? 'periodic crystal structure' : 'geometry type not specified')}${meta.geometryUnits || meta.coordinateUnits ? ` · ${meta.geometryUnits || meta.coordinateUnits}` : ''}. Renderer bonds and atom appearance are a visual aid; bond inference and display styling are not evidence.${meta.geometryDimension === 2 ? ' This is a source 2D depiction, not physical 3D geometry or a periodic crystal.' : ''}`;
   const periodicNote = periodicInfo?.error ? ` Periodic parsing unavailable; displaying the original structure. ${periodicInfo.error}` : periodicInfo?.warnings?.length ? ` Periodic note: ${periodicInfo.warnings.join(' ')}` : '';
   el.caption.textContent = `${baseCaption}${periodicNote}${meta.viewerWarning ? ` ${meta.viewerWarning}` : ''}`;
   recordCaption = el.caption.textContent;
@@ -745,6 +746,20 @@ async function runSearch(query = el.query.value) {
   const clean = String(query || '').trim().slice(0, MAX_QUERY);
   if (!clean) { el.searchStatus.textContent = 'Enter a name, formula, or record ID to search.'; el.searchStatus.className = 'search-status is-error'; setDiscoveryTab('results'); el.resultsHeading.focus(); return; }
   if (!api || typeof api.searchDatabases !== 'function') { el.searchStatus.textContent = 'Live source clients are unavailable. Check the source catalog and try again.'; el.searchStatus.className = 'search-status is-error'; setDiscoveryTab('results'); el.resultsHeading.focus(); return; }
+  // Starting a new search supersedes any result/import operation still waiting
+  // to replace the scene. A record already committed remains visible, but an
+  // older selection may not later rewrite this search's status or card state.
+  recordIntentGeneration++;
+  loadController?.abort(); loadController = null;
+  const cancelledFieldLoad = el.orbitalMessage.textContent === 'Verifying and loading the source volume…';
+  orbitalLoadGeneration++;
+  if (cancelledFieldLoad) {
+    el.orbitalLoad.disabled = !selectedOrbitalField();
+    el.orbitalMessage.textContent = 'Field loading was cancelled because a new search started. The displayed structure remains unchanged.';
+    el.orbitalMessage.classList.remove('is-error');
+  }
+  el.exportButton.disabled = !activeRecord;
+  el.overlay.hidden = true; el.overlay.replaceChildren();
   searchController?.abort(); searchController = new AbortController(); const controller = searchController;
   setDiscoveryTab('results'); el.resultsTab.focus({ preventScroll: true });
   el.searchTab.disabled = true;
@@ -784,13 +799,21 @@ async function runSearch(query = el.query.value) {
 async function selectResult(summary, selectedCard) {
   if (!api || typeof api.loadStructure !== 'function') return;
   loadController?.abort(); loadController = new AbortController(); const controller = loadController;
+  const intentGeneration = ++recordIntentGeneration;
+  const cancelledFieldLoad = el.orbitalMessage.textContent === 'Verifying and loading the source volume…';
+  orbitalLoadGeneration++;
+  if (cancelledFieldLoad) {
+    el.orbitalLoad.disabled = !selectedOrbitalField();
+    el.orbitalMessage.textContent = 'A previous field load was cancelled because a different result was selected.';
+    el.orbitalMessage.classList.remove('is-error');
+  }
   const id = summary.id; const sourceId = sourceIdOf(summary);
   if (!id || !sourceId) { el.searchStatus.textContent = 'This result is missing a source or record ID; it cannot be loaded safely.'; el.searchStatus.className = 'search-status is-error'; return; }
   el.overlay.hidden = false; el.overlay.replaceChildren(); const spinner = document.createElement('span'); spinner.className = 'spinner'; spinner.setAttribute('aria-hidden', 'true'); const status = document.createElement('span'); status.textContent = `Loading ${resultLabel(summary)}…`; el.overlay.append(spinner, status);
   setState('loading', `Loading ${resultLabel(summary)}.`); el.exportButton.disabled = true;
   try {
     const loaded = await api.loadStructure(sourceId, id, { signal: controller.signal });
-    if (controller.signal.aborted) return;
+    if (controller.signal.aborted || intentGeneration !== recordIntentGeneration) return;
     const record = normalizeRecord(loaded);
     if (record.source == null) record.source = sourceId;
     if (summary.matchType === 'exact' && String(record.id) === String(summary.id) && sourceIdOf(record) === sourceId) record.title = resultLabel(summary);
@@ -801,13 +824,22 @@ async function selectResult(summary, selectedCard) {
       try { loadedVolume = await loadRecordVolume(record.volume); }
       catch (error) { loadedVolume = false; el.orbitalMessage.textContent = messageOf(error); el.orbitalMessage.classList.add('is-error'); }
     }
+    if (controller.signal.aborted || loadController !== controller || intentGeneration !== recordIntentGeneration) return;
     for (const item of el.resultsPane.querySelectorAll('.result-card')) item.setAttribute('aria-pressed', String(item === selectedCard));
-    el.searchStatus.textContent = loadedVolume ? `Loaded ${record.title || record.id} from ${displaySource(record)}.` : `Structure loaded; matching source volume could not be displayed. ${el.orbitalMessage.textContent}`;
+    const depictionNote = metadataOf(record).geometryDimension === 2 ? ' The source supplies a 2D depiction; its coordinates are not physical 3D distances.' : '';
+    el.searchStatus.textContent = loadedVolume ? `Loaded ${record.title || record.id} from ${displaySource(record)}.${depictionNote}` : `Structure loaded; matching source volume could not be displayed. ${el.orbitalMessage.textContent}`;
     el.searchStatus.className = loadedVolume ? 'search-status' : 'search-status is-error';
   } catch (error) {
-    if (controller.signal.aborted) return;
+    if (controller.signal.aborted || intentGeneration !== recordIntentGeneration) return;
     const failureText = formatSourceFailure(error, sources);
-    if (activeRecord) { el.overlay.hidden = true; setState('rendered', `Could not load ${resultLabel(summary)}. The previously selected structure remains displayed.`); }
+    if (activeRecord) {
+      const previousLabel = text(activeRecord.title, text(activeRecord.id, 'the previously selected record'));
+      const notice = document.createElement('span');
+      notice.setAttribute('role', 'alert');
+      notice.textContent = `Could not load ${resultLabel(summary)}. Still displaying ${previousLabel} from ${displaySource(activeRecord)}; choose a result with a usable structure to replace it.`;
+      el.overlay.replaceChildren(notice); el.overlay.hidden = false;
+      setState('rendered', notice.textContent);
+    }
     else { el.overlay.hidden = false; el.overlay.replaceChildren(); const label = document.createElement('span'); label.textContent = `Could not load this record. ${failureText}`; el.overlay.append(label); setState('load-error', `Could not load ${resultLabel(summary)}. ${failureText}`); }
     el.searchStatus.textContent = `Load failed. ${failureText}`; el.searchStatus.className = 'search-status is-error';
     el.exportButton.disabled = !activeRecord;
@@ -856,13 +888,14 @@ function exportOriginal() {
   document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-async function importFile(file) {
+async function importFile(file, intentGeneration) {
   if (!file) return;
   const extensions = { cif: 'cif', mmcif: 'mmcif', sdf: 'sdf', mol: 'mol', pdb: 'pdb', ent: 'ent', xyz: 'xyz' };
   const extension = file.name.split('.').at(-1)?.toLowerCase(); const format = extensions[extension];
   if (!format) { announce('Choose a .cif, .mmcif, .sdf, .mol, .pdb, .ent, or .xyz text file.'); el.searchStatus.textContent = 'Unsupported file type. Choose CIF, SDF, PDB, or XYZ text.'; el.searchStatus.className = 'search-status is-error'; return; }
   if (file.size > MAX_FILE_BYTES) { announce('The selected file exceeds the 2 MiB limit.'); el.searchStatus.textContent = 'File exceeds the 2 MiB viewer limit.'; el.searchStatus.className = 'search-status is-error'; return; }
   const data = await file.text();
+  if (intentGeneration !== recordIntentGeneration) return;
   if (new Blob([data]).size > MAX_FILE_BYTES) { el.searchStatus.textContent = 'Decoded file exceeds the 2 MiB viewer limit.'; el.searchStatus.className = 'search-status is-error'; return; }
   if (data.includes('\0')) { el.searchStatus.textContent = 'Binary content is not accepted. Import a plain-text structure file.'; el.searchStatus.className = 'search-status is-error'; return; }
   try {
@@ -888,6 +921,23 @@ async function importFile(file) {
     el.searchStatus.textContent = message; el.searchStatus.className = 'search-status is-error'; announce(message);
     setState(activeRecord ? 'rendered' : 'load-error', message);
   }
+}
+
+function beginLocalImportIntent() {
+  // A deliberate local import supersedes pending provider and field requests.
+  // Invalid imports still leave the last successfully rendered scene intact.
+  loadController?.abort(); loadController = null;
+  const cancelledFieldLoad = el.orbitalMessage.textContent === 'Verifying and loading the source volume…';
+  orbitalLoadGeneration++;
+  if (!activeVolume) el.orbitalLoad.disabled = !selectedOrbitalField();
+  if (cancelledFieldLoad) {
+    el.orbitalMessage.textContent = 'Field loading was cancelled because a local import was chosen.';
+    el.orbitalMessage.classList.remove('is-error');
+  }
+  el.exportButton.disabled = !activeRecord;
+  el.exportOriginalButton.disabled = !activeRecord || typeof activeRecord.data !== 'string';
+  el.overlay.hidden = true; el.overlay.replaceChildren();
+  return ++recordIntentGeneration;
 }
 
 function selectedOrbitalDataset() {
@@ -1048,12 +1098,13 @@ function geometryFromCube(grid) {
   return `${grid.atoms.length}\nImported from CUBE volumetric atom block; coordinates converted to angstrom.\n${grid.atoms.map(atom => `${symbols[atom.atomicNumber] || `E${atom.atomicNumber}`} ${atom.position.map(value => value.toFixed(8)).join(' ')}`).join('\n')}\n`;
 }
 
-async function importVolumeFile(file) {
+async function importVolumeFile(file, intentGeneration) {
   if (!file) return;
   el.orbitalMessage.textContent = 'Parsing local volume with byte, grid and value limits…'; el.orbitalMessage.classList.remove('is-error');
   try {
     if (file.size > VOLUME_LIMITS.maxTextBytes) throw new Error('Compressed volume exceeds the 32 MiB limit.');
     const loaded = await decodeVolumeFile(file);
+    if (intentGeneration !== recordIntentGeneration) return;
     if (loaded.grid.voxelCount > 300_000) throw new Error('This field exceeds the 300,000 voxel interactive surface limit.');
     activeOrbitalDataset = null; activeOrbitalField = null; activeVolume = loaded; importedVolume = true; importedDatasetIndex = 0;
     const geometry = loaded.format === 'cube' ? geometryFromCube(loaded.grid) : null;
@@ -1210,7 +1261,7 @@ el.searchMode.addEventListener('change', updateSearchHint);
 el.dataKind.addEventListener('change', () => { if (selectedSource && !sourceChoices().some(source => source.id === selectedSource)) selectedSource = null; renderSources(); el.resultList.replaceChildren(); el.relatedResults.replaceChildren(); el.relatedSection.hidden = true; el.resultCount.textContent = '—'; el.tabResultCount.textContent = '—'; el.searchStatus.textContent = 'Choose a source and search for this data type.'; });
 el.cancelSearch.addEventListener('click', () => { searchController?.abort(); searchController = null; el.cancelSearch.hidden = true; el.searchTab.disabled = false; el.resultCount.textContent = '—'; el.tabResultCount.textContent = '—'; el.searchStatus.textContent = 'Search cancelled. No results from this search are shown.'; el.searchStatus.className = 'search-status'; el.resultsHeading.focus(); setState(activeRecord ? 'rendered' : 'ready'); });
 el.importButton.addEventListener('click', () => el.fileInput.click());
-el.fileInput.addEventListener('change', event => { const file = event.currentTarget.files?.[0]; void importFile(file); event.currentTarget.value = ''; });
+el.fileInput.addEventListener('change', event => { const file = event.currentTarget.files?.[0]; const intent = file ? beginLocalImportIntent() : null; void importFile(file, intent); event.currentTarget.value = ''; });
 el.exportButton.addEventListener('click', exportData);
 el.exportOriginalButton.addEventListener('click', exportOriginal);
 el.resetButton.addEventListener('click', () => { if (!viewer) return; viewer.zoomTo(); viewer.render(); announce('Camera view reset.'); });
@@ -1259,7 +1310,7 @@ el.orbitalOpacity.addEventListener('input', () => { el.orbitalOpacityReadout.tex
 el.orbitalShowAtoms.addEventListener('change', () => { if (activeRecord) { try { renderRecord(activeRecord, { fit: false }); } catch (error) { setState('error', messageOf(error)); } } });
 el.orbitalLoad.addEventListener('click', () => void loadSelectedOrbital());
 el.orbitalImport.addEventListener('click', () => el.orbitalFileInput.click());
-el.orbitalFileInput.addEventListener('change', event => { const file = event.currentTarget.files?.[0]; void importVolumeFile(file); event.currentTarget.value = ''; });
+el.orbitalFileInput.addEventListener('change', event => { const file = event.currentTarget.files?.[0]; const intent = file ? beginLocalImportIntent() : null; void importVolumeFile(file, intent); event.currentTarget.value = ''; });
 el.orbitalExport.addEventListener('click', exportOrbitalData);
 el.orbitalClear.addEventListener('click', clearActiveVolume);
 

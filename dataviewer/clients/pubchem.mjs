@@ -42,15 +42,40 @@ export async function search(query, { signal, fetchImpl } = {}) {
 export async function load(id, { signal, fetchImpl } = {}) {
   if (!/^\d{1,10}$/u.test(String(id))) throw new TypeError('PubChem CID must be a positive integer');
   const cid = String(id);
-  const url = `${origin}/rest/pug/compound/cid/${cid}/SDF?record_type=3d`;
-  let data;
+  const baseUrl = `${origin}/rest/pug/compound/cid/${cid}/SDF`;
+  const url = `${baseUrl}?record_type=3d`;
+  let data, missing3d = null;
   try { ({ data } = await boundedFetch(url, { source, allowedOrigins: [origin], signal, fetchImpl, maxBytes: 4 * 1024 * 1024, headers: { Accept: 'chemical/x-mdl-sdfile' } })); }
   catch (error) {
-    if (error instanceof DataSourceError && error.status === 404) {
-      throw new DataSourceError(source, `3D conformer unavailable for CID ${cid} (HTTP 404); this CID may not have a PubChem 3D record`, { status: 404, kind: 'missing-conformer', cause: error });
-    }
-    throw error;
+    if (!(error instanceof DataSourceError) || error.status !== 404 || error.kind === 'rate-limit' || error.retryAfterMs != null) throw error;
+    // A 404 on the 3D endpoint is ambiguous until the same CID's 2D record is
+    // confirmed below. Never try another representation after throttling,
+    // network failures, or other provider errors.
+    missing3d = error;
   }
-  if (!data.trim() || /\bPUGREST\.NotFound\b/u.test(data)) throw new Error(`PubChem: no 3D SDF record for CID ${cid}`);
-  return { id: cid, source, title: `PubChem CID ${cid}`, format: 'sdf', data, metadata: { cid, geometryType: 'PubChem3D computed conformer', coordinateUnits: 'angstrom', retrievedAt: new Date().toISOString() }, sourceUrl: url, license };
+  if (data != null && (!data.trim() || /\bPUGREST\.NotFound\b/u.test(data))) {
+    missing3d = new DataSourceError(source, `3D conformer unavailable for CID ${cid}; PubChem returned no 3D SDF record`, { kind: 'missing-conformer' });
+  }
+  if (missing3d) {
+    const twoDUrl = `${baseUrl}?record_type=2d`;
+    let twoD;
+    try { ({ data: twoD } = await boundedFetch(twoDUrl, { source, allowedOrigins: [origin], signal, fetchImpl, maxBytes: 4 * 1024 * 1024, headers: { Accept: 'chemical/x-mdl-sdfile' } })); }
+    catch (error) {
+      if (error instanceof DataSourceError && error.status === 404) {
+        throw new DataSourceError(source, `3D conformer unavailable for CID ${cid} (HTTP 404), and PubChem has no retrievable 2D SDF record`, { status: 404, kind: 'missing-conformer', cause: error });
+      }
+      throw error;
+    }
+    if (!twoD.trim() || /\bPUGREST\.(?:NotFound|BadRequest)\b/u.test(twoD)) {
+      throw new DataSourceError(source, `3D conformer unavailable for CID ${cid}, and PubChem returned no usable 2D SDF record`, { kind: 'missing-conformer', cause: missing3d });
+    }
+    return { id: cid, source, title: `PubChem CID ${cid}`, format: 'sdf', data: twoD,
+      metadata: { cid, geometryType: 'PubChem 2D structure depiction', geometryDimension: 2,
+        coordinateUnits: '2D depiction coordinates; not physical 3D distances', retrievedAt: new Date().toISOString(), retrievalUrl: twoDUrl },
+      sourceUrl: `${origin}/compound/${encodeURIComponent(cid)}`, license };
+  }
+  if (!data.trim() || /\bPUGREST\.(?:NotFound|BadRequest)\b/u.test(data)) throw new Error(`PubChem: no 3D SDF record for CID ${cid}`);
+  return { id: cid, source, title: `PubChem CID ${cid}`, format: 'sdf', data,
+    metadata: { cid, geometryType: 'PubChem3D computed conformer', geometryDimension: 3, coordinateUnits: 'angstrom', retrievedAt: new Date().toISOString(), retrievalUrl: url },
+    sourceUrl: `${origin}/compound/${encodeURIComponent(cid)}`, license };
 }

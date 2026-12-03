@@ -295,7 +295,7 @@ async function main() {
   page.on('console', message => { if (message.type() === 'error') consoleErrors.push(String(message.text()).slice(0, 300)); });
   page.on('response', response => {
     if (networkObservations.length >= 160) return;
-    try { const url = new URL(response.url()); if (url.protocol === 'https:' && !url.hostname.endsWith('github.io')) networkObservations.push({ kind: 'response', host: url.host, path: url.pathname.slice(0, 180), status: response.status(), search: activeSearchContext, mockFixture: activeMockFixture }); } catch { /* ignore non-URL browser responses */ }
+    try { const url = new URL(response.url()); if (url.protocol === 'https:' && !url.hostname.endsWith('github.io')) networkObservations.push({ kind: 'response', host: url.host, path: url.pathname.slice(0, 180), status: response.status(), ...(url.hostname === 'pubchem.ncbi.nlm.nih.gov' && /\/SDF$/u.test(url.pathname) ? { recordType: url.searchParams.get('record_type') } : {}), search: activeSearchContext, mockFixture: activeMockFixture }); } catch { /* ignore non-URL browser responses */ }
   });
   page.on('requestfailed', request => {
     if (networkObservations.length >= 160) return;
@@ -390,17 +390,48 @@ async function main() {
     if (!evidence.resultsWorkspace) evidence.resultsWorkspace = { desktopPane: layout.pane, titleFontPx: layout.titleSize, metadataFontPx: layout.metaSize, viewerFrame: layout.viewer };
     return page.locator('#result-list .result-card');
   }
-  async function loadCardOutcome(card, timeoutMs = 35_000) {
-    await card.click();
+  async function searchAllSources(query, kind, timeoutMs = 60_000) {
+    if (await page.locator('#results-tab').getAttribute('aria-selected') === 'true') await page.locator('#edit-search').click();
+    if (kind && await page.locator('#data-kind').inputValue() !== kind) await page.locator('#data-kind').selectOption(kind);
+    const all = page.locator('#source-list .source-row').filter({ hasText: 'All available sources' });
+    await all.waitFor({ state: 'visible', timeout: 15_000 });
+    if (await all.getAttribute('aria-pressed') !== 'true') await all.click();
+    assert.equal(await all.getAttribute('aria-pressed'), 'true', 'all-source search must use every available source in this data type');
+    const visibleBefore = { title: await page.locator('#model-title').innerText(), id: await page.locator('#detail-id').innerText(), atoms: await page.locator('#atom-count').innerText() };
+    await page.locator('#query').fill(query);
+    const context = { stage: 'visible UI search', query: String(query).slice(0, 100), sourceId: 'all', kind };
+    activeSearchContext = context;
+    try {
+      await page.locator('#search-form button[type="submit"]').click();
+      await page.waitForFunction(() => document.querySelector('#search-status')?.textContent !== 'Searching available sources…'
+        && document.querySelector('#cancel-search')?.hidden === true, null, { timeout: timeoutMs });
+    } finally { if (activeSearchContext === context) activeSearchContext = null; }
+    assert.equal(await page.locator('#results-tab').getAttribute('aria-selected'), 'true');
+    await page.waitForFunction(() => document.activeElement?.id === 'results-heading', null, { timeout: 5_000 });
+    assert.deepEqual({ title: await page.locator('#model-title').innerText(), id: await page.locator('#detail-id').innerText(), atoms: await page.locator('#atom-count').innerText() },
+      visibleBefore, 'searching all sources must preserve the actually displayed model and metadata');
+    return page.locator('#result-list .result-card');
+  }
+  async function loadCardOutcome(card, timeoutMs = 35_000, activation = 'click') {
+    if (activation === 'keyboard') { await card.focus(); await page.keyboard.press('Enter'); }
+    else if (activation && typeof activation === 'object' && activation.position) await card.click({ position: activation.position });
+    else await card.click();
     const handle = await card.elementHandle();
     const outcomeHandle = await page.waitForFunction(element => {
       const status = document.querySelector('#search-status')?.textContent?.trim() || '';
-      if (/^(?:Load failed\.|Structure loaded; matching source volume could not be displayed\.)/u.test(status)) return 'failed';
-      const state = window.__dataViewer?.getState?.();
       const expectedRecord = element?.dataset?.recordId;
       const expectedSource = element?.dataset?.sourceId;
       const expectedDataset = element?.dataset?.volumeDatasetId;
       const expectedField = element?.dataset?.volumeFieldId;
+      if (/^(?:Load failed\.|Structure loaded; matching source volume could not be displayed\.)/u.test(status)) return 'failed';
+      if (element && !element.isConnected && document.querySelector('#viewer-overlay')?.hidden
+        && document.querySelector('#cancel-search')?.hidden && document.querySelector('#viewer-host')?.dataset.status === 'rendered') return 'superseded';
+      const state = window.__dataViewer?.getState?.();
+      if (element?.isConnected && expectedSource && state?.status === 'rendered'
+        && state.selectedSource !== expectedSource && document.querySelector('#viewer-overlay')?.hidden
+        && document.querySelector('#cancel-search')?.hidden) return 'superseded';
+      if (document.querySelector('#viewer-overlay')?.hidden && /^Loaded /u.test(status)
+        && element?.getAttribute('aria-pressed') !== 'true' && document.querySelector('#viewer-host')?.dataset.status === 'rendered') return 'superseded';
       const matchingVolume = expectedDataset && expectedField
         && state?.orbital?.datasetId === expectedDataset && state?.orbital?.fieldId === expectedField;
       if (element?.getAttribute('aria-pressed') === 'true' && state?.status === 'rendered'
@@ -410,8 +441,21 @@ async function main() {
     }, handle, { timeout: timeoutMs });
     const outcome = await outcomeHandle.jsonValue(); await outcomeHandle.dispose();
     if (outcome === 'failed') return { state: await page.evaluate(() => window.__dataViewer.getState()), failure: await page.locator('#search-status').innerText(), resultText: await card.innerText() };
+    if (outcome === 'superseded') return { state: await page.evaluate(() => window.__dataViewer.getState()), failure: null, superseded: true, resultText: await card.innerText().catch(() => '') };
     await page.waitForFunction(() => document.querySelector('#viewer-host')?.dataset.status === 'rendered' && Number(document.querySelector('#atom-count')?.textContent || 0) > 0, null, { timeout: timeoutMs });
     return { state: await page.evaluate(() => window.__dataViewer.getState()), failure: null, resultText: await card.innerText() };
+  }
+  async function gateOneGet(url) {
+    let signalRequest, releaseRequest;
+    const started = new Promise(resolve => { signalRequest = resolve; });
+    const held = new Promise(resolve => { releaseRequest = resolve; });
+    let requestCount = 0, routeError = null;
+    const handler = async route => {
+      requestCount++; signalRequest(); await held;
+      try { await route.continue(); } catch (error) { routeError = String(error?.message || error).slice(0, 200); }
+    };
+    await page.route(url, handler);
+    return { started, release: releaseRequest, close: () => page.unroute(url, handler), get requestCount() { return requestCount; }, get routeError() { return routeError; } };
   }
   async function attemptNomadElectronic(query, recordId) {
     const priorModel = await page.evaluate(() => {
@@ -619,7 +663,176 @@ async function main() {
   evidence.sourceSearches.push({ source: 'pubchem', query: 'water', atoms: waterState.atomCount });
   check('pubchem-water-exact-identity-three-atom-structure');
 
+  const waterPixelsBeforeZnO = await page.locator('#viewer-host canvas').first().screenshot();
+  const pubchemPacing = { requests: 0, waitedMs: 0, lastStartedAt: 0 };
+  const pacedPubchemPassThrough = async route => {
+    const waitMs = Math.max(0, 650 - (Date.now() - pubchemPacing.lastStartedAt));
+    if (waitMs) { pubchemPacing.waitedMs += waitMs; await new Promise(resolve => setTimeout(resolve, waitMs)); }
+    pubchemPacing.lastStartedAt = Date.now(); pubchemPacing.requests++;
+    await route.continue();
+  };
+  await page.route('https://pubchem.ncbi.nlm.nih.gov/**', pacedPubchemPassThrough);
+  const znOCards = await searchAllSources('ZnO', 'structures');
+  const znOCardCount = await znOCards.count();
+  const pubChemZnO = page.locator('#result-list .result-card[data-source-id="pubchem"][data-record-id="3007857"]');
+  const mc3dZnO = page.locator('#result-list .result-card[data-source-id="materials-cloud-mc3d-pbe-v1"][data-record-id="4423310c-1ab9-467f-96c5-258a41b3fce1"]');
+  const odbxZnO = page.locator('#result-list .result-card[data-source-id="optimade-odbx-misc"][data-record-id="camd-oqmd_4908"]');
+  assert.ok(znOCardCount >= 10, `default ZnO search should show multiple exact records across providers, got ${znOCardCount}`);
+  assert.equal(await pubChemZnO.count(), 1, 'default all-source ZnO search must expose the exact PubChem CID 3007857 result');
+  assert.equal(await mc3dZnO.count(), 1, 'default all-source ZnO search must expose the verified MC3D crystal record');
+  assert.equal(await odbxZnO.count(), 1, 'default all-source ZnO search must expose the verified ODBX crystal record');
+  assert.match(await pubChemZnO.innerText(), /Zinc Oxide[\s\S]*OZn[\s\S]*PubChem[\s\S]*Record 3007857/u);
+  const pubChemContext = { stage: 'visible UI load', query: 'ZnO', sourceId: 'pubchem', kind: 'structures', recordId: '3007857' };
+  activeSearchContext = pubChemContext;
+  let pubChemZnOOutcome;
+  try { pubChemZnOOutcome = await loadCardOutcome(pubChemZnO, 30_000, { position: { x: 48, y: 18 } }); }
+  finally { if (activeSearchContext === pubChemContext) activeSearchContext = null; }
+  assert.equal(pubChemZnOOutcome.failure, null, `PubChem ZnO must load its same-CID source representation: ${pubChemZnOOutcome.failure || ''}`);
+  assert.equal(await page.locator('#detail-id').innerText(), '3007857');
+  assert.equal(await page.locator('#detail-source').innerText(), 'PubChem');
+  assert.match(await page.locator('#model-title').innerText(), /Zinc Oxide/u);
+  assert.match(await page.locator('#model-summary').innerText(), /PubChem 2D structure depiction/u);
+  assert.match(await page.locator('#model-summary').innerText(), /not physical 3D distances/u);
+  assert.match(await page.locator('#viewer-caption-text').innerText(), /source 2D depiction, not physical 3D geometry/u);
+  assert.match(await page.locator('#search-status').innerText(), /2D depiction; its coordinates are not physical 3D distances/u);
+  assert.equal(await page.locator('#atom-count').innerText(), '2');
+  const waterToZnOPixels = await page.locator('#viewer-host canvas').first().screenshot();
+  assert.notEqual(sha256(waterPixelsBeforeZnO), sha256(waterToZnOPixels), 'same-user ZnO selection must replace Water with visibly different rendered coordinates');
+  const znORepresentationObservations = networkObservations.filter(item => item.host === 'pubchem.ncbi.nlm.nih.gov'
+    && item.path.endsWith('/cid/3007857/SDF') && item.search?.stage === 'visible UI load' && item.search?.query === 'ZnO' && item.mockFixture == null);
+  assert.deepEqual(znORepresentationObservations.map(item => [item.recordType, item.status]).sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+    [['2d', 200], ['3d', 404]], 'ZnO must use the one observed same-CID 2D fallback after the genuine 3D-missing response');
+  loadedSourceIds.add('pubchem');
+  evidence.znOSelection = { query: 'ZnO', kind: 'structures', sourceSelection: 'All available sources', exactCards: znOCardCount,
+    selectedCard: { source: 'pubchem', recordId: '3007857', title: await pubChemZnO.locator('.result-title').innerText(), metadata: await pubChemZnO.locator('.result-meta').innerText() },
+    loadedRepresentation: { dimension: 2, label: await page.locator('#model-summary').innerText(), sourceId: await page.locator('#detail-source').innerText(), recordId: await page.locator('#detail-id').innerText(), atoms: 2,
+      status: await page.locator('#search-status').innerText(), canvasBeforeSHA256: sha256(waterPixelsBeforeZnO), canvasAfterSHA256: sha256(waterToZnOPixels) },
+    providerResponses: znORepresentationObservations };
+  check('default-all-source-zno-pubchem-2d-fallback-replaces-water-with-visible-same-cid-geometry', evidence.znOSelection);
+
+  const beforeCrystalPixels = await page.locator('#viewer-host canvas').first().screenshot();
+  const mc3dOutcome = await loadCardOutcome(mc3dZnO, 35_000, { position: { x: 60, y: 48 } });
+  assert.equal(mc3dOutcome.failure, null, `MC3D ZnO crystal selection must load: ${mc3dOutcome.failure || ''}`);
+  assert.equal(await page.locator('#detail-id').innerText(), '4423310c-1ab9-467f-96c5-258a41b3fce1');
+  assert.match(await page.locator('#model-summary').innerText(), /periodic crystal structure.*source\/display cell/u);
+  assert.equal(await page.locator('#atom-count').innerText(), '4');
+  assert.notEqual(sha256(await page.locator('#viewer-host canvas').first().screenshot()), sha256(beforeCrystalPixels), 'MC3D crystal must replace the same-CID molecule depiction with crystal pixels');
+  const mc3dPixelHash = sha256(await page.locator('#viewer-host canvas').first().screenshot());
+  const odbxOutcome = await loadCardOutcome(odbxZnO, 35_000, { position: { x: 320, y: 70 } });
+  assert.equal(odbxOutcome.failure, null, `ODBX ZnO crystal selection must load from card whitespace: ${odbxOutcome.failure || ''}`);
+  assert.equal(await page.locator('#detail-id').innerText(), 'camd-oqmd_4908');
+  assert.match(await page.locator('#detail-source').innerText(), /Open Database of Xtals/u);
+  assert.equal(await page.locator('#atom-count').innerText(), '4');
+  const odbxPixelHash = sha256(await page.locator('#viewer-host canvas').first().screenshot());
+  assert.notEqual(odbxPixelHash, mc3dPixelHash, 'the clicked ODBX card must replace the MC3D record in the rendered scene');
+  evidence.znOSelection.crystalTransitions = [
+    { source: 'materials-cloud-mc3d-pbe-v1', recordId: '4423310c-1ab9-467f-96c5-258a41b3fce1', atoms: 4, canvasSHA256: mc3dPixelHash, activatedCardArea: 'metadata' },
+    { source: 'optimade-odbx-misc', recordId: 'camd-oqmd_4908', atoms: 4, canvasSHA256: odbxPixelHash, activatedCardArea: 'whitespace' },
+  ];
+  loadedSourceIds.add('materials-cloud-mc3d-pbe-v1'); loadedSourceIds.add('optimade-odbx-misc');
+  check('zno-cross-source-crystal-cards-update-source-identity-and-rendered-scene', evidence.znOSelection.crystalTransitions);
+
+  const coveredZnOIds = new Set(['3007857', '4423310c-1ab9-467f-96c5-258a41b3fce1', 'camd-oqmd_4908']);
+  const blockedZnOSources = new Map(); const remainingZnOCards = [];
+  for (let index = 0; index < znOCardCount; index++) {
+    const card = znOCards.nth(index), recordId = await card.getAttribute('data-record-id'), sourceId = await card.getAttribute('data-source-id');
+    if (coveredZnOIds.has(recordId)) continue;
+    if (blockedZnOSources.has(sourceId)) { remainingZnOCards.push({ sourceId, recordId, outcome: 'not-requested-after-same-source-rate-limit' }); continue; }
+    const before = await page.locator('#viewer-host canvas').first().screenshot();
+    const context = { stage: 'visible UI load', query: 'ZnO', sourceId, kind: 'structures', recordId };
+    activeSearchContext = context;
+    let outcome;
+    try { outcome = await loadCardOutcome(card, 30_000); }
+    finally { if (activeSearchContext === context) activeSearchContext = null; }
+    const after = await page.locator('#viewer-host canvas').first().screenshot();
+    if (outcome.failure) {
+      if (/rate-limited this request/u.test(outcome.failure)) {
+        blockedZnOSources.set(sourceId, { reason: 'one visible UI load returned provider rate limit; no more records from this source were requested', recordId, status: outcome.failure });
+        remainingZnOCards.push({ sourceId, recordId, outcome: 'source-stopped-after-rate-limit', status: outcome.failure });
+        continue;
+      }
+      if (sourceId === 'pubchem' && /no retrievable 2D SDF record|no usable 2D SDF/u.test(outcome.failure)) {
+        assert.equal(await page.locator('#detail-id').innerText(), outcome.state.recordId, 'a missing PubChem representation must preserve the preceding record identity');
+        assert.equal(await page.locator('.viewer-overlay [role="alert"]').isVisible(), true, 'unavailable depiction must be explained over the retained scene');
+        remainingZnOCards.push({ sourceId, recordId, outcome: 'no-2d-or-3d-representation', status: outcome.failure,
+          previousRecordId: outcome.state.recordId, visibleAlert: await page.locator('.viewer-overlay [role="alert"]').innerText() });
+        continue;
+      }
+      throw new Error(`ZnO record ${sourceId}/${recordId} failed instead of loading or reporting an expected unavailable depiction: ${outcome.failure}`);
+    }
+    assert.equal(await card.getAttribute('aria-pressed'), 'true', `${sourceId}/${recordId} selected card identity`);
+    assert.equal(await page.locator('#detail-id').innerText(), recordId, `${sourceId}/${recordId} visible detail identity`);
+    const cardMetadata = await card.locator('.result-meta').innerText(), displayedSource = await page.locator('#detail-source').innerText();
+    assert.ok(cardMetadata.includes(displayedSource), `${sourceId}/${recordId} visible provider identity must match the selected card metadata`);
+    const atoms = Number(await page.locator('#atom-count').innerText().then(value => value.replace(/,/gu, '')));
+    assert.ok(Number.isInteger(atoms) && atoms > 0, `${sourceId}/${recordId} must render a nonempty model`);
+    remainingZnOCards.push({ sourceId, recordId, outcome: 'loaded-and-rendered', title: await page.locator('#model-title').innerText(), atoms,
+      canvasSHA256: sha256(after), canvasChanged: sha256(after) !== sha256(before), status: await page.locator('#search-status').innerText() });
+    loadedSourceIds.add(sourceId);
+  }
+  evidence.znOSelection.remainingCards = remainingZnOCards;
+  evidence.znOSelection.stoppedSourcesAfterSingleRateLimit = [...blockedZnOSources.entries()].map(([sourceId, detail]) => ({ sourceId, ...detail }));
+  assert.equal(remainingZnOCards.length + coveredZnOIds.size, znOCardCount, 'every selectable ZnO card must be visited once unless later same-source records are blocked after a single 429');
+  check('every-returned-zno-result-card-visited-once-without-retrying-throttled-sources', { totalCards: znOCardCount, visited: remainingZnOCards.length,
+    stoppedSourcesAfterRateLimit: evidence.znOSelection.stoppedSourcesAfterSingleRateLimit });
+
+  const pubchemOnlyZnO = await search('ZnO', 'pubchem', 'structures');
+  assert.equal(await pubchemOnlyZnO.count(), 5, 'PubChem-only ZnO search should show the provider’s exact OZn CID hits');
+  assert.equal(await pubchemOnlyZnO.first().getAttribute('data-record-id'), '3007857');
+  evidence.znOSelection.pubchemOnly = { exactResults: await pubchemOnlyZnO.count(), firstRecordId: await pubchemOnlyZnO.first().getAttribute('data-record-id'), selectedSource: 'pubchem' };
+  check('zno-pubchem-only-search-shows-exact-cid-result', evidence.znOSelection.pubchemOnly);
+  const crystalBeforeWater = await page.locator('#viewer-host canvas').first().screenshot();
+  const waterAfterCrystalCards = await search('water', 'pubchem', 'structures');
+  const waterKeyboard = await loadCardOutcome(waterAfterCrystalCards.first(), 30_000, 'keyboard');
+  assert.equal(waterKeyboard.failure, null); assert.equal(await page.locator('#detail-id').innerText(), '962');
+  assert.equal(await page.locator('#detail-source').innerText(), 'PubChem'); assert.match(await page.locator('#model-title').innerText(), /Water/u);
+  assert.notEqual(sha256(await page.locator('#viewer-host canvas').first().screenshot()), sha256(crystalBeforeWater), 'keyboard-activated PubChem molecule must replace the prior crystal pixels');
+  evidence.znOSelection.crystalToMolecule = { source: 'pubchem', recordId: '962', atoms: Number(await page.locator('#atom-count').innerText()), activation: 'keyboard Enter', canvasChanged: true };
+  evidence.znOSelection.pubchemRequestPacing = { minimumIntervalMs: 650, requests: pubchemPacing.requests, totalWaitedMs: pubchemPacing.waitedMs,
+    observedRecords: networkObservations.filter(item => item.host === 'pubchem.ncbi.nlm.nih.gov' && item.search?.query === 'ZnO' && item.mockFixture == null).length };
+  await page.unroute('https://pubchem.ncbi.nlm.nih.gov/**', pacedPubchemPassThrough);
+  check('crystal-to-molecule-keyboard-selection-updates-visible-record-and-rendered-scene', evidence.znOSelection.crystalToMolecule);
+
   const mockJsonHeaders = { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'no-store' };
+  const noRepresentationCid = '9999999998'; let noRepresentationRequests = 0;
+  const noRepresentation3dUrl = `https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/${noRepresentationCid}/SDF?record_type=3d`;
+  const noRepresentation2dUrl = `https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/${noRepresentationCid}/SDF?record_type=2d`;
+  const notFoundFixture = async route => { noRepresentationRequests++; await route.fulfill({ status: 404, headers: mockJsonHeaders, body: 'Verifier-controlled no-record fixture; not a provider observation.' }); };
+  const priorWaterPixels = await page.locator('#viewer-host canvas').first().screenshot();
+  await page.route(noRepresentation3dUrl, notFoundFixture); await page.route(noRepresentation2dUrl, notFoundFixture);
+  try {
+    const impossibleCidCard = (await search(noRepresentationCid, 'pubchem', 'structures')).first();
+    const failure = await loadCardOutcome(impossibleCidCard, 15_000);
+    assert.match(failure.failure || '', /^Load failed\. PubChem: PubChem has no 3D conformer/u);
+    assert.equal(noRepresentationRequests, 2, 'controlled unavailable representation performs one 3D and one same-CID 2D request');
+    assert.equal(await impossibleCidCard.getAttribute('aria-pressed'), 'false', 'failed record must not be marked as selected');
+    assert.equal(await page.locator('#detail-id').innerText(), '962'); assert.match(await page.locator('#model-title').innerText(), /Water/u);
+    const alert = page.locator('.viewer-overlay [role="alert"]'); assert.equal(await alert.isVisible(), true);
+    assert.match(await alert.innerText(), /Could not load PubChem CID 9999999998[\s\S]*Still displaying Water.*PubChem/u);
+    assert.equal(sha256(await page.locator('#viewer-host canvas').first().screenshot()), sha256(priorWaterPixels), 'failed load preserves the prior Water canvas while explicitly labeling it');
+    evidence.resultsWorkspace.unavailableRepresentation = { kind: 'controlled same-origin interception, not a provider observation', cid: noRepresentationCid,
+      requests: noRepresentationRequests, selectedCardPressed: await impossibleCidCard.getAttribute('aria-pressed'), displayedPriorId: await page.locator('#detail-id').innerText(),
+      overlay: await alert.innerText(), canvasSHA256: sha256(priorWaterPixels), status: failure.failure };
+  } finally { await page.unroute(noRepresentation3dUrl, notFoundFixture); await page.unroute(noRepresentation2dUrl, notFoundFixture); }
+  check('missing-3d-and-2d-representation-keeps-prior-model-unselected-card-and-visible-prior-identity', evidence.resultsWorkspace.unavailableRepresentation);
+
+  const rateLimitCid = '9999999997'; let rate3dRequests = 0, rate2dRequests = 0;
+  const rate3dUrl = `https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/${rateLimitCid}/SDF?record_type=3d`;
+  const rate2dUrl = `https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/${rateLimitCid}/SDF?record_type=2d`;
+  const mockRate3d = async route => { rate3dRequests++; await route.fulfill({ status: 429, headers: { ...mockJsonHeaders, 'retry-after': '17' }, body: 'Verifier-controlled 429 fixture; not a provider observation.' }); };
+  const mockRate2d = async route => { rate2dRequests++; await route.fulfill({ status: 200, headers: { ...mockJsonHeaders, 'content-type': 'chemical/x-mdl-sdfile' }, body: 'unexpected fallback must not be requested' }); };
+  await page.route(rate3dUrl, mockRate3d); await page.route(rate2dUrl, mockRate2d);
+  try {
+    const rateCard = (await search(rateLimitCid, 'pubchem', 'structures')).first();
+    const outcome = await loadCardOutcome(rateCard, 15_000);
+    assert.match(outcome.failure || '', /rate-limited this request\. No automatic retry was made[\s\S]*17 seconds/u);
+    assert.equal(rate3dRequests, 1); assert.equal(rate2dRequests, 0, '429 must stop before a 2D fallback request');
+    assert.equal(await page.locator('#detail-id').innerText(), '962');
+    evidence.resultsWorkspace.load429 = { kind: 'controlled browser route fixture, not a live provider observation', recordId: rateLimitCid,
+      recordType3dRequests: rate3dRequests, recordType2dRequests: rate2dRequests, status: outcome.failure };
+  } finally { await page.unroute(rate3dUrl, mockRate3d); await page.unroute(rate2dUrl, mockRate2d); }
+  check('mock-429-during-3d-load-honors-retry-after-and-does-not-attempt-2d-fallback', evidence.resultsWorkspace.load429);
+
   const emptyFixtureUrl = 'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/controlled-empty-result-fixture/cids/JSON';
   const emptyFixture = route => route.fulfill({ status: 200, headers: mockJsonHeaders, body: JSON.stringify({ IdentifierList: { CID: [] } }) });
   await page.route(emptyFixtureUrl, emptyFixture);
@@ -1101,6 +1314,164 @@ async function main() {
   assert.ok(mobile.canvas?.width >= 300 && mobile.canvas.height >= 400, 'mobile 3D canvas must remain usable');
   assert.ok(mobile.controls.every(rect => rect.width > 0 && rect.right <= mobile.viewport + 1), 'compact volume drawer controls must fit the phone width');
   evidence.mobile = mobile; check('375px-mobile-large-viewer-and-compact-volume-drawer', mobileResults);
+
+  // Delayed-response ownership regressions use ordinary visible controls and
+  // exact route gates. The field body is served by the real same-origin URL
+  // after release; the gate only controls when the browser receives it.
+  async function resetRacePage() {
+    await page.goto(new URL('dataviewer/', rootUrl).href, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+    await page.waitForFunction(() => window.__dataViewer?.getState()?.status === 'rendered', null, { timeout: 30_000 });
+    await page.locator('#orbital-library-status').waitFor({ state: 'visible', timeout: 30_000 });
+  }
+  async function chooseVisibleFile(button, input, file) {
+    const chooserPromise = page.waitForEvent('filechooser');
+    await page.locator(button).click();
+    const chooser = await chooserPromise;
+    await chooser.setFiles(file);
+  }
+  const nioFieldAssetUrl = new URL(`dataviewer/orbitals/${nioField.file.split('/').map(encodeURIComponent).join('/')}`, rootUrl).href;
+  const nioCardSelector = '#result-list .result-card[data-record-id="materialscloud-nio-down-projectors::nio-dn-00001"]';
+
+  await resetRacePage();
+  const fieldThenStructureCards = await search('NiO', 'materials-cloud-nio-spin-projectors', 'volumes');
+  const fieldThenStructureCard = page.locator(nioCardSelector); await fieldThenStructureCard.waitFor({ state: 'visible', timeout: 15_000 });
+  const fieldThenStructureGate = await gateOneGet(nioFieldAssetUrl);
+  const fieldThenStructurePending = loadCardOutcome(fieldThenStructureCard, 90_000);
+  await fieldThenStructureGate.started;
+  await page.waitForFunction(() => window.__dataViewer?.getState()?.selectedSource === 'materials-cloud-nio-spin-projectors'
+    && document.querySelector('#viewer-host')?.dataset.status === 'rendered'
+    && /Verifying and loading/u.test(document.querySelector('#orbital-message')?.textContent || ''), null, { timeout: 30_000 });
+  const niOSceneBeforeStructure = { title: await page.locator('#model-title').innerText(), atoms: await page.locator('#atom-count').innerText(), fieldMessage: await page.locator('#orbital-message').innerText() };
+  const waterRaceCards = await search('water', 'pubchem', 'structures');
+  const waterRaceSelection = await loadCardOutcome(waterRaceCards.first(), 30_000);
+  assert.equal(waterRaceSelection.failure, null); assert.equal(await page.locator('#detail-id').innerText(), '962');
+  assert.equal(await page.locator('#detail-source').innerText(), 'PubChem'); assert.match(await page.locator('#model-title').innerText(), /Water/u);
+  fieldThenStructureGate.release();
+  const supersededNiOField = await fieldThenStructurePending;
+  await fieldThenStructureGate.close();
+  const fieldThenStructureFinal = await page.evaluate(() => window.__dataViewer.getState());
+  assert.equal(supersededNiOField.superseded, true, 'the delayed NiO field intent must be superseded by the later Water selection');
+  assert.equal(fieldThenStructureFinal.recordId, '962'); assert.equal(fieldThenStructureFinal.selectedSource, 'pubchem');
+  assert.equal(fieldThenStructureFinal.orbital.fieldType, null, 'the old NiO volume must not attach to Water');
+  assert.match(await page.locator('#search-status').innerText(), /^Loaded Water from PubChem/u);
+  assert.equal(await page.locator('#viewer-overlay').isHidden(), true);
+  assert.equal(await page.locator('#orbital-load').isDisabled(), false, 'cancelling the old field must restore the field control');
+  evidence.selectionRaces ||= [];
+  evidence.selectionRaces.push({ case: 'acquired-field-A-then-structure-B', delayedAssetRequests: fieldThenStructureGate.requestCount,
+    delayedRouteError: fieldThenStructureGate.routeError, sceneBeforeB: niOSceneBeforeStructure,
+    final: { source: fieldThenStructureFinal.selectedSource, recordId: fieldThenStructureFinal.recordId, atoms: fieldThenStructureFinal.atomCount,
+      volumeType: fieldThenStructureFinal.orbital.fieldType, status: await page.locator('#search-status').innerText(), overlayHidden: await page.locator('#viewer-overlay').isHidden() } });
+  check('latest-structure-selection-supersedes-delayed-acquired-field', evidence.selectionRaces.at(-1));
+
+  await resetRacePage();
+  const fieldThenSearchCards = await search('NiO', 'materials-cloud-nio-spin-projectors', 'volumes');
+  const fieldThenSearchCard = page.locator(nioCardSelector); await fieldThenSearchCard.waitFor({ state: 'visible', timeout: 15_000 });
+  const fieldThenSearchGate = await gateOneGet(nioFieldAssetUrl);
+  const fieldThenSearchPending = loadCardOutcome(fieldThenSearchCard, 90_000);
+  await fieldThenSearchGate.started;
+  await page.waitForFunction(() => window.__dataViewer?.getState()?.selectedSource === 'materials-cloud-nio-spin-projectors'
+    && document.querySelector('#viewer-host')?.dataset.status === 'rendered'
+    && /Verifying and loading/u.test(document.querySelector('#orbital-message')?.textContent || ''), null, { timeout: 30_000 });
+  const pendingFieldRecord = await page.evaluate(() => window.__dataViewer.getState());
+  const searchB = await search('water', 'pubchem', 'structures');
+  assert.ok(await searchB.count() > 0); assert.equal(await page.locator('#detail-id').innerText(), pendingFieldRecord.recordId,
+    'a new search cancels only the pending field operation and explicitly preserves the already-committed source geometry');
+  assert.match(await page.locator('#search-status').innerText(), /^Found \d+ exact record/u, 'the new search owns the visible status before any result is selected');
+  fieldThenSearchGate.release();
+  const supersededSearchField = await fieldThenSearchPending;
+  await fieldThenSearchGate.close();
+  const fieldThenSearchFinal = await page.evaluate(() => window.__dataViewer.getState());
+  assert.equal(supersededSearchField.superseded, true);
+  assert.equal(fieldThenSearchFinal.recordId, pendingFieldRecord.recordId); assert.equal(fieldThenSearchFinal.selectedSource, 'materials-cloud-nio-spin-projectors');
+  assert.equal(fieldThenSearchFinal.orbital.fieldType, null, 'the late volume bytes must not appear after search B');
+  assert.match(await page.locator('#search-status').innerText(), /^Found \d+ exact record/u, 'late field completion must not rewrite the current query summary');
+  assert.equal(await page.locator('#result-list .result-card').first().getAttribute('data-record-id'), '962');
+  assert.match(await page.locator('#orbital-message').innerText(), /cancelled because a new search started/u);
+  assert.equal(await page.locator('#orbital-load').isDisabled(), false, 'new search restores the field-load control after cancellation');
+  evidence.selectionRaces.push({ case: 'acquired-field-A-then-search-B-without-selection', delayedAssetRequests: fieldThenSearchGate.requestCount,
+    delayedRouteError: fieldThenSearchGate.routeError, preservedCommittedGeometry: { source: fieldThenSearchFinal.selectedSource, recordId: fieldThenSearchFinal.recordId, atoms: fieldThenSearchFinal.atomCount },
+    currentQuery: await page.locator('#query').inputValue(), resultFirstId: await page.locator('#result-list .result-card').first().getAttribute('data-record-id'),
+    status: await page.locator('#search-status').innerText(), fieldMessage: await page.locator('#orbital-message').innerText() });
+  check('new-search-owns-results-status-after-delayed-field-completes', evidence.selectionRaces.at(-1));
+
+  await resetRacePage();
+  const providerPendingCards = await search('1CRN', 'rcsb-pdb', 'structures');
+  const providerPendingCard = providerPendingCards.first();
+  const providerGate = await gateOneGet('https://files.rcsb.org/download/1CRN.cif');
+  const providerPendingSelection = loadCardOutcome(providerPendingCard, 90_000);
+  await providerGate.started;
+  const localXYZ = '2\nVerifier local structure import intent fixture\nC 0.000 0.000 0.000\nO 1.200 0.000 0.000\n';
+  await chooseVisibleFile('#import-button', '#file-input', { name: 'local-intent.xyz', mimeType: 'text/plain', buffer: Buffer.from(localXYZ) });
+  await page.waitForFunction(() => document.querySelector('#detail-source')?.textContent === 'Local file'
+    && document.querySelector('#viewer-host')?.dataset.status === 'rendered', null, { timeout: 20_000 });
+  providerGate.release();
+  const supersededProvider = await providerPendingSelection;
+  await providerGate.close();
+  const localStructureFinal = await page.evaluate(() => window.__dataViewer.getState());
+  assert.equal(supersededProvider.superseded, true, 'a local import must own the latest structure intent');
+  assert.match(localStructureFinal.recordId, /^local-file-local-intent\.xyz$/u); assert.equal(localStructureFinal.selectedSource, 'Local file');
+  assert.equal(localStructureFinal.atomCount, 2); assert.match(await page.locator('#search-status').innerText(), /Imported local text/u);
+  assert.equal(await providerPendingCard.getAttribute('aria-pressed'), 'false');
+  evidence.selectionRaces.push({ case: 'pending-provider-structure-A-then-local-structure-import', delayedProviderRequests: providerGate.requestCount,
+    delayedRouteError: providerGate.routeError, final: { source: localStructureFinal.selectedSource, recordId: localStructureFinal.recordId,
+      atoms: localStructureFinal.atomCount, status: await page.locator('#search-status').innerText() } });
+  check('local-structure-import-supersedes-delayed-provider-selection', evidence.selectionRaces.at(-1));
+
+  await resetRacePage();
+  await loadCardOutcome((await search('water', 'pubchem', 'structures')).first(), 30_000);
+  const failedImportCards = await search('1CRN', 'rcsb-pdb', 'structures');
+  const failedImportCard = failedImportCards.first();
+  const failedImportGate = await gateOneGet('https://files.rcsb.org/download/1CRN.cif');
+  const failedImportProvider = loadCardOutcome(failedImportCard, 90_000);
+  await failedImportGate.started;
+  const invalidXYZ = '2\nInvalid local import intent fixture\nC NaN 0 0\nO 1 0 0\n';
+  await chooseVisibleFile('#import-button', '#file-input', { name: 'invalid-intent.xyz', mimeType: 'text/plain', buffer: Buffer.from(invalidXYZ) });
+  await page.waitForFunction(() => document.querySelector('#search-status')?.textContent?.startsWith('File could not be rendered:')
+    && document.querySelector('#viewer-host')?.dataset.status === 'rendered', null, { timeout: 20_000 });
+  failedImportGate.release();
+  const failedImportSuperseded = await failedImportProvider;
+  await failedImportGate.close();
+  const failedImportFinal = await page.evaluate(() => window.__dataViewer.getState());
+  assert.equal(failedImportSuperseded.superseded, true, 'even an invalid local import supersedes the older provider intent while retaining the last good scene');
+  assert.equal(failedImportFinal.recordId, '962'); assert.equal(failedImportFinal.selectedSource, 'pubchem'); assert.equal(failedImportFinal.atomCount, 3);
+  assert.equal(await page.locator('#viewer-overlay').isHidden(), true, 'the rejected import must not leave the provider loading overlay visible');
+  assert.equal(await page.locator('#export-button').isDisabled(), false, 'the prior valid record remains exportable after a rejected import');
+  assert.equal(await page.locator('#detail-source').innerText(), 'PubChem');
+  assert.match(await page.locator('#search-status').innerText(), /^File could not be rendered:/u, 'late provider completion must not erase the local import error');
+  assert.equal(await failedImportCard.getAttribute('aria-pressed'), 'false');
+  evidence.selectionRaces.push({ case: 'pending-provider-structure-A-then-invalid-local-import', delayedProviderRequests: failedImportGate.requestCount,
+    delayedRouteError: failedImportGate.routeError, retained: { source: failedImportFinal.selectedSource, recordId: failedImportFinal.recordId,
+      atoms: failedImportFinal.atomCount, overlayHidden: await page.locator('#viewer-overlay').isHidden(), exportDisabled: await page.locator('#export-button').isDisabled(),
+      status: await page.locator('#search-status').innerText() } });
+  check('invalid-local-import-supersedes-provider-and-keeps-last-good-scene-with-error-visible', evidence.selectionRaces.at(-1));
+
+  await resetRacePage();
+  const archiveField = archivedWater.fields.find(field => field.id === archiveState.orbital.fieldId);
+  assert.ok(archiveField, 'the previously proven exact archived Water field is available for local-volume race coverage');
+  const archiveFieldUrl = new URL(`dataviewer/orbitals/${archiveField.file.split('/').map(encodeURIComponent).join('/')}`, rootUrl).href;
+  const fieldThenLocalVolumeCards = await search('water', 'archived-orbital-fields', 'volumes');
+  const fieldThenLocalVolumeCard = fieldThenLocalVolumeCards.filter({ hasText: archiveField.label }).first();
+  const localVolumeGate = await gateOneGet(archiveFieldUrl);
+  const archivePendingField = loadCardOutcome(fieldThenLocalVolumeCard, 90_000);
+  await localVolumeGate.started;
+  const localCube = `Verifier-controlled local CUBE import intent fixture\nNo source field claims\n1 0.0 0.0 0.0\n2 1.0 0.0 0.0\n2 0.0 1.0 0.0\n2 0.0 0.0 1.0\n1 0.0 0.0 0.0 0.0\n0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8\n`;
+  if (await page.locator('#orbital-panel').getAttribute('open') === null) await page.locator('#orbital-panel > summary').click();
+  await chooseVisibleFile('#orbital-import', '#orbital-file-input', { name: 'local-intent.cube', mimeType: 'text/plain', buffer: Buffer.from(localCube) });
+  await page.waitForFunction(() => /Imported CUBE scalar field/u.test(document.querySelector('#orbital-message')?.textContent || '')
+    && document.querySelector('#detail-source')?.textContent === 'Local volume file'
+    && document.querySelector('#viewer-host')?.dataset.status === 'rendered', null, { timeout: 20_000 });
+  localVolumeGate.release();
+  const supersededArchiveField = await archivePendingField;
+  await localVolumeGate.close();
+  const localVolumeFinal = await page.evaluate(() => window.__dataViewer.getState());
+  assert.equal(supersededArchiveField.superseded, true, 'a local CUBE import must own the latest volume intent');
+  assert.match(localVolumeFinal.recordId, /^local-volume-/u); assert.equal(localVolumeFinal.selectedSource, 'Local volume file');
+  assert.equal(localVolumeFinal.atomCount, 1); assert.equal(localVolumeFinal.orbital.fieldType, 'user-imported-scalar');
+  assert.equal(await page.locator('#orbital-provenance').innerText().then(value => /Local import|User-provided/u.test(value)), true);
+  evidence.selectionRaces.push({ case: 'acquired-field-A-then-local-cube-import', delayedFieldRequests: localVolumeGate.requestCount,
+    delayedRouteError: localVolumeGate.routeError, final: { source: localVolumeFinal.selectedSource, recordId: localVolumeFinal.recordId,
+      atoms: localVolumeFinal.atomCount, imported: localVolumeFinal.orbital.imported, message: await page.locator('#orbital-message').innerText() } });
+  check('local-cube-import-supersedes-delayed-acquired-field', evidence.selectionRaces.at(-1));
 
   assert.deepEqual(pageErrors, [], 'DataViewer must not emit uncaught browser errors');
   evidence.pageErrors = pageErrors; evidence.consoleErrors = consoleErrors.slice(0, 30);

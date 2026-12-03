@@ -93,13 +93,78 @@ test('authentication, access denial, and missing records have distinct error kin
   });
 });
 
-test('PubChem 3D SDF 404 is reported as a missing conformer, not a source outage', async () => {
-  await assert.rejects(pubchem.load('962', { fetchImpl: async () => response(404) }), (error) => {
+test('PubChem 3D miss uses the same CID 2D depiction once and marks its geometry nonphysical', async () => {
+  const requests = [];
+  const depiction = 'Zinc oxide 2D\nPubChem\n\n  2  1  0  0  0  0            999 V2000\n    0.0000    0.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0\n    1.2000    0.0000    0.0000 Zn  0  0  0  0  0  0  0  0  0  0  0  0\n  1  2  1  0  0  0  0\nM  END\n$$$$\n';
+  const loaded = await pubchem.load('3007857', { fetchImpl: async (url) => {
+    requests.push(url);
+    return requests.length === 1 ? response(404) : new Response(depiction, { headers: { 'content-type': 'chemical/x-mdl-sdfile' } });
+  } });
+  assert.equal(requests.length, 2);
+  assert.match(requests[0], /cid\/3007857\/SDF\?record_type=3d$/u);
+  assert.match(requests[1], /cid\/3007857\/SDF\?record_type=2d$/u);
+  assert.equal(loaded.id, '3007857');
+  assert.equal(loaded.source, 'pubchem');
+  assert.equal(loaded.metadata.geometryDimension, 2);
+  assert.equal(loaded.metadata.geometryType, 'PubChem 2D structure depiction');
+  assert.match(loaded.metadata.coordinateUnits, /not physical 3D distances/u);
+  assert.match(loaded.sourceUrl, /compound\/3007857$/u);
+  assert.equal(loaded.data, depiction);
+});
+
+test('PubChem handles an explicit PUGREST.NotFound body as missing 3D and keeps the 2D fallback on the same CID', async () => {
+  const requested = [];
+  const loaded = await pubchem.load('3007857', { fetchImpl: async (url) => {
+    requested.push(url);
+    return requested.length === 1 ? new Response('PUGREST.NotFound') : new Response('ZnO 2D SDF');
+  } });
+  assert.equal(requested.length, 2);
+  assert.equal(loaded.id, '3007857');
+  assert.equal(loaded.metadata.geometryDimension, 2);
+  assert.match(requested[1], /record_type=2d$/u);
+});
+
+test('PubChem does not fall back from 3D to 2D on an ambiguous network failure', async () => {
+  let calls = 0;
+  await assert.rejects(pubchem.load('3007857', { fetchImpl: async () => { calls++; throw new TypeError('Failed to fetch'); } }), error => {
+    assert.equal(error.kind, 'network');
+    assert.match(error.message, /connectivity and browser CORS causes cannot be distinguished/u);
+    return true;
+  });
+  assert.equal(calls, 1);
+});
+
+test('PubChem 404 carrying Retry-After does not bypass the provider backoff with a 2D request', async () => {
+  let calls = 0;
+  await assert.rejects(pubchem.load('3007857', { fetchImpl: async () => { calls++; return response(404, { 'retry-after': '17' }); } }), error => {
+    assert.equal(error.status, 404);
+    assert.equal(error.retryAfterMs, 17_000);
+    return true;
+  });
+  assert.equal(calls, 1, 'a 404 with provider backoff metadata must not trigger a second representation request');
+});
+
+test('PubChem does not make a 2D fallback request after throttling', async () => {
+  let calls = 0;
+  await assert.rejects(pubchem.load('3007857', { fetchImpl: async () => { calls++; return response(429, { 'retry-after': '17' }); } }), (error) => {
+    assert.equal(error.status, 429);
+    assert.equal(error.kind, 'rate-limit');
+    assert.equal(error.retryAfterMs, 17_000);
+    return true;
+  });
+  assert.equal(calls, 1, 'a throttle response must not trigger a second representation request');
+});
+
+test('PubChem 2D miss stays a visible missing-representation error for the same CID', async () => {
+  let calls = 0;
+  await assert.rejects(pubchem.load('962', { fetchImpl: async () => { calls++; return response(404); } }), (error) => {
     assert.equal(error.status, 404);
     assert.equal(error.kind, 'missing-conformer');
     assert.match(error.message, /3D conformer unavailable for CID 962/u);
+    assert.match(error.message, /no retrievable 2D SDF record/u);
     return true;
   });
+  assert.equal(calls, 2, 'only one 3D attempt and one same-CID 2D fallback are made');
 });
 
 test('generic network failures remain unclassified as rate limits and disclose uncertainty', async () => {
