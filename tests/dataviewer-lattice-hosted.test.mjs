@@ -72,6 +72,7 @@ test('hosted verifier covers acquired sources, UI workflows and cell bounds with
     'default-closed-volume-drawer-large-viewer-and-capability-filtered-sources',
     'cif-oblique-p1-dedup-repeat-metrics-outlines-reset-and-invalid-axis-rollback',
     'alexandria-diamond-live-phase-and-configurable-repeat-preserves-source-cell',
+    'three-new-optimade-crystal-records-load-and-render-source-bound-3d',
     'nomad-live-bands-dos-numeric-series-units-and-interactive-3d-rotation',
     'rejected-local-structure-preserves-prior-nomad-identity-graph-mode-and-repeat',
     'nomad-live-alumina-bands-dos-numeric-series-and-unit-labels',

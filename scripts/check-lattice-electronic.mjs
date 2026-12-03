@@ -464,6 +464,33 @@ async function main() {
     cellVolumeA3: diamondRepeated.lattice.sourceCell.volume, sourceCell: diamondRepeated.lattice.sourceCell.vectors });
   check('alexandria-diamond-live-phase-and-configurable-repeat-preserves-source-cell', { sourceAtoms, repeatedAtoms: diamondRepeated.atomCount });
 
+  const expansionRecords = [
+    { source: 'materials-cloud-mc3d-pbe-v1', query: 'P2Zn', id: '3f646254-95ef-45a8-a2b4-236a6fb174a6', host: 'optimade.materialscloud.org', sites: 24 },
+    { source: 'optimade-odbx-gnome', query: 'CsS6Zr3', id: '000006a8c4', host: 'optimade-gnome.odbx.science', sites: 10 },
+    { source: 'optimade-odbx-misc', query: 'Ge2Li2O5', id: 'law-gnn-Li2Ge2O5_icsd_280481_1', host: 'optimade-misc.odbx.science', sites: 36 },
+  ];
+  const expansionVisuals = [];
+  for (const expected of expansionRecords) {
+    const beforePixels = await page.locator('#viewer-host canvas').first().screenshot();
+    const cards = await search(expected.query, expected.source, 'crystals', 60_000);
+    const exactCard = cards.locator(`[data-record-id="${expected.id}"]`);
+    assert.equal(await exactCard.count(), 1, `${expected.source} ${expected.query} must expose the verified public record ID`);
+    assert.ok((await exactCard.innerText()).includes(`Record ${expected.id}`), 'result card must visibly show the stable record ID');
+    const state = await loadCard(exactCard, 60_000);
+    assert.equal(state.selectedSource, expected.source);
+    assert.equal(state.recordId, expected.id, 'loaded source identity must match the exact public result card');
+    assert.equal(new URL(state.sourceUrl).host, expected.host, 'loaded source URL must match the provider-specific endpoint');
+    assert.equal(state.atomCount, expected.sites); assert.equal(state.lattice.sourceSiteCount, expected.sites);
+    assert.ok(state.lattice.sourceCell, 'each loaded structure must expose its provider lattice');
+    assert.deepEqual(state.periodicDisplay.cells, [1,1,1]);
+    const renderedPixels = await page.locator('#viewer-host canvas').first().screenshot();
+    assert.notEqual(sha256(renderedPixels), sha256(beforePixels), 'loading each real structure must change the rendered 3D viewer pixels');
+    expansionVisuals.push({ source: expected.source, query: expected.query, recordId: state.recordId,
+      sourceUrl: state.sourceUrl, atomCount: state.atomCount, lattice: state.lattice.sourceCell, pixelsChanged: true });
+  }
+  evidence.sourceSearches.push(...expansionVisuals);
+  check('three-new-optimade-crystal-records-load-and-render-source-bound-3d', { records: expansionVisuals });
+
   const nomadCards = await search('Si', 'nomad-electronic', 'electronic', 90_000);
   assert.ok(await nomadCards.count() > 0, `NOMAD returned no electronic Si records: ${await page.locator('#search-status').innerText()}`);
   const nomadState = await loadCard(nomadCards.first(), 90_000);
