@@ -39,6 +39,7 @@ const evidence = {
   safety: { tls: 'strict Node HTTPS and normal Chrome validation; NODE_TLS_REJECT_UNAUTHORIZED is not disabled',
     browserCors: 'normal page origin; no CORS bypass, request interception, or response mocking',
     retries: 0, redirectPolicy: 'manual for direct request; browser uses ordinary application behavior',
+    browserCache: 'default Chrome behavior; no cache or service-worker overrides',
     maxResponseBytes: maxBytes, persistedResponseContent: false, persistedScalarArrays: false },
   direct: null,
   browser: null,
@@ -49,15 +50,15 @@ function save() {
   writeFileSync(evidencePath, JSON.stringify(evidence, null, 2) + '\n');
 }
 const safeHeaders = (headers, includeCors) => {
-  const names = ['content-type', 'content-length', 'date', 'retry-after', 'server', 'x-request-id', 'x-nomad-request-id'];
+  const names = ['content-type', 'content-length', 'date', 'retry-after', 'server', 'vary', 'x-request-id', 'x-nomad-request-id'];
   if (includeCors) names.push('access-control-allow-origin', 'access-control-allow-methods', 'access-control-allow-headers', 'access-control-max-age');
   return Object.fromEntries(names.map(name => [name, headers[name] ?? null]));
 };
 save();
 
-// One bounded direct comparison using the exact request body. This is context
-// diagnosis only; it is not treated as a substitute for the browser UI result.
-{
+// A direct request is optional so the already completed same-run paired result
+// can serve as a baseline for the single final browser-only lifecycle attempt.
+if (process.env.RUN_DIRECT_COMPARISON !== 'false') {
   const controller = new AbortController();
   const started = performance.now();
   const timer = setTimeout(() => controller.abort(new Error('paired direct diagnostic deadline')), 20_000);
@@ -101,12 +102,17 @@ save();
       elapsedMs: Math.round(performance.now() - started), error: String(error?.message ?? error).slice(0, 220) };
     save();
   } finally { clearTimeout(timer); }
+} else {
+  evidence.direct = { outcome: 'not-repeated', pairedBaselineRunId: '47169147586',
+    note: 'This run isolates Chrome preflight/POST telemetry; the prior paired run on the same runner image measured direct HTTP 200 in 2.329 s and normal-UI POST timeout at 30 s.' };
+  save();
 }
 
 const { chromium } = await import('playwright');
 const allowedChromeVersions = new Set(['158.0.8127.36', '158.0.8127.88']);
 const browser = await chromium.launch({ headless: true, channel: 'chrome' });
-evidence.browser = { channel: 'chrome', version: browser.version(), runnerImageVersion: process.env.ImageVersion ?? process.env.RUNNER_IMAGE_VERSION ?? null };
+evidence.browser = { channel: 'chrome', version: browser.version(), runnerImageVersion: process.env.ImageVersion ?? process.env.RUNNER_IMAGE_VERSION ?? null,
+  cachePolicy: 'default; no cache or service-worker overrides' };
 assert.ok(allowedChromeVersions.has(evidence.browser.version), `Unreviewed preinstalled Chrome version ${evidence.browser.version}`);
 save();
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
@@ -122,9 +128,15 @@ const cdpRequests = new Map();
 const cdpHeaders = headers => {
   const allowed = new Set(['origin', 'content-type', 'accept', 'access-control-request-method',
     'access-control-request-headers', 'access-control-allow-origin', 'access-control-allow-methods',
-    'access-control-allow-headers', 'access-control-max-age', 'content-length', 'date', 'retry-after']);
+    'access-control-allow-headers', 'access-control-max-age', 'content-length', 'date', 'retry-after', 'vary']);
   return Object.fromEntries(Object.entries(headers ?? {}).filter(([key]) => allowed.has(key.toLowerCase()))
     .map(([key, value]) => [key.toLowerCase(), String(value).slice(0, 300)]));
+};
+const cdpTiming = timing => {
+  if (!timing || typeof timing !== 'object') return null;
+  const keys = ['requestTime', 'proxyStart', 'proxyEnd', 'dnsStart', 'dnsEnd', 'connectStart', 'connectEnd',
+    'sslStart', 'sslEnd', 'workerStart', 'workerReady', 'sendStart', 'sendEnd', 'pushStart', 'pushEnd', 'receiveHeadersEnd'];
+  return Object.fromEntries(keys.filter(key => Number.isFinite(timing[key])).map(key => [key, timing[key]]));
 };
 const cdpTarget = raw => {
   try {
@@ -149,7 +161,6 @@ cdp.on('Network.requestWillBeSent', event => {
 cdp.on('Network.requestWillBeSentExtraInfo', event => {
   const item = cdpRequests.get(event.requestId); if (!item) return;
   recordCdp({ event: 'requestExtraInfo', method: item.method, path: item.path,
-    associatedCookiesCount: Array.isArray(event.associatedCookies) ? event.associatedCookies.length : null,
     requestHeaders: cdpHeaders(event.headers) });
 });
 cdp.on('Network.responseReceived', event => {
@@ -157,13 +168,16 @@ cdp.on('Network.responseReceived', event => {
   recordCdp({ event: 'responseReceived', method: item.method, path: item.path, status: event.response.status,
     mimeType: String(event.response.mimeType ?? '').slice(0, 80), fromDiskCache: event.response.fromDiskCache === true,
     fromServiceWorker: event.response.fromServiceWorker === true, responseHeaders: cdpHeaders(event.response.headers),
-    timestamp: event.timestamp });
+    timing: cdpTiming(event.response.timing), timestamp: event.timestamp });
 });
 cdp.on('Network.responseReceivedExtraInfo', event => {
   const item = cdpRequests.get(event.requestId); if (!item) return;
   recordCdp({ event: 'responseExtraInfo', method: item.method, path: item.path, status: event.statusCode,
-    blockedResponseHeaders: Array.isArray(event.blockedCookies) ? event.blockedCookies.length : null,
     responseHeaders: cdpHeaders(event.headers) });
+});
+cdp.on('Network.requestServedFromCache', event => {
+  const item = cdpRequests.get(event.requestId); if (!item) return;
+  recordCdp({ event: 'requestServedFromCache', method: item.method, path: item.path });
 });
 cdp.on('Network.loadingFailed', event => {
   const item = cdpRequests.get(event.requestId); if (!item) return;
@@ -171,6 +185,7 @@ cdp.on('Network.loadingFailed', event => {
     blockedReason: event.blockedReason ?? null, errorText: String(event.errorText ?? '').slice(0, 160),
     corsErrorStatus: event.corsErrorStatus ? { code: event.corsErrorStatus.corsError ?? null,
       failedParameter: String(event.corsErrorStatus.failedParameter ?? '').slice(0, 160) } : null,
+    elapsedMs: Number.isFinite(item.timestamp) && Number.isFinite(event.timestamp) ? Math.round((event.timestamp - item.timestamp) * 1000) : null,
     timestamp: event.timestamp });
 });
 page.on('request', request => {
