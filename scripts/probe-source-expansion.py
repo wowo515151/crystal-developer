@@ -582,6 +582,7 @@ def ni_o_probe(report: dict[str, Any], payload_mode: bool, full_field: bool = Fa
     if not prefix.startswith(b"\x1f\x8b"):
         result["status"] = "unexpected_archive_format"
         return
+    prefix = bytearray(prefix)
 
     def inspect_tar_prefix(data: bytes) -> dict[str, Any]:
         scan: dict[str, Any] = {"members_seen": []}
