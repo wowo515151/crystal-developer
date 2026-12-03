@@ -937,6 +937,8 @@ async function main() {
   assert.equal(nioState.orbital.fieldUnits, 'source units (not supplied)');
   assert.equal(nioState.orbital.spatialUnits, 'bohr');
   assert.match(nioState.orbital.spatialUnitsBasis, /common CUBE axis-count sign convention/u);
+  assert.ok(Math.abs(nioState.orbital.isovalue / Math.max(Math.abs(nioState.orbital.min), Math.abs(nioState.orbital.max)) - 0.05) < 1e-6,
+    'unit-unknown signed-field contour default must scale to its actual sampled display amplitude without normalizing source values');
   assert.equal(nioState.atomCount, 572, 'the loaded field must retain its exact 572-atom source frame');
   assert.ok(nioState.orbital.min < 0 && nioState.orbital.max > 0, 'the sampled source field must contain positive and negative amplitudes for signed display');
   assert.deepEqual(nioState.orbital.gridDimensions, nioField.grid.size);
@@ -979,8 +981,9 @@ async function main() {
   assert.notEqual(sha256(nioPhasePixels), sha256(nioCloudBefore), 'signed phase and volumetric cloud modes must render distinct source field pixels');
   const nioThreshold = page.locator('#orbital-isovalue'), nioInitialThreshold = Number(await nioThreshold.inputValue());
   const nioMaximumThreshold = Number(await nioThreshold.getAttribute('max'));
-  const nioNextThreshold = Math.min(nioMaximumThreshold, nioInitialThreshold + Math.max(0.00001, Math.abs(nioInitialThreshold) * 0.2));
+  const nioNextThreshold = Math.min(nioMaximumThreshold, nioInitialThreshold * 4);
   await nioThreshold.evaluate((input, value) => { input.value = String(value); input.dispatchEvent(new Event('input', { bubbles: true })); }, nioNextThreshold);
+  await page.waitForFunction(value => (document.querySelector('#orbital-message')?.textContent || '').includes(Number(value).toPrecision(4)), nioNextThreshold, { timeout: 5_000 });
   const nioCloudAfter = await page.locator('#viewer-host canvas').first().screenshot();
   assert.notEqual(sha256(nioCloudBefore), sha256(nioCloudAfter), 'changing the projector cloud threshold must change rendered pixels');
   Object.assign(nioEvidence, { phaseSurfaces: nioPhaseState.orbital.surfaceCount,

@@ -163,6 +163,10 @@ test('oblique CUBE fields require and expose the renderer affine grid mapping', 
     'the renderer may use its documented origin/unit transform only for orthogonal source grids');
   assert.match(app, /transformKind: hasMatrix \? 'matrix' : 'origin-unit'/u,
     'bounded hosted evidence must identify whether the renderer used a full matrix or origin/unit transform');
+  assert.match(app, /field\.unitsUnknown === true && !\(field\.defaultIsovalue > 0\)[\s\S]*field\.quantity === 'orbital'[\s\S]*range\.min < 0 && range\.max > 0[\s\S]*displayScale \* 0\.05/u,
+    'only unit-unknown signed orbital fields without a source default may receive a scale-aware display contour');
+  assert.match(checker, /nioState\.orbital\.isovalue \/ Math\.max\(Math\.abs\(nioState\.orbital\.min\), Math\.abs\(nioState\.orbital\.max\)\) - 0\.05/u,
+    'hosted field display checks must verify the unknown-units contour uses the actual sampled range');
   assert.match(app, /basis\.some\(\(vector, index\) => vector\.some\(\(value, component\) => Math\.abs\(value - axes\[index\]\[component\]\) > tolerance\)\)/u,
     'renderer basis steps must match all three original oblique CUBE axes');
   assert.match(app, /mappedAtomCount = atoms\.filter\(atom => volumeData\.getIndex\(atom\.x, atom\.y, atom\.z\) >= 0\)\.length/u,

@@ -1020,6 +1020,12 @@ async function loadSelectedOrbital() {
     activeOrbitalDataset = dataset; activeOrbitalField = field; activeVolume = loaded; importedVolume = false; importedDatasetIndex = 0;
     showCell = Boolean(dataset.geometry.latticeVectorsAngstrom); el.cellToggle.checked = showCell;
     setOrbitalModeAvailability(field);
+    if (field.unitsUnknown === true && !(field.defaultIsovalue > 0)
+      && (field.quantity === 'orbital' || Boolean(field.orbitalKind))) {
+      const range = volumeRange(loaded.grid.values);
+      const displayScale = Math.max(Math.abs(range.min), Math.abs(range.max));
+      if (range.min < 0 && range.max > 0 && displayScale > 0) setOrbitalIsovalue(displayScale * 0.05, volumeUnits());
+    }
     updateOrbitalProvenance(dataset, field);
     el.orbitalIsovalue.disabled = false; el.orbitalOpacity.disabled = false;
     setState('rendering'); renderAttempted = true; commitRecord(record);
