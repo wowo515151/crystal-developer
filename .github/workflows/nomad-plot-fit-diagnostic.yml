@@ -29,7 +29,7 @@ jobs:
           node-version: '24.22.3'
           package-manager-cache: false
       - name: Run first-party plot numeric regressions
-        run: node --test tests/dataviewer-electronic-plot.test.mjs
+        run: node --test tests/dataviewer-electronic-plot.test.mjs tests/dataviewer-band-metrics.test.mjs
       - name: Install pinned UI verifier without package hooks
         run: |
           node scripts/workflow-readiness.mjs preinstall

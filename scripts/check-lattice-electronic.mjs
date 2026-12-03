@@ -3,8 +3,9 @@ import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { gunzipSync, inflateSync } from 'node:zlib';
+import { gunzipSync } from 'node:zlib';
 import { assertHostedEnvironment } from './acquisition.mjs';
+import { bandInkMetrics, decodePngRgb } from './dataviewer-band-metrics.mjs';
 
 // Keep all release and workstation guards ahead of loading the hosted browser.
 assertHostedEnvironment();
@@ -67,53 +68,7 @@ function saveImage(name, bytes) {
   mkdirSync(imageDirectory, { recursive: true }); writeFileSync(path.join(imageDirectory, name), bytes);
   evidence.renderImages.push({ name, bytes: bytes.length, sha256: sha256(bytes) }); save();
 }
-
-function decodePngRgb(buffer) {
-  assert.equal(buffer.toString('ascii', 1, 4), 'PNG');
-  let offset = 8, width = 0, height = 0, depth = 0, colorType = 0;
-  const chunks = [];
-  while (offset + 12 <= buffer.length) {
-    const length = buffer.readUInt32BE(offset), type = buffer.toString('ascii', offset + 4, offset + 8);
-    const chunk = buffer.subarray(offset + 8, offset + 8 + length); offset += length + 12;
-    if (type === 'IHDR') { width = chunk.readUInt32BE(0); height = chunk.readUInt32BE(4); depth = chunk[8]; colorType = chunk[9]; }
-    if (type === 'IDAT') chunks.push(chunk);
-    if (type === 'IEND') break;
-  }
-  assert.equal(depth, 8, 'camera screenshots must use 8-bit channels');
-  assert.ok(colorType === 2 || colorType === 6, 'camera screenshots must use RGB or RGBA');
-  const channels = colorType === 6 ? 4 : 3, stride = width * channels, raw = inflateSync(Buffer.concat(chunks));
-  const pixels = Buffer.alloc(height * stride); let cursor = 0;
-  for (let y = 0; y < height; y++) {
-    const filter = raw[cursor++], row = pixels.subarray(y * stride, (y + 1) * stride);
-    const previous = y ? pixels.subarray((y - 1) * stride, y * stride) : null;
-    for (let x = 0; x < stride; x++) {
-      const value = raw[cursor++], left = x >= channels ? row[x - channels] : 0, above = previous ? previous[x] : 0;
-      const upperLeft = previous && x >= channels ? previous[x - channels] : 0;
-      let predictor = 0;
-      if (filter === 1) predictor = left;
-      else if (filter === 2) predictor = above;
-      else if (filter === 3) predictor = Math.floor((left + above) / 2);
-      else if (filter === 4) {
-        const p = left + above - upperLeft, pa = Math.abs(p - left), pb = Math.abs(p - above), pc = Math.abs(p - upperLeft);
-        predictor = pa <= pb && pa <= pc ? left : pb <= pc ? above : upperLeft;
-      } else assert.equal(filter, 0, 'unsupported PNG filter');
-      row[x] = (value + predictor) & 255;
-    }
-  }
-  return { width, height, channels, pixels };
-}
-
-function bandInkMetrics(buffer) {
-  const { width, height, channels, pixels } = decodePngRgb(buffer);
-  let minX = width, minY = height, maxX = -1, maxY = -1, inkPixels = 0;
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-    const offset = (y * width + x) * channels, red = pixels[offset], green = pixels[offset + 1], blue = pixels[offset + 2];
-    if (green - red < 35 || blue - red < 25) continue;
-    inkPixels++; minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
-  }
-  return { width, height, inkPixels, bounds: inkPixels ? { minX, minY, maxX, maxY } : null,
-    coverageX: inkPixels ? (maxX - minX + 1) / width : 0, coverageY: inkPixels ? (maxY - minY + 1) / height : 0 };
-}
+const canvasPng = async locator => Buffer.from((await locator.evaluate(canvas => canvas.toDataURL('image/png'))).split(',')[1], 'base64');
 
 function compareCameraPixels(beforeBytes, afterBytes) {
   const before = decodePngRgb(beforeBytes), after = decodePngRgb(afterBytes);
@@ -552,20 +507,20 @@ async function main() {
     assert.match(caption, /fractional reciprocal coordinates with segment gaps.*scaled independently/iu);
     await page.locator('[data-view-mode="bands"]').click();
     await page.waitForFunction(() => !document.querySelector('#electronic-plot')?.hidden, null, { timeout: 5_000 });
-    const initial = await page.locator('#electronic-plot').screenshot();
+    const initial = await canvasPng(page.locator('#electronic-plot'));
     const initialMetrics = bandInkMetrics(initial);
     assert.ok(initialMetrics.inkPixels > 200, `NOMAD ${recordId} band plot must visibly render its colored series: ${JSON.stringify(initialMetrics)}`);
     assert.ok(initialMetrics.coverageX >= 0.35 && initialMetrics.coverageY >= 0.35,
       `NOMAD ${recordId} band plot must use a readable canvas area: ${JSON.stringify(initialMetrics)}`);
     await page.locator('#electronic-plot').hover({ position: { x: Math.round(initialMetrics.width * .52), y: Math.round(initialMetrics.height * .48) } });
     await page.mouse.down(); await page.mouse.move(Math.round(initialMetrics.width * .66), Math.round(initialMetrics.height * .58), { steps: 5 }); await page.mouse.up();
-    const moved = await page.locator('#electronic-plot').screenshot();
+    const moved = await canvasPng(page.locator('#electronic-plot'));
     assert.notEqual(sha256(moved), sha256(initial), `NOMAD ${recordId} band plot drag must visibly change the orientation`);
     await page.locator('#reset-button').click();
-    const reset = await page.locator('#electronic-plot').screenshot();
+    const reset = await canvasPng(page.locator('#electronic-plot'));
     assert.equal(sha256(reset), sha256(initial), `NOMAD ${recordId} band plot reset must restore its initial view`);
     await page.locator('[data-view-mode="dos"]').click();
-    const dos = await page.locator('#dos-plot').screenshot();
+    const dos = await canvasPng(page.locator('#dos-plot'));
     assert.notEqual(sha256(dos), sha256(initial), `NOMAD ${recordId} DOS plot must remain a separate rendered graph`);
     assert.match(await page.locator('#dos-plot').getAttribute('aria-label'), /states per electron volt.*energy in electron volts/iu);
     return { bandInitial: { ...initialMetrics, sha256: sha256(initial) }, bandMoved: sha256(moved), bandReset: sha256(reset),

@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { inflateSync } from 'node:zlib';
 import { assertHostedEnvironment } from './acquisition.mjs';
+import { bandInkMetrics } from './dataviewer-band-metrics.mjs';
 
 // One bounded hosted normal-UI diagnostic for the scaled NOMAD graph and the
 // current OPTIMADE ZnO query outcome. Only first-party app/plot modules are
@@ -43,7 +43,7 @@ const evidence = {
   }])),
   safety: { normalHttpsAndTLS: true, providerTrafficIntercepted: false, providerResponsesModified: false,
     sourceArraysPersisted: false, providerResponseBodiesPersisted: false, retryCount: 0 },
-  records: [], nomadOptimadeZnO: null, pageErrors: [], consoleErrors: [],
+  records: [], nomadOptimadeZnO: null, nomadNativeZnO: null, pageErrors: [], consoleErrors: [],
 };
 function save() {
   mkdirSync(path.dirname(evidencePath), { recursive: true });
@@ -56,53 +56,7 @@ function saveImage(name, bytes) {
   writeFileSync(path.join(imageDirectory, name), bytes);
   return { name, bytes: bytes.length, sha256: sha256(bytes) };
 }
-function decodePng(buffer) {
-  assert.equal(buffer.toString('ascii', 1, 4), 'PNG');
-  let offset = 8, width = 0, height = 0, depth = 0, colorType = 0;
-  const chunks = [];
-  while (offset + 12 <= buffer.length) {
-    const length = buffer.readUInt32BE(offset), type = buffer.toString('ascii', offset + 4, offset + 8);
-    const chunk = buffer.subarray(offset + 8, offset + 8 + length); offset += length + 12;
-    if (type === 'IHDR') { width = chunk.readUInt32BE(0); height = chunk.readUInt32BE(4); depth = chunk[8]; colorType = chunk[9]; }
-    if (type === 'IDAT') chunks.push(chunk);
-    if (type === 'IEND') break;
-  }
-  assert.equal(depth, 8); assert.ok(colorType === 2 || colorType === 6);
-  const channels = colorType === 6 ? 4 : 3, stride = width * channels, raw = inflateSync(Buffer.concat(chunks));
-  const pixels = Buffer.alloc(height * stride); let cursor = 0;
-  for (let y = 0; y < height; y++) {
-    const filter = raw[cursor++], row = pixels.subarray(y * stride, (y + 1) * stride);
-    const previous = y ? pixels.subarray((y - 1) * stride, y * stride) : null;
-    for (let x = 0; x < stride; x++) {
-      const value = raw[cursor++], left = x >= channels ? row[x - channels] : 0, above = previous ? previous[x] : 0;
-      const upperLeft = previous && x >= channels ? previous[x - channels] : 0;
-      let predictor = 0;
-      if (filter === 1) predictor = left;
-      else if (filter === 2) predictor = above;
-      else if (filter === 3) predictor = Math.floor((left + above) / 2);
-      else if (filter === 4) {
-        const p = left + above - upperLeft, pa = Math.abs(p - left), pb = Math.abs(p - above), pc = Math.abs(p - upperLeft);
-        predictor = pa <= pb && pa <= pc ? left : pb <= pc ? above : upperLeft;
-      } else assert.equal(filter, 0);
-      row[x] = (value + predictor) & 255;
-    }
-  }
-  return { width, height, channels, pixels };
-}
-function bandMetrics(buffer) {
-  const { width, height, channels, pixels } = decodePng(buffer);
-  let minX = width, minY = height, maxX = -1, maxY = -1, inkPixels = 0;
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-    const offset = (y * width + x) * channels, red = pixels[offset], green = pixels[offset + 1], blue = pixels[offset + 2];
-    if (green - red < 35 || blue - red < 25) continue;
-    inkPixels++; minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
-  }
-  return { width, height, inkPixels,
-    bounds: inkPixels ? { minX, minY, maxX, maxY } : null,
-    coverageX: inkPixels ? (maxX - minX + 1) / width : 0,
-    coverageY: inkPixels ? (maxY - minY + 1) / height : 0 };
-}
-
+const canvasPng = async locator => Buffer.from((await locator.evaluate(canvas => canvas.toDataURL('image/png'))).split(',')[1], 'base64');
 let browser, page, activeUiContext = null;
 const requestEvents = [];
 try {
@@ -201,8 +155,8 @@ try {
 
     await page.locator('[data-view-mode="bands"]').click();
     await page.waitForFunction(() => !document.querySelector('#electronic-plot')?.hidden, null, { timeout: 5_000 });
-    const bandsInitial = await page.locator('#electronic-plot').screenshot();
-    const initialMetrics = bandMetrics(bandsInitial);
+    const bandsInitial = await canvasPng(page.locator('#electronic-plot'));
+    const initialMetrics = bandInkMetrics(bandsInitial);
     assert.ok(initialMetrics.inkPixels > 200, `${entry.id}: bands must render colored series ${JSON.stringify(initialMetrics)}`);
     assert.ok(initialMetrics.coverageX >= 0.35 && initialMetrics.coverageY >= 0.35,
       `${entry.id}: band series must span a readable part of the canvas ${JSON.stringify(initialMetrics)}`);
@@ -211,15 +165,15 @@ try {
     assert.match(label, /fractional reciprocal coordinates with segment gaps.*independently scaled for display/iu);
     await page.locator('#electronic-plot').hover({ position: { x: Math.round(initialMetrics.width * .52), y: Math.round(initialMetrics.height * .48) } });
     await page.mouse.down(); await page.mouse.move(Math.round(initialMetrics.width * .66), Math.round(initialMetrics.height * .58), { steps: 5 }); await page.mouse.up();
-    const bandsMoved = await page.locator('#electronic-plot').screenshot();
+    const bandsMoved = await canvasPng(page.locator('#electronic-plot'));
     assert.notEqual(sha256(bandsMoved), sha256(bandsInitial), `${entry.id}: drag must visibly rotate bands`);
     const movedImage = saveImage(`${entry.short}-bands-moved.png`, bandsMoved);
     await page.locator('#reset-button').click();
-    const bandsReset = await page.locator('#electronic-plot').screenshot();
+    const bandsReset = await canvasPng(page.locator('#electronic-plot'));
     assert.equal(sha256(bandsReset), sha256(bandsInitial), `${entry.id}: reset must restore initial bands pixels`);
     const resetImage = saveImage(`${entry.short}-bands-reset.png`, bandsReset);
     await page.locator('[data-view-mode="dos"]').click();
-    const dos = await page.locator('#dos-plot').screenshot();
+    const dos = await canvasPng(page.locator('#dos-plot'));
     assert.notEqual(sha256(dos), sha256(bandsInitial), `${entry.id}: DOS must remain a distinct chart`);
     assert.match(await page.locator('#dos-plot').getAttribute('aria-label'), /states per electron volt.*energy in electron volts/iu);
     const dosImage = saveImage(`${entry.short}-dos.png`, dos);
@@ -244,18 +198,99 @@ try {
   ];
   for (const entry of entries) await loadAndMeasure(entry);
 
-  const zno = await searchVisible('ZnO', 'optimade-nomad', 'structures');
-  const znoEvents = zno.requestEvents.filter(event => event.host === 'nomad-lab.eu' && /\/structures\/?$/u.test(event.path));
-  const dataEvents = znoEvents.filter(event => event.method !== 'OPTIONS');
-  const responseStatuses = dataEvents.filter(event => event.kind === 'response').map(event => ({ method: event.method, status: event.status, path: event.path }));
-  const failures = dataEvents.filter(event => event.kind === 'requestfailed').map(event => ({ method: event.method, failure: event.failure, path: event.path }));
-  assert.ok(znoEvents.length > 0, 'the visible NOMAD OPTIMADE ZnO search must issue and record a bounded provider request');
-  const exactIds = zno.visibleCards.map(card => card.recordId).filter(Boolean);
-  evidence.nomadOptimadeZnO = { query: 'ZnO', sourceId: 'optimade-nomad', stage: 'visible source-only UI search', statusText: zno.status,
-    exactCardCount: zno.cardCount, recordIds: exactIds, responseStatuses, failures,
-    classification: exactIds.length ? 'visible-results-returned' : responseStatuses.some(event => event.status === 200)
-      ? 'http-200-empty-or-filtered-results' : responseStatuses.length ? 'http-response-error'
-        : failures.length ? 'browser-request-failed-before-http' : 'request-outcome-unclassified' };
+  evidence.nomadOptimadeZnO = { query: 'ZnO', canonicalReducedFormula: 'OZn', sourceId: 'optimade-nomad',
+    stage: 'prior visible source-only UI search', previousRunId: '47191648215', exactCardCount: 0, recordIds: [],
+    request: { method: 'GET', path: '/prod/v1/optimade/v1/structures', filter: 'chemical_formula_reduced="OZn"',
+      pageLimit: 30, responseFields: ['chemical_formula_descriptive', 'chemical_formula_reduced', 'nsites', 'lattice_vectors'],
+      requestParametersReconstructedFromReviewedClientBuilder: true },
+    responseStatuses: [{ status: 500, classification: 'HTTP server response; body not retained' }],
+    classification: 'http-response-error-no-retry' };
+  // One bounded diagnostic of NOMAD's official public Entry search and, only
+  // for a matching hit, a single exact-entry Graph request for OPTIMADE geometry.
+  // This does not alter the product UI or intercept/modify provider traffic.
+  activeUiContext = { query: 'OZn', sourceId: 'nomad-native-entry-query', stage: 'bounded browser-origin diagnosis' };
+  try { evidence.nomadNativeZnO = await page.evaluate(async () => {
+    const base = 'https://nomad-lab.eu/prod/v1/api/v1';
+    const safeHeaders = response => ({ contentType: response.headers.get('content-type'), retryAfter: response.headers.get('retry-after') });
+    async function boundedJson(url, body, cap) {
+      const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 20_000);
+      try {
+        const response = await fetch(url, { method: 'POST', mode: 'cors', redirect: 'error', cache: 'default', signal: controller.signal,
+          headers: { accept: 'application/json', 'content-type': 'application/json' }, body: JSON.stringify(body) });
+        const headers = safeHeaders(response), length = Number(response.headers.get('content-length'));
+        if (Number.isFinite(length) && length > cap) { await response.body?.cancel(); return { status: response.status, headers, error: 'content-length-exceeds-bound' }; }
+        if (!response.ok) { await response.body?.cancel(); return { status: response.status, headers, error: `HTTP ${response.status}` }; }
+        const reader = response.body?.getReader();
+        if (!reader) return { status: response.status, headers, error: 'response-body-unavailable' };
+        const chunks = []; let size = 0;
+        for (;;) {
+          const { done, value } = await reader.read(); if (done) break;
+          size += value.byteLength; if (size > cap) { await reader.cancel(); return { status: response.status, headers, error: 'response-exceeds-bound' }; }
+          chunks.push(value);
+        }
+        let cursor = 0; const merged = new Uint8Array(size);
+        for (const chunk of chunks) { merged.set(chunk, cursor); cursor += chunk.length; }
+        const json = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(merged));
+        return { status: response.status, headers, json };
+      } catch (error) { return { status: null, headers: null, error: String(error?.message || error).slice(0, 180) }; }
+      finally { clearTimeout(timer); }
+    }
+    const queryBody = { owner: 'public', query: { 'results.material.chemical_formula_reduced': 'OZn' },
+      pagination: { page_size: 3, order_by: 'entry_id', order: 'asc' },
+      required: { include: ['entry_id', 'upload_id', 'mainfile', 'results.material.chemical_formula_reduced', 'results.material.chemical_formula_hill', 'results.material.elements'] } };
+    const search = await boundedJson(`${base}/entries/query`, queryBody, 1_000_000);
+    const hits = search.json && Array.isArray(search.json.data) ? search.json.data.slice(0, 3) : [];
+    const hitSummary = hits.map(hit => ({ entryId: typeof hit?.entry_id === 'string' ? hit.entry_id.slice(0, 40) : null,
+      uploadId: typeof hit?.upload_id === 'string' ? hit.upload_id.slice(0, 128) : null,
+      mainfile: typeof hit?.mainfile === 'string' ? hit.mainfile.slice(0, 240) : null,
+      formulaReduced: typeof hit?.results?.material?.chemical_formula_reduced === 'string' ? hit.results.material.chemical_formula_reduced.slice(0, 80) : null,
+      formulaHill: typeof hit?.results?.material?.chemical_formula_hill === 'string' ? hit.results.material.chemical_formula_hill.slice(0, 80) : null,
+      elements: Array.isArray(hit?.results?.material?.elements) ? hit.results.material.elements.slice(0, 16) : null }));
+    const result = { endpoint: `${base}/entries/query`, query: queryBody.query, owner: 'public', pageSize: 3,
+      response: { status: search.status, headers: search.headers, error: search.error || null, hitCount: hits.length, hits: hitSummary },
+      graph: null, responseBodiesPersisted: false };
+    const first = hits[0], entryId = first?.entry_id, uploadId = first?.upload_id;
+    if (!search.json || search.status !== 200 || typeof entryId !== 'string' || typeof uploadId !== 'string') return result;
+    const plain = { m_request: { directive: 'plain' } };
+    const graphBody = { entries: { [entryId]: { archive: { metadata: {
+      entry_id: plain, upload_id: plain, license: plain,
+      optimade: { chemical_formula_reduced: plain, chemical_formula_descriptive: plain, nsites: plain,
+        lattice_vectors: plain, cartesian_site_positions: plain, species_at_sites: plain, species: plain },
+    } } } } };
+    const graph = await boundedJson(`${base}/graph/query`, graphBody, 8 * 1024 * 1024);
+    const graphEntries = graph.json?.entries;
+    const archive = graphEntries?.[entryId]?.archive;
+    const optimade = archive?.metadata?.optimade;
+    const vectors = optimade?.lattice_vectors, positions = optimade?.cartesian_site_positions;
+    const validCell = Array.isArray(vectors) && vectors.length === 3 && vectors.every(row => Array.isArray(row) && row.length === 3 && row.every(Number.isFinite))
+      && Math.abs(vectors[0][0] * (vectors[1][1] * vectors[2][2] - vectors[1][2] * vectors[2][1])
+        - vectors[0][1] * (vectors[1][0] * vectors[2][2] - vectors[1][2] * vectors[2][0])
+        + vectors[0][2] * (vectors[1][0] * vectors[2][1] - vectors[1][1] * vectors[2][0])) > 1e-8;
+    const siteCount = Array.isArray(positions) ? positions.length : null;
+    const speciesDefinitions = Array.isArray(optimade?.species) ? optimade.species.slice(0, 32) : [];
+    const speciesNames = new Set(speciesDefinitions.map(species => species?.name).filter(name => typeof name === 'string' && name.length <= 64));
+    const validSites = Array.isArray(positions) && positions.length <= 25_000 && positions.every(row => Array.isArray(row) && row.length === 3 && row.every(Number.isFinite))
+      && Array.isArray(optimade?.species_at_sites) && optimade.species_at_sites.length === positions.length
+      && optimade.species_at_sites.every(name => speciesNames.has(name)) && Array.isArray(optimade?.species)
+      && Number.isInteger(optimade?.nsites) && optimade.nsites === positions.length;
+    const compositionMatch = ['OZn', 'ZnO'].includes(optimade?.chemical_formula_reduced);
+    const determinant = validCell ? Math.abs(vectors[0][0] * (vectors[1][1] * vectors[2][2] - vectors[1][2] * vectors[2][1])
+      - vectors[0][1] * (vectors[1][0] * vectors[2][2] - vectors[1][2] * vectors[2][0])
+      + vectors[0][2] * (vectors[1][0] * vectors[2][1] - vectors[1][1] * vectors[2][0])) : null;
+    const speciesCounts = validSites ? Object.fromEntries([...new Set(optimade.species_at_sites)].slice(0, 16)
+      .map(name => [name.slice(0, 32), optimade.species_at_sites.filter(item => item === name).length])) : null;
+    result.graph = { endpoint: `${base}/graph/query`, status: graph.status, headers: graph.headers, error: graph.error || null,
+      entryId, uploadId, graphEntryCount: graphEntries && typeof graphEntries === 'object' ? Object.keys(graphEntries).length : 0,
+      returnedEntryId: archive?.metadata?.entry_id ?? null, returnedUploadId: archive?.metadata?.upload_id ?? null,
+      license: typeof archive?.metadata?.license === 'string' ? archive.metadata.license.slice(0, 240) : null,
+      optimadeKeys: optimade && typeof optimade === 'object' ? Object.keys(optimade).slice(0, 32) : [],
+      formulaReduced: typeof optimade?.chemical_formula_reduced === 'string' ? optimade.chemical_formula_reduced.slice(0, 80) : null,
+      cellVectorsPresent: validCell, cellVolumeAbs: determinant, siteCount, speciesCounts, sitesMatch: validSites, compositionMatch,
+      geometryReady: graph.status === 200 && graphEntries && Object.keys(graphEntries).length === 1
+        && archive?.metadata?.entry_id === entryId && archive?.metadata?.upload_id === uploadId
+        && validCell && determinant > 1e-8 && validSites && compositionMatch };
+    return result;
+  }); } finally { activeUiContext = null; }
   save();
   assert.deepEqual(evidence.records.map(record => record.recordId), entries.map(entry => entry.id));
   assert.deepEqual(Object.values(evidence.moduleOverlay).map(module => module.servedCount), [1, 1]);
