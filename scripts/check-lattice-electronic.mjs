@@ -496,6 +496,7 @@ async function main() {
   const partialPubChemFixture = route => route.fulfill({ status: 200, headers: mockJsonHeaders, body: JSON.stringify({ IdentifierList: { CID: [2244] } }) });
   await page.route('https://**/*', genericErrorFixture); await page.route(partialPubChemUrl, partialPubChemFixture);
   try {
+    await page.locator('#edit-search').click();
     await page.locator('.source-row').first().click();
     await page.locator('#query').fill('controlled-partial-fixture'); await page.locator('#search-form button[type="submit"]').click();
     await page.waitForFunction(() => document.querySelector('#search-status')?.textContent !== 'Searching available sources…'
@@ -506,6 +507,7 @@ async function main() {
     evidence.resultsWorkspace.partial = { kind: 'controlled browser routes: PubChem hit plus synthetic failures, not provider observations', retainedExactCards: 1,
       status: await page.locator('#search-status').innerText() };
   } finally { await page.unroute('https://**/*', genericErrorFixture); await page.unroute(partialPubChemUrl, partialPubChemFixture); }
+  await page.locator('#edit-search').click();
   await page.locator('.source-row').first().click();
   check('results-workspace-empty-error-partial-and-cancel-states', evidence.resultsWorkspace);
 
@@ -793,7 +795,6 @@ async function main() {
       fieldId: corruptField.id, responseStatus: 200, activeVolumeAfterFailure: failedLoadState.orbital.fieldType,
       preservedGeometryAtoms: failedLoadState.atomCount };
   } finally { await page.unroute(corruptUrl, corruptRoute); }
-  await page.locator('#data-kind').selectOption('structures');
   const waterReload = await search('water', 'pubchem', 'structures'); const waterAgain = await loadCard(waterReload.first());
   assert.equal(waterAgain.orbital.fieldType, null, 'loading an unrelated structure must clear the retrieved density');
   assert.equal(waterAgain.selectedSource, 'pubchem');
