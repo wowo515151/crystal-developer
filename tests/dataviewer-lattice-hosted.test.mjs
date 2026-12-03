@@ -128,7 +128,8 @@ test('discovery results use an accessible dedicated workspace and remain respons
   assert.match(app, /button\.setAttribute\('aria-pressed', 'false'\)/u, 'result cards must retain native button selection semantics');
   assert.match(app, /nomadEntry \? 'Entry' : 'Record'/u, 'all sources should expose their stable result identifiers');
   assert.match(app, /vectors \? 'unavailable' : 'CIF \/ PDB'/u, 'a malformed provider lattice must be called unavailable');
-  assert.match(checker, /cellFallback: true/u, 'the singular-cell NOMAD fallback must be checked through the public UI');
+  assert.match(checker, /source: 'optimade-nomad', query: 'SiO2',[^\n]*atoms: 12, requireCell: true/u,
+    'NOMAD coverage must use the receipt-proven 12-site SiO2 record and validate the cell actually returned by the provider');
   assert.match(app, /el\.searchTab\.disabled = true/u, 'the Search tab must not hide the Cancel control during a live request');
   assert.match(app, /ArrowLeft.*ArrowRight.*Home.*End/u, 'tablist must support standard arrow/Home/End navigation');
   assert.match(css, /\.result-title\{font-size:14px;line-height:1\.4;white-space:normal;overflow-wrap:anywhere/u);
