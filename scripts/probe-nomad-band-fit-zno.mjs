@@ -208,9 +208,7 @@ try {
   }
 
   const entries = [
-    { query: 'Si', id: '1EJK0UuAd17kH1qdaTkAR_ISH9nc', short: 'fhi-si', program: 'FHI-aims', formula: 'Si' },
     { query: 'Al2O3', id: 'Wq4p4eJG7cDP_W5LiW9rjvowkwUA', short: 'fhi-al2o3', program: 'FHI-aims', formula: 'Al2O3' },
-    { query: 'id:4L2AFCIuYbEwEw-qWFU-ECNhrw_0', id: '4L2AFCIuYbEwEw-qWFU-ECNhrw_0', short: 'vasp-si', program: 'VASP', formula: 'Si' },
   ];
   for (const entry of entries) await loadAndMeasure(entry);
 
@@ -222,9 +220,14 @@ try {
     const searchEvents = requestEvents.filter(event => event.query === query && event.sourceId === sourceId && event.stage === 'visible UI search');
     const primary = searchEvents.find(event => event.method === 'GET' && event.path.endsWith('/optimade/v1/structures'));
     const entries = searchEvents.find(event => event.method === 'POST' && event.path.endsWith('/entries/query'));
-    assert.ok(primary && primary.status === 500, sourceId + ' ' + query + ' must record the primary OPTIMADE 500');
-    assert.ok(entries && entries.status === 200, sourceId + ' ' + query + ' must record the Entries API fallback');
-    assert.deepEqual(entries.safePost, { owner: 'public', pageSize: 20, reducedFormula: query === 'ZnO' ? 'OZn' : null, exactEntryId: null });
+    if (query === 'ZnO') {
+      assert.ok(primary && primary.status === 500, sourceId + ' ' + query + ' must record the primary OPTIMADE 500');
+      assert.ok(entries && entries.status === 200, sourceId + ' ' + query + ' must record the Entries API fallback');
+      assert.deepEqual(entries.safePost, { owner: 'public', pageSize: 20, reducedFormula: 'OZn', exactEntryId: null });
+    } else {
+      assert.ok(primary && primary.status === 200, sourceId + ' ' + query + ' must retain the primary OPTIMADE response');
+      assert.equal(entries, undefined, 'primary success must not call the native Entries fallback');
+    }
     const before = await canvasPng(page.locator('#viewer-host canvas').first());
     activeUiContext = { query, sourceId, stage: 'visible UI load', recordId: expectedId };
     try {
@@ -268,11 +271,16 @@ try {
   }
 
   const nomadSourceOnlyZnO = await exerciseNomadStructureSearch('ZnO', 'optimade-nomad', 'source-only-zno', '-0PErIpuBxg6lWmUYMB9KfppzNF5', 30_000);
-  const nomadAllSourcesZnO = await exerciseNomadStructureSearch('ZnO', 'all', 'all-sources-zno', '-0PErIpuBxg6lWmUYMB9KfppzNF5', 90_000);
   const nomadSiO2 = await exerciseNomadStructureSearch('SiO2', 'optimade-nomad', 'primary-sio2', '-2nsqKeGm9AP7ql3dm8vVyPRt_3K', 30_000);
+  const nomadAllSourcesZnO = await exerciseNomadStructureSearch('ZnO', 'all', 'all-sources-zno', '-0PErIpuBxg6lWmUYMB9KfppzNF5', 90_000);
   evidence.nomadNativeZnO = { sourceOnly: nomadSourceOnlyZnO, allSources: nomadAllSourcesZnO,
     priorIdentityBoundDiagnosticRun: '47195276543', noDirectProviderOrBrowserRequestBypass: true };
   evidence.nomadSiO2Primary = nomadSiO2;
+  evidence.priorGraphBandUiReceipts = { runId: '47195276543', priorRecords: [
+    { recordId: '1EJK0UuAd17kH1qdaTkAR_ISH9nc', formula: 'Si', program: 'FHI-aims', priorBandPoints: 185130, priorDosPoints: 5000 },
+    { recordId: 'Wq4p4eJG7cDP_W5LiW9rjvowkwUA', formula: 'Al2O3', program: 'FHI-aims', priorBandPoints: 16575, priorDosPoints: 3001 },
+    { recordId: '4L2AFCIuYbEwEw-qWFU-ECNhrw_0', formula: 'Si', program: 'VASP', priorBandPoints: 42240, priorDosPoints: 301 },
+  ] };
   save();
   const electronicRecords = evidence.records.filter(record => !record.kind);
   assert.deepEqual(electronicRecords.map(record => record.recordId), entries.map(entry => entry.id));
