@@ -31,7 +31,7 @@ export function validateElectronicPackage({ siteRoot, evidencePath, identity }) 
     assert.equal(String(manifest[key]), String(value), `source manifest ${key} differs from this workflow`);
     assert.equal(String(evidence[key]), String(value), `acquisition receipt ${key} differs from this workflow`);
   }
-  assert.ok(Array.isArray(manifest.datasets) && manifest.datasets.length >= 8, 'seven archived datasets and at least one retrieved dataset are required');
+  assert.ok(Array.isArray(manifest.datasets) && manifest.datasets.length === 9, 'the package must contain seven archived datasets, retrieved Al density, and the NiO projector dataset');
   const summary = { datasets: [], fieldCount: 0, signedOrbitalCount: 0, positiveDensityCount: 0, retrievedDatasetCount: 0, archivedDatasetCount: 0, noSolvers: true };
   const excludedDatasets = Array.isArray(evidence.excludedDatasets) ? evidence.excludedDatasets : [];
   const excludedAlumina = excludedDatasets.find(item => String(item.formula).replace(/\s+/gu, '') === 'Al2O3');
@@ -52,10 +52,57 @@ export function validateElectronicPackage({ siteRoot, evidencePath, identity }) 
     assert.ok(['retrieved-data', 'archived-reference'].includes(dataset.provenance?.kind), 'each dataset needs an explicit data origin');
     assert.ok(dataset.source?.provider && /^https:\/\//u.test(dataset.source?.url ?? '') && dataset.source?.license);
     if (dataset.provenance.kind === 'retrieved-data') {
-      assert.equal(dataset.providerId, 'materials-cloud-electron-density');
+      assert.ok(['materials-cloud-electron-density', 'materials-cloud-nio-spin-projectors'].includes(dataset.providerId));
       assert.match(dataset.source.license, /CC\s*BY\s*4\.0/iu);
-      assert.equal(dataset.source.doi, '10.24435/materialscloud:1p-1m');
       assert.ok(dataset.source.creators?.length > 0 && dataset.provenance.changes, 'retrieved fields need attribution and transformation disclosure');
+      if (dataset.providerId === 'materials-cloud-electron-density') {
+        assert.equal(dataset.source.doi, '10.24435/materialscloud:1p-1m');
+      } else {
+        assert.equal(dataset.id, 'materialscloud-nio-down-projectors');
+        assert.equal(dataset.formula, 'NiO');
+        assert.equal(dataset.source.id, '8ag45-80d77');
+        assert.equal(dataset.source.doi, '10.24435/materialscloud:zb-sz');
+        assert.equal(dataset.geometry.frameSHA256, '42c9063c2a4ff3f9cf312e8412212d2cdba36b8b01ad442edae6332e3e9dcb9e');
+        assert.equal(dataset.provenance.sourceMemberSHA256, 'f1d1f75058ee63e7d6c66adc43ca98f83c1b04073d6f5b0974293ef02f10a967');
+        const nioRows = dataset.geometry.data.trimEnd().split(/\r?\n/u);
+        const nioAtoms = nioRows.slice(2).map(row => row.trim().split(/\s+/u)[0]);
+        assert.equal(nioAtoms.length, 572);
+        assert.ok(nioAtoms.slice(0, 308).every(symbol => symbol === 'Ni'));
+        assert.ok(nioAtoms.slice(308).every(symbol => symbol === 'O'));
+        const nioField = dataset.fields.find(field => field.id === 'nio-dn-00001');
+        assert.ok(nioField, 'the selected spin-down projector must be present');
+        assert.equal(dataset.fields.length, 1, 'only the explicitly selected NiO field is packaged');
+        assert.equal(nioField.quantity, 'orbital');
+        assert.equal(nioField.orbitalKind, 'wannier-function-projector');
+        assert.equal(nioField.displayLabel, 'NiO spin-down Wannier/projector field 1 (as deposited)');
+        assert.equal(nioField.units, 'source units (not supplied)');
+        assert.equal(nioField.rawDeclaredScalarUnits, null);
+        assert.equal(nioField.unitsUnknown, true);
+        assert.equal(nioField.probabilityAllowed, false);
+        assert.equal(nioField.sourceMember,
+          'linscott-2026-dftuv-is-equivalent-version-1/NiO/01-wannierization/04-wannierize-down/03-w90/NiO.dn_00001.cube');
+        assert.equal(nioField.sourceMemberSHA256, 'f1d1f75058ee63e7d6c66adc43ca98f83c1b04073d6f5b0974293ef02f10a967');
+        assert.equal(nioField.geometryFrameSHA256, dataset.geometry.frameSHA256);
+        assert.match(nioField.label, /spin-down Wannier\/projector field 1/iu);
+        assert.doesNotMatch(nioField.label, /HOMO|\bMO\s*\d|energy|occupation/iu);
+        assert.equal(Object.hasOwn(nioField, 'orbitalIndex'), false);
+        assert.equal(Object.hasOwn(nioField, 'energyEV'), false);
+        assert.equal(Object.hasOwn(nioField, 'occupation'), false);
+        assert.deepEqual(nioField.grid.size, [54, 54, 54]);
+        assert.deepEqual(nioField.grid.axisStride, [4, 4, 4]);
+        assert.deepEqual(nioField.sourceGridShape, [213, 213, 213]);
+        assert.equal(nioField.grid.axesBohr.length, 3);
+        assert.ok(nioField.grid.axesBohr.every(axis => axis.length === 3 && axis.every(Number.isFinite)));
+        assert.ok(nioField.grid.axesBohr.some((axis, index) => axis.some((value, component) => component !== index && Math.abs(value) > 0)),
+          'all oblique CUBE axis components must be preserved');
+        summary.nioProjector = {
+          datasetId: dataset.id, fieldId: nioField.id, sourceMemberSha256: nioField.sourceMemberSHA256,
+          sourceGrid: nioField.sourceGridShape, displayGrid: nioField.grid.size,
+          stride: nioField.grid.axisStride, atomCount: nioAtoms.length,
+          atomFrameSha256: dataset.geometry.frameSHA256,
+          unitsUnknown: nioField.unitsUnknown, probabilityAllowed: nioField.probabilityAllowed,
+        };
+      }
       summary.retrievedDatasetCount++;
     } else summary.archivedDatasetCount++;
     const geometry = dataset.geometry;
@@ -101,7 +148,12 @@ export function validateElectronicPackage({ siteRoot, evidencePath, identity }) 
     summary.datasets.push({ id: dataset.id, providerId: dataset.providerId, origin: dataset.provenance.kind, atoms: atomCount,
       fields: dataset.fields.map(field => ({ id: field.id, quantity: field.quantity, bytes: field.bytes, sha256: field.sha256 })) });
   }
-  assert.ok(summary.retrievedDatasetCount >= 1 && summary.archivedDatasetCount === 7 && summary.signedOrbitalCount > 0 && summary.positiveDensityCount > 0);
+  assert.equal(summary.retrievedDatasetCount, 2);
+  assert.equal(summary.archivedDatasetCount, 7);
+  assert.equal(summary.datasets.length, 9);
+  assert.equal(summary.fieldCount, 32);
+  assert.ok(summary.signedOrbitalCount > 0 && summary.positiveDensityCount > 0);
+  assert.ok(summary.nioProjector, 'the source-locked NiO projector must be present in the package');
   const noticesPath = safePath(root, manifest.notices); const noticesBytes = readFileSync(noticesPath);
   assert.ok(noticesBytes.length > 0 && !noticesBytes.includes(0));
   return { manifest, manifestBytes, noticesBytes, evidence, summary };
