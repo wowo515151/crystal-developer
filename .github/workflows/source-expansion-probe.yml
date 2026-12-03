@@ -10,6 +10,7 @@ on:
         options:
           - metadata
           - nio_header
+          - nio_field_summary
           - chargeflow_sample
           - both_samples
 permissions: {}

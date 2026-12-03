@@ -56,6 +56,22 @@ class CubeHeaderTests(unittest.TestCase):
         self.assertFalse(sample["scalar_values_read"])
         self.assertEqual(stream.readline(), rows[10])
 
+    def test_full_summary_keeps_bounded_exact_samples_and_discards_them_from_summary(self):
+        data = (b"cube test\nWannier90\n1 0 0 0\n2 1 0 0\n2 0 1 0\n2 0 0 1\n"
+                b"28 28 0 0 0\n"
+                b"-4 -3 -2 -1 0 1 2 3\n")
+        summary, sampled = probe.read_full_cube_summary(io.BytesIO(data))
+        self.assertEqual(summary["status"], "selected_cube_values_verified")
+        self.assertEqual(summary["values_parsed"], 8)
+        self.assertEqual(summary["negative_count"], 4)
+        self.assertEqual(summary["positive_count"], 3)
+        self.assertEqual(summary["zero_count"], 1)
+        self.assertEqual(sampled, [-4, -3, -2, -1, 0, 1, 2, 3])
+        self.assertEqual(summary["display_grid"]["voxel_count"], 8)
+        self.assertFalse(summary["scalar_values_written_to_report"])
+        self.assertEqual(summary["value_units"],
+                         "as-deposited; no scalar unit stated by CUBE header/README")
+
 
 class ArchiveMemberClassificationTests(unittest.TestCase):
     def test_only_allowlisted_binary_fields_are_called_scientific(self):

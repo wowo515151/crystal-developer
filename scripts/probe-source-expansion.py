@@ -12,10 +12,12 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import math
 import os
 import re
 import sys
 import csv
+import struct
 import tarfile
 import time
 import xml.etree.ElementTree as ET
@@ -70,7 +72,8 @@ SCIENTIFIC_FORMATS = {
     ".vasp": "vasp_text_or_structure_unknown", ".vol": "volumetric_unknown",
     ".grid": "volumetric_unknown",
 }
-VALID_MODES = {"metadata", "nio_header", "chargeflow_sample", "both_samples"}
+VALID_MODES = {"metadata", "nio_header", "nio_field_summary",
+               "chargeflow_sample", "both_samples"}
 
 
 class ProbeError(RuntimeError):
@@ -115,7 +118,8 @@ def url_summary(url: str) -> dict[str, str]:
 
 def request(url: str, *, method: str = "GET", headers: dict[str, str] | None = None,
             body_limit: int = 0, allowed_origins: tuple[str, ...] = (),
-            expected_range: tuple[int, int, int] | None = None) -> tuple[dict[str, Any], bytes]:
+            expected_range: tuple[int, int, int] | None = None,
+            timeout_seconds: int = 20) -> tuple[dict[str, Any], bytes]:
     current = url
     started = time.monotonic()
     redirects = 0
@@ -129,7 +133,7 @@ def request(url: str, *, method: str = "GET", headers: dict[str, str] | None = N
         req_headers.update(headers or {})
         req = urllib.request.Request(current, headers=req_headers, method=method)
         try:
-            response = OPENER.open(req, timeout=20)
+            response = OPENER.open(req, timeout=timeout_seconds)
         except urllib.error.HTTPError as exc:
             if exc.code in (301, 302, 303, 307, 308):
                 target = urllib.parse.urljoin(current, exc.headers.get("Location", ""))
@@ -350,7 +354,152 @@ def read_cube_header_sample(stream: Any, max_atom_rows: int = 10) -> dict[str, A
     }
 
 
-def ni_o_probe(report: dict[str, Any], payload_mode: bool) -> None:
+def read_full_cube_summary(stream: Any, max_display_dim: int = 64) -> tuple[dict[str, Any], list[float]]:
+    """Stream source values once and keep only an exact, bounded stride sample in memory."""
+    digest = hashlib.sha256()
+    bytes_read = 0
+    atom_rows = []
+    histogram: dict[int, int] = {}
+    try:
+        header_lines = []
+        for _ in range(6):
+            line = stream.readline(1024)
+            if not line.endswith(b"\n"):
+                raise ProbeError("fixed CUBE header is incomplete")
+            digest.update(line)
+            bytes_read += len(line)
+            header_lines.append(line.decode("ascii", errors="strict").strip())
+        atom_fields = header_lines[2].split()
+        signed_atoms = int(atom_fields[0])
+        origin = [float(value) for value in atom_fields[1:4]]
+        grid_shape = []
+        signed_grid_shape = []
+        axes = []
+        for line in header_lines[3:6]:
+            fields = line.split()
+            signed_grid_shape.append(int(fields[0]))
+            grid_shape.append(abs(int(fields[0])))
+            axes.append([float(value) for value in fields[1:4]])
+        atom_count = abs(signed_atoms)
+        if signed_atoms < 0:
+            return ({"status": "unsupported_multidataset_cube_header",
+                     "header_lines": header_lines[:6],
+                     "declared_atom_count": atom_count,
+                     "decompressed_bytes_read": bytes_read}, [])
+        if atom_count < 1 or any(value < 1 for value in grid_shape):
+            raise ProbeError("CUBE declared atom/grid count is invalid")
+        for _ in range(atom_count):
+            line = stream.readline(256)
+            if not line.endswith(b"\n"):
+                raise ProbeError("CUBE atom block is incomplete")
+            digest.update(line)
+            bytes_read += len(line)
+            values = line.decode("ascii", errors="strict").split()
+            if len(values) < 5:
+                raise ProbeError("CUBE atom row is malformed")
+            atomic_number = int(float(values[0]))
+            row = {"atomic_number": atomic_number,
+                   "charge": float(values[1]),
+                   "xyz": [float(value) for value in values[2:5]]}
+            atom_rows.append(row)
+            histogram[atomic_number] = histogram.get(atomic_number, 0) + 1
+        voxel_count = grid_shape[0] * grid_shape[1] * grid_shape[2]
+        strides = [max(1, math.ceil(dimension / max_display_dim)) for dimension in grid_shape]
+        display_shape = [math.ceil(dimension / stride)
+                         for dimension, stride in zip(grid_shape, strides)]
+        if math.prod(display_shape) > 300_000:
+            raise ProbeError("bounded display sample exceeds 300,000 grid points")
+        display_values: list[float] = []
+        display_digest = hashlib.sha256()
+        value_count = 0
+        minimum = None
+        maximum = None
+        negative_count = 0
+        positive_count = 0
+        zero_count = 0
+        for line in stream:
+            digest.update(line)
+            bytes_read += len(line)
+            for token in line.split():
+                try:
+                    value = float(token.replace(b"D", b"E").replace(b"d", b"e"))
+                except ValueError as exc:
+                    raise ProbeError("CUBE scalar token is not a real number") from exc
+                if not math.isfinite(value):
+                    raise ProbeError("CUBE scalar field contains a non-finite value")
+                flat_index = value_count
+                value_count += 1
+                minimum = value if minimum is None else min(minimum, value)
+                maximum = value if maximum is None else max(maximum, value)
+                if value < 0:
+                    negative_count += 1
+                elif value > 0:
+                    positive_count += 1
+                else:
+                    zero_count += 1
+                x = flat_index // (grid_shape[1] * grid_shape[2])
+                y = (flat_index // grid_shape[2]) % grid_shape[1]
+                z = flat_index % grid_shape[2]
+                if x % strides[0] == 0 and y % strides[1] == 0 and z % strides[2] == 0:
+                    display_values.append(value)
+                    display_digest.update(struct.pack("<d", value))
+                if value_count > voxel_count:
+                    raise ProbeError("CUBE scalar count exceeds declared grid shape")
+    except (tarfile.TarError, OSError, EOFError, zlib.error) as exc:
+        return ({"status": "selected_cube_values_truncated",
+                 "decompressed_bytes_read": bytes_read,
+                 "values_parsed": locals().get("value_count", 0),
+                 "parse_error": type(exc).__name__},
+                locals().get("display_values", []))
+    except (UnicodeDecodeError, IndexError, ValueError, ProbeError) as exc:
+        return ({"status": "selected_cube_parse_error",
+                 "decompressed_bytes_read": bytes_read,
+                 "values_parsed": locals().get("value_count", 0),
+                 "parse_error": str(exc)[:200]},
+                locals().get("display_values", []))
+    geometry_bytes = json.dumps(atom_rows, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    complete = value_count == voxel_count
+    summary = {
+        "status": "selected_cube_values_verified" if complete else "selected_cube_value_count_mismatch",
+        "declared_atom_count": atom_count,
+        "atom_count_read": len(atom_rows),
+        "atom_number_histogram": {str(key): value for key, value in sorted(histogram.items())},
+        "complete_atom_frame": True,
+        "atom_frame_sha256": hashlib.sha256(geometry_bytes).hexdigest(),
+        "atom_frame": atom_rows,
+        "origin": origin,
+        "axes": axes,
+        "signed_grid_shape": signed_grid_shape,
+        "grid_shape": grid_shape,
+        "voxel_count": voxel_count,
+        "values_parsed": value_count,
+        "minimum": minimum,
+        "maximum": maximum,
+        "negative_count": negative_count,
+        "positive_count": positive_count,
+        "zero_count": zero_count,
+        "value_units": "as-deposited; no scalar unit stated by CUBE header/README",
+        "field_interpretation": "real-space Wannier-function field per Wannier90 CUBE writer and archive README; do not interpret as |psi|^2",
+        "spatial_units_signal": "angstrom" if signed_grid_shape[0] < 0 else "bohr",
+        "spatial_units_confidence": "common CUBE axis-count sign convention; verify against producer setting",
+        "decompressed_member_bytes_read": bytes_read,
+        "member_sha256": digest.hexdigest() if complete else None,
+        "source_values_changed": False,
+        "display_grid": {
+            "shape": display_shape,
+            "axis_stride": strides,
+            "voxel_count": len(display_values),
+            "sha256_f64_le": display_digest.hexdigest(),
+            "interpolation": "none; exact source samples at stride-selected coordinates",
+            "order": "x outer, y middle, z fastest",
+            "max_dimension": max_display_dim,
+        },
+        "scalar_values_written_to_report": False,
+    }
+    return summary, display_values
+
+
+def ni_o_probe(report: dict[str, Any], payload_mode: bool, full_field: bool = False) -> None:
     result: dict[str, Any] = {"id": "materialscloud-niO-projector-cubes",
                               "status": "metadata_pending"}
     report["sources"].append(result)
@@ -461,6 +610,23 @@ def ni_o_probe(report: dict[str, Any], payload_mode: bool) -> None:
                     if stream is None:
                         scan["status"] = "selected_cube_payload_unavailable"
                         return scan
+                    if full_field:
+                        field_summary, display_values = read_full_cube_summary(stream)
+                        field_summary["tar_member_size_bytes"] = member.size
+                        field_summary["member_bytes_match_tar_size"] = (
+                            field_summary.get("decompressed_member_bytes_read") == member.size
+                        )
+                        if (field_summary.get("status") == "selected_cube_values_verified"
+                                and not field_summary["member_bytes_match_tar_size"]):
+                            field_summary["status"] = "selected_cube_member_size_mismatch"
+                        scan["selected_member"].update({
+                            "field_summary": field_summary,
+                            "display_grid_values_retained_in_memory": len(display_values),
+                            "display_grid_values_written_to_report": False,
+                        })
+                        del display_values
+                        scan["status"] = field_summary.get("status", "selected_cube_summary_complete")
+                        return scan
                     try:
                         header_info = read_cube_header_sample(stream)
                     except (tarfile.TarError, OSError, EOFError, zlib.error):
@@ -485,13 +651,15 @@ def ni_o_probe(report: dict[str, Any], payload_mode: bool) -> None:
         return scan
 
     scan = inspect_tar_prefix(bytes(prefix))
-    # The selected CUBE path and tar header are already visible in the first
-    # 8 MiB. Only when its 4 KiB text header is truncated do we request the
-    # immediately following 8 MiB; no repeated prefix and no blind escalation.
-    if scan["status"] == "cube_member_found_prefix_insufficient_for_header":
+    # The selected CUBE path and tar header are visible in the first 8 MiB.
+    # Header mode adds the next 8 MiB only if required. Full-field mode may
+    # extend once to the manager-reviewed 256 MiB cumulative ceiling.
+    needs_more_field_bytes = full_field and scan["status"] == "selected_cube_values_truncated"
+    if scan["status"] == "cube_member_found_prefix_insufficient_for_header" or needs_more_field_bytes:
         start = len(prefix)
-        end_exclusive = min(start + MAX_NIO_INITIAL_PREFIX_BYTES,
-                            MAX_NIO_CUMULATIVE_PREFIX_BYTES, entry_size)
+        extension_limit = (MAX_NIO_CUMULATIVE_PREFIX_BYTES if needs_more_field_bytes
+                           else start + MAX_NIO_INITIAL_PREFIX_BYTES)
+        end_exclusive = min(extension_limit, MAX_NIO_CUMULATIVE_PREFIX_BYTES, entry_size)
         if end_exclusive > start:
             end = end_exclusive - 1
             extension_meta, extension = request(
@@ -534,7 +702,13 @@ def chargeflow_probe(report: dict[str, Any], payload_mode: bool) -> None:
     result: dict[str, Any] = {"id": "chargeflow-periodic-density",
                               "status": "metadata_pending"}
     report["sources"].append(result)
-    meta, record = json_get(ZENODO_API, ("https://zenodo.org",))
+    meta, record_bytes = request(ZENODO_API, body_limit=MAX_METADATA,
+                                 allowed_origins=("https://zenodo.org",),
+                                 timeout_seconds=60)
+    try:
+        record = json.loads(record_bytes)
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise ProbeError("ChargeFlow primary metadata was not valid JSON") from exc
     license_obj = record.get("metadata", {}).get("license", {})
     license_id = license_obj.get("id") if isinstance(license_obj, dict) else license_obj
     item = zenodo_file(record, CHARGEFLOW_NAME)
@@ -558,12 +732,13 @@ def chargeflow_probe(report: dict[str, Any], payload_mode: bool) -> None:
         report["notes"].append("ChargeFlow target archive not requested: primary CC-BY, publisher MD5, or <=256 MiB exact-size gate failed.")
         return
     readme_meta, readme = request(ZENODO_README, body_limit=MAX_README,
-                                  allowed_origins=("https://zenodo.org",))
+                                  allowed_origins=("https://zenodo.org",), timeout_seconds=60)
     result["readme_response"] = readme_meta
     result["readme_bytes"] = len(readme)
     result["readme_sha256"] = hashlib.sha256(readme).hexdigest()
     inventory_meta, inventory_body = request(CHARGEFLOW_INVENTORY, body_limit=MAX_README,
-                                             allowed_origins=("https://zenodo.org",))
+                                             allowed_origins=("https://zenodo.org",),
+                                             timeout_seconds=60)
     result["inventory_response"] = inventory_meta
     result["inventory_bytes"] = len(inventory_body)
     result["inventory_sha256"] = hashlib.sha256(inventory_body).hexdigest()
@@ -583,7 +758,8 @@ def chargeflow_probe(report: dict[str, Any], payload_mode: bool) -> None:
         raise ProbeError("ChargeFlow file has no primary download URL")
     allowed = ("https://zenodo.org", "https://zenodo-production-fs.s3.amazonaws.com",
                "https://zenodo-production-fs.s3.eu-central-1.amazonaws.com")
-    payload_meta, payload = request(download_url, body_limit=size, allowed_origins=allowed)
+    payload_meta, payload = request(download_url, body_limit=size, allowed_origins=allowed,
+                                    timeout_seconds=300)
     result["payload_response"] = payload_meta
     result["payload_bytes"] = len(payload)
     result["payload_sha256"] = hashlib.sha256(payload).hexdigest()
@@ -653,7 +829,7 @@ def chargeflow_probe(report: dict[str, Any], payload_mode: bool) -> None:
 def main() -> int:
     mode = sys.argv[1] if len(sys.argv) == 2 else "metadata"
     if mode not in VALID_MODES:
-        print("Allowed probe modes: metadata, nio_header, chargeflow_sample, both_samples", file=sys.stderr)
+        print("Allowed probe modes: metadata, nio_header, nio_field_summary, chargeflow_sample, both_samples", file=sys.stderr)
         return 2
     env = authorized()
     report: dict[str, Any] = {
@@ -680,8 +856,9 @@ def main() -> int:
         return 2
     REPORT.parent.mkdir(parents=True, exist_ok=True)
     try:
-        if mode in {"metadata", "nio_header", "both_samples"}:
-            ni_o_probe(report, payload_mode=mode in {"nio_header", "both_samples"})
+        if mode in {"metadata", "nio_header", "nio_field_summary", "both_samples"}:
+            ni_o_probe(report, payload_mode=mode in {"nio_header", "nio_field_summary", "both_samples"},
+                       full_field=mode == "nio_field_summary")
         if mode in {"metadata", "chargeflow_sample", "both_samples"}:
             chargeflow_probe(report, payload_mode=mode in {"chargeflow_sample", "both_samples"})
         report["status"] = "complete"
