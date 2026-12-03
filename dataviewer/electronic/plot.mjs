@@ -69,6 +69,12 @@ export function normalizeBandPoint(point, ranges) {
 
 const formatTick = value => Number.isInteger(value) ? String(value) : Number(value.toPrecision(3)).toString();
 
+export function clampBandTextPosition(text, x, y, width, height, measuredWidth, margin = 8) {
+  const left = Math.max(margin, Math.min(width - margin - measuredWidth, x));
+  const baseline = Math.max(14, Math.min(height - 10, y));
+  return { x: left, y: baseline };
+}
+
 export function drawBandPlot(canvas, electronic, rotation = { x: -0.35, y: 0.55 }) {
   const ctx = canvas?.getContext?.('2d');
   if (!ctx) return { bands: 0, message: 'Canvas rendering is unavailable.' };
@@ -104,20 +110,24 @@ export function drawBandPlot(canvas, electronic, rotation = { x: -0.35, y: 0.55 
   const zEnd = project({ x: ranges.kPath[0], y: ranges.bandOrdinal[0] - 1, z: ranges.energy[1] });
   for (const [a,b] of [[origin,xEnd],[origin,yEnd],[origin,zEnd]]) { ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); }
   ctx.fillStyle = '#d6e0e7'; ctx.font = '12px system-ui';
+  const drawBoundedText = (text, x, y) => {
+    const position = clampBandTextPosition(text, x, y, w, h, ctx.measureText(text).width);
+    ctx.fillText(text, position.x, position.y);
+  };
   const drawTicks = (start, end, values, offsets) => {
     for (let index = 0; index < 3; index++) {
       const fraction = index / 2, x = start[0] + (end[0] - start[0]) * fraction, y = start[1] + (end[1] - start[1]) * fraction;
       ctx.beginPath(); ctx.moveTo(x - 3, y - 3); ctx.lineTo(x + 3, y + 3); ctx.stroke();
-      ctx.fillText(formatTick(values[0] + (values[1] - values[0]) * fraction), x + offsets[0], y + offsets[1]);
+      drawBoundedText(formatTick(values[0] + (values[1] - values[0]) * fraction), x + offsets[0], y + offsets[1]);
     }
   };
   drawTicks(origin, xEnd, ranges.kPath, [4, 16]);
   drawTicks(origin, yEnd, ranges.bandOrdinal, [-20, 16]);
   drawTicks(origin, zEnd, ranges.energy, [6, -6]);
-  ctx.fillText('k-path distance', xEnd[0] - 18, xEnd[1] + 34);
-  ctx.fillText('Band ordinal', yEnd[0] - 28, yEnd[1] + 35);
-  ctx.fillText(`Energy (${electronic.energyUnits || 'eV'})`, zEnd[0] + 8, zEnd[1] - 8);
-  ctx.fillText('Axes scaled independently; tick labels show each axis range.', 18, h - 10);
+  drawBoundedText('k-path distance', xEnd[0] - 18, xEnd[1] + 34);
+  drawBoundedText('Band ordinal', yEnd[0] - 28, yEnd[1] + 35);
+  drawBoundedText(`Energy (${electronic.energyUnits || 'eV'})`, zEnd[0] + 8, zEnd[1] - 8);
+  drawBoundedText('Axes scaled independently; tick labels show each axis range.', 18, h - 10);
   lines.forEach((line, index) => { ctx.beginPath(); line.forEach((point, i) => { const [x,y] = project(point); if (i) ctx.lineTo(x,y); else ctx.moveTo(x,y); }); ctx.strokeStyle = index % 2 ? '#75d6b6' : '#62b8e6'; ctx.lineWidth = 1.6; ctx.stroke(); });
   return { bands: lines.length, energyRange: ranges.energy, axisRanges: ranges,
     displayAxisSpan: { kPath: 2, bandOrdinal: 2, energy: 2 }, plotFrame: frame };

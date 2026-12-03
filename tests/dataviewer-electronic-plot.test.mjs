@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bandAxisRanges, bandLines, dosPlotRanges, normalizeBandPoint, projectDosPoint } from '../dataviewer/electronic/plot.mjs';
+import { bandAxisRanges, bandLines, clampBandTextPosition, dosPlotRanges, normalizeBandPoint, projectDosPoint } from '../dataviewer/electronic/plot.mjs';
 
 test('band path segments keep fractional k coordinates and accumulate with explicit breaks', () => {
   const lines = bandLines({ bands: [{ segments: [
@@ -34,4 +34,9 @@ test('band display normalization gives unlike units readable equal spans and pre
   assert.deepEqual(normalizeBandPoint({ x: 3.375, y: 23.5, z: -43.85 }, ranges), { x: 0, y: 0, z: 0 },
     'each axis midpoint maps to the same centered display coordinate despite unlike source units');
   assert.deepEqual(ranges.energy, [-96.4, 8.7], 'source energies remain in eV for tick labels; values are not rewritten');
+});
+
+test('band axis labels and ticks stay within the canvas while retaining their true labels', () => {
+  assert.deepEqual(clampBandTextPosition('k-path distance', 685, 742, 710, 718, 92), { x: 610, y: 708 });
+  assert.deepEqual(clampBandTextPosition('0.123', -12, 1, 710, 718, 34), { x: 8, y: 14 });
 });
