@@ -984,6 +984,13 @@ async function main() {
     if (coveredZnOIds.has(coveredKey)) { coveredZnOIdsPresent.add(coveredKey); continue; }
     if (blockedZnOSources.has(sourceId)) { remainingZnOCards.push({ sourceId, recordId, outcome: 'not-requested-after-same-source-rate-limit' }); continue; }
     const before = await page.locator('#viewer-host canvas').first().screenshot();
+    const priorModel = await page.evaluate(() => {
+      const state = window.__dataViewer?.getState?.();
+      return { recordId: state?.recordId ?? null, sourceId: state?.selectedSource ?? null, sourceUrl: state?.sourceUrl ?? null,
+        sourceName: state?.sourceName ?? null, format: state?.format ?? null, atomCount: state?.atomCount ?? null,
+        title: document.querySelector('#model-title')?.textContent?.trim() ?? null };
+    });
+    const priorDetailSource = await page.locator('#detail-source').innerText();
     const context = { stage: 'visible UI load', query: 'ZnO', sourceId, kind: 'structures', recordId };
     activeSearchContext = context;
     let outcome;
@@ -1001,6 +1008,42 @@ async function main() {
         assert.equal(await page.locator('.viewer-overlay [role="alert"]').isVisible(), true, 'unavailable depiction must be explained over the retained scene');
         remainingZnOCards.push({ sourceId, recordId, outcome: 'no-2d-or-3d-representation', status: outcome.failure,
           previousRecordId: outcome.state.recordId, visibleAlert: await page.locator('.viewer-overlay [role="alert"]').innerText() });
+        evidence.znOSelection.remainingCards = remainingZnOCards; save();
+        continue;
+      }
+      if (sourceId === 'optimade-nomad'
+        && outcome.failure === 'Load failed. Data source: NOMAD: disordered or non-element species cannot be represented as XYZ atoms') {
+        assert.ok(priorModel.recordId, 'the unsupported NOMAD entry must leave a prior model to compare');
+        assert.equal(outcome.state.recordId, priorModel.recordId, 'a disordered source entry must not replace the prior model identity');
+        assert.equal(outcome.state.selectedSource, priorModel.sourceId, 'a disordered source entry must not change active source identity');
+        assert.equal(outcome.state.sourceUrl, priorModel.sourceUrl, 'source URL provenance must remain bound to the retained record');
+        assert.equal(outcome.state.format, priorModel.format, 'the retained record format must remain unchanged');
+        assert.equal(await page.locator('#detail-id').innerText(), priorModel.recordId, 'retained detail identity must remain visible');
+        assert.equal(await page.locator('#detail-source').innerText(), priorDetailSource, 'retained source details must remain visible');
+        assert.equal(await page.locator('#model-title').innerText(), priorModel.title, 'retained model title must remain visible');
+        assert.equal(Number((await page.locator('#atom-count').innerText()).replace(/,/gu, '')), priorModel.atomCount,
+          'the retained model atom count must remain unchanged');
+        assert.equal(await card.getAttribute('aria-pressed'), 'false', 'an unrenderable card must not appear selected');
+        const alert = page.locator('.viewer-overlay [role="alert"]');
+        assert.equal(await alert.isVisible(), true, 'the failed source record must have a visible retained-model notice');
+        assert.match(await alert.innerText(), /Could not load .*Still displaying /u);
+        assert.match(await alert.innerText(), new RegExp(priorModel.title.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&'), 'u'));
+        assert.equal(sha256(after), sha256(before), 'rejecting disordered sites must preserve the rendered prior scene');
+        assert.equal(await page.locator('#export-button').isDisabled(), false, 'the retained record must remain exportable');
+        assert.equal(await page.locator('#reset-button').isDisabled(), false, 'viewer controls must remain usable after this rejected selection');
+        const exportResult = await downloadEvidence('#export-button');
+        const exportedRecord = JSON.parse(exportResult.bytes.toString('utf8'));
+        assert.equal(exportedRecord.id, priorModel.recordId, 'export must retain the previous record ID');
+        assert.equal(exportedRecord.source, priorModel.sourceId, 'export must retain the previous source identity');
+        assert.equal(exportedRecord.sourceUrl, priorModel.sourceUrl, 'export must retain the previous source URL');
+        remainingZnOCards.push({ sourceId, recordId, resultText: outcome.resultText, outcome: 'source-record-not-representable',
+          reason: 'disordered or non-element species cannot be represented as XYZ atoms', previousRecordId: priorModel.recordId,
+          previousSourceId: priorModel.sourceId, previousSourceUrl: priorModel.sourceUrl, previousSourceName: priorModel.sourceName,
+          previousDetailSource: priorDetailSource, previousTitle: priorModel.title, previousFormat: priorModel.format,
+          previousAtomCount: priorModel.atomCount, visibleAlert: await alert.innerText(), status: outcome.failure, priorScenePreserved: true,
+          exportedRecord: { filename: exportResult.filename, sha256: exportResult.sha256, recordId: exportedRecord.id, sourceId: exportedRecord.source,
+            sourceUrl: exportedRecord.sourceUrl }, controlsEnabled: true });
+        evidence.znOSelection.remainingCards = remainingZnOCards; save();
         continue;
       }
       throw new Error(`ZnO record ${sourceId}/${recordId} failed instead of loading or reporting an expected unavailable depiction: ${outcome.failure}`);
@@ -1013,6 +1056,7 @@ async function main() {
     assert.ok(Number.isInteger(atoms) && atoms > 0, `${sourceId}/${recordId} must render a nonempty model`);
     remainingZnOCards.push({ sourceId, recordId, outcome: 'loaded-and-rendered', title: await page.locator('#model-title').innerText(), atoms,
       canvasSHA256: sha256(after), canvasChanged: sha256(after) !== sha256(before), status: await page.locator('#search-status').innerText() });
+    evidence.znOSelection.remainingCards = remainingZnOCards; save();
     loadedSourceIds.add(sourceId);
   }
   evidence.znOSelection.remainingCards = remainingZnOCards;
