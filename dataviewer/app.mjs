@@ -474,7 +474,11 @@ function commitRecord(record) {
   el.electronicActions.hidden = !activeElectronic;
   document.querySelector('[data-view-mode="bands"]').disabled = !Array.isArray(activeElectronic?.bands) || !activeElectronic.bands.length;
   document.querySelector('[data-view-mode="dos"]').disabled = !Array.isArray(activeElectronic?.dos) || !activeElectronic.dos.length;
-  if (activeElectronic) el.electronicCaption.textContent = `${activeElectronic.energyReference || 'Energy reference not supplied'} · bands in ${activeElectronic.energyUnits || 'source energy units'}. The 3D band axes show k-path position, band ordinal separation and energy; they are not a reciprocal-space energy surface.`;
+  if (activeElectronic) {
+    const energyUnits = activeElectronic.energyUnits || 'source energy units';
+    el.electronicCaption.textContent = `${activeElectronic.energyReference || 'Energy reference not supplied'} · bands in ${energyUnits}. The 3D band axes show k-path distance, band ordinal and energy, not a reciprocal-space energy surface. K-path distance uses fractional reciprocal coordinates with segment gaps; display axes are scaled independently.`;
+    el.electronicPlot.setAttribute('aria-label', `Three-dimensional bands plot. K-path distance uses fractional reciprocal coordinates with segment gaps; band ordinal and energy axes are independently scaled for display. Energy is in ${energyUnits}; ticks show the displayed ranges. Drag or use arrow keys to rotate.`);
+  }
   el.orbitalPanel.open = Boolean(record?.volume || activeVolume);
   drawElectronicMode();
   loadedSourceId = activeSourceId(record) || loadedSourceId;

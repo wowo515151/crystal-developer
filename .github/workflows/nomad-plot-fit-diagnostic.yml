@@ -1,0 +1,49 @@
+name: NOMAD band plot fit and ZnO source diagnostic
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  visible-ui-diagnostic:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    env:
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+      PAGES_URL: https://wowo515151.github.io/crystal-developer/dataviewer/
+      EXPECTED_PAGES_COMMIT: aaad47c7113b24f1ef7e54ddc9f654f06ecb0375
+      PYTHONNOUSERSITE: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Run first-party plot numeric regressions
+        run: node --test tests/dataviewer-electronic-plot.test.mjs
+      - name: Install pinned UI verifier without package hooks
+        run: |
+          node scripts/workflow-readiness.mjs preinstall
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Fit and inspect three visible NOMAD electronic records and ZnO source status
+        run: node scripts/probe-nomad-band-fit-zno.mjs
+      - name: Retain bounded UI metadata and graph PNGs
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: nomad-band-fit-zno-${{ github.run_id }}
+          path: |
+            .runtime/nomad-band-fit-zno.json
+            .runtime/nomad-band-fit-zno-images/*.png
+          if-no-files-found: error
+          retention-days: 30
+          include-hidden-files: true

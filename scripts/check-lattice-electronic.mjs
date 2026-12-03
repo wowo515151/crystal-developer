@@ -103,6 +103,18 @@ function decodePngRgb(buffer) {
   return { width, height, channels, pixels };
 }
 
+function bandInkMetrics(buffer) {
+  const { width, height, channels, pixels } = decodePngRgb(buffer);
+  let minX = width, minY = height, maxX = -1, maxY = -1, inkPixels = 0;
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const offset = (y * width + x) * channels, red = pixels[offset], green = pixels[offset + 1], blue = pixels[offset + 2];
+    if (green - red < 35 || blue - red < 25) continue;
+    inkPixels++; minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
+  }
+  return { width, height, inkPixels, bounds: inkPixels ? { minX, minY, maxX, maxY } : null,
+    coverageX: inkPixels ? (maxX - minX + 1) / width : 0, coverageY: inkPixels ? (maxY - minY + 1) / height : 0 };
+}
+
 function compareCameraPixels(beforeBytes, afterBytes) {
   const before = decodePngRgb(beforeBytes), after = decodePngRgb(afterBytes);
   assert.deepEqual([after.width, after.height, after.channels], [before.width, before.height, before.channels], 'camera reset screenshots must have identical geometry');
@@ -535,6 +547,31 @@ async function main() {
     await page.route(url, handler);
     return { started, release: releaseRequest, close: () => page.unroute(url, handler), get requestCount() { return requestCount; }, get routeError() { return routeError; } };
   }
+  async function verifyNomadGraphVisuals(recordId) {
+    const caption = await page.locator('#electronic-caption').innerText();
+    assert.match(caption, /fractional reciprocal coordinates with segment gaps.*scaled independently/iu);
+    await page.locator('[data-view-mode="bands"]').click();
+    await page.waitForFunction(() => !document.querySelector('#electronic-plot')?.hidden, null, { timeout: 5_000 });
+    const initial = await page.locator('#electronic-plot').screenshot();
+    const initialMetrics = bandInkMetrics(initial);
+    assert.ok(initialMetrics.inkPixels > 200, `NOMAD ${recordId} band plot must visibly render its colored series: ${JSON.stringify(initialMetrics)}`);
+    assert.ok(initialMetrics.coverageX >= 0.35 && initialMetrics.coverageY >= 0.35,
+      `NOMAD ${recordId} band plot must use a readable canvas area: ${JSON.stringify(initialMetrics)}`);
+    await page.locator('#electronic-plot').hover({ position: { x: Math.round(initialMetrics.width * .52), y: Math.round(initialMetrics.height * .48) } });
+    await page.mouse.down(); await page.mouse.move(Math.round(initialMetrics.width * .66), Math.round(initialMetrics.height * .58), { steps: 5 }); await page.mouse.up();
+    const moved = await page.locator('#electronic-plot').screenshot();
+    assert.notEqual(sha256(moved), sha256(initial), `NOMAD ${recordId} band plot drag must visibly change the orientation`);
+    await page.locator('#reset-button').click();
+    const reset = await page.locator('#electronic-plot').screenshot();
+    assert.equal(sha256(reset), sha256(initial), `NOMAD ${recordId} band plot reset must restore its initial view`);
+    await page.locator('[data-view-mode="dos"]').click();
+    const dos = await page.locator('#dos-plot').screenshot();
+    assert.notEqual(sha256(dos), sha256(initial), `NOMAD ${recordId} DOS plot must remain a separate rendered graph`);
+    assert.match(await page.locator('#dos-plot').getAttribute('aria-label'), /states per electron volt.*energy in electron volts/iu);
+    return { bandInitial: { ...initialMetrics, sha256: sha256(initial) }, bandMoved: sha256(moved), bandReset: sha256(reset),
+      dosSha256: sha256(dos), movedPixels: sha256(moved) !== sha256(initial), resetMatchesInitial: sha256(reset) === sha256(initial),
+      caption, canvasLabel: await page.locator('#electronic-plot').getAttribute('aria-label') };
+  }
   async function attemptNomadElectronic(query, recordId) {
     const priorModel = await page.evaluate(() => {
       const state = window.__dataViewer.getState();
@@ -605,10 +642,12 @@ async function main() {
     assert.ok(state.electronic.bandLineCount > 0 && state.electronic.bandPointCount > 0);
     assert.ok(state.electronic.dosCurveCount > 0 && state.electronic.dosPointCount > 1);
     assert.equal(state.electronic.energyUnits, 'eV'); assert.match(state.electronic.energyReference, /Fermi level|absolute/u);
+    const graphVisuals = await verifyNomadGraphVisuals(recordId);
     loadedSourceIds.add('nomad-electronic');
     evidence.sourceSearches.push({ source: 'nomad-electronic', query, recordId, bandLineCount: state.electronic.bandLineCount,
       bandPointCount: state.electronic.bandPointCount, dosCurveCount: state.electronic.dosCurveCount, dosPointCount: state.electronic.dosPointCount,
-      energyReference: state.electronic.energyReference, units: state.electronic.energyUnits });
+      energyReference: state.electronic.energyReference, units: state.electronic.energyUnits, graphVisuals });
+    check('nomad-band-plot-uses-readable-independent-axis-fit-with-source-ticks-and-reset', { recordId, graphVisuals });
     return state;
   }
   async function loadCard(card, timeoutMs = 35_000) {

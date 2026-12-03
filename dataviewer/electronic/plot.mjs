@@ -48,6 +48,27 @@ export function projectDosPoint(energy, density, ranges, frame) {
   };
 }
 
+export function bandAxisRanges(lines) {
+  const ranges = { kPath: [Infinity, -Infinity], bandOrdinal: [Infinity, -Infinity], energy: [Infinity, -Infinity] };
+  for (const line of lines) for (const point of line) {
+    if (!finite(point.x) || !finite(point.y) || !finite(point.z)) continue;
+    ranges.kPath[0] = Math.min(ranges.kPath[0], point.x); ranges.kPath[1] = Math.max(ranges.kPath[1], point.x);
+    ranges.bandOrdinal[0] = Math.min(ranges.bandOrdinal[0], point.y + 1); ranges.bandOrdinal[1] = Math.max(ranges.bandOrdinal[1], point.y + 1);
+    ranges.energy[0] = Math.min(ranges.energy[0], point.z); ranges.energy[1] = Math.max(ranges.energy[1], point.z);
+  }
+  return finite(ranges.energy[0]) ? ranges : null;
+}
+
+export function normalizeBandPoint(point, ranges) {
+  const normalize = (value, range) => {
+    const span = range[1] - range[0];
+    return span > 0 ? ((value - range[0]) / span) * 2 - 1 : 0;
+  };
+  return { x: normalize(point.x, ranges.kPath), y: normalize(point.y + 1, ranges.bandOrdinal), z: normalize(point.z, ranges.energy) };
+}
+
+const formatTick = value => Number.isInteger(value) ? String(value) : Number(value.toPrecision(3)).toString();
+
 export function drawBandPlot(canvas, electronic, rotation = { x: -0.35, y: 0.55 }) {
   const ctx = canvas?.getContext?.('2d');
   if (!ctx) return { bands: 0, message: 'Canvas rendering is unavailable.' };
@@ -58,18 +79,48 @@ export function drawBandPlot(canvas, electronic, rotation = { x: -0.35, y: 0.55 
   ctx.clearRect(0, 0, w, h); ctx.fillStyle = '#101c2a'; ctx.fillRect(0, 0, w, h);
   const lines = bandLines(electronic);
   if (!lines.length) { ctx.fillStyle = '#d1dbe4'; ctx.font = '14px system-ui'; ctx.fillText('No supported band segments were supplied.', 24, 36); return { bands: 0 }; }
-  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
-  for (const line of lines) for (const point of line) { minX = Math.min(minX, point.x); maxX = Math.max(maxX, point.x); minY = Math.min(minY, point.y); maxY = Math.max(maxY, point.y); minZ = Math.min(minZ, point.z); maxZ = Math.max(maxZ, point.z); }
-  const midZ = (minZ + maxZ) / 2, scale = Math.min((w - 120) / Math.max(1, maxX - minX + maxY - minY), (h - 100) / Math.max(1, maxZ - minZ + maxY - minY));
-  const cx = w * .51, cy = h * .54, cosX = Math.cos(rotation.x), sinX = Math.sin(rotation.x), cosY = Math.cos(rotation.y), sinY = Math.sin(rotation.y);
-  const project = p => { const x = (p.x - minX) - (maxX - minX) / 2, y = (p.y - minY) - (maxY - minY) / 2, z = p.z - midZ; const xr = x * cosY - y * sinY, yr = x * sinY + y * cosY; return [cx + (xr - z * .30) * scale, cy + (yr * sinX - z * cosX) * scale]; };
+  const ranges = bandAxisRanges(lines);
+  const frame = { left: 68, right: w - 42, top: 50, bottom: h - 92 };
+  const cosX = Math.cos(rotation.x), sinX = Math.sin(rotation.x), cosY = Math.cos(rotation.y), sinY = Math.sin(rotation.y);
+  const projectNormalized = p => {
+    const xr = p.x * cosY - p.y * sinY, yr = p.x * sinY + p.y * cosY;
+    return [xr - p.z * .30, yr * sinX - p.z * cosX];
+  };
+  const cubeCorners = Array.from({ length: 8 }, (_, mask) => projectNormalized({ x: mask & 1 ? 1 : -1, y: mask & 2 ? 1 : -1, z: mask & 4 ? 1 : -1 }));
+  const projectedMinX = Math.min(...cubeCorners.map(point => point[0])), projectedMaxX = Math.max(...cubeCorners.map(point => point[0]));
+  const projectedMinY = Math.min(...cubeCorners.map(point => point[1])), projectedMaxY = Math.max(...cubeCorners.map(point => point[1]));
+  const scale = Math.min((frame.right - frame.left) / Math.max(1e-9, projectedMaxX - projectedMinX),
+    (frame.bottom - frame.top) / Math.max(1e-9, projectedMaxY - projectedMinY));
+  const centerX = (frame.left + frame.right) / 2, centerY = (frame.top + frame.bottom) / 2;
+  const centerProjectedX = (projectedMinX + projectedMaxX) / 2, centerProjectedY = (projectedMinY + projectedMaxY) / 2;
+  const project = p => {
+    const normalized = normalizeBandPoint(p, ranges), [x, y] = projectNormalized(normalized);
+    return [centerX + (x - centerProjectedX) * scale, centerY + (y - centerProjectedY) * scale];
+  };
   ctx.strokeStyle = '#6e8496'; ctx.lineWidth = 1;
-  const origin = project({ x: minX, y: minY, z: minZ }), xEnd = project({ x: maxX, y: minY, z: minZ }), yEnd = project({ x: minX, y: maxY, z: minZ }), zEnd = project({ x: minX, y: minY, z: maxZ });
+  const origin = project({ x: ranges.kPath[0], y: ranges.bandOrdinal[0] - 1, z: ranges.energy[0] });
+  const xEnd = project({ x: ranges.kPath[1], y: ranges.bandOrdinal[0] - 1, z: ranges.energy[0] });
+  const yEnd = project({ x: ranges.kPath[0], y: ranges.bandOrdinal[1] - 1, z: ranges.energy[0] });
+  const zEnd = project({ x: ranges.kPath[0], y: ranges.bandOrdinal[0] - 1, z: ranges.energy[1] });
   for (const [a,b] of [[origin,xEnd],[origin,yEnd],[origin,zEnd]]) { ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); }
-  ctx.fillStyle = '#d6e0e7'; ctx.font = '12px system-ui'; ctx.fillText('k-path position (fractional-coordinate distance; gaps mark segment breaks)', 18, h - 10);
-  ctx.fillText('Band ordinal', yEnd[0] - 25, yEnd[1] + 20); ctx.fillText(`Energy (${electronic.energyUnits || 'eV'})`, zEnd[0] + 5, zEnd[1] - 4);
+  ctx.fillStyle = '#d6e0e7'; ctx.font = '12px system-ui';
+  const drawTicks = (start, end, values, offsets) => {
+    for (let index = 0; index < 3; index++) {
+      const fraction = index / 2, x = start[0] + (end[0] - start[0]) * fraction, y = start[1] + (end[1] - start[1]) * fraction;
+      ctx.beginPath(); ctx.moveTo(x - 3, y - 3); ctx.lineTo(x + 3, y + 3); ctx.stroke();
+      ctx.fillText(formatTick(values[0] + (values[1] - values[0]) * fraction), x + offsets[0], y + offsets[1]);
+    }
+  };
+  drawTicks(origin, xEnd, ranges.kPath, [4, 16]);
+  drawTicks(origin, yEnd, ranges.bandOrdinal, [-20, 16]);
+  drawTicks(origin, zEnd, ranges.energy, [6, -6]);
+  ctx.fillText('k-path distance', xEnd[0] - 18, xEnd[1] + 34);
+  ctx.fillText('Band ordinal', yEnd[0] - 28, yEnd[1] + 35);
+  ctx.fillText(`Energy (${electronic.energyUnits || 'eV'})`, zEnd[0] + 8, zEnd[1] - 8);
+  ctx.fillText('Axes scaled independently; tick labels show each axis range.', 18, h - 10);
   lines.forEach((line, index) => { ctx.beginPath(); line.forEach((point, i) => { const [x,y] = project(point); if (i) ctx.lineTo(x,y); else ctx.moveTo(x,y); }); ctx.strokeStyle = index % 2 ? '#75d6b6' : '#62b8e6'; ctx.lineWidth = 1.6; ctx.stroke(); });
-  return { bands: lines.length, energyRange: [minZ, maxZ] };
+  return { bands: lines.length, energyRange: ranges.energy, axisRanges: ranges,
+    displayAxisSpan: { kPath: 2, bandOrdinal: 2, energy: 2 }, plotFrame: frame };
 }
 
 export function drawDosPlot(canvas, dos, fermi = null, energyUnits = 'eV', energyReference = 'absolute') {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bandLines, dosPlotRanges, projectDosPoint } from '../dataviewer/electronic/plot.mjs';
+import { bandAxisRanges, bandLines, dosPlotRanges, normalizeBandPoint, projectDosPoint } from '../dataviewer/electronic/plot.mjs';
 
 test('band path segments keep fractional k coordinates and accumulate with explicit breaks', () => {
   const lines = bandLines({ bands: [{ segments: [
@@ -19,4 +19,19 @@ test('DOS maps density horizontally and energy vertically with matching numeric 
   assert.deepEqual({ emin: ranges.emin, emax: ranges.emax, densityMax: ranges.densityMax }, { emin: -2, emax: 2, densityMax: 8 });
   const point = projectDosPoint(0, 4, ranges, { left: 64, right: 264, top: 20, bottom: 220 });
   assert.deepEqual(point, { x: 164, y: 120 });
+});
+
+test('band display normalization gives unlike units readable equal spans and preserves source tick ranges', () => {
+  const lines = [[
+    { x: 0, y: 0, z: -96.4 },
+    { x: 0.25, y: 19, z: -2.3 },
+    { x: 6.75, y: 47, z: 8.7 },
+  ]];
+  const ranges = bandAxisRanges(lines);
+  assert.deepEqual(ranges, { kPath: [0, 6.75], bandOrdinal: [1, 48], energy: [-96.4, 8.7] });
+  assert.deepEqual(normalizeBandPoint(lines[0][0], ranges), { x: -1, y: -1, z: -1 });
+  assert.deepEqual(normalizeBandPoint(lines[0][2], ranges), { x: 1, y: 1, z: 1 });
+  assert.deepEqual(normalizeBandPoint({ x: 3.375, y: 23.5, z: -43.85 }, ranges), { x: 0, y: 0, z: 0 },
+    'each axis midpoint maps to the same centered display coordinate despite unlike source units');
+  assert.deepEqual(ranges.energy, [-96.4, 8.7], 'source energies remain in eV for tick labels; values are not rewritten');
 });
