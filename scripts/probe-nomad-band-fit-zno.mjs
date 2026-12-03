@@ -244,7 +244,9 @@ try {
     assert.ok(state.lattice.sourceCell && state.lattice.sourceCell.volume > 0, query + ' must load the actual source cell');
     assert.notEqual(sha256(after), sha256(before), query + ' selection must replace the prior rendered model');
     assert.equal(await page.locator('#detail-source').innerText(), 'NOMAD');
-    assert.equal(await page.locator('#source-link').getAttribute('href'), 'https://nomad-lab.eu/prod/v1/gui/search/entries/entry/id/' + expectedId);
+    const sourceHref = await page.locator('#source-link').getAttribute('href');
+    if (query === 'ZnO') assert.equal(sourceHref, 'https://nomad-lab.eu/prod/v1/gui/search/entries/entry/id/' + expectedId);
+    else assert.ok(sourceHref.startsWith('https://nomad-lab.eu/prod/v1/optimade/v1/structures/' + expectedId + '?'), 'primary success must retain its OPTIMADE record URL');
     const description = await page.locator('#detail-description').innerText();
     if (query === 'ZnO') {
       assert.match(description, /public Entries API.*identity-matched Graph/u);
