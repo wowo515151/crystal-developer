@@ -1,0 +1,207 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { assertHostedEnvironment } from './acquisition.mjs';
+
+// Paired strict-TLS direct and normal-UI measurement for one exact public
+// NOMAD entry. The browser path retains normal CORS and app cancellation.
+assertHostedEnvironment();
+assert.equal(process.env.GITHUB_REPOSITORY, 'wowo515151/crystal-developer');
+assert.equal(process.env.GITHUB_REF, 'refs/heads/main');
+assert.notEqual(process.env.NODE_TLS_REJECT_UNAUTHORIZED, '0');
+const pagesUrl = process.env.PAGES_URL;
+const expectedSiteCommit = process.env.EXPECTED_PAGES_COMMIT;
+assert.match(expectedSiteCommit ?? '', /^[a-f0-9]{40}$/iu);
+const pages = new URL(pagesUrl);
+assert.equal(pages.origin, 'https://wowo515151.github.io');
+assert.equal(pages.pathname.replace(/\/+$/u, ''), '/crystal-developer');
+
+const entryId = '1EJK0UuAd17kH1qdaTkAR_ISH9nc';
+const endpoint = `https://nomad-lab.eu/prod/v1/api/v1/entries/${encodeURIComponent(entryId)}/archive/query`;
+const payload = JSON.stringify({ required: {
+  metadata: { entry_id: '*', upload_id: '*', mainfile: '*', license: '*' },
+  results: { material: { chemical_formula_descriptive: '*', chemical_formula_reduced: '*', chemical_formula_hill: '*' }, method: { simulation: { program_name: '*' } }, properties: {
+    electronic: {
+      band_structure_electronic: { segment: '*', energy_fermi: '*' },
+      dos_electronic: { energies: '*', total: '*', energy_fermi: '*' },
+    },
+  } },
+} });
+const maxBytes = 8 * 1024 * 1024;
+const evidencePath = path.resolve('.runtime/nomad-browser-context-diagnostic.json');
+const sha256 = value => createHash('sha256').update(value).digest('hex');
+const evidence = {
+  schema: 1, state: 'running', observedAt: new Date().toISOString(),
+  source: { repository: process.env.GITHUB_REPOSITORY, ref: process.env.GITHUB_REF, commit: process.env.GITHUB_SHA,
+    workflowRunId: process.env.GITHUB_RUN_ID, expectedPagesCommit: expectedSiteCommit },
+  entry: { id: entryId, source: 'nomad-electronic', query: 'Si', expectedProgram: 'FHI-aims' },
+  safety: { tls: 'strict Node HTTPS and normal Chrome validation; NODE_TLS_REJECT_UNAUTHORIZED is not disabled',
+    browserCors: 'normal page origin; no CORS bypass, request interception, or response mocking',
+    retries: 0, redirectPolicy: 'manual for direct request; browser uses ordinary application behavior',
+    maxResponseBytes: maxBytes, persistedResponseContent: false, persistedScalarArrays: false },
+  direct: null,
+  browser: null,
+  ui: { requestEvents: [], consoleErrors: [], terminal: null },
+};
+function save() {
+  mkdirSync(path.dirname(evidencePath), { recursive: true });
+  writeFileSync(evidencePath, JSON.stringify(evidence, null, 2) + '\n');
+}
+const safeHeaders = (headers, includeCors) => {
+  const names = ['content-type', 'content-length', 'date', 'retry-after', 'server', 'x-request-id', 'x-nomad-request-id'];
+  if (includeCors) names.push('access-control-allow-origin', 'access-control-allow-methods', 'access-control-allow-headers', 'access-control-max-age');
+  return Object.fromEntries(names.map(name => [name, headers[name] ?? null]));
+};
+save();
+
+// One bounded direct comparison using the exact request body. This is context
+// diagnosis only; it is not treated as a substitute for the browser UI result.
+{
+  const controller = new AbortController();
+  const started = performance.now();
+  const timer = setTimeout(() => controller.abort(new Error('paired direct diagnostic deadline')), 20_000);
+  try {
+    const response = await fetch(endpoint, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' },
+      body: payload, signal: controller.signal, redirect: 'manual' });
+    const headersMs = Math.round(performance.now() - started);
+    const summary = { status: response.status, headersElapsedMs: headersMs, headers: safeHeaders(Object.fromEntries(response.headers), false),
+      bodyBytes: null, bodyElapsedMs: null, identityMatches: null, program: null, bandSegmentPointerCount: null, dosPointerCount: null,
+      disposition: null };
+    evidence.direct = summary; save();
+    if (response.status >= 300 && response.status < 400) {
+      await response.body?.cancel().catch(() => {}); summary.disposition = 'redirect-not-followed';
+    } else if (response.body) {
+      const reader = response.body.getReader(); const chunks = []; let total = 0; let oversized = false;
+      while (true) {
+        const { done, value } = await reader.read(); if (done) break;
+        total += value.byteLength;
+        if (total > maxBytes) { oversized = true; await reader.cancel('over byte cap').catch(() => {}); break; }
+        chunks.push(Buffer.from(value));
+      }
+      summary.bodyBytes = total; summary.bodyElapsedMs = Math.round(performance.now() - started) - headersMs;
+      if (oversized) summary.disposition = 'rejected-over-byte-cap';
+      else if (response.status !== 200) summary.disposition = 'bounded-non-200-response';
+      else {
+        const json = JSON.parse(Buffer.concat(chunks, total).toString('utf8'));
+        const archive = json?.data?.archive;
+        const bands = archive?.results?.properties?.electronic?.band_structure_electronic ?? [];
+        const dos = archive?.results?.properties?.electronic?.dos_electronic ?? [];
+        summary.identityMatches = json?.data?.entry_id === entryId && archive?.metadata?.entry_id === entryId;
+        summary.program = archive?.results?.method?.simulation?.program_name ?? null;
+        summary.bandSegmentPointerCount = bands.reduce((n, band) => n + (Array.isArray(band?.segment) ? band.segment.filter(x => typeof x === 'string' && x.startsWith('#/')).length : 0), 0);
+        summary.dosPointerCount = dos.reduce((n, item) => n + Number(typeof item?.energies === 'string' && item.energies.startsWith('#/'))
+          + (Array.isArray(item?.total) ? item.total.filter(x => typeof x === 'string' && x.startsWith('#/')).length : 0), 0);
+        summary.disposition = 'parsed-in-memory-summary-only';
+      }
+    } else summary.disposition = 'no-response-body';
+    evidence.direct = summary; save();
+  } catch (error) {
+    evidence.direct = { outcome: controller.signal.aborted ? 'diagnostic-deadline' : 'request-error',
+      elapsedMs: Math.round(performance.now() - started), error: String(error?.message ?? error).slice(0, 220) };
+    save();
+  } finally { clearTimeout(timer); }
+}
+
+const { chromium } = await import('playwright');
+const allowedChromeVersions = new Set(['158.0.8127.36', '158.0.8127.88']);
+const browser = await chromium.launch({ headless: true, channel: 'chrome' });
+evidence.browser = { channel: 'chrome', version: browser.version(), runnerImageVersion: process.env.ImageVersion ?? process.env.RUNNER_IMAGE_VERSION ?? null };
+assert.ok(allowedChromeVersions.has(evidence.browser.version), `Unreviewed preinstalled Chrome version ${evidence.browser.version}`);
+save();
+const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
+const tracked = new WeakMap();
+let active = null;
+const relevantUrl = raw => { try { const url = new URL(raw); return url.protocol === 'https:' && url.hostname === 'nomad-lab.eu'; } catch { return false; } };
+page.on('request', request => {
+  if (!relevantUrl(request.url()) || evidence.ui.requestEvents.length >= 40) return;
+  const url = new URL(request.url());
+  const started = Date.now();
+  const safe = request.headers();
+  const event = { event: 'request', stage: active, method: request.method(), path: url.pathname.slice(0, 180),
+    resourceType: request.resourceType(), requestBytes: request.postDataBuffer()?.byteLength ?? 0,
+    requestHeaders: Object.fromEntries(['origin', 'content-type', 'accept', 'access-control-request-method', 'access-control-request-headers']
+      .map(key => [key, safe[key] ?? null])) };
+  tracked.set(request, { started, event }); evidence.ui.requestEvents.push(event); save();
+});
+page.on('response', response => {
+  const base = tracked.get(response.request()); if (!base || evidence.ui.requestEvents.length >= 40) return;
+  const headers = response.headers();
+  const event = { ...base.event, event: 'response', status: response.status(), elapsedMs: Date.now() - base.started,
+    responseHeaders: safeHeaders(headers, true) };
+  evidence.ui.requestEvents.push(event); save();
+});
+page.on('requestfailed', request => {
+  const base = tracked.get(request); if (!base || evidence.ui.requestEvents.length >= 40) return;
+  evidence.ui.requestEvents.push({ ...base.event, event: 'requestfailed', elapsedMs: Date.now() - base.started,
+    failure: request.failure()?.errorText?.slice(0, 180) ?? null }); save();
+});
+page.on('console', message => {
+  if (message.type() !== 'error' || !message.text().includes('nomad-lab.eu') || evidence.ui.consoleErrors.length >= 8) return;
+  evidence.ui.consoleErrors.push(message.text().slice(0, 240)); save();
+});
+
+try {
+  await page.goto(new URL('dataviewer/', pages).href, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+  await page.locator('#source-list [data-source-id]').first().waitFor({ state: 'visible', timeout: 30_000 });
+  const release = await page.evaluate(async () => {
+    const response = await fetch(new URL('../site-release.json', location.href), { cache: 'no-store' });
+    if (!response.ok) throw new Error(`site release HTTP ${response.status}`);
+    const data = await response.json(); return { commit: data?.source?.commit ?? null, workflowRunId: data?.source?.workflowRunId ?? null };
+  });
+  evidence.publishedRelease = release; assert.equal(release.commit, expectedSiteCommit);
+  assert.equal(await page.locator('#model-title').innerText(), 'Water · isolated molecule');
+  if (await page.locator('#results-tab').getAttribute('aria-selected') === 'true') await page.locator('#edit-search').click();
+  await page.locator('#data-kind').selectOption('electronic');
+  for (const row of await page.locator('#source-list .source-row[aria-pressed="true"]').all()) {
+    if (await row.getAttribute('data-source-id') !== 'nomad-electronic') await row.click();
+  }
+  const sourceRow = page.locator('#source-list .source-row[data-source-id="nomad-electronic"]');
+  if (await sourceRow.getAttribute('aria-pressed') !== 'true') await sourceRow.click();
+  await page.locator('#query').fill('Si');
+  active = { stage: 'visible exact FHI-aims Si search', sourceId: 'nomad-electronic', query: 'Si' };
+  await page.locator('#search-form button[type="submit"]').click();
+  await page.waitForFunction(() => document.querySelector('#search-status')?.textContent !== 'Searching available sources…'
+    && document.querySelector('#cancel-search')?.hidden === true, null, { timeout: 45_000 });
+  const card = page.locator('#result-list .result-card[data-source-id="nomad-electronic"][data-record-id="1EJK0UuAd17kH1qdaTkAR_ISH9nc"]');
+  evidence.ui.search = { status: (await page.locator('#search-status').innerText()).slice(0, 240), exactEntryCardCount: await card.count() };
+  assert.equal(evidence.ui.search.exactEntryCardCount, 1);
+  active = { stage: 'visible exact FHI-aims Si selection', sourceId: 'nomad-electronic', query: 'Si', recordId: entryId };
+  const started = Date.now();
+  await card.click();
+  try {
+    await page.waitForFunction(expected => {
+      const state = window.__dataViewer?.getState?.();
+      const status = document.querySelector('#search-status')?.textContent?.trim() ?? '';
+      const overlay = document.querySelector('#viewer-overlay')?.textContent?.trim() ?? '';
+      const done = state?.selectedSource === expected.source && state?.recordId === expected.record && state?.status === 'rendered';
+      const failed = status.startsWith('Load failed.') && document.querySelector('#viewer-host')?.dataset.status !== 'loading'
+        && (status !== expected.prior || overlay !== expected.overlay);
+      return done || failed;
+    }, { source: 'nomad-electronic', record: entryId, prior: evidence.ui.search.status, overlay: await page.locator('#viewer-overlay').innerText().catch(() => '') }, { timeout: 40_000 });
+  } catch { /* bounded observation; the app's own request deadline is 30 s */ }
+  evidence.ui.terminal = await page.evaluate(() => {
+    const state = window.__dataViewer?.getState?.();
+    return { status: document.querySelector('#search-status')?.textContent?.trim()?.slice(0, 300) ?? null,
+      viewerStatus: document.querySelector('#viewer-host')?.dataset.status ?? null,
+      title: document.querySelector('#model-title')?.textContent?.trim()?.slice(0, 180) ?? null,
+      selectedSource: state?.selectedSource ?? null, recordId: state?.recordId ?? null,
+      electronic: state?.electronic ? { kind: state.electronic.kind, bandLineCount: state.electronic.bandLineCount,
+        bandPointCount: state.electronic.bandPointCount, dosCurveCount: state.electronic.dosCurveCount, dosPointCount: state.electronic.dosPointCount,
+        energyUnits: state.electronic.energyUnits, energyReference: state.electronic.energyReference } : null };
+  });
+  evidence.ui.selectionElapsedMs = Date.now() - started;
+  if (evidence.ui.terminal.viewerStatus === 'rendered') {
+    try { evidence.ui.canvasPngSha256 = sha256(await page.locator('#viewer-host canvas').first().screenshot()); } catch { evidence.ui.canvasPngSha256 = null; }
+  }
+  evidence.ui.state = 'completed';
+} catch (error) {
+  evidence.ui.state = 'diagnostic-error'; evidence.ui.error = String(error?.message ?? error).slice(0, 300);
+} finally {
+  active = null; await browser.close();
+  evidence.state = evidence.ui.state; save();
+}
+process.stdout.write(`${JSON.stringify({ state: evidence.state, directStatus: evidence.direct?.status ?? null,
+  directElapsedMs: evidence.direct?.headersElapsedMs ?? evidence.direct?.elapsedMs ?? null,
+  browserSelectionMs: evidence.ui.selectionElapsedMs ?? null, requestEvents: evidence.ui.requestEvents.length,
+  terminal: evidence.ui.terminal ?? null, evidencePath }, null, 2)}\n`);
