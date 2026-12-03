@@ -563,7 +563,7 @@ async function main() {
     const loadContext = { stage: 'visible UI load', query: String(query).slice(0, 100), sourceId: 'nomad-electronic', kind: 'electronic', recordId };
     activeSearchContext = loadContext;
     let outcome;
-    try { outcome = await loadCardOutcome(card, 90_000); }
+    try { outcome = await loadCardOutcome(card, 105_000); }
     finally { if (activeSearchContext === loadContext) activeSearchContext = null; }
     if (outcome.failure) {
       assert.match(outcome.failure, /^Load failed\. NOMAD bands & DOS: The request timed out\./u,

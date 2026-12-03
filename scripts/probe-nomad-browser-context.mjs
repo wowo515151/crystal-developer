@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { assertHostedEnvironment } from './acquisition.mjs';
 
@@ -28,6 +28,13 @@ const payload = JSON.stringify({ required: {
     },
   } },
 } });
+const candidateModules = process.env.CANDIDATE_UI_OVERLAY === 'true' ? {
+  'nomad-electronic.mjs': readFileSync(path.resolve('dataviewer/clients/nomad-electronic.mjs'), 'utf8'),
+  'nomad-retry.mjs': readFileSync(path.resolve('dataviewer/clients/nomad-retry.mjs'), 'utf8'),
+} : null;
+const candidateServedModules = candidateModules && Object.fromEntries(Object.entries(candidateModules).map(([name, content]) => [name,
+  content.replace(/((?:from\s*|import\s*\(\s*|import\s*)['"])(\.{1,2}\/[^'"\s?]+\.mjs)(['"])/gu,
+    (_, prefix, specifier, quote) => `${prefix}${specifier}?v=${expectedSiteCommit}${quote}`)]));
 const maxBytes = 8 * 1024 * 1024;
 const evidencePath = path.resolve('.runtime/nomad-browser-context-diagnostic.json');
 const sha256 = value => createHash('sha256').update(value).digest('hex');
@@ -43,6 +50,9 @@ const evidence = {
     maxResponseBytes: maxBytes, persistedResponseContent: false, persistedScalarArrays: false },
   direct: null,
   browser: null,
+  candidateOverlay: candidateModules ? { mode: 'first-party client modules only; public NOMAD responses remain real', files: Object.fromEntries(
+    Object.entries(candidateModules).map(([name, content]) => [name, { sourceSha256: sha256(content),
+      servedSha256: sha256(candidateServedModules[name]), servedCount: 0 }])) } : { mode: 'none' },
   ui: { requestEvents: [], chromeNetworkEvents: [], consoleErrors: [], terminal: null },
 };
 function save() {
@@ -116,6 +126,23 @@ evidence.browser = { channel: 'chrome', version: browser.version(), runnerImageV
 assert.ok(allowedChromeVersions.has(evidence.browser.version), `Unreviewed preinstalled Chrome version ${evidence.browser.version}`);
 save();
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
+if (candidateModules) {
+  for (const [name, content] of Object.entries(candidateModules)) {
+    const target = new URL(`dataviewer/clients/${name}`, pages);
+    await page.route(url => {
+      try { const parsed = new URL(url); return parsed.origin === pages.origin && parsed.pathname === target.pathname; }
+      catch { return false; }
+    }, async route => {
+      const requestUrl = new URL(route.request().url());
+      if (requestUrl.origin !== pages.origin || requestUrl.pathname !== target.pathname || route.request().method() !== 'GET') {
+        await route.continue(); return;
+      }
+      evidence.candidateOverlay.files[name].servedCount++;
+      save();
+      await route.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body: candidateServedModules[name] });
+    });
+  }
+}
 const tracked = new WeakMap();
 let active = null;
 const relevantUrl = raw => { try { const url = new URL(raw); return url.protocol === 'https:' && url.hostname === 'nomad-lab.eu'; } catch { return false; } };
@@ -225,6 +252,24 @@ try {
     const data = await response.json(); return { commit: data?.source?.commit ?? null, workflowRunId: data?.source?.workflowRunId ?? null };
   });
   evidence.publishedRelease = release; assert.equal(release.commit, expectedSiteCommit);
+  if (candidateModules) {
+    const localDependencyHashes = Object.fromEntries(['http.mjs', 'query.mjs'].map(name => [name,
+      sha256(readFileSync(path.resolve(`dataviewer/clients/${name}`)))]));
+    const remoteDependencyHashes = await page.evaluate(async () => {
+      const names = ['http.mjs', 'query.mjs']; const result = {};
+      for (const name of names) {
+        const response = await fetch(new URL(`clients/${name}`, new URL('dataviewer/', location.href)), { cache: 'no-store' });
+        if (!response.ok) throw new Error(`Published ${name} HTTP ${response.status}`);
+        const bytes = await response.arrayBuffer();
+        let binary = ''; for (const value of new Uint8Array(bytes)) binary += String.fromCharCode(value);
+        result[name] = await crypto.subtle.digest('SHA-256', bytes).then(digest =>
+          [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, '0')).join(''));
+      }
+      return result;
+    });
+    evidence.candidateOverlay.dependencies = { localDependencyHashes, remoteDependencyHashes, matches: JSON.stringify(localDependencyHashes) === JSON.stringify(remoteDependencyHashes) };
+    assert.equal(evidence.candidateOverlay.dependencies.matches, true, 'candidate imports must match the published dependency modules');
+  }
   assert.equal(await page.locator('#model-title').innerText(), 'Water · isolated molecule');
   if (await page.locator('#results-tab').getAttribute('aria-selected') === 'true') await page.locator('#edit-search').click();
   await page.locator('#data-kind').selectOption('electronic');
@@ -241,6 +286,7 @@ try {
   const card = page.locator('#result-list .result-card[data-source-id="nomad-electronic"][data-record-id="1EJK0UuAd17kH1qdaTkAR_ISH9nc"]');
   evidence.ui.search = { status: (await page.locator('#search-status').innerText()).slice(0, 240), exactEntryCardCount: await card.count() };
   assert.equal(evidence.ui.search.exactEntryCardCount, 1);
+  evidence.ui.preSelectionCanvasSha256 = sha256(await page.locator('#viewer-host canvas').first().screenshot());
   active = { stage: 'visible exact FHI-aims Si selection', sourceId: 'nomad-electronic', query: 'Si', recordId: entryId };
   const started = Date.now();
   await card.click();
@@ -253,7 +299,7 @@ try {
       const failed = status.startsWith('Load failed.') && document.querySelector('#viewer-host')?.dataset.status !== 'loading'
         && (status !== expected.prior || overlay !== expected.overlay);
       return done || failed;
-    }, { source: 'nomad-electronic', record: entryId, prior: evidence.ui.search.status, overlay: await page.locator('#viewer-overlay').innerText().catch(() => '') }, { timeout: 40_000 });
+    }, { source: 'nomad-electronic', record: entryId, prior: evidence.ui.search.status, overlay: await page.locator('#viewer-overlay').innerText().catch(() => '') }, { timeout: 100_000 });
   } catch { /* bounded observation; the app's own request deadline is 30 s */ }
   evidence.ui.terminal = await page.evaluate(() => {
     const state = window.__dataViewer?.getState?.();
@@ -266,6 +312,20 @@ try {
         energyUnits: state.electronic.energyUnits, energyReference: state.electronic.energyReference } : null };
   });
   evidence.ui.selectionElapsedMs = Date.now() - started;
+  evidence.ui.archivePostAttempts = evidence.ui.chromeNetworkEvents.filter(item => item.event === 'requestWillBeSent'
+    && item.stage?.stage === 'visible exact FHI-aims Si selection' && item.method === 'POST'
+    && item.path.endsWith(`/entries/${entryId}/archive/query`)).length;
+  if (candidateModules) {
+    evidence.candidateOverlay.uiOutcome = evidence.ui.terminal.selectedSource === 'nomad-electronic'
+      && evidence.ui.terminal.recordId === entryId && evidence.ui.terminal.viewerStatus === 'rendered'
+      && evidence.ui.terminal.electronic?.bandPointCount > 0 && evidence.ui.terminal.electronic?.dosPointCount > 0
+      ? 'loaded-and-rendered' : 'not-resolved';
+    assert.equal(evidence.candidateOverlay.files['nomad-electronic.mjs'].servedCount, 1, 'the browser must load exactly the candidate NOMAD client module');
+    assert.equal(evidence.candidateOverlay.files['nomad-retry.mjs'].servedCount, 1, 'the browser must load exactly the candidate retry helper module');
+    assert.equal(evidence.candidateOverlay.uiOutcome, 'loaded-and-rendered', 'candidate UI must render the exact real source record and numeric bands/DOS');
+    assert.ok(evidence.ui.canvasPngSha256 && evidence.ui.canvasPngSha256 !== evidence.ui.preSelectionCanvasSha256,
+      'the actual rendered canvas must change from retained Water to the selected electronic graph');
+  }
   if (evidence.ui.terminal.viewerStatus === 'rendered') {
     try { evidence.ui.canvasPngSha256 = sha256(await page.locator('#viewer-host canvas').first().screenshot()); } catch { evidence.ui.canvasPngSha256 = null; }
   }

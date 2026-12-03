@@ -1,5 +1,6 @@
-import { boundedJson, queryText } from './http.mjs';
+import { boundedJson, DataSourceError, queryText } from './http.mjs';
 import { resolveQuery, sameFormula } from './query.mjs';
+import { initialPointerQueryWithRetry, timeoutForRemainingPhases } from './nomad-retry.mjs';
 
 const source = 'nomad-electronic';
 const base = 'https://nomad-lab.eu/prod/v1/api/v1';
@@ -22,6 +23,8 @@ const maxPoints = 50_000;
 const maxBands = 1_024;
 const maxDosPoints = 100_000;
 const maxSites = 25_000;
+const maxLoadTimeMs = 90_000;
+const archivePhaseTimeoutMs = 30_000;
 
 function cleanText(value, limit = 240) {
   if (typeof value !== 'string') return null;
@@ -364,10 +367,23 @@ function normalizeElectronic(archive, refs) {
 export async function load(id, { signal, fetchImpl } = {}) {
   const entryId = idText(id);
   const archiveUrl = `${base}/entries/${encodeURIComponent(entryId)}/archive/query`;
-  const initial = await boundedJson(archiveUrl, {
-    source, allowedOrigins: [origin], signal, fetchImpl, maxBytes: maxArchiveBytes, timeoutMs: 30_000,
-    method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' },
-    body: JSON.stringify({ required: {
+  const startedAt = performance.now();
+  const loadController = new AbortController();
+  const abortFromCaller = () => loadController.abort(signal.reason ?? new DOMException('NOMAD load aborted', 'AbortError'));
+  if (signal?.aborted) abortFromCaller();
+  else signal?.addEventListener('abort', abortFromCaller, { once: true });
+  const loadTimer = setTimeout(() => loadController.abort(new DOMException('NOMAD total load deadline exceeded', 'TimeoutError')), maxLoadTimeMs);
+  const remainingMs = () => Math.max(0, maxLoadTimeMs - (performance.now() - startedAt));
+  const requestArchive = (body, timeoutMs) => {
+    if (timeoutMs <= 0) throw new DataSourceError(source, 'total retrieval deadline exceeded', { kind: 'timeout' });
+    return boundedJson(archiveUrl, {
+      source, allowedOrigins: [origin], signal: loadController.signal, fetchImpl, maxBytes: maxArchiveBytes,
+      timeoutMs: Math.min(archivePhaseTimeoutMs, Math.floor(timeoutMs)),
+      method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body,
+    });
+  };
+  try {
+    const pointerQuery = JSON.stringify({ required: {
       metadata: { entry_id: '*', upload_id: '*', mainfile: '*', license: '*' },
       results: { material: { chemical_formula_descriptive: '*', chemical_formula_reduced: '*', chemical_formula_hill: '*' }, method: { simulation: { program_name: '*' } }, properties: {
         electronic: {
@@ -375,26 +391,24 @@ export async function load(id, { signal, fetchImpl } = {}) {
           dos_electronic: { energies: '*', total: '*', energy_fermi: '*' },
         },
       } },
-    } }),
+    } });
+  const initial = await initialPointerQueryWithRetry({
+    request: timeoutMs => requestArchive(pointerQuery, timeoutMs), signal: loadController.signal, remainingMs,
+    isRetryableTimeout: error => error instanceof DataSourceError && error.kind === 'timeout'
+      && error.retryAfterMs == null && !signal?.aborted && !loadController.signal.aborted,
   });
   const initialArchive = initial?.data?.archive;
   if (initial?.data?.entry_id !== entryId || initialArchive?.metadata?.entry_id !== entryId) throw new Error('NOMAD electronic: archive response did not match the requested entry ID');
   const programName = initialArchive?.results?.method?.simulation?.program_name;
   if (!supportedPrograms.includes(programName)) throw new Error(`NOMAD electronic: supported programs are ${supportedPrograms.join(' and ')}`);
   const refs = refsFromArchive(initialArchive);
-  const arrays = await boundedJson(archiveUrl, {
-    source, allowedOrigins: [origin], signal, fetchImpl, maxBytes: maxArchiveBytes, timeoutMs: 30_000,
-    method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' },
-    body: JSON.stringify({ required: requiredArrays(refs) }),
-  });
+  const arrayTimeoutMs = timeoutForRemainingPhases(remainingMs(), 2, archivePhaseTimeoutMs);
+  const arrays = await requestArchive(JSON.stringify({ required: requiredArrays(refs) }), arrayTimeoutMs);
   const archive = arrays?.data?.archive;
   if (arrays?.data?.entry_id !== entryId || !archive?.run) throw new Error('NOMAD electronic: array response did not match the requested entry ID');
   const systemRefs = systemRefsFromArchive(archive, refs);
-  const systems = await boundedJson(archiveUrl, {
-    source, allowedOrigins: [origin], signal, fetchImpl, maxBytes: maxArchiveBytes, timeoutMs: 30_000,
-    method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' },
-    body: JSON.stringify({ required: requiredSystems(systemRefs) }),
-  });
+  const systemTimeoutMs = timeoutForRemainingPhases(remainingMs(), 1, archivePhaseTimeoutMs);
+  const systems = await requestArchive(JSON.stringify({ required: requiredSystems(systemRefs) }), systemTimeoutMs);
   const systemArchive = systems?.data?.archive;
   if (systems?.data?.entry_id !== entryId || !systemArchive?.run) throw new Error('NOMAD electronic: calculation system response did not match the requested entry ID');
   const geometry = buildGeometry(systemArchive, systemRefs, initialArchive.results.material, entryId, programName);
@@ -410,4 +424,8 @@ export async function load(id, { signal, fetchImpl } = {}) {
     license: cleanText(initialArchive.metadata.license, 120) ?? 'Review entry metadata',
     electronic: normalizeElectronic(archive, refs),
   };
+  } finally {
+    clearTimeout(loadTimer);
+    signal?.removeEventListener('abort', abortFromCaller);
+  }
 }

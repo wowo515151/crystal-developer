@@ -19,6 +19,7 @@ jobs:
       PAGES_URL: https://wowo515151.github.io/crystal-developer/
       EXPECTED_PAGES_COMMIT: 1903ed9981bbfb4e7531e661660ecbaa5ca90bda
       RUN_DIRECT_COMPARISON: 'false'
+      CANDIDATE_UI_OVERLAY: 'true'
       PYTHONNOUSERSITE: '1'
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803

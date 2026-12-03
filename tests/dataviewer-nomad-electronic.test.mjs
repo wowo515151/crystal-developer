@@ -267,3 +267,12 @@ test('NOMAD HTTP errors retain the bounded shared-client rate-limit contract', a
     return true;
   });
 });
+
+test('NOMAD load observes caller cancellation before sending the first archive request', async () => {
+  const controller = new AbortController();
+  controller.abort(new DOMException('user canceled selection', 'AbortError'));
+  let calls = 0;
+  await assert.rejects(load(ENTRY, { signal: controller.signal, fetchImpl: async () => { calls++; return jsonResponse(initialArchive()); } }),
+    error => error.name === 'AbortError');
+  assert.equal(calls, 0, 'a canceled selection cannot send or retry the pointer query');
+});

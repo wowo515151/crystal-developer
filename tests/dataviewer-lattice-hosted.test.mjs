@@ -161,6 +161,7 @@ test('hosted verifier covers acquired sources, UI workflows and cell bounds with
   assert.match(app, /className = 'result-id'/u, 'NOMAD result cards must visibly distinguish entries with the same formula');
   assert.match(app, /recordId: activeRecord\?\.id/u, 'read-only UI state must expose the identity of the loaded result');
   assert.match(checker, /search\(query, 'nomad-electronic', 'electronic', 90_000\)/u, 'live NOMAD discovery needs a 90 second deadline');
+  assert.match(checker, /loadCardOutcome\(card, 105_000\)/u, 'NOMAD card loads need the full client deadline plus a small rendering margin');
   assert.match(checker, /attemptNomadElectronic\('Si', '1EJK0UuAd17kH1qdaTkAR_ISH9nc'\)/u, 'verified Si lookup must be attempted by exact public ID');
   assert.match(checker, /aluminumProvenance\.includes\(aluminumField\.unitsBasis\)/u, 'retrieved field units basis must be visible in the drawer');
   assert.match(checker, /aluminumState\.orbital\.isovalue > aluminumState\.orbital\.min && aluminumState\.orbital\.isovalue < aluminumState\.orbital\.max/u,
