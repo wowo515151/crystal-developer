@@ -492,8 +492,8 @@ def chargeflow_probe(report: dict[str, Any], payload_mode: bool) -> None:
 
 def main() -> int:
     mode = sys.argv[1] if len(sys.argv) == 2 else "metadata"
-    if mode not in {"metadata", "niO_header", "chargeflow_sample", "both_samples"}:
-        print("Allowed probe modes: metadata, niO_header, chargeflow_sample, both_samples", file=sys.stderr)
+    if mode not in {"metadata", "nio_header", "chargeflow_sample", "both_samples"}:
+        print("Allowed probe modes: metadata, nio_header, chargeflow_sample, both_samples", file=sys.stderr)
         return 2
     env = authorized()
     report: dict[str, Any] = {
@@ -520,8 +520,8 @@ def main() -> int:
         print("Refused before network: hosted authorization guard failed.", file=sys.stderr)
         return 2
     try:
-        if mode in {"metadata", "niO_header", "both_samples"}:
-            ni_o_probe(report, payload_mode=mode in {"niO_header", "both_samples"})
+        if mode in {"metadata", "nio_header", "both_samples"}:
+            ni_o_probe(report, payload_mode=mode in {"nio_header", "both_samples"})
         if mode in {"metadata", "chargeflow_sample", "both_samples"}:
             chargeflow_probe(report, payload_mode=mode in {"chargeflow_sample", "both_samples"})
         report["status"] = "complete"
