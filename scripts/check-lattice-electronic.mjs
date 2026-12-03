@@ -572,7 +572,7 @@ async function main() {
 
   const activeStructureRecords = [
     { source: 'rcsb-pdb', query: '1CRN', kind: 'structures', id: '1CRN', host: 'files.rcsb.org', atoms: 327 },
-    { source: 'optimade-nomad', query: 'Si', kind: 'crystals', id: '--9G8jY1SYMBsWfI88XjaI04Tp5X', host: 'nomad-lab.eu', cellFallback: true },
+    { source: 'optimade-nomad', query: 'SiO2', kind: 'crystals', id: '-2nsqKeGm9AP7ql3dm8vVyPRt_3K', host: 'nomad-lab.eu', atoms: 12, requireCell: true },
     { source: 'materials-cloud-mc3d-pbesol-v2', query: 'Si', kind: 'crystals', id: 'e0680921-2121-47f5-b5e3-c536835594d8', host: 'optimade.materialscloud.org', requireCell: true },
   ];
   const activeStructureVisuals = [];
