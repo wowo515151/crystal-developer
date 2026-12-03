@@ -341,7 +341,16 @@ async function main() {
   evidence.sourceAvailabilityObservations.push({ sourceId: 'optimade-alexandria', query: 'diamond', uiRunId: '47054743322', uiOutcome: 'net::ERR_FAILED without HTTP response',
     priorSuccessfulUiRunId: '46952665312', priorSuccessfulQueries: ['Si', 'SiO2'], availability: 'hidden', furtherQueries: 0, cause: 'unknown' });
   check('alexandria-hidden-after-fresh-no-response-with-prior-success-retained', evidence.sourceAvailabilityObservations.at(-1));
+  async function ensureSearchWorkspace(targetPage = page) {
+    if (await targetPage.locator('#results-tab').getAttribute('aria-selected') === 'true') {
+      const editSearch = targetPage.locator('#edit-search');
+      if (await editSearch.isVisible()) await editSearch.click();
+    }
+    if (await targetPage.locator('#search-tab').getAttribute('aria-selected') !== 'true') await targetPage.locator('#search-tab').click();
+    assert.equal(await targetPage.locator('#search-tab').getAttribute('aria-selected'), 'true', 'visible Search navigation must complete before changing search controls');
+  }
   for (const kind of ['structures','crystals','electronic','volumes']) {
+    await ensureSearchWorkspace();
     await page.locator('#data-kind').selectOption(kind);
     const visible = await page.locator('#source-list [data-source-id]').evaluateAll(nodes => nodes.map(node => node.dataset.sourceId).sort());
     assert.deepEqual(visible, capabilityIds[kind], `${kind} filter must exactly match available source capability tags`);
@@ -352,6 +361,7 @@ async function main() {
   const intermittentSourceOutcomes = new Map();
   const noHttpSourceOutcomes = new Map();
   const blockingSourceFailures = [];
+  await ensureSearchWorkspace();
   await page.locator('#data-kind').selectOption('structures');
   assert.equal(await page.locator('#search-tab').getAttribute('role'), 'tab');
   assert.equal(await page.locator('#results-tab').getAttribute('role'), 'tab');
@@ -359,9 +369,7 @@ async function main() {
   check('default-closed-volume-drawer-large-viewer-and-capability-filtered-sources', { frame, capabilityIds });
 
   async function selectSource(id, kind) {
-    if (await page.locator('#results-tab').getAttribute('aria-selected') === 'true') {
-      await page.locator('#edit-search').click();
-    }
+    await ensureSearchWorkspace();
     if (kind && await page.locator('#data-kind').inputValue() !== kind) await page.locator('#data-kind').selectOption(kind);
     const row = page.locator(`#source-list [data-source-id="${id}"]`);
     await row.waitFor({ state: 'visible', timeout: 15_000 });
@@ -395,7 +403,7 @@ async function main() {
     return page.locator('#result-list .result-card');
   }
   async function searchAllSources(query, kind, timeoutMs = 60_000) {
-    if (await page.locator('#results-tab').getAttribute('aria-selected') === 'true') await page.locator('#edit-search').click();
+    await ensureSearchWorkspace();
     if (kind && await page.locator('#data-kind').inputValue() !== kind) await page.locator('#data-kind').selectOption(kind);
     const all = page.locator('#source-list .source-row').filter({ hasText: 'All available sources' });
     await all.waitFor({ state: 'visible', timeout: 15_000 });
@@ -1057,6 +1065,7 @@ async function main() {
     evidence.resultsWorkspace.related = { kind: 'controlled browser route fixture, not a provider observation', query: 'controlled-related-ui-fixture',
       exactCards: 0, relatedCards: 1, relatedRecordId: '1CRN', separateSection: true, selected: false, priorScenePreserved: true };
   } finally { activeSearchContext = null; activeMockFixture = null; await page.unroute(relatedFixtureUrl, relatedFixture); }
+  await ensureSearchWorkspace();
   await page.locator('#search-mode').selectOption('exact');
   check('related-text-mentions-stay-separate-from-exact-identity-cards', evidence.resultsWorkspace.related);
 
@@ -1502,6 +1511,7 @@ async function main() {
   await mobilePage.goto(new URL('dataviewer/', rootUrl).href, { waitUntil: 'domcontentloaded', timeout: 30_000 });
   await mobilePage.waitForFunction(() => window.__dataViewer?.getState()?.status === 'rendered', null, { timeout: 30_000 });
   await mobilePage.locator('#source-list [data-source-id="pubchem"]').waitFor({ state: 'visible', timeout: 30_000 });
+  await ensureSearchWorkspace(mobilePage);
   await mobilePage.locator('#source-list [data-source-id="pubchem"]').click();
   await mobilePage.locator('#query').fill('water'); await mobilePage.locator('#search-form button[type="submit"]').click();
   await mobilePage.waitForFunction(() => document.querySelector('#search-status')?.textContent !== 'Searching available sources…'
@@ -1515,7 +1525,7 @@ async function main() {
   assert.ok(mobileResults.titleSize >= 15 && mobileResults.cardCount > 0, 'mobile results must be populated and readable');
   assert.equal(mobileResults.viewerStatus, 'rendered', 'mobile search must leave the viewer mounted');
   evidence.resultsWorkspace.mobile = mobileResults;
-  await mobilePage.locator('#search-tab').click();
+  await ensureSearchWorkspace(mobilePage);
   assert.equal(await mobilePage.locator('#search-tab').getAttribute('aria-selected'), 'true', 'mobile source controls require visible Search tab navigation');
   await mobilePage.locator('#data-kind').selectOption('volumes');
   const nioSourceRow = mobilePage.locator('#source-list [data-source-id="materials-cloud-nio-spin-projectors"]');

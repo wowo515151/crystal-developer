@@ -107,7 +107,11 @@ test('hosted verifier covers acquired sources, UI workflows and cell bounds with
   assert.match(checker, /saveImage\('zno-mc3d-crystal-3d-visible\.png'/u);
   assert.match(checker, /saveImage\('nio-projector-cloud-field-only\.png'/u);
   assert.match(checker, /saveImage\('mobile-results-375\.png'/u);
-  assert.match(checker, /await mobilePage\.locator\('#search-tab'\)\.click\(\);[\s\S]*?mobile source controls require visible Search tab navigation/u);
+  assert.match(checker, /async function ensureSearchWorkspace\(targetPage = page\)[\s\S]*?visible Search navigation must complete/u,
+    'all form/source mutations must be preceded by visible Search workspace navigation');
+  assert.match(checker, /await ensureSearchWorkspace\(\);\s+await page\.locator\('#search-mode'\)\.selectOption\('exact'\)/u,
+    'after a related-text search opens Results, the mode reset must navigate visibly back to Search');
+  assert.match(checker, /await ensureSearchWorkspace\(mobilePage\);[\s\S]*?mobile source controls require visible Search tab navigation/u);
   assert.match(checker, /assert\.ok\(evidence\.renderImages\.length < 5/u);
   assert.match(app, /function commitRecordReplacingVolume\(record\)/u, 'failed structure replacement must restore the active source field transactionally');
   assert.match(checker, /activeFieldRejectedStructureImport/u, 'invalid local import from a loaded source field must be exercised visibly');
