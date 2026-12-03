@@ -1,6 +1,5 @@
 import { boundedJson, DataSourceError, queryText } from './http.mjs';
 import { resolveQuery, sameFormula } from './query.mjs';
-import { initialPointerQueryWithRetry, timeoutForRemainingPhases } from './nomad-retry.mjs';
 
 const source = 'nomad-electronic';
 const base = 'https://nomad-lab.eu/prod/v1/api/v1';
@@ -367,6 +366,7 @@ function normalizeElectronic(archive, refs) {
 export async function load(id, { signal, fetchImpl } = {}) {
   const entryId = idText(id);
   const archiveUrl = `${base}/entries/${encodeURIComponent(entryId)}/archive/query`;
+  const graphUrl = `${base}/graph/query`;
   const startedAt = performance.now();
   const loadController = new AbortController();
   const abortFromCaller = () => loadController.abort(signal.reason ?? new DOMException('NOMAD load aborted', 'AbortError'));
@@ -382,32 +382,45 @@ export async function load(id, { signal, fetchImpl } = {}) {
       method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body,
     });
   };
+  const requestGraph = (body, timeoutMs) => {
+    if (timeoutMs <= 0) throw new DataSourceError(source, 'total retrieval deadline exceeded', { kind: 'timeout' });
+    return boundedJson(graphUrl, {
+      source, allowedOrigins: [origin], signal: loadController.signal, fetchImpl, maxBytes: maxArchiveBytes,
+      timeoutMs: Math.min(archivePhaseTimeoutMs, Math.floor(timeoutMs)),
+      method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body,
+    });
+  };
   try {
-    const pointerQuery = JSON.stringify({ required: {
-      metadata: { entry_id: '*', upload_id: '*', mainfile: '*', license: '*' },
-      results: { material: { chemical_formula_descriptive: '*', chemical_formula_reduced: '*', chemical_formula_hill: '*' }, method: { simulation: { program_name: '*' } }, properties: {
-        electronic: {
-          band_structure_electronic: { segment: '*', energy_fermi: '*' },
-          dos_electronic: { energies: '*', total: '*', energy_fermi: '*' },
-        },
-      } },
-    } });
-  const initial = await initialPointerQueryWithRetry({
-    request: timeoutMs => requestArchive(pointerQuery, timeoutMs), signal: loadController.signal, remainingMs,
-    isRetryableTimeout: error => error instanceof DataSourceError && error.kind === 'timeout'
-      && error.retryAfterMs == null && !signal?.aborted && !loadController.signal.aborted,
-  });
-  const initialArchive = initial?.data?.archive;
-  if (initial?.data?.entry_id !== entryId || initialArchive?.metadata?.entry_id !== entryId) throw new Error('NOMAD electronic: archive response did not match the requested entry ID');
+    if (loadController.signal.aborted) throw loadController.signal.reason ?? new DOMException('NOMAD load aborted', 'AbortError');
+    const plain = { m_request: { directive: 'plain' } };
+    const pointerQuery = JSON.stringify({ entries: { [entryId]: { archive: {
+      metadata: { entry_id: plain, upload_id: plain, mainfile: plain, license: plain },
+      results: {
+        material: { chemical_formula_descriptive: plain, chemical_formula_reduced: plain, chemical_formula_hill: plain },
+        method: { simulation: { program_name: plain } },
+        properties: { electronic: {
+          band_structure_electronic: { segment: plain, energy_fermi: plain },
+          dos_electronic: { energies: plain, total: plain, energy_fermi: plain },
+        } },
+      },
+    } } } });
+  const initial = await requestGraph(pointerQuery, remainingMs());
+  const entries = initial?.entries;
+  const initialArchive = entries?.[entryId]?.archive;
+  if (!entries || Object.keys(entries).length !== 1 || !initialArchive
+    || initialArchive?.metadata?.entry_id !== entryId || typeof initialArchive?.metadata?.upload_id !== 'string'
+    || initialArchive.metadata.upload_id.length < 1 || initialArchive.metadata.upload_id.length > 128) {
+    throw new Error('NOMAD electronic: Graph response did not match the requested entry and upload identity');
+  }
   const programName = initialArchive?.results?.method?.simulation?.program_name;
   if (!supportedPrograms.includes(programName)) throw new Error(`NOMAD electronic: supported programs are ${supportedPrograms.join(' and ')}`);
   const refs = refsFromArchive(initialArchive);
-  const arrayTimeoutMs = timeoutForRemainingPhases(remainingMs(), 2, archivePhaseTimeoutMs);
+  const arrayTimeoutMs = Math.min(archivePhaseTimeoutMs, Math.floor(remainingMs() - archivePhaseTimeoutMs));
   const arrays = await requestArchive(JSON.stringify({ required: requiredArrays(refs) }), arrayTimeoutMs);
   const archive = arrays?.data?.archive;
   if (arrays?.data?.entry_id !== entryId || !archive?.run) throw new Error('NOMAD electronic: array response did not match the requested entry ID');
   const systemRefs = systemRefsFromArchive(archive, refs);
-  const systemTimeoutMs = timeoutForRemainingPhases(remainingMs(), 1, archivePhaseTimeoutMs);
+  const systemTimeoutMs = Math.min(archivePhaseTimeoutMs, Math.floor(remainingMs()));
   const systems = await requestArchive(JSON.stringify({ required: requiredSystems(systemRefs) }), systemTimeoutMs);
   const systemArchive = systems?.data?.archive;
   if (systems?.data?.entry_id !== entryId || !systemArchive?.run) throw new Error('NOMAD electronic: calculation system response did not match the requested entry ID');

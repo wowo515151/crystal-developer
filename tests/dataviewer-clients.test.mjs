@@ -7,8 +7,26 @@ import * as rcsb from '../dataviewer/clients/rcsb.mjs';
 import * as cod from '../dataviewer/clients/cod.mjs';
 import { createOptimadeClient, optimadeProviders } from '../dataviewer/clients/optimade.mjs';
 import { loadStructure, searchDatabases, sources } from '../dataviewer/clients/index.mjs';
+import { searchableSources } from '../dataviewer/source-status.mjs';
 
 const jsonResponse = (value) => new Response(JSON.stringify(value), { headers: { 'content-type': 'application/json' } });
+
+test('ODBX collections retain identity and terms while hidden pending valid TLS recovery', () => {
+  const ids = ['optimade-odbx-gnome', 'optimade-odbx-misc'];
+  const available = searchableSources(sources);
+  for (const id of ids) {
+    const item = sources.find(source => source.id === id);
+    assert.ok(item && item.supported, `${id} remains an implemented client`);
+    assert.equal(item.available, false);
+    assert.match(item.unavailableReason, /ERR_CERT_DATE_INVALID/u);
+    assert.match(item.unavailableReason, /2026-12-03T14:16:56Z/u);
+    assert.match(item.unavailableReason, /no HTTP request was sent/iu);
+    assert.equal(available.some(source => source.id === id), false, `${id} must not be offered while strict TLS fails`);
+    assert.ok(item.endpoint.startsWith('https://optimade-'));
+  }
+  assert.match(sources.find(source => source.id === ids[0]).license, /CC BY-NC 4.0/u);
+  assert.match(sources.find(source => source.id === ids[1]).license, /No collection license/u);
+});
 
 test('bounded fetch rejects unallowlisted and non-HTTPS destinations before fetch', async () => {
   let called = false;

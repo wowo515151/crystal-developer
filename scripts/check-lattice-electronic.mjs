@@ -377,9 +377,11 @@ async function main() {
       expected[kind] = sources.filter(source => source.supported !== false && source.available !== false && source.capabilities?.includes(tag)).map(source => source.id).sort();
     }
     const alexandria = sources.find(source => source.id === 'optimade-alexandria');
+    const odbx = sources.filter(source => ['optimade-odbx-gnome', 'optimade-odbx-misc'].includes(source.id));
     return { expected,
       matterverse: matterverse ? { id: matterverse.id, available: matterverse.available !== false, unavailableReason: matterverse.unavailableReason || null } : null,
-      alexandria: alexandria ? { id: alexandria.id, available: alexandria.available !== false, unavailableReason: alexandria.unavailableReason || null } : null };
+      alexandria: alexandria ? { id: alexandria.id, available: alexandria.available !== false, unavailableReason: alexandria.unavailableReason || null } : null,
+      odbx: odbx.map(source => ({ id: source.id, available: source.available !== false, unavailableReason: source.unavailableReason || null })) };
   });
   const capabilityIds = capabilitySnapshot.expected;
   assert.deepEqual(capabilitySnapshot.matterverse, { id: 'optimade-matterverse', available: false,
@@ -394,6 +396,16 @@ async function main() {
   evidence.sourceAvailabilityObservations.push({ sourceId: 'optimade-alexandria', query: 'diamond', uiRunId: '47054743322', uiOutcome: 'net::ERR_FAILED without HTTP response',
     priorSuccessfulUiRunId: '46952665312', priorSuccessfulQueries: ['Si', 'SiO2'], availability: 'hidden', furtherQueries: 0, cause: 'unknown' });
   check('alexandria-hidden-after-fresh-no-response-with-prior-success-retained', evidence.sourceAvailabilityObservations.at(-1));
+  const odbxReason = 'Temporarily hidden after strict TLS validation failed with ERR_CERT_DATE_INVALID: the validly matched Let’s Encrypt YE1 certificate expired 2026-12-03T14:16:56Z (run 47160555353). No HTTP request was sent. A human operator directed us to move on; restore only after a normal valid-certificate connection is verified.';
+  assert.deepEqual(capabilitySnapshot.odbx, ['optimade-odbx-gnome', 'optimade-odbx-misc'].map(id => ({
+    id, available: false, unavailableReason: odbxReason,
+  })), 'both ODBX collections stay hidden after the same strict certificate failure');
+  evidence.sourceAvailabilityObservations.push(...capabilitySnapshot.odbx.map(item => ({ sourceId: item.id,
+    uiRunId: '47160555353', uiOutcome: 'strict certificate date validation failed before HTTP',
+    certificateIssuer: 'Let’s Encrypt YE1', certificateExpiresAt: '2026-12-03T14:16:56Z',
+    priorSuccessfulUiRunId: '47044775061', availability: 'deferred-hidden', furtherQueries: 0,
+    reason: item.unavailableReason })));
+  check('odbx-hidden-after-measured-expired-certificate-with-history-preserved', evidence.sourceAvailabilityObservations.slice(-2));
   async function ensureSearchWorkspace(targetPage = page) {
     if (await targetPage.locator('#results-tab').getAttribute('aria-selected') === 'true') {
       const editSearch = targetPage.locator('#edit-search');
@@ -891,7 +903,11 @@ async function main() {
   assert.equal(await pubChemZnO.count(), 1, 'default all-source ZnO search must expose the exact PubChem CID 3007857 result');
   assert.equal(await mc3dZnO.count(), 1, 'default all-source ZnO search must expose the verified MC3D crystal record');
   let currentOdbxZnOOutcome = null;
-  if (await odbxZnO.count() === 0) {
+  if (!capabilityIds.structures.includes('optimade-odbx-misc')) {
+    assert.equal(await odbxZnO.count(), 0, 'hidden ODBX rows cannot appear in the available-source result list');
+    currentOdbxZnOOutcome = { outcome: 'hidden-before-search', query: 'ZnO', requestFailures: [],
+      availability: 'deferred-hidden', reason: odbxReason, priorSuccessfulUiRunId: '47044775061', providerRequestsSent: 0 };
+  } else if (await odbxZnO.count() === 0) {
     const currentStatus = await page.locator('#search-status').innerText();
     const odbxHosts = new Set(['optimade-gnome.odbx.science', 'optimade-misc.odbx.science']);
     const currentOdbxRequestFailures = networkObservations.filter(item => item.kind === 'requestfailed' && odbxHosts.has(item.host)
@@ -965,7 +981,7 @@ async function main() {
   const coveredZnOIds = new Set([
     'pubchem\u00003007857',
     'materials-cloud-mc3d-pbe-v1\u00004423310c-1ab9-467f-96c5-258a41b3fce1',
-    'optimade-odbx-misc\u0000camd-oqmd_4908',
+    ...(capabilityIds.structures.includes('optimade-odbx-misc') ? ['optimade-odbx-misc\u0000camd-oqmd_4908'] : []),
   ]);
   const blockedZnOSources = new Map(); const remainingZnOCards = []; const coveredZnOIdsPresent = new Set();
   for (let index = 0; index < znOCardCount; index++) {
@@ -1259,7 +1275,7 @@ async function main() {
       allowObservedNoHttpFailure: true, priorSuccess: { runId: '47028585688', query: 'CsS6Zr3', recordId: '000006a8c4', sites: 10 } },
     { source: 'optimade-odbx-misc', query: 'Ge2Li2O5', id: 'law-gnn-Li2Ge2O5_icsd_280481_1', host: 'optimade-misc.odbx.science', sites: 36,
       allowObservedNoHttpFailure: true, priorSuccess: { runId: '47028585688', query: 'Ge2Li2O5', recordId: 'law-gnn-Li2Ge2O5_icsd_280481_1', sites: 36 } },
-  ];
+  ].filter(record => capabilityIds.crystals.includes(record.source));
   const expansionVisuals = [];
   for (const expected of expansionRecords) expansionVisuals.push(await verifySourceStructure({ ...expected, kind: 'crystals', atoms: expected.sites, requireCell: true }));
   evidence.sourceSearches.push(...expansionVisuals);

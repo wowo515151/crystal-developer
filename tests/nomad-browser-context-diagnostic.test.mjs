@@ -10,28 +10,31 @@ test('candidate module overlays and dependency checks bind to the exact Pages vi
   assert.equal(viewer.pathname, '/crystal-developer/dataviewer/');
   assert.equal(new URL('dataviewer/clients/nomad-electronic.mjs', pages).pathname,
     '/crystal-developer/dataviewer/clients/nomad-electronic.mjs');
-  assert.equal(new URL('dataviewer/clients/nomad-retry.mjs', pages).pathname,
-    '/crystal-developer/dataviewer/clients/nomad-retry.mjs');
   assert.equal(new URL('clients/http.mjs', viewer).pathname, '/crystal-developer/dataviewer/clients/http.mjs');
   assert.equal(new URL('clients/query.mjs', viewer).pathname, '/crystal-developer/dataviewer/clients/query.mjs');
+  assert.match(script, /https:\/\/nomad-lab\.eu\/prod\/v1\/api\/v1\/graph\/query/u);
   assert.match(script, /new URL\(`dataviewer\/clients\/\$\{name\}`, pages\)/u);
   assert.match(script, /parsed\.origin === pages\.origin && parsed\.pathname === target\.pathname/u);
   assert.match(script, /new URL\(`clients\/\$\{name\}`, location\.href\)/u);
 });
 
-test('candidate diagnostic overlays only owned modules and does not alter provider/network security', () => {
+test('candidate diagnostic overlays only the first-party NOMAD client and keeps real TLS/CORS', () => {
+  assert.match(script, /nomad-electronic\.mjs/u);
+  assert.doesNotMatch(script, /nomad-retry/u);
   assert.match(script, /first-party client modules only; public NOMAD responses remain real/u);
   assert.match(script, /browserCors: 'normal page origin; no CORS bypass, request interception, or response mocking'/u);
   assert.doesNotMatch(script, /Network\.setCacheDisabled|Network\.setBypassServiceWorker/u);
   assert.doesNotMatch(script, /page\.route\([^\n]*(?:nomad-lab\.eu|archive\/query)/u);
 });
 
-test('candidate graph evidence captures visible band and DOS canvases before success assertions', () => {
+test('candidate graph evidence captures one Graph request and visible band and DOS plots before success assertions', () => {
   const bandCapture = script.indexOf("page.locator('#electronic-plot').screenshot()");
   const bandAssertion = script.indexOf("assert.notEqual(evidence.ui.canvasPngSha256", bandCapture);
   const dosCapture = script.indexOf("page.locator('#dos-plot').screenshot()", bandCapture);
   const candidateAssertion = script.indexOf("assert.equal(evidence.candidateOverlay.uiOutcome, 'loaded-bands-and-dos-rendered'", dosCapture);
   assert.ok(bandCapture >= 0 && bandAssertion > bandCapture);
   assert.ok(dosCapture > bandCapture && candidateAssertion > dosCapture);
-  assert.match(script, /archivePostAttemptDetails/u, 'the UI receipt exposes each initial pointer attempt and backoff timing');
+  assert.match(script, /graphPointerQueryCount/u);
+  assert.match(script, /graphAndArchiveRequests/u);
+  assert.match(script, /assert\.equal\(evidence\.ui\.graphPointerQueryCount, 1/u);
 });

@@ -31,6 +31,10 @@ function initialArchive({ pointer = '#/run/0/calculation/0/band_structure_electr
   };
 }
 
+function graphResponse(archiveResponse, entryKey = archiveResponse.entry_id) {
+  return { entries: { [entryKey]: { archive: archiveResponse.data.archive } } };
+}
+
 function arrayArchive({ kpoints = [[0, 0, 0], [0.5, 0, 0]], energies = [[[1.602176634e-19, 3.204353268e-19], [3.204353268e-19, 4.806529902e-19]]], dosValues = [1e19, 2e19], systemRef = '#/run/0/system/0' } = {}) {
   return {
     entry_id: ENTRY,
@@ -116,17 +120,17 @@ test('NOMAD load retrieves only referenced arrays and converts geometry, energie
   const loaded = await load(ENTRY, { fetchImpl: async (url, init) => {
     const body = JSON.parse(init.body);
     requests.push({ url, body, init });
-    return requests.length === 1 ? jsonResponse(initialArchive()) : requests.length === 2 ? jsonResponse(arrayArchive()) : jsonResponse(systemArchive());
+    return requests.length === 1 ? jsonResponse(graphResponse(initialArchive())) : requests.length === 2 ? jsonResponse(arrayArchive()) : jsonResponse(systemArchive());
   } });
   assert.equal(requests.length, 3);
-  assert.equal(requests[0].url, `https://nomad-lab.eu/prod/v1/api/v1/entries/${ENTRY}/archive/query`);
+  assert.equal(requests[0].url, 'https://nomad-lab.eu/prod/v1/api/v1/graph/query');
   assert.ok(requests[0].init.signal instanceof AbortSignal);
-  const firstRequired = requests[0].body.required;
-  assert.equal(Object.hasOwn(firstRequired, 'resolve-inplace'), false, 'reference discovery must not expand every electronic target');
-  assert.deepEqual(firstRequired.results.properties.electronic, {
-    band_structure_electronic: { segment: '*', energy_fermi: '*' },
-    dos_electronic: { energies: '*', total: '*', energy_fermi: '*' },
-  }, 'the first archive query retrieves only the reference-bearing quantities and Fermi metadata');
+  const firstArchiveQuery = requests[0].body.entries[ENTRY].archive;
+  assert.equal(requests[0].body.entries[ENTRY].archive.metadata.entry_id.m_request.directive, 'plain');
+  assert.equal(requests[0].body.entries[ENTRY].archive.metadata.upload_id.m_request.directive, 'plain');
+  assert.equal(firstArchiveQuery.results.properties.electronic.band_structure_electronic.segment.m_request.directive, 'plain');
+  assert.equal(firstArchiveQuery.results.properties.electronic.dos_electronic.total.m_request.directive, 'plain');
+  assert.deepEqual(Object.keys(requests[0].body.entries), [ENTRY], 'Graph discovery selects only the requested archive entry');
   assert.deepEqual(Object.keys(requests[1].body), ['required']);
   assert.deepEqual(requests[1].body.required['run[0]']['calculation[0]']['band_structure_electronic[0]'].segment, {
     kpoints: '*', energies: '*', endpoints_labels: '*',
@@ -153,12 +157,21 @@ test('NOMAD load retrieves only referenced arrays and converts geometry, energie
   assert.equal(loaded.electronic.dosNormalization, 'states/eV as supplied per source normalization_factor');
 });
 
+test('NOMAD Graph discovery rejects a response keyed to another entry before archive reads', async () => {
+  let calls = 0;
+  await assert.rejects(load(ENTRY, { fetchImpl: async () => {
+    calls++;
+    return jsonResponse(graphResponse(initialArchive(), 'another_valid_entry_id123'));
+  } }), /Graph response did not match the requested entry and upload identity/u);
+  assert.equal(calls, 1, 'mismatched Graph envelope must stop before array or geometry requests');
+});
+
 test('NOMAD load keeps absolute energy reference when Fermi energy is absent', async () => {
   const first = initialArchive();
   delete first.data.archive.results.properties.electronic.band_structure_electronic[0].energy_fermi;
   delete first.data.archive.results.properties.electronic.dos_electronic[0].energy_fermi;
   let call = 0;
-  const loaded = await load(ENTRY, { fetchImpl: async () => { call++; return call === 1 ? jsonResponse(first) : call === 2 ? jsonResponse(arrayArchive()) : jsonResponse(systemArchive()); } });
+  const loaded = await load(ENTRY, { fetchImpl: async () => { call++; return call === 1 ? jsonResponse(graphResponse(first)) : call === 2 ? jsonResponse(arrayArchive()) : jsonResponse(systemArchive()); } });
   assert.equal(loaded.electronic.energyReference, 'absolute');
   assert.equal(loaded.electronic.fermiEVAbsolute, null);
   assert.equal(loaded.electronic.bands[0].segments[0].energies[0][0], 1);
@@ -169,7 +182,7 @@ test('NOMAD load uses each series Fermi energy and carries the value on each ser
   first.data.archive.results.properties.electronic.band_structure_electronic[0].energy_fermi = 1e-19;
   first.data.archive.results.properties.electronic.dos_electronic[0].energy_fermi = 3.204353268e-19;
   let call = 0;
-  const loaded = await load(ENTRY, { fetchImpl: async () => { call++; return call === 1 ? jsonResponse(first) : call === 2 ? jsonResponse(arrayArchive()) : jsonResponse(systemArchive()); } });
+  const loaded = await load(ENTRY, { fetchImpl: async () => { call++; return call === 1 ? jsonResponse(graphResponse(first)) : call === 2 ? jsonResponse(arrayArchive()) : jsonResponse(systemArchive()); } });
   assert.equal(loaded.electronic.energyReference, 'Fermi level');
   assert.equal(loaded.electronic.fermiEVAbsolute, null, 'the top level does not invent one shared Fermi value');
   assert.ok(Math.abs(loaded.electronic.bands[0].fermiEVAbsolute - (1e-19 / 1.602176634e-19)) < 1e-12);
@@ -182,7 +195,7 @@ test('NOMAD load rejects mixed Fermi referenced and absolute series', async () =
   const first = initialArchive();
   delete first.data.archive.results.properties.electronic.band_structure_electronic[0].energy_fermi;
   let call = 0;
-  await assert.rejects(load(ENTRY, { fetchImpl: async () => { call++; return call === 1 ? jsonResponse(first) : call === 2 ? jsonResponse(arrayArchive()) : jsonResponse(systemArchive()); } }), /disagree on whether a Fermi reference is available/u);
+  await assert.rejects(load(ENTRY, { fetchImpl: async () => { call++; return call === 1 ? jsonResponse(graphResponse(first)) : call === 2 ? jsonResponse(arrayArchive()) : jsonResponse(systemArchive()); } }), /disagree on whether a Fermi reference is available/u);
 });
 
 test('NOMAD loads compact responses selected by higher validated archive indices', async () => {
@@ -196,7 +209,7 @@ test('NOMAD loads compact responses selected by higher validated archive indices
   let systemRequest;
   const loaded = await load(ENTRY, { fetchImpl: async (_url, init) => {
     call++;
-    if (call === 1) return jsonResponse(first);
+    if (call === 1) return jsonResponse(graphResponse(first));
     if (call === 2) { arrayRequest = JSON.parse(init.body); return jsonResponse(arrayArchive()); }
     systemRequest = JSON.parse(init.body);
     return jsonResponse(systemArchive());
@@ -211,12 +224,12 @@ test('NOMAD geometry omits singular or non-periodic cells and enforces the viewe
   const first = initialArchive();
   first.data.archive.results.properties.structures.structure_original.dimension_types = [1, 0, 1];
   let call = 0;
-  const loaded = await load(ENTRY, { fetchImpl: async () => { call++; return call === 1 ? jsonResponse(first) : call === 2 ? jsonResponse(arrayArchive()) : jsonResponse(systemArchive({ periodic: [true, false, true] })); } });
+  const loaded = await load(ENTRY, { fetchImpl: async () => { call++; return call === 1 ? jsonResponse(graphResponse(first)) : call === 2 ? jsonResponse(arrayArchive()) : jsonResponse(systemArchive({ periodic: [true, false, true] })); } });
   assert.equal(loaded.metadata.providerCellStatus, 'unavailable');
   assert.equal(loaded.metadata.latticeVectors, undefined);
 
   call = 0;
-  await assert.rejects(load(ENTRY, { fetchImpl: async () => { call++; return call === 1 ? jsonResponse(initialArchive()) : call === 2 ? jsonResponse(arrayArchive()) : jsonResponse(systemArchive({ labels: Array(25_001).fill('Si'), positions: Array.from({ length: 25_001 }, () => [0, 0, 0]) })); } }), /invalid or oversized calculation system atoms/u);
+  await assert.rejects(load(ENTRY, { fetchImpl: async () => { call++; return call === 1 ? jsonResponse(graphResponse(initialArchive())) : call === 2 ? jsonResponse(arrayArchive()) : jsonResponse(systemArchive({ labels: Array(25_001).fill('Si'), positions: Array.from({ length: 25_001 }, () => [0, 0, 0]) })); } }), /invalid or oversized calculation system atoms/u);
 });
 
 test('NOMAD load rejects untrusted references, mismatched IDs, malformed arrays, and invalid IDs', async () => {
@@ -225,35 +238,35 @@ test('NOMAD load rejects untrusted references, mismatched IDs, malformed arrays,
   assert.equal(calls, 0);
 
   const hostile = initialArchive({ pointer: '#/https/evil.example/band.npy' });
-  await assert.rejects(load(ENTRY, { fetchImpl: async () => jsonResponse(hostile) }), /no bounded band and DOS array references/u);
+  await assert.rejects(load(ENTRY, { fetchImpl: async () => jsonResponse(graphResponse(hostile)) }), /no bounded band and DOS array references/u);
 
   let call = 0;
   await assert.rejects(load(ENTRY, { fetchImpl: async () => {
     call++;
-    return call === 1 ? jsonResponse(initialArchive()) : call === 2 ? jsonResponse({ ...arrayArchive(), entry_id: 'different-id', data: { ...arrayArchive().data, entry_id: 'different-id' } }) : jsonResponse(systemArchive());
+    return call === 1 ? jsonResponse(graphResponse(initialArchive())) : call === 2 ? jsonResponse({ ...arrayArchive(), entry_id: 'different-id', data: { ...arrayArchive().data, entry_id: 'different-id' } }) : jsonResponse(systemArchive());
   } }), /did not match the requested entry ID/u);
 
   call = 0;
-  await assert.rejects(load(ENTRY, { fetchImpl: async () => { call++; return call === 1 ? jsonResponse(initialArchive()) : call === 2 ? jsonResponse(arrayArchive({ kpoints: [[0, 0]], energies: [[[1, 2], [3, 4]]] })) : jsonResponse(systemArchive()); } }), /invalid or oversized band k-points/u);
+  await assert.rejects(load(ENTRY, { fetchImpl: async () => { call++; return call === 1 ? jsonResponse(graphResponse(initialArchive())) : call === 2 ? jsonResponse(arrayArchive({ kpoints: [[0, 0]], energies: [[[1, 2], [3, 4]]] })) : jsonResponse(systemArchive()); } }), /invalid or oversized band k-points/u);
 });
 
 test('NOMAD load refuses to truncate an archive that exceeds the segment cap', async () => {
   const tooMany = initialArchive();
   tooMany.data.archive.results.properties.electronic.band_structure_electronic[0].segment = Array(65).fill('#/run/0/calculation/0/band_structure_electronic/0/segment/0');
   let calls = 0;
-  await assert.rejects(load(ENTRY, { fetchImpl: async () => { calls++; return jsonResponse(tooMany); } }), /exceeds 64 band segments/u);
+  await assert.rejects(load(ENTRY, { fetchImpl: async () => { calls++; return jsonResponse(graphResponse(tooMany)); } }), /exceeds 64 band segments/u);
   assert.equal(calls, 1, 'oversized reference sets are rejected before requesting arrays');
 });
 
 test('NOMAD load rejects unsupported programs and untrusted system references before a third request', async () => {
   let calls = 0;
-  await assert.rejects(load(ENTRY, { fetchImpl: async () => { calls++; return jsonResponse(initialArchive({ programName: 'ELK' })); } }), /supported programs are VASP and FHI-aims/u);
+  await assert.rejects(load(ENTRY, { fetchImpl: async () => { calls++; return jsonResponse(graphResponse(initialArchive({ programName: 'ELK' }))); } }), /supported programs are VASP and FHI-aims/u);
   assert.equal(calls, 1);
 
   calls = 0;
   await assert.rejects(load(ENTRY, { fetchImpl: async () => {
     calls++;
-    return calls === 1 ? jsonResponse(initialArchive()) : jsonResponse(arrayArchive({ systemRef: '#/https/evil.example/atoms' }));
+    return calls === 1 ? jsonResponse(graphResponse(initialArchive())) : jsonResponse(arrayArchive({ systemRef: '#/https/evil.example/atoms' }));
   } }), /selected calculation has no valid internal system_ref/u);
   assert.equal(calls, 2, 'invalid references cannot trigger a third request');
 });
@@ -268,11 +281,11 @@ test('NOMAD HTTP errors retain the bounded shared-client rate-limit contract', a
   });
 });
 
-test('NOMAD load observes caller cancellation before sending the first archive request', async () => {
+test('NOMAD load observes caller cancellation before sending the Graph request', async () => {
   const controller = new AbortController();
   controller.abort(new DOMException('user canceled selection', 'AbortError'));
   let calls = 0;
-  await assert.rejects(load(ENTRY, { signal: controller.signal, fetchImpl: async () => { calls++; return jsonResponse(initialArchive()); } }),
+  await assert.rejects(load(ENTRY, { signal: controller.signal, fetchImpl: async () => { calls++; return jsonResponse(graphResponse(initialArchive())); } }),
     error => error.name === 'AbortError');
-  assert.equal(calls, 0, 'a canceled selection cannot send or retry the pointer query');
+  assert.equal(calls, 0, 'a canceled selection cannot send the Graph query');
 });

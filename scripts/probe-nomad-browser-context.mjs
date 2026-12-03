@@ -4,8 +4,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { assertHostedEnvironment } from './acquisition.mjs';
 
-// Paired strict-TLS direct and normal-UI measurement for one exact public
-// NOMAD entry. The browser path retains normal CORS and app cancellation.
+// One exact-entry normal-UI Graph prototype with strict TLS and ordinary
+// browser CORS. Only first-party NOMAD client code is optionally overlaid.
 assertHostedEnvironment();
 assert.equal(process.env.GITHUB_REPOSITORY, 'wowo515151/crystal-developer');
 assert.equal(process.env.GITHUB_REF, 'refs/heads/main');
@@ -18,19 +18,21 @@ assert.equal(pages.origin, 'https://wowo515151.github.io');
 assert.equal(pages.pathname.replace(/\/+$/u, ''), '/crystal-developer');
 
 const entryId = '1EJK0UuAd17kH1qdaTkAR_ISH9nc';
-const endpoint = `https://nomad-lab.eu/prod/v1/api/v1/entries/${encodeURIComponent(entryId)}/archive/query`;
-const payload = JSON.stringify({ required: {
-  metadata: { entry_id: '*', upload_id: '*', mainfile: '*', license: '*' },
-  results: { material: { chemical_formula_descriptive: '*', chemical_formula_reduced: '*', chemical_formula_hill: '*' }, method: { simulation: { program_name: '*' } }, properties: {
-    electronic: {
-      band_structure_electronic: { segment: '*', energy_fermi: '*' },
-      dos_electronic: { energies: '*', total: '*', energy_fermi: '*' },
-    },
-  } },
-} });
+const endpoint = 'https://nomad-lab.eu/prod/v1/api/v1/graph/query';
+const plain = { m_request: { directive: 'plain' } };
+const payload = JSON.stringify({ entries: { [entryId]: { archive: {
+  metadata: { entry_id: plain, upload_id: plain, mainfile: plain, license: plain },
+  results: {
+    material: { chemical_formula_descriptive: plain, chemical_formula_reduced: plain, chemical_formula_hill: plain },
+    method: { simulation: { program_name: plain } },
+    properties: { electronic: {
+      band_structure_electronic: { segment: plain, energy_fermi: plain },
+      dos_electronic: { energies: plain, total: plain, energy_fermi: plain },
+    } },
+  },
+} } } });
 const candidateModules = process.env.CANDIDATE_UI_OVERLAY === 'true' ? {
   'nomad-electronic.mjs': readFileSync(path.resolve('dataviewer/clients/nomad-electronic.mjs'), 'utf8'),
-  'nomad-retry.mjs': readFileSync(path.resolve('dataviewer/clients/nomad-retry.mjs'), 'utf8'),
 } : null;
 const candidateServedModules = candidateModules && Object.fromEntries(Object.entries(candidateModules).map(([name, content]) => [name,
   content.replace(/((?:from\s*|import\s*\(\s*|import\s*)['"])(\.{1,2}\/[^'"\s?]+\.mjs)(['"])/gu,
@@ -45,7 +47,8 @@ const evidence = {
   entry: { id: entryId, source: 'nomad-electronic', query: 'Si', expectedProgram: 'FHI-aims' },
   safety: { tls: 'strict Node HTTPS and normal Chrome validation; NODE_TLS_REJECT_UNAUTHORIZED is not disabled',
     browserCors: 'normal page origin; no CORS bypass, request interception, or response mocking',
-    retries: 0, redirectPolicy: 'manual for direct request; browser uses ordinary application behavior',
+    graphMode: 'one exact-entry metadata/reference query, followed only by existing bounded array/system archive queries',
+    retries: 0, redirectPolicy: 'manual for optional direct request; browser uses ordinary application behavior',
     browserCache: 'default Chrome behavior; no cache or service-worker overrides',
     maxResponseBytes: maxBytes, persistedResponseContent: false, persistedScalarArrays: false },
   direct: null,
@@ -145,7 +148,7 @@ if (candidateModules) {
 }
 const tracked = new WeakMap();
 let active = null;
-let pointerAttemptCounter = 0;
+let graphQueryCounter = 0;
 const relevantUrl = raw => { try { const url = new URL(raw); return url.protocol === 'https:' && url.hostname === 'nomad-lab.eu'; } catch { return false; } };
 // CDP supplies the browser's preflight and CORS failure details that ordinary
 // Playwright request events intentionally omit. Persist only allowlisted
@@ -170,7 +173,7 @@ const cdpTarget = raw => {
   try {
     const url = new URL(raw);
     return url.protocol === 'https:' && url.hostname === 'nomad-lab.eu'
-      && /^\/prod\/v1\/api\/v1\/entries(?:\/|$)/u.test(url.pathname)
+      && /^\/prod\/v1\/api\/v1\/(?:entries(?:\/|$)|graph\/query$)/u.test(url.pathname)
       ? { host: url.hostname, path: url.pathname.slice(0, 220) } : null;
   } catch { return null; }
 };
@@ -180,12 +183,12 @@ const recordCdp = row => {
 };
 cdp.on('Network.requestWillBeSent', event => {
   const target = cdpTarget(event.request.url); if (!target) return;
-  const isPointerProjection = event.request.method === 'POST' && typeof event.request.postData === 'string'
-    && sha256(event.request.postData) === sha256(payload);
+  const isGraphPointerQuery = event.request.method === 'POST' && target.path.endsWith('/graph/query')
+    && typeof event.request.postData === 'string' && sha256(event.request.postData) === sha256(payload);
   const item = { host: target.host, path: target.path, method: event.request.method,
     resourceType: event.type, initiatorType: event.initiator?.type ?? null,
     requestHeaders: cdpHeaders(event.request.headers), timestamp: event.timestamp,
-    initialPointerProjection: isPointerProjection };
+    initialGraphPointerQuery: isGraphPointerQuery };
   cdpRequests.set(event.requestId, item);
   recordCdp({ event: 'requestWillBeSent', ...item });
 });
@@ -225,11 +228,11 @@ page.on('request', request => {
   const started = Date.now();
   const safe = request.headers();
   const postData = request.postDataBuffer();
-  const isPointerProjection = request.method() === 'POST' && url.pathname.endsWith(`/entries/${entryId}/archive/query`)
+  const isGraphPointerQuery = request.method() === 'POST' && url.pathname.endsWith('/graph/query')
     && postData != null && sha256(postData) === sha256(payload);
-  const event = { event: 'request', stage: active, method: request.method(), path: url.pathname.slice(0, 180),
+  const event = { event: 'request', stage: active, method: request.method(), host: url.hostname, path: url.pathname.slice(0, 180),
     resourceType: request.resourceType(), requestBytes: request.postDataBuffer()?.byteLength ?? 0,
-    ...(isPointerProjection ? { initialPointerProjection: true, attemptNumber: ++pointerAttemptCounter, startedAtMs: started } : {}),
+    ...(isGraphPointerQuery ? { initialGraphPointerQuery: true, queryNumber: ++graphQueryCounter, startedAtMs: started } : {}),
     requestHeaders: Object.fromEntries(['origin', 'content-type', 'accept', 'access-control-request-method', 'access-control-request-headers']
       .map(key => [key, safe[key] ?? null])) };
   tracked.set(request, { started, event }); evidence.ui.requestEvents.push(event); save();
@@ -308,7 +311,7 @@ try {
         && (status !== expected.prior || overlay !== expected.overlay);
       return done || failed;
     }, { source: 'nomad-electronic', record: entryId, prior: evidence.ui.search.status, overlay: await page.locator('#viewer-overlay').innerText().catch(() => '') }, { timeout: 100_000 });
-  } catch { /* bounded observation; the app's own request deadline is 30 s */ }
+  } catch { /* bounded observation; the client total-load deadline is 90 s */ }
   evidence.ui.terminal = await page.evaluate(() => {
     const state = window.__dataViewer?.getState?.();
     return { status: document.querySelector('#search-status')?.textContent?.trim()?.slice(0, 300) ?? null,
@@ -320,21 +323,19 @@ try {
         energyUnits: state.electronic.energyUnits, energyReference: state.electronic.energyReference } : null };
   });
   evidence.ui.selectionElapsedMs = Date.now() - started;
-  const pointerRequests = evidence.ui.requestEvents.filter(item => item.event === 'request' && item.initialPointerProjection === true);
-  evidence.ui.archivePostAttempts = pointerRequests.length;
-  evidence.ui.archivePostAttemptDetails = pointerRequests.map((request, index) => {
-    const completion = evidence.ui.requestEvents.find(item => item.attemptNumber === request.attemptNumber
+  const graphRequests = evidence.ui.requestEvents.filter(item => item.event === 'request' && item.initialGraphPointerQuery === true);
+  evidence.ui.graphPointerQueryCount = graphRequests.length;
+  evidence.ui.graphPointerQuery = graphRequests.map(request => {
+    const completion = evidence.ui.requestEvents.find(item => item.queryNumber === request.queryNumber
       && ['response', 'requestfailed'].includes(item.event));
-    const previous = pointerRequests[index - 1];
-    const previousCompletion = previous && evidence.ui.requestEvents.find(item => item.attemptNumber === previous.attemptNumber
-      && ['response', 'requestfailed'].includes(item.event));
-    return { attemptNumber: request.attemptNumber, requestBytes: request.requestBytes,
+    return { queryNumber: request.queryNumber, requestBytes: request.requestBytes,
       startedAfterSelectionMs: request.startedAtMs - started,
       completion: completion?.event ?? 'pending', elapsedMs: completion?.elapsedMs ?? null,
-      httpStatus: completion?.status ?? null, failure: completion?.failure ?? null,
-      backoffAfterPriorAttemptMs: previous && previousCompletion
-        ? request.startedAtMs - (previous.startedAtMs + (previousCompletion.elapsedMs ?? 0)) : null };
+      httpStatus: completion?.status ?? null, failure: completion?.failure ?? null };
   });
+  evidence.ui.graphAndArchiveRequests = evidence.ui.requestEvents.filter(item => item.event === 'request'
+    && item.host === 'nomad-lab.eu').map(item => ({ stage: item.stage, method: item.method, path: item.path,
+      requestBytes: item.requestBytes, initialGraphPointerQuery: item.initialGraphPointerQuery === true }));
   if (evidence.ui.terminal.viewerStatus === 'rendered' && evidence.ui.terminal.electronic?.bandPointCount > 0
     && evidence.ui.terminal.electronic?.dosPointCount > 0) {
     const bandsButton = page.locator('[data-view-mode="bands"]');
@@ -364,7 +365,8 @@ try {
       && evidence.ui.terminal.selectedSource === 'nomad-electronic' && evidence.ui.terminal.recordId === entryId
       ? 'loaded-bands-and-dos-rendered' : 'not-resolved';
     assert.equal(evidence.candidateOverlay.files['nomad-electronic.mjs'].servedCount, 1, 'the browser must load exactly the candidate NOMAD client module');
-    assert.equal(evidence.candidateOverlay.files['nomad-retry.mjs'].servedCount, 1, 'the browser must load exactly the candidate retry helper module');
+    assert.equal(evidence.ui.graphPointerQueryCount, 1, 'the selected entry must use exactly one Graph pointer query');
+    assert.equal(evidence.ui.graphPointerQuery[0]?.httpStatus, 200, 'the Graph pointer query must receive a real HTTP response');
     assert.equal(evidence.candidateOverlay.uiOutcome, 'loaded-bands-and-dos-rendered', 'candidate UI must render the exact real source record and numeric bands/DOS');
   }
   if (evidence.ui.terminal.viewerStatus === 'rendered') {
@@ -381,5 +383,5 @@ try {
 }
 process.stdout.write(`${JSON.stringify({ state: evidence.state, directStatus: evidence.direct?.status ?? null,
   directElapsedMs: evidence.direct?.headersElapsedMs ?? evidence.direct?.elapsedMs ?? null,
-  browserSelectionMs: evidence.ui.selectionElapsedMs ?? null, requestEvents: evidence.ui.requestEvents.length,
+  browserSelectionMs: evidence.ui.selectionElapsedMs ?? null, graphPointerQuery: evidence.ui.graphPointerQuery ?? [], requestEvents: evidence.ui.requestEvents.length,
   terminal: evidence.ui.terminal ?? null, evidencePath }, null, 2)}\n`);
