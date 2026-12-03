@@ -41,9 +41,9 @@ jobs:
       - name: Exercise real VASP Si and FHI-aims Al2O3 records in the visible UI
         run: |
           set +e
-          NOMAD_ENTRY_ID=Si4L2AFCIuYbEwEw-qWFU-ECNhrw_0 NOMAD_QUERY=Si4L2AFCIuYbEwEw-qWFU-ECNhrw_0 NOMAD_SEARCH_MODE=exact NOMAD_EXPECTED_PROGRAM=VASP NOMAD_EXPECTED_FORMULA=Si node scripts/probe-nomad-browser-context.mjs
+          NOMAD_ENTRY_ID=Si4L2AFCIuYbEwEw-qWFU-ECNhrw_0 NOMAD_QUERY=id:Si4L2AFCIuYbEwEw-qWFU-ECNhrw_0 NOMAD_SEARCH_MODE=exact NOMAD_EXPECTED_PROGRAM=VASP NOMAD_EXPECTED_FORMULA=Si node scripts/probe-nomad-browser-context.mjs
           vasp_status=$?
-          NOMAD_ENTRY_ID=Wq4p4eJG7cDP_W5LiW9rjvowkwUA NOMAD_QUERY=Wq4p4eJG7cDP_W5LiW9rjvowkwUA NOMAD_SEARCH_MODE=exact NOMAD_EXPECTED_PROGRAM=FHI-aims NOMAD_EXPECTED_FORMULA=Al2O3 node scripts/probe-nomad-browser-context.mjs
+          NOMAD_ENTRY_ID=Wq4p4eJG7cDP_W5LiW9rjvowkwUA NOMAD_QUERY=id:Wq4p4eJG7cDP_W5LiW9rjvowkwUA NOMAD_SEARCH_MODE=exact NOMAD_EXPECTED_PROGRAM=FHI-aims NOMAD_EXPECTED_FORMULA=Al2O3 node scripts/probe-nomad-browser-context.mjs
           alumina_status=$?
           test "$vasp_status" -eq 0 -a "$alumina_status" -eq 0
       - name: Retain bounded UI metadata and graph PNGs
