@@ -29,7 +29,22 @@ test('intent resolver keeps phase aliases, formulas, and digit-bearing identifie
   assert.equal(resolveQuery('graphite').phase.spaceGroupITNumber, 194);
   for (const term of ['iron', 'gold', 'water']) assert.notEqual(resolveQuery(term).intent, 'identifier');
   assert.equal(resolveQuery('1CRN').recordId, '1CRN');
+  assert.deepEqual(resolveQuery('id:mv-31000000'), { text: 'id:mv-31000000', normalized: 'MV-31000000', intent: 'identifier', exact: true, related: false, recordId: 'mv-31000000' });
+  assert.notEqual(resolveQuery('id:bad%20id').intent, 'identifier');
   assert.equal(resolveQuery('gold', { broadText: true }).intent, 'broad-text');
+});
+
+test('explicit OPTIMADE record IDs use a bounded exact-id search filter', async () => {
+  const client = createOptimadeClient(optimadeProviders['optimade-matterverse']);
+  let requestUrl;
+  const result = await client.search('id:mv-31000000', { fetchImpl: async (url) => {
+    requestUrl = new URL(url);
+    return jsonResponse({ data: [{ id: 'mv-31000000', attributes: { chemical_formula_reduced: 'B2O4Pd', chemical_formula_descriptive: 'B2O4Pd', nsites: 28 } }] });
+  } });
+  assert.equal(requestUrl.searchParams.get('filter'), 'id="mv-31000000"');
+  assert.equal(requestUrl.searchParams.get('page_limit'), '30');
+  assert.equal(result.length, 1);
+  assert.equal(result[0].id, 'mv-31000000');
 });
 
 test('Water name lookup returns only PubChem identity hits and never dispatches default RCSB text search', async () => {
