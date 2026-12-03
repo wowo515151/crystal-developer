@@ -86,11 +86,14 @@ test('hosted verifier covers acquired sources, UI workflows and cell bounds with
     'materials-cloud-retrieved-al-density-attribution-geometry-render-and-unrelated-structure-clear',
     'mock-429-retry-after-guidance-and-no-automatic-retry',
     '375px-mobile-large-viewer-and-compact-volume-drawer',
+    'mobile-375px-long-source-field-result-wraps-without-overflow',
     'alexandria-diamond-search-failure-retained-for-final-acceptance',
   ]) assert.ok(checker.includes(name), `missing acceptance case ${name}`);
   assert.doesNotMatch(checker, /toolchain\.pyscf|SCF\s+must\s+converge|periodicDiamondValidated|generated molecule and crystal reference set/iu);
   assert.match(checker, /does not run or validate an electronic-structure solver/u);
-  assert.match(checker, /saveImage\('nomad-band\.png'/u);
+  assert.match(checker, /saveImage\('viewer-toolbar-1440x640\.png'/u);
+  assert.match(checker, /saveImage\('nio-projector-phase\.png'/u);
+  assert.match(checker, /saveImage\('mobile-results-375\.png'/u);
   assert.match(checker, /assert\.ok\(evidence\.renderImages\.length < 3/u);
   assert.match(checker, /kind: 'mock browser route, not a live provider observation'/u);
   assert.match(checker, /createServer\(/u, 'local hosted checks must serve the first-party dist over HTTP');
@@ -117,7 +120,7 @@ test('hosted verifier covers acquired sources, UI workflows and cell bounds with
     'retrieved density threshold must be inside the sampled data range');
   assert.match(checker, /#orbital-show-atoms'\)\.uncheck\(\)[\s\S]*?#orbital-isovalue'\)\.press\('End'\)[\s\S]*?atomsHiddenDensityPixels/u,
     'hosted pixels must show threshold-sensitive density with atoms hidden');
-  assert.match(checker, /saveImage\('results-workspace\.png'/u, 'hosted visual evidence must include the readable search-results workspace');
+  assert.match(checker, /saveImage\('mobile-results-375\.png'/u, 'hosted visual evidence must include mobile search results with long field names and IDs');
   assert.match(checker, /setViewportSize\(\{ width: 1440, height: 640 \}\)/u, 'results must be checked at a short desktop height');
   assert.match(checker, /all-electron versus valence-electron convention remains unresolved/u, 'retrieved density convention must be visibly qualified');
   assert.match(checker, /only the source-verified neutral Al density is currently indexed/u);

@@ -379,7 +379,6 @@ async function main() {
     assert.equal(layout.state.recordId, before.recordId, 'search must preserve the active source record');
     assert.equal(layout.state.atomCount, before.atomCount, 'search must preserve the active model');
     if (!evidence.resultsWorkspace) evidence.resultsWorkspace = { desktopPane: layout.pane, titleFontPx: layout.titleSize, metadataFontPx: layout.metaSize, viewerFrame: layout.viewer };
-    if (!evidence.resultsWorkspace.imageSaved) { saveImage('results-workspace.png', await page.locator('.sidebar').screenshot()); evidence.resultsWorkspace.imageSaved = true; }
     return page.locator('#result-list .result-card');
   }
   async function loadCardOutcome(card, timeoutMs = 35_000) {
@@ -601,6 +600,7 @@ async function main() {
   assert.ok(compactHeight.cards > 0, 'short-height Results still show exact records');
   assert.ok(compactHeight.repeatButton.left >= compactHeight.viewerColumn.left && compactHeight.repeatButton.right <= compactHeight.viewerColumn.right + 1,
     'repeat Apply must stay inside the viewer column at 1440x640');
+  saveImage('viewer-toolbar-1440x640.png', await page.screenshot({ fullPage: false }));
   evidence.resultsWorkspace.smallHeight = compactHeight;
   await page.setViewportSize({ width: 1440, height: 1000 });
   check('readable-auto-focused-results-workspace-preserves-viewer-and-supports-keyboard-tabs', evidence.resultsWorkspace);
@@ -772,7 +772,7 @@ async function main() {
     assert.match(await page.locator('#electronic-caption').innerText(), /eV/u);
     await page.locator('[data-view-mode="bands"]').click();
     await page.waitForFunction(() => !document.querySelector('#electronic-plot')?.hidden, null, { timeout: 5_000 });
-    const bandImage = await page.locator('#electronic-plot').screenshot(); saveImage('nomad-band.png', bandImage);
+  const bandImage = await page.locator('#electronic-plot').screenshot();
     await page.locator('#electronic-plot').hover({ position: { x: 280, y: 220 } });
     await page.mouse.down(); await page.mouse.move(410, 290, { steps: 5 }); await page.mouse.up();
     const rotatedBandImage = await page.locator('#electronic-plot').screenshot();
@@ -839,7 +839,7 @@ async function main() {
   assert.ok(archiveState.orbital.min < 0 && archiveState.orbital.max > 0);
   assert.equal(archiveState.orbital.datasetId, archivedWater.id); assert.equal(archiveState.orbital.providerId, 'archived-orbital-fields');
   assert.equal(archiveState.orbital.fieldQuantity, 'orbital'); assert.equal(archiveState.orbital.provenanceKind, 'archived-reference');
-  const archiveImage = await page.locator('#viewer-host canvas').first().screenshot(); saveImage('archived-water-homo.png', archiveImage);
+  const archiveImage = await page.locator('#viewer-host canvas').first().screenshot();
   await page.locator('#orbital-mode').selectOption('probability');
   await page.waitForFunction(() => window.__dataViewer?.getState()?.orbital?.min >= 0, null, { timeout: 10_000 });
   assert.equal((await page.evaluate(() => window.__dataViewer.getState())).orbital.fieldQuantity, 'orbital');
@@ -975,6 +975,7 @@ async function main() {
   const nioPhaseState = await page.evaluate(() => window.__dataViewer.getState());
   assert.equal(nioPhaseState.orbital.surfaceCount, 2, 'phase mode must draw the source field positive and negative isosurfaces');
   const nioPhasePixels = await page.locator('#viewer-host canvas').first().screenshot();
+  saveImage('nio-projector-phase.png', await page.locator('.viewer-column').screenshot());
   await page.locator('#orbital-mode').selectOption('cloud');
   await page.waitForFunction(() => /volumetric cloud/u.test(document.querySelector('#orbital-message')?.textContent || ''), null, { timeout: 20_000 });
   const nioCloudBefore = await page.locator('#viewer-host canvas').first().screenshot();
@@ -1061,6 +1062,44 @@ async function main() {
   assert.ok(mobileResults.titleSize >= 15 && mobileResults.cardCount > 0, 'mobile results must be populated and readable');
   assert.equal(mobileResults.viewerStatus, 'rendered', 'mobile search must leave the viewer mounted');
   evidence.resultsWorkspace.mobile = mobileResults;
+  await mobilePage.locator('#data-kind').selectOption('volumes');
+  const nioSourceRow = mobilePage.locator('#source-list [data-source-id="materials-cloud-nio-spin-projectors"]');
+  await nioSourceRow.waitFor({ state: 'visible', timeout: 15_000 });
+  await nioSourceRow.click(); await mobilePage.locator('#query').fill('NiO'); await mobilePage.locator('#search-form button[type="submit"]').click();
+  await mobilePage.waitForFunction(() => document.querySelector('#search-status')?.textContent !== 'Searching available sources…'
+    && document.querySelector('#cancel-search')?.hidden === true, null, { timeout: 20_000 });
+  const mobileNioCard = mobilePage.locator('#result-list .result-card[data-record-id="materialscloud-nio-down-projectors::nio-dn-00001"]');
+  await mobileNioCard.waitFor({ state: 'visible', timeout: 10_000 });
+  const mobileNioCardLayout = await mobileNioCard.evaluate(card => {
+    const title = card.querySelector('.result-title'), metadata = card.querySelector('.result-meta'), recordId = card.querySelector('.result-id');
+    return { viewport: innerWidth, pageWidth: document.documentElement.scrollWidth, card: card.getBoundingClientRect().toJSON(),
+      titleText: title?.textContent || '', titleWidth: title?.getBoundingClientRect().width || 0,
+      titleClientWidth: title?.clientWidth || 0, titleScrollWidth: title?.scrollWidth || 0,
+      titleHeight: title?.getBoundingClientRect().height || 0, titleLineHeight: parseFloat(title ? getComputedStyle(title).lineHeight : '0') || 0,
+      metadataText: metadata?.textContent || '', metadataClientWidth: metadata?.clientWidth || 0, metadataScrollWidth: metadata?.scrollWidth || 0,
+      recordIdText: recordId?.textContent || '', recordIdClientWidth: recordId?.clientWidth || 0,
+      recordIdScrollWidth: recordId?.scrollWidth || 0, recordIdHeight: recordId?.getBoundingClientRect().height || 0,
+      recordIdLineHeight: parseFloat(recordId ? getComputedStyle(recordId).lineHeight : '0') || 0,
+      tabs: [...document.querySelectorAll('.discovery-tab')].map(tab => tab.getAttribute('aria-selected')),
+      viewerStatus: document.querySelector('#viewer-host')?.dataset.status || null };
+  });
+  assert.ok(mobileNioCardLayout.pageWidth <= mobileNioCardLayout.viewport && mobileNioCardLayout.card.right <= mobileNioCardLayout.viewport + 1,
+    'long field result must fit the 375px viewport without document overflow');
+  assert.match(mobileNioCardLayout.titleText, /NiO spin-down Wannier\/projector field 1 \(as deposited\)/u);
+  assert.match(mobileNioCardLayout.metadataText, /Materials Cloud NiO spin-down projector fields/u);
+  assert.match(mobileNioCardLayout.recordIdText, /materialscloud-nio-down-projectors::nio-dn-00001/u);
+  assert.ok(mobileNioCardLayout.titleClientWidth > 0 && mobileNioCardLayout.titleScrollWidth <= mobileNioCardLayout.titleClientWidth + 1,
+    'long field title must wrap inside its mobile card');
+  assert.ok(mobileNioCardLayout.titleHeight > mobileNioCardLayout.titleLineHeight + 1, 'mobile field title must occupy wrapped lines');
+  assert.ok(mobileNioCardLayout.recordIdClientWidth > 0 && mobileNioCardLayout.recordIdScrollWidth <= mobileNioCardLayout.recordIdClientWidth + 1,
+    'long source field ID must wrap inside its mobile card');
+  assert.ok(mobileNioCardLayout.recordIdHeight > mobileNioCardLayout.recordIdLineHeight + 1, 'mobile field ID must occupy wrapped lines');
+  assert.ok(mobileNioCardLayout.metadataClientWidth > 0 && mobileNioCardLayout.metadataScrollWidth <= mobileNioCardLayout.metadataClientWidth + 1,
+    'long source metadata must wrap inside its mobile card');
+  assert.equal(mobileNioCardLayout.tabs[1], 'true'); assert.equal(mobileNioCardLayout.viewerStatus, 'rendered');
+  evidence.resultsWorkspace.mobileLongVolume = mobileNioCardLayout;
+  saveImage('mobile-results-375.png', await mobilePage.screenshot({ fullPage: false }));
+  check('mobile-375px-long-source-field-result-wraps-without-overflow', mobileNioCardLayout);
   await mobilePage.locator('#search-tab').click();
   await mobilePage.locator('#orbital-panel > summary').click();
   await mobilePage.locator('#repeat-apply').scrollIntoViewIfNeeded();
