@@ -86,6 +86,7 @@ test('hosted verifier covers acquired sources, UI workflows and cell bounds with
     'materials-cloud-retrieved-al-density-attribution-geometry-render-and-unrelated-structure-clear',
     'mock-429-retry-after-guidance-and-no-automatic-retry',
     '375px-mobile-large-viewer-and-compact-volume-drawer',
+    'alexandria-diamond-search-failure-retained-for-final-acceptance',
   ]) assert.ok(checker.includes(name), `missing acceptance case ${name}`);
   assert.doesNotMatch(checker, /toolchain\.pyscf|SCF\s+must\s+converge|periodicDiamondValidated|generated molecule and crystal reference set/iu);
   assert.match(checker, /does not run or validate an electronic-structure solver/u);
@@ -95,6 +96,10 @@ test('hosted verifier covers acquired sources, UI workflows and cell bounds with
   assert.match(checker, /createServer\(/u, 'local hosted checks must serve the first-party dist over HTTP');
   assert.match(checker, /await import\(clientsUrl\.href\)/u, 'browser module inspection must use the app module cache version');
   assert.match(checker, /loadCardOutcome/u, 'provider selection must observe terminal load outcomes instead of waiting blindly');
+  assert.match(checker, /activeSearchContext = context/u, 'network observations must be tied to the specific visible query and selected source');
+  assert.match(checker, /mockRequestObservations: controlledRouteObservations/u, 'synthetic route responses must be separately identified as mocks');
+  assert.match(checker, /page\.reload\(\{ waitUntil: 'domcontentloaded'/u, 'live source checks must start in a fresh app after controlled route tests');
+  assert.match(checker, /assert\.deepEqual\(blockingSourceFailures, \[\]/u, 'unexpected provider errors remain fatal after independent checks finish');
   assert.ok(checker.includes('Load failed\\.'), 'provider failures must be captured as visible UI statuses');
   assert.ok(checker.includes('data-record-id=') && checker.includes('knownAluminaId'), 'known Al2O3 entry must be selected by stable public result identity');
   assert.ok(checker.includes("const knownAluminaId = 'Wq4p4eJG7cDP_W5LiW9rjvowkwUA'"), 'known Al2O3 entry identity must be pinned in the live check');

@@ -49,6 +49,9 @@ const evidence = {
 };
 let server, browser, page, mobilePage;
 const networkObservations = [];
+const controlledRouteObservations = [];
+let activeSearchContext = null;
+let activeMockFixture = null;
 
 function save() {
   mkdirSync(path.dirname(evidencePath), { recursive: true });
@@ -292,11 +295,11 @@ async function main() {
   page.on('console', message => { if (message.type() === 'error') consoleErrors.push(String(message.text()).slice(0, 300)); });
   page.on('response', response => {
     if (networkObservations.length >= 160) return;
-    try { const url = new URL(response.url()); if (url.protocol === 'https:' && !url.hostname.endsWith('github.io')) networkObservations.push({ kind: 'response', host: url.host, path: url.pathname.slice(0, 180), status: response.status() }); } catch { /* ignore non-URL browser responses */ }
+    try { const url = new URL(response.url()); if (url.protocol === 'https:' && !url.hostname.endsWith('github.io')) networkObservations.push({ kind: 'response', host: url.host, path: url.pathname.slice(0, 180), status: response.status(), search: activeSearchContext, mockFixture: activeMockFixture }); } catch { /* ignore non-URL browser responses */ }
   });
   page.on('requestfailed', request => {
     if (networkObservations.length >= 160) return;
-    try { const url = new URL(request.url()); if (url.protocol === 'https:' && !url.hostname.endsWith('github.io')) networkObservations.push({ kind: 'requestfailed', host: url.host, path: url.pathname.slice(0, 180), method: request.method(), failure: request.failure()?.errorText?.slice(0, 160) || null }); } catch { /* ignore non-URL browser requests */ }
+    try { const url = new URL(request.url()); if (url.protocol === 'https:' && !url.hostname.endsWith('github.io')) networkObservations.push({ kind: 'requestfailed', host: url.host, path: url.pathname.slice(0, 180), method: request.method(), failure: request.failure()?.errorText?.slice(0, 160) || null, search: activeSearchContext, mockFixture: activeMockFixture }); } catch { /* ignore non-URL browser requests */ }
   });
   await page.goto(new URL('dataviewer/', rootUrl).href, { waitUntil: 'domcontentloaded', timeout: 30_000 });
   await page.locator('#viewer-host canvas').first().waitFor({ state: 'visible', timeout: 30_000 });
@@ -336,6 +339,7 @@ async function main() {
   const expectedActiveSourceIds = [...new Set(Object.values(capabilityIds).flat())].sort();
   const loadedSourceIds = new Set();
   const intermittentSourceOutcomes = new Map();
+  const blockingSourceFailures = [];
   await page.locator('#data-kind').selectOption('structures');
   assert.equal(await page.locator('#search-tab').getAttribute('role'), 'tab');
   assert.equal(await page.locator('#results-tab').getAttribute('role'), 'tab');
@@ -354,9 +358,14 @@ async function main() {
   }
   async function search(query, id, kind, timeoutMs = 35_000) {
     const before = await page.evaluate(() => { const state = window.__dataViewer.getState(); return { recordId: state.recordId, atomCount: state.atomCount }; });
-    await selectSource(id, kind); await page.locator('#query').fill(query); await page.locator('#search-form button[type="submit"]').click();
-    await page.waitForFunction(() => document.querySelector('#search-status')?.textContent !== 'Searching available sources…'
-      && document.querySelector('#cancel-search')?.hidden === true, null, { timeout: timeoutMs });
+    await selectSource(id, kind); await page.locator('#query').fill(query);
+    const context = { stage: 'visible UI search', query: String(query).slice(0, 100), sourceId: id, kind };
+    activeSearchContext = context;
+    try {
+      await page.locator('#search-form button[type="submit"]').click();
+      await page.waitForFunction(() => document.querySelector('#search-status')?.textContent !== 'Searching available sources…'
+        && document.querySelector('#cancel-search')?.hidden === true, null, { timeout: timeoutMs });
+    } finally { if (activeSearchContext === context) activeSearchContext = null; }
     assert.equal(await page.locator('#results-tab').getAttribute('aria-selected'), 'true', 'search must show the Results workspace automatically');
     assert.equal(await page.locator('#results-pane').isVisible(), true, 'results pane must be visible after search');
     await page.waitForFunction(() => document.activeElement?.id === 'results-heading', null, { timeout: 5_000 });
@@ -387,16 +396,41 @@ async function main() {
     return { state: await page.evaluate(() => window.__dataViewer.getState()), failure: null, resultText: await card.innerText() };
   }
   async function attemptNomadElectronic(query, recordId) {
-    const cards = await search(query, 'nomad-electronic', 'electronic', 90_000);
-    assert.ok(await cards.count() > 0, `NOMAD returned no electronic ${query} records: ${await page.locator('#search-status').innerText()}`);
-    const card = page.locator(`#result-list .result-card[data-record-id="${recordId}"]`);
-    assert.equal(await card.count(), 1, `NOMAD ${query} search must expose the receipt-bound record ${recordId}`);
-    assert.match(await card.locator('.result-id').innerText(), new RegExp(recordId, 'u'));
-    const before = await page.evaluate(() => {
+    const priorModel = await page.evaluate(() => {
       const state = window.__dataViewer.getState();
       return { selectedSource: state.selectedSource, recordId: state.recordId, sourceUrl: state.sourceUrl, atomCount: state.atomCount,
         viewerMode: state.viewerMode, repeat: state.lattice?.repeat || null, electronic: state.electronic };
     });
+    const cards = await search(query, 'nomad-electronic', 'electronic', 90_000);
+    if (!(await cards.count())) {
+      const status = await page.locator('#search-status').innerText();
+      if (/^Search failed\. NOMAD bands & DOS: The request timed out\./u.test(status)) {
+        const requestFailure = networkObservations.findLast(item => item.kind === 'requestfailed' && item.host === 'nomad-lab.eu'
+          && /\/prod\/v1\/api\/v1\/entries\/query$/u.test(item.path) && item.search?.query === query && item.search?.sourceId === 'nomad-electronic');
+        assert.ok(requestFailure, `NOMAD ${query} search timeout must match a failed electronic entry request`);
+        const after = await page.evaluate(() => {
+          const state = window.__dataViewer.getState();
+          return { selectedSource: state.selectedSource, recordId: state.recordId, sourceUrl: state.sourceUrl, atomCount: state.atomCount,
+            viewerMode: state.viewerMode, repeat: state.lattice?.repeat || null, electronic: state.electronic };
+        });
+        assert.deepEqual(after, priorModel, `NOMAD ${query} search timeout must preserve the previous source, model and graph`);
+        const priorSuccessfulUiReceipt = { runId: '46992732264', description: 'Accepted baseline recorded successful NOMAD Si and Al2O3 bands/DOS UI graph loads.' };
+        const failure = { source: 'nomad-electronic', query, recordId, stage: 'visible UI search', status, priorModelPreserved: after, requestFailure, priorSuccessfulUiReceipt };
+        evidence.sourceSearches.push({ ...failure, outcome: 'provider-search-timeout' });
+        const previous = intermittentSourceOutcomes.get('nomad-electronic');
+        intermittentSourceOutcomes.set('nomad-electronic', { priorSuccessfulUiReceipt, outcomes: [...(previous?.outcomes || []), failure] });
+        check('nomad-electronic-bounded-timeout-preserves-prior-model-with-prior-ui-receipt', { query, recordId, requestFailure, priorModelPreserved: after, priorSuccessfulUiReceipt });
+        return null;
+      }
+      const failure = { source: 'nomad-electronic', query, stage: 'visible UI search', status,
+        requestObservations: networkObservations.filter(item => item.search?.query === query && item.search?.sourceId === 'nomad-electronic') };
+      blockingSourceFailures.push(failure); evidence.sourceSearches.push({ ...failure, outcome: 'provider-search-failure' });
+      check('nomad-electronic-search-failure-retained-for-final-acceptance', { query, status });
+      return null;
+    }
+    const card = page.locator(`#result-list .result-card[data-record-id="${recordId}"]`);
+    assert.equal(await card.count(), 1, `NOMAD ${query} search must expose the receipt-bound record ${recordId}`);
+    assert.match(await card.locator('.result-id').innerText(), new RegExp(recordId, 'u'));
     const outcome = await loadCardOutcome(card, 90_000);
     if (outcome.failure) {
       assert.match(outcome.failure, /^Load failed\. NOMAD bands & DOS: The request timed out\./u,
@@ -409,7 +443,7 @@ async function main() {
         return { selectedSource: state.selectedSource, recordId: state.recordId, sourceUrl: state.sourceUrl, atomCount: state.atomCount,
           viewerMode: state.viewerMode, repeat: state.lattice?.repeat || null, electronic: state.electronic };
       });
-      assert.deepEqual(after, before, `NOMAD ${query} timeout must preserve the active model and its source-bound graph`);
+      assert.deepEqual(after, priorModel, `NOMAD ${query} timeout must preserve the active model and its source-bound graph`);
       const priorSuccessfulUiReceipt = { runId: '46992732264', description: 'Accepted baseline recorded successful NOMAD Si and Al2O3 bands/DOS UI graph loads.' };
       const failure = { source: 'nomad-electronic', query, recordId, status: outcome.failure, resultText: outcome.resultText,
         priorModelPreserved: after, requestFailure, priorSuccessfulUiReceipt };
@@ -456,13 +490,33 @@ async function main() {
       check('nomad-optimade-timeout-ui-preserves-prior-model-with-prior-success-receipt', { status, priorModelPreserved: afterTimeout, requestFailure, priorSuccessfulUiReceipt: priorSuccess });
       return { source, query, outcome: 'provider-timeout', status };
     }
+    if (!(await cards.count())) {
+      const status = await page.locator('#search-status').innerText();
+      if (/^Search failed\./u.test(status)) {
+        const requestObservations = networkObservations.filter(item => item.search?.query === query && item.search?.sourceId === source);
+        const failure = { source, query, stage: 'visible UI search', status, priorModelPreserved: await page.evaluate(() => {
+          const state = window.__dataViewer.getState(); return { source: state.selectedSource, recordId: state.recordId, sourceUrl: state.sourceUrl, atomCount: state.atomCount };
+        }), requestObservations };
+        blockingSourceFailures.push(failure); evidence.sourceSearches.push({ ...failure, outcome: 'provider-search-failure' });
+        check('source-search-failure-retained-for-final-acceptance', { source, query, status, requestCount: requestObservations.length });
+        return { source, query, outcome: 'provider-search-failure', status };
+      }
+    }
     assert.ok(await cards.count() > 0, `${source} returned no UI cards for ${query}: ${await page.locator('#search-status').innerText()}`);
     const card = id ? page.locator(`#result-list .result-card[data-record-id="${id}"]`) : cards.first();
     assert.equal(await card.count(), 1, `${source} must expose its verified result ID ${id || '(from the exact live result)'}`);
     const resultId = await card.getAttribute('data-record-id'); assert.ok(resultId, `${source} result must have a public record ID`);
     assert.ok((await card.innerText()).includes(`Record ${resultId}`), `${source} card must show its public record ID`);
     const beforePixels = await page.locator('#viewer-host canvas').first().screenshot();
-    const state = await loadCard(card, 60_000);
+    const load = await loadCardOutcome(card, 60_000);
+    if (load.failure) {
+      const failure = { source, query, recordId: resultId, stage: 'visible UI load', status: load.failure, resultText: load.resultText,
+        requestObservations: networkObservations.filter(item => item.search?.query === query && item.search?.sourceId === source) };
+      blockingSourceFailures.push(failure); evidence.sourceSearches.push({ ...failure, outcome: 'provider-load-failure' });
+      check('source-load-failure-retained-for-final-acceptance', { source, query, recordId: resultId, status: load.failure });
+      return { source, query, recordId: resultId, outcome: 'provider-load-failure', status: load.failure };
+    }
+    const state = load.state;
     assert.equal(state.selectedSource, source); assert.equal(state.recordId, resultId);
     assert.equal(new URL(state.sourceUrl).host, host, `${source} selected record must remain bound to its source URL`);
     assert.ok(Number.isInteger(state.atomCount) && state.atomCount > 0, `${source} viewer geometry must contain atoms`);
@@ -576,12 +630,18 @@ async function main() {
   } finally { await page.unroute(cancelFixtureUrl, cancelFixture); }
 
   let controlledFailureRequests = 0;
-  const genericErrorFixture = async route => { controlledFailureRequests++; await route.fulfill({ status: 503, headers: mockJsonHeaders, body: JSON.stringify({ error: 'Verifier-only partial failure fixture.' }) }); };
+  const genericErrorFixture = async route => {
+    controlledFailureRequests++;
+    try { const url = new URL(route.request().url()); if (controlledRouteObservations.length < 32) controlledRouteObservations.push({ fixture: activeMockFixture,
+      search: activeSearchContext, host: url.host, path: url.pathname.slice(0, 180), method: route.request().method(), status: 503 }); } catch { /* bounded mock receipt only */ }
+    await route.fulfill({ status: 503, headers: mockJsonHeaders, body: JSON.stringify({ error: 'Verifier-only partial failure fixture.' }) });
+  };
   const partialPubChemCidsUrl = 'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/fastformula/H2O/cids/JSON';
   const partialPubChemPropertiesUrl = 'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/962/property/Title,IUPACName,MolecularFormula/JSON';
   const partialPubChemCidsFixture = route => route.fulfill({ status: 200, headers: mockJsonHeaders, body: JSON.stringify({ IdentifierList: { CID: [962] } }) });
   const partialPubChemPropertiesFixture = route => route.fulfill({ status: 200, headers: mockJsonHeaders,
     body: JSON.stringify({ PropertyTable: { Properties: [{ CID: 962, Title: 'Water', IUPACName: 'oxidane', MolecularFormula: 'H2O' }] } }) });
+  activeMockFixture = 'controlled-h2o-partial-failure';
   await page.route('https://**/*', genericErrorFixture);
   await page.route(partialPubChemCidsUrl, partialPubChemCidsFixture);
   await page.route(partialPubChemPropertiesUrl, partialPubChemPropertiesFixture);
@@ -598,19 +658,38 @@ async function main() {
     assert.match(await page.locator('#search-status').innerText(), /Found 1 exact record.*could not be searched/u);
     assert.ok(controlledFailureRequests > 0, 'at least one other available source must make a request and receive the controlled failure');
     evidence.resultsWorkspace.partial = { kind: 'controlled browser routes: PubChem H2O/CID 962 exact hit plus synthetic HTTP 503 responses, not provider observations', retainedExactCards: 1,
-      controlledFailureRequests, status: await page.locator('#search-status').innerText() };
+      controlledFailureRequests, controlledRoutes: controlledRouteObservations.slice(-16), status: await page.locator('#search-status').innerText() };
   } finally {
     await page.unroute('https://**/*', genericErrorFixture);
     await page.unroute(partialPubChemCidsUrl, partialPubChemCidsFixture);
     await page.unroute(partialPubChemPropertiesUrl, partialPubChemPropertiesFixture);
+    activeMockFixture = null;
   }
-  await page.locator('#edit-search').click();
-  await page.locator('.source-row').first().click();
+  await page.reload({ waitUntil: 'domcontentloaded', timeout: 30_000 });
+  await page.locator('#viewer-host canvas').first().waitFor({ state: 'visible', timeout: 30_000 });
+  await page.waitForFunction(() => window.__dataViewer?.getState()?.status === 'rendered', null, { timeout: 30_000 });
+  await page.locator('#source-list [data-source-id]').first().waitFor({ state: 'visible', timeout: 30_000 });
+  evidence.resultsWorkspace.fixtureIsolation = { routeCleanup: true, freshApplicationReload: true,
+    mockRequestCount: controlledFailureRequests, mockRequestObservations: controlledRouteObservations.slice(-16),
+    followingSearchesCarryMockMarker: false };
   check('results-workspace-empty-error-partial-and-cancel-states', evidence.resultsWorkspace);
 
   const diamondCards = await search('diamond', 'optimade-alexandria', 'crystals');
-  assert.ok(await diamondCards.count() > 0, 'Alexandria phase lookup must return diamond');
-  const diamondState = await loadCard(diamondCards.first());
+  const diamondSearchEvents = networkObservations.filter(item => item.search?.query === 'diamond' && item.search?.sourceId === 'optimade-alexandria');
+  const diamondMockMatches = controlledRouteObservations.filter(item => item.search?.query === 'diamond' && item.search?.sourceId === 'optimade-alexandria');
+  evidence.sourceSearches.push({ source: 'optimade-alexandria', query: 'diamond', stage: 'post-fixture fresh-app search',
+    routeCleanupVerified: diamondMockMatches.length === 0, mockMatches: diamondMockMatches, requestObservations: diamondSearchEvents });
+  assert.equal(diamondMockMatches.length, 0, 'controlled HTTP 503 route must not intercept the isolated live Alexandria search');
+  assert.ok(diamondSearchEvents.every(item => item.mockFixture == null), 'live Alexandria request evidence must not carry a mock-fixture marker');
+  let diamondState = null;
+  if (!(await diamondCards.count())) {
+    const status = await page.locator('#search-status').innerText();
+    const failure = { source: 'optimade-alexandria', query: 'diamond', stage: 'post-fixture fresh-app search', status,
+      requestObservations: diamondSearchEvents, mockedRequestsForQuery: diamondMockMatches };
+    blockingSourceFailures.push(failure); evidence.sourceSearches.push({ ...failure, outcome: 'provider-search-failure' });
+    check('alexandria-diamond-search-failure-retained-for-final-acceptance', { status, requestCount: diamondSearchEvents.length, routeCleanupVerified: true });
+  } else {
+  diamondState = await loadCard(diamondCards.first());
   assert.equal(diamondState.selectedSource, 'optimade-alexandria');
   const sourceAtoms = diamondState.lattice.sourceSiteCount;
   assert.ok(Number.isInteger(sourceAtoms) && sourceAtoms > 0);
@@ -640,6 +719,7 @@ async function main() {
   evidence.sourceSearches.push({ source: 'optimade-alexandria', query: 'diamond', sourceAtoms, repeatedAtoms: diamondRepeated.atomCount,
     cellVolumeA3: diamondRepeated.lattice.sourceCell.volume, sourceCell: diamondRepeated.lattice.sourceCell.vectors });
   check('alexandria-diamond-live-phase-and-configurable-repeat-preserves-source-cell', { sourceAtoms, repeatedAtoms: diamondRepeated.atomCount });
+  }
 
   const activeStructureRecords = [
     { source: 'rcsb-pdb', query: '1CRN', kind: 'structures', id: '1CRN', host: 'files.rcsb.org', atoms: 327 },
@@ -958,11 +1038,13 @@ async function main() {
     'every available source must render in this run, except the narrowly documented NOMAD timeout with a prior successful UI receipt');
   evidence.sourceCoverage = { expectedAvailableSourceIds: expectedActiveSourceIds, uiLoadedSourceIds,
     intermittentTimeoutsWithPriorUiSuccess: [...intermittentSourceOutcomes.entries()].map(([sourceId, outcome]) => ({ sourceId, ...outcome })),
+    blockingProviderFailures: blockingSourceFailures,
     count: expectedActiveSourceIds.length, exactMatch: true,
     allCurrentProviderResultsLoaded: expectedActiveSourceIds.every(id => loadedSourceIds.has(id)) };
   check('all-available-sources-rendered-or-have-bounded-timeout-and-prior-ui-success', { currentUiLoadedSourceIds: uiLoadedSourceIds,
     intermittentTimeoutSourceIds: intermittentSources,
     diagnosedDispatcherIssue: 'A prior audit passed electronic/volume IDs to a structure-only validator. The dispatcher now accepts registered clients exposing search() for explicit source selection; default source dispatch remains structure-only.' });
+  assert.deepEqual(blockingSourceFailures, [], 'unexpected provider failures must be reported after independent crystal and field checks finish');
   evidence.state = 'passed'; evidence.finishedAt = new Date().toISOString();
 }
 
