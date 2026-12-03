@@ -491,24 +491,35 @@ async function main() {
     evidence.resultsWorkspace.cancelled = { kind: 'controlled delayed browser route fixture, not a provider observation', modelAtomsPreserved: 3 };
   } finally { await page.unroute(cancelFixtureUrl, cancelFixture); }
 
-  const genericErrorFixture = async route => route.fulfill({ status: 503, headers: mockJsonHeaders, body: JSON.stringify({ error: 'Verifier-only partial failure fixture.' }) });
-  const partialPubChemUrl = 'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/water/cids/JSON';
-  const partialPubChemFixture = route => route.fulfill({ status: 200, headers: mockJsonHeaders, body: JSON.stringify({ IdentifierList: { CID: [962] } }) });
-  await page.route('https://**/*', genericErrorFixture); await page.route(partialPubChemUrl, partialPubChemFixture);
+  let controlledFailureRequests = 0;
+  const genericErrorFixture = async route => { controlledFailureRequests++; await route.fulfill({ status: 503, headers: mockJsonHeaders, body: JSON.stringify({ error: 'Verifier-only partial failure fixture.' }) }); };
+  const partialPubChemCidsUrl = 'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/fastformula/H2O/cids/JSON';
+  const partialPubChemPropertiesUrl = 'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/962/property/Title,IUPACName,MolecularFormula/JSON';
+  const partialPubChemCidsFixture = route => route.fulfill({ status: 200, headers: mockJsonHeaders, body: JSON.stringify({ IdentifierList: { CID: [962] } }) });
+  const partialPubChemPropertiesFixture = route => route.fulfill({ status: 200, headers: mockJsonHeaders,
+    body: JSON.stringify({ PropertyTable: { Properties: [{ CID: 962, Title: 'Water', IUPACName: 'oxidane', MolecularFormula: 'H2O' }] } }) });
+  await page.route('https://**/*', genericErrorFixture);
+  await page.route(partialPubChemCidsUrl, partialPubChemCidsFixture);
+  await page.route(partialPubChemPropertiesUrl, partialPubChemPropertiesFixture);
   try {
     await page.locator('#edit-search').click();
     const allSourcesRow = page.locator('#source-list .source-row').filter({ hasText: 'All available sources' });
     await allSourcesRow.click();
     assert.equal(await allSourcesRow.getAttribute('aria-pressed'), 'true', 'partial-failure fixture must search every available source');
-    await page.locator('#query').fill('water'); await page.locator('#search-form button[type="submit"]').click();
+    await page.locator('#query').fill('H2O'); await page.locator('#search-form button[type="submit"]').click();
     await page.waitForFunction(() => document.querySelector('#search-status')?.textContent !== 'Searching available sources…'
       && document.querySelector('#cancel-search')?.hidden === true, null, { timeout: 35_000 });
     assert.equal(await page.locator('#results-tab').getAttribute('aria-selected'), 'true');
     assert.equal(await page.locator('#result-list .result-card').count(), 1, 'one successful provider result remains visible beside partial errors');
     assert.match(await page.locator('#search-status').innerText(), /Found 1 exact record.*could not be searched/u);
-    evidence.resultsWorkspace.partial = { kind: 'controlled browser routes: PubChem hit plus synthetic failures, not provider observations', retainedExactCards: 1,
-      status: await page.locator('#search-status').innerText() };
-  } finally { await page.unroute('https://**/*', genericErrorFixture); await page.unroute(partialPubChemUrl, partialPubChemFixture); }
+    assert.ok(controlledFailureRequests > 0, 'at least one other available source must make a request and receive the controlled failure');
+    evidence.resultsWorkspace.partial = { kind: 'controlled browser routes: PubChem H2O/CID 962 exact hit plus synthetic HTTP 503 responses, not provider observations', retainedExactCards: 1,
+      controlledFailureRequests, status: await page.locator('#search-status').innerText() };
+  } finally {
+    await page.unroute('https://**/*', genericErrorFixture);
+    await page.unroute(partialPubChemCidsUrl, partialPubChemCidsFixture);
+    await page.unroute(partialPubChemPropertiesUrl, partialPubChemPropertiesFixture);
+  }
   await page.locator('#edit-search').click();
   await page.locator('.source-row').first().click();
   check('results-workspace-empty-error-partial-and-cancel-states', evidence.resultsWorkspace);
