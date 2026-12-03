@@ -1008,7 +1008,10 @@ async function main() {
     assert.ok(await archivedCards.count() > 0);
     const targetCard = archivedCards.filter({ hasText: new RegExp(String(corruptField.label).replace(/[.*+?^${}()|[\]\\]/gu, '\\$&'), 'iu') }).first();
     assert.ok(await targetCard.count() > 0, 'cold-cache UI result must expose the selected field');
-    const failedLoadState = await loadCard(targetCard);
+    const failedLoadOutcome = await loadCardOutcome(targetCard);
+    assert.match(failedLoadOutcome.failure || '', /^Structure loaded; matching source volume could not be displayed\./u,
+      'the controlled equal-length archive response must preserve the structure while reporting a visible integrity failure');
+    const failedLoadState = failedLoadOutcome.state;
     assert.equal(failedLoadState.selectedSource, 'archived-orbital-fields');
     assert.equal(failedLoadState.orbital.providerId, null, 'failed field integrity must leave no active volume-provider attribution');
     assert.equal(failedLoadState.orbital.fieldType, null, 'corrupted source bytes must never leave an active volume');
