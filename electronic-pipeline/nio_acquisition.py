@@ -153,6 +153,7 @@ def acquire_nio(probe: Any, budget: Any) -> tuple[dict[str, bytes], dict[str, An
             or range_meta.get("content_range") != f"bytes 0-{initial - 1}/{source['archiveSizeBytes']}"
             or not prefix.startswith(b"\x1f\x8b")):
         raise NioAcquisitionError("first exact NiO archive range failed; archive not parsed")
+    prefix = bytearray(prefix)
 
     cube_module = load_cube_stream()
     target_path = field_lock["memberName"]
