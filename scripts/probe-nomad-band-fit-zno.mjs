@@ -358,12 +358,16 @@ try {
     const visibleCards = await page.locator('#result-list .result-card').evaluateAll(cards => cards.map(item => ({
       sourceId: item.dataset.sourceId, recordId: item.dataset.recordId, pressed: item.getAttribute('aria-pressed') === 'true',
     })));
+    const loadEvents = requestEvents.slice(start).filter(event => event.stage === 'visible UI load'
+      && event.query === 'ZnO' && event.sourceId === 'optimade-nomad');
+    const graph = loadEvents.find(event => event.method === 'POST' && event.path.endsWith('/graph/query'));
     evidence.nomadDisorderedRetention = { kind: 'actual Pages-origin UI limitation, not a mocked route', query: 'ZnO', sourceId: 'optimade-nomad',
       attemptedRecordId: rejectedId, status: await page.locator('#search-status').innerText(), error: await visibleAlert.innerText(),
       priorRecord: { id: beforeState.state.recordId, sourceId: beforeState.state.selectedSource, sourceUrl: beforeState.state.sourceUrl,
         atomCount: beforeState.state.atomCount, title, detailSource },
       afterRecord: { id: afterState.state.recordId, sourceId: afterState.state.selectedSource, sourceUrl: afterState.state.sourceUrl, atomCount: afterState.state.atomCount },
       visibleCards, images, overlayBounds: visibleAlertBounds,
+      loadEvents, graphRequest: graph || null,
       canvasComparison: { before: { sha256: before.sha256, stable: before.stable, captures: before.captures },
         after: { sha256: after.sha256, stable: after.stable, captures: after.captures }, ...pixels, rendererViewMaxDelta: maxViewDelta,
         comparison: 'Only #viewer-overlay is hidden for the supplemental canvas comparison; it is visible in the separately captured UI frame.' } };
@@ -396,8 +400,6 @@ try {
     assert.equal(exported.id, beforeState.state.recordId);
     assert.equal(exported.source, beforeState.state.selectedSource);
     assert.equal(exported.sourceUrl, beforeState.state.sourceUrl);
-    const loadEvents = requestEvents.slice(start).filter(event => event.stage === 'visible UI load' && event.recordId === rejectedId);
-    const graph = loadEvents.find(event => event.method === 'POST' && event.path.endsWith('/graph/query'));
     assert.ok(graph?.status === 200, 'the rejected entry must be a real Graph response, not a route fixture');
     assert.deepEqual(graph.safePost?.entryKeys, [rejectedId]);
     evidence.nomadDisorderedRetention = { kind: 'actual Pages-origin UI limitation, not a mocked route', query: 'ZnO', sourceId: 'optimade-nomad',
