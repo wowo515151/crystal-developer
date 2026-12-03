@@ -1127,7 +1127,7 @@ async function initializeClients() {
     sources = implemented.map(source => ({ ...(catalogue.find(item => item.id === source.id) || {}), ...source }));
     renderSources();
   } catch (error) {
-    sources = []; renderSources(); el.searchStatus.textContent = `Source catalogue unavailable: ${messageOf(error)}`; el.searchStatus.className = 'search-status is-error';
+    sources = []; renderSources(); el.searchStatus.textContent = `Source catalogue unavailable: ${messageOf(error)}`; el.searchStatus.className = 'search-status is-error'; setDiscoveryTab('results');
   }
 }
 

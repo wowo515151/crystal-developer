@@ -121,6 +121,7 @@ test('discovery results use an accessible dedicated workspace and remain respons
   assert.match(html, /id="edit-search"/u);
   assert.match(app, /setDiscoveryTab\('results'\); el\.resultsTab\.focus/u, 'search must move keyboard focus into the visible Results workspace');
   assert.match(app, /el\.resultsHeading\.focus\(\{ preventScroll: true \}\)/u);
+  assert.match(app, /Source catalogue unavailable:[^\n]*setDiscoveryTab\('results'\)/u, 'source initialization failures must be shown in the visible Results panel');
   assert.match(app, /button\.setAttribute\('aria-pressed', 'false'\)/u, 'result cards must retain native button selection semantics');
   assert.match(app, /ArrowLeft.*ArrowRight.*Home.*End/u, 'tablist must support standard arrow/Home/End navigation');
   assert.match(css, /\.result-title\{font-size:14px;line-height:1\.4;white-space:normal;overflow-wrap:anywhere/u);
