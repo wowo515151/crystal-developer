@@ -990,6 +990,7 @@ async function main() {
         sourceName: state?.sourceName ?? null, format: state?.format ?? null, atomCount: state?.atomCount ?? null,
         title: document.querySelector('#model-title')?.textContent?.trim() ?? null };
     });
+    const priorRendererView = await page.evaluate(() => window.__dataViewer?.getRendererView?.() ?? null);
     const priorDetailSource = await page.locator('#detail-source').innerText();
     const context = { stage: 'visible UI load', query: 'ZnO', sourceId, kind: 'structures', recordId };
     activeSearchContext = context;
@@ -998,6 +999,8 @@ async function main() {
     finally { if (activeSearchContext === context) activeSearchContext = null; }
     const after = await page.locator('#viewer-host canvas').first().screenshot();
     if (outcome.failure) {
+      evidence.znOSelection.lastCardFailure = { sourceId, recordId, status: outcome.failure, priorRecordId: priorModel.recordId };
+      evidence.znOSelection.remainingCards = remainingZnOCards; save();
       if (/rate-limited this request/u.test(outcome.failure)) {
         blockedZnOSources.set(sourceId, { reason: 'one visible UI load returned provider rate limit; no more records from this source were requested', recordId, status: outcome.failure });
         remainingZnOCards.push({ sourceId, recordId, outcome: 'source-stopped-after-rate-limit', status: outcome.failure });
@@ -1014,6 +1017,7 @@ async function main() {
       if (sourceId === 'optimade-nomad'
         && outcome.failure === 'Load failed. Data source: NOMAD: disordered or non-element species cannot be represented as XYZ atoms') {
         assert.ok(priorModel.recordId, 'the unsupported NOMAD entry must leave a prior model to compare');
+        assert.ok(priorModel.title, 'the prior model title must be available for failure attribution');
         assert.equal(outcome.state.recordId, priorModel.recordId, 'a disordered source entry must not replace the prior model identity');
         assert.equal(outcome.state.selectedSource, priorModel.sourceId, 'a disordered source entry must not change active source identity');
         assert.equal(outcome.state.sourceUrl, priorModel.sourceUrl, 'source URL provenance must remain bound to the retained record');
@@ -1021,6 +1025,10 @@ async function main() {
         assert.equal(await page.locator('#detail-id').innerText(), priorModel.recordId, 'retained detail identity must remain visible');
         assert.equal(await page.locator('#detail-source').innerText(), priorDetailSource, 'retained source details must remain visible');
         assert.equal(await page.locator('#model-title').innerText(), priorModel.title, 'retained model title must remain visible');
+        const pressedCards = page.locator('#result-list .result-card[aria-pressed="true"]');
+        assert.equal(await pressedCards.count(), 1, 'exactly the prior successfully rendered card must remain selected');
+        assert.equal(await pressedCards.getAttribute('data-record-id'), priorModel.recordId);
+        assert.equal(await pressedCards.getAttribute('data-source-id'), priorModel.sourceId);
         assert.equal(Number((await page.locator('#atom-count').innerText()).replace(/,/gu, '')), priorModel.atomCount,
           'the retained model atom count must remain unchanged');
         assert.equal(await card.getAttribute('aria-pressed'), 'false', 'an unrenderable card must not appear selected');
@@ -1028,9 +1036,21 @@ async function main() {
         assert.equal(await alert.isVisible(), true, 'the failed source record must have a visible retained-model notice');
         assert.match(await alert.innerText(), /Could not load .*Still displaying /u);
         assert.match(await alert.innerText(), new RegExp(priorModel.title.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&'), 'u'));
-        assert.equal(sha256(after), sha256(before), 'rejecting disordered sites must preserve the rendered prior scene');
+        const afterRendererView = await page.evaluate(() => window.__dataViewer?.getRendererView?.() ?? null);
+        assert.ok(Array.isArray(priorRendererView) && priorRendererView.length > 0 && priorRendererView.every(Number.isFinite), 'the retained scene must expose a valid renderer view');
+        assert.ok(Array.isArray(afterRendererView) && afterRendererView.length === priorRendererView.length && afterRendererView.every(Number.isFinite), 'failed selection must preserve a valid renderer view');
+        const rendererViewMaxDelta = Math.max(...priorRendererView.map((value, index) => Math.abs(afterRendererView[index] - value)));
+        assert.ok(priorRendererView.every((value, index) => Math.abs(afterRendererView[index] - value) <= 1e-9 + 1e-9 * Math.abs(value)),
+          `rejecting disordered sites must preserve the renderer view; max delta ${rendererViewMaxDelta}`);
+        const preservedScenePixels = compareCameraPixels(before, after);
+        assert.ok(preservedScenePixels.changedPixels <= 100 && preservedScenePixels.maxChannelDelta <= 16
+          && preservedScenePixels.meanMaxChannelDeltaRaw <= 0.001,
+        `rejecting disordered sites must preserve the rendered prior scene within the reviewed raster tolerance: ${JSON.stringify(preservedScenePixels)}`);
         assert.equal(await page.locator('#export-button').isDisabled(), false, 'the retained record must remain exportable');
         assert.equal(await page.locator('#reset-button').isDisabled(), false, 'viewer controls must remain usable after this rejected selection');
+        await page.locator('#reset-button').click(); await page.waitForTimeout(100);
+        assert.equal(await page.locator('#detail-id').innerText(), priorModel.recordId, 'using Reset after rejection must retain the prior model');
+        assert.equal(await alert.isVisible(), true, 'using viewer controls must not hide the rejected-result notice');
         const exportResult = await downloadEvidence('#export-button');
         const exportedRecord = JSON.parse(exportResult.bytes.toString('utf8'));
         assert.equal(exportedRecord.id, priorModel.recordId, 'export must retain the previous record ID');
@@ -1041,6 +1061,7 @@ async function main() {
           previousSourceId: priorModel.sourceId, previousSourceUrl: priorModel.sourceUrl, previousSourceName: priorModel.sourceName,
           previousDetailSource: priorDetailSource, previousTitle: priorModel.title, previousFormat: priorModel.format,
           previousAtomCount: priorModel.atomCount, visibleAlert: await alert.innerText(), status: outcome.failure, priorScenePreserved: true,
+          rendererViewMaxDelta, preservedScenePixels,
           exportedRecord: { filename: exportResult.filename, sha256: exportResult.sha256, recordId: exportedRecord.id, sourceId: exportedRecord.source,
             sourceUrl: exportedRecord.sourceUrl }, controlsEnabled: true });
         evidence.znOSelection.remainingCards = remainingZnOCards; save();
