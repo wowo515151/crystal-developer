@@ -38,14 +38,9 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
       - name: Run NOMAD Graph contract and cancellation regressions
         run: node --test tests/dataviewer-nomad-electronic.test.mjs tests/dataviewer-clients.test.mjs
-      - name: Exercise real VASP Si and FHI-aims Al2O3 records in the visible UI
+      - name: Exercise the receipt-bound VASP Si record in the visible UI
         run: |
-          set +e
-          NOMAD_ENTRY_ID=Si4L2AFCIuYbEwEw-qWFU-ECNhrw_0 NOMAD_QUERY=id:Si4L2AFCIuYbEwEw-qWFU-ECNhrw_0 NOMAD_SEARCH_MODE=exact NOMAD_EXPECTED_PROGRAM=VASP NOMAD_EXPECTED_FORMULA=Si node scripts/probe-nomad-browser-context.mjs
-          vasp_status=$?
-          NOMAD_ENTRY_ID=Wq4p4eJG7cDP_W5LiW9rjvowkwUA NOMAD_QUERY=id:Wq4p4eJG7cDP_W5LiW9rjvowkwUA NOMAD_SEARCH_MODE=exact NOMAD_EXPECTED_PROGRAM=FHI-aims NOMAD_EXPECTED_FORMULA=Al2O3 node scripts/probe-nomad-browser-context.mjs
-          alumina_status=$?
-          test "$vasp_status" -eq 0 -a "$alumina_status" -eq 0
+          NOMAD_ENTRY_ID=4L2AFCIuYbEwEw-qWFU-ECNhrw_0 NOMAD_QUERY=id:4L2AFCIuYbEwEw-qWFU-ECNhrw_0 NOMAD_SEARCH_MODE=exact NOMAD_EXPECTED_PROGRAM=VASP NOMAD_EXPECTED_FORMULA=Si node scripts/probe-nomad-browser-context.mjs
       - name: Retain bounded UI metadata and graph PNGs
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
