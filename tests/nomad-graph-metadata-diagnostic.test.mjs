@@ -26,5 +26,5 @@ test('workflow is manually dispatched, hosted, guarded, and stores only bounded 
   assert.match(workflow, /runs-on: ubuntu-24\.04/u);
   assert.match(workflow, /persist-credentials: false/u);
   assert.match(workflow, /nomad-graph-metadata-diagnostic\.json/u);
-  assert.doesNotMatch(workflow, /npm ci|curl\s|wget\s/u);
+  assert.doesNotMatch(workflow, /setup-node|npm ci|curl\s|wget\s/u);
 });

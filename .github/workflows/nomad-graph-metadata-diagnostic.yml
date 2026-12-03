@@ -17,10 +17,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 1
-      - uses: actions/setup-node@249970729cb0ef3589644e289664e5dc5ba9c38
-        with:
-          node-version: '24.22.3'
-          package-manager-cache: false
+      - name: Confirm runner-provided Node runtime
+        run: node --version
       - name: Verify bounded credential-free diagnostic
         run: node --test tests/nomad-graph-metadata-diagnostic.test.mjs
       - name: Query exact public-entry metadata only
