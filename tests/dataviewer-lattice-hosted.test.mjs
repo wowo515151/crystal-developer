@@ -101,7 +101,9 @@ test('hosted verifier covers acquired sources, UI workflows and cell bounds with
   ]) assert.ok(checker.includes(name), `missing acceptance case ${name}`);
   assert.doesNotMatch(checker, /toolchain\.pyscf|SCF\s+must\s+converge|periodicDiamondValidated|generated molecule and crystal reference set/iu);
   assert.match(checker, /does not run or validate an electronic-structure solver/u);
-  assert.match(checker, /saveImage\('failed-selection-alert-and-toolbar\.png'/u, 'the visible failed-selection alert is retained as a screenshot alongside the toolbar');
+  assert.match(checker, /saveImage\('nomad-disordered-visible\.png'/u, 'the actual unsupported NOMAD selection retains its composed error screenshot');
+  assert.match(checker, /visibleAlertScreenshotSHA256:\s*sha256\(visibleFailureFrame\),\s*screenshotName:\s*null,\s*screenshotRetained:\s*false/u,
+    'controlled fixture screenshot is represented by a hash while bounded PNG slots are reserved for actual source evidence');
   assert.match(checker, /\.viewer-overlay\{visibility:hidden!important\}[\s\S]*?unchangedWaterHash/u,
     'underlying prior-scene pixel equality is checked with the full translucent alert overlay masked only in the comparison capture');
   assert.match(app, /getRendererView:\s*\(\)\s*=>\s*viewer\s*&&\s*typeof\s+viewer\.getView\s*===\s*'function'\s*\?\s*\[\.\.\.viewer\.getView\(\)\]/u,
