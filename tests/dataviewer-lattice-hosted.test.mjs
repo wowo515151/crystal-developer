@@ -152,8 +152,12 @@ test('discovery results use an accessible dedicated workspace and remain respons
 });
 
 test('oblique CUBE fields require and expose the renderer affine grid mapping', () => {
-  assert.match(app, /!volumeData\.matrix \|\| typeof volumeData\.getCoordinates !== 'function' \|\| typeof volumeData\.getIndex !== 'function'/u,
-    'the UI must reject oblique fields when the renderer cannot preserve affine coordinates');
+  assert.match(app, /typeof volumeData\.getCoordinates !== 'function' \|\| typeof volumeData\.getIndex !== 'function'/u,
+    'the UI must reject fields when the renderer cannot map coordinates');
+  assert.match(app, /if \(!hasMatrix\) \{\s+const orthogonal = axes\.every/u,
+    'the renderer may use its documented origin/unit transform only for orthogonal source grids');
+  assert.match(app, /transformKind: hasMatrix \? 'matrix' : 'origin-unit'/u,
+    'bounded hosted evidence must identify whether the renderer used a full matrix or origin/unit transform');
   assert.match(app, /basis\.some\(\(vector, index\) => vector\.some\(\(value, component\) => Math\.abs\(value - axes\[index\]\[component\]\) > tolerance\)\)/u,
     'renderer basis steps must match all three original oblique CUBE axes');
   assert.match(app, /mappedAtomCount = atoms\.filter\(atom => volumeData\.getIndex\(atom\.x, atom\.y, atom\.z\) >= 0\)\.length/u,

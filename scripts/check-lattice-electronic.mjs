@@ -868,6 +868,8 @@ async function main() {
   const aluminumGrid = verifiedFields.find(item => item.datasetId === aluminum.id && item.fieldId === aluminumField.id);
   const aluminumRendererGrid = aluminumState.orbital.rendererGeometry;
   assert.ok(aluminumGrid && aluminumRendererGrid, 'orthogonal positive-count CUBE fields must expose their affine renderer mapping too');
+  assert.equal(aluminumRendererGrid.transformKind, 'origin-unit', 'orthogonal fields must use the renderer documented origin/unit transform');
+  assert.equal(aluminumRendererGrid.matrix, null, 'the renderer need not synthesize a matrix for an axis-aligned grid');
   assertVectorClose(aluminumRendererGrid.origin, aluminumGrid.gridOriginAngstrom, 'orthogonal renderer CUBE origin');
   aluminumRendererGrid.basis.forEach((vector, index) => assertVectorClose(vector, aluminumGrid.gridAxesAngstrom[index], `orthogonal renderer grid axis ${index + 1}`));
   const aluminumProvenance = await page.locator('#orbital-provenance').innerText();
@@ -914,7 +916,7 @@ async function main() {
   const nioGrid = verifiedFields.find(item => item.datasetId === nioProjectors.id && item.fieldId === nioField.id);
   assert.ok(nioGrid && nioGrid.dimensions.every(dimension => dimension === 54), 'NiO display grid must be the documented 54³ stride-4 sample');
   const rendererGrid = nioState.orbital.rendererGeometry;
-  assert.ok(rendererGrid && rendererGrid.matrix.length === 16 && rendererGrid.corners.length === 8);
+  assert.ok(rendererGrid && rendererGrid.transformKind === 'matrix' && rendererGrid.matrix.length === 16 && rendererGrid.corners.length === 8);
   assertVectorClose(rendererGrid.origin, nioGrid.gridOriginAngstrom, 'pinned renderer CUBE origin');
   rendererGrid.basis.forEach((vector, index) => assertVectorClose(vector, nioGrid.gridAxesAngstrom[index], `pinned renderer grid axis ${index + 1}`));
   assert.ok(nioGrid.gridAxesAngstrom.some((axis, index) => axis.some((value, component) => component !== index && Math.abs(value) > 1e-6)),

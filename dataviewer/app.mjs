@@ -226,8 +226,15 @@ function renderActiveVolume() {
   if (!Array.isArray(axes) || axes.length !== 3 || !Array.isArray(activeVolume.grid.origin) || activeVolume.grid.origin.length !== 3) {
     throw new Error('The source volume grid is missing its affine origin or axes.');
   }
-  if (!volumeData.matrix || typeof volumeData.getCoordinates !== 'function' || typeof volumeData.getIndex !== 'function') {
-    throw new Error('The pinned renderer does not expose the full affine volume transform.');
+  if (typeof volumeData.getCoordinates !== 'function' || typeof volumeData.getIndex !== 'function') {
+    throw new Error('The pinned renderer does not expose volume coordinate mapping.');
+  }
+  const hasMatrix = Boolean(volumeData.matrix?.elements?.length === 16);
+  if (!hasMatrix) {
+    const orthogonal = axes.every((vector, index) => vector.every((value, component) => component === index || Math.abs(value) <= 2e-5));
+    const simpleTransform = volumeData.origin && volumeData.unit
+      && ['x', 'y', 'z'].every(key => Number.isFinite(volumeData.origin[key]) && Number.isFinite(volumeData.unit[key]));
+    if (!orthogonal || !simpleTransform) throw new Error('The pinned renderer does not expose the full affine volume transform.');
   }
   const dimensions = volumeData.size;
   const coordinateAt = (x, y, z) => volumeData.getCoordinates(x * dimensions.y * dimensions.z + y * dimensions.z + z);
@@ -247,7 +254,7 @@ function renderActiveVolume() {
   }
   const atoms = viewer.selectedAtoms({});
   const mappedAtomCount = atoms.filter(atom => volumeData.getIndex(atom.x, atom.y, atom.z) >= 0).length;
-  activeVolumeRendererGeometry = { matrix: Array.from(volumeData.matrix.elements).slice(0, 16), origin, basis, corners, mappedAtomCount, unmappedAtomCount: atoms.length - mappedAtomCount, atomCount: atoms.length };
+  activeVolumeRendererGeometry = { transformKind: hasMatrix ? 'matrix' : 'origin-unit', matrix: hasMatrix ? Array.from(volumeData.matrix.elements).slice(0, 16) : null, origin, basis, corners, mappedAtomCount, unmappedAtomCount: atoms.length - mappedAtomCount, atomCount: atoms.length };
   const opacity = Number(el.orbitalOpacity.value);
   const threshold = Number(el.orbitalIsovalue.value);
   activeVolumeShapes = [];
@@ -1157,7 +1164,7 @@ function updateTestingHook() {
       orbitalKind: activeOrbitalField?.orbitalKind || null, displayLabel: activeOrbitalField?.displayLabel || null,
       unitsUnknown: activeOrbitalField?.unitsUnknown === true, probabilityAllowed: activeOrbitalField?.probabilityAllowed !== false,
       spatialUnits: activeOrbitalField?.spatialUnits || null, spatialUnitsBasis: activeOrbitalField?.spatialUnitsBasis || activeOrbitalField?.spatialUnitsConfidence || null,
-      rendererGeometry: activeVolumeRendererGeometry ? Object.freeze({ matrix: [...activeVolumeRendererGeometry.matrix], origin: [...activeVolumeRendererGeometry.origin], basis: activeVolumeRendererGeometry.basis.map(vector => [...vector]), corners: activeVolumeRendererGeometry.corners.map(point => [...point]), mappedAtomCount: activeVolumeRendererGeometry.mappedAtomCount, unmappedAtomCount: activeVolumeRendererGeometry.unmappedAtomCount, atomCount: activeVolumeRendererGeometry.atomCount }) : null }) });
+      rendererGeometry: activeVolumeRendererGeometry ? Object.freeze({ transformKind: activeVolumeRendererGeometry.transformKind, matrix: activeVolumeRendererGeometry.matrix ? [...activeVolumeRendererGeometry.matrix] : null, origin: [...activeVolumeRendererGeometry.origin], basis: activeVolumeRendererGeometry.basis.map(vector => [...vector]), corners: activeVolumeRendererGeometry.corners.map(point => [...point]), mappedAtomCount: activeVolumeRendererGeometry.mappedAtomCount, unmappedAtomCount: activeVolumeRendererGeometry.unmappedAtomCount, atomCount: activeVolumeRendererGeometry.atomCount }) : null }) });
 }
 
 async function initializeClients() {
