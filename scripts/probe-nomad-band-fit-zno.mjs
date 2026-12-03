@@ -311,14 +311,29 @@ try {
     { query: 'Al2O3', id: 'Wq4p4eJG7cDP_W5LiW9rjvowkwUA', short: 'fhi-al2o3', program: 'FHI-aims', formula: 'Al2O3' },
   ];
   if (process.env.NOMAD_DIAGNOSTIC_MODE === 'reject-disorder-retention') {
-    const prior = await exerciseNomadStructureSearch('ZnO', 'optimade-nomad', 'prior-valid-zno', '-b3lD-N_GIYU7q12M9jqrNZ2WHCw', 30_000, 4);
-    assert.equal(prior.atoms, 4);
     const search = await searchVisible('ZnO', 'optimade-nomad', 'structures');
+    const priorId = '-b3lD-N_GIYU7q12M9jqrNZ2WHCw';
+    const priorCard = page.locator(`#result-list .result-card[data-source-id="optimade-nomad"][data-record-id="${priorId}"]`);
+    assert.equal(await priorCard.count(), 1, `the valid prior entry must be in the same visible result list: ${search.status}`);
+    activeUiContext = { query: 'ZnO', sourceId: 'optimade-nomad', stage: 'visible UI load', recordId: priorId };
+    try {
+      await priorCard.click();
+      await page.waitForFunction(id => {
+        const state = window.__dataViewer?.getState();
+        return state?.selectedSource === 'optimade-nomad' && state?.recordId === id
+          && document.querySelector('#viewer-host')?.dataset.status === 'rendered';
+      }, priorId, { timeout: 100_000 });
+    } finally { activeUiContext = null; }
+    const priorState = await page.evaluate(() => window.__dataViewer.getState());
+    assert.equal(priorState.atomCount, 4);
+    assert.ok(priorState.lattice.sourceCell && priorState.lattice.sourceCell.volume > 0);
+    assert.equal(await priorCard.getAttribute('aria-pressed'), 'true');
     const rejectedId = '-cxR1rKnz97fZ01ytaCnwbDJqbYA';
     const card = page.locator(`#result-list .result-card[data-source-id="optimade-nomad"][data-record-id="${rejectedId}"]`);
     assert.equal(await card.count(), 1, `the exact disordered entry must be returned by the visible ZnO query: ${search.status}`);
     const before = await stableCanvasScreenshot(page.locator('#viewer-host canvas').first());
     const beforeState = await page.evaluate(() => ({ state: window.__dataViewer.getState(), view: window.__dataViewer.getRendererView() }));
+    assert.equal(beforeState.state.recordId, priorId);
     const detailSource = await page.locator('#detail-source').innerText();
     const title = await page.locator('#model-title').innerText();
     const start = requestEvents.length;
@@ -335,6 +350,24 @@ try {
     const afterState = await page.evaluate(() => ({ state: window.__dataViewer.getState(), view: window.__dataViewer.getRendererView() }));
     const pixels = sceneRasterMetrics(before.bytes, after.bytes);
     const maxViewDelta = Math.max(...beforeState.view.map((value, index) => Math.abs(afterState.view[index] - value)));
+    const images = {
+      before: saveImage('nomad-rejection-prior-canvas.png', before.bytes),
+      afterAlertMasked: saveImage('nomad-rejection-after-canvas.png', after.bytes),
+      visibleAlert: saveImage('nomad-rejection-visible-alert.png', visibleFrame),
+    };
+    const visibleCards = await page.locator('#result-list .result-card').evaluateAll(cards => cards.map(item => ({
+      sourceId: item.dataset.sourceId, recordId: item.dataset.recordId, pressed: item.getAttribute('aria-pressed') === 'true',
+    })));
+    evidence.nomadDisorderedRetention = { kind: 'actual Pages-origin UI limitation, not a mocked route', query: 'ZnO', sourceId: 'optimade-nomad',
+      attemptedRecordId: rejectedId, status: await page.locator('#search-status').innerText(), error: await visibleAlert.innerText(),
+      priorRecord: { id: beforeState.state.recordId, sourceId: beforeState.state.selectedSource, sourceUrl: beforeState.state.sourceUrl,
+        atomCount: beforeState.state.atomCount, title, detailSource },
+      afterRecord: { id: afterState.state.recordId, sourceId: afterState.state.selectedSource, sourceUrl: afterState.state.sourceUrl, atomCount: afterState.state.atomCount },
+      visibleCards, images, overlayBounds: visibleAlertBounds,
+      canvasComparison: { before: { sha256: before.sha256, stable: before.stable, captures: before.captures },
+        after: { sha256: after.sha256, stable: after.stable, captures: after.captures }, ...pixels, rendererViewMaxDelta: maxViewDelta,
+        comparison: 'Only #viewer-overlay is hidden for the supplemental canvas comparison; it is visible in the separately captured UI frame.' } };
+    save();
     assert.ok(before.stable && after.stable, 'both retained-scene captures must be frame-stable');
     assert.ok(pixels.nonBackgroundPixels > 100, 'prior model canvas must be nonblank before and after rejection');
     assert.equal(afterState.state.recordId, beforeState.state.recordId);
@@ -367,11 +400,6 @@ try {
     const graph = loadEvents.find(event => event.method === 'POST' && event.path.endsWith('/graph/query'));
     assert.ok(graph?.status === 200, 'the rejected entry must be a real Graph response, not a route fixture');
     assert.deepEqual(graph.safePost?.entryKeys, [rejectedId]);
-    const images = {
-      before: saveImage('nomad-rejection-prior-canvas.png', before.bytes),
-      afterAlertMasked: saveImage('nomad-rejection-after-canvas.png', after.bytes),
-      visibleAlert: saveImage('nomad-rejection-visible-alert.png', visibleFrame),
-    };
     evidence.nomadDisorderedRetention = { kind: 'actual Pages-origin UI limitation, not a mocked route', query: 'ZnO', sourceId: 'optimade-nomad',
       attemptedRecordId: rejectedId, title: await card.innerText(), status: await page.locator('#search-status').innerText(),
       error: await visibleAlert.innerText(), priorRecord: { id: beforeState.state.recordId, sourceId: beforeState.state.selectedSource,
