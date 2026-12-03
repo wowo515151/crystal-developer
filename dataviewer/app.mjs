@@ -223,28 +223,31 @@ function renderActiveVolume() {
   const volumeData = new globalThis.$3Dmol.VolumeData(fieldVolumeText(values, mode), activeVolume.format);
   activeVolumeRendererGeometry = null;
   const axes = activeVolume.grid.axes;
-  if (Array.isArray(axes) && axes.length === 3 && axes.some((axis, index) => axis.some((value, component) => component !== index && Math.abs(value) > 1e-8))) {
-    if (!volumeData.matrix || typeof volumeData.getCoordinates !== 'function' || typeof volumeData.getIndex !== 'function') {
-      throw new Error('This oblique volume grid cannot be rendered with its full affine axes by the pinned renderer.');
-    }
-    const dimensions = volumeData.size;
-    const coordinateAt = (x, y, z) => volumeData.getCoordinates(x * dimensions.y * dimensions.z + y * dimensions.z + z);
-    const origin = coordinateAt(0, 0, 0);
-    const basis = [coordinateAt(1, 0, 0), coordinateAt(0, 1, 0), coordinateAt(0, 0, 1)]
-      .map(point => [point.x - origin.x, point.y - origin.y, point.z - origin.z]);
-    const tolerance = 2e-5;
-    if (basis.some((vector, index) => vector.some((value, component) => Math.abs(value - axes[index][component]) > tolerance))) {
-      throw new Error('The renderer affine volume transform does not match the source CUBE grid axes.');
-    }
-    const corners = [];
-    for (let mask = 0; mask < 8; mask++) {
-      const point = coordinateAt((mask & 1) ? dimensions.x - 1 : 0, (mask & 2) ? dimensions.y - 1 : 0, (mask & 4) ? dimensions.z - 1 : 0);
-      corners.push([point.x, point.y, point.z]);
-    }
-    const atoms = viewer.selectedAtoms({});
-    const mappedAtomCount = atoms.filter(atom => volumeData.getIndex(atom.x, atom.y, atom.z) >= 0).length;
-    activeVolumeRendererGeometry = { matrix: Array.from(volumeData.matrix.elements).slice(0, 16), origin: [origin.x, origin.y, origin.z], basis, corners, mappedAtomCount, unmappedAtomCount: atoms.length - mappedAtomCount, atomCount: atoms.length };
+  if (!Array.isArray(axes) || axes.length !== 3 || !Array.isArray(activeVolume.grid.origin) || activeVolume.grid.origin.length !== 3) {
+    throw new Error('The source volume grid is missing its affine origin or axes.');
   }
+  if (!volumeData.matrix || typeof volumeData.getCoordinates !== 'function' || typeof volumeData.getIndex !== 'function') {
+    throw new Error('The pinned renderer does not expose the full affine volume transform.');
+  }
+  const dimensions = volumeData.size;
+  const coordinateAt = (x, y, z) => volumeData.getCoordinates(x * dimensions.y * dimensions.z + y * dimensions.z + z);
+  const originPoint = coordinateAt(0, 0, 0);
+  const origin = [originPoint.x, originPoint.y, originPoint.z];
+  const basis = [coordinateAt(1, 0, 0), coordinateAt(0, 1, 0), coordinateAt(0, 0, 1)]
+    .map(point => [point.x - originPoint.x, point.y - originPoint.y, point.z - originPoint.z]);
+  const tolerance = 2e-5;
+  if (origin.some((value, component) => Math.abs(value - activeVolume.grid.origin[component]) > tolerance)
+    || basis.some((vector, index) => vector.some((value, component) => Math.abs(value - axes[index][component]) > tolerance))) {
+    throw new Error('The renderer affine volume transform does not match the source grid origin and axes.');
+  }
+  const corners = [];
+  for (let mask = 0; mask < 8; mask++) {
+    const point = coordinateAt((mask & 1) ? dimensions.x - 1 : 0, (mask & 2) ? dimensions.y - 1 : 0, (mask & 4) ? dimensions.z - 1 : 0);
+    corners.push([point.x, point.y, point.z]);
+  }
+  const atoms = viewer.selectedAtoms({});
+  const mappedAtomCount = atoms.filter(atom => volumeData.getIndex(atom.x, atom.y, atom.z) >= 0).length;
+  activeVolumeRendererGeometry = { matrix: Array.from(volumeData.matrix.elements).slice(0, 16), origin, basis, corners, mappedAtomCount, unmappedAtomCount: atoms.length - mappedAtomCount, atomCount: atoms.length };
   const opacity = Number(el.orbitalOpacity.value);
   const threshold = Number(el.orbitalIsovalue.value);
   activeVolumeShapes = [];
@@ -687,7 +690,9 @@ function renderResultCards(results, container, related = false) {
     const button = document.createElement('button'); button.type = 'button'; button.className = 'result-card';
     button.setAttribute('aria-pressed', 'false'); button.dataset.resultIndex = String(index);
     const recordId = typeof result?.id === 'string' ? result.id : '';
+    const sourceId = sourceIdOf(result);
     if (recordId) button.dataset.recordId = recordId;
+    if (sourceId) button.dataset.sourceId = sourceId;
     const title = document.createElement('span'); title.className = 'result-title'; title.textContent = resultLabel(result);
     const meta = document.createElement('span'); meta.className = 'result-meta';
     const source = sourceById(sourceIdOf(result)); const formula = result?.metadata?.formula || result?.formula;

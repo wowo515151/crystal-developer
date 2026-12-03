@@ -259,7 +259,7 @@ async function main() {
       assertGeometryMatchesCube(dataset.geometry, cube, `${dataset.id}/${field.id}`);
       if (dataset === aluminum) assert.equal(field.quantity, 'electron-density', 'retrieved aluminum field must be density, never an orbital');
       verifiedFields.push({ datasetId: dataset.id, fieldId: field.id, quantity: field.quantity, bytes: field.bytes, sha256: field.sha256,
-        dimensions: cube.dimensions, ...(dataset === nioProjectors && field === nioField ? { gridOriginAngstrom: cube.origin, gridAxesAngstrom: cube.axes, atomCount: cube.atomCount } : {}) });
+        dimensions: cube.dimensions, gridOriginAngstrom: cube.origin, gridAxesAngstrom: cube.axes, atomCount: cube.atomCount });
     }
   }
   assert.ok(aluminum.fields.some(field => field.quantity === 'electron-density'));
@@ -386,9 +386,14 @@ async function main() {
     await card.click();
     const handle = await card.elementHandle();
     const outcomeHandle = await page.waitForFunction(element => {
-      if (element?.getAttribute('aria-pressed') === 'true') return 'selected';
       const status = document.querySelector('#search-status')?.textContent?.trim() || '';
-      return /^(?:Load failed\.|Structure loaded; matching source volume could not be displayed\.)/u.test(status) ? 'failed' : false;
+      if (/^(?:Load failed\.|Structure loaded; matching source volume could not be displayed\.)/u.test(status)) return 'failed';
+      const state = window.__dataViewer?.getState?.();
+      const expectedRecord = element?.dataset?.recordId;
+      const expectedSource = element?.dataset?.sourceId;
+      if (element?.getAttribute('aria-pressed') === 'true' && state?.status === 'rendered'
+        && expectedRecord && state.recordId === expectedRecord && (!expectedSource || state.selectedSource === expectedSource)) return 'selected';
+      return false;
     }, handle, { timeout: timeoutMs });
     const outcome = await outcomeHandle.jsonValue(); await outcomeHandle.dispose();
     if (outcome === 'failed') return { state: await page.evaluate(() => window.__dataViewer.getState()), failure: await page.locator('#search-status').innerText(), resultText: await card.innerText() };
@@ -860,6 +865,11 @@ async function main() {
   const aluminumField = aluminum.fields.find(field => field.id === aluminumState.orbital.fieldId);
   assert.ok(aluminumField?.unitsBasis, 'retrieved density field must identify its sampling and units basis');
   assert.equal(aluminumState.orbital.fieldUnitsBasis, aluminumField.unitsBasis, 'viewer state must retain the published units basis');
+  const aluminumGrid = verifiedFields.find(item => item.datasetId === aluminum.id && item.fieldId === aluminumField.id);
+  const aluminumRendererGrid = aluminumState.orbital.rendererGeometry;
+  assert.ok(aluminumGrid && aluminumRendererGrid, 'orthogonal positive-count CUBE fields must expose their affine renderer mapping too');
+  assertVectorClose(aluminumRendererGrid.origin, aluminumGrid.gridOriginAngstrom, 'orthogonal renderer CUBE origin');
+  aluminumRendererGrid.basis.forEach((vector, index) => assertVectorClose(vector, aluminumGrid.gridAxesAngstrom[index], `orthogonal renderer grid axis ${index + 1}`));
   const aluminumProvenance = await page.locator('#orbital-provenance').innerText();
   assert.ok(aluminumProvenance.includes(aluminumField.unitsBasis), 'drawer must visibly show the field units basis');
   assert.match(aluminumProvenance, /all-electron versus valence-electron convention remains unresolved in the source record/iu,
@@ -982,6 +992,7 @@ async function main() {
     sourceRecordId: aluminumState.orbital.sourceRecordId, sourceDoi: aluminumState.orbital.sourceDoi, license: aluminumState.orbital.sourceLicense,
     quantity: aluminumState.orbital.fieldQuantity, min: aluminumState.orbital.min, max: aluminumState.orbital.max,
     defaultIsovalue: aluminumState.orbital.isovalue, geometryAtoms: aluminumState.atomCount,
+    rendererGeometryMatchesOrthogonalSource: true,
     atomsHiddenThresholdPixelChange: sha256(atomsHiddenDensityPixels) !== sha256(outOfRangeDensityPixels),
     outOfRangeIsovalue: outOfRangeThresholdState.orbital.isovalue,
     clearedOnUnrelatedStructure: waterAgain.orbital.fieldType === null });

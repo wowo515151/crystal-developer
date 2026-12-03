@@ -122,7 +122,9 @@ export function singleFieldCube(input, parsed, values, datasetIndex = 0) {
   const lines = decodeText(input).split('\n');
   if (parsed?.format !== 'cube' || !(values instanceof Float32Array) || values.length !== parsed.voxelCount) throw new Error('A valid scalar CUBE field is required.');
   if (!Number.isSafeInteger(datasetIndex) || datasetIndex < 0 || datasetIndex >= parsed.datasetCount) throw new Error('CUBE orbital dataset index is out of range.');
-  const factor = parsed.inputUnits === 'angstrom' ? 1 / BOHR_ANGSTROM : 1;
+  // parseCube normalizes every input grid and atom coordinate to angstroms.
+  // The emitted canonical CUBE uses positive grid counts, whose coordinates are bohr.
+  const factor = 1 / BOHR_ANGSTROM;
   const origin = parsed.origin.map(value => value * factor);
   const prefix = [lines[0], lines[1], `${parsed.atoms.length} ${origin.map(value => value.toExponential(9)).join(' ')}`];
   parsed.dimensions.forEach((dimension, axis) => prefix.push(`${dimension} ${parsed.axes[axis].map(value => (value * factor).toExponential(9)).join(' ')}`));

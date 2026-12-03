@@ -107,6 +107,7 @@ test('hosted verifier covers acquired sources, UI workflows and cell bounds with
   assert.ok(checker.includes("const knownAluminaId = 'Wq4p4eJG7cDP_W5LiW9rjvowkwUA'"), 'known Al2O3 entry identity must be pinned in the live check');
   assert.match(checker, /source-list \[data-source-id\].*waitFor/u, 'actual-origin checks must wait for async source initialization without fixed sleeps');
   assert.match(app, /button\.dataset\.recordId = recordId/u, 'search cards must expose stable public record identity');
+  assert.match(app, /button\.dataset\.sourceId = sourceId/u, 'search cards must expose source identity for terminal load synchronization');
   assert.match(app, /className = 'result-id'/u, 'NOMAD result cards must visibly distinguish entries with the same formula');
   assert.match(app, /recordId: activeRecord\?\.id/u, 'read-only UI state must expose the identity of the loaded result');
   assert.match(checker, /search\(query, 'nomad-electronic', 'electronic', 90_000\)/u, 'live NOMAD discovery needs a 90 second deadline');
