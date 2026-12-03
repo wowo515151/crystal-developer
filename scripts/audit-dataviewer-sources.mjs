@@ -38,6 +38,7 @@ const origins = {
   'nomad-electronic': ['https://nomad-lab.eu'],
   'materials-cloud-electron-density': ['https://wowo515151.github.io'],
   'archived-orbital-fields': ['https://wowo515151.github.io'],
+  'materials-cloud-nio-spin-projectors': ['https://wowo515151.github.io'],
 };
 const plan = {
   pubchem: [{ query: 'Water' }, { query: 'aspirin' }],
@@ -61,6 +62,7 @@ const plan = {
   'nomad-electronic': [{ query: 'Si' }, { query: 'Al2O3' }],
   'materials-cloud-electron-density': [{ query: 'Al' }, { query: 'Al2O3' }],
   'archived-orbital-fields': [{ query: 'water' }],
+  'materials-cloud-nio-spin-projectors': [{ query: 'NiO' }],
 };
 const evidence = { schema: 1, state: 'running', startedAt: new Date().toISOString(), pagesUrl: appUrl.href,
   workflowIdentity: { repository: process.env.GITHUB_REPOSITORY ?? null, ref: process.env.GITHUB_REF ?? null,

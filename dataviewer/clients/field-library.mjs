@@ -1,7 +1,7 @@
 import { loadOrbitalLibrary } from '../orbitals/library.mjs';
 import { resolveQuery, sameFormula, sameMolecularFormula } from './query.mjs';
 
-const ids = new Set(['materials-cloud-electron-density', 'archived-orbital-fields']);
+const ids = new Set(['materials-cloud-electron-density', 'archived-orbital-fields', 'materials-cloud-nio-spin-projectors']);
 const manifestUrl = './orbitals/library.json';
 const defaultCache = new Map();
 async function library(options) {
@@ -16,6 +16,8 @@ function phase(dataset) { return dataset.id === 'diamond-lda-gth-szv' ? 'diamond
 function metadata(dataset, field) {
   return { chemicalFormula: dataset.formula, commonName: dataset.name, fieldType: field.quantity,
     fieldUnits: field.units, providerId: dataset.providerId,
+    ...(field.orbitalKind ? { orbitalKind: field.orbitalKind } : {}),
+    ...(field.unitsUnknown === true ? { unitsUnknown: true, probabilityAllowed: field.probabilityAllowed === true } : {}),
     ...(phase(dataset) ? { phaseIdentity: 'diamond', spaceGroupITNumber: 227 } : {}),
     description: dataset.provenance?.description ?? dataset.provenance ?? '',
   };
@@ -63,3 +65,4 @@ export function createFieldLibraryClient(id) {
 }
 export const materialsCloudFields = createFieldLibraryClient('materials-cloud-electron-density');
 export const archivedFields = createFieldLibraryClient('archived-orbital-fields');
+export const materialsCloudNioProjectors = createFieldLibraryClient('materials-cloud-nio-spin-projectors');
