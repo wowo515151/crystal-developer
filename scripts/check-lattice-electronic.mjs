@@ -864,6 +864,15 @@ async function main() {
   const aluminumCards = await search('Al', 'materials-cloud-electron-density', 'volumes');
   assert.ok(await aluminumCards.count() > 0, `Materials Cloud Al density lookup failed: ${await page.locator('#search-status').innerText()}`);
   const aluminumState = await loadCard(aluminumCards.first());
+  const aluminumEvidence = { providerId: aluminumState.orbital.providerId, datasetId: aluminumState.orbital.datasetId,
+    fieldId: aluminumState.orbital.fieldId, sourceRecordId: aluminumState.orbital.sourceRecordId,
+    sourceDoi: aluminumState.orbital.sourceDoi, license: aluminumState.orbital.sourceLicense,
+    quantity: aluminumState.orbital.fieldQuantity, min: aluminumState.orbital.min, max: aluminumState.orbital.max,
+    defaultIsovalue: aluminumState.orbital.isovalue, geometryAtoms: aluminumState.atomCount,
+    rendererGeometry: aluminumState.orbital.rendererGeometry ? { ...aluminumState.orbital.rendererGeometry,
+      origin: [...aluminumState.orbital.rendererGeometry.origin], basis: aluminumState.orbital.rendererGeometry.basis.map(vector => [...vector]),
+      corners: aluminumState.orbital.rendererGeometry.corners.map(point => [...point]) } : null };
+  evidence.orbitalLoads.push(aluminumEvidence);
   assert.equal(aluminumState.selectedSource, 'materials-cloud-electron-density');
   assert.equal(aluminumState.orbital.fieldQuantity, 'electron-density'); assert.equal(aluminumState.orbital.fieldType, 'electron-density');
   assert.equal(aluminumState.orbital.providerId, 'materials-cloud-electron-density'); assert.equal(aluminumState.orbital.datasetId, aluminum.id);
@@ -874,11 +883,13 @@ async function main() {
   assert.equal(aluminumState.orbital.fieldUnitsBasis, aluminumField.unitsBasis, 'viewer state must retain the published units basis');
   const aluminumGrid = verifiedFields.find(item => item.datasetId === aluminum.id && item.fieldId === aluminumField.id);
   const aluminumRendererGrid = aluminumState.orbital.rendererGeometry;
+  if (aluminumGrid) { aluminumEvidence.sourceGridOrigin = [...aluminumGrid.gridOriginAngstrom]; aluminumEvidence.sourceGridAxes = aluminumGrid.gridAxesAngstrom.map(vector => [...vector]); }
   assert.ok(aluminumGrid && aluminumRendererGrid, 'orthogonal positive-count CUBE fields must expose their affine renderer mapping too');
   assert.equal(aluminumRendererGrid.transformKind, 'origin-unit', 'orthogonal fields must use the renderer documented origin/unit transform');
   assert.equal(aluminumRendererGrid.matrix, null, 'the renderer need not synthesize a matrix for an axis-aligned grid');
   assertVectorClose(aluminumRendererGrid.origin, aluminumGrid.gridOriginAngstrom, 'orthogonal renderer CUBE origin');
   aluminumRendererGrid.basis.forEach((vector, index) => assertVectorClose(vector, aluminumGrid.gridAxesAngstrom[index], `orthogonal renderer grid axis ${index + 1}`));
+  aluminumEvidence.rendererGeometryMatchesSourceGrid = true;
   const aluminumProvenance = await page.locator('#orbital-provenance').innerText();
   assert.ok(aluminumProvenance.includes(aluminumField.unitsBasis), 'drawer must visibly show the field units basis');
   assert.match(aluminumProvenance, /all-electron versus valence-electron convention remains unresolved in the source record/iu,
@@ -907,6 +918,15 @@ async function main() {
   const nioTarget = nioCards.filter({ hasText: /NiO spin-down Wannier\/projector field 1 \(as deposited\)/iu }).first();
   assert.ok(await nioTarget.count() > 0, 'volume results must identify the deposited NiO spin-down projector field');
   const nioState = await loadCard(nioTarget);
+  const nioEvidence = { providerId: nioState.orbital.providerId, datasetId: nioState.orbital.datasetId, fieldId: nioState.orbital.fieldId,
+    sourceRecordId: nioState.orbital.sourceRecordId, sourceDoi: nioState.orbital.sourceDoi, orbitalKind: nioState.orbital.orbitalKind,
+    scalarUnits: nioState.orbital.fieldUnits, unitsUnknown: nioState.orbital.unitsUnknown, probabilityAllowed: nioState.orbital.probabilityAllowed,
+    gridDimensions: nioState.orbital.gridDimensions, signedRange: { min: nioState.orbital.min, max: nioState.orbital.max },
+    rendererGeometry: nioState.orbital.rendererGeometry ? { ...nioState.orbital.rendererGeometry,
+      matrix: nioState.orbital.rendererGeometry.matrix ? [...nioState.orbital.rendererGeometry.matrix] : null,
+      origin: [...nioState.orbital.rendererGeometry.origin], basis: nioState.orbital.rendererGeometry.basis.map(vector => [...vector]),
+      corners: nioState.orbital.rendererGeometry.corners.map(point => [...point]) } : null };
+  evidence.orbitalLoads.push(nioEvidence);
   assert.equal(nioState.selectedSource, 'materials-cloud-nio-spin-projectors');
   assert.equal(nioState.orbital.providerId, 'materials-cloud-nio-spin-projectors');
   assert.equal(nioState.orbital.datasetId, nioProjectors.id); assert.equal(nioState.orbital.fieldId, nioField.id);
@@ -921,6 +941,7 @@ async function main() {
   assert.ok(nioState.orbital.min < 0 && nioState.orbital.max > 0, 'the sampled source field must contain positive and negative amplitudes for signed display');
   assert.deepEqual(nioState.orbital.gridDimensions, nioField.grid.size);
   const nioGrid = verifiedFields.find(item => item.datasetId === nioProjectors.id && item.fieldId === nioField.id);
+  if (nioGrid) { nioEvidence.sourceGridOrigin = [...nioGrid.gridOriginAngstrom]; nioEvidence.sourceGridAxes = nioGrid.gridAxesAngstrom.map(vector => [...vector]); }
   assert.ok(nioGrid && nioGrid.dimensions.every(dimension => dimension === 54), 'NiO display grid must be the documented 54³ stride-4 sample');
   const rendererGrid = nioState.orbital.rendererGeometry;
   assert.ok(rendererGrid && rendererGrid.transformKind === 'matrix' && rendererGrid.matrix.length === 16 && rendererGrid.corners.length === 8);
@@ -933,17 +954,21 @@ async function main() {
       sum + ((mask >> axis) & 1) * (nioGrid.dimensions[axis] - 1) * nioGrid.gridAxesAngstrom[axis][component], 0));
     assertVectorClose(rendererGrid.corners[mask], expectedCorner, `pinned renderer grid corner ${mask}`);
   }
+  nioEvidence.rendererGeometryMatchesSourceGrid = true;
   assert.equal(rendererGrid.atomCount, 572); assert.equal(rendererGrid.mappedAtomCount + rendererGrid.unmappedAtomCount, 572);
   const nioProvenance = await page.locator('#orbital-provenance').innerText();
   assert.ok(nioProvenance.includes(nioField.displayLabel));
   assert.match(nioProvenance, /units not reported/u); assert.match(nioProvenance, /normalization is not assessed/u);
   assert.match(nioProvenance, /Grid spatial units: bohr/u); assert.match(nioProvenance, /Paired geometry displayed in angstrom/u);
-  assert.match(nioProvenance, /positive grid counts signal Bohr/u);
+  assert.match(nioProvenance, /common CUBE axis-count sign convention; verify against producer setting/u);
   assert.match(await page.locator('#orbital-field option:checked').innerText(), /NiO spin-down Wannier\/projector field 1 \(as deposited\).*units not reported/u);
   assert.equal(await page.locator('#orbital-mode option[value="probability"]').isDisabled(), true,
     'unknown source scalar units must prevent a probability or density conversion');
   assert.match(await page.locator('#orbital-mode option[value="phase"]').innerText(), /Wannier\/projector amplitude/u);
-  assert.doesNotMatch(nioProvenance, /\b(?:MO|HOMO|occupation|energy)\b/iu, 'source field must not claim molecular-orbital identity or occupation semantics');
+  assert.match(nioProvenance, /does not report scalar units, MO energy, occupation, or a HOMO designation/u,
+    'source text must explicitly limit its orbital semantics');
+  assert.doesNotMatch(nioProvenance, /\bMO\s+\d+\b|\bHOMO\s*\(/iu,
+    'source field must not be presented as a numbered molecular orbital or HOMO field');
   await page.locator('#orbital-mode').selectOption('phase');
   const nioPhaseState = await page.evaluate(() => window.__dataViewer.getState());
   assert.equal(nioPhaseState.orbital.surfaceCount, 2, 'phase mode must draw the source field positive and negative isosurfaces');
@@ -958,11 +983,8 @@ async function main() {
   await nioThreshold.evaluate((input, value) => { input.value = String(value); input.dispatchEvent(new Event('input', { bubbles: true })); }, nioNextThreshold);
   const nioCloudAfter = await page.locator('#viewer-host canvas').first().screenshot();
   assert.notEqual(sha256(nioCloudBefore), sha256(nioCloudAfter), 'changing the projector cloud threshold must change rendered pixels');
-  evidence.orbitalLoads.push({ providerId: nioState.orbital.providerId, datasetId: nioState.orbital.datasetId, fieldId: nioState.orbital.fieldId,
-    sourceRecordId: nioState.orbital.sourceRecordId, sourceDoi: nioState.orbital.sourceDoi, orbitalKind: nioState.orbital.orbitalKind,
-    scalarUnits: nioState.orbital.fieldUnits, unitsUnknown: nioState.orbital.unitsUnknown, probabilityAllowed: nioState.orbital.probabilityAllowed,
-    gridDimensions: nioState.orbital.gridDimensions, signedRange: { min: nioState.orbital.min, max: nioState.orbital.max },
-    phaseSurfaces: nioPhaseState.orbital.surfaceCount, obliqueBasis: rendererGrid.basis, gridOrigin: rendererGrid.origin,
+  Object.assign(nioEvidence, { phaseSurfaces: nioPhaseState.orbital.surfaceCount,
+    obliqueBasis: rendererGrid.basis, gridOrigin: rendererGrid.origin,
     sourceAtoms: rendererGrid.atomCount, atomsInsideGrid: rendererGrid.mappedAtomCount, atomsOutsideGrid: rendererGrid.unmappedAtomCount,
     phaseCloudPixelDifference: sha256(nioPhasePixels) !== sha256(nioCloudBefore), cloudThresholdPixelChange: sha256(nioCloudBefore) !== sha256(nioCloudAfter) });
   check('search-discovered-nio-projector-units-and-live-affine-oblique-grid-rendering');
@@ -997,12 +1019,7 @@ async function main() {
   const waterReload = await search('water', 'pubchem', 'structures'); const waterAgain = await loadCard(waterReload.first());
   assert.equal(waterAgain.orbital.fieldType, null, 'loading an unrelated structure must clear the retrieved density');
   assert.equal(waterAgain.selectedSource, 'pubchem');
-  evidence.orbitalLoads.push({ providerId: aluminumState.orbital.providerId, datasetId: aluminumState.orbital.datasetId,
-    sourceRecordId: aluminumState.orbital.sourceRecordId, sourceDoi: aluminumState.orbital.sourceDoi, license: aluminumState.orbital.sourceLicense,
-    quantity: aluminumState.orbital.fieldQuantity, min: aluminumState.orbital.min, max: aluminumState.orbital.max,
-    defaultIsovalue: aluminumState.orbital.isovalue, geometryAtoms: aluminumState.atomCount,
-    rendererGeometryMatchesOrthogonalSource: true,
-    atomsHiddenThresholdPixelChange: sha256(atomsHiddenDensityPixels) !== sha256(outOfRangeDensityPixels),
+  Object.assign(aluminumEvidence, { atomsHiddenThresholdPixelChange: sha256(atomsHiddenDensityPixels) !== sha256(outOfRangeDensityPixels),
     outOfRangeIsovalue: outOfRangeThresholdState.orbital.isovalue,
     clearedOnUnrelatedStructure: waterAgain.orbital.fieldType === null });
   check('materials-cloud-retrieved-al-density-attribution-geometry-render-and-unrelated-structure-clear');
