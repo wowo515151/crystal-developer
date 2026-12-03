@@ -287,8 +287,9 @@ try {
   const electronicRecords = evidence.records.filter(record => !record.kind);
   assert.deepEqual(electronicRecords.map(record => record.recordId), entries.map(entry => entry.id));
   assert.deepEqual(Object.values(evidence.moduleOverlay).map(module => module.servedCount), [1, 1, 1, 1]);
-  assert.deepEqual(electronicRecords.map(record => record.resetMatchesInitial), [true, true, true]);
-  assert.deepEqual(electronicRecords.map(record => record.bandDragChangesPixels), [true, true, true]);
+  assert.equal(electronicRecords.length, entries.length);
+  assert.ok(electronicRecords.every(record => record.resetMatchesInitial), 'all current band cases must reset to their initial plot');
+  assert.ok(electronicRecords.every(record => record.bandDragChangesPixels), 'all current band cases must visibly respond to rotation');
   assert.equal(evidence.pageErrors.length, 0);
   evidence.state = 'passed'; evidence.finishedAt = new Date().toISOString(); save();
 } catch (error) {
