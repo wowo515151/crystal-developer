@@ -210,6 +210,30 @@ test('source audit records the already-authorized upgrade as technical acceptanc
   assert.doesNotMatch(audit, /Do not begin Spec development|requiresExplicitApproval: true|requires explicit owner approval/iu);
 });
 
+test('generic live-source smoke separates structure search from dedicated electronic and volume UI cases', () => {
+  assert.match(baselineChecker, /availableSources\.filter\(source => Array\.isArray\(source\.capabilities\) && source\.capabilities\.includes\('structure'\)\)/u);
+  assert.match(baselineChecker, /not-applicable-to-generic-structure-smoke/u);
+  assert.match(baselineChecker, /This client returns source-bound electronic arrays or scalar fields, not a searchable structure result/u);
+  assert.match(baselineChecker, /dedicatedSuite: 'scripts\/check-lattice-electronic\.mjs', checks: dedicatedChecks\[source\.id\]/u);
+  assert.match(baselineChecker, /state: controller\.signal\.aborted \? 'timeout' : dispatcherBug \? 'client-error'/u);
+  assert.match(baselineChecker, /source dispatcher\/client contract errors must not be recorded as provider outages/u);
+  for (const sourceId of ['nomad-electronic', 'materials-cloud-electron-density', 'archived-orbital-fields', 'materials-cloud-nio-spin-projectors']) {
+    assert.match(baselineChecker, new RegExp(`['"]${sourceId}['"]: \\[`, 'u'));
+  }
+});
+
+test('ZnO all-source partial failures stay visible while every returned card is still exercised', () => {
+  assert.match(checker, /if \(await odbxZnO\.count\(\) === 0\)/u);
+  assert.match(checker, /requestFailures: currentOdbxRequestFailures, httpStatus: null, cause: 'unknown'/u);
+  assert.match(checker, /priorSuccessfulUiRunId: '47122109605'/u);
+  assert.match(checker, /if \(await odbxZnO\.count\(\)\) \{/u,
+    'a returned ODBX result must still be loaded and rendered through the ordinary card action');
+  assert.match(checker, /every-returned-zno-result-card-visited-once-without-retrying-throttled-sources/u);
+  assert.match(checker, /\$\{sourceId\}\\u0000\$\{recordId\}/u, 'ZnO card coverage identity must include source and record ID');
+  assert.match(checker, /#result-list \.result-card\[data-source-id="pubchem"\]\[data-record-id="3007857"\]/u,
+    'PubChem ZnO selection is bound to source and record identity rather than card position');
+});
+
 test('hosted acceptance binds the NiO projector to its source frame and oblique grid', () => {
   assert.match(checker, /materials-cloud-nio-spin-projectors/u);
   assert.match(checker, /materialscloud-nio-down-projectors/u);

@@ -265,9 +265,21 @@ try {
 
   // Exercise the shipped browser clients from the real same-origin page. No
   // network interception or mocked provider responses are installed.
-  const live = await page.evaluate(async () => {
+  const dedicatedSourceChecks = {
+    'nomad-electronic': ['nomad-live-bands-dos-numeric-series-units-and-interactive-3d-rotation'],
+    'materials-cloud-electron-density': ['materials-cloud-retrieved-al-density-attribution-geometry-render-and-unrelated-structure-clear'],
+    'archived-orbital-fields': ['search-discovered-archived-water-homo-hash-locked-signed-volume-and-display-controls'],
+    'materials-cloud-nio-spin-projectors': ['search-discovered-nio-projector-units-and-live-affine-oblique-grid-rendering'],
+  };
+  const live = await page.evaluate(async dedicatedChecks => {
     const api = await import(new URL('clients/index.mjs', location.href));
-    const cases = api.sources.filter(source => source.supported && source.available !== false).map(source => ({ source: source.id,
+    const availableSources = api.sources.filter(source => source.supported && source.available !== false);
+    const structureSources = availableSources.filter(source => Array.isArray(source.capabilities) && source.capabilities.includes('structure'));
+    const dedicatedSources = availableSources.filter(source => !Array.isArray(source.capabilities) || !source.capabilities.includes('structure'))
+      .map(source => ({ source: source.id, state: 'not-applicable-to-generic-structure-smoke',
+        reason: 'This client returns source-bound electronic arrays or scalar fields, not a searchable structure result.',
+        dedicatedSuite: 'scripts/check-lattice-electronic.mjs', checks: dedicatedChecks[source.id] ?? [] }));
+    const cases = structureSources.map(source => ({ source: source.id,
       query: source.id === 'pubchem' ? 'aspirin' : source.id === 'rcsb-pdb' ? '1CRN' : source.id === 'cod' ? '9008565' : 'Si',
       expectedFamily: source.family }));
     const runCase = async item => {
@@ -282,7 +294,9 @@ try {
         if (!record.data || !record.data.trim()) throw new Error('empty structure payload');
         return { ...item, state: 'loaded', record, durationMs: Math.round(performance.now() - started), sourceUrl: record.sourceUrl };
       } catch (error) {
-        return { ...item, state: controller.signal.aborted ? 'timeout' : 'unavailable', error: String(error?.message ?? error).slice(0, 240),
+        const message = String(error?.message ?? error);
+        const dispatcherBug = error?.name === 'TypeError' && /Cannot read properties of undefined.*(?:search|load)/iu.test(message);
+        return { ...item, state: controller.signal.aborted ? 'timeout' : dispatcherBug ? 'client-error' : error instanceof TypeError ? 'network-error' : 'unavailable', error: message.slice(0, 240),
           durationMs: Math.round(performance.now() - started) };
       } finally { clearTimeout(timeout); }
     };
@@ -310,10 +324,16 @@ try {
       }
       await window.__dataViewer.loadLocalFixture();
     }
-    return { output: output.map(({ record, ...item }) => item), rendered, renderAttempts, molecularRenders };
-  });
+    return { output: output.map(({ record, ...item }) => item), rendered, renderAttempts, molecularRenders, dedicatedSources };
+  }, dedicatedSourceChecks);
   evidence.liveSources = live.output;
   evidence.molecularRenders = live.molecularRenders;
+  evidence.nonStructureSourceCoverage = live.dedicatedSources;
+  assert.deepEqual(live.output.filter(item => item.state === 'client-error'), [], 'source dispatcher/client contract errors must not be recorded as provider outages');
+  assert.deepEqual(live.dedicatedSources.map(item => item.source).sort(), Object.keys(dedicatedSourceChecks).sort(),
+    'every available non-structure source must be explicitly assigned to the dedicated electronic/volume UI verifier');
+  assert.ok(live.dedicatedSources.every(item => item.dedicatedSuite === 'scripts/check-lattice-electronic.mjs' && item.checks.length > 0),
+    'non-structure smoke exclusions must cite actual dedicated UI checks');
   const successfulFamilies = new Set(live.output.filter(item => item.state === 'loaded').map(item => item.expectedFamily));
   assert.ok(successfulFamilies.size >= 2, 'at least two independent live source families must return and load a real structure');
   evidence.liveRenderAttempts = live.renderAttempts;
