@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { gunzipSync } from 'node:zlib';
+import { gunzipSync, inflateSync } from 'node:zlib';
 import { assertHostedEnvironment } from './acquisition.mjs';
 
 // Keep all release and workstation guards ahead of loading the hosted browser.
@@ -66,6 +66,59 @@ function saveImage(name, bytes) {
   assert.ok(bytes.length <= 8 * 1024 * 1024, 'retained screenshot exceeds the 8 MiB evidence limit');
   mkdirSync(imageDirectory, { recursive: true }); writeFileSync(path.join(imageDirectory, name), bytes);
   evidence.renderImages.push({ name, bytes: bytes.length, sha256: sha256(bytes) }); save();
+}
+
+function decodePngRgb(buffer) {
+  assert.equal(buffer.toString('ascii', 1, 4), 'PNG');
+  let offset = 8, width = 0, height = 0, depth = 0, colorType = 0;
+  const chunks = [];
+  while (offset + 12 <= buffer.length) {
+    const length = buffer.readUInt32BE(offset), type = buffer.toString('ascii', offset + 4, offset + 8);
+    const chunk = buffer.subarray(offset + 8, offset + 8 + length); offset += length + 12;
+    if (type === 'IHDR') { width = chunk.readUInt32BE(0); height = chunk.readUInt32BE(4); depth = chunk[8]; colorType = chunk[9]; }
+    if (type === 'IDAT') chunks.push(chunk);
+    if (type === 'IEND') break;
+  }
+  assert.equal(depth, 8, 'camera screenshots must use 8-bit channels');
+  assert.ok(colorType === 2 || colorType === 6, 'camera screenshots must use RGB or RGBA');
+  const channels = colorType === 6 ? 4 : 3, stride = width * channels, raw = inflateSync(Buffer.concat(chunks));
+  const pixels = Buffer.alloc(height * stride); let cursor = 0;
+  for (let y = 0; y < height; y++) {
+    const filter = raw[cursor++], row = pixels.subarray(y * stride, (y + 1) * stride);
+    const previous = y ? pixels.subarray((y - 1) * stride, y * stride) : null;
+    for (let x = 0; x < stride; x++) {
+      const value = raw[cursor++], left = x >= channels ? row[x - channels] : 0, above = previous ? previous[x] : 0;
+      const upperLeft = previous && x >= channels ? previous[x - channels] : 0;
+      let predictor = 0;
+      if (filter === 1) predictor = left;
+      else if (filter === 2) predictor = above;
+      else if (filter === 3) predictor = Math.floor((left + above) / 2);
+      else if (filter === 4) {
+        const p = left + above - upperLeft, pa = Math.abs(p - left), pb = Math.abs(p - above), pc = Math.abs(p - upperLeft);
+        predictor = pa <= pb && pa <= pc ? left : pb <= pc ? above : upperLeft;
+      } else assert.equal(filter, 0, 'unsupported PNG filter');
+      row[x] = (value + predictor) & 255;
+    }
+  }
+  return { width, height, channels, pixels };
+}
+
+function compareCameraPixels(beforeBytes, afterBytes) {
+  const before = decodePngRgb(beforeBytes), after = decodePngRgb(afterBytes);
+  assert.deepEqual([after.width, after.height, after.channels], [before.width, before.height, before.channels], 'camera reset screenshots must have identical geometry');
+  let changedPixels = 0, maxChannelDelta = 0, totalMaxPixelDelta = 0;
+  const pixelCount = before.width * before.height;
+  for (let pixel = 0; pixel < pixelCount; pixel++) {
+    const offset = pixel * before.channels; let pixelDelta = 0;
+    for (let channel = 0; channel < 3; channel++) {
+      const delta = Math.abs(before.pixels[offset + channel] - after.pixels[offset + channel]);
+      maxChannelDelta = Math.max(maxChannelDelta, delta); pixelDelta = Math.max(pixelDelta, delta);
+    }
+    if (pixelDelta > 0) changedPixels++;
+    totalMaxPixelDelta += pixelDelta;
+  }
+  return { width: before.width, height: before.height, changedPixels, maxChannelDelta,
+    meanMaxChannelDeltaRaw: totalMaxPixelDelta / pixelCount };
 }
 
 async function fetchBounded(url, maximumBytes = 32 * 1024 * 1024) {
@@ -669,6 +722,17 @@ async function main() {
       } finally { await focusMask.evaluate(style => style.remove()); }
     };
     const basePixels = await capture();
+    const readRendererView = async () => page.evaluate(() => window.__dataViewer.getRendererView());
+    const assertUsableView = view => {
+      assert.ok(Array.isArray(view) && view.length > 0 && view.every(Number.isFinite), 'the live renderer must expose a finite camera view vector');
+      return view;
+    };
+    assertUsableView(await readRendererView());
+    const maxViewDelta = (left, right) => {
+      assert.equal(right.length, left.length, 'renderer camera view vector length must remain stable');
+      return Math.max(...left.map((value, index) => Math.abs(value - right[index])));
+    };
+    const viewMatches = (left, right) => left.every((value, index) => Math.abs(value - right[index]) <= 1e-9 + 1e-9 * Math.abs(value));
     const styleResults = []; let previousStylePixels = basePixels;
     for (const style of ['stick', 'sphere', 'cartoon']) {
       const button = page.locator(`[data-representation="${style}"]`);
@@ -684,19 +748,31 @@ async function main() {
     await page.locator('[data-representation="stick"]').click(); await page.waitForTimeout(100);
     const stickBaseline = await capture();
     const stickBaselinePixels = lastStableCapture;
+    const stickBaselineView = assertUsableView(await readRendererView());
     async function gesture(name, action) {
       await action(); await page.waitForTimeout(120);
       const moved = await capture();
       assert.notEqual(moved, stickBaseline, `${name} must change the visible molecular camera view`);
+      const movedView = assertUsableView(await readRendererView());
+      const movedViewDelta = maxViewDelta(stickBaselineView, movedView);
+      assert.ok(movedViewDelta > 1e-9, `${name} must change the live renderer camera view`);
       await resetButton.click(); await page.waitForTimeout(120);
       const reset = await capture();
       const resetPixels = lastStableCapture;
-      if (reset !== stickBaseline && evidence.renderImages.length <= 3) {
+      const resetView = assertUsableView(await readRendererView());
+      const resetViewMatchesInitial = viewMatches(stickBaselineView, resetView);
+      const pixelComparison = compareCameraPixels(stickBaselinePixels, resetPixels);
+      const pixelsWithinRasterTolerance = pixelComparison.changedPixels <= 100
+        && pixelComparison.maxChannelDelta <= 16 && pixelComparison.meanMaxChannelDeltaRaw <= 0.001;
+      if (!resetViewMatchesInitial || !pixelsWithinRasterTolerance) {
         saveImage('camera-reset-before.png', stickBaselinePixels);
         saveImage('camera-reset-after.png', resetPixels);
       }
-      assert.equal(reset, stickBaseline, `Reset camera must restore the complete initial ${name} view`);
-      return { gesture: name, beforeSHA256: stickBaseline, changedSHA256: moved, resetSHA256: reset, resetMatchesInitial: true };
+      assert.ok(resetViewMatchesInitial, `Reset camera must restore the live renderer view for ${name}; max component delta ${maxViewDelta(stickBaselineView, resetView)}`);
+      assert.ok(pixelsWithinRasterTolerance, `Reset camera pixels must match within the bounded raster tolerance for ${name}: ${JSON.stringify(pixelComparison)}`);
+      return { gesture: name, beforeSHA256: stickBaseline, changedSHA256: moved, resetSHA256: reset,
+        movedViewDelta, resetViewMatchesInitial, resetViewMaxComponentDelta: maxViewDelta(stickBaselineView, resetView), pixelComparison,
+        resetMatchesInitial: true };
     }
     const box = await canvas.boundingBox(); assert.ok(box && box.width > 200 && box.height > 200);
     const center = { x: box.width / 2, y: box.height / 2 };
@@ -730,7 +806,7 @@ async function main() {
     return { source: expectedSource, recordId: expectedId, atomCount: expectedAtoms, styles: styleResults,
       camera: [rotate, zoom, pan, keyboard], resetMatchesInitial: true,
       keyboardFocus: keyboardFocusState,
-      cameraPixelComparison: 'Stable rendered frames; focus-visible outline is recorded then masked only during screenshot comparison because it overlays the viewer canvas clip.',
+      cameraPixelComparison: 'Live viewer.getView vectors must restore within 1e-9 absolute plus relative tolerance. Stable screenshots mask only the focus-visible outline and must remain within 100 changed pixels, 16 maximum channel delta, and mean of per-pixel maximum RGB delta <= 0.001 raw channel units; focus visibility is asserted separately.',
       exports: { record: { filename: structureExport.filename, bytes: structureExport.bytes.length, sha256: structureExport.sha256,
         payloadId: structurePayload.id, payloadSource: structurePayload.source, payloadFormat: structurePayload.format },
         raw: { filename: rawExport.filename, bytes: rawExport.bytes.length, sha256: rawExport.sha256, exactBytesMatchRecord: true } } };

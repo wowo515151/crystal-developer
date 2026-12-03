@@ -1368,6 +1368,7 @@ el.orbitalClear.addEventListener('click', clearActiveVolume);
 
 globalThis.__dataViewer = Object.freeze({
   getState: () => globalThis.__dataViewerState,
+  getRendererView: () => viewer && typeof viewer.getView === 'function' ? [...viewer.getView()] : null,
   search: query => runSearch(query),
   loadResult: index => { const card = el.resultList.querySelector(`[data-result-index="${Number(index)}"]`); return card?.click(); },
   loadRecord: async record => {
