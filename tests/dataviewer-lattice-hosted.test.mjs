@@ -73,13 +73,13 @@ test('hosted verifier covers acquired sources, UI workflows and cell bounds with
     'cif-oblique-p1-dedup-repeat-metrics-outlines-reset-and-invalid-axis-rollback',
     'alexandria-diamond-live-phase-and-configurable-repeat-preserves-source-cell',
     'three-new-optimade-crystal-records-load-and-render-source-bound-3d',
+    'all-active-legacy-structure-clients-search-load-and-render',
+    'every-available-registry-source-was-searched-loaded-and-rendered',
     'nomad-live-bands-dos-numeric-series-units-and-interactive-3d-rotation',
     'rejected-local-structure-preserves-prior-nomad-identity-graph-mode-and-repeat',
     'nomad-live-alumina-bands-dos-numeric-series-and-unit-labels',
     'search-discovered-archived-water-homo-hash-locked-signed-volume-and-display-controls',
     'materials-cloud-retrieved-al-density-attribution-geometry-render-and-unrelated-structure-clear',
-    'all-active-legacy-structure-clients-search-load-and-render',
-    'every-available-registry-source-was-searched-loaded-and-rendered',
     'mock-429-retry-after-guidance-and-no-automatic-retry',
     '375px-mobile-large-viewer-and-compact-volume-drawer',
   ]) assert.ok(checker.includes(name), `missing acceptance case ${name}`);
@@ -127,6 +127,8 @@ test('discovery results use an accessible dedicated workspace and remain respons
   assert.match(app, /Source catalogue unavailable:[^\n]*setDiscoveryTab\('results'\)/u, 'source initialization failures must be shown in the visible Results panel');
   assert.match(app, /button\.setAttribute\('aria-pressed', 'false'\)/u, 'result cards must retain native button selection semantics');
   assert.match(app, /nomadEntry \? 'Entry' : 'Record'/u, 'all sources should expose their stable result identifiers');
+  assert.match(app, /vectors \? 'unavailable' : 'CIF \/ PDB'/u, 'a malformed provider lattice must be called unavailable');
+  assert.match(checker, /cellFallback: true/u, 'the singular-cell NOMAD fallback must be checked through the public UI');
   assert.match(app, /el\.searchTab\.disabled = true/u, 'the Search tab must not hide the Cancel control during a live request');
   assert.match(app, /ArrowLeft.*ArrowRight.*Home.*End/u, 'tablist must support standard arrow/Home/End navigation');
   assert.match(css, /\.result-title\{font-size:14px;line-height:1\.4;white-space:normal;overflow-wrap:anywhere/u);

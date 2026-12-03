@@ -340,7 +340,7 @@ async function main() {
     if (outcome.state.selectedSource) loadedSourceIds.add(outcome.state.selectedSource);
     return outcome.state;
   }
-  async function verifySourceStructure({ source, query, kind, host, id, atoms, requireCell = false }) {
+  async function verifySourceStructure({ source, query, kind, host, id, atoms, requireCell = false, cellFallback = false }) {
     const cards = await search(query, source, kind, 60_000);
     assert.ok(await cards.count() > 0, `${source} returned no UI cards for ${query}: ${await page.locator('#search-status').innerText()}`);
     const card = id ? cards.locator(`[data-record-id="${id}"]`) : cards.first();
@@ -354,6 +354,13 @@ async function main() {
     assert.ok(Number.isInteger(state.atomCount) && state.atomCount > 0, `${source} viewer geometry must contain atoms`);
     if (atoms != null) assert.equal(state.atomCount, atoms, `${source} geometry count must match the verified record`);
     if (requireCell) assert.ok(state.lattice.sourceCell && state.lattice.sourceSiteCount > 0, `${source} should retain its provider lattice`);
+    if (cellFallback && !state.lattice.sourceCell) {
+      assert.ok(state.lattice.warnings.length > 0, `${source} singular/missing cell must be explained while keeping Cartesian atoms`);
+      assert.equal(state.periodicDisplay.repeated, false);
+      assert.equal(await page.locator('#cell-toggle').isDisabled(), true, 'an invalid provider cell must not be drawn as a valid unit cell');
+      assert.match(await page.locator('#cell-note').innerText(), /unavailable/iu);
+      assert.equal(await page.locator('#repeat-apply').isDisabled(), true, 'an invalid provider cell must not be repeated');
+    }
     const afterPixels = await page.locator('#viewer-host canvas').first().screenshot();
     assert.notEqual(sha256(afterPixels), sha256(beforePixels), `${source} loaded geometry must change the 3D viewer pixels`);
     return { source, query, recordId: resultId, sourceUrl: state.sourceUrl, atomCount: state.atomCount,
@@ -488,7 +495,7 @@ async function main() {
 
   const activeStructureRecords = [
     { source: 'rcsb-pdb', query: '1CRN', kind: 'structures', id: '1CRN', host: 'files.rcsb.org', atoms: 327 },
-    { source: 'optimade-nomad', query: 'Si', kind: 'crystals', id: '--9G8jY1SYMBsWfI88XjaI04Tp5X', host: 'nomad-lab.eu', requireCell: true },
+    { source: 'optimade-nomad', query: 'Si', kind: 'crystals', id: '--9G8jY1SYMBsWfI88XjaI04Tp5X', host: 'nomad-lab.eu', cellFallback: true },
     { source: 'materials-cloud-mc3d-pbesol-v2', query: 'Si', kind: 'crystals', id: 'e0680921-2121-47f5-b5e3-c536835594d8', host: 'optimade.materialscloud.org', requireCell: true },
   ];
   const activeStructureVisuals = [];

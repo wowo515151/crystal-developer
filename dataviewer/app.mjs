@@ -559,13 +559,14 @@ function updateProvenance(record) {
   if (docs) { el.docsLine.textContent = `Provider documentation: ${docs}`; el.docsLine.hidden = false; }
   else { el.docsLine.textContent = ''; el.docsLine.hidden = true; }
   const vectors = meta.latticeVectors;
-  const hasLattice = Array.isArray(vectors) && vectors.length === 3 && vectors.every(row => Array.isArray(row) && row.length === 3 && row.every(Number.isFinite));
+  const periodicInfo = periodicStructureInfo(record);
+  const hasLattice = Boolean(periodicInfo?.structure?.cell);
   const recordFormat = String(record.format).toLowerCase();
   const hasNativeCell = (['cif', 'mmcif'].includes(recordFormat) && /_cell_length_[abc]\s+/i.test(record.data || '')) ||
     (['pdb', 'ent'].includes(recordFormat) && /^CRYST1/m.test(record.data || ''));
   const hasCell = hasLattice || hasNativeCell;
   el.cellToggle.disabled = !hasCell;
-  if (!hasCell) { el.cellToggle.checked = false; showCell = false; el.cellNote.textContent = 'CIF / PDB'; }
+  if (!hasCell) { el.cellToggle.checked = false; showCell = false; el.cellNote.textContent = vectors ? 'unavailable' : 'CIF / PDB'; }
   else { el.cellNote.textContent = hasLattice ? `lattice · ${text(meta.coordinateUnits, 'Å')}` : 'available'; }
   el.exportButton.disabled = false;
   el.exportButton.title = `Download ${format} data with source and license provenance as JSON`;
@@ -573,7 +574,6 @@ function updateProvenance(record) {
   const baseCaption = local
     ? 'The local water example is for interaction testing only. Coordinates are illustrative, in angstroms, and are not a measured structure.'
     : `Structure text from ${displaySource(record)}. ${text(meta.geometryType, meta.latticeVectors ? 'periodic crystal structure' : 'geometry type not specified')}${meta.geometryUnits || meta.coordinateUnits ? ` · ${meta.geometryUnits || meta.coordinateUnits}` : ''}. Renderer bonds and atom appearance are a visual aid; bond inference and display styling are not evidence.`;
-  const periodicInfo = periodicStructureInfo(record);
   const periodicNote = periodicInfo?.error ? ` Periodic parsing unavailable; displaying the original structure. ${periodicInfo.error}` : periodicInfo?.warnings?.length ? ` Periodic note: ${periodicInfo.warnings.join(' ')}` : '';
   el.caption.textContent = `${baseCaption}${periodicNote}${meta.viewerWarning ? ` ${meta.viewerWarning}` : ''}`;
   recordCaption = el.caption.textContent;
