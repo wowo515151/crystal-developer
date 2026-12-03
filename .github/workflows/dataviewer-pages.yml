@@ -170,3 +170,11 @@ jobs:
             dataviewer-evidence/upgrade.json
           if-no-files-found: error
           retention-days: 30
+      - name: Retain only actual-origin rendered viewer images
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: dataviewer-deployed-render-images
+          path: dataviewer-evidence/render-images/*.png
+          if-no-files-found: ignore
+          retention-days: 7

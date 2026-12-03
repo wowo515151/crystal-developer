@@ -76,6 +76,15 @@ test('hosted verifier covers acquired sources, UI workflows and cell bounds with
     'new-available-optimade-crystal-records-load-and-render-source-bound-3d',
     'nomad-optimade-timeout-ui-preserves-prior-model-with-prior-success-receipt',
     'all-active-legacy-structure-clients-search-load-and-render',
+    'rcsb-structure-camera-gestures-reset-style-buttons-and-record-exports',
+    'related-text-mentions-stay-separate-from-exact-identity-cards',
+    'latest-structure-selection-supersedes-delayed-acquired-field',
+    'new-search-owns-results-status-after-delayed-field-completes',
+    'local-structure-import-supersedes-delayed-provider-selection',
+    'invalid-local-import-supersedes-provider-and-keeps-last-good-scene-with-error-visible',
+    'local-cube-import-supersedes-delayed-acquired-field',
+    'invalid-local-structure-import-preserves-loaded-field-transactionally',
+    'all-nine-interactive-control-inventory-areas-mapped-to-outcomes-or-applicability',
     'all-available-sources-rendered-or-have-bounded-timeout-and-prior-ui-success',
     'nomad-optimade-siO2-search-load-render-or-bounded-intermittent-timeout',
     'nomad-electronic-bounded-timeout-preserves-prior-model-with-prior-ui-receipt',
@@ -92,10 +101,14 @@ test('hosted verifier covers acquired sources, UI workflows and cell bounds with
   assert.doesNotMatch(checker, /toolchain\.pyscf|SCF\s+must\s+converge|periodicDiamondValidated|generated molecule and crystal reference set/iu);
   assert.match(checker, /does not run or validate an electronic-structure solver/u);
   assert.match(checker, /saveImage\('viewer-toolbar-1440x640\.png'/u);
-  assert.match(checker, /saveImage\('nio-projector-phase\.png'/u);
+  assert.match(checker, /saveImage\('zno-pubchem-2d-visible\.png'/u);
+  assert.match(checker, /saveImage\('zno-mc3d-crystal-3d-visible\.png'/u);
+  assert.match(checker, /saveImage\('nio-projector-cloud-field-only\.png'/u);
   assert.match(checker, /saveImage\('mobile-results-375\.png'/u);
   assert.match(checker, /await mobilePage\.locator\('#search-tab'\)\.click\(\);[\s\S]*?mobile source controls require visible Search tab navigation/u);
-  assert.match(checker, /assert\.ok\(evidence\.renderImages\.length < 3/u);
+  assert.match(checker, /assert\.ok\(evidence\.renderImages\.length < 5/u);
+  assert.match(app, /function commitRecordReplacingVolume\(record\)/u, 'failed structure replacement must restore the active source field transactionally');
+  assert.match(checker, /activeFieldRejectedStructureImport/u, 'invalid local import from a loaded source field must be exercised visibly');
   assert.match(checker, /kind: 'mock browser route, not a live provider observation'/u);
   assert.match(checker, /createServer\(/u, 'local hosted checks must serve the first-party dist over HTTP');
   assert.match(checker, /await import\(clientsUrl\.href\)/u, 'browser module inspection must use the app module cache version');

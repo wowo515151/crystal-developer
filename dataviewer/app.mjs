@@ -37,6 +37,7 @@ let loadController = null;
 let recordIntentGeneration = 0;
 let activeRecord = null;
 let viewer = null;
+let initialCameraView = null;
 let resizeObserver = null;
 let representation = 'stick';
 let showCell = false;
@@ -44,7 +45,8 @@ let showSupercell = false;
 let appliedRepeat = [1, 1, 1];
 let viewerMode = 'structure';
 let activeElectronic = null;
-let bandRotation = { x: -0.35, y: 0.55 };
+const DEFAULT_BAND_ROTATION = Object.freeze({ x: -0.35, y: 0.55 });
+let bandRotation = { ...DEFAULT_BAND_ROTATION };
 let periodicReplicaCount = 1;
 let recordCaption = '';
 let recordSummary = '';
@@ -427,7 +429,10 @@ function renderRecord(record, { fit = true } = {}) {
   viewer.setStyle({}, el.orbitalShowAtoms.checked ? representationStyle(representation) : {});
   if (showCell) drawCell();
   if (activeVolume) renderActiveVolume();
-  if (fit) viewer.zoomTo();
+  if (fit) {
+    viewer.zoomTo();
+    initialCameraView = typeof viewer.getView === 'function' ? [...viewer.getView()] : null;
+  }
   viewer.render();
   el.overlay.hidden = true;
   el.atomCount.textContent = atoms.length.toLocaleString();
@@ -453,6 +458,7 @@ function commitRecord(record) {
   const previousState = {
     showSupercell, appliedRepeat: [...appliedRepeat], showCell, periodicReplicaCount,
     activeElectronic, viewerMode, electronicCaption: el.electronicCaption.textContent,
+    initialCameraView: initialCameraView ? [...initialCameraView] : null,
     electronicActionsHidden: el.electronicActions.hidden,
     bandButtonDisabled: document.querySelector('[data-view-mode="bands"]').disabled,
     dosButtonDisabled: document.querySelector('[data-view-mode="dos"]').disabled,
@@ -491,6 +497,7 @@ function commitRecord(record) {
     periodicReplicaCount = previousState.periodicReplicaCount;
     activeElectronic = previousState.activeElectronic;
     viewerMode = previousState.viewerMode;
+    initialCameraView = previousState.initialCameraView;
     el.electronicCaption.textContent = previousState.electronicCaption;
     el.electronicActions.hidden = previousState.electronicActionsHidden;
     document.querySelector('[data-view-mode="bands"]').disabled = previousState.bandButtonDisabled;
@@ -817,8 +824,7 @@ async function selectResult(summary, selectedCard) {
     const record = normalizeRecord(loaded);
     if (record.source == null) record.source = sourceId;
     if (summary.matchType === 'exact' && String(record.id) === String(summary.id) && sourceIdOf(record) === sourceId) record.title = resultLabel(summary);
-    clearActiveVolume({ preserveStructureState: true });
-    setState('rendering'); commitRecord(record);
+    setState('rendering'); commitRecordReplacingVolume(record);
     let loadedVolume = true;
     if (record.volume) {
       try { loadedVolume = await loadRecordVolume(record.volume); }
@@ -913,8 +919,7 @@ async function importFile(file, intentGeneration) {
     const record = normalizeRecord({ id: `local-file-${file.name}`, source: 'Local file', title: file.name, format, data,
       license: 'User-provided file · terms not assessed', sourceUrl: null,
       metadata: { atomCount: count || undefined, description: `Imported locally as inert ${formatLabel(format)} text. Source, license, and geometry claims were not independently verified.`, geometryUnits: format === 'xyz' ? 'angstrom' : undefined } });
-    clearActiveVolume({ preserveStructureState: true });
-    setState('rendering'); commitRecord(record); el.searchStatus.textContent = 'Imported local text. Source and license are not verified.';
+    setState('rendering'); commitRecordReplacingVolume(record); el.searchStatus.textContent = 'Imported local text. Source and license are not verified.';
     announce(`Imported ${file.name}, ${currentAtomCount} atoms.`);
   } catch (error) {
     const message = `File could not be rendered: ${messageOf(error)}`;
@@ -1159,6 +1164,45 @@ function clearActiveVolume({ preserveStructureState = false } = {}) {
   updateTestingHook();
 }
 
+function commitRecordReplacingVolume(record) {
+  const previousVolume = {
+    dataset: activeOrbitalDataset, field: activeOrbitalField, volume: activeVolume, imported: importedVolume,
+    datasetIndex: importedDatasetIndex, mode: el.orbitalMode.value, isovalue: el.orbitalIsovalue.value,
+    opacity: el.orbitalOpacity.value, showAtoms: el.orbitalShowAtoms.checked,
+    cameraView: viewer && typeof viewer.getView === 'function' ? [...viewer.getView()] : null,
+    resetCameraView: initialCameraView ? [...initialCameraView] : null,
+    panelOpen: el.orbitalPanel.open, loadDisabled: el.orbitalLoad.disabled,
+    exportDisabled: el.orbitalExport.disabled, clearDisabled: el.orbitalClear.disabled,
+    message: el.orbitalMessage.textContent, messageError: el.orbitalMessage.classList.contains('is-error'),
+  };
+  clearActiveVolume({ preserveStructureState: true });
+  try { commitRecord(record); }
+  catch (error) {
+    activeOrbitalDataset = previousVolume.dataset; activeOrbitalField = previousVolume.field;
+    activeVolume = previousVolume.volume; importedVolume = previousVolume.imported; importedDatasetIndex = previousVolume.datasetIndex;
+    initialCameraView = previousVolume.resetCameraView;
+    el.orbitalPanel.open = previousVolume.panelOpen;
+    el.orbitalMode.value = previousVolume.mode; el.orbitalIsovalue.value = previousVolume.isovalue;
+    el.orbitalOpacity.value = previousVolume.opacity; el.orbitalShowAtoms.checked = previousVolume.showAtoms;
+    el.orbitalLoad.disabled = previousVolume.loadDisabled; el.orbitalExport.disabled = previousVolume.exportDisabled;
+    el.orbitalClear.disabled = previousVolume.clearDisabled; el.orbitalMessage.textContent = previousVolume.message;
+    el.orbitalMessage.classList.toggle('is-error', previousVolume.messageError);
+    setOrbitalModeAvailability(previousVolume.field, previousVolume.imported);
+    updateOrbitalProvenance(previousVolume.dataset, previousVolume.field, { imported: previousVolume.imported });
+    try {
+      if (activeRecord && activeVolume) renderRecord(activeRecord, { fit: false });
+      else if (activeVolume) refreshActiveVolume();
+    } catch { /* The original scene remains the recovery target. */ }
+    if (previousVolume.cameraView && viewer && typeof viewer.setView === 'function') { viewer.setView([...previousVolume.cameraView]); viewer.render(); }
+    el.orbitalPanel.open = previousVolume.panelOpen;
+    el.orbitalMessage.textContent = previousVolume.message; el.orbitalMessage.classList.toggle('is-error', previousVolume.messageError);
+    el.orbitalLoad.disabled = previousVolume.loadDisabled; el.orbitalExport.disabled = previousVolume.exportDisabled;
+    el.orbitalClear.disabled = previousVolume.clearDisabled;
+    updateTestingHook();
+    throw error;
+  }
+}
+
 function exportOrbitalData() {
   if (!activeVolume) return;
   const mode = el.orbitalMode.value;
@@ -1264,7 +1308,15 @@ el.importButton.addEventListener('click', () => el.fileInput.click());
 el.fileInput.addEventListener('change', event => { const file = event.currentTarget.files?.[0]; const intent = file ? beginLocalImportIntent() : null; void importFile(file, intent); event.currentTarget.value = ''; });
 el.exportButton.addEventListener('click', exportData);
 el.exportOriginalButton.addEventListener('click', exportOriginal);
-el.resetButton.addEventListener('click', () => { if (!viewer) return; viewer.zoomTo(); viewer.render(); announce('Camera view reset.'); });
+el.resetButton.addEventListener('click', () => {
+  if (viewerMode === 'bands' && activeElectronic) {
+    bandRotation = { ...DEFAULT_BAND_ROTATION }; drawElectronicMode(); announce('Band view orientation reset.'); return;
+  }
+  if (!viewer) return;
+  if (initialCameraView && typeof viewer.setView === 'function') viewer.setView([...initialCameraView]);
+  else viewer.zoomTo();
+  viewer.render(); announce('Camera view reset.');
+});
 el.host.addEventListener('keydown', event => {
   if (!viewer) return;
   const axis = ({ ArrowLeft: 'y', ArrowRight: 'y', ArrowUp: 'x', ArrowDown: 'x' })[event.key];

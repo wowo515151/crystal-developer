@@ -59,7 +59,7 @@ function save() {
 }
 function check(name, detail = {}) { evidence.checks.push({ name, state: 'passed', ...detail }); save(); }
 function saveImage(name, bytes) {
-  assert.ok(evidence.renderImages.length < 3, 'retain no more than three hosted PNGs');
+  assert.ok(evidence.renderImages.length < 5, 'retain no more than five named hosted PNGs');
   assert.match(name, /^[a-z0-9-]+\.png$/u);
   assert.ok(bytes.length <= 8 * 1024 * 1024, 'retained screenshot exceeds the 8 MiB evidence limit');
   mkdirSync(imageDirectory, { recursive: true }); writeFileSync(path.join(imageDirectory, name), bytes);
@@ -290,7 +290,7 @@ async function main() {
     officialRunnerManifestUrl: browserChannel === 'chrome' ? browserImage?.manifestUrl || null : null };
   save();
   const pageErrors = [], consoleErrors = [];
-  page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
+  page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1, acceptDownloads: true });
   page.on('pageerror', error => pageErrors.push(String(error.message).slice(0, 300)));
   page.on('console', message => { if (message.type() === 'error') consoleErrors.push(String(message.text()).slice(0, 300)); });
   page.on('response', response => {
@@ -606,6 +606,73 @@ async function main() {
       sourceSiteCount: state.lattice.sourceSiteCount, lattice: state.lattice.sourceCell, pixelsChanged: true };
   }
 
+  async function downloadEvidence(buttonSelector) {
+    const [download] = await Promise.all([page.waitForEvent('download'), page.locator(buttonSelector).click()]);
+    assert.equal(await download.failure(), null, `${buttonSelector} download must complete`);
+    const downloadedPath = await download.path(); assert.ok(downloadedPath, `${buttonSelector} download must have a temporary hosted-runner file`);
+    const bytes = readFileSync(downloadedPath);
+    assert.ok(bytes.length > 0 && bytes.length <= 32 * 1024 * 1024, `${buttonSelector} download must stay in the bounded evidence size`);
+    return { filename: download.suggestedFilename(), bytes, sha256: sha256(bytes) };
+  }
+
+  async function exerciseLoadedStructureControls({ expectedSource, expectedId, expectedAtoms }) {
+    const state = await page.evaluate(() => window.__dataViewer.getState());
+    assert.equal(state.selectedSource, expectedSource); assert.equal(state.recordId, expectedId); assert.equal(state.atomCount, expectedAtoms);
+    const canvas = page.locator('#viewer-host canvas').first();
+    const resetButton = page.locator('#reset-button');
+    const capture = async () => sha256(await canvas.screenshot());
+    const basePixels = await capture();
+    const styleResults = []; let previousStylePixels = basePixels;
+    for (const style of ['stick', 'sphere', 'cartoon']) {
+      const button = page.locator(`[data-representation="${style}"]`);
+      await button.click(); await page.waitForTimeout(100);
+      assert.equal(await button.getAttribute('aria-pressed'), 'true', `${style} style button state`);
+      const stylePixels = await capture();
+      if (style === 'stick') assert.equal(stylePixels, basePixels, 'selecting the active Stick style should preserve its actual pixels');
+      else assert.notEqual(stylePixels, previousStylePixels, `${style} style must visibly change the prior source rendering`);
+      assert.equal((await page.evaluate(() => window.__dataViewer.getState())).recordId, expectedId, `${style} must keep the selected source record`);
+      styleResults.push({ style, canvasSHA256: stylePixels, differsFromBaseline: stylePixels !== basePixels });
+      previousStylePixels = stylePixels;
+    }
+    await page.locator('[data-representation="stick"]').click(); await page.waitForTimeout(100);
+    const stickBaseline = await capture();
+    async function gesture(name, action) {
+      await action(); await page.waitForTimeout(120);
+      const moved = await capture();
+      assert.notEqual(moved, stickBaseline, `${name} must change the visible molecular camera view`);
+      await resetButton.click(); await page.waitForTimeout(120);
+      const reset = await capture();
+      assert.equal(reset, stickBaseline, `Reset camera must restore the complete initial ${name} view`);
+      return { gesture: name, beforeSHA256: stickBaseline, changedSHA256: moved, resetSHA256: reset, resetMatchesInitial: true };
+    }
+    const box = await canvas.boundingBox(); assert.ok(box && box.width > 200 && box.height > 200);
+    const center = { x: box.width / 2, y: box.height / 2 };
+    const rotate = await gesture('drag-rotate', async () => {
+      await canvas.hover({ position: center }); await page.mouse.down();
+      await page.mouse.move(box.x + center.x + 82, box.y + center.y + 35, { steps: 6 }); await page.mouse.up();
+    });
+    const zoom = await gesture('wheel-zoom', async () => { await canvas.hover({ position: center }); await page.mouse.wheel(0, -420); });
+    const pan = await gesture('shift-drag-pan', async () => {
+      await page.keyboard.down('Shift'); await canvas.hover({ position: center }); await page.mouse.down();
+      await page.mouse.move(box.x + center.x + 48, box.y + center.y + 28, { steps: 5 }); await page.mouse.up(); await page.keyboard.up('Shift');
+    });
+    const keyboard = await gesture('focused-arrow-key-rotate', async () => { await page.locator('#viewer-host').focus(); await page.keyboard.press('ArrowRight'); });
+
+    const structureExport = await downloadEvidence('#export-button');
+    assert.equal(structureExport.filename, `${expectedId}.json`);
+    const structurePayload = JSON.parse(structureExport.bytes.toString('utf8'));
+    assert.equal(structurePayload.id, expectedId); assert.equal(structurePayload.source, expectedSource);
+    assert.equal(structurePayload.data.length > 0, true); assert.match(structurePayload.sourceUrl, /^https:\/\//u);
+    const rawExport = await downloadEvidence('#export-original-button');
+    assert.equal(rawExport.filename, `${expectedId}.${String(structurePayload.format).toLowerCase() === 'cif' ? 'cif' : 'pdb'}`);
+    assert.equal(rawExport.bytes.toString('utf8'), structurePayload.data, 'Raw text download must exactly match the selected original record data');
+    return { source: expectedSource, recordId: expectedId, atomCount: expectedAtoms, styles: styleResults,
+      camera: [rotate, zoom, pan, keyboard], resetMatchesInitial: true,
+      exports: { record: { filename: structureExport.filename, bytes: structureExport.bytes.length, sha256: structureExport.sha256,
+        payloadId: structurePayload.id, payloadSource: structurePayload.source, payloadFormat: structurePayload.format },
+        raw: { filename: rawExport.filename, bytes: rawExport.bytes.length, sha256: rawExport.sha256, exactBytesMatchRecord: true } } };
+  }
+
   // Authored P1 skew cell verifies deduplication, nonorthogonal metrics, bounded repeat and rollback.
   const cif = `data_ui_repeat\n_cell_length_a 4\n_cell_length_b 4\n_cell_length_c 5\n_cell_angle_alpha 90\n_cell_angle_beta 90\n_cell_angle_gamma 60\n_space_group_IT_number 1\nloop_\n_atom_site.type_symbol\n_atom_site.fract_x\n_atom_site.fract_y\n_atom_site.fract_z\nC 0 0 0\nO 0.25 0.5 0.75\nC 1 0 0\n`;
   await page.locator('#file-input').setInputFiles({ name: 'skew-p1.cif', mimeType: 'chemical/x-cif', buffer: Buffer.from(cif) });
@@ -698,6 +765,7 @@ async function main() {
   assert.equal(await page.locator('#atom-count').innerText(), '2');
   const waterToZnOPixels = await page.locator('#viewer-host canvas').first().screenshot();
   assert.notEqual(sha256(waterPixelsBeforeZnO), sha256(waterToZnOPixels), 'same-user ZnO selection must replace Water with visibly different rendered coordinates');
+  saveImage('zno-pubchem-2d-visible.png', await page.locator('.viewer-column').screenshot());
   const znORepresentationObservations = networkObservations.filter(item => item.host === 'pubchem.ncbi.nlm.nih.gov'
     && item.path.endsWith('/cid/3007857/SDF') && item.search?.stage === 'visible UI load' && item.search?.query === 'ZnO' && item.mockFixture == null);
   assert.deepEqual(znORepresentationObservations.map(item => [item.recordType, item.status]).sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
@@ -718,6 +786,7 @@ async function main() {
   assert.equal(await page.locator('#atom-count').innerText(), '4');
   assert.notEqual(sha256(await page.locator('#viewer-host canvas').first().screenshot()), sha256(beforeCrystalPixels), 'MC3D crystal must replace the same-CID molecule depiction with crystal pixels');
   const mc3dPixelHash = sha256(await page.locator('#viewer-host canvas').first().screenshot());
+  saveImage('zno-mc3d-crystal-3d-visible.png', await page.locator('.viewer-column').screenshot());
   const odbxOutcome = await loadCardOutcome(odbxZnO, 35_000, { position: { x: 320, y: 70 } });
   assert.equal(odbxOutcome.failure, null, `ODBX ZnO crystal selection must load from card whitespace: ${odbxOutcome.failure || ''}`);
   assert.equal(await page.locator('#detail-id').innerText(), 'camd-oqmd_4908');
@@ -854,6 +923,42 @@ async function main() {
     evidence.resultsWorkspace.error = { kind: 'controlled same-origin browser route fixture, not a provider observation', status: await page.locator('#search-status').innerText() };
   } finally { await page.unroute(errorFixtureUrl, errorFixture); }
 
+  const relatedFixtureUrl = 'https://search.rcsb.org/rcsbsearch/v2/query';
+  const relatedFixture = async route => {
+    const requestBody = route.request().postData() || '';
+    assert.match(requestBody, /controlled-related-ui-fixture/u, 'visible related-mode query text must be sent to the mocked RCSB search');
+    await route.fulfill({ status: 200, headers: mockJsonHeaders,
+      body: JSON.stringify({ result_set: [{ identifier: '1CRN', score: 0.5 }] }) });
+  };
+  await page.route(relatedFixtureUrl, relatedFixture);
+  activeMockFixture = 'controlled-related-mentions-ui-fixture';
+  try {
+    await selectSource('rcsb-pdb', 'structures');
+    await page.locator('#search-mode').selectOption('broad');
+    await page.locator('#query').fill('controlled-related-ui-fixture');
+    const priorRelatedScene = { id: await page.locator('#detail-id').innerText(), source: await page.locator('#detail-source').innerText(),
+      atoms: await page.locator('#atom-count').innerText(), pixels: sha256(await page.locator('#viewer-host canvas').first().screenshot()) };
+    const relatedContext = { stage: 'visible UI search', query: 'controlled-related-ui-fixture', sourceId: 'rcsb-pdb', kind: 'structures', mockFixture: activeMockFixture };
+    activeSearchContext = relatedContext;
+    await page.locator('#search-form button[type="submit"]').click();
+    await page.waitForFunction(() => document.querySelector('#search-status')?.textContent !== 'Searching available sources…'
+      && document.querySelector('#cancel-search')?.hidden === true, null, { timeout: 15_000 });
+    activeSearchContext = null;
+    const relatedCard = page.locator('#related-result-list .result-card');
+    assert.equal(await page.locator('#result-list .result-card').count(), 0, 'related text hits must not enter exact identity results');
+    assert.equal(await relatedCard.count(), 1); assert.equal(await relatedCard.getAttribute('data-match-type'), 'related');
+    assert.equal(await relatedCard.getAttribute('data-record-id'), '1CRN'); assert.equal(await relatedCard.getAttribute('aria-pressed'), 'false');
+    assert.equal(await page.locator('#related-results-section').isVisible(), true);
+    assert.equal(await page.locator('#related-results-heading').innerText(), 'RELATED MENTIONS');
+    assert.deepEqual({ id: await page.locator('#detail-id').innerText(), source: await page.locator('#detail-source').innerText(),
+      atoms: await page.locator('#atom-count').innerText(), pixels: sha256(await page.locator('#viewer-host canvas').first().screenshot()) }, priorRelatedScene,
+    'searching related mentions does not select or replace the current model');
+    evidence.resultsWorkspace.related = { kind: 'controlled browser route fixture, not a provider observation', query: 'controlled-related-ui-fixture',
+      exactCards: 0, relatedCards: 1, relatedRecordId: '1CRN', separateSection: true, selected: false, priorScenePreserved: true };
+  } finally { activeSearchContext = null; activeMockFixture = null; await page.unroute(relatedFixtureUrl, relatedFixture); }
+  await page.locator('#search-mode').selectOption('exact');
+  check('related-text-mentions-stay-separate-from-exact-identity-cards', evidence.resultsWorkspace.related);
+
   const cancelFixtureUrl = 'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/controlled-cancel-fixture/cids/JSON';
   const cancelFixture = async route => { await new Promise(resolve => setTimeout(resolve, 1_200)); try { await route.fulfill({ status: 200, headers: mockJsonHeaders, body: JSON.stringify({ IdentifierList: { CID: [] } }) }); } catch { /* cancellation may dispose of the pending route */ } };
   await page.route(cancelFixtureUrl, cancelFixture);
@@ -920,7 +1025,13 @@ async function main() {
     { source: 'materials-cloud-mc3d-pbesol-v2', query: 'Si', kind: 'crystals', id: 'e0680921-2121-47f5-b5e3-c536835594d8', host: 'optimade.materialscloud.org', requireCell: true },
   ];
   const activeStructureVisuals = [];
-  for (const expected of activeStructureRecords) activeStructureVisuals.push(await verifySourceStructure(expected));
+  for (const expected of activeStructureRecords) {
+    activeStructureVisuals.push(await verifySourceStructure(expected));
+    if (expected.source === 'rcsb-pdb') {
+      evidence.viewerControls = await exerciseLoadedStructureControls({ expectedSource: expected.source, expectedId: expected.id, expectedAtoms: expected.atoms });
+      check('rcsb-structure-camera-gestures-reset-style-buttons-and-record-exports', evidence.viewerControls);
+    }
+  }
   evidence.sourceSearches.push(...activeStructureVisuals);
   check('all-active-legacy-structure-clients-search-load-and-render', { records: activeStructureVisuals });
 
@@ -953,8 +1064,11 @@ async function main() {
     await page.mouse.down(); await page.mouse.move(410, 290, { steps: 5 }); await page.mouse.up();
     const rotatedBandImage = await page.locator('#electronic-plot').screenshot();
     assert.notEqual(sha256(rotatedBandImage), sha256(bandImage), 'drag must rotate the 3D band plot and change rendered pixels');
+    await page.locator('#reset-button').click();
+    const resetBandImage = await page.locator('#electronic-plot').screenshot();
+    assert.equal(sha256(resetBandImage), sha256(bandImage), 'Reset camera must restore the initial interactive band-plot orientation and pixels');
     evidence.bandRotation = { before: sha256(bandImage), after: sha256(rotatedBandImage), pixelsChanged: true,
-      sourceRecordId: nomadState.recordId };
+      sourceRecordId: nomadState.recordId, reset: { after: sha256(resetBandImage), matchesInitial: true } };
     await page.locator('[data-view-mode="dos"]').click();
     const dosImage = await page.locator('#dos-plot').screenshot(); assert.notEqual(sha256(dosImage), sha256(bandImage));
     assert.match(await page.locator('#dos-plot').getAttribute('aria-label'), /states per electron volt.*energy in electron volts/iu);
@@ -1118,6 +1232,18 @@ async function main() {
   assert.equal(nioState.atomCount, 572, 'the loaded field must retain its exact 572-atom source frame');
   assert.ok(nioState.orbital.min < 0 && nioState.orbital.max > 0, 'the sampled source field must contain positive and negative amplitudes for signed display');
   assert.deepEqual(nioState.orbital.gridDimensions, nioField.grid.size);
+  const nioCameraBaseline = await page.locator('#viewer-host canvas').first().screenshot();
+  const nioCameraCanvas = page.locator('#viewer-host canvas').first(), nioCameraBox = await nioCameraCanvas.boundingBox();
+  assert.ok(nioCameraBox && nioCameraBox.width > 200 && nioCameraBox.height > 200);
+  await nioCameraCanvas.hover({ position: { x: nioCameraBox.width / 2, y: nioCameraBox.height / 2 } });
+  await page.mouse.down(); await page.mouse.move(nioCameraBox.x + nioCameraBox.width / 2 + 75, nioCameraBox.y + nioCameraBox.height / 2 + 25, { steps: 5 }); await page.mouse.up();
+  await page.waitForTimeout(120);
+  const nioCameraRotated = await page.locator('#viewer-host canvas').first().screenshot();
+  assert.notEqual(sha256(nioCameraRotated), sha256(nioCameraBaseline), 'camera rotation with the NiO source field visible must change source-field pixels');
+  await page.locator('#reset-button').click(); await page.waitForTimeout(120);
+  const nioCameraReset = await page.locator('#viewer-host canvas').first().screenshot();
+  assert.equal(sha256(nioCameraReset), sha256(nioCameraBaseline), 'Reset camera must restore the NiO field geometry and view');
+  evidence.fieldCameraReset = { recordId: nioState.recordId, before: sha256(nioCameraBaseline), rotated: sha256(nioCameraRotated), reset: sha256(nioCameraReset), resetMatchesInitial: true };
   const nioGrid = verifiedFields.find(item => item.datasetId === nioProjectors.id && item.fieldId === nioField.id);
   if (nioGrid) { nioEvidence.sourceGridOrigin = [...nioGrid.gridOriginAngstrom]; nioEvidence.sourceGridAxes = nioGrid.gridAxesAngstrom.map(vector => [...vector]); }
   assert.ok(nioGrid && nioGrid.dimensions.every(dimension => dimension === 54), 'NiO display grid must be the documented 54³ stride-4 sample');
@@ -1147,11 +1273,34 @@ async function main() {
     'source text must explicitly limit its orbital semantics');
   assert.doesNotMatch(nioProvenance, /\bMO\s+\d+\b|\bHOMO\s*\(/iu,
     'source field must not be presented as a numbered molecular orbital or HOMO field');
+  const nioBeforeRejectedStructureImport = await page.locator('#viewer-host canvas').first().screenshot();
+  const invalidCifWithDeclaredAtom = `data_invalid_while_field_active\nloop_\n_atom_site.type_symbol\n_atom_site.fract_x\n_atom_site.fract_y\n_atom_site.fract_z\nC nope 0.5 0.5\n`;
+  await chooseVisibleFile('#import-button', '#file-input', { name: 'invalid-cif-with-active-field.cif', mimeType: 'chemical/x-cif', buffer: Buffer.from(invalidCifWithDeclaredAtom) });
+  await page.waitForFunction(() => document.querySelector('#search-status')?.textContent?.startsWith('File could not be rendered:')
+    && document.querySelector('#viewer-host')?.dataset.status === 'rendered', null, { timeout: 20_000 });
+  const nioAfterRejectedStructureImport = await page.evaluate(() => window.__dataViewer.getState());
+  assert.equal(nioAfterRejectedStructureImport.recordId, nioState.recordId); assert.equal(nioAfterRejectedStructureImport.selectedSource, nioState.selectedSource);
+  assert.equal(nioAfterRejectedStructureImport.orbital.datasetId, nioState.orbital.datasetId);
+  assert.equal(nioAfterRejectedStructureImport.orbital.fieldId, nioState.orbital.fieldId);
+  assert.equal(nioAfterRejectedStructureImport.orbital.fieldType, 'orbital'); assert.equal(nioAfterRejectedStructureImport.orbital.surfaceCount, 2);
+  assert.equal(await page.locator('#orbital-export').isDisabled(), false); assert.equal(await page.locator('#orbital-clear').isDisabled(), false);
+  assert.equal(await page.locator('#orbital-mode option[value="probability"]').isDisabled(), true);
+  assert.equal(await page.locator('#orbital-provenance').innerText(), nioProvenance, 'rejected local structure must preserve exact field attribution and units caveat');
+  const nioAfterRejectedPixels = await page.locator('#viewer-host canvas').first().screenshot();
+  assert.equal(sha256(nioAfterRejectedPixels), sha256(nioBeforeRejectedStructureImport), 'rejected structure import must keep the actual NiO source-field pixels');
+  evidence.activeFieldRejectedStructureImport = { source: nioAfterRejectedStructureImport.selectedSource, recordId: nioAfterRejectedStructureImport.recordId,
+    datasetId: nioAfterRejectedStructureImport.orbital.datasetId, fieldId: nioAfterRejectedStructureImport.orbital.fieldId,
+    provenancePreserved: true, fieldSurfaces: nioAfterRejectedStructureImport.orbital.surfaceCount, sourcePixelsPreserved: true,
+    exportEnabled: !(await page.locator('#orbital-export').isDisabled()), clearEnabled: !(await page.locator('#orbital-clear').isDisabled()),
+    visibleError: await page.locator('#search-status').innerText() };
+  check('invalid-local-structure-import-preserves-loaded-field-transactionally', evidence.activeFieldRejectedStructureImport);
   await page.locator('#orbital-mode').selectOption('phase');
   const nioPhaseState = await page.evaluate(() => window.__dataViewer.getState());
   assert.equal(nioPhaseState.orbital.surfaceCount, 2, 'phase mode must draw the source field positive and negative isosurfaces');
   const nioPhasePixels = await page.locator('#viewer-host canvas').first().screenshot();
-  saveImage('nio-projector-phase.png', await page.locator('.viewer-column').screenshot());
+  await page.locator('#orbital-show-atoms').uncheck();
+  const nioPhaseFieldOnlyPixels = await page.locator('#viewer-host canvas').first().screenshot();
+  assert.notEqual(sha256(nioPhaseFieldOnlyPixels), sha256(nioPhasePixels), 'hiding NiO atoms must leave a different field-only phase image');
   await page.locator('#orbital-mode').selectOption('cloud');
   await page.waitForFunction(() => /volumetric cloud/u.test(document.querySelector('#orbital-message')?.textContent || ''), null, { timeout: 20_000 });
   const nioCloudBefore = await page.locator('#viewer-host canvas').first().screenshot();
@@ -1163,10 +1312,33 @@ async function main() {
   await page.waitForFunction(value => (document.querySelector('#orbital-message')?.textContent || '').includes(Number(value).toPrecision(4)), nioNextThreshold, { timeout: 5_000 });
   const nioCloudAfter = await page.locator('#viewer-host canvas').first().screenshot();
   assert.notEqual(sha256(nioCloudBefore), sha256(nioCloudAfter), 'changing the projector cloud threshold must change rendered pixels');
+  const nioOpacity = page.locator('#orbital-opacity'), originalNioOpacity = Number(await nioOpacity.inputValue());
+  const cloudBeforeOpacityChange = await page.locator('#viewer-host canvas').first().screenshot();
+  const changedNioOpacity = Number(await nioOpacity.getAttribute('max'));
+  await nioOpacity.evaluate((input, value) => { input.value = String(value); input.dispatchEvent(new Event('input', { bubbles: true })); }, changedNioOpacity);
+  await page.waitForTimeout(150);
+  const cloudAfterOpacityChange = await page.locator('#viewer-host canvas').first().screenshot();
+  assert.notEqual(sha256(cloudAfterOpacityChange), sha256(cloudBeforeOpacityChange), 'changing volumetric opacity must change actual source-field pixels');
+  await nioOpacity.evaluate((input, value) => { input.value = String(value); input.dispatchEvent(new Event('input', { bubbles: true })); }, originalNioOpacity);
+  const nioCloudFieldOnly = await page.locator('#viewer-host canvas').first().screenshot();
+  assert.notEqual(sha256(nioCloudFieldOnly), sha256(nioPhaseFieldOnlyPixels), 'the atoms-hidden NiO cloud must visibly differ from its atoms-hidden phase rendering');
+  saveImage('nio-projector-cloud-field-only.png', await page.locator('.viewer-column').screenshot());
+  const nioFieldExport = await downloadEvidence('#orbital-export');
+  assert.equal(nioFieldExport.filename, `${nioProjectors.id}-volume.json`);
+  const nioFieldExportPayload = JSON.parse(nioFieldExport.bytes.toString('utf8'));
+  assert.equal(nioFieldExportPayload.dataset.id, nioProjectors.id); assert.equal(nioFieldExportPayload.dataset.providerId, nioProjectors.providerId);
+  assert.equal(nioFieldExportPayload.field.id, nioField.id); assert.equal(nioFieldExportPayload.field.orbitalKind, 'wannier-function-projector');
+  assert.equal(nioFieldExportPayload.display.mode, 'cloud'); assert.equal(nioFieldExportPayload.sourceValueUnits, 'source units (not supplied)');
+  assert.equal(nioFieldExportPayload.notice.includes('retrieved-data'), true, 'field export must preserve the source provenance classification');
+  nioEvidence.displayControls = { opacityBefore: originalNioOpacity, opacityAfter: changedNioOpacity,
+    opacityPixelsChanged: sha256(cloudBeforeOpacityChange) !== sha256(cloudAfterOpacityChange), export: { filename: nioFieldExport.filename,
+      bytes: nioFieldExport.bytes.length, sha256: nioFieldExport.sha256, datasetId: nioFieldExportPayload.dataset.id,
+      fieldId: nioFieldExportPayload.field.id, rawValuesRetainedOnlyInEphemeralDownload: true } };
   Object.assign(nioEvidence, { phaseSurfaces: nioPhaseState.orbital.surfaceCount,
     obliqueBasis: rendererGrid.basis, gridOrigin: rendererGrid.origin,
     sourceAtoms: rendererGrid.atomCount, atomsInsideGrid: rendererGrid.mappedAtomCount, atomsOutsideGrid: rendererGrid.unmappedAtomCount,
-    phaseCloudPixelDifference: sha256(nioPhasePixels) !== sha256(nioCloudBefore), cloudThresholdPixelChange: sha256(nioCloudBefore) !== sha256(nioCloudAfter) });
+    phaseCloudPixelDifference: sha256(nioPhasePixels) !== sha256(nioCloudBefore), cloudThresholdPixelChange: sha256(nioCloudBefore) !== sha256(nioCloudAfter),
+    cameraReset: evidence.fieldCameraReset });
   check('search-discovered-nio-projector-units-and-live-affine-oblique-grid-rendering');
   await page.locator('#orbital-show-atoms').check(); await page.locator('#orbital-clear').click();
 
@@ -1455,6 +1627,7 @@ async function main() {
   const archivePendingField = loadCardOutcome(fieldThenLocalVolumeCard, 90_000);
   await localVolumeGate.started;
   const localCube = `Verifier-controlled local CUBE import intent fixture\nNo source field claims\n1 0.0 0.0 0.0\n2 1.0 0.0 0.0\n2 0.0 1.0 0.0\n2 0.0 0.0 1.0\n1 0.0 0.0 0.0 0.0\n0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8\n`;
+  const beforeLocalCubePixels = await page.locator('#viewer-host canvas').first().screenshot();
   if (await page.locator('#orbital-panel').getAttribute('open') === null) await page.locator('#orbital-panel > summary').click();
   await chooseVisibleFile('#orbital-import', '#orbital-file-input', { name: 'local-intent.cube', mimeType: 'text/plain', buffer: Buffer.from(localCube) });
   await page.waitForFunction(() => /Imported CUBE scalar field/u.test(document.querySelector('#orbital-message')?.textContent || '')
@@ -1468,9 +1641,13 @@ async function main() {
   assert.match(localVolumeFinal.recordId, /^local-volume-/u); assert.equal(localVolumeFinal.selectedSource, 'Local volume file');
   assert.equal(localVolumeFinal.atomCount, 1); assert.equal(localVolumeFinal.orbital.fieldType, 'user-imported-scalar');
   assert.equal(await page.locator('#orbital-provenance').innerText().then(value => /Local import|User-provided/u.test(value)), true);
+  const afterLocalCubePixels = await page.locator('#viewer-host canvas').first().screenshot();
+  assert.notEqual(sha256(afterLocalCubePixels), sha256(beforeLocalCubePixels), 'visible local CUBE import must replace the previous field rendering');
   evidence.selectionRaces.push({ case: 'acquired-field-A-then-local-cube-import', delayedFieldRequests: localVolumeGate.requestCount,
     delayedRouteError: localVolumeGate.routeError, final: { source: localVolumeFinal.selectedSource, recordId: localVolumeFinal.recordId,
-      atoms: localVolumeFinal.atomCount, imported: localVolumeFinal.orbital.imported, message: await page.locator('#orbital-message').innerText() } });
+      atoms: localVolumeFinal.atomCount, fieldType: localVolumeFinal.orbital.fieldType, importedUserText: true,
+      canvasBeforeSHA256: sha256(beforeLocalCubePixels), canvasAfterSHA256: sha256(afterLocalCubePixels),
+      message: await page.locator('#orbital-message').innerText() } });
   check('local-cube-import-supersedes-delayed-acquired-field', evidence.selectionRaces.at(-1));
 
   assert.deepEqual(pageErrors, [], 'DataViewer must not emit uncaught browser errors');
@@ -1487,6 +1664,41 @@ async function main() {
   check('all-available-sources-rendered-or-have-bounded-timeout-and-prior-ui-success', { currentUiLoadedSourceIds: uiLoadedSourceIds,
     intermittentTimeoutSourceIds: intermittentSources,
     diagnosedDispatcherIssue: 'A prior audit passed electronic/volume IDs to a structure-only validator. The dispatcher now accepts registered clients exposing search() for explicit source selection; default source dispatch remains structure-only.' });
+  const uiControlCoverage = [
+    { area: 'Discovery tabs and search', outcome: 'passed', evidence: ['readable desktop/mobile Results layout', 'ZnO exact search and same-CID 2D selection', 'current search preserves loaded structure'] },
+    { area: 'Source selection and source/data-kind transitions', outcome: 'passed-with-recorded-provider-observations', loadedSourceIds: uiLoadedSourceIds,
+      intermittentTimeoutSourceIds: intermittentSources, explicitlyDeferredSourceIds: evidence.sourceAvailabilityObservations.map(item => item.sourceId) },
+    { area: 'Result cards, exact/related, empty/partial/error/cancel and request races', outcome: 'passed', exactZnOCards: evidence.znOSelection.exactCards,
+      related: evidence.resultsWorkspace.related, raceCases: evidence.selectionRaces.map(item => item.case), failureStates: ['empty','error','partial','cancelled','load429','unavailableRepresentation'] },
+    { area: '3D molecular/crystal viewer and camera', outcome: 'passed', structureControls: evidence.viewerControls,
+      bandReset: evidence.bandRotation?.reset || null, fieldReset: evidence.fieldCameraReset || null },
+    { area: 'Unit cell, supercell repeats and bounds', outcome: 'passed', latticeFixture: evidence.latticeFixture || null,
+      sourceRepeats: evidence.sourceCellTests || null },
+    { area: 'Local structure import, JSON export, raw structure text', outcome: 'passed', structureExports: evidence.viewerControls?.exports || null,
+      localStructureImportRace: evidence.selectionRaces.find(item => item.case === 'pending-provider-structure-A-then-local-structure-import') || null,
+      invalidLocalImportPreservedLastGoodScene: evidence.selectionRaces.find(item => item.case === 'pending-provider-structure-A-then-invalid-local-import') || null,
+      invalidImportPreservedActiveField: evidence.activeFieldRejectedStructureImport || null },
+    { area: 'Electronic bands and DOS', outcome: evidence.bandRotation ? 'passed' : intermittentSources.includes('nomad-electronic') ? 'prior-success-retained-current-timeout-recorded' : 'no-current-electronic-graph',
+      currentGraph: evidence.bandRotation || null, priorOrCurrentGraphReceipt: evidence.electronicGraphReceipt || null,
+      dos: evidence.dosGraph || null },
+    { area: 'Electronic field dataset/field and display modes', outcome: 'passed', fields: evidence.orbitalLoads.map(item => ({ providerId: item.providerId, datasetId: item.datasetId, fieldId: item.fieldId,
+      quantity: item.quantity || item.fieldQuantity, gridDimensions: item.gridDimensions, visibleRenderer: Boolean(item.rendererGeometryMatchesSourceGrid) })),
+      opacity: evidence.orbitalLoads.find(item => item.providerId === 'materials-cloud-nio-spin-projectors')?.displayControls || null,
+      fieldExport: evidence.orbitalLoads.find(item => item.providerId === 'materials-cloud-nio-spin-projectors')?.displayControls?.export || null,
+      localVolumeImport: evidence.selectionRaces.find(item => item.case === 'acquired-field-A-then-local-cube-import') || null },
+    { area: 'Responsive layout, cache/history', outcome: 'passed-with-history-not-applicable', viewportChecks: ['1440x1000','1440x640','375x812'], mobilePositiveResult: evidence.resultsWorkspace.mobileLongVolume,
+      mobileLongField: evidence.resultsWorkspace.mobileLongVolumeLoad, history: 'No query/navigation history feature or persisted app state is implemented; visible new-search and superseded-selection behavior is tested.',
+      cache: 'SHA-bound asset versioning is covered by first-party asset-version tests and the hosted source/release binding.' },
+  ];
+  assert.equal(uiControlCoverage.length, 9, 'final visible control receipt must map all nine inventory areas');
+  assert.deepEqual(uiControlCoverage.map(item => item.area), [
+    'Discovery tabs and search', 'Source selection and source/data-kind transitions',
+    'Result cards, exact/related, empty/partial/error/cancel and request races', '3D molecular/crystal viewer and camera',
+    'Unit cell, supercell repeats and bounds', 'Local structure import, JSON export, raw structure text',
+    'Electronic bands and DOS', 'Electronic field dataset/field and display modes', 'Responsive layout, cache/history',
+  ]);
+  evidence.uiControlCoverage = uiControlCoverage;
+  check('all-nine-interactive-control-inventory-areas-mapped-to-outcomes-or-applicability', { areas: uiControlCoverage.map(item => ({ area: item.area, outcome: item.outcome })) });
   assert.deepEqual(blockingSourceFailures, [], 'unexpected provider failures must be reported after independent crystal and field checks finish');
   evidence.state = 'passed'; evidence.finishedAt = new Date().toISOString();
 }
