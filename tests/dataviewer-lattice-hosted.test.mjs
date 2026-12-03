@@ -133,7 +133,10 @@ test('hosted verifier covers acquired sources, UI workflows and cell bounds with
   assert.match(checker, /await ensureSearchWorkspace\(\);\s+await page\.locator\('#search-mode'\)\.selectOption\('exact'\)/u,
     'after a related-text search opens Results, the mode reset must navigate visibly back to Search');
   assert.match(checker, /await ensureSearchWorkspace\(mobilePage\);[\s\S]*?mobile source controls require visible Search tab navigation/u);
-  assert.match(checker, /assert\.ok\(evidence\.renderImages\.length < 5/u);
+  assert.match(checker, /RENDER_IMAGE_BUDGET_NAMES\.includes\(name\)[\s\S]*?recordRenderImage\(evidence\.renderImages/u,
+    'all retained screenshots must use the named finite artifact budget');
+  assert.match(checker, /let disorderedNomadImagesRetained = false[\s\S]*?const disorderImagesRetained = !disorderedNomadImagesRetained[\s\S]*?if \(disorderImagesRetained\)/u,
+    'only the first unsupported NOMAD record may consume its three reserved screenshots');
   assert.match(app, /function commitRecordReplacingVolume\(record\)/u, 'failed structure replacement must restore the active source field transactionally');
   assert.match(checker, /activeFieldRejectedStructureImport/u, 'invalid local import from a loaded source field must be exercised visibly');
   assert.match(checker, /kind: 'mock browser route, not a live provider observation'/u);

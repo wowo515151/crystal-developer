@@ -6,6 +6,7 @@ import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { assertHostedEnvironment } from './acquisition.mjs';
 import { bandInkMetrics, decodePngRgb, sceneInkMetrics } from './dataviewer-band-metrics.mjs';
+import { RENDER_IMAGE_BUDGET_NAMES, recordRenderImage } from './render-image-budget.mjs';
 
 // Keep all release and workstation guards ahead of loading the hosted browser.
 assertHostedEnvironment();
@@ -62,11 +63,12 @@ function save() {
 }
 function check(name, detail = {}) { evidence.checks.push({ name, state: 'passed', ...detail }); save(); }
 function saveImage(name, bytes) {
-  assert.ok(evidence.renderImages.length < 5, 'retain no more than five named hosted PNGs');
   assert.match(name, /^[a-z0-9-]+\.png$/u);
-  assert.ok(bytes.length <= 8 * 1024 * 1024, 'retained screenshot exceeds the 8 MiB evidence limit');
+  assert.ok(RENDER_IMAGE_BUDGET_NAMES.includes(name), `screenshot name is outside the reviewed finite image budget: ${name}`);
+  assert.ok(bytes.length > 0 && bytes.length <= 8 * 1024 * 1024, 'retained screenshot is empty or exceeds the 8 MiB evidence limit');
+  recordRenderImage(evidence.renderImages, name, { bytes: bytes.length, sha256: sha256(bytes) });
   mkdirSync(imageDirectory, { recursive: true }); writeFileSync(path.join(imageDirectory, name), bytes);
-  evidence.renderImages.push({ name, bytes: bytes.length, sha256: sha256(bytes) }); save();
+  save();
 }
 const canvasPng = async locator => Buffer.from((await locator.evaluate(canvas => canvas.toDataURL('image/png'))).split(',')[1], 'base64');
 
@@ -995,6 +997,7 @@ async function main() {
     ...(capabilityIds.structures.includes('optimade-odbx-misc') ? ['optimade-odbx-misc\u0000camd-oqmd_4908'] : []),
   ]);
   const blockedZnOSources = new Map(); const remainingZnOCards = []; const coveredZnOIdsPresent = new Set();
+  let disorderedNomadImagesRetained = false;
   for (let index = 0; index < znOCardCount; index++) {
     const card = znOCards.nth(index), recordId = await card.getAttribute('data-record-id'), sourceId = await card.getAttribute('data-source-id');
     const coveredKey = `${sourceId}\u0000${recordId}`;
@@ -1042,9 +1045,13 @@ async function main() {
         const visibleAlertBounds = await visibleAlert.boundingBox();
         const viewerHudBounds = await page.locator('.viewer-hud').boundingBox();
         const visibleFailureFrame = await page.locator('.viewer-column').screenshot();
-        saveImage('nomad-disordered-before.png', before);
-        saveImage('nomad-disordered-after-masked.png', after);
-        saveImage('nomad-disordered-visible.png', visibleFailureFrame);
+        const disorderImagesRetained = !disorderedNomadImagesRetained;
+        if (disorderImagesRetained) {
+          saveImage('nomad-disordered-before.png', before);
+          saveImage('nomad-disordered-after-masked.png', after);
+          saveImage('nomad-disordered-visible.png', visibleFailureFrame);
+          disorderedNomadImagesRetained = true;
+        }
         assert.ok(priorModel.recordId, 'the unsupported NOMAD entry must leave a prior model to compare');
         assert.ok(priorModel.title, 'the prior model title must be available for failure attribution');
         assert.equal(outcome.state.recordId, priorModel.recordId, 'a disordered source entry must not replace the prior model identity');
@@ -1109,6 +1116,7 @@ async function main() {
           previousSourceId: priorModel.sourceId, previousSourceUrl: priorModel.sourceUrl, previousSourceName: priorModel.sourceName,
           previousDetailSource: priorDetailSource, previousTitle: priorModel.title, previousFormat: priorModel.format,
           previousAtomCount: priorModel.atomCount, visibleAlert: await alert.innerText(), status: outcome.failure, priorScenePreserved: true,
+          screenshotSetRetained: disorderImagesRetained,
           rendererViewMaxDelta, preservedScenePixels,
           exportedRecord: { filename: exportResult.filename, sha256: exportResult.sha256, recordId: exportedRecord.id, sourceId: exportedRecord.source,
             sourceUrl: exportedRecord.sourceUrl }, controlsEnabled: true });

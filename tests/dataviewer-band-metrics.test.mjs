@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { deflateSync } from 'node:zlib';
 import { bandInkMetrics, sceneInkMetrics } from '../scripts/dataviewer-band-metrics.mjs';
+import { RENDER_IMAGE_BUDGET_NAMES, recordRenderImage } from '../scripts/render-image-budget.mjs';
 
 const crcTable = Uint32Array.from({ length: 256 }, (_, value) => {
   let crc = value;
@@ -66,4 +67,30 @@ test('retained-scene metrics require central model pixels and ignore a top overl
   assert.equal(overlayOnly.sceneInkPixels, 0, 'a HUD/error overlay outside the plot region is not model evidence');
   assert.ok(atomScene.dominantBackgroundPixels > atomScene.width * atomScene.height * 0.5);
   assert.ok(atomScene.sceneInkPixels > 100, 'visible central atom pixels count as a nonblank renderer frame');
+});
+
+test('hosted image evidence budget covers seven normal and four conditional diagnostics exactly once', () => {
+  const normal = ['zno-pubchem-2d-visible.png', 'zno-mc3d-crystal-3d-visible.png', 'nomad-disordered-before.png',
+    'nomad-disordered-after-masked.png', 'nomad-disordered-visible.png', 'nio-projector-cloud-field-only.png', 'mobile-results-375.png'];
+  const beforeDisorder = ['zno-pubchem-2d-visible.png', 'zno-mc3d-crystal-3d-visible.png'];
+  const afterDisorder = ['nio-projector-cloud-field-only.png', 'mobile-results-375.png'];
+  const firstUnsupported = ['nomad-disordered-before.png', 'nomad-disordered-after-masked.png', 'nomad-disordered-visible.png'];
+  const conditionalDiagnostics = ['camera-reset-before.png', 'camera-reset-after.png', 'nio-camera-reset-before.png', 'nio-camera-reset-after.png'];
+  assert.equal(RENDER_IMAGE_BUDGET_NAMES.length, 11);
+  assert.deepEqual(new Set(RENDER_IMAGE_BUDGET_NAMES), new Set([...normal, ...conditionalDiagnostics]));
+  const images = [];
+  for (const name of beforeDisorder) recordRenderImage(images, name, { bytes: 128, sha256: 'a'.repeat(64) });
+  let unsupportedCaptured = false;
+  for (const _id of ['first-disordered-entry', 'second-disordered-entry']) {
+    if (!unsupportedCaptured) {
+      for (const name of firstUnsupported) recordRenderImage(images, name, { bytes: 128, sha256: 'b'.repeat(64) });
+      unsupportedCaptured = true;
+    }
+  }
+  for (const name of afterDisorder) recordRenderImage(images, name, { bytes: 128, sha256: 'c'.repeat(64) });
+  assert.throws(() => recordRenderImage(images, 'nomad-disordered-before.png', { bytes: 128, sha256: 'c'.repeat(64) }), /duplicate/u);
+  for (const name of conditionalDiagnostics) recordRenderImage(images, name, { bytes: 128, sha256: 'd'.repeat(64) });
+  assert.equal(images.length, 11);
+  assert.throws(() => recordRenderImage(images, 'unbudgeted.png', { bytes: 128, sha256: 'e'.repeat(64) }), /unbudgeted/u);
+  assert.throws(() => recordRenderImage(images, 'mobile-results-375.png', { bytes: 128, sha256: 'e'.repeat(64) }), /duplicate/u);
 });
