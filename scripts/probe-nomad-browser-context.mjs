@@ -145,6 +145,7 @@ if (candidateModules) {
 }
 const tracked = new WeakMap();
 let active = null;
+let pointerAttemptCounter = 0;
 const relevantUrl = raw => { try { const url = new URL(raw); return url.protocol === 'https:' && url.hostname === 'nomad-lab.eu'; } catch { return false; } };
 // CDP supplies the browser's preflight and CORS failure details that ordinary
 // Playwright request events intentionally omit. Persist only allowlisted
@@ -179,9 +180,12 @@ const recordCdp = row => {
 };
 cdp.on('Network.requestWillBeSent', event => {
   const target = cdpTarget(event.request.url); if (!target) return;
+  const isPointerProjection = event.request.method === 'POST' && typeof event.request.postData === 'string'
+    && sha256(event.request.postData) === sha256(payload);
   const item = { host: target.host, path: target.path, method: event.request.method,
     resourceType: event.type, initiatorType: event.initiator?.type ?? null,
-    requestHeaders: cdpHeaders(event.request.headers), timestamp: event.timestamp };
+    requestHeaders: cdpHeaders(event.request.headers), timestamp: event.timestamp,
+    initialPointerProjection: isPointerProjection };
   cdpRequests.set(event.requestId, item);
   recordCdp({ event: 'requestWillBeSent', ...item });
 });
@@ -220,8 +224,12 @@ page.on('request', request => {
   const url = new URL(request.url());
   const started = Date.now();
   const safe = request.headers();
+  const postData = request.postDataBuffer();
+  const isPointerProjection = request.method() === 'POST' && url.pathname.endsWith(`/entries/${entryId}/archive/query`)
+    && postData != null && sha256(postData) === sha256(payload);
   const event = { event: 'request', stage: active, method: request.method(), path: url.pathname.slice(0, 180),
     resourceType: request.resourceType(), requestBytes: request.postDataBuffer()?.byteLength ?? 0,
+    ...(isPointerProjection ? { initialPointerProjection: true, attemptNumber: ++pointerAttemptCounter, startedAtMs: started } : {}),
     requestHeaders: Object.fromEntries(['origin', 'content-type', 'accept', 'access-control-request-method', 'access-control-request-headers']
       .map(key => [key, safe[key] ?? null])) };
   tracked.set(request, { started, event }); evidence.ui.requestEvents.push(event); save();
@@ -312,22 +320,57 @@ try {
         energyUnits: state.electronic.energyUnits, energyReference: state.electronic.energyReference } : null };
   });
   evidence.ui.selectionElapsedMs = Date.now() - started;
-  evidence.ui.archivePostAttempts = evidence.ui.chromeNetworkEvents.filter(item => item.event === 'requestWillBeSent'
-    && item.stage?.stage === 'visible exact FHI-aims Si selection' && item.method === 'POST'
-    && item.path.endsWith(`/entries/${entryId}/archive/query`)).length;
+  const pointerRequests = evidence.ui.requestEvents.filter(item => item.event === 'request' && item.initialPointerProjection === true);
+  evidence.ui.archivePostAttempts = pointerRequests.length;
+  evidence.ui.archivePostAttemptDetails = pointerRequests.map((request, index) => {
+    const completion = evidence.ui.requestEvents.find(item => item.attemptNumber === request.attemptNumber
+      && ['response', 'requestfailed'].includes(item.event));
+    const previous = pointerRequests[index - 1];
+    const previousCompletion = previous && evidence.ui.requestEvents.find(item => item.attemptNumber === previous.attemptNumber
+      && ['response', 'requestfailed'].includes(item.event));
+    return { attemptNumber: request.attemptNumber, requestBytes: request.requestBytes,
+      startedAfterSelectionMs: request.startedAtMs - started,
+      completion: completion?.event ?? 'pending', elapsedMs: completion?.elapsedMs ?? null,
+      httpStatus: completion?.status ?? null, failure: completion?.failure ?? null,
+      backoffAfterPriorAttemptMs: previous && previousCompletion
+        ? request.startedAtMs - (previous.startedAtMs + (previousCompletion.elapsedMs ?? 0)) : null };
+  });
+  if (evidence.ui.terminal.viewerStatus === 'rendered' && evidence.ui.terminal.electronic?.bandPointCount > 0
+    && evidence.ui.terminal.electronic?.dosPointCount > 0) {
+    const bandsButton = page.locator('[data-view-mode="bands"]');
+    assert.equal(await bandsButton.isDisabled(), false);
+    await bandsButton.click();
+    await page.waitForFunction(() => !document.querySelector('#electronic-plot')?.hidden, null, { timeout: 5_000 });
+    const bandPng = await page.locator('#electronic-plot').screenshot();
+    evidence.ui.bandGraph = { visible: await page.locator('#electronic-plot').isVisible(), pngSha256: sha256(bandPng),
+      caption: (await page.locator('#electronic-caption').innerText()).slice(0, 280),
+      series: await page.evaluate(() => { const item = window.__dataViewer.getState().electronic; return {
+        bandLineCount: item.bandLineCount, bandPointCount: item.bandPointCount, energyUnits: item.energyUnits, energyReference: item.energyReference,
+      }; }) };
+    evidence.ui.canvasPngSha256 = evidence.ui.bandGraph.pngSha256;
+    assert.notEqual(evidence.ui.canvasPngSha256, evidence.ui.preSelectionCanvasSha256, 'the band graph pixels must differ from retained Water');
+    const dosButton = page.locator('[data-view-mode="dos"]');
+    assert.equal(await dosButton.isDisabled(), false);
+    await dosButton.click();
+    await page.waitForFunction(() => !document.querySelector('#dos-plot')?.hidden, null, { timeout: 5_000 });
+    const dosPng = await page.locator('#dos-plot').screenshot();
+    evidence.ui.dosGraph = { visible: await page.locator('#dos-plot').isVisible(), pngSha256: sha256(dosPng),
+      series: await page.evaluate(() => { const item = window.__dataViewer.getState().electronic; return {
+        dosCurveCount: item.dosCurveCount, dosPointCount: item.dosPointCount, energyUnits: item.energyUnits, energyReference: item.energyReference,
+      }; }) };
+  }
   if (candidateModules) {
-    evidence.candidateOverlay.uiOutcome = evidence.ui.terminal.selectedSource === 'nomad-electronic'
-      && evidence.ui.terminal.recordId === entryId && evidence.ui.terminal.viewerStatus === 'rendered'
-      && evidence.ui.terminal.electronic?.bandPointCount > 0 && evidence.ui.terminal.electronic?.dosPointCount > 0
-      ? 'loaded-and-rendered' : 'not-resolved';
+    evidence.candidateOverlay.uiOutcome = evidence.ui.bandGraph?.visible && evidence.ui.dosGraph?.visible
+      && evidence.ui.terminal.selectedSource === 'nomad-electronic' && evidence.ui.terminal.recordId === entryId
+      ? 'loaded-bands-and-dos-rendered' : 'not-resolved';
     assert.equal(evidence.candidateOverlay.files['nomad-electronic.mjs'].servedCount, 1, 'the browser must load exactly the candidate NOMAD client module');
     assert.equal(evidence.candidateOverlay.files['nomad-retry.mjs'].servedCount, 1, 'the browser must load exactly the candidate retry helper module');
-    assert.equal(evidence.candidateOverlay.uiOutcome, 'loaded-and-rendered', 'candidate UI must render the exact real source record and numeric bands/DOS');
-    assert.ok(evidence.ui.canvasPngSha256 && evidence.ui.canvasPngSha256 !== evidence.ui.preSelectionCanvasSha256,
-      'the actual rendered canvas must change from retained Water to the selected electronic graph');
+    assert.equal(evidence.candidateOverlay.uiOutcome, 'loaded-bands-and-dos-rendered', 'candidate UI must render the exact real source record and numeric bands/DOS');
   }
   if (evidence.ui.terminal.viewerStatus === 'rendered') {
-    try { evidence.ui.canvasPngSha256 = sha256(await page.locator('#viewer-host canvas').first().screenshot()); } catch { evidence.ui.canvasPngSha256 = null; }
+    if (!evidence.ui.canvasPngSha256) {
+      try { evidence.ui.canvasPngSha256 = sha256(await page.locator('#viewer-host canvas').first().screenshot()); } catch { evidence.ui.canvasPngSha256 = null; }
+    }
   }
   evidence.ui.state = 'completed';
 } catch (error) {

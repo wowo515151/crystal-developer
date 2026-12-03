@@ -30,6 +30,8 @@ jobs:
         with:
           node-version: '24.22.3'
           package-manager-cache: false
+      - name: Verify candidate overlay paths and provider non-interception
+        run: node --test tests/nomad-browser-context-diagnostic.test.mjs
       - name: Install pinned browser diagnostics without package hooks
         run: |
           node scripts/workflow-readiness.mjs preinstall
