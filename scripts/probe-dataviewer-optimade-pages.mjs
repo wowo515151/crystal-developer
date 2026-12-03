@@ -86,7 +86,7 @@ if (!binary) {
   await writeFile(reportPath, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
   throw new Error('No reviewed preinstalled Google Chrome binary found; see bounded JSON report');
 }
-const chromeVersion = spawnSync(binary, ['--version'], { encoding: 'utf8', timeout: 5_000 });
+const chromeVersion = spawnSync(binary, ['--version'], { encoding: 'utf8', timeout: 15_000 });
 const detectedChromeVersion = chromeVersion.status === 0 ? chromeVersion.stdout.match(/^Google Chrome ([\d.]+)/u)?.[1] ?? null : null;
 if (!reviewedImage || !detectedChromeVersion || detectedChromeVersion !== reviewedImage.browserVersion) {
   report.browser = { status: 'not-run', reason: 'The hosted image and Chrome binary pair is not in the reviewed allowlist.', binaryPath: binary,
