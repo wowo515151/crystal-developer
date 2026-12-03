@@ -1,6 +1,15 @@
 name: NOMAD band plot fit and ZnO source diagnostic
 on:
   workflow_dispatch:
+    inputs:
+      diagnostic_mode:
+        description: Focus on the already-observed disordered-entry retention case instead of the plot suite
+        required: true
+        type: choice
+        options:
+          - plot-fit
+          - reject-disorder-retention
+        default: plot-fit
 permissions: {}
 jobs:
   visible-ui-diagnostic:
@@ -35,6 +44,12 @@ jobs:
           node scripts/workflow-readiness.mjs preinstall
           npm ci --ignore-scripts --no-audit --no-fund
       - name: Fit NOMAD bands and verify normal-UI ZnO Entry/Graph recovery
+        if: inputs.diagnostic_mode == 'plot-fit'
+        run: node scripts/probe-nomad-band-fit-zno.mjs
+      - name: Diagnose rejected NOMAD structure retaining the prior rendered record
+        if: inputs.diagnostic_mode == 'reject-disorder-retention'
+        env:
+          NOMAD_DIAGNOSTIC_MODE: reject-disorder-retention
         run: node scripts/probe-nomad-band-fit-zno.mjs
       - name: Retain bounded UI metadata and graph PNGs
         if: always()
