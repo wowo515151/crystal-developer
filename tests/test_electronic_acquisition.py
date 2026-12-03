@@ -9,6 +9,10 @@ SCRIPT = Path(__file__).resolve().parents[1] / "electronic-pipeline" / "acquire.
 SPEC = importlib.util.spec_from_file_location("electronic_acquire", SCRIPT)
 acquire = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(acquire)
+NIO_SCRIPT = Path(__file__).resolve().parents[1] / "electronic-pipeline" / "nio_acquisition.py"
+NIO_SPEC = importlib.util.spec_from_file_location("nio_acquire", NIO_SCRIPT)
+nio_acquire = importlib.util.module_from_spec(NIO_SPEC)
+NIO_SPEC.loader.exec_module(nio_acquire)
 
 
 class CubeOrderTests(unittest.TestCase):
@@ -29,6 +33,20 @@ class CubeOrderTests(unittest.TestCase):
         self.assertEqual(acquire.cube_voxel_coordinates(29, [5, 3, 2]), (4, 2, 1))
         with self.assertRaises(ValueError):
             acquire.cube_voxel_coordinates(30, [5, 3, 2])
+
+    def test_nio_lock_pins_one_field_and_unknown_units_policy(self):
+        lock = nio_acquire._read_lock()
+        dataset = lock["dataset"]
+        field = dataset["fields"][0]
+        self.assertEqual(dataset["providerId"], "materials-cloud-nio-spin-projectors")
+        self.assertEqual(dataset["outputGridShape"], [54, 54, 54])
+        self.assertEqual(dataset["axisStride"], [4, 4, 4])
+        self.assertEqual(field["memberBytes"], 127292914)
+        self.assertEqual(field["sourceGridShape"], [213, 213, 213])
+        self.assertEqual(field["sourceAtomCount"], 572)
+        self.assertIsNone(dataset["rawDeclaredScalarUnits"])
+        self.assertTrue(dataset["unitsUnknown"])
+        self.assertFalse(dataset["probabilityAllowed"])
 
     def test_unresolved_zero_atomic_number_is_never_guessed(self):
         parsed = {"atoms_bohr": [

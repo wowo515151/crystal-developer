@@ -1,6 +1,7 @@
 """Pure stdlib guards for the bounded public source-expansion probe."""
 
 import importlib.util
+import gzip
 import io
 from pathlib import Path
 import unittest
@@ -57,7 +58,8 @@ class CubeHeaderTests(unittest.TestCase):
         self.assertEqual(stream.readline(), rows[10])
 
     def test_full_summary_keeps_bounded_exact_samples_and_discards_them_from_summary(self):
-        data = (b"cube test\nWannier90\n1 0 0 0\n2 1 0 0\n2 0 1 0\n2 0 0 1\n"
+        data = (b"cube test\nWannier90\n1 0 0 0\n2 1 0.5 0.25\n"
+                b"2 0.5 1 0.25\n2 0.25 0.5 1\n"
                 b"28 28 0 0 0\n"
                 b"-4 -3 -2 -1 0 1 2 3\n")
         summary, sampled = probe.read_full_cube_summary(io.BytesIO(data))
@@ -71,6 +73,22 @@ class CubeHeaderTests(unittest.TestCase):
         self.assertFalse(summary["scalar_values_written_to_report"])
         self.assertEqual(summary["value_units"],
                          "as-deposited; no scalar unit stated by CUBE header/README")
+        derived = probe.CUBE_STREAM_MODULE.display_cube_gzip(
+            summary, sampled, comment="NiO hosted stride sample")
+        text = gzip.decompress(derived).decode("ascii")
+        self.assertIn("2 1 0.5 0.25", text)
+        self.assertIn("2 0.5 1 0.25", text)
+        self.assertIn("2 0.25 0.5 1", text)
+        self.assertTrue(text.endswith("-4 -3 -2 -1 0 1\n2 3\n"))
+        coarse_summary, coarse_values = probe.read_full_cube_summary(io.BytesIO(data), max_display_dim=1)
+        coarse_text = gzip.decompress(probe.CUBE_STREAM_MODULE.display_cube_gzip(
+            coarse_summary, coarse_values, comment="NiO coarse exact sample")).decode("ascii")
+        self.assertEqual(coarse_values, [-4])
+        self.assertEqual(coarse_summary["display_grid"]["axis_stride"], [2, 2, 2])
+        self.assertIn("1 2 1 0.5", coarse_text)
+        self.assertIn("1 1 2 0.5", coarse_text)
+        self.assertIn("1 0.5 1 2", coarse_text)
+        self.assertTrue(coarse_text.endswith("-4\n"))
 
 
 class ArchiveMemberClassificationTests(unittest.TestCase):
@@ -85,6 +103,7 @@ class ArchiveMemberClassificationTests(unittest.TestCase):
 
     def test_workflow_exposes_canonical_nio_mode(self):
         self.assertIn("nio_header", probe.VALID_MODES)
+        self.assertIn("nio_field_summary", probe.VALID_MODES)
         self.assertNotIn("niO_header", probe.VALID_MODES)
 
     def test_only_primary_cc_by_rights_pass_reuse_gate(self):

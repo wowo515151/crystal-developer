@@ -47,7 +47,7 @@ EXPECTED_REF = "refs/heads/main"
 
 MAX_METADATA_BYTES = 1 * 1024 * 1024
 MAX_README_BYTES = 64 * 1024
-MAX_ARCHIVE_BYTES = 192 * 1024 * 1024
+MAX_ARCHIVE_BYTES = 512 * 1024 * 1024
 MAX_MEMBER_COMPRESSED_BYTES = 32 * 1024 * 1024
 MAX_MEMBER_RAW_BYTES = 96 * 1024 * 1024
 MAX_RANGE_CHUNK_BYTES = 8 * 1024 * 1024
@@ -177,6 +177,26 @@ def load_probe_module() -> Any:
     spec = importlib.util.spec_from_file_location("electronic_source_probe", PROBE_MODULE_PATH)
     if spec is None or spec.loader is None:
         raise AcquisitionError("first-party bounded range helper is unavailable")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def load_nio_acquisition_module() -> Any:
+    module_path = REPO_ROOT / "electronic-pipeline" / "nio_acquisition.py"
+    spec = importlib.util.spec_from_file_location("crystaldeveloper_nio_acquisition", module_path)
+    if spec is None or spec.loader is None:
+        raise AcquisitionError("locked NiO acquisition module is unavailable")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def load_source_expansion_probe_module() -> Any:
+    module_path = REPO_ROOT / "scripts" / "probe-source-expansion.py"
+    spec = importlib.util.spec_from_file_location("crystaldeveloper_source_expansion_probe", module_path)
+    if spec is None or spec.loader is None:
+        raise AcquisitionError("bounded primary-source request helper is unavailable")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -1109,6 +1129,9 @@ def main() -> int:
             "memberCompressedBytesMax": MAX_MEMBER_COMPRESSED_BYTES,
             "memberRawBytesMax": MAX_MEMBER_RAW_BYTES,
             "renderVoxelMax": MAX_RENDER_VOXELS,
+            "nioArchivePrefixMax": 256 * 1024 * 1024,
+            "nioSourceVoxelsMax": 10_000_000,
+            "nioDisplayVoxelsMax": 300_000,
         },
         "status": "refused_before_network" if not environment["passed"] else "running",
         "state": "failed",
@@ -1130,6 +1153,11 @@ def main() -> int:
         probe = load_probe_module()
         legacy_files, legacy_datasets, legacy_summary = load_archived_fields(probe, budget)
         report["archived_fields"] = legacy_summary
+
+        nio_module = load_nio_acquisition_module()
+        nio_probe = load_source_expansion_probe_module()
+        nio_files, nio_dataset, nio_summary = nio_module.acquire_nio(nio_probe, budget)
+        report["materials_cloud_nio"] = nio_summary
 
         metadata_response, record_info = load_record_metadata(probe, budget)
         readme_response, readme_checks = read_record_readme(probe, budget)
@@ -1156,7 +1184,8 @@ def main() -> int:
             "Selected member CRC32 values and raw SHA-256 values were verified."
         )
 
-        all_datasets = legacy_datasets + [new_dataset(item, record_info) for item in mc_fields.values()]
+        all_datasets = (legacy_datasets + [new_dataset(item, record_info) for item in mc_fields.values()]
+                        + [nio_dataset])
         all_fields = [field for dataset in all_datasets for field in dataset["fields"]]
         notices_lines = [
             "CrystalDeveloper DataViewer electronic field data notices",
@@ -1173,6 +1202,9 @@ def main() -> int:
             "Creators: " + "; ".join(record_info["creators"]),
             f"License: {MATERIALS_LICENSE_LABEL} ({record_info['rights_url']})",
             "Changes: the documented neutral aluminum charge-density CUBE was selected by HTTP byte ranges; its numeric values were stride-sampled without interpolation. Original atom labels and coordinates were retained. The Al2O3 neutral candidate is excluded because both its source CUBE and same-folder reference CUBE have atomic number 0 at atom index 1; no element is inferred from formula or an unresolved reference site.",
+            "Materials Cloud NiO data: one CC BY 4.0 spin-down Wannier/projector CUBE was selected by exact public HTTP ranges, verified against its source-member SHA-256, and sampled at stride 4 on each axis without interpolation or value scaling. All 572 CUBE atom rows and oblique axes are retained. Scalar units are not supplied, so probability density and HOMO/energy/occupation interpretations are disabled.",
+            "NiO source record: https://archive.materialscloud.org/records/8ag45-80d77; DOI: https://doi.org/10.24435/materialscloud:zb-sz; Wannier90 CUBE field documentation: https://wannier90.readthedocs.io/en/stable/user_guide/wannier90/files/",
+            "NiO creators: " + "; ".join(nio_dataset["source"]["creators"]),
             "Quantity convention: the record README identifies Quantum ESPRESSO charge-density CUBEs, but neither it nor the CUBE header establishes valence-only versus all-electron content. The DataViewer labels these as electron density without choosing between those conventions.",
             "Units: electron/bohr^3 is an explicit assumption based on the Quantum ESPRESSO pp atomic-unit density convention; the deposited CUBE and README do not state value units.",
             f"Quantum ESPRESSO quantity documentation: {QE_PP_DOCS}",
@@ -1211,6 +1243,8 @@ def main() -> int:
         for item in mc_fields.values():
             write_atomic(REPO_ROOT / "dataviewer" / "orbitals" / item["spec"]["file"],
                          item["normalized_gzip"])
+        for relative, payload in nio_files.items():
+            write_atomic(REPO_ROOT / "dataviewer" / "orbitals" / relative, payload)
         write_atomic(REPO_ROOT / "dataviewer" / "orbitals" / "library.json", manifest_bytes)
         write_atomic(REPO_ROOT / "dataviewer" / "orbitals" / "NOTICES.txt", notices)
 
@@ -1224,14 +1258,14 @@ def main() -> int:
         report["manifestBytes"] = len(manifest_bytes)
         report["datasetCount"] = len(all_datasets)
         report["fieldCount"] = len(all_fields)
-        report["payloadFilesWritten"] = len(legacy_files) + len(mc_fields)
+        report["payloadFilesWritten"] = len(legacy_files) + len(mc_fields) + len(nio_files)
         report["noticesSHA256"] = sha256(notices)
         report["transfer"] = {"downloadedBytes": budget.bytes, "requestCount": budget.requests,
                                "maximumBytes": MAX_ARCHIVE_BYTES}
         report["status"] = "completed"
-        report["state"] = "passed" if len(all_datasets) == 8 and len(all_fields) == 31 else "failed"
+        report["state"] = "passed" if len(all_datasets) == 9 and len(all_fields) == 32 else "failed"
         if report["state"] != "passed":
-            raise AcquisitionError("library did not contain the seven archived datasets and one verified Materials Cloud dataset (eight datasets, 31 fields)")
+            raise AcquisitionError("library did not contain the seven archived datasets, the verified Al field, and the verified NiO field (nine datasets, 32 fields)")
     except Exception as exc:
         report["status"] = "failed"
         report["state"] = "failed"

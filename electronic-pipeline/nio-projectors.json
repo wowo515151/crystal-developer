@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "source": {
+    "provider": "Materials Cloud Archive",
+    "recordId": "8ag45-80d77",
+    "doi": "10.24435/materialscloud:zb-sz",
+    "recordUrl": "https://archive.materialscloud.org/records/8ag45-80d77",
+    "apiUrl": "https://archive.materialscloud.org/api/records/8ag45-80d77",
+    "readmeUrl": "https://archive.materialscloud.org/records/8ag45-80d77/preview/README.md?include_deleted=0",
+    "license": "CC BY 4.0",
+    "licenseId": "cc-by-4.0",
+    "archiveName": "linscott-2026-dftuv-is-equivalent-version-1.tar.gz",
+    "archiveSizeBytes": 491126902,
+    "archiveChecksum": "md5:a6dbb172879e43eea77a7792067a0550",
+    "maxArchivePrefixBytes": 268435456,
+    "archiveAllowedOrigins": [
+      "https://archive.materialscloud.org",
+      "https://rgw.cscs.ch"
+    ]
+  },
+  "dataset": {
+    "id": "materialscloud-nio-down-projectors",
+    "providerId": "materials-cloud-nio-spin-projectors",
+    "name": "Nickel oxide (NiO) · spin-down Wannier/projector fields",
+    "formula": "NiO",
+    "kind": "crystal",
+    "method": "Wannier90 real-space spin-down Wannier/projector fields (archive documentation)",
+    "fieldQuantity": "orbital",
+    "orbitalKind": "wannier-function-projector",
+    "displayLabelTemplate": "NiO spin-down Wannier/projector field {index} (as deposited)",
+    "valueUnits": "source units (not supplied)",
+    "rawDeclaredScalarUnits": null,
+    "unitsUnknown": true,
+    "probabilityAllowed": false,
+    "spatialUnits": "bohr",
+    "spatialUnitsBasis": "Common Gaussian CUBE convention: positive grid counts signal Bohr; each output records this as a convention-derived interpretation.",
+    "maxDisplayDimension": 64,
+    "maxDisplayVoxels": 300000,
+    "maxSourceVoxels": 10000000,
+    "maxMemberBytes": 127292914,
+    "axisStride": [4, 4, 4],
+    "outputGridShape": [54, 54, 54],
+    "outputFile": "data/materialscloud-nio-down-projectors/nio-dn-00001.cube.gz",
+    "fields": [
+      {
+        "id": "nio-dn-00001",
+        "memberName": "linscott-2026-dftuv-is-equivalent-version-1/NiO/01-wannierization/04-wannierize-down/03-w90/NiO.dn_00001.cube",
+        "memberBytes": 127292914,
+        "sourceMemberSha256": "f1d1f75058ee63e7d6c66adc43ca98f83c1b04073d6f5b0974293ef02f10a967",
+        "sourceGridShape": [213, 213, 213],
+        "sourceAtomCount": 572,
+        "sourceAtomFrameSha256": "42c9063c2a4ff3f9cf312e8412212d2cdba36b8b01ad442edae6332e3e9dcb9e",
+        "displaySampleSha256F64LE": "4d8a4343d6a07e438c01f34fadcc692ebf32926fc0c42cf92c44fb41349ddeb6"
+      }
+    ]
+  }
+}
