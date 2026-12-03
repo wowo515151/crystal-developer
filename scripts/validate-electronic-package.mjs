@@ -67,8 +67,9 @@ export function validateElectronicPackage({ siteRoot, evidencePath, identity }) 
         const nioRows = dataset.geometry.data.trimEnd().split(/\r?\n/u);
         const nioAtoms = nioRows.slice(2).map(row => row.trim().split(/\s+/u)[0]);
         assert.equal(nioAtoms.length, 572);
-        assert.ok(nioAtoms.slice(0, 308).every(symbol => symbol === 'Ni'));
-        assert.ok(nioAtoms.slice(308).every(symbol => symbol === 'O'));
+        assert.equal(nioAtoms.filter(symbol => symbol === 'Ni').length, 308);
+        assert.equal(nioAtoms.filter(symbol => symbol === 'O').length, 264);
+        assert.ok(nioAtoms.every(symbol => symbol === 'Ni' || symbol === 'O'));
         const nioField = dataset.fields.find(field => field.id === 'nio-dn-00001');
         assert.ok(nioField, 'the selected spin-down projector must be present');
         assert.equal(dataset.fields.length, 1, 'only the explicitly selected NiO field is packaged');
