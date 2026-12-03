@@ -225,7 +225,7 @@ try {
   await page.waitForFunction(() => document.querySelector('#viewer-host')?.dataset.status === 'searching', null, { timeout: 5_000 });
   await page.evaluate(() => window.__dataViewer.cancelSearch());
   await page.waitForFunction(() => !document.querySelector('#cancel-search') || document.querySelector('#cancel-search').hidden, null, { timeout: 5_000 });
-  assert.equal(await page.locator('#search-status').innerText(), 'Search cancelled.', 'cancel action must expose its settled state');
+  assert.equal(await page.locator('#search-status').innerText(), 'Search cancelled. No results from this search are shown.', 'cancel action must expose its settled state and clarify that partial results are not shown');
   await page.locator('#import-button').click();
   await page.locator('#file-input').setInputFiles({ name: 'hosted-check.xyz', mimeType: 'text/plain', buffer: Buffer.from('2\nhosted file import fixture\nC 0 0 0\nO 1.2 0 0\n') });
   await page.waitForFunction(() => Number(document.querySelector('#atom-count')?.textContent ?? 0) === 2, null, { timeout: 10_000 });
