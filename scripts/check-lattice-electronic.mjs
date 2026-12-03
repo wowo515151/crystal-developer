@@ -507,11 +507,12 @@ async function main() {
     { source: 'materials-cloud-mc3d-pbe-v1', query: 'P2Zn', id: '3f646254-95ef-45a8-a2b4-236a6fb174a6', host: 'optimade.materialscloud.org', sites: 24 },
     { source: 'optimade-odbx-gnome', query: 'CsS6Zr3', id: '000006a8c4', host: 'optimade-gnome.odbx.science', sites: 10 },
     { source: 'optimade-odbx-misc', query: 'Ge2Li2O5', id: 'law-gnn-Li2Ge2O5_icsd_280481_1', host: 'optimade-misc.odbx.science', sites: 36 },
+    { source: 'optimade-matterverse', query: 'B2O4Pd', id: 'mv-31000000', host: 'optimade.matterverse.ai', sites: 28 },
   ];
   const expansionVisuals = [];
   for (const expected of expansionRecords) expansionVisuals.push(await verifySourceStructure({ ...expected, kind: 'crystals', atoms: expected.sites, requireCell: true }));
   evidence.sourceSearches.push(...expansionVisuals);
-  check('three-new-optimade-crystal-records-load-and-render-source-bound-3d', { records: expansionVisuals });
+  check('new-optimade-crystal-records-load-and-render-source-bound-3d', { records: expansionVisuals });
 
   const nomadCards = await search('Si', 'nomad-electronic', 'electronic', 90_000);
   assert.ok(await nomadCards.count() > 0, `NOMAD returned no electronic Si records: ${await page.locator('#search-status').innerText()}`);
