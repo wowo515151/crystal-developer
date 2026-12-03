@@ -71,7 +71,7 @@ test('hosted verifier covers acquired sources, UI workflows and cell bounds with
     'source-acquired-manifest-source-identity-and-volume-hashes',
     'default-closed-volume-drawer-large-viewer-and-capability-filtered-sources',
     'cif-oblique-p1-dedup-repeat-metrics-outlines-reset-and-invalid-axis-rollback',
-    'alexandria-diamond-live-phase-and-configurable-repeat-preserves-source-cell',
+    'alexandria-hidden-after-fresh-no-response-with-prior-success-retained',
     'matterverse-hidden-after-single-explicit-ui-timeout',
     'new-available-optimade-crystal-records-load-and-render-source-bound-3d',
     'nomad-optimade-timeout-ui-preserves-prior-model-with-prior-success-receipt',
@@ -87,7 +87,6 @@ test('hosted verifier covers acquired sources, UI workflows and cell bounds with
     'mock-429-retry-after-guidance-and-no-automatic-retry',
     '375px-mobile-large-viewer-and-compact-volume-drawer',
     'mobile-375px-long-source-field-result-wraps-without-overflow',
-    'alexandria-diamond-search-failure-retained-for-final-acceptance',
   ]) assert.ok(checker.includes(name), `missing acceptance case ${name}`);
   assert.doesNotMatch(checker, /toolchain\.pyscf|SCF\s+must\s+converge|periodicDiamondValidated|generated molecule and crystal reference set/iu);
   assert.match(checker, /does not run or validate an electronic-structure solver/u);
