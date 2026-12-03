@@ -121,6 +121,12 @@ test('NOMAD load retrieves only referenced arrays and converts geometry, energie
   assert.equal(requests.length, 3);
   assert.equal(requests[0].url, `https://nomad-lab.eu/prod/v1/api/v1/entries/${ENTRY}/archive/query`);
   assert.ok(requests[0].init.signal instanceof AbortSignal);
+  const firstRequired = requests[0].body.required;
+  assert.equal(Object.hasOwn(firstRequired, 'resolve-inplace'), false, 'reference discovery must not expand every electronic target');
+  assert.deepEqual(firstRequired.results.properties.electronic, {
+    band_structure_electronic: { segment: '*', energy_fermi: '*' },
+    dos_electronic: { energies: '*', total: '*', energy_fermi: '*' },
+  }, 'the first archive query retrieves only the reference-bearing quantities and Fermi metadata');
   assert.deepEqual(Object.keys(requests[1].body), ['required']);
   assert.deepEqual(requests[1].body.required['run[0]']['calculation[0]']['band_structure_electronic[0]'].segment, {
     kpoints: '*', energies: '*', endpoints_labels: '*',

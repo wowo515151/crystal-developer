@@ -54,7 +54,7 @@ const diagnosis = {
         'https://docs.nomad-lab.eu/howto/manage/program/archive_query.html',
       ],
       archiveRequests: 'three sequential POST /entries/{entry_id}/archive/query requests; each is capped at 30 seconds and 8 MiB',
-      firstRequestReview: 'The current request asks for whole band/DOS branches using * with resolve-inplace:true; later requests ask for selected arrays again. This is a payload-cost hypothesis, not proven cause until measured.',
+      firstRequestReview: 'Baseline 1ab71ba requested whole band/DOS branches with resolve-inplace:true and repeated selected-array reads later. The current candidate requests only segment/energy pointers and Fermi metadata, leaving targets unresolved; hosted exact-record UI proof must confirm it still yields complete graphs.',
       appElectronicCache: 'No completed-response or in-flight NOMAD electronic cache found in the client path; raw arrays are not persistently cached.',
     },
   },
@@ -69,7 +69,7 @@ function inspectTls(host) {
   // Strict certificate validation remains enabled. No HTTP bytes are sent.
   const probe = spawnSync('openssl', [
     's_client', '-connect', `${host}:443`, '-servername', host,
-    '-verify_return_error', '-showcerts',
+    '-verify_hostname', host, '-verify_return_error', '-showcerts',
   ], { encoding: 'utf8', input: '', timeout: 12_000, maxBuffer: 512 * 1024 });
   const transcript = `${probe.stdout ?? ''}\n${probe.stderr ?? ''}`;
   const pem = transcript.match(/-----BEGIN CERTIFICATE-----[\s\S]*?-----END CERTIFICATE-----/u)?.[0] ?? null;
@@ -89,7 +89,7 @@ function inspectTls(host) {
   }
   const verifyLines = transcript.split(/\r?\n/u).filter(line => /verify error|verification error|Verify return code|certificate has expired|certificate is not yet valid|certificate verify failed/iu.test(line)).slice(0, 8);
   return {
-    host, command: 'openssl s_client -verify_return_error -showcerts',
+    host, command: 'openssl s_client -verify_hostname <host> -verify_return_error -showcerts',
     handshakeExitCode: probe.status, handshakeSignal: probe.signal ?? null,
     handshakeError: probe.error?.message ?? null, tlsDiagnostics: verifyLines,
     certificate, httpSent: false,
@@ -296,6 +296,7 @@ try {
   diagnosis.ui.state = 'completed-with-diagnostic-error';
   diagnosis.ui.diagnosticError = String(error?.message ?? error).slice(0, 500);
 } finally {
+  diagnosis.state = diagnosis.ui.state;
   await browser.close();
   save();
 }

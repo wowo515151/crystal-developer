@@ -368,10 +368,12 @@ export async function load(id, { signal, fetchImpl } = {}) {
     source, allowedOrigins: [origin], signal, fetchImpl, maxBytes: maxArchiveBytes, timeoutMs: 30_000,
     method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' },
     body: JSON.stringify({ required: {
-      'resolve-inplace': true,
       metadata: { entry_id: '*', upload_id: '*', mainfile: '*', license: '*' },
       results: { material: { chemical_formula_descriptive: '*', chemical_formula_reduced: '*', chemical_formula_hill: '*' }, method: { simulation: { program_name: '*' } }, properties: {
-        electronic: { band_structure_electronic: '*', dos_electronic: '*' },
+        electronic: {
+          band_structure_electronic: { segment: '*', energy_fermi: '*' },
+          dos_electronic: { energies: '*', total: '*', energy_fermi: '*' },
+        },
       } },
     } }),
   });
