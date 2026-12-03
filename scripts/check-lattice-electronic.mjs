@@ -916,7 +916,7 @@ async function main() {
   assert.equal(nioState.orbital.unitsUnknown, true); assert.equal(nioState.orbital.probabilityAllowed, false);
   assert.equal(nioState.orbital.fieldUnits, 'source units (not supplied)');
   assert.equal(nioState.orbital.spatialUnits, 'bohr');
-  assert.match(nioState.orbital.spatialUnitsBasis, /convention-derived interpretation/u);
+  assert.match(nioState.orbital.spatialUnitsBasis, /common CUBE axis-count sign convention/u);
   assert.equal(nioState.atomCount, 572, 'the loaded field must retain its exact 572-atom source frame');
   assert.ok(nioState.orbital.min < 0 && nioState.orbital.max > 0, 'the sampled source field must contain positive and negative amplitudes for signed display');
   assert.deepEqual(nioState.orbital.gridDimensions, nioField.grid.size);
