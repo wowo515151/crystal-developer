@@ -337,3 +337,18 @@ test('NOMAD load observes caller cancellation before sending the Graph request',
     error => error.name === 'AbortError');
   assert.equal(calls, 0, 'a canceled selection cannot send the Graph query');
 });
+
+test('NOMAD cancellation during the selected-array Graph phase stops before geometry and stays within the shared deadline', async () => {
+  const controller = new AbortController();
+  const started = performance.now();
+  let calls = 0;
+  await assert.rejects(load(ENTRY, { signal: controller.signal, fetchImpl: async (_url, init) => {
+    calls++;
+    if (calls === 1) return jsonResponse(graphResponse(initialArchive()));
+    controller.abort(new DOMException('user canceled selected Graph read', 'AbortError'));
+    if (init.signal.aborted) throw init.signal.reason;
+    return new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(init.signal.reason), { once: true }));
+  } }), error => error.name === 'DataSourceError' && error.kind === 'aborted' && error.cause?.name === 'AbortError');
+  assert.equal(calls, 2, 'caller cancellation cannot fall through to a third Graph geometry read');
+  assert.ok(performance.now() - started < 1_000, 'cancellation settles promptly without consuming the 90-second deadline');
+});

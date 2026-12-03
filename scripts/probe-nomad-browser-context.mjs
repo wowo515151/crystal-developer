@@ -17,7 +17,13 @@ const pages = new URL(pagesUrl);
 assert.equal(pages.origin, 'https://wowo515151.github.io');
 assert.equal(pages.pathname.replace(/\/+$/u, ''), '/crystal-developer');
 
-const entryId = '1EJK0UuAd17kH1qdaTkAR_ISH9nc';
+const entryId = process.env.NOMAD_ENTRY_ID ?? '1EJK0UuAd17kH1qdaTkAR_ISH9nc';
+const query = process.env.NOMAD_QUERY ?? 'Si';
+const expectedProgram = process.env.NOMAD_EXPECTED_PROGRAM ?? 'FHI-aims';
+const expectedFormula = process.env.NOMAD_EXPECTED_FORMULA ?? null;
+const searchMode = process.env.NOMAD_SEARCH_MODE ?? 'formula';
+assert.match(entryId, /^[A-Za-z0-9_-]{20,64}$/u);
+assert.ok(['formula', 'exact'].includes(searchMode));
 const endpoint = 'https://nomad-lab.eu/prod/v1/api/v1/graph/query';
 const plain = { m_request: { directive: 'plain' } };
 const payload = JSON.stringify({ entries: { [entryId]: { archive: {
@@ -38,13 +44,14 @@ const candidateServedModules = candidateModules && Object.fromEntries(Object.ent
   content.replace(/((?:from\s*|import\s*\(\s*|import\s*)['"])(\.{1,2}\/[^'"\s?]+\.mjs)(['"])/gu,
     (_, prefix, specifier, quote) => `${prefix}${specifier}?v=${expectedSiteCommit}${quote}`)]));
 const maxBytes = 8 * 1024 * 1024;
-const evidencePath = path.resolve('.runtime/nomad-browser-context-diagnostic.json');
+const evidencePath = path.resolve(`.runtime/nomad-browser-context-${entryId}.json`);
+const renderDirectory = path.resolve(`.runtime/nomad-browser-context-render-${entryId}`);
 const sha256 = value => createHash('sha256').update(value).digest('hex');
 const evidence = {
   schema: 1, state: 'running', observedAt: new Date().toISOString(),
   source: { repository: process.env.GITHUB_REPOSITORY, ref: process.env.GITHUB_REF, commit: process.env.GITHUB_SHA,
     workflowRunId: process.env.GITHUB_RUN_ID, expectedPagesCommit: expectedSiteCommit },
-  entry: { id: entryId, source: 'nomad-electronic', query: 'Si', expectedProgram: 'FHI-aims' },
+  entry: { id: entryId, source: 'nomad-electronic', query, searchMode, expectedProgram, expectedFormula },
   safety: { tls: 'strict Node HTTPS and normal Chrome validation; NODE_TLS_REJECT_UNAUTHORIZED is not disabled',
     browserCors: 'normal page origin; no CORS bypass, request interception, or response mocking',
     graphMode: 'three exact-entry Graph queries: identity/reference discovery, indexed selected arrays, and indexed system geometry; identity is checked on every response',
@@ -289,16 +296,17 @@ try {
   }
   const sourceRow = page.locator('#source-list .source-row[data-source-id="nomad-electronic"]');
   if (await sourceRow.getAttribute('aria-pressed') !== 'true') await sourceRow.click();
-  await page.locator('#query').fill('Si');
-  active = { stage: 'visible exact FHI-aims Si search', sourceId: 'nomad-electronic', query: 'Si' };
+  if (searchMode === 'exact') await page.locator('#search-mode').selectOption('exact');
+  await page.locator('#query').fill(query);
+  active = { stage: `visible NOMAD ${expectedProgram} ${query} search`, sourceId: 'nomad-electronic', query };
   await page.locator('#search-form button[type="submit"]').click();
   await page.waitForFunction(() => document.querySelector('#search-status')?.textContent !== 'Searching available sources…'
     && document.querySelector('#cancel-search')?.hidden === true, null, { timeout: 45_000 });
-  const card = page.locator('#result-list .result-card[data-source-id="nomad-electronic"][data-record-id="1EJK0UuAd17kH1qdaTkAR_ISH9nc"]');
+  const card = page.locator(`#result-list .result-card[data-source-id="nomad-electronic"][data-record-id="${entryId}"]`);
   evidence.ui.search = { status: (await page.locator('#search-status').innerText()).slice(0, 240), exactEntryCardCount: await card.count() };
   assert.equal(evidence.ui.search.exactEntryCardCount, 1);
   evidence.ui.preSelectionCanvasSha256 = sha256(await page.locator('#viewer-host canvas').first().screenshot());
-  active = { stage: 'visible exact FHI-aims Si selection', sourceId: 'nomad-electronic', query: 'Si', recordId: entryId };
+  active = { stage: `visible exact NOMAD ${expectedProgram} record selection`, sourceId: 'nomad-electronic', query, recordId: entryId };
   const started = Date.now();
   await card.click();
   try {
@@ -355,6 +363,10 @@ try {
       series: await page.evaluate(() => { const item = window.__dataViewer.getState().electronic; return {
         bandLineCount: item.bandLineCount, bandPointCount: item.bandPointCount, energyUnits: item.energyUnits, energyReference: item.energyReference,
       }; }) };
+    mkdirSync(renderDirectory, { recursive: true });
+    const bandPngPath = path.join(renderDirectory, 'bands.png');
+    writeFileSync(bandPngPath, bandPng);
+    evidence.ui.bandGraph.pngPath = bandPngPath;
     evidence.ui.canvasPngSha256 = evidence.ui.bandGraph.pngSha256;
     assert.notEqual(evidence.ui.canvasPngSha256, evidence.ui.preSelectionCanvasSha256, 'the band graph pixels must differ from retained Water');
     const dosButton = page.locator('[data-view-mode="dos"]');
@@ -366,6 +378,9 @@ try {
       series: await page.evaluate(() => { const item = window.__dataViewer.getState().electronic; return {
         dosCurveCount: item.dosCurveCount, dosPointCount: item.dosPointCount, energyUnits: item.energyUnits, energyReference: item.energyReference,
       }; }) };
+    const dosPngPath = path.join(renderDirectory, 'dos.png');
+    writeFileSync(dosPngPath, dosPng);
+    evidence.ui.dosGraph.pngPath = dosPngPath;
   }
   if (candidateModules) {
     evidence.candidateOverlay.uiOutcome = evidence.ui.bandGraph?.visible && evidence.ui.dosGraph?.visible
@@ -377,6 +392,8 @@ try {
     assert.equal(graphPostRequests.length, 3, 'discovery, selected arrays and system geometry must each use one Graph request');
     assert.equal(graphPostResponses.length, 3, 'each bounded Graph phase must receive an HTTP response');
     assert.ok(evidence.ui.graphPhases.every(item => item.requestCompleted && item.requestBytes <= maxBytes), 'all three exact Graph phases must return HTTP 200 within the request body cap');
+    assert.match(evidence.ui.terminal.title ?? '', new RegExp(expectedProgram.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&'), 'u'));
+    if (expectedFormula) assert.match(evidence.ui.terminal.title ?? '', new RegExp(expectedFormula.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&'), 'u'));
     assert.equal(evidence.candidateOverlay.uiOutcome, 'loaded-bands-and-dos-rendered', 'candidate UI must render the exact real source record and numeric bands/DOS');
   }
   if (evidence.ui.terminal.viewerStatus === 'rendered') {
