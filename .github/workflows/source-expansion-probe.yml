@@ -1,0 +1,48 @@
+name: Bounded crystal-volume source expansion probe
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Metadata only by default; scientific bytes require explicit runner mode
+        required: true
+        type: choice
+        default: metadata
+        options:
+          - metadata
+          - nio_header
+          - chargeflow_sample
+          - both_samples
+permissions: {}
+concurrency:
+  group: source-expansion-probe
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.run_attempt == 1 &&
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == 'refs/heads/main' &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    env:
+      HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+      SOURCE_EXPANSION_MODE: ${{ inputs.mode }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Inspect primary metadata and bounded fields
+        run: /usr/bin/python3 -I -B scripts/probe-source-expansion.py "$SOURCE_EXPANSION_MODE"
+      - name: Retain JSON metadata and field-header evidence only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: source-expansion-probe-${{ github.run_id }}
+          path: evidence/source-expansion/report.json
+          if-no-files-found: warn
+          retention-days: 30

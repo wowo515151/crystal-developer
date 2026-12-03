@@ -1,0 +1,544 @@
+#!/usr/bin/env python3
+"""Bounded primary metadata and selected scientific-field probe.
+
+Only standard-library parsers are used. This script never imports provider
+code, executes archive members, installs packages, runs a solver, or writes
+scientific scalar arrays to evidence. Payloads are handled only in memory on a
+reviewed GitHub-hosted runner after primary metadata passes the rights gate.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import io
+import json
+import os
+import re
+import sys
+import tarfile
+import time
+import xml.etree.ElementTree as ET
+import urllib.error
+import urllib.parse
+import urllib.request
+import zlib
+from pathlib import Path
+from typing import Any
+
+
+ROOT = Path(__file__).resolve().parents[1]
+REPORT = ROOT / "evidence" / "source-expansion" / "report.json"
+REPOSITORY = "wowo515151/crystal-developer"
+RUNNER_REF = "refs/heads/main"
+PAGES_ORIGIN = "https://wowo515151.github.io"
+MATERIALS_ID = "8ag45-80d77"
+MATERIALS_DOI = "10.24435/materialscloud:zb-sz"
+MATERIALS_API = f"https://archive.materialscloud.org/api/records/{MATERIALS_ID}"
+MATERIALS_OAI = (
+    "https://archive.materialscloud.org/oai2d?verb=GetRecord&metadataPrefix=oai_dc"
+    f"&identifier=oai:materialscloud.org:{MATERIALS_ID}"
+)
+MATERIALS_README = (
+    f"https://archive.materialscloud.org/records/{MATERIALS_ID}/preview/README.md"
+    "?include_deleted=0"
+)
+MATERIALS_ARCHIVE_NAME = "linscott-2026-dftuv-is-equivalent-version-1.tar.gz"
+MATERIALS_MEMBER_PATTERN = re.compile(r"(?:^|/)NiO\.dn_000[^/]*\.cube$")
+ZENODO_ID = "19211405"
+ZENODO_API = f"https://zenodo.org/api/records/{ZENODO_ID}"
+ZENODO_README = "https://zenodo.org/records/19211405/files/README.md?download=1"
+CHARGEFLOW_NAME = "special_diamond_defects_targets_dft_density.tar.gz"
+CHARGEFLOW_MD5 = "e772c8f0b1303dcfd1d938ea2f150f44"
+MAX_METADATA = 2 * 1024 * 1024
+MAX_README = 64 * 1024
+MAX_TRANSFER_BYTES = 256 * 1024 * 1024
+MAX_NIO_PREFIX_BYTES = 256 * 1024 * 1024
+MAX_JSON_ARTIFACT = 2 * 1024 * 1024
+CHARGEFLOW_SPLIT = (
+    "https://zenodo.org/records/19211405/files/"
+    "external_periodic_test_special_diamond_defects_split.csv?download=1"
+)
+CHARGEFLOW_INVENTORY = "https://zenodo.org/records/19211405/files/archive_inventory.csv?download=1"
+
+
+class ProbeError(RuntimeError):
+    pass
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req: Any, fp: Any, code: int, msg: str,
+                         headers: Any, newurl: str) -> None:
+        return None
+
+
+OPENER = urllib.request.build_opener(NoRedirect())
+
+
+def authorized() -> dict[str, Any]:
+    event = os.environ.get("GITHUB_EVENT_NAME", "")
+    repo = os.environ.get("GITHUB_REPOSITORY", "")
+    ref = os.environ.get("GITHUB_REF", "")
+    passed = (
+        os.environ.get("GITHUB_ACTIONS") == "true"
+        and event == "workflow_dispatch"
+        and repo == REPOSITORY
+        and ref == RUNNER_REF
+        and os.environ.get("HOSTED_EXECUTION_AUTHORIZED") == "true"
+    )
+    return {
+        "passed": passed,
+        "github_actions": os.environ.get("GITHUB_ACTIONS"),
+        "event": event,
+        "repository": repo,
+        "ref": ref,
+        "run_id": os.environ.get("GITHUB_RUN_ID", ""),
+        "sha": os.environ.get("GITHUB_SHA", ""),
+    }
+
+
+def url_summary(url: str) -> dict[str, str]:
+    parts = urllib.parse.urlsplit(url)
+    return {"origin": f"{parts.scheme}://{parts.netloc}", "path": parts.path}
+
+
+def request(url: str, *, method: str = "GET", headers: dict[str, str] | None = None,
+            body_limit: int = 0, allowed_origins: tuple[str, ...] = (),
+            expected_range: tuple[int, int, int] | None = None) -> tuple[dict[str, Any], bytes]:
+    current = url
+    started = time.monotonic()
+    redirects = 0
+    while True:
+        parts = urllib.parse.urlsplit(current)
+        origin = f"{parts.scheme}://{parts.netloc}"
+        if parts.scheme != "https" or origin not in allowed_origins:
+            raise ProbeError(f"URL origin is outside the pinned allowlist: {origin}")
+        req_headers = {"User-Agent": "CrystalDeveloper-SourceExpansionProbe/1.0",
+                      "Origin": PAGES_ORIGIN, "Accept": "application/json, */*;q=0.5"}
+        req_headers.update(headers or {})
+        req = urllib.request.Request(current, headers=req_headers, method=method)
+        try:
+            response = OPENER.open(req, timeout=20)
+        except urllib.error.HTTPError as exc:
+            if exc.code in (301, 302, 303, 307, 308):
+                target = urllib.parse.urljoin(current, exc.headers.get("Location", ""))
+                target_parts = urllib.parse.urlsplit(target)
+                target_origin = f"{target_parts.scheme}://{target_parts.netloc}"
+                if redirects >= 2 or target_origin not in allowed_origins:
+                    raise ProbeError("Redirect target did not match pinned public storage hosts")
+                current, redirects = target, redirects + 1
+                continue
+            return ({"status": exc.code, "url": url_summary(current),
+                     "content_type": exc.headers.get("Content-Type"),
+                     "content_length": exc.headers.get("Content-Length"),
+                     "elapsed_ms": int((time.monotonic() - started) * 1000)}, b"")
+        with response:
+            meta = {
+                "status": response.status,
+                "url": url_summary(response.geturl()),
+                "content_type": response.headers.get("Content-Type"),
+                "content_length": response.headers.get("Content-Length"),
+                "content_range": response.headers.get("Content-Range"),
+                "accept_ranges": response.headers.get("Accept-Ranges"),
+                "cors": {
+                    "allow_origin": response.headers.get("Access-Control-Allow-Origin"),
+                    "allow_headers": response.headers.get("Access-Control-Allow-Headers"),
+                    "allow_methods": response.headers.get("Access-Control-Allow-Methods"),
+                },
+                "elapsed_ms": int((time.monotonic() - started) * 1000),
+                "redirects": redirects,
+            }
+            if method == "HEAD" or not body_limit:
+                return meta, b""
+            if expected_range is not None:
+                start, end, total = expected_range
+                exact_range = f"bytes {start}-{end}/{total}"
+                if (meta.get("status") != 206 or meta.get("content_range") != exact_range
+                        or end < start or end - start + 1 > body_limit):
+                    meta["range_guard"] = "body_not_read_unless_exact_206_content_range"
+                    return meta, b""
+            data = response.read(body_limit + 1)
+            if len(data) > body_limit:
+                raise ProbeError(f"response exceeded {body_limit} byte read cap")
+            return meta, data
+
+
+def json_get(url: str, origins: tuple[str, ...]) -> tuple[dict[str, Any], dict[str, Any]]:
+    meta, body = request(url, headers={"Accept": "application/json"},
+                         body_limit=MAX_METADATA, allowed_origins=origins)
+    if meta.get("status") != 200:
+        raise ProbeError(f"metadata request returned HTTP {meta.get('status')}")
+    try:
+        obj = json.loads(body.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ProbeError("primary metadata was not valid UTF-8 JSON") from exc
+    return meta, obj
+
+
+def rights_ids(record: dict[str, Any]) -> list[str]:
+    rights = record.get("metadata", {}).get("rights", [])
+    values = []
+    for item in rights:
+        if not isinstance(item, dict):
+            continue
+        for key in ("id", "title"):
+            value = item.get(key)
+            if isinstance(value, str):
+                values.append(value.lower())
+    return values
+
+
+def licensed_ccby(record: dict[str, Any]) -> bool:
+    return any("cc-by-4.0" in value or "creativecommons.org/licenses/by/4.0" in value
+               for value in rights_ids(record))
+
+
+def oai_rights() -> tuple[dict[str, Any], list[str]]:
+    meta, body = request(MATERIALS_OAI, headers={"Accept": "application/xml, text/xml"},
+                         body_limit=MAX_METADATA,
+                         allowed_origins=("https://archive.materialscloud.org",))
+    if meta.get("status") != 200:
+        return meta, []
+    try:
+        root = ET.fromstring(body)
+    except ET.ParseError:
+        return meta, []
+    values = []
+    for node in root.iter():
+        if node.tag.rsplit("}", 1)[-1].lower() == "rights" and node.text:
+            values.append(node.text.strip())
+    return meta, values
+
+
+def record_file_entries(record: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    files = record.get("files", {}).get("entries", {})
+    return files if isinstance(files, dict) else {}
+
+
+def exact_download_url(entry: dict[str, Any], fallback: str) -> str:
+    links = entry.get("links", {})
+    candidate = links.get("content") if isinstance(links, dict) else None
+    if not isinstance(candidate, str):
+        return fallback
+    return urllib.parse.urljoin(fallback, candidate)
+
+
+def parse_cube_header(data: bytes) -> dict[str, Any]:
+    """Parse only a bounded CUBE prefix; never inspect scalar values."""
+    try:
+        text = data.decode("ascii", errors="strict")
+    except UnicodeDecodeError as exc:
+        raise ProbeError("selected CUBE header prefix is not ASCII") from exc
+    lines = text.splitlines()
+    if len(lines) < 6:
+        raise ProbeError("selected CUBE prefix did not contain a complete header")
+    try:
+        natoms_tokens = lines[2].split()
+        natoms = int(natoms_tokens[0])
+        origin = [float(x) for x in natoms_tokens[1:4]]
+        axes = []
+        signed_dimensions = []
+        for line in lines[3:6]:
+            values = line.split()
+            signed_dimensions.append(int(values[0]))
+            axes.append([float(x) for x in values[1:4]])
+        dimensions = [abs(value) for value in signed_dimensions]
+        atoms = []
+        for line in lines[6:6 + abs(natoms)]:
+            values = line.split()
+            if len(values) < 5:
+                raise ValueError("truncated atom line")
+            atoms.append({"atomic_number": int(float(values[0])),
+                          "charge": float(values[1]),
+                          "xyz": [float(x) for x in values[2:5]]})
+    except (IndexError, ValueError) as exc:
+        raise ProbeError("selected CUBE header could not be parsed") from exc
+    if natoms == 0 or len(atoms) != abs(natoms) or any(d < 1 for d in dimensions):
+        raise ProbeError("selected CUBE header has invalid atom/grid counts")
+    first_axis_unit_signal = "angstrom" if signed_dimensions[0] < 0 else "bohr"
+    return {"comments": lines[:2], "atom_count": abs(natoms),
+            "signed_atom_count": natoms,
+            "origin": origin, "axes": axes, "grid_shape": dimensions,
+            "signed_grid_shape": signed_dimensions,
+            "header_spatial_units_signal": first_axis_unit_signal,
+            "spatial_units_confidence": "common CUBE axis-count sign convention; confirm against producer docs/header comments",
+            "atoms": atoms,
+            "header_bytes_read": len(data)}
+
+
+def ni_o_probe(report: dict[str, Any], payload_mode: bool) -> None:
+    result: dict[str, Any] = {"id": "materialscloud-niO-projector-cubes",
+                              "status": "metadata_pending"}
+    report["sources"].append(result)
+    meta, record = json_get(MATERIALS_API, ("https://archive.materialscloud.org",))
+    record_id = record.get("id")
+    doi = record.get("pids", {}).get("doi", {}).get("identifier")
+    rights = rights_ids(record)
+    files = record_file_entries(record)
+    archive_entry = files.get(MATERIALS_ARCHIVE_NAME)
+    readme_entry = files.get("README.md")
+    result.update({"metadata_response": meta, "record_id": record_id, "doi": doi,
+                   "title": record.get("metadata", {}).get("title"),
+                   "rights_ids": rights, "cc_by_4_0_primary": licensed_ccby(record),
+                   "archive_file": None, "readme_file": None,
+                   "orbital_member_pattern": MATERIALS_MEMBER_PATTERN.pattern})
+    if record_id != MATERIALS_ID or doi != MATERIALS_DOI:
+        raise ProbeError("NiO record identity/DOI changed")
+    if not result["cc_by_4_0_primary"]:
+        oai_meta, oai_values = oai_rights()
+        result["oai_metadata_response"] = oai_meta
+        result["oai_rights"] = oai_values
+        result["cc_by_4_0_primary"] = any(
+            "cc-by-4.0" in value.lower()
+            or "creativecommons.org/licenses/by/4.0" in value.lower()
+            for value in oai_values
+        )
+    if archive_entry:
+        size = archive_entry.get("size")
+        result["archive_file"] = {
+            "name": MATERIALS_ARCHIVE_NAME, "size_bytes": size,
+            "checksum": archive_entry.get("checksum"),
+            "content_url": exact_download_url(archive_entry, MATERIALS_API),
+            "media_type": archive_entry.get("mimetype"),
+        }
+        if not isinstance(size, int) or size <= 0:
+            raise ProbeError("NiO archive lacks exact primary byte size")
+    if readme_entry:
+        result["readme_file"] = {"name": "README.md", "size_bytes": readme_entry.get("size"),
+                                 "checksum": readme_entry.get("checksum")}
+    readme_meta, readme_body = request(MATERIALS_README,
+                                       headers={"Accept": "text/markdown, text/plain"},
+                                       body_limit=MAX_README,
+                                       allowed_origins=("https://archive.materialscloud.org",))
+    readme = readme_body.decode("utf-8", errors="replace")
+    result["readme_response"] = readme_meta
+    result["readme_bytes"] = len(readme_body)
+    result["readme_sha256"] = hashlib.sha256(readme_body).hexdigest()
+    result["readme_confirms_thirteen_orbital_cube_pattern"] = bool(
+        "NiO.dn_000" in readme and "cube" in readme.lower()
+    )
+    if not licensed_ccby(record):
+        result["status"] = "primary_license_not_ccby_payload_blocked"
+        report["notes"].append("NiO CUBE payload not requested: primary record metadata did not confirm CC BY 4.0.")
+        return
+    if not archive_entry:
+        result["status"] = "archive_entry_missing"
+        return
+    if not payload_mode:
+        result["status"] = "primary_rights_confirmed_metadata_only"
+        return
+    # Archive is gzip-compressed TAR. A range prefix is bounded so a selected
+    # member can be found without transferring the complete 468 MiB object.
+    entry_size = archive_entry["size"]
+    limit = min(MAX_NIO_PREFIX_BYTES, entry_size)
+    content_url = result["archive_file"]["content_url"]
+    range_meta, prefix = request(content_url, headers={"Range": f"bytes=0-{limit - 1}"},
+                                 body_limit=limit,
+                                 allowed_origins=("https://archive.materialscloud.org",
+                                                  "https://rgw.cscs.ch"),
+                                 expected_range=(0, limit - 1, entry_size))
+    result["archive_prefix_response"] = range_meta
+    result["archive_prefix_bytes"] = len(prefix)
+    result["archive_prefix_sha256"] = hashlib.sha256(prefix).hexdigest()
+    if (range_meta.get("status") != 206
+            or range_meta.get("content_range") != f"bytes 0-{limit - 1}/{entry_size}"):
+        result["status"] = "range_not_exact_payload_stopped"
+        report["notes"].append("NiO archive did not honor the exact bounded range; no archive parsing was attempted.")
+        return
+    if not prefix.startswith(b"\x1f\x8b"):
+        result["status"] = "unexpected_archive_format"
+        return
+    try:
+        with tarfile.open(fileobj=io.BytesIO(prefix), mode="r|gz") as tf:
+            for member in tf:
+                if not member.isfile() or not MATERIALS_MEMBER_PATTERN.search(member.name):
+                    continue
+                if member.size > MAX_TRANSFER_BYTES:
+                    continue
+                stream = tf.extractfile(member)
+                if stream is None:
+                    continue
+                header = stream.read(4096)
+                try:
+                    header_info = parse_cube_header(header)
+                except ProbeError:
+                    continue
+                result["selected_member"] = {
+                    "name": member.name, "size_bytes": member.size,
+                    "tar_header_valid": True,
+                    "cube_header": header_info,
+                    "member_header_read_bytes": len(header),
+                    "value_array_read": False,
+                }
+                result["status"] = "niO_cube_header_verified"
+                break
+    except (tarfile.TarError, OSError, EOFError, zlib.error) as exc:
+        result["archive_parse_error"] = type(exc).__name__
+    if result.get("status") != "niO_cube_header_verified":
+        result["status"] = "selected_cube_not_found_in_bounded_prefix"
+
+
+def zenodo_file(record: dict[str, Any], name: str) -> dict[str, Any] | None:
+    files = record.get("files", [])
+    if not isinstance(files, list):
+        return None
+    for item in files:
+        if isinstance(item, dict) and item.get("key") == name:
+            return item
+    return None
+
+
+def chargeflow_probe(report: dict[str, Any], payload_mode: bool) -> None:
+    result: dict[str, Any] = {"id": "chargeflow-periodic-density",
+                              "status": "metadata_pending"}
+    report["sources"].append(result)
+    meta, record = json_get(ZENODO_API, ("https://zenodo.org",))
+    license_obj = record.get("metadata", {}).get("license", {})
+    license_id = license_obj.get("id") if isinstance(license_obj, dict) else license_obj
+    item = zenodo_file(record, CHARGEFLOW_NAME)
+    result.update({"metadata_response": meta, "record_id": record.get("id"),
+                   "doi": record.get("doi"), "license_id": license_id,
+                   "file": None})
+    if not isinstance(item, dict):
+        raise ProbeError("ChargeFlow named subset is absent from primary Zenodo metadata")
+    size = item.get("size")
+    checksum = item.get("checksum", "")
+    result["file"] = {"name": item.get("key"), "size_bytes": size,
+                       "checksum": checksum,
+                       "download_url": item.get("links", {}).get("self")}
+    primary_license_ok = isinstance(license_id, str) and license_id.lower() in {
+        "cc-by-4.0", "ccby4.0"}
+    exact_md5_ok = isinstance(checksum, str) and checksum.lower() in {
+        f"md5:{CHARGEFLOW_MD5}", CHARGEFLOW_MD5}
+    bounded_size_ok = isinstance(size, int) and 0 < size <= MAX_TRANSFER_BYTES
+    if not primary_license_ok or not exact_md5_ok or not bounded_size_ok:
+        result["status"] = "primary_rights_checksum_or_size_gate_failed_payload_blocked"
+        report["notes"].append("ChargeFlow target archive not requested: primary CC-BY, publisher MD5, or <=256 MiB exact-size gate failed.")
+        return
+    readme_meta, readme = request(ZENODO_README, body_limit=MAX_README,
+                                  allowed_origins=("https://zenodo.org",))
+    result["readme_response"] = readme_meta
+    result["readme_bytes"] = len(readme)
+    result["readme_sha256"] = hashlib.sha256(readme).hexdigest()
+    split_meta, split_body = request(CHARGEFLOW_SPLIT, body_limit=MAX_README,
+                                    allowed_origins=("https://zenodo.org",))
+    result["split_response"] = split_meta
+    result["split_bytes"] = len(split_body)
+    result["split_sha256"] = hashlib.sha256(split_body).hexdigest()
+    inventory_meta, inventory_body = request(CHARGEFLOW_INVENTORY, body_limit=MAX_README,
+                                             allowed_origins=("https://zenodo.org",))
+    result["inventory_response"] = inventory_meta
+    result["inventory_bytes"] = len(inventory_body)
+    result["inventory_sha256"] = hashlib.sha256(inventory_body).hexdigest()
+    if not payload_mode:
+        result["status"] = "primary_rights_checksum_and_exact_size_confirmed_metadata_only"
+        return
+    download_url = result["file"]["download_url"]
+    if not isinstance(download_url, str):
+        raise ProbeError("ChargeFlow file has no primary download URL")
+    allowed = ("https://zenodo.org", "https://zenodo-production-fs.s3.amazonaws.com",
+               "https://zenodo-production-fs.s3.eu-central-1.amazonaws.com")
+    payload_meta, payload = request(download_url, body_limit=size, allowed_origins=allowed)
+    result["payload_response"] = payload_meta
+    result["payload_bytes"] = len(payload)
+    result["payload_sha256"] = hashlib.sha256(payload).hexdigest()
+    md5 = hashlib.md5(payload).hexdigest()
+    result["payload_md5"] = md5
+    if len(payload) != size or md5 != CHARGEFLOW_MD5:
+        result["status"] = "payload_size_or_publisher_md5_mismatch"
+        return
+    result["publisher_md5_verified"] = True
+    if not payload.startswith(b"\x1f\x8b"):
+        result["status"] = "unexpected_target_archive_format"
+        return
+    members = []
+    declared_uncompressed_bytes = 0
+    stopped_at_scientific_member = False
+    try:
+        with tarfile.open(fileobj=io.BytesIO(payload), mode="r:gz") as tf:
+            for member in tf:
+                if len(members) >= 10:
+                    result["inventory_truncated"] = "stopped after 10 bounded members"
+                    break
+                if not member.isfile():
+                    continue
+                if member.size < 0 or member.size > MAX_TRANSFER_BYTES:
+                    result["oversized_member_name"] = member.name[:512]
+                    result["oversized_member_bytes"] = member.size
+                    break
+                declared_uncompressed_bytes += member.size
+                members.append({"name": member.name[:512], "size_bytes": member.size})
+                suffix = Path(member.name).suffix.lower()
+                if suffix not in {".md", ".txt", ".csv", ".json"}:
+                    stopped_at_scientific_member = True
+                    break
+                if member.size > 1024 * 1024:
+                    result["inventory_truncated"] = "metadata member exceeded 1 MiB"
+                    break
+                if declared_uncompressed_bytes > 4 * 1024 * 1024 * 1024:
+                    result["inventory_truncated"] = "declared uncompressed bytes exceeded 4 GiB"
+                    break
+        result["archive_members_inspected"] = len(members)
+        result["archive_member_metadata_sha256"] = hashlib.sha256(
+            json.dumps(members, sort_keys=True, separators=(",", ":")).encode()
+        ).hexdigest()
+        result["sample_member_metadata"] = members
+        result["stopped_at_first_scientific_member"] = stopped_at_scientific_member
+        result["scientific_array_values_read"] = False
+        result["status"] = "chargeflow_archive_inventory_verified_payload_format_needs_record_probe"
+    except (tarfile.TarError, OSError, EOFError, zlib.error) as exc:
+        result["archive_parse_error"] = type(exc).__name__
+        result["status"] = "chargeflow_archive_parse_failed"
+
+
+def main() -> int:
+    mode = sys.argv[1] if len(sys.argv) == 2 else "metadata"
+    if mode not in {"metadata", "niO_header", "chargeflow_sample", "both_samples"}:
+        print("Allowed probe modes: metadata, niO_header, chargeflow_sample, both_samples", file=sys.stderr)
+        return 2
+    env = authorized()
+    report: dict[str, Any] = {
+        "schema_version": 1,
+        "created_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "workflow": "source-expansion-probe",
+        "mode": mode,
+        "authorization": env,
+        "no_solvers": True,
+        "no_external_code": True,
+        "no_scalar_array_artifacts": True,
+        "budgets": {"max_metadata_bytes": MAX_METADATA,
+                    "max_readme_bytes": MAX_README,
+                    "max_total_source_bytes": MAX_TRANSFER_BYTES,
+                    "nio_prefix_bytes": MAX_NIO_PREFIX_BYTES,
+                    "chargeflow_subset_bytes": MAX_TRANSFER_BYTES},
+        "sources": [],
+        "notes": [],
+        "status": "refused_before_network" if not env["passed"] else "running",
+    }
+    REPORT.parent.mkdir(parents=True, exist_ok=True)
+    if not env["passed"]:
+        REPORT.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        print("Refused before network: hosted authorization guard failed.", file=sys.stderr)
+        return 2
+    try:
+        if mode in {"metadata", "niO_header", "both_samples"}:
+            ni_o_probe(report, payload_mode=mode in {"niO_header", "both_samples"})
+        if mode in {"metadata", "chargeflow_sample", "both_samples"}:
+            chargeflow_probe(report, payload_mode=mode in {"chargeflow_sample", "both_samples"})
+        report["status"] = "complete"
+    except Exception as exc:  # report safe failure without URL/token/body
+        report["status"] = "failed"
+        report["error_type"] = type(exc).__name__
+        report["error_message"] = str(exc)[:500]
+    encoded = json.dumps(report, indent=2, sort_keys=True).encode("utf-8") + b"\n"
+    if len(encoded) > MAX_JSON_ARTIFACT:
+        print("Evidence JSON exceeded its size cap; refusing write.", file=sys.stderr)
+        return 3
+    REPORT.write_bytes(encoded)
+    print(json.dumps({"status": report["status"], "mode": mode,
+                      "sources": [{"id": s.get("id"), "status": s.get("status")}
+                                  for s in report["sources"]]}, separators=(",", ":")))
+    return 0 if report["status"] == "complete" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

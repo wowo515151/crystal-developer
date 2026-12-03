@@ -1,0 +1,120 @@
+"""Pure stdlib guards for the bounded public source-expansion probe."""
+
+import importlib.util
+from pathlib import Path
+import unittest
+from unittest.mock import patch
+
+
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "probe-source-expansion.py"
+SPEC = importlib.util.spec_from_file_location("source_expansion_probe", SCRIPT)
+probe = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(probe)
+
+
+class CubeHeaderTests(unittest.TestCase):
+    def test_header_records_geometry_without_reading_field_values(self):
+        prefix = (b"cube test\norbital projector\n4 0.0 0.1 0.2\n"
+                  b"2 0.5 0.0 0.0\n3 0.0 0.5 0.0\n4 0.0 0.0 0.5\n"
+                  b"28 28 0.0 0.0 0.0\n8 8 0.5 0.5 0.5\n"
+                  b"28 28 1.0 1.0 1.0\n8 8 1.5 1.5 1.5\n")
+        parsed = probe.parse_cube_header(prefix)
+        self.assertEqual(parsed["atom_count"], 4)
+        self.assertEqual(parsed["grid_shape"], [2, 3, 4])
+        self.assertEqual(parsed["header_spatial_units_signal"], "bohr")
+        self.assertEqual(len(parsed["atoms"]), 4)
+
+    def test_negative_atom_count_is_not_misread_as_a_unit_flag(self):
+        prefix = (b"cube test\nsecond\n-1 0 0 0\n1 1 0 0\n1 0 1 0\n1 0 0 1\n"
+                  b"8 8 0 0 0\n")
+        parsed = probe.parse_cube_header(prefix)
+        self.assertEqual(parsed["signed_atom_count"], -1)
+        self.assertEqual(parsed["header_spatial_units_signal"], "bohr")
+
+    def test_negative_first_grid_count_is_exposed_as_angstrom_signal(self):
+        prefix = (b"cube test\nsecond\n1 0 0 0\n-2 0.5 0 0\n2 0 0.5 0\n2 0 0 0.5\n"
+                  b"8 8 0 0 0\n")
+        parsed = probe.parse_cube_header(prefix)
+        self.assertEqual(parsed["grid_shape"], [2, 2, 2])
+        self.assertEqual(parsed["header_spatial_units_signal"], "angstrom")
+
+    def test_truncated_header_is_rejected(self):
+        with self.assertRaises(probe.ProbeError):
+            probe.parse_cube_header(b"only one line\n")
+
+    def test_only_primary_cc_by_rights_pass_reuse_gate(self):
+        self.assertTrue(probe.licensed_ccby({"metadata": {"rights": [
+            {"id": "cc-by-4.0"},
+        ]}}))
+        self.assertFalse(probe.licensed_ccby({"metadata": {"rights": [
+            {"id": "info:eu-repo/semantics/openAccess"},
+        ]}}))
+
+
+class RequestRangeGuardTests(unittest.TestCase):
+    class Response:
+        def __init__(self, status, headers, body=b"payload"):
+            self.status = status
+            self.headers = headers
+            self.body = body
+            self.read_calls = 0
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+        def geturl(self):
+            return "https://archive.materialscloud.org/test"
+
+        def read(self, amount):
+            self.read_calls += 1
+            return self.body[:amount]
+
+    def test_ignored_range_never_reads_response_body(self):
+        response = self.Response(200, {"Content-Length": "999999999"})
+        with patch.object(probe.OPENER, "open", return_value=response):
+            meta, body = probe.request(
+                "https://archive.materialscloud.org/test",
+                headers={"Range": "bytes=0-3"}, body_limit=4,
+                expected_range=(0, 3, 100),
+                allowed_origins=("https://archive.materialscloud.org",),
+            )
+        self.assertEqual(meta["range_guard"], "body_not_read_unless_exact_206_content_range")
+        self.assertEqual(body, b"")
+        self.assertEqual(response.read_calls, 0)
+
+    def test_exact_range_reads_only_the_requested_small_prefix(self):
+        response = self.Response(206, {
+            "Content-Length": "4", "Content-Range": "bytes 0-3/100",
+        }, b"abcd")
+        with patch.object(probe.OPENER, "open", return_value=response):
+            meta, body = probe.request(
+                "https://archive.materialscloud.org/test",
+                headers={"Range": "bytes=0-3"}, body_limit=4,
+                expected_range=(0, 3, 100),
+                allowed_origins=("https://archive.materialscloud.org",),
+            )
+        self.assertEqual(meta["status"], 206)
+        self.assertEqual(body, b"abcd")
+        self.assertEqual(response.read_calls, 1)
+
+
+class AuthorizationTests(unittest.TestCase):
+    def test_hosted_manual_main_and_explicit_variable_are_required(self):
+        required = {
+            "GITHUB_ACTIONS": "true",
+            "GITHUB_EVENT_NAME": "workflow_dispatch",
+            "GITHUB_REPOSITORY": probe.REPOSITORY,
+            "GITHUB_REF": probe.RUNNER_REF,
+            "HOSTED_EXECUTION_AUTHORIZED": "true",
+        }
+        with patch.dict("os.environ", required, clear=True):
+            self.assertTrue(probe.authorized()["passed"])
+        with patch.dict("os.environ", {**required, "GITHUB_EVENT_NAME": "push"}, clear=True):
+            self.assertFalse(probe.authorized()["passed"])
+
+
+if __name__ == "__main__":
+    unittest.main()
