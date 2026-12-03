@@ -749,10 +749,16 @@ async function main() {
   evidence.resultsWorkspace.smallHeight = compactHeight;
   await page.setViewportSize({ width: 1440, height: 1000 });
   check('readable-auto-focused-results-workspace-preserves-viewer-and-supports-keyboard-tabs', evidence.resultsWorkspace);
-  const waterState = await loadCard(waterCards.first());
+  let waterState = await loadCard(waterCards.first());
   assert.equal(waterState.sourceName, 'PubChem'); assert.equal(waterState.atomCount, 3);
   evidence.sourceSearches.push({ source: 'pubchem', query: 'water', atoms: waterState.atomCount });
   check('pubchem-water-exact-identity-three-atom-structure');
+
+  await runControlledUiFixtures();
+  const waterAfterFixtures = await search('water', 'pubchem', 'structures');
+  waterState = await loadCard(waterAfterFixtures.first());
+  assert.equal(waterState.recordId, '962'); assert.equal(waterState.atomCount, 3);
+  evidence.sourceSearches.push({ source: 'pubchem', query: 'water', recordId: waterState.recordId, atoms: waterState.atomCount, afterControlledFixtureIsolation: true });
 
   const waterPixelsBeforeZnO = await page.locator('#viewer-host canvas').first().screenshot();
   const pubchemPacing = { requests: 0, waitedMs: 0, lastStartedAt: 0 };
@@ -910,6 +916,7 @@ async function main() {
   await page.unroute('https://pubchem.ncbi.nlm.nih.gov/**', pacedPubchemPassThrough);
   check('crystal-to-molecule-keyboard-selection-updates-visible-record-and-rendered-scene', evidence.znOSelection.crystalToMolecule);
 
+  async function runControlledUiFixtures() {
   const mockJsonHeaders = { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'no-store' };
   const noRepresentationCid = '9999999998'; let noRepresentationRequests = 0;
   const noRepresentation3dUrl = `https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/${noRepresentationCid}/SDF?record_type=3d`;
@@ -1028,9 +1035,11 @@ async function main() {
     await selectSource('rcsb-pdb', 'structures');
     await page.locator('#search-mode').selectOption('broad');
     await page.locator('#query').fill('controlled-related-ui-fixture');
+    await page.locator('#results-tab').click();
     const priorRelatedScene = { id: await page.locator('#detail-id').innerText(), source: await page.locator('#detail-source').innerText(),
       atoms: await page.locator('#atom-count').innerText(), pixels: sha256(await page.locator('#viewer-host canvas').first().screenshot()) };
     const relatedContext = { stage: 'visible UI search', query: 'controlled-related-ui-fixture', sourceId: 'rcsb-pdb', kind: 'structures', mockFixture: activeMockFixture };
+    await page.locator('#edit-search').click();
     activeSearchContext = relatedContext;
     await page.locator('#search-form button[type="submit"]').click();
     await page.waitForFunction(() => document.querySelector('#search-status')?.textContent !== 'Searching available sources…'
@@ -1103,6 +1112,7 @@ async function main() {
     await page.unroute(partialPubChemPropertiesUrl, partialPubChemPropertiesFixture);
     activeMockFixture = null;
   }
+  recentSearchContext = null;
   await page.reload({ waitUntil: 'domcontentloaded', timeout: 30_000 });
   await page.locator('#viewer-host canvas').first().waitFor({ state: 'visible', timeout: 30_000 });
   await page.waitForFunction(() => window.__dataViewer?.getState()?.status === 'rendered', null, { timeout: 30_000 });
@@ -1111,6 +1121,7 @@ async function main() {
     mockRequestCount: controlledFailureRequests, mockRequestObservations: controlledRouteObservations.slice(-16),
     followingSearchesCarryMockMarker: false };
   check('results-workspace-empty-error-partial-and-cancel-states', evidence.resultsWorkspace);
+  }
 
   const activeStructureRecords = [
     { source: 'rcsb-pdb', query: '1CRN', kind: 'structures', id: '1CRN', host: 'files.rcsb.org', atoms: 327 },
