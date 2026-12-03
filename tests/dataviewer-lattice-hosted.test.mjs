@@ -93,6 +93,7 @@ test('hosted verifier covers acquired sources, UI workflows and cell bounds with
   assert.match(checker, /saveImage\('viewer-toolbar-1440x640\.png'/u);
   assert.match(checker, /saveImage\('nio-projector-phase\.png'/u);
   assert.match(checker, /saveImage\('mobile-results-375\.png'/u);
+  assert.match(checker, /await mobilePage\.locator\('#search-tab'\)\.click\(\);[\s\S]*?mobile source controls require visible Search tab navigation/u);
   assert.match(checker, /assert\.ok\(evidence\.renderImages\.length < 3/u);
   assert.match(checker, /kind: 'mock browser route, not a live provider observation'/u);
   assert.match(checker, /createServer\(/u, 'local hosted checks must serve the first-party dist over HTTP');

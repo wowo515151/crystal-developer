@@ -1025,6 +1025,8 @@ async function main() {
   assert.ok(mobileResults.titleSize >= 15 && mobileResults.cardCount > 0, 'mobile results must be populated and readable');
   assert.equal(mobileResults.viewerStatus, 'rendered', 'mobile search must leave the viewer mounted');
   evidence.resultsWorkspace.mobile = mobileResults;
+  await mobilePage.locator('#search-tab').click();
+  assert.equal(await mobilePage.locator('#search-tab').getAttribute('aria-selected'), 'true', 'mobile source controls require visible Search tab navigation');
   await mobilePage.locator('#data-kind').selectOption('volumes');
   const nioSourceRow = mobilePage.locator('#source-list [data-source-id="materials-cloud-nio-spin-projectors"]');
   await nioSourceRow.waitFor({ state: 'visible', timeout: 15_000 });
