@@ -20,9 +20,7 @@ assert.equal(parsedPagesUrl.username + parsedPagesUrl.password + parsedPagesUrl.
 const outputPath = path.resolve('.runtime/connection-repair-diagnosis.json');
 const sha256 = value => createHash('sha256').update(value).digest('hex');
 const observedHosts = [
-  'optimade-gnome.odbx.science',
-  'optimade-misc.odbx.science',
-  'optimade-index.odbx.science',
+  'nomad-lab.eu',
 ];
 const diagnosis = {
   schema: 1,
@@ -47,6 +45,7 @@ const diagnosis = {
       indexHost: 'https://optimade-index.odbx.science',
       noEquivalentOfficialAlternateFound: true,
       generalOdbxHostIsDifferentDataset: true,
+      diagnosticStatus: 'No ODBX requests are repeated in this NOMAD-only follow-up; expired certificate evidence is retained from run 47160555353 pending operator/state change.',
     },
     nomad: {
       officialDocs: [
@@ -116,7 +115,7 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, de
 const requestMetadata = new WeakMap();
 let activeUiContext = null;
 const pendingResponseObservations = [];
-const targetHosts = new Set(['optimade-gnome.odbx.science', 'optimade-misc.odbx.science', 'nomad-lab.eu']);
+const targetHosts = new Set(['nomad-lab.eu']);
 
 function summarizePostData(request, url) {
   const postData = request.postData();
@@ -274,14 +273,18 @@ try {
   save();
   assert.equal(await page.locator('#model-title').innerText(), 'Water · isolated molecule', 'diagnostic starts from the visible Water demo state');
 
-  await searchSource('optimade-odbx-gnome', 'ZnO', 'structures');
-  await searchSource('optimade-odbx-misc', 'ZnO', 'structures');
-
   const structureSearch = await searchSource('optimade-nomad', 'SiO2', 'crystals');
   const structureCard = structureSearch.cards.find(item => item.sourceId === 'optimade-nomad' && item.recordId === '-2nsqKeGm9AP7ql3dm8vVyPRt_3K');
   if (structureCard) {
     const card = page.locator(`#result-list .result-card[data-source-id="optimade-nomad"][data-record-id="${structureCard.recordId}"]`);
     await loadRecord(card, { sourceId: 'optimade-nomad', query: 'SiO2', kind: 'crystals', recordId: structureCard.recordId }, 30_000);
+  }
+
+  const siliconElectronicSearch = await searchSource('nomad-electronic', 'Si', 'electronic');
+  const siliconElectronicCard = siliconElectronicSearch.cards.find(item => item.sourceId === 'nomad-electronic' && item.recordId === '1EJK0UuAd17kH1qdaTkAR_ISH9nc');
+  if (siliconElectronicCard) {
+    const card = page.locator(`#result-list .result-card[data-source-id="nomad-electronic"][data-record-id="${siliconElectronicCard.recordId}"]`);
+    await loadRecord(card, { sourceId: 'nomad-electronic', query: 'Si', kind: 'electronic', recordId: siliconElectronicCard.recordId }, 95_000);
   }
 
   const electronicSearch = await searchSource('nomad-electronic', 'Al2O3', 'electronic');
