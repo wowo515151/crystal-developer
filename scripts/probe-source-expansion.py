@@ -15,6 +15,7 @@ import json
 import os
 import re
 import sys
+import csv
 import tarfile
 import time
 import xml.etree.ElementTree as ET
@@ -55,10 +56,6 @@ MAX_TRANSFER_BYTES = 256 * 1024 * 1024
 MAX_NIO_INITIAL_PREFIX_BYTES = 8 * 1024 * 1024
 MAX_NIO_CUMULATIVE_PREFIX_BYTES = 256 * 1024 * 1024
 MAX_JSON_ARTIFACT = 2 * 1024 * 1024
-CHARGEFLOW_SPLIT = (
-    "https://zenodo.org/records/19211405/files/"
-    "external_periodic_test_special_diamond_defects_split.csv?download=1"
-)
 CHARGEFLOW_INVENTORY = "https://zenodo.org/records/19211405/files/archive_inventory.csv?download=1"
 CODE_SUFFIXES = {".py", ".pyc", ".pyo", ".ipynb", ".sh", ".bash", ".js", ".mjs",
                  ".c", ".cc", ".cpp", ".h", ".hpp", ".so", ".dll", ".exe", ".bat",
@@ -289,6 +286,70 @@ def classify_member(name: str) -> str:
     return SCIENTIFIC_FORMATS.get(suffix, "unknown")
 
 
+def read_cube_header_sample(stream: Any, max_atom_rows: int = 10) -> dict[str, Any]:
+    """Read only CUBE header lines and a bounded atom-row sample."""
+    lines: list[bytes] = []
+    byte_count = 0
+    digest = hashlib.sha256()
+    for _ in range(6):
+        line = stream.readline(1024)
+        byte_count += len(line)
+        digest.update(line)
+        if not line.endswith(b"\n"):
+            raise ProbeError("CUBE fixed header line is incomplete")
+        lines.append(line.rstrip(b"\r\n"))
+    try:
+        lines_text = [line.decode("ascii", errors="strict") for line in lines]
+        atom_fields = lines_text[2].split()
+        signed_atoms = int(atom_fields[0])
+        origin = [float(value) for value in atom_fields[1:4]]
+        signed_shape = []
+        axes = []
+        for line in lines_text[3:6]:
+            fields = line.split()
+            signed_shape.append(int(fields[0]))
+            axes.append([float(value) for value in fields[1:4]])
+    except (UnicodeDecodeError, IndexError, ValueError) as exc:
+        raise ProbeError("CUBE fixed header fields could not be parsed") from exc
+    atom_count = abs(signed_atoms)
+    if atom_count == 0 or any(abs(value) < 1 for value in signed_shape):
+        raise ProbeError("CUBE declared atom/grid counts are invalid")
+    wanted = min(atom_count, max_atom_rows)
+    atoms = []
+    for _ in range(wanted):
+        line = stream.readline(256)
+        byte_count += len(line)
+        digest.update(line)
+        if not line.endswith(b"\n"):
+            raise ProbeError("CUBE sampled atom rows are incomplete")
+        try:
+            fields = line.decode("ascii", errors="strict").split()
+            if len(fields) < 5:
+                raise ValueError("short atom row")
+            atoms.append({"atomic_number": int(float(fields[0])),
+                          "charge": float(fields[1]),
+                          "xyz": [float(value) for value in fields[2:5]]})
+        except (UnicodeDecodeError, ValueError) as exc:
+            raise ProbeError("CUBE sampled atom row could not be parsed") from exc
+    return {
+        "comments": [line.decode("ascii", errors="replace") for line in lines[:2]],
+        "signed_atom_count": signed_atoms,
+        "declared_atom_count": atom_count,
+        "origin": origin,
+        "axes": axes,
+        "signed_grid_shape": signed_shape,
+        "grid_shape": [abs(value) for value in signed_shape],
+        "header_spatial_units_signal": "angstrom" if signed_shape[0] < 0 else "bohr",
+        "spatial_units_confidence": "common CUBE axis-count sign convention; confirm against producer docs/header comments",
+        "atom_rows_sampled": len(atoms),
+        "atom_rows_sample_complete": len(atoms) == atom_count,
+        "atom_rows": atoms,
+        "decompressed_header_bytes_read": byte_count,
+        "header_sha256": digest.hexdigest(),
+        "scalar_values_read": False,
+    }
+
+
 def ni_o_probe(report: dict[str, Any], payload_mode: bool) -> None:
     result: dict[str, Any] = {"id": "materialscloud-niO-projector-cubes",
                               "status": "metadata_pending"}
@@ -360,7 +421,7 @@ def ni_o_probe(report: dict[str, Any], payload_mode: bool) -> None:
                                  allowed_origins=("https://archive.materialscloud.org",
                                                   "https://rgw.cscs.ch"),
                                  expected_range=(0, limit - 1, entry_size))
-    result["archive_prefix_response"] = range_meta
+    range_responses = [range_meta]
     result["archive_prefix_bytes"] = len(prefix)
     result["cumulative_archive_prefix_bytes"] = len(prefix)
     result["cumulative_prefix_cap_bytes"] = MAX_NIO_CUMULATIVE_PREFIX_BYTES
@@ -372,51 +433,91 @@ def ni_o_probe(report: dict[str, Any], payload_mode: bool) -> None:
     if not prefix.startswith(b"\x1f\x8b"):
         result["status"] = "unexpected_archive_format"
         return
-    observed_members = []
-    try:
-        with tarfile.open(fileobj=io.BytesIO(prefix), mode="r|gz") as tf:
-            for member in tf:
-                if not member.isfile():
-                    continue
-                kind = classify_member(member.name)
-                observed_members.append({"name": member.name[:512],
-                                         "size_bytes": member.size,
-                                         "kind": kind})
-                result["archive_members_seen"] = observed_members
-                if kind == "code_or_executable":
-                    result["status"] = "code_member_before_selected_cube_stopped"
-                    result["stopped_at_member"] = member.name[:512]
-                    break
-                if not MATERIALS_MEMBER_PATTERN.search(member.name):
-                    continue
-                if member.size > MAX_TRANSFER_BYTES:
-                    result["status"] = "selected_cube_member_exceeds_cap"
-                    break
-                stream = tf.extractfile(member)
-                if stream is None:
-                    continue
-                header = stream.read(4096)
-                try:
-                    header_info = parse_cube_header(header)
-                except ProbeError:
-                    continue
-                result["selected_member"] = {
-                    "name": member.name, "size_bytes": member.size,
-                    "tar_header_valid": True,
-                    "cube_header": header_info,
-                    "member_header_read_bytes": len(header),
-                    "member_header_sha256": hashlib.sha256(header).hexdigest(),
-                    "value_array_read": False,
-                    "full_archive_md5_verified": False,
-                }
-                result["status"] = "niO_cube_header_verified"
-                break
-    except (tarfile.TarError, OSError, EOFError, zlib.error) as exc:
-        result["archive_parse_error"] = type(exc).__name__
-    if result.get("status") not in {"niO_cube_header_verified",
-                                     "code_member_before_selected_cube_stopped",
-                                     "selected_cube_member_exceeds_cap"}:
-        result["status"] = "selected_cube_not_found_in_bounded_prefix"
+
+    def inspect_tar_prefix(data: bytes) -> dict[str, Any]:
+        scan: dict[str, Any] = {"members_seen": []}
+        try:
+            with tarfile.open(fileobj=io.BytesIO(data), mode="r|gz") as tf:
+                for member in tf:
+                    if not member.isfile():
+                        continue
+                    kind = classify_member(member.name)
+                    scan["members_seen"].append({"name": member.name[:512],
+                                                 "size_bytes": member.size,
+                                                 "kind": kind})
+                    if kind == "code_or_executable":
+                        scan["status"] = "code_member_before_selected_cube_stopped"
+                        scan["stopped_at_member"] = member.name[:512]
+                        return scan
+                    if not MATERIALS_MEMBER_PATTERN.search(member.name):
+                        continue
+                    scan["selected_member"] = {"name": member.name,
+                                                "size_bytes": member.size,
+                                                "tar_header_valid": True}
+                    if member.size > MAX_TRANSFER_BYTES:
+                        scan["status"] = "selected_cube_member_exceeds_cap"
+                        return scan
+                    stream = tf.extractfile(member)
+                    if stream is None:
+                        scan["status"] = "selected_cube_payload_unavailable"
+                        return scan
+                    try:
+                        header_info = read_cube_header_sample(stream)
+                    except (tarfile.TarError, OSError, EOFError, zlib.error):
+                        scan["status"] = "cube_member_found_prefix_insufficient_for_header"
+                        return scan
+                    except ProbeError as exc:
+                        scan["header_parse_error"] = str(exc)
+                        scan["status"] = "cube_member_found_prefix_insufficient_for_header"
+                        return scan
+                    scan["selected_member"].update({
+                        "cube_header": header_info,
+                        "member_header_read_bytes": header_info["decompressed_header_bytes_read"],
+                        "member_header_sha256": header_info["header_sha256"],
+                        "value_array_read": header_info["scalar_values_read"],
+                        "full_archive_md5_verified": False,
+                    })
+                    scan["status"] = "niO_cube_header_verified"
+                    return scan
+        except (tarfile.TarError, OSError, EOFError, zlib.error) as exc:
+            scan["parse_error"] = type(exc).__name__
+        scan["status"] = "selected_cube_not_found_in_bounded_prefix"
+        return scan
+
+    scan = inspect_tar_prefix(bytes(prefix))
+    # The selected CUBE path and tar header are already visible in the first
+    # 8 MiB. Only when its 4 KiB text header is truncated do we request the
+    # immediately following 8 MiB; no repeated prefix and no blind escalation.
+    if scan["status"] == "cube_member_found_prefix_insufficient_for_header":
+        start = len(prefix)
+        end_exclusive = min(start + MAX_NIO_INITIAL_PREFIX_BYTES,
+                            MAX_NIO_CUMULATIVE_PREFIX_BYTES, entry_size)
+        if end_exclusive > start:
+            end = end_exclusive - 1
+            extension_meta, extension = request(
+                content_url, headers={"Range": f"bytes={start}-{end}"},
+                body_limit=end - start + 1,
+                allowed_origins=("https://archive.materialscloud.org", "https://rgw.cscs.ch"),
+                expected_range=(start, end, entry_size),
+            )
+            range_responses.append(extension_meta)
+            if (extension_meta.get("status") == 206
+                    and extension_meta.get("content_range") == f"bytes {start}-{end}/{entry_size}"):
+                prefix.extend(extension)
+                result["archive_prefix_bytes"] = len(prefix)
+                result["cumulative_archive_prefix_bytes"] = len(prefix)
+                scan = inspect_tar_prefix(bytes(prefix))
+            else:
+                scan["status"] = "extension_range_not_exact_payload_stopped"
+    result["archive_prefix_responses"] = range_responses
+    result["archive_members_seen"] = scan.get("members_seen", [])
+    if scan.get("parse_error"):
+        result["archive_parse_error"] = scan["parse_error"]
+    if scan.get("stopped_at_member"):
+        result["stopped_at_member"] = scan["stopped_at_member"]
+    if scan.get("selected_member"):
+        result["selected_member"] = scan["selected_member"]
+    result["status"] = scan["status"]
 
 
 def zenodo_file(record: dict[str, Any], name: str) -> dict[str, Any] | None:
@@ -461,16 +562,19 @@ def chargeflow_probe(report: dict[str, Any], payload_mode: bool) -> None:
     result["readme_response"] = readme_meta
     result["readme_bytes"] = len(readme)
     result["readme_sha256"] = hashlib.sha256(readme).hexdigest()
-    split_meta, split_body = request(CHARGEFLOW_SPLIT, body_limit=MAX_README,
-                                    allowed_origins=("https://zenodo.org",))
-    result["split_response"] = split_meta
-    result["split_bytes"] = len(split_body)
-    result["split_sha256"] = hashlib.sha256(split_body).hexdigest()
     inventory_meta, inventory_body = request(CHARGEFLOW_INVENTORY, body_limit=MAX_README,
                                              allowed_origins=("https://zenodo.org",))
     result["inventory_response"] = inventory_meta
     result["inventory_bytes"] = len(inventory_body)
     result["inventory_sha256"] = hashlib.sha256(inventory_body).hexdigest()
+    try:
+        inventory_reader = csv.DictReader(io.StringIO(inventory_body.decode("utf-8-sig")))
+        inventory_rows = list(inventory_reader)
+        result["inventory_columns"] = inventory_reader.fieldnames or []
+        result["inventory_row_count"] = len(inventory_rows)
+        result["inventory_sample_rows"] = inventory_rows[:20]
+    except (UnicodeDecodeError, csv.Error):
+        result["inventory_parse_status"] = "metadata_csv_unreadable"
     if not payload_mode:
         result["status"] = "primary_rights_checksum_and_exact_size_confirmed_metadata_only"
         return

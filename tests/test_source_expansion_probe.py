@@ -1,6 +1,7 @@
 """Pure stdlib guards for the bounded public source-expansion probe."""
 
 import importlib.util
+import io
 from pathlib import Path
 import unittest
 from unittest.mock import patch
@@ -41,6 +42,19 @@ class CubeHeaderTests(unittest.TestCase):
     def test_truncated_header_is_rejected(self):
         with self.assertRaises(probe.ProbeError):
             probe.parse_cube_header(b"only one line\n")
+
+    def test_header_sample_stops_after_ten_atom_rows_without_reading_values(self):
+        rows = [b"10 10 0.0 0.0 0.0\n" for _ in range(12)]
+        data = (b"cube test\norbital\n12 0 0 0\n4 0.5 0 0\n"
+                b"5 0 0.5 0\n6 0 0 0.5\n" + b"".join(rows)
+                + b"1.25 2.50 3.75\n")
+        stream = io.BytesIO(data)
+        sample = probe.read_cube_header_sample(stream)
+        self.assertEqual(sample["declared_atom_count"], 12)
+        self.assertEqual(sample["atom_rows_sampled"], 10)
+        self.assertFalse(sample["atom_rows_sample_complete"])
+        self.assertFalse(sample["scalar_values_read"])
+        self.assertEqual(stream.readline(), rows[10])
 
 
 class ArchiveMemberClassificationTests(unittest.TestCase):
