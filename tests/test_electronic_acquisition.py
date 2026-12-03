@@ -48,6 +48,14 @@ class CubeOrderTests(unittest.TestCase):
         self.assertTrue(dataset["unitsUnknown"])
         self.assertFalse(dataset["probabilityAllowed"])
 
+    def test_materials_cloud_creator_names_use_the_invenio_person_object(self):
+        names = nio_acquire._creator_names({"metadata": {"creators": [
+            {"person_or_org": {"name": "Author One"}},
+            {"name": "Author Two"},
+            {"person_or_org": {}},
+        ]}})
+        self.assertEqual(names, ["Author One", "Author Two"])
+
     def test_unresolved_zero_atomic_number_is_never_guessed(self):
         parsed = {"atoms_bohr": [
             {"atomic_number": 0, "charge": 0.0, "position_bohr": [0.0, 0.0, 0.0]},

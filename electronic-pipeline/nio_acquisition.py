@@ -95,6 +95,21 @@ def _geometry_xyz(summary: dict[str, Any]) -> dict[str, Any]:
             "sourceUnitsSignal": summary["spatial_units_signal"]}
 
 
+def _creator_names(record: dict[str, Any]) -> list[str]:
+    names = []
+    creators = record.get("metadata", {}).get("creators", [])
+    for item in creators if isinstance(creators, list) else []:
+        if not isinstance(item, dict):
+            continue
+        person = item.get("person_or_org")
+        name = item.get("name")
+        if not isinstance(name, str) and isinstance(person, dict):
+            name = person.get("name")
+        if isinstance(name, str) and name.strip():
+            names.append(name.strip())
+    return names
+
+
 def acquire_nio(probe: Any, budget: Any) -> tuple[dict[str, bytes], dict[str, Any], dict[str, Any]]:
     """Fetch one rights-cleared record, stream one locked CUBE, and return a <=64^3 CUBE asset."""
     lock = _read_lock()
@@ -124,10 +139,9 @@ def acquire_nio(probe: Any, budget: Any) -> tuple[dict[str, bytes], dict[str, An
             or archive.get("checksum") != source["archiveChecksum"]):
         raise NioAcquisitionError("primary archive size/checksum differs from the source lock")
     archive_url = probe.exact_download_url(archive, source["apiUrl"])
-    creators = []
-    for item in record.get("metadata", {}).get("creators", []):
-        if isinstance(item, dict) and isinstance(item.get("name"), str):
-            creators.append(item["name"])
+    creators = _creator_names(record)
+    if not creators:
+        raise NioAcquisitionError("Materials Cloud creator attribution is missing")
     summary_report.update({
         "metadataResponse": {key: value for key, value in metadata.items()},
         "recordTitle": record.get("metadata", {}).get("title"),
