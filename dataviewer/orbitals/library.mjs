@@ -88,7 +88,8 @@ function expandCompactQh9Fields(manifest) {
     const sharedFields = manifest.cafesSpatialDefaults?.fields;
     const local = dataset.fieldDefaults;
     const defaults = { ...sharedFields, ...local,
-      evaluator: { ...sharedFields?.evaluator, ...local.evaluator } };
+      evaluator: { ...sharedFields?.evaluator, ...local.evaluator,
+        gridPolicy: local.evaluator?.gridPolicy ?? local.gridPolicy ?? sharedFields?.gridPolicy } };
     if (!Array.isArray(dataset.fields) || !defaults.evaluator || defaults.evaluator.type !== 'stored-qh9-rhf-mo') {
       throw new Error(`Dataset ${dataset.id} has malformed compact QH9 field metadata.`);
     }

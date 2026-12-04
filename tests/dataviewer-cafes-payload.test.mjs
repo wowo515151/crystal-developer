@@ -55,13 +55,16 @@ test('stored CAFES normalization rejects AO center swaps and ragged source densi
 });
 
 test('compact per-dataset QH9 field rows expand to complete bound MO and density controls', () => {
-  const manifest = { datasets: [{ id: 'cafes-test', fields: [[5, 2, -0.7], [6, 0, 0.2], 'density'], fieldDefaults: {
+  const gridPolicy = { spacingBohr: 0.45, marginBohr: 4.2, maxDimension: 36, maxVoxels: 35_000 };
+  const manifest = { cafesSpatialDefaults: { fields: {
+    gridPolicy,
+    evaluator: { type: 'stored-qh9-rhf-mo', aoConvention: 'qh9' },
+  } }, datasets: [{ id: 'cafes-test', fields: [[5, 2, -0.7], [6, 0, 0.2], 'density'], fieldDefaults: {
     file: 'data/cafes-qm9/sample.json.gz', compression: 'gzip', bytes: 80, sha256: 'a'.repeat(64), textBytes: 200,
     textSHA256: 'b'.repeat(64), geometryFrameSHA256: 'c'.repeat(64), sourceSpinInfo: 'source spatial orbitals',
     moUnitsBasis: 'source basis', densityUnitsBasis: 'source density',
-    evaluator: { type: 'stored-qh9-rhf-mo', sourceItemId: 'qm9_000001', sourceSampleId: 'qm9_000001:frame-000217',
-      sourceShardSHA256: 'd'.repeat(64), geometryFrameSHA256: 'c'.repeat(64), aoConvention: 'qh9',
-      gridPolicy: { spacingBohr: 0.45, marginBohr: 4.2, maxDimension: 36, maxVoxels: 35_000 } },
+    evaluator: { sourceItemId: 'qm9_000001', sourceSampleId: 'qm9_000001:frame-000217',
+      sourceShardSHA256: 'd'.repeat(64), geometryFrameSHA256: 'c'.repeat(64) },
   } }] };
   expandCompactQh9Fields(manifest);
   const [occupied, virtual, density] = manifest.datasets[0].fields;
@@ -69,11 +72,13 @@ test('compact per-dataset QH9 field rows expand to complete bound MO and density
   assert.equal(occupied.sourceOccupation, 2);
   assert.equal(occupied.evaluator.sourceIndex, 5);
   assert.equal(occupied.evaluator.type, 'stored-qh9-rhf-mo');
+  assert.deepEqual(occupied.evaluator.gridPolicy, gridPolicy);
   assert.equal(virtual.id, 'rhf-mo-6');
   assert.equal(virtual.sourceOccupation, 0);
   assert.equal(virtual.sourceEigenvalue, 0.2);
   assert.equal(density.quantity, 'electron-density');
   assert.equal(density.evaluator.type, 'stored-qh9-ccsd-density');
+  assert.deepEqual(density.evaluator.gridPolicy, gridPolicy);
   assert.equal(density.probabilityAllowed, false);
   assert.equal(Object.hasOwn(manifest.datasets[0], 'fieldDefaults'), false);
   assert.throws(() => expandCompactQh9Fields({ datasets: [{ id: 'bad', fields: [[0, 2, 0]], fieldDefaults: { evaluator: { type: 'stored-qh9-rhf-mo' } } }] }), /compact RHF MO row/u);
