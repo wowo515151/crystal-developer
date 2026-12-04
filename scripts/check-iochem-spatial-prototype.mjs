@@ -112,11 +112,11 @@ function saveImage(name, bytes) {
   assert.ok(allowedImages.has(name), `image name is outside this focused evidence budget: ${name}`);
   assert.ok(bytes.length > 0 && bytes.length <= MAX_EVIDENCE_IMAGE_BYTES, `${name} exceeds the PNG evidence size bound`);
   const metric = sceneInkMetrics(bytes, { region: { left: 0.12, right: 0.88, top: 0.12, bottom: 0.88 } });
-  assert.ok(metric.sceneInkPixels > 80, `${name} viewer canvas is blank or has too little rendered scene ink`);
   mkdirSync(imageDir, { recursive: true });
   writeFileSync(path.join(imageDir, name), bytes);
   const item = { name, bytes: bytes.length, sha256: sha256(bytes), sceneInk: metric };
   evidence.images.push(item); save();
+  assert.ok(metric.sceneInkPixels > 80, `${name} viewer canvas is blank or has too little rendered scene ink`);
   return item;
 }
 
