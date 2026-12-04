@@ -5,7 +5,7 @@ import { loadOrbitalField, loadOrbitalLibrary } from './orbitals/library.mjs';
 import { decodeVolumeFile, singleFieldCube, VOLUME_LIMITS } from './orbitals/volume.mjs';
 import { formatSourceFailures, formatSourceFailure, searchableSources, sourceQueryHint } from './source-status.mjs';
 import { parseCIF, parseXYZ, expandPeriodicStructure, toXYZ, validateCell } from './crystal/lattice.mjs';
-import { drawBandPlot, drawDosPlot } from './electronic/plot.mjs';
+import { drawBandPlot, drawDosPlot, drawMolecularLevelPlot, molecularLevelRows, molecularLevelWindow } from './electronic/plot.mjs';
 import { inheritBoundSearchFormula, recordFormula } from './metadata.mjs';
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -13,14 +13,14 @@ const el = {
   searchTab: $('search-tab'), resultsTab: $('results-tab'), searchPane: $('search-pane'), resultsPane: $('results-pane'), resultsHeading: $('results-heading'), editSearch: $('edit-search'), tabResultCount: $('tab-result-count'),
   resultList: $('result-list'), resultCount: $('result-count'), searchStatus: $('search-status'), cancelSearch: $('cancel-search'),
   title: $('model-title'), summary: $('model-summary'), origin: $('record-origin'), format: $('record-format'),
-  host: $('viewer-host'), overlay: $('viewer-overlay'), renderState: $('render-state'), caption: $('viewer-caption-text'), electronicPlot: $('electronic-plot'), dosPlot: $('dos-plot'), electronicActions: $('electronic-actions'), electronicCaption: $('electronic-caption'),
+  host: $('viewer-host'), overlay: $('viewer-overlay'), renderState: $('render-state'), caption: $('viewer-caption-text'), electronicPlot: $('electronic-plot'), dosPlot: $('dos-plot'), molecularLevelPlot: $('molecular-level-plot'), molecularWindowControls: $('molecular-level-window-controls'), levelWindowMin: $('level-window-min'), levelWindowMax: $('level-window-max'), levelWindowReset: $('level-window-reset'), electronicActions: $('electronic-actions'), electronicCaption: $('electronic-caption'),
   dataKind: $('data-kind'), repeatX: $('repeat-x'), repeatY: $('repeat-y'), repeatZ: $('repeat-z'), repeatApply: $('repeat-apply'), repeatReset: $('repeat-reset'), orbitalPanel: $('orbital-panel'),
   atomCount: $('atom-count'), formatReadout: $('format-readout'), importButton: $('import-button'), fileInput: $('file-input'),
   exportButton: $('export-button'), exportOriginalButton: $('export-original-button'), resetButton: $('reset-button'), cellToggle: $('cell-toggle'), cellNote: $('cell-note'),
   detailTitle: $('detail-title'), detailFormat: $('detail-format'), detailAtoms: $('detail-atoms'), detailIdRow: $('detail-id-row'),
   detailId: $('detail-id'), detailFormulaRow: $('detail-formula-row'), detailFormula: $('detail-formula'),
   sourceAvatar: $('source-avatar'), detailSource: $('detail-source'), detailLicense: $('detail-license'),
-  detailDescription: $('detail-description'), sourceLink: $('source-link'), docsLine: $('docs-line'), announcement: $('announcement'),
+  detailDescription: $('detail-description'), sourceLink: $('source-link'), geometrySourceLink: $('geometry-source-link'), docsLine: $('docs-line'), announcement: $('announcement'),
   searchMode: $('search-mode'), relatedSection: $('related-results-section'), relatedResults: $('related-result-list'),
   orbitalStatus: $('orbital-library-status'), orbitalDataset: $('orbital-dataset'), orbitalField: $('orbital-field'), orbitalMode: $('orbital-mode'),
   orbitalIsovalue: $('orbital-isovalue'), orbitalIsovalueReadout: $('orbital-isovalue-readout'), orbitalOpacity: $('orbital-opacity'),
@@ -48,6 +48,7 @@ let viewerMode = 'structure';
 let activeElectronic = null;
 const DEFAULT_BAND_ROTATION = Object.freeze({ x: -0.35, y: 0.55 });
 let bandRotation = { ...DEFAULT_BAND_ROTATION };
+let molecularLevelPlotMetrics = null;
 let periodicReplicaCount = 1;
 let recordCaption = '';
 let recordSummary = '';
@@ -116,8 +117,11 @@ function drawElectronicMode() {
   el.host.hidden = viewerMode !== 'structure';
   el.electronicPlot.hidden = viewerMode !== 'bands';
   el.dosPlot.hidden = viewerMode !== 'dos';
+  el.molecularLevelPlot.hidden = viewerMode !== 'molecular-levels';
+  el.molecularWindowControls.hidden = viewerMode !== 'molecular-levels' || electronic?.kind !== 'molecular-levels';
   if (viewerMode === 'bands' && electronic) drawBandPlot(el.electronicPlot, electronic, bandRotation);
   if (viewerMode === 'dos' && electronic) drawDosPlot(el.dosPlot, electronic.dos, electronic.fermiEVAbsolute, electronic.energyUnits || 'eV', electronic.energyReference || 'absolute');
+  if (viewerMode === 'molecular-levels' && electronic) molecularLevelPlotMetrics = drawMolecularLevelPlot(el.molecularLevelPlot, electronic, currentMolecularLevelWindow());
   document.querySelectorAll('[data-view-mode]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.viewMode === viewerMode)));
 }
 
@@ -125,8 +129,15 @@ function setViewerMode(mode) {
   if (mode !== 'structure' && !activeElectronic) return;
   if (mode === 'bands' && !Array.isArray(activeElectronic?.bands)) return;
   if (mode === 'dos' && !Array.isArray(activeElectronic?.dos)) return;
+  if (mode === 'molecular-levels' && activeElectronic?.kind !== 'molecular-levels') return;
   viewerMode = mode;
   drawElectronicMode();
+}
+
+function currentMolecularLevelWindow() {
+  const min = el.levelWindowMin.value === '' ? null : Number(el.levelWindowMin.value);
+  const max = el.levelWindowMax.value === '' ? null : Number(el.levelWindowMax.value);
+  return { min: Number.isFinite(min) ? min : null, max: Number.isFinite(max) ? max : null };
 }
 
 function setState(next, message = '') {
@@ -147,7 +158,7 @@ function makeViewer() {
   resizeObserver = new ResizeObserver(() => { if (viewer) { viewer.resize(); viewer.render(); } if (viewerMode !== 'structure') drawElectronicMode(); });
   resizeObserver.observe(el.host);
   resizeObserver.observe(el.electronicPlot);
-  resizeObserver.observe(el.dosPlot);
+  resizeObserver.observe(el.dosPlot); resizeObserver.observe(el.molecularLevelPlot);
 }
 
 function detachModels() {
@@ -460,10 +471,13 @@ function commitRecord(record) {
   const previousState = {
     showSupercell, appliedRepeat: [...appliedRepeat], showCell, periodicReplicaCount,
     activeElectronic, viewerMode, electronicCaption: el.electronicCaption.textContent,
+    molecularLevelPlotMetrics,
     initialCameraView: initialCameraView ? [...initialCameraView] : null,
     electronicActionsHidden: el.electronicActions.hidden,
     bandButtonDisabled: document.querySelector('[data-view-mode="bands"]').disabled,
     dosButtonDisabled: document.querySelector('[data-view-mode="dos"]').disabled,
+    molecularLevelsButtonDisabled: document.querySelector('[data-view-mode="molecular-levels"]').disabled,
+    levelWindowMin: el.levelWindowMin.value, levelWindowMax: el.levelWindowMax.value,
     orbitalPanelOpen: el.orbitalPanel.open,
     repeatValues: [el.repeatX.value, el.repeatY.value, el.repeatZ.value],
     cellToggleChecked: el.cellToggle.checked, cellToggleDisabled: el.cellToggle.disabled,
@@ -471,14 +485,22 @@ function commitRecord(record) {
   };
   activeRecord = record;
   activeElectronic = record?.electronic && typeof record.electronic === 'object' ? record.electronic : null;
+  molecularLevelPlotMetrics = null;
   viewerMode = 'structure';
   el.electronicActions.hidden = !activeElectronic;
   document.querySelector('[data-view-mode="bands"]').disabled = !Array.isArray(activeElectronic?.bands) || !activeElectronic.bands.length;
   document.querySelector('[data-view-mode="dos"]').disabled = !Array.isArray(activeElectronic?.dos) || !activeElectronic.dos.length;
+  document.querySelector('[data-view-mode="molecular-levels"]').disabled = activeElectronic?.kind !== 'molecular-levels' || !molecularLevelRows(activeElectronic).length;
   if (activeElectronic) {
+    el.levelWindowMin.value = ''; el.levelWindowMax.value = '';
     const energyUnits = activeElectronic.energyUnits || 'source energy units';
-    el.electronicCaption.textContent = `${activeElectronic.energyReference || 'Energy reference not supplied'} · bands in ${energyUnits}. The 3D band axes show k-path distance, band ordinal and energy, not a reciprocal-space energy surface. K-path distance uses fractional reciprocal coordinates with segment gaps; display axes are scaled independently.`;
-    el.electronicPlot.setAttribute('aria-label', `Three-dimensional bands plot. K-path distance uses fractional reciprocal coordinates with segment gaps; band ordinal and energy axes are independently scaled for display. Energy is in ${energyUnits}; ticks show the displayed ranges. Drag or use arrow keys to rotate.`);
+    if (activeElectronic.kind === 'molecular-levels') {
+      el.electronicCaption.textContent = `${activeElectronic.sourceCalculationPath}; ${activeElectronic.sourceSystemType}. Source energy reference not supplied. Values are converted from ${activeElectronic.sourceEnergyUnits} to ${energyUnits} without shifting; source occupations and spin labels are shown only when supplied. This is a discrete level display, not a spatial orbital.`;
+      el.molecularLevelPlot.setAttribute('aria-label', `Source molecular energy levels from ${activeElectronic.sourceCalculationPath}, in ${energyUnits}. Source level indices are shown without HOMO or spin inference.`);
+    } else {
+      el.electronicCaption.textContent = `${activeElectronic.energyReference || 'Energy reference not supplied'} · bands in ${energyUnits}. The 3D band axes show k-path distance, band ordinal and energy, not a reciprocal-space energy surface. K-path distance uses fractional reciprocal coordinates with segment gaps; display axes are scaled independently.`;
+      el.electronicPlot.setAttribute('aria-label', `Three-dimensional bands plot. K-path distance uses fractional reciprocal coordinates with segment gaps; band ordinal and energy axes are independently scaled for display. Energy is in ${energyUnits}; ticks show the displayed ranges. Drag or use arrow keys to rotate.`);
+    }
   }
   el.orbitalPanel.open = Boolean(record?.volume || activeVolume);
   drawElectronicMode();
@@ -502,12 +524,15 @@ function commitRecord(record) {
     showCell = previousState.showCell;
     periodicReplicaCount = previousState.periodicReplicaCount;
     activeElectronic = previousState.activeElectronic;
+    molecularLevelPlotMetrics = previousState.molecularLevelPlotMetrics;
     viewerMode = previousState.viewerMode;
     initialCameraView = previousState.initialCameraView;
     el.electronicCaption.textContent = previousState.electronicCaption;
     el.electronicActions.hidden = previousState.electronicActionsHidden;
     document.querySelector('[data-view-mode="bands"]').disabled = previousState.bandButtonDisabled;
     document.querySelector('[data-view-mode="dos"]').disabled = previousState.dosButtonDisabled;
+    document.querySelector('[data-view-mode="molecular-levels"]').disabled = previousState.molecularLevelsButtonDisabled;
+    el.levelWindowMin.value = previousState.levelWindowMin; el.levelWindowMax.value = previousState.levelWindowMax;
     el.orbitalPanel.open = previousState.orbitalPanelOpen;
     [el.repeatX, el.repeatY, el.repeatZ].forEach((input, index) => { input.value = previousState.repeatValues[index]; });
     el.cellToggle.checked = previousState.cellToggleChecked;
@@ -539,7 +564,7 @@ function normalizeRecord(record) {
   if (count > MAX_ATOMS) throw new Error(`This structure contains ${count.toLocaleString()} atoms; the viewer limit is ${MAX_ATOMS.toLocaleString()}.`);
   const normalized = { ...record, format, metadata: { ...(record.metadata || {}) } };
   if (normalized.electronic != null) {
-    try { validateElectronicPayload(normalized.electronic); }
+    try { validateElectronicPayload(normalized.electronic, normalized); }
     catch (error) { delete normalized.electronic; normalized.metadata.viewerWarning = `Electronic graph data unavailable: ${messageOf(error)}`; }
   }
   if (normalized.volume != null && (typeof normalized.volume !== 'object' || typeof normalized.volume.datasetId !== 'string' || typeof normalized.volume.fieldId !== 'string')) {
@@ -548,8 +573,40 @@ function normalizeRecord(record) {
   return normalized;
 }
 
-function validateElectronicPayload(electronic) {
+function validateElectronicPayload(electronic, record = null) {
   if (!electronic || typeof electronic !== 'object') throw new Error('Electronic data must be an object.');
+  if (electronic.kind === 'molecular-levels') {
+    if (electronic.energyUnits !== 'eV' || electronic.sourceEnergyUnits !== 'J' || !Array.isArray(electronic.levels) || !electronic.levels.length || electronic.levels.length > 4) throw new Error('Source molecular level data are missing or exceed the supported channel count.');
+    const metadata = record?.metadata || {};
+    const sameEntrySystemRef = /^#\/run\/\d+\/system\/\d+$/u.test(String(electronic.sourceSystemRef || ''))
+      && electronic.sourceSystemEntryId === record?.id;
+    const sameUploadEntrySystemRef = /^\.\.\/upload\/archive\/([A-Za-z0-9_-]{20,40})#\/run\/\d+\/system\/\d+$/u.exec(String(electronic.sourceSystemRef || ''));
+    const relativeSystemRefMatches = sameUploadEntrySystemRef
+      && sameUploadEntrySystemRef[1] === electronic.sourceSystemEntryId;
+    if (typeof electronic.sourceCalculationPath !== 'string' || !/^run\[\d+\]\/calculation\[\d+\]\/eigenvalues\[\d+\]$/u.test(electronic.sourceCalculationPath)
+      || !(sameEntrySystemRef || relativeSystemRefMatches)
+      || record?.source !== 'nomad-molecular-levels'
+      || metadata.entryId !== record.id || metadata.sourceEnergyEntryId !== record.id
+      || electronic.sourceSystemEntryId !== metadata.sourceGeometryEntryId
+      || metadata.sourceEnergyUploadId !== metadata.sourceGeometryUploadId
+      || metadata.uploadId !== metadata.sourceEnergyUploadId
+      || metadata.sourceGeometryUrl !== `https://nomad-lab.eu/prod/v1/gui/search/entries/entry/id/${encodeURIComponent(metadata.sourceGeometryEntryId || '')}`
+      || !/^(?:molecule\s*\/\s*cluster|molecule|cluster)$/iu.test(String(electronic.sourceSystemType || ''))) throw new Error('Molecular levels must remain bound to an indexed source calculation and its molecule/cluster system_ref.');
+    let count = 0;
+    for (const channel of electronic.levels) {
+      if (!Number.isSafeInteger(channel?.sourceChannelIndex) || !Array.isArray(channel.kpoints) || channel.kpoints.length !== 1) throw new Error('Molecular level view supports exactly one source k-point per channel.');
+      for (const point of channel.kpoints) {
+        if (!Array.isArray(point?.kpoint) || point.kpoint.length !== 3 || point.kpoint.some(value => !Number.isFinite(value))
+          || !Array.isArray(point.energiesEV) || !point.energiesEV.length || point.energiesEV.length > 2048
+          || point.energiesEV.some(value => !Number.isFinite(value))) throw new Error('Molecular level values or source k-points are malformed.');
+        if (point.sourceOccupations != null && (!Array.isArray(point.sourceOccupations) || point.sourceOccupations.length !== point.energiesEV.length || point.sourceOccupations.some(value => !Number.isFinite(value)))) throw new Error('Source occupations do not align with molecular levels.');
+        count += point.energiesEV.length;
+        if (count > 100_000) throw new Error('Molecular energy levels exceed 100,000 source values.');
+      }
+    }
+    if (electronic.sourceLevelCount !== count) throw new Error('Molecular energy level count does not match its source arrays.');
+    return;
+  }
   if (electronic.energyUnits !== 'eV') throw new Error('Electronic energy units must be supplied as eV.');
   if (!['Fermi level', 'absolute'].includes(electronic.energyReference)) throw new Error('Energy reference must be Fermi level or absolute.');
   if (electronic.fermiEVAbsolute != null && !Number.isFinite(electronic.fermiEVAbsolute)) throw new Error('The absolute Fermi energy must be finite or null.');
@@ -605,6 +662,12 @@ function updateProvenance(record) {
   const url = safeHttps(record.sourceUrl);
   if (url) { el.sourceLink.href = url; el.sourceLink.hidden = false; }
   else { el.sourceLink.removeAttribute('href'); el.sourceLink.hidden = true; }
+  const geometryUrl = safeHttps(meta.sourceGeometryUrl);
+  if (geometryUrl && typeof meta.sourceGeometryEntryId === 'string') {
+    el.geometrySourceLink.href = geometryUrl;
+    el.geometrySourceLink.textContent = `Open referenced geometry entry ${meta.sourceGeometryEntryId} ↗`;
+    el.geometrySourceLink.hidden = false;
+  } else { el.geometrySourceLink.removeAttribute('href'); el.geometrySourceLink.textContent = ''; el.geometrySourceLink.hidden = true; }
   const docs = safeHttps(typeof source?.docs === 'string' ? source.docs.split(';', 1)[0].trim() : source?.docs);
   if (docs) { el.docsLine.textContent = `Provider documentation: ${docs}`; el.docsLine.hidden = false; }
   else { el.docsLine.textContent = ''; el.docsLine.hidden = true; }
@@ -722,7 +785,7 @@ function renderResultCards(results, container, related = false) {
     meta.textContent = [formula, source?.name || (typeof result?.source === 'string' ? result.source : ''), typeof result.format === 'string' ? result.format.toUpperCase() : ''].filter(Boolean).join(' · ');
     button.append(title, meta);
     if (recordId) {
-      const nomadEntry = sourceIdOf(result) === 'nomad-electronic';
+      const nomadEntry = sourceIdOf(result) === 'nomad-electronic' || sourceIdOf(result) === 'nomad-molecular-levels';
       const record = document.createElement('span'); record.className = 'result-id'; record.textContent = `${nomadEntry ? 'Entry' : 'Record'} ${recordId}`;
       button.append(record); button.title = `${nomadEntry ? 'NOMAD entry' : 'Provider record'} ${recordId}`;
     }
@@ -1259,12 +1322,32 @@ function updateTestingHook() {
   const bandLineCount = electronicSegments.reduce((total, segment) => total + Math.min(...(segment.energies || []).map(row => row.length)), 0);
   const bandPointCount = electronicSegments.reduce((total, segment) => total + (segment.kpoints?.length || 0) * Math.min(...(segment.energies || []).map(row => row.length)), 0);
   const dosPointCount = activeElectronic?.dos?.reduce((total, channel) => total + (channel.values?.length || 0), 0) || 0;
+  const molecularLevelRowsCount = molecularLevelRows(activeElectronic).length;
+  const molecularWindow = molecularLevelRowsCount ? molecularLevelWindow(molecularLevelRows(activeElectronic), currentMolecularLevelWindow()) : null;
   globalThis.__dataViewerState = Object.freeze({ status: state, selectedSource: activeSourceId(activeRecord), searchSource: selectedSource, viewerMode,
     recordId: activeRecord?.id ?? null, sourceUrl: activeRecord ? safeHttps(activeRecord.sourceUrl) : null,
     format: activeRecord?.format || null, atomCount: currentAtomCount, sourceName: activeRecord ? displaySource(activeRecord) : null,
     periodicDisplay: Object.freeze({ repeated: showSupercell, cells: [...appliedRepeat], sourceCellAtoms: periodicStructureInfo(activeRecord)?.count || 0, atomCount: currentAtomCount, replicaGeometryCount: periodicReplicaCount, unitCellOutline: showCell }),
     lattice: Object.freeze({ sourceSiteCount: periodic?.structure?.sites?.length ?? null, repeat: [...appliedRepeat], sourceCell, displayCell, warnings: periodic?.warnings || (periodic?.error ? [periodic.error] : []) }),
     electronic: Object.freeze({ hasBands: Boolean(electronicSegments.length), segmentCount: electronicSegments.length, bandLineCount, bandPointCount,
+      kind: activeElectronic?.kind || null, hasMolecularLevels: molecularLevelRowsCount > 0, molecularLevelCount: molecularLevelRowsCount,
+      sourceMolecularLevelCount: activeElectronic?.kind === 'molecular-levels' ? activeElectronic.sourceLevelCount : null,
+      sourceChannelCount: activeElectronic?.kind === 'molecular-levels' ? activeElectronic.levels.length : null,
+      sourceSpinLabels: activeElectronic?.kind === 'molecular-levels' ? activeElectronic.levels.map((channel) => channel.sourceSpinChannel ?? null) : null,
+      molecularVisibleLevels: molecularWindow?.visible ?? 0, molecularClippedLevels: molecularWindow?.clipped ?? 0,
+      molecularWindow: molecularWindow ? Object.freeze({ sourceRangeEV: [molecularWindow.min, molecularWindow.max], displayRangeEV: [molecularWindow.lower, molecularWindow.upper], invalid: molecularWindow.invalid }) : null,
+      sourceCalculationPath: activeElectronic?.sourceCalculationPath || null, sourceSystemRef: activeElectronic?.sourceSystemRef || null,
+      sourceSystemType: activeElectronic?.sourceSystemType || null, sourceEnergyUnits: activeElectronic?.sourceEnergyUnits || null,
+      sourceEnergyReference: activeElectronic?.sourceEnergyReference ?? null,
+      sourceSystemEntryId: activeElectronic?.sourceSystemEntryId || null,
+      sourceProgram: activeRecord?.metadata?.programName || null,
+      molecularProvenance: activeElectronic?.kind === 'molecular-levels' ? Object.freeze({ energyEntryId: activeRecord?.metadata?.sourceEnergyEntryId || null, energyUploadId: activeRecord?.metadata?.sourceEnergyUploadId || null,
+        geometryEntryId: activeRecord?.metadata?.sourceGeometryEntryId || null, geometryUploadId: activeRecord?.metadata?.sourceGeometryUploadId || null,
+        geometrySourceUrl: activeRecord?.metadata?.sourceGeometryUrl || null, geometryMainfile: activeRecord?.metadata?.sourceGeometryMainfile || null,
+        energyMainfile: activeRecord?.metadata?.mainfile || null, energyLicense: activeRecord?.metadata?.sourceEnergyLicense || null,
+        geometryLicense: activeRecord?.metadata?.sourceGeometryLicense || null, sourceStructuralDimensionality: activeRecord?.metadata?.sourceStructuralDimensionality || null }) : null,
+      sourceMethodRef: activeRecord?.metadata?.sourceMethodRef || null,
+      molecularPlot: molecularLevelPlotMetrics ? Object.freeze({ ...molecularLevelPlotMetrics }) : null,
       dosCurveCount: activeElectronic?.dos?.length || 0, dosPointCount, energyUnits: activeElectronic?.energyUnits || null, energyReference: activeElectronic?.energyReference || null,
       fermiEVAbsolute: activeElectronic?.fermiEVAbsolute ?? null }),
     orbital: Object.freeze({ fieldType: type, min: minmax?.min ?? null, max: minmax?.max ?? null, isovalue: activeVolume ? Number(el.orbitalIsovalue.value) : null, surfaceCount: volumeSurfaceCount,
@@ -1311,6 +1394,8 @@ document.querySelector('.discovery-tabs').addEventListener('keydown', event => {
   if (!tabs[next].disabled) activateDiscoveryTab(next ? 'results' : 'search');
 });
 el.searchMode.addEventListener('change', updateSearchHint);
+for (const input of [el.levelWindowMin, el.levelWindowMax]) input.addEventListener('input', () => { if (viewerMode === 'molecular-levels') drawElectronicMode(); updateTestingHook(); });
+el.levelWindowReset.addEventListener('click', () => { el.levelWindowMin.value = ''; el.levelWindowMax.value = ''; drawElectronicMode(); updateTestingHook(); announce('Showing the full source energy range.'); });
 el.dataKind.addEventListener('change', () => { if (selectedSource && !sourceChoices().some(source => source.id === selectedSource)) selectedSource = null; renderSources(); el.resultList.replaceChildren(); el.relatedResults.replaceChildren(); el.relatedSection.hidden = true; el.resultCount.textContent = '—'; el.tabResultCount.textContent = '—'; el.searchStatus.textContent = 'Choose a source and search for this data type.'; });
 el.cancelSearch.addEventListener('click', () => { searchController?.abort(); searchController = null; el.cancelSearch.hidden = true; el.searchTab.disabled = false; el.resultCount.textContent = '—'; el.tabResultCount.textContent = '—'; el.searchStatus.textContent = 'Search cancelled. No results from this search are shown.'; el.searchStatus.className = 'search-status'; el.resultsHeading.focus(); setState(activeRecord ? 'rendered' : 'ready'); });
 el.importButton.addEventListener('click', () => el.fileInput.click());

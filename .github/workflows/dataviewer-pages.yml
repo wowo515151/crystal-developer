@@ -49,7 +49,7 @@ jobs:
           node scripts/check-contracts.mjs
           git diff --exit-code
       - name: Test first-party DataViewer clients and hosted-runner guards
-        run: node --test tests/dataviewer-clients.test.mjs tests/dataviewer-search.test.mjs tests/dataviewer-source-errors.test.mjs tests/dataviewer-source-status.test.mjs tests/dataviewer-optimade-recovery.test.mjs tests/dataviewer-lattice.test.mjs tests/dataviewer-nomad-electronic.test.mjs tests/dataviewer-field-library.test.mjs tests/dataviewer-volume.test.mjs tests/dataviewer-orbital-library.test.mjs tests/orbital-pipeline-guard.test.mjs tests/dataviewer-packaging.test.mjs tests/dataviewer-upgrade-hosted.test.mjs tests/electronic-acquisition-guard.test.mjs tests/dataviewer-lattice-hosted.test.mjs tests/dataviewer-asset-version.test.mjs tests/dataviewer-electronic-plot.test.mjs tests/dataviewer-band-metrics.test.mjs
+        run: node --test tests/dataviewer-clients.test.mjs tests/dataviewer-search.test.mjs tests/dataviewer-source-errors.test.mjs tests/dataviewer-source-status.test.mjs tests/dataviewer-optimade-recovery.test.mjs tests/dataviewer-lattice.test.mjs tests/dataviewer-nomad-electronic.test.mjs tests/dataviewer-nomad-molecular-levels.test.mjs tests/dataviewer-field-library.test.mjs tests/dataviewer-volume.test.mjs tests/dataviewer-orbital-library.test.mjs tests/orbital-pipeline-guard.test.mjs tests/dataviewer-packaging.test.mjs tests/dataviewer-upgrade-hosted.test.mjs tests/electronic-acquisition-guard.test.mjs tests/dataviewer-lattice-hosted.test.mjs tests/dataviewer-asset-version.test.mjs tests/dataviewer-electronic-plot.test.mjs tests/dataviewer-band-metrics.test.mjs
       - name: Test CUBE parser and sampling with Python standard library only
         run: /usr/bin/python3 -I -B -m unittest discover -s tests -p test_electronic_acquisition.py
       - name: Acquire existing source electronic data without solvers
@@ -87,7 +87,9 @@ jobs:
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: dataviewer-render-images
-          path: dataviewer-evidence/render-images/*.png
+          path: |
+            dataviewer-evidence/render-images/*.png
+            dataviewer-evidence/molecular-levels-images/*.png
           if-no-files-found: ignore
           retention-days: 7
       - name: Upload the exact tested site for Pages
@@ -160,6 +162,8 @@ jobs:
         run: node scripts/check-dataviewer.mjs
       - name: Verify deployed lattices and acquired electronic-data interactions
         run: node scripts/check-lattice-electronic.mjs
+      - name: Verify source-bound molecular electronic levels in the deployed UI
+        run: node scripts/check-nomad-molecular-levels.mjs
       - name: Retain actual-origin JSON evidence
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
@@ -168,6 +172,7 @@ jobs:
           path: |
             dataviewer-evidence/report.json
             dataviewer-evidence/upgrade.json
+            dataviewer-evidence/molecular-levels.json
           if-no-files-found: error
           retention-days: 30
       - name: Retain only actual-origin rendered viewer images

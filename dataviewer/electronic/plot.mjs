@@ -48,6 +48,85 @@ export function projectDosPoint(energy, density, ranges, frame) {
   };
 }
 
+export function molecularLevelRows(electronic) {
+  if (electronic?.kind !== 'molecular-levels' || !Array.isArray(electronic.levels)) return [];
+  return electronic.levels.flatMap((channel) => (channel.kpoints || []).flatMap((point) => (point.energiesEV || []).map((energyEV, levelIndex) => ({
+    energyEV, levelIndex, channelIndex: channel.sourceChannelIndex,
+    spin: channel.sourceSpinChannel ?? null,
+    occupation: Array.isArray(point.sourceOccupations) ? point.sourceOccupations[levelIndex] : null,
+    sourceKpointIndex: point.sourceKpointIndex,
+    kpoint: point.kpoint,
+  }))));
+}
+
+export function molecularLevelWindow(rows, requested = null) {
+  if (!rows.length) return null;
+  const min = Math.min(...rows.map((row) => row.energyEV));
+  const max = Math.max(...rows.map((row) => row.energyEV));
+  const degeneratePad = Math.max(Math.abs(min) * .05, .25);
+  const defaultLower = min === max ? min - degeneratePad : min;
+  const defaultUpper = min === max ? max + degeneratePad : max;
+  const lower = Number.isFinite(requested?.min) ? requested.min : defaultLower;
+  const upper = Number.isFinite(requested?.max) ? requested.max : defaultUpper;
+  if (!(lower < upper)) return { min, max, lower, upper, invalid: true, visible: 0, clipped: rows.length };
+  const visible = rows.filter((row) => row.energyEV >= lower && row.energyEV <= upper).length;
+  return { min, max, lower, upper, invalid: false, visible, clipped: rows.length - visible };
+}
+
+export function drawMolecularLevelPlot(canvas, electronic, requestedWindow = null) {
+  const ctx = canvas?.getContext?.('2d');
+  if (!ctx) return { levels: 0, message: 'Canvas rendering is unavailable.' };
+  const pixelRatio = Number.isFinite(globalThis.devicePixelRatio) && globalThis.devicePixelRatio > 0
+    ? globalThis.devicePixelRatio : 1;
+  canvas.width = Math.max(1, Math.round(canvas.clientWidth * pixelRatio));
+  canvas.height = Math.max(1, Math.round(canvas.clientHeight * pixelRatio));
+  ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  const width = canvas.clientWidth, height = canvas.clientHeight;
+  ctx.clearRect(0, 0, width, height); ctx.fillStyle = '#101c2a'; ctx.fillRect(0, 0, width, height);
+  const rows = molecularLevelRows(electronic);
+  if (!rows.length) { ctx.fillStyle = '#d1dbe4'; ctx.font = '14px system-ui'; ctx.fillText('No source molecular levels were supplied.', 24, 36); return { levels: 0 }; }
+  const range = molecularLevelWindow(rows, requestedWindow);
+  if (range.invalid) { ctx.fillStyle = '#f0b4a8'; ctx.font = '14px system-ui'; ctx.fillText('Energy window minimum must be below its maximum.', 24, 36); return { levels: rows.length, visibleLevels: 0, clippedLevels: rows.length, sourceRangeEV: [range.min, range.max], displayRangeEV: [range.lower, range.upper] }; }
+  const frame = { left: 82, right: width - 36, top: 50, bottom: height - 92 };
+  const energySpan = Math.max(range.upper - range.lower, Number.EPSILON);
+  const channelKeys = [...new Set(rows.map((row) => `${row.channelIndex}:${row.sourceKpointIndex}`))];
+  const sourceKpointCount = new Set(rows.map((row) => row.sourceKpointIndex)).size;
+  const maxLevelIndex = Math.max(...rows.map((row) => row.levelIndex));
+  const levelStride = (frame.right - frame.left) / Math.max(1, maxLevelIndex + 1);
+  ctx.strokeStyle = '#8295a4'; ctx.beginPath(); ctx.moveTo(frame.left, frame.top); ctx.lineTo(frame.left, frame.bottom); ctx.lineTo(frame.right, frame.bottom); ctx.stroke();
+  ctx.font = '11px system-ui'; ctx.fillStyle = '#b8c6d0';
+  for (let index = 0; index <= 4; index++) {
+    const energy = range.lower + energySpan * index / 4;
+    const y = frame.bottom - (index / 4) * (frame.bottom - frame.top);
+    ctx.strokeStyle = '#ffffff18'; ctx.beginPath(); ctx.moveTo(frame.left, y); ctx.lineTo(frame.right, y); ctx.stroke();
+    ctx.fillText(Number(energy.toPrecision(4)).toString(), 8, y + 4);
+  }
+  const indexTicks = [...new Set([0, Math.floor(maxLevelIndex / 2), maxLevelIndex])];
+  for (const levelIndex of indexTicks) {
+    const x = frame.left + levelStride * (levelIndex + .5);
+    ctx.fillStyle = '#b8c6d0'; ctx.font = '10px system-ui'; ctx.fillText(String(levelIndex), x - 5, frame.bottom + 16);
+  }
+  for (const row of rows) {
+    if (row.energyEV < range.lower || row.energyEV > range.upper) continue;
+    const x = frame.left + levelStride * (row.levelIndex + .5) + (row.channelIndex - (channelKeys.length - 1) / 2) * 2;
+    const y = frame.bottom - ((row.energyEV - range.lower) / energySpan) * (frame.bottom - frame.top);
+    ctx.strokeStyle = row.channelIndex % 2 ? '#75d6b6' : '#62b8e6'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x - Math.min(18, levelStride * .32), y); ctx.lineTo(x + Math.min(18, levelStride * .32), y); ctx.stroke();
+    if (row.occupation != null && rows.length <= 24) { ctx.fillStyle = '#d6e0e7'; ctx.font = '9px system-ui'; ctx.fillText(`source occ ${row.occupation}`, x + 5, y - 3); }
+  }
+  ctx.fillStyle = '#d6e0e7'; ctx.font = '12px system-ui';
+  ctx.fillText(`Source energy (${electronic.energyUnits}; zero/reference not supplied)`, frame.left, 20);
+  const spinLabels = electronic.levels.map((channel, index) => `channel ${channel.sourceChannelIndex}${channel.sourceSpinChannel == null ? ' (spin not supplied)' : ` (source spin ${String(channel.sourceSpinChannel).slice(0, 24)})`}`).join(' · ');
+  const sourcePoint = rows[0];
+  ctx.font = '10px system-ui'; ctx.fillStyle = '#b8c6d0';
+  ctx.fillText(`Source level index · ${spinLabels}`, frame.left, height - 36);
+  ctx.fillText(`Source k-point ${sourcePoint.sourceKpointIndex}: (${sourcePoint.kpoint.map((value) => Number(value.toPrecision(4))).join(', ')}); source level indices are not HOMO labels.`, frame.left, height - 18);
+  if (range.clipped) ctx.fillText(`${range.clipped} outside window`, Math.max(frame.left, width - 150), height - 58);
+  return { levels: rows.length, visibleLevels: range.visible, clippedLevels: range.clipped,
+    sourceRangeEV: [range.min, range.max], displayRangeEV: [range.lower, range.upper], plotFrame: frame,
+    sourceLevelIndexRange: [0, maxLevelIndex], channelCount: electronic.levels.length, seriesCount: channelKeys.length, sourceKpointCount };
+}
+
 export function bandAxisRanges(lines) {
   const ranges = { kPath: [Infinity, -Infinity], bandOrdinal: [Infinity, -Infinity], energy: [Infinity, -Infinity] };
   for (const line of lines) for (const point of line) {

@@ -21,6 +21,10 @@ export function sourceQueryHint(source, broadText = false) {
   if (!examples.length && id === 'pubchem') examples = ['water', 'H2O', '2244'];
   if (!queryTypes.length && id === 'rcsb-pdb') queryTypes = ['PDB entry ID in exact mode', 'full-text mentions in opt-in related mode'];
   if (!examples.length && id === 'rcsb-pdb') examples = ['1CRN'];
+  if (id === 'nomad-molecular-levels') {
+    if (!queryTypes.length) queryTypes = ['exact molecular formula', 'exact NOMAD entry ID'];
+    if (!examples.length) examples = ['H2O', 'C6H6', 'C8H10N4O2'];
+  }
   if (!queryTypes.length && id.startsWith('optimade-')) queryTypes = ['exact reduced chemical formula', 'named phase only where validated for this provider'];
   if (!examples.length && id.startsWith('optimade-')) examples = ['Si', 'SiO2'];
   const parts = [];
@@ -30,6 +34,7 @@ export function sourceQueryHint(source, broadText = false) {
     ? 'Full-text mentions are listed separately as related results.'
     : 'To search macromolecular text mentions, switch to full-text mode; exact mode requires a PDB ID.');
   else if (broadText) parts.push('Related full-text mentions appear separately from exact identity results.');
+  if (id === 'nomad-molecular-levels') parts.push('Search an exact molecular formula or NOMAD entry ID (names are not indexed). Formula matches do not identify an isomer. Loads read calculation[0] at one source k-point and require its referenced system to be classified as molecule / cluster; displayed values are source energy levels, not spatial orbitals.');
   return parts.join(' ') || (broadText
     ? 'Related full-text mentions appear separately from exact identity results.'
     : 'Use an exact name, formula, or provider identifier supported by this source.');
