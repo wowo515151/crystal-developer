@@ -43,6 +43,7 @@ export const optimadeClients = Object.freeze(Object.fromEntries(
 ));
 
 const clients = Object.freeze({ pubchem, 'rcsb-pdb': rcsb, cod, ...optimadeClients, 'nomad-electronic': nomadElectronic, 'nomad-molecular-levels': nomadMolecularLevels, 'materials-cloud-electron-density': materialsCloudFields, 'archived-orbital-fields': archivedFields, 'materials-cloud-nio-spin-projectors': materialsCloudNioProjectors, 'cafes-qm9-spatial': cafesSpatialFields });
+export const sourceClients = clients;
 const MAX_SUPPORTED_SEARCH_SOURCES = 32;
 const supportedSearchSourceIds = new Set(sources.filter((source) => source.supported
   && Object.hasOwn(clients, source.id) && typeof clients[source.id]?.search === 'function').map((source) => source.id));

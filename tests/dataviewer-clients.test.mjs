@@ -6,7 +6,7 @@ import * as pubchem from '../dataviewer/clients/pubchem.mjs';
 import * as rcsb from '../dataviewer/clients/rcsb.mjs';
 import * as cod from '../dataviewer/clients/cod.mjs';
 import { createOptimadeClient, optimadeProviders } from '../dataviewer/clients/optimade.mjs';
-import { loadStructure, searchDatabases, sources } from '../dataviewer/clients/index.mjs';
+import { loadStructure, searchDatabases, sourceClients, sources } from '../dataviewer/clients/index.mjs';
 import { searchableSources } from '../dataviewer/source-status.mjs';
 
 const jsonResponse = (value) => new Response(JSON.stringify(value), { headers: { 'content-type': 'application/json' } });
@@ -195,6 +195,15 @@ test('all-source search dispatch remains bounded above twelve and deduplicates s
   await searchDatabases('Si', { sourceIds: [targetId, targetId], fetchImpl: async () => { duplicateTargetCalls++; return jsonResponse({ data: [] }); } });
   assert.equal(duplicateTargetCalls, 1, 'repeating one selected provider never duplicates its request');
   await assert.rejects(searchDatabases('Si', { sourceIds: [...structureIds, 'not-a-source'], fetchImpl: async () => jsonResponse({ data: [] }) }), /supported search client IDs/u);
+});
+
+test('available source IDs map to the actual registered client, including the hyphenated CAFES source', () => {
+  const available = sources.filter(source => source.supported && source.available !== false);
+  for (const source of available) {
+    assert.equal(typeof sourceClients[source.id]?.search, 'function', `${source.id} must resolve to its registered search client`);
+    assert.equal(typeof sourceClients[source.id]?.load, 'function', `${source.id} must resolve to its registered record loader`);
+  }
+  assert.equal(typeof sourceClients['cafes-qm9-spatial'].load, 'function');
 });
 
 test('search dispatcher routes supported electronic and volume clients by explicit source ID', async () => {

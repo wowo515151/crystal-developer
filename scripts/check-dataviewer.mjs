@@ -288,7 +288,7 @@ try {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 18_000);
       try {
-        const client = api.optimadeClients[item.source] ?? (item.source === 'rcsb-pdb' ? api.rcsb : api[item.source]);
+        const client = api.sourceClients?.[item.source] ?? api.optimadeClients[item.source] ?? (item.source === 'rcsb-pdb' ? api.rcsb : api[item.source]);
         const results = await client.search(item.query, { signal: controller.signal });
         if (!results.length) return { ...item, state: 'no-result', durationMs: Math.round(performance.now() - started) };
         const record = await api.loadStructure(item.source, results[0].id, { signal: controller.signal });
