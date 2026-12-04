@@ -45,11 +45,13 @@ jobs:
       - name: Download, verify and extract one frame per molecule ID
         run: |
           "$RUNNER_TEMP/cafes-reader/bin/python" -I -B scripts/extract-cafes-molecular-samples.py
-      - name: Retain bounded JSON sample catalogue only
+      - name: Retain bounded scientific JSON records and manifest only
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: cafes-molecular-samples
-          path: cafes-molecular-catalogue-evidence/report.json
+          path: |
+            cafes-molecular-catalogue-evidence/report.json
+            cafes-molecular-catalogue-evidence/samples/*.json.gz
           if-no-files-found: warn
           retention-days: 7

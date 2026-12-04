@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import gzip
 import hashlib
 import json
 import os
@@ -28,11 +29,13 @@ EXPECTED_SHA256 = "235936b82a65f8b7f6ae3baa9f563b9e1e7100f59bdbbd47171be5e40f844
 MAX_TRANSFER_BYTES = 1_000_000_000
 MAX_TRANSFER_SECONDS = 20 * 60
 MAX_MOLECULES = 100
-MAX_RECORD_JSON_BYTES = 1_000_000
-MAX_TOTAL_JSON_BYTES = 100_000_000
-MAX_PARTIAL_RECORDS_BYTES = 90_000_000
+MAX_RECORD_JSON_BYTES = 6 * 1024 * 1024
+MAX_TOTAL_JSON_BYTES = 600 * 1024 * 1024
+MAX_COMPRESSED_ARTIFACT_BYTES = 100_000_000
 MAX_RAW_METADATA_BYTES = 500_000
 MAX_WORKER_OUTPUT_BYTES = 1_000_000
+MAX_MANIFEST_JSON_BYTES = MAX_WORKER_OUTPUT_BYTES
+MAX_SAMPLE_ARTIFACT_BYTES = MAX_COMPRESSED_ARTIFACT_BYTES - MAX_MANIFEST_JSON_BYTES - 1
 MAX_ARRAY_VALUES = 50_000
 SAMPLE_PATTERN = re.compile(r"^qm9_(\d{6}):frame-(\d{6})$")
 OUTPUT_DIR = Path("cafes-molecular-catalogue-evidence")
@@ -44,7 +47,9 @@ RUN_OBSERVATIONS = {
     "provider_get_accept": "*/*",
     "provider_error_diagnostics": None,
 }
-PARTIAL_SAMPLE_RESULTS = []
+SAMPLE_MANIFEST_ENTRIES = []
+TOTAL_RAW_RECORD_BYTES = 0
+TOTAL_COMPRESSED_RECORD_BYTES = 0
 CURRENT_SAMPLE_ID = None
 
 ELEMENTS = [
@@ -67,6 +72,10 @@ class ProbeError(RuntimeError):
 
 class SampleUnsupported(ProbeError):
     """A selected sample has a bounded, explicit data or shape limitation."""
+
+    def __init__(self, message: str, code: str = "unsupported_sample"):
+        super().__init__(message)
+        self.code = code
 
 
 def bounded_http_error_summary(error: urllib.error.HTTPError) -> dict:
@@ -367,14 +376,14 @@ def safe_walk_sample(h5py, group, sample_id: str) -> dict:
 
 def numeric_array(dataset, numpy, *, expected_shape=None):
     if dataset.dtype.kind not in "biuf":
-        raise SampleUnsupported(f"Expected numeric data at {dataset.name}")
+        raise SampleUnsupported(f"Expected numeric data at {dataset.name}", "non_numeric_array")
     if expected_shape is not None and tuple(dataset.shape) != tuple(expected_shape):
-        raise SampleUnsupported(f"Unexpected shape at {dataset.name}")
+        raise SampleUnsupported(f"Unexpected shape at {dataset.name}", "array_shape_mismatch")
     if dataset.size > MAX_ARRAY_VALUES:
-        raise SampleUnsupported(f"Array exceeds per-field value cap at {dataset.name}")
+        raise SampleUnsupported(f"Array exceeds per-field value cap at {dataset.name}", "array_value_cap")
     values = numpy.asarray(dataset[()])
     if not numpy.isfinite(values).all():
-        raise SampleUnsupported(f"Nonfinite array values at {dataset.name}")
+        raise SampleUnsupported(f"Nonfinite array values at {dataset.name}", "nonfinite_array")
     return values
 
 
@@ -383,7 +392,7 @@ def hill_formula(atomic_numbers) -> str:
     for raw in atomic_numbers:
         number = int(raw)
         if number <= 0 or number >= len(ELEMENTS) or not ELEMENTS[number]:
-            raise SampleUnsupported(f"Invalid element atomic number: {number}")
+            raise SampleUnsupported(f"Invalid element atomic number: {number}", "invalid_atomic_number")
         symbol = ELEMENTS[number]
         counts[symbol] = counts.get(symbol, 0) + 1
     order = []
@@ -395,31 +404,49 @@ def hill_formula(atomic_numbers) -> str:
     return "".join(symbol + (str(counts[symbol]) if counts[symbol] != 1 else "") for symbol in order)
 
 
-def sample_records(h5py, numpy, h5_path: Path) -> tuple[list[dict], dict]:
-    global PARTIAL_SAMPLE_RESULTS, CURRENT_SAMPLE_ID
-    PARTIAL_SAMPLE_RESULTS = []
+def encode_sample_record(record: dict) -> tuple[bytes, bytes]:
+    raw = json.dumps(record, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
+    if len(raw) > MAX_RECORD_JSON_BYTES:
+        raise SampleUnsupported(f"record_raw_bytes_cap:{len(raw)}", "per_record_raw_byte_cap")
+    return raw, gzip.compress(raw, compresslevel=9, mtime=0)
+
+
+def write_manifest(path: Path, manifest: dict) -> int:
+    encoded = json.dumps(manifest, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
+    if len(encoded) > MAX_MANIFEST_JSON_BYTES:
+        raise ProbeError("Sample manifest exceeded its 1 MB raw JSON cap")
+    if TOTAL_COMPRESSED_RECORD_BYTES + len(encoded) + 1 > MAX_COMPRESSED_ARTIFACT_BYTES:
+        raise ProbeError("Compressed records plus manifest exceeded the 100 MB artifact cap")
+    path.write_bytes(encoded + b"\n")
+    return len(encoded) + 1
+
+
+def sample_records(h5py, numpy, h5_path: Path, output_dir: Path = OUTPUT_DIR) -> dict:
+    """Stream each supported sample to a deterministic gzip JSON record."""
+    global SAMPLE_MANIFEST_ENTRIES, TOTAL_RAW_RECORD_BYTES, TOTAL_COMPRESSED_RECORD_BYTES, CURRENT_SAMPLE_ID
+    SAMPLE_MANIFEST_ENTRIES = []
+    TOTAL_RAW_RECORD_BYTES = 0
+    TOTAL_COMPRESSED_RECORD_BYTES = 0
     CURRENT_SAMPLE_ID = None
-    records = {}
+    samples_dir = output_dir / "samples"
+    samples_dir.mkdir(parents=True, exist_ok=True)
+    candidates = {}
+    formula_counts = {}
     with h5py.File(h5_path, "r") as h5_file:
         if len(h5_file) > 20_000:
             raise ProbeError("HDF5 root key count exceeded 20,000")
-        root_names = list(h5_file.keys())
-        for name in root_names:
+        for name in h5_file.keys():
             match = SAMPLE_PATTERN.fullmatch(name)
             if not match:
                 continue
-            molecule_id, frame_id = match.groups()
-            key = f"qm9_{molecule_id}"
-            candidate = (int(frame_id), name)
-            if key not in records or candidate < records[key]:
-                records[key] = candidate
-        if not records:
+            molecule_number, frame_number = match.groups()
+            molecule_id = f"qm9_{molecule_number}"
+            candidate = (int(frame_number), name)
+            if molecule_id not in candidates or candidate < candidates[molecule_id]:
+                candidates[molecule_id] = candidate
+        if not candidates:
             raise ProbeError("No recognized molecule/frame sample groups found")
-        sorted_molecules = sorted(records)
-        selected = [records[key][1] for key in sorted_molecules[:MAX_MOLECULES]]
-        sample_results = []
-        unique_formulas = set()
-        total_json_bytes = 0
+        selected = [candidates[key][1] for key in sorted(candidates)[:MAX_MOLECULES]]
         for sample_id in selected:
             CURRENT_SAMPLE_ID = sample_id
             link = h5_file.get(sample_id, getlink=True)
@@ -429,97 +456,124 @@ def sample_records(h5py, numpy, h5_path: Path) -> tuple[list[dict], dict]:
             if not isinstance(group, h5py.Group):
                 raise ProbeError(f"Selected sample is not a group: {sample_id}")
             hdf5_safety = safe_walk_sample(h5py, group, sample_id)
-            required = {
-                "atomic_numbers", "positions_angstrom", "C_HF", "epsilon_HF",
-                "mo_occ", "S", "D_CCSD", "ao_source_indices", "ao_phase_signs",
-            }
-            missing = sorted(required - set(group.keys()))
-            if missing:
-                raise SampleUnsupported(f"Selected sample missing required arrays {missing}: {sample_id}")
-
-            numbers = numeric_array(group["atomic_numbers"], numpy)
-            if numbers.ndim != 1 or not numpy.equal(numbers, numpy.floor(numbers)).all():
-                raise SampleUnsupported(f"Invalid atomic-number vector: {sample_id}")
-            natom = int(numbers.size)
-            if natom < 1 or natom > 200:
-                raise SampleUnsupported(f"Atom count outside safe supported bounds: {sample_id}")
-            positions = numeric_array(group["positions_angstrom"], numpy, expected_shape=(natom, 3))
-            coeff = numeric_array(group["C_HF"], numpy)
-            if coeff.ndim != 2 or not coeff.shape[0] or not coeff.shape[1]:
-                raise SampleUnsupported(f"C_HF must be a nonempty AO by MO matrix: {sample_id}")
-            nao, nmo = map(int, coeff.shape)
-            if nmo != nao:
-                raise SampleUnsupported(f"C_HF must be square for the full MO matrix contract: {sample_id}")
-            overlap = numeric_array(group["S"], numpy, expected_shape=(nao, nao))
-            density = numeric_array(group["D_CCSD"], numpy, expected_shape=(nao, nao))
-            energies = numeric_array(group["epsilon_HF"], numpy, expected_shape=(nmo,))
-            occupations = numeric_array(group["mo_occ"], numpy, expected_shape=(nmo,))
-            ao_indices = numeric_array(group["ao_source_indices"], numpy, expected_shape=(nao,))
-            phases = numeric_array(group["ao_phase_signs"], numpy, expected_shape=(nao,))
-            if not numpy.equal(ao_indices, numpy.floor(ao_indices)).all():
-                raise SampleUnsupported(f"AO source indices are not integers: {sample_id}")
-            index_values = [int(value) for value in ao_indices]
-            if sorted(index_values) != list(range(nao)):
-                raise SampleUnsupported(f"AO source-index mapping is not a permutation: {sample_id}")
-            if not numpy.isin(phases, [-1, 1]).all():
-                raise SampleUnsupported(f"AO phase signs must be +/-1: {sample_id}")
-            formula = hill_formula(numbers)
-            unique_formulas.add(formula)
-            metric = coeff.T @ overlap @ coeff
-            identity = numpy.eye(nmo, dtype=metric.dtype)
-            record = {
-                "molecule_id": sample_id.split(":", 1)[0],
-                "sample_id": sample_id,
-                "formula": formula,
-                "natom": natom,
-                "nao": nao,
-                "nmo": nmo,
-                "coordinates_angstrom": positions.tolist(),
-                "atomic_numbers": [int(value) for value in numbers],
-                "C_HF_AO_rows_MO_columns": coeff.tolist(),
-                "epsilon_HF_Hartree": energies.tolist(),
-                "mo_occ_source_values": occupations.tolist(),
-                "S_overlap": overlap.tolist(),
-                "D_CCSD_spin_summed_unrelaxed": density.tolist(),
-                "ao_source_indices": index_values,
-                "ao_phase_signs": [int(value) for value in phases],
-                "integrity_metrics": {
-                    "max_abs_CtSC_minus_identity": float(numpy.max(numpy.abs(metric - identity))),
-                    "trace_D_CCSD_S": float(numpy.trace(density @ overlap)),
-                },
-                "basis_metadata": run_metadata_worker(h5_path, sample_id),
-                "hdf5_safety": hdf5_safety,
-                "source": {
-                    "record_doi": "10.5281/zenodo.23068308",
-                    "record_id": RECORD_ID,
-                    "dataset_license": "CC BY 4.0",
-                    "shard_key": SHARD_NAME,
-                    "shard_sha256": EXPECTED_SHA256,
-                    "method_from_dataset_documentation": "RHF / PySCF; source fields C_HF, epsilon_HF, and mo_occ retained without inferred spin labels",
-                    "coordinate_units": "angstrom",
-                    "orbital_energy_units": "Hartree",
-                    "density_matrix_semantics": "Source D_CCSD; spin-summed unrelaxed CCSD density matrix per dataset documentation",
-                    "sample_frame_selection": "lowest numeric frame index for each distinct qm9 molecule ID in first shard",
-                },
-            }
-            serialized = json.dumps(record, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-            if len(serialized) > MAX_RECORD_JSON_BYTES:
-                raise SampleUnsupported(f"Selected sample exceeds 1 MB record cap: {sample_id}")
-            if total_json_bytes + len(serialized) > MAX_PARTIAL_RECORDS_BYTES:
-                raise ProbeError("Selected-sample record JSON exceeded 90 MB partial/report budget")
-            total_json_bytes += len(serialized)
-            sample_results.append(record)
-            PARTIAL_SAMPLE_RESULTS.append(record)
-    summary = {
-        "candidate_distinct_molecule_ids_in_shard": len(records),
-        "selected_molecule_count": len(sample_results),
-        "distinct_molecule_ids": len({item["molecule_id"] for item in sample_results}),
-        "selected_molecule_ids": [item["molecule_id"] for item in sample_results],
-        "distinct_formulas": len(unique_formulas),
-        "formula_counts": {formula: sum(1 for item in sample_results if item["formula"] == formula) for formula in sorted(unique_formulas)},
-        "retained_sample_records_json_bytes": total_json_bytes,
+            try:
+                record = build_sample_record(h5py, numpy, h5_path, group, sample_id, hdf5_safety)
+                raw, compressed = encode_sample_record(record)
+                if TOTAL_RAW_RECORD_BYTES + len(raw) > MAX_TOTAL_JSON_BYTES:
+                    raise ProbeError("Total uncompressed sample JSON exceeded 600 MiB cap")
+                if TOTAL_COMPRESSED_RECORD_BYTES + len(compressed) > MAX_SAMPLE_ARTIFACT_BYTES:
+                    raise ProbeError("Compressed sample records exceeded the 100 MB artifact budget after reserving manifest space")
+                filename = sample_id.replace(":", "__") + ".json.gz"
+                if not re.fullmatch(r"qm9_\d{6}__frame-\d{6}\.json\.gz", filename):
+                    raise ProbeError("Generated sample artifact filename failed safe-name validation")
+                path = samples_dir / filename
+                temporary_path = path.with_name(path.name + ".tmp")
+                temporary_path.write_bytes(compressed)
+                os.replace(temporary_path, path)
+                TOTAL_RAW_RECORD_BYTES += len(raw)
+                TOTAL_COMPRESSED_RECORD_BYTES += len(compressed)
+                formula_counts[record["formula"]] = formula_counts.get(record["formula"], 0) + 1
+                SAMPLE_MANIFEST_ENTRIES.append({
+                    "sample_id": sample_id,
+                    "molecule_id": record["molecule_id"],
+                    "formula": record["formula"],
+                    "status": "retained",
+                    "artifact": f"samples/{filename}",
+                    "raw_json_bytes": len(raw),
+                    "gzip_bytes": len(compressed),
+                    "gzip_sha256": hashlib.sha256(compressed).hexdigest(),
+                    "raw_json_sha256": hashlib.sha256(raw).hexdigest(),
+                    "natom": record["natom"],
+                    "nao": record["nao"],
+                    "nmo": record["nmo"],
+                })
+                del record, raw, compressed
+            except SampleUnsupported as exc:
+                SAMPLE_MANIFEST_ENTRIES.append({
+                    "sample_id": sample_id,
+                    "molecule_id": sample_id.split(":", 1)[0],
+                    "status": "unsupported",
+                    "reason_code": exc.code,
+                    "reason": str(exc)[:300],
+                })
+    retained = [item for item in SAMPLE_MANIFEST_ENTRIES if item["status"] == "retained"]
+    unsupported = [item for item in SAMPLE_MANIFEST_ENTRIES if item["status"] == "unsupported"]
+    return {
+        "candidate_distinct_molecule_ids_in_shard": len(candidates),
+        "selected_molecule_count": len(selected),
+        "processed_molecule_count": len(SAMPLE_MANIFEST_ENTRIES),
+        "retained_sample_count": len(retained),
+        "unsupported_sample_count": len(unsupported),
+        "distinct_molecule_ids": len({item["molecule_id"] for item in SAMPLE_MANIFEST_ENTRIES}),
+        "selected_molecule_ids": [item["molecule_id"] for item in SAMPLE_MANIFEST_ENTRIES],
+        "distinct_retained_formulas": len(formula_counts),
+        "retained_formula_counts": dict(sorted(formula_counts.items())),
+        "retained_sample_records_raw_json_bytes": TOTAL_RAW_RECORD_BYTES,
+        "retained_sample_records_gzip_bytes": TOTAL_COMPRESSED_RECORD_BYTES,
     }
-    return sample_results, summary
+
+
+def build_sample_record(h5py, numpy, h5_path: Path, group, sample_id: str, hdf5_safety: dict) -> dict:
+    required = {
+        "atomic_numbers", "positions_angstrom", "C_HF", "epsilon_HF",
+        "mo_occ", "S", "D_CCSD", "ao_source_indices", "ao_phase_signs",
+    }
+    missing = sorted(required - set(group.keys()))
+    if missing:
+        raise SampleUnsupported(f"missing_required_arrays:{','.join(missing)}", "missing_required_arrays")
+    numbers = numeric_array(group["atomic_numbers"], numpy)
+    if numbers.ndim != 1 or not numpy.equal(numbers, numpy.floor(numbers)).all():
+        raise SampleUnsupported("atomic_numbers_invalid", "invalid_atomic_numbers")
+    natom = int(numbers.size)
+    if natom < 1 or natom > 200:
+        raise SampleUnsupported("atom_count_outside_1_to_200", "atom_count_bounds")
+    positions = numeric_array(group["positions_angstrom"], numpy, expected_shape=(natom, 3))
+    coeff = numeric_array(group["C_HF"], numpy)
+    if coeff.ndim != 2 or not coeff.shape[0] or not coeff.shape[1]:
+        raise SampleUnsupported("C_HF_not_nonempty_AO_by_MO_matrix", "coefficient_matrix_shape")
+    nao, nmo = map(int, coeff.shape)
+    if nmo != nao:
+        raise SampleUnsupported("C_HF_not_square_full_MO_matrix", "coefficient_matrix_not_square")
+    overlap = numeric_array(group["S"], numpy, expected_shape=(nao, nao))
+    density = numeric_array(group["D_CCSD"], numpy, expected_shape=(nao, nao))
+    energies = numeric_array(group["epsilon_HF"], numpy, expected_shape=(nmo,))
+    occupations = numeric_array(group["mo_occ"], numpy, expected_shape=(nmo,))
+    ao_indices = numeric_array(group["ao_source_indices"], numpy, expected_shape=(nao,))
+    phases = numeric_array(group["ao_phase_signs"], numpy, expected_shape=(nao,))
+    if not numpy.equal(ao_indices, numpy.floor(ao_indices)).all():
+        raise SampleUnsupported("ao_source_indices_not_integers", "ao_index_mapping_invalid")
+    index_values = [int(value) for value in ao_indices]
+    if sorted(index_values) != list(range(nao)):
+        raise SampleUnsupported("ao_source_indices_not_permutation", "ao_index_mapping_invalid")
+    if not numpy.isin(phases, [-1, 1]).all():
+        raise SampleUnsupported("ao_phase_signs_not_plus_minus_one", "ao_phase_mapping_invalid")
+    formula = hill_formula(numbers)
+    metric = coeff.T @ overlap @ coeff
+    identity = numpy.eye(nmo, dtype=metric.dtype)
+    return {
+        "molecule_id": sample_id.split(":", 1)[0], "sample_id": sample_id,
+        "formula": formula, "natom": natom, "nao": nao, "nmo": nmo,
+        "coordinates_angstrom": positions.tolist(), "atomic_numbers": [int(value) for value in numbers],
+        "C_HF_AO_rows_MO_columns": coeff.tolist(), "epsilon_HF_Hartree": energies.tolist(),
+        "mo_occ_source_values": occupations.tolist(), "S_overlap": overlap.tolist(),
+        "D_CCSD_spin_summed_unrelaxed": density.tolist(), "ao_source_indices": index_values,
+        "ao_phase_signs": [int(value) for value in phases],
+        "integrity_metrics": {
+            "max_abs_CtSC_minus_identity": float(numpy.max(numpy.abs(metric - identity))),
+            "trace_D_CCSD_S": float(numpy.trace(density @ overlap)),
+        },
+        "basis_metadata": run_metadata_worker(h5_path, sample_id),
+        "hdf5_safety": hdf5_safety,
+        "source": {
+            "record_doi": "10.5281/zenodo.23068308", "record_id": RECORD_ID,
+            "dataset_license": "CC BY 4.0", "shard_key": SHARD_NAME,
+            "shard_sha256": EXPECTED_SHA256,
+            "method_from_dataset_documentation": "RHF / PySCF; source fields C_HF, epsilon_HF, and mo_occ retained without inferred spin labels",
+            "coordinate_units": "angstrom", "orbital_energy_units": "Hartree",
+            "density_matrix_semantics": "Source D_CCSD; spin-summed unrelaxed CCSD density matrix per dataset documentation",
+            "sample_frame_selection": "lowest numeric frame index for each distinct qm9 molecule ID in first shard",
+        },
+    }
 
 
 def extract_catalogue() -> dict:
@@ -528,20 +582,23 @@ def extract_catalogue() -> dict:
     with tempfile.TemporaryDirectory(prefix="cafes-catalogue-") as folder:
         shard_path = Path(folder) / SHARD_NAME
         transfer = download_verified_shard(shard_path)
-        samples, summary = sample_records(h5py, numpy, shard_path)
+        summary = sample_records(h5py, numpy, shard_path, OUTPUT_DIR)
+    unsupported = summary["unsupported_sample_count"]
     return {
         "task": "CAFES first-shard bounded distinct-molecule sample extraction",
         "record": "https://zenodo.org/records/23068308",
         "doi": "10.5281/zenodo.23068308",
         "license": "CC BY 4.0",
-        "status": "sample-catalogue-extracted",
+        "status": "sample-catalogue-extracted" if not unsupported else "completed-with-unsupported-samples",
         "limits": {
             "max_transfer_bytes": MAX_TRANSFER_BYTES,
             "max_transfer_seconds": MAX_TRANSFER_SECONDS,
             "max_molecules": MAX_MOLECULES,
-            "per_record_json_bytes": MAX_RECORD_JSON_BYTES,
-            "max_partial_records_json_bytes": MAX_PARTIAL_RECORDS_BYTES,
-            "total_records_json_bytes": MAX_TOTAL_JSON_BYTES,
+            "per_record_raw_json_bytes": MAX_RECORD_JSON_BYTES,
+            "max_total_raw_json_bytes": MAX_TOTAL_JSON_BYTES,
+            "max_total_compressed_sample_artifacts_bytes": MAX_COMPRESSED_ARTIFACT_BYTES,
+            "max_compressed_sample_records_bytes": MAX_SAMPLE_ARTIFACT_BYTES,
+            "max_manifest_raw_json_bytes": MAX_MANIFEST_JSON_BYTES,
             "raw_metadata_json_bytes": MAX_RAW_METADATA_BYTES,
             "metadata_worker_memory_bytes": 512 * 1024 * 1024,
             "metadata_worker_cpu_seconds": 12,
@@ -564,41 +621,61 @@ def extract_catalogue() -> dict:
         },
         "selection": summary,
         "elapsed_total_seconds": round(time.monotonic() - started, 3),
-        "samples": samples,
-        "artifact_policy": "This bounded JSON only; the full shard was held in temporary runner storage and removed after extraction.",
+        "samples": SAMPLE_MANIFEST_ENTRIES,
+        "artifact_policy": "One full-precision JSON gzip per retained sample plus this bounded manifest; the full shard was temporary and is never uploaded.",
     }
 
 
 def run_small_hdf5_self_test() -> None:
-    """Exercise the isolated VLEN child against a tiny synthetic file before GET."""
+    """Exercise VLEN isolation and bounded gzip/manifest behavior before GET."""
     h5py, numpy = import_reader()
-    sample_id = "qm9_000001:frame-000000"
     metadata_text = json.dumps(
         {"basis": {"family": "bounded self-test fixture", "exponents": [1.0], "contractions": [1.0]}},
         separators=(",", ":"),
     )
-    with tempfile.TemporaryDirectory(prefix="cafes-hdf-self-test-") as directory:
-        path = Path(directory) / "synthetic.h5"
-        with h5py.File(path, "w") as fixture:
-            group = fixture.create_group(sample_id)
-            group.create_dataset("atomic_numbers", data=numpy.asarray([6, 1, 1, 1, 1], dtype="i4"))
-            group.create_dataset("positions_angstrom", data=numpy.zeros((5, 3), dtype="f8"))
-            group.create_dataset("C_HF", data=numpy.eye(2, dtype="f8"))
-            group.create_dataset("epsilon_HF", data=numpy.asarray([-0.5, 0.5], dtype="f8"))
-            group.create_dataset("mo_occ", data=numpy.asarray([2.0, 0.0], dtype="f8"))
+
+    def add_sample(fixture, sample_id, *, unsupported=False):
+        group = fixture.create_group(sample_id)
+        group.create_dataset("atomic_numbers", data=numpy.asarray([6, 1, 1, 1, 1], dtype="i4"))
+        group.create_dataset("positions_angstrom", data=numpy.zeros((5, 3), dtype="f8"))
+        group.create_dataset("C_HF", data=numpy.eye(2, dtype="f8"))
+        group.create_dataset("epsilon_HF", data=numpy.asarray([-0.5, 0.5], dtype="f8"))
+        group.create_dataset("mo_occ", data=numpy.asarray([2.0, 0.0], dtype="f8"))
+        if not unsupported:
             group.create_dataset("S", data=numpy.eye(2, dtype="f8"))
-            group.create_dataset("D_CCSD", data=numpy.eye(2, dtype="f8"))
-            group.create_dataset("ao_source_indices", data=numpy.asarray([0, 1], dtype="i4"))
-            group.create_dataset("ao_phase_signs", data=numpy.asarray([1, -1], dtype="i4"))
-            group.create_dataset("metadata", data=metadata_text, dtype=h5py.string_dtype(encoding="utf-8"))
-        records, summary = sample_records(h5py, numpy, path)
-        if summary["selected_molecule_count"] != 1 or records[0]["formula"] != "CH4":
-            raise ProbeError("Tiny HDF5 self-test did not produce one methane sample")
-        metadata = records[0]["basis_metadata"]
+        group.create_dataset("D_CCSD", data=numpy.eye(2, dtype="f8"))
+        group.create_dataset("ao_source_indices", data=numpy.asarray([0, 1], dtype="i4"))
+        group.create_dataset("ao_phase_signs", data=numpy.asarray([1, -1], dtype="i4"))
+        group.create_dataset("metadata", data=metadata_text, dtype=h5py.string_dtype(encoding="utf-8"))
+
+    with tempfile.TemporaryDirectory(prefix="cafes-hdf-self-test-") as directory:
+        root = Path(directory)
+        path = root / "synthetic.h5"
+        with h5py.File(path, "w") as fixture:
+            add_sample(fixture, "qm9_000001:frame-000000")
+            add_sample(fixture, "qm9_000002:frame-000001", unsupported=True)
+            add_sample(fixture, "qm9_000003:frame-000002")
+        out = root / "catalogue"
+        summary = sample_records(h5py, numpy, path, out)
+        entries = SAMPLE_MANIFEST_ENTRIES
+        if (summary["selected_molecule_count"] != 3 or summary["retained_sample_count"] != 2
+                or summary["unsupported_sample_count"] != 1
+                or [item["status"] for item in entries] != ["retained", "unsupported", "retained"]):
+            raise ProbeError("Tiny HDF5 self-test did not continue past the unsupported middle sample")
+        first_path = out / entries[0]["artifact"]
+        third_path = out / entries[2]["artifact"]
+        first_record = json.loads(gzip.decompress(first_path.read_bytes()))
+        third_record = json.loads(gzip.decompress(third_path.read_bytes()))
+        if first_record["formula"] != "CH4" or third_record["formula"] != "CH4":
+            raise ProbeError("Tiny HDF5 gzip records did not preserve the supported methane samples")
+        metadata = first_record["basis_metadata"]
         if metadata.get("status") != "basis-json-retained" or metadata.get("raw_basis_metadata_json") != metadata_text:
             raise ProbeError("Isolated bounded VLEN metadata worker self-test failed")
-        if records[0]["integrity_metrics"]["max_abs_CtSC_minus_identity"] != 0.0:
+        if first_record["integrity_metrics"]["max_abs_CtSC_minus_identity"] != 0.0:
             raise ProbeError("Tiny HDF5 metric self-test failed")
+        if (entries[1].get("reason_code") != "missing_required_arrays"
+                or entries[1].get("reason") != "missing_required_arrays:S"):
+            raise ProbeError("Tiny HDF5 self-test did not type the unsupported sample reason")
 
 
 def main() -> int:
@@ -615,15 +692,12 @@ def main() -> int:
             return metadata_worker(Path(args.hdf5_path), args.sample_id)
         if args.self_test:
             run_small_hdf5_self_test()
-            print("CAFES bounded HDF5/metadata-worker self-test passed; no provider request made")
+            print("CAFES bounded HDF5, gzip-record and unsupported-sample self-test passed; no provider request made")
             return 0
         receipt = extract_catalogue()
-        encoded = json.dumps(receipt, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-        if len(encoded) > MAX_TOTAL_JSON_BYTES:
-            raise ProbeError("Final catalogue JSON exceeded 100 MB cap")
         OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-        OUTPUT_PATH.write_bytes(encoded + b"\n")
-        print(f"CAFES bounded molecule catalogue: {OUTPUT_PATH}; {len(encoded)} bytes")
+        manifest_bytes = write_manifest(OUTPUT_PATH, receipt)
+        print(f"CAFES bounded molecule manifest: {OUTPUT_PATH}; {manifest_bytes} bytes including newline; {len(SAMPLE_MANIFEST_ENTRIES)} samples; {TOTAL_COMPRESSED_RECORD_BYTES} compressed bytes")
         return 0
     except Exception as exc:
         if args.metadata_worker:
@@ -633,18 +707,37 @@ def main() -> int:
         failure = {
             "task": "CAFES first-shard bounded distinct-molecule sample extraction",
             "status": "failed-closed",
+            "record": "https://zenodo.org/records/23068308",
+            "doi": "10.5281/zenodo.23068308",
+            "license": "CC BY 4.0",
+            "shard_key": SHARD_NAME,
+            "shard_sha256": EXPECTED_SHA256,
             "error_type": type(exc).__name__,
             "error": str(exc)[:1000],
             "provider": RUN_OBSERVATIONS,
             "retries": 0,
             "raw_shard_artifact": "never retained/uploaded",
-            "completed_sample_record_count": len(PARTIAL_SAMPLE_RESULTS),
-            "completed_sample_ids": [item.get("sample_id") for item in PARTIAL_SAMPLE_RESULTS],
-            "completed_sample_records": PARTIAL_SAMPLE_RESULTS,
+            "completed_sample_record_count": sum(item.get("status") == "retained" for item in SAMPLE_MANIFEST_ENTRIES),
+            "completed_sample_ids": [item.get("sample_id") for item in SAMPLE_MANIFEST_ENTRIES if item.get("status") == "retained"],
+            "samples": SAMPLE_MANIFEST_ENTRIES,
+            "retained_sample_records_raw_json_bytes": TOTAL_RAW_RECORD_BYTES,
+            "retained_sample_records_gzip_bytes": TOTAL_COMPRESSED_RECORD_BYTES,
+            "limits": {
+                "max_molecules": MAX_MOLECULES,
+                "per_record_raw_json_bytes": MAX_RECORD_JSON_BYTES,
+                "max_total_raw_json_bytes": MAX_TOTAL_JSON_BYTES,
+                "max_total_compressed_sample_artifacts_bytes": MAX_COMPRESSED_ARTIFACT_BYTES,
+                "max_compressed_sample_records_bytes": MAX_SAMPLE_ARTIFACT_BYTES,
+                "max_manifest_raw_json_bytes": MAX_MANIFEST_JSON_BYTES,
+                "max_array_values": MAX_ARRAY_VALUES,
+                "max_raw_basis_metadata_bytes": MAX_RAW_METADATA_BYTES,
+            },
             "current_sample_id": CURRENT_SAMPLE_ID,
-            "partial_outcome_type": "unsupported sample/cap" if isinstance(exc, SampleUnsupported) else "fatal safety or execution error",
+            "partial_outcome_type": "fatal safety or execution error",
+            "completed_records_preserved": True,
         }
-        OUTPUT_PATH.write_text(json.dumps(failure, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+        OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+        write_manifest(OUTPUT_PATH, failure)
         print(f"CAFES extraction stopped safely: {type(exc).__name__}: {str(exc)[:400]}", file=sys.stderr)
         return 1
 
