@@ -1,0 +1,36 @@
+name: ioChem-BD public bitstream redirect diagnostic
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  redirect-diagnostic:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true' &&
+      vars.CAMPAIGN_DEPLOYMENT_HOLD != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Record one public ioChem redirect without following it
+        run: node scripts/probe-iochem-redirect.mjs
+      - name: Retain the bounded redirect receipt
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: iochem-redirect-diagnostic
+          path: dataviewer-evidence/iochem-redirect-diagnostic.json
+          if-no-files-found: error
+          retention-days: 7
