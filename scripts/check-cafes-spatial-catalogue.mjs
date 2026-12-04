@@ -20,8 +20,15 @@ const IMAGE_NAMES = new Set(['cafes-broad-qm9_000001-mo-occupied.png', 'cafes-br
   'cafes-broad-qm9_000001-mo-last.png', 'cafes-broad-qm9_000184-mo-core-default.png',
   'cafes-broad-qm9_000184-mo-core-lower-contour.png',
   'cafes-broad-qm9_000001-density.png', 'cafes-broad-qm9_000184-mo.png', 'cafes-broad-qm9_000214-mo.png',
-  'cafes-broad-qm9_000214-mobile.png']);
-const LIMITS = Object.freeze({ manifestBytes: 2_000_000, evidenceImages: 11, imageBytes: 8 * 1024 * 1024,
+  'cafes-broad-qm9_000002-source-field.png', 'cafes-broad-qm9_000003-source-field.png',
+  'cafes-broad-qm9_000004-source-field.png', 'cafes-broad-qm9_000006-source-field.png',
+  'cafes-broad-qm9_000014-source-field.png', 'cafes-broad-qm9_000015-source-field.png',
+  'cafes-broad-qm9_000020-source-field.png', 'cafes-broad-qm9_000053-source-field.png',
+  'cafes-broad-qm9_000230-source-field.png',
+  'cafes-broad-qm9_000001-mobile-full.png', 'cafes-broad-qm9_000001-mobile-canvas.png',
+  'cafes-broad-qm9_000184-mobile-full.png', 'cafes-broad-qm9_000184-mobile-canvas.png',
+  'cafes-broad-qm9_000230-mobile-full.png', 'cafes-broad-qm9_000230-mobile-canvas.png']);
+const LIMITS = Object.freeze({ manifestBytes: 2_000_000, evidenceImages: 25, imageBytes: 8 * 1024 * 1024,
   exportBytes: 32 * 1024 * 1024, gridVoxels: 35_000, fieldTimeoutMs: 90_000 });
 const CONFIG = Object.freeze({
   pagesUrl: process.env.PAGES_URL || '',
@@ -500,6 +507,7 @@ async function run() {
     ['qm9_000214', 'density', 'density', null, true], ['qm9_000230', 'occupied', 'phase', null, true],
   ];
   const richUiSelected = new Set();
+  const richCanvasCaptured = new Set();
   for (const [id, choice, mode, screenshot, exportIt] of deepPlan) {
     const row = rich.get(id), dataset = loaded.byMolecule.get(id), fields = choiceFields(dataset);
     if (!richUiSelected.has(id)) {
@@ -509,7 +517,9 @@ async function run() {
     const field = fields[choice];
     if (!field) throw new Error(`${id} lacks planned ${choice} field`);
     stageName = `rich-field-${id}-${field.id}`;
-    const result = await loadField(row, dataset, field, page, { mode, screenshot });
+    const canvasScreenshot = screenshot || (richCanvasCaptured.has(id) ? null : `cafes-broad-${id}-source-field.png`);
+    const result = await loadField(row, dataset, field, page, { mode, screenshot: canvasScreenshot });
+    if (canvasScreenshot) richCanvasCaptured.add(id);
     if (exportIt) await exportCurrent(page, row, dataset, field);
   }
   const completedRichIds = [...new Set(evidence.richFieldCases.filter(item => item.validationState === 'passed').map(item => item.moleculeId))].sort();
@@ -558,17 +568,30 @@ async function run() {
     'superseded field load must not commit against the prior molecule');
   stage('superseded-source-field-does-not-commit-to-prior-molecule', cancelEvidence);
 
-  await selectExactRecord(rich.get('qm9_000214'), page, loaded.byMolecule.get('qm9_000214'));
-  await loadField(rich.get('qm9_000214'), loaded.byMolecule.get('qm9_000214'), choiceFields(loaded.byMolecule.get('qm9_000214')).virtual, page,
-    { mode: 'phase', screenshot: null });
-  await page.setViewportSize({ width: 375, height: 812 });
-  const layout = await page.evaluate(() => ({ viewport: innerWidth, documentWidth: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
-    viewer: document.querySelector('#viewer-host')?.getBoundingClientRect().toJSON(), field: document.querySelector('#orbital-field')?.getBoundingClientRect().toJSON(),
-    dataset: document.querySelector('#orbital-dataset')?.getBoundingClientRect().toJSON() }));
-  const mobile = captureImage('cafes-broad-qm9_000214-mobile.png', await page.screenshot({ fullPage: true }));
-  evidence.mobile = { layout, image: mobile }; persist();
-  assert.ok(layout.documentWidth <= layout.viewport + 1); assert.ok(layout.viewer?.width > 0 && layout.field?.width > 0 && layout.dataset?.width > 0);
-  stage('mobile-c6h6-field-controls-and-page-verified', evidence.mobile);
+  const mobileCases = [];
+  for (const id of ['qm9_000001', 'qm9_000184', 'qm9_000230']) {
+    const row = rich.get(id), dataset = loaded.byMolecule.get(id), field = choiceFields(dataset).occupied;
+    await selectExactRecord(row, page, dataset);
+    const mobileField = await loadField(row, dataset, field, page, { mode: 'phase' });
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const layout = await page.evaluate(() => ({ viewport: innerWidth, documentWidth: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
+      viewer: document.querySelector('#viewer-host')?.getBoundingClientRect().toJSON(), field: document.querySelector('#orbital-field')?.getBoundingClientRect().toJSON(),
+      dataset: document.querySelector('#orbital-dataset')?.getBoundingClientRect().toJSON() }));
+    const stem = `cafes-broad-${id}-mobile`;
+    const fullPage = captureImage(`${stem}-full.png`, await page.screenshot({ fullPage: true }));
+    const canvas = captureImage(`${stem}-canvas.png`, await page.locator('#viewer-host canvas').first().screenshot(), { checkInk: true });
+    const item = { moleculeId: id, sampleId: row.sampleId, datasetId: dataset.id, fieldId: field.id,
+      sourceRecordId: mobileField.state.orbital.sourceRecordId, state: mobileField.state.orbital, layout, fullPage, canvas };
+    mobileCases.push(item); evidence.mobile = mobileCases; persist();
+    assert.equal(item.sourceRecordId, id); assert.equal(item.state.datasetId, dataset.id); assert.equal(item.state.fieldId, field.id);
+    assert.ok(layout.documentWidth <= layout.viewport + 1);
+    assert.ok(layout.viewer?.width > 0 && layout.field?.width > 0 && layout.dataset?.width > 0);
+    assert.ok(canvas.sceneInk.sceneInkPixels > 80, `${id} mobile source field must remain visibly rendered`);
+    await page.setViewportSize({ width: 1440, height: 1000 });
+  }
+  assert.deepEqual(mobileCases.map(item => item.moleculeId), ['qm9_000001', 'qm9_000184', 'qm9_000230']);
+  stage('mobile-methane-cf4-and-largest-molecule-fields-and-controls-fit-375px', { mobileCases });
 
   evidence.state = 'passed'; evidence.finishedAt = new Date().toISOString();
   evidence.elapsedMs = Date.parse(evidence.finishedAt) - Date.parse(evidence.startedAt); persist();

@@ -56,11 +56,20 @@ test('rich field image assertions retain the actual source field state first', (
   assert.match(checker, /setIsovalueByKeyboard\(page, lowerThreshold\)/u);
   assert.match(checker, /cafes-broad-qm9_000001-mo-last\.png/u);
   assert.match(checker, /\['qm9_000184', 'occupied', 'phase', 'cafes-broad-qm9_000184-mo\.png', true\]/u);
+  assert.match(checker, /\['qm9_000214', 'latest', 'phase', 'cafes-broad-qm9_000214-mo\.png', true\]/u);
+  assert.match(checker, /\['qm9_000214', 'density', 'density', null, true\]/u);
   assert.match(checker, /\['qm9_000230', 'occupied', 'phase', null, true\]/u);
   assert.match(checker, /cf4-core-default-and-lowered-contours-retained/u);
   assert.match(checker, /assert\.deepEqual\(completedRichIds, expectedRichIds, 'all twelve planned rich-check molecules must complete/u);
   assert.match(checker, /cafes-broad-qm9_000184-mo-core-lower-contour\.png/u);
   assert.match(checker, /await exportCurrent\(page, row, dataset, field\)/u);
+  assert.match(checker, /const canvasScreenshot = screenshot \|\| \(richCanvasCaptured\.has\(id\) \? null : `cafes-broad-\$\{id\}-source-field\.png`\)/u);
+  assert.match(checker, /evidenceImages: 25/u);
+  assert.match(checker, /for \(const id of \['qm9_000001', 'qm9_000184', 'qm9_000230'\]\)/u);
+  assert.match(checker, /const stem = `cafes-broad-\$\{id\}-mobile`/u);
+  assert.match(checker, /const canvas = captureImage\(/u);
+  assert.match(checker, /assert\.ok\(canvas\.sceneInk\.sceneInkPixels > 80/u);
+  assert.match(checker, /assert\.deepEqual\(mobileCases\.map\(item => item\.moleculeId\), \['qm9_000001', 'qm9_000184', 'qm9_000230'\]\)/u);
   assert.doesNotMatch(checker, /assert\.ok\(state\.orbital\.min < 0 && state\.orbital\.max > 0/u);
 });
 

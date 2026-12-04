@@ -50,7 +50,7 @@ jobs:
           node node_modules/playwright/cli.js install --with-deps chromium
       - name: Verify checker pin and run exact published-origin catalogue acceptance
         run: |
-          echo "7E3A5CF424B7BC46B61EF17BA0F87204BDCA4BE4211A5B972837A891679EBBE2  scripts/check-cafes-spatial-catalogue.mjs" | sha256sum --check --status
+          echo "A46CF9E3B25800CEEDE30445E7C151EC2CC1E01C17A6BA33BC3503658F2A6E8A  scripts/check-cafes-spatial-catalogue.mjs" | sha256sum --check --status
           node scripts/check-cafes-spatial-catalogue.mjs
       - name: Retain verifier JSON and finite rendered evidence
         if: always()
