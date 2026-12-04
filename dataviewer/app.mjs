@@ -1395,7 +1395,14 @@ document.querySelector('.discovery-tabs').addEventListener('keydown', event => {
 });
 el.searchMode.addEventListener('change', updateSearchHint);
 for (const input of [el.levelWindowMin, el.levelWindowMax]) input.addEventListener('input', () => { if (viewerMode === 'molecular-levels') drawElectronicMode(); updateTestingHook(); });
-el.levelWindowReset.addEventListener('click', () => { el.levelWindowMin.value = ''; el.levelWindowMax.value = ''; drawElectronicMode(); updateTestingHook(); announce('Showing the full source energy range.'); });
+function resetMolecularLevelWindow() {
+  el.levelWindowMin.value = '';
+  el.levelWindowMax.value = '';
+  drawElectronicMode();
+  updateTestingHook();
+  announce('Showing the full source energy range.');
+}
+el.levelWindowReset.addEventListener('click', resetMolecularLevelWindow);
 el.dataKind.addEventListener('change', () => { if (selectedSource && !sourceChoices().some(source => source.id === selectedSource)) selectedSource = null; renderSources(); el.resultList.replaceChildren(); el.relatedResults.replaceChildren(); el.relatedSection.hidden = true; el.resultCount.textContent = '—'; el.tabResultCount.textContent = '—'; el.searchStatus.textContent = 'Choose a source and search for this data type.'; });
 el.cancelSearch.addEventListener('click', () => { searchController?.abort(); searchController = null; el.cancelSearch.hidden = true; el.searchTab.disabled = false; el.resultCount.textContent = '—'; el.tabResultCount.textContent = '—'; el.searchStatus.textContent = 'Search cancelled. No results from this search are shown.'; el.searchStatus.className = 'search-status'; el.resultsHeading.focus(); setState(activeRecord ? 'rendered' : 'ready'); });
 el.importButton.addEventListener('click', () => el.fileInput.click());

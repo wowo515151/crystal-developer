@@ -53,7 +53,7 @@ function save() {
 }
 
 function captureImage(name, bytes, metrics) {
-  assert.match(name, /^molecular-levels-(?:(?:structure)-(?:water|benzene|caffeine)|(?:plot)-(?:water|benzene|caffeine|methane|ammonia|carbon-dioxide|glucose|c2h6o|hydrogen-fluoride|hydrogen-chloride-vasp|hydrogen-chloride-fhi|hydrogen-sulfide)|mobile-water)\.png$/u);
+  assert.match(name, /^molecular-levels-(?:(?:structure)-(?:water|benzene|caffeine)|(?:plot)-(?:water|benzene|caffeine(?:-reset)?|methane|ammonia|carbon-dioxide|glucose|c2h6o|hydrogen-fluoride|hydrogen-chloride-vasp|hydrogen-chloride-fhi|hydrogen-sulfide)|mobile-water)\.png$/u);
   assert.ok(bytes.length > 0 && bytes.length <= 8 * 1024 * 1024, 'rendered image must be nonempty and at most 8 MiB');
   assert.ok(!evidence.images.some(image => image.name === name), `image name must be unique: ${name}`);
   mkdirSync(imageDirectory, { recursive: true });
@@ -117,8 +117,9 @@ try {
     } catch { /* Do not retain arbitrary request data. */ }
   });
   await page.goto(appUrl, { waitUntil: 'domcontentloaded', timeout: 45_000 });
-  await page.locator('#source-list [data-source-id="nomad-molecular-levels"]').waitFor({ state: 'visible', timeout: 30_000 });
   await page.waitForFunction(() => Boolean(window.__dataViewer?.getState()), null, { timeout: 15_000 });
+  await page.locator('#data-kind').selectOption('electronic');
+  await page.locator('#source-list [data-source-id="nomad-molecular-levels"]').waitFor({ state: 'visible', timeout: 30_000 });
   evidence.browserVersion = browser.version();
   evidence.readyAt = new Date().toISOString();
   save();
@@ -258,12 +259,37 @@ try {
       record.windowedPlot = { visibleLevels: windowedState.molecularVisibleLevels, clippedLevels: windowedState.molecularClippedLevels,
         sourceRangeEV: windowedState.molecularWindow.sourceRangeEV, displayRangeEV: windowedState.molecularWindow.displayRangeEV };
       assert.ok(record.windowedPlot.visibleLevels > 0, 'caffeine energy window retains visible supplied levels');
-      await page.locator('#level-window-reset').click();
-      await page.waitForFunction(() => window.__dataViewer?.getState()?.electronic?.molecularClippedLevels === 0, null, { timeout: 10_000 });
+      const resetButton = page.locator('#level-window-reset');
+      await resetButton.scrollIntoViewIfNeeded();
+      record.windowedPlot.resetButtonHitTest = await resetButton.evaluate(element => {
+        const rect = element.getBoundingClientRect();
+        const x = rect.left + rect.width / 2;
+        const y = rect.top + rect.height / 2;
+        const hit = document.elementFromPoint(x, y);
+        return { rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height, top: rect.top, bottom: rect.bottom },
+          centerInViewport: x >= 0 && x < innerWidth && y >= 0 && y < innerHeight,
+          centerTargetsButton: hit === element || element.contains(hit), hitElementId: hit?.id || null };
+      });
+      save();
+      assert.equal(record.windowedPlot.resetButtonHitTest.centerInViewport, true, 'range-reset button center is visible in the viewport');
+      assert.equal(record.windowedPlot.resetButtonHitTest.centerTargetsButton, true, 'range-reset button center is not covered by viewer text');
+      await resetButton.click();
+      await page.waitForFunction(() => document.querySelector('#level-window-min')?.value === ''
+        && document.querySelector('#level-window-max')?.value === ''
+        && window.__dataViewer?.getState()?.electronic?.molecularClippedLevels === 0, null, { timeout: 10_000 });
       const resetState = (await page.evaluate(() => window.__dataViewer.getState())).electronic;
       record.windowReset = { visibleLevels: resetState.molecularVisibleLevels, clippedLevels: resetState.molecularClippedLevels,
         sourceRangeEV: resetState.molecularWindow.sourceRangeEV, displayRangeEV: resetState.molecularWindow.displayRangeEV };
+      record.windowReset.inputValues = await page.locator('#level-window-min, #level-window-max').evaluateAll(elements => elements.map(element => element.value));
+      assert.deepEqual(record.windowReset.inputValues, ['', ''], 'full-range reset clears both visible energy-window inputs');
       assert.deepEqual(record.windowReset.displayRangeEV, record.windowReset.sourceRangeEV);
+      assert.equal(record.windowReset.visibleLevels, record.plotMetrics.visibleLevels, 'full-range reset restores every source level');
+      const resetPlotPng = await page.locator('#molecular-level-plot').screenshot();
+      const resetPlotInk = bandInkMetrics(resetPlotPng, record.plotMetrics.plotFrame);
+      assert.ok(resetPlotInk.inkPixels > 0, 'full-range reset leaves visible molecular level rows');
+      record.windowReset.plotImageMetrics = resetPlotInk;
+      record.windowReset.plotImageSha256 = sha256(resetPlotPng);
+      captureImage('molecular-levels-plot-caffeine-reset.png', resetPlotPng, resetPlotInk);
       const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#export-button').click()]);
       const downloadedPath = await download.path();
       assert.ok(downloadedPath, 'source-bound record export must complete');

@@ -34,11 +34,17 @@ test('molecular-level browser verifier blocks before importing browser dependenc
 test('molecular verifier opens the app path, selects source cards directly, and retains its bounded PNGs', () => {
   const verifier = readFileSync(path.join(root, 'scripts/check-nomad-molecular-levels.mjs'), 'utf8');
   const workflow = readFileSync(path.join(root, '.github/workflows/dataviewer-pages.yml'), 'utf8');
+  const style = readFileSync(path.join(root, 'dataviewer/style.css'), 'utf8');
   assert.match(verifier, /new URL\('dataviewer\/', target\)/u);
+  assert.match(verifier, /selectOption\('electronic'\);\s*await page\.locator\('#source-list \[data-source-id="nomad-molecular-levels"\]'\)\.waitFor/u);
   assert.match(verifier, /\.result-card\[data-source-id="nomad-molecular-levels"\]/u);
   assert.match(verifier, /cases\.length, 12/u);
   assert.match(verifier, /formulaSearchIds\.includes\(item\.entryId\)/u);
   assert.match(verifier, /visibleDetailFormula.*detail-formula/u);
   assert.match(verifier, /retryAfterPresent/u);
+  assert.match(verifier, /centerTargetsButton/u);
+  assert.match(verifier, /level-window-min.*value === ''/u);
+  assert.match(verifier, /molecular-levels-plot-caffeine-reset\.png/u);
+  assert.match(style, /\.electronic-actions\{display:grid;grid-template-columns:auto minmax\(0,1fr\)/u);
   assert.match(workflow, /dataviewer-evidence\/molecular-levels-images\/\*\.png/u);
 });
