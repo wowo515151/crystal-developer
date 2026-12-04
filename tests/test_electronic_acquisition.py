@@ -16,6 +16,32 @@ NIO_SPEC.loader.exec_module(nio_acquire)
 
 
 class CubeOrderTests(unittest.TestCase):
+    def test_iochem_density_fetch_uses_exact_bounded_ranges_and_stops_on_non_206(self):
+        class DenyingProbe:
+            def __init__(self):
+                self.calls = []
+
+            def request(self, url, **kwargs):
+                self.calls.append((url, kwargs))
+                return ({"status": 403, "url": {"origin": "https://iochem-bd.bsc.es",
+                                                    "path": acquire.urlsplit(url).path},
+                         "content_type": "text/plain", "content_length": "9", "elapsed_ms": 10}, b"")
+
+        probe = DenyingProbe()
+        budget = acquire.TransferBudget()
+        with self.assertRaisesRegex(acquire.AcquisitionError, "density CUBE range 0-8388607") as caught:
+            acquire.acquire_iochem_sample(probe, budget)
+        self.assertEqual(len(probe.calls), 1)
+        url, options = probe.calls[0]
+        self.assertEqual(url, acquire.IOCHEM_CUBE_URL)
+        self.assertEqual(options["headers"]["Range"], "bytes=0-8388607")
+        self.assertEqual(options["expected_range"], (0, 8_388_607, acquire.IOCHEM_CUBE_BYTES))
+        self.assertEqual(options["allowed_origins"], ("https://iochem-bd.bsc.es",))
+        self.assertEqual(caught.exception.source_attempt["status"], 403)
+        self.assertEqual(caught.exception.source_attempt["requestedRange"],
+                         {"start": 0, "end": 8_388_607, "total": acquire.IOCHEM_CUBE_BYTES})
+        self.assertEqual(budget.requests, 1)
+
     def test_non_cubic_stride_preserves_xyz_coordinates(self):
         dimensions = [5, 3, 2]
         stride = 2

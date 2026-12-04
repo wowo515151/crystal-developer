@@ -1266,30 +1266,49 @@ def acquire_iochem_sample(probe: Any, budget: TransferBudget) -> tuple[dict[str,
     allowed_origins = ("https://iochem-bd.bsc.es",)
     requests = []
     source_bytes: dict[str, bytes] = {}
-    read_limit = MAX_MEMBER_COMPRESSED_BYTES
-    metadata, body = probe.request(
-        IOCHEM_CUBE_URL,
-        method="GET",
-        headers={"Accept": "application/gzip, application/octet-stream;q=0.9"},
-        body_limit=read_limit,
-        allowed_origins=allowed_origins,
-        timeout_seconds=45,
-    )
-    budget.add(body, read_limit)
-    metadata["stage"] = f"iochem-{IOCHEM_ITEM_ID}:density-cube"
-    metadata["read_bytes"] = len(body)
-    if metadata.get("status") != 200 or metadata.get("url") != {
-        "origin": "https://iochem-bd.bsc.es", "path": urlsplit(IOCHEM_CUBE_URL).path
-    }:
-        raise AcquisitionError(
-            f"ioChem-BD density CUBE did not return the pinned same-origin public bitstream (HTTP {metadata.get('status')})"
+    cube_chunks: list[bytes] = []
+    for start in range(0, IOCHEM_CUBE_BYTES, MAX_RANGE_CHUNK_BYTES):
+        end = min(start + MAX_RANGE_CHUNK_BYTES, IOCHEM_CUBE_BYTES) - 1
+        chunk_limit = end - start + 1
+        metadata, chunk = probe.request(
+            IOCHEM_CUBE_URL,
+            method="GET",
+            headers={
+                "Accept": "application/octet-stream",
+                "Range": f"bytes={start}-{end}",
+            },
+            body_limit=chunk_limit,
+            allowed_origins=allowed_origins,
+            expected_range=(start, end, IOCHEM_CUBE_BYTES),
+            timeout_seconds=45,
         )
-    if len(body) != IOCHEM_CUBE_BYTES or sha256(body) != IOCHEM_CUBE_SHA256:
-        raise AcquisitionError("ioChem-BD density CUBE size or SHA-256 differs from the bounded source proof")
-    if str(metadata.get("content_length") or "") not in ("", str(IOCHEM_CUBE_BYTES)):
-        raise AcquisitionError("ioChem-BD density CUBE Content-Length does not match the pinned byte count")
-    requests.append({key: value for key, value in metadata.items() if key != "body"})
-    source_bytes["density-cube"] = body
+        budget.add(chunk, chunk_limit)
+        metadata["stage"] = f"iochem-{IOCHEM_ITEM_ID}:density-cube"
+        metadata["requestedRange"] = {"start": start, "end": end, "total": IOCHEM_CUBE_BYTES}
+        metadata["read_bytes"] = len(chunk)
+        if metadata.get("status") != 206 or metadata.get("url") != {
+            "origin": "https://iochem-bd.bsc.es", "path": urlsplit(IOCHEM_CUBE_URL).path
+        }:
+            error = AcquisitionError(
+                f"ioChem-BD density CUBE range {start}-{end} did not return the pinned same-origin 206 bitstream "
+                f"(HTTP {metadata.get('status')})"
+            )
+            error.source_attempt = {key: value for key, value in metadata.items() if key != "body"}
+            raise error
+        if len(chunk) != chunk_limit or str(metadata.get("content_range") or "") != f"bytes {start}-{end}/{IOCHEM_CUBE_BYTES}":
+            error = AcquisitionError(f"ioChem-BD density CUBE range {start}-{end} did not match its exact requested byte interval")
+            error.source_attempt = {key: value for key, value in metadata.items() if key != "body"}
+            raise error
+        if str(metadata.get("content_length") or "") not in ("", str(chunk_limit)):
+            error = AcquisitionError(f"ioChem-BD density CUBE range {start}-{end} Content-Length differs from the requested interval")
+            error.source_attempt = {key: value for key, value in metadata.items() if key != "body"}
+            raise error
+        requests.append({key: value for key, value in metadata.items() if key != "body"})
+        cube_chunks.append(chunk)
+    cube_compressed = b"".join(cube_chunks)
+    if len(cube_compressed) != IOCHEM_CUBE_BYTES or sha256(cube_compressed) != IOCHEM_CUBE_SHA256:
+        raise AcquisitionError("ioChem-BD density CUBE assembled size or SHA-256 differs from the bounded source proof")
+    source_bytes["density-cube"] = cube_compressed
 
     try:
         output_bytes = IOCHEM_OUTPUT_FIXTURE.read_bytes()
@@ -1491,6 +1510,20 @@ def main() -> int:
         # Prove the new source bitstream before the unchanged, substantially
         # larger archive downloads. Gaussian text is staged, hash-pinned data;
         # only the density CUBE is fetched during this step.
+        staged_output_bytes = IOCHEM_OUTPUT_FIXTURE.read_bytes()
+        if len(staged_output_bytes) != IOCHEM_OUTPUT_BYTES or sha256(staged_output_bytes) != IOCHEM_OUTPUT_SHA256:
+            raise AcquisitionError("The staged ioChem-BD Gaussian output fixture size or SHA-256 differs from its source proof")
+        report["iochemStagedSourceData"] = {
+            "path": str(IOCHEM_OUTPUT_FIXTURE.relative_to(REPO_ROOT)).replace("\\", "/"),
+            "sourceItemUrl": IOCHEM_ITEM_URL,
+            "officialDownloadUrl": IOCHEM_OUTPUT_SOURCE_URL,
+            "legacyItemRoute": IOCHEM_OUTPUT_LEGACY_ITEM_ROUTE,
+            "compressedBytes": len(staged_output_bytes),
+            "sha256": IOCHEM_OUTPUT_SHA256,
+            "fetchedThisRun": False,
+            "licenseBasis": IOCHEM_LICENSE,
+            "itemLicenseCaveat": "The sampled item page did not expose a separate item-level license field.",
+        }
         iochem_files, iochem_datasets, iochem_summary = acquire_iochem_sample(nio_probe, budget)
         report["iochem_pubchemdft_sample"] = iochem_summary
 
@@ -1620,6 +1653,8 @@ def main() -> int:
         report["state"] = "failed"
         report["error_type"] = type(exc).__name__
         report["error"] = str(exc)[:500]
+        if isinstance(getattr(exc, "source_attempt", None), dict):
+            report["sourceAttempts"] = [exc.source_attempt]
         if hasattr(exc, 'source_header'):
             report['unsupportedSourceHeader'] = exc.source_header
             if isinstance(exc.source_header, dict) and isinstance(exc.source_header.get('sourceGeometryDiagnostic'), dict):

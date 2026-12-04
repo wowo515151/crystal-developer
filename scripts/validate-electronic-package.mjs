@@ -66,12 +66,34 @@ export function validateElectronicPackage({ siteRoot, evidencePath, identity }) 
       assert.equal(stagedOutput?.compressedBytes, 717603);
       assert.equal(stagedOutput?.sha256, '78c8210e29bd75d917a5b911cfa7d7de1a5ad6c2f50fbc9bc558306db4e0efaf');
       assert.match(stagedOutput?.kind || '', /retained inert source data; not fetched in this run/u);
+      assert.deepEqual(evidence.iochemStagedSourceData, {
+        path: 'electronic-pipeline/fixtures/iochem-bd/000010270.out.gz',
+        sourceItemUrl: 'https://iochem-bd.bsc.es/browse/handle/100/7732',
+        officialDownloadUrl: 'https://iochem-bd.bsc.es/browse/bitstreams/fba39b63-b000-4fca-b141-6dbb4bc6ce6a/download',
+        legacyItemRoute: 'https://iochem-bd.bsc.es/browse/bitstream/100/7732/5/000010270.out.gz',
+        compressedBytes: 717603,
+        sha256: '78c8210e29bd75d917a5b911cfa7d7de1a5ad6c2f50fbc9bc558306db4e0efaf',
+        fetchedThisRun: false,
+        licenseBasis: 'CC BY 4.0',
+        itemLicenseCaveat: 'The sampled item page did not expose a separate item-level license field.',
+      });
       const currentRequests = evidence.iochem_pubchemdft_sample?.sourceRequests;
-      assert.ok(Array.isArray(currentRequests) && currentRequests.length === 1,
-        'only the pinned current density bitstream is fetched for the ioChem record');
-      assert.deepEqual(currentRequests[0]?.url, {
-        origin: 'https://iochem-bd.bsc.es',
-        path: '/browse/bitstreams/870788fa-6055-4ecc-b24d-bee1b36e7b0e/download',
+      assert.ok(Array.isArray(currentRequests) && currentRequests.length === 2,
+        'the pinned 10,314,028-byte density object is fetched in two bounded byte ranges');
+      const expectedRanges = [
+        { start: 0, end: 8_388_607, total: 10_314_028 },
+        { start: 8_388_608, end: 10_314_027, total: 10_314_028 },
+      ];
+      currentRequests.forEach((request, index) => {
+        assert.deepEqual(request?.url, {
+          origin: 'https://iochem-bd.bsc.es',
+          path: '/browse/bitstreams/870788fa-6055-4ecc-b24d-bee1b36e7b0e/download',
+        });
+        assert.equal(request?.status, 206);
+        assert.deepEqual(request?.requestedRange, expectedRanges[index]);
+        assert.equal(request?.content_range,
+          `bytes ${expectedRanges[index].start}-${expectedRanges[index].end}/${expectedRanges[index].total}`);
+        assert.equal(request?.read_bytes, expectedRanges[index].end - expectedRanges[index].start + 1);
       });
       assert.match(dataset.geometry.data, /^39\r?\n/u);
       assert.equal(dataset.provenance?.noSolver, true);
