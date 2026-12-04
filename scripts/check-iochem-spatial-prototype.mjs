@@ -320,7 +320,7 @@ async function run() {
   assert.ok(state57.orbital.min < 0 && state57.orbital.max > 0, 'MO 57 must retain signed values');
   assert.equal(state57.orbital.surfaceCount, 2, 'signed MO 57 must render both phase surfaces');
   await page.locator('#orbital-show-atoms').uncheck();
-  assert.match(await page.locator('#orbital-provenance').innerText(), /Source MO 57/u);
+  assert.match(await page.locator('#orbital-provenance').innerText(), /Source MO 57/iu);
   const image57 = await captureCanvas(page, 'iochem-mo57-visible.png');
   recordStage('visible-source-mo57-loaded', { fieldId: FIELD_MO57, sourceIndex: 57, occupancyMarker: 'O',
     datasetId: state57.orbital.datasetId, providerId: state57.orbital.providerId, sourceRecordId: state57.orbital.sourceRecordId,
@@ -358,7 +358,7 @@ async function run() {
   assert.ok(state58.orbital.min < 0 && state58.orbital.max > 0, 'MO 58 must retain signed values');
   assert.equal(state58.orbital.surfaceCount, 2, 'signed MO 58 must render both phase surfaces');
   await page.locator('#orbital-show-atoms').uncheck();
-  assert.match(await page.locator('#orbital-provenance').innerText(), /Source MO 58/u);
+  assert.match(await page.locator('#orbital-provenance').innerText(), /Source MO 58/iu);
   const image58 = await captureCanvas(page, 'iochem-mo58-visible.png');
   assert.notEqual(image58.sha256, image57.sha256, 'MO 58 must visibly replace MO 57');
   recordStage('visible-source-mo58-replaces-mo57', { fieldId: FIELD_MO58, sourceIndex: 58, occupancyMarker: 'V',
