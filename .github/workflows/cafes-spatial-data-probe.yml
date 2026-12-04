@@ -74,7 +74,8 @@ jobs:
           --index-url https://pypi.org/simple
           -r scripts/cafes-probe-requirements.txt
       - name: Read and inspect one bounded public sample
-        run: "$RUNNER_TEMP/cafes-reader/bin/python" -I -B scripts/probe-cafes-spatial-data.py --phase sample-inspect
+        run: |
+          "$RUNNER_TEMP/cafes-reader/bin/python" -I -B scripts/probe-cafes-spatial-data.py --phase sample-inspect
       - name: Retain bounded sample JSON only
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
