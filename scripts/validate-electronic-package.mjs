@@ -4,6 +4,8 @@ import { lstatSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { parseCube } from '../dataviewer/orbitals/volume.mjs';
+import { expandCompactQh9Fields } from '../dataviewer/orbitals/library.mjs';
+import { validateCafesSpatialCatalogue } from '../dataviewer/clients/cafes-spatial-catalogue.mjs';
 
 const symbols = ['','H','He','Li','Be','B','C','N','O','F','Ne','Na','Mg','Al','Si','P','S','Cl','Ar','K','Ca','Sc','Ti','V','Cr','Mn','Fe','Co','Ni','Cu','Zn','Ga','Ge','As','Se','Br','Kr','Rb','Sr','Y','Zr','Nb','Mo','Tc','Ru','Rh','Pd','Ag','Cd','In','Sn','Sb','Te','I','Xe','Cs','Ba','La','Ce','Pr','Nd','Pm','Sm','Eu','Gd','Tb','Dy','Ho','Er','Tm','Yb','Lu','Hf','Ta','W','Re','Os','Ir','Pt','Au','Hg','Tl','Pb','Bi','Po','At','Rn','Fr','Ra','Ac','Th','Pa','U','Np','Pu','Am','Cm','Bk','Cf','Es','Fm','Md','No','Lr','Rf','Db','Sg','Bh','Hs','Mt','Ds','Rg','Cn','Nh','Fl','Mc','Lv','Ts','Og'];
 const sha256 = value => createHash('sha256').update(value).digest('hex');
@@ -21,18 +23,41 @@ export function validateElectronicPackage({ siteRoot, evidencePath, identity }) 
   const manifestPath = safePath(root, 'library.json');
   const manifestBytes = readFileSync(manifestPath);
   assert.ok(manifestBytes.length <= 1024 * 1024);
-  const manifest = JSON.parse(manifestBytes.toString('utf8'));
+  const manifest = expandCompactQh9Fields(JSON.parse(manifestBytes.toString('utf8')));
   assert.equal(manifest.schema, 1);
   const evidence = JSON.parse(readFileSync(evidencePath, 'utf8'));
   assert.equal(evidence.state, 'passed', 'source acquisition must pass before packaging');
   assert.equal(evidence.noSolvers, true, 'this upgrade must acquire data without running solvers');
+  assert.equal(evidence.mode, 'reused-verified-published-baseline');
+  assert.equal(evidence.providerRequests, 0, 'baseline reuse must not issue upstream provider requests');
+  assert.deepEqual(evidence.baseline, { originalSourceCommit: '728871f0e10bc60d63377e19cc2cc7e5a216afb9',
+    originalWorkflowRunId: '47320501110', originalManifestSHA256: '6bf935d3aa5736a17918667e472ee3e35fef5da9ce94075640115f25459810dd',
+    datasetCount: 9, fieldCount: 32 });
   assert.equal(evidence.manifestSHA256, sha256(manifestBytes));
   for (const [key, value] of Object.entries(identity)) {
     assert.equal(String(manifest[key]), String(value), `source manifest ${key} differs from this workflow`);
     assert.equal(String(evidence[key]), String(value), `acquisition receipt ${key} differs from this workflow`);
   }
-  assert.ok(Array.isArray(manifest.datasets) && manifest.datasets.length === 11, 'the package must contain seven archived datasets, Al, NiO, and the ioChem-BD MO/density datasets');
-  const summary = { datasets: [], fieldCount: 0, signedOrbitalCount: 0, positiveDensityCount: 0, retrievedDatasetCount: 0, archivedDatasetCount: 0, storedGaussianDatasetCount: 0, noSolvers: true };
+  assert.ok(Array.isArray(manifest.datasets) && manifest.datasets.length >= 9, 'the package must contain the reviewed nine-dataset electronic baseline');
+  const cafesDatasets = manifest.datasets.filter(dataset => dataset.providerId === 'cafes-qm9-spatial');
+  assert.equal(manifest.datasets.length, 9 + cafesDatasets.length, 'no unreviewed electronic datasets may be added beside the named CAFES subset');
+  const baselineDatasets = manifest.datasets.filter(dataset => dataset.providerId !== 'cafes-qm9-spatial');
+  assert.equal(baselineDatasets.length, 9);
+  assert.equal(baselineDatasets.filter(dataset => dataset.providerId === 'archived-orbital-fields').length, 7);
+  assert.equal(baselineDatasets.filter(dataset => dataset.providerId === 'materials-cloud-electron-density').length, 1);
+  assert.equal(baselineDatasets.filter(dataset => dataset.providerId === 'materials-cloud-nio-spin-projectors').length, 1);
+  assert.equal(cafesDatasets.length, 100, 'the published CAFES subset must contain exactly 100 retained source molecules');
+  const baselineAssets = new Map((evidence.baselineReuse?.assets || []).map(asset => [asset.path, asset]));
+  assert.equal(baselineAssets.size, 32, 'the reused published baseline must carry one exact verification row per field asset');
+  for (const dataset of baselineDatasets) for (const field of dataset.fields) {
+    const asset = baselineAssets.get(field.file);
+    assert.ok(asset, `reused baseline field ${field.file} is missing its exact cached-asset verification`);
+    assert.equal(asset.datasetId, dataset.id); assert.equal(asset.fieldId, field.id);
+    assert.equal(asset.bytes, field.bytes); assert.equal(asset.sha256, field.sha256);
+  }
+  const cafesIndex = cafesDatasets.length ? validateCafesSpatialCatalogue(manifest.cafesSpatialCatalogue) : null;
+  const summary = { datasets: [], fieldCount: 0, signedOrbitalCount: 0, positiveDensityCount: 0, retrievedDatasetCount: 0, archivedDatasetCount: 0,
+    storedGaussianDatasetCount: 0, cafesSpatialDatasetCount: 0, cafesSpatialMoleculeCount: 0, noSolvers: true };
   const excludedDatasets = Array.isArray(evidence.excludedDatasets) ? evidence.excludedDatasets : [];
   const excludedAlumina = excludedDatasets.find(item => String(item.formula).replace(/\s+/gu, '') === 'Al2O3');
   assert.ok(excludedAlumina, 'unsupported Al2O3 candidate must remain documented in the acquisition report');
@@ -52,10 +77,33 @@ export function validateElectronicPackage({ siteRoot, evidencePath, identity }) 
   for (const dataset of manifest.datasets) {
     assert.match(dataset.id, /^[a-z0-9][a-z0-9._-]{0,79}$/iu);
     assert.ok(!ids.has(dataset.id)); ids.add(dataset.id);
-    assert.ok(['retrieved-data', 'archived-reference', 'retrieved-stored-wavefunction-coefficients'].includes(dataset.provenance?.kind), 'each dataset needs an explicit data origin');
+    assert.ok(['retrieved-data', 'archived-reference', 'retrieved-stored-wavefunction-coefficients', 'stored-source-GTO-evaluation-no-solver'].includes(dataset.provenance?.kind), 'each dataset needs an explicit data origin');
     assert.ok(dataset.source?.provider && /^https:\/\//u.test(dataset.source?.url ?? '') && dataset.source?.license);
+    const storedCafesDataset = dataset.provenance?.kind === 'stored-source-GTO-evaluation-no-solver';
     const storedGaussianDataset = dataset.provenance?.kind === 'retrieved-stored-wavefunction-coefficients';
-    if (storedGaussianDataset) {
+    if (storedCafesDataset) {
+      assert.equal(dataset.providerId, 'cafes-qm9-spatial');
+      assert.match(dataset.source.license, /CC\s*BY\s*4\.0/iu);
+      assert.deepEqual(dataset.source.creators, ['Tenghui Li', 'Chong Sun']);
+      assert.equal(dataset.source.recordId, '23068308');
+      assert.equal(dataset.source.doi, '10.5281/zenodo.23068308');
+      assert.equal(dataset.source.shardSHA256, '235936b82a65f8b7f6ae3baa9f563b9e1e7100f59bdbbd47171be5e40f844bb8');
+      assert.equal(dataset.source.sampleId, dataset.geometry.sampleId);
+      assert.equal(dataset.source.moleculeId, dataset.source.id);
+      assert.equal(dataset.source.sourceSampleRawSHA256, cafesIndex.samples.find(sample => sample.sampleId === dataset.source.sampleId)?.rawJsonSHA256);
+      assert.equal(dataset.geometry.frameSHA256, dataset.provenance.sourceGeometryFrameSHA256);
+      assert.equal(dataset.provenance.sourceSampleId, dataset.geometry.sampleId);
+      assert.equal(dataset.provenance.sourceShardSHA256, dataset.source.shardSHA256);
+      assert.equal(dataset.provenance.noSolver, true);
+      assert.match(dataset.provenance.sourceDensityConvention || '', /spin-summed unrelaxed CCSD/iu);
+      const xyzRows = dataset.geometry.data.trimEnd().split(/\r?\n/u);
+      const xyzCounts = {};
+      for (const row of xyzRows.slice(2)) { const symbol = row.trim().split(/\s+/u)[0]; xyzCounts[symbol] = (xyzCounts[symbol] || 0) + 1; }
+      assert.deepEqual(dataset.formulaCounts, xyzCounts, 'CAFES formula counts must exactly match the source geometry atom frame');
+      assert.equal(dataset.fields.length, dataset.provenance.sourceMOCount + 1);
+      summary.cafesSpatialDatasetCount++;
+      summary.cafesSpatialMoleculeCount++;
+    } else if (storedGaussianDataset) {
       assert.equal(dataset.id, 'iochem-pubchem-000010270-stored-mos');
       assert.equal(dataset.providerId, 'iochem-bd-pubchemdft');
       assert.equal(dataset.source?.id, '000010270');
@@ -167,7 +215,7 @@ export function validateElectronicPackage({ siteRoot, evidencePath, identity }) 
       }
       summary.retrievedDatasetCount++;
     } else if (dataset.provenance.kind === 'archived-reference') summary.archivedDatasetCount++;
-    else summary.storedGaussianDatasetCount++;
+    else if (dataset.provenance.kind === 'retrieved-stored-wavefunction-coefficients') summary.storedGaussianDatasetCount++;
     const geometry = dataset.geometry;
     assert.equal(geometry?.format, 'xyz'); assert.equal(geometry.units, 'angstrom');
     assert.equal(sha256(Buffer.from(geometry.data, 'utf8')), geometry.sha256);
@@ -231,6 +279,59 @@ export function validateElectronicPackage({ siteRoot, evidencePath, identity }) 
         summary.fieldCount++;
         continue;
       }
+      if (field.evaluator?.type === 'stored-qh9-rhf-mo' || field.evaluator?.type === 'stored-qh9-ccsd-density') {
+        assert.equal(dataset.providerId, 'cafes-qm9-spatial');
+        assert.equal(field.evaluator.sourceItemId, dataset.source.moleculeId);
+        assert.equal(field.evaluator.sourceSampleId, dataset.source.sampleId);
+        assert.equal(field.evaluator.sourceShardSHA256, dataset.source.shardSHA256);
+        assert.equal(field.evaluator.geometryFrameSHA256, dataset.geometry.frameSHA256);
+        assert.equal(field.geometryFrameSHA256, dataset.geometry.frameSHA256);
+        assert.equal(field.evaluator.aoConvention, 'qh9');
+        assert.match(field.file, /^data\/cafes-qm9\/qm9_\d{6}__frame-\d{6}\.json\.gz$/u);
+        const indexRow = cafesIndex.samples.find(sample => sample.sampleId === dataset.source.sampleId);
+        assert.ok(indexRow && indexRow.status === 'retained', 'every CAFES dataset must have a retained row in the exact source search index');
+        assert.equal(indexRow.artifact, field.file);
+        assert.equal(indexRow.gzipBytes, field.bytes);
+        assert.equal(indexRow.gzipSHA256, field.sha256);
+        assert.equal(indexRow.geometryFrameSHA256, dataset.geometry.frameSHA256);
+        let parsed = storedPayloads.get(field.file);
+        if (!parsed) {
+          parsed = JSON.parse(raw.toString('utf8'));
+          storedPayloads.set(field.file, parsed);
+        }
+        assert.equal(parsed.schema, 'crystal-developer.stored-qh9-spatial-molecular.v1');
+        assert.equal(parsed.source.provider, 'CAFES-QM9');
+        assert.equal(parsed.source.moleculeId, dataset.source.moleculeId);
+        assert.equal(parsed.source.sampleId, dataset.source.sampleId);
+        assert.equal(parsed.source.shardSHA256, dataset.source.shardSHA256);
+        assert.equal(parsed.source.geometryFrameSHA256, dataset.geometry.frameSHA256);
+        assert.equal(parsed.source.license, dataset.source.license);
+        assert.deepEqual(parsed.atoms.map(atom => atom.atomicNumber), atoms.map(atom => symbols.indexOf(atom.symbol)));
+        parsed.atoms.forEach((atom, atomIndex) => atom.positionAngstrom.forEach((value, axis) =>
+          assert.ok(Math.abs(value - atoms[atomIndex].xyz[axis]) <= 5e-10, 'CAFES payload atoms must match their own source geometry frame')));
+        if (field.evaluator.type === 'stored-qh9-rhf-mo') {
+          const orbital = parsed.molecularOrbitals.find(item => item.sourceIndex === field.evaluator.sourceIndex);
+          assert.ok(orbital, 'every compact source MO field must select an existing source MO index');
+          assert.equal(field.id, `rhf-mo-${orbital.sourceIndex}`);
+          assert.equal(field.sourceOccupation, orbital.sourceOccupation);
+          assert.equal(field.sourceEigenvalue, orbital.energyHartree);
+          assert.equal(field.sourceEnergyUnits, 'Hartree');
+          assert.equal(field.quantity, 'orbital');
+          assert.equal(field.units, 'bohr^-3/2');
+          assert.equal(field.probabilityAllowed, true);
+          assert.equal(orbital.coefficients.length, parsed.basisFunctions);
+        } else {
+          assert.equal(field.id, 'ccsd-density');
+          assert.equal(field.quantity, 'electron-density');
+          assert.equal(field.units, 'electron/bohr^3');
+          assert.equal(field.probabilityAllowed, false);
+          assert.equal(parsed.densityConvention, dataset.provenance.sourceDensityConvention);
+          assert.equal(parsed.densityMatrixCCSD.length, parsed.basisFunctions);
+        }
+        storedPayloadIdentity.set(field.file, { bytes: field.bytes, sha256: field.sha256, textBytes: field.textBytes, textSHA256: field.textSHA256 });
+        summary.fieldCount++;
+        continue;
+      }
       assert.match(field.file, /\.cube(?:\.gz)?$/u);
       const grid = parseCube(raw.toString('utf8'));
       assert.equal(grid.datasetCount, 1); assert.ok(grid.voxelCount <= 300_000);
@@ -257,14 +358,30 @@ export function validateElectronicPackage({ siteRoot, evidencePath, identity }) 
     summary.datasets.push({ id: dataset.id, providerId: dataset.providerId, origin: dataset.provenance.kind, atoms: atomCount,
       fields: dataset.fields.map(field => ({ id: field.id, quantity: field.quantity, bytes: field.bytes, sha256: field.sha256 })) });
   }
-  assert.equal(summary.retrievedDatasetCount, 3);
+  assert.equal(summary.retrievedDatasetCount, 2);
   assert.equal(summary.archivedDatasetCount, 7);
-  assert.equal(summary.storedGaussianDatasetCount, 1);
-  assert.equal(summary.datasets.length, 11);
-  assert.equal(summary.fieldCount, 231);
+  assert.equal(summary.storedGaussianDatasetCount, 0);
+  assert.equal(summary.datasets.length, 9 + cafesDatasets.length);
+  assert.equal(summary.cafesSpatialDatasetCount, cafesDatasets.length);
+  assert.equal(summary.cafesSpatialMoleculeCount, cafesDatasets.length);
+  assert.equal(summary.fieldCount, 32 + cafesDatasets.reduce((total, dataset) => total + dataset.fields.length, 0));
+  if (cafesDatasets.length) {
+    assert.equal(evidence.cafesSpatial?.payloadCount, cafesDatasets.length);
+    assert.equal(evidence.cafesSpatial?.noSolver, true);
+    assert.equal(cafesIndex.counts.retained, cafesDatasets.length);
+    assert.equal(cafesIndex.counts.unsupported, evidence.cafesSpatial.unsupportedSampleCount);
+    assert.equal(cafesIndex.counts.total, evidence.cafesSpatial.selectedSampleCount);
+  }
   assert.ok(summary.signedOrbitalCount > 0 && summary.positiveDensityCount > 0);
   assert.ok(summary.nioProjector, 'the source-locked NiO projector must be present in the package');
   const noticesPath = safePath(root, manifest.notices); const noticesBytes = readFileSync(noticesPath);
   assert.ok(noticesBytes.length > 0 && !noticesBytes.includes(0));
+  if (cafesDatasets.length) {
+    const cafesNoticePath = safePath(root, manifest.cafesSpatialDefaults?.source?.notice || '');
+    const cafesNotice = readFileSync(cafesNoticePath, 'utf8');
+    assert.match(cafesNotice, /Tenghui Li/iu); assert.match(cafesNotice, /Chong Sun/iu);
+    assert.match(cafesNotice, /10\.5281\/zenodo\.23068308/u); assert.match(cafesNotice, /10\.48550\/arXiv\.2610\.00943/u);
+    assert.match(cafesNotice, /CC BY 4\.0/iu);
+  }
   return { manifest, manifestBytes, noticesBytes, evidence, summary };
 }

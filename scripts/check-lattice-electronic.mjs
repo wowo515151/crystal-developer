@@ -7,6 +7,7 @@ import { gunzipSync } from 'node:zlib';
 import { assertHostedEnvironment } from './acquisition.mjs';
 import { bandInkMetrics, decodePngRgb, sceneInkMetrics } from './dataviewer-band-metrics.mjs';
 import { RENDER_IMAGE_BUDGET_NAMES, recordRenderImage } from './render-image-budget.mjs';
+import { expandCompactQh9Fields } from '../dataviewer/orbitals/library.mjs';
 
 // Keep all release and workstation guards ahead of loading the hosted browser.
 assertHostedEnvironment();
@@ -224,12 +225,21 @@ async function main() {
   assert.equal(libraryRelease.noSolvers, true, 'release must record that no solver was used');
   const manifestResponse = await fetchBounded(new URL(libraryRelease.path, rootUrl), 1_000_000);
   assert.equal(sha256(manifestResponse.bytes), libraryRelease.sha256, 'published source-acquired manifest hash differs from release');
-  const manifest = JSON.parse(manifestResponse.bytes.toString('utf8'));
+  const manifest = expandCompactQh9Fields(JSON.parse(manifestResponse.bytes.toString('utf8')));
   assert.equal(manifest.schema, 1); assert.equal(manifest.sourceCommit, release.source.commit);
   assert.equal(manifest.sourceRepository, release.source.repository); assert.equal(manifest.sourceRef, release.source.ref);
   assert.equal(String(manifest.workflowRunId), String(release.source.workflowRunId));
   assert.equal(String(manifest.workflowRunAttempt), String(release.source.workflowRunAttempt));
-  assert.ok(Array.isArray(manifest.datasets) && manifest.datasets.length >= 11, 'manifest must retain seven archived datasets, verified Al/NiO fields, and ioChem-BD stored-MO/density fields');
+  const cafesDatasets = manifest.datasets.filter(dataset => dataset.providerId === 'cafes-qm9-spatial');
+  const baselineDatasets = manifest.datasets.filter(dataset => dataset.providerId !== 'cafes-qm9-spatial');
+  assert.ok(Array.isArray(manifest.datasets) && manifest.datasets.length === 109 && cafesDatasets.length === 100 && baselineDatasets.length === 9,
+    'manifest must retain the exact nine-dataset baseline plus the reviewed CAFES subset');
+  assert.equal(baselineDatasets.filter(dataset => dataset.providerId === 'archived-orbital-fields').length, 7);
+  assert.equal(baselineDatasets.filter(dataset => dataset.providerId === 'materials-cloud-electron-density').length, 1);
+  assert.equal(baselineDatasets.filter(dataset => dataset.providerId === 'materials-cloud-nio-spin-projectors').length, 1);
+  assert.equal(manifest.datasets.reduce((sum, dataset) => sum + dataset.fields.length, 0), 9_369);
+  assert.ok(!manifest.datasets.some(dataset => dataset.providerId === 'iochem-bd-pubchemdft'),
+    'the deferred ioChem prototype is not part of this release');
   const excludedAlumina = manifest.excludedDatasets?.find(item => String(item.formula).replace(/\s+/gu, '') === 'Al2O3');
   assert.ok(excludedAlumina, 'manifest must retain the unresolved Al2O3 source exclusion');
   assert.ok(excludedAlumina.atomicNumberZeroCount > 0 && excludedAlumina.referenceAtomicNumberZeroCount > 0,
@@ -277,22 +287,8 @@ async function main() {
   assert.equal(nioField.unitsUnknown, true); assert.equal(nioField.probabilityAllowed, false);
   assert.ok(nioField.grid?.size?.reduce((a, b) => a * b, 1) <= 300_000, 'sampled NiO grid must fit the bounded interactive renderer');
 
-  const storedMolecularOrbitals = manifest.datasets.find(dataset => dataset.id === 'iochem-pubchem-000010270-stored-mos');
-  const storedElectronDensity = manifest.datasets.find(dataset => dataset.id === 'iochem-pubchem-000010270-density');
-  assert.ok(storedMolecularOrbitals && storedElectronDensity, 'the reviewed ioChem-BD stored-MO and separate density datasets must be indexed');
-  assert.equal(storedMolecularOrbitals.providerId, 'iochem-bd-pubchemdft');
-  assert.equal(storedMolecularOrbitals.source?.id, '000010270');
-  assert.equal(storedMolecularOrbitals.formula, 'C15H24');
-  assert.equal(storedMolecularOrbitals.fields.length, 198);
-  assert.equal(storedMolecularOrbitals.provenance?.noSolver, true);
-  assert.equal(storedElectronDensity.fields.length, 1);
-  assert.equal(storedElectronDensity.fields[0].unitsUnknown, true);
-  assert.equal(storedElectronDensity.fields[0].probabilityAllowed, false);
-  assert.notEqual(storedMolecularOrbitals.geometry.frameSHA256, storedElectronDensity.geometry.frameSHA256,
-    'the MO and deposited density must retain their separate source geometry frames');
-  evidence.delegatedStoredGaussianFields = { datasetId: storedMolecularOrbitals.id, fieldCount: storedMolecularOrbitals.fields.length,
-    sourceItemId: storedMolecularOrbitals.source.id, sourceOutputSHA256: storedMolecularOrbitals.provenance.sourceOutputSHA256,
-    delegatedSuite: 'scripts/check-iochem-spatial-prototype.mjs', scope: 'This legacy verifier checks package payload identity; generated grids and visible surfaces are checked by the dedicated same-origin UI step.' };
+  evidence.deferredSources = [{ sourceId: 'iochem-bd-pubchemdft', status: 'not-included-in-release', furtherRequests: 0,
+    note: 'The reviewed nine-dataset baseline is retained. A prior one-case stored-MO prototype remains historical evidence; no ioChem density was acquired and this release makes no ioChem payload requests.' }];
 
   const verifiedFields = [];
   const storedGaussianPayloadCache = new Map();
@@ -307,6 +303,16 @@ async function main() {
       assert.match(field.sha256 || '', /^[a-f0-9]{64}$/iu); assert.match(field.textSHA256 || '', /^[a-f0-9]{64}$/iu);
       assert.ok(Number.isSafeInteger(field.bytes) && field.bytes > 0 && field.bytes <= 32 * 1024 * 1024);
       assert.ok(typeof field.file === 'string' && !field.file.startsWith('/') && !field.file.includes('\\') && field.file.split('/').every(part => part && part !== '.' && part !== '..'));
+      if (dataset.providerId === 'cafes-qm9-spatial') {
+        assert.ok(field.evaluator?.type === 'stored-qh9-rhf-mo' || field.evaluator?.type === 'stored-qh9-ccsd-density');
+        assert.equal(field.evaluator.sourceItemId, dataset.source.moleculeId);
+        assert.equal(field.evaluator.sourceSampleId, dataset.source.sampleId);
+        assert.equal(field.evaluator.sourceShardSHA256, dataset.source.shardSHA256);
+        assert.equal(field.evaluator.geometryFrameSHA256, dataset.geometry.frameSHA256);
+        verifiedFields.push({ datasetId: dataset.id, fieldId: field.id, quantity: field.quantity, bytes: field.bytes,
+          sha256: field.sha256, verification: 'manifest identity; payload bytes and interactive rendering checked by CAFES package and UI suites' });
+        continue;
+      }
       const encodedPath = field.file.split('/').map(encodeURIComponent).join('/');
       let decoded = storedGaussianPayloadCache.get(field.file);
       if (!decoded) {
@@ -316,20 +322,6 @@ async function main() {
         decoded = field.compression === 'gzip' ? gunzipSync(bytes, { maxOutputLength: 32 * 1024 * 1024 }) : bytes;
         assert.equal(decoded.length, field.textBytes); assert.equal(sha256(decoded), field.textSHA256);
         if (field.evaluator?.type === 'stored-gaussian-sp-mo') storedGaussianPayloadCache.set(field.file, decoded);
-      }
-      if (field.evaluator?.type === 'stored-gaussian-sp-mo') {
-        assert.equal(dataset.id, storedMolecularOrbitals.id);
-        assert.equal(field.evaluator.sourceItemId, storedMolecularOrbitals.source.id);
-        assert.equal(field.evaluator.sourceOutputSHA256, storedMolecularOrbitals.provenance.sourceOutputSHA256);
-        assert.equal(field.probabilityAllowed, false);
-        const payload = JSON.parse(decoded.toString('utf8'));
-        assert.equal(payload.schema, 'crystal-developer.stored-gaussian-sp-mo.v1');
-        assert.equal(payload.source.itemId, dataset.source.id);
-        const selected = payload.molecularOrbitals.find(item => item.sourceIndex === field.evaluator.sourceIndex);
-        assert.ok(selected && selected.coefficients.length === payload.basisFunctions);
-        verifiedFields.push({ datasetId: dataset.id, fieldId: field.id, quantity: field.quantity,
-          bytes: field.bytes, sha256: field.sha256, verification: 'payload identity; grid/render delegated to stored-MO suite' });
-        continue;
       }
       const cube = parseCube(decoded.toString('ascii'));
       assert.deepEqual(cube.dimensions, field.grid.size); assert.ok(cube.max > 0 || cube.min < 0);
@@ -2091,7 +2083,7 @@ async function main() {
   const uiLoadedSourceIds = [...loadedSourceIds].sort();
   const intermittentSources = [...intermittentSourceOutcomes.keys()].sort();
   const explicitNoHttpSourceIds = [...noHttpSourceOutcomes.keys()].sort();
-  const delegatedSourceIds = ['nomad-molecular-levels'];
+  const delegatedSourceIds = ['nomad-molecular-levels', 'cafes-qm9-spatial'];
   const expectedInThisSuite = expectedActiveSourceIds.filter(id => !delegatedSourceIds.includes(id));
   assert.deepEqual(expectedInThisSuite.filter(id => !loadedSourceIds.has(id) && !intermittentSourceOutcomes.has(id) && !noHttpSourceOutcomes.has(id)), [],
     'every available source must render or have a narrow, source-bound no-HTTP outcome with prior successful UI evidence');

@@ -228,8 +228,8 @@ test('search dispatcher routes supported electronic and volume clients by explic
     return jsonResponse({ data: [] });
   } });
   assert.ok(defaultRequests.length > 0, 'default discovery still dispatches structure providers');
-  assert.equal(defaultRequests.some(url => url.pathname === '/prod/v1/api/v1/entries/query'
-    || url.pathname.endsWith('/orbitals/library.json')), false, 'electronic and field searches remain explicit capability selections');
+  assert.equal(defaultRequests.some(url => url.pathname === '/prod/v1/api/v1/entries/query'), false,
+    'default structure discovery must not dispatch NOMAD electronic searches');
 });
 
 test('OPTIMADE sanitizes untrusted formulas and rejects disordered sites', async () => {
@@ -245,8 +245,8 @@ test('OPTIMADE sanitizes untrusted formulas and rejects disordered sites', async
   await assert.rejects(client.load('x', { fetchImpl: async () => jsonResponse(payload('Si', undefined)) }), /represented as XYZ atoms/u);
 });
 
-test('catalogue covers 12 database families; aggregate helper exposes partial failures', async () => {
-  assert.ok(sources.length >= 12);
+test('catalogue covers at least 13 database families; aggregate helper exposes partial failures', async () => {
+  assert.ok(sources.length >= 13);
   assert.ok(sources.every((source) => source.docs && source.access && source.license));
   const jsonCatalogue = JSON.parse(await readFile(new URL('../dataviewer/sources.json', import.meta.url), 'utf8'));
   assert.deepEqual(sources.map((source) => source.id).sort(), jsonCatalogue.families.map((source) => source.id).sort());

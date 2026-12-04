@@ -4,6 +4,8 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { validateElectronicPackage } from './validate-electronic-package.mjs';
+import { buildCafesSpatialLibrary } from './build-cafes-spatial-library.mjs';
+import { stageVerifiedElectronicBaseline } from './stage-verified-electronic-baseline.mjs';
 import { versionDataViewerAssets } from './version-dataviewer-assets.mjs';
 import { assertHostedEnvironment } from './acquisition.mjs';
 
@@ -42,6 +44,15 @@ cpSync(molPath, path.join(molDir, 'dataviewer-3dmol.js'));
 // Acquired data are validated independently of numerical solvers. The original
 // archived reference fields retain their bytes and historical provenance.
 const orbitalEvidencePath = path.join(root, 'electronic-evidence/report.json');
+const baselineFixture = path.join(root, 'electronic-pipeline/fixtures/baseline-728871');
+stageVerifiedElectronicBaseline({ sourceRoot: baselineFixture, destinationRoot: path.join(dist, 'dataviewer/orbitals'),
+  outputEvidencePath: orbitalEvidencePath, identity: { sourceRepository: process.env.GITHUB_REPOSITORY,
+    sourceRef: process.env.GITHUB_REF, sourceCommit: process.env.GITHUB_SHA, workflowRunId: process.env.GITHUB_RUN_ID,
+    workflowRunAttempt: process.env.GITHUB_RUN_ATTEMPT } });
+const cafesStagedCatalogue = path.join(root, 'electronic-pipeline/fixtures/cafes-qm9/catalogue');
+const cafesSummary = buildCafesSpatialLibrary({ orbitalsRoot: path.join(dist, 'dataviewer/orbitals'),
+  evidencePath: orbitalEvidencePath, stagedCatalogueDir: cafesStagedCatalogue,
+  noticePath: path.join(root, 'electronic-pipeline/fixtures/cafes-qm9/NOTICE.md'), sourceCommit: process.env.GITHUB_SHA });
 const validated = validateElectronicPackage({ siteRoot: dist, evidencePath: orbitalEvidencePath,
   identity: { sourceRepository: process.env.GITHUB_REPOSITORY, sourceRef: process.env.GITHUB_REF,
     sourceCommit: process.env.GITHUB_SHA, workflowRunId: process.env.GITHUB_RUN_ID,
@@ -97,6 +108,9 @@ const record = {
     datasets: orbitalSummary.datasets, datasetCount: orbitalSummary.datasets.length, fieldCount: orbitalSummary.fieldCount,
     signedOrbitalFieldCount: orbitalSummary.signedOrbitalCount, positiveDensityFieldCount: orbitalSummary.positiveDensityCount,
     retrievedDatasetCount: orbitalSummary.retrievedDatasetCount, archivedDatasetCount: orbitalSummary.archivedDatasetCount, noSolvers: true,
+    cafesSpatial: { ...cafesSummary, sourceRunStatus: orbitalManifest.cafesSpatialCatalogue?.sourceRunStatus || 'retained local CC BY subset',
+      sourceRecord: orbitalManifest.cafesSpatialDefaults?.source?.url, sourceDOI: orbitalManifest.cafesSpatialDefaults?.source?.doi,
+      license: orbitalManifest.cafesSpatialDefaults?.license, sourceCatalogueCount: orbitalManifest.cafesSpatialCatalogue?.samples?.length ?? 0 },
     excludedDatasets: orbitalSummary.excludedDatasets,
     toolchain: orbitalManifest.toolchain, noticesPath: `dataviewer/orbitals/${orbitalManifest.notices}`,
     noticesSHA256: sha256(orbitalNoticesBytes), acquisitionEvidenceSHA256: sha256(readFileSync(orbitalEvidencePath)),

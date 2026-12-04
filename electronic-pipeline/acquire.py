@@ -1469,6 +1469,8 @@ def main() -> int:
         "environment": environment,
         "authorization": {"passed": bool(environment["passed"])},
         "noSolvers": True,
+        "deferredSources": [{"provider": "ioChem-BD", "status": "not-included-in-release",
+            "reason": "This release retains the reviewed nine-dataset baseline. The earlier one-case stored-MO experiment remains historical evidence; no ioChem density was acquired and no ioChem payload route is retried here."}],
         "sourceRepository": str(environment["repository"] or ""),
         "sourceRef": str(environment["ref"] or ""),
         "sourceCommit": str(environment["sha"] or ""),
@@ -1485,10 +1487,6 @@ def main() -> int:
             "nioArchivePrefixMax": 256 * 1024 * 1024,
             "nioSourceVoxelsMax": 10_000_000,
             "nioDisplayVoxelsMax": 300_000,
-            "iochemCompressedBitstreamBytesMax": MAX_MEMBER_COMPRESSED_BYTES,
-            "iochemGaussianOutputRawBytesMax": MAX_IOCHEM_OUTPUT_RAW_BYTES,
-            "iochemParsedCoefficientPayloadRawBytesMax": MAX_IOCHEM_PAYLOAD_RAW_BYTES,
-            "iochemDisplayGridVoxelsMax": 110_592,
         },
         "status": "refused_before_network" if not environment["passed"] else "running",
         "state": "failed",
@@ -1511,24 +1509,13 @@ def main() -> int:
         nio_module = load_nio_acquisition_module()
         nio_probe = load_source_expansion_probe_module()
 
-        # Prove the new source bitstream before the unchanged, substantially
-        # larger archive downloads. Gaussian text is staged, hash-pinned data;
-        # only the density CUBE is fetched during this step.
-        staged_output_bytes = IOCHEM_OUTPUT_FIXTURE.read_bytes()
-        if len(staged_output_bytes) != IOCHEM_OUTPUT_BYTES or sha256(staged_output_bytes) != IOCHEM_OUTPUT_SHA256:
-            raise AcquisitionError("The staged ioChem-BD Gaussian output fixture size or SHA-256 differs from its source proof")
-        report["iochemStagedSourceData"] = {
-            "path": str(IOCHEM_OUTPUT_FIXTURE.relative_to(REPO_ROOT)).replace("\\", "/"),
-            "sourceItemUrl": IOCHEM_ITEM_URL,
-            "officialDownloadUrl": IOCHEM_OUTPUT_SOURCE_URL,
-            "legacyItemRoute": IOCHEM_OUTPUT_LEGACY_ITEM_ROUTE,
-            "compressedBytes": len(staged_output_bytes),
-            "sha256": IOCHEM_OUTPUT_SHA256,
-            "fetchedThisRun": False,
-            "licenseBasis": IOCHEM_LICENSE,
-            "itemLicenseCaveat": "The sampled item page did not expose a separate item-level license field.",
-        }
-        iochem_files, iochem_datasets, iochem_summary = acquire_iochem_sample(nio_probe, budget)
+        # ioChem-BD remains outside this release. Its earlier one-case MO
+        # prototype is retained as historical evidence, while no density or
+        # source bitstream request is made by the nine-dataset acquisition.
+        iochem_files: dict[str, bytes] = {}
+        iochem_datasets: list[dict[str, Any]] = []
+        iochem_summary = {"status": "not-included-in-release", "provider_get_attempts": 0,
+                          "reason": "nine-dataset baseline; no ioChem payload request in this release"}
         report["iochem_pubchemdft_sample"] = iochem_summary
 
         legacy_files, legacy_datasets, legacy_summary = load_archived_fields(probe, budget)
@@ -1563,7 +1550,7 @@ def main() -> int:
         )
 
         all_datasets = (legacy_datasets + [new_dataset(item, record_info) for item in mc_fields.values()]
-                        + [nio_dataset] + iochem_datasets)
+                        + [nio_dataset])
         all_fields = [field for dataset in all_datasets for field in dataset["fields"]]
         notices_lines = [
             "CrystalDeveloper DataViewer electronic field data notices",
@@ -1586,12 +1573,7 @@ def main() -> int:
             "Quantity convention: the record README identifies Quantum ESPRESSO charge-density CUBEs, but neither it nor the CUBE header establishes valence-only versus all-electron content. The DataViewer labels these as electron density without choosing between those conventions.",
             "Units: electron/bohr^3 is an explicit assumption based on the Quantum ESPRESSO pp atomic-unit density convention; the deposited CUBE and README do not state value units.",
             f"Quantum ESPRESSO quantity documentation: {QE_PP_DOCS}",
-            "ioChem-BD PubChemDFT sampled record",
-            f"Source item: {IOCHEM_ITEM_URL}; collection: {IOCHEM_COLLECTION_URL}; DOI: https://doi.org/{IOCHEM_DOI}",
-            f"Collection/terms license: {IOCHEM_LICENSE}; the sampled item page did not expose a separate item-level license field.",
-            "One deposited Gaussian output, previously retained as an inert source-data fixture and verified by exact size and SHA-256, was parsed as text. The displayed signed MO fields are generated on demand by evaluating the stored S/P coefficients; no solver, SCF, or optimization is run. The source Input orientation is retained as the MO geometry. The separately deposited density CUBE keeps its own atom frame and scalar values; the two frames are not mixed.",
-            "The source MO table provides O/V markers but no spin labels, and its eigenvalue units are not stated beside the table. These values remain source-labelled and are not converted or assigned inferred spin/HOMO labels. The density CUBE identifies total SCF density but does not state scalar units; density probability mode is disabled.",
-            f"The original CUBE grid was sampled every {iochem_summary['parsed']['cubeSampleStride']} points per axis without interpolation or scalar rescaling; the sampled source scalar values are retained. The molecular coefficient payload stores all parsed S/P MO columns and source indices for lazy selection.",
+            "ioChem-BD is not included in this release. A prior one-case stored-MO prototype remains separate historical evidence; no ioChem density data or additional ioChem payload was acquired for this release.",
             "No endorsement by the data authors is implied.",
             "",
         ]
@@ -1629,8 +1611,6 @@ def main() -> int:
                          item["normalized_gzip"])
         for relative, payload in nio_files.items():
             write_atomic(REPO_ROOT / "dataviewer" / "orbitals" / relative, payload)
-        for relative, payload in iochem_files.items():
-            write_atomic(REPO_ROOT / "dataviewer" / "orbitals" / relative, payload)
         write_atomic(REPO_ROOT / "dataviewer" / "orbitals" / "library.json", manifest_bytes)
         write_atomic(REPO_ROOT / "dataviewer" / "orbitals" / "NOTICES.txt", notices)
 
@@ -1644,14 +1624,14 @@ def main() -> int:
         report["manifestBytes"] = len(manifest_bytes)
         report["datasetCount"] = len(all_datasets)
         report["fieldCount"] = len(all_fields)
-        report["payloadFilesWritten"] = len(legacy_files) + len(mc_fields) + len(nio_files) + len(iochem_files)
+        report["payloadFilesWritten"] = len(legacy_files) + len(mc_fields) + len(nio_files)
         report["noticesSHA256"] = sha256(notices)
         report["transfer"] = {"downloadedBytes": budget.bytes, "requestCount": budget.requests,
                                "maximumBytes": MAX_ARCHIVE_BYTES}
         report["status"] = "completed"
-        report["state"] = "passed" if len(all_datasets) == 11 and len(all_fields) == 231 else "failed"
+        report["state"] = "passed" if len(all_datasets) == 9 and len(all_fields) == 32 else "failed"
         if report["state"] != "passed":
-            raise AcquisitionError("library did not contain seven archived datasets, Al, NiO, and the ioChem-BD MO/density datasets (11 datasets, 231 fields)")
+            raise AcquisitionError("library did not contain the reviewed nine-dataset baseline: seven archived datasets, aluminum density, and the NiO projector (32 fields)")
     except Exception as exc:
         report["status"] = "failed"
         report["state"] = "failed"

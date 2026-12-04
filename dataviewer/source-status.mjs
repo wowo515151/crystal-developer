@@ -25,6 +25,10 @@ export function sourceQueryHint(source, broadText = false) {
     if (!queryTypes.length) queryTypes = ['exact molecular formula', 'exact NOMAD entry ID'];
     if (!examples.length) examples = ['H2O', 'C6H6', 'C8H10N4O2'];
   }
+  if (id === 'cafes-qm9-spatial') {
+    if (!queryTypes.length) queryTypes = ['exact molecular formula', 'exact qm9_###### source ID'];
+    if (!examples.length) examples = ['CH4', 'H3N', 'qm9_000001'];
+  }
   if (!queryTypes.length && id.startsWith('optimade-')) queryTypes = ['exact reduced chemical formula', 'named phase only where validated for this provider'];
   if (!examples.length && id.startsWith('optimade-')) examples = ['Si', 'SiO2'];
   const parts = [];
@@ -35,6 +39,7 @@ export function sourceQueryHint(source, broadText = false) {
     : 'To search macromolecular text mentions, switch to full-text mode; exact mode requires a PDB ID.');
   else if (broadText) parts.push('Related full-text mentions appear separately from exact identity results.');
   if (id === 'nomad-molecular-levels') parts.push('Search an exact molecular formula or NOMAD entry ID (names are not indexed). Formula matches do not identify an isomer. Loads read calculation[0] at one source k-point and require its referenced system to be classified as molecule / cluster; displayed values are source energy levels, not spatial orbitals.');
+  if (id === 'cafes-qm9-spatial') parts.push('Search exact element counts or a qm9_###### source ID; names are not indexed. A formula can return different source molecules/isomers. Results use the exact selected QM9 frame and the locally retained subset only.');
   return parts.join(' ') || (broadText
     ? 'Related full-text mentions appear separately from exact identity results.'
     : 'Use an exact name, formula, or provider identifier supported by this source.');

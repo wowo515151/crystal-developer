@@ -69,8 +69,58 @@ function validHash(value, label) {
   return value.toLowerCase();
 }
 
+function expandCompactQh9Fields(manifest) {
+  if (!Array.isArray(manifest?.datasets)) return manifest;
+  for (const dataset of manifest.datasets) {
+    if (dataset?.providerId === 'cafes-qm9-spatial' && dataset.cafesSource) {
+      const shared = manifest.cafesSpatialDefaults;
+      if (!shared?.source || !shared?.provenance || !Array.isArray(shared.references)) throw new Error('CAFES shared source metadata is missing.');
+      dataset.source = { ...shared.source, ...dataset.cafesSource };
+      dataset.provenance = { ...shared.provenance, ...dataset.cafesProvenance };
+      dataset.method = shared.method;
+      dataset.basis = `${dataset.source.basis}; ${shared.basisDescription}`;
+      dataset.license = shared.license;
+      dataset.references = shared.references;
+      delete dataset.cafesSource;
+      delete dataset.cafesProvenance;
+    }
+    if (!dataset?.fieldDefaults) continue;
+    const sharedFields = manifest.cafesSpatialDefaults?.fields;
+    const local = dataset.fieldDefaults;
+    const defaults = { ...sharedFields, ...local,
+      evaluator: { ...sharedFields?.evaluator, ...local.evaluator } };
+    if (!Array.isArray(dataset.fields) || !defaults.evaluator || defaults.evaluator.type !== 'stored-qh9-rhf-mo') {
+      throw new Error(`Dataset ${dataset.id} has malformed compact QH9 field metadata.`);
+    }
+    dataset.fields = dataset.fields.map(row => {
+      if (Array.isArray(row)) {
+        if (row.length !== 3 || !Number.isSafeInteger(row[0]) || row[0] < 1
+          || !Number.isFinite(row[1]) || !Number.isFinite(row[2])) throw new Error(`Dataset ${dataset.id} has an invalid compact RHF MO row.`);
+        const [sourceIndex, sourceOccupation, sourceEigenvalue] = row;
+        return { file: defaults.file, compression: defaults.compression, bytes: defaults.bytes, sha256: defaults.sha256,
+          textBytes: defaults.textBytes, textSHA256: defaults.textSHA256, geometryFrameSHA256: defaults.geometryFrameSHA256,
+          probabilityAllowed: true, id: `rhf-mo-${sourceIndex}`, label: `Source RHF spatial MO ${sourceIndex}`,
+          quantity: 'orbital', orbitalIndex: sourceIndex, sourceOccupation, sourceEigenvalue, sourceEnergyUnits: 'Hartree',
+          sourceSpinInfo: defaults.sourceSpinInfo, units: 'bohr^-3/2', unitsBasis: defaults.moUnitsBasis,
+          evaluator: { ...defaults.evaluator, sourceIndex } };
+      }
+      if (row === 'density') return { file: defaults.file, compression: defaults.compression, bytes: defaults.bytes, sha256: defaults.sha256,
+        textBytes: defaults.textBytes, textSHA256: defaults.textSHA256, geometryFrameSHA256: defaults.geometryFrameSHA256,
+        id: 'ccsd-density', label: 'Source spin-summed unrelaxed CCSD electron density', quantity: 'electron-density',
+        units: 'electron/bohr^3', unitsBasis: defaults.densityUnitsBasis, probabilityAllowed: false, defaultIsovalue: 0.03,
+        evaluator: { ...defaults.evaluator, type: 'stored-qh9-ccsd-density' } };
+      throw new Error(`Dataset ${dataset.id} has an invalid compact QH9 field row.`);
+    });
+    delete dataset.fieldDefaults;
+  }
+  return manifest;
+}
+
+export { expandCompactQh9Fields };
+
 function validateManifest(manifest) {
   if (!manifest || typeof manifest !== 'object' || !Array.isArray(manifest.datasets)) throw new Error('Orbital library manifest is malformed.');
+  expandCompactQh9Fields(manifest);
   const seen = new Set();
   for (const dataset of manifest.datasets) {
     if (!dataset || typeof dataset.id !== 'string' || !/^[a-z0-9][a-z0-9._-]{0,79}$/i.test(dataset.id) || seen.has(dataset.id)) throw new Error('Orbital library dataset IDs must be unique safe identifiers.');

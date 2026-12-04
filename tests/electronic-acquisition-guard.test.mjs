@@ -17,10 +17,18 @@ test('data acquisition refuses workstation execution before network or output wr
   assert.deepEqual(existsSync(report) ? readFileSync(report) : null, before, 'an unauthorized run must not create or overwrite acquisition output');
 });
 
-test('active Pages release acquires data without installing or invoking quantum solvers', () => {
+test('active Pages release reuses the pinned baseline without providers or solvers', () => {
   const workflow = readFileSync(path.join(root,'.github/workflows/dataviewer-pages.yml'),'utf8');
-  assert.match(workflow, /electronic-pipeline\/acquire\.py/u);
+  assert.doesNotMatch(workflow, /electronic-pipeline\/acquire\.py|check-iochem-spatial-prototype\.mjs/u);
+  assert.match(workflow, /scripts\/build-dataviewer-site\.mjs/u);
   assert.doesNotMatch(workflow, /orbital-pipeline\/(?:prepare|generate)\.py|\.orbital-python|\bpip\s+install/u);
   const acquisition = readFileSync(path.join(root,'electronic-pipeline/acquire.py'),'utf8');
   assert.doesNotMatch(acquisition, /^\s*(?:import|from)\s+(?:pyscf|numpy|scipy|subprocess)\b/mu);
+  const siteBuilder = readFileSync(path.join(root,'scripts/build-dataviewer-site.mjs'),'utf8');
+  assert.match(siteBuilder, /stageVerifiedElectronicBaseline/u);
+  const stage = readFileSync(path.join(root,'scripts/stage-verified-electronic-baseline.mjs'),'utf8');
+  assert.match(stage, /ORIGINAL_MANIFEST_SHA256/u);
+  assert.match(stage, /providerRequests: 0/u);
+  assert.match(stage, /reused-verified-published-baseline/u);
+  assert.doesNotMatch(stage, /fetch\(|https\.request|https\.get/u);
 });

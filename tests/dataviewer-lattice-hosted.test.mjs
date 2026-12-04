@@ -63,7 +63,8 @@ test('packaged lattice verifier uses only the reviewed preinstalled Chrome chann
   assert.match(packagedStep, /BROWSER_CHANNEL:\s*chrome/u);
   const deployedStep = workflow.slice(workflow.indexOf('name: Verify deployed lattices and acquired electronic-data interactions'),
     workflow.indexOf('name: Retain actual-origin JSON evidence'));
-  assert.doesNotMatch(deployedStep, /BROWSER_CHANNEL/u, 'deployed checks remain on Playwright Chromium');
+  assert.match(deployedStep, /BROWSER_CHANNEL:\s*chrome/u, 'the broad CAFES matrix uses the reviewed preinstalled Chrome channel');
+  assert.match(deployedStep, /scripts\/check-cafes-spatial-catalogue\.mjs/u);
 });
 
 test('own-Pages static GET checks retry one bounded transient 5xx without retrying 429 or following redirects', () => {
@@ -276,7 +277,7 @@ test('generic live-source smoke separates structure search from dedicated electr
   for (const sourceId of ['nomad-electronic', 'materials-cloud-electron-density', 'archived-orbital-fields', 'materials-cloud-nio-spin-projectors']) {
     assert.match(baselineChecker, new RegExp(`['"]${sourceId}['"]: \\{ suite: 'scripts\\/check-lattice-electronic\\.mjs'`, 'u'));
   }
-  assert.match(checker, /const delegatedSourceIds = \['nomad-molecular-levels'\]/u);
+  assert.match(checker, /const delegatedSourceIds = \['nomad-molecular-levels', 'cafes-qm9-spatial'\]/u);
   assert.match(checker, /delegatedToDedicatedVerifier: delegatedSourceIds/u);
 });
 
@@ -315,16 +316,19 @@ test('MC3D terms distinguish withheld starting CIFs from published relaxed recor
   assert.doesNotMatch(optimade, /ICSD\/MPDS source structures are not redistributed by the archive/u);
 });
 
-test('electronic package policy requires Al, NiO, and the bounded ioChem-BD stored-MO source', () => {
+test('electronic package requires the exact nine-source baseline and 100-record CAFES subset', () => {
   const validator = readFileSync(path.join(root, 'scripts/validate-electronic-package.mjs'), 'utf8');
-  assert.match(validator, /materials-cloud-electron-density', 'materials-cloud-nio-spin-projectors', 'iochem-bd-pubchemdft'/u);
+  assert.match(validator, /manifest\.datasets\.length, 9 \+ cafesDatasets\.length/u);
+  assert.match(validator, /baselineDatasets\.length, 9/u);
+  assert.match(validator, /cafesDatasets\.length, 100/u);
+  assert.match(validator, /baselineAssets\.size, 32/u);
   assert.match(validator, /10\.24435\/materialscloud:zb-sz/u);
   assert.match(validator, /f1d1f75058ee63e7d6c66adc43ca98f83c1b04073d6f5b0974293ef02f10a967/u);
-  assert.match(validator, /fieldCount, 231/u);
-  assert.match(validator, /summary\.datasets\.length, 11/u);
-  assert.match(validator, /summary\.retrievedDatasetCount, 3/u);
-  assert.match(validator, /summary\.storedGaussianDatasetCount, 1/u);
+  assert.match(validator, /summary\.retrievedDatasetCount, 2/u);
+  assert.match(validator, /summary\.storedGaussianDatasetCount, 0/u);
+  assert.match(validator, /cafes-qm9-spatial/u);
   const legacyVerifier = readFileSync(path.join(root, 'scripts/check-lattice-electronic.mjs'), 'utf8');
-  assert.match(legacyVerifier, /delegatedSuite: 'scripts\/check-iochem-spatial-prototype\.mjs'/u);
-  assert.match(legacyVerifier, /grid\/render delegated to stored-MO suite/u);
+  assert.match(legacyVerifier, /status: 'not-included-in-release'/u);
+  assert.match(legacyVerifier, /the deferred ioChem prototype is not part of this release/u);
+  assert.match(legacyVerifier, /manifest\.datasets\.length === 109/u);
 });
