@@ -37,6 +37,12 @@ jobs:
         run: |
           node scripts/workflow-readiness.mjs preinstall
           npm ci --ignore-scripts --no-audit --no-fund
+      - name: Generate and check canonical contracts
+        run: |
+          node scripts/generate-contracts.mjs
+          node scripts/generate-contracts.mjs --check
+          node scripts/check-contracts.mjs
+          git diff --exit-code
       - name: Check staged Gaussian source data and evaluator
         run: |
           /usr/bin/python3 -I -B -m unittest discover -s tests -p test_gaussian_stored_orbitals.py
