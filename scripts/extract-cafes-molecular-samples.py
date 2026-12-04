@@ -214,6 +214,9 @@ def download_verified_shard(path: Path) -> dict:
 def import_reader():
     os.environ["HDF5_PLUGIN_PATH"] = ""
     os.environ.pop("HDF5_PLUGIN_PRELOAD", None)
+    os.environ["OPENBLAS_NUM_THREADS"] = "1"
+    os.environ["OMP_NUM_THREADS"] = "1"
+    os.environ["MKL_NUM_THREADS"] = "1"
     try:
         import h5py
         import numpy
