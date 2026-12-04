@@ -179,6 +179,20 @@ def bounded_zenodo_metadata_read() -> dict:
         raise ProbeError("Zenodo API shard MD5 differs from reviewed manifest")
 
     links = file_item.get("links") if isinstance(file_item.get("links"), dict) else {}
+    candidate_self_url = links.get("self")
+    self_url = None
+    self_link_issue = None
+    if isinstance(candidate_self_url, str):
+        try:
+            parsed_self = urllib.parse.urlsplit(candidate_self_url)
+            if origin_tuple(candidate_self_url) != allowed_origin:
+                self_link_issue = "file self link is not same-origin HTTPS; no request made"
+            elif parsed_self.query or parsed_self.fragment:
+                self_link_issue = "file self link has query/fragment material; not retained"
+            else:
+                self_url = candidate_self_url
+        except Exception:
+            self_link_issue = "file self link failed strict URL validation"
     candidate_content_url = links.get("content") or links.get("download")
     content_url = None
     link_error = None
@@ -205,6 +219,8 @@ def bounded_zenodo_metadata_read() -> dict:
             "checksum": checksum,
             "md5_expected": EXPECTED_MD5,
             "sha256_expected_from_manifest": EXPECTED_SHA256,
+            "self_url": self_url,
+            "self_link_issue": self_link_issue,
             "content_url": content_url,
             "safe_link_issue": link_error,
             "link_fields_present": sorted(links.keys()),
@@ -679,7 +695,7 @@ def main() -> int:
             "credentials": "none",
             "raw_shard_artifact": "never retained/uploaded"
         },
-        "dependency_plan": "No package installation or wheel download. h5py and numpy must already be installed on the runner; otherwise stop before HTTP GET. Report runtime package versions and hashes of loaded extension modules.",
+        "dependency_plan": "This metadata-only phase uses Python standard-library modules only; it installs no wheels and reads no HDF5. Any later sample phase requires separate review and is not exposed by the current workflow.",
         "provider_requests": 0,
         "source_code_downloaded_or_executed": False,
         "pickle_or_solver": "not used",
