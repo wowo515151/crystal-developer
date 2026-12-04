@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CRYSTAL_CASES, MOLECULE_CASES, sameFormula, sameReducedComposition } from '../scripts/molecule-matrix-cases.mjs';
+import { CRYSTAL_CASES, MOLECULE_CASES, sameFormula, sameMolecularFrameComposition, sameReducedComposition } from '../scripts/molecule-matrix-cases.mjs';
 import { inheritBoundSearchFormula, recordFormula } from '../dataviewer/metadata.mjs';
 
 test('non-ZnO molecule matrix is finite, identity-bound and spans the requested shape families', () => {
@@ -37,6 +37,15 @@ test('crystal composition matcher allows whole-cell multiples but rejects wrong 
   assert.equal(sameReducedComposition('Ti4O8', 'TiO2'), true);
   assert.equal(sameReducedComposition('Na2Cl3', 'NaCl'), false);
   assert.equal(sameReducedComposition('C6H5', 'CH'), false);
+});
+
+test('exported element counts distinguish equal-atom-count wrong molecules and permit only implicit 2D hydrogen omission', () => {
+  assert.equal(sameMolecularFrameComposition({ H: 2, O: 1 }, 'CO2'), false, 'a wrong three-atom composition cannot pass by total count alone');
+  assert.equal(sameMolecularFrameComposition({ C: 1, H: 2, O: 1 }, 'CH2O'), true);
+  assert.equal(sameMolecularFrameComposition({ C: 1, O: 1 }, 'CH2O', { allowImplicitHydrogens: true }), true);
+  assert.equal(sameMolecularFrameComposition({ C: 1, O: 1 }, 'CH2O'), false, 'implicit hydrogens are only tolerated for explicitly labeled 2D depictions');
+  assert.equal(sameMolecularFrameComposition({ C: 1, O: 1, N: 1 }, 'CH2O', { allowImplicitHydrogens: true }), false);
+  assert.equal(sameReducedComposition('Na4Cl4', 'NaCl'), true, 'periodic-cell multiples retain their actual element frame while matching reduced composition');
 });
 
 test('record formula display recognizes normalized provider keys', () => {

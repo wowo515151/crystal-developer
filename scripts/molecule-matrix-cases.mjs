@@ -18,7 +18,7 @@ export const CRYSTAL_CASES = Object.freeze([
   { query: 'C', formula: 'C', description: 'elemental carbon crystal; allotrope not asserted', representation: 'periodic-cell-required' },
 ]);
 
-function formulaCounts(value) {
+export function formulaCounts(value) {
   if (typeof value !== 'string') return null;
   const normalized = value.replace(/[₀₁₂₃₄₅₆₇₈₉]/gu, digit => String('₀₁₂₃₄₅₆₇₈₉'.indexOf(digit))).replace(/\s+/gu, '');
   const token = /([A-Z][a-z]?)(\d*)/gu;
@@ -37,6 +37,21 @@ export function sameFormula(left, right) {
   const a = formulaCounts(left), b = formulaCounts(right);
   if (!a || !b || a.size !== b.size) return false;
   return [...a].every(([element, count]) => b.get(element) === count);
+}
+
+export function sameMolecularFrameComposition(elements, formula, { allowImplicitHydrogens = false } = {}) {
+  const expected = formulaCounts(formula);
+  if (!expected || !elements || typeof elements !== 'object') return false;
+  const actual = new Map();
+  for (const [element, count] of Object.entries(elements)) {
+    if (!/^[A-Z][a-z]?$/u.test(element) || !Number.isSafeInteger(count) || count < 1) return false;
+    actual.set(element, count);
+  }
+  for (const element of new Set([...expected.keys(), ...actual.keys()])) {
+    if (element === 'H' && allowImplicitHydrogens && !actual.has('H')) continue;
+    if (expected.get(element) !== actual.get(element)) return false;
+  }
+  return true;
 }
 
 function gcd(left, right) {

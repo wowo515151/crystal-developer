@@ -3,7 +3,8 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { assertHostedEnvironment } from './acquisition.mjs';
-import { CRYSTAL_CASES, MOLECULE_CASES, sameFormula, sameReducedComposition } from './molecule-matrix-cases.mjs';
+import { CRYSTAL_CASES, MOLECULE_CASES, sameFormula, sameMolecularFrameComposition, sameReducedComposition } from './molecule-matrix-cases.mjs';
+import { recordFormula } from '../dataviewer/metadata.mjs';
 import { sceneInkMetrics } from './dataviewer-band-metrics.mjs';
 
 // The workstation guard must pass before the hosted browser package is loaded.
@@ -106,6 +107,11 @@ function parseXyzFrame(text) {
   assert.equal(rows.length, declared, 'exported XYZ row count differs from its header');
   const elements = Object.fromEntries([...new Set(rows.map(row => row.element))].sort().map(element => [element, rows.filter(row => row.element === element).length]));
   return { format: 'XYZ', atomCount: rows.length, elements };
+}
+
+function formulaFromElementCounts(elements) {
+  return Object.entries(elements).sort(([left], [right]) => left.localeCompare(right))
+    .map(([element, count]) => `${element}${count === 1 ? '' : count}`).join('');
 }
 
 function volumeOf(vectors) {
@@ -286,14 +292,24 @@ async function exportAndInspect(context, expectedFormula, expectedKind) {
   assert.equal(String(exported.id), String(context.recordId));
   assert.equal(exported.source, context.sourceId);
   assert.equal(exported.format, expectedKind === 'molecule' ? 'sdf' : 'xyz');
+  const exportedFormula = recordFormula(exported.metadata);
+  assert.ok(exportedFormula, 'exported source record must preserve an observed formula metadata field');
+  const exportedFormulaKey = ['formula', 'chemicalFormula', 'molecularFormula', 'reducedFormula', 'chemicalFormulaReduced']
+    .find(key => typeof exported.metadata?.[key] === 'string' && exported.metadata[key].trim()) ?? null;
   const matchesExpectedComposition = expectedKind === 'molecule'
-    ? sameFormula(exported.metadata?.formula ?? expectedFormula, expectedFormula)
-    : sameReducedComposition(exported.metadata?.formula ?? expectedFormula, expectedFormula);
+    ? sameFormula(exportedFormula, expectedFormula)
+    : sameReducedComposition(exportedFormula, expectedFormula);
   assert.ok(matchesExpectedComposition, 'exported record formula must match expected identity/composition');
   let frame;
-  if (expectedKind === 'molecule') frame = parseSdfFrame(exported.data);
+  if (expectedKind === 'molecule') {
+    frame = parseSdfFrame(exported.data);
+    const implicitHydrogensAllowed = exported.metadata?.geometryDimension === 2;
+    assert.ok(sameMolecularFrameComposition(frame.elements, expectedFormula, { allowImplicitHydrogens: implicitHydrogensAllowed }),
+      'exported molecular SDF element counts must match the exact formula, allowing only omitted 2D implicit hydrogens');
+  }
   else {
     frame = parseXyzFrame(exported.data);
+    assert.ok(sameReducedComposition(formulaFromElementCounts(frame.elements), expectedFormula), 'exported crystal atom species must match the expected reduced composition');
     const vectors = exported.metadata?.latticeVectors;
     assert.ok(Array.isArray(vectors) && vectors.length === 3 && vectors.every(vector => Array.isArray(vector) && vector.length === 3 && vector.every(Number.isFinite)), 'crystal export must retain source lattice vectors');
     assert.ok(volumeOf(vectors) > 1e-6, 'crystal export lattice must be nonsingular');
@@ -311,7 +327,9 @@ async function exportAndInspect(context, expectedFormula, expectedKind) {
   }
   const result = { target: context.target, sourceId: context.sourceId, recordId: context.recordId, kind: expectedKind,
     format: frame.format, atomCount: frame.atomCount, elements: frame.elements, coordinateBounds: frame.boundsAngstrom ?? null,
-    sourceCellVectors: exportedCell, frameSha256: sha256(Buffer.from(exported.data)), formula: exported.metadata?.formula ?? null };
+    sourceCellVectors: exportedCell, frameSha256: sha256(Buffer.from(exported.data)), formula: exportedFormula, formulaMetadataKey: exportedFormulaKey,
+    frameFormula: formulaFromElementCounts(frame.elements), implicitHydrogensAllowed: expectedKind === 'molecule' && exported.metadata?.geometryDimension === 2,
+    frameCompositionChecked: true };
   report.exports.push(result); save();
   return result;
 }
@@ -494,14 +512,23 @@ async function main() {
   await Promise.allSettled(pendingResponseObservations);
   const moleculeLoaded = report.moleculeTargets.filter(item => item.outcome === 'loaded-and-rendered').length;
   const crystalLoaded = report.crystalTargets.filter(item => item.outcome === 'loaded-and-rendered').length;
+  const requiredImageNames = [...moleculeCases, ...crystalCases].map(item => item.image).filter(Boolean);
+  const requiredCameraTargets = [...moleculeCases, ...crystalCases].filter(item => item.interactions).map(item => item.description || item.query);
+  const representativeSilicon = crystalCases.find(item => item.knownRecordId === 'e0680921-2121-47f5-b5e3-c536835594d8');
+  const siliconCase = representativeSilicon && report.crystalTargets.find(item => item.target?.query === representativeSilicon.query && item.load?.outcome === 'loaded'
+    && String(item.load.state?.recordId) === representativeSilicon.knownRecordId && item.export?.atomCount > 0 && item.export?.frameCompositionChecked);
+  const evidenceComplete = (!representativeSilicon || Boolean(siliconCase))
+    && requiredImageNames.every(name => report.renderImages.some(image => image.name === name))
+    && requiredCameraTargets.every(target => report.cameraControls.some(item => item.target === target));
   report.summary = { scope: candidateFormulaSmoke ? 'candidate formula smoke overlay' : 'published full matrix',
     moleculeTargets: moleculeCases.length, moleculeLoaded, moleculeUnsuccessful: moleculeCases.length - moleculeLoaded,
     crystalTargets: crystalCases.length, crystalLoaded, crystalUnsuccessful: crystalCases.length - crystalLoaded,
     matrixImages: report.renderImages.length, exports: report.exports.length, cameraControlCases: report.cameraControls.length,
+    requiredImageNames, requiredCameraTargets, representativeSiliconVerified: Boolean(siliconCase), evidenceComplete,
     pubchemRateLimited, rateLimitedHosts: [...rateLimitedHosts] };
   const requiredCrystals = candidateFormulaSmoke ? 1 : 3;
-  report.state = moleculeLoaded === moleculeCases.length && crystalLoaded >= requiredCrystals && report.errors.length === 0 ? 'passed' : 'completed-with-recorded-gaps';
-  if (report.state !== 'passed') report.errors.push({ target: 'matrix', error: `Required coverage shortfall: ${moleculeLoaded}/${moleculeCases.length} molecules and ${crystalLoaded}/${requiredCrystals} crystals loaded/rendered.` });
+  report.state = moleculeLoaded === moleculeCases.length && crystalLoaded >= requiredCrystals && evidenceComplete && report.errors.length === 0 ? 'passed' : 'completed-with-recorded-gaps';
+  if (report.state !== 'passed') report.errors.push({ target: 'matrix', error: `Required coverage shortfall: ${moleculeLoaded}/${moleculeCases.length} molecules, ${crystalLoaded}/${requiredCrystals} crystals, representative evidence complete=${evidenceComplete}.` });
 }
 
 try {

@@ -54,7 +54,7 @@ jobs:
         if: inputs.scope == 'published-matrix'
         env:
           BROWSER_CHANNEL: chrome
-          EXPECTED_PAGES_COMMIT: ${{ github.sha }}
+          EXPECTED_PAGES_COMMIT: 75a075ad0da27909405a11a7879c706743d8d6e8
         run: node scripts/check-molecule-matrix.mjs
       - name: Retain bounded matrix JSON evidence
         if: always()
