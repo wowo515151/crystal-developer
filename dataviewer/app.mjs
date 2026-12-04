@@ -1049,6 +1049,14 @@ function setOrbitalModeAvailability(field, imported = false) {
   el.orbitalCloudNote.hidden = el.orbitalMode.value !== 'cloud';
 }
 
+function isStoredGaussianOrbital(field) {
+  return ['stored-gaussian-sp-mo', 'stored-qh9-rhf-mo'].includes(field?.evaluator?.type);
+}
+
+function isStoredCalculatedField(field) {
+  return isStoredGaussianOrbital(field) || field?.evaluator?.type === 'stored-qh9-ccsd-density';
+}
+
 function populateOrbitalFields(dataset) {
   el.orbitalField.replaceChildren();
   if (!dataset) {
@@ -1056,8 +1064,8 @@ function populateOrbitalFields(dataset) {
   }
   for (const field of dataset.fields) {
     const option = document.createElement('option'); option.value = field.id;
-    const identity = field.evaluator?.type === 'stored-gaussian-sp-mo'
-      ? `Source MO ${field.evaluator.sourceIndex} · source occupancy marker ${field.occupancyMarker || 'not supplied'} · ${field.sourceEigenvalue != null ? `source eigenvalue ${field.sourceEigenvalue} ${field.sourceEnergyUnits || '(source units)'}` : 'source eigenvalue not supplied'}`
+    const identity = isStoredGaussianOrbital(field)
+      ? `${field.evaluator.type === 'stored-qh9-rhf-mo' ? 'Source RHF MO' : 'Source MO'} ${field.evaluator.sourceIndex} · source occupation ${field.sourceOccupation ?? field.occupancyMarker ?? 'not supplied'} · ${field.sourceEigenvalue != null ? `source eigenvalue ${field.sourceEigenvalue} ${field.sourceEnergyUnits || '(source units)'}` : 'source eigenvalue not supplied'}`
       : field.orbitalKind ? `${field.displayLabel || field.label} · ${field.unitsUnknown ? 'units not reported' : field.units || 'units not supplied'}`
       : field.quantity === 'orbital' ? `${field.label} · ${field.occupation ?? 'occupation not supplied'} e⁻ · ${field.spin || 'spin not supplied'} spin · ${field.energyEV ?? 'energy not supplied'} eV`
       : `${field.label} · ${field.quantity} · ${field.units || 'units not supplied'}`;
@@ -1110,8 +1118,8 @@ function updateOrbitalProvenance(dataset, field, { imported = false } = {}) {
   const sourceText = dataset ? [source.provider, source.name, source.recordId, source.doi, source.license, dataset.geometryLicense, dataset.provenance?.description || dataset.provenance, references.join(', ')].filter(value => typeof value === 'string' && value.trim()).join(' · ')
     : imported ? 'User-supplied local volume · provenance not assessed' : 'Source volume';
   const quantityLabel = el.orbitalMode.value === 'probability' ? 'squared supplied amplitude |ψ|² (not a normalized probability)' : field?.orbitalKind ? `${field.orbitalKind} amplitude` : field?.quantity || (imported ? 'user-imported scalar field' : 'scalar field');
-  const orbitalDetails = field?.evaluator?.type === 'stored-gaussian-sp-mo'
-    ? `source MO ${field.evaluator.sourceIndex}; source occupancy marker ${field.occupancyMarker || 'not supplied'}; ${field.sourceEigenvalue != null ? `source eigenvalue ${field.sourceEigenvalue} ${field.sourceEnergyUnits || '(source units)'}` : 'source eigenvalue not supplied'}; spin not supplied`
+  const orbitalDetails = isStoredGaussianOrbital(field)
+    ? `${field.evaluator.type === 'stored-qh9-rhf-mo' ? 'source RHF spatial MO' : 'source MO'} ${field.evaluator.sourceIndex}; ${field.evaluator.type === 'stored-qh9-rhf-mo' ? `source occupation ${field.sourceOccupation ?? 'not supplied'}` : `source occupancy marker ${field.occupancyMarker || 'not supplied'}`}; ${field.sourceEigenvalue != null ? `source eigenvalue ${field.sourceEigenvalue} ${field.sourceEnergyUnits || '(source units)'}` : 'source eigenvalue not supplied'}; ${field.sourceSpinInfo || 'per-orbital spin labels not supplied'}`
     : field?.orbitalKind ? text(field.displayLabel, text(field.label, 'Source field label not supplied'))
     : field?.quantity === 'orbital' ? [field.orbitalIndex != null && `MO ${field.orbitalIndex}`, field.energyEV != null && `${field.energyEV} eV`, field.occupation != null && `occupation ${field.occupation}`, field.spin && `${field.spin} spin`].filter(Boolean).join(' · ') : '';
   const unitsBasis = field?.unitsUnknown ? 'Source did not report scalar amplitude units; normalization is not assessed.'
@@ -1159,13 +1167,14 @@ async function loadSelectedOrbital() {
         description, provenance: [provenance.kind, provenance.description, sourceName, sourceInfo.id, sourceInfo.doi, sourceInfo.license, sourceInfo.creators?.join?.(', '), provenance.changes, dataset.license, dataset.geometryLicense, dataset.dataLicense || orbitalManifest?.dataLicense, references.join(', '), dataset.method, dataset.basis].filter(Boolean).join(' · '),
         geometryLicense: dataset.geometryLicense || null, dataLicense: dataset.dataLicense || orbitalManifest?.dataLicense || null, references,
         quantity: field.quantity, fieldId: field.id, orbitalIndex: field.orbitalIndex ?? field.evaluator?.sourceIndex ?? null,
-        sourceOccupancyMarker: field.occupancyMarker || null, sourceEigenvalue: field.sourceEigenvalue ?? null,
+        sourceOccupancyMarker: field.occupancyMarker || null, sourceOccupation: field.sourceOccupation ?? null,
+        sourceSpinInfo: field.sourceSpinInfo || null, sourceEigenvalue: field.sourceEigenvalue ?? null,
         sourceEnergyUnits: field.sourceEnergyUnits || null, occupation: field.occupation, spin: field.spin,
         energyEV: field.energyEV, fieldUnits: field.units, fieldUnitsBasis: field.unitsBasis || null } });
     activeOrbitalDataset = dataset; activeOrbitalField = field; activeVolume = loaded; importedVolume = false; importedDatasetIndex = 0;
     showCell = Boolean(dataset.geometry.latticeVectorsAngstrom); el.cellToggle.checked = showCell;
     setOrbitalModeAvailability(field);
-    if (field.evaluator?.type === 'stored-gaussian-sp-mo') {
+    if (isStoredCalculatedField(field)) {
       const range = volumeRange(loaded.grid.values);
       const displayScale = Math.max(Math.abs(range.min), Math.abs(range.max));
       if (displayScale > 0) setOrbitalIsovalue(displayScale * 0.05, volumeUnits());

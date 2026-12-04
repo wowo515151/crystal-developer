@@ -1,0 +1,67 @@
+name: CAFES staged molecular spatial-field UI candidate
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: r1-cafes-spatial-molecular-candidate
+  cancel-in-progress: false
+jobs:
+  candidate:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true' &&
+      vars.CAMPAIGN_DEPLOYMENT_HOLD != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    env:
+      RELEASE_PROFILE: r1
+      RELEASE_R1_ENABLED: 'true'
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+      HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+      PYTHONNOUSERSITE: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Validate lock and install pinned project dependencies without hooks
+        run: |
+          node scripts/workflow-readiness.mjs preinstall
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Check generated contracts and repository cleanliness
+        run: |
+          node scripts/generate-contracts.mjs
+          node scripts/generate-contracts.mjs --check
+          node scripts/check-contracts.mjs
+          git diff --exit-code
+      - name: Check stored QH9 evaluator and source ownership guards
+        run: node --test tests/dataviewer-stored-qh9.test.mjs
+      - name: Build one non-deployable CAFES spatial-field package from the staged licensed sample
+        run: node scripts/build-cafes-spatial-candidate.mjs
+      - name: Provision the lock-pinned Playwright Chromium browser
+        run: node node_modules/playwright/cli.js install --with-deps chromium
+      - name: Exercise stored RHF orbitals, source CCSD density, export, cancellation and mobile UI
+        env:
+          EXPECTED_SOURCE_COMMIT: ${{ github.sha }}
+        run: node scripts/check-cafes-spatial-prototype.mjs
+      - name: Retain bounded candidate JSON and PNG evidence only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: cafes-spatial-molecular-candidate-evidence
+          path: |
+            dataviewer-evidence/cafes-spatial-package.json
+            dataviewer-evidence/cafes-spatial-prototype.json
+            dataviewer-evidence/cafes-spatial-images/*.png
+            release-evidence/report.json
+          if-no-files-found: warn
+          retention-days: 7

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
+import { gunzipSync } from 'node:zlib';
 import { loadOrbitalLibrary, loadOrbitalField } from '../dataviewer/orbitals/library.mjs';
 
 const digest = value => createHash('sha256').update(value).digest('hex');
@@ -85,4 +86,52 @@ test('stored Gaussian fields evaluate the selected source MO from a verified sam
   assert.ok(loaded.grid.values.some(value => value < 0));
   assert.ok(loaded.grid.values.some(value => value > 0));
   assert.ok(loaded.text.includes('Stored coefficient fixture · source MO 2'));
+});
+
+test('stored CAFES-QM9 fields load from the attributed same-frame QH9 asset', async () => {
+  const packed = Buffer.from(await (await import('node:fs/promises')).readFile(
+    new URL('../electronic-pipeline/fixtures/cafes-qm9/qm9_000001-frame-000217.json.gz', import.meta.url)));
+  const raw = gunzipSync(packed); const payload = JSON.parse(raw.toString('utf8'));
+  const symbols = ['', 'H','He','Li','Be','B','C','N','O','F'];
+  const geometryData = [String(payload.atoms.length), `CAFES ${payload.source.sampleId}`,
+    ...payload.atoms.map(atom => `${symbols[atom.atomicNumber]} ${atom.positionAngstrom.join(' ')}`), ''].join('\n');
+  const geometrySHA = digest(Buffer.from(geometryData));
+  const common = { file: 'data/cafes-qm9/qm9_000001-frame-000217.json.gz', compression: 'gzip',
+    bytes: packed.length, sha256: digest(packed), textBytes: raw.length, textSHA256: digest(raw) };
+  const gridPolicy = { spacingBohr: 0.8, marginBohr: 2, maxDimension: 12, maxVoxels: 1_728 };
+  const fields = [
+    { ...common, id: 'rhf-mo-5', label: 'Source RHF spatial MO 5', quantity: 'orbital', units: 'bohr^-3/2',
+      sourceOccupation: 2, sourceEigenvalue: payload.molecularOrbitals[4].energyHartree, sourceEnergyUnits: 'Hartree',
+      evaluator: { type: 'stored-qh9-rhf-mo', sourceIndex: 5, sourceItemId: payload.source.moleculeId,
+        sourceSampleId: payload.source.sampleId, sourceShardSHA256: payload.source.shardSHA256,
+        geometryFrameSHA256: payload.source.geometryFrameSHA256, aoConvention: 'qh9', gridPolicy } },
+    { ...common, id: 'ccsd-density', label: 'Source spin-summed unrelaxed CCSD electron density', quantity: 'electron-density',
+      units: 'electron/bohr^3', unitsBasis: 'Source spin-summed unrelaxed CCSD 1-RDM; evaluated as φᵀDφ with no added spin factor.',
+      evaluator: { type: 'stored-qh9-ccsd-density', sourceItemId: payload.source.moleculeId,
+        sourceSampleId: payload.source.sampleId, sourceShardSHA256: payload.source.shardSHA256,
+        geometryFrameSHA256: payload.source.geometryFrameSHA256, aoConvention: 'qh9', gridPolicy } },
+  ];
+  const dataset = { id: 'cafes-qm9-000001-frame-000217', providerId: 'cafes-qm9-spatial',
+    formula: 'CH4', source: { id: payload.source.moleculeId, moleculeId: payload.source.moleculeId,
+      sampleId: payload.source.sampleId, recordId: payload.source.recordId, shardSHA256: payload.source.shardSHA256 },
+    geometry: { format: 'xyz', data: geometryData, units: 'angstrom', sampleId: payload.source.sampleId,
+      frameSHA256: payload.source.geometryFrameSHA256, sha256: geometrySHA }, fields };
+  const manifest = await loadOrbitalLibrary({ fetchImpl: async () => new Response(JSON.stringify({ schema: 1, datasets: [dataset] })) });
+  assert.equal(manifest.datasets[0].id, dataset.id);
+  for (const field of fields) {
+    const loaded = await loadOrbitalField(dataset, field, { fetchImpl: async () => new Response(packed) });
+    assert.equal(loaded.format, 'cube');
+    assert.equal(loaded.grid.atoms.length, payload.atoms.length);
+    assert.equal(loaded.grid.voxelCount, loaded.grid.values.length);
+    assert.equal(field.evaluator.sourceSampleId, dataset.geometry.sampleId);
+    if (field.quantity === 'orbital') {
+      assert.ok(loaded.grid.values.some(value => value < 0) && loaded.grid.values.some(value => value > 0));
+      assert.equal(field.units, 'bohr^-3/2');
+      assert.match(loaded.text, /signed amplitude in bohr\^-3\/2/iu);
+    } else {
+      assert.ok(loaded.grid.values.every(value => value >= 0));
+      assert.equal(field.units, 'electron/bohr^3');
+      assert.match(loaded.text, /no extra spin factor/iu);
+    }
+  }
 });

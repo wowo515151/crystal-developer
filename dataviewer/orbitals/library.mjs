@@ -1,5 +1,6 @@
 import { parseCube } from './volume.mjs';
 import { evaluateStoredGaussianMo, storedGaussianCube } from './stored-gaussian.mjs';
+import { evaluateStoredQh9CcsdDensity, evaluateStoredQh9Mo, storedQh9Cube } from './stored-qh9.mjs';
 
 const MAX_MANIFEST_BYTES = 1_000_000;
 const MAX_GEOMETRY_BYTES = 2 * 1024 * 1024;
@@ -85,16 +86,27 @@ function validateManifest(manifest) {
       if (!field.file || !Number.isSafeInteger(field.bytes) || field.bytes < 1 || field.bytes > MAX_FIELD_BYTES || !Number.isSafeInteger(field.textBytes) || field.textBytes < 1 || field.textBytes > MAX_FIELD_BYTES) throw new Error(`Field ${field.id} exceeds the allowed volume size.`);
       if (field.compression !== 'gzip' && field.compression !== 'none' && field.compression !== undefined) throw new Error(`Field ${field.id} declares an unsupported compression format.`);
       const storedGaussian = field.evaluator?.type === 'stored-gaussian-sp-mo';
-      if (storedGaussian) {
+      const storedQh9Mo = field.evaluator?.type === 'stored-qh9-rhf-mo';
+      const storedQh9Density = field.evaluator?.type === 'stored-qh9-ccsd-density';
+      const storedCalculatedField = storedGaussian || storedQh9Mo || storedQh9Density;
+      if (storedCalculatedField) {
+        const sourceId = field.evaluator.sourceItemId;
+        const sourceHash = storedGaussian ? field.evaluator.sourceOutputSHA256 : field.evaluator.sourceShardSHA256;
         if (!/\.json\.gz$/i.test(field.file) || field.compression !== 'gzip'
-          || !Number.isSafeInteger(field.evaluator.sourceIndex) || field.evaluator.sourceIndex < 1
-          || !/^[A-Za-z0-9._-]{1,80}$/.test(String(field.evaluator.sourceItemId || ''))
-          || !validHash(field.evaluator.sourceOutputSHA256, `Field ${field.id} source output`)) throw new Error(`Field ${field.id} has invalid stored-Gaussian evaluation metadata.`);
+          || (storedGaussian || storedQh9Mo) && (!Number.isSafeInteger(field.evaluator.sourceIndex) || field.evaluator.sourceIndex < 1)
+          || !/^[A-Za-z0-9._-]{1,80}$/.test(String(sourceId || ''))
+          || storedGaussian && !validHash(sourceHash, `Field ${field.id} source output`)
+          || (storedQh9Mo || storedQh9Density) && !validHash(sourceHash, `Field ${field.id} source shard`)) throw new Error(`Field ${field.id} has invalid stored-Gaussian evaluation metadata.`);
         const gridPolicy = field.evaluator.gridPolicy;
         if (!gridPolicy || !Number.isFinite(gridPolicy.spacingBohr) || gridPolicy.spacingBohr <= 0
           || !Number.isFinite(gridPolicy.marginBohr) || gridPolicy.marginBohr <= 0
           || !Number.isSafeInteger(gridPolicy.maxDimension) || gridPolicy.maxDimension < 2 || gridPolicy.maxDimension > 96
           || !Number.isSafeInteger(gridPolicy.maxVoxels) || gridPolicy.maxVoxels < 8 || gridPolicy.maxVoxels > 300_000) throw new Error(`Field ${field.id} has an invalid bounded evaluation-grid policy.`);
+        if ((storedQh9Mo || storedQh9Density) && field.evaluator.aoConvention !== 'qh9') throw new Error(`Field ${field.id} has an unsupported stored-QH9 AO convention.`);
+        if ((storedQh9Mo || storedQh9Density) && (!/^qm9_[0-9]{6}:frame-[0-9]{6}$/.test(String(field.evaluator.sourceSampleId || ''))
+          || !validHash(field.evaluator.geometryFrameSHA256, `Field ${field.id} QH9 source geometry frame`))) throw new Error(`Field ${field.id} has invalid stored-QH9 sample/frame identity.`);
+        if (storedQh9Mo && field.quantity !== 'orbital') throw new Error(`Field ${field.id} must retain the RHF molecular-orbital quantity.`);
+        if (storedQh9Density && field.quantity !== 'electron-density') throw new Error(`Field ${field.id} must retain the source CCSD electron-density quantity.`);
       } else if (!/\.(?:cube|cub|dx)(?:\.gz)?$/i.test(field.file)) throw new Error(`Field ${field.id} must reference an inert CUBE, OpenDX, or reviewed stored Gaussian JSON asset.`);
       if (field.file.toLowerCase().endsWith('.gz') && field.compression !== 'gzip') throw new Error(`Field ${field.id} gzip filename and compression metadata disagree.`);
       safeRelative(field.file);
@@ -103,7 +115,7 @@ function validateManifest(manifest) {
       if (field.units !== 'bohr^-3' && field.units !== 'bohr^-3/2' && field.units !== 'hartree' && field.units !== 'eV') {
         if (!String(field.units || '').trim() || String(field.units).length > 32) throw new Error(`Field ${field.id} has no usable units.`);
       }
-      if (!storedGaussian) {
+      if (!storedCalculatedField) {
         if (!field.grid || !Array.isArray(field.grid.size) || field.grid.size.length !== 3 || field.grid.size.some(n => !Number.isSafeInteger(n) || n < 1)) throw new Error(`Field ${field.id} has invalid grid dimensions.`);
         const voxels = field.grid.size.reduce((a, b) => a * b, 1);
         if (!Number.isSafeInteger(voxels) || voxels > 1_000_000) throw new Error(`Field ${field.id} exceeds the one-million-voxel limit.`);
@@ -166,8 +178,12 @@ export async function loadOrbitalField(dataset, field, { fetchImpl = globalThis.
   const url = new URL(relative, base);
   const actualOrigin = globalThis.location?.origin || base.origin;
   if (url.origin !== actualOrigin || !url.href.startsWith(base.href)) throw new Error('Orbital file must stay inside the same-origin library.');
-  if (field.evaluator?.type === 'stored-gaussian-sp-mo') {
-    const payloadKey = `${url.href}|${String(field.sha256).toLowerCase()}|${String(field.evaluator.sourceOutputSHA256).toLowerCase()}`;
+  const storedGaussian = field.evaluator?.type === 'stored-gaussian-sp-mo';
+  const storedQh9Mo = field.evaluator?.type === 'stored-qh9-rhf-mo';
+  const storedQh9Density = field.evaluator?.type === 'stored-qh9-ccsd-density';
+  if (storedGaussian || storedQh9Mo || storedQh9Density) {
+    const sourceHash = storedGaussian ? field.evaluator.sourceOutputSHA256 : field.evaluator.sourceShardSHA256;
+    const payloadKey = `${url.href}|${String(field.sha256).toLowerCase()}|${String(sourceHash).toLowerCase()}`;
     let payload = storedCalculationCache.get(payloadKey);
     if (payload) { storedCalculationCache.delete(payloadKey); storedCalculationCache.set(payloadKey, payload); }
     else {
@@ -180,13 +196,24 @@ export async function loadOrbitalField(dataset, field, { fetchImpl = globalThis.
       if (await sha256(rawBytes.buffer) !== validHash(field.textSHA256, `Stored Gaussian ${field.id} text`)) throw new Error('Stored Gaussian decoded asset integrity check failed.');
       try { payload = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(rawBytes)); }
       catch { throw new Error('Stored Gaussian same-origin asset is invalid JSON.'); }
-      if (payload?.source?.itemId !== field.evaluator.sourceItemId
-        || String(payload?.source?.outputSHA256 || '').toLowerCase() !== String(field.evaluator.sourceOutputSHA256).toLowerCase()) throw new Error('Stored Gaussian payload source item/output identity does not match the selected field.');
+      const sourceIdentityMatches = storedGaussian
+        ? payload?.source?.itemId === field.evaluator.sourceItemId
+          && String(payload?.source?.outputSHA256 || '').toLowerCase() === String(field.evaluator.sourceOutputSHA256).toLowerCase()
+        : payload?.source?.moleculeId === field.evaluator.sourceItemId
+          && String(payload?.source?.shardSHA256 || '').toLowerCase() === String(field.evaluator.sourceShardSHA256).toLowerCase()
+          && payload?.source?.sampleId === field.evaluator.sourceSampleId
+          && String(payload?.source?.geometryFrameSHA256 || '').toLowerCase() === String(field.evaluator.geometryFrameSHA256).toLowerCase()
+          && String(dataset.geometry.frameSHA256 || '').toLowerCase() === String(field.evaluator.geometryFrameSHA256).toLowerCase()
+          && payload?.aoConvention === field.evaluator.aoConvention;
+      if (!sourceIdentityMatches) throw new Error('Stored Gaussian payload source identity does not match the selected field.');
       storedCalculationCache.set(payloadKey, payload);
       while (storedCalculationCache.size > MAX_STORED_CALCULATION_CACHE) storedCalculationCache.delete(storedCalculationCache.keys().next().value);
     }
-    const evaluated = await evaluateStoredGaussianMo(payload, field.evaluator.sourceIndex, { ...field.evaluator.gridPolicy, signal });
-    const text = storedGaussianCube(payload, evaluated, { label: `${dataset.name || dataset.id} · source MO ${field.evaluator.sourceIndex}` });
+    const evaluated = storedGaussian ? await evaluateStoredGaussianMo(payload, field.evaluator.sourceIndex, { ...field.evaluator.gridPolicy, signal })
+      : storedQh9Mo ? await evaluateStoredQh9Mo(payload, field.evaluator.sourceIndex, { ...field.evaluator.gridPolicy, signal })
+        : await evaluateStoredQh9CcsdDensity(payload, { ...field.evaluator.gridPolicy, signal });
+    const text = storedGaussian ? storedGaussianCube(payload, evaluated, { label: `${dataset.name || dataset.id} · source MO ${field.evaluator.sourceIndex}` })
+      : storedQh9Cube(payload, evaluated, { label: `${dataset.name || dataset.id} · ${storedQh9Mo ? `source RHF MO ${field.evaluator.sourceIndex}` : 'source CCSD electron density'}` });
     const grid = parseCube(text);
     if (grid.voxelCount !== evaluated.voxelCount || grid.atoms.length !== dataset.geometry.data.trim().split(/\r?\n/).length - 2) throw new Error('Evaluated stored Gaussian grid does not match its source geometry frame.');
     const generatedBytes = new TextEncoder().encode(text);
