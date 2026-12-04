@@ -54,6 +54,7 @@ test('rich field image assertions retain the actual source field state first', (
   assert.match(checker, /cafes-broad-qm9_000001-mo-core-default\.png/u);
   assert.match(checker, /const lowerThreshold = Number\(await page\.locator\('#orbital-isovalue'\)\.getAttribute\('min'\)\)/u);
   assert.match(checker, /setIsovalueByKeyboard\(page, lowerThreshold\)/u);
+  assert.match(checker, /Math\.abs\(loweredState\.orbital\.isovalue - lowerThreshold\) < 1e-9/u);
   assert.match(checker, /cafes-broad-qm9_000001-mo-last\.png/u);
   assert.match(checker, /\['qm9_000184', 'occupied', 'phase', 'cafes-broad-qm9_000184-mo\.png', true\]/u);
   assert.match(checker, /\['qm9_000214', 'latest', 'phase', 'cafes-broad-qm9_000214-mo\.png', true\]/u);
@@ -70,6 +71,8 @@ test('rich field image assertions retain the actual source field state first', (
   assert.match(checker, /const canvas = captureImage\(/u);
   assert.match(checker, /assert\.ok\(canvas\.sceneInk\.sceneInkPixels > 80/u);
   assert.match(checker, /assert\.deepEqual\(mobileCases\.map\(item => item\.moleculeId\), \['qm9_000001', 'qm9_000184', 'qm9_000230'\]\)/u);
+  assert.match(checker, /assert\.deepEqual\(capturedImageNames, expectedImageNames/u);
+  assert.match(checker, /requiredExportMolecules: \['qm9_000001', 'qm9_000184', 'qm9_000214', 'qm9_000230'\]/u);
   assert.doesNotMatch(checker, /assert\.ok\(state\.orbital\.min < 0 && state\.orbital\.max > 0/u);
 });
 

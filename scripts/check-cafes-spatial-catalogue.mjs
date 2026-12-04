@@ -403,7 +403,9 @@ async function verifyCoreContour(page, row, dataset, field, imageStem, { exportL
     defaultDisplayThreshold: defaultThreshold, requestedDisplayThreshold: lowerThreshold,
     thresholdControl: lowered, state: loweredState.orbital, image: coreLowerImage };
   evidence.coreAndLastMo.push({ kind: 'core-lower-source-unit-contour', validationState: 'captured-before-assertions', ...coreLower }); persist();
-  assert.equal(lowered.input, lowerThreshold); assert.equal(loweredState.orbital.isovalue, lowerThreshold);
+  assert.ok(Math.abs(lowered.input - lowerThreshold) < 1e-9);
+  assert.ok(Math.abs(loweredState.orbital.isovalue - lowerThreshold) < 1e-9,
+    'viewer isovalue must match the native source-unit contour within float serialization precision');
   assert.equal(loweredState.orbital.sourceRecordId, row.moleculeId); assert.equal(loweredState.orbital.fieldId, field.id);
   assert.equal(loweredState.orbital.datasetId, dataset.id);
   assert.equal(loweredState.orbital.rendererGeometry?.mappedAtomCount, row.atomCount);
@@ -570,6 +572,7 @@ async function run() {
 
   const mobileCases = [];
   for (const id of ['qm9_000001', 'qm9_000184', 'qm9_000230']) {
+    stageName = `mobile-render-${id}`;
     const row = rich.get(id), dataset = loaded.byMolecule.get(id), field = choiceFields(dataset).occupied;
     await selectExactRecord(row, page, dataset);
     const mobileField = await loadField(row, dataset, field, page, { mode: 'phase' });
@@ -592,6 +595,17 @@ async function run() {
   }
   assert.deepEqual(mobileCases.map(item => item.moleculeId), ['qm9_000001', 'qm9_000184', 'qm9_000230']);
   stage('mobile-methane-cf4-and-largest-molecule-fields-and-controls-fit-375px', { mobileCases });
+
+  const capturedImageNames = evidence.images.map(item => item.name).sort();
+  const expectedImageNames = [...IMAGE_NAMES].sort();
+  const exportedMolecules = [...new Set(evidence.exports.map(item => item.moleculeId))].sort();
+  evidence.visualAndExportCoverage = { capturedImageNames, expectedImageNames, imageCount: capturedImageNames.length,
+    exportedMolecules, requiredExportMolecules: ['qm9_000001', 'qm9_000184', 'qm9_000214', 'qm9_000230'],
+    validationState: 'captured-before-final-assertions' }; persist();
+  assert.deepEqual(capturedImageNames, expectedImageNames, 'all named 12-rich canvas, core/last and three mobile evidence images must be retained');
+  for (const id of ['qm9_000001', 'qm9_000184', 'qm9_000214', 'qm9_000230']) {
+    assert.ok(exportedMolecules.includes(id), `${id} must have a parsed source-frame export`);
+  }
 
   evidence.state = 'passed'; evidence.finishedAt = new Date().toISOString();
   evidence.elapsedMs = Date.parse(evidence.finishedAt) - Date.parse(evidence.startedAt); persist();
