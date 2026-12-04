@@ -415,7 +415,9 @@ function validateManifest(manifest) {
   assert.ok(Number.isFinite(virtual.sourceEigenvalue));
   assert.equal(density.quantity, 'electron-density');
   assert.equal(density.units, GRID_VALUE_UNITS.density);
+  assert.equal(density.defaultIsovalue, 0.03, 'density default is a viewer display threshold in its declared units');
   assert.match(String(density.unitsBasis || density.densityConvention || dataset.provenance?.description || ''), /CCSD 1-RDM/i);
+  assert.match(String(density.unitsBasis || ''), /Viewer-chosen initial contour is 0\.03 electron\/bohr\^3 .*stored values and exports remain unchanged/iu);
   return { dataset, fields: { occupied, virtual, density }, geometry };
 }
 
@@ -560,6 +562,11 @@ async function run() {
   assert.equal(densityState.orbital.fieldQuantity, 'electron-density');
   assert.ok(densityState.orbital.min >= 0, 'CCSD density must remain nonnegative');
   assert.equal(densityState.orbital.surfaceCount, 1, 'positive density mode must create one source-density isosurface');
+  assert.ok(Math.abs(densityState.orbital.isovalue - 0.03) < 1e-8, 'density view must use its unit-aware display default');
+  recordDiagnostic('density-field-loaded-before-visibility-gate', { state: densityState,
+    selectedFieldId: await page.locator('#orbital-field').inputValue(), mode: await page.locator('#orbital-mode').inputValue(),
+    isovalue: densityState.orbital.isovalue, units: validated.fields.density.units,
+    note: '0.03 electron/bohr^3 is a viewer-chosen adjustable contour; raw source values remain unchanged.' });
   const densityProvenance = await page.locator('#orbital-provenance').innerText();
   assert.match(densityProvenance, /qm9_000001:frame-000217/u);
   assert.match(densityProvenance, /electron\/bohr\^3/iu);

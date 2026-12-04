@@ -88,7 +88,8 @@ const fields = payload.molecularOrbitals.map(orbital => ({
 fields.push({
   id: 'ccsd-density', label: 'Source spin-summed unrelaxed CCSD electron density',
   quantity: 'electron-density', units: 'electron/bohr^3',
-  unitsBasis: `${payload.densityConvention} It is evaluated as φᵀ D_CCSD φ with no added spin factor; this is not a density reconstructed from RHF occupations.`,
+  defaultIsovalue: 0.03,
+  unitsBasis: `${payload.densityConvention} It is evaluated as φᵀ D_CCSD φ with no added spin factor; this is not a density reconstructed from RHF occupations. Viewer-chosen initial contour is 0.03 electron/bohr^3 for readable display and is adjustable; stored values and exports remain unchanged.`,
   evaluator: { type: 'stored-qh9-ccsd-density', sourceItemId: payload.source.moleculeId,
     sourceSampleId: payload.source.sampleId, sourceShardSHA256: payload.source.shardSHA256,
     geometryFrameSHA256: payload.source.geometryFrameSHA256, aoConvention: payload.aoConvention,

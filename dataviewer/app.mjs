@@ -1177,7 +1177,9 @@ async function loadSelectedOrbital() {
     if (isStoredCalculatedField(field)) {
       const range = volumeRange(loaded.grid.values);
       const displayScale = Math.max(Math.abs(range.min), Math.abs(range.max));
-      if (displayScale > 0) setOrbitalIsovalue(displayScale * 0.05, volumeUnits());
+      const defaultIsovalue = Number(field.defaultIsovalue);
+      if (defaultIsovalue > 0) setOrbitalIsovalue(defaultIsovalue, volumeUnits());
+      else if (displayScale > 0) setOrbitalIsovalue(displayScale * 0.05, volumeUnits());
     }
     if (field.unitsUnknown === true && !(field.defaultIsovalue > 0)
       && (field.quantity === 'orbital' || Boolean(field.orbitalKind))) {
