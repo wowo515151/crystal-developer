@@ -258,7 +258,8 @@ async function exerciseField(manifest, datasetId, fieldId, query, imageName, sea
   assert.equal(await page.locator('#orbital-panel').getAttribute('open'), '');
   const provenance = await page.locator('#orbital-provenance').innerText();
   assert.ok(provenance.length > 10, 'selected field provenance must remain visible');
-  if (dataset.providerId === 'archived-orbital-fields') assert.match(provenance, /archived-reference/u);
+  if (dataset.providerId === 'archived-orbital-fields') assert.match(provenance, /archived references/iu,
+    'visible field provenance must identify the archived reference collection');
   if (dataset.providerId === 'materials-cloud-electron-density') {
     assert.match(provenance, /CC BY 4.0/iu);
     assert.match(provenance, /all-electron versus valence-electron convention remains unresolved/iu);
