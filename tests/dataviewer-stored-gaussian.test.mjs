@@ -42,6 +42,31 @@ test('evaluates the selected stored MO and serializes a parseable Bohr CUBE with
   assert.ok(Math.abs(parsed.origin[0] - evaluated.originBohr[0] * 0.529177210903) < 1e-5);
 });
 
+test('maps oriented p-x samples to non-cubic CUBE coordinates with z-fast renderer ordering', async () => {
+  const data = payload({
+    atoms: [
+      { atomicNumber: 1, positionAngstrom: [0, 0, 0] },
+      { atomicNumber: 2, positionAngstrom: [1.058354421806, 2.116708843612, 3.175063265418] },
+    ],
+    molecularOrbitals: [{ sourceIndex: 1, occupancyMarker: 'O', eigenvalueSourceUnits: -0.5,
+      coefficients: [0, 1, 0, 0] }],
+  });
+  const evaluated = await evaluateStoredGaussianMo(data, 1, { spacingBohr: 0.5, marginBohr: 2,
+    maxDimension: 32, maxVoxels: 10_000 });
+  const [nx, ny, nz] = evaluated.dimensions;
+  assert.notEqual(nx, ny); assert.notEqual(ny, nz); assert.notEqual(nx, nz);
+  const cube = parseCube(storedGaussianCube(data, evaluated));
+  const index = (ix, iy, iz) => ix * ny * nz + iy * nz + iz;
+  const iy = Math.round(-evaluated.originBohr[1] / evaluated.spacingBohr);
+  const iz = Math.round(-evaluated.originBohr[2] / evaluated.spacingBohr);
+  const centerX = Math.round(-evaluated.originBohr[0] / evaluated.spacingBohr);
+  const plusX = cube.values[index(centerX + 1, iy, iz)];
+  const minusX = cube.values[index(centerX - 1, iy, iz)];
+  assert.ok(plusX > 0 && minusX < 0, 'the source p-x orbital must change sign across its own x-oriented center');
+  const oldXFastIndex = centerX + 1 + nx * (iy + ny * iz);
+  assert.ok(cube.values[oldXFastIndex] < 0, 'the non-cubic fixture must distinguish the former x-fast transposition');
+});
+
 test('rejects missing MO indexes and malformed AO mappings', async () => {
   await assert.rejects(evaluateStoredGaussianMo(payload(), 99), /not present/);
   const malformed = payload(); malformed.shells[1].aoIndices[2] = 1;

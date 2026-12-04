@@ -315,12 +315,15 @@ def evaluate_orbital_grid(calculation: StoredCalculation, source_mo_index: int, 
         dimensions = [max(2, int(math.ceil((maxima[axis] - minima[axis]) / spacing)) + 1) for axis in range(3)]
     axes = [[spacing if i == j else 0.0 for j in range(3)] for i in range(3)]
     values: list[float] = []
-    for iz in range(dimensions[2]):
-        z = minima[2] + iz * spacing
+    # CUBE scalar data are serialized with z varying fastest. Keep the
+    # in-memory flat field in that same order so the renderer's x*ny*nz +
+    # y*nz + z indexing maps each value back to its evaluated coordinate.
+    for ix in range(dimensions[0]):
+        x = minima[0] + ix * spacing
         for iy in range(dimensions[1]):
             y = minima[1] + iy * spacing
-            for ix in range(dimensions[0]):
-                x = minima[0] + ix * spacing
+            for iz in range(dimensions[2]):
+                z = minima[2] + iz * spacing
                 ao_values = [0.0] * len(calculation.ao_labels)
                 for shell in calculation.shells:
                     cx, cy, cz = centers[shell.atom_index]

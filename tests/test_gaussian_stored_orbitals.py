@@ -62,6 +62,22 @@ def two_atom_gaussian_text(*, second_owner: int = 2) -> str:
     ))
 
 
+def oriented_gaussian_text() -> str:
+    return "\n".join((
+        " Standard basis: fixture S/P", "                           Input orientation:",
+        " ---------------------------------------------------------------------", " Center Atomic Atomic Coordinates (Angstrom)",
+        " Number Number Type X Y Z", " ---------------------------------------------------------------------",
+        " 1 1 0 0.000000 0.000000 0.000000", " 2 2 0 1.058354421806 2.116708843612 3.175063265418",
+        " ---------------------------------------------------------------------", " AO basis set in the form of general basis input (Overlap normalization):",
+        " 1 0", " S 1 1.00 0.000000000000", " 1.0D+00 1.0D+00",
+        " P 1 1.00 0.000000000000", " 5.0D-01 1.0D+00", " ****",
+        " 2 0", " S 1 1.00 0.000000000000", " 1.0D+00 1.0D+00", " ****",
+        " Molecular Orbital Coefficients:", " 1 2 3 4 5", " O V V V V", " Eigenvalues -- -0.5 0.1 0.2 0.3 0.4",
+        " 1 1 H 1S 0 0 0 0 0", " 2 2PX 1 0 0 0 0", " 3 2PY 0 1 0 0 0",
+        " 4 2PZ 0 0 1 0 0", " 5 2 He 1S 0 0 0 1 0", "",
+    ))
+
+
 class StoredGaussianOrbitalTests(unittest.TestCase):
     def test_staged_iochem_source_output_is_hash_pinned_and_parses_as_inert_data(self):
         repository = pathlib.Path(__file__).resolve().parents[1]
@@ -95,6 +111,28 @@ class StoredGaussianOrbitalTests(unittest.TestCase):
         cube = MODULE.cube_text(grid, label="source fixture")
         self.assertIn("Signed molecular-orbital amplitude", cube)
         self.assertEqual(sum(len(row.split()) for row in cube.splitlines()[7:]), grid["voxelCount"])
+
+    def test_oriented_p_x_values_follow_z_fast_cube_order_on_non_cubic_grid(self):
+        calculation = MODULE.parse_stored_calculation(oriented_gaussian_text())
+        grid = MODULE.evaluate_orbital_grid(calculation, 1, spacing_bohr=0.5, margin_bohr=2.0,
+                                            max_dimension=32, max_voxels=10_000)
+        nx, ny, nz = grid["dimensions"]
+        self.assertNotEqual(nx, ny); self.assertNotEqual(ny, nz); self.assertNotEqual(nx, nz)
+        cube_lines = MODULE.cube_text(grid, label="oriented p-x fixture").splitlines()
+        cube_values = [float(value) for row in cube_lines[6 + len(grid["atoms"]):] for value in row.split()]
+        self.assertEqual(len(cube_values), nx * ny * nz)
+        index = lambda ix, iy, iz: ix * ny * nz + iy * nz + iz
+        spacing = grid["axesBohr"][0][0]
+        iy = round(-grid["originBohr"][1] / spacing)
+        iz = round(-grid["originBohr"][2] / spacing)
+        center_x = round(-grid["originBohr"][0] / spacing)
+        plus_x = cube_values[index(center_x + 1, iy, iz)]
+        minus_x = cube_values[index(center_x - 1, iy, iz)]
+        self.assertGreater(plus_x, 0)
+        self.assertLess(minus_x, 0)
+        old_x_fast_index = center_x + 1 + nx * (iy + ny * iz)
+        self.assertLess(cube_values[old_x_fast_index], 0,
+                        "the non-cubic fixture must distinguish the former x-fast transposition")
 
     def test_rejects_truncated_coefficient_table(self):
         text = gaussian_text(ao_rows=("    1 1 H 1S  0.80000  0.10000  0.10000  0.10000",))

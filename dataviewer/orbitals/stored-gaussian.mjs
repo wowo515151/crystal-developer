@@ -101,14 +101,14 @@ export async function evaluateStoredGaussianMo(rawPayload, sourceIndex, {
   }) }));
   const ao = new Float64Array(payload.basisFunctions);
   const [nx, ny, nz] = spec.dimensions;
-  let offset = 0;
-  for (let iz = 0; iz < nz; iz++) {
+  // Match CUBE/3Dmol's flat-field index: x*ny*nz + y*nz + z (z fastest).
+  for (let ix = 0; ix < nx; ix++) {
     if (signal?.aborted) throw abortError();
-    const z = spec.originBohr[2] + iz * spec.spacingBohr;
+    const x = spec.originBohr[0] + ix * spec.spacingBohr;
     for (let iy = 0; iy < ny; iy++) {
       const y = spec.originBohr[1] + iy * spec.spacingBohr;
-      for (let ix = 0; ix < nx; ix++) {
-        const x = spec.originBohr[0] + ix * spec.spacingBohr;
+      for (let iz = 0; iz < nz; iz++) {
+        const z = spec.originBohr[2] + iz * spec.spacingBohr;
         ao.fill(0);
         for (const shell of preparedShells) {
           const center = spec.centers[shell.atomIndex];
@@ -130,10 +130,10 @@ export async function evaluateStoredGaussianMo(rawPayload, sourceIndex, {
         let value = 0;
         for (let i = 0; i < ao.length; i++) value += orbital.coefficients[i] * ao[i];
         if (!Number.isFinite(value) || Math.abs(value) > 3.4e38) throw new Error('Stored Gaussian evaluation produced a non-finite or out-of-range value.');
-        values[offset++] = value;
+        values[ix * ny * nz + iy * nz + iz] = value;
       }
     }
-    if ((iz + 1) % yieldEverySlices === 0) {
+    if ((ix + 1) % yieldEverySlices === 0) {
       await new Promise(resolve => setTimeout(resolve, 0));
     }
   }
