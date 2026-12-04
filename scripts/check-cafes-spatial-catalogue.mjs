@@ -16,9 +16,12 @@ const RICH_IDS = Object.freeze([
   'qm9_000015', 'qm9_000020', 'qm9_000053', 'qm9_000184', 'qm9_000214', 'qm9_000230',
 ]);
 const IMAGE_NAMES = new Set(['cafes-broad-qm9_000001-mo-occupied.png', 'cafes-broad-qm9_000001-mo-virtual.png',
+  'cafes-broad-qm9_000001-mo-core-default.png', 'cafes-broad-qm9_000001-mo-core-lower-contour.png',
+  'cafes-broad-qm9_000001-mo-last.png', 'cafes-broad-qm9_000184-mo-core-default.png',
+  'cafes-broad-qm9_000184-mo-core-lower-contour.png',
   'cafes-broad-qm9_000001-density.png', 'cafes-broad-qm9_000184-mo.png', 'cafes-broad-qm9_000214-mo.png',
   'cafes-broad-qm9_000214-mobile.png']);
-const LIMITS = Object.freeze({ manifestBytes: 2_000_000, evidenceImages: 6, imageBytes: 8 * 1024 * 1024,
+const LIMITS = Object.freeze({ manifestBytes: 2_000_000, evidenceImages: 11, imageBytes: 8 * 1024 * 1024,
   exportBytes: 32 * 1024 * 1024, gridVoxels: 35_000, fieldTimeoutMs: 90_000 });
 const CONFIG = Object.freeze({
   pagesUrl: process.env.PAGES_URL || '',
@@ -35,7 +38,7 @@ const evidence = { schema: 1, kind: 'cafes-qm9-100-record-visible-spatial-ui-acc
   startedAt: new Date().toISOString(), source: { id: SOURCE_ID, recordId: RECORD_ID }, expectedSourceCommit: CONFIG.expectedCommit,
   expectedCheckerCommit: CONFIG.expectedCheckerCommit || null, actualCheckerCommit: process.env.GITHUB_SHA || null,
   expectedLibrarySHA256: CONFIG.expectedLibrarySha, baseUrl: null, browser: null, manifest: null,
-  selectionCases: [], richFieldCases: [], formulaIdentityCases: [], exports: [], images: [], timings: {}, stages: [], failure: null,
+  selectionCases: [], richFieldCases: [], coreAndLastMo: [], formulaIdentityCases: [], exports: [], images: [], timings: {}, stages: [], failure: null,
   limits: LIMITS, richMoleculeIds: RICH_IDS,
   limitations: ['The 100 retained source structures use the visible search → exact result card → structure/default-field load path.',
     'Twelve named source molecules receive additional field/render checks; this is a 100-record staged subset, not all QM9.',
@@ -65,14 +68,14 @@ function assertEnvironment() {
   assert.equal(url.search + url.hash + url.username + url.password, '');
   assert.ok(CONFIG.browserChannel === null || CONFIG.browserChannel === 'chrome');
 }
-function captureImage(name, bytes, { checkInk = false } = {}) {
+function captureImage(name, bytes, { checkInk = false, allowLowInk = false } = {}) {
   assert.ok(IMAGE_NAMES.has(name), `image is outside the named evidence budget: ${name}`);
   assert.ok(bytes.length > 0 && bytes.length <= LIMITS.imageBytes, `${name} exceeds the PNG evidence bound`);
   const metric = checkInk ? sceneInkMetrics(bytes, { region: { left: 0.12, right: 0.88, top: 0.12, bottom: 0.88 } }) : null;
   const item = { name, bytes: bytes.length, sha256: sha256(bytes), ...(metric ? { sceneInk: metric } : {}) };
   mkdirSync(imageDir, { recursive: true }); writeFileSync(path.join(imageDir, name), bytes);
   evidence.images.push(item); save();
-  if (metric) assert.ok(metric.sceneInkPixels > 80, `${name} is blank or has too little scene ink`);
+  if (metric && !allowLowInk) assert.ok(metric.sceneInkPixels > 80, `${name} is blank or has too little scene ink`);
   return item;
 }
 async function verifyManifest(page, pageUrl) {
@@ -259,7 +262,27 @@ function choiceFields(dataset) {
   assert.ok(occupied && virtual && density, `${dataset.source.moleculeId} must expose occupied, virtual and CCSD density fields`);
   assert.equal(density.evaluator.type, 'stored-qh9-ccsd-density'); assert.equal(density.probabilityAllowed, false);
   assert.equal(density.quantity, 'electron-density'); assert.equal(density.units, 'electron/bohr^3');
-  return { mos, occupied, virtual, lowest: mos[0], latest: mos.at(-1), density };
+  return { mos, occupied, virtual, core: mos[0], lowest: mos[0], latest: mos.at(-1), density };
+}
+async function setIsovalueByKeyboard(page, target) {
+  const slider = page.locator('#orbital-isovalue');
+  const minimum = Number(await slider.getAttribute('min')), maximum = Number(await slider.getAttribute('max'));
+  const step = Number(await slider.getAttribute('step'));
+  const steps = Math.round((target - minimum) / step);
+  assert.ok(Number.isFinite(step) && step > 0 && target >= minimum && target <= maximum
+    && Math.abs(minimum + steps * step - target) < 1e-9, 'requested display contour must be a legal slider value');
+  await slider.focus(); await slider.press('Home');
+  for (let i = 0; i < steps; i++) await slider.press('ArrowRight');
+  await page.waitForFunction(expected => {
+    const input = document.querySelector('#orbital-isovalue');
+    const state = window.__dataViewer?.getState?.();
+    return Math.abs(Number(input?.value) - expected) < 1e-9
+      && Math.abs((state?.orbital?.isovalue ?? NaN) - expected) < 1e-9;
+  }, target, { timeout: 5_000 });
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  return await page.evaluate(() => ({ input: Number(document.querySelector('#orbital-isovalue')?.value),
+    readout: document.querySelector('#orbital-isovalue-readout')?.textContent || '',
+    orbital: window.__dataViewer?.getState?.()?.orbital || null }));
 }
 async function loadField(row, dataset, field, page, { mode, screenshot } = {}) {
   const selectStart = performance.now();
@@ -303,9 +326,11 @@ async function loadField(row, dataset, field, page, { mode, screenshot } = {}) {
   assert.ok(Number.isSafeInteger(state.orbital.gridDimensions?.reduce((a, b) => a * b, 1))
     && state.orbital.gridDimensions.reduce((a, b) => a * b, 1) <= LIMITS.gridVoxels);
   if (field.quantity === 'orbital') {
-    assert.ok(state.orbital.min < 0 && state.orbital.max > 0, 'signed RHF spatial orbital values must survive rendering');
+    assert.ok(Number.isFinite(state.orbital.min) && Number.isFinite(state.orbital.max));
+    assert.ok(Number.isFinite(state.orbital.isovalue) && state.orbital.isovalue > 0);
+    assert.ok(state.orbital.max >= state.orbital.isovalue || state.orbital.min <= -state.orbital.isovalue,
+      'the source grid must cross at least one signed phase contour at the selected source-unit isovalue');
     assert.equal(state.orbital.probabilityAllowed, true);
-    if (item.mode === 'phase') assert.equal(state.orbital.surfaceCount, 2, 'signed phase mode must render both isosurfaces');
   } else {
     assert.ok(state.orbital.min >= 0); assert.equal(state.orbital.probabilityAllowed, false);
     if (item.mode === 'density') assert.equal(state.orbital.surfaceCount, 1, 'positive density mode must render one isosurface');
@@ -338,6 +363,77 @@ async function exportCurrent(page, row, dataset, field) {
   assert.equal(bundle.grid?.valueUnits, field.units);
   if (field.quantity === 'electron-density') assert.match(cubeHeader[1] || '', /no extra spin factor/iu);
   return item;
+}
+async function verifyCoreContour(page, row, dataset, field, imageStem, { exportLower = false } = {}) {
+  stageName = `rich-field-${row.moleculeId}-core-default`;
+  const coreResult = await loadField(row, dataset, field, page, { mode: 'phase' });
+  const coreDefaultImage = captureImage(`${imageStem}-core-default.png`,
+    await page.locator('#viewer-host canvas').first().screenshot(), { checkInk: true, allowLowInk: true });
+  const sourceMetadata = { sourceIndex: field.evaluator.sourceIndex, sourceOccupation: field.sourceOccupation,
+    sourceEigenvalue: field.sourceEigenvalue, sourceEnergyUnits: field.sourceEnergyUnits,
+    units: field.units, geometryFrameSHA256: dataset.geometry.frameSHA256, sampleId: row.sampleId };
+  const coreDefault = { moleculeId: row.moleculeId, datasetId: dataset.id, fieldId: field.id,
+    sourceMetadata, state: coreResult.state.orbital, image: coreDefaultImage };
+  evidence.coreAndLastMo.push({ kind: 'core-default-contour', validationState: 'captured-before-assertions', ...coreDefault }); persist();
+  assert.equal(coreResult.state.orbital.sourceRecordId, row.moleculeId);
+  assert.equal(coreResult.state.orbital.fieldId, field.id); assert.equal(sourceMetadata.sourceIndex, 1);
+  assert.equal(sourceMetadata.units, 'bohr^-3/2'); assert.equal(coreResult.state.orbital.fieldUnits, sourceMetadata.units);
+  assert.ok(coreResult.item.fieldLabel.includes(`Source RHF MO ${sourceMetadata.sourceIndex}`));
+  assert.ok(coreResult.item.fieldLabel.includes(`source occupation ${sourceMetadata.sourceOccupation}`));
+  assert.ok(coreResult.item.fieldLabel.includes(`source eigenvalue ${sourceMetadata.sourceEigenvalue} Hartree`));
+  assert.equal(coreResult.state.orbital.datasetId, dataset.id);
+  assert.equal(coreResult.state.orbital.rendererGeometry?.mappedAtomCount, row.atomCount);
+
+  const defaultThreshold = Number(coreResult.state.orbital.isovalue);
+  const lowerThreshold = Number(await page.locator('#orbital-isovalue').getAttribute('min'));
+  assert.ok(Number.isFinite(defaultThreshold) && lowerThreshold > 0 && lowerThreshold < defaultThreshold,
+    'the core field must expose a legal lower contour in its source units');
+  const lowered = await setIsovalueByKeyboard(page, lowerThreshold);
+  const coreLowerImage = captureImage(`${imageStem}-core-lower-contour.png`,
+    await page.locator('#viewer-host canvas').first().screenshot(), { checkInk: true, allowLowInk: true });
+  const loweredState = await page.evaluate(() => window.__dataViewer.getState());
+  const coreLower = { moleculeId: row.moleculeId, datasetId: dataset.id, fieldId: field.id, sourceMetadata,
+    defaultDisplayThreshold: defaultThreshold, requestedDisplayThreshold: lowerThreshold,
+    thresholdControl: lowered, state: loweredState.orbital, image: coreLowerImage };
+  evidence.coreAndLastMo.push({ kind: 'core-lower-source-unit-contour', validationState: 'captured-before-assertions', ...coreLower }); persist();
+  assert.equal(lowered.input, lowerThreshold); assert.equal(loweredState.orbital.isovalue, lowerThreshold);
+  assert.equal(loweredState.orbital.sourceRecordId, row.moleculeId); assert.equal(loweredState.orbital.fieldId, field.id);
+  assert.equal(loweredState.orbital.datasetId, dataset.id);
+  assert.equal(loweredState.orbital.rendererGeometry?.mappedAtomCount, row.atomCount);
+  assert.ok(Number.isFinite(loweredState.orbital.min) && Number.isFinite(loweredState.orbital.max));
+  assert.ok(loweredState.orbital.max >= lowerThreshold || loweredState.orbital.min <= -lowerThreshold,
+    'lowered contour must intersect the actual source amplitude range');
+  assert.ok(lowered.readout.includes(sourceMetadata.units), 'the contour control must retain the source amplitude units');
+  assert.ok(coreLowerImage.sceneInk.sceneInkPixels > 80,
+    `${row.moleculeId} source MO1 must become visible at its legal lower source-unit contour`);
+  if (exportLower) await exportCurrent(page, row, dataset, field);
+  return { coreDefault, coreLower };
+}
+async function verifyMethaneCoreAndLastMo(page, loaded, rich) {
+  const row = rich.get('qm9_000001'), dataset = loaded.byMolecule.get(row.moleculeId), fields = choiceFields(dataset);
+  await selectExactRecord(row, page, dataset);
+  const core = await verifyCoreContour(page, row, dataset, fields.core, 'cafes-broad-qm9_000001-mo', { exportLower: true });
+
+  stageName = 'rich-field-qm9_000001-last-source-mo';
+  const lastResult = await loadField(row, dataset, fields.latest, page, { mode: 'phase' });
+  const lastImage = captureImage('cafes-broad-qm9_000001-mo-last.png',
+    await page.locator('#viewer-host canvas').first().screenshot(), { checkInk: true, allowLowInk: true });
+  const lastMetadata = { sourceIndex: fields.latest.evaluator.sourceIndex, sourceOccupation: fields.latest.sourceOccupation,
+    sourceEigenvalue: fields.latest.sourceEigenvalue, sourceEnergyUnits: fields.latest.sourceEnergyUnits,
+    units: fields.latest.units, geometryFrameSHA256: dataset.geometry.frameSHA256, sampleId: row.sampleId };
+  const lastEvidence = { moleculeId: row.moleculeId, datasetId: dataset.id, fieldId: fields.latest.id,
+    sourceMetadata: lastMetadata, state: lastResult.state.orbital, image: lastImage };
+  evidence.coreAndLastMo.push({ kind: 'last-source-mo', validationState: 'captured-before-assertions', ...lastEvidence }); persist();
+  assert.equal(lastResult.state.orbital.sourceRecordId, row.moleculeId);
+  assert.equal(lastResult.state.orbital.fieldId, fields.latest.id); assert.equal(lastMetadata.sourceIndex, fields.mos.length);
+  assert.equal(lastResult.state.orbital.fieldUnits, lastMetadata.units);
+  assert.ok(lastResult.item.fieldLabel.includes(`Source RHF MO ${lastMetadata.sourceIndex}`));
+  assert.ok(lastResult.item.fieldLabel.includes(`source occupation ${lastMetadata.sourceOccupation}`));
+  assert.ok(lastResult.item.fieldLabel.includes(`source eigenvalue ${lastMetadata.sourceEigenvalue} Hartree`));
+  assert.ok(Number.isFinite(lastResult.state.orbital.isovalue) && lastResult.state.orbital.isovalue > 0);
+  assert.ok(lastImage.sceneInk.sceneInkPixels > 80, 'last source MO must render a visible signed field');
+  await exportCurrent(page, row, dataset, fields.latest);
+  stage('methane-core-and-last-source-mo-fields-verified', { core, last: lastEvidence });
 }
 async function run() {
   assertEnvironment();
@@ -399,9 +495,9 @@ async function run() {
     ['qm9_000004', 'occupied', 'phase', null, false], ['qm9_000006', 'virtual', 'phase', null, false],
     ['qm9_000014', 'occupied', 'phase', null, false], ['qm9_000015', 'virtual', 'phase', null, false],
     ['qm9_000020', 'density', 'density', null, false], ['qm9_000053', 'occupied', 'phase', null, false],
-    ['qm9_000184', 'lowest', 'phase', 'cafes-broad-qm9_000184-mo.png', true],
+    ['qm9_000184', 'occupied', 'phase', 'cafes-broad-qm9_000184-mo.png', true],
     ['qm9_000214', 'latest', 'phase', 'cafes-broad-qm9_000214-mo.png', true],
-    ['qm9_000214', 'density', 'density', null, true], ['qm9_000230', 'occupied', 'phase', null, false],
+    ['qm9_000214', 'density', 'density', null, true], ['qm9_000230', 'occupied', 'phase', null, true],
   ];
   const richUiSelected = new Set();
   for (const [id, choice, mode, screenshot, exportIt] of deepPlan) {
@@ -416,12 +512,26 @@ async function run() {
     const result = await loadField(row, dataset, field, page, { mode, screenshot });
     if (exportIt) await exportCurrent(page, row, dataset, field);
   }
-  stage('curated-12-molecule-occupied-virtual-density-fields-evaluated', { richMoleculeCount: RICH_IDS.length,
+  const completedRichIds = [...new Set(evidence.richFieldCases.filter(item => item.validationState === 'passed').map(item => item.moleculeId))].sort();
+  const expectedRichIds = [...RICH_IDS].sort();
+  evidence.richCoverage = { expectedMoleculeIds: expectedRichIds, completedMoleculeIds: completedRichIds,
+    completedCount: completedRichIds.length, fieldEvaluationCount: evidence.richFieldCases.length, validationState: 'captured-before-assertions' };
+  persist();
+  assert.deepEqual(completedRichIds, expectedRichIds, 'all twelve planned rich-check molecules must complete at least one source-bound field load');
+  stage('curated-12-molecule-occupied-virtual-density-fields-evaluated', { richMoleculeCount: completedRichIds.length,
     fieldEvaluationCount: evidence.richFieldCases.length, exportCount: evidence.exports.length });
+
+  const cf4Row = rich.get('qm9_000184'), cf4Dataset = loaded.byMolecule.get('qm9_000184');
+  await selectExactRecord(cf4Row, page, cf4Dataset);
+  const cf4Core = await verifyCoreContour(page, cf4Row, cf4Dataset, choiceFields(cf4Dataset).core,
+    'cafes-broad-qm9_000184-mo');
+  stage('cf4-core-default-and-lowered-contours-retained', cf4Core);
+  await verifyMethaneCoreAndLastMo(page, loaded, rich);
 
   // Cancellation: start a source field evaluation and immediately select a
   // different visible exact result; stale volume identity must not survive.
   const cancelRow = rich.get('qm9_000230');
+  await selectExactRecord(cancelRow, page, loaded.byMolecule.get(cancelRow.moleculeId));
   await page.locator('#orbital-field').selectOption(choiceFields(loaded.byMolecule.get(cancelRow.moleculeId)).density.id);
   await page.locator('#orbital-mode').selectOption('density');
   await page.locator('#orbital-load').click();

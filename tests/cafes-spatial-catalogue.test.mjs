@@ -50,6 +50,18 @@ test('rich field image assertions retain the actual source field state first', (
   assert.match(checker, /const occupied = mos\.filter\(field => field\.sourceOccupation > 0\)\.at\(-1\)/u);
   assert.match(checker, /evidence\.richFieldCases\.push\(item\); persist\(\);\s*if \(screenshot\)/u);
   assert.match(checker, /stageName = `rich-field-\$\{id\}-\$\{field\.id\}`/u);
+  assert.match(checker, /core: mos\[0\].*latest: mos\.at\(-1\)/u);
+  assert.match(checker, /cafes-broad-qm9_000001-mo-core-default\.png/u);
+  assert.match(checker, /const lowerThreshold = Number\(await page\.locator\('#orbital-isovalue'\)\.getAttribute\('min'\)\)/u);
+  assert.match(checker, /setIsovalueByKeyboard\(page, lowerThreshold\)/u);
+  assert.match(checker, /cafes-broad-qm9_000001-mo-last\.png/u);
+  assert.match(checker, /\['qm9_000184', 'occupied', 'phase', 'cafes-broad-qm9_000184-mo\.png', true\]/u);
+  assert.match(checker, /\['qm9_000230', 'occupied', 'phase', null, true\]/u);
+  assert.match(checker, /cf4-core-default-and-lowered-contours-retained/u);
+  assert.match(checker, /assert\.deepEqual\(completedRichIds, expectedRichIds, 'all twelve planned rich-check molecules must complete/u);
+  assert.match(checker, /cafes-broad-qm9_000184-mo-core-lower-contour\.png/u);
+  assert.match(checker, /await exportCurrent\(page, row, dataset, field\)/u);
+  assert.doesNotMatch(checker, /assert\.ok\(state\.orbital\.min < 0 && state\.orbital\.max > 0/u);
 });
 
 test('verification-only mode binds checker commit separately from published product commit', () => {

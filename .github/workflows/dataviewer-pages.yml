@@ -171,7 +171,7 @@ jobs:
           BROWSER_CHANNEL: chrome
           CAFES_EXPECTED_LIBRARY_SHA256: ${{ needs.build-and-test.outputs.orbital_library_sha256 }}
         run: |
-          echo "20db9cde283d2392c2f509fa0a9baa2d56aa8e015f6c8c304f57d61f93e25d70  scripts/check-cafes-spatial-catalogue.mjs" | sha256sum --check --status
+          echo "7e3a5cf424b7bc46b61ef17ba0f87204bdca4be4211a5b972837a891679ebbe2  scripts/check-cafes-spatial-catalogue.mjs" | sha256sum --check --status
           node scripts/check-cafes-spatial-catalogue.mjs
       - name: Retain actual-origin JSON evidence
         if: always()
