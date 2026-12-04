@@ -21,13 +21,20 @@ assert.equal(rootUrl.search + rootUrl.hash + rootUrl.username + rootUrl.password
 
 const expectedLibrarySha = '54ffc4543bd6f92e38ec9dc7d4d7d2a3121411aeb46ba3be0c5e0910bccc977f';
 const expectedLibraryBytes = 114778;
+const matrixSegment = process.env.MATRIX_SEGMENT || 'full';
+assert.ok(['full', 'electronic-tail'].includes(matrixSegment), `unsupported matrix segment ${matrixSegment}`);
 const imageDir = path.resolve('dataviewer-electronic-matrix-evidence/render-images');
 const evidenceFile = path.resolve('dataviewer-electronic-matrix-evidence/report.json');
 const sha256 = value => createHash('sha256').update(value).digest('hex');
 const imageBudget = new Set(ELECTRONIC_IMAGE_NAMES);
 const evidence = {
   schema: 1, state: 'running', startedAt: new Date().toISOString(), url: rootUrl.href,
-  expectedReleaseCommit: PUBLISHED_RELEASE_COMMIT, manifest: { expectedSha256: expectedLibrarySha, expectedBytes: expectedLibraryBytes },
+  matrixSegment, expectedReleaseCommit: PUBLISHED_RELEASE_COMMIT, manifest: { expectedSha256: expectedLibrarySha, expectedBytes: expectedLibraryBytes },
+  ...(matrixSegment === 'electronic-tail' ? { reusedArchivedFieldChecks: { runId: 47252210473,
+    sourceCommit: PUBLISHED_RELEASE_COMMIT, manifestSha256: expectedLibrarySha,
+    scope: [...ARCHIVED_DATASET_CASES.map(item => `${item.datasetId}/${item.fieldId}`),
+      'water-b3lyp-631gstar/mo6', 'water-b3lyp-631gstar/density'],
+    note: 'These exact archive field checks passed individually in run 47252210473; that overall run stopped later at a test-driver Al range-slider value equality assertion. See that run’s JSON for source-grid, atom-frame, export and PNG evidence.' } } : {}),
   reusedCoverageReference: { runId: 47234864956, sourceCommit: PUBLISHED_RELEASE_COMMIT,
     scope: 'Previously accepted discovery/error/cancel/race/mobile controls; this matrix focuses on expanded archived fields, Al/NiO renderings, and three current NOMAD graphs.' },
   browser: null, checks: [], fieldLoads: [], graphLoads: [], renderImages: [], limitations: [
@@ -311,11 +318,19 @@ async function exerciseField(manifest, datasetId, fieldId, query, imageName, sea
   }
   let densityControls = null;
   if (dataset.providerId === 'materials-cloud-electron-density') {
-    const threshold = page.locator('#orbital-isovalue'), start = Number(await threshold.inputValue()), max = Number(await threshold.getAttribute('max'));
-    const next = start < max ? Math.min(max, start + Math.max(0.002, start * 0.25)) : Math.max(Number(await threshold.getAttribute('min')), start - 0.002);
-    await threshold.evaluate((input, value) => { input.value = String(value); input.dispatchEvent(new Event('input', { bubbles: true })); }, next);
-    await page.waitForFunction(value => Number(document.querySelector('#orbital-isovalue')?.value) === value
-      && window.__dataViewer?.getState()?.orbital?.isovalue === value, next, { timeout: 10_000 });
+    const threshold = page.locator('#orbital-isovalue'), start = Number(await threshold.inputValue());
+    const sliderBox = await threshold.boundingBox();
+    assert.ok(sliderBox && sliderBox.width > 100, 'Al threshold control must be visibly reachable');
+    await threshold.click({ position: { x: sliderBox.width * 0.4, y: sliderBox.height / 2 } });
+    await page.waitForFunction(initial => {
+      const inputValue = Number(document.querySelector('#orbital-isovalue')?.value);
+      const stateValue = window.__dataViewer?.getState()?.orbital?.isovalue;
+      return Number.isFinite(inputValue) && Number.isFinite(stateValue) && Math.abs(inputValue - initial) > 1e-9
+        && Math.abs(stateValue - inputValue) <= 1e-9 * Math.max(1, Math.abs(inputValue));
+    }, start, { timeout: 10_000 });
+    const next = Number(await threshold.inputValue());
+    assert.ok(next > Number(await threshold.getAttribute('min')) && next < loaded.state.orbital.max,
+      'Al threshold interaction must select a value strictly inside its actual source density range');
     const adjusted = await page.locator('#viewer-host canvas').first().screenshot();
     assert.notEqual(sha256(adjusted), sha256(visual.bytes), 'Al density threshold must change the atoms-hidden field pixels');
     const opacity = page.locator('#orbital-opacity');
@@ -530,11 +545,13 @@ async function main() {
     { datasetId: 'water-b3lyp-631gstar', fieldId: 'density', query: 'H2O', image: 'archive-water-density.png' },
   ];
   const seenImages = new Set();
-  for (const target of archiveCases) {
-    assert.ok(imageBudget.has(target.image), `archive image name must be part of the finite budget: ${target.image}`);
-    assert.ok(!seenImages.has(target.image), `archive image collision: ${target.image}`); seenImages.add(target.image);
-    await exerciseField(manifest, target.datasetId, target.fieldId, target.query, target.image,
-      target.datasetId === 'water-b3lyp-631gstar' && target.fieldId === 'mo5' ? 'all' : null);
+  if (matrixSegment === 'full') {
+    for (const target of archiveCases) {
+      assert.ok(imageBudget.has(target.image), `archive image name must be part of the finite budget: ${target.image}`);
+      assert.ok(!seenImages.has(target.image), `archive image collision: ${target.image}`); seenImages.add(target.image);
+      await exerciseField(manifest, target.datasetId, target.fieldId, target.query, target.image,
+        target.datasetId === 'water-b3lyp-631gstar' && target.fieldId === 'mo5' ? 'all' : null);
+    }
   }
   const al = manifest.datasets.find(dataset => dataset.providerId === 'materials-cloud-electron-density');
   await exerciseField(manifest, al.id, al.fields[0].id, 'Al', 'materials-cloud-al-density.png');
@@ -596,10 +613,13 @@ async function main() {
   evidence.mobile = { width: 375, height: 812, cardText: mobileCardText, geometry: mobileOverflow, image: mobileImage };
   check('mobile-search-selection-and-field-render-fit-without-horizontal-overflow', evidence.mobile);
   await mobilePage.close();
-  assert.equal(seenImages.size, 9);
-  assert.equal(evidence.fieldLoads.length, 11, 'matrix must record nine archived fields plus Al and the one published NiO field');
+  assert.equal(seenImages.size, matrixSegment === 'full' ? 9 : 0);
+  assert.equal(evidence.fieldLoads.length, matrixSegment === 'full' ? 11 : 2,
+    matrixSegment === 'full' ? 'matrix must record nine archived fields plus Al and the one published NiO field' : 'electronic tail must record Al and the one published NiO field');
   assert.equal(evidence.graphLoads.length, 3, 'matrix must record all three pinned NOMAD electronic records');
-  assert.deepEqual([...new Set(evidence.renderImages.map(item => item.name))].sort(), [...imageBudget].sort(), 'every predeclared finite visual must be captured exactly once');
+  const expectedImages = matrixSegment === 'full' ? [...imageBudget] : [...imageBudget].filter(name => name.startsWith('materials-cloud-')
+    || name.startsWith('nomad-') || name === 'mobile-nioprojector-field.png');
+  assert.deepEqual([...new Set(evidence.renderImages.map(item => item.name))].sort(), expectedImages.sort(), 'every predeclared segment visual must be captured exactly once');
   assert.deepEqual(pageErrors, [], 'published app must not throw page errors during electronic field and graph flows');
   evidence.state = 'passed'; evidence.finishedAt = new Date().toISOString();
   evidence.networkObservations = networkObservations;

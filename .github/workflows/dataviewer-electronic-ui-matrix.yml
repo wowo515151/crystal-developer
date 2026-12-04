@@ -1,6 +1,15 @@
 name: Published DataViewer electronic UI matrix
 on:
   workflow_dispatch:
+    inputs:
+      segment:
+        description: Matrix segment to run against the pinned published release
+        type: choice
+        options:
+          - full
+          - electronic-tail
+        default: full
+        required: true
 permissions: {}
 concurrency:
   group: r0-pages-electronic-ui-matrix
@@ -23,6 +32,7 @@ jobs:
       PAGES_URL: https://wowo515151.github.io/crystal-developer/
       EXPECTED_SOURCE_COMMIT: 75a075ad0da27909405a11a7879c706743d8d6e8
       BROWSER_CHANNEL: chrome
+      MATRIX_SEGMENT: ${{ inputs.segment || 'full' }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
