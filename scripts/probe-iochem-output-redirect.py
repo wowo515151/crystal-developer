@@ -15,7 +15,7 @@ import urllib.request
 REPOSITORY = "wowo515151/crystal-developer"
 ITEM_ID = "000010270"
 SOURCE_ORIGIN = "https://iochem-bd.bsc.es"
-SOURCE_PATH = f"/browse/bitstream/100/7732/5/{ITEM_ID}.out.gz"
+SOURCE_PATH = "/browse/bitstreams/fba39b63-b000-4fca-b141-6dbb4bc6ce6a/download"
 SOURCE_URL = SOURCE_ORIGIN + SOURCE_PATH
 EXPECTED_BYTES = 717_603
 TIMEOUT_SECONDS = 15
@@ -59,6 +59,8 @@ def main() -> None:
         "startedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(started_at)),
         "itemId": ITEM_ID,
         "sourceObject": "Gaussian output; response body not read",
+        "sourcePage": f"{SOURCE_ORIGIN}/browse/handle/100/7732",
+        "officialDownloadLink": SOURCE_URL,
         "expectedCompressedBytes": EXPECTED_BYTES,
         "request": {
             "method": "GET",
