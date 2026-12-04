@@ -628,7 +628,8 @@ async function main() {
   }
   const retainedGraph = await page.evaluate(() => {
     const state = window.__dataViewer.getState();
-    return { source: state.selectedSource, recordId: state.recordId, atomCount: state.atomCount, viewerMode: state.viewerMode,
+    return { source: state.selectedSource, recordId: state.recordId, atomCount: state.atomCount,
+      viewerMode: document.querySelector('[data-view-mode][aria-pressed="true"]')?.dataset.viewMode || null,
       bandLineCount: state.electronic.bandLineCount, dosPointCount: state.electronic.dosPointCount };
   });
   assert.equal(retainedGraph.source, 'nomad-electronic');
@@ -637,7 +638,8 @@ async function main() {
   assert.equal(await noResultCards.count(), 0, 'an unmatched archived formula must be visibly empty');
   assert.deepEqual(await page.evaluate(() => {
     const state = window.__dataViewer.getState();
-    return { source: state.selectedSource, recordId: state.recordId, atomCount: state.atomCount, viewerMode: state.viewerMode,
+    return { source: state.selectedSource, recordId: state.recordId, atomCount: state.atomCount,
+      viewerMode: document.querySelector('[data-view-mode][aria-pressed="true"]')?.dataset.viewMode || null,
       bandLineCount: state.electronic.bandLineCount, dosPointCount: state.electronic.dosPointCount };
   }), retainedGraph, 'empty search must retain the prior visible graph identity and data');
   const afterGraphPixels = await page.locator('#dos-plot').screenshot();
