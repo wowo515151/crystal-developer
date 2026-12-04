@@ -413,6 +413,7 @@ async function exerciseField(manifest, datasetId, fieldId, query, imageName, sea
   if (datasetId === 'materialscloud-nio-down-projectors') {
     await page.locator('#orbital-mode').selectOption('cloud');
     const atoms = page.locator('#orbital-show-atoms'); if (await atoms.isChecked()) await atoms.uncheck();
+    await waitForPaintFrames();
     const cloud = await page.locator('#viewer-host canvas').first().screenshot();
     const cloudMetrics = sceneInkMetrics(cloud);
     assert.ok(cloudMetrics.sceneInkPixels > 8, 'NiO cloud must render a field-only visual');
@@ -420,23 +421,42 @@ async function exerciseField(manifest, datasetId, fieldId, query, imageName, sea
     capture('materials-cloud-nio-projector-cloud.png', cloud);
     item.cloudPixels = cloudEvidence;
     check('nio-projector-cloud-field-only-frame', { datasetId, fieldId, cloud: cloudEvidence, image: evidence.renderImages.at(-1) });
+    const opacity = page.locator('#orbital-opacity'), initialOpacity = Number(await opacity.inputValue());
+    const opacityBox = await opacity.boundingBox();
+    assert.ok(opacityBox && opacityBox.width > 100, 'NiO cloud opacity must be visibly reachable');
+    await opacity.click({ position: { x: opacityBox.width * (initialOpacity >= 0.9 ? 0.2 : 0.8), y: opacityBox.height / 2 } });
+    await page.waitForFunction(previous => {
+      const value = Number(document.querySelector('#orbital-opacity')?.value);
+      const readout = Number(document.querySelector('#orbital-opacity-readout')?.textContent);
+      return Number.isFinite(value) && Number.isFinite(readout) && Math.abs(value - previous) > 0.1
+        && Math.abs(readout - value) < 0.011;
+    }, initialOpacity, { timeout: 5_000 });
+    const changedOpacity = Number(await opacity.inputValue());
+    await waitForPaintFrames();
+    const opacityCloud = await page.locator('#viewer-host canvas').first().screenshot();
+    const opacityCloudMetrics = sceneInkMetrics(opacityCloud);
+    assert.ok(opacityCloudMetrics.sceneInkPixels > 8, 'NiO cloud remains visible at the changed opacity');
+    assert.notEqual(sha256(opacityCloud), sha256(cloud), 'NiO cloud opacity must change the field-only pixels at a fixed threshold');
+
     const threshold = page.locator('#orbital-isovalue'), initialThreshold = Number(await threshold.inputValue());
     const minimum = Number(await threshold.getAttribute('min')), maximum = Number(await threshold.getAttribute('max'));
-    const changedThreshold = Math.min(maximum, initialThreshold + 0.01);
-    await threshold.evaluate((input, value) => { input.value = String(value); input.dispatchEvent(new Event('input', { bubbles: true })); }, changedThreshold);
-    await page.waitForFunction(value => Number(document.querySelector('#orbital-isovalue')?.value) === value
-      && window.__dataViewer?.getState()?.orbital?.isovalue === value, changedThreshold, { timeout: 10_000 });
+    const thresholdBox = await threshold.boundingBox();
+    assert.ok(thresholdBox && thresholdBox.width > 100, 'NiO cloud threshold must be visibly reachable');
+    await threshold.click({ position: { x: thresholdBox.width * 0.4, y: thresholdBox.height / 2 } });
+    await page.waitForFunction(initial => {
+      const inputValue = Number(document.querySelector('#orbital-isovalue')?.value);
+      const stateValue = window.__dataViewer?.getState()?.orbital?.isovalue;
+      return Number.isFinite(inputValue) && Number.isFinite(stateValue) && Math.abs(inputValue - initial) > 1e-9
+        && Math.abs(stateValue - inputValue) <= 1e-9 * Math.max(1, Math.abs(inputValue));
+    }, initialThreshold, { timeout: 10_000 });
+    const changedThreshold = Number(await threshold.inputValue());
+    await waitForPaintFrames();
     const thresholdCloud = await page.locator('#viewer-host canvas').first().screenshot();
-    assert.notEqual(sha256(thresholdCloud), sha256(cloud), 'NiO cloud threshold must change the field-only pixels');
-    const opacity = page.locator('#orbital-opacity'), initialOpacity = Number(await opacity.inputValue());
-    const changedOpacity = initialOpacity >= 0.9 ? 0.68 : 0.92;
-    await opacity.evaluate((input, value) => { input.value = String(value); input.dispatchEvent(new Event('input', { bubbles: true })); }, changedOpacity);
-    await page.waitForFunction(value => Number(document.querySelector('#orbital-opacity')?.value) === value
-      && Number(document.querySelector('#orbital-opacity-readout')?.textContent) === value, changedOpacity, { timeout: 5_000 });
-    const opacityCloud = await page.locator('#viewer-host canvas').first().screenshot();
-    assert.notEqual(sha256(opacityCloud), sha256(thresholdCloud), 'NiO cloud opacity must change the field-only pixels');
+    const thresholdCloudMetrics = sceneInkMetrics(thresholdCloud);
+    assert.notEqual(sha256(thresholdCloud), sha256(opacityCloud), 'NiO cloud threshold must change field-only pixels at the same opacity');
     const cloudControls = { threshold: changedThreshold, thresholdPixels: sha256(thresholdCloud),
-      opacity: changedOpacity, opacityPixels: sha256(opacityCloud), minThreshold: minimum };
+      thresholdMetrics: thresholdCloudMetrics, opacityStart: initialOpacity, opacity: changedOpacity,
+      opacityPixels: sha256(opacityCloud), opacityMetrics: opacityCloudMetrics, minThreshold: minimum, maxThreshold: maximum };
     await page.locator('#orbital-mode').selectOption('phase');
     const camera = page.locator('#viewer-host canvas').first(), box = await camera.boundingBox();
     assert.ok(box && box.width > 200 && box.height > 200);
