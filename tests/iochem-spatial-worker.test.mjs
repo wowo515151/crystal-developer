@@ -117,6 +117,49 @@ test('numeric item-ID search is exact and rejects a mismatched title result', as
   assert.equal(resultScore({ ...rows[0], metadata: { ...rows[0].metadata, searchedIdentifier: '000099999' } }, intent), 0);
 });
 
+test('default browser fetch is invoked with its global receiver', async () => {
+  const originalFetch = globalThis.fetch;
+  let receiver = null;
+  globalThis.fetch = function (input) {
+    receiver = this;
+    assert.match(String(input), /\/v1\/iochem\/search\?/u);
+    return Promise.resolve(responseJson({ schema: 'crystal-developer.iochem-search.v1', results: [], totalSourceHits: 0 }));
+  };
+  try {
+    const rows = await iochemSpatialFields.search({ intent: 'formula', formula: { molecularFormula: 'C15H24' }, text: 'C15H24' });
+    assert.deepEqual(rows, []);
+    assert.equal(receiver, globalThis);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('default browser fetch stays bound during exact item metadata and MO selection', async () => {
+  const gzip = await readFile(fileURLToPath(new URL('../electronic-pipeline/fixtures/iochem-bd/000010270.out.gz', import.meta.url)));
+  const originalFetch = globalThis.fetch;
+  const originalCrypto = globalThis.crypto;
+  installUpstream(gzip);
+  const workerUpstreamFetch = globalThis.fetch;
+  Object.defineProperty(globalThis, 'crypto', { configurable: true, value: { subtle: { digest: checksumDigest } } });
+  const browserFetch = function (input, init = {}) {
+    assert.equal(this, globalThis);
+    const saved = globalThis.fetch;
+    globalThis.fetch = workerUpstreamFetch;
+    const result = worker.fetch(new Request(input, { ...init, headers: { ...(init.headers || {}), origin: ORIGIN } }));
+    return result.finally(() => { globalThis.fetch = saved; });
+  };
+  globalThis.fetch = browserFetch;
+  try {
+    const loaded = await iochemSpatialFields.load(ITEM_UUID, { summary: { metadata: {} } });
+    assert.equal(loaded.metadata.itemId, ITEM);
+    assert.equal(loaded.data.split(/\r?\n/u)[0], '39');
+    assert.equal(loaded.orbitalDataset.fields.length, 199);
+  } finally {
+    globalThis.fetch = originalFetch;
+    Object.defineProperty(globalThis, 'crypto', { configurable: true, value: originalCrypto });
+  }
+});
+
 test('visible exact formula selection loads and parses the selected record stored MO file', async () => {
   const gzip = await readFile(fileURLToPath(new URL('../electronic-pipeline/fixtures/iochem-bd/000010270.out.gz', import.meta.url)));
   installUpstream(gzip);

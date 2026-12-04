@@ -6,6 +6,12 @@ const MAX_OUTPUT_TEXT_BYTES = 8 * 1024 * 1024;
 const MAX_DENSITY_COMPRESSED_BYTES = 12 * 1024 * 1024;
 const MAX_DYNAMIC_DATASETS = 3;
 const payloadCache = new Map();
+const browserFetch = (...args) => globalThis.fetch(...args);
+
+function safeFetch(fetchImpl) {
+  if (typeof fetchImpl !== 'function' || fetchImpl === globalThis.fetch) return browserFetch;
+  return fetchImpl;
+}
 
 function digestHex(bytes) {
   return [...bytes].map(value => value.toString(16).padStart(2, '0')).join('');
@@ -28,7 +34,8 @@ async function boundedBytes(response, limit) {
   return bytes;
 }
 
-async function requestJson(path, { fetchImpl = globalThis.fetch, signal } = {}) {
+async function requestJson(path, { fetchImpl = browserFetch, signal } = {}) {
+  fetchImpl = safeFetch(fetchImpl);
   const response = await fetchImpl(`${SERVICE_BASE}${path}`, { method: 'GET', cache: 'no-store', signal, headers: { accept: 'application/json' } });
   const bytes = await boundedBytes(response, MAX_JSON_BYTES);
   try { return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)); }
@@ -150,7 +157,8 @@ function fieldDataset(metadata, payload, outputSha256, outputProviderChecksumVer
 }
 
 async function fetchFieldBytes(uuid, key, options) {
-  const response = await options.fetchImpl(`${SERVICE_BASE}/item/${encodeURIComponent(uuid)}/field/${key}`, {
+  const fetchImpl = safeFetch(options.fetchImpl);
+  const response = await fetchImpl(`${SERVICE_BASE}/item/${encodeURIComponent(uuid)}/field/${key}`, {
     method: 'GET', cache: 'no-store', signal: options.signal, headers: { accept: 'application/gzip' },
   });
   const limit = key === 'gaussian-output' ? MAX_OUTPUT_COMPRESSED_BYTES : MAX_DENSITY_COMPRESSED_BYTES;
@@ -165,7 +173,8 @@ async function fetchFieldBytes(uuid, key, options) {
 }
 
 export const iochemSpatialFields = Object.freeze({
-  async search(intent, { fetchImpl = globalThis.fetch, signal, broadText = false } = {}) {
+  async search(intent, { fetchImpl = browserFetch, signal, broadText = false } = {}) {
+    fetchImpl = safeFetch(fetchImpl);
     if (!intent || !['formula', 'identifier', 'name', 'broad-text'].includes(intent.intent)) return [];
     if ((intent.intent === 'name' || intent.intent === 'broad-text') && !(broadText || intent.broadText)) return [];
     if (intent.intent === 'identifier' && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/iu.test(String(intent.recordId || ''))) {
@@ -185,7 +194,8 @@ export const iochemSpatialFields = Object.freeze({
     Object.defineProperty(rows, 'sourceTotalHits', { value: Number(result.totalSourceHits) || rows.length, enumerable: false });
     return rows;
   },
-  async load(id, { fetchImpl = globalThis.fetch, signal, summary } = {}) {
+  async load(id, { fetchImpl = browserFetch, signal, summary } = {}) {
+    fetchImpl = safeFetch(fetchImpl);
     const uuid = String(id || '').toLowerCase();
     if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/u.test(uuid)) throw new TypeError('ioChem-BD loading requires the exact source item UUID.');
     const metadata = await requestJson(`/item/${encodeURIComponent(uuid)}`, { fetchImpl, signal });
@@ -232,7 +242,8 @@ export const iochemSpatialFields = Object.freeze({
         provenance: dataset.provenance.description, orbitalIndex: preferred.orbitalIndex || null },
     };
   },
-  async loadField(field, dataset, { fetchImpl = globalThis.fetch, signal } = {}) {
+  async loadField(field, dataset, { fetchImpl = browserFetch, signal } = {}) {
+    fetchImpl = safeFetch(fetchImpl);
     const remote = field?.remoteSource;
     if (!remote || remote.kind !== 'iochem-cube-gzip' || dataset?.providerId !== SOURCE_ID || remote.itemUuid !== dataset.source?.entryUuid) throw new Error('The remote ioChem-BD field binding is invalid.');
     const { bytes, sourceHash, response } = await fetchFieldBytes(remote.itemUuid, 'density-cube', { fetchImpl, signal });
