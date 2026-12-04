@@ -8,6 +8,7 @@ import { buildCafesSpatialLibrary } from './build-cafes-spatial-library.mjs';
 import { stageVerifiedElectronicBaseline } from './stage-verified-electronic-baseline.mjs';
 import { versionDataViewerAssets } from './version-dataviewer-assets.mjs';
 import { assertHostedEnvironment } from './acquisition.mjs';
+import { compactSiteReleaseDatasetSummary } from './compact-site-release-summary.mjs';
 
 // Keep the native runner boundary before invoking the existing release builder.
 assertHostedEnvironment();
@@ -105,7 +106,7 @@ const record = {
     sourceRepository: orbitalManifest.sourceRepository, sourceRef: orbitalManifest.sourceRef,
     sourceCommit: orbitalManifest.sourceCommit, workflowRunId: orbitalManifest.workflowRunId,
     workflowRunAttempt: orbitalManifest.workflowRunAttempt,
-    datasets: orbitalSummary.datasets, datasetCount: orbitalSummary.datasets.length, fieldCount: orbitalSummary.fieldCount,
+    datasets: compactSiteReleaseDatasetSummary(orbitalSummary.datasets), datasetCount: orbitalSummary.datasets.length, fieldCount: orbitalSummary.fieldCount,
     signedOrbitalFieldCount: orbitalSummary.signedOrbitalCount, positiveDensityFieldCount: orbitalSummary.positiveDensityCount,
     retrievedDatasetCount: orbitalSummary.retrievedDatasetCount, archivedDatasetCount: orbitalSummary.archivedDatasetCount, noSolvers: true,
     cafesSpatial: { ...cafesSummary, sourceRunStatus: orbitalManifest.cafesSpatialCatalogue?.sourceRunStatus || 'retained local CC BY subset',
@@ -135,7 +136,10 @@ assert.ok(JSON.parse(inventoryBytes).files.some(file => file.path === 'index.htm
 assert.ok(JSON.parse(inventoryBytes).files.some(file => file.path === 'dataviewer/index.html'));
 const result = { schema: 1, state: 'packaged', sourceCommit: process.env.GITHUB_SHA,
   route: 'index.html', files: finalFiles.length + 1, publishedBytes,
-  releaseSHA256: sha256(releaseBytes), inventorySHA256: sha256(inventoryBytes),
+  releaseSHA256: sha256(releaseBytes), releaseMetadataBytes: releaseBytes.length,
+  releaseMetadataSHA256: sha256(releaseBytes), orbitalLibraryPath: 'dataviewer/orbitals/library.json',
+  orbitalLibraryBytes: orbitalManifestBytes.length, orbitalLibrarySHA256: sha256(orbitalManifestBytes),
+  inventorySHA256: sha256(inventoryBytes),
   inventoryPath: 'dist/site-inventory.json', releasePath: 'dist/site-release.json' };
 mkdirSync(evidenceDir, { recursive: true });
 writeFileSync(path.join(evidenceDir, 'build.json'), JSON.stringify(result, null, 2) + '\n');

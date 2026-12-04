@@ -139,7 +139,12 @@ async function fetchBounded(url, maximumBytes = 32 * 1024 * 1024) {
   }
   if (!response.ok) throw new Error(`GET ${new URL(url).pathname}: HTTP ${response.status}`);
   const claimed = Number(response.headers.get('content-length') || 0);
-  assert.ok(!claimed || claimed <= maximumBytes, 'response content-length exceeds verifier bound');
+  if (claimed && claimed > maximumBytes) {
+    evidence.boundaryFailure = { url: target.href, status: response.status, claimedContentLength: claimed,
+      maximumBytes, contentType: response.headers.get('content-type') || null };
+    save();
+    throw new Error(`GET ${target.href} declared Content-Length ${claimed} bytes; verifier bound is ${maximumBytes} bytes`);
+  }
   const reader = response.body.getReader(), chunks = []; let length = 0;
   for (;;) { const { value, done } = await reader.read(); if (done) break; length += value.byteLength;
     if (length > maximumBytes) { await reader.cancel(); assert.fail('response exceeds verifier byte bound'); } chunks.push(Buffer.from(value)); }
