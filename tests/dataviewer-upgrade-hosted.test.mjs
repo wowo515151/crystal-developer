@@ -38,6 +38,7 @@ test('molecular verifier opens the app path, selects source cards directly, and 
   assert.match(verifier, /\.result-card\[data-source-id="nomad-molecular-levels"\]/u);
   assert.match(verifier, /cases\.length, 12/u);
   assert.match(verifier, /formulaSearchIds\.includes\(item\.entryId\)/u);
+  assert.match(verifier, /visibleDetailFormula.*detail-formula/u);
   assert.match(verifier, /retryAfterPresent/u);
   assert.match(workflow, /dataviewer-evidence\/molecular-levels-images\/\*\.png/u);
 });

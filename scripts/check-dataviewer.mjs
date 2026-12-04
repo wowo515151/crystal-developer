@@ -266,10 +266,11 @@ try {
   // Exercise the shipped browser clients from the real same-origin page. No
   // network interception or mocked provider responses are installed.
   const dedicatedSourceChecks = {
-    'nomad-electronic': ['nomad-live-bands-dos-numeric-series-units-and-interactive-3d-rotation'],
-    'materials-cloud-electron-density': ['materials-cloud-retrieved-al-density-attribution-geometry-render-and-unrelated-structure-clear'],
-    'archived-orbital-fields': ['search-discovered-archived-water-homo-hash-locked-signed-volume-and-display-controls'],
-    'materials-cloud-nio-spin-projectors': ['search-discovered-nio-projector-units-and-live-affine-oblique-grid-rendering'],
+    'nomad-electronic': { suite: 'scripts/check-lattice-electronic.mjs', checks: ['nomad-live-bands-dos-numeric-series-units-and-interactive-3d-rotation'] },
+    'materials-cloud-electron-density': { suite: 'scripts/check-lattice-electronic.mjs', checks: ['materials-cloud-retrieved-al-density-attribution-geometry-render-and-unrelated-structure-clear'] },
+    'archived-orbital-fields': { suite: 'scripts/check-lattice-electronic.mjs', checks: ['search-discovered-archived-water-homo-hash-locked-signed-volume-and-display-controls'] },
+    'materials-cloud-nio-spin-projectors': { suite: 'scripts/check-lattice-electronic.mjs', checks: ['search-discovered-nio-projector-units-and-live-affine-oblique-grid-rendering'] },
+    'nomad-molecular-levels': { suite: 'scripts/check-nomad-molecular-levels.mjs', checks: ['search-discovered-molecular-energy-level-arrays-bound-to-geometry-and-visible-level-plot'] },
   };
   const live = await page.evaluate(async dedicatedChecks => {
     const api = await import(new URL('clients/index.mjs', location.href));
@@ -278,7 +279,7 @@ try {
     const dedicatedSources = availableSources.filter(source => !Array.isArray(source.capabilities) || !source.capabilities.includes('structure'))
       .map(source => ({ source: source.id, state: 'not-applicable-to-generic-structure-smoke',
         reason: 'This client returns source-bound electronic arrays or scalar fields, not a searchable structure result.',
-        dedicatedSuite: 'scripts/check-lattice-electronic.mjs', checks: dedicatedChecks[source.id] ?? [] }));
+        dedicatedSuite: dedicatedChecks[source.id]?.suite ?? null, checks: dedicatedChecks[source.id]?.checks ?? [] }));
     const cases = structureSources.map(source => ({ source: source.id,
       query: source.id === 'pubchem' ? 'aspirin' : source.id === 'rcsb-pdb' ? '1CRN' : source.id === 'cod' ? '9008565' : 'Si',
       expectedFamily: source.family }));
@@ -332,7 +333,7 @@ try {
   assert.deepEqual(live.output.filter(item => item.state === 'client-error'), [], 'source dispatcher/client contract errors must not be recorded as provider outages');
   assert.deepEqual(live.dedicatedSources.map(item => item.source).sort(), Object.keys(dedicatedSourceChecks).sort(),
     'every available non-structure source must be explicitly assigned to the dedicated electronic/volume UI verifier');
-  assert.ok(live.dedicatedSources.every(item => item.dedicatedSuite === 'scripts/check-lattice-electronic.mjs' && item.checks.length > 0),
+  assert.ok(live.dedicatedSources.every(item => ['scripts/check-lattice-electronic.mjs', 'scripts/check-nomad-molecular-levels.mjs'].includes(item.dedicatedSuite) && item.checks.length > 0),
     'non-structure smoke exclusions must cite actual dedicated UI checks');
   const successfulFamilies = new Set(live.output.filter(item => item.state === 'loaded').map(item => item.expectedFamily));
   assert.ok(successfulFamilies.size >= 2, 'at least two independent live source families must return and load a real structure');
