@@ -1,4 +1,4 @@
-name: ioChem-BD public bitstream redirect diagnostic
+name: ioChem-BD bounded public output check
 on:
   workflow_dispatch:
 permissions: {}
@@ -20,7 +20,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 1
-      - name: Record one public ioChem redirect without following it
+      - name: Check one published ioChem output link with bounded TLS-verified GET
         run: /usr/bin/python3 -I -B scripts/probe-iochem-output-redirect.py
       - name: Retain the bounded redirect receipt
         if: always()

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import importlib.util
+import gzip
+import hashlib
 import pathlib
 import sys
 import unittest
@@ -61,6 +63,21 @@ def two_atom_gaussian_text(*, second_owner: int = 2) -> str:
 
 
 class StoredGaussianOrbitalTests(unittest.TestCase):
+    def test_staged_iochem_source_output_is_hash_pinned_and_parses_as_inert_data(self):
+        repository = pathlib.Path(__file__).resolve().parents[1]
+        source_path = repository / "electronic-pipeline" / "fixtures" / "iochem-bd" / "000010270.out.gz"
+        compressed = source_path.read_bytes()
+        self.assertEqual(len(compressed), 717_603)
+        self.assertEqual(hashlib.sha256(compressed).hexdigest(),
+                         "78c8210e29bd75d917a5b911cfa7d7de1a5ad6c2f50fbc9bc558306db4e0efaf")
+        text = gzip.decompress(compressed)
+        self.assertLessEqual(len(text), 8 * 1024 * 1024)
+        calculation = MODULE.parse_stored_calculation(text.decode("ascii", errors="strict"))
+        self.assertEqual(len(calculation.atoms), 39)
+        self.assertEqual(len(calculation.ao_labels), 198)
+        self.assertEqual(len(calculation.orbitals), 198)
+        self.assertTrue(calculation.source_geometry_label.startswith("Input orientation preceding the selected stored MO table"))
+
     def test_parses_stored_coefficients_and_evaluates_bounded_signed_grid(self):
         calculation = MODULE.parse_stored_calculation(gaussian_text())
         self.assertEqual(len(calculation.atoms), 1)

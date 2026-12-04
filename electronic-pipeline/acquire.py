@@ -69,8 +69,11 @@ IOCHEM_DOI = "10.19061/iochem-bd-6-3"
 IOCHEM_LICENSE = "CC BY 4.0"
 IOCHEM_LICENSE_URL = "https://creativecommons.org/licenses/by/4.0/"
 IOCHEM_TERMS_URL = "https://www.iochem-bd.org/tos.html"
-IOCHEM_CUBE_URL = f"https://iochem-bd.bsc.es/browse/bitstream/100/{IOCHEM_HANDLE}/3/{IOCHEM_ITEM_ID}-Density.cube.gz"
-IOCHEM_OUTPUT_URL = f"https://iochem-bd.bsc.es/browse/bitstream/100/{IOCHEM_HANDLE}/5/{IOCHEM_ITEM_ID}.out.gz"
+IOCHEM_CUBE_URL = "https://iochem-bd.bsc.es/browse/bitstreams/870788fa-6055-4ecc-b24d-bee1b36e7b0e/download"
+IOCHEM_CUBE_LEGACY_ITEM_ROUTE = f"https://iochem-bd.bsc.es/browse/bitstream/100/{IOCHEM_HANDLE}/3/{IOCHEM_ITEM_ID}-Density.cube.gz"
+IOCHEM_OUTPUT_SOURCE_URL = "https://iochem-bd.bsc.es/browse/bitstreams/fba39b63-b000-4fca-b141-6dbb4bc6ce6a/download"
+IOCHEM_OUTPUT_LEGACY_ITEM_ROUTE = f"https://iochem-bd.bsc.es/browse/bitstream/100/{IOCHEM_HANDLE}/5/{IOCHEM_ITEM_ID}.out.gz"
+IOCHEM_OUTPUT_FIXTURE = REPO_ROOT / "electronic-pipeline" / "fixtures" / "iochem-bd" / f"{IOCHEM_ITEM_ID}.out.gz"
 IOCHEM_CUBE_BYTES = 10_314_028
 IOCHEM_OUTPUT_BYTES = 717_603
 IOCHEM_CUBE_SHA256 = "6cf8945bef86207426c9b03081d9432c0b26d50707636907a8386a86746d9386"
@@ -1165,7 +1168,10 @@ def _iochem_molecular_dataset(calculation: Any, output_sha256: str, payload_gzip
             "sourceEigenvalueUnits": "not declared beside the coefficient table; values retained without conversion",
             "sourceCoefficientPrecision": calculation.source_coefficient_precision,
             "noSolver": True,
-            "changes": "The downloaded output was parsed as stored data and its stored coefficients were evaluated on a bounded regular grid when a user selects an MO. No SCF, optimization, or wavefunction generation is run.",
+            "changes": "The hash-pinned staged source output was parsed as stored data and its stored coefficients were evaluated on a bounded regular grid when a user selects an MO. No SCF, optimization, or wavefunction generation is run.",
+            "sourceOutputUrl": IOCHEM_OUTPUT_SOURCE_URL,
+            "sourceOutputLegacyItemRoute": IOCHEM_OUTPUT_LEGACY_ITEM_ROUTE,
+            "sourceOutputFixture": str(IOCHEM_OUTPUT_FIXTURE.relative_to(REPO_ROOT)).replace("\\", "/"),
         },
         "references": [IOCHEM_ITEM_URL, IOCHEM_COLLECTION_URL, f"https://doi.org/{IOCHEM_DOI}",
                        "https://docs.iochem-bd.org/v4/api/browse.html", IOCHEM_TERMS_URL,
@@ -1238,14 +1244,17 @@ def _iochem_density_dataset(parsed: dict[str, Any], cube_raw_sha256: str) -> tup
                      "frameSHA256": frame_hash, "gridBoxVectorsAngstrom": grid_box},
         "provenance": {"kind": "retrieved-source-density-grid",
                        "description": "Deposited Gaussian CUBE comment identifies electron density from total SCF density. This density grid uses its own atom frame from the source CUBE header; it is not paired with the separate Gaussian Input orientation used by the stored-MO dataset.",
-                       "sourceUrl": IOCHEM_ITEM_URL, "sourceMember": f"{IOCHEM_ITEM_ID}-Density.cube.gz",
+                       "sourceUrl": IOCHEM_ITEM_URL, "sourceBitstreamUrl": IOCHEM_CUBE_URL,
+                       "legacyItemRoute": IOCHEM_CUBE_LEGACY_ITEM_ROUTE,
+                       "sourceMember": f"{IOCHEM_ITEM_ID}-Density.cube.gz",
                        "sourceMemberSHA256": cube_raw_sha256, "sourceAtomCount": len(atoms_bohr),
                        "sourceGridSize": parsed["dimensions"], "sampleGridSize": sample_dimensions,
                        "axisStride": [stride, stride, stride], "sourceSpatialUnits": parsed["source_units"],
                        "sourceScalarUnits": "not supplied in CUBE header", "sourceFrameSHA256": frame_hash,
                        "sourceValuesChanged": False, "noSolver": True,
                        "changes": sample_note},
-        "references": [IOCHEM_ITEM_URL, IOCHEM_COLLECTION_URL, f"https://doi.org/{IOCHEM_DOI}",
+        "references": [IOCHEM_ITEM_URL, IOCHEM_COLLECTION_URL, IOCHEM_OUTPUT_SOURCE_URL,
+                       IOCHEM_CUBE_URL, f"https://doi.org/{IOCHEM_DOI}",
                        "https://docs.iochem-bd.org/v4/api/browse.html", IOCHEM_TERMS_URL,
                        IOCHEM_LICENSE_URL],
         "fields": [field],
@@ -1257,23 +1266,38 @@ def acquire_iochem_sample(probe: Any, budget: TransferBudget) -> tuple[dict[str,
     allowed_origins = ("https://iochem-bd.bsc.es",)
     requests = []
     source_bytes: dict[str, bytes] = {}
-    for label, url, expected_size, expected_hash, read_limit in (
-        ("density-cube", IOCHEM_CUBE_URL, IOCHEM_CUBE_BYTES, IOCHEM_CUBE_SHA256, MAX_MEMBER_COMPRESSED_BYTES),
-        ("gaussian-output", IOCHEM_OUTPUT_URL, IOCHEM_OUTPUT_BYTES, IOCHEM_OUTPUT_SHA256, MAX_MEMBER_COMPRESSED_BYTES),
-    ):
-        metadata, body = probe.request(url, method="GET", headers={"Accept": "application/gzip, application/octet-stream;q=0.9"},
-                                       body_limit=read_limit, allowed_origins=allowed_origins, timeout_seconds=45)
-        budget.add(body, read_limit)
-        metadata["stage"] = f"iochem-{IOCHEM_ITEM_ID}:{label}"
-        metadata["read_bytes"] = len(body)
-        if metadata.get("status") != 200 or metadata.get("url") != {"origin": "https://iochem-bd.bsc.es", "path": urlsplit(url).path}:
-            raise AcquisitionError(f"ioChem-BD {label} did not return the pinned same-origin public bitstream (HTTP {metadata.get('status')})")
-        if len(body) != expected_size or sha256(body) != expected_hash:
-            raise AcquisitionError(f"ioChem-BD {label} size or SHA-256 differs from the bounded source proof")
-        if str(metadata.get("content_length") or "") not in ("", str(expected_size)):
-            raise AcquisitionError(f"ioChem-BD {label} Content-Length does not match the pinned byte count")
-        requests.append({key: value for key, value in metadata.items() if key != "body"})
-        source_bytes[label] = body
+    read_limit = MAX_MEMBER_COMPRESSED_BYTES
+    metadata, body = probe.request(
+        IOCHEM_CUBE_URL,
+        method="GET",
+        headers={"Accept": "application/gzip, application/octet-stream;q=0.9"},
+        body_limit=read_limit,
+        allowed_origins=allowed_origins,
+        timeout_seconds=45,
+    )
+    budget.add(body, read_limit)
+    metadata["stage"] = f"iochem-{IOCHEM_ITEM_ID}:density-cube"
+    metadata["read_bytes"] = len(body)
+    if metadata.get("status") != 200 or metadata.get("url") != {
+        "origin": "https://iochem-bd.bsc.es", "path": urlsplit(IOCHEM_CUBE_URL).path
+    }:
+        raise AcquisitionError(
+            f"ioChem-BD density CUBE did not return the pinned same-origin public bitstream (HTTP {metadata.get('status')})"
+        )
+    if len(body) != IOCHEM_CUBE_BYTES or sha256(body) != IOCHEM_CUBE_SHA256:
+        raise AcquisitionError("ioChem-BD density CUBE size or SHA-256 differs from the bounded source proof")
+    if str(metadata.get("content_length") or "") not in ("", str(IOCHEM_CUBE_BYTES)):
+        raise AcquisitionError("ioChem-BD density CUBE Content-Length does not match the pinned byte count")
+    requests.append({key: value for key, value in metadata.items() if key != "body"})
+    source_bytes["density-cube"] = body
+
+    try:
+        output_bytes = IOCHEM_OUTPUT_FIXTURE.read_bytes()
+    except OSError as exc:
+        raise AcquisitionError("The pinned ioChem-BD Gaussian source-data fixture is unavailable") from exc
+    if len(output_bytes) != IOCHEM_OUTPUT_BYTES or sha256(output_bytes) != IOCHEM_OUTPUT_SHA256:
+        raise AcquisitionError("The staged ioChem-BD Gaussian output fixture size or SHA-256 differs from its source proof")
+    source_bytes["gaussian-output"] = output_bytes
 
     output_raw = _safe_gzip_payload(source_bytes["gaussian-output"], MAX_IOCHEM_OUTPUT_RAW_BYTES, "Gaussian output")
     if b"\x00" in output_raw:
@@ -1307,7 +1331,19 @@ def acquire_iochem_sample(probe: Any, budget: TransferBudget) -> tuple[dict[str,
         "itemId": IOCHEM_ITEM_ID, "itemUrl": IOCHEM_ITEM_URL, "collectionUrl": IOCHEM_COLLECTION_URL,
         "collectionDoi": IOCHEM_DOI, "collectionLicense": IOCHEM_LICENSE,
         "licenseCaveat": "CC BY 4.0 is supported by the public collection/terms; the sampled item page did not expose a distinct per-item license field.",
-        "sourceRequests": requests, "sourceBytes": {"gaussianOutputCompressed": len(source_bytes["gaussian-output"]),
+        "sourceRequests": requests,
+        "stagedSourceData": {
+            "kind": "previously retained inert source data; not fetched in this run",
+            "path": str(IOCHEM_OUTPUT_FIXTURE.relative_to(REPO_ROOT)).replace("\\", "/"),
+            "sourceItemUrl": IOCHEM_ITEM_URL,
+            "officialDownloadUrl": IOCHEM_OUTPUT_SOURCE_URL,
+            "legacyItemRoute": IOCHEM_OUTPUT_LEGACY_ITEM_ROUTE,
+            "compressedBytes": len(source_bytes["gaussian-output"]),
+            "sha256": IOCHEM_OUTPUT_SHA256,
+            "collectionLicenseBasis": IOCHEM_LICENSE,
+            "itemLicenseCaveat": "The sampled item page did not expose a separate item-level license field.",
+        },
+        "sourceBytes": {"gaussianOutputCompressed": len(source_bytes["gaussian-output"]),
                                                      "gaussianOutputSHA256": IOCHEM_OUTPUT_SHA256,
                                                      "densityCubeCompressed": len(source_bytes["density-cube"]),
                                                      "densityCubeSHA256": sha256(cube_raw)},
@@ -1449,16 +1485,20 @@ def main() -> int:
     budget = TransferBudget()
     try:
         probe = load_probe_module()
+        nio_module = load_nio_acquisition_module()
+        nio_probe = load_source_expansion_probe_module()
+
+        # Prove the new source bitstream before the unchanged, substantially
+        # larger archive downloads. Gaussian text is staged, hash-pinned data;
+        # only the density CUBE is fetched during this step.
+        iochem_files, iochem_datasets, iochem_summary = acquire_iochem_sample(nio_probe, budget)
+        report["iochem_pubchemdft_sample"] = iochem_summary
+
         legacy_files, legacy_datasets, legacy_summary = load_archived_fields(probe, budget)
         report["archived_fields"] = legacy_summary
 
-        nio_module = load_nio_acquisition_module()
-        nio_probe = load_source_expansion_probe_module()
         nio_files, nio_dataset, nio_summary = nio_module.acquire_nio(nio_probe, budget)
         report["materials_cloud_nio"] = nio_summary
-
-        iochem_files, iochem_datasets, iochem_summary = acquire_iochem_sample(nio_probe, budget)
-        report["iochem_pubchemdft_sample"] = iochem_summary
 
         metadata_response, record_info = load_record_metadata(probe, budget)
         readme_response, readme_checks = read_record_readme(probe, budget)
@@ -1512,7 +1552,7 @@ def main() -> int:
             "ioChem-BD PubChemDFT sampled record",
             f"Source item: {IOCHEM_ITEM_URL}; collection: {IOCHEM_COLLECTION_URL}; DOI: https://doi.org/{IOCHEM_DOI}",
             f"Collection/terms license: {IOCHEM_LICENSE}; the sampled item page did not expose a separate item-level license field.",
-            "One deposited Gaussian output was parsed as inert text. The displayed signed MO fields are generated on demand by evaluating the stored S/P coefficients; no solver, SCF, or optimization is run. The source Input orientation is retained as the MO geometry. The separately deposited density CUBE keeps its own atom frame and scalar values; the two frames are not mixed.",
+            "One deposited Gaussian output, previously retained as an inert source-data fixture and verified by exact size and SHA-256, was parsed as text. The displayed signed MO fields are generated on demand by evaluating the stored S/P coefficients; no solver, SCF, or optimization is run. The source Input orientation is retained as the MO geometry. The separately deposited density CUBE keeps its own atom frame and scalar values; the two frames are not mixed.",
             "The source MO table provides O/V markers but no spin labels, and its eigenvalue units are not stated beside the table. These values remain source-labelled and are not converted or assigned inferred spin/HOMO labels. The density CUBE identifies total SCF density but does not state scalar units; density probability mode is disabled.",
             f"The original CUBE grid was sampled every {iochem_summary['parsed']['cubeSampleStride']} points per axis without interpolation or scalar rescaling; the sampled source scalar values are retained. The molecular coefficient payload stores all parsed S/P MO columns and source indices for lazy selection.",
             "No endorsement by the data authors is implied.",

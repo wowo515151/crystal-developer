@@ -61,6 +61,18 @@ export function validateElectronicPackage({ siteRoot, evidencePath, identity }) 
       assert.equal(dataset.source?.id, '000010270');
       assert.equal(dataset.source?.doi, '10.19061/iochem-bd-6-3');
       assert.equal(dataset.formula, 'C15H24');
+      const stagedOutput = evidence.iochem_pubchemdft_sample?.stagedSourceData;
+      assert.equal(stagedOutput?.path, 'electronic-pipeline/fixtures/iochem-bd/000010270.out.gz');
+      assert.equal(stagedOutput?.compressedBytes, 717603);
+      assert.equal(stagedOutput?.sha256, '78c8210e29bd75d917a5b911cfa7d7de1a5ad6c2f50fbc9bc558306db4e0efaf');
+      assert.match(stagedOutput?.kind || '', /retained inert source data; not fetched in this run/u);
+      const currentRequests = evidence.iochem_pubchemdft_sample?.sourceRequests;
+      assert.ok(Array.isArray(currentRequests) && currentRequests.length === 1,
+        'only the pinned current density bitstream is fetched for the ioChem record');
+      assert.deepEqual(currentRequests[0]?.url, {
+        origin: 'https://iochem-bd.bsc.es',
+        path: '/browse/bitstreams/870788fa-6055-4ecc-b24d-bee1b36e7b0e/download',
+      });
       assert.match(dataset.geometry.data, /^39\r?\n/u);
       assert.equal(dataset.provenance?.noSolver, true);
       assert.equal(dataset.provenance?.sourceOrbitalCount, 198);
