@@ -51,7 +51,9 @@ jobs:
       - name: Test first-party DataViewer clients and hosted-runner guards
         run: node --test tests/dataviewer-clients.test.mjs tests/dataviewer-search.test.mjs tests/dataviewer-source-errors.test.mjs tests/dataviewer-source-status.test.mjs tests/dataviewer-optimade-recovery.test.mjs tests/dataviewer-lattice.test.mjs tests/dataviewer-nomad-electronic.test.mjs tests/dataviewer-nomad-molecular-levels.test.mjs tests/dataviewer-field-library.test.mjs tests/dataviewer-volume.test.mjs tests/dataviewer-orbital-library.test.mjs tests/dataviewer-stored-gaussian.test.mjs tests/orbital-pipeline-guard.test.mjs tests/dataviewer-packaging.test.mjs tests/dataviewer-upgrade-hosted.test.mjs tests/electronic-acquisition-guard.test.mjs tests/dataviewer-lattice-hosted.test.mjs tests/dataviewer-asset-version.test.mjs tests/dataviewer-electronic-plot.test.mjs tests/dataviewer-band-metrics.test.mjs
       - name: Test CUBE parser and sampling with Python standard library only
-        run: /usr/bin/python3 -I -B -m unittest tests/test_electronic_acquisition.py tests/test_gaussian_stored_orbitals.py
+        run: |
+          /usr/bin/python3 -I -B -m unittest discover -s tests -p test_electronic_acquisition.py
+          /usr/bin/python3 -I -B -m unittest discover -s tests -p test_gaussian_stored_orbitals.py
       - name: Acquire existing source electronic data without solvers
         run: /usr/bin/python3 -I -B electronic-pipeline/acquire.py
       - name: Provision pinned Chromium on the hosted runner
