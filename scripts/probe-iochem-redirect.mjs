@@ -12,7 +12,9 @@ assert.equal(process.env.GITHUB_REF, 'refs/heads/main');
 assert.equal(process.env.HOSTED_EXECUTION_AUTHORIZED, 'true');
 
 const itemId = '000010270';
-const initialUrl = `https://iochem-bd.bsc.es/browse/bitstream/100/7732/3/${itemId}-Density.cube.gz`;
+const bitstreamId = '870788fa-6055-4ecc-b24d-bee1b36e7b0e';
+const parentUrl = `https://iochem-bd.bsc.es/browse/bitstream/100/7732/3/${itemId}-Density.cube.gz`;
+const initialUrl = `https://iochem-bd.bsc.es/browse/bitstreams/${bitstreamId}/download`;
 const maxElapsedMs = 15_000;
 const evidencePath = path.resolve('dataviewer-evidence/iochem-redirect-diagnostic.json');
 const startedAt = new Date().toISOString();
@@ -22,6 +24,9 @@ const evidence = {
   state: 'running',
   startedAt,
   itemId,
+  parentRedirect: { sourceOrigin: new URL(parentUrl).origin, sourcePath: new URL(parentUrl).pathname,
+    discoveredOrigin: new URL(initialUrl).origin, discoveredPath: new URL(initialUrl).pathname,
+    priorStatus: 301, credentials: 'none', queryPresent: false },
   request: { method: 'GET', initialOrigin: new URL(initialUrl).origin, initialPath: new URL(initialUrl).pathname,
     range: 'bytes=0-0', redirect: 'manual; target not followed', tlsVerification: 'platform default; no override',
     credentials: 'none', responseBody: 'canceled without reading' },
