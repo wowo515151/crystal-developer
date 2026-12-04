@@ -127,16 +127,20 @@ function parseCube(text) {
   const header = lines[2].trim().split(/\s+/u).map(Number);
   const atomCount = Math.abs(header[0]);
   assert.ok(Number.isSafeInteger(atomCount) && atomCount > 0 && atomCount <= 512 && header.slice(1, 4).every(Number.isFinite), 'CUBE atom/origin header is invalid');
-  const dimensions = [], axesBohr = [];
+  const dimensions = [], axes = []; let spatialUnits = null;
   for (let axis = 0; axis < 3; axis++) {
     const row = lines[3 + axis].trim().split(/\s+/u).map(Number);
-    assert.ok(Number.isSafeInteger(row[0]) && row[0] > 0 && row.slice(1, 4).every(Number.isFinite), `CUBE axis ${axis + 1} is invalid`);
-    dimensions.push(row[0]); axesBohr.push(row.slice(1, 4));
+    assert.ok(Number.isSafeInteger(row[0]) && row[0] !== 0 && row.slice(1, 4).every(Number.isFinite), `CUBE axis ${axis + 1} is invalid`);
+    const axisUnits = row[0] < 0 ? 'angstrom' : 'bohr';
+    if (spatialUnits !== null) assert.equal(axisUnits, spatialUnits, 'CUBE grid mixes coordinate units');
+    spatialUnits = axisUnits;
+    dimensions.push(Math.abs(row[0])); axes.push(row.slice(1, 4));
   }
+  const atomScaleToAngstrom = spatialUnits === 'bohr' ? BOHR_ANGSTROM : 1;
   const atoms = lines.slice(6, 6 + atomCount).map((line, index) => {
     const row = line.trim().split(/\s+/u).map(Number);
     assert.ok(row.length >= 5 && Number.isSafeInteger(row[0]) && row[0] >= 1 && row[0] <= 118 && row.slice(2, 5).every(Number.isFinite), `CUBE atom ${index + 1} is invalid`);
-    return { atomicNumber: row[0], positionBohr: row.slice(2, 5) };
+    return { atomicNumber: row[0], positionAngstrom: row.slice(2, 5).map(value => value * atomScaleToAngstrom) };
   });
   const valueStart = 6 + atomCount;
   const values = lines.slice(valueStart).join(' ').trim().split(/\s+/u).filter(Boolean).map(Number);
@@ -146,7 +150,7 @@ function parseCube(text) {
   assert.ok(values.every(Number.isFinite), 'CUBE contains nonfinite field values');
   let min = Infinity, max = -Infinity;
   for (const value of values) { min = Math.min(min, value); max = Math.max(max, value); }
-  return { atomCount, originBohr: header.slice(1, 4), dimensions, axesBohr, atoms, voxelCount,
+  return { atomCount, origin: header.slice(1, 4), dimensions, axes, spatialUnits, atoms, voxelCount,
     min, max, values };
 }
 
@@ -155,7 +159,7 @@ function assertFrameMatchesXyz(cube, xyz, label) {
   assert.equal(cube.atomCount, xyz.count, `${label} CUBE/XYZ atom counts differ`);
   const deltas = cube.atoms.map((atom, index) => {
     assert.equal(symbols[atom.atomicNumber], xyz.atoms[index].element, `${label} atom ${index + 1} element/order differs`);
-    const delta = atom.positionBohr.map((value, axis) => value * BOHR_ANGSTROM - xyz.atoms[index].positionAngstrom[axis]);
+    const delta = atom.positionAngstrom.map((value, axis) => value - xyz.atoms[index].positionAngstrom[axis]);
     assert.ok(delta.every(Number.isFinite) && Math.max(...delta.map(Math.abs)) <= 2e-5, `${label} CUBE atom ${index + 1} does not match its own paired source geometry`);
     return Math.hypot(...delta);
   });
@@ -199,7 +203,7 @@ async function exportBundle(page, label) {
     sourceIndex: bundle.field.evaluator?.sourceIndex ?? bundle.field.orbitalIndex ?? null,
     occupancyMarker: bundle.field.occupancyMarker || null, mode: bundle.display.mode,
     units: bundle.grid.valueUnits, cubeDimensions: cube.dimensions, voxelCount: cube.voxelCount,
-    min: cube.min, max: cube.max, frame, cubeTextSHA256: sha256(bundle.originalText), geometryTextSHA256: sha256(bundle.dataset.geometry.data) };
+    min: cube.min, max: cube.max, spatialUnits: cube.spatialUnits, frame, cubeTextSHA256: sha256(bundle.originalText), geometryTextSHA256: sha256(bundle.dataset.geometry.data) };
   entry.sourceItemId = bundle.field.evaluator?.sourceItemId || bundle.dataset.source?.id || bundle.dataset.source?.recordId || null;
   entry.sourceOutputSHA256 = bundle.field.evaluator?.sourceOutputSHA256 || null;
   entry.cubeHeader = bundle.originalText.split(/\r?\n/u).slice(0, 2);
