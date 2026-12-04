@@ -115,13 +115,32 @@ export function drawMolecularLevelPlot(canvas, electronic, requestedWindow = nul
     if (row.occupation != null && rows.length <= 24) { ctx.fillStyle = '#d6e0e7'; ctx.font = '9px system-ui'; ctx.fillText(`source occ ${row.occupation}`, x + 5, y - 3); }
   }
   ctx.fillStyle = '#d6e0e7'; ctx.font = '12px system-ui';
-  ctx.fillText(`Source energy (${electronic.energyUnits}; zero/reference not supplied)`, frame.left, 20);
+  const wrapText = (text, maxWidth, font) => {
+    ctx.font = font;
+    const words = String(text).split(/\s+/u);
+    const lines = [];
+    let line = '';
+    for (const word of words) {
+      const candidate = line ? `${line} ${word}` : word;
+      if (line && ctx.measureText(candidate).width > maxWidth) { lines.push(line); line = word; }
+      else line = candidate;
+    }
+    if (line) lines.push(line);
+    return lines;
+  };
+  const contentWidth = Math.max(80, width - frame.left - 12);
+  const energyHeadingLines = wrapText(`Source energy (${electronic.energyUnits}; zero/reference not supplied)`, contentWidth, '12px system-ui');
+  energyHeadingLines.slice(0, 2).forEach((line, index) => ctx.fillText(line, frame.left, 18 + index * 14));
   const spinLabels = electronic.levels.map((channel, index) => `channel ${channel.sourceChannelIndex}${channel.sourceSpinChannel == null ? ' (spin not supplied)' : ` (source spin ${String(channel.sourceSpinChannel).slice(0, 24)})`}`).join(' · ');
   const sourcePoint = rows[0];
+  const footerLines = [
+    ...wrapText(`Source level index · ${spinLabels}`, contentWidth, '10px system-ui'),
+    ...wrapText(`Source k-point ${sourcePoint.sourceKpointIndex}: (${sourcePoint.kpoint.map((value) => Number(value.toPrecision(4))).join(', ')}); indices are not HOMO labels.`, contentWidth, '10px system-ui'),
+  ];
   ctx.font = '10px system-ui'; ctx.fillStyle = '#b8c6d0';
-  ctx.fillText(`Source level index · ${spinLabels}`, frame.left, height - 36);
-  ctx.fillText(`Source k-point ${sourcePoint.sourceKpointIndex}: (${sourcePoint.kpoint.map((value) => Number(value.toPrecision(4))).join(', ')}); source level indices are not HOMO labels.`, frame.left, height - 18);
-  if (range.clipped) ctx.fillText(`${range.clipped} outside window`, Math.max(frame.left, width - 150), height - 58);
+  const footerStart = Math.max(frame.bottom + 32, height - 10 - footerLines.length * 13);
+  footerLines.forEach((line, index) => ctx.fillText(line, frame.left, footerStart + index * 13));
+  if (range.clipped) ctx.fillText(`${range.clipped} outside window`, Math.max(frame.left, width - 150), Math.max(frame.top + 12, frame.bottom - 10));
   return { levels: rows.length, visibleLevels: range.visible, clippedLevels: range.clipped,
     sourceRangeEV: [range.min, range.max], displayRangeEV: [range.lower, range.upper], plotFrame: frame,
     sourceLevelIndexRange: [0, maxLevelIndex], channelCount: electronic.levels.length, seriesCount: channelKeys.length, sourceKpointCount };

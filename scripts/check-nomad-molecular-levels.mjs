@@ -239,6 +239,9 @@ try {
     await page.waitForFunction(() => !document.querySelector('#molecular-level-plot')?.hidden
       && document.querySelector('[data-view-mode="molecular-levels"]')?.getAttribute('aria-pressed') === 'true'
       && window.__dataViewer?.getState()?.electronic?.molecularVisibleLevels > 0, null, { timeout: 10_000 });
+    record.plotChrome = await page.locator('.viewer-frame').evaluate(frame => Object.fromEntries(
+      ['.viewer-hud', '.viewer-help', '.axis-legend'].map(selector => [selector, getComputedStyle(frame.querySelector(selector)).display])));
+    assert.ok(Object.values(record.plotChrome).every(display => display === 'none'), '3D structure HUD and legend stay off the molecular-level plot');
     record.visibleCaption = await page.locator('#electronic-caption').innerText();
     const initialElectronicState = (await page.evaluate(() => window.__dataViewer.getState())).electronic;
     record.plotMetrics = { visibleLevels: initialElectronicState.molecularVisibleLevels, clippedLevels: initialElectronicState.molecularClippedLevels,
@@ -386,9 +389,11 @@ try {
   const mobileLayout = await page.evaluate(() => ({ viewportWidth: innerWidth, documentWidth: document.documentElement.scrollWidth,
     plot: document.querySelector('#molecular-level-plot').getBoundingClientRect().toJSON(),
     windowControls: document.querySelector('#molecular-level-window-controls').getBoundingClientRect().toJSON(),
+    plotChrome: Object.fromEntries(['.viewer-hud', '.viewer-help', '.axis-legend'].map(selector => [selector, getComputedStyle(document.querySelector(`.viewer-frame ${selector}`)).display])),
     recordId: window.__dataViewer.getState().recordId, visibleLevels: window.__dataViewer.getState().electronic.molecularVisibleLevels }));
   assert.ok(mobileLayout.documentWidth <= mobileLayout.viewportWidth + 1, 'molecular levels view must not create horizontal mobile overflow');
   assert.ok(mobileLayout.plot.width >= 300 && mobileLayout.visibleLevels > 0);
+  assert.ok(Object.values(mobileLayout.plotChrome).every(display => display === 'none'), 'mobile molecular plot hides structure-only HUD and element legend');
   evidence.mobile = mobileLayout;
   const mobilePng = await page.locator('#molecular-level-plot').screenshot();
   const mobileInk = bandInkMetrics(mobilePng);

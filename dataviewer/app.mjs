@@ -114,6 +114,7 @@ function sourceChoices() {
 
 function drawElectronicMode() {
   const electronic = activeElectronic;
+  document.querySelector('.viewer-frame')?.classList.toggle('is-molecular-level-view', viewerMode === 'molecular-levels');
   el.host.hidden = viewerMode !== 'structure';
   el.electronicPlot.hidden = viewerMode !== 'bands';
   el.dosPlot.hidden = viewerMode !== 'dos';

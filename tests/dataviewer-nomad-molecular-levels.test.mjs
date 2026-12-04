@@ -253,19 +253,29 @@ test('molecular energy level projection keeps source order, source window values
 
   const calls = [];
   const context = { setTransform() {}, clearRect() {}, fillRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {},
-    fillText(text) { calls.push(String(text)); } };
+    measureText(text) { return { width: String(text).length * 5.5 }; },
+    fillText(text, x, y) { calls.push({ text: String(text), x, y }); } };
   const canvas = { clientWidth: 720, clientHeight: 520, getContext: () => context };
   const prior = globalThis.devicePixelRatio; globalThis.devicePixelRatio = 1;
   try {
     const metrics = drawMolecularLevelPlot(canvas, electronic, { min: -2, max: 2 });
     assert.equal(metrics.levels, 6); assert.equal(metrics.visibleLevels, 4); assert.equal(metrics.clippedLevels, 2);
     assert.deepEqual(metrics.sourceRangeEV, [-110, 1]);
-  assert.ok(calls.some((item) => item.includes('source level indices are not HOMO labels')));
-    assert.ok(calls.some((item) => item.includes('source occ 0')));
-    assert.ok(!calls.some((item) => /Fermi|HOMO|LUMO/u.test(item) && !item.includes('not HOMO')));
+    assert.ok(calls.map((item) => item.text).join(' ').includes('indices are not HOMO labels'));
+    assert.ok(calls.some((item) => item.text.includes('source occ 0')));
+    assert.ok(!calls.some((item) => /Fermi|HOMO|LUMO/u.test(item.text) && !item.text.includes('not HOMO')));
   } finally { if (prior === undefined) delete globalThis.devicePixelRatio; else globalThis.devicePixelRatio = prior; }
 
   const flatRows = molecularLevelRows({ kind: 'molecular-levels', levels: [{ sourceChannelIndex: 0, kpoints: [{ sourceKpointIndex: 0, kpoint: [0, 0, 0], energiesEV: [-4] }] }] });
   const flatMetrics = drawMolecularLevelPlot(canvas, { kind: 'molecular-levels', energyUnits: 'eV', levels: [{ sourceChannelIndex: 0, kpoints: [{ sourceKpointIndex: 0, kpoint: [0, 0, 0], energiesEV: [-4] }] }] });
   assert.equal(flatRows.length, 1); assert.equal(flatMetrics.visibleLevels, 1); assert.deepEqual(flatMetrics.sourceRangeEV, [-4, -4]);
+
+  const mobileCalls = [];
+  const mobileContext = { ...context, fillText(text, x, y) { mobileCalls.push({ text: String(text), x, y }); } };
+  const mobileCanvas = { clientWidth: 340, clientHeight: 520, getContext: () => mobileContext };
+  drawMolecularLevelPlot(mobileCanvas, electronic);
+  const footer = mobileCalls.filter((item) => item.y >= mobileCanvas.clientHeight - 80);
+  assert.ok(footer.length >= 2);
+  assert.ok(footer.every((item) => item.x + mobileContext.measureText(item.text).width <= mobileCanvas.clientWidth - 10), 'mobile source labels wrap within the plot canvas');
+  assert.ok(footer.every((item) => item.y < mobileCanvas.clientHeight), 'mobile source labels stay inside the plot canvas');
 });
