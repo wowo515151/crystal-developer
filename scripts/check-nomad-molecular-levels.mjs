@@ -53,7 +53,7 @@ function save() {
 }
 
 function captureImage(name, bytes, metrics) {
-  assert.match(name, /^molecular-levels-(?:(?:structure)-(?:water|benzene|caffeine)|(?:plot)-(?:water|benzene|caffeine(?:-reset)?|methane|ammonia|carbon-dioxide|glucose|c2h6o|hydrogen-fluoride|hydrogen-chloride-vasp|hydrogen-chloride-fhi|hydrogen-sulfide)|mobile-water)\.png$/u);
+  assert.match(name, /^molecular-levels-(?:(?:structure)-(?:water|benzene|caffeine)|(?:plot)-(?:water|benzene|caffeine(?:-reset)?|methane|ammonia|carbon-dioxide|glucose|c2h6o|hydrogen-fluoride|hydrogen-chloride-vasp|hydrogen-chloride-fhi|hydrogen-sulfide)|mobile-(?:water|caffeine))\.png$/u);
   assert.ok(bytes.length > 0 && bytes.length <= 8 * 1024 * 1024, 'rendered image must be nonempty and at most 8 MiB');
   assert.ok(!evidence.images.some(image => image.name === name), `image name must be unique: ${name}`);
   mkdirSync(imageDirectory, { recursive: true });
@@ -140,8 +140,16 @@ try {
   ];
   assert.equal(cases.length, 12, 'the finite matrix must cover twelve source configurations');
   assert.equal(new Set(cases.map((item) => item.formula)).size, 11, 'the matrix spans eleven formula queries; the second HCl record is an alternate program configuration, not a new formula');
+  const requestedCaseLabels = (process.env.MOLECULAR_CASES || '').split(',').map(value => value.trim()).filter(Boolean);
+  const runCases = requestedCaseLabels.length
+    ? cases.filter(item => requestedCaseLabels.includes(item.label))
+    : cases;
+  assert.ok(runCases.length > 0, 'at least one known molecular source case must be selected');
+  assert.equal(runCases.length, requestedCaseLabels.length || cases.length, 'case selection must contain only unique known labels');
+  evidence.caseScope = requestedCaseLabels.length ? { mode: 'targeted', labels: runCases.map(item => item.label) }
+    : { mode: 'complete-matrix', labels: runCases.map(item => item.label) };
 
-  for (const item of cases) {
+  for (const item of runCases) {
     const record = { ...item, stage: 'formula search' };
     const networkStart = evidence.network.length;
     evidence.cases.push(record); save();
@@ -234,9 +242,7 @@ try {
     record.visibleCaption = await page.locator('#electronic-caption').innerText();
     const initialElectronicState = (await page.evaluate(() => window.__dataViewer.getState())).electronic;
     record.plotMetrics = { visibleLevels: initialElectronicState.molecularVisibleLevels, clippedLevels: initialElectronicState.molecularClippedLevels,
-      sourceKpointCount: initialElectronicState.molecularPlot?.sourceKpointCount ?? null,
       sourceRangeEV: initialElectronicState.molecularWindow.sourceRangeEV, displayRangeEV: initialElectronicState.molecularWindow.displayRangeEV };
-    assert.equal(record.plotMetrics.sourceKpointCount, 1, 'the rendered source plot retains its actual single k-point count');
     assert.match(record.visibleCaption, /reference not supplied/u);
     assert.match(record.visibleCaption, /not a spatial orbital/u);
     assert.equal(record.plotMetrics.visibleLevels > 0, true);
@@ -310,9 +316,16 @@ try {
       assert.ok(Array.isArray(exported.electronic.levels) && exported.electronic.levels.length === 1);
       assert.equal(exported.electronic.sourceSystemRef, exported.metadata.sourceSystemRef);
       assert.equal(exported.electronic.sourceSystemRef, state.electronic.sourceSystemRef);
+      const exportedChannels = exported.electronic.levels;
+      assert.ok(Array.isArray(exportedChannels) && exportedChannels.length === (item.expectedChannels || 1));
+      const exportedPointCounts = exportedChannels.map(channel => channel.kpoints?.length ?? 0);
+      assert.deepEqual(exportedPointCounts, Array(item.expectedChannels || 1).fill(1), 'export preserves exactly one supplied source k-point per channel');
+      const exportedLevelCounts = exportedChannels.map(channel => channel.kpoints[0].energiesEV?.length ?? 0);
+      assert.ok(exportedLevelCounts.every(count => count > 0));
       record.export = { schema: exported.schema, bytes: exportBytes.length, sha256: sha256(exportBytes), sourceGeometryEntryId: exported.metadata.sourceGeometryEntryId,
         sourceSystemRef: exported.metadata.sourceSystemRef, sourceEnergyLicense: exported.metadata.sourceEnergyLicense,
-        sourceGeometryLicense: exported.metadata.sourceGeometryLicense, levelCount: exported.electronic.sourceLevelCount };
+        sourceGeometryLicense: exported.metadata.sourceGeometryLicense, levelCount: exported.electronic.sourceLevelCount,
+        sourceKpointCount: exported.electronic.sourceKpointCount, channelPointCounts: exportedPointCounts, channelLevelCounts: exportedLevelCounts };
     }
     record.stage = 'passed';
     record.finishedAt = new Date().toISOString();
@@ -345,7 +358,7 @@ try {
   if (failedCases.length || evidence.providerCampaignStopped || evidence.recoveryFailure) {
     evidence.skippedDependentTail = 'Unsupported-name retention and mobile checks require a successfully loaded source record; prior release coverage remains separate.';
     evidence.state = 'failed';
-    evidence.failure = { stage: 'molecular matrix completion', name: 'AggregateCaseFailure', message: `${failedCases.length} of ${cases.length} source configurations failed or the provider campaign stopped.` };
+    evidence.failure = { stage: 'molecular matrix completion', name: 'AggregateCaseFailure', message: `${failedCases.length} of ${runCases.length} selected source configurations failed or the provider campaign stopped.` };
     evidence.completedAt = new Date().toISOString();
     save();
     failure = new Error(evidence.failure.message);
@@ -363,10 +376,11 @@ try {
   save();
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await visibleSearch(`id:${cases[0].entryId}`, `mobile-exact-id:${cases[0].entryId}`);
-  const mobileCard = page.locator(`#result-list .result-card[data-source-id="nomad-molecular-levels"][data-record-id="${cases[0].entryId}"]`);
+  const mobileCase = runCases[0];
+  await visibleSearch(`id:${mobileCase.entryId}`, `mobile-exact-id:${mobileCase.entryId}`);
+  const mobileCard = page.locator(`#result-list .result-card[data-source-id="nomad-molecular-levels"][data-record-id="${mobileCase.entryId}"]`);
   await mobileCard.click();
-  await waitForLoaded(cases[0].entryId);
+  await waitForLoaded(mobileCase.entryId);
   await page.locator('[data-view-mode="molecular-levels"]').click();
   await page.waitForFunction(() => !document.querySelector('#molecular-level-plot')?.hidden, null, { timeout: 10_000 });
   const mobileLayout = await page.evaluate(() => ({ viewportWidth: innerWidth, documentWidth: document.documentElement.scrollWidth,
@@ -380,7 +394,7 @@ try {
   const mobileInk = bandInkMetrics(mobilePng);
   assert.ok(mobileInk.inkPixels > 0, 'mobile molecular plot must contain visible source level pixels');
   evidence.mobile.plotImageMetrics = mobileInk;
-  captureImage('molecular-levels-mobile-water.png', mobilePng, mobileInk);
+  captureImage(`molecular-levels-mobile-${mobileCase.label}.png`, mobilePng, mobileInk);
   save();
   evidence.state = 'passed';
   evidence.completedAt = new Date().toISOString();

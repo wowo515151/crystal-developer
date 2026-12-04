@@ -40,6 +40,8 @@ test('published molecular verification is read-only and bound to the current dep
   assert.doesNotMatch(workflow, /deploy-pages|pages: write|id-token: write/u);
   assert.match(workflow, /dataviewer-published-molecular-levels-evidence/u);
   assert.match(workflow, /dataviewer-published-molecular-levels-images/u);
+  assert.match(workflow, /Optional comma-separated labels from the verified finite matrix \(empty runs all 12\)/u);
+  assert.match(workflow, /MOLECULAR_CASES: \$\{\{ inputs\.cases \}\}/u);
 });
 
 test('candidate reset smoke is hosted-only and overlays only the published viewer stylesheet', () => {
@@ -77,12 +79,16 @@ test('molecular verifier opens the app path, selects source cards directly, and 
   assert.match(verifier, /visibleDetailFormula.*detail-formula/u);
   assert.doesNotMatch(verifier, /state\.electronic\.sourceKpointCount/u,
     'k-point count belongs to rendered molecularPlot metrics, not the base record state');
-  assert.match(verifier, /initialElectronicState\.molecularPlot\?\.sourceKpointCount/u);
+  assert.doesNotMatch(verifier, /initialElectronicState\.molecularPlot/u,
+    'mode-switch rendering is verified through visible plot pixels rather than a stale cached testing hook');
+  assert.match(verifier, /exported\.electronic\.sourceKpointCount/u);
   assert.match(verifier, /waitForFunction\(\(\) => Boolean\(window\.__dataViewer\?\.getState\(\)\)[\s\S]*?selectOption\('electronic'\);\s*await page\.locator\('#source-list \[data-source-id="nomad-molecular-levels"\]'\)\.waitFor/u,
     'recovery reload must select the Electronic data type before waiting for its source control');
   assert.match(verifier, /retryAfterPresent/u);
   assert.match(verifier, /centerTargetsButton/u);
   assert.match(verifier, /level-window-min.*value === ''/u);
+  assert.match(verifier, /requestedCaseLabels/u);
+  assert.match(verifier, /channelPointCounts/u);
   assert.match(verifier, /molecular-levels-plot-caffeine-reset\.png/u);
   assert.match(style, /\.electronic-actions\{display:grid;grid-template-columns:auto minmax\(0,1fr\)/u);
   assert.ok(style.lastIndexOf('.electronic-actions{display:grid;') > style.lastIndexOf('.electronic-actions{display:flex;'),

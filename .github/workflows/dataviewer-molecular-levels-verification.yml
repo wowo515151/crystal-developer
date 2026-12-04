@@ -1,6 +1,12 @@
 name: DataViewer molecular levels verification against published build
 on:
   workflow_dispatch:
+    inputs:
+      cases:
+        description: 'Optional comma-separated labels from the verified finite matrix (empty runs all 12)'
+        required: false
+        type: string
+        default: ''
 permissions: {}
 concurrency:
   group: r0-molecular-levels-verification
@@ -19,6 +25,7 @@ jobs:
     env:
       PAGES_URL: https://wowo515151.github.io/crystal-developer/
       EXPECTED_SOURCE_COMMIT: 5259c30292c9a0a45b7bebff4ff3e5d33b4bd1e8
+      MOLECULAR_CASES: ${{ inputs.cases }}
       NPM_CONFIG_IGNORE_SCRIPTS: 'true'
       NPM_CONFIG_AUDIT: 'false'
       NPM_CONFIG_FUND: 'false'
