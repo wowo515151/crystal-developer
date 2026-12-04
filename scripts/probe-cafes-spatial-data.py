@@ -246,6 +246,23 @@ def file_sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def bounded_public_error_summary(error: urllib.error.HTTPError) -> dict:
+    """Capture limited, sanitized negotiation diagnostics for a public HTTP error."""
+    raw = error.read(2048)
+    text = raw.decode("utf-8", errors="replace")
+    text = re.sub(r"<[^>]{0,500}>", " ", text)
+    text = re.sub(r"https?://[^\s\"'<>]+", "[URL omitted]", text)
+    text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", " ", text)
+    text = " ".join(text.split())[:512]
+    return {
+        "status": int(error.code),
+        "content_type": error.headers.get("Content-Type"),
+        "vary": error.headers.get("Vary"),
+        "body_bytes_read_capped": len(raw),
+        "body_summary": text or None,
+    }
+
+
 def module_identity(module, distribution_name: str) -> dict:
     module_path = Path(module.__file__).resolve()
     digest = hashlib.sha256()
@@ -308,7 +325,7 @@ def bounded_download_and_read(h5py, numpy, receipt: dict) -> dict:
         SHARD_URL,
         headers={
             "User-Agent": "CrystalDeveloper-CAFES-DataProbe/1.0 (read-only public metadata validation)",
-            "Accept": "application/octet-stream",
+            "Accept": "*/*",
         },
         method="GET",
     )
@@ -323,7 +340,10 @@ def bounded_download_and_read(h5py, numpy, receipt: dict) -> dict:
         try:
             response = opener.open(request, timeout=60)
         except urllib.error.HTTPError as exc:
-            # Do not read the response body or retry.
+            if exc.code == 406:
+                receipt["http_error_diagnostics"] = bounded_public_error_summary(exc)
+            # One small public error excerpt is retained only for 406 negotiation
+            # diagnosis; other error bodies are not read. Never retry.
             exc.close()
             raise ProbeError(f"Official-host GET returned HTTP {exc.code}; no retry") from exc
         except Exception as exc:
@@ -374,6 +394,9 @@ def bounded_download_and_read(h5py, numpy, receipt: dict) -> dict:
             "url_redacted_for_logs": redact_url(SHARD_URL),
             "origin": "https://zenodo.org",
             "http_status": 200,
+            "request_accept": "*/*",
+            "response_content_type": response.headers.get("Content-Type"),
+            "response_vary": response.headers.get("Vary"),
             "bytes": total,
             "sha256": actual_sha,
             "md5": actual_md5,
