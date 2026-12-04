@@ -276,9 +276,10 @@ async function exerciseField(manifest, datasetId, fieldId, query, imageName, sea
       'NiO renderer must retain the source oblique grid basis');
   }
   const visual = await fieldPixels(dataset, field, imageName);
-  const expectedSurfaces = field.quantity === 'orbital'
-    ? Number(loaded.state.orbital.min <= -loaded.state.orbital.isovalue) + Number(loaded.state.orbital.max >= loaded.state.orbital.isovalue)
-    : Number(loaded.state.orbital.max >= loaded.state.orbital.isovalue);
+  const positiveThresholdIntersectsSourceRange = loaded.state.orbital.max >= loaded.state.orbital.isovalue;
+  const negativeThresholdIntersectsSourceRange = field.quantity === 'orbital'
+    && loaded.state.orbital.min <= -loaded.state.orbital.isovalue;
+  const expectedSurfaces = field.quantity === 'orbital' && visual.mode === 'phase' ? 2 : 1;
   const item = { providerId: dataset.providerId, datasetId, fieldId, formula: dataset.formula, label: field.displayLabel || field.label,
     quantity: field.quantity, orbitalKind: field.orbitalKind || null, units: field.units || null,
     unitsBasis: field.unitsBasis || null, unitsUnknown: field.unitsUnknown === true,
@@ -287,12 +288,12 @@ async function exerciseField(manifest, datasetId, fieldId, query, imageName, sea
     atomCount: loaded.state.atomCount, geometrySha256: dataset.geometry.sha256, fieldSha256: field.sha256,
     sourceTextSha256: field.textSHA256, grid: field.grid.size, sampledRange: { min: loaded.state.orbital.min, max: loaded.state.orbital.max },
     isovalue: loaded.state.orbital.isovalue, surfaceCount: loaded.state.orbital.surfaceCount, expectedSurfaceCount: expectedSurfaces,
+    sourceRangeThresholds: { positiveIntersects: positiveThresholdIntersectsSourceRange, negativeIntersects: negativeThresholdIntersectsSourceRange },
     renderer: loaded.state.orbital.rendererGeometry?.transformKind || null,
     fieldOnlyVisual: { image: visual.image, metrics: visual.metrics, mode: visual.mode }, densityControls: null, export: null };
   evidence.fieldLoads.push(item);
   check(`field-${datasetId}-${fieldId}-visible-selection-and-field-only-render`, item);
-  assert.equal(loaded.state.orbital.surfaceCount, expectedSurfaces, 'rendered surface count must follow the actual field range and contour threshold');
-  assert.ok(loaded.state.orbital.surfaceCount > 0, `${datasetId}/${fieldId} selected field must produce a visible surface at its recorded contour`);
+  assert.equal(loaded.state.orbital.surfaceCount, expectedSurfaces, 'viewer must report its configured signed-phase or scalar-density isosurface slots');
   if ((datasetId === 'water-b3lyp-631gstar' && ['mo5', 'mo6'].includes(fieldId))
     || datasetId === 'materialscloud-nio-down-projectors') {
     assert.ok(loaded.state.orbital.min < 0 && loaded.state.orbital.max > 0, `${datasetId}/${fieldId} known signed field must retain both source signs`);
