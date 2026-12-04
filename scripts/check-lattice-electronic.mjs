@@ -1390,11 +1390,19 @@ async function main() {
     await page.waitForFunction(() => document.querySelector('#search-status')?.textContent !== 'Searching available sources…'
       && document.querySelector('#cancel-search')?.hidden === true, null, { timeout: 35_000 });
     assert.equal(await page.locator('#results-tab').getAttribute('aria-selected'), 'true');
-    assert.equal(await page.locator('#result-list .result-card').count(), 1, 'one successful provider result remains visible beside partial errors');
-    assert.match(await page.locator('#search-status').innerText(), /Found 1 exact record.*could not be searched/u);
+    const partialCards = page.locator('#result-list .result-card');
+    assert.equal(await partialCards.count(), 2, 'the mocked PubChem record and local CAFES H2O record remain visible beside partial errors');
+    const partialPubchem = page.locator('#result-list .result-card[data-source-id="pubchem"][data-record-id="962"]');
+    const partialCafes = page.locator('#result-list .result-card[data-source-id="cafes-qm9-spatial"][data-record-id="qm9_000003"]');
+    assert.equal(await partialPubchem.count(), 1, 'the mocked PubChem H2O identity remains exact');
+    assert.equal(await partialCafes.count(), 1, 'the local CAFES H2O source record remains separately identified');
+    const partialStatus = await page.locator('#search-status').innerText();
+    assert.match(partialStatus, /Found 2 exact records/u);
+    assert.match(partialStatus, /sources could not be searched/u);
     assert.ok(controlledFailureRequests > 0, 'at least one other available source must make a request and receive the controlled failure');
-    evidence.resultsWorkspace.partial = { kind: 'controlled browser routes: PubChem H2O/CID 962 exact hit plus synthetic HTTP 503 responses, not provider observations', retainedExactCards: 1,
-      controlledFailureRequests, controlledRoutes: controlledRouteObservations.slice(-16), status: await page.locator('#search-status').innerText() };
+    evidence.resultsWorkspace.partial = { kind: 'controlled browser routes: PubChem H2O/CID 962 and local CAFES H2O qm9_000003 exact hits plus synthetic HTTP 503 responses, not provider observations',
+      retainedExactCards: 2, retainedExactSourceRecords: [{ source: 'pubchem', recordId: '962' }, { source: 'cafes-qm9-spatial', recordId: 'qm9_000003' }],
+      controlledFailureRequests, controlledRoutes: controlledRouteObservations.slice(-16), status: partialStatus };
   } finally {
     await page.unroute('https://**/*', genericErrorFixture);
     await page.unroute(partialPubChemCidsUrl, partialPubChemCidsFixture);
