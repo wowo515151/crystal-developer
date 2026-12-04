@@ -180,6 +180,8 @@ jobs:
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: dataviewer-deployed-render-images
-          path: dataviewer-evidence/render-images/*.png
+          path: |
+            dataviewer-evidence/render-images/*.png
+            dataviewer-evidence/molecular-levels-images/*.png
           if-no-files-found: ignore
           retention-days: 7

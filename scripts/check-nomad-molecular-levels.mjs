@@ -17,6 +17,7 @@ assert.equal(target.protocol, 'https:');
 assert.equal(target.origin, 'https://wowo515151.github.io');
 assert.equal(target.pathname.replace(/\/+$/u, ''), '/crystal-developer');
 assert.equal(target.username + target.password + target.search + target.hash, '');
+const appUrl = new URL('dataviewer/', target).href;
 
 const browserChannel = process.env.BROWSER_CHANNEL || null;
 assert.ok(browserChannel === null || browserChannel === 'chrome', 'only the reviewed Chrome channel may be selected');
@@ -92,7 +93,7 @@ async function visibleSearch(query, stage) {
     && document.querySelector('#cancel-search')?.hidden === true, null, { timeout: 60_000 });
   assert.equal(await page.locator('#results-tab').getAttribute('aria-selected'), 'true');
   assert.equal(await page.locator('#results-pane').isVisible(), true);
-  return page.locator('#result-list .result-card').filter({ has: page.locator('[data-source-id="nomad-molecular-levels"]') });
+  return page.locator('#result-list .result-card[data-source-id="nomad-molecular-levels"]');
 }
 
 async function waitForLoaded(entryId) {
@@ -115,7 +116,7 @@ try {
       }
     } catch { /* Do not retain arbitrary request data. */ }
   });
-  await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 45_000 });
+  await page.goto(appUrl, { waitUntil: 'domcontentloaded', timeout: 45_000 });
   await page.locator('#source-list [data-source-id="nomad-molecular-levels"]').waitFor({ state: 'visible', timeout: 30_000 });
   await page.waitForFunction(() => Boolean(window.__dataViewer?.getState()), null, { timeout: 15_000 });
   evidence.browserVersion = browser.version();
@@ -273,9 +274,12 @@ try {
       assert.equal(exported.metadata.sourceEnergyUploadId, exported.metadata.sourceGeometryUploadId);
       assert.equal(exported.metadata.sourceEnergyLicense, 'CC BY 4.0');
       assert.equal(exported.metadata.sourceGeometryLicense, 'CC BY 4.0');
+      assert.equal(exported.metadata.mainfile, state.electronic.molecularProvenance.energyMainfile);
+      assert.equal(exported.metadata.sourceGeometryMainfile, state.electronic.molecularProvenance.geometryMainfile);
       assert.match(exported.data.split(/\r?\n/u)[1], /system_ref=\.\.\/upload\/archive\/MGblLv76VLGnBHSjML69H-rg8ApG#\/run\/0\/system\/0/u);
       assert.ok(Array.isArray(exported.electronic.levels) && exported.electronic.levels.length === 1);
       assert.equal(exported.electronic.sourceSystemRef, exported.metadata.sourceSystemRef);
+      assert.equal(exported.electronic.sourceSystemRef, state.electronic.sourceSystemRef);
       record.export = { schema: exported.schema, bytes: exportBytes.length, sha256: sha256(exportBytes), sourceGeometryEntryId: exported.metadata.sourceGeometryEntryId,
         sourceSystemRef: exported.metadata.sourceSystemRef, sourceEnergyLicense: exported.metadata.sourceEnergyLicense,
         sourceGeometryLicense: exported.metadata.sourceGeometryLicense, levelCount: exported.electronic.sourceLevelCount };
@@ -295,7 +299,7 @@ try {
         break;
       }
       try {
-        await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 45_000 });
+        await page.goto(appUrl, { waitUntil: 'domcontentloaded', timeout: 45_000 });
         await page.locator('#source-list [data-source-id="nomad-molecular-levels"]').waitFor({ state: 'visible', timeout: 30_000 });
         await page.waitForFunction(() => Boolean(window.__dataViewer?.getState()), null, { timeout: 15_000 });
       } catch (recoveryError) {
