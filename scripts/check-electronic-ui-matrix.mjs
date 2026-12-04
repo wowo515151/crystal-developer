@@ -46,6 +46,13 @@ let browser, page;
 let currentContext = null;
 const networkObservations = [];
 
+async function waitForPaintFrames(count = 3) {
+  await page.evaluate(frameCount => new Promise(resolve => {
+    const step = remaining => remaining <= 0 ? resolve() : requestAnimationFrame(() => step(remaining - 1));
+    step(frameCount);
+  }), count);
+}
+
 function persist() {
   mkdirSync(path.dirname(evidenceFile), { recursive: true });
   writeFileSync(evidenceFile, JSON.stringify(evidence, null, 2) + '\n');
@@ -335,11 +342,16 @@ async function exerciseField(manifest, datasetId, fieldId, query, imageName, sea
     const next = Number(await threshold.inputValue());
     assert.ok(next > Number(await threshold.getAttribute('min')) && next < loaded.state.orbital.max,
       'Al threshold interaction must select a value strictly inside its actual source density range');
+    await waitForPaintFrames();
     const adjusted = await page.locator('#viewer-host canvas').first().screenshot();
-    densityControls = { thresholdStart: start, threshold: next, thresholdPixels: sha256(adjusted), sampledRange: loaded.state.orbital.max };
+    const thresholdMetrics = sceneInkMetrics(adjusted);
+    densityControls = { thresholdStart: start, threshold: next, thresholdPixels: sha256(adjusted), thresholdMetrics,
+      sampledRange: { min: loaded.state.orbital.min, max: loaded.state.orbital.max } };
     item.densityControls = densityControls;
     evidence.fieldLoads[evidence.fieldLoads.length - 1] = item;
     check('al-density-visible-threshold-control-changes-atoms-hidden-field', { datasetId, fieldId, densityControls });
+    assert.ok(thresholdMetrics.sceneInkPixels > 8,
+      `Al density must retain a visible isosurface after the threshold change, not only cell/atom context: ${JSON.stringify(thresholdMetrics)}`);
     assert.notEqual(sha256(adjusted), sha256(visual.bytes), 'Al density threshold must change the atoms-hidden field pixels');
     const opacity = page.locator('#orbital-opacity');
     const opacityStart = Number(await opacity.inputValue()), opacityBox = await opacity.boundingBox();
@@ -351,19 +363,27 @@ async function exerciseField(manifest, datasetId, fieldId, query, imageName, sea
         const readout = Number(document.querySelector('#orbital-opacity-readout')?.textContent);
         return Number.isFinite(inputValue) && Math.abs(inputValue - initial) > 1e-9 && readout === Number(inputValue.toFixed(2));
       }, previous, { timeout: 5_000 });
+      await waitForPaintFrames();
       return Number(await opacity.inputValue());
     };
     const lowOpacity = await clickOpacityAt(0.2, opacityStart);
     assert.ok(lowOpacity < opacityStart - 0.2, 'Al opacity pointer action must visibly select a lower opacity value');
     const lowOpacityFrame = await page.locator('#viewer-host canvas').first().screenshot();
+    const lowOpacityMetrics = sceneInkMetrics(lowOpacityFrame);
+    densityControls.lowOpacityMetrics = lowOpacityMetrics;
+    assert.ok(lowOpacityMetrics.sceneInkPixels > 8,
+      `Al isosurface must remain visible at the lower opacity before comparison: ${JSON.stringify(lowOpacityMetrics)}`);
     const highOpacity = await clickOpacityAt(0.8, lowOpacity);
     assert.ok(highOpacity > lowOpacity + 0.4, 'Al opacity pointer action must select a meaningfully higher value');
     const adjustedOpacity = await page.locator('#viewer-host canvas').first().screenshot();
+    const highOpacityMetrics = sceneInkMetrics(adjustedOpacity);
     densityControls = { ...densityControls, opacityStart, lowOpacity, lowOpacityPixels: sha256(lowOpacityFrame),
-      opacity: highOpacity, opacityPixels: sha256(adjustedOpacity) };
+      lowOpacityMetrics, opacity: highOpacity, opacityPixels: sha256(adjustedOpacity), highOpacityMetrics };
     item.densityControls = densityControls;
     evidence.fieldLoads[evidence.fieldLoads.length - 1] = item;
     check('al-density-visible-opacity-control-produces-a-recorded-frame', { datasetId, fieldId, densityControls });
+    assert.ok(highOpacityMetrics.sceneInkPixels > 8,
+      `Al isosurface must remain visible at the higher opacity before comparison: ${JSON.stringify(highOpacityMetrics)}`);
     assert.notEqual(sha256(adjustedOpacity), sha256(lowOpacityFrame), 'Al density opacity must change the atoms-hidden rendering at a fixed threshold');
     await page.locator('#orbital-show-atoms').check();
     densityControls.atomsRestored = true;
