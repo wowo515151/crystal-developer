@@ -356,7 +356,7 @@ async function exportCurrentField(page, fieldId, manifestDataset) {
     assert.ok(cube.min >= 0, 'source CCSD density should remain nonnegative');
     assert.ok(cube.max > 0, 'source CCSD density grid should contain positive values');
     assert.match(cube.header[1], /source spin-summed unrelaxed CCSD 1-RDM.*electron\/bohr\^3.*no solver/iu);
-    assert.match(cube.header[1], /without an added spin factor/iu);
+    assert.match(cube.header[1], /no extra spin factor/iu);
     const convention = field.unitsBasis || field.densityConvention || bundle.dataset?.provenance?.description || bundle.dataset?.provenance || '';
     assert.match(String(convention), /spin-summed unrelaxed CCSD 1-RDM/i);
     entry.densityConvention = String(convention);
@@ -482,6 +482,12 @@ async function run() {
   currentStage = 'load-occupied-rhf-mo';
   await page.locator('#orbital-mode').selectOption('phase');
   const mo5State = await loadField(page, config.occupiedFieldId);
+  recordDiagnostic('occupied-mo-loaded-before-content-assertions', { state: mo5State,
+    selectedDatasetId: await page.locator('#orbital-dataset').inputValue(),
+    selectedFieldId: await page.locator('#orbital-field').inputValue(),
+    selectedMode: await page.locator('#orbital-mode').inputValue(),
+    atomsVisible: await page.locator('#orbital-show-atoms').isChecked() });
+  const mo5AtomsOn = await captureCanvas(page, 'cafes-rhf-mo5-atoms-on.png');
   assert.equal(mo5State.orbital.fieldQuantity, 'orbital');
   assert.ok(mo5State.orbital.min < 0 && mo5State.orbital.max > 0, 'occupied RHF MO must retain both signs');
   assert.equal(mo5State.orbital.surfaceCount, 2, 'occupied RHF MO phase mode must create both signed surfaces');
@@ -491,7 +497,6 @@ async function run() {
   assert.match(mo5Provenance, /bohr\^?-?3\/2|bohr\^-3\/2/iu);
   recordDiagnostic('occupied-mo-before-hide', { state: mo5State, atomsVisible: await page.locator('#orbital-show-atoms').isChecked(),
     provenance: mo5Provenance });
-  const mo5AtomsOn = await captureCanvas(page, 'cafes-rhf-mo5-atoms-on.png');
   await page.locator('#orbital-show-atoms').uncheck();
   const mo5Image = await captureCanvas(page, 'cafes-rhf-mo5-phase.png');
   assert.ok(mo5Image.sha256 !== mo5AtomsOn.sha256, 'hiding atoms must leave a distinct MO surface image');
@@ -564,7 +569,7 @@ async function run() {
   assert.equal(densityExport.entry.quantity, 'electron-density');
   assert.equal(densityExport.entry.units, GRID_VALUE_UNITS.density);
   assert.ok(densityExport.entry.max > 0);
-  assert.match(densityExport.entry.cubeHeader[1], /without an added spin factor/iu);
+  assert.match(densityExport.entry.cubeHeader[1], /no extra spin factor/iu);
   stage('source-ccsd-density-surface-rendered-hidden-and-exported', { field: densityExport.entry,
     range: { min: densityState.orbital.min, max: densityState.orbital.max }, atomsHiddenImage: densityImage,
     provenance: densityProvenance });
