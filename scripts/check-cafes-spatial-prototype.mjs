@@ -493,7 +493,7 @@ async function run() {
   assert.equal(mo5State.orbital.surfaceCount, 2, 'occupied RHF MO phase mode must create both signed surfaces');
   const mo5Provenance = await page.locator('#orbital-provenance').innerText();
   assert.match(mo5Provenance, /qm9_000001:frame-000217/u);
-  assert.match(mo5Provenance, /source RHF MO 5.*source occupation 2.*Hartree/iu);
+  assert.match(mo5Provenance, /source RHF (?:spatial )?MO 5.*source occupation 2.*Hartree/iu);
   assert.match(mo5Provenance, /bohr\^?-?3\/2|bohr\^-3\/2/iu);
   recordDiagnostic('occupied-mo-before-hide', { state: mo5State, atomsVisible: await page.locator('#orbital-show-atoms').isChecked(),
     provenance: mo5Provenance });
@@ -541,7 +541,7 @@ async function run() {
   assert.equal(mo6State.orbital.surfaceCount, 2, 'virtual RHF MO phase mode must create both signed surfaces');
   const mo6Provenance = await page.locator('#orbital-provenance').innerText();
   assert.match(mo6Provenance, /qm9_000001:frame-000217/u);
-  assert.match(mo6Provenance, /source RHF MO 6.*source occupation 0.*Hartree/iu);
+  assert.match(mo6Provenance, /source RHF (?:spatial )?MO 6.*source occupation 0.*Hartree/iu);
   await page.locator('#orbital-show-atoms').uncheck();
   const mo6Image = await captureCanvas(page, 'cafes-rhf-mo6-phase.png');
   assert.notEqual(mo6Image.sha256, mo5Image.sha256, 'MO6 must visibly differ from MO5');

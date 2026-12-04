@@ -103,7 +103,8 @@ const dataset = {
   formula, formulaCounts, kind: 'molecule',
   method: 'Source restricted Hartree–Fock (RHF) orbitals in def2-SVP; source spin-summed unrelaxed CCSD 1-RDM for the electron density. Energies are source Hartree values.',
   basis: `${payload.source.basisName}; source QH9 AO convention with resolved S/P/real-spherical-D shells.`,
-  source: { provider: 'CAFES-QM9 molecular dataset', id: payload.source.moleculeId, moleculeId: payload.source.moleculeId, sampleId: payload.source.sampleId,
+  source: { provider: 'CAFES-QM9 molecular dataset', name: 'CAFES-QM9: A Molecular Dataset with DFT and CCSD Electronic Properties',
+    creators: ['Tenghui Li', 'Chong Sun'], version: '1.0.0', id: payload.source.moleculeId, moleculeId: payload.source.moleculeId, sampleId: payload.source.sampleId,
     recordId: payload.source.recordId, url: payload.source.sourceUrl, doi: payload.source.doi,
     license: payload.source.license, licenseScope: 'Source Zenodo record declares CC BY 4.0; attribution and the staged-frame selection are recorded in CAFES-QM9-NOTICE.txt.',
     shard: payload.source.shardFile, shardSHA256: payload.source.shardSHA256,
@@ -126,7 +127,8 @@ const dataset = {
     noSolver: true,
     description: 'The source record supplies RHF MO coefficients, eigenvalues and occupations, the resolved basis and same-frame geometry, plus a spin-summed unrelaxed CCSD density matrix. The viewer evaluates these stored functions on a bounded display grid. It does not run a solver or replace the source geometry.',
     changes: 'One lowest-numeric-frame sample for this source molecule from the first shard was converted to a bounded JSON payload with attribution. The original HDF5 shard is not included.' },
-  references: [payload.source.sourceUrl, `https://doi.org/${payload.source.doi}`, payload.source.licenseUrl],
+  references: [payload.source.sourceUrl, `https://doi.org/${payload.source.doi}`,
+    'https://arxiv.org/abs/2610.00943', 'https://doi.org/10.48550/arXiv.2610.00943', payload.source.licenseUrl],
   fields,
 };
 
