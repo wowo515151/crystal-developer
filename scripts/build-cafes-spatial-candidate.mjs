@@ -99,7 +99,7 @@ fields.push({
 const sourceCommit = process.env.GITHUB_SHA;
 const dataset = {
   id: 'cafes-qm9-000001-frame-000217', providerId: 'cafes-qm9-spatial',
-  name: `CAFES-QM9 ${payload.source.moleculeId} · source frame ${payload.source.sampleId.split(':')[1]}`,
+  name: `CAFES-QM9 ${payload.source.moleculeId} · sample ${payload.source.sampleId}`,
   formula, formulaCounts, kind: 'molecule',
   method: 'Source restricted Hartree–Fock (RHF) orbitals in def2-SVP; source spin-summed unrelaxed CCSD 1-RDM for the electron density. Energies are source Hartree values.',
   basis: `${payload.source.basisName}; source QH9 AO convention with resolved S/P/real-spherical-D shells.`,
