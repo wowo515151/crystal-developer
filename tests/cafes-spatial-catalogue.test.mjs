@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,6 +39,41 @@ test('deployed UI checker binds the loaded source molecule through its field sta
   const checker = readFileSync(path.join(root, 'scripts/check-cafes-spatial-catalogue.mjs'), 'utf8');
   assert.match(checker, /state\?\.orbital\?\.sourceRecordId === id && state\?\.orbital\?\.datasetId === datasetId && state\?\.orbital\?\.fieldId === fieldId/u);
   assert.doesNotMatch(checker, /state\?\.recordId === id/u);
+  assert.match(checker, /assert\.equal\(state\.orbital\.sourceRecordId, row\.moleculeId\)/u);
+  assert.match(checker, /getState\?\.\(\)\?\.orbital\?\.sourceRecordId === 'qm9_000184'/u);
+  assert.match(checker, /assert\.equal\(cancelState\.orbital\.sourceRecordId, 'qm9_000184'\)/u);
+  assert.doesNotMatch(checker, /assert\.equal\(state\.recordId, row\.moleculeId\)|assert\.equal\(cancelState\.recordId, 'qm9_000184'\)/u);
+});
+
+test('rich field image assertions retain the actual source field state first', () => {
+  const checker = readFileSync(path.join(root, 'scripts/check-cafes-spatial-catalogue.mjs'), 'utf8');
+  assert.match(checker, /const occupied = mos\.filter\(field => field\.sourceOccupation > 0\)\.at\(-1\)/u);
+  assert.match(checker, /evidence\.richFieldCases\.push\(item\); persist\(\);\s*if \(screenshot\)/u);
+  assert.match(checker, /stageName = `rich-field-\$\{id\}-\$\{field\.id\}`/u);
+});
+
+test('verification-only mode binds checker commit separately from published product commit', () => {
+  const checker = readFileSync(path.join(root, 'scripts/check-cafes-spatial-catalogue.mjs'), 'utf8');
+  assert.match(checker, /expectedCheckerCommit: String\(process\.env\.EXPECTED_CHECKER_COMMIT \|\| ''\)/u);
+  assert.match(checker, /const expectedWorkflowCommit = CONFIG\.expectedCheckerCommit \|\| CONFIG\.expectedCommit/u);
+  assert.match(checker, /EXPECTED_CHECKER_COMMIT must pin the verification-only checker commit/u);
+});
+
+test('verification-only workflow separates the pinned product and checker commits without publishing', () => {
+  const workflow = readFileSync(path.join(root, '.github/workflows/dataviewer-cafes-spatial-verify.yml'), 'utf8');
+  const releaseWorkflow = readFileSync(path.join(root, '.github/workflows/dataviewer-pages.yml'), 'utf8');
+  const checker = readFileSync(path.join(root, 'scripts/check-cafes-spatial-catalogue.mjs'));
+  const checkerSha = createHash('sha256').update(checker).digest('hex');
+  assert.match(workflow, /on:\s*\n\s+workflow_dispatch:/u);
+  assert.match(workflow, /EXPECTED_SOURCE_COMMIT: \$\{\{ inputs\.product_commit \}\}/u);
+  assert.match(workflow, /EXPECTED_CHECKER_COMMIT: \$\{\{ github\.sha \}\}/u);
+  assert.match(workflow, /CAFES_EXPECTED_LIBRARY_SHA256: \$\{\{ inputs\.library_sha256 \}\}/u);
+  assert.match(workflow, /PAGES_URL: https:\/\/wowo515151\.github\.io\/crystal-developer\//u);
+  assert.match(workflow, /sha256sum --check --status/u);
+  assert.match(workflow, new RegExp(`${checkerSha}\\s+scripts/check-cafes-spatial-catalogue\\.mjs`, 'iu'));
+  assert.match(releaseWorkflow, new RegExp(`${checkerSha}\\s+scripts/check-cafes-spatial-catalogue\\.mjs`, 'iu'));
+  assert.doesNotMatch(workflow, /actions\/deploy-pages|build-dataviewer-site|stage-verified-electronic-baseline|extract-cafes-molecular-samples/u);
+  assert.match(workflow, /cafes-spatial-published-verification/u);
 });
 
 test('exact Hill formula returns retained structures and preserves isomer identity', () => {

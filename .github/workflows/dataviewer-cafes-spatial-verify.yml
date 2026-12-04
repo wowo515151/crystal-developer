@@ -1,0 +1,64 @@
+name: Verify published CAFES spatial catalogue
+on:
+  workflow_dispatch:
+    inputs:
+      product_commit:
+        description: Exact source commit bound into the already published product manifest
+        type: string
+        required: true
+      library_sha256:
+        description: Exact SHA-256 of the already published orbital library JSON
+        type: string
+        required: true
+permissions: {}
+concurrency:
+  group: r0-pages-cafes-spatial-verify
+  cancel-in-progress: false
+jobs:
+  verify-published-catalogue:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+      HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+      PAGES_URL: https://wowo515151.github.io/crystal-developer/
+      EXPECTED_SOURCE_COMMIT: ${{ inputs.product_commit }}
+      EXPECTED_CHECKER_COMMIT: ${{ github.sha }}
+      CAFES_EXPECTED_LIBRARY_SHA256: ${{ inputs.library_sha256 }}
+      BROWSER_CHANNEL: chrome
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Install the pinned hosted browser verifier without package hooks
+        run: |
+          node scripts/workflow-readiness.mjs preinstall
+          npm ci --ignore-scripts --no-audit --no-fund
+          node node_modules/playwright/cli.js install --with-deps chromium
+      - name: Verify checker pin and run exact published-origin catalogue acceptance
+        run: |
+          echo "20DB9CDE283D2392C2F509FA0A9BAA2D56AA8E015F6C8C304F57D61F93E25D70  scripts/check-cafes-spatial-catalogue.mjs" | sha256sum --check --status
+          node scripts/check-cafes-spatial-catalogue.mjs
+      - name: Retain verifier JSON and finite rendered evidence
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: cafes-spatial-published-verification
+          path: |
+            dataviewer-evidence/cafes-spatial-catalogue.json
+            dataviewer-evidence/cafes-spatial-catalogue-images/*.png
+          if-no-files-found: error
+          retention-days: 30

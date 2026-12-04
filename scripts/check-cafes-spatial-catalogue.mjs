@@ -23,6 +23,7 @@ const LIMITS = Object.freeze({ manifestBytes: 2_000_000, evidenceImages: 6, imag
 const CONFIG = Object.freeze({
   pagesUrl: process.env.PAGES_URL || '',
   expectedCommit: String(process.env.EXPECTED_SOURCE_COMMIT || '').toLowerCase(),
+  expectedCheckerCommit: String(process.env.EXPECTED_CHECKER_COMMIT || '').toLowerCase(),
   expectedLibrarySha: String(process.env.CAFES_EXPECTED_LIBRARY_SHA256 || '').toLowerCase(),
   browserChannel: process.env.BROWSER_CHANNEL || null,
   outputDir: path.resolve(process.env.CAFES_SPATIAL_EVIDENCE_DIR || 'dataviewer-evidence'),
@@ -32,6 +33,7 @@ const evidenceFile = path.join(CONFIG.outputDir, 'cafes-spatial-catalogue.json')
 const sha256 = value => createHash('sha256').update(value).digest('hex');
 const evidence = { schema: 1, kind: 'cafes-qm9-100-record-visible-spatial-ui-acceptance', state: 'running',
   startedAt: new Date().toISOString(), source: { id: SOURCE_ID, recordId: RECORD_ID }, expectedSourceCommit: CONFIG.expectedCommit,
+  expectedCheckerCommit: CONFIG.expectedCheckerCommit || null, actualCheckerCommit: process.env.GITHUB_SHA || null,
   expectedLibrarySHA256: CONFIG.expectedLibrarySha, baseUrl: null, browser: null, manifest: null,
   selectionCases: [], richFieldCases: [], formulaIdentityCases: [], exports: [], images: [], timings: {}, stages: [], failure: null,
   limits: LIMITS, richMoleculeIds: RICH_IDS,
@@ -46,10 +48,17 @@ function stage(name, details = {}) { stageName = name; evidence.stages.push({ na
 function assertEnvironment() {
   assertHostedEnvironment();
   assert.match(CONFIG.expectedCommit, /^[a-f0-9]{40}$/u, 'EXPECTED_SOURCE_COMMIT must pin the reviewed published source commit');
+  if (CONFIG.expectedCheckerCommit) {
+    assert.match(CONFIG.expectedCheckerCommit, /^[a-f0-9]{40}$/u, 'EXPECTED_CHECKER_COMMIT must pin the verification-only checker commit');
+  }
   assert.match(CONFIG.expectedLibrarySha, /^[a-f0-9]{64}$/u, 'CAFES_EXPECTED_LIBRARY_SHA256 must pin the exact published library');
   assert.equal(process.env.GITHUB_REPOSITORY, 'wowo515151/crystal-developer');
   assert.equal(process.env.GITHUB_REF, 'refs/heads/main');
-  if (process.env.GITHUB_SHA) assert.equal(CONFIG.expectedCommit, process.env.GITHUB_SHA.toLowerCase());
+  if (process.env.GITHUB_SHA) {
+    const expectedWorkflowCommit = CONFIG.expectedCheckerCommit || CONFIG.expectedCommit;
+    assert.equal(expectedWorkflowCommit, process.env.GITHUB_SHA.toLowerCase(),
+      'GITHUB_SHA must bind the checked-out workflow/checker commit; the published product commit is verified independently from its live manifest');
+  }
   const url = new URL(CONFIG.pagesUrl);
   assert.equal(url.protocol, 'https:'); assert.equal(url.origin, 'https://wowo515151.github.io');
   assert.equal(url.pathname.replace(/\/+$/u, ''), '/crystal-developer');
@@ -78,6 +87,9 @@ async function verifyManifest(page, pageUrl) {
   assert.ok(bytes.length > 0 && bytes.length <= LIMITS.manifestBytes, 'published field library exceeds its bound');
   assert.equal(sha256(bytes), CONFIG.expectedLibrarySha, 'published field library SHA must match the reviewed exact artifact');
   const manifest = JSON.parse(bytes.toString('utf8'));
+  Object.assign(evidence.manifest, { sourceCommit: manifest.sourceCommit, sourceRepository: manifest.sourceRepository,
+    datasetCount: manifest.datasets?.length, librarySchema: manifest.schema || null });
+  persist();
   assert.equal(manifest.sourceCommit, CONFIG.expectedCommit);
   assert.equal(manifest.sourceRepository, process.env.GITHUB_REPOSITORY);
   assert.ok(manifest.toolchain?.noSolver !== false);
@@ -238,7 +250,10 @@ async function selectExactRecord(row, page, dataset) {
 function choiceFields(dataset) {
   const mos = dataset.fields.filter(field => field.quantity === 'orbital').sort((a, b) => a.evaluator.sourceIndex - b.evaluator.sourceIndex);
   assert.ok(mos.length > 1);
-  const occupied = mos.find(field => field.sourceOccupation > 0);
+  // The first occupied source column is commonly a compact core orbital. Use
+  // the highest-index occupied column for a representative visible field;
+  // the source occupation/index remain explicit and no HOMO label is inferred.
+  const occupied = mos.filter(field => field.sourceOccupation > 0).at(-1);
   const virtual = mos.find(field => field.sourceOccupation === 0);
   const density = dataset.fields.find(field => field.id === 'ccsd-density');
   assert.ok(occupied && virtual && density, `${dataset.source.moleculeId} must expose occupied, virtual and CCSD density fields`);
@@ -272,14 +287,16 @@ async function loadField(row, dataset, field, page, { mode, screenshot } = {}) {
   const provenance = await page.locator('#orbital-provenance').innerText();
   const item = { moleculeId: row.moleculeId, sampleId: row.sampleId, datasetId: dataset.id, fieldId: field.id,
     quantity: field.quantity, units: field.units, fieldLabel, mode: mode || await page.locator('#orbital-mode').inputValue(),
-    elapsedMs: Number((performance.now() - selectStart).toFixed(2)), state: state.orbital, provenance };
+    elapsedMs: Number((performance.now() - selectStart).toFixed(2)), state: state.orbital, provenance,
+    validationState: 'field-state-captured-before-image-and-assertions' };
+  evidence.richFieldCases.push(item); persist();
   if (screenshot) {
     const canvas = page.locator('#viewer-host canvas').first(); await canvas.waitFor({ state: 'visible', timeout: 10_000 });
     item.image = captureImage(screenshot, await canvas.screenshot(), { checkInk: true });
   }
-  evidence.richFieldCases.push(item); persist();
-  assert.equal(state.recordId, row.moleculeId); assert.equal(state.orbital.providerId, SOURCE_ID);
-  assert.equal(state.orbital.sourceRecordId, row.moleculeId); assert.equal(state.orbital.fieldQuantity, field.quantity);
+  persist();
+  assert.equal(state.orbital.sourceRecordId, row.moleculeId); assert.equal(state.orbital.providerId, SOURCE_ID);
+  assert.equal(state.orbital.fieldQuantity, field.quantity);
   assert.equal(state.orbital.fieldUnits, field.units); assert.ok(provenance.includes(row.sampleId));
   assert.equal(field.evaluator?.geometryFrameSHA256, dataset.geometry.frameSHA256);
   assert.equal(field.evaluator?.sourceSampleId, row.sampleId);
@@ -395,6 +412,7 @@ async function run() {
     }
     const field = fields[choice];
     if (!field) throw new Error(`${id} lacks planned ${choice} field`);
+    stageName = `rich-field-${id}-${field.id}`;
     const result = await loadField(row, dataset, field, page, { mode, screenshot });
     if (exportIt) await exportCurrent(page, row, dataset, field);
   }
@@ -418,13 +436,14 @@ async function run() {
   assert.match(abortObservation.message, /Field loading was cancelled because a new search started/u,
     'starting the replacement exact search must cancel the in-flight stored field evaluation');
   await page.locator('#result-list .result-card[data-source-id="cafes-qm9-spatial"][data-record-id="qm9_000184"]').click();
-  await page.waitForFunction(() => window.__dataViewer?.getState?.()?.recordId === 'qm9_000184'
+  await page.waitForFunction(() => window.__dataViewer?.getState?.()?.orbital?.sourceRecordId === 'qm9_000184'
     && window.__dataViewer?.getState?.()?.status === 'rendered', null, { timeout: LIMITS.fieldTimeoutMs });
   const cancelState = await page.evaluate(() => window.__dataViewer.getState());
   const cancelEvidence = { elapsedMs: Number((performance.now() - cancelStarted).toFixed(2)), abortObservation, state: cancelState,
-    message: await page.locator('#orbital-message').innerText(), selectedRecord: cancelState.recordId };
+    message: await page.locator('#orbital-message').innerText(), viewerRecordId: cancelState.recordId,
+    sourceMoleculeId: cancelState.orbital.sourceRecordId };
   evidence.cancellation = cancelEvidence; persist();
-  assert.equal(cancelState.recordId, 'qm9_000184');
+  assert.equal(cancelState.orbital.sourceRecordId, 'qm9_000184');
   assert.ok(cancelState.orbital.fieldId === null || cancelState.orbital.datasetId !== loaded.byMolecule.get('qm9_000230').id,
     'superseded field load must not commit against the prior molecule');
   stage('superseded-source-field-does-not-commit-to-prior-molecule', cancelEvidence);
