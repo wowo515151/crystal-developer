@@ -16,6 +16,7 @@ assert.equal(root.pathname.replace(/\/+$/u, ''), '/crystal-developer');
 assert.equal(root.username + root.password + root.search + root.hash, '');
 const appUrl = new URL('dataviewer/', root).href;
 const releaseUrl = new URL('site-release.json', root).href;
+const candidateCssUrl = new URL('dataviewer/style.css', root);
 const candidateCssPath = path.resolve('dataviewer/style.css');
 const evidencePath = path.resolve('dataviewer-evidence/molecular-reset-candidate.json');
 const imagePath = path.resolve('dataviewer-evidence/molecular-reset-candidate.png');
@@ -43,7 +44,15 @@ try {
   browser = await chromium.launch({ headless: true });
   page = await browser.newPage({ viewport: { width: 1440, height: 980 } });
   page.setDefaultTimeout(15_000);
-  await page.route('**/dataviewer/style.css', async route => {
+  await page.route(url => {
+    try {
+      const requestUrl = new URL(url);
+      return requestUrl.origin === candidateCssUrl.origin
+        && requestUrl.pathname === candidateCssUrl.pathname;
+    } catch {
+      return false;
+    }
+  }, async route => {
     styleOverlayHits += 1;
     await route.fulfill({ path: candidateCssPath, contentType: 'text/css; charset=utf-8' });
   });

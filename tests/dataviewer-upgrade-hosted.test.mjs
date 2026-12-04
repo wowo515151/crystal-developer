@@ -44,7 +44,7 @@ test('candidate reset smoke is hosted-only and overlays only the published viewe
   const source = readFileSync(verifier, 'utf8');
   const workflow = readFileSync(path.join(root, '.github/workflows/dataviewer-molecular-reset-candidate.yml'), 'utf8');
   assert.match(source, /EXPECTED_BASELINE_COMMIT/u);
-  assert.match(source, /page\.route\('\*\*\/dataviewer\/style\.css'/u);
+  assert.match(source, /requestUrl\.origin === candidateCssUrl\.origin\s+&& requestUrl\.pathname === candidateCssUrl\.pathname/u);
   assert.match(source, /route\.fulfill\(\{ path: candidateCssPath/u);
   assert.match(source, /C8H10N4O2/u);
   assert.match(source, /centerTargetsButton/u);
