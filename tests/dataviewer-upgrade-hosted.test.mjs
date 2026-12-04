@@ -31,6 +31,17 @@ test('molecular-level browser verifier blocks before importing browser dependenc
   assert.doesNotMatch(result.stderr, /ERR_MODULE_NOT_FOUND.*playwright/u);
 });
 
+test('published molecular verification is read-only and bound to the current deployed source', () => {
+  const workflow = readFileSync(path.join(root, '.github/workflows/dataviewer-molecular-levels-verification.yml'), 'utf8');
+  assert.match(workflow, /EXPECTED_SOURCE_COMMIT: 5259c30292c9a0a45b7bebff4ff3e5d33b4bd1e8/u);
+  assert.match(workflow, /PAGES_URL: https:\/\/wowo515151\.github\.io\/crystal-developer\//u);
+  assert.match(workflow, /Verify molecular electronic source cases in the exact published UI/u);
+  assert.match(workflow, /permissions:\s+contents: read/u);
+  assert.doesNotMatch(workflow, /deploy-pages|pages: write|id-token: write/u);
+  assert.match(workflow, /dataviewer-published-molecular-levels-evidence/u);
+  assert.match(workflow, /dataviewer-published-molecular-levels-images/u);
+});
+
 test('candidate reset smoke is hosted-only and overlays only the published viewer stylesheet', () => {
   const verifier = path.join(root, 'scripts/check-molecular-level-reset-candidate.mjs');
   const env = { ...process.env };
@@ -64,6 +75,11 @@ test('molecular verifier opens the app path, selects source cards directly, and 
   assert.match(verifier, /cases\.length, 12/u);
   assert.match(verifier, /formulaSearchIds\.includes\(item\.entryId\)/u);
   assert.match(verifier, /visibleDetailFormula.*detail-formula/u);
+  assert.doesNotMatch(verifier, /state\.electronic\.sourceKpointCount/u,
+    'k-point count belongs to rendered molecularPlot metrics, not the base record state');
+  assert.match(verifier, /initialElectronicState\.molecularPlot\?\.sourceKpointCount/u);
+  assert.match(verifier, /waitForFunction\(\(\) => Boolean\(window\.__dataViewer\?\.getState\(\)\)[\s\S]*?selectOption\('electronic'\);\s*await page\.locator\('#source-list \[data-source-id="nomad-molecular-levels"\]'\)\.waitFor/u,
+    'recovery reload must select the Electronic data type before waiting for its source control');
   assert.match(verifier, /retryAfterPresent/u);
   assert.match(verifier, /centerTargetsButton/u);
   assert.match(verifier, /level-window-min.*value === ''/u);

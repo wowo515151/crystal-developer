@@ -194,7 +194,6 @@ try {
     assert.equal(state.electronic.sourceEnergyUnits, 'J');
     assert.equal(state.electronic.sourceEnergyReference, null);
     assert.equal(state.electronic.sourceMolecularLevelCount, item.expectedLevels);
-    assert.equal(state.electronic.sourceKpointCount, 1);
     assert.equal(state.electronic.sourceChannelCount, item.expectedChannels || 1);
     record.sourceSpinLabels = state.electronic.sourceSpinLabels;
     assert.equal(state.electronic.sourceSystemEntryId, item.geometryEntryId);
@@ -235,7 +234,9 @@ try {
     record.visibleCaption = await page.locator('#electronic-caption').innerText();
     const initialElectronicState = (await page.evaluate(() => window.__dataViewer.getState())).electronic;
     record.plotMetrics = { visibleLevels: initialElectronicState.molecularVisibleLevels, clippedLevels: initialElectronicState.molecularClippedLevels,
+      sourceKpointCount: initialElectronicState.molecularPlot?.sourceKpointCount ?? null,
       sourceRangeEV: initialElectronicState.molecularWindow.sourceRangeEV, displayRangeEV: initialElectronicState.molecularWindow.displayRangeEV };
+    assert.equal(record.plotMetrics.sourceKpointCount, 1, 'the rendered source plot retains its actual single k-point count');
     assert.match(record.visibleCaption, /reference not supplied/u);
     assert.match(record.visibleCaption, /not a spatial orbital/u);
     assert.equal(record.plotMetrics.visibleLevels > 0, true);
@@ -329,8 +330,9 @@ try {
       }
       try {
         await page.goto(appUrl, { waitUntil: 'domcontentloaded', timeout: 45_000 });
-        await page.locator('#source-list [data-source-id="nomad-molecular-levels"]').waitFor({ state: 'visible', timeout: 30_000 });
         await page.waitForFunction(() => Boolean(window.__dataViewer?.getState()), null, { timeout: 15_000 });
+        await page.locator('#data-kind').selectOption('electronic');
+        await page.locator('#source-list [data-source-id="nomad-molecular-levels"]').waitFor({ state: 'visible', timeout: 30_000 });
       } catch (recoveryError) {
         evidence.recoveryFailure = { name: recoveryError?.name || 'Error', message: String(recoveryError?.message || recoveryError).slice(0, 300) };
         save();
