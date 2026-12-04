@@ -31,6 +31,29 @@ test('molecular-level browser verifier blocks before importing browser dependenc
   assert.doesNotMatch(result.stderr, /ERR_MODULE_NOT_FOUND.*playwright/u);
 });
 
+test('candidate reset smoke is hosted-only and overlays only the published viewer stylesheet', () => {
+  const verifier = path.join(root, 'scripts/check-molecular-level-reset-candidate.mjs');
+  const env = { ...process.env };
+  delete env.GITHUB_ACTIONS;
+  delete env.RUNNER_ENVIRONMENT;
+  delete env.RUNNER_OS;
+  const guard = spawnSync(process.execPath, [verifier], { cwd: root, env, encoding: 'utf8', timeout: 5_000 });
+  assert.equal(guard.status, 1);
+  assert.match(guard.stderr, /dependency execution is restricted to GitHub Actions/u);
+  assert.doesNotMatch(guard.stderr, /ERR_MODULE_NOT_FOUND.*playwright/u);
+  const source = readFileSync(verifier, 'utf8');
+  const workflow = readFileSync(path.join(root, '.github/workflows/dataviewer-molecular-reset-candidate.yml'), 'utf8');
+  assert.match(source, /EXPECTED_BASELINE_COMMIT/u);
+  assert.match(source, /page\.route\('\*\*\/dataviewer\/style\.css'/u);
+  assert.match(source, /route\.fulfill\(\{ path: candidateCssPath/u);
+  assert.match(source, /C8H10N4O2/u);
+  assert.match(source, /centerTargetsButton/u);
+  assert.match(source, /molecularClippedLevels === 0/u);
+  assert.match(workflow, /EXPECTED_BASELINE_COMMIT: a42ef2177952483fb363ad111420347b67bf3539/u);
+  assert.match(workflow, /permissions:\s+contents: read/u);
+  assert.doesNotMatch(workflow, /deploy-pages|pages: write/u);
+});
+
 test('molecular verifier opens the app path, selects source cards directly, and retains its bounded PNGs', () => {
   const verifier = readFileSync(path.join(root, 'scripts/check-nomad-molecular-levels.mjs'), 'utf8');
   const workflow = readFileSync(path.join(root, '.github/workflows/dataviewer-pages.yml'), 'utf8');
@@ -46,5 +69,10 @@ test('molecular verifier opens the app path, selects source cards directly, and 
   assert.match(verifier, /level-window-min.*value === ''/u);
   assert.match(verifier, /molecular-levels-plot-caffeine-reset\.png/u);
   assert.match(style, /\.electronic-actions\{display:grid;grid-template-columns:auto minmax\(0,1fr\)/u);
+  assert.ok(style.lastIndexOf('.electronic-actions{display:grid;') > style.lastIndexOf('.electronic-actions{display:flex;'),
+    'molecular control grid must follow the legacy flex layout');
+  assert.ok(style.lastIndexOf('@media(max-width:720px){.electronic-actions{grid-template-columns')
+    > style.lastIndexOf('@media(max-width:720px){.workspace{display:flex'),
+  'mobile molecular control grid must follow the legacy mobile flex layout');
   assert.match(workflow, /dataviewer-evidence\/molecular-levels-images\/\*\.png/u);
 });

@@ -1,0 +1,52 @@
+name: DataViewer molecular reset candidate check
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: r0-molecular-reset-candidate
+  cancel-in-progress: false
+jobs:
+  candidate-browser-smoke:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true' &&
+      vars.CAMPAIGN_DEPLOYMENT_HOLD != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Validate the reviewed lock and install without package hooks
+        run: |
+          node scripts/workflow-readiness.mjs preinstall
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Provision the pinned Chromium browser
+        run: node node_modules/playwright/cli.js install --with-deps chromium
+      - name: Test the reset layout against the published baseline with a stylesheet-only candidate overlay
+        env:
+          PAGES_URL: https://wowo515151.github.io/crystal-developer/
+          EXPECTED_BASELINE_COMMIT: a42ef2177952483fb363ad111420347b67bf3539
+        run: node scripts/check-molecular-level-reset-candidate.mjs
+      - name: Retain bounded candidate UI evidence
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: molecular-reset-candidate-evidence
+          path: |
+            dataviewer-evidence/molecular-reset-candidate.json
+            dataviewer-evidence/molecular-reset-candidate.png
+          if-no-files-found: ignore
+          retention-days: 7
