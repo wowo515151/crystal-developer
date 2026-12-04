@@ -1,0 +1,69 @@
+name: ioChem staged molecular MO UI candidate
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: r0-iochem-mo-only-candidate
+  cancel-in-progress: false
+jobs:
+  candidate:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true' &&
+      vars.CAMPAIGN_DEPLOYMENT_HOLD != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      RELEASE_PROFILE: r1
+      RELEASE_R1_ENABLED: 'true'
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+      HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+      PYTHONNOUSERSITE: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Validate the reviewed lock and install without package hooks
+        run: |
+          node scripts/workflow-readiness.mjs preinstall
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Check staged Gaussian source data and evaluator
+        run: |
+          /usr/bin/python3 -I -B -m unittest discover -s tests -p test_gaussian_stored_orbitals.py
+          /usr/bin/python3 -I -B -m unittest discover -s tests -p test_electronic_acquisition.py
+          node --test tests/dataviewer-stored-gaussian.test.mjs
+      - name: Prepare one staged ioChem molecular-only candidate
+        run: /usr/bin/python3 -I -B electronic-pipeline/acquire_iochem_mo_only.py
+      - name: Build an isolated local candidate package
+        run: node scripts/build-iochem-mo-only-candidate.mjs
+      - name: Provision pinned Chromium
+        run: node node_modules/playwright/cli.js install --with-deps chromium
+      - name: Exercise MO 57, superseded load, MO 58, export, and mobile UI
+        env:
+          BROWSER_CHANNEL: chrome
+          EXPECTED_SOURCE_COMMIT: ${{ github.sha }}
+          IOCHEM_MO_ONLY_STAGED: 'true'
+        run: node scripts/check-iochem-spatial-prototype.mjs
+      - name: Retain bounded candidate JSON and PNG evidence only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: iochem-mo-only-candidate-evidence
+          path: |
+            electronic-evidence/iochem-mo-only-prototype.json
+            dataviewer-evidence/iochem-mo-only-package.json
+            dataviewer-evidence/iochem-spatial-prototype.json
+            dataviewer-evidence/spatial-molecular-images/*.png
+            release-evidence/report.json
+          if-no-files-found: warn
+          retention-days: 7

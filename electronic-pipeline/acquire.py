@@ -1262,10 +1262,46 @@ def _iochem_density_dataset(parsed: dict[str, Any], cube_raw_sha256: str) -> tup
     return dataset, packed, file
 
 
+def parse_iochem_staged_gaussian_output() -> tuple[bytes, Any, str, bytes, bytes, dict[str, Any]]:
+    """Verify and parse the retained Gaussian text as inert source data."""
+    try:
+        output_bytes = IOCHEM_OUTPUT_FIXTURE.read_bytes()
+    except OSError as exc:
+        raise AcquisitionError("The pinned ioChem-BD Gaussian source-data fixture is unavailable") from exc
+    if len(output_bytes) != IOCHEM_OUTPUT_BYTES or sha256(output_bytes) != IOCHEM_OUTPUT_SHA256:
+        raise AcquisitionError("The staged ioChem-BD Gaussian output fixture size or SHA-256 differs from its source proof")
+    output_raw = _safe_gzip_payload(output_bytes, MAX_IOCHEM_OUTPUT_RAW_BYTES, "Gaussian output")
+    if b"\x00" in output_raw:
+        raise AcquisitionError("ioChem-BD Gaussian output contains a binary marker")
+    try:
+        output_text = output_raw.decode("ascii", errors="strict")
+    except UnicodeDecodeError as exc:
+        raise AcquisitionError("ioChem-BD Gaussian output is not plain ASCII text") from exc
+    module_path = REPO_ROOT / "electronic-pipeline" / "gaussian_stored_orbitals.py"
+    spec = importlib.util.spec_from_file_location("crystaldeveloper_stored_gaussian_orbitals", module_path)
+    if spec is None or spec.loader is None:
+        raise AcquisitionError("Stored Gaussian parser is unavailable")
+    gaussian_module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = gaussian_module
+    spec.loader.exec_module(gaussian_module)
+    calculation = gaussian_module.parse_stored_calculation(output_text)
+    payload = gaussian_module.calculation_payload(calculation, source_item_id=IOCHEM_ITEM_ID,
+                                                  source_output_sha256=IOCHEM_OUTPUT_SHA256)
+    payload_raw = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    if len(payload_raw) > MAX_IOCHEM_PAYLOAD_RAW_BYTES:
+        raise AcquisitionError("Parsed stored-Gaussian payload exceeds its 8 MiB output limit")
+    payload_gzip = gzip.compress(payload_raw, compresslevel=9, mtime=0)
+    payload_file = f"data/iochem-pubchem/{IOCHEM_ITEM_ID}/stored-gaussian-sp-mos.json.gz"
+    molecular_dataset = _iochem_molecular_dataset(calculation, IOCHEM_OUTPUT_SHA256, payload_gzip,
+                                                   payload_raw, calculation.source_route)
+    return output_bytes, calculation, payload_file, payload_gzip, payload_raw, molecular_dataset
+
+
 def acquire_iochem_sample(probe: Any, budget: TransferBudget) -> tuple[dict[str, bytes], list[dict[str, Any]], dict[str, Any]]:
     allowed_origins = ("https://iochem-bd.bsc.es",)
     requests = []
-    source_bytes: dict[str, bytes] = {}
+    output_bytes, calculation, payload_file, payload_gzip, payload_raw, molecular_dataset = parse_iochem_staged_gaussian_output()
+    source_bytes: dict[str, bytes] = {"gaussian-output": output_bytes}
     cube_chunks: list[bytes] = []
     for start in range(0, IOCHEM_CUBE_BYTES, MAX_RANGE_CHUNK_BYTES):
         end = min(start + MAX_RANGE_CHUNK_BYTES, IOCHEM_CUBE_BYTES) - 1
@@ -1310,41 +1346,9 @@ def acquire_iochem_sample(probe: Any, budget: TransferBudget) -> tuple[dict[str,
         raise AcquisitionError("ioChem-BD density CUBE assembled size or SHA-256 differs from the bounded source proof")
     source_bytes["density-cube"] = cube_compressed
 
-    try:
-        output_bytes = IOCHEM_OUTPUT_FIXTURE.read_bytes()
-    except OSError as exc:
-        raise AcquisitionError("The pinned ioChem-BD Gaussian source-data fixture is unavailable") from exc
-    if len(output_bytes) != IOCHEM_OUTPUT_BYTES or sha256(output_bytes) != IOCHEM_OUTPUT_SHA256:
-        raise AcquisitionError("The staged ioChem-BD Gaussian output fixture size or SHA-256 differs from its source proof")
-    source_bytes["gaussian-output"] = output_bytes
-
-    output_raw = _safe_gzip_payload(source_bytes["gaussian-output"], MAX_IOCHEM_OUTPUT_RAW_BYTES, "Gaussian output")
-    if b"\x00" in output_raw:
-        raise AcquisitionError("ioChem-BD Gaussian output contains a binary marker")
-    try:
-        output_text = output_raw.decode("ascii", errors="strict")
-    except UnicodeDecodeError as exc:
-        raise AcquisitionError("ioChem-BD Gaussian output is not plain ASCII text") from exc
-    module_path = REPO_ROOT / "electronic-pipeline" / "gaussian_stored_orbitals.py"
-    spec = importlib.util.spec_from_file_location("crystaldeveloper_stored_gaussian_orbitals", module_path)
-    if spec is None or spec.loader is None:
-        raise AcquisitionError("Stored Gaussian parser is unavailable")
-    gaussian_module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = gaussian_module
-    spec.loader.exec_module(gaussian_module)
-    calculation = gaussian_module.parse_stored_calculation(output_text)
-    payload = gaussian_module.calculation_payload(calculation, source_item_id=IOCHEM_ITEM_ID,
-                                                  source_output_sha256=IOCHEM_OUTPUT_SHA256)
-    payload_raw = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
-    if len(payload_raw) > MAX_IOCHEM_PAYLOAD_RAW_BYTES:
-        raise AcquisitionError("Parsed stored-Gaussian payload exceeds its 8 MiB output limit")
-    payload_gzip = gzip.compress(payload_raw, compresslevel=9, mtime=0)
-    payload_file = f"data/iochem-pubchem/{IOCHEM_ITEM_ID}/stored-gaussian-sp-mos.json.gz"
-
     cube_raw = _safe_gzip_payload(source_bytes["density-cube"], MAX_MEMBER_RAW_BYTES, "ioChem-BD density CUBE")
     parsed_cube = parse_cube_header(cube_raw)
     density_dataset, density_bytes, density_file = _iochem_density_dataset(parsed_cube, sha256(cube_raw))
-    molecular_dataset = _iochem_molecular_dataset(calculation, IOCHEM_OUTPUT_SHA256, payload_gzip, payload_raw, calculation.source_route)
     written = {payload_file: payload_gzip, density_file: density_bytes}
     summary = {
         "itemId": IOCHEM_ITEM_ID, "itemUrl": IOCHEM_ITEM_URL, "collectionUrl": IOCHEM_COLLECTION_URL,

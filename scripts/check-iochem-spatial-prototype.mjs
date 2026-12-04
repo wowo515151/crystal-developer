@@ -10,6 +10,9 @@ import { sceneInkMetrics } from './dataviewer-band-metrics.mjs';
 // published DataViewer controls. It never calls the ioChem provider.
 assertHostedEnvironment();
 const pagesUrl = process.env.PAGES_URL || null;
+const moOnlyCandidate = process.env.IOCHEM_MO_ONLY_STAGED === 'true';
+assert.ok(!moOnlyCandidate || pagesUrl === null,
+  'staged MO-only mode is limited to a local packaged candidate and cannot be used as deployed acceptance');
 const expectedCommit = process.env.EXPECTED_SOURCE_COMMIT;
 assert.match(expectedCommit || '', /^[a-f0-9]{40}$/iu, 'PAGES verification requires EXPECTED_SOURCE_COMMIT');
 assert.equal(process.env.GITHUB_REPOSITORY, 'wowo515151/crystal-developer');
@@ -50,15 +53,23 @@ const allowedImages = new Set([
 const sha256 = value => createHash('sha256').update(value).digest('hex');
 const evidence = {
   schema: 1, state: 'running', startedAt: new Date().toISOString(), baseUrl: null,
-  originMode: pagesUrl ? 'deployed-pages' : 'packaged-local-dist',
+  originMode: pagesUrl ? 'deployed-pages' : moOnlyCandidate ? 'packaged-local-staged-mo-only-candidate' : 'packaged-local-dist',
   expectedSourceCommit: expectedCommit, repository: process.env.GITHUB_REPOSITORY,
   ref: process.env.GITHUB_REF || null, runId: process.env.GITHUB_RUN_ID || null,
   attempt: process.env.GITHUB_RUN_ATTEMPT || null, libraryManifest: null, stages: [], images: [], exports: [],
-  limits: { recordIds: [SOURCE_ITEM_ID], moleculeLoads: ['MO 57', 'MO 58', 'source density'], maxImages: allowedImages.size,
+  limits: { recordIds: [SOURCE_ITEM_ID], moleculeLoads: moOnlyCandidate ? ['MO 57', 'MO 58'] : ['MO 57', 'MO 58', 'source density'], maxImages: allowedImages.size,
     maxImageBytes: MAX_EVIDENCE_IMAGE_BYTES, maxExportBytes: MAX_EXPORT_BYTES },
   limitations: ['One source record and its listed fields only; this is a focused prototype check, not a broad dataset matrix.',
     'Source coefficients are printed to five decimal places; this check verifies their stored-coefficient evaluation and source geometry binding, not the electronic-structure calculation.',
-    'The generated MO CUBE is derived from stored coefficients and is not claimed to be an original provider CUBE.'],
+    'The generated MO CUBE is derived from stored coefficients and is not claimed to be an original provider CUBE.',
+    ...(moOnlyCandidate ? ['This packaged candidate includes only stored molecular orbitals. The source density field is omitted after the current exact canonical request returned HTTP 403; no density UI success is claimed.'] : [])],
+  densityAvailability: moOnlyCandidate ? {
+    state: 'deferred-not-included',
+    observation: { runId: '47363223037', httpStatus: 403, bytesRead: 0,
+      requestPath: '/browse/bitstreams/870788fa-6055-4ecc-b24d-bee1b36e7b0e/download',
+      requestedRange: { start: 0, end: 8_388_607, total: 10_314_028 } },
+    sourceDensityClaim: false,
+  } : null,
 };
 let browser;
 let server;
@@ -276,23 +287,31 @@ async function run() {
   const manifest = JSON.parse(manifestBytes.toString('utf8'));
   const moDataset = manifest.datasets.find(item => item.id === DATASET_MO);
   const densityDataset = manifest.datasets.find(item => item.id === DATASET_DENSITY);
-  assert.ok(moDataset && densityDataset, 'manifest lacks the exact reviewed ioChem MO/density dataset IDs');
-  assert.equal(moDataset.formula, 'C15H24'); assert.equal(densityDataset.formula, 'C15H24');
+  assert.ok(moDataset, 'manifest lacks the exact reviewed ioChem MO dataset ID');
+  if (moOnlyCandidate) {
+    assert.equal(manifest.datasets.length, 1, 'MO-only candidate must omit the unacquired source density dataset');
+    assert.equal(densityDataset, undefined, 'MO-only candidate must not fabricate or reuse density data');
+  } else {
+    assert.ok(densityDataset, 'full sample manifest lacks the source density dataset');
+    assert.equal(densityDataset.formula, 'C15H24');
+    assert.equal(densityDataset.geometry.units, 'angstrom');
+  }
+  assert.equal(moDataset.formula, 'C15H24');
   assert.match(String(moDataset.source?.id || moDataset.source?.recordId || ''), /000010270/u, 'MO dataset source item identity must match the reviewed ioChem record');
-  assert.match(String(densityDataset.source?.id || densityDataset.source?.recordId || ''), /000010270/u, 'density dataset source item identity must match the reviewed ioChem record');
-  assert.equal(moDataset.geometry.units, 'angstrom'); assert.equal(densityDataset.geometry.units, 'angstrom');
+  if (densityDataset) assert.match(String(densityDataset.source?.id || densityDataset.source?.recordId || ''), /000010270/u, 'density dataset source item identity must match the reviewed ioChem record');
+  assert.equal(moDataset.geometry.units, 'angstrom');
   const mo57 = moDataset.fields.find(field => field.id === FIELD_MO57);
   const mo58 = moDataset.fields.find(field => field.id === FIELD_MO58);
-  const densityField = densityDataset.fields.find(field => field.id === FIELD_DENSITY);
+  const densityField = densityDataset?.fields.find(field => field.id === FIELD_DENSITY);
   assert.equal(mo57?.evaluator?.sourceIndex, 57); assert.equal(mo57?.occupancyMarker, 'O');
   assert.equal(mo58?.evaluator?.sourceIndex, 58); assert.equal(mo58?.occupancyMarker, 'V');
-  assert.ok(['electron-density', 'valence-electron-density'].includes(densityField?.quantity), 'deposited field quantity must remain a density quantity');
+  if (!moOnlyCandidate) assert.ok(['electron-density', 'valence-electron-density'].includes(densityField?.quantity), 'deposited field quantity must remain a density quantity');
   evidence.libraryManifest = { url: manifestUrl, bytes: manifestBytes.length, sha256: sha256(manifestBytes), datasetCount: manifest.datasets.length,
-    moDatasetId: moDataset.id, densityDatasetId: densityDataset.id, formula: moDataset.formula,
+    moDatasetId: moDataset.id, densityDatasetId: densityDataset?.id ?? null, formula: moDataset.formula,
     sourceItemId: String(moDataset.source?.id || moDataset.source?.recordId),
     moFields: [mo57, mo58].map(field => ({ id: field.id, sourceIndex: field.evaluator.sourceIndex, occupancyMarker: field.occupancyMarker,
       sourceItemId: field.evaluator.sourceItemId, sourceOutputSHA256: field.evaluator.sourceOutputSHA256 })),
-    densityField: { id: densityField.id, quantity: densityField.quantity, units: densityField.units } };
+    densityField: densityField ? { id: densityField.id, quantity: densityField.quantity, units: densityField.units } : null };
   save();
 
   await selectField(page, DATASET_MO, FIELD_MO57);
@@ -352,6 +371,7 @@ async function run() {
   assert.ok(export58.entry.min < 0 && export58.entry.max > 0, 'MO 58 exported CUBE must contain both signs');
   recordStage('mo58-export-binds-source-grid-and-input-geometry', { export: export58.entry });
 
+  if (!moOnlyCandidate) {
   await selectField(page, DATASET_DENSITY, FIELD_DENSITY);
   const densityState = await loadField(page, FIELD_DENSITY);
   assert.equal(densityState.orbital.datasetId, DATASET_DENSITY);
@@ -373,6 +393,11 @@ async function run() {
     density: densityExport.entry.frame, coordinateDeltaAngstrom: frameDelta, independentlyDifferentFrame: true };
   evidence.frameComparison = frameComparison; save();
   recordStage('density-export-retains-independent-source-frame', { export: densityExport.entry, frameComparison });
+  } else {
+    recordStage('density-source-explicitly-not-included-in-mo-only-candidate', {
+      status: evidence.densityAvailability, imageNotCaptured: true,
+    });
+  }
 
   await selectField(page, DATASET_MO, FIELD_MO58);
   const mobileState = await loadField(page, FIELD_MO58);
