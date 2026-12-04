@@ -316,6 +316,10 @@ async function exerciseField(manifest, datasetId, fieldId, query, imageName, sea
       `${datasetId}/${fieldId} field-only phase image must visibly retain both signed lobe colors`);
     item.phaseColors = { positiveColorPixels, negativeColorPixels };
   }
+  const exportSummary = await readExport(dataset, field, loaded.state);
+  item.export = exportSummary;
+  evidence.fieldLoads[evidence.fieldLoads.length - 1] = item;
+  check(`field-${datasetId}-${fieldId}-source-grid-and-export-binds`, { datasetId, fieldId, export: exportSummary });
   let densityControls = null;
   if (dataset.providerId === 'materials-cloud-electron-density') {
     const threshold = page.locator('#orbital-isovalue'), start = Number(await threshold.inputValue());
@@ -332,21 +336,40 @@ async function exerciseField(manifest, datasetId, fieldId, query, imageName, sea
     assert.ok(next > Number(await threshold.getAttribute('min')) && next < loaded.state.orbital.max,
       'Al threshold interaction must select a value strictly inside its actual source density range');
     const adjusted = await page.locator('#viewer-host canvas').first().screenshot();
+    densityControls = { thresholdStart: start, threshold: next, thresholdPixels: sha256(adjusted), sampledRange: loaded.state.orbital.max };
+    item.densityControls = densityControls;
+    evidence.fieldLoads[evidence.fieldLoads.length - 1] = item;
+    check('al-density-visible-threshold-control-changes-atoms-hidden-field', { datasetId, fieldId, densityControls });
     assert.notEqual(sha256(adjusted), sha256(visual.bytes), 'Al density threshold must change the atoms-hidden field pixels');
     const opacity = page.locator('#orbital-opacity');
-    await opacity.press('End');
-    await page.waitForFunction(() => Number(document.querySelector('#orbital-opacity')?.value)
-      === Number(document.querySelector('#orbital-opacity-readout')?.textContent), null, { timeout: 5_000 });
+    const opacityStart = Number(await opacity.inputValue()), opacityBox = await opacity.boundingBox();
+    assert.ok(opacityBox && opacityBox.width > 100, 'Al opacity control must be visibly reachable');
+    const clickOpacityAt = async (fraction, previous) => {
+      await opacity.click({ position: { x: opacityBox.width * fraction, y: opacityBox.height / 2 } });
+      await page.waitForFunction(initial => {
+        const inputValue = Number(document.querySelector('#orbital-opacity')?.value);
+        const readout = Number(document.querySelector('#orbital-opacity-readout')?.textContent);
+        return Number.isFinite(inputValue) && Math.abs(inputValue - initial) > 1e-9 && readout === Number(inputValue.toFixed(2));
+      }, previous, { timeout: 5_000 });
+      return Number(await opacity.inputValue());
+    };
+    const lowOpacity = await clickOpacityAt(0.2, opacityStart);
+    assert.ok(lowOpacity < opacityStart - 0.2, 'Al opacity pointer action must visibly select a lower opacity value');
+    const lowOpacityFrame = await page.locator('#viewer-host canvas').first().screenshot();
+    const highOpacity = await clickOpacityAt(0.8, lowOpacity);
+    assert.ok(highOpacity > lowOpacity + 0.4, 'Al opacity pointer action must select a meaningfully higher value');
     const adjustedOpacity = await page.locator('#viewer-host canvas').first().screenshot();
-    assert.notEqual(sha256(adjustedOpacity), sha256(adjusted), 'Al density opacity must change the atoms-hidden rendering');
+    densityControls = { ...densityControls, opacityStart, lowOpacity, lowOpacityPixels: sha256(lowOpacityFrame),
+      opacity: highOpacity, opacityPixels: sha256(adjustedOpacity) };
+    item.densityControls = densityControls;
+    evidence.fieldLoads[evidence.fieldLoads.length - 1] = item;
+    check('al-density-visible-opacity-control-produces-a-recorded-frame', { datasetId, fieldId, densityControls });
+    assert.notEqual(sha256(adjustedOpacity), sha256(lowOpacityFrame), 'Al density opacity must change the atoms-hidden rendering at a fixed threshold');
     await page.locator('#orbital-show-atoms').check();
-    densityControls = { threshold: next, thresholdPixels: sha256(adjusted), opacityPixels: sha256(adjustedOpacity), atomsRestored: true };
+    densityControls.atomsRestored = true;
   }
   item.densityControls = densityControls;
   check(`field-${datasetId}-${fieldId}-source-attributed-quantity-and-controls`, { datasetId, fieldId, densityControls });
-  const exportSummary = await readExport(dataset, field, loaded.state);
-  item.export = exportSummary;
-  check(`field-${datasetId}-${fieldId}-source-grid-and-export-binds`, { datasetId, fieldId, export: exportSummary });
   if (field.quantity === 'orbital' && field.probabilityAllowed !== false && datasetId === 'water-b3lyp-631gstar') {
     const before = sha256(visual.bytes);
     const atoms = page.locator('#orbital-show-atoms');
