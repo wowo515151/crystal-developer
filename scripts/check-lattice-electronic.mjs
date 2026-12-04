@@ -229,7 +229,7 @@ async function main() {
   assert.equal(manifest.sourceRepository, release.source.repository); assert.equal(manifest.sourceRef, release.source.ref);
   assert.equal(String(manifest.workflowRunId), String(release.source.workflowRunId));
   assert.equal(String(manifest.workflowRunAttempt), String(release.source.workflowRunAttempt));
-  assert.ok(Array.isArray(manifest.datasets) && manifest.datasets.length >= 9, 'manifest must retain seven archived datasets, verified Al density, and NiO projector field');
+  assert.ok(Array.isArray(manifest.datasets) && manifest.datasets.length >= 11, 'manifest must retain seven archived datasets, verified Al/NiO fields, and ioChem-BD stored-MO/density fields');
   const excludedAlumina = manifest.excludedDatasets?.find(item => String(item.formula).replace(/\s+/gu, '') === 'Al2O3');
   assert.ok(excludedAlumina, 'manifest must retain the unresolved Al2O3 source exclusion');
   assert.ok(excludedAlumina.atomicNumberZeroCount > 0 && excludedAlumina.referenceAtomicNumberZeroCount > 0,
@@ -277,7 +277,25 @@ async function main() {
   assert.equal(nioField.unitsUnknown, true); assert.equal(nioField.probabilityAllowed, false);
   assert.ok(nioField.grid?.size?.reduce((a, b) => a * b, 1) <= 300_000, 'sampled NiO grid must fit the bounded interactive renderer');
 
+  const storedMolecularOrbitals = manifest.datasets.find(dataset => dataset.id === 'iochem-pubchem-000010270-stored-mos');
+  const storedElectronDensity = manifest.datasets.find(dataset => dataset.id === 'iochem-pubchem-000010270-density');
+  assert.ok(storedMolecularOrbitals && storedElectronDensity, 'the reviewed ioChem-BD stored-MO and separate density datasets must be indexed');
+  assert.equal(storedMolecularOrbitals.providerId, 'iochem-bd-pubchemdft');
+  assert.equal(storedMolecularOrbitals.source?.id, '000010270');
+  assert.equal(storedMolecularOrbitals.formula, 'C15H24');
+  assert.equal(storedMolecularOrbitals.fields.length, 198);
+  assert.equal(storedMolecularOrbitals.provenance?.noSolver, true);
+  assert.equal(storedElectronDensity.fields.length, 1);
+  assert.equal(storedElectronDensity.fields[0].unitsUnknown, true);
+  assert.equal(storedElectronDensity.fields[0].probabilityAllowed, false);
+  assert.notEqual(storedMolecularOrbitals.geometry.frameSHA256, storedElectronDensity.geometry.frameSHA256,
+    'the MO and deposited density must retain their separate source geometry frames');
+  evidence.delegatedStoredGaussianFields = { datasetId: storedMolecularOrbitals.id, fieldCount: storedMolecularOrbitals.fields.length,
+    sourceItemId: storedMolecularOrbitals.source.id, sourceOutputSHA256: storedMolecularOrbitals.provenance.sourceOutputSHA256,
+    delegatedSuite: 'scripts/check-iochem-spatial-prototype.mjs', scope: 'This legacy verifier checks package payload identity; generated grids and visible surfaces are checked by the dedicated same-origin UI step.' };
+
   const verifiedFields = [];
+  const storedGaussianPayloadCache = new Map();
   for (const dataset of manifest.datasets) {
     const geometryBytes = Buffer.from(dataset.geometry?.data || '', 'utf8');
     assert.ok(geometryBytes.length > 0 && geometryBytes.length <= 2 * 1024 * 1024);
@@ -290,11 +308,29 @@ async function main() {
       assert.ok(Number.isSafeInteger(field.bytes) && field.bytes > 0 && field.bytes <= 32 * 1024 * 1024);
       assert.ok(typeof field.file === 'string' && !field.file.startsWith('/') && !field.file.includes('\\') && field.file.split('/').every(part => part && part !== '.' && part !== '..'));
       const encodedPath = field.file.split('/').map(encodeURIComponent).join('/');
-      const { bytes } = await fetchBounded(new URL(`dataviewer/orbitals/${encodedPath}`, rootUrl), field.bytes + 1);
-      assert.equal(bytes.length, field.bytes, `${dataset.id}/${field.id} retrieved bytes differ from manifest`);
-      assert.equal(sha256(bytes), field.sha256, `${dataset.id}/${field.id} compressed hash mismatch`);
-      const decoded = field.compression === 'gzip' ? gunzipSync(bytes, { maxOutputLength: 32 * 1024 * 1024 }) : bytes;
-      assert.equal(decoded.length, field.textBytes); assert.equal(sha256(decoded), field.textSHA256);
+      let decoded = storedGaussianPayloadCache.get(field.file);
+      if (!decoded) {
+        const { bytes } = await fetchBounded(new URL(`dataviewer/orbitals/${encodedPath}`, rootUrl), field.bytes + 1);
+        assert.equal(bytes.length, field.bytes, `${dataset.id}/${field.id} retrieved bytes differ from manifest`);
+        assert.equal(sha256(bytes), field.sha256, `${dataset.id}/${field.id} compressed hash mismatch`);
+        decoded = field.compression === 'gzip' ? gunzipSync(bytes, { maxOutputLength: 32 * 1024 * 1024 }) : bytes;
+        assert.equal(decoded.length, field.textBytes); assert.equal(sha256(decoded), field.textSHA256);
+        if (field.evaluator?.type === 'stored-gaussian-sp-mo') storedGaussianPayloadCache.set(field.file, decoded);
+      }
+      if (field.evaluator?.type === 'stored-gaussian-sp-mo') {
+        assert.equal(dataset.id, storedMolecularOrbitals.id);
+        assert.equal(field.evaluator.sourceItemId, storedMolecularOrbitals.source.id);
+        assert.equal(field.evaluator.sourceOutputSHA256, storedMolecularOrbitals.provenance.sourceOutputSHA256);
+        assert.equal(field.probabilityAllowed, false);
+        const payload = JSON.parse(decoded.toString('utf8'));
+        assert.equal(payload.schema, 'crystal-developer.stored-gaussian-sp-mo.v1');
+        assert.equal(payload.source.itemId, dataset.source.id);
+        const selected = payload.molecularOrbitals.find(item => item.sourceIndex === field.evaluator.sourceIndex);
+        assert.ok(selected && selected.coefficients.length === payload.basisFunctions);
+        verifiedFields.push({ datasetId: dataset.id, fieldId: field.id, quantity: field.quantity,
+          bytes: field.bytes, sha256: field.sha256, verification: 'payload identity; grid/render delegated to stored-MO suite' });
+        continue;
+      }
       const cube = parseCube(decoded.toString('ascii'));
       assert.deepEqual(cube.dimensions, field.grid.size); assert.ok(cube.max > 0 || cube.min < 0);
       assertGeometryMatchesCube(dataset.geometry, cube, `${dataset.id}/${field.id}`);

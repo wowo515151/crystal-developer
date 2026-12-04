@@ -49,9 +49,9 @@ jobs:
           node scripts/check-contracts.mjs
           git diff --exit-code
       - name: Test first-party DataViewer clients and hosted-runner guards
-        run: node --test tests/dataviewer-clients.test.mjs tests/dataviewer-search.test.mjs tests/dataviewer-source-errors.test.mjs tests/dataviewer-source-status.test.mjs tests/dataviewer-optimade-recovery.test.mjs tests/dataviewer-lattice.test.mjs tests/dataviewer-nomad-electronic.test.mjs tests/dataviewer-nomad-molecular-levels.test.mjs tests/dataviewer-field-library.test.mjs tests/dataviewer-volume.test.mjs tests/dataviewer-orbital-library.test.mjs tests/orbital-pipeline-guard.test.mjs tests/dataviewer-packaging.test.mjs tests/dataviewer-upgrade-hosted.test.mjs tests/electronic-acquisition-guard.test.mjs tests/dataviewer-lattice-hosted.test.mjs tests/dataviewer-asset-version.test.mjs tests/dataviewer-electronic-plot.test.mjs tests/dataviewer-band-metrics.test.mjs
+        run: node --test tests/dataviewer-clients.test.mjs tests/dataviewer-search.test.mjs tests/dataviewer-source-errors.test.mjs tests/dataviewer-source-status.test.mjs tests/dataviewer-optimade-recovery.test.mjs tests/dataviewer-lattice.test.mjs tests/dataviewer-nomad-electronic.test.mjs tests/dataviewer-nomad-molecular-levels.test.mjs tests/dataviewer-field-library.test.mjs tests/dataviewer-volume.test.mjs tests/dataviewer-orbital-library.test.mjs tests/dataviewer-stored-gaussian.test.mjs tests/orbital-pipeline-guard.test.mjs tests/dataviewer-packaging.test.mjs tests/dataviewer-upgrade-hosted.test.mjs tests/electronic-acquisition-guard.test.mjs tests/dataviewer-lattice-hosted.test.mjs tests/dataviewer-asset-version.test.mjs tests/dataviewer-electronic-plot.test.mjs tests/dataviewer-band-metrics.test.mjs
       - name: Test CUBE parser and sampling with Python standard library only
-        run: /usr/bin/python3 -I -B -m unittest discover -s tests -p test_electronic_acquisition.py
+        run: /usr/bin/python3 -I -B -m unittest tests/test_electronic_acquisition.py tests/test_gaussian_stored_orbitals.py
       - name: Acquire existing source electronic data without solvers
         run: /usr/bin/python3 -I -B electronic-pipeline/acquire.py
       - name: Provision pinned Chromium on the hosted runner
@@ -60,6 +60,11 @@ jobs:
         run: node scripts/build-dataviewer-site.mjs
       - name: Test the exact packaged site in Chromium
         run: node scripts/check-dataviewer.mjs
+      - name: Exercise one stored ioChem-BD MO and its separate density frame
+        env:
+          BROWSER_CHANNEL: chrome
+          EXPECTED_SOURCE_COMMIT: ${{ github.sha }}
+        run: node scripts/check-iochem-spatial-prototype.mjs
       - name: Verify crystal supercells and source electronic-data interactions
         env:
           BROWSER_CHANNEL: chrome
@@ -79,6 +84,7 @@ jobs:
             dataviewer-evidence/build.json
             dataviewer-evidence/report.json
             dataviewer-evidence/upgrade.json
+            dataviewer-evidence/iochem-spatial-prototype.json
             electronic-evidence/report.json
           if-no-files-found: error
           retention-days: 30
@@ -90,6 +96,7 @@ jobs:
           path: |
             dataviewer-evidence/render-images/*.png
             dataviewer-evidence/molecular-levels-images/*.png
+            dataviewer-evidence/spatial-molecular-images/*.png
           if-no-files-found: ignore
           retention-days: 7
       - name: Upload the exact tested site for Pages
@@ -160,6 +167,10 @@ jobs:
           node node_modules/playwright/cli.js install --with-deps chromium
       - name: Verify final Pages bytes, release binding and actual browser
         run: node scripts/check-dataviewer.mjs
+      - name: Verify stored ioChem-BD MO and deposited density in the deployed UI
+        env:
+          BROWSER_CHANNEL: chrome
+        run: node scripts/check-iochem-spatial-prototype.mjs
       - name: Verify deployed lattices and acquired electronic-data interactions
         run: node scripts/check-lattice-electronic.mjs
       - name: Verify source-bound molecular electronic levels in the deployed UI
@@ -172,6 +183,7 @@ jobs:
           path: |
             dataviewer-evidence/report.json
             dataviewer-evidence/upgrade.json
+            dataviewer-evidence/iochem-spatial-prototype.json
             dataviewer-evidence/molecular-levels.json
           if-no-files-found: error
           retention-days: 30
@@ -183,5 +195,6 @@ jobs:
           path: |
             dataviewer-evidence/render-images/*.png
             dataviewer-evidence/molecular-levels-images/*.png
+            dataviewer-evidence/spatial-molecular-images/*.png
           if-no-files-found: ignore
           retention-days: 7

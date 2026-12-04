@@ -1,4 +1,5 @@
 import { parseCube } from './volume.mjs';
+import { evaluateStoredGaussianMo, storedGaussianCube } from './stored-gaussian.mjs';
 
 const MAX_MANIFEST_BYTES = 1_000_000;
 const MAX_GEOMETRY_BYTES = 2 * 1024 * 1024;
@@ -9,6 +10,8 @@ const REQUEST_TIMEOUT_MS = 20_000;
 const BOHR_ANGSTROM = 0.529177210903;
 const cache = new Map();
 let cacheBytes = 0;
+const storedCalculationCache = new Map();
+const MAX_STORED_CALCULATION_CACHE = 2;
 
 function digestHex(buffer) { return [...new Uint8Array(buffer)].map(value => value.toString(16).padStart(2, '0')).join(''); }
 
@@ -81,7 +84,18 @@ function validateManifest(manifest) {
       if (!['orbital', 'electron-density', 'valence-electron-density'].includes(field.quantity)) throw new Error(`Field ${field.id} has an unsupported quantity.`);
       if (!field.file || !Number.isSafeInteger(field.bytes) || field.bytes < 1 || field.bytes > MAX_FIELD_BYTES || !Number.isSafeInteger(field.textBytes) || field.textBytes < 1 || field.textBytes > MAX_FIELD_BYTES) throw new Error(`Field ${field.id} exceeds the allowed volume size.`);
       if (field.compression !== 'gzip' && field.compression !== 'none' && field.compression !== undefined) throw new Error(`Field ${field.id} declares an unsupported compression format.`);
-      if (!/\.(?:cube|cub|dx)(?:\.gz)?$/i.test(field.file)) throw new Error(`Field ${field.id} must reference an inert CUBE or OpenDX text file.`);
+      const storedGaussian = field.evaluator?.type === 'stored-gaussian-sp-mo';
+      if (storedGaussian) {
+        if (!/\.json\.gz$/i.test(field.file) || field.compression !== 'gzip'
+          || !Number.isSafeInteger(field.evaluator.sourceIndex) || field.evaluator.sourceIndex < 1
+          || !/^[A-Za-z0-9._-]{1,80}$/.test(String(field.evaluator.sourceItemId || ''))
+          || !validHash(field.evaluator.sourceOutputSHA256, `Field ${field.id} source output`)) throw new Error(`Field ${field.id} has invalid stored-Gaussian evaluation metadata.`);
+        const gridPolicy = field.evaluator.gridPolicy;
+        if (!gridPolicy || !Number.isFinite(gridPolicy.spacingBohr) || gridPolicy.spacingBohr <= 0
+          || !Number.isFinite(gridPolicy.marginBohr) || gridPolicy.marginBohr <= 0
+          || !Number.isSafeInteger(gridPolicy.maxDimension) || gridPolicy.maxDimension < 2 || gridPolicy.maxDimension > 96
+          || !Number.isSafeInteger(gridPolicy.maxVoxels) || gridPolicy.maxVoxels < 8 || gridPolicy.maxVoxels > 300_000) throw new Error(`Field ${field.id} has an invalid bounded evaluation-grid policy.`);
+      } else if (!/\.(?:cube|cub|dx)(?:\.gz)?$/i.test(field.file)) throw new Error(`Field ${field.id} must reference an inert CUBE, OpenDX, or reviewed stored Gaussian JSON asset.`);
       if (field.file.toLowerCase().endsWith('.gz') && field.compression !== 'gzip') throw new Error(`Field ${field.id} gzip filename and compression metadata disagree.`);
       safeRelative(field.file);
       validHash(field.sha256, `Field ${field.id} compressed`);
@@ -89,9 +103,11 @@ function validateManifest(manifest) {
       if (field.units !== 'bohr^-3' && field.units !== 'bohr^-3/2' && field.units !== 'hartree' && field.units !== 'eV') {
         if (!String(field.units || '').trim() || String(field.units).length > 32) throw new Error(`Field ${field.id} has no usable units.`);
       }
-      if (!field.grid || !Array.isArray(field.grid.size) || field.grid.size.length !== 3 || field.grid.size.some(n => !Number.isSafeInteger(n) || n < 1)) throw new Error(`Field ${field.id} has invalid grid dimensions.`);
-      const voxels = field.grid.size.reduce((a, b) => a * b, 1);
-      if (!Number.isSafeInteger(voxels) || voxels > 1_000_000) throw new Error(`Field ${field.id} exceeds the one-million-voxel limit.`);
+      if (!storedGaussian) {
+        if (!field.grid || !Array.isArray(field.grid.size) || field.grid.size.length !== 3 || field.grid.size.some(n => !Number.isSafeInteger(n) || n < 1)) throw new Error(`Field ${field.id} has invalid grid dimensions.`);
+        const voxels = field.grid.size.reduce((a, b) => a * b, 1);
+        if (!Number.isSafeInteger(voxels) || voxels > 1_000_000) throw new Error(`Field ${field.id} exceeds the one-million-voxel limit.`);
+      }
     }
   }
   return manifest;
@@ -150,6 +166,32 @@ export async function loadOrbitalField(dataset, field, { fetchImpl = globalThis.
   const url = new URL(relative, base);
   const actualOrigin = globalThis.location?.origin || base.origin;
   if (url.origin !== actualOrigin || !url.href.startsWith(base.href)) throw new Error('Orbital file must stay inside the same-origin library.');
+  if (field.evaluator?.type === 'stored-gaussian-sp-mo') {
+    const payloadKey = `${url.href}|${String(field.sha256).toLowerCase()}|${String(field.evaluator.sourceOutputSHA256).toLowerCase()}`;
+    let payload = storedCalculationCache.get(payloadKey);
+    if (payload) { storedCalculationCache.delete(payloadKey); storedCalculationCache.set(payloadKey, payload); }
+    else {
+      const { response, bytes: compressedBytes } = await fetchBounded(fetchImpl, url.href, MAX_FIELD_BYTES, signal);
+      if (!response.ok) throw new Error(`Stored Gaussian coefficients are unavailable (HTTP ${response.status}).`);
+      if (compressedBytes.byteLength !== field.bytes || compressedBytes.byteLength > MAX_FIELD_BYTES) throw new Error('Stored Gaussian compressed byte count does not match its manifest.');
+      if (await sha256(compressedBytes.buffer) !== validHash(field.sha256, `Stored Gaussian ${field.id} compressed`)) throw new Error('Stored Gaussian compressed asset integrity check failed.');
+      const rawBytes = field.compression === 'gzip' ? await decompressBounded(compressedBytes.buffer) : compressedBytes;
+      if (rawBytes.byteLength !== field.textBytes || rawBytes.byteLength > MAX_FIELD_BYTES) throw new Error('Stored Gaussian decoded byte count does not match its manifest.');
+      if (await sha256(rawBytes.buffer) !== validHash(field.textSHA256, `Stored Gaussian ${field.id} text`)) throw new Error('Stored Gaussian decoded asset integrity check failed.');
+      try { payload = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(rawBytes)); }
+      catch { throw new Error('Stored Gaussian same-origin asset is invalid JSON.'); }
+      if (payload?.source?.itemId !== field.evaluator.sourceItemId
+        || String(payload?.source?.outputSHA256 || '').toLowerCase() !== String(field.evaluator.sourceOutputSHA256).toLowerCase()) throw new Error('Stored Gaussian payload source item/output identity does not match the selected field.');
+      storedCalculationCache.set(payloadKey, payload);
+      while (storedCalculationCache.size > MAX_STORED_CALCULATION_CACHE) storedCalculationCache.delete(storedCalculationCache.keys().next().value);
+    }
+    const evaluated = await evaluateStoredGaussianMo(payload, field.evaluator.sourceIndex, { ...field.evaluator.gridPolicy, signal });
+    const text = storedGaussianCube(payload, evaluated, { label: `${dataset.name || dataset.id} · source MO ${field.evaluator.sourceIndex}` });
+    const grid = parseCube(text);
+    if (grid.voxelCount !== evaluated.voxelCount || grid.atoms.length !== dataset.geometry.data.trim().split(/\r?\n/).length - 2) throw new Error('Evaluated stored Gaussian grid does not match its source geometry frame.');
+    const generatedBytes = new TextEncoder().encode(text);
+    return remember(key, Object.freeze({ text, bytes: generatedBytes, format: 'cube', grid }));
+  }
   const { response, bytes: compressedBytes } = await fetchBounded(fetchImpl, url.href, MAX_FIELD_BYTES, signal);
   if (!response.ok) throw new Error(`Orbital field is unavailable (HTTP ${response.status}).`);
   if (compressedBytes.byteLength !== field.bytes || compressedBytes.byteLength > MAX_FIELD_BYTES) throw new Error('Orbital field byte count does not match its manifest.');
@@ -159,7 +201,7 @@ export async function loadOrbitalField(dataset, field, { fetchImpl = globalThis.
   if (await sha256(rawBytes.buffer) !== validHash(field.textSHA256, `Field ${field.id} text`)) throw new Error('Decoded orbital field integrity check failed.');
   const text = new TextDecoder('utf-8', { fatal: true }).decode(rawBytes);
   const format = /\.dx(?:\.gz)?$/i.test(field.file) ? 'dx' : 'cube';
-  const { parseCube, parseOpenDx } = await import('./volume.mjs');
+  const { parseOpenDx } = await import('./volume.mjs');
   const grid = format === 'cube' ? parseCube(text) : parseOpenDx(text);
   if (field.grid.size.some((dimension, i) => grid.dimensions[i] !== dimension)) throw new Error('Orbital grid dimensions do not match the manifest.');
   if (Array.isArray(field.grid.originBohr)) {

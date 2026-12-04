@@ -315,12 +315,16 @@ test('MC3D terms distinguish withheld starting CIFs from published relaxed recor
   assert.doesNotMatch(optimade, /ICSD\/MPDS source structures are not redistributed by the archive/u);
 });
 
-test('electronic package policy requires the verified Al and NiO source records', () => {
+test('electronic package policy requires Al, NiO, and the bounded ioChem-BD stored-MO source', () => {
   const validator = readFileSync(path.join(root, 'scripts/validate-electronic-package.mjs'), 'utf8');
-  assert.match(validator, /materials-cloud-electron-density', 'materials-cloud-nio-spin-projectors'/u);
+  assert.match(validator, /materials-cloud-electron-density', 'materials-cloud-nio-spin-projectors', 'iochem-bd-pubchemdft'/u);
   assert.match(validator, /10\.24435\/materialscloud:zb-sz/u);
   assert.match(validator, /f1d1f75058ee63e7d6c66adc43ca98f83c1b04073d6f5b0974293ef02f10a967/u);
-  assert.match(validator, /fieldCount, 32/u);
-  assert.match(validator, /summary\.datasets\.length, 9/u);
-  assert.match(validator, /summary\.retrievedDatasetCount, 2/u);
+  assert.match(validator, /fieldCount, 231/u);
+  assert.match(validator, /summary\.datasets\.length, 11/u);
+  assert.match(validator, /summary\.retrievedDatasetCount, 3/u);
+  assert.match(validator, /summary\.storedGaussianDatasetCount, 1/u);
+  const legacyVerifier = readFileSync(path.join(root, 'scripts/check-lattice-electronic.mjs'), 'utf8');
+  assert.match(legacyVerifier, /delegatedSuite: 'scripts\/check-iochem-spatial-prototype\.mjs'/u);
+  assert.match(legacyVerifier, /grid\/render delegated to stored-MO suite/u);
 });

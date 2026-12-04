@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Acquire locked archived fields and one verified licensed Materials Cloud CUBE.
+"""Acquire locked archived fields and pinned public electronic field sources.
 
 The workflow is intentionally hosted-only. This standard-library script uses
-bounded HTTP ranges for two named inert CUBE members, never extracts the ZIP,
-never imports downloaded content as code, and never invokes a solver.
+bounded requests for explicitly identified inert data, never imports downloaded
+content as code, and never invokes a solver.
 """
 
 from __future__ import annotations
@@ -11,6 +11,7 @@ from __future__ import annotations
 import gzip
 import hashlib
 import html
+import io
 import importlib.util
 import json
 import math
@@ -60,6 +61,22 @@ MAX_RENDER_VOXELS = 262_144
 TAIL_BYTES = 65_557
 BOHR_ANGSTROM = 0.529177210903
 MAX_OUTPUT_MANIFEST_BYTES = 1_000_000
+IOCHEM_ITEM_ID = "000010270"
+IOCHEM_HANDLE = "7732"
+IOCHEM_ITEM_URL = f"https://iochem-bd.bsc.es/browse/handle/100/{IOCHEM_HANDLE}"
+IOCHEM_COLLECTION_URL = "https://iochem-bd.bsc.es/browse/handle/100/35"
+IOCHEM_DOI = "10.19061/iochem-bd-6-3"
+IOCHEM_LICENSE = "CC BY 4.0"
+IOCHEM_LICENSE_URL = "https://creativecommons.org/licenses/by/4.0/"
+IOCHEM_TERMS_URL = "https://www.iochem-bd.org/tos.html"
+IOCHEM_CUBE_URL = f"https://iochem-bd.bsc.es/browse/bitstream/100/{IOCHEM_HANDLE}/3/{IOCHEM_ITEM_ID}-Density.cube.gz"
+IOCHEM_OUTPUT_URL = f"https://iochem-bd.bsc.es/browse/bitstream/100/{IOCHEM_HANDLE}/5/{IOCHEM_ITEM_ID}.out.gz"
+IOCHEM_CUBE_BYTES = 10_314_028
+IOCHEM_OUTPUT_BYTES = 717_603
+IOCHEM_CUBE_SHA256 = "6cf8945bef86207426c9b03081d9432c0b26d50707636907a8386a86746d9386"
+IOCHEM_OUTPUT_SHA256 = "78c8210e29bd75d917a5b911cfa7d7de1a5ad6c2f50fbc9bc558306db4e0efaf"
+MAX_IOCHEM_OUTPUT_RAW_BYTES = 8 * 1024 * 1024
+MAX_IOCHEM_PAYLOAD_RAW_BYTES = 8 * 1024 * 1024
 
 # Exact data subpaths documented by the record README. A record may store them
 # under one prefix directory; selection requires a unique exact suffix match.
@@ -1032,6 +1049,283 @@ def new_dataset(item: dict[str, Any], record_info: dict[str, Any]) -> dict[str, 
         "license": MATERIALS_LICENSE_LABEL,
         "creators": record_info["creators"],
     }
+
+
+def _safe_gzip_payload(compressed: bytes, maximum_raw_bytes: int, label: str) -> bytes:
+    if not compressed or len(compressed) > MAX_MEMBER_COMPRESSED_BYTES:
+        raise AcquisitionError(f"{label} compressed file is empty or exceeds its bound")
+    try:
+        with gzip.GzipFile(fileobj=io.BytesIO(compressed), mode="rb") as source:
+            raw = source.read(maximum_raw_bytes + 1)
+            if len(raw) > maximum_raw_bytes or source.read(1):
+                raise AcquisitionError(f"{label} decompressed file exceeds its bound")
+    except (OSError, EOFError, zlib.error) as exc:
+        raise AcquisitionError(f"{label} gzip stream is invalid") from exc
+    return raw
+
+
+def _hill_formula(atoms: list[Any]) -> tuple[str, dict[int, int]]:
+    counts = Counter(atom if isinstance(atom, int) else atom.atomic_number for atom in atoms)
+    if not counts or any(z < 1 or z > 118 for z in counts):
+        raise AcquisitionError("ioChem-BD geometry has unsupported elements")
+    order = []
+    for z in (6, 1):
+        if z in counts:
+            order.append(z)
+    order.extend(sorted((z for z in counts if z not in {6, 1}), key=lambda z: ELEMENT_SYMBOLS[z]))
+    formula = "".join(ELEMENT_SYMBOLS[z] + (str(counts[z]) if counts[z] != 1 else "") for z in order)
+    return formula, dict(counts)
+
+
+def _xyz_from_atoms(atoms: list[dict[str, Any]], comment: str) -> str:
+    rows = [str(len(atoms)), comment[:400]]
+    for atom in atoms:
+        z = int(atom["atomic_number"])
+        if z < 1 or z > 118:
+            raise AcquisitionError("ioChem-BD geometry contains an unresolved element")
+        xyz = atom["position_angstrom"]
+        if len(xyz) != 3 or any(not math.isfinite(value) for value in xyz):
+            raise AcquisitionError("ioChem-BD geometry contains a non-finite coordinate")
+        rows.append(f"{ELEMENT_SYMBOLS[z]} " + " ".join(f"{value:.12f}" for value in xyz))
+    return "\n".join(rows) + "\n"
+
+
+def _iochem_molecular_dataset(calculation: Any, output_sha256: str, payload_gzip: bytes,
+                              payload_raw: bytes, source_route: str | None) -> dict[str, Any]:
+    atoms = [{"atomic_number": atom.atomic_number, "position_angstrom": list(atom.position_angstrom)}
+             for atom in calculation.atoms]
+    formula, formula_counts = _hill_formula(calculation.atoms)
+    geometry = _xyz_from_atoms(atoms, f"ioChem-BD item {IOCHEM_ITEM_ID}; selected source Input orientation in angstroms")
+    geometry_hash = sha256(geometry.encode("utf-8"))
+    frame_hash = canonical_json_sha({"itemId": IOCHEM_ITEM_ID, "outputSHA256": output_sha256,
+                                     "sourceGeometry": calculation.source_geometry_label,
+                                     "atoms": atoms})
+    dataset_id = f"iochem-pubchem-{IOCHEM_ITEM_ID}-stored-mos"
+    payload_file = f"data/iochem-pubchem/{IOCHEM_ITEM_ID}/stored-gaussian-sp-mos.json.gz"
+    fields = []
+    for orbital in calculation.orbitals:
+        fields.append({
+            "id": f"source-mo-{orbital.source_index}",
+            "label": f"Source molecular orbital {orbital.source_index}",
+            "quantity": "orbital",
+            "orbitalIndex": orbital.source_index,
+            "occupancyMarker": orbital.occupancy_marker,
+            "sourceEigenvalue": orbital.eigenvalue_source_units,
+            "sourceEnergyUnits": "source units not declared beside this coefficient table",
+            "units": "bohr^-3/2",
+            "unitsBasis": "Derived by evaluating the stored source coefficients in normalized Cartesian Gaussian S/P basis functions; coefficients are printed to five decimal places.",
+            "probabilityAllowed": False,
+            "file": payload_file,
+            "compression": "gzip",
+            "bytes": len(payload_gzip),
+            "sha256": sha256(payload_gzip),
+            "textBytes": len(payload_raw),
+            "textSHA256": sha256(payload_raw),
+            "evaluator": {
+                "type": "stored-gaussian-sp-mo",
+                "sourceItemId": IOCHEM_ITEM_ID,
+                "sourceOutputSHA256": output_sha256,
+                "sourceIndex": orbital.source_index,
+                "gridPolicy": {"spacingBohr": 0.65, "marginBohr": 4.5,
+                               "maxDimension": 48, "maxVoxels": 110_592},
+            },
+            "geometryFrameSHA256": frame_hash,
+        })
+    return {
+        "id": dataset_id,
+        "providerId": "iochem-bd-pubchemdft",
+        "name": f"PubChemDFT item {IOCHEM_ITEM_ID} · stored molecular orbitals",
+        "formula": formula,
+        "formulaCounts": {ELEMENT_SYMBOLS[z]: amount for z, amount in formula_counts.items()},
+        "kind": "molecule",
+        "method": source_route or "Gaussian source route not found; calculation method not independently identified",
+        "source": {"provider": "ioChem-BD PubChemDFT", "id": IOCHEM_ITEM_ID,
+                   "url": IOCHEM_ITEM_URL, "collectionUrl": IOCHEM_COLLECTION_URL,
+                   "doi": IOCHEM_DOI, "license": IOCHEM_LICENSE,
+                   "licenseScope": "Public collection/terms attribution; an item-level license field was not exposed on the sampled item page."},
+        "license": IOCHEM_LICENSE,
+        "geometry": {"format": "xyz", "data": geometry, "units": "angstrom", "sha256": geometry_hash,
+                     "frameSHA256": frame_hash},
+        "provenance": {
+            "kind": "retrieved-stored-wavefunction-coefficients",
+            "description": "This record contains stored Gaussian molecular-orbital coefficient tables. The selected source geometry is the Input orientation immediately preceding the selected coefficient table; later frequency geometry is not substituted.",
+            "sourceUrl": IOCHEM_ITEM_URL,
+            "sourceOutputSHA256": output_sha256,
+            "sourceOutputBytes": IOCHEM_OUTPUT_BYTES,
+            "sourceGeometryFrameSHA256": frame_hash,
+            "sourceGeometryLabel": calculation.source_geometry_label,
+            "basisLabel": calculation.source_basis_label,
+            "basisConvention": "Gaussian overlap-normalized Cartesian S/P shells; unreviewed D/F/SP shells are rejected.",
+            "sourceAOCount": len(calculation.ao_labels),
+            "sourceShellCount": len(calculation.shells),
+            "sourceOrbitalCount": len(calculation.orbitals),
+            "sourceOccupancyMarkers": {"O": sum(mo.occupancy_marker == "O" for mo in calculation.orbitals),
+                                       "V": sum(mo.occupancy_marker == "V" for mo in calculation.orbitals)},
+            "sourceSpinLabels": "not supplied in the selected restricted coefficient table; no spin labels inferred",
+            "sourceEigenvalueUnits": "not declared beside the coefficient table; values retained without conversion",
+            "sourceCoefficientPrecision": calculation.source_coefficient_precision,
+            "noSolver": True,
+            "changes": "The downloaded output was parsed as stored data and its stored coefficients were evaluated on a bounded regular grid when a user selects an MO. No SCF, optimization, or wavefunction generation is run.",
+        },
+        "references": [IOCHEM_ITEM_URL, IOCHEM_COLLECTION_URL, f"https://doi.org/{IOCHEM_DOI}",
+                       "https://docs.iochem-bd.org/v4/api/browse.html", IOCHEM_TERMS_URL,
+                       IOCHEM_LICENSE_URL],
+        "fields": fields,
+    }
+
+
+def _iochem_density_dataset(parsed: dict[str, Any], cube_raw_sha256: str) -> tuple[dict[str, Any], bytes, str]:
+    atoms_bohr = parsed["atoms_bohr"]
+    atoms = [{"atomic_number": atom["atomic_number"],
+              "position_angstrom": [value * BOHR_ANGSTROM for value in atom["position_bohr"]]}
+             for atom in atoms_bohr]
+    formula, formula_counts = _hill_formula([int(atom["atomic_number"]) for atom in atoms_bohr])
+    stride = parsed["sample_stride"]
+    axes = [[component * stride for component in row] for row in parsed["axes_bohr"]]
+    source_frame = {"itemId": IOCHEM_ITEM_ID, "cubeSHA256": cube_raw_sha256,
+                    "dimensions": parsed["dimensions"], "originBohr": parsed["origin_bohr"],
+                    "axesBohr": parsed["axes_bohr"], "atoms": atoms_bohr}
+    frame_hash = canonical_json_sha(source_frame)
+    geometry = _xyz_from_atoms(atoms, f"ioChem-BD item {IOCHEM_ITEM_ID}; atom frame from the density CUBE header")
+    geometry_hash = sha256(geometry.encode("utf-8"))
+    grid_box = [[component * parsed["dimensions"][axis] * BOHR_ANGSTROM for component in parsed["axes_bohr"][axis]] for axis in range(3)]
+    comments = parsed["comments"]
+    sample_note = f"Source CUBE values sampled every {stride} grid point(s) per axis; no interpolation or value scaling."
+    cube_lines = [f"ioChem-BD PubChemDFT item {IOCHEM_ITEM_ID}; sampled source density CUBE",
+                  f"{comments[1]} Scalar units not declared in header; {sample_note}",
+                  f"{len(atoms_bohr)} " + " ".join(f"{value:.14g}" for value in parsed["origin_bohr"])]
+    sample_dimensions = parsed["sample_dimensions"]
+    for count, axis in zip(sample_dimensions, axes):
+        cube_lines.append(f"{count} " + " ".join(f"{value:.14g}" for value in axis))
+    for atom in atoms_bohr:
+        cube_lines.append(f"{atom['atomic_number']} {atom['charge']:.14g} " + " ".join(f"{value:.14g}" for value in atom["position_bohr"]))
+    tokens = parsed["sampled_tokens"]
+    cube_lines.extend(" ".join(tokens[index:index + 6]) for index in range(0, len(tokens), 6))
+    normalized = ("\n".join(cube_lines) + "\n").encode("ascii")
+    packed = gzip.compress(normalized, compresslevel=9, mtime=0)
+    if len(packed) > MAX_MEMBER_COMPRESSED_BYTES or len(normalized) > MAX_MEMBER_RAW_BYTES:
+        raise AcquisitionError("Normalized ioChem-BD density volume exceeds publication bounds")
+    file = f"data/iochem-pubchem/{IOCHEM_ITEM_ID}/source-total-density.cube.gz"
+    dataset_id = f"iochem-pubchem-{IOCHEM_ITEM_ID}-density"
+    field = {
+        "id": "source-total-density", "label": "Deposited total SCF electron-density CUBE",
+        "quantity": "electron-density", "file": file, "compression": "gzip",
+        "bytes": len(packed), "sha256": sha256(packed), "textBytes": len(normalized),
+        "textSHA256": sha256(normalized), "units": "source units (not supplied)",
+        "unitsUnknown": True, "probabilityAllowed": False,
+        "unitsBasis": "CUBE comment identifies total SCF density, but the source header does not declare scalar units; values are retained without scaling.",
+        "defaultIsovalue": default_density_isovalue(min(parsed["sampled_values"]), max(parsed["sampled_values"])),
+        "grid": {"size": sample_dimensions, "sourceSize": parsed["dimensions"],
+                 "axisStride": [stride, stride, stride], "originBohr": parsed["origin_bohr"],
+                 "axesBohr": axes, "sourceSpatialUnits": parsed["source_units"],
+                 "normalizedSpatialUnits": "bohr", "coordinateFrameSHA256": frame_hash},
+        "minimum": min(parsed["sampled_values"]), "maximum": max(parsed["sampled_values"]),
+        "sourceMinimum": parsed["source_minimum"], "sourceMaximum": parsed["source_maximum"],
+        "sourceMember": f"{IOCHEM_ITEM_ID}-Density.cube.gz", "sourceMemberSHA256": cube_raw_sha256,
+        "geometryFrameSHA256": frame_hash,
+    }
+    dataset = {
+        "id": dataset_id, "providerId": "iochem-bd-pubchemdft",
+        "name": f"PubChemDFT item {IOCHEM_ITEM_ID} · deposited density grid",
+        "formula": formula, "formulaCounts": {ELEMENT_SYMBOLS[z]: amount for z, amount in formula_counts.items()},
+        "kind": "molecule", "method": "Source-deposited Gaussian total SCF density; no solver run",
+        "source": {"provider": "ioChem-BD PubChemDFT", "id": IOCHEM_ITEM_ID,
+                   "url": IOCHEM_ITEM_URL, "collectionUrl": IOCHEM_COLLECTION_URL,
+                   "doi": IOCHEM_DOI, "license": IOCHEM_LICENSE,
+                   "licenseScope": "Public collection/terms attribution; an item-level license field was not exposed on the sampled item page."},
+        "license": IOCHEM_LICENSE,
+        "geometry": {"format": "xyz", "data": geometry, "units": "angstrom", "sha256": geometry_hash,
+                     "frameSHA256": frame_hash, "gridBoxVectorsAngstrom": grid_box},
+        "provenance": {"kind": "retrieved-source-density-grid",
+                       "description": "Deposited Gaussian CUBE comment identifies electron density from total SCF density. This density grid uses its own atom frame from the source CUBE header; it is not paired with the separate Gaussian Input orientation used by the stored-MO dataset.",
+                       "sourceUrl": IOCHEM_ITEM_URL, "sourceMember": f"{IOCHEM_ITEM_ID}-Density.cube.gz",
+                       "sourceMemberSHA256": cube_raw_sha256, "sourceAtomCount": len(atoms_bohr),
+                       "sourceGridSize": parsed["dimensions"], "sampleGridSize": sample_dimensions,
+                       "axisStride": [stride, stride, stride], "sourceSpatialUnits": parsed["source_units"],
+                       "sourceScalarUnits": "not supplied in CUBE header", "sourceFrameSHA256": frame_hash,
+                       "sourceValuesChanged": False, "noSolver": True,
+                       "changes": sample_note},
+        "references": [IOCHEM_ITEM_URL, IOCHEM_COLLECTION_URL, f"https://doi.org/{IOCHEM_DOI}",
+                       "https://docs.iochem-bd.org/v4/api/browse.html", IOCHEM_TERMS_URL,
+                       IOCHEM_LICENSE_URL],
+        "fields": [field],
+    }
+    return dataset, packed, file
+
+
+def acquire_iochem_sample(probe: Any, budget: TransferBudget) -> tuple[dict[str, bytes], list[dict[str, Any]], dict[str, Any]]:
+    allowed_origins = ("https://iochem-bd.bsc.es",)
+    requests = []
+    source_bytes: dict[str, bytes] = {}
+    for label, url, expected_size, expected_hash, read_limit in (
+        ("density-cube", IOCHEM_CUBE_URL, IOCHEM_CUBE_BYTES, IOCHEM_CUBE_SHA256, MAX_MEMBER_COMPRESSED_BYTES),
+        ("gaussian-output", IOCHEM_OUTPUT_URL, IOCHEM_OUTPUT_BYTES, IOCHEM_OUTPUT_SHA256, MAX_MEMBER_COMPRESSED_BYTES),
+    ):
+        metadata, body = probe.request(url, method="GET", headers={"Accept": "application/gzip, application/octet-stream;q=0.9"},
+                                       body_limit=read_limit, allowed_origins=allowed_origins, timeout_seconds=45)
+        budget.add(body, read_limit)
+        metadata["stage"] = f"iochem-{IOCHEM_ITEM_ID}:{label}"
+        metadata["read_bytes"] = len(body)
+        if metadata.get("status") != 200 or metadata.get("url") != {"origin": "https://iochem-bd.bsc.es", "path": urlsplit(url).path}:
+            raise AcquisitionError(f"ioChem-BD {label} did not return the pinned same-origin public bitstream (HTTP {metadata.get('status')})")
+        if len(body) != expected_size or sha256(body) != expected_hash:
+            raise AcquisitionError(f"ioChem-BD {label} size or SHA-256 differs from the bounded source proof")
+        if str(metadata.get("content_length") or "") not in ("", str(expected_size)):
+            raise AcquisitionError(f"ioChem-BD {label} Content-Length does not match the pinned byte count")
+        requests.append({key: value for key, value in metadata.items() if key != "body"})
+        source_bytes[label] = body
+
+    output_raw = _safe_gzip_payload(source_bytes["gaussian-output"], MAX_IOCHEM_OUTPUT_RAW_BYTES, "Gaussian output")
+    if b"\x00" in output_raw:
+        raise AcquisitionError("ioChem-BD Gaussian output contains a binary marker")
+    try:
+        output_text = output_raw.decode("ascii", errors="strict")
+    except UnicodeDecodeError as exc:
+        raise AcquisitionError("ioChem-BD Gaussian output is not plain ASCII text") from exc
+    module_path = REPO_ROOT / "electronic-pipeline" / "gaussian_stored_orbitals.py"
+    spec = importlib.util.spec_from_file_location("crystaldeveloper_stored_gaussian_orbitals", module_path)
+    if spec is None or spec.loader is None:
+        raise AcquisitionError("Stored Gaussian parser is unavailable")
+    gaussian_module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = gaussian_module
+    spec.loader.exec_module(gaussian_module)
+    calculation = gaussian_module.parse_stored_calculation(output_text)
+    payload = gaussian_module.calculation_payload(calculation, source_item_id=IOCHEM_ITEM_ID,
+                                                  source_output_sha256=IOCHEM_OUTPUT_SHA256)
+    payload_raw = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    if len(payload_raw) > MAX_IOCHEM_PAYLOAD_RAW_BYTES:
+        raise AcquisitionError("Parsed stored-Gaussian payload exceeds its 8 MiB output limit")
+    payload_gzip = gzip.compress(payload_raw, compresslevel=9, mtime=0)
+    payload_file = f"data/iochem-pubchem/{IOCHEM_ITEM_ID}/stored-gaussian-sp-mos.json.gz"
+
+    cube_raw = _safe_gzip_payload(source_bytes["density-cube"], MAX_MEMBER_RAW_BYTES, "ioChem-BD density CUBE")
+    parsed_cube = parse_cube_header(cube_raw)
+    density_dataset, density_bytes, density_file = _iochem_density_dataset(parsed_cube, sha256(cube_raw))
+    molecular_dataset = _iochem_molecular_dataset(calculation, IOCHEM_OUTPUT_SHA256, payload_gzip, payload_raw, calculation.source_route)
+    written = {payload_file: payload_gzip, density_file: density_bytes}
+    summary = {
+        "itemId": IOCHEM_ITEM_ID, "itemUrl": IOCHEM_ITEM_URL, "collectionUrl": IOCHEM_COLLECTION_URL,
+        "collectionDoi": IOCHEM_DOI, "collectionLicense": IOCHEM_LICENSE,
+        "licenseCaveat": "CC BY 4.0 is supported by the public collection/terms; the sampled item page did not expose a distinct per-item license field.",
+        "sourceRequests": requests, "sourceBytes": {"gaussianOutputCompressed": len(source_bytes["gaussian-output"]),
+                                                     "gaussianOutputSHA256": IOCHEM_OUTPUT_SHA256,
+                                                     "densityCubeCompressed": len(source_bytes["density-cube"]),
+                                                     "densityCubeSHA256": sha256(cube_raw)},
+        "parsed": {"atomCount": len(calculation.atoms), "formula": molecular_dataset["formula"],
+                   "basisLabel": calculation.source_basis_label, "shellCount": len(calculation.shells),
+                   "basisFunctionCount": len(calculation.ao_labels), "storedMOCount": len(calculation.orbitals),
+                   "occupancyMarkerCounts": molecular_dataset["provenance"]["sourceOccupancyMarkers"],
+                   "sourceGeometryFrameSHA256": molecular_dataset["geometry"]["frameSHA256"],
+                   "cubeGeometryFrameSHA256": density_dataset["geometry"]["frameSHA256"],
+                   "cubeDimensions": parsed_cube["dimensions"], "sampleDimensions": parsed_cube["sample_dimensions"],
+                   "cubeSampleStride": parsed_cube["sample_stride"],
+                   "cubeScalarUnits": "not supplied", "cubeSourceValueRange": [parsed_cube["source_minimum"], parsed_cube["source_maximum"]]},
+        "generated": {"molecularCoefficientPayloadFile": payload_file, "molecularCoefficientPayloadBytes": len(payload_gzip),
+                      "molecularCoefficientPayloadSHA256": sha256(payload_gzip), "densityFile": density_file,
+                      "densityBytes": len(density_bytes), "densitySHA256": sha256(density_bytes)},
+        "noSolver": True,
+    }
+    return written, [molecular_dataset, density_dataset], summary
     changes = (
         f"Retrieved only the documented neutral aluminum CUBE member {source_metadata['member_name']} from the record ZIP by verified HTTP byte ranges. "
         f"Converted spatial coordinates to Bohr and selected every {meta['grid']['axisStride'][0]}th source voxel on each axis; no interpolation or rescaling. Original atom labels and coordinates were retained."
@@ -1132,6 +1426,10 @@ def main() -> int:
             "nioArchivePrefixMax": 256 * 1024 * 1024,
             "nioSourceVoxelsMax": 10_000_000,
             "nioDisplayVoxelsMax": 300_000,
+            "iochemCompressedBitstreamBytesMax": MAX_MEMBER_COMPRESSED_BYTES,
+            "iochemGaussianOutputRawBytesMax": MAX_IOCHEM_OUTPUT_RAW_BYTES,
+            "iochemParsedCoefficientPayloadRawBytesMax": MAX_IOCHEM_PAYLOAD_RAW_BYTES,
+            "iochemDisplayGridVoxelsMax": 110_592,
         },
         "status": "refused_before_network" if not environment["passed"] else "running",
         "state": "failed",
@@ -1159,6 +1457,9 @@ def main() -> int:
         nio_files, nio_dataset, nio_summary = nio_module.acquire_nio(nio_probe, budget)
         report["materials_cloud_nio"] = nio_summary
 
+        iochem_files, iochem_datasets, iochem_summary = acquire_iochem_sample(nio_probe, budget)
+        report["iochem_pubchemdft_sample"] = iochem_summary
+
         metadata_response, record_info = load_record_metadata(probe, budget)
         readme_response, readme_checks = read_record_readme(probe, budget)
         record_info["readmeEvidence"] = readme_checks
@@ -1185,7 +1486,7 @@ def main() -> int:
         )
 
         all_datasets = (legacy_datasets + [new_dataset(item, record_info) for item in mc_fields.values()]
-                        + [nio_dataset])
+                        + [nio_dataset] + iochem_datasets)
         all_fields = [field for dataset in all_datasets for field in dataset["fields"]]
         notices_lines = [
             "CrystalDeveloper DataViewer electronic field data notices",
@@ -1208,6 +1509,12 @@ def main() -> int:
             "Quantity convention: the record README identifies Quantum ESPRESSO charge-density CUBEs, but neither it nor the CUBE header establishes valence-only versus all-electron content. The DataViewer labels these as electron density without choosing between those conventions.",
             "Units: electron/bohr^3 is an explicit assumption based on the Quantum ESPRESSO pp atomic-unit density convention; the deposited CUBE and README do not state value units.",
             f"Quantum ESPRESSO quantity documentation: {QE_PP_DOCS}",
+            "ioChem-BD PubChemDFT sampled record",
+            f"Source item: {IOCHEM_ITEM_URL}; collection: {IOCHEM_COLLECTION_URL}; DOI: https://doi.org/{IOCHEM_DOI}",
+            f"Collection/terms license: {IOCHEM_LICENSE}; the sampled item page did not expose a separate item-level license field.",
+            "One deposited Gaussian output was parsed as inert text. The displayed signed MO fields are generated on demand by evaluating the stored S/P coefficients; no solver, SCF, or optimization is run. The source Input orientation is retained as the MO geometry. The separately deposited density CUBE keeps its own atom frame and scalar values; the two frames are not mixed.",
+            "The source MO table provides O/V markers but no spin labels, and its eigenvalue units are not stated beside the table. These values remain source-labelled and are not converted or assigned inferred spin/HOMO labels. The density CUBE identifies total SCF density but does not state scalar units; density probability mode is disabled.",
+            f"The original CUBE grid was sampled every {iochem_summary['parsed']['cubeSampleStride']} points per axis without interpolation or scalar rescaling; the sampled source scalar values are retained. The molecular coefficient payload stores all parsed S/P MO columns and source indices for lazy selection.",
             "No endorsement by the data authors is implied.",
             "",
         ]
@@ -1245,6 +1552,8 @@ def main() -> int:
                          item["normalized_gzip"])
         for relative, payload in nio_files.items():
             write_atomic(REPO_ROOT / "dataviewer" / "orbitals" / relative, payload)
+        for relative, payload in iochem_files.items():
+            write_atomic(REPO_ROOT / "dataviewer" / "orbitals" / relative, payload)
         write_atomic(REPO_ROOT / "dataviewer" / "orbitals" / "library.json", manifest_bytes)
         write_atomic(REPO_ROOT / "dataviewer" / "orbitals" / "NOTICES.txt", notices)
 
@@ -1258,14 +1567,14 @@ def main() -> int:
         report["manifestBytes"] = len(manifest_bytes)
         report["datasetCount"] = len(all_datasets)
         report["fieldCount"] = len(all_fields)
-        report["payloadFilesWritten"] = len(legacy_files) + len(mc_fields) + len(nio_files)
+        report["payloadFilesWritten"] = len(legacy_files) + len(mc_fields) + len(nio_files) + len(iochem_files)
         report["noticesSHA256"] = sha256(notices)
         report["transfer"] = {"downloadedBytes": budget.bytes, "requestCount": budget.requests,
                                "maximumBytes": MAX_ARCHIVE_BYTES}
         report["status"] = "completed"
-        report["state"] = "passed" if len(all_datasets) == 9 and len(all_fields) == 32 else "failed"
+        report["state"] = "passed" if len(all_datasets) == 11 and len(all_fields) == 231 else "failed"
         if report["state"] != "passed":
-            raise AcquisitionError("library did not contain the seven archived datasets, the verified Al field, and the verified NiO field (nine datasets, 32 fields)")
+            raise AcquisitionError("library did not contain seven archived datasets, Al, NiO, and the ioChem-BD MO/density datasets (11 datasets, 231 fields)")
     except Exception as exc:
         report["status"] = "failed"
         report["state"] = "failed"
