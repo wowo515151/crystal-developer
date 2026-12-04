@@ -21,11 +21,11 @@ from pathlib import Path
 RECORD_ID = "23068308"
 RECORD_URL = "https://zenodo.org/records/23068308"
 SHARD_NAME = "dataset_part_01_of_05.h5"
-# The URL and digest remain empty until the metadata-only hosted phase exposes
-# Zenodo's actual link and the parent reviews that exact link.
-SHARD_URL = ""
-SHARD_URL_CONFIRMED = False
-SHARD_URL_SHA256_CONFIRMED = ""
+# Exact `files[].links.self` value from the bounded Zenodo metadata receipt.
+# This remains a candidate until the separate sample phase is explicitly run.
+SHARD_URL = "https://zenodo.org/api/records/23068308/files/dataset_part_01_of_05.h5/content"
+SHARD_URL_CONFIRMED = True
+SHARD_URL_SHA256_CONFIRMED = "0079e9cf7e81b3956aaea30ca0d1b2e906990080170480167dfb6a3e50fc56c3"
 ZENODO_API_URL = "https://zenodo.org/api/records/23068308"
 EXPECTED_SIZE = 908_612_312
 EXPECTED_MD5 = "648d59d04ab843b69ad57d911f7da3d0"
@@ -72,12 +72,9 @@ def validate_confirmed_shard_url() -> tuple[str, str, int]:
         raise ProbeError("Confirmed shard URL is not official Zenodo HTTPS origin")
     if parsed.query or parsed.fragment:
         raise ProbeError("Confirmed shard URL contains query/fragment material")
-    legacy_file_path = f"/records/{RECORD_ID}/files/{SHARD_NAME}"
-    api_content_path = re.fullmatch(
-        rf"/api/records/{RECORD_ID}/files/[A-Za-z0-9-]+/content", parsed.path
-    )
-    if parsed.path != legacy_file_path and api_content_path is None:
-        raise ProbeError("Confirmed URL path is not an approved exact-record file/content path")
+    exact_content_path = f"/api/records/{RECORD_ID}/files/{SHARD_NAME}/content"
+    if parsed.path != exact_content_path:
+        raise ProbeError("Confirmed URL path differs from the exact metadata-bound file link")
     return origin
 
 
@@ -264,7 +261,7 @@ def module_identity(module, distribution_name: str) -> dict:
         "version": version,
         "module_file_basename": module_path.name,
         "module_file_sha256": digest.hexdigest(),
-        "source": "preinstalled runner only; no wheel or package download/install",
+        "source": "imported from the exact-hash binary wheel installed on the hosted runner",
     }
 
 
@@ -274,8 +271,7 @@ def preflight_reader() -> tuple[object, object, dict]:
         import numpy
     except Exception as exc:
         raise ProbeError(
-            "Preinstalled h5py/numpy reader unavailable; stopped before network access. "
-            "The probe never installs or downloads Python packages."
+            "Pinned hosted reader wheels are unavailable; stopped before the public data GET."
         ) from exc
 
     # Hash loaded binary extension modules as part of the runtime receipt.
@@ -295,7 +291,7 @@ def preflight_reader() -> tuple[object, object, dict]:
         },
         "hdf5_library_version": getattr(h5py.version, "hdf5_version", "unknown"),
         "executable": Path(sys.executable).name,
-        "dependency_policy": "Use runner-preinstalled packages only. No package manager or dependency download is permitted.",
+        "dependency_policy": "Exact-hash binary wheels downloaded from PyPI and imported on the hosted runner only; no source distributions, local dependency execution, solver, or dependency resolution beyond hashes.",
     }
     return h5py, numpy, identities
 
@@ -394,7 +390,7 @@ def bounded_download_and_read(h5py, numpy, receipt: dict) -> dict:
         return sample_info
 
 
-def safe_walk_hdf5(h5py, h5_file) -> dict:
+def safe_walk_hdf5(h5py, h5_file, sample_id: str) -> dict:
     allowed_filters = {1, 2, 3}  # HDF5 deflate, shuffle, Fletcher32 only.
     object_count = 0
     visited = set()
@@ -430,12 +426,28 @@ def safe_walk_hdf5(h5py, h5_file) -> dict:
                         f"Unapproved HDF5 filter {filter_id} rejected at {obj.name}"
                     )
 
-    walk(h5_file)
+    # Validate only the selected sample subtree, plus each path link used to
+    # reach it. A whole-shard recursive walk would scale with all 100 molecules
+    # and 2,000 frames even though this probe reads exactly one sample.
+    current = h5_file
+    path = ""
+    for component in sample_id.split("/"):
+        if not component or component in {".", ".."}:
+            raise ProbeError("Unsafe HDF5 sample path")
+        path += "/" + component
+        link = current.get(component, getlink=True)
+        if not isinstance(link, h5py.HardLink):
+            raise ProbeError(f"Non-hard HDF5 ancestor link rejected: {path}")
+        current = current[component]
+        if not isinstance(current, h5py.Group):
+            raise ProbeError(f"Sample path component is not a group: {path}")
+    walk(current)
     return {
         "objects_inspected": object_count,
         "filter_ids_seen": sorted(filter_ids_seen),
         "allowed_filter_ids": sorted(allowed_filters),
-        "external_links_or_virtual_datasets": "none observed; any occurrence is rejected",
+        "inspection_scope": sample_id,
+        "external_links_or_virtual_datasets": "none observed in selected sample subtree; any occurrence is rejected",
         "custom_filters_or_plugins": "none observed; only standard filter IDs 1, 2, 3 accepted",
     }
 
@@ -506,7 +518,7 @@ def numeric_array(dataset, numpy, *, expected_shape=None):
 
 def read_first_sample(h5py, numpy, h5_path: Path) -> dict:
     with h5py.File(h5_path, "r") as h5_file:
-        safety = safe_walk_hdf5(h5py, h5_file)
+        safety = safe_walk_hdf5(h5py, h5_file, SAMPLE_ID)
         link = h5_file.get(SAMPLE_ID, getlink=True)
         if not isinstance(link, h5py.HardLink):
             raise ProbeError(f"Expected sample group not found as an internal hard link: {SAMPLE_ID}")
@@ -555,14 +567,28 @@ def read_first_sample(h5py, numpy, h5_path: Path) -> dict:
         metadata_dataset = group["metadata"]
         if metadata_dataset.size != 1 or metadata_dataset.dtype.kind not in "SUO":
             raise ProbeError("Sample metadata is not a single UTF-8/byte string")
-        raw_metadata = metadata_dataset.asstr()[()]
-        if not isinstance(raw_metadata, str) or len(raw_metadata.encode("utf-8")) > MAX_SAMPLE_JSON_BYTES:
-            raise ProbeError("Sample metadata missing, invalid, or over 1 MB")
-        try:
-            parsed_metadata = json.loads(raw_metadata)
-        except json.JSONDecodeError as exc:
-            raise ProbeError("Sample metadata is not JSON") from exc
-        selected_metadata = json_safe_metadata(parsed_metadata, numpy)
+        storage_bytes = int(metadata_dataset.id.get_storage_size())
+        if storage_bytes > MAX_SAMPLE_JSON_BYTES:
+            raise ProbeError("Sample metadata stored representation exceeds 1 MB")
+        string_info = h5py.check_string_dtype(metadata_dataset.dtype)
+        if string_info is None or string_info.length is None:
+            # HDF5 variable-length strings can allocate from the global heap;
+            # the dataset's storage size does not bound the decoded value.
+            # Do not materialize that value in this bounded probe.
+            selected_metadata = {}
+            metadata_status = "not-read: variable-length string lacks a safe pre-read byte bound"
+        else:
+            if int(string_info.length) > MAX_SAMPLE_JSON_BYTES:
+                raise ProbeError("Sample metadata fixed string exceeds 1 MB")
+            raw_metadata = metadata_dataset.asstr()[()]
+            if not isinstance(raw_metadata, str) or len(raw_metadata.encode("utf-8")) > MAX_SAMPLE_JSON_BYTES:
+                raise ProbeError("Sample metadata missing, invalid, or over 1 MB")
+            try:
+                parsed_metadata = json.loads(raw_metadata)
+            except json.JSONDecodeError as exc:
+                raise ProbeError("Sample metadata is not JSON") from exc
+            selected_metadata = json_safe_metadata(parsed_metadata, numpy)
+            metadata_status = "read: fixed-length string bounded before decoding"
 
         optional = {}
         for name in ("ao_source_indices", "ao_phase_signs", "occupied_mo_indices", "virtual_mo_indices", "t1"):
@@ -600,6 +626,7 @@ def read_first_sample(h5py, numpy, h5_path: Path) -> dict:
             },
             "additional_source_arrays": optional,
             "basis_and_scientific_metadata_filtered": selected_metadata,
+            "sample_metadata_read_status": metadata_status,
             "basis_candidate_paths": [],
             "integrity_context": {
                 "ao_convention_from_manifest": "qh9",
@@ -639,22 +666,23 @@ def read_first_sample(h5py, numpy, h5_path: Path) -> dict:
 
         collect_basis_paths(selected_metadata)
         record["basis_candidate_paths"] = basis_path_hits[:200]
-        record["integrity_context"]["metadata_has_numerical_gto_exponents"] = any(
-            re.search(r"exponent|alpha", path, re.I) and has_numeric(value)
-            for path, value in basis_entries
-        )
-        record["integrity_context"]["metadata_has_contraction_coefficients"] = any(
-            re.search(r"contraction|coeff", path, re.I) and has_numeric(value)
-            for path, value in basis_entries
-        )
-        record["integrity_context"]["metadata_has_shell_centers"] = any(
-            re.search(r"center|centre", path, re.I) and has_numeric(value)
-            for path, value in basis_entries
-        )
-        record["integrity_context"]["metadata_has_basis_family_name"] = any(
-            re.search(r"basis", path, re.I) and isinstance(value, str)
-            for path, value in basis_entries
-        )
+        if metadata_status.startswith("read:"):
+            record["integrity_context"]["metadata_has_numerical_gto_exponents"] = any(
+                re.search(r"exponent|alpha", path, re.I) and has_numeric(value)
+                for path, value in basis_entries
+            )
+            record["integrity_context"]["metadata_has_contraction_coefficients"] = any(
+                re.search(r"contraction|coeff", path, re.I) and has_numeric(value)
+                for path, value in basis_entries
+            )
+            record["integrity_context"]["metadata_has_shell_centers"] = any(
+                re.search(r"center|centre", path, re.I) and has_numeric(value)
+                for path, value in basis_entries
+            )
+            record["integrity_context"]["metadata_has_basis_family_name"] = any(
+                re.search(r"basis", path, re.I) and isinstance(value, str)
+                for path, value in basis_entries
+            )
 
         # Preserve only one sample, never the shard or any code/data not required
         # for the scientific metadata review.
@@ -695,9 +723,12 @@ def main() -> int:
             "credentials": "none",
             "raw_shard_artifact": "never retained/uploaded"
         },
-        "dependency_plan": "This metadata-only phase uses Python standard-library modules only; it installs no wheels and reads no HDF5. Any later sample phase requires separate review and is not exposed by the current workflow.",
+        "dependency_plan": "Metadata phase uses Python standard library only. The separately gated hosted sample phase uses only the exact-hash, binary-only h5py/NumPy wheels in scripts/cafes-probe-requirements.txt; no local install, source distribution, or solver.",
         "provider_requests": 0,
-        "source_code_downloaded_or_executed": False,
+        "reader_wheels_downloaded_and_imported_on_host": False,
+        "source_distributions_downloaded": False,
+        "project_source_downloaded_or_executed": False,
+        "local_dependency_execution": False,
         "pickle_or_solver": "not used",
         "started_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     }
@@ -719,6 +750,7 @@ def main() -> int:
                 raise ProbeError("Sample URL not yet confirmed; no dependency/network action")
             h5py, numpy, dependency_info = preflight_reader()
             receipt["reader_runtime"] = dependency_info
+            receipt["reader_wheels_downloaded_and_imported_on_host"] = True
             receipt["status"] = "reader-preflight-passed"
             sample_info = bounded_download_and_read(h5py, numpy, receipt)
             receipt["first_sample"] = sample_info

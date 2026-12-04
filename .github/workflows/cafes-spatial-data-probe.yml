@@ -1,6 +1,15 @@
 name: CAFES stored-orbital data feasibility probe
 on:
   workflow_dispatch:
+    inputs:
+      phase:
+        description: Bounded action to perform against the reviewed public record
+        type: choice
+        required: true
+        default: metadata-only
+        options:
+          - metadata-only
+          - sample-inspect
 permissions: {}
 concurrency:
   group: cafes-spatial-data-probe
@@ -9,6 +18,7 @@ jobs:
   read-one-record-metadata:
     if: >-
       github.event_name == 'workflow_dispatch' &&
+      inputs.phase == 'metadata-only' &&
       github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
       vars.HOSTED_EXECUTION_AUTHORIZED == 'true' &&
       vars.CAMPAIGN_DEPLOYMENT_HOLD != 'true'
@@ -30,6 +40,46 @@ jobs:
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: cafes-spatial-metadata
+          path: spatial-cafes-evidence/report.json
+          if-no-files-found: warn
+          retention-days: 7
+
+  inspect-one-public-sample:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      inputs.phase == 'sample-inspect' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true' &&
+      vars.CAMPAIGN_DEPLOYMENT_HOLD != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    env:
+      PYTHONNOUSERSITE: '1'
+      PIP_DISABLE_PIP_VERSION_CHECK: '1'
+      PIP_NO_INPUT: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Create isolated runner environment
+        run: /usr/bin/python3 -m venv "$RUNNER_TEMP/cafes-reader"
+      - name: Install only exact-hash binary reader wheels
+        run: >-
+          "$RUNNER_TEMP/cafes-reader/bin/python" -m pip install
+          --isolated --only-binary=:all: --require-hashes --no-deps
+          --disable-pip-version-check --no-cache-dir
+          --index-url https://pypi.org/simple
+          -r scripts/cafes-probe-requirements.txt
+      - name: Read and inspect one bounded public sample
+        run: "$RUNNER_TEMP/cafes-reader/bin/python" -I -B scripts/probe-cafes-spatial-data.py --phase sample-inspect
+      - name: Retain bounded sample JSON only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: cafes-spatial-sample
           path: spatial-cafes-evidence/report.json
           if-no-files-found: warn
           retention-days: 7
