@@ -167,6 +167,7 @@ try {
     record.cardMetadata = await card.locator('.result-meta').innerText();
     record.cardEntryIdentity = await card.locator('.result-id').innerText();
     assert.match(record.cardTitle, new RegExp(item.expectedCardFormula || item.formula, 'u'));
+    assert.match(record.cardMetadata, new RegExp(item.expectedCardFormula || item.formula, 'u'), 'the search card metadata must show its source formula');
     assert.equal(record.cardEntryIdentity, `Entry ${item.entryId}`);
     record.stage = 'visible record selection'; save();
     await card.click();
@@ -174,6 +175,7 @@ try {
     const state = await page.evaluate(() => window.__dataViewer.getState());
     record.visibleStatus = await page.locator('#search-status').innerText();
     record.detailsEntryId = await page.locator('#detail-id').innerText();
+    record.visibleDetailFormula = await page.locator('#detail-formula').innerText();
     record.visibleSourceLink = await page.locator('#source-link').getAttribute('href');
     record.visibleGeometryLink = await page.locator('#geometry-source-link').getAttribute('href');
     record.visibleGeometryLinkText = await page.locator('#geometry-source-link').innerText();
@@ -184,6 +186,7 @@ try {
     };
     assert.equal(state.selectedSource, 'nomad-molecular-levels');
     assert.equal(state.recordId, item.entryId);
+    assert.equal(record.visibleDetailFormula, item.expectedCardFormula || item.formula, 'the selected entry detail pane must show its exact source formula');
     assert.equal(state.atomCount, item.expectedSites);
     assert.equal(state.electronic.kind, 'molecular-levels');
     assert.equal(state.electronic.sourceProgram, item.program);
