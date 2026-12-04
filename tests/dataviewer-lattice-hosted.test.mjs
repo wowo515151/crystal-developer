@@ -276,6 +276,8 @@ test('generic live-source smoke separates structure search from dedicated electr
   for (const sourceId of ['nomad-electronic', 'materials-cloud-electron-density', 'archived-orbital-fields', 'materials-cloud-nio-spin-projectors']) {
     assert.match(baselineChecker, new RegExp(`['"]${sourceId}['"]: \\{ suite: 'scripts\\/check-lattice-electronic\\.mjs'`, 'u'));
   }
+  assert.match(checker, /const delegatedSourceIds = \['nomad-molecular-levels'\]/u);
+  assert.match(checker, /delegatedToDedicatedVerifier: delegatedSourceIds/u);
 });
 
 test('ZnO all-source partial failures stay visible while every returned card is still exercised', () => {

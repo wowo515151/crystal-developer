@@ -30,6 +30,8 @@ test('intent resolver keeps phase aliases, formulas, and digit-bearing identifie
   for (const term of ['iron', 'gold', 'water']) assert.notEqual(resolveQuery(term).intent, 'identifier');
   assert.equal(resolveQuery('1CRN').recordId, '1CRN');
   assert.deepEqual(resolveQuery('id:mv-31000000'), { text: 'id:mv-31000000', normalized: 'MV-31000000', intent: 'identifier', exact: true, related: false, recordId: 'mv-31000000' });
+  assert.equal(resolveQuery('id:-85SBKElWDFDl0KF9B_ZNOdy3fSG').recordId, '-85SBKElWDFDl0KF9B_ZNOdy3fSG');
+  assert.equal(resolveQuery('id:_85SBKElWDFDl0KF9B_ZNOdy3fSG').recordId, '_85SBKElWDFDl0KF9B_ZNOdy3fSG');
   assert.notEqual(resolveQuery('id:bad%20id').intent, 'identifier');
   assert.equal(resolveQuery('gold', { broadText: true }).intent, 'broad-text');
 });

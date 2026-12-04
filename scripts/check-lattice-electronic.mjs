@@ -2055,14 +2055,17 @@ async function main() {
   const uiLoadedSourceIds = [...loadedSourceIds].sort();
   const intermittentSources = [...intermittentSourceOutcomes.keys()].sort();
   const explicitNoHttpSourceIds = [...noHttpSourceOutcomes.keys()].sort();
-  assert.deepEqual(expectedActiveSourceIds.filter(id => !loadedSourceIds.has(id) && !intermittentSourceOutcomes.has(id) && !noHttpSourceOutcomes.has(id)), [],
+  const delegatedSourceIds = ['nomad-molecular-levels'];
+  const expectedInThisSuite = expectedActiveSourceIds.filter(id => !delegatedSourceIds.includes(id));
+  assert.deepEqual(expectedInThisSuite.filter(id => !loadedSourceIds.has(id) && !intermittentSourceOutcomes.has(id) && !noHttpSourceOutcomes.has(id)), [],
     'every available source must render or have a narrow, source-bound no-HTTP outcome with prior successful UI evidence');
   evidence.sourceCoverage = { expectedAvailableSourceIds: expectedActiveSourceIds, uiLoadedSourceIds,
+    delegatedToDedicatedVerifier: delegatedSourceIds,
     intermittentTimeoutsWithPriorUiSuccess: [...intermittentSourceOutcomes.entries()].map(([sourceId, outcome]) => ({ sourceId, ...outcome })),
     observedNoHttpFailuresWithPriorUiSuccess: [...noHttpSourceOutcomes.entries()].map(([sourceId, outcomes]) => ({ sourceId, outcomes })),
     blockingProviderFailures: blockingSourceFailures,
-    count: expectedActiveSourceIds.length, coverageComplete: true,
-    allCurrentProviderResultsLoaded: expectedActiveSourceIds.every(id => loadedSourceIds.has(id)) };
+    count: expectedInThisSuite.length, coverageComplete: true,
+    allCurrentProviderResultsLoaded: expectedInThisSuite.every(id => loadedSourceIds.has(id)) };
   check('all-available-sources-rendered-or-have-explicit-current-outcome-with-prior-ui-receipts', { currentUiLoadedSourceIds: uiLoadedSourceIds,
     intermittentTimeoutSourceIds: intermittentSources, noHttpFailureSourceIds: explicitNoHttpSourceIds,
     diagnosedDispatcherIssue: 'A prior audit passed electronic/volume IDs to a structure-only validator. The dispatcher now accepts registered clients exposing search() for explicit source selection; default source dispatch remains structure-only.' });

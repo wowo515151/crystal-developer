@@ -52,7 +52,7 @@ export function resolveQuery(value, { broadText = false } = {}) {
   if (!text || text.length > 120 || /[\u0000-\u001f\u007f]/u.test(text)) throw new TypeError('query must contain 1–120 printable characters');
   const alias = phaseAliases[text.toLocaleLowerCase('en-US')];
   if (alias) return Object.freeze({ text, normalized: text.toLocaleLowerCase('en-US'), intent: 'phase', exact: true, related: false, phase: alias });
-  const explicitId = /^id:([A-Za-z0-9][A-Za-z0-9._-]{0,115})$/iu.exec(text);
+  const explicitId = /^id:([A-Za-z0-9_-][A-Za-z0-9._-]{0,115})$/iu.exec(text);
   if (explicitId) return Object.freeze({ text, normalized: explicitId[1].toLocaleUpperCase('en-US'), intent: 'identifier', exact: true, related: false, recordId: explicitId[1] });
   const formula = parseFormula(text);
   if (formula) return Object.freeze({ text, normalized: formula.canonical, intent: 'formula', exact: true, related: false, formula });
