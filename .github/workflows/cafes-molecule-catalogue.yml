@@ -1,0 +1,52 @@
+name: CAFES first-shard bounded molecule extraction
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: cafes-molecule-catalogue
+  cancel-in-progress: false
+jobs:
+  extract-one-frame-per-molecule:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true' &&
+      vars.CAMPAIGN_DEPLOYMENT_HOLD != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      PYTHONNOUSERSITE: '1'
+      PIP_DISABLE_PIP_VERSION_CHECK: '1'
+      PIP_NO_INPUT: '1'
+      HDF5_PLUGIN_PATH: ''
+      HDF5_PLUGIN_PRELOAD: ''
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Create isolated runner environment
+        run: /usr/bin/python3 -m venv "$RUNNER_TEMP/cafes-reader"
+      - name: Install only exact-hash binary reader wheels
+        run: >-
+          "$RUNNER_TEMP/cafes-reader/bin/python" -m pip install
+          --isolated --only-binary=:all: --require-hashes --no-deps
+          --disable-pip-version-check --no-cache-dir
+          --index-url https://pypi.org/simple
+          -r scripts/cafes-probe-requirements.txt
+      - name: Exercise bounded HDF5/metadata worker without network
+        run: |
+          "$RUNNER_TEMP/cafes-reader/bin/python" -I -B scripts/extract-cafes-molecular-samples.py --self-test
+      - name: Download, verify and extract one frame per molecule ID
+        run: |
+          "$RUNNER_TEMP/cafes-reader/bin/python" -I -B scripts/extract-cafes-molecular-samples.py
+      - name: Retain bounded JSON sample catalogue only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: cafes-molecular-samples
+          path: cafes-molecular-catalogue-evidence/report.json
+          if-no-files-found: warn
+          retention-days: 7
