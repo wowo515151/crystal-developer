@@ -117,6 +117,81 @@ export function parseCube(input) {
     orbitalIds: Object.freeze(orbitalIds), datasetCount: orbitalIds.length || 1, dataStartLine: cursor, inputUnits: angstrom ? 'angstrom' : 'bohr', units: 'angstrom', values });
 }
 
+/** Keep every stride-N source voxel for bounded interactive rendering. */
+export function sampleCubeText(input, { stride = 2, maxSourceVoxels = 3_000_000, maxOutputVoxels = 300_000 } = {}) {
+  const text = decodeText(input);
+  if (!Number.isSafeInteger(stride) || stride < 1 || stride > 8) throw new Error('CUBE display sampling stride is outside the supported range.');
+  let cursor = 0;
+  const nextLine = () => {
+    const end = text.indexOf('\n', cursor);
+    if (end < 0) { const line = text.slice(cursor); cursor = text.length; return line; }
+    const line = text.slice(cursor, end); cursor = end + 1; return line;
+  };
+  const header = [];
+  for (let i = 0; i < 6; i++) {
+    const line = nextLine();
+    if (line === '' && i < 5) throw new Error('CUBE source header is truncated.');
+    header.push(line);
+  }
+  const atomHeader = finiteList(header[2], 4, 'atom/origin');
+  if (!Number.isSafeInteger(atomHeader[0]) || atomHeader[0] <= 0 || atomHeader[0] > 512) throw new Error('Sampled CUBE requires a positive source atom count within the viewer limit.');
+  const atomCount = Math.trunc(atomHeader[0]);
+  const dimensions = [];
+  const axisRows = [];
+  let angstrom = null;
+  for (let axis = 0; axis < 3; axis++) {
+    const row = finiteList(header[3 + axis], 4, `grid ${axis + 1}`);
+    if (!Number.isSafeInteger(row[0]) || row[0] === 0) throw new Error('CUBE source dimensions are invalid.');
+    const usesAngstrom = row[0] < 0;
+    if (angstrom !== null && angstrom !== usesAngstrom) throw new Error('CUBE axes use inconsistent source coordinate units.');
+    angstrom = usesAngstrom;
+    dimensions.push(Math.abs(Math.trunc(row[0])));
+    axisRows.push(row.slice(1));
+  }
+  const sourceVoxelCount = dimensions.reduce((product, value) => product * value, 1);
+  if (!Number.isSafeInteger(sourceVoxelCount) || sourceVoxelCount < 1 || sourceVoxelCount > maxSourceVoxels) throw new Error('CUBE source grid exceeds its bounded sampling limit.');
+  const sampledDimensions = dimensions.map(value => Math.floor((value - 1) / stride) + 1);
+  const sampledVoxelCount = sampledDimensions.reduce((product, value) => product * value, 1);
+  if (!Number.isSafeInteger(sampledVoxelCount) || sampledVoxelCount < 1 || sampledVoxelCount > maxOutputVoxels) throw new Error('Sampled CUBE exceeds the interactive renderer voxel limit.');
+  const atomLines = [];
+  for (let i = 0; i < atomCount; i++) {
+    const line = nextLine();
+    const atom = finiteList(line, 5, `atom ${i + 1}`);
+    if (!Number.isSafeInteger(atom[0]) || atom[0] < 1 || atom[0] > 118) throw new Error(`CUBE source atom ${i + 1} has an invalid atomic number.`);
+    atomLines.push(line);
+  }
+  const headerLines = [...header.slice(0, 2), `${atomCount} ${atomHeader.slice(1).join(' ')}`,
+    ...axisRows.map((row, index) => `${Math.sign(angstrom ? -1 : 1) * sampledDimensions[index]} ${row.map(value => value * stride).join(' ')}`),
+    ...atomLines];
+  headerLines[0] = `${header[0]} · display samples every ${stride} source grid points`;
+  const nx = dimensions[0], ny = dimensions[1], nz = dimensions[2];
+  const sampledRows = [];
+  const currentRow = [];
+  let sampledCount = 0;
+  let valueIndex = 0;
+  const scalarTokens = /\S+/gu;
+  scalarTokens.lastIndex = cursor;
+  let match;
+  while ((match = scalarTokens.exec(text)) !== null) {
+    const value = Number(match[0]);
+    if (!Number.isFinite(value) || Math.abs(value) > 3.4e38) throw new Error('CUBE source contains a non-finite or out-of-range scalar value.');
+    if (valueIndex >= sourceVoxelCount) throw new Error('CUBE contains more scalar values than its source grid declares.');
+    const x = Math.floor(valueIndex / (ny * nz));
+    const y = Math.floor((valueIndex - x * ny * nz) / nz);
+    const z = valueIndex - x * ny * nz - y * nz;
+    if (x % stride === 0 && y % stride === 0 && z % stride === 0) {
+      currentRow.push(match[0]); sampledCount++;
+      if (currentRow.length === 6) sampledRows.push(currentRow.splice(0).join(' '));
+    }
+    valueIndex++;
+  }
+  if (currentRow.length) sampledRows.push(currentRow.join(' '));
+  if (valueIndex !== sourceVoxelCount || sampledCount !== sampledVoxelCount) throw new Error('CUBE source scalar count or sampled coordinate count is inconsistent with its dimensions.');
+  return Object.freeze({ text: `${headerLines.join('\n')}\n${sampledRows.join('\n')}\n`, sourceDimensions: Object.freeze(dimensions),
+    dimensions: Object.freeze(sampledDimensions), stride, sourceVoxelCount, voxelCount: sampledVoxelCount,
+    sourceUnits: angstrom ? 'angstrom' : 'bohr', valuesUnchanged: true, sourceHeader: Object.freeze(header.slice(0, 2)) });
+}
+
 /** Build a canonical bohr CUBE with one scalar field for renderer APIs. */
 export function singleFieldCube(input, parsed, values, datasetIndex = 0) {
   const lines = decodeText(input).split('\n');

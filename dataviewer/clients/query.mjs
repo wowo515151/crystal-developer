@@ -67,6 +67,15 @@ export function resolveQuery(value, { broadText = false } = {}) {
 export function resultScore(result, query) {
   const q = query.normalized.toLocaleLowerCase('en-US');
   const meta = result?.metadata ?? {};
+  if (result?.source === 'iochem-bd-molecular-electronics') {
+    if (query.intent === 'formula' && meta.matchedBy === 'ioChem-BD indexed exact formula field'
+      && sameMolecularFormula(meta.searchedFormula, query.formula)) return 1000;
+    if (query.intent === 'identifier' && meta.matchedBy === 'ioChem-BD item title field'
+      && String(meta.searchedIdentifier || '') === String(query.recordId || query.numericId || '')) return 1000;
+    if (query.intent === 'identifier' && meta.matchedBy === 'ioChem-BD exact item UUID'
+      && String(result.id).toLowerCase() === String(query.recordId).toLowerCase()) return 1000;
+    if (query.broadText && ['name', 'broad-text'].includes(query.intent) && meta.matchedBy === 'ioChem-BD collection full-text search') return 100;
+  }
   const names = [result?.title, meta.title, meta.iupacName, meta.commonName, meta.name, meta.formula, meta.chemicalFormula, meta.reducedFormula].filter((item) => typeof item === 'string').map((item) => item.trim().toLocaleLowerCase('en-US'));
   if (query.intent === 'identifier') return String(result?.id).toUpperCase() === query.normalized ? 1000 : 0;
   if (query.intent === 'formula') {

@@ -1,6 +1,7 @@
-import { parseCube } from './volume.mjs';
+import { parseCube, sampleCubeText } from './volume.mjs';
 import { evaluateStoredGaussianMo, storedGaussianCube } from './stored-gaussian.mjs';
 import { evaluateStoredQh9CcsdDensity, evaluateStoredQh9Mo, storedQh9Cube } from './stored-qh9.mjs';
+import { iochemSpatialFields } from '../clients/iochem-spatial.mjs';
 
 const MAX_MANIFEST_BYTES = 1_000_000;
 const MAX_GEOMETRY_BYTES = 2 * 1024 * 1024;
@@ -224,6 +225,44 @@ export async function loadOrbitalField(dataset, field, { fetchImpl = globalThis.
   if (!dataset || !field || !Array.isArray(dataset.fields) || !dataset.fields.includes(field)) throw new Error('Choose a field belonging to the selected calculation.');
   const key = `${dataset.id}/${field.id}`;
   if (cache.has(key)) { const value = cache.get(key); cache.delete(key); cache.set(key, value); return value; }
+  if (field.evaluator?.type === 'stored-gaussian-sp-mo' && field.runtimePayload) {
+    const payload = field.runtimePayload;
+    if (payload?.source?.itemId !== field.evaluator.sourceItemId
+      || String(payload?.source?.outputSHA256 || '').toLowerCase() !== String(field.evaluator.sourceOutputSHA256 || '').toLowerCase()) {
+      throw new Error('The in-memory Gaussian coefficients do not match the selected source item and output hash.');
+    }
+    const evaluated = await evaluateStoredGaussianMo(payload, field.evaluator.sourceIndex, { ...field.evaluator.gridPolicy, signal });
+    const cubeText = storedGaussianCube(payload, evaluated, { label: `${dataset.name || dataset.id} · source MO ${field.evaluator.sourceIndex}` });
+    const grid = parseCube(cubeText);
+    if (grid.voxelCount !== evaluated.voxelCount || grid.atoms.length !== dataset.geometry.data.trim().split(/\r?\n/).length - 2) throw new Error('Evaluated source MO grid does not match its exact source geometry frame.');
+    return remember(key, Object.freeze({ text: cubeText, bytes: new TextEncoder().encode(cubeText), format: 'cube', grid }));
+  }
+  if (field.remoteSource?.kind === 'iochem-cube-gzip') {
+    const remote = await iochemSpatialFields.loadField(field, dataset, { fetchImpl, signal });
+    const sampled = sampleCubeText(remote.text, { stride: 2, maxSourceVoxels: 3_000_000, maxOutputVoxels: 300_000 });
+    const grid = parseCube(sampled.text);
+    const symbols = ['', 'H','He','Li','Be','B','C','N','O','F','Ne','Na','Mg','Al','Si','P','S','Cl','Ar','K','Ca','Sc','Ti','V','Cr','Mn','Fe','Co','Ni','Cu','Zn','Ga','Ge','As','Se','Br','Kr','Rb','Sr','Y','Zr','Nb','Mo','Tc','Ru','Rh','Pd','Ag','Cd','In','Sn','Sb','Te','I','Xe','Cs','Ba','La','Ce','Pr','Nd','Pm','Sm','Eu','Gd','Tb','Dy','Ho','Er','Tm','Yb','Lu','Hf','Ta','W','Re','Os','Ir','Pt','Au','Hg','Tl','Pb','Bi','Po','At','Rn','Fr','Ra','Ac','Th','Pa','U','Np','Pu','Am','Cm','Bk','Cf','Es','Fm','Md','No','Lr','Rf','Db','Sg','Bh','Hs','Mt','Ds','Rg','Cn','Nh','Fl','Mc','Lv','Ts','Og'];
+    const geometryData = `${grid.atoms.length}\nSource CUBE atom block from ioChem-BD; source coordinate frame retained in angstrom.\n${grid.atoms.map(atom => {
+      const symbol = symbols[atom.atomicNumber];
+      if (!symbol || atom.position.some(value => !Number.isFinite(value))) throw new Error('The source density CUBE contains an invalid atom frame.');
+      return `${symbol} ${atom.position.map(value => value.toFixed(10)).join(' ')}`;
+    }).join('\n')}\n`;
+    const geometryHash = await sha256(new TextEncoder().encode(geometryData).buffer);
+    const sourceGeometry = { data: geometryData, units: 'angstrom', frameSHA256: geometryHash,
+      frameDescription: 'Exact CUBE atom block in its own source orientation; not overlaid onto a separately rotated Gaussian Input orientation.' };
+    const sourceSampling = { sourceFileName: field.remoteSource.sourceFileName, sourceCompressedSHA256: remote.sourceHash,
+      sourceHeader: sampled.sourceHeader, sourceDimensions: sampled.sourceDimensions, displayDimensions: sampled.dimensions,
+      sourceVoxelCount: sampled.sourceVoxelCount, displayedVoxelCount: sampled.voxelCount, stride: sampled.stride,
+      sourceSpatialUnits: sampled.sourceUnits, scalarValuesUnchanged: sampled.valuesUnchanged,
+      downsampling: `Every ${sampled.stride}rd source voxel along each grid axis; exact source values retained at sampled coordinates.` };
+    return remember(key, Object.freeze({ text: sampled.text, bytes: new TextEncoder().encode(sampled.text), format: 'cube', grid,
+      sourceGeometry, sourceSampling, sourceDownload: { provider: 'ioChem-BD Browse API', itemId: remote.itemId,
+        entryUuid: field.remoteSource.itemUuid, fileName: field.remoteSource.sourceFileName,
+        compressedBytes: remote.bytes.byteLength, compressedSHA256: remote.sourceHash,
+        providerChecksumVerified: true,
+        providerChecksum: field.remoteSource.providerChecksum, providerChecksumAlgorithm: field.remoteSource.providerChecksumAlgorithm,
+        sourceUrl: dataset.source?.url, metadataUrl: dataset.source?.metadataUrl } }));
+  }
   const relative = safeRelative(field.file);
   const base = new URL(baseUrl, globalThis.location?.href || 'https://localhost/dataviewer/');
   const url = new URL(relative, base);

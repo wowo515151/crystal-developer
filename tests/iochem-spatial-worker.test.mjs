@@ -1,0 +1,186 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash, webcrypto } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import worker from '../dataviewer/server/iochem-spatial.mjs';
+import { iochemSpatialFields } from '../dataviewer/clients/iochem-spatial.mjs';
+import { resolveQuery, resultScore } from '../dataviewer/clients/query.mjs';
+
+const ORIGIN = 'https://wowo515151.github.io';
+const API = 'https://iochem-bd.bsc.es/browse/server/api';
+const API_PATH = '/browse/server/api';
+const ITEM = '000010270';
+// This harness UUID is synthetic; the two embedded bitstream rows below are copied from the retained real ORIGINAL-bundle HAL response.
+const ITEM_UUID = '5cddc6ea-9f58-4e5b-b98b-08a39f07d368';
+const BUNDLE_UUID = '3750d3c0-0012-46d3-8770-1457884d9ccc';
+const OUTPUT_UUID = 'fba39b63-b000-4fca-b141-6dbb4bc6ce6a';
+const DENSITY_UUID = '870788fa-6055-4ecc-b24d-bee1b36e7b0e';
+const checksumDigest = async (algorithm, data) => {
+  if (String(algorithm).toUpperCase() === 'MD5') return createHash('md5').update(Buffer.from(data)).digest().buffer.slice(0);
+  return webcrypto.subtle.digest(algorithm, data);
+};
+
+const bitstreams = [
+  { name: '000010270-Density.cube.gz', uuid: DENSITY_UUID, sizeBytes: 10314028,
+    checkSum: { checkSumAlgorithm: 'MD5', value: '51c52feded28ccc6e0fc42feb8fc2ec9' },
+    _links: { content: { href: `${API}/core/bitstreams/${DENSITY_UUID}/content` } } },
+  { name: '000010270.out.gz', uuid: OUTPUT_UUID, sizeBytes: 717603,
+    checkSum: { checkSumAlgorithm: 'MD5', value: 'f662bfa21f1092d2e7d32986af7667b2' },
+    _links: { content: { href: `${API}/core/bitstreams/${OUTPUT_UUID}/content` } } },
+];
+const item = { uuid: ITEM_UUID, name: ITEM, handle: '100/7732', inArchive: true, metadata: {
+  'dc.title': [{ value: 'PubChem entry 000010270' }], 'cml.formula.generic': [{ value: 'C15H24' }],
+  'dc.relation.ispartof': [{ value: '10.19061/iochem-bd-6-3' }],
+} };
+const itemEnvelope = { _embedded: { indexableObject: item } };
+const liveSearchFixture = JSON.parse(await readFile(fileURLToPath(new URL('./fixtures/iochem-search-result-C15H24.json', import.meta.url)), 'utf8'));
+
+function responseJson(body) { return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/hal+json; charset=UTF-8' } }); }
+
+function installUpstream(contentBytes, { alterBitstreamLink = false, itemRights = null, searchRights = null, searchEnvelope = null } = {}) {
+  const calls = [];
+  globalThis.fetch = async (input, init = {}) => {
+    const url = new URL(input);
+    calls.push({ url: url.href, init });
+    if (url.pathname === `${API_PATH}/discover/search/objects`) {
+      const fixture = structuredClone(searchEnvelope || { _embedded: { searchResult: {
+        _embedded: { objects: [{ _embedded: { indexableObject: item } }] }, page: { totalElements: 623 },
+      } } });
+      if (searchRights) fixture._embedded.searchResult._embedded.objects[0]._embedded.indexableObject.metadata['dc.rights'] = [{ value: searchRights }];
+      return responseJson(fixture);
+    }
+    if (url.pathname === `${API_PATH}/core/items/${ITEM_UUID}`) {
+      const fixture = structuredClone(itemEnvelope);
+      if (itemRights) fixture._embedded.indexableObject.metadata['dc.rights'] = [{ value: itemRights }];
+      return responseJson(fixture);
+    }
+    if (url.pathname === `${API_PATH}/core/items/${ITEM_UUID}/bundles`) return responseJson({ _embedded: { bundles: [{
+      uuid: BUNDLE_UUID, name: 'ORIGINAL', _links: { bitstreams: { href: `${API_PATH}/core/bundles/${BUNDLE_UUID}/bitstreams` } },
+    }] } });
+    if (url.pathname === `${API_PATH}/core/bundles/${BUNDLE_UUID}/bitstreams`) {
+      const rows = structuredClone(bitstreams);
+      if (alterBitstreamLink) rows.find(row => row.uuid === OUTPUT_UUID)._links.content.href = 'https://example.invalid/content';
+      return responseJson({ _embedded: { bitstreams: rows } });
+    }
+    if (url.pathname === `${API_PATH}/core/bitstreams/${OUTPUT_UUID}/content`) return new Response(contentBytes, {
+      status: 200, headers: { 'content-type': 'application/gzip', 'content-length': String(contentBytes.byteLength) },
+    });
+    return new Response('missing fixture route', { status: 404 });
+  };
+  return calls;
+}
+
+async function call(path, { origin = ORIGIN } = {}) {
+  return worker.fetch(new Request(`https://worker.test/v1/iochem${path}`, { method: 'GET', headers: origin ? { origin } : {} }));
+}
+
+test('real HAL bitstream schema yields exact source sizes, nested MD5 values, and safe links', async () => {
+  const gzip = await readFile(fileURLToPath(new URL('../electronic-pipeline/fixtures/iochem-bd/000010270.out.gz', import.meta.url)));
+  installUpstream(gzip);
+  Object.defineProperty(globalThis, 'crypto', { configurable: true, value: { subtle: { digest: checksumDigest } } });
+  const response = await call(`/item/${ITEM_UUID}`);
+  assert.equal(response.status, 200, await response.clone().text());
+  const metadata = await response.json();
+  assert.equal(metadata.itemId, ITEM);
+  assert.equal(metadata.formula, 'C15H24');
+  const output = metadata.fields.find(field => field.key === 'gaussian-output');
+  const density = metadata.fields.find(field => field.key === 'density-cube');
+  assert.deepEqual([output.bytes, output.checksumAlgorithm, output.checksum, output.bitstreamId],
+    [717603, 'MD5', 'f662bfa21f1092d2e7d32986af7667b2', OUTPUT_UUID]);
+  assert.deepEqual([density.bytes, density.checksumAlgorithm, density.checksum, density.bitstreamId],
+    [10314028, 'MD5', '51c52feded28ccc6e0fc42feb8fc2ec9', DENSITY_UUID]);
+  assert.equal(output.contentPath, `${API_PATH}/core/bitstreams/${OUTPUT_UUID}/content`);
+});
+
+test('formula discovery uses the indexed collection query and reports source count', async () => {
+  const calls = installUpstream(new Uint8Array(), { searchEnvelope: liveSearchFixture.searchEnvelope });
+  const response = await call('/search?q=C15H24&mode=formula');
+  assert.equal(response.status, 200, await response.clone().text());
+  const result = await response.json();
+  assert.equal(result.totalSourceHits, 623);
+  assert.equal(result.results[0].id, '0133a9f5-d908-42c9-a480-2fb19a8d10dc');
+  assert.equal(result.results[0].metadata.formula, 'C15H24');
+  assert.equal(result.results[0].metadata.sourceMolecularOrbitalsFlag, 'false');
+  assert.equal(result.results[0].metadata.matchedBy, 'ioChem-BD indexed cml.formula.generic field');
+  assert.match(new URL(calls[0].url).searchParams.get('query'), /cml\.formula\.generic:"C15H24" AND dc\.relation\.ispartof:10\.19061\/iochem-bd-6-3/u);
+});
+
+test('numeric item-ID search is exact and rejects a mismatched title result', async () => {
+  installUpstream(new Uint8Array());
+  const intent = resolveQuery('id:000010270');
+  const fetchImpl = (url, init = {}) => worker.fetch(new Request(url, { ...init, headers: { ...(init.headers || {}), origin: ORIGIN } }));
+  const rows = await iochemSpatialFields.search(intent, { fetchImpl });
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].metadata.itemId, '000010270');
+  assert.equal(resultScore(rows[0], intent), 1000);
+  assert.equal(resultScore({ ...rows[0], metadata: { ...rows[0].metadata, searchedIdentifier: '000099999' } }, intent), 0);
+});
+
+test('visible exact formula selection loads and parses the selected record stored MO file', async () => {
+  const gzip = await readFile(fileURLToPath(new URL('../electronic-pipeline/fixtures/iochem-bd/000010270.out.gz', import.meta.url)));
+  installUpstream(gzip);
+  Object.defineProperty(globalThis, 'crypto', { configurable: true, value: { subtle: { digest: checksumDigest } } });
+  const fetchImpl = (url, init = {}) => worker.fetch(new Request(url, { ...init, headers: { ...(init.headers || {}), origin: ORIGIN } }));
+  const intent = { intent: 'formula', formula: { molecularFormula: 'C15H24' }, text: 'C15H24' };
+  const results = await iochemSpatialFields.search(intent, { fetchImpl });
+  assert.equal(results.length, 1);
+  assert.equal(results[0].metadata.entryUuid, ITEM_UUID);
+  assert.equal(results[0].metadata.sourceFormula, 'C15H24');
+  const loaded = await iochemSpatialFields.load(results[0].id, { fetchImpl, summary: results[0] });
+  assert.equal(loaded.orbitalDataset.providerId, 'iochem-bd-molecular-electronics');
+  assert.equal(loaded.orbitalDataset.source.sourceOutputSHA256, '78c8210e29bd75d917a5b911cfa7d7de1a5ad6c2f50fbc9bc558306db4e0efaf');
+  assert.equal(loaded.orbitalDataset.fields.filter(field => field.quantity === 'orbital').length, 198);
+  assert.equal(loaded.orbitalDataset.fields.find(field => field.evaluator?.sourceIndex === 57)?.occupancyMarker, 'O');
+  assert.equal(loaded.orbitalDataset.fields.find(field => field.evaluator?.sourceIndex === 58)?.occupancyMarker, 'V');
+  assert.equal(loaded.volume.fieldId, loaded.orbitalDataset.defaultFieldId);
+  assert.equal(loaded.orbitalDataset.fields.find(field => field.quantity === 'electron-density').remoteSource.itemUuid, ITEM_UUID);
+});
+
+test('selected output is fetched only from the exact ORIGINAL bitstream and checked against provider MD5', async () => {
+  const gzip = await readFile(fileURLToPath(new URL('../electronic-pipeline/fixtures/iochem-bd/000010270.out.gz', import.meta.url)));
+  const calls = installUpstream(gzip);
+  Object.defineProperty(globalThis, 'crypto', { configurable: true, value: { subtle: { digest: checksumDigest } } });
+  const response = await call(`/item/${ITEM_UUID}/field/gaussian-output`);
+  assert.equal(response.status, 200, await response.clone().text());
+  assert.equal(response.headers.get('x-iochem-provider-checksum-verified'), 'true');
+  assert.equal(response.headers.get('x-iochem-file-sha256'), '78c8210e29bd75d917a5b911cfa7d7de1a5ad6c2f50fbc9bc558306db4e0efaf');
+  assert.equal(response.headers.get('access-control-allow-origin'), ORIGIN);
+  assert.match(response.headers.get('access-control-expose-headers'), /X-Iochem-File-Sha256/u);
+  const paths = calls.map(call => new URL(call.url).pathname);
+  assert.equal(paths.filter(path => path.endsWith('/content')).length, 1);
+  assert.equal(paths.at(-1), `${API_PATH}/core/bitstreams/${OUTPUT_UUID}/content`);
+  assert.equal(Buffer.compare(Buffer.from(await response.arrayBuffer()), gzip), 0);
+});
+
+test('untrusted origins and content links are rejected', async () => {
+  installUpstream(new Uint8Array(), { alterBitstreamLink: true });
+  const denied = await call(`/item/${ITEM_UUID}`, { origin: 'https://example.invalid' });
+  assert.equal(denied.status, 403);
+  const unsafe = await call(`/item/${ITEM_UUID}/field/gaussian-output`);
+  assert.equal(unsafe.status, 502);
+  assert.match((await unsafe.json()).error, /exact selected source file/u);
+});
+
+test('manual UUID lookup cannot expose an item with an incompatible rights override', async () => {
+  installUpstream(new Uint8Array(), { itemRights: 'CC BY-NC 4.0' });
+  const response = await call(`/item/${ITEM_UUID}`);
+  assert.equal(response.status, 422);
+  assert.match((await response.json()).error, /outside the verified CC BY 4\.0 collection scope/u);
+});
+
+test('search results with an incompatible item-rights override are filtered before display', async () => {
+  installUpstream(new Uint8Array(), { searchRights: 'CC BY-NC 4.0' });
+  const response = await call('/search?q=C15H24&mode=formula');
+  const result = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(result.totalSourceHits, 623);
+  assert.equal(result.results.length, 0);
+});
+
+test('malformed formula queries fail before making an upstream request', async () => {
+  const calls = installUpstream(new Uint8Array());
+  const response = await call('/search?q=C15H24%22%20OR%20%2A&mode=formula');
+  assert.equal(response.status, 400);
+  assert.equal(calls.length, 0);
+});

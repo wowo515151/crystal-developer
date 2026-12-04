@@ -1,0 +1,40 @@
+{
+  "fixtureBasis": {
+    "kind": "one bounded public formula-search result, minimal fields retained for parser regression",
+    "provider": "ioChem-BD Browse API",
+    "query": "cml.formula.generic:\"C15H24\" AND dc.relation.ispartof:10.19061/iochem-bd-6-3",
+    "sourceResponseSha256": "67eb8c715d88452083629376722f84293f832a16c730791066e63f300472fe5f",
+    "capturedSource": ".runtime/on-demand-iochem-formula-search-C15H24.json",
+    "notice": "This is a test-only source metadata example, not a local search catalogue or a claim that this record contains parseable MO coefficients. The source record reports cml.hasmolecularorbitals=false."
+  },
+  "searchEnvelope": {
+    "_embedded": {
+      "searchResult": {
+        "_embedded": {
+          "objects": [
+            {
+              "_embedded": {
+                "indexableObject": {
+                  "uuid": "0133a9f5-d908-42c9-a480-2fb19a8d10dc",
+                  "name": "000080048",
+                  "handle": "100/50912",
+                  "metadata": {
+                    "cml.formula.generic": [{ "value": "C 15 H 24" }],
+                    "cml.method": [{ "value": "RPBEPBE" }],
+                    "cml.hasmolecularorbitals": [{ "value": "false" }],
+                    "dc.title": [{ "value": "000080048" }],
+                    "dc.identifier.uri": [{ "value": "https://iochem-bd.bsc.es/browse/handle/100/50912" }],
+                    "dc.relation.ispartof": [{ "value": "10.19061/iochem-bd-6-3" }],
+                    "dc.rights": [{ "value": "CC BY 4.0 (c) Barcelona Supercomputing Center, 2017" }],
+                    "dc.rights.uri": [{ "value": "http://creativecommons.org/licenses/by/4.0/" }]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "page": { "number": 0, "size": 20, "totalPages": 32, "totalElements": 623 }
+      }
+    }
+  }
+}
