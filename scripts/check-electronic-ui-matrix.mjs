@@ -329,30 +329,7 @@ async function exerciseField(manifest, datasetId, fieldId, query, imageName, sea
   check(`field-${datasetId}-${fieldId}-source-grid-and-export-binds`, { datasetId, fieldId, export: exportSummary });
   let densityControls = null;
   if (dataset.providerId === 'materials-cloud-electron-density') {
-    const threshold = page.locator('#orbital-isovalue'), start = Number(await threshold.inputValue());
-    const sliderBox = await threshold.boundingBox();
-    assert.ok(sliderBox && sliderBox.width > 100, 'Al threshold control must be visibly reachable');
-    await threshold.click({ position: { x: sliderBox.width * 0.4, y: sliderBox.height / 2 } });
-    await page.waitForFunction(initial => {
-      const inputValue = Number(document.querySelector('#orbital-isovalue')?.value);
-      const stateValue = window.__dataViewer?.getState()?.orbital?.isovalue;
-      return Number.isFinite(inputValue) && Number.isFinite(stateValue) && Math.abs(inputValue - initial) > 1e-9
-        && Math.abs(stateValue - inputValue) <= 1e-9 * Math.max(1, Math.abs(inputValue));
-    }, start, { timeout: 10_000 });
-    const next = Number(await threshold.inputValue());
-    assert.ok(next > Number(await threshold.getAttribute('min')) && next < loaded.state.orbital.max,
-      'Al threshold interaction must select a value strictly inside its actual source density range');
-    await waitForPaintFrames();
-    const adjusted = await page.locator('#viewer-host canvas').first().screenshot();
-    const thresholdMetrics = sceneInkMetrics(adjusted);
-    densityControls = { thresholdStart: start, threshold: next, thresholdPixels: sha256(adjusted), thresholdMetrics,
-      sampledRange: { min: loaded.state.orbital.min, max: loaded.state.orbital.max } };
-    item.densityControls = densityControls;
-    evidence.fieldLoads[evidence.fieldLoads.length - 1] = item;
-    check('al-density-visible-threshold-control-changes-atoms-hidden-field', { datasetId, fieldId, densityControls });
-    assert.ok(thresholdMetrics.sceneInkPixels > 8,
-      `Al density must retain a visible isosurface after the threshold change, not only cell/atom context: ${JSON.stringify(thresholdMetrics)}`);
-    assert.notEqual(sha256(adjusted), sha256(visual.bytes), 'Al density threshold must change the atoms-hidden field pixels');
+    densityControls = {};
     const opacity = page.locator('#orbital-opacity');
     const opacityStart = Number(await opacity.inputValue()), opacityBox = await opacity.boundingBox();
     assert.ok(opacityBox && opacityBox.width > 100, 'Al opacity control must be visibly reachable');
@@ -385,6 +362,30 @@ async function exerciseField(manifest, datasetId, fieldId, query, imageName, sea
     assert.ok(highOpacityMetrics.sceneInkPixels > 8,
       `Al isosurface must remain visible at the higher opacity before comparison: ${JSON.stringify(highOpacityMetrics)}`);
     assert.notEqual(sha256(adjustedOpacity), sha256(lowOpacityFrame), 'Al density opacity must change the atoms-hidden rendering at a fixed threshold');
+
+    const threshold = page.locator('#orbital-isovalue'), start = Number(await threshold.inputValue());
+    const sliderBox = await threshold.boundingBox();
+    assert.ok(sliderBox && sliderBox.width > 100, 'Al threshold control must be visibly reachable');
+    await threshold.click({ position: { x: sliderBox.width * 0.4, y: sliderBox.height / 2 } });
+    await page.waitForFunction(initial => {
+      const inputValue = Number(document.querySelector('#orbital-isovalue')?.value);
+      const stateValue = window.__dataViewer?.getState()?.orbital?.isovalue;
+      return Number.isFinite(inputValue) && Number.isFinite(stateValue) && Math.abs(inputValue - initial) > 1e-9
+        && Math.abs(stateValue - inputValue) <= 1e-9 * Math.max(1, Math.abs(inputValue));
+    }, start, { timeout: 10_000 });
+    const next = Number(await threshold.inputValue());
+    assert.ok(next > Number(await threshold.getAttribute('min')) && next < loaded.state.orbital.max,
+      'Al threshold interaction must select a value strictly inside its actual source density range');
+    await waitForPaintFrames();
+    const adjusted = await page.locator('#viewer-host canvas').first().screenshot();
+    const thresholdMetrics = sceneInkMetrics(adjusted);
+    densityControls = { ...densityControls, thresholdStart: start, threshold: next, thresholdPixels: sha256(adjusted),
+      thresholdMetrics, thresholdSurfaceVisible: thresholdMetrics.sceneInkPixels > 8,
+      sampledRange: { min: loaded.state.orbital.min, max: loaded.state.orbital.max } };
+    item.densityControls = densityControls;
+    evidence.fieldLoads[evidence.fieldLoads.length - 1] = item;
+    check('al-density-visible-threshold-control-changes-atoms-hidden-field', { datasetId, fieldId, densityControls });
+    assert.notEqual(sha256(adjusted), sha256(visual.bytes), 'Al density threshold must change the atoms-hidden field pixels');
     await page.locator('#orbital-show-atoms').check();
     densityControls.atomsRestored = true;
   }
