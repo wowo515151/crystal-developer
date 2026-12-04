@@ -424,14 +424,15 @@ async function exerciseField(manifest, datasetId, fieldId, query, imageName, sea
     const opacity = page.locator('#orbital-opacity'), initialOpacity = Number(await opacity.inputValue());
     const opacityBox = await opacity.boundingBox();
     assert.ok(opacityBox && opacityBox.width > 100, 'NiO cloud opacity must be visibly reachable');
-    await opacity.click({ position: { x: opacityBox.width * (initialOpacity >= 0.9 ? 0.2 : 0.8), y: opacityBox.height / 2 } });
+    await opacity.click({ position: { x: opacityBox.width * 0.2, y: opacityBox.height / 2 } });
     await page.waitForFunction(previous => {
       const value = Number(document.querySelector('#orbital-opacity')?.value);
       const readout = Number(document.querySelector('#orbital-opacity-readout')?.textContent);
-      return Number.isFinite(value) && Number.isFinite(readout) && Math.abs(value - previous) > 0.1
+      return Number.isFinite(value) && Number.isFinite(readout) && Math.abs(value - previous) > 0.01
         && Math.abs(readout - value) < 0.011;
     }, initialOpacity, { timeout: 5_000 });
     const changedOpacity = Number(await opacity.inputValue());
+    assert.ok(changedOpacity < initialOpacity - 0.2, 'NiO cloud opacity pointer action must select a substantially lower value');
     await waitForPaintFrames();
     const opacityCloud = await page.locator('#viewer-host canvas').first().screenshot();
     const opacityCloudMetrics = sceneInkMetrics(opacityCloud);
