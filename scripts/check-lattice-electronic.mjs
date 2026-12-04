@@ -1372,9 +1372,17 @@ async function main() {
 
   let controlledFailureRequests = 0;
   const genericErrorFixture = async route => {
+    const requestUrl = new URL(route.request().url());
+    const applicationUrl = new URL(page.url());
+    // On the deployed origin, the same-origin electronic library is part of
+    // the application under test. Fail only external provider traffic.
+    if (requestUrl.origin === applicationUrl.origin && requestUrl.pathname.startsWith(applicationUrl.pathname)) {
+      await route.continue();
+      return;
+    }
     controlledFailureRequests++;
-    try { const url = new URL(route.request().url()); if (controlledRouteObservations.length < 32) controlledRouteObservations.push({ fixture: activeMockFixture,
-      search: activeSearchContext, host: url.host, path: url.pathname.slice(0, 180), method: route.request().method(), status: 503 }); } catch { /* bounded mock receipt only */ }
+    try { if (controlledRouteObservations.length < 32) controlledRouteObservations.push({ fixture: activeMockFixture,
+      search: activeSearchContext, host: requestUrl.host, path: requestUrl.pathname.slice(0, 180), method: route.request().method(), status: 503 }); } catch { /* bounded mock receipt only */ }
     await route.fulfill({ status: 503, headers: mockJsonHeaders, body: JSON.stringify({ error: 'Verifier-only partial failure fixture.' }) });
   };
   const partialPubChemCidsUrl = 'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/fastformula/H2O/cids/JSON';

@@ -46,6 +46,8 @@ test('Pages checks bind fixed repository URL and immutable source commit', () =>
   assert.match(checker, /\/crystal-developer/u);
   assert.match(checker, /wowo515151\/crystal-developer/u);
   assert.match(checker, /site-release\.json/u);
+  assert.match(checker, /requestUrl\.origin === applicationUrl\.origin && requestUrl\.pathname\.startsWith\(applicationUrl\.pathname\)/u,
+    'controlled external-provider failures must leave the same-origin packaged library accessible');
   assert.match(checker, /manifest\.sourceCommit, release\.source\.commit/u);
 });
 
