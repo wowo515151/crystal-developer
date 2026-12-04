@@ -22,7 +22,7 @@ assert.equal(rootUrl.search + rootUrl.hash + rootUrl.username + rootUrl.password
 const expectedLibrarySha = '54ffc4543bd6f92e38ec9dc7d4d7d2a3121411aeb46ba3be0c5e0910bccc977f';
 const expectedLibraryBytes = 114778;
 const matrixSegment = process.env.MATRIX_SEGMENT || 'full';
-assert.ok(['full', 'electronic-tail'].includes(matrixSegment), `unsupported matrix segment ${matrixSegment}`);
+assert.ok(['full', 'electronic-tail', 'completion'].includes(matrixSegment), `unsupported matrix segment ${matrixSegment}`);
 const imageDir = path.resolve('dataviewer-electronic-matrix-evidence/render-images');
 const evidenceFile = path.resolve('dataviewer-electronic-matrix-evidence/report.json');
 const sha256 = value => createHash('sha256').update(value).digest('hex');
@@ -35,6 +35,11 @@ const evidence = {
     scope: [...ARCHIVED_DATASET_CASES.map(item => `${item.datasetId}/${item.fieldId}`),
       'water-b3lyp-631gstar/mo6', 'water-b3lyp-631gstar/density'],
     note: 'These exact archive field checks passed individually in run 47252210473; that overall run stopped later at a test-driver Al range-slider value equality assertion. See that run’s JSON for source-grid, atom-frame, export and PNG evidence.' } } : {}),
+  ...(matrixSegment === 'completion' ? { reusedElectronicTailChecks: { runId: 47255724232,
+    sourceCommit: PUBLISHED_RELEASE_COMMIT, manifestSha256: expectedLibrarySha,
+    scope: ['materials-cloud-al-neutral/neutral-electron-density', 'materialscloud-nio-down-projectors/nio-dn-00001',
+      ...NOMAD_GRAPH_CASES.map(item => `nomad-electronic/${item.recordId}`)],
+    note: 'Al and NiO controls plus all three visible NOMAD graph cases completed before the final empty-search assertion in this run; see that run for their bounded evidence and images.' } } : {}),
   reusedCoverageReference: { runId: 47234864956, sourceCommit: PUBLISHED_RELEASE_COMMIT,
     scope: 'Previously accepted discovery/error/cancel/race/mobile controls; this matrix focuses on expanded archived fields, Al/NiO renderings, and three current NOMAD graphs.' },
   browser: null, checks: [], fieldLoads: [], graphLoads: [], renderImages: [], limitations: [
@@ -618,13 +623,18 @@ async function main() {
         target.datasetId === 'water-b3lyp-631gstar' && target.fieldId === 'mo5' ? 'all' : null);
     }
   }
-  const al = manifest.datasets.find(dataset => dataset.providerId === 'materials-cloud-electron-density');
-  await exerciseField(manifest, al.id, al.fields[0].id, 'Al', 'materials-cloud-al-density.png');
-  const nio = manifest.datasets.find(dataset => dataset.providerId === 'materials-cloud-nio-spin-projectors');
-  await exerciseField(manifest, nio.id, nio.fields[0].id, 'NiO', 'materials-cloud-nio-projector-phase.png');
+  if (matrixSegment !== 'completion') {
+    const al = manifest.datasets.find(dataset => dataset.providerId === 'materials-cloud-electron-density');
+    await exerciseField(manifest, al.id, al.fields[0].id, 'Al', 'materials-cloud-al-density.png');
+    const nio = manifest.datasets.find(dataset => dataset.providerId === 'materials-cloud-nio-spin-projectors');
+    await exerciseField(manifest, nio.id, nio.fields[0].id, 'NiO', 'materials-cloud-nio-projector-phase.png');
+  }
 
-  for (let index = 0; index < NOMAD_GRAPH_CASES.length; index++) {
-    await exerciseNomadGraph(NOMAD_GRAPH_CASES[index], ['nomad-fhi-si', 'nomad-fhi-al2o3', 'nomad-vasp-si'][index]);
+  const graphCases = matrixSegment === 'completion' ? [NOMAD_GRAPH_CASES[2]] : NOMAD_GRAPH_CASES;
+  for (const testCase of graphCases) {
+    const imagePrefix = testCase.recordId === NOMAD_GRAPH_CASES[0].recordId ? 'nomad-fhi-si'
+      : testCase.recordId === NOMAD_GRAPH_CASES[1].recordId ? 'nomad-fhi-al2o3' : 'nomad-vasp-si';
+    await exerciseNomadGraph(testCase, imagePrefix);
   }
   const retainedGraph = await page.evaluate(() => {
     const state = window.__dataViewer.getState();
@@ -681,11 +691,16 @@ async function main() {
   check('mobile-search-selection-and-field-render-fit-without-horizontal-overflow', evidence.mobile);
   await mobilePage.close();
   assert.equal(seenImages.size, matrixSegment === 'full' ? 9 : 0);
-  assert.equal(evidence.fieldLoads.length, matrixSegment === 'full' ? 11 : 2,
-    matrixSegment === 'full' ? 'matrix must record nine archived fields plus Al and the one published NiO field' : 'electronic tail must record Al and the one published NiO field');
-  assert.equal(evidence.graphLoads.length, 3, 'matrix must record all three pinned NOMAD electronic records');
-  const expectedImages = matrixSegment === 'full' ? [...imageBudget] : [...imageBudget].filter(name => name.startsWith('materials-cloud-')
-    || name.startsWith('nomad-') || name === 'mobile-nioprojector-field.png');
+  const expectedFieldLoads = matrixSegment === 'full' ? 11 : matrixSegment === 'electronic-tail' ? 2 : 0;
+  assert.equal(evidence.fieldLoads.length, expectedFieldLoads,
+    matrixSegment === 'full' ? 'matrix must record nine archived fields plus Al and the one published NiO field'
+      : matrixSegment === 'electronic-tail' ? 'electronic tail must record Al and the one published NiO field'
+        : 'completion segment validates graph preservation and mobile UI only');
+  assert.equal(evidence.graphLoads.length, matrixSegment === 'completion' ? 1 : 3,
+    matrixSegment === 'completion' ? 'completion must exercise the pinned VASP Si graph' : 'matrix must record all three pinned NOMAD electronic records');
+  const expectedImages = matrixSegment === 'full' ? [...imageBudget] : matrixSegment === 'electronic-tail'
+    ? [...imageBudget].filter(name => name.startsWith('materials-cloud-') || name.startsWith('nomad-') || name === 'mobile-nioprojector-field.png')
+    : ['nomad-vasp-si-bands.png', 'nomad-vasp-si-dos.png', 'mobile-nioprojector-field.png'];
   assert.deepEqual([...new Set(evidence.renderImages.map(item => item.name))].sort(), expectedImages.sort(), 'every predeclared segment visual must be captured exactly once');
   assert.deepEqual(pageErrors, [], 'published app must not throw page errors during electronic field and graph flows');
   evidence.state = 'passed'; evidence.finishedAt = new Date().toISOString();

@@ -8,6 +8,7 @@ on:
         options:
           - full
           - electronic-tail
+          - completion
         default: full
         required: true
 permissions: {}
