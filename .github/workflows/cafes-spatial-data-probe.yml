@@ -1,0 +1,35 @@
+name: CAFES stored-orbital data feasibility probe
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: cafes-spatial-data-probe
+  cancel-in-progress: false
+jobs:
+  read-one-record-metadata:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true' &&
+      vars.CAMPAIGN_DEPLOYMENT_HOLD != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      PYTHONNOUSERSITE: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Read Zenodo record/file metadata only
+        run: /usr/bin/python3 -I -B scripts/probe-cafes-spatial-data.py --phase metadata-only
+      - name: Retain bounded JSON receipt only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: cafes-spatial-metadata
+          path: spatial-cafes-evidence/report.json
+          if-no-files-found: warn
+          retention-days: 7
