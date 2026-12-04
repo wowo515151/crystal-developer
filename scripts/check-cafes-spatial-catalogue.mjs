@@ -205,7 +205,7 @@ async function selectExactRecord(row, page, dataset) {
       const state = window.__dataViewer?.getState?.();
       const status = document.querySelector('#search-status')?.textContent || '';
       return status.startsWith('Loaded ') && state?.status === 'rendered' && state?.selectedSource === 'cafes-qm9-spatial'
-        && state?.recordId === id && state?.orbital?.datasetId === datasetId && state?.orbital?.fieldId === fieldId;
+        && state?.orbital?.sourceRecordId === id && state?.orbital?.datasetId === datasetId && state?.orbital?.fieldId === fieldId;
     }, { id: row.moleculeId, datasetId: row.datasetId, fieldId: row.defaultFieldId }, { timeout: LIMITS.fieldTimeoutMs });
   } catch (error) {
     observation.loadFailure = error?.message || String(error);
@@ -221,7 +221,7 @@ async function selectExactRecord(row, page, dataset) {
     status: await page.locator('#search-status').innerText(), validationState: 'loaded-state-captured-before-assertions' });
   persist();
   assert.equal(cardAfter, 'true');
-  assert.equal(state.recordId, row.moleculeId); assert.equal(state.selectedSource, SOURCE_ID);
+  assert.equal(state.orbital.sourceRecordId, row.moleculeId); assert.equal(state.selectedSource, SOURCE_ID);
   assert.equal(state.atomCount, row.atomCount);
   assert.equal(state.orbital.datasetId, row.datasetId); assert.equal(state.orbital.providerId, SOURCE_ID);
   assert.equal(state.orbital.sourceRecordId, row.moleculeId); assert.equal(state.orbital.fieldId, row.defaultFieldId);

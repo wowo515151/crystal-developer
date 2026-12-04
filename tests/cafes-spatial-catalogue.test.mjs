@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { searchCafesSpatialCatalogue, validateCafesSpatialCatalogue } from '../dataviewer/clients/cafes-spatial-catalogue.mjs';
 
 const hash = 'a'.repeat(64);
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const record = (molecule, frame, formula, overrides = {}) => ({
   sample_id: `${molecule}:frame-${frame}`,
   molecule_id: molecule,
@@ -28,6 +32,12 @@ const manifest = samples => ({
   doi: '10.5281/zenodo.23068308',
   license: 'CC BY 4.0',
   samples,
+});
+
+test('deployed UI checker binds the loaded source molecule through its field state', () => {
+  const checker = readFileSync(path.join(root, 'scripts/check-cafes-spatial-catalogue.mjs'), 'utf8');
+  assert.match(checker, /state\?\.orbital\?\.sourceRecordId === id && state\?\.orbital\?\.datasetId === datasetId && state\?\.orbital\?\.fieldId === fieldId/u);
+  assert.doesNotMatch(checker, /state\?\.recordId === id/u);
 });
 
 test('exact Hill formula returns retained structures and preserves isomer identity', () => {
