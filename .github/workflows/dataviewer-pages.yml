@@ -49,7 +49,7 @@ jobs:
           node scripts/check-contracts.mjs
           git diff --exit-code
       - name: Test first-party DataViewer clients and hosted-runner guards
-        run: node --test tests/dataviewer-clients.test.mjs tests/dataviewer-search.test.mjs tests/dataviewer-source-errors.test.mjs tests/dataviewer-source-status.test.mjs tests/dataviewer-optimade-recovery.test.mjs tests/dataviewer-lattice.test.mjs tests/dataviewer-nomad-electronic.test.mjs tests/dataviewer-nomad-molecular-levels.test.mjs tests/dataviewer-field-library.test.mjs tests/dataviewer-cafes-payload.test.mjs tests/cafes-spatial-catalogue.test.mjs tests/dataviewer-volume.test.mjs tests/dataviewer-orbital-library.test.mjs tests/dataviewer-stored-gaussian.test.mjs tests/orbital-pipeline-guard.test.mjs tests/dataviewer-packaging.test.mjs tests/dataviewer-upgrade-hosted.test.mjs tests/electronic-acquisition-guard.test.mjs tests/dataviewer-lattice-hosted.test.mjs tests/dataviewer-asset-version.test.mjs tests/dataviewer-electronic-plot.test.mjs tests/dataviewer-band-metrics.test.mjs
+        run: node --test tests/dataviewer-clients.test.mjs tests/dataviewer-search.test.mjs tests/dataviewer-source-errors.test.mjs tests/dataviewer-source-status.test.mjs tests/dataviewer-optimade-recovery.test.mjs tests/dataviewer-lattice.test.mjs tests/dataviewer-nomad-electronic.test.mjs tests/dataviewer-nomad-molecular-levels.test.mjs tests/dataviewer-field-library.test.mjs tests/dataviewer-cafes-payload.test.mjs tests/cafes-spatial-catalogue.test.mjs tests/dataviewer-volume.test.mjs tests/dataviewer-orbital-library.test.mjs tests/dataviewer-stored-gaussian.test.mjs tests/orbital-pipeline-guard.test.mjs tests/dataviewer-packaging.test.mjs tests/dataviewer-upgrade-hosted.test.mjs tests/electronic-acquisition-guard.test.mjs tests/dataviewer-lattice-hosted.test.mjs tests/dataviewer-asset-version.test.mjs tests/dataviewer-electronic-plot.test.mjs tests/dataviewer-band-metrics.test.mjs tests/iochem-spatial-worker.test.mjs tests/volume-sampling.test.mjs
       - name: Test CUBE parser and sampling with Python standard library only
         run: |
           /usr/bin/python3 -I -B -m unittest discover -s tests -p test_electronic_acquisition.py
@@ -162,17 +162,14 @@ jobs:
           node node_modules/playwright/cli.js install --with-deps chromium
       - name: Verify final Pages bytes, release binding and actual browser
         run: node scripts/check-dataviewer.mjs
+      - name: Verify on-demand ioChem orbitals and density in the published UI
+        env:
+          BROWSER_CHANNEL: chrome
+        run: node scripts/check-iochem-on-demand-ui.mjs
       - name: Verify deployed lattices and acquired electronic-data interactions
         run: node scripts/check-lattice-electronic.mjs
       - name: Verify source-bound molecular electronic levels in the deployed UI
         run: node scripts/check-nomad-molecular-levels.mjs
-      - name: Verify the 100-record stored molecular orbital and density catalogue
-        env:
-          BROWSER_CHANNEL: chrome
-          CAFES_EXPECTED_LIBRARY_SHA256: ${{ needs.build-and-test.outputs.orbital_library_sha256 }}
-        run: |
-          echo "18dda76e5ee2ade774a17fd39ac0b956dfc48c15007aa70f7f4fc756c40693d5  scripts/check-cafes-spatial-catalogue.mjs" | sha256sum --check --status
-          node scripts/check-cafes-spatial-catalogue.mjs
       - name: Retain actual-origin JSON evidence
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
@@ -182,7 +179,7 @@ jobs:
             dataviewer-evidence/report.json
             dataviewer-evidence/upgrade.json
             dataviewer-evidence/molecular-levels.json
-            dataviewer-evidence/cafes-spatial-catalogue.json
+            dataviewer-evidence/iochem-on-demand-ui.json
           if-no-files-found: error
           retention-days: 30
       - name: Retain only actual-origin rendered viewer images
@@ -195,6 +192,6 @@ jobs:
             dataviewer-evidence/render-images/*.png
             dataviewer-evidence/molecular-levels-images/*.png
             dataviewer-evidence/spatial-molecular-images/*.png
-            dataviewer-evidence/cafes-spatial-catalogue-images/*.png
+            dataviewer-evidence/iochem-on-demand-images/*.png
           if-no-files-found: ignore
           retention-days: 7
