@@ -43,6 +43,7 @@ const evidencePath = path.join(evidenceDir, 'iochem-spatial-prototype.json');
 const distRoot = path.resolve('dist');
 const allowedImages = new Set([
   'iochem-mo57-visible.png',
+  'iochem-mo57-atoms-on.png',
   'iochem-structure-cancel-baseline.png',
   'iochem-structure-after-cancel.png',
   'iochem-mo58-visible.png',
@@ -56,7 +57,7 @@ const evidence = {
   originMode: pagesUrl ? 'deployed-pages' : moOnlyCandidate ? 'packaged-local-staged-mo-only-candidate' : 'packaged-local-dist',
   expectedSourceCommit: expectedCommit, repository: process.env.GITHUB_REPOSITORY,
   ref: process.env.GITHUB_REF || null, runId: process.env.GITHUB_RUN_ID || null,
-  attempt: process.env.GITHUB_RUN_ATTEMPT || null, libraryManifest: null, stages: [], images: [], exports: [],
+  attempt: process.env.GITHUB_RUN_ATTEMPT || null, libraryManifest: null, stages: [], diagnostics: [], images: [], exports: [],
   limits: { recordIds: [SOURCE_ITEM_ID], moleculeLoads: moOnlyCandidate ? ['MO 57', 'MO 58'] : ['MO 57', 'MO 58', 'source density'], maxImages: allowedImages.size,
     maxImageBytes: MAX_EVIDENCE_IMAGE_BYTES, maxExportBytes: MAX_EXPORT_BYTES },
   limitations: ['One source record and its listed fields only; this is a focused prototype check, not a broad dataset matrix.',
@@ -319,7 +320,16 @@ async function run() {
   assert.equal(state57.orbital.datasetId, DATASET_MO); assert.equal(state57.orbital.providerId, moDataset.providerId);
   assert.ok(state57.orbital.min < 0 && state57.orbital.max > 0, 'MO 57 must retain signed values');
   assert.equal(state57.orbital.surfaceCount, 2, 'signed MO 57 must render both phase surfaces');
+  evidence.diagnostics.push({ name: 'mo57-before-atoms-hidden', status: await page.locator('#viewer-host').getAttribute('data-status'),
+    message: await page.locator('#orbital-message').innerText(), atomsVisible: await page.locator('#orbital-show-atoms').isChecked(),
+    orbital: state57.orbital }); save();
+  if (moOnlyCandidate) await captureCanvas(page, 'iochem-mo57-atoms-on.png');
   await page.locator('#orbital-show-atoms').uncheck();
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  const afterMo57Hide = await page.evaluate(() => ({ state: window.__dataViewer.getState(),
+    status: document.querySelector('#viewer-host')?.getAttribute('data-status'), message: document.querySelector('#orbital-message')?.textContent || '',
+    atomsVisible: document.querySelector('#orbital-show-atoms')?.checked ?? null }));
+  evidence.diagnostics.push({ name: 'mo57-after-atoms-hidden', ...afterMo57Hide }); save();
   assert.match(await page.locator('#orbital-provenance').innerText(), /Source MO 57/iu);
   const image57 = await captureCanvas(page, 'iochem-mo57-visible.png');
   recordStage('visible-source-mo57-loaded', { fieldId: FIELD_MO57, sourceIndex: 57, occupancyMarker: 'O',
