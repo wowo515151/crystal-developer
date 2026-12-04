@@ -12,6 +12,10 @@ assert.equal(process.env.GITHUB_REPOSITORY, 'wowo515151/crystal-developer');
 assert.equal(process.env.GITHUB_REF, 'refs/heads/main');
 const pagesBase = new URL(process.env.PAGES_URL || '');
 const expectedPagesCommit = process.env.EXPECTED_PAGES_COMMIT || '';
+const candidateFormulaSmoke = process.env.MATRIX_FOCUS === 'formula-smoke';
+const candidateAppOverlay = process.env.MATRIX_CANDIDATE_APP_OVERLAY === 'true';
+assert.ok(!process.env.MATRIX_FOCUS || candidateFormulaSmoke, 'unrecognized bounded matrix scope');
+assert.equal(candidateAppOverlay, candidateFormulaSmoke, 'candidate module overlay is permitted only for the focused formula smoke');
 assert.match(expectedPagesCommit, /^[a-f0-9]{40}$/iu);
 assert.equal(pagesBase.protocol, 'https:');
 assert.equal(pagesBase.origin, 'https://wowo515151.github.io');
@@ -35,6 +39,7 @@ const report = {
   checkerCommit: process.env.GITHUB_SHA,
   published: { url: new URL('dataviewer/', pagesBase).href, expectedCommit: expectedPagesCommit, observedCommit: null, observedWorkflowRunId: null },
   browser: null,
+  candidateOverlay: candidateAppOverlay ? { mode: 'first-party app + metadata modules only; live provider calls remain unmodified', sourceCommit: process.env.GITHUB_SHA, appSha256: null, metadataSha256: null } : { mode: 'none' },
   protocol: {
     interactions: 'Normal visible Search/Results/card/export controls; no internal load calls or mocked provider responses.',
     moleculeSearches: 'One name query per listed PubChem target, exact expected CID/formula binding, no name or isomer variants.',
@@ -383,7 +388,8 @@ async function crystalCase(target) {
     const search = await performSearch(target.query, 'all-available', 'crystals');
     const matching = search.results.filter(card => card.sourceId && sameReducedComposition(card.meta.split('·')[0]?.trim(), target.formula));
     result.search = { status: search.status, cardCount: search.results.length, matchingFormulaCount: matching.length,
-      sourceIds: [...new Set(search.results.map(card => card.sourceId).filter(Boolean))], matchingCards: matching.slice(0, 10) };
+      sourceIds: [...new Set(search.results.map(card => card.sourceId).filter(Boolean))], matchingCards: matching.slice(0, 10),
+      visibleCards: search.results.slice(0, 12) };
     if (!matching.length) { result.outcome = 'no-exact-crystal-record-returned'; return result; }
     const cardInfo = (target.knownRecordId && matching.find(card => card.recordId === target.knownRecordId)) || matching[0];
     const card = page.locator(`#result-list .result-card[data-source-id="${cardInfo.sourceId}"][data-record-id="${cardInfo.recordId}"]`);
@@ -421,6 +427,20 @@ async function main() {
   assert.ok(reviewedChromeVersions.has(report.browser.version), `Unreviewed hosted Chrome version: ${report.browser.version}`);
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1, acceptDownloads: true });
   page = await context.newPage();
+  if (candidateAppOverlay) {
+    const appSource = readFileSync(path.resolve('dataviewer/app.mjs'), 'utf8');
+    const metadataSource = readFileSync(path.resolve('dataviewer/metadata.mjs'), 'utf8');
+    const versionedApp = appSource.replace(/((?:from\s*|import\s*\(\s*|import\s*)['"])(\.{1,2}\/[^'"\s?]+\.mjs)(['"])/gu,
+      (_, prefix, specifier, quote) => `${prefix}${specifier}?v=${process.env.GITHUB_SHA}${quote}`);
+    report.candidateOverlay.appSha256 = sha256(Buffer.from(appSource));
+    report.candidateOverlay.metadataSha256 = sha256(Buffer.from(metadataSource));
+    await page.route(url => url.origin === pagesBase.origin && url.pathname.endsWith('/dataviewer/app.mjs'), route => route.fulfill({
+      status: 200, contentType: 'text/javascript; charset=utf-8', body: versionedApp,
+    }));
+    await page.route(url => url.origin === pagesBase.origin && url.pathname.endsWith('/dataviewer/metadata.mjs'), route => route.fulfill({
+      status: 200, contentType: 'text/javascript; charset=utf-8', body: metadataSource,
+    }));
+  }
   page.on('request', request => { hostStartTimes.set(request, Date.now()); });
   page.on('response', observeResponse);
   page.on('requestfailed', request => {
@@ -453,7 +473,9 @@ async function main() {
   assert.equal(releaseResponse.source?.repository, 'wowo515151/crystal-developer');
   save();
 
-  for (const target of MOLECULE_CASES) {
+  const moleculeCases = candidateFormulaSmoke ? [MOLECULE_CASES.find(target => target.cid === '297')] : MOLECULE_CASES;
+  const crystalCases = candidateFormulaSmoke ? [CRYSTAL_CASES.find(target => target.knownRecordId === 'e0680921-2121-47f5-b5e3-c536835594d8')] : CRYSTAL_CASES;
+  for (const target of moleculeCases) {
     activeContext = { stage: 'molecule-target', query: target.query, sourceId: 'pubchem', recordId: target.cid };
     const outcome = await moleculeCase(target);
     activeContext = null;
@@ -461,7 +483,7 @@ async function main() {
     await Promise.allSettled(pendingResponseObservations.splice(0));
     process.stdout.write(`molecule ${target.query} (${target.cid}): ${outcome.outcome}\n`);
   }
-  for (const target of CRYSTAL_CASES) {
+  for (const target of crystalCases) {
     activeContext = { stage: 'crystal-target', query: target.query, sourceId: 'all-available' };
     const outcome = await crystalCase(target);
     activeContext = null;
@@ -472,12 +494,14 @@ async function main() {
   await Promise.allSettled(pendingResponseObservations);
   const moleculeLoaded = report.moleculeTargets.filter(item => item.outcome === 'loaded-and-rendered').length;
   const crystalLoaded = report.crystalTargets.filter(item => item.outcome === 'loaded-and-rendered').length;
-  report.summary = { moleculeTargets: MOLECULE_CASES.length, moleculeLoaded, moleculeUnsuccessful: MOLECULE_CASES.length - moleculeLoaded,
-    crystalTargets: CRYSTAL_CASES.length, crystalLoaded, crystalUnsuccessful: CRYSTAL_CASES.length - crystalLoaded,
+  report.summary = { scope: candidateFormulaSmoke ? 'candidate formula smoke overlay' : 'published full matrix',
+    moleculeTargets: moleculeCases.length, moleculeLoaded, moleculeUnsuccessful: moleculeCases.length - moleculeLoaded,
+    crystalTargets: crystalCases.length, crystalLoaded, crystalUnsuccessful: crystalCases.length - crystalLoaded,
     matrixImages: report.renderImages.length, exports: report.exports.length, cameraControlCases: report.cameraControls.length,
     pubchemRateLimited, rateLimitedHosts: [...rateLimitedHosts] };
-  report.state = moleculeLoaded === MOLECULE_CASES.length && crystalLoaded >= 3 && report.errors.length === 0 ? 'passed' : 'completed-with-recorded-gaps';
-  if (report.state !== 'passed') report.errors.push({ target: 'matrix', error: `Required coverage shortfall: ${moleculeLoaded}/${MOLECULE_CASES.length} molecules and ${crystalLoaded}/3 crystals loaded/rendered.` });
+  const requiredCrystals = candidateFormulaSmoke ? 1 : 3;
+  report.state = moleculeLoaded === moleculeCases.length && crystalLoaded >= requiredCrystals && report.errors.length === 0 ? 'passed' : 'completed-with-recorded-gaps';
+  if (report.state !== 'passed') report.errors.push({ target: 'matrix', error: `Required coverage shortfall: ${moleculeLoaded}/${moleculeCases.length} molecules and ${crystalLoaded}/${requiredCrystals} crystals loaded/rendered.` });
 }
 
 try {

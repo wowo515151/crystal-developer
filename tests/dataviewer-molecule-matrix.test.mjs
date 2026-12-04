@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CRYSTAL_CASES, MOLECULE_CASES, sameFormula, sameReducedComposition } from '../scripts/molecule-matrix-cases.mjs';
+import { inheritBoundSearchFormula, recordFormula } from '../dataviewer/metadata.mjs';
 
 test('non-ZnO molecule matrix is finite, identity-bound and spans the requested shape families', () => {
   assert.equal(MOLECULE_CASES.length, 10);
@@ -36,4 +37,27 @@ test('crystal composition matcher allows whole-cell multiples but rejects wrong 
   assert.equal(sameReducedComposition('Ti4O8', 'TiO2'), true);
   assert.equal(sameReducedComposition('Na2Cl3', 'NaCl'), false);
   assert.equal(sameReducedComposition('C6H5', 'CH'), false);
+});
+
+test('record formula display recognizes normalized provider keys', () => {
+  for (const key of ['formula', 'chemicalFormula', 'molecularFormula', 'reducedFormula', 'chemicalFormulaReduced']) {
+    assert.equal(recordFormula({ [key]: '  C6H6  ' }), 'C6H6');
+  }
+  assert.equal(recordFormula({ formula: '', chemicalFormula: 'OZn' }), 'OZn');
+  assert.equal(recordFormula({ formula: null, chemicalFormula: 12 }), '');
+});
+
+test('formula inheritance is limited to the exact source and record and preserves loaded authority', () => {
+  const summary = { id: '241', source: 'pubchem', metadata: { formula: 'C6H6', title: 'Benzene', volume: { datasetId: 'must-not-copy' } } };
+  const missing = { id: '241', source: 'pubchem', metadata: { geometryType: 'PubChem3D computed conformer', coordinateUnits: 'angstrom' } };
+  const inherited = inheritBoundSearchFormula(missing, summary);
+  assert.equal(recordFormula(inherited.metadata), 'C6H6');
+  assert.equal(inherited.metadata.geometryType, missing.metadata.geometryType);
+  assert.equal('volume' in inherited.metadata, false, 'non-formula search metadata must not be copied');
+  assert.equal(missing.metadata.formula, undefined, 'original loaded record is not mutated');
+
+  const authoritative = { ...missing, metadata: { ...missing.metadata, chemicalFormula: 'C6H6' } };
+  assert.equal(inheritBoundSearchFormula(authoritative, { ...summary, metadata: { formula: 'C6H5' } }), authoritative);
+  assert.equal(inheritBoundSearchFormula(missing, { ...summary, id: '242' }), missing);
+  assert.equal(inheritBoundSearchFormula(missing, { ...summary, source: 'rcsb-pdb' }), missing);
 });

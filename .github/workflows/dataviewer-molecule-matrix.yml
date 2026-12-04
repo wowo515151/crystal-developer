@@ -1,6 +1,15 @@
 name: DataViewer published molecule and crystal UI matrix
 on:
   workflow_dispatch:
+    inputs:
+      scope:
+        description: Matrix scope
+        required: true
+        type: choice
+        default: published-matrix
+        options:
+          - published-matrix
+          - candidate-formula-smoke
 permissions: {}
 jobs:
   matrix:
@@ -17,7 +26,6 @@ jobs:
       NPM_CONFIG_AUDIT: 'false'
       NPM_CONFIG_FUND: 'false'
       PAGES_URL: https://wowo515151.github.io/crystal-developer/
-      EXPECTED_PAGES_COMMIT: f7deafbad122732d5ba9c8a5225af2cb6e800f5e
       PYTHONNOUSERSITE: '1'
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -34,9 +42,19 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
       - name: Validate finite matrix contracts
         run: node --test tests/dataviewer-molecule-matrix.test.mjs
-      - name: Search and load named molecules and crystals through the published UI
+      - name: Focused candidate UI formula smoke (first-party module overlay only)
+        if: inputs.scope == 'candidate-formula-smoke'
         env:
           BROWSER_CHANNEL: chrome
+          MATRIX_CANDIDATE_APP_OVERLAY: 'true'
+          MATRIX_FOCUS: formula-smoke
+          EXPECTED_PAGES_COMMIT: f7deafbad122732d5ba9c8a5225af2cb6e800f5e
+        run: node scripts/check-molecule-matrix.mjs
+      - name: Search and load named molecules and crystals through the published UI
+        if: inputs.scope == 'published-matrix'
+        env:
+          BROWSER_CHANNEL: chrome
+          EXPECTED_PAGES_COMMIT: ${{ github.sha }}
         run: node scripts/check-molecule-matrix.mjs
       - name: Retain bounded matrix JSON evidence
         if: always()

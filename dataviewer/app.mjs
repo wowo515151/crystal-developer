@@ -6,6 +6,7 @@ import { decodeVolumeFile, singleFieldCube, VOLUME_LIMITS } from './orbitals/vol
 import { formatSourceFailures, formatSourceFailure, searchableSources, sourceQueryHint } from './source-status.mjs';
 import { parseCIF, parseXYZ, expandPeriodicStructure, toXYZ, validateCell } from './crystal/lattice.mjs';
 import { drawBandPlot, drawDosPlot } from './electronic/plot.mjs';
+import { inheritBoundSearchFormula, recordFormula } from './metadata.mjs';
 const $ = (id) => document.getElementById(id);
 const el = {
   query: $('query'), searchForm: $('search-form'), searchHint: $('search-hint'), sourceList: $('source-list'), sourceCount: $('source-count'),
@@ -589,7 +590,7 @@ function updateProvenance(record) {
   el.detailFormat.textContent = format;
   el.detailIdRow.hidden = !record.id;
   el.detailId.textContent = text(record.id);
-  const formula = text(meta.formula, text(meta.chemicalFormula, text(meta.chemicalFormulaReduced, '')));
+  const formula = recordFormula(meta);
   const geometrySummary = text(meta.geometryType, meta.latticeVectors ? 'periodic crystal structure' : text(meta.coordinateUnits, 'structure record'));
   el.summary.textContent = local ? 'Three atoms · illustrative geometry · no empirical source claim' : [formula, geometrySummary, meta.geometryUnits || meta.coordinateUnits].filter(Boolean).join(' · ');
   recordSummary = el.summary.textContent;
@@ -717,7 +718,7 @@ function renderResultCards(results, container, related = false) {
     if (typeof result?.volume?.fieldId === 'string') button.dataset.volumeFieldId = result.volume.fieldId;
     const title = document.createElement('span'); title.className = 'result-title'; title.textContent = resultLabel(result);
     const meta = document.createElement('span'); meta.className = 'result-meta';
-    const source = sourceById(sourceIdOf(result)); const formula = result?.metadata?.formula || result?.formula;
+    const source = sourceById(sourceIdOf(result)); const formula = recordFormula(result?.metadata) || result?.formula;
     meta.textContent = [formula, source?.name || (typeof result?.source === 'string' ? result.source : ''), typeof result.format === 'string' ? result.format.toUpperCase() : ''].filter(Boolean).join(' · ');
     button.append(title, meta);
     if (recordId) {
@@ -827,7 +828,7 @@ async function selectResult(summary, selectedCard) {
   try {
     const loaded = await api.loadStructure(sourceId, id, { signal: controller.signal });
     if (controller.signal.aborted || intentGeneration !== recordIntentGeneration) return;
-    const record = normalizeRecord(loaded);
+    const record = inheritBoundSearchFormula(normalizeRecord(loaded), summary);
     if (record.source == null) record.source = sourceId;
     if (summary.matchType === 'exact' && String(record.id) === String(summary.id) && sourceIdOf(record) === sourceId) record.title = resultLabel(summary);
     setState('rendering'); commitRecordReplacingVolume(record);
