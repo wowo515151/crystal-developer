@@ -122,6 +122,7 @@ test('pilot UI uses JSON-only bounded parameters, generated commands and same-or
   assert.match(pilot, /runScriptAsync/u);
   assert.match(pilot, /thermo_style custom step pe c_cpe/u);
   assert.match(pilot, /computeScalars: \['cpe'\]/u);
+  assert.match(pilot, /engineScript\(request, 'run 4'\)/u);
   assert.match(pilot, /snapshotKeys=/u);
   assert.match(pilot, /computeScalarKeys=/u);
   assert.match(pilot, /stopRun\(\)/u);

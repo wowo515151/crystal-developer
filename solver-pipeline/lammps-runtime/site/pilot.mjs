@@ -118,7 +118,7 @@ async function runValidated(request) {
     if (token.cancelled) return { state: 'cancelled' };
     let initialEnergy;
     const initialEvidence = { callbacks: 0, lastSnapshot: null, energySeen: false };
-    const initialScript = engineScript(request, 'run 1');
+    const initialScript = engineScript(request, 'run 4');
     await bounded(token.client.runScriptAsync(initialScript, async snapshot => {
       const observedEnergy = energyFrom(snapshot, initialEvidence, 'Initial');
       if (observedEnergy !== null) initialEnergy = observedEnergy;
