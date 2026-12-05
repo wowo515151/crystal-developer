@@ -89,7 +89,7 @@ jobs:
       - name: Verify cancellation recovery and mobile layout
         if: inputs.run_cancel_recovery == true
         run: |
-          echo "6cc8b2778e26855e2f3ef241002aec3ec27b5a77113fd281a480344db7db6d62  scripts/check-iochem-on-demand-recovery.mjs" | sha256sum --check --status
+          echo "5c79ec52405994aea287c7dfe5b126b416044f60d55843e66a5a07feea7e7c68  scripts/check-iochem-on-demand-recovery.mjs" | sha256sum --check --status
           node scripts/check-iochem-on-demand-recovery.mjs
       - name: Retain exact-origin JSON and rendered evidence
         if: always()

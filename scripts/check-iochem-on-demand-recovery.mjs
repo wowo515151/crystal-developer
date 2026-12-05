@@ -242,7 +242,15 @@ async function run() {
   save();
   await page.locator('#orbital-field').selectOption('source-mo-198');
   await page.locator('#orbital-mode').selectOption('phase');
-  await page.locator('#orbital-isovalue').fill('0.001');
+  const contourSlider = page.locator('#orbital-isovalue');
+  const legalContourMinimum = await contourSlider.getAttribute('min');
+  assert.ok(legalContourMinimum, 'source contour slider must expose its legal minimum');
+  await contourSlider.focus();
+  await contourSlider.press('Home');
+  const selectedLegalContour = await contourSlider.inputValue();
+  assert.equal(selectedLegalContour, legalContourMinimum, 'anchor MO198 must use the actual legal slider minimum');
+  evidence.anchorLastMoRequestedContour = { legalMinimum: legalContourMinimum, selected: selectedLegalContour };
+  save();
   await page.locator('#orbital-load').click();
   await page.waitForFunction(() => window.__dataViewer?.getState?.()?.orbital?.fieldId === 'source-mo-198', null, { timeout: 45_000 });
   const coreLastState = await getState();
