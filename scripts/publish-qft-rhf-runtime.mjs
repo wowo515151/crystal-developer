@@ -15,6 +15,12 @@ function safeRelative(value) {
   assert.ok(value && !value.includes('\\') && !value.startsWith('/') && value.split('/').every(part => part && part !== '.' && part !== '..'));
   return value;
 }
+export function assertQftRHFManifestPaths(manifest) {
+  const directory = 'assets/solvers/qft-c82e243ed7324d488d46ab55031cff3575680d55';
+  assert.equal(manifest.publicRuntimeDirectory, directory);
+  assert.deepEqual(manifest.files.map(file => file.path),
+    manifest.coreImportOrder.map(relative => `${directory}/${safeRelative(relative)}`));
+}
 function listFiles(root, relative = '') {
   const result = [];
   for (const entry of readdirSync(path.join(root, relative), { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name, 'en'))) {
@@ -87,6 +93,7 @@ export function publishQftRHFSTO3GRuntime({ stagingRoot, siteRoot, sourceCommit,
   publishedFiles.push(licenseRecord);
 
   const publicManifest = { ...stagingManifest, publicRuntimeDirectory: `assets/solvers/${prefix}`, files: publishedFiles.slice(0, -1), license: licenseRecord };
+  assertQftRHFManifestPaths(publicManifest);
   const publicManifestBytes = Buffer.from(JSON.stringify(publicManifest, null, 2) + '\n');
   assert.ok(publicManifestBytes.length <= MAX_MANIFEST_BYTES);
   writeFileSync(path.join(destination, 'runtime-manifest.json'), publicManifestBytes, { flag: 'wx', mode: 0o644 });

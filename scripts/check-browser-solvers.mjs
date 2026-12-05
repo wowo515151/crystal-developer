@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assertHostedEnvironment } from './acquisition.mjs';
 import { sceneInkMetrics } from './dataviewer-band-metrics.mjs';
+import { assertQftRHFManifestPaths } from './publish-qft-rhf-runtime.mjs';
 
 const BASE = process.env.PAGES_URL || '';
 const EXPECTED_COMMIT = String(process.env.EXPECTED_SOURCE_COMMIT || '').toLowerCase();
@@ -153,7 +154,7 @@ async function run() {
   assert.equal(qftManifest.license?.sha256, '7b6d7d5ceee7d437dbbeb7fe78954f7c693b985f4ca6c176ef8eddc24cf31750');
   assert.equal(qftManifest.coreImportOrder?.length, 12);
   assert.equal(qftManifest.files?.length, 12);
-  assert.deepEqual(qftManifest.files.map(file => file.path), qftManifest.coreImportOrder);
+  assertQftRHFManifestPaths(qftManifest);
   assert.ok(qftManifest.files.every(file => /^[a-f0-9]{40}$/u.test(file.blobSha) && /^[a-f0-9]{64}$/u.test(file.sha256)));
   evidence.qftRuntime = { upstreamCommit: qftManifest.upstream.commit, tree: qftManifest.upstream.tree,
     license: qftManifest.license.spdx, licenseSha256: qftManifest.license.sha256, coreModules: qftManifest.files.length };

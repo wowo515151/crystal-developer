@@ -2,10 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { assertQftRHFManifestPaths } from '../scripts/publish-qft-rhf-runtime.mjs';
 import { normalizeQftRHFInput, QFT_RHF_STO3G_REFERENCE } from '../dataviewer/solvers/adapters/qft-rhf-sto3g-contract.mjs';
 
 const WORKER_SOURCE = readFileSync(new URL('../dataviewer/solvers/adapters/qft-rhf-sto3g-worker.js', import.meta.url), 'utf8');
 const CORE_ORDER = ['basis.js', 'basis631.js', 'linalg.js', 'integrals.js', 'eri.js', 'scf.js', 'uhf.js', 'props.js', 'fci2.js', 'engine.js', 'optimize.js', 'vib.js'];
+
+test('public QFT manifest preserves relative js paths under one versioned directory', () => {
+  const pin = JSON.parse(readFileSync(new URL('../solver-pipeline/qft-rhf-sto3g-runtime.json', import.meta.url), 'utf8'));
+  const directory = 'assets/solvers/qft-c82e243ed7324d488d46ab55031cff3575680d55';
+  const manifest = { publicRuntimeDirectory: directory, coreImportOrder: pin.coreImportOrder,
+    files: pin.files.map(file => ({ path: `${directory}/${file.path}` })) };
+  assertQftRHFManifestPaths(manifest);
+  assert.equal(manifest.files[0].path, `${directory}/js/basis.js`);
+  assert.throws(() => assertQftRHFManifestPaths({ ...manifest, files: [{ path: `${directory}/js/js/basis.js` }, ...manifest.files.slice(1)] }));
+  assert.throws(() => assertQftRHFManifestPaths({ ...manifest, files: [{ path: 'js/basis.js' }, ...manifest.files.slice(1)] }));
+});
 
 test('QFT contract accepts bounded neutral singlet H2 and rejects unsupported request fields', () => {
   const normalized = normalizeQftRHFInput(QFT_RHF_STO3G_REFERENCE.input);
