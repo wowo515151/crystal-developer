@@ -64,6 +64,10 @@ FUNCTION_RE = re.compile(r"(?m)^\s*(?:export\s+)?(?:async\s+)?function\s+([A-Za-
 ARROW_RE = re.compile(r"(?m)^\s*(?:export\s+)?(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?\(([^)]{0,300})\)\s*=>")
 DATA_READ_RE = re.compile(r"\b(?:event|e|message|msg)\.data(?:\.([A-Za-z_$][\w$]*)|\[['\"]([A-Za-z_$][\w$]*)['\"]\])")
 OBJECT_KEY_RE = re.compile(r"\b([A-Za-z_$][\w$]*)\s*:")
+IMPORT_SCRIPTS_RE = re.compile(r"\bimportScripts\s*\(([^)]{0,2048})\)")
+IMPORT_SCRIPT_PATH_RE = re.compile(r"(['\"])([^'\"]{1,256})\1")
+GLOBAL_ASSIGNMENT_RE = re.compile(r"\b([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)+)\s*=\s*(\{)?")
+MESSAGE_TYPE_RE = re.compile(r"(?:\btype\s*:\s*|\bcase\s+)(['\"])([A-Za-z0-9_.:-]{1,80})\1")
 STATE: dict[str, object] = {
     "phase": "startup",
     "pinnedPath": None,
@@ -206,6 +210,56 @@ def balanced_brace_region(text: str, start: int, maximum: int = 8192) -> str | N
     return None
 
 
+def split_object_members(body: str) -> list[str]:
+    """Split a bounded literal object body at top-level commas only."""
+    members = []
+    start = 0
+    stack = []
+    quote = None
+    escaped = False
+    pairs = {"}": "{", "]": "[", ")": "("}
+    for index, char in enumerate(body):
+        if quote:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == quote:
+                quote = None
+            continue
+        if char in "'\"`":
+            quote = char
+        elif char in "{[(":
+            stack.append(char)
+        elif char in "}])":
+            if stack and stack[-1] == pairs[char]:
+                stack.pop()
+        elif char == "," and not stack:
+            members.append(body[start:index].strip())
+            start = index + 1
+    if body[start:].strip():
+        members.append(body[start:].strip())
+    return members
+
+
+def literal_object_fields(literal: str) -> list[str]:
+    """Return explicit or shorthand keys from a syntactically literal object."""
+    if not literal.startswith("{") or not literal.endswith("}"):
+        return []
+    fields: set[str] = set()
+    for member in split_object_members(literal[1:-1]):
+        if member.startswith("..."):
+            continue
+        explicit = re.match(r"(?:['\"]([A-Za-z_$][\w$]*)['\"]|([A-Za-z_$][\w$]*))\s*:", member)
+        if explicit:
+            fields.add(explicit.group(1) or explicit.group(2))
+            continue
+        shorthand = re.fullmatch(r"([A-Za-z_$][\w$]*)", member)
+        if shorthand:
+            fields.add(shorthand.group(1))
+    return sorted(fields)[:48]
+
+
 def returned_object_fields(text: str, match: re.Match[str], arrow: bool) -> list[str]:
     cursor = match.end()
     if arrow:
@@ -228,10 +282,47 @@ def returned_object_fields(text: str, match: re.Match[str], arrow: bool) -> list
         object_start = returned.end() - 1
         literal = balanced_brace_region(body, object_start)
         if literal:
-            fields.update(OBJECT_KEY_RE.findall(literal))
+            fields.update(literal_object_fields(literal))
     if arrow and not re.search(r"\breturn\b", body):
-        fields.update(OBJECT_KEY_RE.findall(body))
+        fields.update(literal_object_fields(body))
     return sorted(fields)[:48]
+
+
+def global_namespace_assignments(text: str) -> list[dict[str, object]]:
+    assignments = []
+    local_objects: dict[str, str] = {}
+    for declared in re.finditer(r"\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*\{", text):
+        literal = balanced_brace_region(text, declared.end() - 1)
+        if literal:
+            local_objects[declared.group(1)] = literal
+    for match in GLOBAL_ASSIGNMENT_RE.finditer(text):
+        target = match.group(1)
+        if target.split(".", 1)[0] in {"window", "self", "globalThis"}:
+            target = target.split(".", 1)[1]
+        cursor = match.end()
+        fields = []
+        if match.group(2):
+            literal = balanced_brace_region(text, cursor - 1)
+            if literal:
+                fields = literal_object_fields(literal)
+        else:
+            identifier = re.match(r"\s*([A-Za-z_$][\w$]*)", text[cursor:cursor + 128])
+            if identifier:
+                fields = literal_object_fields(local_objects.get(identifier.group(1), ""))
+        assignments.append({"target": target, "literalAssignedObjectFields": fields})
+    return assignments[:24]
+
+
+def import_script_paths(text: str) -> list[str]:
+    paths: set[str] = set()
+    for call in IMPORT_SCRIPTS_RE.finditer(text):
+        paths.update(IMPORT_SCRIPT_PATH_RE.findall(call.group(1)))
+    # The capture tuple's second value is the path; it is the only retained data.
+    return sorted({path for _quote, path in paths})[:48]
+
+
+def message_type_literals(text: str) -> list[str]:
+    return sorted({value for _quote, value in MESSAGE_TYPE_RE.findall(text)})[:48]
 
 
 def object_keys_after_post_message(text: str) -> list[str]:
@@ -312,7 +403,7 @@ def inspect_module(relative: str, content: bytes) -> dict[str, object]:
         for match in matcher.finditer(text):
             name = match.group(1)
             item = {"name": name, "parameters": normalize_parameter_names(match.group(2)), "exported": name in exports}
-            if relative in {"js/engine.js", "js/client.js"} and item["exported"]:
+            if relative in {"js/engine.js", "js/client.js", "js/scf.js"} and (item["exported"] or name in {"compute", "parseXYZ", "runRHF"}):
                 item["returnedObjectFieldNames"] = returned_object_fields(text, match, is_arrow)
                 item["returnedObjectFieldScanIsHeuristic"] = True
             functions.append(item)
@@ -325,10 +416,15 @@ def inspect_module(relative: str, content: bytes) -> dict[str, object]:
         result["exportsOmitted"] = max(0, len(exports) - 48)
         result["functionSignatures"] = functions[:24]
         result["functionSignaturesOmitted"] = max(0, len(functions) - 24)
+        result["importScriptsPaths"] = import_script_paths(text)
+        result["globalNamespaceAssignments"] = global_namespace_assignments(text)
+        result["globalAssignmentScanIsHeuristic"] = True
     if relative in {"js/client.js", "js/client-core.js", "js/worker.js"}:
         result["workerMessageFields"] = {
             "dataPropertiesRead": sorted({left or right for left, right in DATA_READ_RE.findall(text)})[:48],
             "postMessageObjectKeys": object_keys_after_post_message(text),
+            "typeLiterals": message_type_literals(text),
+            "typeLiteralScanIsHeuristic": True,
         }
     if relative == "package.json":
         manifest = json.loads(text)
@@ -490,6 +586,8 @@ def failure_partial_metadata() -> dict[str, object]:
             summaries.append({
                 "path": module.get("path"),
                 "imports": module.get("imports", [])[:32],
+                "importScriptsPaths": module.get("importScriptsPaths", [])[:48],
+                "globalNamespaceAssignments": module.get("globalNamespaceAssignments", [])[:24],
                 "exports": module.get("exports", [])[:48],
                 "functionMetadata": [
                     {"name": item.get("name"), "exported": item.get("exported"), "returnedObjectFieldNames": item.get("returnedObjectFieldNames", [])[:48]}

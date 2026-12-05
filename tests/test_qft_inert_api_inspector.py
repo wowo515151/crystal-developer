@@ -24,6 +24,32 @@ class InertApiMetadataTests(unittest.TestCase):
         self.assertEqual(result["workerMessageFields"]["postMessageObjectKeys"], ["requestId", "type"])
         self.assertEqual(result["workerMessageFields"]["dataPropertiesRead"], ["geometry"])
 
+    def test_classic_worker_paths_namespaces_returns_and_message_types(self):
+        synthetic = b'''importScripts("./engine.js", 'basis.js');
+function compute(input) { return { energy, geometry: input.xyz, nested: { ignored: true } }; }
+function parseXYZ(text) { return { atoms, coordinates }; }
+const Solver = { compute, parseXYZ };
+self.QFT = Solver;
+window.QFTCore = { runRHF, version: 1 };
+namespace.Engine = Solver;
+onmessage = function(event) {
+  const request = { type: 'compute', id: event.data.id };
+  switch (request.type) { case "optimize": break; }
+};'''
+        result = INSPECTOR.inspect_module("js/engine.js", synthetic)
+        self.assertEqual(result["importScriptsPaths"], ["./engine.js", "basis.js"])
+        self.assertEqual(result["globalNamespaceAssignments"], [
+            {"target": "QFT", "literalAssignedObjectFields": ["compute", "parseXYZ"]},
+            {"target": "QFTCore", "literalAssignedObjectFields": ["runRHF", "version"]},
+            {"target": "namespace.Engine", "literalAssignedObjectFields": ["compute", "parseXYZ"]},
+        ])
+        functions = {item["name"]: item for item in result["functionSignatures"]}
+        self.assertEqual(functions["compute"]["returnedObjectFieldNames"], ["energy", "geometry", "nested"])
+        self.assertEqual(functions["parseXYZ"]["returnedObjectFieldNames"], ["atoms", "coordinates"])
+        client = INSPECTOR.inspect_module("js/worker.js", synthetic)
+        self.assertEqual(client["workerMessageFields"]["typeLiterals"], ["compute", "optimize"])
+        self.assertTrue(client["workerMessageFields"]["typeLiteralScanIsHeuristic"])
+
 
 if __name__ == "__main__":
     unittest.main()
