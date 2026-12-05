@@ -1588,11 +1588,10 @@ el.resetButton.addEventListener('click', () => {
   if (!viewer) return;
   cameraManuallyAdjusted = false;
   if (activeVolume && activeVolumeCameraSpec) fitVolumeCameraToCanvas();
-  else if (activeRecord && typeof viewer.zoomTo === 'function') {
-    viewer.zoomTo();
-    baseStructureCameraView = typeof viewer.getView === 'function' ? [...viewer.getView()] : null;
-    baseStructureCameraDistance = typeof viewer.getPerceivedDistance === 'function' ? viewer.getPerceivedDistance() : null;
-    initialCameraView = baseStructureCameraView ? [...baseStructureCameraView] : null;
+  else if (activeRecord && baseStructureCameraView && typeof viewer.setView === 'function') {
+    viewer.setView([...baseStructureCameraView]);
+    if (baseStructureCameraDistance > 0 && typeof viewer.setPerceivedDistance === 'function') viewer.setPerceivedDistance(baseStructureCameraDistance);
+    initialCameraView = [...baseStructureCameraView];
   } else if (initialCameraView && typeof viewer.setView === 'function') viewer.setView([...initialCameraView]);
   else viewer.zoomTo();
   viewer.render(); announce('Camera view reset.');
