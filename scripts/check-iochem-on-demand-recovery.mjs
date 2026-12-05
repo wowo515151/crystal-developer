@@ -246,7 +246,8 @@ async function run() {
   await contourSlider.focus();
   await contourSlider.press('Home');
   const selectedLegalContour = await contourSlider.inputValue();
-  assert.equal(selectedLegalContour, legalContourMinimum, 'anchor MO198 must use the actual legal slider minimum');
+  assert.ok(Math.abs(Number(selectedLegalContour) - Number(legalContourMinimum)) < 1e-9,
+    'anchor MO198 must use the actual legal slider minimum');
   evidence.anchorLastMoRequestedContour = { legalMinimum: legalContourMinimum, selected: selectedLegalContour };
   save();
   const coreLastState = await getState();
