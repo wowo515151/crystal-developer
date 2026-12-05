@@ -57,6 +57,18 @@ test('JSmol trial page uses the existing script CSP and accepts only fixed first
   assert.doesNotMatch(pageScript, /textarea|input\.value|eval\s*\(|new Function/u);
   assert.match(pageScript, /45_000/u);
   assert.match(pageScript, /value === null \|\| value === undefined \|\| typeof value === 'boolean'/u);
+  assert.match(pageScript, /Jmol\.setDocument\(0\)/u);
+  assert.match(pageScript, /Jmol\.getApplet\('jsmolTrialApplet', info\)/u);
+  assert.match(pageScript, /Jmol\.getAppletHtml\('jsmolTrialApplet'\)/u);
+  assert.match(pageScript, /window\.onJSmolReady = onJSmolReady/u);
+  assert.match(pageScript, /function inspectAppletMarkup\(markup\)/u);
+  assert.match(pageScript, /document\.createElement\('template'\)/u);
+  assert.match(pageScript, /template\.content\.querySelectorAll/u);
+  assert.doesNotMatch(pageScript, /new DOMParser/u);
+  assert.match(pageScript, /initializationDiagnostics/u);
+  assert.match(observer, /effectiveDirective/u);
+  assert.match(observer, /sameOriginSourcePath/u);
+  assert.match(runner, /function initializationSummary\(value\)/u);
 });
 
 test('browser runner blocks network and retains bounded JSON plus optional image only', () => {

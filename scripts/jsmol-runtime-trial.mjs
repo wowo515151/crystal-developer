@@ -102,6 +102,34 @@ function startServer() {
 
 function finite(value) { return typeof value === 'number' && Number.isFinite(value); }
 function distance(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); }
+function initializationSummary(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const markup = value.markup && typeof value.markup === 'object' && !Array.isArray(value.markup) ? value.markup : null;
+  const eventAttributeNames = Array.isArray(markup?.eventAttributeNames)
+    ? markup.eventAttributeNames.slice(0, 16).flatMap(item => {
+      if (!item || typeof item.name !== 'string' || !/^(?:on[a-z]{1,16}|other)$/u.test(item.name) || !Number.isSafeInteger(item.count)) return [];
+      return [{ name: item.name, count: Math.max(0, Math.min(512, item.count)) }];
+    }) : [];
+  const numberOrNull = (number, max) => Number.isSafeInteger(number) ? Math.max(0, Math.min(max, number)) : null;
+  return {
+    mode: value.mode === 'deferred-create-then-insert' ? value.mode : 'unknown',
+    markup: markup ? {
+      markupLength: numberOrNull(markup.markupLength, 128_000),
+      elementsInspected: numberOrNull(markup.elementsInspected, 512),
+      elementListTruncated: markup.elementListTruncated === true,
+      eventAttributeCount: numberOrNull(markup.eventAttributeCount, 512),
+      eventAttributeNames,
+      scriptElementCount: numberOrNull(markup.scriptElementCount, 512),
+      inlineScriptElementCount: numberOrNull(markup.inlineScriptElementCount, 512),
+    } : null,
+    readyFunctionCalls: numberOrNull(value.readyFunctionCalls, 8) ?? 0,
+    readyFunctionElapsedMs: numberOrNull(value.readyFunctionElapsedMs, 60_000),
+    fixedCaseStarted: value.fixedCaseStarted === true,
+    fixedCaseElapsedMs: numberOrNull(value.fixedCaseElapsedMs, 60_000),
+    fixedCaseScriptStarted: value.fixedCaseScriptStarted === true,
+    fixedCaseScriptElapsedMs: numberOrNull(value.fixedCaseScriptElapsedMs, 60_000),
+  };
+}
 function checkWater(atoms) {
   requireTrial(Array.isArray(atoms) && atoms.length === 3, 'WATER_ATOM_COUNT_INVALID', 'water atom count');
   requireTrial(JSON.stringify(atoms.map(atom => atom.element).sort()) === JSON.stringify(['H', 'H', 'O']), 'WATER_ELEMENT_SET_INVALID', 'water element set');
@@ -159,6 +187,7 @@ async function main() {
     pageErrors: [],
     consoleErrorCount: 0,
     trialResult: null,
+    initializationDiagnostics: null,
     assertions: {},
     failureCode: null,
     limitations: [
@@ -203,6 +232,7 @@ async function main() {
     await page.goto(hosted.base, { waitUntil: 'domcontentloaded', timeout: 30_000 });
     await page.waitForFunction(() => Boolean(window.__jsmolTrialResult), null, { timeout: MAX_TRIAL_WAIT_MS });
     evidence.trialResult = await page.evaluate(() => window.__jsmolTrialResult);
+    evidence.initializationDiagnostics = initializationSummary(evidence.trialResult?.initializationDiagnostics);
     evidence.csp.violations = evidence.trialResult?.cspViolations ?? evidence.csp.violations;
     requireTrial(evidence.trialResult?.schema === 'crystaldeveloper.jsmol-runtime-trial.v1', 'TRIAL_SCHEMA_INVALID', 'trial result schema');
     if (evidence.trialResult?.status !== 'passed') {
@@ -242,6 +272,7 @@ async function main() {
     if (page) {
       const result = await page.evaluate(() => window.__jsmolTrialResult ?? null).catch(() => null);
       evidence.trialResult = result;
+      evidence.initializationDiagnostics = initializationSummary(result?.initializationDiagnostics);
       if (result?.cspViolations) evidence.csp.violations = result.cspViolations.slice(0, 24);
       if (!evidence.csp.violations.length) {
         const captured = await page.evaluate(() => window.__jsmolTrialCspViolations ?? []).catch(() => []);

@@ -2,6 +2,21 @@ const statusNode = document.getElementById('status');
 const outputNode = document.getElementById('result');
 const viewerNode = document.getElementById('viewer');
 const cspViolations = window.__jsmolTrialCspViolations ?? [];
+const initializationStartedAt = performance.now();
+const initializationDiagnostics = {
+  mode: 'deferred-create-then-insert',
+  markup: null,
+  readyFunctionCalls: 0,
+  readyFunctionElapsedMs: null,
+  fixedCaseStarted: false,
+  fixedCaseElapsedMs: null,
+  fixedCaseScriptStarted: false,
+  fixedCaseScriptElapsedMs: null,
+};
+
+function elapsedMs() {
+  return Math.max(0, Math.min(60_000, Math.round(performance.now() - initializationStartedAt)));
+}
 
 function report(value) {
   const encoded = JSON.stringify(value);
@@ -46,12 +61,14 @@ function collectAtomRows(value, depth = 0, rows = []) {
 
 function resultError(code) {
   report({ schema: 'crystaldeveloper.jsmol-runtime-trial.v1', status: 'failed', errorCode: code,
-    cspViolations: cspViolations.slice(0, 24), noUserScriptAccepted: true });
+    initializationDiagnostics, cspViolations: cspViolations.slice(0, 24), noUserScriptAccepted: true });
   statusNode.dataset.kind = 'failed'; statusNode.textContent = `Trial failed (${code}).`;
 }
 
 async function runFixedCase(applet) {
   try {
+    initializationDiagnostics.fixedCaseStarted = true;
+    initializationDiagnostics.fixedCaseElapsedMs ??= elapsedMs();
     if (!window.Jmol || typeof Jmol.scriptWait !== 'function' || typeof Jmol.getPropertyAsArray !== 'function' || typeof Jmol.evaluateVar !== 'function') {
       resultError('REQUIRED_API_MISSING'); return;
     }
@@ -65,6 +82,8 @@ async function runFixedCase(applet) {
       'END "model water_trial"',
     ].join('\n');
     const setup = `set forcefield "MMFF"; set energyUnits kcal; set useMinimizationThread false; set minimizationRefresh false; set minimizationSteps 250; ${model}; minimize energy;`;
+    initializationDiagnostics.fixedCaseScriptStarted = true;
+    initializationDiagnostics.fixedCaseScriptElapsedMs ??= elapsedMs();
     const setupReply = await Jmol.scriptWait(applet, setup);
     if (typeof setupReply === 'string' && /\b(?:ERROR|failed)\b/iu.test(setupReply)) throw new Error('script setup failed');
     const initialEnergy = finiteNumber(Jmol.evaluateVar(applet, '_minimizationEnergy'));
@@ -91,6 +110,7 @@ async function runFixedCase(applet) {
       numeric: { initialMMFF94Energy: initialEnergy, minimizedMMFF94Energy: minimizedEnergy, energyUnits: 'kcal/mol', maxSteps: 250 },
       geometry: { atomCount: minimizedCoordinates.length, units: 'angstrom', initialCoordinates, minimizedCoordinates },
       minimizationInfoKeys: infoKeys,
+      initializationDiagnostics,
       cspViolations: cspViolations.slice(0, 24),
       noExternalNetworkRequested: true,
     });
@@ -100,6 +120,40 @@ async function runFixedCase(applet) {
   }
 }
 
+function inspectAppletMarkup(markup) {
+  if (typeof markup !== 'string' || markup.length > 128_000) throw new Error('JSmol bootstrap markup exceeded the diagnostic limit.');
+  const template = document.createElement('template');
+  template.innerHTML = markup;
+  const elements = [...template.content.querySelectorAll('*')];
+  const inspected = elements.slice(0, 512);
+  const eventNames = new Map();
+  for (const element of inspected) {
+    for (const attribute of element.attributes) {
+      const name = attribute.name.toLowerCase();
+      if (!name.startsWith('on')) continue;
+      const boundedName = /^on[a-z]{1,16}$/u.test(name) ? name : 'other';
+      eventNames.set(boundedName, Math.min(512, (eventNames.get(boundedName) ?? 0) + 1));
+    }
+  }
+  return {
+    markupLength: markup.length,
+    elementsInspected: inspected.length,
+    elementListTruncated: elements.length > inspected.length,
+    eventAttributeCount: [...eventNames.values()].reduce((sum, count) => sum + count, 0),
+    eventAttributeNames: [...eventNames.entries()].sort(([a], [b]) => a.localeCompare(b, 'en')).slice(0, 16).map(([name, count]) => ({ name, count })),
+    scriptElementCount: template.content.querySelectorAll('script').length,
+    inlineScriptElementCount: [...template.content.querySelectorAll('script')].filter(script => !script.hasAttribute('src')).length,
+  };
+}
+
+function onJSmolReady(applet) {
+  initializationDiagnostics.readyFunctionCalls = Math.min(8, initializationDiagnostics.readyFunctionCalls + 1);
+  initializationDiagnostics.readyFunctionElapsedMs ??= elapsedMs();
+  if (initializationDiagnostics.fixedCaseStarted) return;
+  void runFixedCase(applet);
+}
+window.onJSmolReady = onJSmolReady;
+
 function start() {
   try {
     if (!window.Jmol || typeof Jmol.getAppletHtml !== 'function') { resultError('JSMOL_BOOTSTRAP_MISSING'); return; }
@@ -107,9 +161,14 @@ function start() {
       width: '100%', height: '440px', color: '#f7f9fc', j2sPath: './runtime/j2s', use: 'HTML5',
       serverURL: '', isSigned: false, debug: false, allowJavaScript: false,
       disableJ2SLoadMonitor: false, disableInitialConsole: true, addSelectionOptions: false,
-      readyFunction: applet => { void runFixedCase(applet); },
+      appletLoadingImage: 'none',
+      readyFunction: window.onJSmolReady,
     };
-    viewerNode.innerHTML = Jmol.getAppletHtml('jsmolTrialApplet', info);
+    Jmol.setDocument(0);
+    Jmol.getApplet('jsmolTrialApplet', info);
+    const markup = Jmol.getAppletHtml('jsmolTrialApplet');
+    initializationDiagnostics.markup = inspectAppletMarkup(markup);
+    viewerNode.innerHTML = markup;
   } catch (error) { resultError(safeErrorCode(error)); }
 }
 
