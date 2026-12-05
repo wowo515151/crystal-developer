@@ -135,11 +135,17 @@ function showFailure(error) {
 }
 
 async function runSolver(solverId, rawInput) {
-  const entry = getSolver(solverId);
-  if (!entry) throw new Error(`No verified browser adapter is available for "${solverId}".`);
-  validateAdapter(entry);
-  const input = typeof rawInput === 'string' ? parseJsonInput(rawInput) : rawInput;
-  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new TypeError('Solver input must be a JSON object.');
+  let entry, input;
+  try {
+    entry = getSolver(solverId);
+    if (!entry) throw new Error(`No verified browser adapter is available for "${solverId}".`);
+    validateAdapter(entry);
+    input = typeof rawInput === 'string' ? parseJsonInput(rawInput) : rawInput;
+    if (!input || typeof input !== 'object' || Array.isArray(input)) throw new TypeError('Solver input must be a JSON object.');
+  } catch (error) {
+    showFailure(error);
+    throw error;
+  }
   activeController?.abort();
   const generation = ++runGeneration;
   const controller = new AbortController();
