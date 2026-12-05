@@ -61,7 +61,7 @@ jobs:
       - name: Verify pinned checker and exact deployed release
         run: |
           echo "de64341246959ab92753b7f3789c1c8ea214de7f708d50f95a43260b49eed83a  scripts/check-iochem-on-demand-ui.mjs" | sha256sum --check --status
-          echo "785efd2e2be44bdb7816b1689122ac8d882530d7ead5184aa9f2219c56236a20  scripts/check-iochem-on-demand-breadth.mjs" | sha256sum --check --status
+          echo "2a35ab55f0261ff8a8fa277aa23cbace56378281bf9ccd3b2f490c0045d1faec  scripts/check-iochem-on-demand-breadth.mjs" | sha256sum --check --status
           node scripts/check-dataviewer.mjs
           node scripts/check-iochem-on-demand-ui.mjs
           node scripts/check-iochem-on-demand-breadth.mjs

@@ -110,11 +110,14 @@ test('published ioChem breadth verifier is pinned, bounded, and retained without
   assert.match(checker, /const MAX_EXPORTS = 6/u);
   assert.match(checker, /const MAX_IMAGES = 40/u);
   assert.match(checker, /source-MO-and-same-item-density/u);
+  const visibleSearch = checker.slice(checker.indexOf('async function submitVisibleSearch'), checker.indexOf('async function waitCandidateSelection'));
+  assert.match(visibleSearch, /return response;/u, 'visible search helper must return the awaited exact search response');
   assert.match(checker, /initial source MO must be marked occupied/u);
   assert.match(checker, /canonicalFormula\(cardFormulaText\)/u);
   assert.match(checker, /canonicalFormula\(bundle\.dataset\.formula\), expectedFormula/u);
   assert.match(checker, /source-mo-198/u);
   assert.match(checker, /source-mo-1/u);
+  assert.match(checker, /browserRequests\.filter\(item => item\.path\.includes\(`\/item\/\$\{uuid\}\/field\/density-cube`\)\)/u);
   assert.match(checker, /selectOption\(DENSITY_FIELD\)[\s\S]*assert\.equal\(beforeDensity, 0/u);
   assert.match(checker, /sourceDensityConvention: exportedDensity\.summary\.sourceDensityConvention/u);
   assert.match(checker, /replacement-search-superseded-density-field-load/u);

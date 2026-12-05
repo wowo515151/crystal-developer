@@ -179,6 +179,7 @@ async function submitVisibleSearch(query) {
     return !/Searching|Loading source records/u.test(status);
   }, null, { timeout: 90_000 });
   await page.waitForTimeout(80);
+  return response;
 }
 
 async function waitCandidateSelection(itemId, uuid) {
@@ -324,8 +325,8 @@ async function attemptCandidate({ formula, family, query, card, resultCount, isA
   }
 
   await page.locator('#orbital-field').selectOption(DENSITY_FIELD);
-  const beforeDensity = evidence.browserResponses.filter(item => item.path.includes(`/item/${uuid}/field/density-cube`)).length;
-  assert.equal(beforeDensity, 0, 'selecting a density option must not fetch its payload before explicit Load');
+  const beforeDensity = evidence.browserRequests.filter(item => item.path.includes(`/item/${uuid}/field/density-cube`)).length;
+  assert.equal(beforeDensity, 0, 'selecting a density option must not start its payload request before explicit Load');
   await page.locator('#orbital-load').click();
   await page.waitForFunction(({ itemId, uuid }) => {
     const state = window.__dataViewer?.getState?.();
