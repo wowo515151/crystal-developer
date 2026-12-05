@@ -29,6 +29,8 @@ jobs:
           python3 -c "import ast,pathlib; ast.parse(pathlib.Path('scripts/qft-inert-api-inspector.py').read_text(encoding='utf-8'))"
           node --test tests/qft-inert-api-inspector-policy.test.mjs
       - name: Inspect pinned upstream modules as inert text on hosted runner
+        env:
+          GH_API_TOKEN: ${{ github.token }}
         run: python3 scripts/qft-inert-api-inspector.py
       - name: Retain bounded metadata JSON only
         if: always()

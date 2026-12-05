@@ -28,6 +28,19 @@ test('upstream text is inert and only bounded JSON is persisted', () => {
   assert.doesNotMatch(script, /write_bytes\(content\)|write_text\(text/u);
 });
 
+test('API diagnostics are categorical, preserve partial pins and confine the ephemeral token', () => {
+  assert.match(script, /"phase": STATE\.get\("phase"\)/u);
+  assert.match(script, /"httpStatus": error\.status if isinstance\(error, InspectionError\)/u);
+  assert.match(script, /"pinnedPath": STATE\.get\("pinnedPath"\)/u);
+  assert.match(script, /"pinnedBlobSha": STATE\.get\("pinnedBlobSha"\)/u);
+  assert.match(script, /"verifiedBlobs": value\.get\("verifiedBlobs"/u);
+  assert.match(script, /API_RATE_OR_AUTH_LIMIT/u);
+  assert.ok(script.indexOf('parsed.path not in allowed_paths') < script.indexOf('token = os.environ.get("GH_API_TOKEN"'));
+  assert.match(script, /returnedObjectFieldNames/u);
+  assert.match(script, /returnedObjectFieldScanIsHeuristic/u);
+  assert.doesNotMatch(script, /print\([^\n]*token|"token"\s*:/u);
+});
+
 test('inspection workflow is manual, main-branch, hosted-authorized and JSON-only', () => {
   assert.match(workflow, /workflow_dispatch/u);
   assert.ok(workflow.includes("github.ref == format('refs/heads/{0}', github.event.repository.default_branch)"));
@@ -36,5 +49,7 @@ test('inspection workflow is manual, main-branch, hosted-authorized and JSON-onl
   assert.match(workflow, /actions\/checkout@[a-f0-9]{40}/u);
   assert.match(workflow, /actions\/upload-artifact@[a-f0-9]{40}/u);
   assert.match(workflow, /path: \.runtime\/qft-inert-api-inspection\.json/u);
+  assert.match(workflow, /GH_API_TOKEN: \$\{\{ github\.token \}\}/u);
+  assert.match(workflow, /contents: read/u);
   assert.doesNotMatch(workflow, /push:|pull_request:|schedule:|npm ci|runtime\/\*\*/u);
 });

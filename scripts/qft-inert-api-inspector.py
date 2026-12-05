@@ -8,6 +8,7 @@ in memory, hash-checked and scanned as text. They are never saved or executed.
 from __future__ import annotations
 
 import base64
+import binascii
 import hashlib
 import json
 import os
@@ -63,11 +64,37 @@ FUNCTION_RE = re.compile(r"(?m)^\s*(?:export\s+)?(?:async\s+)?function\s+([A-Za-
 ARROW_RE = re.compile(r"(?m)^\s*(?:export\s+)?(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?\(([^)]{0,300})\)\s*=>")
 DATA_READ_RE = re.compile(r"\b(?:event|e|message|msg)\.data(?:\.([A-Za-z_$][\w$]*)|\[['\"]([A-Za-z_$][\w$]*)['\"]\])")
 OBJECT_KEY_RE = re.compile(r"\b([A-Za-z_$][\w$]*)\s*:")
+STATE: dict[str, object] = {
+    "phase": "startup",
+    "pinnedPath": None,
+    "pinnedBlobSha": None,
+    "httpStatus": None,
+    "partial": {"verifiedBlobs": [], "modules": []},
+}
+
+
+class InspectionError(Exception):
+    def __init__(self, category: str, status: int | None = None):
+        super().__init__(category)
+        self.category = category
+        self.status = status
+
+
+def mark_phase(phase: str, pinned_path: str | None = None, blob_sha: str | None = None) -> None:
+    STATE["phase"] = phase
+    STATE["pinnedPath"] = pinned_path
+    STATE["pinnedBlobSha"] = blob_sha
+    STATE["httpStatus"] = None
+
+
+def partial() -> dict[str, object]:
+    value = STATE.get("partial", {})
+    return value if isinstance(value, dict) else {}
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, request, file_pointer, code, message, headers, new_url):
-        raise RuntimeError("API redirect refused")
+        raise InspectionError("API_REDIRECT_REFUSED")
 
 
 def hosted_gate() -> None:
@@ -89,27 +116,55 @@ def hosted_gate() -> None:
         raise RuntimeError("first-party source commit gate rejected")
 
 
-def api_get(url: str, maximum: int) -> bytes:
+def api_get(url: str, maximum: int, phase: str, pinned_path: str | None = None, blob_sha: str | None = None) -> bytes:
+    mark_phase(phase, pinned_path, blob_sha)
     parsed = urllib.parse.urlparse(url)
-    if parsed.scheme != "https" or parsed.hostname != "api.github.com" or parsed.username or parsed.password:
-        raise RuntimeError("non-official API URL refused")
-    request = urllib.request.Request(url, headers={
+    if parsed.scheme != "https" or parsed.netloc != "api.github.com" or parsed.username or parsed.password or parsed.fragment:
+        raise InspectionError("API_URL_REFUSED")
+    allowed_paths = {
+        f"/repos/{OWNER}/{REPO}/git/commits/{COMMIT}": "",
+        f"/repos/{OWNER}/{REPO}/git/trees/{TREE}": "recursive=1",
+    }
+    allowed_paths.update({f"/repos/{OWNER}/{REPO}/git/blobs/{sha}": "" for sha, _size in FILES.values()})
+    if parsed.path not in allowed_paths or parsed.query != allowed_paths[parsed.path]:
+        raise InspectionError("API_PATH_REFUSED")
+    headers = {
         "Accept": "application/vnd.github+json",
         "User-Agent": "CrystalDeveloper-QFT-inert-inspector/1.0",
-    })
+    }
+    token = os.environ.get("GH_API_TOKEN", "")
+    if token:
+        if len(token) > 4096 or "\r" in token or "\n" in token:
+            raise InspectionError("API_TOKEN_SHAPE_INVALID")
+        headers["Authorization"] = "Bearer " + token
+    request = urllib.request.Request(url, headers=headers)
     opener = urllib.request.build_opener(NoRedirect())
     try:
         with opener.open(request, timeout=TIMEOUT_SECONDS) as response:
             if response.geturl() != url:
-                raise RuntimeError("API response URL mismatch")
+                raise InspectionError("API_RESPONSE_URL_MISMATCH")
+            STATE["httpStatus"] = response.getcode()
             declared = response.headers.get("Content-Length")
             if declared and int(declared) > maximum:
-                raise RuntimeError("API response byte cap exceeded")
+                raise InspectionError("API_RESPONSE_TOO_LARGE")
             body = response.read(maximum + 1)
     except urllib.error.HTTPError as error:
-        raise RuntimeError("official GitHub API request failed") from error
+        STATE["httpStatus"] = error.code
+        if error.code == 401:
+            category = "API_AUTHENTICATION_REJECTED"
+        elif error.code in {403, 429}:
+            category = "API_RATE_OR_AUTH_LIMIT"
+        elif error.code == 404:
+            category = "PINNED_API_RESOURCE_NOT_FOUND"
+        elif error.code >= 500:
+            category = "API_UPSTREAM_HTTP_ERROR"
+        else:
+            category = "API_HTTP_ERROR"
+        raise InspectionError(category, error.code) from None
+    except (TimeoutError, urllib.error.URLError, OSError):
+        raise InspectionError("API_TRANSPORT_ERROR") from None
     if len(body) > maximum:
-        raise RuntimeError("API response byte cap exceeded")
+        raise InspectionError("API_RESPONSE_TOO_LARGE")
     return body
 
 
@@ -121,6 +176,62 @@ def normalize_parameter_names(parameters: str) -> list[str]:
         if match:
             names.append(match.group(1))
     return names[:24]
+
+
+def balanced_brace_region(text: str, start: int, maximum: int = 8192) -> str | None:
+    if start >= len(text) or text[start] != "{":
+        return None
+    depth = 0
+    quote = None
+    escaped = False
+    end = min(len(text), start + maximum)
+    for index in range(start, end):
+        char = text[index]
+        if quote:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == quote:
+                quote = None
+            continue
+        if char in "'\"`":
+            quote = char
+        elif char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                return text[start:index + 1]
+    return None
+
+
+def returned_object_fields(text: str, match: re.Match[str], arrow: bool) -> list[str]:
+    cursor = match.end()
+    if arrow:
+        while cursor < len(text) and text[cursor].isspace():
+            cursor += 1
+        if cursor < len(text) and text[cursor] == "(":
+            cursor += 1
+            while cursor < len(text) and text[cursor].isspace():
+                cursor += 1
+    else:
+        opening = text.find("{", cursor, min(len(text), cursor + 512))
+        if opening < 0:
+            return []
+        cursor = opening
+    body = balanced_brace_region(text, cursor)
+    if body is None:
+        return []
+    fields: set[str] = set()
+    for returned in re.finditer(r"\breturn\s*\{", body):
+        object_start = returned.end() - 1
+        literal = balanced_brace_region(body, object_start)
+        if literal:
+            fields.update(OBJECT_KEY_RE.findall(literal))
+    if arrow and not re.search(r"\breturn\b", body):
+        fields.update(OBJECT_KEY_RE.findall(body))
+    return sorted(fields)[:48]
 
 
 def object_keys_after_post_message(text: str) -> list[str]:
@@ -197,8 +308,14 @@ def inspect_module(relative: str, content: bytes) -> dict[str, object]:
             if re.fullmatch(r"[A-Za-z_$][\w$]*", name):
                 exports.add(name)
     functions = []
-    for match in list(FUNCTION_RE.finditer(text)) + list(ARROW_RE.finditer(text)):
-        functions.append({"name": match.group(1), "parameters": normalize_parameter_names(match.group(2))})
+    for matcher, is_arrow in ((FUNCTION_RE, False), (ARROW_RE, True)):
+        for match in matcher.finditer(text):
+            name = match.group(1)
+            item = {"name": name, "parameters": normalize_parameter_names(match.group(2)), "exported": name in exports}
+            if relative in {"js/engine.js", "js/client.js"} and item["exported"]:
+                item["returnedObjectFieldNames"] = returned_object_fields(text, match, is_arrow)
+                item["returnedObjectFieldScanIsHeuristic"] = True
+            functions.append(item)
     functions.sort(key=lambda item: (item["name"], item["parameters"]))
     result: dict[str, object] = {"path": relative, "bytes": len(content), "imports": imports}
     if relative == "LICENSE":
@@ -231,23 +348,32 @@ def inspect_module(relative: str, content: bytes) -> dict[str, object]:
 
 
 def inspect() -> dict[str, object]:
+    mark_phase("hosted-authorization")
     hosted_gate()
+    mark_phase("source-selection-limit")
     if len(FILES) > MAX_FILES or sum(size for _, size in FILES.values()) > MAX_TOTAL_SOURCE_BYTES:
         raise RuntimeError("reviewed source selection exceeds limits")
     commit_url = f"{API_ROOT}/git/commits/{COMMIT}"
-    commit = json.loads(api_get(commit_url, 128 * 1024).decode("utf-8"))
+    commit = json.loads(api_get(commit_url, 128 * 1024, "commit-metadata").decode("utf-8"))
     if commit.get("sha") != COMMIT or commit.get("tree", {}).get("sha") != TREE:
         raise RuntimeError("pinned upstream commit/tree mismatch")
+    partial()["commitMetadata"] = {"commit": COMMIT, "tree": TREE, "verified": True}
     tree_url = f"{API_ROOT}/git/trees/{TREE}?recursive=1"
-    tree = json.loads(api_get(tree_url, MAX_TREE_BYTES).decode("utf-8"))
+    tree = json.loads(api_get(tree_url, MAX_TREE_BYTES, "tree-metadata").decode("utf-8"))
     if tree.get("sha") != TREE or tree.get("truncated") is True:
         raise RuntimeError("pinned upstream tree unavailable or truncated")
     if len(tree.get("tree", [])) > 5000:
         raise RuntimeError("upstream tree entry cap exceeded")
     indexed = {entry.get("path"): entry for entry in tree["tree"] if isinstance(entry, dict)}
+    partial()["treeMetadata"] = {"tree": TREE, "entryCount": len(indexed), "truncated": False, "verified": True}
+    partial()["pinnedTreeEntries"] = [
+        {"path": name, "blobSha": indexed[name].get("sha"), "bytes": indexed[name].get("size")}
+        for name in FILES if name in indexed
+    ]
     modules = []
     total = 0
     for relative, (expected_sha, expected_size) in FILES.items():
+        mark_phase("pinned-blob-metadata", relative, expected_sha)
         pure = PurePosixPath(relative)
         if pure.is_absolute() or any(part in {"", ".", ".."} for part in pure.parts):
             raise RuntimeError("unsafe pinned path")
@@ -259,7 +385,7 @@ def inspect() -> dict[str, object]:
         if expected_size > MAX_FILE_BYTES:
             raise RuntimeError("pinned file exceeds per-file byte cap")
         blob_url = f"{API_ROOT}/git/blobs/{expected_sha}"
-        blob = json.loads(api_get(blob_url, MAX_RESPONSE_BYTES).decode("utf-8"))
+        blob = json.loads(api_get(blob_url, MAX_RESPONSE_BYTES, "pinned-blob-content", relative, expected_sha).decode("utf-8"))
         if blob.get("sha") != expected_sha or blob.get("encoding") != "base64":
             raise RuntimeError("Git blob metadata mismatch")
         encoded = re.sub(r"\s+", "", blob.get("content", ""))
@@ -272,7 +398,11 @@ def inspect() -> dict[str, object]:
         total += len(content)
         if total > MAX_TOTAL_SOURCE_BYTES:
             raise RuntimeError("total inspected source byte cap exceeded")
-        modules.append(inspect_module(relative, content))
+        verified_record = {"path": relative, "blobSha": expected_sha, "bytes": expected_size}
+        partial()["verifiedBlobs"].append(verified_record)
+        module = inspect_module(relative, content)
+        modules.append(module)
+        partial()["modules"].append(module)
     known_paths = set(FILES)
     unresolved = sorted({
         str((PurePosixPath(module["path"]).parent / spec).with_suffix(".js"))
@@ -285,6 +415,7 @@ def inspect() -> dict[str, object]:
     client = next((module for module in modules if module["path"] == "js/client.js"), {})
     worker = next((module for module in modules if module["path"] == "js/worker.js"), {})
     source_records = [{"path": name, "blobSha": FILES[name][0], "bytes": FILES[name][1]} for name in FILES]
+    mark_phase("complete")
     return {
         "schema": "crystaldeveloper.qft-inert-api-inspection.v1",
         "status": "inspected",
@@ -294,12 +425,14 @@ def inspect() -> dict[str, object]:
         "security": {"sourceFetchedOnHostedRunnerOnly": True, "sourcePersisted": False, "sourceEvaluated": False, "dependenciesInstalled": False},
         "limits": {"files": len(source_records), "totalSourceBytes": total, "maxFiles": MAX_FILES, "maxTotalSourceBytes": MAX_TOTAL_SOURCE_BYTES, "maxReportBytes": MAX_REPORT_BYTES},
         "pinnedFiles": source_records,
+        "phase": "complete",
         "modules": modules,
         "apiAvailability": {
             "packageMetadata": package,
             "engineModuleExports": engine.get("exports", []),
             "clientModuleExports": client.get("exports", []),
             "workerModuleExports": worker.get("exports", []),
+            "exportedReturnFieldNamesAreStaticHeuristics": True,
             "packageEntryPointDeclared": bool(package.get("exportsDeclared") or package.get("main") or package.get("module") or package.get("browser")),
             "stableExternalJsonContract": "not established by package metadata; inspect the reported source exports and worker fields",
             "messageFieldScanIsStaticHeuristic": True,
@@ -320,8 +453,62 @@ def write_report(report: dict[str, object]) -> None:
     output.write_bytes(payload)
 
 
+def failure_category(error: Exception) -> str:
+    if isinstance(error, InspectionError):
+        return error.category
+    known = {
+        "reviewed source selection exceeds limits": "SOURCE_LIMIT_EXCEEDED",
+        "pinned upstream commit/tree mismatch": "UPSTREAM_COMMIT_TREE_MISMATCH",
+        "pinned upstream tree unavailable or truncated": "UPSTREAM_TREE_INVALID",
+        "upstream tree entry cap exceeded": "UPSTREAM_TREE_ENTRY_LIMIT",
+        "pinned file is missing or not a regular file": "PINNED_FILE_METADATA_MISMATCH",
+        "pinned upstream blob metadata mismatch": "PINNED_BLOB_METADATA_MISMATCH",
+        "pinned file exceeds per-file byte cap": "PINNED_FILE_LIMIT_EXCEEDED",
+        "Git blob metadata mismatch": "GIT_BLOB_METADATA_MISMATCH",
+        "Git blob size mismatch": "GIT_BLOB_SIZE_MISMATCH",
+        "Git blob content hash mismatch": "GIT_BLOB_HASH_MISMATCH",
+        "total inspected source byte cap exceeded": "TOTAL_SOURCE_LIMIT_EXCEEDED",
+        "bounded JSON report exceeds limit": "REPORT_LIMIT_EXCEEDED",
+    }
+    if str(error) in known:
+        return known[str(error)]
+    if isinstance(error, (json.JSONDecodeError, UnicodeDecodeError, binascii.Error)):
+        return "API_METADATA_PARSE_ERROR"
+    if isinstance(error, (TimeoutError, urllib.error.URLError, OSError)):
+        return "API_TRANSPORT_ERROR"
+    return "INSPECTION_ERROR"
+
+
+def failure_partial_metadata() -> dict[str, object]:
+    value = partial()
+    modules = value.get("modules", [])
+    summaries = []
+    if isinstance(modules, list):
+        for module in modules[:MAX_FILES]:
+            if not isinstance(module, dict):
+                continue
+            summaries.append({
+                "path": module.get("path"),
+                "imports": module.get("imports", [])[:32],
+                "exports": module.get("exports", [])[:48],
+                "functionMetadata": [
+                    {"name": item.get("name"), "exported": item.get("exported"), "returnedObjectFieldNames": item.get("returnedObjectFieldNames", [])[:48]}
+                    for item in module.get("functionSignatures", [])[:24] if isinstance(item, dict)
+                ],
+                "workerMessageFields": module.get("workerMessageFields"),
+            })
+    return {
+        "commitMetadata": value.get("commitMetadata"),
+        "treeMetadata": value.get("treeMetadata"),
+        "pinnedTreeEntries": value.get("pinnedTreeEntries", [])[:MAX_FILES],
+        "verifiedBlobs": value.get("verifiedBlobs", [])[:MAX_FILES],
+        "modulesScanned": summaries,
+    }
+
+
 def main() -> int:
     # A workstation invocation exits before it can create even the report file.
+    mark_phase("hosted-authorization")
     hosted_gate()
     try:
         report = inspect()
@@ -329,10 +516,19 @@ def main() -> int:
         report = {
             "schema": "crystaldeveloper.qft-inert-api-inspection.v1",
             "status": "failed",
+            "projectSource": os.environ.get("GITHUB_SHA"),
+            "runId": os.environ.get("GITHUB_RUN_ID"),
             "upstream": {"repository": f"https://github.com/{OWNER}/{REPO}", "commit": COMMIT, "tree": TREE},
-            "failureType": type(error).__name__ if type(error).__name__ in {"RuntimeError", "ValueError", "UnicodeDecodeError"} else "InspectionError",
+            "failure": {
+                "phase": STATE.get("phase"),
+                "category": failure_category(error),
+                "httpStatus": error.status if isinstance(error, InspectionError) else STATE.get("httpStatus"),
+                "pinnedPath": STATE.get("pinnedPath"),
+                "pinnedBlobSha": STATE.get("pinnedBlobSha"),
+            },
+            "partialMetadata": failure_partial_metadata(),
             "security": {"sourcePersisted": False, "sourceEvaluated": False, "dependenciesInstalled": False},
-            "note": "Failure details are intentionally categorical; no source text or raw exception message is retained.",
+            "note": "Failure diagnostics are bounded metadata only; no source text, token, raw URL or raw exception message is retained.",
         }
     write_report(report)
     print(json.dumps({"status": report.get("status"), "commit": COMMIT, "fileCount": report.get("limits", {}).get("files", 0)}, separators=(",", ":")))
