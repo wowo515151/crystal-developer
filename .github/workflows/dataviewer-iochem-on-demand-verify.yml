@@ -1,0 +1,77 @@
+name: Verify published on-demand ioChem UI
+on:
+  workflow_dispatch:
+    inputs:
+      product_commit:
+        description: Exact source commit bound into the already deployed Pages release
+        type: string
+        required: true
+      site_release_sha256:
+        description: Exact SHA-256 of the deployed site-release.json
+        type: string
+        required: true
+      site_inventory_sha256:
+        description: Exact SHA-256 of the deployed site-inventory.json
+        type: string
+        required: true
+      orbital_library_sha256:
+        description: Exact SHA-256 of the deployed orbital library manifest
+        type: string
+        required: true
+permissions: {}
+concurrency:
+  group: r0-pages-iochem-on-demand-verify
+  cancel-in-progress: false
+jobs:
+  verify-published-iochem:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    env:
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+      HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+      PAGES_URL: https://wowo515151.github.io/crystal-developer/
+      EXPECTED_SOURCE_COMMIT: ${{ inputs.product_commit }}
+      EXPECTED_CHECKER_COMMIT: ${{ github.sha }}
+      EXPECTED_SITE_RELEASE_SHA256: ${{ inputs.site_release_sha256 }}
+      EXPECTED_SITE_INVENTORY_SHA256: ${{ inputs.site_inventory_sha256 }}
+      EXPECTED_ORBITAL_LIBRARY_SHA256: ${{ inputs.orbital_library_sha256 }}
+      BROWSER_CHANNEL: chrome
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Install the pinned browser verifier without package hooks
+        run: |
+          node scripts/workflow-readiness.mjs preinstall
+          npm ci --ignore-scripts --no-audit --no-fund
+          node node_modules/playwright/cli.js install --with-deps chromium
+      - name: Verify pinned checker and exact deployed release
+        run: |
+          echo "80168b79d1fa9cca7edffa80f88a08a88a9cd04989c22988892ffe8f988fbef0  scripts/check-iochem-on-demand-ui.mjs" | sha256sum --check --status
+          node scripts/check-dataviewer.mjs
+          node scripts/check-iochem-on-demand-ui.mjs
+      - name: Retain exact-origin JSON and rendered evidence
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: iochem-on-demand-published-verification
+          path: |
+            dataviewer-evidence/report.json
+            dataviewer-evidence/upgrade.json
+            dataviewer-evidence/iochem-on-demand-ui.json
+            dataviewer-evidence/iochem-on-demand-images/*.png
+          if-no-files-found: ignore
+          retention-days: 30

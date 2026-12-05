@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -74,6 +75,24 @@ test('packaged lattice verifier uses only the reviewed preinstalled Chrome chann
     workflow.indexOf('name: Retain actual-origin JSON evidence'));
   assert.match(deployedStep, /scripts\/check-lattice-electronic\.mjs/u, 'the relevant legacy verifier remains active');
   assert.doesNotMatch(workflow, /node scripts\/check-cafes-spatial-catalogue\.mjs/u, 'historical CAFES UI matrix is not part of this live-source release');
+});
+
+test('published ioChem verification reuses a separately pinned Pages product without rebuilding or deploying', () => {
+  const workflow = readFileSync(path.join(root, '.github/workflows/dataviewer-iochem-on-demand-verify.yml'), 'utf8');
+  const checker = readFileSync(path.join(root, 'scripts/check-iochem-on-demand-ui.mjs'), 'utf8');
+  const checkerSha = createHash('sha256').update(checker).digest('hex');
+  assert.match(workflow, /on:\s*\n\s+workflow_dispatch:/u);
+  assert.match(workflow, /EXPECTED_SOURCE_COMMIT: \$\{\{ inputs\.product_commit \}\}/u);
+  assert.match(workflow, /EXPECTED_CHECKER_COMMIT: \$\{\{ github\.sha \}\}/u);
+  assert.match(workflow, /EXPECTED_SITE_RELEASE_SHA256: \$\{\{ inputs\.site_release_sha256 \}\}/u);
+  assert.match(workflow, /EXPECTED_SITE_INVENTORY_SHA256: \$\{\{ inputs\.site_inventory_sha256 \}\}/u);
+  assert.match(workflow, /EXPECTED_ORBITAL_LIBRARY_SHA256: \$\{\{ inputs\.orbital_library_sha256 \}\}/u);
+  assert.match(workflow, /PAGES_URL: https:\/\/wowo515151\.github\.io\/crystal-developer\//u);
+  assert.match(workflow, new RegExp(`${checkerSha}\\s+scripts/check-iochem-on-demand-ui\\.mjs`, 'iu'));
+  assert.match(workflow, /node scripts\/check-dataviewer\.mjs\s+node scripts\/check-iochem-on-demand-ui\.mjs/u);
+  assert.doesNotMatch(workflow, /build-dataviewer-site|stage-verified-electronic-baseline|extract-cafes-molecular-samples|actions\/deploy-pages/u);
+  assert.match(checker, /EXPECTED_CHECKER_COMMIT \|\| expectedCommit/u);
+  assert.match(checker, /expectedCheckerCommit, process\.env\.GITHUB_SHA\.toLowerCase\(\)/u);
 });
 
 test('own-Pages static GET checks retry one bounded transient 5xx without retrying 429 or following redirects', () => {

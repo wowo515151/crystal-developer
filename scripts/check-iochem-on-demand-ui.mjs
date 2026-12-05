@@ -12,13 +12,15 @@ import { parseCube } from '../dataviewer/orbitals/volume.mjs';
 assertHostedEnvironment();
 const pagesUrl = new URL(process.env.PAGES_URL || '');
 const expectedCommit = String(process.env.EXPECTED_SOURCE_COMMIT || '').toLowerCase();
+const expectedCheckerCommit = String(process.env.EXPECTED_CHECKER_COMMIT || expectedCommit).toLowerCase();
 assert.equal(pagesUrl.protocol, 'https:');
 assert.equal(pagesUrl.origin, 'https://wowo515151.github.io');
 assert.equal(pagesUrl.pathname.replace(/\/+$/u, ''), '/crystal-developer');
 assert.equal(pagesUrl.search + pagesUrl.hash + pagesUrl.username + pagesUrl.password, '');
 assert.match(expectedCommit, /^[a-f0-9]{40}$/u);
+assert.match(expectedCheckerCommit, /^[a-f0-9]{40}$/u);
 assert.equal(process.env.GITHUB_REPOSITORY, 'wowo515151/crystal-developer');
-if (process.env.GITHUB_SHA) assert.equal(expectedCommit, process.env.GITHUB_SHA.toLowerCase());
+if (process.env.GITHUB_SHA) assert.equal(expectedCheckerCommit, process.env.GITHUB_SHA.toLowerCase());
 assert.ok(!process.env.BROWSER_CHANNEL || process.env.BROWSER_CHANNEL === 'chrome');
 
 const { chromium } = await import('playwright');
@@ -36,7 +38,7 @@ const appUrl = new URL('dataviewer/', new URL('/crystal-developer/', pagesUrl.or
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const evidence = {
   schema: 1, state: 'running', startedAt: new Date().toISOString(), pagesUrl: pagesUrl.href,
-  appUrl, expectedProductCommit: expectedCommit, repository: process.env.GITHUB_REPOSITORY,
+  appUrl, expectedProductCommit: expectedCommit, expectedCheckerCommit, repository: process.env.GITHUB_REPOSITORY,
   workflowRunId: process.env.GITHUB_RUN_ID || null, attempt: process.env.GITHUB_RUN_ATTEMPT || null,
   target: { sourceId: SOURCE_ID, query: `id:${ITEM_ID}`, itemId: ITEM_ID, sourceUuid: null },
   limits: { selectedRecords: 1, screenshots: expectedImages.size, maxImageBytes: MAX_IMAGE_BYTES, maxExportBytes: MAX_EXPORT_BYTES,
