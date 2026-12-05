@@ -18,6 +18,11 @@ on:
         description: Exact SHA-256 of the deployed orbital library manifest
         type: string
         required: true
+      run_focused_smoke:
+        description: Repeat the separately accepted one-item live MO and density smoke
+        type: boolean
+        required: true
+        default: false
 permissions: {}
 concurrency:
   group: r0-pages-iochem-on-demand-verify
@@ -58,12 +63,17 @@ jobs:
           node scripts/workflow-readiness.mjs preinstall
           npm ci --ignore-scripts --no-audit --no-fund
           node node_modules/playwright/cli.js install --with-deps chromium
-      - name: Verify pinned checker and exact deployed release
+      - name: Verify exact deployed Pages package
+        run: |
+          node scripts/check-dataviewer.mjs
+      - name: Repeat focused one-item live smoke
+        if: inputs.run_focused_smoke == true
         run: |
           echo "de64341246959ab92753b7f3789c1c8ea214de7f708d50f95a43260b49eed83a  scripts/check-iochem-on-demand-ui.mjs" | sha256sum --check --status
-          echo "2a35ab55f0261ff8a8fa277aa23cbace56378281bf9ccd3b2f490c0045d1faec  scripts/check-iochem-on-demand-breadth.mjs" | sha256sum --check --status
-          node scripts/check-dataviewer.mjs
           node scripts/check-iochem-on-demand-ui.mjs
+      - name: Verify broad visible-source matrix
+        run: |
+          echo "2a35ab55f0261ff8a8fa277aa23cbace56378281bf9ccd3b2f490c0045d1faec  scripts/check-iochem-on-demand-breadth.mjs" | sha256sum --check --status
           node scripts/check-iochem-on-demand-breadth.mjs
       - name: Retain exact-origin JSON and rendered evidence
         if: always()

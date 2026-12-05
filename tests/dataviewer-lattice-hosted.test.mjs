@@ -82,6 +82,7 @@ test('published ioChem verification reuses a separately pinned Pages product wit
   const checker = readFileSync(path.join(root, 'scripts/check-iochem-on-demand-ui.mjs'), 'utf8');
   const checkerSha = createHash('sha256').update(checker).digest('hex');
   assert.match(workflow, /on:\s*\n\s+workflow_dispatch:/u);
+  assert.match(workflow, /run_focused_smoke:[\s\S]*type: boolean[\s\S]*default: false/u);
   assert.match(workflow, /EXPECTED_SOURCE_COMMIT: \$\{\{ inputs\.product_commit \}\}/u);
   assert.match(workflow, /EXPECTED_CHECKER_COMMIT: \$\{\{ github\.sha \}\}/u);
   assert.match(workflow, /EXPECTED_SITE_RELEASE_SHA256: \$\{\{ inputs\.site_release_sha256 \}\}/u);
@@ -89,7 +90,9 @@ test('published ioChem verification reuses a separately pinned Pages product wit
   assert.match(workflow, /EXPECTED_ORBITAL_LIBRARY_SHA256: \$\{\{ inputs\.orbital_library_sha256 \}\}/u);
   assert.match(workflow, /PAGES_URL: https:\/\/wowo515151\.github\.io\/crystal-developer\//u);
   assert.match(workflow, new RegExp(`${checkerSha}\\s+scripts/check-iochem-on-demand-ui\\.mjs`, 'iu'));
-  assert.match(workflow, /node scripts\/check-dataviewer\.mjs\s+node scripts\/check-iochem-on-demand-ui\.mjs/u);
+  assert.match(workflow, /name: Repeat focused one-item live smoke\s+if: inputs\.run_focused_smoke == true/u);
+  assert.match(workflow, /node scripts\/check-dataviewer\.mjs/u);
+  assert.match(workflow, /name: Verify broad visible-source matrix[\s\S]*node scripts\/check-iochem-on-demand-breadth\.mjs/u);
   assert.doesNotMatch(workflow, /build-dataviewer-site|stage-verified-electronic-baseline|extract-cafes-molecular-samples|actions\/deploy-pages/u);
   assert.match(checker, /EXPECTED_CHECKER_COMMIT \|\| expectedCommit/u);
   assert.match(checker, /expectedCheckerCommit, process\.env\.GITHUB_SHA\.toLowerCase\(\)/u);
