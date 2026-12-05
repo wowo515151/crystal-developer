@@ -359,8 +359,8 @@ async function run() {
   };
   await page.route(replacementOutputUrl, injectedBusyRoute);
   const anchorStateBeforeReplacement = await getState();
-  evidence.cancellation.previousRecordState = { sourceItemId: anchorLastMo.itemId, fieldId: anchorLastMo.fieldId,
-    atomCount: anchorLastMo.atomCount, viewerStateAtomCount: anchorStateBeforeReplacement?.atomCount || null };
+  evidence.cancellation.previousRecordState = { sourceItemId: evidence.anchorLastMo.itemId, fieldId: evidence.anchorLastMo.fieldId,
+    atomCount: evidence.anchorLastMo.atomCount, viewerStateAtomCount: anchorStateBeforeReplacement?.atomCount || null };
   evidence.cancellation.controlledBusyInjection = { exactUrl: replacementOutputUrl, exactOnly: true,
     intendedResponses: 6, body: BUSY_RESPONSE_BODY, contentLength: Buffer.byteLength(BUSY_RESPONSE_BODY),
     bodySha256: digest(Buffer.from(BUSY_RESPONSE_BODY)), corsAllowOrigin: pagesUrl.origin,
@@ -394,13 +394,13 @@ async function run() {
   'all six automatic retry responses must be the exact 138-byte CORS-readable controlled busy fixture');
   assert.equal(firstReplacementOutcome.outcome, 'source-volume-failed', 'the controlled busy sequence must produce the visible source failure before recovery');
   assert.match(firstReplacementOutcome.status, /Load failed\. Data source: Another bounded ioChem-BD source file is being checked/u);
-  assert.equal(firstReplacementOutcome.state?.atomCount, anchorLastMo.atomCount,
+  assert.equal(firstReplacementOutcome.state?.atomCount, evidence.anchorLastMo.atomCount,
     'the previous 39-atom source model must remain visible after the injected busy failure');
   assert.notEqual(firstReplacementOutcome.state?.orbital?.sourceRecordId, REPLACEMENT.itemId,
     'the injected busy failure must not commit the replacement record as loaded');
   const retainedAnchorImage = await capture('anchor-retained-after-injected-busy');
-  evidence.cancellation.retainedPreviousRecordAfterBusy = { expectedItemId: anchorLastMo.itemId,
-    expectedFieldId: anchorLastMo.fieldId, expectedAtomCount: anchorLastMo.atomCount,
+  evidence.cancellation.retainedPreviousRecordAfterBusy = { expectedItemId: evidence.anchorLastMo.itemId,
+    expectedFieldId: evidence.anchorLastMo.fieldId, expectedAtomCount: evidence.anchorLastMo.atomCount,
     currentStateAtomCount: firstReplacementOutcome.state?.atomCount || null,
     currentStateItemId: firstReplacementOutcome.state?.orbital?.sourceRecordId || null,
     canvasSceneInkPixels: retainedAnchorImage.sceneInkPixels, imageSha256: retainedAnchorImage.sha256 };
