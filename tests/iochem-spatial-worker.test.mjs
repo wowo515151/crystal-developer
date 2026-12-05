@@ -191,6 +191,29 @@ test('field loading retries only the exact bounded-transfer busy response and re
     assert.equal(calls, 1, 'other 503 responses must not be retried');
 
     calls = 0;
+    let oversizedPulls = 0;
+    const oversizedUnrelated503 = async () => {
+      calls += 1;
+      const body = new ReadableStream({
+        pull(controller) {
+          oversizedPulls += 1;
+          controller.enqueue(new Uint8Array(513));
+          if (oversizedPulls >= 6) controller.close();
+        },
+      }, { highWaterMark: 0 });
+      return new Response(body, { status: 503, headers: { 'content-type': 'application/json' } });
+    };
+    const oversizedOutcome = await Promise.race([
+      iochemSpatialFields.loadField(field, dataset, { fetchImpl: oversizedUnrelated503 }).then(
+        () => ({ error: null }), error => ({ error: error?.message || String(error) })),
+      new Promise(resolve => setTimeout(() => resolve({ timedOut: true }), 1000)),
+    ]);
+    assert.equal(oversizedOutcome.timedOut, undefined, 'discarding an oversized cloned 503 body must not wait on its original stream');
+    assert.match(oversizedOutcome.error, /ioChem-BD returned HTTP 503/u);
+    assert.ok(oversizedPulls < 6, 'oversized non-success bodies must be abandoned after the bounded error prefix');
+    assert.equal(calls, 1, 'oversized unrelated responses must not be retried');
+
+    calls = 0;
     const controller = new AbortController();
     const pending = iochemSpatialFields.loadField(field, dataset, { fetchImpl: async () => { calls += 1; return busyResponse(); }, signal: controller.signal });
     setTimeout(() => controller.abort(), 25);

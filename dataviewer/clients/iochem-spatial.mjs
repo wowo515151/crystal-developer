@@ -26,11 +26,30 @@ async function sha256(bytes) {
 
 async function boundedBytes(response, limit) {
   const length = Number(response.headers.get('content-length'));
-  if (Number.isFinite(length) && length > limit) throw new Error(`The ioChem-BD response exceeds ${limit.toLocaleString()} bytes.`);
   if (!response.ok) {
-    const body = await response.json().catch(() => ({}));
-    throw new Error(String(body.error || `ioChem-BD returned HTTP ${response.status}.`).slice(0, 240));
+    const fallback = `ioChem-BD returned HTTP ${response.status}.`;
+    if (Number.isFinite(length) && length > 512) {
+      void response.body?.cancel().catch(() => {});
+      throw new Error(fallback);
+    }
+    const reader = response.body?.getReader();
+    if (!reader) throw new Error(fallback);
+    const chunks = []; let total = 0;
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > 512) { void reader.cancel().catch(() => {}); throw new Error(fallback); }
+      chunks.push(value);
+    }
+    const bytes = new Uint8Array(total); let offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+    let body;
+    try { body = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)); }
+    catch { throw new Error(fallback); }
+    throw new Error(String(body.error || fallback).slice(0, 240));
   }
+  if (Number.isFinite(length) && length > limit) throw new Error(`The ioChem-BD response exceeds ${limit.toLocaleString()} bytes.`);
   const bytes = new Uint8Array(await response.arrayBuffer());
   if (bytes.byteLength > limit) throw new Error(`The ioChem-BD response exceeds ${limit.toLocaleString()} bytes.`);
   return bytes;
@@ -60,7 +79,7 @@ async function isFileTransferBusy(response) {
       const { value, done } = await reader.read();
       if (done) break;
       total += value.byteLength;
-      if (total > 512) { await reader.cancel(); return false; }
+      if (total > 512) { void reader.cancel().catch(() => {}); return false; }
       chunks.push(value);
     }
     const bytes = new Uint8Array(total); let offset = 0;
