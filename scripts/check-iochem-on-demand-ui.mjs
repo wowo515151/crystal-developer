@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { assertHostedEnvironment } from './acquisition.mjs';
 import { sceneInkMetrics } from './dataviewer-band-metrics.mjs';
+import { iochemExportSourceMetadata } from './iochem-export-evidence.mjs';
 import { parseCube } from '../dataviewer/orbitals/volume.mjs';
 
 // A focused, normal-UI check for one live ioChem-BD result. It fetches no
@@ -115,6 +116,7 @@ async function exportField(label, expectedFieldId) {
   assert.ok(bytes.byteLength > 0 && bytes.byteLength <= MAX_EXPORT_BYTES, `${label} export exceeded the bounded inspection size`);
   const bundle = JSON.parse(bytes.toString('utf8'));
   assert.equal(bundle.schema, 'crystal-developer.volume-field.v1');
+  const sourceMetadata = iochemExportSourceMetadata(bundle);
   assert.equal(bundle.field.id, expectedFieldId);
   assert.equal(bundle.dataset.providerId, SOURCE_ID);
   assert.equal(bundle.dataset.source.id, ITEM_ID);
@@ -128,10 +130,10 @@ async function exportField(label, expectedFieldId) {
       occupancyMarker: bundle.field.occupancyMarker || null, sourceOutputSHA256: bundle.field.evaluator?.sourceOutputSHA256 || null },
     cube: { dimensions: grid.dimensions, voxelCount: grid.voxelCount, min: grid.min, max: grid.max }, frame,
     sourceOutputSHA256: bundle.dataset.source.sourceOutputSHA256 || null,
-    density: bundle.metadata.sourceDensitySampling || null,
-    densityDownload: bundle.metadata.sourceDensityDownload || null };
+    density: sourceMetadata.sourceSampling,
+    densityDownload: sourceMetadata.sourceDownload };
   evidence.exports.push(entry); save();
-  return { bundle, grid, xyz, entry };
+  return { bundle, grid, xyz, entry, sourceMetadata };
 }
 
 async function run() {
@@ -219,13 +221,13 @@ async function run() {
   assert.equal(densityExport.bundle.field.quantity, 'electron-density');
   assert.equal(densityExport.bundle.display.mode, 'cloud');
   assert.match(densityExport.bundle.originalText.split(/\r?\n/u)[1], /Electron density from Total SCF Density/u);
-  assert.deepEqual(densityExport.bundle.metadata.sourceDensitySampling.sourceDimensions, [153, 143, 105]);
-  assert.deepEqual(densityExport.bundle.metadata.sourceDensitySampling.displayDimensions, [77, 72, 53]);
-  assert.equal(densityExport.bundle.metadata.sourceDensitySampling.displayedVoxelCount, 293832);
-  assert.equal(densityExport.bundle.metadata.sourceDensitySampling.scalarValuesUnchanged, true);
-  assert.equal(densityExport.bundle.metadata.sourceDensityDownload.compressedSHA256, '6cf8945bef86207426c9b03081d9432c0b26d50707636907a8386a86746d9386');
-  assert.equal(densityExport.bundle.metadata.sourceDensityDownload.providerChecksumVerified, true);
-  assert.match(String(densityExport.bundle.metadata.sourceDensityDownload.sourceUrl), /iochem-bd\.bsc\.es/u);
+  assert.deepEqual(densityExport.sourceMetadata.sourceSampling.sourceDimensions, [153, 143, 105]);
+  assert.deepEqual(densityExport.sourceMetadata.sourceSampling.displayDimensions, [77, 72, 53]);
+  assert.equal(densityExport.sourceMetadata.sourceSampling.displayedVoxelCount, 293832);
+  assert.equal(densityExport.sourceMetadata.sourceSampling.scalarValuesUnchanged, true);
+  assert.equal(densityExport.sourceMetadata.sourceDownload.compressedSHA256, '6cf8945bef86207426c9b03081d9432c0b26d50707636907a8386a86746d9386');
+  assert.equal(densityExport.sourceMetadata.sourceDownload.providerChecksumVerified, true);
+  assert.match(String(densityExport.sourceMetadata.sourceDownload.sourceUrl), /iochem-bd\.bsc\.es/u);
   assert.match(String(densityExport.bundle.field.unitsBasis), /inferred|not stated/iu);
 
   await page.setViewportSize({ width: 375, height: 812 });

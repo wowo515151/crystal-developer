@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import worker from '../dataviewer/server/iochem-spatial.mjs';
 import { iochemSpatialFields } from '../dataviewer/clients/iochem-spatial.mjs';
 import { resolveQuery, resultScore } from '../dataviewer/clients/query.mjs';
+import { iochemExportSourceMetadata } from '../scripts/iochem-export-evidence.mjs';
 
 const ORIGIN = 'https://wowo515151.github.io';
 const API = 'https://iochem-bd.bsc.es/browse/server/api';
@@ -16,6 +17,22 @@ const ITEM_UUID = '5cddc6ea-9f58-4e5b-b98b-08a39f07d368';
 const BUNDLE_UUID = '3750d3c0-0012-46d3-8770-1457884d9ccc';
 const OUTPUT_UUID = 'fba39b63-b000-4fca-b141-6dbb4bc6ce6a';
 const DENSITY_UUID = '870788fa-6055-4ecc-b24d-bee1b36e7b0e';
+
+test('ioChem export metadata is read from the actual field-level bundle shape', () => {
+  const orbital = { schema: 'crystal-developer.volume-field.v1', dataset: { source: { id: ITEM, entryUuid: ITEM_UUID } },
+    field: { id: 'source-mo-57', quantity: 'orbital', evaluator: { sourceIndex: 57 } }, originalText: 'CUBE orbital field' };
+  assert.deepEqual(iochemExportSourceMetadata(orbital), { quantity: 'orbital', sourceSampling: null, sourceDownload: null });
+
+  const sourceSampling = { sourceDimensions: [153, 143, 105], displayDimensions: [77, 72, 53], displayedVoxelCount: 293832, scalarValuesUnchanged: true };
+  const sourceDownload = { itemId: ITEM, entryUuid: ITEM_UUID, compressedSHA256: 'a'.repeat(64), providerChecksumVerified: true,
+    sourceUrl: 'https://iochem-bd.bsc.es/browse/handle/100/7732' };
+  const density = { schema: 'crystal-developer.volume-field.v1', dataset: { source: { id: ITEM, entryUuid: ITEM_UUID } },
+    field: { id: 'source-density-grid', quantity: 'electron-density', sourceSampling, sourceDownload }, originalText: 'CUBE density field' };
+  assert.deepEqual(iochemExportSourceMetadata(density), { quantity: 'electron-density', sourceSampling, sourceDownload });
+  assert.throws(() => iochemExportSourceMetadata({ ...density, field: { ...density.field, sourceSampling: undefined } }), /must retain its source sampling/u);
+  assert.throws(() => iochemExportSourceMetadata({ ...orbital, field: { ...orbital.field, sourceSampling } }), /cannot claim density sampling/u);
+});
+
 const checksumDigest = async (algorithm, data) => {
   if (String(algorithm).toUpperCase() === 'MD5') return createHash('md5').update(Buffer.from(data)).digest().buffer.slice(0);
   return webcrypto.subtle.digest(algorithm, data);

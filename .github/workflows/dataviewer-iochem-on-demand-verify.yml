@@ -60,7 +60,7 @@ jobs:
           node node_modules/playwright/cli.js install --with-deps chromium
       - name: Verify pinned checker and exact deployed release
         run: |
-          echo "80168b79d1fa9cca7edffa80f88a08a88a9cd04989c22988892ffe8f988fbef0  scripts/check-iochem-on-demand-ui.mjs" | sha256sum --check --status
+          echo "de64341246959ab92753b7f3789c1c8ea214de7f708d50f95a43260b49eed83a  scripts/check-iochem-on-demand-ui.mjs" | sha256sum --check --status
           node scripts/check-dataviewer.mjs
           node scripts/check-iochem-on-demand-ui.mjs
       - name: Retain exact-origin JSON and rendered evidence
