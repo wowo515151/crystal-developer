@@ -55,6 +55,7 @@ test('stager checks hosted identity before it copies the smallest locked assets'
   assert.match(stager, /'worker\.js'/u);
   assert.match(stager, /'cpp\/lammps\.js'/u);
   assert.match(stager, /expectedViewerIntegrity/u);
+  assert.match(stager, /is licensed under a BSD-3-Clause license/iu);
   assert.match(stager, /assert\.ok\(!existsSync\(site\), 'private pilot site directory must not pre-exist'/u);
   assert.doesNotMatch(stager, /assert\.ok\(!existsSync\(siteParent\)/u);
   assert.doesNotMatch(stager, /lammps-kokkos|lammps-atomify\.js/u);

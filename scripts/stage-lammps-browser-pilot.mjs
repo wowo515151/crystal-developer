@@ -104,7 +104,7 @@ assert.equal(viewerManifest.version, '3.0.0');
 assert.equal(viewerManifest.license, 'BSD-3-Clause');
 const viewerBytes = ordinaryFile(path.join(viewerPackageRoot, 'build/3Dmol-min.js'), 8 * 1024 * 1024);
 const viewerLicenseBytes = ordinaryFile(path.join(viewerPackageRoot, 'LICENSE'), 1024 * 1024);
-assert.match(viewerLicenseBytes.toString('utf8'), /BSD 3-Clause License/u);
+assert.match(viewerLicenseBytes.toString('utf8'), /is licensed under a BSD-3-Clause license/iu);
 mkdirSync(path.join(site, 'viewer'), { recursive: true, mode: 0o700 });
 writeFileSync(path.join(site, 'viewer/3Dmol-min.js'), viewerBytes, { flag: 'wx', mode: 0o600 });
 writeFileSync(path.join(site, 'third-party/3dmol-BSD-3-Clause-LICENSE'), viewerLicenseBytes, { flag: 'wx', mode: 0o600 });
