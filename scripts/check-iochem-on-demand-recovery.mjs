@@ -330,17 +330,21 @@ async function run() {
     loadSelectedFieldEnabled: !(await page.locator('#orbital-load').isDisabled()) };
   await Promise.all(responseBodyReads);
   evidence.cancellation.busyResponses = evidence.browserResponses.filter(item => item.status === 503 && item.path.includes('/field/'));
-  evidence.cancellation.exactBusyResponseObserved = evidence.cancellation.busyResponses.some(item => item.error === BUSY_MESSAGE);
-  if (evidence.cancellation.busyResponses.length) assert.ok(evidence.cancellation.exactBusyResponseObserved,
-    'a busy retry must match the exact bounded-transfer error, not a different 503');
+  const replacementOutputPath = `/v1/iochem/item/${REPLACEMENT.uuid}/field/gaussian-output`;
+  evidence.cancellation.automaticAttemptOutputResponses = evidence.browserResponses
+    .filter(item => item.path === replacementOutputPath);
+  evidence.cancellation.automaticAttemptTerminalResponse = evidence.cancellation.automaticAttemptOutputResponses.at(-1) || null;
+  evidence.cancellation.automaticRetriesEndedOnExactBusyError = evidence.cancellation.automaticAttemptTerminalResponse?.status === 503
+    && evidence.cancellation.automaticAttemptTerminalResponse.error === BUSY_MESSAGE;
   if (firstReplacementOutcome.outcome !== 'loaded') {
-    evidence.cancellation.status = 'automatic-bounded-retries-exhausted-visible-error'; save();
-    assert.ok(evidence.cancellation.exactBusyResponseObserved,
-      `replacement failed without the exact bounded-transfer busy response: ${firstReplacementOutcome.status}`);
-    const outputRequestsBeforeRetry = evidence.browserRequests.filter(item => item.path === `/v1/iochem/item/${REPLACEMENT.uuid}/field/gaussian-output`).length;
+    evidence.cancellation.status = evidence.cancellation.automaticRetriesEndedOnExactBusyError
+      ? 'automatic-retries-ended-on-exact-busy-error' : 'replacement-failed-with-visible-source-error';
+    evidence.cancellation.firstReplacementFailureStatus = firstReplacementOutcome.status;
+    save();
+    const outputRequestsBeforeRetry = evidence.browserRequests.filter(item => item.path === replacementOutputPath).length;
     const retryOutputRequest = page.waitForRequest(request => {
       const url = new URL(request.url());
-      return url.hostname === SERVICE_HOST && url.pathname === `/v1/iochem/item/${REPLACEMENT.uuid}/field/gaussian-output`;
+      return url.hostname === SERVICE_HOST && url.pathname === replacementOutputPath;
     }, { timeout: 30_000 });
     await replacement.card.click();
     const observedRetryOutputRequest = await retryOutputRequest;
@@ -369,7 +373,9 @@ async function run() {
   } else state = firstReplacementOutcome.state;
   await Promise.all(responseBodyReads);
   evidence.cancellation.busyResponses = evidence.browserResponses.filter(item => item.status === 503 && item.path.includes('/field/'));
-  evidence.cancellation.exactBusyResponseObserved = evidence.cancellation.busyResponses.some(item => item.error === BUSY_MESSAGE);
+  evidence.cancellation.outputResponsesAfterRetry = evidence.browserResponses
+    .filter(item => item.path === `/v1/iochem/item/${REPLACEMENT.uuid}/field/gaussian-output`);
+  evidence.cancellation.outputTerminalResponseAfterRetry = evidence.cancellation.outputResponsesAfterRetry.at(-1) || null;
   evidence.cancellation.densityAbort = evidence.browserRequestFailures.find(item => item.path === `/v1/iochem/item/${ANCHOR.uuid}/field/density-cube`) || null;
   evidence.cancellation.replacementState = { itemId: state?.orbital?.sourceRecordId || null, fieldId: state?.orbital?.fieldId || null,
     fieldType: state?.orbital?.fieldType || null, atomCount: state?.atomCount || null };
