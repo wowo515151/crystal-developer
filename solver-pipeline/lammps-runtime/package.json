@@ -1,0 +1,10 @@
+{
+  "name": "@crystal/lammps-browser-pilot",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Private hosted-only LAMMPS serial browser runtime pilot",
+  "dependencies": {
+    "lammps.js": "1.6.2"
+  }
+}
