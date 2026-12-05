@@ -28,9 +28,11 @@ const DENSITY_FIELD = 'source-density-grid';
 const C6H6 = { itemId: '000137727', uuid: '16b23dc9-d7e9-4f96-848d-61f5e92f5668', formula: 'C6H6' };
 const ANCHOR = { itemId: '000010270', uuid: 'cf7c46b2-8433-40dc-a4e7-a60e586ca4f5' };
 const REPLACEMENT = { itemId: '000105026', uuid: 'b85b6339-f742-463e-b6dc-643cf210bec9', formula: 'CH4' };
-const MAX_IMAGES = 4;
+const MAX_IMAGES = 5;
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const BUSY_MESSAGE = 'Another bounded ioChem-BD source file is being checked; retry after it completes.';
+const BUSY_RESPONSE_BODY = JSON.stringify({ error: BUSY_MESSAGE, source: 'ioChem-BD Browse API', status: 503 });
+assert.equal(Buffer.byteLength(BUSY_RESPONSE_BODY), 138, 'controlled busy fixture must match the observed 138-byte error envelope');
 const evidenceDir = path.resolve('dataviewer-evidence');
 const imageDir = path.join(evidenceDir, 'iochem-on-demand-recovery-images');
 const evidencePath = path.join(evidenceDir, 'iochem-on-demand-recovery.json');
@@ -52,6 +54,9 @@ const evidence = {
 let browser;
 let page;
 const responseBodyReads = [];
+const syntheticBusyRequests = new WeakSet();
+const syntheticBusyAttempts = [];
+const liveReplacementOutputContinuations = [];
 
 function save() {
   mkdirSync(evidenceDir, { recursive: true }); mkdirSync(imageDir, { recursive: true });
@@ -202,7 +207,15 @@ async function run() {
     const row = { method: response.request().method(), path: url.pathname, status: response.status(), at: new Date().toISOString(),
       contentLength: Number(headers['content-length']) || null, itemId: headers['x-iochem-item-id'] || null,
       entryUuid: headers['x-iochem-entry-uuid'] || null, fieldKey: headers['x-iochem-field-key'] || null,
-      sourceSha256: headers['x-iochem-file-sha256'] || null, providerChecksumVerified: headers['x-iochem-provider-checksum-verified'] || null };
+      sourceSha256: headers['x-iochem-file-sha256'] || null, providerChecksumVerified: headers['x-iochem-provider-checksum-verified'] || null,
+      accessControlAllowOrigin: headers['access-control-allow-origin'] || null,
+      injectedByHarness: syntheticBusyRequests.has(response.request()) };
+    const pendingSyntheticAttempt = response.status() === 503 && syntheticBusyAttempts.find(item => item.path === url.pathname && !item.responseAt);
+    if (pendingSyntheticAttempt) {
+      pendingSyntheticAttempt.responseAt = row.at;
+      row.injectedByHarness = true;
+      row.syntheticAttempt = pendingSyntheticAttempt.attempt;
+    }
     evidence.browserResponses.push(row); save();
     if (response.status() === 503 && url.pathname.includes('/field/') && Number(headers['content-length']) <= 512) {
       const read = response.body().then(bytes => {
@@ -320,6 +333,40 @@ async function run() {
   assert.match(postSearchCancellationMessage, /field loading was cancelled because a new search started/i);
   assert.equal(searchResponse.status(), 200);
   assert.ok(replacement, 'cancellation recovery must switch through the exact visible CH4 result card');
+  const replacementOutputPath = `/v1/iochem/item/${REPLACEMENT.uuid}/field/gaussian-output`;
+  const replacementOutputUrl = `https://${SERVICE_HOST}${replacementOutputPath}`;
+  let injectedBusyCount = 0;
+  const injectedBusyRoute = async route => {
+    const request = route.request();
+    if (request.method() === 'GET' && injectedBusyCount < 6) {
+      injectedBusyCount++;
+      syntheticBusyRequests.add(request);
+      syntheticBusyAttempts.push({ attempt: injectedBusyCount, method: request.method(), path: replacementOutputPath,
+        source: 'controlled-test-route; not an ioChem-BD provider response', at: new Date().toISOString(),
+        status: 503, contentLength: Buffer.byteLength(BUSY_RESPONSE_BODY), bodySha256: digest(Buffer.from(BUSY_RESPONSE_BODY)),
+        corsAllowOrigin: pagesUrl.origin, responseAt: null });
+      await route.fulfill({ status: 503, body: BUSY_RESPONSE_BODY, headers: {
+        'access-control-allow-origin': pagesUrl.origin, 'access-control-allow-methods': 'GET, OPTIONS',
+        'access-control-allow-headers': 'Accept', 'access-control-max-age': '600', 'vary': 'Origin',
+        'cache-control': 'no-store', 'content-type': 'application/json; charset=utf-8',
+        'content-length': String(Buffer.byteLength(BUSY_RESPONSE_BODY)),
+      } });
+      return;
+    }
+    liveReplacementOutputContinuations.push({ method: request.method(), path: replacementOutputPath,
+      source: 'live fixed ioChem-BD Sites service', at: new Date().toISOString() });
+    await route.continue();
+  };
+  await page.route(replacementOutputUrl, injectedBusyRoute);
+  const anchorStateBeforeReplacement = await getState();
+  evidence.cancellation.previousRecordState = { sourceItemId: anchorLastMo.itemId, fieldId: anchorLastMo.fieldId,
+    atomCount: anchorLastMo.atomCount, viewerStateAtomCount: anchorStateBeforeReplacement?.atomCount || null };
+  evidence.cancellation.controlledBusyInjection = { exactUrl: replacementOutputUrl, exactOnly: true,
+    intendedResponses: 6, body: BUSY_RESPONSE_BODY, contentLength: Buffer.byteLength(BUSY_RESPONSE_BODY),
+    bodySha256: digest(Buffer.from(BUSY_RESPONSE_BODY)), corsAllowOrigin: pagesUrl.origin,
+    sourceDisclosure: 'Injected by the UI test harness; not returned by the provider or service.',
+    injectedResponses: syntheticBusyAttempts, liveContinuations: liveReplacementOutputContinuations };
+  save();
   await replacement.card.click();
   const firstReplacementOutcome = await waitForSelectedRecordOutcome(REPLACEMENT);
   evidence.cancellation.firstReplacementAttempt = { outcome: firstReplacementOutcome.outcome,
@@ -330,15 +377,40 @@ async function run() {
     loadSelectedFieldEnabled: !(await page.locator('#orbital-load').isDisabled()) };
   await Promise.all(responseBodyReads);
   evidence.cancellation.busyResponses = evidence.browserResponses.filter(item => item.status === 503 && item.path.includes('/field/'));
-  const replacementOutputPath = `/v1/iochem/item/${REPLACEMENT.uuid}/field/gaussian-output`;
   evidence.cancellation.automaticAttemptOutputResponses = evidence.browserResponses
     .filter(item => item.path === replacementOutputPath);
   evidence.cancellation.automaticAttemptTerminalResponse = evidence.cancellation.automaticAttemptOutputResponses.at(-1) || null;
-  evidence.cancellation.automaticRetriesEndedOnExactBusyError = evidence.cancellation.automaticAttemptTerminalResponse?.status === 503
-    && evidence.cancellation.automaticAttemptTerminalResponse.error === BUSY_MESSAGE;
+  evidence.cancellation.automaticRetriesEndedOnInjectedBusyError = evidence.cancellation.automaticAttemptTerminalResponse?.status === 503
+    && evidence.cancellation.automaticAttemptTerminalResponse.error === BUSY_MESSAGE
+    && evidence.cancellation.automaticAttemptTerminalResponse.injectedByHarness === true;
+  evidence.cancellation.controlledBusyInjection.injectedResponseCount = syntheticBusyAttempts.length;
+  evidence.cancellation.controlledBusyInjection.liveContinuations = liveReplacementOutputContinuations;
+  assert.equal(syntheticBusyAttempts.length, 6, 'the controlled route must inject exactly six bounded busy responses');
+  assert.equal(evidence.cancellation.automaticAttemptOutputResponses.length, 6,
+    'the selected Gaussian output must make exactly six requests before the client displays the bounded busy error');
+  assert.ok(evidence.cancellation.automaticAttemptOutputResponses.every(item => item.injectedByHarness === true
+    && item.status === 503 && item.contentLength === 138 && item.error === BUSY_MESSAGE
+    && item.accessControlAllowOrigin === pagesUrl.origin),
+  'all six automatic retry responses must be the exact 138-byte CORS-readable controlled busy fixture');
+  assert.equal(firstReplacementOutcome.outcome, 'source-volume-failed', 'the controlled busy sequence must produce the visible source failure before recovery');
+  assert.match(firstReplacementOutcome.status, /Load failed\. Data source: Another bounded ioChem-BD source file is being checked/u);
+  assert.equal(firstReplacementOutcome.state?.atomCount, anchorLastMo.atomCount,
+    'the previous 39-atom source model must remain visible after the injected busy failure');
+  assert.notEqual(firstReplacementOutcome.state?.orbital?.sourceRecordId, REPLACEMENT.itemId,
+    'the injected busy failure must not commit the replacement record as loaded');
+  const retainedAnchorImage = await capture('anchor-retained-after-injected-busy');
+  evidence.cancellation.retainedPreviousRecordAfterBusy = { expectedItemId: anchorLastMo.itemId,
+    expectedFieldId: anchorLastMo.fieldId, expectedAtomCount: anchorLastMo.atomCount,
+    currentStateAtomCount: firstReplacementOutcome.state?.atomCount || null,
+    currentStateItemId: firstReplacementOutcome.state?.orbital?.sourceRecordId || null,
+    canvasSceneInkPixels: retainedAnchorImage.sceneInkPixels, imageSha256: retainedAnchorImage.sha256 };
+  assert.ok(retainedAnchorImage.sceneInkPixels > 80, 'the prior source orbital scene must remain visible during the controlled busy error');
+  evidence.cancellation.controlledBusyInjection.injectedResponses = syntheticBusyAttempts;
+  evidence.cancellation.controlledBusyInjection.status = 'six exact busy 503 responses injected by the UI test route; later route requests continue live';
+  save();
   if (firstReplacementOutcome.outcome !== 'loaded') {
-    evidence.cancellation.status = evidence.cancellation.automaticRetriesEndedOnExactBusyError
-      ? 'automatic-retries-ended-on-exact-busy-error' : 'replacement-failed-with-visible-source-error';
+    evidence.cancellation.status = evidence.cancellation.automaticRetriesEndedOnInjectedBusyError
+      ? 'automatic-retries-ended-on-controlled-injected-busy-error' : 'replacement-failed-with-visible-source-error';
     evidence.cancellation.firstReplacementFailureStatus = firstReplacementOutcome.status;
     const densityAbort = evidence.browserRequestFailures.find(item => item.path === `/v1/iochem/item/${ANCHOR.uuid}/field/${DENSITY_FIELD}`
       && /ERR_ABORTED/u.test(item.failureText || ''));
@@ -363,16 +435,30 @@ async function run() {
     const observedRetryOutputRequest = await retryOutputRequest;
     const manualRetryOutcome = await waitForSelectedRecordOutcome(REPLACEMENT, 45_000);
     state = manualRetryOutcome.state || await getState();
+    await page.unroute(replacementOutputUrl, injectedBusyRoute);
     const outputRequestsAfterRetry = evidence.browserRequests.filter(item => item.path === `/v1/iochem/item/${REPLACEMENT.uuid}/field/gaussian-output`).length;
     assert.ok(outputRequestsAfterRetry > outputRequestsBeforeRetry,
       'reselecting the visible CH4 result must start a fresh Gaussian-output request for its exact UUID');
+    const liveGaussianResponse = evidence.browserResponses.filter(item => item.path === replacementOutputPath).at(-1) || null;
+    assert.ok(liveReplacementOutputContinuations.length > 0,
+      'the visible retry after the injected busy sequence must continue through to the live fixed service');
+    assert.equal(liveGaussianResponse?.status, 200, 'visible retry must receive the real selected Gaussian output');
+    assert.equal(liveGaussianResponse?.injectedByHarness, false, 'the committed Gaussian output must not be a harness response');
+    assert.equal(liveGaussianResponse?.itemId, REPLACEMENT.itemId);
+    assert.equal(liveGaussianResponse?.entryUuid, REPLACEMENT.uuid);
+    assert.equal(liveGaussianResponse?.fieldKey, 'gaussian-output');
+    assert.equal(liveGaussianResponse?.accessControlAllowOrigin, pagesUrl.origin);
+    assert.match(liveGaussianResponse?.sourceSha256 || '', /^[a-f0-9]{64}$/u);
+    assert.equal(liveGaussianResponse?.providerChecksumVerified, 'true');
     const replacementSourceGeometry = { atomCount: state?.atomCount || null,
       sourceRecordId: state?.orbital?.sourceRecordId || null,
-      datasetId: state?.orbital?.datasetId || null };
+      datasetId: state?.orbital?.datasetId || null, fieldId: state?.orbital?.fieldId || null };
+    assert.equal(replacementSourceGeometry.fieldId, 'source-mo-5', 'the real CH4 load must expose its actual source MO 5');
     evidence.cancellation.manualVisibleRetry = { outputRequestsBeforeRetry, fieldId: state?.orbital?.fieldId || null,
       reselectedVisibleCard: { itemId: replacement.itemId, uuid: replacement.uuid, text: replacement.text },
       retryOutputRequest: { method: observedRetryOutputRequest.method(), url: new URL(observedRetryOutputRequest.url()).pathname },
       outputRequestsAfterRetry, replacementSourceGeometry,
+      liveGaussianResponse,
       outcome: manualRetryOutcome.outcome === 'loaded'
         && replacementSourceGeometry.sourceRecordId === REPLACEMENT.itemId
         && replacementSourceGeometry.datasetId === `iochem-${REPLACEMENT.uuid}`
