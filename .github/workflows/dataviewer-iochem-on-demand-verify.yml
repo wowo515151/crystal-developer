@@ -33,6 +33,11 @@ on:
         type: boolean
         required: false
         default: false
+      recovery_anchor_only:
+        description: Reuse retained same-release C6H6 mobile evidence and run only anchor recovery checks
+        type: boolean
+        required: false
+        default: false
 permissions: {}
 concurrency:
   group: r0-pages-iochem-on-demand-verify
@@ -58,6 +63,7 @@ jobs:
       EXPECTED_SITE_RELEASE_SHA256: ${{ inputs.site_release_sha256 }}
       EXPECTED_SITE_INVENTORY_SHA256: ${{ inputs.site_inventory_sha256 }}
       EXPECTED_ORBITAL_LIBRARY_SHA256: ${{ inputs.orbital_library_sha256 }}
+      RECOVERY_ANCHOR_ONLY: ${{ inputs.recovery_anchor_only }}
       BROWSER_CHANNEL: chrome
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -89,7 +95,7 @@ jobs:
       - name: Verify cancellation recovery and mobile layout
         if: inputs.run_cancel_recovery == true
         run: |
-          echo "4c819cc7a2d848a28a06e3cab2e848149743f6a910061a96fc55ad9749b8bbf5  scripts/check-iochem-on-demand-recovery.mjs" | sha256sum --check --status
+          echo "4a682eb7ea1f870f1ea2a5e0ab51b9ec59e233c4e28152b5db17609c2a9d9860  scripts/check-iochem-on-demand-recovery.mjs" | sha256sum --check --status
           node scripts/check-iochem-on-demand-recovery.mjs
       - name: Retain exact-origin JSON and rendered evidence
         if: always()

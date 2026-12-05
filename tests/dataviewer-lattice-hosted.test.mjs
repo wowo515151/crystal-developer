@@ -139,6 +139,8 @@ test('focused ioChem recovery verifier is separately pinned and can run without 
   const checkerSha = createHash('sha256').update(checker).digest('hex');
   assert.match(workflow, new RegExp(`${checkerSha}\\s+scripts/check-iochem-on-demand-recovery\\.mjs`, 'iu'));
   assert.match(workflow, /name: Verify cancellation recovery and mobile layout\s+if: inputs\.run_cancel_recovery == true[\s\S]*node scripts\/check-iochem-on-demand-recovery\.mjs/u);
+  assert.match(workflow, /recovery_anchor_only:[\s\S]*default: false/u);
+  assert.match(workflow, /RECOVERY_ANCHOR_ONLY: \$\{\{ inputs\.recovery_anchor_only \}\}/u);
   assert.match(workflow, /name: Verify broad visible-source matrix\s+if: inputs\.run_broad_matrix == true/u);
   assert.match(workflow, /dataviewer-evidence\/iochem-on-demand-recovery\.json/u);
   assert.match(workflow, /dataviewer-evidence\/iochem-on-demand-recovery-images\/\*\.png/u);

@@ -10,6 +10,8 @@ assertHostedEnvironment();
 const pagesUrl = new URL(process.env.PAGES_URL || '');
 const expectedProductCommit = String(process.env.EXPECTED_SOURCE_COMMIT || '').toLowerCase();
 const expectedCheckerCommit = String(process.env.EXPECTED_CHECKER_COMMIT || expectedProductCommit).toLowerCase();
+const anchorOnlyMode = process.env.RECOVERY_ANCHOR_ONLY === 'true';
+assert.ok(!process.env.RECOVERY_ANCHOR_ONLY || ['true', 'false'].includes(process.env.RECOVERY_ANCHOR_ONLY));
 assert.equal(pagesUrl.protocol, 'https:');
 assert.equal(pagesUrl.origin, 'https://wowo515151.github.io');
 assert.equal(pagesUrl.pathname.replace(/\/+$/u, ''), '/crystal-developer');
@@ -39,8 +41,11 @@ const evidence = {
   expectedProductCommit, expectedCheckerCommit, repository: process.env.GITHUB_REPOSITORY,
   workflowRunId: process.env.GITHUB_RUN_ID || null, attempt: process.env.GITHUB_RUN_ATTEMPT || null,
   priorEvidenceReferences: { broadRun: '47461871140', focusedRun: '47460106865', ordinaryChrome: 'on-demand-broad-ordinary-completion.json' },
+  reusedEvidence: anchorOnlyMode ? [{ runId: '47467724349', artifact: 'iochem-on-demand-recovery.json',
+    sha256: '580d38ec8e215aef416395ecfa760977e76924f66e071379a7cedbd9d6fa9273',
+    scope: 'same-release C6H6 mobile MO+density screenshots and numeric layout metrics, retained before the MO198 checker assertion' }] : [],
   bounds: { formulaQueries: 2, selectedItems: 3, screenshots: MAX_IMAGES, screenshotBytes: MAX_IMAGE_BYTES,
-    capturedErrorBodyBytes: 512, providerPayloadsAreLive: true, localCatalogueOrPayloadFallback: false },
+    capturedErrorBodyBytes: 512, providerPayloadsAreLive: true, localCatalogueOrPayloadFallback: false, anchorOnlyMode },
   searches: [], selections: [], browserRequests: [], browserResponses: [], browserRequestFailures: [], images: [],
   mobileLayouts: [], cancellation: null,
 };
@@ -200,7 +205,12 @@ async function run() {
   });
   await prepareUi();
 
+  let state;
   await page.setViewportSize({ width: 375, height: 812 });
+  if (anchorOnlyMode) {
+    evidence.reusedEvidenceStatus = 'same-product C6H6 mobile evidence referenced from prior failed checker run; this invocation continues only anchor MO198, cancellation, and CH4 transition';
+    save();
+  } else {
   const c6Cards = await visibleSearch('C6H6');
   evidence.c6h6Query = { displayed: c6Cards.length, selectedItemId: C6H6.itemId,
     selectedSourceUuid: C6H6.uuid, targetCardText: c6Cards.find(item => item.itemId === C6H6.itemId && item.uuid === C6H6.uuid)?.text || null };
@@ -215,7 +225,7 @@ async function run() {
       && state?.orbital?.sourceRecordId === itemId && state?.orbital?.datasetId === `iochem-${uuid}`
       && state?.orbital?.fieldType === 'orbital';
   }, { itemId: C6H6.itemId, uuid: C6H6.uuid }, { timeout: 90_000 });
-  let state = await getState();
+  state = await getState();
   evidence.c6h6Mo = { itemId: state.orbital.sourceRecordId, uuid: state.orbital.datasetId.replace(/^iochem-/u, ''),
     fieldId: state.orbital.fieldId, fieldType: state.orbital.fieldType, units: state.orbital.fieldUnits,
     atomCount: state.atomCount, gridDimensions: state.orbital.gridDimensions, visibleInkPixels: null };
@@ -231,6 +241,7 @@ async function run() {
   const c6DensityImage = await capture('c6h6-mobile-density'); evidence.c6h6Density.visibleInkPixels = c6DensityImage.sceneInkPixels; save();
   const c6DensityLayout = await layoutMetrics('C6H6 density at 375px');
   assert.ok(c6DensityImage.sceneInkPixels > 80, 'C6H6 mobile density must show a nonblank cloud');
+  }
 
   state = await selectRecord(ANCHOR);
   evidence.anchorDefault = { itemId: state.orbital.sourceRecordId, fieldId: state.orbital.fieldId,
@@ -246,7 +257,8 @@ async function run() {
   await contourSlider.focus();
   await contourSlider.press('Home');
   const selectedLegalContour = await contourSlider.inputValue();
-  assert.ok(Math.abs(Number(selectedLegalContour) - Number(legalContourMinimum)) < 1e-9,
+  const contourTolerance = 1e-12 * Math.max(1, Math.abs(Number(legalContourMinimum)));
+  assert.ok(Math.abs(Number(selectedLegalContour) - Number(legalContourMinimum)) < contourTolerance,
     'anchor MO198 must use the actual legal slider minimum');
   evidence.anchorLastMoRequestedContour = { legalMinimum: legalContourMinimum, selected: selectedLegalContour };
   save();
@@ -254,7 +266,7 @@ async function run() {
   evidence.anchorLastMo = { itemId: coreLastState.orbital.sourceRecordId, fieldId: coreLastState.orbital.fieldId,
     fieldType: coreLastState.orbital.fieldType, units: coreLastState.orbital.fieldUnits,
     isovalue: coreLastState.orbital.isovalue, atomCount: coreLastState.atomCount };
-  assert.ok(Math.abs(coreLastState.orbital.isovalue - Number(legalContourMinimum)) < 1e-9,
+  assert.ok(Math.abs(coreLastState.orbital.isovalue - Number(legalContourMinimum)) < contourTolerance,
     'active MO198 contour must reflect the actual legal slider minimum');
   save();
   const lastMoImage = await capture('anchor-mo198-low-contour');
@@ -321,14 +333,15 @@ async function run() {
   save();
   assert.ok(replacementImage.sceneInkPixels > 80, 'mobile record transition must retain a visible source MO');
   evidence.mobileLayoutAssertions = {
-    c6h6MoFits: c6MoLayout.documentScrollWidth <= 376 && c6MoLayout.bodyScrollWidth <= 376,
-    c6h6DensityFits: c6DensityLayout.documentScrollWidth <= 376 && c6DensityLayout.bodyScrollWidth <= 376,
+    c6h6MoFits: anchorOnlyMode ? null : c6MoLayout.documentScrollWidth <= 376 && c6MoLayout.bodyScrollWidth <= 376,
+    c6h6DensityFits: anchorOnlyMode ? null : c6DensityLayout.documentScrollWidth <= 376 && c6DensityLayout.bodyScrollWidth <= 376,
     replacementFits: replacementLayout.documentScrollWidth <= 376 && replacementLayout.bodyScrollWidth <= 376,
   };
   save();
-  assert.ok(evidence.mobileLayoutAssertions.c6h6MoFits && evidence.mobileLayoutAssertions.c6h6DensityFits
-    && evidence.mobileLayoutAssertions.replacementFits,
-  'all mobile views must fit the 375px viewport without horizontal document overflow');
+  assert.ok(evidence.mobileLayoutAssertions.replacementFits,
+    'CH4 replacement view must fit the 375px viewport without horizontal document overflow');
+  if (!anchorOnlyMode) assert.ok(evidence.mobileLayoutAssertions.c6h6MoFits && evidence.mobileLayoutAssertions.c6h6DensityFits,
+    'C6H6 mobile views must fit the 375px viewport without horizontal document overflow');
 
   evidence.state = 'passed'; evidence.completedAt = new Date().toISOString(); save();
   console.log(JSON.stringify({ state: evidence.state, c6h6VisibleMatches: evidence.c6h6Query.displayed,
