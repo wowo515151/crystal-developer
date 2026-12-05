@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assertHostedEnvironment } from './acquisition.mjs';
 import { assertNoRootExtensions } from './bootstrap-policy.mjs';
+import { inspectLammpsRuntimeImportClosure } from './lammps-runtime-import-closure.mjs';
 
 const root = path.resolve(fileURLToPath(new URL('../', import.meta.url)));
 const candidate = path.join(root, 'solver-pipeline/lammps-runtime');
@@ -71,11 +72,9 @@ const licenseText = licenseBytes.toString('utf8');
 assert.match(licenseText, /GNU GENERAL PUBLIC LICENSE[\s\S]{0,80}Version 2/u, 'the package license text must be GPL version 2');
 
 const dist = path.join(packageRoot, 'dist');
-const lammpsFiles = [
-  ['client.js', path.join(dist, 'client.js'), 4 * 1024 * 1024],
-  ['worker.js', path.join(dist, 'worker.js'), 4 * 1024 * 1024],
-  ['cpp/lammps.js', path.join(dist, 'cpp/lammps.js'), 20 * 1024 * 1024],
-];
+const runtimeClosure = inspectLammpsRuntimeImportClosure({
+  readModule: relative => ordinaryFile(path.join(dist, relative), relative === 'cpp/lammps.js' ? 20 * 1024 * 1024 : 4 * 1024 * 1024),
+});
 const siteParent = path.resolve(process.env.RUNNER_TEMP, `lammps-browser-pilot-${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT}`);
 const site = path.join(siteParent, 'site');
 assert.ok(!existsSync(site), 'private pilot site directory must not pre-exist');
@@ -83,14 +82,23 @@ mkdirSync(site, { recursive: true, mode: 0o700 });
 mkdirSync(path.join(site, 'engine/cpp'), { recursive: true, mode: 0o700 });
 mkdirSync(path.join(site, 'third-party'), { recursive: true, mode: 0o700 });
 const copied = [];
-for (const [relative, source, budget] of lammpsFiles) {
-  const bytes = ordinaryFile(source, budget);
-  const destination = path.join(site, 'engine', relative);
+for (const file of runtimeClosure.files) {
+  const bytes = ordinaryFile(path.join(dist, file.path.slice('engine/'.length)), file.bytes);
+  assert.equal(sha256(bytes), file.sha256, `pinned module changed during private staging: ${file.path}`);
+  const destination = path.join(site, file.path);
   mkdirSync(path.dirname(destination), { recursive: true, mode: 0o700 });
   writeFileSync(destination, bytes, { flag: 'wx', mode: 0o600 });
-  copied.push({ path: `engine/${relative}`, bytes: bytes.length, sha256: sha256(bytes) });
+  copied.push({ path: file.path, bytes: bytes.length, sha256: file.sha256 });
 }
 writeFileSync(path.join(site, 'third-party/lammps.js-GPL-2.0-LICENSE'), licenseBytes, { flag: 'wx', mode: 0o600 });
+const runtimeImportInventory = { schema: 1, package: 'lammps.js@1.6.2', packageCommit: expectedPackage.sourceCommit,
+  selectedVariant: 'serial', selectedWasmModule: 'engine/cpp/lammps.js', totalBytes: runtimeClosure.totalBytes,
+  staticImportCount: runtimeClosure.staticEdges.length, dynamicImportCount: runtimeClosure.dynamicImports.length,
+  staticEdges: runtimeClosure.staticEdges, dynamicImports: runtimeClosure.dynamicImports,
+  stagedModules: runtimeClosure.files };
+const runtimeImportBytes = Buffer.from(JSON.stringify(runtimeImportInventory, null, 2) + '\n');
+assert.ok(runtimeImportBytes.length <= 64 * 1024, 'runtime import inventory exceeds metadata budget');
+writeFileSync(path.join(site, 'third-party/lammps-runtime-imports.json'), runtimeImportBytes, { flag: 'wx', mode: 0o600 });
 
 const viewerPackageRoot = path.join(root, 'node_modules/3dmol');
 const rootLock = JSON.parse(ordinaryFile(path.join(root, 'package-lock.json'), 4 * 1024 * 1024).toString('utf8'));
@@ -134,7 +142,12 @@ const inventory = [
   { path: 'third-party/lammps.js-GPL-2.0-LICENSE', bytes: licenseBytes.length, sha256: sha256(licenseBytes) },
   { path: 'third-party/3dmol-BSD-3-Clause-LICENSE', bytes: viewerLicenseBytes.length, sha256: sha256(viewerLicenseBytes) },
   { path: 'third-party/NOTICE.txt', bytes: Buffer.byteLength(notice) },
+  { path: 'third-party/lammps-runtime-imports.json', bytes: runtimeImportBytes.length, sha256: sha256(runtimeImportBytes) },
 ];
-assert.equal(inventory.length, 9);
 assert.ok(inventory.reduce((sum, item) => sum + item.bytes, 0) <= 36 * 1024 * 1024, 'private pilot site exceeds staged asset budget');
-console.log(JSON.stringify({ state: 'private-lammps-pilot-staged', site, package: expectedPackage, licenseDisposition: 'GPLv2; npm MIT metadata conflict recorded', files: inventory }));
+console.log(JSON.stringify({ state: 'private-lammps-pilot-staged', site, package: expectedPackage,
+  licenseDisposition: 'GPLv2; npm MIT metadata conflict recorded', runtimeImportSummary: {
+    selectedVariant: runtimeImportInventory.selectedVariant, stagedModuleCount: runtimeClosure.files.length,
+    staticImportCount: runtimeClosure.staticEdges.length, dynamicImports: runtimeClosure.dynamicImports.map(({ from, kind, specifier, resolved, selected }) => ({ from, kind, specifier, resolved, selected })),
+    totalBytes: runtimeClosure.totalBytes, stagedPaths: runtimeClosure.files.map(file => file.path),
+  }, files: inventory }));

@@ -3,6 +3,7 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { inspectLammpsRuntimeImportClosure } from './lammps-runtime-import-closure.mjs';
 
 const root = path.resolve(fileURLToPath(new URL('../', import.meta.url)));
 const read = relative => readFileSync(path.join(root, relative), 'utf8');
@@ -11,6 +12,7 @@ const manifest = JSON.parse(read('solver-pipeline/lammps-runtime/package.json'))
 const lock = JSON.parse(read('solver-pipeline/lammps-runtime/package-lock.json'));
 const rootLock = JSON.parse(read('package-lock.json'));
 const stager = read('scripts/stage-lammps-browser-pilot.mjs');
+const closurePolicy = read('scripts/lammps-runtime-import-closure.mjs');
 const checker = read('scripts/check-lammps-browser-pilot.mjs');
 const page = read('solver-pipeline/lammps-runtime/site/index.html');
 const pilot = read('solver-pipeline/lammps-runtime/site/pilot.mjs');
@@ -51,16 +53,62 @@ test('workflow is gated, read-only, hosted Ubuntu 24.04 and uploads bounded evid
 
 test('stager checks hosted identity before it copies the smallest locked assets', () => {
   assert.ok(stager.indexOf('assertHostedEnvironment();') < stager.indexOf('writeFileSync(destination, bytes'));
-  assert.match(stager, /'client\.js'/u);
-  assert.match(stager, /'worker\.js'/u);
-  assert.match(stager, /'cpp\/lammps\.js'/u);
+  assert.match(closurePolicy, /entries = \['client\.js', 'worker\.js', 'cpp\/lammps\.js'\]/u);
   assert.match(stager, /expectedViewerIntegrity/u);
   assert.match(stager, /is licensed under a BSD-3-Clause license/iu);
   assert.match(stager, /assert\.ok\(!existsSync\(site\), 'private pilot site directory must not pre-exist'/u);
   assert.doesNotMatch(stager, /assert\.ok\(!existsSync\(siteParent\)/u);
-  assert.doesNotMatch(stager, /lammps-kokkos|lammps-atomify\.js/u);
+  assert.match(stager, /inspectLammpsRuntimeImportClosure/u);
+  assert.match(closurePolicy, /explicitly selects serial/u);
+  assert.match(closurePolicy, /node-builtin', platform: 'node-only'/u);
+  assert.match(closurePolicy, /unknown dynamic LAMMPS variant\/browser asset is refused/u);
+  assert.match(closurePolicy, /unselected LAMMPS variant is a static import/u);
+  assert.match(stager, /lammps-runtime-imports\.json/u);
   assert.match(stager, /GNU GENERAL PUBLIC LICENSE[\s\S]{0,80}Version 2/u);
   assert.match(stager, /MIT metadata conflict recorded/u);
+});
+
+test('bounded import closure follows nested client and worker helpers and selects only serial runtime', () => {
+  const sources = new Map([
+    ['client.js', `import { start } from './worker-client.js';\nconst nodeOnly = () => import('node:module');\nconst serial = () => import('./cpp/lammps.js');\nconst kokkos = () => import('./cpp/lammps-kokkos.js');\nconst atomify = () => import('./cpp/lammps-atomify.js');\n`],
+    ['worker.js', `import './worker-client.js';\n`],
+    ['worker-client.js', `import { dispatch } from './helpers/dispatch.js';\n`],
+    ['helpers/dispatch.js', `export const dispatch = () => {};\n`],
+    ['cpp/lammps.js', `export const serial = true;\n`],
+  ].map(([name, text]) => [name, Buffer.from(text)]));
+  const readPaths = [];
+  const closure = inspectLammpsRuntimeImportClosure({
+    readModule(name) {
+      readPaths.push(name);
+      assert.ok(sources.has(name), `unexpected package module requested: ${name}`);
+      return sources.get(name);
+    },
+  });
+  assert.deepEqual(new Set(closure.files.map(file => file.path)), new Set([
+    'engine/client.js', 'engine/worker.js', 'engine/worker-client.js', 'engine/helpers/dispatch.js', 'engine/cpp/lammps.js',
+  ]));
+  assert.ok(readPaths.includes('worker-client.js'));
+  assert.ok(closure.staticEdges.some(edge => edge.from === 'worker-client.js' && edge.resolved === 'helpers/dispatch.js'));
+  assert.deepEqual(closure.dynamicImports.filter(edge => edge.kind === 'browser-variant').map(edge => [edge.resolved, edge.selected]), [
+    ['cpp/lammps.js', true], ['cpp/lammps-kokkos.js', false], ['cpp/lammps-atomify.js', false],
+  ]);
+  assert.deepEqual(closure.dynamicImports.filter(edge => edge.kind === 'node-builtin').map(edge => [edge.specifier, edge.platform, edge.selected]), [
+    ['node:module', 'node-only', false],
+  ]);
+  assert.ok(!readPaths.some(name => /kokkos|atomify/iu.test(name)));
+});
+
+test('import closure rejects missing, traversing, bare static, and unknown relative dynamic assets', () => {
+  const make = client => new Map([
+    ['client.js', Buffer.from(client)],
+    ['worker.js', Buffer.from('export {};')],
+    ['cpp/lammps.js', Buffer.from('export {};')],
+  ]);
+  const inspect = sources => inspectLammpsRuntimeImportClosure({ readModule: name => sources.get(name) ?? Buffer.alloc(0) });
+  assert.throws(() => inspect(make(`import './missing.js';`)), /missing\/empty pinned LAMMPS module/u);
+  assert.throws(() => inspect(make(`import '../outside.js';`)), /stay inside pinned dist/u);
+  assert.throws(() => inspect(make(`import 'bare-package';`)), /package-relative/u);
+  assert.throws(() => inspect(make(`const optional = () => import('./unlisted.js');`)), /unknown dynamic LAMMPS variant/u);
 });
 
 test('pilot UI uses JSON-only bounded parameters, generated commands and same-origin worker CSP', () => {
@@ -70,7 +118,7 @@ test('pilot UI uses JSON-only bounded parameters, generated commands and same-or
   assert.match(pilot, /Object\.keys\(value\)\.length !== allowed\.length/u);
   assert.match(pilot, /maxIterations > 5000/u);
   assert.match(pilot, /new Worker\(new URL\('\.\/engine\/worker\.js'/u);
-  assert.match(pilot, /LammpsClient\.create\([\s\S]*\{ worker \}\)/u);
+  assert.match(pilot, /LammpsClient\.create\([\s\S]*\{ worker, variant: 'serial' \}\)/u);
   assert.match(pilot, /runScriptAsync/u);
   assert.match(pilot, /stopRun\(\)/u);
   assert.match(pilot, /await token\.client\.start\(\)/u);
@@ -88,6 +136,10 @@ test('checker binds analytic pair equation and allows only the finite JSON/PNG a
   assert.match(checker, /bounded-worker-cancel-stops-long-run/u);
   assert.match(checker, /same-origin-3dmol-geometry-rendered/u);
   assert.match(checker, /sceneInkMetrics/u);
+  assert.match(checker, /worker-client\.js/u);
+  assert.match(checker, /runtimeInventory\.stagedModules/u);
+  assert.match(checker, /known Node built-ins may be recorded/u);
+  assert.match(checker, /unselected KOKKOS\/Atomify variants must never load/u);
   const mainSection = checker.slice(checker.indexOf('async function main()'));
   assert.ok(mainSection.indexOf('validateHostedIdentity({ preflight })') < mainSection.indexOf('mkdirSync(evidenceDir, { recursive: true })'));
   assert.match(checker, /lammps-lj-pair\.png/u);

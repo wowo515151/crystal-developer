@@ -73,7 +73,7 @@ function renderGeometry(xyz) {
 
 function newClient() {
   const worker = new Worker(new URL('./engine/worker.js', import.meta.url), { type: 'module', name: 'lammps-serial-pilot' });
-  const ready = LammpsClient.create({ print: text => setStatus(String(text).slice(0, 500), 'running'), printErr: text => setStatus(String(text).slice(0, 500), 'engine-warning') }, { worker });
+  const ready = LammpsClient.create({ print: text => setStatus(String(text).slice(0, 500), 'running'), printErr: text => setStatus(String(text).slice(0, 500), 'engine-warning') }, { worker, variant: 'serial' });
   return { worker, ready };
 }
 

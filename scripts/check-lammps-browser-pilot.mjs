@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { builtinModules } from 'node:module';
 import { createServer } from 'node:http';
-import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assertHostedEnvironment } from './acquisition.mjs';
@@ -18,6 +19,7 @@ const reportPath = path.join(evidenceDir, 'lammps-lj-pair.json');
 const pngPath = path.join(imageDir, 'lammps-lj-pair.png');
 const maxJsonBytes = 256 * 1024, maxPngBytes = 8 * 1024 * 1024;
 const allowedPng = new Set(['lammps-lj-pair.png']);
+const nodeBuiltinNames = new Set(builtinModules.flatMap(name => name.startsWith('node:') ? [name, name.slice(5)] : [name, `node:${name}`]));
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const evidence = { schema: 1, kind: 'private-lammps-serial-browser-pilot', state: 'running', sourceRepository: process.env.GITHUB_REPOSITORY,
   sourceCommit: process.env.GITHUB_SHA, expectedSourceCommit: sourceCommit, runId: process.env.GITHUB_RUN_ID,
@@ -25,6 +27,7 @@ const evidence = { schema: 1, kind: 'private-lammps-serial-browser-pilot', state
     sourceCommit: 'c6e5499716c87ba688d60e9b90edbc49d5fb748c', engineLicense: 'GPLv2', npmManifestLicenseConflict: 'MIT metadata differs from package GPLv2 LICENSE and bundled GPLv2 LAMMPS' },
   browser: null, limits: { maxJsonBytes, maxPngBytes, screenshots: [...allowedPng], perRunEngineTimeoutMs: 30000 },
   externalRequests: [], browserErrors: [], checks: [], knownCase: null, screenshot: null,
+  runtimeAssetRequests: [],
   limitations: ['Private hosted runner proof only; no production deployment or public distribution acceptance.',
     'Two identical non-periodic Lennard-Jones sites only; analytic 12/6 pair equation and local minimization are the complete scientific scope.',
     'The npm metadata license label conflicts with the pinned GPLv2 package LICENSE and underlying LAMMPS. This pilot treats the engine as GPLv2; distribution/source availability requires separate release review.'] };
@@ -84,16 +87,56 @@ function safeSiteFile(site, requestPath) {
 }
 function inspectSite() {
   const site = path.join(outputParent, 'site');
-  const expected = ['index.html', 'pilot.mjs', 'engine/client.js', 'engine/worker.js', 'engine/cpp/lammps.js',
-    'viewer/3Dmol-min.js', 'third-party/lammps.js-GPL-2.0-LICENSE', 'third-party/3dmol-BSD-3-Clause-LICENSE', 'third-party/NOTICE.txt'];
+  const inventoryPath = path.join(site, 'third-party/lammps-runtime-imports.json');
+  const inventoryStat = lstatSync(inventoryPath);
+  assert.ok(inventoryStat.isFile() && !inventoryStat.isSymbolicLink() && inventoryStat.size <= 64 * 1024);
+  const runtimeInventory = JSON.parse(readFileSync(inventoryPath, 'utf8'));
+  assert.equal(runtimeInventory.schema, 1); assert.equal(runtimeInventory.package, 'lammps.js@1.6.2');
+  assert.equal(runtimeInventory.packageCommit, evidence.package.sourceCommit); assert.equal(runtimeInventory.selectedVariant, 'serial');
+  assert.equal(runtimeInventory.selectedWasmModule, 'engine/cpp/lammps.js');
+  assert.ok(Array.isArray(runtimeInventory.stagedModules) && runtimeInventory.stagedModules.length >= 4 && runtimeInventory.stagedModules.length <= 32);
+  assert.ok(runtimeInventory.totalBytes > 0 && runtimeInventory.totalBytes <= 32 * 1024 * 1024);
+  const modules = runtimeInventory.stagedModules.map(item => item.path);
+  assert.equal(new Set(modules).size, modules.length);
+  assert.ok(modules.includes('engine/client.js') && modules.includes('engine/worker.js') && modules.includes('engine/worker-client.js') && modules.includes('engine/cpp/lammps.js'));
+  assert.ok(modules.every(item => /^engine\/(?:[A-Za-z0-9_./-]+)\.js$/u.test(item) && !/kokkos|atomify/iu.test(item)));
+  assert.equal(runtimeInventory.stagedModules.reduce((sum, item) => sum + item.bytes, 0), runtimeInventory.totalBytes);
+  for (const edge of runtimeInventory.staticEdges) {
+    assert.ok(modules.includes(edge.from.startsWith('engine/') ? edge.from : `engine/${edge.from}`));
+    assert.ok(modules.includes(edge.resolved.startsWith('engine/') ? edge.resolved : `engine/${edge.resolved}`));
+  }
+  for (const edge of runtimeInventory.dynamicImports) {
+    assert.ok(modules.includes(edge.from.startsWith('engine/') ? edge.from : `engine/${edge.from}`));
+    if (edge.kind === 'node-builtin') {
+      assert.equal(edge.platform, 'node-only'); assert.equal(edge.resolved, null); assert.equal(edge.selected, false);
+      assert.ok(nodeBuiltinNames.has(edge.specifier), 'only known Node built-ins may be recorded as Node-only dynamic imports');
+    } else {
+      assert.equal(edge.kind, 'browser-variant'); assert.equal(edge.platform, 'browser');
+      assert.ok(['cpp/lammps.js', 'cpp/lammps-kokkos.js', 'cpp/lammps-atomify.js', 'cpp/lammps-atomify-serial.js'].includes(edge.resolved));
+      assert.equal(edge.selected, edge.resolved === 'cpp/lammps.js');
+    }
+  }
+  const fixed = ['index.html', 'pilot.mjs', 'viewer/3Dmol-min.js', 'third-party/lammps.js-GPL-2.0-LICENSE',
+    'third-party/3dmol-BSD-3-Clause-LICENSE', 'third-party/NOTICE.txt', 'third-party/lammps-runtime-imports.json'];
+  const expected = [...fixed, ...modules].sort();
+  const actual = [];
+  const walk = (directory, prefix = '') => {
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      assert.ok(!entry.isSymbolicLink(), 'private site must not contain links');
+      const relative = prefix + entry.name;
+      if (entry.isDirectory()) walk(path.join(directory, entry.name), relative + '/');
+      else actual.push(relative);
+    }
+  };
+  walk(site); actual.sort();
+  assert.deepEqual(actual, expected, 'staged site must contain only the audited relative runtime closure and fixed UI/license files');
   for (const relative of expected) assert.ok(existsSync(path.join(site, relative)), `missing staged private site asset ${relative}`);
-  assert.equal(expected.length, 9);
   const page = readFileSync(path.join(site, 'index.html'), 'utf8');
   assert.match(page, /script-src 'self' 'wasm-unsafe-eval'/u); assert.match(page, /worker-src 'self' blob:/u);
   assert.match(page, /connect-src 'self'/u); assert.doesNotMatch(page, /'unsafe-eval'|https?:\/\//u);
   const notice = readFileSync(path.join(site, 'third-party/NOTICE.txt'), 'utf8');
   assert.match(notice, /treated as GPLv2/u); assert.match(notice, /098ffdefa525cabc82272925de02e9884f58c657/u);
-  return site;
+  return { site, runtimeInventory, fileCount: actual.length };
 }
 function validateHostedIdentity({ preflight = false } = {}) {
   assertHostedEnvironment(); assertNoRootExtensions(root); assertNoRootExtensions(candidate);
@@ -137,6 +180,13 @@ async function runBrowser(site) {
   browser = await chromium.launch({ headless: true, channel: 'chrome' });
   evidence.browser = { channel: process.env.BROWSER_CHANNEL, version: browser.version(), origin, crossOriginIsolated: false }; save();
   const context = await browser.newContext();
+  context.on('request', request => {
+    const url = request.url();
+    if (url.startsWith(origin + '/engine/')) {
+      const pathname = new URL(url).pathname;
+      if (!evidence.runtimeAssetRequests.includes(pathname)) { evidence.runtimeAssetRequests.push(pathname); save(); }
+    }
+  });
   await context.route('**/*', route => {
     const url = route.request().url();
     if (url.startsWith('http:') || url.startsWith('https:')) {
@@ -201,8 +251,12 @@ async function runBrowser(site) {
   assert.equal(await page.locator('html').getAttribute('data-state'), 'cleared');
   check('clear-removes-visible-results');
   assert.deepEqual(evidence.externalRequests, [], 'browser must not access external endpoints');
+  const stagedRuntimePaths = inspectSite().runtimeInventory.stagedModules.map(item => `/${item.path}`);
+  for (const requestPath of stagedRuntimePaths) assert.ok(evidence.runtimeAssetRequests.includes(requestPath), `browser must load audited runtime module ${requestPath}`);
+  assert.ok(evidence.runtimeAssetRequests.includes('/engine/cpp/lammps.js'), 'browser must dynamically load the selected serial module');
+  assert.ok(!evidence.runtimeAssetRequests.some(item => /kokkos|atomify/iu.test(item)), 'unselected KOKKOS/Atomify variants must never load');
   assert.deepEqual(evidence.browserErrors, [], 'browser must not report page, console, or local asset errors');
-  check('csp-and-no-external-network-requests', { externalRequests: 0, browserErrors: 0 });
+  check('csp-and-no-external-network-requests', { externalRequests: 0, browserErrors: 0, runtimeAssetRequests: evidence.runtimeAssetRequests });
   evidence.knownCase = { request, human: humanKnownCase, scripted: scriptKnownCase, changedInput: changedKnownCase,
     analyticReference: { equation: '4*epsilon*((sigma/r)^12-(sigma/r)^6)', source: 'https://docs.lammps.org/pair_lj.html', initialEnergy: -0.320336594278575,
       minimumEnergy: -1, minimumDistance: 2 ** (1 / 6) } };
@@ -217,8 +271,10 @@ async function main() {
     identityValidated = true;
     mkdirSync(evidenceDir, { recursive: true }); mkdirSync(imageDir, { recursive: true });
     if (preflight) { evidence.state = 'preflight-passed; no browser, package or engine module loaded'; save(); return; }
-    const site = inspectSite();
-    evidence.stagedSite = { fileCount: 9, lammpsRuntimeFiles: ['engine/client.js', 'engine/worker.js', 'engine/cpp/lammps.js'], licenseScope: 'GPLv2 engine; npm metadata MIT discrepancy recorded' };
+    const { site, runtimeInventory, fileCount } = inspectSite();
+    evidence.stagedSite = { fileCount, lammpsRuntimeFiles: runtimeInventory.stagedModules.map(item => item.path),
+      runtimeClosure: { staticImportCount: runtimeInventory.staticImportCount, dynamicImportCount: runtimeInventory.dynamicImportCount,
+        dynamicImports: runtimeInventory.dynamicImports }, licenseScope: 'GPLv2 engine; npm metadata MIT discrepancy recorded' };
     assert.ok(process.argv.includes('--browser'), 'choose --preflight or --browser');
     await runBrowser(site);
     evidence.state = 'passed';
