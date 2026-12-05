@@ -115,7 +115,7 @@ test('published ioChem breadth verifier is pinned, bounded, and retained without
   assert.match(checker, /source-MO-and-same-item-density/u);
   const visibleSearch = checker.slice(checker.indexOf('async function submitVisibleSearch'), checker.indexOf('async function waitCandidateSelection'));
   assert.match(visibleSearch, /return response;/u, 'visible search helper must return the awaited exact search response');
-  assert.match(checker, /initial source MO must be marked occupied/u);
+  assert.match(checker, /source occupation\\s\+O\\b/u);
   assert.match(checker, /canonicalFormula\(cardFormulaText\)/u);
   assert.match(checker, /canonicalFormula\(bundle\.dataset\.formula\), expectedFormula/u);
   assert.match(checker, /source-mo-198/u);
@@ -123,6 +123,8 @@ test('published ioChem breadth verifier is pinned, bounded, and retained without
   assert.match(checker, /browserRequests\.filter\(item => item\.path\.includes\(`\/item\/\$\{uuid\}\/field\/density-cube`\)\)/u);
   assert.match(checker, /selectOption\(DENSITY_FIELD\)[\s\S]*assert\.equal\(beforeDensity, 0/u);
   assert.match(checker, /sourceDensityConvention: exportedDensity\.summary\.sourceDensityConvention/u);
+  assert.match(checker, /sourceDownload\.compressedBytes, sourceResponse\.contentLength/u);
+  assert.match(checker, /sourceDownload\.itemId, itemId/u);
   assert.match(checker, /replacement-search-superseded-density-field-load/u);
   assert.match(checker, /mobile\?\.screenshots\?\.length, 3/u);
   assert.match(checker, /response\.status\(\), 200/u);

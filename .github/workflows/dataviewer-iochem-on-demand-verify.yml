@@ -73,7 +73,7 @@ jobs:
           node scripts/check-iochem-on-demand-ui.mjs
       - name: Verify broad visible-source matrix
         run: |
-          echo "2a35ab55f0261ff8a8fa277aa23cbace56378281bf9ccd3b2f490c0045d1faec  scripts/check-iochem-on-demand-breadth.mjs" | sha256sum --check --status
+          echo "d0bf22cfa3ba055af11631440525424bb91d54dde7019d2f97b69014a3ed3c2a  scripts/check-iochem-on-demand-breadth.mjs" | sha256sum --check --status
           node scripts/check-iochem-on-demand-breadth.mjs
       - name: Retain exact-origin JSON and rendered evidence
         if: always()

@@ -239,6 +239,8 @@ export async function loadOrbitalField(dataset, field, { fetchImpl = globalThis.
   }
   if (field.remoteSource?.kind === 'iochem-cube-gzip') {
     const remote = await iochemSpatialFields.loadField(field, dataset, { fetchImpl, signal });
+    if (remote.itemId !== field.remoteSource.itemId || remote.itemId !== dataset.source?.id
+      || remote.compressedBytes !== field.remoteSource.expectedBytes) throw new Error('The retrieved source density is not bound to its compressed item-file metadata.');
     const sampled = sampleCubeText(remote.text, { stride: 2, maxSourceVoxels: 3_000_000, maxOutputVoxels: 300_000 });
     const grid = parseCube(sampled.text);
     const symbols = ['', 'H','He','Li','Be','B','C','N','O','F','Ne','Na','Mg','Al','Si','P','S','Cl','Ar','K','Ca','Sc','Ti','V','Cr','Mn','Fe','Co','Ni','Cu','Zn','Ga','Ge','As','Se','Br','Kr','Rb','Sr','Y','Zr','Nb','Mo','Tc','Ru','Rh','Pd','Ag','Cd','In','Sn','Sb','Te','I','Xe','Cs','Ba','La','Ce','Pr','Nd','Pm','Sm','Eu','Gd','Tb','Dy','Ho','Er','Tm','Yb','Lu','Hf','Ta','W','Re','Os','Ir','Pt','Au','Hg','Tl','Pb','Bi','Po','At','Rn','Fr','Ra','Ac','Th','Pa','U','Np','Pu','Am','Cm','Bk','Cf','Es','Fm','Md','No','Lr','Rf','Db','Sg','Bh','Hs','Mt','Ds','Rg','Cn','Nh','Fl','Mc','Lv','Ts','Og'];
@@ -258,7 +260,7 @@ export async function loadOrbitalField(dataset, field, { fetchImpl = globalThis.
     return remember(key, Object.freeze({ text: sampled.text, bytes: new TextEncoder().encode(sampled.text), format: 'cube', grid,
       sourceGeometry, sourceSampling, sourceDownload: { provider: 'ioChem-BD Browse API', itemId: remote.itemId,
         entryUuid: field.remoteSource.itemUuid, fileName: field.remoteSource.sourceFileName,
-        compressedBytes: remote.bytes.byteLength, compressedSHA256: remote.sourceHash,
+        compressedBytes: remote.compressedBytes, compressedSHA256: remote.sourceHash,
         providerChecksumVerified: true,
         providerChecksum: field.remoteSource.providerChecksum, providerChecksumAlgorithm: field.remoteSource.providerChecksumAlgorithm,
         sourceUrl: dataset.source?.url, metadataUrl: dataset.source?.metadataUrl } }));

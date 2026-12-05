@@ -245,14 +245,16 @@ export const iochemSpatialFields = Object.freeze({
   async loadField(field, dataset, { fetchImpl = browserFetch, signal } = {}) {
     fetchImpl = safeFetch(fetchImpl);
     const remote = field?.remoteSource;
-    if (!remote || remote.kind !== 'iochem-cube-gzip' || dataset?.providerId !== SOURCE_ID || remote.itemUuid !== dataset.source?.entryUuid) throw new Error('The remote ioChem-BD field binding is invalid.');
+    if (!remote || remote.kind !== 'iochem-cube-gzip' || dataset?.providerId !== SOURCE_ID || remote.itemUuid !== dataset.source?.entryUuid
+      || remote.itemId !== dataset.source?.id) throw new Error('The remote ioChem-BD field binding is invalid.');
     const { bytes, sourceHash, response } = await fetchFieldBytes(remote.itemUuid, 'density-cube', { fetchImpl, signal });
     if (bytes.byteLength !== remote.expectedBytes) throw new Error('The source CUBE byte count differs from the item bundle metadata.');
     const providerChecksum = response.headers.get('x-iochem-provider-checksum') || '';
     if (response.headers.get('x-iochem-provider-checksum-verified') !== 'true') throw new Error('The ioChem-BD density checksum was not verified by the source service.');
     if (remote.providerChecksum && providerChecksum.toLowerCase() !== remote.providerChecksum.toLowerCase()) throw new Error('The ioChem-BD provider checksum changed between metadata and content responses.');
+    const compressedBytes = bytes.byteLength;
     const raw = await decompressGzip(bytes, 32 * 1024 * 1024, signal);
-    return { text: new TextDecoder('ascii', { fatal: true }).decode(raw), sourceHash, bytes: raw };
+    return { itemId: remote.itemId, text: new TextDecoder('ascii', { fatal: true }).decode(raw), sourceHash, bytes: raw, compressedBytes };
   },
   sourceId: SOURCE_ID,
 });

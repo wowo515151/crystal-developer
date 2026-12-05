@@ -1,12 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, webcrypto } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import worker from '../dataviewer/server/iochem-spatial.mjs';
 import { iochemSpatialFields } from '../dataviewer/clients/iochem-spatial.mjs';
 import { resolveQuery, resultScore } from '../dataviewer/clients/query.mjs';
 import { iochemExportSourceMetadata } from '../scripts/iochem-export-evidence.mjs';
+import { loadOrbitalField } from '../dataviewer/orbitals/library.mjs';
 
 const ORIGIN = 'https://wowo515151.github.io';
 const API = 'https://iochem-bd.bsc.es/browse/server/api';
@@ -108,6 +110,46 @@ test('real HAL bitstream schema yields exact source sizes, nested MD5 values, an
   assert.deepEqual([density.bytes, density.checksumAlgorithm, density.checksum, density.bitstreamId],
     [10314028, 'MD5', '51c52feded28ccc6e0fc42feb8fc2ec9', DENSITY_UUID]);
   assert.equal(output.contentPath, `${API_PATH}/core/bitstreams/${OUTPUT_UUID}/content`);
+});
+
+test('density export preserves compressed source bytes and the same verified ioChem item ID', async () => {
+  const itemId = '000010270'; const uuid = '2f7d144a-a938-44f2-9bd5-92d71c239782';
+  const sourceCube = [
+    'Electron density from Total SCF Density', 'fixture CUBE',
+    '1 0 0 0', '1 1 0 0', '1 0 1 0', '1 0 0 1', '6 0 0 0 0', '0.5',
+  ].join('\n') + '\n';
+  const compressed = gzipSync(Buffer.from(sourceCube, 'ascii'));
+  const fileHash = createHash('sha256').update(compressed).digest('hex');
+  const providerChecksum = 'a'.repeat(32);
+  const field = { id: 'source-density-grid', quantity: 'electron-density', units: 'electron/bohr^3',
+    remoteSource: { kind: 'iochem-cube-gzip', itemUuid: uuid, itemId, expectedBytes: compressed.byteLength,
+      sourceFileName: `${itemId}-Density.cube.gz`, providerChecksum, providerChecksumAlgorithm: 'MD5' } };
+  const dataset = { id: `iochem-${uuid}`, providerId: 'iochem-bd-molecular-electronics', fields: [field],
+    source: { id: itemId, entryUuid: uuid, url: 'https://iochem-bd.bsc.es/browse/handle/100/7732',
+      metadataUrl: 'https://iochem-bd.bsc.es/browse/handle/100/7732' } };
+  const previousCrypto = globalThis.crypto;
+  Object.defineProperty(globalThis, 'crypto', { configurable: true, value: webcrypto });
+  try {
+    const fetchImpl = async url => {
+      assert.equal(new URL(url).pathname, `/v1/iochem/item/${uuid}/field/density-cube`);
+      return new Response(compressed, { status: 200, headers: {
+        'content-type': 'application/gzip', 'content-length': String(compressed.byteLength),
+        'x-iochem-entry-uuid': uuid, 'x-iochem-field-key': 'density-cube', 'x-iochem-file-sha256': fileHash,
+        'x-iochem-provider-checksum': providerChecksum, 'x-iochem-provider-checksum-verified': 'true',
+      } });
+    };
+    const loaded = await loadOrbitalField(dataset, field, { fetchImpl });
+    assert.equal(loaded.sourceDownload.itemId, itemId);
+    assert.equal(loaded.sourceDownload.entryUuid, uuid);
+    assert.equal(loaded.sourceDownload.compressedBytes, compressed.byteLength);
+    assert.equal(loaded.sourceDownload.compressedSHA256, fileHash);
+    assert.equal(loaded.sourceDownload.providerChecksum, providerChecksum);
+    assert.equal(loaded.sourceSampling.sourceFileName, `${itemId}-Density.cube.gz`);
+    const mismatched = { ...field, remoteSource: { ...field.remoteSource, itemId: '000000001' } };
+    await assert.rejects(() => loadOrbitalField(dataset, mismatched, { fetchImpl }), /Choose a field belonging to the selected calculation/u);
+  } finally {
+    Object.defineProperty(globalThis, 'crypto', { configurable: true, value: previousCrypto });
+  }
 });
 
 test('formula discovery uses the indexed collection query and reports source count', async () => {
