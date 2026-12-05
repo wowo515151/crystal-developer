@@ -417,7 +417,7 @@ async function run() {
     'C6H6 mobile views must fit the 375px viewport without horizontal document overflow');
 
   evidence.state = 'passed'; evidence.completedAt = new Date().toISOString(); save();
-  console.log(JSON.stringify({ state: evidence.state, c6h6VisibleMatches: evidence.c6h6Query.displayed,
+  console.log(JSON.stringify({ state: evidence.state, c6h6VisibleMatches: evidence.c6h6Query?.displayed ?? null,
     busy503Responses: evidence.cancellation.busyResponses.length, mobileWidth: evidence.mobileTransition.layout.viewportWidth,
     images: evidence.images.length }));
 }
