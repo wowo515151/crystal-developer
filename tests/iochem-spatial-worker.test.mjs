@@ -4,7 +4,7 @@ import { createHash, webcrypto } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import worker from '../dataviewer/server/iochem-spatial.mjs';
+import worker, { assertLeaseSignalActive, createExpiringLeasePool } from '../dataviewer/server/iochem-spatial.mjs';
 import { iochemSpatialFields } from '../dataviewer/clients/iochem-spatial.mjs';
 import { resolveQuery, resultScore } from '../dataviewer/clients/query.mjs';
 import { iochemExportSourceMetadata } from '../scripts/iochem-export-evidence.mjs';
@@ -54,6 +54,105 @@ const item = { uuid: ITEM_UUID, name: ITEM, handle: '100/7732', inArchive: true,
 } };
 const itemEnvelope = { _embedded: { indexableObject: item } };
 const liveSearchFixture = JSON.parse(await readFile(fileURLToPath(new URL('./fixtures/iochem-search-result-C15H24.json', import.meta.url)), 'utf8'));
+
+class FakeLeaseClock {
+  time = 1_000;
+  nextId = 1;
+  timers = new Map();
+  now = () => this.time;
+  schedule = (callback, delay) => { const id = this.nextId++; this.timers.set(id, { callback, at: this.time + delay }); return id; };
+  cancel = id => this.timers.delete(id);
+  jumpWithoutCallbacks(ms) { this.time += ms; }
+  advanceRunningCallbacks(ms) {
+    const target = this.time + ms;
+    for (;;) {
+      const due = [...this.timers.entries()].filter(([, timer]) => timer.at <= target).sort((a, b) => a[1].at - b[1].at)[0];
+      if (!due) break;
+      const [id, timer] = due;
+      this.timers.delete(id);
+      this.time = timer.at;
+      timer.callback();
+    }
+    this.time = target;
+  }
+}
+
+test('expired owner leases abort abandoned fetches, recover after grace, and cannot release a newer owner', async () => {
+  const clock = new FakeLeaseClock();
+  const pool = createExpiringLeasePool({ limit: 1, deadlineMs: 12_000, cleanupGraceMs: 2_000,
+    now: clock.now, schedule: clock.schedule, cancel: clock.cancel });
+  const abandoned = pool.acquire();
+  assert.ok(abandoned);
+  let fetchAbortObserved = false;
+  // This stand-in models an execution context that disappears before fetch's
+  // promise settles; only its signal listener remains observable.
+  const neverSettlingFetch = new Promise(() => abandoned.signal.addEventListener('abort', () => { fetchAbortObserved = true; }, { once: true }));
+  void neverSettlingFetch;
+  assert.equal(pool.acquire(), null, 'an unexpired request retains its slot');
+  clock.jumpWithoutCallbacks(12_000); // Simulate a suspended isolate that did not run the deadline callback.
+  assert.throws(() => abandoned.assertActive(), { name: 'AbortError' }, 'a resumed owner must enforce its own deadline even without a timer callback');
+  assert.equal(fetchAbortObserved, true, 'resumption aborts the old fetch signal');
+  assert.equal(pool.acquire(), null, 'the cleanup grace still protects an immediately overlapping request');
+  clock.jumpWithoutCallbacks(2_000);
+  const current = pool.acquire();
+  assert.ok(current, 'the first request after deadline plus grace sweeps and recovers the stale slot');
+  assert.equal(pool.activeCount, 1);
+  abandoned.release();
+  assert.equal(pool.activeCount, 1, 'a late old finally cannot clear the newer owner\'s token');
+  current.release();
+  assert.equal(pool.activeCount, 0);
+});
+
+test('lease pools preserve configured concurrency and parent-abort cleanup without counter underflow', () => {
+  const clock = new FakeLeaseClock();
+  const pool = createExpiringLeasePool({ limit: 4, deadlineMs: 12_000, cleanupGraceMs: 2_000,
+    now: clock.now, schedule: clock.schedule, cancel: clock.cancel });
+  const owners = Array.from({ length: 4 }, () => pool.acquire());
+  assert.ok(owners.every(Boolean));
+  assert.equal(pool.acquire(), null, 'the existing four-request upstream ceiling remains enforced');
+  owners[1].abort();
+  assert.equal(owners[1].signal.aborted, true);
+  clock.jumpWithoutCallbacks(2_000);
+  const replacement = pool.acquire();
+  assert.ok(replacement, 'parent abort cleanup is reclaimed after the bounded grace');
+  owners[1].release();
+  assert.equal(pool.activeCount, 4, 'old owner cleanup cannot decrement a replacement or another request');
+  for (const owner of owners) owner.release();
+  assert.equal(pool.activeCount, 1);
+  replacement.release();
+  assert.equal(pool.activeCount, 0);
+});
+
+test('deadline aborts work and its cleanup grace frees the slot when timers run normally', () => {
+  const clock = new FakeLeaseClock();
+  const pool = createExpiringLeasePool({ limit: 1, deadlineMs: 48_000, cleanupGraceMs: 2_000,
+    now: clock.now, schedule: clock.schedule, cancel: clock.cancel });
+  const owner = pool.acquire();
+  assert.ok(owner);
+  clock.advanceRunningCallbacks(48_000);
+  assert.equal(owner.signal.aborted, true, 'the whole-transfer deadline aborts the operation signal');
+  assert.equal(pool.activeCount, 1, 'cleanup holds the lease only through its bounded grace');
+  clock.advanceRunningCallbacks(2_000);
+  assert.equal(pool.activeCount, 0);
+  assert.ok(pool.acquire(), 'the expired operation no longer blocks a later transfer');
+});
+
+test('an expired parent transfer signal blocks admission of a fresh child request', () => {
+  const clock = new FakeLeaseClock();
+  const fileLease = createExpiringLeasePool({ limit: 1, deadlineMs: 48_000, cleanupGraceMs: 2_000,
+    now: clock.now, schedule: clock.schedule, cancel: clock.cancel });
+  const upstreamLease = createExpiringLeasePool({ limit: 4, deadlineMs: 12_000, cleanupGraceMs: 2_000,
+    now: clock.now, schedule: clock.schedule, cancel: clock.cancel });
+  const parent = fileLease.acquire();
+  assert.ok(parent);
+  clock.jumpWithoutCallbacks(48_001); // Whole-file timer callback is intentionally absent.
+  assert.throws(() => assertLeaseSignalActive(parent.signal), { name: 'AbortError' });
+  assert.equal(parent.signal.aborted, true);
+  let child = null;
+  try { assertLeaseSignalActive(parent.signal); child = upstreamLease.acquire(); } catch (error) { assert.equal(error.name, 'AbortError'); }
+  assert.equal(child, null, 'an expired file parent cannot start another four-of-four child API stage');
+  assert.equal(upstreamLease.activeCount, 0);
+});
 
 function responseJson(body) { return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/hal+json; charset=UTF-8' } }); }
 

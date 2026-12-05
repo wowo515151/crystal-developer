@@ -1,3 +1,79 @@
+/**
+ * Owner-bound in-isolate leases for work that may outlive its request context.
+ * Expiration aborts the owner and evicts only its token after a small grace;
+ * a late finally block can never release a newer owner's slot.
+ */
+const leaseSignalGuards = new WeakMap();
+
+function leaseAbortError() { return new DOMException('The bounded source operation was aborted or expired.', 'AbortError'); }
+
+export function createExpiringLeasePool({ limit, deadlineMs, cleanupGraceMs, now = Date.now, schedule = setTimeout, cancel = clearTimeout }) {
+  if (!Number.isSafeInteger(limit) || limit < 1 || !Number.isFinite(deadlineMs) || deadlineMs < 1
+    || !Number.isFinite(cleanupGraceMs) || cleanupGraceMs < 0) throw new TypeError('Invalid lease pool bounds.');
+  const owners = new Map();
+  const clearTimer = timer => { if (timer !== null && timer !== undefined) cancel(timer); };
+  const remove = lease => {
+    if (owners.get(lease.token) !== lease) return false;
+    owners.delete(lease.token);
+    clearTimer(lease.deadlineTimer);
+    clearTimer(lease.cleanupTimer);
+    lease.deadlineTimer = null;
+    lease.cleanupTimer = null;
+    return true;
+  };
+  const abortAndScheduleCleanup = lease => {
+    if (owners.get(lease.token) !== lease) return;
+    if (!lease.controller.signal.aborted) lease.controller.abort();
+    clearTimer(lease.deadlineTimer);
+    lease.deadlineTimer = null;
+    if (lease.cleanupTimer !== null) return;
+    lease.cleanupAt = Math.min(now(), lease.deadlineAt) + cleanupGraceMs;
+    if (cleanupGraceMs === 0) remove(lease);
+    else lease.cleanupTimer = schedule(() => remove(lease), Math.max(0, lease.cleanupAt - now()));
+  };
+  const sweep = () => {
+    const time = now();
+    for (const lease of owners.values()) {
+      if (lease.deadlineAt <= time) abortAndScheduleCleanup(lease);
+      if (lease.cleanupAt !== null && lease.cleanupAt <= time) remove(lease);
+    }
+  };
+  return Object.freeze({
+    acquire() {
+      sweep();
+      if (owners.size >= limit) return null;
+      const lease = { token: Symbol('lease-owner'), controller: new AbortController(), deadlineAt: now() + deadlineMs,
+        cleanupAt: null, deadlineTimer: null, cleanupTimer: null };
+      owners.set(lease.token, lease);
+      lease.deadlineTimer = schedule(() => abortAndScheduleCleanup(lease), deadlineMs);
+      const assertActive = () => {
+        if (owners.get(lease.token) !== lease) throw leaseAbortError();
+        if (now() >= lease.deadlineAt) {
+          abortAndScheduleCleanup(lease);
+          throw leaseAbortError();
+        }
+        if (lease.controller.signal.aborted) throw lease.controller.signal.reason || leaseAbortError();
+      };
+      leaseSignalGuards.set(lease.controller.signal, assertActive);
+      return Object.freeze({
+        signal: lease.controller.signal,
+        assertActive,
+        abort: () => { if (owners.get(lease.token) === lease) abortAndScheduleCleanup(lease); },
+        release: () => remove(lease),
+        token: lease.token,
+      });
+    },
+    get activeCount() { sweep(); return owners.size; },
+  });
+}
+
+export function assertLeaseSignalActive(signal) {
+  if (!signal) return;
+  const guard = leaseSignalGuards.get(signal);
+  if (guard) guard();
+  if (signal.aborted) throw signal.reason || leaseAbortError();
+}
+
 const API_BASE = 'https://iochem-bd.bsc.es/browse/server/api';
 const API_PATH = '/browse/server/api';
 const COLLECTION_QUERY = 'dc.relation.ispartof:10.19061/iochem-bd-6-3';
@@ -13,11 +89,14 @@ const MAX_OUTPUT_BYTES = 4 * 1024 * 1024;
 const MAX_DENSITY_BYTES = 12 * 1024 * 1024;
 const REQUEST_TIMEOUT_MS = 12_000;
 const MAX_CONCURRENT_UPSTREAM = 4;
+const REQUEST_CLEANUP_GRACE_MS = 2_000;
+const MAX_FILE_TRANSFER_MS = REQUEST_TIMEOUT_MS * 4;
+const FILE_TRANSFER_CLEANUP_GRACE_MS = 2_000;
 const RATE_WINDOW_MS = 60_000;
 const RATE_REQUESTS_PER_WINDOW = 48;
 const rateBuckets = new Map();
-let activeUpstream = 0;
-let activeFileTransfers = 0;
+const upstreamLeases = createExpiringLeasePool({ limit: MAX_CONCURRENT_UPSTREAM, deadlineMs: REQUEST_TIMEOUT_MS, cleanupGraceMs: REQUEST_CLEANUP_GRACE_MS });
+const fileTransferLeases = createExpiringLeasePool({ limit: 1, deadlineMs: MAX_FILE_TRANSFER_MS, cleanupGraceMs: FILE_TRANSFER_CLEANUP_GRACE_MS });
 
 class InputError extends Error {}
 
@@ -130,19 +209,23 @@ async function readBounded(response, limit) {
 }
 
 async function upstream(path, limit, { accept = 'application/hal+json', signal } = {}) {
-  if (activeUpstream >= MAX_CONCURRENT_UPSTREAM) {
+  assertLeaseSignalActive(signal);
+  const url = path instanceof URL ? path : exactApiUrl(path);
+  const lease = upstreamLeases.acquire();
+  if (!lease) {
     const error = new Error('The ioChem-BD service is busy; retry after the current bounded requests finish.');
     error.status = 503;
     throw error;
   }
-  const url = path instanceof URL ? path : exactApiUrl(path);
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  const abort = () => controller.abort();
-  signal?.addEventListener('abort', abort, { once: true });
-  activeUpstream++;
+  const abort = () => lease.abort();
+  if (signal?.aborted) lease.abort();
+  else signal?.addEventListener('abort', abort, { once: true });
   try {
-    const response = await fetch(url, { method: 'GET', headers: { accept }, redirect: 'manual', signal: controller.signal });
+    assertLeaseSignalActive(signal);
+    lease.assertActive();
+    const response = await fetch(url, { method: 'GET', headers: { accept }, redirect: 'manual', signal: lease.signal });
+    try { assertLeaseSignalActive(signal); lease.assertActive(); }
+    catch (error) { await response.body?.cancel?.(); throw error; }
     if (response.status >= 300 && response.status < 400) {
       await response.body?.cancel?.();
       const location = response.headers.get('location');
@@ -153,10 +236,12 @@ async function upstream(path, limit, { accept = 'application/hal+json', signal }
       redirectError.status = response.status;
       throw redirectError;
     }
-    return { response, bytes: await readBounded(response, limit) };
+    const bytes = await readBounded(response, limit);
+    assertLeaseSignalActive(signal);
+    lease.assertActive();
+    return { response, bytes };
   } finally {
-    activeUpstream--;
-    clearTimeout(timer); signal?.removeEventListener('abort', abort);
+    lease.release(); signal?.removeEventListener('abort', abort);
   }
 }
 
@@ -290,17 +375,25 @@ async function metadataFor(uuid, signal) {
 }
 
 async function contentFor(uuid, fieldKey, signal, corsHeaders) {
-  if (activeFileTransfers >= 1) {
+  assertLeaseSignalActive(signal);
+  const lease = fileTransferLeases.acquire();
+  if (!lease) {
     const error = new Error('Another bounded ioChem-BD source file is being checked; retry after it completes.');
     error.status = 503;
     throw error;
   }
-  activeFileTransfers++;
+  const abort = () => lease.abort();
+  if (signal?.aborted) lease.abort();
+  else signal?.addEventListener('abort', abort, { once: true });
   try {
-  const metadata = await metadataFor(uuid, signal);
+  assertLeaseSignalActive(signal);
+  lease.assertActive();
+  const metadata = await metadataFor(uuid, lease.signal);
+  lease.assertActive();
   const field = metadata.fields.find(item => item.key === fieldKey);
   if (!field) throw new Error('The selected field is not available in this exact source record.');
-  const { response, bytes } = await upstream(field.contentPath, field.maxBytes, { accept: 'application/octet-stream, application/gzip;q=0.9, */*;q=0.8', signal });
+  const { response, bytes } = await upstream(field.contentPath, field.maxBytes, { accept: 'application/octet-stream, application/gzip;q=0.9, */*;q=0.8', signal: lease.signal });
+  lease.assertActive();
   if (bytes.byteLength !== field.bytes) throw new Error('Downloaded ioChem-BD bytes do not match the published file size.');
   const checksumAlgorithm = field.checksumAlgorithm.toUpperCase().replace(/[^A-Z0-9]/gu, '');
   let providerChecksumVerified = false;
@@ -313,6 +406,7 @@ async function contentFor(uuid, fieldKey, signal, corsHeaders) {
   }
   const digest = await crypto.subtle.digest('SHA-256', bytes);
   const sha256 = [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, '0')).join('');
+  lease.assertActive();
   return new Response(bytes, { status: 200, headers: {
     'content-type': 'application/gzip', 'content-length': String(bytes.byteLength), 'cache-control': 'no-store',
     'x-iochem-item-id': metadata.itemId, 'x-iochem-entry-uuid': uuid, 'x-iochem-field-key': field.key,
@@ -322,7 +416,7 @@ async function contentFor(uuid, fieldKey, signal, corsHeaders) {
     'x-iochem-content-type': response.headers.get('content-type') || 'not supplied',
     ...corsHeaders,
   } });
-  } finally { activeFileTransfers--; }
+  } finally { lease.release(); signal?.removeEventListener('abort', abort); }
 }
 
 async function handle(request) {
