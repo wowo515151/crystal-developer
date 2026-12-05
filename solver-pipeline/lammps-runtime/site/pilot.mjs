@@ -73,6 +73,7 @@ function renderGeometry(xyz) {
 
 function newClient() {
   const worker = new Worker(new URL('./engine/worker.js', import.meta.url), { type: 'module', name: 'lammps-serial-pilot' });
+  // Worker-mode create() resolves readiness; start() belongs to the main-thread API.
   const ready = LammpsClient.create({ print: text => setStatus(String(text).slice(0, 500), 'running'), printErr: text => setStatus(String(text).slice(0, 500), 'engine-warning') }, { worker, variant: 'serial' });
   return { worker, ready };
 }
@@ -98,7 +99,6 @@ async function runValidated(request) {
     const startup = newClient(); token.worker = startup.worker;
     token.client = await bounded(startup.ready, 30000, () => { token.client?.dispose(); token.worker?.terminate(); });
     if (token.cancelled) return { state: 'cancelled' };
-    await token.client.start();
     let initialEnergy;
     const initialScript = engineScript(request, 'run 1');
     await bounded(token.client.runScriptAsync(initialScript, async snapshot => {
@@ -171,7 +171,6 @@ async function runCancelProbe() {
     const startup = newClient(); token.worker = startup.worker;
     token.client = await bounded(startup.ready, 30000, () => { token.client?.dispose(); token.worker?.terminate(); });
     if (token.cancelled) return { state: 'cancelled' };
-    await token.client.start();
     const safeScript = engineScript({ initialDistance: 1.5, epsilon: 1, sigma: 1, cutoff: 2.5 }, 'run 500000');
     await bounded(token.client.runScriptAsync(safeScript, async snapshot => {
       setStatus(`Cancellation probe · step ${snapshot.step}`, 'running');

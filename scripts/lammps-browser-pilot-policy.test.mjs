@@ -121,7 +121,8 @@ test('pilot UI uses JSON-only bounded parameters, generated commands and same-or
   assert.match(pilot, /LammpsClient\.create\([\s\S]*\{ worker, variant: 'serial' \}\)/u);
   assert.match(pilot, /runScriptAsync/u);
   assert.match(pilot, /stopRun\(\)/u);
-  assert.match(pilot, /await token\.client\.start\(\)/u);
+  assert.match(pilot, /Worker-mode create\(\) resolves readiness/u);
+  assert.doesNotMatch(pilot, /token\.client\.start\(\)/u);
   assert.equal((pilot.match(/await token\.client\.syncParticles\(\{ copy: true \}\)/gu) ?? []).length, 2);
   assert.match(pilot, /window\.LammpsPilot/u);
   assert.doesNotMatch(pilot, /eval\s*\(|new Function\s*\(/u);
