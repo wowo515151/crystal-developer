@@ -245,18 +245,21 @@ async function run() {
   const contourSlider = page.locator('#orbital-isovalue');
   const legalContourMinimum = await contourSlider.getAttribute('min');
   assert.ok(legalContourMinimum, 'source contour slider must expose its legal minimum');
+  await page.locator('#orbital-load').click();
+  await page.waitForFunction(() => window.__dataViewer?.getState?.()?.orbital?.fieldId === 'source-mo-198', null, { timeout: 45_000 });
+  await page.locator('#orbital-mode').selectOption('phase');
   await contourSlider.focus();
   await contourSlider.press('Home');
   const selectedLegalContour = await contourSlider.inputValue();
   assert.equal(selectedLegalContour, legalContourMinimum, 'anchor MO198 must use the actual legal slider minimum');
   evidence.anchorLastMoRequestedContour = { legalMinimum: legalContourMinimum, selected: selectedLegalContour };
   save();
-  await page.locator('#orbital-load').click();
-  await page.waitForFunction(() => window.__dataViewer?.getState?.()?.orbital?.fieldId === 'source-mo-198', null, { timeout: 45_000 });
   const coreLastState = await getState();
   evidence.anchorLastMo = { itemId: coreLastState.orbital.sourceRecordId, fieldId: coreLastState.orbital.fieldId,
     fieldType: coreLastState.orbital.fieldType, units: coreLastState.orbital.fieldUnits,
     isovalue: coreLastState.orbital.isovalue, atomCount: coreLastState.atomCount };
+  assert.ok(Math.abs(coreLastState.orbital.isovalue - Number(legalContourMinimum)) < 1e-9,
+    'active MO198 contour must reflect the actual legal slider minimum');
   save();
   const lastMoImage = await capture('anchor-mo198-low-contour');
   evidence.anchorLastMo.visibleInkPixels = lastMoImage.sceneInkPixels; save();
@@ -274,6 +277,7 @@ async function run() {
   }, { timeout: 90_000 });
   await page.locator('#search-tab').click(); await page.locator('#query').fill(`id:${REPLACEMENT.itemId}`);
   await page.locator('#search-form').evaluate(form => form.requestSubmit());
+  const postSearchCancellationMessage = await page.locator('#orbital-message').innerText();
   const searchResponse = await replacementSearch;
   await page.waitForFunction(() => !/Searching|Loading source records/u.test(document.querySelector('#search-status')?.textContent || ''), null, { timeout: 90_000 });
   const replacementCards = page.locator(`#result-list .result-card[data-source-id="${SOURCE_ID}"]`);
@@ -284,10 +288,11 @@ async function run() {
     if (itemId === REPLACEMENT.itemId && uuid === REPLACEMENT.uuid) replacement = { card, itemId, uuid, text: await card.innerText() };
   }
   evidence.cancellation = { pendingRecord: ANCHOR, pendingField: DENSITY_FIELD, pendingMessage: anchorPendingMessage,
+    postSearchCancellationMessage,
     searchResponseStatus: searchResponse.status(), replacement: replacement ? { itemId: replacement.itemId, uuid: replacement.uuid, text: replacement.text } : null,
     busyResponses: [], densityAbort: null, replacementState: null, status: 'replacement-search-started' };
   save();
-  assert.match(anchorPendingMessage, /field loading was cancelled because a new search started/i);
+  assert.match(postSearchCancellationMessage, /field loading was cancelled because a new search started/i);
   assert.equal(searchResponse.status(), 200);
   assert.ok(replacement, 'cancellation recovery must switch through the exact visible CH4 result card');
   await replacement.card.click();
