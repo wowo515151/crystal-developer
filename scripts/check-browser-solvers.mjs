@@ -221,7 +221,7 @@ async function run() {
       shown: window.CrystalSolvers.getState().result };
   });
   assert.equal(overlapping.first.state, 'rejected'); assert.equal(overlapping.first.name, 'AbortError');
-  assert.equal(overlapping.latest.state, 'fulfilled');
+  assert.equal(overlapping.latest.status, 'fulfilled');
   assert.equal(overlapping.latest.value.metrics.find(metric => metric.label === 'Explicit atom count')?.value, 3);
   assert.equal(overlapping.shown.metrics.find(metric => metric.label === 'Explicit atom count')?.value, 3);
   check('overlapping-script-runs-abort-old-and-retain-newest-result');
