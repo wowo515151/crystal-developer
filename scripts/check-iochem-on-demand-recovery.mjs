@@ -223,8 +223,6 @@ async function run() {
   const c6MoImage = await capture('c6h6-mobile-mo'); evidence.c6h6Mo.visibleInkPixels = c6MoImage.sceneInkPixels; save();
   const c6MoLayout = await layoutMetrics('C6H6 MO at 375px');
   assert.ok(c6MoImage.sceneInkPixels > 80, 'C6H6 mobile MO must show a nonblank field');
-  assert.ok(c6MoLayout.documentScrollWidth <= 376 && c6MoLayout.bodyScrollWidth <= 376,
-    'mobile page must fit the 375px viewport without horizontal document overflow');
 
   await loadDensity(C6H6); state = await getState();
   evidence.c6h6Density = { itemId: state.orbital.sourceRecordId, uuid: state.orbital.datasetId.replace(/^iochem-/u, ''),
@@ -233,21 +231,18 @@ async function run() {
   const c6DensityImage = await capture('c6h6-mobile-density'); evidence.c6h6Density.visibleInkPixels = c6DensityImage.sceneInkPixels; save();
   const c6DensityLayout = await layoutMetrics('C6H6 density at 375px');
   assert.ok(c6DensityImage.sceneInkPixels > 80, 'C6H6 mobile density must show a nonblank cloud');
-  assert.ok(c6DensityLayout.documentScrollWidth <= 376 && c6DensityLayout.bodyScrollWidth <= 376,
-    'mobile density view must fit the 375px viewport without horizontal document overflow');
 
   state = await selectRecord(ANCHOR);
   evidence.anchorDefault = { itemId: state.orbital.sourceRecordId, fieldId: state.orbital.fieldId,
     fieldType: state.orbital.fieldType, units: state.orbital.fieldUnits, atomCount: state.atomCount };
   save();
   await page.locator('#orbital-field').selectOption('source-mo-198');
-  await page.locator('#orbital-mode').selectOption('phase');
   const contourSlider = page.locator('#orbital-isovalue');
-  const legalContourMinimum = await contourSlider.getAttribute('min');
-  assert.ok(legalContourMinimum, 'source contour slider must expose its legal minimum');
   await page.locator('#orbital-load').click();
   await page.waitForFunction(() => window.__dataViewer?.getState?.()?.orbital?.fieldId === 'source-mo-198', null, { timeout: 45_000 });
   await page.locator('#orbital-mode').selectOption('phase');
+  const legalContourMinimum = await contourSlider.getAttribute('min');
+  assert.ok(legalContourMinimum, 'source contour slider must expose its legal minimum');
   await contourSlider.focus();
   await contourSlider.press('Home');
   const selectedLegalContour = await contourSlider.inputValue();
@@ -324,8 +319,15 @@ async function run() {
     sceneInkPixels: replacementImage.sceneInkPixels, layout: replacementLayout };
   save();
   assert.ok(replacementImage.sceneInkPixels > 80, 'mobile record transition must retain a visible source MO');
-  assert.ok(replacementLayout.documentScrollWidth <= 376 && replacementLayout.bodyScrollWidth <= 376,
-    'mobile transition view must fit the 375px viewport without horizontal document overflow');
+  evidence.mobileLayoutAssertions = {
+    c6h6MoFits: c6MoLayout.documentScrollWidth <= 376 && c6MoLayout.bodyScrollWidth <= 376,
+    c6h6DensityFits: c6DensityLayout.documentScrollWidth <= 376 && c6DensityLayout.bodyScrollWidth <= 376,
+    replacementFits: replacementLayout.documentScrollWidth <= 376 && replacementLayout.bodyScrollWidth <= 376,
+  };
+  save();
+  assert.ok(evidence.mobileLayoutAssertions.c6h6MoFits && evidence.mobileLayoutAssertions.c6h6DensityFits
+    && evidence.mobileLayoutAssertions.replacementFits,
+  'all mobile views must fit the 375px viewport without horizontal document overflow');
 
   evidence.state = 'passed'; evidence.completedAt = new Date().toISOString(); save();
   console.log(JSON.stringify({ state: evidence.state, c6h6VisibleMatches: evidence.c6h6Query.displayed,
