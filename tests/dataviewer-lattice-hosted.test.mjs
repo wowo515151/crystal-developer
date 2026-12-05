@@ -67,6 +67,9 @@ test('packaged lattice verifier uses only the reviewed preinstalled Chrome chann
     workflow.indexOf('name: Verify deployed lattices and acquired electronic-data interactions'));
   assert.match(focusedStep, /BROWSER_CHANNEL:\s*chrome/u, 'the live ioChem UI check uses the reviewed preinstalled Chrome channel');
   assert.match(focusedStep, /scripts\/check-iochem-on-demand-ui\.mjs/u);
+  const iochemChecker = readFileSync(path.join(root, 'scripts/check-iochem-on-demand-ui.mjs'), 'utf8');
+  assert.match(iochemChecker, /sceneInkPixels: metrics\.sceneInkPixels/u, 'focused ioChem screenshots must record the actual scene-ink metric');
+  assert.doesNotMatch(iochemChecker, /sceneInkPixels: metrics\.inkPixels/u);
   const deployedStep = workflow.slice(workflow.indexOf('name: Verify deployed lattices and acquired electronic-data interactions'),
     workflow.indexOf('name: Retain actual-origin JSON evidence'));
   assert.match(deployedStep, /scripts\/check-lattice-electronic\.mjs/u, 'the relevant legacy verifier remains active');

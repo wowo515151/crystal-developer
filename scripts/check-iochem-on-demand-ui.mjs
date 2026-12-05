@@ -89,7 +89,7 @@ async function capture(name) {
   assert.ok(bytes.length > 0 && bytes.length <= MAX_IMAGE_BYTES);
   const pathName = path.join(imageDir, name); writeFileSync(pathName, bytes);
   const metrics = sceneInkMetrics(bytes);
-  const entry = { name, path: path.relative(process.cwd(), pathName).replaceAll('\\', '/'), bytes: bytes.length, sha256: sha256(bytes), sceneInkPixels: metrics.inkPixels, dimensions: { width: metrics.width, height: metrics.height } };
+  const entry = { name, path: path.relative(process.cwd(), pathName).replaceAll('\\', '/'), bytes: bytes.length, sha256: sha256(bytes), sceneInkPixels: metrics.sceneInkPixels, dimensions: { width: metrics.width, height: metrics.height } };
   evidence.images.push(entry); save();
   return entry;
 }
