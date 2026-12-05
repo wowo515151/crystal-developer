@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 const catalogueText = readFileSync(new URL('../dataviewer/solvers/catalogue.json', import.meta.url), 'utf8');
 const catalogue = JSON.parse(catalogueText);
 
-test('published catalogue distinguishes the one runnable local adapter from research and skipped routes', () => {
+test('published catalogue distinguishes the single runnable local adapter from research and skipped routes', () => {
   assert.equal(catalogue.schema, 1);
   assert.equal(catalogue.candidates.length, 16);
   const ids = catalogue.candidates.map(candidate => candidate.id);
@@ -16,6 +16,8 @@ test('published catalogue distinguishes the one runnable local adapter from rese
   assert.equal(implemented[0].proofStatus, 'Packaged hosted Chrome pilot passed; the release workflow verifies the published origin.');
   assert.ok(catalogue.candidates.some(candidate => candidate.implementationStatus === 'research-only'));
   assert.ok(catalogue.candidates.some(candidate => candidate.implementationStatus === 'skipped'));
+  assert.equal(catalogue.candidates.filter(candidate => candidate.implementationStatus === 'research-only').length, 1);
+  assert.equal(catalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 14);
   assert.ok(catalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').every(candidate => candidate.execution !== 'local-browser'));
 });
 

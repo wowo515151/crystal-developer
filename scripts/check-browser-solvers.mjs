@@ -19,11 +19,12 @@ const MAX_JSON = 1_000_000;
 const MAX_PNG = 8 * 1024 * 1024;
 const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png']);
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
-const evidence = { schema: 1, kind: 'browser-molecular-solver-pilot', state: 'running', startedAt: new Date().toISOString(),
+const evidence = { schema: 1, kind: 'browser-molecular-solver-release-check', state: 'running', startedAt: new Date().toISOString(),
+  verificationScope: BASE ? 'actual-published-origin-read-only' : 'packaged-site-before-publication',
   expectedSourceCommit: EXPECTED_COMMIT || null, baseUrl: BASE || null, browser: null, knownCase: null, checks: [], images: [], failure: null,
   limits: { jsonBytes: MAX_JSON, pngBytes: MAX_PNG, images: [...IMAGE_NAMES] },
-  limitations: ['One OCL MMFF94 adapter and a bounded water reference case; no broader method accuracy claim.',
-    'This pilot assembles a private static site only. It does not deploy or mutate GitHub Pages.'] };
+  limitations: ['One browser-local OCL adapter and a bounded water reference case; no broader method accuracy claim.',
+    'A run with PAGES_URL performs read-only verification against that published origin; a run without PAGES_URL checks the exact local packaged site before deployment.'] };
 let browser, server, localBase;
 
 function save() {
@@ -143,19 +144,21 @@ async function run() {
   browser = await chromium.launch({ headless: true, ...(BROWSER_CHANNEL ? { channel: BROWSER_CHANNEL } : {}) });
   evidence.browser = { engine: BROWSER_CHANNEL || 'Playwright Chromium', version: browser.version() };
   const page = await browser.newPage({ viewport: { width: 1365, height: 1000 }, deviceScaleFactor: 1 });
-  const pageErrors = [], consoleErrors = [];
+  const pageErrors = [], consoleErrors = [], externalRequests = [];
   page.on('pageerror', error => pageErrors.push(String(error.message).slice(0, 300)));
   page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text().slice(0, 300)); });
+  const expectedOrigin = new URL(normalizedBase).origin;
+  page.on('request', request => { try { const url = new URL(request.url()); if (['http:', 'https:'].includes(url.protocol) && url.origin !== expectedOrigin) externalRequests.push(request.url().slice(0, 300)); } catch { externalRequests.push('invalid-url'); } });
   const directoryUrl = new URL('dataviewer/solvers/', normalizedBase).href;
   await page.goto(directoryUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.waitForFunction(() => document.querySelectorAll('#research-catalogue-list .research-candidate').length === 16, null, { timeout: 30000 });
   assert.equal(await page.locator('#directory .solver-card').count(), 1, 'only the verified OCL adapter should appear as runnable');
   assert.match(await page.locator('#research-catalogue-title').textContent(), /16 candidates · 1 runnable here/u);
   assert.equal(await page.locator('#research-catalogue-list .research-state.implemented').count(), 1);
-  assert.equal(await page.locator('#research-catalogue-list .research-state.research-only').count(), 7);
-  assert.equal(await page.locator('#research-catalogue-list .research-state.skipped').count(), 8);
+  assert.equal(await page.locator('#research-catalogue-list .research-state.research-only').count(), 1);
+  assert.equal(await page.locator('#research-catalogue-list .research-state.skipped').count(), 14);
   check('published-research-directory-separates-one-runnable-engine-from-15-research-or-skipped-candidates', {
-    candidateCount: 16, implementedCount: 1, researchOnlyCount: 7, skippedCount: 8,
+    candidateCount: 16, implementedCount: 1, researchOnlyCount: 1, skippedCount: 14,
   });
 
   const pageUrl = new URL('dataviewer/solvers/?solver=openchemlib-mmff94', normalizedBase).href;
@@ -264,8 +267,11 @@ async function run() {
   const state = await page.evaluate(() => window.CrystalSolvers.getState());
   assert.equal(state.hasResult, false);
   check('clear-removes-numeric-export-and-geometry-state');
+
   assert.deepEqual(pageErrors, []); assert.deepEqual(consoleErrors, [], 'browser console must not report application or asset failures');
+  assert.deepEqual(externalRequests, [], 'solver browser pages must not send molecular input or calculation requests off-origin');
   check('no-page-or-console-errors');
+  check('no-external-browser-requests', { requestCount: externalRequests.length });
 }
 
 try {

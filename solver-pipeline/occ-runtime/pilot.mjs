@@ -22,6 +22,7 @@ runButton.addEventListener('click', async () => {
     const input = JSON.parse(geometryField.value);
     const output = await runOccGFN2(input, {
       signal: controller.signal,
+      includeReference: true,
       progress: event => { status.textContent = `${event.stage}: ${event.message}`; },
     });
     const { nativeWaterReference, ...visibleResult } = output;

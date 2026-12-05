@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "adopted-private-hosted-pilot-only",
+  "status": "private-hosted-pilot-proven-public-distribution-deferred",
   "manifest": "solver-pipeline/occ-runtime/package.json",
   "runtimePilot": "solver-pipeline/occ-runtime/index.html",
   "engine": {
@@ -15,6 +15,7 @@
   "approvedLock": {
     "path": "solver-pipeline/occ-runtime/package-lock.json",
     "sha256": "a82656b09e904283a0fb9715bd13c96f3f7565c6f16fb7d12abbe785ebfa728e",
+    "manifestSha256": "a43421365b0b9b98c9beef855860fae05f7fbf36094b5fe128938b55ee0688d0",
     "sourceCommit": "e5af93e776e2a9dbcf6b0b38e02344425de70482",
     "proposalRun": "47550336435",
     "scope": "private isolated hosted acquisition/build/browser test only; not application redistribution approval"
@@ -33,7 +34,7 @@
     "binaryBuildProvenance": {
       "vendorReadme": "https://github.com/cheminfo/xtb-wasm/blob/6feba887d5658d1859adbd417dd8347a6ffb3bbc/vendor/README.md",
       "occSourceCommit": "b3779c33db14dbef7a1d501e3080a8bc6c23d684",
-      "officialBuildRun": "https://github.com/cheminfo/xtb-wasm/actions/runs/39693136435",
+      "officialBuildRun": "https://github.com/peterspackman/occ/actions/runs/39693136435",
       "warning": "This shipped binary provenance differs from the later npm @peterspackman/occjs 0.9.6 gitHead 7a95a353; do not attribute the vendored wasm/data bytes to that later source commit."
     }
   },
@@ -45,7 +46,7 @@
   },
   "runtimeScope": ["GFN2-xTB geometry optimization", "total and D4 dispersion energy", "optimized XYZ", "verbatim packaged water reference fixture"],
   "excluded": ["Hessian", "vibrations", "thermochemistry", "solvation", "conformer ranking", "shared solver registry", "application release"],
-  "licenseBoundary": "GPL-3.0-or-later xtb-wasm governs this isolated pilot. Do not distribute a combined app bundle until license compatibility and required notices/source-offer obligations are reviewed.",
+  "licenseBoundary": "The private OCC runtime pilot is retained as evidence. Do not include OCC in the public site for this release: source-only review found floating native dependencies (spdlog 1.x, LBFGSpp master, and libcint master), while the original resolved-source lock/artifact is unavailable. Corresponding-source closure for the shipped WASM is unresolved. The proposal selects the GPL-3.0-or-later route and retains a notice/bundler draft, but public integration/distribution is deferred until original resolved-source provenance or a separately reviewed pinned-source build is available.",
   "browserBuildRequirements": {
     "vite": "8.4.0",
     "optimizeDeps.exclude": ["@peterspackman/occjs", "xtb-wasm"],

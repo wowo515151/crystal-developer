@@ -16,6 +16,10 @@ This is classical molecular mechanics, not an electronic-structure calculation. 
 
 The release build must provide the pinned browser module at `assets/solvers/openchemlib.js`, its `assets/solvers/resources.json`, and the BSD-3-Clause license text at `assets/solvers/openchemlib-LICENSE.txt`. The application does not contact npm or a solver service at runtime.
 
+## OCC GFN2-xTB proposal
+
+A separate private hosted Chrome trial verified the pinned xtb-wasm/OCC runtime on neutral closed-shell water against a native xTB reference. The proposed shared adapter, isolated package lock, bundler, and license/source packet are retained under `solver-pipeline/occ-runtime/`. This route is skipped in the current public release: the native source/build recipe uses floating dependencies and the original resolved-source artifact is unavailable, so corresponding-source closure for the shipped WASM has not been established. The method is not registered in the public app and its runtime is not staged in the Pages build. Revisit after original resolved-source provenance or a separately reviewed pinned-source build is available.
+
 ## Completion boundary
 
-A solver page is complete when it has evidence for browser computation, source terms, numeric output and 3D output; checked input and error behavior; Chrome browser coverage of its supported and rejected inputs; and hosted GitHub Pages verification. The current module assets are supplied by the hosted release workflow; they are intentionally not acquired or run in the local workspace.
+A solver page is complete when it has evidence for browser computation, source terms, numeric output and 3D output; checked input and error behavior; Chrome browser coverage of its supported and rejected inputs; and hosted GitHub Pages verification. Numerical engines are acquired and built only in the explicitly gated, reviewed hosted workflow; package hooks remain disabled.

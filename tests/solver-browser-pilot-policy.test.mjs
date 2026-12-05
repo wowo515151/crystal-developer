@@ -51,6 +51,8 @@ test('browser checker accepts a bounded actual-origin URL and checks the indepen
   assert.match(checker, /104\.5/u);
   assert.match(checker, /finalEnergy <= initialEnergy/u);
   assert.match(checker, /openchemlib-water-mmff94\.png/u);
+  assert.match(checker, /actual-published-origin-read-only/u);
+  assert.match(checker, /no-external-browser-requests/u);
   assert.match(checker, /AbortError/u);
   assert.match(checker, /CrystalSolvers\.run/u);
   assert.match(checker, /research-catalogue-list \.research-candidate/u);
