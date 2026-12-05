@@ -41,9 +41,9 @@ const evidence = {
   expectedProductCommit, expectedCheckerCommit, repository: process.env.GITHUB_REPOSITORY,
   workflowRunId: process.env.GITHUB_RUN_ID || null, attempt: process.env.GITHUB_RUN_ATTEMPT || null,
   priorEvidenceReferences: { broadRun: '47461871140', focusedRun: '47460106865', ordinaryChrome: 'on-demand-broad-ordinary-completion.json' },
-  reusedEvidence: anchorOnlyMode ? [{ runId: '47467724349', artifact: 'iochem-on-demand-recovery.json',
-    sha256: '580d38ec8e215aef416395ecfa760977e76924f66e071379a7cedbd9d6fa9273',
-    scope: 'same-release C6H6 mobile MO+density screenshots and numeric layout metrics, retained before the MO198 checker assertion' }] : [],
+  reusedEvidence: anchorOnlyMode ? [{ runId: '47472113302', artifact: 'iochem-on-demand-recovery.json',
+    sha256: 'a4a2f61a8c5a207090a176e1804af8b3eec8875fd4e81c452027d90782fe310a',
+    scope: 'same-product C6H6 mobile MO+density screenshots and numeric layout metrics; prior invocation passed these checks but failed later during CH4 retry recovery' }] : [],
   bounds: { formulaQueries: 2, selectedItems: 3, screenshots: MAX_IMAGES, screenshotBytes: MAX_IMAGE_BYTES,
     capturedErrorBodyBytes: 512, providerPayloadsAreLive: true, localCatalogueOrPayloadFallback: false, anchorOnlyMode },
   searches: [], selections: [], browserRequests: [], browserResponses: [], browserRequestFailures: [], images: [],
@@ -225,7 +225,7 @@ async function run() {
   let state;
   await page.setViewportSize({ width: 375, height: 812 });
   if (anchorOnlyMode) {
-    evidence.reusedEvidenceStatus = 'same-product C6H6 mobile evidence referenced from prior failed checker run; this invocation continues only anchor MO198, cancellation, and CH4 transition';
+    evidence.reusedEvidenceStatus = 'same-product C6H6 mobile subchecks referenced from run 47472113302; this invocation continues only anchor MO198, cancellation, and CH4 transition';
     save();
   } else {
   const c6Cards = await visibleSearch('C6H6');
@@ -340,6 +340,19 @@ async function run() {
     evidence.cancellation.status = evidence.cancellation.automaticRetriesEndedOnExactBusyError
       ? 'automatic-retries-ended-on-exact-busy-error' : 'replacement-failed-with-visible-source-error';
     evidence.cancellation.firstReplacementFailureStatus = firstReplacementOutcome.status;
+    const densityAbort = evidence.browserRequestFailures.find(item => item.path === `/v1/iochem/item/${ANCHOR.uuid}/field/${DENSITY_FIELD}`
+      && /ERR_ABORTED/u.test(item.failureText || ''));
+    assert.ok(densityAbort, 'late recovery must be timed from the exact canceled anchor-density request');
+    const densityAbortAt = Date.parse(densityAbort.at);
+    assert.ok(Number.isFinite(densityAbortAt), 'the canceled density request must have a valid timestamp');
+    const lateRetryAt = densityAbortAt + 55_000;
+    const waitMs = Math.min(55_000, Math.max(0, lateRetryAt - Date.now()));
+    evidence.cancellation.lateVisibleRetryWait = { baseline: 'anchor density request abort', abortAt: densityAbort.at,
+      targetAt: new Date(lateRetryAt).toISOString(), startedAt: new Date().toISOString(), waitMs, status: 'waiting' };
+    save();
+    if (waitMs > 0) await new Promise(resolve => setTimeout(resolve, waitMs));
+    evidence.cancellation.lateVisibleRetryWait.completedAt = new Date().toISOString();
+    evidence.cancellation.lateVisibleRetryWait.status = 'elapsed-before-visible-card-reselect';
     save();
     const outputRequestsBeforeRetry = evidence.browserRequests.filter(item => item.path === replacementOutputPath).length;
     const retryOutputRequest = page.waitForRequest(request => {
