@@ -3,6 +3,7 @@ const MAX_FILE_BYTES = 2 * 1024 * 1024;
 const MAX_ATOMS = 25_000;
 import { loadOrbitalField, loadOrbitalLibrary } from './orbitals/library.mjs';
 import { decodeVolumeFile, singleFieldCube, VOLUME_LIMITS } from './orbitals/volume.mjs';
+import { atomVolumeBounds, fitVolumeCameraView, fullGridVolumeBounds, mergeVolumeBounds, visibleVolumeBounds, volumeBoundsRadius } from './orbitals/volume-fit.mjs';
 import { formatSourceFailures, formatSourceFailure, searchableSources, sourceQueryHint } from './source-status.mjs';
 import { parseCIF, parseXYZ, expandPeriodicStructure, toXYZ, validateCell } from './crystal/lattice.mjs';
 import { drawBandPlot, drawDosPlot, drawMolecularLevelPlot, molecularLevelRows, molecularLevelWindow } from './electronic/plot.mjs';
@@ -39,7 +40,11 @@ let recordIntentGeneration = 0;
 let activeRecord = null;
 let viewer = null;
 let initialCameraView = null;
-let mobileVolumeZoomFactor = 1;
+let baseStructureCameraView = null;
+let baseStructureCameraDistance = null;
+let standaloneVolumeCameraView = null;
+let standaloneVolumeCameraDistance = null;
+let standaloneVolumeReferenceBounds = null;
 let cameraManuallyAdjusted = false;
 let resizeObserver = null;
 let representation = 'stick';
@@ -65,6 +70,7 @@ let activeOrbitalField = null;
 let activeVolume = null;
 let activeVolumeShapes = [];
 let activeVolumeRendererGeometry = null;
+let activeVolumeCameraSpec = null;
 let volumeSurfaceCount = 0;
 let importedDatasetIndex = 0;
 let importedVolume = false;
@@ -173,6 +179,7 @@ function detachModels() {
   viewer.clear();
   activeVolumeShapes = [];
   activeVolumeRendererGeometry = null;
+  activeVolumeCameraSpec = null;
   volumeSurfaceCount = 0;
 }
 
@@ -279,11 +286,11 @@ function renderActiveVolume() {
   activeVolumeRendererGeometry = { transformKind: hasMatrix ? 'matrix' : 'origin-unit', matrix: hasMatrix ? Array.from(volumeData.matrix.elements).slice(0, 16) : null, origin, basis, corners, mappedAtomCount, unmappedAtomCount: atoms.length - mappedAtomCount, atomCount: atoms.length };
   const opacity = Number(el.orbitalOpacity.value);
   const threshold = Number(el.orbitalIsovalue.value);
+  const signedField = isOrbital || (importedVolume && range.min < 0 && range.max > 0);
   activeVolumeShapes = [];
   volumeSurfaceCount = 0;
   if (mode === 'cloud') {
     if (typeof viewer.addVolumetricRender !== 'function') throw new Error('Volumetric cloud rendering is unavailable in the pinned 3Dmol build; use a surface mode.');
-    const signedField = isOrbital || (importedVolume && range.min < 0 && range.max > 0);
     const transferfn = cloudTransferFunction(range, threshold, opacity, signedField);
     const cloud = viewer.addVolumetricRender(volumeData, { transferfn, subsamples: 4 });
     if (cloud) activeVolumeShapes.push(cloud);
@@ -298,21 +305,37 @@ function renderActiveVolume() {
     if (surface) activeVolumeShapes.push(surface);
     volumeSurfaceCount = 1;
   }
+  activeVolumeCameraSpec = { grid: activeVolume.grid, values, mode, isovalue: threshold, signed: signedField };
   fitVolumeCameraToCanvas();
   viewer.render();
   updateTestingHook();
 }
 
 function fitVolumeCameraToCanvas() {
-  if (!viewer || !activeVolume || typeof viewer.zoom !== 'function') return;
+  if (!viewer || !activeVolume || !activeVolumeCameraSpec || cameraManuallyAdjusted
+    || typeof viewer.getView !== 'function' || typeof viewer.setView !== 'function'
+    || typeof viewer.getPerceivedDistance !== 'function' || typeof viewer.setPerceivedDistance !== 'function') return;
   const width = Math.max(0, el.host.clientWidth);
   const height = Math.max(0, el.host.clientHeight);
   if (!width || !height) return;
-  const nextFactor = width < 520 ? Math.max(0.62, Math.min(1, width / 520)) : 1;
-  if (cameraManuallyAdjusted || Math.abs(nextFactor - mobileVolumeZoomFactor) < 1e-6) return;
-  viewer.zoom(nextFactor / mobileVolumeZoomFactor);
-  mobileVolumeZoomFactor = nextFactor;
-  if (typeof viewer.getView === 'function') initialCameraView = [...viewer.getView()];
+  const { grid, values, mode, isovalue, signed } = activeVolumeCameraSpec;
+  const fieldBounds = visibleVolumeBounds(grid, values, { mode, isovalue, signed, cellPadding: 1 });
+  const minimumZoomToDistance = Number(viewer.getConfig?.()?.minimumZoomToDistance) || 5;
+  const structureBounds = atomVolumeBounds(viewer.selectedAtoms({}), minimumZoomToDistance);
+  const targetBounds = mergeVolumeBounds(structureBounds, fieldBounds);
+  if (!targetBounds) return;
+  if (!activeRecord && (!standaloneVolumeCameraView || !(standaloneVolumeCameraDistance > 0) || !standaloneVolumeReferenceBounds)) return;
+  const baseView = activeRecord ? (baseStructureCameraView || viewer.getView()) : standaloneVolumeCameraView;
+  const referenceBounds = activeRecord ? (structureBounds || targetBounds) : standaloneVolumeReferenceBounds;
+  const referenceRadius = activeRecord ? structureBounds?.fitRadius
+    : Math.max(minimumZoomToDistance, volumeBoundsRadius(standaloneVolumeReferenceBounds) || minimumZoomToDistance);
+  const baseDistance = activeRecord ? (baseStructureCameraDistance > 0 ? baseStructureCameraDistance : viewer.getPerceivedDistance()) : standaloneVolumeCameraDistance;
+  const aspect = width / height;
+  const fit = fitVolumeCameraView({ baseView, baseDistance, referenceBounds, referenceRadius, targetBounds, currentAspect: aspect });
+  viewer.setView([...fit.view]);
+  viewer.setPerceivedDistance(fit.distance);
+  if (typeof viewer.setSlab === 'function') viewer.setSlab(-fit.radius, fit.radius);
+  initialCameraView = [...viewer.getView()];
 }
 
 function refreshActiveVolume() {
@@ -461,10 +484,14 @@ function renderRecord(record, { fit = true } = {}) {
   viewer.setStyle({}, el.orbitalShowAtoms.checked ? representationStyle(representation) : {});
   if (showCell) drawCell();
   if (fit) {
-    mobileVolumeZoomFactor = 1;
     cameraManuallyAdjusted = false;
     viewer.zoomTo();
-    initialCameraView = typeof viewer.getView === 'function' ? [...viewer.getView()] : null;
+    baseStructureCameraView = typeof viewer.getView === 'function' ? [...viewer.getView()] : null;
+    baseStructureCameraDistance = typeof viewer.getPerceivedDistance === 'function' ? viewer.getPerceivedDistance() : null;
+    standaloneVolumeCameraView = null;
+    standaloneVolumeCameraDistance = null;
+    standaloneVolumeReferenceBounds = null;
+    initialCameraView = baseStructureCameraView ? [...baseStructureCameraView] : null;
   }
   if (activeVolume) renderActiveVolume();
   viewer.render();
@@ -495,6 +522,8 @@ function commitRecord(record) {
     activeElectronic, viewerMode, electronicCaption: el.electronicCaption.textContent,
     molecularLevelPlotMetrics,
     initialCameraView: initialCameraView ? [...initialCameraView] : null,
+    baseStructureCameraView: baseStructureCameraView ? [...baseStructureCameraView] : null,
+    baseStructureCameraDistance,
     electronicActionsHidden: el.electronicActions.hidden,
     bandButtonDisabled: document.querySelector('[data-view-mode="bands"]').disabled,
     dosButtonDisabled: document.querySelector('[data-view-mode="dos"]').disabled,
@@ -549,6 +578,8 @@ function commitRecord(record) {
     molecularLevelPlotMetrics = previousState.molecularLevelPlotMetrics;
     viewerMode = previousState.viewerMode;
     initialCameraView = previousState.initialCameraView;
+    baseStructureCameraView = previousState.baseStructureCameraView;
+    baseStructureCameraDistance = previousState.baseStructureCameraDistance;
     el.electronicCaption.textContent = previousState.electronicCaption;
     el.electronicActions.hidden = previousState.electronicActionsHidden;
     document.querySelector('[data-view-mode="bands"]').disabled = previousState.bandButtonDisabled;
@@ -1332,7 +1363,16 @@ async function importVolumeFile(file, intentGeneration) {
     el.orbitalOpacity.disabled = false; el.orbitalExport.disabled = false; el.orbitalClear.disabled = false;
     updateOrbitalProvenance(null, null, { imported: true });
     refreshActiveVolume();
-    if (!activeRecord) { viewer.zoomTo(); viewer.render(); setState('rendered', 'Standalone scalar volume displayed without a structure.'); }
+    if (!activeRecord) {
+      cameraManuallyAdjusted = false;
+      viewer.zoomTo();
+      standaloneVolumeCameraView = typeof viewer.getView === 'function' ? [...viewer.getView()] : null;
+      standaloneVolumeCameraDistance = typeof viewer.getPerceivedDistance === 'function' ? viewer.getPerceivedDistance() : null;
+      standaloneVolumeReferenceBounds = fullGridVolumeBounds(activeVolume.grid);
+      fitVolumeCameraToCanvas();
+      viewer.render();
+      setState('rendered', 'Standalone scalar volume displayed without a structure.');
+    }
     el.orbitalMessage.textContent = `Imported ${loaded.format.toUpperCase()} scalar field (${loaded.grid.dimensions.join(' × ')}; ${loaded.grid.voxelCount.toLocaleString()} voxels). ${datasetCount > 1 ? 'Select a dataset ID.' : geometry ? 'Structure atoms came from this CUBE.' : 'No structure geometry was supplied; volume displayed alone.'}`;
   } catch (error) { el.orbitalMessage.textContent = messageOf(error); el.orbitalMessage.classList.add('is-error'); }
 }
@@ -1342,7 +1382,8 @@ function clearActiveVolume({ preserveStructureState = false } = {}) {
   const hadVolume = Boolean(activeVolume);
   if (activeVolumeShapes.length && viewer && typeof viewer.removeShape === 'function') for (const shape of activeVolumeShapes) viewer.removeShape(shape);
   else if (activeVolumeShapes.length && viewer && typeof viewer.removeAllShapes === 'function') viewer.removeAllShapes();
-  activeVolumeShapes = []; activeVolumeRendererGeometry = null; volumeSurfaceCount = 0; activeVolume = null; activeOrbitalDataset = null; activeOrbitalField = null; importedVolume = false;
+  activeVolumeShapes = []; activeVolumeRendererGeometry = null; activeVolumeCameraSpec = null; volumeSurfaceCount = 0; activeVolume = null; activeOrbitalDataset = null; activeOrbitalField = null; importedVolume = false;
+  standaloneVolumeCameraView = null; standaloneVolumeCameraDistance = null; standaloneVolumeReferenceBounds = null;
   el.orbitalExport.disabled = true; el.orbitalClear.disabled = true; el.orbitalLegend.hidden = true;
   el.orbitalMessage.textContent = 'Volume field cleared.'; el.orbitalMessage.classList.remove('is-error');
   const periodic = activeRecord ? periodicStructureInfo(activeRecord) : null;
@@ -1352,7 +1393,7 @@ function clearActiveVolume({ preserveStructureState = false } = {}) {
     periodicReplicaCount = periodic?.count || 1;
     el.repeatApply.disabled = !periodic?.structure; el.repeatReset.disabled = !periodic?.structure;
   }
-  if (activeRecord && hadVolume) { try { renderRecord(activeRecord, { fit: false }); } catch (error) { el.orbitalMessage.textContent = messageOf(error); } }
+  if (activeRecord && hadVolume) { try { renderRecord(activeRecord, { fit: !cameraManuallyAdjusted }); } catch (error) { el.orbitalMessage.textContent = messageOf(error); } }
   else if (activeRecord) { if (showCell) drawCell(); viewer.render(); }
   updateTestingHook();
 }
@@ -1364,6 +1405,11 @@ function commitRecordReplacingVolume(record) {
     opacity: el.orbitalOpacity.value, showAtoms: el.orbitalShowAtoms.checked,
     cameraView: viewer && typeof viewer.getView === 'function' ? [...viewer.getView()] : null,
     resetCameraView: initialCameraView ? [...initialCameraView] : null,
+    structureCameraView: baseStructureCameraView ? [...baseStructureCameraView] : null,
+    structureCameraDistance: baseStructureCameraDistance,
+    standaloneCameraView: standaloneVolumeCameraView ? [...standaloneVolumeCameraView] : null,
+    standaloneCameraDistance: standaloneVolumeCameraDistance,
+    standaloneReferenceBounds: standaloneVolumeReferenceBounds,
     panelOpen: el.orbitalPanel.open, loadDisabled: el.orbitalLoad.disabled,
     exportDisabled: el.orbitalExport.disabled, clearDisabled: el.orbitalClear.disabled,
     message: el.orbitalMessage.textContent, messageError: el.orbitalMessage.classList.contains('is-error'),
@@ -1374,6 +1420,11 @@ function commitRecordReplacingVolume(record) {
     activeOrbitalDataset = previousVolume.dataset; activeOrbitalField = previousVolume.field;
     activeVolume = previousVolume.volume; importedVolume = previousVolume.imported; importedDatasetIndex = previousVolume.datasetIndex;
     initialCameraView = previousVolume.resetCameraView;
+    baseStructureCameraView = previousVolume.structureCameraView;
+    baseStructureCameraDistance = previousVolume.structureCameraDistance;
+    standaloneVolumeCameraView = previousVolume.standaloneCameraView;
+    standaloneVolumeCameraDistance = previousVolume.standaloneCameraDistance;
+    standaloneVolumeReferenceBounds = previousVolume.standaloneReferenceBounds;
     el.orbitalPanel.open = previousVolume.panelOpen;
     el.orbitalMode.value = previousVolume.mode; el.orbitalIsovalue.value = previousVolume.isovalue;
     el.orbitalOpacity.value = previousVolume.opacity; el.orbitalShowAtoms.checked = previousVolume.showAtoms;
@@ -1535,7 +1586,14 @@ el.resetButton.addEventListener('click', () => {
     bandRotation = { ...DEFAULT_BAND_ROTATION }; drawElectronicMode(); announce('Band view orientation reset.'); return;
   }
   if (!viewer) return;
-  if (initialCameraView && typeof viewer.setView === 'function') viewer.setView([...initialCameraView]);
+  cameraManuallyAdjusted = false;
+  if (activeVolume && activeVolumeCameraSpec) fitVolumeCameraToCanvas();
+  else if (activeRecord && typeof viewer.zoomTo === 'function') {
+    viewer.zoomTo();
+    baseStructureCameraView = typeof viewer.getView === 'function' ? [...viewer.getView()] : null;
+    baseStructureCameraDistance = typeof viewer.getPerceivedDistance === 'function' ? viewer.getPerceivedDistance() : null;
+    initialCameraView = baseStructureCameraView ? [...baseStructureCameraView] : null;
+  } else if (initialCameraView && typeof viewer.setView === 'function') viewer.setView([...initialCameraView]);
   else viewer.zoomTo();
   viewer.render(); announce('Camera view reset.');
 });
