@@ -28,7 +28,7 @@ const TARGET_PAIRS = 12;
 const MAX_FORMULA_QUERIES = 8;
 const MAX_CANDIDATE_LOADS = 24;
 const MAX_EXPORTS = 6;
-const MAX_IMAGES = 28;
+const MAX_IMAGES = 40;
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const MAX_EXPORT_BYTES = 32 * 1024 * 1024;
 const FORMULA_QUERIES = [
@@ -56,7 +56,7 @@ const evidence = {
     maxExports: MAX_EXPORTS, maxImages: MAX_IMAGES, onlyVisibleSearchAndResultCardSelection: true,
     sourceMOAndSameItemDensityRequiredPerPositive: true, localCatalogFallbackUsed: false },
   formulaQueries: [], candidateAttempts: [], completePairs: [], exports: [], images: [],
-  browserRequests: [], browserResponses: [], unsupported: [], mobile: null, cancellation: null,
+  browserRequests: [], browserResponses: [], browserRequestFailures: [], unsupported: [], mobile: null, cancellation: null,
 };
 let browser;
 let page;
@@ -73,6 +73,22 @@ function record(name, details = {}) {
 }
 function browserState() { return page.evaluate(() => window.__dataViewer?.getState?.() || null); }
 function safeUuid(value) { return /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/iu.test(String(value || '')); }
+function canonicalFormula(value) {
+  const source = String(value || '').replace(/\s+/gu, '');
+  if (!source) return null;
+  const counts = new Map(); let offset = 0;
+  for (const match of source.matchAll(/([A-Z][a-z]?)(\d*)/gu)) {
+    if (match.index !== offset) return null;
+    const amount = match[2] ? Number(match[2]) : 1;
+    if (!Number.isSafeInteger(amount) || amount < 1) return null;
+    counts.set(match[1], (counts.get(match[1]) || 0) + amount); offset += match[0].length;
+  }
+  if (!counts.size || offset !== source.length) return null;
+  const elements = [...counts.keys()];
+  const order = elements.includes('C') ? ['C', ...(elements.includes('H') ? ['H'] : []), ...elements.filter(item => item !== 'C' && item !== 'H').sort()]
+    : elements.sort();
+  return order.map(element => `${element}${counts.get(element) === 1 ? '' : counts.get(element)}`).join('');
+}
 
 async function capture(name) {
   assert.ok(evidence.images.length < MAX_IMAGES, 'bounded image budget exceeded');
@@ -112,7 +128,7 @@ function compareFrame(grid, xyz, label) {
   return { atomCount: xyz.count, maximumDeltaAngstrom };
 }
 
-async function exportField(label, itemId, expectedUuid, expectedFieldId) {
+async function exportField(label, itemId, expectedUuid, expectedFieldId, expectedFormula) {
   const [download] = await Promise.all([page.waitForEvent('download', { timeout: 20_000 }), page.locator('#orbital-export').click()]);
   const location = await download.path(); assert.ok(location, `${label}: export has no download path`);
   const bytes = readFileSync(location); assert.ok(bytes.length > 0 && bytes.length <= MAX_EXPORT_BYTES, `${label}: export exceeds inspection cap`);
@@ -120,10 +136,18 @@ async function exportField(label, itemId, expectedUuid, expectedFieldId) {
   assert.equal(bundle.schema, 'crystal-developer.volume-field.v1'); assert.equal(bundle.field.id, expectedFieldId);
   assert.equal(bundle.dataset.providerId, SOURCE_ID); assert.equal(bundle.dataset.source.id, itemId);
   assert.equal(bundle.dataset.source.entryUuid, expectedUuid); assert.ok(typeof bundle.originalText === 'string' && bundle.originalText.length > 0);
+  assert.equal(canonicalFormula(bundle.dataset.formula), expectedFormula, `${label}: exported source formula must match the visible source card`);
   const sourceMeta = iochemExportSourceMetadata(bundle); const grid = parseCube(bundle.originalText); const xyz = parseXyz(bundle.dataset.geometry.data);
   const frame = compareFrame(grid, xyz, label);
+  if (expectedFieldId === DENSITY_FIELD) {
+    if (itemId === ANCHOR_ITEM_ID) assert.match(String(bundle.field.sourceDensityConvention), /83\.999275.*114.*unresolved/u,
+      'export must retain the exact C15H24 density convention caveat');
+    else assert.doesNotMatch(String(bundle.field.sourceDensityConvention || ''), /83\.999275/u,
+      'export must not carry the C15H24 caveat onto another source item');
+  }
   const summary = { label, fileName: download.suggestedFilename(), bytes: bytes.length, sha256: digest(bytes),
-    itemId, sourceUuid: expectedUuid, formula: bundle.dataset.formula, field: { id: bundle.field.id, quantity: bundle.field.quantity,
+    itemId, sourceUuid: expectedUuid, formula: canonicalFormula(bundle.dataset.formula), sourceFormula: bundle.dataset.formula,
+    sourceDensityConvention: bundle.field.sourceDensityConvention || null, field: { id: bundle.field.id, quantity: bundle.field.quantity,
       units: bundle.field.units || null, sourceIndex: bundle.field.evaluator?.sourceIndex ?? null,
       occupancyMarker: bundle.field.occupancyMarker || null,
       sourceOutputSHA256: bundle.field.evaluator?.sourceOutputSHA256 || null },
@@ -177,12 +201,20 @@ async function attemptCandidate({ formula, family, query, card, resultCount, isA
   const itemId = await card.getAttribute('data-source-record-id');
   const uuid = await card.getAttribute('data-record-id');
   const cardText = await card.innerText();
-  const attempt = { formula, family, query, itemId, sourceUuid: uuid, cardText, resultCount, isAnchor,
+  const cardFormulaText = String(await card.locator('.result-meta').innerText().catch(() => '')).split('·')[0].trim();
+  const observedFormula = canonicalFormula(cardFormulaText);
+  const expectedFormula = canonicalFormula(formula);
+  const attempt = { formula: expectedFormula, queriedFormula: formula, sourceFormula: cardFormulaText, family, query, itemId, sourceUuid: uuid, cardText, resultCount, isAnchor,
     selectedAt: new Date().toISOString(), outcome: 'selected-unresolved' };
   evidence.candidateAttempts.push(attempt); candidateLoadCount++; save();
   assert.ok(candidateLoadCount <= MAX_CANDIDATE_LOADS, 'candidate load budget exceeded');
   if (!/^\d{6,12}$/u.test(String(itemId || '')) || !safeUuid(uuid)) {
     attempt.outcome = 'rejected-invalid-visible-card-identity'; save(); return null;
+  }
+  if (!observedFormula || observedFormula !== expectedFormula) {
+    attempt.outcome = 'visible-card-formula-does-not-match-query';
+    attempt.reason = { expectedFormula, observedFormula, sourceFormula: cardFormulaText };
+    evidence.unsupported.push({ formula: expectedFormula, itemId, sourceUuid: uuid, outcome: attempt.outcome, reason: attempt.reason }); save(); return null;
   }
   await card.click();
   const state = await waitCandidateSelection(itemId, uuid);
@@ -203,6 +235,8 @@ async function attemptCandidate({ formula, family, query, card, resultCount, isA
   assert.equal(orbital.atomCount, orbital.rendererGeometry?.mappedAtomCount, 'all source geometry atoms must map onto the selected MO grid');
   assert.equal(orbital.rendererGeometry?.unmappedAtomCount, 0);
   const fieldOptions = await page.locator('#orbital-field option').evaluateAll(nodes => nodes.map(node => ({ value: node.value, label: node.textContent || '' })));
+  const selectedMoOption = fieldOptions.find(option => option.value === orbital.fieldId);
+  assert.ok(selectedMoOption && /·\s*O(?:\s|$)/u.test(selectedMoOption.label), 'the initial source MO must be marked occupied by the source field label');
   if (!fieldOptions.some(option => option.value === DENSITY_FIELD)) {
     attempt.outcome = 'MO-supported-but-same-item-density-not-listed';
     attempt.sourceOutputSHA256 = outputResponse.fileSha256;
@@ -212,12 +246,17 @@ async function attemptCandidate({ formula, family, query, card, resultCount, isA
     return null;
   }
 
-  const recordData = { formula, family, itemId, sourceUuid: uuid, query, cardText, resultCount,
+  const recordData = { formula: observedFormula, sourceFormula: cardFormulaText, family, itemId, sourceUuid: uuid, query, cardText, resultCount,
     methodLabel: orbital.provenanceSummary, license: orbital.sourceLicense, sourceOutputSHA256: outputResponse.fileSha256,
-    sourceOutputProviderChecksumVerified: true, mo: { fieldId: orbital.fieldId, quantity: orbital.fieldQuantity, units: orbital.fieldUnits,
+    sourceOutputProviderChecksumVerified: true, mo: { fieldId: orbital.fieldId, fieldLabel: selectedMoOption.label, occupancyMarker: 'O',
+      quantity: orbital.fieldQuantity, units: orbital.fieldUnits,
       min: orbital.min, max: orbital.max, isovalue: orbital.isovalue, gridDimensions: orbital.gridDimensions, atomCount: orbital.atomCount,
       mappedAtomCount: orbital.rendererGeometry.mappedAtomCount, geometryOrigin: orbital.rendererGeometry.origin,
       geometryBasis: orbital.rendererGeometry.basis }, density: null, images: [], exports: [] };
+  const exportedItems = new Set(evidence.exports.map(entry => entry.itemId));
+  const exportedFormulas = new Set(evidence.exports.map(entry => entry.formula));
+  const exportThisItem = itemId === ANCHOR_ITEM_ID || (!exportedItems.has(itemId) && exportedItems.size < 3 && !exportedFormulas.has(observedFormula));
+  recordData.exportSelected = exportThisItem;
   attempt.outcome = 'source-MO-loaded-density-pending'; attempt.sourceOutputSHA256 = outputResponse.fileSha256;
   attempt.moFieldId = orbital.fieldId; attempt.atomCount = orbital.atomCount; attempt.methodLabel = orbital.provenanceSummary;
   attempt.license = orbital.sourceLicense; save();
@@ -238,14 +277,55 @@ async function attemptCandidate({ formula, family, query, card, resultCount, isA
     }
   }
 
-  if (evidence.exports.length < MAX_EXPORTS && evidence.exports.filter(entry => entry.itemId === itemId && entry.fieldId).length === 0
-    && new Set(evidence.exports.map(entry => entry.itemId)).size < 3) {
-    const exportedMo = await exportField(`MO ${itemId}`, itemId, uuid, orbital.fieldId);
+  if (exportThisItem && evidence.exports.length < MAX_EXPORTS && !evidence.exports.some(entry => entry.itemId === itemId)) {
+    const exportedMo = await exportField(`MO ${itemId}`, itemId, uuid, orbital.fieldId, observedFormula);
     recordData.exports.push(exportedMo.summary);
+  }
+
+  if (isAnchor) {
+    const options = await page.locator('#orbital-field option').evaluateAll(nodes => nodes.map(node => ({ value: node.value, label: node.textContent || '' })));
+    const virtualOption = options.find(option => option.value !== orbital.fieldId && /·\s*V(?:\s|$)/u.test(option.label));
+    const coreOption = options.find(option => option.value === 'source-mo-1');
+    const lastOption = options.find(option => option.value === 'source-mo-198');
+    assert.ok(virtualOption, 'anchor output must expose a source-labeled virtual MO option');
+    assert.ok(coreOption && lastOption, 'anchor output must expose its source core MO 1 and last MO 198');
+    for (const alternative of [
+      { key: 'virtual', option: virtualOption }, { key: 'core', option: coreOption }, { key: 'last', option: lastOption },
+    ]) {
+      await page.locator('#orbital-field').selectOption(alternative.option.value);
+      await page.locator('#orbital-load').click();
+      await page.waitForFunction(({ itemId, uuid, fieldId }) => { const state = window.__dataViewer?.getState?.(); return state?.orbital?.sourceRecordId === itemId
+        && state?.orbital?.datasetId === `iochem-${uuid}` && state?.orbital?.fieldId === fieldId && state?.orbital?.fieldType === 'orbital'; },
+      { itemId, uuid, fieldId: alternative.option.value }, { timeout: 120_000 });
+      await page.locator('#orbital-mode').selectOption('phase'); await page.waitForTimeout(120);
+      const image = await capture(`iochem-${uuid}-${alternative.key}-mo.png`);
+      const alternateState = await browserState();
+      const result = { fieldId: alternateState.orbital.fieldId, label: alternative.option.label,
+        occupancyMarker: alternative.option.label.match(/·\s*([OV])(?:\s|$)/u)?.[1] || null,
+        min: alternateState.orbital.min, max: alternateState.orbital.max, defaultSceneInkPixels: image.sceneInkPixels, image };
+      if (image.sceneInkPixels <= 80) {
+        result.defaultContourWasTinyOrBlank = true;
+        result.legalMinimum = Number(await page.locator('#orbital-isovalue').getAttribute('min'));
+        await page.locator('#orbital-isovalue').focus(); await page.locator('#orbital-isovalue').press('Home'); await page.waitForTimeout(140);
+        result.lowContourImage = await capture(`iochem-${uuid}-${alternative.key}-mo-low-contour.png`);
+        assert.ok(result.lowContourImage.sceneInkPixels > 80, `${alternative.key} MO must render at the visible legal minimum contour`);
+      }
+      recordData[`${alternative.key}MO`] = result;
+      recordData.images.push({ ...image, quantity: `orbital-${alternative.key}`, fieldId: alternateState.orbital.fieldId });
+      save();
+    }
+    await page.locator('#orbital-field').selectOption(orbital.fieldId); await page.locator('#orbital-load').click();
+    await page.waitForFunction(({ itemId, uuid, fieldId }) => { const state = window.__dataViewer?.getState?.(); return state?.orbital?.sourceRecordId === itemId
+      && state?.orbital?.datasetId === `iochem-${uuid}` && state?.orbital?.fieldId === fieldId && state?.orbital?.fieldType === 'orbital'; },
+    { itemId, uuid, fieldId: orbital.fieldId }, { timeout: 120_000 });
+    attempt.virtualMO = { fieldId: recordData.virtualMO.fieldId, occupancyMarker: recordData.virtualMO.occupancyMarker };
+    attempt.coreMO = { fieldId: recordData.coreMO.fieldId, occupancyMarker: recordData.coreMO.occupancyMarker };
+    attempt.lastMO = { fieldId: recordData.lastMO.fieldId, occupancyMarker: recordData.lastMO.occupancyMarker }; save();
   }
 
   await page.locator('#orbital-field').selectOption(DENSITY_FIELD);
   const beforeDensity = evidence.browserResponses.filter(item => item.path.includes(`/item/${uuid}/field/density-cube`)).length;
+  assert.equal(beforeDensity, 0, 'selecting a density option must not fetch its payload before explicit Load');
   await page.locator('#orbital-load').click();
   await page.waitForFunction(({ itemId, uuid }) => {
     const state = window.__dataViewer?.getState?.();
@@ -263,6 +343,7 @@ async function attemptCandidate({ formula, family, query, card, resultCount, isA
   assert.equal(densityOrbital.probabilityAllowed, false, 'electron-density must not enable squared-amplitude probability mode');
   assert.equal(densityOrbital.atomCount, densityOrbital.rendererGeometry?.mappedAtomCount);
   assert.equal(densityOrbital.rendererGeometry?.unmappedAtomCount, 0);
+  const visibleDensityProvenance = await page.locator('#orbital-provenance').innerText();
   recordData.density = { fieldId: densityOrbital.fieldId, quantity: densityOrbital.fieldQuantity, units: densityOrbital.fieldUnits,
     unitsBasis: densityOrbital.fieldUnitsBasis, min: densityOrbital.min, max: densityOrbital.max, isovalue: densityOrbital.isovalue,
     gridDimensions: densityOrbital.gridDimensions, atomCount: densityOrbital.atomCount, mappedAtomCount: densityOrbital.rendererGeometry.mappedAtomCount,
@@ -270,7 +351,12 @@ async function attemptCandidate({ formula, family, query, card, resultCount, isA
     sourceCubesRequested: evidence.browserResponses.filter(item => item.path.includes(`/item/${uuid}/field/density-cube`)).length,
     sourceFileSHA256: densityResponse.fileSha256, providerChecksum: densityResponse.providerChecksum,
     providerChecksumVerified: densityResponse.providerChecksumVerified, sourceFileName: densityResponse.fileName,
-    sourceFileBytes: densityResponse.contentLength, densityFetchedBeforeSelection: beforeDensity > 0 };
+    sourceFileBytes: densityResponse.contentLength, densityFetchedBeforeExplicitLoad: beforeDensity > 0,
+    sourceDensityConvention: visibleDensityProvenance };
+  if (itemId === ANCHOR_ITEM_ID) assert.match(visibleDensityProvenance, /83\.999275.*114.*unresolved/u,
+    'the observed C15H24 source-integral caveat must be present on this exact density field');
+  else assert.doesNotMatch(visibleDensityProvenance, /83\.999275/u,
+    'the C15H24 source-integral caveat must not be attributed to another item');
   attempt.densityFieldId = densityOrbital.fieldId; attempt.sourceDensitySHA256 = densityResponse.fileSha256;
 
   await page.locator('#orbital-mode').selectOption('cloud');
@@ -290,12 +376,12 @@ async function attemptCandidate({ formula, family, query, card, resultCount, isA
     attempt.outcome = 'source-MO-and-density-loaded-but-density-cloud-not-visible-at-legal-thresholds'; save(); return null;
   }
 
-  if (evidence.exports.length < MAX_EXPORTS && evidence.exports.filter(entry => entry.itemId === itemId && entry.field.id).length === 1
-    && new Set(evidence.exports.map(entry => entry.itemId)).size <= 3) {
-    const exportedDensity = await exportField(`density ${itemId}`, itemId, uuid, DENSITY_FIELD);
+  if (exportThisItem && evidence.exports.length < MAX_EXPORTS && evidence.exports.some(entry => entry.itemId === itemId && entry.field.id)) {
+    const exportedDensity = await exportField(`density ${itemId}`, itemId, uuid, DENSITY_FIELD, observedFormula);
     recordData.exports.push(exportedDensity.summary);
     const sourceMeta = exportedDensity.sourceMeta;
     recordData.density.export = { sourceHeader: sourceMeta.sourceSampling.sourceHeader || null,
+      sourceDensityConvention: exportedDensity.summary.sourceDensityConvention,
       originalSourceDimensions: sourceMeta.sourceSampling.sourceDimensions,
       displayDimensions: sourceMeta.sourceSampling.displayDimensions,
       stride: sourceMeta.sourceSampling.stride, scalarValuesUnchanged: sourceMeta.sourceSampling.scalarValuesUnchanged,
@@ -359,6 +445,13 @@ async function run() {
       providerChecksumVerified: headers['x-iochem-provider-checksum-verified'] || null,
       contentLength: Number(headers['content-length']) || null, sourceUrl: headers['x-iochem-source-url'] || null }); save();
   });
+  page.on('requestfailed', request => {
+    const url = new URL(request.url());
+    if (url.hostname === 'crystal-molecular-data-20261204.just-mule-4855.chatgpt.site' && url.pathname.startsWith('/v1/iochem/')) {
+      evidence.browserRequestFailures.push({ method: request.method(), path: `${url.pathname}${url.search}`,
+        failureText: request.failure()?.errorText || null, at: new Date().toISOString() }); save();
+    }
+  });
   const coldStart = Date.now();
   await prepareUi(); evidence.coldStartToSourceReadyMs = Date.now() - coldStart; save();
 
@@ -390,12 +483,49 @@ async function run() {
     formulaQuery.candidateSelections = formulaSelections; formulaQuery.preexistingPairs = alreadyForFormula; save();
   }
 
+  if (evidence.completePairs.length >= 2) {
+    const first = evidence.completePairs[0], replacement = evidence.completePairs[1];
+    await submitVisibleSearch(`id:${first.itemId}`);
+    const firstRows = await findVisibleCard(`id:${first.itemId}`, first.itemId);
+    const firstCard = firstRows.candidates.find(item => item.uuid === first.sourceUuid);
+    assert.ok(firstCard, 'cancellation source must be reselected from its visible exact-ID result card');
+    await firstCard.card.click(); await waitCandidateSelection(first.itemId, first.sourceUuid);
+    await page.locator('#orbital-field').selectOption(DENSITY_FIELD);
+    const densityRequest = page.waitForRequest(request => { const url = new URL(request.url()); return url.pathname === `/v1/iochem/item/${first.sourceUuid}/field/density-cube`; }, { timeout: 30_000 });
+    await page.locator('#orbital-load').click(); await densityRequest;
+    await page.locator('#search-tab').click(); await page.locator('#query').fill(`id:${replacement.itemId}`);
+    const replacementResponsePromise = page.waitForResponse(response => { const url = new URL(response.url()); return url.hostname === 'crystal-molecular-data-20261204.just-mule-4855.chatgpt.site'
+      && url.pathname === '/v1/iochem/search'; }, { timeout: 90_000 });
+    await page.locator('#search-form').evaluate(form => form.requestSubmit());
+    const cancellationMessage = await page.locator('#orbital-message').innerText();
+    evidence.cancellation = { pendingItemId: first.itemId, pendingSourceUuid: first.sourceUuid,
+      replacementItemId: replacement.itemId, replacementSourceUuid: replacement.sourceUuid, fieldKey: DENSITY_FIELD,
+      messageAtReplacementSearch: cancellationMessage,
+      densityRequestFailure: null, outcome: 'replacement-search-superseded-density-field-load' }; save();
+    assert.match(cancellationMessage, /field loading was cancelled because a new search started/i);
+    const replacementResponse = await replacementResponsePromise; assert.equal(replacementResponse.status(), 200);
+    const replacementRows = await findVisibleCard(`id:${replacement.itemId}`, replacement.itemId);
+    const replacementCard = replacementRows.candidates.find(item => item.uuid === replacement.sourceUuid);
+    assert.ok(replacementCard, 'replacement must be selected from its visible exact-ID result card');
+    await replacementCard.card.click(); await waitCandidateSelection(replacement.itemId, replacement.sourceUuid);
+    await page.waitForTimeout(100);
+    const afterCancellation = await browserState();
+    evidence.cancellation.densityRequestFailure = evidence.browserRequestFailures.find(item => item.path.includes(`/item/${first.sourceUuid}/field/density-cube`)) || null;
+    evidence.cancellation.finalState = { sourceRecordId: afterCancellation?.orbital?.sourceRecordId || null,
+      fieldId: afterCancellation?.orbital?.fieldId || null, fieldType: afterCancellation?.orbital?.fieldType || null };
+    evidence.cancellation.outcome = 'replacement-search-kept-current-record-and-no-stale-density-commit'; save();
+    assert.equal(afterCancellation?.orbital?.sourceRecordId, replacement.itemId);
+    assert.equal(afterCancellation?.orbital?.fieldType, 'orbital');
+    assert.notEqual(afterCancellation?.orbital?.fieldId, DENSITY_FIELD);
+  }
+
   // A bounded mobile flow reuses two already-selected source records. It makes no new search family or provider acquisition.
   if (evidence.completePairs.length > 0) {
     const first = evidence.completePairs[0];
     const mobileSearch = await submitVisibleSearch(`id:${first.itemId}`); const mobileRows = await findVisibleCard(`id:${first.itemId}`, first.itemId);
     evidence.mobile = { itemId: first.itemId, sourceUuid: first.sourceUuid, exactIdResultCount: mobileRows.count, sourceSearchStatus: mobileSearch.status(), screenshots: [], transitions: [] }; save();
     const firstCard = mobileRows.candidates.find(item => item.uuid === first.sourceUuid);
+    assert.ok(firstCard, 'mobile case must be selectable from its visible exact-ID result card');
     if (firstCard) {
       await firstCard.card.click(); await waitCandidateSelection(first.itemId, first.sourceUuid);
       await page.setViewportSize({ width: 375, height: 812 });
@@ -448,8 +578,11 @@ async function run() {
   assert.ok(evidence.coverage.repeatedFormulaGroups.length >= 2, 'the search flow must show distinct source records for at least two same-formula groups; isomer identity remains unverified');
   assert.equal(evidence.coverage.exportCount, MAX_EXPORTS, 'six bounded exports must cover MO and density from three records');
   assert.equal(evidence.coverage.exportItemCount, 3);
+  assert.ok(new Set(evidence.exports.map(item => item.formula)).size >= 3, 'parsed export pairs must span at least three distinct source formulas');
   assert.ok(evidence.coverage.allSelectedRequestsUsedServiceFacade, 'no browser direct-provider request is permitted');
   assert.ok(evidence.images.length <= MAX_IMAGES);
+  assert.equal(evidence.mobile?.screenshots?.length, 3, 'mobile proof must include signed MO, density cloud, and record transition images');
+  assert.ok(evidence.cancellation?.finalState?.fieldType === 'orbital', 'field-load cancellation must end on the replacement record without stale density');
   evidence.state = 'passed'; evidence.completedAt = new Date().toISOString(); save();
 }
 

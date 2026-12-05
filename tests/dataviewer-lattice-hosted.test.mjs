@@ -108,8 +108,17 @@ test('published ioChem breadth verifier is pinned, bounded, and retained without
   assert.match(checker, /const MAX_FORMULA_QUERIES = 8/u);
   assert.match(checker, /const MAX_CANDIDATE_LOADS = 24/u);
   assert.match(checker, /const MAX_EXPORTS = 6/u);
-  assert.match(checker, /const MAX_IMAGES = 28/u);
+  assert.match(checker, /const MAX_IMAGES = 40/u);
   assert.match(checker, /source-MO-and-same-item-density/u);
+  assert.match(checker, /initial source MO must be marked occupied/u);
+  assert.match(checker, /canonicalFormula\(cardFormulaText\)/u);
+  assert.match(checker, /canonicalFormula\(bundle\.dataset\.formula\), expectedFormula/u);
+  assert.match(checker, /source-mo-198/u);
+  assert.match(checker, /source-mo-1/u);
+  assert.match(checker, /selectOption\(DENSITY_FIELD\)[\s\S]*assert\.equal\(beforeDensity, 0/u);
+  assert.match(checker, /sourceDensityConvention: exportedDensity\.summary\.sourceDensityConvention/u);
+  assert.match(checker, /replacement-search-superseded-density-field-load/u);
+  assert.match(checker, /mobile\?\.screenshots\?\.length, 3/u);
   assert.match(checker, /response\.status\(\), 200/u);
   assert.match(checker, /browserRequests\.every\(item => !item\.directProviderRequest\)/u);
   assert.doesNotMatch(workflow, /build-dataviewer-site|stage-verified-electronic-baseline|extract-cafes-molecular-samples|actions\/deploy-pages/u);
