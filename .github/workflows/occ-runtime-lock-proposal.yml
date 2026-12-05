@@ -1,0 +1,50 @@
+name: OCC GFN2 hosted lock proposal
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: occ-gfn2-lock-proposal
+  cancel-in-progress: true
+
+jobs:
+  propose-lock:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == 'refs/heads/main' &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+      NPM_CONFIG_REGISTRY: https://registry.npmjs.org/
+    steps:
+      - name: Check out reviewed project files
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Set up pinned Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Run first-party input guards
+        run: node --test scripts/occ-runtime-adapter.test.mjs scripts/occ-runtime-lock-proposal.test.mjs
+      - name: Resolve isolated lock and write authenticated metadata envelope
+        run: node scripts/occ-runtime-lock-proposal.mjs
+      - name: Upload lock JSON and identity envelope only
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: occ-gfn2-lock-proposal-${{ github.run_id }}
+          path: ${{ runner.temp }}/occ-gfn2-lock-proposal/
+          if-no-files-found: error
+          retention-days: 30

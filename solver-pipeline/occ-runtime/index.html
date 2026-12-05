@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>OCC GFN2 browser runtime pilot</title>
+  </head>
+  <body>
+    <main>
+      <h1>OCC GFN2 browser runtime pilot</h1>
+      <p>This isolated pilot runs GFN2-xTB locally in browser workers. It does not upload the structure.</p>
+      <label for="geometry">Geometry JSON</label>
+      <textarea id="geometry" spellcheck="false" rows="10" cols="70">{"geometry":{"elements":["O","H","H"],"coordinates":[0,0,0,0.96,0,0,-0.24,0.93,0]}}</textarea>
+      <button id="run" type="button">Optimize geometry</button>
+      <button id="cancel" type="button" disabled>Cancel</button>
+      <pre id="status" role="status">Ready</pre>
+      <h2>Numeric result and optimized XYZ</h2>
+      <pre id="result">No calculation yet.</pre>
+      <h2>Original native water reference</h2>
+      <pre id="reference">Not loaded.</pre>
+    </main>
+    <script type="module" src="./pilot.mjs"></script>
+  </body>
+</html>

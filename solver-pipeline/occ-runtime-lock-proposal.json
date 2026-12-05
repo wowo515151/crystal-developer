@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "status": "awaiting-hosted-metadata-lock-review",
+  "manifest": "solver-pipeline/occ-runtime/package.json",
+  "runtimePilot": "solver-pipeline/occ-runtime/index.html",
+  "engine": {
+    "name": "xtb-wasm",
+    "version": "2.0.0",
+    "integrity": "sha512-bGqYGHCuwCE4CTCN44ZPH9t3+dsA9uPTGmQdDvPoVPAEfJ8esuj3ohUJlelb17CoNLJRZ8c5SkjpsRzWT7IVDw==",
+    "license": "GPL-3.0-or-later",
+    "source": "https://github.com/cheminfo/xtb-wasm",
+    "inspection": "solver-pipeline/occ-inspection.json; hosted inert run 47548282757"
+  },
+  "enginePayload": {
+    "name": "@peterspackman/occjs",
+    "version": "0.9.6",
+    "license": "GPL-3.0-or-later OR LGPL-3.0-or-later",
+    "wasmSha256": "51b92fc19db356c38ed41e0f3614113d52f004875be7b535fc3ea61a2469471f",
+    "dataSha256": "706a97cbaba0548624f6cfa8e063720cf0f4367c8aab621631e7d902ba6627da",
+    "nestedLicenseSha256": "328ec90f483e54e2ca5fcad8b0a4c39615728771b8cb8665e0ae541a2dc272ef"
+  },
+  "peerDependency": {
+    "name": "openchemlib",
+    "version": "9.26.0",
+    "license": "BSD-3-Clause",
+    "integrity": "sha512-pbB641c9ykhZC8eRjqQzaaYhMOWiyp2RTsZo/fvgw7fie6fvMkgzsSvK+6/ERSOTZzyZ4X8ukhJG/MxI7aGFMA=="
+  },
+  "runtimeScope": ["GFN2-xTB geometry optimization", "total and D4 dispersion energy", "optimized XYZ", "verbatim packaged water reference fixture"],
+  "excluded": ["Hessian", "vibrations", "thermochemistry", "solvation", "conformer ranking", "shared solver registry", "application release"],
+  "licenseBoundary": "GPL-3.0-or-later xtb-wasm governs this isolated pilot. Do not distribute a combined app bundle until license compatibility and required notices/source-offer obligations are reviewed.",
+  "browserBuildRequirements": {
+    "vite": "8.4.0",
+    "optimizeDeps.exclude": ["@peterspackman/occjs", "xtb-wasm"],
+    "worker.format": "es",
+    "build.target": "es2022",
+    "COOP_COEP": false
+  }
+}
