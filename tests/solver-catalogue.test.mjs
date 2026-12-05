@@ -5,18 +5,18 @@ import { readFileSync } from 'node:fs';
 const catalogueText = readFileSync(new URL('../dataviewer/solvers/catalogue.json', import.meta.url), 'utf8');
 const catalogue = JSON.parse(catalogueText);
 
-test('published catalogue distinguishes the single runnable local adapter from research and skipped routes', () => {
+test('published catalogue distinguishes two runnable local adapters from skipped routes', () => {
   assert.equal(catalogue.schema, 1);
   assert.equal(catalogue.candidates.length, 16);
   const ids = catalogue.candidates.map(candidate => candidate.id);
   assert.equal(new Set(ids).size, 16);
   const implemented = catalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented');
-  assert.deepEqual(implemented.map(candidate => candidate.id), ['openchemlib-mmff94']);
-  assert.equal(implemented[0].execution, 'local-browser');
+  assert.deepEqual(implemented.map(candidate => candidate.id), ['openchemlib-mmff94', 'qft-rhf-sto3g']);
+  assert.ok(implemented.every(candidate => candidate.execution.startsWith('local-browser')));
   assert.equal(implemented[0].proofStatus, 'Packaged hosted Chrome pilot passed; the release workflow verifies the published origin.');
-  assert.ok(catalogue.candidates.some(candidate => candidate.implementationStatus === 'research-only'));
+  assert.match(implemented[1].proofStatus, /pinned hosted Chrome RHF\/STO-3G H2 case matched/u);
+  assert.equal(catalogue.candidates.filter(candidate => candidate.implementationStatus === 'research-only').length, 0);
   assert.ok(catalogue.candidates.some(candidate => candidate.implementationStatus === 'skipped'));
-  assert.equal(catalogue.candidates.filter(candidate => candidate.implementationStatus === 'research-only').length, 1);
   assert.equal(catalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 14);
   assert.ok(catalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').every(candidate => candidate.execution !== 'local-browser'));
 });

@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "id": "qft-rhf-sto3g",
+  "name": "quantum-field-molecules",
+  "repository": "https://github.com/W1neSkin/quantum-field-molecules",
+  "commit": "c82e243ed7324d488d46ab55031cff3575680d55",
+  "tree": "6e673ed4b3204d12731e4eccae024f35da58df7a",
+  "application": "https://w1neskin.github.io/quantum-field-molecules/",
+  "license": {
+    "path": "LICENSE",
+    "spdx": "MIT",
+    "bytes": 1065,
+    "sha256": "7b6d7d5ceee7d437dbbeb7fe78954f7c693b985f4ca6c176ef8eddc24cf31750"
+  },
+  "coreImportOrder": [
+    "js/basis.js",
+    "js/basis631.js",
+    "js/linalg.js",
+    "js/integrals.js",
+    "js/eri.js",
+    "js/scf.js",
+    "js/uhf.js",
+    "js/props.js",
+    "js/fci2.js",
+    "js/engine.js",
+    "js/optimize.js",
+    "js/vib.js"
+  ],
+  "files": [
+    { "path": "js/basis.js", "blobSha": "04fe2058b27af1389ac736b36defe880bc198379", "bytes": 5577 },
+    { "path": "js/basis631.js", "blobSha": "b4a5b4a3ef38fa2bf74844e37f4f84d85f092c18", "bytes": 5293 },
+    { "path": "js/linalg.js", "blobSha": "eb356331d5676826da3d0a199d6930a447a9d867", "bytes": 4481 },
+    { "path": "js/integrals.js", "blobSha": "35d9233b005ef301cce92f21fd65d2cb60a644f4", "bytes": 5999 },
+    { "path": "js/eri.js", "blobSha": "d57b990cf150b944875dce1eda51d80d99fe0119", "bytes": 4464 },
+    { "path": "js/scf.js", "blobSha": "a925374b2c858899f2824fe47c7b25320781ac27", "bytes": 5728 },
+    { "path": "js/uhf.js", "blobSha": "617d447a061c400255218bf1e573edc626d682af", "bytes": 7578 },
+    { "path": "js/props.js", "blobSha": "fdfb0c99ca3f6c67770eeaea37092792d366788e", "bytes": 3536 },
+    { "path": "js/fci2.js", "blobSha": "a7553b19b6918ee40796d164a6d0f9bc31ab6eaf", "bytes": 2747 },
+    { "path": "js/engine.js", "blobSha": "73f337ed36551d859d8a9abf866502c19f81cbef", "bytes": 3080 },
+    { "path": "js/optimize.js", "blobSha": "d32342d86cc3899ec862eda01f4decacb3c1cfb1", "bytes": 5662 },
+    { "path": "js/vib.js", "blobSha": "3e2508b927109b4c1e0372801a797f43a0928c04", "bytes": 6775 }
+  ]
+}

@@ -109,19 +109,27 @@
       "reason": "A bounded adapter would need input/result normalization, per-file license mapping and a Vite repository-subpath build; independent CPU and GPU Chrome acceptance and strict-CSP compatibility remain unproven. The documented CPU paths make follow-on work plausible; this is a current-tranche deferral."
     },
     {
-      "id": "qft-molecules-hf",
+      "id": "qft-rhf-sto3g",
       "name": "Molecules through the lens of quantum field theory",
       "domain": "Educational molecular quantum chemistry",
       "execution": "local-browser-javascript",
-      "implementationStatus": "research-only",
-      "proofStatus": "Primary source review is complete; one capped hosted API inspection is pending. No engine code was acquired or executed.",
+      "implementationStatus": "implemented",
+      "proofStatus": "A pinned hosted Chrome RHF/STO-3G H2 case matched the independent total-energy reference; the normal release workflow verifies packaged and published-origin behavior.",
       "primaryLinks": [
         {
           "label": "Browser application and source link",
           "url": "https://w1neskin.github.io/quantum-field-molecules/"
+        },
+        {
+          "label": "Pinned browser engine source",
+          "url": "https://github.com/W1neSkin/quantum-field-molecules/tree/c82e243ed7324d488d46ab55031cff3575680d55"
+        },
+        {
+          "label": "Independent H2 RHF/STO-3G reference",
+          "url": "https://qiskit-community.github.io/qiskit-nature/tutorials/01_electronic_structure.html"
         }
       ],
-      "reason": "Keep as active research pending the capped hosted inspection of its internal module/API surface. Any follow-on adapter still needs bounded input/result normalization and browser numeric/3D acceptance; current app docs alone do not establish a supported external API."
+      "reason": "Integrated as a narrowly scoped local RHF/STO-3G single-point adapter with explicit total/electronic/nuclear energies and supplied XYZ display. It does not run geometry optimization or FCI, and the independent accuracy reference is limited to H2."
     },
     {
       "id": "occ-gfn2-xtb",

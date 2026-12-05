@@ -10,6 +10,7 @@ import { versionDataViewerAssets } from './version-dataviewer-assets.mjs';
 import { assertHostedEnvironment } from './acquisition.mjs';
 import { compactSiteReleaseDatasetSummary } from './compact-site-release-summary.mjs';
 import { stageSolverPackages } from './stage-solver-packages.mjs';
+import { publishQftRHFSTO3GRuntime } from './publish-qft-rhf-runtime.mjs';
 
 // Keep the native runner boundary before invoking the existing release builder.
 assertHostedEnvironment();
@@ -43,6 +44,14 @@ const molDir = path.join(dist, 'assets');
 mkdirSync(molDir, { recursive: true });
 cpSync(molPath, path.join(molDir, 'dataviewer-3dmol.js'));
 const solverPackages = await stageSolverPackages(dist);
+const qftPinManifestPath = path.join(root, 'solver-pipeline/qft-rhf-sto3g-runtime.json');
+const qftPinManifest = JSON.parse(readFileSync(qftPinManifestPath, 'utf8'));
+const qftRuntime = publishQftRHFSTO3GRuntime({
+  stagingRoot: path.join(root, '.runtime', `qft-rhf-staged-qft-${qftPinManifest.commit}`),
+  siteRoot: dist,
+  sourceCommit: process.env.GITHUB_SHA,
+  pin: qftPinManifest,
+});
 
 // Acquired data are validated independently of numerical solvers. The original
 // archived reference fields retain their bytes and historical provenance.
@@ -67,7 +76,10 @@ const solverCatalogueBytes = readFileSync(solverCataloguePath);
 const solverCatalogue = JSON.parse(solverCatalogueBytes);
 assert.equal(solverCatalogue.candidates?.length, 16, 'release must publish the full reviewed browser solver catalogue');
 assert.deepEqual(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented').map(candidate => candidate.id),
-  ['openchemlib-mmff94'], 'only the reviewed OpenChemLib adapter is runnable in this release');
+  ['openchemlib-mmff94', 'qft-rhf-sto3g'], 'only the two reviewed local browser adapters are runnable in this release');
+assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'research-only').length, 0,
+  'all research-only candidates must either be integrated or explicitly deferred for this release');
+assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 14);
 
 // The old R1 inventory is preserved as provenance. It describes the original
 // workbench build and is expressly superseded for final-site path claims.
@@ -113,9 +125,12 @@ const record = {
   browserSolverPackages: { manifestPath: 'assets/solvers/packages.json',
     manifestSHA256: sha256(readFileSync(path.join(dist, 'assets/solvers/packages.json'))),
     packages: solverPackages.packages,
+    qftRuntime,
     note: 'Separate pinned numerical engines. Stored orbital-library records below remain acquired data, not solver output.' },
   solverCatalogue: { path: 'dataviewer/solvers/catalogue.json', sha256: sha256(solverCatalogueBytes),
     candidateCount: solverCatalogue.candidates.length, implementedCount: solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented').length,
+    researchOnlyCount: solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'research-only').length,
+    skippedCount: solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length,
     note: 'Surveyed candidates remain research or skipped entries unless separately admitted to the evidence-backed browser adapter registry.' },
   orbitalLibrary: { path: 'dataviewer/orbitals/library.json', sha256: sha256(orbitalManifestBytes),
     sourceRepository: orbitalManifest.sourceRepository, sourceRef: orbitalManifest.sourceRef,

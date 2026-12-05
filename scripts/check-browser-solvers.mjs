@@ -17,13 +17,13 @@ const REPORT = path.join(OUTPUT, 'solver-browser.json');
 const SITE_ROOT = path.resolve('dist');
 const MAX_JSON = 1_000_000;
 const MAX_PNG = 8 * 1024 * 1024;
-const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png']);
+const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png']);
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const evidence = { schema: 1, kind: 'browser-molecular-solver-release-check', state: 'running', startedAt: new Date().toISOString(),
   verificationScope: BASE ? 'actual-published-origin-read-only' : 'packaged-site-before-publication',
   expectedSourceCommit: EXPECTED_COMMIT || null, baseUrl: BASE || null, browser: null, knownCase: null, checks: [], images: [], failure: null,
   limits: { jsonBytes: MAX_JSON, pngBytes: MAX_PNG, images: [...IMAGE_NAMES] },
-  limitations: ['One browser-local OCL adapter and a bounded water reference case; no broader method accuracy claim.',
+  limitations: ['OCL has one bounded water geometry reference. QFT has one independent H2 RHF/STO-3G energy reference; the water case checks finite converged output only.',
     'A run with PAGES_URL performs read-only verification against that published origin; a run without PAGES_URL checks the exact local packaged site before deployment.'] };
 let browser, server, localBase;
 
@@ -140,6 +140,24 @@ async function run() {
   evidence.package = { name: openchemlib.name, version: openchemlib.version, license: openchemlib.license, integrity: openchemlib.integrity,
     sourceCommit: packageRecord.sourceCommit, assets: openchemlib.files.map(({ publishedPath, bytes, sha256: digest }) => ({ publishedPath, bytes, sha256: digest })) };
   check('pinned-ocl-package-metadata-and-source-commit');
+  const qftRuntimeUrl = new URL('assets/solvers/qft-c82e243ed7324d488d46ab55031cff3575680d55/runtime-manifest.json', normalizedBase);
+  const qftManifestResponse = await fetch(qftRuntimeUrl, { redirect: 'error', signal: AbortSignal.timeout(15000) });
+  assert.equal(qftManifestResponse.status, 200, 'versioned pinned QFT runtime manifest must exist');
+  const qftManifestBytes = Buffer.from(await qftManifestResponse.arrayBuffer());
+  assert.ok(qftManifestBytes.length > 0 && qftManifestBytes.length <= 64 * 1024);
+  const qftManifest = JSON.parse(qftManifestBytes.toString('utf8'));
+  assert.equal(qftManifest.kind, 'qft-rhf-sto3g-browser-runtime');
+  assert.equal(qftManifest.sourceCommit, EXPECTED_COMMIT, 'versioned QFT assets must bind to this tested site commit');
+  assert.equal(qftManifest.upstream?.commit, 'c82e243ed7324d488d46ab55031cff3575680d55');
+  assert.equal(qftManifest.license?.spdx, 'MIT');
+  assert.equal(qftManifest.license?.sha256, '7b6d7d5ceee7d437dbbeb7fe78954f7c693b985f4ca6c176ef8eddc24cf31750');
+  assert.equal(qftManifest.coreImportOrder?.length, 12);
+  assert.equal(qftManifest.files?.length, 12);
+  assert.deepEqual(qftManifest.files.map(file => file.path), qftManifest.coreImportOrder);
+  assert.ok(qftManifest.files.every(file => /^[a-f0-9]{40}$/u.test(file.blobSha) && /^[a-f0-9]{64}$/u.test(file.sha256)));
+  evidence.qftRuntime = { upstreamCommit: qftManifest.upstream.commit, tree: qftManifest.upstream.tree,
+    license: qftManifest.license.spdx, licenseSha256: qftManifest.license.sha256, coreModules: qftManifest.files.length };
+  check('versioned-qft-runtime-manifest-matches-pinned-source-and-license', evidence.qftRuntime);
 
   browser = await chromium.launch({ headless: true, ...(BROWSER_CHANNEL ? { channel: BROWSER_CHANNEL } : {}) });
   evidence.browser = { engine: BROWSER_CHANNEL || 'Playwright Chromium', version: browser.version() };
@@ -152,13 +170,13 @@ async function run() {
   const directoryUrl = new URL('dataviewer/solvers/', normalizedBase).href;
   await page.goto(directoryUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.waitForFunction(() => document.querySelectorAll('#research-catalogue-list .research-candidate').length === 16, null, { timeout: 30000 });
-  assert.equal(await page.locator('#directory .solver-card').count(), 1, 'only the verified OCL adapter should appear as runnable');
-  assert.match(await page.locator('#research-catalogue-title').textContent(), /16 candidates · 1 runnable here/u);
-  assert.equal(await page.locator('#research-catalogue-list .research-state.implemented').count(), 1);
-  assert.equal(await page.locator('#research-catalogue-list .research-state.research-only').count(), 1);
+  assert.equal(await page.locator('#directory .solver-card').count(), 2, 'only the verified OCL and QFT adapters should appear as runnable');
+  assert.match(await page.locator('#research-catalogue-title').textContent(), /16 candidates · 2 runnable here/u);
+  assert.equal(await page.locator('#research-catalogue-list .research-state.implemented').count(), 2);
+  assert.equal(await page.locator('#research-catalogue-list .research-state.research-only').count(), 0);
   assert.equal(await page.locator('#research-catalogue-list .research-state.skipped').count(), 14);
-  check('published-research-directory-separates-one-runnable-engine-from-15-research-or-skipped-candidates', {
-    candidateCount: 16, implementedCount: 1, researchOnlyCount: 1, skippedCount: 14,
+  check('published-research-directory-separates-two-runnable-engines-from-14-skipped-candidates', {
+    candidateCount: 16, implementedCount: 2, researchOnlyCount: 0, skippedCount: 14,
   });
 
   const pageUrl = new URL('dataviewer/solvers/?solver=openchemlib-mmff94', normalizedBase).href;
@@ -272,6 +290,91 @@ async function run() {
   assert.deepEqual(externalRequests, [], 'solver browser pages must not send molecular input or calculation requests off-origin');
   check('no-page-or-console-errors');
   check('no-external-browser-requests', { requestCount: externalRequests.length });
+
+  // RHF/STO-3G H2 single-point case. The linear molecule lies on X so the
+  // two atoms remain separated in the saved 3D view screenshot.
+  const qftUrl = new URL('dataviewer/solvers/?solver=qft-rhf-sto3g', normalizedBase).href;
+  await page.goto(qftUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await page.locator('#input-json').waitFor({ state: 'visible', timeout: 20000 });
+  await page.waitForFunction(() => typeof window.CrystalSolvers?.run === 'function' && window.CrystalSolvers.list().some(item => item.id === 'qft-rhf-sto3g'));
+  assert.equal(await page.locator('#solver-state').textContent(), 'EVIDENCE-BACKED ADAPTER');
+  const h2Input = { xyzText: '2\nH2 at 0.735 angstrom along X\nH 0.000000 0.000000 0.000000\nH 0.735000 0.000000 0.000000', charge: 0, multiplicity: 1, basis: 'STO-3G' };
+  await page.locator('#input-json').fill(JSON.stringify(h2Input));
+  await page.locator('#run-button').click();
+  await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'success', null, { timeout: 120000 });
+  const h2Human = await page.evaluate(() => JSON.parse(document.querySelector('#raw-output').textContent));
+  const metric = (result, label) => result.metrics.find(item => item.label === label);
+  const total = finite(metric(h2Human, 'RHF total energy (electronic + nuclear)')?.value, 'H2 RHF total energy');
+  const electronic = finite(metric(h2Human, 'Electronic energy')?.value, 'H2 electronic energy');
+  const nuclear = finite(metric(h2Human, 'Nuclear repulsion energy')?.value, 'H2 nuclear repulsion');
+  assert.equal(metric(h2Human, 'RHF total energy (electronic + nuclear)')?.units, 'Eh');
+  assert.equal(metric(h2Human, 'RHF convergence')?.value, 1);
+  assert.ok(metric(h2Human, 'SCF iterations')?.value > 0);
+  assert.ok(Math.abs(total - (electronic + nuclear)) <= 1e-8, 'reported RHF energy decomposition must close within 1e-8 Eh');
+  const reference = -1.116998996754004;
+  assert.ok(Math.abs(total - reference) <= 2e-5, `RHF/STO-3G H2 energy ${total} Eh is outside the independently documented reference envelope`);
+  const h2Xyz = parseXyz(h2Human.structure?.data);
+  assert.equal(h2Xyz.count, 2); assert.deepEqual(h2Xyz.atoms.map(atom => atom.element), ['H', 'H']);
+  assert.ok(Math.abs(h2Xyz.atoms[0].position[0] - h2Xyz.atoms[1].position[0]) >= 0.7, 'linear H2 atoms must be separated along X in returned geometry');
+  assert.ok(Math.abs(h2Xyz.atoms[0].position[1] - h2Xyz.atoms[1].position[1]) < 1e-8);
+  assert.ok(Math.abs(h2Xyz.atoms[0].position[2] - h2Xyz.atoms[1].position[2]) < 1e-8);
+  assert.match(h2Human.structure.label, /not optimized/u);
+  const qftImage = capture('qft-rhf-sto3g-h2.png', await page.locator('#viewer-host canvas').first().screenshot());
+  evidence.qftReference = { totalEnergyHartree: total, electronicEnergyHartree: electronic, nuclearRepulsionHartree: nuclear,
+    decompositionResidualHartree: total - (electronic + nuclear), converged: true, iterations: metric(h2Human, 'SCF iterations').value,
+    reference: { totalEnergyHartree: reference, toleranceHartree: 2e-5, source: 'Qiskit Nature electronic-structure tutorial (PySCF RHF/STO-3G H2)' },
+    geometry: { atoms: h2Xyz.count, separationAngstrom: distance(h2Xyz.atoms[0].position, h2Xyz.atoms[1].position), orientation: 'X', image: qftImage.name, imageSha256: qftImage.sha256 } };
+  check('qft-h2-rhf-sto3g-matches-independent-energy-reference-and-separated-xyz', evidence.qftReference);
+
+  const h2Script = await page.evaluate(async input => await window.CrystalSolvers.run('qft-rhf-sto3g', input), h2Input);
+  assert.equal(metric(h2Script, 'RHF total energy (electronic + nuclear)')?.value, total);
+  assert.equal(h2Script.structure?.data, h2Human.structure.data);
+  assert.equal(await page.locator('#raw-output').textContent(), JSON.stringify(h2Script, null, 2));
+  check('qft-human-and-script-input-produce-identical-h2-result');
+
+  const changedInput = { ...h2Input, xyzText: h2Input.xyzText.replace('0.735000', '0.800000') };
+  const changed = await page.evaluate(async input => await window.CrystalSolvers.run('qft-rhf-sto3g', input), changedInput);
+  const changedEnergy = finite(metric(changed, 'RHF total energy (electronic + nuclear)')?.value, 'changed H2 energy');
+  assert.notEqual(changedEnergy, total, 'changing H2 bond length must change the single-point RHF energy');
+  assert.equal(metric(changed, 'RHF convergence')?.value, 1);
+  check('qft-changed-geometry-produces-a-different-converged-energy', { originalTotalEnergyHartree: total, changedTotalEnergyHartree: changedEnergy });
+
+  const waterInput = { xyzText: '3\nH2O supplied geometry\nO 0.000000 0.000000 0.000000\nH 0.957200 0.000000 0.000000\nH -0.239987 0.926627 0.000000', charge: 0, multiplicity: 1, basis: 'STO-3G' };
+  const qftWater = await page.evaluate(async input => await window.CrystalSolvers.run('qft-rhf-sto3g', input), waterInput);
+  const qftWaterTotal = finite(metric(qftWater, 'RHF total energy (electronic + nuclear)')?.value, 'water RHF total energy');
+  assert.equal(metric(qftWater, 'RHF convergence')?.value, 1);
+  assert.ok(Number.isSafeInteger(metric(qftWater, 'SCF iterations')?.value) && metric(qftWater, 'SCF iterations').value > 0);
+  assert.ok(Math.abs(qftWaterTotal - (finite(metric(qftWater, 'Electronic energy')?.value, 'water electronic energy') + finite(metric(qftWater, 'Nuclear repulsion energy')?.value, 'water nuclear energy'))) <= 1e-8);
+  check('qft-water-finite-converged-behavior-only', { atomCount: parseXyz(qftWater.structure.data).count, totalEnergyHartree: qftWaterTotal, noIndependentEnergyClaim: true });
+
+  await page.locator('#input-json').fill(JSON.stringify({ ...h2Input, charge: 1 }));
+  await page.locator('#run-button').click();
+  await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'error');
+  assert.match(await page.locator('#run-status').textContent(), /neutral molecules only/u);
+  check('qft-rejects-charge-outside-verified-scope');
+  await page.locator('#input-json').fill(JSON.stringify(h2Input));
+  await page.locator('#run-button').click();
+  await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'success', null, { timeout: 120000 });
+  assert.equal(await page.locator('#export-button').isDisabled(), false);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#export-button').click()]);
+  assert.equal(download.suggestedFilename(), 'solver-result.json');
+  check('qft-json-export-uses-common-solver-control');
+
+  const qftPending = await page.evaluate(async () => {
+    const xyz = ['8', 'cancel bounded RHF worker', ...Array.from({ length: 8 }, (_, i) => `H ${i * 0.75} 0 0`)].join('\n');
+    const pending = window.CrystalSolvers.run('qft-rhf-sto3g', { xyzText: xyz, charge: 0, multiplicity: 1, basis: 'STO-3G' });
+    document.querySelector('#cancel-button').click();
+    const [settled] = await Promise.allSettled([pending]);
+    return { state: settled.status, name: settled.reason?.name };
+  });
+  assert.equal(qftPending.state, 'rejected'); assert.equal(qftPending.name, 'AbortError');
+  await page.locator('#clear-button').click();
+  assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}');
+  assert.equal(await page.locator('#export-button').isDisabled(), true);
+  check('qft-worker-cancellation-and-clear');
+
+  assert.deepEqual(pageErrors, []); assert.deepEqual(consoleErrors, [], 'QFT browser run must not report application or asset errors');
+  assert.deepEqual(externalRequests, [], 'QFT molecular inputs and calculations must remain same-origin');
 }
 
 try {

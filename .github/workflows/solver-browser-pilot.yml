@@ -1,4 +1,4 @@
-name: Private hosted molecular solver browser pilot
+name: Retired private molecular solver pilot (use the full Pages release)
 on:
   workflow_dispatch:
 permissions: {}
@@ -7,10 +7,10 @@ concurrency:
   cancel-in-progress: false
 jobs:
   solver-browser-pilot:
-    if: >-
-      github.event_name == 'workflow_dispatch' &&
-      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
-      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    # The shared registry now includes QFT and its pinned runtime is acquired
+    # only by dataviewer-pages.yml. The OCL-only private site cannot represent
+    # the current catalogue or run the complete two-engine checker.
+    if: false
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
