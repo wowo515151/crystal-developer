@@ -98,6 +98,66 @@ function jsonFile(files, path) {
   if (!raw) return null;
   try { return JSON.parse(raw); } catch { return null; }
 }
+function packageTreeHash(files, inventory, prefix) {
+  const records = inventory.filter(item => item.kind === 'file' && item.path.startsWith(`${prefix}/`))
+    .map(item => ({ path: item.path.slice(prefix.length + 1), bytes: item.bytes, sha256: sha256(files.get(item.path)) }))
+    .sort((a, b) => a.path.localeCompare(b.path));
+  return { sha256: sha256(Buffer.from(JSON.stringify(records))), fileCount: records.length, files: records };
+}
+export function inspectNestedOccjs(archive, descriptor, parentManifest) {
+  const packagePrefix = `package/node_modules/${descriptor.nestedPackageName}`;
+  const packageManifestPath = `${packagePrefix}/package.json`;
+  const bundledManifest = jsonFile(archive.files, packageManifestPath);
+  if (bundledManifest?.name === descriptor.nestedPackageName && bundledManifest.version === descriptor.nestedPackageVersion) {
+    const packageInventory = archive.inventory.filter(item => item.path === packagePrefix || item.path.startsWith(`${packagePrefix}/`));
+    return {
+      state: 'verified-bundled-tree', type: 'bundled-package-tree', dependencySpec: parentManifest.dependencies?.[descriptor.nestedPackageName]
+        || parentManifest.optionalDependencies?.[descriptor.nestedPackageName] || parentManifest.devDependencies?.[descriptor.nestedPackageName] || null,
+      expectedPath: packageManifestPath, inspectedCandidates: [], item: { path: packagePrefix }, bytes: null,
+      archive: { files: archive.files, inventory: packageInventory, expandedBytes: packageInventory.reduce((sum, entry) => sum + (entry.kind === 'file' ? entry.bytes : 0), 0), compressedBytes: null },
+      pkg: bundledManifest, treeHash: packageTreeHash(archive.files, packageInventory, packagePrefix)
+    };
+  }
+  const dependencySpec = parentManifest.dependencies?.[descriptor.nestedPackageName]
+    || parentManifest.optionalDependencies?.[descriptor.nestedPackageName]
+    || parentManifest.devDependencies?.[descriptor.nestedPackageName]
+    || null;
+  let expectedPath = null;
+  if (typeof dependencySpec === 'string' && dependencySpec.startsWith('file:')) {
+    try { expectedPath = safePath(`package/${dependencySpec.slice(5).replace(/^\.\//u, '')}`); }
+    catch { expectedPath = null; }
+  }
+  const vendorCandidates = archive.inventory.filter(item => item.kind === 'file' && /(^|\/)vendor\/[^/]+\.(?:tgz|tar\.gz)$/iu.test(item.path));
+  const expectedEntry = expectedPath && archive.files.has(expectedPath) ? archive.inventory.find(item => item.path === expectedPath && item.kind === 'file') : null;
+  const candidates = [...new Map([expectedEntry, ...vendorCandidates].filter(Boolean).map(item => [item.path, item])).values()];
+  const inspected = [];
+  if (candidates.length > descriptor.inspection.maxNestedArchives) {
+    return { state: 'capped', dependencySpec, expectedPath, inspectedCandidates: [], error: 'nested vendor archive count exceeds cap', package: null };
+  }
+  let matched = null;
+  for (const item of candidates) {
+    try {
+      const bytes = archive.files.get(item.path);
+      const nestedArchive = parseTarGz(bytes, descriptor.inspection, `nested vendor archive ${item.path}`);
+      const manifest = jsonFile(nestedArchive.files, 'package/package.json');
+      const candidate = { path: item.path, bytes: item.bytes, name: manifest?.name || null, version: manifest?.version || null, integrity: `sha512-${digest(bytes)}` };
+      inspected.push(candidate);
+      if (manifest?.name === descriptor.nestedPackageName && manifest.version === descriptor.nestedPackageVersion) {
+        matched = { item, bytes, archive: nestedArchive, pkg: manifest };
+        break;
+      }
+    } catch (error) {
+      inspected.push({ path: item.path, bytes: item.bytes, error: String(error?.message || error).slice(0, 300) });
+    }
+  }
+  if (matched) {
+    return { state: expectedPath && matched.item.path !== expectedPath ? 'found-at-unexpected-path' : 'verified-nested-tarball', type: 'nested-tarball', dependencySpec, expectedPath, inspectedCandidates: inspected, ...matched, treeHash: null };
+  }
+  const error = dependencySpec?.startsWith('file:') && !expectedEntry
+    ? `declared nested dependency ${dependencySpec} is absent from the npm archive; inventory was inspected for OCC identity`
+    : `pinned nested package ${descriptor.nestedPackageName}@${descriptor.nestedPackageVersion} was not found in inspected vendor archives`;
+  return { state: 'missing', dependencySpec, expectedPath, inspectedCandidates: inspected, error, package: null };
+}
 function flattenApiTokens(readme, bundleTexts) {
   const joined = `${readme || ''}\n${bundleTexts.join('\n')}`;
   const names = ['occjsEngine.compute', 'relaxGeometry', 'relaxGeometries', 'moleculeFromSmiles', 'moleculesFromText', 'validate'];
@@ -227,12 +287,10 @@ async function main() {
   const manifestPath = 'package/package.json';
   const pkg = jsonFile(archive.files, manifestPath);
   if (!pkg || pkg.name !== descriptor.package || pkg.version !== descriptor.version) fail('xtb-wasm package manifest mismatch');
-  const nestedItem = archive.inventory.find(item => item.kind === 'file' && item.path.endsWith('/peterspackman-occjs-0.9.6.tgz'));
-  if (!nestedItem) fail('expected nested occjs 0.9.6 tarball not found');
-  const nestedBytes = archive.files.get(nestedItem.path);
-  const nested = parseTarGz(nestedBytes, descriptor.inspection, 'nested occjs');
-  const nestedPkg = jsonFile(nested.files, 'package/package.json');
-  if (!nestedPkg || nestedPkg.name !== '@peterspackman/occjs' || nestedPkg.version !== descriptor.nestedPackageVersion) fail('nested occjs package identity mismatch');
+  const nestedResult = inspectNestedOccjs(archive, descriptor, pkg);
+  const nestedPkg = nestedResult.pkg;
+  const nestedFiles = nestedResult.archive?.files;
+  const nestedInventory = nestedResult.archive?.inventory || [];
   const readme = archive.files.get('package/README.md');
   const readmeText = text(readme);
   const bundleFiles = [...archive.files.entries()].filter(([path]) => /\/dist\/.*\.(?:m?js)$/.test(path)).slice(0, 100);
@@ -241,7 +299,7 @@ async function main() {
   const stringMentions = token => allTexts.some(value => value.includes(token));
   const apiTokens = flattenApiTokens(readmeText, bundleTexts);
   const inventory = archive.inventory.map(item => ({ path: item.path, bytes: item.bytes, kind: item.kind }));
-  const nestedInventory = nested.inventory.map(item => ({ path: item.path, bytes: item.bytes, kind: item.kind }));
+  const nestedInventoryOutput = nestedInventory.map(item => ({ path: item.path, bytes: item.bytes, kind: item.kind }));
   const evidence = {
     schema: 1,
     inspection: 'hosted-inert-static-inspection',
@@ -250,15 +308,21 @@ async function main() {
       name: pkg.name, version: pkg.version, description: pkg.description || null,
       license: pkg.license || null, repository: pkg.repository || null,
       dependencies: pkg.dependencies || {}, optionalDependencies: pkg.optionalDependencies || {}, peerDependencies: pkg.peerDependencies || {},
+      bundledDependencies: pkg.bundledDependencies || pkg.bundleDependencies || [],
       entrypoints: { main: pkg.main || null, module: pkg.module || null, browser: pkg.browser || null, exports: pkg.exports || null },
       npmTarball: { url: descriptor.registry, integrity: descriptor.integrity, compressedBytes: archive.compressedBytes, expandedFileBytes: archive.expandedBytes, sha256: sha256(compressed) },
       fileInventory: inventory
     },
     nestedOccjs: {
-      path: nestedItem.path, version: nestedPkg.version, name: nestedPkg.name, license: nestedPkg.license || null,
-      dependencies: nestedPkg.dependencies || {}, entrypoints: { main: nestedPkg.main || null, browser: nestedPkg.browser || null, exports: nestedPkg.exports || null },
-      tarballIntegrity: `sha512-${digest(nestedBytes)}`, compressedBytes: nested.compressedBytes, expandedFileBytes: nested.expandedBytes,
-      licenseEvidence: licenseEvidence(nested.files, nested.inventory, nestedPkg), fileInventory: nestedInventory
+      state: nestedResult.state, declaredDependency: nestedResult.dependencySpec, expectedArchivePath: nestedResult.expectedPath,
+      error: nestedResult.error || null, inspectedVendorArchives: nestedResult.inspectedCandidates,
+      package: nestedPkg ? {
+        path: nestedResult.item.path, version: nestedPkg.version, name: nestedPkg.name, license: nestedPkg.license || null,
+        dependencies: nestedPkg.dependencies || {}, entrypoints: { main: nestedPkg.main || null, browser: nestedPkg.browser || null, exports: nestedPkg.exports || null },
+        compressedBytes: nestedResult.archive.compressedBytes, expandedFileBytes: nestedResult.archive.expandedBytes,
+        treeHash: nestedResult.treeHash,
+        licenseEvidence: licenseEvidence(nestedFiles, nestedInventory, nestedPkg), fileInventory: nestedInventoryOutput
+      } : null
     },
     publicApiEvidence: {
       readmePresent: Boolean(readmeText),
@@ -277,11 +341,12 @@ async function main() {
     licenseEvidence: licenseEvidence(archive.files, archive.inventory, pkg),
     safety: { packageCodeExecuted: false, installHooksRun: false, npmRun: false, nativeBuildRun: false, archiveFilesWrittenToDisk: false, outputKind: 'bounded JSON only' }
   };
+  evidence.state = nestedResult.state.startsWith('verified-') ? 'complete' : 'partial';
   const output = Buffer.from(JSON.stringify(evidence, null, 2) + '\n', 'utf8');
   if (output.length > descriptor.inspection.maxOutputBytes) fail('JSON output size cap exceeded');
   const destination = resolve(process.env.RUNNER_TEMP, 'occ-xtb-wasm-2.0.0-inspection.json');
   await writeFile(destination, output, { flag: 'wx' });
-  process.stdout.write(`${JSON.stringify({ result: 'ok', output: destination, bytes: output.length, sha256: sha256(output) })}\n`);
+  process.stdout.write(`${JSON.stringify({ result: evidence.state, output: destination, bytes: output.length, sha256: sha256(output), nestedOccjs: nestedResult.state })}\n`);
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   main().catch(error => { process.stderr.write(`${error?.message || 'inspection failed'}\n`); process.exitCode = 1; });

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
-import { assertInspectionEnvironment, parseTarGz } from './occ-browser-inspect.mjs';
+import { assertInspectionEnvironment, inspectNestedOccjs, parseTarGz } from './occ-browser-inspect.mjs';
 
 const hosted = {
   GITHUB_ACTIONS: 'true',
@@ -107,4 +107,53 @@ test('inert tar reader allows npm package root and reads bounded metadata bytes'
 test('inert tar reader rejects traversal paths and oversized entries', () => {
   assert.throws(() => parseTarGz(tarGz([{ path: 'package/../escape.txt', content: 'x' }]), tarLimits), /unsafe archive path segment/);
   assert.throws(() => parseTarGz(tarGz([{ path: 'package/large.txt', content: Buffer.alloc(21_000) }]), tarLimits), /tar entry bounds exceeded/);
+});
+
+test('nested OCC package is matched against the parent manifest dependency and embedded manifest', () => {
+  const limits = { ...tarLimits, maxNestedArchives: 5 };
+  const nestedTar = tarGz([{ path: 'package/package.json', content: JSON.stringify({ name: '@peterspackman/occjs', version: '0.9.6', license: 'GPL-3.0' }) }]);
+  const parentManifest = { name: 'xtb-wasm', version: '2.0.0', dependencies: { '@peterspackman/occjs': 'file:vendor/peterspackman-occjs-0.9.6.tgz' } };
+  const outerTar = tarGz([
+    { path: 'package/package.json', content: JSON.stringify(parentManifest) },
+    { path: 'package/vendor/unexpected-name.tgz', content: nestedTar }
+  ]);
+  const outer = parseTarGz(outerTar, limits, 'outer fixture');
+  const result = inspectNestedOccjs(outer, { nestedPackageName: '@peterspackman/occjs', nestedPackageVersion: '0.9.6', inspection: limits }, parentManifest);
+  assert.equal(result.state, 'found-at-unexpected-path');
+  assert.equal(result.item.path, 'package/vendor/unexpected-name.tgz');
+  assert.equal(result.pkg.name, '@peterspackman/occjs');
+  assert.equal(result.pkg.version, '0.9.6');
+  assert.equal(result.expectedPath, 'package/vendor/peterspackman-occjs-0.9.6.tgz');
+});
+
+test('missing nested package returns a bounded partial-evidence state instead of suppressing metadata', () => {
+  const limits = { ...tarLimits, maxNestedArchives: 5 };
+  const parentManifest = { name: 'xtb-wasm', version: '2.0.0', dependencies: { '@peterspackman/occjs': 'file:vendor/peterspackman-occjs-0.9.6.tgz' } };
+  const outer = parseTarGz(tarGz([{ path: 'package/package.json', content: JSON.stringify(parentManifest) }]), limits);
+  const result = inspectNestedOccjs(outer, { nestedPackageName: '@peterspackman/occjs', nestedPackageVersion: '0.9.6', inspection: limits }, parentManifest);
+  assert.equal(result.state, 'missing');
+  assert.equal(result.expectedPath, 'package/vendor/peterspackman-occjs-0.9.6.tgz');
+  assert.match(result.error, /declared nested dependency .* absent from the npm archive/);
+  assert.equal(result.package, null);
+});
+
+test('OCC bundled dependency tree is recognized and emits a stable bounded tree hash', () => {
+  const limits = { ...tarLimits, maxNestedArchives: 5 };
+  const packagePrefix = 'package/node_modules/@peterspackman/occjs';
+  const nestedManifest = { name: '@peterspackman/occjs', version: '0.9.6', license: 'GPL-3.0-or-later', exports: { '.': './dist/index.browser.js' } };
+  const parentManifest = { name: 'xtb-wasm', version: '2.0.0', bundledDependencies: ['@peterspackman/occjs'], dependencies: { '@peterspackman/occjs': '0.9.6' } };
+  const outer = parseTarGz(tarGz([
+    { path: 'package/package.json', content: JSON.stringify(parentManifest) },
+    { path: `${packagePrefix}/package.json`, content: JSON.stringify(nestedManifest) },
+    { path: `${packagePrefix}/LICENSE`, content: 'license fixture' },
+    { path: `${packagePrefix}/dist/index.browser.js`, content: 'inert module fixture' }
+  ]), limits);
+  const descriptor = { nestedPackageName: '@peterspackman/occjs', nestedPackageVersion: '0.9.6', inspection: limits };
+  const result = inspectNestedOccjs(outer, descriptor, parentManifest);
+  assert.equal(result.state, 'verified-bundled-tree');
+  assert.equal(result.type, 'bundled-package-tree');
+  assert.equal(result.item.path, packagePrefix);
+  assert.equal(result.pkg.license, 'GPL-3.0-or-later');
+  assert.equal(result.treeHash.fileCount, 3);
+  assert.match(result.treeHash.sha256, /^[a-f0-9]{64}$/u);
 });

@@ -13,6 +13,7 @@
     "maxSingleFileBytes": 40000000,
     "maxJsonFixtureBytes": 2000000,
     "maxInventoryEntries": 1000,
+    "maxNestedArchives": 10,
     "maxModuleFiles": 300,
     "maxImportEdges": 1500,
     "maxNativeReferenceBytes": 16000,
