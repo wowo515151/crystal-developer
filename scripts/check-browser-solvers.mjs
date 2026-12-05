@@ -103,7 +103,8 @@ function servePilot() {
     if (normalized === '..' || normalized.startsWith('../') || normalized.includes('\\') || !['GET', 'HEAD'].includes(request.method || '')) {
       response.writeHead(400).end(); return;
     }
-    const target = path.resolve(SITE_ROOT, ...normalized.split('/'));
+    const indexed = normalized.endsWith('/') ? `${normalized}index.html` : normalized;
+    const target = path.resolve(SITE_ROOT, ...indexed.split('/'));
     if (!target.startsWith(SITE_ROOT + path.sep)) { response.writeHead(400).end(); return; }
     try {
       const stat = lstatSync(target);
@@ -181,9 +182,49 @@ async function run() {
   const scripted = await page.evaluate(async () => await window.CrystalSolvers.run('openchemlib-mmff94', { smiles: 'CCO', maxIterations: 1000 }));
   assert.equal(scripted.metrics.find(metric => metric.label === 'Explicit atom count')?.value, 9);
   assert.equal(scripted.structure?.format, 'xyz');
-  finite(scripted.metrics.find(metric => metric.label === 'Minimized MMFF94 total energy')?.value, 'script result energy');
+  const metricValue = (result, label) => finite(result.metrics.find(metric => metric.label === label)?.value, label);
+  const humanInitial = metricValue(humanChanged, 'Initial MMFF94 total energy');
+  const humanFinal = metricValue(humanChanged, 'Minimized MMFF94 total energy');
+  const scriptInitial = metricValue(scripted, 'Initial MMFF94 total energy');
+  const scriptFinal = metricValue(scripted, 'Minimized MMFF94 total energy');
+  assert.ok(Math.abs(humanInitial - scriptInitial) <= 1e-10, 'human and JSON paths must reproduce the initial energy for fixed-seed ethanol');
+  assert.ok(Math.abs(humanFinal - scriptFinal) <= 1e-10, 'human and JSON paths must reproduce the minimized energy for fixed-seed ethanol');
+  const humanXyz = parseXyz(humanChanged.structure.data), scriptXyz = parseXyz(scripted.structure.data);
+  assert.equal(humanXyz.count, scriptXyz.count);
+  let maxCoordinateDeltaAngstrom = 0;
+  for (let atom = 0; atom < humanXyz.count; atom++) {
+    assert.equal(humanXyz.atoms[atom].element, scriptXyz.atoms[atom].element);
+    maxCoordinateDeltaAngstrom = Math.max(maxCoordinateDeltaAngstrom, distance(humanXyz.atoms[atom].position, scriptXyz.atoms[atom].position));
+  }
+  assert.ok(maxCoordinateDeltaAngstrom <= 1e-8, `fixed-seed ethanol geometry differs by ${maxCoordinateDeltaAngstrom} Å`);
   assert.equal(await page.locator('#raw-output').textContent(), JSON.stringify(scripted, null, 2));
-  check('changed-human-input-and-json-script-input-output', { changedAtomCount: 9, sameApiResultDisplayed: true });
+  check('changed-human-input-and-json-script-energy-coordinate-parity', { changedAtomCount: 9,
+    initialEnergyAbsDeltaKcalMol: Math.abs(humanInitial - scriptInitial), minimizedEnergyAbsDeltaKcalMol: Math.abs(humanFinal - scriptFinal),
+    maxCoordinateDeltaAngstrom, coordinateUnits: 'angstrom', sameApiResultDisplayed: true });
+
+  const pendingClear = await page.evaluate(async () => {
+    const promise = window.CrystalSolvers.run('openchemlib-mmff94', { smiles: 'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC', maxIterations: 4000 });
+    document.querySelector('#clear-button').click();
+    const [settled] = await Promise.allSettled([promise]);
+    return { state: settled.status, name: settled.reason?.name, hasResult: window.CrystalSolvers.getState().hasResult,
+      raw: document.querySelector('#raw-output').textContent.trim(), exportDisabled: document.querySelector('#export-button').disabled };
+  });
+  assert.equal(pendingClear.state, 'rejected'); assert.equal(pendingClear.name, 'AbortError');
+  assert.equal(pendingClear.hasResult, false); assert.equal(pendingClear.raw, '{}'); assert.equal(pendingClear.exportDisabled, true);
+  check('clear-aborts-pending-worker-without-late-output');
+
+  const overlapping = await page.evaluate(async () => {
+    const first = window.CrystalSolvers.run('openchemlib-mmff94', { smiles: 'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC', maxIterations: 4000 });
+    const latest = window.CrystalSolvers.run('openchemlib-mmff94', { smiles: 'O', maxIterations: 1000 });
+    const results = await Promise.allSettled([first, latest]);
+    return { first: { state: results[0].status, name: results[0].reason?.name }, latest: results[1],
+      shown: window.CrystalSolvers.getState().result };
+  });
+  assert.equal(overlapping.first.state, 'rejected'); assert.equal(overlapping.first.name, 'AbortError');
+  assert.equal(overlapping.latest.state, 'fulfilled');
+  assert.equal(overlapping.latest.value.metrics.find(metric => metric.label === 'Explicit atom count')?.value, 3);
+  assert.equal(overlapping.shown.metrics.find(metric => metric.label === 'Explicit atom count')?.value, 3);
+  check('overlapping-script-runs-abort-old-and-retain-newest-result');
 
   await page.locator('#input-json').fill('{invalid json');
   await page.locator('#run-button').click();
