@@ -170,14 +170,6 @@ jobs:
         run: node scripts/check-lattice-electronic.mjs
       - name: Verify source-bound molecular electronic levels in the deployed UI
         run: node scripts/check-nomad-molecular-levels.mjs
-      - name: Historical CAFES 100-record matrix (reused evidence; not rerun in this release)
-        if: ${{ false }}
-        env:
-          BROWSER_CHANNEL: chrome
-          CAFES_EXPECTED_LIBRARY_SHA256: ${{ needs.build-and-test.outputs.orbital_library_sha256 }}
-        run: |
-          echo "18dda76e5ee2ade774a17fd39ac0b956dfc48c15007aa70f7f4fc756c40693d5  scripts/check-cafes-spatial-catalogue.mjs" | sha256sum --check --status
-          node scripts/check-cafes-spatial-catalogue.mjs
       - name: Retain actual-origin JSON evidence
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
@@ -196,10 +188,8 @@ jobs:
         with:
           name: dataviewer-deployed-render-images
           path: |
-            dataviewer-evidence/cafes-spatial-catalogue.json
             dataviewer-evidence/render-images/*.png
             dataviewer-evidence/molecular-levels-images/*.png
-            dataviewer-evidence/spatial-molecular-images/*.png
             dataviewer-evidence/iochem-on-demand-images/*.png
           if-no-files-found: ignore
           retention-days: 7

@@ -85,7 +85,6 @@ test('verification-only mode binds checker commit separately from published prod
 
 test('verification-only workflow separates the pinned product and checker commits without publishing', () => {
   const workflow = readFileSync(path.join(root, '.github/workflows/dataviewer-cafes-spatial-verify.yml'), 'utf8');
-  const releaseWorkflow = readFileSync(path.join(root, '.github/workflows/dataviewer-pages.yml'), 'utf8');
   const checker = readFileSync(path.join(root, 'scripts/check-cafes-spatial-catalogue.mjs'));
   const checkerSha = createHash('sha256').update(checker).digest('hex');
   assert.match(workflow, /on:\s*\n\s+workflow_dispatch:/u);
@@ -95,7 +94,6 @@ test('verification-only workflow separates the pinned product and checker commit
   assert.match(workflow, /PAGES_URL: https:\/\/wowo515151\.github\.io\/crystal-developer\//u);
   assert.match(workflow, /sha256sum --check --status/u);
   assert.match(workflow, new RegExp(`${checkerSha}\\s+scripts/check-cafes-spatial-catalogue\\.mjs`, 'iu'));
-  assert.match(releaseWorkflow, new RegExp(`${checkerSha}\\s+scripts/check-cafes-spatial-catalogue\\.mjs`, 'iu'));
   assert.doesNotMatch(workflow, /actions\/deploy-pages|build-dataviewer-site|stage-verified-electronic-baseline|extract-cafes-molecular-samples/u);
   assert.match(workflow, /cafes-spatial-published-verification/u);
 });

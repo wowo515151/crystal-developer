@@ -63,10 +63,14 @@ test('packaged lattice verifier uses only the reviewed preinstalled Chrome chann
   const packagedStep = workflow.slice(workflow.indexOf('name: Verify crystal supercells and source electronic-data interactions'),
     workflow.indexOf('name: Bind final site metadata digests'));
   assert.match(packagedStep, /BROWSER_CHANNEL:\s*chrome/u);
+  const focusedStep = workflow.slice(workflow.indexOf('name: Verify on-demand ioChem orbitals and density in the published UI'),
+    workflow.indexOf('name: Verify deployed lattices and acquired electronic-data interactions'));
+  assert.match(focusedStep, /BROWSER_CHANNEL:\s*chrome/u, 'the live ioChem UI check uses the reviewed preinstalled Chrome channel');
+  assert.match(focusedStep, /scripts\/check-iochem-on-demand-ui\.mjs/u);
   const deployedStep = workflow.slice(workflow.indexOf('name: Verify deployed lattices and acquired electronic-data interactions'),
     workflow.indexOf('name: Retain actual-origin JSON evidence'));
-  assert.match(deployedStep, /BROWSER_CHANNEL:\s*chrome/u, 'the broad CAFES matrix uses the reviewed preinstalled Chrome channel');
-  assert.match(deployedStep, /scripts\/check-cafes-spatial-catalogue\.mjs/u);
+  assert.match(deployedStep, /scripts\/check-lattice-electronic\.mjs/u, 'the relevant legacy verifier remains active');
+  assert.doesNotMatch(workflow, /node scripts\/check-cafes-spatial-catalogue\.mjs/u, 'historical CAFES UI matrix is not part of this live-source release');
 });
 
 test('own-Pages static GET checks retry one bounded transient 5xx without retrying 429 or following redirects', () => {
@@ -279,7 +283,7 @@ test('generic live-source smoke separates structure search from dedicated electr
   for (const sourceId of ['nomad-electronic', 'materials-cloud-electron-density', 'archived-orbital-fields', 'materials-cloud-nio-spin-projectors']) {
     assert.match(baselineChecker, new RegExp(`['"]${sourceId}['"]: \\{ suite: 'scripts\\/check-lattice-electronic\\.mjs'`, 'u'));
   }
-  assert.match(checker, /const delegatedSourceIds = \['nomad-molecular-levels', 'cafes-qm9-spatial'\]/u);
+  assert.match(checker, /const delegatedSourceIds = \['iochem-bd-molecular-electronics', 'nomad-molecular-levels', 'cafes-qm9-spatial'\]/u);
   assert.match(checker, /delegatedToDedicatedVerifier: delegatedSourceIds/u);
 });
 

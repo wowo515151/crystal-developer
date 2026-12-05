@@ -2104,7 +2104,7 @@ async function main() {
   const uiLoadedSourceIds = [...loadedSourceIds].sort();
   const intermittentSources = [...intermittentSourceOutcomes.keys()].sort();
   const explicitNoHttpSourceIds = [...noHttpSourceOutcomes.keys()].sort();
-  const delegatedSourceIds = ['nomad-molecular-levels', 'cafes-qm9-spatial'];
+  const delegatedSourceIds = ['iochem-bd-molecular-electronics', 'nomad-molecular-levels', 'cafes-qm9-spatial'];
   const expectedInThisSuite = expectedActiveSourceIds.filter(id => !delegatedSourceIds.includes(id));
   assert.deepEqual(expectedInThisSuite.filter(id => !loadedSourceIds.has(id) && !intermittentSourceOutcomes.has(id) && !noHttpSourceOutcomes.has(id)), [],
     'every available source must render or have a narrow, source-bound no-HTTP outcome with prior successful UI evidence');
