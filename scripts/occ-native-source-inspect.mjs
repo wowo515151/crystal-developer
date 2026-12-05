@@ -164,13 +164,14 @@ async function inspect(report) {
     omittedCount: Math.max(0, gitlinks.length - 100), mappings: null };
   const blobs = tree.tree.filter(entry => entry.type === 'blob' && ['100644', '100755'].includes(entry.mode) && safePath(entry.path));
   const paths = new Set(blobs.map(entry => entry.path));
+  const required = paths.has('3rdparty/CMakeLists.txt') ? [...REQUIRED, '3rdparty/CMakeLists.txt'] : REQUIRED;
   const licensePattern = /(?:^|\/)(?:licen[cs]e|copying|notice)(?:[._-][A-Za-z0-9._-]+)?$/iu;
-  const recipeCandidates = blobs.filter(entry => REQUIRED.includes(entry.path) || entry.path === '.gitmodules' ||
-    (/^cmake\//u.test(entry.path) && /(?:\.cmake|CMakeLists\.txt)$/u.test(entry.path)));
+  const recipeCandidates = blobs.filter(entry => required.includes(entry.path) || entry.path === '.gitmodules' ||
+    /(?:\.cmake|(?:^|\/)CMakeLists\.txt)$/u.test(entry.path));
   const licenseCandidates = blobs.filter(entry => licensePattern.test(entry.path));
-  const selected = [...new Set([...REQUIRED, '.gitmodules', ...recipeCandidates.map(entry => entry.path),
+  const selected = [...new Set([...required, '.gitmodules', ...recipeCandidates.map(entry => entry.path),
     ...licenseCandidates.map(entry => entry.path)].filter(value => paths.has(value)))];
-  report.selection = { required: REQUIRED, requiredMissing: REQUIRED.filter(value => !paths.has(value)),
+  report.selection = { required, requiredMissing: required.filter(value => !paths.has(value)),
     recipeCandidateCount: recipeCandidates.length, licenseCandidateCount: licenseCandidates.length,
     selectedCount: Math.min(selected.length, MAX_FILES), omittedCount: Math.max(0, selected.length - MAX_FILES) };
   for (const filename of selected.slice(0, MAX_FILES)) {
