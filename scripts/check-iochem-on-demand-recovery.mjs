@@ -412,7 +412,7 @@ async function run() {
     evidence.cancellation.status = evidence.cancellation.automaticRetriesEndedOnInjectedBusyError
       ? 'automatic-retries-ended-on-controlled-injected-busy-error' : 'replacement-failed-with-visible-source-error';
     evidence.cancellation.firstReplacementFailureStatus = firstReplacementOutcome.status;
-    const densityAbort = evidence.browserRequestFailures.find(item => item.path === `/v1/iochem/item/${ANCHOR.uuid}/field/${DENSITY_FIELD}`
+    const densityAbort = evidence.browserRequestFailures.find(item => item.path === `/v1/iochem/item/${ANCHOR.uuid}/field/density-cube`
       && /ERR_ABORTED/u.test(item.failureText || ''));
     assert.ok(densityAbort, 'late recovery must be timed from the exact canceled anchor-density request');
     const densityAbortAt = Date.parse(densityAbort.at);
