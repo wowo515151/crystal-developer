@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none">
+    <link rel="stylesheet" href="./pilot.css">
+    <title>Private nmaJS GNM runtime pilot</title>
+  </head>
+  <body>
+    <main>
+      <h1>Browser local Gaussian Network Model pilot</h1>
+      <p class="scope">Coarse-grained Cα network normal modes. Relative, uncalibrated fluctuation scores; no atomic energy or MD prediction.</p>
+      <label for="input">Synthetic Cα coordinates and cutoff (JSON)</label>
+      <textarea id="input" spellcheck="false" rows="12">{"name":"three-node-path","coordinatesAngstrom":[[0,0,0],[3.8,0,0],[7.6,0,0]],"cutoffAngstrom":4.1,"modeCount":2}</textarea>
+      <div class="controls">
+        <button id="run" type="button">Run GNM</button>
+        <button id="cancel" type="button" disabled>Cancel</button>
+        <button id="clear" type="button">Clear</button>
+      </div>
+      <p id="status" role="status" aria-live="polite">Ready. Input stays in this browser.</p>
+      <section>
+        <h2>Three dimensional contact network</h2>
+        <div id="viewer" aria-label="Interactive three dimensional coarse-grained network"></div>
+        <p>Sphere size reflects relative mean-square fluctuation from the selected nonzero modes. The scalar GNM modes do not define unique 3D displacement directions.</p>
+      </section>
+      <section>
+        <h2>Numerical result</h2>
+        <pre id="result">No result.</pre>
+      </section>
+    </main>
+    <script src="./vendor/3Dmol-min.js"></script>
+    <script type="module" src="./pilot.mjs"></script>
+  </body>
+</html>

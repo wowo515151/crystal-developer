@@ -1,0 +1,72 @@
+name: Private hosted OpenMM LJ browser pilot
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: private-openmm-lj-browser-pilot
+  cancel-in-progress: false
+
+jobs:
+  openmm-lj-browser-pilot:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+      EXPECTED_SOURCE_COMMIT: ${{ github.sha }}
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+      NPM_CONFIG_REGISTRY: https://registry.npmjs.org/
+      BROWSER_CHANNEL: chrome
+      OPENMM_PILOT_UPSTREAM_VERSION: '1.0.0'
+    steps:
+      - name: Check out reviewed project sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Set up pinned Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Check the first-party trial and analytic ABI fixtures
+        run: |
+          node --check scripts/stage-openmm-browser-pilot.mjs
+          node --check scripts/check-openmm-browser-pilot.mjs
+          node --check solver-pipeline/openmm-runtime/site/pilot.mjs
+          node --check solver-pipeline/openmm-runtime/site/openmm-worker.mjs
+          node --check solver-pipeline/openmm-runtime/site/request-contract.mjs
+          node --check solver-pipeline/openmm-runtime/site/bridge-contract.mjs
+          node --test scripts/openmm-browser-pilot-policy.test.mjs
+          node scripts/check-openmm-browser-pilot.mjs --preflight
+      - name: Install existing pinned browser harness dependencies without hooks
+        run: |
+          node scripts/workflow-readiness.mjs preinstall
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Stage hash-verified OpenMM runtime assets and licenses
+        run: node scripts/stage-openmm-browser-pilot.mjs
+      - name: Provision pinned Google Chrome channel
+        run: node node_modules/playwright/cli.js install --with-deps chrome
+      - name: Run bounded LJ energy, force, and geometry checks in Chrome
+        run: node scripts/check-openmm-browser-pilot.mjs --browser
+      - name: Retain bounded JSON and PNG evidence only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: private-openmm-lj-browser-pilot-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/openmm-browser-pilot-${{ github.run_id }}-${{ github.run_attempt }}/evidence/openmm-lj-pair.json
+            ${{ runner.temp }}/openmm-browser-pilot-${{ github.run_id }}-${{ github.run_attempt }}/evidence/images/openmm-lj-pair.png
+          if-no-files-found: warn
+          retention-days: 14

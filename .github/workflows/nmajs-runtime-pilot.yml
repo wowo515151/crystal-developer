@@ -1,0 +1,62 @@
+name: Private hosted nmaJS GNM runtime pilot
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: private-nmajs-runtime-pilot
+  cancel-in-progress: false
+jobs:
+  nmajs-runtime-pilot:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+      EXPECTED_SOURCE_COMMIT: ${{ github.sha }}
+      BROWSER_CHANNEL: chrome
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Check bounded first-party pilot logic
+        run: |
+          node --check scripts/nmajs-stage-runtime.mjs
+          node --check scripts/nmajs-build-site.mjs
+          node --check scripts/nmajs-runtime-pilot.mjs
+          node --test scripts/nmajs-runtime-pilot.test.mjs
+      - name: Install the existing committed lock with package hooks disabled
+        run: |
+          node scripts/workflow-readiness.mjs preinstall
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Stage exact nmaJS blobs and assemble the private site
+        run: |
+          node scripts/nmajs-stage-runtime.mjs
+          node scripts/nmajs-build-site.mjs
+      - name: Provision the lock-pinned Chrome browser
+        run: node node_modules/playwright/cli.js install --with-deps chrome
+      - name: Run analytic GNM and browser interaction checks
+        run: node scripts/nmajs-runtime-pilot.mjs
+      - name: Retain bounded numeric JSON and screenshot only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: private-nmajs-runtime-pilot
+          path: |
+            dataviewer-evidence/nmajs-runtime.json
+            dataviewer-evidence/nmajs-runtime.png
+          if-no-files-found: warn
+          retention-days: 7

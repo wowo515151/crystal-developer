@@ -2,6 +2,12 @@ name: Private hosted LAMMPS serial browser pilot
 
 on:
   workflow_dispatch:
+    inputs:
+      inspect_callback_transport:
+        description: Inspect the pinned client/worker wiring inertly without launching Chrome or calculating
+        type: boolean
+        required: false
+        default: false
 
 permissions: {}
 
@@ -28,6 +34,8 @@ jobs:
       NPM_CONFIG_FUND: 'false'
       NPM_CONFIG_REGISTRY: https://registry.npmjs.org/
       BROWSER_CHANNEL: chrome
+      INSPECT_CALLBACK_TRANSPORT: ${{ inputs.inspect_callback_transport }}
+      EXPECTED_LAMMPS_SOURCE_COMMIT: c6e5499716c87ba688d60e9b90edbc49d5fb748c
     steps:
       - name: Check out reviewed project files
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -43,10 +51,12 @@ jobs:
         run: |
           node --check scripts/stage-lammps-browser-pilot.mjs
           node --check scripts/check-lammps-browser-pilot.mjs
+          node --check scripts/inspect-lammps-async-transport.mjs
           node --check solver-pipeline/lammps-runtime/site/pilot.mjs
           node --test scripts/lammps-browser-pilot-policy.test.mjs
           node scripts/check-lammps-browser-pilot.mjs --preflight
       - name: Install existing browser harness dependencies without hooks
+        if: inputs.inspect_callback_transport != true
         run: |
           node scripts/workflow-readiness.mjs preinstall
           npm ci --ignore-scripts --no-audit --no-fund
@@ -54,10 +64,16 @@ jobs:
         working-directory: solver-pipeline/lammps-runtime
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Stage the private same-origin serial runtime and notices
+        if: inputs.inspect_callback_transport != true
         run: node scripts/stage-lammps-browser-pilot.mjs
+      - name: Inspect pinned callback transport without evaluating acquired code
+        if: inputs.inspect_callback_transport == true
+        run: node scripts/inspect-lammps-async-transport.mjs
       - name: Provision Playwright Google Chrome
+        if: inputs.inspect_callback_transport != true
         run: node node_modules/playwright/cli.js install --with-deps chrome
       - name: Run bounded analytic LJ and browser interaction checks
+        if: inputs.inspect_callback_transport != true
         run: node scripts/check-lammps-browser-pilot.mjs --browser
       - name: Retain bounded JSON and PNG evidence only
         if: always()
@@ -67,5 +83,6 @@ jobs:
           path: |
             ${{ runner.temp }}/lammps-browser-pilot-${{ github.run_id }}-${{ github.run_attempt }}/evidence/lammps-lj-pair.json
             ${{ runner.temp }}/lammps-browser-pilot-${{ github.run_id }}-${{ github.run_attempt }}/evidence/images/lammps-lj-pair.png
+            ${{ runner.temp }}/lammps-callback-transport-${{ github.run_id }}-${{ github.run_attempt }}.json
           if-no-files-found: warn
           retention-days: 14

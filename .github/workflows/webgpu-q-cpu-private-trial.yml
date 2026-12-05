@@ -1,0 +1,115 @@
+name: Private hosted webgpu-q CPU trial
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: private-webgpu-q-cpu-trial
+  cancel-in-progress: false
+jobs:
+  h2-cpu-trial:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    env:
+      HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+      EXPECTED_SOURCE_COMMIT: ${{ github.sha }}
+      EXPECTED_UPSTREAM_COMMIT: aad6fc7525488242b0665a7e0c5df019a1810b02
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      BROWSER_CHANNEL: chrome
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.22.3
+          package-manager-cache: false
+      - name: Check first-party syntax and source pin metadata
+        id: guards
+        run: |
+          python3 -c "import ast,pathlib; ast.parse(pathlib.Path('scripts/stage-webgpu-q-runtime.py').read_text(encoding='utf-8'))"
+          python3 -c "import json,pathlib; p=json.loads(pathlib.Path('solver-pipeline/webgpu-q-runtime/source-pin.json').read_text(encoding='utf-8')); assert p['commit']=='aad6fc7525488242b0665a7e0c5df019a1810b02' and p['tree']=='4ed1706d8af12277af211b50732df3f2675ba9a8' and len(p['files'])==18"
+          node --check scripts/webgpu-q-runtime-trial.mjs
+          node --check scripts/webgpu-q-runtime-guards.mjs
+          node --check scripts/webgpu-q-runtime-contract-fixtures.mjs
+          node --check solver-pipeline/webgpu-q-runtime/vite.config.mjs
+          node --check solver-pipeline/webgpu-q-runtime/site/main.mjs
+          node --check solver-pipeline/webgpu-q-runtime/site/engine.mjs
+          node --check solver-pipeline/webgpu-q-runtime/site/result-contract.mjs
+          node --check solver-pipeline/webgpu-q-runtime/site/compute-worker.mjs
+          node --check solver-pipeline/webgpu-q-runtime/site/input.mjs
+          node scripts/webgpu-q-runtime-contract-fixtures.mjs
+      - name: Validate workflow readiness and install locked workspace dependencies without lifecycle scripts
+        id: dependencies
+        run: |
+          node scripts/workflow-readiness.mjs preinstall
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Stage exact upstream release blobs as inert source on hosted runner
+        id: stage
+        env:
+          GH_API_TOKEN: ${{ github.token }}
+        run: python3 scripts/stage-webgpu-q-runtime.py
+      - name: Build the fixed CPU-only browser harness with locked Vite
+        id: build
+        env:
+          WEBGPUQ_STAGE_ROOT: ${{ github.workspace }}/.runtime/webgpu-q-runtime
+        run: node node_modules/vite/bin/vite.js build --config solver-pipeline/webgpu-q-runtime/vite.config.mjs
+      - name: Install the Playwright Chrome channel on hosted runner
+        id: browser
+        run: node node_modules/playwright/cli.js install --with-deps chrome
+      - name: Run fixed H2 browser numerical trial
+        id: trial
+        run: node scripts/webgpu-q-runtime-trial.mjs
+      - name: Ensure categorical JSON evidence exists after any failed phase
+        if: always()
+        env:
+          GUARD_OUTCOME: ${{ steps.guards.outcome }}
+          DEPENDENCY_OUTCOME: ${{ steps.dependencies.outcome }}
+          STAGE_OUTCOME: ${{ steps.stage.outcome }}
+          BUILD_OUTCOME: ${{ steps.build.outcome }}
+          BROWSER_OUTCOME: ${{ steps.browser.outcome }}
+          TRIAL_OUTCOME: ${{ steps.trial.outcome }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          root = Path('.runtime/webgpu-q-runtime')
+          evidence = root / 'evidence'
+          evidence.mkdir(parents=True, exist_ok=True)
+          phases = {name: os.environ.get(key, 'skipped') for name, key in {
+            'guards': 'GUARD_OUTCOME', 'dependencies': 'DEPENDENCY_OUTCOME', 'stage': 'STAGE_OUTCOME',
+            'build': 'BUILD_OUTCOME', 'browser': 'BROWSER_OUTCOME', 'trial': 'TRIAL_OUTCOME'
+          }.items()}
+          if not (root / 'stage-report.json').exists():
+            (root / 'stage-report.json').write_text(json.dumps({
+              'schema': 'crystaldeveloper.webgpu-q-hosted-stage.v1', 'status': 'failed',
+              'failureCategory': 'hosted_phase_failure', 'phases': phases, 'noRawException': True
+            }, indent=2) + '\n', encoding='utf-8')
+          if not (evidence / 'trial.json').exists():
+            (evidence / 'trial.json').write_text(json.dumps({
+              'schema': 'crystaldeveloper.webgpu-q-cpu-trial.v1', 'status': 'failed',
+              'failureCategory': 'hosted_phase_failure', 'phases': phases, 'noRawException': True
+            }, indent=2) + '\n', encoding='utf-8')
+          PY
+      - name: Retain bounded JSON and PNG evidence only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: private-webgpu-q-cpu-trial
+          path: |
+            .runtime/webgpu-q-runtime/stage-report.json
+            .runtime/webgpu-q-runtime/evidence/*.json
+            .runtime/webgpu-q-runtime/evidence/*.png
+          if-no-files-found: error
+          retention-days: 7

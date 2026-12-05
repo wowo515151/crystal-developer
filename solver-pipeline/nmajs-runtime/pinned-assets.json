@@ -1,0 +1,14 @@
+{
+  "schema": "crystaldeveloper.nmajs-pinned-assets.v1",
+  "repository": "JoaoRodrigues/nmaJS",
+  "commit": "cb63218e4b611aec61b421d31e6eb1828567b382",
+  "tree": "aa92c20b65ce049e71edea1e73e81b92d4c1ba2e",
+  "assets": [
+    { "path": "LICENSE.md", "gitBlob": "a1c4e2121eabb295ee38e58744faa68daac4bac9", "bytes": 1084, "target": "upstream/LICENSE.md" },
+    { "path": "js/geometry.js", "gitBlob": "ff5aedd08a0bed9a6a41f9d98a4a1827e5e19fac", "bytes": 1722, "target": "runtime/js/geometry.js" },
+    { "path": "js/nma.js", "gitBlob": "f49d17f765b7eec6b7ff71c734236d9f3c322dfb", "bytes": 3140, "target": "runtime/js/nma.js" },
+    { "path": "js/wasm-utils.js", "gitBlob": "d12c8847b0d5b7bdebe8dc1378ea535f781bd349", "bytes": 916, "target": "runtime/js/wasm-utils.js" },
+    { "path": "src/diag.js", "gitBlob": "b23941c007c8033c91930099c4298d851e1c593d", "bytes": 80700, "target": "runtime/src/diag.js" },
+    { "path": "src/diag.wasm", "gitBlob": "2a279a1c7c1827395597aeced4b58435853878ba", "bytes": 235297, "target": "runtime/src/diag.wasm" }
+  ]
+}

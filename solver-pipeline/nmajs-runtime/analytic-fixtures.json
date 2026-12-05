@@ -1,0 +1,24 @@
+{
+  "schema": "crystaldeveloper.gnm-analytic-fixtures.v1",
+  "method": "Unit-edge graph Laplacian characteristic polynomial and Moore-Penrose inverse; independent of nmaJS and LAPACK.",
+  "cutoffAngstrom": 4.1,
+  "cases": [
+    {
+      "name": "three-node-path",
+      "coordinatesAngstrom": [[0, 0, 0], [3.8, 0, 0], [7.6, 0, 0]],
+      "kirchhoffMatrix": [[1, -1, 0], [-1, 2, -1], [0, -1, 1]],
+      "positiveEigenvalues": [1, 3],
+      "pseudoinverseDiagonal": [0.5555555555555556, 0.2222222222222222, 0.5555555555555556],
+      "contacts": [[0, 1], [1, 2]]
+    },
+    {
+      "name": "three-node-triangle",
+      "coordinatesAngstrom": [[0, 0, 0], [3.8, 0, 0], [1.9, 3.2908965343808667, 0]],
+      "kirchhoffMatrix": [[2, -1, -1], [-1, 2, -1], [-1, -1, 2]],
+      "positiveEigenvalues": [3, 3],
+      "pseudoinverseDiagonal": [0.2222222222222222, 0.2222222222222222, 0.2222222222222222],
+      "contacts": [[0, 1], [0, 2], [1, 2]]
+    }
+  ],
+  "scope": "Synthetic coarse-grained sites only; the expected scalar fluctuations are uncalibrated and do not specify 3D displacement directions."
+}

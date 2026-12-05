@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Private OpenMM LJ browser pilot</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./pilot.css">
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">PRIVATE HOSTED BROWSER PILOT</p>
+      <h1>OpenMM two-site Lennard-Jones check</h1>
+      <p>This pilot computes energy and force for two generic, neutral Lennard-Jones sites through the pinned OpenMM 8.2 WebAssembly Reference platform. Input JSON supplies coordinates and numeric pair parameters; no scripts, system XML, parameterizer, or minimization is accepted.</p>
+    </header>
+    <section class="layout">
+      <section class="card" aria-labelledby="request-title">
+        <h2 id="request-title">JSON request</h2>
+        <label for="request">Separation is measured in Å; sigma and epsilon use nm and kJ/mol.</label>
+        <textarea id="request" spellcheck="false" autocapitalize="off" autocomplete="off">{"separationAngstrom":4.5,"sigmaNm":0.3,"epsilonKjMol":1}</textarea>
+        <div class="actions">
+          <button id="run" type="button">Run from JSON</button>
+          <button id="cancel" type="button" class="secondary" disabled>Cancel</button>
+          <button id="clear" type="button" class="secondary">Clear output</button>
+        </div>
+        <p id="status" role="status" aria-live="polite">Ready.</p>
+        <h2>Numeric result</h2>
+        <pre id="result">{}</pre>
+        <details>
+          <summary>Script API</summary>
+          <p>Call <code>await window.OpenMMPilot.run({ separationAngstrom: 4.5, sigmaNm: 0.3, epsilonKjMol: 1 })</code>. The method uses the same input validator as the JSON form. <code>window.OpenMMPilot.cancel()</code> terminates the active worker.</p>
+          <p class="muted">This is a single-point calculation on supplied coordinates. The 3D display shows that input geometry; no geometry optimization or molecular force-field assignment is performed.</p>
+        </details>
+      </section>
+      <section class="card" aria-labelledby="geometry-title">
+        <h2 id="geometry-title">Supplied two-site geometry</h2>
+        <div id="viewer" role="img" aria-label="Three-dimensional view of two generic Lennard-Jones sites"></div>
+        <p class="muted">The two visible spheres use display-only argon labels. They are generic LJ sites and are not an argon parameterization claim.</p>
+      </section>
+    </section>
+    <footer>
+      <p>Engine: OpenMM 8.2 WebAssembly · double-precision Reference platform. Runtime license notices are staged beside this private pilot.</p>
+    </footer>
+  </main>
+  <script src="./viewer/3Dmol-min.js"></script>
+  <script type="module" src="./pilot.mjs"></script>
+</body>
+</html>

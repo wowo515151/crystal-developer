@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inspectLammpsRuntimeImportClosure } from './lammps-runtime-import-closure.mjs';
+import { sourceMetadata } from './inspect-lammps-async-transport.mjs';
 
 const root = path.resolve(fileURLToPath(new URL('../', import.meta.url)));
 const read = relative => readFileSync(path.join(root, relative), 'utf8');
@@ -14,6 +15,7 @@ const rootLock = JSON.parse(read('package-lock.json'));
 const stager = read('scripts/stage-lammps-browser-pilot.mjs');
 const closurePolicy = read('scripts/lammps-runtime-import-closure.mjs');
 const checker = read('scripts/check-lammps-browser-pilot.mjs');
+const inspector = read('scripts/inspect-lammps-async-transport.mjs');
 const page = read('solver-pipeline/lammps-runtime/site/index.html');
 const pilot = read('solver-pipeline/lammps-runtime/site/pilot.mjs');
 
@@ -42,6 +44,12 @@ test('workflow is gated, read-only, hosted Ubuntu 24.04 and uploads bounded evid
   assert.match(workflow, /node-version: '24\.22\.3'/u);
   assert.match(workflow, /npm ci --ignore-scripts --no-audit --no-fund/u);
   assert.match(workflow, /BROWSER_CHANNEL: chrome/u);
+  assert.match(workflow, /inspect_callback_transport:[\s\S]*type: boolean/u);
+  assert.match(workflow, /INSPECT_CALLBACK_TRANSPORT: \$\{\{ inputs\.inspect_callback_transport \}\}/u);
+  assert.match(workflow, /Inspect pinned callback transport without evaluating acquired code/u);
+  assert.match(workflow, /inputs\.inspect_callback_transport != true/u);
+  assert.match(workflow, /Install existing browser harness dependencies without hooks\n\s+if: inputs\.inspect_callback_transport != true/u);
+  assert.match(workflow, /Stage the private same-origin serial runtime and notices\n\s+if: inputs\.inspect_callback_transport != true/u);
   assert.doesNotMatch(workflow, /pages\/deploy|deploy-pages|contents: write/u);
   assert.match(workflow, /lammps-lj-pair\.json/u);
   assert.match(workflow, /lammps-lj-pair\.png/u);
@@ -49,6 +57,8 @@ test('workflow is gated, read-only, hosted Ubuntu 24.04 and uploads bounded evid
   assert.doesNotMatch(artifactStep, /node_modules|\/site\//u);
   assert.match(artifactStep, /evidence\/lammps-lj-pair\.json/u);
   assert.match(artifactStep, /evidence\/images\/lammps-lj-pair\.png/u);
+  assert.match(artifactStep, /lammps-callback-transport-\$\{\{ github\.run_id \}\}/u);
+  assert.doesNotMatch(artifactStep, /node_modules|\.source|\/site\//u);
 });
 
 test('stager checks hosted identity before it copies the smallest locked assets', () => {
@@ -151,4 +161,41 @@ test('checker binds analytic pair equation and allows only the finite JSON/PNG a
   assert.match(checker, /lammps-lj-pair\.png/u);
   assert.match(checker, /docs\.lammps\.org\/pair_lj\.html/u);
   assert.match(checker, /no production deployment or public distribution acceptance/iu);
+});
+
+test('callback transport inspection is pinned, inert, bounded, and emits metadata only', () => {
+  assert.match(inspector, /lammps\.js@1\.6\.2/u);
+  assert.match(inspector, /c6e5499716c87ba688d60e9b90edbc49d5fb748c/u);
+  assert.match(inspector, /dist\/worker-client\.js/u);
+  assert.match(inspector, /dist\/worker\.js/u);
+  assert.match(inspector, /dist\/input-script\.js/u);
+  assert.match(inspector, /executedUpstreamSource: false/u);
+  assert.match(inspector, /evaluatedUpstreamSource: false/u);
+  assert.match(inspector, /maxFileBytes = 1024 \* 1024/u);
+  assert.match(inspector, /maxTotalBytes = 4 \* 1024 \* 1024/u);
+  assert.doesNotMatch(inspector, /\beval\s*\(|new Function\s*\(|\bfetch\s*\(|child_process|execFile|spawn\(/u);
+  assert.match(inspector, /postMessageObjectFields/u);
+  assert.match(inspector, /runScriptAsyncBodyMarkersInFirstOccurrenceOrder/u);
+  assert.match(inspector, /writeFileSync\(reportPath/u);
+  const synthetic = sourceMetadata(`
+    async runScriptAsync(script, callback, options = { every: 1, computeScalars: [] }) {
+      const fixedCommand = 'clear';
+      this.registerStepCallback(callback);
+      this.worker.postMessage({ type: 'RUN_SCRIPT', id: requestId, script, options });
+      return this.runScript(script);
+    }
+    function registerStepCallback(callback) { return callback; }
+    function receive(event) { const data = event.data; return data.type; }
+  `);
+  assert.deepEqual(synthetic.signatures.runScriptAsync, ['script,callback,options']);
+  assert.deepEqual(synthetic.recognizedOptionKeys.sort(), ['computeScalars', 'every']);
+  assert.deepEqual(synthetic.postMessageObjectFields, ['type', 'id', 'script', 'options']);
+  assert.deepEqual(synthetic.inboundMessageFields, ['type']);
+  assert.deepEqual(synthetic.literalMessageTypes, ['RUN_SCRIPT']);
+  assert.deepEqual(synthetic.runScriptAsyncBodyMarkersInFirstOccurrenceOrder.slice(0, 4), ['clear', 'callback', 'postMessage', 'script']);
+  assert.deepEqual(synthetic.runScriptAsyncCallNameSequence, ['this.registerStepCallback', 'worker.postMessage', 'this.runScript']);
+  assert.deepEqual(synthetic.staticallyVisibleCallbackInstallerMethodNames, ['registerStepCallback']);
+  assert.deepEqual(synthetic.fixedCommandVerbs, ['clear']);
+  assert.equal(synthetic.heuristic, true);
+  assert.equal(synthetic.truncatedOrUnknown.noRunScriptAsyncBodyFound, false);
 });

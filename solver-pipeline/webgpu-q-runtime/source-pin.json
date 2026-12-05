@@ -1,0 +1,42 @@
+{
+  "schema": "crystaldeveloper.webgpu-q-source-pin.v1",
+  "repository": "abgnydn/webgpu-q",
+  "release": "v0.12.0",
+  "commit": "aad6fc7525488242b0665a7e0c5df019a1810b02",
+  "tree": "4ed1706d8af12277af211b50732df3f2675ba9a8",
+  "files": [
+    {"path":"LICENSE","blobSha":"d6fc269319f6ea1544db37f5ada78026d0848444","bytes":1077,"license":"MIT"},
+    {"path":"LICENSE-PYSCF","blobSha":"261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64","bytes":11357,"license":"Apache-2.0; preserve with PySCF-derived hf-scf.ts"},
+    {"path":"NOTICE","blobSha":"414ab09e51d42eac62d3823ebd1e40a91d8de200","bytes":2073,"license":"upstream attribution notices"},
+    {"path":"src/chemistry/atoms.ts","blobSha":"390f3a801a434cf203f4aa4092ea9c4513ea8725","bytes":14282,"license":"MIT code; uses basis data from integrals.ts"},
+    {"path":"src/chemistry/integrals.ts","blobSha":"b494285dfada4d24c8aa256306f3233266dfbee6","bytes":27905,"license":"STO-3G primitive data attributed to EMSL Basis Set Exchange, CC-BY-4.0"},
+    {"path":"src/chemistry/integrals-cg.ts","blobSha":"2d83ceb73bb94d285d13fa013d6469850cd92e2d","bytes":31393,"license":"review pinned file notice; upstream package license field MIT"},
+    {"path":"src/chemistry/cg-molecular.ts","blobSha":"8bdaf0cb6bdce62cdf91c6c1813b47afbb6fdec5","bytes":20368,"license":"review pinned file notice; upstream package license field MIT"},
+    {"path":"src/chemistry/hf-scf.ts","blobSha":"f88a9d5f4ed1dc095eac3070c86ba18849ebce2e","bytes":29980,"license":"PySCF pyscf/scf/hf.py-derived portions, Apache-2.0; preserve LICENSE-PYSCF and attribution"},
+    {"path":"src/chemistry/df.ts","blobSha":"19bf034e411799f6e0d45b9858a2f968b23badf8","bytes":9558,"license":"optional static import; review pinned provenance before inclusion"},
+    {"path":"src/chemistry/jk-gpu.ts","blobSha":"0eb9eefa02b0ebe6ded0de273b2e9fc8a9922bda","bytes":6303,"license":"optional static import; not called or GPU-initialized in CPU trial"},
+    {"path":"src/manybody/dense-eig.ts","blobSha":"4db6b5cb2f9e40d2580d6c64c65f910426f92886","bytes":3178,"license":"review pinned file notice"},
+    {"path":"src/parallel/parallel-buildG.ts","blobSha":"db65b1e8209cb5fb62bdaa79b92a78a4c36f4666","bytes":2339,"license":"optional static import; synchronous runRHFSCF uses its direct buildG path"},
+    {"path":"src/parallel/parallel-buildG-wasm.ts","blobSha":"f1b98f5cfb0c574b94ace9c31aa4a539138cf01b","bytes":3187,"license":"optional static import; WASM/worker path not called"},
+    {"path":"src/parallel/parallel-jk-df.ts","blobSha":"02d43b87ed441c275ca7ac1b6731577947810d4b","bytes":5636,"license":"optional static import; density fitting disabled"},
+    {"path":"src/parallel/worker-pool.ts","blobSha":"0bacfb02818574251a1af4a066635e894df966d7","bytes":11407,"license":"worker helper imported by optional parallel paths"},
+    {"path":"src/parallel/worker-pool-shared.ts","blobSha":"2a32b2e8c3a4787f02a19768c78573ecdd91e973","bytes":1251,"license":"worker helper imported by optional parallel paths"},
+    {"path":"src/parallel/kernels-worker.ts","blobSha":"a1e3020465510c86abb12ed3792cbd38ee452bc3","bytes":11228,"license":"worker entry referenced by helper; worker not instantiated in CPU trial"},
+    {"path":"src/shaders/fock-build.wgsl","blobSha":"fb8ad2ea8fa9f40fb8a2c4bbd2aab548df541273","bytes":1820,"license":"shader imported by optional jk-gpu.ts; never dispatched in CPU trial"}
+  ],
+  "notIncluded": [
+    "upstream package.json/package-lock.json and all upstream dependency/toolchain installs",
+    "wasm-eri/pkg/wasm_eri.js and wasm binary; synchronous runRHFSCF does not call the async WASM/worker path",
+    "upstream UI, remote demo/site assets, GPU initialization, external services"
+  ],
+  "independentReferences": {
+    "h2RHF": {"path":".runtime/qft-independent-reference.json","totalEnergyEh":-1.116998996754004,"totalEnergyToleranceEh":0.00002,"nuclearRepulsionReferenceEh":0.7199689944489797,"geometryAngstrom":0.735},
+    "sourceUnitContract": {"sourceFile":"src/chemistry/atoms.ts","expression":"ANGSTROM_TO_BOHR = 1 / 0.529177210903","inverseBohrAngstrom":0.529177210903,"referenceNuclearRepulsionFormula":"1 / (distanceAngstrom * (1 / inverseBohrAngstrom))","distanceAngstrom":0.735,"expectedNuclearRepulsionEh":0.71996899442585027,"nuclearRepulsionToleranceEh":0.000000001,"toleranceRationale":"The exact pinned conversion yields 0.71996899442585027 Eh, 2.32e-11 Eh from the independent Qiskit Nature/PySCF reference; the predeclared 1e-9 Eh bound covers that published cross-implementation rounding while remaining far tighter than the independent total-energy bound."},
+    "hfResultContract": {"sourceFile":"src/chemistry/hf-scf.ts","totalField":"energy","electronicField":"electronicEnergy","iterationsField":"iter","convergenceField":"converged","electronicEnergyDefinition":"E_old - Vnn; derived from total energy and nuclear repulsion, not an independent decomposition oracle"},
+    "licensePolicySources": [
+      "https://github.com/abgnydn/webgpu-q/blob/v0.12.0/CONTRIBUTING.md",
+      "https://github.com/abgnydn/webgpu-q/blob/v0.12.0/MIGRATION.md",
+      "https://github.com/abgnydn/webgpu-q/blob/v0.12.0/LICENSE-PYSCF"
+    ]
+  }
+}

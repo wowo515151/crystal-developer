@@ -1,0 +1,142 @@
+import { createServer } from 'node:http';
+import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { assertHostedTrialIdentity } from './webgpu-q-runtime-guards.mjs';
+import { ELECTRONIC_ENERGY_PROVENANCE, expectedNuclearRepulsionEh, INVERSE_BOHR_ANGSTROM } from '../solver-pipeline/webgpu-q-runtime/site/result-contract.mjs';
+
+assertHostedTrialIdentity(process.env);
+const { chromium } = await import('@playwright/test');
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const dist = path.join(root, '.runtime', 'webgpu-q-runtime', 'dist');
+const evidenceDir = path.join(root, '.runtime', 'webgpu-q-runtime', 'evidence');
+const ref = { totalEnergyEh: -1.116998996754004, totalEnergyToleranceEh: 0.00002, publishedNuclearRepulsionEh: 0.7199689944489797, distanceAngstrom: 0.735 };
+const sourceUnitExpectation = {
+  inverseBohrAngstrom: INVERSE_BOHR_ANGSTROM,
+  nuclearRepulsionEh: expectedNuclearRepulsionEh(ref.distanceAngstrom),
+  toleranceEh: 1e-9,
+  toleranceRationale: 'predeclared bound covers 2.32e-11 Eh difference from the independent published nuclear reference and float64 conversion rounding'
+};
+const mime = new Map([['.html', 'text/html'], ['.js', 'text/javascript'], ['.mjs', 'text/javascript'], ['.css', 'text/css'], ['.json', 'application/json'], ['.png', 'image/png'], ['.svg', 'image/svg+xml']]);
+let browser;
+let page;
+let server;
+
+function finite(value, label) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) throw new Error(`${label}_not_finite`);
+  return value;
+}
+
+function assertResult(result, expectedDistance) {
+  if (result?.status !== 'ok' || result.converged !== true) throw new Error('scf_not_converged');
+  if (result.method !== 'RHF' || result.basis !== 'STO-3G' || result.charge !== 0 || result.multiplicity !== 1) throw new Error('method_or_state_mismatch');
+  if (Math.abs(finite(result.distanceAngstrom, 'distance') - expectedDistance) > 1e-8) throw new Error('geometry_distance_mismatch');
+  const total = finite(result.energyEhTotal, 'total_energy');
+  const electronic = finite(result.electronicEnergyEh, 'electronic_energy');
+  const nuclear = finite(result.nuclearRepulsionEh, 'nuclear_repulsion');
+  if (result.electronicEnergyProvenance !== ELECTRONIC_ENERGY_PROVENANCE) throw new Error('electronic_energy_provenance_mismatch');
+  if (Math.abs(total - ref.totalEnergyEh) > ref.totalEnergyToleranceEh && expectedDistance === ref.distanceAngstrom) throw new Error('independent_h2_reference_mismatch');
+  if (Math.abs(nuclear - sourceUnitExpectation.nuclearRepulsionEh) > sourceUnitExpectation.toleranceEh && expectedDistance === ref.distanceAngstrom) throw new Error('source_unit_nuclear_reference_mismatch');
+  if (!Number.isInteger(result.iterations) || result.iterations < 1 || result.iterations > 200) throw new Error('iteration_count_invalid');
+  if (!Array.isArray(result.coordinatesAngstrom) || result.coordinatesAngstrom.length !== 2 || result.coordinatesAngstrom.some(atom => atom?.symbol !== 'H' || !Array.isArray(atom.pos) || atom.pos.length !== 3 || atom.pos.some(v => !Number.isFinite(v)))) throw new Error('coordinates_invalid');
+  return { total, electronic, nuclear, iterations: result.iterations };
+}
+
+async function writeEvidence(payload) {
+  await mkdir(evidenceDir, { recursive: true });
+  const file = path.join(evidenceDir, 'trial.json');
+  const encoded = JSON.stringify(payload, null, 2) + '\n';
+  if (Buffer.byteLength(encoded) > 48_000) throw new Error('evidence_size_limit');
+  await writeFile(file, encoded, { encoding: 'utf8', flag: 'w' });
+}
+
+async function main() {
+  await mkdir(evidenceDir, { recursive: true });
+  server = createServer(async (req, res) => {
+    try {
+      const url = new URL(req.url || '/', 'http://127.0.0.1');
+      const requested = url.pathname === '/' ? '/index.html' : decodeURIComponent(url.pathname);
+      const file = path.resolve(dist, `.${requested}`);
+      if (!file.startsWith(`${dist}${path.sep}`)) throw new Error('path');
+      const data = await readFile(file);
+      res.writeHead(200, {
+        'Content-Type': mime.get(path.extname(file)) || 'application/octet-stream',
+        'X-Content-Type-Options': 'nosniff',
+        'Cache-Control': 'no-store',
+        'Content-Security-Policy': "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
+      });
+      res.end(data);
+    } catch {
+      res.writeHead(404, { 'Content-Type': 'text/plain', 'X-Content-Type-Options': 'nosniff' });
+      res.end('not found');
+    }
+  });
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  const address = server.address();
+  if (!address || typeof address === 'string') throw new Error('server_address_invalid');
+  const origin = `http://127.0.0.1:${address.port}`;
+  browser = await chromium.launch({ headless: true, channel: process.env.BROWSER_CHANNEL });
+  page = await browser.newPage({ viewport: { width: 1120, height: 800 }, deviceScaleFactor: 1 });
+  const externalRequests = [];
+  const pageErrors = [];
+  const cspViolations = [];
+  page.on('request', request => {
+    if (new URL(request.url()).origin !== origin) externalRequests.push(new URL(request.url()).protocol);
+  });
+  page.on('pageerror', error => pageErrors.push(error.name || 'pageerror'));
+  await page.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', event => {
+      globalThis.__cspViolations = globalThis.__cspViolations || [];
+      globalThis.__cspViolations.push({ directive: event.effectiveDirective, blocked: event.blockedURI.slice(0, 100) });
+    });
+  });
+  await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+  await page.goto(`${origin}/`, { waitUntil: 'networkidle', timeout: 15_000 });
+  await page.locator('#run').click();
+  await page.waitForFunction(() => document.querySelector('#status')?.textContent?.startsWith('Completed;'), null, { timeout: 35_000 });
+  const uiResult = JSON.parse(await page.locator('#output').textContent());
+  const referenceMetrics = assertResult(uiResult, 0.735);
+  if (!(await page.locator('#geometry-label').textContent()).includes('0.735 Å')) throw new Error('human_geometry_label_missing');
+  if (!(await page.evaluate(() => Boolean(globalThis.$3Dmol)))) throw new Error('3dmol_not_loaded');
+  await page.screenshot({ path: path.join(evidenceDir, 'h2-0735.png'), fullPage: true, animations: 'disabled' });
+
+  const changed = await page.evaluate(async () => {
+    const input = globalThis.WebgpuQTrial.requestAtDistance(0.8);
+    return await globalThis.WebgpuQTrial.run(input, { timeoutMs: 30_000 });
+  });
+  const changedMetrics = assertResult(changed, 0.8);
+  if (Math.abs(changedMetrics.total - referenceMetrics.total) < 1e-8 && Math.abs(changedMetrics.nuclear - referenceMetrics.nuclear) < 1e-8) throw new Error('changed_geometry_no_numeric_change');
+  const violations = await page.evaluate(() => globalThis.__cspViolations || []);
+  if (externalRequests.length || pageErrors.length || violations.length) throw new Error('browser_policy_error');
+  await writeEvidence({
+    schema: 'crystaldeveloper.webgpu-q-cpu-trial.v1',
+    status: 'passed_private_browser_trial',
+    upstream: { repository: 'abgnydn/webgpu-q', release: 'v0.12.0', commit: 'aad6fc7525488242b0665a7e0c5df019a1810b02', tree: '4ed1706d8af12277af211b50732df3f2675ba9a8' },
+    path: 'same-origin module worker; sync runRHFSCF direct AO buildG path; RHF/STO-3G; useDF=false; no geometry optimization; supplied coordinates rendered with locally pinned 3Dmol',
+    reference: { ...ref, comparison: 'independent Qiskit Nature documentation reference reporting PySCF RHF; not an experimental exact value' },
+    sourceUnitExpectation: { ...sourceUnitExpectation, comparison: 'derived before runtime from atoms.ts ANGSTROM_TO_BOHR = 1 / 0.529177210903', deltaFromPublishedNuclearReferenceEh: sourceUnitExpectation.nuclearRepulsionEh - ref.publishedNuclearRepulsionEh },
+    electronicEnergyMeaning: 'HFResult.electronicEnergy is returned by upstream source as E_old - Vnn; it is derived and not an independent decomposition proof.',
+    cases: [
+      { distanceAngstrom: 0.735, ...referenceMetrics, deltaFromReferenceEh: referenceMetrics.total - ref.totalEnergyEh },
+      { distanceAngstrom: 0.8, ...changedMetrics }
+    ],
+    browser: { channel: process.env.BROWSER_CHANNEL, externalRequestCount: externalRequests.length, pageErrorCount: pageErrors.length, cspViolationCount: violations.length, rendererLoaded: true },
+    evidence: ['h2-0735.png'],
+    sourceExecutionOutsideHostedRunner: false
+  });
+}
+
+try {
+  await main();
+} catch {
+  await writeEvidence({ schema: 'crystaldeveloper.webgpu-q-cpu-trial.v1', status: 'failed', failureCategory: 'runtime_assertion_or_browser_failure', noRawException: true }).catch(() => {});
+  process.exitCode = 1;
+} finally {
+  await page?.close().catch(() => {});
+  await browser?.close().catch(() => {});
+  await new Promise(resolve => server?.close(resolve) ?? resolve());
+}
