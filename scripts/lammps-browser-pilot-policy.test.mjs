@@ -120,6 +120,10 @@ test('pilot UI uses JSON-only bounded parameters, generated commands and same-or
   assert.match(pilot, /new Worker\(new URL\('\.\/engine\/worker\.js'/u);
   assert.match(pilot, /LammpsClient\.create\([\s\S]*\{ worker, variant: 'serial' \}\)/u);
   assert.match(pilot, /runScriptAsync/u);
+  assert.match(pilot, /thermo_style custom step pe c_cpe/u);
+  assert.match(pilot, /computeScalars: \['cpe'\]/u);
+  assert.match(pilot, /snapshotKeys=/u);
+  assert.match(pilot, /computeScalarKeys=/u);
   assert.match(pilot, /stopRun\(\)/u);
   assert.match(pilot, /Worker-mode create\(\) resolves readiness/u);
   assert.doesNotMatch(pilot, /token\.client\.start\(\)/u);

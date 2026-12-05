@@ -41,14 +41,31 @@ function engineScript(request, tail) {
     'region box block 0 10 0 10 0 10 units box', 'create_box 1 box',
     'create_atoms 1 single 4 5 5 units box', `create_atoms 1 single ${numberLiteral(4 + request.initialDistance)} 5 5 units box`,
     'mass 1 1.0', `pair_style lj/cut ${cutoff}`, `pair_coeff 1 1 ${eps} ${sigma} ${cutoff}`,
-    'compute cpe all pe', 'thermo 1', 'thermo_style custom step pe', tail,
+    'compute cpe all pe', 'thermo 1', 'thermo_style custom step pe c_cpe', tail,
   ].join('\n');
 }
 
-function readEnergy(snapshot) {
+function snapshotEvidence(snapshot) {
+  const scalarMap = snapshot?.computeScalars;
+  const scalarKeys = scalarMap && typeof scalarMap === 'object' ? Object.keys(scalarMap).filter(key => /^[A-Za-z0-9_]{1,40}$/u.test(key)).slice(0, 12) : [];
+  const step = Number.isFinite(snapshot?.step) ? snapshot.step : null;
+  return { step, snapshotKeys: snapshot && typeof snapshot === 'object' ? Object.keys(snapshot).filter(key => /^[A-Za-z0-9_]{1,40}$/u.test(key)).slice(0, 24) : [], computeScalarKeys: scalarKeys };
+}
+
+function energyFrom(snapshot, evidence) {
+  evidence.callbacks++;
+  evidence.lastSnapshot = snapshotEvidence(snapshot);
   const value = snapshot?.computeScalars?.cpe;
-  if (typeof value !== 'number' || !Number.isFinite(value)) throw new Error('LAMMPS did not return a finite compute cpe scalar.');
-  return value;
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    evidence.energySeen = true;
+    return value;
+  }
+  return null;
+}
+
+function missingEnergyMessage(stage, evidence) {
+  const latest = evidence.lastSnapshot ?? { step: null, snapshotKeys: [], computeScalarKeys: [] };
+  return `${stage} potential-energy scalar cpe was not returned (callbacks=${evidence.callbacks}; lastStep=${latest.step ?? 'none'}; snapshotKeys=${latest.snapshotKeys.join(',') || 'none'}; computeScalarKeys=${latest.computeScalarKeys.join(',') || 'none'}).`;
 }
 
 function positionsFrom(snapshot) {
@@ -100,24 +117,28 @@ async function runValidated(request) {
     token.client = await bounded(startup.ready, 30000, () => { token.client?.dispose(); token.worker?.terminate(); });
     if (token.cancelled) return { state: 'cancelled' };
     let initialEnergy;
+    const initialEvidence = { callbacks: 0, lastSnapshot: null, energySeen: false };
     const initialScript = engineScript(request, 'run 1');
     await bounded(token.client.runScriptAsync(initialScript, async snapshot => {
-      if (snapshot.computeScalars?.cpe !== undefined) initialEnergy = readEnergy(snapshot);
+      const observedEnergy = energyFrom(snapshot, initialEvidence, 'Initial');
+      if (observedEnergy !== null) initialEnergy = observedEnergy;
       setStatus(`Initial energy check · step ${snapshot.step}`, 'running');
       await new Promise(resolve => requestAnimationFrame(resolve));
     }, { every: 1, computeScalars: ['cpe'] }), 30000, () => token.client?.stopRun());
     if (token.cancelled) return { state: 'cancelled' };
-    if (!Number.isFinite(initialEnergy)) throw new Error('Initial analytic energy snapshot was not returned.');
+    if (!Number.isFinite(initialEnergy)) throw new Error(missingEnergyMessage('Initial', initialEvidence));
     const initialCoordinates = positionsFrom(await token.client.syncParticles({ copy: true }));
 
     let finalEnergy;
+    const finalEvidence = { callbacks: 0, lastSnapshot: null, energySeen: false };
     const minimizeScript = `minimize 1.0e-12 1.0e-12 ${request.maxIterations} ${request.maxIterations * 10}`;
     await bounded(token.client.runScriptAsync(minimizeScript, async snapshot => {
-      if (snapshot.computeScalars?.cpe !== undefined) finalEnergy = readEnergy(snapshot);
+      const observedEnergy = energyFrom(snapshot, finalEvidence, 'Minimization');
+      if (observedEnergy !== null) finalEnergy = observedEnergy;
       await new Promise(resolve => requestAnimationFrame(resolve));
     }, { every: 1, computeScalars: ['cpe'] }), 30000, () => token.client?.stopRun());
     if (token.cancelled) return { state: 'cancelled' };
-    if (!Number.isFinite(finalEnergy)) throw new Error('Minimizer did not return a finite final energy.');
+    if (!Number.isFinite(finalEnergy)) throw new Error(missingEnergyMessage('Minimization', finalEvidence));
     const finalCoordinates = positionsFrom(await token.client.syncParticles({ copy: true }));
     const initialSeparation = Math.hypot(...initialCoordinates[0].map((v, i) => v - initialCoordinates[1][i]));
     const finalSeparation = Math.hypot(...finalCoordinates[0].map((v, i) => v - finalCoordinates[1][i]));
