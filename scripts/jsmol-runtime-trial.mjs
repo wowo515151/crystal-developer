@@ -18,6 +18,15 @@ const MAX_PNG_BYTES = 8 * 1024 * 1024;
 const MAX_TRIAL_WAIT_MS = 60_000;
 const CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'";
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
+let trialPhase = 'module-initialization';
+
+function relativeErrorPath(error) {
+  if (typeof error?.path !== 'string' || !error.path) return null;
+  const resolved = path.resolve(error.path);
+  const relative = path.relative(process.cwd(), resolved).replaceAll(path.sep, '/');
+  if (!relative || relative === '..' || relative.startsWith('../') || path.isAbsolute(relative)) return null;
+  return relative.slice(0, 260);
+}
 
 function failureCode(error) {
   if (typeof error?.code === 'string' && /^[A-Z][A-Z0-9_]{0,63}$/u.test(error.code)) return error.code;
@@ -28,6 +37,7 @@ function failureCode(error) {
 
 function failureMessage(code, evidence) {
   if (evidence.csp.violations.length) return 'The existing strict CSP blocked a JSmol script or required operation.';
+  if (evidence.missingPath) return `A bounded phase failed at checkout-relative path ${evidence.missingPath} during ${evidence.failurePhase || 'trial setup'}.`;
   if (evidence.missingAssets.length) return `JSmol requested ${evidence.missingAssets.length} missing same-origin runtime asset path(s).`;
   const messages = {
     JSMOL_BOOTSTRAP_MISSING: 'The local JSmol bootstrap did not load.',
@@ -106,12 +116,15 @@ function checkWater(atoms) {
 }
 
 async function main() {
+  trialPhase = 'hosted-guards';
+  mkdirSync(OUT, { recursive: true });
   assertHostedEnvironment();
   assertNoRootExtensions(process.cwd());
   assert.equal(process.env.GITHUB_REPOSITORY, 'wowo515151/crystal-developer');
   assert.equal(process.env.GITHUB_REF, 'refs/heads/main');
   assert.equal(process.env.EXPECTED_SOURCE_COMMIT, process.env.GITHUB_SHA);
   assert.match(process.env.GITHUB_SHA || '', /^[a-f0-9]{40}$/u);
+  trialPhase = 'stage-manifest';
   const manifestPath = path.join(SITE, 'runtime-stage.json');
   assert.ok(existsSync(manifestPath) && lstatSync(manifestPath).isFile() && !lstatSync(manifestPath).isSymbolicLink());
   const manifestBytes = readFileSync(manifestPath);
@@ -124,6 +137,7 @@ async function main() {
   assert.equal(manifest.publishedChecksumValidated, false);
   assert.ok(manifest.runtimeFiles.length > 0 && manifest.runtimeFiles.length <= 3_000);
   assert.ok(manifest.runtimeBytes > 0 && manifest.runtimeBytes <= 100 * 1024 * 1024);
+  trialPhase = 'copied-page-policy';
   const policy = readFileSync(path.join(SITE, 'jsmol-trial.html'), 'utf8').match(/http-equiv="Content-Security-Policy" content="([^"]+)"/u)?.[1];
   assert.equal(policy, CSP);
   assert.doesNotMatch(policy, /script-src[^;]*'unsafe-eval'/u);
@@ -155,10 +169,13 @@ async function main() {
   };
   let server, browser;
   try {
+    trialPhase = 'server-setup';
     const hosted = await startServer(); server = hosted.server;
+    trialPhase = 'playwright-load';
     const { chromium } = await import('playwright');
     const channel = process.env.BROWSER_CHANNEL;
     assert.equal(channel, 'chrome', 'the hosted trial must use the lock-provisioned Chrome channel');
+    trialPhase = 'chrome-launch';
     browser = await chromium.launch({ headless: true, channel });
     evidence.browser = { name: 'Chrome', version: browser.version(), channel };
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
@@ -182,6 +199,7 @@ async function main() {
       if (url.startsWith(hosted.base)) await route.continue();
       else { evidence.network.externalRequestCount++; await route.abort('blockedbyclient'); }
     });
+    trialPhase = 'browser-trial';
     await page.goto(hosted.base, { waitUntil: 'domcontentloaded', timeout: 30_000 });
     await page.waitForFunction(() => Boolean(window.__jsmolTrialResult), null, { timeout: MAX_TRIAL_WAIT_MS });
     evidence.trialResult = await page.evaluate(() => window.__jsmolTrialResult);
@@ -195,6 +213,7 @@ async function main() {
     requireTrial(evidence.csp.violations.length === 0, 'STRICT_CSP_VIOLATION', 'strict CSP violation');
     requireTrial(evidence.pageErrors.length === 0, 'BROWSER_PAGE_ERROR', 'browser page error');
     requireTrial(evidence.consoleErrorCount === 0, 'BROWSER_CONSOLE_ERROR', 'browser console error');
+    trialPhase = 'result-validation';
     const numeric = evidence.trialResult.numeric;
     requireTrial(finite(numeric.initialMMFF94Energy) && finite(numeric.minimizedMMFF94Energy), 'ENERGY_VALUE_MISSING', 'energy result');
     requireTrial(numeric.energyUnits === 'kcal/mol', 'ENERGY_UNITS_INVALID', 'energy units');
@@ -206,6 +225,7 @@ async function main() {
     evidence.status = 'passed';
     const canvas = page.locator('#viewer canvas').first();
     if (await canvas.count()) {
+      trialPhase = 'screenshot-capture';
       const png = await canvas.screenshot({ type: 'png', timeout: 15_000 });
       assert.ok(png.length > 0 && png.length <= MAX_PNG_BYTES && png.toString('ascii', 1, 4) === 'PNG');
       writeFileSync(IMAGE, png);
@@ -215,6 +235,8 @@ async function main() {
   } catch (error) {
     evidence.status = 'failed';
     evidence.failureCode ??= failureCode(error);
+    evidence.failurePhase = trialPhase;
+    evidence.missingPath = relativeErrorPath(error);
     const pages = browser?.contexts().flatMap(context => context.pages()) ?? [];
     const page = pages[0];
     if (page) {
@@ -228,6 +250,7 @@ async function main() {
       if (!existsSync(IMAGE)) {
         const png = await page.screenshot({ type: 'png', timeout: 10_000 }).catch(() => null);
         if (png && png.length > 0 && png.length <= MAX_PNG_BYTES) {
+          mkdirSync(OUT, { recursive: true });
           writeFileSync(IMAGE, png); evidence.image = { name: path.basename(IMAGE), bytes: png.length, sha256: sha256(png) };
         }
       }
@@ -248,9 +271,12 @@ async function main() {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try { if (await main() !== 'passed') process.exitCode = 1; }
   catch (error) {
-    const report = { schema: 'crystaldeveloper.jsmol-runtime-trial-evidence.v1', status: 'failed-before-browser', failureCode: failureCode(error),
+    const browserPhases = new Set(['browser-trial', 'result-validation', 'screenshot-capture']);
+    const missingPath = relativeErrorPath(error);
+    const report = { schema: 'crystaldeveloper.jsmol-runtime-trial-evidence.v1', status: browserPhases.has(trialPhase) ? 'failed' : 'failed-before-browser',
+      failureCode: failureCode(error), failurePhase: trialPhase, ...(missingPath ? { missingPath } : {}),
       archive: { sha256: EXPECTED_HASH, publishedChecksumValidated: false }, csp: { scriptUnsafeEval: false, scriptUnsafeInline: false },
-      failureMessage: 'The trial stopped before browser execution; a bounded code or staging check failed.', missingAssets: [],
+      failureMessage: missingPath ? `A bounded phase failed at checkout-relative path ${missingPath}.` : `A bounded phase failed during ${trialPhase}.`, missingAssets: [],
       note: 'No unbounded exception details or downloaded runtime bytes were retained.' };
     writeReport(report);
     console.log(JSON.stringify({ status: report.status, failureCode: report.failureCode }));

@@ -73,3 +73,19 @@ test('browser runner blocks network and retains bounded JSON plus optional image
   assert.match(runner, /channel \}\)/u);
   assert.doesNotMatch(runner, /uploadArtifact|GITHUB_TOKEN|fetch\s*\(/u);
 });
+
+test('stager and runner agree on the staged root/page and report bounded failure phases', () => {
+  assert.match(stage, /destination = workspace \/ "dist" \/ "jsmol-trial"/u);
+  assert.match(stage, /write_member\(destination_root, filename, source\.read_bytes\(\)\)/u);
+  assert.match(runner, /const SITE = path\.resolve\('dist\/jsmol-trial'\)/u);
+  assert.match(runner, /path\.join\(SITE, 'jsmol-trial\.html'\)/u);
+  assert.match(runner, /trialPhase = 'stage-manifest'/u);
+  assert.match(runner, /trialPhase = 'copied-page-policy'/u);
+  assert.match(runner, /trialPhase = 'server-setup'/u);
+  assert.match(runner, /trialPhase = 'chrome-launch'/u);
+  assert.match(runner, /trialPhase = 'browser-trial'/u);
+  assert.match(runner, /function relativeErrorPath\(error\)/u);
+  assert.ok(runner.indexOf('mkdirSync(OUT, { recursive: true })') < runner.indexOf('writeFileSync(IMAGE, png)'));
+  assert.match(runner, /const missingPath = relativeErrorPath\(error\)/u);
+  assert.doesNotMatch(runner, /failureMessage: error\.message/u);
+});
