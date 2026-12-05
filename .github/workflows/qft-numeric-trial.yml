@@ -1,0 +1,65 @@
+name: Private hosted QFT H2 numeric trial
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: private-qft-numeric-trial
+  cancel-in-progress: false
+jobs:
+  qft-numeric-trial:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+      EXPECTED_SOURCE_COMMIT: ${{ github.sha }}
+      PYTHONDONTWRITEBYTECODE: '1'
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+      NPM_CONFIG_REGISTRY: https://registry.npmjs.org/
+      BROWSER_CHANNEL: chrome
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Validate repository guards and install the reviewed lock without hooks
+        run: |
+          node scripts/workflow-readiness.mjs preinstall
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Check first-party trial and source-selection policies
+        run: |
+          python3 -c "import ast,pathlib; [ast.parse(pathlib.Path(p).read_text(encoding='utf-8')) for p in ['scripts/qft-numeric-trial-stage.py','scripts/qft-inert-api-inspector.py']]"
+          node --check scripts/qft-numeric-trial.mjs
+          node --test tests/qft-numeric-trial-policy.test.mjs tests/qft-numeric-trial-integration.test.mjs tests/qft-inert-api-inspector-policy.test.mjs
+          python3 -I -B -m unittest discover -s tests -p test_qft_numeric_trial_stage.py
+          python3 -I -B -m unittest discover -s tests -p test_qft_inert_api_inspector.py
+      - name: Stage exact pinned QFT core subset and original license on hosted runner
+        env:
+          GH_API_TOKEN: ${{ github.token }}
+        run: python3 scripts/qft-numeric-trial-stage.py
+      - name: Provision lock-pinned Chrome on the hosted runner
+        run: node node_modules/playwright/cli.js install --with-deps chrome
+      - name: Run fixed H2 RHF/STO-3G numeric and 3D trial under existing CSP
+        run: node scripts/qft-numeric-trial.mjs
+      - name: Retain bounded JSON and PNG evidence only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: private-qft-numeric-trial
+          path: |
+            .runtime/qft-numeric-trial/evidence/qft-numeric-trial.json
+            .runtime/qft-numeric-trial/evidence/qft-h2-sto3g.png
+          if-no-files-found: error
+          retention-days: 7
