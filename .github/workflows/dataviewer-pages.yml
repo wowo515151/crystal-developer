@@ -49,7 +49,7 @@ jobs:
           node scripts/check-contracts.mjs
           git diff --exit-code
       - name: Test first-party DataViewer clients and hosted-runner guards
-        run: node --test tests/dataviewer-clients.test.mjs tests/dataviewer-search.test.mjs tests/dataviewer-source-errors.test.mjs tests/dataviewer-source-status.test.mjs tests/dataviewer-optimade-recovery.test.mjs tests/dataviewer-lattice.test.mjs tests/dataviewer-nomad-electronic.test.mjs tests/dataviewer-nomad-molecular-levels.test.mjs tests/dataviewer-field-library.test.mjs tests/dataviewer-cafes-payload.test.mjs tests/cafes-spatial-catalogue.test.mjs tests/dataviewer-volume.test.mjs tests/dataviewer-volume-fit.test.mjs tests/dataviewer-orbital-library.test.mjs tests/dataviewer-stored-gaussian.test.mjs tests/orbital-pipeline-guard.test.mjs tests/dataviewer-packaging.test.mjs tests/dataviewer-upgrade-hosted.test.mjs tests/electronic-acquisition-guard.test.mjs tests/dataviewer-lattice-hosted.test.mjs tests/dataviewer-asset-version.test.mjs tests/dataviewer-electronic-plot.test.mjs tests/dataviewer-band-metrics.test.mjs tests/iochem-spatial-worker.test.mjs tests/volume-sampling.test.mjs
+        run: node --test tests/dataviewer-clients.test.mjs tests/dataviewer-search.test.mjs tests/dataviewer-source-errors.test.mjs tests/dataviewer-source-status.test.mjs tests/dataviewer-optimade-recovery.test.mjs tests/dataviewer-lattice.test.mjs tests/dataviewer-nomad-electronic.test.mjs tests/dataviewer-nomad-molecular-levels.test.mjs tests/dataviewer-field-library.test.mjs tests/dataviewer-cafes-payload.test.mjs tests/cafes-spatial-catalogue.test.mjs tests/dataviewer-volume.test.mjs tests/dataviewer-volume-fit.test.mjs tests/dataviewer-orbital-library.test.mjs tests/dataviewer-stored-gaussian.test.mjs tests/orbital-pipeline-guard.test.mjs tests/dataviewer-packaging.test.mjs tests/dataviewer-upgrade-hosted.test.mjs tests/electronic-acquisition-guard.test.mjs tests/dataviewer-lattice-hosted.test.mjs tests/dataviewer-asset-version.test.mjs tests/dataviewer-electronic-plot.test.mjs tests/dataviewer-band-metrics.test.mjs tests/iochem-spatial-worker.test.mjs tests/volume-sampling.test.mjs tests/solver-catalogue.test.mjs tests/solver-package-staging.test.mjs tests/solver-browser-pilot-policy.test.mjs
       - name: Test CUBE parser and sampling with Python standard library only
         run: |
           /usr/bin/python3 -I -B -m unittest discover -s tests -p test_electronic_acquisition.py
@@ -60,6 +60,11 @@ jobs:
         run: node scripts/build-dataviewer-site.mjs
       - name: Test the exact packaged site in Chromium
         run: node scripts/check-dataviewer.mjs
+      - name: Verify the packaged OpenChemLib solver in Chrome
+        env:
+          EXPECTED_SOURCE_COMMIT: ${{ github.sha }}
+          BROWSER_CHANNEL: chrome
+        run: node scripts/check-browser-solvers.mjs
       - name: Verify crystal supercells and source electronic-data interactions
         env:
           BROWSER_CHANNEL: chrome
@@ -80,6 +85,7 @@ jobs:
             dataviewer-evidence/report.json
             dataviewer-evidence/upgrade.json
             dataviewer-evidence/cafes-spatial-package.json
+            dataviewer-evidence/solver-browser.json
             electronic-evidence/report.json
           if-no-files-found: error
           retention-days: 30
@@ -92,6 +98,7 @@ jobs:
             dataviewer-evidence/render-images/*.png
             dataviewer-evidence/molecular-levels-images/*.png
             dataviewer-evidence/spatial-molecular-images/*.png
+            dataviewer-evidence/solver-browser-images/*.png
           if-no-files-found: ignore
           retention-days: 7
       - name: Upload the exact tested site for Pages
@@ -162,6 +169,10 @@ jobs:
           node node_modules/playwright/cli.js install --with-deps chromium
       - name: Verify final Pages bytes, release binding and actual browser
         run: node scripts/check-dataviewer.mjs
+      - name: Verify the published OpenChemLib solver in Chrome
+        env:
+          BROWSER_CHANNEL: chrome
+        run: node scripts/check-browser-solvers.mjs
       - name: Verify on-demand ioChem orbitals and density in the published UI
         env:
           BROWSER_CHANNEL: chrome
@@ -180,6 +191,7 @@ jobs:
             dataviewer-evidence/upgrade.json
             dataviewer-evidence/molecular-levels.json
             dataviewer-evidence/iochem-on-demand-ui.json
+            dataviewer-evidence/solver-browser.json
           if-no-files-found: error
           retention-days: 30
       - name: Retain only actual-origin rendered viewer images
@@ -191,5 +203,6 @@ jobs:
             dataviewer-evidence/render-images/*.png
             dataviewer-evidence/molecular-levels-images/*.png
             dataviewer-evidence/iochem-on-demand-images/*.png
+            dataviewer-evidence/solver-browser-images/*.png
           if-no-files-found: ignore
           retention-days: 7

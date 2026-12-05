@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const workflow = readFileSync(new URL('../.github/workflows/solver-browser-pilot.yml', import.meta.url), 'utf8');
+const pagesWorkflow = readFileSync(new URL('../.github/workflows/dataviewer-pages.yml', import.meta.url), 'utf8');
 const checker = readFileSync(new URL('../scripts/check-browser-solvers.mjs', import.meta.url), 'utf8');
 const builder = readFileSync(new URL('../scripts/build-solver-browser-pilot.mjs', import.meta.url), 'utf8');
+const siteBuilder = readFileSync(new URL('../scripts/build-dataviewer-site.mjs', import.meta.url), 'utf8');
 
 test('solver pilot is manual, default-branch-only, hosted-authorized and read-only', () => {
   assert.match(workflow, /workflow_dispatch:/u);
@@ -51,4 +53,20 @@ test('browser checker accepts a bounded actual-origin URL and checks the indepen
   assert.match(checker, /openchemlib-water-mmff94\.png/u);
   assert.match(checker, /AbortError/u);
   assert.match(checker, /CrystalSolvers\.run/u);
+  assert.match(checker, /research-catalogue-list \.research-candidate/u);
+  assert.match(checker, /sceneInk\.sceneInkPixels > 5_000/u);
+});
+
+test('normal Pages build and deployed Chrome jobs both retain the bounded solver report and PNG', () => {
+  assert.equal((pagesWorkflow.match(/node scripts\/check-browser-solvers\.mjs/gu) || []).length, 2);
+  assert.equal((pagesWorkflow.match(/BROWSER_CHANNEL: chrome/gu) || []).length >= 3, true);
+  assert.match(pagesWorkflow, /EXPECTED_SOURCE_COMMIT: \$\{\{ github\.sha \}\}/u);
+  assert.match(pagesWorkflow, /dataviewer-evidence\/solver-browser\.json/u);
+  assert.match(pagesWorkflow, /dataviewer-evidence\/solver-browser-images\/\*\.png/u);
+  assert.ok(pagesWorkflow.indexOf('Build the R1 workbench and package the DataViewer portal')
+    < pagesWorkflow.indexOf('Verify the packaged OpenChemLib solver in Chrome'));
+  assert.ok(pagesWorkflow.indexOf('Verify the published OpenChemLib solver in Chrome')
+    < pagesWorkflow.indexOf('Retain actual-origin JSON evidence'));
+  assert.match(siteBuilder, /This stored-field library contains acquired source data[\s\S]*?Separate runnable browser adapters/u);
+  assert.match(siteBuilder, /solverCatalogue: \{ path: 'dataviewer\/solvers\/catalogue\.json'/u);
 });

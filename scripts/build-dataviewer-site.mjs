@@ -62,6 +62,12 @@ const validated = validateElectronicPackage({ siteRoot: dist, evidencePath: orbi
     workflowRunAttempt: process.env.GITHUB_RUN_ATTEMPT } });
 const orbitalManifest = validated.manifest, orbitalManifestBytes = validated.manifestBytes;
 const orbitalNoticesBytes = validated.noticesBytes, orbitalSummary = validated.summary;
+const solverCataloguePath = path.join(dist, 'dataviewer/solvers/catalogue.json');
+const solverCatalogueBytes = readFileSync(solverCataloguePath);
+const solverCatalogue = JSON.parse(solverCatalogueBytes);
+assert.equal(solverCatalogue.candidates?.length, 16, 'release must publish the full reviewed browser solver catalogue');
+assert.deepEqual(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented').map(candidate => candidate.id),
+  ['openchemlib-mmff94'], 'only the reviewed OpenChemLib adapter is runnable in this release');
 
 // The old R1 inventory is preserved as provenance. It describes the original
 // workbench build and is expressly superseded for final-site path claims.
@@ -108,6 +114,9 @@ const record = {
     manifestSHA256: sha256(readFileSync(path.join(dist, 'assets/solvers/packages.json'))),
     packages: solverPackages.packages,
     note: 'Separate pinned numerical engines. Stored orbital-library records below remain acquired data, not solver output.' },
+  solverCatalogue: { path: 'dataviewer/solvers/catalogue.json', sha256: sha256(solverCatalogueBytes),
+    candidateCount: solverCatalogue.candidates.length, implementedCount: solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented').length,
+    note: 'Surveyed candidates remain research or skipped entries unless separately admitted to the evidence-backed browser adapter registry.' },
   orbitalLibrary: { path: 'dataviewer/orbitals/library.json', sha256: sha256(orbitalManifestBytes),
     sourceRepository: orbitalManifest.sourceRepository, sourceRef: orbitalManifest.sourceRef,
     sourceCommit: orbitalManifest.sourceCommit, workflowRunId: orbitalManifest.workflowRunId,
@@ -121,7 +130,7 @@ const record = {
     excludedDatasets: orbitalSummary.excludedDatasets,
     toolchain: orbitalManifest.toolchain, noticesPath: `dataviewer/orbitals/${orbitalManifest.notices}`,
     noticesSHA256: sha256(orbitalNoticesBytes), acquisitionEvidenceSHA256: sha256(readFileSync(orbitalEvidencePath)),
-    note: 'Fields are acquired source data or hash-locked historical references. No solver is installed, built or run in this release. Orbital amplitude and electron density remain separate quantities.' },
+    note: 'This stored-field library contains acquired source data or hash-locked historical references; these fields are not outputs of a solver run in the release. Separate runnable browser adapters are listed under dataviewer/solvers/. Orbital amplitude and electron density remain separate quantities.' },
   payloadBeforeSiteMetadata: files,
   inventory: { path: 'site-inventory.json', coverage: 'all final published files except site-inventory.json itself',
     selfReference: 'The final inventory digest is retained in hosted workflow evidence.' },

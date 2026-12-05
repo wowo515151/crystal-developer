@@ -3,7 +3,8 @@ import { parseJsonInput, validateAdapter, validateSolverResult } from './adapter
 
 const $ = id => document.getElementById(id);
 const el = {
-  directory: $('directory'), catalogStatus: $('catalog-status'), workbench: $('solver-workbench'), title: $('solver-title'),
+  directory: $('directory'), catalogStatus: $('catalog-status'), researchCatalogue: $('research-catalogue'),
+  researchList: $('research-catalogue-list'), researchSummary: $('research-catalogue-title'), workbench: $('solver-workbench'), title: $('solver-title'),
   description: $('solver-description'), state: $('solver-state'), input: $('input-json'), sample: $('sample-button'),
   run: $('run-button'), cancel: $('cancel-button'), clear: $('clear-button'), status: $('run-status'),
   summary: $('result-summary'), metrics: $('metric-body'), raw: $('raw-output'), rawDetails: $('raw-output-details'),
@@ -16,6 +17,7 @@ let runGeneration = 0;
 let activeResult = null;
 let viewer = null;
 let resizeObserver = null;
+let viewerZoomFactor = 1;
 
 function setStatus(message, kind = 'info') {
   el.status.textContent = message;
@@ -45,6 +47,73 @@ function showDirectory() {
   }
   el.catalogStatus.textContent = `${entries.length} solver adapter${entries.length === 1 ? '' : 's'} available.`;
   el.directory.replaceChildren(...entries.map(cardFor));
+}
+
+function catalogueCard(candidate) {
+  const article = document.createElement('article'); article.className = 'research-candidate';
+  const heading = document.createElement('h3'); heading.textContent = candidate.name;
+  const domain = document.createElement('p'); domain.className = 'research-domain'; domain.textContent = candidate.domain;
+  const badges = document.createElement('div'); badges.className = 'solver-meta';
+  const statuses = { implemented: 'Implemented · runnable here', 'research-only': 'Research only · not integrated', skipped: 'Skipped for this release' };
+  const status = document.createElement('span'); status.className = `badge research-state ${candidate.implementationStatus}`; status.textContent = statuses[candidate.implementationStatus];
+  const execution = document.createElement('span'); execution.className = 'badge'; execution.textContent = candidate.execution.replaceAll('-', ' ');
+  badges.append(status, execution);
+  const reason = document.createElement('p'); reason.className = 'research-reason'; reason.textContent = candidate.reason;
+  const proof = document.createElement('p'); proof.className = 'research-proof'; proof.textContent = candidate.proofStatus;
+  const links = document.createElement('ul'); links.className = 'research-links';
+  for (const item of candidate.primaryLinks) {
+    const url = new URL(item.url);
+    if (url.protocol !== 'https:') throw new Error('Research catalogue accepts HTTPS links only.');
+    const row = document.createElement('li'), link = document.createElement('a');
+    link.href = url.href; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = item.label; row.append(link); links.append(row);
+  }
+  article.append(heading, domain, badges, reason, proof, links);
+  return article;
+}
+
+async function loadResearchCatalogue() {
+  try {
+    const response = await fetch(new URL('./catalogue.json', import.meta.url), { credentials: 'same-origin', redirect: 'error' });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const reader = response.body.getReader(), chunks = []; let length = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        length += value.byteLength;
+        if (length > 128_000) { await reader.cancel(); throw new Error('Catalogue exceeds the 128 KB display limit.'); }
+        chunks.push(value);
+      }
+    } finally { reader.releaseLock(); }
+    const joined = new Uint8Array(length); let offset = 0;
+    for (const chunk of chunks) { joined.set(chunk, offset); offset += chunk.length; }
+    const raw = new TextDecoder().decode(joined);
+    const catalogue = JSON.parse(raw);
+    if (catalogue.schema !== 1 || !Array.isArray(catalogue.candidates) || catalogue.candidates.length !== 16) {
+      throw new Error('Catalogue schema or candidate count is invalid.');
+    }
+    const ids = new Set();
+    for (const candidate of catalogue.candidates) {
+      if (!candidate.id || ids.has(candidate.id) || !candidate.name || !candidate.domain || !candidate.reason || !candidate.proofStatus
+        || !Array.isArray(candidate.primaryLinks) || !candidate.primaryLinks.length
+        || !['implemented', 'research-only', 'skipped'].includes(candidate.implementationStatus)) {
+        throw new Error('Catalogue contains an invalid candidate record.');
+      }
+      ids.add(candidate.id);
+    }
+    const activeIds = new Set(publicSolverList().map(entry => entry.id));
+    const declaredActive = new Set(catalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented').map(candidate => candidate.id));
+    if (activeIds.size !== declaredActive.size || [...activeIds].some(id => !declaredActive.has(id))) {
+      throw new Error('Runnable catalogue entries do not match the evidence-backed solver registry.');
+    }
+    el.researchSummary.textContent = `Research catalogue · ${catalogue.candidates.length} candidates · ${activeIds.size} runnable here`;
+    el.researchList.replaceChildren(...catalogue.candidates.map(catalogueCard));
+  } catch (error) {
+    el.researchSummary.textContent = 'Research catalogue unavailable';
+    const message = document.createElement('p'); message.className = 'research-error';
+    message.textContent = `The source-linked survey could not be loaded: ${error instanceof Error ? error.message : String(error)}`;
+    el.researchList.replaceChildren(message);
+  }
 }
 
 function renderEvidence(entry) {
@@ -103,7 +172,13 @@ function renderStructure(structure) {
   viewer.clear();
   viewer.addModel(structure.data, structure.format);
   viewer.setStyle({}, { stick: { radius: 0.16, colorscheme: 'Jmol' }, sphere: { scale: 0.22, colorscheme: 'Jmol' } });
-  viewer.zoomTo(); viewer.render();
+  viewer.zoomTo();
+  const atomCount = Number(String(structure.data).trim().split(/\s+/u, 1)[0]);
+  viewerZoomFactor = Number.isSafeInteger(atomCount) && atomCount > 0
+    ? atomCount <= 5 ? 1.9 : atomCount <= 12 ? 1.45 : atomCount <= 40 ? 1.18 : 1
+    : 1;
+  if (viewerZoomFactor > 1) viewer.zoom(viewerZoomFactor, 0);
+  viewer.render();
   el.viewerOverlay.hidden = true;
   el.viewerStatus.textContent = `${structure.format.toUpperCase()} · INTERACTIVE 3D`;
   el.camera.disabled = false;
@@ -143,6 +218,10 @@ async function runSolver(solverId, rawInput) {
     input = typeof rawInput === 'string' ? parseJsonInput(rawInput) : rawInput;
     if (!input || typeof input !== 'object' || Array.isArray(input)) throw new TypeError('Solver input must be a JSON object.');
   } catch (error) {
+    runGeneration++;
+    activeController?.abort(); activeController = null;
+    el.run.disabled = !getSolver(new URL(location.href).searchParams.get('solver'));
+    el.cancel.disabled = true;
     showFailure(error);
     throw error;
   }
@@ -205,7 +284,7 @@ el.clear.addEventListener('click', () => {
   el.viewerStatus.textContent = 'NO MODEL'; el.camera.disabled = true;
   setStatus('Output cleared.');
 });
-el.camera.addEventListener('click', () => { viewer?.zoomTo(); viewer?.render(); });
+el.camera.addEventListener('click', () => { viewer?.zoomTo(); if (viewerZoomFactor > 1) viewer?.zoom(viewerZoomFactor, 0); viewer?.render(); });
 el.export.addEventListener('click', () => {
   if (!activeResult) return;
   const blob = new Blob([JSON.stringify(activeResult, null, 2) + '\n'], { type: 'application/json' });
@@ -221,11 +300,13 @@ window.CrystalSolvers = Object.freeze({
 });
 
 showDirectory();
+void loadResearchCatalogue();
 const requestedId = new URL(location.href).searchParams.get('solver');
 if (requestedId) {
   const requested = getSolver(requestedId);
-  if (requested) openSolver(requested);
+  if (requested) { el.researchCatalogue.hidden = true; openSolver(requested); }
   else {
+    el.researchCatalogue.hidden = true;
     el.workbench.hidden = false; el.directory.hidden = true;
     el.title.textContent = `Solver unavailable: ${requestedId}`;
     el.description.textContent = 'This ID is not in the evidence-backed browser adapter registry.';

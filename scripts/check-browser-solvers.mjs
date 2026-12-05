@@ -32,7 +32,10 @@ function save() {
   assert.ok(bytes.length <= MAX_JSON, 'solver evidence exceeds the bounded JSON budget');
   writeFileSync(REPORT, bytes);
 }
-function check(name, details = {}) { evidence.checks.push({ name, state: 'passed', ...details }); save(); }
+function check(name, details = {}) {
+  assert.ok(!Object.hasOwn(details, 'name') && !Object.hasOwn(details, 'state'), 'check detail fields cannot replace report identity/state');
+  evidence.checks.push({ name, state: 'passed', ...details }); save();
+}
 function finite(value, label) { assert.equal(Number.isFinite(value), true, `${label} must be finite`); return value; }
 function parseXyz(text) {
   const lines = String(text).replace(/\r\n?/gu, '\n').trim().split('\n');
@@ -72,7 +75,7 @@ function capture(name, bytes) {
   writeFileSync(path.join(IMAGE_DIR, name), bytes);
   const item = { name, bytes: bytes.length, sha256: sha256(bytes), sceneInk };
   evidence.images.push(item); save();
-  assert.ok(sceneInk.sceneInkPixels > 80, '3D canvas screenshot is blank or contains too little scene ink');
+  assert.ok(sceneInk.sceneInkPixels > 5_000, '3D canvas screenshot is blank, too small, or contains too little scene ink');
   return item;
 }
 function validateEnv() {
@@ -143,6 +146,18 @@ async function run() {
   const pageErrors = [], consoleErrors = [];
   page.on('pageerror', error => pageErrors.push(String(error.message).slice(0, 300)));
   page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text().slice(0, 300)); });
+  const directoryUrl = new URL('dataviewer/solvers/', normalizedBase).href;
+  await page.goto(directoryUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await page.waitForFunction(() => document.querySelectorAll('#research-catalogue-list .research-candidate').length === 16, null, { timeout: 30000 });
+  assert.equal(await page.locator('#directory .solver-card').count(), 1, 'only the verified OCL adapter should appear as runnable');
+  assert.match(await page.locator('#research-catalogue-title').textContent(), /16 candidates · 1 runnable here/u);
+  assert.equal(await page.locator('#research-catalogue-list .research-state.implemented').count(), 1);
+  assert.equal(await page.locator('#research-catalogue-list .research-state.research-only').count(), 7);
+  assert.equal(await page.locator('#research-catalogue-list .research-state.skipped').count(), 8);
+  check('published-research-directory-separates-one-runnable-engine-from-15-research-or-skipped-candidates', {
+    candidateCount: 16, implementedCount: 1, researchOnlyCount: 7, skippedCount: 8,
+  });
+
   const pageUrl = new URL('dataviewer/solvers/?solver=openchemlib-mmff94', normalizedBase).href;
   await page.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.locator('#input-json').waitFor({ state: 'visible', timeout: 20000 });
@@ -240,7 +255,7 @@ async function run() {
   });
   assert.equal(cancelResult.state, 'rejected'); assert.equal(cancelResult.name, 'AbortError');
   await page.waitForFunction(() => document.querySelector('#cancel-button')?.disabled === true);
-  check('worker-cancellation-settles-as-abort-error', { state: cancelResult.state, name: cancelResult.name });
+  check('worker-cancellation-settles-as-abort-error', { cancellationResult: cancelResult.state, rejectionName: cancelResult.name });
 
   await page.locator('#clear-button').click();
   assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}');

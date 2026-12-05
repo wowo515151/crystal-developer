@@ -1,0 +1,213 @@
+{
+  "schema": 1,
+  "title": "Browser molecular and related science solver catalogue",
+  "surveyDate": "2026-12-05",
+  "scope": "Sixteen distinct solver or service candidates with primary-source evidence describing browser execution. Upstream browser capability is not project integration or independent scientific qualification.",
+  "statusDefinitions": {
+    "implemented": "Integrated, locally runnable browser adapter; only this status appears in the runnable solver registry.",
+    "research-only": "Local browser path is documented, but this project has not integrated or independently qualified it.",
+    "skipped": "No integration in this release because the route depends on remote services, unresolved rights, or other stated limitations."
+  },
+  "candidates": [
+    {
+      "id": "openchemlib-mmff94",
+      "name": "OpenChemLib-JS MMFF94 / MMFF94s",
+      "domain": "Small-molecule geometry and energy",
+      "execution": "local-browser",
+      "implementationStatus": "implemented",
+      "proofStatus": "Packaged hosted Chrome pilot passed; the release workflow verifies the published origin.",
+      "primaryLinks": [
+        { "label": "OpenChemLib browser examples", "url": "https://cheminfo.github.io/openchemlib-js/" },
+        { "label": "ForceFieldMMFF94 API", "url": "https://cheminfo.github.io/openchemlib-js/classes/ForceFieldMMFF94.html" },
+        { "label": "Pinned 9.26.0 release", "url": "https://github.com/cheminfo/openchemlib-js/releases/tag/v9.26.0" }
+      ],
+      "reason": "Integrated with same-origin pinned 9.26.0 assets and the existing 3Dmol renderer. This is empirical MMFF94 molecular mechanics, not a quantum-chemical energy or global conformer search."
+    },
+    {
+      "id": "atomify-lammps",
+      "name": "LAMMPS via Atomify",
+      "domain": "Atomistic and molecular dynamics",
+      "execution": "local-browser-wasm",
+      "implementationStatus": "research-only",
+      "proofStatus": "Upstream browser documentation only; not independently run here.",
+      "primaryLinks": [
+        { "label": "Atomify browser application", "url": "https://andeplane.github.io/atomify/" },
+        { "label": "Atomify source project", "url": "https://github.com/andeplane/atomify" }
+      ],
+      "reason": "A distinct local MD engine with live visualization, but input scripts are executable scientific instructions and need a constrained, reviewed automation interface."
+    },
+    {
+      "id": "iqcp",
+      "name": "IQCP",
+      "domain": "Molecular quantum chemistry",
+      "execution": "local-browser-wasm",
+      "implementationStatus": "research-only",
+      "proofStatus": "Upstream browser documentation only; not independently run here.",
+      "primaryLinks": [
+        { "label": "IQCP application", "url": "https://iqcp.dev/" },
+        { "label": "IQCP source project", "url": "https://github.com/ExaPsi/IQCP" }
+      ],
+      "reason": "The Rust/WASM application documents HF/DFT and related outputs; this project has not pinned the exact assets or verified a stable external JSON adapter."
+    },
+    {
+      "id": "gansu-lite",
+      "name": "GANSU Lite",
+      "domain": "Molecular quantum chemistry",
+      "execution": "local-browser-wasm",
+      "implementationStatus": "research-only",
+      "proofStatus": "Upstream browser documentation only; not independently run here.",
+      "primaryLinks": [
+        { "label": "GANSU Lite browser demo", "url": "https://yasuaki-ito.github.io/GANSU-Lite/" },
+        { "label": "GANSU Lite source project", "url": "https://github.com/Yasuaki-Ito/GANSU-Lite" }
+      ],
+      "reason": "Browser HF/DFT workflows are documented, but no public callable solver API is established and the multipage bundle needs a bounded integration review."
+    },
+    {
+      "id": "webgpu-q",
+      "name": "webgpu-q",
+      "domain": "Molecular quantum chemistry and many-body models",
+      "execution": "local-browser-webgpu",
+      "implementationStatus": "research-only",
+      "proofStatus": "Upstream browser documentation only; not independently run here.",
+      "primaryLinks": [
+        { "label": "webgpu-q application", "url": "https://webgpu-q.vercel.app/" },
+        { "label": "webgpu-q source project", "url": "https://github.com/abgnydn/webgpu-q" }
+      ],
+      "reason": "The small-system WebGPU application documents live 3D and electronic-structure methods; browser support, license scope, and a stable JSON contract need review."
+    },
+    {
+      "id": "qft-molecules-hf",
+      "name": "Molecules through the lens of quantum field theory",
+      "domain": "Educational molecular quantum chemistry",
+      "execution": "local-browser-javascript",
+      "implementationStatus": "research-only",
+      "proofStatus": "Upstream browser documentation only; not independently run here.",
+      "primaryLinks": [
+        { "label": "Browser application and source link", "url": "https://w1neskin.github.io/quantum-field-molecules/" }
+      ],
+      "reason": "The educational app documents local calculations and 3D fields, but its small-system scope overlaps other QM candidates and no stable external API is verified."
+    },
+    {
+      "id": "occ",
+      "name": "OCC GFN2-xTB via xtb-wasm",
+      "domain": "Molecular quantum chemistry, geometry optimization, and vibrational analysis",
+      "execution": "local-browser-wasm",
+      "implementationStatus": "research-only",
+      "proofStatus": "Upstream browser API documentation only; not independently run here.",
+      "primaryLinks": [
+        { "label": "xtb-wasm source project and typed API", "url": "https://github.com/cheminfo/xtb-wasm" },
+        { "label": "OCC source project", "url": "https://github.com/peterspackman/occ" }
+      ],
+      "reason": "A documented worker API exists, but large WASM/data assets, GPL/LGPL obligations, and a nested vendored dependency require review before staging."
+    },
+    {
+      "id": "chemcompute-gamess",
+      "name": "GAMESS via ChemCompute",
+      "domain": "Molecular quantum chemistry",
+      "execution": "remote-service",
+      "implementationStatus": "skipped",
+      "proofStatus": "Upstream browser job workflow only; service not accessed by this project.",
+      "primaryLinks": [
+        { "label": "ChemCompute GAMESS job page", "url": "https://chemcompute.org/gamess" }
+      ],
+      "reason": "No supported automation API or service authorization was verified; GAMESS academic terms and service data handling are separate."
+    },
+    {
+      "id": "chemcompute-psi4",
+      "name": "Psi4 via ChemCompute",
+      "domain": "Molecular quantum chemistry",
+      "execution": "remote-service",
+      "implementationStatus": "skipped",
+      "proofStatus": "Upstream browser job workflow only; service not accessed by this project.",
+      "primaryLinks": [
+        { "label": "ChemCompute Psi4 job page", "url": "https://chemcompute.org/psi4" }
+      ],
+      "reason": "The page documents browser job submission, but no public request schema or authorized integration path is established."
+    },
+    {
+      "id": "chemcompute-pyscf",
+      "name": "PySCF via ChemCompute",
+      "domain": "Molecular quantum chemistry",
+      "execution": "remote-service",
+      "implementationStatus": "skipped",
+      "proofStatus": "Upstream browser job workflow only; service not accessed by this project.",
+      "primaryLinks": [
+        { "label": "ChemCompute PySCF job page", "url": "https://chemcompute.org/pyscf" }
+      ],
+      "reason": "The browser service supports remote PySCF jobs, but external API access, service terms, quotas, and outputs remain unverified."
+    },
+    {
+      "id": "terachem-cloud-tws",
+      "name": "TeraChem Cloud via TWS",
+      "domain": "Molecular quantum chemistry and spectroscopy",
+      "execution": "remote-service",
+      "implementationStatus": "skipped",
+      "proofStatus": "Upstream browser workflow only; service not accessed by this project.",
+      "primaryLinks": [
+        { "label": "TWS guide", "url": "https://tws.dev.mtzlab.com/guide.html" }
+      ],
+      "reason": "The commercial remote GPU interface has no established public API/CORS contract; terms and user-input handling need review."
+    },
+    {
+      "id": "mace-simpleatom",
+      "name": "MACE via SimpleAtom",
+      "domain": "Molecular and materials atomistic simulation",
+      "execution": "remote-service",
+      "implementationStatus": "skipped",
+      "proofStatus": "Upstream product documentation only; service not accessed by this project.",
+      "primaryLinks": [
+        { "label": "SimpleAtom documentation", "url": "https://www.simpleatom.app/docs" }
+      ],
+      "reason": "The documented service runs server-side models; model checkpoint rights and a supported API/access path are unresolved."
+    },
+    {
+      "id": "gromacs-visual-dynamics",
+      "name": "GROMACS via Visual Dynamics",
+      "domain": "Biomolecular dynamics",
+      "execution": "remote-service",
+      "implementationStatus": "skipped",
+      "proofStatus": "Upstream app and publication evidence only; service not accessed by this project.",
+      "primaryLinks": [
+        { "label": "Visual Dynamics application", "url": "https://visualdynamics.fiocruz.br/en-US" }
+      ],
+      "reason": "The web app orchestrates remote simulations, but an authorized public API, service terms, and uploaded-structure handling are not established."
+    },
+    {
+      "id": "alphafold2-gnps-browser",
+      "name": "AlphaFold2 WebGPU/WASM (GNPS app)",
+      "domain": "Protein structure prediction",
+      "execution": "mixed-local-and-remote",
+      "implementationStatus": "skipped",
+      "proofStatus": "Upstream browser documentation only; not independently run here.",
+      "primaryLinks": [
+        { "label": "GNPS Protein Fold app", "url": "https://apps.gnps2.org/protein_fold" }
+      ],
+      "reason": "Local folding is documented, but model-weight rights, large resource requirements, and an optional external MSA sequence transfer need review."
+    },
+    {
+      "id": "alphafold3-server",
+      "name": "AlphaFold Server / AlphaFold 3",
+      "domain": "Protein, nucleic acid, ligand, and complex structure prediction",
+      "execution": "remote-service",
+      "implementationStatus": "skipped",
+      "proofStatus": "Official remote-service documentation only; no client integration.",
+      "primaryLinks": [
+        { "label": "AlphaFold Server guide", "url": "https://www.ebi.ac.uk/training/online/courses/alphafold/alphafold-3-and-alphafold-server/alphafold-server-your-gateway-to-alphafold-3/" }
+      ],
+      "reason": "Strict output-use conditions and the absence of a supported public client API make a custom Pages wrapper unsuitable for this release."
+    },
+    {
+      "id": "jsmol-jmol-mmff94",
+      "name": "JSmol/Jmol MMFF94 and UFF minimization",
+      "domain": "Small-molecule energy and geometry minimization",
+      "execution": "local-browser-javascript",
+      "implementationStatus": "research-only",
+      "proofStatus": "Upstream interactive demo and script documentation only; not independently run here.",
+      "primaryLinks": [
+        { "label": "JSmol minimization demo", "url": "https://chemapps.stolaf.edu/jmol/jsmol/simple2.htm" },
+        { "label": "Jmol script documentation", "url": "https://chemapps.stolaf.edu/jmol/docs/" }
+      ],
+      "reason": "Numerical energy/minimization is documented, but this project has not reviewed an allowlisted script bridge, numeric units/convergence, or distribution notices."
+    }
+  ]
+}
