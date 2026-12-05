@@ -95,6 +95,26 @@ test('published ioChem verification reuses a separately pinned Pages product wit
   assert.match(checker, /expectedCheckerCommit, process\.env\.GITHUB_SHA\.toLowerCase\(\)/u);
 });
 
+test('published ioChem breadth verifier is pinned, bounded, and retained without rebuilding the product', () => {
+  const workflow = readFileSync(path.join(root, '.github/workflows/dataviewer-iochem-on-demand-verify.yml'), 'utf8');
+  const checkerPath = path.join(root, 'scripts/check-iochem-on-demand-breadth.mjs');
+  const checker = readFileSync(checkerPath, 'utf8');
+  const checkerSha = createHash('sha256').update(checker).digest('hex');
+  assert.match(workflow, new RegExp(`${checkerSha}\\s+scripts/check-iochem-on-demand-breadth\\.mjs`, 'iu'));
+  assert.match(workflow, /node scripts\/check-iochem-on-demand-breadth\.mjs/u);
+  assert.match(workflow, /dataviewer-evidence\/iochem-on-demand-breadth\.json/u);
+  assert.match(workflow, /dataviewer-evidence\/iochem-on-demand-breadth-images\/\*\.png/u);
+  assert.match(checker, /const TARGET_PAIRS = 12/u);
+  assert.match(checker, /const MAX_FORMULA_QUERIES = 8/u);
+  assert.match(checker, /const MAX_CANDIDATE_LOADS = 24/u);
+  assert.match(checker, /const MAX_EXPORTS = 6/u);
+  assert.match(checker, /const MAX_IMAGES = 28/u);
+  assert.match(checker, /source-MO-and-same-item-density/u);
+  assert.match(checker, /response\.status\(\), 200/u);
+  assert.match(checker, /browserRequests\.every\(item => !item\.directProviderRequest\)/u);
+  assert.doesNotMatch(workflow, /build-dataviewer-site|stage-verified-electronic-baseline|extract-cafes-molecular-samples|actions\/deploy-pages/u);
+});
+
 test('own-Pages static GET checks retry one bounded transient 5xx without retrying 429 or following redirects', () => {
   for (const verifier of [checker, baselineChecker]) {
     assert.match(verifier, /target\.origin === 'https:\/\/wowo515151\.github\.io'/u);

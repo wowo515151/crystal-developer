@@ -29,7 +29,7 @@ jobs:
       github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
       vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 45
     permissions:
       contents: read
     env:
@@ -61,8 +61,10 @@ jobs:
       - name: Verify pinned checker and exact deployed release
         run: |
           echo "de64341246959ab92753b7f3789c1c8ea214de7f708d50f95a43260b49eed83a  scripts/check-iochem-on-demand-ui.mjs" | sha256sum --check --status
+          echo "c47d874089747b7b9f46800c78dc5fe2f051089d53a353711a9fb6dc0d44e641  scripts/check-iochem-on-demand-breadth.mjs" | sha256sum --check --status
           node scripts/check-dataviewer.mjs
           node scripts/check-iochem-on-demand-ui.mjs
+          node scripts/check-iochem-on-demand-breadth.mjs
       - name: Retain exact-origin JSON and rendered evidence
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
@@ -72,6 +74,8 @@ jobs:
             dataviewer-evidence/report.json
             dataviewer-evidence/upgrade.json
             dataviewer-evidence/iochem-on-demand-ui.json
+            dataviewer-evidence/iochem-on-demand-breadth.json
             dataviewer-evidence/iochem-on-demand-images/*.png
+            dataviewer-evidence/iochem-on-demand-breadth-images/*.png
           if-no-files-found: ignore
           retention-days: 30
