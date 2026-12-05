@@ -1,4 +1,5 @@
 import { runOccGFN2 } from './occ-gfn2-adapter.mjs';
+globalThis.runOccGFN2 = runOccGFN2;
 
 const geometryField = document.querySelector('#geometry');
 const runButton = document.querySelector('#run');
@@ -14,6 +15,7 @@ runButton.addEventListener('click', async () => {
   runButton.disabled = true;
   cancelButton.disabled = false;
   status.textContent = 'Loading the browser-local GFN2 engine…';
+  document.documentElement.dataset.calculation = 'running';
   resultView.textContent = 'Running…';
   referenceView.textContent = 'Loading the original packaged fixture…';
   try {

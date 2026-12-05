@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "awaiting-hosted-metadata-lock-review",
+  "status": "adopted-private-hosted-pilot-only",
   "manifest": "solver-pipeline/occ-runtime/package.json",
   "runtimePilot": "solver-pipeline/occ-runtime/index.html",
   "engine": {
@@ -8,8 +8,20 @@
     "version": "2.0.0",
     "integrity": "sha512-bGqYGHCuwCE4CTCN44ZPH9t3+dsA9uPTGmQdDvPoVPAEfJ8esuj3ohUJlelb17CoNLJRZ8c5SkjpsRzWT7IVDw==",
     "license": "GPL-3.0-or-later",
+    "licenseSha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
     "source": "https://github.com/cheminfo/xtb-wasm",
     "inspection": "solver-pipeline/occ-inspection.json; hosted inert run 47548282757"
+  },
+  "approvedLock": {
+    "path": "solver-pipeline/occ-runtime/package-lock.json",
+    "sha256": "a82656b09e904283a0fb9715bd13c96f3f7565c6f16fb7d12abbe785ebfa728e",
+    "sourceCommit": "e5af93e776e2a9dbcf6b0b38e02344425de70482",
+    "proposalRun": "47550336435",
+    "scope": "private isolated hosted acquisition/build/browser test only; not application redistribution approval"
+  },
+  "unchangedRootPins": {
+    "manifestSha256": "e89db2e118113c6941caca9fef3691680af95beb1c7e5d10a6c647a254c9be11",
+    "lockSha256": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779"
   },
   "enginePayload": {
     "name": "@peterspackman/occjs",
@@ -17,7 +29,13 @@
     "license": "GPL-3.0-or-later OR LGPL-3.0-or-later",
     "wasmSha256": "51b92fc19db356c38ed41e0f3614113d52f004875be7b535fc3ea61a2469471f",
     "dataSha256": "706a97cbaba0548624f6cfa8e063720cf0f4367c8aab621631e7d902ba6627da",
-    "nestedLicenseSha256": "328ec90f483e54e2ca5fcad8b0a4c39615728771b8cb8665e0ae541a2dc272ef"
+    "nestedLicenseSha256": "328ec90f483e54e2ca5fcad8b0a4c39615728771b8cb8665e0ae541a2dc272ef",
+    "binaryBuildProvenance": {
+      "vendorReadme": "https://github.com/cheminfo/xtb-wasm/blob/6feba887d5658d1859adbd417dd8347a6ffb3bbc/vendor/README.md",
+      "occSourceCommit": "b3779c33db14dbef7a1d501e3080a8bc6c23d684",
+      "officialBuildRun": "https://github.com/cheminfo/xtb-wasm/actions/runs/39693136435",
+      "warning": "This shipped binary provenance differs from the later npm @peterspackman/occjs 0.9.6 gitHead 7a95a353; do not attribute the vendored wasm/data bytes to that later source commit."
+    }
   },
   "peerDependency": {
     "name": "openchemlib",

@@ -1,0 +1,65 @@
+name: Private hosted OCC GFN2 water runtime pilot
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: occ-gfn2-water-browser-pilot
+  cancel-in-progress: false
+
+jobs:
+  occ-gfn2-water-browser:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == 'refs/heads/main' &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    env:
+      HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+      NPM_CONFIG_REGISTRY: https://registry.npmjs.org/
+      BROWSER_CHANNEL: chrome
+    steps:
+      - name: Check out reviewed project files
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Set up pinned Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Verify reviewed source, manifest, lock and engine pins
+        run: |
+          node --check scripts/occ-runtime-browser-check.mjs
+          node --test scripts/occ-runtime-adapter.test.mjs scripts/occ-runtime-lock-proposal.test.mjs scripts/occ-runtime-browser-check.test.mjs
+          node scripts/occ-runtime-browser-check.mjs --preflight
+      - name: Install root browser harness dependencies without hooks
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install isolated candidate dependencies without hooks
+        working-directory: solver-pipeline/occ-runtime
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Build isolated pilot with pinned Vite configuration
+        working-directory: solver-pipeline/occ-runtime
+        run: npm run build
+      - name: Provision Playwright Google Chrome
+        run: node node_modules/playwright/cli.js install --with-deps chrome
+      - name: Run finite neutral water calculation in Chrome
+        run: node scripts/occ-runtime-browser-check.mjs --browser
+      - name: Retain JSON runtime evidence only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: occ-gfn2-water-browser-${{ github.run_id }}
+          path: ${{ runner.temp }}/occ-gfn2-runtime-evidence-${{ github.run_id }}-${{ github.run_attempt }}/occ-gfn2-browser.json
+          if-no-files-found: warn
+          retention-days: 14
