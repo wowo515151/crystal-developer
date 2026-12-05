@@ -1,0 +1,45 @@
+name: OCC browser package inert inspection
+
+on:
+  workflow_dispatch:
+
+permissions:
+  {}
+
+concurrency:
+  group: occ-browser-inert-inspection
+  cancel-in-progress: true
+
+jobs:
+  inspect:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == 'refs/heads/main' &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+    steps:
+      - name: Check out reviewed project files
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Set up pinned Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Run pinned, inert npm archive inspection
+        run: node scripts/occ-browser-inspect.mjs
+      - name: Upload JSON evidence only
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: occ-xtb-wasm-2.0.0-inspection-${{ github.run_id }}
+          path: ${{ runner.temp }}/occ-xtb-wasm-2.0.0-inspection.json
+          if-no-files-found: error
+          retention-days: 30

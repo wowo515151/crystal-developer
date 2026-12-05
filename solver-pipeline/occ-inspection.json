@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "package": "xtb-wasm",
+  "version": "2.0.0",
+  "registry": "https://registry.npmjs.org/xtb-wasm/-/xtb-wasm-2.0.0.tgz",
+  "integrity": "sha512-bGqYGHCuwCE4CTCN44ZPH9t3+dsA9uPTGmQdDvPoVPAEfJ8esuj3ohUJlelb17CoNLJRZ8c5SkjpsRzWT7IVDw==",
+  "nestedPackageName": "@peterspackman/occjs",
+  "nestedPackageVersion": "0.9.6",
+  "inspection": {
+    "maxCompressedBytes": 80000000,
+    "maxExpandedBytes": 150000000,
+    "maxEntries": 10000,
+    "maxSingleFileBytes": 40000000,
+    "maxJsonFixtureBytes": 2000000,
+    "maxInventoryEntries": 1000,
+    "maxModuleFiles": 300,
+    "maxImportEdges": 1500,
+    "maxNativeReferenceBytes": 16000,
+    "maxNativeReferenceCount": 4,
+    "maxOutputBytes": 400000
+  },
+  "inspectionOnly": {
+    "executePackageCode": false,
+    "runInstallHooks": false,
+    "runNpm": false,
+    "buildNativeCode": false,
+    "extractFilesToDisk": false,
+    "allowedOutput": "bounded JSON metadata, file inventory, documented API identifiers, capped license texts/hashes, and small original native water reference data only"
+  }
+}
