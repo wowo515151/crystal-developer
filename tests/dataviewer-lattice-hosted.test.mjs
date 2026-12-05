@@ -132,6 +132,23 @@ test('published ioChem breadth verifier is pinned, bounded, and retained without
   assert.doesNotMatch(workflow, /build-dataviewer-site|stage-verified-electronic-baseline|extract-cafes-molecular-samples|actions\/deploy-pages/u);
 });
 
+test('focused ioChem recovery verifier is separately pinned and can run without replaying the broad matrix', () => {
+  const workflow = readFileSync(path.join(root, '.github/workflows/dataviewer-iochem-on-demand-verify.yml'), 'utf8');
+  const checkerPath = path.join(root, 'scripts/check-iochem-on-demand-recovery.mjs');
+  const checker = readFileSync(checkerPath, 'utf8');
+  const checkerSha = createHash('sha256').update(checker).digest('hex');
+  assert.match(workflow, new RegExp(`${checkerSha}\\s+scripts/check-iochem-on-demand-recovery\\.mjs`, 'iu'));
+  assert.match(workflow, /name: Verify cancellation recovery and mobile layout\s+if: inputs\.run_cancel_recovery == true[\s\S]*node scripts\/check-iochem-on-demand-recovery\.mjs/u);
+  assert.match(workflow, /name: Verify broad visible-source matrix\s+if: inputs\.run_broad_matrix == true/u);
+  assert.match(workflow, /dataviewer-evidence\/iochem-on-demand-recovery\.json/u);
+  assert.match(workflow, /dataviewer-evidence\/iochem-on-demand-recovery-images\/\*\.png/u);
+  assert.match(checker, /expectedProductCommit/u);
+  assert.match(checker, /expectedCheckerCommit/u);
+  assert.match(checker, /375/u);
+  assert.match(checker, /scrollWidth/u);
+  assert.doesNotMatch(workflow, /build-dataviewer-site|stage-verified-electronic-baseline|extract-cafes-molecular-samples|actions\/deploy-pages/u);
+});
+
 test('own-Pages static GET checks retry one bounded transient 5xx without retrying 429 or following redirects', () => {
   for (const verifier of [checker, baselineChecker]) {
     assert.match(verifier, /target\.origin === 'https:\/\/wowo515151\.github\.io'/u);

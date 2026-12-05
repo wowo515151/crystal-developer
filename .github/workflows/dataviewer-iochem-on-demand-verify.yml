@@ -23,6 +23,16 @@ on:
         type: boolean
         required: true
         default: false
+      run_broad_matrix:
+        description: Run the bounded visible-source breadth matrix
+        type: boolean
+        required: false
+        default: true
+      run_cancel_recovery:
+        description: Run the focused C6H6 mobile-layout and cancellation recovery check
+        type: boolean
+        required: false
+        default: false
 permissions: {}
 concurrency:
   group: r0-pages-iochem-on-demand-verify
@@ -72,9 +82,15 @@ jobs:
           echo "de64341246959ab92753b7f3789c1c8ea214de7f708d50f95a43260b49eed83a  scripts/check-iochem-on-demand-ui.mjs" | sha256sum --check --status
           node scripts/check-iochem-on-demand-ui.mjs
       - name: Verify broad visible-source matrix
+        if: inputs.run_broad_matrix == true
         run: |
-          echo "d0bf22cfa3ba055af11631440525424bb91d54dde7019d2f97b69014a3ed3c2a  scripts/check-iochem-on-demand-breadth.mjs" | sha256sum --check --status
+          echo "9fa0e3eebfa043b47eb782306b5e131026bf6fee82c010dbd3aeb9e987d2e4f7  scripts/check-iochem-on-demand-breadth.mjs" | sha256sum --check --status
           node scripts/check-iochem-on-demand-breadth.mjs
+      - name: Verify cancellation recovery and mobile layout
+        if: inputs.run_cancel_recovery == true
+        run: |
+          echo "6cc8b2778e26855e2f3ef241002aec3ec27b5a77113fd281a480344db7db6d62  scripts/check-iochem-on-demand-recovery.mjs" | sha256sum --check --status
+          node scripts/check-iochem-on-demand-recovery.mjs
       - name: Retain exact-origin JSON and rendered evidence
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
@@ -85,7 +101,9 @@ jobs:
             dataviewer-evidence/upgrade.json
             dataviewer-evidence/iochem-on-demand-ui.json
             dataviewer-evidence/iochem-on-demand-breadth.json
+            dataviewer-evidence/iochem-on-demand-recovery.json
             dataviewer-evidence/iochem-on-demand-images/*.png
             dataviewer-evidence/iochem-on-demand-breadth-images/*.png
+            dataviewer-evidence/iochem-on-demand-recovery-images/*.png
           if-no-files-found: ignore
           retention-days: 30

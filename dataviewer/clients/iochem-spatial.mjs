@@ -5,6 +5,8 @@ const MAX_OUTPUT_COMPRESSED_BYTES = 4 * 1024 * 1024;
 const MAX_OUTPUT_TEXT_BYTES = 8 * 1024 * 1024;
 const MAX_DENSITY_COMPRESSED_BYTES = 12 * 1024 * 1024;
 const MAX_DYNAMIC_DATASETS = 3;
+const FILE_TRANSFER_BUSY_MESSAGE = 'Another bounded ioChem-BD source file is being checked; retry after it completes.';
+const FILE_TRANSFER_BUSY_RETRY_DELAYS_MS = [200, 400, 800, 1600, 3200];
 const payloadCache = new Map();
 const browserFetch = (...args) => globalThis.fetch(...args);
 
@@ -32,6 +34,40 @@ async function boundedBytes(response, limit) {
   const bytes = new Uint8Array(await response.arrayBuffer());
   if (bytes.byteLength > limit) throw new Error(`The ioChem-BD response exceeds ${limit.toLocaleString()} bytes.`);
   return bytes;
+}
+
+async function waitForRetry(delayMs, signal) {
+  if (signal?.aborted) throw new DOMException('Source file load was cancelled.', 'AbortError');
+  await new Promise((resolve, reject) => {
+    let timer;
+    const cleanup = () => signal?.removeEventListener('abort', abort);
+    const abort = () => { clearTimeout(timer); cleanup(); reject(new DOMException('Source file load was cancelled.', 'AbortError')); };
+    timer = setTimeout(() => { cleanup(); resolve(); }, delayMs);
+    signal?.addEventListener('abort', abort, { once: true });
+    if (signal?.aborted) abort();
+  });
+  if (signal?.aborted) throw new DOMException('Source file load was cancelled.', 'AbortError');
+}
+
+async function isFileTransferBusy(response) {
+  const contentLength = Number(response.headers.get('content-length'));
+  if (Number.isFinite(contentLength) && contentLength > 512) return false;
+  try {
+    const reader = response.clone().body?.getReader();
+    if (!reader) return false;
+    const chunks = []; let total = 0;
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > 512) { await reader.cancel(); return false; }
+      chunks.push(value);
+    }
+    const bytes = new Uint8Array(total); let offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+    const body = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+    return body?.error === FILE_TRANSFER_BUSY_MESSAGE;
+  } catch { return false; }
 }
 
 async function requestJson(path, { fetchImpl = browserFetch, signal } = {}) {
@@ -158,10 +194,15 @@ function fieldDataset(metadata, payload, outputSha256, outputProviderChecksumVer
 
 async function fetchFieldBytes(uuid, key, options) {
   const fetchImpl = safeFetch(options.fetchImpl);
-  const response = await fetchImpl(`${SERVICE_BASE}/item/${encodeURIComponent(uuid)}/field/${key}`, {
-    method: 'GET', cache: 'no-store', signal: options.signal, headers: { accept: 'application/gzip' },
-  });
   const limit = key === 'gaussian-output' ? MAX_OUTPUT_COMPRESSED_BYTES : MAX_DENSITY_COMPRESSED_BYTES;
+  let response;
+  for (let retry = 0; ; retry += 1) {
+    response = await fetchImpl(`${SERVICE_BASE}/item/${encodeURIComponent(uuid)}/field/${key}`, {
+      method: 'GET', cache: 'no-store', signal: options.signal, headers: { accept: 'application/gzip' },
+    });
+    if (response.status !== 503 || retry >= FILE_TRANSFER_BUSY_RETRY_DELAYS_MS.length || !await isFileTransferBusy(response)) break;
+    await waitForRetry(FILE_TRANSFER_BUSY_RETRY_DELAYS_MS[retry], options.signal);
+  }
   const bytes = await boundedBytes(response, limit);
   if (response.headers.get('x-iochem-entry-uuid') !== uuid || response.headers.get('x-iochem-field-key') !== key) throw new Error('The selected ioChem-BD source file is not bound to the chosen record and field.');
   const expected = Number(response.headers.get('content-length'));

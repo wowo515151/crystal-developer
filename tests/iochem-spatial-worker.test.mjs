@@ -152,6 +152,53 @@ test('density export preserves compressed source bytes and the same verified ioC
   }
 });
 
+test('field loading retries only the exact bounded-transfer busy response and remains cancellable', async () => {
+  const itemId = '000010270'; const uuid = '2f7d144a-a938-44f2-9bd5-92d71c239782';
+  const sourceCube = ['Electron density from Total SCF Density', 'fixture CUBE', '1 0 0 0', '1 1 0 0',
+    '1 0 1 0', '1 0 0 1', '6 0 0 0 0', '0.5'].join('\n') + '\n';
+  const compressed = gzipSync(Buffer.from(sourceCube, 'ascii'));
+  const fileHash = createHash('sha256').update(compressed).digest('hex'); const providerChecksum = 'b'.repeat(32);
+  const field = { id: 'source-density-grid', quantity: 'electron-density',
+    remoteSource: { kind: 'iochem-cube-gzip', itemUuid: uuid, itemId, expectedBytes: compressed.byteLength,
+      sourceFileName: `${itemId}-Density.cube.gz`, providerChecksum, providerChecksumAlgorithm: 'MD5' } };
+  const dataset = { id: `iochem-${uuid}`, providerId: 'iochem-bd-molecular-electronics', fields: [field],
+    source: { id: itemId, entryUuid: uuid } };
+  const busyText = 'Another bounded ioChem-BD source file is being checked; retry after it completes.';
+  const busyBody = JSON.stringify({ error: busyText });
+  const busyResponse = () => new Response(busyBody, { status: 503,
+    headers: { 'content-type': 'application/json', 'content-length': String(Buffer.byteLength(busyBody)) } });
+  const successResponse = () => new Response(compressed, { status: 200, headers: {
+    'content-type': 'application/gzip', 'content-length': String(compressed.byteLength),
+    'x-iochem-entry-uuid': uuid, 'x-iochem-field-key': 'density-cube', 'x-iochem-file-sha256': fileHash,
+    'x-iochem-provider-checksum': providerChecksum, 'x-iochem-provider-checksum-verified': 'true',
+  } });
+  const previousCrypto = globalThis.crypto;
+  Object.defineProperty(globalThis, 'crypto', { configurable: true, value: webcrypto });
+  try {
+    let calls = 0;
+    const fetchImpl = async () => (++calls === 1 ? busyResponse() : successResponse());
+    const loaded = await iochemSpatialFields.loadField(field, dataset, { fetchImpl });
+    assert.equal(calls, 2);
+    assert.equal(loaded.itemId, itemId);
+    assert.equal(loaded.compressedBytes, compressed.byteLength);
+    assert.equal(loaded.sourceHash, fileHash);
+
+    calls = 0;
+    const unrelatedBody = JSON.stringify({ error: 'Provider unavailable.' });
+    const unrelated503 = async () => { calls += 1; return new Response(unrelatedBody, {
+      status: 503, headers: { 'content-type': 'application/json', 'content-length': String(Buffer.byteLength(unrelatedBody)) } }); };
+    await assert.rejects(() => iochemSpatialFields.loadField(field, dataset, { fetchImpl: unrelated503 }), /Provider unavailable/u);
+    assert.equal(calls, 1, 'other 503 responses must not be retried');
+
+    calls = 0;
+    const controller = new AbortController();
+    const pending = iochemSpatialFields.loadField(field, dataset, { fetchImpl: async () => { calls += 1; return busyResponse(); }, signal: controller.signal });
+    setTimeout(() => controller.abort(), 25);
+    await assert.rejects(() => pending, error => error?.name === 'AbortError');
+    assert.equal(calls, 1, 'a cancelled wait must not issue another transfer request');
+  } finally { Object.defineProperty(globalThis, 'crypto', { configurable: true, value: previousCrypto }); }
+});
+
 test('formula discovery uses the indexed collection query and reports source count', async () => {
   const calls = installUpstream(new Uint8Array(), { searchEnvelope: liveSearchFixture.searchEnvelope });
   const response = await call('/search?q=C15H24&mode=formula');

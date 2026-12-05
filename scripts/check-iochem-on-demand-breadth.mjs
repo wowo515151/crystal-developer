@@ -489,7 +489,7 @@ async function run() {
       sourceSearchStatus: response.status(), exactResults: found.candidates.length,
       selectedItemIds: [], sourceUuids: [], outcome: found.candidates.length ? 'visible-candidates' : 'no-visible-result' };
     evidence.formulaQueries.push(formulaQuery); save();
-    const alreadyForFormula = evidence.completePairs.filter(item => item.formula === target.formula).length;
+    const alreadyForFormula = evidence.completePairs.filter(item => canonicalFormula(item.formula) === canonicalFormula(target.formula)).length;
     let formulaSelections = 0;
     for (const candidate of found.candidates) {
       if (candidateLoadCount >= MAX_CANDIDATE_LOADS || evidence.completePairs.length >= TARGET_PAIRS || formulaSelections >= 3) break;
@@ -498,7 +498,7 @@ async function run() {
       formulaQuery.selectedItemIds.push(candidate.itemId); formulaQuery.sourceUuids.push(candidate.uuid); save();
       await attemptCandidate({ ...target, query: target.formula, card: candidate.card, resultCount: found.count });
     }
-    formulaQuery.completePairs = evidence.completePairs.filter(item => item.formula === target.formula).length;
+    formulaQuery.completePairs = evidence.completePairs.filter(item => canonicalFormula(item.formula) === canonicalFormula(target.formula)).length;
     formulaQuery.candidateSelections = formulaSelections; formulaQuery.preexistingPairs = alreadyForFormula; save();
   }
 
