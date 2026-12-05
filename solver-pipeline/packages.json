@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "packages": [
+    {
+      "name": "openchemlib",
+      "version": "9.26.0",
+      "license": "BSD-3-Clause",
+      "url": "https://registry.npmjs.org/openchemlib/-/openchemlib-9.26.0.tgz",
+      "integrity": "sha512-pbB641c9ykhZC8eRjqQzaaYhMOWiyp2RTsZo/fvgw7fie6fvMkgzsSvK+6/ERSOTZzyZ4X8ukhJG/MxI7aGFMA==",
+      "metadataSource": "https://registry.npmjs.org/openchemlib/9.26.0",
+      "documentation": "https://cheminfo.github.io/openchemlib-js/classes/ForceFieldMMFF94.html",
+      "members": {
+        "package/dist/openchemlib.js": "openchemlib.js",
+        "package/dist/resources.json": "resources.json",
+        "package/LICENSE": "openchemlib-LICENSE.txt"
+      }
+    }
+  ]
+}

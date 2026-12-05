@@ -13,15 +13,17 @@ export function versionDataViewerAssets(directory, commit) {
       if (entry.isDirectory()) visit(file);
       else if (entry.name.endsWith('.mjs')) {
         const source = readFileSync(file, 'utf8');
-        const updated = source.replace(/((?:from\s*|import\s*\(\s*|import\s*)['"])(\.{1,2}\/[^'"\s?]+\.mjs)(['"])/gu,
-          (_, prefix, specifier, quote) => `${prefix}${specifier}?v=${commit}${quote}`);
+        const updated = source.replace(/((?:from\s*|import\s*\(\s*|import\s*)['"])(\.{1,2}\/[^'"\s?]+\.(?:mjs|js))(['"])/gu,
+          (_, prefix, specifier, quote) => `${prefix}${specifier}?v=${commit}${quote}`)
+          .replace(/(new URL\(\s*['"])(\.{1,2}\/[^'"\s?]+\.(?:mjs|js|json))(['"]\s*,\s*import\.meta\.url\s*\))/gu,
+            (_, prefix, specifier, suffix) => `${prefix}${specifier}?v=${commit}${suffix}`);
         writeFileSync(file, updated);
+      } else if (entry.name.endsWith('.html')) {
+        const html = readFileSync(file, 'utf8').replace(/((?:src|href)=["'])(\.\.?\/[^"'?]+\.(?:mjs|js|css))(["'])/gu,
+          (_, prefix, specifier, quote) => `${prefix}${specifier}?v=${commit}${quote}`);
+        writeFileSync(file, html);
       }
     }
   }
   visit(directory);
-  const htmlPath = path.join(directory, 'index.html');
-  const html = readFileSync(htmlPath, 'utf8').replace(/((?:src|href)=["'])(\.\.?\/[^"'?]+\.(?:mjs|js|css))(["'])/gu,
-    (_, prefix, specifier, quote) => `${prefix}${specifier}?v=${commit}${quote}`);
-  writeFileSync(htmlPath, html);
 }

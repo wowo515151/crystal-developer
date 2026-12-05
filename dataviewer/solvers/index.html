@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101b2b">
+  <meta name="description" content="Evidence-backed browser molecular solver integrations with structured inputs and numeric outputs.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <title>Molecular Solvers · Crystal</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./shell.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../" aria-label="Crystal tools home"><span class="brand-mark" aria-hidden="true">C</span><span>Crystal<span class="brand-light"> / Solvers</span></span></a>
+    <nav class="topbar-links" aria-label="Site navigation"><a href="../">DataViewer</a><a href="../../workbench.html">Workbench</a></nav>
+  </header>
+  <main class="page-shell">
+    <section class="intro">
+      <p class="eyebrow">BROWSER SCIENCE SOLVERS</p>
+      <h1 id="page-title">Molecular solver directory</h1>
+      <p class="lead">Run evidence-backed browser solvers with structured JSON inputs, numeric results and linked 3D output. Pasted JavaScript is never evaluated.</p>
+      <p id="catalog-status" class="status-note" role="status" aria-live="polite">Loading evidence-backed solver adapters…</p>
+    </section>
+    <section id="directory" class="solver-grid" aria-label="Available solver adapters"></section>
+
+    <section id="solver-workbench" class="workbench" hidden aria-labelledby="solver-title">
+      <div class="workbench-heading">
+        <div><p id="solver-state" class="eyebrow">ADAPTER UNAVAILABLE</p><h2 id="solver-title">Solver page</h2><p id="solver-description" class="muted"></p></div>
+        <a class="back-link" href="./">All solvers</a>
+      </div>
+      <div class="workbench-grid">
+        <section class="card input-card" aria-labelledby="input-title">
+          <div class="card-heading"><div><p class="eyebrow">INPUT</p><h3 id="input-title">Structured request</h3></div><button id="sample-button" class="quiet-button" type="button">Load example</button></div>
+          <label for="input-json">JSON input</label>
+          <textarea id="input-json" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="input-help"></textarea>
+          <p id="input-help" class="help">Paste a JSON object or use the script API <code>CrystalSolvers.run(id, input)</code>. Raw code is never run in this page.</p>
+          <div class="button-row"><button id="run-button" class="primary-button" type="button" disabled>Run solver</button><button id="cancel-button" class="quiet-button" type="button" disabled>Cancel</button><button id="clear-button" class="quiet-button" type="button">Clear output</button></div>
+          <div id="run-status" class="run-status" role="status" aria-live="polite">No solver adapter is selected.</div>
+          <details class="api-details"><summary>Script and JSON API</summary><p>Set <code>textarea.value</code> to JSON and call <code>await window.CrystalSolvers.run(solverId, inputObject)</code>. The promise resolves to the same result object displayed here. Call <code>window.CrystalSolvers.list()</code> to inspect the evidence-backed registry.</p><pre><code>{ "smiles": "CCO", "maxIterations": 1000 }</code></pre><p>There is no eval, dynamic import, or arbitrary code execution interface.</p></details>
+        </section>
+        <section class="card results-card" aria-labelledby="results-title">
+          <div class="card-heading"><div><p class="eyebrow">RESULTS</p><h3 id="results-title">Numeric output</h3></div><button id="export-button" class="quiet-button" type="button" disabled>Download JSON</button></div>
+          <div id="result-summary" class="result-summary">Results will appear when a supported adapter runs.</div>
+          <div class="table-wrap"><table><thead><tr><th scope="col">Quantity</th><th scope="col">Value</th><th scope="col">Units</th></tr></thead><tbody id="metric-body"><tr><td colspan="3" class="empty-cell">No numeric results yet.</td></tr></tbody></table></div>
+          <details id="raw-output-details" class="raw-output"><summary>Full result JSON</summary><pre id="raw-output"><code>{}</code></pre></details>
+        </section>
+        <section class="card visual-card" aria-labelledby="visual-title">
+          <div class="card-heading"><div><p class="eyebrow">GEOMETRY</p><h3 id="visual-title">3D molecular view</h3></div><button id="reset-camera" class="quiet-button" type="button" disabled>Reset camera</button></div>
+          <div class="viewer-frame"><div id="viewer-host" class="viewer-host" tabindex="0" role="application" aria-label="Interactive three-dimensional molecular output. Drag to rotate and scroll to zoom."></div><div id="viewer-overlay" class="viewer-overlay">Waiting for a solver result.</div><div class="viewer-hud"><span id="viewer-status">NO MODEL</span></div></div>
+          <p id="geometry-note" class="help">A structure appears only when the selected adapter returns geometry. Render style is for inspection and does not validate a calculation.</p>
+        </section>
+      </div>
+      <details class="evidence-card"><summary>Solver evidence and limits</summary><div id="evidence-content">No solver-specific evidence has been attached.</div></details>
+    </section>
+  </main>
+  <script src="../../assets/dataviewer-3dmol.js"></script>
+  <script type="module" src="./app.mjs"></script>
+</body>
+</html>

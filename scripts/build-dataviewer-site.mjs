@@ -9,6 +9,7 @@ import { stageVerifiedElectronicBaseline } from './stage-verified-electronic-bas
 import { versionDataViewerAssets } from './version-dataviewer-assets.mjs';
 import { assertHostedEnvironment } from './acquisition.mjs';
 import { compactSiteReleaseDatasetSummary } from './compact-site-release-summary.mjs';
+import { stageSolverPackages } from './stage-solver-packages.mjs';
 
 // Keep the native runner boundary before invoking the existing release builder.
 assertHostedEnvironment();
@@ -41,6 +42,7 @@ assert.ok(molStat.isFile() && !molStat.isSymbolicLink(), '3dmol asset must be a 
 const molDir = path.join(dist, 'assets');
 mkdirSync(molDir, { recursive: true });
 cpSync(molPath, path.join(molDir, 'dataviewer-3dmol.js'));
+const solverPackages = await stageSolverPackages(dist);
 
 // Acquired data are validated independently of numerical solvers. The original
 // archived reference fields retain their bytes and historical provenance.
@@ -102,6 +104,10 @@ const record = {
     publishedPath: 'assets/dataviewer-3dmol.js', sha256: sha256(readFileSync(path.join(molDir, 'dataviewer-3dmol.js'))),
     declaredLicense: rendererNotice.declaredLicense, licenseTextStatus: rendererNotice.licenseTextStatus,
     licenseTexts: rendererNotice.licenses, noticesPath: 'third-party/notices.json' },
+  browserSolverPackages: { manifestPath: 'assets/solvers/packages.json',
+    manifestSHA256: sha256(readFileSync(path.join(dist, 'assets/solvers/packages.json'))),
+    packages: solverPackages.packages,
+    note: 'Separate pinned numerical engines. Stored orbital-library records below remain acquired data, not solver output.' },
   orbitalLibrary: { path: 'dataviewer/orbitals/library.json', sha256: sha256(orbitalManifestBytes),
     sourceRepository: orbitalManifest.sourceRepository, sourceRef: orbitalManifest.sourceRef,
     sourceCommit: orbitalManifest.sourceCommit, workflowRunId: orbitalManifest.workflowRunId,

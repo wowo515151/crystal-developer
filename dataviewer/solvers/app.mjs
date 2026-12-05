@@ -1,0 +1,232 @@
+import { solverRegistry, getSolver, publicSolverList } from './registry.mjs';
+import { parseJsonInput, validateAdapter, validateSolverResult } from './adapter-contract.mjs';
+
+const $ = id => document.getElementById(id);
+const el = {
+  directory: $('directory'), catalogStatus: $('catalog-status'), workbench: $('solver-workbench'), title: $('solver-title'),
+  description: $('solver-description'), state: $('solver-state'), input: $('input-json'), sample: $('sample-button'),
+  run: $('run-button'), cancel: $('cancel-button'), clear: $('clear-button'), status: $('run-status'),
+  summary: $('result-summary'), metrics: $('metric-body'), raw: $('raw-output'), rawDetails: $('raw-output-details'),
+  export: $('export-button'), evidence: $('evidence-content'), viewerHost: $('viewer-host'), viewerOverlay: $('viewer-overlay'),
+  viewerStatus: $('viewer-status'), camera: $('reset-camera'), geometryNote: $('geometry-note'),
+};
+
+let activeController = null;
+let runGeneration = 0;
+let activeResult = null;
+let viewer = null;
+let resizeObserver = null;
+
+function setStatus(message, kind = 'info') {
+  el.status.textContent = message;
+  el.status.dataset.kind = kind;
+}
+
+function cardFor(entry) {
+  const article = document.createElement('article');
+  article.className = 'solver-card';
+  const name = document.createElement('h2'); name.textContent = entry.name;
+  const description = document.createElement('p'); description.textContent = entry.description;
+  const badges = document.createElement('div'); badges.className = 'solver-meta';
+  for (const text of [entry.status, 'JSON input', 'numeric output', '3D view']) {
+    const badge = document.createElement('span'); badge.className = 'badge'; badge.textContent = text; badges.append(badge);
+  }
+  const link = document.createElement('a'); link.href = `?solver=${encodeURIComponent(entry.id)}`; link.textContent = 'Open solver page';
+  article.append(name, description, badges, link);
+  return article;
+}
+
+function showDirectory() {
+  const entries = publicSolverList();
+  if (!entries.length) {
+    el.catalogStatus.textContent = 'No solver is enabled yet. The survey candidates are being checked for direct browser execution, numeric output, 3D output, and source terms before any solver page is activated.';
+    el.directory.innerHTML = '<article class="empty-card"><p class="eyebrow">EVIDENCE REVIEW IN PROGRESS</p><h2>No active adapters</h2><p>This directory contains the reusable page shell only. It does not run or claim to implement a molecular solver. A candidate becomes available after its browser path and output behavior are verified and documented.</p></article>';
+    return;
+  }
+  el.catalogStatus.textContent = `${entries.length} solver adapter${entries.length === 1 ? '' : 's'} available.`;
+  el.directory.replaceChildren(...entries.map(cardFor));
+}
+
+function renderEvidence(entry) {
+  const paragraph = text => { const node = document.createElement('p'); node.textContent = text; return node; };
+  const list = document.createElement('ul');
+  for (const item of entry.evidence) {
+    const row = document.createElement('li');
+    const link = document.createElement('a');
+    try {
+      const url = new URL(item.url);
+      if (url.protocol !== 'https:') throw new Error('Only HTTPS evidence links are shown.');
+      link.href = url.href;
+    } catch { link.href = '#'; }
+    link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = item.title;
+    row.append(link);
+    if (item.checkedAt) { const checked = document.createElement('span'); checked.textContent = ` · checked ${item.checkedAt}`; row.append(checked); }
+    list.append(row);
+  }
+  const children = [paragraph(`Browser execution: ${entry.browserExecution}`), paragraph(`Output evidence: ${entry.outputEvidence}`), list];
+  if (entry.licenseNotice) {
+    const license = paragraph(entry.licenseNotice);
+    if (typeof entry.licenseUrl === 'string' && entry.licenseUrl.startsWith('../../assets/solvers/')) {
+      const link = document.createElement('a'); link.href = entry.licenseUrl; link.textContent = ' View bundled license.'; license.append(link);
+    }
+    children.push(license);
+  }
+  if (entry.limits?.length) {
+    children.push(paragraph('Known limits'));
+    const limits = document.createElement('ul');
+    for (const item of entry.limits) { const row = document.createElement('li'); row.textContent = item; limits.append(row); }
+    children.push(limits);
+  }
+  el.evidence.replaceChildren(...children);
+}
+
+function setupViewer() {
+  const lib = globalThis.$3Dmol;
+  if (!lib || typeof lib.createViewer !== 'function') throw new Error('The pinned 3Dmol viewer did not load. Numeric adapter output remains available.');
+  viewer = lib.createViewer(el.viewerHost, { backgroundColor: '#101a27', antialias: true });
+  if (!viewer) throw new Error('The browser could not create a WebGL viewer.');
+  resizeObserver = new ResizeObserver(() => { if (viewer) { viewer.resize(); viewer.render(); } });
+  resizeObserver.observe(el.viewerHost);
+}
+
+function renderStructure(structure) {
+  if (!structure) {
+    viewer?.clear();
+    el.viewerOverlay.hidden = false;
+    el.viewerOverlay.textContent = 'This adapter returned no molecular geometry.';
+    el.viewerStatus.textContent = 'NO GEOMETRY';
+    el.camera.disabled = true;
+    el.geometryNote.textContent = 'No geometry was returned. The numeric result remains available.';
+    return;
+  }
+  if (!viewer) setupViewer();
+  viewer.clear();
+  viewer.addModel(structure.data, structure.format);
+  viewer.setStyle({}, { stick: { radius: 0.16, colorscheme: 'Jmol' }, sphere: { scale: 0.22, colorscheme: 'Jmol' } });
+  viewer.zoomTo(); viewer.render();
+  el.viewerOverlay.hidden = true;
+  el.viewerStatus.textContent = `${structure.format.toUpperCase()} · INTERACTIVE 3D`;
+  el.camera.disabled = false;
+  el.geometryNote.textContent = `${structure.label || 'Adapter-returned structure'}${structure.units ? ` · Coordinates in ${structure.units}` : ''} · Geometry rendering is for inspection and does not validate the calculation.`;
+}
+
+function showResult(result) {
+  activeResult = result;
+  el.summary.textContent = result.summary || 'Calculation completed; see reported values below.';
+  if (result.metrics.length) {
+    const rows = result.metrics.map(metric => {
+      const row = document.createElement('tr');
+      for (const value of [metric.label, String(metric.value), metric.units]) { const cell = document.createElement('td'); cell.textContent = value; row.append(cell); }
+      return row;
+    });
+    el.metrics.replaceChildren(...rows);
+  } else {
+    const row = document.createElement('tr'); row.innerHTML = '<td colspan="3" class="empty-cell">No numeric metrics were returned.</td>'; el.metrics.replaceChildren(row);
+  }
+  el.raw.textContent = JSON.stringify(result, null, 2);
+  el.rawDetails.open = false;
+  el.export.disabled = false;
+  renderStructure(result.structure);
+}
+
+function showFailure(error) {
+  const message = error instanceof Error ? error.message : String(error);
+  setStatus(`Run failed: ${message}`, 'error');
+}
+
+async function runSolver(solverId, rawInput) {
+  const entry = getSolver(solverId);
+  if (!entry) throw new Error(`No verified browser adapter is available for "${solverId}".`);
+  validateAdapter(entry);
+  const input = typeof rawInput === 'string' ? parseJsonInput(rawInput) : rawInput;
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new TypeError('Solver input must be a JSON object.');
+  activeController?.abort();
+  const generation = ++runGeneration;
+  const controller = new AbortController();
+  activeController = controller;
+  el.run.disabled = true; el.cancel.disabled = false;
+  setStatus('Running in the browser…');
+  try {
+    const result = validateSolverResult(await entry.run(input, { signal: controller.signal }));
+    if (controller.signal.aborted) throw new DOMException('Run cancelled.', 'AbortError');
+    if (generation !== runGeneration) return result;
+    showResult(result); setStatus('Run completed.', 'success');
+    return result;
+  } catch (error) {
+    if (generation === runGeneration && !controller.signal.aborted) showFailure(error);
+    throw error;
+  } finally {
+    if (generation === runGeneration) {
+      activeController = null; el.run.disabled = false; el.cancel.disabled = true;
+    }
+  }
+}
+
+function openSolver(entry) {
+  el.workbench.hidden = false;
+  el.directory.hidden = true;
+  el.catalogStatus.hidden = true;
+  el.title.textContent = entry.name;
+  el.description.textContent = entry.description;
+  el.state.textContent = 'EVIDENCE-BACKED ADAPTER';
+  el.input.value = JSON.stringify(entry.inputExample ?? {}, null, 2);
+  el.sample.disabled = false; el.run.disabled = false;
+  renderEvidence(entry);
+  try { setupViewer(); }
+  catch (error) { el.viewerOverlay.textContent = error.message; }
+  setStatus('Ready. Review the input, then run the browser adapter.');
+}
+
+el.sample.addEventListener('click', () => {
+  const id = new URL(location.href).searchParams.get('solver');
+  const entry = id && getSolver(id);
+  el.input.value = JSON.stringify(entry?.inputExample ?? {}, null, 2);
+});
+el.run.addEventListener('click', async () => {
+  const id = new URL(location.href).searchParams.get('solver');
+  try { await runSolver(id, el.input.value); } catch { /* Visible error is rendered in the status region. */ }
+});
+el.cancel.addEventListener('click', () => { activeController?.abort(); setStatus('Cancellation requested.'); });
+el.clear.addEventListener('click', () => {
+  runGeneration++;
+  activeController?.abort(); activeController = null;
+  el.run.disabled = !getSolver(new URL(location.href).searchParams.get('solver'));
+  el.cancel.disabled = true;
+  activeResult = null; el.summary.textContent = 'Results will appear when a supported adapter runs.';
+  el.metrics.innerHTML = '<tr><td colspan="3" class="empty-cell">No numeric results yet.</td></tr>';
+  el.raw.textContent = '{}'; el.export.disabled = true; viewer?.clear();
+  el.viewerOverlay.hidden = false; el.viewerOverlay.textContent = 'Waiting for a solver result.';
+  el.viewerStatus.textContent = 'NO MODEL'; el.camera.disabled = true;
+  setStatus('Output cleared.');
+});
+el.camera.addEventListener('click', () => { viewer?.zoomTo(); viewer?.render(); });
+el.export.addEventListener('click', () => {
+  if (!activeResult) return;
+  const blob = new Blob([JSON.stringify(activeResult, null, 2) + '\n'], { type: 'application/json' });
+  const url = URL.createObjectURL(blob); const link = document.createElement('a');
+  link.href = url; link.download = 'solver-result.json'; link.click(); URL.revokeObjectURL(url);
+});
+
+window.CrystalSolvers = Object.freeze({
+  version: 1,
+  list: () => publicSolverList(),
+  run: runSolver,
+  getState: () => Object.freeze({ activeSolverId: new URL(location.href).searchParams.get('solver'), hasResult: Boolean(activeResult), result: activeResult }),
+});
+
+showDirectory();
+const requestedId = new URL(location.href).searchParams.get('solver');
+if (requestedId) {
+  const requested = getSolver(requestedId);
+  if (requested) openSolver(requested);
+  else {
+    el.workbench.hidden = false; el.directory.hidden = true;
+    el.title.textContent = `Solver unavailable: ${requestedId}`;
+    el.description.textContent = 'This ID is not in the evidence-backed browser adapter registry.';
+    el.state.textContent = 'NOT AVAILABLE';
+    el.run.disabled = true; el.sample.disabled = true;
+    setStatus('No solver adapter is registered for this page.', 'error');
+  }
+}
+
+window.addEventListener('pagehide', () => { activeController?.abort(); resizeObserver?.disconnect(); viewer?.clear(); });

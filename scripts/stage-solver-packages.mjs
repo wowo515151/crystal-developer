@@ -1,0 +1,113 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { assertHostedEnvironment } from './acquisition.mjs';
+
+const MAX_ARCHIVE = 8 * 1024 * 1024;
+const MAX_EXPANDED = 16 * 1024 * 1024;
+const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
+const string = bytes => bytes.toString('utf8').split('\0', 1)[0];
+
+// Read ordinary npm tar members into bounded memory. Nothing is extracted as
+// filesystem paths, and no archive member or installation hook is executed.
+export function readPackageArchive(bytes, integrity) {
+  assert.ok(Buffer.isBuffer(bytes) && bytes.length > 0 && bytes.length <= MAX_ARCHIVE);
+  assert.match(integrity, /^sha512-[A-Za-z0-9+/]{86}==$/u);
+  assert.equal('sha512-' + createHash('sha512').update(bytes).digest('base64'), integrity, 'solver package integrity mismatch');
+  const tar = gunzipSync(bytes, { maxOutputLength: MAX_EXPANDED });
+  const members = new Map();
+  let offset = 0, finished = false;
+  while (offset + 512 <= tar.length) {
+    const header = tar.subarray(offset, offset + 512);
+    if (header.every(value => value === 0)) { finished = true; break; }
+    const octal = (field, label) => {
+      const text = string(field).trim();
+      assert.match(text, /^[0-7]+$/u, `invalid tar ${label}`);
+      const number = Number.parseInt(text, 8);
+      assert.ok(Number.isSafeInteger(number) && number >= 0);
+      return number;
+    };
+    let checksum = 0;
+    for (let i = 0; i < 512; i++) checksum += i >= 148 && i < 156 ? 32 : header[i];
+    assert.equal(checksum, octal(header.subarray(148, 156), 'checksum'), 'tar header checksum mismatch');
+    const prefix = string(header.subarray(345, 500));
+    const name = (prefix ? prefix + '/' : '') + string(header.subarray(0, 100));
+    assert.ok(name.startsWith('package/') && !name.includes('\\') && !name.includes('\ufffd'));
+    assert.ok(name.split('/').every((part, index, parts) => (part && part !== '.' && part !== '..') || (part === '' && index === parts.length - 1)), 'unsafe tar member name');
+    const kind = String.fromCharCode(header[156]);
+    assert.ok(kind === '0' || kind === '\0' || kind === '5', 'links and extended tar entries are not accepted');
+    const size = octal(header.subarray(124, 136), 'size');
+    assert.ok(size <= MAX_EXPANDED && offset + 512 + size <= tar.length);
+    assert.equal(string(header.subarray(157, 257)), '', 'tar link target refused');
+    assert.ok(!members.has(name), 'duplicate tar member');
+    if (kind === '5') assert.equal(size, 0);
+    else members.set(name, tar.subarray(offset + 512, offset + 512 + size));
+    offset += 512 + Math.ceil(size / 512) * 512;
+    assert.ok(members.size <= 64, 'package member count exceeds budget');
+  }
+  assert.ok(finished, 'tar archive lacks a complete terminator');
+  return members;
+}
+
+async function fetchBounded(url) {
+  const response = await fetch(url, { redirect: 'error', credentials: 'omit', signal: AbortSignal.timeout(30_000) });
+  assert.equal(response.status, 200);
+  const chunks = []; let total = 0;
+  const reader = response.body.getReader();
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.length;
+      assert.ok(total <= MAX_ARCHIVE, 'solver archive exceeds download budget');
+      chunks.push(value);
+    }
+  } finally { await reader.cancel().catch(() => {}); }
+  return Buffer.concat(chunks);
+}
+
+export async function stageSolverPackages(siteRoot, manifestPath = 'solver-pipeline/packages.json') {
+  assertHostedEnvironment();
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  assert.equal(manifest.schema, 1); assert.ok(manifest.packages.length > 0 && manifest.packages.length <= 20);
+  const destination = path.resolve(siteRoot, 'assets/solvers');
+  mkdirSync(destination, { recursive: true });
+  const evidence = { schema: 1, sourceCommit: process.env.GITHUB_SHA, workflowRunId: process.env.GITHUB_RUN_ID,
+    scope: 'Pinned official npm browser assets acquired on standard hosted runner; no install hooks or local workstation execution.', packages: [] };
+  const destinations = new Set();
+  for (const specification of manifest.packages) {
+    assert.match(specification.name, /^[a-z][a-z0-9-]*$/u);
+    assert.match(specification.version, /^\d+\.\d+\.\d+$/u);
+    assert.equal(specification.url, `https://registry.npmjs.org/${specification.name}/-/${specification.name}-${specification.version}.tgz`);
+    const archive = await fetchBounded(specification.url);
+    const members = readPackageArchive(archive, specification.integrity);
+    const metadata = JSON.parse(members.get('package/package.json')?.toString('utf8') || '{}');
+    assert.equal(metadata.name, specification.name); assert.equal(metadata.version, specification.version);
+    assert.equal(metadata.license, specification.license);
+    assert.equal(Object.keys(metadata.dependencies || {}).length, 0, 'separate runtime dependencies require review');
+    const files = [];
+    for (const [member, filename] of Object.entries(specification.members)) {
+      assert.match(filename, /^[A-Za-z0-9][A-Za-z0-9._-]*$/u);
+      assert.ok(!destinations.has(filename), 'duplicate published asset'); destinations.add(filename);
+      const content = members.get(member);
+      assert.ok(content?.length > 0 && content.length <= MAX_EXPANDED, `missing or oversized solver asset ${member}`);
+      if (filename.endsWith('.json')) JSON.parse(content.toString('utf8'));
+      if (filename.endsWith('-LICENSE.txt')) assert.match(content.toString('utf8'), /copyright/iu);
+      writeFileSync(path.join(destination, filename), content, { flag: 'wx' });
+      files.push({ member, publishedPath: `assets/solvers/${filename}`, bytes: content.length, sha256: sha256(content) });
+    }
+    evidence.packages.push({ name: metadata.name, version: metadata.version, license: metadata.license,
+      url: specification.url, integrity: specification.integrity, archiveSHA256: sha256(archive), files });
+  }
+  writeFileSync(path.join(destination, 'packages.json'), JSON.stringify(evidence, null, 2) + '\n', { flag: 'wx' });
+  mkdirSync('dataviewer-evidence', { recursive: true });
+  writeFileSync('dataviewer-evidence/solver-packages.json', JSON.stringify(evidence, null, 2) + '\n');
+  return evidence;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  await stageSolverPackages(process.argv[2] || 'dist');
+}

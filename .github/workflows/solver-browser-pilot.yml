@@ -1,0 +1,59 @@
+name: Private hosted molecular solver browser pilot
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: private-solver-browser-pilot
+  cancel-in-progress: false
+jobs:
+  solver-browser-pilot:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+      EXPECTED_SOURCE_COMMIT: ${{ github.sha }}
+      BROWSER_CHANNEL: chrome
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Validate pins and install the committed lock without package hooks
+        run: |
+          node scripts/workflow-readiness.mjs preinstall
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Check first-party solver guards and stage only pinned OCL browser assets
+        run: |
+          node --check scripts/stage-solver-packages.mjs
+          node --test tests/solver-browser-pilot-policy.test.mjs
+          node --test tests/solver-package-staging.test.mjs
+          node scripts/stage-solver-packages.mjs dist
+      - name: Assemble the private minimal solver site
+        run: node scripts/build-solver-browser-pilot.mjs
+      - name: Provision the lock-pinned Playwright Chromium browser
+        run: node node_modules/playwright/cli.js install --with-deps chromium
+      - name: Run the actual-engine numerical and browser UI pilot
+        run: node scripts/check-browser-solvers.mjs
+      - name: Retain bounded solver evidence only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: private-solver-browser-pilot
+          path: |
+            dataviewer-evidence/solver-browser.json
+            dataviewer-evidence/solver-browser-images/*.png
+          if-no-files-found: error
+          retention-days: 14
