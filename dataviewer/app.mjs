@@ -39,6 +39,8 @@ let recordIntentGeneration = 0;
 let activeRecord = null;
 let viewer = null;
 let initialCameraView = null;
+let mobileVolumeZoomFactor = 1;
+let cameraManuallyAdjusted = false;
 let resizeObserver = null;
 let representation = 'stick';
 let showCell = false;
@@ -157,7 +159,10 @@ function makeViewer() {
   if (!library || typeof library.createViewer !== 'function') throw new Error('The pinned 3D renderer did not load. The local data remains available for export.');
   viewer = library.createViewer(el.host, { backgroundColor: '#111d2c', antialias: true });
   if (!viewer) throw new Error('WebGL is unavailable or the browser could not create a 3D viewer.');
-  resizeObserver = new ResizeObserver(() => { if (viewer) { viewer.resize(); viewer.render(); } if (viewerMode !== 'structure') drawElectronicMode(); });
+  resizeObserver = new ResizeObserver(() => {
+    if (viewer) { viewer.resize(); fitVolumeCameraToCanvas(); viewer.render(); }
+    if (viewerMode !== 'structure') drawElectronicMode();
+  });
   resizeObserver.observe(el.host);
   resizeObserver.observe(el.electronicPlot);
   resizeObserver.observe(el.dosPlot); resizeObserver.observe(el.molecularLevelPlot);
@@ -293,8 +298,21 @@ function renderActiveVolume() {
     if (surface) activeVolumeShapes.push(surface);
     volumeSurfaceCount = 1;
   }
+  fitVolumeCameraToCanvas();
   viewer.render();
   updateTestingHook();
+}
+
+function fitVolumeCameraToCanvas() {
+  if (!viewer || !activeVolume || typeof viewer.zoom !== 'function') return;
+  const width = Math.max(0, el.host.clientWidth);
+  const height = Math.max(0, el.host.clientHeight);
+  if (!width || !height) return;
+  const nextFactor = width < 520 ? Math.max(0.62, Math.min(1, width / 520)) : 1;
+  if (cameraManuallyAdjusted || Math.abs(nextFactor - mobileVolumeZoomFactor) < 1e-6) return;
+  viewer.zoom(nextFactor / mobileVolumeZoomFactor);
+  mobileVolumeZoomFactor = nextFactor;
+  if (typeof viewer.getView === 'function') initialCameraView = [...viewer.getView()];
 }
 
 function refreshActiveVolume() {
@@ -442,11 +460,13 @@ function renderRecord(record, { fit = true } = {}) {
   currentAtomCount = atoms.length;
   viewer.setStyle({}, el.orbitalShowAtoms.checked ? representationStyle(representation) : {});
   if (showCell) drawCell();
-  if (activeVolume) renderActiveVolume();
   if (fit) {
+    mobileVolumeZoomFactor = 1;
+    cameraManuallyAdjusted = false;
     viewer.zoomTo();
     initialCameraView = typeof viewer.getView === 'function' ? [...viewer.getView()] : null;
   }
+  if (activeVolume) renderActiveVolume();
   viewer.render();
   el.overlay.classList.remove('retained-model-error');
   el.overlay.hidden = true;
@@ -1523,10 +1543,12 @@ el.host.addEventListener('keydown', event => {
   if (!viewer) return;
   const axis = ({ ArrowLeft: 'y', ArrowRight: 'y', ArrowUp: 'x', ArrowDown: 'x' })[event.key];
   if (!axis) return;
+  cameraManuallyAdjusted = true;
   event.preventDefault();
   viewer.rotate(event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -10 : 10, axis);
   viewer.render();
 });
+for (const eventName of ['pointerdown', 'wheel']) el.host.addEventListener(eventName, () => { cameraManuallyAdjusted = true; }, { passive: true });
 el.cellToggle.addEventListener('change', () => { showCell = el.cellToggle.checked; if (activeRecord) { try { renderRecord(activeRecord, { fit: false }); } catch (error) { setState('error', messageOf(error)); } } });
 el.repeatApply.addEventListener('click', () => {
   try { if (activeVolume) throw new Error('Clear the active volume before repeating its source geometry.'); const requested = [el.repeatX, el.repeatY, el.repeatZ].map(input => Number(input.value)); if (requested.some(value => !Number.isInteger(value) || value < 1 || value > 8)) throw new Error('Cell repeats a, b, and c must each be whole numbers from 1 to 8.'); const previous = appliedRepeat; appliedRepeat = requested; try { expandPeriodicRecord(activeRecord); } catch (error) { appliedRepeat = previous; throw error; } showSupercell = appliedRepeat.some(value => value > 1); renderRecord(activeRecord, { fit: true }); }

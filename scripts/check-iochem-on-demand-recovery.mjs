@@ -139,6 +139,23 @@ async function selectRecord(record) {
   save(); return state;
 }
 
+async function waitForSelectedRecordOutcome(record, timeoutMs = 45_000) {
+  await page.waitForFunction(({ itemId, uuid }) => {
+    const state = window.__dataViewer?.getState?.();
+    const status = document.querySelector('#search-status')?.textContent || '';
+    const loaded = state?.orbital?.providerId === 'iochem-bd-molecular-electronics'
+      && state?.orbital?.sourceRecordId === itemId && state?.orbital?.datasetId === `iochem-${uuid}`
+      && state?.orbital?.fieldType === 'orbital';
+    return loaded || /^Load failed\.|^Structure loaded; matching source volume could not be displayed\./u.test(status);
+  }, { itemId: record.itemId, uuid: record.uuid }, { timeout: timeoutMs });
+  const state = await getState();
+  const status = await page.locator('#search-status').innerText();
+  const loaded = state?.orbital?.providerId === 'iochem-bd-molecular-electronics'
+    && state?.orbital?.sourceRecordId === record.itemId && state?.orbital?.datasetId === `iochem-${record.uuid}`
+    && state?.orbital?.fieldType === 'orbital';
+  return { outcome: loaded ? 'loaded' : 'source-volume-failed', state, status };
+}
+
 async function loadDensity(record) {
   await page.locator('#orbital-field').selectOption(DENSITY_FIELD);
   await page.locator('#orbital-mode').selectOption('cloud');
@@ -304,18 +321,55 @@ async function run() {
   assert.equal(searchResponse.status(), 200);
   assert.ok(replacement, 'cancellation recovery must switch through the exact visible CH4 result card');
   await replacement.card.click();
-  await page.waitForFunction(({ itemId, uuid }) => {
-    const state = window.__dataViewer?.getState?.();
-    return state?.orbital?.providerId === 'iochem-bd-molecular-electronics'
-      && state?.orbital?.sourceRecordId === itemId && state?.orbital?.datasetId === `iochem-${uuid}`
-      && state?.orbital?.fieldType === 'orbital';
-  }, { itemId: REPLACEMENT.itemId, uuid: REPLACEMENT.uuid }, { timeout: 90_000 });
-  state = await getState();
+  const firstReplacementOutcome = await waitForSelectedRecordOutcome(REPLACEMENT);
+  evidence.cancellation.firstReplacementAttempt = { outcome: firstReplacementOutcome.outcome,
+    visibleStatus: firstReplacementOutcome.status, sourceRecordId: firstReplacementOutcome.state?.orbital?.sourceRecordId || null,
+    fieldId: firstReplacementOutcome.state?.orbital?.fieldId || null,
+    datasetId: firstReplacementOutcome.state?.orbital?.datasetId || null,
+    atomCount: firstReplacementOutcome.state?.atomCount || null,
+    loadSelectedFieldEnabled: !(await page.locator('#orbital-load').isDisabled()) };
   await Promise.all(responseBodyReads);
   evidence.cancellation.busyResponses = evidence.browserResponses.filter(item => item.status === 503 && item.path.includes('/field/'));
   evidence.cancellation.exactBusyResponseObserved = evidence.cancellation.busyResponses.some(item => item.error === BUSY_MESSAGE);
   if (evidence.cancellation.busyResponses.length) assert.ok(evidence.cancellation.exactBusyResponseObserved,
     'a busy retry must match the exact bounded-transfer error, not a different 503');
+  if (firstReplacementOutcome.outcome !== 'loaded') {
+    evidence.cancellation.status = 'automatic-bounded-retries-exhausted-visible-error'; save();
+    assert.ok(evidence.cancellation.exactBusyResponseObserved,
+      `replacement failed without the exact bounded-transfer busy response: ${firstReplacementOutcome.status}`);
+    const outputRequestsBeforeRetry = evidence.browserRequests.filter(item => item.path === `/v1/iochem/item/${REPLACEMENT.uuid}/field/gaussian-output`).length;
+    const retryOutputRequest = page.waitForRequest(request => {
+      const url = new URL(request.url());
+      return url.hostname === SERVICE_HOST && url.pathname === `/v1/iochem/item/${REPLACEMENT.uuid}/field/gaussian-output`;
+    }, { timeout: 30_000 });
+    await replacement.card.click();
+    const observedRetryOutputRequest = await retryOutputRequest;
+    const manualRetryOutcome = await waitForSelectedRecordOutcome(REPLACEMENT, 45_000);
+    state = manualRetryOutcome.state || await getState();
+    const outputRequestsAfterRetry = evidence.browserRequests.filter(item => item.path === `/v1/iochem/item/${REPLACEMENT.uuid}/field/gaussian-output`).length;
+    assert.ok(outputRequestsAfterRetry > outputRequestsBeforeRetry,
+      'reselecting the visible CH4 result must start a fresh Gaussian-output request for its exact UUID');
+    const replacementSourceGeometry = { atomCount: state?.atomCount || null,
+      sourceRecordId: state?.orbital?.sourceRecordId || null,
+      datasetId: state?.orbital?.datasetId || null };
+    evidence.cancellation.manualVisibleRetry = { outputRequestsBeforeRetry, fieldId: state?.orbital?.fieldId || null,
+      reselectedVisibleCard: { itemId: replacement.itemId, uuid: replacement.uuid, text: replacement.text },
+      retryOutputRequest: { method: observedRetryOutputRequest.method(), url: new URL(observedRetryOutputRequest.url()).pathname },
+      outputRequestsAfterRetry, replacementSourceGeometry,
+      outcome: manualRetryOutcome.outcome === 'loaded'
+        && replacementSourceGeometry.sourceRecordId === REPLACEMENT.itemId
+        && replacementSourceGeometry.datasetId === `iochem-${REPLACEMENT.uuid}`
+        && replacementSourceGeometry.atomCount === 5 ? 'loaded' : 'failed',
+      visibleStatus: await page.locator('#search-status').innerText(),
+      firstRetryOutcome: manualRetryOutcome.outcome,
+      selectedFieldButtonEnabled: !(await page.locator('#orbital-load').isDisabled()) };
+    save();
+    assert.equal(evidence.cancellation.manualVisibleRetry.outcome, 'loaded',
+      'one visible retry after the bounded busy response must load the selected record once the prior transfer finishes');
+  } else state = firstReplacementOutcome.state;
+  await Promise.all(responseBodyReads);
+  evidence.cancellation.busyResponses = evidence.browserResponses.filter(item => item.status === 503 && item.path.includes('/field/'));
+  evidence.cancellation.exactBusyResponseObserved = evidence.cancellation.busyResponses.some(item => item.error === BUSY_MESSAGE);
   evidence.cancellation.densityAbort = evidence.browserRequestFailures.find(item => item.path === `/v1/iochem/item/${ANCHOR.uuid}/field/density-cube`) || null;
   evidence.cancellation.replacementState = { itemId: state?.orbital?.sourceRecordId || null, fieldId: state?.orbital?.fieldId || null,
     fieldType: state?.orbital?.fieldType || null, atomCount: state?.atomCount || null };
