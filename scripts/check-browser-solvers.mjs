@@ -18,7 +18,7 @@ const REPORT = path.join(OUTPUT, 'solver-browser.json');
 const SITE_ROOT = path.resolve('dist');
 const MAX_JSON = 1_000_000;
 const MAX_PNG = 8 * 1024 * 1024;
-const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'first-party-gnm-cube.png']);
+const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'first-party-gnm-cube.png', 'first-party-anm-tetrahedron.png']);
 const LAMMPS_ASSET_PREFIX = 'assets/solvers/lammps-js-1.6.2-c6e5499/';
 const LAMMPS_ARCHIVE_MAX_BYTES = 100 * 1024 * 1024;
 const LAMMPS_MODULE_MAX_BYTES = 20 * 1024 * 1024;
@@ -29,7 +29,7 @@ const evidence = { schema: 1, kind: 'browser-molecular-solver-release-check', st
   verificationScope: BASE ? 'actual-published-origin-read-only' : 'packaged-site-before-publication',
   expectedSourceCommit: EXPECTED_COMMIT || null, baseUrl: BASE || null, browser: null, knownCase: null, checks: [], images: [], failure: null,
   limits: { jsonBytes: MAX_JSON, pngBytes: MAX_PNG, images: [...IMAGE_NAMES] },
-  limitations: ['OCL has one bounded water geometry reference. QFT and webgpu-q have independent H2 RHF/STO-3G energy references. GNM and explicit LJ checks use independent analytic graph and pair-potential references.',
+  limitations: ['OCL has one bounded water geometry reference. QFT and webgpu-q have independent H2 RHF/STO-3G energy references. GNM, ANM, and explicit LJ checks use independent graph and pair-potential references.',
     'A run with PAGES_URL performs read-only verification against that published origin; a run without PAGES_URL checks the exact local packaged site before deployment.'] };
 let browser, server, localBase, diagnosticPage;
 let activePhase = 'preflight';
@@ -198,6 +198,23 @@ async function run() {
   assert.equal(huckelFixture.schema, 'crystaldeveloper.first-party-huckel-closed-form-reference.v1');
   assert.deepEqual(huckelFixture.cases.map(item => item.input.name), ['benzene-c6-cycle', 'open-c6-zigzag-chain', 'square-c4-frontier-degeneracy-negative']);
   check('first-party-huckel-analytic-reference-fixture-is-frozen', { sha256: huckelFixtureSha256, caseCount: huckelFixture.cases.length });
+  const anmFixtureBytes = readFileSync(new URL('../tests/fixtures/first-party-anm-tetrahedron-reference.json', import.meta.url));
+  const anmFixtureSha256 = sha256(anmFixtureBytes);
+  assert.equal(anmFixtureSha256, '91c84fb9700f0a151305a8c60eda1948cacd6145d5351fd3ff9297d397cbf4f1', 'frozen first-party ANM reference fixture changed');
+  const anmFixture = JSON.parse(anmFixtureBytes.toString('utf8'));
+  assert.equal(anmFixture.status, 'frozen-original-analytic-reference-before-target-observation');
+  assert.deepEqual(anmFixture.inputsExactlyFiveFields, ['name', 'coordinatesAngstrom', 'cutoffAngstrom', 'modeCount', 'springScale']);
+  assert.deepEqual(anmFixture.positiveCases.map(item => item.input.name), ['anm-tetrahedron-full-gamma1', 'anm-tetrahedron-full-gamma2']);
+  assert.deepEqual(anmFixture.negativeCases.map(item => item.input.name), [
+    'anm-tetrahedron-partial-degenerate-mode', 'anm-tetrahedron-disconnected-cutoff', 'anm-planar-k4-extra-zero-mode',
+  ]);
+  assert.equal(anmFixture.tolerances.positiveEigenvaluesAbsolute, 1e-9);
+  assert.equal(anmFixture.tolerances.relativeFluctuationsAbsolute, 1e-9);
+  check('first-party-anm-reference-fixture-is-frozen-before-browser-comparison', {
+    sha256: anmFixtureSha256, positiveCaseCount: anmFixture.positiveCases.length, negativeCaseCount: anmFixture.negativeCases.length,
+    eigenvalueTolerance: anmFixture.tolerances.positiveEigenvaluesAbsolute,
+    relativeFluctuationTolerance: anmFixture.tolerances.relativeFluctuationsAbsolute,
+  });
   const { chromium } = await import('playwright');
   if (!BASE) localBase = await servePilot();
   const base = BASE || localBase;
@@ -420,13 +437,16 @@ async function run() {
     publishedPath: 'LICENSE', bytes: projectLicense.bytes, sha256: projectLicense.sha256,
   });
   await page.waitForFunction(() => document.querySelectorAll('#research-catalogue-list .research-candidate').length === 20, null, { timeout: 30000 });
-  assert.equal(await page.locator('#directory .solver-card').count(), 8, 'only the eight implemented browser adapters should appear as runnable');
-  assert.match(await page.locator('#research-catalogue-title').textContent(), /20 candidates · 8 runnable here/u);
-  assert.equal(await page.locator('#research-catalogue-list .research-state.implemented').count(), 8);
+  assert.equal(await page.locator('#directory .solver-card').count(), 9, 'only the nine implemented browser adapters should appear as runnable');
+  assert.match(await page.locator('#research-catalogue-title').textContent(), /20 candidates · 9 runnable here/u);
+  assert.equal(await page.locator('#research-catalogue-list .research-state.implemented').count(), 9);
   assert.equal(await page.locator('#research-catalogue-list .research-state.research-only').count(), 0);
-  assert.equal(await page.locator('#research-catalogue-list .research-state.skipped').count(), 12);
-  check('published-research-directory-separates-eight-runnable-routes-from-12-skipped-candidates', {
-    candidateCount: 20, implementedCount: 8, researchOnlyCount: 0, skippedCount: 12,
+  assert.equal(await page.locator('#research-catalogue-list .research-state.skipped').count(), 11);
+  assert.match(await page.locator('#archived-research-candidate').textContent(), /AlphaFold Server[\s\S]*no verified automation or authorized integration path/u);
+  assert.equal(await page.locator('#archived-research-candidate a[href^="https://"]').count(), 1);
+  check('published-research-directory-separates-nine-runnable-routes-from-11-current-deferred-candidates', {
+    candidateCount: 20, implementedCount: 9, researchOnlyCount: 0, skippedCount: 11,
+    archivedCandidateCount: 1, archivedCandidateId: 'alphafold3-server',
   });
 
   const pageUrl = new URL('dataviewer/solvers/?solver=openchemlib-mmff94', normalizedBase).href;
@@ -1129,6 +1149,125 @@ async function run() {
   assert.deepEqual(await page.evaluate(() => window.__solverCheckCspViolations || []), [], 'first-party GNM module workers must not trigger CSP violations');
   check('first-party-gnm-same-origin-worker-strict-csp-remains-clean');
 
+  const anmCases = Object.fromEntries([...anmFixture.positiveCases, ...anmFixture.negativeCases].map(item => [item.input.name, item]));
+  const anmMetric = (result, label) => finite(result.metrics.find(item => item.label === label)?.value, label);
+  const assertAnmReference = (result, fixtureCase, label) => {
+    const { input, expected } = fixtureCase;
+    assert.deepEqual(Object.keys(input).sort(), [...anmFixture.inputsExactlyFiveFields].sort(), `${label} must use the exact five-field contract`);
+    const eigenvalues = expected.positiveEigenvalues.map((_, index) => anmMetric(result, `ANM positive eigenvalue ${index + 1}`));
+    eigenvalues.forEach((value, index) => assert.ok(Math.abs(value - expected.positiveEigenvalues[index]) <= anmFixture.tolerances.positiveEigenvaluesAbsolute,
+      `${label} eigenvalue ${index + 1} differs from the frozen analytical reference`));
+    const fluctuations = expected.relativeFluctuations.map((_, index) => anmMetric(result, `ANM relative fluctuation site ${index + 1}`));
+    fluctuations.forEach((value, index) => assert.ok(Math.abs(value - expected.relativeFluctuations[index]) <= anmFixture.tolerances.relativeFluctuationsAbsolute,
+      `${label} site ${index + 1} differs from the frozen relative fluctuation reference`));
+    assert.equal(anmMetric(result, 'Contact count'), expected.contacts.length);
+    assert.equal(anmMetric(result, 'Rigid zero mode count'), expected.zeroModeCount);
+    assert.equal(anmMetric(result, 'Selected positive mode count'), input.modeCount);
+    assert.deepEqual(result.network?.edges, expected.contacts, `${label} must expose the exact distance-defined contacts`);
+    assert.deepEqual(result.network?.nodeCoordinatesAngstrom, input.coordinatesAngstrom, `${label} must preserve supplied Angstrom coordinates`);
+    assert.deepEqual(result.network?.nodeLabels, input.coordinatesAngstrom.map((_, index) => `S${index + 1}`));
+    assert.deepEqual(result.network?.nodeValues, fluctuations);
+    assert.match(result.network?.edgeMeaning || '', /central-force contact.*not a chemical bond/u);
+    assert.match(result.network?.coordinatesMeaning || '', /define contact inclusion, central-force unit directions, and display positions; geometry is not optimized/u);
+    assert.match(result.network?.nodeValueMeaning || '', /relative uncalibrated.*not a calibrated B-factor/u);
+    assert.match(result.provenance?.limits || '', /not an nmaJS fallback or repair/u);
+    assert.match(result.provenance?.limits || '', /no atomistic energy, molecular dynamics, mass-weighted frequencies/u);
+    assert.equal(result.metrics.find(item => item.label === 'ANM positive eigenvalue 1')?.units, 'arbitrary model spring-scale units');
+    assert.equal(result.metrics.find(item => item.label === 'ANM relative fluctuation site 1')?.units, 'relative uncalibrated model value');
+    assert.ok(anmMetric(result, 'Maximum eigenpair residual') <= 1e-9, `${label} eigenpair residual exceeds the numerical sanity bound`);
+    return { eigenvalues, fluctuations, contactCount: expected.contacts.length, zeroModeCount: expected.zeroModeCount };
+  };
+  const anmInput = anmCases['anm-tetrahedron-full-gamma1'].input;
+  await openSolver('first-party-anm');
+  const anmLicenseLink = page.locator('#evidence-content a').filter({ hasText: 'View bundled license.' });
+  assert.equal(await anmLicenseLink.count(), 1);
+  assert.equal(await anmLicenseLink.evaluate(link => link.href), projectLicenseUrl, 'ANM license notice must resolve to the project MIT license');
+  assert.deepEqual(JSON.parse(await page.locator('#input-json').inputValue()), anmInput, 'ANM page default must match the frozen five-field reference input');
+  const anmHuman = await runHuman(anmInput);
+  const anmValues = assertAnmReference(anmHuman, anmCases['anm-tetrahedron-full-gamma1'], 'tetrahedron gamma 1 human input');
+  await page.waitForFunction(() => document.querySelector('#export-button')?.disabled === false);
+  const [anmDownload] = await Promise.all([page.waitForEvent('download'), page.locator('#export-button').click()]);
+  assert.equal(anmDownload.suggestedFilename(), 'solver-result.json');
+  const exportedAnmPath = await anmDownload.path();
+  assert.ok(exportedAnmPath);
+  assert.deepEqual(JSON.parse(readFileSync(exportedAnmPath, 'utf8')), anmHuman, 'downloaded ANM JSON must equal the visible result');
+  const anmScript = await page.evaluate(async input => await window.CrystalSolvers.run('first-party-anm', input), anmInput);
+  assert.deepEqual(anmScript, anmHuman, 'ANM human, script, and exported result must agree');
+  assert.match(await page.locator('#geometry-note').textContent(), /central-force contact.*relative uncalibrated.*not a chemical bond/u);
+  const anmImage = capture('first-party-anm-tetrahedron.png', await page.locator('#viewer-host canvas').first().screenshot());
+  const anmBounds = await page.evaluate(() => {
+    const frame = document.querySelector('.viewer-frame')?.getBoundingClientRect();
+    const canvas = document.querySelector('#viewer-host canvas')?.getBoundingClientRect();
+    return frame && canvas ? { frame: { left: frame.left, top: frame.top, right: frame.right, bottom: frame.bottom },
+      canvas: { left: canvas.left, top: canvas.top, right: canvas.right, bottom: canvas.bottom } } : null;
+  });
+  assert.ok(anmBounds && anmBounds.canvas.left >= anmBounds.frame.left - 1 && anmBounds.canvas.top >= anmBounds.frame.top - 1
+    && anmBounds.canvas.right <= anmBounds.frame.right + 1 && anmBounds.canvas.bottom <= anmBounds.frame.bottom + 1,
+  'ANM tetrahedron screenshot must remain inside the visible viewer');
+  assert.equal(anmHuman.network.nodeLabels.length, 4);
+  assert.equal(new Set(anmHuman.network.nodeLabels).size, 4, 'ANM screenshot must contain four distinct site labels');
+  assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'GRAPH · INTERACTIVE 3D');
+  check('first-party-anm-tetrahedron-human-script-export-and-contained-labeled-3d-match-frozen-reference', {
+    ...anmValues, inputName: anmInput.name, positiveEigenvalues: anmValues.eigenvalues, relativeFluctuations: anmValues.fluctuations,
+    suppliedCoordinatesPreserved: true, nodeLabels: anmHuman.network.nodeLabels, screenshot: anmImage.name,
+    screenshotSha256: anmImage.sha256, viewerContained: true, exportFileName: anmDownload.suggestedFilename(), fixtureSha256: anmFixtureSha256,
+  });
+
+  const gamma2Input = anmCases['anm-tetrahedron-full-gamma2'].input;
+  const gamma2 = await page.evaluate(async input => await window.CrystalSolvers.run('first-party-anm', input), gamma2Input);
+  const gamma2Values = assertAnmReference(gamma2, anmCases['anm-tetrahedron-full-gamma2'], 'tetrahedron gamma 2 script input');
+  gamma2Values.eigenvalues.forEach((value, index) => assert.ok(Math.abs(value - 2 * anmValues.eigenvalues[index]) <= anmFixture.tolerances.positiveEigenvaluesAbsolute));
+  gamma2Values.fluctuations.forEach((value, index) => assert.ok(Math.abs(value - anmValues.fluctuations[index] / 2) <= anmFixture.tolerances.relativeFluctuationsAbsolute));
+  assert.notDeepEqual(gamma2Values.eigenvalues, anmValues.eigenvalues, 'changing springScale must change eigenvalues');
+  check('first-party-anm-gamma2-matches-double-spectrum-and-half-fluctuation-reference', {
+    inputName: gamma2Input.name, positiveEigenvalues: gamma2Values.eigenvalues, relativeFluctuations: gamma2Values.fluctuations,
+    eigenvaluesDoubled: true, fluctuationsHalved: true, fixtureSha256: anmFixtureSha256,
+  });
+
+  const expectAnmUiError = async (input, pattern, label) => {
+    await page.locator('#clear-button').click();
+    await page.locator('#input-json').fill(JSON.stringify(input));
+    await page.locator('#run-button').click();
+    await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'error', null, { timeout: 20000 });
+    const status = (await page.locator('#run-status').textContent()).trim();
+    assert.match(status, pattern, label);
+    assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}', `${label}: rejected request must not leave stale output`);
+    assert.equal(await page.locator('#export-button').isDisabled(), true, `${label}: rejected request must not be exportable`);
+    assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'NO MODEL', `${label}: rejected request must clear geometry`);
+    return status;
+  };
+  const partialAnmStatus = await expectAnmUiError(anmCases['anm-tetrahedron-partial-degenerate-mode'].input, /split a degenerate/u,
+    'ANM mode selection must reject partial degeneracy');
+  const disconnectedAnmStatus = await expectAnmUiError(anmCases['anm-tetrahedron-disconnected-cutoff'].input, /connected/u,
+    'ANM must reject a disconnected graph');
+  const planarAnmStatus = await expectAnmUiError(anmCases['anm-planar-k4-extra-zero-mode'].input, /exactly 6 rigid zero modes/u,
+    'ANM must reject the planar K4 extra zero mode');
+  const malformedAnmStatus = await expectAnmUiError({ ...anmInput, unexpected: true }, /exactly/u,
+    'ANM input must enforce the exact five-field contract');
+  check('first-party-anm-disconnected-planar-extra-mode-and-partial-degeneracy-reject-without-stale-output', {
+    partialStatus: partialAnmStatus.slice(0, 280), disconnectedStatus: disconnectedAnmStatus.slice(0, 280),
+    planarStatus: planarAnmStatus.slice(0, 280), malformedStatus: malformedAnmStatus.slice(0, 280),
+    outputClearedForEach: true, exportDisabledForEach: true, viewerClearedForEach: true,
+  });
+
+  await page.locator('#clear-button').click();
+  const cancelAnmInput = { name: 'cancel-bounded-20-site-path',
+    coordinatesAngstrom: Array.from({ length: 20 }, (_, index) => [index * 2, 0, 0]), cutoffAngstrom: 2.1, modeCount: 54, springScale: 1 };
+  const pendingAnm = await page.evaluate(async input => {
+    const pending = window.CrystalSolvers.run('first-party-anm', input);
+    document.querySelector('#cancel-button').click();
+    const [settled] = await Promise.allSettled([pending]);
+    return { state: settled.status, name: settled.reason?.name };
+  }, cancelAnmInput);
+  assert.equal(pendingAnm.state, 'rejected'); assert.equal(pendingAnm.name, 'AbortError');
+  await page.locator('#clear-button').click();
+  assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}');
+  assert.equal(await page.locator('#export-button').isDisabled(), true);
+  assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'NO MODEL');
+  check('first-party-anm-cancel-and-clear-remove-worker-result-and-geometry');
+  assert.deepEqual(await page.evaluate(() => window.__solverCheckCspViolations || []), [], 'first-party ANM module worker must not trigger CSP violations');
+  check('first-party-anm-same-origin-worker-strict-csp-remains-clean');
+
   const cspReport = await page.evaluate(() => {
     try { return JSON.parse(sessionStorage.getItem('crystal-solver-check-csp-v1') || '{"count":0,"events":[]}'); }
     catch { return { count: -1, events: [{ kind: 'report-unavailable' }] }; }
@@ -1138,8 +1277,8 @@ async function run() {
   assert.deepEqual(consoleErrors, [], 'solver browser run must not report console errors');
   assert.deepEqual(externalRequests, [], 'solver molecular inputs and calculations must remain same-origin');
   assert.equal(browserSignals.sameOriginHttpFailureCount, 0, 'same-origin requests must not return HTTP errors');
-  check('all-eight-solver-routes-zero-page-console-external-http-and-csp-errors', {
-    adapterRouteCount: 8, pageErrorCount: pageErrors.length, consoleErrorCount: consoleErrors.length,
+  check('all-nine-solver-routes-zero-page-console-external-http-and-csp-errors', {
+    adapterRouteCount: 9, pageErrorCount: pageErrors.length, consoleErrorCount: consoleErrors.length,
     externalRequestCount: externalRequests.length, sameOriginHttpFailureCount: browserSignals.sameOriginHttpFailureCount,
     sameOriginHttpFailureSamples: browserSignals.sameOriginHttpFailures.slice(0, 8),
     sameOriginRequestFailureCount: browserSignals.sameOriginRequestFailureCount,

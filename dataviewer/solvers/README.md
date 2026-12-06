@@ -30,6 +30,10 @@ A separate private hosted Chrome trial verified the pinned xtb-wasm/OCC runtime 
 
 The nmaJS adapter accepts 2–64 finite coordinate triples, a positive distance cutoff, and a requested count of positive modes. It reports the pinned engine's Kirchhoff graph eigenvalues and relative, uncalibrated node fluctuation scores. A connected contact graph is required. The 3D view renders supplied site coordinates, GNM contact edges, and relative node scores; edges are spatial contacts, not chemical bonds, and scalar GNM values do not define unique displacement directions. It does not calculate energy or molecular dynamics.
 
+## First-party anisotropic network model
+
+The five-field input is `name`, `coordinatesAngstrom`, `cutoffAngstrom`, `modeCount`, and `springScale`. For 4–20 supplied sites, the route constructs a central-force Hessian from strict coordinate-distance contacts and reports the selected positive eigenvalues plus relative, uncalibrated per-site covariance traces. Connected frameworks must have exactly six rigid zero modes, and mode selection cannot split a degenerate group. The tetrahedron example is compared with a frozen analytical reference. These values are not physical frequencies, calibrated B-factors, atomistic energy, or molecular-dynamics output; supplied coordinates define contacts and directions and are shown without optimization. Method reference: Eyal, Yang, and Bahar (2006), “Anisotropic network model: systematic evaluation and a new web interface,” [journal article](https://academic.oup.com/bioinformatics/article/22/21/2619/251345) and [University of Pittsburgh PDF](https://anm.csb.pitt.edu/anmdocs/2619.pdf).
+
 The release stages the reviewed nmaJS source commit `cb63218e4b611aec61b421d31e6eb1828567b382` and retains its MIT license plus the applicable GCC GPL-3.0 with Runtime Library Exception 3.1, Reference-LAPACK/ReferenceBLAS, and separate Intel LAPACKE license notices under `assets/solvers/nmajs-cb63218e4b611aec61b421d31e6eb1828567b382/`. Only the numerical geometry, diagonalization modules, required WASM runtime, and original notices are published.
 
 ## OpenMM explicit Lennard–Jones pair
@@ -52,7 +56,7 @@ The hosted build stages the CPU-only source closure from webgpu-q commit `aad6fc
 
 ## Release acceptance route
 
-The former OCL-only private pilot is disabled because it cannot stage the QFT runtime under the required workflow gate or verify the complete registry. Use the manually dispatched, default-branch-only `dataviewer-pages.yml` workflow for hosted source staging, packaged Chrome checks, and final published-origin acceptance. The normal release workflow checks all six registered adapters and retains bounded JSON plus PNG evidence.
+The former OCL-only private pilot is disabled because it cannot stage the QFT runtime under the required workflow gate or verify the complete registry. Use the manually dispatched, default-branch-only `dataviewer-pages.yml` workflow for hosted source staging, packaged Chrome checks, and final published-origin acceptance. The normal release workflow checks all nine registered routes and retains bounded JSON plus PNG evidence.
 
 ## Completion boundary
 

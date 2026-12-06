@@ -2,7 +2,7 @@
   "schema": 1,
   "title": "Browser molecular and related science solver catalogue",
   "surveyDate": "2026-12-06",
-  "scope": "Twenty candidate entries or routes with primary-source evidence describing browser execution. Entries are not necessarily distinct underlying engines. Upstream browser capability is not project integration or independent scientific qualification.",
+  "scope": "Twenty current candidate entries or routes with primary-source evidence describing browser execution. One historical remote AlphaFold Server candidate is preserved separately under archivedCandidates. Nine current routes are runnable: six external engines and three original first-party techniques (Hückel, GNM, and ANM), which share only a symmetric eigensolver helper. Entries are not twenty distinct external libraries. Upstream browser capability is not project integration or independent scientific qualification.",
   "statusDefinitions": {
     "implemented": "Integrated, locally runnable browser adapter; only this status appears in the runnable solver registry.",
     "research-only": "Local browser path is documented, but this project has not integrated or independently qualified it.",
@@ -257,21 +257,6 @@
       "reason": "Local folding is documented, but model-weight rights, large resource requirements, and an optional external MSA sequence transfer need review."
     },
     {
-      "id": "alphafold3-server",
-      "name": "AlphaFold Server / AlphaFold 3",
-      "domain": "Protein, nucleic acid, ligand, and complex structure prediction",
-      "execution": "remote-service",
-      "implementationStatus": "skipped",
-      "proofStatus": "Official remote-service documentation only; no client integration.",
-      "primaryLinks": [
-        {
-          "label": "AlphaFold Server guide",
-          "url": "https://www.ebi.ac.uk/training/online/courses/alphafold/alphafold-3-and-alphafold-server/alphafold-server-your-gateway-to-alphafold-3/"
-        }
-      ],
-      "reason": "Strict output-use conditions and the absence of a supported public client API make a custom Pages wrapper unsuitable for this release."
-    },
-    {
       "id": "jsmol-jmol-mmff94",
       "name": "JSmol/Jmol MMFF94 and UFF minimization",
       "domain": "Small-molecule energy and geometry minimization",
@@ -371,7 +356,40 @@
         { "label": "Original GNM paper", "url": "https://ccbb.pitt.edu/archive/PDFs/DynPro97.pdf" },
         { "label": "oGNM method · Kirchhoff matrix and mode expansion", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC1538811/" }
       ],
-      "reason": "This is a separate original first-party graph technique and is not an nmaJS modification or fallback. It uses the supplied coordinates to define unweighted contacts and display positions, then reports relative, uncalibrated graph fluctuations. It does not predict B-factors, calculate atomistic energies, run molecular dynamics, or determine unique displacement directions. Together with first-party Hückel, the directory has two original techniques sharing only a symmetric eigensolver helper alongside six external engines."
+      "reason": "This is a separate original first-party graph technique and is not an nmaJS modification or fallback. It uses the supplied coordinates to define unweighted contacts and display positions, then reports relative, uncalibrated graph fluctuations. It does not predict B-factors, calculate atomistic energies, run molecular dynamics, or determine unique displacement directions. The directory contains six external engines and three original first-party techniques; all three share only a symmetric eigensolver helper."
+    },
+    {
+      "id": "first-party-anm",
+      "name": "First-party anisotropic network model",
+      "domain": "Coarse-grained spatial central-force networks",
+      "execution": "local-browser-javascript",
+      "implementationStatus": "implemented",
+      "proofStatus": "The normal hosted Chrome release checks the frozen analytical tetrahedron spectrum and relative fluctuation traces, changed spring scale, rejection cases, human/script parity, and contained 3D output.",
+      "primaryLinks": [
+        { "label": "Eyal, Yang & Bahar, 2006 · Anisotropic network model: systematic evaluation and a new web interface", "url": "https://academic.oup.com/bioinformatics/article/22/21/2619/251345" },
+        { "label": "Eyal, Yang & Bahar, 2006 · University of Pittsburgh PDF", "url": "https://anm.csb.pitt.edu/anmdocs/2619.pdf" },
+        { "label": "ANM covariance, pseudoinverse, and rigid modes", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3294121/" }
+      ],
+      "reason": "This is a separate original first-party ANM technique. Supplied coordinates determine central-force contacts and directions; outputs are eigenvalues in arbitrary model spring-scale units and relative, uncalibrated fluctuation traces. It is not an atomistic energy or molecular-dynamics engine. Six external engines and three original first-party techniques share only the symmetric eigensolver helper."
+    }
+  ],
+  "archivedCandidates": [
+    {
+      "id": "alphafold3-server",
+      "name": "AlphaFold Server / AlphaFold 3",
+      "domain": "Protein, nucleic acid, ligand, and complex structure prediction",
+      "execution": "remote-service",
+      "implementationStatus": "skipped",
+      "proofStatus": "Official remote-service documentation only; no client integration.",
+      "primaryLinks": [
+        {
+          "label": "AlphaFold Server guide",
+          "url": "https://www.ebi.ac.uk/training/online/courses/alphafold/alphafold-3-and-alphafold-server/alphafold-server-your-gateway-to-alphafold-3/"
+        }
+      ],
+      "reason": "Strict output-use conditions and the absence of a supported public client API make a custom Pages wrapper unsuitable for this release.",
+      "archivedAtUTC": "2026-12-06T19:44:29Z",
+      "archivedReason": "Archived from the current candidate list because this remote AlphaFold Server candidate has no verified automation or authorized integration path for this project. The original candidate record and official source link remain here for historical research; no service was accessed."
     }
   ]
 }

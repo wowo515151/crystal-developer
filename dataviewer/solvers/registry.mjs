@@ -9,6 +9,7 @@ import { lammpsLJAdapter } from './adapters/lammps-lj-adapter.mjs';
 import { runWebgpuQCpuH2 } from './adapters/webgpu-q-adapter.mjs';
 import { runHuckelPi } from './adapters/huckel-pi-adapter.mjs';
 import { runFirstPartyGNM } from './adapters/first-party-gnm-adapter.mjs';
+import { runFirstPartyANM } from './adapters/first-party-anm-adapter.mjs';
 
 export const solverRegistry = Object.freeze([Object.freeze({
   id: 'openchemlib-mmff94',
@@ -213,9 +214,37 @@ export const solverRegistry = Object.freeze([Object.freeze({
     'This is an unweighted Gaussian Network Model for 2–64 supplied sites, one connected spatial contact graph, and selected positive Laplacian modes.',
     'The four-field input is name, coordinatesAngstrom, cutoffAngstrom, and modeCount. Contacts are formed when pair distance is strictly less than the cutoff; coordinates define both the graph and the displayed positions.',
     'Node values are relative and uncalibrated graph-model fluctuations. They are not B-factors, atomistic energies, molecular dynamics, or unique three-dimensional displacement directions.',
-    'This is a separate original first-party technique, not a modification or fallback for nmaJS. The directory includes six external engines and two first-party methods; both first-party methods share only the numerical symmetric eigensolver helper.',
+    'This is a separate original first-party technique, not a modification or fallback for nmaJS. The directory includes six external engines and three original first-party techniques; all three share only the numerical symmetric eigensolver helper.',
   ],
   run: runFirstPartyGNM,
+}), Object.freeze({
+  id: 'first-party-anm',
+  name: 'First-party anisotropic network model',
+  description: 'Compute the central-force Hessian spectrum and relative, uncalibrated node fluctuation traces for a supplied spatial contact network. Coordinates define contacts, spring directions, and the 3D display.',
+  status: 'Browser adapter',
+  browserExecution: 'First-party JavaScript and the shared first-party symmetric eigensolver run in a disposable same-origin module worker; no external engine, package, or service is used.',
+  outputEvidence: 'Reports all selected positive Hessian eigenvalues, the six rigid zero-mode count, relative uncalibrated per-site fluctuation traces, exact distance-defined contacts, and the supplied 3D coordinates.',
+  inputExample: {
+    name: 'anm-tetrahedron-full-gamma1',
+    coordinatesAngstrom: [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]],
+    cutoffAngstrom: 3,
+    modeCount: 6,
+    springScale: 1,
+  },
+  evidence: [
+    { title: 'Eyal, Yang & Bahar, 2006 · Anisotropic network model: systematic evaluation and a new web interface', url: 'https://academic.oup.com/bioinformatics/article/22/21/2619/251345', checkedAt: '2026-12-06' },
+    { title: 'Eyal, Yang & Bahar, 2006 · University of Pittsburgh PDF', url: 'https://anm.csb.pitt.edu/anmdocs/2619.pdf', checkedAt: '2026-12-06' },
+    { title: 'ANM covariance, pseudoinverse, and rigid modes', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3294121/', checkedAt: '2026-12-06' },
+  ],
+  licenseNotice: 'The first-party ANM adapter, contract, worker, core, and shared numerical helper are covered by the existing Crystal Developer repository MIT License.',
+  licenseUrl: '../../LICENSE',
+  limits: [
+    'This is an original first-party anisotropic central-force network technique with exactly five input fields: name, coordinatesAngstrom, cutoffAngstrom, modeCount, and springScale. It accepts 4–20 supplied sites and requires a connected network with exactly six rigid zero modes.',
+    'Coordinates determine strict distance-based contacts and central-force directions; contact lines are not chemical bonds. Geometry is shown as supplied and is not optimized.',
+    'Eigenvalues use arbitrary model spring-scale units. Per-site outputs are relative, uncalibrated displacement-covariance traces, not B-factors. No atomistic energy, molecular dynamics, masses, physical frequencies, physical spring calibration, or unique individual degenerate-mode directions are computed.',
+    'This is distinct from nmaJS GNM and does not modify or fall back to it. The directory contains six external engines and three original first-party techniques; all three share only the symmetric eigensolver helper.',
+  ],
+  run: runFirstPartyANM,
 })]);
 
 export function getSolver(id) {

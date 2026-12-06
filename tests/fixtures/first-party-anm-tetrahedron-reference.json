@@ -1,0 +1,297 @@
+{
+  "schemaVersion": 1,
+  "status": "frozen-original-analytic-reference-before-target-observation",
+  "method": "first-party central-force ANM Hessian and exact tetrahedral graph algebra",
+  "modelLimitations": [
+    "relative harmonic-network fluctuation traces only",
+    "no masses, physical frequencies, thermal scale, calibrated B factors, experimental accuracy, or molecular energy"
+  ],
+  "inputsExactlyFiveFields": [
+    "name",
+    "coordinatesAngstrom",
+    "cutoffAngstrom",
+    "modeCount",
+    "springScale"
+  ],
+  "contactRule": "squared Euclidean distance < cutoffAngstrom^2; all selected distances are away from a cutoff boundary",
+  "tolerances": {
+    "positiveEigenvaluesAbsolute": 1e-09,
+    "relativeFluctuationsAbsolute": 1e-09
+  },
+  "derivation": {
+    "hessianBlock": "For each contact, u=(r_i-r_j)/|r_i-r_j|; add gamma*u*u^T to ii and jj blocks and subtract it from ij and ji.",
+    "edgeGram": "The six edge-extension rows have Gram matrix 2I+(1/2)A(L(K4)); edge pairs sharing a vertex have off-diagonal entry 1/2; opposite, disjoint edge pairs have entry 0.",
+    "spectrumProof": "For unsigned vertex-edge incidence B of K4, BB^T=2I+J has eigenvalues 6,2,2,2. Hence B^T B has eigenvalues 6,2,2,2,0,0, and A(L(K4))=B^T B-2I has 4,0,0,0,-2,-2. Thus the edge Gram spectrum is 4,2,2,2,1,1; nonzero eigenvalues of H=D^T D equal those of DD^T.",
+    "rigidModes": "Exact Hessian rank is 6 in 12 dimensions, yielding six zero modes; the tetrahedral geometry is nondegenerate and the six null directions are the rigid translations/rotations.",
+    "pseudoinversePolynomial": "p(x)=35/16*x-45/32*x^2+7/32*x^3 has p(0)=0,p(1)=1,p(2)=1/2,p(4)=1/4, so p(H)=H^+ for gamma=1. Exact Fraction arithmetic gives each diagonal 3x3 block trace 15/16.",
+    "springScaling": "Multiplying every Hessian block by gamma=2 doubles eigenvalues and halves the pseudoinverse, giving 15/32 per-node trace.",
+    "negativePlanar": "Exact rational Gaussian rank of the square K4 Hessian is 5 in 12 dimensions, so its nullity is 7; this is an underconstrained planar framework, not a six-rigid-mode reference."
+  },
+  "positiveCases": [
+    {
+      "input": {
+        "name": "anm-tetrahedron-full-gamma1",
+        "coordinatesAngstrom": [
+          [
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            -1,
+            -1
+          ],
+          [
+            -1,
+            1,
+            -1
+          ],
+          [
+            -1,
+            -1,
+            1
+          ]
+        ],
+        "cutoffAngstrom": 3.0,
+        "modeCount": 6,
+        "springScale": 1.0
+      },
+      "expected": {
+        "contacts": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            2,
+            3
+          ]
+        ],
+        "positiveEigenvalues": [
+          1,
+          1,
+          2,
+          2,
+          2,
+          4
+        ],
+        "zeroModeCount": 6,
+        "relativeFluctuations": [
+          0.9375,
+          0.9375,
+          0.9375,
+          0.9375
+        ]
+      }
+    },
+    {
+      "input": {
+        "name": "anm-tetrahedron-full-gamma2",
+        "coordinatesAngstrom": [
+          [
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            -1,
+            -1
+          ],
+          [
+            -1,
+            1,
+            -1
+          ],
+          [
+            -1,
+            -1,
+            1
+          ]
+        ],
+        "cutoffAngstrom": 3.0,
+        "modeCount": 6,
+        "springScale": 2.0
+      },
+      "expected": {
+        "contacts": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            2,
+            3
+          ]
+        ],
+        "positiveEigenvalues": [
+          2,
+          2,
+          4,
+          4,
+          4,
+          8
+        ],
+        "zeroModeCount": 6,
+        "relativeFluctuations": [
+          0.46875,
+          0.46875,
+          0.46875,
+          0.46875
+        ]
+      }
+    }
+  ],
+  "negativeCases": [
+    {
+      "input": {
+        "name": "anm-tetrahedron-partial-degenerate-mode",
+        "coordinatesAngstrom": [
+          [
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            -1,
+            -1
+          ],
+          [
+            -1,
+            1,
+            -1
+          ],
+          [
+            -1,
+            -1,
+            1
+          ]
+        ],
+        "cutoffAngstrom": 3.0,
+        "modeCount": 1,
+        "springScale": 1.0
+      },
+      "expectedDisposition": "reject: selected mode count splits the twofold lowest eigenvalue group"
+    },
+    {
+      "input": {
+        "name": "anm-tetrahedron-disconnected-cutoff",
+        "coordinatesAngstrom": [
+          [
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            -1,
+            -1
+          ],
+          [
+            -1,
+            1,
+            -1
+          ],
+          [
+            -1,
+            -1,
+            1
+          ]
+        ],
+        "cutoffAngstrom": 2.0,
+        "modeCount": 6,
+        "springScale": 1.0
+      },
+      "expectedDisposition": "reject: disconnected graph; zero modes exceed six",
+      "contactCount": 0,
+      "exactHessianRank": 0,
+      "zeroModeCount": 12
+    },
+    {
+      "input": {
+        "name": "anm-planar-k4-extra-zero-mode",
+        "coordinatesAngstrom": [
+          [
+            -1,
+            -1,
+            0
+          ],
+          [
+            1,
+            -1,
+            0
+          ],
+          [
+            1,
+            1,
+            0
+          ],
+          [
+            -1,
+            1,
+            0
+          ]
+        ],
+        "cutoffAngstrom": 3.0,
+        "modeCount": 6,
+        "springScale": 1.0
+      },
+      "expectedDisposition": "reject: planar framework has an extra infinitesimal out-of-plane mechanism",
+      "contactCount": 6,
+      "exactHessianRank": 5,
+      "zeroModeCount": 7
+    }
+  ],
+  "sources": [
+    {
+      "url": "https://academic.oup.com/bioinformatics/article/22/21/2619/251345",
+      "type": "primary research paper",
+      "retrievedDateUtc": "2026-12-06",
+      "evidence": "Defines ANM as cutoff-selected nodes connected by uniform harmonic springs and presents the 3N-by-3N Hessian blocks and covariance via its pseudoinverse."
+    },
+    {
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3294121/",
+      "type": "primary research article",
+      "retrievedDateUtc": "2026-12-06",
+      "evidence": "Lines 162-171 describe fixed uniform Hookean couplings, Hessian, six rigid-body zero modes, pseudoinverse over nonzero modes, and node fluctuation trace proportional to its diagonal-block trace."
+    }
+  ],
+  "notices": [
+    "This is an independently derived mathematical verification fixture, not experimental evidence or a claim of physical calibration.",
+    "The reference was frozen before viewing any target ANM implementation or output."
+  ]
+}

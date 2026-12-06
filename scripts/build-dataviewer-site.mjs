@@ -84,10 +84,12 @@ const solverCatalogueBytes = readFileSync(solverCataloguePath);
 const solverCatalogue = JSON.parse(solverCatalogueBytes);
 assert.equal(solverCatalogue.candidates?.length, 20, 'release must publish the full reviewed browser solver catalogue');
 assert.deepEqual(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented').map(candidate => candidate.id),
-  ['openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm'], 'only the eight reviewed local browser adapters are runnable in this release');
+  ['openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm'], 'only the nine reviewed local browser adapters are runnable in this release');
 assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'research-only').length, 0,
   'all research-only candidates must either be integrated or explicitly deferred for this release');
-assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 12);
+assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 11);
+assert.equal(solverCatalogue.archivedCandidates?.length, 1, 'historical AlphaFold Server record must remain separate from current catalogue counts');
+assert.equal(solverCatalogue.archivedCandidates[0]?.id, 'alphafold3-server');
 const firstPartyGnmFixtures = [
   ['tests/fixtures/first-party-gnm-cube-reference.json', '729f70f4059ad2b1a4f65917de302507404dd018f25e62931ef8215d38a1354a'],
   ['tests/fixtures/first-party-gnm-1crn-input.json', 'c34df0b43d1f9933d20e1e3ed1cf677e3aa99425e1eb02c90cfe7d85de2bb413'],
@@ -99,6 +101,16 @@ const firstPartyGnmFixtures = [
   JSON.parse(bytes.toString('utf8'));
   return { sourcePath, bytes: bytes.length, sha256: sha256Value };
 });
+const firstPartyAnmFixturePath = 'tests/fixtures/first-party-anm-tetrahedron-reference.json';
+const firstPartyAnmFixtureBytes = readFileSync(path.join(root, firstPartyAnmFixturePath));
+const firstPartyAnmFixtureSha256 = sha256(firstPartyAnmFixtureBytes);
+assert.equal(firstPartyAnmFixtureSha256, '91c84fb9700f0a151305a8c60eda1948cacd6145d5351fd3ff9297d397cbf4f1', 'frozen first-party ANM reference fixture changed');
+const firstPartyAnmFixture = JSON.parse(firstPartyAnmFixtureBytes.toString('utf8'));
+assert.deepEqual(firstPartyAnmFixture.inputsExactlyFiveFields, ['name', 'coordinatesAngstrom', 'cutoffAngstrom', 'modeCount', 'springScale']);
+assert.equal(firstPartyAnmFixture.positiveCases.length, 2);
+assert.equal(firstPartyAnmFixture.negativeCases.length, 3);
+assert.equal(firstPartyAnmFixture.tolerances.positiveEigenvaluesAbsolute, 1e-9);
+assert.equal(firstPartyAnmFixture.tolerances.relativeFluctuationsAbsolute, 1e-9);
 
 // The old R1 inventory is preserved as provenance. It describes the original
 // workbench build and is expressly superseded for final-site path claims.
@@ -154,7 +166,14 @@ const record = {
     skippedCount: solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length,
     firstPartyGnmVerificationFixtures: { sourceOnly: true, files: firstPartyGnmFixtures,
       note: 'Hash-bound fixtures used by the hosted Chrome checker; the prior 1CRN regression data is not copied into the public site bundle.' },
-    note: 'Surveyed candidates remain research or skipped entries unless separately admitted to the evidence-backed browser adapter registry.' },
+    firstPartyAnmVerificationFixture: { sourceOnly: true, path: firstPartyAnmFixturePath,
+      bytes: firstPartyAnmFixtureBytes.length, sha256: firstPartyAnmFixtureSha256,
+      positiveCases: firstPartyAnmFixture.positiveCases.length, negativeCases: firstPartyAnmFixture.negativeCases.length,
+      tolerances: firstPartyAnmFixture.tolerances,
+      note: 'Frozen first-party tetrahedron analytical reference used by the hosted Chrome checker; the fixture remains source-only.' },
+    archivedCandidateCount: solverCatalogue.archivedCandidates.length,
+    archivedCandidateIds: solverCatalogue.archivedCandidates.map(candidate => candidate.id),
+    note: 'Current catalogue entries exclude separately preserved archived research history. Runnable routes include six external engines and three original first-party techniques.' },
   orbitalLibrary: { path: 'dataviewer/orbitals/library.json', sha256: sha256(orbitalManifestBytes),
     sourceRepository: orbitalManifest.sourceRepository, sourceRef: orbitalManifest.sourceRef,
     sourceCommit: orbitalManifest.sourceCommit, workflowRunId: orbitalManifest.workflowRunId,

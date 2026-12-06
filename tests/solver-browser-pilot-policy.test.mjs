@@ -15,7 +15,7 @@ test('retired OCL-only pilot is disabled after registry expansion', () => {
   assert.match(workflow, /Retired private molecular solver pilot/u);
 });
 
-test('current solver browser checker covers all eight admitted numeric and PNG checks', () => {
+test('current solver browser checker covers all nine admitted numeric and PNG checks', () => {
   assert.match(checker, /process\.env\.PAGES_URL/u);
   assert.match(checker, /process\.env\.EXPECTED_SOURCE_COMMIT/u);
   assert.match(checker, /https:\/\/wowo515151\.github\.io/u);
@@ -58,9 +58,16 @@ test('current solver browser checker covers all eight admitted numeric and PNG c
   assert.match(checker, /first-party-gnm-partial-degenerate-mode-selection-rejects-without-stale-result/u);
   assert.match(checker, /first-party-gnm-cancel-and-clear-abort-worker-and-remove-result-and-geometry/u);
   assert.match(checker, /first-party-gnm-prior-1crn-regression-matches-contact-set-full-spectrum-invariants-and-frozen-fluctuations/u);
-  assert.match(checker, /published-research-directory-separates-eight-runnable-routes-from-12-skipped-candidates/u);
-  assert.match(checker, /candidateCount: 20, implementedCount: 8, researchOnlyCount: 0, skippedCount: 12/u);
-  assert.match(checker, /adapterRouteCount: 8/u);
+  assert.match(checker, /first-party-anm-tetrahedron\.png/u);
+  assert.match(checker, /first-party-anm-tetrahedron-human-script-export-and-contained-labeled-3d-match-frozen-reference/u);
+  assert.match(checker, /ANM license notice must resolve to the project MIT license/u);
+  assert.match(checker, /first-party-anm-gamma2-matches-double-spectrum-and-half-fluctuation-reference/u);
+  assert.match(checker, /first-party-anm-disconnected-planar-extra-mode-and-partial-degeneracy-reject-without-stale-output/u);
+  assert.match(checker, /first-party-anm-cancel-and-clear-remove-worker-result-and-geometry/u);
+  assert.match(checker, /published-research-directory-separates-nine-runnable-routes-from-11-current-deferred-candidates/u);
+  assert.match(checker, /candidateCount: 20, implementedCount: 9, researchOnlyCount: 0, skippedCount: 11/u);
+  assert.match(checker, /archivedCandidateCount: 1/u);
+  assert.match(checker, /adapterRouteCount: 9/u);
   assert.match(checker, /729f70f4059ad2b1a4f65917de302507404dd018f25e62931ef8215d38a1354a/u);
   assert.match(checker, /c34df0b43d1f9933d20e1e3ed1cf677e3aa99425e1eb02c90cfe7d85de2bb413/u);
   assert.match(checker, /7b733a200d93f72a1d8caac544d7d885e82762cac697bf3cfe39ea681865114d/u);
@@ -69,6 +76,8 @@ test('current solver browser checker covers all eight admitted numeric and PNG c
   assert.match(siteBuilder, /assert\.deepEqual\(readFileSync\(path\.join\(dist, 'LICENSE'\)\), projectLicenseBytes/u);
   assert.match(siteBuilder, /publishedPath: 'LICENSE'[\s\S]*?exactCopy: true/u);
   assert.match(siteBuilder, /firstPartyGnmVerificationFixtures/u);
+  assert.match(siteBuilder, /firstPartyAnmVerificationFixture/u);
+  assert.match(siteBuilder, /91c84fb9700f0a151305a8c60eda1948cacd6145d5351fd3ff9297d397cbf4f1/u);
   assert.match(siteBuilder, /first-party-gnm-1crn-reference\.json/u);
   assert.match(solverApp, /entry\.licenseUrl === '\.\.\/\.\.\/LICENSE'/u);
 });
@@ -82,7 +91,7 @@ test('normal Pages build and deployed Chrome jobs both retain the bounded solver
   assert.match(pagesWorkflow, /stage-qft-rhf-runtime\.py/u);
   assert.match(pagesWorkflow, /stage-public-solver-runtimes\.mjs/u);
   assert.match(pagesWorkflow, /tests\/solver-second-pass\.test\.mjs/u);
-  assert.match(pagesWorkflow, /tests\/huckel-pi\.test\.mjs tests\/first-party-symmetric-eigen\.test\.mjs tests\/first-party-gnm\.test\.mjs/u);
+  assert.match(pagesWorkflow, /tests\/huckel-pi\.test\.mjs tests\/first-party-symmetric-eigen\.test\.mjs tests\/first-party-gnm\.test\.mjs tests\/first-party-anm\.test\.mjs/u);
   assert.match(pagesWorkflow, /dataviewer-evidence\/solver-runtime-stage\.json/u);
   assert.match(siteBuilder, /publishQftRHFSTO3GRuntime/u);
   assert.ok(pagesWorkflow.indexOf('Build the R1 workbench and package the DataViewer portal')
