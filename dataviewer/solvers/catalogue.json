@@ -311,7 +311,7 @@
       "domain": "Molecular and atomistic interaction energy and force",
       "execution": "local-browser-wasm",
       "implementationStatus": "implemented",
-      "proofStatus": "Pinned hosted Chrome run matched independent LJ energy and force oracles, confirmed supplied positions/units, cancellation, script parity, and contained 3D rendering; public deployed verification is pending.",
+      "proofStatus": "The normal hosted Chrome release verifies bounded explicit two-site Lennard-Jones energy and force cases, supplied positions and units, human/script parity, cancellation, and contained 3D rendering; this is not a molecular force-field parameterization.",
       "primaryLinks": [
         { "label": "Molarium Local Lab 1.0.0 runtime manifest", "url": "https://molarium.org/local-lab-manifest.json" },
         { "label": "Reviewed OpenMM C bridge source", "url": "https://github.com/rafwiewiora/molarium/blob/f362735706a3455ab37f2a16d94acf9cbbccdc2e/openmm/molarium_openmm.cpp" },
@@ -326,7 +326,7 @@
       "domain": "Molecular quantum chemistry",
       "execution": "local-browser-javascript",
       "implementationStatus": "implemented",
-      "proofStatus": "Pinned Chrome CPU run matched the independently documented H2 RHF/STO-3G total energy, reproduced the nuclear-repulsion source-unit value, responded to changed geometry, and rendered both hydrogen atoms inside the viewer panel; public deployed verification is pending.",
+      "proofStatus": "The normal hosted Chrome release verifies the CPU-only neutral-singlet H2 RHF/STO-3G case at supplied geometry against independent total-energy and nuclear-repulsion references, changed-geometry response, human/script parity, and contained 3D. This does not claim WebGPU execution or general molecular coverage.",
       "primaryLinks": [
         { "label": "webgpu-q application and general WebGPU route", "url": "https://webgpu-q.vercel.app/" },
         { "label": "webgpu-q source project", "url": "https://github.com/abgnydn/webgpu-q" },
@@ -365,7 +365,7 @@
       "domain": "Coarse-grained spatial contact networks",
       "execution": "local-browser-javascript",
       "implementationStatus": "implemented",
-      "proofStatus": "First-party adapter and frozen analytic/1CRN fixtures are integrated; normal hosted Chrome numeric, human/script, and contained-3D verification is pending.",
+      "proofStatus": "The normal hosted Chrome release verifies synthetic cube graph cases against frozen spectrum and fluctuation references, a 46-node 1CRN contact/fluctuation regression, human/script behavior, and contained contact-network 3D. The 1CRN checks cover contact topology, per-node fluctuations, and spectral trace invariants; they do not establish broader protein accuracy or individual eigenvalue references.",
       "primaryLinks": [
         { "label": "Bahar, Atilgan & Erman, 1997 · Gaussian network model", "url": "https://pubmed.ncbi.nlm.nih.gov/9218955/" },
         { "label": "Original GNM paper", "url": "https://ccbb.pitt.edu/archive/PDFs/DynPro97.pdf" },
