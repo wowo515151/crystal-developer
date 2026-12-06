@@ -1,0 +1,503 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const MAX_FILE_BYTES = 32 * 1024 * 1024;
+const MAX_SOURCE_BYTES = 180 * 1024 * 1024;
+const MAX_FILE_COUNT = 20_000;
+const MAX_TREE_BYTES = 16 * 1024 * 1024;
+const MAX_REPORT_BYTES = 16 * 1024 * 1024;
+const MAX_ARCHIVE_BYTES = 200 * 1024 * 1024;
+const WRAPPER = Object.freeze({
+  name: 'lammps.js', repository: 'https://github.com/andeplane/lammps.js.git',
+  commit: 'c6e5499716c87ba688d60e9b90edbc49d5fb748c', tree: '6b23ba047a56ee352efd41529e50c43b3fdf33dd',
+});
+const NATIVE = Object.freeze({
+  name: 'LAMMPS', repository: 'https://github.com/lammps/lammps.git',
+  commit: '098ffdefa525cabc82272925de02e9884f58c657', tree: 'fb46e34ff904f48a3a68191e27f00a091c376d15',
+});
+const FIRST_PARTY = Object.freeze([
+  'package.json',
+  'package-lock.json',
+  'LICENSE',
+  'solver-pipeline/lammps-runtime/package.json',
+  'solver-pipeline/lammps-runtime/package-lock.json',
+  'solver-pipeline/lammps-runtime/site/index.html',
+  'solver-pipeline/lammps-runtime/site/pilot.mjs',
+  'solver-pipeline/lammps-runtime/site/position-transport.mjs',
+  '.github/workflows/lammps-browser-pilot.yml',
+  'scripts/acquisition.mjs',
+  'scripts/bootstrap-policy.mjs',
+  'scripts/check-lammps-browser-pilot.mjs',
+  'scripts/lammps-runtime-import-closure.mjs',
+  'scripts/stage-lammps-browser-pilot.mjs',
+  'scripts/stage-lammps-source-packet.mjs',
+  'scripts/lammps-source-packet-policy.test.mjs',
+  '.github/workflows/lammps-source-packet-inspection.yml',
+]);
+const SOURCE_EXTENSIONS = new Set([
+  '.c', '.cc', '.cpp', '.cxx', '.h', '.hh', '.hpp', '.hxx', '.f', '.for', '.f77', '.f90', '.f95', '.f03',
+  '.inc', '.py', '.sh', '.bash', '.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx', '.d.ts', '.json', '.yaml', '.yml',
+  '.toml', '.cfg', '.ini', '.cmake', '.in', '.patch', '.diff', '.txt', '.md', '.xml', '.make', '.mk', '.am', '.ac',
+]);
+const OMITTED_DIRS = new Set(['.git', 'build', 'dist', 'node_modules', 'examples', 'example', 'tests', 'test', 'bench', 'benchmarks', 'docs', 'doc', 'tutorial', 'tutorials', 'potentials', 'models', 'data', 'datasets']);
+const OMITTED_EXTENSIONS = new Set(['.bin', '.wasm', '.so', '.dll', '.dylib', '.exe', '.pdf', '.png', '.jpg', '.jpeg', '.gif', '.zip', '.gz', '.tar', '.tgz', '.dcd', '.dump', '.restart', '.lammpstrj', '.xyz', '.pdb', '.data', '.mp4', '.webm']);
+const NOTICE_RE = /^(?:licen[cs]e|copying|notice|copyright|authors)(?:[._-].*)?$/iu;
+const BUILD_BASENAMES = new Set(['Makefile', 'Makefile.package', 'Makefile.package.settings', 'CMakeLists.txt', 'configure', 'config.guess', 'config.sub', 'emsdk_manifest.txt']);
+const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
+const sha1 = bytes => createHash('sha1').update(bytes).digest('hex');
+
+export function validateGitPath(relative) {
+  assert.equal(typeof relative, 'string');
+  assert.ok(relative.length > 0 && relative.length <= 1024, 'source path length out of bounds');
+  assert.ok(!relative.includes('\\') && !relative.startsWith('/') && !/^[A-Za-z]:/u.test(relative), 'unsafe source path');
+  assert.ok(!/[\u0000-\u001f\u007f]/u.test(relative), 'control character in source path');
+  const parts = relative.split('/');
+  assert.ok(parts.every(part => part && part !== '.' && part !== '..'), 'source path traversal');
+  return parts;
+}
+
+export function parseLsTree(output) {
+  assert.ok(Buffer.isBuffer(output) && output.length <= MAX_TREE_BYTES, 'Git tree listing exceeds bound');
+  const records = [];
+  let offset = 0;
+  while (offset < output.length) {
+    const end = output.indexOf(0, offset);
+    assert.ok(end >= 0, 'Git tree listing is not NUL-terminated');
+    const tab = output.indexOf(9, offset);
+    assert.ok(tab >= 0 && tab < end, 'Git tree record lacks path delimiter');
+    const metadata = output.subarray(offset, tab).toString('ascii').trim().split(/\s+/u);
+    assert.equal(metadata.length, 4, 'long Git tree metadata must include object size');
+    const [mode, type, oid, rawSize] = metadata;
+    const size = rawSize === '-' ? null : Number(rawSize);
+    const relative = new TextDecoder('utf-8', { fatal: true }).decode(output.subarray(tab + 1, end));
+    validateGitPath(relative);
+    assert.match(mode, /^[0-7]{6}$/u);
+    assert.ok(['blob', 'commit'].includes(type));
+    assert.match(oid, /^[a-f0-9]{40}$/u);
+    if (type === 'blob') assert.ok(Number.isSafeInteger(size) && size >= 0, 'blob size must be a nonnegative integer');
+    else assert.equal(size, null, "submodule tree entry must have '-' size");
+    records.push({ mode, type, oid, size, path: relative });
+    offset = end + 1;
+  }
+  assert.ok(records.length <= MAX_FILE_COUNT * 2, 'Git tree entry count exceeds bound');
+  return records;
+}
+
+function textSourcePath(relative) {
+  const parts = validateGitPath(relative);
+  const basename = parts.at(-1);
+  const ext = path.posix.extname(basename).toLowerCase();
+  return !OMITTED_EXTENSIONS.has(ext) && (SOURCE_EXTENSIONS.has(ext) || BUILD_BASENAMES.has(basename)
+    || /^README/iu.test(basename) || /^Makefile(?:\.|$)/iu.test(basename) || NOTICE_RE.test(basename));
+}
+
+export function selectWrapperPath(relative) {
+  const parts = validateGitPath(relative);
+  if (parts.some(part => OMITTED_DIRS.has(part.toLowerCase()))) return false;
+  const basename = parts.at(-1);
+  const rootConfig = parts.length === 1 && (
+    NOTICE_RE.test(basename) || /^(?:README|LAMMPS-patches)(?:\..*)?$/iu.test(basename)
+    || /^(?:package(?:-lock)?\.json|tsconfig(?:\.[^/]*)?\.json|vitest\.config\.[cm]?js|emsdk_manifest\.txt|\.gitignore)$/iu.test(basename)
+  );
+  const sourceArea = parts[0] === 'types' || parts[0] === 'scripts'
+    || parts[0] === 'cpp' && (parts[1] === 'patches' || parts[1] === 'lammpsweb' || parts[1] === 'extra_src' || parts.length === 2)
+    || ['client.ts', 'worker-client.ts', 'worker-host.ts', 'worker-protocol.ts', 'worker.ts'].includes(relative);
+  return rootConfig || (sourceArea && textSourcePath(relative));
+}
+
+export function selectNativePath(relative) {
+  const parts = validateGitPath(relative);
+  if (parts.some(part => OMITTED_DIRS.has(part.toLowerCase()))) return false;
+  const basename = parts.at(-1);
+  const rootBuildOrNotice = parts.length === 1 && (
+    NOTICE_RE.test(basename) || /^(?:README.*|CMakeLists\.txt|CMake(?:User)?Presets.*\.json|Makefile.*|Install\.sh|configure|config\.(?:guess|sub)|.*\.cmake|.*\.cmake\.in|.*\.mk|.*\.in|.*\.(?:json|ya?ml|toml|cfg|ini|sh|py))$/iu.test(basename)
+  );
+  const buildArea = ['src', 'lib', 'cmake'].includes(parts[0]);
+  return rootBuildOrNotice || (buildArea && textSourcePath(relative));
+}
+
+export function gitBlobSha1(bytes) {
+  const header = Buffer.from(`blob ${bytes.length}\0`, 'ascii');
+  return sha1(Buffer.concat([header, bytes]));
+}
+
+export function parseBatchObjects(output, expected) {
+  assert.ok(Buffer.isBuffer(output) && output.length <= MAX_SOURCE_BYTES + expected.length * 96, 'Git blob batch exceeds bound');
+  const blobs = [];
+  let offset = 0;
+  for (const item of expected) {
+    const headerEnd = output.indexOf(10, offset);
+    assert.ok(headerEnd >= 0, 'Git blob header missing');
+    const header = output.subarray(offset, headerEnd).toString('ascii').split(' ');
+    assert.equal(header.length, 3);
+    assert.equal(header[0], item.oid, 'Git blob order or identity mismatch');
+    assert.equal(header[1], 'blob');
+    const size = Number(header[2]);
+    assert.ok(Number.isSafeInteger(size) && size >= 0 && size <= MAX_FILE_BYTES);
+    assert.equal(size, item.size, 'Git blob size differs from pinned tree metadata');
+    const start = headerEnd + 1, end = start + size;
+    assert.ok(end < output.length && output[end] === 10, 'Git blob body is truncated or malformed');
+    const bytes = output.subarray(start, end);
+    assert.equal(gitBlobSha1(bytes), item.oid, 'Git blob SHA-1 differs from pinned tree');
+    blobs.push(bytes);
+    offset = end + 1;
+  }
+  assert.equal(offset, output.length, 'Git blob batch has unaccounted bytes');
+  return blobs;
+}
+
+export function expectedArchiveEntries(inventory) {
+  const entries = new Set(['source']);
+  for (const item of inventory) {
+    const parts = validateGitPath(item.path);
+    for (let index = 1; index < parts.length; index++) entries.add(parts.slice(0, index).join('/'));
+    entries.add(item.path);
+  }
+  return [...entries].sort((a, b) => a.localeCompare(b, 'en'));
+}
+
+export function verifyArchiveListing(entries, inventory) {
+  const actual = entries.map(entry => {
+    const normalized = entry.endsWith('/') ? entry.slice(0, -1) : entry;
+    validateGitPath(normalized);
+    assert.ok(normalized === 'source' || normalized.startsWith('source/'), 'archive contains a path outside its source root');
+    return normalized;
+  }).sort((a, b) => a.localeCompare(b, 'en'));
+  assert.deepEqual(actual, expectedArchiveEntries(inventory), 'archive listing differs from the complete source inventory');
+  return true;
+}
+
+function assertHostedIdentity(env = process.env) {
+  assert.equal(env.GITHUB_ACTIONS, 'true');
+  assert.equal(env.RUNNER_ENVIRONMENT, 'github-hosted');
+  assert.equal(env.RUNNER_OS, 'Linux');
+  assert.equal(env.GITHUB_REPOSITORY, 'wowo515151/crystal-developer');
+  assert.equal(env.GITHUB_EVENT_NAME, 'workflow_dispatch');
+  assert.equal(env.GITHUB_REF, 'refs/heads/main');
+  assert.equal(env.GITHUB_WORKFLOW_REF, 'wowo515151/crystal-developer/.github/workflows/lammps-source-packet-inspection.yml@refs/heads/main');
+  assert.equal(env.HOSTED_EXECUTION_AUTHORIZED, 'true');
+  assert.match(env.GITHUB_SHA ?? '', /^[a-f0-9]{40}$/u);
+  assert.match(env.GITHUB_RUN_ID ?? '', /^[0-9]+$/u);
+  assert.match(env.GITHUB_RUN_ATTEMPT ?? '', /^[0-9]+$/u);
+  assert.equal(env.EXPECTED_SOURCE_COMMIT, env.GITHUB_SHA);
+  assert.match(env.RUNNER_TEMP ?? '', /^\//u);
+}
+
+function git(cwd, args, options = {}) {
+  return execFileSync('git', ['-c', 'core.hooksPath=/dev/null', '-c', 'filter.lfs.smudge=', '-c', 'filter.lfs.process=', ...args], {
+    cwd, encoding: options.encoding ?? 'buffer', input: options.input, timeout: options.timeout ?? 120_000,
+    maxBuffer: options.maxBuffer ?? MAX_TREE_BYTES, env: {
+      ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null', GIT_TERMINAL_PROMPT: '0',
+    },
+  });
+}
+
+function safeOutputRoot() {
+  const runnerTemp = realpathSync(process.env.RUNNER_TEMP);
+  const output = path.resolve(runnerTemp, `lammps-source-packet-${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT}`);
+  assert.ok(output.startsWith(runnerTemp + path.sep), 'source packet output must be under RUNNER_TEMP');
+  assert.ok(!existsSync(output), 'refusing to reuse source packet output directory');
+  return { runnerTemp, output };
+}
+
+function isSafeSymlinkTarget(relative, targetBytes) {
+  const target = targetBytes.toString('utf8');
+  if (!target || target.includes('\\') || target.startsWith('/') || /[\u0000-\u001f\u007f]/u.test(target)) return false;
+  const resolved = path.posix.normalize(path.posix.join(path.posix.dirname(relative), target));
+  return resolved !== '..' && !resolved.startsWith('../') && !path.posix.isAbsolute(resolved);
+}
+
+function checkSelectedArea(records, predicate, label, required) {
+  const selected = records.filter(item => item.type === 'blob' && predicate(item.path));
+  assert.ok(selected.length <= MAX_FILE_COUNT, `${label} source file count exceeds bound`);
+  const bytes = selected.reduce((sum, item) => sum + item.size, 0);
+  assert.ok(bytes <= MAX_SOURCE_BYTES, `${label} source bytes exceed bound`);
+  for (const name of required) assert.ok(selected.some(item => name(item.path)), `${label} lacks required source area`);
+  return selected;
+}
+
+function excludedCategory(item, predicate) {
+  if (item.type === 'commit') return 'submodule-pointer-not-vendored';
+  const parts = item.path.split('/');
+  const omitted = parts.find(part => OMITTED_DIRS.has(part.toLowerCase()));
+  if (omitted && ['potentials', 'models', 'data', 'datasets'].includes(omitted.toLowerCase())) return 'user-potential-model-or-data';
+  if (omitted && ['dist', 'build', 'node_modules'].includes(omitted.toLowerCase())) return 'generated-build-output-or-vendor-copy';
+  if (omitted) return 'examples-tests-or-documentation';
+  if (OMITTED_EXTENSIONS.has(path.posix.extname(item.path).toLowerCase())) return 'binary-model-or-runtime-artifact';
+  if (!textSourcePath(item.path)) return 'non-source-data-or-unrecognized-file-type';
+  if (!predicate(item.path)) return 'outside-selected-source-area';
+  return 'not-selected';
+}
+
+function selectionSummary(records, predicate) {
+  const counts = { gitTreeEntries: records.length, gitBlobEntries: 0, selectedFiles: 0, selectedBytes: 0, excluded: {} };
+  for (const item of records) {
+    if (item.type === 'blob') counts.gitBlobEntries++;
+    if (item.type === 'blob' && predicate(item.path)) {
+      counts.selectedFiles++;
+      counts.selectedBytes += item.size;
+    } else {
+      const category = excludedCategory(item, predicate);
+      counts.excluded[category] = (counts.excluded[category] ?? 0) + 1;
+    }
+  }
+  return counts;
+}
+
+function treeRecords(repoDir, commit, expectedTree) {
+  assert.equal(git(repoDir, ['rev-parse', `${commit}^{commit}`], { encoding: 'utf8' }).trim(), commit);
+  assert.equal(git(repoDir, ['rev-parse', `${commit}^{tree}`], { encoding: 'utf8' }).trim(), expectedTree);
+  return parseLsTree(git(repoDir, ['ls-tree', '-r', '-l', '-z', '--full-tree', commit]));
+}
+
+function fetchPinnedRepository(output, source) {
+  const directory = path.join(output, 'git', source.name === 'lammps.js' ? 'wrapper' : 'native');
+  mkdirSync(directory, { recursive: true, mode: 0o700 });
+  git(directory, ['init', '--quiet']);
+  git(directory, ['remote', 'add', 'origin', source.repository]);
+  git(directory, ['fetch', '--quiet', '--depth=1', '--filter=blob:none', '--no-tags', 'origin', source.commit], { encoding: 'utf8', timeout: 240_000, maxBuffer: 1024 * 1024 });
+  const commit = git(directory, ['rev-parse', 'FETCH_HEAD^{commit}'], { encoding: 'utf8' }).trim();
+  const tree = git(directory, ['rev-parse', 'FETCH_HEAD^{tree}'], { encoding: 'utf8' }).trim();
+  assert.equal(commit, source.commit, `${source.name} commit changed`);
+  assert.equal(tree, source.tree, `${source.name} tree changed`);
+  const records = treeRecords(directory, source.commit, source.tree);
+  return { directory, records };
+}
+
+function selectedSourceCommit(projectRoot) {
+  const commit = process.env.GITHUB_SHA;
+  assert.equal(git(projectRoot, ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(), commit, 'first-party source checkout differs from workflow SHA');
+  return commit;
+}
+
+function writePacketFiles(packetRoot, namespace, selected, blobs, inventory) {
+  assert.equal(selected.length, blobs.length);
+  for (let index = 0; index < selected.length; index++) {
+    const item = selected[index], bytes = blobs[index];
+    assert.equal(bytes.length, item.size);
+    assert.ok(bytes.length <= MAX_FILE_BYTES);
+    const relative = `${namespace}/${item.path}`;
+    const parts = validateGitPath(relative);
+    const destination = path.resolve(packetRoot, ...parts);
+    assert.ok(destination.startsWith(path.resolve(packetRoot) + path.sep), 'packet path escapes root');
+    mkdirSync(path.dirname(destination), { recursive: true, mode: 0o755 });
+    const entry = {
+      path: relative, mode: item.mode, bytes: bytes.length, gitBlob: item.oid,
+      sha256: sha256(bytes),
+    };
+    if (item.mode === '120000') {
+      assert.ok(isSafeSymlinkTarget(relative, bytes), 'unsafe source symlink target');
+      symlinkSync(bytes.toString('utf8'), destination);
+      entry.kind = 'symlink'; entry.target = bytes.toString('utf8');
+    } else {
+      assert.ok(item.mode === '100644' || item.mode === '100755', 'unhandled executable source mode');
+      if (bytes.includes(0)) throw new Error('selected source file is binary; closure assessment cannot silently omit it');
+      writeFileSync(destination, bytes, { flag: 'wx', mode: item.mode === '100755' ? 0o755 : 0o644 });
+      entry.kind = 'file';
+    }
+    inventory.push(entry);
+  }
+}
+
+function batchBlobs(repoDir, selected) {
+  if (!selected.length) return [];
+  const requestedBytes = selected.reduce((sum, item) => sum + item.size, 0);
+  assert.ok(requestedBytes <= MAX_SOURCE_BYTES, 'selected blob bytes exceed bound');
+  const output = git(repoDir, ['cat-file', '--batch'], {
+    input: Buffer.from(selected.map(item => item.oid).join('\n') + '\n', 'ascii'),
+    timeout: 240_000, maxBuffer: MAX_SOURCE_BYTES + selected.length * 96 + 1024 * 1024,
+  });
+  return parseBatchObjects(output, selected);
+}
+
+function treeSubmodules(records, relevantPrefixes) {
+  return records.filter(item => item.type === 'commit' && relevantPrefixes.some(prefix => item.path === prefix || item.path.startsWith(prefix + '/')))
+    .map(({ mode, oid, path: relative }) => ({ path: relative, mode, commit: oid }));
+}
+
+function sourceAreas(wrapper, native) {
+  return {
+    wrapper: {
+      npmManifest: wrapper.filter(item => item.path === 'package.json').length,
+      wrapperTypeScript: wrapper.filter(item => /\.(?:ts|tsx)$/iu.test(item.path)).length,
+      cppBuildRecipe: wrapper.filter(item => item.path === 'cpp/build.py').length,
+      patches: wrapper.filter(item => item.path.startsWith('cpp/patches/')).length,
+      customInterfaces: wrapper.filter(item => item.path.startsWith('cpp/lammpsweb/')).length,
+      extraSource: wrapper.filter(item => item.path.startsWith('cpp/extra_src/')).length,
+      licensesAndReadmes: wrapper.filter(item => NOTICE_RE.test(path.posix.basename(item.path)) || /^README/iu.test(path.posix.basename(item.path))).length,
+    },
+    native: {
+      rootLicense: native.filter(item => item.path === 'LICENSE').length,
+      src: native.filter(item => item.path.startsWith('src/')).length,
+      lib: native.filter(item => item.path.startsWith('lib/')).length,
+      cmake: native.filter(item => item.path.startsWith('cmake/')).length,
+      rootBuildFiles: native.filter(item => item.path.includes('/') === false && /^(?:CMakeLists\.txt|Makefile.*|README.*|Install\.sh|.*\.cmake|.*\.in)$/iu.test(item.path)).length,
+    },
+  };
+}
+
+function tarArchive(packetRoot, archivePath) {
+  execFileSync('tar', [
+    '--format=posix', '--sort=name', '--mtime=@0', '--owner=0', '--group=0', '--numeric-owner',
+    '-czf', archivePath, '-C', packetRoot, 'source',
+  ], { timeout: 240_000, maxBuffer: 2 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
+  const stat = lstatSync(archivePath);
+  assert.ok(stat.isFile() && !stat.isSymbolicLink() && stat.size > 0 && stat.size <= MAX_ARCHIVE_BYTES, 'source archive size out of bounds');
+  const listed = execFileSync('tar', ['-tzf', archivePath], { encoding: 'utf8', timeout: 240_000, maxBuffer: 8 * 1024 * 1024 });
+  const paths = listed.trimEnd().split('\n').filter(Boolean);
+  assert.ok(paths.length <= MAX_FILE_COUNT * 2, 'archive entry count exceeds bound');
+  return { bytes: stat.size, sha256: sha256(readFileSync(archivePath)), entryCount: paths.length, paths };
+}
+
+function reportBytes(report) {
+  const bytes = Buffer.from(JSON.stringify(report, null, 2) + '\n');
+  assert.ok(bytes.length <= MAX_REPORT_BYTES, 'source inventory report exceeds bound');
+  return bytes;
+}
+
+export function buildLammpsSourcePacketPlan({ wrapperRecords, nativeRecords }) {
+  const wrapper = checkSelectedArea(wrapperRecords, selectWrapperPath, 'wrapper', [
+    p => p === 'LICENSE', p => p === 'package.json', p => p === 'cpp/build.py',
+    p => p.startsWith('cpp/patches/'), p => p.startsWith('cpp/lammpsweb/'), p => p.startsWith('cpp/extra_src/'),
+  ]);
+  const native = checkSelectedArea(nativeRecords, selectNativePath, 'native LAMMPS', [
+    p => p === 'LICENSE', p => p.startsWith('src/'), p => p.startsWith('lib/'), p => p.startsWith('cmake/'),
+  ]);
+  const total = wrapper.concat(native).reduce((sum, item) => sum + item.size, 0);
+  assert.ok(total <= MAX_SOURCE_BYTES, 'combined source snapshot exceeds bound');
+  return { wrapper, native, bytes: total };
+}
+
+export async function createLammpsSourcePacket({ outputRoot, retainPayload = false } = {}) {
+  assertHostedIdentity();
+  const projectRoot = process.cwd();
+  const runnerTemp = realpathSync(process.env.RUNNER_TEMP);
+  const output = path.resolve(outputRoot ?? safeOutputRoot().output);
+  const inspection = !retainPayload;
+  if (inspection) assert.ok(output.startsWith(runnerTemp + path.sep), 'inspection packet must stay under RUNNER_TEMP');
+  assert.ok(!existsSync(output), 'refusing to reuse source packet output directory');
+  mkdirSync(output, { recursive: true, mode: 0o700 });
+  const packetRoot = path.join(output, 'packet');
+  const archivePath = path.join(output, 'lammps-corresponding-source.tar.gz');
+  const reportPath = path.join(output, 'lammps-source-packet-manifest.json');
+  let phase = 'hosted-identity';
+  let report = {
+    schema: 'crystaldeveloper.lammps-corresponding-source-packet.v1', state: 'running',
+    sourceRepository: process.env.GITHUB_REPOSITORY, sourceCommit: process.env.GITHUB_SHA,
+    runId: process.env.GITHUB_RUN_ID, runAttempt: process.env.GITHUB_RUN_ATTEMPT,
+    package: { name: 'lammps.js', version: '1.6.2', integrity: 'sha512-8VkygwFxcR73Qu0V2C+B32k6H4UwTwrT8ql+nRyy38QqsW6eKFF16V762cN6YvIUcppb9oRCDTLwynSB6B8WxA==' },
+    upstream: { wrapper: WRAPPER, native: NATIVE },
+    selectedBuild: { variant: 'serial', lammpsPackage: 'MOLECULE', mpi: 'MPI stubs', unselectedVariants: ['Atomify', 'KOKKOS'] },
+    bounds: { maxFileBytes: MAX_FILE_BYTES, maxSourceBytes: MAX_SOURCE_BYTES, maxFiles: MAX_FILE_COUNT, maxArchiveBytes: MAX_ARCHIVE_BYTES, maxReportBytes: MAX_REPORT_BYTES },
+    inventory: [], sourceAreas: null, submodules: [], excluded: { potentialsModelsAndUserData: true, binaryOutputs: true, examplesTestsAndDocumentation: true, unselectedRuntimeVariants: true },
+    selectionSummary: null,
+    sourceCompleteness: { state: 'not-yet-assessed', note: 'This source-only job does not execute upstream build scripts, compile, or attest a byte-identical rebuild. It records exact selected snapshot coverage and unresolved submodules rather than inferring a complete compiler-input closure.' },
+    archive: null, retainedPayload: false, failurePhase: null, failureCode: null,
+  };
+  let clonesRoot;
+  try {
+    phase = 'project-identity';
+    const projectCommit = selectedSourceCommit(projectRoot);
+    const projectTree = git(projectRoot, ['rev-parse', `${projectCommit}^{tree}`], { encoding: 'utf8' }).trim();
+    phase = 'pinned-source-fetch';
+    clonesRoot = path.join(output, 'git');
+    const wrapperRepo = fetchPinnedRepository(output, WRAPPER);
+    const nativeRepo = fetchPinnedRepository(output, NATIVE);
+    const wrapperSubmodules = treeSubmodules(wrapperRepo.records, ['cpp', 'src', 'types']);
+    const nativeSubmodules = treeSubmodules(nativeRepo.records, ['src', 'lib', 'cmake']);
+    report.submodules = [...wrapperSubmodules.map(item => ({ repository: WRAPPER.name, ...item })), ...nativeSubmodules.map(item => ({ repository: NATIVE.name, ...item }))];
+    phase = 'source-selection';
+    const selected = buildLammpsSourcePacketPlan({ wrapperRecords: wrapperRepo.records, nativeRecords: nativeRepo.records });
+    report.selectionSummary = {
+      wrapper: selectionSummary(wrapperRepo.records, selectWrapperPath),
+      native: selectionSummary(nativeRepo.records, selectNativePath),
+    };
+    const firstPartyRecords = FIRST_PARTY.map(relative => {
+      const parts = validateGitPath(relative);
+    const metadata = git(projectRoot, ['ls-tree', '-l', '-z', projectCommit, '--', relative]);
+      const parsed = parseLsTree(metadata);
+      assert.equal(parsed.length, 1, `first-party path missing from pinned project commit: ${relative}`);
+      const entry = parsed[0];
+      assert.equal(entry.type, 'blob');
+      const bytes = readFileSync(path.resolve(projectRoot, ...parts));
+      assert.equal(gitBlobSha1(bytes), entry.oid, `first-party working file differs from source commit: ${relative}`);
+      assert.ok(bytes.length > 0 && bytes.length <= MAX_FILE_BYTES && !bytes.includes(0));
+      return { ...entry, size: bytes.length, relative, bytes };
+    });
+    const combinedBytes = selected.bytes + firstPartyRecords.reduce((sum, item) => sum + item.size, 0);
+    assert.ok(combinedBytes <= MAX_SOURCE_BYTES, 'combined packet including project glue exceeds bound');
+    assert.ok(selected.wrapper.length + selected.native.length + firstPartyRecords.length <= MAX_FILE_COUNT);
+    phase = 'source-copy';
+    mkdirSync(path.join(packetRoot, 'source'), { recursive: true, mode: 0o755 });
+    const wrapperBlobs = batchBlobs(wrapperRepo.directory, selected.wrapper);
+    const nativeBlobs = batchBlobs(nativeRepo.directory, selected.native);
+    writePacketFiles(packetRoot, 'source/upstream/lammps.js', selected.wrapper, wrapperBlobs, report.inventory);
+    writePacketFiles(packetRoot, 'source/upstream/lammps', selected.native, nativeBlobs, report.inventory);
+    for (const item of firstPartyRecords) {
+      const bytes = item.bytes;
+      const relative = `source/project/${item.relative}`;
+      const target = path.resolve(packetRoot, ...validateGitPath(relative));
+      assert.ok(target.startsWith(path.resolve(packetRoot) + path.sep));
+      mkdirSync(path.dirname(target), { recursive: true, mode: 0o755 });
+      writeFileSync(target, bytes, { flag: 'wx', mode: item.mode === '100755' ? 0o755 : 0o644 });
+      report.inventory.push({ path: relative, mode: item.mode, bytes: bytes.length, gitBlob: item.oid, sha256: sha256(bytes), kind: 'first-party-project-source', projectCommit });
+    }
+    report.inventory.sort((a, b) => a.path.localeCompare(b.path, 'en'));
+    const areas = sourceAreas(selected.wrapper, selected.native);
+    report.sourceAreas = { ...areas, wrapperTreeEntries: wrapperRepo.records.length, nativeTreeEntries: nativeRepo.records.length, firstPartySources: firstPartyRecords.length };
+    report.sourceCompleteness = {
+      state: report.submodules.length ? 'unresolved-submodule-pointers' : 'selected-source-snapshot-not-build-attested',
+      note: 'Pinned wrapper and native commits/tree IDs, all selected source blobs, required serial build recipe/config, patches, custom interfaces, extra source, native src/lib/cmake, root notices, and project integration files are recorded. No upstream build ran; this packet does not claim a byte-identical rebuild or cryptographically prove every compiler input. Review reported submodule pointers and the upstream build recipe before public release.',
+      unresolvedSubmoduleCount: report.submodules.length,
+      reviewerReleaseCheck: 'Confirm selected MOLECULE/MPI-stub build inputs against the pinned wrapper build recipe and captured file inventory. If a source dependency is a submodule or selected source path is missing, resolve it with its exact commit before any public release.',
+    };
+    phase = 'archive-and-inventory';
+    const tar = tarArchive(packetRoot, archivePath);
+    verifyArchiveListing(tar.paths, report.inventory);
+    report.archive = { fileName: 'lammps-corresponding-source.tar.gz', bytes: tar.bytes, sha256: tar.sha256, entryCount: tar.entryCount, inventoryFileCount: report.inventory.length };
+    report.archiveContentRoot = 'source/';
+    report.integrity = {
+      wrapperCommitVerified: true, wrapperTreeVerified: true, nativeCommitVerified: true, nativeTreeVerified: true,
+      everyFileGitBlobSha1Verified: true, everyFileSha256Recorded: true, archiveListingPathChecked: true,
+      archiveInventoryCount: report.inventory.length, tarListingCount: tar.entryCount,
+    };
+    report.retainedPayload = Boolean(retainPayload);
+    report.state = 'staged-private-source-packet';
+    if (!retainPayload) report.archive.disposition = 'created and hashed on hosted runner; archive and source trees are removed before the inspection report is retained';
+    else report.archive.disposition = 'retained under caller-provided hosted release staging directory';
+    phase = 'write-report';
+    writeFileSync(reportPath, reportBytes(report), { flag: 'wx', mode: 0o600 });
+    return { reportPath, archivePath: retainPayload ? archivePath : null, report };
+  } catch (error) {
+    report.state = 'failed';
+    report.failurePhase = phase;
+    report.failureCode = error?.code === 'ENOENT' ? 'REQUIRED_SOURCE_OR_TOOL_MISSING' : error?.code === 'ETIMEDOUT' ? 'HOSTED_STEP_TIMEOUT' : error?.name === 'AssertionError' ? 'SOURCE_IDENTITY_OR_BOUND_CHECK_FAILED' : 'SOURCE_PACKET_STAGE_FAILED';
+    const failure = Buffer.from(JSON.stringify(report, null, 2) + '\n');
+    if (failure.length <= MAX_REPORT_BYTES && !existsSync(reportPath)) writeFileSync(reportPath, failure, { flag: 'wx', mode: 0o600 });
+    return { reportPath, archivePath: null, report };
+  } finally {
+    for (const target of [clonesRoot, packetRoot, retainPayload ? null : archivePath]) {
+      if (!target || !existsSync(target)) continue;
+      const resolved = path.resolve(target);
+      assert.ok(resolved.startsWith(output + path.sep), 'cleanup target escaped owned source packet directory');
+      rmSync(resolved, { recursive: true, force: true });
+    }
+  }
+}
+
+export function validateReportBudget(report) {
+  return reportBytes(report).length;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  assert.equal(process.argv[2], '--inspect', 'only the hosted manual inspection entry point is enabled');
+  assertHostedIdentity();
+  const { output } = safeOutputRoot();
+  const result = await createLammpsSourcePacket({ outputRoot: output, retainPayload: false });
+  process.stdout.write(JSON.stringify({ reportPath: result.reportPath, state: result.report.state, archive: result.report.archive, sourceCompleteness: result.report.sourceCompleteness }) + '\n');
+  if (result.report.state !== 'staged-private-source-packet') process.exitCode = 1;
+}
