@@ -69,6 +69,8 @@ jobs:
           GH_API_TOKEN: ${{ github.token }}
         run: /usr/bin/python3 -I -B scripts/stage-qft-rhf-runtime.py
       - name: Stage exact pinned secondary browser solver runtimes on the hosted runner
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/stage-public-solver-runtimes.mjs
       - name: Build the R1 workbench and package the DataViewer portal
         run: node scripts/build-dataviewer-site.mjs
