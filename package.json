@@ -47,5 +47,10 @@
   },
   "allowScripts": {
     "fsevents": false
+  },
+  "overrides": {
+    "monaco-editor": {
+      "dompurify": "3.5.1"
+    }
   }
 }
