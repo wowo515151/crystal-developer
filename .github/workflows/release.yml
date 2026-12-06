@@ -9,6 +9,7 @@ jobs:
   build:
     if: >-
       github.event_name == 'workflow_dispatch' &&
+      github.repository == 'wowo515151/crystal-developer' &&
       github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
       vars.HOSTED_EXECUTION_AUTHORIZED == 'true' &&
       vars.CAMPAIGN_DEPLOYMENT_HOLD != 'true'
@@ -24,6 +25,8 @@ jobs:
       NPM_CONFIG_IGNORE_SCRIPTS: 'true'
       NPM_CONFIG_AUDIT: 'false'
       NPM_CONFIG_FUND: 'false'
+      HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+      GITHUB_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
       RELEASE_SOURCE_COMMIT: ${{ github.sha }}
       RELEASE_SOURCE_REPOSITORY: ${{ github.repository }}
       RELEASE_WORKFLOW_RUN_ID: ${{ github.run_id }}
@@ -45,6 +48,10 @@ jobs:
         run: |
           node scripts/bootstrap-policy.mjs guard
           npm ci --ignore-scripts --no-audit --no-fund
+      - name: Check and derive the pinned Monaco sanitizer before bundling
+        run: |
+          node --test scripts/monaco-dompurify-release.test.mjs
+          node scripts/monaco-dompurify-derived-patch.mjs
       - name: Generate and check reproducible outputs
         run: |
           node scripts/bootstrap-policy.mjs guard
@@ -83,6 +90,7 @@ jobs:
           name: release-evidence
           path: |
             release-evidence/
+            dompurify-derived-patch-evidence/report.json
           if-no-files-found: error
           retention-days: 30
       - name: Upload the tested static artifact from this trusted run

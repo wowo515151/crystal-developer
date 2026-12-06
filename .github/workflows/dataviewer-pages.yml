@@ -30,6 +30,7 @@ jobs:
       NPM_CONFIG_FUND: 'false'
       HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
       CAMPAIGN_DEPLOYMENT_HOLD: ${{ vars.CAMPAIGN_DEPLOYMENT_HOLD }}
+      GITHUB_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
       EXPECTED_SOURCE_COMMIT: ${{ github.sha }}
       PYTHONNOUSERSITE: '1'
     steps:
@@ -45,6 +46,10 @@ jobs:
         run: |
           node scripts/workflow-readiness.mjs preinstall
           npm ci --ignore-scripts --no-audit --no-fund
+      - name: Check and derive the pinned Monaco sanitizer before bundling
+        run: |
+          node --test scripts/monaco-dompurify-release.test.mjs
+          node scripts/monaco-dompurify-derived-patch.mjs
       - name: Generate and check canonical contracts
         run: |
           node scripts/generate-contracts.mjs
@@ -89,6 +94,7 @@ jobs:
           name: dataviewer-build-evidence
           path: |
             dataviewer-evidence/build.json
+            dompurify-derived-patch-evidence/report.json
             dataviewer-evidence/report.json
             dataviewer-evidence/upgrade.json
             dataviewer-evidence/cafes-spatial-package.json

@@ -10,6 +10,8 @@ import { writeSiteDocumentation } from './site-documentation.mjs';
 import { releaseHTMLInputs, releaseHTMLOutputs, entryStaticShell } from './release-entries.mjs';
 import { describeModuleChunk, productionModuleInventory } from './release-modules.mjs';
 import { browserErrorMetadata } from './hosted-browser.mjs';
+import { assertDerivedMonacoBundle, assertMonacoLicenseNotice, assertMonacoReleaseEnvironment,
+  isMonacoReleaseWorkflow, monacoDerivationNotice, validateMonacoPatchEvidence } from './monaco-dompurify-release.mjs';
 
 // This guard precedes every package import, build, and installed-code operation.
 assertHostedEnvironment(); assertNoRootExtensions(process.cwd());
@@ -25,6 +27,9 @@ const report = { schema: 1, task: 'CD-019', state: 'running', sourceRepository: 
     'Runtime availability follows the explicit native build profile; scientific acceptance is not asserted by packaging.',
     'A secret-pattern scan cannot prove absence of every possible private datum.'] };
 const save = () => write(path.join(evidence, 'report.json'), report);
+let monacoProvenance = null;
+let monacoBundleProof = null;
+let monacoNotice = null;
 function identity(name, fallback, pattern) { const value = process.env[name] ?? fallback; assert.equal(typeof value, 'string', name); assert.match(value, pattern, name); return value; }
 function checkedFile(filename, limit = 100 * 1024 * 1024) {
   const stat = lstatSync(filename); assert.ok(stat.isFile() && !stat.isSymbolicLink() && stat.nlink === 1, 'ordinary nonlinked file required: ' + filename);
@@ -61,7 +66,17 @@ try {
   };
   assert.equal(source.repository, process.env.GITHUB_REPOSITORY); assert.equal(source.commit, process.env.GITHUB_SHA);
   assert.equal(source.workflowRunId, process.env.GITHUB_RUN_ID); assert.equal(source.workflowRunAttempt, process.env.GITHUB_RUN_ATTEMPT);
-  assert.equal(execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(), source.commit, 'checkout/source mismatch');
+  const checkoutSha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  assert.equal(checkoutSha, source.commit, 'checkout/source mismatch');
+  if (isMonacoReleaseWorkflow(process.env)) {
+    assertMonacoReleaseEnvironment(process.env, checkoutSha);
+    const patchReport = json('dompurify-derived-patch-evidence/report.json');
+    const patchedBytes = checkedFile('node_modules/monaco-editor/esm/vs/base/browser/dompurify/dompurify.js', 4096);
+    monacoProvenance = validateMonacoPatchEvidence({ report: patchReport, env: process.env, lock: json('package-lock.json'), patchedBytes });
+    report.monacoSanitizer = { state: monacoProvenance.state, originalVendorSHA256: monacoProvenance.derivation.originalVendorSHA256,
+      derivedShimSHA256: monacoProvenance.derivation.derivedShimSHA256, replacementVersion: monacoProvenance.replacement.version };
+    report.checks.push({ name: 'exact-reviewed-monaco-sanitizer-derivation-before-build', state: 'passed' }); save();
+  }
   const base = identity('RELEASE_BASE', '/crystal-developer/', /^\/(?:[A-Za-z0-9_-]+\/)?$/);
   const releaseId = identity('RELEASE_ID', report.profile + '-' + source.commit.slice(0, 12) + '-' + source.workflowRunId + '-' + source.workflowRunAttempt, /^[A-Za-z0-9_.-]{1,160}$/);
   const manifest = json('package.json'), lock = json('package-lock.json'); validateManifest(manifest); validateLock(lock, manifest);
@@ -78,7 +93,8 @@ try {
     actionPinsSHA256: sha(checkedFile('policy/action-pins.json')), installPolicySHA256: sha(checkedFile('policy/install-scripts.json')),
     licenseReviewSHA256: sha(checkedFile('policy/license-sources.json')), toolchain, generated, sourceFiles,
     build: { config: 'apps/web/vite.config.mjs', productionSourceMaps: false, mode: 'production', builds: 1,
-      htmlInputs: releaseHTMLInputs, htmlOutputs: releaseHTMLOutputs } };
+      htmlInputs: releaseHTMLInputs, htmlOutputs: releaseHTMLOutputs,
+      ...(monacoProvenance ? { monacoSanitizerDerivation: monacoProvenance } : {}) } };
   const bundled = new Map(), chunks = new Map(), moduleRecords = [];
   function inventoryPlugin(lane) { return { name: 'crystal-release-inventory-' + lane, generateBundle(_options, bundle) {
     for (const item of Object.values(bundle)) {
@@ -121,6 +137,12 @@ try {
   const writtenJavaScript = walk(dist).filter(file => file.path.endsWith('.js')).map(file => ({ path: file.path,
     sha256: sha(file.content), bytes: file.content.length }));
   const modules = productionModuleInventory({ source, releaseId, records: moduleRecords, writtenFiles: writtenJavaScript });
+  if (monacoProvenance) {
+    monacoBundleProof = assertDerivedMonacoBundle(modules, monacoProvenance);
+    report.checks.push({ name: 'fixed-dompurify-and-derived-monaco-modules-bound-to-published-javascript', state: 'passed' });
+    report.monacoSanitizer.bundleProof = monacoBundleProof;
+    save();
+  }
   write(path.join(dist, 'module-inventory.json'), modules);
   report.moduleInventorySHA256 = sha(checkedFile(path.join(dist, 'module-inventory.json')));
   report.checks.push({ name: 'actual-module-inventory-bound-to-written-javascript', state: 'passed' }); save();
@@ -147,14 +169,27 @@ try {
       packageMetadataSHA256: item.metadataSHA256 ?? null, integrity: item.lockedIntegrity ?? lock.packages[item.location]?.integrity ?? null,
       licenseSourceReview: item.reviewedLicenseSource ?? null, licenses };
   });
+  if (monacoProvenance) {
+    const licenseComponents = assertMonacoLicenseNotice(components, monacoProvenance);
+    monacoNotice = monacoDerivationNotice(monacoProvenance, monacoBundleProof, licenseComponents);
+    report.monacoSanitizer.licenseTextStatus = licenseComponents.dompurify.licenseTextStatus;
+    report.monacoSanitizer.retainedLicenseTexts = {
+      monaco: licenseComponents.monaco.licenses,
+      dompurify: licenseComponents.dompurify.licenses
+    };
+    report.checks.push({ name: 'derived-monaco-and-dompurify-licenses-retained-in-publication', state: 'passed' }); save();
+  }
   assert.ok(components.some(component => component.name === 'quickjs-emscripten-core' && component.role === 'observed-browser-bundle'), 'runtime attribution absent');
   assert.ok(components.some(component => component.name === 'typescript' && component.role === 'observed-browser-bundle'), 'compiler attribution absent');
   assert.ok(components.some(component => component.name === 'monaco-editor' && component.role === 'observed-browser-bundle'), 'editor/worker attribution absent');
   const sbom = { schema: 1, format: 'Crystal component inventory (SPDX-like; not certified SPDX)', releaseId, source, components,
+    ...(monacoNotice ? { derivedComponents: [monacoNotice] } : {}),
     methodology: 'Actual installed package metadata/lock plus main and worker bundler module IDs. Browser-observed means a module contributed to an emitted chunk; other installed packages are not claimed shipped as executable code. All installed license texts retained conservatively.',
     limitations: ['Bundler attribution is not an independent byte-level dependency audit.', 'License declarations are package metadata; retained texts and reviewed upstream exceptions remain the compliance evidence.'] };
   write(path.join(dist, 'sbom.json'), sbom);
-  write(path.join(dist, 'third-party/notices.json'), { schema: 1, releaseId, components: components.filter(component => component.state === 'installed').map(component => ({ name: component.name, version: component.version, role: component.role, declaredLicense: component.declaredLicense, licenses: component.licenses, licenseTextStatus: component.licenseTextStatus })) });
+  write(path.join(dist, 'third-party/notices.json'), { schema: 1, releaseId,
+    components: components.filter(component => component.state === 'installed').map(component => ({ name: component.name, version: component.version, role: component.role, declaredLicense: component.declaredLicense, licenses: component.licenses, licenseTextStatus: component.licenseTextStatus })),
+    ...(monacoNotice ? { derivedComponents: [monacoNotice] } : {}) });
   copyFileSync('LICENSE', path.join(dist, 'LICENSE.txt'));
   write(path.join(dist, 'release-inputs.json'), inputs);
   const payload = walk(dist);
@@ -196,6 +231,7 @@ try {
     sbom: { path: 'sbom.json', sha256: sha(checkedFile(path.join(dist, 'sbom.json'))) }, notices: 'third-party/notices.json', help: 'help/index.html',
     moduleInventory: { path: 'module-inventory.json', sha256: report.moduleInventorySHA256 },
     compiler: { typescript: toolchain.typescript, monaco: toolchain.monaco, modes: ['monaco', 'standalone'], sdkProtocolVersion: 1 },
+    ...(monacoNotice ? { derivedBrowserComponents: [monacoNotice] } : {}),
     runtime: { quickjs: toolchain.quickjs, variant: '@jitl/quickjs-wasmfile-release-sync@' + toolchain.quickjsVariant, isolation: 'dedicated Worker + bounded QuickJS context', guestSourceMaps: 'retained per compiled snapshot; production bundle maps omitted' },
     capabilityScope: { tutorial: 'synthetic_fixture',
       nativeBuild: { r1Enabled: r1Flag === 'true', entries: releaseHTMLOutputs,

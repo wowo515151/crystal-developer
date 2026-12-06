@@ -5,8 +5,10 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { assertNoRootExtensions, validateLock, validateManifest } from './bootstrap-policy.mjs';
+import { DOMPURIFY_DERIVED_WRAPPER, MONACO_RELEASE_WORKFLOWS } from './monaco-dompurify-release.mjs';
 
 const sourceRepo = 'wowo515151/crystal-developer';
+const approvedWorkflows = ['.github/workflows/monaco-dompurify-derived-patch.yml', ...MONACO_RELEASE_WORKFLOWS];
 const monaco = {
   name: 'monaco-editor', version: '0.58.0',
   resolved: 'https://registry.npmjs.org/monaco-editor/-/monaco-editor-0.58.0.tgz',
@@ -23,12 +25,6 @@ const purify = {
 const monacoTarget = 'node_modules/monaco-editor/esm/vs/base/browser/dompurify/dompurify.js';
 const monacoSanitizer = 'node_modules/monaco-editor/esm/vs/base/browser/domSanitize.js';
 const output = 'dompurify-derived-patch-evidence/report.json';
-const wrapper = [
-  '// Derived replacement for Monaco Editor 0.58.0 vendor DOMPurify 3.4.17.',
-  '// Resolves to the locked official DOMPurify 3.5.1 ESM; retain its license in release notices.',
-  "export { default } from 'dompurify';",
-  ''
-].join('\n');
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const json = filename => {
   const stat = lstatSync(filename);
@@ -63,13 +59,16 @@ function assertHosted() {
   assert.equal(process.env.GITHUB_REPOSITORY, sourceRepo);
   assert.ok(process.env.GITHUB_DEFAULT_BRANCH && process.env.GITHUB_REF === `refs/heads/${process.env.GITHUB_DEFAULT_BRANCH}`,
     'exact default branch required');
-  assert.equal(process.env.GITHUB_WORKFLOW_REF,
-    `${sourceRepo}/.github/workflows/monaco-dompurify-derived-patch.yml@refs/heads/${process.env.GITHUB_DEFAULT_BRANCH}`,
-    'only this approved default-branch workflow ref may patch the installed tree');
+  const approvedWorkflowRefs = approvedWorkflows.map(workflow =>
+    `${sourceRepo}/${workflow}@refs/heads/${process.env.GITHUB_DEFAULT_BRANCH}`);
+  assert.ok(approvedWorkflowRefs.includes(process.env.GITHUB_WORKFLOW_REF),
+    'only the exact standalone or approved Pages release workflow refs may patch the installed tree');
   assert.ok(/^[0-9a-f]{40}$/i.test(process.env.GITHUB_SHA ?? ''), 'exact checkout commit required');
   const checkout = spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', timeout: 15_000 });
   assert.equal(checkout.status, 0);
   assert.equal(checkout.stdout.trim(), process.env.GITHUB_SHA, 'checkout SHA differs from the workflow project SHA');
+  assert.match(process.env.GITHUB_RUN_ID ?? '', /^[1-9][0-9]{0,18}$/, 'workflow run ID required');
+  assert.match(process.env.GITHUB_RUN_ATTEMPT ?? '', /^[1-9][0-9]{0,8}$/, 'workflow run attempt required');
   assert.equal(process.version, 'v24.22.3');
   assertNoRootExtensions(process.cwd());
 }
@@ -159,9 +158,9 @@ function main() {
   // The registry integrity in package-lock.json binds this installed package to
   // the reviewed official tarball; record, but never return, its source bytes.
   const old = { path: monacoTarget, version: '3.4.17', bytes: before.length, sha256: sha256(before) };
-  writeFileSync(targetPath, wrapper, { flag: 'w' });
+  writeFileSync(targetPath, DOMPURIFY_DERIVED_WRAPPER, { flag: 'w' });
   const after = ordinaryFile(targetPath, 4096);
-  assert.equal(after.toString('utf8'), wrapper, 'derived module wrapper changed during write');
+  assert.equal(after.toString('utf8'), DOMPURIFY_DERIVED_WRAPPER, 'derived module wrapper changed during write');
 
   mkdirSync(path.dirname(output), { recursive: true });
   writeFileSync(output, JSON.stringify({
@@ -171,6 +170,8 @@ function main() {
     source: {
       repository: process.env.GITHUB_REPOSITORY,
       checkoutCommit: process.env.GITHUB_SHA,
+      workflowRunId: process.env.GITHUB_RUN_ID,
+      workflowRunAttempt: process.env.GITHUB_RUN_ATTEMPT,
       event: process.env.GITHUB_EVENT_NAME,
       workflowRef: process.env.GITHUB_WORKFLOW_REF,
       defaultBranch: process.env.GITHUB_DEFAULT_BRANCH,
