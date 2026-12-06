@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "kind": "first-party-openchemlib-mmff94-fixed-coordinate-probe-protocol",
+  "status": "predeclared-source-only-no-engine-observation",
+  "engine": {
+    "name": "OpenChemLib-JS",
+    "version": "9.26.0",
+    "modelVariant": "MMFF94",
+    "energyMethod": "new ForceFieldMMFF94(molecule, 'MMFF94').getTotalEnergy()",
+    "optimization": false,
+    "coordinateGeneration": false,
+    "analyticGradientClaim": false
+  },
+  "fixedCases": [
+    {
+      "id": "water-reference-a",
+      "atomOrder": ["O", "H", "H"],
+      "atomicNumbers": [8, 1, 1],
+      "bonds": [[0, 1, "single"], [0, 2, "single"]],
+      "coordinatesAngstrom": [[0, 0, 0], [0.96, 0, 0], [-0.24, 0.93, 0]]
+    },
+    {
+      "id": "water-reference-b",
+      "atomOrder": ["O", "H", "H"],
+      "atomicNumbers": [8, 1, 1],
+      "bonds": [[0, 1, "single"], [0, 2, "single"]],
+      "coordinatesAngstrom": [[0, 0, 0], [1.06, 0, 0], [-0.24, 0.93, 0]]
+    }
+  ],
+  "sampling": {
+    "finiteDifference": "componentwise central differences, (E(r+h)-E(r-h))/(2h)",
+    "stepsAngstrom": [0.00001, 0.00002],
+    "freshMoleculeAndForceFieldPerEnergyPoint": true,
+    "energyEvaluations": "Base, both step sizes for every Cartesian component, and independent translated/rotated copies of each case. No minimization."
+  },
+  "invarianceTransforms": {
+    "translationAngstrom": [3, -2, 1],
+    "rotation": "90 degrees about z: (x,y,z) -> (-y,x,z)"
+  },
+  "predeclaredChecks": {
+    "atomCount": 3,
+    "atomicNumbersInOrder": [8, 1, 1],
+    "coordinateReadbackToleranceAngstrom": 1e-12,
+    "finiteEnergyAndFiniteDifferenceComponents": true,
+    "maximumGradientComponentDifferenceBetweenSteps": 0.0001,
+    "maximumRigidTranslationOrRotationEnergyDifference": 1e-8,
+    "minimumAbsoluteEnergyDifferenceBetweenCases": 0.0001
+  },
+  "units": {
+    "coordinateConventionUsedByProbe": "Angstrom as fixed in this first-party input protocol; the reviewed JavaScript Molecule coordinate documentation does not state a unit.",
+    "energyConventionUsedByProbe": "kcal/mol inherited from the existing first-party OpenChemLib adapter label; the reviewed JavaScript ForceFieldMMFF94 documentation does not state energy units.",
+    "finiteDifferenceConvention": "Energy unit per input coordinate unit; label kcal/(mol angstrom) is inherited from those conventions and is not independently documented by the reviewed JS API."
+  },
+  "interpretationLimits": [
+    "This probe checks a fixed-input evaluation path and numerical finite-difference consistency only.",
+    "Finite differences are not an analytic gradient API or independent physical validation.",
+    "The two water geometries are synthetic development fixtures, not experimental structures or independent energy references.",
+    "No OpenChemLib output has been observed; these protocol parameters must not be adjusted after output inspection."
+  ],
+  "primaryDocumentation": [
+    "https://cheminfo.github.io/openchemlib-js/classes/ForceFieldMMFF94.html",
+    "https://cheminfo.github.io/openchemlib-js/classes/Molecule.html",
+    "https://github.com/cheminfo/openchemlib-js/releases/tag/v9.26.0"
+  ]
+}

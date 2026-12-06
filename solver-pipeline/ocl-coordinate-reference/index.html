@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; connect-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>OpenChemLib fixed-coordinate probe</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./harness.mjs"></script>
+</head>
+<body>
+  <main>
+    <h1>OpenChemLib MMFF94 coordinate probe</h1>
+    <p>Runs two fixed water geometries. It does not generate conformers or minimize coordinates. Gradient values are central finite differences, not an analytic gradient API.</p>
+    <div class="actions">
+      <button id="run" type="button">Run fixed probe</button>
+      <button id="cancel" type="button" disabled>Cancel</button>
+      <button id="clear" type="button">Clear output</button>
+    </div>
+    <pre id="output" aria-live="polite">No probe output.</pre>
+  </main>
+</body>
+</html>

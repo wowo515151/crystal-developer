@@ -1,0 +1,65 @@
+name: Private OpenChemLib fixed-coordinate probe
+on:
+  workflow_dispatch:
+    inputs:
+      enable_probe:
+        description: Explicitly enable this hosted-only private probe after review
+        required: true
+        type: boolean
+        default: false
+permissions: {}
+concurrency:
+  group: ocl-coordinate-reference-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      inputs.enable_probe == true &&
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+      OCL_COORDINATE_PROBE_ENABLED: ${{ inputs.enable_probe }}
+      EXPECTED_SOURCE_COMMIT: ${{ github.sha }}
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Gate the exact manual hosted source identity before acquisition
+        run: node solver-pipeline/ocl-coordinate-reference/gate.mjs
+      - name: Test the first-party probe identity guard
+        run: node --test solver-pipeline/ocl-coordinate-reference/identity.test.mjs
+      - name: Install only the reviewed existing lock without package hooks
+        run: |
+          node scripts/workflow-readiness.mjs preinstall
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Stage only the pinned OpenChemLib 9.26.0 runtime into runner temp
+        run: node solver-pipeline/ocl-coordinate-reference/stage-runtime.mjs
+      - name: Run the fixed-coordinate probe in hosted Chrome
+        run: node solver-pipeline/ocl-coordinate-reference/check-browser.mjs
+      - name: Retain only bounded JSON protocol and probe evidence
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: ocl-coordinate-reference-evidence
+          path: |
+            solver-pipeline/ocl-coordinate-reference/protocol.json
+            ocl-coordinate-reference-evidence/identity.json
+            ocl-coordinate-reference-evidence/stage.json
+            ocl-coordinate-reference-evidence/report.json
+          if-no-files-found: warn
+          retention-days: 7
