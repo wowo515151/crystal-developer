@@ -138,6 +138,7 @@ def source_inspection() -> dict:
         blobs[path] = data.decode("utf-8", "strict")
     params = blobs["src/eht/params.rs"]
     basis = blobs["src/eht/basis.rs"]
+    overlap = blobs["src/eht/overlap.rs"]
     wasm = blobs["crates/wasm/src/eht.rs"]
     solver = blobs["src/eht/solver.rs"]
     entry = blobs["crates/wasm/src/lib.rs"]
@@ -164,7 +165,7 @@ def source_inspection() -> dict:
     promote = re.search(r"for\s+key\s+in\s*\[([^]]{0,2048})\]", wasm)
     promoted_keys = sorted(set(re.findall(r'"([a-z][a-z0-9_]*)"', promote.group(1)))) if promote else []
     attribution = sorted(set(re.findall(r"(?m)^\s*//[^\n]*(?:Hehre|Hoffmann|Ammeter|Alvarez|Stewart|Pople)[^\n]*", wasm + params + basis, re.I)))[:40]
-    signature_records = [{"name": n, "parameters": [x.strip().split(":", 1)[0].strip() for x in args.split(",") if x.strip()]} for n, args in wasm_exports]
+    signature_records = rust_wasm_signatures(wasm)
     targeted_names = {"eht_calculate", "solve_eht", "eht_orbital_mesh", "version", "default"}
     return {
         "status": "source-inspected", "repository": f"https://github.com/{OWNER}/{REPO}",
@@ -180,6 +181,15 @@ def source_inspection() -> dict:
             "cartesianNormFunctionExported": "pub fn gaussian_cartesian_norm" in basis,
             "h1PositionInputAngstromConvertedToBohr": "ang_to_bohr = 1.0 / 0.529177249" in basis,
         },
+        "h2OracleCompatibility": {
+            "candidate": "predeclared H2 EHT reference; H 1s alpha=-13.6 eV, zeta=1.3, K=1.75, normalized unit-STO-3G 1s overlap model",
+            "h1ParametersMatch": orbital.get("vsip") == "-13.6" and orbital.get("zeta") == "1.3",
+            "defaultKMatches": (lambda m: bool(m and float(m.group(1)) == 1.75))(re.search(r"(?:pub\s+)?const\s+DEFAULT_K\s*:\s*f64\s*=\s*([-+0-9.eE]+)", params)),
+            "solverBasisUsesCandidateContractedGaussian": overlap_basis_evidence(overlap, basis, solver)["basisNormalizationEvidence"]["usesContractedSto3gInEhtSolver"],
+            "overlapDiagonalContract": overlap_basis_evidence(overlap, basis, solver)["diagonalContract"],
+            "selection": "compatible-only-if-H1-K-and-contracted-basis-and-diagonal-evidence-all-match; otherwise keep unknown; no solver output fitting",
+            "currentConclusion": "not-selected-by-inspector; independent reference model must be compared to pinned algorithm semantics before a numerical trial",
+        },
         "sto3gExtractionNote": "Empty means the conservative literal scan did not match; inspect the pinned source before using a numerical oracle.",
         "wasmEhtFunctionSignatures": signature_records[:80],
         "wasmEhtFunctionSignaturesOmitted": max(0, len(signature_records) - 80),
@@ -190,58 +200,337 @@ def source_inspection() -> dict:
         "ehtWorkflowPromotedJsonKeysOmitted": max(0, len(promoted_keys) - 32),
         "resultFieldScanIsHeuristic": True,
         "wasmInitExports": entry_exports,
+        "ehtOverlapAndBasisEvidence": overlap_basis_evidence(overlap, basis, solver),
         "ehtSourceAttributionMarkers": attribution,
         "apiShapeScanIsHeuristic": True,
     }
 
 
-def read_uleb(buf: bytes, pos: int) -> tuple[int, int]:
-    value = shift = 0
-    while pos < len(buf) and shift < 35:
+def read_uleb(buf: bytes, pos: int, max_bits: int = 32) -> tuple[int, int]:
+    value = 0
+    max_bytes = (max_bits + 6) // 7
+    for index in range(max_bytes):
+        if pos >= len(buf):
+            break
         byte = buf[pos]
         pos += 1
-        value |= (byte & 0x7f) << shift
+        payload = byte & 0x7f
+        shift = index * 7
+        if shift >= max_bits or payload >= (1 << min(7, max_bits - shift)):
+            raise InspectionError("wasm LEB128 overflow")
+        value |= payload << shift
         if not byte & 0x80:
             return value, pos
-        shift += 7
     raise InspectionError("invalid wasm LEB128")
 
 
-def wasm_exports(data: bytes) -> list[str]:
+def wasm_name(buf: bytes, pos: int, end: int) -> tuple[str, int]:
+    size, pos = read_uleb(buf, pos)
+    if size > 4096 or pos + size > end:
+        raise InspectionError("invalid wasm name")
+    try:
+        value = buf[pos:pos + size].decode("utf-8", "strict")
+    except UnicodeDecodeError:
+        raise InspectionError("invalid wasm name") from None
+    return value, pos + size
+
+
+def wasm_limits(buf: bytes, pos: int, end: int, memory: bool) -> tuple[dict, int]:
+    flags, pos = read_uleb(buf, pos)
+    allowed = 0x07 if memory else 0x01
+    if flags & ~allowed:
+        raise InspectionError("unknown wasm limits flags")
+    wide = memory and bool(flags & 0x04)
+    bits = 64 if wide else 32
+    minimum, pos = read_uleb(buf, pos, bits)
+    maximum = None
+    if flags & 0x01:
+        maximum, pos = read_uleb(buf, pos, bits)
+        if maximum < minimum:
+            raise InspectionError("invalid wasm memory limits")
+    shared = memory and bool(flags & 0x02)
+    if shared and maximum is None:
+        raise InspectionError("shared wasm memory lacks maximum")
+    return {"minimumPages": minimum, "maximumPages": maximum, "shared": shared, "memory64": wide}, pos
+
+
+def wasm_module_metadata(data: bytes) -> dict:
     if not data.startswith(b"\0asm\x01\0\0\0"):
-        return []
+        return {"magicValid": False, "exports": [], "importedMemories": [], "definedMemories": []}
     names = []
-    pos = 8
-    while pos < len(data):
-        section_id = data[pos]
-        pos += 1
-        length, pos = read_uleb(data, pos)
-        end = pos + length
-        if end > len(data):
+    imported_memories = []
+    defined_memories = []
+    section_pos = 8
+    while section_pos < len(data):
+        section_id = data[section_pos]
+        section_pos += 1
+        section_length, section_pos = read_uleb(data, section_pos)
+        section_end = section_pos + section_length
+        if section_end > len(data):
             raise InspectionError("invalid wasm section length")
-        if section_id == 7:
-            count, cursor = read_uleb(data, pos)
+        if section_id == 2:
+            count, cursor = read_uleb(data, section_pos)
+            if count > 4096:
+                raise InspectionError("wasm import count cap exceeded")
+            for _ in range(count):
+                module, cursor = wasm_name(data, cursor, section_end)
+                field, cursor = wasm_name(data, cursor, section_end)
+                if cursor >= section_end:
+                    raise InspectionError("invalid wasm import entry")
+                kind = data[cursor]
+                cursor += 1
+                if kind == 0:
+                    _type_index, cursor = read_uleb(data, cursor)
+                elif kind == 1:
+                    if cursor >= section_end:
+                        raise InspectionError("invalid wasm table import")
+                    cursor += 1
+                    _table_limits, cursor = wasm_limits(data, cursor, section_end, False)
+                elif kind == 2:
+                    limits, cursor = wasm_limits(data, cursor, section_end, True)
+                    imported_memories.append({"module": module, "name": field, **limits})
+                elif kind == 3:
+                    if cursor + 2 > section_end:
+                        raise InspectionError("invalid wasm global import")
+                    cursor += 2
+                elif kind == 4:
+                    _attribute, cursor = read_uleb(data, cursor)
+                    _type_index, cursor = read_uleb(data, cursor)
+                else:
+                    raise InspectionError("unknown wasm import kind")
+            if cursor != section_end:
+                raise InspectionError("wasm import section length mismatch")
+        elif section_id == 5:
+            count, cursor = read_uleb(data, section_pos)
+            if count > 128:
+                raise InspectionError("wasm memory count cap exceeded")
+            for index in range(count):
+                limits, cursor = wasm_limits(data, cursor, section_end, True)
+                defined_memories.append({"index": index, **limits})
+            if cursor != section_end:
+                raise InspectionError("wasm memory section length mismatch")
+        elif section_id == 7:
+            count, cursor = read_uleb(data, section_pos)
             if count > 4096:
                 raise InspectionError("wasm export count cap exceeded")
             for _ in range(count):
-                n, cursor = read_uleb(data, cursor)
-                if cursor + n + 1 > end:
+                name, cursor = wasm_name(data, cursor, section_end)
+                if cursor >= section_end:
                     raise InspectionError("invalid wasm export entry")
-                try:
-                    names.append(data[cursor:cursor+n].decode("utf-8", "strict"))
-                except UnicodeDecodeError:
-                    raise InspectionError("invalid wasm export name") from None
-                cursor += n + 1  # name plus external kind; index is LEB, skipped below
+                cursor += 1  # external kind
                 _index, cursor = read_uleb(data, cursor)
+                names.append(name)
+            if cursor != section_end:
+                raise InspectionError("wasm export section length mismatch")
+        section_pos = section_end
+    shared = any(item["shared"] for item in imported_memories + defined_memories)
+    return {
+        "magicValid": True,
+        "exports": sorted(set(names)),
+        "importedMemories": imported_memories,
+        "definedMemories": defined_memories,
+        "sharedMemoryPresent": shared,
+        "crossOriginIsolation": "shared-memory-declared-browser-origin-policy-review-needed" if shared else "not-required-by-wasm-memory-types",
+        "crossOriginIsolationScope": "Static memory-type evidence only; do not infer deployment compatibility without the actual JavaScript initialization and browser-origin checks"
+    }
+
+
+def wasm_exports(data: bytes) -> list[str]:
+    return wasm_module_metadata(data)["exports"]
+
+
+def compact_type(value: str) -> str:
+    return re.sub(r"\s+", " ", value.strip())[:512]
+
+
+def split_typed_parameters(value: str) -> list[dict]:
+    """Split a Rust/TypeScript parameter list without treating generic commas as separators."""
+    out = []
+    start = 0
+    depth = 0
+    quote = ""
+    escaped = False
+    for index, char in enumerate(value):
+        if quote:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == quote:
+                quote = ""
+            continue
+        if char in "\"`":
+            quote = char
+        elif char in "([{<":
+            depth += 1
+        elif char in ")]}>" and depth:
+            depth -= 1
+        elif char == "," and depth == 0:
+            piece = value[start:index].strip()
+            if piece:
+                out.append(piece)
+            start = index + 1
+    tail = value[start:].strip()
+    if tail:
+        out.append(tail)
+    result = []
+    for piece in out[:64]:
+        if ":" in piece:
+            name, typ = piece.split(":", 1)
+            result.append({"name": name.strip().lstrip("&"), "type": compact_type(typ)})
+        else:
+            result.append({"name": piece[:128], "type": None})
+    return result
+
+
+def rust_wasm_signatures(source: str) -> list[dict]:
+    """Capture declaration-only binding signatures; function bodies are not inspected."""
+    records = []
+    pattern = re.compile(r"#\[wasm_bindgen\][\s\S]{0,300}?\bpub\s+(?:async\s+)?fn\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(")
+    for match in pattern.finditer(source):
+        cursor = match.end()
+        begin = cursor
+        depth = 1
+        while cursor < len(source) and cursor - begin <= 4096 and depth:
+            if source[cursor] == "(":
+                depth += 1
+            elif source[cursor] == ")":
+                depth -= 1
+            cursor += 1
+        if depth:
+            continue
+        args = source[begin:cursor - 1]
+        suffix = source[cursor:cursor + 512]
+        return_match = re.match(r"\s*->\s*([^\{;]+)", suffix)
+        records.append({"name": match.group(1), "parameters": split_typed_parameters(args),
+                        "returnType": compact_type(return_match.group(1)) if return_match else "()"})
+        if len(records) >= 256:
             break
-        pos = end
-    return sorted(set(names))
+    return sorted(records, key=lambda item: item["name"])
+
+
+def js_export_metadata(source: str) -> dict:
+    """Report declared JS export names and aliases, without evaluating generated glue."""
+    names = set(re.findall(r"(?m)^\s*export\s+(?:async\s+)?(?:function|class|const|let|var)\s+([A-Za-z_$][\w$]*)", source))
+    aliases = []
+    for block in re.findall(r"(?m)^\s*export\s*\{([^}]{0,8192})\}\s*(?:from\s*['\"][^'\"]+['\"])?\s*;?", source):
+        for part in block.split(","):
+            fields = re.split(r"\s+as\s+", part.strip())
+            if fields and re.fullmatch(r"[A-Za-z_$][\w$]*", fields[0]):
+                local = fields[0]
+                exported = fields[1] if len(fields) == 2 else local
+                if re.fullmatch(r"[A-Za-z_$][\w$]*", exported):
+                    names.add(exported)
+                    aliases.append({"local": local, "exported": exported})
+    default_local = re.search(r"(?m)^\s*export\s+default\s+([A-Za-z_$][\w$]*)\s*;?", source)
+    if re.search(r"(?m)^\s*export\s+default\s+(?:async\s+)?function\b", source):
+        names.add("default")
+    default_alias = default_local.group(1) if default_local else None
+    if default_alias:
+        names.add("default")
+    return {"names": sorted(names), "aliases": aliases[:256], "aliasesOmitted": max(0, len(aliases) - 256),
+            "defaultLocal": default_alias}
+
+
+def declaration_signatures(source: str, wanted: set[str]) -> list[dict]:
+    """Capture bounded .d.ts function signatures for named package API entries."""
+    records = []
+    for match in re.finditer(r"\bexport\s+(?:declare\s+)?(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(", source):
+        name = match.group(1)
+        if name not in wanted:
+            continue
+        start = match.end()
+        cursor = start
+        depth = 1
+        while cursor < len(source) and cursor - start <= 4096 and depth:
+            if source[cursor] == "(":
+                depth += 1
+            elif source[cursor] == ")":
+                depth -= 1
+            cursor += 1
+        if depth:
+            continue
+        args = source[start:cursor - 1]
+        return_match = re.match(r"\s*:\s*([^;\n]+)", source[cursor:cursor + 1024])
+        records.append({"name": name, "parameters": split_typed_parameters(args),
+                        "returnType": compact_type(return_match.group(1)) if return_match else None})
+    default_match = re.search(r"\bexport\s+default\s+(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(", source)
+    if default_match and ("default" in wanted or default_match.group(1) in wanted):
+        start = default_match.end()
+        cursor = start
+        depth = 1
+        while cursor < len(source) and cursor - start <= 4096 and depth:
+            if source[cursor] == "(":
+                depth += 1
+            elif source[cursor] == ")":
+                depth -= 1
+            cursor += 1
+        if not depth:
+            return_match = re.match(r"\s*:\s*([^;\n]+)", source[cursor:cursor + 1024])
+            records.append({"name": "default", "localName": default_match.group(1), "parameters": split_typed_parameters(source[start:cursor - 1]),
+                            "returnType": compact_type(return_match.group(1)) if return_match else None})
+    return sorted(records, key=lambda item: item["name"])
+
+
+def overlap_basis_evidence(overlap: str, basis: str, solver: str) -> dict:
+    """Conservative source facts; absence of a narrow pattern remains explicitly unknown."""
+    overlap_names = sorted(set(re.findall(r"(?m)^\s*(?:pub\s+)?fn\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(", overlap)))
+    solver_names = sorted(set(re.findall(r"(?m)^\s*(?:pub\s+)?fn\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(", solver)))
+    normalized_diag = bool(re.search(r"(?is)(?:if\s+\w+\s*==\s*\w+|if\s+\w+\s*!=\s*\w+)[^;]{0,500}(?:return|=)\s*(?:1(?:\.0*)?|1\.0)\b", overlap))
+    self_overlap_norm = bool(re.search(r"(?is)\b(?:s_ii|sii|self_overlap|overlap\w*)\b[^;{}]{0,300}(?:sqrt|powf|powi)[^;{}]{0,300}", overlap))
+    calls = sorted(set(re.findall(r"\b([A-Za-z_][A-Za-z0-9_]*)\s*\(", solver)) & set(overlap_names))
+    uses_sto3g = "STO3G_1S" in solver or "STO3G_1S" in overlap
+    return {
+        "overlapFunctionNames": overlap_names[:64], "solverFunctionNames": solver_names[:64],
+        "solverCallsOverlapFunctions": calls,
+        "solverOrOverlapReferencesSTO3G1S": uses_sto3g,
+        "unitDiagonalExplicitPattern": normalized_diag,
+        "selfOverlapRenormalizationPattern": self_overlap_norm,
+        "diagonalContract": "explicit-unit-diagonal-pattern-found" if normalized_diag else "unknown-from-conservative-pattern-scan",
+        "basisNormalizationEvidence": {
+            "coefficientSourceMentionsPreNormalized": "pre-normalized" in basis,
+            "primitiveGaussianNormalizationFormulaMentioned": "(2α/π)^{3/4}" in basis,
+            "usesContractedSto3gInEhtSolver": uses_sto3g,
+            "solverBasisConclusion": "contracted-STO-3G-reference-compatible" if uses_sto3g else "not-established; STO-3G literal alone does not prove EHT solver uses that basis",
+        },
+        "scanIsHeuristic": True,
+    }
 
 
 def self_test() -> None:
     assert read_uleb(b"\x85\x01", 0) == (133, 2)
     tiny_wasm = b"\0asm\x01\0\0\0\x07\x05\x01\x01x\0\0"
     assert wasm_exports(tiny_wasm) == ["x"]
+    # Synthetic section 2: one imported shared memory, min 1 / max 4 pages.
+    shared_import = bytes.fromhex("0061736d01000000020b0103656e76016d02030104")
+    shared_info = wasm_module_metadata(shared_import)
+    assert shared_info["sharedMemoryPresent"] is True
+    assert shared_info["importedMemories"] == [{"module": "env", "name": "m", "minimumPages": 1, "maximumPages": 4, "shared": True, "memory64": False}]
+    defined_memory = bytes.fromhex("0061736d01000000050401010205")
+    defined_info = wasm_module_metadata(defined_memory)
+    assert defined_info["definedMemories"] == [{"index": 0, "minimumPages": 2, "maximumPages": 5, "shared": False, "memory64": False}]
+    assert defined_info["crossOriginIsolation"] == "not-required-by-wasm-memory-types"
+    js = "export function initSync(module) {}\nconst start = async (input) => input;\nexport { start as init, initSync };\nexport default start;"
+    js_info = js_export_metadata(js)
+    assert {"init", "initSync", "default"}.issubset(js_info["names"])
+    assert {"local": "start", "exported": "init"} in js_info["aliases"]
+    assert js_info["defaultLocal"] == "start"
+    declarations = "export function eht_calculate(elements: string, coords_flat: string, k?: number): EhtResult;\nexport function init(module_or_path?: InitInput): Promise<InitOutput>;\nexport function initSync(module: SyncInitInput): InitOutput;\nexport default init;"
+    dts = declaration_signatures(declarations, {"eht_calculate", "init", "initSync"})
+    assert dts == [
+        {"name": "eht_calculate", "parameters": [{"name": "elements", "type": "string"}, {"name": "coords_flat", "type": "string"}, {"name": "k?", "type": "number"}], "returnType": "EhtResult"},
+        {"name": "init", "parameters": [{"name": "module_or_path?", "type": "InitInput"}], "returnType": "Promise<InitOutput>"},
+        {"name": "initSync", "parameters": [{"name": "module", "type": "SyncInitInput"}], "returnType": "InitOutput"},
+    ], dts
+    typed = rust_wasm_signatures("#[wasm_bindgen]\npub fn eht_calculate(elements: String, coords_flat: String, k: f64) -> Result<JsValue, JsValue> { }\n")
+    assert typed == [{"name": "eht_calculate", "parameters": [{"name": "elements", "type": "String"}, {"name": "coords_flat", "type": "String"}, {"name": "k", "type": "f64"}], "returnType": "Result<JsValue, JsValue>"}], typed
+    overlap_fixture = "pub fn overlap_matrix() {}\nif i == j { return 1.0; }"
+    basis_fixture = "// pre-normalized; (2α/π)^{3/4}\nstatic STO3G_1S: () = ();"
+    solver_fixture = "pub fn solve() { overlap_matrix(); }"
+    evidence = overlap_basis_evidence(overlap_fixture, basis_fixture, solver_fixture)
+    assert evidence["diagonalContract"] == "explicit-unit-diagonal-pattern-found"
+    assert evidence["solverCallsOverlapFunctions"] == ["overlap_matrix"]
+    assert evidence["basisNormalizationEvidence"]["usesContractedSto3gInEhtSolver"] is False
     h_text = 'static H_ORBITALS: [OrbitalDef; 1] = [OrbitalDef { n: 1, l: 0, label: "1s", vsip: -13.6, zeta: 1.3 }];'
     block = re.search(r"static\s+H_ORBITALS\s*:[^=]+?=\s*\[(.*?)\];", h_text, re.S)
     assert block
@@ -264,6 +553,8 @@ def package_inspection(source_result: dict | None) -> dict:
     total = 0
     payload_summary = []
     seen = set()
+    declarations: dict[str, str] = {}
+    wasm_memory_records = []
     try:
         archive = tarfile.open(fileobj=io.BytesIO(raw), mode="r:gz")
         for item in archive:
@@ -293,11 +584,18 @@ def package_inspection(source_result: dict | None) -> dict:
                 manifest = json.loads(data.decode("utf-8", "strict"))
                 rec["metadata"] = {"name": manifest.get("name"), "version": manifest.get("version"), "main": manifest.get("main"), "module": manifest.get("module"), "types": manifest.get("types"), "exportsDeclared": "exports" in manifest, "dependencyCount": len(manifest.get("dependencies", {})), "scripts": sorted(manifest.get("scripts", {}).keys())[:24]}
             if rel.lower().endswith(".wasm"):
-                all_exports = wasm_exports(data)
-                rec["wasmMagicValid"] = data.startswith(b"\0asm\x01\0\0\0")
+                metadata = wasm_module_metadata(data)
+                all_exports = metadata["exports"]
+                rec["wasmMagicValid"] = metadata["magicValid"]
                 rec["wasmExports"] = all_exports[:128]
                 rec["wasmExportsOmitted"] = max(0, len(all_exports) - 128)
                 rec["targetedWasmExports"] = {name: name in all_exports for name in ("eht_calculate", "solve_eht", "eht_orbital_mesh", "version", "default")}
+                rec["wasmMemory"] = {"imported": metadata["importedMemories"], "defined": metadata["definedMemories"], "sharedMemoryPresent": metadata["sharedMemoryPresent"], "crossOriginIsolation": metadata["crossOriginIsolation"], "scope": metadata["crossOriginIsolationScope"]}
+                wasm_memory_records.append({"path": rel, **rec["wasmMemory"]})
+            if rel.lower().endswith(".d.ts"):
+                declarations[rel] = data.decode("utf-8", "strict")
+                rec["targetedDeclarationSignatures"] = declaration_signatures(declarations[rel], {"eht_calculate", "solve_eht", "init", "initSync"})
+                rec["defaultDeclaration"] = bool(re.search(r"(?m)^\s*export\s+default\b", declarations[rel]))
             if rel.rsplit("/", 1)[-1].upper().startswith("LICENSE"):
                 text = data.decode("utf-8", "replace")
                 rec["licenseMarkers"] = {
@@ -308,12 +606,17 @@ def package_inspection(source_result: dict | None) -> dict:
                 }
             if rel.lower().endswith((".js", ".mjs", ".cjs")):
                 text = data.decode("utf-8", "strict")
-                all_exports = sorted(set(re.findall(r"(?m)^\s*export\s+(?:async\s+)?(?:function|class|const|let|var)\s+([A-Za-z_$][\w$]*)", text)))
+                js_meta = js_export_metadata(text)
+                all_exports = js_meta["names"]
                 all_imports = sorted(set(re.findall(r"(?m)^\s*(?:import|export)\s+(?:[^'\"]*?\s+from\s*)?['\"]([^'\"]+)['\"]", text)))
                 target_names = ("eht_calculate", "solve_eht", "eht_orbital_mesh", "version", "init", "initSync", "default")
                 rec["exports"] = all_exports[:80]
                 rec["exportsOmitted"] = max(0, len(all_exports) - 80)
-                rec["targetedExports"] = {name: (name in all_exports) or (name == "default" and bool(re.search(r"(?m)^\s*export\s+default\b", text))) for name in target_names}
+                rec["targetedExports"] = {name: name in all_exports for name in target_names}
+                rec["exportAliases"] = js_meta["aliases"]
+                rec["exportAliasesOmitted"] = js_meta["aliasesOmitted"]
+                rec["defaultExportLocal"] = js_meta["defaultLocal"]
+                rec["targetedDeclarationSignatures"] = declaration_signatures(declarations.get("sci_form_wasm.d.ts", ""), {"eht_calculate", "solve_eht", "init", "initSync"}) if rel == "sci_form_wasm.js" else []
                 rec["imports"] = all_imports[:80]
                 rec["importsOmitted"] = max(0, len(all_imports) - 80)
                 rec["cspRelevantCapabilities"] = {
@@ -324,6 +627,7 @@ def package_inspection(source_result: dict | None) -> dict:
                     "importScripts": bool(re.search(r"\bimportScripts\s*\(", text)),
                     "blobUrl": "blob:" in text,
                 }
+                rec["wasmConcurrencyMarkers"] = {"sharedArrayBuffer": "SharedArrayBuffer" in text, "atomics": bool(re.search(r"\bAtomics\.", text)), "crossOriginIsolated": "crossOriginIsolated" in text}
                 rec["capabilityScanIsHeuristic"] = True
             payload_summary.append(rec)
             members.append(rel)
@@ -332,12 +636,22 @@ def package_inspection(source_result: dict | None) -> dict:
         raise InspectionError("npm archive parse failed") from None
     if len(members) != 19:
         raise InspectionError("npm archive member count differs from reviewed metadata")
+    main_js = next((rec for rec in payload_summary if rec.get("path") == "sci_form_wasm.js"), None)
+    if main_js is not None:
+        main_js["targetedDeclarationSignatures"] = declaration_signatures(declarations.get("sci_form_wasm.d.ts", ""), {"eht_calculate", "solve_eht", "init", "initSync", "default"})
+    js_capability_evidence = {"sharedArrayBuffer": False, "atomics": False, "crossOriginIsolated": False}
+    for rec in payload_summary:
+        if rec.get("path") == "sci_form_wasm.js":
+            # The package bytes remain in memory only; summarize selected runtime primitives.
+            # This field is populated during the bounded JS scan below.
+            js_capability_evidence = rec.get("wasmConcurrencyMarkers", js_capability_evidence)
     return {
         "status": "package-inspected-as-inert-bytes", "url": PACKAGE_URL,
         "name": "sci-form-wasm", "version": "2.3.0", "sha512Hex": actual_hex,
         "integrity": actual_sri, "archiveBytes": len(raw), "unpackedBytes": total,
         "publisherProvenanceClaim": {"repository": f"https://github.com/{OWNER}/{REPO}", "tag": "v2.3.0", "sourceCommit": COMMIT, "tagSignatureStatus": "annotated tag unsigned per reviewed metadata; no signature verification asserted by this inspector"},
         "memberCount": len(members), "members": payload_summary,
+        "wasmMemorySummary": {"modules": wasm_memory_records, "sharedMemoryPresent": any(module["sharedMemoryPresent"] for module in wasm_memory_records), "jsConcurrencyMarkers": js_capability_evidence, "interpretation": "Static shared-memory declarations and JavaScript markers only. Review actual initialization and target browser-origin behavior before deciding deployment compatibility; this inspector does not execute that compatibility test."},
         "runtimeExecutionPerformed": False, "archiveExtractionPerformed": False,
     }
 
