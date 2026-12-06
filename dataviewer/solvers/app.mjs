@@ -292,6 +292,7 @@ function loadSelectedExample() {
 }
 
 async function runSolver(solverId, rawInput) {
+  clearOutput('Starting a new calculation.');
   let entry, input;
   try {
     entry = getSolver(solverId);
@@ -300,8 +301,6 @@ async function runSolver(solverId, rawInput) {
     input = typeof rawInput === 'string' ? parseJsonInput(rawInput) : rawInput;
     if (!input || typeof input !== 'object' || Array.isArray(input)) throw new TypeError('Solver input must be a JSON object.');
   } catch (error) {
-    runGeneration++;
-    activeController?.abort(); activeController = null;
     el.run.disabled = !getSolver(new URL(location.href).searchParams.get('solver'));
     el.cancel.disabled = true;
     showFailure(error);

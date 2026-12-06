@@ -524,6 +524,45 @@ async function run() {
     initialEnergyAbsDeltaKcalMol: Math.abs(humanInitial - scriptInitial), minimizedEnergyAbsDeltaKcalMol: Math.abs(humanFinal - scriptFinal),
     maxCoordinateDeltaAngstrom, coordinateUnits: 'angstrom', sameApiResultDisplayed: true });
 
+  const assertHumanFailureClearedPriorResult = async (label) => {
+    const raw = (await page.locator('#raw-output').textContent()).trim();
+    const exportDisabled = await page.locator('#export-button').isDisabled();
+    const metrics = await page.locator('#metric-body').textContent();
+    const viewerStatus = (await page.locator('#viewer-status').textContent()).trim();
+    const geometryNote = (await page.locator('#geometry-note').textContent()).trim();
+    const scriptState = await page.evaluate(() => window.CrystalSolvers.getState());
+    assert.equal(raw, '{}', label + ': raw result must be empty');
+    assert.equal(exportDisabled, true, label + ': JSON export must be disabled');
+    assert.match(metrics, /No numeric results yet/u, label + ': metrics must be cleared');
+    assert.equal(viewerStatus, 'NO MODEL', label + ': geometry must be cleared');
+    assert.match(geometryNote, /A structure appears only when the selected adapter returns geometry/u, label + ': geometry note must reset');
+    assert.equal(scriptState.hasResult, false, label + ': script state must have no result');
+    assert.equal(scriptState.result, null, label + ': script result must be null');
+    assert.equal((await page.locator('#run-status').getAttribute('data-kind')), 'error');
+    return { raw, exportDisabled, metricsCleared: /No numeric results yet/u.test(metrics), viewerStatus,
+      scriptHasResult: scriptState.hasResult, scriptResult: scriptState.result };
+  };
+  await page.locator('#input-json').fill('{invalid json');
+  await page.locator('#run-button').click();
+  await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'error');
+  assert.match(await page.locator('#run-status').textContent(), /Input is not valid JSON/u);
+  const malformedAfterSuccess = await assertHumanFailureClearedPriorResult('malformed JSON after successful ethanol result without Clear');
+  check('successful-human-result-followed-by-malformed-json-clears-output-export-and-geometry-without-clear', malformedAfterSuccess);
+
+  await page.locator('#input-json').fill(JSON.stringify({ smiles: 'O', maxIterations: 1000 }));
+  await page.locator('#run-button').click();
+  await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'success', null, { timeout: 120000 });
+  const resultBeforeContractError = await page.evaluate(() => JSON.parse(document.querySelector('#raw-output').textContent));
+  assert.equal(resultBeforeContractError.metrics.find(metric => metric.label === 'Explicit atom count')?.value, 3);
+  await page.locator('#input-json').fill(JSON.stringify({ smiles: 'O', maxIterations: 5001 }));
+  await page.locator('#run-button').click();
+  await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'error');
+  assert.match(await page.locator('#run-status').textContent(), /maxIterations must be an integer/u);
+  const contractErrorAfterSuccess = await assertHumanFailureClearedPriorResult('adapter input-contract rejection after successful water result without Clear');
+  check('successful-human-result-followed-by-adapter-contract-rejection-clears-output-export-and-geometry-without-clear', {
+    precedingAtomCount: 3, ...contractErrorAfterSuccess,
+  });
+
   const pendingClear = await page.evaluate(async () => {
     const promise = window.CrystalSolvers.run('openchemlib-mmff94', { smiles: 'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC', maxIterations: 4000 });
     document.querySelector('#clear-button').click();

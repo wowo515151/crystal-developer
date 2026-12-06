@@ -34,6 +34,9 @@ test('current solver browser checker covers all ten admitted numeric and PNG che
   assert.match(checker, /independent H2 RHF\/STO-3G energy reference/u);
   assert.match(checker, /scf/i);
   assert.match(checker, /water-mmff94-numeric-and-independent-geometry-reference/u);
+  assert.match(checker, /successful-human-result-followed-by-malformed-json-clears-output-export-and-geometry-without-clear/u);
+  assert.match(checker, /successful-human-result-followed-by-adapter-contract-rejection-clears-output-export-and-geometry-without-clear/u);
+  assert.match(pagesWorkflow, /tests\/solver-output-lifecycle\.test\.mjs/u);
   assert.match(checker, /nmajs-path-and-triangle-match-independent-graph-spectrum-fluctuation-and-contact-references/u);
   assert.match(checker, /nmajs-gnm-path\.png/u);
   assert.match(checker, /openmm-lj-energy-force-units-script-parity-and-changed-separation/u);
