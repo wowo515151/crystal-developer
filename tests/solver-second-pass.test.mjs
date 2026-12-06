@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validateSolverResult } from '../dataviewer/solvers/adapter-contract.mjs';
 import { validateNmaInput } from '../dataviewer/solvers/adapters/nmajs-contract.mjs';
+import { runNmaJsGNM } from '../dataviewer/solvers/adapters/nmajs-adapter.mjs';
 import {
   analyticLennardJones, openmmLJBridgeArrays, openmmLJInitializeArguments,
   pairPositionsAngstrom, validateOpenMMLjInput, validateOpenMMVersion,
@@ -9,6 +10,40 @@ import {
 import { h2ReferenceForGeometry, resultXyz, validateWebgpuQH2Input, webgpuQWorkerRequest } from '../dataviewer/solvers/adapters/webgpu-q-contract.mjs';
 import { parseRequest } from '../solver-pipeline/webgpu-q-runtime/site/input.mjs';
 import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+
+function createNmaWorkerHarness({ failModuleImport = false } = {}) {
+  const source = readFileSync(new URL('../dataviewer/solvers/adapters/nmajs-worker.js', import.meta.url), 'utf8');
+  const importMarker = 'import(new URL(';
+  assert.equal(source.split(importMarker).length - 1, 2, 'worker keeps the two reviewed dynamic runtime module imports');
+  const instrumentedSource = source.replaceAll(importMarker, 'mockImport(new URL(');
+  const handlers = new Map(), messages = [], imports = [];
+  let releaseGeometry;
+  const delayedGeometry = new Promise(resolve => { releaseGeometry = resolve; });
+  const self = {
+    location: { href: 'https://example.test/crystal-developer/dataviewer/solvers/adapters/nmajs-worker.js?v=test' },
+    addEventListener(type, handler) { handlers.set(type, handler); },
+    postMessage(message) { messages.push(message); },
+  };
+  const context = {
+    self, URL, Float32Array, setTimeout: () => 1, clearTimeout: () => {},
+    importScripts() {
+      context.Module._diagonalize = () => {};
+      context.Module.HEAPF32 = new Float32Array(1);
+      context.Module.onRuntimeInitialized();
+    },
+    mockImport(url) {
+      const path = new URL(String(url)).pathname;
+      imports.push(path);
+      if (path.endsWith('/geometry.js')) {
+        return failModuleImport ? Promise.reject(new Error('mocked geometry module load failure')) : delayedGeometry;
+      }
+      return Promise.resolve({ diagonalize: () => [Float32Array.of(2), Float32Array.of(0.70710677, -0.70710677)] });
+    },
+  };
+  runInNewContext(instrumentedSource, context);
+  return { handlers, messages, imports, releaseGeometry, delayedGeometry };
+}
 
 test('GNM validates bounded coordinate input and shared graph-output contract', () => {
   const request = validateNmaInput({
@@ -29,6 +64,54 @@ test('GNM validates bounded coordinate input and shared graph-output contract', 
     label: 'bad graph', nodeCoordinatesAngstrom: request.coordinatesAngstrom,
     nodeLabels: ['1', '2', '3'], edges: [[0, 1], [0, 1]],
   } }), /duplicate edges/u);
+});
+
+test('GNM adapter exposes allowlisted worker initialization phase and code', async () => {
+  const originalWorker = globalThis.Worker;
+  let worker;
+  class MockWorker {
+    constructor() { worker = this; this.listeners = new Map(); this.terminated = false; }
+    addEventListener(type, listener) { this.listeners.set(type, listener); }
+    postMessage() {
+      queueMicrotask(() => this.listeners.get('message')?.({ data: {
+        type: 'error', requestId: 1, phase: 'module-import', code: 'NMA_MODULE_IMPORT',
+        message: 'Pinned module import failed.',
+      } }));
+    }
+    terminate() { this.terminated = true; }
+  }
+  globalThis.Worker = MockWorker;
+  try {
+    await assert.rejects(runNmaJsGNM({ coordinatesAngstrom: [[0, 0, 0], [3.8, 0, 0]], cutoffAngstrom: 4.1, modeCount: 1 }),
+      /NMA_MODULE_IMPORT \(module-import\): Pinned module import failed\./u);
+    assert.equal(worker.terminated, true, 'failed worker is terminated by adapter cleanup');
+  } finally {
+    if (originalWorker === undefined) delete globalThis.Worker;
+    else globalThis.Worker = originalWorker;
+  }
+});
+
+test('GNM worker waits for complete engine initialization and forwards module-import failures', async () => {
+  const input = { name: 'two-node-path', coordinatesAngstrom: [[0, 0, 0], [3.8, 0, 0]], cutoffAngstrom: 4.1, modeCount: 1 };
+  const delayed = createNmaWorkerHarness();
+  await new Promise(resolve => setImmediate(resolve));
+  const delayedRequest = delayed.handlers.get('message')({ data: { type: 'run', requestId: 1, input } });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(delayed.imports.length, 2, `WASM readiness starts both pinned module imports; posted=${JSON.stringify(delayed.messages)}`);
+  assert.equal(delayed.messages.length, 0, 'a request must wait while the engine modules are loading');
+  delayed.releaseGeometry({ buildKirchhoff: coordinates => [coordinates.length / 3, Float32Array.of(1, -1, -1, 1)] });
+  await delayedRequest;
+  assert.equal(delayed.messages[0]?.type, 'result', JSON.stringify(delayed.messages[0]));
+  assert.deepEqual(JSON.parse(JSON.stringify(delayed.messages[0].result.network.edges)), [[0, 1]]);
+
+  const failed = createNmaWorkerHarness({ failModuleImport: true });
+  await new Promise(resolve => setImmediate(resolve));
+  const failedRequest = failed.handlers.get('message')({ data: { type: 'run', requestId: 1, input } });
+  await failedRequest;
+  assert.equal(failed.messages[0]?.type, 'error');
+  assert.equal(failed.messages[0]?.phase, 'module-import');
+  assert.equal(failed.messages[0]?.code, 'NMA_MODULE_IMPORT');
+  assert.match(failed.messages[0]?.message || '', /mocked geometry module load failure/u);
 });
 
 test('OpenMM LJ bridge contract matches independent pair energy and force reference', () => {

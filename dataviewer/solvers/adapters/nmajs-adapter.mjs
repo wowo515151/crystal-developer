@@ -2,6 +2,10 @@ import { validateNmaInput } from './nmajs-contract.mjs';
 
 const SOURCE_COMMIT = 'cb63218e4b611aec61b421d31e6eb1828567b382';
 const TIMEOUT_MS = 30_000;
+const FAILURE_CODES = new Set(['NMA_INPUT_INVALID', 'NMA_RUNTIME_SCRIPT', 'NMA_WASM_INITIALIZATION', 'NMA_RUNTIME_API',
+  'NMA_MODULE_IMPORT', 'NMA_MODULE_API', 'NMA_ENGINE_INITIALIZATION', 'NMA_CALCULATION', 'NMA_WORKER_ERROR']);
+const FAILURE_PHASES = new Set(['input-validation', 'runtime-script', 'wasm-initialize', 'runtime-api-check', 'module-import',
+  'module-api-check', 'engine-initialization', 'calculation']);
 
 export function runNmaJsGNM(input, { signal } = {}) {
   let request;
@@ -19,9 +23,13 @@ export function runNmaJsGNM(input, { signal } = {}) {
     worker.addEventListener('message', event => {
       const message = event.data;
       if (message?.type === 'result' && message.requestId === 1) finish(resolve, message.result);
-      else if (message?.type === 'error') finish(reject, new Error(String(message.message || 'GNM worker failed.').slice(0, 320)));
+      else if (message?.type === 'error') {
+        const code = FAILURE_CODES.has(message.code) ? message.code : 'NMA_WORKER_ERROR';
+        const phase = FAILURE_PHASES.has(message.phase) ? message.phase : 'worker';
+        finish(reject, new Error(`${code} (${phase}): ${String(message.message || 'GNM worker failed.').slice(0, 240)}`));
+      }
     });
-    worker.addEventListener('error', event => finish(reject, new Error(String(event.message || 'GNM worker failed to initialize.').slice(0, 320))), { once: true });
+    worker.addEventListener('error', event => finish(reject, new Error(`NMA_WORKER_ERROR (worker-load): ${String(event.message || 'GNM worker failed to initialize.').slice(0, 240)}`)), { once: true });
     worker.postMessage({ type: 'run', requestId: 1, input: request });
   });
 }

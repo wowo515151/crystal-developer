@@ -102,6 +102,7 @@ jobs:
             dataviewer-evidence/cafes-spatial-package.json
             dataviewer-evidence/solver-browser.json
             dataviewer-evidence/solver-runtime-stage.json
+            release-evidence/report.json
             electronic-evidence/report.json
           if-no-files-found: error
           retention-days: 30

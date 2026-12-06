@@ -26,7 +26,15 @@ const evidence = { schema: 1, kind: 'browser-molecular-solver-release-check', st
   limits: { jsonBytes: MAX_JSON, pngBytes: MAX_PNG, images: [...IMAGE_NAMES] },
   limitations: ['OCL has one bounded water geometry reference. QFT and webgpu-q have independent H2 RHF/STO-3G energy references. GNM and explicit LJ checks use independent analytic graph and pair-potential references.',
     'A run with PAGES_URL performs read-only verification against that published origin; a run without PAGES_URL checks the exact local packaged site before deployment.'] };
-let browser, server, localBase;
+let browser, server, localBase, diagnosticPage;
+let activePhase = 'preflight';
+let activeSubcheck = 'startup';
+let browserSignals = { pageErrors: [], consoleErrors: [], externalRequests: [], sameOriginFailures: [] };
+
+function setDiagnosticPhase(phase, subcheck) {
+  activePhase = String(phase).slice(0, 80);
+  activeSubcheck = String(subcheck).slice(0, 120);
+}
 
 function save() {
   mkdirSync(OUTPUT, { recursive: true });
@@ -217,11 +225,30 @@ async function run() {
   browser = await chromium.launch({ headless: true, ...(BROWSER_CHANNEL ? { channel: BROWSER_CHANNEL } : {}) });
   evidence.browser = { engine: BROWSER_CHANNEL || 'Playwright Chromium', version: browser.version() };
   const page = await browser.newPage({ viewport: { width: 1365, height: 1000 }, deviceScaleFactor: 1 });
-  const pageErrors = [], consoleErrors = [], externalRequests = [];
+  diagnosticPage = page;
+  const pageErrors = browserSignals.pageErrors, consoleErrors = browserSignals.consoleErrors, externalRequests = browserSignals.externalRequests;
   page.on('pageerror', error => pageErrors.push(String(error.message).slice(0, 300)));
   page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text().slice(0, 300)); });
   const expectedOrigin = new URL(normalizedBase).origin;
   page.on('request', request => { try { const url = new URL(request.url()); if (['http:', 'https:'].includes(url.protocol) && url.origin !== expectedOrigin) externalRequests.push(request.url().slice(0, 300)); } catch { externalRequests.push('invalid-url'); } });
+  page.on('response', response => {
+    try {
+      const url = new URL(response.url());
+      if (url.origin === expectedOrigin && response.status() >= 400 && browserSignals.sameOriginFailures.length < 8) {
+        browserSignals.sameOriginFailures.push({ path: url.pathname.slice(0, 240), status: response.status() });
+      }
+    } catch {}
+  });
+  page.on('requestfailed', request => {
+    try {
+      const url = new URL(request.url());
+      if (url.origin === expectedOrigin && browserSignals.sameOriginFailures.length < 8) {
+        const failure = request.failure()?.errorText || '';
+        const code = failure.match(/ERR_[A-Z0-9_]+/u)?.[0] || 'request-failed';
+        browserSignals.sameOriginFailures.push({ path: url.pathname.slice(0, 240), failureCode: code });
+      }
+    } catch {}
+  });
   const directoryUrl = new URL('dataviewer/solvers/', normalizedBase).href;
   await page.goto(directoryUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.waitForFunction(() => document.querySelectorAll('#research-catalogue-list .research-candidate').length === 19, null, { timeout: 30000 });
@@ -430,19 +457,48 @@ async function run() {
 
   const metricSecondPass = (result, label) => finite(result.metrics.find(item => item.label === label)?.value, label);
   const openSolver = async id => {
+    setDiagnosticPhase('solver-route', `${id}:navigate`);
     await page.goto(new URL(`dataviewer/solvers/?solver=${encodeURIComponent(id)}`, normalizedBase).href, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    setDiagnosticPhase('solver-route', `${id}:input-visible`);
     await page.locator('#input-json').waitFor({ state: 'visible', timeout: 20000 });
+    await page.evaluate(() => {
+      if (window.__solverCheckCspListener) return;
+      window.__solverCheckCspListener = true;
+      window.__solverCheckCspViolations = [];
+      document.addEventListener('securitypolicyviolation', event => {
+        const blocked = String(event.blockedURI || '');
+        const category = blocked === 'inline' ? 'inline' : blocked === 'eval' ? 'eval'
+          : blocked.startsWith('data:') ? 'data' : blocked.startsWith('blob:') ? 'blob'
+            : blocked.startsWith(location.origin) ? 'same-origin' : blocked ? 'other' : 'none';
+        const rows = window.__solverCheckCspViolations;
+        if (rows.length < 8) rows.push({ directive: String(event.violatedDirective || '').slice(0, 80), blockedCategory: category });
+      }, { passive: true });
+    });
+    setDiagnosticPhase('solver-route', `${id}:registry-ready`);
     await page.waitForFunction(value => typeof window.CrystalSolvers?.run === 'function' && window.CrystalSolvers.list().some(item => item.id === value), id);
   };
   const runHuman = async value => {
+    const solverId = await page.evaluate(() => new URL(location.href).searchParams.get('solver') || 'unknown');
+    setDiagnosticPhase('solver-human-input', `${solverId}:fill`);
     await page.locator('#input-json').fill(JSON.stringify(value));
+    setDiagnosticPhase('solver-human-input', `${solverId}:click-run`);
     await page.locator('#run-button').click();
-    await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'success', null, { timeout: 120000 });
+    setDiagnosticPhase('solver-human-input', `${solverId}:terminal-status`);
+    await page.waitForFunction(() => ['success', 'error'].includes(document.querySelector('#run-status')?.dataset.kind), null, { timeout: 45000 });
+    const status = await page.locator('#run-status').evaluate(node => ({ kind: node.dataset.kind || 'unknown', text: (node.textContent || '').trim().slice(0, 320) }));
+    if (status.kind !== 'success') {
+      evidence.solverFailure = { solverId, statusKind: status.kind, statusText: status.text };
+      save();
+      throw new Error(`${solverId} run reached error status: ${status.text || 'no status text'}`);
+    }
+    setDiagnosticPhase('solver-human-input', `${solverId}:read-result`);
     return page.evaluate(() => JSON.parse(document.querySelector('#raw-output').textContent));
   };
 
   const pathInput = { name: 'three-node-path', coordinatesAngstrom: [[0, 0, 0], [3.8, 0, 0], [7.6, 0, 0]], cutoffAngstrom: 4.1, modeCount: 2 };
+  setDiagnosticPhase('nmajs-first-case', 'open-solver');
   await openSolver('nmajs-gnm');
+  setDiagnosticPhase('nmajs-first-case', 'human-path-run');
   const pathHuman = await runHuman(pathInput);
   assert.equal(pathHuman.network?.edges.length, 2);
   assert.match(pathHuman.network?.edgeMeaning || '', /not a chemical bond/u);
@@ -452,11 +508,13 @@ async function run() {
   const pathFluctuations = [1, 2, 3].map(index => metricSecondPass(pathHuman, `GNM relative fluctuation node ${index}`));
   for (const [actual, expected] of pathFluctuations.map((value, index) => [value, [5 / 9, 2 / 9, 5 / 9][index]])) assert.ok(Math.abs(actual - expected) < 2e-4);
   const nmaImage = capture('nmajs-gnm-path.png', await page.locator('#viewer-host canvas').first().screenshot());
+  setDiagnosticPhase('nmajs-first-case', 'script-path-result');
   const pathScript = await page.evaluate(async input => await window.CrystalSolvers.run('nmajs-gnm', input), pathInput);
   assert.deepEqual(pathScript.metrics, pathHuman.metrics);
   assert.deepEqual(pathScript.network.edges, [[0, 1], [1, 2]]);
   assert.equal(await page.locator('#raw-output').textContent(), JSON.stringify(pathScript, null, 2));
   const triangleInput = { name: 'three-node-triangle', coordinatesAngstrom: [[0, 0, 0], [3.8, 0, 0], [1.9, 3.2908965343808667, 0]], cutoffAngstrom: 4.1, modeCount: 2 };
+  setDiagnosticPhase('nmajs-fixture-checks', 'script-triangle-result');
   const triangle = await page.evaluate(async input => await window.CrystalSolvers.run('nmajs-gnm', input), triangleInput);
   const triangleEigenvalues = [metricSecondPass(triangle, 'GNM nonzero eigenvalue 1'), metricSecondPass(triangle, 'GNM nonzero eigenvalue 2')];
   assert.ok(triangleEigenvalues.every(value => Math.abs(value - 3) < 2e-4));
@@ -576,6 +634,40 @@ try {
   evidence.state = 'passed';
 } catch (error) {
   evidence.state = 'failed'; evidence.failure = { message: String(error?.message || error).slice(0, 1000), name: error?.name || 'Error' };
+  evidence.failurePhase = activePhase;
+  evidence.failureSubcheck = activeSubcheck;
+  if (diagnosticPage && !diagnosticPage.isClosed()) {
+    try {
+      evidence.pageState = await diagnosticPage.evaluate(() => {
+        const status = document.querySelector('#run-status');
+        const frame = document.querySelector('#viewer-frame');
+        const canvas = document.querySelector('#viewer-host canvas');
+        const state = status ? { kind: String(status.dataset.kind || 'unknown').slice(0, 24), text: String(status.textContent || '').trim().slice(0, 320) } : null;
+        const rect = element => {
+          if (!element) return null;
+          const box = element.getBoundingClientRect();
+          return { left: Math.round(box.left), top: Math.round(box.top), width: Math.round(box.width), height: Math.round(box.height) };
+        };
+        return {
+          path: location.pathname.slice(0, 240),
+          solverId: new URL(location.href).searchParams.get('solver')?.slice(0, 80) || null,
+          status: state,
+          runDisabled: Boolean(document.querySelector('#run-button')?.disabled),
+          cancelDisabled: Boolean(document.querySelector('#cancel-button')?.disabled),
+          rawOutputChars: Math.min(document.querySelector('#raw-output')?.textContent?.length || 0, 100000),
+          viewer: { frame: rect(frame), canvas: rect(canvas) },
+          cspViolations: (window.__solverCheckCspViolations || []).slice(0, 8),
+        };
+      });
+    } catch { evidence.pageState = { unavailable: true }; }
+  }
+  evidence.browserDiagnostics = {
+    pageErrors: browserSignals.pageErrors.slice(0, 8),
+    consoleErrors: browserSignals.consoleErrors.slice(0, 8),
+    externalRequestCount: browserSignals.externalRequests.length,
+    sameOriginFailures: browserSignals.sameOriginFailures.slice(0, 8),
+    cspViolations: Array.isArray(evidence.pageState?.cspViolations) ? evidence.pageState.cspViolations.slice(0, 8) : [],
+  };
   process.exitCode = 1;
 } finally {
   try { await browser?.close(); } catch {}

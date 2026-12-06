@@ -1,32 +1,45 @@
 const SOURCE_COMMIT = 'cb63218e4b611aec61b421d31e6eb1828567b382';
 const BASE = `../../../assets/solvers/nmajs-${SOURCE_COMMIT}/runtime/`;
-let resolveReady, rejectReady, engine;
-const ready = new Promise((resolve, reject) => { resolveReady = resolve; rejectReady = reject; });
+let resolveWasmReady, rejectWasmReady;
+let initializationPhase = 'runtime-script';
+let initializationFailurePhase = null;
+const wasmReady = new Promise((resolve, reject) => { resolveWasmReady = resolve; rejectWasmReady = reject; });
 
 globalThis.Module = {
   locateFile(file) {
     if (file !== 'diag.wasm') throw new Error('Unexpected nmaJS runtime asset.');
     return new URL(`${BASE}src/diag.wasm`, self.location.href).href;
   },
-  onRuntimeInitialized() { resolveReady(); },
-  onAbort() { rejectReady(new Error('nmaJS WebAssembly initialization failed.')); },
+  onRuntimeInitialized() { resolveWasmReady(); },
+  onAbort() { initializationFailurePhase = 'wasm-initialize'; rejectWasmReady(new Error('nmaJS WebAssembly initialization failed.')); },
 };
 
 async function initialize() {
   try {
+    initializationPhase = 'runtime-script';
     importScripts(new URL(`${BASE}src/diag.js`, self.location.href).href);
-    const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('nmaJS WebAssembly initialization exceeded 10 seconds.')), 10_000));
-    await Promise.race([ready, timeout]);
+    initializationPhase = 'wasm-initialize';
+    let timeoutId;
+    const timeout = new Promise((_, reject) => { timeoutId = setTimeout(() => reject(new Error('nmaJS WebAssembly initialization exceeded 10 seconds.')), 10_000); });
+    try { await Promise.race([wasmReady, timeout]); }
+    finally { clearTimeout(timeoutId); }
+    initializationPhase = 'runtime-api-check';
     if (typeof Module?._diagonalize !== 'function' || !(Module.HEAPF32 instanceof Float32Array)) throw new Error('Pinned nmaJS diagonalizer did not initialize.');
+    initializationPhase = 'module-import';
     const [geometry, nma] = await Promise.all([
       import(new URL(`${BASE}js/geometry.js`, self.location.href).href),
       import(new URL(`${BASE}js/nma.js`, self.location.href).href),
     ]);
+    initializationPhase = 'module-api-check';
     if (typeof geometry.buildKirchhoff !== 'function' || typeof nma.diagonalize !== 'function') throw new Error('Pinned nmaJS module exports do not match the reviewed adapter contract.');
-    engine = { buildKirchhoff: geometry.buildKirchhoff, diagonalize: nma.diagonalize };
-  } catch (error) { rejectReady(error); }
+    return { buildKirchhoff: geometry.buildKirchhoff, diagonalize: nma.diagonalize };
+  } catch (error) { initializationFailurePhase = initializationPhase; throw error; }
 }
-void initialize();
+const engineReady = initialize();
+// A load failure is reported by the request handler below. Mark it handled
+// immediately so a delayed first request does not produce an unhandled-reject
+// event before it can observe the same failure.
+void engineReady.catch(() => {});
 
 function validateInput(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new TypeError('GNM input must be an object.');
@@ -42,7 +55,7 @@ function validateInput(value) {
   return value;
 }
 
-function calculate(input) {
+function calculate(input, engine) {
   const coordinates = Float32Array.from(input.coordinatesAngstrom.flat());
   const [nodeCount, matrix] = engine.buildKirchhoff(coordinates, input.cutoffAngstrom);
   if (nodeCount !== input.coordinatesAngstrom.length || matrix.length !== nodeCount * nodeCount) throw new Error('GNM geometry module returned an unexpected matrix size.');
@@ -99,12 +112,27 @@ function calculate(input) {
 self.addEventListener('message', async event => {
   const message = event.data;
   if (message?.type !== 'run' || message.requestId !== 1) return;
+  let phase = 'input-validation';
   try {
     const input = validateInput(message.input);
-    await ready;
+    phase = 'engine-initialization';
+    const engine = await engineReady;
     if (!engine) throw new Error('nmaJS worker did not become ready.');
-    self.postMessage({ type: 'result', requestId: 1, result: calculate(input) });
+    phase = 'calculation';
+    self.postMessage({ type: 'result', requestId: 1, result: calculate(input, engine) });
   } catch (error) {
-    self.postMessage({ type: 'error', requestId: 1, message: String(error?.message || error).slice(0, 320) });
+    const failurePhase = initializationFailurePhase || phase;
+    const codes = {
+      'input-validation': 'NMA_INPUT_INVALID',
+      'runtime-script': 'NMA_RUNTIME_SCRIPT',
+      'wasm-initialize': 'NMA_WASM_INITIALIZATION',
+      'runtime-api-check': 'NMA_RUNTIME_API',
+      'module-import': 'NMA_MODULE_IMPORT',
+      'module-api-check': 'NMA_MODULE_API',
+      'engine-initialization': 'NMA_ENGINE_INITIALIZATION',
+      calculation: 'NMA_CALCULATION',
+    };
+    self.postMessage({ type: 'error', requestId: 1, phase: failurePhase, code: codes[failurePhase] || 'NMA_WORKER_ERROR',
+      message: String(error?.message || error).slice(0, 320) });
   }
 });
