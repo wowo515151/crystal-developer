@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inspectLammpsRuntimeImportClosure } from './lammps-runtime-import-closure.mjs';
 import { sourceMetadata } from './inspect-lammps-async-transport.mjs';
+import { expectedFloat32InputSeparation, positionsFromSnapshot } from '../solver-pipeline/lammps-runtime/site/position-transport.mjs';
 
 const root = path.resolve(fileURLToPath(new URL('../', import.meta.url)));
 const read = relative => readFileSync(path.join(root, relative), 'utf8');
@@ -143,9 +144,29 @@ test('pilot UI uses JSON-only bounded parameters, generated commands and same-or
   assert.match(pilot, /Worker-mode create\(\) resolves readiness/u);
   assert.doesNotMatch(pilot, /token\.client\.start\(\)/u);
   assert.equal((pilot.match(/await token\.client\.syncParticles\(\{ copy: true \}\)/gu) ?? []).length, 2);
+  assert.match(stager, /'position-transport\.mjs'/u);
+  assert.match(pilot, /coordinateTransport/u);
+  assert.match(pilot, /expectedFloat32InputSeparation/u);
   assert.match(pilot, /window\.LammpsPilot/u);
   assert.doesNotMatch(pilot, /eval\s*\(|new Function\s*\(/u);
   assert.doesNotMatch(pilot, /fetch\s*\(|XMLHttpRequest/u);
+});
+
+test('exported coordinate oracle follows Float32 transport for non-binary inputs', () => {
+  for (const distance of [1.4, 1.37]) {
+    const rounded = [Math.fround(4), Math.fround(5), Math.fround(5),
+      Math.fround(4 + distance), Math.fround(5), Math.fround(5)];
+    const snapshot = { count: 2, positions: new Float32Array(rounded) };
+    const decoded = positionsFromSnapshot(snapshot);
+    const measured = Math.hypot(...decoded.coordinates[0].map((value, index) => value - decoded.coordinates[1][index]));
+    const expected = Math.hypot(rounded[0] - rounded[3], rounded[1] - rounded[4], rounded[2] - rounded[5]);
+    assert.equal(decoded.transport.constructor, 'Float32Array');
+    assert.equal(decoded.transport.bytesPerElement, 4);
+    assert.equal(expectedFloat32InputSeparation(distance), expected);
+    assert.ok(Math.abs(measured - expected) <= 1e-10);
+    assert.notEqual(expected, distance, 'fixture must exercise transport rounding');
+  }
+  assert.throws(() => positionsFromSnapshot({ count: 2, positions: new Float64Array(6) }), /Float64Array.*expected Float32Array/u);
 });
 
 test('checker binds analytic pair equation and allows only the finite JSON/PNG artifact names', () => {

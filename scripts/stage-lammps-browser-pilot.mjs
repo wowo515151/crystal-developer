@@ -118,7 +118,7 @@ writeFileSync(path.join(site, 'viewer/3Dmol-min.js'), viewerBytes, { flag: 'wx',
 writeFileSync(path.join(site, 'third-party/3dmol-BSD-3-Clause-LICENSE'), viewerLicenseBytes, { flag: 'wx', mode: 0o600 });
 
 const pageRoot = path.join(candidate, 'site');
-for (const relative of ['index.html', 'pilot.mjs']) {
+for (const relative of ['index.html', 'pilot.mjs', 'position-transport.mjs']) {
   const source = path.join(pageRoot, relative), bytes = ordinaryFile(source, 128 * 1024);
   const destination = path.join(site, relative);
   writeFileSync(destination, bytes, { flag: 'wx', mode: 0o600 });
@@ -137,6 +137,7 @@ writeFileSync(path.join(site, 'third-party/NOTICE.txt'), notice, { flag: 'wx', m
 const inventory = [
   { path: 'index.html', bytes: lstatSync(path.join(site, 'index.html')).size },
   { path: 'pilot.mjs', bytes: lstatSync(path.join(site, 'pilot.mjs')).size },
+  { path: 'position-transport.mjs', bytes: lstatSync(path.join(site, 'position-transport.mjs')).size },
   ...copied,
   { path: 'viewer/3Dmol-min.js', bytes: viewerBytes.length, sha256: sha256(viewerBytes) },
   { path: 'third-party/lammps.js-GPL-2.0-LICENSE', bytes: licenseBytes.length, sha256: sha256(licenseBytes) },

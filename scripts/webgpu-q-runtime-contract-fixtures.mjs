@@ -5,6 +5,7 @@ import { ANGSTROM_TO_BOHR, ELECTRONIC_ENERGY_PROVENANCE, expectedNuclearRepulsio
 import { requestAtDistance, parseRequest } from '../solver-pipeline/webgpu-q-runtime/site/input.mjs';
 
 const trialSource = readFileSync(new URL('./webgpu-q-runtime-trial.mjs', import.meta.url), 'utf8');
+const pageSource = readFileSync(new URL('../solver-pipeline/webgpu-q-runtime/site/index.html', import.meta.url), 'utf8');
 
 const identity = {
   GITHUB_ACTIONS: 'true',
@@ -54,4 +55,5 @@ assert.match(trialSource, /viewerLayout: lastViewerLayout/u);
 assert.match(trialSource, /cspViolations = await page\.evaluate/u);
 assert.match(trialSource, /h2-0735-failure\.png/u);
 assert.match(trialSource, /image\.length <= 8 \* 1024 \* 1024/u);
+assert.match(pageSource, /#viewer \{[^}]*border: 0; outline: 1px solid/u, 'viewer decoration must not enlarge the measured border box');
 process.stdout.write('webgpu-q first-party identity/unit/result fixtures passed\n');

@@ -45,6 +45,10 @@ function check(name, detail = {}) {
 }
 function finite(value, label) { assert.equal(Number.isFinite(value), true, `${label} must be finite`); return value; }
 function norm(a, b) { return Math.hypot(...a.map((value, i) => value - b[i])); }
+function expectedFloat32InputSeparation(distance) {
+  const left = [4, 5, 5].map(Math.fround), right = [4 + distance, 5, 5].map(Math.fround);
+  return norm(left, right);
+}
 function close(actual, expected, tolerance, label) { finite(actual, label); assert.ok(Math.abs(actual - expected) <= tolerance, `${label} ${actual} differs from ${expected} by more than ${tolerance}`); }
 function inspectXyz(text) {
   const lines = String(text).trim().split(/\r?\n/u);
@@ -61,7 +65,11 @@ function compareResult(result, input, label) {
   assert.equal(result.state, 'completed'); assert.equal(result.atomCount, 2);
   close(result.initialEnergy, exact, 2e-8, `${label} initial potential energy vs analytic LJ oracle`);
   close(result.expectedInitialEnergy, exact, 1e-14, `${label} reported analytic energy`);
-  close(result.initialSeparation, input.initialDistance, 1e-10, `${label} initial coordinate separation`);
+  const expectedTransportSeparation = expectedFloat32InputSeparation(input.initialDistance);
+  close(result.expectedInitialSeparation, expectedTransportSeparation, 1e-12, `${label} Float32 exported-coordinate oracle`);
+  close(result.initialSeparation, expectedTransportSeparation, 1e-10, `${label} initial exported coordinate separation`);
+  assert.deepEqual(result.coordinateTransport?.initial, { constructor: 'Float32Array', bytesPerElement: 4, precision: 'IEEE-754 binary32' });
+  assert.deepEqual(result.coordinateTransport?.final, { constructor: 'Float32Array', bytesPerElement: 4, precision: 'IEEE-754 binary32' });
   close(result.finalEnergy, -input.epsilon, 2e-6, `${label} minimized potential energy`);
   close(result.finalSeparation, 2 ** (1 / 6) * input.sigma, 2e-5, `${label} minimized coordinate separation`);
   const xyz = inspectXyz(result.xyz);
@@ -69,7 +77,8 @@ function compareResult(result, input, label) {
   assert.equal(result.coordinates.length, 2); assert.ok(result.coordinates.flat().every(Number.isFinite));
   assert.equal(result.units.energy, 'reduced Lennard-Jones epsilon');
   return { exactInitialEnergy: exact, initialEnergy: result.initialEnergy, finalEnergy: result.finalEnergy,
-    expectedMinimumEnergy: -input.epsilon, initialSeparation: result.initialSeparation,
+    expectedMinimumEnergy: -input.epsilon, initialSeparation: result.initialSeparation, expectedInitialSeparation: expectedTransportSeparation,
+    coordinateTransport: result.coordinateTransport,
     finalSeparation: result.finalSeparation, expectedMinimumSeparation: 2 ** (1 / 6) * input.sigma,
     coordinates: result.coordinates, xyz: result.xyz };
 }

@@ -1,4 +1,5 @@
 import { LammpsClient } from './engine/client.js';
+import { expectedFloat32InputSeparation, positionsFromSnapshot } from './position-transport.mjs';
 
 const $ = selector => document.querySelector(selector);
 const input = $('#request'), status = $('#status'), output = $('#result');
@@ -68,13 +69,6 @@ function missingEnergyMessage(stage, evidence) {
   return `${stage} potential-energy scalar cpe was not returned (callbacks=${evidence.callbacks}; lastStep=${latest.step ?? 'none'}; snapshotKeys=${latest.snapshotKeys.join(',') || 'none'}; computeScalarKeys=${latest.computeScalarKeys.join(',') || 'none'}).`;
 }
 
-function positionsFrom(snapshot) {
-  if (snapshot?.count !== 2 || !snapshot.positions || snapshot.positions.length !== 6) throw new Error('Expected exactly two finite LAMMPS particle positions.');
-  const positions = Array.from(snapshot.positions, Number);
-  if (!positions.every(Number.isFinite)) throw new Error('LAMMPS returned a non-finite coordinate.');
-  return [positions.slice(0, 3), positions.slice(3, 6)];
-}
-
 function xyzFor(positions) {
   return `2\nTwo identical Lennard-Jones sites; reduced length units\nAr ${positions[0].join(' ')}\nAr ${positions[1].join(' ')}\n`;
 }
@@ -127,7 +121,8 @@ async function runValidated(request) {
     }, { every: 1, computeScalars: ['cpe'] }), 30000, () => token.client?.stopRun());
     if (token.cancelled) return { state: 'cancelled' };
     if (!Number.isFinite(initialEnergy)) throw new Error(missingEnergyMessage('Initial', initialEvidence));
-    const initialCoordinates = positionsFrom(await token.client.syncParticles({ copy: true }));
+    const initialSnapshot = positionsFromSnapshot(await token.client.syncParticles({ copy: true }));
+    const initialCoordinates = initialSnapshot.coordinates;
 
     let finalEnergy;
     const finalEvidence = { callbacks: 0, lastSnapshot: null, energySeen: false };
@@ -139,14 +134,19 @@ async function runValidated(request) {
     }, { every: 1, computeScalars: ['cpe'] }), 30000, () => token.client?.stopRun());
     if (token.cancelled) return { state: 'cancelled' };
     if (!Number.isFinite(finalEnergy)) throw new Error(missingEnergyMessage('Minimization', finalEvidence));
-    const finalCoordinates = positionsFrom(await token.client.syncParticles({ copy: true }));
+    const finalSnapshot = positionsFromSnapshot(await token.client.syncParticles({ copy: true }));
+    const finalCoordinates = finalSnapshot.coordinates;
     const initialSeparation = Math.hypot(...initialCoordinates[0].map((v, i) => v - initialCoordinates[1][i]));
+    const expectedInitialSeparation = expectedFloat32InputSeparation(request.initialDistance);
     const finalSeparation = Math.hypot(...finalCoordinates[0].map((v, i) => v - finalCoordinates[1][i]));
     const expectedInitialEnergy = 4 * request.epsilon * ((request.sigma / request.initialDistance) ** 12 - (request.sigma / request.initialDistance) ** 6);
     const result = {
       state: 'completed', method: 'LAMMPS pair_style lj/cut; serial WebAssembly build', units: { energy: 'reduced Lennard-Jones epsilon', length: 'reduced Lennard-Jones sigma' },
       atomCount: 2, input: request, initialEnergy, expectedInitialEnergy, initialEnergyDelta: initialEnergy - expectedInitialEnergy,
-      finalEnergy, initialSeparation, finalSeparation, expectedMinimum: { energy: -request.epsilon, separation: 2 ** (1 / 6) * request.sigma },
+      initialSeparation, expectedInitialSeparation,
+      coordinateTransport: { initial: initialSnapshot.transport, final: finalSnapshot.transport,
+        inputPrecision: 'JavaScript Number literals are binary64; syncParticles(copy:true) exports Float32Array coordinates as IEEE-754 binary32.' },
+      finalEnergy, finalSeparation, expectedMinimum: { energy: -request.epsilon, separation: 2 ** (1 / 6) * request.sigma },
       xyz: xyzFor(finalCoordinates), coordinates: finalCoordinates,
       provenance: { package: 'lammps.js@1.6.2', sourceCommit: 'c6e5499716c87ba688d60e9b90edbc49d5fb748c', lammpsSourceCommit: '098ffdefa525cabc82272925de02e9884f58c657', engine: 'LAMMPS; GPLv2', forceField: 'unshifted 12/6 Lennard-Jones pair', scope: 'two identical non-periodic sites; analytic check and local minimization only' },
     };
