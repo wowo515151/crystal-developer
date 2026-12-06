@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { assertHostedEnvironment } from './acquisition.mjs';
+import { createBrowserResourceDiagnostics } from './browser-resource-diagnostics.mjs';
 import { inflateSync } from 'node:zlib';
 
 assertHostedEnvironment();
@@ -148,6 +149,7 @@ async function fetchBytes(url, maxBytes = 1024 * 1024) {
   return { response, bytes: Buffer.concat(pieces, length) };
 }
 let browser;
+let resourceDiagnostics;
 try {
   if (baseUrl) {
     const { response, bytes: manifestBytes } = await fetchBytes(new URL('site-release.json', baseUrl));
@@ -191,7 +193,11 @@ try {
   page.on('pageerror', error => pageErrors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text().slice(0, 240)); });
   const rootUrl = baseUrl ?? localBase;
+  resourceDiagnostics = createBrowserResourceDiagnostics({ baseUrl: rootUrl, maxSamplesPerKind: 16 });
+  const desktopDiagnostics = resourceDiagnostics.attachPage(page);
+  desktopDiagnostics.setPhase('portal');
   await page.goto(rootUrl, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+  desktopDiagnostics.setPhase('desktop');
   await page.getByRole('link', { name: /open dataviewer/i }).click();
   await page.waitForURL(/\/dataviewer\//, { timeout: 10_000 });
   await page.locator('#atom-count').waitFor({ state: 'visible', timeout: 20_000 });
@@ -234,6 +240,8 @@ try {
   await page.waitForFunction(() => /File could not be rendered/u.test(document.querySelector('#search-status')?.textContent ?? ''), null, { timeout: 5_000 });
   assert.equal((await page.evaluate(() => window.__dataViewer.getState())).atomCount, 2, 'malformed import must preserve the last valid model');
   const mobile = await browser.newPage({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 1 });
+  const mobileDiagnostics = resourceDiagnostics.attachPage(mobile);
+  mobileDiagnostics.setPhase('mobile');
   await mobile.goto(new URL('dataviewer/', rootUrl).href, { waitUntil: 'domcontentloaded', timeout: 30_000 });
   await mobile.locator('#viewer-host canvas').waitFor({ state: 'visible', timeout: 20_000 });
   await mobile.locator('#source-list [data-source-id="pubchem"]').waitFor({ state: 'visible', timeout: 20_000 });
@@ -272,6 +280,7 @@ try {
     'materials-cloud-nio-spin-projectors': { suite: 'scripts/check-lattice-electronic.mjs', checks: ['search-discovered-nio-projector-units-and-live-affine-oblique-grid-rendering'] },
     'nomad-molecular-levels': { suite: 'scripts/check-nomad-molecular-levels.mjs', checks: ['search-discovered-molecular-energy-level-arrays-bound-to-geometry-and-visible-level-plot'] },
   };
+  desktopDiagnostics.setPhase('live-sources');
   const live = await page.evaluate(async dedicatedChecks => {
     const api = await import(new URL('clients/index.mjs', location.href));
     const availableSources = api.sources.filter(source => source.supported && source.available !== false);
@@ -328,6 +337,7 @@ try {
     return { output: output.map(({ record, ...item }) => item), rendered, renderAttempts, molecularRenders, dedicatedSources };
   }, dedicatedSourceChecks);
   evidence.liveSources = live.output;
+  desktopDiagnostics.setPhase('desktop');
   evidence.molecularRenders = live.molecularRenders;
   evidence.nonStructureSourceCoverage = live.dedicatedSources;
   assert.deepEqual(live.output.filter(item => item.state === 'client-error'), [], 'source dispatcher/client contract errors must not be recorded as provider outages');
@@ -359,7 +369,9 @@ try {
   }
   checks.push({ name: 'all-live-source-clients-and-real-record-rendered', state: 'passed', successfulFamilies: [...successfulFamilies] });
 
+  desktopDiagnostics.setPhase('portal');
   await page.goto(rootUrl, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+  desktopDiagnostics.setPhase('workbench');
   await page.getByRole('link', { name: /open workbench/i }).click();
   await page.waitForURL(/workbench\.html/, { timeout: 15_000 });
   if (!baseUrl) await page.goto(`${new URL('workbench.html', rootUrl).href}?profile=r0`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
@@ -373,6 +385,7 @@ try {
   evidence.finishedAt = new Date().toISOString();
   throw error;
 } finally {
+  if (resourceDiagnostics) evidence.browserResourceDiagnostics = resourceDiagnostics.snapshot();
   await save();
   if (browser) await browser.close();
   if (server) await new Promise(resolve => server.close(resolve));

@@ -64,6 +64,15 @@ test('current solver browser checker covers all nine admitted numeric and PNG ch
   assert.match(checker, /first-party-anm-gamma2-matches-double-spectrum-and-half-fluctuation-reference/u);
   assert.match(checker, /first-party-anm-disconnected-planar-extra-mode-and-partial-degeneracy-reject-without-stale-output/u);
   assert.match(checker, /first-party-anm-cancel-and-clear-remove-worker-result-and-geometry/u);
+  assert.match(checker, /loadCuratedExample/u);
+  assert.match(checker, /CrystalSolvers\.getExample/u);
+  assert.match(checker, /chooser-cancel-path/u);
+  assert.match(checker, /humanScriptParity: true/u);
+  assert.match(solverApp, /curated-example-picker/u);
+  assert.match(solverApp, /getExample: getCuratedExample/u);
+  assert.match(checker, /clear script-visible result state/u);
+  assert.match(checker, /No numeric results yet/u);
+  assert.match(pagesWorkflow, /tests\/solver-curated-examples\.test\.mjs/u);
   assert.match(checker, /published-research-directory-separates-nine-runnable-routes-from-11-current-deferred-candidates/u);
   assert.match(checker, /candidateCount: 20, implementedCount: 9, researchOnlyCount: 0, skippedCount: 11/u);
   assert.match(checker, /archivedCandidateCount: 1/u);

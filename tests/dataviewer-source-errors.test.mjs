@@ -4,6 +4,67 @@ import { boundedFetch, DataSourceError } from '../dataviewer/clients/http.mjs';
 import { createOptimadeClient, optimadeProviders } from '../dataviewer/clients/optimade.mjs';
 import * as pubchem from '../dataviewer/clients/pubchem.mjs';
 import { searchDatabases } from '../dataviewer/clients/index.mjs';
+import { createBrowserResourceDiagnostics, sanitizeDiagnosticUrl } from '../scripts/browser-resource-diagnostics.mjs';
+
+function fakePage() {
+  const listeners = new Map();
+  return {
+    on(name, callback) {
+      const callbacks = listeners.get(name) ?? [];
+      callbacks.push(callback);
+      listeners.set(name, callbacks);
+      return this;
+    },
+    emit(name, value) { for (const callback of listeners.get(name) ?? []) callback(value); },
+  };
+}
+
+test('browser resource diagnostic URLs discard credentials, query, fragment, and external paths', () => {
+  assert.deepEqual(sanitizeDiagnosticUrl('https://user:secret@wowo515151.github.io/crystal-developer/assets/app.js?token=hidden#fragment',
+    'https://wowo515151.github.io'), { scope: 'same-origin', pathname: '/crystal-developer/assets/app.js', pathnameTruncated: false });
+  assert.deepEqual(sanitizeDiagnosticUrl('https://user:secret@cdn.example/private/module.js?key=hidden#fragment',
+    'https://wowo515151.github.io'), { scope: 'external-origin', origin: 'https://cdn.example' });
+  for (const value of ['data:text/plain,private-content', 'blob:https://wowo515151.github.io/private-id', 'file:///private/path']) {
+    const safe = sanitizeDiagnosticUrl(value, 'https://wowo515151.github.io');
+    assert.equal(safe.scope, 'opaque');
+    assert.doesNotMatch(JSON.stringify(safe), /private-content|private-id|private\/path/u);
+  }
+  assert.deepEqual(sanitizeDiagnosticUrl('not a URL', 'https://wowo515151.github.io'), { scope: 'opaque', value: 'opaque:invalid-url' });
+});
+
+test('browser resource diagnostics retain every event kind through a request-failure burst', () => {
+  const diagnostics = createBrowserResourceDiagnostics({ baseUrl: 'https://wowo515151.github.io/crystal-developer/', maxSamplesPerKind: 2 });
+  const page = fakePage();
+  const phase = diagnostics.attachPage(page);
+  phase.setPhase('desktop');
+  page.emit('response', { status: () => 404, url: () => 'https://wowo515151.github.io/crystal-developer/missing.json?token=hidden' });
+  phase.setPhase('live-sources');
+  for (let index = 0; index < 5; index++) {
+    page.emit('requestfailed', { url: () => `https://cdn.example/private-${index}.js?secret=hidden`, failure: () => ({ errorText: 'net::ERR_ABORTED private text' }) });
+  }
+  phase.setPhase('workbench');
+  page.emit('console', { type: () => 'error', location: () => ({ url: 'https://wowo515151.github.io/crystal-developer/workbench.mjs?private=hidden', lineNumber: 4, columnNumber: 9 }) });
+
+  const result = diagnostics.snapshot();
+  assert.deepEqual(result.counts, { httpErrors: 1, requestFailures: 5, consoleErrors: 1 });
+  assert.equal(result.sampleLimitPerKind, 2);
+  assert.equal(result.maximumSampleRecords, 6);
+  assert.equal(result.samples.length, 4);
+  assert.deepEqual(result.sampleOverflow, { httpErrors: 0, requestFailures: 3, consoleErrors: 0 });
+  assert.equal(result.sampleOverflowTotal, 3);
+  assert.equal(result.attachedPageCount, 1);
+  assert.deepEqual(result.eventScope, { resourceDiagnostics: 'all-attached-pages', legacyConsoleErrors: 'desktop-page-only',
+    requestFailureAndHttpErrorEventsMayReferToTheSameRequest: true });
+  assert.equal(result.samples[0].phaseAtObservation, 'desktop');
+  assert.equal(result.samples[0].url.pathname, '/crystal-developer/missing.json');
+  assert.equal(result.samples[1].phaseAtObservation, 'live-sources');
+  assert.deepEqual(result.samples[1].url, { scope: 'external-origin', origin: 'https://cdn.example' });
+  assert.equal(result.samples[1].failureCategory, 'aborted');
+  assert.ok(result.samples.some(item => item.type === 'console-error-location' && item.phaseAtObservation === 'workbench'));
+  assert.doesNotMatch(JSON.stringify(result), /token=hidden|secret=hidden|private text|private=hidden/u);
+  assert.throws(() => createBrowserResourceDiagnostics({ baseUrl: 'file:///tmp/page', maxSamplesPerKind: 1 }), /HTTP or HTTPS/u);
+  assert.throws(() => createBrowserResourceDiagnostics({ baseUrl: 'https://example.test', maxSamplesPerKind: 17 }), /maxSamplesPerKind/u);
+});
 
 const response = (status, headers = {}) => new Response('', { status, headers });
 const rejectHttp = (status, headers = {}, source = 'probe') => boundedFetch('https://data.example/endpoint', {

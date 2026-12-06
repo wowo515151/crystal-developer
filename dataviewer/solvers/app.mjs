@@ -1,4 +1,4 @@
-import { solverRegistry, getSolver, publicSolverList } from './registry.mjs';
+import { solverRegistry, getSolver, getCuratedExample, publicSolverList } from './registry.mjs';
 import { parseJsonInput, validateAdapter, validateSolverResult } from './adapter-contract.mjs';
 
 const $ = id => document.getElementById(id);
@@ -6,6 +6,7 @@ const el = {
   directory: $('directory'), catalogStatus: $('catalog-status'), researchCatalogue: $('research-catalogue'),
   researchList: $('research-catalogue-list'), researchSummary: $('research-catalogue-title'), workbench: $('solver-workbench'), title: $('solver-title'),
   description: $('solver-description'), state: $('solver-state'), input: $('input-json'), sample: $('sample-button'),
+  curatedExamplePicker: $('curated-example-picker'), curatedExample: $('curated-example'),
   run: $('run-button'), cancel: $('cancel-button'), clear: $('clear-button'), status: $('run-status'),
   summary: $('result-summary'), metrics: $('metric-body'), raw: $('raw-output'), rawDetails: $('raw-output-details'),
   export: $('export-button'), evidence: $('evidence-content'), viewerHost: $('viewer-host'), viewerOverlay: $('viewer-overlay'),
@@ -234,6 +235,30 @@ function showFailure(error) {
   setStatus(`Run failed: ${message}`, 'error');
 }
 
+function clearOutput(statusMessage = 'Output cleared.') {
+  runGeneration++;
+  activeController?.abort(); activeController = null;
+  el.run.disabled = !getSolver(new URL(location.href).searchParams.get('solver'));
+  el.cancel.disabled = true;
+  activeResult = null; el.summary.textContent = 'Results will appear when a supported adapter runs.';
+  el.metrics.innerHTML = '<tr><td colspan="3" class="empty-cell">No numeric results yet.</td></tr>';
+  el.raw.textContent = '{}'; el.rawDetails.open = false; el.export.disabled = true; viewer?.clear();
+  el.viewerOverlay.hidden = false; el.viewerOverlay.textContent = 'Waiting for a solver result.';
+  el.viewerStatus.textContent = 'NO MODEL'; el.camera.disabled = true;
+  el.geometryNote.textContent = 'A structure appears only when the selected adapter returns geometry. Render style is for inspection and does not validate a calculation.';
+  setStatus(statusMessage);
+}
+
+function loadSelectedExample() {
+  const id = new URL(location.href).searchParams.get('solver');
+  const entry = id && getSolver(id);
+  const curated = id && getCuratedExample(id, el.curatedExample.value);
+  const input = curated?.input ?? entry?.inputExample;
+  if (!input) { setStatus('No example is available for this solver.', 'error'); return; }
+  clearOutput(curated ? 'Curated example loaded. Review the input, then run the solver.' : 'Default example loaded. Review the input, then run the solver.');
+  el.input.value = JSON.stringify(input, null, 2);
+}
+
 async function runSolver(solverId, rawInput) {
   let entry, input;
   try {
@@ -280,6 +305,12 @@ function openSolver(entry) {
   el.description.textContent = entry.description;
   el.state.textContent = 'EVIDENCE-BACKED ADAPTER';
   el.input.value = JSON.stringify(entry.inputExample ?? {}, null, 2);
+  const examples = publicSolverList().find(item => item.id === entry.id)?.examples ?? [];
+  el.curatedExample.replaceChildren(...examples.map(example => {
+    const option = document.createElement('option'); option.value = example.id; option.textContent = example.label; return option;
+  }));
+  el.curatedExamplePicker.hidden = examples.length === 0;
+  el.sample.textContent = examples.length ? 'Load selected example' : 'Load example';
   el.sample.disabled = false; el.run.disabled = false;
   renderEvidence(entry);
   try { setupViewer(); }
@@ -288,27 +319,14 @@ function openSolver(entry) {
 }
 
 el.sample.addEventListener('click', () => {
-  const id = new URL(location.href).searchParams.get('solver');
-  const entry = id && getSolver(id);
-  el.input.value = JSON.stringify(entry?.inputExample ?? {}, null, 2);
+  loadSelectedExample();
 });
 el.run.addEventListener('click', async () => {
   const id = new URL(location.href).searchParams.get('solver');
   try { await runSolver(id, el.input.value); } catch { /* Visible error is rendered in the status region. */ }
 });
 el.cancel.addEventListener('click', () => { activeController?.abort(); setStatus('Cancellation requested.'); });
-el.clear.addEventListener('click', () => {
-  runGeneration++;
-  activeController?.abort(); activeController = null;
-  el.run.disabled = !getSolver(new URL(location.href).searchParams.get('solver'));
-  el.cancel.disabled = true;
-  activeResult = null; el.summary.textContent = 'Results will appear when a supported adapter runs.';
-  el.metrics.innerHTML = '<tr><td colspan="3" class="empty-cell">No numeric results yet.</td></tr>';
-  el.raw.textContent = '{}'; el.export.disabled = true; viewer?.clear();
-  el.viewerOverlay.hidden = false; el.viewerOverlay.textContent = 'Waiting for a solver result.';
-  el.viewerStatus.textContent = 'NO MODEL'; el.camera.disabled = true;
-  setStatus('Output cleared.');
-});
+el.clear.addEventListener('click', () => clearOutput());
 el.camera.addEventListener('click', () => { viewer?.zoomTo(); if (viewerZoomFactor > 1) viewer?.zoom(viewerZoomFactor, 0); viewer?.render(); });
 el.export.addEventListener('click', () => {
   if (!activeResult) return;
@@ -320,6 +338,7 @@ el.export.addEventListener('click', () => {
 window.CrystalSolvers = Object.freeze({
   version: 1,
   list: () => publicSolverList(),
+  getExample: getCuratedExample,
   run: runSolver,
   getState: () => Object.freeze({ activeSolverId: new URL(location.href).searchParams.get('solver'), hasResult: Boolean(activeResult), result: activeResult }),
 });

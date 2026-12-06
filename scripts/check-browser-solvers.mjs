@@ -656,6 +656,9 @@ async function run() {
     const solverId = await page.evaluate(() => new URL(location.href).searchParams.get('solver') || 'unknown');
     setDiagnosticPhase('solver-human-input', `${solverId}:fill`);
     await page.locator('#input-json').fill(JSON.stringify(value));
+    return runLoadedHuman(solverId);
+  };
+  const runLoadedHuman = async (solverId = 'unknown') => {
     setDiagnosticPhase('solver-human-input', `${solverId}:click-run`);
     await page.locator('#run-button').click();
     setDiagnosticPhase('solver-human-input', `${solverId}:terminal-status`);
@@ -668,6 +671,29 @@ async function run() {
     }
     setDiagnosticPhase('solver-human-input', `${solverId}:read-result`);
     return page.evaluate(() => JSON.parse(document.querySelector('#raw-output').textContent));
+  };
+  const loadCuratedExample = async (solverId, exampleId, expectedInput) => {
+    const exposed = await page.evaluate(({ route, id }) => {
+      const listed = window.CrystalSolvers.list().find(item => item.id === route)?.examples?.find(item => item.id === id);
+      const direct = window.CrystalSolvers.getExample(route, id);
+      return { listed, direct };
+    }, { route: solverId, id: exampleId });
+    assert.ok(exposed.listed && exposed.direct, `${solverId} must expose curated example ${exampleId} to scripts`);
+    assert.deepEqual(exposed.listed.input, expectedInput, `${exampleId} script-list input must match the frozen case`);
+    assert.deepEqual(exposed.direct.input, expectedInput, `${exampleId} getExample input must match the frozen case`);
+    await page.locator('#curated-example').selectOption(exampleId);
+    await page.locator('#sample-button').click();
+    assert.deepEqual(JSON.parse(await page.locator('#input-json').inputValue()), expectedInput,
+      `${exampleId} chooser input must match the script and frozen case`);
+    assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}', `${exampleId} must clear old result JSON`);
+    assert.match(await page.locator('#metric-body').textContent(), /No numeric results yet/u, `${exampleId} must clear old metrics`);
+    assert.match(await page.locator('#result-summary').textContent(), /Results will appear when a supported adapter runs/u,
+      `${exampleId} must clear the old summary`);
+    assert.equal(await page.locator('#export-button').isDisabled(), true, `${exampleId} must disable stale result export`);
+    assert.equal(await page.evaluate(() => window.CrystalSolvers.getState().hasResult), false, `${exampleId} must clear script-visible result state`);
+    assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'NO MODEL', `${exampleId} must clear old geometry`);
+    assert.match(await page.locator('#geometry-note').textContent(), /A structure appears only when the selected adapter returns geometry/u);
+    return exposed.direct;
   };
 
   const pathInput = { name: 'three-node-path', coordinatesAngstrom: [[0, 0, 0], [3.8, 0, 0], [7.6, 0, 0]], cutoffAngstrom: 4.1, modeCount: 2 };
@@ -923,7 +949,8 @@ async function run() {
   const huckelLicenseLink = page.locator('#evidence-content a').filter({ hasText: 'View bundled license.' });
   assert.equal(await huckelLicenseLink.count(), 1);
   assert.equal(await huckelLicenseLink.evaluate(link => link.href), projectLicenseUrl, 'Hückel notice link must resolve to the copied project LICENSE');
-  const benzeneHuman = await runHuman(benzeneInput);
+  await loadCuratedExample('huckel-pi', 'benzene-c6-cycle', benzeneInput);
+  const benzeneHuman = await runLoadedHuman('huckel-pi');
   const benzeneReference = assertHuckelReference(benzeneHuman, huckelCases['benzene-c6-cycle'], 'benzene human input');
   const huckelImage = capture('huckel-pi-benzene.png', await page.locator('#viewer-host canvas').first().screenshot());
   const huckelBounds = await page.evaluate(() => {
@@ -938,7 +965,10 @@ async function run() {
   await page.waitForFunction(() => document.querySelector('#export-button')?.disabled === false);
   const [huckelDownload] = await Promise.all([page.waitForEvent('download'), page.locator('#export-button').click()]);
   assert.equal(huckelDownload.suggestedFilename(), 'solver-result.json');
-  const benzeneScript = await page.evaluate(async input => await window.CrystalSolvers.run('huckel-pi', input), benzeneInput);
+  const benzeneScript = await page.evaluate(async () => {
+    const example = window.CrystalSolvers.getExample('huckel-pi', 'benzene-c6-cycle');
+    return window.CrystalSolvers.run('huckel-pi', example.input);
+  });
   assert.deepEqual(benzeneScript, benzeneHuman, 'human JSON and script API must return the same benzene result');
   assert.equal(await page.locator('#raw-output').textContent(), JSON.stringify(benzeneScript, null, 2));
   check('huckel-benzene-human-and-script-match-frozen-spectrum-populations-bond-orders-and-graph', {
@@ -949,12 +979,30 @@ async function run() {
   });
 
   const chainInput = huckelCases['open-c6-zigzag-chain'].input;
-  const chain = await page.evaluate(async input => await window.CrystalSolvers.run('huckel-pi', input), chainInput);
+  const cancelledByChooser = await page.evaluate(async () => {
+    const input = { name: 'chooser-cancel-path', coordinatesAngstrom: Array.from({ length: 32 }, (_, index) => [index * 1.4, 0, 0]),
+      conjugationEdges: Array.from({ length: 31 }, (_, index) => [index, index + 1]), electronCount: 32, alphaEv: 0, betaEv: -1 };
+    const pending = window.CrystalSolvers.run('huckel-pi', input).then(
+      () => ({ state: 'resolved' }), error => ({ state: 'rejected', name: error.name }));
+    const select = document.querySelector('#curated-example');
+    select.value = 'open-c6-zigzag-chain';
+    document.querySelector('#sample-button').click();
+    return pending;
+  });
+  assert.deepEqual(cancelledByChooser, { state: 'rejected', name: 'AbortError' }, 'loading an example must abort an older script run');
+  await loadCuratedExample('huckel-pi', chainInput.name, chainInput);
+  const chain = await runLoadedHuman('huckel-pi');
   const chainReference = assertHuckelReference(chain, huckelCases['open-c6-zigzag-chain'], 'open-chain changed topology');
   assert.notEqual(chainReference.totalPiEnergyEv, benzeneReference.totalPiEnergyEv, 'changing the conjugation topology must change the model energy');
   assert.equal(await page.locator('#raw-output').textContent(), JSON.stringify(chain, null, 2));
+  const chainScript = await page.evaluate(async () => {
+    const example = window.CrystalSolvers.getExample('huckel-pi', 'open-c6-zigzag-chain');
+    return window.CrystalSolvers.run('huckel-pi', example.input);
+  });
+  assert.deepEqual(chainScript, chain, 'open-chain human and script examples must return the same result');
   check('huckel-open-c6-chain-matches-full-frozen-spectrum-populations-and-caller-edge-order', {
     ...chainReference, inputName: chainInput.name, topologyChangedEnergy: true, suppliedCoordinatesPreserved: true,
+    chooserLoaded: true, humanScriptParity: true, chooserAbortedOlderRun: true,
   });
 
   await page.locator('#clear-button').click();
@@ -1042,7 +1090,8 @@ async function run() {
   assert.equal(await gnmLicenseLink.count(), 1);
   assert.equal(await gnmLicenseLink.evaluate(link => link.href), projectLicenseUrl, 'GNM notice link must resolve to the exact project MIT license');
   assert.deepEqual(JSON.parse(await page.locator('#input-json').inputValue()), cubeInput, 'GNM UI example must match the frozen four-field cube input');
-  const cubeHuman = await runHuman(cubeInput);
+  await loadCuratedExample('first-party-gnm', 'cube-edges-cutoff-4-1', cubeInput);
+  const cubeHuman = await runLoadedHuman('first-party-gnm');
   const cubeValues = assertGNMReference(cubeHuman, gnmCases['cube-edges-cutoff-4-1'], 'cube cutoff 4.1 human input');
   await page.waitForFunction(() => document.querySelector('#export-button')?.disabled === false);
   const [gnmDownload] = await Promise.all([page.waitForEvent('download'), page.locator('#export-button').click()]);
@@ -1050,7 +1099,10 @@ async function run() {
   const exportedGnmPath = await gnmDownload.path();
   assert.ok(exportedGnmPath);
   assert.deepEqual(JSON.parse(readFileSync(exportedGnmPath, 'utf8')), cubeHuman, 'downloaded GNM JSON must equal the visible result');
-  const cubeScript = await page.evaluate(async input => await window.CrystalSolvers.run('first-party-gnm', input), cubeInput);
+  const cubeScript = await page.evaluate(async () => {
+    const example = window.CrystalSolvers.getExample('first-party-gnm', 'cube-edges-cutoff-4-1');
+    return window.CrystalSolvers.run('first-party-gnm', example.input);
+  });
   assert.deepEqual(cubeScript, cubeHuman, 'GNM human, script, and exported result must agree');
   assert.match(await page.locator('#geometry-note').textContent(), /not a chemical bond.*relative uncalibrated/u);
   const cubeImage = capture('first-party-gnm-cube.png', await page.locator('#viewer-host canvas').first().screenshot());
@@ -1073,11 +1125,18 @@ async function run() {
   });
 
   const changedCutoff = gnmCases['cube-distance-1-or-2-cutoff-5-5'].input;
-  const cutoff55 = await page.evaluate(async input => await window.CrystalSolvers.run('first-party-gnm', input), changedCutoff);
+  await loadCuratedExample('first-party-gnm', 'cube-distance-1-or-2-cutoff-5-5', changedCutoff);
+  const cutoff55 = await runLoadedHuman('first-party-gnm');
   const cutoff55Values = assertGNMReference(cutoff55, gnmCases['cube-distance-1-or-2-cutoff-5-5'], 'cube cutoff 5.5 changed input');
   assert.notDeepEqual(cutoff55.network.edges, cubeHuman.network.edges, 'changing the cutoff must change the contact graph');
+  const cutoff55Script = await page.evaluate(async () => {
+    const example = window.CrystalSolvers.getExample('first-party-gnm', 'cube-distance-1-or-2-cutoff-5-5');
+    return window.CrystalSolvers.run('first-party-gnm', example.input);
+  });
+  assert.deepEqual(cutoff55Script, cutoff55, 'GNM cutoff 5.5 human and script examples must return the same result');
   check('first-party-gnm-changed-cutoff-matches-24-contact-spectrum-and-fluctuation-reference', {
-    ...cutoff55Values, inputName: changedCutoff.name, changedInputResponse: true, fixtureSha256: gnmCubeFixtureSha256,
+    ...cutoff55Values, inputName: changedCutoff.name, changedInputResponse: true, chooserLoaded: true,
+    humanScriptParity: true, fixtureSha256: gnmCubeFixtureSha256,
   });
 
   const expectGnmUiError = async (input, pattern, label) => {
@@ -1183,7 +1242,8 @@ async function run() {
   assert.equal(await anmLicenseLink.count(), 1);
   assert.equal(await anmLicenseLink.evaluate(link => link.href), projectLicenseUrl, 'ANM license notice must resolve to the project MIT license');
   assert.deepEqual(JSON.parse(await page.locator('#input-json').inputValue()), anmInput, 'ANM page default must match the frozen five-field reference input');
-  const anmHuman = await runHuman(anmInput);
+  await loadCuratedExample('first-party-anm', 'anm-tetrahedron-full-gamma1', anmInput);
+  const anmHuman = await runLoadedHuman('first-party-anm');
   const anmValues = assertAnmReference(anmHuman, anmCases['anm-tetrahedron-full-gamma1'], 'tetrahedron gamma 1 human input');
   await page.waitForFunction(() => document.querySelector('#export-button')?.disabled === false);
   const [anmDownload] = await Promise.all([page.waitForEvent('download'), page.locator('#export-button').click()]);
@@ -1191,7 +1251,10 @@ async function run() {
   const exportedAnmPath = await anmDownload.path();
   assert.ok(exportedAnmPath);
   assert.deepEqual(JSON.parse(readFileSync(exportedAnmPath, 'utf8')), anmHuman, 'downloaded ANM JSON must equal the visible result');
-  const anmScript = await page.evaluate(async input => await window.CrystalSolvers.run('first-party-anm', input), anmInput);
+  const anmScript = await page.evaluate(async () => {
+    const example = window.CrystalSolvers.getExample('first-party-anm', 'anm-tetrahedron-full-gamma1');
+    return window.CrystalSolvers.run('first-party-anm', example.input);
+  });
   assert.deepEqual(anmScript, anmHuman, 'ANM human, script, and exported result must agree');
   const anmGeometryNote = await page.locator('#geometry-note').textContent();
   assert.match(anmGeometryNote, /central-force contact/u);
@@ -1217,14 +1280,20 @@ async function run() {
   });
 
   const gamma2Input = anmCases['anm-tetrahedron-full-gamma2'].input;
-  const gamma2 = await page.evaluate(async input => await window.CrystalSolvers.run('first-party-anm', input), gamma2Input);
+  await loadCuratedExample('first-party-anm', 'anm-tetrahedron-full-gamma2', gamma2Input);
+  const gamma2 = await runLoadedHuman('first-party-anm');
   const gamma2Values = assertAnmReference(gamma2, anmCases['anm-tetrahedron-full-gamma2'], 'tetrahedron gamma 2 script input');
   gamma2Values.eigenvalues.forEach((value, index) => assert.ok(Math.abs(value - 2 * anmValues.eigenvalues[index]) <= anmFixture.tolerances.positiveEigenvaluesAbsolute));
   gamma2Values.fluctuations.forEach((value, index) => assert.ok(Math.abs(value - anmValues.fluctuations[index] / 2) <= anmFixture.tolerances.relativeFluctuationsAbsolute));
   assert.notDeepEqual(gamma2Values.eigenvalues, anmValues.eigenvalues, 'changing springScale must change eigenvalues');
+  const gamma2Script = await page.evaluate(async () => {
+    const example = window.CrystalSolvers.getExample('first-party-anm', 'anm-tetrahedron-full-gamma2');
+    return window.CrystalSolvers.run('first-party-anm', example.input);
+  });
+  assert.deepEqual(gamma2Script, gamma2, 'ANM gamma 2 human and script examples must return the same result');
   check('first-party-anm-gamma2-matches-double-spectrum-and-half-fluctuation-reference', {
     inputName: gamma2Input.name, positiveEigenvalues: gamma2Values.eigenvalues, relativeFluctuations: gamma2Values.fluctuations,
-    eigenvaluesDoubled: true, fluctuationsHalved: true, fixtureSha256: anmFixtureSha256,
+    eigenvaluesDoubled: true, fluctuationsHalved: true, chooserLoaded: true, humanScriptParity: true, fixtureSha256: anmFixtureSha256,
   });
 
   const expectAnmUiError = async (input, pattern, label) => {

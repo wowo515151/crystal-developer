@@ -44,12 +44,13 @@
       <div class="workbench-grid">
         <section class="card input-card" aria-labelledby="input-title">
           <div class="card-heading"><div><p class="eyebrow">INPUT</p><h3 id="input-title">Structured request</h3></div><button id="sample-button" class="quiet-button" type="button">Load example</button></div>
+          <div id="curated-example-picker" class="curated-example-picker" hidden><label for="curated-example">Curated example</label><select id="curated-example"></select></div>
           <label for="input-json">JSON input</label>
           <textarea id="input-json" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="input-help"></textarea>
           <p id="input-help" class="help">Paste a JSON object or use the script API <code>CrystalSolvers.run(id, input)</code>. Raw code is never run in this page.</p>
           <div class="button-row"><button id="run-button" class="primary-button" type="button" disabled>Run solver</button><button id="cancel-button" class="quiet-button" type="button" disabled>Cancel</button><button id="clear-button" class="quiet-button" type="button">Clear output</button></div>
           <div id="run-status" class="run-status" role="status" aria-live="polite">No solver adapter is selected.</div>
-          <details class="api-details"><summary>Script and JSON API</summary><p>Set <code>textarea.value</code> to JSON and call <code>await window.CrystalSolvers.run(solverId, inputObject)</code>. The promise resolves to the same result object displayed here. Call <code>window.CrystalSolvers.list()</code> to inspect the evidence-backed registry.</p><pre><code>{ "smiles": "CCO", "maxIterations": 1000 }</code></pre><p>There is no eval, dynamic import, or arbitrary code execution interface.</p></details>
+          <details class="api-details"><summary>Script and JSON API</summary><p>Set <code>textarea.value</code> to JSON and call <code>await window.CrystalSolvers.run(solverId, inputObject)</code>. The promise resolves to the same result object displayed here. Call <code>window.CrystalSolvers.list()</code> to inspect the evidence-backed registry and its curated examples; <code>window.CrystalSolvers.getExample(solverId, exampleId).input</code> supplies a fresh input copy.</p><pre><code>{ "smiles": "CCO", "maxIterations": 1000 }</code></pre><p>There is no eval, dynamic import, or arbitrary code execution interface.</p></details>
         </section>
         <section class="card results-card" aria-labelledby="results-title">
           <div class="card-heading"><div><p class="eyebrow">RESULTS</p><h3 id="results-title">Numeric output</h3></div><button id="export-button" class="quiet-button" type="button" disabled>Download JSON</button></div>

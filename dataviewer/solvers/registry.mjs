@@ -168,6 +168,18 @@ export const solverRegistry = Object.freeze([Object.freeze({
     conjugationEdges: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [0, 5]],
     electronCount: 6, alphaEv: 0, betaEv: -1,
   },
+  curatedExamples: [
+    { id: 'benzene-c6-cycle', label: 'Benzene · six-site π ring', input: {
+      name: 'benzene-c6-cycle',
+      coordinatesAngstrom: [[1.4, 0, 0], [0.7, 1.212435565298214, 0], [-0.7, 1.212435565298214, 0], [-1.4, 0, 0], [-0.7, -1.212435565298214, 0], [0.7, -1.212435565298214, 0]],
+      conjugationEdges: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [0, 5]], electronCount: 6, alphaEv: 0, betaEv: -1,
+    } },
+    { id: 'open-c6-zigzag-chain', label: 'Open chain · six-site π path', input: {
+      name: 'open-c6-zigzag-chain',
+      coordinatesAngstrom: [[0, 0, 0], [1.4, 0, 0], [2.1, 1.212435565298214, 0], [3.5, 1.212435565298214, 0], [4.2, 2.424871130596428, 0], [5.6, 2.424871130596428, 0]],
+      conjugationEdges: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]], electronCount: 6, alphaEv: 0, betaEv: -1,
+    } },
+  ],
   evidence: [
     { title: 'MIT 5.61 lecture 26 · Hückel theory', url: 'https://ocw.mit.edu/courses/5-61-physical-chemistry-fall-2017/0d3d7427e4180c2e1b59bb0c09827092_MIT5_61F17_lec26.pdf', checkedAt: '2026-12-06' },
     { title: 'UC Davis course notes · Hückel approximations', url: 'https://chem.libretexts.org/Courses/University_of_California_Davis/Chem_110B%3A_Physical_Chemistry_II/Chapter_10A%3A_Electronic_Structure_Fundamentals/2.08%3A_Further_approximations_in_MO_theory', checkedAt: '2026-12-06' },
@@ -203,6 +215,18 @@ export const solverRegistry = Object.freeze([Object.freeze({
     cutoffAngstrom: 4.1,
     modeCount: 7,
   },
+  curatedExamples: [
+    { id: 'cube-edges-cutoff-4-1', label: 'Cube · 12 contacts (4.1 Å cutoff)', input: {
+      name: 'cube-edges-cutoff-4-1',
+      coordinatesAngstrom: [[-2.711136697446, -1.631142371878, -0.905048269668], [-0.468421089837, -2.555417250469, 2.020006029348], [-2.597066589787, 2.014889063522, 0.159584428786], [-0.354350982179, 1.090614184931, 3.084638727802], [0.354350982179, -1.090614184931, -3.084638727802], [2.597066589787, -2.014889063522, -0.159584428786], [0.468421089837, 2.555417250469, -2.020006029348], [2.711136697446, 1.631142371878, 0.905048269668]],
+      cutoffAngstrom: 4.1, modeCount: 7,
+    } },
+    { id: 'cube-distance-1-or-2-cutoff-5-5', label: 'Cube · 24 contacts (5.5 Å cutoff)', input: {
+      name: 'cube-distance-1-or-2-cutoff-5-5',
+      coordinatesAngstrom: [[-2.711136697446, -1.631142371878, -0.905048269668], [-0.468421089837, -2.555417250469, 2.020006029348], [-2.597066589787, 2.014889063522, 0.159584428786], [-0.354350982179, 1.090614184931, 3.084638727802], [0.354350982179, -1.090614184931, -3.084638727802], [2.597066589787, -2.014889063522, -0.159584428786], [0.468421089837, 2.555417250469, -2.020006029348], [2.711136697446, 1.631142371878, 0.905048269668]],
+      cutoffAngstrom: 5.5, modeCount: 7,
+    } },
+  ],
   evidence: [
     { title: 'Bahar, Atilgan & Erman, 1997 · Gaussian network model', url: 'https://pubmed.ncbi.nlm.nih.gov/9218955/', checkedAt: '2026-12-06' },
     { title: 'Original GNM paper', url: 'https://ccbb.pitt.edu/archive/PDFs/DynPro97.pdf', checkedAt: '2026-12-06' },
@@ -231,6 +255,16 @@ export const solverRegistry = Object.freeze([Object.freeze({
     modeCount: 6,
     springScale: 1,
   },
+  curatedExamples: [
+    { id: 'anm-tetrahedron-full-gamma1', label: 'Tetrahedron · spring scale 1', input: {
+      name: 'anm-tetrahedron-full-gamma1', coordinatesAngstrom: [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]],
+      cutoffAngstrom: 3, modeCount: 6, springScale: 1,
+    } },
+    { id: 'anm-tetrahedron-full-gamma2', label: 'Tetrahedron · spring scale 2', input: {
+      name: 'anm-tetrahedron-full-gamma2', coordinatesAngstrom: [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]],
+      cutoffAngstrom: 3, modeCount: 6, springScale: 2,
+    } },
+  ],
   evidence: [
     { title: 'Eyal, Yang & Bahar, 2006 · Anisotropic network model: systematic evaluation and a new web interface', url: 'https://academic.oup.com/bioinformatics/article/22/21/2619/251345', checkedAt: '2026-12-06' },
     { title: 'Eyal, Yang & Bahar, 2006 · University of Pittsburgh PDF', url: 'https://anm.csb.pitt.edu/anmdocs/2619.pdf', checkedAt: '2026-12-06' },
@@ -252,9 +286,16 @@ export function getSolver(id) {
 }
 
 export function publicSolverList() {
-  return solverRegistry.map(({ id, name, description, status, browserExecution, outputEvidence, evidence, limits, licenseNotice, licenseUrl, inputExample }) => ({
+  return solverRegistry.map(({ id, name, description, status, browserExecution, outputEvidence, evidence, limits, licenseNotice, licenseUrl, inputExample, curatedExamples }) => ({
     id, name, description, status, browserExecution, outputEvidence, limits, licenseNotice, licenseUrl,
     evidence: evidence.map(({ title, url, checkedAt }) => ({ title, url, checkedAt })),
-    inputExample,
+    inputExample: structuredClone(inputExample),
+    examples: (curatedExamples ?? []).map(({ id: exampleId, label, input }) => ({ id: exampleId, label, input: structuredClone(input) })),
   }));
+}
+
+export function getCuratedExample(solverId, exampleId) {
+  const entry = getSolver(solverId);
+  const example = entry?.curatedExamples?.find(item => item.id === exampleId);
+  return example ? { id: example.id, label: example.label, input: structuredClone(example.input) } : null;
 }
