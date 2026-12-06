@@ -36,7 +36,7 @@ function validateNetwork(value) {
     label: cleanText(value.label, 'Network label', 120),
     nodeCoordinatesAngstrom: nodeCoordinates.map(point => [...point]),
     nodeLabels: [...nodeLabels], edges: edges.map(edge => [...edge]), nodeValues,
-    nodeValueMeaning: value.nodeValueMeaning == null ? '' : cleanText(value.nodeValueMeaning, 'Network node-value meaning', 240),
+    nodeValueMeaning: value.nodeValueMeaning == null || value.nodeValueMeaning === '' ? '' : cleanText(value.nodeValueMeaning, 'Network node-value meaning', 240),
     edgeMeaning: value.edgeMeaning == null ? 'Undirected graph edge; not a chemical bond.' : cleanText(value.edgeMeaning, 'Network edge meaning', 240),
   };
   if (value.coordinatesMeaning != null) {

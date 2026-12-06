@@ -16,6 +16,14 @@ test('four frozen complete-distance cases recover exact Gram spectra and every p
   assert.deepEqual(fixture.fields, ['name', 'squaredDistancesAngstrom2', 'siteLabels']);
   for (const item of fixture.positiveCases) {
     const result = validateSolverResult(calculateFirstPartyDistanceGeometry(item.input));
+    assert.equal(result.network.nodeValues, null);
+    assert.equal(result.network.nodeValueMeaning, '');
+    assert.deepEqual(validateSolverResult(result), result,
+      'adapter-normalized output must remain valid when the UI validates it again');
+    for (const invalidMeaning of [' ', 'x'.repeat(241), 5]) {
+      assert.throws(() => validateSolverResult({ ...result, network: { ...result.network, nodeValueMeaning: invalidMeaning } }),
+        /Network node-value meaning/u);
+    }
     const expected = item.expected;
     assert.equal(metric(result, 'Embedding rank'), expected.rank, item.input.name);
     const spectrum = result.metrics.filter(entry => entry.label.startsWith('Positive Gram eigenvalue ')).map(entry => entry.value);
