@@ -10,6 +10,7 @@ import { runWebgpuQCpuH2 } from './adapters/webgpu-q-adapter.mjs';
 import { runHuckelPi } from './adapters/huckel-pi-adapter.mjs';
 import { runFirstPartyGNM } from './adapters/first-party-gnm-adapter.mjs';
 import { runFirstPartyANM } from './adapters/first-party-anm-adapter.mjs';
+import { runFirstPartyDistanceGeometry } from './adapters/first-party-distance-geometry-adapter.mjs';
 
 export const solverRegistry = Object.freeze([Object.freeze({
   id: 'openchemlib-mmff94',
@@ -238,7 +239,7 @@ export const solverRegistry = Object.freeze([Object.freeze({
     'This is an unweighted Gaussian Network Model for 2–64 supplied sites, one connected spatial contact graph, and selected positive Laplacian modes.',
     'The four-field input is name, coordinatesAngstrom, cutoffAngstrom, and modeCount. Contacts are formed when pair distance is strictly less than the cutoff; coordinates define both the graph and the displayed positions.',
     'Node values are relative and uncalibrated graph-model fluctuations. They are not B-factors, atomistic energies, molecular dynamics, or unique three-dimensional displacement directions.',
-    'This is a separate original first-party technique, not a modification or fallback for nmaJS. The directory includes six external engines and three original first-party techniques; all three share only the numerical symmetric eigensolver helper.',
+    'This is a separate original first-party technique, not a modification or fallback for nmaJS. The directory includes six external engines and four original first-party techniques; all four share only the numerical symmetric eigensolver helper.',
   ],
   run: runFirstPartyGNM,
 }), Object.freeze({
@@ -276,9 +277,56 @@ export const solverRegistry = Object.freeze([Object.freeze({
     'This is an original first-party anisotropic central-force network technique with exactly five input fields: name, coordinatesAngstrom, cutoffAngstrom, modeCount, and springScale. It accepts 4–20 supplied sites and requires a connected network with exactly six rigid zero modes.',
     'Coordinates determine strict distance-based contacts and central-force directions; contact lines are not chemical bonds. Geometry is shown as supplied and is not optimized.',
     'Eigenvalues use arbitrary model spring-scale units. Per-site outputs are relative, uncalibrated displacement-covariance traces, not B-factors. No atomistic energy, molecular dynamics, masses, physical frequencies, physical spring calibration, or unique individual degenerate-mode directions are computed.',
-    'This is distinct from nmaJS GNM and does not modify or fall back to it. The directory contains six external engines and three original first-party techniques; all three share only the symmetric eigensolver helper.',
+    'This is distinct from nmaJS GNM and does not modify or fall back to it. The directory contains six external engines and four original first-party techniques; all four share only the symmetric eigensolver helper.',
   ],
   run: runFirstPartyANM,
+}), Object.freeze({
+  id: 'first-party-distance-geometry',
+  name: 'First-party complete distance geometry',
+  description: 'Reconstruct a centered 1–3D point configuration from a complete matrix of caller-supplied squared distances in Å². Lines show distance constraints, not chemical bonds.',
+  status: 'Browser adapter',
+  browserExecution: 'Original classical multidimensional scaling runs in a disposable same-origin module worker using the shared first-party symmetric eigensolver; no external engine, package, or service is used.',
+  outputEvidence: 'Reports embedding rank, positive Gram eigenvalues in Å², every signed pairwise squared-distance residual, centered reconstructed coordinates, and exact caller site labels.',
+  inputExample: {
+    name: 'regular-tetrahedron',
+    squaredDistancesAngstrom2: [[0, 8, 8, 8], [8, 0, 8, 8], [8, 8, 0, 8], [8, 8, 8, 0]],
+    siteLabels: ['S1', 'S2', 'S3', 'S4'],
+  },
+  curatedExamples: [
+    { id: 'regular-tetrahedron', label: 'Tetrahedron · 3D rank 3', input: {
+      name: 'regular-tetrahedron',
+      squaredDistancesAngstrom2: [[0, 8, 8, 8], [8, 0, 8, 8], [8, 8, 0, 8], [8, 8, 8, 0]],
+      siteLabels: ['S1', 'S2', 'S3', 'S4'],
+    } },
+    { id: 'planar-square', label: 'Square · 2D rank 2', input: {
+      name: 'planar-square',
+      squaredDistancesAngstrom2: [[0, 4, 8, 4], [4, 0, 4, 8], [8, 4, 0, 4], [4, 8, 4, 0]],
+      siteLabels: ['S1', 'S2', 'S3', 'S4'],
+    } },
+    { id: 'collinear-three', label: 'Line · 1D rank 1', input: {
+      name: 'collinear-three',
+      squaredDistancesAngstrom2: [[0, 1, 4], [1, 0, 1], [4, 1, 0]],
+      siteLabels: ['S1', 'S2', 'S3'],
+    } },
+    { id: 'regular-tetrahedron-scale2', label: 'Scaled tetrahedron · rank 3', input: {
+      name: 'regular-tetrahedron-scale2',
+      squaredDistancesAngstrom2: [[0, 32, 32, 32], [32, 0, 32, 32], [32, 32, 0, 32], [32, 32, 32, 0]],
+      siteLabels: ['S1', 'S2', 'S3', 'S4'],
+    } },
+  ],
+  evidence: [
+    { title: 'Euclidean distance geometry and applications · author research paper', url: 'https://arxiv.org/abs/1205.0349', checkedAt: '2026-12-06' },
+    { title: 'A dual basis approach to multidimensional scaling · author research paper', url: 'https://arxiv.org/abs/2303.05682v2', checkedAt: '2026-12-06' },
+  ],
+  licenseNotice: 'The first-party distance-geometry adapter, contract, worker, core, and shared numerical helper are covered by the existing Crystal Developer repository MIT License.',
+  licenseUrl: '../../LICENSE',
+  limits: [
+    'Input is a complete, finite, exactly symmetric squared-distance matrix in Å² for 2–20 distinct sites; incomplete distances are rejected rather than inferred.',
+    'The three input fields are name, squaredDistancesAngstrom2, and siteLabels. The centered reconstruction is unique only up to rigid rotation and reflection; no unique orientation or handedness is inferred.',
+    'All site pairs are shown as supplied distance constraints, not chemical bonds. No atom identity, bond perception, molecular energy, optimization, chirality, or molecular accuracy is inferred.',
+    'This is an original first-party classical multidimensional scaling technique, not another underlying external library. The directory contains six external engines and four original first-party techniques; all four share only the symmetric eigensolver helper.',
+  ],
+  run: runFirstPartyDistanceGeometry,
 })]);
 
 export function getSolver(id) {

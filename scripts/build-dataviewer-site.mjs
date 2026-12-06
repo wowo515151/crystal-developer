@@ -84,12 +84,13 @@ const solverCatalogueBytes = readFileSync(solverCataloguePath);
 const solverCatalogue = JSON.parse(solverCatalogueBytes);
 assert.equal(solverCatalogue.candidates?.length, 20, 'release must publish the full reviewed browser solver catalogue');
 assert.deepEqual(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented').map(candidate => candidate.id),
-  ['openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm'], 'only the nine reviewed local browser adapters are runnable in this release');
+  ['openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry'], 'only the ten reviewed local browser adapters are runnable in this release');
 assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'research-only').length, 0,
   'all research-only candidates must either be integrated or explicitly deferred for this release');
-assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 11);
-assert.equal(solverCatalogue.archivedCandidates?.length, 1, 'historical AlphaFold Server record must remain separate from current catalogue counts');
-assert.equal(solverCatalogue.archivedCandidates[0]?.id, 'alphafold3-server');
+assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 10);
+assert.equal(solverCatalogue.archivedCandidates?.length, 2, 'archived research history must remain separate from current catalogue counts');
+assert.deepEqual(solverCatalogue.archivedCandidates.map(candidate => candidate.id), ['alphafold3-server', 'terachem-cloud-tws']);
+assert.ok(solverCatalogue.archivedCandidates.find(candidate => candidate.id === 'terachem-cloud-tws')?.primaryLinks.some(link => link.url === 'https://tws.dev.mtzlab.com/guide.html'));
 const firstPartyGnmFixtures = [
   ['tests/fixtures/first-party-gnm-cube-reference.json', '729f70f4059ad2b1a4f65917de302507404dd018f25e62931ef8215d38a1354a'],
   ['tests/fixtures/first-party-gnm-1crn-input.json', 'c34df0b43d1f9933d20e1e3ed1cf677e3aa99425e1eb02c90cfe7d85de2bb413'],
@@ -111,6 +112,15 @@ assert.equal(firstPartyAnmFixture.positiveCases.length, 2);
 assert.equal(firstPartyAnmFixture.negativeCases.length, 3);
 assert.equal(firstPartyAnmFixture.tolerances.positiveEigenvaluesAbsolute, 1e-9);
 assert.equal(firstPartyAnmFixture.tolerances.relativeFluctuationsAbsolute, 1e-9);
+const firstPartyDistanceGeometryFixturePath = 'tests/fixtures/first-party-distance-geometry-reference.json';
+const firstPartyDistanceGeometryFixtureBytes = readFileSync(path.join(root, firstPartyDistanceGeometryFixturePath));
+const firstPartyDistanceGeometryFixtureSha256 = sha256(firstPartyDistanceGeometryFixtureBytes);
+assert.equal(firstPartyDistanceGeometryFixtureSha256, '7e84e828c01534609edacc3fbe7c7bc6167480ec438fae4f59eec335306efb44', 'frozen complete-distance-geometry fixture changed');
+const firstPartyDistanceGeometryFixture = JSON.parse(firstPartyDistanceGeometryFixtureBytes.toString('utf8'));
+assert.equal(firstPartyDistanceGeometryFixture.positiveCases.length, 4);
+assert.equal(firstPartyDistanceGeometryFixture.negativeCases.length, 2);
+assert.equal(firstPartyDistanceGeometryFixture.tolerances.positiveEigenvaluesAbsoluteAngstrom2, 1e-9);
+assert.equal(firstPartyDistanceGeometryFixture.tolerances.normalizedSquaredDistanceReconstructionMaximum, 1e-9);
 
 // The old R1 inventory is preserved as provenance. It describes the original
 // workbench build and is expressly superseded for final-site path claims.
@@ -173,7 +183,8 @@ const record = {
       note: 'Frozen first-party tetrahedron analytical reference used by the hosted Chrome checker; the fixture remains source-only.' },
     archivedCandidateCount: solverCatalogue.archivedCandidates.length,
     archivedCandidateIds: solverCatalogue.archivedCandidates.map(candidate => candidate.id),
-    note: 'Current catalogue entries exclude separately preserved archived research history. Runnable routes include six external engines and three original first-party techniques.' },
+    firstPartyDistanceGeometryFixture: { sourceOnly: true, path: firstPartyDistanceGeometryFixturePath, bytes: firstPartyDistanceGeometryFixtureBytes.length, sha256: firstPartyDistanceGeometryFixtureSha256, positiveCases: firstPartyDistanceGeometryFixture.positiveCases.length, negativeCases: firstPartyDistanceGeometryFixture.negativeCases.length, tolerances: firstPartyDistanceGeometryFixture.tolerances, note: 'Frozen complete-matrix distance-geometry analytical fixture used by the hosted Chrome checker; source-only.' },
+    note: 'Current catalogue entries exclude separately preserved archived research history. Runnable routes include six external engines and four original first-party techniques.' },
   orbitalLibrary: { path: 'dataviewer/orbitals/library.json', sha256: sha256(orbitalManifestBytes),
     sourceRepository: orbitalManifest.sourceRepository, sourceRef: orbitalManifest.sourceRef,
     sourceCommit: orbitalManifest.sourceCommit, workflowRunId: orbitalManifest.workflowRunId,

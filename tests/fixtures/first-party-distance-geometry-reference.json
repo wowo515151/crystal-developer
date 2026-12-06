@@ -1,0 +1,486 @@
+{
+  "schema": "crystaldeveloper.original-complete-distance-geometry-reference.v1",
+  "recordedAtUTC": "2026-12-06T20:34:16.609702+00:00",
+  "status": "frozen-exact-original-algebra-before-target-implementation-and-observation",
+  "fields": [
+    "name",
+    "squaredDistancesAngstrom2",
+    "siteLabels"
+  ],
+  "positiveCases": [
+    {
+      "input": {
+        "name": "regular-tetrahedron",
+        "squaredDistancesAngstrom2": [
+          [
+            0,
+            8,
+            8,
+            8
+          ],
+          [
+            8,
+            0,
+            8,
+            8
+          ],
+          [
+            8,
+            8,
+            0,
+            8
+          ],
+          [
+            8,
+            8,
+            8,
+            0
+          ]
+        ],
+        "siteLabels": [
+          "S1",
+          "S2",
+          "S3",
+          "S4"
+        ]
+      },
+      "expected": {
+        "rank": 3,
+        "positiveGramEigenvaluesAngstrom2": [
+          4,
+          4,
+          4
+        ],
+        "zeroEigenvalueCount": 1,
+        "centeredGramMatrixRational": [
+          [
+            "3",
+            "-1",
+            "-1",
+            "-1"
+          ],
+          [
+            "-1",
+            "3",
+            "-1",
+            "-1"
+          ],
+          [
+            "-1",
+            "-1",
+            "3",
+            "-1"
+          ],
+          [
+            "-1",
+            "-1",
+            "-1",
+            "3"
+          ]
+        ],
+        "squaredDistancesAngstrom2": [
+          [
+            0,
+            8,
+            8,
+            8
+          ],
+          [
+            8,
+            0,
+            8,
+            8
+          ],
+          [
+            8,
+            8,
+            0,
+            8
+          ],
+          [
+            8,
+            8,
+            8,
+            0
+          ]
+        ],
+        "coordinateCentroidAngstrom": [
+          0,
+          0,
+          0
+        ]
+      },
+      "derivation": "Exact centered integer coordinates give B=XX^T; exact B^2=4B and trace(B)/4=3. Thus the complete positive spectrum has that value repeated rank times; remaining eigenvalues are zero. Coordinates are only a witness, not a required output orientation."
+    },
+    {
+      "input": {
+        "name": "planar-square",
+        "squaredDistancesAngstrom2": [
+          [
+            0,
+            4,
+            8,
+            4
+          ],
+          [
+            4,
+            0,
+            4,
+            8
+          ],
+          [
+            8,
+            4,
+            0,
+            4
+          ],
+          [
+            4,
+            8,
+            4,
+            0
+          ]
+        ],
+        "siteLabels": [
+          "S1",
+          "S2",
+          "S3",
+          "S4"
+        ]
+      },
+      "expected": {
+        "rank": 2,
+        "positiveGramEigenvaluesAngstrom2": [
+          4,
+          4
+        ],
+        "zeroEigenvalueCount": 2,
+        "centeredGramMatrixRational": [
+          [
+            "2",
+            "0",
+            "-2",
+            "0"
+          ],
+          [
+            "0",
+            "2",
+            "0",
+            "-2"
+          ],
+          [
+            "-2",
+            "0",
+            "2",
+            "0"
+          ],
+          [
+            "0",
+            "-2",
+            "0",
+            "2"
+          ]
+        ],
+        "squaredDistancesAngstrom2": [
+          [
+            0,
+            4,
+            8,
+            4
+          ],
+          [
+            4,
+            0,
+            4,
+            8
+          ],
+          [
+            8,
+            4,
+            0,
+            4
+          ],
+          [
+            4,
+            8,
+            4,
+            0
+          ]
+        ],
+        "coordinateCentroidAngstrom": [
+          0,
+          0,
+          0
+        ]
+      },
+      "derivation": "Exact centered integer coordinates give B=XX^T; exact B^2=4B and trace(B)/4=2. Thus the complete positive spectrum has that value repeated rank times; remaining eigenvalues are zero. Coordinates are only a witness, not a required output orientation."
+    },
+    {
+      "input": {
+        "name": "collinear-three",
+        "squaredDistancesAngstrom2": [
+          [
+            0,
+            1,
+            4
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            4,
+            1,
+            0
+          ]
+        ],
+        "siteLabels": [
+          "S1",
+          "S2",
+          "S3"
+        ]
+      },
+      "expected": {
+        "rank": 1,
+        "positiveGramEigenvaluesAngstrom2": [
+          2
+        ],
+        "zeroEigenvalueCount": 2,
+        "centeredGramMatrixRational": [
+          [
+            "1",
+            "0",
+            "-1"
+          ],
+          [
+            "0",
+            "0",
+            "0"
+          ],
+          [
+            "-1",
+            "0",
+            "1"
+          ]
+        ],
+        "squaredDistancesAngstrom2": [
+          [
+            0,
+            1,
+            4
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            4,
+            1,
+            0
+          ]
+        ],
+        "coordinateCentroidAngstrom": [
+          0,
+          0,
+          0
+        ]
+      },
+      "derivation": "Exact centered integer coordinates give B=XX^T; exact B^2=2B and trace(B)/2=1. Thus the complete positive spectrum has that value repeated rank times; remaining eigenvalues are zero. Coordinates are only a witness, not a required output orientation."
+    },
+    {
+      "input": {
+        "name": "regular-tetrahedron-scale2",
+        "squaredDistancesAngstrom2": [
+          [
+            0,
+            32,
+            32,
+            32
+          ],
+          [
+            32,
+            0,
+            32,
+            32
+          ],
+          [
+            32,
+            32,
+            0,
+            32
+          ],
+          [
+            32,
+            32,
+            32,
+            0
+          ]
+        ],
+        "siteLabels": [
+          "S1",
+          "S2",
+          "S3",
+          "S4"
+        ]
+      },
+      "expected": {
+        "rank": 3,
+        "positiveGramEigenvaluesAngstrom2": [
+          16,
+          16,
+          16
+        ],
+        "zeroEigenvalueCount": 1,
+        "centeredGramMatrixRational": [
+          [
+            "12",
+            "-4",
+            "-4",
+            "-4"
+          ],
+          [
+            "-4",
+            "12",
+            "-4",
+            "-4"
+          ],
+          [
+            "-4",
+            "-4",
+            "12",
+            "-4"
+          ],
+          [
+            "-4",
+            "-4",
+            "-4",
+            "12"
+          ]
+        ],
+        "squaredDistancesAngstrom2": [
+          [
+            0,
+            32,
+            32,
+            32
+          ],
+          [
+            32,
+            0,
+            32,
+            32
+          ],
+          [
+            32,
+            32,
+            0,
+            32
+          ],
+          [
+            32,
+            32,
+            32,
+            0
+          ]
+        ],
+        "coordinateCentroidAngstrom": [
+          0,
+          0,
+          0
+        ]
+      },
+      "derivation": "Exact centered integer coordinates give B=XX^T; exact B^2=16B and trace(B)/16=3. Thus the complete positive spectrum has that value repeated rank times; remaining eigenvalues are zero. Coordinates are only a witness, not a required output orientation."
+    }
+  ],
+  "negativeCases": [
+    {
+      "input": {
+        "name": "non-euclidean-three",
+        "squaredDistancesAngstrom2": [
+          [
+            0,
+            1,
+            1
+          ],
+          [
+            1,
+            0,
+            9
+          ],
+          [
+            1,
+            9,
+            0
+          ]
+        ],
+        "siteLabels": [
+          "S1",
+          "S2",
+          "S3"
+        ]
+      },
+      "expectedRejection": "negative centered Gram eigenvalue",
+      "derivation": "Exact B(-2,1,1)^T=(-5/6)(-2,1,1)^T proves a negative eigenvalue; side lengths1,1,3 also violate the triangle inequality."
+    },
+    {
+      "input": {
+        "name": "rank-four-simplex",
+        "squaredDistancesAngstrom2": [
+          [
+            0,
+            2,
+            2,
+            2,
+            2
+          ],
+          [
+            2,
+            0,
+            2,
+            2,
+            2
+          ],
+          [
+            2,
+            2,
+            0,
+            2,
+            2
+          ],
+          [
+            2,
+            2,
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            2,
+            2,
+            2,
+            0
+          ]
+        ],
+        "siteLabels": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ]
+      },
+      "expectedRejection": "embedding dimension exceeds three",
+      "derivation": "Exact B=I-J/5, B^2=B and trace(B)=4 establish four positive eigenvalues1; a3D realization is impossible."
+    }
+  ],
+  "tolerances": {
+    "positiveEigenvaluesAbsoluteAngstrom2": 1e-09,
+    "normalizedSquaredDistanceReconstructionMaximum": 1e-09,
+    "centroidAbsoluteAngstrom": 1e-09,
+    "rankAndPsdClassificationRelativeToMaxOneGramInfinityNorm": 1e-08
+  },
+  "limits": "Complete exact matrices only. Rigid transforms and reflection do not change distances. No required unique orientation, handedness, energetics, bonds, missing-distance completion or molecular accuracy."
+}

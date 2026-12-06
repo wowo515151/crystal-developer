@@ -2,7 +2,7 @@
   "schema": 1,
   "title": "Browser molecular and related science solver catalogue",
   "surveyDate": "2026-12-06",
-  "scope": "Twenty current candidate entries or routes with primary-source evidence describing browser execution. One historical remote AlphaFold Server candidate is preserved separately under archivedCandidates. Nine current routes are runnable: six external engines and three original first-party techniques (Hückel, GNM, and ANM), which share only a symmetric eigensolver helper. Entries are not twenty distinct external libraries. Upstream browser capability is not project integration or independent scientific qualification.",
+  "scope": "Twenty current candidate entries or routes with primary-source evidence describing browser execution. Two historical candidates are preserved separately under archivedCandidates. Ten current routes are runnable: six external engines and four original first-party techniques (Hückel, GNM, ANM, and complete distance geometry), which share only a symmetric eigensolver helper. Entries are not twenty distinct external libraries. Upstream browser capability is not project integration or independent scientific qualification.",
   "statusDefinitions": {
     "implemented": "Integrated, locally runnable browser adapter; only this status appears in the runnable solver registry.",
     "research-only": "Local browser path is documented, but this project has not integrated or independently qualified it.",
@@ -197,21 +197,6 @@
       "reason": "The browser service supports remote PySCF jobs, but external API access, service terms, quotas, and outputs remain unverified."
     },
     {
-      "id": "terachem-cloud-tws",
-      "name": "TeraChem Cloud via TWS",
-      "domain": "Molecular quantum chemistry and spectroscopy",
-      "execution": "remote-service",
-      "implementationStatus": "skipped",
-      "proofStatus": "Upstream browser workflow only; service not accessed by this project.",
-      "primaryLinks": [
-        {
-          "label": "TWS guide",
-          "url": "https://tws.dev.mtzlab.com/guide.html"
-        }
-      ],
-      "reason": "The commercial remote GPU interface has no established public API/CORS contract; terms and user-input handling need review."
-    },
-    {
       "id": "mace-simpleatom",
       "name": "MACE via SimpleAtom",
       "domain": "Molecular and materials atomistic simulation",
@@ -283,10 +268,22 @@
       "implementationStatus": "implemented",
       "proofStatus": "Validated for synthetic three-node path and triangle fixtures. In a 46-node 1CRN run, contact topology and the eigenvalue spectrum agreed with independent references, but per-node fluctuations failed their reference comparison.",
       "primaryLinks": [
-        { "label": "Pinned nmaJS source commit", "url": "https://github.com/JoaoRodrigues/nmaJS/tree/cb63218e4b611aec61b421d31e6eb1828567b382" },
-        { "label": "nmaJS browser application", "url": "https://joaorodrigues.github.io/nmaJS" },
-        { "label": "GCC Runtime Library Exception 3.1", "url": "https://www.gnu.org/licenses/gcc-exception-3.1-faq.html" },
-        { "label": "Reference-LAPACK license", "url": "https://github.com/Reference-LAPACK/lapack/blob/master/LICENSE" }
+        {
+          "label": "Pinned nmaJS source commit",
+          "url": "https://github.com/JoaoRodrigues/nmaJS/tree/cb63218e4b611aec61b421d31e6eb1828567b382"
+        },
+        {
+          "label": "nmaJS browser application",
+          "url": "https://joaorodrigues.github.io/nmaJS"
+        },
+        {
+          "label": "GCC Runtime Library Exception 3.1",
+          "url": "https://www.gnu.org/licenses/gcc-exception-3.1-faq.html"
+        },
+        {
+          "label": "Reference-LAPACK license",
+          "url": "https://github.com/Reference-LAPACK/lapack/blob/master/LICENSE"
+        }
       ],
       "reason": "The demonstrated scope remains synthetic three-node path and triangle networks. Protein-scale fluctuation values are not validated. Results are screened for eigenvector norms, orthogonality and residuals against the original contact matrix; a failed check produces an error. These checks do not establish larger-network accuracy. This model does not calculate atomistic energies, molecular dynamics or unique 3D displacement directions. Original MIT, GCC GPL-3.0/RLE3.1 and LAPACK-family notices accompany the runtime."
     },
@@ -298,10 +295,22 @@
       "implementationStatus": "implemented",
       "proofStatus": "The normal hosted Chrome release verifies bounded explicit two-site Lennard-Jones energy and force cases, supplied positions and units, human/script parity, cancellation, and contained 3D rendering; this is not a molecular force-field parameterization.",
       "primaryLinks": [
-        { "label": "Molarium Local Lab 1.0.0 runtime manifest", "url": "https://molarium.org/local-lab-manifest.json" },
-        { "label": "Reviewed OpenMM C bridge source", "url": "https://github.com/rafwiewiora/molarium/blob/f362735706a3455ab37f2a16d94acf9cbbccdc2e/openmm/molarium_openmm.cpp" },
-        { "label": "OpenMM 8.2 nonbonded parameters", "url": "https://docs.openmm.org/8.2.0/api-python/generated/openmm.openmm.NonbondedForce.html" },
-        { "label": "Lennard-Jones pair equation", "url": "https://docs.lammps.org/pair_lj.html" }
+        {
+          "label": "Molarium Local Lab 1.0.0 runtime manifest",
+          "url": "https://molarium.org/local-lab-manifest.json"
+        },
+        {
+          "label": "Reviewed OpenMM C bridge source",
+          "url": "https://github.com/rafwiewiora/molarium/blob/f362735706a3455ab37f2a16d94acf9cbbccdc2e/openmm/molarium_openmm.cpp"
+        },
+        {
+          "label": "OpenMM 8.2 nonbonded parameters",
+          "url": "https://docs.openmm.org/8.2.0/api-python/generated/openmm.openmm.NonbondedForce.html"
+        },
+        {
+          "label": "Lennard-Jones pair equation",
+          "url": "https://docs.lammps.org/pair_lj.html"
+        }
       ],
       "reason": "The adapter evaluates only a custom pair of neutral generic LJ sites with explicit parameters at supplied coordinates. This does not parameterize molecules, claim argon parameters, minimize geometry, or establish broader molecular accuracy."
     },
@@ -313,11 +322,26 @@
       "implementationStatus": "implemented",
       "proofStatus": "The normal hosted Chrome release verifies the CPU-only neutral-singlet H2 RHF/STO-3G case at supplied geometry against independent total-energy and nuclear-repulsion references, changed-geometry response, human/script parity, and contained 3D. This does not claim WebGPU execution or general molecular coverage.",
       "primaryLinks": [
-        { "label": "webgpu-q application and general WebGPU route", "url": "https://webgpu-q.vercel.app/" },
-        { "label": "webgpu-q source project", "url": "https://github.com/abgnydn/webgpu-q" },
-        { "label": "Pinned webgpu-q v0.12.0 source", "url": "https://github.com/abgnydn/webgpu-q/tree/aad6fc7525488242b0665a7e0c5df019a1810b02" },
-        { "label": "Pinned CPU RHF implementation", "url": "https://github.com/abgnydn/webgpu-q/blob/aad6fc7525488242b0665a7e0c5df019a1810b02/src/chemistry/hf-scf.ts" },
-        { "label": "Independent PySCF RHF/STO-3G H2 reference", "url": "https://qiskit-community.github.io/qiskit-nature/tutorials/01_electronic_structure.html" }
+        {
+          "label": "webgpu-q application and general WebGPU route",
+          "url": "https://webgpu-q.vercel.app/"
+        },
+        {
+          "label": "webgpu-q source project",
+          "url": "https://github.com/abgnydn/webgpu-q"
+        },
+        {
+          "label": "Pinned webgpu-q v0.12.0 source",
+          "url": "https://github.com/abgnydn/webgpu-q/tree/aad6fc7525488242b0665a7e0c5df019a1810b02"
+        },
+        {
+          "label": "Pinned CPU RHF implementation",
+          "url": "https://github.com/abgnydn/webgpu-q/blob/aad6fc7525488242b0665a7e0c5df019a1810b02/src/chemistry/hf-scf.ts"
+        },
+        {
+          "label": "Independent PySCF RHF/STO-3G H2 reference",
+          "url": "https://qiskit-community.github.io/qiskit-nature/tutorials/01_electronic_structure.html"
+        }
       ],
       "reason": "The public route is deliberately limited to neutral singlet H2 on the CPU path with supplied, unoptimized geometry. It makes no GPU or general-molecule accuracy claim; electronic energy is source-derived as total minus nuclear repulsion. MIT, PySCF-derived Apache-2.0, and CC-BY-4.0 basis attribution notices accompany the bundle. The earlier general webgpu-q entry was a broader route deferral: WebGPU execution, many-body models, and general chemistry remain unintegrated and unverified.",
       "history": {
@@ -339,8 +363,14 @@
       "implementationStatus": "implemented",
       "proofStatus": "First-party closed-shell implementation with frozen cycle and path analytical fixtures; each release runs packaged and published-origin Chrome numeric and visual verification.",
       "primaryLinks": [
-        { "label": "MIT 5.61 lecture 26 · Hückel theory", "url": "https://ocw.mit.edu/courses/5-61-physical-chemistry-fall-2017/0d3d7427e4180c2e1b59bb0c09827092_MIT5_61F17_lec26.pdf" },
-        { "label": "UC Davis course notes · Hückel approximations", "url": "https://chem.libretexts.org/Courses/University_of_California_Davis/Chem_110B%3A_Physical_Chemistry_II/Chapter_10A%3A_Electronic_Structure_Fundamentals/2.08%3A_Further_approximations_in_MO_theory" }
+        {
+          "label": "MIT 5.61 lecture 26 · Hückel theory",
+          "url": "https://ocw.mit.edu/courses/5-61-physical-chemistry-fall-2017/0d3d7427e4180c2e1b59bb0c09827092_MIT5_61F17_lec26.pdf"
+        },
+        {
+          "label": "UC Davis course notes · Hückel approximations",
+          "url": "https://chem.libretexts.org/Courses/University_of_California_Davis/Chem_110B%3A_Physical_Chemistry_II/Chapter_10A%3A_Electronic_Structure_Fundamentals/2.08%3A_Further_approximations_in_MO_theory"
+        }
       ],
       "reason": "This first-party closed-shell π-only Hückel model uses the caller's carbon pz graph; display coordinates do not define the graph. Alpha and beta are illustrative and unfitted. It is not ab initio, SCF, a molecular total energy, geometry optimization, or a physically calibrated prediction."
     },
@@ -352,11 +382,20 @@
       "implementationStatus": "implemented",
       "proofStatus": "The normal hosted Chrome release verifies synthetic cube graph cases against frozen spectrum and fluctuation references, a 46-node 1CRN contact/fluctuation regression, human/script behavior, and contained contact-network 3D. The 1CRN checks cover contact topology, per-node fluctuations, and spectral trace invariants; they do not establish broader protein accuracy or individual eigenvalue references.",
       "primaryLinks": [
-        { "label": "Bahar, Atilgan & Erman, 1997 · Gaussian network model", "url": "https://pubmed.ncbi.nlm.nih.gov/9218955/" },
-        { "label": "Original GNM paper", "url": "https://ccbb.pitt.edu/archive/PDFs/DynPro97.pdf" },
-        { "label": "oGNM method · Kirchhoff matrix and mode expansion", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC1538811/" }
+        {
+          "label": "Bahar, Atilgan & Erman, 1997 · Gaussian network model",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/9218955/"
+        },
+        {
+          "label": "Original GNM paper",
+          "url": "https://ccbb.pitt.edu/archive/PDFs/DynPro97.pdf"
+        },
+        {
+          "label": "oGNM method · Kirchhoff matrix and mode expansion",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC1538811/"
+        }
       ],
-      "reason": "This is a separate original first-party graph technique and is not an nmaJS modification or fallback. It uses the supplied coordinates to define unweighted contacts and display positions, then reports relative, uncalibrated graph fluctuations. It does not predict B-factors, calculate atomistic energies, run molecular dynamics, or determine unique displacement directions. The directory contains six external engines and three original first-party techniques; all three share only a symmetric eigensolver helper."
+      "reason": "This is a separate original first-party graph technique and is not an nmaJS modification or fallback. It uses the supplied coordinates to define unweighted contacts and display positions, then reports relative, uncalibrated graph fluctuations. It does not predict B-factors, calculate atomistic energies, run molecular dynamics, or determine unique displacement directions. The directory contains six external engines and four original first-party techniques; all four share only a symmetric eigensolver helper."
     },
     {
       "id": "first-party-anm",
@@ -366,11 +405,39 @@
       "implementationStatus": "implemented",
       "proofStatus": "The normal hosted Chrome release checks the frozen analytical tetrahedron spectrum and relative fluctuation traces, changed spring scale, rejection cases, human/script parity, and contained 3D output.",
       "primaryLinks": [
-        { "label": "Eyal, Yang & Bahar, 2006 · Anisotropic network model: systematic evaluation and a new web interface", "url": "https://academic.oup.com/bioinformatics/article/22/21/2619/251345" },
-        { "label": "Eyal, Yang & Bahar, 2006 · University of Pittsburgh PDF", "url": "https://anm.csb.pitt.edu/anmdocs/2619.pdf" },
-        { "label": "ANM covariance, pseudoinverse, and rigid modes", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3294121/" }
+        {
+          "label": "Eyal, Yang & Bahar, 2006 · Anisotropic network model: systematic evaluation and a new web interface",
+          "url": "https://academic.oup.com/bioinformatics/article/22/21/2619/251345"
+        },
+        {
+          "label": "Eyal, Yang & Bahar, 2006 · University of Pittsburgh PDF",
+          "url": "https://anm.csb.pitt.edu/anmdocs/2619.pdf"
+        },
+        {
+          "label": "ANM covariance, pseudoinverse, and rigid modes",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3294121/"
+        }
       ],
-      "reason": "This is a separate original first-party ANM technique. Supplied coordinates determine central-force contacts and directions; outputs are eigenvalues in arbitrary model spring-scale units and relative, uncalibrated fluctuation traces. It is not an atomistic energy or molecular-dynamics engine. Six external engines and three original first-party techniques share only the symmetric eigensolver helper."
+      "reason": "This is a separate original first-party ANM technique. Supplied coordinates determine central-force contacts and directions; outputs are eigenvalues in arbitrary model spring-scale units and relative, uncalibrated fluctuation traces. It is not an atomistic energy or molecular-dynamics engine. Six external engines and four original first-party techniques share only the symmetric eigensolver helper."
+    },
+    {
+      "id": "first-party-distance-geometry",
+      "name": "First-party complete distance geometry",
+      "domain": "Complete pairwise-distance reconstruction",
+      "execution": "local-browser-javascript",
+      "implementationStatus": "implemented",
+      "proofStatus": "The normal hosted Chrome release checks four frozen analytic Euclidean references, complete pairwise-distance reconstruction, rejection cases, human/script parity, and contained 3D output.",
+      "primaryLinks": [
+        {
+          "label": "Euclidean distance geometry and applications · research paper",
+          "url": "https://arxiv.org/abs/1205.0349"
+        },
+        {
+          "label": "A dual basis approach to multidimensional scaling · research paper",
+          "url": "https://arxiv.org/abs/2303.05682v2"
+        }
+      ],
+      "reason": "This is an original first-party classical multidimensional scaling technique, not an additional external engine. It reconstructs coordinates from a complete squared-distance matrix and validates the frozen analytic fixtures. Six external engines and four original first-party techniques share only the symmetric eigensolver helper. It infers no atom identity, chemical bonds, energy, missing distances, chirality, unique orientation, or physical molecular accuracy."
     }
   ],
   "archivedCandidates": [
@@ -390,6 +457,23 @@
       "reason": "Strict output-use conditions and the absence of a supported public client API make a custom Pages wrapper unsuitable for this release.",
       "archivedAtUTC": "2026-12-06T19:44:29Z",
       "archivedReason": "Archived from the current candidate list because this remote AlphaFold Server candidate has no verified automation or authorized integration path for this project. The original candidate record and official source link remain here for historical research; no service was accessed."
+    },
+    {
+      "id": "terachem-cloud-tws",
+      "name": "TeraChem Cloud via TWS",
+      "domain": "Molecular quantum chemistry and spectroscopy",
+      "execution": "remote-service",
+      "implementationStatus": "skipped",
+      "proofStatus": "Upstream browser workflow only; service not accessed by this project.",
+      "primaryLinks": [
+        {
+          "label": "TWS guide",
+          "url": "https://tws.dev.mtzlab.com/guide.html"
+        }
+      ],
+      "reason": "The commercial remote GPU interface has no established public API/CORS contract; terms and user-input handling need review.",
+      "archivedAtUTC": "2026-12-06T21:39:16Z",
+      "archivedReason": "Archived from the current candidate list to make room for an original complete-distance-geometry route. This is a catalogue reprioritization; the original remote-service deferral, links, and reason are preserved, and the service was not accessed."
     }
   ]
 }

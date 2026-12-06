@@ -56,8 +56,12 @@ The hosted build stages the CPU-only source closure from webgpu-q commit `aad6fc
 
 ## Release acceptance route
 
-The former OCL-only private pilot is disabled because it cannot stage the QFT runtime under the required workflow gate or verify the complete registry. Use the manually dispatched, default-branch-only `dataviewer-pages.yml` workflow for hosted source staging, packaged Chrome checks, and final published-origin acceptance. The normal release workflow checks all nine registered routes and retains bounded JSON plus PNG evidence.
+The former OCL-only private pilot is disabled because it cannot stage the QFT runtime under the required workflow gate or verify the complete registry. Use the manually dispatched, default-branch-only `dataviewer-pages.yml` workflow for hosted source staging, packaged Chrome checks, and final published-origin acceptance. The normal release workflow checks all ten registered routes and retains bounded JSON plus PNG evidence.
 
 ## Completion boundary
 
 A solver page is complete when it has evidence for browser computation, source terms, numeric output and 3D output; checked input and error behavior; Chrome browser coverage of its supported and rejected inputs; and hosted GitHub Pages verification. Numerical engines are acquired and built only in the explicitly gated, reviewed hosted workflow; package hooks remain disabled.
+
+## First-party complete distance geometry
+
+The three-field input is name, squaredDistancesAngstrom2, and siteLabels. For 2–20 sites, the adapter double-centers a complete, finite, symmetric squared-distance matrix and reconstructs its centered 1–3D coordinates from the positive Gram eigenpairs. It reports rank, positive Gram eigenvalues, every pairwise reconstruction residual, and centroid. The four curated examples cover a tetrahedron, planar square, line, and scaled tetrahedron against frozen exact analytical references. This is classical multidimensional scaling from supplied complete distances, not an atomistic or molecular energy method. Pair lines are distance constraints, not bonds; incomplete distances, chirality, atom identity, unique orientation, or molecular accuracy are not inferred. The implementation is original first-party code under the repository MIT license; its method background includes the [Euclidean distance geometry survey](https://arxiv.org/abs/1205.0349) and [multidimensional scaling paper](https://arxiv.org/abs/2303.05682v2).

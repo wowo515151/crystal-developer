@@ -18,7 +18,7 @@ const REPORT = path.join(OUTPUT, 'solver-browser.json');
 const SITE_ROOT = path.resolve('dist');
 const MAX_JSON = 1_000_000;
 const MAX_PNG = 8 * 1024 * 1024;
-const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'first-party-gnm-cube.png', 'first-party-anm-tetrahedron.png']);
+const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'first-party-gnm-cube.png', 'first-party-anm-tetrahedron.png', 'first-party-distance-geometry-tetrahedron.png']);
 const LAMMPS_ASSET_PREFIX = 'assets/solvers/lammps-js-1.6.2-c6e5499/';
 const LAMMPS_ARCHIVE_MAX_BYTES = 100 * 1024 * 1024;
 const LAMMPS_MODULE_MAX_BYTES = 20 * 1024 * 1024;
@@ -215,6 +215,17 @@ async function run() {
     eigenvalueTolerance: anmFixture.tolerances.positiveEigenvaluesAbsolute,
     relativeFluctuationTolerance: anmFixture.tolerances.relativeFluctuationsAbsolute,
   });
+  const distanceFixtureBytes = readFileSync(new URL('../tests/fixtures/first-party-distance-geometry-reference.json', import.meta.url));
+  const distanceFixtureSha256 = sha256(distanceFixtureBytes);
+  assert.equal(distanceFixtureSha256, '7e84e828c01534609edacc3fbe7c7bc6167480ec438fae4f59eec335306efb44', 'frozen first-party distance-geometry fixture changed');
+  const distanceFixture = JSON.parse(distanceFixtureBytes.toString('utf8'));
+  assert.equal(distanceFixture.schema, 'crystaldeveloper.original-complete-distance-geometry-reference.v1');
+  assert.deepEqual(distanceFixture.fields, ['name', 'squaredDistancesAngstrom2', 'siteLabels']);
+  assert.equal(distanceFixture.positiveCases.length, 4); assert.equal(distanceFixture.negativeCases.length, 2);
+  assert.equal(distanceFixture.tolerances.positiveEigenvaluesAbsoluteAngstrom2, 1e-9);
+  assert.equal(distanceFixture.tolerances.normalizedSquaredDistanceReconstructionMaximum, 1e-9);
+  assert.equal(distanceFixture.tolerances.centroidAbsoluteAngstrom, 1e-9);
+  check('first-party-distance-geometry-analytic-reference-fixture-is-frozen-before-browser-comparison', { sha256: distanceFixtureSha256, positiveCaseCount: distanceFixture.positiveCases.length, negativeCaseCount: distanceFixture.negativeCases.length, tolerances: distanceFixture.tolerances });
   const { chromium } = await import('playwright');
   if (!BASE) localBase = await servePilot();
   const base = BASE || localBase;
@@ -437,16 +448,21 @@ async function run() {
     publishedPath: 'LICENSE', bytes: projectLicense.bytes, sha256: projectLicense.sha256,
   });
   await page.waitForFunction(() => document.querySelectorAll('#research-catalogue-list .research-candidate').length === 20, null, { timeout: 30000 });
-  assert.equal(await page.locator('#directory .solver-card').count(), 9, 'only the nine implemented browser adapters should appear as runnable');
-  assert.match(await page.locator('#research-catalogue-title').textContent(), /20 candidates · 9 runnable here/u);
-  assert.equal(await page.locator('#research-catalogue-list .research-state.implemented').count(), 9);
+  assert.equal(await page.locator('#directory .solver-card').count(), 10, 'only the ten implemented browser adapters should appear as runnable');
+  assert.match(await page.locator('#research-catalogue-title').textContent(), /20 candidates · 10 runnable here/u);
+  assert.equal(await page.locator('#research-catalogue-list .research-state.implemented').count(), 10);
   assert.equal(await page.locator('#research-catalogue-list .research-state.research-only').count(), 0);
-  assert.equal(await page.locator('#research-catalogue-list .research-state.skipped').count(), 11);
-  assert.match(await page.locator('#archived-research-candidate').textContent(), /AlphaFold Server[\s\S]*no verified automation or authorized integration path/u);
-  assert.equal(await page.locator('#archived-research-candidate a[href^="https://"]').count(), 1);
-  check('published-research-directory-separates-nine-runnable-routes-from-11-current-deferred-candidates', {
-    candidateCount: 20, implementedCount: 9, researchOnlyCount: 0, skippedCount: 11,
-    archivedCandidateCount: 1, archivedCandidateId: 'alphafold3-server',
+  assert.equal(await page.locator('#research-catalogue-list .research-state.skipped').count(), 10);
+  await page.waitForFunction(() => document.querySelectorAll('#archived-research-candidate-list .research-candidate').length === 2);
+  const archivedText = await page.locator('#archived-research-candidate-list').textContent();
+  assert.match(archivedText, /AlphaFold Server[\s\S]*no verified automation or authorized integration path/u);
+  assert.match(archivedText, /TeraChem Cloud via TWS[\s\S]*catalogue reprioritization/u);
+  assert.equal(await page.locator('#archived-research-candidate-list a[href^="https://"]').count(), 2);
+  assert.equal(await page.locator('#archived-research-candidate-list .research-state.archived').count(), 2);
+  assert.equal(await page.locator('#archived-research-candidate-list .research-state.implemented').count(), 0, 'archived history must never be presented as a current implemented route');
+  check('published-research-directory-separates-ten-runnable-routes-from-ten-current-deferred-candidates', {
+    candidateCount: 20, implementedCount: 10, researchOnlyCount: 0, skippedCount: 10,
+    archivedCandidateCount: 2, archivedCandidateIds: ['alphafold3-server', 'terachem-cloud-tws'],
   });
 
   const pageUrl = new URL('dataviewer/solvers/?solver=openchemlib-mmff94', normalizedBase).href;
@@ -1340,6 +1356,120 @@ async function run() {
   assert.deepEqual(await page.evaluate(() => window.__solverCheckCspViolations || []), [], 'first-party ANM module worker must not trigger CSP violations');
   check('first-party-anm-same-origin-worker-strict-csp-remains-clean');
 
+  const distanceCases = new Map(distanceFixture.positiveCases.map(item => [item.input.name, item]));
+  const assertDistanceGeometryReference = (result, fixtureCase, label) => {
+    const { input, expected } = fixtureCase;
+    const metric = name => metricValue(result, name);
+    assert.equal(metric('Embedding rank'), expected.rank, label + ' embedding rank');
+    assert.deepEqual(input.squaredDistancesAngstrom2, expected.squaredDistancesAngstrom2, label + ' frozen complete distance matrix');
+    assert.ok(metric('Maximum normalized squared-distance residual') <= distanceFixture.tolerances.normalizedSquaredDistanceReconstructionMaximum,
+      label + ' pairwise reconstruction residual');
+    assert.ok(metric('Coordinate centroid norm') <= distanceFixture.tolerances.centroidAbsoluteAngstrom, label + ' centroid');
+    const eigenvalues = Array.from({ length: expected.rank }, (_, index) => metric('Positive Gram eigenvalue ' + (index + 1)));
+    eigenvalues.forEach((value, index) => assert.ok(Math.abs(value - expected.positiveGramEigenvaluesAngstrom2[index])
+      <= distanceFixture.tolerances.positiveEigenvaluesAbsoluteAngstrom2, label + ' frozen positive Gram spectrum'));
+    const coordinates = result.network?.nodeCoordinatesAngstrom;
+    assert.equal(coordinates?.length, input.siteLabels.length, label + ' coordinate count');
+    assert.deepEqual(result.network?.nodeLabels, input.siteLabels, label + ' exact caller labels');
+    for (let left = 0; left < coordinates.length; left++) for (let right = left + 1; right < coordinates.length; right++) {
+      const actual = coordinates[left].reduce((sum, value, axis) => sum + (value - coordinates[right][axis]) ** 2, 0);
+      const supplied = input.squaredDistancesAngstrom2[left][right];
+      assert.ok(Math.abs(actual - supplied) / Math.max(1, supplied)
+        <= distanceFixture.tolerances.normalizedSquaredDistanceReconstructionMaximum, label + ' distance pair ' + left + '/' + right);
+    }
+    assert.match(result.network?.edgeMeaning || '', /distance constraint.*not a chemical bond/u);
+    return { rank: expected.rank, positiveGramEigenvaluesAngstrom2: eigenvalues, coordinates, nodeLabels: result.network.nodeLabels,
+      maxNormalizedSquaredDistanceResidual: metric('Maximum normalized squared-distance residual'),
+      centroidNormAngstrom: metric('Coordinate centroid norm') };
+  };
+  const distanceInput = distanceCases.get('regular-tetrahedron').input;
+  await openSolver('first-party-distance-geometry');
+  const distanceLicense = page.locator('#evidence-content a').filter({ hasText: 'View bundled license.' });
+  assert.equal(await distanceLicense.count(), 1);
+  assert.equal(await distanceLicense.evaluate(link => link.href), projectLicenseUrl, 'distance-geometry license must resolve to project MIT license');
+  assert.deepEqual(JSON.parse(await page.locator('#input-json').inputValue()), distanceInput, 'distance-geometry default must match the frozen tetrahedron input');
+  await loadCuratedExample('first-party-distance-geometry', 'regular-tetrahedron', distanceInput);
+  const distanceHuman = await runLoadedHuman('first-party-distance-geometry');
+  const tetraValues = assertDistanceGeometryReference(distanceHuman, distanceCases.get('regular-tetrahedron'), 'tetrahedron human run');
+  const [distanceDownload] = await Promise.all([page.waitForEvent('download'), page.locator('#export-button').click()]);
+  assert.equal(distanceDownload.suggestedFilename(), 'solver-result.json');
+  const distanceExportPath = await distanceDownload.path();
+  assert.ok(distanceExportPath);
+  assert.deepEqual(JSON.parse(readFileSync(distanceExportPath, 'utf8')), distanceHuman, 'distance-geometry export equals visible result');
+  const distanceScript = await page.evaluate(async () => {
+    const example = window.CrystalSolvers.getExample('first-party-distance-geometry', 'regular-tetrahedron');
+    return window.CrystalSolvers.run('first-party-distance-geometry', example.input);
+  });
+  assert.deepEqual(distanceScript, distanceHuman, 'distance-geometry human, script, and export agree');
+  const distanceImage = capture('first-party-distance-geometry-tetrahedron.png', await page.locator('#viewer-host canvas').first().screenshot());
+  const distanceBounds = await page.evaluate(() => {
+    const frame = document.querySelector('.viewer-frame')?.getBoundingClientRect();
+    const canvas = document.querySelector('#viewer-host canvas')?.getBoundingClientRect();
+    return frame && canvas ? { frame: { left: frame.left, top: frame.top, right: frame.right, bottom: frame.bottom },
+      canvas: { left: canvas.left, top: canvas.top, right: canvas.right, bottom: canvas.bottom } } : null;
+  });
+  assert.ok(distanceBounds && distanceBounds.canvas.left >= distanceBounds.frame.left - 1 && distanceBounds.canvas.top >= distanceBounds.frame.top - 1
+    && distanceBounds.canvas.right <= distanceBounds.frame.right + 1 && distanceBounds.canvas.bottom <= distanceBounds.frame.bottom + 1,
+  'distance-geometry tetrahedron remains contained in the viewer');
+  assert.equal(new Set(distanceHuman.network.nodeLabels).size, 4);
+  assert.match(await page.locator('#geometry-note').textContent(), /distance constraint/u);
+  check('first-party-distance-geometry-tetrahedron-human-script-export-and-contained-labeled-3d-match-frozen-reference', {
+    ...tetraValues, inputName: distanceInput.name, screenshot: distanceImage.name, screenshotSha256: distanceImage.sha256,
+    viewerContained: true, exportFileName: distanceDownload.suggestedFilename(), fixtureSha256: distanceFixtureSha256,
+  });
+  for (const name of ['planar-square', 'collinear-three', 'regular-tetrahedron-scale2']) {
+    const fixtureCase = distanceCases.get(name);
+    await loadCuratedExample('first-party-distance-geometry', name, fixtureCase.input);
+    const human = await runLoadedHuman('first-party-distance-geometry');
+    const actual = assertDistanceGeometryReference(human, fixtureCase, name + ' human run');
+    const script = await page.evaluate(async id => {
+      const example = window.CrystalSolvers.getExample('first-party-distance-geometry', id);
+      return window.CrystalSolvers.run('first-party-distance-geometry', example.input);
+    }, name);
+    assert.deepEqual(script, human, name + ' human/script parity');
+    check('first-party-distance-geometry-' + name + '-matches-frozen-complete-distance-reference', {
+      inputName: name, ...actual, humanScriptParity: true, suppliedInputGeometry: true, fixtureSha256: distanceFixtureSha256,
+    });
+  }
+  const expectDistanceUiError = async (input, pattern, label) => {
+    await page.locator('#clear-button').click();
+    await page.locator('#input-json').fill(JSON.stringify(input));
+    await page.locator('#run-button').click();
+    await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'error', null, { timeout: 20000 });
+    const status = (await page.locator('#run-status').textContent()).trim();
+    assert.match(status, pattern, label);
+    assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}', label + ': no stale result JSON');
+    assert.equal(await page.locator('#export-button').isDisabled(), true, label + ': export remains disabled');
+    assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'NO MODEL', label + ': geometry cleared');
+    return status;
+  };
+  const negativeStatuses = [];
+  for (const fixtureCase of distanceFixture.negativeCases) {
+    negativeStatuses.push(await expectDistanceUiError(fixtureCase.input,
+      fixtureCase.input.name === 'non-euclidean-three' ? /negative eigenvalue/u : /greater than three/u, fixtureCase.input.name));
+  }
+  negativeStatuses.push(await expectDistanceUiError({ ...distanceInput, extra: true }, /exactly/u, 'extra field'));
+  check('first-party-distance-geometry-non-euclidean-rank-four-and-invalid-input-reject-without-stale-output', {
+    statuses: negativeStatuses.map(value => value.slice(0, 240)), outputClearedForEach: true, exportDisabledForEach: true, viewerClearedForEach: true,
+  });
+  await page.locator('#clear-button').click();
+  const cancelDistanceInput = { name: 'cancel-distance-path', siteLabels: Array.from({ length: 20 }, (_, index) => 'S' + (index + 1)),
+    squaredDistancesAngstrom2: Array.from({ length: 20 }, (_, left) => Array.from({ length: 20 }, (_, right) => left === right ? 0 : (left - right) ** 2)) };
+  const pendingDistance = await page.evaluate(async input => {
+    const pending = window.CrystalSolvers.run('first-party-distance-geometry', input);
+    document.querySelector('#cancel-button').click();
+    const [settled] = await Promise.allSettled([pending]);
+    return { state: settled.status, name: settled.reason?.name };
+  }, cancelDistanceInput);
+  assert.deepEqual(pendingDistance, { state: 'rejected', name: 'AbortError' });
+  await page.locator('#clear-button').click();
+  assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}');
+  assert.equal(await page.locator('#export-button').isDisabled(), true);
+  assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'NO MODEL');
+  check('first-party-distance-geometry-cancel-and-clear-abort-worker-and-remove-output-and-geometry');
+  assert.deepEqual(await page.evaluate(() => window.__solverCheckCspViolations || []), [], 'distance-geometry module worker must not trigger CSP violations');
+  check('first-party-distance-geometry-same-origin-worker-strict-csp-remains-clean');
+
   const cspReport = await page.evaluate(() => {
     try { return JSON.parse(sessionStorage.getItem('crystal-solver-check-csp-v1') || '{"count":0,"events":[]}'); }
     catch { return { count: -1, events: [{ kind: 'report-unavailable' }] }; }
@@ -1349,8 +1479,8 @@ async function run() {
   assert.deepEqual(consoleErrors, [], 'solver browser run must not report console errors');
   assert.deepEqual(externalRequests, [], 'solver molecular inputs and calculations must remain same-origin');
   assert.equal(browserSignals.sameOriginHttpFailureCount, 0, 'same-origin requests must not return HTTP errors');
-  check('all-nine-solver-routes-zero-page-console-external-http-and-csp-errors', {
-    adapterRouteCount: 9, pageErrorCount: pageErrors.length, consoleErrorCount: consoleErrors.length,
+  check('all-ten-solver-routes-zero-page-console-external-http-and-csp-errors', {
+    adapterRouteCount: 10, pageErrorCount: pageErrors.length, consoleErrorCount: consoleErrors.length,
     externalRequestCount: externalRequests.length, sameOriginHttpFailureCount: browserSignals.sameOriginHttpFailureCount,
     sameOriginHttpFailureSamples: browserSignals.sameOriginHttpFailures.slice(0, 8),
     sameOriginRequestFailureCount: browserSignals.sameOriginRequestFailureCount,

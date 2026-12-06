@@ -4,7 +4,7 @@ import { parseJsonInput, validateAdapter, validateSolverResult } from './adapter
 const $ = id => document.getElementById(id);
 const el = {
   directory: $('directory'), catalogStatus: $('catalog-status'), researchCatalogue: $('research-catalogue'),
-  researchList: $('research-catalogue-list'), researchSummary: $('research-catalogue-title'), workbench: $('solver-workbench'), title: $('solver-title'),
+  researchList: $('research-catalogue-list'), researchSummary: $('research-catalogue-title'), archivedResearchList: $('archived-research-candidate-list'), workbench: $('solver-workbench'), title: $('solver-title'),
   description: $('solver-description'), state: $('solver-state'), input: $('input-json'), sample: $('sample-button'),
   curatedExamplePicker: $('curated-example-picker'), curatedExample: $('curated-example'),
   run: $('run-button'), cancel: $('cancel-button'), clear: $('clear-button'), status: $('run-status'),
@@ -50,13 +50,15 @@ function showDirectory() {
   el.directory.replaceChildren(...entries.map(cardFor));
 }
 
-function catalogueCard(candidate) {
+function catalogueCard(candidate, { archived = false } = {}) {
   const article = document.createElement('article'); article.className = 'research-candidate';
   const heading = document.createElement('h3'); heading.textContent = candidate.name;
   const domain = document.createElement('p'); domain.className = 'research-domain'; domain.textContent = candidate.domain;
   const badges = document.createElement('div'); badges.className = 'solver-meta';
   const statuses = { implemented: 'Implemented · runnable here', 'research-only': 'Research only · not integrated', skipped: 'Skipped for this release' };
-  const status = document.createElement('span'); status.className = `badge research-state ${candidate.implementationStatus}`; status.textContent = statuses[candidate.implementationStatus];
+  const status = document.createElement('span');
+  status.className = 'badge research-state ' + (archived ? 'archived' : candidate.implementationStatus);
+  status.textContent = archived ? 'Archived history · not a current route' : statuses[candidate.implementationStatus];
   const execution = document.createElement('span'); execution.className = 'badge'; execution.textContent = candidate.execution.replaceAll('-', ' ');
   badges.append(status, execution);
   const reason = document.createElement('p'); reason.className = 'research-reason'; reason.textContent = candidate.reason;
@@ -107,13 +109,43 @@ async function loadResearchCatalogue() {
     if (activeIds.size !== declaredActive.size || [...activeIds].some(id => !declaredActive.has(id))) {
       throw new Error('Runnable catalogue entries do not match the evidence-backed solver registry.');
     }
+    if (!Array.isArray(catalogue.archivedCandidates)) throw new Error('Archived history is invalid.');
+    const archivedIds = new Set();
+    for (const candidate of catalogue.archivedCandidates) {
+      if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) throw new Error('Archived history contains an invalid record.');
+      const timestampValid = typeof candidate.archivedAtUTC === 'string'
+        && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/u.test(candidate.archivedAtUTC)
+        && Number.isFinite(Date.parse(candidate.archivedAtUTC));
+      if (typeof candidate.id !== 'string' || !candidate.id || archivedIds.has(candidate.id) || ids.has(candidate.id)
+        || typeof candidate.name !== 'string' || !candidate.name
+        || typeof candidate.domain !== 'string' || !candidate.domain
+        || typeof candidate.execution !== 'string' || !candidate.execution
+        || !['implemented', 'research-only', 'skipped'].includes(candidate.implementationStatus)
+        || typeof candidate.proofStatus !== 'string' || !candidate.proofStatus
+        || typeof candidate.reason !== 'string' || !candidate.reason
+        || typeof candidate.archivedReason !== 'string' || !candidate.archivedReason
+        || !timestampValid
+        || !Array.isArray(candidate.primaryLinks) || candidate.primaryLinks.length < 1
+        || candidate.primaryLinks.some(link => !link || typeof link.label !== 'string' || !link.label || typeof link.url !== 'string' || !link.url)) {
+        throw new Error('Archived history contains an invalid record.');
+      }
+      archivedIds.add(candidate.id);
+    }
     el.researchSummary.textContent = `Research catalogue · ${catalogue.candidates.length} candidates · ${activeIds.size} runnable here`;
     el.researchList.replaceChildren(...catalogue.candidates.map(catalogueCard));
+    el.archivedResearchList.replaceChildren(...catalogue.archivedCandidates.map(candidate => {
+      const card = catalogueCard(candidate, { archived: true });
+      card.classList.add('archived-research-candidate');
+      const archived = document.createElement('p'); archived.className = 'research-proof';
+      archived.textContent = `Archived ${candidate.archivedAtUTC.slice(0, 10)}: ${candidate.archivedReason}`;
+      card.append(archived); return card;
+    }));
   } catch (error) {
     el.researchSummary.textContent = 'Research catalogue unavailable';
     const message = document.createElement('p'); message.className = 'research-error';
     message.textContent = `The source-linked survey could not be loaded: ${error instanceof Error ? error.message : String(error)}`;
     el.researchList.replaceChildren(message);
+    el.archivedResearchList.replaceChildren();
   }
 }
 
