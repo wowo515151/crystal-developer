@@ -879,7 +879,7 @@ async function run() {
   const benzeneReference = assertHuckelReference(benzeneHuman, huckelCases['benzene-c6-cycle'], 'benzene human input');
   const huckelImage = capture('huckel-pi-benzene.png', await page.locator('#viewer-host canvas').first().screenshot());
   const huckelBounds = await page.evaluate(() => {
-    const frame = document.querySelector('#viewer-frame')?.getBoundingClientRect();
+    const frame = document.querySelector('.viewer-frame')?.getBoundingClientRect();
     const canvas = document.querySelector('#viewer-host canvas')?.getBoundingClientRect();
     return frame && canvas ? { frame: { left: frame.left, top: frame.top, right: frame.right, bottom: frame.bottom },
       canvas: { left: canvas.left, top: canvas.top, right: canvas.right, bottom: canvas.bottom } } : null;
@@ -982,7 +982,7 @@ try {
     try {
       evidence.pageState = await diagnosticPage.evaluate(() => {
         const status = document.querySelector('#run-status');
-        const frame = document.querySelector('#viewer-frame');
+        const frame = document.querySelector('.viewer-frame');
         const canvas = document.querySelector('#viewer-host canvas');
         const state = status ? { kind: String(status.dataset.kind || 'unknown').slice(0, 24), text: String(status.textContent || '').trim().slice(0, 320) } : null;
         const rect = element => {
