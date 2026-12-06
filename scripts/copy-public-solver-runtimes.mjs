@@ -5,16 +5,31 @@ import path from 'node:path';
 
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const MAX_FILE_BYTES = 4 * 1024 * 1024;
+const LAMMPS_MAX_ARCHIVE_BYTES = 100 * 1024 * 1024;
+const LAMMPS_MAX_MODULE_BYTES = 20 * 1024 * 1024;
+const LAMMPS_MAX_SOURCE_MANIFEST_BYTES = 16 * 1024 * 1024;
+const LAMMPS_MAX_NOTICE_BYTES = 1024 * 1024;
 
-function walk(root, directory, relative = '') {
+export function maxSolverStageFileBytes(engine, relative) {
+  if (engine !== 'lammps') return MAX_FILE_BYTES;
+  if (relative === 'source/lammps-corresponding-source.tar.gz') return LAMMPS_MAX_ARCHIVE_BYTES;
+  if (relative === 'engine/cpp/lammps.js') return LAMMPS_MAX_MODULE_BYTES;
+  if (relative === 'source/lammps-source-packet-manifest.json') return LAMMPS_MAX_SOURCE_MANIFEST_BYTES;
+  if (relative.startsWith('notices/')) return LAMMPS_MAX_NOTICE_BYTES;
+  return MAX_FILE_BYTES;
+}
+
+function walk(directory, engine, relative = '') {
   const files = [];
   for (const entry of readdirSync(directory, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name, 'en'))) {
     assert.ok(!entry.isSymbolicLink(), 'solver staging tree may not contain symbolic links');
     const filename = path.join(directory, entry.name), next = relative ? `${relative}/${entry.name}` : entry.name;
-    if (entry.isDirectory()) files.push(...walk(root, filename, next));
+    if (entry.isDirectory()) files.push(...walk(filename, engine, next));
     else {
       const stat = lstatSync(filename);
-      assert.ok(stat.isFile() && stat.nlink === 1 && stat.size > 0 && stat.size <= MAX_FILE_BYTES, 'staged solver file violates regular-file or size bound');
+      const maximum = maxSolverStageFileBytes(engine, next);
+      assert.ok(stat.isFile() && stat.nlink === 1 && stat.size > 0 && stat.size <= maximum,
+        `staged ${engine} solver file violates its regular-file or path-specific size bound: ${next}`);
       const bytes = readFileSync(filename);
       files.push({ path: next, bytes: bytes.length, sha256: sha256(bytes) });
     }
@@ -35,11 +50,32 @@ function verifyRuntimeManifest(engine, directory, sourceCommit) {
     assert.equal(manifest.schema, 'crystaldeveloper.openmm-public-runtime.v1');
     assert.equal(manifest.upstream?.version, '1.0.0');
     assert.equal(manifest.upstream?.bridgeSourceMatchesAssetHashes, false);
-  } else {
+  } else if (engine === 'webgpuQ') {
     assert.equal(manifest.schema, 'crystaldeveloper.webgpu-q-public-runtime.v1');
     assert.equal(manifest.upstream?.commit, 'aad6fc7525488242b0665a7e0c5df019a1810b02');
     assert.equal(manifest.build?.executionProfile, 'CPU-only RHF/STO-3G entry point; WebGPU device path not invoked');
     assert.equal(manifest.build?.optionalGpuHelpersScanned, false);
+  } else {
+    assert.equal(manifest.schema, 'crystaldeveloper.lammps-public-runtime.v1');
+    assert.equal(manifest.upstream?.wrapper?.commit, 'c6e5499716c87ba688d60e9b90edbc49d5fb748c');
+    assert.equal(manifest.upstream?.native?.commit, '098ffdefa525cabc82272925de02e9884f58c657');
+    assert.equal(manifest.selectedBuild?.variant, 'serial');
+    assert.equal(manifest.selectedBuild?.lammpsPackage, 'MOLECULE');
+    assert.equal(manifest.selectedBuild?.mpi, 'MPI stubs');
+    assert.equal(manifest.selectedBuild?.completeness?.gitlinkCounts?.unresolvedSelected, 0);
+    assert.match(manifest.selectedBuild?.sourceArchiveSha256 || '', /^[a-f0-9]{64}$/u);
+    assert.equal(manifest.selectedBuild?.sourceArchive, 'assets/solvers/lammps-js-1.6.2-c6e5499/source/lammps-corresponding-source.tar.gz');
+    assert.equal(manifest.selectedBuild?.sourcePacketManifest, 'assets/solvers/lammps-js-1.6.2-c6e5499/source/lammps-source-packet-manifest.json');
+    assert.match(manifest.selectedBuild?.recipeSha256 || '', /^[a-f0-9]{64}$/u);
+    assert.match(manifest.selectedBuild?.rebuildLimitation || '', /does not execute the upstream build/u);
+    assert.equal(manifest.runtime?.variant, 'serial');
+    assert.ok(manifest.files?.some(file => file.path.endsWith('/engine/cpp/lammps.js')));
+    assert.ok(manifest.files?.some(file => file.path.endsWith('/source/lammps-corresponding-source.tar.gz')));
+    assert.ok(manifest.runtime?.files?.some(file => file.path === 'engine/cpp/lammps.js'));
+    const archiveFile = manifest.files.find(file => file.path === manifest.selectedBuild.sourceArchive);
+    const sourceInventoryFile = manifest.files.find(file => file.path === manifest.selectedBuild.sourcePacketManifest);
+    assert.ok(archiveFile && archiveFile.sha256 === manifest.selectedBuild.sourceArchiveSha256);
+    assert.ok(sourceInventoryFile && sourceInventoryFile.sha256 === manifest.selectedBuild.sourceInventorySha256);
   }
   return manifest;
 }
@@ -49,7 +85,10 @@ function verifyStageFileAllowlist(engine, directoryRelative, declaredFiles, actu
   const prefix = `assets/solvers/${directoryRelative}/`;
   const allowed = declaredFiles.map(record => {
     assert.ok(record && typeof record.path === 'string' && record.path.startsWith(prefix));
-    assert.ok(Number.isSafeInteger(record.bytes) && record.bytes > 0 && record.bytes <= MAX_FILE_BYTES);
+    const relative = record.path.slice(prefix.length);
+    assert.ok(relative.split('/').every(part => part && part !== '.' && part !== '..'), `${engine} allowlist path is unsafe`);
+    assert.ok(Number.isSafeInteger(record.bytes) && record.bytes > 0 && record.bytes <= maxSolverStageFileBytes(engine, relative),
+      `${engine} allowlist file exceeds its path-specific byte limit: ${relative}`);
     assert.match(record.sha256 || '', /^[a-f0-9]{64}$/u);
     return { path: record.path.slice(prefix.length), bytes: record.bytes, sha256: record.sha256 };
   }).sort((a, b) => a.path.localeCompare(b.path, 'en'));
@@ -77,6 +116,7 @@ export function copyPublicSolverRuntimeStages({ runnerTemp, siteRoot, sourceComm
     ['nmajs', 'nmajs-cb63218e4b611aec61b421d31e6eb1828567b382'],
     ['openmm', 'openmm-molarium-v1.0.0'],
     ['webgpuQ', 'webgpu-q-v0.12.0/aad6fc7525488242b0665a7e0c5df019a1810b02'],
+    ['lammps', 'lammps-js-1.6.2-c6e5499'],
   ];
   const copied = [];
   for (const [engine, directoryRelative] of expected) {
@@ -85,7 +125,7 @@ export function copyPublicSolverRuntimeStages({ runnerTemp, siteRoot, sourceComm
     const sourceDirectory = path.join(stageRoot, ...record.directory.split('/'));
     assert.ok(lstatSync(sourceDirectory).isDirectory() && !lstatSync(sourceDirectory).isSymbolicLink());
     const manifest = verifyRuntimeManifest(engine, sourceDirectory, sourceCommit);
-    const sourceFiles = walk(sourceDirectory, sourceDirectory);
+    const sourceFiles = walk(sourceDirectory, engine);
     verifyStageFileAllowlist(engine, directoryRelative, record.files, sourceFiles);
     assert.ok(sourceFiles.some(file => file.path === 'runtime-manifest.json'));
     if (engine === 'nmajs') {
@@ -99,10 +139,22 @@ export function copyPublicSolverRuntimeStages({ runnerTemp, siteRoot, sourceComm
       assert.ok(sourceFiles.some(file => file.path === 'notices/OPENMM-LICENSE.txt'));
       assert.ok(sourceFiles.some(file => file.path === 'notices/Molarium-THIRD_PARTY_NOTICES.md'));
       assert.ok(sourceFiles.some(file => file.path === 'notices/3dmol-BSD-3-Clause-LICENSE.txt'));
-    } else {
+    } else if (engine === 'webgpuQ') {
       assert.ok(sourceFiles.some(file => file.path === 'cpu-rhf-sto3g.js'));
       assert.ok(sourceFiles.some(file => file.path === 'notices/PySCF-Apache-2.0-LICENSE.txt'));
       assert.ok(sourceFiles.some(file => file.path === 'notices/webgpu-q-NOTICE.txt'));
+    } else {
+      assert.ok(sourceFiles.some(file => file.path === 'engine/cpp/lammps.js'));
+      assert.ok(sourceFiles.some(file => file.path === 'source/lammps-corresponding-source.tar.gz'));
+      assert.ok(sourceFiles.some(file => file.path === 'source/lammps-source-packet-manifest.json'));
+      assert.ok(sourceFiles.some(file => file.path === 'notices/lammps.js-GPL-2.0-LICENSE.txt'));
+      assert.ok(sourceFiles.some(file => file.path === 'notices/LAMMPS-GPL-2.0-LICENSE.txt'));
+      assert.ok(sourceFiles.some(file => file.path === 'notices/project-MIT-LICENSE.txt'));
+      assert.ok(sourceFiles.some(file => file.path === 'notices/3dmol-BSD-3-Clause-LICENSE.txt'));
+      for (const relative of ['notices/lammps.js-GPL-2.0-LICENSE.txt', 'notices/LAMMPS-GPL-2.0-LICENSE.txt',
+        'notices/project-MIT-LICENSE.txt', 'notices/3dmol-BSD-3-Clause-LICENSE.txt']) {
+        assert.ok(manifest.files.some(file => file.path.endsWith(`/${relative}`)), `runtime manifest must identify ${relative}`);
+      }
     }
     const destination = path.join(site, ...record.directory.split('/'));
     assert.equal(existsSync(destination), false, `${engine} destination must be new`);

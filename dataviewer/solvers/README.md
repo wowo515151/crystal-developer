@@ -38,6 +38,12 @@ The OpenMM adapter evaluates exactly two generic sites with explicitly supplied 
 
 The guarded release stages the pinned Molarium Local Lab 1.0.0 wrapper and OpenMM 8.2 WASM by exact size and SHA-256, with original MIT/Apache and third-party notice texts under `assets/solvers/openmm-molarium-v1.0.0/`. The runtime fetches only same-origin versioned files and rechecks the wrapper and WASM hashes before initialization.
 
+## LAMMPS serial two-site Lennard–Jones pair
+
+The LAMMPS adapter runs a fixed two-site, nonperiodic `pair_style lj/cut` request through the pinned `lammps.js@1.6.2` serial runtime. Input is limited to `initialDistance`, `epsilon`, `sigma`, `cutoff`, and `maxIterations`; arbitrary LAMMPS script text is not accepted. It reports raw reduced Lennard–Jones energy values, the requested-separation analytic 12/6 energy reference, the pair separation exported as `Float32Array`, and the local minimum compared with `-epsilon` and `2^(1/6) * sigma`. Length metrics are reduced by sigma. The two display sites are schematic and do not represent argon or another physical species.
+
+The wrapper is pinned to [lammps.js commit `c6e5499716c87ba688d60e9b90edbc49d5fb748c`](https://github.com/andeplane/lammps.js/tree/c6e5499716c87ba688d60e9b90edbc49d5fb748c); native LAMMPS is pinned to [commit `098ffdefa525cabc82272925de02e9884f58c657`](https://github.com/lammps/lammps/tree/098ffdefa525cabc82272925de02e9884f58c657). The selected [build recipe](https://github.com/andeplane/lammps.js/blob/c6e5499716c87ba688d60e9b90edbc49d5fb748c/cpp/build.py) is the serial MOLECULE build with MPI stubs; Atomify and KOKKOS variants are excluded. The source packet publishes the selected wrapper/native source, build inputs, patches, custom interfaces, and notices at the [corresponding-source archive](https://wowo515151.github.io/crystal-developer/assets/solvers/lammps-js-1.6.2-c6e5499/source/lammps-corresponding-source.tar.gz), with its full file inventory at the [source packet manifest](https://wowo515151.github.io/crystal-developer/assets/solvers/lammps-js-1.6.2-c6e5499/source/lammps-source-packet-manifest.json). The [runtime manifest](https://wowo515151.github.io/crystal-developer/assets/solvers/lammps-js-1.6.2-c6e5499/runtime-manifest.json) records archive, source inventory, build recipe, and runtime SHA-256 hashes. Both original GPL-2.0 license texts, the project's MIT license, npm's separate MIT metadata claim, and the lock-pinned 3Dmol BSD-3-Clause license are published in [the full notice index](https://wowo515151.github.io/crystal-developer/assets/solvers/lammps-js-1.6.2-c6e5499/notices/THIRD_PARTY_NOTICES.txt). The source publisher records the selected source/build closure but does not execute the upstream build or make a bit-identical rebuild claim.
+
 ## webgpu-q CPU RHF/STO-3G H₂
 
 The adapter is limited to a neutral singlet H₂ RHF/STO-3G single point at supplied coordinates. It executes the pinned CPU path; WebGPU is not used and geometry is not optimized. It reports total energy, the derived electronic energy (total minus nuclear repulsion), nuclear repulsion, convergence, iterations, and the supplied XYZ. The independent total-energy reference is H₂ at 0.735 Å within 2×10⁻⁵ Eh; this does not establish broader molecular accuracy.
@@ -46,7 +52,7 @@ The hosted build stages the CPU-only source closure from webgpu-q commit `aad6fc
 
 ## Release acceptance route
 
-The former OCL-only private pilot is disabled because it cannot stage the QFT runtime under the required workflow gate or verify the complete registry. Use the manually dispatched, default-branch-only `dataviewer-pages.yml` workflow for hosted source staging, packaged Chrome checks, and final published-origin acceptance. The normal release workflow checks all five registered adapters and retains bounded JSON plus PNG evidence.
+The former OCL-only private pilot is disabled because it cannot stage the QFT runtime under the required workflow gate or verify the complete registry. Use the manually dispatched, default-branch-only `dataviewer-pages.yml` workflow for hosted source staging, packaged Chrome checks, and final published-origin acceptance. The normal release workflow checks all six registered adapters and retains bounded JSON plus PNG evidence.
 
 ## Completion boundary
 

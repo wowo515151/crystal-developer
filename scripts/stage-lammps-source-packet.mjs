@@ -4,13 +4,14 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { assertDataViewerPublisherIdentity } from './solver-publisher-identity.mjs';
 
 const MAX_FILE_BYTES = 32 * 1024 * 1024;
 const MAX_SOURCE_BYTES = 180 * 1024 * 1024;
 const MAX_FILE_COUNT = 20_000;
 const MAX_TREE_BYTES = 16 * 1024 * 1024;
 const MAX_REPORT_BYTES = 16 * 1024 * 1024;
-const MAX_ARCHIVE_BYTES = 200 * 1024 * 1024;
+const MAX_ARCHIVE_BYTES = 100 * 1024 * 1024;
 const MAX_TIMED_STEPS = 40;
 const WRAPPER = Object.freeze({
   name: 'lammps.js', repository: 'https://github.com/andeplane/lammps.js.git',
@@ -29,12 +30,31 @@ const FIRST_PARTY = Object.freeze([
   'solver-pipeline/lammps-runtime/site/index.html',
   'solver-pipeline/lammps-runtime/site/pilot.mjs',
   'solver-pipeline/lammps-runtime/site/position-transport.mjs',
+  'dataviewer/solvers/adapters/lammps-lj-contract.mjs',
+  'dataviewer/solvers/adapters/lammps-lj-adapter.mjs',
+  'dataviewer/solvers/adapters/lammps-lj-worker.mjs',
+  'dataviewer/solvers/adapter-contract.mjs',
+  'dataviewer/solvers/registry.mjs',
+  'dataviewer/solvers/app.mjs',
+  'dataviewer/solvers/index.html',
+  'dataviewer/solvers/catalogue.json',
+  'dataviewer/solvers/README.md',
+  'scripts/publish-lammps-runtime.mjs',
+  'scripts/lammps-public-adapter.test.mjs',
+  'scripts/stage-public-solver-runtimes.mjs',
+  'scripts/copy-public-solver-runtimes.mjs',
+  'scripts/build-dataviewer-site.mjs',
+  'scripts/check-browser-solvers.mjs',
+  'tests/solver-public-runtime-copy.test.mjs',
+  'tests/solver-catalogue.test.mjs',
+  '.github/workflows/dataviewer-pages.yml',
   '.github/workflows/lammps-browser-pilot.yml',
   'scripts/acquisition.mjs',
   'scripts/bootstrap-policy.mjs',
   'scripts/check-lammps-browser-pilot.mjs',
   'scripts/lammps-runtime-import-closure.mjs',
   'scripts/stage-lammps-browser-pilot.mjs',
+  'scripts/solver-publisher-identity.mjs',
   'scripts/stage-lammps-source-packet.mjs',
   'scripts/lammps-source-packet-policy.test.mjs',
   '.github/workflows/lammps-source-packet-inspection.yml',
@@ -302,14 +322,17 @@ async function timedStepAsync(report, name, operation) {
   }
 }
 
-async function githubTreeRecords(source) {
+async function githubTreeRecords(source, { allowAnonymous = false } = {}) {
   const [owner, repository] = new URL(source.repository).pathname.replace(/\.git$/u, '').split('/').filter(Boolean);
   assert.ok(owner && repository, 'pinned source repository URL is malformed');
   const token = process.env.GITHUB_TOKEN;
-  assert.ok(typeof token === 'string' && token.length >= 20 && token.length <= 4096, 'hosted read token is required for bounded Git tree metadata');
+  if (token != null) assert.ok(typeof token === 'string' && token.length >= 20 && token.length <= 4096, 'hosted read token is malformed');
+  assert.ok(allowAnonymous || typeof token === 'string', 'hosted read token is required for bounded Git tree metadata');
   const endpoint = `https://api.github.com/repos/${owner}/${repository}/git/trees/${source.tree}?recursive=1`;
+  const headers = { accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28' };
+  if (token) headers.authorization = `Bearer ${token}`;
   const response = await fetch(endpoint, {
-    headers: { accept: 'application/vnd.github+json', authorization: `Bearer ${token}`, 'x-github-api-version': '2022-11-28' },
+    headers,
     redirect: 'error', credentials: 'omit',
     signal: AbortSignal.timeout(60_000),
   });
@@ -332,7 +355,7 @@ async function githubTreeRecords(source) {
   return parseGitHubTreePayload(payload, source.tree);
 }
 
-async function fetchPinnedRepository(output, source, report) {
+async function fetchPinnedRepository(output, source, report, allowAnonymous = false) {
   const directory = path.join(output, 'git', source.name === 'lammps.js' ? 'wrapper' : 'native');
   timedStep(report, `${source.name}:git-init`, () => mkdirSync(directory, { recursive: true, mode: 0o700 }));
   timedStep(report, `${source.name}:remote-config`, () => {
@@ -344,7 +367,7 @@ async function fetchPinnedRepository(output, source, report) {
   const tree = timedStep(report, `${source.name}:resolve-tree`, () => git(directory, ['rev-parse', 'FETCH_HEAD^{tree}'], { encoding: 'utf8' }).trim());
   assert.equal(commit, source.commit, `${source.name} commit changed`);
   assert.equal(tree, source.tree, `${source.name} tree changed`);
-  const records = await timedStepAsync(report, `${source.name}:tree-metadata-api`, () => githubTreeRecords(source));
+  const records = await timedStepAsync(report, `${source.name}:tree-metadata-api`, () => githubTreeRecords(source, { allowAnonymous }));
   return { directory, records };
 }
 
@@ -502,13 +525,16 @@ export function buildLammpsSourcePacketPlan({ wrapperRecords, nativeRecords }) {
   return { wrapper, native, bytes: total };
 }
 
-export async function createLammpsSourcePacket({ outputRoot, retainPayload = false } = {}) {
-  assertHostedIdentity();
+export async function createLammpsSourcePacket({ outputRoot, retainPayload = false, context = 'inspection' } = {}) {
+  assert.ok(context === 'inspection' || context === 'pages', 'source-packet context must be explicitly allowlisted');
+  if (context === 'inspection') assertHostedIdentity();
+  else assertDataViewerPublisherIdentity();
   const projectRoot = process.cwd();
   const runnerTemp = realpathSync(process.env.RUNNER_TEMP);
   const output = path.resolve(outputRoot ?? safeOutputRoot().output);
-  const inspection = !retainPayload;
-  if (inspection) assert.ok(output.startsWith(runnerTemp + path.sep), 'inspection packet must stay under RUNNER_TEMP');
+  assert.ok(output.startsWith(runnerTemp + path.sep), 'source packet must stay under RUNNER_TEMP');
+  if (context === 'inspection') assert.equal(retainPayload, false, 'inspection context never retains the archive');
+  if (context === 'pages') assert.equal(retainPayload, true, 'Pages context must retain the source archive');
   assert.ok(!existsSync(output), 'refusing to reuse source packet output directory');
   mkdirSync(output, { recursive: true, mode: 0o700 });
   const packetRoot = path.join(output, 'packet');
@@ -516,7 +542,7 @@ export async function createLammpsSourcePacket({ outputRoot, retainPayload = fal
   const reportPath = path.join(output, 'lammps-source-packet-manifest.json');
   let phase = 'hosted-identity';
   let report = {
-    schema: 'crystaldeveloper.lammps-corresponding-source-packet.v1', state: 'running',
+    schema: 'crystaldeveloper.lammps-corresponding-source-packet.v1', state: 'running', context,
     sourceRepository: process.env.GITHUB_REPOSITORY, sourceCommit: process.env.GITHUB_SHA,
     runId: process.env.GITHUB_RUN_ID, runAttempt: process.env.GITHUB_RUN_ATTEMPT,
     package: { name: 'lammps.js', version: '1.6.2', integrity: 'sha512-8VkygwFxcR73Qu0V2C+B32k6H4UwTwrT8ql+nRyy38QqsW6eKFF16V762cN6YvIUcppb9oRCDTLwynSB6B8WxA==' },
@@ -536,8 +562,8 @@ export async function createLammpsSourcePacket({ outputRoot, retainPayload = fal
     const projectTree = git(projectRoot, ['rev-parse', `${projectCommit}^{tree}`], { encoding: 'utf8' }).trim();
     phase = 'pinned-source-fetch';
     clonesRoot = path.join(output, 'git');
-    const wrapperRepo = await fetchPinnedRepository(output, WRAPPER, report);
-    const nativeRepo = await fetchPinnedRepository(output, NATIVE, report);
+    const wrapperRepo = await fetchPinnedRepository(output, WRAPPER, report, context === 'pages');
+    const nativeRepo = await fetchPinnedRepository(output, NATIVE, report, context === 'pages');
     const wrapperSubmodules = treeSubmodules(wrapperRepo.records, WRAPPER.name, wrapperGitlinkInSelectedArea);
     const nativeSubmodules = treeSubmodules(nativeRepo.records, NATIVE.name, nativeGitlinkInSelectedArea);
     report.submodules = [...wrapperSubmodules, ...nativeSubmodules];
@@ -605,9 +631,9 @@ export async function createLammpsSourcePacket({ outputRoot, retainPayload = fal
       archiveInventoryCount: report.inventory.length, tarListingCount: tar.entryCount,
     };
     report.retainedPayload = Boolean(retainPayload);
-    report.state = 'staged-private-source-packet';
+    report.state = context === 'pages' ? 'staged-pages-source-packet' : 'staged-private-source-packet';
     if (!retainPayload) report.archive.disposition = 'created and hashed on hosted runner; archive and source trees are removed before the inspection report is retained';
-    else report.archive.disposition = 'retained under caller-provided hosted release staging directory';
+    else report.archive.disposition = 'retained under caller-provided unique RUNNER_TEMP source packet directory for the guarded Pages publisher';
     phase = 'write-report';
     writeFileSync(reportPath, reportBytes(report), { flag: 'wx', mode: 0o600 });
     return { reportPath, archivePath: retainPayload ? archivePath : null, report };

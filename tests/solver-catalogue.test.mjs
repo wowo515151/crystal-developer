@@ -5,21 +5,22 @@ import { readFileSync } from 'node:fs';
 const catalogueText = readFileSync(new URL('../dataviewer/solvers/catalogue.json', import.meta.url), 'utf8');
 const catalogue = JSON.parse(catalogueText);
 
-test('published catalogue distinguishes five runnable local adapters from skipped routes', () => {
+test('published catalogue distinguishes six runnable local adapters from skipped routes', () => {
   assert.equal(catalogue.schema, 1);
   assert.equal(catalogue.candidates.length, 19);
   const ids = catalogue.candidates.map(candidate => candidate.id);
   assert.equal(new Set(ids).size, 19);
   const implemented = catalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented');
   assert.deepEqual(implemented.map(candidate => candidate.id), [
-    'openchemlib-mmff94', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2',
+    'openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2',
   ]);
   assert.ok(implemented.every(candidate => candidate.execution.startsWith('local-browser')));
   assert.equal(implemented[0].proofStatus, 'Packaged hosted Chrome pilot passed; the release workflow verifies the published origin.');
-  assert.match(implemented[1].proofStatus, /pinned hosted Chrome RHF\/STO-3G H2 case matched/u);
+  assert.match(implemented.find(candidate => candidate.id === 'lammps-lj-pair').proofStatus, /private hosted Chrome run passed analytic two-site energy/iu);
+  assert.match(implemented.find(candidate => candidate.id === 'qft-rhf-sto3g').proofStatus, /pinned hosted Chrome RHF\/STO-3G H2 case matched/u);
   assert.equal(catalogue.candidates.filter(candidate => candidate.implementationStatus === 'research-only').length, 0);
   assert.ok(catalogue.candidates.some(candidate => candidate.implementationStatus === 'skipped'));
-  assert.equal(catalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 14);
+  assert.equal(catalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 13);
   assert.ok(catalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').every(candidate => candidate.execution !== 'local-browser'));
 });
 

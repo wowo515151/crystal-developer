@@ -6,6 +6,7 @@ import { assertDataViewerPublisherIdentity } from './solver-publisher-identity.m
 import { publishNmaJsRuntime } from './publish-nmajs-runtime.mjs';
 import { publishOpenMMRuntime } from './publish-openmm-runtime.mjs';
 import { stageWebgpuQPublicRuntime } from './stage-webgpu-q-public-runtime.mjs';
+import { publishLammpsRuntime } from './publish-lammps-runtime.mjs';
 
 const identity = assertDataViewerPublisherIdentity();
 const runnerTempValue = process.env.RUNNER_TEMP;
@@ -21,6 +22,7 @@ const engines = {
   nmajs: await publishNmaJsRuntime(stageRoot),
   openmm: await publishOpenMMRuntime(stageRoot),
   webgpuQ: await stageWebgpuQPublicRuntime(stageRoot),
+  lammps: await publishLammpsRuntime(stageRoot),
 };
 const manifest = { schema: 'crystaldeveloper.public-solver-runtime-stage.v1', source: identity,
   stagingRoot: stageRoot, stagingRootRelativeToRunnerTemp: relative,
@@ -35,4 +37,5 @@ writeFileSync(path.join(evidenceDir, 'solver-runtime-stage.json'), JSON.stringif
   stagingRoot: 'redacted-runner-temp-path', stageManifestSha256: createHash('sha256').update(bytes).digest('hex') }, null, 2) + '\n');
 console.log(JSON.stringify({ state: 'public-solver-runtimes-staged', sourceCommit: identity.commit,
   nmajsFiles: engines.nmajs.files.length, openmmFiles: engines.openmm.files.length,
-  webgpuQSourceFiles: engines.webgpuQ.sourceFileCount, webgpuQBundleSha256: engines.webgpuQ.bundle?.sha256 }));
+  webgpuQSourceFiles: engines.webgpuQ.sourceFileCount, webgpuQBundleSha256: engines.webgpuQ.bundle?.sha256,
+  lammpsFiles: engines.lammps.files.length, lammpsSourceArchiveSha256: engines.lammps.retainedSourcePacket.archiveSha256 }));

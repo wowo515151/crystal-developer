@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { copyPublicSolverRuntimeStages } from '../scripts/copy-public-solver-runtimes.mjs';
+import { copyPublicSolverRuntimeStages, maxSolverStageFileBytes } from '../scripts/copy-public-solver-runtimes.mjs';
 import { assertPublisherHeadCommit } from '../scripts/solver-publisher-identity.mjs';
 
 const sha256 = value => createHash('sha256').update(value).digest('hex');
@@ -25,6 +25,28 @@ const EXPECTED = [
     ['notices/webgpu-q-NOTICE.txt', 'basis attribution'],
   ], runtime: { schema: 'crystaldeveloper.webgpu-q-public-runtime.v1', upstream: { commit: 'aad6fc7525488242b0665a7e0c5df019a1810b02' },
     build: { executionProfile: 'CPU-only RHF/STO-3G entry point; WebGPU device path not invoked', optionalGpuHelpersScanned: false, sourceFiles: [{ path: 'recorded-source' }] } } },
+  { engine: 'lammps', relative: 'lammps-js-1.6.2-c6e5499', files: [
+    ['engine/client.js', 'module'], ['engine/cpp/lammps.js', 'runtime module'],
+    ['source/lammps-corresponding-source.tar.gz', 'bounded archive fixture'], ['source/lammps-source-packet-manifest.json', 'source inventory'],
+    ['notices/lammps.js-GPL-2.0-LICENSE.txt', 'wrapper GPL-2.0'], ['notices/LAMMPS-GPL-2.0-LICENSE.txt', 'native GPL-2.0'],
+    ['notices/project-MIT-LICENSE.txt', 'project MIT'], ['notices/lammps.js-package.json', 'MIT metadata claim'],
+    ['notices/3dmol-BSD-3-Clause-LICENSE.txt', 'renderer BSD-3-Clause'], ['notices/THIRD_PARTY_NOTICES.txt', 'notice index'],
+  ], runtime: { schema: 'crystaldeveloper.lammps-public-runtime.v1',
+    upstream: { wrapper: { commit: 'c6e5499716c87ba688d60e9b90edbc49d5fb748c' }, native: { commit: '098ffdefa525cabc82272925de02e9884f58c657' } },
+    selectedBuild: { variant: 'serial', lammpsPackage: 'MOLECULE', mpi: 'MPI stubs',
+      completeness: { gitlinkCounts: { unresolvedSelected: 0 } },
+      sourceArchive: 'assets/solvers/lammps-js-1.6.2-c6e5499/source/lammps-corresponding-source.tar.gz',
+      sourceArchiveSha256: 'b'.repeat(64), sourcePacketManifest: 'assets/solvers/lammps-js-1.6.2-c6e5499/source/lammps-source-packet-manifest.json',
+      sourceInventorySha256: 'c'.repeat(64), recipeSha256: 'd'.repeat(64), rebuildLimitation: 'does not execute the upstream build' },
+    runtime: { variant: 'serial', files: [{ path: 'engine/cpp/lammps.js' }] }, files: [
+      { path: 'assets/solvers/lammps-js-1.6.2-c6e5499/source/lammps-corresponding-source.tar.gz', sha256: 'b'.repeat(64) },
+      { path: 'assets/solvers/lammps-js-1.6.2-c6e5499/source/lammps-source-packet-manifest.json', sha256: 'c'.repeat(64) },
+      { path: 'assets/solvers/lammps-js-1.6.2-c6e5499/engine/cpp/lammps.js' },
+      { path: 'assets/solvers/lammps-js-1.6.2-c6e5499/notices/lammps.js-GPL-2.0-LICENSE.txt' },
+      { path: 'assets/solvers/lammps-js-1.6.2-c6e5499/notices/LAMMPS-GPL-2.0-LICENSE.txt' },
+      { path: 'assets/solvers/lammps-js-1.6.2-c6e5499/notices/project-MIT-LICENSE.txt' },
+      { path: 'assets/solvers/lammps-js-1.6.2-c6e5499/notices/3dmol-BSD-3-Clause-LICENSE.txt' },
+    ] } },
 ];
 
 function createStage(runnerTemp, runId, extra = false, mutate = false) {
@@ -83,8 +105,9 @@ test('runtime copier copies only the complete hash-listed source file set', () =
     mkdirSync(runnerTemp); mkdirSync(siteRoot);
     createStage(runnerTemp, '101');
     const copied = copyPublicSolverRuntimeStages({ runnerTemp, siteRoot, sourceCommit: SOURCE_COMMIT, runId: '101', attempt: '1' });
-    assert.equal(copied.engines.length, 3);
+    assert.equal(copied.engines.length, 4);
     assert.equal(readFileSync(path.join(siteRoot, 'assets/solvers/nmajs-cb63218e4b611aec61b421d31e6eb1828567b382/notices/GCC-COPYING3.txt'), 'utf8'), 'license text');
+    assert.equal(readFileSync(path.join(siteRoot, 'assets/solvers/lammps-js-1.6.2-c6e5499/source/lammps-corresponding-source.tar.gz'), 'utf8'), 'bounded archive fixture');
 
     createStage(runnerTemp, '102', true, false);
     assert.throws(() => copyPublicSolverRuntimeStages({ runnerTemp, siteRoot, sourceCommit: SOURCE_COMMIT, runId: '102', attempt: '1' }), /exactly match its declared file paths/u);
@@ -113,4 +136,13 @@ test('nmaJS public notice closure includes the separately tagged Intel LAPACKE l
   assert.match(publisher, /Redistribution and use in source and binary forms/u);
   assert.match(publisher, /endorse or promote/u);
   assert.match(copier, /notices\/LAPACKE-Intel-LICENSE\.txt/u);
+});
+
+test('LAMMPS public copier grants only named archive, source-manifest, and serial-module caps', () => {
+  assert.equal(maxSolverStageFileBytes('lammps', 'source/lammps-corresponding-source.tar.gz'), 100 * 1024 * 1024);
+  assert.equal(maxSolverStageFileBytes('lammps', 'engine/cpp/lammps.js'), 20 * 1024 * 1024);
+  assert.equal(maxSolverStageFileBytes('lammps', 'source/lammps-source-packet-manifest.json'), 16 * 1024 * 1024);
+  assert.equal(maxSolverStageFileBytes('lammps', 'notices/LAMMPS-GPL-2.0-LICENSE.txt'), 1024 * 1024);
+  assert.equal(maxSolverStageFileBytes('lammps', 'engine/worker.js'), 4 * 1024 * 1024);
+  assert.equal(maxSolverStageFileBytes('openmm', 'runtime/anything.wasm'), 4 * 1024 * 1024);
 });

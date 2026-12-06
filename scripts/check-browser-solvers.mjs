@@ -18,7 +18,12 @@ const REPORT = path.join(OUTPUT, 'solver-browser.json');
 const SITE_ROOT = path.resolve('dist');
 const MAX_JSON = 1_000_000;
 const MAX_PNG = 8 * 1024 * 1024;
-const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'webgpu-q-cpu-h2.png']);
+const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png']);
+const LAMMPS_ASSET_PREFIX = 'assets/solvers/lammps-js-1.6.2-c6e5499/';
+const LAMMPS_ARCHIVE_MAX_BYTES = 100 * 1024 * 1024;
+const LAMMPS_MODULE_MAX_BYTES = 20 * 1024 * 1024;
+const LAMMPS_SOURCE_MANIFEST_MAX_BYTES = 16 * 1024 * 1024;
+const LAMMPS_NOTICE_MAX_BYTES = 1024 * 1024;
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const evidence = { schema: 1, kind: 'browser-molecular-solver-release-check', state: 'running', startedAt: new Date().toISOString(),
   verificationScope: BASE ? 'actual-published-origin-read-only' : 'packaged-site-before-publication',
@@ -29,7 +34,8 @@ const evidence = { schema: 1, kind: 'browser-molecular-solver-release-check', st
 let browser, server, localBase, diagnosticPage;
 let activePhase = 'preflight';
 let activeSubcheck = 'startup';
-let browserSignals = { pageErrors: [], consoleErrors: [], externalRequests: [], sameOriginFailures: [] };
+let browserSignals = { pageErrors: [], consoleErrors: [], externalRequests: [], sameOriginHttpFailures: [], sameOriginHttpFailureCount: 0,
+  sameOriginRequestFailures: [], sameOriginRequestFailureCount: 0 };
 
 function setDiagnosticPhase(phase, subcheck) {
   activePhase = String(phase).slice(0, 80);
@@ -88,6 +94,29 @@ function capture(name, bytes) {
   assert.ok(sceneInk.sceneInkPixels > 5_000, '3D canvas screenshot is blank, too small, or contains too little scene ink');
   return item;
 }
+function lammpsFileMaximum(relativePath) {
+  assert.ok(typeof relativePath === 'string' && relativePath.startsWith(LAMMPS_ASSET_PREFIX));
+  const relative = relativePath.slice(LAMMPS_ASSET_PREFIX.length);
+  if (relative === 'source/lammps-corresponding-source.tar.gz') return LAMMPS_ARCHIVE_MAX_BYTES;
+  if (relative === 'engine/cpp/lammps.js') return LAMMPS_MODULE_MAX_BYTES;
+  if (relative === 'source/lammps-source-packet-manifest.json') return LAMMPS_SOURCE_MANIFEST_MAX_BYTES;
+  if (relative.startsWith('notices/')) return LAMMPS_NOTICE_MAX_BYTES;
+  return 4 * 1024 * 1024;
+}
+async function boundedResponseBytes(response, maximum, label) {
+  const declared = Number(response.headers.get('content-length'));
+  assert.ok(!Number.isFinite(declared) || declared <= maximum, `${label} declared length exceeds its size limit`);
+  const reader = response.body?.getReader(); assert.ok(reader, `${label} response body is missing`);
+  const chunks = []; let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maximum) { await reader.cancel(); throw new Error(`${label} exceeds its size limit`); }
+    chunks.push(Buffer.from(value));
+  }
+  return Buffer.concat(chunks, total);
+}
 function validateEnv() {
   assertHostedEnvironment();
   assert.equal(process.env.GITHUB_REPOSITORY, 'wowo515151/crystal-developer');
@@ -121,7 +150,10 @@ function servePilot() {
     if (!target.startsWith(SITE_ROOT + path.sep)) { response.writeHead(400).end(); return; }
     try {
       const stat = lstatSync(target);
-      if (!stat.isFile() || stat.isSymbolicLink() || stat.size > 16 * 1024 * 1024) throw new Error('unbounded file');
+      const publicRelative = indexed.replaceAll('\\', '/');
+      const maximum = publicRelative.startsWith(LAMMPS_ASSET_PREFIX)
+        ? lammpsFileMaximum(publicRelative) : 16 * 1024 * 1024;
+      if (!stat.isFile() || stat.isSymbolicLink() || stat.size > maximum) throw new Error('unbounded file');
       const mime = ({ '.html': 'text/html', '.mjs': 'text/javascript', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.txt': 'text/plain' })[path.extname(target)] || 'application/octet-stream';
       response.writeHead(200, { 'content-type': `${mime}; charset=utf-8`, 'cache-control': 'no-store' });
       response.end(request.method === 'HEAD' ? undefined : readFileSync(target));
@@ -168,25 +200,26 @@ async function run() {
     license: qftManifest.license.spdx, licenseSha256: qftManifest.license.sha256, coreModules: qftManifest.files.length };
   check('versioned-qft-runtime-manifest-matches-pinned-source-and-license', evidence.qftRuntime);
 
-  async function getPinnedManifest(relativePath, expectedSchema) {
+  async function getPinnedManifest(relativePath, expectedSchema, maximumBytes = 128 * 1024) {
     const response = await fetch(new URL(relativePath, normalizedBase), { redirect: 'error', signal: AbortSignal.timeout(15000) });
     assert.equal(response.status, 200, `pinned runtime manifest ${relativePath} must exist`);
-    const bytes = Buffer.from(await response.arrayBuffer());
-    assert.ok(bytes.length > 0 && bytes.length <= 128 * 1024);
+    const bytes = await boundedResponseBytes(response, maximumBytes, relativePath);
+    assert.ok(bytes.length > 0);
     const manifest = JSON.parse(bytes.toString('utf8'));
     assert.equal(manifest.schema, expectedSchema);
     assert.equal(manifest.source?.commit, EXPECTED_COMMIT, 'public runtime manifest must bind to the tested site source commit');
     return manifest;
   }
-  async function verifyPublishedFile(record) {
+  async function verifyPublishedFile(record, { maximumBytes = 4 * 1024 * 1024, timeoutMs = 15000 } = {}) {
     assert.ok(record && typeof record.path === 'string' && record.path.startsWith('assets/solvers/'));
-    assert.ok(Number.isSafeInteger(record.bytes) && record.bytes > 0 && record.bytes <= 4 * 1024 * 1024);
+    assert.ok(Number.isSafeInteger(record.bytes) && record.bytes > 0 && record.bytes <= maximumBytes);
     assert.match(record.sha256 || '', /^[a-f0-9]{64}$/u);
-    const response = await fetch(new URL(record.path, normalizedBase), { redirect: 'error', signal: AbortSignal.timeout(15000) });
+    const response = await fetch(new URL(record.path, normalizedBase), { redirect: 'error', signal: AbortSignal.timeout(timeoutMs) });
     assert.equal(response.status, 200, `published pinned solver file ${record.path} must exist`);
-    const bytes = Buffer.from(await response.arrayBuffer());
+    const bytes = await boundedResponseBytes(response, maximumBytes, record.path);
     assert.equal(bytes.length, record.bytes, `published byte count differs for ${record.path}`);
     assert.equal(sha256(bytes), record.sha256, `published SHA-256 differs for ${record.path}`);
+    return bytes;
   }
   const nmaManifest = await getPinnedManifest('assets/solvers/nmajs-cb63218e4b611aec61b421d31e6eb1828567b382/runtime-manifest.json', 'crystaldeveloper.nmajs-public-runtime.v1');
   assert.equal(nmaManifest.upstream?.commit, 'cb63218e4b611aec61b421d31e6eb1828567b382');
@@ -222,10 +255,93 @@ async function run() {
     selectedExecution: webgpuManifest.build.executionProfile, optionalGpuHelpersScanned: false, publishedFilesVerified: webgpuFiles.length };
   check('published-webgpu-q-manifest-binds-cpu-bundle-and-original-notices', evidence.webgpuQRuntime);
 
+  const lammpsManifestPath = `${LAMMPS_ASSET_PREFIX}runtime-manifest.json`;
+  const lammpsManifest = await getPinnedManifest(lammpsManifestPath, 'crystaldeveloper.lammps-public-runtime.v1', 256 * 1024);
+  assert.equal(lammpsManifest.upstream?.wrapper?.commit, 'c6e5499716c87ba688d60e9b90edbc49d5fb748c');
+  assert.equal(lammpsManifest.upstream?.native?.commit, '098ffdefa525cabc82272925de02e9884f58c657');
+  assert.equal(lammpsManifest.upstream?.wrapper?.npmPackage, 'lammps.js@1.6.2');
+  assert.equal(lammpsManifest.upstream?.wrapper?.npmIntegrity, 'sha512-8VkygwFxcR73Qu0V2C+B32k6H4UwTwrT8ql+nRyy38QqsW6eKFF16V762cN6YvIUcppb9oRCDTLwynSB6B8WxA==');
+  assert.equal(lammpsManifest.upstream?.wrapper?.publishedMetadataLicense, 'MIT');
+  assert.equal(lammpsManifest.upstream?.wrapper?.sourceLicense, 'GPL-2.0');
+  assert.equal(lammpsManifest.upstream?.native?.sourceLicense, 'GPL-2.0');
+  assert.equal(lammpsManifest.selectedBuild?.variant, 'serial');
+  assert.equal(lammpsManifest.selectedBuild?.lammpsPackage, 'MOLECULE');
+  assert.equal(lammpsManifest.selectedBuild?.mpi, 'MPI stubs');
+  assert.equal(lammpsManifest.selectedBuild?.completeness?.gitlinkCounts?.unresolvedSelected, 0);
+  assert.match(lammpsManifest.selectedBuild?.rebuildLimitation || '', /does not execute the upstream build/u);
+  assert.equal(lammpsManifest.selectedBuild?.sourceArchive, `${LAMMPS_ASSET_PREFIX}source/lammps-corresponding-source.tar.gz`);
+  assert.equal(lammpsManifest.selectedBuild?.sourcePacketManifest, `${LAMMPS_ASSET_PREFIX}source/lammps-source-packet-manifest.json`);
+  assert.match(lammpsManifest.selectedBuild?.sourceArchiveSha256 || '', /^[a-f0-9]{64}$/u);
+  assert.match(lammpsManifest.selectedBuild?.sourceInventorySha256 || '', /^[a-f0-9]{64}$/u);
+  assert.equal(lammpsManifest.selectedBuild?.recipeUrl, 'https://github.com/andeplane/lammps.js/blob/c6e5499716c87ba688d60e9b90edbc49d5fb748c/cpp/build.py');
+  assert.match(lammpsManifest.selectedBuild?.recipeSha256 || '', /^[a-f0-9]{64}$/u);
+  assert.deepEqual(lammpsManifest.notices?.originalLicenses, ['lammps.js GPL-2.0', 'LAMMPS GPL-2.0', 'project MIT', '3dmol BSD-3-Clause']);
+  const lammpsArchiveRecord = lammpsManifest.files?.find(file => file.path === lammpsManifest.selectedBuild.sourceArchive);
+  const lammpsInventoryRecord = lammpsManifest.files?.find(file => file.path === lammpsManifest.selectedBuild.sourcePacketManifest);
+  assert.ok(lammpsArchiveRecord && lammpsArchiveRecord.sha256 === lammpsManifest.selectedBuild.sourceArchiveSha256);
+  assert.ok(lammpsInventoryRecord && lammpsInventoryRecord.sha256 === lammpsManifest.selectedBuild.sourceInventorySha256);
+  const requiredLammpsFiles = [
+    `${LAMMPS_ASSET_PREFIX}engine/client.js`, `${LAMMPS_ASSET_PREFIX}engine/worker.js`,
+    `${LAMMPS_ASSET_PREFIX}engine/cpp/lammps.js`, `${LAMMPS_ASSET_PREFIX}source/lammps-corresponding-source.tar.gz`,
+    `${LAMMPS_ASSET_PREFIX}source/lammps-source-packet-manifest.json`,
+    `${LAMMPS_ASSET_PREFIX}notices/lammps.js-GPL-2.0-LICENSE.txt`, `${LAMMPS_ASSET_PREFIX}notices/LAMMPS-GPL-2.0-LICENSE.txt`,
+    `${LAMMPS_ASSET_PREFIX}notices/project-MIT-LICENSE.txt`, `${LAMMPS_ASSET_PREFIX}notices/lammps.js-package.json`,
+    `${LAMMPS_ASSET_PREFIX}notices/3dmol-BSD-3-Clause-LICENSE.txt`, `${LAMMPS_ASSET_PREFIX}notices/THIRD_PARTY_NOTICES.txt`,
+  ];
+  assert.ok(Array.isArray(lammpsManifest.files) && requiredLammpsFiles.every(path => lammpsManifest.files.some(file => file.path === path)));
+  let publicSourceInventory = null;
+  for (const record of lammpsManifest.files) {
+    const maximumBytes = lammpsFileMaximum(record.path);
+    const timeoutMs = record.path === lammpsManifest.selectedBuild.sourceArchive ? 60_000 : 15_000;
+    const bytes = await verifyPublishedFile(record, { maximumBytes, timeoutMs });
+    if (record.path === lammpsManifest.selectedBuild.sourcePacketManifest) publicSourceInventory = bytes;
+  }
+  assert.ok(publicSourceInventory && publicSourceInventory.length <= LAMMPS_SOURCE_MANIFEST_MAX_BYTES);
+  assert.equal(sha256(publicSourceInventory), lammpsManifest.selectedBuild.sourceInventorySha256);
+  const sourcePacketManifest = JSON.parse(publicSourceInventory.toString('utf8'));
+  assert.equal(sourcePacketManifest.schema, 'crystaldeveloper.lammps-corresponding-source-packet.v1');
+  assert.equal(sourcePacketManifest.context, 'pages');
+  assert.equal(sourcePacketManifest.sourceCommit, EXPECTED_COMMIT);
+  assert.equal(sourcePacketManifest.upstream?.wrapper?.commit, 'c6e5499716c87ba688d60e9b90edbc49d5fb748c');
+  assert.equal(sourcePacketManifest.upstream?.native?.commit, '098ffdefa525cabc82272925de02e9884f58c657');
+  assert.equal(sourcePacketManifest.archive?.sha256, lammpsManifest.selectedBuild.sourceArchiveSha256);
+  assert.equal(sourcePacketManifest.sourceCompleteness?.gitlinkCounts?.unresolvedSelected, 0);
+  const buildRecipeEntry = sourcePacketManifest.inventory?.find(file => file.path === 'source/upstream/lammps.js/cpp/build.py');
+  assert.ok(buildRecipeEntry && buildRecipeEntry.sha256 === lammpsManifest.selectedBuild.recipeSha256);
+  evidence.lammpsRuntime = { wrapperCommit: lammpsManifest.upstream.wrapper.commit, nativeCommit: lammpsManifest.upstream.native.commit,
+    selectedBuild: lammpsManifest.selectedBuild.variant, lammpsPackage: lammpsManifest.selectedBuild.lammpsPackage,
+    sourceArchiveBytes: lammpsArchiveRecord.bytes, sourceArchiveSha256: lammpsArchiveRecord.sha256,
+    sourceInventoryBytes: publicSourceInventory.length, sourceInventorySha256: sha256(publicSourceInventory),
+    recipeSha256: lammpsManifest.selectedBuild.recipeSha256, sourceFilesVerified: sourcePacketManifest.inventory.length,
+    runtimeAndNoticeFilesVerified: lammpsManifest.files.length };
+  check('published-lammps-runtime-source-archive-build-recipe-and-full-notices-match-pinned-manifest', evidence.lammpsRuntime);
+
   browser = await chromium.launch({ headless: true, ...(BROWSER_CHANNEL ? { channel: BROWSER_CHANNEL } : {}) });
   evidence.browser = { engine: BROWSER_CHANNEL || 'Playwright Chromium', version: browser.version() };
   const page = await browser.newPage({ viewport: { width: 1365, height: 1000 }, deviceScaleFactor: 1 });
   diagnosticPage = page;
+  await page.addInitScript(() => {
+    const key = 'crystal-solver-check-csp-v1';
+    let report = { count: 0, events: [] };
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(key) || 'null');
+      if (saved && Number.isSafeInteger(saved.count) && Array.isArray(saved.events)) report = saved;
+    } catch {}
+    window.__solverCheckCspViolations = report.events;
+    document.addEventListener('securitypolicyviolation', event => {
+      report.count++;
+      if (report.events.length < 64) {
+        const blocked = String(event.blockedURI || '');
+        const blockedCategory = blocked === 'inline' ? 'inline' : blocked === 'eval' ? 'eval'
+          : blocked.startsWith('data:') ? 'data' : blocked.startsWith('blob:') ? 'blob'
+            : blocked.startsWith(location.origin) ? 'same-origin' : blocked ? 'other' : 'none';
+        report.events.push({ path: location.pathname.slice(0, 200), solverId: new URL(location.href).searchParams.get('solver')?.slice(0, 80) || null,
+          directive: String(event.violatedDirective || '').slice(0, 80), blockedCategory });
+      }
+      window.__solverCheckCspViolations = report.events;
+      try { sessionStorage.setItem(key, JSON.stringify(report)); } catch {}
+    }, { passive: true });
+  });
   const pageErrors = browserSignals.pageErrors, consoleErrors = browserSignals.consoleErrors, externalRequests = browserSignals.externalRequests;
   page.on('pageerror', error => pageErrors.push(String(error.message).slice(0, 300)));
   page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text().slice(0, 300)); });
@@ -234,31 +350,33 @@ async function run() {
   page.on('response', response => {
     try {
       const url = new URL(response.url());
-      if (url.origin === expectedOrigin && response.status() >= 400 && browserSignals.sameOriginFailures.length < 8) {
-        browserSignals.sameOriginFailures.push({ path: url.pathname.slice(0, 240), status: response.status() });
+      if (url.origin === expectedOrigin && response.status() >= 400) {
+        browserSignals.sameOriginHttpFailureCount++;
+        if (browserSignals.sameOriginHttpFailures.length < 8) browserSignals.sameOriginHttpFailures.push({ path: url.pathname.slice(0, 240), status: response.status() });
       }
     } catch {}
   });
   page.on('requestfailed', request => {
     try {
       const url = new URL(request.url());
-      if (url.origin === expectedOrigin && browserSignals.sameOriginFailures.length < 8) {
+      if (url.origin === expectedOrigin) {
+        browserSignals.sameOriginRequestFailureCount++;
         const failure = request.failure()?.errorText || '';
         const code = failure.match(/ERR_[A-Z0-9_]+/u)?.[0] || 'request-failed';
-        browserSignals.sameOriginFailures.push({ path: url.pathname.slice(0, 240), failureCode: code });
+        if (browserSignals.sameOriginRequestFailures.length < 8) browserSignals.sameOriginRequestFailures.push({ path: url.pathname.slice(0, 240), failureCode: code });
       }
     } catch {}
   });
   const directoryUrl = new URL('dataviewer/solvers/', normalizedBase).href;
   await page.goto(directoryUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.waitForFunction(() => document.querySelectorAll('#research-catalogue-list .research-candidate').length === 19, null, { timeout: 30000 });
-  assert.equal(await page.locator('#directory .solver-card').count(), 5, 'only the five evidence-backed adapters should appear as runnable');
-  assert.match(await page.locator('#research-catalogue-title').textContent(), /19 candidates · 5 runnable here/u);
-  assert.equal(await page.locator('#research-catalogue-list .research-state.implemented').count(), 5);
+  assert.equal(await page.locator('#directory .solver-card').count(), 6, 'only the six evidence-backed adapters should appear as runnable');
+  assert.match(await page.locator('#research-catalogue-title').textContent(), /19 candidates · 6 runnable here/u);
+  assert.equal(await page.locator('#research-catalogue-list .research-state.implemented').count(), 6);
   assert.equal(await page.locator('#research-catalogue-list .research-state.research-only').count(), 0);
-  assert.equal(await page.locator('#research-catalogue-list .research-state.skipped').count(), 14);
-  check('published-research-directory-separates-five-runnable-engines-from-14-skipped-candidates', {
-    candidateCount: 19, implementedCount: 5, researchOnlyCount: 0, skippedCount: 14,
+  assert.equal(await page.locator('#research-catalogue-list .research-state.skipped').count(), 13);
+  check('published-research-directory-separates-six-runnable-engines-from-13-skipped-candidates', {
+    candidateCount: 19, implementedCount: 6, researchOnlyCount: 0, skippedCount: 13,
   });
 
   const pageUrl = new URL('dataviewer/solvers/?solver=openchemlib-mmff94', normalizedBase).href;
@@ -461,19 +579,6 @@ async function run() {
     await page.goto(new URL(`dataviewer/solvers/?solver=${encodeURIComponent(id)}`, normalizedBase).href, { waitUntil: 'domcontentloaded', timeout: 30000 });
     setDiagnosticPhase('solver-route', `${id}:input-visible`);
     await page.locator('#input-json').waitFor({ state: 'visible', timeout: 20000 });
-    await page.evaluate(() => {
-      if (window.__solverCheckCspListener) return;
-      window.__solverCheckCspListener = true;
-      window.__solverCheckCspViolations = [];
-      document.addEventListener('securitypolicyviolation', event => {
-        const blocked = String(event.blockedURI || '');
-        const category = blocked === 'inline' ? 'inline' : blocked === 'eval' ? 'eval'
-          : blocked.startsWith('data:') ? 'data' : blocked.startsWith('blob:') ? 'blob'
-            : blocked.startsWith(location.origin) ? 'same-origin' : blocked ? 'other' : 'none';
-        const rows = window.__solverCheckCspViolations;
-        if (rows.length < 8) rows.push({ directive: String(event.violatedDirective || '').slice(0, 80), blockedCategory: category });
-      }, { passive: true });
-    });
     setDiagnosticPhase('solver-route', `${id}:registry-ready`);
     await page.waitForFunction(value => typeof window.CrystalSolvers?.run === 'function' && window.CrystalSolvers.list().some(item => item.id === value), id);
   };
@@ -625,8 +730,112 @@ async function run() {
   assert.equal(await page.locator('#export-button').isDisabled(), true);
   check('webgpu-q-worker-cancellation-and-clear');
 
-  assert.deepEqual(pageErrors, []); assert.deepEqual(consoleErrors, [], 'QFT browser run must not report application or asset errors');
-  assert.deepEqual(externalRequests, [], 'QFT molecular inputs and calculations must remain same-origin');
+  const lammpsInput = { initialDistance: 1.5, epsilon: 1, sigma: 1, cutoff: 2.5, maxIterations: 1000 };
+  await openSolver('lammps-lj-pair');
+  const lammpsHuman = await runHuman(lammpsInput);
+  const checkLammpsReference = (result, request, label) => {
+    const metric = name => metricSecondPass(result, name);
+    const exactInitial = 4 * request.epsilon * ((request.sigma / request.initialDistance) ** 12 - (request.sigma / request.initialDistance) ** 6);
+    const expectedTransportDistance = Math.abs(Math.fround(4 + request.initialDistance) - Math.fround(4));
+    assert.ok(Math.abs(metric('Initial LJ pair energy') - exactInitial) <= 2e-8,
+      `${label} initial raw LJ energy differs from the analytic requested-distance reference`);
+    assert.equal(metric('Analytic initial energy reference'), exactInitial);
+    assert.ok(Math.abs(metric('Initial exported pair separation') - expectedTransportDistance / request.sigma) <= 1e-10,
+      `${label} Float32 exported separation differs from the independent binary32 coordinate oracle`);
+    assert.ok(Math.abs(metric('Minimized LJ pair energy') + request.epsilon) <= 2e-6,
+      `${label} minimized energy differs from the analytic minimum`);
+    assert.ok(Math.abs(metric('Minimized pair separation') - 2 ** (1 / 6)) <= 2e-5,
+      `${label} minimized reduced separation differs from the analytic minimum`);
+    assert.equal(metric('Analytic minimum energy reference'), -request.epsilon);
+    assert.equal(metric('Analytic minimum separation reference'), 2 ** (1 / 6));
+    assert.equal(result.network?.nodeCoordinatesAngstrom?.length, 2);
+    assert.deepEqual(result.network?.edges, [[0, 1]]);
+    assert.match(result.network?.label || '', /schematic display only/u);
+    assert.match(result.network?.edgeMeaning || '', /not a chemical bond/u);
+    assert.ok(Math.abs(distance(result.network.nodeCoordinatesAngstrom[0], result.network.nodeCoordinatesAngstrom[1])
+      - metric('Minimized pair separation')) <= 1e-10, `${label} schematic geometry must be derived from Float32 positions`);
+    assert.match(result.provenance?.transport || '', /Float32Array/u);
+    assert.match(result.provenance?.parameterization || '', /no Argon/u);
+    assert.match(result.provenance?.energyReporting || '', /not normalized/u);
+    return { exactInitialEnergy: exactInitial, initialEnergy: metric('Initial LJ pair energy'),
+      expectedFloat32SeparationOverSigma: expectedTransportDistance / request.sigma,
+      returnedFloat32SeparationOverSigma: metric('Initial exported pair separation'),
+      minimizedEnergy: metric('Minimized LJ pair energy'), minimizedSeparationOverSigma: metric('Minimized pair separation') };
+  };
+  const lammpsBaseReference = checkLammpsReference(lammpsHuman, lammpsInput, 'human base case');
+  const lammpsFrameBounds = await page.evaluate(() => {
+    const frame = document.querySelector('.viewer-frame')?.getBoundingClientRect();
+    const canvas = document.querySelector('#viewer-host canvas')?.getBoundingClientRect();
+    if (!frame || !canvas) return null;
+    return { frame: { left: frame.left, top: frame.top, right: frame.right, bottom: frame.bottom },
+      canvas: { left: canvas.left, top: canvas.top, right: canvas.right, bottom: canvas.bottom, width: canvas.width, height: canvas.height } };
+  });
+  assert.ok(lammpsFrameBounds?.canvas.width > 0 && lammpsFrameBounds.canvas.height > 0);
+  assert.ok(lammpsFrameBounds.canvas.left >= lammpsFrameBounds.frame.left - 1
+    && lammpsFrameBounds.canvas.top >= lammpsFrameBounds.frame.top - 1
+    && lammpsFrameBounds.canvas.right <= lammpsFrameBounds.frame.right + 1
+    && lammpsFrameBounds.canvas.bottom <= lammpsFrameBounds.frame.bottom + 1,
+  'LAMMPS graph canvas must remain inside its visible 3D frame');
+  const lammpsImage = capture('lammps-lj-pair.png', await page.locator('#viewer-host canvas').first().screenshot());
+  const lammpsScript = await page.evaluate(async input => await window.CrystalSolvers.run('lammps-lj-pair', input), lammpsInput);
+  assert.deepEqual(lammpsScript.metrics, lammpsHuman.metrics);
+  assert.deepEqual(lammpsScript.network, lammpsHuman.network);
+  assert.equal(await page.locator('#raw-output').textContent(), JSON.stringify(lammpsScript, null, 2));
+  const changedLammpsInput = { initialDistance: 1.4, epsilon: 1.2, sigma: 1.1, cutoff: 3, maxIterations: 1200 };
+  const changedLammpsHuman = await runHuman(changedLammpsInput);
+  const changedLammpsReference = checkLammpsReference(changedLammpsHuman, changedLammpsInput, 'changed human case');
+  assert.notEqual(changedLammpsReference.initialEnergy, lammpsBaseReference.initialEnergy,
+    'changing separation and reduced parameters must change the analytic LJ pair energy');
+  const changedLammpsScript = await page.evaluate(async input => await window.CrystalSolvers.run('lammps-lj-pair', input), changedLammpsInput);
+  assert.deepEqual(changedLammpsScript.metrics, changedLammpsHuman.metrics);
+  assert.deepEqual(changedLammpsScript.network, changedLammpsHuman.network);
+  assert.equal(await page.locator('#raw-output').textContent(), JSON.stringify(changedLammpsScript, null, 2));
+  await page.waitForFunction(() => document.querySelector('#export-button')?.disabled === false);
+  const [lammpsDownload] = await Promise.all([page.waitForEvent('download'), page.locator('#export-button').click()]);
+  assert.equal(lammpsDownload.suggestedFilename(), 'solver-result.json');
+  check('lammps-analytic-pair-minimum-float32-transport-changed-input-and-human-script-parity', {
+    base: lammpsBaseReference, changed: changedLammpsReference,
+    humanScriptInitialEnergyEqual: true, humanScriptMinimizedEnergyEqual: true,
+    screenshot: lammpsImage.name, screenshotSha256: lammpsImage.sha256, viewerContained: true,
+    exportFileName: lammpsDownload.suggestedFilename(),
+  });
+  await page.locator('#input-json').fill(JSON.stringify({ ...lammpsInput, script: 'print(unsafe)' }));
+  await page.locator('#run-button').click();
+  await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'error');
+  assert.match(await page.locator('#run-status').textContent(), /exactly/u);
+  check('lammps-rejects-arbitrary-input-script-fields');
+  const pendingLammps = await page.evaluate(async input => {
+    const pending = window.CrystalSolvers.run('lammps-lj-pair', { ...input, maxIterations: 5000 });
+    document.querySelector('#cancel-button').click();
+    const [settled] = await Promise.allSettled([pending]);
+    return { state: settled.status, name: settled.reason?.name };
+  }, lammpsInput);
+  assert.equal(pendingLammps.state, 'rejected'); assert.equal(pendingLammps.name, 'AbortError');
+  await page.locator('#clear-button').click();
+  assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}');
+  assert.equal(await page.locator('#export-button').isDisabled(), true);
+  check('lammps-cancel-and-clear-abort-worker-and-remove-result');
+  assert.deepEqual(await page.evaluate(() => window.__solverCheckCspViolations || []), [], 'LAMMPS same-origin workers must not trigger CSP violations');
+  check('lammps-strict-csp-remains-clean');
+
+  const cspReport = await page.evaluate(() => {
+    try { return JSON.parse(sessionStorage.getItem('crystal-solver-check-csp-v1') || '{"count":0,"events":[]}'); }
+    catch { return { count: -1, events: [{ kind: 'report-unavailable' }] }; }
+  });
+  assert.equal(cspReport.count, 0, `solver pages must not emit CSP violations: ${JSON.stringify(cspReport.events.slice(0, 8))}`);
+  assert.deepEqual(pageErrors, [], 'solver browser run must not report application or asset errors');
+  assert.deepEqual(consoleErrors, [], 'solver browser run must not report console errors');
+  assert.deepEqual(externalRequests, [], 'solver molecular inputs and calculations must remain same-origin');
+  assert.equal(browserSignals.sameOriginHttpFailureCount, 0, 'same-origin requests must not return HTTP errors');
+  check('all-six-solver-routes-zero-page-console-external-http-and-csp-errors', {
+    adapterRouteCount: 6, pageErrorCount: pageErrors.length, consoleErrorCount: consoleErrors.length,
+    externalRequestCount: externalRequests.length, sameOriginHttpFailureCount: browserSignals.sameOriginHttpFailureCount,
+    sameOriginHttpFailureSamples: browserSignals.sameOriginHttpFailures.slice(0, 8),
+    sameOriginRequestFailureCount: browserSignals.sameOriginRequestFailureCount,
+    sameOriginRequestFailureSamples: browserSignals.sameOriginRequestFailures.slice(0, 8),
+    requestFailureScope: 'Diagnostic only; may include worker termination during explicit cancellation or clear.',
+    cspViolationCount: cspReport.count, cspSamples: cspReport.events.slice(0, 8),
+  });
 }
 
 try {
@@ -665,7 +874,10 @@ try {
     pageErrors: browserSignals.pageErrors.slice(0, 8),
     consoleErrors: browserSignals.consoleErrors.slice(0, 8),
     externalRequestCount: browserSignals.externalRequests.length,
-    sameOriginFailures: browserSignals.sameOriginFailures.slice(0, 8),
+    sameOriginHttpFailureCount: browserSignals.sameOriginHttpFailureCount,
+    sameOriginHttpFailures: browserSignals.sameOriginHttpFailures.slice(0, 8),
+    sameOriginRequestFailureCount: browserSignals.sameOriginRequestFailureCount,
+    sameOriginRequestFailures: browserSignals.sameOriginRequestFailures.slice(0, 8),
     cspViolations: Array.isArray(evidence.pageState?.cspViolations) ? evidence.pageState.cspViolations.slice(0, 8) : [],
   };
   process.exitCode = 1;

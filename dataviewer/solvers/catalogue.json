@@ -33,23 +33,39 @@
       "reason": "Integrated with same-origin pinned 9.26.0 assets and the existing 3Dmol renderer. This is empirical MMFF94 molecular mechanics, not a quantum-chemical energy or global conformer search."
     },
     {
-      "id": "atomify-lammps",
-      "name": "LAMMPS via Atomify",
-      "domain": "Atomistic and molecular dynamics",
+      "id": "lammps-lj-pair",
+      "name": "LAMMPS serial · two-site reduced LJ",
+      "domain": "Atomistic pair potential and local minimization",
       "execution": "local-browser-wasm",
-      "implementationStatus": "skipped",
-      "proofStatus": "Private hosted Chrome run passed analytic two-site energy and minimized-separation checks with a visible contained 3D view; public release remains deferred.",
+      "implementationStatus": "implemented",
+      "proofStatus": "Private hosted Chrome run passed analytic two-site energy, Float32 position transport, minimization, and contained 3D checks. The normal release workflow checks the public source packet and deployed behavior.",
       "primaryLinks": [
         {
-          "label": "Atomify browser application",
-          "url": "https://andeplane.github.io/atomify/"
+          "label": "Pinned lammps.js wrapper source",
+          "url": "https://github.com/andeplane/lammps.js/tree/c6e5499716c87ba688d60e9b90edbc49d5fb748c"
         },
         {
-          "label": "Atomify source project",
-          "url": "https://github.com/andeplane/atomify"
+          "label": "Pinned LAMMPS native source",
+          "url": "https://github.com/lammps/lammps/tree/098ffdefa525cabc82272925de02e9884f58c657"
+        },
+        {
+          "label": "Selected serial build recipe",
+          "url": "https://github.com/andeplane/lammps.js/blob/c6e5499716c87ba688d60e9b90edbc49d5fb748c/cpp/build.py"
+        },
+        {
+          "label": "Published runtime/source manifest and hashes",
+          "url": "https://wowo515151.github.io/crystal-developer/assets/solvers/lammps-js-1.6.2-c6e5499/runtime-manifest.json"
+        },
+        {
+          "label": "Selected corresponding-source archive",
+          "url": "https://wowo515151.github.io/crystal-developer/assets/solvers/lammps-js-1.6.2-c6e5499/source/lammps-corresponding-source.tar.gz"
+        },
+        {
+          "label": "Complete bundled GPL/MIT/renderer notices",
+          "url": "https://wowo515151.github.io/crystal-developer/assets/solvers/lammps-js-1.6.2-c6e5499/notices/THIRD_PARTY_NOTICES.txt"
         }
       ],
-      "reason": "The private numeric pilot is accepted, but the public package still needs the complete GPL-2.0 native LAMMPS and wrapper source/build/notices packet alongside the selected serial WASM before distribution. This is a release-packaging deferral, not an engine incompatibility."
+      "reason": "Integrated as a bounded two-site generic Lennard–Jones calculation with an independent analytic reference. The published packet retains the selected serial MOLECULE/MPI-stub source and build files, full source licenses and renderer notices, and SHA-256 inventory. The source job does not execute the upstream build or claim a bit-identical rebuild; reduced parameters do not identify a physical species."
     },
     {
       "id": "iqcp",

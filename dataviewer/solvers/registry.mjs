@@ -5,6 +5,7 @@ import { runOpenChemLibMMFF94 } from './adapters/openchemlib-adapter.mjs';
 import { runQftRHFSTO3G } from './adapters/qft-rhf-sto3g-adapter.mjs';
 import { runNmaJsGNM } from './adapters/nmajs-adapter.mjs';
 import { runOpenMMLennardJones } from './adapters/openmm-lj-adapter.mjs';
+import { lammpsLJAdapter } from './adapters/lammps-lj-adapter.mjs';
 import { runWebgpuQCpuH2 } from './adapters/webgpu-q-adapter.mjs';
 
 export const solverRegistry = Object.freeze([Object.freeze({
@@ -102,6 +103,34 @@ export const solverRegistry = Object.freeze([Object.freeze({
     'Reference input energy/force are checked against the analytic 12/6 equation. A matching generic-site calculation does not establish molecular accuracy.',
   ],
   run: runOpenMMLennardJones,
+}), Object.freeze({
+  id: lammpsLJAdapter.id,
+  name: 'LAMMPS · two-site reduced Lennard–Jones',
+  description: 'Run a fixed two-site, nonperiodic Lennard–Jones pair with the pinned serial LAMMPS WebAssembly runtime. Reports raw reduced-unit energy, Float32 coordinate separation, and an analytic minimum comparison.',
+  status: 'Browser adapter',
+  browserExecution: 'Pinned lammps.js 1.6.2 serial WebAssembly runs in a disposable same-origin worker with package hooks disabled at staging.',
+  outputEvidence: 'Reports the initial energy against the analytic 12/6 pair equation, Float32-exported pair separation, minimized energy and separation against the analytic minimum, and a schematic display-only site pair.',
+  inputExample: { initialDistance: 1.5, epsilon: 1, sigma: 1, cutoff: 2.5, maxIterations: 1000 },
+  evidence: [
+    { title: 'Pinned lammps.js wrapper source', url: 'https://github.com/andeplane/lammps.js/tree/c6e5499716c87ba688d60e9b90edbc49d5fb748c', checkedAt: '2026-12-06' },
+    { title: 'Pinned LAMMPS native source', url: 'https://github.com/lammps/lammps/tree/098ffdefa525cabc82272925de02e9884f58c657', checkedAt: '2026-12-06' },
+    { title: 'Selected serial browser build recipe', url: 'https://github.com/andeplane/lammps.js/blob/c6e5499716c87ba688d60e9b90edbc49d5fb748c/cpp/build.py', checkedAt: '2026-12-06' },
+    { title: 'Published runtime and source manifest', url: 'https://wowo515151.github.io/crystal-developer/assets/solvers/lammps-js-1.6.2-c6e5499/runtime-manifest.json', checkedAt: '2026-12-06' },
+    { title: 'Published selected corresponding-source archive', url: 'https://wowo515151.github.io/crystal-developer/assets/solvers/lammps-js-1.6.2-c6e5499/source/lammps-corresponding-source.tar.gz', checkedAt: '2026-12-06' },
+    { title: 'Published source archive inventory', url: 'https://wowo515151.github.io/crystal-developer/assets/solvers/lammps-js-1.6.2-c6e5499/source/lammps-source-packet-manifest.json', checkedAt: '2026-12-06' },
+    { title: 'Complete GPL, MIT, and renderer notices', url: 'https://wowo515151.github.io/crystal-developer/assets/solvers/lammps-js-1.6.2-c6e5499/notices/THIRD_PARTY_NOTICES.txt', checkedAt: '2026-12-06' },
+    { title: 'Private hosted Chrome numerical pilot', url: 'https://github.com/wowo515151/crystal-developer/actions/runs/47644844364', checkedAt: '2026-12-06' },
+  ],
+  licenseNotice: 'The pinned wrapper and native LAMMPS source LICENSE files are GPL-2.0. The npm manifest separately claims MIT and is retained as provenance. Full wrapper/native GPL-2.0, project MIT, and 3Dmol BSD-3-Clause texts are published beside the source packet. The runtime manifest lists source/archive SHA-256 hashes and the selected build recipe.',
+  licenseUrl: '../../assets/solvers/lammps-js-1.6.2-c6e5499/notices/THIRD_PARTY_NOTICES.txt',
+  limits: [
+    'Exactly two generic nonperiodic LJ sites with caller-supplied reduced epsilon, sigma, cutoff, initial separation, and iteration limit. No arbitrary LAMMPS commands are accepted.',
+    'This is one pair-potential calculation and local minimization, not general molecular dynamics, material modeling, or physical species parameterization.',
+    'Reported energy values are raw reduced Lennard–Jones energy units and are not divided by the supplied epsilon coefficient. Length metrics are reduced by sigma.',
+    'Displayed sites are schematic only. They are not Argon atoms or physical molecular coordinates.',
+    'The public packet records the pinned selected source/build closure but makes no independent rebuild or bit-identical runtime claim.',
+  ],
+  run: lammpsLJAdapter.run,
 }), Object.freeze({
   id: 'webgpu-q-cpu-h2',
   name: 'webgpu-q · CPU RHF / STO-3G H₂',
