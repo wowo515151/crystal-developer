@@ -107,7 +107,8 @@ test('private manual workflow is hosted, exact-ref gated, no-execution and JSON-
   assert.match(script, /c6e5499716c87ba688d60e9b90edbc49d5fb748c/u);
   assert.match(script, /098ffdefa525cabc82272925de02e9884f58c657/u);
   assert.match(script, /'fetch'/u);
-  assert.match(script, /'fetch-pack', '--stdin'/u);
+  assert.match(script, /'fetch', '--stdin'/u);
+  assert.match(script, /'--no-write-fetch-head'/u);
   assert.match(script, /GIT_NO_LAZY_FETCH: '1'/u);
   assert.match(script, /'cat-file'/u);
   assert.match(script, /tarArchive/u);

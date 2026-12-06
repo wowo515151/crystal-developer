@@ -401,7 +401,7 @@ function prefetchSelectedBlobs(repoDir, selected) {
   assert.ok(bytes <= MAX_SOURCE_BYTES && selected.length <= MAX_FILE_COUNT, 'selected blob prefetch exceeds source bounds');
   const sourceUrl = git(repoDir, ['remote', 'get-url', 'origin'], { encoding: 'utf8' }).trim();
   assert.ok([WRAPPER.repository, NATIVE.repository].includes(sourceUrl), 'prefetch source must be an exact reviewed repository URL');
-  git(repoDir, ['-c', 'protocol.version=2', 'fetch-pack', '--stdin', '--keep', '--quiet', '--no-progress', sourceUrl], {
+  git(repoDir, ['-c', 'protocol.version=2', 'fetch', '--stdin', '--keep', '--no-write-fetch-head', '--no-tags', '--no-recurse-submodules', '--no-auto-maintenance', '--quiet', sourceUrl], {
     input: Buffer.from(selected.map(item => item.oid).join('\n') + '\n', 'ascii'),
     encoding: 'utf8', timeout: 240_000, maxBuffer: 4 * 1024 * 1024,
   });
