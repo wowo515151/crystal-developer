@@ -84,10 +84,21 @@ const solverCatalogueBytes = readFileSync(solverCataloguePath);
 const solverCatalogue = JSON.parse(solverCatalogueBytes);
 assert.equal(solverCatalogue.candidates?.length, 20, 'release must publish the full reviewed browser solver catalogue');
 assert.deepEqual(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented').map(candidate => candidate.id),
-  ['openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi'], 'only the seven reviewed local browser adapters are runnable in this release');
+  ['openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm'], 'only the eight reviewed local browser adapters are runnable in this release');
 assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'research-only').length, 0,
   'all research-only candidates must either be integrated or explicitly deferred for this release');
-assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 13);
+assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 12);
+const firstPartyGnmFixtures = [
+  ['tests/fixtures/first-party-gnm-cube-reference.json', '729f70f4059ad2b1a4f65917de302507404dd018f25e62931ef8215d38a1354a'],
+  ['tests/fixtures/first-party-gnm-1crn-input.json', 'c34df0b43d1f9933d20e1e3ed1cf677e3aa99425e1eb02c90cfe7d85de2bb413'],
+  ['tests/fixtures/first-party-gnm-1crn-reference.json', '7b733a200d93f72a1d8caac544d7d885e82762cac697bf3cfe39ea681865114d'],
+].map(([sourcePath, expectedSha256]) => {
+  const bytes = readFileSync(path.join(root, sourcePath));
+  const sha256Value = sha256(bytes);
+  assert.equal(sha256Value, expectedSha256, `first-party GNM verification fixture changed: ${sourcePath}`);
+  JSON.parse(bytes.toString('utf8'));
+  return { sourcePath, bytes: bytes.length, sha256: sha256Value };
+});
 
 // The old R1 inventory is preserved as provenance. It describes the original
 // workbench build and is expressly superseded for final-site path claims.
@@ -141,6 +152,8 @@ const record = {
     candidateCount: solverCatalogue.candidates.length, implementedCount: solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented').length,
     researchOnlyCount: solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'research-only').length,
     skippedCount: solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length,
+    firstPartyGnmVerificationFixtures: { sourceOnly: true, files: firstPartyGnmFixtures,
+      note: 'Hash-bound fixtures used by the hosted Chrome checker; the prior 1CRN regression data is not copied into the public site bundle.' },
     note: 'Surveyed candidates remain research or skipped entries unless separately admitted to the evidence-backed browser adapter registry.' },
   orbitalLibrary: { path: 'dataviewer/orbitals/library.json', sha256: sha256(orbitalManifestBytes),
     sourceRepository: orbitalManifest.sourceRepository, sourceRef: orbitalManifest.sourceRef,

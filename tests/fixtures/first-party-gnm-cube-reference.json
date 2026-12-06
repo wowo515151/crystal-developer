@@ -1,0 +1,354 @@
+{
+  "cases": [
+    {
+      "caseMetadata": {
+        "fluctuationDerivation": "Vertex-transitive graph: each diagonal of L+ is trace(L+)/8 = (3/2 + 3/4 + 1/6)/8 = 29/96.",
+        "geometry": "Synthetic cube coordinates define both cutoff contacts and the displayed scene. Side is 3.8 Angstrom, centered at origin; orthogonal Rx20 then Ry35 then Rz10 rotation changes viewing orientation while preserving distances and topology.",
+        "kind": "fresh-analytic-development-fixture",
+        "topologyDerivation": "Cutoff 4.1 Angstrom includes only Hamming-distance-1 cube pairs (12 edges). Walsh characters of Q3 have Laplacian eigenvalues 2*weight(s), giving 0, 2x3, 4x3, 6."
+      },
+      "input": {
+        "coordinatesAngstrom": [
+          [
+            -2.711136697446,
+            -1.631142371878,
+            -0.905048269668
+          ],
+          [
+            -0.468421089837,
+            -2.555417250469,
+            2.020006029348
+          ],
+          [
+            -2.597066589787,
+            2.014889063522,
+            0.159584428786
+          ],
+          [
+            -0.354350982179,
+            1.090614184931,
+            3.084638727802
+          ],
+          [
+            0.354350982179,
+            -1.090614184931,
+            -3.084638727802
+          ],
+          [
+            2.597066589787,
+            -2.014889063522,
+            -0.159584428786
+          ],
+          [
+            0.468421089837,
+            2.555417250469,
+            -2.020006029348
+          ],
+          [
+            2.711136697446,
+            1.631142371878,
+            0.905048269668
+          ]
+        ],
+        "cutoffAngstrom": 4.1,
+        "modeCount": 7,
+        "name": "cube-edges-cutoff-4-1"
+      },
+      "reference": {
+        "accepted": true,
+        "closedFormFractionPerVertex": "29/96",
+        "contactCount": 12,
+        "dimensionlessFullRelativeFluctuations": [
+          0.3020833333333333,
+          0.3020833333333333,
+          0.3020833333333333,
+          0.3020833333333333,
+          0.3020833333333333,
+          0.3020833333333333,
+          0.3020833333333333,
+          0.3020833333333333
+        ],
+        "laplacianEigenvalues": [
+          0,
+          2,
+          2,
+          2,
+          4,
+          4,
+          4,
+          6
+        ]
+      }
+    },
+    {
+      "caseMetadata": {
+        "fluctuationDerivation": "Vertex-transitive graph: each diagonal of L+ is trace(L+)/8 = (4/6 + 3/8)/8 = 25/192.",
+        "geometry": "Synthetic cube coordinates define both cutoff contacts and the displayed scene. Side is 3.8 Angstrom, centered at origin; orthogonal Rx20 then Ry35 then Rz10 rotation changes viewing orientation while preserving distances and topology.",
+        "kind": "fresh-analytic-development-fixture",
+        "topologyDerivation": "Cutoff 5.5 Angstrom includes Hamming-distance-1 and -2 pairs (24 total), excluding the four opposite pairs at distance 3.8*sqrt(3). The graph is K8 minus a perfect matching. For each nonconstant Walsh character s, adjacency eigenvalue is -1-(-1)^weight(s), giving Laplacian 6 at weights 1 and 3 and 8 at weight 2; the uniform character has adjacency eigenvalue 6 and Laplacian eigenvalue 0."
+      },
+      "input": {
+        "coordinatesAngstrom": [
+          [
+            -2.711136697446,
+            -1.631142371878,
+            -0.905048269668
+          ],
+          [
+            -0.468421089837,
+            -2.555417250469,
+            2.020006029348
+          ],
+          [
+            -2.597066589787,
+            2.014889063522,
+            0.159584428786
+          ],
+          [
+            -0.354350982179,
+            1.090614184931,
+            3.084638727802
+          ],
+          [
+            0.354350982179,
+            -1.090614184931,
+            -3.084638727802
+          ],
+          [
+            2.597066589787,
+            -2.014889063522,
+            -0.159584428786
+          ],
+          [
+            0.468421089837,
+            2.555417250469,
+            -2.020006029348
+          ],
+          [
+            2.711136697446,
+            1.631142371878,
+            0.905048269668
+          ]
+        ],
+        "cutoffAngstrom": 5.5,
+        "modeCount": 7,
+        "name": "cube-distance-1-or-2-cutoff-5-5"
+      },
+      "reference": {
+        "accepted": true,
+        "closedFormFractionPerVertex": "25/192",
+        "contactCount": 24,
+        "dimensionlessFullRelativeFluctuations": [
+          0.13020833333333334,
+          0.13020833333333334,
+          0.13020833333333334,
+          0.13020833333333334,
+          0.13020833333333334,
+          0.13020833333333334,
+          0.13020833333333334,
+          0.13020833333333334
+        ],
+        "laplacianEigenvalues": [
+          0,
+          6,
+          6,
+          6,
+          6,
+          8,
+          8,
+          8
+        ]
+      }
+    },
+    {
+      "caseMetadata": {
+        "geometry": "Same synthetic 3.8 Angstrom cube coordinates define contacts and view; orthogonal rotation preserves distances and topology.",
+        "kind": "negative-development-fixture",
+        "rejectionReason": "disconnected-contact-graph; isolated cube vertices and multiple zero modes"
+      },
+      "input": {
+        "coordinatesAngstrom": [
+          [
+            -2.711136697446,
+            -1.631142371878,
+            -0.905048269668
+          ],
+          [
+            -0.468421089837,
+            -2.555417250469,
+            2.020006029348
+          ],
+          [
+            -2.597066589787,
+            2.014889063522,
+            0.159584428786
+          ],
+          [
+            -0.354350982179,
+            1.090614184931,
+            3.084638727802
+          ],
+          [
+            0.354350982179,
+            -1.090614184931,
+            -3.084638727802
+          ],
+          [
+            2.597066589787,
+            -2.014889063522,
+            -0.159584428786
+          ],
+          [
+            0.468421089837,
+            2.555417250469,
+            -2.020006029348
+          ],
+          [
+            2.711136697446,
+            1.631142371878,
+            0.905048269668
+          ]
+        ],
+        "cutoffAngstrom": 3.0,
+        "modeCount": 7,
+        "name": "cube-disconnected-cutoff-3-0"
+      },
+      "reference": {
+        "accepted": false,
+        "numericResult": null,
+        "rejectionCode": "disconnected_contact_graph"
+      }
+    },
+    {
+      "caseMetadata": {
+        "geometry": "Same synthetic 3.8 Angstrom cube coordinates define contacts and view; orthogonal rotation preserves distances and topology.",
+        "kind": "negative-development-fixture",
+        "rejectionReason": "partial-selection-of-threefold-degenerate-lambda-2-subspace; basis orientation is not unique"
+      },
+      "input": {
+        "coordinatesAngstrom": [
+          [
+            -2.711136697446,
+            -1.631142371878,
+            -0.905048269668
+          ],
+          [
+            -0.468421089837,
+            -2.555417250469,
+            2.020006029348
+          ],
+          [
+            -2.597066589787,
+            2.014889063522,
+            0.159584428786
+          ],
+          [
+            -0.354350982179,
+            1.090614184931,
+            3.084638727802
+          ],
+          [
+            0.354350982179,
+            -1.090614184931,
+            -3.084638727802
+          ],
+          [
+            2.597066589787,
+            -2.014889063522,
+            -0.159584428786
+          ],
+          [
+            0.468421089837,
+            2.555417250469,
+            -2.020006029348
+          ],
+          [
+            2.711136697446,
+            1.631142371878,
+            0.905048269668
+          ]
+        ],
+        "cutoffAngstrom": 4.1,
+        "modeCount": 1,
+        "name": "cube-partial-degenerate-selected-mode-1"
+      },
+      "reference": {
+        "accepted": false,
+        "numericResult": null,
+        "rejectionCode": "partial_degenerate_mode_selection"
+      }
+    }
+  ],
+  "createdAt": "2026-12-06T17:35:24Z",
+  "derivationHashes": {
+    "canonicalCleanInputsSha256": "5f0e13949de467ad3c18f8c81cd58f377c9bd779e50678cd9daec2602f57a4fc",
+    "priorRegressionInputSha256": "9FA8DCA6CFA3F0C7DD6B219FEC37751994DEBC3E3071B62BF5186E31C7B9BAF4",
+    "priorRegressionReferenceSha256": "3D0CACCCD32AA42B64D62BC38FEA135877D700124E1592F792D4157E4C671023"
+  },
+  "model": {
+    "coordinates": "The cube coordinates are synthetic, not fitted, measured, or biological. They define the cutoff-induced contact graph and the displayed scene. Orthogonal rotation changes view orientation while preserving distances and graph topology.",
+    "description": "First-party GNM-style unweighted contact graph with L=D-A; relative node fluctuation is diag(L+), the diagonal of the Moore-Penrose inverse.",
+    "independence": "Fresh analytic fixtures derived from Walsh characters of the cube graph and its complement-matching graph. No matrix construction, diagonalization, Jacobi routine, implementation output, or parameter fitting was used.",
+    "physicalScale": "Omitted: physical mean-square fluctuations have a common 3*kB*T/gamma factor. No temperature or spring calibration, B-factor prediction, energy, molecular dynamics, or unique 3D displacement is claimed.",
+    "status": "Development/verification references, not held-out validation or public acceptance evidence."
+  },
+  "priorRegression": {
+    "inputCopy": "prior-regression/nmajs-1crn-browser-input.json",
+    "inputOriginalPath": "../.runtime/nmajs-1crn-browser-input.json",
+    "inputSha256": "9FA8DCA6CFA3F0C7DD6B219FEC37751994DEBC3E3071B62BF5186E31C7B9BAF4",
+    "referenceCopy": "prior-regression/nmajs-1crn-gnm-reference.json",
+    "referenceOriginalPath": ".source/.runtime/nmajs-1crn-gnm-reference.json",
+    "referenceSha256": "3D0CACCCD32AA42B64D62BC38FEA135877D700124E1592F792D4157E4C671023",
+    "status": "prior regression/development case; not a fresh independent held-out biological result and not an nmaJS correction",
+    "unchangedRelativeFluctuationComparisonTolerance": 0.0002
+  },
+  "protocol": {
+    "contactGeometry": "Unweighted pair contact when Euclidean coordinate distance is strictly less than cutoffAngstrom.",
+    "eigenvalueTolerance": 1e-09,
+    "inputFieldsExactly": [
+      "name",
+      "coordinatesAngstrom",
+      "cutoffAngstrom",
+      "modeCount"
+    ],
+    "noCoreOrBrowserOutputSeen": true,
+    "relativeFluctuationTolerance": 1e-09,
+    "rotation": "Active column-vector rotations applied sequentially Rx(20 degrees), then Ry(35 degrees), then Rz(10 degrees). Base cube coordinates are all sign combinations of (\u00b11.9, \u00b11.9, \u00b11.9) Angstrom.",
+    "spectralModeConvention": "modeCount=7 means all seven nonzero modes of a connected eight-node graph; partial selection of a degenerate eigenspace is rejected.",
+    "tolerancesFrozenBeforeAnyCoreComparison": true
+  },
+  "protocolCorrections": {
+    "contactPredicate": "strict distance < cutoffAngstrom",
+    "coordinatesDefineContactsAndView": true,
+    "fitToImplementationOutput": false,
+    "kind": "contact-predicate-and-explanatory-metadata-only",
+    "noCoreOrBrowserOutputSeen": true,
+    "numericInputsOrReferencesChanged": false,
+    "rotationPreservesDistancesAndTopology": true,
+    "tolerancesChanged": false,
+    "verbatimInitialDraft": {
+      "jsonPath": "initial-draft/gnm-cube-reference.json",
+      "jsonSha256": "39D9FED6534F3003A0B1E664FB1DBE2483C5B491E50EB3B3B7CC0C51EFE03F75",
+      "scriptPath": "initial-draft/make_reference.py",
+      "scriptSha256": "D23A991A3D9C9E7CDA62DF26E8877B0100D89375D4F72DE0E415DDEB5D857766"
+    }
+  },
+  "researchSources": [
+    {
+      "evidence": "PubMed indexes Bahar, Atilgan and Erman's 1997 original GNM paper, DOI 10.1016/S1359-0278(97)00024-2. Its abstract describes a single-parameter harmonic elastic network, a Kirchhoff adjacency matrix from spatial proximity, and fluctuation correlations from the inverse Kirchhoff matrix.",
+      "retrievedAt": "2026-12-06T17:35:24Z",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/9218955/"
+    },
+    {
+      "evidence": "The original 1997 paper describes C-alpha nodes, Gaussian fluctuations, proximity contacts, Kirchhoff matrix, and reconstruction from nonzero eigenmodes. It discusses matching experimental B factors and choosing a scale parameter; this first-party graph fixture deliberately omits that calibration.",
+      "retrievedAt": "2026-12-06T17:35:24Z",
+      "url": "https://ccbb.pitt.edu/archive/PDFs/DynPro97.pdf"
+    },
+    {
+      "evidence": "The oGNM methods paper defines off-diagonal Kirchhoff entries as -1 for node pairs within cutoff and 0 otherwise, diagonal entries as coordination counts, correlations as proportional to the Kirchhoff inverse, and mode contributions through eigenvalues/eigenvectors. It states relative fluctuations alone are later normalized against experimental B factors to determine the scale parameter.",
+      "retrievedAt": "2026-12-06T17:35:24Z",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC1538811/"
+    }
+  ],
+  "schema": "crystaldeveloper.first-party-gnm-cube-closed-form-reference.v1"
+}

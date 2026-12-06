@@ -57,9 +57,11 @@ test('GNM validates bounded coordinate input and shared graph-output contract', 
     summary: 'GNM graph output', metrics: [{ label: 'Contact count', value: 2, units: 'edges' }],
     network: { label: 'three-node-path', nodeCoordinatesAngstrom: request.coordinatesAngstrom,
       nodeLabels: ['1', '2', '3'], edges: [[0, 1], [1, 2]], nodeValues: [1, 0.5, 1],
-      edgeMeaning: 'GNM spatial contact, not a chemical bond', nodeValueMeaning: 'relative score' },
+      edgeMeaning: 'GNM spatial contact, not a chemical bond', nodeValueMeaning: 'relative score',
+      coordinatesMeaning: 'Supplied coordinates define contacts and are shown as supplied.' },
   });
   assert.deepEqual(result.network.edges, [[0, 1], [1, 2]]);
+  assert.match(result.network.coordinatesMeaning, /define contacts/u);
   assert.throws(() => validateSolverResult({ metrics: [], network: {
     label: 'bad graph', nodeCoordinatesAngstrom: request.coordinatesAngstrom,
     nodeLabels: ['1', '2', '3'], edges: [[0, 1], [0, 1]],

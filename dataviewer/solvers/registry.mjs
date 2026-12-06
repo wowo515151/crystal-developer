@@ -8,6 +8,7 @@ import { runOpenMMLennardJones } from './adapters/openmm-lj-adapter.mjs';
 import { lammpsLJAdapter } from './adapters/lammps-lj-adapter.mjs';
 import { runWebgpuQCpuH2 } from './adapters/webgpu-q-adapter.mjs';
 import { runHuckelPi } from './adapters/huckel-pi-adapter.mjs';
+import { runFirstPartyGNM } from './adapters/first-party-gnm-adapter.mjs';
 
 export const solverRegistry = Object.freeze([Object.freeze({
   id: 'openchemlib-mmff94',
@@ -179,6 +180,42 @@ export const solverRegistry = Object.freeze([Object.freeze({
     'The 3D view is a schematic labeled graph with populations and user-specified conjugation edges; it does not render orbital shapes or determine molecular geometry.',
   ],
   run: runHuckelPi,
+}), Object.freeze({
+  id: 'first-party-gnm',
+  name: 'First-party Gaussian Network Model',
+  description: 'Compute the contact-graph Laplacian spectrum and relative uncalibrated node fluctuations for 2–64 supplied sites. Supplied Cartesian coordinates define spatial contacts and are shown in the 3D network view.',
+  status: 'Browser adapter',
+  browserExecution: 'First-party JavaScript and the shared first-party symmetric eigensolver run in a disposable same-origin module worker; no external solver package or service is used.',
+  outputEvidence: 'Reports the full selected positive Laplacian spectrum, relative uncalibrated per-site fluctuation scores, the exact distance-defined contacts, and the supplied 3D coordinates.',
+  inputExample: {
+    name: 'cube-edges-cutoff-4-1',
+    coordinatesAngstrom: [
+      [-2.711136697446, -1.631142371878, -0.905048269668],
+      [-0.468421089837, -2.555417250469, 2.020006029348],
+      [-2.597066589787, 2.014889063522, 0.159584428786],
+      [-0.354350982179, 1.090614184931, 3.084638727802],
+      [0.354350982179, -1.090614184931, -3.084638727802],
+      [2.597066589787, -2.014889063522, -0.159584428786],
+      [0.468421089837, 2.555417250469, -2.020006029348],
+      [2.711136697446, 1.631142371878, 0.905048269668],
+    ],
+    cutoffAngstrom: 4.1,
+    modeCount: 7,
+  },
+  evidence: [
+    { title: 'Bahar, Atilgan & Erman, 1997 · Gaussian network model', url: 'https://pubmed.ncbi.nlm.nih.gov/9218955/', checkedAt: '2026-12-06' },
+    { title: 'Original GNM paper', url: 'https://ccbb.pitt.edu/archive/PDFs/DynPro97.pdf', checkedAt: '2026-12-06' },
+    { title: 'oGNM method · Kirchhoff matrix and mode expansion', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC1538811/', checkedAt: '2026-12-06' },
+  ],
+  licenseNotice: 'The first-party GNM adapter and numerical helper are covered by the existing Crystal Developer repository MIT License.',
+  licenseUrl: '../../LICENSE',
+  limits: [
+    'This is an unweighted Gaussian Network Model for 2–64 supplied sites, one connected spatial contact graph, and selected positive Laplacian modes.',
+    'The four-field input is name, coordinatesAngstrom, cutoffAngstrom, and modeCount. Contacts are formed when pair distance is strictly less than the cutoff; coordinates define both the graph and the displayed positions.',
+    'Node values are relative and uncalibrated graph-model fluctuations. They are not B-factors, atomistic energies, molecular dynamics, or unique three-dimensional displacement directions.',
+    'This is a separate original first-party technique, not a modification or fallback for nmaJS. The directory includes six external engines and two first-party methods; both first-party methods share only the numerical symmetric eigensolver helper.',
+  ],
+  run: runFirstPartyGNM,
 })]);
 
 export function getSolver(id) {

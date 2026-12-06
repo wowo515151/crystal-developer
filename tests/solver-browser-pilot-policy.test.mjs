@@ -15,7 +15,7 @@ test('retired OCL-only pilot is disabled after registry expansion', () => {
   assert.match(workflow, /Retired private molecular solver pilot/u);
 });
 
-test('current solver browser checker covers all seven admitted numeric and PNG checks', () => {
+test('current solver browser checker covers all eight admitted numeric and PNG checks', () => {
   assert.match(checker, /process\.env\.PAGES_URL/u);
   assert.match(checker, /process\.env\.EXPECTED_SOURCE_COMMIT/u);
   assert.match(checker, /https:\/\/wowo515151\.github\.io/u);
@@ -51,12 +51,25 @@ test('current solver browser checker covers all seven admitted numeric and PNG c
   assert.match(checker, /huckel-open-c6-chain-matches-full-frozen-spectrum-populations-and-caller-edge-order/u);
   assert.match(checker, /huckel-square-c4-partial-frontier-degeneracy-is-rejected-without-stale-or-exportable-results/u);
   assert.match(checker, /huckel-cancellation-and-clear-remove-worker-results-and-geometry/u);
-  assert.match(checker, /candidateCount: 20, implementedCount: 7, researchOnlyCount: 0, skippedCount: 13/u);
-  assert.match(checker, /adapterRouteCount: 7/u);
+  assert.match(checker, /first-party-gnm-cube\.png/u);
+  assert.match(checker, /first-party-gnm-cube-human-script-export-and-contained-labeled-3d-match-analytic-reference/u);
+  assert.match(checker, /first-party-gnm-changed-cutoff-matches-24-contact-spectrum-and-fluctuation-reference/u);
+  assert.match(checker, /first-party-gnm-disconnected-graph-rejects-and-clears-result-export-and-viewer/u);
+  assert.match(checker, /first-party-gnm-partial-degenerate-mode-selection-rejects-without-stale-result/u);
+  assert.match(checker, /first-party-gnm-cancel-and-clear-abort-worker-and-remove-result-and-geometry/u);
+  assert.match(checker, /first-party-gnm-prior-1crn-regression-matches-contact-set-full-spectrum-invariants-and-frozen-fluctuations/u);
+  assert.match(checker, /published-research-directory-separates-eight-runnable-routes-from-12-skipped-candidates/u);
+  assert.match(checker, /candidateCount: 20, implementedCount: 8, researchOnlyCount: 0, skippedCount: 12/u);
+  assert.match(checker, /adapterRouteCount: 8/u);
+  assert.match(checker, /729f70f4059ad2b1a4f65917de302507404dd018f25e62931ef8215d38a1354a/u);
+  assert.match(checker, /c34df0b43d1f9933d20e1e3ed1cf677e3aa99425e1eb02c90cfe7d85de2bb413/u);
+  assert.match(checker, /7b733a200d93f72a1d8caac544d7d885e82762cac697bf3cfe39ea681865114d/u);
   assert.match(checker, /7eb7010c75245975a308371a6315303c15c95428a4ddfb1b8f5ddd3f7a5483ac/u);
   assert.match(checker, /first-party-huckel-license-resolves-to-exact-project-license-bytes/u);
   assert.match(siteBuilder, /assert\.deepEqual\(readFileSync\(path\.join\(dist, 'LICENSE'\)\), projectLicenseBytes/u);
   assert.match(siteBuilder, /publishedPath: 'LICENSE'[\s\S]*?exactCopy: true/u);
+  assert.match(siteBuilder, /firstPartyGnmVerificationFixtures/u);
+  assert.match(siteBuilder, /first-party-gnm-1crn-reference\.json/u);
   assert.match(solverApp, /entry\.licenseUrl === '\.\.\/\.\.\/LICENSE'/u);
 });
 
@@ -69,7 +82,7 @@ test('normal Pages build and deployed Chrome jobs both retain the bounded solver
   assert.match(pagesWorkflow, /stage-qft-rhf-runtime\.py/u);
   assert.match(pagesWorkflow, /stage-public-solver-runtimes\.mjs/u);
   assert.match(pagesWorkflow, /tests\/solver-second-pass\.test\.mjs/u);
-  assert.match(pagesWorkflow, /tests\/huckel-pi\.test\.mjs tests\/first-party-symmetric-eigen\.test\.mjs/u);
+  assert.match(pagesWorkflow, /tests\/huckel-pi\.test\.mjs tests\/first-party-symmetric-eigen\.test\.mjs tests\/first-party-gnm\.test\.mjs/u);
   assert.match(pagesWorkflow, /dataviewer-evidence\/solver-runtime-stage\.json/u);
   assert.match(siteBuilder, /publishQftRHFSTO3GRuntime/u);
   assert.ok(pagesWorkflow.indexOf('Build the R1 workbench and package the DataViewer portal')

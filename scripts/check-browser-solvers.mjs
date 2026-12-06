@@ -18,7 +18,7 @@ const REPORT = path.join(OUTPUT, 'solver-browser.json');
 const SITE_ROOT = path.resolve('dist');
 const MAX_JSON = 1_000_000;
 const MAX_PNG = 8 * 1024 * 1024;
-const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png']);
+const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'first-party-gnm-cube.png']);
 const LAMMPS_ASSET_PREFIX = 'assets/solvers/lammps-js-1.6.2-c6e5499/';
 const LAMMPS_ARCHIVE_MAX_BYTES = 100 * 1024 * 1024;
 const LAMMPS_MODULE_MAX_BYTES = 20 * 1024 * 1024;
@@ -163,6 +163,34 @@ function servePilot() {
 }
 async function run() {
   validateEnv();
+  const gnmCubeFixtureBytes = readFileSync(new URL('../tests/fixtures/first-party-gnm-cube-reference.json', import.meta.url));
+  const gnmCubeFixtureSha256 = sha256(gnmCubeFixtureBytes);
+  assert.equal(gnmCubeFixtureSha256, '729f70f4059ad2b1a4f65917de302507404dd018f25e62931ef8215d38a1354a', 'frozen first-party GNM cube fixture changed');
+  const gnmCubeFixture = JSON.parse(gnmCubeFixtureBytes.toString('utf8'));
+  assert.equal(gnmCubeFixture.schema, 'crystaldeveloper.first-party-gnm-cube-closed-form-reference.v1');
+  assert.deepEqual(gnmCubeFixture.protocol.inputFieldsExactly, ['name', 'coordinatesAngstrom', 'cutoffAngstrom', 'modeCount']);
+  assert.deepEqual(gnmCubeFixture.cases.map(item => item.input.name), [
+    'cube-edges-cutoff-4-1', 'cube-distance-1-or-2-cutoff-5-5', 'cube-disconnected-cutoff-3-0', 'cube-partial-degenerate-selected-mode-1',
+  ]);
+  const gnm1crnInputBytes = readFileSync(new URL('../tests/fixtures/first-party-gnm-1crn-input.json', import.meta.url));
+  const gnm1crnReferenceBytes = readFileSync(new URL('../tests/fixtures/first-party-gnm-1crn-reference.json', import.meta.url));
+  const gnm1crnInputSha256 = sha256(gnm1crnInputBytes);
+  const gnm1crnReferenceSha256 = sha256(gnm1crnReferenceBytes);
+  assert.equal(gnm1crnInputSha256, 'c34df0b43d1f9933d20e1e3ed1cf677e3aa99425e1eb02c90cfe7d85de2bb413', 'canonical first-party 1CRN input fixture changed');
+  assert.equal(gnm1crnReferenceSha256, '7b733a200d93f72a1d8caac544d7d885e82762cac697bf3cfe39ea681865114d', 'canonical first-party 1CRN reference fixture changed');
+  const gnm1crnInput = JSON.parse(gnm1crnInputBytes.toString('utf8'));
+  const gnm1crnReference = JSON.parse(gnm1crnReferenceBytes.toString('utf8'));
+  assert.equal(gnm1crnInput.name, '1crn-chain-a-ca');
+  assert.equal(gnm1crnReference.inputSha256, '6023e51ec347341033223ee9c21549b77737de5c034bbeee6ab8ae877f33057b', 'reference binds its original metadata-bearing scientific input file bytes');
+  assert.equal(gnmCubeFixture.priorRegression.inputSha256.toLowerCase(), '9fa8dca6cfa3f0c7dd6b219fec37751994debc3e3071b62bf5186e31c7b9baf4', 'cube receipt preserves the original four-field browser input file byte hash separately');
+  assert.equal(gnm1crnReference.relativeFluctuationComparisonTolerance, 0.0002);
+  check('first-party-gnm-reference-fixtures-are-frozen-before-browser-comparison', {
+    cubeSha256: gnmCubeFixtureSha256, cubeCases: gnmCubeFixture.cases.length,
+    oneCrnInputSha256: gnm1crnInputSha256, oneCrnReferenceSha256: gnm1crnReferenceSha256,
+    fullOriginalReferenceInputSha256: gnm1crnReference.inputSha256,
+    originalOneCrnInputBytesSha256: gnmCubeFixture.priorRegression.inputSha256,
+    oneCrnTolerance: gnm1crnReference.relativeFluctuationComparisonTolerance,
+  });
   const huckelFixtureBytes = readFileSync(new URL('../tests/fixtures/huckel-analytic-reference.json', import.meta.url));
   const huckelFixtureSha256 = sha256(huckelFixtureBytes);
   assert.equal(huckelFixtureSha256, '7eb7010c75245975a308371a6315303c15c95428a4ddfb1b8f5ddd3f7a5483ac', 'frozen first-party Hückel reference fixture changed');
@@ -392,13 +420,13 @@ async function run() {
     publishedPath: 'LICENSE', bytes: projectLicense.bytes, sha256: projectLicense.sha256,
   });
   await page.waitForFunction(() => document.querySelectorAll('#research-catalogue-list .research-candidate').length === 20, null, { timeout: 30000 });
-  assert.equal(await page.locator('#directory .solver-card').count(), 7, 'only the seven implemented browser adapters should appear as runnable');
-  assert.match(await page.locator('#research-catalogue-title').textContent(), /20 candidates · 7 runnable here/u);
-  assert.equal(await page.locator('#research-catalogue-list .research-state.implemented').count(), 7);
+  assert.equal(await page.locator('#directory .solver-card').count(), 8, 'only the eight implemented browser adapters should appear as runnable');
+  assert.match(await page.locator('#research-catalogue-title').textContent(), /20 candidates · 8 runnable here/u);
+  assert.equal(await page.locator('#research-catalogue-list .research-state.implemented').count(), 8);
   assert.equal(await page.locator('#research-catalogue-list .research-state.research-only').count(), 0);
-  assert.equal(await page.locator('#research-catalogue-list .research-state.skipped').count(), 13);
-  check('published-research-directory-separates-seven-runnable-routes-from-13-skipped-candidates', {
-    candidateCount: 20, implementedCount: 7, researchOnlyCount: 0, skippedCount: 13,
+  assert.equal(await page.locator('#research-catalogue-list .research-state.skipped').count(), 12);
+  check('published-research-directory-separates-eight-runnable-routes-from-12-skipped-candidates', {
+    candidateCount: 20, implementedCount: 8, researchOnlyCount: 0, skippedCount: 12,
   });
 
   const pageUrl = new URL('dataviewer/solvers/?solver=openchemlib-mmff94', normalizedBase).href;
@@ -951,6 +979,156 @@ async function run() {
   assert.deepEqual(await page.evaluate(() => window.__solverCheckCspViolations || []), [], 'first-party Hückel worker must not trigger CSP violations');
   check('huckel-first-party-worker-strict-csp-remains-clean');
 
+  const gnmCases = Object.fromEntries(gnmCubeFixture.cases.map(item => [item.input.name, item]));
+  const gnmMetric = (result, label) => finite(result.metrics.find(item => item.label === label)?.value, label);
+  const expectedContactPairs = input => {
+    const pairs = [];
+    for (let left = 0; left < input.coordinatesAngstrom.length; left++) {
+      for (let right = left + 1; right < input.coordinatesAngstrom.length; right++) {
+        const a = input.coordinatesAngstrom[left], b = input.coordinatesAngstrom[right];
+        if (Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < input.cutoffAngstrom) pairs.push([left, right]);
+      }
+    }
+    return pairs;
+  };
+  const assertGNMReference = (result, fixtureCase, label) => {
+    const { input, reference } = fixtureCase;
+    assert.equal(reference.accepted, true);
+    const eigenvalues = reference.laplacianEigenvalues.slice(1).map((_, index) => gnmMetric(result, `GNM positive eigenvalue ${index + 1}`));
+    assert.equal(eigenvalues.length, input.modeCount, `${label} must return every selected positive eigenvalue`);
+    eigenvalues.forEach((value, index) => assert.ok(Math.abs(value - reference.laplacianEigenvalues[index + 1]) <= gnmCubeFixture.protocol.eigenvalueTolerance,
+      `${label} eigenvalue ${index + 1} differs from the frozen reference`));
+    const fluctuations = reference.dimensionlessFullRelativeFluctuations.map((_, index) => gnmMetric(result, `GNM relative fluctuation site ${index + 1}`));
+    fluctuations.forEach((value, index) => assert.ok(Math.abs(value - reference.dimensionlessFullRelativeFluctuations[index]) <= gnmCubeFixture.protocol.relativeFluctuationTolerance,
+      `${label} fluctuation at site ${index + 1} differs from the frozen reference`));
+    assert.equal(gnmMetric(result, 'Contact count'), reference.contactCount);
+    assert.equal(result.network?.edges.length, reference.contactCount);
+    assert.deepEqual(result.network?.edges, expectedContactPairs(input), `${label} contact pairs must match the supplied geometry and strict cutoff`);
+    assert.deepEqual(result.network?.nodeCoordinatesAngstrom, input.coordinatesAngstrom, `${label} coordinates must remain exactly as supplied`);
+    assert.deepEqual(result.network?.nodeLabels, input.coordinatesAngstrom.map((_, index) => `S${index + 1}`));
+    assert.deepEqual(result.network?.nodeValues, fluctuations);
+    assert.match(result.network?.edgeMeaning || '', /spatial contact.*not a chemical bond/u);
+    assert.match(result.network?.coordinatesMeaning || '', /define the spatial contacts and are shown as supplied/u);
+    assert.match(result.network?.nodeValueMeaning || '', /not a calibrated B-factor/u);
+    assert.equal(result.metrics.find(item => item.label === 'GNM positive eigenvalue 1')?.units, 'dimensionless Kirchhoff eigenvalue');
+    assert.equal(result.metrics.find(item => item.label === 'GNM relative fluctuation site 1')?.units, 'relative uncalibrated model value');
+    assert.ok(gnmMetric(result, 'Maximum eigenpair residual') <= 1e-9, `${label} eigenpair residual exceeds the frozen numeric tolerance`);
+    return { eigenvalues, fluctuations, contactCount: result.network.edges.length };
+  };
+
+  const cubeInput = gnmCases['cube-edges-cutoff-4-1'].input;
+  await openSolver('first-party-gnm');
+  const gnmLicenseLink = page.locator('#evidence-content a').filter({ hasText: 'View bundled license.' });
+  assert.equal(await gnmLicenseLink.count(), 1);
+  assert.equal(await gnmLicenseLink.evaluate(link => link.href), projectLicenseUrl, 'GNM notice link must resolve to the exact project MIT license');
+  assert.deepEqual(JSON.parse(await page.locator('#input-json').inputValue()), cubeInput, 'GNM UI example must match the frozen four-field cube input');
+  const cubeHuman = await runHuman(cubeInput);
+  const cubeValues = assertGNMReference(cubeHuman, gnmCases['cube-edges-cutoff-4-1'], 'cube cutoff 4.1 human input');
+  await page.waitForFunction(() => document.querySelector('#export-button')?.disabled === false);
+  const [gnmDownload] = await Promise.all([page.waitForEvent('download'), page.locator('#export-button').click()]);
+  assert.equal(gnmDownload.suggestedFilename(), 'solver-result.json');
+  const exportedGnmPath = await gnmDownload.path();
+  assert.ok(exportedGnmPath);
+  assert.deepEqual(JSON.parse(readFileSync(exportedGnmPath, 'utf8')), cubeHuman, 'downloaded GNM JSON must equal the visible result');
+  const cubeScript = await page.evaluate(async input => await window.CrystalSolvers.run('first-party-gnm', input), cubeInput);
+  assert.deepEqual(cubeScript, cubeHuman, 'GNM human, script, and exported result must agree');
+  assert.match(await page.locator('#geometry-note').textContent(), /not a chemical bond.*relative uncalibrated/u);
+  const cubeImage = capture('first-party-gnm-cube.png', await page.locator('#viewer-host canvas').first().screenshot());
+  const cubeBounds = await page.evaluate(() => {
+    const frame = document.querySelector('.viewer-frame')?.getBoundingClientRect();
+    const canvas = document.querySelector('#viewer-host canvas')?.getBoundingClientRect();
+    return frame && canvas ? { frame: { left: frame.left, top: frame.top, right: frame.right, bottom: frame.bottom },
+      canvas: { left: canvas.left, top: canvas.top, right: canvas.right, bottom: canvas.bottom } } : null;
+  });
+  assert.ok(cubeBounds && cubeBounds.canvas.left >= cubeBounds.frame.left - 1 && cubeBounds.canvas.top >= cubeBounds.frame.top - 1
+    && cubeBounds.canvas.right <= cubeBounds.frame.right + 1 && cubeBounds.canvas.bottom <= cubeBounds.frame.bottom + 1,
+  'first-party GNM cube must remain inside the visible viewer');
+  assert.equal(new Set(cubeHuman.network.nodeLabels).size, 8, 'the cube screenshot must represent eight distinctly labeled sites');
+  assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'GRAPH · INTERACTIVE 3D');
+  check('first-party-gnm-cube-human-script-export-and-contained-labeled-3d-match-analytic-reference', {
+    ...cubeValues, inputName: cubeInput.name, nodeCount: cubeHuman.network.nodeLabels.length,
+    suppliedCoordinatesPreserved: true, contactsAreSpatialNotChemicalBonds: true,
+    screenshot: cubeImage.name, screenshotSha256: cubeImage.sha256, viewerContained: true,
+    exportFileName: gnmDownload.suggestedFilename(), fixtureSha256: gnmCubeFixtureSha256,
+  });
+
+  const changedCutoff = gnmCases['cube-distance-1-or-2-cutoff-5-5'].input;
+  const cutoff55 = await page.evaluate(async input => await window.CrystalSolvers.run('first-party-gnm', input), changedCutoff);
+  const cutoff55Values = assertGNMReference(cutoff55, gnmCases['cube-distance-1-or-2-cutoff-5-5'], 'cube cutoff 5.5 changed input');
+  assert.notDeepEqual(cutoff55.network.edges, cubeHuman.network.edges, 'changing the cutoff must change the contact graph');
+  check('first-party-gnm-changed-cutoff-matches-24-contact-spectrum-and-fluctuation-reference', {
+    ...cutoff55Values, inputName: changedCutoff.name, changedInputResponse: true, fixtureSha256: gnmCubeFixtureSha256,
+  });
+
+  const expectGnmUiError = async (input, pattern, label) => {
+    await page.locator('#clear-button').click();
+    await page.locator('#input-json').fill(JSON.stringify(input));
+    await page.locator('#run-button').click();
+    await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'error', null, { timeout: 20000 });
+    const status = (await page.locator('#run-status').textContent()).trim();
+    assert.match(status, pattern, label);
+    assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}', `${label}: rejected request must not leave stale output`);
+    assert.equal(await page.locator('#export-button').isDisabled(), true, `${label}: rejected request must not be exportable`);
+    assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'NO MODEL', `${label}: rejected request must clear geometry`);
+    return status;
+  };
+  const disconnectedStatus = await expectGnmUiError(gnmCases['cube-disconnected-cutoff-3-0'].input, /connected/u, 'disconnected graph must be rejected');
+  check('first-party-gnm-disconnected-graph-rejects-and-clears-result-export-and-viewer', { status: disconnectedStatus.slice(0, 280) });
+  const partialStatus = await expectGnmUiError(gnmCases['cube-partial-degenerate-selected-mode-1'].input, /split a degenerate/u, 'partial degenerate selection must be rejected');
+  check('first-party-gnm-partial-degenerate-mode-selection-rejects-without-stale-result', { status: partialStatus.slice(0, 280) });
+  const invalidStatus = await expectGnmUiError({ ...cubeInput, unexpected: true }, /exactly/u, 'GNM input must enforce the exact four-field contract');
+  check('first-party-gnm-invalid-four-field-input-is-visible-and-does-not-leave-output', { status: invalidStatus.slice(0, 280) });
+
+  await page.locator('#clear-button').click();
+  const cancelGnmInput = { name: 'cancel-bounded-64-site-path',
+    coordinatesAngstrom: Array.from({ length: 64 }, (_, index) => [index * 3, 0, 0]), cutoffAngstrom: 3.1, modeCount: 63 };
+  const pendingGnm = await page.evaluate(async input => {
+    const pending = window.CrystalSolvers.run('first-party-gnm', input);
+    document.querySelector('#cancel-button').click();
+    const [settled] = await Promise.allSettled([pending]);
+    return { state: settled.status, name: settled.reason?.name };
+  }, cancelGnmInput);
+  assert.equal(pendingGnm.state, 'rejected'); assert.equal(pendingGnm.name, 'AbortError');
+  await page.locator('#clear-button').click();
+  assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}');
+  assert.equal(await page.locator('#export-button').isDisabled(), true);
+  assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'NO MODEL');
+  check('first-party-gnm-cancel-and-clear-abort-worker-and-remove-result-and-geometry');
+
+  const oneCrnHuman = await runHuman(gnm1crnInput);
+  assert.deepEqual(oneCrnHuman.network.nodeCoordinatesAngstrom, gnm1crnInput.coordinatesAngstrom, '1CRN input coordinates must be preserved');
+  assert.equal(oneCrnHuman.network.edges.length, gnm1crnReference.contactCount);
+  assert.equal(gnmMetric(oneCrnHuman, 'Contact count'), 186);
+  const oneCrnEdges = gnm1crnReference.contactPairsResidueNumbers.map(([left, right]) => [left - 1, right - 1]);
+  assert.deepEqual(oneCrnHuman.network.edges, oneCrnEdges, 'all 186 spatial contacts must match the frozen one-based pairs');
+  const oneCrnSpectrum = oneCrnHuman.metrics.filter(item => /^GNM positive eigenvalue \d+$/u.test(item.label)).map(item => item.value);
+  assert.equal(oneCrnSpectrum.length, 45, '1CRN must return its full positive Laplacian spectrum');
+  assert.ok(oneCrnSpectrum.every(value => Number.isFinite(value) && value > 0));
+  assert.ok(Math.abs(oneCrnSpectrum.reduce((sum, value) => sum + value, 0) - 372) < 1e-8, '1CRN spectrum trace must equal twice the 186-contact count');
+  const oneCrnDegrees = Array(46).fill(0);
+  for (const [left, right] of oneCrnEdges) { oneCrnDegrees[left]++; oneCrnDegrees[right]++; }
+  const oneCrnExpectedTraceSquared = oneCrnDegrees.reduce((sum, degree) => sum + degree * degree, 0) + 372;
+  assert.ok(Math.abs(oneCrnSpectrum.reduce((sum, value) => sum + value * value, 0) - oneCrnExpectedTraceSquared) < 1e-7,
+    '1CRN squared-spectrum trace must match the frozen graph degree invariant');
+  const oneCrnExpectedFluctuations = gnm1crnReference.relativeFluctuationReference.map(row => row.value);
+  const oneCrnActualFluctuations = gnm1crnInput.coordinatesAngstrom.map((_, index) => gnmMetric(oneCrnHuman, `GNM relative fluctuation site ${index + 1}`));
+  for (let index = 0; index < oneCrnExpectedFluctuations.length; index++) {
+    const relativeError = Math.abs(oneCrnActualFluctuations[index] - oneCrnExpectedFluctuations[index]) / Math.abs(oneCrnExpectedFluctuations[index]);
+    assert.ok(relativeError <= gnm1crnReference.relativeFluctuationComparisonTolerance,
+      `previously exposed 1CRN site ${index + 1} relative fluctuation ${relativeError} exceeds frozen tolerance`);
+  }
+  check('first-party-gnm-prior-1crn-regression-matches-contact-set-full-spectrum-invariants-and-frozen-fluctuations', {
+    inputName: gnm1crnInput.name, nodeCount: 46, contactCount: 186, positiveEigenvalueCount: oneCrnSpectrum.length,
+    contactPairsZeroBased: oneCrnHuman.network.edges, positiveEigenvalues: oneCrnSpectrum,
+    relativeFluctuations: oneCrnActualFluctuations,
+    spectrumTrace: oneCrnSpectrum.reduce((sum, value) => sum + value, 0), spectrumSquaredTrace: oneCrnSpectrum.reduce((sum, value) => sum + value * value, 0),
+    maximumRelativeFluctuationError: Math.max(...oneCrnActualFluctuations.map((value, index) => Math.abs(value - oneCrnExpectedFluctuations[index]) / Math.abs(oneCrnExpectedFluctuations[index]))),
+    tolerance: gnm1crnReference.relativeFluctuationComparisonTolerance, inputFixtureSha256: gnm1crnInputSha256,
+    referenceFixtureSha256: gnm1crnReferenceSha256, priorRegressionOnly: true,
+  });
+  assert.deepEqual(await page.evaluate(() => window.__solverCheckCspViolations || []), [], 'first-party GNM module workers must not trigger CSP violations');
+  check('first-party-gnm-same-origin-worker-strict-csp-remains-clean');
+
   const cspReport = await page.evaluate(() => {
     try { return JSON.parse(sessionStorage.getItem('crystal-solver-check-csp-v1') || '{"count":0,"events":[]}'); }
     catch { return { count: -1, events: [{ kind: 'report-unavailable' }] }; }
@@ -960,8 +1138,8 @@ async function run() {
   assert.deepEqual(consoleErrors, [], 'solver browser run must not report console errors');
   assert.deepEqual(externalRequests, [], 'solver molecular inputs and calculations must remain same-origin');
   assert.equal(browserSignals.sameOriginHttpFailureCount, 0, 'same-origin requests must not return HTTP errors');
-  check('all-seven-solver-routes-zero-page-console-external-http-and-csp-errors', {
-    adapterRouteCount: 7, pageErrorCount: pageErrors.length, consoleErrorCount: consoleErrors.length,
+  check('all-eight-solver-routes-zero-page-console-external-http-and-csp-errors', {
+    adapterRouteCount: 8, pageErrorCount: pageErrors.length, consoleErrorCount: consoleErrors.length,
     externalRequestCount: externalRequests.length, sameOriginHttpFailureCount: browserSignals.sameOriginHttpFailureCount,
     sameOriginHttpFailureSamples: browserSignals.sameOriginHttpFailures.slice(0, 8),
     sameOriginRequestFailureCount: browserSignals.sameOriginRequestFailureCount,

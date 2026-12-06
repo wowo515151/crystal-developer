@@ -205,7 +205,8 @@ function renderNetwork(network) {
   el.viewerOverlay.hidden = true;
   el.viewerStatus.textContent = 'GRAPH · INTERACTIVE 3D';
   el.camera.disabled = false;
-  el.geometryNote.textContent = `${network.label} · ${network.edgeMeaning} ${network.nodeValueMeaning ? `Node size/color: ${network.nodeValueMeaning}` : ''} Coordinates are display geometry; this visualization does not imply chemical bonds or unique motion directions.`;
+  const coordinateMeaning = network.coordinatesMeaning || 'Caller-provided coordinates are shown as supplied; graph edges follow the method-specific input.';
+  el.geometryNote.textContent = `${network.label} · ${network.edgeMeaning} ${network.nodeValueMeaning ? `Node size/color: ${network.nodeValueMeaning}` : ''} ${coordinateMeaning} This visualization does not imply chemical bonds or unique motion directions.`;
 }
 
 function showResult(result) {

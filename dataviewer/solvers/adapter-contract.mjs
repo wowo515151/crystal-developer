@@ -32,13 +32,17 @@ function validateNetwork(value) {
       || !value.nodeValues.every(Number.isFinite)) throw new TypeError('Network node values must be finite and match node count.');
     nodeValues = [...value.nodeValues];
   }
-  return {
+  const network = {
     label: cleanText(value.label, 'Network label', 120),
     nodeCoordinatesAngstrom: nodeCoordinates.map(point => [...point]),
     nodeLabels: [...nodeLabels], edges: edges.map(edge => [...edge]), nodeValues,
     nodeValueMeaning: value.nodeValueMeaning == null ? '' : cleanText(value.nodeValueMeaning, 'Network node-value meaning', 240),
     edgeMeaning: value.edgeMeaning == null ? 'Undirected graph edge; not a chemical bond.' : cleanText(value.edgeMeaning, 'Network edge meaning', 240),
   };
+  if (value.coordinatesMeaning != null) {
+    network.coordinatesMeaning = cleanText(value.coordinatesMeaning, 'Network coordinate meaning', 240);
+  }
+  return network;
 }
 
 function validateProvenance(value) {

@@ -1,0 +1,1341 @@
+{
+  "schema": "crystaldeveloper.nmajs-gnm-real-structure-reference.v1",
+  "inputSha256": "6023e51ec347341033223ee9c21549b77737de5c034bbeee6ab8ae877f33057b",
+  "scientificDataSha256": "2bbb1512d29e649102a55df6395f5a8e775d1675bc5ab64a9304acc3e8cf7108",
+  "method": "unweighted Gaussian Network Model contact Kirchhoff matrix; full positive spectrum, fluctuation diag(L+)",
+  "coordinatesUsed": "IEEE-754 binary32 Float32Array conversion of selected \u00c5 coordinates, as in the accepted nmaJS worker",
+  "selection": {
+    "model": "first model; source PDB has no MODEL records and represents one coordinate set",
+    "chain": "A",
+    "atomName": "CA",
+    "altlocRule": "blank altloc preferred; if absent, maximum occupancy, then A, then lexical altloc, then lowest serial",
+    "selectedAltlocs": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "residueNumbering": "author PDB residue numbers 1 through 46 inclusive, no insertion codes",
+    "selectedResidues": [
+      {
+        "serial": 2,
+        "residueNumber": 1,
+        "residue": "THR",
+        "altLoc": ""
+      },
+      {
+        "serial": 9,
+        "residueNumber": 2,
+        "residue": "THR",
+        "altLoc": ""
+      },
+      {
+        "serial": 16,
+        "residueNumber": 3,
+        "residue": "CYS",
+        "altLoc": ""
+      },
+      {
+        "serial": 22,
+        "residueNumber": 4,
+        "residue": "CYS",
+        "altLoc": ""
+      },
+      {
+        "serial": 28,
+        "residueNumber": 5,
+        "residue": "PRO",
+        "altLoc": ""
+      },
+      {
+        "serial": 35,
+        "residueNumber": 6,
+        "residue": "SER",
+        "altLoc": ""
+      },
+      {
+        "serial": 41,
+        "residueNumber": 7,
+        "residue": "ILE",
+        "altLoc": ""
+      },
+      {
+        "serial": 49,
+        "residueNumber": 8,
+        "residue": "VAL",
+        "altLoc": ""
+      },
+      {
+        "serial": 56,
+        "residueNumber": 9,
+        "residue": "ALA",
+        "altLoc": ""
+      },
+      {
+        "serial": 61,
+        "residueNumber": 10,
+        "residue": "ARG",
+        "altLoc": ""
+      },
+      {
+        "serial": 72,
+        "residueNumber": 11,
+        "residue": "SER",
+        "altLoc": ""
+      },
+      {
+        "serial": 78,
+        "residueNumber": 12,
+        "residue": "ASN",
+        "altLoc": ""
+      },
+      {
+        "serial": 86,
+        "residueNumber": 13,
+        "residue": "PHE",
+        "altLoc": ""
+      },
+      {
+        "serial": 97,
+        "residueNumber": 14,
+        "residue": "ASN",
+        "altLoc": ""
+      },
+      {
+        "serial": 105,
+        "residueNumber": 15,
+        "residue": "VAL",
+        "altLoc": ""
+      },
+      {
+        "serial": 112,
+        "residueNumber": 16,
+        "residue": "CYS",
+        "altLoc": ""
+      },
+      {
+        "serial": 118,
+        "residueNumber": 17,
+        "residue": "ARG",
+        "altLoc": ""
+      },
+      {
+        "serial": 129,
+        "residueNumber": 18,
+        "residue": "LEU",
+        "altLoc": ""
+      },
+      {
+        "serial": 137,
+        "residueNumber": 19,
+        "residue": "PRO",
+        "altLoc": ""
+      },
+      {
+        "serial": 144,
+        "residueNumber": 20,
+        "residue": "GLY",
+        "altLoc": ""
+      },
+      {
+        "serial": 148,
+        "residueNumber": 21,
+        "residue": "THR",
+        "altLoc": ""
+      },
+      {
+        "serial": 155,
+        "residueNumber": 22,
+        "residue": "PRO",
+        "altLoc": ""
+      },
+      {
+        "serial": 162,
+        "residueNumber": 23,
+        "residue": "GLU",
+        "altLoc": ""
+      },
+      {
+        "serial": 171,
+        "residueNumber": 24,
+        "residue": "ALA",
+        "altLoc": ""
+      },
+      {
+        "serial": 176,
+        "residueNumber": 25,
+        "residue": "ILE",
+        "altLoc": ""
+      },
+      {
+        "serial": 184,
+        "residueNumber": 26,
+        "residue": "CYS",
+        "altLoc": ""
+      },
+      {
+        "serial": 190,
+        "residueNumber": 27,
+        "residue": "ALA",
+        "altLoc": ""
+      },
+      {
+        "serial": 195,
+        "residueNumber": 28,
+        "residue": "THR",
+        "altLoc": ""
+      },
+      {
+        "serial": 202,
+        "residueNumber": 29,
+        "residue": "TYR",
+        "altLoc": ""
+      },
+      {
+        "serial": 214,
+        "residueNumber": 30,
+        "residue": "THR",
+        "altLoc": ""
+      },
+      {
+        "serial": 221,
+        "residueNumber": 31,
+        "residue": "GLY",
+        "altLoc": ""
+      },
+      {
+        "serial": 225,
+        "residueNumber": 32,
+        "residue": "CYS",
+        "altLoc": ""
+      },
+      {
+        "serial": 231,
+        "residueNumber": 33,
+        "residue": "ILE",
+        "altLoc": ""
+      },
+      {
+        "serial": 239,
+        "residueNumber": 34,
+        "residue": "ILE",
+        "altLoc": ""
+      },
+      {
+        "serial": 247,
+        "residueNumber": 35,
+        "residue": "ILE",
+        "altLoc": ""
+      },
+      {
+        "serial": 255,
+        "residueNumber": 36,
+        "residue": "PRO",
+        "altLoc": ""
+      },
+      {
+        "serial": 262,
+        "residueNumber": 37,
+        "residue": "GLY",
+        "altLoc": ""
+      },
+      {
+        "serial": 266,
+        "residueNumber": 38,
+        "residue": "ALA",
+        "altLoc": ""
+      },
+      {
+        "serial": 271,
+        "residueNumber": 39,
+        "residue": "THR",
+        "altLoc": ""
+      },
+      {
+        "serial": 278,
+        "residueNumber": 40,
+        "residue": "CYS",
+        "altLoc": ""
+      },
+      {
+        "serial": 284,
+        "residueNumber": 41,
+        "residue": "PRO",
+        "altLoc": ""
+      },
+      {
+        "serial": 291,
+        "residueNumber": 42,
+        "residue": "GLY",
+        "altLoc": ""
+      },
+      {
+        "serial": 295,
+        "residueNumber": 43,
+        "residue": "ASP",
+        "altLoc": ""
+      },
+      {
+        "serial": 303,
+        "residueNumber": 44,
+        "residue": "TYR",
+        "altLoc": ""
+      },
+      {
+        "serial": 315,
+        "residueNumber": 45,
+        "residue": "ALA",
+        "altLoc": ""
+      },
+      {
+        "serial": 320,
+        "residueNumber": 46,
+        "residue": "ASN",
+        "altLoc": ""
+      }
+    ],
+    "expectedAndSelectedCount": 46
+  },
+  "cutoffAngstrom": 7.3,
+  "modeCount": 45,
+  "nodeCount": 46,
+  "contactCount": 186,
+  "contactPairsResidueNumbers": [
+    [
+      1,
+      2
+    ],
+    [
+      1,
+      3
+    ],
+    [
+      1,
+      34
+    ],
+    [
+      1,
+      35
+    ],
+    [
+      1,
+      36
+    ],
+    [
+      1,
+      37
+    ],
+    [
+      1,
+      38
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      2,
+      4
+    ],
+    [
+      2,
+      32
+    ],
+    [
+      2,
+      33
+    ],
+    [
+      2,
+      34
+    ],
+    [
+      2,
+      35
+    ],
+    [
+      3,
+      4
+    ],
+    [
+      3,
+      5
+    ],
+    [
+      3,
+      32
+    ],
+    [
+      3,
+      33
+    ],
+    [
+      3,
+      34
+    ],
+    [
+      3,
+      40
+    ],
+    [
+      3,
+      44
+    ],
+    [
+      3,
+      45
+    ],
+    [
+      3,
+      46
+    ],
+    [
+      4,
+      5
+    ],
+    [
+      4,
+      6
+    ],
+    [
+      4,
+      9
+    ],
+    [
+      4,
+      10
+    ],
+    [
+      4,
+      31
+    ],
+    [
+      4,
+      32
+    ],
+    [
+      4,
+      33
+    ],
+    [
+      4,
+      44
+    ],
+    [
+      4,
+      45
+    ],
+    [
+      4,
+      46
+    ],
+    [
+      5,
+      6
+    ],
+    [
+      5,
+      7
+    ],
+    [
+      5,
+      9
+    ],
+    [
+      5,
+      31
+    ],
+    [
+      5,
+      32
+    ],
+    [
+      5,
+      43
+    ],
+    [
+      5,
+      44
+    ],
+    [
+      5,
+      45
+    ],
+    [
+      5,
+      46
+    ],
+    [
+      6,
+      7
+    ],
+    [
+      6,
+      8
+    ],
+    [
+      6,
+      9
+    ],
+    [
+      6,
+      10
+    ],
+    [
+      6,
+      44
+    ],
+    [
+      6,
+      45
+    ],
+    [
+      6,
+      46
+    ],
+    [
+      7,
+      8
+    ],
+    [
+      7,
+      9
+    ],
+    [
+      7,
+      10
+    ],
+    [
+      7,
+      11
+    ],
+    [
+      7,
+      46
+    ],
+    [
+      8,
+      9
+    ],
+    [
+      8,
+      10
+    ],
+    [
+      8,
+      11
+    ],
+    [
+      8,
+      12
+    ],
+    [
+      9,
+      10
+    ],
+    [
+      9,
+      11
+    ],
+    [
+      9,
+      12
+    ],
+    [
+      9,
+      13
+    ],
+    [
+      9,
+      30
+    ],
+    [
+      9,
+      31
+    ],
+    [
+      9,
+      32
+    ],
+    [
+      10,
+      11
+    ],
+    [
+      10,
+      12
+    ],
+    [
+      10,
+      13
+    ],
+    [
+      10,
+      14
+    ],
+    [
+      10,
+      32
+    ],
+    [
+      10,
+      46
+    ],
+    [
+      11,
+      12
+    ],
+    [
+      11,
+      13
+    ],
+    [
+      11,
+      14
+    ],
+    [
+      11,
+      15
+    ],
+    [
+      12,
+      13
+    ],
+    [
+      12,
+      14
+    ],
+    [
+      12,
+      15
+    ],
+    [
+      12,
+      16
+    ],
+    [
+      12,
+      30
+    ],
+    [
+      13,
+      14
+    ],
+    [
+      13,
+      15
+    ],
+    [
+      13,
+      16
+    ],
+    [
+      13,
+      17
+    ],
+    [
+      13,
+      26
+    ],
+    [
+      13,
+      27
+    ],
+    [
+      13,
+      30
+    ],
+    [
+      14,
+      15
+    ],
+    [
+      14,
+      16
+    ],
+    [
+      14,
+      17
+    ],
+    [
+      14,
+      18
+    ],
+    [
+      15,
+      16
+    ],
+    [
+      15,
+      17
+    ],
+    [
+      15,
+      18
+    ],
+    [
+      16,
+      17
+    ],
+    [
+      16,
+      18
+    ],
+    [
+      16,
+      19
+    ],
+    [
+      16,
+      21
+    ],
+    [
+      16,
+      26
+    ],
+    [
+      17,
+      18
+    ],
+    [
+      17,
+      19
+    ],
+    [
+      17,
+      20
+    ],
+    [
+      17,
+      21
+    ],
+    [
+      17,
+      22
+    ],
+    [
+      17,
+      23
+    ],
+    [
+      17,
+      26
+    ],
+    [
+      18,
+      19
+    ],
+    [
+      18,
+      20
+    ],
+    [
+      18,
+      21
+    ],
+    [
+      19,
+      20
+    ],
+    [
+      19,
+      21
+    ],
+    [
+      20,
+      21
+    ],
+    [
+      20,
+      22
+    ],
+    [
+      21,
+      22
+    ],
+    [
+      21,
+      23
+    ],
+    [
+      21,
+      25
+    ],
+    [
+      21,
+      26
+    ],
+    [
+      22,
+      23
+    ],
+    [
+      22,
+      24
+    ],
+    [
+      22,
+      25
+    ],
+    [
+      22,
+      26
+    ],
+    [
+      23,
+      24
+    ],
+    [
+      23,
+      25
+    ],
+    [
+      23,
+      26
+    ],
+    [
+      23,
+      27
+    ],
+    [
+      24,
+      25
+    ],
+    [
+      24,
+      26
+    ],
+    [
+      24,
+      27
+    ],
+    [
+      24,
+      28
+    ],
+    [
+      24,
+      34
+    ],
+    [
+      25,
+      26
+    ],
+    [
+      25,
+      27
+    ],
+    [
+      25,
+      28
+    ],
+    [
+      25,
+      29
+    ],
+    [
+      26,
+      27
+    ],
+    [
+      26,
+      28
+    ],
+    [
+      26,
+      29
+    ],
+    [
+      26,
+      30
+    ],
+    [
+      27,
+      28
+    ],
+    [
+      27,
+      29
+    ],
+    [
+      27,
+      30
+    ],
+    [
+      27,
+      31
+    ],
+    [
+      27,
+      32
+    ],
+    [
+      27,
+      33
+    ],
+    [
+      27,
+      34
+    ],
+    [
+      28,
+      29
+    ],
+    [
+      28,
+      30
+    ],
+    [
+      28,
+      31
+    ],
+    [
+      28,
+      32
+    ],
+    [
+      29,
+      30
+    ],
+    [
+      29,
+      31
+    ],
+    [
+      30,
+      31
+    ],
+    [
+      30,
+      32
+    ],
+    [
+      31,
+      32
+    ],
+    [
+      31,
+      33
+    ],
+    [
+      32,
+      33
+    ],
+    [
+      32,
+      34
+    ],
+    [
+      33,
+      34
+    ],
+    [
+      33,
+      35
+    ],
+    [
+      34,
+      35
+    ],
+    [
+      34,
+      36
+    ],
+    [
+      35,
+      36
+    ],
+    [
+      35,
+      37
+    ],
+    [
+      36,
+      37
+    ],
+    [
+      36,
+      38
+    ],
+    [
+      37,
+      38
+    ],
+    [
+      37,
+      39
+    ],
+    [
+      38,
+      39
+    ],
+    [
+      38,
+      40
+    ],
+    [
+      39,
+      40
+    ],
+    [
+      39,
+      41
+    ],
+    [
+      40,
+      41
+    ],
+    [
+      40,
+      42
+    ],
+    [
+      40,
+      44
+    ],
+    [
+      40,
+      45
+    ],
+    [
+      41,
+      42
+    ],
+    [
+      41,
+      43
+    ],
+    [
+      41,
+      44
+    ],
+    [
+      41,
+      45
+    ],
+    [
+      42,
+      43
+    ],
+    [
+      42,
+      44
+    ],
+    [
+      42,
+      45
+    ],
+    [
+      43,
+      44
+    ],
+    [
+      43,
+      45
+    ],
+    [
+      44,
+      45
+    ],
+    [
+      44,
+      46
+    ],
+    [
+      45,
+      46
+    ]
+  ],
+  "minimumAbsoluteDistanceToCutoffAngstrom": 0.02550947825512484,
+  "relativeFluctuationComparisonTolerance": 0.0002,
+  "relativeFluctuationReference": [
+    {
+      "residueNumber": 1,
+      "residue": "THR",
+      "value": 0.2196543360518518
+    },
+    {
+      "residueNumber": 2,
+      "residue": "THR",
+      "value": 0.1795889678304649
+    },
+    {
+      "residueNumber": 3,
+      "residue": "CYS",
+      "value": 0.11565586349662606
+    },
+    {
+      "residueNumber": 4,
+      "residue": "CYS",
+      "value": 0.10198026232470761
+    },
+    {
+      "residueNumber": 5,
+      "residue": "PRO",
+      "value": 0.11511971404266848
+    },
+    {
+      "residueNumber": 6,
+      "residue": "SER",
+      "value": 0.13996665928947205
+    },
+    {
+      "residueNumber": 7,
+      "residue": "ILE",
+      "value": 0.17608926695901045
+    },
+    {
+      "residueNumber": 8,
+      "residue": "VAL",
+      "value": 0.20426834906975755
+    },
+    {
+      "residueNumber": 9,
+      "residue": "ALA",
+      "value": 0.10180403354287568
+    },
+    {
+      "residueNumber": 10,
+      "residue": "ARG",
+      "value": 0.11279648981743738
+    },
+    {
+      "residueNumber": 11,
+      "residue": "SER",
+      "value": 0.16048770819587072
+    },
+    {
+      "residueNumber": 12,
+      "residue": "ASN",
+      "value": 0.143182496506153
+    },
+    {
+      "residueNumber": 13,
+      "residue": "PHE",
+      "value": 0.11700378131415266
+    },
+    {
+      "residueNumber": 14,
+      "residue": "ASN",
+      "value": 0.16820952123526084
+    },
+    {
+      "residueNumber": 15,
+      "residue": "VAL",
+      "value": 0.1929251761586493
+    },
+    {
+      "residueNumber": 16,
+      "residue": "CYS",
+      "value": 0.1630482724358609
+    },
+    {
+      "residueNumber": 17,
+      "residue": "ARG",
+      "value": 0.147307677961673
+    },
+    {
+      "residueNumber": 18,
+      "residue": "LEU",
+      "value": 0.2179529734887669
+    },
+    {
+      "residueNumber": 19,
+      "residue": "PRO",
+      "value": 0.2897605011400333
+    },
+    {
+      "residueNumber": 20,
+      "residue": "GLY",
+      "value": 0.29036506331422784
+    },
+    {
+      "residueNumber": 21,
+      "residue": "THR",
+      "value": 0.17676559020569838
+    },
+    {
+      "residueNumber": 22,
+      "residue": "PRO",
+      "value": 0.2048017618946693
+    },
+    {
+      "residueNumber": 23,
+      "residue": "GLU",
+      "value": 0.19475580812086601
+    },
+    {
+      "residueNumber": 24,
+      "residue": "ALA",
+      "value": 0.1819926749315205
+    },
+    {
+      "residueNumber": 25,
+      "residue": "ILE",
+      "value": 0.17367291421452558
+    },
+    {
+      "residueNumber": 26,
+      "residue": "CYS",
+      "value": 0.12045561844588394
+    },
+    {
+      "residueNumber": 27,
+      "residue": "ALA",
+      "value": 0.1051290277355421
+    },
+    {
+      "residueNumber": 28,
+      "residue": "THR",
+      "value": 0.15739805747906532
+    },
+    {
+      "residueNumber": 29,
+      "residue": "TYR",
+      "value": 0.2046748145913561
+    },
+    {
+      "residueNumber": 30,
+      "residue": "THR",
+      "value": 0.1324399355303174
+    },
+    {
+      "residueNumber": 31,
+      "residue": "GLY",
+      "value": 0.12832391666070386
+    },
+    {
+      "residueNumber": 32,
+      "residue": "CYS",
+      "value": 0.09589500260513324
+    },
+    {
+      "residueNumber": 33,
+      "residue": "ILE",
+      "value": 0.14868979535929278
+    },
+    {
+      "residueNumber": 34,
+      "residue": "ILE",
+      "value": 0.14207241821909128
+    },
+    {
+      "residueNumber": 35,
+      "residue": "ILE",
+      "value": 0.24162241070580254
+    },
+    {
+      "residueNumber": 36,
+      "residue": "PRO",
+      "value": 0.30520478215811103
+    },
+    {
+      "residueNumber": 37,
+      "residue": "GLY",
+      "value": 0.3232202285875211
+    },
+    {
+      "residueNumber": 38,
+      "residue": "ALA",
+      "value": 0.31512819396485064
+    },
+    {
+      "residueNumber": 39,
+      "residue": "THR",
+      "value": 0.36390935426991566
+    },
+    {
+      "residueNumber": 40,
+      "residue": "CYS",
+      "value": 0.21410725961544175
+    },
+    {
+      "residueNumber": 41,
+      "residue": "PRO",
+      "value": 0.25486680021522884
+    },
+    {
+      "residueNumber": 42,
+      "residue": "GLY",
+      "value": 0.28996256455403974
+    },
+    {
+      "residueNumber": 43,
+      "residue": "ASP",
+      "value": 0.2758754141531984
+    },
+    {
+      "residueNumber": 44,
+      "residue": "TYR",
+      "value": 0.14737751085611445
+    },
+    {
+      "residueNumber": 45,
+      "residue": "ALA",
+      "value": 0.14737751085611445
+    },
+    {
+      "residueNumber": 46,
+      "residue": "ASN",
+      "value": 0.15494177374292506
+    }
+  ],
+  "checks": {
+    "laplacianSymmetric": true,
+    "laplacianRowSumsZero": true,
+    "contactGraphConnected": true,
+    "regularizedInverseMaxResidual": 1.2212453270876722e-15,
+    "pseudoinverseProjectionMaxResidual": 1.3322676295501878e-15,
+    "pseudoinverseSymmetryMaxResidual": 5.551115123125783e-17,
+    "pseudoinverseRowSumMaxResidual": 1.2906342661267445e-15,
+    "minimumFluctuationPositive": 0.09589500260513324
+  },
+  "formula": "L+ = inverse(L + J/N) - J/N for a connected unweighted graph; relative node fluctuation is diagonal(L+).",
+  "limitations": [
+    "This is a coarse-grained C-alpha-like GNM contact-network reference, not atomistic energy, molecular dynamics, or a calibrated B-factor prediction.",
+    "Scalar GNM relative fluctuations do not determine unique three-dimensional displacement directions.",
+    "The coordinate file is an experimental crystal structure (1.50 \u00c5 resolution); the contact model omits solvent, crystal packing and environment-specific dynamics."
+  ]
+}

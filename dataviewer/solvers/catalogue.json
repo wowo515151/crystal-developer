@@ -106,25 +106,6 @@
       "reason": "The upstream app uses an app-private worker contract and multipage bundle; rebasing it into the shared static Pages UI with human/script input and numeric/3D output exceeds this tranche. This is a current-tranche deferral, not an infeasibility claim."
     },
     {
-      "id": "webgpu-q",
-      "name": "webgpu-q",
-      "domain": "Molecular quantum chemistry and many-body models",
-      "execution": "local-browser-webgpu",
-      "implementationStatus": "skipped",
-      "proofStatus": "Pinned source/API and static-hosting review completed; not integrated or independently qualified.",
-      "primaryLinks": [
-        {
-          "label": "webgpu-q application",
-          "url": "https://webgpu-q.vercel.app/"
-        },
-        {
-          "label": "webgpu-q source project",
-          "url": "https://github.com/abgnydn/webgpu-q"
-        }
-      ],
-      "reason": "A bounded adapter would need input/result normalization, per-file license mapping and a Vite repository-subpath build; independent CPU and GPU Chrome acceptance and strict-CSP compatibility remain unproven. The documented CPU paths make follow-on work plausible; this is a current-tranche deferral."
-    },
-    {
       "id": "qft-rhf-sto3g",
       "name": "Molecules through the lens of quantum field theory",
       "domain": "Educational molecular quantum chemistry",
@@ -347,11 +328,23 @@
       "implementationStatus": "implemented",
       "proofStatus": "Pinned Chrome CPU run matched the independently documented H2 RHF/STO-3G total energy, reproduced the nuclear-repulsion source-unit value, responded to changed geometry, and rendered both hydrogen atoms inside the viewer panel; public deployed verification is pending.",
       "primaryLinks": [
+        { "label": "webgpu-q application and general WebGPU route", "url": "https://webgpu-q.vercel.app/" },
+        { "label": "webgpu-q source project", "url": "https://github.com/abgnydn/webgpu-q" },
         { "label": "Pinned webgpu-q v0.12.0 source", "url": "https://github.com/abgnydn/webgpu-q/tree/aad6fc7525488242b0665a7e0c5df019a1810b02" },
         { "label": "Pinned CPU RHF implementation", "url": "https://github.com/abgnydn/webgpu-q/blob/aad6fc7525488242b0665a7e0c5df019a1810b02/src/chemistry/hf-scf.ts" },
         { "label": "Independent PySCF RHF/STO-3G H2 reference", "url": "https://qiskit-community.github.io/qiskit-nature/tutorials/01_electronic_structure.html" }
       ],
-      "reason": "The public route is deliberately limited to neutral singlet H2 on the CPU path with supplied, unoptimized geometry. It makes no GPU or general-molecule accuracy claim; electronic energy is source-derived as total minus nuclear repulsion. MIT, PySCF-derived Apache-2.0, and CC-BY-4.0 basis attribution notices accompany the bundle."
+      "reason": "The public route is deliberately limited to neutral singlet H2 on the CPU path with supplied, unoptimized geometry. It makes no GPU or general-molecule accuracy claim; electronic energy is source-derived as total minus nuclear repulsion. MIT, PySCF-derived Apache-2.0, and CC-BY-4.0 basis attribution notices accompany the bundle. The earlier general webgpu-q entry was a broader route deferral: WebGPU execution, many-body models, and general chemistry remain unintegrated and unverified.",
+      "history": {
+        "previousCandidate": {
+          "id": "webgpu-q",
+          "domain": "Molecular quantum chemistry and many-body models",
+          "execution": "local-browser-webgpu",
+          "implementationStatus": "skipped",
+          "proofStatus": "Pinned source/API and static-hosting review completed; not integrated or independently qualified.",
+          "reason": "A bounded adapter would need input/result normalization, per-file license mapping and a Vite repository-subpath build; independent CPU and GPU Chrome acceptance and strict-CSP compatibility remain unproven. The documented CPU paths make follow-on work plausible; this was a current-tranche deferral."
+        }
+      }
     },
     {
       "id": "huckel-pi",
@@ -365,6 +358,20 @@
         { "label": "UC Davis course notes · Hückel approximations", "url": "https://chem.libretexts.org/Courses/University_of_California_Davis/Chem_110B%3A_Physical_Chemistry_II/Chapter_10A%3A_Electronic_Structure_Fundamentals/2.08%3A_Further_approximations_in_MO_theory" }
       ],
       "reason": "This first-party closed-shell π-only Hückel model uses the caller's carbon pz graph; display coordinates do not define the graph. Alpha and beta are illustrative and unfitted. It is not ab initio, SCF, a molecular total energy, geometry optimization, or a physically calibrated prediction."
+    },
+    {
+      "id": "first-party-gnm",
+      "name": "First-party Gaussian Network Model",
+      "domain": "Coarse-grained spatial contact networks",
+      "execution": "local-browser-javascript",
+      "implementationStatus": "implemented",
+      "proofStatus": "First-party adapter and frozen analytic/1CRN fixtures are integrated; normal hosted Chrome numeric, human/script, and contained-3D verification is pending.",
+      "primaryLinks": [
+        { "label": "Bahar, Atilgan & Erman, 1997 · Gaussian network model", "url": "https://pubmed.ncbi.nlm.nih.gov/9218955/" },
+        { "label": "Original GNM paper", "url": "https://ccbb.pitt.edu/archive/PDFs/DynPro97.pdf" },
+        { "label": "oGNM method · Kirchhoff matrix and mode expansion", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC1538811/" }
+      ],
+      "reason": "This is a separate original first-party graph technique and is not an nmaJS modification or fallback. It uses the supplied coordinates to define unweighted contacts and display positions, then reports relative, uncalibrated graph fluctuations. It does not predict B-factors, calculate atomistic energies, run molecular dynamics, or determine unique displacement directions. Together with first-party Hückel, the directory has two original techniques sharing only a symmetric eigensolver helper alongside six external engines."
     }
   ]
 }
