@@ -14,7 +14,7 @@ test('retired OCL-only pilot is disabled after registry expansion', () => {
   assert.match(workflow, /Retired private molecular solver pilot/u);
 });
 
-test('current solver browser checker covers both independent engine reference profiles', () => {
+test('current solver browser checker covers five adapters and three new source-bound runtimes', () => {
   assert.match(checker, /process\.env\.PAGES_URL/u);
   assert.match(checker, /process\.env\.EXPECTED_SOURCE_COMMIT/u);
   assert.match(checker, /https:\/\/wowo515151\.github\.io/u);
@@ -31,7 +31,13 @@ test('current solver browser checker covers both independent engine reference pr
   assert.match(checker, /qft-rhf-sto3g-h2\.png/u);
   assert.match(checker, /independent H2 RHF\/STO-3G energy reference/u);
   assert.match(checker, /scf/i);
-  assert.match(checker, /published-research-directory-separates-two-runnable-engines/u);
+  assert.match(checker, /published-research-directory-separates-five-runnable-engines/u);
+  assert.match(checker, /nmajs-path-and-triangle-match-independent-graph-spectrum/u);
+  assert.match(checker, /openmm-lj-energy-force-units-script-parity/u);
+  assert.match(checker, /webgpu-q-cpu-h2-reference-decomposition/u);
+  assert.match(checker, /published-nmajs-manifest-and-exact-runtime-files/u);
+  assert.match(checker, /published-openmm-manifest-and-exact-runtime-files/u);
+  assert.match(checker, /published-webgpu-q-manifest-binds-cpu-bundle/u);
 });
 
 test('normal Pages build and deployed Chrome jobs both retain the bounded solver report and PNG', () => {
@@ -41,9 +47,14 @@ test('normal Pages build and deployed Chrome jobs both retain the bounded solver
   assert.match(pagesWorkflow, /dataviewer-evidence\/solver-browser\.json/u);
   assert.match(pagesWorkflow, /dataviewer-evidence\/solver-browser-images\/\*\.png/u);
   assert.match(pagesWorkflow, /stage-qft-rhf-runtime\.py/u);
+  assert.match(pagesWorkflow, /stage-public-solver-runtimes\.mjs/u);
+  assert.match(pagesWorkflow, /tests\/solver-second-pass\.test\.mjs/u);
+  assert.match(pagesWorkflow, /dataviewer-evidence\/solver-runtime-stage\.json/u);
   assert.match(siteBuilder, /publishQftRHFSTO3GRuntime/u);
   assert.ok(pagesWorkflow.indexOf('Build the R1 workbench and package the DataViewer portal')
     < pagesWorkflow.indexOf('Verify packaged browser molecular solvers in Chrome'));
+  assert.ok(pagesWorkflow.indexOf('Stage exact pinned secondary browser solver runtimes on the hosted runner')
+    < pagesWorkflow.indexOf('Build the R1 workbench and package the DataViewer portal'));
   assert.ok(pagesWorkflow.indexOf('Verify published browser molecular solvers in Chrome')
     < pagesWorkflow.indexOf('Retain actual-origin JSON evidence'));
   assert.match(siteBuilder, /This stored-field library contains acquired source data[\s\S]*?Separate runnable browser adapters/u);

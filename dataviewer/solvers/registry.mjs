@@ -3,6 +3,9 @@
 // runnable adapters and must not be represented as such.
 import { runOpenChemLibMMFF94 } from './adapters/openchemlib-adapter.mjs';
 import { runQftRHFSTO3G } from './adapters/qft-rhf-sto3g-adapter.mjs';
+import { runNmaJsGNM } from './adapters/nmajs-adapter.mjs';
+import { runOpenMMLennardJones } from './adapters/openmm-lj-adapter.mjs';
+import { runWebgpuQCpuH2 } from './adapters/webgpu-q-adapter.mjs';
 
 export const solverRegistry = Object.freeze([Object.freeze({
   id: 'openchemlib-mmff94',
@@ -53,6 +56,73 @@ export const solverRegistry = Object.freeze([Object.freeze({
     'Reported values are the engine’s RHF/STO-3G single-point outputs; additional engine values are not included or validated. The independent H2 reference is a single verified case.',
   ],
   run: runQftRHFSTO3G,
+}), Object.freeze({
+  id: 'nmajs-gnm',
+  name: 'nmaJS · Gaussian Network Model',
+  description: 'Compute a coarse-grained contact graph spectrum and relative, uncalibrated node fluctuation scores for supplied C-alpha-like coordinates. The 3D view draws explicit GNM contacts, not chemical bonds.',
+  status: 'Browser adapter',
+  browserExecution: 'Pinned nmaJS geometry and diagonalization modules run in a disposable same-origin browser worker using the versioned WebAssembly diagonalizer.',
+  outputEvidence: 'Reports the Kirchhoff contact graph, positive-mode eigenvalues, per-node relative fluctuations, and the supplied site coordinates in a network visualization.',
+  inputExample: {
+    name: 'three-node-path', coordinatesAngstrom: [[0, 0, 0], [3.8, 0, 0], [7.6, 0, 0]], cutoffAngstrom: 4.1, modeCount: 2,
+  },
+  evidence: [
+    { title: 'Pinned nmaJS source commit', url: 'https://github.com/JoaoRodrigues/nmaJS/tree/cb63218e4b611aec61b421d31e6eb1828567b382', checkedAt: '2026-12-06' },
+    { title: 'nmaJS GNM browser application', url: 'https://joaorodrigues.github.io/nmaJS', checkedAt: '2026-12-06' },
+    { title: 'GCC Runtime Library Exception 3.1 guidance', url: 'https://www.gnu.org/licenses/gcc-exception-3.1-faq.html', checkedAt: '2026-12-06' },
+    { title: 'Reference-LAPACK license', url: 'https://github.com/Reference-LAPACK/lapack/blob/master/LICENSE', checkedAt: '2026-12-06' },
+  ],
+  licenseNotice: 'The pinned nmaJS application is MIT-licensed; runtime notices include GCC GPL-3.0/RLE3.1, Reference-LAPACK/ReferenceBLAS, and the separate Intel LAPACKE license. See the bundled notice index and original notice files.',
+  licenseUrl: '../../assets/solvers/nmajs-cb63218e4b611aec61b421d31e6eb1828567b382/THIRD_PARTY_NOTICES.txt',
+  limits: [
+    'Coarse-grained Gaussian Network Model only: 2–64 supplied C-alpha-like sites, one connected contact graph, a finite distance cutoff, and selected positive modes.',
+    'Outputs are dimensionless graph eigenvalues and relative, uncalibrated mean-square fluctuation scores; no atomic energy, molecular dynamics, calibrated B-factors, or unique 3D displacement directions are computed.',
+    'Contact lines represent GNM spatial contacts and are not covalent bonds. No PDB fetching or remote service is used.',
+  ],
+  run: runNmaJsGNM,
+}), Object.freeze({
+  id: 'openmm-lj-pair',
+  name: 'OpenMM · two-site Lennard–Jones',
+  description: 'Evaluate a custom two-site neutral Lennard–Jones system with the OpenMM 8.2 Reference platform. Returns potential energy, force components, and the supplied geometry; no molecular parameterization or optimization is performed.',
+  status: 'Browser adapter',
+  browserExecution: 'Pinned OpenMM 8.2 WebAssembly and the Molarium C bridge run in an owned same-origin worker; the worker verifies wrapper and WASM hashes before use.',
+  outputEvidence: 'Reports energy and equal/opposite forces in native bridge units, analytic LJ residuals, and a 3D generic-site view of the supplied coordinates.',
+  inputExample: { separationAngstrom: 4.5, sigmaNm: 0.3, epsilonKjMol: 1 },
+  evidence: [
+    { title: 'Pinned Molarium Local Lab 1.0.0 runtime manifest', url: 'https://molarium.org/local-lab-manifest.json', checkedAt: '2026-12-06' },
+    { title: 'Reviewed OpenMM C bridge source', url: 'https://github.com/rafwiewiora/molarium/blob/f362735706a3455ab37f2a16d94acf9cbbccdc2e/openmm/molarium_openmm.cpp', checkedAt: '2026-12-06' },
+    { title: 'OpenMM 8.2 nonbonded parameter units', url: 'https://docs.openmm.org/8.2.0/api-python/generated/openmm.openmm.NonbondedForce.html', checkedAt: '2026-12-06' },
+    { title: 'Independent Lennard–Jones equation', url: 'https://docs.lammps.org/pair_lj.html', checkedAt: '2026-12-06' },
+  ],
+  licenseNotice: 'OpenMM 8.2 uses its MIT notice; the Molarium Apache-2.0 license, NOTICE, third-party inventory, OpenMM license, and 3Dmol BSD-3-Clause license are bundled beside the runtime.',
+  licenseUrl: '../../assets/solvers/openmm-molarium-v1.0.0/notices/NOTICE.txt',
+  limits: [
+    'Exactly two generic neutral LJ sites with explicit numeric parameters and supplied coordinates. Sites are not chemically parameterized argon atoms.',
+    'One single-point Reference-platform energy and force calculation; no geometry minimization, periodic boundary conditions, bonds, or force-field parameterization.',
+    'Reference input energy/force are checked against the analytic 12/6 equation. A matching generic-site calculation does not establish molecular accuracy.',
+  ],
+  run: runOpenMMLennardJones,
+}), Object.freeze({
+  id: 'webgpu-q-cpu-h2',
+  name: 'webgpu-q · CPU RHF / STO-3G H₂',
+  description: 'Run the pinned webgpu-q CPU RHF/STO-3G single-point path for neutral singlet H₂ at supplied coordinates. This adapter uses CPU code only and does not optimize geometry.',
+  status: 'Browser adapter',
+  browserExecution: 'The exact v0.12.0 CPU source closure is compiled in the guarded hosted site build and loaded from a same-origin disposable worker; WebGPU is not used.',
+  outputEvidence: 'Reports the RHF total energy, the source-derived electronic-energy field, nuclear repulsion, convergence, SCF iterations, and supplied XYZ geometry.',
+  inputExample: { xyzText: '2\nH2 at 0.735 angstrom along X\nH -0.367500 0.000000 0.000000\nH 0.367500 0.000000 0.000000', charge: 0, multiplicity: 1, method: 'RHF', basis: 'STO-3G' },
+  evidence: [
+    { title: 'Pinned webgpu-q v0.12.0 source', url: 'https://github.com/abgnydn/webgpu-q/tree/aad6fc7525488242b0665a7e0c5df019a1810b02', checkedAt: '2026-12-06' },
+    { title: 'Pinned CPU RHF calculation path', url: 'https://github.com/abgnydn/webgpu-q/blob/aad6fc7525488242b0665a7e0c5df019a1810b02/src/chemistry/hf-scf.ts', checkedAt: '2026-12-06' },
+    { title: 'Independent PySCF RHF/STO-3G H2 reference', url: 'https://qiskit-community.github.io/qiskit-nature/tutorials/01_electronic_structure.html', checkedAt: '2026-12-06' },
+  ],
+  licenseNotice: 'The app source is MIT; the HF code includes PySCF-derived Apache-2.0 portions and STO-3G basis data attribution under CC-BY-4.0. Original notices and license texts are bundled.',
+  licenseUrl: '../../assets/solvers/webgpu-q-v0.12.0/aad6fc7525488242b0665a7e0c5df019a1810b02/notices/NOTICE.txt',
+  limits: [
+    'Current public adapter accepts only exactly two hydrogen atoms, neutral charge, singlet multiplicity, RHF method, and STO-3G basis.',
+    'CPU path only. The tested independent total-energy reference is H2 at 0.735 angstrom; this is not a general molecular-chemistry accuracy claim.',
+    'The electronic-energy field is derived from total energy minus nuclear repulsion. The viewer displays supplied geometry, without optimization.',
+  ],
+  run: runWebgpuQCpuH2,
 })]);
 
 export function getSolver(id) {

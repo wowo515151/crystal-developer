@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "title": "Browser molecular and related science solver catalogue",
-  "surveyDate": "2026-12-05",
-  "scope": "Sixteen distinct solver or service candidates with primary-source evidence describing browser execution. Upstream browser capability is not project integration or independent scientific qualification.",
+  "surveyDate": "2026-12-06",
+  "scope": "Nineteen distinct solver or service candidates with primary-source evidence describing browser execution. Upstream browser capability is not project integration or independent scientific qualification.",
   "statusDefinitions": {
     "implemented": "Integrated, locally runnable browser adapter; only this status appears in the runnable solver registry.",
     "research-only": "Local browser path is documented, but this project has not integrated or independently qualified it.",
@@ -38,7 +38,7 @@
       "domain": "Atomistic and molecular dynamics",
       "execution": "local-browser-wasm",
       "implementationStatus": "skipped",
-      "proofStatus": "Hosted Chrome run loaded the full serial module with zero browser errors or external requests; the narrow worker bridge produced no initial analytic-energy snapshot, so no numeric checks ran.",
+      "proofStatus": "Private hosted Chrome run passed analytic two-site energy and minimized-separation checks with a visible contained 3D view; public release remains deferred.",
       "primaryLinks": [
         {
           "label": "Atomify browser application",
@@ -49,7 +49,7 @@
           "url": "https://github.com/andeplane/atomify"
         }
       ],
-      "reason": "Deferred for this release after the bounded hosted Chrome trial yielded no initial numeric energy snapshot through the worker bridge. This does not establish a general engine or CSP incompatibility; retain the private pilot sources for a future reviewed adapter path."
+      "reason": "The private numeric pilot is accepted, but the public package still needs the complete GPL-2.0 native LAMMPS and wrapper source/build/notices packet alongside the selected serial WASM before distribution. This is a release-packaging deferral, not an engine incompatibility."
     },
     {
       "id": "iqcp",
@@ -291,7 +291,51 @@
           "url": "https://chemapps.stolaf.edu/jmol/docs/"
         }
       ],
-      "reason": "The bounded strict-CSP Chrome trial timed out with a concurrent script-src-attr violation and two missing same-origin spinner assets; causation was not established. The adapter did not reach numeric output during this tranche, so defer without weakening CSP."
+      "reason": "The bounded strict-CSP Chrome trial did not reach numeric output and exposed a concurrent CSP violation plus missing spinner assets; causation was not established. Defer without weakening CSP."
+    },
+    {
+      "id": "nmajs-gnm",
+      "name": "nmaJS Gaussian Network Model",
+      "domain": "Coarse-grained protein contact networks and normal modes",
+      "execution": "local-browser-wasm",
+      "implementationStatus": "implemented",
+      "proofStatus": "Pinned hosted Chrome run passed independent three-node path and triangle graph spectra/fluctuation checks, input parity, and contact-network visualization; public deployed verification is pending.",
+      "primaryLinks": [
+        { "label": "Pinned nmaJS source commit", "url": "https://github.com/JoaoRodrigues/nmaJS/tree/cb63218e4b611aec61b421d31e6eb1828567b382" },
+        { "label": "nmaJS browser application", "url": "https://joaorodrigues.github.io/nmaJS" },
+        { "label": "GCC Runtime Library Exception 3.1", "url": "https://www.gnu.org/licenses/gcc-exception-3.1-faq.html" },
+        { "label": "Reference-LAPACK license", "url": "https://github.com/Reference-LAPACK/lapack/blob/master/LICENSE" }
+      ],
+      "reason": "Integrated with a disposable worker and explicit contact graph output. This is a coarse-grained graph-spectrum tool with relative uncalibrated fluctuations; it does not calculate atomistic energies, MD, or unique 3D displacement directions. Original MIT, GCC GPL-3.0/RLE3.1 and LAPACK-family notices are staged beside the runtime."
+    },
+    {
+      "id": "openmm-lj-pair",
+      "name": "OpenMM 8.2 custom two-site Lennard-Jones",
+      "domain": "Molecular and atomistic interaction energy and force",
+      "execution": "local-browser-wasm",
+      "implementationStatus": "implemented",
+      "proofStatus": "Pinned hosted Chrome run matched independent LJ energy and force oracles, confirmed supplied positions/units, cancellation, script parity, and contained 3D rendering; public deployed verification is pending.",
+      "primaryLinks": [
+        { "label": "Molarium Local Lab 1.0.0 runtime manifest", "url": "https://molarium.org/local-lab-manifest.json" },
+        { "label": "Reviewed OpenMM C bridge source", "url": "https://github.com/rafwiewiora/molarium/blob/f362735706a3455ab37f2a16d94acf9cbbccdc2e/openmm/molarium_openmm.cpp" },
+        { "label": "OpenMM 8.2 nonbonded parameters", "url": "https://docs.openmm.org/8.2.0/api-python/generated/openmm.openmm.NonbondedForce.html" },
+        { "label": "Lennard-Jones pair equation", "url": "https://docs.lammps.org/pair_lj.html" }
+      ],
+      "reason": "The adapter evaluates only a custom pair of neutral generic LJ sites with explicit parameters at supplied coordinates. This does not parameterize molecules, claim argon parameters, minimize geometry, or establish broader molecular accuracy."
+    },
+    {
+      "id": "webgpu-q-cpu-h2",
+      "name": "webgpu-q CPU RHF/STO-3G H2",
+      "domain": "Molecular quantum chemistry",
+      "execution": "local-browser-javascript",
+      "implementationStatus": "implemented",
+      "proofStatus": "Pinned Chrome CPU run matched the independently documented H2 RHF/STO-3G total energy, reproduced the nuclear-repulsion source-unit value, responded to changed geometry, and rendered both hydrogen atoms inside the viewer panel; public deployed verification is pending.",
+      "primaryLinks": [
+        { "label": "Pinned webgpu-q v0.12.0 source", "url": "https://github.com/abgnydn/webgpu-q/tree/aad6fc7525488242b0665a7e0c5df019a1810b02" },
+        { "label": "Pinned CPU RHF implementation", "url": "https://github.com/abgnydn/webgpu-q/blob/aad6fc7525488242b0665a7e0c5df019a1810b02/src/chemistry/hf-scf.ts" },
+        { "label": "Independent PySCF RHF/STO-3G H2 reference", "url": "https://qiskit-community.github.io/qiskit-nature/tutorials/01_electronic_structure.html" }
+      ],
+      "reason": "The public route is deliberately limited to neutral singlet H2 on the CPU path with supplied, unoptimized geometry. It makes no GPU or general-molecule accuracy claim; electronic energy is source-derived as total minus nuclear repulsion. MIT, PySCF-derived Apache-2.0, and CC-BY-4.0 basis attribution notices accompany the bundle."
     }
   ]
 }

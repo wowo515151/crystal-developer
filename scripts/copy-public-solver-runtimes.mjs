@@ -1,0 +1,122 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { chmodSync, constants, copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
+import path from 'node:path';
+
+const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
+const MAX_FILE_BYTES = 4 * 1024 * 1024;
+
+function walk(root, directory, relative = '') {
+  const files = [];
+  for (const entry of readdirSync(directory, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name, 'en'))) {
+    assert.ok(!entry.isSymbolicLink(), 'solver staging tree may not contain symbolic links');
+    const filename = path.join(directory, entry.name), next = relative ? `${relative}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) files.push(...walk(root, filename, next));
+    else {
+      const stat = lstatSync(filename);
+      assert.ok(stat.isFile() && stat.nlink === 1 && stat.size > 0 && stat.size <= MAX_FILE_BYTES, 'staged solver file violates regular-file or size bound');
+      const bytes = readFileSync(filename);
+      files.push({ path: next, bytes: bytes.length, sha256: sha256(bytes) });
+    }
+  }
+  return files;
+}
+
+function verifyRuntimeManifest(engine, directory, sourceCommit) {
+  const filename = path.join(directory, 'runtime-manifest.json');
+  const stat = lstatSync(filename);
+  assert.ok(stat.isFile() && !stat.isSymbolicLink() && stat.size <= 256 * 1024);
+  const manifest = JSON.parse(readFileSync(filename, 'utf8'));
+  assert.equal(manifest.source?.commit, sourceCommit, `${engine} stage is bound to current source commit`);
+  if (engine === 'nmajs') {
+    assert.equal(manifest.schema, 'crystaldeveloper.nmajs-public-runtime.v1');
+    assert.equal(manifest.upstream?.commit, 'cb63218e4b611aec61b421d31e6eb1828567b382');
+  } else if (engine === 'openmm') {
+    assert.equal(manifest.schema, 'crystaldeveloper.openmm-public-runtime.v1');
+    assert.equal(manifest.upstream?.version, '1.0.0');
+    assert.equal(manifest.upstream?.bridgeSourceMatchesAssetHashes, false);
+  } else {
+    assert.equal(manifest.schema, 'crystaldeveloper.webgpu-q-public-runtime.v1');
+    assert.equal(manifest.upstream?.commit, 'aad6fc7525488242b0665a7e0c5df019a1810b02');
+    assert.equal(manifest.build?.executionProfile, 'CPU-only RHF/STO-3G entry point; WebGPU device path not invoked');
+    assert.equal(manifest.build?.optionalGpuHelpersScanned, false);
+  }
+  return manifest;
+}
+
+function verifyStageFileAllowlist(engine, directoryRelative, declaredFiles, actualFiles) {
+  assert.ok(Array.isArray(declaredFiles) && declaredFiles.length > 0, `${engine} stage must declare its complete file allowlist`);
+  const prefix = `assets/solvers/${directoryRelative}/`;
+  const allowed = declaredFiles.map(record => {
+    assert.ok(record && typeof record.path === 'string' && record.path.startsWith(prefix));
+    assert.ok(Number.isSafeInteger(record.bytes) && record.bytes > 0 && record.bytes <= MAX_FILE_BYTES);
+    assert.match(record.sha256 || '', /^[a-f0-9]{64}$/u);
+    return { path: record.path.slice(prefix.length), bytes: record.bytes, sha256: record.sha256 };
+  }).sort((a, b) => a.path.localeCompare(b.path, 'en'));
+  assert.equal(new Set(allowed.map(record => record.path)).size, allowed.length, `${engine} allowlist must not contain duplicate paths`);
+  const actual = actualFiles.map(({ path, bytes, sha256 }) => ({ path, bytes, sha256 })).sort((a, b) => a.path.localeCompare(b.path, 'en'));
+  assert.deepEqual(actual, allowed, `${engine} staged tree must exactly match its declared file paths, byte lengths, and SHA-256 values`);
+}
+
+export function copyPublicSolverRuntimeStages({ runnerTemp, siteRoot, sourceCommit, runId, attempt }) {
+  assert.ok(path.isAbsolute(runnerTemp)); assert.ok(/^[a-f0-9]{40}$/u.test(sourceCommit || ''));
+  assert.match(runId || '', /^\d+$/u); assert.match(attempt || '', /^\d+$/u);
+  const stageRoot = path.resolve(runnerTemp, `public-solver-runtimes-${runId}-${attempt}`);
+  const relative = path.relative(path.resolve(runnerTemp), stageRoot);
+  assert.ok(relative && !relative.startsWith(`..${path.sep}`) && relative !== '..' && !path.isAbsolute(relative));
+  const stageManifestPath = path.join(stageRoot, 'stage-manifest.json');
+  const stageManifestBytes = readFileSync(stageManifestPath);
+  assert.ok(stageManifestBytes.length <= 256 * 1024);
+  const stageManifest = JSON.parse(stageManifestBytes.toString('utf8'));
+  assert.equal(stageManifest.schema, 'crystaldeveloper.public-solver-runtime-stage.v1');
+  assert.equal(stageManifest.source?.commit, sourceCommit); assert.equal(stageManifest.source?.runId, runId); assert.equal(stageManifest.source?.attempt, attempt);
+  assert.equal(stageManifest.stagingRootRelativeToRunnerTemp, relative);
+  const site = path.resolve(siteRoot);
+  assert.ok(lstatSync(site).isDirectory() && !lstatSync(site).isSymbolicLink());
+  const expected = [
+    ['nmajs', 'nmajs-cb63218e4b611aec61b421d31e6eb1828567b382'],
+    ['openmm', 'openmm-molarium-v1.0.0'],
+    ['webgpuQ', 'webgpu-q-v0.12.0/aad6fc7525488242b0665a7e0c5df019a1810b02'],
+  ];
+  const copied = [];
+  for (const [engine, directoryRelative] of expected) {
+    const record = stageManifest.engines?.[engine];
+    assert.ok(record && record.directory === `assets/solvers/${directoryRelative}`);
+    const sourceDirectory = path.join(stageRoot, ...record.directory.split('/'));
+    assert.ok(lstatSync(sourceDirectory).isDirectory() && !lstatSync(sourceDirectory).isSymbolicLink());
+    const manifest = verifyRuntimeManifest(engine, sourceDirectory, sourceCommit);
+    const sourceFiles = walk(sourceDirectory, sourceDirectory);
+    verifyStageFileAllowlist(engine, directoryRelative, record.files, sourceFiles);
+    assert.ok(sourceFiles.some(file => file.path === 'runtime-manifest.json'));
+    if (engine === 'nmajs') {
+      assert.ok(sourceFiles.some(file => file.path === 'runtime/src/diag.wasm'));
+      assert.ok(sourceFiles.some(file => file.path === 'notices/GCC-COPYING3.txt'));
+      assert.ok(sourceFiles.some(file => file.path === 'notices/GCC-COPYING.RUNTIME.txt'));
+      assert.ok(sourceFiles.some(file => file.path === 'notices/Reference-LAPACK-LICENSE.txt'));
+      assert.ok(sourceFiles.some(file => file.path === 'notices/LAPACKE-Intel-LICENSE.txt'));
+    } else if (engine === 'openmm') {
+      assert.ok(sourceFiles.some(file => file.path === 'runtime/molarium-openmm.wasm'));
+      assert.ok(sourceFiles.some(file => file.path === 'notices/OPENMM-LICENSE.txt'));
+      assert.ok(sourceFiles.some(file => file.path === 'notices/Molarium-THIRD_PARTY_NOTICES.md'));
+      assert.ok(sourceFiles.some(file => file.path === 'notices/3dmol-BSD-3-Clause-LICENSE.txt'));
+    } else {
+      assert.ok(sourceFiles.some(file => file.path === 'cpu-rhf-sto3g.js'));
+      assert.ok(sourceFiles.some(file => file.path === 'notices/PySCF-Apache-2.0-LICENSE.txt'));
+      assert.ok(sourceFiles.some(file => file.path === 'notices/webgpu-q-NOTICE.txt'));
+    }
+    const destination = path.join(site, ...record.directory.split('/'));
+    assert.equal(existsSync(destination), false, `${engine} destination must be new`);
+    mkdirSync(destination, { recursive: true });
+    for (const file of sourceFiles) {
+      const from = path.join(sourceDirectory, ...file.path.split('/'));
+      const to = path.join(destination, ...file.path.split('/'));
+      mkdirSync(path.dirname(to), { recursive: true }); copyFileSync(from, to, constants.COPYFILE_EXCL); chmodSync(to, 0o644);
+      const publishedBytes = readFileSync(to);
+      assert.equal(publishedBytes.length, file.bytes); assert.equal(sha256(publishedBytes), file.sha256);
+      copied.push({ engine, path: `assets/solvers/${directoryRelative}/${file.path}`, bytes: publishedBytes.length, sha256: file.sha256 });
+    }
+    const manifestFiles = manifest.files ?? manifest.build?.sourceFiles ?? [];
+    assert.ok(manifestFiles.length > 0, `${engine} runtime manifest must record source or acquired file hashes`);
+  }
+  return { sourceCommit, stageManifestSha256: sha256(stageManifestBytes), engines: expected.map(([id]) => id), files: copied };
+}

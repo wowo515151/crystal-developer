@@ -1,0 +1,116 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { copyPublicSolverRuntimeStages } from '../scripts/copy-public-solver-runtimes.mjs';
+import { assertPublisherHeadCommit } from '../scripts/solver-publisher-identity.mjs';
+
+const sha256 = value => createHash('sha256').update(value).digest('hex');
+const SOURCE_COMMIT = 'a'.repeat(40);
+const EXPECTED = [
+  { engine: 'nmajs', relative: 'nmajs-cb63218e4b611aec61b421d31e6eb1828567b382', files: [
+    ['runtime/src/diag.wasm', 'inert-wasm-fixture'], ['notices/GCC-COPYING3.txt', 'license text'],
+    ['notices/GCC-COPYING.RUNTIME.txt', 'runtime exception'], ['notices/Reference-LAPACK-LICENSE.txt', 'lapack notice'],
+    ['notices/LAPACKE-Intel-LICENSE.txt', 'intel lapacke terms'],
+  ], runtime: { schema: 'crystaldeveloper.nmajs-public-runtime.v1', upstream: { commit: 'cb63218e4b611aec61b421d31e6eb1828567b382' }, files: [{ path: 'recorded-source' }] } },
+  { engine: 'openmm', relative: 'openmm-molarium-v1.0.0', files: [
+    ['runtime/molarium-openmm.wasm', 'inert-wasm-fixture'], ['notices/OPENMM-LICENSE.txt', 'openmm notice'],
+    ['notices/Molarium-THIRD_PARTY_NOTICES.md', 'molarium notice'], ['notices/3dmol-BSD-3-Clause-LICENSE.txt', 'renderer notice'],
+  ], runtime: { schema: 'crystaldeveloper.openmm-public-runtime.v1', upstream: { version: '1.0.0', bridgeSourceMatchesAssetHashes: false }, files: [{ path: 'recorded-source' }] } },
+  { engine: 'webgpuQ', relative: 'webgpu-q-v0.12.0/aad6fc7525488242b0665a7e0c5df019a1810b02', files: [
+    ['cpu-rhf-sto3g.js', 'inert-js-text-fixture'], ['notices/PySCF-Apache-2.0-LICENSE.txt', 'apache notice'],
+    ['notices/webgpu-q-NOTICE.txt', 'basis attribution'],
+  ], runtime: { schema: 'crystaldeveloper.webgpu-q-public-runtime.v1', upstream: { commit: 'aad6fc7525488242b0665a7e0c5df019a1810b02' },
+    build: { executionProfile: 'CPU-only RHF/STO-3G entry point; WebGPU device path not invoked', optionalGpuHelpersScanned: false, sourceFiles: [{ path: 'recorded-source' }] } } },
+];
+
+function createStage(runnerTemp, runId, extra = false, mutate = false) {
+  const stageRoot = path.join(runnerTemp, `public-solver-runtimes-${runId}-1`);
+  mkdirSync(stageRoot);
+  const engines = {};
+  for (const item of EXPECTED) {
+    const directory = `assets/solvers/${item.relative}`;
+    const sourceDirectory = path.join(stageRoot, ...directory.split('/'));
+    mkdirSync(sourceDirectory, { recursive: true });
+    const content = [...item.files];
+    if (extra && item.engine === 'nmajs') content.push(['unexpected.txt', 'extra']);
+    for (const [relative, text] of content) {
+      const filename = path.join(sourceDirectory, ...relative.split('/'));
+      mkdirSync(path.dirname(filename), { recursive: true });
+      writeFileSync(filename, text);
+    }
+    const runtimeManifest = { ...item.runtime, source: { commit: SOURCE_COMMIT } };
+    const manifestBytes = Buffer.from(JSON.stringify(runtimeManifest));
+    writeFileSync(path.join(sourceDirectory, 'runtime-manifest.json'), manifestBytes);
+    const walk = (base, current = base, prefix = '') => {
+      const records = [];
+      for (const entry of readdirSync(current).sort()) {
+        const relative = prefix ? `${prefix}/${entry}` : entry;
+        const filename = path.join(current, entry);
+        const stat = statSync(filename);
+        if (stat.isDirectory()) records.push(...walk(base, filename, relative));
+        else {
+          const bytes = readFileSync(filename);
+          records.push({ path: relative, bytes: bytes.length, sha256: sha256(bytes) });
+        }
+      }
+      return records;
+    };
+    const files = walk(sourceDirectory).map(file => ({ ...file, path: `${directory}/${file.path}` }));
+    const declaredFiles = extra && item.engine === 'nmajs' ? files.filter(file => !file.path.endsWith('/unexpected.txt')) : files;
+    engines[item.engine] = { directory, files: declaredFiles };
+    if (mutate && item.engine === 'nmajs') writeFileSync(path.join(sourceDirectory, 'runtime/src/diag.wasm'), 'changed after manifest');
+  }
+  const relativeToTemp = path.relative(runnerTemp, stageRoot);
+  writeFileSync(path.join(stageRoot, 'stage-manifest.json'), JSON.stringify({
+    schema: 'crystaldeveloper.public-solver-runtime-stage.v1',
+    source: { commit: SOURCE_COMMIT, runId: String(runId), attempt: '1' },
+    stagingRootRelativeToRunnerTemp: relativeToTemp,
+    engines,
+  }));
+  return stageRoot;
+}
+
+test('runtime copier copies only the complete hash-listed source file set', () => {
+  const tempRoot = path.resolve(os.tmpdir());
+  const temporary = mkdtempSync(path.join(tempRoot, 'solver-copy-fixture-'));
+  assert.ok(temporary.startsWith(tempRoot + path.sep), 'temporary fixture must remain inside the OS temp directory');
+  try {
+    const runnerTemp = path.join(temporary, 'runner-temp'), siteRoot = path.join(temporary, 'site');
+    mkdirSync(runnerTemp); mkdirSync(siteRoot);
+    createStage(runnerTemp, '101');
+    const copied = copyPublicSolverRuntimeStages({ runnerTemp, siteRoot, sourceCommit: SOURCE_COMMIT, runId: '101', attempt: '1' });
+    assert.equal(copied.engines.length, 3);
+    assert.equal(readFileSync(path.join(siteRoot, 'assets/solvers/nmajs-cb63218e4b611aec61b421d31e6eb1828567b382/notices/GCC-COPYING3.txt'), 'utf8'), 'license text');
+
+    createStage(runnerTemp, '102', true, false);
+    assert.throws(() => copyPublicSolverRuntimeStages({ runnerTemp, siteRoot, sourceCommit: SOURCE_COMMIT, runId: '102', attempt: '1' }), /exactly match its declared file paths/u);
+
+    createStage(runnerTemp, '103', false, true);
+    assert.throws(() => copyPublicSolverRuntimeStages({ runnerTemp, siteRoot, sourceCommit: SOURCE_COMMIT, runId: '103', attempt: '1' }), /exactly match its declared file paths/u);
+  } finally {
+    const resolved = path.resolve(temporary);
+    assert.ok(resolved.startsWith(tempRoot + path.sep), 'cleanup target must remain inside the OS temp directory');
+    rmSync(resolved, { recursive: true, force: true });
+  }
+});
+
+test('publisher source identity compares the actual first-party checkout HEAD', () => {
+  const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim().toLowerCase();
+  assert.equal(assertPublisherHeadCommit(head, head), head);
+  assert.throws(() => assertPublisherHeadCommit('b'.repeat(40), head), /must match the workflow source commit/u);
+});
+
+test('nmaJS public notice closure includes the separately tagged Intel LAPACKE license', () => {
+  const publisher = readFileSync(new URL('../scripts/publish-nmajs-runtime.mjs', import.meta.url), 'utf8');
+  const copier = readFileSync(new URL('../scripts/copy-public-solver-runtimes.mjs', import.meta.url), 'utf8');
+  assert.match(publisher, /https:\/\/raw\.githubusercontent\.com\/Reference-LAPACK\/lapack\/v3\.12\.1\/LAPACKE\/LICENSE/u);
+  assert.match(publisher, /LAPACKE-Intel-LICENSE\.txt/u);
+  assert.match(publisher, /Copyright \\\(c\\\) 2012, Intel Corp/u);
+  assert.match(publisher, /Redistribution and use in source and binary forms/u);
+  assert.match(publisher, /endorse or promote/u);
+  assert.match(copier, /notices\/LAPACKE-Intel-LICENSE\.txt/u);
+});

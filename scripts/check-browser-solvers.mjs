@@ -18,13 +18,13 @@ const REPORT = path.join(OUTPUT, 'solver-browser.json');
 const SITE_ROOT = path.resolve('dist');
 const MAX_JSON = 1_000_000;
 const MAX_PNG = 8 * 1024 * 1024;
-const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png']);
+const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'webgpu-q-cpu-h2.png']);
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const evidence = { schema: 1, kind: 'browser-molecular-solver-release-check', state: 'running', startedAt: new Date().toISOString(),
   verificationScope: BASE ? 'actual-published-origin-read-only' : 'packaged-site-before-publication',
   expectedSourceCommit: EXPECTED_COMMIT || null, baseUrl: BASE || null, browser: null, knownCase: null, checks: [], images: [], failure: null,
   limits: { jsonBytes: MAX_JSON, pngBytes: MAX_PNG, images: [...IMAGE_NAMES] },
-  limitations: ['OCL has one bounded water geometry reference. QFT has one independent H2 RHF/STO-3G energy reference; the water case checks finite converged output only.',
+  limitations: ['OCL has one bounded water geometry reference. QFT and webgpu-q have independent H2 RHF/STO-3G energy references. GNM and explicit LJ checks use independent analytic graph and pair-potential references.',
     'A run with PAGES_URL performs read-only verification against that published origin; a run without PAGES_URL checks the exact local packaged site before deployment.'] };
 let browser, server, localBase;
 
@@ -160,6 +160,60 @@ async function run() {
     license: qftManifest.license.spdx, licenseSha256: qftManifest.license.sha256, coreModules: qftManifest.files.length };
   check('versioned-qft-runtime-manifest-matches-pinned-source-and-license', evidence.qftRuntime);
 
+  async function getPinnedManifest(relativePath, expectedSchema) {
+    const response = await fetch(new URL(relativePath, normalizedBase), { redirect: 'error', signal: AbortSignal.timeout(15000) });
+    assert.equal(response.status, 200, `pinned runtime manifest ${relativePath} must exist`);
+    const bytes = Buffer.from(await response.arrayBuffer());
+    assert.ok(bytes.length > 0 && bytes.length <= 128 * 1024);
+    const manifest = JSON.parse(bytes.toString('utf8'));
+    assert.equal(manifest.schema, expectedSchema);
+    assert.equal(manifest.source?.commit, EXPECTED_COMMIT, 'public runtime manifest must bind to the tested site source commit');
+    return manifest;
+  }
+  async function verifyPublishedFile(record) {
+    assert.ok(record && typeof record.path === 'string' && record.path.startsWith('assets/solvers/'));
+    assert.ok(Number.isSafeInteger(record.bytes) && record.bytes > 0 && record.bytes <= 4 * 1024 * 1024);
+    assert.match(record.sha256 || '', /^[a-f0-9]{64}$/u);
+    const response = await fetch(new URL(record.path, normalizedBase), { redirect: 'error', signal: AbortSignal.timeout(15000) });
+    assert.equal(response.status, 200, `published pinned solver file ${record.path} must exist`);
+    const bytes = Buffer.from(await response.arrayBuffer());
+    assert.equal(bytes.length, record.bytes, `published byte count differs for ${record.path}`);
+    assert.equal(sha256(bytes), record.sha256, `published SHA-256 differs for ${record.path}`);
+  }
+  const nmaManifest = await getPinnedManifest('assets/solvers/nmajs-cb63218e4b611aec61b421d31e6eb1828567b382/runtime-manifest.json', 'crystaldeveloper.nmajs-public-runtime.v1');
+  assert.equal(nmaManifest.upstream?.commit, 'cb63218e4b611aec61b421d31e6eb1828567b382');
+  assert.equal(nmaManifest.upstream?.applicationLicense, 'MIT');
+  assert.ok(nmaManifest.files?.length >= 7);
+  assert.ok(nmaManifest.files.some(file => file.path.endsWith('/notices/LAPACKE-Intel-LICENSE.txt')));
+  for (const record of nmaManifest.files) await verifyPublishedFile(record);
+  evidence.nmaRuntime = { upstreamCommit: nmaManifest.upstream.commit, tree: nmaManifest.upstream.tree,
+    license: nmaManifest.upstream.applicationLicense, publishedFilesVerified: nmaManifest.files.length };
+  check('published-nmajs-manifest-and-exact-runtime-files-match-source-pins', evidence.nmaRuntime);
+
+  const openmmManifest = await getPinnedManifest('assets/solvers/openmm-molarium-v1.0.0/runtime-manifest.json', 'crystaldeveloper.openmm-public-runtime.v1');
+  assert.equal(openmmManifest.upstream?.version, '1.0.0');
+  assert.match(openmmManifest.runtime?.openmmVersion || '', /^8\.2(?:\.0)?$/u);
+  assert.equal(openmmManifest.runtime?.platform, 'Reference');
+  assert.equal(openmmManifest.upstream?.bridgeSourceMatchesAssetHashes, false);
+  assert.ok(openmmManifest.files?.some(file => file.path.endsWith('/runtime/molarium-openmm.wasm')));
+  assert.ok(openmmManifest.files?.some(file => file.path.endsWith('/notices/NOTICE.txt')));
+  for (const record of openmmManifest.files) await verifyPublishedFile(record);
+  evidence.openmmRuntime = { upstreamVersion: openmmManifest.upstream.version, openmmVersion: openmmManifest.runtime.openmmVersion,
+    bridgeSourceMatchesAssetHashes: false, publishedFilesVerified: openmmManifest.files.length };
+  check('published-openmm-manifest-and-exact-runtime-files-match-versioned-pins', evidence.openmmRuntime);
+
+  const webgpuManifest = await getPinnedManifest('assets/solvers/webgpu-q-v0.12.0/aad6fc7525488242b0665a7e0c5df019a1810b02/runtime-manifest.json', 'crystaldeveloper.webgpu-q-public-runtime.v1');
+  assert.equal(webgpuManifest.upstream?.commit, 'aad6fc7525488242b0665a7e0c5df019a1810b02');
+  assert.equal(webgpuManifest.upstream?.release, 'v0.12.0');
+  assert.equal(webgpuManifest.build?.executionProfile, 'CPU-only RHF/STO-3G entry point; WebGPU device path not invoked');
+  assert.equal(webgpuManifest.build?.optionalGpuHelpersScanned, false);
+  const webgpuFiles = [webgpuManifest.build?.output, ...(webgpuManifest.notices || [])];
+  assert.ok(webgpuFiles.length >= 5);
+  for (const record of webgpuFiles) await verifyPublishedFile(record);
+  evidence.webgpuQRuntime = { upstreamCommit: webgpuManifest.upstream.commit, release: webgpuManifest.upstream.release,
+    selectedExecution: webgpuManifest.build.executionProfile, optionalGpuHelpersScanned: false, publishedFilesVerified: webgpuFiles.length };
+  check('published-webgpu-q-manifest-binds-cpu-bundle-and-original-notices', evidence.webgpuQRuntime);
+
   browser = await chromium.launch({ headless: true, ...(BROWSER_CHANNEL ? { channel: BROWSER_CHANNEL } : {}) });
   evidence.browser = { engine: BROWSER_CHANNEL || 'Playwright Chromium', version: browser.version() };
   const page = await browser.newPage({ viewport: { width: 1365, height: 1000 }, deviceScaleFactor: 1 });
@@ -170,14 +224,14 @@ async function run() {
   page.on('request', request => { try { const url = new URL(request.url()); if (['http:', 'https:'].includes(url.protocol) && url.origin !== expectedOrigin) externalRequests.push(request.url().slice(0, 300)); } catch { externalRequests.push('invalid-url'); } });
   const directoryUrl = new URL('dataviewer/solvers/', normalizedBase).href;
   await page.goto(directoryUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
-  await page.waitForFunction(() => document.querySelectorAll('#research-catalogue-list .research-candidate').length === 16, null, { timeout: 30000 });
-  assert.equal(await page.locator('#directory .solver-card').count(), 2, 'only the verified OCL and QFT adapters should appear as runnable');
-  assert.match(await page.locator('#research-catalogue-title').textContent(), /16 candidates · 2 runnable here/u);
-  assert.equal(await page.locator('#research-catalogue-list .research-state.implemented').count(), 2);
+  await page.waitForFunction(() => document.querySelectorAll('#research-catalogue-list .research-candidate').length === 19, null, { timeout: 30000 });
+  assert.equal(await page.locator('#directory .solver-card').count(), 5, 'only the five evidence-backed adapters should appear as runnable');
+  assert.match(await page.locator('#research-catalogue-title').textContent(), /19 candidates · 5 runnable here/u);
+  assert.equal(await page.locator('#research-catalogue-list .research-state.implemented').count(), 5);
   assert.equal(await page.locator('#research-catalogue-list .research-state.research-only').count(), 0);
   assert.equal(await page.locator('#research-catalogue-list .research-state.skipped').count(), 14);
-  check('published-research-directory-separates-two-runnable-engines-from-14-skipped-candidates', {
-    candidateCount: 16, implementedCount: 2, researchOnlyCount: 0, skippedCount: 14,
+  check('published-research-directory-separates-five-runnable-engines-from-14-skipped-candidates', {
+    candidateCount: 19, implementedCount: 5, researchOnlyCount: 0, skippedCount: 14,
   });
 
   const pageUrl = new URL('dataviewer/solvers/?solver=openchemlib-mmff94', normalizedBase).href;
@@ -373,6 +427,145 @@ async function run() {
   assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}');
   assert.equal(await page.locator('#export-button').isDisabled(), true);
   check('qft-worker-cancellation-and-clear');
+
+  const metricSecondPass = (result, label) => finite(result.metrics.find(item => item.label === label)?.value, label);
+  const openSolver = async id => {
+    await page.goto(new URL(`dataviewer/solvers/?solver=${encodeURIComponent(id)}`, normalizedBase).href, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await page.locator('#input-json').waitFor({ state: 'visible', timeout: 20000 });
+    await page.waitForFunction(value => typeof window.CrystalSolvers?.run === 'function' && window.CrystalSolvers.list().some(item => item.id === value), id);
+  };
+  const runHuman = async value => {
+    await page.locator('#input-json').fill(JSON.stringify(value));
+    await page.locator('#run-button').click();
+    await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'success', null, { timeout: 120000 });
+    return page.evaluate(() => JSON.parse(document.querySelector('#raw-output').textContent));
+  };
+
+  const pathInput = { name: 'three-node-path', coordinatesAngstrom: [[0, 0, 0], [3.8, 0, 0], [7.6, 0, 0]], cutoffAngstrom: 4.1, modeCount: 2 };
+  await openSolver('nmajs-gnm');
+  const pathHuman = await runHuman(pathInput);
+  assert.equal(pathHuman.network?.edges.length, 2);
+  assert.match(pathHuman.network?.edgeMeaning || '', /not a chemical bond/u);
+  const pathEigenvalues = [metricSecondPass(pathHuman, 'GNM nonzero eigenvalue 1'), metricSecondPass(pathHuman, 'GNM nonzero eigenvalue 2')];
+  assert.ok(Math.abs(pathEigenvalues[0] - 1) < 2e-4 && Math.abs(pathEigenvalues[1] - 3) < 2e-4,
+    `GNM path spectrum ${pathEigenvalues} differs from the independent graph Laplacian`);
+  const pathFluctuations = [1, 2, 3].map(index => metricSecondPass(pathHuman, `GNM relative fluctuation node ${index}`));
+  for (const [actual, expected] of pathFluctuations.map((value, index) => [value, [5 / 9, 2 / 9, 5 / 9][index]])) assert.ok(Math.abs(actual - expected) < 2e-4);
+  const nmaImage = capture('nmajs-gnm-path.png', await page.locator('#viewer-host canvas').first().screenshot());
+  const pathScript = await page.evaluate(async input => await window.CrystalSolvers.run('nmajs-gnm', input), pathInput);
+  assert.deepEqual(pathScript.metrics, pathHuman.metrics);
+  assert.deepEqual(pathScript.network.edges, [[0, 1], [1, 2]]);
+  assert.equal(await page.locator('#raw-output').textContent(), JSON.stringify(pathScript, null, 2));
+  const triangleInput = { name: 'three-node-triangle', coordinatesAngstrom: [[0, 0, 0], [3.8, 0, 0], [1.9, 3.2908965343808667, 0]], cutoffAngstrom: 4.1, modeCount: 2 };
+  const triangle = await page.evaluate(async input => await window.CrystalSolvers.run('nmajs-gnm', input), triangleInput);
+  const triangleEigenvalues = [metricSecondPass(triangle, 'GNM nonzero eigenvalue 1'), metricSecondPass(triangle, 'GNM nonzero eigenvalue 2')];
+  assert.ok(triangleEigenvalues.every(value => Math.abs(value - 3) < 2e-4));
+  assert.equal(triangle.network.edges.length, 3);
+  check('nmajs-path-and-triangle-match-independent-graph-spectrum-fluctuation-and-contact-references', {
+    pathEigenvalues, pathFluctuations, triangleEigenvalues, triangleContacts: triangle.network.edges.length, image: nmaImage.name, imageSha256: nmaImage.sha256,
+  });
+  const disconnected = await page.evaluate(async input => {
+    try { await window.CrystalSolvers.run('nmajs-gnm', input); return { rejected: false }; }
+    catch (error) { return { rejected: true, message: String(error.message).slice(0, 200) }; }
+  }, { ...pathInput, cutoffAngstrom: 2 });
+  assert.equal(disconnected.rejected, true); assert.match(disconnected.message, /connected/u);
+  check('nmajs-rejects-disconnected-contact-graph');
+  const pendingNma = await page.evaluate(async input => {
+    const pending = window.CrystalSolvers.run('nmajs-gnm', input);
+    document.querySelector('#cancel-button').click();
+    const [settled] = await Promise.allSettled([pending]);
+    return { state: settled.status, name: settled.reason?.name };
+  }, { name: 'bounded-64-node-network', coordinatesAngstrom: Array.from({ length: 64 }, (_, index) => [index * 3, 0, 0]), cutoffAngstrom: 3.1, modeCount: 4 });
+  assert.equal(pendingNma.state, 'rejected'); assert.equal(pendingNma.name, 'AbortError');
+  await page.locator('#clear-button').click();
+  assert.equal(await page.locator('#export-button').isDisabled(), true);
+  check('nmajs-worker-cancellation-and-clear');
+
+  const ljInput = { separationAngstrom: 4.5, sigmaNm: 0.3, epsilonKjMol: 1 };
+  await openSolver('openmm-lj-pair');
+  const ljHuman = await runHuman(ljInput);
+  const ljEnergy = metricSecondPass(ljHuman, 'OpenMM potential energy');
+  assert.equal(ljHuman.metrics.find(item => item.label === 'OpenMM potential energy')?.units, 'kJ/mol');
+  assert.match(ljHuman.provenance.version, /^8\.2(?:\.0)?$/u);
+  assert.match(ljHuman.provenance.openmmVersion, /^8\.2(?:\.0)?$/u);
+  assert.equal(ljHuman.provenance.version, ljHuman.provenance.openmmVersion, 'result provenance must preserve the raw runtime version consistently');
+  assert.ok(Math.abs(ljEnergy - (-0.3203365942785745)) < 1e-7, `OpenMM LJ energy ${ljEnergy} misses analytic reference`);
+  assert.ok(Math.abs(metricSecondPass(ljHuman, 'Force on left site, X') - 3.860096103487184) < 1e-6);
+  assert.ok(Math.abs(metricSecondPass(ljHuman, 'Force on right site, X') + 3.860096103487184) < 1e-6);
+  assert.ok(Math.abs(metricSecondPass(ljHuman, 'Equal-and-opposite force residual')) < 1e-10);
+  assert.match(ljHuman.network?.edgeMeaning || '', /not a chemical bond/u);
+  const ljImage = capture('openmm-lj-pair.png', await page.locator('#viewer-host canvas').first().screenshot());
+  const ljScript = await page.evaluate(async input => await window.CrystalSolvers.run('openmm-lj-pair', input), ljInput);
+  assert.deepEqual(ljScript.metrics, ljHuman.metrics);
+  assert.equal(await page.locator('#raw-output').textContent(), JSON.stringify(ljScript, null, 2));
+  const changedLJ = await page.evaluate(async input => await window.CrystalSolvers.run('openmm-lj-pair', input), { ...ljInput, separationAngstrom: 6 });
+  assert.ok(Math.abs(metricSecondPass(changedLJ, 'OpenMM potential energy') - (-0.0615234375)) < 1e-9);
+  assert.notEqual(metricSecondPass(changedLJ, 'OpenMM potential energy'), ljEnergy);
+  check('openmm-lj-energy-force-units-script-parity-and-changed-separation', {
+    openmmVersion: ljHuman.provenance.openmmVersion, energyKjMol: ljEnergy, rightForceKjMolNm: metricSecondPass(ljHuman, 'Force on right site, X'),
+    changedSeparationEnergyKjMol: metricSecondPass(changedLJ, 'OpenMM potential energy'), image: ljImage.name, imageSha256: ljImage.sha256,
+  });
+  await page.locator('#input-json').fill(JSON.stringify({ ...ljInput, extra: true }));
+  await page.locator('#run-button').click();
+  await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'error');
+  assert.match(await page.locator('#run-status').textContent(), /exactly/u);
+  check('openmm-rejects-extra-fields-with-visible-error');
+  const pendingLJ = await page.evaluate(async input => {
+    const pending = window.CrystalSolvers.run('openmm-lj-pair', input);
+    document.querySelector('#cancel-button').click();
+    const [settled] = await Promise.allSettled([pending]); return { state: settled.status, name: settled.reason?.name };
+  }, ljInput);
+  assert.equal(pendingLJ.state, 'rejected'); assert.equal(pendingLJ.name, 'AbortError');
+  await page.locator('#clear-button').click(); check('openmm-worker-cancellation-and-clear');
+
+  const cpuH2Input = { xyzText: '2\nH2 at 0.735 angstrom along X\nH -0.367500 0.000000 0.000000\nH 0.367500 0.000000 0.000000',
+    charge: 0, multiplicity: 1, method: 'RHF', basis: 'STO-3G' };
+  await openSolver('webgpu-q-cpu-h2');
+  const cpuH2Human = await runHuman(cpuH2Input);
+  const cpuH2Total = metricSecondPass(cpuH2Human, 'RHF/STO-3G total energy (electronic + nuclear)');
+  const cpuH2Electronic = metricSecondPass(cpuH2Human, 'Electronic energy (derived from total − Vnn)');
+  const cpuH2Nuclear = metricSecondPass(cpuH2Human, 'Nuclear repulsion energy');
+  assert.equal(cpuH2Human.provenance.execution, 'CPU-only same-origin worker; WebGPU/GPU not used');
+  assert.equal(cpuH2Human.provenance.convergence, true);
+  assert.ok(Math.abs(cpuH2Total - (-1.116998996754004)) <= 2e-5);
+  assert.ok(Math.abs(cpuH2Nuclear - 0.71996899442585027) <= 1e-9);
+  assert.ok(Math.abs(cpuH2Total - (cpuH2Electronic + cpuH2Nuclear)) < 1e-8);
+  assert.equal(metricSecondPass(cpuH2Human, 'Independent RHF/STO-3G H2 total reference at 0.735 angstrom'), -1.116998996754004);
+  assert.ok(metricSecondPass(cpuH2Human, 'Absolute reference residual at matching 0.735 angstrom geometry') <= 2e-5);
+  const cpuH2Xyz = parseXyz(cpuH2Human.structure?.data);
+  assert.equal(cpuH2Xyz.count, 2); assert.ok(distance(cpuH2Xyz.atoms[0].position, cpuH2Xyz.atoms[1].position) > 0.7);
+  assert.match(cpuH2Human.structure.label, /not optimized/u);
+  const webgpuImage = capture('webgpu-q-cpu-h2.png', await page.locator('#viewer-host canvas').first().screenshot());
+  const cpuH2Script = await page.evaluate(async input => await window.CrystalSolvers.run('webgpu-q-cpu-h2', input), cpuH2Input);
+  assert.equal(metricSecondPass(cpuH2Script, 'RHF/STO-3G total energy (electronic + nuclear)'), cpuH2Total);
+  assert.equal(cpuH2Script.structure.data, cpuH2Human.structure.data);
+  assert.equal(await page.locator('#raw-output').textContent(), JSON.stringify(cpuH2Script, null, 2));
+  const changedCpuH2Input = { ...cpuH2Input, xyzText: '2\nH2 at 0.8 angstrom along X\nH -0.400000 0.000000 0.000000\nH 0.400000 0.000000 0.000000' };
+  const changedGeometry = parseXyz(changedCpuH2Input.xyzText);
+  assert.ok(Math.abs(distance(changedGeometry.atoms[0].position, changedGeometry.atoms[1].position) - 0.8) < 1e-12,
+    'changed-geometry fixture must actually use 0.8 angstrom separation');
+  const changedCpuH2 = await page.evaluate(async input => await window.CrystalSolvers.run('webgpu-q-cpu-h2', input), changedCpuH2Input);
+  const changedCpuH2Total = metricSecondPass(changedCpuH2, 'RHF/STO-3G total energy (electronic + nuclear)');
+  assert.notEqual(changedCpuH2Total, cpuH2Total);
+  assert.ok(Math.abs(changedCpuH2Total - (-1.1108503977151405)) <= 2e-5);
+  assert.equal(changedCpuH2.metrics.some(item => item.label.includes('reference residual') || item.label.includes('total reference')), false,
+    'the 0.735 angstrom reference must not be presented as matching the changed geometry');
+  await page.locator('#input-json').fill(JSON.stringify({ ...cpuH2Input, charge: 1 }));
+  await page.locator('#run-button').click(); await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'error');
+  assert.match(await page.locator('#run-status').textContent(), /neutral singlet/u);
+  check('webgpu-q-cpu-h2-reference-decomposition-script-parity-changed-geometry-and-scope-error', {
+    totalEnergyEh: cpuH2Total, electronicEnergyEh: cpuH2Electronic, nuclearRepulsionEh: cpuH2Nuclear,
+    changedGeometryEnergyEh: changedCpuH2Total, image: webgpuImage.name, imageSha256: webgpuImage.sha256,
+  });
+  const pendingCpuH2 = await page.evaluate(async input => {
+    const pending = window.CrystalSolvers.run('webgpu-q-cpu-h2', input);
+    document.querySelector('#cancel-button').click();
+    const [settled] = await Promise.allSettled([pending]); return { state: settled.status, name: settled.reason?.name };
+  }, cpuH2Input);
+  assert.equal(pendingCpuH2.state, 'rejected'); assert.equal(pendingCpuH2.name, 'AbortError');
+  await page.locator('#clear-button').click();
+  assert.equal(await page.locator('#export-button').isDisabled(), true);
+  check('webgpu-q-worker-cancellation-and-clear');
 
   assert.deepEqual(pageErrors, []); assert.deepEqual(consoleErrors, [], 'QFT browser run must not report application or asset errors');
   assert.deepEqual(externalRequests, [], 'QFT molecular inputs and calculations must remain same-origin');

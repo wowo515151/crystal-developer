@@ -89,7 +89,7 @@ async function loadResearchCatalogue() {
     for (const chunk of chunks) { joined.set(chunk, offset); offset += chunk.length; }
     const raw = new TextDecoder().decode(joined);
     const catalogue = JSON.parse(raw);
-    if (catalogue.schema !== 1 || !Array.isArray(catalogue.candidates) || catalogue.candidates.length !== 16) {
+    if (catalogue.schema !== 1 || !Array.isArray(catalogue.candidates) || catalogue.candidates.length < 10 || catalogue.candidates.length > 20) {
       throw new Error('Catalogue schema or candidate count is invalid.');
     }
     const ids = new Set();
@@ -185,6 +185,29 @@ function renderStructure(structure) {
   el.geometryNote.textContent = `${structure.label || 'Adapter-returned structure'}${structure.units ? ` · Coordinates in ${structure.units}` : ''} · Geometry rendering is for inspection and does not validate the calculation.`;
 }
 
+function renderNetwork(network) {
+  if (!viewer) setupViewer();
+  viewer.clear();
+  network.edges.forEach(([a, b]) => {
+    const start = network.nodeCoordinatesAngstrom[a], end = network.nodeCoordinatesAngstrom[b];
+    viewer.addLine({ start: { x: start[0], y: start[1], z: start[2] }, end: { x: end[0], y: end[1], z: end[2] }, color: '#8fa7bd', linewidth: 3 });
+  });
+  const maximum = network.nodeValues ? Math.max(...network.nodeValues, 1e-12) : 1;
+  network.nodeCoordinatesAngstrom.forEach((point, index) => {
+    const value = network.nodeValues ? network.nodeValues[index] / maximum : 1;
+    const color = network.nodeValues ? `#${Math.round(52 + 175 * value).toString(16).padStart(2, '0')}75df` : '#56a9e8';
+    viewer.addSphere({ center: { x: point[0], y: point[1], z: point[2] }, radius: 0.22 + 0.24 * Math.sqrt(value), color, opacity: 0.96 });
+    viewer.addLabel(network.nodeLabels[index], { position: { x: point[0], y: point[1], z: point[2] }, backgroundColor: '#172b4d', fontColor: '#ffffff', fontSize: 12 });
+  });
+  viewer.zoomTo();
+  if (network.nodeCoordinatesAngstrom.length <= 5) viewer.zoom(1.35, 0);
+  viewer.render();
+  el.viewerOverlay.hidden = true;
+  el.viewerStatus.textContent = 'GRAPH · INTERACTIVE 3D';
+  el.camera.disabled = false;
+  el.geometryNote.textContent = `${network.label} · ${network.edgeMeaning} ${network.nodeValueMeaning ? `Node size/color: ${network.nodeValueMeaning}` : ''} Coordinates are display geometry; this visualization does not imply chemical bonds or unique motion directions.`;
+}
+
 function showResult(result) {
   activeResult = result;
   el.summary.textContent = result.summary || 'Calculation completed; see reported values below.';
@@ -201,7 +224,8 @@ function showResult(result) {
   el.raw.textContent = JSON.stringify(result, null, 2);
   el.rawDetails.open = false;
   el.export.disabled = false;
-  renderStructure(result.structure);
+  if (result.network) renderNetwork(result.network);
+  else renderStructure(result.structure);
 }
 
 function showFailure(error) {

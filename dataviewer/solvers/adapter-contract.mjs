@@ -3,6 +3,43 @@ const MAX_METRICS = 200;
 const MAX_METRIC_LABEL = 120;
 const MAX_GEOMETRY_CHARS = 8_000_000;
 const ALLOWED_FORMATS = new Set(['xyz', 'sdf', 'mol', 'pdb', 'cif']);
+const MAX_NETWORK_NODES = 64;
+
+function validateNetwork(value) {
+  if (value == null) return null;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new TypeError('Network output must be an object.');
+  const nodeCoordinates = value.nodeCoordinatesAngstrom;
+  if (!Array.isArray(nodeCoordinates) || nodeCoordinates.length < 2 || nodeCoordinates.length > MAX_NETWORK_NODES
+    || !nodeCoordinates.every(point => Array.isArray(point) && point.length === 3
+      && point.every(number => Number.isFinite(number) && Math.abs(number) <= 1000))) {
+    throw new TypeError(`Network output must contain 2–${MAX_NETWORK_NODES} finite coordinate triples within ±1000 Å.`);
+  }
+  const edges = value.edges;
+  const edgeLimit = nodeCoordinates.length * (nodeCoordinates.length - 1) / 2;
+  if (!Array.isArray(edges) || edges.length > edgeLimit || !edges.every(edge => Array.isArray(edge) && edge.length === 2
+    && Number.isSafeInteger(edge[0]) && Number.isSafeInteger(edge[1]) && edge[0] >= 0 && edge[1] > edge[0]
+    && edge[1] < nodeCoordinates.length)) throw new TypeError('Network edges must be unique-capable ascending node-index pairs within the node list.');
+  const pairs = new Set(edges.map(edge => `${edge[0]}:${edge[1]}`));
+  if (pairs.size !== edges.length) throw new TypeError('Network output contains duplicate edges.');
+  const nodeLabels = value.nodeLabels ?? nodeCoordinates.map((_, index) => String(index + 1));
+  if (!Array.isArray(nodeLabels) || nodeLabels.length !== nodeCoordinates.length
+    || !nodeLabels.every(label => typeof label === 'string' && /^[A-Za-z0-9._-]{1,20}$/u.test(label))) {
+    throw new TypeError('Network node labels must be short text, one label per node.');
+  }
+  let nodeValues = null;
+  if (value.nodeValues != null) {
+    if (!Array.isArray(value.nodeValues) || value.nodeValues.length !== nodeCoordinates.length
+      || !value.nodeValues.every(Number.isFinite)) throw new TypeError('Network node values must be finite and match node count.');
+    nodeValues = [...value.nodeValues];
+  }
+  return {
+    label: cleanText(value.label, 'Network label', 120),
+    nodeCoordinatesAngstrom: nodeCoordinates.map(point => [...point]),
+    nodeLabels: [...nodeLabels], edges: edges.map(edge => [...edge]), nodeValues,
+    nodeValueMeaning: value.nodeValueMeaning == null ? '' : cleanText(value.nodeValueMeaning, 'Network node-value meaning', 240),
+    edgeMeaning: value.edgeMeaning == null ? 'Undirected graph edge; not a chemical bond.' : cleanText(value.edgeMeaning, 'Network edge meaning', 240),
+  };
+}
 
 function validateProvenance(value) {
   if (value == null) return {};
@@ -66,8 +103,10 @@ export function validateSolverResult(result) {
     }
     structure = { format, data, label: typeof result.structure.label === 'string' ? result.structure.label.slice(0, 180) : '', units: typeof result.structure.units === 'string' ? result.structure.units.slice(0, 40) : '' };
   }
+  const network = validateNetwork(result.network);
+  if (structure && network) throw new TypeError('An adapter must return either molecular structure or network geometry, not both.');
   const summary = result.summary == null ? '' : cleanText(result.summary, 'Result summary', 1200);
-  return { schema: 1, summary, metrics, structure, provenance: validateProvenance(result.provenance) };
+  return { schema: 1, summary, metrics, structure, network, provenance: validateProvenance(result.provenance) };
 }
 
 export function validateAdapter(adapter) {

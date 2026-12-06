@@ -26,9 +26,27 @@ The independent numerical check is limited to H₂ at 0.735 Å with RHF/STO-3G, 
 
 A separate private hosted Chrome trial verified the pinned xtb-wasm/OCC runtime on neutral closed-shell water against a native xTB reference. The proposed shared adapter, isolated package lock, bundler, and license/source packet are retained under `solver-pipeline/occ-runtime/`. This route is skipped in the current public release: the native source/build recipe uses floating dependencies and the original resolved-source artifact is unavailable, so corresponding-source closure for the shipped WASM has not been established. The method is not registered in the public app and its runtime is not staged in the Pages build. Revisit after original resolved-source provenance or a separately reviewed pinned-source build is available.
 
+## nmaJS Gaussian Network Model
+
+The nmaJS adapter accepts 2–64 finite coordinate triples, a positive distance cutoff, and a requested count of positive modes. It reports the pinned engine's Kirchhoff graph eigenvalues and relative, uncalibrated node fluctuation scores. A connected contact graph is required. The 3D view renders supplied site coordinates, GNM contact edges, and relative node scores; edges are spatial contacts, not chemical bonds, and scalar GNM values do not define unique displacement directions. It does not calculate energy or molecular dynamics.
+
+The release stages the reviewed nmaJS source commit `cb63218e4b611aec61b421d31e6eb1828567b382` and retains its MIT license plus the applicable GCC GPL-3.0 with Runtime Library Exception 3.1, Reference-LAPACK/ReferenceBLAS, and separate Intel LAPACKE license notices under `assets/solvers/nmajs-cb63218e4b611aec61b421d31e6eb1828567b382/`. Only the numerical geometry, diagonalization modules, required WASM runtime, and original notices are published.
+
+## OpenMM explicit Lennard–Jones pair
+
+The OpenMM adapter evaluates exactly two generic sites with explicitly supplied sigma, epsilon, and separation. It reports one OpenMM 8.2 Reference-platform single-point potential energy and forces, compared with the analytic 12/6 pair equation. Energy units are kJ/mol, force units are kJ/(mol nm), and displayed coordinates are in angstroms. It has no bonds, periodic boundaries, Sage/RDKit parameterization, minimization, or claim of molecular accuracy.
+
+The guarded release stages the pinned Molarium Local Lab 1.0.0 wrapper and OpenMM 8.2 WASM by exact size and SHA-256, with original MIT/Apache and third-party notice texts under `assets/solvers/openmm-molarium-v1.0.0/`. The runtime fetches only same-origin versioned files and rechecks the wrapper and WASM hashes before initialization.
+
+## webgpu-q CPU RHF/STO-3G H₂
+
+The adapter is limited to a neutral singlet H₂ RHF/STO-3G single point at supplied coordinates. It executes the pinned CPU path; WebGPU is not used and geometry is not optimized. It reports total energy, the derived electronic energy (total minus nuclear repulsion), nuclear repulsion, convergence, iterations, and the supplied XYZ. The independent total-energy reference is H₂ at 0.735 Å within 2×10⁻⁵ Eh; this does not establish broader molecular accuracy.
+
+The hosted build stages the CPU-only source closure from webgpu-q commit `aad6fc7525488242b0665a7e0c5df019a1810b02` and bundles it with the reviewed MIT, PySCF-derived Apache-2.0, and EMSL Basis Set Exchange CC-BY-4.0 notices under `assets/solvers/webgpu-q-v0.12.0/aad6fc7525488242b0665a7e0c5df019a1810b02/`. No upstream source is acquired or executed on the workstation.
+
 ## Release acceptance route
 
-The former OCL-only private pilot is disabled because it cannot stage the QFT runtime under the required workflow gate or verify the complete registry. Use the manually dispatched, default-branch-only `dataviewer-pages.yml` workflow for packaged Chrome checks and final published-origin acceptance. The normal release workflow checks both registered adapters and retains bounded JSON plus PNG evidence.
+The former OCL-only private pilot is disabled because it cannot stage the QFT runtime under the required workflow gate or verify the complete registry. Use the manually dispatched, default-branch-only `dataviewer-pages.yml` workflow for hosted source staging, packaged Chrome checks, and final published-origin acceptance. The normal release workflow checks all five registered adapters and retains bounded JSON plus PNG evidence.
 
 ## Completion boundary
 
