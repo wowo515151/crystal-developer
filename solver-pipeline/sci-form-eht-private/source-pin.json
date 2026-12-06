@@ -1,0 +1,49 @@
+{
+  "schema": "crystaldeveloper.sci-form-eht-private-pin.v1",
+  "repository": "jigonzalez930209/sci-form",
+  "tag": "v2.3.0",
+  "commit": "3088b479680b0a7802a3f6883936052c08771470",
+  "tree": "16697a21f3939afdc9ea395139d3fc3c328c0772",
+  "npm": {
+    "name": "sci-form-wasm",
+    "version": "2.3.0",
+    "url": "https://registry.npmjs.org/sci-form-wasm/-/sci-form-wasm-2.3.0.tgz",
+    "integrity": "sha512-rZat/UoEPY8ft6UtnnJ4Y7CxtAgCnDzMSaKTB3IBpBuaNwV1Whu47IXFHHi/LtFMDjbGf9nBedPQRLXbwmQiOA==",
+    "sha512Hex": "ad96adfd4a043d8f1fb7a52d9e727863b0b1b408029c3ccc49a293077201a41b9a3705755a1bb8ec85c51c78bf2ed14c0e36c67fd9c179d3d044b5dbc2642238",
+    "archiveBytes": 4214059,
+    "unpackedBytes": 16295164,
+    "archiveBytesMaximum": 24000000,
+    "unpackedBytesMaximum": 20000000,
+    "expectedMemberCount": 19,
+    "packageJson": {"path": "package/package.json", "bytes": 1415, "sha256": "f9331e05a90db492d06a6b5bf1e2ce0b186bce268aaa4aca40dd4740b80337be"},
+    "runtimeFiles": [
+      {"path": "package/sci_form_wasm.js", "bytes": 373816, "sha256": "e6616eb135ff6718f0cf837222e97efb94830b33acbb28329c98c1ebc8267878", "role": "generated ESM glue; default init, initSync and EHT exports"},
+      {"path": "package/sci_form_wasm_bg.wasm", "bytes": 7953719, "sha256": "85096ebd0bbebebf9c5b67e29ecea3f250ef4ec504fee751bcc853259d45ce5d", "role": "ESM WebAssembly module"},
+      {"path": "package/snippets/wasm-bindgen-rayon-38edf6e439f6d70d/src/workerHelpers.js", "bytes": 4546, "sha256": "6982a7a006a69849d666aaf4ac7ea07a42931f850c31006782b1937fd5704f96", "role": "generated glue import closure; inert helper module"},
+      {"path": "package/sci_form_wasm.d.ts", "bytes": 112182, "sha256": "67a83e99b237e7a2f0aa2db3e004682ef72f5479a5c4cca0c4a9136883d81411", "role": "declaration for default init, initSync and EHT calls"}
+    ]
+  },
+  "provenance": {
+    "kind": "npm SLSA provenance previously inspected as metadata",
+    "sourceCommit": "3088b479680b0a7802a3f6883936052c08771470",
+    "sourceTag": "v2.3.0",
+    "tagCryptographicSignatureVerified": false
+  },
+  "bindingContract": {
+    "generatedDefaultExport": "__wbg_init",
+    "defaultInitSignature": "(module_or_path?: InitInput | Promise<InitInput>) => Promise<InitOutput>",
+    "initSyncSignature": "(module: SyncInitInput) => InitOutput",
+    "ehtCalculateSignature": "(elements: string, coords_flat: string, k: number) => string containing JSON",
+    "solveEhtSignature": "(elements: string, coords_flat: string, k: number) => string containing JSON",
+    "coordinates": "JSON flat numeric Angstrom array of length 3N",
+    "elements": "JSON array of atomic numbers as a string",
+    "defaultK": "k=0 selects source DEFAULT_K 1.75"
+  },
+  "license": {
+    "spdx": "MIT",
+    "sourcePath": "LICENSE",
+    "sourceGitBlob": "62ee113ab7cd33140253484823645b3302005508",
+    "sourceBytes": 1083,
+    "sourceSha256": "29e6f8acc4fa849b4b784c75ef26a86729169e6a7f843a92364f50901a90a63b"
+  }
+}

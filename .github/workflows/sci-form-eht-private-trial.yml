@@ -1,0 +1,102 @@
+name: Private hosted sci-form EHT H2 trial
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: private-sci-form-eht-h2-trial
+  cancel-in-progress: false
+jobs:
+  h2-eht-trial:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      github.ref == 'refs/heads/main' &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    env:
+      HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+      EXPECTED_SOURCE_COMMIT: ${{ github.sha }}
+      EXPECTED_UPSTREAM_COMMIT: 3088b479680b0a7802a3f6883936052c08771470
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      GITHUB_WORKFLOW_REF: ${{ github.workflow_ref }}
+      BROWSER_CHANNEL: chrome
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+      NPM_CONFIG_REGISTRY: https://registry.npmjs.org/
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Check first-party guards, pin metadata, and numerical fixtures
+        id: guards
+        run: |
+          python3 -I -B -c "import ast,pathlib; ast.parse(pathlib.Path('scripts/stage-sci-form-eht-private.py').read_text(encoding='utf-8'))"
+          node --check scripts/sci-form-eht-private-guards.mjs
+          node --check scripts/sci-form-eht-private-trial.mjs
+          node --check solver-pipeline/sci-form-eht-private/site/result-contract.mjs
+          node --check solver-pipeline/sci-form-eht-private/site/trial.mjs
+          node --check solver-pipeline/sci-form-eht-private/site/eht-worker.mjs
+          node --test scripts/sci-form-eht-private-policy.test.mjs
+      - name: Install only the reviewed workspace lock without lifecycle scripts
+        id: dependencies
+        run: |
+          node scripts/workflow-readiness.mjs preinstall
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Stage exact ESM package members and license on the hosted runner
+        id: stage
+        env:
+          GH_API_TOKEN: ${{ github.token }}
+        run: python3 -I -B scripts/stage-sci-form-eht-private.py
+      - name: Install locked Playwright Chrome channel on the hosted runner
+        id: browser
+        run: node node_modules/playwright/cli.js install --with-deps chrome
+      - name: Run bounded H2 EHT browser trial
+        id: trial
+        run: node scripts/sci-form-eht-private-trial.mjs
+      - name: Ensure categorical JSON evidence exists after a failed phase
+        if: always()
+        env:
+          GUARD_OUTCOME: ${{ steps.guards.outcome }}
+          DEPENDENCY_OUTCOME: ${{ steps.dependencies.outcome }}
+          STAGE_OUTCOME: ${{ steps.stage.outcome }}
+          BROWSER_OUTCOME: ${{ steps.browser.outcome }}
+          TRIAL_OUTCOME: ${{ steps.trial.outcome }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          root = Path('.runtime/sci-form-eht-private')
+          root.mkdir(parents=True, exist_ok=True)
+          evidence = root / 'evidence'
+          evidence.mkdir(parents=True, exist_ok=True)
+          phases = {name: os.environ.get(key, 'skipped') for name, key in {
+            'guards': 'GUARD_OUTCOME', 'dependencies': 'DEPENDENCY_OUTCOME', 'stage': 'STAGE_OUTCOME',
+            'browser': 'BROWSER_OUTCOME', 'trial': 'TRIAL_OUTCOME'
+          }.items()}
+          for target, schema in [(root / 'stage-report.json', 'crystaldeveloper.sci-form-eht-private-stage.v1'),
+                                 (evidence / 'trial.json', 'crystaldeveloper.sci-form-eht-private-trial.v1')]:
+            if not target.exists():
+              target.write_text(json.dumps({'schema': schema, 'status': 'failed', 'failureCategory': 'hosted_phase_failure', 'phases': phases, 'noRawException': True}, indent=2) + '\n', encoding='utf-8')
+          PY
+      - name: Retain bounded JSON and PNG evidence only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: private-sci-form-eht-h2-trial-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            .runtime/sci-form-eht-private/stage-report.json
+            .runtime/sci-form-eht-private/evidence/*.json
+            .runtime/sci-form-eht-private/evidence/*.png
+          if-no-files-found: error
+          retention-days: 7

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <title>Private sci-form EHT trial</title>
+  <link rel="stylesheet" href="./trial.css">
+</head>
+<body>
+  <main>
+    <h1>sci-form EHT private H₂ trial</h1>
+    <p class="note">Pinned Extended Hückel Theory calculation. Orbital energies and gap are shown in eV. This is not a molecular total energy, RHF calculation, or experimental result.</p>
+    <div class="columns">
+      <section aria-labelledby="input-title">
+        <h2 id="input-title">H₂ input</h2>
+        <label for="distance">H–H distance (Å)</label>
+        <input id="distance" type="number" min="0.5" max="1.5" step="0.001" value="0.735">
+        <label for="k">Wolfsberg–Helmholtz K</label>
+        <select id="k"><option value="1.75" selected>Default (1.75)</option><option value="1">1.00</option></select>
+        <button id="run" type="button">Run EHT calculation</button>
+        <button id="cancel" type="button" disabled>Cancel</button>
+        <button id="clear" type="button">Clear result</button>
+        <p id="status" role="status" aria-live="polite">Starting local worker…</p>
+        <p class="note">Script entry: <code>await window.SciFormEHT.runAtDistance(0.735, 1.75)</code>.</p>
+      </section>
+      <section aria-labelledby="geometry-title">
+        <h2 id="geometry-title">Supplied geometry</h2>
+        <div id="viewer" aria-label="Three-dimensional horizontal H₂ input geometry"></div>
+        <p id="geometry-label" class="note">Horizontal H₂ at 0.735 Å; input geometry is displayed without optimization.</p>
+      </section>
+    </div>
+    <section aria-labelledby="result-title">
+      <h2 id="result-title">Orbital results</h2>
+      <table><thead><tr><th>Quantity</th><th>Value</th><th>Units</th></tr></thead><tbody id="metrics"><tr><td colspan="3">No calculation yet.</td></tr></tbody></table>
+      <details><summary>Bounded result JSON</summary><pre id="output">{}</pre></details>
+    </section>
+  </main>
+  <script src="./vendor/3Dmol-min.js"></script>
+  <script type="module" src="./trial.mjs"></script>
+</body>
+</html>
