@@ -40,7 +40,27 @@ function assertResult(result, expectedDistance) {
   if (Math.abs(nuclear - sourceUnitExpectation.nuclearRepulsionEh) > sourceUnitExpectation.toleranceEh && expectedDistance === ref.distanceAngstrom) throw new Error('source_unit_nuclear_reference_mismatch');
   if (!Number.isInteger(result.iterations) || result.iterations < 1 || result.iterations > 200) throw new Error('iteration_count_invalid');
   if (!Array.isArray(result.coordinatesAngstrom) || result.coordinatesAngstrom.length !== 2 || result.coordinatesAngstrom.some(atom => atom?.symbol !== 'H' || !Array.isArray(atom.pos) || atom.pos.length !== 3 || atom.pos.some(v => !Number.isFinite(v)))) throw new Error('coordinates_invalid');
+  const half = expectedDistance / 2;
+  if (Math.abs(result.coordinatesAngstrom[0].pos[0] + half) > 1e-8 || Math.abs(result.coordinatesAngstrom[1].pos[0] - half) > 1e-8 || result.coordinatesAngstrom.some(atom => Math.abs(atom.pos[1]) > 1e-8 || Math.abs(atom.pos[2]) > 1e-8)) throw new Error('render_geometry_not_separated_on_x');
   return { total, electronic, nuclear, iterations: result.iterations };
+}
+
+async function assertViewerLayout() {
+  const layout = await page.evaluate(() => {
+    const panel = document.querySelector('#viewer-panel');
+    const viewer = document.querySelector('#viewer');
+    const canvas = viewer?.querySelector('canvas');
+    if (!panel || !viewer || !canvas) return null;
+    const rect = element => {
+      const { left, top, right, bottom, width, height } = element.getBoundingClientRect();
+      return { left, top, right, bottom, width, height };
+    };
+    return { panel: rect(panel), viewer: rect(viewer), canvas: rect(canvas) };
+  });
+  if (!layout || layout.panel.width < 250 || layout.viewer.height < 300 || layout.canvas.width < 100 || layout.canvas.height < 100) throw new Error('viewer_surface_missing_or_too_small');
+  for (const [name, rect] of [['viewer', layout.viewer], ['canvas', layout.canvas]]) {
+    if (rect.left < layout.panel.left - 1 || rect.right > layout.panel.right + 1 || rect.top < layout.panel.top - 1 || rect.bottom > layout.panel.bottom + 1) throw new Error(`${name}_outside_viewer_panel`);
+  }
 }
 
 async function writeEvidence(payload) {
@@ -102,6 +122,7 @@ async function main() {
   const referenceMetrics = assertResult(uiResult, 0.735);
   if (!(await page.locator('#geometry-label').textContent()).includes('0.735 Å')) throw new Error('human_geometry_label_missing');
   if (!(await page.evaluate(() => Boolean(globalThis.$3Dmol)))) throw new Error('3dmol_not_loaded');
+  await assertViewerLayout();
   await page.screenshot({ path: path.join(evidenceDir, 'h2-0735.png'), fullPage: true, animations: 'disabled' });
 
   const changed = await page.evaluate(async () => {
@@ -124,7 +145,7 @@ async function main() {
       { distanceAngstrom: 0.735, ...referenceMetrics, deltaFromReferenceEh: referenceMetrics.total - ref.totalEnergyEh },
       { distanceAngstrom: 0.8, ...changedMetrics }
     ],
-    browser: { channel: process.env.BROWSER_CHANNEL, externalRequestCount: externalRequests.length, pageErrorCount: pageErrors.length, cspViolationCount: violations.length, rendererLoaded: true },
+    browser: { channel: process.env.BROWSER_CHANNEL, version: browser.version(), externalRequestCount: externalRequests.length, pageErrorCount: pageErrors.length, cspViolationCount: violations.length, rendererLoaded: true },
     evidence: ['h2-0735.png'],
     sourceExecutionOutsideHostedRunner: false
   });

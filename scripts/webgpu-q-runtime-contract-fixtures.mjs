@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { assertHostedTrialIdentity, EXPECTED_PROJECT_REPOSITORY, EXPECTED_UPSTREAM_COMMIT } from './webgpu-q-runtime-guards.mjs';
 import { ANGSTROM_TO_BOHR, ELECTRONIC_ENERGY_PROVENANCE, expectedNuclearRepulsionEh, normalizeHFResult } from '../solver-pipeline/webgpu-q-runtime/site/result-contract.mjs';
+import { requestAtDistance, parseRequest } from '../solver-pipeline/webgpu-q-runtime/site/input.mjs';
 
 const identity = {
   GITHUB_ACTIONS: 'true',
@@ -38,4 +39,10 @@ assert.equal(normalized.electronicEnergyEh, -1.72);
 assert.equal(normalized.electronicEnergyProvenance, ELECTRONIC_ENERGY_PROVENANCE);
 assert.equal(normalized.iterations, 5);
 assert.equal(normalized.converged, true);
+
+for (const distance of [0.735, 0.8]) {
+  const parsed = parseRequest(requestAtDistance(distance));
+  assert.ok(Math.abs(parsed.distanceAngstrom - distance) < 1e-12);
+  assert.deepEqual(parsed.atoms.map(atom => atom.pos), [[-distance / 2, 0, 0], [distance / 2, 0, 0]]);
+}
 process.stdout.write('webgpu-q first-party identity/unit/result fixtures passed\n');

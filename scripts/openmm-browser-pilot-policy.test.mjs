@@ -1,9 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { analyticLennardJones, pairPositionsAngstrom, validateRequest } from '../solver-pipeline/openmm-runtime/site/request-contract.mjs';
 import { initializeArguments, ljBridgeArrays } from '../solver-pipeline/openmm-runtime/site/bridge-contract.mjs';
 
+const stagerSource = readFileSync(new URL('./stage-openmm-browser-pilot.mjs', import.meta.url), 'utf8');
+const checkerSource = readFileSync(new URL('./check-openmm-browser-pilot.mjs', import.meta.url), 'utf8');
+
 const fixture = Object.freeze({ separationAngstrom: 4.5, sigmaNm: 0.3, epsilonKjMol: 1 });
+
+test('OpenMM candidate publisher-origin route preserves the manifest pins and hash gate', () => {
+  assert.match(stagerSource, /MANIFEST_ASSET_BASE = 'https:\/\/assets\.molarium\.org\/v1\.0\.0\/'/u);
+  assert.match(stagerSource, /ASSET_BASE = 'https:\/\/molarium\.org\/'/u);
+  assert.match(stagerSource, /const url = new URL\(entry\.path, ASSET_BASE\)/u);
+  assert.match(stagerSource, /assert\.equal\(url\.pathname, `\/\$\{entry\.path\}`\)/u);
+  assert.match(stagerSource, /assert\.equal\(sha256\(bytes\), entry\.sha256/u);
+  assert.match(stagerSource, /candidate only[\s\S]*exact manifest byte-length and SHA-256 verification/u);
+  assert.match(checkerSource, /manifestAssetBase, 'https:\/\/assets\.molarium\.org\/v1\.0\.0\/'/u);
+  assert.match(checkerSource, /retrievalBase, 'https:\/\/molarium\.org\/'/u);
+});
 
 test('fixed LJ fixture matches independent energy and signed force oracle', () => {
   const result = analyticLennardJones(fixture);

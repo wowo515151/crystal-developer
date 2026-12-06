@@ -7,7 +7,10 @@ import { assertHostedEnvironment } from './acquisition.mjs';
 const ROOT = process.cwd();
 const WORKFLOW_NAME = 'Private hosted OpenMM LJ browser pilot';
 const REPOSITORY = 'wowo515151/crystal-developer';
-const ASSET_BASE = 'https://assets.molarium.org/v1.0.0/';
+// The official manifest's assetBase path returned 404 during private run 47641562347.
+// This publisher-origin route is only a candidate: no runtime is written or executed until its exact manifest size and SHA-256 pass below.
+const MANIFEST_ASSET_BASE = 'https://assets.molarium.org/v1.0.0/';
+const ASSET_BASE = 'https://molarium.org/';
 const ASSETS = [
   { path: 'openmm/molarium-openmm.js', bytes: 10827, sha256: 'a6eb81f1839ce85fe04e652bfad9bcf5fa5505eebb0ea7ccda47497b739f7e2e', target: 'runtime/molarium-openmm.js' },
   { path: 'openmm/molarium-openmm.wasm', bytes: 905839, sha256: '94e0ec3e81b6d26f52e7e42cfc823e4fcf970ebe428f497aa66db6e64d4bd307', target: 'runtime/molarium-openmm.wasm' },
@@ -55,8 +58,8 @@ function ordinaryFile(file, cap) {
 
 async function fetchPinned(entry) {
   const url = new URL(entry.path, ASSET_BASE);
-  assert.equal(url.origin, 'https://assets.molarium.org');
-  assert.ok(url.pathname.startsWith('/v1.0.0/'));
+  assert.equal(url.origin, 'https://molarium.org');
+  assert.equal(url.pathname, `/${entry.path}`);
   const response = await fetch(url, { redirect: 'error', credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(30000) });
   assert.equal(response.status, 200, `${entry.path} HTTP status`);
   const declared = Number(response.headers.get('content-length'));
@@ -139,7 +142,9 @@ const manifest = {
   schema: 'crystaldeveloper.openmm-pilot-stage.v1',
   upstream: {
     release: 'Molarium Local Lab 1.0.0',
-    assetBase: ASSET_BASE,
+    manifestAssetBase: MANIFEST_ASSET_BASE,
+    retrievalBase: ASSET_BASE,
+    retrievalRouteEvidence: 'The manifest assetBase returned HTTP 404 in run 47641562347. HEAD checks found the publisher-origin path available; this route is a candidate only, and each file is accepted only after exact manifest byte-length and SHA-256 verification.',
     codeVersionSha256: '8a6c5843b4c20b2fb18ad66bbce3f05d9313171ebffad82e09702c2af386a212',
     reviewedBridgeSourceCommit: 'f362735706a3455ab37f2a16d94acf9cbbccdc2e',
     bridgeSourceMatchesAssetHashes: 'not independently established; runtime JS/WASM are pinned by the 1.0.0 manifest hashes',

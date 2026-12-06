@@ -37,7 +37,7 @@ function engineScript(request, tail) {
   const eps = numberLiteral(request.epsilon);
   const sigma = numberLiteral(request.sigma), cutoff = numberLiteral(request.cutoff);
   return [
-    'clear', 'units lj', 'atom_style atomic', 'boundary f f f',
+    'units lj', 'atom_style atomic', 'boundary f f f',
     'region box block 0 10 0 10 0 10 units box', 'create_box 1 box',
     'create_atoms 1 single 4 5 5 units box', `create_atoms 1 single ${numberLiteral(4 + request.initialDistance)} 5 5 units box`,
     'mass 1 1.0', `pair_style lj/cut ${cutoff}`, `pair_coeff 1 1 ${eps} ${sigma} ${cutoff}`,

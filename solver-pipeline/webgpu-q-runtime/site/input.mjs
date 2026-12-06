@@ -33,8 +33,9 @@ export function parseRequest(request) {
 export function requestAtDistance(distanceAngstrom) {
   if (!Number.isFinite(distanceAngstrom) || distanceAngstrom < 0.1 || distanceAngstrom > 4) throw new RangeError('distance outside trial bounds');
   const d = distanceAngstrom.toFixed(6);
+  const half = (distanceAngstrom / 2).toFixed(6);
   return {
-    xyzText: `2\nH2 at ${distanceAngstrom.toFixed(3)} angstrom\nH 0.000000 0.000000 0.000000\nH 0.000000 0.000000 ${d}`,
+    xyzText: `2\nH2 at ${distanceAngstrom.toFixed(3)} angstrom\nH -${half} 0.000000 0.000000\nH ${half} 0.000000 0.000000`,
     charge: 0,
     multiplicity: 1,
     method: 'RHF',

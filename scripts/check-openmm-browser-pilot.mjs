@@ -101,7 +101,9 @@ function verifyStage(source) {
   assert.equal(manifest.source?.commit, source.commit);
   assert.equal(manifest.source?.runId, source.runId);
   assert.equal(manifest.source?.attempt, source.attempt);
-  assert.equal(manifest.upstream?.assetBase, 'https://assets.molarium.org/v1.0.0/');
+  assert.equal(manifest.upstream?.manifestAssetBase, 'https://assets.molarium.org/v1.0.0/');
+  assert.equal(manifest.upstream?.retrievalBase, 'https://molarium.org/');
+  assert.match(manifest.upstream?.retrievalRouteEvidence || '', /candidate only[\s\S]*SHA-256 verification/u);
   assert.equal(manifest.upstream?.reviewedBridgeSourceCommit, 'f362735706a3455ab37f2a16d94acf9cbbccdc2e');
   for (const item of manifest.files) {
     const filePath = path.join(SITE, item.path);
