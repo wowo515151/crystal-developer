@@ -171,7 +171,8 @@ def stage_package(pin: dict) -> tuple[list[dict], dict, dict[str, bytes]]:
     require('"./snippets/wasm-bindgen-rayon-38edf6e439f6d70d/src/workerHelpers.js"' in js or "'./snippets/wasm-bindgen-rayon-38edf6e439f6d70d/src/workerHelpers.js'" in js, "generated_import_closure_changed")
     require(bool(re.search(r"export\s+function\s+eht_calculate\s*\(", js)) and bool(re.search(r"export\s+function\s+solve_eht\s*\(", js)) and bool(re.search(r"export\s*\{[^}]*\binitSync\b", js)) and bool(re.search(r"export\s*\{[^}]*__wbg_init\s+as\s+default", js)), "generated_exports_changed")
     require(bool(re.search(r"export\s+default\s+function\s+__wbg_init\s*\(", dts)) and bool(re.search(r"export\s+function\s+initSync\s*\([^)]{0,512}\)\s*:\s*InitOutput", dts)) and bool(re.search(r"export\s+function\s+eht_calculate\s*\(\s*elements:\s*string\s*,\s*coords_flat:\s*string\s*,\s*k:\s*number\s*\)\s*:\s*string", dts)) and bool(re.search(r"export\s+function\s+solve_eht\s*\(\s*elements:\s*string\s*,\s*coords_flat:\s*string\s*,\s*k:\s*number\s*\)\s*:\s*string", dts)), "generated_declaration_changed")
-    require("export function startWorkers" in helper, "generated_helper_export_changed")
+    has_start_workers_export = bool(re.search(r"\bexport\s+(?:async\s+)?function\s+startWorkers\s*\(", helper)) or bool(re.search(r"\bexport\s*\{[^}]*\bstartWorkers(?:\s+as\s+[A-Za-z_$][\w$]*)?\s*[,}]", helper))
+    require(has_start_workers_export, "generated_helper_export_changed")
     return [{"path": item["path"].removeprefix("package/"), "bytes": item["bytes"], "sha256": item["sha256"]} for item in npm["runtimeFiles"]], {"name": manifest["name"], "version": manifest["version"], "license": manifest["license"], "main": manifest["main"], "types": manifest["types"], "memberCount": regular_count, "unpackedBytes": total, "archiveBytes": len(raw), "sha512Hex": npm["sha512Hex"], "integrity": npm["integrity"]}, files
 
 
