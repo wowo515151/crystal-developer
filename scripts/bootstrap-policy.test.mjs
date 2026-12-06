@@ -53,6 +53,24 @@ test('manifest admits exact registry versions and refuses ranges and arbitrary s
   }
 });
 
+test('manifest permits only the exact Monaco DOMPurify security override', () => {
+  validateManifest(manifest());
+  const scoped = manifest();
+  scoped.overrides = { 'monaco-editor': { dompurify: '3.5.1' } };
+  validateManifest(scoped);
+
+  for (const overrides of [
+    { 'monaco-editor': { dompurify: '3.5.0' } },
+    { 'monaco-editor': { dompurify: '3.5.1', marked: '14.0.0' } },
+    { dompurify: '3.5.1' },
+    { 'monaco-editor': { dompurify: 'https://registry.npmjs.org/dompurify/-/dompurify-3.5.1.tgz' } },
+    { 'monaco-editor': { dompurify: 'file:../outside' } }
+  ]) {
+    const input = manifest(); input.overrides = overrides;
+    assert.throws(() => validateManifest(input), /exact reviewed Monaco DOMPurify security override/);
+  }
+});
+
 test('lock inventory keeps third-party license and reports install hook metadata as review input', () => {
   const input = lock(); input.packages['node_modules/typescript'].hasInstallScript = true;
   const items = validateLock(input, manifest());

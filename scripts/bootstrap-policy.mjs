@@ -39,6 +39,10 @@ export function assertNoRootExtensions(root, env = process.env) {
 
 export function validateManifest(manifest) {
   assert.equal(manifest.license, 'MIT', 'first-party license must be MIT');
+  if (manifest.overrides !== undefined) {
+    assert.deepEqual(manifest.overrides, { 'monaco-editor': { dompurify: '3.5.1' } },
+      'only the exact reviewed Monaco DOMPurify security override is allowed');
+  }
   for (const field of ['dependencies', 'devDependencies', 'optionalDependencies']) {
     for (const [name, version] of Object.entries(manifest[field] ?? {})) {
       assert.match(name, /^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+$/i, 'invalid package identity');
