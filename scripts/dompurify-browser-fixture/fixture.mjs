@@ -1,10 +1,5 @@
 import DOMPurify from '../../node_modules/monaco-editor/esm/vs/base/browser/dompurify/dompurify.js';
 
-window.__cspViolations = 0;
-window.addEventListener('securitypolicyviolation', () => {
-  window.__cspViolations = Math.min(16, window.__cspViolations + 1);
-});
-
 const result = {
   kind: 'dompurify-browser-fixture',
   version: DOMPurify.version,

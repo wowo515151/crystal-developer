@@ -34,7 +34,9 @@ jobs:
           node-version: '24.22.3'
           package-manager-cache: false
       - name: Guard exact manifest, lock, and hosted environment
-        run: node scripts/workflow-readiness.mjs preinstall
+        run: |
+          node scripts/workflow-readiness.mjs preinstall
+          node --test scripts/dompurify-browser-fixture-policy.test.mjs
       - name: Install the exact reviewed tree with all lifecycle scripts disabled
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Replace only Monaco's vendored sanitizer default export

@@ -13,6 +13,58 @@ const evidenceFile = path.join(evidenceDir, 'report.json');
 const fixtureRoot = path.resolve('scripts/dompurify-browser-fixture');
 const patchedPath = path.resolve('node_modules/monaco-editor/esm/vs/base/browser/dompurify/dompurify.js');
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
+const cspDirectives = new Set([
+  'default-src', 'script-src', 'script-src-elem', 'script-src-attr', 'style-src', 'style-src-elem', 'style-src-attr',
+  'img-src', 'font-src', 'connect-src', 'worker-src', 'object-src', 'base-uri', 'form-action', 'frame-src',
+  'media-src', 'manifest-src', 'prefetch-src'
+]);
+const blockedKinds = new Set(['inline', 'eval', 'self', 'same-origin-url', 'external-origin', 'data', 'blob', 'javascript', 'empty', 'other']);
+const requiredChecks = [
+  'expectedVersion',
+  'benignMarkupPreserved',
+  'defaultSanitizationKeepsBenignText',
+  'defaultSanitizationDropsHandlerAttribute',
+  'templateMarkerRemoved',
+  'benignTextSurvivesTemplateReparse',
+  'nestedFormReparseIsNotNested',
+  'fixtureCompleted'
+];
+
+export function markFixturePassed(report) {
+  const checksPass = report.checks && requiredChecks.every(name => report.checks[name] === true) &&
+    Object.values(report.checks).every(value => value === true);
+  if (!checksPass || report.version !== '3.5.1' || report.csp?.observed !== true || report.csp?.violations !== 0 ||
+      report.csp?.diagnostics?.length !== 0 ||
+      report.pageErrors !== 0 || report.blockedExternalRequests !== 0) {
+    throw new Error('fixture_acceptance_checks_failed');
+  }
+  report.state = 'passed';
+  delete report.failureCategory;
+  return report;
+}
+
+export function markFixtureFailed(report) {
+  report.state = 'failed-policy-or-browser-check';
+  report.failureCategory = report.csp?.violations > 0 ? 'content_security_policy_violation' :
+    report.blockedExternalRequests > 0 ? 'external_request_blocked' :
+      report.pageErrors > 0 ? 'browser_page_or_console_error' : 'policy_or_fixture_check';
+  return report;
+}
+
+function boundedCspDiagnostic(item) {
+  const directive = typeof item?.directive === 'string' && cspDirectives.has(item.directive) ? item.directive : 'other';
+  const blocked = typeof item?.blocked === 'string' && blockedKinds.has(item.blocked) ? item.blocked : 'other';
+  const disposition = item?.disposition === 'report' ? 'report' : 'enforce';
+  return { directive, blocked, disposition };
+}
+
+async function captureCspEvidence(page, report) {
+  const raw = await page.evaluate(() => Array.isArray(globalThis.__dompurifyCspViolations) ? globalThis.__dompurifyCspViolations.slice(0, 8) : []);
+  report.csp.diagnostics = raw.map(boundedCspDiagnostic);
+  report.csp.violations = await page.evaluate(() => Math.min(16, Number(globalThis.__dompurifyCspViolationCount) || 0));
+  const policy = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content').catch(() => null);
+  report.csp.observed = Boolean(policy?.includes("script-src 'self'") && policy.includes("default-src 'none'") && !policy.includes('unsafe-inline'));
+}
 
 function ordinaryFile(filename, limit) {
   const stat = lstatSync(filename);
@@ -63,12 +115,15 @@ async function main() {
     expectedVersion: '3.5.1',
     checks: {},
     pageErrors: 0,
+    pageErrorCategories: {},
+    blockedExternalRequests: 0,
     requests: [],
-    csp: { observed: false, violations: 0 },
+    csp: { observed: false, violations: 0, diagnostics: [] },
     browser: { channel: 'chrome', version: null }
   };
   let browser;
   let preview;
+  let page;
   try {
     // Imports happen after all runner, workflow, lock, patch and checkout guards.
     const [{ build, preview: startPreview }, { chromium }] = await Promise.all([import('vite'), import('@playwright/test')]);
@@ -87,17 +142,62 @@ async function main() {
     assert.ok(address && typeof address === 'object' && address.port === 4178);
     browser = await chromium.launch({ headless: true, channel: 'chrome' });
     report.browser.version = browser.version();
-    const page = await browser.newPage();
+    page = await browser.newPage();
     const origin = 'http://127.0.0.1:4178';
+    await page.addInitScript(() => {
+      const allowedDirectives = new Set([
+        'default-src', 'script-src', 'script-src-elem', 'script-src-attr', 'style-src', 'style-src-elem', 'style-src-attr',
+        'img-src', 'font-src', 'connect-src', 'worker-src', 'object-src', 'base-uri', 'form-action', 'frame-src',
+        'media-src', 'manifest-src', 'prefetch-src'
+      ]);
+      const classifyBlocked = value => {
+        if (!value) return 'empty';
+        if (value === 'inline' || value === 'eval') return value;
+        if (value === 'self') return 'self';
+        if (value.startsWith('data:')) return 'data';
+        if (value.startsWith('blob:')) return 'blob';
+        if (value.startsWith('javascript:')) return 'javascript';
+        try { return new URL(value, location.href).origin === location.origin ? 'same-origin-url' : 'external-origin'; }
+        catch { return 'other'; }
+      };
+      globalThis.__dompurifyCspViolations = [];
+      globalThis.__dompurifyCspViolationCount = 0;
+      addEventListener('securitypolicyviolation', event => {
+        const rawDirective = String(event.effectiveDirective || '').toLowerCase();
+        const directive = allowedDirectives.has(rawDirective) ? rawDirective : 'other';
+        const diagnostic = {
+          directive,
+          blocked: classifyBlocked(String(event.blockedURI || '')),
+          disposition: event.disposition === 'report' ? 'report' : 'enforce'
+        };
+        globalThis.__dompurifyCspViolationCount = Math.min(16, globalThis.__dompurifyCspViolationCount + 1);
+        if (globalThis.__dompurifyCspViolations.length < 8) globalThis.__dompurifyCspViolations.push(diagnostic);
+      }, true);
+    });
     await page.route('**/*', async route => {
       const url = new URL(route.request().url());
-      if (url.origin !== origin) return route.abort('blockedbyclient');
+      if (url.origin !== origin) {
+        report.blockedExternalRequests = Math.min(16, report.blockedExternalRequests + 1);
+        return route.abort('blockedbyclient');
+      }
       if (report.requests.length < 16) report.requests.push({ path: url.pathname, resource: route.request().resourceType() });
       return route.continue();
     });
-    page.on('pageerror', () => { report.pageErrors = Math.min(16, report.pageErrors + 1); });
+    const countPageError = kind => {
+      report.pageErrors = Math.min(16, report.pageErrors + 1);
+      report.pageErrorCategories[kind] = Math.min(16, (report.pageErrorCategories[kind] ?? 0) + 1);
+    };
+    page.on('pageerror', error => {
+      const name = ['TypeError', 'ReferenceError', 'SyntaxError', 'RangeError', 'Error'].includes(error.name) ? error.name : 'other';
+      countPageError(`page-${name}`);
+    });
     page.on('console', message => {
-      if (message.type() === 'error') report.pageErrors = Math.min(16, report.pageErrors + 1);
+      if (message.type() === 'error') {
+        const text = message.text().toLowerCase();
+        const kind = /content security policy|violat(?:ion|ed)/.test(text) ? 'csp-console' :
+          /failed to load resource|net::err_/.test(text) ? 'resource-console' : 'other-console';
+        countPageError(kind);
+      }
     });
     page.on('response', response => {
       const responseURL = new URL(response.url());
@@ -111,22 +211,22 @@ async function main() {
       if (response.status() >= 400) report.pageErrors = Math.min(16, report.pageErrors + 1);
     });
     await page.goto(origin, { waitUntil: 'load', timeout: 15_000 });
+    await captureCspEvidence(page, report);
     const browserResult = await page.waitForFunction(() => window.__dompurifyFixtureResult, null, { timeout: 10_000 });
     const result = await browserResult.jsonValue();
     assert.equal(result.kind, 'dompurify-browser-fixture');
     report.version = typeof result.version === 'string' ? result.version.slice(0, 32) : null;
     report.checks = result.checks && typeof result.checks === 'object' ? result.checks : {};
-    report.state = result.completed === true && report.version === '3.5.1' ? 'passed' : 'failed-fixture-assertion';
-    const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
-    report.csp.observed = Boolean(csp?.includes("script-src 'self'") && csp.includes("default-src 'none'") && !csp.includes('unsafe-inline'));
-    report.csp.violations = await page.evaluate(() => window.__cspViolations ?? 0);
+    report.checks.fixtureCompleted = result.completed === true;
+    await captureCspEvidence(page, report);
     report.pageErrors = Math.min(16, report.pageErrors);
-    assert.equal(report.state, 'passed');
-    assert.equal(report.csp.observed, true);
-    assert.equal(report.csp.violations, 0);
-    assert.equal(report.pageErrors, 0);
+    assert.equal(result.kind, 'dompurify-browser-fixture');
+    markFixturePassed(report);
   } catch {
-    report.state = report.state === 'started' ? 'failed-policy-or-browser-check' : report.state;
+    if (page) {
+      try { await captureCspEvidence(page, report); } catch { /* keep the categorical failure report */ }
+    }
+    markFixtureFailed(report);
   } finally {
     if (browser) await browser.close().catch(() => {});
     if (preview) await new Promise(resolve => preview.httpServer.close(resolve));
@@ -139,7 +239,7 @@ async function main() {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main().catch(() => {
     mkdirSync(evidenceDir, { recursive: true });
-    writeFileSync(evidenceFile, JSON.stringify({ schema: 1, kind: 'dompurify-browser-fixture', state: 'failed-policy-or-browser-check' }, null, 2) + '\n');
+    writeFileSync(evidenceFile, JSON.stringify(markFixtureFailed({ schema: 1, kind: 'dompurify-browser-fixture', csp: { violations: 0 }, blockedExternalRequests: 0, pageErrors: 0 }), null, 2) + '\n');
     process.exitCode = 1;
   });
 }
