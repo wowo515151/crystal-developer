@@ -125,7 +125,7 @@ function inspectSite() {
       assert.equal(edge.selected, edge.resolved === 'cpp/lammps.js');
     }
   }
-  const fixed = ['index.html', 'pilot.mjs', 'viewer/3Dmol-min.js', 'third-party/lammps.js-GPL-2.0-LICENSE',
+  const fixed = ['index.html', 'pilot.mjs', 'position-transport.mjs', 'viewer/3Dmol-min.js', 'third-party/lammps.js-GPL-2.0-LICENSE',
     'third-party/3dmol-BSD-3-Clause-LICENSE', 'third-party/NOTICE.txt', 'third-party/lammps-runtime-imports.json'];
   const expected = [...fixed, ...modules].sort();
   const actual = [];
