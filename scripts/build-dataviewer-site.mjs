@@ -31,6 +31,11 @@ assert.ok(existsSync(path.join(root, 'dataviewer/index.html')), 'first-party Dat
 
 renameSync(path.join(dist, 'index.html'), path.join(dist, 'workbench.html'));
 cpSync(path.join(root, 'dataviewer-portal.html'), path.join(dist, 'index.html'));
+const projectLicensePath = path.join(root, 'LICENSE');
+const projectLicenseBytes = readFileSync(projectLicensePath);
+cpSync(projectLicensePath, path.join(dist, 'LICENSE'));
+assert.deepEqual(readFileSync(path.join(dist, 'LICENSE')), projectLicenseBytes,
+  'published first-party LICENSE must be byte-identical to the checked-in project license');
 cpSync(path.join(root, 'dataviewer'), path.join(dist, 'dataviewer'), { recursive: true, dereference: false, filter: source => {
   const relative = path.relative(path.join(root, 'dataviewer'), source);
   return !relative.split(path.sep).some(part => part === 'node_modules' || part.startsWith('.'));
@@ -77,9 +82,9 @@ const orbitalNoticesBytes = validated.noticesBytes, orbitalSummary = validated.s
 const solverCataloguePath = path.join(dist, 'dataviewer/solvers/catalogue.json');
 const solverCatalogueBytes = readFileSync(solverCataloguePath);
 const solverCatalogue = JSON.parse(solverCatalogueBytes);
-assert.equal(solverCatalogue.candidates?.length, 19, 'release must publish the full reviewed browser solver catalogue');
+assert.equal(solverCatalogue.candidates?.length, 20, 'release must publish the full reviewed browser solver catalogue');
 assert.deepEqual(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented').map(candidate => candidate.id),
-  ['openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2'], 'only the six reviewed local browser adapters are runnable in this release');
+  ['openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi'], 'only the seven reviewed local browser adapters are runnable in this release');
 assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'research-only').length, 0,
   'all research-only candidates must either be integrated or explicitly deferred for this release');
 assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 13);
@@ -130,6 +135,8 @@ const record = {
     packages: solverPackages.packages,
     qftRuntime, publicSolverRuntimes,
     note: 'Separate pinned numerical engines. Stored orbital-library records below remain acquired data, not solver output.' },
+  projectLicense: { sourcePath: 'LICENSE', publishedPath: 'LICENSE', bytes: projectLicenseBytes.length,
+    sha256: sha256(projectLicenseBytes), declaredLicense: 'MIT', exactCopy: true },
   solverCatalogue: { path: 'dataviewer/solvers/catalogue.json', sha256: sha256(solverCatalogueBytes),
     candidateCount: solverCatalogue.candidates.length, implementedCount: solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented').length,
     researchOnlyCount: solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'research-only').length,

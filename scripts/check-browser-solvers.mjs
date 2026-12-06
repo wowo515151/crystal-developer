@@ -18,7 +18,7 @@ const REPORT = path.join(OUTPUT, 'solver-browser.json');
 const SITE_ROOT = path.resolve('dist');
 const MAX_JSON = 1_000_000;
 const MAX_PNG = 8 * 1024 * 1024;
-const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png']);
+const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png']);
 const LAMMPS_ASSET_PREFIX = 'assets/solvers/lammps-js-1.6.2-c6e5499/';
 const LAMMPS_ARCHIVE_MAX_BYTES = 100 * 1024 * 1024;
 const LAMMPS_MODULE_MAX_BYTES = 20 * 1024 * 1024;
@@ -163,10 +163,20 @@ function servePilot() {
 }
 async function run() {
   validateEnv();
+  const huckelFixtureBytes = readFileSync(new URL('../tests/fixtures/huckel-analytic-reference.json', import.meta.url));
+  const huckelFixtureSha256 = sha256(huckelFixtureBytes);
+  assert.equal(huckelFixtureSha256, '7eb7010c75245975a308371a6315303c15c95428a4ddfb1b8f5ddd3f7a5483ac', 'frozen first-party Hückel reference fixture changed');
+  const huckelFixture = JSON.parse(huckelFixtureBytes.toString('utf8'));
+  assert.equal(huckelFixture.schema, 'crystaldeveloper.first-party-huckel-closed-form-reference.v1');
+  assert.deepEqual(huckelFixture.cases.map(item => item.input.name), ['benzene-c6-cycle', 'open-c6-zigzag-chain', 'square-c4-frontier-degeneracy-negative']);
+  check('first-party-huckel-analytic-reference-fixture-is-frozen', { sha256: huckelFixtureSha256, caseCount: huckelFixture.cases.length });
   const { chromium } = await import('playwright');
   if (!BASE) localBase = await servePilot();
   const base = BASE || localBase;
   const normalizedBase = base.endsWith('/') ? base : `${base}/`;
+  const projectLicenseBytes = readFileSync(new URL('../LICENSE', import.meta.url));
+  const expectedProjectLicenseSha256 = sha256(projectLicenseBytes);
+  const projectLicenseUrl = new URL('LICENSE', normalizedBase).href;
   const assetsUrl = new URL('assets/solvers/packages.json', normalizedBase);
   const metadataResponse = await fetch(assetsUrl, { redirect: 'error', signal: AbortSignal.timeout(15000) });
   assert.equal(metadataResponse.status, 200, 'staged pinned solver package record must exist');
@@ -369,14 +379,26 @@ async function run() {
   });
   const directoryUrl = new URL('dataviewer/solvers/', normalizedBase).href;
   await page.goto(directoryUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
-  await page.waitForFunction(() => document.querySelectorAll('#research-catalogue-list .research-candidate').length === 19, null, { timeout: 30000 });
-  assert.equal(await page.locator('#directory .solver-card').count(), 6, 'only the six evidence-backed adapters should appear as runnable');
-  assert.match(await page.locator('#research-catalogue-title').textContent(), /19 candidates · 6 runnable here/u);
-  assert.equal(await page.locator('#research-catalogue-list .research-state.implemented').count(), 6);
+  const projectLicense = await page.evaluate(async url => {
+    const response = await fetch(url, { credentials: 'same-origin', redirect: 'error' });
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+    return { status: response.status, bytes: bytes.length, sha256: [...digest].map(value => value.toString(16).padStart(2, '0')).join('') };
+  }, projectLicenseUrl);
+  assert.equal(projectLicense.status, 200, 'the first-party Hückel license link must resolve in the packaged and published site');
+  assert.equal(projectLicense.bytes, projectLicenseBytes.length);
+  assert.equal(projectLicense.sha256, expectedProjectLicenseSha256, 'published first-party license bytes must match the checked-in project LICENSE');
+  check('first-party-huckel-license-resolves-to-exact-project-license-bytes', {
+    publishedPath: 'LICENSE', bytes: projectLicense.bytes, sha256: projectLicense.sha256,
+  });
+  await page.waitForFunction(() => document.querySelectorAll('#research-catalogue-list .research-candidate').length === 20, null, { timeout: 30000 });
+  assert.equal(await page.locator('#directory .solver-card').count(), 7, 'only the seven implemented browser adapters should appear as runnable');
+  assert.match(await page.locator('#research-catalogue-title').textContent(), /20 candidates · 7 runnable here/u);
+  assert.equal(await page.locator('#research-catalogue-list .research-state.implemented').count(), 7);
   assert.equal(await page.locator('#research-catalogue-list .research-state.research-only').count(), 0);
   assert.equal(await page.locator('#research-catalogue-list .research-state.skipped').count(), 13);
-  check('published-research-directory-separates-six-runnable-engines-from-13-skipped-candidates', {
-    candidateCount: 19, implementedCount: 6, researchOnlyCount: 0, skippedCount: 13,
+  check('published-research-directory-separates-seven-runnable-routes-from-13-skipped-candidates', {
+    candidateCount: 20, implementedCount: 7, researchOnlyCount: 0, skippedCount: 13,
   });
 
   const pageUrl = new URL('dataviewer/solvers/?solver=openchemlib-mmff94', normalizedBase).href;
@@ -818,6 +840,117 @@ async function run() {
   assert.deepEqual(await page.evaluate(() => window.__solverCheckCspViolations || []), [], 'LAMMPS same-origin workers must not trigger CSP violations');
   check('lammps-strict-csp-remains-clean');
 
+  const huckelCases = Object.fromEntries(huckelFixture.cases.map(item => [item.input.name, item]));
+  const assertHuckelReference = (result, fixtureCase, label) => {
+    const reference = fixtureCase.reference;
+    const metrics = new Map(result.metrics.map(metric => [metric.label, metric]));
+    const metricValue = metricLabel => finite(metrics.get(metricLabel)?.value, `${label} ${metricLabel}`);
+    assert.equal(metrics.get('Total pi-electronic energy')?.units, 'eV (pi-electronic only)');
+    assert.ok(Math.abs(metricValue('Total pi-electronic energy') - reference.totalPiEnergyEv) <= huckelFixture.tolerances.totalPiEnergyEv,
+      `${label} total pi energy differs from frozen analytic reference`);
+    const energies = reference.orbitalEnergiesEv.map((_, index) => metricValue(`Orbital ${index + 1} energy`));
+    energies.forEach((value, index) => assert.ok(Math.abs(value - reference.orbitalEnergiesEv[index]) <= huckelFixture.tolerances.orbitalEnergyEv,
+      `${label} orbital ${index + 1} differs from frozen analytic reference`));
+    reference.sitePopulations.forEach((expected, index) => assert.ok(Math.abs(metricValue(`Pi population at C${index + 1}`) - expected) <= huckelFixture.tolerances.sitePopulation,
+      `${label} population C${index + 1} differs from frozen analytic reference`));
+    reference.edgeBondOrders.forEach(({ edge, piBondOrder }) => {
+      const value = metricValue(`Pi bond order edge ${edge[0] + 1}-${edge[1] + 1}`);
+      assert.ok(Math.abs(value - piBondOrder) <= huckelFixture.tolerances.bondOrder,
+        `${label} bond order ${edge.join('-')} differs from frozen analytic reference`);
+    });
+    assert.ok(metricValue('Maximum eigenpair residual') <= 1e-10, `${label} eigenpair residual exceeds the first-party bound`);
+    assert.equal(result.network?.label, `Hückel pi graph · ${fixtureCase.input.name}`);
+    assert.deepEqual(result.network?.nodeCoordinatesAngstrom, fixtureCase.input.coordinatesAngstrom, `${label} display coordinates must remain exactly as supplied`);
+    assert.deepEqual(result.network?.nodeLabels, fixtureCase.input.coordinatesAngstrom.map((_, index) => `C${index + 1}`));
+    assert.deepEqual(result.network?.edges, fixtureCase.input.conjugationEdges, `${label} graph edges and their caller order must be preserved`);
+    assert.match(result.network?.edgeMeaning || '', /topology defines the Hamiltonian/u);
+    assert.match(result.summary || '', /coordinates are display-only/u);
+    return { totalPiEnergyEv: metricValue('Total pi-electronic energy'), orbitalEnergiesEv: energies,
+      sitePopulations: reference.sitePopulations.map((_, index) => metricValue(`Pi population at C${index + 1}`)),
+      edgeBondOrders: reference.edgeBondOrders.map(({ edge }) => metricValue(`Pi bond order edge ${edge[0] + 1}-${edge[1] + 1}`)),
+      maxEigenpairResidualEv: metricValue('Maximum eigenpair residual') };
+  };
+  const benzeneInput = huckelCases['benzene-c6-cycle'].input;
+  await openSolver('huckel-pi');
+  const huckelLicenseLink = page.locator('#evidence-content a').filter({ hasText: 'View bundled license.' });
+  assert.equal(await huckelLicenseLink.count(), 1);
+  assert.equal(await huckelLicenseLink.evaluate(link => link.href), projectLicenseUrl, 'Hückel notice link must resolve to the copied project LICENSE');
+  const benzeneHuman = await runHuman(benzeneInput);
+  const benzeneReference = assertHuckelReference(benzeneHuman, huckelCases['benzene-c6-cycle'], 'benzene human input');
+  const huckelImage = capture('huckel-pi-benzene.png', await page.locator('#viewer-host canvas').first().screenshot());
+  const huckelBounds = await page.evaluate(() => {
+    const frame = document.querySelector('#viewer-frame')?.getBoundingClientRect();
+    const canvas = document.querySelector('#viewer-host canvas')?.getBoundingClientRect();
+    return frame && canvas ? { frame: { left: frame.left, top: frame.top, right: frame.right, bottom: frame.bottom },
+      canvas: { left: canvas.left, top: canvas.top, right: canvas.right, bottom: canvas.bottom } } : null;
+  });
+  assert.ok(huckelBounds && huckelBounds.canvas.left >= huckelBounds.frame.left - 1
+    && huckelBounds.canvas.top >= huckelBounds.frame.top - 1 && huckelBounds.canvas.right <= huckelBounds.frame.right + 1
+    && huckelBounds.canvas.bottom <= huckelBounds.frame.bottom + 1, 'Hückel graph canvas must remain inside its visible 3D frame');
+  await page.waitForFunction(() => document.querySelector('#export-button')?.disabled === false);
+  const [huckelDownload] = await Promise.all([page.waitForEvent('download'), page.locator('#export-button').click()]);
+  assert.equal(huckelDownload.suggestedFilename(), 'solver-result.json');
+  const benzeneScript = await page.evaluate(async input => await window.CrystalSolvers.run('huckel-pi', input), benzeneInput);
+  assert.deepEqual(benzeneScript, benzeneHuman, 'human JSON and script API must return the same benzene result');
+  assert.equal(await page.locator('#raw-output').textContent(), JSON.stringify(benzeneScript, null, 2));
+  check('huckel-benzene-human-and-script-match-frozen-spectrum-populations-bond-orders-and-graph', {
+    ...benzeneReference, inputName: benzeneInput.name, nodeCount: benzeneScript.network.nodeLabels.length,
+    edgeCount: benzeneScript.network.edges.length, suppliedCoordinatesPreserved: true,
+    screenshot: huckelImage.name, screenshotSha256: huckelImage.sha256, viewerContained: true,
+    exportFileName: huckelDownload.suggestedFilename(), fixtureSha256: huckelFixtureSha256,
+  });
+
+  const chainInput = huckelCases['open-c6-zigzag-chain'].input;
+  const chain = await page.evaluate(async input => await window.CrystalSolvers.run('huckel-pi', input), chainInput);
+  const chainReference = assertHuckelReference(chain, huckelCases['open-c6-zigzag-chain'], 'open-chain changed topology');
+  assert.notEqual(chainReference.totalPiEnergyEv, benzeneReference.totalPiEnergyEv, 'changing the conjugation topology must change the model energy');
+  assert.equal(await page.locator('#raw-output').textContent(), JSON.stringify(chain, null, 2));
+  check('huckel-open-c6-chain-matches-full-frozen-spectrum-populations-and-caller-edge-order', {
+    ...chainReference, inputName: chainInput.name, topologyChangedEnergy: true, suppliedCoordinatesPreserved: true,
+  });
+
+  await page.locator('#clear-button').click();
+  const squareInput = huckelCases['square-c4-frontier-degeneracy-negative'].input;
+  await page.locator('#input-json').fill(JSON.stringify(squareInput));
+  await page.locator('#run-button').click();
+  await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'error', null, { timeout: 45000 });
+  const degeneracyStatus = (await page.locator('#run-status').textContent()).trim();
+  assert.match(degeneracyStatus, /HUCKEL_INPUT_OR_MODEL_REJECTED/u);
+  assert.match(degeneracyStatus, /partially occupied degenerate frontier/iu);
+  assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}');
+  assert.equal(await page.locator('#export-button').isDisabled(), true);
+  assert.equal(await page.locator('#viewer-status').textContent(), 'NO MODEL');
+  check('huckel-square-c4-partial-frontier-degeneracy-is-rejected-without-stale-or-exportable-results', {
+    status: degeneracyStatus.slice(0, 320), rawOutputEmpty: true, exportDisabled: true, viewerHasNoModel: true,
+  });
+
+  await page.locator('#clear-button').click();
+  await page.locator('#input-json').fill(JSON.stringify({ ...benzeneInput, electronCount: 5 }));
+  await page.locator('#run-button').click();
+  await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'error', null, { timeout: 20000 });
+  assert.match(await page.locator('#run-status').textContent(), /Electron count must be even/u);
+  assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}');
+  assert.equal(await page.locator('#export-button').isDisabled(), true);
+  check('huckel-invalid-odd-electron-input-is-visible-and-does-not-create-a-result');
+
+  await page.locator('#clear-button').click();
+  const cancelInput = { name: 'cancel-32-site-path', coordinatesAngstrom: Array.from({ length: 32 }, (_, index) => [index * 2, 0, 0]),
+    conjugationEdges: Array.from({ length: 31 }, (_, index) => [index, index + 1]), electronCount: 32, alphaEv: 0, betaEv: -1 };
+  const pendingHuckel = await page.evaluate(async input => {
+    const pending = window.CrystalSolvers.run('huckel-pi', input);
+    document.querySelector('#cancel-button').click();
+    const [settled] = await Promise.allSettled([pending]);
+    return { state: settled.status, name: settled.reason?.name };
+  }, cancelInput);
+  assert.equal(pendingHuckel.state, 'rejected'); assert.equal(pendingHuckel.name, 'AbortError');
+  await page.locator('#clear-button').click();
+  assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}');
+  assert.equal(await page.locator('#export-button').isDisabled(), true);
+  assert.equal(await page.locator('#viewer-status').textContent(), 'NO MODEL');
+  check('huckel-cancellation-and-clear-remove-worker-results-and-geometry');
+  assert.deepEqual(await page.evaluate(() => window.__solverCheckCspViolations || []), [], 'first-party Hückel worker must not trigger CSP violations');
+  check('huckel-first-party-worker-strict-csp-remains-clean');
+
   const cspReport = await page.evaluate(() => {
     try { return JSON.parse(sessionStorage.getItem('crystal-solver-check-csp-v1') || '{"count":0,"events":[]}'); }
     catch { return { count: -1, events: [{ kind: 'report-unavailable' }] }; }
@@ -827,8 +960,8 @@ async function run() {
   assert.deepEqual(consoleErrors, [], 'solver browser run must not report console errors');
   assert.deepEqual(externalRequests, [], 'solver molecular inputs and calculations must remain same-origin');
   assert.equal(browserSignals.sameOriginHttpFailureCount, 0, 'same-origin requests must not return HTTP errors');
-  check('all-six-solver-routes-zero-page-console-external-http-and-csp-errors', {
-    adapterRouteCount: 6, pageErrorCount: pageErrors.length, consoleErrorCount: consoleErrors.length,
+  check('all-seven-solver-routes-zero-page-console-external-http-and-csp-errors', {
+    adapterRouteCount: 7, pageErrorCount: pageErrors.length, consoleErrorCount: consoleErrors.length,
     externalRequestCount: externalRequests.length, sameOriginHttpFailureCount: browserSignals.sameOriginHttpFailureCount,
     sameOriginHttpFailureSamples: browserSignals.sameOriginHttpFailures.slice(0, 8),
     sameOriginRequestFailureCount: browserSignals.sameOriginRequestFailureCount,

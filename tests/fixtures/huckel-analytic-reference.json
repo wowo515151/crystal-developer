@@ -1,0 +1,392 @@
+{
+  "cases": [
+    {
+      "caseMetadata": {
+        "geometryNote": "Ideal planar regular C6 ring; each edge is approximately 1.4 Angstrom. Geometry is for display only.",
+        "method": "cycle"
+      },
+      "input": {
+        "alphaEv": 0.0,
+        "betaEv": -1.0,
+        "conjugationEdges": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            0,
+            5
+          ]
+        ],
+        "coordinatesAngstrom": [
+          [
+            1.4,
+            0.0,
+            0.0
+          ],
+          [
+            0.7,
+            1.212435565298214,
+            0.0
+          ],
+          [
+            -0.7,
+            1.212435565298214,
+            0.0
+          ],
+          [
+            -1.4,
+            0.0,
+            0.0
+          ],
+          [
+            -0.7,
+            -1.212435565298214,
+            0.0
+          ],
+          [
+            0.7,
+            -1.212435565298214,
+            0.0
+          ]
+        ],
+        "electronCount": 6,
+        "name": "benzene-c6-cycle"
+      },
+      "reference": {
+        "closedShell": true,
+        "edgeBondOrders": [
+          {
+            "edge": [
+              0,
+              1
+            ],
+            "piBondOrder": 0.666666666667
+          },
+          {
+            "edge": [
+              1,
+              2
+            ],
+            "piBondOrder": 0.666666666667
+          },
+          {
+            "edge": [
+              2,
+              3
+            ],
+            "piBondOrder": 0.666666666667
+          },
+          {
+            "edge": [
+              3,
+              4
+            ],
+            "piBondOrder": 0.666666666667
+          },
+          {
+            "edge": [
+              4,
+              5
+            ],
+            "piBondOrder": 0.666666666667
+          },
+          {
+            "edge": [
+              0,
+              5
+            ],
+            "piBondOrder": 0.666666666667
+          }
+        ],
+        "homoEnergyEv": -1.0,
+        "homoLumoGapEv": 2.0,
+        "lumoEnergyEv": 1.0,
+        "orbitalEnergiesEv": [
+          -2.0,
+          -1.0,
+          -1.0,
+          1.0,
+          1.0,
+          2.0
+        ],
+        "partialFrontierGroup": null,
+        "sitePopulations": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "totalPiEnergyEv": -8.0
+      }
+    },
+    {
+      "caseMetadata": {
+        "geometryNote": "Planar zigzag chain with approximately 1.4 Angstrom adjacent edges. Geometry is for display only.",
+        "method": "path"
+      },
+      "input": {
+        "alphaEv": 0.0,
+        "betaEv": -1.0,
+        "conjugationEdges": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            4,
+            5
+          ]
+        ],
+        "coordinatesAngstrom": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            1.4,
+            0.0,
+            0.0
+          ],
+          [
+            2.1,
+            1.212435565298214,
+            0.0
+          ],
+          [
+            3.5,
+            1.212435565298214,
+            0.0
+          ],
+          [
+            4.2,
+            2.424871130596428,
+            0.0
+          ],
+          [
+            5.6,
+            2.424871130596428,
+            0.0
+          ]
+        ],
+        "electronCount": 6,
+        "name": "open-c6-zigzag-chain"
+      },
+      "reference": {
+        "closedShell": true,
+        "edgeBondOrders": [
+          {
+            "edge": [
+              0,
+              1
+            ],
+            "piBondOrder": 0.871119239864
+          },
+          {
+            "edge": [
+              1,
+              2
+            ],
+            "piBondOrder": 0.48343470618
+          },
+          {
+            "edge": [
+              2,
+              3
+            ],
+            "piBondOrder": 0.784851315348
+          },
+          {
+            "edge": [
+              3,
+              4
+            ],
+            "piBondOrder": 0.48343470618
+          },
+          {
+            "edge": [
+              4,
+              5
+            ],
+            "piBondOrder": 0.871119239864
+          }
+        ],
+        "homoEnergyEv": -0.445041867913,
+        "homoLumoGapEv": 0.890083735826,
+        "lumoEnergyEv": 0.445041867913,
+        "orbitalEnergiesEv": [
+          -1.801937735805,
+          -1.246979603717,
+          -0.445041867913,
+          0.445041867913,
+          1.246979603717,
+          1.801937735805
+        ],
+        "partialFrontierGroup": null,
+        "sitePopulations": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "totalPiEnergyEv": -6.98791841487
+      }
+    },
+    {
+      "caseMetadata": {
+        "geometryNote": "Ideal planar C4 graph with 1.4 Angstrom edges; geometry is illustrative only.",
+        "method": "cycle"
+      },
+      "input": {
+        "alphaEv": 0.0,
+        "betaEv": -1.0,
+        "conjugationEdges": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            0,
+            3
+          ]
+        ],
+        "coordinatesAngstrom": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            1.4,
+            0.0,
+            0.0
+          ],
+          [
+            1.4,
+            1.4,
+            0.0
+          ],
+          [
+            0.0,
+            1.4,
+            0.0
+          ]
+        ],
+        "electronCount": 4,
+        "name": "square-c4-frontier-degeneracy-negative"
+      },
+      "reference": {
+        "closedShell": false,
+        "edgeBondOrders": null,
+        "homoEnergyEv": 0.0,
+        "homoLumoGapEv": null,
+        "lumoEnergyEv": 0.0,
+        "orbitalEnergiesEv": [
+          -2.0,
+          0.0,
+          0.0,
+          2.0
+        ],
+        "partialFrontierGroup": {
+          "degeneracy": 2,
+          "electronsInGroup": 2,
+          "energyEv": 0.0
+        },
+        "sitePopulations": null,
+        "totalPiEnergyEv": null
+      }
+    }
+  ],
+  "createdAt": "2026-12-06T17:06:55Z",
+  "protocolCorrection": {
+    "browserOutputSeen": false,
+    "claim": "Known analytic examples are development/verification fixtures, not a fresh independent held-out claim.",
+    "fitToEngineOutput": false,
+    "inputFields": [
+      "name",
+      "coordinatesAngstrom",
+      "conjugationEdges",
+      "electronCount",
+      "alphaEv",
+      "betaEv"
+    ],
+    "kind": "input-schema-and-edge-canonicalization-only",
+    "numericReferencesChanged": false,
+    "tolerancesChanged": false,
+    "undirectedEdgeOrder": "each edge is serialized as [left,right] with left < right; original edge-list order is preserved",
+    "verbatimInitialDraft": {
+      "jsonPath": "initial-draft/huckel-reference.json",
+      "jsonSha256": "C5A78DEFE9CEAAB07C53854E4D7B548F3135AD11963CD8FF1A3C0ACDD7F47077",
+      "scriptPath": "initial-draft/make_reference.py",
+      "scriptSha256": "A3787CD47BD974EDED37BF7E5737A13438FE6CE4BB46409414EA87156C313491"
+    }
+  },
+  "researchSources": [
+    {
+      "evidence": "MIT 5.61 lecture notes state one pz basis orbital per carbon, orthonormal basis, alpha diagonal terms, beta for nearest neighbors, pi-only independent-electron simplifications, double occupation, and benzene energy, site population and bond-order formulas. Used to ground model conventions and the benzene check.",
+      "retrievedAt": "2026-12-06T17:06:55Z",
+      "url": "https://ocw.mit.edu/courses/5-61-physical-chemistry-fall-2017/0d3d7427e4180c2e1b59bb0c09827092_MIT5_61F17_lec26.pdf"
+    },
+    {
+      "evidence": "UC Davis course notes state the chain and cyclic H\u00fcckel orbital-energy formulas and explicitly describe the model as semiempirical with tunable alpha/beta and limited predictive accuracy. The page is shared under CC BY 4.0.",
+      "retrievedAt": "2026-12-06T17:06:55Z",
+      "url": "https://chem.libretexts.org/Courses/University_of_California_Davis/Chem_110B%3A_Physical_Chemistry_II/Chapter_10A%3A_Electronic_Structure_Fundamentals/2.08%3A_Further_approximations_in_MO_theory"
+    }
+  ],
+  "schema": "crystaldeveloper.first-party-huckel-closed-form-reference.v1",
+  "scope": {
+    "degeneracy": "Degenerate eigenvectors may rotate within a degenerate subspace; occupied-subspace density/populations and bond orders are invariant when the full degenerate subspace is occupied. Partially filled degenerate frontier is flagged and receives no closed-shell energy/density score.",
+    "geometry": "Coordinates and edges are frozen human inputs; geometry only drives display and does not alter the graph H\u00fcckel model.",
+    "model": "independent-electron pi-only H\u00fcckel graph model: one pi basis function per graph site; overlap S=I (no off-diagonal overlap); H_ii=alpha; H_ij=beta only for listed conjugation edges; all other H_ij=0; no explicit pi-pi electron repulsion; two electrons per fully occupied spatial orbital.",
+    "oracleIndependence": "The oracle uses closed-form cycle/path energies and Fourier/sine orbital sums; it uses no matrix construction, eigensolver, Jacobi diagonalizer, external program, or engine output.",
+    "outputs": "Pi-only eigenvalues, closed-shell independent-electron pi energy, site pi populations, and pi bond orders; not total molecular energy, an ab initio calculation, or an accuracy claim.",
+    "parameters": "alphaEv=0 and betaEv=-1 are illustrative, unfitted model units chosen before any browser/engine output."
+  },
+  "tolerances": {
+    "bondOrder": 1e-09,
+    "orbitalEnergyEv": 1e-09,
+    "sitePopulation": 1e-09,
+    "totalPiEnergyEv": 1e-09
+  }
+}

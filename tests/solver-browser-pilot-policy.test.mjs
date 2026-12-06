@@ -6,6 +6,7 @@ const workflow = readFileSync(new URL('../.github/workflows/solver-browser-pilot
 const pagesWorkflow = readFileSync(new URL('../.github/workflows/dataviewer-pages.yml', import.meta.url), 'utf8');
 const checker = readFileSync(new URL('../scripts/check-browser-solvers.mjs', import.meta.url), 'utf8');
 const siteBuilder = readFileSync(new URL('../scripts/build-dataviewer-site.mjs', import.meta.url), 'utf8');
+const solverApp = readFileSync(new URL('../dataviewer/solvers/app.mjs', import.meta.url), 'utf8');
 
 test('retired OCL-only pilot is disabled after registry expansion', () => {
   assert.match(workflow, /workflow_dispatch:/u);
@@ -14,7 +15,7 @@ test('retired OCL-only pilot is disabled after registry expansion', () => {
   assert.match(workflow, /Retired private molecular solver pilot/u);
 });
 
-test('current solver browser checker covers all six admitted numeric and PNG checks', () => {
+test('current solver browser checker covers all seven admitted numeric and PNG checks', () => {
   assert.match(checker, /process\.env\.PAGES_URL/u);
   assert.match(checker, /process\.env\.EXPECTED_SOURCE_COMMIT/u);
   assert.match(checker, /https:\/\/wowo515151\.github\.io/u);
@@ -45,6 +46,18 @@ test('current solver browser checker covers all six admitted numeric and PNG che
   assert.match(checker, /published-nmajs-manifest-and-exact-runtime-files/u);
   assert.match(checker, /published-openmm-manifest-and-exact-runtime-files/u);
   assert.match(checker, /published-webgpu-q-manifest-binds-cpu-bundle/u);
+  assert.match(checker, /huckel-pi-benzene\.png/u);
+  assert.match(checker, /huckel-benzene-human-and-script-match-frozen-spectrum-populations-bond-orders-and-graph/u);
+  assert.match(checker, /huckel-open-c6-chain-matches-full-frozen-spectrum-populations-and-caller-edge-order/u);
+  assert.match(checker, /huckel-square-c4-partial-frontier-degeneracy-is-rejected-without-stale-or-exportable-results/u);
+  assert.match(checker, /huckel-cancellation-and-clear-remove-worker-results-and-geometry/u);
+  assert.match(checker, /candidateCount: 20, implementedCount: 7, researchOnlyCount: 0, skippedCount: 13/u);
+  assert.match(checker, /adapterRouteCount: 7/u);
+  assert.match(checker, /7eb7010c75245975a308371a6315303c15c95428a4ddfb1b8f5ddd3f7a5483ac/u);
+  assert.match(checker, /first-party-huckel-license-resolves-to-exact-project-license-bytes/u);
+  assert.match(siteBuilder, /assert\.deepEqual\(readFileSync\(path\.join\(dist, 'LICENSE'\)\), projectLicenseBytes/u);
+  assert.match(siteBuilder, /publishedPath: 'LICENSE'[\s\S]*?exactCopy: true/u);
+  assert.match(solverApp, /entry\.licenseUrl === '\.\.\/\.\.\/LICENSE'/u);
 });
 
 test('normal Pages build and deployed Chrome jobs both retain the bounded solver report and PNG', () => {
@@ -56,6 +69,7 @@ test('normal Pages build and deployed Chrome jobs both retain the bounded solver
   assert.match(pagesWorkflow, /stage-qft-rhf-runtime\.py/u);
   assert.match(pagesWorkflow, /stage-public-solver-runtimes\.mjs/u);
   assert.match(pagesWorkflow, /tests\/solver-second-pass\.test\.mjs/u);
+  assert.match(pagesWorkflow, /tests\/huckel-pi\.test\.mjs tests\/first-party-symmetric-eigen\.test\.mjs/u);
   assert.match(pagesWorkflow, /dataviewer-evidence\/solver-runtime-stage\.json/u);
   assert.match(siteBuilder, /publishQftRHFSTO3GRuntime/u);
   assert.ok(pagesWorkflow.indexOf('Build the R1 workbench and package the DataViewer portal')

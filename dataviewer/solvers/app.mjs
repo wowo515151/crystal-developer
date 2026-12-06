@@ -135,7 +135,7 @@ function renderEvidence(entry) {
   const children = [paragraph(`Browser execution: ${entry.browserExecution}`), paragraph(`Output evidence: ${entry.outputEvidence}`), list];
   if (entry.licenseNotice) {
     const license = paragraph(entry.licenseNotice);
-    if (typeof entry.licenseUrl === 'string' && entry.licenseUrl.startsWith('../../assets/solvers/')) {
+    if (typeof entry.licenseUrl === 'string' && (entry.licenseUrl.startsWith('../../assets/solvers/') || entry.licenseUrl === '../../LICENSE')) {
       const link = document.createElement('a'); link.href = entry.licenseUrl; link.textContent = ' View bundled license.'; license.append(link);
     }
     children.push(license);

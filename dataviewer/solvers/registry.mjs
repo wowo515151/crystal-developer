@@ -7,6 +7,7 @@ import { runNmaJsGNM } from './adapters/nmajs-adapter.mjs';
 import { runOpenMMLennardJones } from './adapters/openmm-lj-adapter.mjs';
 import { lammpsLJAdapter } from './adapters/lammps-lj-adapter.mjs';
 import { runWebgpuQCpuH2 } from './adapters/webgpu-q-adapter.mjs';
+import { runHuckelPi } from './adapters/huckel-pi-adapter.mjs';
 
 export const solverRegistry = Object.freeze([Object.freeze({
   id: 'openchemlib-mmff94',
@@ -152,6 +153,32 @@ export const solverRegistry = Object.freeze([Object.freeze({
     'The electronic-energy field is derived from total energy minus nuclear repulsion. The viewer displays supplied geometry, without optimization.',
   ],
   run: runWebgpuQCpuH2,
+}), Object.freeze({
+  id: 'huckel-pi',
+  name: 'First-party Hückel π graph model',
+  description: 'Compute the closed-shell π-only Hückel spectrum, site populations, and edge bond orders for an explicitly supplied carbon pz conjugation graph. Coordinates are schematic display positions; graph edges alone define the model.',
+  status: 'Browser adapter',
+  browserExecution: 'First-party authored JavaScript runs in a disposable same-origin module worker. No external engine, package, or service is used.',
+  outputEvidence: 'Reports all orbital energies in eV, total π-electronic model energy, per-site π populations, edge bond orders in caller edge order, and a labeled graph view.',
+  inputExample: {
+    name: 'benzene-c6-cycle',
+    coordinatesAngstrom: [[1.4, 0, 0], [0.7, 1.212435565298214, 0], [-0.7, 1.212435565298214, 0], [-1.4, 0, 0], [-0.7, -1.212435565298214, 0], [0.7, -1.212435565298214, 0]],
+    conjugationEdges: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [0, 5]],
+    electronCount: 6, alphaEv: 0, betaEv: -1,
+  },
+  evidence: [
+    { title: 'MIT 5.61 lecture 26 · Hückel theory', url: 'https://ocw.mit.edu/courses/5-61-physical-chemistry-fall-2017/0d3d7427e4180c2e1b59bb0c09827092_MIT5_61F17_lec26.pdf', checkedAt: '2026-12-06' },
+    { title: 'UC Davis course notes · Hückel approximations', url: 'https://chem.libretexts.org/Courses/University_of_California_Davis/Chem_110B%3A_Physical_Chemistry_II/Chapter_10A%3A_Electronic_Structure_Fundamentals/2.08%3A_Further_approximations_in_MO_theory', checkedAt: '2026-12-06' },
+  ],
+  licenseNotice: 'First-party authored code is covered by the existing Crystal Developer repository MIT License.',
+  licenseUrl: '../../LICENSE',
+  limits: [
+    'The input is an explicitly supplied connected graph of 2–32 carbon pz sites, with maximum site degree three and an even electron count; the graph is not inferred from coordinates.',
+    'alphaEv=0 and betaEv=-1 eV are illustrative, unfitted defaults. A partially occupied degenerate frontier is rejected; this adapter does not add electron smearing or an alternate occupation rule.',
+    'The model is a closed-shell, orthonormal-basis, π-only Hückel adjacency model. It is not ab initio, SCF, a molecular total energy, geometry optimization, or physically calibrated prediction.',
+    'The 3D view is a schematic labeled graph with populations and user-specified conjugation edges; it does not render orbital shapes or determine molecular geometry.',
+  ],
+  run: runHuckelPi,
 })]);
 
 export function getSolver(id) {
