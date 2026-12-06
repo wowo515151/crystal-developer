@@ -1171,7 +1171,7 @@ async function run() {
     assert.match(result.network?.coordinatesMeaning || '', /define contact inclusion, central-force unit directions, and display positions; geometry is not optimized/u);
     assert.match(result.network?.nodeValueMeaning || '', /relative uncalibrated.*not a calibrated B-factor/u);
     assert.match(result.provenance?.limits || '', /not an nmaJS fallback or repair/u);
-    assert.match(result.provenance?.limits || '', /no atomistic energy, molecular dynamics, mass-weighted frequencies/u);
+    assert.match(result.provenance?.limits || '', /No atomistic energy, molecular dynamics, mass-weighted frequencies/u);
     assert.equal(result.metrics.find(item => item.label === 'ANM positive eigenvalue 1')?.units, 'arbitrary model spring-scale units');
     assert.equal(result.metrics.find(item => item.label === 'ANM relative fluctuation site 1')?.units, 'relative uncalibrated model value');
     assert.ok(anmMetric(result, 'Maximum eigenpair residual') <= 1e-9, `${label} eigenpair residual exceeds the numerical sanity bound`);
