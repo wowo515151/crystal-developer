@@ -217,7 +217,7 @@ async function run() {
   });
   const distanceFixtureBytes = readFileSync(new URL('../tests/fixtures/first-party-distance-geometry-reference.json', import.meta.url));
   const distanceFixtureSha256 = sha256(distanceFixtureBytes);
-  assert.equal(distanceFixtureSha256, '7e84e828c01534609edacc3fbe7c7bc6167480ec438fae4f59eec335306efb44', 'frozen first-party distance-geometry fixture changed');
+  assert.equal(distanceFixtureSha256, '8a36548a096718208f1e391cec4910e740bf1ab132091f75bd963d9a4c33ffe4', 'frozen first-party distance-geometry fixture changed');
   const distanceFixture = JSON.parse(distanceFixtureBytes.toString('utf8'));
   assert.equal(distanceFixture.schema, 'crystaldeveloper.original-complete-distance-geometry-reference.v1');
   assert.deepEqual(distanceFixture.fields, ['name', 'squaredDistancesAngstrom2', 'siteLabels']);

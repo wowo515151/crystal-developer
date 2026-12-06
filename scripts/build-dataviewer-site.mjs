@@ -115,7 +115,7 @@ assert.equal(firstPartyAnmFixture.tolerances.relativeFluctuationsAbsolute, 1e-9)
 const firstPartyDistanceGeometryFixturePath = 'tests/fixtures/first-party-distance-geometry-reference.json';
 const firstPartyDistanceGeometryFixtureBytes = readFileSync(path.join(root, firstPartyDistanceGeometryFixturePath));
 const firstPartyDistanceGeometryFixtureSha256 = sha256(firstPartyDistanceGeometryFixtureBytes);
-assert.equal(firstPartyDistanceGeometryFixtureSha256, '7e84e828c01534609edacc3fbe7c7bc6167480ec438fae4f59eec335306efb44', 'frozen complete-distance-geometry fixture changed');
+assert.equal(firstPartyDistanceGeometryFixtureSha256, '8a36548a096718208f1e391cec4910e740bf1ab132091f75bd963d9a4c33ffe4', 'frozen complete-distance-geometry fixture changed');
 const firstPartyDistanceGeometryFixture = JSON.parse(firstPartyDistanceGeometryFixtureBytes.toString('utf8'));
 assert.equal(firstPartyDistanceGeometryFixture.positiveCases.length, 4);
 assert.equal(firstPartyDistanceGeometryFixture.negativeCases.length, 2);

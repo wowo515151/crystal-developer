@@ -15,7 +15,7 @@ const anmBytes = readFileSync(new URL('./fixtures/first-party-anm-tetrahedron-re
 assert.equal(createHash('sha256').update(anmBytes).digest('hex'), '91c84fb9700f0a151305a8c60eda1948cacd6145d5351fd3ff9297d397cbf4f1');
 const anm = JSON.parse(anmBytes.toString('utf8'));
 const distanceBytes = readFileSync(new URL('./fixtures/first-party-distance-geometry-reference.json', import.meta.url));
-assert.equal(createHash('sha256').update(distanceBytes).digest('hex'), '7e84e828c01534609edacc3fbe7c7bc6167480ec438fae4f59eec335306efb44');
+assert.equal(createHash('sha256').update(distanceBytes).digest('hex'), '8a36548a096718208f1e391cec4910e740bf1ab132091f75bd963d9a4c33ffe4');
 const distance = JSON.parse(distanceBytes.toString('utf8'));
 
 test('script list exposes exactly the ten curated inputs matching frozen references', () => {

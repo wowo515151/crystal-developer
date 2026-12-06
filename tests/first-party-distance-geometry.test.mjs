@@ -8,7 +8,7 @@ import { validateFirstPartyDistanceGeometryInput } from '../dataviewer/solvers/a
 import { runFirstPartyDistanceGeometry } from '../dataviewer/solvers/adapters/first-party-distance-geometry-adapter.mjs';
 
 const fixtureBytes = readFileSync(new URL('./fixtures/first-party-distance-geometry-reference.json', import.meta.url));
-assert.equal(createHash('sha256').update(fixtureBytes).digest('hex'), '7e84e828c01534609edacc3fbe7c7bc6167480ec438fae4f59eec335306efb44');
+assert.equal(createHash('sha256').update(fixtureBytes).digest('hex'), '8a36548a096718208f1e391cec4910e740bf1ab132091f75bd963d9a4c33ffe4');
 const fixture = JSON.parse(fixtureBytes.toString('utf8'));
 const metric = (result, label) => result.metrics.find(item => item.label === label)?.value;
 

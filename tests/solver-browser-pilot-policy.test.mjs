@@ -69,7 +69,7 @@ test('current solver browser checker covers all ten admitted numeric and PNG che
   assert.match(checker, /first-party-distance-geometry-cancel-and-clear-abort-worker-and-remove-output-and-geometry/u);
   assert.match(checker, /first-party-distance-geometry-same-origin-worker-strict-csp-remains-clean/u);
   assert.match(checker, /positiveEigenvaluesAbsoluteAngstrom2/u);
-  assert.match(checker, /7e84e828c01534609edacc3fbe7c7bc6167480ec438fae4f59eec335306efb44/u);
+  assert.match(checker, /8a36548a096718208f1e391cec4910e740bf1ab132091f75bd963d9a4c33ffe4/u);
   assert.match(checker, /loadCuratedExample/u);
   assert.match(checker, /CrystalSolvers\.getExample/u);
   assert.match(checker, /chooser-cancel-path/u);
