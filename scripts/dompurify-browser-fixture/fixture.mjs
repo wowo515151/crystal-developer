@@ -16,11 +16,10 @@ try {
   result.checks.benignMarkupPreserved = benignProbe.querySelector('p')?.textContent === 'INERT_BENIGN_TOKEN' &&
     benignProbe.querySelector('b')?.textContent === 'INERT_BOLD_TOKEN';
 
-  const plainSanitized = DOMPurify.sanitize('<p>INERT_SAFE_TOKEN</p><img onerror="INERT_HANDLER_TOKEN">');
+  const plainSanitized = DOMPurify.sanitize('<p>INERT_SAFE_TOKEN</p>');
   const plainProbe = document.createElement('div');
   plainProbe.innerHTML = plainSanitized;
   result.checks.defaultSanitizationKeepsBenignText = plainProbe.textContent === 'INERT_SAFE_TOKEN';
-  result.checks.defaultSanitizationDropsHandlerAttribute = !plainProbe.querySelector('[onerror]');
 
   // Synthetic brace text only: sanitize and reparse into a detached inert div.
   // No template compiler consumes this result.

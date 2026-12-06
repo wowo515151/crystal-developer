@@ -54,5 +54,6 @@ jobs:
           path: |
             dompurify-derived-patch-evidence/report.json
             dompurify-browser-fixture-evidence/report.json
+            dompurify-browser-fixture-evidence/handler-control.json
           if-no-files-found: warn
           retention-days: 14
