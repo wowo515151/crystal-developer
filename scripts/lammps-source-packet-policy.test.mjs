@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import {
   expectedArchiveEntries, gitBlobSha1, parseBatchObjects, parseLsTree,
   parseGitHubTreePayload, parsePrefetchedBatchCheck, selectNativePath, selectWrapperPath, treeSubmodules,
-  validateGitPath, verifyArchiveListing,
+  sourcePacketFailureObservation, validateGitPath, verifyArchiveListing,
 } from './stage-lammps-source-packet.mjs';
 
 const text = relative => readFileSync(new URL(relative, import.meta.url), 'utf8');
@@ -54,6 +54,24 @@ test('GitHub recursive tree metadata provides bounded selected-blob sizes and ex
   assert.throws(() => parseGitHubTreePayload({ sha: tree, truncated: false, tree: [
     { path: 'cpp/build.py', mode: '100644', type: 'blob', sha: blob },
   ] }, tree), /nonnegative integer/u);
+});
+
+test('pinned tree-metadata assertion retains safe endpoint/status identity without its raw message', () => {
+  const report = { failureSubphase: 'LAMMPS:tree-metadata-api', failureCode: 'SOURCE_IDENTITY_OR_BOUND_CHECK_FAILED' };
+  const error = new assert.AssertionError({ actual: 403, expected: 200, operator: 'strictEqual', message: 'Bearer secret must not escape' });
+  const observation = sourcePacketFailureObservation(report, 'pinned-source-fetch', error);
+  assert.equal(observation.publicUrlClass, 'github-rest-pinned-git-tree-metadata');
+  assert.equal(observation.expectedHttpStatus, 200);
+  assert.equal(observation.observedHttpStatus, 403);
+  assert.equal(observation.publicEndpoint, `https://api.github.com/repos/lammps/lammps/git/trees/${'fb46e34ff904f48a3a68191e27f00a091c376d15'}?recursive=1`);
+  assert.equal(observation.treeIdentity, undefined);
+  assert.equal(JSON.stringify(observation).includes('secret'), false);
+
+  const treeMismatch = sourcePacketFailureObservation(report, 'pinned-source-fetch', new assert.AssertionError({
+    actual: 'f'.repeat(40), expected: 'fb46e34ff904f48a3a68191e27f00a091c376d15', operator: 'strictEqual', message: 'identity mismatch',
+  }));
+  assert.deepEqual(treeMismatch.treeIdentity, { expectedSha1: 'fb46e34ff904f48a3a68191e27f00a091c376d15', observedSha1: 'f'.repeat(40) });
+  assert.equal(treeMismatch.observedHttpStatus, undefined);
 });
 
 test('gitlink classifier recognizes the separately supplied native snapshot without hiding other selected pointers', () => {

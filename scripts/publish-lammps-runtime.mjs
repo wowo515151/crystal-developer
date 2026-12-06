@@ -6,13 +6,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assertNoRootExtensions } from './bootstrap-policy.mjs';
 import { inspectLammpsRuntimeImportClosure } from './lammps-runtime-import-closure.mjs';
-import { createLammpsSourcePacket } from './stage-lammps-source-packet.mjs';
+import { createLammpsSourcePacket, LAMMPS_SOURCE_PACKET_PINS } from './stage-lammps-source-packet.mjs';
 import { assertDataViewerPublisherIdentity } from './solver-publisher-identity.mjs';
 
 const ROOT = path.resolve(fileURLToPath(new URL('../', import.meta.url)));
 const PACKAGE_ROOT = path.join(ROOT, 'solver-pipeline/lammps-runtime');
 const DIRECTORY = 'lammps-js-1.6.2-c6e5499';
 const PACKAGE = Object.freeze({
+  name: 'lammps.js',
   version: '1.6.2',
   commit: 'c6e5499716c87ba688d60e9b90edbc49d5fb748c',
   integrity: 'sha512-8VkygwFxcR73Qu0V2C+B32k6H4UwTwrT8ql+nRyy38QqsW6eKFF16V762cN6YvIUcppb9oRCDTLwynSB6B8WxA==',
@@ -23,6 +24,8 @@ const VIEWER = Object.freeze({
   integrity: 'sha512-GP7Q9w3zLe+MQh9M5uHWGpz8sTp23g9G0f+bCMGCchzy5/4TgjRMY7du+XWYYSNzu9YCJ1jUFJZYIM6ja0/c0Q==',
 });
 const MAX_PACKET_REPORT_BYTES = 16 * 1024 * 1024;
+const MAX_PACKET_FAILURE_EVIDENCE_BYTES = 24 * 1024;
+const SOURCE_PACKET_PHASES = new Set(['hosted-identity', 'project-identity', 'pinned-source-fetch', 'source-selection', 'source-copy', 'archive-and-inventory', 'write-report']);
 const MAX_ARCHIVE_BYTES = 100 * 1024 * 1024;
 const MAX_NOTICE_BYTES = 1024 * 1024;
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -77,6 +80,81 @@ function ensurePagesStage(stagingRoot, runnerTemp) {
   return { root, destination };
 }
 
+export function summarizeLammpsSourcePacketFailure(report) {
+  assert.equal(report?.state, 'failed');
+  assert.ok(report.context === 'pages' || report.context === 'inspection');
+  assert.ok(report.sourceRepository === 'wowo515151/crystal-developer', 'source repository identity mismatch');
+  assert.ok(/^[a-f0-9]{40}$/u.test(report.sourceCommit ?? ''), 'source commit identity malformed');
+  assert.ok(/^[0-9]{1,32}$/u.test(report.runId ?? ''), 'workflow run id malformed');
+  assert.ok(/^[0-9]{1,8}$/u.test(report.runAttempt ?? ''), 'workflow attempt malformed');
+  assert.ok(report.package?.name === PACKAGE.name && report.package?.version === PACKAGE.version
+    && report.package?.integrity === PACKAGE.integrity, 'pinned package identity mismatch');
+  const upstream = ['wrapper', 'native'].map(key => {
+    const pin = LAMMPS_SOURCE_PACKET_PINS[key];
+    const source = report.upstream?.[key];
+    assert.ok(source && source.name === pin.name && source.repository === pin.repository
+      && source.commit === pin.commit && source.tree === pin.tree, 'upstream source identity mismatch');
+    return { key, name: pin.name, repository: pin.repository, commit: pin.commit, tree: pin.tree };
+  });
+  const steps = (report.stepTimings ?? []).filter(step => step?.state === 'failed').slice(-4).map(step => {
+    assert.ok(/^[A-Za-z0-9._:-]{1,96}$/u.test(step.name ?? ''), 'source step name is malformed');
+    return { name: step.name, elapsedMs: Number.isSafeInteger(step.elapsedMs) && step.elapsedMs >= 0 ? step.elapsedMs : null };
+  });
+  const observed = report.failureObservation ?? {};
+  const pinnedSource = observed.pinnedSource
+    ? upstream.find(source => source.name === observed.pinnedSource.name
+      && source.repository === observed.pinnedSource.repository
+      && source.commit === observed.pinnedSource.commit
+      && source.tree === observed.pinnedSource.tree)
+    : null;
+  const observation = {
+    phase: SOURCE_PACKET_PHASES.has(observed.phase) ? observed.phase
+      : SOURCE_PACKET_PHASES.has(report.failurePhase) ? report.failurePhase : 'unknown',
+    failedStep: typeof observed.failedStep === 'string' && /^[A-Za-z0-9._:-]{1,96}$/u.test(observed.failedStep) ? observed.failedStep
+      : typeof report.failureSubphase === 'string' && /^[A-Za-z0-9._:-]{1,96}$/u.test(report.failureSubphase) ? report.failureSubphase : null,
+    category: ['REQUIRED_SOURCE_OR_TOOL_MISSING', 'HOSTED_STEP_TIMEOUT', 'SOURCE_IDENTITY_OR_BOUND_CHECK_FAILED', 'SOURCE_PACKET_STAGE_FAILED'].includes(report.failureCode)
+      ? report.failureCode : 'SOURCE_PACKET_STAGE_FAILED',
+    errorClass: ['assertion', 'missing-required-source-or-tool', 'timeout', 'stage-error'].includes(observed.errorClass) ? observed.errorClass : null,
+    publicUrlClass: ['github-rest-pinned-git-tree-metadata', 'pinned-public-git-remote'].includes(observed.publicUrlClass)
+      ? observed.publicUrlClass : 'not-classified',
+  };
+  if (pinnedSource) {
+    observation.pinnedSource = { name: pinnedSource.name, repository: pinnedSource.repository, commit: pinnedSource.commit, tree: pinnedSource.tree };
+    if (observation.publicUrlClass === 'github-rest-pinned-git-tree-metadata') {
+      const [owner, repository] = new URL(pinnedSource.repository).pathname.replace(/\.git$/u, '').split('/').filter(Boolean);
+      observation.publicEndpoint = `https://api.github.com/repos/${owner}/${repository}/git/trees/${pinnedSource.tree}?recursive=1`;
+    } else if (observation.publicUrlClass === 'pinned-public-git-remote') observation.publicEndpoint = pinnedSource.repository;
+  }
+  if (observed.expectedHttpStatus === 200) observation.expectedHttpStatus = 200;
+  if (Number.isInteger(observed.observedHttpStatus) && observed.observedHttpStatus >= 100 && observed.observedHttpStatus <= 599) {
+    observation.observedHttpStatus = observed.observedHttpStatus;
+  }
+  if (pinnedSource && /^[a-f0-9]{40}$/iu.test(observed.treeIdentity?.expectedSha1 ?? '')
+    && /^[a-f0-9]{40}$/iu.test(observed.treeIdentity?.observedSha1 ?? '')) {
+    observation.treeIdentity = { expectedSha1: observed.treeIdentity.expectedSha1.toLowerCase(), observedSha1: observed.treeIdentity.observedSha1.toLowerCase() };
+  }
+  const bounds = {};
+  for (const key of ['maxFileBytes', 'maxSourceBytes', 'maxFiles', 'maxArchiveBytes', 'maxReportBytes']) {
+    if (Number.isSafeInteger(report.bounds?.[key]) && report.bounds[key] >= 0) bounds[key] = report.bounds[key];
+  }
+  const result = {
+    schema: 'crystaldeveloper.lammps-source-packet-failure.v1',
+    state: 'failed', context: report.context,
+    source: {
+      repository: report.sourceRepository, commit: report.sourceCommit,
+      runId: report.runId, runAttempt: report.runAttempt,
+    },
+    package: { name: report.package?.name, version: report.package?.version, integrity: report.package?.integrity },
+    upstream,
+    bounds,
+    observation,
+    failedSteps: steps,
+  };
+  const bytes = Buffer.from(JSON.stringify(result, null, 2) + '\n');
+  assert.ok(bytes.length <= MAX_PACKET_FAILURE_EVIDENCE_BYTES, 'source packet failure evidence exceeds bound');
+  return bytes;
+}
+
 export async function publishLammpsRuntime(stagingRoot) {
   const identity = assertDataViewerPublisherIdentity();
   assert.equal(path.resolve(process.cwd()), ROOT, 'publisher must run from the checked-out project root');
@@ -113,6 +191,11 @@ export async function publishLammpsRuntime(stagingRoot) {
   });
 
   const packet = await createLammpsSourcePacket({ context: 'pages', outputRoot: sourcePacketRoot, retainPayload: true });
+  if (packet.report.state !== 'staged-pages-source-packet') {
+    const evidencePath = path.join(ROOT, 'dataviewer-evidence/lammps-source-packet-failure.json');
+    mkdirSync(path.dirname(evidencePath), { recursive: true });
+    writeFileSync(evidencePath, summarizeLammpsSourcePacketFailure(packet.report), { flag: 'wx', mode: 0o600 });
+  }
   assert.equal(packet.report.state, 'staged-pages-source-packet', `pinned source packet failed at ${packet.report.failurePhase ?? 'unknown phase'} (${packet.report.failureCode ?? 'unknown'})`);
   assert.equal(packet.report.context, 'pages');
   assert.equal(packet.report.sourceCompleteness.gitlinkCounts.unresolvedSelected, 0, 'a selected upstream gitlink still needs its separately pinned source snapshot');

@@ -21,6 +21,7 @@ const NATIVE = Object.freeze({
   name: 'LAMMPS', repository: 'https://github.com/lammps/lammps.git',
   commit: '098ffdefa525cabc82272925de02e9884f58c657', tree: 'fb46e34ff904f48a3a68191e27f00a091c376d15',
 });
+export const LAMMPS_SOURCE_PACKET_PINS = Object.freeze({ wrapper: WRAPPER, native: NATIVE });
 const FIRST_PARTY = Object.freeze([
   'package.json',
   'package-lock.json',
@@ -493,6 +494,49 @@ function sourceAreas(wrapper, native) {
   };
 }
 
+function safeFailureIdentityValue(value) {
+  if (Number.isSafeInteger(value) && value >= 0 && value <= 16 * 1024 * 1024) return value;
+  if (typeof value === 'string' && /^[a-f0-9]{40}$/iu.test(value)) return value.toLowerCase();
+  return null;
+}
+
+export function sourcePacketFailureObservation(report, phase, error) {
+  const failedStep = report.failureSubphase;
+  const source = failedStep?.startsWith(`${WRAPPER.name}:`) ? WRAPPER
+    : failedStep?.startsWith(`${NATIVE.name}:`) ? NATIVE : null;
+  const isTreeApi = Boolean(source && failedStep.endsWith(':tree-metadata-api'));
+  const isGitRemote = Boolean(source && (failedStep.endsWith(':filtered-fetch') || failedStep.endsWith(':selected-blob-prefetch')));
+  const observation = {
+    phase,
+    failedStep: typeof failedStep === 'string' && /^[A-Za-z0-9._:-]{1,96}$/u.test(failedStep) ? failedStep : null,
+    category: report.failureCode,
+    errorClass: error?.name === 'AssertionError' ? 'assertion'
+      : error?.code === 'ENOENT' ? 'missing-required-source-or-tool'
+        : error?.code === 'ETIMEDOUT' || error?.name === 'TimeoutError' || error?.name === 'AbortError' ? 'timeout'
+          : 'stage-error',
+    publicUrlClass: isTreeApi ? 'github-rest-pinned-git-tree-metadata'
+      : isGitRemote ? 'pinned-public-git-remote'
+        : 'not-classified',
+  };
+  if (source) {
+    observation.pinnedSource = { name: source.name, repository: source.repository, commit: source.commit, tree: source.tree };
+  }
+  if (isTreeApi) {
+    const [owner, repository] = new URL(source.repository).pathname.replace(/\.git$/u, '').split('/').filter(Boolean);
+    observation.publicEndpoint = `https://api.github.com/repos/${owner}/${repository}/git/trees/${source.tree}?recursive=1`;
+    observation.expectedHttpStatus = 200;
+    const observedStatus = safeFailureIdentityValue(error?.actual);
+    if (Number.isInteger(observedStatus) && observedStatus >= 100 && observedStatus <= 599) observation.observedHttpStatus = observedStatus;
+    if (typeof error?.expected === 'string' && /^[a-f0-9]{40}$/iu.test(error.expected)
+      && typeof error?.actual === 'string' && /^[a-f0-9]{40}$/iu.test(error.actual)) {
+      observation.treeIdentity = { expectedSha1: error.expected.toLowerCase(), observedSha1: error.actual.toLowerCase() };
+    }
+  } else if (isGitRemote) {
+    observation.publicEndpoint = source.repository;
+  }
+  return observation;
+}
+
 function tarArchive(packetRoot, archivePath) {
   execFileSync('tar', [
     '--format=posix', '--sort=name', '--mtime=@0', '--owner=0', '--group=0', '--numeric-owner',
@@ -553,7 +597,7 @@ export async function createLammpsSourcePacket({ outputRoot, retainPayload = fal
     excluded: { potentialsModelsAndUserData: true, binaryOutputs: true, examplesTestsAndDocumentation: true, unselectedRuntimeVariants: true },
     selectionSummary: null,
     sourceCompleteness: { state: 'not-yet-assessed', note: 'This source-only job does not execute upstream build scripts, compile, or attest a byte-identical rebuild. It records exact selected snapshot coverage and classifies gitlinks by selected build scope and exact pinned source mapping.' },
-    archive: null, retainedPayload: false, failurePhase: null, failureCode: null,
+    archive: null, retainedPayload: false, failurePhase: null, failureCode: null, failureObservation: null,
   };
   let clonesRoot;
   try {
@@ -643,6 +687,7 @@ export async function createLammpsSourcePacket({ outputRoot, retainPayload = fal
     report.failureCode = error?.code === 'ENOENT' ? 'REQUIRED_SOURCE_OR_TOOL_MISSING'
       : error?.code === 'ETIMEDOUT' || error?.name === 'TimeoutError' || error?.name === 'AbortError' ? 'HOSTED_STEP_TIMEOUT'
         : error?.name === 'AssertionError' ? 'SOURCE_IDENTITY_OR_BOUND_CHECK_FAILED' : 'SOURCE_PACKET_STAGE_FAILED';
+    report.failureObservation = sourcePacketFailureObservation(report, phase, error);
     const failure = Buffer.from(JSON.stringify(report, null, 2) + '\n');
     if (failure.length <= MAX_REPORT_BYTES && !existsSync(reportPath)) writeFileSync(reportPath, failure, { flag: 'wx', mode: 0o600 });
     return { reportPath, archivePath: null, report };
