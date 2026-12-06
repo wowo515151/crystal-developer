@@ -14,7 +14,7 @@ test('retired OCL-only pilot is disabled after registry expansion', () => {
   assert.match(workflow, /Retired private molecular solver pilot/u);
 });
 
-test('current solver browser checker covers five adapters and three new source-bound runtimes', () => {
+test('current solver browser checker covers six adapters and source-bound runtimes', () => {
   assert.match(checker, /process\.env\.PAGES_URL/u);
   assert.match(checker, /process\.env\.EXPECTED_SOURCE_COMMIT/u);
   assert.match(checker, /https:\/\/wowo515151\.github\.io/u);
@@ -31,7 +31,7 @@ test('current solver browser checker covers five adapters and three new source-b
   assert.match(checker, /qft-rhf-sto3g-h2\.png/u);
   assert.match(checker, /independent H2 RHF\/STO-3G energy reference/u);
   assert.match(checker, /scf/i);
-  assert.match(checker, /published-research-directory-separates-five-runnable-engines/u);
+  assert.match(checker, /published-research-directory-separates-six-runnable-engines-from-13-skipped-candidates/u);
   assert.match(checker, /nmajs-path-and-triangle-match-independent-graph-spectrum/u);
   assert.match(checker, /openmm-lj-energy-force-units-script-parity/u);
   assert.match(checker, /webgpu-q-cpu-h2-reference-decomposition/u);
