@@ -63,7 +63,13 @@ runButton.addEventListener('click', () => {
   let input;
   try {
     if (inputField.value.length > 16_000) throw new Error('Input exceeds the 16 KB limit.');
-    input = validateInput(JSON.parse(inputField.value));
+    let parsed;
+    try {
+      parsed = JSON.parse(inputField.value);
+    } catch {
+      throw new Error('Input must be a JSON object.');
+    }
+    input = validateInput(parsed);
   } catch (error) {
     setRunning(false);
     status.textContent = error instanceof Error ? error.message : 'Invalid JSON input.';

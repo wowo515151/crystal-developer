@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { assertHostedTrialIdentity, EXPECTED_PROJECT_REPOSITORY, EXPECTED_UPSTREAM_COMMIT } from './webgpu-q-runtime-guards.mjs';
 import { ANGSTROM_TO_BOHR, ELECTRONIC_ENERGY_PROVENANCE, expectedNuclearRepulsionEh, normalizeHFResult } from '../solver-pipeline/webgpu-q-runtime/site/result-contract.mjs';
 import { requestAtDistance, parseRequest } from '../solver-pipeline/webgpu-q-runtime/site/input.mjs';
+
+const trialSource = readFileSync(new URL('./webgpu-q-runtime-trial.mjs', import.meta.url), 'utf8');
 
 const identity = {
   GITHUB_ACTIONS: 'true',
@@ -45,4 +48,10 @@ for (const distance of [0.735, 0.8]) {
   assert.ok(Math.abs(parsed.distanceAngstrom - distance) < 1e-12);
   assert.deepEqual(parsed.atoms.map(atom => atom.pos), [[-distance / 2, 0, 0], [distance / 2, 0, 0]]);
 }
+assert.match(trialSource, /failurePhase,/u);
+assert.match(trialSource, /checkCode,/u);
+assert.match(trialSource, /viewerLayout: lastViewerLayout/u);
+assert.match(trialSource, /cspViolations = await page\.evaluate/u);
+assert.match(trialSource, /h2-0735-failure\.png/u);
+assert.match(trialSource, /image\.length <= 8 \* 1024 \* 1024/u);
 process.stdout.write('webgpu-q first-party identity/unit/result fixtures passed\n');

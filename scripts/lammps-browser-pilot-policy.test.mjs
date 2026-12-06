@@ -134,6 +134,9 @@ test('pilot UI uses JSON-only bounded parameters, generated commands and same-or
   assert.match(pilot, /computeScalars: \['cpe'\]/u);
   assert.match(pilot, /engineScript\(request, 'run 4'\)/u);
   assert.match(pilot, /return \[\s*'units lj'/u, 'each run has a fresh client, so the generated script must not clear away the installed callback fix');
+  assert.match(page, /#viewer\{position:relative;box-sizing:border-box;width:100%;max-width:100%;height:420px;overflow:hidden/u);
+  assert.match(checker, /assertViewerPanelLayout\(layout\)/u);
+  assert.match(checker, /viewer-canvas-contained-in-panel/u);
   assert.match(pilot, /snapshotKeys=/u);
   assert.match(pilot, /computeScalarKeys=/u);
   assert.match(pilot, /stopRun\(\)/u);

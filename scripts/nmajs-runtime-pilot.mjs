@@ -21,6 +21,7 @@ const EXPECTED_WORKFLOW_REF = 'wowo515151/crystal-developer/.github/workflows/nm
 const CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'";
 const sha256 = value => createHash('sha256').update(value).digest('hex');
 let phase = 'hosted-guards';
+let subcheck = 'hosted-identity';
 
 function assertIdentity() {
   assertHostedEnvironment(process.env);
@@ -166,7 +167,7 @@ async function main() {
     status: 'running', sourceCommit: process.env.GITHUB_SHA, runId: process.env.GITHUB_RUN_ID,
     browser: null, upstream: { repository: 'JoaoRodrigues/nmaJS', commit: EXPECTED_UPSTREAM_COMMIT, stagedAssetCount: stage.assetCount, stagedAssetBytes: stage.assetBytes },
     csp: { content: CSP, violations: [] }, network: { externalRequestAttempts: 0, failedSameOriginPaths: [] },
-    checks: {}, cases: [], pageErrors: [], consoleErrorCount: 0,
+    checks: {}, cases: [], pageErrors: [], consoleErrorCount: 0, failureSubcheck: null, viewerCanvasBounds: null,
     limitations: [
       'Private hosted browser prototype only; staged upstream runtime files are not retained as artifacts.',
       'GNM is a coarse-grained scalar contact-network model. Fluctuations are relative and uncalibrated; scalar modes do not specify unique 3D displacement directions.',
@@ -210,12 +211,14 @@ async function main() {
       } catch {}
     });
     phase = 'page-load';
+    subcheck = 'page-heading';
     await page.goto(hosted.base, { waitUntil: 'domcontentloaded', timeout: 10_000 });
     assert.equal(await page.locator('h1').textContent(), 'Browser local Gaussian Network Model pilot');
 
     async function runCase(fixture, mode) {
       const input = { name: fixture.name, coordinatesAngstrom: fixture.coordinatesAngstrom, cutoffAngstrom: fixtures.cutoffAngstrom, modeCount: fixture.coordinatesAngstrom.length - 1 };
       phase = `case-${fixture.name}-${mode}`;
+      subcheck = 'input-and-calculation';
       if (mode === 'human') {
         await page.locator('#input').fill(JSON.stringify(input));
         await page.locator('#run').click();
@@ -227,31 +230,55 @@ async function main() {
           document.querySelector('#run').click();
         }, input);
       }
+      subcheck = 'calculation-completed';
       await page.waitForFunction(() => document.documentElement.dataset.calculation === 'passed', null, { timeout: 15_000 });
+      subcheck = 'numeric-oracle';
       const result = JSON.parse(await page.locator('#result').textContent());
       validateNumerics(result, fixture);
-      const canvas = await page.locator('#viewer canvas').count();
-      assert.ok(canvas > 0, '3D viewer did not create a WebGL canvas');
-      return { input, result };
+      subcheck = 'viewer-canvas-bounds';
+      const bounds = await page.locator('#viewer canvas').evaluateAll(canvases => {
+        const viewer = document.querySelector('#viewer');
+        const parent = viewer.getBoundingClientRect();
+        return canvases.map(canvas => {
+          const rect = canvas.getBoundingClientRect();
+          return {
+            viewer: { left: parent.left, top: parent.top, right: parent.right, bottom: parent.bottom, width: parent.width, height: parent.height },
+            canvas: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, width: rect.width, height: rect.height },
+          };
+        });
+      });
+      assert.ok(bounds.length > 0, '3D viewer did not create a WebGL canvas');
+      for (const rect of bounds) {
+        assert.ok(rect.canvas.width > 0 && rect.canvas.height > 0, '3D viewer canvas has empty bounds');
+        assert.ok(rect.canvas.left >= rect.viewer.left - 1 && rect.canvas.top >= rect.viewer.top - 1
+          && rect.canvas.right <= rect.viewer.right + 1 && rect.canvas.bottom <= rect.viewer.bottom + 1,
+        '3D viewer canvas escaped its containing panel');
+      }
+      return { input, result, bounds };
     }
 
     const first = await runCase(fixtures.cases[0], 'human');
     const parity = await runCase(fixtures.cases[0], 'script');
+    phase = 'human-script-parity'; subcheck = 'result-equality';
     assert.deepEqual(parity.result, first.result, 'human/script input path parity');
     evidence.cases.push({ fixture: fixtures.cases[0].name, human: first.result, scriptMatchesHuman: true });
 
     const triangle = await runCase(fixtures.cases[1], 'script');
+    evidence.viewerCanvasBounds = triangle.bounds;
     evidence.cases.push({ fixture: fixtures.cases[1].name, script: triangle.result });
+    phase = 'screenshot'; subcheck = 'bounded-canvas-screenshot';
     await page.screenshot({ path: IMAGE, fullPage: true, animations: 'disabled' });
     assert.ok(lstatSync(IMAGE).size > 0 && lstatSync(IMAGE).size <= MAX_PNG_BYTES);
 
     phase = 'modified-cutoff';
+    subcheck = 'modified-input-submits';
     const modified = { ...first.input, name: 'path-at-wide-cutoff', cutoffAngstrom: 7.7 };
     const changed = await page.evaluate(value => {
       const field = document.querySelector('#input'); field.value = JSON.stringify(value);
       document.querySelector('#run').click(); return true;
     }, modified);
     assert.equal(changed, true);
+    subcheck = 'modified-cutoff-result';
     await page.waitForFunction(() => document.documentElement.dataset.calculation === 'passed', null, { timeout: 15_000 });
     const changedResult = JSON.parse(await page.locator('#result').textContent());
     close(changedResult.eigenvalues, [3, 3], 1e-3);
@@ -259,19 +286,23 @@ async function main() {
     evidence.checks.modifiedInputChangesNetwork = true;
 
     phase = 'invalid-input';
+    subcheck = 'malformed-json-status';
     await page.locator('#input').fill('{');
     await page.locator('#run').click();
     assert.match(await page.locator('#status').textContent(), /JSON object/u);
+    subcheck = 'malformed-json-state';
     assert.equal(await page.locator('html').getAttribute('data-calculation'), 'failed');
     evidence.checks.invalidInput = true;
 
     phase = 'cancel-clear';
+    subcheck = 'cancel-terminates-worker';
     await page.locator('#input').fill(JSON.stringify(first.input));
     await page.evaluate(() => {
       document.querySelector('#run').click();
       document.querySelector('#cancel').click();
     });
     assert.equal(await page.locator('html').getAttribute('data-calculation'), 'cancelled');
+    subcheck = 'clear-resets-result';
     await page.locator('#clear').click();
     assert.equal(await page.locator('html').getAttribute('data-calculation'), 'cleared');
     assert.equal((await page.locator('#result').textContent()).trim(), 'No result.');
@@ -292,6 +323,7 @@ async function main() {
   } catch (error) {
     evidence.status = 'failed';
     evidence.failureCode = error?.name === 'TimeoutError' ? 'BROWSER_TIMEOUT' : (typeof error?.code === 'string' ? error.code : 'PILOT_CHECK_FAILED');
+    evidence.failureSubcheck = subcheck;
   } finally {
     evidence.failurePhase = evidence.status === 'passed' ? null : phase;
     evidence.finishedAt = new Date().toISOString();

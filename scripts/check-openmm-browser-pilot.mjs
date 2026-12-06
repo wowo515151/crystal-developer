@@ -37,6 +37,26 @@ function evidenceDir() {
   mkdirSync(EVIDENCE, { recursive: false, mode: 0o700 });
 }
 
+async function viewerPanelLayout(page) {
+  return page.locator('#viewer').evaluate(viewer => {
+    const panel = viewer.closest('.card');
+    const canvas = viewer.querySelector('canvas');
+    if (!panel || !canvas) return null;
+    const rect = element => {
+      const { left, top, right, bottom, width, height } = element.getBoundingClientRect();
+      return { left, top, right, bottom, width, height };
+    };
+    return { panel: rect(panel), viewer: rect(viewer), canvas: rect(canvas) };
+  });
+}
+
+function assertViewerPanelLayout(layout) {
+  assert.ok(layout && layout.viewer.height >= 300 && layout.canvas.width >= 100 && layout.canvas.height >= 100, 'viewer canvas and panel must have visible dimensions');
+  for (const [name, rect, parent] of [['viewer', layout.viewer, layout.panel], ['canvas', layout.canvas, layout.viewer]]) {
+    assert.ok(rect.left >= parent.left - 1 && rect.right <= parent.right + 1 && rect.top >= parent.top - 1 && rect.bottom <= parent.bottom + 1, `${name} must be contained by its actual panel`);
+  }
+}
+
 function verifyHostedGate() {
   assertHostedEnvironment();
   assert.equal(process.env.GITHUB_ACTIONS, 'true');
@@ -191,8 +211,9 @@ async function browserRun() {
     assert.equal(humanResult.positionsAngstrom.length, 6);
     for (let i = 0; i < 6; i++) approx(humanResult.positionsAngstrom[i], humanResult.inputPositionsAngstrom[i], 1e-8, `supplied geometry coordinate ${i}`);
     result.checks.reference = { passed: true, energyToleranceKjMol: 1e-7, forceToleranceKjMolNm: 2e-6, expectedEnergyKjMol: -0.3203365942785745, expectedForceRightXKjMolNm: -3.860096103487184 };
-    result.checks.visibleGeometry = { passed: true, atomCount: await page.locator('#viewer canvas').count(), labels: 'two distinct generic LJ sites along X' };
-    assert.ok(await page.locator('#viewer canvas').count() > 0, '3D renderer canvas missing');
+    const layout = await viewerPanelLayout(page);
+    assertViewerPanelLayout(layout);
+    result.checks.viewerContainment = { passed: true, returnedSiteCount: humanResult.positionsAngstrom.length / 3, layout };
     await page.screenshot({ path: screenshotPath, fullPage: true });
 
     const scriptResult = await page.evaluate(async request => await window.OpenMMPilot.run(request), input);

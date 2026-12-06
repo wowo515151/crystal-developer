@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assertHostedTrialIdentity } from './webgpu-q-runtime-guards.mjs';
@@ -22,6 +23,14 @@ const mime = new Map([['.html', 'text/html'], ['.js', 'text/javascript'], ['.mjs
 let browser;
 let page;
 let server;
+let failurePhase = 'trial-setup';
+let checkCode = 'hosted-browser-start';
+let lastViewerLayout = null;
+let externalRequests = [];
+let pageErrors = [];
+let cspViolations = [];
+
+function mark(phase, code) { failurePhase = phase; checkCode = code; }
 
 function finite(value, label) {
   if (typeof value !== 'number' || !Number.isFinite(value)) throw new Error(`${label}_not_finite`);
@@ -57,6 +66,7 @@ async function assertViewerLayout() {
     };
     return { panel: rect(panel), viewer: rect(viewer), canvas: rect(canvas) };
   });
+  lastViewerLayout = layout;
   if (!layout || layout.panel.width < 250 || layout.viewer.height < 300 || layout.canvas.width < 100 || layout.canvas.height < 100) throw new Error('viewer_surface_missing_or_too_small');
   for (const [name, rect] of [['viewer', layout.viewer], ['canvas', layout.canvas]]) {
     if (rect.left < layout.panel.left - 1 || rect.right > layout.panel.right + 1 || rect.top < layout.panel.top - 1 || rect.bottom > layout.panel.bottom + 1) throw new Error(`${name}_outside_viewer_panel`);
@@ -72,6 +82,7 @@ async function writeEvidence(payload) {
 }
 
 async function main() {
+  mark('server-setup', 'create-local-server');
   await mkdir(evidenceDir, { recursive: true });
   server = createServer(async (req, res) => {
     try {
@@ -99,11 +110,12 @@ async function main() {
   const address = server.address();
   if (!address || typeof address === 'string') throw new Error('server_address_invalid');
   const origin = `http://127.0.0.1:${address.port}`;
+  mark('browser-setup', 'launch-pinned-chrome');
   browser = await chromium.launch({ headless: true, channel: process.env.BROWSER_CHANNEL });
   page = await browser.newPage({ viewport: { width: 1120, height: 800 }, deviceScaleFactor: 1 });
-  const externalRequests = [];
-  const pageErrors = [];
-  const cspViolations = [];
+  externalRequests = [];
+  pageErrors = [];
+  cspViolations = [];
   page.on('request', request => {
     if (new URL(request.url()).origin !== origin) externalRequests.push(new URL(request.url()).protocol);
   });
@@ -115,24 +127,36 @@ async function main() {
     });
   });
   await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+  mark('page-load', 'load-local-harness');
   await page.goto(`${origin}/`, { waitUntil: 'networkidle', timeout: 15_000 });
+  mark('reference-case', 'click-human-run');
   await page.locator('#run').click();
+  mark('reference-case', 'wait-human-result');
   await page.waitForFunction(() => document.querySelector('#status')?.textContent?.startsWith('Completed;'), null, { timeout: 35_000 });
+  mark('reference-case', 'validate-reference-result');
   const uiResult = JSON.parse(await page.locator('#output').textContent());
   const referenceMetrics = assertResult(uiResult, 0.735);
+  mark('visual-check', 'validate-geometry-label');
   if (!(await page.locator('#geometry-label').textContent()).includes('0.735 Å')) throw new Error('human_geometry_label_missing');
+  mark('visual-check', 'validate-renderer-loaded');
   if (!(await page.evaluate(() => Boolean(globalThis.$3Dmol)))) throw new Error('3dmol_not_loaded');
+  mark('visual-check', 'validate-viewer-panel-layout');
   await assertViewerLayout();
+  mark('visual-check', 'capture-reference-screenshot');
   await page.screenshot({ path: path.join(evidenceDir, 'h2-0735.png'), fullPage: true, animations: 'disabled' });
 
+  mark('changed-case', 'compute-changed-distance');
   const changed = await page.evaluate(async () => {
     const input = globalThis.WebgpuQTrial.requestAtDistance(0.8);
     return await globalThis.WebgpuQTrial.run(input, { timeoutMs: 30_000 });
   });
+  mark('changed-case', 'validate-changed-distance');
   const changedMetrics = assertResult(changed, 0.8);
   if (Math.abs(changedMetrics.total - referenceMetrics.total) < 1e-8 && Math.abs(changedMetrics.nuclear - referenceMetrics.nuclear) < 1e-8) throw new Error('changed_geometry_no_numeric_change');
-  const violations = await page.evaluate(() => globalThis.__cspViolations || []);
-  if (externalRequests.length || pageErrors.length || violations.length) throw new Error('browser_policy_error');
+  cspViolations = await page.evaluate(() => globalThis.__cspViolations || []);
+  mark('browser-policy', 'validate-csp-and-network');
+  if (externalRequests.length || pageErrors.length || cspViolations.length) throw new Error('browser_policy_error');
+  mark('success-evidence', 'write-success-json');
   await writeEvidence({
     schema: 'crystaldeveloper.webgpu-q-cpu-trial.v1',
     status: 'passed_private_browser_trial',
@@ -145,7 +169,7 @@ async function main() {
       { distanceAngstrom: 0.735, ...referenceMetrics, deltaFromReferenceEh: referenceMetrics.total - ref.totalEnergyEh },
       { distanceAngstrom: 0.8, ...changedMetrics }
     ],
-    browser: { channel: process.env.BROWSER_CHANNEL, version: browser.version(), externalRequestCount: externalRequests.length, pageErrorCount: pageErrors.length, cspViolationCount: violations.length, rendererLoaded: true },
+    browser: { channel: process.env.BROWSER_CHANNEL, version: browser.version(), externalRequestCount: externalRequests.length, pageErrorCount: pageErrors.length, cspViolationCount: cspViolations.length, rendererLoaded: true },
     evidence: ['h2-0735.png'],
     sourceExecutionOutsideHostedRunner: false
   });
@@ -154,7 +178,33 @@ async function main() {
 try {
   await main();
 } catch {
-  await writeEvidence({ schema: 'crystaldeveloper.webgpu-q-cpu-trial.v1', status: 'failed', failureCategory: 'runtime_assertion_or_browser_failure', noRawException: true }).catch(() => {});
+  let failureScreenshot = null;
+  if (page && !page.isClosed()) {
+    try {
+      cspViolations = await page.evaluate(() => (globalThis.__cspViolations || []).slice(0, 8).map(item => ({
+        directive: typeof item.directive === 'string' && /^[a-z-]{1,40}$/.test(item.directive) ? item.directive : 'other',
+        blocked: ['inline', 'eval'].includes(item.blocked) ? item.blocked : 'url-or-other'
+      })));
+    } catch {}
+    try {
+      const image = await page.screenshot({ fullPage: true, animations: 'disabled', timeout: 5000 });
+      if (image.length > 0 && image.length <= 8 * 1024 * 1024) {
+        const pngPath = path.join(evidenceDir, 'h2-0735-failure.png');
+        await writeFile(pngPath, image, { flag: 'w' });
+        failureScreenshot = { path: 'h2-0735-failure.png', bytes: image.length, sha256: createHash('sha256').update(image).digest('hex') };
+      }
+    } catch {}
+  }
+  await writeEvidence({
+    schema: 'crystaldeveloper.webgpu-q-cpu-trial.v1',
+    status: 'failed',
+    failurePhase,
+    checkCode,
+    viewerLayout: lastViewerLayout,
+    diagnostics: { pageErrorNames: pageErrors.slice(0, 8), cspViolations: cspViolations.slice(0, 8), externalRequestCount: externalRequests.length },
+    failureScreenshot,
+    noRawException: true
+  }).catch(() => {});
   process.exitCode = 1;
 } finally {
   await page?.close().catch(() => {});

@@ -61,6 +61,14 @@ test('exact upstream assets are bounded and the WASM worker uses the pinned init
   assert.match(worker, /await import\('\.\/runtime\/js\/geometry\.js'\)/u);
   assert.match(worker, /await import\('\.\/runtime\/js\/nma\.js'\)/u);
   assert.match(worker, /engine = bindNmaModules\(geometry, nma\)/u);
+  assert.match(ui, /catch \{\s*throw new Error\('Input must be a JSON object\.'\);\s*\}/u);
+  assert.match(runner, /failureSubcheck: null/u);
+  assert.match(runner, /evidence\.failureSubcheck = subcheck/u);
+  assert.match(runner, /malformed-json-status/u);
+  assert.match(runner, /malformed-json-state/u);
+  assert.match(runner, /viewer-canvas-bounds/u);
+  assert.match(runner, /canvas\.right <= rect\.viewer\.right \+ 1/u);
+  assert.match(text('../solver-pipeline/nmajs-runtime/site/pilot.css'), /#viewer\s*\{[^}]*position:\s*relative[^}]*box-sizing:\s*border-box[^}]*overflow:\s*hidden/u);
 });
 
 test('synthetic upstream module surfaces bind geometry and nma exports separately', () => {

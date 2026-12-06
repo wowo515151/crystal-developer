@@ -162,6 +162,26 @@ function validateHostedIdentity({ preflight = false } = {}) {
   }
 }
 
+async function viewerPanelLayout(page) {
+  return page.locator('#viewer').evaluate(viewer => {
+    const panel = viewer.closest('.card');
+    const canvas = viewer.querySelector('canvas');
+    if (!panel || !canvas) return null;
+    const rect = element => {
+      const { left, top, right, bottom, width, height } = element.getBoundingClientRect();
+      return { left, top, right, bottom, width, height };
+    };
+    return { panel: rect(panel), viewer: rect(viewer), canvas: rect(canvas) };
+  });
+}
+
+function assertViewerPanelLayout(layout) {
+  assert.ok(layout && layout.viewer.height >= 300 && layout.canvas.width >= 100 && layout.canvas.height >= 100, 'viewer canvas and panel must have visible dimensions');
+  for (const [name, rect, parent] of [['viewer', layout.viewer, layout.panel], ['canvas', layout.canvas, layout.viewer]]) {
+    assert.ok(rect.left >= parent.left - 1 && rect.right <= parent.right + 1 && rect.top >= parent.top - 1 && rect.bottom <= parent.bottom + 1, `${name} must be contained by its actual panel`);
+  }
+}
+
 async function runBrowser(site) {
   const { chromium } = await import('@playwright/test');
   const mime = { '.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.txt': 'text/plain; charset=utf-8' };
@@ -217,6 +237,10 @@ async function runBrowser(site) {
   mkdirSync(imageDir, { recursive: true }); writeFileSync(pngPath, screenshot, { mode: 0o600 });
   evidence.screenshot = { name: 'lammps-lj-pair.png', bytes: screenshot.length, sha256: sha256(screenshot), sceneInkPixels: sceneInk.sceneInkPixels, dimensions: { width: sceneInk.width, height: sceneInk.height } };
   check('same-origin-3dmol-geometry-rendered', { sceneInkPixels: sceneInk.sceneInkPixels, dimensions: { width: sceneInk.width, height: sceneInk.height } });
+
+  const layout = await viewerPanelLayout(page);
+  assertViewerPanelLayout(layout);
+  check('viewer-canvas-contained-in-panel', layout);
 
   const scripted = await page.evaluate(async text => await window.LammpsPilot.runJson(text), requestText, { timeout: 90000 });
   const scriptKnownCase = compareResult(scripted, request, 'script JSON API path');

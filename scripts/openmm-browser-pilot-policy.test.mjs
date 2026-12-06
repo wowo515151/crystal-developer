@@ -6,6 +6,7 @@ import { initializeArguments, ljBridgeArrays } from '../solver-pipeline/openmm-r
 
 const stagerSource = readFileSync(new URL('./stage-openmm-browser-pilot.mjs', import.meta.url), 'utf8');
 const checkerSource = readFileSync(new URL('./check-openmm-browser-pilot.mjs', import.meta.url), 'utf8');
+const viewerStyle = readFileSync(new URL('../solver-pipeline/openmm-runtime/site/pilot.css', import.meta.url), 'utf8');
 
 const fixture = Object.freeze({ separationAngstrom: 4.5, sigmaNm: 0.3, epsilonKjMol: 1 });
 
@@ -18,6 +19,10 @@ test('OpenMM candidate publisher-origin route preserves the manifest pins and ha
   assert.match(stagerSource, /candidate only[\s\S]*exact manifest byte-length and SHA-256 verification/u);
   assert.match(checkerSource, /manifestAssetBase, 'https:\/\/assets\.molarium\.org\/v1\.0\.0\/'/u);
   assert.match(checkerSource, /retrievalBase, 'https:\/\/molarium\.org\/'/u);
+  assert.match(viewerStyle, /#viewer\{position:relative;box-sizing:border-box;width:100%;max-width:100%;height:440px;overflow:hidden/u);
+  assert.match(checkerSource, /assertViewerPanelLayout\(layout\)/u);
+  assert.match(checkerSource, /returnedSiteCount: humanResult\.positionsAngstrom\.length \/ 3/u);
+  assert.doesNotMatch(checkerSource, /atomCount: await page\.locator\('#viewer canvas'\)/u);
 });
 
 test('fixed LJ fixture matches independent energy and signed force oracle', () => {
