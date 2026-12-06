@@ -1,0 +1,60 @@
+name: Private GANSU-Lite inert interface inspection
+
+on:
+  workflow_dispatch:
+    inputs:
+      inspect_gansu_lite:
+        description: Inspect only the reviewed pinned text files in memory on GitHub-hosted Linux
+        type: boolean
+        required: true
+        default: false
+
+permissions: {}
+concurrency:
+  group: private-gansu-lite-inert-inspection
+  cancel-in-progress: false
+
+jobs:
+  inspect-pinned-text:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      github.ref == 'refs/heads/main' &&
+      inputs.inspect_gansu_lite == true &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true' &&
+      vars.CAMPAIGN_DEPLOYMENT_HOLD != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+      CAMPAIGN_DEPLOYMENT_HOLD: ${{ vars.CAMPAIGN_DEPLOYMENT_HOLD }}
+      INSPECT_GANSU_LITE: ${{ inputs.inspect_gansu_lite }}
+      EXPECTED_SOURCE_COMMIT: ${{ github.sha }}
+      EXPECTED_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      GANSU_REPORT_PATH: ${{ runner.temp }}/gansu-lite-inert-${{ github.run_id }}-${{ github.run_attempt }}.json
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Check out first-party inspector only
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Check syntax and synthetic security fixtures
+        run: |
+          python3 -I -B -c "import ast,pathlib; ast.parse(pathlib.Path('scripts/gansu-lite-inert-inspector.py').read_text(encoding='utf-8'))"
+          python3 -I -B tests/gansu-lite-inert-inspector.test.py
+      - name: Read exact pinned GitHub text blobs in memory
+        env:
+          GH_API_TOKEN: ${{ github.token }}
+        run: python3 -I -B scripts/gansu-lite-inert-inspector.py
+      - name: Retain bounded metadata JSON only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: private-gansu-lite-inert-inspection-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/gansu-lite-inert-${{ github.run_id }}-${{ github.run_attempt }}.json
+          if-no-files-found: warn
+          retention-days: 3
