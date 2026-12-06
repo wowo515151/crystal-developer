@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   expectedArchiveEntries, gitBlobSha1, parseBatchObjects, parseLsTree,
-  selectNativePath, selectWrapperPath, validateGitPath, verifyArchiveListing,
+  parseGitHubTreePayload, parsePrefetchedBatchCheck, selectNativePath, selectWrapperPath, treeSubmodules,
+  validateGitPath, verifyArchiveListing,
 } from './stage-lammps-source-packet.mjs';
 
 const text = relative => readFileSync(new URL(relative, import.meta.url), 'utf8');
@@ -38,6 +39,45 @@ test('Git tree metadata parser rejects traversal and preserves exact object meta
   assert.throws(() => parseLsTree(Buffer.from(`100644 blob ${oid} -\tcpp/build.py\0`)), /nonnegative integer/u);
 });
 
+test('GitHub recursive tree metadata provides bounded selected-blob sizes and exact gitlink identities', () => {
+  const tree = 'c'.repeat(40), blob = 'a'.repeat(40), gitlink = 'b'.repeat(40);
+  const records = parseGitHubTreePayload({ sha: tree, truncated: false, tree: [
+    { path: 'cpp', mode: '040000', type: 'tree', sha: 'd'.repeat(40) },
+    { path: 'cpp/build.py', mode: '100644', type: 'blob', sha: blob, size: 2048 },
+    { path: 'cpp/lammps', mode: '160000', type: 'commit', sha: gitlink },
+  ] }, tree);
+  assert.deepEqual(records, [
+    { path: 'cpp/build.py', mode: '100644', type: 'blob', oid: blob, size: 2048 },
+    { path: 'cpp/lammps', mode: '160000', type: 'commit', oid: gitlink, size: null },
+  ]);
+  assert.throws(() => parseGitHubTreePayload({ sha: tree, truncated: true, tree: [] }, tree), /truncated/u);
+  assert.throws(() => parseGitHubTreePayload({ sha: tree, truncated: false, tree: [
+    { path: 'cpp/build.py', mode: '100644', type: 'blob', sha: blob },
+  ] }, tree), /nonnegative integer/u);
+});
+
+test('gitlink classifier recognizes the separately supplied native snapshot without hiding other selected pointers', () => {
+  const mappedCommit = 'a'.repeat(40), unresolvedCommit = 'b'.repeat(40);
+  const records = [
+    { type: 'commit', mode: '160000', oid: mappedCommit, path: 'cpp/lammps' },
+    { type: 'commit', mode: '160000', oid: unresolvedCommit, path: 'cpp/extra-library' },
+  ];
+  const classified = treeSubmodules(records, 'lammps.js', path => path.startsWith('cpp/'), mappedCommit);
+  assert.deepEqual(classified.map(item => item.status), [
+    'provided-by-pinned-native-source-snapshot', 'unresolved-selected-gitlink',
+  ]);
+  const outside = treeSubmodules([{ ...records[1], path: 'docs/example' }], 'lammps.js', () => false, mappedCommit);
+  assert.equal(outside[0].status, 'not-in-selected-source-area');
+});
+
+test('prefetched OID batch is verified locally by exact object identity, type and predeclared size', () => {
+  const selected = [{ oid: 'a'.repeat(40), size: 17 }, { oid: 'b'.repeat(40), size: 23 }];
+  assert.equal(parsePrefetchedBatchCheck(`${selected[0].oid} blob 17\n${selected[1].oid} blob 23\n`, selected), true);
+  assert.throws(() => parsePrefetchedBatchCheck(`${selected[0].oid} blob 17\n${selected[1].oid} missing\n`, selected), /blob/u);
+  assert.throws(() => parsePrefetchedBatchCheck(`${'c'.repeat(40)} blob 17\n${selected[1].oid} blob 23\n`, selected), /identity mismatch/u);
+  assert.throws(() => parsePrefetchedBatchCheck(`${selected[0].oid} blob 99\n${selected[1].oid} blob 23\n`, selected), /size differs/u);
+});
+
 test('Git blob identity checks bytes, batch framing and exact archive inventory', () => {
   const content = Buffer.from('source fixture\n');
   const oid = gitBlobSha1(content);
@@ -58,6 +98,7 @@ test('private manual workflow is hosted, exact-ref gated, no-execution and JSON-
   assert.match(workflow, /workflow_dispatch/u);
   assert.match(workflow, /github\.event\.repository\.default_branch/u);
   assert.match(workflow, /vars\.HOSTED_EXECUTION_AUTHORIZED == 'true'/u);
+  assert.match(workflow, /GITHUB_TOKEN: \$\{\{ github\.token \}\}/u);
   assert.match(workflow, /runs-on: ubuntu-24\.04/u);
   assert.match(workflow, /permissions:\s+contents: read/u);
   assert.match(workflow, /node scripts\/stage-lammps-source-packet\.mjs --inspect/u);
@@ -66,6 +107,8 @@ test('private manual workflow is hosted, exact-ref gated, no-execution and JSON-
   assert.match(script, /c6e5499716c87ba688d60e9b90edbc49d5fb748c/u);
   assert.match(script, /098ffdefa525cabc82272925de02e9884f58c657/u);
   assert.match(script, /'fetch'/u);
+  assert.match(script, /'fetch-pack', '--stdin'/u);
+  assert.match(script, /GIT_NO_LAZY_FETCH: '1'/u);
   assert.match(script, /'cat-file'/u);
   assert.match(script, /tarArchive/u);
   assert.match(script, /retainPayload: false/u);

@@ -11,6 +11,7 @@ const MAX_FILE_COUNT = 20_000;
 const MAX_TREE_BYTES = 16 * 1024 * 1024;
 const MAX_REPORT_BYTES = 16 * 1024 * 1024;
 const MAX_ARCHIVE_BYTES = 200 * 1024 * 1024;
+const MAX_TIMED_STEPS = 40;
 const WRAPPER = Object.freeze({
   name: 'lammps.js', repository: 'https://github.com/andeplane/lammps.js.git',
   commit: 'c6e5499716c87ba688d60e9b90edbc49d5fb748c', tree: '6b23ba047a56ee352efd41529e50c43b3fdf33dd',
@@ -84,6 +85,29 @@ export function parseLsTree(output) {
     offset = end + 1;
   }
   assert.ok(records.length <= MAX_FILE_COUNT * 2, 'Git tree entry count exceeds bound');
+  return records;
+}
+
+export function parseGitHubTreePayload(payload, expectedTree) {
+  assert.equal(payload?.sha, expectedTree, 'GitHub tree API returned an unexpected tree identity');
+  assert.equal(payload?.truncated, false, 'GitHub tree API response is truncated');
+  assert.ok(Array.isArray(payload.tree) && payload.tree.length <= MAX_FILE_COUNT * 2, 'GitHub tree entry count exceeds bound');
+  const records = [];
+  for (const item of payload.tree) {
+    validateGitPath(item.path);
+    assert.match(item.mode ?? '', /^[0-7]{6}$/u);
+    assert.match(item.sha ?? '', /^[a-f0-9]{40}$/u);
+    if (item.type === 'tree') {
+      assert.equal(item.mode, '040000');
+      continue;
+    }
+    assert.ok(item.type === 'blob' || item.type === 'commit', 'unsupported Git tree entry type');
+    const size = item.type === 'blob' ? item.size : null;
+    if (item.type === 'blob') assert.ok(Number.isSafeInteger(size) && size >= 0, 'blob size must be a nonnegative integer');
+    else assert.equal(item.mode, '160000', 'commit entry must be a gitlink');
+    if (item.type === 'commit') assert.equal(item.size, undefined, 'gitlink must not carry blob size');
+    records.push({ mode: item.mode, type: item.type, oid: item.sha, size, path: item.path });
+  }
   return records;
 }
 
@@ -191,7 +215,7 @@ function git(cwd, args, options = {}) {
   return execFileSync('git', ['-c', 'core.hooksPath=/dev/null', '-c', 'filter.lfs.smudge=', '-c', 'filter.lfs.process=', ...args], {
     cwd, encoding: options.encoding ?? 'buffer', input: options.input, timeout: options.timeout ?? 120_000,
     maxBuffer: options.maxBuffer ?? MAX_TREE_BYTES, env: {
-      ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null', GIT_TERMINAL_PROMPT: '0',
+      ...process.env, ...options.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null', GIT_TERMINAL_PROMPT: '0',
     },
   });
 }
@@ -248,23 +272,79 @@ function selectionSummary(records, predicate) {
   return counts;
 }
 
-function treeRecords(repoDir, commit, expectedTree) {
-  assert.equal(git(repoDir, ['rev-parse', `${commit}^{commit}`], { encoding: 'utf8' }).trim(), commit);
-  assert.equal(git(repoDir, ['rev-parse', `${commit}^{tree}`], { encoding: 'utf8' }).trim(), expectedTree);
-  return parseLsTree(git(repoDir, ['ls-tree', '-r', '-l', '-z', '--full-tree', commit]));
+function timedStep(report, name, operation) {
+  assert.ok(report.stepTimings.length < MAX_TIMED_STEPS, 'source inspection step count exceeds bound');
+  const started = Date.now();
+  try {
+    const result = operation();
+    report.stepTimings.push({ name, elapsedMs: Date.now() - started, state: 'completed' });
+    report.failureSubphase = null;
+    return result;
+  } catch (error) {
+    report.stepTimings.push({ name, elapsedMs: Date.now() - started, state: 'failed' });
+    report.failureSubphase = name;
+    throw error;
+  }
 }
 
-function fetchPinnedRepository(output, source) {
+async function timedStepAsync(report, name, operation) {
+  assert.ok(report.stepTimings.length < MAX_TIMED_STEPS, 'source inspection step count exceeds bound');
+  const started = Date.now();
+  try {
+    const result = await operation();
+    report.stepTimings.push({ name, elapsedMs: Date.now() - started, state: 'completed' });
+    report.failureSubphase = null;
+    return result;
+  } catch (error) {
+    report.stepTimings.push({ name, elapsedMs: Date.now() - started, state: 'failed' });
+    report.failureSubphase = name;
+    throw error;
+  }
+}
+
+async function githubTreeRecords(source) {
+  const [owner, repository] = new URL(source.repository).pathname.replace(/\.git$/u, '').split('/').filter(Boolean);
+  assert.ok(owner && repository, 'pinned source repository URL is malformed');
+  const token = process.env.GITHUB_TOKEN;
+  assert.ok(typeof token === 'string' && token.length >= 20 && token.length <= 4096, 'hosted read token is required for bounded Git tree metadata');
+  const endpoint = `https://api.github.com/repos/${owner}/${repository}/git/trees/${source.tree}?recursive=1`;
+  const response = await fetch(endpoint, {
+    headers: { accept: 'application/vnd.github+json', authorization: `Bearer ${token}`, 'x-github-api-version': '2022-11-28' },
+    redirect: 'error', credentials: 'omit',
+    signal: AbortSignal.timeout(60_000),
+  });
+  assert.equal(response.status, 200, `GitHub tree metadata request failed with HTTP ${response.status}`);
+  const reader = response.body?.getReader();
+  assert.ok(reader, 'GitHub tree metadata response has no body');
+  const chunks = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > MAX_TREE_BYTES) {
+      await reader.cancel();
+      throw new Error('GitHub tree metadata response exceeds size bound');
+    }
+    chunks.push(Buffer.from(value));
+  }
+  const payload = JSON.parse(Buffer.concat(chunks, total).toString('utf8'));
+  return parseGitHubTreePayload(payload, source.tree);
+}
+
+async function fetchPinnedRepository(output, source, report) {
   const directory = path.join(output, 'git', source.name === 'lammps.js' ? 'wrapper' : 'native');
-  mkdirSync(directory, { recursive: true, mode: 0o700 });
-  git(directory, ['init', '--quiet']);
-  git(directory, ['remote', 'add', 'origin', source.repository]);
-  git(directory, ['fetch', '--quiet', '--depth=1', '--filter=blob:none', '--no-tags', 'origin', source.commit], { encoding: 'utf8', timeout: 240_000, maxBuffer: 1024 * 1024 });
-  const commit = git(directory, ['rev-parse', 'FETCH_HEAD^{commit}'], { encoding: 'utf8' }).trim();
-  const tree = git(directory, ['rev-parse', 'FETCH_HEAD^{tree}'], { encoding: 'utf8' }).trim();
+  timedStep(report, `${source.name}:git-init`, () => mkdirSync(directory, { recursive: true, mode: 0o700 }));
+  timedStep(report, `${source.name}:remote-config`, () => {
+    git(directory, ['init', '--quiet']);
+    git(directory, ['remote', 'add', 'origin', source.repository]);
+  });
+  timedStep(report, `${source.name}:filtered-fetch`, () => git(directory, ['fetch', '--quiet', '--depth=1', '--filter=blob:none', '--no-tags', 'origin', source.commit], { encoding: 'utf8', timeout: 240_000, maxBuffer: 1024 * 1024 }));
+  const commit = timedStep(report, `${source.name}:resolve-commit`, () => git(directory, ['rev-parse', 'FETCH_HEAD^{commit}'], { encoding: 'utf8' }).trim());
+  const tree = timedStep(report, `${source.name}:resolve-tree`, () => git(directory, ['rev-parse', 'FETCH_HEAD^{tree}'], { encoding: 'utf8' }).trim());
   assert.equal(commit, source.commit, `${source.name} commit changed`);
   assert.equal(tree, source.tree, `${source.name} tree changed`);
-  const records = treeRecords(directory, source.commit, source.tree);
+  const records = await timedStepAsync(report, `${source.name}:tree-metadata-api`, () => githubTreeRecords(source));
   return { directory, records };
 }
 
@@ -310,13 +390,63 @@ function batchBlobs(repoDir, selected) {
   const output = git(repoDir, ['cat-file', '--batch'], {
     input: Buffer.from(selected.map(item => item.oid).join('\n') + '\n', 'ascii'),
     timeout: 240_000, maxBuffer: MAX_SOURCE_BYTES + selected.length * 96 + 1024 * 1024,
+    env: { GIT_NO_LAZY_FETCH: '1' },
   });
   return parseBatchObjects(output, selected);
 }
 
-function treeSubmodules(records, relevantPrefixes) {
-  return records.filter(item => item.type === 'commit' && relevantPrefixes.some(prefix => item.path === prefix || item.path.startsWith(prefix + '/')))
-    .map(({ mode, oid, path: relative }) => ({ path: relative, mode, commit: oid }));
+function prefetchSelectedBlobs(repoDir, selected) {
+  if (!selected.length) return;
+  const bytes = selected.reduce((sum, item) => sum + item.size, 0);
+  assert.ok(bytes <= MAX_SOURCE_BYTES && selected.length <= MAX_FILE_COUNT, 'selected blob prefetch exceeds source bounds');
+  const sourceUrl = git(repoDir, ['remote', 'get-url', 'origin'], { encoding: 'utf8' }).trim();
+  assert.ok([WRAPPER.repository, NATIVE.repository].includes(sourceUrl), 'prefetch source must be an exact reviewed repository URL');
+  git(repoDir, ['-c', 'protocol.version=2', 'fetch-pack', '--stdin', '--keep', '--quiet', '--no-progress', sourceUrl], {
+    input: Buffer.from(selected.map(item => item.oid).join('\n') + '\n', 'ascii'),
+    encoding: 'utf8', timeout: 240_000, maxBuffer: 4 * 1024 * 1024,
+  });
+}
+
+export function parsePrefetchedBatchCheck(output, selected) {
+  const lines = output.trimEnd().split('\n');
+  assert.equal(lines.length, selected.length, 'prefetch verification record count mismatch');
+  for (let index = 0; index < selected.length; index++) {
+    const [oid, type, rawSize] = lines[index].split(' ');
+    assert.equal(oid, selected[index].oid, 'prefetched object identity mismatch');
+    assert.equal(type, 'blob', 'prefetched object is not a blob');
+    assert.equal(Number(rawSize), selected[index].size, 'prefetched object size differs from bounded tree metadata');
+  }
+  return true;
+}
+
+function verifyPrefetchedBlobs(repoDir, selected) {
+  if (!selected.length) return true;
+  const output = git(repoDir, ['cat-file', '--batch-check'], {
+    input: Buffer.from(selected.map(item => item.oid).join('\n') + '\n', 'ascii'),
+    encoding: 'utf8', maxBuffer: selected.length * 128 + 1024,
+    env: { GIT_NO_LAZY_FETCH: '1' },
+  });
+  return parsePrefetchedBatchCheck(output, selected);
+}
+
+export function treeSubmodules(records, repositoryName, selection, nativeCommit = NATIVE.commit) {
+  return records.filter(item => item.type === 'commit').map(({ mode, oid, path: relative }) => {
+    const selected = selection(relative);
+    const mappedNative = repositoryName === WRAPPER.name && oid === nativeCommit;
+    return { repository: repositoryName, path: relative, mode, commit: oid,
+      scope: selected ? 'selected-source-area' : 'outside-selected-source-area',
+      status: mappedNative ? 'provided-by-pinned-native-source-snapshot' : selected ? 'unresolved-selected-gitlink' : 'not-in-selected-source-area' };
+  });
+}
+
+function wrapperGitlinkInSelectedArea(relative) {
+  const parts = validateGitPath(relative);
+  return !parts.some(part => OMITTED_DIRS.has(part.toLowerCase())) && (parts[0] === 'cpp' || selectWrapperPath(relative));
+}
+
+function nativeGitlinkInSelectedArea(relative) {
+  const parts = validateGitPath(relative);
+  return !parts.some(part => OMITTED_DIRS.has(part.toLowerCase())) && (['src', 'lib', 'cmake'].includes(parts[0]) || selectNativePath(relative));
 }
 
 function sourceAreas(wrapper, native) {
@@ -393,9 +523,10 @@ export async function createLammpsSourcePacket({ outputRoot, retainPayload = fal
     upstream: { wrapper: WRAPPER, native: NATIVE },
     selectedBuild: { variant: 'serial', lammpsPackage: 'MOLECULE', mpi: 'MPI stubs', unselectedVariants: ['Atomify', 'KOKKOS'] },
     bounds: { maxFileBytes: MAX_FILE_BYTES, maxSourceBytes: MAX_SOURCE_BYTES, maxFiles: MAX_FILE_COUNT, maxArchiveBytes: MAX_ARCHIVE_BYTES, maxReportBytes: MAX_REPORT_BYTES },
-    inventory: [], sourceAreas: null, submodules: [], excluded: { potentialsModelsAndUserData: true, binaryOutputs: true, examplesTestsAndDocumentation: true, unselectedRuntimeVariants: true },
+    inventory: [], sourceAreas: null, submodules: [], stepTimings: [], failureSubphase: null,
+    excluded: { potentialsModelsAndUserData: true, binaryOutputs: true, examplesTestsAndDocumentation: true, unselectedRuntimeVariants: true },
     selectionSummary: null,
-    sourceCompleteness: { state: 'not-yet-assessed', note: 'This source-only job does not execute upstream build scripts, compile, or attest a byte-identical rebuild. It records exact selected snapshot coverage and unresolved submodules rather than inferring a complete compiler-input closure.' },
+    sourceCompleteness: { state: 'not-yet-assessed', note: 'This source-only job does not execute upstream build scripts, compile, or attest a byte-identical rebuild. It records exact selected snapshot coverage and classifies gitlinks by selected build scope and exact pinned source mapping.' },
     archive: null, retainedPayload: false, failurePhase: null, failureCode: null,
   };
   let clonesRoot;
@@ -405,11 +536,11 @@ export async function createLammpsSourcePacket({ outputRoot, retainPayload = fal
     const projectTree = git(projectRoot, ['rev-parse', `${projectCommit}^{tree}`], { encoding: 'utf8' }).trim();
     phase = 'pinned-source-fetch';
     clonesRoot = path.join(output, 'git');
-    const wrapperRepo = fetchPinnedRepository(output, WRAPPER);
-    const nativeRepo = fetchPinnedRepository(output, NATIVE);
-    const wrapperSubmodules = treeSubmodules(wrapperRepo.records, ['cpp', 'src', 'types']);
-    const nativeSubmodules = treeSubmodules(nativeRepo.records, ['src', 'lib', 'cmake']);
-    report.submodules = [...wrapperSubmodules.map(item => ({ repository: WRAPPER.name, ...item })), ...nativeSubmodules.map(item => ({ repository: NATIVE.name, ...item }))];
+    const wrapperRepo = await fetchPinnedRepository(output, WRAPPER, report);
+    const nativeRepo = await fetchPinnedRepository(output, NATIVE, report);
+    const wrapperSubmodules = treeSubmodules(wrapperRepo.records, WRAPPER.name, wrapperGitlinkInSelectedArea);
+    const nativeSubmodules = treeSubmodules(nativeRepo.records, NATIVE.name, nativeGitlinkInSelectedArea);
+    report.submodules = [...wrapperSubmodules, ...nativeSubmodules];
     phase = 'source-selection';
     const selected = buildLammpsSourcePacketPlan({ wrapperRecords: wrapperRepo.records, nativeRecords: nativeRepo.records });
     report.selectionSummary = {
@@ -433,8 +564,12 @@ export async function createLammpsSourcePacket({ outputRoot, retainPayload = fal
     assert.ok(selected.wrapper.length + selected.native.length + firstPartyRecords.length <= MAX_FILE_COUNT);
     phase = 'source-copy';
     mkdirSync(path.join(packetRoot, 'source'), { recursive: true, mode: 0o755 });
-    const wrapperBlobs = batchBlobs(wrapperRepo.directory, selected.wrapper);
-    const nativeBlobs = batchBlobs(nativeRepo.directory, selected.native);
+    timedStep(report, 'lammps.js:selected-blob-prefetch', () => prefetchSelectedBlobs(wrapperRepo.directory, selected.wrapper));
+    timedStep(report, 'lammps.js:selected-blob-presence-check', () => verifyPrefetchedBlobs(wrapperRepo.directory, selected.wrapper));
+    timedStep(report, 'LAMMPS:selected-blob-prefetch', () => prefetchSelectedBlobs(nativeRepo.directory, selected.native));
+    timedStep(report, 'LAMMPS:selected-blob-presence-check', () => verifyPrefetchedBlobs(nativeRepo.directory, selected.native));
+    const wrapperBlobs = timedStep(report, 'lammps.js:selected-blob-batch', () => batchBlobs(wrapperRepo.directory, selected.wrapper));
+    const nativeBlobs = timedStep(report, 'LAMMPS:selected-blob-batch', () => batchBlobs(nativeRepo.directory, selected.native));
     writePacketFiles(packetRoot, 'source/upstream/lammps.js', selected.wrapper, wrapperBlobs, report.inventory);
     writePacketFiles(packetRoot, 'source/upstream/lammps', selected.native, nativeBlobs, report.inventory);
     for (const item of firstPartyRecords) {
@@ -450,10 +585,14 @@ export async function createLammpsSourcePacket({ outputRoot, retainPayload = fal
     const areas = sourceAreas(selected.wrapper, selected.native);
     report.sourceAreas = { ...areas, wrapperTreeEntries: wrapperRepo.records.length, nativeTreeEntries: nativeRepo.records.length, firstPartySources: firstPartyRecords.length };
     report.sourceCompleteness = {
-      state: report.submodules.length ? 'unresolved-submodule-pointers' : 'selected-source-snapshot-not-build-attested',
-      note: 'Pinned wrapper and native commits/tree IDs, all selected source blobs, required serial build recipe/config, patches, custom interfaces, extra source, native src/lib/cmake, root notices, and project integration files are recorded. No upstream build ran; this packet does not claim a byte-identical rebuild or cryptographically prove every compiler input. Review reported submodule pointers and the upstream build recipe before public release.',
-      unresolvedSubmoduleCount: report.submodules.length,
-      reviewerReleaseCheck: 'Confirm selected MOLECULE/MPI-stub build inputs against the pinned wrapper build recipe and captured file inventory. If a source dependency is a submodule or selected source path is missing, resolve it with its exact commit before any public release.',
+      state: report.submodules.some(item => item.status === 'unresolved-selected-gitlink') ? 'unresolved-selected-submodule-pointers' : 'selected-source-snapshot-not-build-attested',
+      note: 'Pinned wrapper and native commits/tree IDs, all selected source blobs, serial build recipe/config, patches, custom interfaces, extra source, native src/lib/cmake, root notices, and project integration files are recorded. Gitlinks mapped exactly to the separately included native commit are marked provided; gitlinks outside selected source scope are listed but not treated as unresolved. No upstream build ran, so this does not attest every compiler input or a byte-identical rebuild.',
+      gitlinkCounts: {
+        providedByPinnedNativeSnapshot: report.submodules.filter(item => item.status === 'provided-by-pinned-native-source-snapshot').length,
+        unresolvedSelected: report.submodules.filter(item => item.status === 'unresolved-selected-gitlink').length,
+        outsideSelectedScope: report.submodules.filter(item => item.status === 'not-in-selected-source-area').length,
+      },
+      reviewerReleaseCheck: 'Compare the captured cpp/build.py and selected serial configuration with the inventory. Any selected gitlink not mapped to the separately included native commit must be resolved at its exact commit before public release.',
     };
     phase = 'archive-and-inventory';
     const tar = tarArchive(packetRoot, archivePath);
@@ -475,7 +614,9 @@ export async function createLammpsSourcePacket({ outputRoot, retainPayload = fal
   } catch (error) {
     report.state = 'failed';
     report.failurePhase = phase;
-    report.failureCode = error?.code === 'ENOENT' ? 'REQUIRED_SOURCE_OR_TOOL_MISSING' : error?.code === 'ETIMEDOUT' ? 'HOSTED_STEP_TIMEOUT' : error?.name === 'AssertionError' ? 'SOURCE_IDENTITY_OR_BOUND_CHECK_FAILED' : 'SOURCE_PACKET_STAGE_FAILED';
+    report.failureCode = error?.code === 'ENOENT' ? 'REQUIRED_SOURCE_OR_TOOL_MISSING'
+      : error?.code === 'ETIMEDOUT' || error?.name === 'TimeoutError' || error?.name === 'AbortError' ? 'HOSTED_STEP_TIMEOUT'
+        : error?.name === 'AssertionError' ? 'SOURCE_IDENTITY_OR_BOUND_CHECK_FAILED' : 'SOURCE_PACKET_STAGE_FAILED';
     const failure = Buffer.from(JSON.stringify(report, null, 2) + '\n');
     if (failure.length <= MAX_REPORT_BYTES && !existsSync(reportPath)) writeFileSync(reportPath, failure, { flag: 'wx', mode: 0o600 });
     return { reportPath, archivePath: null, report };

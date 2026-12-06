@@ -22,6 +22,7 @@ jobs:
       contents: read
     env:
       HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+      GITHUB_TOKEN: ${{ github.token }}
       EXPECTED_SOURCE_COMMIT: ${{ github.sha }}
       LAMMPS_SOURCE_PACKET_MODE: inspect-only
     steps:
