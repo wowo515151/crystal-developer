@@ -104,6 +104,11 @@ function finite(value) { return typeof value === 'number' && Number.isFinite(val
 function distance(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); }
 function initializationSummary(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const phases = ['pending', 'validate-bootstrap', 'set-document', 'create-applet', 'get-applet-html', 'inspect-markup', 'insert-markup', 'inserted'];
+  const safeCodes = ['ERROR', 'TYPEERROR', 'RANGEERROR', 'SYNTAXERROR', 'TRIAL_ERROR', 'JSMOL_BOOTSTRAP_MISSING', 'REQUIRED_API_MISSING',
+    'TYPED_NUMERIC_RESULT_MISSING', 'INITIAL_TYPED_COORDINATES_MISSING', 'ENERGY_VALUE_MISSING', 'ENERGY_UNITS_INVALID', 'ENERGY_INCREASED',
+    'WATER_REFERENCE_GEOMETRY_INVALID', 'WATER_ATOM_COUNT_INVALID', 'WATER_ELEMENT_SET_INVALID', 'WATER_COORDINATE_INVALID', 'TRIAL_TIMEOUT_45S'];
+  const safeType = type => ['object', 'function', 'undefined', 'string', 'number', 'boolean', 'symbol'].includes(type) ? type : null;
   const markup = value.markup && typeof value.markup === 'object' && !Array.isArray(value.markup) ? value.markup : null;
   const eventAttributeNames = Array.isArray(markup?.eventAttributeNames)
     ? markup.eventAttributeNames.slice(0, 16).flatMap(item => {
@@ -113,6 +118,11 @@ function initializationSummary(value) {
   const numberOrNull = (number, max) => Number.isSafeInteger(number) ? Math.max(0, Math.min(max, number)) : null;
   return {
     mode: value.mode === 'deferred-create-then-insert' ? value.mode : 'unknown',
+    initializationPhase: phases.includes(value.initializationPhase) ? value.initializationPhase : 'unknown',
+    errorCode: safeCodes.includes(value.errorCode) ? value.errorCode : null,
+    typeofApplet: safeType(value.typeofApplet),
+    typeofMarkup: safeType(value.typeofMarkup),
+    markupLength: numberOrNull(value.markupLength, 128_001),
     markup: markup ? {
       markupLength: numberOrNull(markup.markupLength, 128_000),
       elementsInspected: numberOrNull(markup.elementsInspected, 512),

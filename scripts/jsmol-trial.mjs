@@ -5,6 +5,11 @@ const cspViolations = window.__jsmolTrialCspViolations ?? [];
 const initializationStartedAt = performance.now();
 const initializationDiagnostics = {
   mode: 'deferred-create-then-insert',
+  initializationPhase: 'pending',
+  errorCode: null,
+  typeofApplet: null,
+  typeofMarkup: null,
+  markupLength: null,
   markup: null,
   readyFunctionCalls: 0,
   readyFunctionElapsedMs: null,
@@ -29,6 +34,13 @@ function safeErrorCode(error) {
   const name = error?.name;
   return ['Error', 'TypeError', 'RangeError', 'SyntaxError', 'TimeoutError'].includes(name) ? name.toUpperCase() : 'TRIAL_ERROR';
 }
+
+const SAFE_FAILURE_CODES = new Set([
+  'ERROR', 'TYPEERROR', 'RANGEERROR', 'SYNTAXERROR', 'TRIAL_ERROR', 'JSMOL_BOOTSTRAP_MISSING',
+  'REQUIRED_API_MISSING', 'TYPED_NUMERIC_RESULT_MISSING', 'INITIAL_TYPED_COORDINATES_MISSING',
+  'ENERGY_VALUE_MISSING', 'ENERGY_UNITS_INVALID', 'ENERGY_INCREASED', 'WATER_REFERENCE_GEOMETRY_INVALID',
+  'WATER_ATOM_COUNT_INVALID', 'WATER_ELEMENT_SET_INVALID', 'WATER_COORDINATE_INVALID', 'TRIAL_TIMEOUT_45S',
+]);
 
 function finiteNumber(value) {
   if (value === null || value === undefined || typeof value === 'boolean') return null;
@@ -60,6 +72,7 @@ function collectAtomRows(value, depth = 0, rows = []) {
 }
 
 function resultError(code) {
+  initializationDiagnostics.errorCode = SAFE_FAILURE_CODES.has(code) ? code : 'TRIAL_ERROR';
   report({ schema: 'crystaldeveloper.jsmol-runtime-trial.v1', status: 'failed', errorCode: code,
     initializationDiagnostics, cspViolations: cspViolations.slice(0, 24), noUserScriptAccepted: true });
   statusNode.dataset.kind = 'failed'; statusNode.textContent = `Trial failed (${code}).`;
@@ -156,6 +169,7 @@ window.onJSmolReady = onJSmolReady;
 
 function start() {
   try {
+    initializationDiagnostics.initializationPhase = 'validate-bootstrap';
     if (!window.Jmol || typeof Jmol.getAppletHtml !== 'function') { resultError('JSMOL_BOOTSTRAP_MISSING'); return; }
     const info = {
       width: '100%', height: '440px', color: '#f7f9fc', j2sPath: './runtime/j2s', use: 'HTML5',
@@ -164,12 +178,25 @@ function start() {
       appletLoadingImage: 'none',
       readyFunction: window.onJSmolReady,
     };
+    initializationDiagnostics.initializationPhase = 'set-document';
     Jmol.setDocument(0);
-    Jmol.getApplet('jsmolTrialApplet', info);
-    const markup = Jmol.getAppletHtml('jsmolTrialApplet');
+    initializationDiagnostics.initializationPhase = 'create-applet';
+    const applet = Jmol.getApplet('jsmolTrialApplet', info);
+    initializationDiagnostics.typeofApplet = typeof applet;
+    initializationDiagnostics.initializationPhase = 'get-applet-html';
+    const markup = Jmol.getAppletHtml(applet);
+    initializationDiagnostics.typeofMarkup = typeof markup;
+    initializationDiagnostics.markupLength = typeof markup === 'string' ? Math.min(markup.length, 128_001) : null;
+    initializationDiagnostics.initializationPhase = 'inspect-markup';
     initializationDiagnostics.markup = inspectAppletMarkup(markup);
+    initializationDiagnostics.initializationPhase = 'insert-markup';
     viewerNode.innerHTML = markup;
-  } catch (error) { resultError(safeErrorCode(error)); }
+    initializationDiagnostics.initializationPhase = 'inserted';
+  } catch (error) {
+    const code = safeErrorCode(error);
+    initializationDiagnostics.errorCode = SAFE_FAILURE_CODES.has(code) ? code : 'TRIAL_ERROR';
+    resultError(code);
+  }
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
