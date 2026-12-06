@@ -14,7 +14,7 @@ test('retired OCL-only pilot is disabled after registry expansion', () => {
   assert.match(workflow, /Retired private molecular solver pilot/u);
 });
 
-test('current solver browser checker covers six adapters and source-bound runtimes', () => {
+test('current solver browser checker covers all six admitted numeric and PNG checks', () => {
   assert.match(checker, /process\.env\.PAGES_URL/u);
   assert.match(checker, /process\.env\.EXPECTED_SOURCE_COMMIT/u);
   assert.match(checker, /https:\/\/wowo515151\.github\.io/u);
@@ -29,12 +29,19 @@ test('current solver browser checker covers six adapters and source-bound runtim
   assert.match(checker, /research-catalogue-list \.research-candidate/u);
   assert.match(checker, /sceneInk\.sceneInkPixels > 5_000/u);
   assert.match(checker, /qft-rhf-sto3g-h2\.png/u);
+  assert.match(checker, /qft-h2-rhf-sto3g-matches-independent-energy-reference-and-separated-xyz/u);
   assert.match(checker, /independent H2 RHF\/STO-3G energy reference/u);
   assert.match(checker, /scf/i);
-  assert.match(checker, /published-research-directory-separates-six-runnable-engines-from-13-skipped-candidates/u);
-  assert.match(checker, /nmajs-path-and-triangle-match-independent-graph-spectrum/u);
-  assert.match(checker, /openmm-lj-energy-force-units-script-parity/u);
-  assert.match(checker, /webgpu-q-cpu-h2-reference-decomposition/u);
+  assert.match(checker, /water-mmff94-numeric-and-independent-geometry-reference/u);
+  assert.match(checker, /nmajs-path-and-triangle-match-independent-graph-spectrum-fluctuation-and-contact-references/u);
+  assert.match(checker, /nmajs-gnm-path\.png/u);
+  assert.match(checker, /openmm-lj-energy-force-units-script-parity-and-changed-separation/u);
+  assert.match(checker, /openmm-lj-pair\.png/u);
+  assert.match(checker, /lammps-analytic-pair-minimum-float32-transport-changed-input-and-human-script-parity/u);
+  assert.match(checker, /lammps-lj-pair\.png/u);
+  assert.match(checker, /webgpu-q-cpu-h2-reference-decomposition-script-parity-changed-geometry-and-scope-error/u);
+  assert.match(checker, /webgpu-q-cpu-h2\.png/u);
+  assert.match(checker, /openchemlib-water-mmff94\.png/u);
   assert.match(checker, /published-nmajs-manifest-and-exact-runtime-files/u);
   assert.match(checker, /published-openmm-manifest-and-exact-runtime-files/u);
   assert.match(checker, /published-webgpu-q-manifest-binds-cpu-bundle/u);

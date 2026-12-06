@@ -41,6 +41,72 @@ const engineReady = initialize();
 // event before it can observe the same failure.
 void engineReady.catch(() => {});
 
+// Conservative eigenpair screens inherited from the private path/triangle
+// pilot (norm/dot 2e-3, absolute component residual 3e-3). Those fixtures have
+// eigenvalues 1–3 and maximum degree 2; these are integrity checks, not a
+// proof of numerical accuracy for larger networks. Fail visibly on violation.
+function diagonalizeWithIntegrity(matrix, nodeCount, modeCount, diagonalize) {
+  if (!Number.isSafeInteger(nodeCount) || nodeCount < 2
+    || !Number.isSafeInteger(modeCount) || modeCount < 1 || modeCount >= nodeCount
+    || !matrix || matrix.length !== nodeCount * nodeCount || typeof diagonalize !== 'function') {
+    throw new TypeError('GNM eigenpair input dimensions are invalid.');
+  }
+  if (!Array.from(matrix).every(Number.isFinite)) throw new TypeError('GNM Kirchhoff matrix contains non-finite values.');
+
+  // The pinned routine receives a working matrix and may overwrite it. Keep a
+  // double-precision snapshot of the original graph operator for validation.
+  const original = Float64Array.from(matrix);
+  const pair = diagonalize(matrix, nodeCount, modeCount);
+  const eigenvalues = pair?.[0];
+  const eigenvectors = pair?.[1];
+  if (!eigenvalues || !eigenvectors || eigenvalues.length !== modeCount
+    || eigenvectors.length !== modeCount * nodeCount
+    || !Array.from(eigenvalues).every(value => Number.isFinite(value) && value > 0)
+    || !Array.from(eigenvectors).every(Number.isFinite)) {
+    throw new Error('nmaJS returned incomplete or invalid positive-mode eigenpairs.');
+  }
+
+  const normTolerance = 2e-3;
+  const orthogonalityTolerance = 2e-3;
+  const componentResidualTolerance = 3e-3;
+  for (let mode = 0; mode < modeCount; mode++) {
+    const offset = mode * nodeCount;
+    let normSquared = 0;
+    for (let node = 0; node < nodeCount; node++) {
+      const component = eigenvectors[offset + node];
+      normSquared += component * component;
+    }
+    if (!Number.isFinite(normSquared) || Math.abs(normSquared - 1) >= normTolerance) {
+      throw new Error('nmaJS eigenvector norm exceeded tolerance.');
+    }
+
+    for (let other = 0; other < mode; other++) {
+      const otherOffset = other * nodeCount;
+      let dot = 0;
+      for (let node = 0; node < nodeCount; node++) {
+        dot += eigenvectors[offset + node] * eigenvectors[otherOffset + node];
+      }
+      if (!Number.isFinite(dot) || Math.abs(dot) >= orthogonalityTolerance) {
+        throw new Error('nmaJS eigenvectors are not orthogonal within tolerance.');
+      }
+    }
+
+    const eigenvalue = eigenvalues[mode];
+    for (let row = 0; row < nodeCount; row++) {
+      let product = 0;
+      const rowOffset = row * nodeCount;
+      for (let col = 0; col < nodeCount; col++) {
+        product += original[rowOffset + col] * eigenvectors[offset + col];
+      }
+      const residual = product - eigenvalue * eigenvectors[offset + row];
+      if (!Number.isFinite(product) || !Number.isFinite(residual) || Math.abs(residual) >= componentResidualTolerance) {
+        throw new Error('nmaJS eigenvector residual exceeded tolerance.');
+      }
+    }
+  }
+  return { eigenvalues, eigenvectors };
+}
+
 function validateInput(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new TypeError('GNM input must be an object.');
   const keys = ['coordinatesAngstrom', 'cutoffAngstrom', 'modeCount', 'name'];
@@ -69,10 +135,9 @@ function calculate(input, engine) {
   const visited = new Set([0]), queue = [0];
   while (queue.length) for (const next of adjacency[queue.shift()]) if (!visited.has(next)) { visited.add(next); queue.push(next); }
   if (visited.size !== nodeCount) throw new Error('GNM contact graph must be connected (one zero translation mode).');
-  const [eigenvalues, eigenvectors] = engine.diagonalize(matrix, nodeCount, input.modeCount);
-  if (eigenvalues.length !== input.modeCount || eigenvectors.length !== input.modeCount * nodeCount
-    || !Array.from(eigenvalues).every(value => Number.isFinite(value) && value > 0)
-    || !Array.from(eigenvectors).every(Number.isFinite)) throw new Error('nmaJS returned incomplete or invalid positive-mode eigenpairs.');
+  const { eigenvalues, eigenvectors } = diagonalizeWithIntegrity(
+    matrix, nodeCount, input.modeCount, engine.diagonalize,
+  );
   const fluctuations = Array(nodeCount).fill(0);
   for (let mode = 0; mode < eigenvalues.length; mode++) {
     for (let node = 0; node < nodeCount; node++) {

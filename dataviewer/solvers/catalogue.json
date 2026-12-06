@@ -315,14 +315,14 @@
       "domain": "Coarse-grained protein contact networks and normal modes",
       "execution": "local-browser-wasm",
       "implementationStatus": "implemented",
-      "proofStatus": "Pinned hosted Chrome run passed independent three-node path and triangle graph spectra/fluctuation checks, input parity, and contact-network visualization; public deployed verification is pending.",
+      "proofStatus": "Validated for synthetic three-node path and triangle fixtures. In a 46-node 1CRN run, contact topology and the eigenvalue spectrum agreed with independent references, but per-node fluctuations failed their reference comparison.",
       "primaryLinks": [
         { "label": "Pinned nmaJS source commit", "url": "https://github.com/JoaoRodrigues/nmaJS/tree/cb63218e4b611aec61b421d31e6eb1828567b382" },
         { "label": "nmaJS browser application", "url": "https://joaorodrigues.github.io/nmaJS" },
         { "label": "GCC Runtime Library Exception 3.1", "url": "https://www.gnu.org/licenses/gcc-exception-3.1-faq.html" },
         { "label": "Reference-LAPACK license", "url": "https://github.com/Reference-LAPACK/lapack/blob/master/LICENSE" }
       ],
-      "reason": "Integrated with a disposable worker and explicit contact graph output. This is a coarse-grained graph-spectrum tool with relative uncalibrated fluctuations; it does not calculate atomistic energies, MD, or unique 3D displacement directions. Original MIT, GCC GPL-3.0/RLE3.1 and LAPACK-family notices are staged beside the runtime."
+      "reason": "The demonstrated scope remains synthetic three-node path and triangle networks. Protein-scale fluctuation values are not validated. Results are screened for eigenvector norms, orthogonality and residuals against the original contact matrix; a failed check produces an error. These checks do not establish larger-network accuracy. This model does not calculate atomistic energies, molecular dynamics or unique 3D displacement directions. Original MIT, GCC GPL-3.0/RLE3.1 and LAPACK-family notices accompany the runtime."
     },
     {
       "id": "openmm-lj-pair",
