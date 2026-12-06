@@ -53,6 +53,10 @@ function check(name, details = {}) {
   evidence.checks.push({ name, state: 'passed', ...details }); save();
 }
 function finite(value, label) { assert.equal(Number.isFinite(value), true, `${label} must be finite`); return value; }
+function rationalNumber(value) {
+  const [numerator, denominator = '1'] = String(value).split('/');
+  return Number(numerator) / Number(denominator);
+}
 function parseXyz(text) {
   const lines = String(text).replace(/\r\n?/gu, '\n').trim().split('\n');
   const count = Number(lines[0]);
@@ -172,6 +176,22 @@ async function run() {
   assert.deepEqual(gnmCubeFixture.cases.map(item => item.input.name), [
     'cube-edges-cutoff-4-1', 'cube-distance-1-or-2-cutoff-5-5', 'cube-disconnected-cutoff-3-0', 'cube-partial-degenerate-selected-mode-1',
   ]);
+  const gnmCorrelationFixtureBytes = readFileSync(new URL('../tests/fixtures/first-party-gnm-correlation-reference-v2.json', import.meta.url));
+  const gnmCorrelationFixtureSha256 = sha256(gnmCorrelationFixtureBytes);
+  assert.equal(gnmCorrelationFixtureSha256, '31d2fd78c30b4639d5a385d7c4290e006000d4cea3eb954da47d7133afaa259b', 'frozen GNM correlation reference changed');
+  const gnmCorrelationFixture = JSON.parse(gnmCorrelationFixtureBytes.toString('utf8'));
+  assert.equal(gnmCorrelationFixture.cases.length, 5);
+  assert.equal(gnmCorrelationFixture.tolerances.absoluteNormalizedCorrelation, 1e-9);
+  assert.equal(gnmCorrelationFixture.tolerances.absoluteCovariance, 1e-9);
+  assert.deepEqual(gnmCorrelationFixture.cases.map(item => item.input.name), [
+    'correlation-cube-edges-modes3', 'correlation-cube-edges-modes6', 'correlation-cube-edges-modes7',
+    'correlation-cube-dense-modes4', 'correlation-cube-dense-modes7',
+  ]);
+  check('first-party-gnm-correlation-reference-fixture-is-frozen-before-browser-comparison', {
+    sha256: gnmCorrelationFixtureSha256, caseCount: gnmCorrelationFixture.cases.length,
+    correlationTolerance: gnmCorrelationFixture.tolerances.absoluteNormalizedCorrelation,
+    covarianceTolerance: gnmCorrelationFixture.tolerances.absoluteCovariance,
+  });
   const gnm1crnInputBytes = readFileSync(new URL('../tests/fixtures/first-party-gnm-1crn-input.json', import.meta.url));
   const gnm1crnReferenceBytes = readFileSync(new URL('../tests/fixtures/first-party-gnm-1crn-reference.json', import.meta.url));
   const gnm1crnInputSha256 = sha256(gnm1crnInputBytes);
@@ -470,6 +490,7 @@ async function run() {
   await page.locator('#input-json').waitFor({ state: 'visible', timeout: 20000 });
   await page.waitForFunction(() => typeof window.CrystalSolvers?.run === 'function' && window.CrystalSolvers.list().some(item => item.id === 'openchemlib-mmff94'));
   assert.equal(await page.locator('#solver-state').textContent(), 'EVIDENCE-BACKED ADAPTER');
+  assert.equal(await page.locator('#gnm-correlation-control').isHidden(), true, 'GNM-only selector must stay hidden on other solver routes');
   check('solver-directory-and-human-input-ready');
 
   // Known reference: gas-phase H2O equilibrium is about 0.957 Å / 104.5°.
@@ -1141,6 +1162,11 @@ async function run() {
 
   const cubeInput = gnmCases['cube-edges-cutoff-4-1'].input;
   await openSolver('first-party-gnm');
+  assert.equal(await page.locator('#gnm-correlation-control').isVisible(), true, 'GNM-only correlation selector must be visible on this route');
+  assert.equal(await page.locator('#gnm-correlation-reference').inputValue(), '', 'correlation row must default to off');
+  const gnmCorrelationHelp = await page.locator('#gnm-correlation-help').textContent();
+  assert.match(gnmCorrelationHelp, /signed.*numeric results only/iu, 'live GNM help must explain the signed numeric correlation values');
+  assert.match(gnmCorrelationHelp, /3D view continues to show relative fluctuations/iu, 'live GNM help must distinguish the fluctuation visualization');
   const gnmLicenseLink = page.locator('#evidence-content a').filter({ hasText: 'View bundled license.' });
   assert.equal(await gnmLicenseLink.count(), 1);
   assert.equal(await gnmLicenseLink.evaluate(link => link.href), projectLicenseUrl, 'GNM notice link must resolve to the exact project MIT license');
@@ -1179,8 +1205,110 @@ async function run() {
     exportFileName: gnmDownload.suggestedFilename(), fixtureSha256: gnmCubeFixtureSha256,
   });
 
+  const fullCorrelationCase = gnmCorrelationFixture.cases.find(item => item.input.name === 'correlation-cube-edges-modes6');
+  assert.ok(fullCorrelationCase);
+  const assertCorrelationRow = (result, referenceCase, baseline, referenceSite, label) => {
+    const exactRow = referenceCase.normalizedCorrelationExact[referenceSite - 1];
+    const siteCount = referenceCase.input.coordinatesAngstrom.length;
+    assert.equal(gnmMetric(result, 'GNM correlation reference site'), referenceSite, `${label} reference site metric`);
+    assert.equal(result.metrics.length, baseline.metrics.length + 1 + siteCount,
+      `${label} must append exactly one reference index and one numeric value per site`);
+    let maxCorrelationError = 0, maxCovarianceError = 0;
+    const row = exactRow.map((exact, site) => {
+      const metricLabel = `GNM normalized correlation site ${referenceSite} to site ${site + 1}`;
+      const value = gnmMetric(result, metricLabel);
+      assert.equal(result.metrics.find(item => item.label === metricLabel)?.units, 'dimensionless selected-mode correlation');
+      const expected = rationalNumber(exact);
+      const correlationError = Math.abs(value - expected);
+      maxCorrelationError = Math.max(maxCorrelationError, correlationError);
+      assert.ok(correlationError <= gnmCorrelationFixture.tolerances.absoluteNormalizedCorrelation,
+        `${label} ${metricLabel} differs from frozen rational row: ${value} vs ${expected}`);
+      const expectedCovariance = rationalNumber(referenceCase.covarianceExact[referenceSite - 1][site]);
+      const actualCovariance = value * Math.sqrt(baseline.network.nodeValues[referenceSite - 1] * baseline.network.nodeValues[site]);
+      const covarianceError = Math.abs(actualCovariance - expectedCovariance);
+      maxCovarianceError = Math.max(maxCovarianceError, covarianceError);
+      assert.ok(covarianceError <= gnmCorrelationFixture.tolerances.absoluteCovariance,
+        `${label} derived covariance(${referenceSite - 1},${site}) exceeds frozen tolerance: ${covarianceError}`);
+      return value;
+    });
+    assert.deepEqual(result.network, baseline.network, `${label} must preserve geometry and fluctuation-based view values`);
+    assert.match(result.provenance.correlationInterpretation, /scalar.*not.*directions.*trajectories/u);
+    return { values: row, maxCorrelationError, maxCovarianceError };
+  };
+  const remainingScriptCases = gnmCorrelationFixture.cases.filter(item => item !== fullCorrelationCase);
+  const remainingRows = [];
+  let maxScriptCorrelationError = 0, maxScriptCovarianceError = 0;
+  for (const referenceCase of remainingScriptCases) {
+    const baseline = await page.evaluate(input => window.CrystalSolvers.run('first-party-gnm', input), referenceCase.input);
+    const result = await page.evaluate(input => window.CrystalSolvers.run('first-party-gnm', {
+      ...input, correlationReferenceSite: 1,
+    }), referenceCase.input);
+    const compared = assertCorrelationRow(result, referenceCase, baseline, 1, `${referenceCase.input.name} script row`);
+    maxScriptCorrelationError = Math.max(maxScriptCorrelationError, compared.maxCorrelationError);
+    maxScriptCovarianceError = Math.max(maxScriptCovarianceError, compared.maxCovarianceError);
+    remainingRows.push({ caseName: referenceCase.input.name, referenceSite: 1, normalizedCorrelations: compared.values });
+  }
+  check('first-party-gnm-script-correlation-rows-cover-remaining-frozen-cases-and-derived-covariances', {
+    fixtureSha256: gnmCorrelationFixtureSha256, cases: remainingRows,
+    maxAbsoluteCorrelationError: maxScriptCorrelationError, maxAbsoluteDerivedCovarianceError: maxScriptCovarianceError,
+    caseCount: remainingScriptCases.length, rowsCompared: remainingScriptCases.length, valuesCompared: remainingScriptCases.length * 8,
+  });
+  await page.locator('#input-json').fill(JSON.stringify(fullCorrelationCase.input));
+  const correlationBaseline = await runLoadedHuman('first-party-gnm');
+  const assertGnmOutputCleared = async label => {
+    assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}', `${label}: stale raw output must clear`);
+    assert.match(await page.locator('#metric-body').textContent(), /No numeric results yet/u, `${label}: metrics must clear`);
+    assert.equal(await page.locator('#export-button').isDisabled(), true, `${label}: stale export must disable`);
+    assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'NO MODEL', `${label}: geometry must clear`);
+    assert.equal(await page.evaluate(() => window.CrystalSolvers.getState().hasResult), false, `${label}: script state must clear`);
+  };
+  const gnmCorrelationSelect = page.locator('#gnm-correlation-reference');
+  await gnmCorrelationSelect.selectOption('1');
+  assert.equal(JSON.parse(await page.locator('#input-json').inputValue()).correlationReferenceSite, 1);
+  await assertGnmOutputCleared('selecting S1');
+  const correlationS1Human = await runLoadedHuman('first-party-gnm');
+  const correlationS1 = assertCorrelationRow(correlationS1Human, fullCorrelationCase, correlationBaseline, 1, 'human S1 row').values;
+  const [correlationDownload] = await Promise.all([page.waitForEvent('download'), page.locator('#export-button').click()]);
+  const correlationDownloadPath = await correlationDownload.path();
+  assert.ok(correlationDownloadPath, 'GNM correlation export must have a bounded downloadable file');
+  assert.deepEqual(JSON.parse(readFileSync(correlationDownloadPath, 'utf8')), correlationS1Human,
+    'correlation JSON export must equal the visible human result');
+  const correlationS1Script = await page.evaluate(async () => {
+    const input = JSON.parse(document.querySelector('#input-json').value);
+    return window.CrystalSolvers.run('first-party-gnm', input);
+  });
+  assert.deepEqual(correlationS1Script, correlationS1Human, 'human, script, and export S1 rows must match exactly');
+
+  await gnmCorrelationSelect.selectOption('8');
+  assert.equal(JSON.parse(await page.locator('#input-json').inputValue()).correlationReferenceSite, 8);
+  await assertGnmOutputCleared('selecting S8');
+  const correlationS8Human = await runLoadedHuman('first-party-gnm');
+  const correlationS8 = assertCorrelationRow(correlationS8Human, fullCorrelationCase, correlationBaseline, 8, 'human S8 row').values;
+  const correlationS8Script = await page.evaluate(async () => {
+    const input = JSON.parse(document.querySelector('#input-json').value);
+    return window.CrystalSolvers.run('first-party-gnm', input);
+  });
+  assert.deepEqual(correlationS8Script, correlationS8Human, 'human and script S8 rows must match exactly');
+  check('first-party-gnm-human-reference-row-selection-matches-frozen-correlations-and-preserves-fluctuation-view', {
+    referenceCase: fullCorrelationCase.input.name, fixtureSha256: gnmCorrelationFixtureSha256,
+    s1NormalizedCorrelations: correlationS1, s8NormalizedCorrelations: correlationS8,
+    fullRowHumanScriptParity: true, exportMatchesHuman: true, geometryAndFluctuationsUnchanged: true,
+    oneBasedReferenceMetric: true, correlationsAreNumericMetricsOnly: true, liveHelpPreservesNumericVersus3DMeaning: true,
+  });
+
+  await gnmCorrelationSelect.selectOption('');
+  const restoredInput = JSON.parse(await page.locator('#input-json').inputValue());
+  assert.deepEqual(restoredInput, fullCorrelationCase.input, 'No correlation row removes only the optional field and restores the four-field input');
+  await assertGnmOutputCleared('selecting No correlation row');
+  const restoredFourFieldResult = await runLoadedHuman('first-party-gnm');
+  assert.deepEqual(restoredFourFieldResult, correlationBaseline, 'No correlation row must restore exact four-field output');
+  check('first-party-gnm-reference-choice-clears-result-and-no-row-restores-four-field-output', {
+    fourFieldInputRestored: true, resultDeepEqualToFourFieldBaseline: true, selectionClearedOldOutput: true,
+  });
+
   const changedCutoff = gnmCases['cube-distance-1-or-2-cutoff-5-5'].input;
   await loadCuratedExample('first-party-gnm', 'cube-distance-1-or-2-cutoff-5-5', changedCutoff);
+  assert.equal(await gnmCorrelationSelect.inputValue(), '', 'loading a curated GNM example resets the optional reference selector');
   const cutoff55 = await runLoadedHuman('first-party-gnm');
   const cutoff55Values = assertGNMReference(cutoff55, gnmCases['cube-distance-1-or-2-cutoff-5-5'], 'cube cutoff 5.5 changed input');
   assert.notDeepEqual(cutoff55.network.edges, cubeHuman.network.edges, 'changing the cutoff must change the contact graph');
@@ -1212,6 +1340,42 @@ async function run() {
   check('first-party-gnm-partial-degenerate-mode-selection-rejects-without-stale-result', { status: partialStatus.slice(0, 280) });
   const invalidStatus = await expectGnmUiError({ ...cubeInput, unexpected: true }, /exactly/u, 'GNM input must enforce the exact four-field contract');
   check('first-party-gnm-invalid-four-field-input-is-visible-and-does-not-leave-output', { status: invalidStatus.slice(0, 280) });
+
+  await page.locator('#input-json').fill(JSON.stringify({ ...cubeInput, correlationReferenceSite: 1 }));
+  await runLoadedHuman('first-party-gnm');
+  const zeroVarianceInput = {
+    name: 'path-three-single-mode-zero-variance', coordinatesAngstrom: [[0, 0, 0], [1.5, 0, 0], [3, 0, 0]],
+    cutoffAngstrom: 2, modeCount: 1, correlationReferenceSite: 1,
+  };
+  await page.locator('#input-json').fill(JSON.stringify(zeroVarianceInput));
+  await page.locator('#run-button').click();
+  await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'error', null, { timeout: 20000 });
+  const zeroVarianceStatus = (await page.locator('#run-status').textContent()).trim();
+  assert.match(zeroVarianceStatus, /positive selected-mode variance/u);
+  await assertGnmOutputCleared('requested zero-variance row without manual clear');
+
+  await page.locator('#input-json').fill(JSON.stringify(cubeInput));
+  await runLoadedHuman('first-party-gnm');
+  const invalidCorrelationInput = { ...cubeInput, correlationReferenceSite: 9 };
+  await page.locator('#input-json').fill(JSON.stringify(invalidCorrelationInput));
+  assert.deepEqual(JSON.parse(await page.locator('#input-json').inputValue()), invalidCorrelationInput,
+    'manual invalid reference input must not be silently coerced or dropped');
+  assert.equal(await gnmCorrelationSelect.inputValue(), '__invalid-current-reference__', 'invalid JSON field must be represented honestly in the selector');
+  await page.locator('#run-button').click();
+  await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'error', null, { timeout: 20000 });
+  const invalidCorrelationStatus = (await page.locator('#run-status').textContent()).trim();
+  assert.match(invalidCorrelationStatus, /Correlation reference site/u);
+  await assertGnmOutputCleared('out-of-range reference without manual clear');
+  check('first-party-gnm-requested-zero-variance-and-invalid-reference-clear-without-manual-clear', {
+    zeroVarianceStatus: zeroVarianceStatus.slice(0, 240), invalidReferenceStatus: invalidCorrelationStatus.slice(0, 240),
+    priorPositiveResultWasCleared: true, invalidReferencePreservedUntilRun: true,
+  });
+  const malformedGnmJson = '{"coordinatesAngstrom":';
+  await page.locator('#input-json').fill(malformedGnmJson);
+  assert.equal(await page.locator('#input-json').inputValue(), malformedGnmJson, 'malformed manual JSON must remain untouched');
+  assert.equal(await gnmCorrelationSelect.isDisabled(), true, 'selector must disable when the JSON cannot be parsed');
+  assert.match(await page.locator('#gnm-correlation-help').textContent(), /Selector unavailable/u);
+  check('first-party-gnm-malformed-manual-json-disables-selector-without-rewrite');
 
   await page.locator('#clear-button').click();
   const cancelGnmInput = { name: 'cancel-bounded-64-site-path',

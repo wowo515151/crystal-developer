@@ -1,10 +1,15 @@
 const REQUIRED_KEYS = ['name', 'coordinatesAngstrom', 'cutoffAngstrom', 'modeCount'];
+const OPTIONAL_KEYS = ['correlationReferenceSite'];
 const MAX_INPUT_CHARS = 32_000;
 
 export function validateFirstPartyGNMInput(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new TypeError('First-party GNM input must be a JSON object.');
-  if (Object.keys(value).length !== REQUIRED_KEYS.length || REQUIRED_KEYS.some(key => !Object.hasOwn(value, key))) {
-    throw new TypeError(`First-party GNM input must contain exactly: ${REQUIRED_KEYS.join(', ')}.`);
+  const keys = Object.keys(value);
+  const hasCorrelationReference = Object.hasOwn(value, 'correlationReferenceSite');
+  if (REQUIRED_KEYS.some(key => !Object.hasOwn(value, key))
+    || keys.some(key => !REQUIRED_KEYS.includes(key) && !OPTIONAL_KEYS.includes(key))
+    || keys.length !== REQUIRED_KEYS.length + (hasCorrelationReference ? 1 : 0)) {
+    throw new TypeError(`First-party GNM input must contain exactly: ${REQUIRED_KEYS.join(', ')}${hasCorrelationReference ? ', correlationReferenceSite' : ''}.`);
   }
   if (JSON.stringify(value).length > MAX_INPUT_CHARS) throw new RangeError(`First-party GNM input must be at most ${MAX_INPUT_CHARS} characters.`);
   if (typeof value.name !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9 ._-]{0,47}$/u.test(value.name)) {
@@ -31,10 +36,16 @@ export function validateFirstPartyGNMInput(value) {
   if (!Number.isSafeInteger(value.modeCount) || value.modeCount < 1 || value.modeCount >= points.length) {
     throw new RangeError('Mode count must be an integer from 1 to site count minus one.');
   }
-  return {
+  if (hasCorrelationReference && (!Number.isSafeInteger(value.correlationReferenceSite)
+    || value.correlationReferenceSite < 1 || value.correlationReferenceSite > points.length)) {
+    throw new RangeError('Correlation reference site must be an integer from 1 to site count.');
+  }
+  const normalized = {
     name: value.name,
     coordinatesAngstrom: points.map(point => [...point]),
     cutoffAngstrom: value.cutoffAngstrom,
     modeCount: value.modeCount,
   };
+  if (hasCorrelationReference) normalized.correlationReferenceSite = value.correlationReferenceSite;
+  return normalized;
 }

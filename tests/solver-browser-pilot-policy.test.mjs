@@ -7,6 +7,8 @@ const pagesWorkflow = readFileSync(new URL('../.github/workflows/dataviewer-page
 const checker = readFileSync(new URL('../scripts/check-browser-solvers.mjs', import.meta.url), 'utf8');
 const siteBuilder = readFileSync(new URL('../scripts/build-dataviewer-site.mjs', import.meta.url), 'utf8');
 const solverApp = readFileSync(new URL('../dataviewer/solvers/app.mjs', import.meta.url), 'utf8');
+const solverIndex = readFileSync(new URL('../dataviewer/solvers/index.html', import.meta.url), 'utf8');
+const solverRegistry = readFileSync(new URL('../dataviewer/solvers/registry.mjs', import.meta.url), 'utf8');
 
 test('retired OCL-only pilot is disabled after registry expansion', () => {
   assert.match(workflow, /workflow_dispatch:/u);
@@ -60,6 +62,11 @@ test('current solver browser checker covers all ten admitted numeric and PNG che
   assert.match(checker, /first-party-gnm-disconnected-graph-rejects-and-clears-result-export-and-viewer/u);
   assert.match(checker, /first-party-gnm-partial-degenerate-mode-selection-rejects-without-stale-result/u);
   assert.match(checker, /first-party-gnm-cancel-and-clear-abort-worker-and-remove-result-and-geometry/u);
+  assert.match(checker, /first-party-gnm-human-reference-row-selection-matches-frozen-correlations-and-preserves-fluctuation-view/u);
+  assert.match(checker, /first-party-gnm-script-correlation-rows-cover-remaining-frozen-cases-and-derived-covariances/u);
+  assert.match(checker, /first-party-gnm-reference-choice-clears-result-and-no-row-restores-four-field-output/u);
+  assert.match(checker, /first-party-gnm-requested-zero-variance-and-invalid-reference-clear-without-manual-clear/u);
+  assert.match(checker, /first-party-gnm-malformed-manual-json-disables-selector-without-rewrite/u);
   assert.match(checker, /first-party-gnm-prior-1crn-regression-matches-contact-set-full-spectrum-invariants-and-frozen-fluctuations/u);
   assert.match(checker, /first-party-anm-tetrahedron\.png/u);
   assert.match(checker, /first-party-anm-tetrahedron-human-script-export-and-contained-labeled-3d-match-frozen-reference/u);
@@ -78,6 +85,21 @@ test('current solver browser checker covers all ten admitted numeric and PNG che
   assert.match(checker, /chooser-cancel-path/u);
   assert.match(checker, /humanScriptParity: true/u);
   assert.match(solverApp, /curated-example-picker/u);
+  assert.match(solverApp, /updateGnmCorrelationControl/u);
+  assert.match(solverApp, /setGnmCorrelationReference/u);
+  assert.match(solverApp, /el\.input\.addEventListener\('input'/u);
+  assert.match(solverApp, /el\.gnmCorrelationReference\.addEventListener\('change'/u);
+  assert.match(solverApp, /INVALID_GNM_REFERENCE_OPTION/u);
+  assert.match(solverApp, /clearOutput\('Correlation reference changed/u);
+  assert.match(solverApp, /Signed selected-mode correlations appear in numeric results only; the 3D view continues to show relative fluctuations/u);
+  assert.match(solverApp, /el\.gnmCorrelationControl\.hidden = solverId !== 'first-party-gnm'/u);
+  assert.match(solverApp, /Selector unavailable: enter valid JSON/u);
+  assert.match(solverApp, /correlationReferenceSite/u);
+  assert.match(solverIndex, /id="gnm-correlation-control"[^>]*hidden/u);
+  assert.match(solverIndex, /value="">No correlation row/u);
+  assert.match(solverIndex, /does not change the 3D fluctuation colors/u);
+  assert.match(solverRegistry, /optional reference-site choice adds a normalized scalar correlation row/u);
+  assert.match(solverRegistry, /network colors remain relative fluctuations/u);
   assert.match(solverApp, /getExample: getCuratedExample/u);
   assert.match(solverApp, /Archived history · not a current route/u);
   assert.match(solverApp, /typeof candidate\.archivedAtUTC === 'string'/u);
@@ -88,6 +110,7 @@ test('current solver browser checker covers all ten admitted numeric and PNG che
   assert.match(checker, /No numeric results yet/u);
   assert.match(pagesWorkflow, /tests\/solver-curated-examples\.test\.mjs/u);
   assert.match(pagesWorkflow, /tests\/first-party-distance-geometry\.test\.mjs/u);
+  assert.match(pagesWorkflow, /tests\/first-party-gnm-correlation\.test\.mjs/u);
   assert.match(checker, /published-research-directory-separates-ten-runnable-routes-from-ten-current-deferred-candidates/u);
   assert.match(checker, /candidateCount: 20, implementedCount: 10, researchOnlyCount: 0, skippedCount: 10/u);
   assert.match(checker, /archivedCandidateCount: 2/u);
@@ -100,6 +123,9 @@ test('current solver browser checker covers all ten admitted numeric and PNG che
   assert.match(siteBuilder, /assert\.deepEqual\(readFileSync\(path\.join\(dist, 'LICENSE'\)\), projectLicenseBytes/u);
   assert.match(siteBuilder, /publishedPath: 'LICENSE'[\s\S]*?exactCopy: true/u);
   assert.match(siteBuilder, /firstPartyGnmVerificationFixtures/u);
+  assert.match(siteBuilder, /first-party-gnm-correlation-reference-v2\.json/u);
+  assert.match(siteBuilder, /31d2fd78c30b4639d5a385d7c4290e006000d4cea3eb954da47d7133afaa259b/u);
+  assert.match(siteBuilder, /firstPartyGnmCorrelationVerification/u);
   assert.match(siteBuilder, /firstPartyAnmVerificationFixture/u);
   assert.match(siteBuilder, /firstPartyDistanceGeometryFixture/u);
   assert.match(siteBuilder, /first-party-distance-geometry-reference\.json/u);
@@ -117,7 +143,7 @@ test('normal Pages build and deployed Chrome jobs both retain the bounded solver
   assert.match(pagesWorkflow, /stage-qft-rhf-runtime\.py/u);
   assert.match(pagesWorkflow, /stage-public-solver-runtimes\.mjs/u);
   assert.match(pagesWorkflow, /tests\/solver-second-pass\.test\.mjs/u);
-  assert.match(pagesWorkflow, /tests\/huckel-pi\.test\.mjs tests\/first-party-symmetric-eigen\.test\.mjs tests\/first-party-gnm\.test\.mjs tests\/first-party-anm\.test\.mjs/u);
+  assert.match(pagesWorkflow, /tests\/huckel-pi\.test\.mjs tests\/first-party-symmetric-eigen\.test\.mjs tests\/first-party-gnm\.test\.mjs tests\/first-party-gnm-correlation\.test\.mjs tests\/first-party-anm\.test\.mjs/u);
   assert.match(pagesWorkflow, /dataviewer-evidence\/solver-runtime-stage\.json/u);
   assert.match(siteBuilder, /publishQftRHFSTO3GRuntime/u);
   assert.ok(pagesWorkflow.indexOf('Build the R1 workbench and package the DataViewer portal')

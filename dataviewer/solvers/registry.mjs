@@ -197,10 +197,10 @@ export const solverRegistry = Object.freeze([Object.freeze({
 }), Object.freeze({
   id: 'first-party-gnm',
   name: 'First-party Gaussian Network Model',
-  description: 'Compute the contact-graph Laplacian spectrum and relative uncalibrated node fluctuations for 2–64 supplied sites. Supplied Cartesian coordinates define spatial contacts and are shown in the 3D network view.',
+  description: 'Compute the contact-graph Laplacian spectrum and relative uncalibrated node fluctuations for 2–64 supplied sites. Supplied Cartesian coordinates define spatial contacts and are shown in the 3D network view. An optional reference-site choice adds a normalized scalar correlation row to numeric output.',
   status: 'Browser adapter',
   browserExecution: 'First-party JavaScript and the shared first-party symmetric eigensolver run in a disposable same-origin module worker; no external solver package or service is used.',
-  outputEvidence: 'Reports the full selected positive Laplacian spectrum, relative uncalibrated per-site fluctuation scores, the exact distance-defined contacts, and the supplied 3D coordinates.',
+  outputEvidence: 'Reports the full selected positive Laplacian spectrum, relative uncalibrated per-site fluctuation scores, the exact distance-defined contacts, and the supplied 3D coordinates. If requested, it also reports one normalized selected-mode correlation row as numeric metrics.',
   inputExample: {
     name: 'cube-edges-cutoff-4-1',
     coordinatesAngstrom: [
@@ -237,8 +237,9 @@ export const solverRegistry = Object.freeze([Object.freeze({
   licenseUrl: '../../LICENSE',
   limits: [
     'This is an unweighted Gaussian Network Model for 2–64 supplied sites, one connected spatial contact graph, and selected positive Laplacian modes.',
-    'The four-field input is name, coordinatesAngstrom, cutoffAngstrom, and modeCount. Contacts are formed when pair distance is strictly less than the cutoff; coordinates define both the graph and the displayed positions.',
+    'The base input is name, coordinatesAngstrom, cutoffAngstrom, and modeCount; optional correlationReferenceSite is a one-based site index. Contacts are formed when pair distance is strictly less than the cutoff; coordinates define both the graph and the displayed positions.',
     'Node values are relative and uncalibrated graph-model fluctuations. They are not B-factors, atomistic energies, molecular dynamics, or unique three-dimensional displacement directions.',
+    'The optional one-based reference-site row reports signed scalar selected-mode correlations in numeric metrics only; network colors remain relative fluctuations. Correlations do not specify displacement directions, trajectories, or calibrated biology.',
     'This is a separate original first-party technique, not a modification or fallback for nmaJS. The directory includes six external engines and four original first-party techniques; all four share only the numerical symmetric eigensolver helper.',
   ],
   run: runFirstPartyGNM,

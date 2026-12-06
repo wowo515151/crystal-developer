@@ -95,6 +95,7 @@ const firstPartyGnmFixtures = [
   ['tests/fixtures/first-party-gnm-cube-reference.json', '729f70f4059ad2b1a4f65917de302507404dd018f25e62931ef8215d38a1354a'],
   ['tests/fixtures/first-party-gnm-1crn-input.json', 'c34df0b43d1f9933d20e1e3ed1cf677e3aa99425e1eb02c90cfe7d85de2bb413'],
   ['tests/fixtures/first-party-gnm-1crn-reference.json', '7b733a200d93f72a1d8caac544d7d885e82762cac697bf3cfe39ea681865114d'],
+  ['tests/fixtures/first-party-gnm-correlation-reference-v2.json', '31d2fd78c30b4639d5a385d7c4290e006000d4cea3eb954da47d7133afaa259b'],
 ].map(([sourcePath, expectedSha256]) => {
   const bytes = readFileSync(path.join(root, sourcePath));
   const sha256Value = sha256(bytes);
@@ -102,6 +103,10 @@ const firstPartyGnmFixtures = [
   JSON.parse(bytes.toString('utf8'));
   return { sourcePath, bytes: bytes.length, sha256: sha256Value };
 });
+const firstPartyGnmCorrelationFixture = JSON.parse(readFileSync(path.join(root, 'tests/fixtures/first-party-gnm-correlation-reference-v2.json'), 'utf8'));
+assert.equal(firstPartyGnmCorrelationFixture.cases.length, 5);
+assert.equal(firstPartyGnmCorrelationFixture.tolerances.absoluteNormalizedCorrelation, 1e-9);
+assert.equal(firstPartyGnmCorrelationFixture.tolerances.absoluteCovariance, 1e-9);
 const firstPartyAnmFixturePath = 'tests/fixtures/first-party-anm-tetrahedron-reference.json';
 const firstPartyAnmFixtureBytes = readFileSync(path.join(root, firstPartyAnmFixturePath));
 const firstPartyAnmFixtureSha256 = sha256(firstPartyAnmFixtureBytes);
@@ -176,6 +181,11 @@ const record = {
     skippedCount: solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length,
     firstPartyGnmVerificationFixtures: { sourceOnly: true, files: firstPartyGnmFixtures,
       note: 'Hash-bound fixtures used by the hosted Chrome checker; the prior 1CRN regression data is not copied into the public site bundle.' },
+    firstPartyGnmCorrelationVerification: { sourceOnly: true, path: 'tests/fixtures/first-party-gnm-correlation-reference-v2.json',
+      bytes: 38489, sha256: '31d2fd78c30b4639d5a385d7c4290e006000d4cea3eb954da47d7133afaa259b',
+      caseCount: firstPartyGnmCorrelationFixture.cases.length, normalizedCorrelationTolerance: firstPartyGnmCorrelationFixture.tolerances.absoluteNormalizedCorrelation,
+      covarianceTolerance: firstPartyGnmCorrelationFixture.tolerances.absoluteCovariance,
+      note: 'Frozen independent exact correlation rows and covariance matrices for source/browser verification; fixture remains source-only.' },
     firstPartyAnmVerificationFixture: { sourceOnly: true, path: firstPartyAnmFixturePath,
       bytes: firstPartyAnmFixtureBytes.length, sha256: firstPartyAnmFixtureSha256,
       positiveCases: firstPartyAnmFixture.positiveCases.length, negativeCases: firstPartyAnmFixture.negativeCases.length,

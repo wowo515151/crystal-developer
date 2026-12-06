@@ -30,6 +30,17 @@ A separate private hosted Chrome trial verified the pinned xtb-wasm/OCC runtime 
 
 The nmaJS adapter accepts 2–64 finite coordinate triples, a positive distance cutoff, and a requested count of positive modes. It reports the pinned engine's Kirchhoff graph eigenvalues and relative, uncalibrated node fluctuation scores. A connected contact graph is required. The 3D view renders supplied site coordinates, GNM contact edges, and relative node scores; edges are spatial contacts, not chemical bonds, and scalar GNM values do not define unique displacement directions. It does not calculate energy or molecular dynamics.
 
+## First-party GNM correlation row
+
+The first-party GNM page leaves correlation output off by default. Choose a
+one-based site in “Optional GNM correlation row” to add that site's normalized
+selected-mode scalar correlations to numeric results. This does not recolor the
+3D network: its node colors continue to show relative fluctuations. Correlations
+do not describe displacement directions, trajectories, or calibrated biology.
+The JSON API accepts the optional integer field `correlationReferenceSite` in
+the existing GNM input; omit it for the original result. `CrystalSolvers.run`
+uses the same input and returns the same numeric result displayed in the page.
+
 ## First-party anisotropic network model
 
 The five-field input is `name`, `coordinatesAngstrom`, `cutoffAngstrom`, `modeCount`, and `springScale`. For 4–20 supplied sites, the route constructs a central-force Hessian from strict coordinate-distance contacts and reports the selected positive eigenvalues plus relative, uncalibrated per-site covariance traces. Connected frameworks must have exactly six rigid zero modes, and mode selection cannot split a degenerate group. The tetrahedron example is compared with a frozen analytical reference. These values are not physical frequencies, calibrated B-factors, atomistic energy, or molecular-dynamics output; supplied coordinates define contacts and directions and are shown without optimization. Method reference: Eyal, Yang, and Bahar (2006), “Anisotropic network model: systematic evaluation and a new web interface,” [journal article](https://academic.oup.com/bioinformatics/article/22/21/2619/251345) and [University of Pittsburgh PDF](https://anm.csb.pitt.edu/anmdocs/2619.pdf).

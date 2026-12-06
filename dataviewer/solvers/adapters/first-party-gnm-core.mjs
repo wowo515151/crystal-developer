@@ -80,7 +80,41 @@ export function calculateFirstPartyGNM(untrustedInput) {
     ...fluctuations.map((value, index) => ({ label: `GNM relative fluctuation site ${index + 1}`, value, units: 'relative uncalibrated model value' })),
     { label: 'Maximum eigenpair residual', value: eigen.maxResidual, units: 'dimensionless Laplacian (2-norm)' },
   ];
-  return {
+  let provenance = null;
+  if (Object.hasOwn(input, 'correlationReferenceSite')) {
+    const referenceIndex = input.correlationReferenceSite - 1;
+    const maxDiagonal = Math.max(...fluctuations);
+    const zeroVarianceThreshold = 1e-12 * Math.max(1, maxDiagonal);
+    if (fluctuations.some(value => value <= zeroVarianceThreshold)) {
+      throw new RangeError('Normalized GNM correlation requires positive selected-mode variance at every site; increase the selected mode count or choose no correlation row.');
+    }
+    const covarianceRow = Array(siteCount).fill(0);
+    for (let selected = 0; selected < input.modeCount; selected++) {
+      const eigenIndex = selected + 1;
+      const eigenvalue = positiveValues[selected];
+      const offset = eigenIndex * siteCount;
+      const referenceComponent = eigen.eigenvectorsModeMajor[offset + referenceIndex];
+      for (let site = 0; site < siteCount; site++) {
+        covarianceRow[site] += referenceComponent * eigen.eigenvectorsModeMajor[offset + site] / eigenvalue;
+      }
+    }
+    const correlationRow = covarianceRow.map((value, site) => value / Math.sqrt(fluctuations[referenceIndex] * fluctuations[site]));
+    if (!covarianceRow.every(Number.isFinite) || !correlationRow.every(value => Number.isFinite(value)
+      && Math.abs(value) <= 1 + 1e-9)) {
+      throw new Error('Selected-mode GNM correlation row was non-finite or outside normalized-correlation bounds.');
+    }
+    metrics.push({ label: 'GNM correlation reference site', value: input.correlationReferenceSite, units: 'one-based site index' });
+    correlationRow.forEach((value, index) => metrics.push({
+      label: `GNM normalized correlation site ${input.correlationReferenceSite} to site ${index + 1}`,
+      value,
+      units: 'dimensionless selected-mode correlation',
+    }));
+    provenance = {
+      correlationReferenceSite: input.correlationReferenceSite,
+      correlationInterpretation: 'normalized scalar selected-mode covariance row; it does not specify displacement directions or trajectories',
+    };
+  }
+  const result = {
     summary: `First-party Gaussian Network Model for ${siteCount} supplied sites with ${edges.length} distance-defined contacts and ${input.modeCount} positive modes. Values are relative and uncalibrated.`,
     metrics,
     network: {
@@ -106,4 +140,6 @@ export function calculateFirstPartyGNM(untrustedInput) {
       limits: 'No atomistic energy, molecular dynamics, calibrated B-factor prediction, or unique three-dimensional displacement direction.',
     },
   };
+  if (provenance) Object.assign(result.provenance, provenance);
+  return result;
 }

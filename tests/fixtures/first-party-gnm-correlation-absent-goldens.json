@@ -1,0 +1,626 @@
+{
+  "schema": 1,
+  "kind": "pre-edit absent-correlation-option output preservation goldens",
+  "createdAtUTC": "2026-12-06T22:46:05.670Z",
+  "baselineSourceCommit": "111b5c3a0593aed621f991a850f9c442301c7d54",
+  "fixturePath": ".source/tests/fixtures/first-party-gnm-cube-reference.json",
+  "note": "Captured from the original first-party GNM core before adding correlation support. Used only to ensure four-field calls retain exact output; not used as a correlation reference.",
+  "cases": [
+    {
+      "input": {
+        "coordinatesAngstrom": [
+          [
+            -2.711136697446,
+            -1.631142371878,
+            -0.905048269668
+          ],
+          [
+            -0.468421089837,
+            -2.555417250469,
+            2.020006029348
+          ],
+          [
+            -2.597066589787,
+            2.014889063522,
+            0.159584428786
+          ],
+          [
+            -0.354350982179,
+            1.090614184931,
+            3.084638727802
+          ],
+          [
+            0.354350982179,
+            -1.090614184931,
+            -3.084638727802
+          ],
+          [
+            2.597066589787,
+            -2.014889063522,
+            -0.159584428786
+          ],
+          [
+            0.468421089837,
+            2.555417250469,
+            -2.020006029348
+          ],
+          [
+            2.711136697446,
+            1.631142371878,
+            0.905048269668
+          ]
+        ],
+        "cutoffAngstrom": 4.1,
+        "modeCount": 7,
+        "name": "cube-edges-cutoff-4-1"
+      },
+      "result": {
+        "summary": "First-party Gaussian Network Model for 8 supplied sites with 12 distance-defined contacts and 7 positive modes. Values are relative and uncalibrated.",
+        "metrics": [
+          {
+            "label": "Site count",
+            "value": 8,
+            "units": "supplied sites"
+          },
+          {
+            "label": "Contact count",
+            "value": 12,
+            "units": "undirected spatial contacts"
+          },
+          {
+            "label": "Zero translation mode count",
+            "value": 1,
+            "units": "modes"
+          },
+          {
+            "label": "Selected positive mode count",
+            "value": 7,
+            "units": "modes"
+          },
+          {
+            "label": "GNM positive eigenvalue 1",
+            "value": 2,
+            "units": "dimensionless Kirchhoff eigenvalue"
+          },
+          {
+            "label": "GNM positive eigenvalue 2",
+            "value": 2.0000000000000004,
+            "units": "dimensionless Kirchhoff eigenvalue"
+          },
+          {
+            "label": "GNM positive eigenvalue 3",
+            "value": 2.0000000000000004,
+            "units": "dimensionless Kirchhoff eigenvalue"
+          },
+          {
+            "label": "GNM positive eigenvalue 4",
+            "value": 3.9999999999999987,
+            "units": "dimensionless Kirchhoff eigenvalue"
+          },
+          {
+            "label": "GNM positive eigenvalue 5",
+            "value": 4,
+            "units": "dimensionless Kirchhoff eigenvalue"
+          },
+          {
+            "label": "GNM positive eigenvalue 6",
+            "value": 4.000000000000001,
+            "units": "dimensionless Kirchhoff eigenvalue"
+          },
+          {
+            "label": "GNM positive eigenvalue 7",
+            "value": 5.999999999999998,
+            "units": "dimensionless Kirchhoff eigenvalue"
+          },
+          {
+            "label": "GNM relative fluctuation site 1",
+            "value": 0.3020833333333334,
+            "units": "relative uncalibrated model value"
+          },
+          {
+            "label": "GNM relative fluctuation site 2",
+            "value": 0.3020833333333348,
+            "units": "relative uncalibrated model value"
+          },
+          {
+            "label": "GNM relative fluctuation site 3",
+            "value": 0.3020833333333329,
+            "units": "relative uncalibrated model value"
+          },
+          {
+            "label": "GNM relative fluctuation site 4",
+            "value": 0.3020833333333338,
+            "units": "relative uncalibrated model value"
+          },
+          {
+            "label": "GNM relative fluctuation site 5",
+            "value": 0.3020833333333334,
+            "units": "relative uncalibrated model value"
+          },
+          {
+            "label": "GNM relative fluctuation site 6",
+            "value": 0.30208333333333426,
+            "units": "relative uncalibrated model value"
+          },
+          {
+            "label": "GNM relative fluctuation site 7",
+            "value": 0.30208333333333215,
+            "units": "relative uncalibrated model value"
+          },
+          {
+            "label": "GNM relative fluctuation site 8",
+            "value": 0.3020833333333332,
+            "units": "relative uncalibrated model value"
+          },
+          {
+            "label": "Maximum eigenpair residual",
+            "value": 1.8384309131718157e-14,
+            "units": "dimensionless Laplacian (2-norm)"
+          }
+        ],
+        "network": {
+          "label": "First-party GNM · cube-edges-cutoff-4-1",
+          "nodeCoordinatesAngstrom": [
+            [
+              -2.711136697446,
+              -1.631142371878,
+              -0.905048269668
+            ],
+            [
+              -0.468421089837,
+              -2.555417250469,
+              2.020006029348
+            ],
+            [
+              -2.597066589787,
+              2.014889063522,
+              0.159584428786
+            ],
+            [
+              -0.354350982179,
+              1.090614184931,
+              3.084638727802
+            ],
+            [
+              0.354350982179,
+              -1.090614184931,
+              -3.084638727802
+            ],
+            [
+              2.597066589787,
+              -2.014889063522,
+              -0.159584428786
+            ],
+            [
+              0.468421089837,
+              2.555417250469,
+              -2.020006029348
+            ],
+            [
+              2.711136697446,
+              1.631142371878,
+              0.905048269668
+            ]
+          ],
+          "nodeLabels": [
+            "S1",
+            "S2",
+            "S3",
+            "S4",
+            "S5",
+            "S6",
+            "S7",
+            "S8"
+          ],
+          "edges": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              0,
+              4
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              1,
+              5
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              6
+            ],
+            [
+              3,
+              7
+            ],
+            [
+              4,
+              5
+            ],
+            [
+              4,
+              6
+            ],
+            [
+              5,
+              7
+            ],
+            [
+              6,
+              7
+            ]
+          ],
+          "nodeValues": [
+            0.3020833333333334,
+            0.3020833333333348,
+            0.3020833333333329,
+            0.3020833333333338,
+            0.3020833333333334,
+            0.30208333333333426,
+            0.30208333333333215,
+            0.3020833333333332
+          ],
+          "coordinatesMeaning": "Supplied Angstrom coordinates define the spatial contacts and are shown as supplied; they are not optimized.",
+          "nodeValueMeaning": "relative uncalibrated diagonal of the selected positive-mode Kirchhoff pseudoinverse; not a calibrated B-factor",
+          "edgeMeaning": "distance-defined spatial contact in the supplied-coordinate graph; not a chemical bond"
+        },
+        "provenance": {
+          "engine": "First-party double-precision symmetric Jacobi eigensolver",
+          "method": "unweighted Gaussian Network Model (GNM)",
+          "graph": "Kirchhoff matrix with degree diagonal and -1 for each undirected distance-defined contact",
+          "coordinatesMeaning": "supplied Angstrom coordinates define contacts; not optimized",
+          "cutoffAngstrom": 4.1,
+          "selectedPositiveModeCount": 7,
+          "zeroModeClassification": "one eigenvalue within 1e-8 times the maximum of 1 and the Laplacian infinity norm",
+          "degeneracyPolicy": "selected boundary cannot split eigenvalues within 1e-8 times graph scale",
+          "fluctuationDefinition": "sum of selected positive-mode eigenvector component squared divided by its eigenvalue",
+          "limits": "No atomistic energy, molecular dynamics, calibrated B-factor prediction, or unique three-dimensional displacement direction."
+        }
+      }
+    },
+    {
+      "input": {
+        "coordinatesAngstrom": [
+          [
+            -2.711136697446,
+            -1.631142371878,
+            -0.905048269668
+          ],
+          [
+            -0.468421089837,
+            -2.555417250469,
+            2.020006029348
+          ],
+          [
+            -2.597066589787,
+            2.014889063522,
+            0.159584428786
+          ],
+          [
+            -0.354350982179,
+            1.090614184931,
+            3.084638727802
+          ],
+          [
+            0.354350982179,
+            -1.090614184931,
+            -3.084638727802
+          ],
+          [
+            2.597066589787,
+            -2.014889063522,
+            -0.159584428786
+          ],
+          [
+            0.468421089837,
+            2.555417250469,
+            -2.020006029348
+          ],
+          [
+            2.711136697446,
+            1.631142371878,
+            0.905048269668
+          ]
+        ],
+        "cutoffAngstrom": 5.5,
+        "modeCount": 7,
+        "name": "cube-distance-1-or-2-cutoff-5-5"
+      },
+      "result": {
+        "summary": "First-party Gaussian Network Model for 8 supplied sites with 24 distance-defined contacts and 7 positive modes. Values are relative and uncalibrated.",
+        "metrics": [
+          {
+            "label": "Site count",
+            "value": 8,
+            "units": "supplied sites"
+          },
+          {
+            "label": "Contact count",
+            "value": 24,
+            "units": "undirected spatial contacts"
+          },
+          {
+            "label": "Zero translation mode count",
+            "value": 1,
+            "units": "modes"
+          },
+          {
+            "label": "Selected positive mode count",
+            "value": 7,
+            "units": "modes"
+          },
+          {
+            "label": "GNM positive eigenvalue 1",
+            "value": 5.999999999999998,
+            "units": "dimensionless Kirchhoff eigenvalue"
+          },
+          {
+            "label": "GNM positive eigenvalue 2",
+            "value": 6,
+            "units": "dimensionless Kirchhoff eigenvalue"
+          },
+          {
+            "label": "GNM positive eigenvalue 3",
+            "value": 6.000000000000001,
+            "units": "dimensionless Kirchhoff eigenvalue"
+          },
+          {
+            "label": "GNM positive eigenvalue 4",
+            "value": 6.000000000000001,
+            "units": "dimensionless Kirchhoff eigenvalue"
+          },
+          {
+            "label": "GNM positive eigenvalue 5",
+            "value": 7.999999999999999,
+            "units": "dimensionless Kirchhoff eigenvalue"
+          },
+          {
+            "label": "GNM positive eigenvalue 6",
+            "value": 8,
+            "units": "dimensionless Kirchhoff eigenvalue"
+          },
+          {
+            "label": "GNM positive eigenvalue 7",
+            "value": 8,
+            "units": "dimensionless Kirchhoff eigenvalue"
+          },
+          {
+            "label": "GNM relative fluctuation site 1",
+            "value": 0.13020833333333334,
+            "units": "relative uncalibrated model value"
+          },
+          {
+            "label": "GNM relative fluctuation site 2",
+            "value": 0.13020833333333334,
+            "units": "relative uncalibrated model value"
+          },
+          {
+            "label": "GNM relative fluctuation site 3",
+            "value": 0.13020833333333356,
+            "units": "relative uncalibrated model value"
+          },
+          {
+            "label": "GNM relative fluctuation site 4",
+            "value": 0.13020833333333345,
+            "units": "relative uncalibrated model value"
+          },
+          {
+            "label": "GNM relative fluctuation site 5",
+            "value": 0.13020833333333348,
+            "units": "relative uncalibrated model value"
+          },
+          {
+            "label": "GNM relative fluctuation site 6",
+            "value": 0.13020833333333356,
+            "units": "relative uncalibrated model value"
+          },
+          {
+            "label": "GNM relative fluctuation site 7",
+            "value": 0.13020833333333334,
+            "units": "relative uncalibrated model value"
+          },
+          {
+            "label": "GNM relative fluctuation site 8",
+            "value": 0.13020833333333337,
+            "units": "relative uncalibrated model value"
+          },
+          {
+            "label": "Maximum eigenpair residual",
+            "value": 2.566152697297812e-15,
+            "units": "dimensionless Laplacian (2-norm)"
+          }
+        ],
+        "network": {
+          "label": "First-party GNM · cube-distance-1-or-2-cutoff-5-5",
+          "nodeCoordinatesAngstrom": [
+            [
+              -2.711136697446,
+              -1.631142371878,
+              -0.905048269668
+            ],
+            [
+              -0.468421089837,
+              -2.555417250469,
+              2.020006029348
+            ],
+            [
+              -2.597066589787,
+              2.014889063522,
+              0.159584428786
+            ],
+            [
+              -0.354350982179,
+              1.090614184931,
+              3.084638727802
+            ],
+            [
+              0.354350982179,
+              -1.090614184931,
+              -3.084638727802
+            ],
+            [
+              2.597066589787,
+              -2.014889063522,
+              -0.159584428786
+            ],
+            [
+              0.468421089837,
+              2.555417250469,
+              -2.020006029348
+            ],
+            [
+              2.711136697446,
+              1.631142371878,
+              0.905048269668
+            ]
+          ],
+          "nodeLabels": [
+            "S1",
+            "S2",
+            "S3",
+            "S4",
+            "S5",
+            "S6",
+            "S7",
+            "S8"
+          ],
+          "edges": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              0,
+              3
+            ],
+            [
+              0,
+              4
+            ],
+            [
+              0,
+              5
+            ],
+            [
+              0,
+              6
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              1,
+              4
+            ],
+            [
+              1,
+              5
+            ],
+            [
+              1,
+              7
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              2,
+              6
+            ],
+            [
+              2,
+              7
+            ],
+            [
+              3,
+              5
+            ],
+            [
+              3,
+              6
+            ],
+            [
+              3,
+              7
+            ],
+            [
+              4,
+              5
+            ],
+            [
+              4,
+              6
+            ],
+            [
+              4,
+              7
+            ],
+            [
+              5,
+              6
+            ],
+            [
+              5,
+              7
+            ],
+            [
+              6,
+              7
+            ]
+          ],
+          "nodeValues": [
+            0.13020833333333334,
+            0.13020833333333334,
+            0.13020833333333356,
+            0.13020833333333345,
+            0.13020833333333348,
+            0.13020833333333356,
+            0.13020833333333334,
+            0.13020833333333337
+          ],
+          "coordinatesMeaning": "Supplied Angstrom coordinates define the spatial contacts and are shown as supplied; they are not optimized.",
+          "nodeValueMeaning": "relative uncalibrated diagonal of the selected positive-mode Kirchhoff pseudoinverse; not a calibrated B-factor",
+          "edgeMeaning": "distance-defined spatial contact in the supplied-coordinate graph; not a chemical bond"
+        },
+        "provenance": {
+          "engine": "First-party double-precision symmetric Jacobi eigensolver",
+          "method": "unweighted Gaussian Network Model (GNM)",
+          "graph": "Kirchhoff matrix with degree diagonal and -1 for each undirected distance-defined contact",
+          "coordinatesMeaning": "supplied Angstrom coordinates define contacts; not optimized",
+          "cutoffAngstrom": 5.5,
+          "selectedPositiveModeCount": 7,
+          "zeroModeClassification": "one eigenvalue within 1e-8 times the maximum of 1 and the Laplacian infinity norm",
+          "degeneracyPolicy": "selected boundary cannot split eigenvalues within 1e-8 times graph scale",
+          "fluctuationDefinition": "sum of selected positive-mode eigenvector component squared divided by its eigenvalue",
+          "limits": "No atomistic energy, molecular dynamics, calibrated B-factor prediction, or unique three-dimensional displacement direction."
+        }
+      }
+    }
+  ]
+}

@@ -7,6 +7,8 @@ const el = {
   researchList: $('research-catalogue-list'), researchSummary: $('research-catalogue-title'), archivedResearchList: $('archived-research-candidate-list'), workbench: $('solver-workbench'), title: $('solver-title'),
   description: $('solver-description'), state: $('solver-state'), input: $('input-json'), sample: $('sample-button'),
   curatedExamplePicker: $('curated-example-picker'), curatedExample: $('curated-example'),
+  gnmCorrelationControl: $('gnm-correlation-control'), gnmCorrelationReference: $('gnm-correlation-reference'),
+  gnmCorrelationHelp: $('gnm-correlation-help'),
   run: $('run-button'), cancel: $('cancel-button'), clear: $('clear-button'), status: $('run-status'),
   summary: $('result-summary'), metrics: $('metric-body'), raw: $('raw-output'), rawDetails: $('raw-output-details'),
   export: $('export-button'), evidence: $('evidence-content'), viewerHost: $('viewer-host'), viewerOverlay: $('viewer-overlay'),
@@ -281,6 +283,78 @@ function clearOutput(statusMessage = 'Output cleared.') {
   setStatus(statusMessage);
 }
 
+const INVALID_GNM_REFERENCE_OPTION = '__invalid-current-reference__';
+function isBoundedGnmCoordinateArray(points) {
+  if (!Array.isArray(points) || points.length < 2 || points.length > 64
+    || !points.every((point, index) => Object.hasOwn(points, index) && Array.isArray(point) && point.length === 3
+      && [0, 1, 2].every(axis => Object.hasOwn(point, axis) && typeof point[axis] === 'number'
+        && Number.isFinite(point[axis]) && Math.abs(point[axis]) <= 1000))) return false;
+  for (let left = 0; left < points.length; left++) {
+    for (let right = 0; right < left; right++) {
+      if (Math.hypot(...points[left].map((value, axis) => value - points[right][axis])) < 0.001) return false;
+    }
+  }
+  return true;
+}
+
+function updateGnmCorrelationControl(candidate = el.input.value) {
+  const solverId = new URL(location.href).searchParams.get('solver');
+  el.gnmCorrelationControl.hidden = solverId !== 'first-party-gnm';
+  if (el.gnmCorrelationControl.hidden) return;
+  let input;
+  try { input = typeof candidate === 'string' ? JSON.parse(candidate) : candidate; }
+  catch {
+    el.gnmCorrelationReference.disabled = true;
+    el.gnmCorrelationReference.replaceChildren();
+    const option = document.createElement('option'); option.value = ''; option.textContent = 'No correlation row'; el.gnmCorrelationReference.append(option);
+    el.gnmCorrelationHelp.textContent = 'Selector unavailable: enter valid JSON with 2–64 finite, bounded coordinate triples. The raw input is left unchanged. Signed correlations are numeric output only; 3D colors remain relative fluctuations.';
+    return;
+  }
+  if (!input || typeof input !== 'object' || Array.isArray(input) || !isBoundedGnmCoordinateArray(input.coordinatesAngstrom)) {
+    el.gnmCorrelationReference.disabled = true;
+    el.gnmCorrelationReference.replaceChildren();
+    const option = document.createElement('option'); option.value = ''; option.textContent = 'No correlation row'; el.gnmCorrelationReference.append(option);
+    el.gnmCorrelationHelp.textContent = 'Selector unavailable: provide 2–64 finite, bounded coordinate triples. The raw input is left unchanged. Signed correlations are numeric output only; 3D colors remain relative fluctuations.';
+    return;
+  }
+  const siteCount = input.coordinatesAngstrom.length;
+  const hasReference = Object.hasOwn(input, 'correlationReferenceSite');
+  const currentReference = input.correlationReferenceSite;
+  const referenceValid = Number.isSafeInteger(currentReference) && currentReference >= 1 && currentReference <= siteCount;
+  const options = [];
+  const noRow = document.createElement('option'); noRow.value = ''; noRow.textContent = 'No correlation row'; options.push(noRow);
+  for (let site = 1; site <= siteCount; site++) {
+    const option = document.createElement('option'); option.value = String(site); option.textContent = `S${site}`; options.push(option);
+  }
+  if (hasReference && !referenceValid) {
+    const option = document.createElement('option'); option.value = INVALID_GNM_REFERENCE_OPTION;
+    option.textContent = `Invalid JSON reference: ${String(currentReference).slice(0, 40)}`;
+    options.push(option);
+  }
+  el.gnmCorrelationReference.replaceChildren(...options);
+  el.gnmCorrelationReference.value = hasReference ? referenceValid ? String(currentReference) : INVALID_GNM_REFERENCE_OPTION : '';
+  el.gnmCorrelationReference.disabled = false;
+  el.gnmCorrelationHelp.textContent = hasReference && !referenceValid
+    ? 'The JSON has an invalid correlationReferenceSite. Choose a valid site or “No correlation row” to correct it; it is not changed automatically. Signed correlations are numeric output only; 3D colors remain relative fluctuations.'
+    : 'Signed selected-mode correlations appear in numeric results only; the 3D view continues to show relative fluctuations. Optional: choose a one-based site; changing it clears the previous result, then run again.';
+}
+
+function setGnmCorrelationReference(value) {
+  if (value === INVALID_GNM_REFERENCE_OPTION) return;
+  let input;
+  try { input = JSON.parse(el.input.value); }
+  catch { updateGnmCorrelationControl(); return; }
+  if (!input || typeof input !== 'object' || Array.isArray(input) || !isBoundedGnmCoordinateArray(input.coordinatesAngstrom)) {
+    updateGnmCorrelationControl(); return;
+  }
+  const next = { ...input };
+  if (value === '') delete next.correlationReferenceSite;
+  else next.correlationReferenceSite = Number(value);
+  el.input.value = JSON.stringify(next, null, 2);
+  updateGnmCorrelationControl(next);
+  clearOutput('Correlation reference changed. Review the input, then run the solver.');
+}
+
 function loadSelectedExample() {
   const id = new URL(location.href).searchParams.get('solver');
   const entry = id && getSolver(id);
@@ -289,6 +363,7 @@ function loadSelectedExample() {
   if (!input) { setStatus('No example is available for this solver.', 'error'); return; }
   clearOutput(curated ? 'Curated example loaded. Review the input, then run the solver.' : 'Default example loaded. Review the input, then run the solver.');
   el.input.value = JSON.stringify(input, null, 2);
+  updateGnmCorrelationControl(input);
 }
 
 async function runSolver(solverId, rawInput) {
@@ -300,6 +375,7 @@ async function runSolver(solverId, rawInput) {
     validateAdapter(entry);
     input = typeof rawInput === 'string' ? parseJsonInput(rawInput) : rawInput;
     if (!input || typeof input !== 'object' || Array.isArray(input)) throw new TypeError('Solver input must be a JSON object.');
+    if (solverId === 'first-party-gnm') updateGnmCorrelationControl(input);
   } catch (error) {
     el.run.disabled = !getSolver(new URL(location.href).searchParams.get('solver'));
     el.cancel.disabled = true;
@@ -336,6 +412,8 @@ function openSolver(entry) {
   el.description.textContent = entry.description;
   el.state.textContent = 'EVIDENCE-BACKED ADAPTER';
   el.input.value = JSON.stringify(entry.inputExample ?? {}, null, 2);
+  el.gnmCorrelationControl.hidden = entry.id !== 'first-party-gnm';
+  if (entry.id === 'first-party-gnm') updateGnmCorrelationControl(entry.inputExample ?? {});
   const examples = publicSolverList().find(item => item.id === entry.id)?.examples ?? [];
   el.curatedExample.replaceChildren(...examples.map(example => {
     const option = document.createElement('option'); option.value = example.id; option.textContent = example.label; return option;
@@ -352,6 +430,8 @@ function openSolver(entry) {
 el.sample.addEventListener('click', () => {
   loadSelectedExample();
 });
+el.input.addEventListener('input', () => updateGnmCorrelationControl());
+el.gnmCorrelationReference.addEventListener('change', () => setGnmCorrelationReference(el.gnmCorrelationReference.value));
 el.run.addEventListener('click', async () => {
   const id = new URL(location.href).searchParams.get('solver');
   try { await runSolver(id, el.input.value); } catch { /* Visible error is rendered in the status region. */ }
