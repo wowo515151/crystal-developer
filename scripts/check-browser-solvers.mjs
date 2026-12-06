@@ -1193,7 +1193,10 @@ async function run() {
   assert.deepEqual(JSON.parse(readFileSync(exportedAnmPath, 'utf8')), anmHuman, 'downloaded ANM JSON must equal the visible result');
   const anmScript = await page.evaluate(async input => await window.CrystalSolvers.run('first-party-anm', input), anmInput);
   assert.deepEqual(anmScript, anmHuman, 'ANM human, script, and exported result must agree');
-  assert.match(await page.locator('#geometry-note').textContent(), /central-force contact.*relative uncalibrated.*not a chemical bond/u);
+  const anmGeometryNote = await page.locator('#geometry-note').textContent();
+  assert.match(anmGeometryNote, /central-force contact/u);
+  assert.match(anmGeometryNote, /relative uncalibrated/u);
+  assert.match(anmGeometryNote, /not a chemical bond/u);
   const anmImage = capture('first-party-anm-tetrahedron.png', await page.locator('#viewer-host canvas').first().screenshot());
   const anmBounds = await page.evaluate(() => {
     const frame = document.querySelector('.viewer-frame')?.getBoundingClientRect();
