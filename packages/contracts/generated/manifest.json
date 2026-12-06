@@ -179,7 +179,7 @@
     "packages/contracts/registry.json": "c906707455a58ab60ea869bc291bdcf16af700ce9a4d542566df6e234e15111f",
     "packages/contracts/errors.json": "e609958d4db07144f8757b5238bede6ea4e9be6851f3d21dba5f4202c510a7c7",
     "packages/contracts/units.json": "c03900a3fc26731eb56a8c09f3c7874b08209938f8ae3ea9f6aab066c04284b4",
-    "package-lock.json": "3650e3cb3efa7d953928494646a08682e74da44f713af0eb44c9a3f461985779",
+    "package-lock.json": "ed9d520ec934ea12bd618313ef6609f727e1e19aeed5ff0ea9620109851af121",
     "scripts/generate-contracts.mjs": "3e296d69e6d84e31fc0868035233e6d6fc94b11edad80c67d0090fd4e964a8c7"
   },
   "schemaCount": 168,
