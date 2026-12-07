@@ -17,7 +17,7 @@ test('retired OCL-only pilot is disabled after registry expansion', () => {
   assert.match(workflow, /Retired private molecular solver pilot/u);
 });
 
-test('current solver browser checker covers all twelve integrated numeric and PNG checks', () => {
+test('current solver browser checker covers all thirteen integrated numeric and PNG checks', () => {
   assert.match(checker, /process\.env\.PAGES_URL/u);
   assert.match(checker, /process\.env\.EXPECTED_SOURCE_COMMIT/u);
   assert.match(checker, /https:\/\/wowo515151\.github\.io/u);
@@ -94,6 +94,14 @@ test('current solver browser checker covers all twelve integrated numeric and PN
   assert.match(checker, /first-party-mass-inertia-cancel-and-clear-abort-worker-and-remove-output-and-geometry/u);
   assert.match(checker, /first-party-mass-inertia-same-origin-worker-strict-csp-remains-clean/u);
   assert.match(checker, /first-party-mass-inertia\.png/u);
+  assert.match(checker, /first-party-point-charge-coulomb\.png/u);
+  assert.match(checker, /first-party-point-charge-coulomb-frozen-fixture-binding/u);
+  assert.match(checker, /first-party-point-charge-coulomb-four-curated-cases-human-script-export-and-contained-default-scene/u);
+  assert.match(checker, /first-party-point-charge-coulomb-32-site-139-metric-contract-bound/u);
+  assert.match(checker, /first-party-point-charge-coulomb-success-then-too-close-pair-clears-output-export-and-geometry/u);
+  assert.match(checker, /first-party-point-charge-coulomb-cancel-and-clear-abort-worker-and-remove-result/u);
+  assert.match(checker, /first-party-point-charge-coulomb-script-accessors-and-tojson-rejected-without-invocation/u);
+  assert.match(checker, /first-party-point-charge-coulomb-same-origin-worker-strict-csp-remains-clean/u);
   assert.match(checker, /positiveEigenvaluesAbsoluteAngstrom2/u);
   assert.match(checker, /8a36548a096718208f1e391cec4910e740bf1ab132091f75bd963d9a4c33ffe4/u);
   assert.match(checker, /loadCuratedExample/u);
@@ -129,10 +137,13 @@ test('current solver browser checker covers all twelve integrated numeric and PN
   assert.match(pagesWorkflow, /tests\/first-party-distance-geometry\.test\.mjs/u);
   assert.match(pagesWorkflow, /tests\/first-party-proper-superposition\.test\.mjs/u);
   assert.match(pagesWorkflow, /tests\/first-party-mass-inertia\.test\.mjs/u);
+  assert.match(pagesWorkflow, /tests\/first-party-point-charge-coulomb\.test\.mjs/u);
   assert.match(siteBuilder, /first-party-proper-rigid-superposition-reference\.json/u);
   assert.match(siteBuilder, /first-party-proper-rigid-superposition-oblique-reference\.json/u);
   assert.match(siteBuilder, /first-party-proper-superposition/iu);
   assert.match(siteBuilder, /first-party-mass-inertia-reference\.json/u);
+  assert.match(siteBuilder, /first-party-point-charge-coulomb-reference\.json/u);
+  assert.match(siteBuilder, /230a832790474ab0318de757c3978953788a2af17208beabbe3ad750f6398003/u);
   assert.match(siteBuilder, /first-party-mass-inertia-small-transverse-reference\.json/u);
   assert.match(siteBuilder, /6500293ecb83b2f1db069be4a829685366b7ec221a11f41347e4478a881f93e0/u);
   assert.match(siteBuilder, /openmm-lj-curated-reference\.json/u);
@@ -141,13 +152,13 @@ test('current solver browser checker covers all twelve integrated numeric and PN
   assert.match(siteBuilder, /fa97bc574efdcfcfbb516a5b39a12640ad4e055edfbb3f2aa3a32075852181e0/u);
   assert.match(checker, /openmm-lj-curated-fixture-is-bound/u);
   assert.match(checker, /openmm-lj-four-curated-cases-match-frozen-reference-with-human-script-and-export/u);
-  assert.match(checker, /evidence\.checks\.length, 92/u);
+  assert.match(checker, /evidence\.checks\.length, 99/u);
   assert.match(pagesWorkflow, /tests\/lammps-lj-curated-fixture\.test\.mjs/u);
   assert.match(pagesWorkflow, /tests\/first-party-gnm-correlation\.test\.mjs/u);
-  assert.match(checker, /published-research-directory-separates-twelve-integrated-routes-from-eight-current-deferred-candidates/u);
-  assert.match(checker, /candidateCount: 20, implementedCount: 12, researchOnlyCount: 0, skippedCount: 8/u);
-  assert.match(checker, /archivedCandidateCount: 4/u);
-  assert.match(checker, /adapterRouteCount: 12/u);
+  assert.match(checker, /published-research-directory-separates-thirteen-integrated-routes-from-seven-current-deferred-candidates/u);
+  assert.match(checker, /candidateCount: 20, implementedCount: 13, researchOnlyCount: 0, skippedCount: 7/u);
+  assert.match(checker, /archivedCandidateCount: 5/u);
+  assert.match(checker, /adapterRouteCount: 13/u);
   assert.match(checker, /729f70f4059ad2b1a4f65917de302507404dd018f25e62931ef8215d38a1354a/u);
   assert.match(checker, /c34df0b43d1f9933d20e1e3ed1cf677e3aa99425e1eb02c90cfe7d85de2bb413/u);
   assert.match(checker, /7b733a200d93f72a1d8caac544d7d885e82762cac697bf3cfe39ea681865114d/u);

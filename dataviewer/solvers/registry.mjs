@@ -13,6 +13,7 @@ import { runFirstPartyANM } from './adapters/first-party-anm-adapter.mjs';
 import { runFirstPartyDistanceGeometry } from './adapters/first-party-distance-geometry-adapter.mjs';
 import { runFirstPartyProperSuperposition } from './adapters/first-party-proper-superposition-adapter.mjs';
 import { runFirstPartyMassInertia } from './adapters/first-party-mass-inertia-adapter.mjs';
+import { runFirstPartyPointChargeCoulomb } from './adapters/first-party-point-charge-coulomb-adapter.mjs';
 
 export const solverRegistry = Object.freeze([Object.freeze({
   id: 'openchemlib-mmff94',
@@ -439,6 +440,45 @@ export const solverRegistry = Object.freeze([Object.freeze({
     'The geometry is shifted to the supplied-mass center of mass. Node appearance uses relative mass m_i/max(m) for display only; it is not an atomic radius or physical size.',
   ],
   run: runFirstPartyMassInertia,
+}), Object.freeze({
+  id: 'first-party-point-charge-coulomb',
+  name: 'First-party reduced point-charge Coulomb descriptors',
+  description: 'Evaluate static pair energy, per-site potential, and force from caller-supplied point coordinates and signed charges in an arbitrary reduced k=1 model. The viewer shows only supplied points shifted to their arithmetic center.',
+  status: 'Browser adapter',
+  browserExecution: 'Original first-party JavaScript runs in a disposable same-origin module worker; no external engine, package, service, or charge assignment is used.',
+  outputEvidence: 'Reports 11 global descriptors plus potential and three force components per site, together with caller-labeled centered points and no graph edges.',
+  inputExample: {
+    name: 'repulsive-pair-3-4-5', coordinatesReduced: [[0, 0, 0], [3, 4, 0]],
+    chargesReduced: [1, 1], siteLabels: ['L', 'R'],
+  },
+  curatedExamples: [
+    { id: 'repulsive-pair-3-4-5', label: 'Repulsive pair · 3–4–5 separation', input: {
+      name: 'repulsive-pair-3-4-5', coordinatesReduced: [[0, 0, 0], [3, 4, 0]], chargesReduced: [1, 1], siteLabels: ['L', 'R'],
+    } },
+    { id: 'attractive-pair-3-4-5', label: 'Attractive pair · 3–4–5 separation', input: {
+      name: 'attractive-pair-3-4-5', coordinatesReduced: [[0, 0, 0], [3, 4, 0]], chargesReduced: [2, -3], siteLabels: ['L', 'R'],
+    } },
+    { id: 'mixed-charge-triangle', label: 'Mixed-charge triangle', input: {
+      name: 'mixed-charge-triangle', coordinatesReduced: [[0, 0, 0], [3, 0, 0], [0, 4, 0]], chargesReduced: [1, -2, 3], siteLabels: ['A', 'B', 'C'],
+    } },
+    { id: 'oblique-scaled-triangle', label: 'Oblique scaled triangle · covariance check', input: {
+      name: 'oblique-scaled-triangle', coordinatesReduced: [[3, -2, 5], [30, 34, -55], [-77, 58, 5]],
+      chargesReduced: [2, -4, 6], siteLabels: ['A', 'B', 'C'],
+    } },
+  ],
+  evidence: [
+    { title: 'OpenStax University Physics · Coulomb law and force superposition', url: 'https://openstax.org/books/university-physics-volume-2/pages/5-3-coulombs-law', checkedAt: '2026-12-06' },
+    { title: 'OpenStax University Physics · point-charge potential energy', url: 'https://openstax.org/books/university-physics-volume-2/pages/7-1-electric-potential-energy', checkedAt: '2026-12-06' },
+  ],
+  licenseNotice: 'The original first-party point-charge adapter, contract, worker, and core are covered by the existing Crystal Developer repository MIT License.',
+  licenseUrl: '../../LICENSE',
+  limits: [
+    'Exactly four JSON fields: name, coordinatesReduced, chargesReduced, and siteLabels; 2–32 sites, finite coordinates within ±200 reduced length, charges within ±8 reduced charge, and pair separation at least 0.001 reduced length.',
+    'All numbers use one arbitrary reduced Coulomb convention with k=1. Display uses one Angstrom per reduced length only; no physical energy, length, charge, or molecular accuracy is claimed.',
+    'This is a static supplied-point-charge model only. It does not assign atom charges or infer atom identity, bonds, dielectric, solvent, periodicity, cutoff, softening, optimization, dynamics, or quantum behavior.',
+    'The scene shows caller-labeled points shifted to the unweighted arithmetic coordinate center, with no edges or force arrows. It does not visualize interactions or infer chemical structure.',
+  ],
+  run: runFirstPartyPointChargeCoulomb,
 })]);
 
 export function getSolver(id) {

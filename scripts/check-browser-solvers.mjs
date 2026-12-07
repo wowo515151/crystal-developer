@@ -18,7 +18,7 @@ const REPORT = path.join(OUTPUT, 'solver-browser.json');
 const SITE_ROOT = path.resolve('dist');
 const MAX_JSON = 1_000_000;
 const MAX_PNG = 8 * 1024 * 1024;
-const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'first-party-gnm-cube.png', 'first-party-anm-tetrahedron.png', 'first-party-distance-geometry-tetrahedron.png', 'first-party-proper-superposition.png', 'first-party-mass-inertia.png']);
+const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'first-party-gnm-cube.png', 'first-party-anm-tetrahedron.png', 'first-party-distance-geometry-tetrahedron.png', 'first-party-proper-superposition.png', 'first-party-mass-inertia.png', 'first-party-point-charge-coulomb.png']);
 const LAMMPS_ASSET_PREFIX = 'assets/solvers/lammps-js-1.6.2-c6e5499/';
 const LAMMPS_ARCHIVE_MAX_BYTES = 100 * 1024 * 1024;
 const LAMMPS_MODULE_MAX_BYTES = 20 * 1024 * 1024;
@@ -327,6 +327,23 @@ async function run() {
     geometryTolerances: lammpsLJFixture.tolerancePolicy.geometry,
     sourceContext: 'Existing LAMMPS route and previously observed default; four analytical development examples only, with no new-engine or molecular-accuracy claim.',
   });
+  const pointChargeFixtureBytes = readFileSync(new URL('../tests/fixtures/first-party-point-charge-coulomb-reference.json', import.meta.url));
+  const pointChargeFixtureSha256 = sha256(pointChargeFixtureBytes);
+  assert.equal(pointChargeFixtureSha256, '230a832790474ab0318de757c3978953788a2af17208beabbe3ad750f6398003');
+  assert.equal(pointChargeFixtureBytes.length, 58182);
+  const pointChargeFixture = JSON.parse(pointChargeFixtureBytes.toString('utf8'));
+  assert.equal(pointChargeFixture.schema, 'crystaldeveloper.point-charge-coulomb-reference.v1');
+  assert.equal(pointChargeFixture.cases.length, 4);
+  assert.deepEqual(pointChargeFixture.cases.map(item => item.id), [
+    'repulsive-pair-3-4-5', 'attractive-pair-3-4-5', 'mixed-charge-triangle', 'oblique-scaled-triangle',
+  ]);
+  assert.deepEqual(pointChargeFixture.cases.map(item => item.metricsInContractOrder.length), [19, 19, 23, 23]);
+  check('first-party-point-charge-coulomb-frozen-fixture-binding', {
+    sha256: pointChargeFixtureSha256, bytes: pointChargeFixtureBytes.length,
+    caseIds: pointChargeFixture.cases.map(item => item.id), metricCounts: pointChargeFixture.cases.map(item => item.metricsInContractOrder.length),
+    coordinateComponents: pointChargeFixture.cases.map(item => item.centeredCoordinates.length * 3),
+    role: 'Frozen exact first-party development reference; no physical molecular model claim.',
+  });
   const { chromium } = await import('playwright');
   if (!BASE) localBase = await servePilot();
   const base = BASE || localBase;
@@ -549,23 +566,24 @@ async function run() {
     publishedPath: 'LICENSE', bytes: projectLicense.bytes, sha256: projectLicense.sha256,
   });
   await page.waitForFunction(() => document.querySelectorAll('#research-catalogue-list .research-candidate').length === 20, null, { timeout: 30000 });
-  assert.equal(await page.locator('#directory .solver-card').count(), 12, 'only the twelve integrated browser routes should appear in the directory');
-  assert.match(await page.locator('#research-catalogue-title').textContent(), /20 candidates · 12 runnable here/u);
-  assert.equal(await page.locator('#research-catalogue-list .research-state.implemented').count(), 12);
+  assert.equal(await page.locator('#directory .solver-card').count(), 13, 'only the thirteen integrated browser routes should appear in the directory');
+  assert.match(await page.locator('#research-catalogue-title').textContent(), /20 candidates · 13 runnable here/u);
+  assert.equal(await page.locator('#research-catalogue-list .research-state.implemented').count(), 13);
   assert.equal(await page.locator('#research-catalogue-list .research-state.research-only').count(), 0);
-  assert.equal(await page.locator('#research-catalogue-list .research-state.skipped').count(), 8);
-  await page.waitForFunction(() => document.querySelectorAll('#archived-research-candidate-list .research-candidate').length === 4);
+  assert.equal(await page.locator('#research-catalogue-list .research-state.skipped').count(), 7);
+  await page.waitForFunction(() => document.querySelectorAll('#archived-research-candidate-list .research-candidate').length === 5);
   const archivedText = await page.locator('#archived-research-candidate-list').textContent();
   assert.match(archivedText, /AlphaFold Server[\s\S]*no verified automation or authorized integration path/u);
   assert.match(archivedText, /TeraChem Cloud via TWS[\s\S]*catalogue reprioritization/u);
+  assert.match(archivedText, /PySCF via ChemCompute[\s\S]*catalogue reprioritization[\s\S]*service was not accessed/u);
   assert.match(archivedText, /GAMESS via ChemCompute[\s\S]*No supported automation API or project authorization/u);
   assert.match(archivedText, /Psi4 via ChemCompute[\s\S]*No supported automation API or project authorization/u);
-  assert.equal(await page.locator('#archived-research-candidate-list a[href^="https://"]').count(), 4);
-  assert.equal(await page.locator('#archived-research-candidate-list .research-state.archived').count(), 4);
+  assert.equal(await page.locator('#archived-research-candidate-list a[href^="https://"]').count(), 5);
+  assert.equal(await page.locator('#archived-research-candidate-list .research-state.archived').count(), 5);
   assert.equal(await page.locator('#archived-research-candidate-list .research-state.implemented').count(), 0, 'archived history must never be presented as a current implemented route');
-  check('published-research-directory-separates-twelve-integrated-routes-from-eight-current-deferred-candidates', {
-    candidateCount: 20, implementedCount: 12, researchOnlyCount: 0, skippedCount: 8,
-    archivedCandidateCount: 4, archivedCandidateIds: ['alphafold3-server', 'terachem-cloud-tws', 'chemcompute-gamess', 'chemcompute-psi4'],
+  check('published-research-directory-separates-thirteen-integrated-routes-from-seven-current-deferred-candidates', {
+    candidateCount: 20, implementedCount: 13, researchOnlyCount: 0, skippedCount: 7,
+    archivedCandidateCount: 5, archivedCandidateIds: ['alphafold3-server', 'terachem-cloud-tws', 'chemcompute-gamess', 'chemcompute-psi4', 'chemcompute-pyscf'],
   });
 
   const pageUrl = new URL('dataviewer/solvers/?solver=openchemlib-mmff94', normalizedBase).href;
@@ -2247,6 +2265,156 @@ async function run() {
   assert.deepEqual(await page.evaluate(() => window.__solverCheckCspViolations || []), [], 'mass-inertia worker must not trigger CSP violations');
   check('first-party-mass-inertia-same-origin-worker-strict-csp-remains-clean');
 
+  const pointChargeObservations = {};
+  const assertPointCharge = (result, fixtureCase, actor) => {
+    const expectedMetrics = fixtureCase.metricsInContractOrder;
+    assert.equal(result.metrics.length, expectedMetrics.length, `${fixtureCase.id} ${actor}: metric count`);
+    const actualMetrics = result.metrics.map((item, index) => {
+      const expected = expectedMetrics[index];
+      assert.equal(item.label, expected.label, `${fixtureCase.id} ${actor}: metric ${index} label`);
+      assert.equal(item.units, expected.unit, `${fixtureCase.id} ${actor}: metric ${index} units`);
+      finite(item.value, `${fixtureCase.id} ${actor}: metric ${index}`);
+      const tolerance = expected.tolerance;
+      assert.ok(Math.abs(item.value - expected.expected) <= tolerance.absolute + tolerance.relative * Math.abs(expected.expected),
+        `${fixtureCase.id} ${actor}: ${expected.label} must match its frozen analytical reference`);
+      return { label: item.label, units: item.units, value: item.value };
+    });
+    const expectedCoordinates = fixtureCase.centeredCoordinates.map(point => point.expected);
+    assert.deepEqual(result.network.nodeLabels, fixtureCase.input.siteLabels, `${fixtureCase.id} ${actor}: caller labels`);
+    assert.deepEqual(result.network.edges, [], `${fixtureCase.id} ${actor}: no inferred graph or bonds`);
+    assert.equal(result.network.nodeValues, null, `${fixtureCase.id} ${actor}: no encoded charge/color values`);
+    assert.match(result.network.coordinatesMeaning, /arithmetic center.*display uses one Angstrom per reduced length only/u, `${fixtureCase.id} ${actor}: display scope`);
+    assert.match(result.network.edgeMeaning, /no chemical bonds are inferred/iu, `${fixtureCase.id} ${actor}: edge scope`);
+    assert.equal(result.network.nodeCoordinatesAngstrom.length, expectedCoordinates.length);
+    const actualCoordinates = result.network.nodeCoordinatesAngstrom.map((point, site) => point.map((value, axis) => {
+      finite(value, `${fixtureCase.id} ${actor}: coordinate ${site}/${axis}`);
+      const expected = expectedCoordinates[site][axis];
+      const coordinateTolerance = fixtureCase.centeredCoordinates[site].tolerance;
+      assert.ok(Math.abs(value - expected) <= coordinateTolerance.absolute
+        + coordinateTolerance.relative * Math.abs(expected), `${fixtureCase.id} ${actor}: centered coordinate ${site}/${axis}`);
+      return value;
+    }));
+    assert.match(result.provenance.limits, /no chemical parameterization, dielectric, solvent, periodic model, cutoff, softening, optimization, dynamics, quantum calculation, or molecular-accuracy claim/u);
+    return { metrics: actualMetrics, centeredCoordinates: actualCoordinates, nodeLabels: [...result.network.nodeLabels],
+      edges: result.network.edges, nodeValues: result.network.nodeValues };
+  };
+  const defaultPointCase = pointChargeFixture.cases[0];
+  await openSolver('first-party-point-charge-coulomb');
+  const pointLicense = page.locator('#evidence-content a').filter({ hasText: 'View project license.' });
+  assert.equal(await pointLicense.count(), 1, 'first-party point-charge route must expose the project license');
+  assert.deepEqual(JSON.parse(await page.locator('#input-json').inputValue()), defaultPointCase.input,
+    'point-charge default input matches the first frozen case');
+  for (const fixtureCase of pointChargeFixture.cases) {
+    await loadCuratedExample('first-party-point-charge-coulomb', fixtureCase.id, fixtureCase.input);
+    const human = await runLoadedHuman('first-party-point-charge-coulomb');
+    const humanObserved = assertPointCharge(human, fixtureCase, 'human');
+    const scripted = await page.evaluate(async input => window.CrystalSolvers.run('first-party-point-charge-coulomb', input), fixtureCase.input);
+    const scriptObserved = assertPointCharge(scripted, fixtureCase, 'script');
+    assert.deepEqual(scripted, human, `${fixtureCase.id}: human and script result parity`);
+    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#export-button').click()]);
+    assert.equal(download.suggestedFilename(), 'solver-result.json');
+    const exportedPath = await download.path(); assert.ok(exportedPath);
+    assert.deepEqual(JSON.parse(readFileSync(exportedPath, 'utf8')), human, `${fixtureCase.id}: export matches human result`);
+    pointChargeObservations[fixtureCase.id] = { input: fixtureCase.input, human: humanObserved, script: scriptObserved,
+      exportMatchesHuman: true, exportFileName: download.suggestedFilename() };
+    if (fixtureCase.id === defaultPointCase.id) {
+      const image = capture('first-party-point-charge-coulomb.png', await page.locator('#viewer-host canvas').first().screenshot());
+      const bounds = await page.evaluate(() => {
+        const frame = document.querySelector('.viewer-frame')?.getBoundingClientRect();
+        const canvas = document.querySelector('#viewer-host canvas')?.getBoundingClientRect();
+        return frame && canvas ? { frame: { left: frame.left, top: frame.top, right: frame.right, bottom: frame.bottom },
+          canvas: { left: canvas.left, top: canvas.top, right: canvas.right, bottom: canvas.bottom } } : null;
+      });
+      assert.ok(bounds && bounds.canvas.left >= bounds.frame.left - 1 && bounds.canvas.top >= bounds.frame.top - 1
+        && bounds.canvas.right <= bounds.frame.right + 1 && bounds.canvas.bottom <= bounds.frame.bottom + 1,
+      'default supplied point geometry remains contained in the 3D frame');
+      assert.deepEqual(human.network.nodeLabels, ['L', 'R']);
+      pointChargeObservations[fixtureCase.id].screenshot = image.name;
+      pointChargeObservations[fixtureCase.id].screenshotSha256 = image.sha256;
+      pointChargeObservations[fixtureCase.id].viewerContained = true;
+    }
+  }
+  check('first-party-point-charge-coulomb-four-curated-cases-human-script-export-and-contained-default-scene', {
+    fixtureSha256: pointChargeFixtureSha256, cases: pointChargeObservations,
+    expectedScalarCountPerActorAndPhase: 114, actualHumanAndScriptScalarCountPerPhase: 228,
+    valuesMeaning: 'Reduced-unit static point-charge descriptors only; this is not a physical molecular energy or force claim.',
+  });
+
+  const stressInput = { name: 'bounded-32-site-grid', coordinatesReduced: Array.from({ length: 32 }, (_, i) => [1.5 * (i % 4), 1.5 * (Math.floor(i / 4) % 4), 1.5 * Math.floor(i / 16)]),
+    chargesReduced: Array.from({ length: 32 }, (_, i) => i % 2 ? -0.5 : 0.75), siteLabels: Array.from({ length: 32 }, (_, i) => `S${i}`) };
+  const stress = await page.evaluate(async input => window.CrystalSolvers.run('first-party-point-charge-coulomb', input), stressInput);
+  assert.equal(stress.metrics.length, 139);
+  assert.ok(stress.metrics.every(item => Number.isFinite(item.value)));
+  const stressExpectedDescriptors = [
+    ...pointChargeFixture.cases[0].metricsInContractOrder.slice(0, 11).map(({ label, unit }) => ({ label, units: unit })),
+    ...stressInput.siteLabels.flatMap(label => [
+      { label: `Potential at ${label}`, units: 'reduced potential' },
+      { label: `Force at ${label}, X`, units: 'reduced force' },
+      { label: `Force at ${label}, Y`, units: 'reduced force' },
+      { label: `Force at ${label}, Z`, units: 'reduced force' },
+    ]),
+  ];
+  assert.deepEqual(stress.metrics.map(({ label, units }) => ({ label, units })), stressExpectedDescriptors,
+    '32-site result must retain the exact ordered metric descriptors and units');
+  assert.deepEqual(stress.network.nodeLabels, stressInput.siteLabels, '32-site result preserves every caller label in order');
+  assert.deepEqual(stress.network.edges, []);
+  check('first-party-point-charge-coulomb-32-site-139-metric-contract-bound', {
+    siteCount: 32, metricCount: stress.metrics.length, finiteMetrics: true, allCallerLabels: true,
+    resultLimit: 200, curatedFixtureCase: false,
+  });
+
+  const tooCloseInput = { name: 'too-close-pair', coordinatesReduced: [[0, 0, 0], [0.0005, 0, 0]],
+    chargesReduced: [1, -1], siteLabels: ['L', 'R'] };
+  await runHuman(defaultPointCase.input);
+  await page.locator('#input-json').fill(JSON.stringify(tooCloseInput));
+  await page.locator('#run-button').click();
+  await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'error', null, { timeout: 20000 });
+  const tooCloseStatus = (await page.locator('#run-status').textContent()).trim();
+  assert.match(tooCloseStatus, /separation|0\.001|RangeError|FIRST_PARTY_POINT_CHARGE_COULOMB/u);
+  assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}');
+  assert.match(await page.locator('#metric-body').textContent(), /No numeric results yet/u);
+  assert.equal(await page.locator('#export-button').isDisabled(), true);
+  assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'NO MODEL');
+  assert.equal((await page.evaluate(() => window.CrystalSolvers.getState())).hasResult, false);
+  check('first-party-point-charge-coulomb-success-then-too-close-pair-clears-output-export-and-geometry', {
+    status: tooCloseStatus.slice(0, 200), successPrecededError: true, invalidPairDistanceReduced: 0.0005,
+    errorOutputMetricsExportGeometryAndScriptStateCleared: true,
+  });
+
+  await runHuman(defaultPointCase.input);
+  const pointPending = await page.evaluate(async input => {
+    const pending = window.CrystalSolvers.run('first-party-point-charge-coulomb', input);
+    document.querySelector('#cancel-button').click();
+    const [settled] = await Promise.allSettled([pending]);
+    return { state: settled.status, name: settled.reason?.name };
+  }, stressInput);
+  assert.deepEqual(pointPending, { state: 'rejected', name: 'AbortError' });
+  await page.locator('#clear-button').click();
+  assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}');
+  assert.match(await page.locator('#metric-body').textContent(), /No numeric results yet/u);
+  assert.equal(await page.locator('#export-button').isDisabled(), true);
+  assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'NO MODEL');
+  assert.equal((await page.evaluate(() => window.CrystalSolvers.getState())).hasResult, false);
+  check('first-party-point-charge-coulomb-cancel-and-clear-abort-worker-and-remove-result', {
+    cancellation: 'AbortError', outputMetricsExportGeometryAndScriptStateCleared: true,
+  });
+
+  const unsafeProbes = await page.evaluate(async () => {
+    let getterCalls = 0; let toJSONCalls = 0;
+    const coordinates = [[0, 0, 0], [1, 0, 0]];
+    Object.defineProperty(coordinates[1], '0', { enumerable: true, configurable: true, get() { getterCalls++; return 1; } });
+    const getterInput = { name: 'getter', coordinatesReduced: coordinates, chargesReduced: [1, -1], siteLabels: ['L', 'R'] };
+    const toJSONCharges = [1, -1]; Object.defineProperty(toJSONCharges, 'toJSON', { value() { toJSONCalls++; return [1, -1]; } });
+    const jsonInput = { name: 'to-json', coordinatesReduced: [[0, 0, 0], [1, 0, 0]], chargesReduced: toJSONCharges, siteLabels: ['L', 'R'] };
+    const attempt = async input => { try { await window.CrystalSolvers.run('first-party-point-charge-coulomb', input); return 'resolved'; }
+      catch { return 'rejected'; } };
+    return { getterState: await attempt(getterInput), toJSONState: await attempt(jsonInput), getterCalls, toJSONCalls };
+  });
+  assert.deepEqual(unsafeProbes, { getterState: 'rejected', toJSONState: 'rejected', getterCalls: 0, toJSONCalls: 0 });
+  check('first-party-point-charge-coulomb-script-accessors-and-tojson-rejected-without-invocation', unsafeProbes);
+  assert.deepEqual(await page.evaluate(() => window.__solverCheckCspViolations || []), [], 'point-charge worker must not trigger CSP violations');
+  check('first-party-point-charge-coulomb-same-origin-worker-strict-csp-remains-clean');
+
   const cspReport = await page.evaluate(() => {
     try { return JSON.parse(sessionStorage.getItem('crystal-solver-check-csp-v1') || '{"count":0,"events":[]}'); }
     catch { return { count: -1, events: [{ kind: 'report-unavailable' }] }; }
@@ -2256,8 +2424,8 @@ async function run() {
   assert.deepEqual(consoleErrors, [], 'solver browser run must not report console errors');
   assert.deepEqual(externalRequests, [], 'solver molecular inputs and calculations must remain same-origin');
   assert.equal(browserSignals.sameOriginHttpFailureCount, 0, 'same-origin requests must not return HTTP errors');
-  check('all-twelve-solver-routes-zero-page-console-external-http-and-csp-errors', {
-    adapterRouteCount: 12, pageErrorCount: pageErrors.length, consoleErrorCount: consoleErrors.length,
+  check('all-thirteen-solver-routes-zero-page-console-external-http-and-csp-errors', {
+    adapterRouteCount: 13, pageErrorCount: pageErrors.length, consoleErrorCount: consoleErrors.length,
     externalRequestCount: externalRequests.length, sameOriginHttpFailureCount: browserSignals.sameOriginHttpFailureCount,
     sameOriginHttpFailureSamples: browserSignals.sameOriginHttpFailures.slice(0, 8),
     sameOriginRequestFailureCount: browserSignals.sameOriginRequestFailureCount,
@@ -2265,7 +2433,7 @@ async function run() {
     requestFailureScope: 'Diagnostic only; may include worker termination during explicit cancellation or clear.',
     cspViolationCount: cspReport.count, cspSamples: cspReport.events.slice(0, 8),
   });
-  assert.equal(evidence.checks.length, 92, 'the full browser report contains ninety prior checks plus the two LAMMPS curated-reference checks');
+  assert.equal(evidence.checks.length, 99, 'the full browser report contains ninety-two prior checks plus seven point-charge checks');
 }
 
 try {

@@ -2,7 +2,7 @@
   "schema": 1,
   "title": "Browser molecular and related science solver catalogue",
   "surveyDate": "2026-12-06",
-  "scope": "Twenty current candidate entries or routes with primary-source evidence describing browser execution. Four historical candidates are preserved separately under archivedCandidates. Twelve current routes are integrated in the browser registry: six external engines and six original first-party techniques (Hückel, GNM, ANM, complete distance geometry, proper rigid point superposition, and supplied point-mass descriptors). Entries are not twenty distinct external libraries. Upstream browser capability is not project integration or independent scientific qualification.",
+  "scope": "Twenty current candidate entries or routes with primary-source evidence describing browser execution. Five historical candidates are preserved separately under archivedCandidates. Thirteen current routes are integrated in the browser registry: six external engines and seven original first-party techniques (Hückel, GNM, ANM, complete distance geometry, proper rigid point superposition, supplied point-mass descriptors, and reduced point-charge Coulomb descriptors). Entries are not twenty distinct external libraries. Upstream browser capability is not project integration or independent scientific qualification.",
   "statusDefinitions": {
     "implemented": "Integrated, locally runnable browser adapter; only this status appears in the runnable solver registry.",
     "research-only": "Local browser path is documented, but this project has not integrated or independently qualified it.",
@@ -150,21 +150,6 @@
         }
       ],
       "reason": "The private hosted numerical proof is retained, but this release does not stage the OCC bundle or expose a public solver route. The pinned OCC source recipe contains floating native dependency references (including spdlog, LBFGSpp, and libcint); the original resolved source locks/artifact are unavailable, so corresponding-source closure for the shipped WASM is unresolved. Revisit after original resolved-source provenance or a separately reviewed pinned-source build is available."
-    },
-    {
-      "id": "chemcompute-pyscf",
-      "name": "PySCF via ChemCompute",
-      "domain": "Molecular quantum chemistry",
-      "execution": "remote-service",
-      "implementationStatus": "skipped",
-      "proofStatus": "Upstream browser job workflow only; service not accessed by this project.",
-      "primaryLinks": [
-        {
-          "label": "ChemCompute PySCF job page",
-          "url": "https://chemcompute.org/pyscf"
-        }
-      ],
-      "reason": "The browser service supports remote PySCF jobs, but external API access, service terms, quotas, and outputs remain unverified."
     },
     {
       "id": "mace-simpleatom",
@@ -446,6 +431,25 @@
         }
       ],
       "reason": "Original first-party point-mass center-of-mass, inertia-tensor, sorted-principal-moment, and radius-of-gyration descriptors for explicitly supplied coordinates and masses. This does not infer atom identity, chemistry, bonds, energy, motion, a rotational spectrum, unique axes, or physical accuracy."
+    },
+    {
+      "id": "first-party-point-charge-coulomb",
+      "name": "First-party reduced point-charge Coulomb descriptors",
+      "domain": "Supplied point-charge electrostatics",
+      "execution": "local-browser-javascript",
+      "implementationStatus": "implemented",
+      "proofStatus": "Original first-party static k=1 method with four frozen rational analytical cases; normal hosted Chrome checks the browser outputs and published origin.",
+      "primaryLinks": [
+        {
+          "label": "OpenStax University Physics · Coulomb law and force superposition",
+          "url": "https://openstax.org/books/university-physics-volume-2/pages/5-3-coulombs-law"
+        },
+        {
+          "label": "OpenStax University Physics · point-charge potential energy",
+          "url": "https://openstax.org/books/university-physics-volume-2/pages/7-1-electric-potential-energy"
+        }
+      ],
+      "reason": "An original first-party static point-charge calculation for caller-supplied coordinates and signed charges under one arbitrary reduced k=1 convention. It reports pair energy, per-site potentials, and forces but makes no physical molecular energy or accuracy claim and infers no chemistry, atom identity, charge assignment, or bonds."
     }
   ],
   "archivedCandidates": [
@@ -516,6 +520,23 @@
       "reason": "The page documents browser job submission, but no public request schema or authorized integration path is established.",
       "archivedAtUTC": "2026-12-07T01:11:28Z",
       "archivedReason": "Archived from the current list to make room for an original first-party supplied point-mass descriptor route. No supported automation API or project authorization for the ChemCompute service was verified; the remote service was not accessed."
+    },
+    {
+      "id": "chemcompute-pyscf",
+      "name": "PySCF via ChemCompute",
+      "domain": "Molecular quantum chemistry",
+      "execution": "remote-service",
+      "implementationStatus": "skipped",
+      "proofStatus": "Upstream browser job workflow only; service not accessed by this project.",
+      "primaryLinks": [
+        {
+          "label": "ChemCompute PySCF job page",
+          "url": "https://chemcompute.org/pyscf"
+        }
+      ],
+      "reason": "The browser service supports remote PySCF jobs, but external API access, service terms, quotas, and outputs remain unverified.",
+      "archivedAtUTC": "2026-12-07T05:08:38Z",
+      "archivedReason": "Archived from the current candidate list to make room for an original first-party reduced point-charge Coulomb route. This is catalogue reprioritization; the original remote-service assessment, links, and reason are preserved, and the service was not accessed."
     }
   ]
 }
