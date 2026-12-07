@@ -311,6 +311,22 @@ async function run() {
   check('openmm-lj-curated-fixture-is-bound', { sha256: openmmLJFixtureSha256, bytes: openmmLJFixtureBytes.length,
     cases: openmmLJFixture.cases.map(item => item.id), prospectiveTolerances: openmmLJFixture.prospectiveTolerances,
     sourceContext: 'Existing OpenMM route only; historical route source and default prior observation are unchanged.' });
+  const lammpsLJFixtureBytes = readFileSync(new URL('../tests/fixtures/lammps-lj-curated-reference.json', import.meta.url));
+  const lammpsLJFixtureSha256 = sha256(lammpsLJFixtureBytes);
+  assert.equal(lammpsLJFixtureSha256, 'fa97bc574efdcfcfbb516a5b39a12640ad4e055edfbb3f2aa3a32075852181e0');
+  assert.equal(lammpsLJFixtureBytes.length, 24323);
+  const lammpsLJFixture = JSON.parse(lammpsLJFixtureBytes.toString('utf8'));
+  assert.equal(lammpsLJFixture.schema, 'original-lammps-lj-analytic-reference-v1');
+  assert.equal(lammpsLJFixture.state, 'frozen-analytic-development-reference-before-any-new-case-engine-comparison');
+  assert.equal(lammpsLJFixture.cases.length, 4);
+  assert.ok(lammpsLJFixture.cases.every(item => item.metrics.length === 7));
+  check('lammps-curated-analytic-reference-fixture-is-frozen-and-bound', {
+    sha256: lammpsLJFixtureSha256, bytes: lammpsLJFixtureBytes.length,
+    caseIds: lammpsLJFixture.cases.map(item => item.id), metricCountPerCase: 7,
+    metricTolerances: lammpsLJFixture.tolerancePolicy.metric,
+    geometryTolerances: lammpsLJFixture.tolerancePolicy.geometry,
+    sourceContext: 'Existing LAMMPS route and previously observed default; four analytical development examples only, with no new-engine or molecular-accuracy claim.',
+  });
   const { chromium } = await import('playwright');
   if (!BASE) localBase = await servePilot();
   const base = BASE || localBase;
@@ -1135,6 +1151,92 @@ async function run() {
   check('lammps-cancel-and-clear-abort-worker-and-remove-result');
   assert.deepEqual(await page.evaluate(() => window.__solverCheckCspViolations || []), [], 'LAMMPS same-origin workers must not trigger CSP violations');
   check('lammps-strict-csp-remains-clean');
+
+  const lammpsCuratedObservations = [];
+  for (const fixtureCase of lammpsLJFixture.cases) {
+    await loadCuratedExample('lammps-lj-pair', fixtureCase.id, fixtureCase.input);
+    const human = await runLoadedHuman('lammps-lj-pair');
+    assert.equal(human.metrics.length, fixtureCase.metrics.length, `${fixtureCase.id} human result must have all seven metrics`);
+    const validateCuratedResult = (result, actor) => {
+      assert.equal(result.metrics.length, fixtureCase.metrics.length, `${fixtureCase.id} ${actor} result metric count`);
+      for (let index = 0; index < fixtureCase.metrics.length; index++) {
+        const expected = fixtureCase.metrics[index];
+        const actual = result.metrics[index];
+        assert.equal(actual.label, expected.label, `${fixtureCase.id} ${actor} metric order/label ${index}`);
+        assert.equal(actual.units, expected.units, `${fixtureCase.id} ${actor} units for ${expected.label}`);
+        finite(actual.value, `${fixtureCase.id} ${actor} ${expected.label}`);
+        assert.ok(Math.abs(actual.value - expected.expected) <= expected.absoluteTolerance,
+          `${fixtureCase.id} ${actor} ${expected.label}: ${actual.value} differs from ${expected.expected} by more than ${expected.absoluteTolerance}`);
+      }
+      const coordinates = result.network?.nodeCoordinatesAngstrom;
+      const expectedCoordinates = fixtureCase.scene.expectedCoordinatesDisplayAngstrom;
+      assert.equal(coordinates?.length, 2, `${fixtureCase.id} ${actor} must return two display sites`);
+      for (let point = 0; point < 2; point++) {
+        assert.equal(coordinates[point].length, 3);
+        for (let axis = 0; axis < 3; axis++) {
+          finite(coordinates[point][axis], `${fixtureCase.id} ${actor} coordinate ${point}/${axis}`);
+          const tolerance = axis === 0 ? fixtureCase.scene.tolerances.xCoordinateAbsolute
+            : fixtureCase.scene.tolerances.yAndZCoordinateAbsolute;
+          assert.ok(Math.abs(coordinates[point][axis] - expectedCoordinates[point][axis]) <= tolerance,
+            `${fixtureCase.id} ${actor} coordinate ${point}/${axis} differs from the fixed-frame reference`);
+        }
+      }
+      for (let axis = 0; axis < 3; axis++) {
+        assert.ok(Math.abs(coordinates[0][axis] + coordinates[1][axis]) <= fixtureCase.scene.tolerances.centerCoordinateSumAbsolute,
+          `${fixtureCase.id} ${actor} displayed pair must be centered`);
+      }
+      assert.ok(Math.abs(distance(coordinates[0], coordinates[1]) - result.metrics[4].value)
+        <= fixtureCase.scene.tolerances.sceneDistanceVsReportedNormalizedDistanceAbsolute,
+      `${fixtureCase.id} ${actor} scene distance must agree with sigma-normalized reported separation`);
+      assert.deepEqual(result.network.edges, [[0, 1]]);
+      assert.deepEqual(result.network.nodeLabels, ['site-1', 'site-2']);
+      assert.equal(result.network.nodeValues, null);
+      assert.match(result.network.label, /schematic display only/u);
+      assert.match(result.network.edgeMeaning, /not a chemical bond/u);
+      assert.match(result.provenance?.transport || '', /Float32Array/u);
+      assert.match(result.provenance?.energyReporting || '', /not normalized/u);
+      assert.match(result.provenance?.displayGeometry || '', /Centered Float32 positions scaled at 1 display-only Å per reduced σ/u);
+      assert.match(result.provenance?.parameterization || '', /no Argon/u);
+      assert.match(result.provenance?.scope || '', /local minimization only/u);
+      return {
+        expectedMetricValues: fixtureCase.metrics.map(metric => metric.expected),
+        actualMetricValues: result.metrics.map(metric => metric.value),
+        rawMetrics: result.metrics.map(metric => ({ label: metric.label, value: metric.value, units: metric.units })),
+        expectedCoordinates: expectedCoordinates.flat(),
+        actualCoordinates: coordinates.flat(),
+      };
+    };
+    const humanObservation = validateCuratedResult(human, 'human');
+    await page.waitForFunction(() => document.querySelector('#export-button')?.disabled === false);
+    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#export-button').click()]);
+    assert.equal(download.suggestedFilename(), 'solver-result.json');
+    const exportedBytes = readFileSync(await download.path());
+    const exported = JSON.parse(exportedBytes.toString('utf8'));
+    assert.deepEqual(exported, human, `${fixtureCase.id} exported JSON must exactly match the human result`);
+    const scripted = await page.evaluate(async input => await window.CrystalSolvers.run('lammps-lj-pair', input), fixtureCase.input);
+    const scriptObservation = validateCuratedResult(scripted, 'script');
+    assert.deepEqual(scripted.metrics, human.metrics, `${fixtureCase.id} human/script metrics parity`);
+    assert.deepEqual(scripted.network, human.network, `${fixtureCase.id} human/script geometry parity`);
+    lammpsCuratedObservations.push({ id: fixtureCase.id, input: fixtureCase.input, units: fixtureCase.metrics.map(metric => metric.units),
+      human: humanObservation, script: scriptObservation,
+      export: { fileName: download.suggestedFilename(), bytes: exportedBytes.length, sha256: sha256(exportedBytes), matchesHumanExactly: true },
+      displayMeaning: { label: human.network.label, nodeLabels: human.network.nodeLabels, nodeValues: human.network.nodeValues,
+        edgeMeaning: human.network.edgeMeaning, displayGeometry: human.provenance.displayGeometry,
+        parameterization: human.provenance.parameterization, scope: human.provenance.scope,
+        energyReporting: human.provenance.energyReporting, transport: human.provenance.transport },
+    });
+  }
+  assert.equal(lammpsCuratedObservations.length, 4);
+  check('lammps-four-curated-cases-match-frozen-analytic-references-with-human-script-and-export', {
+    caseCount: lammpsCuratedObservations.length, metricCountPerCase: 7,
+    expectedScalarCountPerPhase: 104,
+    observedScalarCountPerPhase: 104,
+    combinedExpectedAndObservedScalarCountPerPhase: 208,
+    expectedObservedScalarCountAcrossBuildAndDeployedPhases: 208,
+    normalizedLengthUnits: 'σ (reduced LJ length)', rawEnergyUnits: 'reduced LJ energy units; not divided by supplied epsilon',
+    defaultCanvas: { screenshot: lammpsImage.name, sha256: lammpsImage.sha256, containedInFrame: true, fromBaselineCase: true },
+    cases: lammpsCuratedObservations,
+  });
 
   const huckelCases = Object.fromEntries(huckelFixture.cases.map(item => [item.input.name, item]));
   const assertHuckelReference = (result, fixtureCase, label) => {
@@ -2163,7 +2265,7 @@ async function run() {
     requestFailureScope: 'Diagnostic only; may include worker termination during explicit cancellation or clear.',
     cspViolationCount: cspReport.count, cspSamples: cspReport.events.slice(0, 8),
   });
-  assert.equal(evidence.checks.length, 90, 'the full browser report contains 88 prior checks plus two OpenMM curated-case checks');
+  assert.equal(evidence.checks.length, 92, 'the full browser report contains ninety prior checks plus the two LAMMPS curated-reference checks');
 }
 
 try {

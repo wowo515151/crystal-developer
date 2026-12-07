@@ -123,6 +123,12 @@ export const solverRegistry = Object.freeze([Object.freeze({
   browserExecution: 'Pinned lammps.js 1.6.2 serial WebAssembly runs in a disposable same-origin worker with package hooks disabled at staging.',
   outputEvidence: 'Reports the initial energy against the analytic 12/6 pair equation, Float32-exported pair separation, minimized energy and separation against the analytic minimum, and a schematic display-only site pair.',
   inputExample: { initialDistance: 1.5, epsilon: 1, sigma: 1, cutoff: 2.5, maxIterations: 1000 },
+  curatedExamples: [
+    { id: 'baseline', label: 'Baseline · ε=1 σ=1', input: { initialDistance: 1.5, epsilon: 1, sigma: 1, cutoff: 2.5, maxIterations: 1000 } },
+    { id: 'epsilon-half', label: 'Half ε · same initial separation', input: { initialDistance: 1.5, epsilon: 0.5, sigma: 1, cutoff: 2.5, maxIterations: 1000 } },
+    { id: 'sigma-three-quarters', label: 'Three-quarter σ · same initial separation', input: { initialDistance: 1.5, epsilon: 1, sigma: 0.75, cutoff: 2.5, maxIterations: 1000 } },
+    { id: 'scaled-distance-equals-sigma', label: 'Initial separation equals σ', input: { initialDistance: 1.25, epsilon: 1.5, sigma: 1.25, cutoff: 3, maxIterations: 1000 } },
+  ],
   evidence: [
     { title: 'Pinned lammps.js wrapper source', url: 'https://github.com/andeplane/lammps.js/tree/c6e5499716c87ba688d60e9b90edbc49d5fb748c', checkedAt: '2026-12-06' },
     { title: 'Pinned LAMMPS native source', url: 'https://github.com/lammps/lammps/tree/098ffdefa525cabc82272925de02e9884f58c657', checkedAt: '2026-12-06' },

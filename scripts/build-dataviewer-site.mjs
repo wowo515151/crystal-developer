@@ -173,7 +173,14 @@ assert.equal(openmmLJCuratedFixture.prospectiveTolerances.energyRelative, 1e-10)
 assert.equal(openmmLJCuratedFixture.prospectiveTolerances.forceAbsoluteKjMolNm, 1e-6);
 assert.equal(openmmLJCuratedFixture.prospectiveTolerances.forceRelative, 1e-10);
 assert.equal(openmmLJCuratedFixture.prospectiveTolerances.coordinateAbsoluteAngstrom, 1e-8);
-
+const lammpsLJCuratedFixturePath = 'tests/fixtures/lammps-lj-curated-reference.json';
+const lammpsLJCuratedFixtureBytes = readFileSync(path.join(root, lammpsLJCuratedFixturePath));
+const lammpsLJCuratedFixtureSha256 = sha256(lammpsLJCuratedFixtureBytes);
+assert.equal(lammpsLJCuratedFixtureSha256, 'fa97bc574efdcfcfbb516a5b39a12640ad4e055edfbb3f2aa3a32075852181e0', 'frozen LAMMPS LJ curated fixture changed');
+assert.equal(lammpsLJCuratedFixtureBytes.length, 24323, 'LAMMPS LJ fixture must retain its exact LF bytes');
+const lammpsLJCuratedFixture = JSON.parse(lammpsLJCuratedFixtureBytes.toString('utf8'));
+assert.equal(lammpsLJCuratedFixture.cases.length, 4);
+assert.ok(lammpsLJCuratedFixture.cases.every(item => item.metrics.length === 7));
 // The old R1 inventory is preserved as provenance. It describes the original
 // workbench build and is expressly superseded for final-site path claims.
 const priorInventory = JSON.parse(readFileSync(path.join(dist, 'asset-inventory.json'), 'utf8'));
@@ -260,6 +267,11 @@ const record = {
       bytes: openmmLJCuratedFixtureBytes.length, sha256: openmmLJCuratedFixtureSha256,
       cases: openmmLJCuratedFixture.cases.length, tolerances: openmmLJCuratedFixture.prospectiveTolerances,
       note: 'Frozen exact-rational two-site LJ references for source and hosted UI checks; fixture remains source-only.' },
+    lammpsLJCuratedFixture: { sourceOnly: true, path: lammpsLJCuratedFixturePath,
+      bytes: lammpsLJCuratedFixtureBytes.length, sha256: lammpsLJCuratedFixtureSha256,
+      cases: lammpsLJCuratedFixture.cases.length, metricCountPerCase: 7,
+      tolerancePolicy: lammpsLJCuratedFixture.tolerancePolicy,
+      note: 'Frozen analytic development references for the existing two-site reduced LJ route; fixture remains source-only and does not claim new-engine qualification or physical accuracy.' },
     note: 'Current catalogue entries exclude separately preserved archived research history. Twelve routes are integrated: six external engines and six original first-party techniques.' },
   orbitalLibrary: { path: 'dataviewer/orbitals/library.json', sha256: sha256(orbitalManifestBytes),
     sourceRepository: orbitalManifest.sourceRepository, sourceRef: orbitalManifest.sourceRef,

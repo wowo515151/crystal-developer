@@ -22,8 +22,9 @@ const properSuperposition = fixture('./fixtures/first-party-proper-rigid-superpo
 const properOblique = fixture('./fixtures/first-party-proper-rigid-superposition-oblique-reference.json', 'e801ebf99bf3f02e0f0043e08e5e06b6ef49e5fc908e8eac3ee62bb5bcb8919b', 1945);
 const massInertia = fixture('./fixtures/first-party-mass-inertia-reference.json', 'c67720e480b8d60cbd1d141a042332d9f7ad21106c92d885f3df2726c65103a3', 25709);
 const openmmLJ = fixture('./fixtures/openmm-lj-curated-reference.json', 'e369866f9c6ac5fccad987d3bf1672cdf01b13472f187927f3aba8f6fee2bd7d', 8302);
+const lammpsLJ = fixture('./fixtures/lammps-lj-curated-reference.json', 'fa97bc574efdcfcfbb516a5b39a12640ad4e055edfbb3f2aa3a32075852181e0', 24323);
 
-test('script list exposes exactly twenty-four curated inputs matching frozen references', () => {
+test('script list exposes exactly twenty-eight curated inputs matching frozen references', () => {
   const routes = new Map(publicSolverList().map(entry => [entry.id, entry]));
   const expected = [
     ['huckel-pi', huckel.cases.filter(item => ['benzene-c6-cycle', 'open-c6-zigzag-chain'].includes(item.input.name))],
@@ -33,6 +34,7 @@ test('script list exposes exactly twenty-four curated inputs matching frozen ref
     ['first-party-proper-superposition', properSuperposition.cases],
     ['first-party-mass-inertia', massInertia.cases],
     ['openmm-lj-pair', openmmLJ.cases],
+    ['lammps-lj-pair', lammpsLJ.cases],
   ];
   let count = 0;
   for (const [routeId, cases] of expected) {
@@ -47,7 +49,7 @@ test('script list exposes exactly twenty-four curated inputs matching frozen ref
       count++;
     }
   }
-  assert.equal(count, 24);
+  assert.equal(count, 28);
   const allListed = publicSolverList().flatMap(route => route.examples.map(item => `${route.id}:${item.id}`)).sort();
   assert.deepEqual(allListed, [
     'first-party-anm:anm-tetrahedron-full-gamma1', 'first-party-anm:anm-tetrahedron-full-gamma2',
@@ -62,7 +64,8 @@ test('script list exposes exactly twenty-four curated inputs matching frozen ref
     'first-party-mass-inertia:anisotropic-tetra-oblique-rotated', 'first-party-mass-inertia:coincident-positive-mass-sites',
     'openmm-lj-pair:lj-attractive-reference', 'openmm-lj-pair:lj-zero-energy-repulsive-force',
     'openmm-lj-pair:lj-attractive-tail-double-epsilon', 'openmm-lj-pair:lj-repulsive-short-range',
-  ].sort(), 'only the twenty-four explicitly reviewed examples are listed');
+    'lammps-lj-pair:baseline', 'lammps-lj-pair:epsilon-half', 'lammps-lj-pair:sigma-three-quarters', 'lammps-lj-pair:scaled-distance-equals-sigma',
+  ].sort(), 'only the twenty-eight explicitly reviewed examples are listed');
   assert.deepEqual(routes.get('huckel-pi').inputExample, routes.get('huckel-pi').examples[0].input);
   assert.deepEqual(routes.get('first-party-gnm').inputExample, routes.get('first-party-gnm').examples[0].input);
   assert.deepEqual(routes.get('first-party-anm').inputExample, routes.get('first-party-anm').examples[0].input);
@@ -70,6 +73,7 @@ test('script list exposes exactly twenty-four curated inputs matching frozen ref
   assert.deepEqual(routes.get('first-party-proper-superposition').inputExample, routes.get('first-party-proper-superposition').examples[0].input);
   assert.deepEqual(routes.get('first-party-mass-inertia').inputExample, routes.get('first-party-mass-inertia').examples[0].input);
   assert.deepEqual(routes.get('openmm-lj-pair').inputExample, routes.get('openmm-lj-pair').examples[0].input);
+  assert.deepEqual(routes.get('lammps-lj-pair').inputExample, routes.get('lammps-lj-pair').examples[0].input);
   assert.equal(properOblique.state, 'supplemental exact analytic development reference frozen before root target inspection or execution');
   assert.equal(properOblique.RMSD, 0, 'oblique fixture is a script-only supplement, not a fifth chooser example');
   routes.get('huckel-pi').examples[0].input.coordinatesAngstrom[0][0] = 999;

@@ -1,0 +1,586 @@
+{
+  "schema": "original-lammps-lj-analytic-reference-v1",
+  "createdAtUTC": "2026-12-07T03:25:08Z",
+  "state": "frozen-analytic-development-reference-before-any-new-case-engine-comparison",
+  "pins": {
+    "rootPlan": {
+      "path": ".runtime/lammps-lj-curated-design/root-plan.json",
+      "sha256": "635faf645518790fb82943aec7c84811fa3c9921d4c728d24751fdc08b46e1b1",
+      "bytes": 3577
+    },
+    "sourceFacts": {
+      "path": ".runtime/lammps-lj-curated-design/source-facts-v2.json",
+      "sha256": "2e61227aba272993cf10b19fbcaba76ae101eabc888a6ba9498932baf03200a7",
+      "bytes": 6168
+    },
+    "proposal": {
+      "path": ".runtime/lammps-lj-curated-design/design-proposal.json",
+      "sha256": "c58a7bf7299b754097fd62117d4015602afd8de9c280e50a83c9ea8f2d8696b7",
+      "bytes": 2294
+    },
+    "generator": {
+      "path": ".runtime/lammps-lj-curated-reference/make_reference.py",
+      "sha256": "40446500e1f4fefa8106bc8601c78d618430f737056cafc4d635fbc966979638",
+      "bytes": 12205
+    }
+  },
+  "alpha": {
+    "definition": "positive real root alpha^6=2",
+    "lowerExact": "225465871083150510103536198584393886994624935512707115622629/200867255532373784442745261542645325315275374222849104412672",
+    "upperExact": "1803726968665204080828289588675151095956999484101656924981033/1606938044258990275541962092341162602522202993782792835301376",
+    "lowerSixthPowerLE2": true,
+    "upperSixthPowerGE2": true,
+    "intervalWidthExact": "1/1606938044258990275541962092341162602522202993782792835301376",
+    "requiredMaximumWidth": "1/1000000000000000000000000000000000000000000000000000000000000",
+    "decimalApproximation": 1.122462048309373
+  },
+  "formulae": {
+    "initialRawReducedEnergy": "4*epsilon*((sigma/d)^12-(sigma/d)^6)",
+    "minimumRawReducedEnergy": "-epsilon",
+    "minimumRawDistance": "sigma*alpha",
+    "minimumReportedNormalizedDistance": "alpha",
+    "initialExportedNormalizedSeparation": "(binary32(4+d)-binary32(4))/sigma",
+    "sceneCoordinates": "[-alpha/2,0,0] and [+alpha/2,0,0] display Angstrom; schematic only"
+  },
+  "metricOrderAndUnitsFromReviewedWorker": [
+    {
+      "label": "Initial LJ pair energy",
+      "units": "reduced LJ energy units"
+    },
+    {
+      "label": "Analytic initial energy reference",
+      "units": "reduced LJ energy units"
+    },
+    {
+      "label": "Initial exported pair separation",
+      "units": "σ (reduced LJ length)"
+    },
+    {
+      "label": "Minimized LJ pair energy",
+      "units": "reduced LJ energy units"
+    },
+    {
+      "label": "Minimized pair separation",
+      "units": "σ (reduced LJ length)"
+    },
+    {
+      "label": "Analytic minimum energy reference",
+      "units": "reduced LJ energy units"
+    },
+    {
+      "label": "Analytic minimum separation reference",
+      "units": "σ (reduced LJ length)"
+    }
+  ],
+  "tolerancePolicy": {
+    "metric": {
+      "initialEngineEnergyAbsolute": 2e-08,
+      "analyticInitialEnergyAbsolute": 1e-12,
+      "initialExportedNormalizedSeparationAbsolute": "1e-10/sigma",
+      "minimumEngineEnergyAbsolute": 2e-06,
+      "minimumExportedNormalizedSeparationAbsolute": "2e-5/sigma",
+      "analyticMinimumEnergyAbsolute": 0,
+      "analyticMinimumNormalizedSeparationAbsolute": 1e-12
+    },
+    "geometry": {
+      "xCoordinateAbsolute": "1e-5/sigma + 1e-12",
+      "yAndZCoordinateAbsolute": 1e-12,
+      "centerCoordinateSumAbsolute": 1e-12,
+      "sceneDistanceVsReportedNormalizedDistanceAbsolute": 1e-09
+    },
+    "origin": "Existing unchanged worker raw-energy/raw-distance/Float32 guards, algebraically converted for sigma-normalized output; exact-reference fields have fixed float-rounding allowances. Selected before any new candidate runtime observation, never adjusted to fit outputs.",
+    "status": "Prospective comparison tolerances fixed in the approved plan before any candidate runtime observation; they are not claims of observed agreement."
+  },
+  "limitations": [
+    "These are exact/interval analytical values for a generic two-site reduced 12-6 Lennard-Jones model, not molecular chemistry or ab initio results.",
+    "Existing source and default route were already observed; these four cases are development examples, not held-out validation of a new engine.",
+    "Displayed geometry is schematic and sigma-scaled. No physical species, bond, physical length, dynamics, force-vector output, or internal engine precision is asserted.",
+    "No solver output was read or compared during reference generation."
+  ],
+  "cases": [
+    {
+      "id": "baseline",
+      "input": {
+        "initialDistance": 1.5,
+        "epsilon": 1,
+        "sigma": 1,
+        "cutoff": 2.5,
+        "maxIterations": 1000
+      },
+      "derivation": {
+        "sigmaOverInitialDistance": "2/3",
+        "initialEnergyReducedExact": "-170240/531441",
+        "minimumEnergyReducedExact": "-1/1",
+        "minimumRawDistanceExactInterval": {
+          "lo": "225465871083150510103536198584393886994624935512707115622629/200867255532373784442745261542645325315275374222849104412672",
+          "hi": "1803726968665204080828289588675151095956999484101656924981033/1606938044258990275541962092341162602522202993782792835301376"
+        },
+        "minimumNormalizedDistanceExactInterval": {
+          "lo": "225465871083150510103536198584393886994624935512707115622629/200867255532373784442745261542645325315275374222849104412672",
+          "hi": "1803726968665204080828289588675151095956999484101656924981033/1606938044258990275541962092341162602522202993782792835301376"
+        },
+        "proposalConsistency": {
+          "initialEnergyExact": "-170240/531441",
+          "minimumEnergyExact": "-1",
+          "minimumDistanceExact": "2^(1/6)"
+        }
+      },
+      "initialExport": {
+        "firstXFloat32": 4.0,
+        "secondXFloat32": 5.5,
+        "rawSeparationExact": "3/2",
+        "normalizedSeparationExact": "3/2"
+      },
+      "scene": {
+        "coordinateConvention": "two centered sites on initial X axis; no inferred orientation or physical meaning",
+        "expectedCoordinatesDisplayAngstrom": [
+          [
+            -0.5612310241546865,
+            0.0,
+            0.0
+          ],
+          [
+            0.5612310241546865,
+            0.0,
+            0.0
+          ]
+        ],
+        "positiveXCoordinateExactInterval": {
+          "lo": "225465871083150510103536198584393886994624935512707115622629/401734511064747568885490523085290650630550748445698208825344",
+          "hi": "1803726968665204080828289588675151095956999484101656924981033/3213876088517980551083924184682325205044405987565585670602752"
+        },
+        "negativeXCoordinateExactInterval": {
+          "lo": "-1803726968665204080828289588675151095956999484101656924981033/3213876088517980551083924184682325205044405987565585670602752",
+          "hi": "-225465871083150510103536198584393886994624935512707115622629/401734511064747568885490523085290650630550748445698208825344"
+        },
+        "displayScale": "1 display Angstrom per reduced sigma",
+        "tolerances": {
+          "xCoordinateAbsolute": 1.0000001e-05,
+          "yAndZCoordinateAbsolute": 1e-12,
+          "centerCoordinateSumAbsolute": 1e-12,
+          "sceneDistanceVsReportedNormalizedDistanceAbsolute": 1e-09
+        }
+      },
+      "metrics": [
+        {
+          "label": "Initial LJ pair energy",
+          "expected": -0.3203365942785747,
+          "exact": "-170240/531441",
+          "units": "reduced LJ energy units",
+          "absoluteTolerance": 2e-08
+        },
+        {
+          "label": "Analytic initial energy reference",
+          "expected": -0.3203365942785747,
+          "exact": "-170240/531441",
+          "units": "reduced LJ energy units",
+          "absoluteTolerance": 1e-12
+        },
+        {
+          "label": "Initial exported pair separation",
+          "expected": 1.5,
+          "exact": "3/2",
+          "units": "σ (reduced LJ length)",
+          "absoluteTolerance": 1e-10
+        },
+        {
+          "label": "Minimized LJ pair energy",
+          "expected": -1.0,
+          "exact": "-1/1",
+          "units": "reduced LJ energy units",
+          "absoluteTolerance": 2e-06
+        },
+        {
+          "label": "Minimized pair separation",
+          "expected": 1.122462048309373,
+          "exactInterval": {
+            "lo": "225465871083150510103536198584393886994624935512707115622629/200867255532373784442745261542645325315275374222849104412672",
+            "hi": "1803726968665204080828289588675151095956999484101656924981033/1606938044258990275541962092341162602522202993782792835301376"
+          },
+          "units": "σ (reduced LJ length)",
+          "absoluteTolerance": 2e-05
+        },
+        {
+          "label": "Analytic minimum energy reference",
+          "expected": -1.0,
+          "exact": "-1/1",
+          "units": "reduced LJ energy units",
+          "absoluteTolerance": 0.0
+        },
+        {
+          "label": "Analytic minimum separation reference",
+          "expected": 1.122462048309373,
+          "exactInterval": {
+            "lo": "225465871083150510103536198584393886994624935512707115622629/200867255532373784442745261542645325315275374222849104412672",
+            "hi": "1803726968665204080828289588675151095956999484101656924981033/1606938044258990275541962092341162602522202993782792835301376"
+          },
+          "units": "σ (reduced LJ length)",
+          "absoluteTolerance": 1e-12
+        }
+      ]
+    },
+    {
+      "id": "epsilon-half",
+      "input": {
+        "initialDistance": 1.5,
+        "epsilon": 0.5,
+        "sigma": 1,
+        "cutoff": 2.5,
+        "maxIterations": 1000
+      },
+      "derivation": {
+        "sigmaOverInitialDistance": "2/3",
+        "initialEnergyReducedExact": "-85120/531441",
+        "minimumEnergyReducedExact": "-1/2",
+        "minimumRawDistanceExactInterval": {
+          "lo": "225465871083150510103536198584393886994624935512707115622629/200867255532373784442745261542645325315275374222849104412672",
+          "hi": "1803726968665204080828289588675151095956999484101656924981033/1606938044258990275541962092341162602522202993782792835301376"
+        },
+        "minimumNormalizedDistanceExactInterval": {
+          "lo": "225465871083150510103536198584393886994624935512707115622629/200867255532373784442745261542645325315275374222849104412672",
+          "hi": "1803726968665204080828289588675151095956999484101656924981033/1606938044258990275541962092341162602522202993782792835301376"
+        },
+        "proposalConsistency": {
+          "initialEnergyExact": "-85120/531441",
+          "minimumEnergyExact": "-1/2",
+          "minimumDistanceExact": "2^(1/6)"
+        }
+      },
+      "initialExport": {
+        "firstXFloat32": 4.0,
+        "secondXFloat32": 5.5,
+        "rawSeparationExact": "3/2",
+        "normalizedSeparationExact": "3/2"
+      },
+      "scene": {
+        "coordinateConvention": "two centered sites on initial X axis; no inferred orientation or physical meaning",
+        "expectedCoordinatesDisplayAngstrom": [
+          [
+            -0.5612310241546865,
+            0.0,
+            0.0
+          ],
+          [
+            0.5612310241546865,
+            0.0,
+            0.0
+          ]
+        ],
+        "positiveXCoordinateExactInterval": {
+          "lo": "225465871083150510103536198584393886994624935512707115622629/401734511064747568885490523085290650630550748445698208825344",
+          "hi": "1803726968665204080828289588675151095956999484101656924981033/3213876088517980551083924184682325205044405987565585670602752"
+        },
+        "negativeXCoordinateExactInterval": {
+          "lo": "-1803726968665204080828289588675151095956999484101656924981033/3213876088517980551083924184682325205044405987565585670602752",
+          "hi": "-225465871083150510103536198584393886994624935512707115622629/401734511064747568885490523085290650630550748445698208825344"
+        },
+        "displayScale": "1 display Angstrom per reduced sigma",
+        "tolerances": {
+          "xCoordinateAbsolute": 1.0000001e-05,
+          "yAndZCoordinateAbsolute": 1e-12,
+          "centerCoordinateSumAbsolute": 1e-12,
+          "sceneDistanceVsReportedNormalizedDistanceAbsolute": 1e-09
+        }
+      },
+      "metrics": [
+        {
+          "label": "Initial LJ pair energy",
+          "expected": -0.16016829713928735,
+          "exact": "-85120/531441",
+          "units": "reduced LJ energy units",
+          "absoluteTolerance": 2e-08
+        },
+        {
+          "label": "Analytic initial energy reference",
+          "expected": -0.16016829713928735,
+          "exact": "-85120/531441",
+          "units": "reduced LJ energy units",
+          "absoluteTolerance": 1e-12
+        },
+        {
+          "label": "Initial exported pair separation",
+          "expected": 1.5,
+          "exact": "3/2",
+          "units": "σ (reduced LJ length)",
+          "absoluteTolerance": 1e-10
+        },
+        {
+          "label": "Minimized LJ pair energy",
+          "expected": -0.5,
+          "exact": "-1/2",
+          "units": "reduced LJ energy units",
+          "absoluteTolerance": 2e-06
+        },
+        {
+          "label": "Minimized pair separation",
+          "expected": 1.122462048309373,
+          "exactInterval": {
+            "lo": "225465871083150510103536198584393886994624935512707115622629/200867255532373784442745261542645325315275374222849104412672",
+            "hi": "1803726968665204080828289588675151095956999484101656924981033/1606938044258990275541962092341162602522202993782792835301376"
+          },
+          "units": "σ (reduced LJ length)",
+          "absoluteTolerance": 2e-05
+        },
+        {
+          "label": "Analytic minimum energy reference",
+          "expected": -0.5,
+          "exact": "-1/2",
+          "units": "reduced LJ energy units",
+          "absoluteTolerance": 0.0
+        },
+        {
+          "label": "Analytic minimum separation reference",
+          "expected": 1.122462048309373,
+          "exactInterval": {
+            "lo": "225465871083150510103536198584393886994624935512707115622629/200867255532373784442745261542645325315275374222849104412672",
+            "hi": "1803726968665204080828289588675151095956999484101656924981033/1606938044258990275541962092341162602522202993782792835301376"
+          },
+          "units": "σ (reduced LJ length)",
+          "absoluteTolerance": 1e-12
+        }
+      ]
+    },
+    {
+      "id": "sigma-three-quarters",
+      "input": {
+        "initialDistance": 1.5,
+        "epsilon": 1,
+        "sigma": 0.75,
+        "cutoff": 2.5,
+        "maxIterations": 1000
+      },
+      "derivation": {
+        "sigmaOverInitialDistance": "1/2",
+        "initialEnergyReducedExact": "-63/1024",
+        "minimumEnergyReducedExact": "-1/1",
+        "minimumRawDistanceExactInterval": {
+          "lo": "676397613249451530310608595753181660983874806538121346867887/803469022129495137770981046170581301261101496891396417650688",
+          "hi": "5411180905995612242484868766025453287870998452304970774943099/6427752177035961102167848369364650410088811975131171341205504"
+        },
+        "minimumNormalizedDistanceExactInterval": {
+          "lo": "225465871083150510103536198584393886994624935512707115622629/200867255532373784442745261542645325315275374222849104412672",
+          "hi": "1803726968665204080828289588675151095956999484101656924981033/1606938044258990275541962092341162602522202993782792835301376"
+        },
+        "proposalConsistency": {
+          "initialEnergyExact": "-63/1024",
+          "minimumEnergyExact": "-1",
+          "minimumDistanceExact": "(3/4)*2^(1/6)"
+        }
+      },
+      "initialExport": {
+        "firstXFloat32": 4.0,
+        "secondXFloat32": 5.5,
+        "rawSeparationExact": "3/2",
+        "normalizedSeparationExact": "2/1"
+      },
+      "scene": {
+        "coordinateConvention": "two centered sites on initial X axis; no inferred orientation or physical meaning",
+        "expectedCoordinatesDisplayAngstrom": [
+          [
+            -0.5612310241546865,
+            0.0,
+            0.0
+          ],
+          [
+            0.5612310241546865,
+            0.0,
+            0.0
+          ]
+        ],
+        "positiveXCoordinateExactInterval": {
+          "lo": "225465871083150510103536198584393886994624935512707115622629/401734511064747568885490523085290650630550748445698208825344",
+          "hi": "1803726968665204080828289588675151095956999484101656924981033/3213876088517980551083924184682325205044405987565585670602752"
+        },
+        "negativeXCoordinateExactInterval": {
+          "lo": "-1803726968665204080828289588675151095956999484101656924981033/3213876088517980551083924184682325205044405987565585670602752",
+          "hi": "-225465871083150510103536198584393886994624935512707115622629/401734511064747568885490523085290650630550748445698208825344"
+        },
+        "displayScale": "1 display Angstrom per reduced sigma",
+        "tolerances": {
+          "xCoordinateAbsolute": 1.3333334333333334e-05,
+          "yAndZCoordinateAbsolute": 1e-12,
+          "centerCoordinateSumAbsolute": 1e-12,
+          "sceneDistanceVsReportedNormalizedDistanceAbsolute": 1e-09
+        }
+      },
+      "metrics": [
+        {
+          "label": "Initial LJ pair energy",
+          "expected": -0.0615234375,
+          "exact": "-63/1024",
+          "units": "reduced LJ energy units",
+          "absoluteTolerance": 2e-08
+        },
+        {
+          "label": "Analytic initial energy reference",
+          "expected": -0.0615234375,
+          "exact": "-63/1024",
+          "units": "reduced LJ energy units",
+          "absoluteTolerance": 1e-12
+        },
+        {
+          "label": "Initial exported pair separation",
+          "expected": 2.0,
+          "exact": "2/1",
+          "units": "σ (reduced LJ length)",
+          "absoluteTolerance": 1.3333333333333334e-10
+        },
+        {
+          "label": "Minimized LJ pair energy",
+          "expected": -1.0,
+          "exact": "-1/1",
+          "units": "reduced LJ energy units",
+          "absoluteTolerance": 2e-06
+        },
+        {
+          "label": "Minimized pair separation",
+          "expected": 1.122462048309373,
+          "exactInterval": {
+            "lo": "225465871083150510103536198584393886994624935512707115622629/200867255532373784442745261542645325315275374222849104412672",
+            "hi": "1803726968665204080828289588675151095956999484101656924981033/1606938044258990275541962092341162602522202993782792835301376"
+          },
+          "units": "σ (reduced LJ length)",
+          "absoluteTolerance": 2.666666666666667e-05
+        },
+        {
+          "label": "Analytic minimum energy reference",
+          "expected": -1.0,
+          "exact": "-1/1",
+          "units": "reduced LJ energy units",
+          "absoluteTolerance": 0.0
+        },
+        {
+          "label": "Analytic minimum separation reference",
+          "expected": 1.122462048309373,
+          "exactInterval": {
+            "lo": "225465871083150510103536198584393886994624935512707115622629/200867255532373784442745261542645325315275374222849104412672",
+            "hi": "1803726968665204080828289588675151095956999484101656924981033/1606938044258990275541962092341162602522202993782792835301376"
+          },
+          "units": "σ (reduced LJ length)",
+          "absoluteTolerance": 1e-12
+        }
+      ]
+    },
+    {
+      "id": "scaled-distance-equals-sigma",
+      "input": {
+        "initialDistance": 1.25,
+        "epsilon": 1.5,
+        "sigma": 1.25,
+        "cutoff": 3,
+        "maxIterations": 1000
+      },
+      "derivation": {
+        "sigmaOverInitialDistance": "1/1",
+        "initialEnergyReducedExact": "0/1",
+        "minimumEnergyReducedExact": "-3/2",
+        "minimumRawDistanceExactInterval": {
+          "lo": "1127329355415752550517680992921969434973124677563535578113145/803469022129495137770981046170581301261101496891396417650688",
+          "hi": "9018634843326020404141447943375755479784997420508284624905165/6427752177035961102167848369364650410088811975131171341205504"
+        },
+        "minimumNormalizedDistanceExactInterval": {
+          "lo": "225465871083150510103536198584393886994624935512707115622629/200867255532373784442745261542645325315275374222849104412672",
+          "hi": "1803726968665204080828289588675151095956999484101656924981033/1606938044258990275541962092341162602522202993782792835301376"
+        },
+        "proposalConsistency": {
+          "initialEnergyExact": "0",
+          "minimumEnergyExact": "-3/2",
+          "minimumDistanceExact": "(5/4)*2^(1/6)"
+        }
+      },
+      "initialExport": {
+        "firstXFloat32": 4.0,
+        "secondXFloat32": 5.25,
+        "rawSeparationExact": "5/4",
+        "normalizedSeparationExact": "1/1"
+      },
+      "scene": {
+        "coordinateConvention": "two centered sites on initial X axis; no inferred orientation or physical meaning",
+        "expectedCoordinatesDisplayAngstrom": [
+          [
+            -0.5612310241546865,
+            0.0,
+            0.0
+          ],
+          [
+            0.5612310241546865,
+            0.0,
+            0.0
+          ]
+        ],
+        "positiveXCoordinateExactInterval": {
+          "lo": "225465871083150510103536198584393886994624935512707115622629/401734511064747568885490523085290650630550748445698208825344",
+          "hi": "1803726968665204080828289588675151095956999484101656924981033/3213876088517980551083924184682325205044405987565585670602752"
+        },
+        "negativeXCoordinateExactInterval": {
+          "lo": "-1803726968665204080828289588675151095956999484101656924981033/3213876088517980551083924184682325205044405987565585670602752",
+          "hi": "-225465871083150510103536198584393886994624935512707115622629/401734511064747568885490523085290650630550748445698208825344"
+        },
+        "displayScale": "1 display Angstrom per reduced sigma",
+        "tolerances": {
+          "xCoordinateAbsolute": 8.000001e-06,
+          "yAndZCoordinateAbsolute": 1e-12,
+          "centerCoordinateSumAbsolute": 1e-12,
+          "sceneDistanceVsReportedNormalizedDistanceAbsolute": 1e-09
+        }
+      },
+      "metrics": [
+        {
+          "label": "Initial LJ pair energy",
+          "expected": 0.0,
+          "exact": "0/1",
+          "units": "reduced LJ energy units",
+          "absoluteTolerance": 2e-08
+        },
+        {
+          "label": "Analytic initial energy reference",
+          "expected": 0.0,
+          "exact": "0/1",
+          "units": "reduced LJ energy units",
+          "absoluteTolerance": 1e-12
+        },
+        {
+          "label": "Initial exported pair separation",
+          "expected": 1.0,
+          "exact": "1/1",
+          "units": "σ (reduced LJ length)",
+          "absoluteTolerance": 8.000000000000001e-11
+        },
+        {
+          "label": "Minimized LJ pair energy",
+          "expected": -1.5,
+          "exact": "-3/2",
+          "units": "reduced LJ energy units",
+          "absoluteTolerance": 2e-06
+        },
+        {
+          "label": "Minimized pair separation",
+          "expected": 1.122462048309373,
+          "exactInterval": {
+            "lo": "225465871083150510103536198584393886994624935512707115622629/200867255532373784442745261542645325315275374222849104412672",
+            "hi": "1803726968665204080828289588675151095956999484101656924981033/1606938044258990275541962092341162602522202993782792835301376"
+          },
+          "units": "σ (reduced LJ length)",
+          "absoluteTolerance": 1.6000000000000003e-05
+        },
+        {
+          "label": "Analytic minimum energy reference",
+          "expected": -1.5,
+          "exact": "-3/2",
+          "units": "reduced LJ energy units",
+          "absoluteTolerance": 0.0
+        },
+        {
+          "label": "Analytic minimum separation reference",
+          "expected": 1.122462048309373,
+          "exactInterval": {
+            "lo": "225465871083150510103536198584393886994624935512707115622629/200867255532373784442745261542645325315275374222849104412672",
+            "hi": "1803726968665204080828289588675151095956999484101656924981033/1606938044258990275541962092341162602522202993782792835301376"
+          },
+          "units": "σ (reduced LJ length)",
+          "absoluteTolerance": 1e-12
+        }
+      ]
+    }
+  ]
+}

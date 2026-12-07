@@ -44,6 +44,8 @@ test('current solver browser checker covers all twelve integrated numeric and PN
   assert.match(checker, /openmm-lj-energy-force-units-script-parity-and-changed-separation/u);
   assert.match(checker, /openmm-lj-pair\.png/u);
   assert.match(checker, /lammps-analytic-pair-minimum-float32-transport-changed-input-and-human-script-parity/u);
+  assert.match(checker, /lammps-curated-analytic-reference-fixture-is-frozen-and-bound/u);
+  assert.match(checker, /lammps-four-curated-cases-match-frozen-analytic-references-with-human-script-and-export/u);
   assert.match(checker, /lammps-lj-pair\.png/u);
   assert.match(checker, /webgpu-q-cpu-h2-reference-decomposition-script-parity-changed-geometry-and-scope-error/u);
   assert.match(checker, /webgpu-q-cpu-h2\.png/u);
@@ -135,9 +137,12 @@ test('current solver browser checker covers all twelve integrated numeric and PN
   assert.match(siteBuilder, /6500293ecb83b2f1db069be4a829685366b7ec221a11f41347e4478a881f93e0/u);
   assert.match(siteBuilder, /openmm-lj-curated-reference\.json/u);
   assert.match(siteBuilder, /e369866f9c6ac5fccad987d3bf1672cdf01b13472f187927f3aba8f6fee2bd7d/u);
+  assert.match(siteBuilder, /lammps-lj-curated-reference\.json/u);
+  assert.match(siteBuilder, /fa97bc574efdcfcfbb516a5b39a12640ad4e055edfbb3f2aa3a32075852181e0/u);
   assert.match(checker, /openmm-lj-curated-fixture-is-bound/u);
   assert.match(checker, /openmm-lj-four-curated-cases-match-frozen-reference-with-human-script-and-export/u);
-  assert.match(checker, /evidence\.checks\.length, 90/u);
+  assert.match(checker, /evidence\.checks\.length, 92/u);
+  assert.match(pagesWorkflow, /tests\/lammps-lj-curated-fixture\.test\.mjs/u);
   assert.match(pagesWorkflow, /tests\/first-party-gnm-correlation\.test\.mjs/u);
   assert.match(checker, /published-research-directory-separates-twelve-integrated-routes-from-eight-current-deferred-candidates/u);
   assert.match(checker, /candidateCount: 20, implementedCount: 12, researchOnlyCount: 0, skippedCount: 8/u);
