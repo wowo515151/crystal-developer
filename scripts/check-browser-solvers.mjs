@@ -2320,7 +2320,7 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
     const humanState = await page.evaluate(() => window.CrystalSolvers.getState());
     assert.equal(humanState.activeSolverId, 'first-party-anm'); assert.equal(humanState.hasResult, true); assert.deepEqual(humanState.result, human);
     assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'GRAPH · INTERACTIVE 3D');
-    assert.equal(await page.locator('#viewer-overlay').isVisible(), false); assert.equal(await page.locator('#reset-button').isEnabled(), true);
+    assert.equal(await page.locator('#viewer-overlay').isVisible(), false); assert.equal(await page.locator('#reset-camera').isEnabled(), true);
     const canvas = page.locator('#viewer-host canvas').first();
     const geometryNote = await page.locator('#geometry-note').textContent();
     assert.match(geometryNote, /Supplied Angstrom coordinates define contacts/u);

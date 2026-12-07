@@ -258,3 +258,18 @@ test('normal Pages build and deployed Chrome jobs both retain the bounded solver
   assert.match(siteBuilder, /This stored-field library contains acquired source data[\s\S]*?Separate runnable browser adapters/u);
   assert.match(siteBuilder, /solverCatalogue: \{ path: 'dataviewer\/solvers\/catalogue\.json'/u);
 });
+
+test('mass-weighted ANM checker selectors match unique solver-page IDs', () => {
+  const start = checker.indexOf('const massAnmActorEvidence = [];');
+  const end = checker.indexOf('const distanceCases =', start);
+  assert.ok(start >= 0 && end > start, 'mass-weighted ANM loop must be bounded in the checker source');
+  const block = checker.slice(start, end);
+  const selectorIds = [...block.matchAll(/#([A-Za-z][A-Za-z0-9_-]*)/gu)].map(match => match[1]);
+  const selectedIds = [...new Set(selectorIds)].sort();
+  const htmlIds = [...solverIndex.matchAll(/\bid=["']([^"']+)["']/gu)].map(match => match[1]);
+  assert.ok(selectedIds.length > 0, 'mass-weighted ANM block must inspect real DOM ids');
+  assert.equal(selectedIds.length, 6, 'the bounded ANM UI check covers its six expected DOM ids');
+  assert.equal(htmlIds.length, new Set(htmlIds).size, 'solver page DOM ids must be unique');
+  for (const id of selectedIds) assert.ok(htmlIds.includes(id), `checker selector #${id} must exist in solver index.html`);
+  assert.deepEqual(selectedIds, ['export-button', 'geometry-note', 'reset-camera', 'viewer-host', 'viewer-overlay', 'viewer-status']);
+});
