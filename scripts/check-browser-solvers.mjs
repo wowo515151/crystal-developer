@@ -2300,8 +2300,9 @@ async function run() {
   };
   const defaultPointCase = pointChargeFixture.cases[0];
   await openSolver('first-party-point-charge-coulomb');
-  const pointLicense = page.locator('#evidence-content a').filter({ hasText: 'View project license.' });
+  const pointLicense = page.locator('#evidence-content a').filter({ hasText: 'View bundled license.' });
   assert.equal(await pointLicense.count(), 1, 'first-party point-charge route must expose the project license');
+  assert.equal(await pointLicense.evaluate(link => link.href), projectLicenseUrl, 'point-charge notice link must resolve to the copied project LICENSE');
   assert.deepEqual(JSON.parse(await page.locator('#input-json').inputValue()), defaultPointCase.input,
     'point-charge default input matches the first frozen case');
   for (const fixtureCase of pointChargeFixture.cases) {
