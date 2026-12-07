@@ -34,6 +34,12 @@ const FIRST_PARTY = Object.freeze([
   'dataviewer/solvers/adapters/lammps-lj-contract.mjs',
   'dataviewer/solvers/adapters/lammps-lj-adapter.mjs',
   'dataviewer/solvers/adapters/lammps-lj-worker.mjs',
+  'dataviewer/solvers/adapters/lammps-dispatcher.mjs',
+  'dataviewer/solvers/adapters/lammps-harmonic-valence-contract.mjs',
+  'dataviewer/solvers/adapters/lammps-harmonic-valence-adapter.mjs',
+  'dataviewer/solvers/adapters/lammps-harmonic-valence-worker.mjs',
+  'tests/lammps-harmonic-valence.test.mjs',
+  'tests/fixtures/lammps-harmonic-valence-reference.json',
   'dataviewer/solvers/adapter-contract.mjs',
   'dataviewer/solvers/registry.mjs',
   'dataviewer/solvers/app.mjs',
@@ -60,6 +66,15 @@ const FIRST_PARTY = Object.freeze([
   'scripts/lammps-source-packet-policy.test.mjs',
   '.github/workflows/lammps-source-packet-inspection.yml',
 ]);
+assert.equal(FIRST_PARTY.length, 42, 'the selected first-party packet adds six harmonic-mode files to the existing 36');
+for (const relative of [
+  'dataviewer/solvers/adapters/lammps-dispatcher.mjs',
+  'dataviewer/solvers/adapters/lammps-harmonic-valence-contract.mjs',
+  'dataviewer/solvers/adapters/lammps-harmonic-valence-adapter.mjs',
+  'dataviewer/solvers/adapters/lammps-harmonic-valence-worker.mjs',
+  'tests/lammps-harmonic-valence.test.mjs',
+  'tests/fixtures/lammps-harmonic-valence-reference.json',
+]) assert.ok(FIRST_PARTY.includes(relative), `harmonic source path missing: ${relative}`);
 const SOURCE_EXTENSIONS = new Set([
   '.c', '.cc', '.cpp', '.cxx', '.h', '.hh', '.hpp', '.hxx', '.f', '.for', '.f77', '.f90', '.f95', '.f03',
   '.inc', '.py', '.sh', '.bash', '.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx', '.d.ts', '.json', '.yaml', '.yml',

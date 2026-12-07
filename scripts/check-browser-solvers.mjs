@@ -18,7 +18,7 @@ const REPORT = path.join(OUTPUT, 'solver-browser.json');
 const SITE_ROOT = path.resolve('dist');
 const MAX_JSON = 1_000_000;
 const MAX_PNG = 8 * 1024 * 1024;
-const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'first-party-gnm-cube.png', 'first-party-anm-tetrahedron.png', 'first-party-distance-geometry-tetrahedron.png', 'first-party-proper-superposition.png', 'first-party-mass-inertia.png', 'first-party-point-charge-coulomb.png', 'first-party-debye-point-scattering.png']);
+const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'first-party-gnm-cube.png', 'first-party-anm-tetrahedron.png', 'first-party-distance-geometry-tetrahedron.png', 'first-party-proper-superposition.png', 'first-party-mass-inertia.png', 'first-party-point-charge-coulomb.png', 'first-party-debye-point-scattering.png', 'lammps-harmonic-valence.png']);
 const LAMMPS_ASSET_PREFIX = 'assets/solvers/lammps-js-1.6.2-c6e5499/';
 const LAMMPS_ARCHIVE_MAX_BYTES = 100 * 1024 * 1024;
 const LAMMPS_MODULE_MAX_BYTES = 20 * 1024 * 1024;
@@ -320,6 +320,14 @@ async function run() {
   assert.equal(lammpsLJFixture.state, 'frozen-analytic-development-reference-before-any-new-case-engine-comparison');
   assert.equal(lammpsLJFixture.cases.length, 4);
   assert.ok(lammpsLJFixture.cases.every(item => item.metrics.length === 7));
+  const harmonicFixtureBytes = readFileSync(new URL('../tests/fixtures/lammps-harmonic-valence-reference.json', import.meta.url));
+  const harmonicFixtureSha256 = sha256(harmonicFixtureBytes);
+  assert.equal(harmonicFixtureSha256, '59502e763f862de9f3cb6d6b6f1465d00cc168fae8713d5db4a542841b12b724');
+  assert.equal(harmonicFixtureBytes.length, 47417);
+  const harmonicFixture = JSON.parse(harmonicFixtureBytes.toString('utf8'));
+  assert.equal(harmonicFixture.cases.length, 4);
+  assert.equal(harmonicFixture.metricScalarCount, 12);
+  assert.equal(harmonicFixture.centeredCoordinateScalarCount, 30);
   check('lammps-curated-analytic-reference-fixture-is-frozen-and-bound', {
     sha256: lammpsLJFixtureSha256, bytes: lammpsLJFixtureBytes.length,
     caseIds: lammpsLJFixture.cases.map(item => item.id), metricCountPerCase: 7,
@@ -1275,6 +1283,156 @@ async function run() {
     defaultCanvas: { screenshot: lammpsImage.name, sha256: lammpsImage.sha256, containedInFrame: true, fromBaselineCase: true },
     cases: lammpsCuratedObservations,
   });
+
+
+  check('lammps-harmonic-reference-fixture-pinned-and-four-cases-bound', {
+    sha256: harmonicFixtureSha256, bytes: harmonicFixtureBytes.length, caseCount: harmonicFixture.cases.length,
+    expectedMetricScalars: harmonicFixture.metricScalarCount, expectedCenteredCoordinateScalars: harmonicFixture.centeredCoordinateScalarCount,
+    tolerances: harmonicFixture.comparison, sourceOnly: true,
+  });
+  const harmonicInputs = [
+    { exampleId: 'harmonic-bond-baseline', input: { name: 'bond-baseline', coordinatesReduced: [[0,0,0],[2,0,0]], siteLabels: ['A','B'], bonds: [{ i:0,j:1,forceConstant:2,equilibriumDistance:1.5 }], angles: [] } },
+    { exampleId: 'harmonic-bond-force-constant-scale', input: { name: 'bond-force-constant-scale', coordinatesReduced: [[0,0,0],[2,0,0]], siteLabels: ['A','B'], bonds: [{ i:0,j:1,forceConstant:4,equilibriumDistance:1.5 }], angles: [] } },
+    { exampleId: 'harmonic-angle-right-angle', input: { name: 'angle-right-angle', coordinatesReduced: [[0,0,0],[2,0,0],[2,2,0]], siteLabels: ['A','B','C'], bonds: [], angles: [{ i:0,center:1,j:2,forceConstant:2,equilibriumDegrees:60 }] } },
+    { exampleId: 'harmonic-combined-bond-and-angle', input: { name: 'combined-bond-and-angle', coordinatesReduced: [[0,0,0],[2,0,0],[2,2,0]], siteLabels: ['A','B','C'], bonds: [{ i:0,j:1,forceConstant:2,equilibriumDistance:1.5 }], angles: [{ i:0,center:1,j:2,forceConstant:2,equilibriumDegrees:60 }] } },
+  ];
+  const harmonicListing = await page.evaluate(() => window.CrystalSolvers.list().find(item => item.id === 'lammps-lj-pair'));
+  const harmonicExamples = harmonicListing?.examples || [];
+  assert.equal(harmonicExamples.filter(item => item.id.startsWith('harmonic-')).length, 4);
+  assert.deepEqual(harmonicInputs.map(item => harmonicExamples.find(example => example.id === item.exampleId)?.input), harmonicInputs.map(item => item.input));
+  assert.ok(harmonicExamples.some(item => item.id === 'baseline'), 'existing LJ baseline remains listed');
+  check('lammps-harmonic-curated-choices-show-exact-schema-and-existing-lj-choice-remains', {
+    harmonicChoiceCount: 4, harmonicInputKeys: ['name','coordinatesReduced','siteLabels','bonds','angles'],
+    existingLJBaselineRetained: true,
+  });
+
+  const harmonicById = new Map(harmonicFixture.cases.map(item => [item.id, item]));
+  const harmonicObserved = [];
+  const assertHarmonic = (result, requested, ref, actor) => {
+    assert.equal(result.metrics.length, 3);
+    const metrics = result.metrics.map((metric, index) => {
+      const expected = ref.metrics[index];
+      assert.equal(metric.label, expected.label); assert.equal(metric.units, expected.units);
+      finite(metric.value, `${requested.name} ${actor} metric ${index}`);
+      const tol = harmonicFixture.comparison.energy;
+      assert.ok(Math.abs(metric.value - expected.value) <= tol.absolute + tol.relative * Math.abs(expected.value),
+        `${requested.name} ${actor} metric ${index} differs from frozen source oracle`);
+      return { label: metric.label, value: metric.value, units: metric.units };
+    });
+    const coordinates = result.network?.nodeCoordinatesAngstrom;
+    const expectedCoordinates = ref.centeredSuppliedCoordinates.map(node => node.value);
+    assert.equal(coordinates?.length, requested.siteLabels.length);
+    for (let site = 0; site < coordinates.length; site++) for (let axis = 0; axis < 3; axis++) {
+      finite(coordinates[site][axis], `${requested.name} ${actor} coordinate ${site}/${axis}`);
+      assert.ok(Math.abs(coordinates[site][axis] - expectedCoordinates[site][axis]) <= harmonicFixture.comparison.centeredSuppliedCoordinates.absolute);
+    }
+    assert.deepEqual(result.network.nodeLabels, requested.siteLabels);
+    assert.deepEqual(result.network.edges, []); assert.equal(result.network.nodeValues, null);
+    assert.match(result.provenance?.scope || '', /no forces, minimization, or dynamics/u);
+    return { metrics, coordinates: coordinates.map(point => [...point]), labels: [...result.network.nodeLabels], edges: result.network.edges, nodeValues: result.network.nodeValues };
+  };
+  await openSolver('lammps-lj-pair');
+  let harmonicImage = null;
+  for (const item of harmonicInputs) {
+    const fixtureId = item.input.name;
+    const ref = harmonicById.get(fixtureId); assert.ok(ref, `reference for ${fixtureId}`);
+    await loadCuratedExample('lammps-lj-pair', item.exampleId, item.input);
+    const human = await runLoadedHuman('lammps-lj-pair');
+    const humanValues = assertHarmonic(human, item.input, ref, 'human');
+    if (!harmonicImage) harmonicImage = capture('lammps-harmonic-valence.png', await page.locator('#viewer-host canvas').first().screenshot());
+    const scripted = await page.evaluate(async input => window.CrystalSolvers.run('lammps-lj-pair', input), item.input);
+    const scriptValues = assertHarmonic(scripted, item.input, ref, 'script');
+    assert.deepEqual(scripted, human, `${fixtureId}: human/script full result parity`);
+    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#export-button').click()]);
+    const exported = JSON.parse(readFileSync(await download.path(), 'utf8'));
+    assert.deepEqual(exported, human, `${fixtureId}: export JSON parity`);
+    harmonicObserved.push({ id: fixtureId, expected: ref.metrics.map(metric => metric.value), human: humanValues, script: scriptValues, exportMatchesHuman: true });
+  }
+  assert.equal(harmonicObserved.length, 4);
+  const harmonicPerPhaseScalars = harmonicObserved.reduce((sum, item) => sum + item.human.metrics.length + item.script.metrics.length
+    + item.human.coordinates.flat().length + item.script.coordinates.flat().length, 0);
+  assert.equal(harmonicPerPhaseScalars, 84);
+  assert.ok(harmonicImage, 'harmonic scene capture must follow a harmonic result');
+  check('lammps-harmonic-four-cases-human-script-metrics-coordinates-and-export-parity', {
+    cases: harmonicObserved, uniqueFrozenExpectedScalars: 42, observedScalarsAcrossHumanAndScriptThisPhase: harmonicPerPhaseScalars,
+    projectedObservedScalarsAcrossBuildAndDeployedPhases: 168, metricTolerance: harmonicFixture.comparison.energy,
+    coordinateTolerance: harmonicFixture.comparison.centeredSuppliedCoordinates,
+    screenshot: harmonicImage.name, screenshotSha256: harmonicImage.sha256,
+  });
+  const defaultHarmonic = harmonicInputs[0].input;
+  const firstHarmonic = await runHuman(defaultHarmonic);
+  const harmonicBounds = await page.evaluate(() => {
+    const frame=document.querySelector('.viewer-frame')?.getBoundingClientRect(), canvas=document.querySelector('#viewer-host canvas')?.getBoundingClientRect();
+    return frame&&canvas ? { frame:{left:frame.left,top:frame.top,right:frame.right,bottom:frame.bottom}, canvas:{left:canvas.left,top:canvas.top,right:canvas.right,bottom:canvas.bottom} } : null;
+  });
+  assert.ok(harmonicBounds && harmonicBounds.canvas.left>=harmonicBounds.frame.left-1 && harmonicBounds.canvas.top>=harmonicBounds.frame.top-1
+    && harmonicBounds.canvas.right<=harmonicBounds.frame.right+1 && harmonicBounds.canvas.bottom<=harmonicBounds.frame.bottom+1);
+  assert.deepEqual(firstHarmonic.network.nodeLabels, defaultHarmonic.siteLabels);
+  assert.deepEqual(firstHarmonic.network.edges, []); assert.equal(firstHarmonic.network.nodeValues, null);
+  check('lammps-harmonic-human-view-shows-centered-finite-caller-sites-without-edges', {
+    labels: firstHarmonic.network.nodeLabels, edges: firstHarmonic.network.edges, nodeValues: firstHarmonic.network.nodeValues, viewerContained: true,
+  });
+
+  const validAngleHarmonic = { name:'angle-valid-reset', coordinatesReduced:[[0,0,0],[2,0,0],[2,2,0]], siteLabels:['A','B','C'], bonds:[], angles:[{i:0,center:1,j:2,forceConstant:2,equilibriumDegrees:60}] };
+  const invalidHarmonicTopologies = [
+    { id:'self-bond', valid:defaultHarmonic, input:{...defaultHarmonic,bonds:[{i:0,j:0,forceConstant:2,equilibriumDistance:1.5}]} },
+    { id:'duplicate-bond', valid:defaultHarmonic, input:{...defaultHarmonic,bonds:[{i:0,j:1,forceConstant:2,equilibriumDistance:1.5},{i:0,j:1,forceConstant:2,equilibriumDistance:1.5}]} },
+    { id:'reversed-equivalent-angle', valid:validAngleHarmonic, input:{...validAngleHarmonic,angles:[{i:0,center:1,j:2,forceConstant:2,equilibriumDegrees:60},{i:2,center:1,j:0,forceConstant:2,equilibriumDegrees:60}]} },
+    { id:'out-of-range-bond', valid:defaultHarmonic, input:{...defaultHarmonic,bonds:[{i:0,j:2,forceConstant:2,equilibriumDistance:1.5}]} },
+  ];
+  const invalidHarmonicObservations=[];
+  for (const invalidCase of invalidHarmonicTopologies) {
+    await runHuman(invalidCase.valid);
+    await page.locator('#input-json').fill(JSON.stringify(invalidCase.input)); await page.locator('#run-button').click();
+    await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'error', null, { timeout: 20000 });
+    const statusText=(await page.locator('#run-status').textContent()).trim();
+    assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}');
+    assert.match(await page.locator('#metric-body').textContent(), /No numeric results yet/u);
+    assert.equal(await page.locator('#export-button').isDisabled(), true);
+    assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'NO MODEL');
+    const invalidState = await page.evaluate(() => window.CrystalSolvers.getState());
+    assert.equal(invalidState.hasResult, false); assert.equal(invalidState.result, null);
+    invalidHarmonicObservations.push({id:invalidCase.id,status:statusText.slice(0,200),successPrecededError:true,allStaleOutputsCleared:true});
+  }
+  check('lammps-harmonic-invalid-topology-rejected-and-clears-stale-output', { cases:invalidHarmonicObservations, caseCount:invalidHarmonicObservations.length });
+
+  const harmonicHookProbe = await page.evaluate(async input => {
+    let getterCalls=0,toJSONCalls=0;
+    const coordinates=[[0,0,0],[2,0,0]];
+    Object.defineProperty(coordinates[1], '0', { enumerable:true, configurable:true, get(){ getterCalls++; return 2; } });
+    const getterDescriptor=Object.getOwnPropertyDescriptor(coordinates[1],'0');
+    getterDescriptor.get.call(coordinates[1]);
+    const getterPositiveControlCalls=getterCalls; getterCalls=0;
+    const getterInput={...input, coordinatesReduced:coordinates};
+    const weights=input.bonds.slice(); Object.defineProperty(weights,'toJSON',{value(){toJSONCalls++;return weights;}});
+    const toJSONDescriptor=Object.getOwnPropertyDescriptor(weights,'toJSON');
+    toJSONDescriptor.value.call(weights);
+    const toJSONPositiveControlCalls=toJSONCalls; toJSONCalls=0;
+    const toJSONInput={...input,bonds:weights};
+    const attempt=async value=>{try{await window.CrystalSolvers.run('lammps-lj-pair',value);return 'resolved';}catch(e){return e?.name||'error';}};
+    const getter=await attempt(getterInput), toJSON=await attempt(toJSONInput);
+    return {getter,toJSON,getterCalls,toJSONCalls,getterPositiveControlCalls,toJSONPositiveControlCalls};
+  }, defaultHarmonic);
+  assert.deepEqual(harmonicHookProbe, { getter:'TypeError', toJSON:'TypeError', getterCalls:0, toJSONCalls:0, getterPositiveControlCalls:1, toJSONPositiveControlCalls:1 });
+  check('lammps-harmonic-accessors-and-tojson-rejected-with-zero-invocations', harmonicHookProbe);
+
+  await runHuman(defaultHarmonic);
+  const harmonicPending = await page.evaluate(async input => {
+    const pending=window.CrystalSolvers.run('lammps-lj-pair',input);
+    document.querySelector('#cancel-button').click(); const [result]=await Promise.allSettled([pending]);
+    return {state:result.status,name:result.reason?.name};
+  }, { ...defaultHarmonic, angles:[{i:0,center:1,j:2,forceConstant:2,equilibriumDegrees:60}], coordinatesReduced:[[0,0,0],[2,0,0],[2,2,0]],siteLabels:['A','B','C'],bonds:[] });
+  assert.deepEqual(harmonicPending,{state:'rejected',name:'AbortError'});
+  await page.locator('#clear-button').click();
+  assert.equal((await page.locator('#raw-output').textContent()).trim(),'{}');
+  assert.match(await page.locator('#metric-body').textContent(), /No numeric results yet/u);
+  assert.equal(await page.locator('#export-button').isDisabled(),true);
+  assert.equal((await page.locator('#viewer-status').textContent()).trim(),'NO MODEL');
+  const clearedHarmonicState = await page.evaluate(() => window.CrystalSolvers.getState());
+  assert.equal(clearedHarmonicState.hasResult,false); assert.equal(clearedHarmonicState.result,null);
+  const harmonicWorkerCsp = await page.evaluate(() => window.__solverCheckCspViolations || []);
+  assert.deepEqual(harmonicWorkerCsp, []);
+  check('lammps-harmonic-cancel-error-clear-and-same-origin-worker-csp', { cancellation:harmonicPending, invalidInputErrorCleared:true, cleared:true, cspViolations:harmonicWorkerCsp.length, workerURL:'same-origin relative module worker' });
 
   const huckelCases = Object.fromEntries(huckelFixture.cases.map(item => [item.input.name, item]));
   const assertHuckelReference = (result, fixtureCase, label) => {
@@ -2634,7 +2792,7 @@ async function run() {
     requestFailureScope: 'Diagnostic only; may include worker termination during explicit cancellation or clear.',
     cspViolationCount: cspReport.count, cspSamples: cspReport.events.slice(0, 8),
   });
-  assert.equal(evidence.checks.length, 106, 'the full report retains ninety-two existing checks plus seven point-charge and seven Debye checks');
+  assert.equal(evidence.checks.length, 113, 'the full report retains all prior checks and adds seven bounded harmonic-mode checks');
 }
 
 try {

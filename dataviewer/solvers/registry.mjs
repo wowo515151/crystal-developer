@@ -5,7 +5,7 @@ import { runOpenChemLibMMFF94 } from './adapters/openchemlib-adapter.mjs';
 import { runQftRHFSTO3G } from './adapters/qft-rhf-sto3g-adapter.mjs';
 import { runNmaJsGNM } from './adapters/nmajs-adapter.mjs';
 import { runOpenMMLennardJones } from './adapters/openmm-lj-adapter.mjs';
-import { lammpsLJAdapter } from './adapters/lammps-lj-adapter.mjs';
+import { lammpsDispatcher } from './adapters/lammps-dispatcher.mjs';
 import { runWebgpuQCpuH2 } from './adapters/webgpu-q-adapter.mjs';
 import { runHuckelPi } from './adapters/huckel-pi-adapter.mjs';
 import { runFirstPartyGNM } from './adapters/first-party-gnm-adapter.mjs';
@@ -118,18 +118,22 @@ export const solverRegistry = Object.freeze([Object.freeze({
   ],
   run: runOpenMMLennardJones,
 }), Object.freeze({
-  id: lammpsLJAdapter.id,
-  name: 'LAMMPS · two-site reduced Lennard–Jones',
-  description: 'Run a fixed two-site, nonperiodic Lennard–Jones pair with the pinned serial LAMMPS WebAssembly runtime. Reports raw reduced-unit energy, Float32 coordinate separation, and an analytic minimum comparison.',
+  id: lammpsDispatcher.id,
+  name: 'LAMMPS · reduced LJ and explicit valence',
+  description: 'Existing two-site reduced Lennard–Jones mode plus a bounded static explicit harmonic bond/angle energy mode using the pinned serial LAMMPS WebAssembly runtime.',
   status: 'Browser adapter',
-  browserExecution: 'Pinned lammps.js 1.6.2 serial WebAssembly runs in a disposable same-origin worker with package hooks disabled at staging.',
-  outputEvidence: 'Reports the initial energy against the analytic 12/6 pair equation, Float32-exported pair separation, minimized energy and separation against the analytic minimum, and a schematic display-only site pair.',
+  browserExecution: 'Pinned lammps.js 1.6.2 serial WebAssembly runs in a disposable same-origin worker. Harmonic mode accepts explicit bounded reduced-unit topology and requests static run 0 only.',
+  outputEvidence: 'Existing LJ outputs remain unchanged. Harmonic mode reports raw total, bond and angle energies and centered caller-supplied schematic points; no forces, minimization or inferred topology.',
   inputExample: { initialDistance: 1.5, epsilon: 1, sigma: 1, cutoff: 2.5, maxIterations: 1000 },
   curatedExamples: [
     { id: 'baseline', label: 'Baseline · ε=1 σ=1', input: { initialDistance: 1.5, epsilon: 1, sigma: 1, cutoff: 2.5, maxIterations: 1000 } },
     { id: 'epsilon-half', label: 'Half ε · same initial separation', input: { initialDistance: 1.5, epsilon: 0.5, sigma: 1, cutoff: 2.5, maxIterations: 1000 } },
     { id: 'sigma-three-quarters', label: 'Three-quarter σ · same initial separation', input: { initialDistance: 1.5, epsilon: 1, sigma: 0.75, cutoff: 2.5, maxIterations: 1000 } },
     { id: 'scaled-distance-equals-sigma', label: 'Initial separation equals σ', input: { initialDistance: 1.25, epsilon: 1.5, sigma: 1.25, cutoff: 3, maxIterations: 1000 } },
+    { id: 'harmonic-bond-baseline', label: 'Harmonic bond · baseline', input: { name: 'bond-baseline', coordinatesReduced: [[0,0,0],[2,0,0]], siteLabels: ['A','B'], bonds: [{ i:0,j:1,forceConstant:2,equilibriumDistance:1.5 }], angles: [] } },
+    { id: 'harmonic-bond-force-constant-scale', label: 'Harmonic bond · doubled force constant', input: { name: 'bond-force-constant-scale', coordinatesReduced: [[0,0,0],[2,0,0]], siteLabels: ['A','B'], bonds: [{ i:0,j:1,forceConstant:4,equilibriumDistance:1.5 }], angles: [] } },
+    { id: 'harmonic-angle-right-angle', label: 'Harmonic angle · right angle', input: { name: 'angle-right-angle', coordinatesReduced: [[0,0,0],[2,0,0],[2,2,0]], siteLabels: ['A','B','C'], bonds: [], angles: [{ i:0,center:1,j:2,forceConstant:2,equilibriumDegrees:60 }] } },
+    { id: 'harmonic-combined-bond-and-angle', label: 'Harmonic bond and angle', input: { name: 'combined-bond-and-angle', coordinatesReduced: [[0,0,0],[2,0,0],[2,2,0]], siteLabels: ['A','B','C'], bonds: [{ i:0,j:1,forceConstant:2,equilibriumDistance:1.5 }], angles: [{ i:0,center:1,j:2,forceConstant:2,equilibriumDegrees:60 }] } },
   ],
   evidence: [
     { title: 'Pinned lammps.js wrapper source', url: 'https://github.com/andeplane/lammps.js/tree/c6e5499716c87ba688d60e9b90edbc49d5fb748c', checkedAt: '2026-12-06' },
@@ -144,13 +148,13 @@ export const solverRegistry = Object.freeze([Object.freeze({
   licenseNotice: 'The pinned wrapper and native LAMMPS source LICENSE files are GPL-2.0. The npm manifest separately claims MIT and is retained as provenance. Full wrapper/native GPL-2.0, project MIT, and 3Dmol BSD-3-Clause texts are published beside the source packet. The runtime manifest lists source/archive SHA-256 hashes and the selected build recipe.',
   licenseUrl: '../../assets/solvers/lammps-js-1.6.2-c6e5499/notices/THIRD_PARTY_NOTICES.txt',
   limits: [
-    'Exactly two generic nonperiodic LJ sites with caller-supplied reduced epsilon, sigma, cutoff, initial separation, and iteration limit. No arbitrary LAMMPS commands are accepted.',
-    'This is one pair-potential calculation and local minimization, not general molecular dynamics, material modeling, or physical species parameterization.',
-    'Reported energy values are raw reduced Lennard–Jones energy units and are not divided by the supplied epsilon coefficient. Length metrics are reduced by sigma.',
+    'LJ mode remains exactly two generic nonperiodic sites. Harmonic mode accepts 2–8 generic sites with explicit bounded bond/angle records; no arbitrary LAMMPS commands are accepted.',
+    'LJ mode is one pair-potential calculation and local minimization, not general molecular dynamics, material modeling, or physical species parameterization.',
+    'For LJ mode, reported energy values are raw reduced Lennard–Jones energy units and are not divided by the supplied epsilon coefficient; its length metrics are reduced by sigma.',
     'Displayed sites are schematic only. They are not Argon atoms or physical molecular coordinates.',
-    'The public packet records the pinned selected source/build closure but makes no independent rebuild or bit-identical runtime claim.',
+    'Harmonic mode reports static explicit reduced-unit valence energies only; no forces, minimization, dynamics, physical mapping or molecular-accuracy claim. The public packet records the pinned selected source/build closure but makes no independent rebuild or bit-identical runtime claim.',
   ],
-  run: lammpsLJAdapter.run,
+  run: lammpsDispatcher.run,
 }), Object.freeze({
   id: 'webgpu-q-cpu-h2',
   name: 'webgpu-q · CPU RHF / STO-3G H₂',

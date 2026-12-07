@@ -213,6 +213,16 @@ assert.equal(lammpsLJCuratedFixtureBytes.length, 24323, 'LAMMPS LJ fixture must 
 const lammpsLJCuratedFixture = JSON.parse(lammpsLJCuratedFixtureBytes.toString('utf8'));
 assert.equal(lammpsLJCuratedFixture.cases.length, 4);
 assert.ok(lammpsLJCuratedFixture.cases.every(item => item.metrics.length === 7));
+const harmonicValenceFixturePath = 'tests/fixtures/lammps-harmonic-valence-reference.json';
+const harmonicValenceFixtureBytes = readFileSync(path.join(root, harmonicValenceFixturePath));
+const harmonicValenceFixtureSha256 = sha256(harmonicValenceFixtureBytes);
+assert.equal(harmonicValenceFixtureSha256, '59502e763f862de9f3cb6d6b6f1465d00cc168fae8713d5db4a542841b12b724');
+assert.equal(harmonicValenceFixtureBytes.length, 47417);
+const harmonicValenceFixture = JSON.parse(harmonicValenceFixtureBytes.toString('utf8'));
+assert.equal(harmonicValenceFixture.cases.length, 4);
+assert.ok(harmonicValenceFixture.cases.every(item => item.metrics.length === 3));
+assert.equal(harmonicValenceFixture.metricScalarCount, 12);
+assert.equal(harmonicValenceFixture.centeredCoordinateScalarCount, 30);
 // The old R1 inventory is preserved as provenance. It describes the original
 // workbench build and is expressly superseded for final-site path claims.
 const priorInventory = JSON.parse(readFileSync(path.join(dist, 'asset-inventory.json'), 'utf8'));
@@ -311,6 +321,7 @@ const record = {
       bytes: openmmLJCuratedFixtureBytes.length, sha256: openmmLJCuratedFixtureSha256,
       cases: openmmLJCuratedFixture.cases.length, tolerances: openmmLJCuratedFixture.prospectiveTolerances,
       note: 'Frozen exact-rational two-site LJ references for source and hosted UI checks; fixture remains source-only.' },
+    lammpsHarmonicValenceFixture: { sourceOnly: true, path: harmonicValenceFixturePath, bytes: harmonicValenceFixtureBytes.length, sha256: harmonicValenceFixtureSha256, cases: harmonicValenceFixture.cases.length, metricValues: harmonicValenceFixture.metricScalarCount, centeredCoordinateComponents: harmonicValenceFixture.centeredCoordinateScalarCount, tolerances: harmonicValenceFixture.comparison, note: 'Frozen source-only analytic reference for explicit reduced-unit static harmonic valence calculations; not copied into the public bundle and not a physical-accuracy claim.' },
     lammpsLJCuratedFixture: { sourceOnly: true, path: lammpsLJCuratedFixturePath,
       bytes: lammpsLJCuratedFixtureBytes.length, sha256: lammpsLJCuratedFixtureSha256,
       cases: lammpsLJCuratedFixture.cases.length, metricCountPerCase: 7,

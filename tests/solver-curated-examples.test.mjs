@@ -23,10 +23,17 @@ const properOblique = fixture('./fixtures/first-party-proper-rigid-superposition
 const massInertia = fixture('./fixtures/first-party-mass-inertia-reference.json', 'c67720e480b8d60cbd1d141a042332d9f7ad21106c92d885f3df2726c65103a3', 25709);
 const openmmLJ = fixture('./fixtures/openmm-lj-curated-reference.json', 'e369866f9c6ac5fccad987d3bf1672cdf01b13472f187927f3aba8f6fee2bd7d', 8302);
 const lammpsLJ = fixture('./fixtures/lammps-lj-curated-reference.json', 'fa97bc574efdcfcfbb516a5b39a12640ad4e055edfbb3f2aa3a32075852181e0', 24323);
+const harmonicValence = fixture('./fixtures/lammps-harmonic-valence-reference.json', '59502e763f862de9f3cb6d6b6f1465d00cc168fae8713d5db4a542841b12b724', 47417);
+const harmonicInputs = [
+  { id: 'harmonic-bond-baseline', input: { name: 'bond-baseline', coordinatesReduced: [[0,0,0],[2,0,0]], siteLabels: ['A','B'], bonds: [{ i:0,j:1,forceConstant:2,equilibriumDistance:1.5 }], angles: [] } },
+  { id: 'harmonic-bond-force-constant-scale', input: { name: 'bond-force-constant-scale', coordinatesReduced: [[0,0,0],[2,0,0]], siteLabels: ['A','B'], bonds: [{ i:0,j:1,forceConstant:4,equilibriumDistance:1.5 }], angles: [] } },
+  { id: 'harmonic-angle-right-angle', input: { name: 'angle-right-angle', coordinatesReduced: [[0,0,0],[2,0,0],[2,2,0]], siteLabels: ['A','B','C'], bonds: [], angles: [{ i:0,center:1,j:2,forceConstant:2,equilibriumDegrees:60 }] } },
+  { id: 'harmonic-combined-bond-and-angle', input: { name: 'combined-bond-and-angle', coordinatesReduced: [[0,0,0],[2,0,0],[2,2,0]], siteLabels: ['A','B','C'], bonds: [{ i:0,j:1,forceConstant:2,equilibriumDistance:1.5 }], angles: [{ i:0,center:1,j:2,forceConstant:2,equilibriumDegrees:60 }] } },
+];
 const pointCharge = fixture('./fixtures/first-party-point-charge-coulomb-reference.json', '230a832790474ab0318de757c3978953788a2af17208beabbe3ad750f6398003', 58182);
 const debye = fixture('./fixtures/first-party-debye-point-scattering-reference.json', 'f4ed5a6cde02a644cc48c4da0be6263d8707a6e8cb40c8b6b45cb24dd32f9581', 48707);
 
-test('script list exposes exactly thirty-six curated inputs matching frozen references', () => {
+test('script list exposes exactly forty curated inputs matching frozen references', () => {
   const routes = new Map(publicSolverList().map(entry => [entry.id, entry]));
   const expected = [
     ['huckel-pi', huckel.cases.filter(item => ['benzene-c6-cycle', 'open-c6-zigzag-chain'].includes(item.input.name))],
@@ -36,7 +43,7 @@ test('script list exposes exactly thirty-six curated inputs matching frozen refe
     ['first-party-proper-superposition', properSuperposition.cases],
     ['first-party-mass-inertia', massInertia.cases],
     ['openmm-lj-pair', openmmLJ.cases],
-    ['lammps-lj-pair', lammpsLJ.cases],
+    ['lammps-lj-pair', [...lammpsLJ.cases, ...harmonicInputs]],
     ['first-party-point-charge-coulomb', pointCharge.cases],
     ['first-party-debye-point-scattering', debye.cases.map(item => ({ id: item.input.name, input: item.input }))],
   ];
@@ -53,7 +60,7 @@ test('script list exposes exactly thirty-six curated inputs matching frozen refe
       count++;
     }
   }
-  assert.equal(count, 36);
+  assert.equal(count, 40);
   const allListed = publicSolverList().flatMap(route => route.examples.map(item => `${route.id}:${item.id}`)).sort();
   assert.deepEqual(allListed, [
     'first-party-anm:anm-tetrahedron-full-gamma1', 'first-party-anm:anm-tetrahedron-full-gamma2',
@@ -73,7 +80,9 @@ test('script list exposes exactly thirty-six curated inputs matching frozen refe
     'first-party-point-charge-coulomb:mixed-charge-triangle', 'first-party-point-charge-coulomb:oblique-scaled-triangle',
     'first-party-debye-point-scattering:equal_pair_3_4_5', 'first-party-debye-point-scattering:signed_pair_zero_forward',
     'first-party-debye-point-scattering:signed_triangle_3_4_5', 'first-party-debye-point-scattering:rotated_scaled_translated_weight_scaled_triangle',
-  ].sort(), 'only the thirty-six explicitly reviewed examples are listed');
+    'lammps-lj-pair:harmonic-angle-right-angle', 'lammps-lj-pair:harmonic-bond-baseline',
+    'lammps-lj-pair:harmonic-bond-force-constant-scale', 'lammps-lj-pair:harmonic-combined-bond-and-angle',
+  ].sort(), 'only the forty explicitly reviewed examples are listed');
   assert.deepEqual(routes.get('huckel-pi').inputExample, routes.get('huckel-pi').examples[0].input);
   assert.deepEqual(routes.get('first-party-gnm').inputExample, routes.get('first-party-gnm').examples[0].input);
   assert.deepEqual(routes.get('first-party-anm').inputExample, routes.get('first-party-anm').examples[0].input);
@@ -82,6 +91,7 @@ test('script list exposes exactly thirty-six curated inputs matching frozen refe
   assert.deepEqual(routes.get('first-party-mass-inertia').inputExample, routes.get('first-party-mass-inertia').examples[0].input);
   assert.deepEqual(routes.get('openmm-lj-pair').inputExample, routes.get('openmm-lj-pair').examples[0].input);
   assert.deepEqual(routes.get('lammps-lj-pair').inputExample, routes.get('lammps-lj-pair').examples[0].input);
+  assert.equal(harmonicValence.cases.length, 4, 'harmonic reference inputs are supplied explicitly and expected values remain separate');
   assert.deepEqual(routes.get('first-party-point-charge-coulomb').inputExample, routes.get('first-party-point-charge-coulomb').examples[0].input);
   assert.deepEqual(routes.get('first-party-debye-point-scattering').inputExample, routes.get('first-party-debye-point-scattering').examples[0].input);
   assert.equal(properOblique.state, 'supplemental exact analytic development reference frozen before root target inspection or execution');

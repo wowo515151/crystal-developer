@@ -133,3 +133,9 @@ test('private manual workflow is hosted, exact-ref gated, no-execution and JSON-
   assert.match(script, /retainPayload: false/u);
   assert.doesNotMatch(script, /npm run|python .*build\.py|cmake --build|make -j/u);
 });
+
+test('selected first-party packet adds exactly the six reviewed harmonic-mode paths', () => {
+  const script = text('./stage-lammps-source-packet.mjs');
+  for (const path of ['dataviewer/solvers/adapters/lammps-dispatcher.mjs','dataviewer/solvers/adapters/lammps-harmonic-valence-contract.mjs','dataviewer/solvers/adapters/lammps-harmonic-valence-adapter.mjs','dataviewer/solvers/adapters/lammps-harmonic-valence-worker.mjs','tests/lammps-harmonic-valence.test.mjs','tests/fixtures/lammps-harmonic-valence-reference.json']) assert.ok(script.includes(`'${path}'`), path);
+  assert.match(script, /FIRST_PARTY\.length, 42/u);
+});

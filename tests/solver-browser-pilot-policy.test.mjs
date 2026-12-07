@@ -47,6 +47,9 @@ test('current solver browser checker covers all fourteen integrated numeric and 
   assert.match(checker, /lammps-curated-analytic-reference-fixture-is-frozen-and-bound/u);
   assert.match(checker, /lammps-four-curated-cases-match-frozen-analytic-references-with-human-script-and-export/u);
   assert.match(checker, /lammps-lj-pair\.png/u);
+  assert.match(checker, /lammps-harmonic-valence\.png/u);
+  for (const record of ['lammps-harmonic-reference-fixture-pinned-and-four-cases-bound', 'lammps-harmonic-curated-choices-show-exact-schema-and-existing-lj-choice-remains', 'lammps-harmonic-four-cases-human-script-metrics-coordinates-and-export-parity', 'lammps-harmonic-human-view-shows-centered-finite-caller-sites-without-edges', 'lammps-harmonic-invalid-topology-rejected-and-clears-stale-output', 'lammps-harmonic-accessors-and-tojson-rejected-with-zero-invocations', 'lammps-harmonic-cancel-error-clear-and-same-origin-worker-csp']) assert.match(checker, new RegExp(record, 'u'));
+  assert.match(pagesWorkflow, /tests\/lammps-harmonic-valence\.test\.mjs/u);
   assert.match(checker, /webgpu-q-cpu-h2-reference-decomposition-script-parity-changed-geometry-and-scope-error/u);
   assert.match(checker, /webgpu-q-cpu-h2\.png/u);
   assert.match(checker, /openchemlib-water-mmff94\.png/u);
@@ -163,7 +166,7 @@ test('current solver browser checker covers all fourteen integrated numeric and 
   assert.match(siteBuilder, /fa97bc574efdcfcfbb516a5b39a12640ad4e055edfbb3f2aa3a32075852181e0/u);
   assert.match(checker, /openmm-lj-curated-fixture-is-bound/u);
   assert.match(checker, /openmm-lj-four-curated-cases-match-frozen-reference-with-human-script-and-export/u);
-  assert.match(checker, /evidence\.checks\.length, 106/u);
+  assert.match(checker, /evidence\.checks\.length, 113/u);
   assert.match(pagesWorkflow, /tests\/lammps-lj-curated-fixture\.test\.mjs/u);
   assert.match(pagesWorkflow, /tests\/first-party-gnm-correlation\.test\.mjs/u);
   assert.match(checker, /published-research-directory-separates-fourteen-integrated-routes-from-six-current-deferred-candidates/u);
