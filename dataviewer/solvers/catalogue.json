@@ -214,11 +214,11 @@
     },
     {
       "id": "openmm-lj-pair",
-      "name": "OpenMM 8.2 two-site LJ and harmonic-bond modes",
+      "name": "OpenMM 8.2 LJ, harmonic-bond, and harmonic-angle modes",
       "domain": "Molecular and atomistic interaction energy and force",
       "execution": "local-browser-wasm",
       "implementationStatus": "implemented",
-      "proofStatus": "Qualified evidence covers bounded explicit two-site Lennard–Jones energy/force cases, supplied positions and units, human/script parity, cancellation, and contained 3D. The proposed four-case harmonic extension requires separate native packaged and published-origin checks before it can be claimed; neither mode is molecular force-field parameterization.",
+      "proofStatus": "The LJ and explicit harmonic-bond modes have bounded native packaged and published-origin evidence. Four harmonic-angle cases are added as a separate source-and-checker proposal; angle support remains unqualified until native packaged and published-origin checks pass. These modes do not perform molecular force-field parameterization.",
       "primaryLinks": [
         {
           "label": "Molarium Local Lab 1.0.0 runtime manifest",
@@ -233,11 +233,15 @@
           "url": "https://docs.openmm.org/8.2.0/api-python/generated/openmm.openmm.NonbondedForce.html"
         },
         {
+          "label": "OpenMM 8.2 harmonic angle force API",
+          "url": "https://docs.openmm.org/8.2.0/api-python/generated/openmm.openmm.HarmonicAngleForce.html"
+        },
+        {
           "label": "Lennard-Jones pair equation",
           "url": "https://docs.lammps.org/pair_lj.html"
         }
       ],
-      "reason": "The route has two exact input schemas: custom neutral generic LJ sites or one explicitly supplied generic harmonic interaction. It does not parameterize atoms or molecules, infer chemical bonds, minimize geometry, or establish broader molecular accuracy."
+      "reason": "The route has three exact input schemas: custom neutral generic LJ sites, one explicitly supplied generic harmonic bond, or one explicitly supplied generic three-site harmonic angle. The angle extension is not yet qualified. The route does not parameterize atoms or molecules, infer chemical bonds, minimize geometry, or establish broader molecular accuracy."
     },
     {
       "id": "webgpu-q-cpu-h2",

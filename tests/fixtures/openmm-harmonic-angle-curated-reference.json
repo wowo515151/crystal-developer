@@ -1,0 +1,1606 @@
+{
+  "schema": 1,
+  "generatedAtUTC": "2026-12-07T20:10:01.375917+00:00",
+  "state": "original-mathematical-references-not-native-observations",
+  "plan": {
+    "path": ".runtime/openmm-harmonic-angle-design-v1/plan.json",
+    "bytes": 22113,
+    "sha256": "d3ab5c90cf0c891ee3b44f588fc85c80b07bd3394479b64121005dd64c88f70d"
+  },
+  "rootAuthorization": {
+    "path": ".runtime/openmm-harmonic-angle-design-root-review-v1.json",
+    "bytes": 2361,
+    "sha256": "3c6b79319abbca383ef1a8ecaf7d4d0de2326522c3b2eca3caca78e0c27631ed"
+  },
+  "frozenInputs": {
+    "path": ".runtime/openmm-harmonic-angle-reference-v1/inputs.json",
+    "bytes": 1403,
+    "sha256": "debe198e3748aa3e3b9ec40dd32e5e47884ac41eb5d484ec9d75c2b7e941385c"
+  },
+  "frozenSymbolicCoefficients": {
+    "path": ".runtime/openmm-harmonic-angle-reference-v1/symbolic-coefficients.json",
+    "bytes": 1927,
+    "sha256": "78736beed65552efb7630550a5cbec9c3c092c295dea3458382f8c582e1653f7"
+  },
+  "generator": {
+    "path": ".runtime/openmm-harmonic-angle-reference-v1/generate-reference.py",
+    "bytes": 12960,
+    "sha256": "64648f9b8761280cee51b3fab93aec8f95cf0ccd0edeb7b1683481ad4a25dba1"
+  },
+  "decimalOutputPrecision": 100,
+  "decimalWorkingPrecision": 120,
+  "constants": {
+    "piMethod": "16*atan(1/5)-4*atan(1/239); exact Fraction alternating bounds, 90 and30 terms",
+    "piDecimal100": "3.141592653589793238462643383279502884197169399375105820974944592307816406286208998628034825342117068E+0",
+    "sqrt3Decimal100": "1.732050807568877293527446341505872366942805253810380628055806979451933016908800037081146186757248576E+0",
+    "piIntervalWidthDecimal": "2.709384381641350468358435172766319512603842658258427977551499156922121625649243234384902946378090672E-128",
+    "piBoundsRoundToSame100Digits": true,
+    "machinTangentAndBranchCheckedExactly": true
+  },
+  "cases": [
+    {
+      "id": "angle-equilibrium-right",
+      "input": {
+        "mode": "harmonic-angle",
+        "armLengthAngstrom": 1,
+        "angleDegrees": 90,
+        "equilibriumAngleDegrees": 90,
+        "forceConstantKjMolRad2": 100
+      },
+      "expectedMetrics": [
+        {
+          "label": "OpenMM harmonic-angle potential energy",
+          "units": "kJ/mol",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 2,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-energy"
+        },
+        {
+          "label": "Force on site-1, X",
+          "units": "kJ/(mol nm)",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 1,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-force"
+        },
+        {
+          "label": "Force on site-1, Y",
+          "units": "kJ/(mol nm)",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 1,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-force"
+        },
+        {
+          "label": "Force on site-1, Z",
+          "units": "kJ/(mol nm)",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 1,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-force"
+        },
+        {
+          "label": "Force on site-2, X",
+          "units": "kJ/(mol nm)",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 1,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-force"
+        },
+        {
+          "label": "Force on site-2, Y",
+          "units": "kJ/(mol nm)",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 1,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-force"
+        },
+        {
+          "label": "Force on site-2, Z",
+          "units": "kJ/(mol nm)",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 1,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-force"
+        },
+        {
+          "label": "Force on site-3, X",
+          "units": "kJ/(mol nm)",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 1,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-force"
+        },
+        {
+          "label": "Force on site-3, Y",
+          "units": "kJ/(mol nm)",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 1,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-force"
+        },
+        {
+          "label": "Force on site-3, Z",
+          "units": "kJ/(mol nm)",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 1,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-force"
+        }
+      ],
+      "expectedPositionScalars": [
+        {
+          "label": "Native position site-1, X",
+          "units": "angstrom",
+          "exact": "1",
+          "coefficientQsqrt3": [
+            "1",
+            "0"
+          ],
+          "piPower": 0,
+          "decimal100": "1.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 1.0,
+          "binary64Hex": "0x1.0000000000000p+0",
+          "category": "native-position-transport"
+        },
+        {
+          "label": "Native position site-1, Y",
+          "units": "angstrom",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 0,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-position-transport"
+        },
+        {
+          "label": "Native position site-1, Z",
+          "units": "angstrom",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 0,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-position-transport"
+        },
+        {
+          "label": "Native position site-2, X",
+          "units": "angstrom",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 0,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-position-transport"
+        },
+        {
+          "label": "Native position site-2, Y",
+          "units": "angstrom",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 0,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-position-transport"
+        },
+        {
+          "label": "Native position site-2, Z",
+          "units": "angstrom",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 0,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-position-transport"
+        },
+        {
+          "label": "Native position site-3, X",
+          "units": "angstrom",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 0,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-position-transport"
+        },
+        {
+          "label": "Native position site-3, Y",
+          "units": "angstrom",
+          "exact": "1",
+          "coefficientQsqrt3": [
+            "1",
+            "0"
+          ],
+          "piPower": 0,
+          "decimal100": "1.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 1.0,
+          "binary64Hex": "0x1.0000000000000p+0",
+          "category": "native-position-transport"
+        },
+        {
+          "label": "Native position site-3, Z",
+          "units": "angstrom",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 0,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-position-transport"
+        }
+      ],
+      "networkContract": {
+        "nodeLabels": [
+          "site-1",
+          "site-2",
+          "site-3"
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ]
+        ],
+        "structure": null,
+        "nodeValues": null
+      },
+      "exactForceSumPiCoefficients": [
+        [
+          "0",
+          "0"
+        ],
+        [
+          "0",
+          "0"
+        ],
+        [
+          "0",
+          "0"
+        ]
+      ],
+      "exactTorquePiCoefficientsKjMol": [
+        [
+          "0",
+          "0"
+        ],
+        [
+          "0",
+          "0"
+        ],
+        [
+          "0",
+          "0"
+        ]
+      ],
+      "diagnosticRequirements": [
+        {
+          "label": "Force balance X",
+          "units": "kJ/(mol nm)",
+          "finite": true,
+          "absoluteUpperBound": 1e-06,
+          "expectedExact": "0",
+          "includedInReferenceComparisons": false
+        },
+        {
+          "label": "Torque about site-2, X",
+          "units": "kJ/mol",
+          "finite": true,
+          "absoluteUpperBound": 1e-07,
+          "expectedExact": "0",
+          "includedInReferenceComparisons": false
+        },
+        {
+          "label": "Force balance Y",
+          "units": "kJ/(mol nm)",
+          "finite": true,
+          "absoluteUpperBound": 1e-06,
+          "expectedExact": "0",
+          "includedInReferenceComparisons": false
+        },
+        {
+          "label": "Torque about site-2, Y",
+          "units": "kJ/mol",
+          "finite": true,
+          "absoluteUpperBound": 1e-07,
+          "expectedExact": "0",
+          "includedInReferenceComparisons": false
+        },
+        {
+          "label": "Force balance Z",
+          "units": "kJ/(mol nm)",
+          "finite": true,
+          "absoluteUpperBound": 1e-06,
+          "expectedExact": "0",
+          "includedInReferenceComparisons": false
+        },
+        {
+          "label": "Torque about site-2, Z",
+          "units": "kJ/mol",
+          "finite": true,
+          "absoluteUpperBound": 1e-07,
+          "expectedExact": "0",
+          "includedInReferenceComparisons": false
+        }
+      ],
+      "counts": {
+        "energyScalars": 1,
+        "forceScalars": 9,
+        "positionTransportScalars": 9,
+        "referenceComparisons": 19,
+        "separateDiagnostics": 6
+      }
+    },
+    {
+      "id": "angle-widened-sixty",
+      "input": {
+        "mode": "harmonic-angle",
+        "armLengthAngstrom": 1,
+        "angleDegrees": 60,
+        "equilibriumAngleDegrees": 30,
+        "forceConstantKjMolRad2": 100
+      },
+      "expectedMetrics": [
+        {
+          "label": "OpenMM harmonic-angle potential energy",
+          "units": "kJ/mol",
+          "exact": "25*pi^2/18",
+          "coefficientQsqrt3": [
+            "25/18",
+            "0"
+          ],
+          "piPower": 2,
+          "decimal100": "1.370778389040188697060345972205020991015791584338998698112965191141672892002667394861357417183132254E+1",
+          "value": 13.707783890401886,
+          "binary64Hex": "0x1.b6a62a66bd2d1p+3",
+          "category": "native-energy"
+        },
+        {
+          "label": "Force on site-1, X",
+          "units": "kJ/(mol nm)",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 1,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-force"
+        },
+        {
+          "label": "Force on site-1, Y",
+          "units": "kJ/(mol nm)",
+          "exact": "500*pi/3",
+          "coefficientQsqrt3": [
+            "500/3",
+            "0"
+          ],
+          "piPower": 1,
+          "decimal100": "5.235987755982988730771072305465838140328615665625176368291574320513027343810348331046724708903528447E+2",
+          "value": 523.5987755982989,
+          "binary64Hex": "0x1.05cca4adc62b1p+9",
+          "category": "native-force"
+        },
+        {
+          "label": "Force on site-1, Z",
+          "units": "kJ/(mol nm)",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 1,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-force"
+        },
+        {
+          "label": "Force on site-2, X",
+          "units": "kJ/(mol nm)",
+          "exact": "-250*sqrt(3)*pi/3",
+          "coefficientQsqrt3": [
+            "0",
+            "-250/3"
+          ],
+          "piPower": 1,
+          "decimal100": "-4.534498410585544626485195644105389330710165620231851438924712338470307952815884709210312470530150422E+2",
+          "value": -453.44984105855445,
+          "binary64Hex": "-0x1.c57328c89ae3bp+8",
+          "category": "native-force"
+        },
+        {
+          "label": "Force on site-2, Y",
+          "units": "kJ/(mol nm)",
+          "exact": "-250*pi/3",
+          "coefficientQsqrt3": [
+            "-250/3",
+            "0"
+          ],
+          "piPower": 1,
+          "decimal100": "-2.617993877991494365385536152732919070164307832812588184145787160256513671905174165523362354451764223E+2",
+          "value": -261.79938779914943,
+          "binary64Hex": "-0x1.05cca4adc62b1p+8",
+          "category": "native-force"
+        },
+        {
+          "label": "Force on site-2, Z",
+          "units": "kJ/(mol nm)",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 1,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-force"
+        },
+        {
+          "label": "Force on site-3, X",
+          "units": "kJ/(mol nm)",
+          "exact": "250*sqrt(3)*pi/3",
+          "coefficientQsqrt3": [
+            "0",
+            "250/3"
+          ],
+          "piPower": 1,
+          "decimal100": "4.534498410585544626485195644105389330710165620231851438924712338470307952815884709210312470530150422E+2",
+          "value": 453.44984105855445,
+          "binary64Hex": "0x1.c57328c89ae3bp+8",
+          "category": "native-force"
+        },
+        {
+          "label": "Force on site-3, Y",
+          "units": "kJ/(mol nm)",
+          "exact": "-250*pi/3",
+          "coefficientQsqrt3": [
+            "-250/3",
+            "0"
+          ],
+          "piPower": 1,
+          "decimal100": "-2.617993877991494365385536152732919070164307832812588184145787160256513671905174165523362354451764223E+2",
+          "value": -261.79938779914943,
+          "binary64Hex": "-0x1.05cca4adc62b1p+8",
+          "category": "native-force"
+        },
+        {
+          "label": "Force on site-3, Z",
+          "units": "kJ/(mol nm)",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 1,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-force"
+        }
+      ],
+      "expectedPositionScalars": [
+        {
+          "label": "Native position site-1, X",
+          "units": "angstrom",
+          "exact": "1",
+          "coefficientQsqrt3": [
+            "1",
+            "0"
+          ],
+          "piPower": 0,
+          "decimal100": "1.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 1.0,
+          "binary64Hex": "0x1.0000000000000p+0",
+          "category": "native-position-transport"
+        },
+        {
+          "label": "Native position site-1, Y",
+          "units": "angstrom",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 0,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-position-transport"
+        },
+        {
+          "label": "Native position site-1, Z",
+          "units": "angstrom",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 0,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-position-transport"
+        },
+        {
+          "label": "Native position site-2, X",
+          "units": "angstrom",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 0,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-position-transport"
+        },
+        {
+          "label": "Native position site-2, Y",
+          "units": "angstrom",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 0,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-position-transport"
+        },
+        {
+          "label": "Native position site-2, Z",
+          "units": "angstrom",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 0,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-position-transport"
+        },
+        {
+          "label": "Native position site-3, X",
+          "units": "angstrom",
+          "exact": "1/2",
+          "coefficientQsqrt3": [
+            "1/2",
+            "0"
+          ],
+          "piPower": 0,
+          "decimal100": "5.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E-1",
+          "value": 0.5,
+          "binary64Hex": "0x1.0000000000000p-1",
+          "category": "native-position-transport"
+        },
+        {
+          "label": "Native position site-3, Y",
+          "units": "angstrom",
+          "exact": "sqrt(3)/2",
+          "coefficientQsqrt3": [
+            "0",
+            "1/2"
+          ],
+          "piPower": 0,
+          "decimal100": "8.660254037844386467637231707529361834714026269051903140279034897259665084544000185405730933786242878E-1",
+          "value": 0.8660254037844386,
+          "binary64Hex": "0x1.bb67ae8584caap-1",
+          "category": "native-position-transport"
+        },
+        {
+          "label": "Native position site-3, Z",
+          "units": "angstrom",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 0,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-position-transport"
+        }
+      ],
+      "networkContract": {
+        "nodeLabels": [
+          "site-1",
+          "site-2",
+          "site-3"
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ]
+        ],
+        "structure": null,
+        "nodeValues": null
+      },
+      "exactForceSumPiCoefficients": [
+        [
+          "0",
+          "0"
+        ],
+        [
+          "0",
+          "0"
+        ],
+        [
+          "0",
+          "0"
+        ]
+      ],
+      "exactTorquePiCoefficientsKjMol": [
+        [
+          "0",
+          "0"
+        ],
+        [
+          "0",
+          "0"
+        ],
+        [
+          "0",
+          "0"
+        ]
+      ],
+      "diagnosticRequirements": [
+        {
+          "label": "Force balance X",
+          "units": "kJ/(mol nm)",
+          "finite": true,
+          "absoluteUpperBound": 1e-06,
+          "expectedExact": "0",
+          "includedInReferenceComparisons": false
+        },
+        {
+          "label": "Torque about site-2, X",
+          "units": "kJ/mol",
+          "finite": true,
+          "absoluteUpperBound": 1e-07,
+          "expectedExact": "0",
+          "includedInReferenceComparisons": false
+        },
+        {
+          "label": "Force balance Y",
+          "units": "kJ/(mol nm)",
+          "finite": true,
+          "absoluteUpperBound": 1e-06,
+          "expectedExact": "0",
+          "includedInReferenceComparisons": false
+        },
+        {
+          "label": "Torque about site-2, Y",
+          "units": "kJ/mol",
+          "finite": true,
+          "absoluteUpperBound": 1e-07,
+          "expectedExact": "0",
+          "includedInReferenceComparisons": false
+        },
+        {
+          "label": "Force balance Z",
+          "units": "kJ/(mol nm)",
+          "finite": true,
+          "absoluteUpperBound": 1e-06,
+          "expectedExact": "0",
+          "includedInReferenceComparisons": false
+        },
+        {
+          "label": "Torque about site-2, Z",
+          "units": "kJ/mol",
+          "finite": true,
+          "absoluteUpperBound": 1e-07,
+          "expectedExact": "0",
+          "includedInReferenceComparisons": false
+        }
+      ],
+      "counts": {
+        "energyScalars": 1,
+        "forceScalars": 9,
+        "positionTransportScalars": 9,
+        "referenceComparisons": 19,
+        "separateDiagnostics": 6
+      }
+    },
+    {
+      "id": "angle-compressed-sixty",
+      "input": {
+        "mode": "harmonic-angle",
+        "armLengthAngstrom": 1,
+        "angleDegrees": 60,
+        "equilibriumAngleDegrees": 90,
+        "forceConstantKjMolRad2": 100
+      },
+      "expectedMetrics": [
+        {
+          "label": "OpenMM harmonic-angle potential energy",
+          "units": "kJ/mol",
+          "exact": "25*pi^2/18",
+          "coefficientQsqrt3": [
+            "25/18",
+            "0"
+          ],
+          "piPower": 2,
+          "decimal100": "1.370778389040188697060345972205020991015791584338998698112965191141672892002667394861357417183132254E+1",
+          "value": 13.707783890401886,
+          "binary64Hex": "0x1.b6a62a66bd2d1p+3",
+          "category": "native-energy"
+        },
+        {
+          "label": "Force on site-1, X",
+          "units": "kJ/(mol nm)",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 1,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-force"
+        },
+        {
+          "label": "Force on site-1, Y",
+          "units": "kJ/(mol nm)",
+          "exact": "-500*pi/3",
+          "coefficientQsqrt3": [
+            "-500/3",
+            "0"
+          ],
+          "piPower": 1,
+          "decimal100": "-5.235987755982988730771072305465838140328615665625176368291574320513027343810348331046724708903528447E+2",
+          "value": -523.5987755982989,
+          "binary64Hex": "-0x1.05cca4adc62b1p+9",
+          "category": "native-force"
+        },
+        {
+          "label": "Force on site-1, Z",
+          "units": "kJ/(mol nm)",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 1,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-force"
+        },
+        {
+          "label": "Force on site-2, X",
+          "units": "kJ/(mol nm)",
+          "exact": "250*sqrt(3)*pi/3",
+          "coefficientQsqrt3": [
+            "0",
+            "250/3"
+          ],
+          "piPower": 1,
+          "decimal100": "4.534498410585544626485195644105389330710165620231851438924712338470307952815884709210312470530150422E+2",
+          "value": 453.44984105855445,
+          "binary64Hex": "0x1.c57328c89ae3bp+8",
+          "category": "native-force"
+        },
+        {
+          "label": "Force on site-2, Y",
+          "units": "kJ/(mol nm)",
+          "exact": "250*pi/3",
+          "coefficientQsqrt3": [
+            "250/3",
+            "0"
+          ],
+          "piPower": 1,
+          "decimal100": "2.617993877991494365385536152732919070164307832812588184145787160256513671905174165523362354451764223E+2",
+          "value": 261.79938779914943,
+          "binary64Hex": "0x1.05cca4adc62b1p+8",
+          "category": "native-force"
+        },
+        {
+          "label": "Force on site-2, Z",
+          "units": "kJ/(mol nm)",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 1,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-force"
+        },
+        {
+          "label": "Force on site-3, X",
+          "units": "kJ/(mol nm)",
+          "exact": "-250*sqrt(3)*pi/3",
+          "coefficientQsqrt3": [
+            "0",
+            "-250/3"
+          ],
+          "piPower": 1,
+          "decimal100": "-4.534498410585544626485195644105389330710165620231851438924712338470307952815884709210312470530150422E+2",
+          "value": -453.44984105855445,
+          "binary64Hex": "-0x1.c57328c89ae3bp+8",
+          "category": "native-force"
+        },
+        {
+          "label": "Force on site-3, Y",
+          "units": "kJ/(mol nm)",
+          "exact": "250*pi/3",
+          "coefficientQsqrt3": [
+            "250/3",
+            "0"
+          ],
+          "piPower": 1,
+          "decimal100": "2.617993877991494365385536152732919070164307832812588184145787160256513671905174165523362354451764223E+2",
+          "value": 261.79938779914943,
+          "binary64Hex": "0x1.05cca4adc62b1p+8",
+          "category": "native-force"
+        },
+        {
+          "label": "Force on site-3, Z",
+          "units": "kJ/(mol nm)",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 1,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-force"
+        }
+      ],
+      "expectedPositionScalars": [
+        {
+          "label": "Native position site-1, X",
+          "units": "angstrom",
+          "exact": "1",
+          "coefficientQsqrt3": [
+            "1",
+            "0"
+          ],
+          "piPower": 0,
+          "decimal100": "1.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 1.0,
+          "binary64Hex": "0x1.0000000000000p+0",
+          "category": "native-position-transport"
+        },
+        {
+          "label": "Native position site-1, Y",
+          "units": "angstrom",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 0,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-position-transport"
+        },
+        {
+          "label": "Native position site-1, Z",
+          "units": "angstrom",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 0,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-position-transport"
+        },
+        {
+          "label": "Native position site-2, X",
+          "units": "angstrom",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 0,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-position-transport"
+        },
+        {
+          "label": "Native position site-2, Y",
+          "units": "angstrom",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 0,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-position-transport"
+        },
+        {
+          "label": "Native position site-2, Z",
+          "units": "angstrom",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 0,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-position-transport"
+        },
+        {
+          "label": "Native position site-3, X",
+          "units": "angstrom",
+          "exact": "1/2",
+          "coefficientQsqrt3": [
+            "1/2",
+            "0"
+          ],
+          "piPower": 0,
+          "decimal100": "5.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E-1",
+          "value": 0.5,
+          "binary64Hex": "0x1.0000000000000p-1",
+          "category": "native-position-transport"
+        },
+        {
+          "label": "Native position site-3, Y",
+          "units": "angstrom",
+          "exact": "sqrt(3)/2",
+          "coefficientQsqrt3": [
+            "0",
+            "1/2"
+          ],
+          "piPower": 0,
+          "decimal100": "8.660254037844386467637231707529361834714026269051903140279034897259665084544000185405730933786242878E-1",
+          "value": 0.8660254037844386,
+          "binary64Hex": "0x1.bb67ae8584caap-1",
+          "category": "native-position-transport"
+        },
+        {
+          "label": "Native position site-3, Z",
+          "units": "angstrom",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 0,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-position-transport"
+        }
+      ],
+      "networkContract": {
+        "nodeLabels": [
+          "site-1",
+          "site-2",
+          "site-3"
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ]
+        ],
+        "structure": null,
+        "nodeValues": null
+      },
+      "exactForceSumPiCoefficients": [
+        [
+          "0",
+          "0"
+        ],
+        [
+          "0",
+          "0"
+        ],
+        [
+          "0",
+          "0"
+        ]
+      ],
+      "exactTorquePiCoefficientsKjMol": [
+        [
+          "0",
+          "0"
+        ],
+        [
+          "0",
+          "0"
+        ],
+        [
+          "0",
+          "0"
+        ]
+      ],
+      "diagnosticRequirements": [
+        {
+          "label": "Force balance X",
+          "units": "kJ/(mol nm)",
+          "finite": true,
+          "absoluteUpperBound": 1e-06,
+          "expectedExact": "0",
+          "includedInReferenceComparisons": false
+        },
+        {
+          "label": "Torque about site-2, X",
+          "units": "kJ/mol",
+          "finite": true,
+          "absoluteUpperBound": 1e-07,
+          "expectedExact": "0",
+          "includedInReferenceComparisons": false
+        },
+        {
+          "label": "Force balance Y",
+          "units": "kJ/(mol nm)",
+          "finite": true,
+          "absoluteUpperBound": 1e-06,
+          "expectedExact": "0",
+          "includedInReferenceComparisons": false
+        },
+        {
+          "label": "Torque about site-2, Y",
+          "units": "kJ/mol",
+          "finite": true,
+          "absoluteUpperBound": 1e-07,
+          "expectedExact": "0",
+          "includedInReferenceComparisons": false
+        },
+        {
+          "label": "Force balance Z",
+          "units": "kJ/(mol nm)",
+          "finite": true,
+          "absoluteUpperBound": 1e-06,
+          "expectedExact": "0",
+          "includedInReferenceComparisons": false
+        },
+        {
+          "label": "Torque about site-2, Z",
+          "units": "kJ/mol",
+          "finite": true,
+          "absoluteUpperBound": 1e-07,
+          "expectedExact": "0",
+          "includedInReferenceComparisons": false
+        }
+      ],
+      "counts": {
+        "energyScalars": 1,
+        "forceScalars": 9,
+        "positionTransportScalars": 9,
+        "referenceComparisons": 19,
+        "separateDiagnostics": 6
+      }
+    },
+    {
+      "id": "angle-stiffness-doubled-sixty",
+      "input": {
+        "mode": "harmonic-angle",
+        "armLengthAngstrom": 1,
+        "angleDegrees": 60,
+        "equilibriumAngleDegrees": 30,
+        "forceConstantKjMolRad2": 200
+      },
+      "expectedMetrics": [
+        {
+          "label": "OpenMM harmonic-angle potential energy",
+          "units": "kJ/mol",
+          "exact": "25*pi^2/9",
+          "coefficientQsqrt3": [
+            "25/9",
+            "0"
+          ],
+          "piPower": 2,
+          "decimal100": "2.741556778080377394120691944410041982031583168677997396225930382283345784005334789722714834366264509E+1",
+          "value": 27.415567780803773,
+          "binary64Hex": "0x1.b6a62a66bd2d1p+4",
+          "category": "native-energy"
+        },
+        {
+          "label": "Force on site-1, X",
+          "units": "kJ/(mol nm)",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 1,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-force"
+        },
+        {
+          "label": "Force on site-1, Y",
+          "units": "kJ/(mol nm)",
+          "exact": "1000*pi/3",
+          "coefficientQsqrt3": [
+            "1000/3",
+            "0"
+          ],
+          "piPower": 1,
+          "decimal100": "1.047197551196597746154214461093167628065723133125035273658314864102605468762069666209344941780705689E+3",
+          "value": 1047.1975511965977,
+          "binary64Hex": "0x1.05cca4adc62b1p+10",
+          "category": "native-force"
+        },
+        {
+          "label": "Force on site-1, Z",
+          "units": "kJ/(mol nm)",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 1,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-force"
+        },
+        {
+          "label": "Force on site-2, X",
+          "units": "kJ/(mol nm)",
+          "exact": "-500*sqrt(3)*pi/3",
+          "coefficientQsqrt3": [
+            "0",
+            "-500/3"
+          ],
+          "piPower": 1,
+          "decimal100": "-9.068996821171089252970391288210778661420331240463702877849424676940615905631769418420624941060300844E+2",
+          "value": -906.8996821171089,
+          "binary64Hex": "-0x1.c57328c89ae3bp+9",
+          "category": "native-force"
+        },
+        {
+          "label": "Force on site-2, Y",
+          "units": "kJ/(mol nm)",
+          "exact": "-500*pi/3",
+          "coefficientQsqrt3": [
+            "-500/3",
+            "0"
+          ],
+          "piPower": 1,
+          "decimal100": "-5.235987755982988730771072305465838140328615665625176368291574320513027343810348331046724708903528447E+2",
+          "value": -523.5987755982989,
+          "binary64Hex": "-0x1.05cca4adc62b1p+9",
+          "category": "native-force"
+        },
+        {
+          "label": "Force on site-2, Z",
+          "units": "kJ/(mol nm)",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 1,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-force"
+        },
+        {
+          "label": "Force on site-3, X",
+          "units": "kJ/(mol nm)",
+          "exact": "500*sqrt(3)*pi/3",
+          "coefficientQsqrt3": [
+            "0",
+            "500/3"
+          ],
+          "piPower": 1,
+          "decimal100": "9.068996821171089252970391288210778661420331240463702877849424676940615905631769418420624941060300844E+2",
+          "value": 906.8996821171089,
+          "binary64Hex": "0x1.c57328c89ae3bp+9",
+          "category": "native-force"
+        },
+        {
+          "label": "Force on site-3, Y",
+          "units": "kJ/(mol nm)",
+          "exact": "-500*pi/3",
+          "coefficientQsqrt3": [
+            "-500/3",
+            "0"
+          ],
+          "piPower": 1,
+          "decimal100": "-5.235987755982988730771072305465838140328615665625176368291574320513027343810348331046724708903528447E+2",
+          "value": -523.5987755982989,
+          "binary64Hex": "-0x1.05cca4adc62b1p+9",
+          "category": "native-force"
+        },
+        {
+          "label": "Force on site-3, Z",
+          "units": "kJ/(mol nm)",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 1,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-force"
+        }
+      ],
+      "expectedPositionScalars": [
+        {
+          "label": "Native position site-1, X",
+          "units": "angstrom",
+          "exact": "1",
+          "coefficientQsqrt3": [
+            "1",
+            "0"
+          ],
+          "piPower": 0,
+          "decimal100": "1.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 1.0,
+          "binary64Hex": "0x1.0000000000000p+0",
+          "category": "native-position-transport"
+        },
+        {
+          "label": "Native position site-1, Y",
+          "units": "angstrom",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 0,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-position-transport"
+        },
+        {
+          "label": "Native position site-1, Z",
+          "units": "angstrom",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 0,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-position-transport"
+        },
+        {
+          "label": "Native position site-2, X",
+          "units": "angstrom",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 0,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-position-transport"
+        },
+        {
+          "label": "Native position site-2, Y",
+          "units": "angstrom",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 0,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-position-transport"
+        },
+        {
+          "label": "Native position site-2, Z",
+          "units": "angstrom",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 0,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-position-transport"
+        },
+        {
+          "label": "Native position site-3, X",
+          "units": "angstrom",
+          "exact": "1/2",
+          "coefficientQsqrt3": [
+            "1/2",
+            "0"
+          ],
+          "piPower": 0,
+          "decimal100": "5.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E-1",
+          "value": 0.5,
+          "binary64Hex": "0x1.0000000000000p-1",
+          "category": "native-position-transport"
+        },
+        {
+          "label": "Native position site-3, Y",
+          "units": "angstrom",
+          "exact": "sqrt(3)/2",
+          "coefficientQsqrt3": [
+            "0",
+            "1/2"
+          ],
+          "piPower": 0,
+          "decimal100": "8.660254037844386467637231707529361834714026269051903140279034897259665084544000185405730933786242878E-1",
+          "value": 0.8660254037844386,
+          "binary64Hex": "0x1.bb67ae8584caap-1",
+          "category": "native-position-transport"
+        },
+        {
+          "label": "Native position site-3, Z",
+          "units": "angstrom",
+          "exact": "0",
+          "coefficientQsqrt3": [
+            "0",
+            "0"
+          ],
+          "piPower": 0,
+          "decimal100": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "value": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "category": "native-position-transport"
+        }
+      ],
+      "networkContract": {
+        "nodeLabels": [
+          "site-1",
+          "site-2",
+          "site-3"
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ]
+        ],
+        "structure": null,
+        "nodeValues": null
+      },
+      "exactForceSumPiCoefficients": [
+        [
+          "0",
+          "0"
+        ],
+        [
+          "0",
+          "0"
+        ],
+        [
+          "0",
+          "0"
+        ]
+      ],
+      "exactTorquePiCoefficientsKjMol": [
+        [
+          "0",
+          "0"
+        ],
+        [
+          "0",
+          "0"
+        ],
+        [
+          "0",
+          "0"
+        ]
+      ],
+      "diagnosticRequirements": [
+        {
+          "label": "Force balance X",
+          "units": "kJ/(mol nm)",
+          "finite": true,
+          "absoluteUpperBound": 1e-06,
+          "expectedExact": "0",
+          "includedInReferenceComparisons": false
+        },
+        {
+          "label": "Torque about site-2, X",
+          "units": "kJ/mol",
+          "finite": true,
+          "absoluteUpperBound": 1e-07,
+          "expectedExact": "0",
+          "includedInReferenceComparisons": false
+        },
+        {
+          "label": "Force balance Y",
+          "units": "kJ/(mol nm)",
+          "finite": true,
+          "absoluteUpperBound": 1e-06,
+          "expectedExact": "0",
+          "includedInReferenceComparisons": false
+        },
+        {
+          "label": "Torque about site-2, Y",
+          "units": "kJ/mol",
+          "finite": true,
+          "absoluteUpperBound": 1e-07,
+          "expectedExact": "0",
+          "includedInReferenceComparisons": false
+        },
+        {
+          "label": "Force balance Z",
+          "units": "kJ/(mol nm)",
+          "finite": true,
+          "absoluteUpperBound": 1e-06,
+          "expectedExact": "0",
+          "includedInReferenceComparisons": false
+        },
+        {
+          "label": "Torque about site-2, Z",
+          "units": "kJ/mol",
+          "finite": true,
+          "absoluteUpperBound": 1e-07,
+          "expectedExact": "0",
+          "includedInReferenceComparisons": false
+        }
+      ],
+      "counts": {
+        "energyScalars": 1,
+        "forceScalars": 9,
+        "positionTransportScalars": 9,
+        "referenceComparisons": 19,
+        "separateDiagnostics": 6
+      }
+    }
+  ],
+  "totals": {
+    "cases": 4,
+    "nativeEnergyForceScalars": 40,
+    "nativePositionTransportScalars": 36,
+    "referenceComparisonsPerActorPhase": 76,
+    "separateDiagnosticRequirements": 24,
+    "conditionalReferenceComparisonsBothActorsBothPhases": 304
+  },
+  "tolerances": {
+    "energyKjMol": 1e-09,
+    "forceKjMolNm": 1e-07,
+    "positionsAngstrom": 1e-08,
+    "relativeTolerance": 0
+  },
+  "exactAlgebraChecks": {
+    "forceSumAndTorqueAllFourCases": true,
+    "equilibriumEnergyAndForcesZero": true,
+    "sameGeometryOppositeForcesEqualEnergy": true,
+    "doubledStiffnessDoublesEnergyAndAllForces": true,
+    "equilibriumGeometryDiffers": true
+  },
+  "limits": [
+    "Mathematical references only; zero actual native/browser/worker values observed.",
+    "The36 coordinate components are native-position transport references, not optimized scientific positions.",
+    "The24 force/torque diagnostic requirements are separate from the76 reference entries.",
+    "No production implementation or native output supplied an oracle. No tolerance was fitted.",
+    "No source-to-asset correspondence, angle capability, molecular accuracy, minimization or dynamics is qualified."
+  ]
+}

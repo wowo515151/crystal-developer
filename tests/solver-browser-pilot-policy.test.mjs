@@ -10,6 +10,8 @@ const solverApp = readFileSync(new URL('../dataviewer/solvers/app.mjs', import.m
 const solverIndex = readFileSync(new URL('../dataviewer/solvers/index.html', import.meta.url), 'utf8');
 const solverRegistry = readFileSync(new URL('../dataviewer/solvers/registry.mjs', import.meta.url), 'utf8');
 const harmonicContract = readFileSync(new URL('../dataviewer/solvers/adapters/openmm-harmonic-bond-contract.mjs', import.meta.url), 'utf8');
+const openmmAngleFixtureBytes = readFileSync(new URL('./fixtures/openmm-harmonic-angle-curated-reference.json', import.meta.url));
+const openmmAngleFixture = JSON.parse(openmmAngleFixtureBytes.toString('utf8'));
 
 test('retired OCL-only pilot is disabled after registry expansion', () => {
   assert.match(workflow, /workflow_dispatch:/u);
@@ -28,12 +30,30 @@ test('OpenMM harmonic cases use existing human/script controls and the frozen co
   assert.match(solverApp, /window\.CrystalSolvers\s*=\s*Object\.freeze/u);
   assert.match(solverApp, /run:\s*runSolver/u);
   assert.match(solverApp, /renderNetwork\(result\.network\)/u);
-  assert.match(solverRegistry, /name: 'OpenMM · LJ and harmonic bond'/u);
+  assert.match(solverRegistry, /name: 'OpenMM · LJ, harmonic bond, and harmonic angle'/u);
   assert.match(solverRegistry, /run: runOpenMMVariant/u);
   assert.match(harmonicContract, /One explicitly supplied generic harmonic interaction; not inferred chemistry or a chemical bond assignment\./u);
   assert.match(harmonicContract, /\['OpenMM harmonic-bond potential energy', 'kJ\/mol'\]/u);
-  assert.match(checker, /currentCuratedTotal, 63/u);
-  assert.match(checker, /evidence\.checks\.length, 131/u);
+  assert.match(checker, /currentCuratedTotal, 67/u);
+  assert.match(checker, /evidence\.checks\.length, 133/u);
+  assert.equal(openmmAngleFixture.cases.length, 4);
+  assert.deepEqual(openmmAngleFixture.tolerances, { energyKjMol: 1e-9, forceKjMolNm: 1e-7, positionsAngstrom: 1e-8, relativeTolerance: 0 });
+  assert.match(checker, /798c0fb4a655fa4a1028542fefe0cb9e5af24f6bb9b29bf13423359f0dce226f/u);
+  for (const caseId of ['angle-equilibrium-right', 'angle-widened-sixty', 'angle-compressed-sixty', 'angle-stiffness-doubled-sixty']) {
+    assert.ok(openmmAngleFixture.cases.some(item => item.id === caseId));
+    assert.match(checker, new RegExp(caseId, 'u'));
+  }
+  assert.match(checker, /openmm-harmonic-angle-reference-fixture-and-four-inputs-are-bound/u);
+  assert.match(checker, /openmm-harmonic-angle-four-cases-native-human-script-and-export-match-frozen-references/u);
+  assert.match(checker, /conditionalReferenceComparisonsBothActorsBothPhases: 304/u);
+  assert.match(checker, /separateDiagnosticComponentsPerActorPhase: 24/u);
+  assert.match(checker, /conditionalDiagnosticsBothActorsBothPhases: 96/u);
+  assert.match(checker, /MAX_JSON/u);
+  assert.match(checker, /OpenMM three-site explicit harmonic-angle interaction/u);
+  assert.match(checker, /Two arms of one explicitly supplied generic angle/u);
+  assert.match(checker, /angleDiagnostics\(human\)/u);
+  assert.match(checker, /angleDiagnostics\(scripted\)/u);
+  assert.match(checker, /humanDiagnostics, scriptDiagnostics/u);
   assert.match(checker, /sceneInkMetrics\(sceneBytes, \{ region:/u);
   assert.match(checker, /viewer-overlay.*hidden/u);
   assert.match(checker, /GRAPH · INTERACTIVE 3D/u);
@@ -216,7 +236,7 @@ test('current solver browser checker covers all fifteen integrated numeric and P
   assert.match(siteBuilder, /fa97bc574efdcfcfbb516a5b39a12640ad4e055edfbb3f2aa3a32075852181e0/u);
   assert.match(checker, /openmm-lj-curated-fixture-is-bound/u);
   assert.match(checker, /openmm-lj-four-curated-cases-match-frozen-reference-with-human-script-and-export/u);
-  assert.match(checker, /evidence\.checks\.length, 131/u);
+  assert.match(checker, /evidence\.checks\.length, 133/u);
   assert.match(pagesWorkflow, /tests\/lammps-lj-curated-fixture\.test\.mjs/u);
   assert.match(pagesWorkflow, /tests\/first-party-gnm-correlation\.test\.mjs/u);
   assert.match(checker, /published-research-directory-separates-fifteen-integrated-routes-from-five-current-deferred-candidates/u);

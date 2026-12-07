@@ -19,14 +19,19 @@ test('published catalogue distinguishes fifteen integrated routes, deferred cand
     'openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-signed-torsion-geometry',
   ]);
   const openmmRoute = getSolver('openmm-lj-pair');
-  assert.equal(implemented.find(candidate => candidate.id === 'openmm-lj-pair').name, 'OpenMM 8.2 two-site LJ and harmonic-bond modes');
-  assert.equal(openmmRoute.curatedExamples.length, 8);
-  assert.deepEqual(openmmRoute.curatedExamples.slice(4).map(item => item.id), [
+  assert.equal(implemented.find(candidate => candidate.id === 'openmm-lj-pair').name, 'OpenMM 8.2 LJ, harmonic-bond, and harmonic-angle modes');
+  assert.equal(openmmRoute.curatedExamples.length, 12);
+  assert.deepEqual(openmmRoute.curatedExamples.slice(4, 8).map(item => item.id), [
     'bond-equilibrium', 'bond-stretched', 'bond-compressed', 'bond-stiffness-doubled',
   ]);
-  assert.ok(openmmRoute.curatedExamples.slice(4).every(item => item.input.mode === 'harmonic-bond'));
+  assert.ok(openmmRoute.curatedExamples.slice(4, 8).every(item => item.input.mode === 'harmonic-bond'));
   assert.match(implemented.find(candidate => candidate.id === 'openmm-lj-pair').reason,
-    /two exact input schemas.*generic harmonic interaction.*does not.*infer chemical bonds/u);
+    /three exact input schemas.*generic three-site harmonic angle.*angle extension is not yet qualified.*does not.*infer chemical bonds/u);
+  assert.deepEqual(openmmRoute.curatedExamples.slice(8).map(item => item.id), [
+    'angle-equilibrium-right', 'angle-widened-sixty', 'angle-compressed-sixty', 'angle-stiffness-doubled-sixty',
+  ]);
+  assert.ok(openmmRoute.curatedExamples.slice(8).every(item => item.input.mode === 'harmonic-angle'));
+  assert.match(implemented.find(candidate => candidate.id === 'openmm-lj-pair').proofStatus, /angle support remains unqualified until native packaged and published-origin checks pass/u);
   assert.ok(implemented.every(candidate => candidate.execution.startsWith('local-browser')));
   assert.equal(implemented[0].proofStatus, 'Packaged hosted Chrome pilot passed; the release workflow verifies the published origin.');
   assert.match(implemented.find(candidate => candidate.id === 'lammps-lj-pair').proofStatus, /private hosted Chrome run passed analytic two-site energy/iu);

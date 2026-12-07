@@ -355,6 +355,28 @@ async function run() {
     prospectiveTolerances: openmmHarmonicFixture.prospectiveTolerances,
     scope: 'Frozen rational development reference only; native runtime values remain independently observed.',
   });
+  const openmmAngleFixtureBytes = readFileSync(new URL('../tests/fixtures/openmm-harmonic-angle-curated-reference.json', import.meta.url));
+  const openmmAngleFixtureSha256 = sha256(openmmAngleFixtureBytes);
+  assert.equal(openmmAngleFixtureSha256, '798c0fb4a655fa4a1028542fefe0cb9e5af24f6bb9b29bf13423359f0dce226f');
+  assert.equal(openmmAngleFixtureBytes.length, 50025);
+  const openmmAngleFixture = JSON.parse(openmmAngleFixtureBytes.toString('utf8'));
+  assert.equal(openmmAngleFixture.cases.length, 4);
+  assert.deepEqual(openmmAngleFixture.cases.map(item => item.id), [
+    'angle-equilibrium-right', 'angle-widened-sixty', 'angle-compressed-sixty', 'angle-stiffness-doubled-sixty',
+  ]);
+  assert.deepEqual(openmmAngleFixture.tolerances, {
+    energyKjMol: 1e-9, forceKjMolNm: 1e-7, positionsAngstrom: 1e-8, relativeTolerance: 0,
+  });
+  check('openmm-harmonic-angle-reference-fixture-and-four-inputs-are-bound', {
+    sha256: openmmAngleFixtureSha256, bytes: openmmAngleFixtureBytes.length,
+    caseIds: openmmAngleFixture.cases.map(item => item.id),
+    inputs: openmmAngleFixture.cases.map(item => item.input),
+    referenceComparisonsPerActorPhase: openmmAngleFixture.totals.referenceComparisonsPerActorPhase,
+    conditionalReferenceComparisonsBothActorsBothPhases: openmmAngleFixture.totals.conditionalReferenceComparisonsBothActorsBothPhases,
+    separateDiagnosticComponentsPerActorPhase: openmmAngleFixture.totals.separateDiagnosticRequirements,
+    tolerances: openmmAngleFixture.tolerances,
+    state: openmmAngleFixture.state,
+  });
   const lammpsLJFixtureBytes = readFileSync(new URL('../tests/fixtures/lammps-lj-curated-reference.json', import.meta.url));
   const lammpsLJFixtureSha256 = sha256(lammpsLJFixtureBytes);
   assert.equal(lammpsLJFixtureSha256, 'fa97bc574efdcfcfbb516a5b39a12640ad4e055edfbb3f2aa3a32075852181e0');
@@ -600,10 +622,12 @@ async function run() {
   diagnosticPage = page;
   const signedTorsionWorkerUrls = [];
   const openmmHarmonicWorkerUrls = [];
+  const openmmHarmonicAngleWorkerUrls = [];
   let signedTorsionWorkerUrlOverflow = 0;
   page.on('worker', worker => {
     const url = worker.url();
     if (url.includes('openmm-harmonic-bond-worker.mjs') && openmmHarmonicWorkerUrls.length < 32) openmmHarmonicWorkerUrls.push(url);
+    if (url.includes('openmm-harmonic-angle-worker.mjs') && openmmHarmonicAngleWorkerUrls.length < 32) openmmHarmonicAngleWorkerUrls.push(url);
     if (url.includes('first-party-signed-torsion-geometry-worker.mjs')) {
       if (signedTorsionWorkerUrls.length < 128) signedTorsionWorkerUrls.push(url);
       else signedTorsionWorkerUrlOverflow++;
@@ -1269,6 +1293,177 @@ async function run() {
   }, ljInput);
   assert.equal(pendingLJ.state, 'rejected'); assert.equal(pendingLJ.name, 'AbortError');
   await page.locator('#clear-button').click(); check('openmm-worker-cancellation-and-clear');
+
+  const angleMetricShape = openmmAngleFixture.cases[0].expectedMetrics.map(({ label, units }) => [label, units]);
+  const anglePositionShape = openmmAngleFixture.cases[0].expectedPositionScalars.map(({ label, units }) => [label, units]);
+  const angleObservations = [];
+  const angleReferenceCounts = { humanEnergyAndForce: 0, humanNativePositionTransport: 0, scriptEnergyAndForce: 0, scriptNativePositionTransport: 0 };
+  const angleDiagnosticCounts = { human: 0, script: 0 };
+  const angleWithin = (actual, expected, absolute, label) => assert.ok(Number.isFinite(actual)
+    && Math.abs(actual - expected) <= absolute, `${label}: ${actual} differs from frozen ${expected}`);
+  const angleDiagnostics = result => {
+    const force = result.metrics.slice(1).map(item => item.value);
+    const positionsNm = result.network.nodeCoordinatesAngstrom.flat().map(value => value / 10);
+    const forceBalanceKjMolNm = [0, 1, 2].map(axis => force[axis] + force[3 + axis] + force[6 + axis]);
+    const cross = (left, right) => [left[1] * right[2] - left[2] * right[1],
+      left[2] * right[0] - left[0] * right[2], left[0] * right[1] - left[1] * right[0]];
+    const leftArm = positionsNm.slice(0, 3).map((value, axis) => value - positionsNm[3 + axis]);
+    const rightArm = positionsNm.slice(6, 9).map((value, axis) => value - positionsNm[3 + axis]);
+    const leftTorque = cross(leftArm, force.slice(0, 3));
+    const rightTorque = cross(rightArm, force.slice(6, 9));
+    const torqueAboutSite2KjMol = leftTorque.map((value, axis) => value + rightTorque[axis]);
+    return { forceBalanceKjMolNm, torqueAboutSite2KjMol };
+  };
+  for (const fixtureCase of openmmAngleFixture.cases) {
+    await loadCuratedExample('openmm-lj-pair', fixtureCase.id, fixtureCase.input);
+    const human = await runLoadedHuman('openmm-lj-pair');
+    const humanState = await page.evaluate(() => window.CrystalSolvers.getState());
+    assert.equal(humanState.activeSolverId, 'openmm-lj-pair');
+    assert.equal(humanState.hasResult, true);
+    assert.deepEqual(humanState.result, human);
+    assert.deepEqual(human.metrics.map(({ label, units }) => [label, units]), angleMetricShape);
+    assert.deepEqual(fixtureCase.expectedPositionScalars.map(({ label, units }) => [label, units]), anglePositionShape);
+    for (let index = 0; index < fixtureCase.expectedMetrics.length; index += 1) {
+      angleWithin(human.metrics[index].value, fixtureCase.expectedMetrics[index].value,
+        index === 0 ? openmmAngleFixture.tolerances.energyKjMol : openmmAngleFixture.tolerances.forceKjMolNm,
+        `${fixtureCase.id} human metric ${index + 1}`);
+      angleReferenceCounts.humanEnergyAndForce += 1;
+    }
+    const actualPositions = human.network.nodeCoordinatesAngstrom.flat();
+    assert.deepEqual(human.network.nodeLabels, ['site-1', 'site-2', 'site-3']);
+    assert.deepEqual(human.network.edges, [[0, 1], [1, 2]]);
+    assert.equal(human.network.nodeValues, null);
+    assert.equal(human.structure, null);
+    assert.equal(human.network.label, 'OpenMM three-site explicit harmonic-angle interaction');
+    assert.match(human.network.coordinatesMeaning, /Actual native position getter values matching the caller-defined Angstrom scaffold/u);
+    assert.match(human.network.edgeMeaning, /Two arms of one explicitly supplied generic angle.*not inferred chemistry/u);
+    assert.equal(actualPositions.length, 9);
+    for (let index = 0; index < fixtureCase.expectedPositionScalars.length; index += 1) {
+      angleWithin(actualPositions[index], fixtureCase.expectedPositionScalars[index].value,
+        openmmAngleFixture.tolerances.positionsAngstrom, `${fixtureCase.id} human position ${index + 1}`);
+      angleReferenceCounts.humanNativePositionTransport += 1;
+    }
+    assert.equal(human.provenance.platform, 'Reference');
+    assert.match(human.provenance.openmmVersion, /^8\.2(?:\.0)?$/u);
+    assert.equal(human.provenance.sourceAssetCorrespondence, false);
+    assert.equal(human.provenance.inputMode, 'harmonic-angle');
+    assert.equal(human.provenance.siteCount, 3);
+    assert.equal(human.provenance.angleCount, 1);
+    const humanDiagnostics = angleDiagnostics(human);
+    assert.ok(humanDiagnostics.forceBalanceKjMolNm.every(value => Number.isFinite(value) && Math.abs(value) <= 1e-6));
+    assert.ok(humanDiagnostics.torqueAboutSite2KjMol.every(value => Number.isFinite(value) && Math.abs(value) <= 1e-7));
+    angleDiagnosticCounts.human += 6;
+    assert.equal(await page.locator('#viewer-overlay').isVisible(), false);
+    assert.equal(await page.locator('#viewer-status').textContent(), 'GRAPH · INTERACTIVE 3D');
+    assert.equal(await page.locator('#reset-camera').isDisabled(), false);
+    const scene = await page.evaluate(() => {
+      const frame = document.querySelector('.viewer-frame')?.getBoundingClientRect();
+      const canvas = document.querySelector('#viewer-host canvas')?.getBoundingClientRect();
+      return frame && canvas ? { frame: { left: frame.left, top: frame.top, right: frame.right, bottom: frame.bottom },
+        canvas: { left: canvas.left, top: canvas.top, right: canvas.right, bottom: canvas.bottom } } : null;
+    });
+    assert.ok(scene && scene.canvas.left >= scene.frame.left - 1 && scene.canvas.top >= scene.frame.top - 1
+      && scene.canvas.right <= scene.frame.right + 1 && scene.canvas.bottom <= scene.frame.bottom + 1,
+    `${fixtureCase.id}: angle geometry remains contained in the viewer`);
+    await page.locator('#reset-camera').click();
+    await page.waitForFunction(() => document.querySelector('#export-button')?.disabled === false);
+    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#export-button').click()]);
+    assert.equal(download.suggestedFilename(), 'solver-result.json');
+    const stream = await download.createReadStream(); assert.ok(stream);
+    const chunks = []; let exportBytes = 0;
+    for await (const chunk of stream) { exportBytes += chunk.length; assert.ok(exportBytes <= MAX_JSON); chunks.push(chunk); }
+    assert.ok(exportBytes > 0);
+    const exported = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    assert.deepEqual(exported, human);
+    const scripted = await page.evaluate(async input => window.CrystalSolvers.run('openmm-lj-pair', input), fixtureCase.input);
+    const scriptState = await page.evaluate(() => window.CrystalSolvers.getState());
+    assert.equal(scriptState.activeSolverId, 'openmm-lj-pair');
+    assert.equal(scriptState.hasResult, true);
+    assert.deepEqual(scriptState.result, scripted);
+    assert.deepEqual(scripted.metrics.map(({ label, units }) => [label, units]), angleMetricShape);
+    for (let index = 0; index < fixtureCase.expectedMetrics.length; index += 1) {
+      angleWithin(scripted.metrics[index].value, fixtureCase.expectedMetrics[index].value,
+        index === 0 ? openmmAngleFixture.tolerances.energyKjMol : openmmAngleFixture.tolerances.forceKjMolNm,
+        `${fixtureCase.id} script metric ${index + 1}`);
+      angleReferenceCounts.scriptEnergyAndForce += 1;
+    }
+    const scriptPositions = scripted.network.nodeCoordinatesAngstrom.flat();
+    assert.deepEqual(scripted.network.nodeLabels, ['site-1', 'site-2', 'site-3']);
+    assert.deepEqual(scripted.network.edges, [[0, 1], [1, 2]]);
+    assert.equal(scripted.network.nodeValues, null);
+    assert.equal(scripted.structure, null);
+    assert.equal(scriptPositions.length, 9);
+    for (let index = 0; index < fixtureCase.expectedPositionScalars.length; index += 1) {
+      angleWithin(scriptPositions[index], fixtureCase.expectedPositionScalars[index].value,
+        openmmAngleFixture.tolerances.positionsAngstrom, `${fixtureCase.id} script position ${index + 1}`);
+      angleReferenceCounts.scriptNativePositionTransport += 1;
+    }
+    const scriptDiagnostics = angleDiagnostics(scripted);
+    assert.ok(scriptDiagnostics.forceBalanceKjMolNm.every(value => Number.isFinite(value) && Math.abs(value) <= 1e-6));
+    assert.ok(scriptDiagnostics.torqueAboutSite2KjMol.every(value => Number.isFinite(value) && Math.abs(value) <= 1e-7));
+    angleDiagnosticCounts.script += 6;
+    assert.deepEqual(scripted, human);
+    angleObservations.push({ id: fixtureCase.id, input: fixtureCase.input,
+      humanMetrics: human.metrics.map(({ label, units, value }) => ({ label, units, value })),
+      scriptMetrics: scripted.metrics.map(({ label, units, value }) => ({ label, units, value })),
+      humanPositionsAngstrom: actualPositions, scriptPositionsAngstrom: scripted.network.nodeCoordinatesAngstrom.flat(),
+      humanState: { activeSolverId: humanState.activeSolverId, hasResult: humanState.hasResult, matchesHuman: true },
+      scriptState: { activeSolverId: scriptState.activeSolverId, hasResult: scriptState.hasResult, matchesScript: true },
+      export: { fileName: download.suggestedFilename(), bytes: exportBytes, matchesHuman: true },
+      network: { label: human.network.label, nodeLabels: human.network.nodeLabels, edges: human.network.edges,
+        nodeValues: human.network.nodeValues }, structure: human.structure,
+      humanDiagnostics, scriptDiagnostics, viewerContained: true });
+  }
+  assert.deepEqual(angleReferenceCounts, { humanEnergyAndForce: 40, humanNativePositionTransport: 36,
+    scriptEnergyAndForce: 40, scriptNativePositionTransport: 36 });
+  assert.deepEqual(angleDiagnosticCounts, { human: 24, script: 24 });
+  assert.equal(angleObservations.length, 4);
+  assert.ok(openmmHarmonicAngleWorkerUrls.length >= 1, 'harmonic-angle mode must create its disposable worker');
+  const angleWorkerCreations = openmmHarmonicAngleWorkerUrls.map(name => {
+    const url = new URL(name);
+    assert.equal(url.origin, expectedOrigin);
+    assert.equal(url.searchParams.get('v'), EXPECTED_COMMIT);
+    return { origin: url.origin, version: url.searchParams.get('v') };
+  });
+  await page.locator('#input-json').fill(JSON.stringify({ ...openmmAngleFixture.cases[0].input, extra: true }));
+  await page.locator('#run-button').click();
+  await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'error');
+  assert.equal(await page.locator('#run-status').getAttribute('data-kind'), 'error');
+  assert.equal(await page.locator('#raw-output').textContent(), '{}');
+  assert.equal(await page.locator('#export-button').isDisabled(), true);
+  assert.equal(await page.locator('#viewer-overlay').isVisible(), true);
+  assert.equal(await page.locator('#viewer-status').textContent(), 'NO MODEL');
+  const pendingAngle = await page.evaluate(async input => {
+    const pending = window.CrystalSolvers.run('openmm-lj-pair', input);
+    document.querySelector('#cancel-button').click();
+    const settled = await Promise.race([Promise.allSettled([pending]), new Promise(resolve => setTimeout(() => resolve('timeout'), 2000))]);
+    return { settled: settled === 'timeout' ? 'timeout' : settled[0].status,
+      errorName: settled === 'timeout' ? null : settled[0].reason?.name,
+      raw: document.querySelector('#raw-output')?.textContent,
+      exportDisabled: document.querySelector('#export-button')?.disabled,
+      overlayHidden: document.querySelector('#viewer-overlay')?.hidden,
+      viewerStatus: document.querySelector('#viewer-status')?.textContent };
+  }, openmmAngleFixture.cases[0].input);
+  assert.equal(pendingAngle.settled, 'rejected');
+  assert.equal(pendingAngle.errorName, 'AbortError');
+  assert.equal(pendingAngle.raw, '{}');
+  assert.equal(pendingAngle.exportDisabled, true);
+  assert.equal(pendingAngle.overlayHidden, false);
+  assert.equal(pendingAngle.viewerStatus, 'NO MODEL');
+  await page.locator('#clear-button').click();
+  check('openmm-harmonic-angle-four-cases-native-human-script-and-export-match-frozen-references', {
+    fixtureSha256: openmmAngleFixtureSha256, fixtureBytes: openmmAngleFixtureBytes.length,
+    caseObservations: angleObservations, actualReferenceCountsByActor: angleReferenceCounts,
+    actualReferenceComparisonsPerActorPhase: { human: 76, script: 76 },
+    actualReferenceComparisonsBothActorsInThisPhase: 152,
+    conditionalReferenceComparisonsBothActorsBothPhases: 304,
+    separateDiagnosticComponentsPerActorPhase: 24, actualDiagnosticComponentsByActor: angleDiagnosticCounts,
+    actualDiagnosticComponentsBothActorsInThisPhase: 48, conditionalDiagnosticsBothActorsBothPhases: 96,
+    invalidExtraFieldClearedOutput: true, cancellationClearedOutput: true,
+    workerCreations: angleWorkerCreations, workerOriginSameOrigin: true,
+    workerVersionQueryBoundToExpectedCommit: true,
+    scope: 'Actual native energy, nine native force components and nine native positions for one supplied three-site angle. Force-balance and torque checks are separate diagnostics; sites and interaction arms are not atom identities or inferred chemical bonds. No optimization, dynamics or molecular-accuracy claim.',
+  });
 
   const cpuH2Input = { xyzText: '2\nH2 at 0.735 angstrom along X\nH -0.367500 0.000000 0.000000\nH 0.367500 0.000000 0.000000',
     charge: 0, multiplicity: 1, method: 'RHF', basis: 'STO-3G' };
@@ -3338,7 +3533,7 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
   assert.deepEqual(torsionApiChoices.getterExample.input, signedTorsionCases[0].input);
   assert.deepEqual(Object.keys(torsionApiChoices.getterExample.input).sort(), exactInputKeys, 'curated examples expose inputs only, not oracle outputs');
   const currentCuratedTotal = await page.evaluate(() => window.CrystalSolvers.list().reduce((sum, route) => sum + route.examples.length, 0));
-  assert.equal(currentCuratedTotal, 63);
+  assert.equal(currentCuratedTotal, 67);
   check('first-party-signed-torsion-geometry-six-input-only-curated-choices-and-schema', {
     caseIds: torsionApiChoices.examples.map(item => item.id), exampleCount: 6, exactInputKeys, getterReturnsFreshInputCopy: true,
     expectedOutputsEmbeddedInExamples: false, currentCuratedTotal,
@@ -3573,7 +3768,7 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
     requestFailureScope: 'Diagnostic only; may include worker termination during explicit cancellation or clear.',
     cspViolationCount: cspReport.count, cspSamples: cspReport.events.slice(0, 8),
   });
-  assert.equal(evidence.checks.length, 131, 'the prior 126 rows plus two mass-weighted ANM rows and three harmonic aggregate rows are retained');
+  assert.equal(evidence.checks.length, 133, 'the prior 131 rows plus one OpenMM angle fixture row and one four-case aggregate row are retained');
 }
 
 try {
