@@ -84,12 +84,12 @@ const solverCatalogueBytes = readFileSync(solverCataloguePath);
 const solverCatalogue = JSON.parse(solverCatalogueBytes);
 assert.equal(solverCatalogue.candidates?.length, 20, 'release must publish the full reviewed browser solver catalogue');
 assert.deepEqual(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented').map(candidate => candidate.id),
-  ['openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering'], 'only the fourteen registered local browser adapters are integrated in this release');
+  ['openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-signed-torsion-geometry'], 'only the fifteen registered local browser adapters are integrated in this release');
 assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'research-only').length, 0,
   'all research-only candidates must either be integrated or explicitly deferred for this release');
-assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 6);
-assert.equal(solverCatalogue.archivedCandidates?.length, 6, 'archived research history must remain separate from current catalogue counts');
-assert.deepEqual(solverCatalogue.archivedCandidates.map(candidate => candidate.id), ['alphafold3-server', 'terachem-cloud-tws', 'chemcompute-gamess', 'chemcompute-psi4', 'chemcompute-pyscf', 'alphafold2-gnps-browser']);
+assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 5);
+assert.equal(solverCatalogue.archivedCandidates?.length, 7, 'archived research history must remain separate from current catalogue counts');
+assert.deepEqual(solverCatalogue.archivedCandidates.map(candidate => candidate.id), ['alphafold3-server', 'terachem-cloud-tws', 'chemcompute-gamess', 'chemcompute-psi4', 'chemcompute-pyscf', 'alphafold2-gnps-browser', 'mace-simpleatom']);
 assert.ok(solverCatalogue.archivedCandidates.find(candidate => candidate.id === 'terachem-cloud-tws')?.primaryLinks.some(link => link.url === 'https://tws.dev.mtzlab.com/guide.html'));
 assert.ok(solverCatalogue.archivedCandidates.find(candidate => candidate.id === 'chemcompute-pyscf')?.primaryLinks.some(link => link.url === 'https://chemcompute.org/pyscf'));
 const firstPartyGnmFixtures = [
@@ -193,6 +193,20 @@ assert.equal(firstPartyDebyeFixture.tolerances.intensity.relative, 1e-10);
 assert.equal(firstPartyDebyeFixture.tolerances.centeredCoordinate.absolute, 1e-10);
 assert.deepEqual(firstPartyDebyeFixture.cases.map(item => item.expectedOutput.metrics.length), [7, 7, 7, 7]);
 assert.deepEqual(firstPartyDebyeFixture.cases.map(item => item.input.coordinatesReduced.length * 3), [6, 6, 9, 9]);
+
+const firstPartySignedTorsionFixturePath = 'tests/fixtures/first-party-signed-torsion-geometry-reference.json';
+const firstPartySignedTorsionFixtureBytes = readFileSync(path.join(root, firstPartySignedTorsionFixturePath));
+const firstPartySignedTorsionFixtureSha256 = sha256(firstPartySignedTorsionFixtureBytes);
+assert.equal(firstPartySignedTorsionFixtureSha256, 'd6ddbe62a0ade9bfc3bd3cc473a0deb32574478b211ef99d8dc2c5a0d58e7a56', 'frozen signed-torsion reference changed');
+assert.equal(firstPartySignedTorsionFixtureBytes.length, 111621, 'signed-torsion fixture must retain exact LF bytes');
+assert.equal(firstPartySignedTorsionFixtureBytes.includes(0x0d), false, 'signed-torsion fixture must be LF-only');
+const firstPartySignedTorsionFixture = JSON.parse(firstPartySignedTorsionFixtureBytes.toString('utf8'));
+assert.equal(firstPartySignedTorsionFixture.caseCount, 6);
+assert.equal(firstPartySignedTorsionFixture.metricScalarCount, 28);
+assert.equal(firstPartySignedTorsionFixture.centeredCoordinateScalarCount, 84);
+assert.deepEqual(firstPartySignedTorsionFixture.cases.map(item => item.metrics.length), [4, 4, 4, 4, 4, 8]);
+assert.deepEqual(firstPartySignedTorsionFixture.cases.map(item => item.input.torsions.length), [1, 1, 1, 1, 1, 2]);
+
 const openmmLJCuratedFixturePath = 'tests/fixtures/openmm-lj-curated-reference.json';
 const openmmLJCuratedFixtureBytes = readFileSync(path.join(root, openmmLJCuratedFixturePath));
 const openmmLJCuratedFixtureSha256 = sha256(openmmLJCuratedFixtureBytes);

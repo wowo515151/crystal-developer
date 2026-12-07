@@ -32,8 +32,9 @@ const harmonicInputs = [
 ];
 const pointCharge = fixture('./fixtures/first-party-point-charge-coulomb-reference.json', '230a832790474ab0318de757c3978953788a2af17208beabbe3ad750f6398003', 58182);
 const debye = fixture('./fixtures/first-party-debye-point-scattering-reference.json', 'f4ed5a6cde02a644cc48c4da0be6263d8707a6e8cb40c8b6b45cb24dd32f9581', 48707);
+const signedTorsion = fixture('./fixtures/first-party-signed-torsion-geometry-reference.json', 'd6ddbe62a0ade9bfc3bd3cc473a0deb32574478b211ef99d8dc2c5a0d58e7a56', 111621);
 
-test('script list exposes exactly forty curated inputs matching frozen references', () => {
+test('script list exposes exactly forty-six curated inputs matching frozen references', () => {
   const routes = new Map(publicSolverList().map(entry => [entry.id, entry]));
   const expected = [
     ['huckel-pi', huckel.cases.filter(item => ['benzene-c6-cycle', 'open-c6-zigzag-chain'].includes(item.input.name))],
@@ -46,6 +47,7 @@ test('script list exposes exactly forty curated inputs matching frozen reference
     ['lammps-lj-pair', [...lammpsLJ.cases, ...harmonicInputs]],
     ['first-party-point-charge-coulomb', pointCharge.cases],
     ['first-party-debye-point-scattering', debye.cases.map(item => ({ id: item.input.name, input: item.input }))],
+    ['first-party-signed-torsion-geometry', signedTorsion.cases],
   ];
   let count = 0;
   for (const [routeId, cases] of expected) {
@@ -60,7 +62,7 @@ test('script list exposes exactly forty curated inputs matching frozen reference
       count++;
     }
   }
-  assert.equal(count, 40);
+  assert.equal(count, 46);
   const allListed = publicSolverList().flatMap(route => route.examples.map(item => `${route.id}:${item.id}`)).sort();
   assert.deepEqual(allListed, [
     'first-party-anm:anm-tetrahedron-full-gamma1', 'first-party-anm:anm-tetrahedron-full-gamma2',
@@ -80,9 +82,12 @@ test('script list exposes exactly forty curated inputs matching frozen reference
     'first-party-point-charge-coulomb:mixed-charge-triangle', 'first-party-point-charge-coulomb:oblique-scaled-triangle',
     'first-party-debye-point-scattering:equal_pair_3_4_5', 'first-party-debye-point-scattering:signed_pair_zero_forward',
     'first-party-debye-point-scattering:signed_triangle_3_4_5', 'first-party-debye-point-scattering:rotated_scaled_translated_weight_scaled_triangle',
+    'first-party-signed-torsion-geometry:torsion-zero', 'first-party-signed-torsion-geometry:torsion-positive-quarter-turn',
+    'first-party-signed-torsion-geometry:torsion-negative-quarter-turn', 'first-party-signed-torsion-geometry:torsion-positive-half-turn',
+    'first-party-signed-torsion-geometry:torsion-atan2-four-three', 'first-party-signed-torsion-geometry:torsion-two-queries-rigid-transform',
     'lammps-lj-pair:harmonic-angle-right-angle', 'lammps-lj-pair:harmonic-bond-baseline',
     'lammps-lj-pair:harmonic-bond-force-constant-scale', 'lammps-lj-pair:harmonic-combined-bond-and-angle',
-  ].sort(), 'only the forty explicitly reviewed examples are listed');
+  ].sort(), 'only the forty-six explicitly reviewed examples are listed');
   assert.deepEqual(routes.get('huckel-pi').inputExample, routes.get('huckel-pi').examples[0].input);
   assert.deepEqual(routes.get('first-party-gnm').inputExample, routes.get('first-party-gnm').examples[0].input);
   assert.deepEqual(routes.get('first-party-anm').inputExample, routes.get('first-party-anm').examples[0].input);
@@ -94,11 +99,15 @@ test('script list exposes exactly forty curated inputs matching frozen reference
   assert.equal(harmonicValence.cases.length, 4, 'harmonic reference inputs are supplied explicitly and expected values remain separate');
   assert.deepEqual(routes.get('first-party-point-charge-coulomb').inputExample, routes.get('first-party-point-charge-coulomb').examples[0].input);
   assert.deepEqual(routes.get('first-party-debye-point-scattering').inputExample, routes.get('first-party-debye-point-scattering').examples[0].input);
+  assert.deepEqual(routes.get('first-party-signed-torsion-geometry').inputExample, routes.get('first-party-signed-torsion-geometry').examples[0].input);
   assert.equal(properOblique.state, 'supplemental exact analytic development reference frozen before root target inspection or execution');
   assert.equal(properOblique.RMSD, 0, 'oblique fixture is a script-only supplement, not a fifth chooser example');
   routes.get('huckel-pi').examples[0].input.coordinatesAngstrom[0][0] = 999;
   assert.equal(publicSolverList().find(entry => entry.id === 'huckel-pi').examples[0].input.coordinatesAngstrom[0][0], 1.4,
     'mutating script-list output must not change the registry example');
+  routes.get('first-party-signed-torsion-geometry').examples[0].input.torsions[0][0] = 3;
+  assert.equal(publicSolverList().find(entry => entry.id === 'first-party-signed-torsion-geometry').examples[0].input.torsions[0][0], 0,
+    'signed torsion example inputs returned to scripts are fresh copies');
 });
 
 test('getCuratedExample returns fresh input copies and rejects unknown IDs', () => {

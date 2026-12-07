@@ -7,16 +7,16 @@ const catalogueText = readFileSync(new URL('../dataviewer/solvers/catalogue.json
 const catalogue = JSON.parse(catalogueText);
 const solverIndexHtml = readFileSync(new URL('../dataviewer/solvers/index.html', import.meta.url), 'utf8');
 
-test('published catalogue distinguishes fourteen integrated routes, deferred candidates, and archived history', () => {
+test('published catalogue distinguishes fifteen integrated routes, deferred candidates, and archived history', () => {
   assert.equal(catalogue.schema, 1);
   assert.equal(catalogue.candidates.length, 20);
   const ids = catalogue.candidates.map(candidate => candidate.id);
   assert.equal(new Set(ids).size, 20);
   const implemented = catalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented');
   assert.deepEqual(publicSolverList().map(entry => entry.id).sort(), implemented.map(candidate => candidate.id).sort(),
-    'runnable registry and catalogue must contain the same fourteen integrated routes');
+    'runnable registry and catalogue must contain the same fifteen integrated routes');
   assert.deepEqual(implemented.map(candidate => candidate.id), [
-    'openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering',
+    'openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-signed-torsion-geometry',
   ]);
   assert.ok(implemented.every(candidate => candidate.execution.startsWith('local-browser')));
   assert.equal(implemented[0].proofStatus, 'Packaged hosted Chrome pilot passed; the release workflow verifies the published origin.');
@@ -91,6 +91,14 @@ test('published catalogue distinguishes fourteen integrated routes, deferred can
   assert.deepEqual(Object.keys(debyeRoute.inputExample).sort(), ['coordinatesReduced', 'name', 'qValuesReduced', 'siteLabels', 'weightsReduced']);
   assert.equal(debyeRoute.curatedExamples.length, 4);
   assert.match(debye.proofStatus, /browser verification is required before acceptance/u);
+  const signedTorsion = implemented.find(candidate => candidate.id === 'first-party-signed-torsion-geometry');
+  assert.match(signedTorsion.reason, /original first-party geometric signed-dihedral descriptor/u);
+  assert.match(signedTorsion.reason, /without inferring atom identity, bonds, energies, forces, chemical chirality, or biological meaning/u);
+  assert.match(signedTorsion.proofStatus, /six frozen analytic development cases.*Chrome verification remains required before route acceptance/u);
+  const signedTorsionRoute = getSolver('first-party-signed-torsion-geometry');
+  assert.equal(typeof signedTorsionRoute.run, 'function');
+  assert.deepEqual(Object.keys(signedTorsionRoute.inputExample).sort(), ['coordinatesAngstrom', 'name', 'siteLabels', 'torsions']);
+  assert.equal(signedTorsionRoute.curatedExamples.length, 6);
   const webgpu = implemented.find(candidate => candidate.id === 'webgpu-q-cpu-h2');
   assert.ok(webgpu.primaryLinks.some(link => link.url === 'https://webgpu-q.vercel.app/'));
   assert.ok(webgpu.primaryLinks.some(link => link.url === 'https://github.com/abgnydn/webgpu-q'));
@@ -98,7 +106,7 @@ test('published catalogue distinguishes fourteen integrated routes, deferred can
   assert.match(webgpu.reason, /general webgpu-q entry was a broader route deferral/u);
   assert.ok(catalogue.scope.includes('Twenty current candidate entries or routes'));
   assert.ok(catalogue.scope.includes('not twenty distinct external libraries'));
-  assert.equal(catalogue.archivedCandidates.length, 6);
+  assert.equal(catalogue.archivedCandidates.length, 7);
   const archivedAlphaFold = catalogue.archivedCandidates[0];
   assert.equal(archivedAlphaFold.id, 'alphafold3-server');
   assert.equal(archivedAlphaFold.archivedAtUTC.slice(0, 10), '2026-12-06');
@@ -141,13 +149,13 @@ test('published catalogue distinguishes fourteen integrated routes, deferred can
   'archived history should be displayed outside the current candidate list');
   assert.match(solverIndexHtml, /id="archived-research-candidate-list"/u);
   assert.match(readFileSync(new URL('../dataviewer/solvers/app.mjs', import.meta.url), 'utf8'), /archivedCandidates\.map\(candidate =>/u);
-  assert.equal(catalogue.archivedCandidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 6,
+  assert.equal(catalogue.archivedCandidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 7,
     'archive retains the full original candidate record separately');
   assert.equal(catalogue.candidates.filter(candidate => candidate.implementationStatus === 'research-only').length, 0);
   assert.ok(catalogue.candidates.some(candidate => candidate.implementationStatus === 'skipped'));
-  assert.equal(catalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 6);
+  assert.equal(catalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 5);
   assert.deepEqual(catalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').map(candidate => candidate.id), [
-    'iqcp', 'gansu-lite', 'occ-gfn2-xtb', 'mace-simpleatom',
+    'iqcp', 'gansu-lite', 'occ-gfn2-xtb',
     'gromacs-visual-dynamics', 'jsmol-jmol-mmff94',
   ], 'all unarchived current scientific deferrals remain present');
   assert.ok(catalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').every(candidate => candidate.execution !== 'local-browser'));

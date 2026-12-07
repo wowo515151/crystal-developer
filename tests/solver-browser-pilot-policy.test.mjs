@@ -17,7 +17,7 @@ test('retired OCL-only pilot is disabled after registry expansion', () => {
   assert.match(workflow, /Retired private molecular solver pilot/u);
 });
 
-test('current solver browser checker covers all fourteen integrated numeric and PNG checks', () => {
+test('current solver browser checker covers all fifteen integrated numeric and PNG checks', () => {
   assert.match(checker, /process\.env\.PAGES_URL/u);
   assert.match(checker, /process\.env\.EXPECTED_SOURCE_COMMIT/u);
   assert.match(checker, /https:\/\/wowo515151\.github\.io/u);
@@ -166,15 +166,28 @@ test('current solver browser checker covers all fourteen integrated numeric and 
   assert.match(siteBuilder, /fa97bc574efdcfcfbb516a5b39a12640ad4e055edfbb3f2aa3a32075852181e0/u);
   assert.match(checker, /openmm-lj-curated-fixture-is-bound/u);
   assert.match(checker, /openmm-lj-four-curated-cases-match-frozen-reference-with-human-script-and-export/u);
-  assert.match(checker, /evidence\.checks\.length, 113/u);
+  assert.match(checker, /evidence\.checks\.length, 121/u);
   assert.match(pagesWorkflow, /tests\/lammps-lj-curated-fixture\.test\.mjs/u);
   assert.match(pagesWorkflow, /tests\/first-party-gnm-correlation\.test\.mjs/u);
-  assert.match(checker, /published-research-directory-separates-fourteen-integrated-routes-from-six-current-deferred-candidates/u);
-  assert.match(checker, /candidateCount: 20, implementedCount: 14, researchOnlyCount: 0, skippedCount: 6/u);
-  assert.match(checker, /archivedCandidateCount: 6/u);
-  assert.match(checker, /adapterRouteCount: 14/u);
+  assert.match(checker, /published-research-directory-separates-fifteen-integrated-routes-from-five-current-deferred-candidates/u);
+  assert.match(checker, /candidateCount: 20, implementedCount: 15, researchOnlyCount: 0, skippedCount: 5/u);
+  assert.match(checker, /archivedCandidateCount: 7/u);
+  assert.match(checker, /adapterRouteCount: 15/u);
   assert.match(checker, /alphafold2-gnps-browser/u);
-  assert.match(checker, /all-fourteen-solver-routes-zero-page-console-external-http-and-csp-errors/u);
+  assert.match(checker, /all-fifteen-solver-routes-zero-page-console-external-http-and-csp-errors/u);
+  assert.match(checker, /page\.locator\('#directory \.solver-card'\)\.count\(\), 15, 'only the fifteen integrated browser routes/u);
+  assert.match(checker, /first-party-signed-torsion-geometry-frozen-six-case-reference-bound/u);
+  assert.match(checker, /first-party-signed-torsion-geometry-six-cases-human-script-metrics-coordinates-and-export-parity/u);
+  assert.match(checker, /first-party-signed-torsion-geometry-same-origin-versioned-worker-strict-csp/u);
+  assert.match(checker, /page\.on\('worker', worker/u);
+  assert.match(checker, /worker\.url\(\)/u);
+  assert.match(checker, /signedTorsionWorkerUrlOverflow/u);
+  assert.match(checker, /first-party-signed-torsion-geometry\.png/u);
+  assert.match(siteBuilder, /first-party-signed-torsion-geometry-reference\.json/u);
+  assert.match(siteBuilder, /d6ddbe62a0ade9bfc3bd3cc473a0deb32574478b211ef99d8dc2c5a0d58e7a56/u);
+  assert.match(pagesWorkflow, /tests\/first-party-signed-torsion-geometry\.test\.mjs/u);
+  assert.match(solverRegistry, /id: 'first-party-signed-torsion-geometry'/u);
+  assert.match(solverRegistry, /No atom identity, atom matching, connectivity, energy, force/u);
   assert.match(checker, /729f70f4059ad2b1a4f65917de302507404dd018f25e62931ef8215d38a1354a/u);
   assert.match(checker, /c34df0b43d1f9933d20e1e3ed1cf677e3aa99425e1eb02c90cfe7d85de2bb413/u);
   assert.match(checker, /7b733a200d93f72a1d8caac544d7d885e82762cac697bf3cfe39ea681865114d/u);

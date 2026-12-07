@@ -18,7 +18,7 @@ const REPORT = path.join(OUTPUT, 'solver-browser.json');
 const SITE_ROOT = path.resolve('dist');
 const MAX_JSON = 1_000_000;
 const MAX_PNG = 8 * 1024 * 1024;
-const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'first-party-gnm-cube.png', 'first-party-anm-tetrahedron.png', 'first-party-distance-geometry-tetrahedron.png', 'first-party-proper-superposition.png', 'first-party-mass-inertia.png', 'first-party-point-charge-coulomb.png', 'first-party-debye-point-scattering.png', 'lammps-harmonic-valence.png']);
+const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'first-party-gnm-cube.png', 'first-party-anm-tetrahedron.png', 'first-party-distance-geometry-tetrahedron.png', 'first-party-proper-superposition.png', 'first-party-mass-inertia.png', 'first-party-point-charge-coulomb.png', 'first-party-debye-point-scattering.png', 'first-party-signed-torsion-geometry.png', 'lammps-harmonic-valence.png']);
 const LAMMPS_ASSET_PREFIX = 'assets/solvers/lammps-js-1.6.2-c6e5499/';
 const LAMMPS_ARCHIVE_MAX_BYTES = 100 * 1024 * 1024;
 const LAMMPS_MODULE_MAX_BYTES = 20 * 1024 * 1024;
@@ -30,7 +30,8 @@ const evidence = { schema: 1, kind: 'browser-molecular-solver-release-check', st
   expectedSourceCommit: EXPECTED_COMMIT || null, baseUrl: BASE || null, browser: null, knownCase: null, checks: [], images: [], failure: null,
   limits: { jsonBytes: MAX_JSON, pngBytes: MAX_PNG, images: [...IMAGE_NAMES] },
   limitations: ['OCL has one bounded water geometry reference. QFT and webgpu-q have independent H2 RHF/STO-3G energy references. GNM, ANM, and explicit LJ checks use independent graph and pair-potential references.',
-    'A run with PAGES_URL performs read-only verification against that published origin; a run without PAGES_URL checks the exact local packaged site before deployment.'] };
+    'A run with PAGES_URL performs read-only verification against that published origin; a run without PAGES_URL checks the exact local packaged site before deployment.',
+    'Signed torsion checks compare the frozen six-case geometric convention and centered generic points; they do not validate molecules or chemical chirality.'] };
 let browser, server, localBase, diagnosticPage;
 let activePhase = 'preflight';
 let activeSubcheck = 'startup';
@@ -371,6 +372,29 @@ async function run() {
     centeredCoordinateComponents: 30, toleranceRule: firstPartyDebyeFixture.tolerances.rule,
     scope: 'Four fixed exact analytical cases; no uniform-domain, physical, or experimental accuracy claim.',
   });
+  const firstPartySignedTorsionFixtureBytes = readFileSync(new URL('../tests/fixtures/first-party-signed-torsion-geometry-reference.json', import.meta.url));
+  const firstPartySignedTorsionFixtureSha256 = sha256(firstPartySignedTorsionFixtureBytes);
+  assert.equal(firstPartySignedTorsionFixtureSha256, 'd6ddbe62a0ade9bfc3bd3cc473a0deb32574478b211ef99d8dc2c5a0d58e7a56');
+  assert.equal(firstPartySignedTorsionFixtureBytes.length, 111621);
+  assert.equal(firstPartySignedTorsionFixtureBytes.includes(0x0d), false, 'torsion fixture must retain LF bytes');
+  const firstPartySignedTorsionFixture = JSON.parse(firstPartySignedTorsionFixtureBytes.toString('utf8'));
+  assert.equal(firstPartySignedTorsionFixture.schemaVersion, 2);
+  assert.equal(firstPartySignedTorsionFixture.state, 'pre-target-independent-signed-torsion-analytic-reference');
+  assert.equal(firstPartySignedTorsionFixture.caseCount, 6);
+  assert.equal(firstPartySignedTorsionFixture.metricScalarCount, 28);
+  assert.equal(firstPartySignedTorsionFixture.centeredCoordinateScalarCount, 84);
+  assert.equal(firstPartySignedTorsionFixture.scalarCountPerActorPerPhase, 112);
+  assert.equal(firstPartySignedTorsionFixture.observedTargetScalars, 0);
+  assert.deepEqual(firstPartySignedTorsionFixture.cases.map(item => item.metrics.length), [4, 4, 4, 4, 4, 8]);
+  assert.deepEqual(firstPartySignedTorsionFixture.cases.map(item => item.input.torsions.length), [1, 1, 1, 1, 1, 2]);
+  check('first-party-signed-torsion-geometry-frozen-six-case-reference-bound', {
+    fixtureSha256: firstPartySignedTorsionFixtureSha256, fixtureBytes: firstPartySignedTorsionFixtureBytes.length,
+    caseIds: firstPartySignedTorsionFixture.cases.map(item => item.id), metricValues: firstPartySignedTorsionFixture.metricScalarCount,
+    centeredCoordinateComponents: firstPartySignedTorsionFixture.centeredCoordinateScalarCount,
+    scalarCountPerActorPerPhase: firstPartySignedTorsionFixture.scalarCountPerActorPerPhase,
+    observedTargetScalarsBeforeThisChecker: firstPartySignedTorsionFixture.observedTargetScalars,
+    tolerances: firstPartySignedTorsionFixture.comparison, scope: 'Frozen analytic geometry development examples, not molecular validation.',
+  });
   const { chromium } = await import('playwright');
   if (!BASE) localBase = await servePilot();
   const base = BASE || localBase;
@@ -531,6 +555,15 @@ async function run() {
   evidence.browser = { engine: BROWSER_CHANNEL || 'Playwright Chromium', version: browser.version() };
   const page = await browser.newPage({ viewport: { width: 1365, height: 1000 }, deviceScaleFactor: 1 });
   diagnosticPage = page;
+  const signedTorsionWorkerUrls = [];
+  let signedTorsionWorkerUrlOverflow = 0;
+  page.on('worker', worker => {
+    const url = worker.url();
+    if (url.includes('first-party-signed-torsion-geometry-worker.mjs')) {
+      if (signedTorsionWorkerUrls.length < 128) signedTorsionWorkerUrls.push(url);
+      else signedTorsionWorkerUrlOverflow++;
+    }
+  });
   await page.addInitScript(() => {
     const key = 'crystal-solver-check-csp-v1';
     let report = { count: 0, events: [] };
@@ -593,25 +626,26 @@ async function run() {
     publishedPath: 'LICENSE', bytes: projectLicense.bytes, sha256: projectLicense.sha256,
   });
   await page.waitForFunction(() => document.querySelectorAll('#research-catalogue-list .research-candidate').length === 20, null, { timeout: 30000 });
-  assert.equal(await page.locator('#directory .solver-card').count(), 14, 'only the fourteen integrated browser routes should appear in the directory');
-  assert.match(await page.locator('#research-catalogue-title').textContent(), /20 candidates · 14 runnable here/u);
-  assert.equal(await page.locator('#research-catalogue-list .research-state.implemented').count(), 14);
+  assert.equal(await page.locator('#directory .solver-card').count(), 15, 'only the fifteen integrated browser routes should appear in the directory');
+  assert.match(await page.locator('#research-catalogue-title').textContent(), /20 candidates · 15 runnable here/u);
+  assert.equal(await page.locator('#research-catalogue-list .research-state.implemented').count(), 15);
   assert.equal(await page.locator('#research-catalogue-list .research-state.research-only').count(), 0);
-  assert.equal(await page.locator('#research-catalogue-list .research-state.skipped').count(), 6);
-  await page.waitForFunction(() => document.querySelectorAll('#archived-research-candidate-list .research-candidate').length === 6);
+  assert.equal(await page.locator('#research-catalogue-list .research-state.skipped').count(), 5);
+  await page.waitForFunction(() => document.querySelectorAll('#archived-research-candidate-list .research-candidate').length === 7);
   const archivedText = await page.locator('#archived-research-candidate-list').textContent();
   assert.match(archivedText, /AlphaFold Server[\s\S]*no verified automation or authorized integration path/u);
   assert.match(archivedText, /TeraChem Cloud via TWS[\s\S]*catalogue reprioritization/u);
   assert.match(archivedText, /PySCF via ChemCompute[\s\S]*catalogue reprioritization[\s\S]*service was not accessed/u);
   assert.match(archivedText, /GAMESS via ChemCompute[\s\S]*No supported automation API or project authorization/u);
   assert.match(archivedText, /Psi4 via ChemCompute[\s\S]*No supported automation API or project authorization/u);
-  assert.equal(await page.locator('#archived-research-candidate-list a[href^="https://"]').count(), 6);
-  assert.equal(await page.locator('#archived-research-candidate-list .research-state.archived').count(), 6);
+  assert.equal(await page.locator('#archived-research-candidate-list a[href^="https://"]').count(), 7);
+  assert.equal(await page.locator('#archived-research-candidate-list .research-state.archived').count(), 7);
   assert.equal(await page.locator('#archived-research-candidate-list .research-state.implemented').count(), 0, 'archived history must never be presented as a current implemented route');
   assert.match(archivedText, /AlphaFold2 WebGPU\/WASM.*[\s\S]*optional remote MSA transfer[\s\S]*no app, service, model, or source was accessed/u);
-  check('published-research-directory-separates-fourteen-integrated-routes-from-six-current-deferred-candidates', {
-    candidateCount: 20, implementedCount: 14, researchOnlyCount: 0, skippedCount: 6,
-    archivedCandidateCount: 6, archivedCandidateIds: ['alphafold3-server', 'terachem-cloud-tws', 'chemcompute-gamess', 'chemcompute-psi4', 'chemcompute-pyscf', 'alphafold2-gnps-browser'],
+  assert.match(archivedText, /MACE via SimpleAtom.*scoped reprioritization.*not a MACE feasibility finding.*no external service was accessed/u);
+  check('published-research-directory-separates-fifteen-integrated-routes-from-five-current-deferred-candidates', {
+    candidateCount: 20, implementedCount: 15, researchOnlyCount: 0, skippedCount: 5,
+    archivedCandidateCount: 7, archivedCandidateIds: ['alphafold3-server', 'terachem-cloud-tws', 'chemcompute-gamess', 'chemcompute-psi4', 'chemcompute-pyscf', 'alphafold2-gnps-browser', 'mace-simpleatom'],
   });
 
   const pageUrl = new URL('dataviewer/solvers/?solver=openchemlib-mmff94', normalizedBase).href;
@@ -2774,6 +2808,279 @@ async function run() {
   assert.deepEqual(await page.evaluate(() => window.__solverCheckCspViolations || []), [], 'Debye worker must not trigger CSP violations');
   check('first-party-debye-point-scattering-same-origin-worker-strict-csp-remains-clean');
 
+  const signedTorsionFixture = firstPartySignedTorsionFixture;
+  const signedTorsionCases = signedTorsionFixture.cases;
+  const assertSignedTorsion = (result, fixtureCase, actor) => {
+    assert.equal(result.metrics.length, fixtureCase.metrics.length, `${fixtureCase.id} ${actor}: metric count`);
+    const actualMetrics = result.metrics.map((item, index) => {
+      const expected = fixtureCase.metrics[index];
+      assert.equal(item.label, expected.label, `${fixtureCase.id} ${actor}: metric ${index} label`);
+      assert.equal(item.units, expected.units, `${fixtureCase.id} ${actor}: metric ${index} units`);
+      finite(item.value, `${fixtureCase.id} ${actor}: metric ${index}`);
+      const metricIndex = index % 4;
+      const tolerance = metricIndex === 0 ? 1e-9 : metricIndex === 1 ? 1e-8 : 1e-9;
+      assert.ok(Math.abs(item.value - expected.value) <= tolerance,
+        `${fixtureCase.id} ${actor}: ${expected.label} differs from its frozen analytic value`);
+      return { label: item.label, value: item.value, units: item.units };
+    });
+    assert.equal(result.network.nodeLabels.length, fixtureCase.input.siteLabels.length);
+    assert.deepEqual(result.network.nodeLabels, fixtureCase.input.siteLabels, `${fixtureCase.id} ${actor}: exact caller labels`);
+    assert.deepEqual(result.network.edges, [], `${fixtureCase.id} ${actor}: no inferred edges`);
+    assert.equal(result.network.nodeValues, null, `${fixtureCase.id} ${actor}: no scalar point values`);
+    assert.equal(result.network.nodeCoordinatesAngstrom.length, fixtureCase.centeredSuppliedCoordinates.length);
+    const centeredCoordinates = result.network.nodeCoordinatesAngstrom.map((point, site) => point.map((value, axis) => {
+      finite(value, `${fixtureCase.id} ${actor}: centered coordinate ${site}/${axis}`);
+      const expected = fixtureCase.centeredSuppliedCoordinates[site].valueAngstrom[axis];
+      assert.ok(Math.abs(value - expected) <= 1e-10,
+        `${fixtureCase.id} ${actor}: centered coordinate ${site}/${axis} differs from frozen mean-centering`);
+      return value;
+    }));
+    assert.match(result.network.coordinatesMeaning, /arithmetic-mean-centered copy of the caller-supplied Angstrom coordinates/iu);
+    assert.match(result.network.edgeMeaning, /No connectivity supplied or inferred/u);
+    assert.match(result.summary, /no atom identity, connectivity, energy, force, chemical chirality, or biological interpretation/u);
+    assert.match(result.provenance.model, /no atom typing or inferred bonds/u);
+    return { metrics: actualMetrics, centeredCoordinates, nodeLabels: [...result.network.nodeLabels], edges: result.network.edges, nodeValues: result.network.nodeValues };
+  };
+  await openSolver('first-party-signed-torsion-geometry');
+  const signedTorsionLicense = page.locator('#evidence-content a').filter({ hasText: 'View bundled license.' });
+  assert.equal(await signedTorsionLicense.count(), 1);
+  assert.equal(await signedTorsionLicense.evaluate(link => link.href), projectLicenseUrl);
+  assert.match(await page.locator('#evidence-content').innerText(),
+    /Inputs are caller-ordered generic points\. No atom identity, atom matching, connectivity, energy, force, chemical stereochemistry, chirality, or biological interpretation is inferred\./u);
+  const torsionApiChoices = await page.evaluate(() => {
+    const route = window.CrystalSolvers.list().find(item => item.id === 'first-party-signed-torsion-geometry');
+    const examples = route?.examples ?? [];
+    return { inputExample: route?.inputExample ?? null, examples: examples.map(item => ({ id: item.id, label: item.label, input: item.input })),
+      getterExample: window.CrystalSolvers.getExample('first-party-signed-torsion-geometry', examples[0]?.id) };
+  });
+  assert.equal(torsionApiChoices.examples.length, 6);
+  const expectedIds = signedTorsionCases.map(item => item.id);
+  assert.deepEqual(torsionApiChoices.examples.map(item => item.id), expectedIds);
+  const exactInputKeys = ['coordinatesAngstrom', 'name', 'siteLabels', 'torsions'];
+  for (let i = 0; i < signedTorsionCases.length; i++) {
+    assert.deepEqual(Object.keys(torsionApiChoices.examples[i].input).sort(), exactInputKeys);
+    assert.deepEqual(torsionApiChoices.examples[i].input, signedTorsionCases[i].input);
+    assert.deepEqual(Object.keys(torsionApiChoices.examples[i]).sort(), ['id', 'input', 'label']);
+  }
+  assert.deepEqual(torsionApiChoices.inputExample, signedTorsionCases[0].input);
+  assert.deepEqual(torsionApiChoices.getterExample.input, signedTorsionCases[0].input);
+  assert.deepEqual(Object.keys(torsionApiChoices.getterExample.input).sort(), exactInputKeys, 'curated examples expose inputs only, not oracle outputs');
+  check('first-party-signed-torsion-geometry-six-input-only-curated-choices-and-schema', {
+    caseIds: torsionApiChoices.examples.map(item => item.id), exampleCount: 6, exactInputKeys, getterReturnsFreshInputCopy: true,
+    expectedOutputsEmbeddedInExamples: false, currentCuratedTotal: 46,
+  });
+
+  assert.deepEqual(JSON.parse(await page.locator('#input-json').inputValue()), signedTorsionCases[0].input);
+  const torsionObservations = {};
+  for (const fixtureCase of signedTorsionCases) {
+    await loadCuratedExample('first-party-signed-torsion-geometry', fixtureCase.id, fixtureCase.input);
+    const human = await runLoadedHuman('first-party-signed-torsion-geometry');
+    const humanObserved = assertSignedTorsion(human, fixtureCase, 'human');
+    let humanDefaultView = null;
+    if (fixtureCase.id === signedTorsionCases[0].id) {
+      const image = capture('first-party-signed-torsion-geometry.png', await page.locator('#viewer-host canvas').first().screenshot());
+      const bounds = await page.evaluate(() => {
+        const frame = document.querySelector('.viewer-frame')?.getBoundingClientRect();
+        const canvas = document.querySelector('#viewer-host canvas')?.getBoundingClientRect();
+        return frame && canvas ? { frame: { left: frame.left, top: frame.top, right: frame.right, bottom: frame.bottom },
+          canvas: { left: canvas.left, top: canvas.top, right: canvas.right, bottom: canvas.bottom } } : null;
+      });
+      assert.ok(bounds && bounds.canvas.left >= bounds.frame.left - 1 && bounds.canvas.top >= bounds.frame.top - 1
+        && bounds.canvas.right <= bounds.frame.right + 1 && bounds.canvas.bottom <= bounds.frame.bottom + 1,
+      'default centered caller-point geometry must remain inside the 3D frame');
+      assert.deepEqual(human.network.nodeLabels, signedTorsionCases[0].input.siteLabels);
+      assert.deepEqual(human.network.edges, []);
+      humanDefaultView = { screenshot: image.name, screenshotSha256: image.sha256, viewerContained: true };
+    }
+    const scripted = await page.evaluate(async input => window.CrystalSolvers.run('first-party-signed-torsion-geometry', input), fixtureCase.input);
+    const scriptedObserved = assertSignedTorsion(scripted, fixtureCase, 'script');
+    assert.deepEqual(scripted, human, `${fixtureCase.id}: human and script result parity`);
+    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#export-button').click()]);
+    assert.equal(download.suggestedFilename(), 'solver-result.json');
+    const exportedPath = await download.path(); assert.ok(exportedPath);
+    assert.deepEqual(JSON.parse(readFileSync(exportedPath, 'utf8')), human, `${fixtureCase.id}: export matches human result`);
+    torsionObservations[fixtureCase.id] = { input: fixtureCase.input, human: humanObserved, script: scriptedObserved,
+      exportMatchesHuman: true, exportFileName: download.suggestedFilename(), ...(humanDefaultView || {}) };
+  }
+  check('first-party-signed-torsion-geometry-six-cases-human-script-metrics-coordinates-and-export-parity', {
+    fixtureSha256: firstPartySignedTorsionFixtureSha256, cases: torsionObservations,
+    expectedScalarCountPerActorAndPhase: 112, actualHumanAndScriptScalarCountPerPhase: 224,
+    projectedBothActorsAndPhases: 448, scope: 'Exact analytic generic-point geometry checks; no molecular or chemical validation claim.',
+  });
+  check('first-party-signed-torsion-geometry-contained-human-supplied-point-scene-without-edges', {
+    defaultCase: signedTorsionCases[0].id, labels: signedTorsionCases[0].input.siteLabels, edges: [], nodeValues: null,
+    screenshot: torsionObservations[signedTorsionCases[0].id].screenshot,
+    screenshotSha256: torsionObservations[signedTorsionCases[0].id].screenshotSha256, viewerContained: true,
+    geometryScope: 'Centered supplied generic points only; no bonds or chemical interpretation.',
+  });
+
+  const torsionStressInput = {
+    ...structuredClone(signedTorsionCases[5].input), name: 'signed-torsion-64-site-two-query-bound',
+    coordinatesAngstrom: Array.from({ length: 64 }, (_, index) => signedTorsionCases[5].input.coordinatesAngstrom[index % 8].slice()),
+    siteLabels: Array.from({ length: 64 }, (_, index) => `S${index}`),
+  };
+  const torsionStress = await page.evaluate(async input => window.CrystalSolvers.run('first-party-signed-torsion-geometry', input), torsionStressInput);
+  assert.equal(torsionStress.metrics.length, 8);
+  assert.ok(torsionStress.metrics.every(item => Number.isFinite(item.value)));
+  assert.deepEqual(torsionStress.metrics.map(({ label, units }) => ({ label, units })), [
+    { label: 'Torsion 1 angle in radians', units: 'rad' }, { label: 'Torsion 1 angle in degrees', units: 'degrees' },
+    { label: 'Torsion 1 sine', units: 'dimensionless' }, { label: 'Torsion 1 cosine', units: 'dimensionless' },
+    { label: 'Torsion 2 angle in radians', units: 'rad' }, { label: 'Torsion 2 angle in degrees', units: 'degrees' },
+    { label: 'Torsion 2 sine', units: 'dimensionless' }, { label: 'Torsion 2 cosine', units: 'dimensionless' },
+  ]);
+  assert.deepEqual(torsionStress.network.nodeLabels, torsionStressInput.siteLabels);
+  assert.equal(torsionStress.network.nodeCoordinatesAngstrom.length, 64);
+  assert.ok(torsionStress.network.nodeCoordinatesAngstrom.flat().every(Number.isFinite));
+  assert.deepEqual(torsionStress.network.edges, []);
+  check('first-party-signed-torsion-geometry-64-site-two-query-finite-shape-budget', {
+    siteCount: 64, torsionCount: 2, metricCount: torsionStress.metrics.length, finiteMetrics: true,
+    centeredCoordinateComponents: torsionStress.network.nodeCoordinatesAngstrom.length * 3, allCallerLabels: true,
+    metricLimit: 200, curatedReferenceCase: false,
+  });
+
+  await runHuman(signedTorsionCases[1].input);
+  await page.locator('#input-json').fill('{malformed');
+  await page.locator('#run-button').click();
+  await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'error', null, { timeout: 20000 });
+  const malformedHumanState = await page.evaluate(() => ({ raw: document.querySelector('#raw-output')?.textContent?.trim(),
+    metricText: document.querySelector('#metric-body')?.textContent, exportDisabled: document.querySelector('#export-button')?.disabled,
+    viewerStatus: document.querySelector('#viewer-status')?.textContent?.trim(), statusKind: document.querySelector('#run-status')?.dataset.kind,
+    hasNullResult: window.CrystalSolvers.getState().result === null }));
+  assert.equal(malformedHumanState.raw, '{}');
+  assert.match(malformedHumanState.metricText, /No numeric results yet/u);
+  assert.equal(malformedHumanState.exportDisabled, true);
+  assert.equal(malformedHumanState.viewerStatus, 'NO MODEL');
+  assert.equal(malformedHumanState.statusKind, 'error');
+  assert.equal(malformedHumanState.hasNullResult, true);
+
+  const rejectionProbes = await page.evaluate(async validInput => {
+    let getterCalls = 0, toJSONCalls = 0, getterPositiveCalls = 0, toJSONPositiveCalls = 0;
+    const getterControl = {}; Object.defineProperty(getterControl, 'value', { get() { getterPositiveCalls++; return 1; } }); void getterControl.value;
+    const jsonControl = { toJSON() { toJSONPositiveCalls++; return {}; } }; JSON.stringify(jsonControl);
+    const sample = () => structuredClone(validInput);
+    const inclusiveBoundaryInput = sample();
+    inclusiveBoundaryInput.coordinatesAngstrom = [[0, 0.001, 0], [0, 0, 0], [0.001, 0, 0], [0.001, 0.001, 0]];
+    let inclusiveBoundaryAccepted = false;
+    try {
+      const result = await window.CrystalSolvers.run('first-party-signed-torsion-geometry', inclusiveBoundaryInput);
+      inclusiveBoundaryAccepted = result.metrics.length === 4 && result.metrics.every(item => Number.isFinite(item.value));
+    } catch {}
+    const cases = [];
+    const add = (name, input, expectedLayer = 'structural', expectedMessage = null) => cases.push({ name, input, expectedLayer, expectedMessage });
+    add('null-top-level', null);
+    add('custom-top-level-prototype', Object.assign(Object.create({ inherited: true }), sample()));
+    add('extra-key', { ...sample(), unexpected: 1 });
+    const missing = sample(); delete missing.name; add('missing-key', missing);
+    const malformedCoordinates = sample(); malformedCoordinates.coordinatesAngstrom = null; add('null-coordinate-array', malformedCoordinates);
+    const emptyCoordinates = sample(); emptyCoordinates.coordinatesAngstrom = []; add('empty-coordinate-array', emptyCoordinates);
+    const malformedQueries = sample(); malformedQueries.torsions = null; add('null-query-array', malformedQueries);
+    const emptyQueries = sample(); emptyQueries.torsions = []; add('empty-query-array', emptyQueries);
+    const nonfinite = sample(); nonfinite.coordinatesAngstrom[0][0] = Infinity; add('nonfinite-coordinate', nonfinite);
+    const outOfRange = sample(); outOfRange.coordinatesAngstrom[0][0] = 200.001; add('coordinate-over-bound', outOfRange);
+    const sparseCoordinate = sample(); delete sparseCoordinate.coordinatesAngstrom[0][1]; add('sparse-coordinate', sparseCoordinate);
+    const extraCoordinateKey = sample(); extraCoordinateKey.coordinatesAngstrom.extra = 1; add('extra-coordinate-array-key', extraCoordinateKey);
+    const sparseQuery = sample(); delete sparseQuery.torsions[0][1]; add('sparse-query', sparseQuery);
+    const extraQueryKey = sample(); extraQueryKey.torsions.extra = 1; add('extra-query-array-key', extraQueryKey);
+    const repeated = sample(); repeated.torsions[0] = [0, 1, 2, 0]; add('repeated-index', repeated);
+    const oob = sample(); oob.torsions[0] = [0, 1, 2, 8]; add('out-of-range-index', oob);
+    const duplicate = sample(); duplicate.torsions = [[0,1,2,3],[0,1,2,3]]; add('duplicate-query', duplicate);
+    const reversed = sample(); reversed.torsions = [[0,1,2,3],[3,2,1,0]]; add('reversed-query', reversed);
+    const collapsed = sample(); collapsed.coordinatesAngstrom[2] = collapsed.coordinatesAngstrom[1].slice();
+    add('collapsed-central-arm', collapsed, 'worker-model', 'Central torsion arm must be at least 0.001 Angstrom.');
+    const tinyCenter = sample(); tinyCenter.coordinatesAngstrom[2] = [0.0009,0,0];
+    add('central-arm-below-threshold', tinyCenter, 'worker-model', 'Central torsion arm must be at least 0.001 Angstrom.');
+    const tinyTerminal = sample(); tinyTerminal.coordinatesAngstrom[0] = [0,0.0009,0];
+    add('terminal-arm-below-threshold', tinyTerminal, 'worker-model', 'First terminal torsion arm must be at least 0.001 Angstrom.');
+    const collinear = sample(); collinear.coordinatesAngstrom = [[2,0,0],[0,0,0],[1,0,0],[3,0,0]];
+    add('collinear-projected-arm', collinear, 'worker-model', 'First projected terminal arm must be at least 0.001 Angstrom.');
+    const tinyLeftProjection = sample(); tinyLeftProjection.coordinatesAngstrom[0] = [1,0.0009,0];
+    add('left-projection-below-threshold', tinyLeftProjection, 'worker-model', 'First projected terminal arm must be at least 0.001 Angstrom.');
+    const tinyRightProjection = sample(); tinyRightProjection.coordinatesAngstrom[3] = [2,0.0009,0];
+    add('right-projection-below-threshold', tinyRightProjection, 'worker-model', 'Second projected terminal arm must be at least 0.001 Angstrom.');
+    const accessor = sample(); Object.defineProperty(accessor, 'name', { enumerable: true, configurable: true, get() { getterCalls++; return 'unsafe'; } }); add('accessor-field', accessor);
+    const hook = sample(); Object.defineProperty(hook.coordinatesAngstrom, 'toJSON', { value() { toJSONCalls++; return []; } }); add('own-tojson-hook', hook);
+    const reports = [];
+    for (const probe of cases) {
+      await window.CrystalSolvers.run('first-party-signed-torsion-geometry', structuredClone(validInput));
+      let rejected = false, errorName = null, errorMessage = null;
+      try { await window.CrystalSolvers.run('first-party-signed-torsion-geometry', probe.input); }
+      catch (error) {
+        rejected = true;
+        errorName = error?.name ?? null;
+        errorMessage = String(error?.message || '').replace(/[\u0000-\u001f\u007f\u001b]/gu, ' ').replace(/\s+/gu, ' ').slice(0, 240);
+      }
+      const state = window.CrystalSolvers.getState();
+      reports.push({ name: probe.name, expectedLayer: probe.expectedLayer, expectedMessage: probe.expectedMessage,
+        rejected, errorName, errorMessage,
+        raw: document.querySelector('#raw-output')?.textContent?.trim(),
+        metricText: document.querySelector('#metric-body')?.textContent,
+        exportDisabled: document.querySelector('#export-button')?.disabled,
+        viewerStatus: document.querySelector('#viewer-status')?.textContent?.trim(), statusKind: document.querySelector('#run-status')?.dataset.kind,
+        resultIsNull: state.result === null });
+    }
+    return { inclusiveBoundaryAccepted, reports, getterCalls, toJSONCalls, getterPositiveCalls, toJSONPositiveCalls };
+  }, signedTorsionCases[1].input);
+  assert.equal(malformedHumanState.statusKind, 'error');
+  assert.equal(rejectionProbes.inclusiveBoundaryAccepted, true, 'an exactly 0.001 Å central, terminal, and projected arm is valid');
+  assert.ok(rejectionProbes.reports.every(item => {
+    const correctFailureLayer = item.expectedLayer === 'worker-model'
+      ? item.errorName === 'Error' && item.errorMessage?.startsWith('FIRST_PARTY_SIGNED_TORSION_GEOMETRY_INPUT_OR_MODEL_REJECTED (calculation):')
+        && item.errorMessage.includes(item.expectedMessage)
+      : ['TypeError', 'RangeError'].includes(item.errorName);
+    return item.rejected && correctFailureLayer && item.errorMessage?.length <= 240
+      && item.raw === '{}' && /No numeric results yet/u.test(item.metricText) && item.exportDisabled && item.viewerStatus === 'NO MODEL'
+      && item.statusKind === 'error' && item.resultIsNull;
+  }),
+    'every invalid script input must be rejected after success and clear numeric, export, geometry, and script state');
+  assert.equal(rejectionProbes.getterCalls, 0); assert.equal(rejectionProbes.toJSONCalls, 0);
+  assert.equal(rejectionProbes.getterPositiveCalls, 1); assert.equal(rejectionProbes.toJSONPositiveCalls, 1);
+  check('first-party-signed-torsion-geometry-invalid-schema-geometry-and-hooks-after-success-clear-output', {
+    malformedHumanJSON: malformedHumanState, inclusiveBoundaryAccepted: rejectionProbes.inclusiveBoundaryAccepted, invalidScriptProbes: rejectionProbes.reports,
+    invalidCount: rejectionProbes.reports.length, priorSuccessBeforeEveryInvalid: true,
+    getterCalls: rejectionProbes.getterCalls, toJSONCalls: rejectionProbes.toJSONCalls,
+    getterPositiveControlCalls: rejectionProbes.getterPositiveCalls, toJSONPositiveControlCalls: rejectionProbes.toJSONPositiveCalls,
+    errorOutputMetricsExportGeometryAndScriptStateCleared: true,
+  });
+
+  await runHuman(signedTorsionCases[1].input);
+  const torsionPending = await page.evaluate(async input => {
+    const pending = window.CrystalSolvers.run('first-party-signed-torsion-geometry', input);
+    document.querySelector('#cancel-button').click();
+    const [settled] = await Promise.allSettled([pending]);
+    return { state: settled.status, name: settled.reason?.name,
+      raw: document.querySelector('#raw-output')?.textContent?.trim(),
+      noMetrics: /No numeric results yet/u.test(document.querySelector('#metric-body')?.textContent || ''),
+      exportDisabled: document.querySelector('#export-button')?.disabled,
+      viewerStatus: document.querySelector('#viewer-status')?.textContent?.trim(), resultIsNull: window.CrystalSolvers.getState().result === null };
+  }, signedTorsionCases[5].input);
+  assert.equal(torsionPending.state, 'rejected'); assert.equal(torsionPending.name, 'AbortError');
+  assert.equal(torsionPending.raw, '{}'); assert.equal(torsionPending.noMetrics, true);
+  assert.equal(torsionPending.exportDisabled, true); assert.equal(torsionPending.viewerStatus, 'NO MODEL'); assert.equal(torsionPending.resultIsNull, true);
+  await page.locator('#clear-button').click();
+  assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}');
+  assert.equal(await page.locator('#export-button').isDisabled(), true);
+  assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'NO MODEL');
+  assert.equal((await page.evaluate(() => window.CrystalSolvers.getState())).result, null);
+  check('first-party-signed-torsion-geometry-cancel-and-clear-remove-result-and-geometry', {
+    cancellation: 'AbortError', outputMetricsExportGeometryAndScriptStateCleared: true,
+  });
+
+  assert.equal(signedTorsionWorkerUrlOverflow, 0, 'worker creation observation must not overflow its bounded URL list');
+  const torsionWorkerCreations = signedTorsionWorkerUrls.map(name => {
+      const url = new URL(name);
+      return { url: name, origin: url.origin, version: url.searchParams.get('v'), expectedCommit: EXPECTED_COMMIT };
+    });
+  assert.ok(torsionWorkerCreations.length >= 1, 'the registered torsion calculation must create its module worker');
+  for (const worker of torsionWorkerCreations) {
+    assert.equal(worker.origin, new URL(normalizedBase).origin);
+    assert.equal(worker.version, EXPECTED_COMMIT);
+  }
+  assert.deepEqual(await page.evaluate(() => window.__solverCheckCspViolations || []), [], 'torsion worker must not trigger CSP violations');
+  check('first-party-signed-torsion-geometry-same-origin-versioned-worker-strict-csp', {
+    workerCreations: torsionWorkerCreations, workerCreationOverflow: signedTorsionWorkerUrlOverflow,
+    workerOriginSameOrigin: true, workerVersionQueryBoundToExpectedCommit: true, cspViolations: 0,
+  });
+
   const cspReport = await page.evaluate(() => {
     try { return JSON.parse(sessionStorage.getItem('crystal-solver-check-csp-v1') || '{"count":0,"events":[]}'); }
     catch { return { count: -1, events: [{ kind: 'report-unavailable' }] }; }
@@ -2783,8 +3090,8 @@ async function run() {
   assert.deepEqual(consoleErrors, [], 'solver browser run must not report console errors');
   assert.deepEqual(externalRequests, [], 'solver molecular inputs and calculations must remain same-origin');
   assert.equal(browserSignals.sameOriginHttpFailureCount, 0, 'same-origin requests must not return HTTP errors');
-  check('all-fourteen-solver-routes-zero-page-console-external-http-and-csp-errors', {
-    adapterRouteCount: 14, pageErrorCount: pageErrors.length, consoleErrorCount: consoleErrors.length,
+  check('all-fifteen-solver-routes-zero-page-console-external-http-and-csp-errors', {
+    adapterRouteCount: 15, pageErrorCount: pageErrors.length, consoleErrorCount: consoleErrors.length,
     externalRequestCount: externalRequests.length, sameOriginHttpFailureCount: browserSignals.sameOriginHttpFailureCount,
     sameOriginHttpFailureSamples: browserSignals.sameOriginHttpFailures.slice(0, 8),
     sameOriginRequestFailureCount: browserSignals.sameOriginRequestFailureCount,
@@ -2792,7 +3099,7 @@ async function run() {
     requestFailureScope: 'Diagnostic only; may include worker termination during explicit cancellation or clear.',
     cspViolationCount: cspReport.count, cspSamples: cspReport.events.slice(0, 8),
   });
-  assert.equal(evidence.checks.length, 113, 'the full report retains all prior checks and adds seven bounded harmonic-mode checks');
+  assert.equal(evidence.checks.length, 121, 'all prior checks remain, with eight bounded signed-torsion checks');
 }
 
 try {

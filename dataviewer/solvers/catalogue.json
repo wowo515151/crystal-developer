@@ -2,7 +2,7 @@
   "schema": 1,
   "title": "Browser molecular and related science solver catalogue",
   "surveyDate": "2026-12-07",
-  "scope": "Twenty current candidate entries or routes with primary-source evidence describing browser execution. Six historical candidates are preserved separately under archivedCandidates. Fourteen current routes are integrated in the browser registry: six external engines and eight original first-party techniques (Hückel, GNM, ANM, complete distance geometry, proper rigid point superposition, supplied point-mass descriptors, reduced point-charge Coulomb descriptors, and reduced Debye point scattering). Entries are not twenty distinct external libraries. Upstream browser capability is not project integration or independent scientific qualification.",
+  "scope": "Twenty current candidate entries or routes with primary-source evidence describing browser execution. Seven historical candidates are preserved separately under archivedCandidates. Fifteen current routes are integrated in the browser registry: six external engines and nine original first-party techniques (Hückel, GNM, ANM, complete distance geometry, proper rigid point superposition, supplied point-mass descriptors, reduced point-charge Coulomb descriptors, reduced Debye point scattering, and signed torsion geometry). Entries are not twenty distinct external libraries. Upstream browser capability is not project integration or independent scientific qualification.",
   "statusDefinitions": {
     "implemented": "Integrated, locally runnable browser adapter; only this status appears in the runnable solver registry.",
     "research-only": "Local browser path is documented, but this project has not integrated or independently qualified it.",
@@ -150,21 +150,6 @@
         }
       ],
       "reason": "The private hosted numerical proof is retained, but this release does not stage the OCC bundle or expose a public solver route. The pinned OCC source recipe contains floating native dependency references (including spdlog, LBFGSpp, and libcint); the original resolved source locks/artifact are unavailable, so corresponding-source closure for the shipped WASM is unresolved. Revisit after original resolved-source provenance or a separately reviewed pinned-source build is available."
-    },
-    {
-      "id": "mace-simpleatom",
-      "name": "MACE via SimpleAtom",
-      "domain": "Molecular and materials atomistic simulation",
-      "execution": "remote-service",
-      "implementationStatus": "skipped",
-      "proofStatus": "Upstream product documentation only; service not accessed by this project.",
-      "primaryLinks": [
-        {
-          "label": "SimpleAtom documentation",
-          "url": "https://www.simpleatom.app/docs"
-        }
-      ],
-      "reason": "The documented service runs server-side models; model checkpoint rights and a supported API/access path are unresolved."
     },
     {
       "id": "gromacs-visual-dynamics",
@@ -454,6 +439,25 @@
         }
       ],
       "reason": "An original first-party static isotropic Debye sum for caller-supplied generic point coordinates, real reduced weights, and q values. It reports raw reduced intensity and makes no form-factor, material, solvent, experimental, or molecular-accuracy claim."
+    },
+    {
+      "id": "first-party-signed-torsion-geometry",
+      "name": "First-party signed torsion geometry",
+      "domain": "Caller-supplied point geometry descriptors",
+      "execution": "local-browser-javascript",
+      "implementationStatus": "implemented",
+      "proofStatus": "Original first-party signed dihedral convention with six frozen analytic development cases; packaged and published Chrome verification remains required before route acceptance.",
+      "primaryLinks": [
+        {
+          "label": "IUPAC Gold Book: torsion",
+          "url": "https://goldbook.iupac.org/terms/view/T06406"
+        },
+        {
+          "label": "KTH Euclid Guide: signed angle convention",
+          "url": "https://www.mech.kth.se/~hanno/EvclidGuideNew.pdf#page=28"
+        }
+      ],
+      "reason": "An original first-party geometric signed-dihedral descriptor for caller-supplied ordered points. It reports angle and trigonometric values without inferring atom identity, bonds, energies, forces, chemical chirality, or biological meaning."
     }
   ],
   "archivedCandidates": [
@@ -558,6 +562,23 @@
       "reason": "Local folding is documented, but model-weight rights, large resource requirements, and an optional external MSA sequence transfer need review.",
       "archivedAtUTC": "2026-12-07T06:55:03Z",
       "archivedReason": "Reprioritized to make room for an original first-party Debye point-scattering technique. Model-weight rights, large local resource requirements, and optional remote MSA transfer remain unresolved. The original record and links are preserved; no app, service, model, or source was accessed."
+    },
+    {
+      "id": "mace-simpleatom",
+      "name": "MACE via SimpleAtom",
+      "domain": "Molecular and materials atomistic simulation",
+      "execution": "remote-service",
+      "implementationStatus": "skipped",
+      "proofStatus": "Upstream product documentation only; service not accessed by this project.",
+      "primaryLinks": [
+        {
+          "label": "SimpleAtom documentation",
+          "url": "https://www.simpleatom.app/docs"
+        }
+      ],
+      "reason": "The documented service runs server-side models; model checkpoint rights and a supported API/access path are unresolved.",
+      "archivedAtUTC": "2026-12-07T10:47:03Z",
+      "archivedReason": "Archived from the current candidate list as a scoped reprioritization to make room for a bounded original point-geometry descriptor. The historical candidate, assessment, and official link are retained; this is not a MACE feasibility finding and no external service was accessed."
     }
   ]
 }

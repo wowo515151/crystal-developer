@@ -15,6 +15,7 @@ import { runFirstPartyProperSuperposition } from './adapters/first-party-proper-
 import { runFirstPartyMassInertia } from './adapters/first-party-mass-inertia-adapter.mjs';
 import { runFirstPartyPointChargeCoulomb } from './adapters/first-party-point-charge-coulomb-adapter.mjs';
 import { runFirstPartyDebyePointScattering } from './adapters/first-party-debye-point-scattering-adapter.mjs';
+import { runFirstPartySignedTorsionGeometry } from './adapters/first-party-signed-torsion-geometry-adapter.mjs';
 
 export const solverRegistry = Object.freeze([Object.freeze({
   id: 'openchemlib-mmff94',
@@ -512,6 +513,35 @@ export const solverRegistry = Object.freeze([Object.freeze({
     'The frozen four-case componentwise tolerance gate is not a uniform accuracy guarantee over every valid input.'
   ],
   run: runFirstPartyDebyePointScattering,
+}), Object.freeze({
+  id: 'first-party-signed-torsion-geometry',
+  name: 'First-party signed torsion geometry',
+  description: 'Calculate signed dihedral angles for caller-supplied ordered points using Angstrom coordinates; return radians, degrees, sine, and cosine.',
+  status: 'Browser adapter',
+  browserExecution: 'Original first-party JavaScript runs in a disposable same-origin module worker; no external engine, package, service, or molecular parameterization is used.',
+  outputEvidence: 'Reports four scalar values per torsion and displays centered caller-supplied points with exact labels and no inferred edges.',
+  inputExample: {"name":"torsion-zero","coordinatesAngstrom":[[0,1,0],[0,0,0],[1,0,0],[1,1,0]],"siteLabels":["A","B","C","D"],"torsions":[[0,1,2,3]]},
+  curatedExamples: [
+    { id: "torsion-zero", label: "Zero torsion", input: {"name":"torsion-zero","coordinatesAngstrom":[[0,1,0],[0,0,0],[1,0,0],[1,1,0]],"siteLabels":["A","B","C","D"],"torsions":[[0,1,2,3]]} },
+    { id: "torsion-positive-quarter-turn", label: "Positive quarter-turn", input: {"name":"torsion-positive-quarter-turn","coordinatesAngstrom":[[0,1,0],[0,0,0],[1,0,0],[1,0,1]],"siteLabels":["A","B","C","D"],"torsions":[[0,1,2,3]]} },
+    { id: "torsion-negative-quarter-turn", label: "Negative quarter-turn", input: {"name":"torsion-negative-quarter-turn","coordinatesAngstrom":[[0,1,0],[0,0,0],[1,0,0],[1,0,-1]],"siteLabels":["A","B","C","D"],"torsions":[[0,1,2,3]]} },
+    { id: "torsion-positive-half-turn", label: "Positive half-turn", input: {"name":"torsion-positive-half-turn","coordinatesAngstrom":[[0,1,0],[0,0,0],[1,0,0],[1,-1,0]],"siteLabels":["A","B","C","D"],"torsions":[[0,1,2,3]]} },
+    { id: "torsion-atan2-four-three", label: "atan2(4, 3)", input: {"name":"torsion-atan2-four-three","coordinatesAngstrom":[[0,1,0],[0,0,0],[1,0,0],[1,3,4]],"siteLabels":["A","B","C","D"],"torsions":[[0,1,2,3]]} },
+    { id: "torsion-two-queries-rigid-transform", label: "Two queries · rigid transform", input: {"name":"torsion-two-queries-rigid-transform","coordinatesAngstrom":[[0,1,0],[0,0,0],[1,0,0],[1,0,1],[10,-3,6],[10,-3,5],[10,-2,5],[9,-2,5]],"siteLabels":["A","B","C","D","E","F","G","H"],"torsions":[[0,1,2,3],[4,5,6,7]]} }
+  ],
+  evidence: [
+    { title: 'IUPAC Gold Book · torsion', url: 'https://goldbook.iupac.org/terms/view/T06406', checkedAt: '2026-12-07' },
+    { title: 'KTH Euclid Guide · signed dihedral convention', url: 'https://www.mech.kth.se/~hanno/EvclidGuideNew.pdf#page=28', checkedAt: '2026-12-07' },
+  ],
+  licenseNotice: 'The original first-party signed-torsion adapter, contract, worker, and core are covered by the existing Crystal Developer repository MIT License.',
+  licenseUrl: '../../LICENSE',
+  limits: [
+    'Exactly four JSON fields: name, coordinatesAngstrom, siteLabels, and torsions; 4–64 supplied points and one or two ordered four-index queries.',
+    'The signed angle is geometric, around the p1-to-p2 axis, in (-180, 180] degrees. Central, adjacent, and projected terminal arms must be at least 0.001 Å.',
+    'Inputs are caller-ordered generic points. No atom identity, atom matching, connectivity, energy, force, chemical stereochemistry, chirality, or biological interpretation is inferred.',
+    'The viewer shows arithmetic-mean-centered supplied coordinates and caller labels only. It draws no edges and does not imply a molecule or unique conformation.',
+  ],
+  run: runFirstPartySignedTorsionGeometry,
 })]);
 
 export function getSolver(id) {
