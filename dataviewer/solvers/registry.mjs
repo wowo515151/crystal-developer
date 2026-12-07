@@ -12,6 +12,7 @@ import { runFirstPartyGNM } from './adapters/first-party-gnm-adapter.mjs';
 import { runFirstPartyANM } from './adapters/first-party-anm-adapter.mjs';
 import { runFirstPartyDistanceGeometry } from './adapters/first-party-distance-geometry-adapter.mjs';
 import { runFirstPartyProperSuperposition } from './adapters/first-party-proper-superposition-adapter.mjs';
+import { runFirstPartyMassInertia } from './adapters/first-party-mass-inertia-adapter.mjs';
 
 export const solverRegistry = Object.freeze([Object.freeze({
   id: 'openchemlib-mmff94',
@@ -241,7 +242,7 @@ export const solverRegistry = Object.freeze([Object.freeze({
     'The base input is name, coordinatesAngstrom, cutoffAngstrom, and modeCount; optional correlationReferenceSite is a one-based site index. Contacts are formed when pair distance is strictly less than the cutoff; coordinates define both the graph and the displayed positions.',
     'Node values are relative and uncalibrated graph-model fluctuations. They are not B-factors, atomistic energies, molecular dynamics, or unique three-dimensional displacement directions.',
     'The optional one-based reference-site row reports signed scalar selected-mode correlations in numeric metrics only; network colors remain relative fluctuations. Correlations do not specify displacement directions, trajectories, or calibrated biology.',
-    'This is a separate original first-party technique, not a modification or fallback for nmaJS. The directory includes six external engines and five original first-party techniques; the network and matrix methods share only the numerical symmetric eigensolver helper.',
+    'This is a separate original first-party technique, not a modification or fallback for nmaJS. The network and matrix methods share only the numerical symmetric eigensolver helper.',
   ],
   run: runFirstPartyGNM,
 }), Object.freeze({
@@ -279,7 +280,7 @@ export const solverRegistry = Object.freeze([Object.freeze({
     'This is an original first-party anisotropic central-force network technique with exactly five input fields: name, coordinatesAngstrom, cutoffAngstrom, modeCount, and springScale. It accepts 4–20 supplied sites and requires a connected network with exactly six rigid zero modes.',
     'Coordinates determine strict distance-based contacts and central-force directions; contact lines are not chemical bonds. Geometry is shown as supplied and is not optimized.',
     'Eigenvalues use arbitrary model spring-scale units. Per-site outputs are relative, uncalibrated displacement-covariance traces, not B-factors. No atomistic energy, molecular dynamics, masses, physical frequencies, physical spring calibration, or unique individual degenerate-mode directions are computed.',
-    'This is distinct from nmaJS GNM and does not modify or fall back to it. The directory contains six external engines and five original first-party techniques; the network and matrix methods share only the symmetric eigensolver helper.',
+    'This is distinct from nmaJS GNM and does not modify or fall back to it. The network and matrix methods share only the symmetric eigensolver helper.',
   ],
   run: runFirstPartyANM,
 }), Object.freeze({
@@ -326,7 +327,7 @@ export const solverRegistry = Object.freeze([Object.freeze({
     'Input is a complete, finite, exactly symmetric squared-distance matrix in Å² for 2–20 distinct sites; incomplete distances are rejected rather than inferred.',
     'The three input fields are name, squaredDistancesAngstrom2, and siteLabels. The centered reconstruction is unique only up to rigid rotation and reflection; no unique orientation or handedness is inferred.',
     'All site pairs are shown as supplied distance constraints, not chemical bonds. No atom identity, bond perception, molecular energy, optimization, chirality, or molecular accuracy is inferred.',
-    'This is an original first-party classical multidimensional scaling technique, not another underlying external library. The directory contains six external engines and five original first-party techniques; the network and matrix methods share only the symmetric eigensolver helper.',
+    'This is an original first-party classical multidimensional scaling technique. The network and matrix methods share only the symmetric eigensolver helper.',
   ],
   run: runFirstPartyDistanceGeometry,
 }), Object.freeze({
@@ -381,6 +382,51 @@ export const solverRegistry = Object.freeze([Object.freeze({
     'Four exact analytic cases are available in the chooser. Packaged and published-origin Chrome verification remains required before this route is accepted.',
   ],
   run: runFirstPartyProperSuperposition,
+}), Object.freeze({
+  id: 'first-party-mass-inertia',
+  name: 'First-party mass-weighted point-set descriptors',
+  description: 'Calculate the center of mass, inertia tensor, sorted principal moments, and radius of gyration for caller-supplied point coordinates and masses.',
+  status: 'Browser adapter',
+  browserExecution: 'Original first-party JavaScript calculates descriptors in a disposable same-origin module worker; no external engine, package, service, or mass lookup is used.',
+  outputEvidence: 'Reports 15 ordered scalar descriptors and the caller-labeled points centered at their supplied-mass COM, with relative supplied-mass display values and no edges or axes.',
+  inputExample: {
+    name: 'anisotropic-tetra-equal-mass', coordinatesAngstrom: [[1, 2, 3], [1, -2, -3], [-1, 2, -3], [-1, -2, 3]],
+    massesDalton: [1, 1, 1, 1], siteLabels: ['A', 'B', 'C', 'D'],
+  },
+  curatedExamples: [
+    { id: 'anisotropic-tetra-equal-mass', label: 'Anisotropic tetrahedron · equal masses', input: {
+      name: 'anisotropic-tetra-equal-mass', coordinatesAngstrom: [[1, 2, 3], [1, -2, -3], [-1, 2, -3], [-1, -2, 3]], massesDalton: [1, 1, 1, 1], siteLabels: ['A', 'B', 'C', 'D'],
+    } },
+    { id: 'anisotropic-tetra-double-mass', label: 'Anisotropic tetrahedron · doubled masses', input: {
+      name: 'anisotropic-tetra-double-mass', coordinatesAngstrom: [[1, 2, 3], [1, -2, -3], [-1, 2, -3], [-1, -2, 3]], massesDalton: [2, 2, 2, 2], siteLabels: ['A', 'B', 'C', 'D'],
+    } },
+    { id: 'unequal-diatomic-linear', label: 'Unequal-mass linear diatomic', input: {
+      name: 'unequal-diatomic-linear', coordinatesAngstrom: [[-1, 0, 0], [2, 0, 0]], massesDalton: [1, 2], siteLabels: ['L', 'H'],
+    } },
+    { id: 'isotropic-tetra-degenerate', label: 'Isotropic tetrahedron · repeated moments', input: {
+      name: 'isotropic-tetra-degenerate', coordinatesAngstrom: [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]], massesDalton: [1, 1, 1, 1], siteLabels: ['A', 'B', 'C', 'D'],
+    } },
+    { id: 'anisotropic-tetra-oblique-rotated', label: 'Obliquely rotated anisotropic tetrahedron', input: {
+      name: 'anisotropic-tetra-oblique-rotated', coordinatesAngstrom: [[4.8, 0, 7.6], [-0.13333333333333333, -2.6666666666666665, 3.066666666666667], [1.7333333333333334, -5.333333333333333, 6.133333333333334], [5.6, 0, 3.2]], massesDalton: [1, 1, 1, 1], siteLabels: ['A', 'B', 'C', 'D'],
+    } },
+    { id: 'coincident-positive-mass-sites', label: 'Coincident points · valid zero inertia', input: {
+      name: 'coincident-positive-mass-sites', coordinatesAngstrom: [[7, -3, 2], [7, -3, 2], [7, -3, 2]], massesDalton: [1, 2, 3], siteLabels: ['A', 'B', 'C'],
+    } },
+  ],
+  evidence: [
+    { title: 'IUPAC Gold Book · moment of inertia', url: 'https://goldbook.iupac.org/terms/view/M04006', checkedAt: '2026-12-06' },
+    { title: 'IUPAC Gold Book · radius of gyration', url: 'https://goldbook.iupac.org/terms/view/R05121', checkedAt: '2026-12-06' },
+    { title: 'NIST Computational Chemistry Comparison and Benchmark Database', url: 'https://cccbdb.nist.gov/thermox.asp', checkedAt: '2026-12-06' },
+  ],
+  licenseNotice: 'Original first-party code is covered by the existing Crystal Developer repository MIT License.',
+  licenseUrl: '../../LICENSE',
+  limits: [
+    'Exactly four JSON fields: name, coordinatesAngstrom, massesDalton, and siteLabels; 2–64 sites, coordinates within ±200 Å, masses from 0.001 to 10,000 Da, and total mass at most 640,000 Da.',
+    'All results describe supplied point masses only. No atom identity, mass lookup, chemistry, bonds, energy, motion, rotational spectrum, thermal property, or physical accuracy is inferred.',
+    'Principal moments are reported as sorted scalar values only. No eigenvectors or unique axes are returned, including for distinct moments; linear, isotropic, and coincident inputs remain valid.',
+    'The geometry is shifted to the supplied-mass center of mass. Node appearance uses relative mass m_i/max(m) for display only; it is not an atomic radius or physical size.',
+  ],
+  run: runFirstPartyMassInertia,
 })]);
 
 export function getSolver(id) {

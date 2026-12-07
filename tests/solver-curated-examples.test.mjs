@@ -20,8 +20,9 @@ assert.equal(createHash('sha256').update(distanceBytes).digest('hex'), '8a36548a
 const distance = JSON.parse(distanceBytes.toString('utf8'));
 const properSuperposition = fixture('./fixtures/first-party-proper-rigid-superposition-reference.json', 'c706f4716327ab14b288fc20dd0bd218f9fab213ec33a01d6261504630b52acd');
 const properOblique = fixture('./fixtures/first-party-proper-rigid-superposition-oblique-reference.json', 'e801ebf99bf3f02e0f0043e08e5e06b6ef49e5fc908e8eac3ee62bb5bcb8919b', 1945);
+const massInertia = fixture('./fixtures/first-party-mass-inertia-reference.json', 'c67720e480b8d60cbd1d141a042332d9f7ad21106c92d885f3df2726c65103a3', 25709);
 
-test('script list exposes exactly fourteen curated inputs matching frozen references', () => {
+test('script list exposes exactly twenty curated inputs matching frozen references', () => {
   const routes = new Map(publicSolverList().map(entry => [entry.id, entry]));
   const expected = [
     ['huckel-pi', huckel.cases.filter(item => ['benzene-c6-cycle', 'open-c6-zigzag-chain'].includes(item.input.name))],
@@ -29,6 +30,7 @@ test('script list exposes exactly fourteen curated inputs matching frozen refere
     ['first-party-anm', anm.positiveCases],
     ['first-party-distance-geometry', distance.positiveCases],
     ['first-party-proper-superposition', properSuperposition.cases],
+    ['first-party-mass-inertia', massInertia.cases],
   ];
   let count = 0;
   for (const [routeId, cases] of expected) {
@@ -42,7 +44,7 @@ test('script list exposes exactly fourteen curated inputs matching frozen refere
       count++;
     }
   }
-  assert.equal(count, 14);
+  assert.equal(count, 20);
   const allListed = publicSolverList().flatMap(route => route.examples.map(item => `${route.id}:${item.id}`)).sort();
   assert.deepEqual(allListed, [
     'first-party-anm:anm-tetrahedron-full-gamma1', 'first-party-anm:anm-tetrahedron-full-gamma2',
@@ -52,12 +54,16 @@ test('script list exposes exactly fourteen curated inputs matching frozen refere
     'first-party-proper-superposition:tetra-proper-rotation-translation', 'first-party-proper-superposition:tetra-scale-fixed-at-one',
     'first-party-proper-superposition:anisotropic-tetra-reflection-proper-only', 'first-party-proper-superposition:planar-noncollinear-triangle',
     'huckel-pi:benzene-c6-cycle', 'huckel-pi:open-c6-zigzag-chain',
-  ].sort(), 'only the fourteen explicitly reviewed examples are listed');
+    'first-party-mass-inertia:anisotropic-tetra-equal-mass', 'first-party-mass-inertia:anisotropic-tetra-double-mass',
+    'first-party-mass-inertia:unequal-diatomic-linear', 'first-party-mass-inertia:isotropic-tetra-degenerate',
+    'first-party-mass-inertia:anisotropic-tetra-oblique-rotated', 'first-party-mass-inertia:coincident-positive-mass-sites',
+  ].sort(), 'only the twenty explicitly reviewed examples are listed');
   assert.deepEqual(routes.get('huckel-pi').inputExample, routes.get('huckel-pi').examples[0].input);
   assert.deepEqual(routes.get('first-party-gnm').inputExample, routes.get('first-party-gnm').examples[0].input);
   assert.deepEqual(routes.get('first-party-anm').inputExample, routes.get('first-party-anm').examples[0].input);
   assert.deepEqual(routes.get('first-party-distance-geometry').inputExample, routes.get('first-party-distance-geometry').examples[0].input);
   assert.deepEqual(routes.get('first-party-proper-superposition').inputExample, routes.get('first-party-proper-superposition').examples[0].input);
+  assert.deepEqual(routes.get('first-party-mass-inertia').inputExample, routes.get('first-party-mass-inertia').examples[0].input);
   assert.equal(properOblique.state, 'supplemental exact analytic development reference frozen before root target inspection or execution');
   assert.equal(properOblique.RMSD, 0, 'oblique fixture is a script-only supplement, not a fifth chooser example');
   routes.get('huckel-pi').examples[0].input.coordinatesAngstrom[0][0] = 999;

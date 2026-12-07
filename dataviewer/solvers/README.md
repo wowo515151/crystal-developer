@@ -67,7 +67,7 @@ The hosted build stages the CPU-only source closure from webgpu-q commit `aad6fc
 
 ## Release acceptance route
 
-The former OCL-only private pilot is disabled because it cannot stage the QFT runtime under the required workflow gate or verify the complete registry. Use the manually dispatched, default-branch-only `dataviewer-pages.yml` workflow for hosted source staging, packaged Chrome checks, and final published-origin acceptance. The normal release workflow checks all eleven registered routes and retains bounded JSON plus PNG evidence.
+The former OCL-only private pilot is disabled because it cannot stage the QFT runtime under the required workflow gate or verify the complete registry. Use the manually dispatched, default-branch-only `dataviewer-pages.yml` workflow for hosted source staging, packaged Chrome checks, and final published-origin acceptance. The normal release workflow checks all twelve registered routes and retains bounded JSON plus PNG evidence.
 
 ## Completion boundary
 
@@ -82,3 +82,9 @@ The three-field input is name, squaredDistancesAngstrom2, and siteLabels. For 2�
 The exact four-field input is `name`, `sourceCoordinatesAngstrom`, `targetCoordinatesAngstrom`, and `siteLabels`, with 3–64 paired triples. The route fits the source points onto same-index target points using equal weights, proper rotation and translation, and fixed scale 1. It reports RMSD and each pair's residual distance in Å. The four curated cases cover a proper Z-axis rotation and translation, fixed scale, a reflected target under the proper-rotation-only constraint, and a noncollinear planar triangle. A separate frozen oblique case exercises the general quaternion orientation through the script API. These are exact coordinate-transform fixtures, not physical validation.
 
 The viewer shows only the aligned source point set with the supplied labels; it does not overlay target points or infer bonds, atom correspondence, molecular energy, or chemical identity. Collinear and collapsed inputs with a nonunique maximizing orientation are rejected. The implementation is original first-party code under the repository MIT license. Method background: Horn's [closed-form unit-quaternion solution](https://doi.org/10.1364/JOSAA.4.000629). Packaged and published-origin Chrome verification is required before the route is accepted.
+
+## First-party mass-weighted point-set descriptors
+
+The exact four-field input is `name`, `coordinatesAngstrom`, `massesDalton`, and `siteLabels`. It accepts 2–64 supplied points, coordinates within ±200 Å, masses from 0.001 to 10,000 Da, and total mass up to 640,000 Da. The route reports 15 ordered scalar descriptors: site count, total supplied mass, center-of-mass coordinates, six independent inertia-tensor components, three sorted principal moments, and radius of gyration. Metric units are sites, Da, Å, Da Å², and Å as appropriate.
+
+The 3D view shows caller-labeled points after shifting them to the supplied-mass center of mass. Node colors and sizes use `m_i/max(m)` as a relative supplied-mass display value only; they are not physical atomic radii. No graph edges, bonds, principal-axis vectors, or unique orientation are inferred. Linear, isotropic, and coincident point sets are valid. This is a first-party point-mass geometry descriptor, not an atomistic, energy, motion, rotational-spectrum, or physical-accuracy model. Six original analytical examples cover equal and doubled masses, unequal linear sites, repeated moments, an oblique rotation, and coincident sites. A separate small-transverse-inertia fixture is a diagnostic regression only, not a seventh curated example. Packaged and published-origin Chrome verification is required before acceptance.

@@ -84,12 +84,12 @@ const solverCatalogueBytes = readFileSync(solverCataloguePath);
 const solverCatalogue = JSON.parse(solverCatalogueBytes);
 assert.equal(solverCatalogue.candidates?.length, 20, 'release must publish the full reviewed browser solver catalogue');
 assert.deepEqual(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented').map(candidate => candidate.id),
-  ['openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition'], 'only the eleven registered local browser adapters are integrated in this release');
+  ['openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia'], 'only the twelve registered local browser adapters are integrated in this release');
 assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'research-only').length, 0,
   'all research-only candidates must either be integrated or explicitly deferred for this release');
-assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 9);
-assert.equal(solverCatalogue.archivedCandidates?.length, 3, 'archived research history must remain separate from current catalogue counts');
-assert.deepEqual(solverCatalogue.archivedCandidates.map(candidate => candidate.id), ['alphafold3-server', 'terachem-cloud-tws', 'chemcompute-gamess']);
+assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 8);
+assert.equal(solverCatalogue.archivedCandidates?.length, 4, 'archived research history must remain separate from current catalogue counts');
+assert.deepEqual(solverCatalogue.archivedCandidates.map(candidate => candidate.id), ['alphafold3-server', 'terachem-cloud-tws', 'chemcompute-gamess', 'chemcompute-psi4']);
 assert.ok(solverCatalogue.archivedCandidates.find(candidate => candidate.id === 'terachem-cloud-tws')?.primaryLinks.some(link => link.url === 'https://tws.dev.mtzlab.com/guide.html'));
 const firstPartyGnmFixtures = [
   ['tests/fixtures/first-party-gnm-cube-reference.json', '729f70f4059ad2b1a4f65917de302507404dd018f25e62931ef8215d38a1354a'],
@@ -145,6 +145,22 @@ assert.equal(firstPartyProperSuperpositionObliqueSha256, 'e801ebf99bf3f02e0f0043
 assert.equal(firstPartyProperSuperpositionObliqueBytes.length, 1945, 'supplemental oblique fixture must use its pinned LF serialization');
 const firstPartyProperSuperpositionOblique = JSON.parse(firstPartyProperSuperpositionObliqueBytes.toString('utf8'));
 assert.equal(firstPartyProperSuperpositionOblique.RMSD, 0);
+const firstPartyMassInertiaFixturePath = 'tests/fixtures/first-party-mass-inertia-reference.json';
+const firstPartyMassInertiaFixtureBytes = readFileSync(path.join(root, firstPartyMassInertiaFixturePath));
+const firstPartyMassInertiaFixtureSha256 = sha256(firstPartyMassInertiaFixtureBytes);
+assert.equal(firstPartyMassInertiaFixtureSha256, 'c67720e480b8d60cbd1d141a042332d9f7ad21106c92d885f3df2726c65103a3', 'frozen first-party mass-inertia reference changed');
+const firstPartyMassInertiaFixture = JSON.parse(firstPartyMassInertiaFixtureBytes.toString('utf8'));
+assert.equal(firstPartyMassInertiaFixture.cases.length, 6);
+assert.equal(firstPartyMassInertiaFixture.outputProtocol.metricCount, 15);
+assert.deepEqual(firstPartyMassInertiaFixture.inputProtocol.exactFields, ['name', 'coordinatesAngstrom', 'massesDalton', 'siteLabels']);
+const firstPartyMassInertiaDiagnosticPath = 'tests/fixtures/first-party-mass-inertia-small-transverse-reference.json';
+const firstPartyMassInertiaDiagnosticBytes = readFileSync(path.join(root, firstPartyMassInertiaDiagnosticPath));
+const firstPartyMassInertiaDiagnosticSha256 = sha256(firstPartyMassInertiaDiagnosticBytes);
+assert.equal(firstPartyMassInertiaDiagnosticSha256, '6500293ecb83b2f1db069be4a829685366b7ec221a11f41347e4478a881f93e0', 'small-transverse diagnostic fixture changed');
+const firstPartyMassInertiaDiagnostic = JSON.parse(firstPartyMassInertiaDiagnosticBytes.toString('utf8'));
+assert.match(firstPartyMassInertiaDiagnostic.state, /diagnostic regression after source inspection before root execution; not held-out/u);
+assert.equal(firstPartyMassInertiaDiagnostic.tolerance.absolute, 1e-9);
+assert.equal(firstPartyMassInertiaDiagnostic.tolerance.relative, 1e-10);
 
 // The old R1 inventory is preserved as provenance. It describes the original
 // workbench build and is expressly superseded for final-site path claims.
@@ -220,7 +236,15 @@ const record = {
       supplementalOblique: { path: firstPartyProperSuperpositionObliquePath, bytes: firstPartyProperSuperpositionObliqueBytes.length, sha256: firstPartyProperSuperpositionObliqueSha256,
         role: 'script-only supplemental proper-rotation reference; not an additional curated UI example' },
       note: 'Frozen first-party exact coordinate-registration references for source and hosted Chrome checks; fixtures remain source-only.' },
-    note: 'Current catalogue entries exclude separately preserved archived research history. Eleven routes are integrated: six external engines and five original first-party techniques.' },
+    firstPartyMassInertiaFixtures: { sourceOnly: true,
+      primary: { path: firstPartyMassInertiaFixturePath, bytes: firstPartyMassInertiaFixtureBytes.length, sha256: firstPartyMassInertiaFixtureSha256,
+        cases: firstPartyMassInertiaFixture.cases.length, metricCount: firstPartyMassInertiaFixture.outputProtocol.metricCount,
+        tolerances: firstPartyMassInertiaFixture.frozenProspectiveTolerances },
+      smallTransverseDiagnostic: { path: firstPartyMassInertiaDiagnosticPath, bytes: firstPartyMassInertiaDiagnosticBytes.length,
+        sha256: firstPartyMassInertiaDiagnosticSha256, role: 'post-inspection numerical-stability diagnostic; not a curated example',
+        componentTolerance: firstPartyMassInertiaDiagnostic.tolerance },
+      note: 'The exact source-only mass-inertia fixtures remain out of the public site bundle.' },
+    note: 'Current catalogue entries exclude separately preserved archived research history. Twelve routes are integrated: six external engines and six original first-party techniques.' },
   orbitalLibrary: { path: 'dataviewer/orbitals/library.json', sha256: sha256(orbitalManifestBytes),
     sourceRepository: orbitalManifest.sourceRepository, sourceRef: orbitalManifest.sourceRef,
     sourceCommit: orbitalManifest.sourceCommit, workflowRunId: orbitalManifest.workflowRunId,

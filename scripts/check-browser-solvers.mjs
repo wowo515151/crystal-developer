@@ -18,7 +18,7 @@ const REPORT = path.join(OUTPUT, 'solver-browser.json');
 const SITE_ROOT = path.resolve('dist');
 const MAX_JSON = 1_000_000;
 const MAX_PNG = 8 * 1024 * 1024;
-const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'first-party-gnm-cube.png', 'first-party-anm-tetrahedron.png', 'first-party-distance-geometry-tetrahedron.png', 'first-party-proper-superposition.png']);
+const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'first-party-gnm-cube.png', 'first-party-anm-tetrahedron.png', 'first-party-distance-geometry-tetrahedron.png', 'first-party-proper-superposition.png', 'first-party-mass-inertia.png']);
 const LAMMPS_ASSET_PREFIX = 'assets/solvers/lammps-js-1.6.2-c6e5499/';
 const LAMMPS_ARCHIVE_MAX_BYTES = 100 * 1024 * 1024;
 const LAMMPS_MODULE_MAX_BYTES = 20 * 1024 * 1024;
@@ -271,6 +271,29 @@ async function run() {
     negativeCaseCount: properSuperpositionFixture.negativeCases.length, supplementalObliqueSha256: properObliqueSha256,
     supplementalObliqueRole: 'script-only general-quaternion coordinate reference', tolerances: properSuperpositionFixture.frozenTolerances,
   });
+  const massInertiaFixtureBytes = readFileSync(new URL('../tests/fixtures/first-party-mass-inertia-reference.json', import.meta.url));
+  const massInertiaFixtureSha256 = sha256(massInertiaFixtureBytes);
+  assert.equal(massInertiaFixtureSha256, 'c67720e480b8d60cbd1d141a042332d9f7ad21106c92d885f3df2726c65103a3', 'frozen first-party mass-inertia fixture changed');
+  const massInertiaFixture = JSON.parse(massInertiaFixtureBytes.toString('utf8'));
+  assert.deepEqual(massInertiaFixture.inputProtocol.exactFields, ['name', 'coordinatesAngstrom', 'massesDalton', 'siteLabels']);
+  assert.equal(massInertiaFixture.cases.length, 6);
+  assert.equal(massInertiaFixture.outputProtocol.metricCount, 15);
+  assert.equal(massInertiaFixture.frozenProspectiveTolerances.tensorAndMomentAbsoluteDaltonAngstrom2, '1e-09');
+  assert.equal(massInertiaFixture.frozenProspectiveTolerances.tensorAndMomentRelative, '1e-10');
+  const massInertiaDiagnosticBytes = readFileSync(new URL('../tests/fixtures/first-party-mass-inertia-small-transverse-reference.json', import.meta.url));
+  const massInertiaDiagnosticSha256 = sha256(massInertiaDiagnosticBytes);
+  assert.equal(massInertiaDiagnosticSha256, '6500293ecb83b2f1db069be4a829685366b7ec221a11f41347e4478a881f93e0', 'small-transverse diagnostic fixture changed');
+  const massInertiaDiagnostic = JSON.parse(massInertiaDiagnosticBytes.toString('utf8'));
+  assert.match(massInertiaDiagnostic.state, /diagnostic regression after source inspection before root execution; not held-out/u);
+  assert.equal(massInertiaDiagnostic.tolerance.absolute, 1e-9);
+  assert.equal(massInertiaDiagnostic.tolerance.relative, 1e-10);
+  check('first-party-mass-inertia-six-frozen-fixtures-and-post-inspection-diagnostic-are-bound', {
+    primarySha256: massInertiaFixtureSha256, bytes: massInertiaFixtureBytes.length, caseNames: massInertiaFixture.cases.map(item => item.name),
+    metricCount: massInertiaFixture.outputProtocol.metricCount, originalTolerances: massInertiaFixture.frozenProspectiveTolerances,
+    diagnosticSha256: massInertiaDiagnosticSha256, diagnosticBytes: massInertiaDiagnosticBytes.length,
+    diagnosticRole: 'post-inspection numerical-stability regression only; not a held-out or curated fixture',
+    diagnosticTolerance: massInertiaDiagnostic.tolerance,
+  });
   const { chromium } = await import('playwright');
   if (!BASE) localBase = await servePilot();
   const base = BASE || localBase;
@@ -493,22 +516,23 @@ async function run() {
     publishedPath: 'LICENSE', bytes: projectLicense.bytes, sha256: projectLicense.sha256,
   });
   await page.waitForFunction(() => document.querySelectorAll('#research-catalogue-list .research-candidate').length === 20, null, { timeout: 30000 });
-  assert.equal(await page.locator('#directory .solver-card').count(), 11, 'only the eleven integrated browser routes should appear in the directory');
-  assert.match(await page.locator('#research-catalogue-title').textContent(), /20 candidates · 11 runnable here/u);
-  assert.equal(await page.locator('#research-catalogue-list .research-state.implemented').count(), 11);
+  assert.equal(await page.locator('#directory .solver-card').count(), 12, 'only the twelve integrated browser routes should appear in the directory');
+  assert.match(await page.locator('#research-catalogue-title').textContent(), /20 candidates · 12 runnable here/u);
+  assert.equal(await page.locator('#research-catalogue-list .research-state.implemented').count(), 12);
   assert.equal(await page.locator('#research-catalogue-list .research-state.research-only').count(), 0);
-  assert.equal(await page.locator('#research-catalogue-list .research-state.skipped').count(), 9);
-  await page.waitForFunction(() => document.querySelectorAll('#archived-research-candidate-list .research-candidate').length === 3);
+  assert.equal(await page.locator('#research-catalogue-list .research-state.skipped').count(), 8);
+  await page.waitForFunction(() => document.querySelectorAll('#archived-research-candidate-list .research-candidate').length === 4);
   const archivedText = await page.locator('#archived-research-candidate-list').textContent();
   assert.match(archivedText, /AlphaFold Server[\s\S]*no verified automation or authorized integration path/u);
   assert.match(archivedText, /TeraChem Cloud via TWS[\s\S]*catalogue reprioritization/u);
   assert.match(archivedText, /GAMESS via ChemCompute[\s\S]*No supported automation API or project authorization/u);
-  assert.equal(await page.locator('#archived-research-candidate-list a[href^="https://"]').count(), 3);
-  assert.equal(await page.locator('#archived-research-candidate-list .research-state.archived').count(), 3);
+  assert.match(archivedText, /Psi4 via ChemCompute[\s\S]*No supported automation API or project authorization/u);
+  assert.equal(await page.locator('#archived-research-candidate-list a[href^="https://"]').count(), 4);
+  assert.equal(await page.locator('#archived-research-candidate-list .research-state.archived').count(), 4);
   assert.equal(await page.locator('#archived-research-candidate-list .research-state.implemented').count(), 0, 'archived history must never be presented as a current implemented route');
-  check('published-research-directory-separates-eleven-integrated-routes-from-nine-current-deferred-candidates', {
-    candidateCount: 20, implementedCount: 11, researchOnlyCount: 0, skippedCount: 9,
-    archivedCandidateCount: 3, archivedCandidateIds: ['alphafold3-server', 'terachem-cloud-tws', 'chemcompute-gamess'],
+  check('published-research-directory-separates-twelve-integrated-routes-from-eight-current-deferred-candidates', {
+    candidateCount: 20, implementedCount: 12, researchOnlyCount: 0, skippedCount: 8,
+    archivedCandidateCount: 4, archivedCandidateIds: ['alphafold3-server', 'terachem-cloud-tws', 'chemcompute-gamess', 'chemcompute-psi4'],
   });
 
   const pageUrl = new URL('dataviewer/solvers/?solver=openchemlib-mmff94', normalizedBase).href;
@@ -1858,6 +1882,173 @@ async function run() {
   assert.deepEqual(await page.evaluate(() => window.__solverCheckCspViolations || []), [], 'proper-superposition worker must not trigger CSP violations');
   check('first-party-proper-superposition-same-origin-worker-strict-csp-remains-clean');
 
+  const massTolerance = massInertiaFixture.frozenProspectiveTolerances;
+  const massMetricLabels = massInertiaFixture.outputProtocol.metricLabelsInOrder;
+  const massUnits = ['sites', 'Da', 'Å', 'Å', 'Å', ...Array(9).fill('Da Å²'), 'Å'];
+  const massClose = (actual, expected, absolute, relative = 0, label = 'mass-inertia value') => {
+    const exact = rationalNumber(expected);
+    assert.ok(Number.isFinite(actual) && Math.abs(actual - exact) <= Number(absolute) + Number(relative) * Math.abs(exact),
+      `${label}: expected ${actual} within ${absolute}+${relative}*|${exact}|`);
+  };
+  const assertMassInertiaResult = (result, input, expected, label) => {
+    assert.equal(result.schema, 1, `${label}: schema`);
+    assert.equal(result.metrics.length, 15, `${label}: exactly fifteen metrics`);
+    assert.deepEqual(result.metrics.map(item => item.label), massMetricLabels, `${label}: ordered metric labels`);
+    const expectedValues = [input.siteLabels.length, expected.exactTotalMassDalton,
+      ...expected.exactCenterOfMassAngstrom,
+      ...['Ixx', 'Iyy', 'Izz', 'Ixy', 'Ixz', 'Iyz'].map(name => expected.sixIndependentTensorComponentsDaAngstrom2[name]),
+      ...expected.principalMomentsSortedDaAngstrom2, Math.sqrt(rationalNumber(expected.radiusOfGyrationSquaredAngstrom2))];
+    result.metrics.forEach((entry, index) => {
+      assert.equal(entry.units, massUnits[index], `${label}: units for ${entry.label}`);
+      const isMassTensor = index >= 5 && index <= 13;
+      const absolute = index === 1 ? massTolerance.totalMassAbsoluteDalton
+        : isMassTensor ? massTolerance.tensorAndMomentAbsoluteDaltonAngstrom2
+          : index === 14 ? massTolerance.radiusGyrationAbsoluteAngstrom : massTolerance.comAndCenteredCoordinateAbsoluteAngstrom;
+      const relative = isMassTensor ? massTolerance.tensorAndMomentRelative
+        : index === 14 ? massTolerance.radiusGyrationRelative : 0;
+      massClose(entry.value, expectedValues[index], absolute, relative, `${label}: ${entry.label}`);
+    });
+    assert.deepEqual(result.network.nodeLabels, expected.expectedGeometry.nodeLabels, `${label}: caller label order`);
+    assert.deepEqual(result.network.edges, [], `${label}: no inferred graph or bonds`);
+    assert.deepEqual(result.network.nodeValues, expected.expectedGeometry.nodeValues.map(rationalNumber), `${label}: relative supplied-mass display values`);
+    assert.ok(Array.isArray(result.network.nodeCoordinatesAngstrom), `${label}: centered geometry is an array`);
+    assert.equal(result.network.nodeCoordinatesAngstrom.length, input.siteLabels.length, `${label}: one point per input site`);
+    result.network.nodeCoordinatesAngstrom.forEach((point, row) => {
+      assert.ok(Array.isArray(point), `${label}: point ${row} is an array`);
+      assert.equal(point.length, 3, `${label}: point ${row} is a coordinate triple`);
+      point.forEach((value, axis) => finite(value, `${label}: point ${row}/${axis}`));
+    });
+    expected.expectedGeometry.nodeCoordinatesCenteredAngstrom.forEach((point, row) => point.forEach((value, axis) =>
+      massClose(result.network.nodeCoordinatesAngstrom[row][axis], value, massTolerance.comAndCenteredCoordinateAbsoluteAngstrom,
+        0, `${label}: centered point ${row}/${axis}`)));
+    assert.equal(Object.hasOwn(result.network, 'axes'), false, `${label}: no principal axes`);
+    assert.equal(Object.hasOwn(result.network, 'principalAxes'), false, `${label}: no eigenbasis`);
+    assert.match(result.network.coordinatesMeaning, /supplied-mass center of mass/u, `${label}: centered geometry meaning`);
+    assert.match(result.network.nodeValueMeaning, /relative supplied mass.*not physical atomic radius/u, `${label}: mass display meaning`);
+    assert.match(result.network.edgeMeaning, /No graph edges.*no bonds are inferred/u, `${label}: no-edge meaning`);
+    assert.match(result.provenance.limits, /no atom identity.*no physical-accuracy claim/u, `${label}: explicit model limits`);
+    return { metrics: result.metrics, centeredCoordinatesAngstrom: result.network.nodeCoordinatesAngstrom,
+      labels: result.network.nodeLabels, relativeMassValues: result.network.nodeValues, edges: result.network.edges };
+  };
+  const massCases = new Map(massInertiaFixture.cases.map(item => [item.name, item]));
+  const defaultMassCase = massCases.get('anisotropic-tetra-equal-mass');
+  await openSolver('first-party-mass-inertia');
+  const massLicense = page.locator('#evidence-content a').filter({ hasText: 'View bundled license.' });
+  assert.equal(await massLicense.count(), 1);
+  assert.equal(await massLicense.evaluate(link => link.href), projectLicenseUrl,
+    'mass-inertia notice must resolve to the copied project MIT license');
+  assert.deepEqual(JSON.parse(await page.locator('#input-json').inputValue()), defaultMassCase.input,
+    'mass-inertia default input must match the frozen anisotropic tetrahedron');
+  const massHumanResults = {};
+  for (const reference of massInertiaFixture.cases) {
+    await loadCuratedExample('first-party-mass-inertia', reference.name, reference.input);
+    const human = await runLoadedHuman('first-party-mass-inertia');
+    const humanValues = assertMassInertiaResult(human, reference.input, reference, `${reference.name} human`);
+    const script = await page.evaluate(async ({ id, input }) => window.CrystalSolvers.run(id, input),
+      { id: 'first-party-mass-inertia', input: reference.input });
+    assert.deepEqual(script, human, `${reference.name}: human and script output parity`);
+    const [massDownload] = await Promise.all([page.waitForEvent('download'), page.locator('#export-button').click()]);
+    assert.equal(massDownload.suggestedFilename(), 'solver-result.json');
+    const massExportPath = await massDownload.path();
+    assert.ok(massExportPath);
+    assert.deepEqual(JSON.parse(readFileSync(massExportPath, 'utf8')), human, `${reference.name}: JSON export equals displayed result`);
+    massHumanResults[reference.name] = { ...humanValues, humanScriptParity: true, exportMatchesHuman: true,
+      exportFileName: massDownload.suggestedFilename() };
+    if (reference.name === defaultMassCase.name) {
+      const massImage = capture('first-party-mass-inertia.png', await page.locator('#viewer-host canvas').first().screenshot());
+      const massBounds = await page.evaluate(() => {
+        const frame = document.querySelector('.viewer-frame')?.getBoundingClientRect();
+        const canvas = document.querySelector('#viewer-host canvas')?.getBoundingClientRect();
+        return frame && canvas ? { frame: { left: frame.left, top: frame.top, right: frame.right, bottom: frame.bottom },
+          canvas: { left: canvas.left, top: canvas.top, right: canvas.right, bottom: canvas.bottom } } : null;
+      });
+      assert.ok(massBounds && massBounds.canvas.left >= massBounds.frame.left - 1 && massBounds.canvas.top >= massBounds.frame.top - 1
+        && massBounds.canvas.right <= massBounds.frame.right + 1 && massBounds.canvas.bottom <= massBounds.frame.bottom + 1,
+      'mass-inertia point set remains contained in the visible 3D frame');
+      assert.equal(human.network.nodeLabels.length, 4);
+      assert.deepEqual(human.network.edges, []);
+      massHumanResults[reference.name].screenshot = massImage.name;
+      massHumanResults[reference.name].screenshotSha256 = massImage.sha256;
+      massHumanResults[reference.name].viewerContained = true;
+    }
+  }
+  check('first-party-mass-inertia-six-human-script-export-fixtures-and-contained-labeled-points', {
+    fixtureSha256: massInertiaFixtureSha256, cases: massHumanResults,
+    screenshot: massHumanResults[defaultMassCase.name].screenshot,
+    screenshotSha256: massHumanResults[defaultMassCase.name].screenshotSha256,
+    metricLabels: massMetricLabels, metricUnits: massUnits, model: 'supplied point-mass geometry descriptors only',
+  });
+
+  const diagnosticMassInput = massInertiaDiagnostic.input;
+  const diagnosticResult = await page.evaluate(async input => window.CrystalSolvers.run('first-party-mass-inertia', input), diagnosticMassInput);
+  const diagnosticExpected = {
+    exactTotalMassDalton: massInertiaDiagnostic.exactExpected.totalMassDalton,
+    exactCenterOfMassAngstrom: massInertiaDiagnostic.exactExpected.centerOfMassAngstrom,
+    sixIndependentTensorComponentsDaAngstrom2: Object.fromEntries(['Ixx', 'Iyy', 'Izz', 'Ixy', 'Ixz', 'Iyz']
+      .map(label => [label, massInertiaDiagnostic.exactExpected[label]])),
+    principalMomentsSortedDaAngstrom2: [
+      rationalNumber(massInertiaDiagnostic.exactExpected.Ixx), rationalNumber(massInertiaDiagnostic.exactExpected.Iyy),
+      rationalNumber(massInertiaDiagnostic.exactExpected.Izz),
+    ].sort((a, b) => a - b),
+    radiusOfGyrationSquaredAngstrom2: massInertiaDiagnostic.exactExpected.RgSquared,
+    expectedGeometry: { nodeCoordinatesCenteredAngstrom: diagnosticMassInput.coordinatesAngstrom,
+      nodeLabels: diagnosticMassInput.siteLabels, edges: [], nodeValues: [1, 1, 1, 1] },
+  };
+  const diagnosticValues = assertMassInertiaResult(diagnosticResult, diagnosticMassInput, diagnosticExpected,
+    'small-transverse post-inspection diagnostic');
+  check('first-party-mass-inertia-small-transverse-diagnostic-matches-componentwise-frozen-reference', {
+    fixtureSha256: massInertiaDiagnosticSha256, diagnosticOnly: true, postInspectionNotHeldOut: true,
+    comparison: 'all fifteen derived scalars and centered coordinates; tensor and principal moments use the frozen componentwise absolute-plus-relative rule',
+    componentTolerance: massInertiaDiagnostic.tolerance, ...diagnosticValues,
+  });
+
+  const expectMassUiError = async input => {
+    await runHuman(defaultMassCase.input);
+    await page.locator('#input-json').fill(JSON.stringify(input));
+    await page.locator('#run-button').click();
+    await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'error', null, { timeout: 20000 });
+    const status = (await page.locator('#run-status').textContent()).trim();
+    assert.match(status, /mass|positive|finite|FIRST_PARTY_MASS_INERTIA/u);
+    assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}', 'invalid mass input clears result JSON');
+    assert.match(await page.locator('#metric-body').textContent(), /No numeric results yet/u, 'invalid mass input clears metric rows');
+    assert.equal(await page.locator('#export-button').isDisabled(), true, 'invalid mass input disables export');
+    assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'NO MODEL', 'invalid mass input clears geometry');
+    const state = await page.evaluate(() => window.CrystalSolvers.getState());
+    assert.equal(state.hasResult, false);
+    assert.equal(state.result, null);
+    return status;
+  };
+  const invalidMassInput = { ...defaultMassCase.input, massesDalton: [0, 1, 1, 1] };
+  const invalidMassStatus = await expectMassUiError(invalidMassInput);
+  check('first-party-mass-inertia-invalid-input-clears-successful-results-and-geometry', {
+    status: invalidMassStatus.slice(0, 240), invalidMass: 0, successPrecededError: true,
+    outputMetricsExportGeometryAndScriptStateCleared: true,
+  });
+
+  await runHuman(defaultMassCase.input);
+  const pendingMass = await page.evaluate(async input => {
+    const pending = window.CrystalSolvers.run('first-party-mass-inertia', input);
+    document.querySelector('#cancel-button').click();
+    const [settled] = await Promise.allSettled([pending]);
+    return { state: settled.status, name: settled.reason?.name };
+  }, defaultMassCase.input);
+  assert.deepEqual(pendingMass, { state: 'rejected', name: 'AbortError' });
+  await runHuman(defaultMassCase.input);
+  await page.locator('#clear-button').click();
+  assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}');
+  assert.match(await page.locator('#metric-body').textContent(), /No numeric results yet/u);
+  assert.equal(await page.locator('#export-button').isDisabled(), true);
+  assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'NO MODEL');
+  const clearedMassState = await page.evaluate(() => window.CrystalSolvers.getState());
+  assert.equal(clearedMassState.hasResult, false);
+  assert.equal(clearedMassState.result, null);
+  check('first-party-mass-inertia-cancel-and-clear-abort-worker-and-remove-output-and-geometry', {
+    cancellation: 'AbortError', numericMetricsPlaceholderCleared: true, exportedResultCleared: true,
+    geometryCleared: true, scriptResultIsNull: true,
+  });
+  assert.deepEqual(await page.evaluate(() => window.__solverCheckCspViolations || []), [], 'mass-inertia worker must not trigger CSP violations');
+  check('first-party-mass-inertia-same-origin-worker-strict-csp-remains-clean');
+
   const cspReport = await page.evaluate(() => {
     try { return JSON.parse(sessionStorage.getItem('crystal-solver-check-csp-v1') || '{"count":0,"events":[]}'); }
     catch { return { count: -1, events: [{ kind: 'report-unavailable' }] }; }
@@ -1867,8 +2058,8 @@ async function run() {
   assert.deepEqual(consoleErrors, [], 'solver browser run must not report console errors');
   assert.deepEqual(externalRequests, [], 'solver molecular inputs and calculations must remain same-origin');
   assert.equal(browserSignals.sameOriginHttpFailureCount, 0, 'same-origin requests must not return HTTP errors');
-  check('all-eleven-solver-routes-zero-page-console-external-http-and-csp-errors', {
-    adapterRouteCount: 11, pageErrorCount: pageErrors.length, consoleErrorCount: consoleErrors.length,
+  check('all-twelve-solver-routes-zero-page-console-external-http-and-csp-errors', {
+    adapterRouteCount: 12, pageErrorCount: pageErrors.length, consoleErrorCount: consoleErrors.length,
     externalRequestCount: externalRequests.length, sameOriginHttpFailureCount: browserSignals.sameOriginHttpFailureCount,
     sameOriginHttpFailureSamples: browserSignals.sameOriginHttpFailures.slice(0, 8),
     sameOriginRequestFailureCount: browserSignals.sameOriginRequestFailureCount,
@@ -1876,7 +2067,7 @@ async function run() {
     requestFailureScope: 'Diagnostic only; may include worker termination during explicit cancellation or clear.',
     cspViolationCount: cspReport.count, cspSamples: cspReport.events.slice(0, 8),
   });
-  assert.equal(evidence.checks.length, 82, 'the full browser report contains the prior 76 checks plus six proper-superposition checks');
+  assert.equal(evidence.checks.length, 88, 'the full browser report contains 82 prior checks plus six mass-inertia checks');
 }
 
 try {

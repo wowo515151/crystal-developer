@@ -2,7 +2,7 @@
   "schema": 1,
   "title": "Browser molecular and related science solver catalogue",
   "surveyDate": "2026-12-06",
-  "scope": "Twenty current candidate entries or routes with primary-source evidence describing browser execution. Three historical candidates are preserved separately under archivedCandidates. Eleven current routes are integrated in the browser registry: six external engines and five original first-party techniques (Hückel, GNM, ANM, complete distance geometry, and proper rigid point superposition). Entries are not twenty distinct external libraries. Upstream browser capability is not project integration or independent scientific qualification.",
+  "scope": "Twenty current candidate entries or routes with primary-source evidence describing browser execution. Four historical candidates are preserved separately under archivedCandidates. Twelve current routes are integrated in the browser registry: six external engines and six original first-party techniques (Hückel, GNM, ANM, complete distance geometry, proper rigid point superposition, and supplied point-mass descriptors). Entries are not twenty distinct external libraries. Upstream browser capability is not project integration or independent scientific qualification.",
   "statusDefinitions": {
     "implemented": "Integrated, locally runnable browser adapter; only this status appears in the runnable solver registry.",
     "research-only": "Local browser path is documented, but this project has not integrated or independently qualified it.",
@@ -150,21 +150,6 @@
         }
       ],
       "reason": "The private hosted numerical proof is retained, but this release does not stage the OCC bundle or expose a public solver route. The pinned OCC source recipe contains floating native dependency references (including spdlog, LBFGSpp, and libcint); the original resolved source locks/artifact are unavailable, so corresponding-source closure for the shipped WASM is unresolved. Revisit after original resolved-source provenance or a separately reviewed pinned-source build is available."
-    },
-    {
-      "id": "chemcompute-psi4",
-      "name": "Psi4 via ChemCompute",
-      "domain": "Molecular quantum chemistry",
-      "execution": "remote-service",
-      "implementationStatus": "skipped",
-      "proofStatus": "Upstream browser job workflow only; service not accessed by this project.",
-      "primaryLinks": [
-        {
-          "label": "ChemCompute Psi4 job page",
-          "url": "https://chemcompute.org/psi4"
-        }
-      ],
-      "reason": "The page documents browser job submission, but no public request schema or authorized integration path is established."
     },
     {
       "id": "chemcompute-pyscf",
@@ -380,7 +365,7 @@
           "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC1538811/"
         }
       ],
-      "reason": "This is a separate original first-party graph technique and is not an nmaJS modification or fallback. It uses the supplied coordinates to define unweighted contacts and display positions, then reports relative, uncalibrated graph fluctuations. It does not predict B-factors, calculate atomistic energies, run molecular dynamics, or determine unique displacement directions. The directory contains six external engines and five original first-party techniques; the network and matrix methods share only a symmetric eigensolver helper."
+      "reason": "This is a separate original first-party graph technique and is not an nmaJS modification or fallback. It uses the supplied coordinates to define unweighted contacts and display positions, then reports relative, uncalibrated graph fluctuations. It does not predict B-factors, calculate atomistic energies, run molecular dynamics, or determine unique displacement directions. Network and matrix techniques share a symmetric eigensolver helper."
     },
     {
       "id": "first-party-anm",
@@ -403,7 +388,7 @@
           "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3294121/"
         }
       ],
-      "reason": "This is a separate original first-party ANM technique. Supplied coordinates determine central-force contacts and directions; outputs are eigenvalues in arbitrary model spring-scale units and relative, uncalibrated fluctuation traces. It is not an atomistic energy or molecular-dynamics engine. Six external engines and five original first-party techniques share only the symmetric eigensolver helper."
+      "reason": "This is a separate original first-party ANM technique. Supplied coordinates determine central-force contacts and directions; outputs are eigenvalues in arbitrary model spring-scale units and relative, uncalibrated fluctuation traces. It is not an atomistic energy or molecular-dynamics engine. Network and matrix techniques share a symmetric eigensolver helper."
     },
     {
       "id": "first-party-distance-geometry",
@@ -422,7 +407,7 @@
           "url": "https://arxiv.org/abs/2303.05682v2"
         }
       ],
-      "reason": "This is an original first-party classical multidimensional scaling technique, not an additional external engine. It reconstructs coordinates from a complete squared-distance matrix and validates the frozen analytic fixtures. Six external engines and five original first-party techniques share only the symmetric eigensolver helper. It infers no atom identity, chemical bonds, energy, missing distances, chirality, unique orientation, or physical molecular accuracy."
+      "reason": "This is an original first-party classical multidimensional scaling technique, not an additional external engine. It reconstructs coordinates from a complete squared-distance matrix and validates the frozen analytic fixtures. Network and matrix techniques share the symmetric eigensolver helper. It infers no atom identity, chemical bonds, energy, missing distances, chirality, unique orientation, or physical molecular accuracy."
     },
     {
       "id": "first-party-proper-superposition",
@@ -438,6 +423,29 @@
         }
       ],
       "reason": "Original first-party equal-weight rigid point registration. It fits same-index paired points with a proper rotation and translation at fixed scale 1; it does not infer atom matching, bonds, molecular energy, optimization, or physical accuracy."
+    },
+    {
+      "id": "first-party-mass-inertia",
+      "name": "First-party mass-weighted point-set descriptors",
+      "domain": "Scientific point-mass geometry descriptors",
+      "execution": "local-browser-javascript",
+      "implementationStatus": "implemented",
+      "proofStatus": "First-party implementation checked against six frozen analytic fixtures, including linear, degenerate, oblique, and coincident point sets. Packaged and published-origin Chrome verification is required before acceptance.",
+      "primaryLinks": [
+        {
+          "label": "IUPAC Gold Book: moment of inertia",
+          "url": "https://goldbook.iupac.org/terms/view/M04006"
+        },
+        {
+          "label": "IUPAC Gold Book: radius of gyration",
+          "url": "https://goldbook.iupac.org/terms/view/R05121"
+        },
+        {
+          "label": "NIST CCCBDB translational and rotational constants",
+          "url": "https://cccbdb.nist.gov/thermox.asp"
+        }
+      ],
+      "reason": "Original first-party point-mass center-of-mass, inertia-tensor, sorted-principal-moment, and radius-of-gyration descriptors for explicitly supplied coordinates and masses. This does not infer atom identity, chemistry, bonds, energy, motion, a rotational spectrum, unique axes, or physical accuracy."
     }
   ],
   "archivedCandidates": [
@@ -491,6 +499,23 @@
       "reason": "No supported automation API or service authorization was verified; GAMESS academic terms and service data handling are separate.",
       "archivedAtUTC": "2026-12-07T00:13:37Z",
       "archivedReason": "Archived from the current list to make room for an original first-party rigid point-registration route. No supported automation API or project authorization for the ChemCompute service was verified; the remote service was not accessed."
+    },
+    {
+      "id": "chemcompute-psi4",
+      "name": "Psi4 via ChemCompute",
+      "domain": "Molecular quantum chemistry",
+      "execution": "remote-service",
+      "implementationStatus": "skipped",
+      "proofStatus": "Upstream browser job workflow only; service not accessed by this project.",
+      "primaryLinks": [
+        {
+          "label": "ChemCompute Psi4 job page",
+          "url": "https://chemcompute.org/psi4"
+        }
+      ],
+      "reason": "The page documents browser job submission, but no public request schema or authorized integration path is established.",
+      "archivedAtUTC": "2026-12-07T01:11:28Z",
+      "archivedReason": "Archived from the current list to make room for an original first-party supplied point-mass descriptor route. No supported automation API or project authorization for the ChemCompute service was verified; the remote service was not accessed."
     }
   ]
 }

@@ -1,0 +1,1234 @@
+{
+  "schemaVersion": 1,
+  "preparedAtUTC": "2026-12-07T00:20:20Z",
+  "status": "frozen-original-analytic-reference-before-target-inspection",
+  "canonicalTechniqueId": "first-party-mass-inertia",
+  "researchReceiptSHA256": "f084240ccfab07aaa214aca8538f925586bf1c83a90d761bf4dd6e130e93ccf0",
+  "designPlanSHA256": "b786c03e0070c10ac57f8e0998c847bce026a4931dee2d0ce3545cfa93da1068",
+  "primarySources": [
+    "https://goldbook.iupac.org/terms/view/R05121",
+    "https://goldbook.iupac.org/terms/view/M04006",
+    "https://cccbdb.nist.gov/thermox.asp"
+  ],
+  "method": "Exact Fraction point-mass center of mass, centered coordinates, inertia tensor sum m[(rho dot rho)I-rho rho^T], exact tensor characteristic polynomial via Faddeev-LeVerrier, analytically known sorted spectra, and Rg by mass-weighted squared distance.",
+  "inputProtocol": {
+    "exactFields": [
+      "name",
+      "coordinatesAngstrom",
+      "massesDalton",
+      "siteLabels"
+    ],
+    "siteCount": "2 through 64",
+    "coordinateAbsoluteBoundAngstrom": 200,
+    "massInclusiveRangeDalton": [
+      0.001,
+      10000
+    ],
+    "totalMassMaximumDalton": 640000,
+    "labels": "unique compact existing 1–20 character ASCII convention",
+    "name": "existing 1–48 ASCII convention",
+    "inputCharacterCap": 32000,
+    "massInterpretation": "supplied point masses only; no element/mass database or atom identity inference",
+    "numericInputRepresentationNote": "For the obliquely rotated case, the exact rational coordinates are stored alongside the actual JSON numeric coordinate values; the latter are nearest binary64 approximations, and their exact maximum error is separately recorded."
+  },
+  "outputProtocol": {
+    "metricCount": 15,
+    "metricLabelsInOrder": [
+      "Site count",
+      "Total supplied mass",
+      "Center of mass x",
+      "Center of mass y",
+      "Center of mass z",
+      "Inertia Ixx",
+      "Inertia Iyy",
+      "Inertia Izz",
+      "Inertia Ixy",
+      "Inertia Ixz",
+      "Inertia Iyz",
+      "Principal moment IA",
+      "Principal moment IB",
+      "Principal moment IC",
+      "Radius of gyration Rg"
+    ],
+    "geometry": "caller-labeled center-of-mass-centered point cloud, no edges or axes",
+    "nodeValues": "m_i/max(m), relative supplied-mass display only; not atomic radius or physical size",
+    "provenanceCap": 32,
+    "noEigenbasis": "No principal-axis vectors or arbitrary eigenbasis are output or rendered, including for distinct moments.",
+    "centeredCoordinateBound": "Per-axis centered coordinates are bounded by 400 Å because both an input coordinate and the positive-mass COM lie within ±200 Å; this is within the viewer's ±1000 Å bound."
+  },
+  "frozenProspectiveTolerances": {
+    "comAndCenteredCoordinateAbsoluteAngstrom": "1e-09",
+    "totalMassAbsoluteDalton": "1e-09",
+    "tensorAndMomentAbsoluteDaltonAngstrom2": "1e-09",
+    "tensorAndMomentRelative": "1e-10",
+    "radiusGyrationAbsoluteAngstrom": "1e-09",
+    "radiusGyrationRelative": "1e-10",
+    "relativeMassAbsolute": "1e-12"
+  },
+  "frozenInternalPsdPolicy": "Before target observation: reject eigenvalues below -1e-10*max(1,I infinity norm); clamp only negative roundoff values within that threshold to zero. Existing eigenpair residual/norm/orthogonality validation remains unchanged.",
+  "formulaAndInvariant": {
+    "centerOfMass": "R = sum(m_i*r_i)/M",
+    "centeredCoordinates": "rho_i = r_i - R",
+    "tensor": "I = sum_i m_i[(rho_i dot rho_i)Identity-rho_i*rho_i^T]",
+    "radiusSquared": "Rg^2=sum_i(m_i*|rho_i|^2)/M=trace(I)/(2M)",
+    "spectrum": "Eigenvalues of symmetric I, sorted ascending; no eigenvectors exposed."
+  },
+  "cases": [
+    {
+      "name": "anisotropic-tetra-equal-mass",
+      "input": {
+        "name": "anisotropic-tetra-equal-mass",
+        "coordinatesAngstrom": [
+          [
+            1,
+            2,
+            3
+          ],
+          [
+            1,
+            -2,
+            -3
+          ],
+          [
+            -1,
+            2,
+            -3
+          ],
+          [
+            -1,
+            -2,
+            3
+          ]
+        ],
+        "massesDalton": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "siteLabels": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ]
+      },
+      "inputFieldOrder": [
+        "name",
+        "coordinatesAngstrom",
+        "massesDalton",
+        "siteLabels"
+      ],
+      "exactInputCoordinatesRational": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          1,
+          -2,
+          -3
+        ],
+        [
+          -1,
+          2,
+          -3
+        ],
+        [
+          -1,
+          -2,
+          3
+        ]
+      ],
+      "exactMassesDalton": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "exactTotalMassDalton": 4,
+      "exactCenterOfMassAngstrom": [
+        0,
+        0,
+        0
+      ],
+      "exactCenteredCoordinatesAngstrom": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          1,
+          -2,
+          -3
+        ],
+        [
+          -1,
+          2,
+          -3
+        ],
+        [
+          -1,
+          -2,
+          3
+        ]
+      ],
+      "inertiaTensorDaAngstrom2": [
+        [
+          52,
+          0,
+          0
+        ],
+        [
+          0,
+          40,
+          0
+        ],
+        [
+          0,
+          0,
+          20
+        ]
+      ],
+      "sixIndependentTensorComponentsDaAngstrom2": {
+        "Ixx": 52,
+        "Iyy": 40,
+        "Izz": 20,
+        "Ixy": 0,
+        "Ixz": 0,
+        "Iyz": 0
+      },
+      "principalMomentsSortedDaAngstrom2": [
+        20,
+        40,
+        52
+      ],
+      "characteristicPolynomialDescending": [
+        1,
+        -112,
+        3920,
+        -41600
+      ],
+      "radiusOfGyrationSquaredAngstrom2": 14,
+      "radiusOfGyrationAngstromExact": "sqrt(14)",
+      "relativeMassNodeValues_massOverMaximum": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "traceIdentityExact": {
+        "traceInertia": 112,
+        "2M_times_RgSquared": 112,
+        "holds": true
+      },
+      "expectedGeometry": {
+        "nodeCoordinatesCenteredAngstrom": [
+          [
+            1,
+            2,
+            3
+          ],
+          [
+            1,
+            -2,
+            -3
+          ],
+          [
+            -1,
+            2,
+            -3
+          ],
+          [
+            -1,
+            -2,
+            3
+          ]
+        ],
+        "nodeLabels": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "edges": [],
+        "nodeValues": [
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "numericInputMaximumAbsoluteRoundingErrorAngstrom": 0,
+      "purpose": "Parity-sign tetrahedron scaled by (1,2,3), unit supplied masses; distinct moments, no axes output.",
+      "axisFrame": {
+        "expected": "not returned or rendered",
+        "reason": "The frozen output contract reports scalar descriptors and centered points only; it never exposes an eigenbasis, including for distinct moments."
+      }
+    },
+    {
+      "name": "anisotropic-tetra-double-mass",
+      "input": {
+        "name": "anisotropic-tetra-double-mass",
+        "coordinatesAngstrom": [
+          [
+            1,
+            2,
+            3
+          ],
+          [
+            1,
+            -2,
+            -3
+          ],
+          [
+            -1,
+            2,
+            -3
+          ],
+          [
+            -1,
+            -2,
+            3
+          ]
+        ],
+        "massesDalton": [
+          2,
+          2,
+          2,
+          2
+        ],
+        "siteLabels": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ]
+      },
+      "inputFieldOrder": [
+        "name",
+        "coordinatesAngstrom",
+        "massesDalton",
+        "siteLabels"
+      ],
+      "exactInputCoordinatesRational": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          1,
+          -2,
+          -3
+        ],
+        [
+          -1,
+          2,
+          -3
+        ],
+        [
+          -1,
+          -2,
+          3
+        ]
+      ],
+      "exactMassesDalton": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "exactTotalMassDalton": 8,
+      "exactCenterOfMassAngstrom": [
+        0,
+        0,
+        0
+      ],
+      "exactCenteredCoordinatesAngstrom": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          1,
+          -2,
+          -3
+        ],
+        [
+          -1,
+          2,
+          -3
+        ],
+        [
+          -1,
+          -2,
+          3
+        ]
+      ],
+      "inertiaTensorDaAngstrom2": [
+        [
+          104,
+          0,
+          0
+        ],
+        [
+          0,
+          80,
+          0
+        ],
+        [
+          0,
+          0,
+          40
+        ]
+      ],
+      "sixIndependentTensorComponentsDaAngstrom2": {
+        "Ixx": 104,
+        "Iyy": 80,
+        "Izz": 40,
+        "Ixy": 0,
+        "Ixz": 0,
+        "Iyz": 0
+      },
+      "principalMomentsSortedDaAngstrom2": [
+        40,
+        80,
+        104
+      ],
+      "characteristicPolynomialDescending": [
+        1,
+        -224,
+        15680,
+        -332800
+      ],
+      "radiusOfGyrationSquaredAngstrom2": 14,
+      "radiusOfGyrationAngstromExact": "sqrt(14)",
+      "relativeMassNodeValues_massOverMaximum": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "traceIdentityExact": {
+        "traceInertia": 224,
+        "2M_times_RgSquared": 224,
+        "holds": true
+      },
+      "expectedGeometry": {
+        "nodeCoordinatesCenteredAngstrom": [
+          [
+            1,
+            2,
+            3
+          ],
+          [
+            1,
+            -2,
+            -3
+          ],
+          [
+            -1,
+            2,
+            -3
+          ],
+          [
+            -1,
+            -2,
+            3
+          ]
+        ],
+        "nodeLabels": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "edges": [],
+        "nodeValues": [
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "numericInputMaximumAbsoluteRoundingErrorAngstrom": 0,
+      "purpose": "Same supplied coordinates with every mass doubled; tensor/moments double while COM and Rg remain fixed.",
+      "axisFrame": {
+        "expected": "not returned or rendered",
+        "reason": "The frozen output contract reports scalar descriptors and centered points only; it never exposes an eigenbasis, including for distinct moments."
+      }
+    },
+    {
+      "name": "unequal-diatomic-linear",
+      "input": {
+        "name": "unequal-diatomic-linear",
+        "coordinatesAngstrom": [
+          [
+            -1,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0
+          ]
+        ],
+        "massesDalton": [
+          1,
+          2
+        ],
+        "siteLabels": [
+          "L",
+          "H"
+        ]
+      },
+      "inputFieldOrder": [
+        "name",
+        "coordinatesAngstrom",
+        "massesDalton",
+        "siteLabels"
+      ],
+      "exactInputCoordinatesRational": [
+        [
+          -1,
+          0,
+          0
+        ],
+        [
+          2,
+          0,
+          0
+        ]
+      ],
+      "exactMassesDalton": [
+        1,
+        2
+      ],
+      "exactTotalMassDalton": 3,
+      "exactCenterOfMassAngstrom": [
+        1,
+        0,
+        0
+      ],
+      "exactCenteredCoordinatesAngstrom": [
+        [
+          -2,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ]
+      ],
+      "inertiaTensorDaAngstrom2": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          6,
+          0
+        ],
+        [
+          0,
+          0,
+          6
+        ]
+      ],
+      "sixIndependentTensorComponentsDaAngstrom2": {
+        "Ixx": 0,
+        "Iyy": 6,
+        "Izz": 6,
+        "Ixy": 0,
+        "Ixz": 0,
+        "Iyz": 0
+      },
+      "principalMomentsSortedDaAngstrom2": [
+        0,
+        6,
+        6
+      ],
+      "characteristicPolynomialDescending": [
+        1,
+        -12,
+        36,
+        0
+      ],
+      "radiusOfGyrationSquaredAngstrom2": 2,
+      "radiusOfGyrationAngstromExact": "sqrt(2)",
+      "relativeMassNodeValues_massOverMaximum": [
+        "1/2",
+        1
+      ],
+      "traceIdentityExact": {
+        "traceInertia": 12,
+        "2M_times_RgSquared": 12,
+        "holds": true
+      },
+      "expectedGeometry": {
+        "nodeCoordinatesCenteredAngstrom": [
+          [
+            -2,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0
+          ]
+        ],
+        "nodeLabels": [
+          "L",
+          "H"
+        ],
+        "edges": [],
+        "nodeValues": [
+          "1/2",
+          1
+        ]
+      },
+      "numericInputMaximumAbsoluteRoundingErrorAngstrom": 0,
+      "purpose": "Unequal-mass linear point set; zero axial moment and repeated transverse moments, with no arbitrary axis frame.",
+      "axisFrame": {
+        "expected": "not returned or rendered",
+        "reason": "The frozen output contract reports scalar descriptors and centered points only; it never exposes an eigenbasis, including for distinct moments."
+      }
+    },
+    {
+      "name": "isotropic-tetra-degenerate",
+      "input": {
+        "name": "isotropic-tetra-degenerate",
+        "coordinatesAngstrom": [
+          [
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            -1,
+            -1
+          ],
+          [
+            -1,
+            1,
+            -1
+          ],
+          [
+            -1,
+            -1,
+            1
+          ]
+        ],
+        "massesDalton": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "siteLabels": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ]
+      },
+      "inputFieldOrder": [
+        "name",
+        "coordinatesAngstrom",
+        "massesDalton",
+        "siteLabels"
+      ],
+      "exactInputCoordinatesRational": [
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          -1,
+          -1
+        ],
+        [
+          -1,
+          1,
+          -1
+        ],
+        [
+          -1,
+          -1,
+          1
+        ]
+      ],
+      "exactMassesDalton": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "exactTotalMassDalton": 4,
+      "exactCenterOfMassAngstrom": [
+        0,
+        0,
+        0
+      ],
+      "exactCenteredCoordinatesAngstrom": [
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          -1,
+          -1
+        ],
+        [
+          -1,
+          1,
+          -1
+        ],
+        [
+          -1,
+          -1,
+          1
+        ]
+      ],
+      "inertiaTensorDaAngstrom2": [
+        [
+          8,
+          0,
+          0
+        ],
+        [
+          0,
+          8,
+          0
+        ],
+        [
+          0,
+          0,
+          8
+        ]
+      ],
+      "sixIndependentTensorComponentsDaAngstrom2": {
+        "Ixx": 8,
+        "Iyy": 8,
+        "Izz": 8,
+        "Ixy": 0,
+        "Ixz": 0,
+        "Iyz": 0
+      },
+      "principalMomentsSortedDaAngstrom2": [
+        8,
+        8,
+        8
+      ],
+      "characteristicPolynomialDescending": [
+        1,
+        -24,
+        192,
+        -512
+      ],
+      "radiusOfGyrationSquaredAngstrom2": 3,
+      "radiusOfGyrationAngstromExact": "sqrt(3)",
+      "relativeMassNodeValues_massOverMaximum": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "traceIdentityExact": {
+        "traceInertia": 24,
+        "2M_times_RgSquared": 24,
+        "holds": true
+      },
+      "expectedGeometry": {
+        "nodeCoordinatesCenteredAngstrom": [
+          [
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            -1,
+            -1
+          ],
+          [
+            -1,
+            1,
+            -1
+          ],
+          [
+            -1,
+            -1,
+            1
+          ]
+        ],
+        "nodeLabels": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "edges": [],
+        "nodeValues": [
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "numericInputMaximumAbsoluteRoundingErrorAngstrom": 0,
+      "purpose": "Isotropic inertia tensor; every orientation is degenerate, while scalar descriptors remain defined.",
+      "axisFrame": {
+        "expected": "not returned or rendered",
+        "reason": "The frozen output contract reports scalar descriptors and centered points only; it never exposes an eigenbasis, including for distinct moments."
+      }
+    },
+    {
+      "name": "anisotropic-tetra-oblique-rotated",
+      "input": {
+        "name": "anisotropic-tetra-oblique-rotated",
+        "coordinatesAngstrom": [
+          [
+            4.8,
+            0,
+            7.6
+          ],
+          [
+            -0.13333333333333333,
+            -2.6666666666666665,
+            3.066666666666667
+          ],
+          [
+            1.7333333333333334,
+            -5.333333333333333,
+            6.133333333333334
+          ],
+          [
+            5.6,
+            0,
+            3.2
+          ]
+        ],
+        "massesDalton": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "siteLabels": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ]
+      },
+      "inputFieldOrder": [
+        "name",
+        "coordinatesAngstrom",
+        "massesDalton",
+        "siteLabels"
+      ],
+      "exactInputCoordinatesRational": [
+        [
+          "24/5",
+          0,
+          "38/5"
+        ],
+        [
+          "-2/15",
+          "-8/3",
+          "46/15"
+        ],
+        [
+          "26/15",
+          "-16/3",
+          "92/15"
+        ],
+        [
+          "28/5",
+          0,
+          "16/5"
+        ]
+      ],
+      "exactMassesDalton": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "exactTotalMassDalton": 4,
+      "exactCenterOfMassAngstrom": [
+        3,
+        -2,
+        5
+      ],
+      "exactCenteredCoordinatesAngstrom": [
+        [
+          "9/5",
+          2,
+          "13/5"
+        ],
+        [
+          "-47/15",
+          "-2/3",
+          "-29/15"
+        ],
+        [
+          "-19/15",
+          "-10/3",
+          "17/15"
+        ],
+        [
+          "13/5",
+          2,
+          "-9/5"
+        ]
+      ],
+      "inertiaTensorDaAngstrom2": [
+        [
+          "1556/45",
+          "-136/9",
+          "-208/45"
+        ],
+        [
+          "-136/9",
+          "328/9",
+          "8/9"
+        ],
+        [
+          "-208/45",
+          "8/9",
+          "1844/45"
+        ]
+      ],
+      "sixIndependentTensorComponentsDaAngstrom2": {
+        "Ixx": "1556/45",
+        "Iyy": "328/9",
+        "Izz": "1844/45",
+        "Ixy": "-136/9",
+        "Ixz": "-208/45",
+        "Iyz": "8/9"
+      },
+      "principalMomentsSortedDaAngstrom2": [
+        20,
+        40,
+        52
+      ],
+      "characteristicPolynomialDescending": [
+        1,
+        -112,
+        3920,
+        -41600
+      ],
+      "radiusOfGyrationSquaredAngstrom2": 14,
+      "radiusOfGyrationAngstromExact": "sqrt(14)",
+      "relativeMassNodeValues_massOverMaximum": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "traceIdentityExact": {
+        "traceInertia": 112,
+        "2M_times_RgSquared": 112,
+        "holds": true
+      },
+      "expectedGeometry": {
+        "nodeCoordinatesCenteredAngstrom": [
+          [
+            "9/5",
+            2,
+            "13/5"
+          ],
+          [
+            "-47/15",
+            "-2/3",
+            "-29/15"
+          ],
+          [
+            "-19/15",
+            "-10/3",
+            "17/15"
+          ],
+          [
+            "13/5",
+            2,
+            "-9/5"
+          ]
+        ],
+        "nodeLabels": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "edges": [],
+        "nodeValues": [
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "numericInputMaximumAbsoluteRoundingErrorAngstrom": "7/16888498602639360",
+      "purpose": "Exact Hamilton rotation q=(1,2,3,4), norm-squared 30, plus translation (3,-2,5); tensor changes by orthogonal similarity while moments and Rg stay invariant.",
+      "axisFrame": {
+        "expected": "not returned or rendered",
+        "reason": "The frozen output contract reports scalar descriptors and centered points only; it never exposes an eigenbasis, including for distinct moments."
+      },
+      "exactOrthogonalTransformProof": {
+        "quaternionWxyz": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "quaternionNormSquared": 30,
+        "rotationSourceToTarget": [
+          [
+            "-2/3",
+            "2/15",
+            "11/15"
+          ],
+          [
+            "2/3",
+            "-1/3",
+            "2/3"
+          ],
+          [
+            "1/3",
+            "14/15",
+            "2/15"
+          ]
+        ],
+        "translationAngstrom": [
+          3,
+          -2,
+          5
+        ],
+        "RtransposeR": [
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            1
+          ]
+        ],
+        "rotationDeterminant": 1,
+        "expectedTensorSimilarity": "R * diag(52,40,20) * R^T",
+        "tensorExact": [
+          [
+            "1556/45",
+            "-136/9",
+            "-208/45"
+          ],
+          [
+            "-136/9",
+            "328/9",
+            "8/9"
+          ],
+          [
+            "-208/45",
+            "8/9",
+            "1844/45"
+          ]
+        ]
+      },
+      "quaternionConstruction": "Input coordinates are exact rationals but JSON array values are IEEE-754 numeric approximations. The exact rational coordinates are retained separately; maximum serialization error is recorded per case."
+    },
+    {
+      "name": "coincident-positive-mass-sites",
+      "input": {
+        "name": "coincident-positive-mass-sites",
+        "coordinatesAngstrom": [
+          [
+            7,
+            -3,
+            2
+          ],
+          [
+            7,
+            -3,
+            2
+          ],
+          [
+            7,
+            -3,
+            2
+          ]
+        ],
+        "massesDalton": [
+          1,
+          2,
+          3
+        ],
+        "siteLabels": [
+          "A",
+          "B",
+          "C"
+        ]
+      },
+      "inputFieldOrder": [
+        "name",
+        "coordinatesAngstrom",
+        "massesDalton",
+        "siteLabels"
+      ],
+      "exactInputCoordinatesRational": [
+        [
+          7,
+          -3,
+          2
+        ],
+        [
+          7,
+          -3,
+          2
+        ],
+        [
+          7,
+          -3,
+          2
+        ]
+      ],
+      "exactMassesDalton": [
+        1,
+        2,
+        3
+      ],
+      "exactTotalMassDalton": 6,
+      "exactCenterOfMassAngstrom": [
+        7,
+        -3,
+        2
+      ],
+      "exactCenteredCoordinatesAngstrom": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "inertiaTensorDaAngstrom2": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "sixIndependentTensorComponentsDaAngstrom2": {
+        "Ixx": 0,
+        "Iyy": 0,
+        "Izz": 0,
+        "Ixy": 0,
+        "Ixz": 0,
+        "Iyz": 0
+      },
+      "principalMomentsSortedDaAngstrom2": [
+        0,
+        0,
+        0
+      ],
+      "characteristicPolynomialDescending": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "radiusOfGyrationSquaredAngstrom2": 0,
+      "radiusOfGyrationAngstromExact": "sqrt(0)",
+      "relativeMassNodeValues_massOverMaximum": [
+        "1/3",
+        "2/3",
+        1
+      ],
+      "traceIdentityExact": {
+        "traceInertia": 0,
+        "2M_times_RgSquared": 0,
+        "holds": true
+      },
+      "expectedGeometry": {
+        "nodeCoordinatesCenteredAngstrom": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ],
+        "nodeLabels": [
+          "A",
+          "B",
+          "C"
+        ],
+        "edges": [],
+        "nodeValues": [
+          "1/3",
+          "2/3",
+          1
+        ]
+      },
+      "numericInputMaximumAbsoluteRoundingErrorAngstrom": 0,
+      "purpose": "All sites coincide but have positive unequal supplied masses; COM is that common point, inertia and Rg are exactly zero, and scalar descriptor remains valid.",
+      "axisFrame": {
+        "expected": "not returned or rendered",
+        "reason": "The frozen output contract reports scalar descriptors and centered points only; it never exposes an eigenbasis, including for distinct moments."
+      }
+    }
+  ],
+  "claimLimits": "Supplied point-mass descriptors only. No inferred masses, chemistry, bonds, energy, motion, rotational spectrum, unique axes, thermal property, or physical accuracy qualification.",
+  "independence": "Only this original Python standard-library Fraction generator and exact arithmetic were used. No target/eigensolver/source implementation was read or executed; no browser or external software/runtime was used."
+}

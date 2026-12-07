@@ -17,7 +17,7 @@ test('retired OCL-only pilot is disabled after registry expansion', () => {
   assert.match(workflow, /Retired private molecular solver pilot/u);
 });
 
-test('current solver browser checker covers all eleven integrated numeric and PNG checks', () => {
+test('current solver browser checker covers all twelve integrated numeric and PNG checks', () => {
   assert.match(checker, /process\.env\.PAGES_URL/u);
   assert.match(checker, /process\.env\.EXPECTED_SOURCE_COMMIT/u);
   assert.match(checker, /https:\/\/wowo515151\.github\.io/u);
@@ -85,6 +85,13 @@ test('current solver browser checker covers all eleven integrated numeric and PN
   assert.match(checker, /first-party-proper-superposition-cancel-and-clear-remove-worker-result-export-and-geometry/u);
   assert.match(checker, /first-party-proper-superposition-same-origin-worker-strict-csp-remains-clean/u);
   assert.match(checker, /first-party-proper-superposition\.png/u);
+  assert.match(checker, /first-party-mass-inertia-six-frozen-fixtures-and-post-inspection-diagnostic-are-bound/u);
+  assert.match(checker, /first-party-mass-inertia-six-human-script-export-fixtures-and-contained-labeled-points/u);
+  assert.match(checker, /first-party-mass-inertia-small-transverse-diagnostic-matches-componentwise-frozen-reference/u);
+  assert.match(checker, /first-party-mass-inertia-invalid-input-clears-successful-results-and-geometry/u);
+  assert.match(checker, /first-party-mass-inertia-cancel-and-clear-abort-worker-and-remove-output-and-geometry/u);
+  assert.match(checker, /first-party-mass-inertia-same-origin-worker-strict-csp-remains-clean/u);
+  assert.match(checker, /first-party-mass-inertia\.png/u);
   assert.match(checker, /positiveEigenvaluesAbsoluteAngstrom2/u);
   assert.match(checker, /8a36548a096718208f1e391cec4910e740bf1ab132091f75bd963d9a4c33ffe4/u);
   assert.match(checker, /loadCuratedExample/u);
@@ -118,14 +125,18 @@ test('current solver browser checker covers all eleven integrated numeric and PN
   assert.match(pagesWorkflow, /tests\/solver-curated-examples\.test\.mjs/u);
   assert.match(pagesWorkflow, /tests\/first-party-distance-geometry\.test\.mjs/u);
   assert.match(pagesWorkflow, /tests\/first-party-proper-superposition\.test\.mjs/u);
+  assert.match(pagesWorkflow, /tests\/first-party-mass-inertia\.test\.mjs/u);
   assert.match(siteBuilder, /first-party-proper-rigid-superposition-reference\.json/u);
   assert.match(siteBuilder, /first-party-proper-rigid-superposition-oblique-reference\.json/u);
   assert.match(siteBuilder, /first-party-proper-superposition/iu);
+  assert.match(siteBuilder, /first-party-mass-inertia-reference\.json/u);
+  assert.match(siteBuilder, /first-party-mass-inertia-small-transverse-reference\.json/u);
+  assert.match(siteBuilder, /6500293ecb83b2f1db069be4a829685366b7ec221a11f41347e4478a881f93e0/u);
   assert.match(pagesWorkflow, /tests\/first-party-gnm-correlation\.test\.mjs/u);
-  assert.match(checker, /published-research-directory-separates-eleven-integrated-routes-from-nine-current-deferred-candidates/u);
-  assert.match(checker, /candidateCount: 20, implementedCount: 11, researchOnlyCount: 0, skippedCount: 9/u);
-  assert.match(checker, /archivedCandidateCount: 3/u);
-  assert.match(checker, /adapterRouteCount: 11/u);
+  assert.match(checker, /published-research-directory-separates-twelve-integrated-routes-from-eight-current-deferred-candidates/u);
+  assert.match(checker, /candidateCount: 20, implementedCount: 12, researchOnlyCount: 0, skippedCount: 8/u);
+  assert.match(checker, /archivedCandidateCount: 4/u);
+  assert.match(checker, /adapterRouteCount: 12/u);
   assert.match(checker, /729f70f4059ad2b1a4f65917de302507404dd018f25e62931ef8215d38a1354a/u);
   assert.match(checker, /c34df0b43d1f9933d20e1e3ed1cf677e3aa99425e1eb02c90cfe7d85de2bb413/u);
   assert.match(checker, /7b733a200d93f72a1d8caac544d7d885e82762cac697bf3cfe39ea681865114d/u);

@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "frozenAtUTC": "2026-12-07T00:51:42.168432+00:00",
+  "state": "analytic diagnostic regression after source inspection before root execution; not held-out or pre-implementation reference",
+  "canonicalTechniqueId": "first-party-mass-inertia",
+  "input": {
+    "name": "small-transverse-inertia",
+    "coordinatesAngstrom": [
+      [
+        200,
+        1e-05,
+        0
+      ],
+      [
+        200,
+        -1e-05,
+        0
+      ],
+      [
+        -200,
+        1e-05,
+        0
+      ],
+      [
+        -200,
+        -1e-05,
+        0
+      ]
+    ],
+    "massesDalton": [
+      10000,
+      10000,
+      10000,
+      10000
+    ],
+    "siteLabels": [
+      "T1",
+      "T2",
+      "T3",
+      "T4"
+    ]
+  },
+  "exactExpected": {
+    "totalMassDalton": "40000",
+    "centerOfMassAngstrom": [
+      "0",
+      "0",
+      "0"
+    ],
+    "Ixx": "1/250000",
+    "Iyy": "1600000000",
+    "Izz": "400000000000001/250000",
+    "Ixy": "0",
+    "Ixz": "0",
+    "Iyz": "0",
+    "RgSquared": "400000000000001/10000000000"
+  },
+  "derivation": "COM0 by sign symmetry. Ixx=sum m(y²+z²)=4*10000*(1/100000)²=1/250000. Iyy=4*10000*200²=1600000000. Izz=Ixx+Iyy. Offdiagonaltermscancelbysymmetry. Directdiagonal sums avoid subtracting a dominant squared coordinate from a total squared radius.",
+  "tolerance": {
+    "absolute": 1e-09,
+    "relative": 1e-10,
+    "rule": "absolute+relative*abs(expected component), unchanged frozen component policy"
+  },
+  "hypothesis": "Core v1 uses squaredRadius-x*x, which can lose small positive transverse variance to subtractive cancellation. Test source-only; no browser observation."
+}
