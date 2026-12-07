@@ -2842,11 +2842,20 @@ async function run() {
     return { metrics: actualMetrics, centeredCoordinates, nodeLabels: [...result.network.nodeLabels], edges: result.network.edges, nodeValues: result.network.nodeValues };
   };
   await openSolver('first-party-signed-torsion-geometry');
-  const signedTorsionLicense = page.locator('#evidence-content a').filter({ hasText: 'View bundled license.' });
-  assert.equal(await signedTorsionLicense.count(), 1);
-  assert.equal(await signedTorsionLicense.evaluate(link => link.href), projectLicenseUrl);
-  assert.match(await page.locator('#evidence-content').innerText(),
-    /Inputs are caller-ordered generic points\. No atom identity, atom matching, connectivity, energy, force, chemical stereochemistry, chirality, or biological interpretation is inferred\./u);
+  const evidenceDisclosure = page.locator('details.evidence-card');
+  const evidenceDisclosureWasOpen = await evidenceDisclosure.evaluate(element => element.open);
+  const evidenceDisclosureSummary = evidenceDisclosure.locator('summary');
+  if (!evidenceDisclosureWasOpen) await evidenceDisclosureSummary.click();
+  try {
+    await page.locator('#evidence-content').waitFor({ state: 'visible' });
+    const signedTorsionLicense = page.locator('#evidence-content a').filter({ hasText: 'View bundled license.' });
+    assert.equal(await signedTorsionLicense.count(), 1);
+    assert.equal(await signedTorsionLicense.evaluate(link => link.href), projectLicenseUrl);
+    assert.match(await page.locator('#evidence-content').innerText(),
+      /Inputs are caller-ordered generic points\. No atom identity, atom matching, connectivity, energy, force, chemical stereochemistry, chirality, or biological interpretation is inferred\./u);
+  } finally {
+    if (!evidenceDisclosureWasOpen) await evidenceDisclosureSummary.click();
+  }
   const torsionApiChoices = await page.evaluate(() => {
     const route = window.CrystalSolvers.list().find(item => item.id === 'first-party-signed-torsion-geometry');
     const examples = route?.examples ?? [];
