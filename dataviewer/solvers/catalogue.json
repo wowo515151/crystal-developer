@@ -214,11 +214,11 @@
     },
     {
       "id": "openmm-lj-pair",
-      "name": "OpenMM 8.2 custom two-site Lennard-Jones",
+      "name": "OpenMM 8.2 two-site LJ and harmonic-bond modes",
       "domain": "Molecular and atomistic interaction energy and force",
       "execution": "local-browser-wasm",
       "implementationStatus": "implemented",
-      "proofStatus": "The normal hosted Chrome release verifies bounded explicit two-site Lennard-Jones energy and force cases, supplied positions and units, human/script parity, cancellation, and contained 3D rendering; this is not a molecular force-field parameterization.",
+      "proofStatus": "Qualified evidence covers bounded explicit two-site Lennard–Jones energy/force cases, supplied positions and units, human/script parity, cancellation, and contained 3D. The proposed four-case harmonic extension requires separate native packaged and published-origin checks before it can be claimed; neither mode is molecular force-field parameterization.",
       "primaryLinks": [
         {
           "label": "Molarium Local Lab 1.0.0 runtime manifest",
@@ -237,7 +237,7 @@
           "url": "https://docs.lammps.org/pair_lj.html"
         }
       ],
-      "reason": "The adapter evaluates only a custom pair of neutral generic LJ sites with explicit parameters at supplied coordinates. This does not parameterize molecules, claim argon parameters, minimize geometry, or establish broader molecular accuracy."
+      "reason": "The route has two exact input schemas: custom neutral generic LJ sites or one explicitly supplied generic harmonic interaction. It does not parameterize atoms or molecules, infer chemical bonds, minimize geometry, or establish broader molecular accuracy."
     },
     {
       "id": "webgpu-q-cpu-h2",

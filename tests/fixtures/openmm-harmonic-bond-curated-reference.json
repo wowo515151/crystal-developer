@@ -1,0 +1,454 @@
+{
+  "schema": 1,
+  "generatedAtUTC": "2026-12-07T16:32:42.698942+00:00",
+  "state": "finite-exact-mathematical-design-reference-not-native-or-browser-evidence",
+  "method": "Original Fraction evaluation and Cartesian differentiation of E=k*(r_nm-r0_nm)^2/2, with exact Angstrom-to-nm division by10.",
+  "primarySources": [
+    {
+      "url": "https://docs.openmm.org/8.2.0/userguide/theory/02_standard_forces.html",
+      "supports": "HarmonicBondForce uses the half-k convention; its k differs by factor2 from a convention that omits onehalf."
+    },
+    {
+      "url": "https://docs.openmm.org/8.2.0/api-python/generated/openmm.openmm.HarmonicBondForce.html",
+      "supports": "Bond equilibrium length is in nm and force constant is in kJ/mol/nm^2."
+    },
+    {
+      "url": "https://docs.openmm.org/8.2.0/userguide/theory/01_introduction.html",
+      "supports": "OpenMM energy is kJ/mol, distance nm and force kJ/(mol nm); a wrapper must explicitly convert Angstrom positions."
+    }
+  ],
+  "sourceReview": "This agent read the existing original adapter/worker/ABI records before this derivation. No future bonded target exists or was observed. These are exposed development references, not held-out or experimental data.",
+  "script": {
+    "path": "derive-exact-reference.py",
+    "bytes": 6795,
+    "sha256": "4fa7c05120a96cdd9a91dcf2bca666cd109c3830ec6a806714eb7884f54e8fd2"
+  },
+  "cases": [
+    {
+      "id": "bond-equilibrium",
+      "input": {
+        "mode": "harmonic-bond",
+        "separationAngstrom": 2.0,
+        "equilibriumDistanceNm": 0.2,
+        "forceConstantKjMolNm2": 100.0
+      },
+      "exactParameters": {
+        "separationAngstrom": "2",
+        "equilibriumDistanceNm": "1/5",
+        "forceConstantKjMolNm2": "100"
+      },
+      "derivation": {
+        "distanceNm": "1/5",
+        "extensionNm": "0",
+        "energyFormula": "k*extensionNm^2/2",
+        "rightForceXFormula": "-k*extensionNm",
+        "leftForceXFormula": "k*extensionNm"
+      },
+      "expectedExact": {
+        "energyKjMol": "0",
+        "forcesKjMolNm": [
+          [
+            "0",
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0",
+            "0"
+          ]
+        ],
+        "positionsAngstrom": [
+          [
+            "-1",
+            "0",
+            "0"
+          ],
+          [
+            "1",
+            "0",
+            "0"
+          ]
+        ]
+      },
+      "expectedNumeric": {
+        "energyKjMol": 0.0,
+        "forcesKjMolNm": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "positionsAngstrom": [
+          [
+            -1.0,
+            0.0,
+            0.0
+          ],
+          [
+            1.0,
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      "expectedNetworkShape": {
+        "nodeLabels": [
+          "site-1",
+          "site-2"
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ]
+        ],
+        "nodeValues": null,
+        "structure": null
+      },
+      "primaryReadoutReferenceCounts": {
+        "energy": 1,
+        "forceComponents": 6,
+        "positionComponents": 6,
+        "total": 13
+      },
+      "separateDiagnostics": {
+        "forceBalanceXExact": "0",
+        "forceBalanceYExact": "0",
+        "forceBalanceZExact": "0"
+      }
+    },
+    {
+      "id": "bond-stretched",
+      "input": {
+        "mode": "harmonic-bond",
+        "separationAngstrom": 3.0,
+        "equilibriumDistanceNm": 0.2,
+        "forceConstantKjMolNm2": 100.0
+      },
+      "exactParameters": {
+        "separationAngstrom": "3",
+        "equilibriumDistanceNm": "1/5",
+        "forceConstantKjMolNm2": "100"
+      },
+      "derivation": {
+        "distanceNm": "3/10",
+        "extensionNm": "1/10",
+        "energyFormula": "k*extensionNm^2/2",
+        "rightForceXFormula": "-k*extensionNm",
+        "leftForceXFormula": "k*extensionNm"
+      },
+      "expectedExact": {
+        "energyKjMol": "1/2",
+        "forcesKjMolNm": [
+          [
+            "10",
+            "0",
+            "0"
+          ],
+          [
+            "-10",
+            "0",
+            "0"
+          ]
+        ],
+        "positionsAngstrom": [
+          [
+            "-3/2",
+            "0",
+            "0"
+          ],
+          [
+            "3/2",
+            "0",
+            "0"
+          ]
+        ]
+      },
+      "expectedNumeric": {
+        "energyKjMol": 0.5,
+        "forcesKjMolNm": [
+          [
+            10.0,
+            0.0,
+            0.0
+          ],
+          [
+            -10.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "positionsAngstrom": [
+          [
+            -1.5,
+            0.0,
+            0.0
+          ],
+          [
+            1.5,
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      "expectedNetworkShape": {
+        "nodeLabels": [
+          "site-1",
+          "site-2"
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ]
+        ],
+        "nodeValues": null,
+        "structure": null
+      },
+      "primaryReadoutReferenceCounts": {
+        "energy": 1,
+        "forceComponents": 6,
+        "positionComponents": 6,
+        "total": 13
+      },
+      "separateDiagnostics": {
+        "forceBalanceXExact": "0",
+        "forceBalanceYExact": "0",
+        "forceBalanceZExact": "0"
+      }
+    },
+    {
+      "id": "bond-compressed",
+      "input": {
+        "mode": "harmonic-bond",
+        "separationAngstrom": 1.0,
+        "equilibriumDistanceNm": 0.2,
+        "forceConstantKjMolNm2": 100.0
+      },
+      "exactParameters": {
+        "separationAngstrom": "1",
+        "equilibriumDistanceNm": "1/5",
+        "forceConstantKjMolNm2": "100"
+      },
+      "derivation": {
+        "distanceNm": "1/10",
+        "extensionNm": "-1/10",
+        "energyFormula": "k*extensionNm^2/2",
+        "rightForceXFormula": "-k*extensionNm",
+        "leftForceXFormula": "k*extensionNm"
+      },
+      "expectedExact": {
+        "energyKjMol": "1/2",
+        "forcesKjMolNm": [
+          [
+            "-10",
+            "0",
+            "0"
+          ],
+          [
+            "10",
+            "0",
+            "0"
+          ]
+        ],
+        "positionsAngstrom": [
+          [
+            "-1/2",
+            "0",
+            "0"
+          ],
+          [
+            "1/2",
+            "0",
+            "0"
+          ]
+        ]
+      },
+      "expectedNumeric": {
+        "energyKjMol": 0.5,
+        "forcesKjMolNm": [
+          [
+            -10.0,
+            0.0,
+            0.0
+          ],
+          [
+            10.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "positionsAngstrom": [
+          [
+            -0.5,
+            0.0,
+            0.0
+          ],
+          [
+            0.5,
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      "expectedNetworkShape": {
+        "nodeLabels": [
+          "site-1",
+          "site-2"
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ]
+        ],
+        "nodeValues": null,
+        "structure": null
+      },
+      "primaryReadoutReferenceCounts": {
+        "energy": 1,
+        "forceComponents": 6,
+        "positionComponents": 6,
+        "total": 13
+      },
+      "separateDiagnostics": {
+        "forceBalanceXExact": "0",
+        "forceBalanceYExact": "0",
+        "forceBalanceZExact": "0"
+      }
+    },
+    {
+      "id": "bond-stiffness-doubled",
+      "input": {
+        "mode": "harmonic-bond",
+        "separationAngstrom": 3.0,
+        "equilibriumDistanceNm": 0.2,
+        "forceConstantKjMolNm2": 200.0
+      },
+      "exactParameters": {
+        "separationAngstrom": "3",
+        "equilibriumDistanceNm": "1/5",
+        "forceConstantKjMolNm2": "200"
+      },
+      "derivation": {
+        "distanceNm": "3/10",
+        "extensionNm": "1/10",
+        "energyFormula": "k*extensionNm^2/2",
+        "rightForceXFormula": "-k*extensionNm",
+        "leftForceXFormula": "k*extensionNm"
+      },
+      "expectedExact": {
+        "energyKjMol": "1",
+        "forcesKjMolNm": [
+          [
+            "20",
+            "0",
+            "0"
+          ],
+          [
+            "-20",
+            "0",
+            "0"
+          ]
+        ],
+        "positionsAngstrom": [
+          [
+            "-3/2",
+            "0",
+            "0"
+          ],
+          [
+            "3/2",
+            "0",
+            "0"
+          ]
+        ]
+      },
+      "expectedNumeric": {
+        "energyKjMol": 1.0,
+        "forcesKjMolNm": [
+          [
+            20.0,
+            0.0,
+            0.0
+          ],
+          [
+            -20.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "positionsAngstrom": [
+          [
+            -1.5,
+            0.0,
+            0.0
+          ],
+          [
+            1.5,
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      "expectedNetworkShape": {
+        "nodeLabels": [
+          "site-1",
+          "site-2"
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ]
+        ],
+        "nodeValues": null,
+        "structure": null
+      },
+      "primaryReadoutReferenceCounts": {
+        "energy": 1,
+        "forceComponents": 6,
+        "positionComponents": 6,
+        "total": 13
+      },
+      "separateDiagnostics": {
+        "forceBalanceXExact": "0",
+        "forceBalanceYExact": "0",
+        "forceBalanceZExact": "0"
+      }
+    }
+  ],
+  "primaryReadoutReferenceTotalsOneActorPhase": {
+    "cases": 4,
+    "energies": 4,
+    "forceComponents": 24,
+    "positionComponents": 24,
+    "total": 52
+  },
+  "conditionalBothActorsBothPhases": {
+    "primaryReadoutComparisons": 208,
+    "scope": "Conditional source design only, not retained native/CI/browser observations."
+  },
+  "prospectiveTolerances": {
+    "energyAbsoluteKjMol": 1e-07,
+    "energyRelative": 1e-10,
+    "forceAbsoluteKjMolNm": 1e-06,
+    "forceRelative": 1e-10,
+    "coordinateAbsoluteAngstrom": 1e-08,
+    "coordinateRelative": 0,
+    "comparison": "abs(actual-expected)<=absolute+relative*abs(expected); chosen before any nonzero-bond runtime observation, using the existing OpenMM curated Reference-platform policy, not fitted."
+  },
+  "limits": [
+    "Only original rational mathematics ran; no production imports, numerical package, subprocess, network, native runtime, worker or test.",
+    "Native energy/forces/positions must later be independently retrieved and compared; these values must never replace missing or failed native output.",
+    "The native bonded ABI, zero-epsilon behavior and pinned asset-to-source correspondence remain unproven.",
+    "Coordinates are centered supplied positions. Matching them is transport/single-point evidence, not optimization or molecular geometry validation."
+  ]
+}

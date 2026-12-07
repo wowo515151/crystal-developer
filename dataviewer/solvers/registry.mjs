@@ -4,7 +4,7 @@
 import { runOpenChemLibMMFF94 } from './adapters/openchemlib-adapter.mjs';
 import { runQftRHFSTO3G } from './adapters/qft-rhf-sto3g-adapter.mjs';
 import { runNmaJsGNM } from './adapters/nmajs-adapter.mjs';
-import { runOpenMMLennardJones } from './adapters/openmm-lj-adapter.mjs';
+import { runOpenMMVariant } from './adapters/openmm-dispatcher.mjs';
 import { lammpsDispatcher } from './adapters/lammps-dispatcher.mjs';
 import { runWebgpuQCpuH2 } from './adapters/webgpu-q-adapter.mjs';
 import { runHuckelPi } from './adapters/huckel-pi-adapter.mjs';
@@ -92,17 +92,21 @@ export const solverRegistry = Object.freeze([Object.freeze({
   run: runNmaJsGNM,
 }), Object.freeze({
   id: 'openmm-lj-pair',
-  name: 'OpenMM · two-site Lennard–Jones',
-  description: 'Evaluate a custom two-site neutral Lennard–Jones system with the OpenMM 8.2 Reference platform. Returns potential energy, force components, and the supplied geometry; no molecular parameterization or optimization is performed.',
+  name: 'OpenMM · LJ and harmonic bond',
+  description: 'Evaluate either a custom two-site neutral Lennard–Jones system or one explicit two-site harmonic-bond system with the OpenMM 8.2 Reference platform. Returns native energy, forces, and supplied geometry; no molecular parameterization or optimization is performed.',
   status: 'Browser adapter',
-  browserExecution: 'Pinned OpenMM 8.2 WebAssembly and the Molarium C bridge run in an owned same-origin worker; the worker verifies wrapper and WASM hashes before use.',
-  outputEvidence: 'Reports energy and equal/opposite forces in native bridge units, analytic LJ residuals, and a 3D generic-site view of the supplied coordinates.',
+  browserExecution: 'Pinned OpenMM 8.2 WebAssembly and the Molarium C bridge run in an owned same-origin worker; the worker verifies wrapper and WASM hashes before use. Exact input shape selects the LJ or harmonic-bond mode.',
+  outputEvidence: 'LJ reports energy, X forces and analytic residuals. Harmonic mode reports native energy and all six force components; both show the supplied two-site geometry without inferred chemistry.',
   inputExample: { separationAngstrom: 4.5, sigmaNm: 0.3, epsilonKjMol: 1 },
   curatedExamples: [
     { id: 'lj-attractive-reference', label: 'Attractive pair · reference geometry', input: { separationAngstrom: 4.5, sigmaNm: 0.3, epsilonKjMol: 1 } },
     { id: 'lj-zero-energy-repulsive-force', label: 'Zero potential · repulsive force', input: { separationAngstrom: 4, sigmaNm: 0.4, epsilonKjMol: 1 } },
     { id: 'lj-attractive-tail-double-epsilon', label: 'Attractive tail · doubled epsilon', input: { separationAngstrom: 8, sigmaNm: 0.4, epsilonKjMol: 2 } },
     { id: 'lj-repulsive-short-range', label: 'Short-range repulsive pair', input: { separationAngstrom: 4, sigmaNm: 0.5, epsilonKjMol: 0.5 } },
+      { id: 'bond-equilibrium', label: 'Harmonic bond · equilibrium', input: { mode: 'harmonic-bond', separationAngstrom: 2, equilibriumDistanceNm: 0.2, forceConstantKjMolNm2: 100 } },
+      { id: 'bond-stretched', label: 'Harmonic bond · stretched', input: { mode: 'harmonic-bond', separationAngstrom: 3, equilibriumDistanceNm: 0.2, forceConstantKjMolNm2: 100 } },
+      { id: 'bond-compressed', label: 'Harmonic bond · compressed', input: { mode: 'harmonic-bond', separationAngstrom: 1, equilibriumDistanceNm: 0.2, forceConstantKjMolNm2: 100 } },
+      { id: 'bond-stiffness-doubled', label: 'Harmonic bond · doubled stiffness', input: { mode: 'harmonic-bond', separationAngstrom: 3, equilibriumDistanceNm: 0.2, forceConstantKjMolNm2: 200 } },
   ],
   evidence: [
     { title: 'Pinned Molarium Local Lab 1.0.0 runtime manifest', url: 'https://molarium.org/local-lab-manifest.json', checkedAt: '2026-12-06' },
@@ -113,11 +117,12 @@ export const solverRegistry = Object.freeze([Object.freeze({
   licenseNotice: 'OpenMM 8.2 uses its MIT notice; the Molarium Apache-2.0 license, NOTICE, third-party inventory, OpenMM license, and 3Dmol BSD-3-Clause license are bundled beside the runtime.',
   licenseUrl: '../../assets/solvers/openmm-molarium-v1.0.0/notices/NOTICE.txt',
   limits: [
-    'Exactly two generic neutral LJ sites with explicit numeric parameters and supplied coordinates. Sites are not chemically parameterized argon atoms.',
-    'One single-point Reference-platform energy and force calculation; no geometry minimization, periodic boundary conditions, bonds, or force-field parameterization.',
-    'Reference input energy/force are checked against the analytic 12/6 equation. A matching generic-site calculation does not establish molecular accuracy.',
+    'LJ mode: exactly two generic neutral sites with explicit numeric parameters and supplied coordinates. Sites are not chemically parameterized argon atoms.',
+    'LJ mode: one single-point Reference-platform energy and force calculation; no geometry minimization, periodic boundary conditions, bonds, or force-field parameterization.',
+    'LJ reference inputs are checked against the analytic 12/6 equation. The harmonic mode is one explicit generic interaction; neither mode establishes molecular accuracy.',
+      'The harmonic mode accepts exactly mode, separationAngstrom, equilibriumDistanceNm and forceConstantKjMolNm2; its explicit generic interaction is not inferred chemistry. It performs one single-point calculation and does not establish molecular accuracy.',
   ],
-  run: runOpenMMLennardJones,
+    run: runOpenMMVariant,
 }), Object.freeze({
   id: lammpsDispatcher.id,
   name: 'LAMMPS · reduced LJ and explicit harmonic valence',

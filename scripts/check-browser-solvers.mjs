@@ -334,6 +334,27 @@ async function run() {
   check('openmm-lj-curated-fixture-is-bound', { sha256: openmmLJFixtureSha256, bytes: openmmLJFixtureBytes.length,
     cases: openmmLJFixture.cases.map(item => item.id), prospectiveTolerances: openmmLJFixture.prospectiveTolerances,
     sourceContext: 'Existing OpenMM route only; historical route source and default prior observation are unchanged.' });
+  const openmmHarmonicFixtureBytes = readFileSync(new URL('../tests/fixtures/openmm-harmonic-bond-curated-reference.json', import.meta.url));
+  const openmmHarmonicFixtureSha256 = sha256(openmmHarmonicFixtureBytes);
+  assert.equal(openmmHarmonicFixtureSha256, '7fa47123311b592a28c99b68712d783d0e42092994a8fb292f8b7c56c98ca7b5');
+  assert.equal(openmmHarmonicFixtureBytes.length, 10900);
+  const openmmHarmonicFixture = JSON.parse(openmmHarmonicFixtureBytes.toString('utf8'));
+  assert.deepEqual(openmmHarmonicFixture.cases.map(item => item.id), [
+    'bond-equilibrium', 'bond-stretched', 'bond-compressed', 'bond-stiffness-doubled',
+  ]);
+  assert.deepEqual(openmmHarmonicFixture.prospectiveTolerances, {
+    energyAbsoluteKjMol: 1e-7, energyRelative: 1e-10, forceAbsoluteKjMolNm: 1e-6,
+    forceRelative: 1e-10, coordinateAbsoluteAngstrom: 1e-8, coordinateRelative: 0,
+    comparison: 'abs(actual-expected)<=absolute+relative*abs(expected); chosen before any nonzero-bond runtime observation, using the existing OpenMM curated Reference-platform policy, not fitted.',
+  });
+  check('openmm-harmonic-bond-exact-reference-and-tolerances-are-bound', {
+    sha256: openmmHarmonicFixtureSha256, bytes: openmmHarmonicFixtureBytes.length,
+    caseIds: openmmHarmonicFixture.cases.map(item => item.id),
+    referenceValuesPerActorPhase: openmmHarmonicFixture.primaryReadoutReferenceTotalsOneActorPhase.total,
+    conditionalBothActorsBothPhases: openmmHarmonicFixture.conditionalBothActorsBothPhases.primaryReadoutComparisons,
+    prospectiveTolerances: openmmHarmonicFixture.prospectiveTolerances,
+    scope: 'Frozen rational development reference only; native runtime values remain independently observed.',
+  });
   const lammpsLJFixtureBytes = readFileSync(new URL('../tests/fixtures/lammps-lj-curated-reference.json', import.meta.url));
   const lammpsLJFixtureSha256 = sha256(lammpsLJFixtureBytes);
   assert.equal(lammpsLJFixtureSha256, 'fa97bc574efdcfcfbb516a5b39a12640ad4e055edfbb3f2aa3a32075852181e0');
@@ -578,9 +599,11 @@ async function run() {
   const page = await browser.newPage({ viewport: { width: 1365, height: 1000 }, deviceScaleFactor: 1 });
   diagnosticPage = page;
   const signedTorsionWorkerUrls = [];
+  const openmmHarmonicWorkerUrls = [];
   let signedTorsionWorkerUrlOverflow = 0;
   page.on('worker', worker => {
     const url = worker.url();
+    if (url.includes('openmm-harmonic-bond-worker.mjs') && openmmHarmonicWorkerUrls.length < 32) openmmHarmonicWorkerUrls.push(url);
     if (url.includes('first-party-signed-torsion-geometry-worker.mjs')) {
       if (signedTorsionWorkerUrls.length < 128) signedTorsionWorkerUrls.push(url);
       else signedTorsionWorkerUrlOverflow++;
@@ -1104,6 +1127,136 @@ async function run() {
     geometryScope: 'two generic sites at the supplied coordinates; no optimization or chemical interpretation',
     defaultSceneImage: ljImage.name, defaultSceneImageSha256: ljImage.sha256,
   });
+  const harmonicMetricShape = [
+    ['OpenMM harmonic-bond potential energy', 'kJ/mol'],
+    ['Force on left site, X', 'kJ/(mol nm)'], ['Force on left site, Y', 'kJ/(mol nm)'], ['Force on left site, Z', 'kJ/(mol nm)'],
+    ['Force on right site, X', 'kJ/(mol nm)'], ['Force on right site, Y', 'kJ/(mol nm)'], ['Force on right site, Z', 'kJ/(mol nm)'],
+  ];
+  const harmonicObservations = [];
+  const harmonicReferenceCounts = { human: 0, script: 0 };
+  const withinHarmonic = (actual, expected, absolute, relative, label) => assert.ok(
+    Number.isFinite(actual) && Math.abs(actual - expected) <= absolute + relative * Math.abs(expected),
+    `${label}: ${actual} differs from frozen ${expected}`);
+  for (const fixtureCase of openmmHarmonicFixture.cases) {
+    await loadCuratedExample('openmm-lj-pair', fixtureCase.id, fixtureCase.input);
+    const human = await runLoadedHuman('openmm-lj-pair');
+    const script = await page.evaluate(async input => window.CrystalSolvers.run('openmm-lj-pair', input), fixtureCase.input);
+    const tolerance = openmmHarmonicFixture.prospectiveTolerances;
+    const expectedMetrics = [fixtureCase.expectedExact.energyKjMol, ...fixtureCase.expectedExact.forcesKjMolNm.flat()]
+      .map(rationalNumber);
+    const expectedCoordinates = fixtureCase.expectedExact.positionsAngstrom.map(point => point.map(rationalNumber));
+    const verifyActor = (result, actor) => {
+      assert.deepEqual(result.metrics.map(({ label, units }) => [label, units]), harmonicMetricShape,
+        `${fixtureCase.id} ${actor}: native seven-metric order and units`);
+      for (let index = 0; index < expectedMetrics.length; index += 1) {
+        withinHarmonic(result.metrics[index].value, expectedMetrics[index], index === 0 ? tolerance.energyAbsoluteKjMol : tolerance.forceAbsoluteKjMolNm,
+          index === 0 ? tolerance.energyRelative : tolerance.forceRelative, `${fixtureCase.id} ${actor} metric ${index + 1}`);
+        harmonicReferenceCounts[actor] += 1;
+      }
+      assert.deepEqual(result.network.nodeLabels, ['site-1', 'site-2']);
+      assert.deepEqual(result.network.edges, [[0, 1]]);
+      assert.equal(result.network.nodeValues, null);
+      assert.equal(result.network.edgeMeaning, 'One explicitly supplied generic harmonic interaction; not inferred chemistry or a chemical bond assignment.');
+      assert.match(result.network.coordinatesMeaning, /Actual native position getter values/u);
+      assert.equal(result.network.nodeCoordinatesAngstrom.length, 2);
+      for (let site = 0; site < 2; site += 1) {
+        assert.equal(result.network.nodeCoordinatesAngstrom[site].length, 3);
+        for (let axis = 0; axis < 3; axis += 1) {
+          withinHarmonic(result.network.nodeCoordinatesAngstrom[site][axis], expectedCoordinates[site][axis],
+            tolerance.coordinateAbsoluteAngstrom, tolerance.coordinateRelative, `${fixtureCase.id} ${actor} site ${site + 1} axis ${axis + 1}`);
+          harmonicReferenceCounts[actor] += 1;
+        }
+      }
+      assert.equal(result.provenance.platform, 'Reference');
+      assert.match(result.provenance.openmmVersion, /^8\.2(?:\.0)?$/u);
+      assert.equal(result.provenance.sourceAssetCorrespondence, false);
+      return {
+        metrics: result.metrics.map(item => item.value), coordinatesAngstrom: result.network.nodeCoordinatesAngstrom,
+        diagnosticsForceBalanceKjMolNm: [result.provenance.forceBalanceXKjMolNm, result.provenance.forceBalanceYKjMolNm, result.provenance.forceBalanceZKjMolNm],
+      };
+    };
+    const humanValues = verifyActor(human, 'human');
+    const scriptValues = verifyActor(script, 'script');
+    assert.deepEqual(script, human, `${fixtureCase.id}: human and script native results match`);
+    const resetCamera = page.locator('#reset-camera');
+    assert.equal(await resetCamera.isDisabled(), false, `${fixtureCase.id}: geometry camera controls are active`);
+    const sceneBytes = await page.locator('#viewer-host canvas').first().screenshot();
+    assert.ok(Buffer.isBuffer(sceneBytes) && sceneBytes.length > 0 && sceneBytes.length <= MAX_PNG,
+      `${fixtureCase.id}: in-memory scene screenshot stays inside the existing PNG byte limit`);
+    assert.equal(sceneBytes.toString('ascii', 1, 4), 'PNG');
+    const sceneInk = sceneInkMetrics(sceneBytes, { region: { left: 0.12, right: 0.88, top: 0.12, bottom: 0.88 } });
+    assert.ok(sceneInk.sceneInkPixels > 5_000, `${fixtureCase.id}: two-site view has meaningful scene ink`);
+    const sceneMeaning = await page.evaluate(() => ({
+      overlayHidden: document.querySelector('#viewer-overlay')?.hidden,
+      viewerStatus: document.querySelector('#viewer-status')?.textContent,
+      geometryNote: document.querySelector('#geometry-note')?.textContent,
+    }));
+    assert.equal(sceneMeaning.overlayHidden, true, `${fixtureCase.id}: result overlay is dismissed`);
+    assert.match(sceneMeaning.viewerStatus || '', /GRAPH · INTERACTIVE 3D/u);
+    assert.match(sceneMeaning.geometryNote || '', /One explicitly supplied generic harmonic interaction; not inferred chemistry or a chemical bond assignment\./u);
+    await resetCamera.click();
+    const frame = await page.evaluate(() => {
+      const bounds = element => { const rect = element?.getBoundingClientRect(); return rect && { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom }; };
+      return { frame: bounds(document.querySelector('.viewer-frame')), canvas: bounds(document.querySelector('#viewer-host canvas')) };
+    });
+    assert.ok(frame.frame && frame.canvas && frame.canvas.left >= frame.frame.left - 1 && frame.canvas.top >= frame.frame.top - 1
+      && frame.canvas.right <= frame.frame.right + 1 && frame.canvas.bottom <= frame.frame.bottom + 1,
+    `${fixtureCase.id}: generic two-site scene is visible inside the camera frame`);
+    harmonicObservations.push({ id: fixtureCase.id, input: fixtureCase.input, human: humanValues, script: scriptValues,
+      humanScriptParity: true, viewerContained: true, sceneInkPixels: sceneInk.sceneInkPixels });
+  }
+  assert.deepEqual(harmonicReferenceCounts, { human: 52, script: 52 });
+  assert.equal(harmonicObservations.length, 4);
+  assert.ok(openmmHarmonicWorkerUrls.length >= 1, 'harmonic mode must create its own disposable worker');
+  const harmonicWorkerCreations = openmmHarmonicWorkerUrls.map(name => {
+    const url = new URL(name);
+    assert.equal(url.origin, expectedOrigin);
+    assert.equal(url.searchParams.get('v'), EXPECTED_COMMIT);
+    return { origin: url.origin, version: url.searchParams.get('v') };
+  });
+  check('openmm-harmonic-four-cases-match-native-references-human-script-and-3d', {
+    fixtureSha256: openmmHarmonicFixtureSha256, observations: harmonicObservations,
+    nativePrimaryReferenceComparisons: harmonicReferenceCounts,
+    conditionalBothActorsBothPhases: 208,
+    separatelyRecordedForceBalanceDiagnostics: harmonicObservations.map(item => ({ id: item.id, values: item.human.diagnosticsForceBalanceKjMolNm })),
+    workerCreations: harmonicWorkerCreations,
+    workerOriginSameOrigin: true, workerVersionQueryBoundToExpectedCommit: true,
+    scope: 'Native energy, six native force components and six native returned coordinates per case; diagnostic force balance is separate. No geometry changes are required between stiffness-only cases.',
+  });
+  await page.locator('#clear-button').click();
+  assert.equal(await page.locator('#raw-output').textContent(), '{}', 'clear after valid harmonic output removes raw result');
+  assert.equal(await page.locator('#export-button').isDisabled(), true, 'clear after valid harmonic output disables export');
+  assert.equal(await page.locator('#viewer-overlay').isVisible(), true, 'clear after valid harmonic output removes the scene');
+  assert.equal(await page.locator('#viewer-status').textContent(), 'NO MODEL');
+  const pendingHarmonic = await page.evaluate(async input => {
+    const pending = window.CrystalSolvers.run('openmm-lj-pair', input);
+    document.querySelector('#cancel-button').click();
+    const settled = await Promise.race([Promise.allSettled([pending]), new Promise(resolve => setTimeout(() => resolve('timeout'), 2000))]);
+    return { settled: settled === 'timeout' ? 'timeout' : settled[0].status,
+      errorName: settled === 'timeout' ? null : settled[0].reason?.name,
+      raw: document.querySelector('#raw-output')?.textContent,
+      exportDisabled: document.querySelector('#export-button')?.disabled,
+      overlayHidden: document.querySelector('#viewer-overlay')?.hidden,
+      viewerStatus: document.querySelector('#viewer-status')?.textContent };
+  }, openmmHarmonicFixture.cases[0].input);
+  assert.equal(pendingHarmonic.settled, 'rejected', 'immediate harmonic worker cancellation is bounded and rejects');
+  assert.equal(pendingHarmonic.errorName, 'AbortError');
+  assert.equal(pendingHarmonic.raw, '{}', 'cancelled harmonic request leaves no stale raw result');
+  assert.equal(pendingHarmonic.exportDisabled, true, 'cancelled harmonic request leaves no export');
+  assert.equal(pendingHarmonic.overlayHidden, false, 'cancelled harmonic request leaves no visible model');
+  assert.equal(pendingHarmonic.viewerStatus, 'NO MODEL');
+  await page.locator('#input-json').fill(JSON.stringify({ mode: 'harmonic-bond', separationAngstrom: 2, equilibriumDistanceNm: 0.2, forceConstantKjMolNm2: 100, extra: true }));
+  await page.locator('#run-button').click();
+  await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'error');
+  assert.match(await page.locator('#run-status').textContent(), /exactly/u);
+  assert.equal(await page.locator('#raw-output').textContent(), '{}');
+  assert.equal(await page.locator('#export-button').isDisabled(), true);
+  assert.equal(await page.locator('#viewer-overlay').isVisible(), true);
+  await page.locator('#clear-button').click();
+  assert.equal(await page.locator('#raw-output').textContent(), '{}');
+  assert.equal(await page.locator('#export-button').isDisabled(), true);
+  assert.equal(await page.locator('#viewer-status').textContent(), 'NO MODEL');
+  check('openmm-harmonic-valid-clear-immediate-cancel-invalid-clear');
   await page.locator('#input-json').fill(JSON.stringify({ ...ljInput, extra: true }));
   await page.locator('#run-button').click();
   await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'error');
@@ -3185,7 +3338,7 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
   assert.deepEqual(torsionApiChoices.getterExample.input, signedTorsionCases[0].input);
   assert.deepEqual(Object.keys(torsionApiChoices.getterExample.input).sort(), exactInputKeys, 'curated examples expose inputs only, not oracle outputs');
   const currentCuratedTotal = await page.evaluate(() => window.CrystalSolvers.list().reduce((sum, route) => sum + route.examples.length, 0));
-  assert.equal(currentCuratedTotal, 59);
+  assert.equal(currentCuratedTotal, 63);
   check('first-party-signed-torsion-geometry-six-input-only-curated-choices-and-schema', {
     caseIds: torsionApiChoices.examples.map(item => item.id), exampleCount: 6, exactInputKeys, getterReturnsFreshInputCopy: true,
     expectedOutputsEmbeddedInExamples: false, currentCuratedTotal,
@@ -3420,7 +3573,7 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
     requestFailureScope: 'Diagnostic only; may include worker termination during explicit cancellation or clear.',
     cspViolationCount: cspReport.count, cspSamples: cspReport.events.slice(0, 8),
   });
-  assert.equal(evidence.checks.length, 128, 'the prior 126 rows plus two mass-weighted ANM aggregate rows are retained');
+  assert.equal(evidence.checks.length, 131, 'the prior 126 rows plus two mass-weighted ANM rows and three harmonic aggregate rows are retained');
 }
 
 try {

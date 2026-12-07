@@ -9,12 +9,36 @@ const siteBuilder = readFileSync(new URL('../scripts/build-dataviewer-site.mjs',
 const solverApp = readFileSync(new URL('../dataviewer/solvers/app.mjs', import.meta.url), 'utf8');
 const solverIndex = readFileSync(new URL('../dataviewer/solvers/index.html', import.meta.url), 'utf8');
 const solverRegistry = readFileSync(new URL('../dataviewer/solvers/registry.mjs', import.meta.url), 'utf8');
+const harmonicContract = readFileSync(new URL('../dataviewer/solvers/adapters/openmm-harmonic-bond-contract.mjs', import.meta.url), 'utf8');
 
 test('retired OCL-only pilot is disabled after registry expansion', () => {
   assert.match(workflow, /workflow_dispatch:/u);
   assert.match(workflow, /if: false/u);
   assert.match(workflow, /QFT and its pinned runtime is acquired[\s\S]*?dataviewer-pages\.yml/u);
   assert.match(workflow, /Retired private molecular solver pilot/u);
+});
+
+test('OpenMM harmonic cases use existing human/script controls and the frozen core meaning', () => {
+  for (const selector of ['input-json', 'curated-example', 'run-button', 'cancel-button', 'clear-button',
+    'viewer-host', 'viewer-overlay', 'viewer-status', 'geometry-note', 'reset-camera']) {
+    assert.match(solverIndex, new RegExp(`id="${selector}"`, 'u'), `existing solver page exposes #${selector}`);
+  }
+  assert.match(solverIndex, /CrystalSolvers\.run\(id,\s*input\)/u);
+  assert.match(solverApp, /getCuratedExample/u);
+  assert.match(solverApp, /window\.CrystalSolvers\s*=\s*Object\.freeze/u);
+  assert.match(solverApp, /run:\s*runSolver/u);
+  assert.match(solverApp, /renderNetwork\(result\.network\)/u);
+  assert.match(solverRegistry, /name: 'OpenMM · LJ and harmonic bond'/u);
+  assert.match(solverRegistry, /run: runOpenMMVariant/u);
+  assert.match(harmonicContract, /One explicitly supplied generic harmonic interaction; not inferred chemistry or a chemical bond assignment\./u);
+  assert.match(harmonicContract, /\['OpenMM harmonic-bond potential energy', 'kJ\/mol'\]/u);
+  assert.match(checker, /currentCuratedTotal, 63/u);
+  assert.match(checker, /evidence\.checks\.length, 131/u);
+  assert.match(checker, /sceneInkMetrics\(sceneBytes, \{ region:/u);
+  assert.match(checker, /viewer-overlay.*hidden/u);
+  assert.match(checker, /GRAPH · INTERACTIVE 3D/u);
+  assert.match(checker, /openmm-harmonic-valid-clear-immediate-cancel-invalid-clear/u);
+  assert.match(checker, /Promise\.race\(\[Promise\.allSettled\(\[pending\]\), new Promise\(resolve => setTimeout\(\(\) => resolve\('timeout'\), 2000\)\)\]\)/u);
 });
 
 test('current solver browser checker covers all fifteen integrated numeric and PNG checks', () => {
@@ -192,7 +216,7 @@ test('current solver browser checker covers all fifteen integrated numeric and P
   assert.match(siteBuilder, /fa97bc574efdcfcfbb516a5b39a12640ad4e055edfbb3f2aa3a32075852181e0/u);
   assert.match(checker, /openmm-lj-curated-fixture-is-bound/u);
   assert.match(checker, /openmm-lj-four-curated-cases-match-frozen-reference-with-human-script-and-export/u);
-  assert.match(checker, /evidence\.checks\.length, 128/u);
+  assert.match(checker, /evidence\.checks\.length, 131/u);
   assert.match(pagesWorkflow, /tests\/lammps-lj-curated-fixture\.test\.mjs/u);
   assert.match(pagesWorkflow, /tests\/first-party-gnm-correlation\.test\.mjs/u);
   assert.match(checker, /published-research-directory-separates-fifteen-integrated-routes-from-five-current-deferred-candidates/u);
