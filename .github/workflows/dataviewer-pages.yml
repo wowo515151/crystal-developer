@@ -1,6 +1,12 @@
 name: DataViewer tested GitHub Pages release
 on:
   workflow_dispatch:
+    inputs:
+      run_strict_live_integrations:
+        description: Run the retained broader live source, field, and race integration suites as fatal checks.
+        required: false
+        type: boolean
+        default: false
 permissions: {}
 concurrency:
   group: r0-pages-release
@@ -57,7 +63,7 @@ jobs:
           node scripts/check-contracts.mjs
           git diff --exit-code
       - name: Test first-party DataViewer clients and hosted-runner guards
-        run: node --test tests/dataviewer-clients.test.mjs tests/dataviewer-search.test.mjs tests/dataviewer-source-errors.test.mjs tests/dataviewer-source-status.test.mjs tests/dataviewer-optimade-recovery.test.mjs tests/dataviewer-lattice.test.mjs tests/dataviewer-nomad-electronic.test.mjs tests/dataviewer-nomad-molecular-levels.test.mjs tests/dataviewer-field-library.test.mjs tests/dataviewer-cafes-payload.test.mjs tests/cafes-spatial-catalogue.test.mjs tests/dataviewer-volume.test.mjs tests/dataviewer-volume-fit.test.mjs tests/dataviewer-orbital-library.test.mjs tests/dataviewer-stored-gaussian.test.mjs tests/orbital-pipeline-guard.test.mjs tests/dataviewer-packaging.test.mjs tests/dataviewer-upgrade-hosted.test.mjs tests/electronic-acquisition-guard.test.mjs tests/dataviewer-lattice-hosted.test.mjs tests/dataviewer-asset-version.test.mjs tests/dataviewer-electronic-plot.test.mjs tests/dataviewer-band-metrics.test.mjs tests/iochem-spatial-worker.test.mjs tests/volume-sampling.test.mjs tests/solver-catalogue.test.mjs tests/solver-package-staging.test.mjs tests/solver-browser-pilot-policy.test.mjs tests/qft-rhf-adapter.test.mjs tests/solver-second-pass.test.mjs tests/nmajs-integrity.test.mjs tests/solver-public-runtime-copy.test.mjs tests/huckel-pi.test.mjs tests/first-party-symmetric-eigen.test.mjs tests/first-party-gnm.test.mjs tests/first-party-gnm-correlation.test.mjs tests/first-party-anm.test.mjs tests/solver-curated-examples.test.mjs tests/openmm-lj-curated-fixture.test.mjs tests/lammps-lj-curated-fixture.test.mjs tests/lammps-harmonic-valence.test.mjs tests/first-party-distance-geometry.test.mjs tests/first-party-proper-superposition.test.mjs tests/first-party-mass-inertia.test.mjs tests/first-party-point-charge-coulomb.test.mjs tests/first-party-debye-point-scattering.test.mjs tests/first-party-signed-torsion-geometry.test.mjs tests/solver-output-lifecycle.test.mjs scripts/lammps-public-adapter.test.mjs scripts/lammps-source-packet-policy.test.mjs
+        run: node --test tests/dataviewer-provider-verification.test.mjs tests/dataviewer-clients.test.mjs tests/dataviewer-search.test.mjs tests/dataviewer-source-errors.test.mjs tests/dataviewer-source-status.test.mjs tests/dataviewer-optimade-recovery.test.mjs tests/dataviewer-lattice.test.mjs tests/dataviewer-nomad-electronic.test.mjs tests/dataviewer-nomad-molecular-levels.test.mjs tests/dataviewer-field-library.test.mjs tests/dataviewer-cafes-payload.test.mjs tests/cafes-spatial-catalogue.test.mjs tests/dataviewer-volume.test.mjs tests/dataviewer-volume-fit.test.mjs tests/dataviewer-orbital-library.test.mjs tests/dataviewer-stored-gaussian.test.mjs tests/orbital-pipeline-guard.test.mjs tests/dataviewer-packaging.test.mjs tests/dataviewer-upgrade-hosted.test.mjs tests/electronic-acquisition-guard.test.mjs tests/dataviewer-lattice-hosted.test.mjs tests/dataviewer-asset-version.test.mjs tests/dataviewer-electronic-plot.test.mjs tests/dataviewer-band-metrics.test.mjs tests/iochem-spatial-worker.test.mjs tests/volume-sampling.test.mjs tests/solver-catalogue.test.mjs tests/solver-package-staging.test.mjs tests/solver-browser-pilot-policy.test.mjs tests/qft-rhf-adapter.test.mjs tests/solver-second-pass.test.mjs tests/nmajs-integrity.test.mjs tests/solver-public-runtime-copy.test.mjs tests/huckel-pi.test.mjs tests/first-party-symmetric-eigen.test.mjs tests/first-party-gnm.test.mjs tests/first-party-gnm-correlation.test.mjs tests/first-party-anm.test.mjs tests/solver-curated-examples.test.mjs tests/openmm-lj-curated-fixture.test.mjs tests/lammps-lj-curated-fixture.test.mjs tests/lammps-harmonic-valence.test.mjs tests/first-party-distance-geometry.test.mjs tests/first-party-proper-superposition.test.mjs tests/first-party-mass-inertia.test.mjs tests/first-party-point-charge-coulomb.test.mjs tests/first-party-debye-point-scattering.test.mjs tests/first-party-signed-torsion-geometry.test.mjs tests/solver-output-lifecycle.test.mjs scripts/lammps-public-adapter.test.mjs scripts/lammps-source-packet-policy.test.mjs
       - name: Test CUBE parser and sampling with Python standard library only
         run: |
           /usr/bin/python3 -I -B -m unittest discover -s tests -p test_electronic_acquisition.py
@@ -75,6 +81,13 @@ jobs:
       - name: Build the R1 workbench and package the DataViewer portal
         run: node scripts/build-dataviewer-site.mjs
       - name: Test the exact packaged site in Chromium
+        env:
+          DATAVIEWER_VERIFY_SCOPE: controlled-static
+        run: node scripts/check-dataviewer.mjs
+      - name: Optionally run strict live DataViewer source checks on the packaged site
+        if: inputs.run_strict_live_integrations == true
+        env:
+          DATAVIEWER_VERIFY_SCOPE: live
         run: node scripts/check-dataviewer.mjs
       - name: Verify packaged browser molecular solvers in Chrome
         env:
@@ -84,6 +97,13 @@ jobs:
       - name: Verify crystal supercells and source electronic-data interactions
         env:
           BROWSER_CHANNEL: chrome
+          DATAVIEWER_VERIFY_SCOPE: controlled-static
+        run: node scripts/check-lattice-electronic.mjs
+      - name: Optionally run strict live source and field checks on the packaged site
+        if: inputs.run_strict_live_integrations == true
+        env:
+          BROWSER_CHANNEL: chrome
+          DATAVIEWER_VERIFY_SCOPE: live
         run: node scripts/check-lattice-electronic.mjs
       - name: Bind final site metadata digests
         id: binding
@@ -99,14 +119,24 @@ jobs:
           path: |
             dataviewer-evidence/build.json
             dompurify-derived-patch-evidence/report.json
-            dataviewer-evidence/report.json
-            dataviewer-evidence/upgrade.json
+            dataviewer-evidence/report-controlled-static.json
+            dataviewer-evidence/upgrade-controlled-static.json
             dataviewer-evidence/cafes-spatial-package.json
             dataviewer-evidence/solver-browser.json
             dataviewer-evidence/solver-runtime-stage.json
             dataviewer-evidence/lammps-source-packet-failure.json
             release-evidence/report.json
             electronic-evidence/report.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Retain optional strict-live packaged evidence
+        if: always() && inputs.run_strict_live_integrations == true
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: dataviewer-strict-live-build-evidence
+          path: |
+            dataviewer-evidence/report.json
+            dataviewer-evidence/upgrade.json
           if-no-files-found: error
           retention-days: 30
       - name: Retain only rendered orbital diagnostic images
@@ -116,6 +146,7 @@ jobs:
           name: dataviewer-render-images
           path: |
             dataviewer-evidence/render-images/*.png
+            dataviewer-evidence/controlled-static-render-images/*.png
             dataviewer-evidence/molecular-levels-images/*.png
             dataviewer-evidence/spatial-molecular-images/*.png
             dataviewer-evidence/solver-browser-images/*.png
@@ -188,30 +219,66 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           node node_modules/playwright/cli.js install --with-deps chromium
       - name: Verify final Pages bytes, release binding and actual browser
+        env:
+          DATAVIEWER_VERIFY_SCOPE: controlled-static
         run: node scripts/check-dataviewer.mjs
       - name: Verify published browser molecular solvers in Chrome
         env:
           BROWSER_CHANNEL: chrome
         run: node scripts/check-browser-solvers.mjs
-      - name: Verify on-demand ioChem orbitals and density in the published UI
+      - name: Verify deployed lattices and acquired electronic-data interactions
+        env:
+          BROWSER_CHANNEL: chrome
+          DATAVIEWER_VERIFY_SCOPE: controlled-static
+        run: node scripts/check-lattice-electronic.mjs
+      - name: Record one bounded published PubChem Water UI observation
+        env:
+          BROWSER_CHANNEL: chrome
+          GITHUB_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: node scripts/check-pubchem-live-ui.mjs
+      - name: Optionally run strict live source and field integrations on published Pages
+        if: inputs.run_strict_live_integrations == true
+        env:
+          BROWSER_CHANNEL: chrome
+          DATAVIEWER_VERIFY_SCOPE: live
+        run: node scripts/check-lattice-electronic.mjs
+      - name: Optionally run live ioChem orbital and density integration
+        if: inputs.run_strict_live_integrations == true
         env:
           BROWSER_CHANNEL: chrome
         run: node scripts/check-iochem-on-demand-ui.mjs
-      - name: Verify deployed lattices and acquired electronic-data interactions
-        run: node scripts/check-lattice-electronic.mjs
-      - name: Verify source-bound molecular electronic levels in the deployed UI
+      - name: Optionally run live NOMAD molecular-level integration
+        if: inputs.run_strict_live_integrations == true
+        env:
+          BROWSER_CHANNEL: chrome
         run: node scripts/check-nomad-molecular-levels.mjs
+      - name: Optionally run strict live DataViewer source smoke on published Pages
+        if: inputs.run_strict_live_integrations == true
+        env:
+          DATAVIEWER_VERIFY_SCOPE: live
+        run: node scripts/check-dataviewer.mjs
       - name: Retain actual-origin JSON evidence
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: dataviewer-deployed-evidence
           path: |
+            dataviewer-evidence/report-controlled-static.json
+            dataviewer-evidence/upgrade-controlled-static.json
+            dataviewer-evidence/pubchem-live.json
+            dataviewer-evidence/solver-browser.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Retain optional strict-live deployed evidence
+        if: always() && inputs.run_strict_live_integrations == true
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: dataviewer-strict-live-deployed-evidence
+          path: |
             dataviewer-evidence/report.json
             dataviewer-evidence/upgrade.json
             dataviewer-evidence/molecular-levels.json
             dataviewer-evidence/iochem-on-demand-ui.json
-            dataviewer-evidence/solver-browser.json
           if-no-files-found: error
           retention-days: 30
       - name: Retain only actual-origin rendered viewer images
@@ -221,6 +288,7 @@ jobs:
           name: dataviewer-deployed-render-images
           path: |
             dataviewer-evidence/render-images/*.png
+            dataviewer-evidence/controlled-static-render-images/*.png
             dataviewer-evidence/molecular-levels-images/*.png
             dataviewer-evidence/iochem-on-demand-images/*.png
             dataviewer-evidence/solver-browser-images/*.png

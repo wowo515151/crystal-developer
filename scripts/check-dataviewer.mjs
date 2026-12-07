@@ -8,6 +8,8 @@ import { createBrowserResourceDiagnostics } from './browser-resource-diagnostics
 import { inflateSync } from 'node:zlib';
 
 assertHostedEnvironment();
+const verificationScope = process.env.DATAVIEWER_VERIFY_SCOPE ?? 'live';
+assert.ok(['live', 'controlled-static'].includes(verificationScope), 'DATAVIEWER_VERIFY_SCOPE must be exactly live or controlled-static');
 const { chromium } = await import('playwright');
 
 function pngPixels(buffer) {
@@ -59,7 +61,8 @@ function inspectRenderedModel(bitmap) {
   return { brightPixels, distinctBrightColors: colors.size };
 }
 
-const output = path.resolve('dataviewer-evidence/report.json');
+const output = path.resolve(verificationScope === 'controlled-static'
+  ? 'dataviewer-evidence/report-controlled-static.json' : 'dataviewer-evidence/report.json');
 const sha256 = value => createHash('sha256').update(value).digest('hex');
 const targetRoot = path.resolve('dist');
 const baseUrl = process.env.PAGES_URL;
@@ -94,10 +97,12 @@ if (!baseUrl) {
   assert.equal(new URL(baseUrl).pathname.replace(/\/$/, ''), '/crystal-developer', 'verification must use the fixed Pages path');
 }
 
-const evidence = { schema: 1, state: 'running', url: baseUrl ?? localBase, expectedCommit: expectedCommit ?? null,
-  checks, liveSources: [], pagesGetRetries: [], pagesGetRetryOverflow: 0, startedAt: new Date().toISOString(), limitations: [
-    'Public source availability is measured from this hosted browser run; a provider outage is reported separately from application defects.',
-    'A successful record load demonstrates retrieval and rendering, not independent scientific validation.' ] };
+const evidence = { schema: 1, state: 'running', verificationScope, url: baseUrl ?? localBase, expectedCommit: expectedCommit ?? null,
+  checks, liveSources: [], pagesGetRetries: [], pagesGetRetryOverflow: 0, startedAt: new Date().toISOString(), limitations: verificationScope === 'controlled-static'
+    ? ['This scoped run checks source/artifact bytes, local UI/workbench behavior, and controlled fixtures; it does not measure live provider availability.',
+      'A successful record load demonstrates UI retrieval/rendering only, not independent scientific validation.']
+    : ['Public source availability is measured from this hosted browser run; a provider outage is reported separately from application defects.',
+      'A successful record load demonstrates retrieval and rendering, not independent scientific validation.'] };
 const save = async () => {
   const { mkdirSync, writeFileSync } = await import('node:fs');
   mkdirSync(path.dirname(output), { recursive: true });
@@ -271,6 +276,7 @@ try {
   assert.equal(overflow, false, '375px layout must not have horizontal page overflow');
   checks.push({ name: 'representations-reset-valid-and-invalid-file-import-mobile-layout', state: 'passed', width: 375 });
 
+  if (verificationScope === 'live') {
   // Exercise the shipped browser clients from the real same-origin page. No
   // network interception or mocked provider responses are installed.
   const dedicatedSourceChecks = {
@@ -368,6 +374,28 @@ try {
     checks.push({ name: 'live-crystal-unit-cell-display-preserves-atom-count', state: 'passed' });
   }
   checks.push({ name: 'all-live-source-clients-and-real-record-rendered', state: 'passed', successfulFamilies: [...successfulFamilies] });
+  } else {
+    const packagedRequiredCaseIds = [
+      'source-list-contained-and-demonstration-source-link-hidden',
+      'portal-data-viewer-water-fixture-and-rendered-pixels',
+      'representations-reset-valid-and-invalid-file-import-mobile-layout',
+      'workbench-route-and-no-uncaught-page-errors',
+    ];
+    const publishedOnlyRequiredCaseIds = ['published-site-sha-and-every-inventoried-file'];
+    evidence.profilePhase = baseUrl ? 'published' : 'packaged';
+    evidence.requiredCaseIds = baseUrl
+      ? [...packagedRequiredCaseIds, ...publishedOnlyRequiredCaseIds]
+      : packagedRequiredCaseIds;
+    evidence.phaseConditionalCaseIds = baseUrl ? [] : publishedOnlyRequiredCaseIds;
+    evidence.deferredCaseIds = [
+      'all-live-source-clients-and-real-record-rendered',
+      'live-crystal-unit-cell-display-preserves-atom-count',
+    ];
+    evidence.deferredCaseGroups = [
+      'Unmocked multi-source client searches, two successful source families, and real crystal rendering',
+      'The full source matrix and source-specific integration assertions from the existing live block',
+    ];
+  }
 
   desktopDiagnostics.setPhase('portal');
   await page.goto(rootUrl, { waitUntil: 'domcontentloaded', timeout: 30_000 });
@@ -379,7 +407,18 @@ try {
   assert.deepEqual(pageErrors, [], 'DataViewer browser must not emit uncaught page errors');
   evidence.consoleErrors = consoleErrors.slice(0, 30);
   checks.push({ name: 'workbench-route-and-no-uncaught-page-errors', state: 'passed', consoleErrors: consoleErrors.length });
-  evidence.state = 'passed'; evidence.finishedAt = new Date().toISOString();
+  if (verificationScope === 'controlled-static') {
+    evidence.observedRequiredCaseIds = checks.map(item => item.name).filter(name => evidence.requiredCaseIds.includes(name));
+    assert.deepEqual([...evidence.observedRequiredCaseIds].sort(), [...evidence.requiredCaseIds].sort(),
+      'controlled-static profile must complete its exact source-bound, local UI and workbench cases');
+    checks.push({ name: 'controlled-static-prefix-complete-live-source-smoke-deferred', state: 'passed-scoped',
+      requiredCaseIds: evidence.requiredCaseIds, observedCaseIds: evidence.observedRequiredCaseIds,
+      deferredCaseIds: evidence.deferredCaseIds, deferredCaseGroups: evidence.deferredCaseGroups });
+    evidence.verificationCases = { version: 'controlled-static-v1', requiredCaseIds: evidence.requiredCaseIds,
+      observedCaseIds: evidence.observedRequiredCaseIds, deferredCaseIds: evidence.deferredCaseIds,
+      deferredCaseGroups: evidence.deferredCaseGroups };
+  }
+  evidence.state = verificationScope === 'controlled-static' ? 'passed-scoped' : 'passed'; evidence.finishedAt = new Date().toISOString();
 } catch (error) {
   evidence.state = 'failed'; evidence.error = { name: error?.name ?? 'Error', message: String(error?.message ?? error).slice(0, 800) };
   evidence.finishedAt = new Date().toISOString();

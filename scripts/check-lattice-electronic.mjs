@@ -8,9 +8,12 @@ import { assertHostedEnvironment } from './acquisition.mjs';
 import { bandInkMetrics, decodePngRgb, sceneInkMetrics } from './dataviewer-band-metrics.mjs';
 import { RENDER_IMAGE_BUDGET_NAMES, recordRenderImage } from './render-image-budget.mjs';
 import { expandCompactQh9Fields } from '../dataviewer/orbitals/library.mjs';
+import { CONTROLLED_WATER_FIXTURE, CONTROLLED_WATER_FIXTURE_ID, installControlledProviderFixtures } from './dataviewer-provider-fixtures.mjs';
 
 // Keep all release and workstation guards ahead of loading the hosted browser.
 assertHostedEnvironment();
+const verificationScope = process.env.DATAVIEWER_VERIFY_SCOPE ?? 'live';
+assert.ok(['live', 'controlled-static'].includes(verificationScope), 'DATAVIEWER_VERIFY_SCOPE must be exactly live or controlled-static');
 const baseUrl = process.env.PAGES_URL;
 const expectedCommit = process.env.EXPECTED_SOURCE_COMMIT;
 const expectedRepository = process.env.GITHUB_REPOSITORY;
@@ -41,10 +44,12 @@ const { chromium } = await import('playwright');
 const sha256 = value => createHash('sha256').update(value).digest('hex');
 const exactUrlPattern = value => new RegExp(`^${value.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')}$`, 'u');
 const targetRoot = path.resolve('dist');
-const evidencePath = path.resolve('dataviewer-evidence/upgrade.json');
-const imageDirectory = path.resolve('dataviewer-evidence/render-images');
+const evidencePath = path.resolve(verificationScope === 'controlled-static'
+  ? 'dataviewer-evidence/upgrade-controlled-static.json' : 'dataviewer-evidence/upgrade.json');
+const imageDirectory = path.resolve(verificationScope === 'controlled-static'
+  ? 'dataviewer-evidence/controlled-static-render-images' : 'dataviewer-evidence/render-images');
 const evidence = {
-  schema: 1, state: 'running', url: baseUrl ?? null, startedAt: new Date().toISOString(), checks: [], pagesGetRetries: [], pagesGetRetryOverflow: 0,
+  schema: 1, state: 'running', verificationScope, url: baseUrl ?? null, startedAt: new Date().toISOString(), checks: [], pagesGetRetries: [], pagesGetRetryOverflow: 0,
   sourceSearches: [], orbitalLoads: [], renderImages: [], limitations: [
     'Live provider results describe this hosted run; provider contents and availability can change.',
     'The verifier checks source attribution, retrieved bytes, UI geometry, plotted values and rendered pixels. It does not run or validate an electronic-structure solver.',
@@ -57,6 +62,7 @@ const controlledRouteObservations = [];
 let activeSearchContext = null;
 let recentSearchContext = null;
 let activeMockFixture = null;
+let controlledProviderFixtures = null;
 
 function save() {
   mkdirSync(path.dirname(evidencePath), { recursive: true });
@@ -375,6 +381,12 @@ async function main() {
     if (networkObservations.length >= 160) return;
     try { const url = new URL(request.url()); if (url.protocol === 'https:' && !url.hostname.endsWith('github.io')) networkObservations.push({ kind: 'requestfailed', host: url.host, path: url.pathname.slice(0, 180), method: request.method(), failure: request.failure()?.errorText?.slice(0, 160) || null, search: activeSearchContext || recentSearchContext, mockFixture: activeMockFixture }); } catch { /* ignore non-URL browser requests */ }
   });
+  if (verificationScope === 'controlled-static') {
+    activeMockFixture = CONTROLLED_WATER_FIXTURE_ID;
+    controlledProviderFixtures = await installControlledProviderFixtures(page, {
+      applicationOrigin: new URL(rootUrl).origin, getFixtureId: () => activeMockFixture,
+    });
+  }
   await page.goto(new URL('dataviewer/', rootUrl).href, { waitUntil: 'domcontentloaded', timeout: 30_000 });
   await page.locator('#viewer-host canvas').first().waitFor({ state: 'visible', timeout: 30_000 });
   await page.waitForFunction(() => window.__dataViewer?.getState()?.status === 'rendered', null, { timeout: 30_000 });
@@ -941,10 +953,83 @@ async function main() {
   check('readable-auto-focused-results-workspace-preserves-viewer-and-supports-keyboard-tabs', evidence.resultsWorkspace);
   let waterState = await loadCard(waterCards.first());
   assert.equal(waterState.sourceName, 'PubChem'); assert.equal(waterState.atomCount, 3);
-  evidence.sourceSearches.push({ source: 'pubchem', query: 'water', atoms: waterState.atomCount });
-  check('pubchem-water-exact-identity-three-atom-structure');
+  evidence.sourceSearches.push({ source: 'pubchem', query: 'water', atoms: waterState.atomCount,
+    ...(verificationScope === 'controlled-static' ? { fixtureId: CONTROLLED_WATER_FIXTURE_ID, origin: 'first-party fixture, not a provider observation' } : {}) });
+  if (verificationScope === 'controlled-static') {
+    const waterFixture = controlledProviderFixtures.snapshot();
+    assert.deepEqual(waterFixture.matched.map(item => item.endpoint).sort(), ['cid962-3d-sdf', 'cid962-properties', 'name-cid']);
+    evidence.controlledWaterFixture = { ...waterFixture.fixture, matched: waterFixture.matched,
+      sourceRecordId: waterState.recordId, sourceName: waterState.sourceName, atomCount: waterState.atomCount,
+      origin: 'first-party controlled fixture; not current PubChem content' };
+    check('controlled-water-name-properties-sdf-visible-load-three-atoms', evidence.controlledWaterFixture);
+    activeMockFixture = null;
+  } else check('pubchem-water-exact-identity-three-atom-structure');
 
   await runControlledUiFixtures();
+  if (verificationScope === 'controlled-static') {
+    const fixtureSummary = controlledProviderFixtures.snapshot();
+    assert.deepEqual(fixtureSummary.unmatchedExternal, [], 'controlled profile must abort and report every unmatched external request');
+    const requiredCaseIds = [
+      'source-acquired-manifest-source-identity-and-volume-hashes',
+      'matterverse-hidden-after-single-explicit-ui-timeout',
+      'alexandria-hidden-after-fresh-no-response-with-prior-success-retained',
+      'odbx-hidden-after-measured-expired-certificate-with-history-preserved',
+      'default-closed-volume-drawer-large-viewer-and-capability-filtered-sources',
+      'cif-oblique-p1-dedup-repeat-metrics-outlines-reset-and-invalid-axis-rollback',
+      'readable-auto-focused-results-workspace-preserves-viewer-and-supports-keyboard-tabs',
+      'missing-3d-and-2d-representation-keeps-prior-model-unselected-card-and-visible-prior-identity',
+      'mock-429-during-3d-load-honors-retry-after-and-does-not-attempt-2d-fallback',
+      'related-text-mentions-stay-separate-from-exact-identity-cards',
+      'results-workspace-empty-error-partial-and-cancel-states',
+      'controlled-water-name-properties-sdf-visible-load-three-atoms',
+      'controlled-fixture-requests-exact-bounded-no-unmatched-external-traffic',
+      'controlled-static-prefix-complete-and-later-field-ui-live-deferred-explicit',
+    ];
+    const deferredCaseIds = [
+      'search-discovered-archived-water-homo-hash-locked-signed-volume-and-display-controls',
+      'invalid-local-structure-import-preserves-loaded-field-transactionally',
+      'search-discovered-nio-projector-units-and-live-affine-oblique-grid-rendering',
+      'materials-cloud-retrieved-al-density-attribution-geometry-render-and-unrelated-structure-clear',
+      'mock-429-retry-after-guidance-and-no-automatic-retry',
+      'mobile-375px-long-source-field-result-wraps-without-overflow',
+      'mobile-nioprojector-result-loads-exact-volume-identity-and-frame',
+      '375px-mobile-large-viewer-and-compact-volume-drawer',
+      'latest-structure-selection-supersedes-delayed-acquired-field',
+      'new-search-owns-results-status-after-delayed-field-completes',
+      'local-structure-import-supersedes-delayed-provider-selection',
+      'invalid-local-import-supersedes-provider-and-keeps-last-good-scene-with-error-visible',
+      'local-cube-import-supersedes-delayed-acquired-field',
+    ];
+    evidence.controlledRouteSummary = { fixtureId: CONTROLLED_WATER_FIXTURE_ID, endpoints: fixtureSummary.fixture.endpoints,
+      matched: fixtureSummary.matched, unmatchedExternal: fixtureSummary.unmatchedExternal,
+      unmatchedExternalCount: fixtureSummary.unmatchedExternalCount,
+      unmatchedExternalOverflow: fixtureSummary.unmatchedExternalOverflow,
+      controlledPartialErrorRequests: controlledRouteObservations.filter(item => item.fixture === 'controlled-h2o-partial-failure').length };
+    check('controlled-fixture-requests-exact-bounded-no-unmatched-external-traffic', evidence.controlledRouteSummary);
+    evidence.pageErrors = pageErrors.slice(0, 32);
+    evidence.consoleErrors = consoleErrors.slice(0, 32);
+    assert.deepEqual(pageErrors, [], 'controlled-static prefix must not conceal uncaught browser page errors');
+    const priorObservedCaseIds = evidence.checks.map(item => item.name);
+    check('controlled-static-prefix-complete-and-later-field-ui-live-deferred-explicit', {
+      requiredCaseIds, observedCaseIds: requiredCaseIds.filter(id => priorObservedCaseIds.includes(id)
+        || id === 'controlled-static-prefix-complete-and-later-field-ui-live-deferred-explicit'), deferredCaseIds,
+      deferredStrictLiveGroups: [
+        'Unmocked PubChem Water exact identity/load and repeated real Water reloads (separate single published probe is reported independently)',
+        'All-source ZnO exact PubChem/MC3D/ODBX card identities and real scene replacement',
+        'RCSB 1CRN source record and protein/cartoon controls',
+        'OPTIMADE structure/expansion and NOMAD structure/electronic live coverage',
+        'Final all-available-sources current outcomes and prior-live-receipt comparison',
+      ],
+      completionScope: 'static source/data bytes, local CIF/UI, controlled search-state UI and browser solver checks only',
+      notQualified: ['later live source integrations', 'later bundled-field UI and race cases', 'scientific solver validity'],
+    });
+    const observedCaseIds = evidence.checks.map(item => item.name);
+    assert.deepEqual(requiredCaseIds.filter(id => !observedCaseIds.includes(id)), [], 'all frozen controlled-prefix case IDs must be observed');
+    await controlledProviderFixtures.cleanup();
+    evidence.verificationCases = { version: 'controlled-static-v1', requiredCaseIds, observedCaseIds: requiredCaseIds.filter(id => observedCaseIds.includes(id)), deferredCaseIds };
+    evidence.state = 'passed-scoped'; evidence.finishedAt = new Date().toISOString(); save();
+    return;
+  }
   const waterAfterFixtures = await search('water', 'pubchem', 'structures');
   waterState = await loadCard(waterAfterFixtures.first());
   assert.equal(waterState.recordId, '962'); assert.equal(waterState.atomCount, 3);

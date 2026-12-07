@@ -12,6 +12,8 @@ const baselineChecker = readFileSync(path.join(root, 'scripts/check-dataviewer.m
 const app = readFileSync(path.join(root, 'dataviewer/app.mjs'), 'utf8');
 const style = readFileSync(path.join(root, 'dataviewer/style.css'), 'utf8');
 const workflow = readFileSync(path.join(root, '.github/workflows/dataviewer-pages.yml'), 'utf8');
+const providerFixtures = readFileSync(path.join(root, 'scripts/dataviewer-provider-fixtures.mjs'), 'utf8');
+const liveProbe = readFileSync(path.join(root, 'scripts/check-pubchem-live-ui.mjs'), 'utf8');
 
 test('hosted guard runs before Playwright import and refuses workstation execution', () => {
   const guard = checker.indexOf('assertHostedEnvironment();');
@@ -64,10 +66,12 @@ test('packaged lattice verifier uses only the reviewed preinstalled Chrome chann
   const packagedStep = workflow.slice(workflow.indexOf('name: Verify crystal supercells and source electronic-data interactions'),
     workflow.indexOf('name: Bind final site metadata digests'));
   assert.match(packagedStep, /BROWSER_CHANNEL:\s*chrome/u);
-  const focusedStep = workflow.slice(workflow.indexOf('name: Verify on-demand ioChem orbitals and density in the published UI'),
-    workflow.indexOf('name: Verify deployed lattices and acquired electronic-data interactions'));
+  const focusedStep = workflow.slice(workflow.indexOf('name: Optionally run live ioChem orbital and density integration'),
+    workflow.indexOf('name: Optionally run live NOMAD molecular-level integration'));
+  assert.match(focusedStep, /if: inputs\.run_strict_live_integrations == true/u, 'ioChem remains an explicit strict-live opt-in');
   assert.match(focusedStep, /BROWSER_CHANNEL:\s*chrome/u, 'the live ioChem UI check uses the reviewed preinstalled Chrome channel');
   assert.match(focusedStep, /scripts\/check-iochem-on-demand-ui\.mjs/u);
+  assert.doesNotMatch(focusedStep, /continue-on-error/u, 'opted-in ioChem failures remain fatal');
   const iochemChecker = readFileSync(path.join(root, 'scripts/check-iochem-on-demand-ui.mjs'), 'utf8');
   assert.match(iochemChecker, /sceneInkPixels: metrics\.sceneInkPixels/u, 'focused ioChem screenshots must record the actual scene-ink metric');
   assert.doesNotMatch(iochemChecker, /sceneInkPixels: metrics\.inkPixels/u);
@@ -76,6 +80,115 @@ test('packaged lattice verifier uses only the reviewed preinstalled Chrome chann
   assert.match(deployedStep, /scripts\/check-lattice-electronic\.mjs/u, 'the relevant legacy verifier remains active');
   assert.doesNotMatch(workflow, /node scripts\/check-cafes-spatial-catalogue\.mjs/u, 'historical CAFES UI matrix is not part of this live-source release');
 });
+
+test('controlled-static profile is explicit, versioned, and keeps strict-live behavior callable', () => {
+  for (const source of [checker, baselineChecker]) {
+    const guard = source.indexOf('assertHostedEnvironment();');
+    const profile = source.indexOf("process.env.DATAVIEWER_VERIFY_SCOPE ?? 'live'");
+    const browserImport = source.indexOf("await import('playwright')");
+    assert.ok(guard >= 0 && profile > guard && browserImport > profile,
+      'scope selection and rejection of invalid profiles must precede the browser import');
+    assert.match(source, /includes\(verificationScope\).*exactly live or controlled-static/u);
+  }
+  assert.match(checker, /upgrade-controlled-static\.json/u);
+  assert.match(checker, /controlled-static-render-images/u);
+  assert.match(baselineChecker, /report-controlled-static\.json/u);
+  assert.match(baselineChecker, /const packagedRequiredCaseIds = \[/u);
+  assert.match(baselineChecker, /evidence\.requiredCaseIds = baseUrl[\s\S]*\? \[\.\.\.packagedRequiredCaseIds, \.\.\.publishedOnlyRequiredCaseIds\][\s\S]*: packagedRequiredCaseIds/u);
+  assert.match(baselineChecker, /publishedOnlyRequiredCaseIds = \['published-site-sha-and-every-inventoried-file'\]/u);
+  const controlledReturn = checker.indexOf("if (verificationScope === 'controlled-static')", checker.indexOf('await runControlledUiFixtures();'));
+  const liveSuffix = checker.indexOf('const waterAfterFixtures = await search', controlledReturn);
+  assert.ok(controlledReturn >= 0 && liveSuffix > controlledReturn && /return;/u.test(checker.slice(controlledReturn, liveSuffix)),
+    'controlled profile returns after declared fixture cases while the existing strict-live suffix stays in the source');
+  const pageErrorCapture = checker.indexOf("evidence.pageErrors = pageErrors.slice(0, 32)", controlledReturn);
+  const pageErrorAssertion = checker.indexOf("assert.deepEqual(pageErrors, [], 'controlled-static prefix", controlledReturn);
+  const scopedMarker = checker.indexOf("check('controlled-static-prefix-complete-and-later-field-ui-live-deferred-explicit'", controlledReturn);
+  const scopedSuccess = checker.indexOf("evidence.state = 'passed-scoped'", controlledReturn);
+  assert.ok(pageErrorCapture > controlledReturn && pageErrorAssertion > pageErrorCapture && scopedMarker > pageErrorAssertion && scopedSuccess > scopedMarker,
+    'controlled success captures and rejects page errors before writing the scoped pass');
+  for (const id of [
+    'source-acquired-manifest-source-identity-and-volume-hashes',
+    'matterverse-hidden-after-single-explicit-ui-timeout',
+    'alexandria-hidden-after-fresh-no-response-with-prior-success-retained',
+    'odbx-hidden-after-measured-expired-certificate-with-history-preserved',
+    'default-closed-volume-drawer-large-viewer-and-capability-filtered-sources',
+    'cif-oblique-p1-dedup-repeat-metrics-outlines-reset-and-invalid-axis-rollback',
+    'readable-auto-focused-results-workspace-preserves-viewer-and-supports-keyboard-tabs',
+    'missing-3d-and-2d-representation-keeps-prior-model-unselected-card-and-visible-prior-identity',
+    'mock-429-during-3d-load-honors-retry-after-and-does-not-attempt-2d-fallback',
+    'related-text-mentions-stay-separate-from-exact-identity-cards',
+    'results-workspace-empty-error-partial-and-cancel-states',
+    'controlled-water-name-properties-sdf-visible-load-three-atoms',
+    'controlled-fixture-requests-exact-bounded-no-unmatched-external-traffic',
+    'controlled-static-prefix-complete-and-later-field-ui-live-deferred-explicit',
+  ]) assert.ok(checker.includes(`'${id}'`), `the frozen lattice case inventory retains ${id}`);
+});
+
+test('workflow opts into broader live integrations explicitly and retains separate controlled/live evidence', () => {
+  assert.match(workflow, /run_strict_live_integrations:[\s\S]*type: boolean[\s\S]*default: false/u);
+  assert.match(workflow, /DATAVIEWER_VERIFY_SCOPE: controlled-static/u);
+  assert.match(workflow, /if: inputs\.run_strict_live_integrations == true[\s\S]*DATAVIEWER_VERIFY_SCOPE: live/u);
+  assert.match(workflow, /Record one bounded published PubChem Water UI observation[\s\S]*check-pubchem-live-ui\.mjs/u);
+  assert.match(workflow, /report-controlled-static\.json[\s\S]*upgrade-controlled-static\.json[\s\S]*pubchem-live\.json/u);
+  assert.match(workflow, /controlled-static-render-images\/\*\.png/u);
+  assert.match(workflow, /name: dataviewer-strict-live-deployed-evidence/u);
+});
+
+test('controlled route fixture is original, exact-match, same-origin preserving, and fail closed', () => {
+  assert.match(providerFixtures, /crystal-developer-original-water-cid962-v1/u);
+  assert.match(providerFixtures, /Crystal Developer original fixture; not retrieved from PubChem/u);
+  assert.match(providerFixtures, /rest\/pug\/compound\/name\/water\/cids\/JSON/u);
+  assert.match(providerFixtures, /rest\/pug\/compound\/cid\/962\/property\/Title,IUPACName,MolecularFormula\/JSON/u);
+  assert.match(providerFixtures, /record_type=3d/u);
+  assert.match(providerFixtures, /bodySha256: createHash\('sha256'\)\.update\(item\.body/u);
+  assert.match(providerFixtures, /classifySettledProviderSearch/u);
+  assert.match(providerFixtures, /responseStatuses\.some\(status => status >= 500\)/u);
+  assert.match(providerFixtures, /const routeScope = typeof page\.context === 'function' \? page\.context\(\) : page/u);
+  assert.match(providerFixtures, /routeScope\.route\('\*\*\/\*'/u);
+  assert.match(providerFixtures, /request\.method\(\) !== fixture\.method \|\| request\.url\(\) !== url/u);
+  assert.match(providerFixtures, /url\.origin === appOrigin[\s\S]*route\.continue/u);
+  assert.match(providerFixtures, /unmatchedExternal[\s\S]*route\.abort\('blockedbyclient'\)/u);
+  assert.doesNotMatch(providerFixtures, /route\.fetch|import\(['"]playwright/u);
+});
+
+test('live PubChem probe is published-only, bounded, and records unavailable outcomes without calling them success', () => {
+  assert.match(liveProbe, /assertHostedEnvironment\(\);[\s\S]*GITHUB_REPOSITORY[\s\S]*publishedUrl[\s\S]*await import\('playwright'\)/u);
+  assert.match(liveProbe, /PAGES_URL[\s\S]*https:\/\/wowo515151\.github\.io\/crystal-developer\//u);
+  assert.match(liveProbe, /maxDurationMs = 60_000, maxProviderGets = 4/u);
+  assert.match(liveProbe, /boundedTimeout[\s\S]*Promise\.race/u, 'every live browser wait must share a positive remaining-time deadline');
+  assert.match(liveProbe, /chromium\.launch\(\{ channel: browserChannel, headless: true, timeout: boundedTimeout\(\) \}\)/u,
+    'browser launch itself receives the finite deadline before the browser variable is assigned');
+  assert.match(liveProbe, /page\.goto\(publishedUrl[\s\S]*getByRole\('link', \{ name: \/open dataviewer\/i \}\)[\s\S]*waitForURL[\s\S]*publishedDataViewerUrl/u,
+    'the published probe follows the portal link before touching DataViewer controls');
+  assert.match(liveProbe, /observationProgress: \{ stage: observationStage, providerSearchAttempted, providerSearchSettled \}/u);
+  const hardCatch = liveProbe.slice(liveProbe.indexOf('} catch (error) {', liveProbe.indexOf('if (hardError) throw hardError;')),
+    liveProbe.indexOf('} finally {', liveProbe.indexOf('if (hardError) throw hardError;')));
+  assert.match(hardCatch, /hardError = error[\s\S]*collectionCompleted = false[\s\S]*throw error/u,
+    'setup and observation-deadline failures remain fatal and cannot become completed provider outcomes');
+  assert.doesNotMatch(hardCatch, /collectionCompleted = true/u);
+  assert.match(liveProbe, /request\.method\(\) !== 'GET'/u);
+  assert.match(liveProbe, /request\.redirectedFrom\(\)/u);
+  assert.match(liveProbe, /item\.query === 'record_type=3d' && item\.status === 404/u);
+  assert.match(providerFixtures, /currentState\.selectedSource !== 'pubchem'/u);
+  assert.match(providerFixtures, /String\(currentState\.recordId\) !== '962'/u);
+  assert.match(providerFixtures, /currentState\.atomCount !== 3/u);
+  assert.match(liveProbe, /classifySettledProviderStructureLoad\([\s\S]*priorState[\s\S]*structureResponseStatuses/u,
+    'a retained prior scene after a settled structure failure is classified from the visible UI and bounded provider evidence');
+  assert.match(liveProbe, /structureLoadOutcome === 'loaded'[\s\S]*retainedScene = \{ before: priorScene/u,
+    'only a verified CID 962 render follows the success path; retained-scene failures remain separately reported');
+  assert.match(liveProbe, /card\.locator\('\.result-meta'\)[\s\S]*detail-formula-row[\s\S]*visibleFormulaMatchesWater/u,
+    'property HTTP 200 alone cannot satisfy the live identity; visible H2O metadata must validate before success');
+  assert.match(liveProbe, /classifySettledProviderSearch\([\s\S]*providerSearchSettled/u);
+  assert.match(liveProbe, /providerSearchSettled = true[\s\S]*classifySettledProviderSearch[\s\S]*collectionCompleted = providerSearchSettled/u,
+    'a provider timeout or empty result is classified only after the visible search reaches a settled state');
+  assert.match(liveProbe, /outcome = optionalMetadata === 'valid-visible-water-formula' \? 'loaded' : 'loaded-partial-metadata'/u);
+  assert.match(liveProbe, /liveRequirementState: requirement\.liveRequirementState/u);
+  assert.match(providerFixtures, /responseStatuses\.some\(status => status >= 500\)/u);
+  assert.match(liveProbe, /unknownCause:/u);
+  assert.match(liveProbe, /writeFileSync\(reportPath/u);
+  assert.doesNotMatch(liveProbe, /route\.fetch|credentials:\s*['"]include['"]|Authorization/u);
+});
+
 
 test('published ioChem verification reuses a separately pinned Pages product without rebuilding or deploying', () => {
   const workflow = readFileSync(path.join(root, '.github/workflows/dataviewer-iochem-on-demand-verify.yml'), 'utf8');
