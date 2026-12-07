@@ -1926,7 +1926,7 @@ async function run() {
     assert.match(result.network.coordinatesMeaning, /supplied-mass center of mass/u, `${label}: centered geometry meaning`);
     assert.match(result.network.nodeValueMeaning, /relative supplied mass.*not physical atomic radius/u, `${label}: mass display meaning`);
     assert.match(result.network.edgeMeaning, /No graph edges.*no bonds are inferred/u, `${label}: no-edge meaning`);
-    assert.match(result.provenance.limits, /no atom identity.*no physical-accuracy claim/u, `${label}: explicit model limits`);
+    assert.match(result.provenance.limits, /no atom identity.*or physical-accuracy claim/u, `${label}: explicit model limits`);
     return { metrics: result.metrics, centeredCoordinatesAngstrom: result.network.nodeCoordinatesAngstrom,
       labels: result.network.nodeLabels, relativeMassValues: result.network.nodeValues, edges: result.network.edges };
   };
