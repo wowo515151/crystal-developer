@@ -84,12 +84,12 @@ const solverCatalogueBytes = readFileSync(solverCataloguePath);
 const solverCatalogue = JSON.parse(solverCatalogueBytes);
 assert.equal(solverCatalogue.candidates?.length, 20, 'release must publish the full reviewed browser solver catalogue');
 assert.deepEqual(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented').map(candidate => candidate.id),
-  ['openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry'], 'only the ten reviewed local browser adapters are runnable in this release');
+  ['openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition'], 'only the eleven registered local browser adapters are integrated in this release');
 assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'research-only').length, 0,
   'all research-only candidates must either be integrated or explicitly deferred for this release');
-assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 10);
-assert.equal(solverCatalogue.archivedCandidates?.length, 2, 'archived research history must remain separate from current catalogue counts');
-assert.deepEqual(solverCatalogue.archivedCandidates.map(candidate => candidate.id), ['alphafold3-server', 'terachem-cloud-tws']);
+assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 9);
+assert.equal(solverCatalogue.archivedCandidates?.length, 3, 'archived research history must remain separate from current catalogue counts');
+assert.deepEqual(solverCatalogue.archivedCandidates.map(candidate => candidate.id), ['alphafold3-server', 'terachem-cloud-tws', 'chemcompute-gamess']);
 assert.ok(solverCatalogue.archivedCandidates.find(candidate => candidate.id === 'terachem-cloud-tws')?.primaryLinks.some(link => link.url === 'https://tws.dev.mtzlab.com/guide.html'));
 const firstPartyGnmFixtures = [
   ['tests/fixtures/first-party-gnm-cube-reference.json', '729f70f4059ad2b1a4f65917de302507404dd018f25e62931ef8215d38a1354a'],
@@ -126,6 +126,25 @@ assert.equal(firstPartyDistanceGeometryFixture.positiveCases.length, 4);
 assert.equal(firstPartyDistanceGeometryFixture.negativeCases.length, 2);
 assert.equal(firstPartyDistanceGeometryFixture.tolerances.positiveEigenvaluesAbsoluteAngstrom2, 1e-9);
 assert.equal(firstPartyDistanceGeometryFixture.tolerances.normalizedSquaredDistanceReconstructionMaximum, 1e-9);
+const firstPartyProperSuperpositionFixturePath = 'tests/fixtures/first-party-proper-rigid-superposition-reference.json';
+const firstPartyProperSuperpositionFixtureBytes = readFileSync(path.join(root, firstPartyProperSuperpositionFixturePath));
+const firstPartyProperSuperpositionFixtureSha256 = sha256(firstPartyProperSuperpositionFixtureBytes);
+assert.equal(firstPartyProperSuperpositionFixtureSha256, 'c706f4716327ab14b288fc20dd0bd218f9fab213ec33a01d6261504630b52acd', 'frozen first-party proper-superposition fixture changed');
+const firstPartyProperSuperpositionFixture = JSON.parse(firstPartyProperSuperpositionFixtureBytes.toString('utf8'));
+assert.deepEqual(firstPartyProperSuperpositionFixture.inputProtocol.exactFields, ['name', 'sourceCoordinatesAngstrom', 'targetCoordinatesAngstrom', 'siteLabels']);
+assert.equal(firstPartyProperSuperpositionFixture.cases.length, 4);
+assert.equal(firstPartyProperSuperpositionFixture.negativeCases.length, 1);
+assert.equal(firstPartyProperSuperpositionFixture.frozenTolerances.rotationMatrixAbsolute, '1e-9');
+assert.equal(firstPartyProperSuperpositionFixture.frozenTolerances.translationAngstromAbsolute, '1e-9');
+assert.equal(firstPartyProperSuperpositionFixture.frozenTolerances.rmsdAngstromAbsolute, '1e-9');
+assert.equal(firstPartyProperSuperpositionFixture.frozenTolerances.perPairResidualDistanceAngstromAbsolute, '1e-9');
+const firstPartyProperSuperpositionObliquePath = 'tests/fixtures/first-party-proper-rigid-superposition-oblique-reference.json';
+const firstPartyProperSuperpositionObliqueBytes = readFileSync(path.join(root, firstPartyProperSuperpositionObliquePath));
+const firstPartyProperSuperpositionObliqueSha256 = sha256(firstPartyProperSuperpositionObliqueBytes);
+assert.equal(firstPartyProperSuperpositionObliqueSha256, 'e801ebf99bf3f02e0f0043e08e5e06b6ef49e5fc908e8eac3ee62bb5bcb8919b', 'frozen supplemental oblique superposition fixture changed');
+assert.equal(firstPartyProperSuperpositionObliqueBytes.length, 1945, 'supplemental oblique fixture must use its pinned LF serialization');
+const firstPartyProperSuperpositionOblique = JSON.parse(firstPartyProperSuperpositionObliqueBytes.toString('utf8'));
+assert.equal(firstPartyProperSuperpositionOblique.RMSD, 0);
 
 // The old R1 inventory is preserved as provenance. It describes the original
 // workbench build and is expressly superseded for final-site path claims.
@@ -194,7 +213,14 @@ const record = {
     archivedCandidateCount: solverCatalogue.archivedCandidates.length,
     archivedCandidateIds: solverCatalogue.archivedCandidates.map(candidate => candidate.id),
     firstPartyDistanceGeometryFixture: { sourceOnly: true, path: firstPartyDistanceGeometryFixturePath, bytes: firstPartyDistanceGeometryFixtureBytes.length, sha256: firstPartyDistanceGeometryFixtureSha256, positiveCases: firstPartyDistanceGeometryFixture.positiveCases.length, negativeCases: firstPartyDistanceGeometryFixture.negativeCases.length, tolerances: firstPartyDistanceGeometryFixture.tolerances, note: 'Frozen complete-matrix distance-geometry analytical fixture used by the hosted Chrome checker; source-only.' },
-    note: 'Current catalogue entries exclude separately preserved archived research history. Runnable routes include six external engines and four original first-party techniques.' },
+    firstPartyProperSuperpositionFixtures: { sourceOnly: true,
+      primary: { path: firstPartyProperSuperpositionFixturePath, bytes: firstPartyProperSuperpositionFixtureBytes.length, sha256: firstPartyProperSuperpositionFixtureSha256,
+        positiveCases: firstPartyProperSuperpositionFixture.cases.length, negativeCases: firstPartyProperSuperpositionFixture.negativeCases.length,
+        tolerances: firstPartyProperSuperpositionFixture.frozenTolerances },
+      supplementalOblique: { path: firstPartyProperSuperpositionObliquePath, bytes: firstPartyProperSuperpositionObliqueBytes.length, sha256: firstPartyProperSuperpositionObliqueSha256,
+        role: 'script-only supplemental proper-rotation reference; not an additional curated UI example' },
+      note: 'Frozen first-party exact coordinate-registration references for source and hosted Chrome checks; fixtures remain source-only.' },
+    note: 'Current catalogue entries exclude separately preserved archived research history. Eleven routes are integrated: six external engines and five original first-party techniques.' },
   orbitalLibrary: { path: 'dataviewer/orbitals/library.json', sha256: sha256(orbitalManifestBytes),
     sourceRepository: orbitalManifest.sourceRepository, sourceRef: orbitalManifest.sourceRef,
     sourceCommit: orbitalManifest.sourceCommit, workflowRunId: orbitalManifest.workflowRunId,

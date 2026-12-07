@@ -4,9 +4,10 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { getCuratedExample, publicSolverList } from '../dataviewer/solvers/registry.mjs';
 
-const fixture = (path, expectedSha256) => {
+const fixture = (path, expectedSha256, expectedBytes = null) => {
   const bytes = readFileSync(new URL(path, import.meta.url));
   assert.equal(createHash('sha256').update(bytes).digest('hex'), expectedSha256);
+  if (expectedBytes !== null) assert.equal(bytes.length, expectedBytes);
   return JSON.parse(bytes.toString('utf8'));
 };
 const huckel = fixture('./fixtures/huckel-analytic-reference.json', '7eb7010c75245975a308371a6315303c15c95428a4ddfb1b8f5ddd3f7a5483ac');
@@ -17,14 +18,17 @@ const anm = JSON.parse(anmBytes.toString('utf8'));
 const distanceBytes = readFileSync(new URL('./fixtures/first-party-distance-geometry-reference.json', import.meta.url));
 assert.equal(createHash('sha256').update(distanceBytes).digest('hex'), '8a36548a096718208f1e391cec4910e740bf1ab132091f75bd963d9a4c33ffe4');
 const distance = JSON.parse(distanceBytes.toString('utf8'));
+const properSuperposition = fixture('./fixtures/first-party-proper-rigid-superposition-reference.json', 'c706f4716327ab14b288fc20dd0bd218f9fab213ec33a01d6261504630b52acd');
+const properOblique = fixture('./fixtures/first-party-proper-rigid-superposition-oblique-reference.json', 'e801ebf99bf3f02e0f0043e08e5e06b6ef49e5fc908e8eac3ee62bb5bcb8919b', 1945);
 
-test('script list exposes exactly the ten curated inputs matching frozen references', () => {
+test('script list exposes exactly fourteen curated inputs matching frozen references', () => {
   const routes = new Map(publicSolverList().map(entry => [entry.id, entry]));
   const expected = [
     ['huckel-pi', huckel.cases.filter(item => ['benzene-c6-cycle', 'open-c6-zigzag-chain'].includes(item.input.name))],
     ['first-party-gnm', gnm.cases.filter(item => ['cube-edges-cutoff-4-1', 'cube-distance-1-or-2-cutoff-5-5'].includes(item.input.name))],
     ['first-party-anm', anm.positiveCases],
     ['first-party-distance-geometry', distance.positiveCases],
+    ['first-party-proper-superposition', properSuperposition.cases],
   ];
   let count = 0;
   for (const [routeId, cases] of expected) {
@@ -38,19 +42,24 @@ test('script list exposes exactly the ten curated inputs matching frozen referen
       count++;
     }
   }
-  assert.equal(count, 10);
+  assert.equal(count, 14);
   const allListed = publicSolverList().flatMap(route => route.examples.map(item => `${route.id}:${item.id}`)).sort();
   assert.deepEqual(allListed, [
     'first-party-anm:anm-tetrahedron-full-gamma1', 'first-party-anm:anm-tetrahedron-full-gamma2',
     'first-party-gnm:cube-distance-1-or-2-cutoff-5-5', 'first-party-gnm:cube-edges-cutoff-4-1',
     'first-party-distance-geometry:regular-tetrahedron', 'first-party-distance-geometry:planar-square',
     'first-party-distance-geometry:collinear-three', 'first-party-distance-geometry:regular-tetrahedron-scale2',
+    'first-party-proper-superposition:tetra-proper-rotation-translation', 'first-party-proper-superposition:tetra-scale-fixed-at-one',
+    'first-party-proper-superposition:anisotropic-tetra-reflection-proper-only', 'first-party-proper-superposition:planar-noncollinear-triangle',
     'huckel-pi:benzene-c6-cycle', 'huckel-pi:open-c6-zigzag-chain',
-  ].sort(), 'only the ten explicitly reviewed examples are listed');
+  ].sort(), 'only the fourteen explicitly reviewed examples are listed');
   assert.deepEqual(routes.get('huckel-pi').inputExample, routes.get('huckel-pi').examples[0].input);
   assert.deepEqual(routes.get('first-party-gnm').inputExample, routes.get('first-party-gnm').examples[0].input);
   assert.deepEqual(routes.get('first-party-anm').inputExample, routes.get('first-party-anm').examples[0].input);
   assert.deepEqual(routes.get('first-party-distance-geometry').inputExample, routes.get('first-party-distance-geometry').examples[0].input);
+  assert.deepEqual(routes.get('first-party-proper-superposition').inputExample, routes.get('first-party-proper-superposition').examples[0].input);
+  assert.equal(properOblique.state, 'supplemental exact analytic development reference frozen before root target inspection or execution');
+  assert.equal(properOblique.RMSD, 0, 'oblique fixture is a script-only supplement, not a fifth chooser example');
   routes.get('huckel-pi').examples[0].input.coordinatesAngstrom[0][0] = 999;
   assert.equal(publicSolverList().find(entry => entry.id === 'huckel-pi').examples[0].input.coordinatesAngstrom[0][0], 1.4,
     'mutating script-list output must not change the registry example');

@@ -7,16 +7,16 @@ const catalogueText = readFileSync(new URL('../dataviewer/solvers/catalogue.json
 const catalogue = JSON.parse(catalogueText);
 const solverIndexHtml = readFileSync(new URL('../dataviewer/solvers/index.html', import.meta.url), 'utf8');
 
-test('published catalogue distinguishes ten runnable routes, deferred candidates, and archived history', () => {
+test('published catalogue distinguishes eleven integrated routes, deferred candidates, and archived history', () => {
   assert.equal(catalogue.schema, 1);
   assert.equal(catalogue.candidates.length, 20);
   const ids = catalogue.candidates.map(candidate => candidate.id);
   assert.equal(new Set(ids).size, 20);
   const implemented = catalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented');
   assert.deepEqual(publicSolverList().map(entry => entry.id).sort(), implemented.map(candidate => candidate.id).sort(),
-    'runnable registry and catalogue must contain the same ten routes');
+    'runnable registry and catalogue must contain the same eleven integrated routes');
   assert.deepEqual(implemented.map(candidate => candidate.id), [
-    'openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry',
+    'openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition',
   ]);
   assert.ok(implemented.every(candidate => candidate.execution.startsWith('local-browser')));
   assert.equal(implemented[0].proofStatus, 'Packaged hosted Chrome pilot passed; the release workflow verifies the published origin.');
@@ -30,14 +30,14 @@ test('published catalogue distinguishes ten runnable routes, deferred candidates
   assert.match(gnm.reason, /separate original first-party graph technique/u);
   assert.match(gnm.reason, /not an nmaJS modification or fallback/u);
   assert.match(gnm.reason, /relative, uncalibrated graph fluctuations/u);
-  assert.match(gnm.reason, /six external engines and four original first-party techniques/u);
+  assert.match(gnm.reason, /six external engines and five original first-party techniques/u);
   assert.equal(gnm.primaryLinks.length, 3);
   const gnmRoute = getSolver('first-party-gnm');
   assert.equal(typeof gnmRoute.run, 'function');
   assert.deepEqual(Object.keys(gnmRoute.inputExample).sort(), ['coordinatesAngstrom', 'cutoffAngstrom', 'modeCount', 'name']);
   const anm = implemented.find(candidate => candidate.id === 'first-party-anm');
   assert.match(anm.reason, /separate original first-party ANM technique/u);
-  assert.match(anm.reason, /six external engines and four original first-party techniques/iu);
+  assert.match(anm.reason, /six external engines and five original first-party techniques/iu);
   assert.match(anm.proofStatus, /normal hosted Chrome release checks the frozen analytical tetrahedron spectrum and relative fluctuation traces/u);
   assert.equal(anm.primaryLinks.length, 3);
   const anmRoute = getSolver('first-party-anm');
@@ -49,6 +49,17 @@ test('published catalogue distinguishes ten runnable routes, deferred candidates
   const distanceRoute = getSolver('first-party-distance-geometry');
   assert.equal(typeof distanceRoute.run, 'function');
   assert.deepEqual(Object.keys(distanceRoute.inputExample).sort(), ['name', 'siteLabels', 'squaredDistancesAngstrom2']);
+  const superposition = implemented.find(candidate => candidate.id === 'first-party-proper-superposition');
+  assert.match(superposition.proofStatus, /frozen exact analytic references.*Chrome verification remains required/u);
+  assert.match(superposition.reason, /fixed scale 1/u);
+  assert.match(superposition.reason, /does not infer atom matching, bonds, molecular energy/u);
+  assert.ok(superposition.primaryLinks.some(link => link.url === 'https://doi.org/10.1364/JOSAA.4.000629'));
+  const superpositionRoute = getSolver('first-party-proper-superposition');
+  assert.equal(typeof superpositionRoute.run, 'function');
+  assert.deepEqual(Object.keys(superpositionRoute.inputExample).sort(), ['name', 'siteLabels', 'sourceCoordinatesAngstrom', 'targetCoordinatesAngstrom']);
+  assert.equal(superpositionRoute.curatedExamples.length, 4);
+  assert.match(superposition.proofStatus, /Chrome verification remains required before this route is accepted/u);
+  assert.doesNotMatch(superposition.proofStatus, /Chrome (?:pilot|verification) passed/u);
   const webgpu = implemented.find(candidate => candidate.id === 'webgpu-q-cpu-h2');
   assert.ok(webgpu.primaryLinks.some(link => link.url === 'https://webgpu-q.vercel.app/'));
   assert.ok(webgpu.primaryLinks.some(link => link.url === 'https://github.com/abgnydn/webgpu-q'));
@@ -56,7 +67,7 @@ test('published catalogue distinguishes ten runnable routes, deferred candidates
   assert.match(webgpu.reason, /general webgpu-q entry was a broader route deferral/u);
   assert.ok(catalogue.scope.includes('Twenty current candidate entries or routes'));
   assert.ok(catalogue.scope.includes('not twenty distinct external libraries'));
-  assert.equal(catalogue.archivedCandidates.length, 2);
+  assert.equal(catalogue.archivedCandidates.length, 3);
   const archivedAlphaFold = catalogue.archivedCandidates[0];
   assert.equal(archivedAlphaFold.id, 'alphafold3-server');
   assert.equal(archivedAlphaFold.archivedAtUTC.slice(0, 10), '2026-12-06');
@@ -72,18 +83,25 @@ test('published catalogue distinguishes ten runnable routes, deferred candidates
   assert.deepEqual(archivedTera.primaryLinks, [{ label: 'TWS guide', url: 'https://tws.dev.mtzlab.com/guide.html' }]);
   assert.match(archivedTera.archivedReason, /reprioritization/u);
   assert.equal(catalogue.candidates.some(candidate => candidate.id === 'terachem-cloud-tws'), false);
+  const archivedGamess = catalogue.archivedCandidates.find(candidate => candidate.id === 'chemcompute-gamess');
+  assert.ok(archivedGamess);
+  assert.equal(archivedGamess.name, 'GAMESS via ChemCompute');
+  assert.ok(archivedGamess.primaryLinks.some(link => link.url === 'https://chemcompute.org/gamess'));
+  assert.match(archivedGamess.archivedReason, /No supported automation API or project authorization/u);
+  assert.match(archivedGamess.archivedAtUTC, /^2026-12-07T00:13:37Z$/u);
+  assert.equal(catalogue.candidates.some(candidate => candidate.id === 'chemcompute-gamess'), false);
   assert.ok(solverIndexHtml.indexOf('<details id="archived-research-candidates">')
     > solverIndexHtml.indexOf('</details>', solverIndexHtml.indexOf('<details id="research-catalogue-details">')),
   'archived history should be displayed outside the current candidate list');
   assert.match(solverIndexHtml, /id="archived-research-candidate-list"/u);
   assert.match(readFileSync(new URL('../dataviewer/solvers/app.mjs', import.meta.url), 'utf8'), /archivedCandidates\.map\(candidate =>/u);
-  assert.equal(catalogue.archivedCandidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 2,
+  assert.equal(catalogue.archivedCandidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 3,
     'archive retains the full original candidate record separately');
   assert.equal(catalogue.candidates.filter(candidate => candidate.implementationStatus === 'research-only').length, 0);
   assert.ok(catalogue.candidates.some(candidate => candidate.implementationStatus === 'skipped'));
-  assert.equal(catalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 10);
+  assert.equal(catalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 9);
   assert.deepEqual(catalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').map(candidate => candidate.id), [
-    'iqcp', 'gansu-lite', 'occ-gfn2-xtb', 'chemcompute-gamess', 'chemcompute-psi4', 'chemcompute-pyscf',
+    'iqcp', 'gansu-lite', 'occ-gfn2-xtb', 'chemcompute-psi4', 'chemcompute-pyscf',
     'mace-simpleatom', 'gromacs-visual-dynamics', 'alphafold2-gnps-browser', 'jsmol-jmol-mmff94',
   ], 'all prior current scientific deferrals remain present');
   assert.ok(catalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').every(candidate => candidate.execution !== 'local-browser'));

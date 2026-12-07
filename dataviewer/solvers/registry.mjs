@@ -11,6 +11,7 @@ import { runHuckelPi } from './adapters/huckel-pi-adapter.mjs';
 import { runFirstPartyGNM } from './adapters/first-party-gnm-adapter.mjs';
 import { runFirstPartyANM } from './adapters/first-party-anm-adapter.mjs';
 import { runFirstPartyDistanceGeometry } from './adapters/first-party-distance-geometry-adapter.mjs';
+import { runFirstPartyProperSuperposition } from './adapters/first-party-proper-superposition-adapter.mjs';
 
 export const solverRegistry = Object.freeze([Object.freeze({
   id: 'openchemlib-mmff94',
@@ -240,7 +241,7 @@ export const solverRegistry = Object.freeze([Object.freeze({
     'The base input is name, coordinatesAngstrom, cutoffAngstrom, and modeCount; optional correlationReferenceSite is a one-based site index. Contacts are formed when pair distance is strictly less than the cutoff; coordinates define both the graph and the displayed positions.',
     'Node values are relative and uncalibrated graph-model fluctuations. They are not B-factors, atomistic energies, molecular dynamics, or unique three-dimensional displacement directions.',
     'The optional one-based reference-site row reports signed scalar selected-mode correlations in numeric metrics only; network colors remain relative fluctuations. Correlations do not specify displacement directions, trajectories, or calibrated biology.',
-    'This is a separate original first-party technique, not a modification or fallback for nmaJS. The directory includes six external engines and four original first-party techniques; all four share only the numerical symmetric eigensolver helper.',
+    'This is a separate original first-party technique, not a modification or fallback for nmaJS. The directory includes six external engines and five original first-party techniques; the network and matrix methods share only the numerical symmetric eigensolver helper.',
   ],
   run: runFirstPartyGNM,
 }), Object.freeze({
@@ -278,7 +279,7 @@ export const solverRegistry = Object.freeze([Object.freeze({
     'This is an original first-party anisotropic central-force network technique with exactly five input fields: name, coordinatesAngstrom, cutoffAngstrom, modeCount, and springScale. It accepts 4–20 supplied sites and requires a connected network with exactly six rigid zero modes.',
     'Coordinates determine strict distance-based contacts and central-force directions; contact lines are not chemical bonds. Geometry is shown as supplied and is not optimized.',
     'Eigenvalues use arbitrary model spring-scale units. Per-site outputs are relative, uncalibrated displacement-covariance traces, not B-factors. No atomistic energy, molecular dynamics, masses, physical frequencies, physical spring calibration, or unique individual degenerate-mode directions are computed.',
-    'This is distinct from nmaJS GNM and does not modify or fall back to it. The directory contains six external engines and four original first-party techniques; all four share only the symmetric eigensolver helper.',
+    'This is distinct from nmaJS GNM and does not modify or fall back to it. The directory contains six external engines and five original first-party techniques; the network and matrix methods share only the symmetric eigensolver helper.',
   ],
   run: runFirstPartyANM,
 }), Object.freeze({
@@ -325,9 +326,61 @@ export const solverRegistry = Object.freeze([Object.freeze({
     'Input is a complete, finite, exactly symmetric squared-distance matrix in Å² for 2–20 distinct sites; incomplete distances are rejected rather than inferred.',
     'The three input fields are name, squaredDistancesAngstrom2, and siteLabels. The centered reconstruction is unique only up to rigid rotation and reflection; no unique orientation or handedness is inferred.',
     'All site pairs are shown as supplied distance constraints, not chemical bonds. No atom identity, bond perception, molecular energy, optimization, chirality, or molecular accuracy is inferred.',
-    'This is an original first-party classical multidimensional scaling technique, not another underlying external library. The directory contains six external engines and four original first-party techniques; all four share only the symmetric eigensolver helper.',
+    'This is an original first-party classical multidimensional scaling technique, not another underlying external library. The directory contains six external engines and five original first-party techniques; the network and matrix methods share only the symmetric eigensolver helper.',
   ],
   run: runFirstPartyDistanceGeometry,
+}), Object.freeze({
+  id: 'first-party-proper-superposition',
+  name: 'First-party proper rigid point superposition',
+  description: 'Align caller-ordered source points to same-index target points with a fixed-scale proper rotation and translation. The 3D view shows aligned source points only; it does not overlay the target set.',
+  status: 'Browser adapter',
+  browserExecution: 'Original first-party JavaScript performs a Horn unit-quaternion rigid fit in a disposable same-origin module worker; no external engine, package, or service is used.',
+  outputEvidence: 'Reports RMSD and one residual distance per caller-ordered pair in ångströms, plus the aligned source points and labels.',
+  inputExample: {
+    name: 'tetra-proper-rotation-translation',
+    sourceCoordinatesAngstrom: [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]],
+    targetCoordinatesAngstrom: [[2, -1, 6], [4, -1, 4], [2, -3, 4], [4, -3, 6]],
+    siteLabels: ['S1', 'S2', 'S3', 'S4'],
+  },
+  curatedExamples: [
+    { id: 'tetra-proper-rotation-translation', label: 'Tetrahedron · proper rotation and translation', input: {
+      name: 'tetra-proper-rotation-translation',
+      sourceCoordinatesAngstrom: [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]],
+      targetCoordinatesAngstrom: [[2, -1, 6], [4, -1, 4], [2, -3, 4], [4, -3, 6]],
+      siteLabels: ['S1', 'S2', 'S3', 'S4'],
+    } },
+    { id: 'tetra-scale-fixed-at-one', label: 'Tetrahedron · scale remains fixed', input: {
+      name: 'tetra-scale-fixed-at-one',
+      sourceCoordinatesAngstrom: [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]],
+      targetCoordinatesAngstrom: [[2, 2, 2], [2, -2, -2], [-2, 2, -2], [-2, -2, 2]],
+      siteLabels: ['S1', 'S2', 'S3', 'S4'],
+    } },
+    { id: 'anisotropic-tetra-reflection-proper-only', label: 'Anisotropic tetrahedron · reflection forbidden', input: {
+      name: 'anisotropic-tetra-reflection-proper-only',
+      sourceCoordinatesAngstrom: [[1, 2, 3], [1, -2, -3], [-1, 2, -3], [-1, -2, 3]],
+      targetCoordinatesAngstrom: [[-1, 2, 3], [-1, -2, -3], [1, 2, -3], [1, -2, 3]],
+      siteLabels: ['S1', 'S2', 'S3', 'S4'],
+    } },
+    { id: 'planar-noncollinear-triangle', label: 'Planar triangle · noncollinear', input: {
+      name: 'planar-noncollinear-triangle',
+      sourceCoordinatesAngstrom: [[0, 0, 0], [2, 0, 0], [0, 1, 0]],
+      targetCoordinatesAngstrom: [[2, 3, -1], [2, 5, -1], [1, 3, -1]],
+      siteLabels: ['S1', 'S2', 'S3'],
+    } },
+  ],
+  evidence: [
+    { title: 'Horn, Closed-form solution of absolute orientation using unit quaternions (1987)', url: 'https://doi.org/10.1364/JOSAA.4.000629', checkedAt: '2026-12-06' },
+  ],
+  licenseNotice: 'The original first-party proper-superposition adapter, contract, worker, core, and fit helper are covered by the existing Crystal Developer repository MIT License.',
+  licenseUrl: '../../LICENSE',
+  limits: [
+    'Input contains exactly name, sourceCoordinatesAngstrom, targetCoordinatesAngstrom, and siteLabels for 3–64 paired sites. Pairing is by caller-supplied array index; labels are not atom matching.',
+    'The fit uses equal weights, proper rotation and translation, and fixed scale 1. Reflections are forbidden. A nonunique orientation is rejected by the frozen largest-eigenvalue gap rule.',
+    'This is coordinate registration only, not molecular energy, atom identity matching, geometry optimization, or physical-accuracy validation. Residuals compare transformed source points with the same-index target points.',
+    'The 3D view displays aligned source points only with no graph edges or target overlay. It does not infer chemical bonds.',
+    'Four exact analytic cases are available in the chooser. Packaged and published-origin Chrome verification remains required before this route is accepted.',
+  ],
+  run: runFirstPartyProperSuperposition,
 })]);
 
 export function getSolver(id) {

@@ -1,0 +1,1194 @@
+{
+  "schemaVersion": 1,
+  "preparedAtUTC": "2026-12-06T23:32:53Z",
+  "status": "frozen-independent-analytic-development-reference-before-target-comparison",
+  "sourceResearchReceiptSHA256": "55038128567219537e568a778b47748884991ae107052a0b5299677d7614e68a",
+  "method": "Exact Fraction arithmetic: center paired point lists, H_ab=sum_i sourceCentered[i,a]*targetCentered[i,b], construct Horn N, derive characteristic polynomial with Faddeev-LeVerrier, and certify global SO(3) optimum by a largest-eigenvalue quaternion witness and exact residual/Rayleigh SSE equality.",
+  "quaternionConvention": "Hamilton q=(w,x,y,z), rotate vector r as q*(0,r)*conjugate(q); standard source-to-target proper rotation. Witnesses are normalized by their exact norm; q and -q represent the same rotation.",
+  "inputProtocol": {
+    "exactFields": [
+      "name",
+      "sourceCoordinatesAngstrom",
+      "targetCoordinatesAngstrom",
+      "siteLabels"
+    ],
+    "siteCount": "3 through 64 paired sites",
+    "coordinateBoundAngstrom": 200,
+    "transformedSourceCoordinateBoundProof": "Each source-centered point has norm <= 2*sqrt(3)*200; each target-centroid component is <=200. Therefore every transformed output coordinate component is <= (1+2*sqrt(3))*200 < 1000 Å, within the viewer's per-axis ±1000 Å bound.",
+    "pairing": "caller order; site labels are unique compact labels, not atom matching",
+    "scale": 1,
+    "weights": "equal",
+    "allowedTransform": "proper rotation and translation",
+    "reflection": "forbidden",
+    "unresolvedLargestEigenGapRule": "reject when gap <= 1e-8 * max(1, ||N||_infinity)",
+    "rmsdDefinition": "sqrt(SSE/n)",
+    "fitMetricsBudget": "At most one RMSD plus one residual-distance value per site (65 for 64 sites); coordinates are network geometry rather than scalar metrics, remaining below the existing 200-metric and 32-provenance-field caps."
+  },
+  "frozenTolerances": {
+    "rotationMatrixAbsolute": "1e-9",
+    "translationAngstromAbsolute": "1e-9",
+    "rmsdAngstromAbsolute": "1e-9",
+    "perPairResidualDistanceAngstromAbsolute": "1e-9",
+    "orthogonalityAndDeterminantAbsolute": "1e-9",
+    "eigenvalueAbsolute": "1e-8",
+    "eigenvalueRelative": "1e-9"
+  },
+  "cases": [
+    {
+      "name": "tetra-proper-rotation-translation",
+      "input": {
+        "name": "tetra-proper-rotation-translation",
+        "sourceCoordinatesAngstrom": [
+          [
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            -1,
+            -1
+          ],
+          [
+            -1,
+            1,
+            -1
+          ],
+          [
+            -1,
+            -1,
+            1
+          ]
+        ],
+        "targetCoordinatesAngstrom": [
+          [
+            2,
+            -1,
+            6
+          ],
+          [
+            4,
+            -1,
+            4
+          ],
+          [
+            2,
+            -3,
+            4
+          ],
+          [
+            4,
+            -3,
+            6
+          ]
+        ],
+        "siteLabels": [
+          "S1",
+          "S2",
+          "S3",
+          "S4"
+        ]
+      },
+      "description": "Rz(+90 degrees) and translation (3,-2,5); exact proper fit.",
+      "centeredSource": [
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          -1,
+          -1
+        ],
+        [
+          -1,
+          1,
+          -1
+        ],
+        [
+          -1,
+          -1,
+          1
+        ]
+      ],
+      "centeredTarget": [
+        [
+          -1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          -1
+        ],
+        [
+          -1,
+          -1,
+          -1
+        ],
+        [
+          1,
+          -1,
+          1
+        ]
+      ],
+      "sourceCentroid": [
+        0,
+        0,
+        0
+      ],
+      "targetCentroid": [
+        3,
+        -2,
+        5
+      ],
+      "crossSumH_sourceRow_targetColumn": [
+        [
+          0,
+          4,
+          0
+        ],
+        [
+          -4,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          4
+        ]
+      ],
+      "hornMatrix": [
+        [
+          4,
+          0,
+          0,
+          8
+        ],
+        [
+          0,
+          -4,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          -4,
+          0
+        ],
+        [
+          8,
+          0,
+          0,
+          4
+        ]
+      ],
+      "characteristicPolynomialDescending": [
+        1,
+        0,
+        -96,
+        -512,
+        -768
+      ],
+      "eigenvalueSpectrumExact": [
+        "-4 (multiplicity 3)",
+        "12"
+      ],
+      "largestEigenvalue": 12,
+      "quaternionWitnessUnnormalized_wxyz": [
+        1,
+        0,
+        0,
+        1
+      ],
+      "quaternionWitnessNormSquared": 2,
+      "rotationSourceToTarget": [
+        [
+          0,
+          -1,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "translationAngstrom": [
+        3,
+        -2,
+        5
+      ],
+      "rotationOrthogonalityExact": true,
+      "rotationDeterminantExact": 1,
+      "alignedSourceCoordinatesAngstrom": [
+        [
+          2,
+          -1,
+          6
+        ],
+        [
+          4,
+          -1,
+          4
+        ],
+        [
+          2,
+          -3,
+          4
+        ],
+        [
+          4,
+          -3,
+          6
+        ]
+      ],
+      "residualVectorsTargetMinusAlignedAngstrom": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "perPairResidualSquaredAngstrom2": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sourceCenteredEnergyAngstrom2": 12,
+      "targetCenteredEnergyAngstrom2": 12,
+      "sumSquaredResidualAngstrom2_direct": 0,
+      "sumSquaredResidualAngstrom2_fromRayleighBound": 0,
+      "rmsdSquaredAngstrom2": 0,
+      "rmsdAngstromExact": "0",
+      "rayleighGlobalOptimumCertificate": "Horn N is real symmetric; the largest listed eigenvalue bounds q^T N q for every unit q, and the exact quaternion witness attains it. The corresponding q*r*q* transform is proper with determinant +1.",
+      "exactSpectrumFactorizationProof": "(lambda-12)*(lambda+4)^3; the (w,z) block has eigenvalues 12,-4 and y,x axes each contribute -4."
+    },
+    {
+      "name": "tetra-scale-fixed-at-one",
+      "input": {
+        "name": "tetra-scale-fixed-at-one",
+        "sourceCoordinatesAngstrom": [
+          [
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            -1,
+            -1
+          ],
+          [
+            -1,
+            1,
+            -1
+          ],
+          [
+            -1,
+            -1,
+            1
+          ]
+        ],
+        "targetCoordinatesAngstrom": [
+          [
+            2,
+            2,
+            2
+          ],
+          [
+            2,
+            -2,
+            -2
+          ],
+          [
+            -2,
+            2,
+            -2
+          ],
+          [
+            -2,
+            -2,
+            2
+          ]
+        ],
+        "siteLabels": [
+          "S1",
+          "S2",
+          "S3",
+          "S4"
+        ]
+      },
+      "description": "Target is twice source; scale remains fixed at one.",
+      "centeredSource": [
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          -1,
+          -1
+        ],
+        [
+          -1,
+          1,
+          -1
+        ],
+        [
+          -1,
+          -1,
+          1
+        ]
+      ],
+      "centeredTarget": [
+        [
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          -2,
+          -2
+        ],
+        [
+          -2,
+          2,
+          -2
+        ],
+        [
+          -2,
+          -2,
+          2
+        ]
+      ],
+      "sourceCentroid": [
+        0,
+        0,
+        0
+      ],
+      "targetCentroid": [
+        0,
+        0,
+        0
+      ],
+      "crossSumH_sourceRow_targetColumn": [
+        [
+          8,
+          0,
+          0
+        ],
+        [
+          0,
+          8,
+          0
+        ],
+        [
+          0,
+          0,
+          8
+        ]
+      ],
+      "hornMatrix": [
+        [
+          24,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          -8,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          -8,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          -8
+        ]
+      ],
+      "characteristicPolynomialDescending": [
+        1,
+        0,
+        -384,
+        -4096,
+        -12288
+      ],
+      "eigenvalueSpectrumExact": [
+        "-8 (multiplicity 3)",
+        "24"
+      ],
+      "largestEigenvalue": 24,
+      "quaternionWitnessUnnormalized_wxyz": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "quaternionWitnessNormSquared": 1,
+      "rotationSourceToTarget": [
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "translationAngstrom": [
+        0,
+        0,
+        0
+      ],
+      "rotationOrthogonalityExact": true,
+      "rotationDeterminantExact": 1,
+      "alignedSourceCoordinatesAngstrom": [
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          -1,
+          -1
+        ],
+        [
+          -1,
+          1,
+          -1
+        ],
+        [
+          -1,
+          -1,
+          1
+        ]
+      ],
+      "residualVectorsTargetMinusAlignedAngstrom": [
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          -1,
+          -1
+        ],
+        [
+          -1,
+          1,
+          -1
+        ],
+        [
+          -1,
+          -1,
+          1
+        ]
+      ],
+      "perPairResidualSquaredAngstrom2": [
+        3,
+        3,
+        3,
+        3
+      ],
+      "sourceCenteredEnergyAngstrom2": 12,
+      "targetCenteredEnergyAngstrom2": 48,
+      "sumSquaredResidualAngstrom2_direct": 12,
+      "sumSquaredResidualAngstrom2_fromRayleighBound": 12,
+      "rmsdSquaredAngstrom2": 3,
+      "rmsdAngstromExact": "sqrt(3)",
+      "rayleighGlobalOptimumCertificate": "Horn N is real symmetric; the largest listed eigenvalue bounds q^T N q for every unit q, and the exact quaternion witness attains it. The corresponding q*r*q* transform is proper with determinant +1.",
+      "exactSpectrumFactorizationProof": "(lambda-24)*(lambda+8)^3; N is diagonal."
+    },
+    {
+      "name": "anisotropic-tetra-reflection-proper-only",
+      "input": {
+        "name": "anisotropic-tetra-reflection-proper-only",
+        "sourceCoordinatesAngstrom": [
+          [
+            1,
+            2,
+            3
+          ],
+          [
+            1,
+            -2,
+            -3
+          ],
+          [
+            -1,
+            2,
+            -3
+          ],
+          [
+            -1,
+            -2,
+            3
+          ]
+        ],
+        "targetCoordinatesAngstrom": [
+          [
+            -1,
+            2,
+            3
+          ],
+          [
+            -1,
+            -2,
+            -3
+          ],
+          [
+            1,
+            2,
+            -3
+          ],
+          [
+            1,
+            -2,
+            3
+          ]
+        ],
+        "siteLabels": [
+          "S1",
+          "S2",
+          "S3",
+          "S4"
+        ]
+      },
+      "description": "Target reflects x; reflections are forbidden, so the best proper fit retains nonzero residual.",
+      "centeredSource": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          1,
+          -2,
+          -3
+        ],
+        [
+          -1,
+          2,
+          -3
+        ],
+        [
+          -1,
+          -2,
+          3
+        ]
+      ],
+      "centeredTarget": [
+        [
+          -1,
+          2,
+          3
+        ],
+        [
+          -1,
+          -2,
+          -3
+        ],
+        [
+          1,
+          2,
+          -3
+        ],
+        [
+          1,
+          -2,
+          3
+        ]
+      ],
+      "sourceCentroid": [
+        0,
+        0,
+        0
+      ],
+      "targetCentroid": [
+        0,
+        0,
+        0
+      ],
+      "crossSumH_sourceRow_targetColumn": [
+        [
+          -4,
+          0,
+          0
+        ],
+        [
+          0,
+          16,
+          0
+        ],
+        [
+          0,
+          0,
+          36
+        ]
+      ],
+      "hornMatrix": [
+        [
+          48,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          -56,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          -16,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          24
+        ]
+      ],
+      "characteristicPolynomialDescending": [
+        1,
+        0,
+        -3136,
+        18432,
+        1032192
+      ],
+      "eigenvalueSpectrumExact": [
+        -56,
+        -16,
+        24,
+        48
+      ],
+      "largestEigenvalue": 48,
+      "quaternionWitnessUnnormalized_wxyz": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "quaternionWitnessNormSquared": 1,
+      "rotationSourceToTarget": [
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "translationAngstrom": [
+        0,
+        0,
+        0
+      ],
+      "rotationOrthogonalityExact": true,
+      "rotationDeterminantExact": 1,
+      "alignedSourceCoordinatesAngstrom": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          1,
+          -2,
+          -3
+        ],
+        [
+          -1,
+          2,
+          -3
+        ],
+        [
+          -1,
+          -2,
+          3
+        ]
+      ],
+      "residualVectorsTargetMinusAlignedAngstrom": [
+        [
+          -2,
+          0,
+          0
+        ],
+        [
+          -2,
+          0,
+          0
+        ],
+        [
+          2,
+          0,
+          0
+        ],
+        [
+          2,
+          0,
+          0
+        ]
+      ],
+      "perPairResidualSquaredAngstrom2": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "sourceCenteredEnergyAngstrom2": 56,
+      "targetCenteredEnergyAngstrom2": 56,
+      "sumSquaredResidualAngstrom2_direct": 16,
+      "sumSquaredResidualAngstrom2_fromRayleighBound": 16,
+      "rmsdSquaredAngstrom2": 4,
+      "rmsdAngstromExact": 2,
+      "rayleighGlobalOptimumCertificate": "Horn N is real symmetric; the largest listed eigenvalue bounds q^T N q for every unit q, and the exact quaternion witness attains it. The corresponding q*r*q* transform is proper with determinant +1.",
+      "exactSpectrumFactorizationProof": "(lambda-48)*(lambda-24)*(lambda+16)*(lambda+56); N is diagonal."
+    },
+    {
+      "name": "planar-noncollinear-triangle",
+      "input": {
+        "name": "planar-noncollinear-triangle",
+        "sourceCoordinatesAngstrom": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ]
+        ],
+        "targetCoordinatesAngstrom": [
+          [
+            2,
+            3,
+            -1
+          ],
+          [
+            2,
+            5,
+            -1
+          ],
+          [
+            1,
+            3,
+            -1
+          ]
+        ],
+        "siteLabels": [
+          "S1",
+          "S2",
+          "S3"
+        ]
+      },
+      "description": "A noncollinear planar set has a unique exact proper mapping; this guards against blanket planar rejection.",
+      "centeredSource": [
+        [
+          "-2/3",
+          "-1/3",
+          0
+        ],
+        [
+          "4/3",
+          "-1/3",
+          0
+        ],
+        [
+          "-2/3",
+          "2/3",
+          0
+        ]
+      ],
+      "centeredTarget": [
+        [
+          "1/3",
+          "-2/3",
+          0
+        ],
+        [
+          "1/3",
+          "4/3",
+          0
+        ],
+        [
+          "-2/3",
+          "-2/3",
+          0
+        ]
+      ],
+      "sourceCentroid": [
+        "2/3",
+        "1/3",
+        0
+      ],
+      "targetCentroid": [
+        "5/3",
+        "11/3",
+        -1
+      ],
+      "crossSumH_sourceRow_targetColumn": [
+        [
+          "2/3",
+          "8/3",
+          0
+        ],
+        [
+          "-2/3",
+          "-2/3",
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "hornMatrix": [
+        [
+          0,
+          0,
+          0,
+          "10/3"
+        ],
+        [
+          0,
+          "4/3",
+          2,
+          0
+        ],
+        [
+          0,
+          2,
+          "-4/3",
+          0
+        ],
+        [
+          "10/3",
+          0,
+          0,
+          0
+        ]
+      ],
+      "characteristicPolynomialDescending": [
+        1,
+        0,
+        "-152/9",
+        0,
+        "5200/81"
+      ],
+      "eigenvalueSpectrumExact": [
+        "-10/3",
+        "-2sqrt(13)/3",
+        "2sqrt(13)/3",
+        "10/3"
+      ],
+      "largestEigenvalue": "10/3",
+      "quaternionWitnessUnnormalized_wxyz": [
+        1,
+        0,
+        0,
+        1
+      ],
+      "quaternionWitnessNormSquared": 2,
+      "rotationSourceToTarget": [
+        [
+          0,
+          -1,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "translationAngstrom": [
+        2,
+        3,
+        -1
+      ],
+      "rotationOrthogonalityExact": true,
+      "rotationDeterminantExact": 1,
+      "alignedSourceCoordinatesAngstrom": [
+        [
+          2,
+          3,
+          -1
+        ],
+        [
+          2,
+          5,
+          -1
+        ],
+        [
+          1,
+          3,
+          -1
+        ]
+      ],
+      "residualVectorsTargetMinusAlignedAngstrom": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "perPairResidualSquaredAngstrom2": [
+        0,
+        0,
+        0
+      ],
+      "sourceCenteredEnergyAngstrom2": "10/3",
+      "targetCenteredEnergyAngstrom2": "10/3",
+      "sumSquaredResidualAngstrom2_direct": 0,
+      "sumSquaredResidualAngstrom2_fromRayleighBound": 0,
+      "rmsdSquaredAngstrom2": 0,
+      "rmsdAngstromExact": "0",
+      "rayleighGlobalOptimumCertificate": "Horn N is real symmetric; the largest listed eigenvalue bounds q^T N q for every unit q, and the exact quaternion witness attains it. The corresponding q*r*q* transform is proper with determinant +1.",
+      "exactSpectrumFactorizationProof": "(lambda^2-100/9)*(lambda^2-52/9); (w,z) block has roots +/-10/3 and (x,y) block has characteristic lambda^2-52/9."
+    }
+  ],
+  "negativeCases": [
+    {
+      "name": "collinear-nonunique",
+      "input": {
+        "name": "collinear-nonunique",
+        "sourceCoordinatesAngstrom": [
+          [
+            -1,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0
+          ]
+        ],
+        "targetCoordinatesAngstrom": [
+          [
+            3,
+            -2,
+            1
+          ],
+          [
+            4,
+            -2,
+            1
+          ],
+          [
+            5,
+            -2,
+            1
+          ]
+        ],
+        "siteLabels": [
+          "S1",
+          "S2",
+          "S3"
+        ]
+      },
+      "centeredSource": [
+        [
+          -1,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ]
+      ],
+      "centeredTarget": [
+        [
+          -1,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ]
+      ],
+      "sourceCentroid": [
+        0,
+        0,
+        0
+      ],
+      "targetCentroid": [
+        4,
+        -2,
+        1
+      ],
+      "crossSumH_sourceRow_targetColumn": [
+        [
+          2,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "hornMatrix": [
+        [
+          2,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          2,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          -2,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          -2
+        ]
+      ],
+      "characteristicPolynomialDescending": [
+        1,
+        0,
+        -8,
+        0,
+        16
+      ],
+      "eigenvalueSpectrumExact": [
+        "-2 (multiplicity 2)",
+        "2 (multiplicity 2)"
+      ],
+      "topEigenvalueGap": 0,
+      "expectedDisposition": "reject-nonunique-orientation",
+      "reason": "Any rotation about the line preserves every paired point; largest Horn eigenvalue is repeated.",
+      "noOrientationOrFitResultExpected": true,
+      "exactSpectrumFactorizationProof": "(lambda-2)^2*(lambda+2)^2; N is diagonal with repeated largest eigenvalue 2."
+    }
+  ],
+  "planarTopEigenGapProof": {
+    "expression": "(10 - 2sqrt(13))/3",
+    "strictlyGreaterThan": "5/6",
+    "exactProof": "15 > 4sqrt(13), since 225 > 208."
+  },
+  "proofNotes": [
+    "For a real symmetric Horn matrix, the Rayleigh quotient of a unit quaternion cannot exceed the largest eigenvalue; each positive case includes an exact maximizing witness and exact residual SSE equality.",
+    "The fixed-scale case rules out silent similarity scaling.",
+    "The reflected case compares only the proper-rotation solution; unrestricted mirror RMSD zero is not an accepted result.",
+    "For the planar triangle, the second eigenvalue magnitude is 2sqrt(13)/3 and the largest is 10/3; the stated exact inequality proves a nonzero top gap.",
+    "For the collinear negative case, no fit orientation, transform, or RMSD is prescribed."
+  ],
+  "claimLimits": "Analytic coordinate-fit development fixtures only; no molecular energy, atom correspondence inference, mirror fit, physical accuracy, or held-out validation claim.",
+  "implementationStatus": "No target core/eigensolver was read or executed; implementation comparison must happen only after this packet is reviewed and hashed."
+}

@@ -18,7 +18,7 @@ const REPORT = path.join(OUTPUT, 'solver-browser.json');
 const SITE_ROOT = path.resolve('dist');
 const MAX_JSON = 1_000_000;
 const MAX_PNG = 8 * 1024 * 1024;
-const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'first-party-gnm-cube.png', 'first-party-anm-tetrahedron.png', 'first-party-distance-geometry-tetrahedron.png']);
+const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'first-party-gnm-cube.png', 'first-party-anm-tetrahedron.png', 'first-party-distance-geometry-tetrahedron.png', 'first-party-proper-superposition.png']);
 const LAMMPS_ASSET_PREFIX = 'assets/solvers/lammps-js-1.6.2-c6e5499/';
 const LAMMPS_ARCHIVE_MAX_BYTES = 100 * 1024 * 1024;
 const LAMMPS_MODULE_MAX_BYTES = 20 * 1024 * 1024;
@@ -246,6 +246,31 @@ async function run() {
   assert.equal(distanceFixture.tolerances.normalizedSquaredDistanceReconstructionMaximum, 1e-9);
   assert.equal(distanceFixture.tolerances.centroidAbsoluteAngstrom, 1e-9);
   check('first-party-distance-geometry-analytic-reference-fixture-is-frozen-before-browser-comparison', { sha256: distanceFixtureSha256, positiveCaseCount: distanceFixture.positiveCases.length, negativeCaseCount: distanceFixture.negativeCases.length, tolerances: distanceFixture.tolerances });
+  const properSuperpositionFixtureBytes = readFileSync(new URL('../tests/fixtures/first-party-proper-rigid-superposition-reference.json', import.meta.url));
+  const properSuperpositionFixtureSha256 = sha256(properSuperpositionFixtureBytes);
+  assert.equal(properSuperpositionFixtureSha256, 'c706f4716327ab14b288fc20dd0bd218f9fab213ec33a01d6261504630b52acd', 'frozen first-party proper-superposition fixture changed');
+  const properSuperpositionFixture = JSON.parse(properSuperpositionFixtureBytes.toString('utf8'));
+  assert.deepEqual(properSuperpositionFixture.inputProtocol.exactFields, ['name', 'sourceCoordinatesAngstrom', 'targetCoordinatesAngstrom', 'siteLabels']);
+  assert.deepEqual(properSuperpositionFixture.cases.map(item => item.name), [
+    'tetra-proper-rotation-translation', 'tetra-scale-fixed-at-one', 'anisotropic-tetra-reflection-proper-only', 'planar-noncollinear-triangle',
+  ]);
+  assert.equal(properSuperpositionFixture.negativeCases[0].name, 'collinear-nonunique');
+  assert.equal(properSuperpositionFixture.frozenTolerances.rotationMatrixAbsolute, '1e-9');
+  assert.equal(properSuperpositionFixture.frozenTolerances.translationAngstromAbsolute, '1e-9');
+  assert.equal(properSuperpositionFixture.frozenTolerances.perPairResidualDistanceAngstromAbsolute, '1e-9');
+  assert.equal(properSuperpositionFixture.frozenTolerances.rmsdAngstromAbsolute, '1e-9');
+  const properObliqueBytes = readFileSync(new URL('../tests/fixtures/first-party-proper-rigid-superposition-oblique-reference.json', import.meta.url));
+  const properObliqueSha256 = sha256(properObliqueBytes);
+  assert.equal(properObliqueSha256, 'e801ebf99bf3f02e0f0043e08e5e06b6ef49e5fc908e8eac3ee62bb5bcb8919b', 'frozen supplemental oblique superposition fixture changed');
+  assert.equal(properObliqueBytes.length, 1945, 'supplemental oblique fixture must use its pinned LF serialization');
+  const properObliqueFixture = JSON.parse(properObliqueBytes.toString('utf8'));
+  assert.equal(properObliqueFixture.RMSD, 0);
+  assert.equal(properObliqueFixture.tolerances.alignedCoordinateAbsolute, 1e-9);
+  check('first-party-proper-superposition-frozen-exact-fixtures-and-tolerances', {
+    primarySha256: properSuperpositionFixtureSha256, positiveCaseCount: properSuperpositionFixture.cases.length,
+    negativeCaseCount: properSuperpositionFixture.negativeCases.length, supplementalObliqueSha256: properObliqueSha256,
+    supplementalObliqueRole: 'script-only general-quaternion coordinate reference', tolerances: properSuperpositionFixture.frozenTolerances,
+  });
   const { chromium } = await import('playwright');
   if (!BASE) localBase = await servePilot();
   const base = BASE || localBase;
@@ -468,21 +493,22 @@ async function run() {
     publishedPath: 'LICENSE', bytes: projectLicense.bytes, sha256: projectLicense.sha256,
   });
   await page.waitForFunction(() => document.querySelectorAll('#research-catalogue-list .research-candidate').length === 20, null, { timeout: 30000 });
-  assert.equal(await page.locator('#directory .solver-card').count(), 10, 'only the ten implemented browser adapters should appear as runnable');
-  assert.match(await page.locator('#research-catalogue-title').textContent(), /20 candidates · 10 runnable here/u);
-  assert.equal(await page.locator('#research-catalogue-list .research-state.implemented').count(), 10);
+  assert.equal(await page.locator('#directory .solver-card').count(), 11, 'only the eleven integrated browser routes should appear in the directory');
+  assert.match(await page.locator('#research-catalogue-title').textContent(), /20 candidates · 11 runnable here/u);
+  assert.equal(await page.locator('#research-catalogue-list .research-state.implemented').count(), 11);
   assert.equal(await page.locator('#research-catalogue-list .research-state.research-only').count(), 0);
-  assert.equal(await page.locator('#research-catalogue-list .research-state.skipped').count(), 10);
-  await page.waitForFunction(() => document.querySelectorAll('#archived-research-candidate-list .research-candidate').length === 2);
+  assert.equal(await page.locator('#research-catalogue-list .research-state.skipped').count(), 9);
+  await page.waitForFunction(() => document.querySelectorAll('#archived-research-candidate-list .research-candidate').length === 3);
   const archivedText = await page.locator('#archived-research-candidate-list').textContent();
   assert.match(archivedText, /AlphaFold Server[\s\S]*no verified automation or authorized integration path/u);
   assert.match(archivedText, /TeraChem Cloud via TWS[\s\S]*catalogue reprioritization/u);
-  assert.equal(await page.locator('#archived-research-candidate-list a[href^="https://"]').count(), 2);
-  assert.equal(await page.locator('#archived-research-candidate-list .research-state.archived').count(), 2);
+  assert.match(archivedText, /GAMESS via ChemCompute[\s\S]*No supported automation API or project authorization/u);
+  assert.equal(await page.locator('#archived-research-candidate-list a[href^="https://"]').count(), 3);
+  assert.equal(await page.locator('#archived-research-candidate-list .research-state.archived').count(), 3);
   assert.equal(await page.locator('#archived-research-candidate-list .research-state.implemented').count(), 0, 'archived history must never be presented as a current implemented route');
-  check('published-research-directory-separates-ten-runnable-routes-from-ten-current-deferred-candidates', {
-    candidateCount: 20, implementedCount: 10, researchOnlyCount: 0, skippedCount: 10,
-    archivedCandidateCount: 2, archivedCandidateIds: ['alphafold3-server', 'terachem-cloud-tws'],
+  check('published-research-directory-separates-eleven-integrated-routes-from-nine-current-deferred-candidates', {
+    candidateCount: 20, implementedCount: 11, researchOnlyCount: 0, skippedCount: 9,
+    archivedCandidateCount: 3, archivedCandidateIds: ['alphafold3-server', 'terachem-cloud-tws', 'chemcompute-gamess'],
   });
 
   const pageUrl = new URL('dataviewer/solvers/?solver=openchemlib-mmff94', normalizedBase).href;
@@ -1673,6 +1699,165 @@ async function run() {
   assert.deepEqual(await page.evaluate(() => window.__solverCheckCspViolations || []), [], 'distance-geometry module worker must not trigger CSP violations');
   check('first-party-distance-geometry-same-origin-worker-strict-csp-remains-clean');
 
+  const properCases = new Map(properSuperpositionFixture.cases.map(item => [item.name, item]));
+  const properTolerance = Number(properSuperpositionFixture.frozenTolerances.perPairResidualDistanceAngstromAbsolute);
+  const assertProperSuperpositionReference = (result, fixtureCase, label) => {
+    const { input, alignedSourceCoordinatesAngstrom, perPairResidualSquaredAngstrom2, rmsdSquaredAngstrom2 } = fixtureCase;
+    assert.equal(result.schema, 1, `${label}: result schema`);
+    const getMetric = name => metricValue(result, name);
+    assert.equal(result.metrics.length, input.siteLabels.length + 1, `${label}: one RMSD plus each pair residual`);
+    const actualRmsd = getMetric('RMSD');
+    assert.ok(Math.abs(actualRmsd - Math.sqrt(rationalNumber(rmsdSquaredAngstrom2))) <= properTolerance, `${label}: RMSD`);
+    const actualResiduals = input.siteLabels.map(site => getMetric(`Fit residual ${site}`));
+    actualResiduals.forEach((value, index) => {
+      assert.equal(result.metrics.find(item => item.label === `Fit residual ${input.siteLabels[index]}`).units, 'Å');
+      assert.ok(Math.abs(value - Math.sqrt(rationalNumber(perPairResidualSquaredAngstrom2[index]))) <= properTolerance,
+        `${label}: residual for ${input.siteLabels[index]}`);
+    });
+    assert.equal(result.metrics.find(item => item.label === 'RMSD').units, 'Å');
+    assert.deepEqual(result.network.nodeLabels, input.siteLabels, `${label}: caller labels and order`);
+    assert.deepEqual(result.network.edges, [], `${label}: no graph edges or bond inference`);
+    assert.equal(Object.hasOwn(result.network, 'targetCoordinatesAngstrom'), false, `${label}: target coordinates are not overlaid or returned`);
+    const coordinates = result.network.nodeCoordinatesAngstrom;
+    assert.equal(coordinates.length, input.siteLabels.length, `${label}: aligned point count`);
+    alignedSourceCoordinatesAngstrom.forEach((point, index) => point.forEach((value, axis) => {
+      assert.ok(Math.abs(coordinates[index][axis] - rationalNumber(value)) <= properTolerance,
+        `${label}: aligned coordinate ${index}/${axis}`);
+    }));
+    assert.match(result.network.coordinatesMeaning, /same-index target set/u, `${label}: geometry meaning`);
+    assert.match(result.network.edgeMeaning, /No graph edges/u, `${label}: edge meaning`);
+    assert.match(result.provenance.method, /fixed scale 1/u, `${label}: method provenance`);
+    assert.match(result.provenance.properRotationConstraint, /determinant \+1/u, `${label}: proper rotation constraint`);
+    assert.match(result.provenance.limits, /No scale fitting.*atom matching/u, `${label}: claim limits`);
+    return { rmsdAngstrom: actualRmsd, residualDistancesAngstrom: actualResiduals, alignedCoordinatesAngstrom: coordinates,
+      nodeLabels: result.network.nodeLabels, edgeCount: result.network.edges.length };
+  };
+  const defaultProperInput = properCases.get('tetra-proper-rotation-translation').input;
+  await openSolver('first-party-proper-superposition');
+  const properLicense = page.locator('#evidence-content a').filter({ hasText: 'View bundled license.' });
+  assert.equal(await properLicense.count(), 1);
+  assert.equal(await properLicense.evaluate(link => link.href), projectLicenseUrl,
+    'proper-superposition notice must resolve to the copied project MIT license');
+  assert.deepEqual(JSON.parse(await page.locator('#input-json').inputValue()), defaultProperInput,
+    'proper-superposition default must match its frozen proper-rotation case');
+  const properHumanResults = {};
+  for (const name of properSuperpositionFixture.cases.map(item => item.input.name)) {
+    const fixtureCase = properCases.get(name);
+    await loadCuratedExample('first-party-proper-superposition', name, fixtureCase.input);
+    const human = await runLoadedHuman('first-party-proper-superposition');
+    const values = assertProperSuperpositionReference(human, fixtureCase, `${name} human input`);
+    const script = await page.evaluate(async ({ id, input }) => window.CrystalSolvers.run(id, input),
+      { id: 'first-party-proper-superposition', input: fixtureCase.input });
+    assert.deepEqual(script, human, `${name}: human and script results`);
+    properHumanResults[name] = { ...values, humanScriptParity: true };
+    if (name === 'tetra-proper-rotation-translation') {
+      const properImage = capture('first-party-proper-superposition.png', await page.locator('#viewer-host canvas').first().screenshot());
+      const properBounds = await page.evaluate(() => {
+        const frame = document.querySelector('.viewer-frame')?.getBoundingClientRect();
+        const canvas = document.querySelector('#viewer-host canvas')?.getBoundingClientRect();
+        return frame && canvas ? { frame: { left: frame.left, top: frame.top, right: frame.right, bottom: frame.bottom },
+          canvas: { left: canvas.left, top: canvas.top, right: canvas.right, bottom: canvas.bottom } } : null;
+      });
+      assert.ok(properBounds && properBounds.canvas.left >= properBounds.frame.left - 1 && properBounds.canvas.top >= properBounds.frame.top - 1
+        && properBounds.canvas.right <= properBounds.frame.right + 1 && properBounds.canvas.bottom <= properBounds.frame.bottom + 1,
+      'proper-superposition point scene must remain inside its visible 3D frame');
+      assert.match(await page.locator('#geometry-note').textContent(), /target points are not overlaid/u);
+      properHumanResults[name].screenshot = properImage.name;
+      properHumanResults[name].screenshotSha256 = properImage.sha256;
+      properHumanResults[name].viewerContained = true;
+    }
+    const [properDownload] = await Promise.all([page.waitForEvent('download'), page.locator('#export-button').click()]);
+    assert.equal(properDownload.suggestedFilename(), 'solver-result.json');
+    const properExportPath = await properDownload.path();
+    assert.ok(properExportPath);
+    assert.deepEqual(JSON.parse(readFileSync(properExportPath, 'utf8')), human, `${name}: JSON export equals human result`);
+    properHumanResults[name].exportMatchesHuman = true;
+    properHumanResults[name].exportFileName = properDownload.suggestedFilename();
+  }
+  const obliqueSource = properObliqueFixture.sourceExact.map(point => point.map(rationalNumber));
+  const obliqueTarget = properObliqueFixture.targetExact.map(point => point.map(rationalNumber));
+  const obliqueInput = { name: 'oblique-general-quaternion-supplement', sourceCoordinatesAngstrom: obliqueSource,
+    targetCoordinatesAngstrom: obliqueTarget, siteLabels: ['S1', 'S2', 'S3', 'S4'] };
+  const obliqueResult = await page.evaluate(async input => window.CrystalSolvers.run('first-party-proper-superposition', input), obliqueInput);
+  const obliqueCoordinates = obliqueResult.network?.nodeCoordinatesAngstrom;
+  assert.deepEqual(obliqueResult.network?.nodeLabels, obliqueInput.siteLabels);
+  assert.deepEqual(obliqueResult.network?.edges, []);
+  obliqueTarget.forEach((point, index) => point.forEach((value, axis) => {
+    assert.ok(Math.abs(obliqueCoordinates[index][axis] - value) <= properObliqueFixture.tolerances.alignedCoordinateAbsolute,
+      `supplemental oblique aligned coordinate ${index}/${axis}`);
+  }));
+  const obliqueRmsd = metricValue(obliqueResult, 'RMSD');
+  assert.ok(Math.abs(obliqueRmsd) <= properObliqueFixture.tolerances.RMSDAbsolute);
+  const obliqueResiduals = obliqueInput.siteLabels.map(label => metricValue(obliqueResult, `Fit residual ${label}`));
+  obliqueResiduals.forEach((residual, index) => assert.ok(Math.abs(residual) <= properObliqueFixture.tolerances.RMSDAbsolute,
+    `supplemental oblique residual ${obliqueInput.siteLabels[index]}`));
+  check('first-party-proper-superposition-four-human-script-positive-fixtures-export-and-contained-labeled-points', {
+    inputNames: Object.keys(properHumanResults), cases: properHumanResults,
+    fixtureSha256: properSuperpositionFixtureSha256, screenshot: properHumanResults['tetra-proper-rotation-translation'].screenshot,
+    screenshotSha256: properHumanResults['tetra-proper-rotation-translation'].screenshotSha256,
+  });
+  check('first-party-proper-superposition-supplemental-oblique-script-case-matches-frozen-general-quaternion-reference', {
+    fixtureSha256: properObliqueSha256, inputName: obliqueInput.name,
+    comparisonTolerances: { alignedCoordinateAbsolute: properObliqueFixture.tolerances.alignedCoordinateAbsolute,
+      rmsdAngstromAbsolute: properObliqueFixture.tolerances.RMSDAbsolute,
+      perPairResidualAngstromAbsolute: properObliqueFixture.tolerances.RMSDAbsolute },
+    rmsdAngstrom: obliqueRmsd, alignedCoordinatesAngstrom: obliqueCoordinates, callerLabels: obliqueResult.network.nodeLabels,
+    perPairResidualsAngstrom: obliqueResiduals, scriptInputOnly: true,
+  });
+
+  const expectProperUiError = async (input, pattern, label) => {
+    await runHuman(defaultProperInput);
+    await page.locator('#input-json').fill(JSON.stringify(input));
+    await page.locator('#run-button').click();
+    await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'error', null, { timeout: 20000 });
+    const status = (await page.locator('#run-status').textContent()).trim();
+    assert.match(status, pattern, label);
+    assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}', `${label}: previous result JSON cleared automatically`);
+    assert.match(await page.locator('#metric-body').textContent(), /No numeric results yet/u, `${label}: previous numeric metrics cleared automatically`);
+    assert.equal(await page.locator('#export-button').isDisabled(), true, `${label}: export disabled`);
+    assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'NO MODEL', `${label}: previous geometry cleared automatically`);
+    const scriptState = await page.evaluate(() => window.CrystalSolvers.getState());
+    assert.equal(scriptState.hasResult, false, `${label}: script-visible hasResult cleared`);
+    assert.equal(scriptState.result, null, `${label}: script-visible result is null`);
+    return status;
+  };
+  const collinearInput = properSuperpositionFixture.negativeCases[0].input;
+  const collapsedInput = { name: 'collapsed-nonunique', sourceCoordinatesAngstrom: [[0, 0, 0], [0, 0, 0], [0, 0, 0]],
+    targetCoordinatesAngstrom: [[1, 2, 3], [1, 2, 3], [1, 2, 3]], siteLabels: ['S1', 'S2', 'S3'] };
+  const unknownFieldInput = { ...defaultProperInput, extraField: true };
+  const properNegativeStatuses = [
+    await expectProperUiError(collinearInput, /FIRST_PARTY_PROPER_SUPERPOSITION_INPUT_OR_MODEL_REJECTED.*nonunique orientation/is, 'collinear nonunique fit'),
+    await expectProperUiError(collapsedInput, /FIRST_PARTY_PROPER_SUPERPOSITION_INPUT_OR_MODEL_REJECTED.*nonunique orientation/is, 'collapsed nonunique fit'),
+    await expectProperUiError(unknownFieldInput, /exactly: name, sourceCoordinatesAngstrom, targetCoordinatesAngstrom, siteLabels/u, 'unknown field'),
+  ];
+  check('first-party-proper-superposition-collinear-collapsed-and-extra-field-errors-clear-success-without-manual-clear', {
+    statuses: properNegativeStatuses.map(status => status.slice(0, 240)), successBeforeEveryError: true,
+    outputExportGeometryAndScriptStateCleared: true,
+  });
+
+  await runHuman(defaultProperInput);
+  const pendingProper = await page.evaluate(async input => {
+    const pending = window.CrystalSolvers.run('first-party-proper-superposition', input);
+    document.querySelector('#cancel-button').click();
+    const [settled] = await Promise.allSettled([pending]);
+    return { state: settled.status, name: settled.reason?.name };
+  }, defaultProperInput);
+  assert.deepEqual(pendingProper, { state: 'rejected', name: 'AbortError' });
+  await runHuman(defaultProperInput);
+  await page.locator('#clear-button').click();
+  assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}');
+  assert.match(await page.locator('#metric-body').textContent(), /No numeric results yet/u);
+  assert.equal(await page.locator('#export-button').isDisabled(), true);
+  assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'NO MODEL');
+  const properClearedState = await page.evaluate(() => window.CrystalSolvers.getState());
+  assert.equal(properClearedState.hasResult, false);
+  assert.equal(properClearedState.result, null);
+  check('first-party-proper-superposition-cancel-and-clear-remove-worker-result-export-and-geometry', {
+    numericMetricsPlaceholderCleared: true, exportedResultCleared: true, geometryCleared: true, scriptResultIsNull: true,
+  });
+  assert.deepEqual(await page.evaluate(() => window.__solverCheckCspViolations || []), [], 'proper-superposition worker must not trigger CSP violations');
+  check('first-party-proper-superposition-same-origin-worker-strict-csp-remains-clean');
+
   const cspReport = await page.evaluate(() => {
     try { return JSON.parse(sessionStorage.getItem('crystal-solver-check-csp-v1') || '{"count":0,"events":[]}'); }
     catch { return { count: -1, events: [{ kind: 'report-unavailable' }] }; }
@@ -1682,8 +1867,8 @@ async function run() {
   assert.deepEqual(consoleErrors, [], 'solver browser run must not report console errors');
   assert.deepEqual(externalRequests, [], 'solver molecular inputs and calculations must remain same-origin');
   assert.equal(browserSignals.sameOriginHttpFailureCount, 0, 'same-origin requests must not return HTTP errors');
-  check('all-ten-solver-routes-zero-page-console-external-http-and-csp-errors', {
-    adapterRouteCount: 10, pageErrorCount: pageErrors.length, consoleErrorCount: consoleErrors.length,
+  check('all-eleven-solver-routes-zero-page-console-external-http-and-csp-errors', {
+    adapterRouteCount: 11, pageErrorCount: pageErrors.length, consoleErrorCount: consoleErrors.length,
     externalRequestCount: externalRequests.length, sameOriginHttpFailureCount: browserSignals.sameOriginHttpFailureCount,
     sameOriginHttpFailureSamples: browserSignals.sameOriginHttpFailures.slice(0, 8),
     sameOriginRequestFailureCount: browserSignals.sameOriginRequestFailureCount,
@@ -1691,6 +1876,7 @@ async function run() {
     requestFailureScope: 'Diagnostic only; may include worker termination during explicit cancellation or clear.',
     cspViolationCount: cspReport.count, cspSamples: cspReport.events.slice(0, 8),
   });
+  assert.equal(evidence.checks.length, 82, 'the full browser report contains the prior 76 checks plus six proper-superposition checks');
 }
 
 try {
