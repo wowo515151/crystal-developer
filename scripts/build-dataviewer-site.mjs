@@ -161,6 +161,18 @@ const firstPartyMassInertiaDiagnostic = JSON.parse(firstPartyMassInertiaDiagnost
 assert.match(firstPartyMassInertiaDiagnostic.state, /diagnostic regression after source inspection before root execution; not held-out/u);
 assert.equal(firstPartyMassInertiaDiagnostic.tolerance.absolute, 1e-9);
 assert.equal(firstPartyMassInertiaDiagnostic.tolerance.relative, 1e-10);
+const openmmLJCuratedFixturePath = 'tests/fixtures/openmm-lj-curated-reference.json';
+const openmmLJCuratedFixtureBytes = readFileSync(path.join(root, openmmLJCuratedFixturePath));
+const openmmLJCuratedFixtureSha256 = sha256(openmmLJCuratedFixtureBytes);
+assert.equal(openmmLJCuratedFixtureSha256, 'e369866f9c6ac5fccad987d3bf1672cdf01b13472f187927f3aba8f6fee2bd7d', 'frozen OpenMM LJ curated fixture changed');
+assert.equal(openmmLJCuratedFixtureBytes.length, 8302, 'OpenMM LJ fixture must retain its exact LF bytes');
+const openmmLJCuratedFixture = JSON.parse(openmmLJCuratedFixtureBytes.toString('utf8'));
+assert.equal(openmmLJCuratedFixture.cases.length, 4);
+assert.equal(openmmLJCuratedFixture.prospectiveTolerances.energyAbsoluteKjMol, 1e-7);
+assert.equal(openmmLJCuratedFixture.prospectiveTolerances.energyRelative, 1e-10);
+assert.equal(openmmLJCuratedFixture.prospectiveTolerances.forceAbsoluteKjMolNm, 1e-6);
+assert.equal(openmmLJCuratedFixture.prospectiveTolerances.forceRelative, 1e-10);
+assert.equal(openmmLJCuratedFixture.prospectiveTolerances.coordinateAbsoluteAngstrom, 1e-8);
 
 // The old R1 inventory is preserved as provenance. It describes the original
 // workbench build and is expressly superseded for final-site path claims.
@@ -244,6 +256,10 @@ const record = {
         sha256: firstPartyMassInertiaDiagnosticSha256, role: 'post-inspection numerical-stability diagnostic; not a curated example',
         componentTolerance: firstPartyMassInertiaDiagnostic.tolerance },
       note: 'The exact source-only mass-inertia fixtures remain out of the public site bundle.' },
+    openmmLJCuratedFixture: { sourceOnly: true, path: openmmLJCuratedFixturePath,
+      bytes: openmmLJCuratedFixtureBytes.length, sha256: openmmLJCuratedFixtureSha256,
+      cases: openmmLJCuratedFixture.cases.length, tolerances: openmmLJCuratedFixture.prospectiveTolerances,
+      note: 'Frozen exact-rational two-site LJ references for source and hosted UI checks; fixture remains source-only.' },
     note: 'Current catalogue entries exclude separately preserved archived research history. Twelve routes are integrated: six external engines and six original first-party techniques.' },
   orbitalLibrary: { path: 'dataviewer/orbitals/library.json', sha256: sha256(orbitalManifestBytes),
     sourceRepository: orbitalManifest.sourceRepository, sourceRef: orbitalManifest.sourceRef,

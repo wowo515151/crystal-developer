@@ -123,6 +123,7 @@ test('current solver browser checker covers all twelve integrated numeric and PN
   assert.match(checker, /clear script-visible result state/u);
   assert.match(checker, /No numeric results yet/u);
   assert.match(pagesWorkflow, /tests\/solver-curated-examples\.test\.mjs/u);
+  assert.match(pagesWorkflow, /tests\/openmm-lj-curated-fixture\.test\.mjs/u);
   assert.match(pagesWorkflow, /tests\/first-party-distance-geometry\.test\.mjs/u);
   assert.match(pagesWorkflow, /tests\/first-party-proper-superposition\.test\.mjs/u);
   assert.match(pagesWorkflow, /tests\/first-party-mass-inertia\.test\.mjs/u);
@@ -132,6 +133,11 @@ test('current solver browser checker covers all twelve integrated numeric and PN
   assert.match(siteBuilder, /first-party-mass-inertia-reference\.json/u);
   assert.match(siteBuilder, /first-party-mass-inertia-small-transverse-reference\.json/u);
   assert.match(siteBuilder, /6500293ecb83b2f1db069be4a829685366b7ec221a11f41347e4478a881f93e0/u);
+  assert.match(siteBuilder, /openmm-lj-curated-reference\.json/u);
+  assert.match(siteBuilder, /e369866f9c6ac5fccad987d3bf1672cdf01b13472f187927f3aba8f6fee2bd7d/u);
+  assert.match(checker, /openmm-lj-curated-fixture-is-bound/u);
+  assert.match(checker, /openmm-lj-four-curated-cases-match-frozen-reference-with-human-script-and-export/u);
+  assert.match(checker, /evidence\.checks\.length, 90/u);
   assert.match(pagesWorkflow, /tests\/first-party-gnm-correlation\.test\.mjs/u);
   assert.match(checker, /published-research-directory-separates-twelve-integrated-routes-from-eight-current-deferred-candidates/u);
   assert.match(checker, /candidateCount: 20, implementedCount: 12, researchOnlyCount: 0, skippedCount: 8/u);

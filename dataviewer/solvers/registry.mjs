@@ -95,6 +95,12 @@ export const solverRegistry = Object.freeze([Object.freeze({
   browserExecution: 'Pinned OpenMM 8.2 WebAssembly and the Molarium C bridge run in an owned same-origin worker; the worker verifies wrapper and WASM hashes before use.',
   outputEvidence: 'Reports energy and equal/opposite forces in native bridge units, analytic LJ residuals, and a 3D generic-site view of the supplied coordinates.',
   inputExample: { separationAngstrom: 4.5, sigmaNm: 0.3, epsilonKjMol: 1 },
+  curatedExamples: [
+    { id: 'lj-attractive-reference', label: 'Attractive pair · reference geometry', input: { separationAngstrom: 4.5, sigmaNm: 0.3, epsilonKjMol: 1 } },
+    { id: 'lj-zero-energy-repulsive-force', label: 'Zero potential · repulsive force', input: { separationAngstrom: 4, sigmaNm: 0.4, epsilonKjMol: 1 } },
+    { id: 'lj-attractive-tail-double-epsilon', label: 'Attractive tail · doubled epsilon', input: { separationAngstrom: 8, sigmaNm: 0.4, epsilonKjMol: 2 } },
+    { id: 'lj-repulsive-short-range', label: 'Short-range repulsive pair', input: { separationAngstrom: 4, sigmaNm: 0.5, epsilonKjMol: 0.5 } },
+  ],
   evidence: [
     { title: 'Pinned Molarium Local Lab 1.0.0 runtime manifest', url: 'https://molarium.org/local-lab-manifest.json', checkedAt: '2026-12-06' },
     { title: 'Reviewed OpenMM C bridge source', url: 'https://github.com/rafwiewiora/molarium/blob/f362735706a3455ab37f2a16d94acf9cbbccdc2e/openmm/molarium_openmm.cpp', checkedAt: '2026-12-06' },

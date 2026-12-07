@@ -294,6 +294,23 @@ async function run() {
     diagnosticRole: 'post-inspection numerical-stability regression only; not a held-out or curated fixture',
     diagnosticTolerance: massInertiaDiagnostic.tolerance,
   });
+  const openmmLJFixtureBytes = readFileSync(new URL('../tests/fixtures/openmm-lj-curated-reference.json', import.meta.url));
+  const openmmLJFixtureSha256 = sha256(openmmLJFixtureBytes);
+  assert.equal(openmmLJFixtureSha256, 'e369866f9c6ac5fccad987d3bf1672cdf01b13472f187927f3aba8f6fee2bd7d');
+  assert.equal(openmmLJFixtureBytes.length, 8302);
+  const openmmLJFixture = JSON.parse(openmmLJFixtureBytes.toString('utf8'));
+  assert.equal(openmmLJFixture.cases.length, 4);
+  assert.deepEqual(openmmLJFixture.cases.map(item => item.id), [
+    'lj-attractive-reference', 'lj-zero-energy-repulsive-force', 'lj-attractive-tail-double-epsilon', 'lj-repulsive-short-range',
+  ]);
+  assert.deepEqual(openmmLJFixture.prospectiveTolerances, {
+    energyAbsoluteKjMol: 1e-7, energyRelative: 1e-10, forceAbsoluteKjMolNm: 1e-6,
+    forceRelative: 1e-10, coordinateAbsoluteAngstrom: 1e-8,
+    comparison: 'abs(actual-expected) <= absolute + relative*abs(expected); fixed before new curated-case runtime observations; no tolerance fitting.',
+  });
+  check('openmm-lj-curated-fixture-is-bound', { sha256: openmmLJFixtureSha256, bytes: openmmLJFixtureBytes.length,
+    cases: openmmLJFixture.cases.map(item => item.id), prospectiveTolerances: openmmLJFixture.prospectiveTolerances,
+    sourceContext: 'Existing OpenMM route only; historical route source and default prior observation are unchanged.' });
   const { chromium } = await import('playwright');
   if (!BASE) localBase = await servePilot();
   const base = BASE || localBase;
@@ -889,6 +906,85 @@ async function run() {
   check('openmm-lj-energy-force-units-script-parity-and-changed-separation', {
     openmmVersion: ljHuman.provenance.openmmVersion, energyKjMol: ljEnergy, rightForceKjMolNm: metricSecondPass(ljHuman, 'Force on right site, X'),
     changedSeparationEnergyKjMol: metricSecondPass(changedLJ, 'OpenMM potential energy'), image: ljImage.name, imageSha256: ljImage.sha256,
+  });
+  const openmmCuratedObservations = [];
+  const expectedOpenmmMetricShape = [
+    ['OpenMM potential energy', 'kJ/mol'], ['Analytic LJ energy reference', 'kJ/mol'], ['Energy residual', 'kJ/mol'],
+    ['Force on left site, X', 'kJ/(mol nm)'], ['Force on right site, X', 'kJ/(mol nm)'],
+    ['Analytic right-site X force', 'kJ/(mol nm)'], ['Equal-and-opposite force residual', 'kJ/(mol nm)'],
+    ['Supplied site separation', 'angstrom'], ['Site count', 'generic LJ sites'],
+  ];
+  for (const fixtureCase of openmmLJFixture.cases) {
+    await loadCuratedExample('openmm-lj-pair', fixtureCase.id, fixtureCase.input);
+    const human = await runLoadedHuman('openmm-lj-pair');
+    assert.deepEqual(human.metrics.map(({ label, units }) => [label, units]), expectedOpenmmMetricShape,
+      `${fixtureCase.id}: report the existing ordered nine metrics and X-force outputs`);
+    const metric = label => metricSecondPass(human, label);
+    const { prospectiveTolerances: tolerance } = openmmLJFixture;
+    const expectedEnergy = rationalNumber(fixtureCase.expected.energyKjMol);
+    const expectedLeft = rationalNumber(fixtureCase.expected.leftForceXKjMolNm);
+    const expectedRight = rationalNumber(fixtureCase.expected.rightForceXKjMolNm);
+    const within = (actual, expected, absolute, relative = 0) => assert.ok(
+      Number.isFinite(actual) && Math.abs(actual - expected) <= absolute + relative * Math.abs(expected),
+      `${fixtureCase.id}: ${actual} differs from frozen ${expected}`);
+    for (const label of ['OpenMM potential energy', 'Analytic LJ energy reference']) {
+      within(metric(label), expectedEnergy, tolerance.energyAbsoluteKjMol, tolerance.energyRelative);
+    }
+    within(metric('Energy residual'), fixtureCase.expected.energyResidual, tolerance.energyAbsoluteKjMol, tolerance.energyRelative);
+    within(metric('Force on left site, X'), expectedLeft, tolerance.forceAbsoluteKjMolNm, tolerance.forceRelative);
+    within(metric('Force on right site, X'), expectedRight, tolerance.forceAbsoluteKjMolNm, tolerance.forceRelative);
+    within(metric('Analytic right-site X force'), expectedRight, tolerance.forceAbsoluteKjMolNm, tolerance.forceRelative);
+    within(metric('Equal-and-opposite force residual'), fixtureCase.expected.equalAndOppositeForceResidual,
+      tolerance.forceAbsoluteKjMolNm, tolerance.forceRelative);
+    within(metric('Supplied site separation'), fixtureCase.input.separationAngstrom, tolerance.coordinateAbsoluteAngstrom);
+    assert.equal(metric('Site count'), 2);
+    assert.deepEqual(human.network.nodeLabels, fixtureCase.expected.labels);
+    assert.deepEqual(human.network.edges, fixtureCase.expected.edges);
+    assert.equal(human.network.nodeValues, null);
+    assert.match(human.network.edgeMeaning, /nonbonded LJ pair interaction.*not a chemical bond/u);
+    assert.equal(human.network.nodeCoordinatesAngstrom.length, 2, `${fixtureCase.id}: return both supplied site triples`);
+    const expectedCoordinates = fixtureCase.expected.positionsAngstrom.map(point => point.map(rationalNumber));
+    for (let site = 0; site < 2; site++) {
+      assert.equal(human.network.nodeCoordinatesAngstrom[site].length, 3, `${fixtureCase.id}: each supplied site has three coordinates`);
+      for (let axis = 0; axis < 3; axis++) within(human.network.nodeCoordinatesAngstrom[site][axis], expectedCoordinates[site][axis], tolerance.coordinateAbsoluteAngstrom);
+    }
+    let viewerContained = null;
+    if (fixtureCase.id === openmmLJFixture.cases[0].id) {
+      const bounds = await page.evaluate(() => {
+        const frame = document.querySelector('.viewer-frame')?.getBoundingClientRect();
+        const canvas = document.querySelector('#viewer-host canvas')?.getBoundingClientRect();
+        return frame && canvas ? { frame: { left: frame.left, top: frame.top, right: frame.right, bottom: frame.bottom },
+          canvas: { left: canvas.left, top: canvas.top, right: canvas.right, bottom: canvas.bottom } } : null;
+      });
+      viewerContained = Boolean(bounds && bounds.canvas.left >= bounds.frame.left - 1 && bounds.canvas.top >= bounds.frame.top - 1
+        && bounds.canvas.right <= bounds.frame.right + 1 && bounds.canvas.bottom <= bounds.frame.bottom + 1);
+      assert.equal(viewerContained, true, 'default OpenMM canvas remains inside its visible viewer frame');
+    }
+    const script = await page.evaluate(async input => window.CrystalSolvers.run('openmm-lj-pair', input), fixtureCase.input);
+    assert.deepEqual(script, human, `${fixtureCase.id}: script API and human result must match`);
+    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#export-button').click()]);
+    assert.equal(download.suggestedFilename(), 'solver-result.json');
+    const exported = JSON.parse(readFileSync(await download.path(), 'utf8'));
+    assert.deepEqual(exported, human, `${fixtureCase.id}: exported JSON must match the human result`);
+    openmmCuratedObservations.push({ id: fixtureCase.id, input: fixtureCase.input,
+      energyKjMol: metric('OpenMM potential energy'), energyResidualKjMol: metric('Energy residual'),
+      leftForceXKjMolNm: metric('Force on left site, X'), rightForceXKjMolNm: metric('Force on right site, X'),
+      equalAndOppositeResidualKjMolNm: metric('Equal-and-opposite force residual'),
+      positionsAngstrom: human.network.nodeCoordinatesAngstrom, labels: human.network.nodeLabels,
+      edges: human.network.edges, humanMetrics: human.metrics,
+      humanPositionsAngstrom: human.network.nodeCoordinatesAngstrom,
+      scriptMetrics: script.metrics, scriptPositionsAngstrom: script.network.nodeCoordinatesAngstrom,
+      provenance: human.provenance,
+      viewerContained, exportFileName: download.suggestedFilename(), humanScriptParity: true, exportMatchesHuman: true });
+  }
+  assert.equal(openmmCuratedObservations.length, 4);
+  assert.ok(openmmCuratedObservations.every(item => item.humanScriptParity && item.exportMatchesHuman));
+  check('openmm-lj-four-curated-cases-match-frozen-reference-with-human-script-and-export', {
+    fixtureSha256: openmmLJFixtureSha256, caseObservations: openmmCuratedObservations,
+    defaultViewerContained: openmmCuratedObservations[0].viewerContained,
+    forceOutputScope: 'left and right X components only; no Y/Z force components are exposed or claimed',
+    geometryScope: 'two generic sites at the supplied coordinates; no optimization or chemical interpretation',
+    defaultSceneImage: ljImage.name, defaultSceneImageSha256: ljImage.sha256,
   });
   await page.locator('#input-json').fill(JSON.stringify({ ...ljInput, extra: true }));
   await page.locator('#run-button').click();
@@ -2067,7 +2163,7 @@ async function run() {
     requestFailureScope: 'Diagnostic only; may include worker termination during explicit cancellation or clear.',
     cspViolationCount: cspReport.count, cspSamples: cspReport.events.slice(0, 8),
   });
-  assert.equal(evidence.checks.length, 88, 'the full browser report contains 82 prior checks plus six mass-inertia checks');
+  assert.equal(evidence.checks.length, 90, 'the full browser report contains 88 prior checks plus two OpenMM curated-case checks');
 }
 
 try {

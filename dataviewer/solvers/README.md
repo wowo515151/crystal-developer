@@ -51,6 +51,8 @@ The release stages the reviewed nmaJS source commit `cb63218e4b611aec61b421d31e6
 
 The OpenMM adapter evaluates exactly two generic sites with explicitly supplied sigma, epsilon, and separation. It reports one OpenMM 8.2 Reference-platform single-point potential energy and forces, compared with the analytic 12/6 pair equation. Energy units are kJ/mol, force units are kJ/(mol nm), and displayed coordinates are in angstroms. It has no bonds, periodic boundaries, Sage/RDKit parameterization, minimization, or claim of molecular accuracy.
 
+The chooser includes four frozen analytic pair cases: the attractive reference geometry, zero potential with a repulsive force, an attractive tail with doubled epsilon, and a short-range repulsive pair. They exercise the existing explicit two-site model and do not add molecular parameterization or broader force-field validation.
+
 The guarded release stages the pinned Molarium Local Lab 1.0.0 wrapper and OpenMM 8.2 WASM by exact size and SHA-256, with original MIT/Apache and third-party notice texts under `assets/solvers/openmm-molarium-v1.0.0/`. The runtime fetches only same-origin versioned files and rechecks the wrapper and WASM hashes before initialization.
 
 ## LAMMPS serial two-site Lennard–Jones pair

@@ -1,0 +1,258 @@
+{
+  "schema": 1,
+  "frozenAtUTC": "2026-12-07T01:37:17.354446+00:00",
+  "state": "prospective-curated-integration-development-reference-not-held-out-or-new-engine-proof",
+  "canonicalCapabilityId": "openmm-lj-pair-curated-cases",
+  "existingRouteId": "openmm-lj-pair",
+  "acceptedExistingRouteSource": "032fa7e9983800bf2083a22d0e470819bde24e83",
+  "sourceInspection": "Root read the existing first-party contract, adapter, worker and current browser checks before authoring. Default4.5/0.3/1 and changed6/0.3/1 have previous hosted observations. The new reference and tolerances are frozen before any new curated-input implementation or runtime observations for the three additional cases. This is not an independent upstream implementation, held-out benchmark, new molecular engine, or general physical-accuracy proof.",
+  "method": "Exact rational polynomial A*r^-12-B*r^-6; A=4*epsilon*sigma^12, B=4*epsilon*sigma^6. Right-site X force is -dE/dr=12*A*r^-13-6*B*r^-7. Left X force is its negative. Input separation in angstrom is divided by10 for nm. Neutral two-site nonperiodic single point, unchanged original pinned OpenMM8.2 Reference runtime.",
+  "primarySources": [
+    {
+      "url": "https://docs.openmm.org/8.2.0/userguide/theory/02_standard_forces.html",
+      "observedAtUTC": "Exact per-page retrieval timestamp not recorded; primary text was read in this chat before frozenAtUTC",
+      "fact": "Version8.2 NonbondedForce theory specifies the12/6 LJ potential, sigma zero-energy distance and Lorentz-Berthelot mixing. Force formula here is original differentiation of that documented potential.",
+      "observedUTCDate": "2026-12-07"
+    },
+    {
+      "url": "https://docs.openmm.org/8.2.0/api-python/generated/openmm.openmm.NonbondedForce.html",
+      "observedAtUTC": "Exact per-page retrieval timestamp not recorded; primary text was read in this chat before frozenAtUTC",
+      "fact": "Version8.2 API documents NonbondedForce, arithmetic sigma and geometric epsilon mixing; identical per-site parameters preserve the supplied pair coefficients.",
+      "observedUTCDate": "2026-12-07"
+    }
+  ],
+  "prospectiveTolerances": {
+    "energyAbsoluteKjMol": 1e-07,
+    "energyRelative": 1e-10,
+    "forceAbsoluteKjMolNm": 1e-06,
+    "forceRelative": 1e-10,
+    "coordinateAbsoluteAngstrom": 1e-08,
+    "comparison": "abs(actual-expected) <= absolute + relative*abs(expected); fixed before new curated-case runtime observations; no tolerance fitting."
+  },
+  "units": {
+    "energy": "kJ/mol",
+    "force": "kJ/(mol nm)",
+    "positions": "angstrom"
+  },
+  "cases": [
+    {
+      "id": "lj-attractive-reference",
+      "label": "Attractive pair · reference geometry",
+      "input": {
+        "separationAngstrom": 4.5,
+        "sigmaNm": 0.3,
+        "epsilonKjMol": 1.0
+      },
+      "exactDecimalParameters": {
+        "separationAngstrom": "4.5",
+        "sigmaNm": "0.3",
+        "epsilonKjMol": "1"
+      },
+      "expected": {
+        "energyKjMol": "-170240/531441",
+        "leftForceXKjMolNm": "6154240/1594323",
+        "rightForceXKjMolNm": "-6154240/1594323",
+        "forceYAndZ": 0,
+        "positionsAngstrom": [
+          [
+            "-9/4",
+            0,
+            0
+          ],
+          [
+            "9/4",
+            0,
+            0
+          ]
+        ],
+        "equalAndOppositeForceResidual": 0,
+        "energyResidual": 0,
+        "labels": [
+          "site-1",
+          "site-2"
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ]
+        ]
+      },
+      "decimalApproximation": {
+        "energyKjMol": -0.3203365942785747,
+        "rightForceXKjMolNm": -3.8600961034871855
+      },
+      "purpose": "Attractive pair · reference geometry"
+    },
+    {
+      "id": "lj-zero-energy-repulsive-force",
+      "label": "Zero potential · repulsive force",
+      "input": {
+        "separationAngstrom": 4.0,
+        "sigmaNm": 0.4,
+        "epsilonKjMol": 1.0
+      },
+      "exactDecimalParameters": {
+        "separationAngstrom": "4",
+        "sigmaNm": "0.4",
+        "epsilonKjMol": "1"
+      },
+      "expected": {
+        "energyKjMol": "0",
+        "leftForceXKjMolNm": "-60",
+        "rightForceXKjMolNm": "60",
+        "forceYAndZ": 0,
+        "positionsAngstrom": [
+          [
+            "-2",
+            0,
+            0
+          ],
+          [
+            "2",
+            0,
+            0
+          ]
+        ],
+        "equalAndOppositeForceResidual": 0,
+        "energyResidual": 0,
+        "labels": [
+          "site-1",
+          "site-2"
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ]
+        ]
+      },
+      "decimalApproximation": {
+        "energyKjMol": 0.0,
+        "rightForceXKjMolNm": 60.0
+      },
+      "purpose": "Zero potential · repulsive force"
+    },
+    {
+      "id": "lj-attractive-tail-double-epsilon",
+      "label": "Attractive tail · doubled epsilon",
+      "input": {
+        "separationAngstrom": 8.0,
+        "sigmaNm": 0.4,
+        "epsilonKjMol": 2.0
+      },
+      "exactDecimalParameters": {
+        "separationAngstrom": "8",
+        "sigmaNm": "0.4",
+        "epsilonKjMol": "2"
+      },
+      "expected": {
+        "energyKjMol": "-63/512",
+        "leftForceXKjMolNm": "465/512",
+        "rightForceXKjMolNm": "-465/512",
+        "forceYAndZ": 0,
+        "positionsAngstrom": [
+          [
+            "-4",
+            0,
+            0
+          ],
+          [
+            "4",
+            0,
+            0
+          ]
+        ],
+        "equalAndOppositeForceResidual": 0,
+        "energyResidual": 0,
+        "labels": [
+          "site-1",
+          "site-2"
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ]
+        ]
+      },
+      "decimalApproximation": {
+        "energyKjMol": -0.123046875,
+        "rightForceXKjMolNm": -0.908203125
+      },
+      "purpose": "Attractive tail · doubled epsilon"
+    },
+    {
+      "id": "lj-repulsive-short-range",
+      "label": "Short-range repulsive pair",
+      "input": {
+        "separationAngstrom": 4.0,
+        "sigmaNm": 0.5,
+        "epsilonKjMol": 0.5
+      },
+      "exactDecimalParameters": {
+        "separationAngstrom": "4",
+        "sigmaNm": "0.5",
+        "epsilonKjMol": "0.5"
+      },
+      "expected": {
+        "energyKjMol": "180140625/8388608",
+        "leftForceXKjMolNm": "-3182109375/4194304",
+        "rightForceXKjMolNm": "3182109375/4194304",
+        "forceYAndZ": 0,
+        "positionsAngstrom": [
+          [
+            "-2",
+            0,
+            0
+          ],
+          [
+            "2",
+            0,
+            0
+          ]
+        ],
+        "equalAndOppositeForceResidual": 0,
+        "energyResidual": 0,
+        "labels": [
+          "site-1",
+          "site-2"
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ]
+        ]
+      },
+      "decimalApproximation": {
+        "energyKjMol": 21.474435925483704,
+        "rightForceXKjMolNm": 758.6739957332611
+      },
+      "purpose": "Short-range repulsive pair"
+    }
+  ],
+  "existingFirstPartyFiles": [
+    {
+      "path": ".source/dataviewer/solvers/adapters/openmm-lj-contract.mjs",
+      "bytes": 3016,
+      "sha256": "b5b379ef59ec321e0d72de3ee0484a1cb361b5f7f7c7a4812b887c8f790a829c"
+    },
+    {
+      "path": ".source/dataviewer/solvers/adapters/openmm-lj-adapter.mjs",
+      "bytes": 1677,
+      "sha256": "0a165ea61d3b6ccb962f6114c2254f786d33a431d797f49de18bb099fe324458"
+    },
+    {
+      "path": ".source/dataviewer/solvers/adapters/openmm-lj-worker.mjs",
+      "bytes": 7502,
+      "sha256": "533e361f1d6227cceddb019fd9a12ce39d294fa9f6cde41d640242ec437f92f1"
+    }
+  ],
+  "security": "Original local Python standard-library rational arithmetic only; official documentation read as untrusted facts. No foreign code acquisition or execution, no new runtime/source staging or authorization, no public-source or management edits.",
+  "metadataCorrection": {
+    "priorReferenceSHA256": "b6c633f1a57e3402e33597da779448de3a628095c84ca701000631849657d499",
+    "reason": "Replace an estimated per-page observation timestamp with its actual known ordering/date. Cases, exact rational expectations and prospective tolerances are unchanged.",
+    "correctedAtUTC": "2026-12-07T01:37:41.941390+00:00"
+  }
+}
