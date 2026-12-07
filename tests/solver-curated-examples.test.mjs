@@ -11,6 +11,7 @@ const fixture = (path, expectedSha256, expectedBytes = null) => {
   return JSON.parse(bytes.toString('utf8'));
 };
 const huckel = fixture('./fixtures/huckel-analytic-reference.json', '7eb7010c75245975a308371a6315303c15c95428a4ddfb1b8f5ddd3f7a5483ac');
+const huckelFused = fixture('./fixtures/huckel-fused-graph-reference.json', 'db99fdbf12d6fd2aa6b406122244af857ebd8a743d59573e428e25ff38418b31', 74731);
 const gnm = fixture('./fixtures/first-party-gnm-cube-reference.json', '729f70f4059ad2b1a4f65917de302507404dd018f25e62931ef8215d38a1354a');
 const anmBytes = readFileSync(new URL('./fixtures/first-party-anm-tetrahedron-reference.json', import.meta.url));
 assert.equal(createHash('sha256').update(anmBytes).digest('hex'), '91c84fb9700f0a151305a8c60eda1948cacd6145d5351fd3ff9297d397cbf4f1');
@@ -34,10 +35,10 @@ const pointCharge = fixture('./fixtures/first-party-point-charge-coulomb-referen
 const debye = fixture('./fixtures/first-party-debye-point-scattering-reference.json', 'f4ed5a6cde02a644cc48c4da0be6263d8707a6e8cb40c8b6b45cb24dd32f9581', 48707);
 const signedTorsion = fixture('./fixtures/first-party-signed-torsion-geometry-reference.json', 'd6ddbe62a0ade9bfc3bd3cc473a0deb32574478b211ef99d8dc2c5a0d58e7a56', 111621);
 
-test('script list exposes exactly forty-six curated inputs matching frozen references', () => {
+test('script list exposes exactly forty-eight curated inputs matching frozen references', () => {
   const routes = new Map(publicSolverList().map(entry => [entry.id, entry]));
   const expected = [
-    ['huckel-pi', huckel.cases.filter(item => ['benzene-c6-cycle', 'open-c6-zigzag-chain'].includes(item.input.name))],
+    ['huckel-pi', [...huckel.cases.filter(item => ['benzene-c6-cycle', 'open-c6-zigzag-chain'].includes(item.input.name)), ...huckelFused.cases]],
     ['first-party-gnm', gnm.cases.filter(item => ['cube-edges-cutoff-4-1', 'cube-distance-1-or-2-cutoff-5-5'].includes(item.input.name))],
     ['first-party-anm', anm.positiveCases],
     ['first-party-distance-geometry', distance.positiveCases],
@@ -62,7 +63,7 @@ test('script list exposes exactly forty-six curated inputs matching frozen refer
       count++;
     }
   }
-  assert.equal(count, 46);
+  assert.equal(count, 48);
   const allListed = publicSolverList().flatMap(route => route.examples.map(item => `${route.id}:${item.id}`)).sort();
   assert.deepEqual(allListed, [
     'first-party-anm:anm-tetrahedron-full-gamma1', 'first-party-anm:anm-tetrahedron-full-gamma2',
@@ -72,6 +73,7 @@ test('script list exposes exactly forty-six curated inputs matching frozen refer
     'first-party-proper-superposition:tetra-proper-rotation-translation', 'first-party-proper-superposition:tetra-scale-fixed-at-one',
     'first-party-proper-superposition:anisotropic-tetra-reflection-proper-only', 'first-party-proper-superposition:planar-noncollinear-triangle',
     'huckel-pi:benzene-c6-cycle', 'huckel-pi:open-c6-zigzag-chain',
+    'huckel-pi:fused-six-six-c10', 'huckel-pi:fused-five-seven-c10',
     'first-party-mass-inertia:anisotropic-tetra-equal-mass', 'first-party-mass-inertia:anisotropic-tetra-double-mass',
     'first-party-mass-inertia:unequal-diatomic-linear', 'first-party-mass-inertia:isotropic-tetra-degenerate',
     'first-party-mass-inertia:anisotropic-tetra-oblique-rotated', 'first-party-mass-inertia:coincident-positive-mass-sites',
@@ -87,7 +89,7 @@ test('script list exposes exactly forty-six curated inputs matching frozen refer
     'first-party-signed-torsion-geometry:torsion-atan2-four-three', 'first-party-signed-torsion-geometry:torsion-two-queries-rigid-transform',
     'lammps-lj-pair:harmonic-angle-right-angle', 'lammps-lj-pair:harmonic-bond-baseline',
     'lammps-lj-pair:harmonic-bond-force-constant-scale', 'lammps-lj-pair:harmonic-combined-bond-and-angle',
-  ].sort(), 'only the forty-six explicitly reviewed examples are listed');
+  ].sort(), 'only the forty-eight explicitly reviewed examples are listed');
   assert.deepEqual(routes.get('huckel-pi').inputExample, routes.get('huckel-pi').examples[0].input);
   assert.deepEqual(routes.get('first-party-gnm').inputExample, routes.get('first-party-gnm').examples[0].input);
   assert.deepEqual(routes.get('first-party-anm').inputExample, routes.get('first-party-anm').examples[0].input);

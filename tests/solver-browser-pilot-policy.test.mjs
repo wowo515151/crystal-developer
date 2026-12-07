@@ -58,6 +58,11 @@ test('current solver browser checker covers all fifteen integrated numeric and P
   assert.match(checker, /published-webgpu-q-manifest-binds-cpu-bundle/u);
   assert.match(checker, /huckel-pi-benzene\.png/u);
   assert.match(checker, /huckel-benzene-human-and-script-match-frozen-spectrum-populations-bond-orders-and-graph/u);
+  assert.match(checker, /first-party-huckel-fused-graph-reference-fixture-is-frozen-and-bound/u);
+  assert.match(checker, /check\(`huckel-\$\{input\.name\}-human-script-match-frozen-metrics-coordinates-and-graph`/u);
+  assert.match(checker, /\['fused-six-six-c10', 'fused-five-seven-c10'\]/u);
+  assert.match(checker, /huckel-fused-six-six\.png/u);
+  assert.match(checker, /huckel-fused-five-seven\.png/u);
   assert.match(checker, /huckel-open-c6-chain-matches-full-frozen-spectrum-populations-and-caller-edge-order/u);
   assert.match(checker, /huckel-square-c4-partial-frontier-degeneracy-is-rejected-without-stale-or-exportable-results/u);
   assert.match(checker, /huckel-cancellation-and-clear-remove-worker-results-and-geometry/u);
@@ -166,13 +171,14 @@ test('current solver browser checker covers all fifteen integrated numeric and P
   assert.match(siteBuilder, /fa97bc574efdcfcfbb516a5b39a12640ad4e055edfbb3f2aa3a32075852181e0/u);
   assert.match(checker, /openmm-lj-curated-fixture-is-bound/u);
   assert.match(checker, /openmm-lj-four-curated-cases-match-frozen-reference-with-human-script-and-export/u);
-  assert.match(checker, /evidence\.checks\.length, 121/u);
+  assert.match(checker, /evidence\.checks\.length, 124/u);
   assert.match(pagesWorkflow, /tests\/lammps-lj-curated-fixture\.test\.mjs/u);
   assert.match(pagesWorkflow, /tests\/first-party-gnm-correlation\.test\.mjs/u);
   assert.match(checker, /published-research-directory-separates-fifteen-integrated-routes-from-five-current-deferred-candidates/u);
   assert.match(checker, /candidateCount: 20, implementedCount: 15, researchOnlyCount: 0, skippedCount: 5/u);
   assert.match(checker, /archivedCandidateCount: 7/u);
   assert.match(checker, /adapterRouteCount: 15/u);
+  assert.match(siteBuilder, /Fifteen routes are integrated: six external engines and nine original first-party techniques/u);
   assert.match(checker, /alphafold2-gnps-browser/u);
   assert.match(checker, /all-fifteen-solver-routes-zero-page-console-external-http-and-csp-errors/u);
   assert.match(checker, /page\.locator\('#directory \.solver-card'\)\.count\(\), 15, 'only the fifteen integrated browser routes/u);
@@ -192,6 +198,9 @@ test('current solver browser checker covers all fifteen integrated numeric and P
   assert.match(checker, /c34df0b43d1f9933d20e1e3ed1cf677e3aa99425e1eb02c90cfe7d85de2bb413/u);
   assert.match(checker, /7b733a200d93f72a1d8caac544d7d885e82762cac697bf3cfe39ea681865114d/u);
   assert.match(checker, /7eb7010c75245975a308371a6315303c15c95428a4ddfb1b8f5ddd3f7a5483ac/u);
+  assert.match(siteBuilder, /firstPartyHuckelFusedGraphFixture/u);
+  assert.match(siteBuilder, /huckel-fused-graph-reference\.json/u);
+  assert.match(siteBuilder, /db99fdbf12d6fd2aa6b406122244af857ebd8a743d59573e428e25ff38418b31/u);
   assert.match(checker, /first-party-huckel-license-resolves-to-exact-project-license-bytes/u);
   assert.match(siteBuilder, /assert\.deepEqual\(readFileSync\(path\.join\(dist, 'LICENSE'\)\), projectLicenseBytes/u);
   assert.match(siteBuilder, /publishedPath: 'LICENSE'[\s\S]*?exactCopy: true/u);

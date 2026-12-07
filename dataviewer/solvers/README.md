@@ -26,6 +26,10 @@ The independent numerical check is limited to H₂ at 0.735 Å with RHF/STO-3G, 
 
 A separate private hosted Chrome trial verified the pinned xtb-wasm/OCC runtime on neutral closed-shell water against a native xTB reference. The proposed shared adapter, isolated package lock, bundler, and license/source packet are retained under `solver-pipeline/occ-runtime/`. This route is skipped in the current public release: the native source/build recipe uses floating dependencies and the original resolved-source artifact is unavailable, so corresponding-source closure for the shipped WASM has not been established. The method is not registered in the public app and its runtime is not staged in the Pages build. Revisit after original resolved-source provenance or a separately reviewed pinned-source build is available.
 
+## First-party Hückel π graph model
+
+The Hückel chooser includes the existing benzene cycle and six-site path plus two ten-site fused graphs (6+6 and 5+7 rings). The two fused inputs supply ten schematic carbon pz coordinates and eleven conjugation edges; the graph defines the adjacency Hamiltonian, not the coordinates. The frozen references compare all orbital energies, pi-only energy, frontier gap, site populations and caller-ordered edge bond orders. These are analytic development fixtures under illustrative unfitted α=0 and β=−1 eV parameters, not experimental or held-out validation. The visualization shows supplied labeled graph points, not atomistic geometry or orbital shapes.
+
 ## nmaJS Gaussian Network Model
 
 The nmaJS adapter accepts 2–64 finite coordinate triples, a positive distance cutoff, and a requested count of positive modes. It reports the pinned engine's Kirchhoff graph eigenvalues and relative, uncalibrated node fluctuation scores. A connected contact graph is required. The 3D view renders supplied site coordinates, GNM contact edges, and relative node scores; edges are spatial contacts, not chemical bonds, and scalar GNM values do not define unique displacement directions. It does not calculate energy or molecular dynamics.

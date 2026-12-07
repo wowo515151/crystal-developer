@@ -201,6 +201,18 @@ export const solverRegistry = Object.freeze([Object.freeze({
       coordinatesAngstrom: [[0, 0, 0], [1.4, 0, 0], [2.1, 1.212435565298214, 0], [3.5, 1.212435565298214, 0], [4.2, 2.424871130596428, 0], [5.6, 2.424871130596428, 0]],
       conjugationEdges: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]], electronCount: 6, alphaEv: 0, betaEv: -1,
     } },
+    { id: 'fused-six-six-c10', label: 'Fused 6+6 · ten-site π graph', input: {
+      name: 'fused-six-six-c10',
+      coordinatesAngstrom: [[0, 1, 0], [0, -1, 0], [-1, -2, 0], [-3, -1, 0], [-3, 1, 0], [-1, 2, 0], [1, -2, 0], [3, -1, 0], [3, 1, 0], [1, 2, 0]],
+      conjugationEdges: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [0, 5], [1, 6], [6, 7], [7, 8], [8, 9], [0, 9]],
+      electronCount: 10, alphaEv: 0, betaEv: -1,
+    } },
+    { id: 'fused-five-seven-c10', label: 'Fused 5+7 · ten-site π graph', input: {
+      name: 'fused-five-seven-c10',
+      coordinatesAngstrom: [[0, 1, 0], [0, -1, 0], [-2, -1.5, 0], [-3, 0, 0], [-2, 1.5, 0], [1, -2, 0], [3, -2, 0], [4, 0, 0], [3, 2, 0], [1, 2, 0]],
+      conjugationEdges: [[0, 1], [1, 2], [2, 3], [3, 4], [0, 4], [1, 5], [5, 6], [6, 7], [7, 8], [8, 9], [0, 9]],
+      electronCount: 10, alphaEv: 0, betaEv: -1,
+    } },
   ],
   evidence: [
     { title: 'MIT 5.61 lecture 26 · Hückel theory', url: 'https://ocw.mit.edu/courses/5-61-physical-chemistry-fall-2017/0d3d7427e4180c2e1b59bb0c09827092_MIT5_61F17_lec26.pdf', checkedAt: '2026-12-06' },

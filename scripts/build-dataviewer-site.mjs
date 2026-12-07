@@ -194,6 +194,22 @@ assert.equal(firstPartyDebyeFixture.tolerances.centeredCoordinate.absolute, 1e-1
 assert.deepEqual(firstPartyDebyeFixture.cases.map(item => item.expectedOutput.metrics.length), [7, 7, 7, 7]);
 assert.deepEqual(firstPartyDebyeFixture.cases.map(item => item.input.coordinatesReduced.length * 3), [6, 6, 9, 9]);
 
+const firstPartyHuckelFusedFixturePath = 'tests/fixtures/huckel-fused-graph-reference.json';
+const firstPartyHuckelFusedFixtureBytes = readFileSync(path.join(root, firstPartyHuckelFusedFixturePath));
+const firstPartyHuckelFusedFixtureSha256 = sha256(firstPartyHuckelFusedFixtureBytes);
+assert.equal(firstPartyHuckelFusedFixtureSha256, 'db99fdbf12d6fd2aa6b406122244af857ebd8a743d59573e428e25ff38418b31', 'frozen fused-graph Hückel reference changed');
+assert.equal(firstPartyHuckelFusedFixtureBytes.length, 74731, 'fused-graph Hückel reference must retain exact source bytes');
+assert.equal(firstPartyHuckelFusedFixtureBytes.includes(0x0d), false, 'fused-graph Hückel reference must be LF-only');
+const firstPartyHuckelFusedFixture = JSON.parse(firstPartyHuckelFusedFixtureBytes.toString('utf8'));
+assert.equal(firstPartyHuckelFusedFixture.schema, 'crystaldeveloper.huckel-fused-graph-independent-reference.v1');
+assert.equal(firstPartyHuckelFusedFixture.cases.length, 2);
+assert.deepEqual(firstPartyHuckelFusedFixture.cases.map(item => item.input.name), ['fused-six-six-c10', 'fused-five-seven-c10']);
+assert.deepEqual(firstPartyHuckelFusedFixture.cases.map(item => item.expectedMetricsExcludingResidual.length), [37, 37]);
+assert.deepEqual(firstPartyHuckelFusedFixture.cases.map(item => item.scalarCounts.suppliedCoordinateComponents), [30, 30]);
+assert.equal(firstPartyHuckelFusedFixture.tolerances.orbitalEnergyEv, 1e-9);
+assert.equal(firstPartyHuckelFusedFixture.tolerances.sitePopulation, 1e-9);
+assert.equal(firstPartyHuckelFusedFixture.tolerances.bondOrder, 1e-9);
+
 const firstPartySignedTorsionFixturePath = 'tests/fixtures/first-party-signed-torsion-geometry-reference.json';
 const firstPartySignedTorsionFixtureBytes = readFileSync(path.join(root, firstPartySignedTorsionFixturePath));
 const firstPartySignedTorsionFixtureSha256 = sha256(firstPartySignedTorsionFixtureBytes);
@@ -296,6 +312,13 @@ const record = {
       caseCount: firstPartyGnmCorrelationFixture.cases.length, normalizedCorrelationTolerance: firstPartyGnmCorrelationFixture.tolerances.absoluteNormalizedCorrelation,
       covarianceTolerance: firstPartyGnmCorrelationFixture.tolerances.absoluteCovariance,
       note: 'Frozen independent exact correlation rows and covariance matrices for source/browser verification; fixture remains source-only.' },
+    firstPartyHuckelFusedGraphFixture: { sourceOnly: true, path: firstPartyHuckelFusedFixturePath,
+      bytes: firstPartyHuckelFusedFixtureBytes.length, sha256: firstPartyHuckelFusedFixtureSha256,
+      cases: firstPartyHuckelFusedFixture.cases.map(item => item.input.name),
+      analyticMetricsPerCase: firstPartyHuckelFusedFixture.cases.map(item => item.scalarCounts.analyticScalars),
+      exactCountMetricsPerCase: firstPartyHuckelFusedFixture.cases.map(item => item.scalarCounts.exactCountMetrics),
+      suppliedCoordinateComponentsPerCase: firstPartyHuckelFusedFixture.cases.map(item => item.scalarCounts.suppliedCoordinateComponents),
+      note: 'Frozen original analytic development references for two supplied fused carbon pz graphs; source-only and not copied into the public bundle.' },
     firstPartyAnmVerificationFixture: { sourceOnly: true, path: firstPartyAnmFixturePath,
       bytes: firstPartyAnmFixtureBytes.length, sha256: firstPartyAnmFixtureSha256,
       positiveCases: firstPartyAnmFixture.positiveCases.length, negativeCases: firstPartyAnmFixture.negativeCases.length,
@@ -341,7 +364,7 @@ const record = {
       cases: lammpsLJCuratedFixture.cases.length, metricCountPerCase: 7,
       tolerancePolicy: lammpsLJCuratedFixture.tolerancePolicy,
       note: 'Frozen analytic development references for the existing two-site reduced LJ route; fixture remains source-only and does not claim new-engine qualification or physical accuracy.' },
-    note: 'Current catalogue entries exclude separately preserved archived research history. Fourteen routes are integrated: six external engines and eight original first-party techniques.' },
+    note: 'Current catalogue entries exclude separately preserved archived research history. Fifteen routes are integrated: six external engines and nine original first-party techniques.' },
   orbitalLibrary: { path: 'dataviewer/orbitals/library.json', sha256: sha256(orbitalManifestBytes),
     sourceRepository: orbitalManifest.sourceRepository, sourceRef: orbitalManifest.sourceRef,
     sourceCommit: orbitalManifest.sourceCommit, workflowRunId: orbitalManifest.workflowRunId,

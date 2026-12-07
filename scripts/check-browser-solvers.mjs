@@ -18,7 +18,7 @@ const REPORT = path.join(OUTPUT, 'solver-browser.json');
 const SITE_ROOT = path.resolve('dist');
 const MAX_JSON = 1_000_000;
 const MAX_PNG = 8 * 1024 * 1024;
-const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'first-party-gnm-cube.png', 'first-party-anm-tetrahedron.png', 'first-party-distance-geometry-tetrahedron.png', 'first-party-proper-superposition.png', 'first-party-mass-inertia.png', 'first-party-point-charge-coulomb.png', 'first-party-debye-point-scattering.png', 'first-party-signed-torsion-geometry.png', 'lammps-harmonic-valence.png']);
+const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'huckel-fused-six-six.png', 'huckel-fused-five-seven.png', 'first-party-gnm-cube.png', 'first-party-anm-tetrahedron.png', 'first-party-distance-geometry-tetrahedron.png', 'first-party-proper-superposition.png', 'first-party-mass-inertia.png', 'first-party-point-charge-coulomb.png', 'first-party-debye-point-scattering.png', 'first-party-signed-torsion-geometry.png', 'lammps-harmonic-valence.png']);
 const LAMMPS_ASSET_PREFIX = 'assets/solvers/lammps-js-1.6.2-c6e5499/';
 const LAMMPS_ARCHIVE_MAX_BYTES = 100 * 1024 * 1024;
 const LAMMPS_MODULE_MAX_BYTES = 20 * 1024 * 1024;
@@ -219,6 +219,28 @@ async function run() {
   assert.equal(huckelFixture.schema, 'crystaldeveloper.first-party-huckel-closed-form-reference.v1');
   assert.deepEqual(huckelFixture.cases.map(item => item.input.name), ['benzene-c6-cycle', 'open-c6-zigzag-chain', 'square-c4-frontier-degeneracy-negative']);
   check('first-party-huckel-analytic-reference-fixture-is-frozen', { sha256: huckelFixtureSha256, caseCount: huckelFixture.cases.length });
+  const huckelFusedFixtureBytes = readFileSync(new URL('../tests/fixtures/huckel-fused-graph-reference.json', import.meta.url));
+  const huckelFusedFixtureSha256 = sha256(huckelFusedFixtureBytes);
+  assert.equal(huckelFusedFixtureSha256, 'db99fdbf12d6fd2aa6b406122244af857ebd8a743d59573e428e25ff38418b31');
+  assert.equal(huckelFusedFixtureBytes.length, 74731);
+  assert.equal(huckelFusedFixtureBytes.includes(0x0d), false);
+  const huckelFusedFixture = JSON.parse(huckelFusedFixtureBytes.toString('utf8'));
+  assert.equal(huckelFusedFixture.schema, 'crystaldeveloper.huckel-fused-graph-independent-reference.v1');
+  assert.equal(huckelFusedFixture.state, 'generated-analytic-development-fixtures-not-target-observations');
+  assert.deepEqual(huckelFusedFixture.cases.map(item => item.input.name), ['fused-six-six-c10', 'fused-five-seven-c10']);
+  assert.deepEqual(huckelFusedFixture.cases.map(item => item.expectedMetricsExcludingResidual.length), [37, 37]);
+  assert.deepEqual(huckelFusedFixture.cases.map(item => item.scalarCounts.exactCountMetrics), [4, 4]);
+  assert.deepEqual(huckelFusedFixture.cases.map(item => item.scalarCounts.suppliedCoordinateComponents), [30, 30]);
+  assert.deepEqual([huckelFusedFixture.tolerances.orbitalEnergyEv, huckelFusedFixture.tolerances.totalPiEnergyEv,
+    huckelFusedFixture.tolerances.frontierGapEv, huckelFusedFixture.tolerances.sitePopulation, huckelFusedFixture.tolerances.bondOrder],
+    [1e-9, 1e-9, 1e-9, 1e-9, 1e-9]);
+  check('first-party-huckel-fused-graph-reference-fixture-is-frozen-and-bound', {
+    sha256: huckelFusedFixtureSha256, bytes: huckelFusedFixtureBytes.length, caseIds: huckelFusedFixture.cases.map(item => item.input.name),
+    analyticMetricScalars: huckelFusedFixture.cases.reduce((sum, item) => sum + item.scalarCounts.analyticScalars, 0),
+    exactCountMetrics: huckelFusedFixture.cases.reduce((sum, item) => sum + item.scalarCounts.exactCountMetrics, 0),
+    suppliedCoordinateComponents: huckelFusedFixture.cases.reduce((sum, item) => sum + item.scalarCounts.suppliedCoordinateComponents, 0),
+    frozenComparisonTolerances: huckelFusedFixture.tolerances, sourceOnly: true,
+  });
   const anmFixtureBytes = readFileSync(new URL('../tests/fixtures/first-party-anm-tetrahedron-reference.json', import.meta.url));
   const anmFixtureSha256 = sha256(anmFixtureBytes);
   assert.equal(anmFixtureSha256, '91c84fb9700f0a151305a8c60eda1948cacd6145d5351fd3ff9297d397cbf4f1', 'frozen first-party ANM reference fixture changed');
@@ -1498,6 +1520,43 @@ async function run() {
       edgeBondOrders: reference.edgeBondOrders.map(({ edge }) => metricValue(`Pi bond order edge ${edge[0] + 1}-${edge[1] + 1}`)),
       maxEigenpairResidualEv: metricValue('Maximum eigenpair residual') };
   };
+  const assertHuckelFusedReference = (result, fixtureCase, label) => {
+    const expectedMetrics = fixtureCase.expectedMetricsExcludingResidual;
+    assert.equal(result.metrics.length, 38, `${label} must retain 37 ordered references plus one residual diagnostic`);
+    assert.deepEqual(result.metrics.slice(0, 37).map(({ label: metricLabel, units }) => ({ label: metricLabel, units })),
+      expectedMetrics.map(({ label: metricLabel, units }) => ({ label: metricLabel, units })), `${label} ordered metric labels and units`);
+    const countLabels = new Set(['Site count', 'Conjugation edge count', 'Electron count', 'Occupied orbital count']);
+    const observedMetrics = result.metrics.slice(0, 37).map((metric, index) => {
+      const expected = expectedMetrics[index];
+      if (countLabels.has(expected.label)) assert.equal(metric.value, expected.value, `${label} ${expected.label}`);
+      else {
+        const tolerance = expected.label.startsWith('Orbital ') ? huckelFusedFixture.tolerances.orbitalEnergyEv
+          : expected.label === 'Total pi-electronic energy' ? huckelFusedFixture.tolerances.totalPiEnergyEv
+            : expected.label === 'Closed-shell frontier gap' ? huckelFusedFixture.tolerances.frontierGapEv
+              : expected.label.startsWith('Pi population') ? huckelFusedFixture.tolerances.sitePopulation
+                : huckelFusedFixture.tolerances.bondOrder;
+        assert.ok(Math.abs(metric.value - expected.value) <= tolerance, `${label} ${expected.label} differs from the frozen analytic reference`);
+      }
+      return { label: metric.label, units: metric.units, value: metric.value };
+    });
+    const residual = result.metrics[37];
+    assert.equal(residual.label, 'Maximum eigenpair residual');
+    assert.equal(residual.units, 'eV (2-norm)');
+    const residualValue = finite(residual.value, `${label} residual`);
+    assert.ok(residualValue >= 0 && residualValue <= 1e-10, `${label} residual must be nonnegative and within the existing bound`);
+    assert.equal(result.network?.label, `Hückel pi graph · ${fixtureCase.input.name}`);
+    assert.deepEqual(result.network?.nodeCoordinatesAngstrom, fixtureCase.input.coordinatesAngstrom);
+    assert.deepEqual(result.network?.nodeLabels, fixtureCase.expectedNetwork.nodeLabels);
+    assert.deepEqual(result.network?.edges, fixtureCase.input.conjugationEdges);
+    assert.equal(result.network?.nodeValues?.length, 10);
+    assert.match(result.network?.nodeValueMeaning || '', /closed-shell pi population per carbon pz site in this Hückel model; not spatially calibrated density/u);
+    result.network.nodeValues.forEach((value, index) => assert.ok(Math.abs(value - fixtureCase.expectedNetwork.nodeValues[index]) <= huckelFusedFixture.tolerances.sitePopulation));
+    assert.match(result.network?.edgeMeaning || '', /topology defines the Hamiltonian/u);
+    assert.match(result.summary || '', /coordinates are display-only/u);
+    return { metrics: observedMetrics, residual: { label: residual.label, units: residual.units, value: residual.value },
+      nodeCoordinatesAngstrom: result.network.nodeCoordinatesAngstrom, nodeLabels: result.network.nodeLabels,
+      edges: result.network.edges, nodeValues: result.network.nodeValues, summary: result.summary, edgeMeaning: result.network.edgeMeaning };
+  };
   const benzeneInput = huckelCases['benzene-c6-cycle'].input;
   await openSolver('huckel-pi');
   const huckelLicenseLink = page.locator('#evidence-content a').filter({ hasText: 'View bundled license.' });
@@ -1533,6 +1592,74 @@ async function run() {
   });
 
   const chainInput = huckelCases['open-c6-zigzag-chain'].input;
+  for (const fixtureCase of huckelFusedFixture.cases) {
+    const input = fixtureCase.input;
+    await loadCuratedExample('huckel-pi', input.name, input);
+    const human = await runLoadedHuman('huckel-pi');
+    const humanStatus = await page.locator('#run-status').getAttribute('data-kind');
+    assert.equal(humanStatus, 'success');
+    const humanState = await page.evaluate(() => window.CrystalSolvers.getState());
+    assert.equal(humanState.activeSolverId, 'huckel-pi');
+    assert.equal(humanState.hasResult, true);
+    assert.deepEqual(humanState.result, human, `${input.name} human API state must hold the displayed result`);
+    const humanObserved = assertHuckelFusedReference(human, fixtureCase, `${input.name} human`);
+    assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'GRAPH · INTERACTIVE 3D');
+    assert.equal(await page.locator('#viewer-overlay').isHidden(), true);
+    assert.equal(await page.locator('#reset-camera').isDisabled(), false);
+    const geometryNote = await page.locator('#geometry-note').textContent();
+    assert.ok(geometryNote.includes(human.network.label), `${input.name} geometry note must identify the current supplied graph`);
+    assert.match(geometryNote, /user-specified conjugation graph edge.*not inferred from coordinates/u);
+    assert.match(geometryNote, /closed-shell pi population per carbon pz site in this Hückel model; not spatially calibrated density/u);
+    const imageName = input.name === 'fused-six-six-c10' ? 'huckel-fused-six-six.png' : 'huckel-fused-five-seven.png';
+    const screenshot = capture(imageName, await page.locator('#viewer-host canvas').first().screenshot());
+    const bounds = await page.evaluate(() => {
+      const frame = document.querySelector('.viewer-frame')?.getBoundingClientRect();
+      const canvas = document.querySelector('#viewer-host canvas')?.getBoundingClientRect();
+      return frame && canvas ? { frame: { left: frame.left, top: frame.top, right: frame.right, bottom: frame.bottom },
+        canvas: { left: canvas.left, top: canvas.top, right: canvas.right, bottom: canvas.bottom } } : null;
+    });
+    assert.ok(bounds && bounds.canvas.left >= bounds.frame.left - 1 && bounds.canvas.top >= bounds.frame.top - 1
+      && bounds.canvas.right <= bounds.frame.right + 1 && bounds.canvas.bottom <= bounds.frame.bottom + 1,
+      `${input.name} canvas must remain inside the visible 3D frame`);
+    const visibleRaw = JSON.parse(await page.locator('#raw-output').textContent());
+    assert.deepEqual(visibleRaw, human, `${input.name} displayed human JSON must match the captured human result`);
+    await page.waitForFunction(() => document.querySelector('#export-button')?.disabled === false);
+    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#export-button').click()]);
+    assert.equal(download.suggestedFilename(), 'solver-result.json');
+    const exportStream = await download.createReadStream();
+    assert.ok(exportStream, `${input.name} exported JSON stream must exist`);
+    const exportChunks = [];
+    let exportByteCount = 0;
+    for await (const chunk of exportStream) {
+      exportByteCount += chunk.length;
+      assert.ok(exportByteCount <= MAX_JSON, `${input.name} exported JSON exceeds the existing one-megabyte bound`);
+      exportChunks.push(chunk);
+    }
+    assert.ok(exportByteCount > 0, `${input.name} export must contain JSON bytes`);
+    assert.deepEqual(JSON.parse(Buffer.concat(exportChunks, exportByteCount).toString('utf8')), human, `${input.name} exported JSON must match the human result`);
+    const scripted = await page.evaluate(async name => {
+      const example = window.CrystalSolvers.getExample('huckel-pi', name);
+      return window.CrystalSolvers.run('huckel-pi', example.input);
+    }, input.name);
+    const scriptState = await page.evaluate(() => window.CrystalSolvers.getState());
+    assert.equal(scriptState.activeSolverId, 'huckel-pi');
+    assert.equal(scriptState.hasResult, true);
+    assert.deepEqual(scriptState.result, scripted, `${input.name} API state must hold the scripted result`);
+    assert.equal(await page.locator('#run-status').getAttribute('data-kind'), 'success', `${input.name} UI status remains successful after the script call`);
+    assert.deepEqual(scripted, human, `${input.name} human and script API results must match`);
+    const scriptObserved = assertHuckelFusedReference(scripted, fixtureCase, `${input.name} script`);
+    check(`huckel-${input.name}-human-script-match-frozen-metrics-coordinates-and-graph`, {
+      inputName: input.name, fixtureSha256: huckelFusedFixtureSha256, human: humanObserved, script: scriptObserved,
+      humanApiState: { activeSolverId: humanState.activeSolverId, hasResult: humanState.hasResult, result: humanState.result },
+      scriptApiState: { activeSolverId: scriptState.activeSolverId, hasResult: scriptState.hasResult, result: scriptState.result },
+      humanScriptParity: true, humanStatus, renderedStatus: 'GRAPH · INTERACTIVE 3D', overlayHidden: true, resetCameraEnabled: true, geometryNote,
+      exportedBytes: exportByteCount, exportedResultParity: true, suppliedCoordinatesAndEdgesPreserved: true, viewerContained: true,
+      screenshot: screenshot.name, screenshotSha256: screenshot.sha256, exportFileName: download.suggestedFilename(),
+      analyticMetricScalarCount: 33, exactCountMetricCount: 4, suppliedCoordinateComponents: 30, residualBound: 1e-10,
+      modelScope: 'closed-shell pi-only Hückel graph model; schematic supplied points; not a total molecular energy or physical prediction',
+    });
+  }
+
   const cancelledByChooser = await page.evaluate(async () => {
     const input = { name: 'chooser-cancel-path', coordinatesAngstrom: Array.from({ length: 32 }, (_, index) => [index * 1.4, 0, 0]),
       conjugationEdges: Array.from({ length: 31 }, (_, index) => [index, index + 1]), electronCount: 32, alphaEv: 0, betaEv: -1 };
@@ -2874,9 +3001,11 @@ async function run() {
   assert.deepEqual(torsionApiChoices.inputExample, signedTorsionCases[0].input);
   assert.deepEqual(torsionApiChoices.getterExample.input, signedTorsionCases[0].input);
   assert.deepEqual(Object.keys(torsionApiChoices.getterExample.input).sort(), exactInputKeys, 'curated examples expose inputs only, not oracle outputs');
+  const currentCuratedTotal = await page.evaluate(() => window.CrystalSolvers.list().reduce((sum, route) => sum + route.examples.length, 0));
+  assert.equal(currentCuratedTotal, 48);
   check('first-party-signed-torsion-geometry-six-input-only-curated-choices-and-schema', {
     caseIds: torsionApiChoices.examples.map(item => item.id), exampleCount: 6, exactInputKeys, getterReturnsFreshInputCopy: true,
-    expectedOutputsEmbeddedInExamples: false, currentCuratedTotal: 46,
+    expectedOutputsEmbeddedInExamples: false, currentCuratedTotal,
   });
 
   assert.deepEqual(JSON.parse(await page.locator('#input-json').inputValue()), signedTorsionCases[0].input);
@@ -3108,7 +3237,7 @@ async function run() {
     requestFailureScope: 'Diagnostic only; may include worker termination during explicit cancellation or clear.',
     cspViolationCount: cspReport.count, cspSamples: cspReport.events.slice(0, 8),
   });
-  assert.equal(evidence.checks.length, 121, 'all prior checks remain, with eight bounded signed-torsion checks');
+  assert.equal(evidence.checks.length, 124, 'the prior 121 check rows plus three fused-graph Hückel rows are retained');
 }
 
 try {

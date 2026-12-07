@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { validateSolverResult } from '../dataviewer/solvers/adapter-contract.mjs';
 import { calculateHuckelPi } from '../dataviewer/solvers/adapters/huckel-pi-core.mjs';
 import { validateHuckelPiInput } from '../dataviewer/solvers/adapters/huckel-pi-contract.mjs';
@@ -20,6 +22,10 @@ const benzene = {
 };
 
 function metric(result, label) { return result.metrics.find(item => item.label === label)?.value; }
+
+const fusedFixtureBytes = readFileSync(new URL('./fixtures/huckel-fused-graph-reference.json', import.meta.url));
+assert.equal(createHash('sha256').update(fusedFixtureBytes).digest('hex'), 'db99fdbf12d6fd2aa6b406122244af857ebd8a743d59573e428e25ff38418b31');
+const fusedFixture = JSON.parse(fusedFixtureBytes.toString('utf8'));
 
 test('benzene six-cycle matches closed-shell Hückel analytic energy, populations, and edge orders', () => {
   const result = validateSolverResult(calculateHuckelPi(benzene));
@@ -48,6 +54,39 @@ test('six-site chain follows analytic cosine spectrum and differs from the ring'
   energies.forEach((value, index) => assert.ok(Math.abs(value - expected[index]) < 1e-11));
   assert.notEqual(chainResult.metrics.find(item => item.label === 'Total pi-electronic energy').value, metric(calculateHuckelPi(benzene), 'Total pi-electronic energy'));
   assert.equal(chainResult.network.edges.length, 5);
+});
+
+test('two fused ten-site graphs match all frozen analytic metrics and preserve supplied graph geometry', () => {
+  assert.deepEqual(fusedFixture.cases.map(item => item.input.name), ['fused-six-six-c10', 'fused-five-seven-c10']);
+  const countLabels = new Set(['Site count', 'Conjugation edge count', 'Electron count', 'Occupied orbital count']);
+  for (const fixtureCase of fusedFixture.cases) {
+    const result = validateSolverResult(calculateHuckelPi(fixtureCase.input));
+    const expected = fixtureCase.expectedMetricsExcludingResidual;
+    assert.equal(result.metrics.length, 38);
+    assert.deepEqual(result.metrics.slice(0, 37).map(({ label, units }) => ({ label, units })),
+      expected.map(({ label, units }) => ({ label, units })));
+    for (let index = 0; index < expected.length; index++) {
+      const item = expected[index], actual = result.metrics[index];
+      if (countLabels.has(item.label)) assert.equal(actual.value, item.value, item.label);
+      else {
+        const tolerance = item.label.startsWith('Orbital ') ? fusedFixture.tolerances.orbitalEnergyEv
+          : item.label === 'Total pi-electronic energy' ? fusedFixture.tolerances.totalPiEnergyEv
+            : item.label === 'Closed-shell frontier gap' ? fusedFixture.tolerances.frontierGapEv
+              : item.label.startsWith('Pi population') ? fusedFixture.tolerances.sitePopulation
+                : fusedFixture.tolerances.bondOrder;
+        assert.ok(Math.abs(actual.value - item.value) <= tolerance, `${fixtureCase.input.name}: ${item.label}`);
+      }
+    }
+    assert.equal(result.metrics[37].label, 'Maximum eigenpair residual');
+    assert.equal(result.metrics[37].units, 'eV (2-norm)');
+    assert.ok(Number.isFinite(result.metrics[37].value) && result.metrics[37].value >= 0 && result.metrics[37].value <= 1e-10);
+    assert.deepEqual(result.network.nodeCoordinatesAngstrom, fixtureCase.expectedNetwork.nodeCoordinatesAngstrom);
+    assert.deepEqual(result.network.nodeLabels, fixtureCase.expectedNetwork.nodeLabels);
+    assert.deepEqual(result.network.edges, fixtureCase.expectedNetwork.edges);
+    assert.equal(result.network.nodeValues.length, 10);
+    assert.match(result.network.nodeValueMeaning, /closed-shell pi population per carbon pz site in this Hückel model; not spatially calibrated density/u);
+    result.network.nodeValues.forEach((value, index) => assert.ok(Math.abs(value - fixtureCase.expectedNetwork.nodeValues[index]) <= fusedFixture.tolerances.sitePopulation));
+  }
 });
 
 test('permuting edge list preserves graph results and keeps bond-order output aligned to caller order', () => {
