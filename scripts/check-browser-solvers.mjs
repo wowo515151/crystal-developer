@@ -375,7 +375,7 @@ async function run() {
     conditionalReferenceComparisonsBothActorsBothPhases: openmmAngleFixture.totals.conditionalReferenceComparisonsBothActorsBothPhases,
     separateDiagnosticComponentsPerActorPhase: openmmAngleFixture.totals.separateDiagnosticRequirements,
     tolerances: openmmAngleFixture.tolerances,
-    state: openmmAngleFixture.state,
+    referenceFixtureState: openmmAngleFixture.state,
   });
   const lammpsLJFixtureBytes = readFileSync(new URL('../tests/fixtures/lammps-lj-curated-reference.json', import.meta.url));
   const lammpsLJFixtureSha256 = sha256(lammpsLJFixtureBytes);

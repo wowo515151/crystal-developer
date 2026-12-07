@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { runInNewContext } from 'node:vm';
 
 const workflow = readFileSync(new URL('../.github/workflows/solver-browser-pilot.yml', import.meta.url), 'utf8');
 const pagesWorkflow = readFileSync(new URL('../.github/workflows/dataviewer-pages.yml', import.meta.url), 'utf8');
@@ -316,4 +318,54 @@ test('mass-weighted ANM checker selectors match unique solver-page IDs', () => {
   assert.equal(htmlIds.length, new Set(htmlIds).size, 'solver page DOM ids must be unique');
   for (const id of selectedIds) assert.ok(htmlIds.includes(id), `checker selector #${id} must exist in solver index.html`);
   assert.deepEqual(selectedIds, ['export-button', 'geometry-note', 'reset-camera', 'viewer-host', 'viewer-overlay', 'viewer-status']);
+});
+
+test('OpenMM angle fixture report state stays owned by the actual checker helper', () => {
+  const helperStart = checker.indexOf('function check(name, details = {}) {');
+  const helperEnd = checker.indexOf('function finite(value, label) {', helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart, 'extract the actual bounded check helper');
+  const helperSource = checker.slice(helperStart, helperEnd);
+
+  const callMarker = "  check('openmm-harmonic-angle-reference-fixture-and-four-inputs-are-bound', {";
+  const callStart = checker.indexOf(callMarker, helperEnd);
+  const callEndMarker = '\n  });';
+  const callEnd = checker.indexOf(callEndMarker, callStart);
+  assert.ok(callStart > helperEnd && callEnd > callStart, 'extract the actual OpenMM angle fixture check call');
+  const fixtureCall = checker.slice(callStart, callEnd + callEndMarker.length);
+
+  const fixtureSha256 = createHash('sha256').update(openmmAngleFixtureBytes).digest('hex');
+  assert.equal(fixtureSha256, '798c0fb4a655fa4a1028542fefe0cb9e5af24f6bb9b29bf13423359f0dce226f');
+  assert.equal(openmmAngleFixtureBytes.length, 50025);
+  assert.equal(openmmAngleFixture.cases.length, 4);
+
+  const evidence = { checks: [] };
+  let saveCalls = 0;
+  const sandbox = {
+    assert, evidence, save: () => { saveCalls += 1; },
+    openmmAngleFixture, openmmAngleFixtureBytes, openmmAngleFixtureSha256: fixtureSha256,
+  };
+  runInNewContext(`${helperSource}\n${fixtureCall}`, sandbox, { timeout: 100 });
+  assert.equal(evidence.checks.length, 1);
+  const row = evidence.checks[0];
+  assert.equal(row.name, 'openmm-harmonic-angle-reference-fixture-and-four-inputs-are-bound');
+  assert.equal(row.state, 'passed');
+  assert.equal(row.referenceFixtureState, openmmAngleFixture.state);
+  assert.equal(row.sha256, fixtureSha256);
+  assert.equal(row.bytes, 50025);
+  assert.equal(JSON.stringify(row.caseIds), JSON.stringify([
+    'angle-equilibrium-right', 'angle-widened-sixty', 'angle-compressed-sixty', 'angle-stiffness-doubled-sixty',
+  ]));
+  assert.equal(JSON.stringify(row.referenceComparisonsPerActorPhase), JSON.stringify(openmmAngleFixture.totals.referenceComparisonsPerActorPhase));
+  assert.equal(JSON.stringify(row.conditionalReferenceComparisonsBothActorsBothPhases), JSON.stringify(openmmAngleFixture.totals.conditionalReferenceComparisonsBothActorsBothPhases));
+  assert.equal(JSON.stringify(row.separateDiagnosticComponentsPerActorPhase), JSON.stringify(openmmAngleFixture.totals.separateDiagnosticRequirements));
+  assert.equal(JSON.stringify(row.tolerances), JSON.stringify(openmmAngleFixture.tolerances));
+  assert.equal(saveCalls, 1);
+
+  for (const details of ["{ name: 'spoof' }", "{ state: 'spoof' }"]) {
+    const controlEvidence = { checks: [] };
+    const controlSandbox = { assert, evidence: controlEvidence, save: () => assert.fail('rejected detail must not save') };
+    assert.throws(() => runInNewContext(`${helperSource}\ncheck('reserved-field-control', ${details});`, controlSandbox, { timeout: 100 }),
+      /check detail fields cannot replace report identity\/state/u);
+    assert.equal(controlEvidence.checks.length, 0);
+  }
 });
