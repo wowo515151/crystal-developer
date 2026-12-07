@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { versionDataViewerAssets } from '../scripts/version-dataviewer-assets.mjs';
 import { validateSolverResult } from '../dataviewer/solvers/adapter-contract.mjs';
-import { buildHarmonicValenceResult, composeHarmonicValenceScript, validateHarmonicValenceInput } from '../dataviewer/solvers/adapters/lammps-harmonic-valence-contract.mjs';
+import { buildHarmonicValenceResult, composeHarmonicValenceScript, captureHarmonicEngineErrorTail, validateHarmonicValenceFloat32Snapshot, validateHarmonicValenceInput } from '../dataviewer/solvers/adapters/lammps-harmonic-valence-contract.mjs';
 import { createLammpsHarmonicValenceAdapterForTest } from '../dataviewer/solvers/adapters/lammps-harmonic-valence-adapter.mjs';
 import { createLammpsDispatcherForTest } from '../dataviewer/solvers/adapters/lammps-dispatcher.mjs';
 
@@ -193,6 +193,32 @@ test('nested records enforce exact keys, indices, coefficient domains, distances
   err(() => validateHarmonicValenceInput(makeInput(degenerate)), /strictly between/);
 });
 
+
+test('post-run Float32 coordinate transport matches supplied point order exactly', () => {
+  const input = makeInput({ coordinatesReduced: [[0, 0, 0], [0.1, -2.25, 3.5]] });
+  const snapshot = { count: 2, positions: new Float32Array([0, 0, 0, Math.fround(0.1), -2.25, 3.5]) };
+  assert.equal(validateHarmonicValenceFloat32Snapshot(input, snapshot), true);
+  const negativeZeroInput = makeInput({ coordinatesReduced: [[-0, 0, 0], [2, 0, 0]] });
+  assert.equal(validateHarmonicValenceFloat32Snapshot(negativeZeroInput, { count: 2, positions: new Float32Array([0, 0, 0, 2, 0, 0]) }), true, 'numeric equality accepts script normalization of -0 to 0');
+  err(() => validateHarmonicValenceFloat32Snapshot(input, { count: 1, positions: snapshot.positions }), /site count/);
+  err(() => validateHarmonicValenceFloat32Snapshot(input, { count: 2, positions: [0, 0, 0, Math.fround(0.1), -2.25, 3.5] }), /Float32Array/);
+  err(() => validateHarmonicValenceFloat32Snapshot(input, { count: 2, positions: new Float32Array([0, 0, 0, Math.fround(0.1), -2.25]) }), /wrong shape/);
+  err(() => validateHarmonicValenceFloat32Snapshot(input, { count: 2, positions: new Float32Array([0, 0, 0, Math.fround(0.1), -2.25, NaN]) }), /differs from supplied/);
+  err(() => validateHarmonicValenceFloat32Snapshot(input, { count: 2, positions: new Float32Array([0, 0, 0, Math.fround(0.1), -2.25, 3.25]) }), /differs from supplied/);
+});
+
+
+test('engine diagnostic capture is bounded, ANSI/control sanitized, and warning-safe', () => {
+  const coloredError = captureHarmonicEngineErrorTail('\u001b[31mERROR:\u001b[0m bad\tvalue\u0000');
+  assert.equal(coloredError, 'ERROR: bad value');
+  assert.equal(captureHarmonicEngineErrorTail('WARNING: neighbor list notice'), '');
+  assert.equal(captureHarmonicEngineErrorTail('ordinary progress line'), '');
+  assert.equal(captureHarmonicEngineErrorTail(null), '');
+  const longError = captureHarmonicEngineErrorTail(`ERROR: ${'x'.repeat(4000)}`);
+  assert.equal(longError.length, 120);
+  assert.ok(!/[\u0000-\u001f\u007f-\u009f\u001b]/u.test(longError));
+});
+
 test('native energy interface guard preserves values and enforces the frozen decomposition roundoff bound', () => {
   const exact = buildHarmonicValenceResult(makeInput(), { total: 0.75, bond: 0.5, angle: 0.25 });
   assert.deepEqual(exact.metrics.map(metric => metric.value), [0.75, 0.5, 0.25]);
@@ -257,7 +283,7 @@ test('fixed command composer uses only validated numbers and static commands', (
   for (const line of ['units lj','atom_style angle','boundary f f f','region box block -64 64 -64 64 -64 64 units box',
     'neighbor 2.0 nsq','comm_modify cutoff 128.0','pair_style none','bond_style harmonic','angle_style harmonic',
     'compute cvalence all pe bond angle','compute cbond all pe bond','compute cangle all pe angle',
-    'thermo_modify norm no','run 0','bond_coeff 1 2 1.5','create_atoms 1 single 0 0 0 units box','create_atoms 1 single 2 0 0 units box',
+    'thermo_modify norm no','run 1','bond_coeff 1 2 1.5','create_atoms 1 single 0 0 0 units box','create_atoms 1 single 2 0 0 units box',
     'create_bonds single/bond 1 1 2']) assert.ok(script.includes(line), line);
   assert.ok(script.indexOf('thermo_style custom') < script.indexOf('thermo_modify norm no'));
   assert.ok(!script.includes('private-name-not-script'));
@@ -283,7 +309,8 @@ test('fixed command composer uses only validated numbers and static commands', (
   ]);
   assert.equal(multipleAngles.lastIndexOf('create_bonds'), multipleAngles.lastIndexOf(topologyLines[1]));
   assert.ok(multipleAngles.lastIndexOf('create_bonds') < multipleAngles.indexOf('compute cvalence'));
-  assert.ok(script.endsWith('run 0'));
+  assert.ok(script.endsWith('run 1'));
+  assert.ok(!script.split('\n').some(line => /^\s*fix\s+/u.test(line)), 'one static step has no time-integration fix');
   assert.ok(!script.includes('special no'));
   const baselineTopology = script.split('\n').filter(line => line.startsWith('create_bonds'));
   assert.deepEqual(baselineTopology, ['create_bonds single/bond 1 1 2']);
@@ -382,10 +409,20 @@ test('adapter abort and timeout send cancel then terminate the stub worker', asy
 
 test('worker source is reviewed as text only and retains pinned local-client boundary', () => {
   const workerText = readFileSync(new URL('../dataviewer/solvers/adapters/lammps-harmonic-valence-worker.mjs', import.meta.url), 'utf8');
+  const contractText = readFileSync(new URL('../dataviewer/solvers/adapters/lammps-harmonic-valence-contract.mjs', import.meta.url), 'utf8');
   assert.ok(workerText.includes("../../../assets/solvers/lammps-js-1.6.2-c6e5499/engine/client.js"));
   assert.ok(workerText.includes("../../../assets/solvers/lammps-js-1.6.2-c6e5499/engine/worker.js"));
   assert.ok(workerText.includes("computeScalars: ['cvalence', 'cbond', 'cangle']"));
-  assert.ok(workerText.includes("if (!energies) throw new Error('LAMMPS run 0 did not return all three finite bonded energy scalars.')"));
+  assert.ok(workerText.includes('validateHarmonicValenceFloat32Snapshot(request, coordinateSnapshot)'));
+  assert.ok(workerText.includes('captureHarmonicEngineErrorTail(line)'));
+  assert.ok(workerText.indexOf('if (!energies)') < workerText.indexOf('client.syncParticles({ copy: true })'), 'missing callback diagnostics precede coordinate synchronization');
+  assert.ok(workerText.includes('callbacks=${callbackCount}'));
+  assert.ok(workerText.includes('finiteKeysSeen='));
+  assert.ok(workerText.includes("engineError=${engineErrorTail || 'none'}"));
+  assert.ok(workerText.includes('client.syncParticles({ copy: true })'));
+  assert.ok(!workerText.includes('run 0 did not return'));
+  assert.ok(workerText.includes('10_000'));
+  assert.ok(contractText.includes('return normalized.slice(-120)'));
   assert.ok(!workerText.includes("'minimize"));
   assert.ok(!workerText.includes("'run 4"));
   assert.ok(!workerText.includes('reference.json'));

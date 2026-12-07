@@ -122,7 +122,7 @@ export const solverRegistry = Object.freeze([Object.freeze({
   name: 'LAMMPS · reduced LJ and explicit valence',
   description: 'Existing two-site reduced Lennard–Jones mode plus a bounded static explicit harmonic bond/angle energy mode using the pinned serial LAMMPS WebAssembly runtime.',
   status: 'Browser adapter',
-  browserExecution: 'Pinned lammps.js 1.6.2 serial WebAssembly runs in a disposable same-origin worker. Harmonic mode accepts explicit bounded reduced-unit topology and requests static run 0 only.',
+  browserExecution: 'Pinned lammps.js 1.6.2 serial WebAssembly runs in a disposable same-origin worker. Harmonic mode accepts explicit bounded reduced-unit topology and requests one static step without a time-integration fix; Float32 coordinate transport must match the supplied points.',
   outputEvidence: 'Existing LJ outputs remain unchanged. Harmonic mode reports raw total, bond and angle energies and centered caller-supplied schematic points; no forces, minimization or inferred topology.',
   inputExample: { initialDistance: 1.5, epsilon: 1, sigma: 1, cutoff: 2.5, maxIterations: 1000 },
   curatedExamples: [

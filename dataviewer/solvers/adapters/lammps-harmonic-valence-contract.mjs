@@ -146,6 +146,53 @@ export function validateHarmonicValenceInput(raw) {
   return freezeInput(copy);
 }
 
+export function validateHarmonicValenceFloat32Snapshot(rawInput, rawSnapshot) {
+  const input = validateHarmonicValenceInput(rawInput);
+  if (!rawSnapshot || typeof rawSnapshot !== 'object' || Array.isArray(rawSnapshot)) {
+    throw new TypeError('LAMMPS particle snapshot must be an object.');
+  }
+  const countDescriptor = Object.getOwnPropertyDescriptor(rawSnapshot, 'count');
+  const positionsDescriptor = Object.getOwnPropertyDescriptor(rawSnapshot, 'positions');
+  if (!countDescriptor || !Object.hasOwn(countDescriptor, 'value')
+    || !positionsDescriptor || !Object.hasOwn(positionsDescriptor, 'value')) {
+    throw new TypeError('LAMMPS particle snapshot must expose own data properties count and positions.');
+  }
+  if (countDescriptor.value !== input.coordinatesReduced.length) {
+    throw new RangeError('LAMMPS Float32 transport site count differs from the supplied coordinates.');
+  }
+  const positions = positionsDescriptor.value;
+  if (!(positions instanceof Float32Array) || positions.BYTES_PER_ELEMENT !== 4) {
+    throw new TypeError('LAMMPS coordinate transport must be a Float32Array.');
+  }
+  const expectedLength = input.coordinatesReduced.length * 3;
+  if (positions.length !== expectedLength) {
+    throw new RangeError('LAMMPS Float32 coordinate transport has the wrong shape.');
+  }
+  for (let site = 0; site < input.coordinatesReduced.length; site += 1) {
+    for (let axis = 0; axis < 3; axis += 1) {
+      const index = site * 3 + axis;
+      const actual = positions[index];
+      const expected = Math.fround(input.coordinatesReduced[site][axis]);
+      if (!Number.isFinite(actual) || actual !== expected) {
+        throw new RangeError(`LAMMPS Float32 coordinate transport differs from supplied site ${site}, axis ${axis}.`);
+      }
+    }
+  }
+  return true;
+}
+
+export function captureHarmonicEngineErrorTail(line) {
+  if (typeof line !== 'string') return '';
+  const bounded = line.slice(0, 1024);
+  const normalized = bounded
+    .replace(/\u001b(?:\[[0-?]*[ -/]*[@-~]|\][^\u0007]*(?:\u0007|\u001b\\))/gu, '')
+    .replace(/[\u0000-\u001f\u007f-\u009f]/gu, ' ')
+    .replace(/\s+/gu, ' ')
+    .trim();
+  if (!/^(?:LAMMPS\s+)?ERROR(?:\s|:)/iu.test(normalized)) return '';
+  return normalized.slice(-120);
+}
+
 const numberLiteral = value => {
   if (typeof value !== 'number' || !Number.isFinite(value)) throw new TypeError('Only finite validated numbers may enter the fixed LAMMPS template.');
   return String(value);
@@ -176,7 +223,7 @@ export function composeHarmonicValenceScript(raw) {
   });
   lines.push(
     'compute cvalence all pe bond angle', 'compute cbond all pe bond', 'compute cangle all pe angle',
-    'thermo 1', 'thermo_style custom step pe c_cvalence c_cbond c_cangle', 'thermo_modify norm no', 'run 0'
+    'thermo 1', 'thermo_style custom step pe c_cvalence c_cbond c_cangle', 'thermo_modify norm no', 'run 1'
   );
   return lines.join('\n');
 }
@@ -219,7 +266,7 @@ export function buildHarmonicValenceResult(rawInput, rawEnergies) {
       engine: 'Pinned LAMMPS serial WebAssembly runtime',
       energyUnits: 'Raw reduced LAMMPS LJ energy units; no physical mapping is supplied.',
       model: 'Caller-supplied explicit harmonic bonds and angles; no atom typing or inferred topology.',
-      scope: 'Static run 0 energy decomposition only; no forces, minimization, or dynamics.',
+      scope: 'One-step static energy decomposition without a time-integration fix; no forces, minimization, or dynamics.',
     },
   };
 }

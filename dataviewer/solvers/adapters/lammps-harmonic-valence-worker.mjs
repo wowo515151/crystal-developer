@@ -1,5 +1,5 @@
 import { LammpsClient } from '../../../assets/solvers/lammps-js-1.6.2-c6e5499/engine/client.js';
-import { buildHarmonicValenceResult, composeHarmonicValenceScript, validateHarmonicValenceInput } from './lammps-harmonic-valence-contract.mjs';
+import { buildHarmonicValenceResult, composeHarmonicValenceScript, captureHarmonicEngineErrorTail, validateHarmonicValenceFloat32Snapshot, validateHarmonicValenceInput } from './lammps-harmonic-valence-contract.mjs';
 
 const ENGINE_WORKER_URL = '../../../assets/solvers/lammps-js-1.6.2-c6e5499/engine/worker.js';
 let activeClient = null;
@@ -24,22 +24,38 @@ async function runEngine(request) {
   activeEngineWorker = engineWorker;
   let client;
   try {
-    client = await timeout(LammpsClient.create({ print() {}, printErr() {} }, { worker: engineWorker, variant: 'serial' }),
+    let callbackCount = 0;
+    let lastFiniteIntegerStep = null;
+    const requestedScalarKeys = ['cvalence', 'cbond', 'cangle'];
+    const finiteScalarKeysSeen = new Set();
+    let engineErrorTail = '';
+    const captureEngineLine = line => {
+      const tail = captureHarmonicEngineErrorTail(line);
+      if (tail) engineErrorTail = tail;
+    };
+    client = await timeout(LammpsClient.create({ print: captureEngineLine, printErr: captureEngineLine }, { worker: engineWorker, variant: 'serial' }),
       10_000, () => engineWorker.terminate());
     activeClient = client;
     if (cancelRequested) throw new DOMException('LAMMPS calculation cancelled.', 'AbortError');
     let energies = null;
     const script = composeHarmonicValenceScript(request);
     await timeout(client.runScriptAsync(script, snapshot => {
+      callbackCount = Math.min(callbackCount + 1, 10_000);
+      if (Number.isSafeInteger(snapshot?.step)) lastFiniteIntegerStep = snapshot.step;
       const scalars = snapshot?.computeScalars;
-      if (typeof scalars?.cvalence === 'number' && Number.isFinite(scalars.cvalence)
-        && typeof scalars?.cbond === 'number' && Number.isFinite(scalars.cbond)
-        && typeof scalars?.cangle === 'number' && Number.isFinite(scalars.cangle)) {
+      const finiteScalarKeys = requestedScalarKeys.filter(key =>
+        typeof scalars?.[key] === 'number' && Number.isFinite(scalars[key]));
+      finiteScalarKeys.forEach(key => finiteScalarKeysSeen.add(key));
+      if (finiteScalarKeys.length === requestedScalarKeys.length) {
         energies = { total: scalars.cvalence, bond: scalars.cbond, angle: scalars.cangle };
       }
     }, { every: 1, computeScalars: ['cvalence', 'cbond', 'cangle'] }), 18_000, () => client.stopRun());
     if (cancelRequested) throw new DOMException('LAMMPS calculation cancelled.', 'AbortError');
-    if (!energies) throw new Error('LAMMPS run 0 did not return all three finite bonded energy scalars.');
+    if (!energies) {
+      throw new Error(`No complete bonded energy snapshot (callbacks=${callbackCount}; lastStep=${lastFiniteIntegerStep ?? 'none'}; finiteKeysSeen=${requestedScalarKeys.filter(key => finiteScalarKeysSeen.has(key)).join(',') || 'none'}; engineError=${engineErrorTail || 'none'}).`);
+    }
+    const coordinateSnapshot = await timeout(client.syncParticles({ copy: true }), 1_500, () => client.stopRun());
+    validateHarmonicValenceFloat32Snapshot(request, coordinateSnapshot);
     return energies;
   } finally {
     try { if (client) await timeout(Promise.resolve(client.dispose()), 1500, () => engineWorker.terminate()); } catch {}
