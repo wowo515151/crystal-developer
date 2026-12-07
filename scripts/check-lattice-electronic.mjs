@@ -904,6 +904,22 @@ async function main() {
 
   // Exact identity structure still resolves through the normal public UI.
   const waterCards = await search('water', 'pubchem', 'structures');
+  const waterCardCount = await waterCards.count();
+  if (waterCardCount === 0) {
+    const status = (await page.locator('#search-status').innerText()).slice(0, 500);
+    const requestObservations = networkObservations.filter(item => item.search?.sourceId === 'pubchem'
+      && item.search?.query === 'water' && item.search?.kind === 'structures').slice(-20).map(item => ({
+      kind: item.kind, host: item.host || null, path: item.path || null, status: item.status ?? null,
+      method: item.method || null, failure: item.failure || null, recordType: item.recordType || null,
+      searchStage: item.search?.stage || null, mockFixture: item.mockFixture || null,
+    }));
+    const failure = { source: 'pubchem', query: 'water', kind: 'structures', stage: 'visible UI search',
+      cardCount: waterCardCount, status, requestObservations };
+    evidence.sourceSearches.push({ ...failure, outcome: 'provider-search-empty-result' });
+    blockingSourceFailures.push(failure);
+    save();
+    assert.fail(`PubChem water search returned no result cards; visible status: ${status}`);
+  }
   assert.match(await waterCards.first().innerText(), /Record\s+\d+/u, 'result cards should show stable provider record IDs');
   await page.locator('#results-tab').press('ArrowLeft');
   assert.equal(await page.locator('#search-tab').getAttribute('aria-selected'), 'true', 'left arrow activates the Search tab');

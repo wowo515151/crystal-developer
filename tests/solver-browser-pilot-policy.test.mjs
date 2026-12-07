@@ -48,6 +48,12 @@ test('current solver browser checker covers all fifteen integrated numeric and P
   assert.match(checker, /lammps-four-curated-cases-match-frozen-analytic-references-with-human-script-and-export/u);
   assert.match(checker, /lammps-lj-pair\.png/u);
   assert.match(checker, /lammps-harmonic-valence\.png/u);
+  for (const caseId of ['dihedral-cis-plus-n1', 'dihedral-trans-plus-n1', 'dihedral-orthogonal-minus-n2', 'dihedral-orthogonal-plus-n0', 'dihedral-cis-minus-n0', 'dihedral-two-components-mixed-bond']) assert.match(checker, new RegExp(`lammps-harmonic-${caseId}\\.png`, 'u'));
+  assert.match(checker, /lammps-harmonic-dihedral-six-frozen-cases-and-six-key-inputs-bound/u);
+  assert.match(checker, /lammps-harmonic-dihedral-six-cases-human-script-metrics-coordinates-export-and-contained-scenes/u);
+  assert.match(checker, /projectedObservedScalarsAcrossBuildAndDeployedPhases: 432/u);
+  assert.match(siteBuilder, /lammpsHarmonicDihedralSourceGate/u);
+  assert.match(solverRegistry, /normal Chrome checks require four independent native energy values and include n=0 cases/u);
   for (const record of ['lammps-harmonic-reference-fixture-pinned-and-four-cases-bound', 'lammps-harmonic-curated-choices-show-exact-schema-and-existing-lj-choice-remains', 'lammps-harmonic-four-cases-human-script-metrics-coordinates-and-export-parity', 'lammps-harmonic-human-view-shows-centered-finite-caller-sites-without-edges', 'lammps-harmonic-invalid-topology-rejected-and-clears-stale-output', 'lammps-harmonic-accessors-and-tojson-rejected-with-zero-invocations', 'lammps-harmonic-cancel-error-clear-and-same-origin-worker-csp']) assert.match(checker, new RegExp(record, 'u'));
   assert.match(pagesWorkflow, /tests\/lammps-harmonic-valence\.test\.mjs/u);
   assert.match(checker, /webgpu-q-cpu-h2-reference-decomposition-script-parity-changed-geometry-and-scope-error/u);
@@ -171,7 +177,7 @@ test('current solver browser checker covers all fifteen integrated numeric and P
   assert.match(siteBuilder, /fa97bc574efdcfcfbb516a5b39a12640ad4e055edfbb3f2aa3a32075852181e0/u);
   assert.match(checker, /openmm-lj-curated-fixture-is-bound/u);
   assert.match(checker, /openmm-lj-four-curated-cases-match-frozen-reference-with-human-script-and-export/u);
-  assert.match(checker, /evidence\.checks\.length, 124/u);
+  assert.match(checker, /evidence\.checks\.length, 126/u);
   assert.match(pagesWorkflow, /tests\/lammps-lj-curated-fixture\.test\.mjs/u);
   assert.match(pagesWorkflow, /tests\/first-party-gnm-correlation\.test\.mjs/u);
   assert.match(checker, /published-research-directory-separates-fifteen-integrated-routes-from-five-current-deferred-candidates/u);

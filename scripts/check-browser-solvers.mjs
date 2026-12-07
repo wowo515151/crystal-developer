@@ -18,7 +18,7 @@ const REPORT = path.join(OUTPUT, 'solver-browser.json');
 const SITE_ROOT = path.resolve('dist');
 const MAX_JSON = 1_000_000;
 const MAX_PNG = 8 * 1024 * 1024;
-const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'huckel-fused-six-six.png', 'huckel-fused-five-seven.png', 'first-party-gnm-cube.png', 'first-party-anm-tetrahedron.png', 'first-party-distance-geometry-tetrahedron.png', 'first-party-proper-superposition.png', 'first-party-mass-inertia.png', 'first-party-point-charge-coulomb.png', 'first-party-debye-point-scattering.png', 'first-party-signed-torsion-geometry.png', 'lammps-harmonic-valence.png']);
+const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'huckel-fused-six-six.png', 'huckel-fused-five-seven.png', 'first-party-gnm-cube.png', 'first-party-anm-tetrahedron.png', 'first-party-distance-geometry-tetrahedron.png', 'first-party-proper-superposition.png', 'first-party-mass-inertia.png', 'first-party-point-charge-coulomb.png', 'first-party-debye-point-scattering.png', 'first-party-signed-torsion-geometry.png', 'lammps-harmonic-valence.png', 'lammps-harmonic-dihedral-cis-plus-n1.png', 'lammps-harmonic-dihedral-trans-plus-n1.png', 'lammps-harmonic-dihedral-orthogonal-minus-n2.png', 'lammps-harmonic-dihedral-orthogonal-plus-n0.png', 'lammps-harmonic-dihedral-cis-minus-n0.png', 'lammps-harmonic-dihedral-two-components-mixed-bond.png']);
 const LAMMPS_ASSET_PREFIX = 'assets/solvers/lammps-js-1.6.2-c6e5499/';
 const LAMMPS_ARCHIVE_MAX_BYTES = 100 * 1024 * 1024;
 const LAMMPS_MODULE_MAX_BYTES = 20 * 1024 * 1024;
@@ -1346,12 +1346,15 @@ async function run() {
     expectedMetricScalars: harmonicFixture.metricScalarCount, expectedCenteredCoordinateScalars: harmonicFixture.centeredCoordinateScalarCount,
     tolerances: harmonicFixture.comparison, sourceOnly: true,
   });
+  const harmonicDihedralReferenceCases = [{"id":"dihedral-cis-plus-n1","input":{"name":"dihedral-cis-plus-n1","coordinatesReduced":[[0,1,0],[0,0,0],[1,0,0],[1,1,0]],"siteLabels":["P1","P2","P3","P4"],"bonds":[{"i":0,"j":1,"forceConstant":0,"equilibriumDistance":1},{"i":1,"j":2,"forceConstant":0,"equilibriumDistance":1},{"i":2,"j":3,"forceConstant":0,"equilibriumDistance":1}],"angles":[],"dihedrals":[{"i":0,"j":1,"k":2,"l":3,"forceConstant":2,"sign":1,"multiplicity":1}]},"metrics":[{"label":"Total harmonic valence energy","value":4.0,"exact":"4","units":"reduced LJ energy units"},{"label":"Harmonic bond energy","value":0.0,"exact":"0","units":"reduced LJ energy units"},{"label":"Harmonic angle energy","value":0.0,"exact":"0","units":"reduced LJ energy units"},{"label":"Harmonic dihedral energy","value":4.0,"exact":"4","units":"reduced LJ energy units"}],"network":{"nodeCoordinatesAngstrom":[[-0.5,0.5,0.0],[-0.5,-0.5,0.0],[0.5,-0.5,0.0],[0.5,0.5,0.0]],"nodeLabels":["P1","P2","P3","P4"],"edges":[],"nodeValues":null}},{"id":"dihedral-trans-plus-n1","input":{"name":"dihedral-trans-plus-n1","coordinatesReduced":[[0,1,0],[0,0,0],[1,0,0],[1,-1,0]],"siteLabels":["P1","P2","P3","P4"],"bonds":[{"i":0,"j":1,"forceConstant":0,"equilibriumDistance":1},{"i":1,"j":2,"forceConstant":0,"equilibriumDistance":1},{"i":2,"j":3,"forceConstant":0,"equilibriumDistance":1}],"angles":[],"dihedrals":[{"i":0,"j":1,"k":2,"l":3,"forceConstant":2,"sign":1,"multiplicity":1}]},"metrics":[{"label":"Total harmonic valence energy","value":0.0,"exact":"0","units":"reduced LJ energy units"},{"label":"Harmonic bond energy","value":0.0,"exact":"0","units":"reduced LJ energy units"},{"label":"Harmonic angle energy","value":0.0,"exact":"0","units":"reduced LJ energy units"},{"label":"Harmonic dihedral energy","value":0.0,"exact":"0","units":"reduced LJ energy units"}],"network":{"nodeCoordinatesAngstrom":[[-0.5,1.0,0.0],[-0.5,0.0,0.0],[0.5,0.0,0.0],[0.5,-1.0,0.0]],"nodeLabels":["P1","P2","P3","P4"],"edges":[],"nodeValues":null}},{"id":"dihedral-orthogonal-minus-n2","input":{"name":"dihedral-orthogonal-minus-n2","coordinatesReduced":[[0,1,0],[0,0,0],[1,0,0],[1,0,1]],"siteLabels":["P1","P2","P3","P4"],"bonds":[{"i":0,"j":1,"forceConstant":0,"equilibriumDistance":1},{"i":1,"j":2,"forceConstant":0,"equilibriumDistance":1},{"i":2,"j":3,"forceConstant":0,"equilibriumDistance":1}],"angles":[],"dihedrals":[{"i":0,"j":1,"k":2,"l":3,"forceConstant":1.5,"sign":-1,"multiplicity":2}]},"metrics":[{"label":"Total harmonic valence energy","value":3.0,"exact":"3","units":"reduced LJ energy units"},{"label":"Harmonic bond energy","value":0.0,"exact":"0","units":"reduced LJ energy units"},{"label":"Harmonic angle energy","value":0.0,"exact":"0","units":"reduced LJ energy units"},{"label":"Harmonic dihedral energy","value":3.0,"exact":"3","units":"reduced LJ energy units"}],"network":{"nodeCoordinatesAngstrom":[[-0.5,0.75,-0.25],[-0.5,-0.25,-0.25],[0.5,-0.25,-0.25],[0.5,-0.25,0.75]],"nodeLabels":["P1","P2","P3","P4"],"edges":[],"nodeValues":null}},{"id":"dihedral-orthogonal-plus-n0","input":{"name":"dihedral-orthogonal-plus-n0","coordinatesReduced":[[0,1,0],[0,0,0],[1,0,0],[1,0,1]],"siteLabels":["P1","P2","P3","P4"],"bonds":[{"i":0,"j":1,"forceConstant":0,"equilibriumDistance":1},{"i":1,"j":2,"forceConstant":0,"equilibriumDistance":1},{"i":2,"j":3,"forceConstant":0,"equilibriumDistance":1}],"angles":[],"dihedrals":[{"i":0,"j":1,"k":2,"l":3,"forceConstant":1.25,"sign":1,"multiplicity":0}]},"metrics":[{"label":"Total harmonic valence energy","value":2.5,"exact":"5/2","units":"reduced LJ energy units"},{"label":"Harmonic bond energy","value":0.0,"exact":"0","units":"reduced LJ energy units"},{"label":"Harmonic angle energy","value":0.0,"exact":"0","units":"reduced LJ energy units"},{"label":"Harmonic dihedral energy","value":2.5,"exact":"5/2","units":"reduced LJ energy units"}],"network":{"nodeCoordinatesAngstrom":[[-0.5,0.75,-0.25],[-0.5,-0.25,-0.25],[0.5,-0.25,-0.25],[0.5,-0.25,0.75]],"nodeLabels":["P1","P2","P3","P4"],"edges":[],"nodeValues":null}},{"id":"dihedral-cis-minus-n0","input":{"name":"dihedral-cis-minus-n0","coordinatesReduced":[[0,1,0],[0,0,0],[1,0,0],[1,1,0]],"siteLabels":["P1","P2","P3","P4"],"bonds":[{"i":0,"j":1,"forceConstant":0,"equilibriumDistance":1},{"i":1,"j":2,"forceConstant":0,"equilibriumDistance":1},{"i":2,"j":3,"forceConstant":0,"equilibriumDistance":1}],"angles":[],"dihedrals":[{"i":0,"j":1,"k":2,"l":3,"forceConstant":3,"sign":-1,"multiplicity":0}]},"metrics":[{"label":"Total harmonic valence energy","value":0.0,"exact":"0","units":"reduced LJ energy units"},{"label":"Harmonic bond energy","value":0.0,"exact":"0","units":"reduced LJ energy units"},{"label":"Harmonic angle energy","value":0.0,"exact":"0","units":"reduced LJ energy units"},{"label":"Harmonic dihedral energy","value":0.0,"exact":"0","units":"reduced LJ energy units"}],"network":{"nodeCoordinatesAngstrom":[[-0.5,0.5,0.0],[-0.5,-0.5,0.0],[0.5,-0.5,0.0],[0.5,0.5,0.0]],"nodeLabels":["P1","P2","P3","P4"],"edges":[],"nodeValues":null}},{"id":"dihedral-two-components-mixed-bond","input":{"name":"dihedral-two-components-mixed-bond","coordinatesReduced":[[0,1,0],[0,0,0],[1,0,0],[1,1,0],[4,1,0],[4,0,0],[5,0,0],[5,-1,0]],"siteLabels":["P1","P2","P3","P4","P5","P6","P7","P8"],"bonds":[{"i":0,"j":1,"forceConstant":2,"equilibriumDistance":0.5},{"i":1,"j":2,"forceConstant":0,"equilibriumDistance":1},{"i":2,"j":3,"forceConstant":0,"equilibriumDistance":1},{"i":4,"j":5,"forceConstant":0,"equilibriumDistance":1},{"i":5,"j":6,"forceConstant":0,"equilibriumDistance":1},{"i":6,"j":7,"forceConstant":0,"equilibriumDistance":1}],"angles":[{"i":0,"center":1,"j":2,"forceConstant":3,"equilibriumDegrees":90}],"dihedrals":[{"i":0,"j":1,"k":2,"l":3,"forceConstant":0.5,"sign":1,"multiplicity":2},{"i":4,"j":5,"k":6,"l":7,"forceConstant":0.75,"sign":-1,"multiplicity":3}]},"metrics":[{"label":"Total harmonic valence energy","value":3.0,"exact":"3","units":"reduced LJ energy units"},{"label":"Harmonic bond energy","value":0.5,"exact":"1/2","units":"reduced LJ energy units"},{"label":"Harmonic angle energy","value":0.0,"exact":"0","units":"reduced LJ energy units"},{"label":"Harmonic dihedral energy","value":2.5,"exact":"5/2","units":"reduced LJ energy units"}],"network":{"nodeCoordinatesAngstrom":[[-2.5,0.75,0.0],[-2.5,-0.25,0.0],[-1.5,-0.25,0.0],[-1.5,0.75,0.0],[1.5,0.75,0.0],[1.5,-0.25,0.0],[2.5,-0.25,0.0],[2.5,-1.25,0.0]],"nodeLabels":["P1","P2","P3","P4","P5","P6","P7","P8"],"edges":[],"nodeValues":null}}];
+const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPhase: 24, centeredCoordinateComponentsPerActorPhase: 84, comparisonsPerActorPhase: 108, actorComparisonsPerPhase: 216, projectedAcrossBuildAndDeployedPhases: 432 };
   const harmonicInputs = [
     { exampleId: 'harmonic-bond-baseline', input: { name: 'bond-baseline', coordinatesReduced: [[0,0,0],[2,0,0]], siteLabels: ['A','B'], bonds: [{ i:0,j:1,forceConstant:2,equilibriumDistance:1.5 }], angles: [] } },
     { exampleId: 'harmonic-bond-force-constant-scale', input: { name: 'bond-force-constant-scale', coordinatesReduced: [[0,0,0],[2,0,0]], siteLabels: ['A','B'], bonds: [{ i:0,j:1,forceConstant:4,equilibriumDistance:1.5 }], angles: [] } },
     { exampleId: 'harmonic-angle-right-angle', input: { name: 'angle-right-angle', coordinatesReduced: [[0,0,0],[2,0,0],[2,2,0]], siteLabels: ['A','B','C'], bonds: [], angles: [{ i:0,center:1,j:2,forceConstant:2,equilibriumDegrees:60 }] } },
     { exampleId: 'harmonic-combined-bond-and-angle', input: { name: 'combined-bond-and-angle', coordinatesReduced: [[0,0,0],[2,0,0],[2,2,0]], siteLabels: ['A','B','C'], bonds: [{ i:0,j:1,forceConstant:2,equilibriumDistance:1.5 }], angles: [{ i:0,center:1,j:2,forceConstant:2,equilibriumDegrees:60 }] } },
   ];
+  const harmonicDihedralInputs = harmonicDihedralReferenceCases.map(item => ({ exampleId: item.id, input: item.input }));
   const harmonicListing = await page.evaluate(() => window.CrystalSolvers.list().find(item => item.id === 'lammps-lj-pair'));
   const harmonicExamples = harmonicListing?.examples || [];
   assert.equal(harmonicExamples.filter(item => item.id.startsWith('harmonic-')).length, 4);
@@ -1360,6 +1363,16 @@ async function run() {
   check('lammps-harmonic-curated-choices-show-exact-schema-and-existing-lj-choice-remains', {
     harmonicChoiceCount: 4, harmonicInputKeys: ['name','coordinatesReduced','siteLabels','bonds','angles'],
     existingLJBaselineRetained: true,
+  });
+
+  const harmonicDihedralById = new Map(harmonicDihedralReferenceCases.map(item => [item.id, item]));
+  const listedDihedralExamples = harmonicExamples.filter(item => harmonicDihedralById.has(item.id));
+  assert.equal(listedDihedralExamples.length, 6);
+  assert.deepEqual(harmonicDihedralInputs.map(item => harmonicExamples.find(example => example.id === item.exampleId)?.input), harmonicDihedralInputs.map(item => item.input));
+  assert.ok(harmonicExamples.some(item => item.id === 'baseline'), 'existing LJ baseline remains listed');
+  check('lammps-harmonic-dihedral-six-frozen-cases-and-six-key-inputs-bound', {
+    caseIds: listedDihedralExamples.map(item => item.id), caseCount: 6, inputKeys: ['name','coordinatesReduced','siteLabels','bonds','angles','dihedrals'],
+    energyMetricCountPerActorPhase: 24, centeredCoordinateComponentsPerActorPhase: 84, sourceOnlyExpectations: true,
   });
 
   const harmonicById = new Map(harmonicFixture.cases.map(item => [item.id, item]));
@@ -1427,6 +1440,111 @@ async function run() {
   assert.deepEqual(firstHarmonic.network.edges, []); assert.equal(firstHarmonic.network.nodeValues, null);
   check('lammps-harmonic-human-view-shows-centered-finite-caller-sites-without-edges', {
     labels: firstHarmonic.network.nodeLabels, edges: firstHarmonic.network.edges, nodeValues: firstHarmonic.network.nodeValues, viewerContained: true,
+  });
+
+  const assertHarmonicDihedral = (result, fixtureCase, actor) => {
+    assert.equal(result.metrics.length, 4, `${fixtureCase.id} ${actor}: four requested scalar energies`);
+    const metrics = result.metrics.map((metric, index) => {
+      const expected = fixtureCase.metrics[index];
+      assert.equal(metric.label, expected.label); assert.equal(metric.units, expected.units);
+      finite(metric.value, `${fixtureCase.id} ${actor} metric ${index}`);
+      assert.ok(Math.abs(metric.value - expected.value) <= 1e-9, `${fixtureCase.id} ${actor} metric ${index} differs from exact analytic reference`);
+      return { label: metric.label, value: metric.value, units: metric.units };
+    });
+    const network = result.network;
+    const coordinates = network?.nodeCoordinatesAngstrom;
+    assert.equal(coordinates?.length, fixtureCase.network.nodeCoordinatesAngstrom.length);
+    for (let site = 0; site < coordinates.length; site++) for (let axis = 0; axis < 3; axis++) {
+      finite(coordinates[site][axis], `${fixtureCase.id} ${actor} coordinate ${site}/${axis}`);
+      assert.ok(Math.abs(coordinates[site][axis] - fixtureCase.network.nodeCoordinatesAngstrom[site][axis]) <= 1e-12,
+        `${fixtureCase.id} ${actor} centered coordinate differs from frozen reference`);
+    }
+    assert.deepEqual(network?.nodeLabels, fixtureCase.network.nodeLabels);
+    assert.deepEqual(network?.edges, []); assert.equal(network?.nodeValues, null);
+    assert.equal(network?.label, 'Caller-supplied reduced points · schematic display only (1 display Å per reduced length)');
+    assert.equal(network?.edgeMeaning, 'No edges displayed; explicit topology is supplied separately by the caller.');
+    assert.match(result.summary || '', /caller-supplied generic points/u);
+    assert.match(result.summary || '', /No species, chemistry, or physical parameterization is inferred/u);
+    assert.equal(coordinates.length, fixtureCase.input.siteLabels.length);
+    const raw = { metrics, coordinates: coordinates.map(point => [...point]), labels: [...network.nodeLabels], edges: network.edges, nodeValues: network.nodeValues };
+    return raw;
+  };
+  const harmonicDihedralObservations = [];
+  let harmonicDihedralImages = [];
+  await openSolver('lammps-lj-pair');
+  const harmonicEvidenceCard = page.locator('.evidence-card');
+  if (await harmonicEvidenceCard.getAttribute('open') === null) await harmonicEvidenceCard.locator('summary').click();
+  const harmonicDihedralDisclosure = await page.locator('#evidence-content').innerText();
+  assert.ok(harmonicDihedralDisclosure.includes('K[1 + d cos(n phi)]'));
+  assert.ok(harmonicDihedralDisclosure.includes('normal Chrome checks require four independent native energy values and include n=0 cases'));
+  assert.ok(harmonicDihedralDisclosure.includes('does not qualify signed torsion orientation'));
+  for (const fixtureCase of harmonicDihedralReferenceCases) {
+    await loadCuratedExample('lammps-lj-pair', fixtureCase.id, fixtureCase.input);
+    const human = await runLoadedHuman('lammps-lj-pair');
+    const humanObserved = assertHarmonicDihedral(human, fixtureCase, 'human');
+    const humanState = await page.evaluate(() => window.CrystalSolvers.getState());
+    assert.equal(humanState.activeSolverId, 'lammps-lj-pair', `${fixtureCase.id} human state solver`);
+    assert.equal(humanState.hasResult, true, `${fixtureCase.id} human API state has result`);
+    assert.deepEqual(humanState.result, human, `${fixtureCase.id} human API state matches displayed result`);
+    assert.equal((await page.locator('#run-status').getAttribute('data-kind')), 'success');
+    assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'GRAPH · INTERACTIVE 3D');
+    assert.equal(await page.locator('#viewer-overlay').isHidden(), true);
+    assert.equal(await page.locator('#reset-camera').isDisabled(), false);
+    assert.equal(await page.locator('#export-button').isDisabled(), false);
+    const geometryNote = await page.locator('#geometry-note').textContent();
+    assert.ok(geometryNote.includes(human.network.label), `${fixtureCase.id} geometry note names the actual network`);
+    assert.ok(geometryNote.includes(human.network.edgeMeaning), `${fixtureCase.id} geometry note explains explicit topology`);
+    assert.ok(geometryNote.includes(human.network.coordinatesMeaning), `${fixtureCase.id} geometry note explains supplied coordinates`);
+    assert.ok(geometryNote.includes('This visualization does not imply chemical bonds or unique motion directions.'));
+    const screenshot = capture(`lammps-harmonic-${fixtureCase.id}.png`, await page.locator('#viewer-host canvas').first().screenshot());
+    const bounds = await page.evaluate(() => {
+      const frame = document.querySelector('.viewer-frame')?.getBoundingClientRect();
+      const canvas = document.querySelector('#viewer-host canvas')?.getBoundingClientRect();
+      return frame && canvas ? { frame: { left: frame.left, top: frame.top, right: frame.right, bottom: frame.bottom }, canvas: { left: canvas.left, top: canvas.top, right: canvas.right, bottom: canvas.bottom } } : null;
+    });
+    assert.ok(bounds && bounds.canvas.left >= bounds.frame.left - 1 && bounds.canvas.top >= bounds.frame.top - 1
+      && bounds.canvas.right <= bounds.frame.right + 1 && bounds.canvas.bottom <= bounds.frame.bottom + 1, 'dihedral schematic remains inside viewer');
+    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#export-button').click()]);
+    assert.equal(download.suggestedFilename(), 'solver-result.json');
+    const exportStream = await download.createReadStream();
+    assert.ok(exportStream, `${fixtureCase.id} exported JSON stream must exist`);
+    const exportChunks = [];
+    let exportByteCount = 0;
+    for await (const chunk of exportStream) {
+      exportByteCount += chunk.length;
+      assert.ok(exportByteCount <= MAX_JSON, `${fixtureCase.id} exported JSON exceeds the bounded JSON limit`);
+      exportChunks.push(chunk);
+    }
+    assert.ok(exportByteCount > 0, `${fixtureCase.id} exported JSON must be nonempty`);
+    const exported = JSON.parse(Buffer.concat(exportChunks).toString('utf8'));
+    assert.deepEqual(exported, human, `${fixtureCase.id} export matches human result`);
+    const scripted = await page.evaluate(async input => window.CrystalSolvers.run('lammps-lj-pair', input), fixtureCase.input);
+    const scriptObserved = assertHarmonicDihedral(scripted, fixtureCase, 'script');
+    assert.deepEqual(scripted, human, `${fixtureCase.id} human/script full result parity`);
+    const scriptState = await page.evaluate(() => window.CrystalSolvers.getState());
+    assert.equal(scriptState.activeSolverId, 'lammps-lj-pair', `${fixtureCase.id} script state solver`);
+    assert.equal(scriptState.hasResult, true, `${fixtureCase.id} script API state has result`);
+    assert.deepEqual(scriptState.result, scripted, `${fixtureCase.id} script API state matches result`);
+    assert.equal(await page.locator('#raw-output').textContent(), JSON.stringify(scripted, null, 2), `${fixtureCase.id} raw JSON text matches script result`);
+    assert.equal((await page.locator('#run-status').getAttribute('data-kind')), 'success');
+    harmonicDihedralImages.push({ name: screenshot.name, sha256: screenshot.sha256, viewerContained: true });
+    harmonicDihedralObservations.push({ id: fixtureCase.id, expectedMetrics: fixtureCase.metrics, human: humanObserved, script: scriptObserved,
+      humanApiState: { activeSolverId: humanState.activeSolverId, hasResult: humanState.hasResult, result: humanState.result },
+      scriptApiState: { activeSolverId: scriptState.activeSolverId, hasResult: scriptState.hasResult, result: scriptState.result },
+      exportMatchesHumanExactly: true, exportBytes: exportByteCount, screenshot: screenshot.name, screenshotSha256: screenshot.sha256, viewerContained: true,
+      viewerStatus: 'GRAPH · INTERACTIVE 3D', overlayHidden: true, resetCameraEnabled: true, geometryNote });
+  }
+  const harmonicDihedralScalarsPerPhase = harmonicDihedralObservations.reduce((sum, item) => sum
+    + item.human.metrics.length + item.script.metrics.length + item.human.coordinates.flat().length + item.script.coordinates.flat().length, 0);
+  assert.equal(harmonicDihedralScalarsPerPhase, 216);
+  check('lammps-harmonic-dihedral-six-cases-human-script-metrics-coordinates-export-and-contained-scenes', {
+    cases: harmonicDihedralObservations, caseCount: 6, uniqueFrozenReferenceScalarsPerActorPhase: 108,
+    observedScalarsAcrossHumanAndScriptThisPhase: harmonicDihedralScalarsPerPhase,
+    projectedObservedScalarsAcrossBuildAndDeployedPhases: 432,
+    energyTolerance: { absolute: 1e-9, relative: 0 }, centeredCoordinateTolerance: { absolute: 1e-12, relative: 0 },
+    screenshots: harmonicDihedralImages, screenshotCount: harmonicDihedralImages.length,
+    disclosureVisible: true, disclosureDescribesVerificationGate: true,
+    interpretation: 'generic centered caller points; no inferred atoms, bonds, signed torsion orientation, or molecular force-field mapping',
   });
 
   const validAngleHarmonic = { name:'angle-valid-reset', coordinatesReduced:[[0,0,0],[2,0,0],[2,2,0]], siteLabels:['A','B','C'], bonds:[], angles:[{i:0,center:1,j:2,forceConstant:2,equilibriumDegrees:60}] };
@@ -3002,7 +3120,7 @@ async function run() {
   assert.deepEqual(torsionApiChoices.getterExample.input, signedTorsionCases[0].input);
   assert.deepEqual(Object.keys(torsionApiChoices.getterExample.input).sort(), exactInputKeys, 'curated examples expose inputs only, not oracle outputs');
   const currentCuratedTotal = await page.evaluate(() => window.CrystalSolvers.list().reduce((sum, route) => sum + route.examples.length, 0));
-  assert.equal(currentCuratedTotal, 48);
+  assert.equal(currentCuratedTotal, 54);
   check('first-party-signed-torsion-geometry-six-input-only-curated-choices-and-schema', {
     caseIds: torsionApiChoices.examples.map(item => item.id), exampleCount: 6, exactInputKeys, getterReturnsFreshInputCopy: true,
     expectedOutputsEmbeddedInExamples: false, currentCuratedTotal,
@@ -3237,7 +3355,7 @@ async function run() {
     requestFailureScope: 'Diagnostic only; may include worker termination during explicit cancellation or clear.',
     cspViolationCount: cspReport.count, cspSamples: cspReport.events.slice(0, 8),
   });
-  assert.equal(evidence.checks.length, 124, 'the prior 121 check rows plus three fused-graph Hückel rows are retained');
+  assert.equal(evidence.checks.length, 126, 'the prior 124 check rows plus two harmonic-dihedral aggregate rows are retained');
 }
 
 try {

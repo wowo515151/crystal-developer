@@ -38,7 +38,7 @@
       "domain": "Reduced pair potential, explicit harmonic valence energy, and local minimization (LJ mode only)",
       "execution": "local-browser-wasm",
       "implementationStatus": "implemented",
-      "proofStatus": "Private hosted Chrome run passed analytic two-site energy, Float32 position transport, minimization, and contained 3D checks. The normal release workflow checks the public source packet and deployed behavior. Normal packaged/published Chrome checks additionally require four frozen static harmonic bond/angle cases; this is a scoped input/result gate and does not establish molecular accuracy.",
+      "proofStatus": "Private hosted Chrome run passed analytic two-site energy, Float32 position transport, minimization, and contained 3D checks. The normal release workflow checks the public source packet and deployed behavior. Normal packaged/published Chrome checks additionally require four frozen static harmonic bond/angle cases; this is a scoped input/result gate and does not establish molecular accuracy. The six frozen harmonic-dihedral cases are verification inputs; normal packaged and published Chrome checks require four independent native energy values and include n=0 cases.",
       "primaryLinks": [
         {
           "label": "Pinned lammps.js wrapper source",
@@ -65,7 +65,7 @@
           "url": "https://wowo515151.github.io/crystal-developer/assets/solvers/lammps-js-1.6.2-c6e5499/notices/THIRD_PARTY_NOTICES.txt"
         }
       ],
-      "reason": "Integrated as a bounded two-site generic Lennard–Jones calculation with an independent analytic reference. The published packet retains the selected serial MOLECULE/MPI-stub source and build files, full source licenses and renderer notices, and SHA-256 inventory. The source job does not execute the upstream build or claim a bit-identical rebuild; reduced parameters do not identify a physical species. The same route also exposes a bounded static explicit harmonic bond/angle mode on the pinned runtime, with four frozen reduced-unit analytic cases; it adds no external engine, forces, physical mapping, or molecular-accuracy claim."
+      "reason": "Integrated as a bounded two-site generic Lennard–Jones calculation with an independent analytic reference. The published packet retains the selected serial MOLECULE/MPI-stub source and build files, full source licenses and renderer notices, and SHA-256 inventory. The source job does not execute the upstream build or claim a bit-identical rebuild; reduced parameters do not identify a physical species. The same route also exposes a bounded static explicit harmonic bond/angle mode on the pinned runtime, with four frozen reduced-unit analytic cases; it adds no external engine, forces, physical mapping, or molecular-accuracy claim. Six explicit harmonic-dihedral verification inputs use E=K[1+d cos(n phi)]; the normal Chrome gate checks four scalar outputs and includes n=0 cases. These generic reduced-unit cases do not establish signed torsion orientation, molecular parameterization, or accuracy."
     },
     {
       "id": "iqcp",

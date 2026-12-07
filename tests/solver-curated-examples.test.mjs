@@ -25,6 +25,7 @@ const massInertia = fixture('./fixtures/first-party-mass-inertia-reference.json'
 const openmmLJ = fixture('./fixtures/openmm-lj-curated-reference.json', 'e369866f9c6ac5fccad987d3bf1672cdf01b13472f187927f3aba8f6fee2bd7d', 8302);
 const lammpsLJ = fixture('./fixtures/lammps-lj-curated-reference.json', 'fa97bc574efdcfcfbb516a5b39a12640ad4e055edfbb3f2aa3a32075852181e0', 24323);
 const harmonicValence = fixture('./fixtures/lammps-harmonic-valence-reference.json', '59502e763f862de9f3cb6d6b6f1465d00cc168fae8713d5db4a542841b12b724', 47417);
+const harmonicDihedralInputs = [{"id":"dihedral-cis-plus-n1","input":{"name":"dihedral-cis-plus-n1","coordinatesReduced":[[0,1,0],[0,0,0],[1,0,0],[1,1,0]],"siteLabels":["P1","P2","P3","P4"],"bonds":[{"i":0,"j":1,"forceConstant":0,"equilibriumDistance":1},{"i":1,"j":2,"forceConstant":0,"equilibriumDistance":1},{"i":2,"j":3,"forceConstant":0,"equilibriumDistance":1}],"angles":[],"dihedrals":[{"i":0,"j":1,"k":2,"l":3,"forceConstant":2,"sign":1,"multiplicity":1}]}},{"id":"dihedral-trans-plus-n1","input":{"name":"dihedral-trans-plus-n1","coordinatesReduced":[[0,1,0],[0,0,0],[1,0,0],[1,-1,0]],"siteLabels":["P1","P2","P3","P4"],"bonds":[{"i":0,"j":1,"forceConstant":0,"equilibriumDistance":1},{"i":1,"j":2,"forceConstant":0,"equilibriumDistance":1},{"i":2,"j":3,"forceConstant":0,"equilibriumDistance":1}],"angles":[],"dihedrals":[{"i":0,"j":1,"k":2,"l":3,"forceConstant":2,"sign":1,"multiplicity":1}]}},{"id":"dihedral-orthogonal-minus-n2","input":{"name":"dihedral-orthogonal-minus-n2","coordinatesReduced":[[0,1,0],[0,0,0],[1,0,0],[1,0,1]],"siteLabels":["P1","P2","P3","P4"],"bonds":[{"i":0,"j":1,"forceConstant":0,"equilibriumDistance":1},{"i":1,"j":2,"forceConstant":0,"equilibriumDistance":1},{"i":2,"j":3,"forceConstant":0,"equilibriumDistance":1}],"angles":[],"dihedrals":[{"i":0,"j":1,"k":2,"l":3,"forceConstant":1.5,"sign":-1,"multiplicity":2}]}},{"id":"dihedral-orthogonal-plus-n0","input":{"name":"dihedral-orthogonal-plus-n0","coordinatesReduced":[[0,1,0],[0,0,0],[1,0,0],[1,0,1]],"siteLabels":["P1","P2","P3","P4"],"bonds":[{"i":0,"j":1,"forceConstant":0,"equilibriumDistance":1},{"i":1,"j":2,"forceConstant":0,"equilibriumDistance":1},{"i":2,"j":3,"forceConstant":0,"equilibriumDistance":1}],"angles":[],"dihedrals":[{"i":0,"j":1,"k":2,"l":3,"forceConstant":1.25,"sign":1,"multiplicity":0}]}},{"id":"dihedral-cis-minus-n0","input":{"name":"dihedral-cis-minus-n0","coordinatesReduced":[[0,1,0],[0,0,0],[1,0,0],[1,1,0]],"siteLabels":["P1","P2","P3","P4"],"bonds":[{"i":0,"j":1,"forceConstant":0,"equilibriumDistance":1},{"i":1,"j":2,"forceConstant":0,"equilibriumDistance":1},{"i":2,"j":3,"forceConstant":0,"equilibriumDistance":1}],"angles":[],"dihedrals":[{"i":0,"j":1,"k":2,"l":3,"forceConstant":3,"sign":-1,"multiplicity":0}]}},{"id":"dihedral-two-components-mixed-bond","input":{"name":"dihedral-two-components-mixed-bond","coordinatesReduced":[[0,1,0],[0,0,0],[1,0,0],[1,1,0],[4,1,0],[4,0,0],[5,0,0],[5,-1,0]],"siteLabels":["P1","P2","P3","P4","P5","P6","P7","P8"],"bonds":[{"i":0,"j":1,"forceConstant":2,"equilibriumDistance":0.5},{"i":1,"j":2,"forceConstant":0,"equilibriumDistance":1},{"i":2,"j":3,"forceConstant":0,"equilibriumDistance":1},{"i":4,"j":5,"forceConstant":0,"equilibriumDistance":1},{"i":5,"j":6,"forceConstant":0,"equilibriumDistance":1},{"i":6,"j":7,"forceConstant":0,"equilibriumDistance":1}],"angles":[{"i":0,"center":1,"j":2,"forceConstant":3,"equilibriumDegrees":90}],"dihedrals":[{"i":0,"j":1,"k":2,"l":3,"forceConstant":0.5,"sign":1,"multiplicity":2},{"i":4,"j":5,"k":6,"l":7,"forceConstant":0.75,"sign":-1,"multiplicity":3}]}}];
 const harmonicInputs = [
   { id: 'harmonic-bond-baseline', input: { name: 'bond-baseline', coordinatesReduced: [[0,0,0],[2,0,0]], siteLabels: ['A','B'], bonds: [{ i:0,j:1,forceConstant:2,equilibriumDistance:1.5 }], angles: [] } },
   { id: 'harmonic-bond-force-constant-scale', input: { name: 'bond-force-constant-scale', coordinatesReduced: [[0,0,0],[2,0,0]], siteLabels: ['A','B'], bonds: [{ i:0,j:1,forceConstant:4,equilibriumDistance:1.5 }], angles: [] } },
@@ -35,7 +36,7 @@ const pointCharge = fixture('./fixtures/first-party-point-charge-coulomb-referen
 const debye = fixture('./fixtures/first-party-debye-point-scattering-reference.json', 'f4ed5a6cde02a644cc48c4da0be6263d8707a6e8cb40c8b6b45cb24dd32f9581', 48707);
 const signedTorsion = fixture('./fixtures/first-party-signed-torsion-geometry-reference.json', 'd6ddbe62a0ade9bfc3bd3cc473a0deb32574478b211ef99d8dc2c5a0d58e7a56', 111621);
 
-test('script list exposes exactly forty-eight curated inputs matching frozen references', () => {
+test('script list exposes exactly fifty-four curated inputs matching frozen references', () => {
   const routes = new Map(publicSolverList().map(entry => [entry.id, entry]));
   const expected = [
     ['huckel-pi', [...huckel.cases.filter(item => ['benzene-c6-cycle', 'open-c6-zigzag-chain'].includes(item.input.name)), ...huckelFused.cases]],
@@ -45,7 +46,7 @@ test('script list exposes exactly forty-eight curated inputs matching frozen ref
     ['first-party-proper-superposition', properSuperposition.cases],
     ['first-party-mass-inertia', massInertia.cases],
     ['openmm-lj-pair', openmmLJ.cases],
-    ['lammps-lj-pair', [...lammpsLJ.cases, ...harmonicInputs]],
+    ['lammps-lj-pair', [...lammpsLJ.cases, ...harmonicInputs, ...harmonicDihedralInputs]],
     ['first-party-point-charge-coulomb', pointCharge.cases],
     ['first-party-debye-point-scattering', debye.cases.map(item => ({ id: item.input.name, input: item.input }))],
     ['first-party-signed-torsion-geometry', signedTorsion.cases],
@@ -63,7 +64,7 @@ test('script list exposes exactly forty-eight curated inputs matching frozen ref
       count++;
     }
   }
-  assert.equal(count, 48);
+  assert.equal(count, 54);
   const allListed = publicSolverList().flatMap(route => route.examples.map(item => `${route.id}:${item.id}`)).sort();
   assert.deepEqual(allListed, [
     'first-party-anm:anm-tetrahedron-full-gamma1', 'first-party-anm:anm-tetrahedron-full-gamma2',
@@ -89,7 +90,13 @@ test('script list exposes exactly forty-eight curated inputs matching frozen ref
     'first-party-signed-torsion-geometry:torsion-atan2-four-three', 'first-party-signed-torsion-geometry:torsion-two-queries-rigid-transform',
     'lammps-lj-pair:harmonic-angle-right-angle', 'lammps-lj-pair:harmonic-bond-baseline',
     'lammps-lj-pair:harmonic-bond-force-constant-scale', 'lammps-lj-pair:harmonic-combined-bond-and-angle',
-  ].sort(), 'only the forty-eight explicitly reviewed examples are listed');
+    'lammps-lj-pair:dihedral-cis-plus-n1',
+    'lammps-lj-pair:dihedral-trans-plus-n1',
+    'lammps-lj-pair:dihedral-orthogonal-minus-n2',
+    'lammps-lj-pair:dihedral-orthogonal-plus-n0',
+    'lammps-lj-pair:dihedral-cis-minus-n0',
+    'lammps-lj-pair:dihedral-two-components-mixed-bond',
+  ].sort(), 'only the fifty-four explicitly reviewed examples are listed');
   assert.deepEqual(routes.get('huckel-pi').inputExample, routes.get('huckel-pi').examples[0].input);
   assert.deepEqual(routes.get('first-party-gnm').inputExample, routes.get('first-party-gnm').examples[0].input);
   assert.deepEqual(routes.get('first-party-anm').inputExample, routes.get('first-party-anm').examples[0].input);
@@ -98,7 +105,9 @@ test('script list exposes exactly forty-eight curated inputs matching frozen ref
   assert.deepEqual(routes.get('first-party-mass-inertia').inputExample, routes.get('first-party-mass-inertia').examples[0].input);
   assert.deepEqual(routes.get('openmm-lj-pair').inputExample, routes.get('openmm-lj-pair').examples[0].input);
   assert.deepEqual(routes.get('lammps-lj-pair').inputExample, routes.get('lammps-lj-pair').examples[0].input);
-  assert.equal(harmonicValence.cases.length, 4, 'harmonic reference inputs are supplied explicitly and expected values remain separate');
+  assert.equal(harmonicValence.cases.length, 4, 'bond/angle reference inputs are supplied explicitly and expected values remain separate');
+  assert.deepEqual(harmonicDihedralInputs.map(item => routes.get('lammps-lj-pair').examples.find(example => example.id === item.id)?.input), harmonicDihedralInputs.map(item => item.input));
+  for (const item of harmonicDihedralInputs) assert.deepEqual(Object.keys(item.input).sort(), ['angles','bonds','coordinatesReduced','dihedrals','name','siteLabels']);
   assert.deepEqual(routes.get('first-party-point-charge-coulomb').inputExample, routes.get('first-party-point-charge-coulomb').examples[0].input);
   assert.deepEqual(routes.get('first-party-debye-point-scattering').inputExample, routes.get('first-party-debye-point-scattering').examples[0].input);
   assert.deepEqual(routes.get('first-party-signed-torsion-geometry').inputExample, routes.get('first-party-signed-torsion-geometry').examples[0].input);

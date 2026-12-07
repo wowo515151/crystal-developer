@@ -270,3 +270,138 @@ export function buildHarmonicValenceResult(rawInput, rawEnergies) {
     },
   };
 }
+
+const DIHEDRAL_TOP_KEYS = [...TOP_KEYS, 'dihedrals'];
+const DIHEDRAL_KEYS = ['i', 'j', 'k', 'l', 'forceConstant', 'sign', 'multiplicity'];
+
+function valenceFields(input) {
+  return { name: input.name, coordinatesReduced: input.coordinatesReduced, siteLabels: input.siteLabels, bonds: input.bonds, angles: input.angles };
+}
+
+export function validateHarmonicDihedralInput(raw) {
+  const top = recordData(raw, DIHEDRAL_TOP_KEYS, 'Dihedral input');
+  const rows = denseArray(top.dihedrals, 'dihedrals', 1, 4);
+  const base = validateHarmonicValenceInput(valenceFields(top));
+  if (base.coordinatesReduced.length < 4) throw new RangeError('Dihedral input must contain 4 through 8 sites.');
+  if (base.bonds.length + base.angles.length + rows.length > 16) throw new RangeError('Input must contain no more than 16 total explicit interactions.');
+  const bondKey = (i, j) => i < j ? `${i}:${j}` : `${j}:${i}`;
+  const bondKeys = new Set(base.bonds.map(bond => bondKey(bond.i, bond.j)));
+  const requireChain = indices => {
+    for (let index = 1; index < indices.length; index += 1) {
+      if (!bondKeys.has(bondKey(indices[index - 1], indices[index]))) throw new RangeError('Every angle and dihedral chain bond must be explicitly supplied.');
+    }
+  };
+  base.angles.forEach(angle => requireChain([angle.i, angle.center, angle.j]));
+  const seen = new Set();
+  const dihedrals = rows.map((row, index) => {
+    const item = recordData(row, DIHEDRAL_KEYS, `dihedrals[${index}]`);
+    const indices = ['i', 'j', 'k', 'l'].map(key => siteIndex(item[key], base.coordinatesReduced.length, `dihedrals[${index}].${key}`));
+    if (new Set(indices).size !== 4) throw new RangeError(`dihedrals[${index}] must use four distinct sites.`);
+    const forward = indices.join(':'), reverse = [...indices].reverse().join(':');
+    const key = forward < reverse ? forward : reverse;
+    if (seen.has(key)) throw new TypeError('Duplicate or full-reversal-equivalent dihedral records are not allowed.');
+    seen.add(key);
+    requireChain(indices);
+    const forceConstant = finiteNumber(item.forceConstant, `dihedrals[${index}].forceConstant`, 0, 100);
+    if (typeof item.sign !== 'number' || (item.sign !== 1 && item.sign !== -1)) throw new RangeError('Dihedral sign must be exactly numeric +1 or -1.');
+    if (typeof item.multiplicity !== 'number' || !Number.isSafeInteger(item.multiplicity) || item.multiplicity < 0 || item.multiplicity > 6) throw new RangeError('Dihedral multiplicity must be an integer from 0 through 6.');
+    const [i, j, k, l] = indices;
+    const points = base.coordinatesReduced;
+    const axis = points[k].map((value, a) => value - points[j][a]);
+    const axisSquared = axis.reduce((sum, value) => sum + value * value, 0);
+    if (!Number.isFinite(axisSquared) || Math.sqrt(axisSquared) < 0.001) throw new RangeError('Dihedral central bond must be at least 0.001.');
+    for (const [outer, inner] of [[i, j], [l, k]]) {
+      const arm = points[outer].map((value, a) => value - points[inner][a]);
+      const projection = arm.reduce((sum, value, a) => sum + value * axis[a], 0) / axisSquared;
+      const perpendicularLength = Math.hypot(...arm.map((value, a) => value - projection * axis[a]));
+      if (!Number.isFinite(perpendicularLength) || perpendicularLength < 0.001) throw new RangeError('Dihedral projected outer arms must each be at least 0.001.');
+    }
+    return Object.freeze({ i, j, k, l, forceConstant, sign: item.sign, multiplicity: item.multiplicity });
+  });
+  const copy = { ...base, dihedrals: Object.freeze(dihedrals) };
+  if (JSON.stringify(copy).length > MAX_JSON_CHARS) throw new RangeError(`Serialized input must be no longer than ${MAX_JSON_CHARS} characters.`);
+  return Object.freeze(copy);
+}
+
+export function validateHarmonicDihedralFloat32Snapshot(rawInput, rawSnapshot) {
+  const input = validateHarmonicDihedralInput(rawInput);
+  return validateHarmonicValenceFloat32Snapshot(valenceFields(input), rawSnapshot);
+}
+
+// Formula and individual-term coefficient convention verified against official
+// https://docs.lammps.org/stable/dihedral_harmonic.html and dihedral_style.html.
+// These commands use caller coefficients directly, without force-field mapping.
+export function composeHarmonicDihedralScript(raw) {
+  const input = validateHarmonicDihedralInput(raw);
+  const lines = [
+    'units lj', 'atom_style molecular', 'boundary f f f',
+    'region box block -64 64 -64 64 -64 64 units box',
+    `create_box 1 box bond/types ${Math.max(1, input.bonds.length)} angle/types ${Math.max(1, input.angles.length)} dihedral/types ${input.dihedrals.length} extra/bond/per/atom 12 extra/angle/per/atom 12 extra/dihedral/per/atom 4 extra/special/per/atom 24`,
+    'mass 1 1.0', 'neighbor 2.0 nsq', 'comm_modify cutoff 128.0', 'pair_style none',
+    'bond_style harmonic', 'angle_style harmonic', 'dihedral_style harmonic',
+  ];
+  if (input.bonds.length) input.bonds.forEach((bond, index) => lines.push(`bond_coeff ${index + 1} ${numberLiteral(bond.forceConstant)} ${numberLiteral(bond.equilibriumDistance)}`));
+  else lines.push('bond_coeff 1 0.0 1.0');
+  if (input.angles.length) input.angles.forEach((angle, index) => lines.push(`angle_coeff ${index + 1} ${numberLiteral(angle.forceConstant)} ${numberLiteral(angle.equilibriumDegrees)}`));
+  else lines.push('angle_coeff 1 0.0 90.0');
+  input.dihedrals.forEach((term, index) => lines.push(`dihedral_coeff ${index + 1} ${numberLiteral(term.forceConstant)} ${numberLiteral(term.sign)} ${numberLiteral(term.multiplicity)}`));
+  input.coordinatesReduced.forEach(point => lines.push(`create_atoms 1 single ${point.map(numberLiteral).join(' ')} units box`));
+  input.bonds.forEach((bond, index) => lines.push(`create_bonds single/bond ${index + 1} ${bond.i + 1} ${bond.j + 1} special no`));
+  input.angles.forEach((angle, index) => lines.push(`create_bonds single/angle ${index + 1} ${angle.i + 1} ${angle.center + 1} ${angle.j + 1} special no`));
+  input.dihedrals.forEach((term, index) => lines.push(`create_bonds single/dihedral ${index + 1} ${term.i + 1} ${term.j + 1} ${term.k + 1} ${term.l + 1} special ${index === input.dihedrals.length - 1 ? 'yes' : 'no'}`));
+  lines.push(
+    'compute cvalence all pe bond angle dihedral', 'compute cbond all pe bond', 'compute cangle all pe angle', 'compute cdihedral all pe dihedral',
+    'thermo 1', 'thermo_style custom step pe c_cvalence c_cbond c_cangle c_cdihedral', 'thermo_modify norm no', 'run 1'
+  );
+  return lines.join('\n');
+}
+
+export function readHarmonicDihedralComputeScalars(rawScalars) {
+  if (!rawScalars || typeof rawScalars !== 'object' || Array.isArray(rawScalars)) return null;
+  const values = {};
+  for (const [nativeKey, key] of [['cvalence', 'total'], ['cbond', 'bond'], ['cangle', 'angle'], ['cdihedral', 'dihedral']]) {
+    const descriptor = Object.getOwnPropertyDescriptor(rawScalars, nativeKey);
+    if (!descriptor || !Object.hasOwn(descriptor, 'value') || typeof descriptor.value !== 'number' || !Number.isFinite(descriptor.value)) return null;
+    values[key] = descriptor.value;
+  }
+  return values;
+}
+
+function readHarmonicDihedralEnergyData(value) {
+  const item = recordData(value, ['total', 'bond', 'angle', 'dihedral'], 'Native dihedral energy scalars');
+  for (const key of ['total', 'bond', 'angle', 'dihedral']) {
+    if (typeof item[key] !== 'number' || !Number.isFinite(item[key]) || item[key] < 0) throw new RangeError(`Native ${key} energy must be a finite nonnegative number.`);
+  }
+  const componentSum = item.bond + item.angle + item.dihedral;
+  if (!Number.isFinite(componentSum)) throw new RangeError('Bond plus angle plus dihedral energy must remain finite.');
+  if (Math.abs(item.total - componentSum) > 64 * Number.EPSILON * Math.max(1, componentSum)) throw new RangeError('Total energy must agree with the bond plus angle plus dihedral components within the frozen floating-point decomposition guard.');
+  return item;
+}
+
+export function buildHarmonicDihedralResult(rawInput, rawEnergies) {
+  const input = validateHarmonicDihedralInput(rawInput);
+  const energies = readHarmonicDihedralEnergyData(rawEnergies);
+  const center = [0, 1, 2].map(axis => input.coordinatesReduced.reduce((sum, point) => sum + point[axis], 0) / input.coordinatesReduced.length);
+  return {
+    summary: 'Static explicit harmonic bond, angle and dihedral energies for caller-supplied generic points. Coefficients and energies use reduced units; displayed geometry is the supplied point set centered for viewing. No species, chemistry, or physical parameterization is inferred.',
+    metrics: [
+      { label: 'Total harmonic valence energy', value: energies.total, units: 'reduced LJ energy units' },
+      { label: 'Harmonic bond energy', value: energies.bond, units: 'reduced LJ energy units' },
+      { label: 'Harmonic angle energy', value: energies.angle, units: 'reduced LJ energy units' },
+      { label: 'Harmonic dihedral energy', value: energies.dihedral, units: 'reduced LJ energy units' },
+    ],
+    network: {
+      label: 'Caller-supplied reduced points · schematic display only (1 display Å per reduced length)',
+      nodeCoordinatesAngstrom: input.coordinatesReduced.map(point => point.map((value, axis) => value - center[axis])),
+      nodeLabels: [...input.siteLabels], edges: [], nodeValues: null,
+      edgeMeaning: 'No edges displayed; explicit topology is supplied separately by the caller.',
+      coordinatesMeaning: 'Centered caller-supplied coordinates; display scale is schematic only, not native runtime positions.',
+    },
+    provenance: {
+      engine: 'Pinned LAMMPS serial WebAssembly runtime',
+      energyUnits: 'Raw reduced LAMMPS LJ energy units; no physical mapping is supplied.',
+      model: 'Caller-supplied explicit harmonic bonds, angles and individual dihedral terms; no atom typing or inferred topology.',
+      scope: 'One-step static energy decomposition without a time-integration fix; no signed-angle qualification, forces, minimization, or dynamics.',
+    },
+  };
+}
