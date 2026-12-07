@@ -4,20 +4,37 @@ import { validateFirstPartyProperSuperpositionInput } from './first-party-proper
 const NON_UNIQUE_GAP_SCALE_TOLERANCE = 1e-8;
 const NUMERIC_OUTPUT_TOLERANCE = 1e-9;
 
-function centered(points) {
+function objectiveWeights(input) {
+  if (!Object.hasOwn(input, 'relativeWeights')) return null;
+  const weights = input.relativeWeights;
+  if (weights.every(value => value === weights[0])) return Array(input.siteLabels.length).fill(1);
+  const sum = weights.reduce((total, value) => total + value, 0);
+  if (!Number.isFinite(sum) || sum <= 0) throw new RangeError('Relative-weight sum exceeds the finite numeric range.');
+  const normalized = weights.map(value => input.siteLabels.length * value / sum);
+  if (!normalized.every(value => Number.isFinite(value) && value > 0)) {
+    throw new RangeError('Normalized relative weights must remain finite and positive.');
+  }
+  return normalized;
+}
+
+function centered(points, weights = null) {
   const count = points.length;
-  const centroid = [0, 1, 2].map(axis => points.reduce((sum, point) => sum + point[axis], 0) / count);
+  const centroid = [0, 1, 2].map(axis => {
+    if (weights === null) return points.reduce((sum, point) => sum + point[axis], 0) / count;
+    return points.reduce((sum, point, index) => sum + weights[index] * point[axis], 0) / count;
+  });
   return {
     centroid,
     points: points.map(point => point.map((value, axis) => value - centroid[axis])),
   };
 }
 
-function hornMatrix(source, target) {
+function hornMatrix(source, target, weights = null) {
   const h = Array.from({ length: 3 }, () => [0, 0, 0]);
   for (let site = 0; site < source.length; site++) {
+    const weight = weights === null ? 1 : weights[site];
     for (let row = 0; row < 3; row++) {
-      for (let col = 0; col < 3; col++) h[row][col] += source[site][row] * target[site][col];
+      for (let col = 0; col < 3; col++) h[row][col] += source[site][row] * target[site][col] * weight;
     }
   }
   const [xx, xy, xz] = h[0];
@@ -69,9 +86,10 @@ function fitMetric(label, value, units) { return { label, value, units }; }
 
 export function fitFirstPartyProperSuperposition(untrustedInput) {
   const input = validateFirstPartyProperSuperpositionInput(untrustedInput);
-  const sourceCentered = centered(input.sourceCoordinatesAngstrom);
-  const targetCentered = centered(input.targetCoordinatesAngstrom);
-  const horn = hornMatrix(sourceCentered.points, targetCentered.points);
+  const normalizedRelativeWeights = objectiveWeights(input);
+  const sourceCentered = centered(input.sourceCoordinatesAngstrom, normalizedRelativeWeights);
+  const targetCentered = centered(input.targetCoordinatesAngstrom, normalizedRelativeWeights);
+  const horn = hornMatrix(sourceCentered.points, targetCentered.points, normalizedRelativeWeights);
   const normInfinity = Math.max(...horn.matrix.map(row => row.reduce((sum, value) => sum + Math.abs(value), 0)));
   if (!Number.isFinite(normInfinity)) throw new RangeError('Horn matrix exceeds the finite numeric range.');
 
@@ -114,7 +132,14 @@ export function fitFirstPartyProperSuperposition(untrustedInput) {
   if (!residualDistances.every(Number.isFinite)) throw new Error('Fitted residual distances are non-finite.');
   const sse = residualDistances.reduce((sum, distance) => sum + distance * distance, 0);
   const rmsd = Math.sqrt(sse / input.siteLabels.length);
-  if (!Number.isFinite(sse) || !Number.isFinite(rmsd)) throw new Error('Proper-superposition score is non-finite.');
+  const objectiveSse = normalizedRelativeWeights === null
+    ? sse
+    : residualDistances.reduce((sum, distance, index) => sum + normalizedRelativeWeights[index] * distance * distance, 0);
+  const objectiveMeanSquaredResiduals = objectiveSse / input.siteLabels.length;
+  const objectiveRmsd = Math.sqrt(objectiveMeanSquaredResiduals);
+  if (![sse, rmsd, objectiveSse, objectiveMeanSquaredResiduals, objectiveRmsd].every(Number.isFinite)) {
+    throw new Error('Proper-superposition score is non-finite.');
+  }
 
   return {
     input,
@@ -134,21 +159,28 @@ export function fitFirstPartyProperSuperposition(untrustedInput) {
     residualDistances,
     sumSquaredResiduals: sse,
     rmsd,
+    objectiveNormalizedSumSquaredResiduals: objectiveSse,
+    objectiveMeanSquaredResiduals,
+    objectiveRmsd,
     maximumEigenpairResidual: eigen.maxResidual,
   };
 }
 
 export function calculateFirstPartyProperSuperposition(untrustedInput) {
   const fit = fitFirstPartyProperSuperposition(untrustedInput);
-  const { input, residualDistances, alignedSource, rmsd } = fit;
+  const { input, residualDistances, alignedSource, objectiveRmsd } = fit;
+  const hasRelativeWeights = Object.hasOwn(input, 'relativeWeights');
+  const metricLabel = hasRelativeWeights ? 'Weighted RMSD' : 'RMSD';
   const metrics = [
-    fitMetric('RMSD', rmsd, 'Å'),
+    fitMetric(metricLabel, objectiveRmsd, 'Å'),
     ...residualDistances.map((value, index) => fitMetric(`Fit residual ${input.siteLabels[index]}`, value, 'Å')),
   ];
   if (metrics.length > 65) throw new Error('Proper-superposition metric count exceeded its frozen 65-metric limit.');
 
-  return {
-    summary: `Proper rigid superposition of ${input.siteLabels.length} caller-ordered point pairs; RMSD ${rmsd} Å at fixed scale 1.`,
+  const result = {
+    summary: hasRelativeWeights
+      ? `Relative-weighted proper rigid superposition of ${input.siteLabels.length} caller-ordered point pairs; Weighted RMSD ${objectiveRmsd} Å at fixed scale 1.`
+      : `Proper rigid superposition of ${input.siteLabels.length} caller-ordered point pairs; RMSD ${fit.rmsd} Å at fixed scale 1.`,
     metrics,
     network: {
       label: `First-party proper superposition · ${input.name}`,
@@ -160,13 +192,26 @@ export function calculateFirstPartyProperSuperposition(untrustedInput) {
     },
     provenance: {
       engine: 'Original first-party Horn unit-quaternion proper rigid fit',
-      method: 'equal-weight least-squares rotation and translation at fixed scale 1',
+      method: hasRelativeWeights
+        ? 'relative-weighted least-squares rotation and translation at fixed scale 1'
+        : 'equal-weight least-squares rotation and translation at fixed scale 1',
       pairedSiteConvention: 'same array index in source and target; no correspondence or atom mapping is inferred',
-      quaternionMatrixConvention: 'H_ab=sum centeredSource[a]*centeredTarget[b]; source maps to target by q*r*q-conjugate',
+      quaternionMatrixConvention: hasRelativeWeights
+        ? 'H_ab=sum alpha_i*centeredSource_i[a]*centeredTarget_i[b], alpha_i=n*w_i/sum(w); source maps to target by q*r*q-conjugate'
+        : 'H_ab=sum centeredSource[a]*centeredTarget[b]; source maps to target by q*r*q-conjugate',
       properRotationConstraint: 'unit quaternion only; determinant +1; mirror/reflection fitting is forbidden',
       nonUniqueOrientationPolicy: `reject top eigenvalue gap <= ${NON_UNIQUE_GAP_SCALE_TOLERANCE} * max(1, Horn matrix infinity norm)`,
-      rmsdDefinition: 'square root of mean squared Euclidean residual across caller-ordered pairs, in Angstroms',
+      rmsdDefinition: hasRelativeWeights
+        ? 'Weighted RMSD is the square root of the relative-weighted mean squared Euclidean residual across caller-ordered pairs, in Angstroms.'
+        : 'square root of mean squared Euclidean residual across caller-ordered pairs, in Angstroms',
       limits: 'Coordinate registration only. No scale fitting, molecular energy, atom matching, mirror fit, bond inference, or physical-accuracy claim.',
     },
   };
+  if (hasRelativeWeights) {
+    result.provenance.relativeWeightDefinition = 'Caller-supplied dimensionless positive relative priorities; no masses or confidence values are inferred.';
+    result.provenance.objectiveDefinition = 'Weighted RMSD = sqrt(sum(alpha_i * d_i^2) / n), alpha_i = n*w_i/sum(w), with fixed scale 1.';
+    result.provenance.residualMetricDefinition = 'Per-pair Fit residual metrics are unweighted geometric distances in Angstroms.';
+    result.provenance.unweightedFitHelperFields = 'The fit helper rmsd and sumSquaredResiduals fields remain unweighted residual summaries.';
+  }
+  return result;
 }

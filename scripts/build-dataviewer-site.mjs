@@ -148,6 +148,17 @@ assert.equal(firstPartyProperSuperpositionFixture.frozenTolerances.rotationMatri
 assert.equal(firstPartyProperSuperpositionFixture.frozenTolerances.translationAngstromAbsolute, '1e-9');
 assert.equal(firstPartyProperSuperpositionFixture.frozenTolerances.rmsdAngstromAbsolute, '1e-9');
 assert.equal(firstPartyProperSuperpositionFixture.frozenTolerances.perPairResidualDistanceAngstromAbsolute, '1e-9');
+const firstPartyWeightedProperSuperpositionFixturePath = 'tests/fixtures/first-party-weighted-proper-superposition-reference.json';
+const firstPartyWeightedProperSuperpositionFixtureBytes = readFileSync(path.join(root, firstPartyWeightedProperSuperpositionFixturePath));
+const firstPartyWeightedProperSuperpositionFixtureSha256 = sha256(firstPartyWeightedProperSuperpositionFixtureBytes);
+assert.equal(firstPartyWeightedProperSuperpositionFixtureSha256, 'b7d45d107dd895e7e8255cc619913b0f7319725eac6e57eb40df1fe82c2da3d2', 'frozen weighted proper-superposition fixture changed');
+const firstPartyWeightedProperSuperpositionFixture = JSON.parse(firstPartyWeightedProperSuperpositionFixtureBytes.toString('utf8'));
+assert.equal(firstPartyWeightedProperSuperpositionFixture.cases.length, 4);
+assert.deepEqual(firstPartyWeightedProperSuperpositionFixture.cases.map(item => item.id), ['weighted-tetra-exact-rigid','weighted-axis-compromise','weighted-axis-compromise-scale2','weighted-axis-reflection-proper-only']);
+assert.deepEqual(firstPartyWeightedProperSuperpositionFixture.cases.map(item => item.numericReferenceScalarCountPerActorPhase), [17,25,25,25]);
+assert.equal(firstPartyWeightedProperSuperpositionFixture.numericReferenceScalarCountPerActorPhase, 92);
+assert.equal(firstPartyWeightedProperSuperpositionFixture.conditionalBothActorsBothPhasesReferenceScalarCount, 368);
+assert.deepEqual(firstPartyWeightedProperSuperpositionFixture.frozenTolerances.alignedCoordinatesAngstromAbsolute, '1e-9');
 const firstPartyProperSuperpositionObliquePath = 'tests/fixtures/first-party-proper-rigid-superposition-oblique-reference.json';
 const firstPartyProperSuperpositionObliqueBytes = readFileSync(path.join(root, firstPartyProperSuperpositionObliquePath));
 const firstPartyProperSuperpositionObliqueSha256 = sha256(firstPartyProperSuperpositionObliqueBytes);
@@ -349,6 +360,11 @@ const record = {
         tolerances: firstPartyProperSuperpositionFixture.frozenTolerances },
       supplementalOblique: { path: firstPartyProperSuperpositionObliquePath, bytes: firstPartyProperSuperpositionObliqueBytes.length, sha256: firstPartyProperSuperpositionObliqueSha256,
         role: 'script-only supplemental proper-rotation reference; not an additional curated UI example' },
+      weightedExtension: { sourceOnly: true, path: firstPartyWeightedProperSuperpositionFixturePath, bytes: firstPartyWeightedProperSuperpositionFixtureBytes.length,
+        sha256: firstPartyWeightedProperSuperpositionFixtureSha256, cases: firstPartyWeightedProperSuperpositionFixture.cases.map(item => item.id),
+        numericReferenceScalarsPerActorPhase: 92, conditionalBothActorsBothPhases: 368,
+        tolerances: firstPartyWeightedProperSuperpositionFixture.frozenTolerances,
+        note: 'Frozen analytic expectations for the optional relative-weight extension; source-only and not a native/runtime observation.' },
       note: 'Frozen first-party exact coordinate-registration references for source and hosted Chrome checks; fixtures remain source-only.' },
     firstPartyMassInertiaFixtures: { sourceOnly: true,
       primary: { path: firstPartyMassInertiaFixturePath, bytes: firstPartyMassInertiaFixtureBytes.length, sha256: firstPartyMassInertiaFixtureSha256,

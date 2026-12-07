@@ -1,0 +1,2994 @@
+{
+  "schemaVersion": 1,
+  "preparedAtUTC": "2026-12-07T22:03:36.994292+00:00",
+  "state": "frozen-exact-analytic-development-reference-before-target-comparison",
+  "plan": {
+    "path": ".runtime/weighted-proper-superposition-design-v1.json",
+    "bytes": 24829,
+    "sha256": "cd72834daf900dfbc0c07c06e5aae88731c5bc762291af6c84bee8649e31a408"
+  },
+  "rootDesignReview": {
+    "path": ".runtime/weighted-proper-superposition-design-root-review-v1.json",
+    "bytes": 2196,
+    "sha256": "d2dc6cebfe6f35ea8d3bf71eb3cdb3f6c1bcc7bdc894dc4ffb7a5dc20c20743c"
+  },
+  "generator": {
+    "path": ".runtime/weighted-proper-superposition-reference-v1/generate-reference.py",
+    "bytes": 18673,
+    "sha256": "48803705ecac33d6e7415eb5f9b19f7131318af7e5593fd857ce2c3dbb2c71c3"
+  },
+  "protocol": {
+    "path": ".runtime/weighted-proper-superposition-reference-v1/protocol.json",
+    "bytes": 4394,
+    "sha256": "6205d4ea8444bc486b26fed69a33b8c888460ca5b35f08185cf4536d6e3babf6"
+  },
+  "precision": {
+    "decimalWorkingPrecision": 140,
+    "reportedSignificantDigits": 100,
+    "sqrtIntervalDecimalPlaces": 130
+  },
+  "frozenTolerances": {
+    "rotationMatrixAbsolute": "1e-9",
+    "translationAngstromAbsolute": "1e-9",
+    "rmsdAngstromAbsolute": "1e-9",
+    "perPairResidualDistanceAngstromAbsolute": "1e-9",
+    "alignedCoordinatesAngstromAbsolute": "1e-9",
+    "eigenvalueAbsolute": "1e-8",
+    "eigenvalueRelative": "1e-9",
+    "orthogonalityAndDeterminantAbsolute": "1e-9"
+  },
+  "method": "Original stdlib Fraction geometry and rational quaternion witnesses, exact characteristic polynomials/spectrum or positive Gram gap certificate; Decimal display plus rigorous rational sqrt intervals certify binary64 references. No target calculation or eigensolver is invoked.",
+  "cases": [
+    {
+      "id": "weighted-tetra-exact-rigid",
+      "input": {
+        "name": "weighted-tetra-exact-rigid",
+        "sourceCoordinatesAngstrom": [
+          [
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            -1,
+            -1
+          ],
+          [
+            -1,
+            1,
+            -1
+          ],
+          [
+            -1,
+            -1,
+            1
+          ]
+        ],
+        "targetCoordinatesAngstrom": [
+          [
+            2,
+            -1,
+            6
+          ],
+          [
+            4,
+            -1,
+            4
+          ],
+          [
+            2,
+            -3,
+            4
+          ],
+          [
+            4,
+            -3,
+            6
+          ]
+        ],
+        "siteLabels": [
+          "S1",
+          "S2",
+          "S3",
+          "S4"
+        ],
+        "relativeWeights": [
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "exact": {
+        "relativeWeightSum": 10,
+        "meanNormalizedWeights": [
+          "2/5",
+          "4/5",
+          "6/5",
+          "8/5"
+        ],
+        "sourceCentroidAngstrom": [
+          "-2/5",
+          "-1/5",
+          0
+        ],
+        "targetCentroidAngstrom": [
+          "16/5",
+          "-12/5",
+          5
+        ],
+        "centeredSourceAngstrom": [
+          [
+            "7/5",
+            "6/5",
+            1
+          ],
+          [
+            "7/5",
+            "-4/5",
+            -1
+          ],
+          [
+            "-3/5",
+            "6/5",
+            -1
+          ],
+          [
+            "-3/5",
+            "-4/5",
+            1
+          ]
+        ],
+        "centeredTargetAngstrom": [
+          [
+            "-6/5",
+            "7/5",
+            1
+          ],
+          [
+            "4/5",
+            "7/5",
+            -1
+          ],
+          [
+            "-6/5",
+            "-3/5",
+            -1
+          ],
+          [
+            "4/5",
+            "-3/5",
+            1
+          ]
+        ],
+        "crossSumH_sourceRow_targetColumn": [
+          [
+            "8/25",
+            "84/25",
+            "-4/5"
+          ],
+          [
+            "-96/25",
+            "-8/25",
+            "-8/5"
+          ],
+          [
+            "8/5",
+            "-4/5",
+            4
+          ]
+        ],
+        "hornMatrix": [
+          [
+            4,
+            "-4/5",
+            "12/5",
+            "36/5"
+          ],
+          [
+            "-4/5",
+            "-84/25",
+            "-12/25",
+            "4/5"
+          ],
+          [
+            "12/5",
+            "-12/25",
+            "-116/25",
+            "-12/5"
+          ],
+          [
+            "36/5",
+            "4/5",
+            "-12/5",
+            4
+          ]
+        ],
+        "characteristicPolynomialDescending": [
+          1,
+          0,
+          "-2432/25",
+          "-196608/625",
+          "-28672/3125"
+        ],
+        "hornMatrixInfinityNorm": "72/5",
+        "maximumEigenvalue": "56/5",
+        "quaternionWitnessUnnormalized_wxyz": [
+          1,
+          0,
+          0,
+          1
+        ],
+        "quaternionWitnessNormSquared": 2,
+        "rotationSourceToTarget": [
+          [
+            0,
+            -1,
+            0
+          ],
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            1
+          ]
+        ],
+        "translationAngstrom": [
+          3,
+          -2,
+          5
+        ],
+        "alignedSourceCoordinatesAngstrom": [
+          [
+            2,
+            -1,
+            6
+          ],
+          [
+            4,
+            -1,
+            4
+          ],
+          [
+            2,
+            -3,
+            4
+          ],
+          [
+            4,
+            -3,
+            6
+          ]
+        ],
+        "residualVectorsTargetMinusAlignedAngstrom": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ],
+        "perPairResidualSquaredAngstrom2": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "sourceCenteredEnergyNormalizedAngstrom2": "56/5",
+        "targetCenteredEnergyNormalizedAngstrom2": "56/5",
+        "normalizedWeightedSumSquaredResidualsAngstrom2": 0,
+        "rawWeightedSumSquaredResidualsAngstrom2": 0,
+        "unweightedSumSquaredResidualsAngstrom2": 0,
+        "weightedMeanSquaredResidualsAngstrom2": 0,
+        "unweightedMeanSquaredResidualsAngstrom2": 0,
+        "nonUniqueThreshold": "9/62500000",
+        "globalOptimumCertificate": {
+          "kind": "exact-perfect-fit-Gram-lower-bound",
+          "gram": [
+            [
+              "84/25",
+              "-8/25",
+              "-4/5"
+            ],
+            [
+              "-8/25",
+              "96/25",
+              "-8/5"
+            ],
+            [
+              "-4/5",
+              "-8/5",
+              4
+            ]
+          ],
+          "gramEigenvalueLowerBound": "8/5",
+          "shiftedGram": [
+            [
+              "44/25",
+              "-8/25",
+              "-4/5"
+            ],
+            [
+              "-8/25",
+              "56/25",
+              "-8/5"
+            ],
+            [
+              "-4/5",
+              "-8/5",
+              "12/5"
+            ]
+          ],
+          "shiftedGramPrincipalMinors": [
+            {
+              "indices": [
+                0
+              ],
+              "determinant": "44/25"
+            },
+            {
+              "indices": [
+                1
+              ],
+              "determinant": "56/25"
+            },
+            {
+              "indices": [
+                2
+              ],
+              "determinant": "12/5"
+            },
+            {
+              "indices": [
+                0,
+                1
+              ],
+              "determinant": "96/25"
+            },
+            {
+              "indices": [
+                0,
+                2
+              ],
+              "determinant": "448/125"
+            },
+            {
+              "indices": [
+                1,
+                2
+              ],
+              "determinant": "352/125"
+            },
+            {
+              "indices": [
+                0,
+                1,
+                2
+              ],
+              "determinant": "1536/625"
+            }
+          ],
+          "quaternionSimilarityUnnormalized": [
+            [
+              1,
+              0,
+              0,
+              -1
+            ],
+            [
+              0,
+              1,
+              -1,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              0
+            ],
+            [
+              1,
+              0,
+              0,
+              1
+            ]
+          ],
+          "quaternionSimilarityNormSquared": 2,
+          "similarityHornOfGram": [
+            [
+              "56/5",
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              "-112/25",
+              "-16/25",
+              "-8/5"
+            ],
+            [
+              0,
+              "-16/25",
+              "-88/25",
+              "-16/5"
+            ],
+            [
+              0,
+              "-8/5",
+              "-16/5",
+              "-16/5"
+            ]
+          ],
+          "topEigenvalueGapLowerBound": "32/5",
+          "reason": "N(G) has eigenvalues tr(G),2g1-tr(G),2g2-tr(G),2g3-tr(G). Each gi>=8/5, so its top gap is at least32/5. Zero direct SSE certifies the proper fit globally; no irrational full spectrum is asserted."
+        }
+      },
+      "referenceMetrics": [
+        {
+          "label": "Weighted RMSD",
+          "units": "Å",
+          "exactSquare": 0,
+          "operation": "nonnegative-square-root",
+          "decimal100SignificantDigits": "0",
+          "binary64": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "binary64BitsBigEndianHex": "0000000000000000",
+          "sqrtIntervalCertificate": {
+            "lower": 0,
+            "upper": 0,
+            "squaredBoundsVerified": true,
+            "sameRoundedBinary64": true,
+            "sameRoundedDecimal100SignificantDigits": true
+          }
+        },
+        {
+          "label": "Fit residual S1",
+          "units": "Å",
+          "exactSquare": 0,
+          "operation": "nonnegative-square-root",
+          "decimal100SignificantDigits": "0",
+          "binary64": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "binary64BitsBigEndianHex": "0000000000000000",
+          "sqrtIntervalCertificate": {
+            "lower": 0,
+            "upper": 0,
+            "squaredBoundsVerified": true,
+            "sameRoundedBinary64": true,
+            "sameRoundedDecimal100SignificantDigits": true
+          }
+        },
+        {
+          "label": "Fit residual S2",
+          "units": "Å",
+          "exactSquare": 0,
+          "operation": "nonnegative-square-root",
+          "decimal100SignificantDigits": "0",
+          "binary64": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "binary64BitsBigEndianHex": "0000000000000000",
+          "sqrtIntervalCertificate": {
+            "lower": 0,
+            "upper": 0,
+            "squaredBoundsVerified": true,
+            "sameRoundedBinary64": true,
+            "sameRoundedDecimal100SignificantDigits": true
+          }
+        },
+        {
+          "label": "Fit residual S3",
+          "units": "Å",
+          "exactSquare": 0,
+          "operation": "nonnegative-square-root",
+          "decimal100SignificantDigits": "0",
+          "binary64": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "binary64BitsBigEndianHex": "0000000000000000",
+          "sqrtIntervalCertificate": {
+            "lower": 0,
+            "upper": 0,
+            "squaredBoundsVerified": true,
+            "sameRoundedBinary64": true,
+            "sameRoundedDecimal100SignificantDigits": true
+          }
+        },
+        {
+          "label": "Fit residual S4",
+          "units": "Å",
+          "exactSquare": 0,
+          "operation": "nonnegative-square-root",
+          "decimal100SignificantDigits": "0",
+          "binary64": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "binary64BitsBigEndianHex": "0000000000000000",
+          "sqrtIntervalCertificate": {
+            "lower": 0,
+            "upper": 0,
+            "squaredBoundsVerified": true,
+            "sameRoundedBinary64": true,
+            "sameRoundedDecimal100SignificantDigits": true
+          }
+        }
+      ],
+      "alignedCoordinateReferences": [
+        [
+          {
+            "exact": 2,
+            "operation": "rational",
+            "decimal100SignificantDigits": "2",
+            "binary64": 2.0,
+            "binary64Hex": "0x1.0000000000000p+1",
+            "binary64BitsBigEndianHex": "4000000000000000",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": -1,
+            "operation": "rational",
+            "decimal100SignificantDigits": "-1",
+            "binary64": -1.0,
+            "binary64Hex": "-0x1.0000000000000p+0",
+            "binary64BitsBigEndianHex": "bff0000000000000",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": 6,
+            "operation": "rational",
+            "decimal100SignificantDigits": "6",
+            "binary64": 6.0,
+            "binary64Hex": "0x1.8000000000000p+2",
+            "binary64BitsBigEndianHex": "4018000000000000",
+            "sqrtIntervalCertificate": null
+          }
+        ],
+        [
+          {
+            "exact": 4,
+            "operation": "rational",
+            "decimal100SignificantDigits": "4",
+            "binary64": 4.0,
+            "binary64Hex": "0x1.0000000000000p+2",
+            "binary64BitsBigEndianHex": "4010000000000000",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": -1,
+            "operation": "rational",
+            "decimal100SignificantDigits": "-1",
+            "binary64": -1.0,
+            "binary64Hex": "-0x1.0000000000000p+0",
+            "binary64BitsBigEndianHex": "bff0000000000000",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": 4,
+            "operation": "rational",
+            "decimal100SignificantDigits": "4",
+            "binary64": 4.0,
+            "binary64Hex": "0x1.0000000000000p+2",
+            "binary64BitsBigEndianHex": "4010000000000000",
+            "sqrtIntervalCertificate": null
+          }
+        ],
+        [
+          {
+            "exact": 2,
+            "operation": "rational",
+            "decimal100SignificantDigits": "2",
+            "binary64": 2.0,
+            "binary64Hex": "0x1.0000000000000p+1",
+            "binary64BitsBigEndianHex": "4000000000000000",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": -3,
+            "operation": "rational",
+            "decimal100SignificantDigits": "-3",
+            "binary64": -3.0,
+            "binary64Hex": "-0x1.8000000000000p+1",
+            "binary64BitsBigEndianHex": "c008000000000000",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": 4,
+            "operation": "rational",
+            "decimal100SignificantDigits": "4",
+            "binary64": 4.0,
+            "binary64Hex": "0x1.0000000000000p+2",
+            "binary64BitsBigEndianHex": "4010000000000000",
+            "sqrtIntervalCertificate": null
+          }
+        ],
+        [
+          {
+            "exact": 4,
+            "operation": "rational",
+            "decimal100SignificantDigits": "4",
+            "binary64": 4.0,
+            "binary64Hex": "0x1.0000000000000p+2",
+            "binary64BitsBigEndianHex": "4010000000000000",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": -3,
+            "operation": "rational",
+            "decimal100SignificantDigits": "-3",
+            "binary64": -3.0,
+            "binary64Hex": "-0x1.8000000000000p+1",
+            "binary64BitsBigEndianHex": "c008000000000000",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": 6,
+            "operation": "rational",
+            "decimal100SignificantDigits": "6",
+            "binary64": 6.0,
+            "binary64Hex": "0x1.8000000000000p+2",
+            "binary64BitsBigEndianHex": "4018000000000000",
+            "sqrtIntervalCertificate": null
+          }
+        ]
+      ],
+      "binary64Expected": {
+        "metrics": [
+          {
+            "label": "Weighted RMSD",
+            "value": 0.0,
+            "units": "Å"
+          },
+          {
+            "label": "Fit residual S1",
+            "value": 0.0,
+            "units": "Å"
+          },
+          {
+            "label": "Fit residual S2",
+            "value": 0.0,
+            "units": "Å"
+          },
+          {
+            "label": "Fit residual S3",
+            "value": 0.0,
+            "units": "Å"
+          },
+          {
+            "label": "Fit residual S4",
+            "value": 0.0,
+            "units": "Å"
+          }
+        ],
+        "alignedSourceCoordinatesAngstrom": [
+          [
+            2.0,
+            -1.0,
+            6.0
+          ],
+          [
+            4.0,
+            -1.0,
+            4.0
+          ],
+          [
+            2.0,
+            -3.0,
+            4.0
+          ],
+          [
+            4.0,
+            -3.0,
+            6.0
+          ]
+        ],
+        "rotationSourceToTarget": [
+          [
+            0.0,
+            -1.0,
+            0.0
+          ],
+          [
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "translationAngstrom": [
+          3.0,
+          -2.0,
+          5.0
+        ],
+        "unweightedResidualRmsd": {
+          "exactSquare": 0,
+          "operation": "nonnegative-square-root",
+          "decimal100SignificantDigits": "0",
+          "binary64": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "binary64BitsBigEndianHex": "0000000000000000",
+          "sqrtIntervalCertificate": {
+            "lower": 0,
+            "upper": 0,
+            "squaredBoundsVerified": true,
+            "sameRoundedBinary64": true,
+            "sameRoundedDecimal100SignificantDigits": true
+          }
+        }
+      },
+      "numericReferenceScalarCountPerActorPhase": 17
+    },
+    {
+      "id": "weighted-axis-compromise",
+      "input": {
+        "name": "weighted-axis-compromise",
+        "sourceCoordinatesAngstrom": [
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            -1,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            -1,
+            0
+          ],
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            -1
+          ]
+        ],
+        "targetCoordinatesAngstrom": [
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            -1,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            -1,
+            0
+          ],
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            -1
+          ]
+        ],
+        "siteLabels": [
+          "Xp",
+          "Xm",
+          "Yp",
+          "Ym",
+          "Zp",
+          "Zm"
+        ],
+        "relativeWeights": [
+          3,
+          3,
+          4,
+          4,
+          1,
+          1
+        ]
+      },
+      "exact": {
+        "relativeWeightSum": 16,
+        "meanNormalizedWeights": [
+          "9/8",
+          "9/8",
+          "3/2",
+          "3/2",
+          "3/8",
+          "3/8"
+        ],
+        "sourceCentroidAngstrom": [
+          0,
+          0,
+          0
+        ],
+        "targetCentroidAngstrom": [
+          0,
+          0,
+          0
+        ],
+        "centeredSourceAngstrom": [
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            -1,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            -1,
+            0
+          ],
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            -1
+          ]
+        ],
+        "centeredTargetAngstrom": [
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            -1,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            -1,
+            0
+          ],
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            -1
+          ]
+        ],
+        "crossSumH_sourceRow_targetColumn": [
+          [
+            0,
+            "9/4",
+            0
+          ],
+          [
+            0,
+            3,
+            0
+          ],
+          [
+            0,
+            0,
+            "3/4"
+          ]
+        ],
+        "hornMatrix": [
+          [
+            "15/4",
+            0,
+            0,
+            "9/4"
+          ],
+          [
+            0,
+            "-15/4",
+            "9/4",
+            0
+          ],
+          [
+            0,
+            "9/4",
+            "9/4",
+            0
+          ],
+          [
+            "9/4",
+            0,
+            0,
+            "-9/4"
+          ]
+        ],
+        "characteristicPolynomialDescending": [
+          1,
+          0,
+          "-117/4",
+          0,
+          "729/4"
+        ],
+        "hornMatrixInfinityNorm": 6,
+        "maximumEigenvalue": "9/2",
+        "quaternionWitnessUnnormalized_wxyz": [
+          3,
+          0,
+          0,
+          1
+        ],
+        "quaternionWitnessNormSquared": 10,
+        "rotationSourceToTarget": [
+          [
+            "4/5",
+            "-3/5",
+            0
+          ],
+          [
+            "3/5",
+            "4/5",
+            0
+          ],
+          [
+            0,
+            0,
+            1
+          ]
+        ],
+        "translationAngstrom": [
+          0,
+          0,
+          0
+        ],
+        "alignedSourceCoordinatesAngstrom": [
+          [
+            "4/5",
+            "3/5",
+            0
+          ],
+          [
+            "-4/5",
+            "-3/5",
+            0
+          ],
+          [
+            "-3/5",
+            "4/5",
+            0
+          ],
+          [
+            "3/5",
+            "-4/5",
+            0
+          ],
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            -1
+          ]
+        ],
+        "residualVectorsTargetMinusAlignedAngstrom": [
+          [
+            "-4/5",
+            "2/5",
+            0
+          ],
+          [
+            "4/5",
+            "-2/5",
+            0
+          ],
+          [
+            "3/5",
+            "1/5",
+            0
+          ],
+          [
+            "-3/5",
+            "-1/5",
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ],
+        "perPairResidualSquaredAngstrom2": [
+          "4/5",
+          "4/5",
+          "2/5",
+          "2/5",
+          0,
+          0
+        ],
+        "sourceCenteredEnergyNormalizedAngstrom2": 6,
+        "targetCenteredEnergyNormalizedAngstrom2": 6,
+        "normalizedWeightedSumSquaredResidualsAngstrom2": 3,
+        "rawWeightedSumSquaredResidualsAngstrom2": 8,
+        "unweightedSumSquaredResidualsAngstrom2": "12/5",
+        "weightedMeanSquaredResidualsAngstrom2": "1/2",
+        "unweightedMeanSquaredResidualsAngstrom2": "2/5",
+        "nonUniqueThreshold": "3/50000000",
+        "globalOptimumCertificate": {
+          "kind": "full-exact-characteristic-polynomial-and-spectrum",
+          "eigenvaluesAscending": [
+            "-9/2",
+            -3,
+            3,
+            "9/2"
+          ],
+          "topEigenvalueGap": "3/2",
+          "factorizationMatchesCharacteristicPolynomial": true
+        }
+      },
+      "referenceMetrics": [
+        {
+          "label": "Weighted RMSD",
+          "units": "Å",
+          "exactSquare": "1/2",
+          "operation": "nonnegative-square-root",
+          "decimal100SignificantDigits": "0.7071067811865475244008443621048490392848359376884740365883398689953662392310535194251937671638207864",
+          "binary64": 0.7071067811865476,
+          "binary64Hex": "0x1.6a09e667f3bcdp-1",
+          "binary64BitsBigEndianHex": "3fe6a09e667f3bcd",
+          "sqrtIntervalCertificate": {
+            "lower": "7071067811865475244008443621048490392848359376884740365883398689953662392310535194251937671638207863675069231154561485124624180279/10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "upper": "176776695296636881100211090526212259821208984422118509147084967248841559807763379856298441790955196591876730778864037128115604507/250000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "squaredBoundsVerified": true,
+            "sameRoundedBinary64": true,
+            "sameRoundedDecimal100SignificantDigits": true
+          }
+        },
+        {
+          "label": "Fit residual Xp",
+          "units": "Å",
+          "exactSquare": "4/5",
+          "operation": "nonnegative-square-root",
+          "decimal100SignificantDigits": "0.8944271909999158785636694674925104941762473438446102897083588981642083702551219597657657633515129100",
+          "binary64": 0.8944271909999159,
+          "binary64Hex": "0x1.c9f25c5bfedd9p-1",
+          "binary64BitsBigEndianHex": "3fec9f25c5bfedd9",
+          "sqrtIntervalCertificate": {
+            "lower": "8944271909999158785636694674925104941762473438446102897083588981642083702551219597657657633515129099878032704603095134017013070897/10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "upper": "4472135954999579392818347337462552470881236719223051448541794490821041851275609798828828816757564549939016352301547567008506535449/5000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "squaredBoundsVerified": true,
+            "sameRoundedBinary64": true,
+            "sameRoundedDecimal100SignificantDigits": true
+          }
+        },
+        {
+          "label": "Fit residual Xm",
+          "units": "Å",
+          "exactSquare": "4/5",
+          "operation": "nonnegative-square-root",
+          "decimal100SignificantDigits": "0.8944271909999158785636694674925104941762473438446102897083588981642083702551219597657657633515129100",
+          "binary64": 0.8944271909999159,
+          "binary64Hex": "0x1.c9f25c5bfedd9p-1",
+          "binary64BitsBigEndianHex": "3fec9f25c5bfedd9",
+          "sqrtIntervalCertificate": {
+            "lower": "8944271909999158785636694674925104941762473438446102897083588981642083702551219597657657633515129099878032704603095134017013070897/10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "upper": "4472135954999579392818347337462552470881236719223051448541794490821041851275609798828828816757564549939016352301547567008506535449/5000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "squaredBoundsVerified": true,
+            "sameRoundedBinary64": true,
+            "sameRoundedDecimal100SignificantDigits": true
+          }
+        },
+        {
+          "label": "Fit residual Yp",
+          "units": "Å",
+          "exactSquare": "2/5",
+          "operation": "nonnegative-square-root",
+          "decimal100SignificantDigits": "0.6324555320336758663997787088865437067439110278650433653715009705585188877278476442688496216758600590",
+          "binary64": 0.6324555320336759,
+          "binary64Hex": "0x1.43d136248490fp-1",
+          "binary64BitsBigEndianHex": "3fe43d136248490f",
+          "sqrtIntervalCertificate": {
+            "lower": "316227766016837933199889354443271853371955513932521682685750485279259443863923822134424810837930029518734728415284005514854885603/500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "upper": "6324555320336758663997787088865437067439110278650433653715009705585188877278476442688496216758600590374694568305680110297097712061/10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "squaredBoundsVerified": true,
+            "sameRoundedBinary64": true,
+            "sameRoundedDecimal100SignificantDigits": true
+          }
+        },
+        {
+          "label": "Fit residual Ym",
+          "units": "Å",
+          "exactSquare": "2/5",
+          "operation": "nonnegative-square-root",
+          "decimal100SignificantDigits": "0.6324555320336758663997787088865437067439110278650433653715009705585188877278476442688496216758600590",
+          "binary64": 0.6324555320336759,
+          "binary64Hex": "0x1.43d136248490fp-1",
+          "binary64BitsBigEndianHex": "3fe43d136248490f",
+          "sqrtIntervalCertificate": {
+            "lower": "316227766016837933199889354443271853371955513932521682685750485279259443863923822134424810837930029518734728415284005514854885603/500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "upper": "6324555320336758663997787088865437067439110278650433653715009705585188877278476442688496216758600590374694568305680110297097712061/10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "squaredBoundsVerified": true,
+            "sameRoundedBinary64": true,
+            "sameRoundedDecimal100SignificantDigits": true
+          }
+        },
+        {
+          "label": "Fit residual Zp",
+          "units": "Å",
+          "exactSquare": 0,
+          "operation": "nonnegative-square-root",
+          "decimal100SignificantDigits": "0",
+          "binary64": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "binary64BitsBigEndianHex": "0000000000000000",
+          "sqrtIntervalCertificate": {
+            "lower": 0,
+            "upper": 0,
+            "squaredBoundsVerified": true,
+            "sameRoundedBinary64": true,
+            "sameRoundedDecimal100SignificantDigits": true
+          }
+        },
+        {
+          "label": "Fit residual Zm",
+          "units": "Å",
+          "exactSquare": 0,
+          "operation": "nonnegative-square-root",
+          "decimal100SignificantDigits": "0",
+          "binary64": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "binary64BitsBigEndianHex": "0000000000000000",
+          "sqrtIntervalCertificate": {
+            "lower": 0,
+            "upper": 0,
+            "squaredBoundsVerified": true,
+            "sameRoundedBinary64": true,
+            "sameRoundedDecimal100SignificantDigits": true
+          }
+        }
+      ],
+      "alignedCoordinateReferences": [
+        [
+          {
+            "exact": "4/5",
+            "operation": "rational",
+            "decimal100SignificantDigits": "0.8",
+            "binary64": 0.8,
+            "binary64Hex": "0x1.999999999999ap-1",
+            "binary64BitsBigEndianHex": "3fe999999999999a",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": "3/5",
+            "operation": "rational",
+            "decimal100SignificantDigits": "0.6",
+            "binary64": 0.6,
+            "binary64Hex": "0x1.3333333333333p-1",
+            "binary64BitsBigEndianHex": "3fe3333333333333",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": 0,
+            "operation": "rational",
+            "decimal100SignificantDigits": "0",
+            "binary64": 0.0,
+            "binary64Hex": "0x0.0p+0",
+            "binary64BitsBigEndianHex": "0000000000000000",
+            "sqrtIntervalCertificate": null
+          }
+        ],
+        [
+          {
+            "exact": "-4/5",
+            "operation": "rational",
+            "decimal100SignificantDigits": "-0.8",
+            "binary64": -0.8,
+            "binary64Hex": "-0x1.999999999999ap-1",
+            "binary64BitsBigEndianHex": "bfe999999999999a",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": "-3/5",
+            "operation": "rational",
+            "decimal100SignificantDigits": "-0.6",
+            "binary64": -0.6,
+            "binary64Hex": "-0x1.3333333333333p-1",
+            "binary64BitsBigEndianHex": "bfe3333333333333",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": 0,
+            "operation": "rational",
+            "decimal100SignificantDigits": "0",
+            "binary64": 0.0,
+            "binary64Hex": "0x0.0p+0",
+            "binary64BitsBigEndianHex": "0000000000000000",
+            "sqrtIntervalCertificate": null
+          }
+        ],
+        [
+          {
+            "exact": "-3/5",
+            "operation": "rational",
+            "decimal100SignificantDigits": "-0.6",
+            "binary64": -0.6,
+            "binary64Hex": "-0x1.3333333333333p-1",
+            "binary64BitsBigEndianHex": "bfe3333333333333",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": "4/5",
+            "operation": "rational",
+            "decimal100SignificantDigits": "0.8",
+            "binary64": 0.8,
+            "binary64Hex": "0x1.999999999999ap-1",
+            "binary64BitsBigEndianHex": "3fe999999999999a",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": 0,
+            "operation": "rational",
+            "decimal100SignificantDigits": "0",
+            "binary64": 0.0,
+            "binary64Hex": "0x0.0p+0",
+            "binary64BitsBigEndianHex": "0000000000000000",
+            "sqrtIntervalCertificate": null
+          }
+        ],
+        [
+          {
+            "exact": "3/5",
+            "operation": "rational",
+            "decimal100SignificantDigits": "0.6",
+            "binary64": 0.6,
+            "binary64Hex": "0x1.3333333333333p-1",
+            "binary64BitsBigEndianHex": "3fe3333333333333",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": "-4/5",
+            "operation": "rational",
+            "decimal100SignificantDigits": "-0.8",
+            "binary64": -0.8,
+            "binary64Hex": "-0x1.999999999999ap-1",
+            "binary64BitsBigEndianHex": "bfe999999999999a",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": 0,
+            "operation": "rational",
+            "decimal100SignificantDigits": "0",
+            "binary64": 0.0,
+            "binary64Hex": "0x0.0p+0",
+            "binary64BitsBigEndianHex": "0000000000000000",
+            "sqrtIntervalCertificate": null
+          }
+        ],
+        [
+          {
+            "exact": 0,
+            "operation": "rational",
+            "decimal100SignificantDigits": "0",
+            "binary64": 0.0,
+            "binary64Hex": "0x0.0p+0",
+            "binary64BitsBigEndianHex": "0000000000000000",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": 0,
+            "operation": "rational",
+            "decimal100SignificantDigits": "0",
+            "binary64": 0.0,
+            "binary64Hex": "0x0.0p+0",
+            "binary64BitsBigEndianHex": "0000000000000000",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": 1,
+            "operation": "rational",
+            "decimal100SignificantDigits": "1",
+            "binary64": 1.0,
+            "binary64Hex": "0x1.0000000000000p+0",
+            "binary64BitsBigEndianHex": "3ff0000000000000",
+            "sqrtIntervalCertificate": null
+          }
+        ],
+        [
+          {
+            "exact": 0,
+            "operation": "rational",
+            "decimal100SignificantDigits": "0",
+            "binary64": 0.0,
+            "binary64Hex": "0x0.0p+0",
+            "binary64BitsBigEndianHex": "0000000000000000",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": 0,
+            "operation": "rational",
+            "decimal100SignificantDigits": "0",
+            "binary64": 0.0,
+            "binary64Hex": "0x0.0p+0",
+            "binary64BitsBigEndianHex": "0000000000000000",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": -1,
+            "operation": "rational",
+            "decimal100SignificantDigits": "-1",
+            "binary64": -1.0,
+            "binary64Hex": "-0x1.0000000000000p+0",
+            "binary64BitsBigEndianHex": "bff0000000000000",
+            "sqrtIntervalCertificate": null
+          }
+        ]
+      ],
+      "binary64Expected": {
+        "metrics": [
+          {
+            "label": "Weighted RMSD",
+            "value": 0.7071067811865476,
+            "units": "Å"
+          },
+          {
+            "label": "Fit residual Xp",
+            "value": 0.8944271909999159,
+            "units": "Å"
+          },
+          {
+            "label": "Fit residual Xm",
+            "value": 0.8944271909999159,
+            "units": "Å"
+          },
+          {
+            "label": "Fit residual Yp",
+            "value": 0.6324555320336759,
+            "units": "Å"
+          },
+          {
+            "label": "Fit residual Ym",
+            "value": 0.6324555320336759,
+            "units": "Å"
+          },
+          {
+            "label": "Fit residual Zp",
+            "value": 0.0,
+            "units": "Å"
+          },
+          {
+            "label": "Fit residual Zm",
+            "value": 0.0,
+            "units": "Å"
+          }
+        ],
+        "alignedSourceCoordinatesAngstrom": [
+          [
+            0.8,
+            0.6,
+            0.0
+          ],
+          [
+            -0.8,
+            -0.6,
+            0.0
+          ],
+          [
+            -0.6,
+            0.8,
+            0.0
+          ],
+          [
+            0.6,
+            -0.8,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0
+          ],
+          [
+            0.0,
+            0.0,
+            -1.0
+          ]
+        ],
+        "rotationSourceToTarget": [
+          [
+            0.8,
+            -0.6,
+            0.0
+          ],
+          [
+            0.6,
+            0.8,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "translationAngstrom": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "unweightedResidualRmsd": {
+          "exactSquare": "2/5",
+          "operation": "nonnegative-square-root",
+          "decimal100SignificantDigits": "0.6324555320336758663997787088865437067439110278650433653715009705585188877278476442688496216758600590",
+          "binary64": 0.6324555320336759,
+          "binary64Hex": "0x1.43d136248490fp-1",
+          "binary64BitsBigEndianHex": "3fe43d136248490f",
+          "sqrtIntervalCertificate": {
+            "lower": "316227766016837933199889354443271853371955513932521682685750485279259443863923822134424810837930029518734728415284005514854885603/500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "upper": "6324555320336758663997787088865437067439110278650433653715009705585188877278476442688496216758600590374694568305680110297097712061/10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "squaredBoundsVerified": true,
+            "sameRoundedBinary64": true,
+            "sameRoundedDecimal100SignificantDigits": true
+          }
+        }
+      },
+      "numericReferenceScalarCountPerActorPhase": 25
+    },
+    {
+      "id": "weighted-axis-compromise-scale2",
+      "input": {
+        "name": "weighted-axis-compromise-scale2",
+        "sourceCoordinatesAngstrom": [
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            -1,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            -1,
+            0
+          ],
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            -1
+          ]
+        ],
+        "targetCoordinatesAngstrom": [
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            -1,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            -1,
+            0
+          ],
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            -1
+          ]
+        ],
+        "siteLabels": [
+          "Xp",
+          "Xm",
+          "Yp",
+          "Ym",
+          "Zp",
+          "Zm"
+        ],
+        "relativeWeights": [
+          6,
+          6,
+          8,
+          8,
+          2,
+          2
+        ]
+      },
+      "exact": {
+        "relativeWeightSum": 32,
+        "meanNormalizedWeights": [
+          "9/8",
+          "9/8",
+          "3/2",
+          "3/2",
+          "3/8",
+          "3/8"
+        ],
+        "sourceCentroidAngstrom": [
+          0,
+          0,
+          0
+        ],
+        "targetCentroidAngstrom": [
+          0,
+          0,
+          0
+        ],
+        "centeredSourceAngstrom": [
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            -1,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            -1,
+            0
+          ],
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            -1
+          ]
+        ],
+        "centeredTargetAngstrom": [
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            -1,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            -1,
+            0
+          ],
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            -1
+          ]
+        ],
+        "crossSumH_sourceRow_targetColumn": [
+          [
+            0,
+            "9/4",
+            0
+          ],
+          [
+            0,
+            3,
+            0
+          ],
+          [
+            0,
+            0,
+            "3/4"
+          ]
+        ],
+        "hornMatrix": [
+          [
+            "15/4",
+            0,
+            0,
+            "9/4"
+          ],
+          [
+            0,
+            "-15/4",
+            "9/4",
+            0
+          ],
+          [
+            0,
+            "9/4",
+            "9/4",
+            0
+          ],
+          [
+            "9/4",
+            0,
+            0,
+            "-9/4"
+          ]
+        ],
+        "characteristicPolynomialDescending": [
+          1,
+          0,
+          "-117/4",
+          0,
+          "729/4"
+        ],
+        "hornMatrixInfinityNorm": 6,
+        "maximumEigenvalue": "9/2",
+        "quaternionWitnessUnnormalized_wxyz": [
+          3,
+          0,
+          0,
+          1
+        ],
+        "quaternionWitnessNormSquared": 10,
+        "rotationSourceToTarget": [
+          [
+            "4/5",
+            "-3/5",
+            0
+          ],
+          [
+            "3/5",
+            "4/5",
+            0
+          ],
+          [
+            0,
+            0,
+            1
+          ]
+        ],
+        "translationAngstrom": [
+          0,
+          0,
+          0
+        ],
+        "alignedSourceCoordinatesAngstrom": [
+          [
+            "4/5",
+            "3/5",
+            0
+          ],
+          [
+            "-4/5",
+            "-3/5",
+            0
+          ],
+          [
+            "-3/5",
+            "4/5",
+            0
+          ],
+          [
+            "3/5",
+            "-4/5",
+            0
+          ],
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            -1
+          ]
+        ],
+        "residualVectorsTargetMinusAlignedAngstrom": [
+          [
+            "-4/5",
+            "2/5",
+            0
+          ],
+          [
+            "4/5",
+            "-2/5",
+            0
+          ],
+          [
+            "3/5",
+            "1/5",
+            0
+          ],
+          [
+            "-3/5",
+            "-1/5",
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ],
+        "perPairResidualSquaredAngstrom2": [
+          "4/5",
+          "4/5",
+          "2/5",
+          "2/5",
+          0,
+          0
+        ],
+        "sourceCenteredEnergyNormalizedAngstrom2": 6,
+        "targetCenteredEnergyNormalizedAngstrom2": 6,
+        "normalizedWeightedSumSquaredResidualsAngstrom2": 3,
+        "rawWeightedSumSquaredResidualsAngstrom2": 16,
+        "unweightedSumSquaredResidualsAngstrom2": "12/5",
+        "weightedMeanSquaredResidualsAngstrom2": "1/2",
+        "unweightedMeanSquaredResidualsAngstrom2": "2/5",
+        "nonUniqueThreshold": "3/50000000",
+        "globalOptimumCertificate": {
+          "kind": "full-exact-characteristic-polynomial-and-spectrum",
+          "eigenvaluesAscending": [
+            "-9/2",
+            -3,
+            3,
+            "9/2"
+          ],
+          "topEigenvalueGap": "3/2",
+          "factorizationMatchesCharacteristicPolynomial": true
+        }
+      },
+      "referenceMetrics": [
+        {
+          "label": "Weighted RMSD",
+          "units": "Å",
+          "exactSquare": "1/2",
+          "operation": "nonnegative-square-root",
+          "decimal100SignificantDigits": "0.7071067811865475244008443621048490392848359376884740365883398689953662392310535194251937671638207864",
+          "binary64": 0.7071067811865476,
+          "binary64Hex": "0x1.6a09e667f3bcdp-1",
+          "binary64BitsBigEndianHex": "3fe6a09e667f3bcd",
+          "sqrtIntervalCertificate": {
+            "lower": "7071067811865475244008443621048490392848359376884740365883398689953662392310535194251937671638207863675069231154561485124624180279/10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "upper": "176776695296636881100211090526212259821208984422118509147084967248841559807763379856298441790955196591876730778864037128115604507/250000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "squaredBoundsVerified": true,
+            "sameRoundedBinary64": true,
+            "sameRoundedDecimal100SignificantDigits": true
+          }
+        },
+        {
+          "label": "Fit residual Xp",
+          "units": "Å",
+          "exactSquare": "4/5",
+          "operation": "nonnegative-square-root",
+          "decimal100SignificantDigits": "0.8944271909999158785636694674925104941762473438446102897083588981642083702551219597657657633515129100",
+          "binary64": 0.8944271909999159,
+          "binary64Hex": "0x1.c9f25c5bfedd9p-1",
+          "binary64BitsBigEndianHex": "3fec9f25c5bfedd9",
+          "sqrtIntervalCertificate": {
+            "lower": "8944271909999158785636694674925104941762473438446102897083588981642083702551219597657657633515129099878032704603095134017013070897/10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "upper": "4472135954999579392818347337462552470881236719223051448541794490821041851275609798828828816757564549939016352301547567008506535449/5000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "squaredBoundsVerified": true,
+            "sameRoundedBinary64": true,
+            "sameRoundedDecimal100SignificantDigits": true
+          }
+        },
+        {
+          "label": "Fit residual Xm",
+          "units": "Å",
+          "exactSquare": "4/5",
+          "operation": "nonnegative-square-root",
+          "decimal100SignificantDigits": "0.8944271909999158785636694674925104941762473438446102897083588981642083702551219597657657633515129100",
+          "binary64": 0.8944271909999159,
+          "binary64Hex": "0x1.c9f25c5bfedd9p-1",
+          "binary64BitsBigEndianHex": "3fec9f25c5bfedd9",
+          "sqrtIntervalCertificate": {
+            "lower": "8944271909999158785636694674925104941762473438446102897083588981642083702551219597657657633515129099878032704603095134017013070897/10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "upper": "4472135954999579392818347337462552470881236719223051448541794490821041851275609798828828816757564549939016352301547567008506535449/5000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "squaredBoundsVerified": true,
+            "sameRoundedBinary64": true,
+            "sameRoundedDecimal100SignificantDigits": true
+          }
+        },
+        {
+          "label": "Fit residual Yp",
+          "units": "Å",
+          "exactSquare": "2/5",
+          "operation": "nonnegative-square-root",
+          "decimal100SignificantDigits": "0.6324555320336758663997787088865437067439110278650433653715009705585188877278476442688496216758600590",
+          "binary64": 0.6324555320336759,
+          "binary64Hex": "0x1.43d136248490fp-1",
+          "binary64BitsBigEndianHex": "3fe43d136248490f",
+          "sqrtIntervalCertificate": {
+            "lower": "316227766016837933199889354443271853371955513932521682685750485279259443863923822134424810837930029518734728415284005514854885603/500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "upper": "6324555320336758663997787088865437067439110278650433653715009705585188877278476442688496216758600590374694568305680110297097712061/10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "squaredBoundsVerified": true,
+            "sameRoundedBinary64": true,
+            "sameRoundedDecimal100SignificantDigits": true
+          }
+        },
+        {
+          "label": "Fit residual Ym",
+          "units": "Å",
+          "exactSquare": "2/5",
+          "operation": "nonnegative-square-root",
+          "decimal100SignificantDigits": "0.6324555320336758663997787088865437067439110278650433653715009705585188877278476442688496216758600590",
+          "binary64": 0.6324555320336759,
+          "binary64Hex": "0x1.43d136248490fp-1",
+          "binary64BitsBigEndianHex": "3fe43d136248490f",
+          "sqrtIntervalCertificate": {
+            "lower": "316227766016837933199889354443271853371955513932521682685750485279259443863923822134424810837930029518734728415284005514854885603/500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "upper": "6324555320336758663997787088865437067439110278650433653715009705585188877278476442688496216758600590374694568305680110297097712061/10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "squaredBoundsVerified": true,
+            "sameRoundedBinary64": true,
+            "sameRoundedDecimal100SignificantDigits": true
+          }
+        },
+        {
+          "label": "Fit residual Zp",
+          "units": "Å",
+          "exactSquare": 0,
+          "operation": "nonnegative-square-root",
+          "decimal100SignificantDigits": "0",
+          "binary64": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "binary64BitsBigEndianHex": "0000000000000000",
+          "sqrtIntervalCertificate": {
+            "lower": 0,
+            "upper": 0,
+            "squaredBoundsVerified": true,
+            "sameRoundedBinary64": true,
+            "sameRoundedDecimal100SignificantDigits": true
+          }
+        },
+        {
+          "label": "Fit residual Zm",
+          "units": "Å",
+          "exactSquare": 0,
+          "operation": "nonnegative-square-root",
+          "decimal100SignificantDigits": "0",
+          "binary64": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "binary64BitsBigEndianHex": "0000000000000000",
+          "sqrtIntervalCertificate": {
+            "lower": 0,
+            "upper": 0,
+            "squaredBoundsVerified": true,
+            "sameRoundedBinary64": true,
+            "sameRoundedDecimal100SignificantDigits": true
+          }
+        }
+      ],
+      "alignedCoordinateReferences": [
+        [
+          {
+            "exact": "4/5",
+            "operation": "rational",
+            "decimal100SignificantDigits": "0.8",
+            "binary64": 0.8,
+            "binary64Hex": "0x1.999999999999ap-1",
+            "binary64BitsBigEndianHex": "3fe999999999999a",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": "3/5",
+            "operation": "rational",
+            "decimal100SignificantDigits": "0.6",
+            "binary64": 0.6,
+            "binary64Hex": "0x1.3333333333333p-1",
+            "binary64BitsBigEndianHex": "3fe3333333333333",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": 0,
+            "operation": "rational",
+            "decimal100SignificantDigits": "0",
+            "binary64": 0.0,
+            "binary64Hex": "0x0.0p+0",
+            "binary64BitsBigEndianHex": "0000000000000000",
+            "sqrtIntervalCertificate": null
+          }
+        ],
+        [
+          {
+            "exact": "-4/5",
+            "operation": "rational",
+            "decimal100SignificantDigits": "-0.8",
+            "binary64": -0.8,
+            "binary64Hex": "-0x1.999999999999ap-1",
+            "binary64BitsBigEndianHex": "bfe999999999999a",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": "-3/5",
+            "operation": "rational",
+            "decimal100SignificantDigits": "-0.6",
+            "binary64": -0.6,
+            "binary64Hex": "-0x1.3333333333333p-1",
+            "binary64BitsBigEndianHex": "bfe3333333333333",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": 0,
+            "operation": "rational",
+            "decimal100SignificantDigits": "0",
+            "binary64": 0.0,
+            "binary64Hex": "0x0.0p+0",
+            "binary64BitsBigEndianHex": "0000000000000000",
+            "sqrtIntervalCertificate": null
+          }
+        ],
+        [
+          {
+            "exact": "-3/5",
+            "operation": "rational",
+            "decimal100SignificantDigits": "-0.6",
+            "binary64": -0.6,
+            "binary64Hex": "-0x1.3333333333333p-1",
+            "binary64BitsBigEndianHex": "bfe3333333333333",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": "4/5",
+            "operation": "rational",
+            "decimal100SignificantDigits": "0.8",
+            "binary64": 0.8,
+            "binary64Hex": "0x1.999999999999ap-1",
+            "binary64BitsBigEndianHex": "3fe999999999999a",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": 0,
+            "operation": "rational",
+            "decimal100SignificantDigits": "0",
+            "binary64": 0.0,
+            "binary64Hex": "0x0.0p+0",
+            "binary64BitsBigEndianHex": "0000000000000000",
+            "sqrtIntervalCertificate": null
+          }
+        ],
+        [
+          {
+            "exact": "3/5",
+            "operation": "rational",
+            "decimal100SignificantDigits": "0.6",
+            "binary64": 0.6,
+            "binary64Hex": "0x1.3333333333333p-1",
+            "binary64BitsBigEndianHex": "3fe3333333333333",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": "-4/5",
+            "operation": "rational",
+            "decimal100SignificantDigits": "-0.8",
+            "binary64": -0.8,
+            "binary64Hex": "-0x1.999999999999ap-1",
+            "binary64BitsBigEndianHex": "bfe999999999999a",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": 0,
+            "operation": "rational",
+            "decimal100SignificantDigits": "0",
+            "binary64": 0.0,
+            "binary64Hex": "0x0.0p+0",
+            "binary64BitsBigEndianHex": "0000000000000000",
+            "sqrtIntervalCertificate": null
+          }
+        ],
+        [
+          {
+            "exact": 0,
+            "operation": "rational",
+            "decimal100SignificantDigits": "0",
+            "binary64": 0.0,
+            "binary64Hex": "0x0.0p+0",
+            "binary64BitsBigEndianHex": "0000000000000000",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": 0,
+            "operation": "rational",
+            "decimal100SignificantDigits": "0",
+            "binary64": 0.0,
+            "binary64Hex": "0x0.0p+0",
+            "binary64BitsBigEndianHex": "0000000000000000",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": 1,
+            "operation": "rational",
+            "decimal100SignificantDigits": "1",
+            "binary64": 1.0,
+            "binary64Hex": "0x1.0000000000000p+0",
+            "binary64BitsBigEndianHex": "3ff0000000000000",
+            "sqrtIntervalCertificate": null
+          }
+        ],
+        [
+          {
+            "exact": 0,
+            "operation": "rational",
+            "decimal100SignificantDigits": "0",
+            "binary64": 0.0,
+            "binary64Hex": "0x0.0p+0",
+            "binary64BitsBigEndianHex": "0000000000000000",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": 0,
+            "operation": "rational",
+            "decimal100SignificantDigits": "0",
+            "binary64": 0.0,
+            "binary64Hex": "0x0.0p+0",
+            "binary64BitsBigEndianHex": "0000000000000000",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": -1,
+            "operation": "rational",
+            "decimal100SignificantDigits": "-1",
+            "binary64": -1.0,
+            "binary64Hex": "-0x1.0000000000000p+0",
+            "binary64BitsBigEndianHex": "bff0000000000000",
+            "sqrtIntervalCertificate": null
+          }
+        ]
+      ],
+      "binary64Expected": {
+        "metrics": [
+          {
+            "label": "Weighted RMSD",
+            "value": 0.7071067811865476,
+            "units": "Å"
+          },
+          {
+            "label": "Fit residual Xp",
+            "value": 0.8944271909999159,
+            "units": "Å"
+          },
+          {
+            "label": "Fit residual Xm",
+            "value": 0.8944271909999159,
+            "units": "Å"
+          },
+          {
+            "label": "Fit residual Yp",
+            "value": 0.6324555320336759,
+            "units": "Å"
+          },
+          {
+            "label": "Fit residual Ym",
+            "value": 0.6324555320336759,
+            "units": "Å"
+          },
+          {
+            "label": "Fit residual Zp",
+            "value": 0.0,
+            "units": "Å"
+          },
+          {
+            "label": "Fit residual Zm",
+            "value": 0.0,
+            "units": "Å"
+          }
+        ],
+        "alignedSourceCoordinatesAngstrom": [
+          [
+            0.8,
+            0.6,
+            0.0
+          ],
+          [
+            -0.8,
+            -0.6,
+            0.0
+          ],
+          [
+            -0.6,
+            0.8,
+            0.0
+          ],
+          [
+            0.6,
+            -0.8,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0
+          ],
+          [
+            0.0,
+            0.0,
+            -1.0
+          ]
+        ],
+        "rotationSourceToTarget": [
+          [
+            0.8,
+            -0.6,
+            0.0
+          ],
+          [
+            0.6,
+            0.8,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "translationAngstrom": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "unweightedResidualRmsd": {
+          "exactSquare": "2/5",
+          "operation": "nonnegative-square-root",
+          "decimal100SignificantDigits": "0.6324555320336758663997787088865437067439110278650433653715009705585188877278476442688496216758600590",
+          "binary64": 0.6324555320336759,
+          "binary64Hex": "0x1.43d136248490fp-1",
+          "binary64BitsBigEndianHex": "3fe43d136248490f",
+          "sqrtIntervalCertificate": {
+            "lower": "316227766016837933199889354443271853371955513932521682685750485279259443863923822134424810837930029518734728415284005514854885603/500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "upper": "6324555320336758663997787088865437067439110278650433653715009705585188877278476442688496216758600590374694568305680110297097712061/10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "squaredBoundsVerified": true,
+            "sameRoundedBinary64": true,
+            "sameRoundedDecimal100SignificantDigits": true
+          }
+        }
+      },
+      "numericReferenceScalarCountPerActorPhase": 25
+    },
+    {
+      "id": "weighted-axis-reflection-proper-only",
+      "input": {
+        "name": "weighted-axis-reflection-proper-only",
+        "sourceCoordinatesAngstrom": [
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            -1,
+            0,
+            0
+          ],
+          [
+            0,
+            2,
+            0
+          ],
+          [
+            0,
+            -2,
+            0
+          ],
+          [
+            0,
+            0,
+            3
+          ],
+          [
+            0,
+            0,
+            -3
+          ]
+        ],
+        "targetCoordinatesAngstrom": [
+          [
+            -1,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            2,
+            0
+          ],
+          [
+            0,
+            -2,
+            0
+          ],
+          [
+            0,
+            0,
+            3
+          ],
+          [
+            0,
+            0,
+            -3
+          ]
+        ],
+        "siteLabels": [
+          "Xp",
+          "Xm",
+          "Yp",
+          "Ym",
+          "Zp",
+          "Zm"
+        ],
+        "relativeWeights": [
+          1,
+          1,
+          2,
+          2,
+          3,
+          3
+        ]
+      },
+      "exact": {
+        "relativeWeightSum": 12,
+        "meanNormalizedWeights": [
+          "1/2",
+          "1/2",
+          1,
+          1,
+          "3/2",
+          "3/2"
+        ],
+        "sourceCentroidAngstrom": [
+          0,
+          0,
+          0
+        ],
+        "targetCentroidAngstrom": [
+          0,
+          0,
+          0
+        ],
+        "centeredSourceAngstrom": [
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            -1,
+            0,
+            0
+          ],
+          [
+            0,
+            2,
+            0
+          ],
+          [
+            0,
+            -2,
+            0
+          ],
+          [
+            0,
+            0,
+            3
+          ],
+          [
+            0,
+            0,
+            -3
+          ]
+        ],
+        "centeredTargetAngstrom": [
+          [
+            -1,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            2,
+            0
+          ],
+          [
+            0,
+            -2,
+            0
+          ],
+          [
+            0,
+            0,
+            3
+          ],
+          [
+            0,
+            0,
+            -3
+          ]
+        ],
+        "crossSumH_sourceRow_targetColumn": [
+          [
+            -1,
+            0,
+            0
+          ],
+          [
+            0,
+            8,
+            0
+          ],
+          [
+            0,
+            0,
+            27
+          ]
+        ],
+        "hornMatrix": [
+          [
+            34,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            -36,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            -18,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            20
+          ]
+        ],
+        "characteristicPolynomialDescending": [
+          1,
+          0,
+          -1588,
+          1728,
+          440640
+        ],
+        "hornMatrixInfinityNorm": 36,
+        "maximumEigenvalue": 34,
+        "quaternionWitnessUnnormalized_wxyz": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "quaternionWitnessNormSquared": 1,
+        "rotationSourceToTarget": [
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            1
+          ]
+        ],
+        "translationAngstrom": [
+          0,
+          0,
+          0
+        ],
+        "alignedSourceCoordinatesAngstrom": [
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            -1,
+            0,
+            0
+          ],
+          [
+            0,
+            2,
+            0
+          ],
+          [
+            0,
+            -2,
+            0
+          ],
+          [
+            0,
+            0,
+            3
+          ],
+          [
+            0,
+            0,
+            -3
+          ]
+        ],
+        "residualVectorsTargetMinusAlignedAngstrom": [
+          [
+            -2,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ],
+        "perPairResidualSquaredAngstrom2": [
+          4,
+          4,
+          0,
+          0,
+          0,
+          0
+        ],
+        "sourceCenteredEnergyNormalizedAngstrom2": 36,
+        "targetCenteredEnergyNormalizedAngstrom2": 36,
+        "normalizedWeightedSumSquaredResidualsAngstrom2": 4,
+        "rawWeightedSumSquaredResidualsAngstrom2": 8,
+        "unweightedSumSquaredResidualsAngstrom2": 8,
+        "weightedMeanSquaredResidualsAngstrom2": "2/3",
+        "unweightedMeanSquaredResidualsAngstrom2": "4/3",
+        "nonUniqueThreshold": "9/25000000",
+        "globalOptimumCertificate": {
+          "kind": "full-exact-characteristic-polynomial-and-spectrum",
+          "eigenvaluesAscending": [
+            -36,
+            -18,
+            20,
+            34
+          ],
+          "topEigenvalueGap": 14,
+          "factorizationMatchesCharacteristicPolynomial": true
+        }
+      },
+      "referenceMetrics": [
+        {
+          "label": "Weighted RMSD",
+          "units": "Å",
+          "exactSquare": "2/3",
+          "operation": "nonnegative-square-root",
+          "decimal100SignificantDigits": "0.8164965809277260327324280249019637973219824935522233761442308557503201258191050088466198110348800783",
+          "binary64": 0.816496580927726,
+          "binary64Hex": "0x1.a20bd700c2c3ep-1",
+          "binary64BitsBigEndianHex": "3fea20bd700c2c3e",
+          "sqrtIntervalCertificate": {
+            "lower": "8164965809277260327324280249019637973219824935522233761442308557503201258191050088466198110348800782728648670755380630416196218199/10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "upper": "40824829046386301636621401245098189866099124677611168807211542787516006290955250442330990551744003913643243353776903152080981091/50000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "squaredBoundsVerified": true,
+            "sameRoundedBinary64": true,
+            "sameRoundedDecimal100SignificantDigits": true
+          }
+        },
+        {
+          "label": "Fit residual Xp",
+          "units": "Å",
+          "exactSquare": 4,
+          "operation": "nonnegative-square-root",
+          "decimal100SignificantDigits": "2",
+          "binary64": 2.0,
+          "binary64Hex": "0x1.0000000000000p+1",
+          "binary64BitsBigEndianHex": "4000000000000000",
+          "sqrtIntervalCertificate": {
+            "lower": 2,
+            "upper": 2,
+            "squaredBoundsVerified": true,
+            "sameRoundedBinary64": true,
+            "sameRoundedDecimal100SignificantDigits": true
+          }
+        },
+        {
+          "label": "Fit residual Xm",
+          "units": "Å",
+          "exactSquare": 4,
+          "operation": "nonnegative-square-root",
+          "decimal100SignificantDigits": "2",
+          "binary64": 2.0,
+          "binary64Hex": "0x1.0000000000000p+1",
+          "binary64BitsBigEndianHex": "4000000000000000",
+          "sqrtIntervalCertificate": {
+            "lower": 2,
+            "upper": 2,
+            "squaredBoundsVerified": true,
+            "sameRoundedBinary64": true,
+            "sameRoundedDecimal100SignificantDigits": true
+          }
+        },
+        {
+          "label": "Fit residual Yp",
+          "units": "Å",
+          "exactSquare": 0,
+          "operation": "nonnegative-square-root",
+          "decimal100SignificantDigits": "0",
+          "binary64": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "binary64BitsBigEndianHex": "0000000000000000",
+          "sqrtIntervalCertificate": {
+            "lower": 0,
+            "upper": 0,
+            "squaredBoundsVerified": true,
+            "sameRoundedBinary64": true,
+            "sameRoundedDecimal100SignificantDigits": true
+          }
+        },
+        {
+          "label": "Fit residual Ym",
+          "units": "Å",
+          "exactSquare": 0,
+          "operation": "nonnegative-square-root",
+          "decimal100SignificantDigits": "0",
+          "binary64": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "binary64BitsBigEndianHex": "0000000000000000",
+          "sqrtIntervalCertificate": {
+            "lower": 0,
+            "upper": 0,
+            "squaredBoundsVerified": true,
+            "sameRoundedBinary64": true,
+            "sameRoundedDecimal100SignificantDigits": true
+          }
+        },
+        {
+          "label": "Fit residual Zp",
+          "units": "Å",
+          "exactSquare": 0,
+          "operation": "nonnegative-square-root",
+          "decimal100SignificantDigits": "0",
+          "binary64": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "binary64BitsBigEndianHex": "0000000000000000",
+          "sqrtIntervalCertificate": {
+            "lower": 0,
+            "upper": 0,
+            "squaredBoundsVerified": true,
+            "sameRoundedBinary64": true,
+            "sameRoundedDecimal100SignificantDigits": true
+          }
+        },
+        {
+          "label": "Fit residual Zm",
+          "units": "Å",
+          "exactSquare": 0,
+          "operation": "nonnegative-square-root",
+          "decimal100SignificantDigits": "0",
+          "binary64": 0.0,
+          "binary64Hex": "0x0.0p+0",
+          "binary64BitsBigEndianHex": "0000000000000000",
+          "sqrtIntervalCertificate": {
+            "lower": 0,
+            "upper": 0,
+            "squaredBoundsVerified": true,
+            "sameRoundedBinary64": true,
+            "sameRoundedDecimal100SignificantDigits": true
+          }
+        }
+      ],
+      "alignedCoordinateReferences": [
+        [
+          {
+            "exact": 1,
+            "operation": "rational",
+            "decimal100SignificantDigits": "1",
+            "binary64": 1.0,
+            "binary64Hex": "0x1.0000000000000p+0",
+            "binary64BitsBigEndianHex": "3ff0000000000000",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": 0,
+            "operation": "rational",
+            "decimal100SignificantDigits": "0",
+            "binary64": 0.0,
+            "binary64Hex": "0x0.0p+0",
+            "binary64BitsBigEndianHex": "0000000000000000",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": 0,
+            "operation": "rational",
+            "decimal100SignificantDigits": "0",
+            "binary64": 0.0,
+            "binary64Hex": "0x0.0p+0",
+            "binary64BitsBigEndianHex": "0000000000000000",
+            "sqrtIntervalCertificate": null
+          }
+        ],
+        [
+          {
+            "exact": -1,
+            "operation": "rational",
+            "decimal100SignificantDigits": "-1",
+            "binary64": -1.0,
+            "binary64Hex": "-0x1.0000000000000p+0",
+            "binary64BitsBigEndianHex": "bff0000000000000",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": 0,
+            "operation": "rational",
+            "decimal100SignificantDigits": "0",
+            "binary64": 0.0,
+            "binary64Hex": "0x0.0p+0",
+            "binary64BitsBigEndianHex": "0000000000000000",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": 0,
+            "operation": "rational",
+            "decimal100SignificantDigits": "0",
+            "binary64": 0.0,
+            "binary64Hex": "0x0.0p+0",
+            "binary64BitsBigEndianHex": "0000000000000000",
+            "sqrtIntervalCertificate": null
+          }
+        ],
+        [
+          {
+            "exact": 0,
+            "operation": "rational",
+            "decimal100SignificantDigits": "0",
+            "binary64": 0.0,
+            "binary64Hex": "0x0.0p+0",
+            "binary64BitsBigEndianHex": "0000000000000000",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": 2,
+            "operation": "rational",
+            "decimal100SignificantDigits": "2",
+            "binary64": 2.0,
+            "binary64Hex": "0x1.0000000000000p+1",
+            "binary64BitsBigEndianHex": "4000000000000000",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": 0,
+            "operation": "rational",
+            "decimal100SignificantDigits": "0",
+            "binary64": 0.0,
+            "binary64Hex": "0x0.0p+0",
+            "binary64BitsBigEndianHex": "0000000000000000",
+            "sqrtIntervalCertificate": null
+          }
+        ],
+        [
+          {
+            "exact": 0,
+            "operation": "rational",
+            "decimal100SignificantDigits": "0",
+            "binary64": 0.0,
+            "binary64Hex": "0x0.0p+0",
+            "binary64BitsBigEndianHex": "0000000000000000",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": -2,
+            "operation": "rational",
+            "decimal100SignificantDigits": "-2",
+            "binary64": -2.0,
+            "binary64Hex": "-0x1.0000000000000p+1",
+            "binary64BitsBigEndianHex": "c000000000000000",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": 0,
+            "operation": "rational",
+            "decimal100SignificantDigits": "0",
+            "binary64": 0.0,
+            "binary64Hex": "0x0.0p+0",
+            "binary64BitsBigEndianHex": "0000000000000000",
+            "sqrtIntervalCertificate": null
+          }
+        ],
+        [
+          {
+            "exact": 0,
+            "operation": "rational",
+            "decimal100SignificantDigits": "0",
+            "binary64": 0.0,
+            "binary64Hex": "0x0.0p+0",
+            "binary64BitsBigEndianHex": "0000000000000000",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": 0,
+            "operation": "rational",
+            "decimal100SignificantDigits": "0",
+            "binary64": 0.0,
+            "binary64Hex": "0x0.0p+0",
+            "binary64BitsBigEndianHex": "0000000000000000",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": 3,
+            "operation": "rational",
+            "decimal100SignificantDigits": "3",
+            "binary64": 3.0,
+            "binary64Hex": "0x1.8000000000000p+1",
+            "binary64BitsBigEndianHex": "4008000000000000",
+            "sqrtIntervalCertificate": null
+          }
+        ],
+        [
+          {
+            "exact": 0,
+            "operation": "rational",
+            "decimal100SignificantDigits": "0",
+            "binary64": 0.0,
+            "binary64Hex": "0x0.0p+0",
+            "binary64BitsBigEndianHex": "0000000000000000",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": 0,
+            "operation": "rational",
+            "decimal100SignificantDigits": "0",
+            "binary64": 0.0,
+            "binary64Hex": "0x0.0p+0",
+            "binary64BitsBigEndianHex": "0000000000000000",
+            "sqrtIntervalCertificate": null
+          },
+          {
+            "exact": -3,
+            "operation": "rational",
+            "decimal100SignificantDigits": "-3",
+            "binary64": -3.0,
+            "binary64Hex": "-0x1.8000000000000p+1",
+            "binary64BitsBigEndianHex": "c008000000000000",
+            "sqrtIntervalCertificate": null
+          }
+        ]
+      ],
+      "binary64Expected": {
+        "metrics": [
+          {
+            "label": "Weighted RMSD",
+            "value": 0.816496580927726,
+            "units": "Å"
+          },
+          {
+            "label": "Fit residual Xp",
+            "value": 2.0,
+            "units": "Å"
+          },
+          {
+            "label": "Fit residual Xm",
+            "value": 2.0,
+            "units": "Å"
+          },
+          {
+            "label": "Fit residual Yp",
+            "value": 0.0,
+            "units": "Å"
+          },
+          {
+            "label": "Fit residual Ym",
+            "value": 0.0,
+            "units": "Å"
+          },
+          {
+            "label": "Fit residual Zp",
+            "value": 0.0,
+            "units": "Å"
+          },
+          {
+            "label": "Fit residual Zm",
+            "value": 0.0,
+            "units": "Å"
+          }
+        ],
+        "alignedSourceCoordinatesAngstrom": [
+          [
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            -1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            2.0,
+            0.0
+          ],
+          [
+            0.0,
+            -2.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            3.0
+          ],
+          [
+            0.0,
+            0.0,
+            -3.0
+          ]
+        ],
+        "rotationSourceToTarget": [
+          [
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "translationAngstrom": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "unweightedResidualRmsd": {
+          "exactSquare": "4/3",
+          "operation": "nonnegative-square-root",
+          "decimal100SignificantDigits": "1.154700538379251529018297561003914911295203502540253752037204652967955344605866691387430791171499050",
+          "binary64": 1.1547005383792515,
+          "binary64Hex": "0x1.279a74590331cp+0",
+          "binary64BitsBigEndianHex": "3ff279a74590331c",
+          "sqrtIntervalCertificate": {
+            "lower": "11547005383792515290182975610039149112952035025402537520372046529679553446058666913874307911714990504504174276102711353533132967299/10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "upper": "115470053837925152901829756100391491129520350254025375203720465296795534460586669138743079117149905045041742761027113535331329673/100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "squaredBoundsVerified": true,
+            "sameRoundedBinary64": true,
+            "sameRoundedDecimal100SignificantDigits": true
+          }
+        }
+      },
+      "numericReferenceScalarCountPerActorPhase": 25
+    }
+  ],
+  "numericReferenceScalarCountPerActorPhase": 92,
+  "conditionalBothActorsBothPhasesReferenceScalarCount": 368,
+  "scope": "Exposed analytic development controls. Target implementation was read during design; these are not blind held-out references. No atom mapping, physical mass inference, scale fit, reflection fit, molecular energy or physical-accuracy claim.",
+  "goalState": "active"
+}

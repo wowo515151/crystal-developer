@@ -20,6 +20,9 @@ const distanceBytes = readFileSync(new URL('./fixtures/first-party-distance-geom
 assert.equal(createHash('sha256').update(distanceBytes).digest('hex'), '8a36548a096718208f1e391cec4910e740bf1ab132091f75bd963d9a4c33ffe4');
 const distance = JSON.parse(distanceBytes.toString('utf8'));
 const properSuperposition = fixture('./fixtures/first-party-proper-rigid-superposition-reference.json', 'c706f4716327ab14b288fc20dd0bd218f9fab213ec33a01d6261504630b52acd');
+const weightedProperSuperposition = fixture('./fixtures/first-party-weighted-proper-superposition-reference.json', 'b7d45d107dd895e7e8255cc619913b0f7319725eac6e57eb40df1fe82c2da3d2', 82531);
+assert.equal(weightedProperSuperposition.cases.length, 4);
+assert.equal(weightedProperSuperposition.numericReferenceScalarCountPerActorPhase, 92);
 const properOblique = fixture('./fixtures/first-party-proper-rigid-superposition-oblique-reference.json', 'e801ebf99bf3f02e0f0043e08e5e06b6ef49e5fc908e8eac3ee62bb5bcb8919b', 1945);
 const massInertia = fixture('./fixtures/first-party-mass-inertia-reference.json', 'c67720e480b8d60cbd1d141a042332d9f7ad21106c92d885f3df2726c65103a3', 25709);
 const openmmLJ = fixture('./fixtures/openmm-lj-curated-reference.json', 'e369866f9c6ac5fccad987d3bf1672cdf01b13472f187927f3aba8f6fee2bd7d', 8302);
@@ -39,7 +42,7 @@ const debye = fixture('./fixtures/first-party-debye-point-scattering-reference.j
 const signedTorsion = fixture('./fixtures/first-party-signed-torsion-geometry-reference.json', 'd6ddbe62a0ade9bfc3bd3cc473a0deb32574478b211ef99d8dc2c5a0d58e7a56', 111621);
 
 const massWeightedAnmExamples = [{"id":"mass-anm-tetrahedron-unit-full","input":{"name":"mass-anm-tetrahedron-unit-full","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":1,"relativeMasses":[1,1,1,1]}},{"id":"mass-anm-tetrahedron-uniform4-full","input":{"name":"mass-anm-tetrahedron-uniform4-full","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":1,"relativeMasses":[4,4,4,4]}},{"id":"mass-anm-tetrahedron-heavy-apex-full","input":{"name":"mass-anm-tetrahedron-heavy-apex-full","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":1,"relativeMasses":[4,1,1,1]}},{"id":"mass-anm-tetrahedron-heavy-apex-lowest-pair","input":{"name":"mass-anm-tetrahedron-heavy-apex-lowest-pair","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":2,"springScale":1,"relativeMasses":[4,1,1,1]}},{"id":"mass-anm-tetrahedron-heavy-apex-spring4","input":{"name":"mass-anm-tetrahedron-heavy-apex-spring4","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":4,"relativeMasses":[4,1,1,1]}}];
-test('script list exposes exactly sixty-seven curated inputs matching frozen references', () => {
+test('script list exposes exactly seventy-one curated inputs matching frozen references', () => {
   assert.equal(massWeightedAnmExamples.length, 5);
   for (const item of massWeightedAnmExamples) assert.deepEqual(Object.keys(item.input), ['name','coordinatesAngstrom','cutoffAngstrom','modeCount','springScale','relativeMasses']);
   const routes = new Map(publicSolverList().map(entry => [entry.id, entry]));
@@ -48,7 +51,7 @@ test('script list exposes exactly sixty-seven curated inputs matching frozen ref
     ['first-party-gnm', gnm.cases.filter(item => ['cube-edges-cutoff-4-1', 'cube-distance-1-or-2-cutoff-5-5'].includes(item.input.name))],
     ['first-party-anm', [...anm.positiveCases, ...massWeightedAnmExamples]],
     ['first-party-distance-geometry', distance.positiveCases],
-    ['first-party-proper-superposition', properSuperposition.cases],
+    ['first-party-proper-superposition', [...properSuperposition.cases, ...weightedProperSuperposition.cases]],
     ['first-party-mass-inertia', massInertia.cases],
     ['openmm-lj-pair', [...openmmLJ.cases, ...openmmHarmonicBond.cases, ...openmmHarmonicAngle.cases]],
     ['lammps-lj-pair', [...lammpsLJ.cases, ...harmonicInputs, ...harmonicDihedralInputs]],
@@ -69,7 +72,7 @@ test('script list exposes exactly sixty-seven curated inputs matching frozen ref
       count++;
     }
   }
-  assert.equal(count, 67);
+  assert.equal(count, 71);
   const allListed = publicSolverList().flatMap(route => route.examples.map(item => `${route.id}:${item.id}`)).sort();
   assert.deepEqual(allListed, [
     'first-party-anm:anm-tetrahedron-full-gamma1', 'first-party-anm:anm-tetrahedron-full-gamma2',
@@ -79,6 +82,7 @@ test('script list exposes exactly sixty-seven curated inputs matching frozen ref
     'first-party-distance-geometry:collinear-three', 'first-party-distance-geometry:regular-tetrahedron-scale2',
     'first-party-proper-superposition:tetra-proper-rotation-translation', 'first-party-proper-superposition:tetra-scale-fixed-at-one',
     'first-party-proper-superposition:anisotropic-tetra-reflection-proper-only', 'first-party-proper-superposition:planar-noncollinear-triangle',
+    ...weightedProperSuperposition.cases.map(item => `first-party-proper-superposition:${item.id}`),
     'huckel-pi:benzene-c6-cycle', 'huckel-pi:open-c6-zigzag-chain',
     'huckel-pi:fused-six-six-c10', 'huckel-pi:fused-five-seven-c10',
     'first-party-mass-inertia:anisotropic-tetra-equal-mass', 'first-party-mass-inertia:anisotropic-tetra-double-mass',
@@ -104,12 +108,16 @@ test('script list exposes exactly sixty-seven curated inputs matching frozen ref
     'lammps-lj-pair:dihedral-orthogonal-plus-n0',
     'lammps-lj-pair:dihedral-cis-minus-n0',
     'lammps-lj-pair:dihedral-two-components-mixed-bond',
-  ].sort(), 'only the sixty-seven explicitly reviewed examples are listed');
+  ].sort(), 'only the seventy-one explicitly reviewed examples are listed');
   assert.deepEqual(routes.get('huckel-pi').inputExample, routes.get('huckel-pi').examples[0].input);
   assert.deepEqual(routes.get('first-party-gnm').inputExample, routes.get('first-party-gnm').examples[0].input);
   assert.deepEqual(routes.get('first-party-anm').inputExample, routes.get('first-party-anm').examples[0].input);
   assert.deepEqual(routes.get('first-party-distance-geometry').inputExample, routes.get('first-party-distance-geometry').examples[0].input);
   assert.deepEqual(routes.get('first-party-proper-superposition').inputExample, routes.get('first-party-proper-superposition').examples[0].input);
+  const properRoute = routes.get('first-party-proper-superposition');
+  assert.equal(properRoute.examples.length, 8);
+  assert.deepEqual(properRoute.examples.slice(4).map(item => item.id), weightedProperSuperposition.cases.map(item => item.id));
+  for (const [index, item] of weightedProperSuperposition.cases.entries()) { assert.deepEqual(properRoute.examples[index + 4].input, item.input); assert.deepEqual(Object.keys(item.input).sort(), ['name','relativeWeights','siteLabels','sourceCoordinatesAngstrom','targetCoordinatesAngstrom']); }
   assert.deepEqual(routes.get('first-party-mass-inertia').inputExample, routes.get('first-party-mass-inertia').examples[0].input);
   assert.deepEqual(routes.get('openmm-lj-pair').inputExample, routes.get('openmm-lj-pair').examples[0].input);
   assert.equal(routes.get('openmm-lj-pair').examples.length, 12);

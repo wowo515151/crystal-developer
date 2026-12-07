@@ -7,6 +7,9 @@ import { runInNewContext } from 'node:vm';
 const workflow = readFileSync(new URL('../.github/workflows/solver-browser-pilot.yml', import.meta.url), 'utf8');
 const pagesWorkflow = readFileSync(new URL('../.github/workflows/dataviewer-pages.yml', import.meta.url), 'utf8');
 const checker = readFileSync(new URL('../scripts/check-browser-solvers.mjs', import.meta.url), 'utf8');
+const adapterContractSource = readFileSync(new URL('../dataviewer/solvers/adapter-contract.mjs', import.meta.url), 'utf8');
+const properInputContractSource = readFileSync(new URL('../dataviewer/solvers/adapters/first-party-proper-superposition-contract.mjs', import.meta.url), 'utf8');
+const weightedProperFixtureBytes = readFileSync(new URL('./fixtures/first-party-weighted-proper-superposition-reference.json', import.meta.url));
 const siteBuilder = readFileSync(new URL('../scripts/build-dataviewer-site.mjs', import.meta.url), 'utf8');
 const solverApp = readFileSync(new URL('../dataviewer/solvers/app.mjs', import.meta.url), 'utf8');
 const solverIndex = readFileSync(new URL('../dataviewer/solvers/index.html', import.meta.url), 'utf8');
@@ -36,8 +39,8 @@ test('OpenMM harmonic cases use existing human/script controls and the frozen co
   assert.match(solverRegistry, /run: runOpenMMVariant/u);
   assert.match(harmonicContract, /One explicitly supplied generic harmonic interaction; not inferred chemistry or a chemical bond assignment\./u);
   assert.match(harmonicContract, /\['OpenMM harmonic-bond potential energy', 'kJ\/mol'\]/u);
-  assert.match(checker, /currentCuratedTotal, 67/u);
-  assert.match(checker, /evidence\.checks\.length, 133/u);
+  assert.match(checker, /currentCuratedTotal, 71/u);
+  assert.match(checker, /evidence\.checks\.length, 136/u);
   assert.equal(openmmAngleFixture.cases.length, 4);
   assert.deepEqual(openmmAngleFixture.tolerances, { energyKjMol: 1e-9, forceKjMolNm: 1e-7, positionsAngstrom: 1e-8, relativeTolerance: 0 });
   assert.match(checker, /798c0fb4a655fa4a1028542fefe0cb9e5af24f6bb9b29bf13423359f0dce226f/u);
@@ -162,6 +165,12 @@ test('current solver browser checker covers all fifteen integrated numeric and P
   assert.match(checker, /first-party-proper-superposition-cancel-and-clear-remove-worker-result-export-and-geometry/u);
   assert.match(checker, /first-party-proper-superposition-same-origin-worker-strict-csp-remains-clean/u);
   assert.match(checker, /first-party-proper-superposition\.png/u);
+  assert.match(checker, /first-party-weighted-proper-superposition-frozen-reference-fixture-is-bound/u);
+  assert.match(checker, /first-party-proper-superposition-four-weighted-human-script-export-cases-match-frozen-reference/u);
+  assert.match(checker, /first-party-proper-superposition-weighted-invalid-and-nonunique-inputs-clear-success-without-manual-clear/u);
+  assert.match(siteBuilder, /firstPartyWeightedProperSuperpositionFixtureSha256/u);
+  assert.match(siteBuilder, /b7d45d107dd895e7e8255cc619913b0f7319725eac6e57eb40df1fe82c2da3d2/u);
+  assert.match(checker, /evidence\.checks\.length, 136/u);
   assert.match(checker, /first-party-mass-inertia-six-frozen-fixtures-and-post-inspection-diagnostic-are-bound/u);
   assert.match(checker, /first-party-mass-inertia-six-human-script-export-fixtures-and-contained-labeled-points/u);
   assert.match(checker, /first-party-mass-inertia-small-transverse-diagnostic-matches-componentwise-frozen-reference/u);
@@ -238,7 +247,7 @@ test('current solver browser checker covers all fifteen integrated numeric and P
   assert.match(siteBuilder, /fa97bc574efdcfcfbb516a5b39a12640ad4e055edfbb3f2aa3a32075852181e0/u);
   assert.match(checker, /openmm-lj-curated-fixture-is-bound/u);
   assert.match(checker, /openmm-lj-four-curated-cases-match-frozen-reference-with-human-script-and-export/u);
-  assert.match(checker, /evidence\.checks\.length, 133/u);
+  assert.match(checker, /evidence\.checks\.length, 136/u);
   assert.match(pagesWorkflow, /tests\/lammps-lj-curated-fixture\.test\.mjs/u);
   assert.match(pagesWorkflow, /tests\/first-party-gnm-correlation\.test\.mjs/u);
   assert.match(checker, /published-research-directory-separates-fifteen-integrated-routes-from-five-current-deferred-candidates/u);
@@ -368,4 +377,50 @@ test('OpenMM angle fixture report state stays owned by the actual checker helper
       /check detail fields cannot replace report identity\/state/u);
     assert.equal(controlEvidence.checks.length, 0);
   }
+});
+
+test('weighted proper checker helper accepts normalized point networks and rejects coloring or numeric drift', () => {
+  const helperStart = checker.indexOf('  const weightedProperClose = (actual, expected, label) =>');
+  const helperEnd = checker.indexOf("  await openSolver('first-party-proper-superposition');", helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart, 'extract only the pure weighted checker assertions');
+  const checkerHelpers = checker.slice(helperStart, helperEnd);
+  const statusPattern = checker.match(/assert\.match\(status,\s*\/([^/]+)\/i,/u)?.[1];
+  assert.ok(statusPattern, 'extract the actual weighted-input status pattern from the checker');
+
+  const adapterModuleBody = adapterContractSource.replaceAll('export ', '');
+  const inputModuleBody = properInputContractSource.replaceAll('export ', '');
+  const fixtureText = weightedProperFixtureBytes.toString('utf8');
+  const testBody = `
+    const normalize = (() => { ${adapterModuleBody}\n return validateSolverResult; })();
+    const validateInput = (() => { ${inputModuleBody}\n return validateFirstPartyProperSuperpositionInput; })();
+    ${checkerHelpers}
+    const fixture = JSON.parse(fixtureText);
+    const item = fixture.cases[0];
+    const raw = { summary: 'Original fixture result for normalizer compatibility only.',
+      metrics: item.binary64Expected.metrics,
+      network: { label: 'fixture compatibility input', nodeCoordinatesAngstrom: item.binary64Expected.alignedSourceCoordinatesAngstrom,
+        nodeLabels: item.input.siteLabels, edges: [], nodeValues: null }, structure: null,
+      provenance: { engine: 'Original first-party compatibility check', method: 'normalizer contract check only' } };
+    const normalized = normalize(raw);
+    assert.equal(Object.hasOwn(normalized.network, 'nodeValues'), true);
+    assert.equal(normalized.network.nodeValues, null);
+    assertWeightedProperResult(normalized, item, 'normalized frozen fixture');
+
+    const coloredRaw = { ...raw, network: { ...raw.network, nodeValues: Array(item.input.siteLabels.length).fill(1) } };
+    const colored = normalize(coloredRaw);
+    assert.throws(() => assertWeightedProperResult(colored, item, 'colored control'), /normalized point network carries no node coloring/u);
+
+    const changedMetrics = raw.metrics.map(metric => ({ ...metric }));
+    changedMetrics[0].value += 5e-9;
+    const changed = normalize({ ...raw, metrics: changedMetrics });
+    assert.throws(() => assertWeightedProperResult(changed, item, 'numeric drift control'), /frozen absolute tolerance/u);
+
+    const invalidInput = JSON.parse(JSON.stringify(item.input));
+    invalidInput.relativeWeights[0] = 0;
+    let validationMessage = '';
+    try { validateInput(invalidInput); } catch (error) { validationMessage = String(error.message); }
+    assert.match(validationMessage, /relative weight per pair/u);
+    assert.ok(new RegExp(statusPattern, 'i').test(validationMessage), 'actual contract error must match the actual checker status pattern');
+  `;
+  runInNewContext(testBody, { assert, fixtureText, statusPattern }, { timeout: 100 });
 });

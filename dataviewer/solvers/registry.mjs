@@ -387,10 +387,10 @@ export const solverRegistry = Object.freeze([Object.freeze({
 }), Object.freeze({
   id: 'first-party-proper-superposition',
   name: 'First-party proper rigid point superposition',
-  description: 'Align caller-ordered source points to same-index target points with a fixed-scale proper rotation and translation. The 3D view shows aligned source points only; it does not overlay the target set.',
+  description: 'Align caller-ordered source points to same-index target points with a fixed-scale proper rotation and translation, optionally using caller-supplied relative weights. The 3D view shows aligned source points only; it does not overlay the target set.',
   status: 'Browser adapter',
   browserExecution: 'Original first-party JavaScript performs a Horn unit-quaternion rigid fit in a disposable same-origin module worker; no external engine, package, or service is used.',
-  outputEvidence: 'Reports RMSD and one residual distance per caller-ordered pair in ångströms, plus the aligned source points and labels.',
+  outputEvidence: 'The original equal-weight input reports RMSD; an optional relativeWeights field reports weighted RMSD. Both report unweighted per-pair residual distances in ångströms and aligned source points with caller labels.',
   inputExample: {
     name: 'tetra-proper-rotation-translation',
     sourceCoordinatesAngstrom: [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]],
@@ -422,6 +422,10 @@ export const solverRegistry = Object.freeze([Object.freeze({
       targetCoordinatesAngstrom: [[2, 3, -1], [2, 5, -1], [1, 3, -1]],
       siteLabels: ['S1', 'S2', 'S3'],
     } },
+    { id: "weighted-tetra-exact-rigid", label: "Weighted tetrahedron · exact rigid fit", input: {"name":"weighted-tetra-exact-rigid","sourceCoordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"targetCoordinatesAngstrom":[[2,-1,6],[4,-1,4],[2,-3,4],[4,-3,6]],"siteLabels":["S1","S2","S3","S4"],"relativeWeights":[1,2,3,4]} },
+    { id: "weighted-axis-compromise", label: "Weighted axis compromise", input: {"name":"weighted-axis-compromise","sourceCoordinatesAngstrom":[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]],"targetCoordinatesAngstrom":[[0,1,0],[0,-1,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]],"siteLabels":["Xp","Xm","Yp","Ym","Zp","Zm"],"relativeWeights":[3,3,4,4,1,1]} },
+    { id: "weighted-axis-compromise-scale2", label: "Weighted axis compromise · weights scaled", input: {"name":"weighted-axis-compromise-scale2","sourceCoordinatesAngstrom":[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]],"targetCoordinatesAngstrom":[[0,1,0],[0,-1,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]],"siteLabels":["Xp","Xm","Yp","Ym","Zp","Zm"],"relativeWeights":[6,6,8,8,2,2]} },
+    { id: "weighted-axis-reflection-proper-only", label: "Weighted reflection · proper rotation only", input: {"name":"weighted-axis-reflection-proper-only","sourceCoordinatesAngstrom":[[1,0,0],[-1,0,0],[0,2,0],[0,-2,0],[0,0,3],[0,0,-3]],"targetCoordinatesAngstrom":[[-1,0,0],[1,0,0],[0,2,0],[0,-2,0],[0,0,3],[0,0,-3]],"siteLabels":["Xp","Xm","Yp","Ym","Zp","Zm"],"relativeWeights":[1,1,2,2,3,3]} },
   ],
   evidence: [
     { title: 'Horn, Closed-form solution of absolute orientation using unit quaternions (1987)', url: 'https://doi.org/10.1364/JOSAA.4.000629', checkedAt: '2026-12-06' },
@@ -429,11 +433,11 @@ export const solverRegistry = Object.freeze([Object.freeze({
   licenseNotice: 'The original first-party proper-superposition adapter, contract, worker, core, and fit helper are covered by the existing Crystal Developer repository MIT License.',
   licenseUrl: '../../LICENSE',
   limits: [
-    'Input contains exactly name, sourceCoordinatesAngstrom, targetCoordinatesAngstrom, and siteLabels for 3–64 paired sites. Pairing is by caller-supplied array index; labels are not atom matching.',
-    'The fit uses equal weights, proper rotation and translation, and fixed scale 1. Reflections are forbidden. A nonunique orientation is rejected by the frozen largest-eigenvalue gap rule.',
+    'Input contains the original four fields name, sourceCoordinatesAngstrom, targetCoordinatesAngstrom, and siteLabels for 3–64 paired sites, with optional relativeWeights of the same length. Pairing is by caller-supplied array index; labels are not atom matching.',
+    'The original four-field input uses equal weights. The optional relativeWeights field supplies one finite positive dimensionless priority in [1e-4, 1e4] per site; weights are not masses or inferred confidences. Both variants use a proper rotation and translation at fixed scale 1. Reflections are forbidden. A nonunique orientation is rejected by the frozen largest-eigenvalue gap rule.',
     'This is coordinate registration only, not molecular energy, atom identity matching, geometry optimization, or physical-accuracy validation. Residuals compare transformed source points with the same-index target points.',
     'The 3D view displays aligned source points only with no graph edges or target overlay. It does not infer chemical bonds.',
-    'Four exact analytic cases are available in the chooser. Packaged and published-origin Chrome verification remains required before this route is accepted.',
+    'Four original equal-weight cases and four separate relative-weight cases are available in the chooser. The weighted extension is compared with frozen analytic references; packaged and published-origin Chrome verification is required for that extension.',
   ],
   run: runFirstPartyProperSuperposition,
 }), Object.freeze({

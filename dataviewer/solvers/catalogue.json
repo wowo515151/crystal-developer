@@ -374,14 +374,14 @@
       "domain": "Scientific coordinate registration and molecular structure comparison",
       "execution": "local-browser-javascript",
       "implementationStatus": "implemented",
-      "proofStatus": "First-party implementation is checked against frozen exact analytic references. Packaged and published-origin Chrome verification remains required before this route is accepted.",
+      "proofStatus": "First-party implementation is checked against frozen exact analytic references. Packaged and published-origin Chrome verification remains required before this route is accepted. The optional relative-weight extension has four frozen analytic cases and requires its own packaged and published-origin Chrome checks.",
       "primaryLinks": [
         {
           "label": "Horn (1987), Closed-form solution of absolute orientation using unit quaternions",
           "url": "https://doi.org/10.1364/JOSAA.4.000629"
         }
       ],
-      "reason": "Original first-party equal-weight rigid point registration. It fits same-index paired points with a proper rotation and translation at fixed scale 1; it does not infer atom matching, bonds, molecular energy, optimization, or physical accuracy."
+      "reason": "Original first-party equal-weight rigid point registration. It fits same-index paired points with a proper rotation and translation at fixed scale 1; it does not infer atom matching, bonds, molecular energy, optimization, or physical accuracy. The same route also accepts an optional dense relativeWeights array of dimensionless caller priorities and reports weighted RMSD; residual distances remain unweighted. These priorities are not masses or inferred confidences."
     },
     {
       "id": "first-party-mass-inertia",

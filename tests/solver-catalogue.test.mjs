@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { getSolver, publicSolverList } from '../dataviewer/solvers/registry.mjs';
+const weightedReference = JSON.parse(readFileSync(new URL('./fixtures/first-party-weighted-proper-superposition-reference.json', import.meta.url), 'utf8'));
 
 const catalogueText = readFileSync(new URL('../dataviewer/solvers/catalogue.json', import.meta.url), 'utf8');
 const catalogue = JSON.parse(catalogueText);
@@ -74,7 +75,18 @@ test('published catalogue distinguishes fifteen integrated routes, deferred cand
   const superpositionRoute = getSolver('first-party-proper-superposition');
   assert.equal(typeof superpositionRoute.run, 'function');
   assert.deepEqual(Object.keys(superpositionRoute.inputExample).sort(), ['name', 'siteLabels', 'sourceCoordinatesAngstrom', 'targetCoordinatesAngstrom']);
-  assert.equal(superpositionRoute.curatedExamples.length, 4);
+  assert.equal(superpositionRoute.curatedExamples.length, 8);
+  assert.deepEqual(superpositionRoute.curatedExamples.slice(0, 4).map(item => item.id), ['tetra-proper-rotation-translation','tetra-scale-fixed-at-one','anisotropic-tetra-reflection-proper-only','planar-noncollinear-triangle']);
+  assert.deepEqual(superpositionRoute.curatedExamples.slice(4).map(item => item.id), weightedReference.cases.map(item => item.id));
+  for (const [index, item] of weightedReference.cases.entries()) {
+    assert.deepEqual(superpositionRoute.curatedExamples[index + 4].input, item.input);
+    assert.deepEqual(Object.keys(item.input).sort(), ['name','relativeWeights','siteLabels','sourceCoordinatesAngstrom','targetCoordinatesAngstrom']);
+    assert.equal(item.input.relativeWeights.length, item.input.siteLabels.length);
+    assert.ok(item.input.relativeWeights.every(value => Number.isFinite(value) && value >= 1e-4 && value <= 1e4));
+  }
+  assert.deepEqual(Object.keys(superpositionRoute.inputExample).sort(), ['name','siteLabels','sourceCoordinatesAngstrom','targetCoordinatesAngstrom']);
+  assert.match(superposition.reason, /optional dense relativeWeights.*dimensionless caller priorities.*weighted RMSD/u);
+  assert.match(superposition.proofStatus, /relative-weight extension.*four frozen analytic cases.*own packaged and published-origin Chrome checks/u);
   assert.match(superposition.proofStatus, /Chrome verification remains required before this route is accepted/u);
   assert.doesNotMatch(superposition.proofStatus, /Chrome (?:pilot|verification) passed/u);
   const massInertia = implemented.find(candidate => candidate.id === 'first-party-mass-inertia');
