@@ -1,0 +1,1149 @@
+{
+  "schema": "crystaldeveloper.debye-point-scattering-reference.v1",
+  "state": "frozen-original-pre-target-reference",
+  "generatedAtClockSampleUTC": "2026-12-07T05:39:57Z",
+  "clockProvenance": "Actual task UTC clock sample taken immediately before this single generator invocation; not a claimed exact finish timestamp.",
+  "rootPlan": {
+    "path": ".runtime/debye-point-scattering-reference/root-plan.json",
+    "bytes": 13566,
+    "sha256": "4acd65fd97e0c627043cbcc5b3f4a212d982af634be86c5a3e5075da34cce90d"
+  },
+  "proposal": {
+    "path": ".runtime/debye-point-scattering-reference-plan-proposal-v2.json",
+    "bytes": 12509,
+    "sha256": "37b6414bc84ab0f46df745abc27fb3b926615149a5f91c89362a3dd092b00e6e"
+  },
+  "method": {
+    "formula": "sum(w_i^2)+2*sum(i<j,w_i*w_j*sinc(q*r_ij))",
+    "sinc": "sin(x)/x, sinc(0)=1",
+    "primary": "Outward-rounded Decimal interval arithmetic at 100 significant digits; sine Taylor terms k=0..63; alternating remainder bounded by (125/16)^129/129!; complete intensity interval width must be <=1e-70.",
+    "independentCrossCheck": "Exact Fraction complex exponential Taylor sum n=0..80 with geometric remainder (125/16)^81/81!/(1-(125/16)/82), propagated through coefficients; overlaps primary interval.",
+    "argumentBoundsExact": {
+      "maximum": "125/16",
+      "minimumNonzero": "75/128"
+    },
+    "maxObservedPrimaryIntensityIntervalWidthDecimal": "3.50E-96",
+    "qZeroIdentity": "(sum w_i)^2",
+    "normalization": false,
+    "clamping": false
+  },
+  "tolerances": {
+    "rule": "abs(actual-expected)<=absolute+relative*abs(expected)",
+    "siteCount": {
+      "absolute": 0,
+      "relative": 0
+    },
+    "totalWeight": {
+      "absolute": 1e-12,
+      "relative": 0
+    },
+    "intensity": {
+      "absolute": 1e-12,
+      "relative": 1e-10
+    },
+    "centeredCoordinate": {
+      "absolute": 1e-10,
+      "relative": 0
+    },
+    "scope": "Fixed four-case componentwise gate, not a uniform accuracy bound across every valid input. No output-based tuning."
+  },
+  "outputContract": {
+    "metricCount": "2+Q <=66",
+    "labels": "The two globals and one labeled intensity per supplied q, with q itself encoded in its metric label using canonical JavaScript number text. Fixture labels are frozen below.",
+    "units": [
+      "sites",
+      "reduced amplitude",
+      "reduced amplitude squared"
+    ],
+    "network": "Unweighted arithmetic-center coordinates, caller labels, edges[], nodeValues=null, uniform generic nodes; display-only1Angstrom/reducedlength, no physicallength, bonds, atoms or arrows.",
+    "compatibilityCorrection": "Shared adapter contract retains only label,value,units per metric and would discard proposed qReduced fields. Therefore each q is part of its metric label; no shared contract change and no discarded extra-field dependency. This correction precedes reference/target generation."
+  },
+  "caseCount": 4,
+  "orderedMetricCount": 28,
+  "centeredCoordinateComponentCount": 30,
+  "scalarCountAcrossCases": 58,
+  "cases": [
+    {
+      "name": "equal_pair_3_4_5",
+      "input": {
+        "name": "equal_pair_3_4_5",
+        "coordinatesReduced": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            3.0,
+            4.0,
+            0.0
+          ]
+        ],
+        "weightsReduced": [
+          1.0,
+          1.0
+        ],
+        "qValuesReduced": [
+          0.0,
+          0.1953125,
+          0.390625,
+          0.78125,
+          1.5625
+        ],
+        "siteLabels": [
+          "A",
+          "B"
+        ]
+      },
+      "exactInputAndGeometry": {
+        "coordinatesReduced": [
+          [
+            "0/1",
+            "0/1",
+            "0/1"
+          ],
+          [
+            "3/1",
+            "4/1",
+            "0/1"
+          ]
+        ],
+        "weightsReduced": [
+          "1/1",
+          "1/1"
+        ],
+        "qValuesReduced": [
+          "0/1",
+          "25/128",
+          "25/64",
+          "25/32",
+          "25/16"
+        ],
+        "centroidReduced": [
+          "3/2",
+          "2/1",
+          "0/1"
+        ],
+        "centeredCoordinatesReduced": [
+          [
+            "-3/2",
+            "-2/1",
+            "0/1"
+          ],
+          [
+            "3/2",
+            "2/1",
+            "0/1"
+          ]
+        ],
+        "selfTermExact": "2/1",
+        "pairRows": [
+          {
+            "i": 0,
+            "j": 1,
+            "distanceSquaredExact": "25/1",
+            "distanceExact": "5/1",
+            "coefficient2wiwjExact": "2/1"
+          }
+        ]
+      },
+      "expectedOutput": {
+        "metrics": [
+          {
+            "label": "Site count",
+            "value": 2,
+            "units": "sites"
+          },
+          {
+            "label": "Total supplied reduced weight",
+            "value": 2.0,
+            "units": "reduced amplitude"
+          },
+          {
+            "label": "Intensity at q=0",
+            "value": 4.0,
+            "units": "reduced amplitude squared"
+          },
+          {
+            "label": "Intensity at q=0.1953125",
+            "value": 3.6969271347529147,
+            "units": "reduced amplitude squared"
+          },
+          {
+            "label": "Intensity at q=0.390625",
+            "value": 2.9500655266368674,
+            "units": "reduced amplitude squared"
+          },
+          {
+            "label": "Intensity at q=0.78125",
+            "value": 1.6455476358871288,
+            "units": "reduced amplitude squared"
+          },
+          {
+            "label": "Intensity at q=1.5625",
+            "value": 2.255779778658578,
+            "units": "reduced amplitude squared"
+          }
+        ],
+        "nodes": [
+          {
+            "label": "A",
+            "coordinatesReduced": [
+              -1.5,
+              -2.0,
+              0.0
+            ],
+            "color": "#4b8ecf"
+          },
+          {
+            "label": "B",
+            "coordinatesReduced": [
+              1.5,
+              2.0,
+              0.0
+            ],
+            "color": "#4b8ecf"
+          }
+        ],
+        "nodeValues": null,
+        "edges": [],
+        "displayOnlyScale": "1 Angstrom per reduced length; no physical length"
+      },
+      "oracleDetailsByQ": [
+        {
+          "qExact": "0/1",
+          "pairArgumentsExact": [
+            "0/1"
+          ],
+          "intensityIntervalDecimal": [
+            "4",
+            "4"
+          ],
+          "intervalWidthDecimal": "0",
+          "decimalMidpointString": "4",
+          "fractionComplexExpApproxExact": "4/1",
+          "fractionComplexExpAbsErrorBoundExact": "0/1",
+          "independentCrossCheckOverlaps": true
+        },
+        {
+          "qExact": "25/128",
+          "pairArgumentsExact": [
+            "125/128"
+          ],
+          "intensityIntervalDecimal": [
+            "3.696927134752914620886786521655674082942286002045638650876550103381799050780518395598087105033226981",
+            "3.696927134752914620886786521655674082942286002045638650876550103381799050780518395598087105033226995"
+          ],
+          "intervalWidthDecimal": "1.4E-98",
+          "decimalMidpointString": "3.696927134752914620886786521655674082942286002045638650876550103381799050780518395598087105033226988",
+          "fractionComplexExpApproxExact": "14264880741032574380161361804691185803766902118142534616813215006602265919603317773218891789261465890243089394552493412055692403705565574739971391016846023407457649616089184084474798954584296014484119024223664894913319475984162630843159973670404366373999036304344922601/3858577737963984113899501704677473160101252811894931205395964209242929907256395109258415968618208602146835964203196981491640008379298375645922731213851269716467390645992512256992706350922569684677524194776327503672558970342283270629982252575639570497763237478472351744",
+          "fractionComplexExpAbsErrorBoundExact": "29673649205499371085853882092381116106940518230062328019624312471340650720765034871978496661785667500290711353088009272216396539079141803085803985595703125/566691955174541854771393115051385432396513346964506024040113224668313040062925893319642315550616682922942111592997932768611546905057176558969912293837769324297166944328344136379138740813224313213659089580889684180628800915731676445518936633666939076146339286770194553988186112",
+          "independentCrossCheckOverlaps": true
+        },
+        {
+          "qExact": "25/64",
+          "pairArgumentsExact": [
+            "125/64"
+          ],
+          "intensityIntervalDecimal": [
+            "2.950065526636867188689077069242956597709070688805424774680979430485384064004511535451510994267588601",
+            "2.950065526636867188689077069242956597709070688805424774680979430485384064004511535451510994267588610"
+          ],
+          "intervalWidthDecimal": "9E-99",
+          "decimalMidpointString": "2.950065526636867188689077069242956597709070688805424774680979430485384064004511535451510994267588606",
+          "fractionComplexExpApproxExact": "263643637594611815614026864144862718227561437735662540370054989770129478236122163238657610992573671679869765073009419879259647136790249020382508881981525701061740569148050314623844664236742035349187427948858163533368349657290372200391084526974303/89368739512430680064853141428787739216674268709096492891005751418227734464446527440690847698823694481510861686978012185952795657797816117711170058246643943871809272311832240354868682663041959320150255489907192022933047787796897176315994394591232",
+          "fractionComplexExpAbsErrorBoundExact": "29673649205499371085853882092381116106940518230062328019624312471340650720765034871978496661785667500290711353088009272216396539079141803085803985595703125/463106750492681644228703583240916874971395803364936528915111581668052734458631796965418411503103709447882198767933900434351203209949723094213060818796670262707544551852766806844907684388263093889467447806231203882612964641312016770817423384510581440512",
+          "independentCrossCheckOverlaps": true
+        },
+        {
+          "qExact": "25/32",
+          "pairArgumentsExact": [
+            "125/32"
+          ],
+          "intensityIntervalDecimal": [
+            "1.645547635887128736888010105377136833276645570740647929191589513544889239055154446252901305179447954",
+            "1.645547635887128736888010105377136833276645570740647929191589513544889239055154446252901305179447960"
+          ],
+          "intervalWidthDecimal": "6E-99",
+          "decimalMidpointString": "1.645547635887128736888010105377136833276645570740647929191589513544889239055154446252901305179447957",
+          "fractionComplexExpApproxExact": "25609601975547551020340687804075548442351365262900673880673156386550649801286479111776127859794625641971253126304215469515877356672839546729704931613988703281462894495340475435136835012432671346187067115666864187679411973/15562966040628290055235694886349374145506123766917118356719435924064870430567109481166423814749115241815286640702251652395884548753433798453097463514064492485213403459424176947219800273957186795026947231966364077194739712",
+          "fractionComplexExpAbsErrorBoundExact": "29673649205499371085853882092381116106940518230062328019624312471340650720765034871978496661785667500290711353088009272216396539079141803085803985595703125/373726035896699748209166537932794538695960209287719507870139557500581170862918624451411047030611181296559838432542423210459339145417709299090564207603605788615329257410875111000079049562091120910914391434618315255832715473190912",
+          "independentCrossCheckOverlaps": true
+        },
+        {
+          "qExact": "25/16",
+          "pairArgumentsExact": [
+            "125/16"
+          ],
+          "intensityIntervalDecimal": [
+            "2.255779778658577912550868774472620283207025451956234548563011300265632220210054779875388469804515871",
+            "2.255779778658577912550868774472620283207025451956234548563011300265632220210054779875388469804516007"
+          ],
+          "intervalWidthDecimal": "1.36E-97",
+          "decimalMidpointString": "2.255779778658577912550868774472620283207025451956234548563011300265632220210054779875388469804515939",
+          "fractionComplexExpApproxExact": "315286204328882507197354473463013698261882326385909585596048753471776231073092122514596959316193387995899357706500708791440098260577914008719738089267737377755866050162285962913609786728110832576489/139768166782827804778937096044052105307034881664988738301803832003379236301074334625791924467871027252846733918769839197848857774942225881151802319045753897868732586519991197167738831609935184265216",
+          "fractionComplexExpAbsErrorBoundExact": "29673649205499371085853882092381116106940518230062328019624312471340650720765034871978496661785667500290711353088009272216396539079141803085803985595703125/293675799482317470041173088198032684902051525844622690499199160973743840869387733413032938560583085583472966189629646378112059003041065654839309621026481015035926552891202046247355623335346160798701453312",
+          "independentCrossCheckOverlaps": true
+        }
+      ],
+      "metricLabelsFrozen": [
+        "Site count",
+        "Total supplied reduced weight",
+        "Intensity at q=0",
+        "Intensity at q=0.1953125",
+        "Intensity at q=0.390625",
+        "Intensity at q=0.78125",
+        "Intensity at q=1.5625"
+      ],
+      "metricUnitsFrozen": [
+        "sites",
+        "reduced amplitude",
+        "reduced amplitude squared",
+        "reduced amplitude squared",
+        "reduced amplitude squared",
+        "reduced amplitude squared",
+        "reduced amplitude squared"
+      ]
+    },
+    {
+      "name": "signed_pair_zero_forward",
+      "input": {
+        "name": "signed_pair_zero_forward",
+        "coordinatesReduced": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            3.0,
+            4.0,
+            0.0
+          ]
+        ],
+        "weightsReduced": [
+          1.0,
+          -1.0
+        ],
+        "qValuesReduced": [
+          0.0,
+          0.1953125,
+          0.390625,
+          0.78125,
+          1.5625
+        ],
+        "siteLabels": [
+          "A",
+          "B"
+        ]
+      },
+      "exactInputAndGeometry": {
+        "coordinatesReduced": [
+          [
+            "0/1",
+            "0/1",
+            "0/1"
+          ],
+          [
+            "3/1",
+            "4/1",
+            "0/1"
+          ]
+        ],
+        "weightsReduced": [
+          "1/1",
+          "-1/1"
+        ],
+        "qValuesReduced": [
+          "0/1",
+          "25/128",
+          "25/64",
+          "25/32",
+          "25/16"
+        ],
+        "centroidReduced": [
+          "3/2",
+          "2/1",
+          "0/1"
+        ],
+        "centeredCoordinatesReduced": [
+          [
+            "-3/2",
+            "-2/1",
+            "0/1"
+          ],
+          [
+            "3/2",
+            "2/1",
+            "0/1"
+          ]
+        ],
+        "selfTermExact": "2/1",
+        "pairRows": [
+          {
+            "i": 0,
+            "j": 1,
+            "distanceSquaredExact": "25/1",
+            "distanceExact": "5/1",
+            "coefficient2wiwjExact": "-2/1"
+          }
+        ]
+      },
+      "expectedOutput": {
+        "metrics": [
+          {
+            "label": "Site count",
+            "value": 2,
+            "units": "sites"
+          },
+          {
+            "label": "Total supplied reduced weight",
+            "value": 0.0,
+            "units": "reduced amplitude"
+          },
+          {
+            "label": "Intensity at q=0",
+            "value": 0.0,
+            "units": "reduced amplitude squared"
+          },
+          {
+            "label": "Intensity at q=0.1953125",
+            "value": 0.3030728652470854,
+            "units": "reduced amplitude squared"
+          },
+          {
+            "label": "Intensity at q=0.390625",
+            "value": 1.0499344733631328,
+            "units": "reduced amplitude squared"
+          },
+          {
+            "label": "Intensity at q=0.78125",
+            "value": 2.354452364112871,
+            "units": "reduced amplitude squared"
+          },
+          {
+            "label": "Intensity at q=1.5625",
+            "value": 1.7442202213414222,
+            "units": "reduced amplitude squared"
+          }
+        ],
+        "nodes": [
+          {
+            "label": "A",
+            "coordinatesReduced": [
+              -1.5,
+              -2.0,
+              0.0
+            ],
+            "color": "#4b8ecf"
+          },
+          {
+            "label": "B",
+            "coordinatesReduced": [
+              1.5,
+              2.0,
+              0.0
+            ],
+            "color": "#4b8ecf"
+          }
+        ],
+        "nodeValues": null,
+        "edges": [],
+        "displayOnlyScale": "1 Angstrom per reduced length; no physical length"
+      },
+      "oracleDetailsByQ": [
+        {
+          "qExact": "0/1",
+          "pairArgumentsExact": [
+            "0/1"
+          ],
+          "intensityIntervalDecimal": [
+            "-0",
+            "0"
+          ],
+          "intervalWidthDecimal": "0",
+          "decimalMidpointString": "0",
+          "fractionComplexExpApproxExact": "0/1",
+          "fractionComplexExpAbsErrorBoundExact": "0/1",
+          "independentCrossCheckOverlaps": true
+        },
+        {
+          "qExact": "25/128",
+          "pairArgumentsExact": [
+            "125/128"
+          ],
+          "intensityIntervalDecimal": [
+            "0.303072865247085379113213478344325917057713997954361349123449896618200949219481604401912894966773005",
+            "0.303072865247085379113213478344325917057713997954361349123449896618200949219481604401912894966773019"
+          ],
+          "intervalWidthDecimal": "1.4E-98",
+          "decimalMidpointString": "0.303072865247085379113213478344325917057713997954361349123449896618200949219481604401912894966773012",
+          "fractionComplexExpApproxExact": "1169430210823362075436645014018706836638109129437190204770641830369453709422262663814772085211368518344254462260294513910867629811627927843719533838559055458411912967880864943496026449105982724225977754881645119776916405384970451676769036632153915617053913609544484375/3858577737963984113899501704677473160101252811894931205395964209242929907256395109258415968618208602146835964203196981491640008379298375645922731213851269716467390645992512256992706350922569684677524194776327503672558970342283270629982252575639570497763237478472351744",
+          "fractionComplexExpAbsErrorBoundExact": "29673649205499371085853882092381116106940518230062328019624312471340650720765034871978496661785667500290711353088009272216396539079141803085803985595703125/566691955174541854771393115051385432396513346964506024040113224668313040062925893319642315550616682922942111592997932768611546905057176558969912293837769324297166944328344136379138740813224313213659089580889684180628800915731676445518936633666939076146339286770194553988186112",
+          "independentCrossCheckOverlaps": true
+        },
+        {
+          "qExact": "25/64",
+          "pairArgumentsExact": [
+            "125/64"
+          ],
+          "intensityIntervalDecimal": [
+            "1.049934473363132811310922930757043402290929311194575225319020569514615935995488464548489005732411390",
+            "1.049934473363132811310922930757043402290929311194575225319020569514615935995488464548489005732411399"
+          ],
+          "intervalWidthDecimal": "9E-99",
+          "decimalMidpointString": "1.049934473363132811310922930757043402290929311194575225319020569514615935995488464548489005732411394",
+          "fractionComplexExpApproxExact": "93831320455110904645385701570288238639135637100723431193968015902781459621663946524105779802721106246173681674902628864551535494401015450462171351005050074425496520099278646795630066415425801931413594010770604558363841493897216504872893051390625/89368739512430680064853141428787739216674268709096492891005751418227734464446527440690847698823694481510861686978012185952795657797816117711170058246643943871809272311832240354868682663041959320150255489907192022933047787796897176315994394591232",
+          "fractionComplexExpAbsErrorBoundExact": "29673649205499371085853882092381116106940518230062328019624312471340650720765034871978496661785667500290711353088009272216396539079141803085803985595703125/463106750492681644228703583240916874971395803364936528915111581668052734458631796965418411503103709447882198767933900434351203209949723094213060818796670262707544551852766806844907684388263093889467447806231203882612964641312016770817423384510581440512",
+          "independentCrossCheckOverlaps": true
+        },
+        {
+          "qExact": "25/32",
+          "pairArgumentsExact": [
+            "125/32"
+          ],
+          "intensityIntervalDecimal": [
+            "2.354452364112871263111989894622863166723354429259352070808410486455110760944845553747098694820552040",
+            "2.354452364112871263111989894622863166723354429259352070808410486455110760944845553747098694820552046"
+          ],
+          "intervalWidthDecimal": "6E-99",
+          "decimalMidpointString": "2.354452364112871263111989894622863166723354429259352070808410486455110760944845553747098694820552043",
+          "fractionComplexExpApproxExact": "36642262186965609200602091741321948139673129804767799546204587309708831920981958812889567399201835325289893436504791140067660838340895647082684922442269266659390719342356232353742366083396075833920721812198592121099546875/15562966040628290055235694886349374145506123766917118356719435924064870430567109481166423814749115241815286640702251652395884548753433798453097463514064492485213403459424176947219800273957186795026947231966364077194739712",
+          "fractionComplexExpAbsErrorBoundExact": "29673649205499371085853882092381116106940518230062328019624312471340650720765034871978496661785667500290711353088009272216396539079141803085803985595703125/373726035896699748209166537932794538695960209287719507870139557500581170862918624451411047030611181296559838432542423210459339145417709299090564207603605788615329257410875111000079049562091120910914391434618315255832715473190912",
+          "independentCrossCheckOverlaps": true
+        },
+        {
+          "qExact": "25/16",
+          "pairArgumentsExact": [
+            "125/16"
+          ],
+          "intensityIntervalDecimal": [
+            "1.744220221341422087449131225527379716792974548043765451436988699734367779789945220124611530195483993",
+            "1.744220221341422087449131225527379716792974548043765451436988699734367779789945220124611530195484129"
+          ],
+          "intervalWidthDecimal": "1.36E-97",
+          "decimalMidpointString": "1.744220221341422087449131225527379716792974548043765451436988699734367779789945220124611530195484061",
+          "fractionComplexExpApproxExact": "243786462802428711918393910713194722966257200274045367611166574541740714131205215988570738555290721015487577968578647999955332839190989515887471186915278213719064295917678825757345539711629904484375/139768166782827804778937096044052105307034881664988738301803832003379236301074334625791924467871027252846733918769839197848857774942225881151802319045753897868732586519991197167738831609935184265216",
+          "fractionComplexExpAbsErrorBoundExact": "29673649205499371085853882092381116106940518230062328019624312471340650720765034871978496661785667500290711353088009272216396539079141803085803985595703125/293675799482317470041173088198032684902051525844622690499199160973743840869387733413032938560583085583472966189629646378112059003041065654839309621026481015035926552891202046247355623335346160798701453312",
+          "independentCrossCheckOverlaps": true
+        }
+      ],
+      "metricLabelsFrozen": [
+        "Site count",
+        "Total supplied reduced weight",
+        "Intensity at q=0",
+        "Intensity at q=0.1953125",
+        "Intensity at q=0.390625",
+        "Intensity at q=0.78125",
+        "Intensity at q=1.5625"
+      ],
+      "metricUnitsFrozen": [
+        "sites",
+        "reduced amplitude",
+        "reduced amplitude squared",
+        "reduced amplitude squared",
+        "reduced amplitude squared",
+        "reduced amplitude squared",
+        "reduced amplitude squared"
+      ]
+    },
+    {
+      "name": "signed_triangle_3_4_5",
+      "input": {
+        "name": "signed_triangle_3_4_5",
+        "coordinatesReduced": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            3.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            4.0,
+            0.0
+          ]
+        ],
+        "weightsReduced": [
+          1.0,
+          -2.0,
+          3.0
+        ],
+        "qValuesReduced": [
+          0.0,
+          0.1953125,
+          0.390625,
+          0.78125,
+          1.5625
+        ],
+        "siteLabels": [
+          "A",
+          "B",
+          "C"
+        ]
+      },
+      "exactInputAndGeometry": {
+        "coordinatesReduced": [
+          [
+            "0/1",
+            "0/1",
+            "0/1"
+          ],
+          [
+            "3/1",
+            "0/1",
+            "0/1"
+          ],
+          [
+            "0/1",
+            "4/1",
+            "0/1"
+          ]
+        ],
+        "weightsReduced": [
+          "1/1",
+          "-2/1",
+          "3/1"
+        ],
+        "qValuesReduced": [
+          "0/1",
+          "25/128",
+          "25/64",
+          "25/32",
+          "25/16"
+        ],
+        "centroidReduced": [
+          "1/1",
+          "4/3",
+          "0/1"
+        ],
+        "centeredCoordinatesReduced": [
+          [
+            "-1/1",
+            "-4/3",
+            "0/1"
+          ],
+          [
+            "2/1",
+            "-4/3",
+            "0/1"
+          ],
+          [
+            "-1/1",
+            "8/3",
+            "0/1"
+          ]
+        ],
+        "selfTermExact": "14/1",
+        "pairRows": [
+          {
+            "i": 0,
+            "j": 1,
+            "distanceSquaredExact": "9/1",
+            "distanceExact": "3/1",
+            "coefficient2wiwjExact": "-4/1"
+          },
+          {
+            "i": 0,
+            "j": 2,
+            "distanceSquaredExact": "16/1",
+            "distanceExact": "4/1",
+            "coefficient2wiwjExact": "6/1"
+          },
+          {
+            "i": 1,
+            "j": 2,
+            "distanceSquaredExact": "25/1",
+            "distanceExact": "5/1",
+            "coefficient2wiwjExact": "-12/1"
+          }
+        ]
+      },
+      "expectedOutput": {
+        "metrics": [
+          {
+            "label": "Site count",
+            "value": 3,
+            "units": "sites"
+          },
+          {
+            "label": "Total supplied reduced weight",
+            "value": 2.0,
+            "units": "reduced amplitude"
+          },
+          {
+            "label": "Intensity at q=0",
+            "value": 4.0,
+            "units": "reduced amplitude squared"
+          },
+          {
+            "label": "Intensity at q=0.1953125",
+            "value": 5.451428462775597,
+            "units": "reduced amplitude squared"
+          },
+          {
+            "label": "Intensity at q=0.390625",
+            "value": 8.994154537429393,
+            "units": "reduced amplitude squared"
+          },
+          {
+            "label": "Intensity at q=0.78125",
+            "value": 14.936850920676267,
+            "units": "reduced amplitude squared"
+          },
+          {
+            "label": "Intensity at q=1.5625",
+            "value": 13.286538323632723,
+            "units": "reduced amplitude squared"
+          }
+        ],
+        "nodes": [
+          {
+            "label": "A",
+            "coordinatesReduced": [
+              -1.0,
+              -1.3333333333333333,
+              0.0
+            ],
+            "color": "#4b8ecf"
+          },
+          {
+            "label": "B",
+            "coordinatesReduced": [
+              2.0,
+              -1.3333333333333333,
+              0.0
+            ],
+            "color": "#4b8ecf"
+          },
+          {
+            "label": "C",
+            "coordinatesReduced": [
+              -1.0,
+              2.6666666666666665,
+              0.0
+            ],
+            "color": "#4b8ecf"
+          }
+        ],
+        "nodeValues": null,
+        "edges": [],
+        "displayOnlyScale": "1 Angstrom per reduced length; no physical length"
+      },
+      "oracleDetailsByQ": [
+        {
+          "qExact": "0/1",
+          "pairArgumentsExact": [
+            "0/1",
+            "0/1",
+            "0/1"
+          ],
+          "intensityIntervalDecimal": [
+            "4",
+            "4"
+          ],
+          "intervalWidthDecimal": "0",
+          "decimalMidpointString": "4",
+          "fractionComplexExpApproxExact": "4/1",
+          "fractionComplexExpAbsErrorBoundExact": "0/1",
+          "independentCrossCheckOverlaps": true
+        },
+        {
+          "qExact": "25/128",
+          "pairArgumentsExact": [
+            "75/128",
+            "25/32",
+            "125/128"
+          ],
+          "intensityIntervalDecimal": [
+            "5.45142846277559737012288614222595208254531914453191685497795579942526124014085119337310498566690709",
+            "5.45142846277559737012288614222595208254531914453191685497795579942526124014085119337310498566690729"
+          ],
+          "intervalWidthDecimal": "2.0E-97",
+          "decimalMidpointString": "5.45142846277559737012288614222595208254531914453191685497795579942526124014085119337310498566690719",
+          "fractionComplexExpApproxExact": "266745151351420300231612718417737409600660311509876784116109270132860573257300611264886984055279911651373177936882654384606288186227722744066131613545601839494087245572704233586961593115806090521963512273017362171613543053701310554596545303159956174203787256645460641/48931239430702697096551652052069406015776756672580649343789401204167589403613706095668318442622210534470745922866628388480942135244725778118585359595940014520419808916571713403893015319670267740475850296076616894398392739847795098568615521792530785297722214400917504",
+          "fractionComplexExpAbsErrorBoundExact": "5659763617942492991049973804543552068508662371011655512013280544161493462752348835922775596598886407070744560381057842134155944080475819646380841732025146484375/18014537971604774457300956816219855926079303362765009156902264973220429583448892204699644002755147653369961686646398072458967978689512412156977887535918710492926665156187684698700710706596212284308460125804989654461993869198404508005303553610202821972349863189690470850987319885824",
+          "independentCrossCheckOverlaps": true
+        },
+        {
+          "qExact": "25/64",
+          "pairArgumentsExact": [
+            "75/64",
+            "25/16",
+            "125/64"
+          ],
+          "intensityIntervalDecimal": [
+            "8.994154537429393361631196693965756327455403060825347104473765679943434175576291252797944506185945352",
+            "8.994154537429393361631196693965756327455403060825347104473765679943434175576291252797944506185945470"
+          ],
+          "intervalWidthDecimal": "1.18E-97",
+          "decimalMidpointString": "8.99415453742939336163119669396575632745540306082534710447376567994343417557629125279794450618594541",
+          "fractionComplexExpApproxExact": "28167796957880358581696092659697574949700699460226994111624000645268684016607525506692803496960200875818658916559347074773612100152967916135878155205197241686083917841869189691939837431952497425299139558155197827191456866318755691879852230123/3131789301669143540259782079786506140197444235670608806104771215945743428106480496239516670129790246758861146866344693928819584307464820497307613479346928226514202141569674809183791795032308638917516662808634427492747679695714086638491533312",
+          "fractionComplexExpAbsErrorBoundExact": "98778401021714957034820089736510966239862068880243862977140520526512074232906067049907955407651580295840282326718385084475537727399796494864858686923980712890625/256933593377029370115072719972289456130849020139031087222351794733657746301770370141551237730170826192450197375794491680054893533493748658992556547776872547598762224432260398696483874156267014608025570279550248396690173888099632480520782467775854753167179776",
+          "independentCrossCheckOverlaps": true
+        },
+        {
+          "qExact": "25/32",
+          "pairArgumentsExact": [
+            "75/32",
+            "25/8",
+            "125/32"
+          ],
+          "intensityIntervalDecimal": [
+            "14.93685092067626707102248673021418731948117573259813683709887036369068941435162436260957529756699243",
+            "14.93685092067626707102248673021418731948117573259813683709887036369068941435162436260957529756699251"
+          ],
+          "intervalWidthDecimal": "8E-98",
+          "decimalMidpointString": "14.93685092067626707102248673021418731948117573259813683709887036369068941435162436260957529756699247",
+          "fractionComplexExpApproxExact": "10825422473078016935920472934724676197544116968262946283208799629786625907940238849462689568673820834493653967080262306882661775786931614063099037429810842909633799113343773369120520113886237905894463333239668244448658439/724745967578278213356564222648622815599549881302512864651150202346158181815625196426867775686846052927672662189565640675298545162537358261296205408743199404948663396394753338228373051973496443886058817174904209477206016",
+          "fractionComplexExpAbsErrorBoundExact": "50452073571798310471890648005847571665243648002540387943629265257448906683742951841498023077401000529199862372413767398759976146038752631284296512603759765625/105903463166126482085066848797626402243625374182935962496297039629233133590233388129230814808655497817095045590527035200448167690086963807810772761139813956821507975488996183079569440595068540980340383114319477802232417263684681728",
+          "independentCrossCheckOverlaps": true
+        },
+        {
+          "qExact": "25/16",
+          "pairArgumentsExact": [
+            "75/16",
+            "25/4",
+            "125/16"
+          ],
+          "intensityIntervalDecimal": [
+            "13.28653832363272189983657171456933116021923232097129332319410808627897290782116567911246318077778530",
+            "13.28653832363272189983657171456933116021923232097129332319410808627897290782116567911246318077778620"
+          ],
+          "intervalWidthDecimal": "9.0E-97",
+          "decimalMidpointString": "13.28653832363272189983657171456933116021923232097129332319410808627897290782116567911246318077778575",
+          "fractionComplexExpApproxExact": "28507117830455090758117787845771008554030061277279080439525999727047072685383634947624539909795757203973149432211996614401402548032612105456287263765188699252940306171702866373019100650187674043533/2145563963771479459325788755062203370941324937839739403755760578999242662516491978904700594901528927127033196121466829791539483387271011333470649634474292291844579179034952588101253994012162916352",
+          "fractionComplexExpAbsErrorBoundExact": "5561005114295089383208422882717256594040497906617868684459033685588522035602515636945161040438662291937797016268797364348108747122978456900455057621002197265625/9172743339980574438633510530049402388401902871112406270724611393644158561674673812356024061235892240885590494208439782385546578915735404929664706530546364643885888934642027513001467378162035822926840868110336",
+          "independentCrossCheckOverlaps": true
+        }
+      ],
+      "metricLabelsFrozen": [
+        "Site count",
+        "Total supplied reduced weight",
+        "Intensity at q=0",
+        "Intensity at q=0.1953125",
+        "Intensity at q=0.390625",
+        "Intensity at q=0.78125",
+        "Intensity at q=1.5625"
+      ],
+      "metricUnitsFrozen": [
+        "sites",
+        "reduced amplitude",
+        "reduced amplitude squared",
+        "reduced amplitude squared",
+        "reduced amplitude squared",
+        "reduced amplitude squared",
+        "reduced amplitude squared"
+      ]
+    },
+    {
+      "name": "rotated_scaled_translated_weight_scaled_triangle",
+      "input": {
+        "name": "rotated_scaled_translated_weight_scaled_triangle",
+        "coordinatesReduced": [
+          [
+            3.0,
+            -2.0,
+            5.0
+          ],
+          [
+            30.0,
+            34.0,
+            -55.0
+          ],
+          [
+            -77.0,
+            58.0,
+            5.0
+          ]
+        ],
+        "weightsReduced": [
+          2.0,
+          -4.0,
+          6.0
+        ],
+        "qValuesReduced": [
+          0.0,
+          0.0078125,
+          0.015625,
+          0.03125,
+          0.0625
+        ],
+        "siteLabels": [
+          "A",
+          "B",
+          "C"
+        ]
+      },
+      "exactInputAndGeometry": {
+        "coordinatesReduced": [
+          [
+            "3/1",
+            "-2/1",
+            "5/1"
+          ],
+          [
+            "30/1",
+            "34/1",
+            "-55/1"
+          ],
+          [
+            "-77/1",
+            "58/1",
+            "5/1"
+          ]
+        ],
+        "weightsReduced": [
+          "2/1",
+          "-4/1",
+          "6/1"
+        ],
+        "qValuesReduced": [
+          "0/1",
+          "1/128",
+          "1/64",
+          "1/32",
+          "1/16"
+        ],
+        "centroidReduced": [
+          "-44/3",
+          "30/1",
+          "-15/1"
+        ],
+        "centeredCoordinatesReduced": [
+          [
+            "53/3",
+            "-32/1",
+            "20/1"
+          ],
+          [
+            "134/3",
+            "4/1",
+            "-40/1"
+          ],
+          [
+            "-187/3",
+            "28/1",
+            "20/1"
+          ]
+        ],
+        "selfTermExact": "56/1",
+        "pairRows": [
+          {
+            "i": 0,
+            "j": 1,
+            "distanceSquaredExact": "5625/1",
+            "distanceExact": "75/1",
+            "coefficient2wiwjExact": "-16/1"
+          },
+          {
+            "i": 0,
+            "j": 2,
+            "distanceSquaredExact": "10000/1",
+            "distanceExact": "100/1",
+            "coefficient2wiwjExact": "24/1"
+          },
+          {
+            "i": 1,
+            "j": 2,
+            "distanceSquaredExact": "15625/1",
+            "distanceExact": "125/1",
+            "coefficient2wiwjExact": "-48/1"
+          }
+        ]
+      },
+      "expectedOutput": {
+        "metrics": [
+          {
+            "label": "Site count",
+            "value": 3,
+            "units": "sites"
+          },
+          {
+            "label": "Total supplied reduced weight",
+            "value": 4.0,
+            "units": "reduced amplitude"
+          },
+          {
+            "label": "Intensity at q=0",
+            "value": 16.0,
+            "units": "reduced amplitude squared"
+          },
+          {
+            "label": "Intensity at q=0.0078125",
+            "value": 21.80571385110239,
+            "units": "reduced amplitude squared"
+          },
+          {
+            "label": "Intensity at q=0.015625",
+            "value": 35.976618149717574,
+            "units": "reduced amplitude squared"
+          },
+          {
+            "label": "Intensity at q=0.03125",
+            "value": 59.74740368270507,
+            "units": "reduced amplitude squared"
+          },
+          {
+            "label": "Intensity at q=0.0625",
+            "value": 53.14615329453089,
+            "units": "reduced amplitude squared"
+          }
+        ],
+        "nodes": [
+          {
+            "label": "A",
+            "coordinatesReduced": [
+              17.666666666666668,
+              -32.0,
+              20.0
+            ],
+            "color": "#4b8ecf"
+          },
+          {
+            "label": "B",
+            "coordinatesReduced": [
+              44.666666666666664,
+              4.0,
+              -40.0
+            ],
+            "color": "#4b8ecf"
+          },
+          {
+            "label": "C",
+            "coordinatesReduced": [
+              -62.333333333333336,
+              28.0,
+              20.0
+            ],
+            "color": "#4b8ecf"
+          }
+        ],
+        "nodeValues": null,
+        "edges": [],
+        "displayOnlyScale": "1 Angstrom per reduced length; no physical length"
+      },
+      "oracleDetailsByQ": [
+        {
+          "qExact": "0/1",
+          "pairArgumentsExact": [
+            "0/1",
+            "0/1",
+            "0/1"
+          ],
+          "intensityIntervalDecimal": [
+            "16",
+            "16"
+          ],
+          "intervalWidthDecimal": "0",
+          "decimalMidpointString": "16",
+          "fractionComplexExpApproxExact": "16/1",
+          "fractionComplexExpAbsErrorBoundExact": "0/1",
+          "independentCrossCheckOverlaps": true
+        },
+        {
+          "qExact": "1/128",
+          "pairArgumentsExact": [
+            "75/128",
+            "25/32",
+            "125/128"
+          ],
+          "intensityIntervalDecimal": [
+            "21.80571385110238948049154456890380833018127657812766741991182319770104496056340477349241994266762838",
+            "21.80571385110238948049154456890380833018127657812766741991182319770104496056340477349241994266762911"
+          ],
+          "intervalWidthDecimal": "7.3E-97",
+          "decimalMidpointString": "21.80571385110238948049154456890380833018127657812766741991182319770104496056340477349241994266762874",
+          "fractionComplexExpApproxExact": "266745151351420300231612718417737409600660311509876784116109270132860573257300611264886984055279911651373177936882654384606288186227722744066131613545601839494087245572704233586961593115806090521963512273017362171613543053701310554596545303159956174203787256645460641/12232809857675674274137913013017351503944189168145162335947350301041897350903426523917079610655552633617686480716657097120235533811181444529646339898985003630104952229142928350973253829917566935118962574019154223599598184961948774642153880448132696324430553600229376",
+          "fractionComplexExpAbsErrorBoundExact": "5659763617942492991049973804543552068508662371011655512013280544161493462752348835922775596598886407070744560381057842134155944080475819646380841732025146484375/4503634492901193614325239204054963981519825840691252289225566243305107395862223051174911000688786913342490421661599518114741994672378103039244471883979677623231666289046921174675177676649053071077115031451247413615498467299601127001325888402550705493087465797422617712746829971456",
+          "independentCrossCheckOverlaps": true
+        },
+        {
+          "qExact": "1/64",
+          "pairArgumentsExact": [
+            "75/64",
+            "25/16",
+            "125/64"
+          ],
+          "intensityIntervalDecimal": [
+            "35.97661814971757344652478677586302530982161224330138841789506271977373670230516501119177802474378142",
+            "35.97661814971757344652478677586302530982161224330138841789506271977373670230516501119177802474378183"
+          ],
+          "intervalWidthDecimal": "4.1E-97",
+          "decimalMidpointString": "35.97661814971757344652478677586302530982161224330138841789506271977373670230516501119177802474378162",
+          "fractionComplexExpApproxExact": "28167796957880358581696092659697574949700699460226994111624000645268684016607525506692803496960200875818658916559347074773612100152967916135878155205197241686083917841869189691939837431952497425299139558155197827191456866318755691879852230123/782947325417285885064945519946626535049361058917652201526192803986435857026620124059879167532447561689715286716586173482204896076866205124326903369836732056628550535392418702295947948758077159729379165702158606873186919923928521659622883328",
+          "fractionComplexExpAbsErrorBoundExact": "98778401021714957034820089736510966239862068880243862977140520526512074232906067049907955407651580295840282326718385084475537727399796494864858686923980712890625/64233398344257342528768179993072364032712255034757771805587948683414436575442592535387809432542706548112549343948622920013723383373437164748139136944218136899690556108065099674120968539066753652006392569887562099172543472024908120130195616943963688291794944",
+          "independentCrossCheckOverlaps": true
+        },
+        {
+          "qExact": "1/32",
+          "pairArgumentsExact": [
+            "75/32",
+            "25/8",
+            "125/32"
+          ],
+          "intensityIntervalDecimal": [
+            "59.74740368270506828408994692085674927792470293039254734839548145476275765740649745043830119026796977",
+            "59.74740368270506828408994692085674927792470293039254734839548145476275765740649745043830119026796998"
+          ],
+          "intervalWidthDecimal": "2.1E-97",
+          "decimalMidpointString": "59.7474036827050682840899469208567492779247029303925473483954814547627576574064974504383011902679699",
+          "fractionComplexExpApproxExact": "10825422473078016935920472934724676197544116968262946283208799629786625907940238849462689568673820834493653967080262306882661775786931614063099037429810842909633799113343773369120520113886237905894463333239668244448658439/181186491894569553339141055662155703899887470325628216162787550586539545453906299106716943921711513231918165547391410168824636290634339565324051352185799851237165849098688334557093262993374110971514704293726052369301504",
+          "fractionComplexExpAbsErrorBoundExact": "50452073571798310471890648005847571665243648002540387943629265257448906683742951841498023077401000529199862372413767398759976146038752631284296512603759765625/26475865791531620521266712199406600560906343545733990624074259907308283397558347032307703702163874454273761397631758800112041922521740951952693190284953489205376993872249045769892360148767135245085095778579869450558104315921170432",
+          "independentCrossCheckOverlaps": true
+        },
+        {
+          "qExact": "1/16",
+          "pairArgumentsExact": [
+            "75/16",
+            "25/4",
+            "125/16"
+          ],
+          "intensityIntervalDecimal": [
+            "53.14615329453088759934628685827732464087692928388517329277643234511589163128466271644985272311114124",
+            "53.14615329453088759934628685827732464087692928388517329277643234511589163128466271644985272311114474"
+          ],
+          "intervalWidthDecimal": "3.50E-96",
+          "decimalMidpointString": "53.1461532945308875993462868582773246408769292838851732927764323451158916312846627164498527231111430",
+          "fractionComplexExpApproxExact": "28507117830455090758117787845771008554030061277279080439525999727047072685383634947624539909795757203973149432211996614401402548032612105456287263765188699252940306171702866373019100650187674043533/536390990942869864831447188765550842735331234459934850938940144749810665629122994726175148725382231781758299030366707447884870846817752833367662408618573072961144794758738147025313498503040729088",
+          "fractionComplexExpAbsErrorBoundExact": "5561005114295089383208422882717256594040497906617868684459033685588522035602515636945161040438662291937797016268797364348108747122978456900455057621002197265625/2293185834995143609658377632512350597100475717778101567681152848411039640418668453089006015308973060221397623552109945596386644728933851232416176632636591160971472233660506878250366844540508955731710217027584",
+          "independentCrossCheckOverlaps": true
+        }
+      ],
+      "metricLabelsFrozen": [
+        "Site count",
+        "Total supplied reduced weight",
+        "Intensity at q=0",
+        "Intensity at q=0.0078125",
+        "Intensity at q=0.015625",
+        "Intensity at q=0.03125",
+        "Intensity at q=0.0625"
+      ],
+      "metricUnitsFrozen": [
+        "sites",
+        "reduced amplitude",
+        "reduced amplitude squared",
+        "reduced amplitude squared",
+        "reduced amplitude squared",
+        "reduced amplitude squared",
+        "reduced amplitude squared"
+      ]
+    }
+  ],
+  "checks": {
+    "allExactDistancesProvedByIntegerSquareRoot": true,
+    "allQ0OrderedAndPairFormsAgreeExactly": true,
+    "transformationRTransposeRIdentity": true,
+    "transformationDeterminant": "1/1",
+    "transformedCoordinatesAndDistancesVerifiedExactly": true,
+    "transformedIntensityFactorFourAtCorrespondingQ": true,
+    "fractionComplexExpCrossCheckOverlapsAllDecimalIntervals": true,
+    "allIntensityIntervalsNarrowerThan1e-70": true,
+    "allValuesFinite": true
+  },
+  "limitations": "Original offline numerical references for an ideal isotropic point-scatterer descriptor with caller-supplied constant real reduced weights. No physical assignment, species/form factor, experimental validation, molecular accuracy, target comparison, or held-out accuracy claim."
+}

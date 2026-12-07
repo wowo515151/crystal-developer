@@ -84,12 +84,12 @@ const solverCatalogueBytes = readFileSync(solverCataloguePath);
 const solverCatalogue = JSON.parse(solverCatalogueBytes);
 assert.equal(solverCatalogue.candidates?.length, 20, 'release must publish the full reviewed browser solver catalogue');
 assert.deepEqual(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented').map(candidate => candidate.id),
-  ['openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb'], 'only the thirteen registered local browser adapters are integrated in this release');
+  ['openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering'], 'only the fourteen registered local browser adapters are integrated in this release');
 assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'research-only').length, 0,
   'all research-only candidates must either be integrated or explicitly deferred for this release');
-assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 7);
-assert.equal(solverCatalogue.archivedCandidates?.length, 5, 'archived research history must remain separate from current catalogue counts');
-assert.deepEqual(solverCatalogue.archivedCandidates.map(candidate => candidate.id), ['alphafold3-server', 'terachem-cloud-tws', 'chemcompute-gamess', 'chemcompute-psi4', 'chemcompute-pyscf']);
+assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 6);
+assert.equal(solverCatalogue.archivedCandidates?.length, 6, 'archived research history must remain separate from current catalogue counts');
+assert.deepEqual(solverCatalogue.archivedCandidates.map(candidate => candidate.id), ['alphafold3-server', 'terachem-cloud-tws', 'chemcompute-gamess', 'chemcompute-psi4', 'chemcompute-pyscf', 'alphafold2-gnps-browser']);
 assert.ok(solverCatalogue.archivedCandidates.find(candidate => candidate.id === 'terachem-cloud-tws')?.primaryLinks.some(link => link.url === 'https://tws.dev.mtzlab.com/guide.html'));
 assert.ok(solverCatalogue.archivedCandidates.find(candidate => candidate.id === 'chemcompute-pyscf')?.primaryLinks.some(link => link.url === 'https://chemcompute.org/pyscf'));
 const firstPartyGnmFixtures = [
@@ -175,6 +175,24 @@ assert.equal(firstPartyPointChargeFixture.countSummary.orderedMetricValues, 84);
 assert.equal(firstPartyPointChargeFixture.countSummary.centeredCoordinateComponents, 30);
 assert.equal(firstPartyPointChargeFixture.toleranceRule.energyPotentialForceTorqueVirialAbsolute, 1e-12);
 assert.equal(firstPartyPointChargeFixture.toleranceRule.energyPotentialForceTorqueVirialRelative, 1e-10);
+const firstPartyDebyeFixturePath = 'tests/fixtures/first-party-debye-point-scattering-reference.json';
+const firstPartyDebyeFixtureBytes = readFileSync(path.join(root, firstPartyDebyeFixturePath));
+const firstPartyDebyeFixtureSha256 = sha256(firstPartyDebyeFixtureBytes);
+assert.equal(firstPartyDebyeFixtureSha256, 'f4ed5a6cde02a644cc48c4da0be6263d8707a6e8cb40c8b6b45cb24dd32f9581', 'frozen first-party Debye reference changed');
+assert.equal(firstPartyDebyeFixtureBytes.length, 48707, 'Debye reference must retain exact LF bytes');
+assert.equal(firstPartyDebyeFixtureBytes.includes(0x0d), false, 'Debye fixture must be LF-only');
+const firstPartyDebyeFixture = JSON.parse(firstPartyDebyeFixtureBytes.toString('utf8'));
+assert.equal(firstPartyDebyeFixture.schema, 'crystaldeveloper.debye-point-scattering-reference.v1');
+assert.equal(firstPartyDebyeFixture.caseCount, 4);
+assert.equal(firstPartyDebyeFixture.orderedMetricCount, 28);
+assert.equal(firstPartyDebyeFixture.centeredCoordinateComponentCount, 30);
+assert.equal(firstPartyDebyeFixture.tolerances.siteCount.absolute, 0);
+assert.equal(firstPartyDebyeFixture.tolerances.totalWeight.absolute, 1e-12);
+assert.equal(firstPartyDebyeFixture.tolerances.intensity.absolute, 1e-12);
+assert.equal(firstPartyDebyeFixture.tolerances.intensity.relative, 1e-10);
+assert.equal(firstPartyDebyeFixture.tolerances.centeredCoordinate.absolute, 1e-10);
+assert.deepEqual(firstPartyDebyeFixture.cases.map(item => item.expectedOutput.metrics.length), [7, 7, 7, 7]);
+assert.deepEqual(firstPartyDebyeFixture.cases.map(item => item.input.coordinatesReduced.length * 3), [6, 6, 9, 9]);
 const openmmLJCuratedFixturePath = 'tests/fixtures/openmm-lj-curated-reference.json';
 const openmmLJCuratedFixtureBytes = readFileSync(path.join(root, openmmLJCuratedFixturePath));
 const openmmLJCuratedFixtureSha256 = sha256(openmmLJCuratedFixtureBytes);
@@ -283,6 +301,12 @@ const record = {
       centeredCoordinateComponents: firstPartyPointChargeFixture.countSummary.centeredCoordinateComponents,
       tolerances: firstPartyPointChargeFixture.materializedTolerancesByType,
       note: 'Frozen exact-rational source fixture for original reduced point-charge calculations; fixture remains source-only and is not copied into the public bundle.' },
+    firstPartyDebyePointScatteringFixture: { sourceOnly: true, path: firstPartyDebyeFixturePath,
+      bytes: firstPartyDebyeFixtureBytes.length, sha256: firstPartyDebyeFixtureSha256,
+      cases: firstPartyDebyeFixture.cases.length, metricValues: firstPartyDebyeFixture.orderedMetricCount,
+      centeredCoordinateComponents: firstPartyDebyeFixture.centeredCoordinateComponentCount,
+      tolerances: firstPartyDebyeFixture.tolerances,
+      note: 'Frozen interval-rigorous original analytical fixture; source-only and not copied into the public bundle. The fixed cases do not establish uniform-domain or experimental accuracy.' },
     openmmLJCuratedFixture: { sourceOnly: true, path: openmmLJCuratedFixturePath,
       bytes: openmmLJCuratedFixtureBytes.length, sha256: openmmLJCuratedFixtureSha256,
       cases: openmmLJCuratedFixture.cases.length, tolerances: openmmLJCuratedFixture.prospectiveTolerances,
@@ -292,7 +316,7 @@ const record = {
       cases: lammpsLJCuratedFixture.cases.length, metricCountPerCase: 7,
       tolerancePolicy: lammpsLJCuratedFixture.tolerancePolicy,
       note: 'Frozen analytic development references for the existing two-site reduced LJ route; fixture remains source-only and does not claim new-engine qualification or physical accuracy.' },
-    note: 'Current catalogue entries exclude separately preserved archived research history. Thirteen routes are integrated: six external engines and seven original first-party techniques.' },
+    note: 'Current catalogue entries exclude separately preserved archived research history. Fourteen routes are integrated: six external engines and eight original first-party techniques.' },
   orbitalLibrary: { path: 'dataviewer/orbitals/library.json', sha256: sha256(orbitalManifestBytes),
     sourceRepository: orbitalManifest.sourceRepository, sourceRef: orbitalManifest.sourceRef,
     sourceCommit: orbitalManifest.sourceCommit, workflowRunId: orbitalManifest.workflowRunId,

@@ -24,8 +24,9 @@ const massInertia = fixture('./fixtures/first-party-mass-inertia-reference.json'
 const openmmLJ = fixture('./fixtures/openmm-lj-curated-reference.json', 'e369866f9c6ac5fccad987d3bf1672cdf01b13472f187927f3aba8f6fee2bd7d', 8302);
 const lammpsLJ = fixture('./fixtures/lammps-lj-curated-reference.json', 'fa97bc574efdcfcfbb516a5b39a12640ad4e055edfbb3f2aa3a32075852181e0', 24323);
 const pointCharge = fixture('./fixtures/first-party-point-charge-coulomb-reference.json', '230a832790474ab0318de757c3978953788a2af17208beabbe3ad750f6398003', 58182);
+const debye = fixture('./fixtures/first-party-debye-point-scattering-reference.json', 'f4ed5a6cde02a644cc48c4da0be6263d8707a6e8cb40c8b6b45cb24dd32f9581', 48707);
 
-test('script list exposes exactly thirty-two curated inputs matching frozen references', () => {
+test('script list exposes exactly thirty-six curated inputs matching frozen references', () => {
   const routes = new Map(publicSolverList().map(entry => [entry.id, entry]));
   const expected = [
     ['huckel-pi', huckel.cases.filter(item => ['benzene-c6-cycle', 'open-c6-zigzag-chain'].includes(item.input.name))],
@@ -37,6 +38,7 @@ test('script list exposes exactly thirty-two curated inputs matching frozen refe
     ['openmm-lj-pair', openmmLJ.cases],
     ['lammps-lj-pair', lammpsLJ.cases],
     ['first-party-point-charge-coulomb', pointCharge.cases],
+    ['first-party-debye-point-scattering', debye.cases.map(item => ({ id: item.input.name, input: item.input }))],
   ];
   let count = 0;
   for (const [routeId, cases] of expected) {
@@ -51,7 +53,7 @@ test('script list exposes exactly thirty-two curated inputs matching frozen refe
       count++;
     }
   }
-  assert.equal(count, 32);
+  assert.equal(count, 36);
   const allListed = publicSolverList().flatMap(route => route.examples.map(item => `${route.id}:${item.id}`)).sort();
   assert.deepEqual(allListed, [
     'first-party-anm:anm-tetrahedron-full-gamma1', 'first-party-anm:anm-tetrahedron-full-gamma2',
@@ -69,7 +71,9 @@ test('script list exposes exactly thirty-two curated inputs matching frozen refe
     'lammps-lj-pair:baseline', 'lammps-lj-pair:epsilon-half', 'lammps-lj-pair:sigma-three-quarters', 'lammps-lj-pair:scaled-distance-equals-sigma',
     'first-party-point-charge-coulomb:repulsive-pair-3-4-5', 'first-party-point-charge-coulomb:attractive-pair-3-4-5',
     'first-party-point-charge-coulomb:mixed-charge-triangle', 'first-party-point-charge-coulomb:oblique-scaled-triangle',
-  ].sort(), 'only the thirty-two explicitly reviewed examples are listed');
+    'first-party-debye-point-scattering:equal_pair_3_4_5', 'first-party-debye-point-scattering:signed_pair_zero_forward',
+    'first-party-debye-point-scattering:signed_triangle_3_4_5', 'first-party-debye-point-scattering:rotated_scaled_translated_weight_scaled_triangle',
+  ].sort(), 'only the thirty-six explicitly reviewed examples are listed');
   assert.deepEqual(routes.get('huckel-pi').inputExample, routes.get('huckel-pi').examples[0].input);
   assert.deepEqual(routes.get('first-party-gnm').inputExample, routes.get('first-party-gnm').examples[0].input);
   assert.deepEqual(routes.get('first-party-anm').inputExample, routes.get('first-party-anm').examples[0].input);
@@ -79,6 +83,7 @@ test('script list exposes exactly thirty-two curated inputs matching frozen refe
   assert.deepEqual(routes.get('openmm-lj-pair').inputExample, routes.get('openmm-lj-pair').examples[0].input);
   assert.deepEqual(routes.get('lammps-lj-pair').inputExample, routes.get('lammps-lj-pair').examples[0].input);
   assert.deepEqual(routes.get('first-party-point-charge-coulomb').inputExample, routes.get('first-party-point-charge-coulomb').examples[0].input);
+  assert.deepEqual(routes.get('first-party-debye-point-scattering').inputExample, routes.get('first-party-debye-point-scattering').examples[0].input);
   assert.equal(properOblique.state, 'supplemental exact analytic development reference frozen before root target inspection or execution');
   assert.equal(properOblique.RMSD, 0, 'oblique fixture is a script-only supplement, not a fifth chooser example');
   routes.get('huckel-pi').examples[0].input.coordinatesAngstrom[0][0] = 999;

@@ -7,16 +7,16 @@ const catalogueText = readFileSync(new URL('../dataviewer/solvers/catalogue.json
 const catalogue = JSON.parse(catalogueText);
 const solverIndexHtml = readFileSync(new URL('../dataviewer/solvers/index.html', import.meta.url), 'utf8');
 
-test('published catalogue distinguishes thirteen integrated routes, deferred candidates, and archived history', () => {
+test('published catalogue distinguishes fourteen integrated routes, deferred candidates, and archived history', () => {
   assert.equal(catalogue.schema, 1);
   assert.equal(catalogue.candidates.length, 20);
   const ids = catalogue.candidates.map(candidate => candidate.id);
   assert.equal(new Set(ids).size, 20);
   const implemented = catalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented');
   assert.deepEqual(publicSolverList().map(entry => entry.id).sort(), implemented.map(candidate => candidate.id).sort(),
-    'runnable registry and catalogue must contain the same thirteen integrated routes');
+    'runnable registry and catalogue must contain the same fourteen integrated routes');
   assert.deepEqual(implemented.map(candidate => candidate.id), [
-    'openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb',
+    'openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering',
   ]);
   assert.ok(implemented.every(candidate => candidate.execution.startsWith('local-browser')));
   assert.equal(implemented[0].proofStatus, 'Packaged hosted Chrome pilot passed; the release workflow verifies the published origin.');
@@ -82,6 +82,15 @@ test('published catalogue distinguishes thirteen integrated routes, deferred can
   assert.equal(typeof pointChargeRoute.run, 'function');
   assert.deepEqual(Object.keys(pointChargeRoute.inputExample).sort(), ['chargesReduced', 'coordinatesReduced', 'name', 'siteLabels']);
   assert.equal(pointChargeRoute.curatedExamples.length, 4);
+  const debye = implemented.find(candidate => candidate.id === 'first-party-debye-point-scattering');
+  assert.match(debye.proofStatus, /four frozen interval-rigorous analytical reference cases/u);
+  assert.match(debye.reason, /no form-factor, material, solvent, experimental, or molecular-accuracy claim/u);
+  assert.ok(debye.primaryLinks.some(link => link.url === 'https://journals.iucr.org/j/issues/2025/04/00/yr5152/index.html'));
+  const debyeRoute = getSolver('first-party-debye-point-scattering');
+  assert.equal(typeof debyeRoute.run, 'function');
+  assert.deepEqual(Object.keys(debyeRoute.inputExample).sort(), ['coordinatesReduced', 'name', 'qValuesReduced', 'siteLabels', 'weightsReduced']);
+  assert.equal(debyeRoute.curatedExamples.length, 4);
+  assert.match(debye.proofStatus, /browser verification is required before acceptance/u);
   const webgpu = implemented.find(candidate => candidate.id === 'webgpu-q-cpu-h2');
   assert.ok(webgpu.primaryLinks.some(link => link.url === 'https://webgpu-q.vercel.app/'));
   assert.ok(webgpu.primaryLinks.some(link => link.url === 'https://github.com/abgnydn/webgpu-q'));
@@ -89,7 +98,7 @@ test('published catalogue distinguishes thirteen integrated routes, deferred can
   assert.match(webgpu.reason, /general webgpu-q entry was a broader route deferral/u);
   assert.ok(catalogue.scope.includes('Twenty current candidate entries or routes'));
   assert.ok(catalogue.scope.includes('not twenty distinct external libraries'));
-  assert.equal(catalogue.archivedCandidates.length, 5);
+  assert.equal(catalogue.archivedCandidates.length, 6);
   const archivedAlphaFold = catalogue.archivedCandidates[0];
   assert.equal(archivedAlphaFold.id, 'alphafold3-server');
   assert.equal(archivedAlphaFold.archivedAtUTC.slice(0, 10), '2026-12-06');
@@ -132,16 +141,25 @@ test('published catalogue distinguishes thirteen integrated routes, deferred can
   'archived history should be displayed outside the current candidate list');
   assert.match(solverIndexHtml, /id="archived-research-candidate-list"/u);
   assert.match(readFileSync(new URL('../dataviewer/solvers/app.mjs', import.meta.url), 'utf8'), /archivedCandidates\.map\(candidate =>/u);
-  assert.equal(catalogue.archivedCandidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 5,
+  assert.equal(catalogue.archivedCandidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 6,
     'archive retains the full original candidate record separately');
   assert.equal(catalogue.candidates.filter(candidate => candidate.implementationStatus === 'research-only').length, 0);
   assert.ok(catalogue.candidates.some(candidate => candidate.implementationStatus === 'skipped'));
-  assert.equal(catalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 7);
+  assert.equal(catalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 6);
   assert.deepEqual(catalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').map(candidate => candidate.id), [
     'iqcp', 'gansu-lite', 'occ-gfn2-xtb', 'mace-simpleatom',
-    'gromacs-visual-dynamics', 'alphafold2-gnps-browser', 'jsmol-jmol-mmff94',
-  ], 'all prior current scientific deferrals remain present');
+    'gromacs-visual-dynamics', 'jsmol-jmol-mmff94',
+  ], 'all unarchived current scientific deferrals remain present');
   assert.ok(catalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').every(candidate => candidate.execution !== 'local-browser'));
+  const archivedDebyeCandidate = catalogue.archivedCandidates.find(candidate => candidate.id === 'alphafold2-gnps-browser');
+  assert.equal(archivedDebyeCandidate.name, 'AlphaFold2 WebGPU/WASM (GNPS app)');
+  assert.equal(archivedDebyeCandidate.archivedAtUTC, '2026-12-07T06:55:03Z');
+  assert.equal(archivedDebyeCandidate.execution, 'mixed-local-and-remote');
+  assert.equal(archivedDebyeCandidate.implementationStatus, 'skipped');
+  assert.equal(archivedDebyeCandidate.proofStatus, 'Upstream browser documentation only; not independently run here.');
+  assert.deepEqual(archivedDebyeCandidate.primaryLinks, [{ label: 'GNPS Protein Fold app', url: 'https://apps.gnps2.org/protein_fold' }]);
+  assert.match(archivedDebyeCandidate.archivedReason, /original first-party Debye point-scattering technique.*optional remote MSA transfer.*no app, service, model, or source was accessed/u);
+  assert.match(archivedDebyeCandidate.reason, /model-weight rights, large resource requirements/u);
 });
 
 test('catalogue references only bounded HTTPS primary links and excludes private project paths', () => {

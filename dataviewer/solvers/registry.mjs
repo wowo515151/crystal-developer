@@ -14,6 +14,7 @@ import { runFirstPartyDistanceGeometry } from './adapters/first-party-distance-g
 import { runFirstPartyProperSuperposition } from './adapters/first-party-proper-superposition-adapter.mjs';
 import { runFirstPartyMassInertia } from './adapters/first-party-mass-inertia-adapter.mjs';
 import { runFirstPartyPointChargeCoulomb } from './adapters/first-party-point-charge-coulomb-adapter.mjs';
+import { runFirstPartyDebyePointScattering } from './adapters/first-party-debye-point-scattering-adapter.mjs';
 
 export const solverRegistry = Object.freeze([Object.freeze({
   id: 'openchemlib-mmff94',
@@ -479,6 +480,34 @@ export const solverRegistry = Object.freeze([Object.freeze({
     'The scene shows caller-labeled points shifted to the unweighted arithmetic coordinate center, with no edges or force arrows. It does not visualize interactions or infer chemical structure.',
   ],
   run: runFirstPartyPointChargeCoulomb,
+}), Object.freeze({
+  id: 'first-party-debye-point-scattering',
+  name: 'First-party Debye point scattering',
+  description: 'Evaluate static isotropic Debye intensity from caller-supplied reduced point weights and distances. The viewer shows caller-labeled generic points shifted to their arithmetic center.',
+  status: 'Browser adapter',
+  browserExecution: 'Original first-party JavaScript computes the bounded static sum in a disposable same-origin module worker; no external engine, package, service, or weight assignment is used.',
+  outputEvidence: 'Reports site count, total supplied reduced weight, one intensity for each supplied q, and caller-labeled centered points without graph edges.',
+  inputExample: {"name":"equal_pair_3_4_5","coordinatesReduced":[[0.0,0.0,0.0],[3.0,4.0,0.0]],"weightsReduced":[1.0,1.0],"qValuesReduced":[0.0,0.1953125,0.390625,0.78125,1.5625],"siteLabels":["A","B"]},
+  curatedExamples: [
+    { id: "equal_pair_3_4_5", label: "Equal pair · 3–4–5 separation", input: {"name":"equal_pair_3_4_5","coordinatesReduced":[[0.0,0.0,0.0],[3.0,4.0,0.0]],"weightsReduced":[1.0,1.0],"qValuesReduced":[0.0,0.1953125,0.390625,0.78125,1.5625],"siteLabels":["A","B"]} },
+    { id: "signed_pair_zero_forward", label: "Signed pair · zero forward intensity", input: {"name":"signed_pair_zero_forward","coordinatesReduced":[[0.0,0.0,0.0],[3.0,4.0,0.0]],"weightsReduced":[1.0,-1.0],"qValuesReduced":[0.0,0.1953125,0.390625,0.78125,1.5625],"siteLabels":["A","B"]} },
+    { id: "signed_triangle_3_4_5", label: "Signed triangle · 3–4–5 geometry", input: {"name":"signed_triangle_3_4_5","coordinatesReduced":[[0.0,0.0,0.0],[3.0,0.0,0.0],[0.0,4.0,0.0]],"weightsReduced":[1.0,-2.0,3.0],"qValuesReduced":[0.0,0.1953125,0.390625,0.78125,1.5625],"siteLabels":["A","B","C"]} },
+    { id: "rotated_scaled_translated_weight_scaled_triangle", label: "Rotated, scaled, translated signed triangle", input: {"name":"rotated_scaled_translated_weight_scaled_triangle","coordinatesReduced":[[3.0,-2.0,5.0],[30.0,34.0,-55.0],[-77.0,58.0,5.0]],"weightsReduced":[2.0,-4.0,6.0],"qValuesReduced":[0.0,0.0078125,0.015625,0.03125,0.0625],"siteLabels":["A","B","C"]} },
+  ],
+  evidence: [
+    { title: 'IUCr Journal · oriented averaging and the Debye scattering equation', url: 'https://journals.iucr.org/j/issues/2025/04/00/yr5152/index.html', checkedAt: '2026-12-06' },
+    { title: 'Acta Crystallographica A · Debye scattering equation', url: 'https://journals.iucr.org/a/issues/2016/06/00/me0628/index.html', checkedAt: '2026-12-06' },
+  ],
+  licenseNotice: 'The original first-party Debye adapter, contract, worker, and core are covered by the existing Crystal Developer repository MIT License.',
+  licenseUrl: '../../LICENSE',
+  limits: [
+    'Exactly five JSON fields: name, coordinatesReduced, weightsReduced, qValuesReduced, and siteLabels; 2–32 generic points and 1–64 strictly increasing q values in the frozen input range.',
+    'All coordinates, weights, and q values use arbitrary reduced units. Display scale is one Angstrom per reduced length only; no physical length, scattering factor, material, solvent, or molecular accuracy is claimed.',
+    'This is a static isotropic constant-real-weight point model only. It does not assign atom identity, form factors, bonds, disorder, dynamics, or experimental measurements.',
+    'The scene shows caller-labeled points shifted to the unweighted arithmetic coordinate center, with no edges or node values. It does not visualize interactions or infer chemical structure.',
+    'The frozen four-case componentwise tolerance gate is not a uniform accuracy guarantee over every valid input.'
+  ],
+  run: runFirstPartyDebyePointScattering,
 })]);
 
 export function getSolver(id) {

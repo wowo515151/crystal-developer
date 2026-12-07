@@ -18,7 +18,7 @@ const REPORT = path.join(OUTPUT, 'solver-browser.json');
 const SITE_ROOT = path.resolve('dist');
 const MAX_JSON = 1_000_000;
 const MAX_PNG = 8 * 1024 * 1024;
-const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'first-party-gnm-cube.png', 'first-party-anm-tetrahedron.png', 'first-party-distance-geometry-tetrahedron.png', 'first-party-proper-superposition.png', 'first-party-mass-inertia.png', 'first-party-point-charge-coulomb.png']);
+const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'first-party-gnm-cube.png', 'first-party-anm-tetrahedron.png', 'first-party-distance-geometry-tetrahedron.png', 'first-party-proper-superposition.png', 'first-party-mass-inertia.png', 'first-party-point-charge-coulomb.png', 'first-party-debye-point-scattering.png']);
 const LAMMPS_ASSET_PREFIX = 'assets/solvers/lammps-js-1.6.2-c6e5499/';
 const LAMMPS_ARCHIVE_MAX_BYTES = 100 * 1024 * 1024;
 const LAMMPS_MODULE_MAX_BYTES = 20 * 1024 * 1024;
@@ -344,6 +344,25 @@ async function run() {
     coordinateComponents: pointChargeFixture.cases.map(item => item.centeredCoordinates.length * 3),
     role: 'Frozen exact first-party development reference; no physical molecular model claim.',
   });
+  const firstPartyDebyeFixtureBytes = readFileSync(new URL('../tests/fixtures/first-party-debye-point-scattering-reference.json', import.meta.url));
+  const firstPartyDebyeFixtureSha256 = sha256(firstPartyDebyeFixtureBytes);
+  assert.equal(firstPartyDebyeFixtureSha256, 'f4ed5a6cde02a644cc48c4da0be6263d8707a6e8cb40c8b6b45cb24dd32f9581');
+  assert.equal(firstPartyDebyeFixtureBytes.length, 48707);
+  assert.equal(firstPartyDebyeFixtureBytes.includes(0x0d), false);
+  const firstPartyDebyeFixture = JSON.parse(firstPartyDebyeFixtureBytes.toString('utf8'));
+  assert.equal(firstPartyDebyeFixture.schema, 'crystaldeveloper.debye-point-scattering-reference.v1');
+  assert.equal(firstPartyDebyeFixture.state, 'frozen-original-pre-target-reference');
+  assert.equal(firstPartyDebyeFixture.caseCount, 4);
+  assert.equal(firstPartyDebyeFixture.orderedMetricCount, 28);
+  assert.equal(firstPartyDebyeFixture.centeredCoordinateComponentCount, 30);
+  assert.deepEqual(firstPartyDebyeFixture.cases.map(item => item.expectedOutput.metrics.length), [7, 7, 7, 7]);
+  assert.deepEqual(firstPartyDebyeFixture.cases.map(item => item.expectedOutput.nodes.length * 3), [6, 6, 9, 9]);
+  check('first-party-debye-point-scattering-frozen-reference-fixture-is-bound', {
+    sha256: firstPartyDebyeFixtureSha256, bytes: firstPartyDebyeFixtureBytes.length,
+    caseIds: firstPartyDebyeFixture.cases.map(item => item.input.name), metricValues: 28,
+    centeredCoordinateComponents: 30, toleranceRule: firstPartyDebyeFixture.tolerances.rule,
+    scope: 'Four fixed exact analytical cases; no uniform-domain, physical, or experimental accuracy claim.',
+  });
   const { chromium } = await import('playwright');
   if (!BASE) localBase = await servePilot();
   const base = BASE || localBase;
@@ -566,24 +585,25 @@ async function run() {
     publishedPath: 'LICENSE', bytes: projectLicense.bytes, sha256: projectLicense.sha256,
   });
   await page.waitForFunction(() => document.querySelectorAll('#research-catalogue-list .research-candidate').length === 20, null, { timeout: 30000 });
-  assert.equal(await page.locator('#directory .solver-card').count(), 13, 'only the thirteen integrated browser routes should appear in the directory');
-  assert.match(await page.locator('#research-catalogue-title').textContent(), /20 candidates · 13 runnable here/u);
-  assert.equal(await page.locator('#research-catalogue-list .research-state.implemented').count(), 13);
+  assert.equal(await page.locator('#directory .solver-card').count(), 14, 'only the fourteen integrated browser routes should appear in the directory');
+  assert.match(await page.locator('#research-catalogue-title').textContent(), /20 candidates · 14 runnable here/u);
+  assert.equal(await page.locator('#research-catalogue-list .research-state.implemented').count(), 14);
   assert.equal(await page.locator('#research-catalogue-list .research-state.research-only').count(), 0);
-  assert.equal(await page.locator('#research-catalogue-list .research-state.skipped').count(), 7);
-  await page.waitForFunction(() => document.querySelectorAll('#archived-research-candidate-list .research-candidate').length === 5);
+  assert.equal(await page.locator('#research-catalogue-list .research-state.skipped').count(), 6);
+  await page.waitForFunction(() => document.querySelectorAll('#archived-research-candidate-list .research-candidate').length === 6);
   const archivedText = await page.locator('#archived-research-candidate-list').textContent();
   assert.match(archivedText, /AlphaFold Server[\s\S]*no verified automation or authorized integration path/u);
   assert.match(archivedText, /TeraChem Cloud via TWS[\s\S]*catalogue reprioritization/u);
   assert.match(archivedText, /PySCF via ChemCompute[\s\S]*catalogue reprioritization[\s\S]*service was not accessed/u);
   assert.match(archivedText, /GAMESS via ChemCompute[\s\S]*No supported automation API or project authorization/u);
   assert.match(archivedText, /Psi4 via ChemCompute[\s\S]*No supported automation API or project authorization/u);
-  assert.equal(await page.locator('#archived-research-candidate-list a[href^="https://"]').count(), 5);
-  assert.equal(await page.locator('#archived-research-candidate-list .research-state.archived').count(), 5);
+  assert.equal(await page.locator('#archived-research-candidate-list a[href^="https://"]').count(), 6);
+  assert.equal(await page.locator('#archived-research-candidate-list .research-state.archived').count(), 6);
   assert.equal(await page.locator('#archived-research-candidate-list .research-state.implemented').count(), 0, 'archived history must never be presented as a current implemented route');
-  check('published-research-directory-separates-thirteen-integrated-routes-from-seven-current-deferred-candidates', {
-    candidateCount: 20, implementedCount: 13, researchOnlyCount: 0, skippedCount: 7,
-    archivedCandidateCount: 5, archivedCandidateIds: ['alphafold3-server', 'terachem-cloud-tws', 'chemcompute-gamess', 'chemcompute-psi4', 'chemcompute-pyscf'],
+  assert.match(archivedText, /AlphaFold2 WebGPU\/WASM.*[\s\S]*optional remote MSA transfer[\s\S]*no app, service, model, or source was accessed/u);
+  check('published-research-directory-separates-fourteen-integrated-routes-from-six-current-deferred-candidates', {
+    candidateCount: 20, implementedCount: 14, researchOnlyCount: 0, skippedCount: 6,
+    archivedCandidateCount: 6, archivedCandidateIds: ['alphafold3-server', 'terachem-cloud-tws', 'chemcompute-gamess', 'chemcompute-psi4', 'chemcompute-pyscf', 'alphafold2-gnps-browser'],
   });
 
   const pageUrl = new URL('dataviewer/solvers/?solver=openchemlib-mmff94', normalizedBase).href;
@@ -2416,6 +2436,186 @@ async function run() {
   assert.deepEqual(await page.evaluate(() => window.__solverCheckCspViolations || []), [], 'point-charge worker must not trigger CSP violations');
   check('first-party-point-charge-coulomb-same-origin-worker-strict-csp-remains-clean');
 
+  const debyeCases = firstPartyDebyeFixture.cases;
+  const assertDebye = (result, fixtureCase, actor) => {
+    const expectedMetrics = fixtureCase.expectedOutput.metrics;
+    assert.equal(result.metrics.length, expectedMetrics.length, `${fixtureCase.input.name} ${actor}: metric count`);
+    const actualMetrics = result.metrics.map((item, index) => {
+      const expected = expectedMetrics[index];
+      assert.equal(item.label, expected.label, `${fixtureCase.input.name} ${actor}: metric ${index} label`);
+      assert.equal(item.units, expected.units, `${fixtureCase.input.name} ${actor}: metric ${index} units`);
+      finite(item.value, `${fixtureCase.input.name} ${actor}: metric ${index}`);
+      const tolerance = index === 0 ? firstPartyDebyeFixture.tolerances.siteCount
+        : index === 1 ? firstPartyDebyeFixture.tolerances.totalWeight : firstPartyDebyeFixture.tolerances.intensity;
+      assert.ok(Math.abs(item.value - expected.value) <= tolerance.absolute + tolerance.relative * Math.abs(expected.value),
+        `${fixtureCase.input.name} ${actor}: ${expected.label} differs from frozen interval-derived reference`);
+      return { label: item.label, value: item.value, units: item.units };
+    });
+    const expectedNodes = fixtureCase.expectedOutput.nodes;
+    assert.deepEqual(result.network.nodeLabels, expectedNodes.map(node => node.label), `${fixtureCase.input.name} ${actor}: caller labels`);
+    assert.deepEqual(result.network.edges, [], `${fixtureCase.input.name} ${actor}: no inferred bonds or graph edges`);
+    assert.equal(result.network.nodeValues, null, `${fixtureCase.input.name} ${actor}: no encoded scalar field`);
+    assert.match(result.network.coordinatesMeaning, /unweighted arithmetic center.*display uses one Angstrom per reduced length only/u);
+    assert.match(result.network.edgeMeaning, /No graph edges.*no bonds are inferred/u);
+    assert.equal(result.network.nodeCoordinatesAngstrom.length, expectedNodes.length);
+    const centeredCoordinatesAngstrom = result.network.nodeCoordinatesAngstrom.map((point, site) => point.map((value, axis) => {
+      finite(value, `${fixtureCase.input.name} ${actor}: coordinate ${site}/${axis}`);
+      const expected = expectedNodes[site].coordinatesReduced[axis];
+      const tolerance = firstPartyDebyeFixture.tolerances.centeredCoordinate;
+      assert.ok(Math.abs(value - expected) <= tolerance.absolute + tolerance.relative * Math.abs(expected),
+        `${fixtureCase.input.name} ${actor}: centered coordinate ${site}/${axis}`);
+      return value;
+    }));
+    assert.match(result.provenance.limits, /no physical calibration, form factors, species assignment.*molecular-accuracy claim/u);
+    return { metrics: actualMetrics, centeredCoordinatesAngstrom, nodeLabels: [...result.network.nodeLabels],
+      edges: result.network.edges, nodeValues: result.network.nodeValues };
+  };
+  const debyeObservations = {};
+  const defaultDebyeCase = debyeCases[0];
+  await openSolver('first-party-debye-point-scattering');
+  const debyeLicense = page.locator('#evidence-content a').filter({ hasText: 'View bundled license.' });
+  assert.equal(await debyeLicense.count(), 1, 'first-party Debye route must expose the project license');
+  assert.equal(await debyeLicense.evaluate(link => link.href), projectLicenseUrl,
+    'Debye notice link must resolve to the copied project MIT license');
+  assert.deepEqual(JSON.parse(await page.locator('#input-json').inputValue()), defaultDebyeCase.input,
+    'Debye default input matches the first frozen reference case');
+  for (const fixtureCase of debyeCases) {
+    await loadCuratedExample('first-party-debye-point-scattering', fixtureCase.input.name, fixtureCase.input);
+    const human = await runLoadedHuman('first-party-debye-point-scattering');
+    const humanObserved = assertDebye(human, fixtureCase, 'human');
+    const scripted = await page.evaluate(async input => window.CrystalSolvers.run('first-party-debye-point-scattering', input), fixtureCase.input);
+    const scriptObserved = assertDebye(scripted, fixtureCase, 'script');
+    assert.deepEqual(scripted, human, `${fixtureCase.input.name}: human/script full result parity`);
+    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#export-button').click()]);
+    assert.equal(download.suggestedFilename(), 'solver-result.json');
+    const exportPath = await download.path(); assert.ok(exportPath);
+    const exported = JSON.parse(readFileSync(exportPath, 'utf8'));
+    assert.deepEqual(exported, human, `${fixtureCase.input.name}: exported full JSON equals human result`);
+    const expectedNodes = fixtureCase.expectedOutput.nodes;
+    const expected = { metrics: fixtureCase.expectedOutput.metrics.map(item => ({
+      label: item.label, value: item.value, units: item.units })),
+      centeredCoordinatesAngstrom: expectedNodes.map(node => [...node.coordinatesReduced]),
+      metricTolerances: fixtureCase.expectedOutput.metrics.map((_, index) => index === 0
+        ? firstPartyDebyeFixture.tolerances.siteCount : index === 1
+          ? firstPartyDebyeFixture.tolerances.totalWeight : firstPartyDebyeFixture.tolerances.intensity),
+      centeredCoordinateTolerance: firstPartyDebyeFixture.tolerances.centeredCoordinate };
+    debyeObservations[fixtureCase.input.name] = { input: fixtureCase.input, expected,
+      human: humanObserved, script: scriptObserved, exportMatchesHuman: true,
+      exportFileName: download.suggestedFilename() };
+    if (fixtureCase === defaultDebyeCase) {
+      const image = capture('first-party-debye-point-scattering.png', await page.locator('#viewer-host canvas').first().screenshot());
+      const bounds = await page.evaluate(() => {
+        const frame = document.querySelector('.viewer-frame')?.getBoundingClientRect();
+        const canvas = document.querySelector('#viewer-host canvas')?.getBoundingClientRect();
+        return frame && canvas ? { frame: { left: frame.left, top: frame.top, right: frame.right, bottom: frame.bottom },
+          canvas: { left: canvas.left, top: canvas.top, right: canvas.right, bottom: canvas.bottom } } : null;
+      });
+      assert.ok(bounds && bounds.canvas.left >= bounds.frame.left - 1 && bounds.canvas.top >= bounds.frame.top - 1
+        && bounds.canvas.right <= bounds.frame.right + 1 && bounds.canvas.bottom <= bounds.frame.bottom + 1,
+      'default Debye point scene remains contained in the 3D frame');
+      assert.deepEqual(human.network.nodeLabels, ['A', 'B']);
+      assert.deepEqual(human.network.edges, []);
+      assert.equal(human.network.nodeValues, null);
+      assert.equal(human.network.nodeCoordinatesAngstrom.length, 2);
+      assert.ok(Math.abs(human.network.nodeCoordinatesAngstrom[0][0] + human.network.nodeCoordinatesAngstrom[1][0]) <= 1e-10);
+      debyeObservations[fixtureCase.input.name].screenshot = image.name;
+      debyeObservations[fixtureCase.input.name].screenshotSha256 = image.sha256;
+      debyeObservations[fixtureCase.input.name].viewerContained = true;
+    }
+  }
+  const debyeActualScalarCountPerPhase = Object.values(debyeObservations).reduce((sum, item) => sum
+    + [item.human, item.script].reduce((count, actor) => count + actor.metrics.length
+      + actor.centeredCoordinatesAngstrom.reduce((n, row) => n + row.length, 0), 0), 0);
+  assert.equal(debyeActualScalarCountPerPhase, 116);
+  check('first-party-debye-point-scattering-four-curated-cases-human-script-export-and-contained-default-scene', {
+    fixtureSha256: firstPartyDebyeFixtureSha256, cases: debyeObservations,
+    uniqueFrozenExpectedScalars: 58, expectedScalarCountPerPhase: 116, actualScalarCountPerPhase: debyeActualScalarCountPerPhase,
+    expectedAndActualCombinedScalarCountPerPhase: 232,
+    projectedActualScalarCountAcrossBuildAndDeployedPhases: 232,
+    exportEvidenceScope: 'The checker parsed the full downloaded JSON and compared it with the human result; only equality and filename are retained, not exported bytes, digest, or payload.',
+    valuesMeaning: 'Static isotropic intensity for generic caller-supplied real weights and reduced q; no physical or experimental scattering claim.',
+  });
+
+  const stressDebyeInput = { name: 'bounded-32-site-64-q-grid',
+    coordinatesReduced: Array.from({ length: 32 }, (_, i) => [i % 4, Math.floor(i / 4) % 4, Math.floor(i / 16)]),
+    weightsReduced: Array.from({ length: 32 }, (_, i) => i % 2 ? -0.5 : 0.75),
+    qValuesReduced: Array.from({ length: 64 }, (_, i) => i * 20 / 63),
+    siteLabels: Array.from({ length: 32 }, (_, i) => `S${i}`) };
+  const stressDebye = await page.evaluate(async input => window.CrystalSolvers.run('first-party-debye-point-scattering', input), stressDebyeInput);
+  assert.equal(stressDebye.metrics.length, 66);
+  assert.ok(stressDebye.metrics.every(item => Number.isFinite(item.value)));
+  assert.deepEqual(stressDebye.metrics.map(item => item.label), ['Site count', 'Total supplied reduced weight',
+    ...stressDebyeInput.qValuesReduced.map(q => `Intensity at q=${String(q)}`)]);
+  assert.deepEqual(stressDebye.metrics.map(item => item.units), ['sites', 'reduced amplitude', ...Array(64).fill('reduced amplitude squared')]);
+  assert.deepEqual(stressDebye.network.nodeLabels, stressDebyeInput.siteLabels);
+  check('first-party-debye-point-scattering-32-site-64-q-input-respects-66-metric-budget', {
+    siteCount: 32, qCount: 64, metricCount: stressDebye.metrics.length, allFinite: true,
+    labelsAndUnitsBound: true, noAdditionalAnalyticalOracleClaim: true,
+  });
+
+  const invalidDebyeInput = { ...defaultDebyeCase.input, qValuesReduced: [0.5, 0.5] };
+  await runHuman(defaultDebyeCase.input);
+  await page.locator('#input-json').fill(JSON.stringify(invalidDebyeInput));
+  await page.locator('#run-button').click();
+  await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'error', null, { timeout: 20000 });
+  const invalidDebyeStatus = (await page.locator('#run-status').textContent()).trim();
+  assert.match(invalidDebyeStatus, /strictly increasing|duplicate|RangeError|DEBYE/u);
+  assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}');
+  assert.match(await page.locator('#metric-body').textContent(), /No numeric results yet/u);
+  assert.equal(await page.locator('#export-button').isDisabled(), true);
+  assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'NO MODEL');
+  const invalidDebyeState = await page.evaluate(() => window.CrystalSolvers.getState());
+  assert.equal(invalidDebyeState.hasResult, false); assert.equal(invalidDebyeState.result, null);
+  check('first-party-debye-point-scattering-invalid-q-after-success-clears-output-export-and-geometry', {
+    invalidQValues: invalidDebyeInput.qValuesReduced, successPrecededError: true,
+    status: invalidDebyeStatus.slice(0, 220), outputMetricsExportGeometryAndScriptStateCleared: true,
+  });
+
+  await runHuman(defaultDebyeCase.input);
+  const pendingDebye = await page.evaluate(async input => {
+    const pending = window.CrystalSolvers.run('first-party-debye-point-scattering', input);
+    document.querySelector('#cancel-button').click();
+    const [settled] = await Promise.allSettled([pending]);
+    return { state: settled.status, name: settled.reason?.name };
+  }, stressDebyeInput);
+  assert.deepEqual(pendingDebye, { state: 'rejected', name: 'AbortError' });
+  await page.locator('#clear-button').click();
+  assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}');
+  assert.match(await page.locator('#metric-body').textContent(), /No numeric results yet/u);
+  assert.equal(await page.locator('#export-button').isDisabled(), true);
+  assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'NO MODEL');
+  const clearedDebyeState = await page.evaluate(() => window.CrystalSolvers.getState());
+  assert.equal(clearedDebyeState.hasResult, false); assert.equal(clearedDebyeState.result, null);
+  check('first-party-debye-point-scattering-cancel-and-clear-remove-worker-result-and-geometry', {
+    cancellation: 'AbortError', outputMetricsExportGeometryAndScriptStateCleared: true,
+  });
+
+  const debyeUnsafeProbes = await page.evaluate(async () => {
+    let getterCalls = 0; let toJSONCalls = 0;
+    const coordinates = [[0, 0, 0], [1, 0, 0]];
+    const getter = function() { getterCalls++; return 1; };
+    Object.defineProperty(coordinates[1], '0', { enumerable: true, configurable: true, get: getter });
+    Object.getOwnPropertyDescriptor(coordinates[1], '0').get.call(coordinates[1]);
+    const getterPositiveControlCalls = getterCalls; getterCalls = 0;
+    const getterInput = { name: 'getter', coordinatesReduced: coordinates, weightsReduced: [1, -1], qValuesReduced: [0, 1], siteLabels: ['A', 'B'] };
+    const weights = [1, -1]; Object.defineProperty(weights, 'toJSON', { value() { toJSONCalls++; return [1, -1]; } });
+    Object.getOwnPropertyDescriptor(weights, 'toJSON').value.call(weights);
+    const toJSONPositiveControlCalls = toJSONCalls; toJSONCalls = 0;
+    const jsonInput = { name: 'to-json', coordinatesReduced: [[0, 0, 0], [1, 0, 0]], weightsReduced: weights, qValuesReduced: [0, 1], siteLabels: ['A', 'B'] };
+    const attempt = async input => {
+      try { await window.CrystalSolvers.run('first-party-debye-point-scattering', input); return { state: 'resolved', errorName: null }; }
+      catch (error) { return { state: 'rejected', errorName: error?.name ?? null }; }
+    };
+    return { getter: await attempt(getterInput), toJSON: await attempt(jsonInput), getterCalls, toJSONCalls,
+      getterPositiveControlCalls, toJSONPositiveControlCalls };
+  });
+  assert.deepEqual(debyeUnsafeProbes, { getter: { state: 'rejected', errorName: 'TypeError' },
+    toJSON: { state: 'rejected', errorName: 'TypeError' }, getterCalls: 0, toJSONCalls: 0,
+    getterPositiveControlCalls: 1, toJSONPositiveControlCalls: 1 });
+  check('first-party-debye-point-scattering-accessors-and-tojson-rejected-without-invocation', debyeUnsafeProbes);
+  assert.deepEqual(await page.evaluate(() => window.__solverCheckCspViolations || []), [], 'Debye worker must not trigger CSP violations');
+  check('first-party-debye-point-scattering-same-origin-worker-strict-csp-remains-clean');
+
   const cspReport = await page.evaluate(() => {
     try { return JSON.parse(sessionStorage.getItem('crystal-solver-check-csp-v1') || '{"count":0,"events":[]}'); }
     catch { return { count: -1, events: [{ kind: 'report-unavailable' }] }; }
@@ -2425,8 +2625,8 @@ async function run() {
   assert.deepEqual(consoleErrors, [], 'solver browser run must not report console errors');
   assert.deepEqual(externalRequests, [], 'solver molecular inputs and calculations must remain same-origin');
   assert.equal(browserSignals.sameOriginHttpFailureCount, 0, 'same-origin requests must not return HTTP errors');
-  check('all-thirteen-solver-routes-zero-page-console-external-http-and-csp-errors', {
-    adapterRouteCount: 13, pageErrorCount: pageErrors.length, consoleErrorCount: consoleErrors.length,
+  check('all-fourteen-solver-routes-zero-page-console-external-http-and-csp-errors', {
+    adapterRouteCount: 14, pageErrorCount: pageErrors.length, consoleErrorCount: consoleErrors.length,
     externalRequestCount: externalRequests.length, sameOriginHttpFailureCount: browserSignals.sameOriginHttpFailureCount,
     sameOriginHttpFailureSamples: browserSignals.sameOriginHttpFailures.slice(0, 8),
     sameOriginRequestFailureCount: browserSignals.sameOriginRequestFailureCount,
@@ -2434,7 +2634,7 @@ async function run() {
     requestFailureScope: 'Diagnostic only; may include worker termination during explicit cancellation or clear.',
     cspViolationCount: cspReport.count, cspSamples: cspReport.events.slice(0, 8),
   });
-  assert.equal(evidence.checks.length, 99, 'the full browser report contains ninety-two prior checks plus seven point-charge checks');
+  assert.equal(evidence.checks.length, 106, 'the full report retains ninety-two existing checks plus seven point-charge and seven Debye checks');
 }
 
 try {

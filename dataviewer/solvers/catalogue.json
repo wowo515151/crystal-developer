@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "title": "Browser molecular and related science solver catalogue",
-  "surveyDate": "2026-12-06",
-  "scope": "Twenty current candidate entries or routes with primary-source evidence describing browser execution. Five historical candidates are preserved separately under archivedCandidates. Thirteen current routes are integrated in the browser registry: six external engines and seven original first-party techniques (Hückel, GNM, ANM, complete distance geometry, proper rigid point superposition, supplied point-mass descriptors, and reduced point-charge Coulomb descriptors). Entries are not twenty distinct external libraries. Upstream browser capability is not project integration or independent scientific qualification.",
+  "surveyDate": "2026-12-07",
+  "scope": "Twenty current candidate entries or routes with primary-source evidence describing browser execution. Six historical candidates are preserved separately under archivedCandidates. Fourteen current routes are integrated in the browser registry: six external engines and eight original first-party techniques (Hückel, GNM, ANM, complete distance geometry, proper rigid point superposition, supplied point-mass descriptors, reduced point-charge Coulomb descriptors, and reduced Debye point scattering). Entries are not twenty distinct external libraries. Upstream browser capability is not project integration or independent scientific qualification.",
   "statusDefinitions": {
     "implemented": "Integrated, locally runnable browser adapter; only this status appears in the runnable solver registry.",
     "research-only": "Local browser path is documented, but this project has not integrated or independently qualified it.",
@@ -180,21 +180,6 @@
         }
       ],
       "reason": "The web app orchestrates remote simulations, but an authorized public API, service terms, and uploaded-structure handling are not established."
-    },
-    {
-      "id": "alphafold2-gnps-browser",
-      "name": "AlphaFold2 WebGPU/WASM (GNPS app)",
-      "domain": "Protein structure prediction",
-      "execution": "mixed-local-and-remote",
-      "implementationStatus": "skipped",
-      "proofStatus": "Upstream browser documentation only; not independently run here.",
-      "primaryLinks": [
-        {
-          "label": "GNPS Protein Fold app",
-          "url": "https://apps.gnps2.org/protein_fold"
-        }
-      ],
-      "reason": "Local folding is documented, but model-weight rights, large resource requirements, and an optional external MSA sequence transfer need review."
     },
     {
       "id": "jsmol-jmol-mmff94",
@@ -450,6 +435,25 @@
         }
       ],
       "reason": "An original first-party static point-charge calculation for caller-supplied coordinates and signed charges under one arbitrary reduced k=1 convention. It reports pair energy, per-site potentials, and forces but makes no physical molecular energy or accuracy claim and infers no chemistry, atom identity, charge assignment, or bonds."
+    },
+    {
+      "id": "first-party-debye-point-scattering",
+      "name": "First-party Debye point scattering",
+      "domain": "Static isotropic scattering from supplied point weights",
+      "execution": "local-browser-javascript",
+      "implementationStatus": "implemented",
+      "proofStatus": "Original first-party static Debye sum with four frozen interval-rigorous analytical reference cases; browser verification is required before acceptance.",
+      "primaryLinks": [
+        {
+          "label": "IUCr Debye scattering equation and oriented averaging",
+          "url": "https://journals.iucr.org/j/issues/2025/04/00/yr5152/index.html"
+        },
+        {
+          "label": "Acta Crystallographica A Debye scattering equation",
+          "url": "https://journals.iucr.org/a/issues/2016/06/00/me0628/index.html"
+        }
+      ],
+      "reason": "An original first-party static isotropic Debye sum for caller-supplied generic point coordinates, real reduced weights, and q values. It reports raw reduced intensity and makes no form-factor, material, solvent, experimental, or molecular-accuracy claim."
     }
   ],
   "archivedCandidates": [
@@ -537,6 +541,23 @@
       "reason": "The browser service supports remote PySCF jobs, but external API access, service terms, quotas, and outputs remain unverified.",
       "archivedAtUTC": "2026-12-07T05:08:38Z",
       "archivedReason": "Archived from the current candidate list to make room for an original first-party reduced point-charge Coulomb route. This is catalogue reprioritization; the original remote-service assessment, links, and reason are preserved, and the service was not accessed."
+    },
+    {
+      "id": "alphafold2-gnps-browser",
+      "name": "AlphaFold2 WebGPU/WASM (GNPS app)",
+      "domain": "Protein structure prediction",
+      "execution": "mixed-local-and-remote",
+      "implementationStatus": "skipped",
+      "proofStatus": "Upstream browser documentation only; not independently run here.",
+      "primaryLinks": [
+        {
+          "label": "GNPS Protein Fold app",
+          "url": "https://apps.gnps2.org/protein_fold"
+        }
+      ],
+      "reason": "Local folding is documented, but model-weight rights, large resource requirements, and an optional external MSA sequence transfer need review.",
+      "archivedAtUTC": "2026-12-07T06:55:03Z",
+      "archivedReason": "Reprioritized to make room for an original first-party Debye point-scattering technique. Model-weight rights, large local resource requirements, and optional remote MSA transfer remain unresolved. The original record and links are preserved; no app, service, model, or source was accessed."
     }
   ]
 }

@@ -69,9 +69,15 @@ The adapter is limited to a neutral singlet H₂ RHF/STO-3G single point at supp
 
 The hosted build stages the CPU-only source closure from webgpu-q commit `aad6fc7525488242b0665a7e0c5df019a1810b02` and bundles it with the reviewed MIT, PySCF-derived Apache-2.0, and EMSL Basis Set Exchange CC-BY-4.0 notices under `assets/solvers/webgpu-q-v0.12.0/aad6fc7525488242b0665a7e0c5df019a1810b02/`. No upstream source is acquired or executed on the workstation.
 
+## First-party Debye point scattering
+
+The exact five-field input is `name`, `coordinatesReduced`, `weightsReduced`, `qValuesReduced`, and `siteLabels`. It accepts 2–32 generic caller-supplied points, real reduced weights, and 1–64 strictly increasing q values in the frozen range. The original static isotropic calculation reports site count, total supplied reduced weight, and one raw intensity per q using `I(q)=sum(w_i²)+2 sum(i<j,w_i w_j sinc(q r_ij))`, with `sinc(0)=1`. The fixed four-case analytical gate covers 28 metric values and 30 centered coordinate components; it is not a uniform accuracy guarantee across all valid inputs.
+
+The viewer displays only caller-labeled generic points shifted to their unweighted arithmetic center, with no edges or node values. Coordinates, weights, q, and intensities use arbitrary reduced units; display scale is one Å per reduced length only. The model does not assign atoms, species, form factors, bonds, solvent, disorder, or physical scattering units, and it does not claim experimental or molecular accuracy. The original first-party implementation is covered by the repository MIT license.
+
 ## Release acceptance route
 
-The former OCL-only private pilot is disabled because it cannot stage the QFT runtime under the required workflow gate or verify the complete registry. Use the manually dispatched, default-branch-only `dataviewer-pages.yml` workflow for hosted source staging, packaged Chrome checks, and final published-origin acceptance. The normal release workflow checks all thirteen registered routes and retains bounded JSON plus PNG evidence.
+The former OCL-only private pilot is disabled because it cannot stage the QFT runtime under the required workflow gate or verify the complete registry. Use the manually dispatched, default-branch-only `dataviewer-pages.yml` workflow for hosted source staging, packaged Chrome checks, and final published-origin acceptance. The normal release workflow checks all fourteen registered routes and retains bounded JSON plus PNG evidence.
 
 ## Completion boundary
 
