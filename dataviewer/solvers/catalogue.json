@@ -328,7 +328,7 @@
       "domain": "Coarse-grained spatial central-force networks",
       "execution": "local-browser-javascript",
       "implementationStatus": "implemented",
-      "proofStatus": "The normal hosted Chrome release checks the frozen analytical tetrahedron spectrum and relative fluctuation traces, changed spring scale, rejection cases, human/script parity, and contained 3D output.",
+      "proofStatus": "The normal hosted Chrome release checks the frozen analytical tetrahedron spectrum and relative fluctuation traces, changed spring scale, rejection cases, human/script parity, and contained 3D output. The same route now defines five additional mass-weighted analytic cases; the release checker compares their frozen eigenvalues, relative angular-frequency factors, exact counts, supplied coordinates, human/script results, export, and contained display.",
       "primaryLinks": [
         {
           "label": "Eyal, Yang & Bahar, 2006 · Anisotropic network model: systematic evaluation and a new web interface",
@@ -343,7 +343,7 @@
           "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3294121/"
         }
       ],
-      "reason": "This is a separate original first-party ANM technique. Supplied coordinates determine central-force contacts and directions; outputs are eigenvalues in arbitrary model spring-scale units and relative, uncalibrated fluctuation traces. It is not an atomistic energy or molecular-dynamics engine. Network and matrix techniques share a symmetric eigensolver helper."
+      "reason": "This is a separate original first-party ANM technique. Supplied coordinates determine central-force contacts and directions; outputs are eigenvalues in arbitrary model spring-scale units and relative, uncalibrated fluctuation traces. It is not an atomistic energy or molecular-dynamics engine. Network and matrix techniques share a symmetric eigensolver helper. An explicit six-field variant may include caller-supplied relative masses and reports a mass-weighted central-force spectrum with relative model angular-frequency factors. Relative masses are model inputs, not inferred atomic masses; the factors are not physical frequencies, calibrated normal modes, covariance, forces, energy, or molecular dynamics. The original five-field path remains unchanged."
     },
     {
       "id": "first-party-distance-geometry",

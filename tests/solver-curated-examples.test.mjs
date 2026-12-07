@@ -36,12 +36,15 @@ const pointCharge = fixture('./fixtures/first-party-point-charge-coulomb-referen
 const debye = fixture('./fixtures/first-party-debye-point-scattering-reference.json', 'f4ed5a6cde02a644cc48c4da0be6263d8707a6e8cb40c8b6b45cb24dd32f9581', 48707);
 const signedTorsion = fixture('./fixtures/first-party-signed-torsion-geometry-reference.json', 'd6ddbe62a0ade9bfc3bd3cc473a0deb32574478b211ef99d8dc2c5a0d58e7a56', 111621);
 
-test('script list exposes exactly fifty-four curated inputs matching frozen references', () => {
+const massWeightedAnmExamples = [{"id":"mass-anm-tetrahedron-unit-full","input":{"name":"mass-anm-tetrahedron-unit-full","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":1,"relativeMasses":[1,1,1,1]}},{"id":"mass-anm-tetrahedron-uniform4-full","input":{"name":"mass-anm-tetrahedron-uniform4-full","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":1,"relativeMasses":[4,4,4,4]}},{"id":"mass-anm-tetrahedron-heavy-apex-full","input":{"name":"mass-anm-tetrahedron-heavy-apex-full","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":1,"relativeMasses":[4,1,1,1]}},{"id":"mass-anm-tetrahedron-heavy-apex-lowest-pair","input":{"name":"mass-anm-tetrahedron-heavy-apex-lowest-pair","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":2,"springScale":1,"relativeMasses":[4,1,1,1]}},{"id":"mass-anm-tetrahedron-heavy-apex-spring4","input":{"name":"mass-anm-tetrahedron-heavy-apex-spring4","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":4,"relativeMasses":[4,1,1,1]}}];
+test('script list exposes exactly fifty-nine curated inputs matching frozen references', () => {
+  assert.equal(massWeightedAnmExamples.length, 5);
+  for (const item of massWeightedAnmExamples) assert.deepEqual(Object.keys(item.input), ['name','coordinatesAngstrom','cutoffAngstrom','modeCount','springScale','relativeMasses']);
   const routes = new Map(publicSolverList().map(entry => [entry.id, entry]));
   const expected = [
     ['huckel-pi', [...huckel.cases.filter(item => ['benzene-c6-cycle', 'open-c6-zigzag-chain'].includes(item.input.name)), ...huckelFused.cases]],
     ['first-party-gnm', gnm.cases.filter(item => ['cube-edges-cutoff-4-1', 'cube-distance-1-or-2-cutoff-5-5'].includes(item.input.name))],
-    ['first-party-anm', anm.positiveCases],
+    ['first-party-anm', [...anm.positiveCases, ...massWeightedAnmExamples]],
     ['first-party-distance-geometry', distance.positiveCases],
     ['first-party-proper-superposition', properSuperposition.cases],
     ['first-party-mass-inertia', massInertia.cases],
@@ -64,10 +67,11 @@ test('script list exposes exactly fifty-four curated inputs matching frozen refe
       count++;
     }
   }
-  assert.equal(count, 54);
+  assert.equal(count, 59);
   const allListed = publicSolverList().flatMap(route => route.examples.map(item => `${route.id}:${item.id}`)).sort();
   assert.deepEqual(allListed, [
     'first-party-anm:anm-tetrahedron-full-gamma1', 'first-party-anm:anm-tetrahedron-full-gamma2',
+    ...massWeightedAnmExamples.map(item => `first-party-anm:${item.id}`),
     'first-party-gnm:cube-distance-1-or-2-cutoff-5-5', 'first-party-gnm:cube-edges-cutoff-4-1',
     'first-party-distance-geometry:regular-tetrahedron', 'first-party-distance-geometry:planar-square',
     'first-party-distance-geometry:collinear-three', 'first-party-distance-geometry:regular-tetrahedron-scale2',
@@ -96,7 +100,7 @@ test('script list exposes exactly fifty-four curated inputs matching frozen refe
     'lammps-lj-pair:dihedral-orthogonal-plus-n0',
     'lammps-lj-pair:dihedral-cis-minus-n0',
     'lammps-lj-pair:dihedral-two-components-mixed-bond',
-  ].sort(), 'only the fifty-four explicitly reviewed examples are listed');
+  ].sort(), 'only the fifty-nine explicitly reviewed examples are listed');
   assert.deepEqual(routes.get('huckel-pi').inputExample, routes.get('huckel-pi').examples[0].input);
   assert.deepEqual(routes.get('first-party-gnm').inputExample, routes.get('first-party-gnm').examples[0].input);
   assert.deepEqual(routes.get('first-party-anm').inputExample, routes.get('first-party-anm').examples[0].input);

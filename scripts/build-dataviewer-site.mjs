@@ -108,6 +108,15 @@ const firstPartyGnmCorrelationFixture = JSON.parse(readFileSync(path.join(root, 
 assert.equal(firstPartyGnmCorrelationFixture.cases.length, 5);
 assert.equal(firstPartyGnmCorrelationFixture.tolerances.absoluteNormalizedCorrelation, 1e-9);
 assert.equal(firstPartyGnmCorrelationFixture.tolerances.absoluteCovariance, 1e-9);
+const massWeightedAnmCases = [{"id":"mass-anm-tetrahedron-unit-full","input":{"name":"mass-anm-tetrahedron-unit-full","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":1,"relativeMasses":[1,1,1,1]},"expectedFullResultMetricCount":17,"referenceMetricCount":16,"spectralAndAngularMetricCount":12,"exactCountMetricCount":4,"coordinateScalarCount":12,"residualUpperBound":4e-09},{"id":"mass-anm-tetrahedron-uniform4-full","input":{"name":"mass-anm-tetrahedron-uniform4-full","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":1,"relativeMasses":[4,4,4,4]},"expectedFullResultMetricCount":17,"referenceMetricCount":16,"spectralAndAngularMetricCount":12,"exactCountMetricCount":4,"coordinateScalarCount":12,"residualUpperBound":1e-09},{"id":"mass-anm-tetrahedron-heavy-apex-full","input":{"name":"mass-anm-tetrahedron-heavy-apex-full","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":1,"relativeMasses":[4,1,1,1]},"expectedFullResultMetricCount":17,"referenceMetricCount":16,"spectralAndAngularMetricCount":12,"exactCountMetricCount":4,"coordinateScalarCount":12,"residualUpperBound":4e-09},{"id":"mass-anm-tetrahedron-heavy-apex-lowest-pair","input":{"name":"mass-anm-tetrahedron-heavy-apex-lowest-pair","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":2,"springScale":1,"relativeMasses":[4,1,1,1]},"expectedFullResultMetricCount":9,"referenceMetricCount":8,"spectralAndAngularMetricCount":4,"exactCountMetricCount":4,"coordinateScalarCount":12,"residualUpperBound":4e-09},{"id":"mass-anm-tetrahedron-heavy-apex-spring4","input":{"name":"mass-anm-tetrahedron-heavy-apex-spring4","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":4,"relativeMasses":[4,1,1,1]},"expectedFullResultMetricCount":17,"referenceMetricCount":16,"spectralAndAngularMetricCount":12,"exactCountMetricCount":4,"coordinateScalarCount":12,"residualUpperBound":1.6e-08}];
+assert.deepEqual(massWeightedAnmCases.map(item => item.referenceMetricCount + item.coordinateScalarCount), [28, 28, 28, 20, 28]);
+assert.equal(massWeightedAnmCases.reduce((sum, item) => sum + item.referenceMetricCount + item.coordinateScalarCount, 0), 132);
+assert.deepEqual(massWeightedAnmCases.map(item => Object.keys(item.input)), Array(5).fill(['name','coordinatesAngstrom','cutoffAngstrom','modeCount','springScale','relativeMasses']));
+assert.deepEqual(massWeightedAnmCases.map(item => item.id), ["mass-anm-tetrahedron-unit-full", "mass-anm-tetrahedron-uniform4-full", "mass-anm-tetrahedron-heavy-apex-full", "mass-anm-tetrahedron-heavy-apex-lowest-pair", "mass-anm-tetrahedron-heavy-apex-spring4"] );
+assert.deepEqual(massWeightedAnmCases.map(item => item.spectralAndAngularMetricCount), [12,12,12,4,12]);
+assert.deepEqual(massWeightedAnmCases.map(item => item.exactCountMetricCount), [4,4,4,4,4]);
+assert.equal(massWeightedAnmCases.length, 5);
+const massWeightedAnmTolerances = { eigenvaluesAndAngularFactorsAbsolute: 1e-9, relative: 0, suppliedCoordinatesAbsolute: 1e-12, suppliedCoordinatesRelative: 0, countsLabelsUnitsEdgesShapes: 'exact' };
 const firstPartyAnmFixturePath = 'tests/fixtures/first-party-anm-tetrahedron-reference.json';
 const firstPartyAnmFixtureBytes = readFileSync(path.join(root, firstPartyAnmFixturePath));
 const firstPartyAnmFixtureSha256 = sha256(firstPartyAnmFixtureBytes);
@@ -324,6 +333,13 @@ const record = {
       positiveCases: firstPartyAnmFixture.positiveCases.length, negativeCases: firstPartyAnmFixture.negativeCases.length,
       tolerances: firstPartyAnmFixture.tolerances,
       note: 'Frozen first-party tetrahedron analytical reference used by the hosted Chrome checker; the fixture remains source-only.' },
+    firstPartyMassWeightedAnmSourceGate: { sourceOnly: true, referenceSha256: '19494be4185ab7532f6e03e45831703ff7c0a65c2c8a378f9ab5ebc7273b2fa1',
+      referenceMetricCountsPerCase: massWeightedAnmCases.map(item => item.referenceMetricCount), fullResultMetricCountsPerCase: massWeightedAnmCases.map(item => item.expectedFullResultMetricCount),
+      cases: massWeightedAnmCases.map(item => item.id), spectralAndAngularMetricCounts: massWeightedAnmCases.map(item => item.spectralAndAngularMetricCount),
+      exactCountMetricCounts: massWeightedAnmCases.map(item => item.exactCountMetricCount), suppliedCoordinateScalarsPerCase: massWeightedAnmCases.map(item => item.coordinateScalarCount),
+      expectedScalarComparisonsPerActorPhase: 132, conditionalComparisonsBothActorsBothPhases: 528, residualDiagnosticsPerActorPhase: massWeightedAnmCases.length,
+      tolerances: massWeightedAnmTolerances,
+      note: 'These are frozen analytical source-gate expectations. They are not observed browser, native, or release results.' },
     archivedCandidateCount: solverCatalogue.archivedCandidates.length,
     archivedCandidateIds: solverCatalogue.archivedCandidates.map(candidate => candidate.id),
     firstPartyDistanceGeometryFixture: { sourceOnly: true, path: firstPartyDistanceGeometryFixturePath, bytes: firstPartyDistanceGeometryFixtureBytes.length, sha256: firstPartyDistanceGeometryFixtureSha256, positiveCases: firstPartyDistanceGeometryFixture.positiveCases.length, negativeCases: firstPartyDistanceGeometryFixture.negativeCases.length, tolerances: firstPartyDistanceGeometryFixture.tolerances, note: 'Frozen complete-matrix distance-geometry analytical fixture used by the hosted Chrome checker; source-only.' },

@@ -49,6 +49,8 @@ uses the same input and returns the same numeric result displayed in the page.
 
 The five-field input is `name`, `coordinatesAngstrom`, `cutoffAngstrom`, `modeCount`, and `springScale`. For 4–20 supplied sites, the route constructs a central-force Hessian from strict coordinate-distance contacts and reports the selected positive eigenvalues plus relative, uncalibrated per-site covariance traces. Connected frameworks must have exactly six rigid zero modes, and mode selection cannot split a degenerate group. The tetrahedron example is compared with a frozen analytical reference. These values are not physical frequencies, calibrated B-factors, atomistic energy, or molecular-dynamics output; supplied coordinates define contacts and directions and are shown without optimization. Method reference: Eyal, Yang, and Bahar (2006), “Anisotropic network model: systematic evaluation and a new web interface,” [journal article](https://academic.oup.com/bioinformatics/article/22/21/2619/251345) and [University of Pittsburgh PDF](https://anm.csb.pitt.edu/anmdocs/2619.pdf).
 
+The first-party ANM route also accepts a separate six-field mass-weighted variant by adding `relativeMasses` to the original input. It accepts 4-8 sites within +/-20 Angstrom, with one finite relative mass in [1,16] per site; the original five-field mode retains its 4-20-site scope. This first-party central-contact model reports selected mass-weighted eigenvalues and square-root relative model angular-frequency factors. Relative masses are caller-supplied model ratios, not element or atomic-mass assignments. These factors are not physical frequencies or calibrated normal modes. The variant reports no covariance, eigenvectors, energy, forces, or molecular dynamics. Five additional tetrahedron examples are included in the analytic-reference checker.
+
 The release stages the reviewed nmaJS source commit `cb63218e4b611aec61b421d31e6eb1828567b382` and retains its MIT license plus the applicable GCC GPL-3.0 with Runtime Library Exception 3.1, Reference-LAPACK/ReferenceBLAS, and separate Intel LAPACKE license notices under `assets/solvers/nmajs-cb63218e4b611aec61b421d31e6eb1828567b382/`. Only the numerical geometry, diagonalization modules, required WASM runtime, and original notices are published.
 
 ## OpenMM explicit Lennard–Jones pair
@@ -81,7 +83,7 @@ The viewer displays only caller-labeled generic points shifted to their unweight
 
 ## Release acceptance route
 
-The former OCL-only private pilot is disabled because it cannot stage the QFT runtime under the required workflow gate or verify the complete registry. Use the manually dispatched, default-branch-only `dataviewer-pages.yml` workflow for hosted source staging, packaged Chrome checks, and final published-origin acceptance. The normal release workflow checks all fourteen registered routes and retains bounded JSON plus PNG evidence.
+The former OCL-only private pilot is disabled because it cannot stage the QFT runtime under the required workflow gate or verify the complete registry. Use the manually dispatched, default-branch-only `dataviewer-pages.yml` workflow for hosted source staging, packaged Chrome checks, and final published-origin acceptance. The normal release workflow checks all fifteen registered routes and retains bounded JSON plus PNG evidence.
 
 ## Completion boundary
 

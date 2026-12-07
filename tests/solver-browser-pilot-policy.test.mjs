@@ -90,6 +90,21 @@ test('current solver browser checker covers all fifteen integrated numeric and P
   assert.match(checker, /first-party-anm-gamma2-matches-double-spectrum-and-half-fluctuation-reference/u);
   assert.match(checker, /first-party-anm-disconnected-planar-extra-mode-and-partial-degeneracy-reject-without-stale-output/u);
   assert.match(checker, /first-party-anm-cancel-and-clear-remove-worker-result-and-geometry/u);
+  assert.match(checker, /first-party-anm-mass-weighted-reference-cases-and-tolerances-are-bound/u);
+  assert.match(checker, /first-party-anm-five-mass-weighted-human-script-export-cases-match-frozen-reference-and-contained-3d/u);
+  assert.match(checker, /19494be4185ab7532f6e03e45831703ff7c0a65c2c8a378f9ab5ebc7273b2fa1/u);
+  assert.match(solverRegistry, /runFirstPartyANMVariant/u);
+  assert.match(solverRegistry, /relativeMasses/u);
+  assert.match(siteBuilder, /massWeightedAnmCases/);
+  assert.match(siteBuilder, /firstPartyMassWeightedAnmSourceGate/u);
+  assert.match(siteBuilder, /0\), 132\)/u);
+  assert.match(checker, /Math\.abs\(actual\.value - expected\.value\) <= 1e-9/u);
+  assert.match(checker, /<= 1e-12/u);
+  assert.match(checker, /conditionalBothActorsBothPhases:528/u);
+
+  for (const name of ['mass-anm-tetrahedron-unit-full','mass-anm-tetrahedron-uniform4-full','mass-anm-tetrahedron-heavy-apex-full','mass-anm-tetrahedron-heavy-apex-lowest-pair','mass-anm-tetrahedron-heavy-apex-spring4']) assert.match(checker, new RegExp(name, 'u'));
+  for (const name of ['first-party-anm-mass-unit-full.png','first-party-anm-mass-uniform4-full.png','first-party-anm-mass-heavy-apex-full.png','first-party-anm-mass-heavy-apex-lowest-pair.png','first-party-anm-mass-heavy-apex-spring4.png']) assert.match(checker, new RegExp(name.replaceAll('.', '\\.'), 'u'));
+
   assert.match(checker, /first-party-distance-geometry-tetrahedron-human-script-export-and-contained-labeled-3d-match-frozen-reference/u);
   assert.match(checker, /first-party-distance-geometry-non-euclidean-rank-four-and-invalid-input-reject-without-stale-output/u);
   assert.match(checker, /first-party-distance-geometry-cancel-and-clear-abort-worker-and-remove-output-and-geometry/u);
@@ -177,7 +192,7 @@ test('current solver browser checker covers all fifteen integrated numeric and P
   assert.match(siteBuilder, /fa97bc574efdcfcfbb516a5b39a12640ad4e055edfbb3f2aa3a32075852181e0/u);
   assert.match(checker, /openmm-lj-curated-fixture-is-bound/u);
   assert.match(checker, /openmm-lj-four-curated-cases-match-frozen-reference-with-human-script-and-export/u);
-  assert.match(checker, /evidence\.checks\.length, 126/u);
+  assert.match(checker, /evidence\.checks\.length, 128/u);
   assert.match(pagesWorkflow, /tests\/lammps-lj-curated-fixture\.test\.mjs/u);
   assert.match(pagesWorkflow, /tests\/first-party-gnm-correlation\.test\.mjs/u);
   assert.match(checker, /published-research-directory-separates-fifteen-integrated-routes-from-five-current-deferred-candidates/u);

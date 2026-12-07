@@ -9,7 +9,7 @@ import { lammpsDispatcher } from './adapters/lammps-dispatcher.mjs';
 import { runWebgpuQCpuH2 } from './adapters/webgpu-q-adapter.mjs';
 import { runHuckelPi } from './adapters/huckel-pi-adapter.mjs';
 import { runFirstPartyGNM } from './adapters/first-party-gnm-adapter.mjs';
-import { runFirstPartyANM } from './adapters/first-party-anm-adapter.mjs';
+import { runFirstPartyANMVariant } from './adapters/first-party-anm-dispatcher.mjs';
 import { runFirstPartyDistanceGeometry } from './adapters/first-party-distance-geometry-adapter.mjs';
 import { runFirstPartyProperSuperposition } from './adapters/first-party-proper-superposition-adapter.mjs';
 import { runFirstPartyMassInertia } from './adapters/first-party-mass-inertia-adapter.mjs';
@@ -285,10 +285,10 @@ export const solverRegistry = Object.freeze([Object.freeze({
 }), Object.freeze({
   id: 'first-party-anm',
   name: 'First-party anisotropic network model',
-  description: 'Compute the central-force Hessian spectrum and relative, uncalibrated node fluctuation traces for a supplied spatial contact network. Coordinates define contacts, spring directions, and the 3D display.',
+  description: 'Compute a supplied-coordinate central-force network spectrum. The original five-field model reports relative fluctuation traces; an explicit six-field variant accepts caller-supplied relative masses and reports mass-weighted model eigenvalues and relative angular-frequency factors. Coordinates define contacts, spring directions, and the 3D display.',
   status: 'Browser adapter',
   browserExecution: 'First-party JavaScript and the shared first-party symmetric eigensolver run in a disposable same-origin module worker; no external engine, package, or service is used.',
-  outputEvidence: 'Reports all selected positive Hessian eigenvalues, the six rigid zero-mode count, relative uncalibrated per-site fluctuation traces, exact distance-defined contacts, and the supplied 3D coordinates.',
+  outputEvidence: 'The original five-field model reports selected positive eigenvalues and relative fluctuation traces. The six-field relative-mass variant reports selected mass-weighted eigenvalues and square-root relative model angular-frequency factors, exact contacts, and supplied coordinates; these arbitrary model quantities are not physical frequencies or calibrated molecular outputs.',
   inputExample: {
     name: 'anm-tetrahedron-full-gamma1',
     coordinatesAngstrom: [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]],
@@ -305,21 +305,27 @@ export const solverRegistry = Object.freeze([Object.freeze({
       name: 'anm-tetrahedron-full-gamma2', coordinatesAngstrom: [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]],
       cutoffAngstrom: 3, modeCount: 6, springScale: 2,
     } },
+    { id: 'mass-anm-tetrahedron-unit-full', label: 'Unit relative masses · full modes', input: {"name":"mass-anm-tetrahedron-unit-full","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":1,"relativeMasses":[1,1,1,1]} },
+    { id: 'mass-anm-tetrahedron-uniform4-full', label: 'Uniform relative masses 4 · full modes', input: {"name":"mass-anm-tetrahedron-uniform4-full","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":1,"relativeMasses":[4,4,4,4]} },
+    { id: 'mass-anm-tetrahedron-heavy-apex-full', label: 'Heavy apex relative mass 4 · full modes', input: {"name":"mass-anm-tetrahedron-heavy-apex-full","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":1,"relativeMasses":[4,1,1,1]} },
+    { id: 'mass-anm-tetrahedron-heavy-apex-lowest-pair', label: 'Heavy apex relative mass 4 · lowest two modes', input: {"name":"mass-anm-tetrahedron-heavy-apex-lowest-pair","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":2,"springScale":1,"relativeMasses":[4,1,1,1]} },
+    { id: 'mass-anm-tetrahedron-heavy-apex-spring4', label: 'Heavy apex relative mass 4 · spring scale 4', input: {"name":"mass-anm-tetrahedron-heavy-apex-spring4","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":4,"relativeMasses":[4,1,1,1]} },
   ],
   evidence: [
     { title: 'Eyal, Yang & Bahar, 2006 · Anisotropic network model: systematic evaluation and a new web interface', url: 'https://academic.oup.com/bioinformatics/article/22/21/2619/251345', checkedAt: '2026-12-06' },
     { title: 'Eyal, Yang & Bahar, 2006 · University of Pittsburgh PDF', url: 'https://anm.csb.pitt.edu/anmdocs/2619.pdf', checkedAt: '2026-12-06' },
     { title: 'ANM covariance, pseudoinverse, and rigid modes', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3294121/', checkedAt: '2026-12-06' },
   ],
-  licenseNotice: 'The first-party ANM adapter, contract, worker, core, and shared numerical helper are covered by the existing Crystal Developer repository MIT License.',
+  licenseNotice: 'The first-party ANM adapters, dispatcher, contracts, workers, cores, and shared numerical helper are covered by the existing Crystal Developer repository MIT License.',
   licenseUrl: '../../LICENSE',
   limits: [
-    'This is an original first-party anisotropic central-force network technique with exactly five input fields: name, coordinatesAngstrom, cutoffAngstrom, modeCount, and springScale. It accepts 4–20 supplied sites and requires a connected network with exactly six rigid zero modes.',
+    'The original five-field ANM mode uses exactly these input fields: name, coordinatesAngstrom, cutoffAngstrom, modeCount, and springScale. It accepts 4–20 supplied sites and requires a connected network with exactly six rigid zero modes.',
     'Coordinates determine strict distance-based contacts and central-force directions; contact lines are not chemical bonds. Geometry is shown as supplied and is not optimized.',
-    'Eigenvalues use arbitrary model spring-scale units. Per-site outputs are relative, uncalibrated displacement-covariance traces, not B-factors. No atomistic energy, molecular dynamics, masses, physical frequencies, physical spring calibration, or unique individual degenerate-mode directions are computed.',
+    'In the original five-field mode, eigenvalues use arbitrary model spring-scale units and per-site outputs are relative, uncalibrated displacement-covariance traces, not B-factors. That mode does not compute atomistic energy, molecular dynamics, masses, physical frequencies, physical spring calibration, or unique individual degenerate-mode directions.',
     'This is distinct from nmaJS GNM and does not modify or fall back to it. The network and matrix methods share only the symmetric eigensolver helper.',
+    'The explicit mass-weighted variant adds exactly one caller-supplied relativeMasses array to those five fields and uses the original central-force contact Hessian with relative mass weighting. This variant accepts 4-8 supplied sites within +/-20 Angstrom and one relative mass in [1,16] per site; the separate original mode retains its 4-20-site scope. It reports arbitrary-model eigenvalues and square-root relative model angular-frequency factors only; these are not physical frequencies, atom masses, covariance, forces, energy, or molecular dynamics.',
   ],
-  run: runFirstPartyANM,
+  run: runFirstPartyANMVariant,
 }), Object.freeze({
   id: 'first-party-distance-geometry',
   name: 'First-party complete distance geometry',
