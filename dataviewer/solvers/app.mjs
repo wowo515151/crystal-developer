@@ -241,7 +241,8 @@ function renderNetwork(network) {
   el.viewerStatus.textContent = 'GRAPH · INTERACTIVE 3D';
   el.camera.disabled = false;
   const coordinateMeaning = network.coordinatesMeaning || 'Caller-provided coordinates are shown as supplied; graph edges follow the method-specific input.';
-  el.geometryNote.textContent = `${network.label} · ${network.edgeMeaning} ${network.nodeValueMeaning ? `Node size/color: ${network.nodeValueMeaning}` : ''} ${coordinateMeaning} This visualization does not imply chemical bonds or unique motion directions.`;
+  const nodeValueScaleNote = network.nodeValues ? 'Node colors and sphere sizes use a separate visual scale for each result; compare exact node values in Full result JSON.' : '';
+  el.geometryNote.textContent = `${network.label} · ${network.edgeMeaning} ${network.nodeValueMeaning ? `Node size/color: ${network.nodeValueMeaning}` : ''} ${nodeValueScaleNote} ${coordinateMeaning} This visualization does not imply chemical bonds or unique motion directions.`;
 }
 
 function showResult(result) {
