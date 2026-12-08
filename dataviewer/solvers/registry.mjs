@@ -488,10 +488,10 @@ export const solverRegistry = Object.freeze([Object.freeze({
 }), Object.freeze({
   id: 'first-party-point-charge-coulomb',
   name: 'First-party reduced point-charge Coulomb descriptors',
-  description: 'Evaluate static pair energy, per-site potential, and force from caller-supplied point coordinates and signed charges in an arbitrary reduced k=1 model. The viewer shows only supplied points shifted to their arithmetic center.',
+  description: 'Evaluate static pair energy, per-site potential, and force from caller-supplied point coordinates and signed charges in an arbitrary reduced k=1 model; optionally query uncharged points for source potential and signed field. Probe points shift by the source-only arithmetic center for display.',
   status: 'Browser adapter',
   browserExecution: 'Original first-party JavaScript runs in a disposable same-origin module worker; no external engine, package, service, or charge assignment is used.',
-  outputEvidence: 'Reports 11 global descriptors plus potential and three force components per site, together with caller-labeled centered points and no graph edges.',
+  outputEvidence: 'Reports 11 global descriptors plus potential and three force components per site; optional uncharged query probes add potential and three signed field components each. Displays caller-labeled centered points without graph edges.',
   inputExample: {
     name: 'repulsive-pair-3-4-5', coordinatesReduced: [[0, 0, 0], [3, 4, 0]],
     chargesReduced: [1, 1], siteLabels: ['L', 'R'],
@@ -510,6 +510,11 @@ export const solverRegistry = Object.freeze([Object.freeze({
       name: 'oblique-scaled-triangle', coordinatesReduced: [[3, -2, 5], [30, 34, -55], [-77, 58, 5]],
       chargesReduced: [2, -4, 6], siteLabels: ['A', 'B', 'C'],
     } },
+
+    { id: 'probe-equal-pair-midpoint-and-off-axis', label: 'Equal charges · zero and nonzero query fields', input: {"name":"probe-equal-pair-midpoint-and-off-axis","coordinatesReduced":[[-3,0,0],[3,0,0]],"chargesReduced":[1,1],"siteLabels":["SrcL","SrcR"],"probeCoordinatesReduced":[[0,0,0],[0,4,0]],"probeLabels":["Qry0","QryY"]} },
+    { id: 'probe-dipole-midpoint-and-equator', label: 'Opposite charges · zero potential, nonzero field', input: {"name":"probe-dipole-midpoint-and-equator","coordinatesReduced":[[-3,0,0],[3,0,0]],"chargesReduced":[1,-1],"siteLabels":["SrcPlus","SrcMinus"],"probeCoordinatesReduced":[[0,0,0],[0,4,0]],"probeLabels":["Qry0","QryY"]} },
+    { id: 'probe-oblique-three-dimensional', label: 'Mixed charges · oblique three-dimensional queries', input: {"name":"probe-oblique-three-dimensional","coordinatesReduced":[[0,-26,17],[6,22,-7]],"chargesReduced":[2,-1],"siteLabels":["SrcA","SrcB"],"probeCoordinatesReduced":[[19,-18,-23],[-13,14,33]],"probeLabels":["QryPlus","QryMinus"]} },
+    { id: 'probe-oblique-double-length', label: 'Mixed charges · doubled lengths and shifted origin', input: {"name":"probe-oblique-double-length","coordinatesReduced":[[5,-49,30],[17,47,-18]],"chargesReduced":[2,-1],"siteLabels":["SrcA","SrcB"],"probeCoordinatesReduced":[[43,-33,-50],[-21,31,62]],"probeLabels":["QryPlus","QryMinus"]} },
   ],
   evidence: [
     { title: 'OpenStax University Physics · Coulomb law and force superposition', url: 'https://openstax.org/books/university-physics-volume-2/pages/5-3-coulombs-law', checkedAt: '2026-12-06' },
@@ -518,10 +523,10 @@ export const solverRegistry = Object.freeze([Object.freeze({
   licenseNotice: 'The original first-party point-charge adapter, contract, worker, and core are covered by the existing Crystal Developer repository MIT License.',
   licenseUrl: '../../LICENSE',
   limits: [
-    'Exactly four JSON fields: name, coordinatesReduced, chargesReduced, and siteLabels; 2–32 sites, finite coordinates within ±200 reduced length, charges within ±8 reduced charge, and pair separation at least 0.001 reduced length.',
+    'Exactly four JSON fields for the original calculation, or those four plus both probeCoordinatesReduced and probeLabels; 2–32 sources, 1–15 uncharged probes, finite coordinates within ±200 reduced length, charges within ±8 reduced charge, and every source-source, source-probe, and probe-probe separation at least 0.001 reduced length.',
     'All numbers use one arbitrary reduced Coulomb convention with k=1. Display uses one Angstrom per reduced length only; no physical energy, length, charge, or molecular accuracy is claimed.',
-    'This is a static supplied-point-charge model only. It does not assign atom charges or infer atom identity, bonds, dielectric, solvent, periodicity, cutoff, softening, optimization, dynamics, or quantum behavior.',
-    'The scene shows caller-labeled points shifted to the unweighted arithmetic coordinate center, with no edges or force arrows. It does not visualize interactions or infer chemical structure.',
+    'This is a static supplied-point-charge model with optional uncharged query points. Queries report the supplied source charges’ reduced k=1 potential and signed field; they do not enter source interactions. It does not assign atom charges or infer atom identity, bonds, dielectric, solvent, periodicity, cutoff, softening, optimization, dynamics, or quantum behavior.',
+    'The scene shows caller-labeled source points shifted to their unweighted arithmetic center; query points are shifted by that same source-only center. It shows no edges or force arrows, visualizes no interactions, and infers no chemical structure.',
   ],
   run: runFirstPartyPointChargeCoulomb,
 }), Object.freeze({

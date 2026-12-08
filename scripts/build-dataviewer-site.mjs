@@ -188,6 +188,16 @@ const firstPartyPointChargeFixtureSha256 = sha256(firstPartyPointChargeFixtureBy
 assert.equal(firstPartyPointChargeFixtureSha256, '230a832790474ab0318de757c3978953788a2af17208beabbe3ad750f6398003', 'frozen first-party point-charge reference changed');
 assert.equal(firstPartyPointChargeFixtureBytes.length, 58182, 'point-charge reference must retain exact LF bytes');
 assert.equal(firstPartyPointChargeFixtureBytes.includes(0x0d), false, 'point-charge fixture must be LF-only');
+const firstPartyCoulombProbeFixturePath = 'tests/fixtures/first-party-coulomb-field-probes-reference.json';
+const firstPartyCoulombProbeFixtureBytes = readFileSync(path.join(root, firstPartyCoulombProbeFixturePath));
+const firstPartyCoulombProbeFixtureSha256 = sha256(firstPartyCoulombProbeFixtureBytes);
+assert.equal(firstPartyCoulombProbeFixtureSha256, 'f0cbb43bf31680b3a81a081858fd46ce97b88b6c23a19a5b34eeac15a5dd102b', 'frozen Coulomb probe reference changed');
+assert.equal(firstPartyCoulombProbeFixtureBytes.length, 108742);
+assert.equal(firstPartyCoulombProbeFixtureBytes.includes(0x0d), false, 'Coulomb probe fixture must be LF-only');
+const firstPartyCoulombProbeFixture = JSON.parse(firstPartyCoulombProbeFixtureBytes.toString('utf8'));
+assert.equal(firstPartyCoulombProbeFixture.cases.length, 4);
+assert.equal(firstPartyCoulombProbeFixture.countSummary.orderedMetricValues, 108);
+assert.equal(firstPartyCoulombProbeFixture.countSummary.centeredCoordinateComponents, 48);
 const firstPartyPointChargeFixture = JSON.parse(firstPartyPointChargeFixtureBytes.toString('utf8'));
 assert.deepEqual(firstPartyPointChargeFixture.model.inputContract.exactKeys, ['name', 'coordinatesReduced', 'chargesReduced', 'siteLabels']);
 assert.equal(firstPartyPointChargeFixture.cases.length, 4);
@@ -325,6 +335,15 @@ const record = {
     candidateCount: solverCatalogue.candidates.length, implementedCount: solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented').length,
     researchOnlyCount: solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'research-only').length,
     skippedCount: solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length,
+    firstPartyCoulombFieldProbeSourceGate: { sourceOnly: true, path: firstPartyCoulombProbeFixturePath,
+      bytes: firstPartyCoulombProbeFixtureBytes.length, sha256: firstPartyCoulombProbeFixtureSha256,
+      caseIds: firstPartyCoulombProbeFixture.cases.map(item => item.id),
+      metricCountsPerCase: firstPartyCoulombProbeFixture.cases.map(item => item.metricsInContractOrder.length),
+      centeredCoordinateComponentsPerCase: firstPartyCoulombProbeFixture.cases.map(item => item.centeredCoordinates.length * 3),
+      numericReferenceScalarsPerActorPhase: 156, metricValuesPerActorPhase: 108, centeredCoordinateComponentsPerActorPhase: 48,
+      conditionalBothActorsBothPhases: 624,
+      tolerances: firstPartyCoulombProbeFixture.materializedTolerancesByType,
+      note: 'Frozen reduced-unit analytical query-probe expectations for source and browser checks; fixture remains source-only and is not published.' },
     firstPartyGnmVerificationFixtures: { sourceOnly: true, files: firstPartyGnmFixtures,
       note: 'Hash-bound fixtures used by the hosted Chrome checker; the prior 1CRN regression data is not copied into the public site bundle.' },
     firstPartyGnmCorrelationVerification: { sourceOnly: true, path: 'tests/fixtures/first-party-gnm-correlation-reference-v2.json',

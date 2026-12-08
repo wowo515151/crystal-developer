@@ -102,12 +102,22 @@ test('published catalogue distinguishes fifteen integrated routes, deferred cand
   assert.match(pointCharge.reason, /original first-party static point-charge calculation/u);
   assert.match(pointCharge.reason, /no physical molecular energy or accuracy claim/u);
   assert.match(pointCharge.proofStatus, /four frozen rational analytical cases/u);
+  assert.match(pointCharge.proofStatus, /Four additional frozen query-probe references require the normal hosted checks/u);
   assert.ok(pointCharge.primaryLinks.some(link => link.url === 'https://openstax.org/books/university-physics-volume-2/pages/5-3-coulombs-law'));
   assert.ok(pointCharge.primaryLinks.some(link => link.url === 'https://openstax.org/books/university-physics-volume-2/pages/7-1-electric-potential-energy'));
   const pointChargeRoute = getSolver('first-party-point-charge-coulomb');
   assert.equal(typeof pointChargeRoute.run, 'function');
   assert.deepEqual(Object.keys(pointChargeRoute.inputExample).sort(), ['chargesReduced', 'coordinatesReduced', 'name', 'siteLabels']);
-  assert.equal(pointChargeRoute.curatedExamples.length, 4);
+  assert.equal(pointChargeRoute.curatedExamples.length, 8);
+  assert.deepEqual(pointChargeRoute.curatedExamples.slice(4).map(item => item.id), [
+    'probe-equal-pair-midpoint-and-off-axis', 'probe-dipole-midpoint-and-equator',
+    'probe-oblique-three-dimensional', 'probe-oblique-double-length',
+  ]);
+  assert.ok(pointChargeRoute.curatedExamples.slice(4).every(item => Object.keys(item.input).length === 6
+    && Object.hasOwn(item.input, 'probeCoordinatesReduced') && Object.hasOwn(item.input, 'probeLabels')));
+  assert.deepEqual(Object.keys(pointChargeRoute.inputExample).sort(), ['chargesReduced', 'coordinatesReduced', 'name', 'siteLabels']);
+  assert.match(pointChargeRoute.limits.join(' '), /source-probe.*probe-probe separation.*0\.001 reduced length/u);
+  assert.match(pointChargeRoute.limits.join(' '), /uncharged query points.*do not enter source interactions/u);
   const debye = implemented.find(candidate => candidate.id === 'first-party-debye-point-scattering');
   assert.match(debye.proofStatus, /four frozen interval-rigorous analytical reference cases/u);
   assert.match(debye.reason, /no form-factor, material, solvent, experimental, or molecular-accuracy claim/u);

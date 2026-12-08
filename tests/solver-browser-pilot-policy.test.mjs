@@ -17,6 +17,10 @@ const solverRegistry = readFileSync(new URL('../dataviewer/solvers/registry.mjs'
 const harmonicContract = readFileSync(new URL('../dataviewer/solvers/adapters/openmm-harmonic-bond-contract.mjs', import.meta.url), 'utf8');
 const openmmAngleFixtureBytes = readFileSync(new URL('./fixtures/openmm-harmonic-angle-curated-reference.json', import.meta.url));
 const openmmAngleFixture = JSON.parse(openmmAngleFixtureBytes.toString('utf8'));
+const coulombProbeFixtureBytes = readFileSync(new URL('./fixtures/first-party-coulomb-field-probes-reference.json', import.meta.url));
+const coulombProbeFixture = JSON.parse(coulombProbeFixtureBytes.toString('utf8'));
+const pointChargeContractSource = readFileSync(new URL('../dataviewer/solvers/adapters/first-party-point-charge-coulomb-contract.mjs', import.meta.url), 'utf8');
+const pointChargeCoreSource = readFileSync(new URL('../dataviewer/solvers/adapters/first-party-point-charge-coulomb-core.mjs', import.meta.url), 'utf8');
 
 test('retired OCL-only pilot is disabled after registry expansion', () => {
   assert.match(workflow, /workflow_dispatch:/u);
@@ -39,8 +43,8 @@ test('OpenMM harmonic cases use existing human/script controls and the frozen co
   assert.match(solverRegistry, /run: runOpenMMVariant/u);
   assert.match(harmonicContract, /One explicitly supplied generic harmonic interaction; not inferred chemistry or a chemical bond assignment\./u);
   assert.match(harmonicContract, /\['OpenMM harmonic-bond potential energy', 'kJ\/mol'\]/u);
-  assert.match(checker, /currentCuratedTotal, 71/u);
-  assert.match(checker, /evidence\.checks\.length, 136/u);
+  assert.match(checker, /currentCuratedTotal, 75/u);
+  assert.match(checker, /evidence\.checks\.length, 139/u);
   assert.equal(openmmAngleFixture.cases.length, 4);
   assert.deepEqual(openmmAngleFixture.tolerances, { energyKjMol: 1e-9, forceKjMolNm: 1e-7, positionsAngstrom: 1e-8, relativeTolerance: 0 });
   assert.match(checker, /798c0fb4a655fa4a1028542fefe0cb9e5af24f6bb9b29bf13423359f0dce226f/u);
@@ -170,7 +174,7 @@ test('current solver browser checker covers all fifteen integrated numeric and P
   assert.match(checker, /first-party-proper-superposition-weighted-invalid-and-nonunique-inputs-clear-success-without-manual-clear/u);
   assert.match(siteBuilder, /firstPartyWeightedProperSuperpositionFixtureSha256/u);
   assert.match(siteBuilder, /b7d45d107dd895e7e8255cc619913b0f7319725eac6e57eb40df1fe82c2da3d2/u);
-  assert.match(checker, /evidence\.checks\.length, 136/u);
+  assert.match(checker, /evidence\.checks\.length, 139/u);
   assert.match(checker, /first-party-mass-inertia-six-frozen-fixtures-and-post-inspection-diagnostic-are-bound/u);
   assert.match(checker, /first-party-mass-inertia-six-human-script-export-fixtures-and-contained-labeled-points/u);
   assert.match(checker, /first-party-mass-inertia-small-transverse-diagnostic-matches-componentwise-frozen-reference/u);
@@ -186,6 +190,14 @@ test('current solver browser checker covers all fifteen integrated numeric and P
   assert.match(checker, /first-party-point-charge-coulomb-cancel-and-clear-abort-worker-and-remove-result/u);
   assert.match(checker, /first-party-point-charge-coulomb-script-accessors-and-tojson-rejected-without-invocation/u);
   assert.match(checker, /first-party-point-charge-coulomb-same-origin-worker-strict-csp-remains-clean/u);
+  assert.match(checker, /first-party-point-charge-coulomb-probe-frozen-fixture-binding/u);
+  assert.match(checker, /first-party-point-charge-coulomb-four-probe-cases-human-script-export-and-contained-scene/u);
+  assert.match(checker, /first-party-point-charge-coulomb-probe-maximum-count-and-success-then-invalid-clear/u);
+  assert.match(siteBuilder, /first-party-coulomb-field-probes-reference\.json/u);
+  assert.match(siteBuilder, /f0cbb43bf31680b3a81a081858fd46ce97b88b6c23a19a5b34eeac15a5dd102b/u);
+  assert.match(checker, /conditionalBothActorsBothPhases: 624/u);
+  assert.match(checker, /actualHumanAndScriptMetricValuesPerPhase: 216/u);
+  assert.match(checker, /first-party-coulomb-field-probes\.png/u);
   assert.match(checker, /first-party-debye-point-scattering\.png/u);
   assert.match(checker, /first-party-debye-point-scattering-frozen-reference-fixture-is-bound/u);
   assert.match(checker, /first-party-debye-point-scattering-four-curated-cases-human-script-export-and-contained-default-scene/u);
@@ -247,7 +259,7 @@ test('current solver browser checker covers all fifteen integrated numeric and P
   assert.match(siteBuilder, /fa97bc574efdcfcfbb516a5b39a12640ad4e055edfbb3f2aa3a32075852181e0/u);
   assert.match(checker, /openmm-lj-curated-fixture-is-bound/u);
   assert.match(checker, /openmm-lj-four-curated-cases-match-frozen-reference-with-human-script-and-export/u);
-  assert.match(checker, /evidence\.checks\.length, 136/u);
+  assert.match(checker, /evidence\.checks\.length, 139/u);
   assert.match(pagesWorkflow, /tests\/lammps-lj-curated-fixture\.test\.mjs/u);
   assert.match(pagesWorkflow, /tests\/first-party-gnm-correlation\.test\.mjs/u);
   assert.match(checker, /published-research-directory-separates-fifteen-integrated-routes-from-five-current-deferred-candidates/u);
@@ -423,4 +435,44 @@ test('weighted proper checker helper accepts normalized point networks and rejec
     assert.ok(new RegExp(statusPattern, 'i').test(validationMessage), 'actual contract error must match the actual checker status pattern');
   `;
   runInNewContext(testBody, { assert, fixtureText, statusPattern }, { timeout: 100 });
+});
+
+test('Coulomb probe browser assertion helper matches the actual normalized original core', () => {
+  const helperStart = checker.indexOf('  const assertCoulombProbe = (result, fixtureCase, actor) =>');
+  const helperEnd = checker.indexOf('  const coulombProbeObservations = {};', helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart, 'extract only the pure Coulomb probe assertions');
+  const checkerHelper = checker.slice(helperStart, helperEnd);
+  const statusPattern = checker.match(/assert\.match\(invalidStatus,\s*\/([^/]+)\/u\)/u)?.[1];
+  assert.ok(statusPattern, 'extract the exact invalid-probe status matcher');
+  const fixtureText = JSON.stringify(coulombProbeFixture);
+  const contractBody = pointChargeContractSource.replace(/^import .*;\r?\n/gmu, '').replace(/^export /gmu, '');
+  const coreBody = pointChargeCoreSource.replace(/^import .*;\r?\n/gmu, '').replace(/^export /gmu, '');
+  const normalizerBody = adapterContractSource.replace(/^export /gmu, '');
+  const testBody = `
+    const fixture = JSON.parse(fixtureText);
+    const validateInput = (() => { ${contractBody}\n return validateFirstPartyPointChargeCoulombInput; })();
+    const calculate = (() => { const validateFirstPartyPointChargeCoulombInput = validateInput; ${coreBody}\n return calculateFirstPartyPointChargeCoulomb; })();
+    const normalize = (() => { ${normalizerBody}\n return validateSolverResult; })();
+    const finite = (value, label) => assert.ok(Number.isFinite(value), label);
+    ${checkerHelper}
+    for (const fixtureCase of fixture.cases) {
+      const result = normalize(calculate(fixtureCase.input));
+      assertCoulombProbe(result, fixtureCase, 'normalized original core');
+    }
+    const good = normalize(calculate(fixture.cases[0].input));
+    const colored = { ...good, network: { ...good.network, nodeValues: [1, 1, 1, 1] } };
+    assert.throws(() => assertCoulombProbe(colored, fixture.cases[0], 'colored mutation'), new RegExp('no charge/color field', 'u'));
+    const metricChanged = JSON.parse(JSON.stringify(good));
+    metricChanged.metrics[19].value += 1e-5;
+    assert.throws(() => assertCoulombProbe(metricChanged, fixture.cases[0], 'metric mutation'), /differs from frozen analytic reference/u);
+    const coordinateChanged = JSON.parse(JSON.stringify(good));
+    coordinateChanged.network.nodeCoordinatesAngstrom[0][0] += 0.1;
+    assert.throws(() => assertCoulombProbe(coordinateChanged, fixture.cases[0], 'coordinate mutation'), new RegExp('centered coordinate 0/0', 'u'));
+    const invalid = JSON.parse(JSON.stringify(fixture.cases[0].input));
+    invalid.probeCoordinatesReduced[0] = [...invalid.coordinatesReduced[0]];
+    let actualStatus = '';
+    try { calculate(invalid); } catch (error) { actualStatus = 'FIRST_PARTY_POINT_CHARGE_COULOMB_INPUT_OR_MODEL_REJECTED (calculation): ' + error.name + ': ' + error.message; }
+    assert.match(actualStatus, new RegExp(statusPattern, 'u'));
+  `;
+  runInNewContext(testBody, { assert, fixtureText, statusPattern, adapterContractSource, pointChargeContractSource, pointChargeCoreSource }, { timeout: 200 });
 });

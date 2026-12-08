@@ -1,7 +1,10 @@
 const REQUIRED_KEYS = ['name', 'coordinatesReduced', 'chargesReduced', 'siteLabels'];
+const OPTIONAL_PROBE_KEYS = ['probeCoordinatesReduced', 'probeLabels'];
 const MAX_INPUT_CHARS = 32_000;
 const MIN_SITES = 2;
 const MAX_SITES = 32;
+const MIN_PROBES = 1;
+const MAX_PROBES = 15;
 const MAX_COORDINATE = 200;
 const MAX_CHARGE = 8;
 const MIN_PAIR_SEPARATION = 0.001;
@@ -43,14 +46,19 @@ function inertArray(values) {
 export function validateFirstPartyPointChargeCoulombInput(value) {
   if (!isPlainRecord(value)) throw new TypeError('Point-charge input must be a plain JSON object.');
   const keys = Reflect.ownKeys(value);
-  if (keys.length !== REQUIRED_KEYS.length
-    || keys.some(key => typeof key !== 'string' || !REQUIRED_KEYS.includes(key))
-    || REQUIRED_KEYS.some(key => !Object.hasOwn(value, key))) {
-    throw new TypeError(`Point-charge input must contain exactly: ${REQUIRED_KEYS.join(', ')}.`);
+  const hasProbeCoordinates = Object.hasOwn(value, OPTIONAL_PROBE_KEYS[0]);
+  const hasProbeLabels = Object.hasOwn(value, OPTIONAL_PROBE_KEYS[1]);
+  const allowedKeys = hasProbeCoordinates && hasProbeLabels
+    ? [...REQUIRED_KEYS, ...OPTIONAL_PROBE_KEYS] : REQUIRED_KEYS;
+  if (keys.length !== allowedKeys.length
+    || keys.some(key => typeof key !== 'string' || !allowedKeys.includes(key))
+    || REQUIRED_KEYS.some(key => !Object.hasOwn(value, key))
+    || hasProbeCoordinates !== hasProbeLabels) {
+    throw new TypeError(`Point-charge input must contain exactly ${REQUIRED_KEYS.join(', ')} and optionally both ${OPTIONAL_PROBE_KEYS.join(', ')}.`);
   }
 
   const raw = Object.create(null);
-  for (const key of REQUIRED_KEYS) {
+  for (const key of allowedKeys) {
     const descriptor = Object.getOwnPropertyDescriptor(value, key);
     if (!descriptor || !Object.hasOwn(descriptor, 'value')) {
       throw new TypeError('Point-charge input fields must be ordinary data properties.');
@@ -92,6 +100,56 @@ export function validateFirstPartyPointChargeCoulombInput(value) {
   }
   if (new Set(siteLabels).size !== coordinateLength) throw new RangeError('Site labels must be unique.');
 
+  let probeCoordinatesReduced;
+  let probeLabels;
+  if (hasProbeCoordinates) {
+    const probeLength = Array.isArray(raw.probeCoordinatesReduced)
+      ? Object.getOwnPropertyDescriptor(raw.probeCoordinatesReduced, 'length')?.value : 0;
+    if (!Number.isSafeInteger(probeLength) || probeLength < MIN_PROBES || probeLength > MAX_PROBES) {
+      throw new RangeError(`Provide ${MIN_PROBES}-${MAX_PROBES} probes with dense coordinate triples.`);
+    }
+    const rawProbeCoordinates = readDenseArray(raw.probeCoordinatesReduced, probeLength);
+    const rawProbeLabels = readDenseArray(raw.probeLabels, probeLength);
+    if (!rawProbeCoordinates || !rawProbeLabels) {
+      throw new TypeError('Probe coordinates and labels must be ordinary dense arrays with no extra properties.');
+    }
+    probeCoordinatesReduced = new Array(probeLength);
+    for (let probe = 0; probe < probeLength; probe++) {
+      const point = readDenseArray(rawProbeCoordinates[probe], 3);
+      if (!point) throw new TypeError('Each probe coordinate must be an ordinary dense triple with no extra properties.');
+      for (let axis = 0; axis < 3; axis++) {
+        if (!finiteNumber(point[axis]) || Math.abs(point[axis]) > MAX_COORDINATE) {
+          throw new RangeError(`Probe coordinates must be finite triples within +/-${MAX_COORDINATE} reduced length.`);
+        }
+      }
+      probeCoordinatesReduced[probe] = point;
+    }
+    if (!rawProbeLabels.every(label => typeof label === 'string'
+      && /^[A-Za-z0-9._-]{1,20}$/u.test(label))) {
+      throw new TypeError('Provide one compact 1-20 character ASCII label per probe.');
+    }
+    probeLabels = rawProbeLabels;
+    if (new Set([...siteLabels, ...probeLabels]).size !== coordinateLength + probeLength) {
+      throw new RangeError('Source and probe labels must be globally unique.');
+    }
+    for (let probe = 0; probe < probeLength; probe++) {
+      for (let site = 0; site < coordinateLength; site++) {
+        const distance = Math.hypot(...[0, 1, 2].map(axis =>
+          probeCoordinatesReduced[probe][axis] - coordinatesReduced[site][axis]));
+        if (!Number.isFinite(distance) || distance < MIN_PAIR_SEPARATION) {
+          throw new RangeError(`Every source-probe pair must be separated by at least ${MIN_PAIR_SEPARATION} reduced length, including zero-charge sources.`);
+        }
+      }
+      for (let other = 0; other < probe; other++) {
+        const distance = Math.hypot(...[0, 1, 2].map(axis =>
+          probeCoordinatesReduced[probe][axis] - probeCoordinatesReduced[other][axis]));
+        if (!Number.isFinite(distance) || distance < MIN_PAIR_SEPARATION) {
+          throw new RangeError(`Every probe pair must be separated by at least ${MIN_PAIR_SEPARATION} reduced length.`);
+        }
+      }
+    }
+  }
+
   for (let first = 0; first < coordinateLength; first++) {
     for (let second = first + 1; second < coordinateLength; second++) {
       const distance = Math.hypot(
@@ -115,6 +173,14 @@ export function validateFirstPartyPointChargeCoulombInput(value) {
   serializable.coordinatesReduced = inertArray(serializableCoordinates);
   serializable.chargesReduced = inertArray(chargesReduced);
   serializable.siteLabels = inertArray(siteLabels);
+  if (hasProbeCoordinates) {
+    const serializableProbeCoordinates = new Array(probeCoordinatesReduced.length);
+    for (let probe = 0; probe < probeCoordinatesReduced.length; probe++) {
+      serializableProbeCoordinates[probe] = inertArray(probeCoordinatesReduced[probe]);
+    }
+    serializable.probeCoordinatesReduced = inertArray(serializableProbeCoordinates);
+    serializable.probeLabels = inertArray(probeLabels);
+  }
   let encoded;
   try { encoded = JSON.stringify(serializable); }
   catch { throw new TypeError('Point-charge input copy could not be serialized.'); }
@@ -122,12 +188,17 @@ export function validateFirstPartyPointChargeCoulombInput(value) {
     throw new RangeError(`Point-charge input must be at most ${MAX_INPUT_CHARS} characters.`);
   }
 
-  return {
+  const sanitized = {
     name: raw.name,
     coordinatesReduced,
     chargesReduced,
     siteLabels,
   };
+  if (hasProbeCoordinates) {
+    sanitized.probeCoordinatesReduced = probeCoordinatesReduced;
+    sanitized.probeLabels = probeLabels;
+  }
+  return sanitized;
 }
 
 export const firstPartyPointChargeCoulombInputLimits = Object.freeze({

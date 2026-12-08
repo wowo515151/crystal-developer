@@ -1,0 +1,3388 @@
+{
+  "schema": "crystaldeveloper.coulomb-field-probes-reference.v1",
+  "state": "frozen-exposed-analytic-development-reference-not-browser-observations",
+  "generatedAtUTC": "2026-12-07T23:24:27.347097+00:00",
+  "pins": {
+    "design": {
+      "path": ".runtime/coulomb-field-probe-design-v1.json",
+      "bytes": 25647,
+      "sha256": "00283398b9c2b98cd0655bda007e19b79a998f09a61592c27002b57b2ffc0a17"
+    },
+    "rootDesignReview": {
+      "path": ".runtime/coulomb-field-probe-design-root-review-v1.json",
+      "bytes": 1868,
+      "sha256": "3b1179e203a6317ab51695f8a5ac526361e1f5032a69f99d17a67d5146402f02"
+    },
+    "generator": {
+      "path": ".runtime/coulomb-field-probe-reference-v1/generate-reference.py",
+      "bytes": 20376,
+      "sha256": "b67e8ed3535d5fb55ec7b0c113a256cc0fb4cf065b280bf4bc3a9cffa7fc4f03"
+    },
+    "protocol": {
+      "path": ".runtime/coulomb-field-probe-reference-v1/protocol.json",
+      "bytes": 9088,
+      "sha256": "b56c1e2e32905e93d6995461fcf4e1f7931c3727462e5113390d0b8b74311b00"
+    }
+  },
+  "scope": "Static k=1 reduced point-charge source descriptors and uncharged off-source potential/field queries; no new engine, physical calibration or molecular accuracy.",
+  "arithmeticMethod": "Exact Fraction source energy derivatives, query -gradient(V), rational isqrt distance proofs, source-only centering and proper-rotation/scale certificates. Decimal working precision110;100significant-digit witnesses and separately rounded binary64 values agree. No target implementation is imported or executed.",
+  "materializedTolerancesByType": {
+    "integer": {
+      "absolute": 0,
+      "relative": 0
+    },
+    "totalCharge": {
+      "absolute": 1e-12,
+      "relative": 0
+    },
+    "energyPotentialForceTorqueVirial": {
+      "absolute": 1e-12,
+      "relative": 1e-10
+    },
+    "minimumSeparation": {
+      "absolute": 1e-10,
+      "relative": 1e-12
+    },
+    "centeredCoordinate": {
+      "absolute": 1e-10,
+      "relative": 0
+    },
+    "probePotentialField": {
+      "absolute": 1e-12,
+      "relative": 1e-10
+    }
+  },
+  "countSummary": {
+    "cases": 4,
+    "sourceSitesPerCase": 2,
+    "probeSitesPerCase": 2,
+    "orderedMetricsPerCase": 27,
+    "coordinateComponentsPerCase": 12,
+    "orderedMetricValues": 108,
+    "centeredCoordinateComponents": 48,
+    "sourceMetricValues": 76,
+    "probeMetricValues": 32,
+    "sourceCoordinateComponents": 24,
+    "probeCoordinateComponents": 24,
+    "scalarReferencesPerActorPhase": 156,
+    "conditionalBothActorsBothPhasesComparisons": 624,
+    "meaning": "Reference expectations; zero browser observations or independently replayed browser values are supplied by this file."
+  },
+  "model": {
+    "sourceSiteCountRange": [
+      2,
+      32
+    ],
+    "probeCountWhenPresentRange": [
+      1,
+      15
+    ],
+    "couplingReduced": 1,
+    "probeCharge": "not present; query points are not sources",
+    "potentialDefinition": "sum_i q_i / |probe-source_i|",
+    "fieldDefinition": "sum_i q_i*(probe-source_i) / |probe-source_i|^3",
+    "displayCenter": "unweighted arithmetic center of source coordinates only",
+    "nodeOrder": "all caller-labeled sources, then all caller-labeled probes",
+    "edges": [],
+    "nodeValues": null
+  },
+  "cases": [
+    {
+      "id": "probe-equal-pair-midpoint-and-off-axis",
+      "label": "Equal charges · zero and nonzero query fields",
+      "input": {
+        "name": "probe-equal-pair-midpoint-and-off-axis",
+        "coordinatesReduced": [
+          [
+            -3,
+            0,
+            0
+          ],
+          [
+            3,
+            0,
+            0
+          ]
+        ],
+        "chargesReduced": [
+          1,
+          1
+        ],
+        "siteLabels": [
+          "SrcL",
+          "SrcR"
+        ],
+        "probeCoordinatesReduced": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            4,
+            0
+          ]
+        ],
+        "probeLabels": [
+          "Qry0",
+          "QryY"
+        ]
+      },
+      "sourceCenterExact": [
+        "0",
+        "0",
+        "0"
+      ],
+      "metricsInContractOrder": [
+        {
+          "label": "Site count",
+          "unit": "sites",
+          "exactFraction": "2",
+          "decimal100": "2.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+0",
+          "expected": 2.0,
+          "toleranceType": "integer",
+          "tolerance": {
+            "absolute": 0,
+            "relative": 0
+          }
+        },
+        {
+          "label": "Total supplied reduced charge",
+          "unit": "reduced charge",
+          "exactFraction": "2",
+          "decimal100": "2.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+0",
+          "expected": 2.0,
+          "toleranceType": "totalCharge",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 0
+          }
+        },
+        {
+          "label": "Pair potential energy",
+          "unit": "reduced energy",
+          "exactFraction": "1/6",
+          "decimal100": "1.666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666667e-1",
+          "expected": 0.16666666666666666,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Minimum pair separation",
+          "unit": "reduced length",
+          "exactFraction": "6",
+          "decimal100": "6.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+0",
+          "expected": 6.0,
+          "toleranceType": "minimumSeparation",
+          "tolerance": {
+            "absolute": 1e-10,
+            "relative": 1e-12
+          }
+        },
+        {
+          "label": "Net force, X",
+          "unit": "reduced force",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Net force, Y",
+          "unit": "reduced force",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Net force, Z",
+          "unit": "reduced force",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Net torque about display center, X",
+          "unit": "reduced energy",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Net torque about display center, Y",
+          "unit": "reduced energy",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Net torque about display center, Z",
+          "unit": "reduced energy",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Virial sum r dot F",
+          "unit": "reduced energy",
+          "exactFraction": "1/6",
+          "decimal100": "1.666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666667e-1",
+          "expected": 0.16666666666666666,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Potential at SrcL",
+          "unit": "reduced potential",
+          "exactFraction": "1/6",
+          "decimal100": "1.666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666667e-1",
+          "expected": 0.16666666666666666,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Force at SrcL, X",
+          "unit": "reduced force",
+          "exactFraction": "-1/36",
+          "decimal100": "-2.777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777778e-2",
+          "expected": -0.027777777777777776,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Force at SrcL, Y",
+          "unit": "reduced force",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Force at SrcL, Z",
+          "unit": "reduced force",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Potential at SrcR",
+          "unit": "reduced potential",
+          "exactFraction": "1/6",
+          "decimal100": "1.666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666667e-1",
+          "expected": 0.16666666666666666,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Force at SrcR, X",
+          "unit": "reduced force",
+          "exactFraction": "1/36",
+          "decimal100": "2.777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777778e-2",
+          "expected": 0.027777777777777776,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Force at SrcR, Y",
+          "unit": "reduced force",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Force at SrcR, Z",
+          "unit": "reduced force",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Probe potential at Qry0",
+          "unit": "reduced potential",
+          "exactFraction": "2/3",
+          "decimal100": "6.666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666667e-1",
+          "expected": 0.6666666666666666,
+          "toleranceType": "probePotentialField",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Probe field at Qry0, X",
+          "unit": "reduced field",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "probePotentialField",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Probe field at Qry0, Y",
+          "unit": "reduced field",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "probePotentialField",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Probe field at Qry0, Z",
+          "unit": "reduced field",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "probePotentialField",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Probe potential at QryY",
+          "unit": "reduced potential",
+          "exactFraction": "2/5",
+          "decimal100": "4.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e-1",
+          "expected": 0.4,
+          "toleranceType": "probePotentialField",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Probe field at QryY, X",
+          "unit": "reduced field",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "probePotentialField",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Probe field at QryY, Y",
+          "unit": "reduced field",
+          "exactFraction": "8/125",
+          "decimal100": "6.400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e-2",
+          "expected": 0.064,
+          "toleranceType": "probePotentialField",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Probe field at QryY, Z",
+          "unit": "reduced field",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "probePotentialField",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        }
+      ],
+      "centeredCoordinates": [
+        {
+          "siteLabel": "SrcL",
+          "role": "source",
+          "exactFractions": [
+            "-3",
+            "0",
+            "0"
+          ],
+          "decimal100": [
+            "-3.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+0",
+            "0",
+            "0"
+          ],
+          "expected": [
+            -3.0,
+            0.0,
+            0.0
+          ],
+          "toleranceType": "centeredCoordinate",
+          "tolerance": {
+            "absolute": 1e-10,
+            "relative": 0
+          }
+        },
+        {
+          "siteLabel": "SrcR",
+          "role": "source",
+          "exactFractions": [
+            "3",
+            "0",
+            "0"
+          ],
+          "decimal100": [
+            "3.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+0",
+            "0",
+            "0"
+          ],
+          "expected": [
+            3.0,
+            0.0,
+            0.0
+          ],
+          "toleranceType": "centeredCoordinate",
+          "tolerance": {
+            "absolute": 1e-10,
+            "relative": 0
+          }
+        },
+        {
+          "siteLabel": "Qry0",
+          "role": "probe",
+          "exactFractions": [
+            "0",
+            "0",
+            "0"
+          ],
+          "decimal100": [
+            "0",
+            "0",
+            "0"
+          ],
+          "expected": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "toleranceType": "centeredCoordinate",
+          "tolerance": {
+            "absolute": 1e-10,
+            "relative": 0
+          }
+        },
+        {
+          "siteLabel": "QryY",
+          "role": "probe",
+          "exactFractions": [
+            "0",
+            "4",
+            "0"
+          ],
+          "decimal100": [
+            "0",
+            "4.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+0",
+            "0"
+          ],
+          "expected": [
+            0.0,
+            4.0,
+            0.0
+          ],
+          "toleranceType": "centeredCoordinate",
+          "tolerance": {
+            "absolute": 1e-10,
+            "relative": 0
+          }
+        }
+      ],
+      "probeWitnesses": [
+        {
+          "label": "Qry0",
+          "distanceExact": [
+            "3",
+            "3"
+          ],
+          "potentialExact": "2/3",
+          "fieldExact": [
+            "0",
+            "0",
+            "0"
+          ]
+        },
+        {
+          "label": "QryY",
+          "distanceExact": [
+            "5",
+            "5"
+          ],
+          "potentialExact": "2/5",
+          "fieldExact": [
+            "0",
+            "8/125",
+            "0"
+          ]
+        }
+      ],
+      "sourceOnlyParity": {
+        "input": {
+          "name": "probe-equal-pair-midpoint-and-off-axis",
+          "coordinatesReduced": [
+            [
+              -3,
+              0,
+              0
+            ],
+            [
+              3,
+              0,
+              0
+            ]
+          ],
+          "chargesReduced": [
+            1,
+            1
+          ],
+          "siteLabels": [
+            "SrcL",
+            "SrcR"
+          ]
+        },
+        "metricsInContractOrder": [
+          {
+            "label": "Site count",
+            "unit": "sites",
+            "exactFraction": "2",
+            "decimal100": "2.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+0",
+            "expected": 2.0,
+            "toleranceType": "integer",
+            "tolerance": {
+              "absolute": 0,
+              "relative": 0
+            }
+          },
+          {
+            "label": "Total supplied reduced charge",
+            "unit": "reduced charge",
+            "exactFraction": "2",
+            "decimal100": "2.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+0",
+            "expected": 2.0,
+            "toleranceType": "totalCharge",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 0
+            }
+          },
+          {
+            "label": "Pair potential energy",
+            "unit": "reduced energy",
+            "exactFraction": "1/6",
+            "decimal100": "1.666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666667e-1",
+            "expected": 0.16666666666666666,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Minimum pair separation",
+            "unit": "reduced length",
+            "exactFraction": "6",
+            "decimal100": "6.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+0",
+            "expected": 6.0,
+            "toleranceType": "minimumSeparation",
+            "tolerance": {
+              "absolute": 1e-10,
+              "relative": 1e-12
+            }
+          },
+          {
+            "label": "Net force, X",
+            "unit": "reduced force",
+            "exactFraction": "0",
+            "decimal100": "0",
+            "expected": 0.0,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Net force, Y",
+            "unit": "reduced force",
+            "exactFraction": "0",
+            "decimal100": "0",
+            "expected": 0.0,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Net force, Z",
+            "unit": "reduced force",
+            "exactFraction": "0",
+            "decimal100": "0",
+            "expected": 0.0,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Net torque about display center, X",
+            "unit": "reduced energy",
+            "exactFraction": "0",
+            "decimal100": "0",
+            "expected": 0.0,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Net torque about display center, Y",
+            "unit": "reduced energy",
+            "exactFraction": "0",
+            "decimal100": "0",
+            "expected": 0.0,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Net torque about display center, Z",
+            "unit": "reduced energy",
+            "exactFraction": "0",
+            "decimal100": "0",
+            "expected": 0.0,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Virial sum r dot F",
+            "unit": "reduced energy",
+            "exactFraction": "1/6",
+            "decimal100": "1.666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666667e-1",
+            "expected": 0.16666666666666666,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Potential at SrcL",
+            "unit": "reduced potential",
+            "exactFraction": "1/6",
+            "decimal100": "1.666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666667e-1",
+            "expected": 0.16666666666666666,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Force at SrcL, X",
+            "unit": "reduced force",
+            "exactFraction": "-1/36",
+            "decimal100": "-2.777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777778e-2",
+            "expected": -0.027777777777777776,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Force at SrcL, Y",
+            "unit": "reduced force",
+            "exactFraction": "0",
+            "decimal100": "0",
+            "expected": 0.0,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Force at SrcL, Z",
+            "unit": "reduced force",
+            "exactFraction": "0",
+            "decimal100": "0",
+            "expected": 0.0,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Potential at SrcR",
+            "unit": "reduced potential",
+            "exactFraction": "1/6",
+            "decimal100": "1.666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666667e-1",
+            "expected": 0.16666666666666666,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Force at SrcR, X",
+            "unit": "reduced force",
+            "exactFraction": "1/36",
+            "decimal100": "2.777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777778e-2",
+            "expected": 0.027777777777777776,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Force at SrcR, Y",
+            "unit": "reduced force",
+            "exactFraction": "0",
+            "decimal100": "0",
+            "expected": 0.0,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Force at SrcR, Z",
+            "unit": "reduced force",
+            "exactFraction": "0",
+            "decimal100": "0",
+            "expected": 0.0,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          }
+        ],
+        "centeredCoordinates": [
+          {
+            "siteLabel": "SrcL",
+            "role": "source",
+            "exactFractions": [
+              "-3",
+              "0",
+              "0"
+            ],
+            "decimal100": [
+              "-3.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+0",
+              "0",
+              "0"
+            ],
+            "expected": [
+              -3.0,
+              0.0,
+              0.0
+            ],
+            "toleranceType": "centeredCoordinate",
+            "tolerance": {
+              "absolute": 1e-10,
+              "relative": 0
+            }
+          },
+          {
+            "siteLabel": "SrcR",
+            "role": "source",
+            "exactFractions": [
+              "3",
+              "0",
+              "0"
+            ],
+            "decimal100": [
+              "3.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+0",
+              "0",
+              "0"
+            ],
+            "expected": [
+              3.0,
+              0.0,
+              0.0
+            ],
+            "toleranceType": "centeredCoordinate",
+            "tolerance": {
+              "absolute": 1e-10,
+              "relative": 0
+            }
+          }
+        ],
+        "meaning": "Formula-level source-only expectation; the target must independently prove unchanged legacy output when probes are omitted or added."
+      },
+      "referenceScalarCount": 39
+    },
+    {
+      "id": "probe-dipole-midpoint-and-equator",
+      "label": "Opposite charges · zero potential, nonzero field",
+      "input": {
+        "name": "probe-dipole-midpoint-and-equator",
+        "coordinatesReduced": [
+          [
+            -3,
+            0,
+            0
+          ],
+          [
+            3,
+            0,
+            0
+          ]
+        ],
+        "chargesReduced": [
+          1,
+          -1
+        ],
+        "siteLabels": [
+          "SrcPlus",
+          "SrcMinus"
+        ],
+        "probeCoordinatesReduced": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            4,
+            0
+          ]
+        ],
+        "probeLabels": [
+          "Qry0",
+          "QryY"
+        ]
+      },
+      "sourceCenterExact": [
+        "0",
+        "0",
+        "0"
+      ],
+      "metricsInContractOrder": [
+        {
+          "label": "Site count",
+          "unit": "sites",
+          "exactFraction": "2",
+          "decimal100": "2.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+0",
+          "expected": 2.0,
+          "toleranceType": "integer",
+          "tolerance": {
+            "absolute": 0,
+            "relative": 0
+          }
+        },
+        {
+          "label": "Total supplied reduced charge",
+          "unit": "reduced charge",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "totalCharge",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 0
+          }
+        },
+        {
+          "label": "Pair potential energy",
+          "unit": "reduced energy",
+          "exactFraction": "-1/6",
+          "decimal100": "-1.666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666667e-1",
+          "expected": -0.16666666666666666,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Minimum pair separation",
+          "unit": "reduced length",
+          "exactFraction": "6",
+          "decimal100": "6.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+0",
+          "expected": 6.0,
+          "toleranceType": "minimumSeparation",
+          "tolerance": {
+            "absolute": 1e-10,
+            "relative": 1e-12
+          }
+        },
+        {
+          "label": "Net force, X",
+          "unit": "reduced force",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Net force, Y",
+          "unit": "reduced force",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Net force, Z",
+          "unit": "reduced force",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Net torque about display center, X",
+          "unit": "reduced energy",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Net torque about display center, Y",
+          "unit": "reduced energy",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Net torque about display center, Z",
+          "unit": "reduced energy",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Virial sum r dot F",
+          "unit": "reduced energy",
+          "exactFraction": "-1/6",
+          "decimal100": "-1.666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666667e-1",
+          "expected": -0.16666666666666666,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Potential at SrcPlus",
+          "unit": "reduced potential",
+          "exactFraction": "-1/6",
+          "decimal100": "-1.666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666667e-1",
+          "expected": -0.16666666666666666,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Force at SrcPlus, X",
+          "unit": "reduced force",
+          "exactFraction": "1/36",
+          "decimal100": "2.777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777778e-2",
+          "expected": 0.027777777777777776,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Force at SrcPlus, Y",
+          "unit": "reduced force",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Force at SrcPlus, Z",
+          "unit": "reduced force",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Potential at SrcMinus",
+          "unit": "reduced potential",
+          "exactFraction": "1/6",
+          "decimal100": "1.666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666667e-1",
+          "expected": 0.16666666666666666,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Force at SrcMinus, X",
+          "unit": "reduced force",
+          "exactFraction": "-1/36",
+          "decimal100": "-2.777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777778e-2",
+          "expected": -0.027777777777777776,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Force at SrcMinus, Y",
+          "unit": "reduced force",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Force at SrcMinus, Z",
+          "unit": "reduced force",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Probe potential at Qry0",
+          "unit": "reduced potential",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "probePotentialField",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Probe field at Qry0, X",
+          "unit": "reduced field",
+          "exactFraction": "2/9",
+          "decimal100": "2.222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222e-1",
+          "expected": 0.2222222222222222,
+          "toleranceType": "probePotentialField",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Probe field at Qry0, Y",
+          "unit": "reduced field",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "probePotentialField",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Probe field at Qry0, Z",
+          "unit": "reduced field",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "probePotentialField",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Probe potential at QryY",
+          "unit": "reduced potential",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "probePotentialField",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Probe field at QryY, X",
+          "unit": "reduced field",
+          "exactFraction": "6/125",
+          "decimal100": "4.800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e-2",
+          "expected": 0.048,
+          "toleranceType": "probePotentialField",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Probe field at QryY, Y",
+          "unit": "reduced field",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "probePotentialField",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Probe field at QryY, Z",
+          "unit": "reduced field",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "probePotentialField",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        }
+      ],
+      "centeredCoordinates": [
+        {
+          "siteLabel": "SrcPlus",
+          "role": "source",
+          "exactFractions": [
+            "-3",
+            "0",
+            "0"
+          ],
+          "decimal100": [
+            "-3.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+0",
+            "0",
+            "0"
+          ],
+          "expected": [
+            -3.0,
+            0.0,
+            0.0
+          ],
+          "toleranceType": "centeredCoordinate",
+          "tolerance": {
+            "absolute": 1e-10,
+            "relative": 0
+          }
+        },
+        {
+          "siteLabel": "SrcMinus",
+          "role": "source",
+          "exactFractions": [
+            "3",
+            "0",
+            "0"
+          ],
+          "decimal100": [
+            "3.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+0",
+            "0",
+            "0"
+          ],
+          "expected": [
+            3.0,
+            0.0,
+            0.0
+          ],
+          "toleranceType": "centeredCoordinate",
+          "tolerance": {
+            "absolute": 1e-10,
+            "relative": 0
+          }
+        },
+        {
+          "siteLabel": "Qry0",
+          "role": "probe",
+          "exactFractions": [
+            "0",
+            "0",
+            "0"
+          ],
+          "decimal100": [
+            "0",
+            "0",
+            "0"
+          ],
+          "expected": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "toleranceType": "centeredCoordinate",
+          "tolerance": {
+            "absolute": 1e-10,
+            "relative": 0
+          }
+        },
+        {
+          "siteLabel": "QryY",
+          "role": "probe",
+          "exactFractions": [
+            "0",
+            "4",
+            "0"
+          ],
+          "decimal100": [
+            "0",
+            "4.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+0",
+            "0"
+          ],
+          "expected": [
+            0.0,
+            4.0,
+            0.0
+          ],
+          "toleranceType": "centeredCoordinate",
+          "tolerance": {
+            "absolute": 1e-10,
+            "relative": 0
+          }
+        }
+      ],
+      "probeWitnesses": [
+        {
+          "label": "Qry0",
+          "distanceExact": [
+            "3",
+            "3"
+          ],
+          "potentialExact": "0",
+          "fieldExact": [
+            "2/9",
+            "0",
+            "0"
+          ]
+        },
+        {
+          "label": "QryY",
+          "distanceExact": [
+            "5",
+            "5"
+          ],
+          "potentialExact": "0",
+          "fieldExact": [
+            "6/125",
+            "0",
+            "0"
+          ]
+        }
+      ],
+      "sourceOnlyParity": {
+        "input": {
+          "name": "probe-dipole-midpoint-and-equator",
+          "coordinatesReduced": [
+            [
+              -3,
+              0,
+              0
+            ],
+            [
+              3,
+              0,
+              0
+            ]
+          ],
+          "chargesReduced": [
+            1,
+            -1
+          ],
+          "siteLabels": [
+            "SrcPlus",
+            "SrcMinus"
+          ]
+        },
+        "metricsInContractOrder": [
+          {
+            "label": "Site count",
+            "unit": "sites",
+            "exactFraction": "2",
+            "decimal100": "2.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+0",
+            "expected": 2.0,
+            "toleranceType": "integer",
+            "tolerance": {
+              "absolute": 0,
+              "relative": 0
+            }
+          },
+          {
+            "label": "Total supplied reduced charge",
+            "unit": "reduced charge",
+            "exactFraction": "0",
+            "decimal100": "0",
+            "expected": 0.0,
+            "toleranceType": "totalCharge",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 0
+            }
+          },
+          {
+            "label": "Pair potential energy",
+            "unit": "reduced energy",
+            "exactFraction": "-1/6",
+            "decimal100": "-1.666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666667e-1",
+            "expected": -0.16666666666666666,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Minimum pair separation",
+            "unit": "reduced length",
+            "exactFraction": "6",
+            "decimal100": "6.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+0",
+            "expected": 6.0,
+            "toleranceType": "minimumSeparation",
+            "tolerance": {
+              "absolute": 1e-10,
+              "relative": 1e-12
+            }
+          },
+          {
+            "label": "Net force, X",
+            "unit": "reduced force",
+            "exactFraction": "0",
+            "decimal100": "0",
+            "expected": 0.0,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Net force, Y",
+            "unit": "reduced force",
+            "exactFraction": "0",
+            "decimal100": "0",
+            "expected": 0.0,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Net force, Z",
+            "unit": "reduced force",
+            "exactFraction": "0",
+            "decimal100": "0",
+            "expected": 0.0,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Net torque about display center, X",
+            "unit": "reduced energy",
+            "exactFraction": "0",
+            "decimal100": "0",
+            "expected": 0.0,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Net torque about display center, Y",
+            "unit": "reduced energy",
+            "exactFraction": "0",
+            "decimal100": "0",
+            "expected": 0.0,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Net torque about display center, Z",
+            "unit": "reduced energy",
+            "exactFraction": "0",
+            "decimal100": "0",
+            "expected": 0.0,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Virial sum r dot F",
+            "unit": "reduced energy",
+            "exactFraction": "-1/6",
+            "decimal100": "-1.666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666667e-1",
+            "expected": -0.16666666666666666,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Potential at SrcPlus",
+            "unit": "reduced potential",
+            "exactFraction": "-1/6",
+            "decimal100": "-1.666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666667e-1",
+            "expected": -0.16666666666666666,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Force at SrcPlus, X",
+            "unit": "reduced force",
+            "exactFraction": "1/36",
+            "decimal100": "2.777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777778e-2",
+            "expected": 0.027777777777777776,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Force at SrcPlus, Y",
+            "unit": "reduced force",
+            "exactFraction": "0",
+            "decimal100": "0",
+            "expected": 0.0,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Force at SrcPlus, Z",
+            "unit": "reduced force",
+            "exactFraction": "0",
+            "decimal100": "0",
+            "expected": 0.0,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Potential at SrcMinus",
+            "unit": "reduced potential",
+            "exactFraction": "1/6",
+            "decimal100": "1.666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666667e-1",
+            "expected": 0.16666666666666666,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Force at SrcMinus, X",
+            "unit": "reduced force",
+            "exactFraction": "-1/36",
+            "decimal100": "-2.777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777778e-2",
+            "expected": -0.027777777777777776,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Force at SrcMinus, Y",
+            "unit": "reduced force",
+            "exactFraction": "0",
+            "decimal100": "0",
+            "expected": 0.0,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Force at SrcMinus, Z",
+            "unit": "reduced force",
+            "exactFraction": "0",
+            "decimal100": "0",
+            "expected": 0.0,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          }
+        ],
+        "centeredCoordinates": [
+          {
+            "siteLabel": "SrcPlus",
+            "role": "source",
+            "exactFractions": [
+              "-3",
+              "0",
+              "0"
+            ],
+            "decimal100": [
+              "-3.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+0",
+              "0",
+              "0"
+            ],
+            "expected": [
+              -3.0,
+              0.0,
+              0.0
+            ],
+            "toleranceType": "centeredCoordinate",
+            "tolerance": {
+              "absolute": 1e-10,
+              "relative": 0
+            }
+          },
+          {
+            "siteLabel": "SrcMinus",
+            "role": "source",
+            "exactFractions": [
+              "3",
+              "0",
+              "0"
+            ],
+            "decimal100": [
+              "3.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+0",
+              "0",
+              "0"
+            ],
+            "expected": [
+              3.0,
+              0.0,
+              0.0
+            ],
+            "toleranceType": "centeredCoordinate",
+            "tolerance": {
+              "absolute": 1e-10,
+              "relative": 0
+            }
+          }
+        ],
+        "meaning": "Formula-level source-only expectation; the target must independently prove unchanged legacy output when probes are omitted or added."
+      },
+      "referenceScalarCount": 39
+    },
+    {
+      "id": "probe-oblique-three-dimensional",
+      "label": "Mixed charges · oblique three-dimensional queries",
+      "input": {
+        "name": "probe-oblique-three-dimensional",
+        "coordinatesReduced": [
+          [
+            0,
+            -26,
+            17
+          ],
+          [
+            6,
+            22,
+            -7
+          ]
+        ],
+        "chargesReduced": [
+          2,
+          -1
+        ],
+        "siteLabels": [
+          "SrcA",
+          "SrcB"
+        ],
+        "probeCoordinatesReduced": [
+          [
+            19,
+            -18,
+            -23
+          ],
+          [
+            -13,
+            14,
+            33
+          ]
+        ],
+        "probeLabels": [
+          "QryPlus",
+          "QryMinus"
+        ]
+      },
+      "sourceCenterExact": [
+        "3",
+        "-2",
+        "5"
+      ],
+      "metricsInContractOrder": [
+        {
+          "label": "Site count",
+          "unit": "sites",
+          "exactFraction": "2",
+          "decimal100": "2.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+0",
+          "expected": 2.0,
+          "toleranceType": "integer",
+          "tolerance": {
+            "absolute": 0,
+            "relative": 0
+          }
+        },
+        {
+          "label": "Total supplied reduced charge",
+          "unit": "reduced charge",
+          "exactFraction": "1",
+          "decimal100": "1.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+0",
+          "expected": 1.0,
+          "toleranceType": "totalCharge",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 0
+          }
+        },
+        {
+          "label": "Pair potential energy",
+          "unit": "reduced energy",
+          "exactFraction": "-1/27",
+          "decimal100": "-3.703703703703703703703703703703703703703703703703703703703703703703703703703703703703703703703703704e-2",
+          "expected": -0.037037037037037035,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Minimum pair separation",
+          "unit": "reduced length",
+          "exactFraction": "54",
+          "decimal100": "5.400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+1",
+          "expected": 54.0,
+          "toleranceType": "minimumSeparation",
+          "tolerance": {
+            "absolute": 1e-10,
+            "relative": 1e-12
+          }
+        },
+        {
+          "label": "Net force, X",
+          "unit": "reduced force",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Net force, Y",
+          "unit": "reduced force",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Net force, Z",
+          "unit": "reduced force",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Net torque about display center, X",
+          "unit": "reduced energy",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Net torque about display center, Y",
+          "unit": "reduced energy",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Net torque about display center, Z",
+          "unit": "reduced energy",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Virial sum r dot F",
+          "unit": "reduced energy",
+          "exactFraction": "-1/27",
+          "decimal100": "-3.703703703703703703703703703703703703703703703703703703703703703703703703703703703703703703703703704e-2",
+          "expected": -0.037037037037037035,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Potential at SrcA",
+          "unit": "reduced potential",
+          "exactFraction": "-1/54",
+          "decimal100": "-1.851851851851851851851851851851851851851851851851851851851851851851851851851851851851851851851851852e-2",
+          "expected": -0.018518518518518517,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Force at SrcA, X",
+          "unit": "reduced force",
+          "exactFraction": "1/13122",
+          "decimal100": "7.620789513793629019966468526139308032312147538484987044657826550830666057003505563176345069349184576e-5",
+          "expected": 7.620789513793629e-05,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Force at SrcA, Y",
+          "unit": "reduced force",
+          "exactFraction": "4/6561",
+          "decimal100": "6.096631611034903215973174820911446425849718030787989635726261240664532845602804450541076055479347660e-4",
+          "expected": 0.0006096631611034903,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Force at SrcA, Z",
+          "unit": "reduced force",
+          "exactFraction": "-2/6561",
+          "decimal100": "-3.048315805517451607986587410455723212924859015393994817863130620332266422801402225270538027739673830e-4",
+          "expected": -0.00030483158055174517,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Potential at SrcB",
+          "unit": "reduced potential",
+          "exactFraction": "1/27",
+          "decimal100": "3.703703703703703703703703703703703703703703703703703703703703703703703703703703703703703703703703704e-2",
+          "expected": 0.037037037037037035,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Force at SrcB, X",
+          "unit": "reduced force",
+          "exactFraction": "-1/13122",
+          "decimal100": "-7.620789513793629019966468526139308032312147538484987044657826550830666057003505563176345069349184576e-5",
+          "expected": -7.620789513793629e-05,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Force at SrcB, Y",
+          "unit": "reduced force",
+          "exactFraction": "-4/6561",
+          "decimal100": "-6.096631611034903215973174820911446425849718030787989635726261240664532845602804450541076055479347660e-4",
+          "expected": -0.0006096631611034903,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Force at SrcB, Z",
+          "unit": "reduced force",
+          "exactFraction": "2/6561",
+          "decimal100": "3.048315805517451607986587410455723212924859015393994817863130620332266422801402225270538027739673830e-4",
+          "expected": 0.00030483158055174517,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Probe potential at QryPlus",
+          "unit": "reduced potential",
+          "exactFraction": "1/45",
+          "decimal100": "2.222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222e-2",
+          "expected": 0.022222222222222223,
+          "toleranceType": "probePotentialField",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Probe field at QryPlus, X",
+          "unit": "reduced field",
+          "exactFraction": "1/3645",
+          "decimal100": "2.743484224965706447187928669410150891632373113854595336076817558299039780521262002743484224965706447e-4",
+          "expected": 0.00027434842249657066,
+          "toleranceType": "probePotentialField",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Probe field at QryPlus, Y",
+          "unit": "reduced field",
+          "exactFraction": "56/91125",
+          "decimal100": "6.145404663923182441700960219478737997256515775034293552812071330589849108367626886145404663923182442e-4",
+          "expected": 0.0006145404663923182,
+          "toleranceType": "probePotentialField",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Probe field at QryPlus, Z",
+          "unit": "reduced field",
+          "exactFraction": "-64/91125",
+          "decimal100": "-7.023319615912208504801097393689986282578875171467764060356652949245541838134430727023319615912208505e-4",
+          "expected": -0.0007023319615912209,
+          "toleranceType": "probePotentialField",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Probe potential at QryMinus",
+          "unit": "reduced potential",
+          "exactFraction": "1/45",
+          "decimal100": "2.222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222e-2",
+          "expected": 0.022222222222222223,
+          "toleranceType": "probePotentialField",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Probe field at QryMinus, X",
+          "unit": "reduced field",
+          "exactFraction": "-7/91125",
+          "decimal100": "-7.681755829903978052126200274348422496570644718792866941015089163237311385459533607681755829903978052e-5",
+          "expected": -7.681755829903978e-05,
+          "toleranceType": "probePotentialField",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Probe field at QryMinus, Y",
+          "unit": "reduced field",
+          "exactFraction": "88/91125",
+          "decimal100": "9.657064471879286694101508916323731138545953360768175582990397805212620027434842249657064471879286694e-4",
+          "expected": 0.0009657064471879287,
+          "toleranceType": "probePotentialField",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Probe field at QryMinus, Z",
+          "unit": "reduced field",
+          "exactFraction": "-8/91125",
+          "decimal100": "-8.779149519890260631001371742112482853223593964334705075445816186556927297668038408779149519890260631e-5",
+          "expected": -8.779149519890261e-05,
+          "toleranceType": "probePotentialField",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        }
+      ],
+      "centeredCoordinates": [
+        {
+          "siteLabel": "SrcA",
+          "role": "source",
+          "exactFractions": [
+            "-3",
+            "-24",
+            "12"
+          ],
+          "decimal100": [
+            "-3.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+0",
+            "-2.400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+1",
+            "1.200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+1"
+          ],
+          "expected": [
+            -3.0,
+            -24.0,
+            12.0
+          ],
+          "toleranceType": "centeredCoordinate",
+          "tolerance": {
+            "absolute": 1e-10,
+            "relative": 0
+          }
+        },
+        {
+          "siteLabel": "SrcB",
+          "role": "source",
+          "exactFractions": [
+            "3",
+            "24",
+            "-12"
+          ],
+          "decimal100": [
+            "3.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+0",
+            "2.400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+1",
+            "-1.200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+1"
+          ],
+          "expected": [
+            3.0,
+            24.0,
+            -12.0
+          ],
+          "toleranceType": "centeredCoordinate",
+          "tolerance": {
+            "absolute": 1e-10,
+            "relative": 0
+          }
+        },
+        {
+          "siteLabel": "QryPlus",
+          "role": "probe",
+          "exactFractions": [
+            "16",
+            "-16",
+            "-28"
+          ],
+          "decimal100": [
+            "1.600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+1",
+            "-1.600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+1",
+            "-2.800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+1"
+          ],
+          "expected": [
+            16.0,
+            -16.0,
+            -28.0
+          ],
+          "toleranceType": "centeredCoordinate",
+          "tolerance": {
+            "absolute": 1e-10,
+            "relative": 0
+          }
+        },
+        {
+          "siteLabel": "QryMinus",
+          "role": "probe",
+          "exactFractions": [
+            "-16",
+            "16",
+            "28"
+          ],
+          "decimal100": [
+            "-1.600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+1",
+            "1.600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+1",
+            "2.800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+1"
+          ],
+          "expected": [
+            -16.0,
+            16.0,
+            28.0
+          ],
+          "toleranceType": "centeredCoordinate",
+          "tolerance": {
+            "absolute": 1e-10,
+            "relative": 0
+          }
+        }
+      ],
+      "probeWitnesses": [
+        {
+          "label": "QryPlus",
+          "distanceExact": [
+            "45",
+            "45"
+          ],
+          "potentialExact": "1/45",
+          "fieldExact": [
+            "1/3645",
+            "56/91125",
+            "-64/91125"
+          ]
+        },
+        {
+          "label": "QryMinus",
+          "distanceExact": [
+            "45",
+            "45"
+          ],
+          "potentialExact": "1/45",
+          "fieldExact": [
+            "-7/91125",
+            "88/91125",
+            "-8/91125"
+          ]
+        }
+      ],
+      "sourceOnlyParity": {
+        "input": {
+          "name": "probe-oblique-three-dimensional",
+          "coordinatesReduced": [
+            [
+              0,
+              -26,
+              17
+            ],
+            [
+              6,
+              22,
+              -7
+            ]
+          ],
+          "chargesReduced": [
+            2,
+            -1
+          ],
+          "siteLabels": [
+            "SrcA",
+            "SrcB"
+          ]
+        },
+        "metricsInContractOrder": [
+          {
+            "label": "Site count",
+            "unit": "sites",
+            "exactFraction": "2",
+            "decimal100": "2.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+0",
+            "expected": 2.0,
+            "toleranceType": "integer",
+            "tolerance": {
+              "absolute": 0,
+              "relative": 0
+            }
+          },
+          {
+            "label": "Total supplied reduced charge",
+            "unit": "reduced charge",
+            "exactFraction": "1",
+            "decimal100": "1.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+0",
+            "expected": 1.0,
+            "toleranceType": "totalCharge",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 0
+            }
+          },
+          {
+            "label": "Pair potential energy",
+            "unit": "reduced energy",
+            "exactFraction": "-1/27",
+            "decimal100": "-3.703703703703703703703703703703703703703703703703703703703703703703703703703703703703703703703703704e-2",
+            "expected": -0.037037037037037035,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Minimum pair separation",
+            "unit": "reduced length",
+            "exactFraction": "54",
+            "decimal100": "5.400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+1",
+            "expected": 54.0,
+            "toleranceType": "minimumSeparation",
+            "tolerance": {
+              "absolute": 1e-10,
+              "relative": 1e-12
+            }
+          },
+          {
+            "label": "Net force, X",
+            "unit": "reduced force",
+            "exactFraction": "0",
+            "decimal100": "0",
+            "expected": 0.0,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Net force, Y",
+            "unit": "reduced force",
+            "exactFraction": "0",
+            "decimal100": "0",
+            "expected": 0.0,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Net force, Z",
+            "unit": "reduced force",
+            "exactFraction": "0",
+            "decimal100": "0",
+            "expected": 0.0,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Net torque about display center, X",
+            "unit": "reduced energy",
+            "exactFraction": "0",
+            "decimal100": "0",
+            "expected": 0.0,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Net torque about display center, Y",
+            "unit": "reduced energy",
+            "exactFraction": "0",
+            "decimal100": "0",
+            "expected": 0.0,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Net torque about display center, Z",
+            "unit": "reduced energy",
+            "exactFraction": "0",
+            "decimal100": "0",
+            "expected": 0.0,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Virial sum r dot F",
+            "unit": "reduced energy",
+            "exactFraction": "-1/27",
+            "decimal100": "-3.703703703703703703703703703703703703703703703703703703703703703703703703703703703703703703703703704e-2",
+            "expected": -0.037037037037037035,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Potential at SrcA",
+            "unit": "reduced potential",
+            "exactFraction": "-1/54",
+            "decimal100": "-1.851851851851851851851851851851851851851851851851851851851851851851851851851851851851851851851851852e-2",
+            "expected": -0.018518518518518517,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Force at SrcA, X",
+            "unit": "reduced force",
+            "exactFraction": "1/13122",
+            "decimal100": "7.620789513793629019966468526139308032312147538484987044657826550830666057003505563176345069349184576e-5",
+            "expected": 7.620789513793629e-05,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Force at SrcA, Y",
+            "unit": "reduced force",
+            "exactFraction": "4/6561",
+            "decimal100": "6.096631611034903215973174820911446425849718030787989635726261240664532845602804450541076055479347660e-4",
+            "expected": 0.0006096631611034903,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Force at SrcA, Z",
+            "unit": "reduced force",
+            "exactFraction": "-2/6561",
+            "decimal100": "-3.048315805517451607986587410455723212924859015393994817863130620332266422801402225270538027739673830e-4",
+            "expected": -0.00030483158055174517,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Potential at SrcB",
+            "unit": "reduced potential",
+            "exactFraction": "1/27",
+            "decimal100": "3.703703703703703703703703703703703703703703703703703703703703703703703703703703703703703703703703704e-2",
+            "expected": 0.037037037037037035,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Force at SrcB, X",
+            "unit": "reduced force",
+            "exactFraction": "-1/13122",
+            "decimal100": "-7.620789513793629019966468526139308032312147538484987044657826550830666057003505563176345069349184576e-5",
+            "expected": -7.620789513793629e-05,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Force at SrcB, Y",
+            "unit": "reduced force",
+            "exactFraction": "-4/6561",
+            "decimal100": "-6.096631611034903215973174820911446425849718030787989635726261240664532845602804450541076055479347660e-4",
+            "expected": -0.0006096631611034903,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Force at SrcB, Z",
+            "unit": "reduced force",
+            "exactFraction": "2/6561",
+            "decimal100": "3.048315805517451607986587410455723212924859015393994817863130620332266422801402225270538027739673830e-4",
+            "expected": 0.00030483158055174517,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          }
+        ],
+        "centeredCoordinates": [
+          {
+            "siteLabel": "SrcA",
+            "role": "source",
+            "exactFractions": [
+              "-3",
+              "-24",
+              "12"
+            ],
+            "decimal100": [
+              "-3.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+0",
+              "-2.400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+1",
+              "1.200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+1"
+            ],
+            "expected": [
+              -3.0,
+              -24.0,
+              12.0
+            ],
+            "toleranceType": "centeredCoordinate",
+            "tolerance": {
+              "absolute": 1e-10,
+              "relative": 0
+            }
+          },
+          {
+            "siteLabel": "SrcB",
+            "role": "source",
+            "exactFractions": [
+              "3",
+              "24",
+              "-12"
+            ],
+            "decimal100": [
+              "3.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+0",
+              "2.400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+1",
+              "-1.200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+1"
+            ],
+            "expected": [
+              3.0,
+              24.0,
+              -12.0
+            ],
+            "toleranceType": "centeredCoordinate",
+            "tolerance": {
+              "absolute": 1e-10,
+              "relative": 0
+            }
+          }
+        ],
+        "meaning": "Formula-level source-only expectation; the target must independently prove unchanged legacy output when probes are omitted or added."
+      },
+      "referenceScalarCount": 39
+    },
+    {
+      "id": "probe-oblique-double-length",
+      "label": "Mixed charges · doubled lengths and shifted origin",
+      "input": {
+        "name": "probe-oblique-double-length",
+        "coordinatesReduced": [
+          [
+            5,
+            -49,
+            30
+          ],
+          [
+            17,
+            47,
+            -18
+          ]
+        ],
+        "chargesReduced": [
+          2,
+          -1
+        ],
+        "siteLabels": [
+          "SrcA",
+          "SrcB"
+        ],
+        "probeCoordinatesReduced": [
+          [
+            43,
+            -33,
+            -50
+          ],
+          [
+            -21,
+            31,
+            62
+          ]
+        ],
+        "probeLabels": [
+          "QryPlus",
+          "QryMinus"
+        ]
+      },
+      "sourceCenterExact": [
+        "11",
+        "-1",
+        "6"
+      ],
+      "metricsInContractOrder": [
+        {
+          "label": "Site count",
+          "unit": "sites",
+          "exactFraction": "2",
+          "decimal100": "2.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+0",
+          "expected": 2.0,
+          "toleranceType": "integer",
+          "tolerance": {
+            "absolute": 0,
+            "relative": 0
+          }
+        },
+        {
+          "label": "Total supplied reduced charge",
+          "unit": "reduced charge",
+          "exactFraction": "1",
+          "decimal100": "1.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+0",
+          "expected": 1.0,
+          "toleranceType": "totalCharge",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 0
+          }
+        },
+        {
+          "label": "Pair potential energy",
+          "unit": "reduced energy",
+          "exactFraction": "-1/54",
+          "decimal100": "-1.851851851851851851851851851851851851851851851851851851851851851851851851851851851851851851851851852e-2",
+          "expected": -0.018518518518518517,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Minimum pair separation",
+          "unit": "reduced length",
+          "exactFraction": "108",
+          "decimal100": "1.080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+2",
+          "expected": 108.0,
+          "toleranceType": "minimumSeparation",
+          "tolerance": {
+            "absolute": 1e-10,
+            "relative": 1e-12
+          }
+        },
+        {
+          "label": "Net force, X",
+          "unit": "reduced force",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Net force, Y",
+          "unit": "reduced force",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Net force, Z",
+          "unit": "reduced force",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Net torque about display center, X",
+          "unit": "reduced energy",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Net torque about display center, Y",
+          "unit": "reduced energy",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Net torque about display center, Z",
+          "unit": "reduced energy",
+          "exactFraction": "0",
+          "decimal100": "0",
+          "expected": 0.0,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Virial sum r dot F",
+          "unit": "reduced energy",
+          "exactFraction": "-1/54",
+          "decimal100": "-1.851851851851851851851851851851851851851851851851851851851851851851851851851851851851851851851851852e-2",
+          "expected": -0.018518518518518517,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Potential at SrcA",
+          "unit": "reduced potential",
+          "exactFraction": "-1/108",
+          "decimal100": "-9.259259259259259259259259259259259259259259259259259259259259259259259259259259259259259259259259259e-3",
+          "expected": -0.009259259259259259,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Force at SrcA, X",
+          "unit": "reduced force",
+          "exactFraction": "1/52488",
+          "decimal100": "1.905197378448407254991617131534827008078036884621246761164456637707666514250876390794086267337296144e-5",
+          "expected": 1.9051973784484073e-05,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Force at SrcA, Y",
+          "unit": "reduced force",
+          "exactFraction": "1/6561",
+          "decimal100": "1.524157902758725803993293705227861606462429507696997408931565310166133211400701112635269013869836915e-4",
+          "expected": 0.00015241579027587258,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Force at SrcA, Z",
+          "unit": "reduced force",
+          "exactFraction": "-1/13122",
+          "decimal100": "-7.620789513793629019966468526139308032312147538484987044657826550830666057003505563176345069349184576e-5",
+          "expected": -7.620789513793629e-05,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Potential at SrcB",
+          "unit": "reduced potential",
+          "exactFraction": "1/54",
+          "decimal100": "1.851851851851851851851851851851851851851851851851851851851851851851851851851851851851851851851851852e-2",
+          "expected": 0.018518518518518517,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Force at SrcB, X",
+          "unit": "reduced force",
+          "exactFraction": "-1/52488",
+          "decimal100": "-1.905197378448407254991617131534827008078036884621246761164456637707666514250876390794086267337296144e-5",
+          "expected": -1.9051973784484073e-05,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Force at SrcB, Y",
+          "unit": "reduced force",
+          "exactFraction": "-1/6561",
+          "decimal100": "-1.524157902758725803993293705227861606462429507696997408931565310166133211400701112635269013869836915e-4",
+          "expected": -0.00015241579027587258,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Force at SrcB, Z",
+          "unit": "reduced force",
+          "exactFraction": "1/13122",
+          "decimal100": "7.620789513793629019966468526139308032312147538484987044657826550830666057003505563176345069349184576e-5",
+          "expected": 7.620789513793629e-05,
+          "toleranceType": "energyPotentialForceTorqueVirial",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Probe potential at QryPlus",
+          "unit": "reduced potential",
+          "exactFraction": "1/90",
+          "decimal100": "1.111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111e-2",
+          "expected": 0.011111111111111112,
+          "toleranceType": "probePotentialField",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Probe field at QryPlus, X",
+          "unit": "reduced field",
+          "exactFraction": "1/14580",
+          "decimal100": "6.858710562414266117969821673525377229080932784636488340192043895747599451303155006858710562414266118e-5",
+          "expected": 6.858710562414266e-05,
+          "toleranceType": "probePotentialField",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Probe field at QryPlus, Y",
+          "unit": "reduced field",
+          "exactFraction": "14/91125",
+          "decimal100": "1.536351165980795610425240054869684499314128943758573388203017832647462277091906721536351165980795610e-4",
+          "expected": 0.00015363511659807956,
+          "toleranceType": "probePotentialField",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Probe field at QryPlus, Z",
+          "unit": "reduced field",
+          "exactFraction": "-16/91125",
+          "decimal100": "-1.755829903978052126200274348422496570644718792866941015089163237311385459533607681755829903978052126e-4",
+          "expected": -0.00017558299039780522,
+          "toleranceType": "probePotentialField",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Probe potential at QryMinus",
+          "unit": "reduced potential",
+          "exactFraction": "1/90",
+          "decimal100": "1.111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111e-2",
+          "expected": 0.011111111111111112,
+          "toleranceType": "probePotentialField",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Probe field at QryMinus, X",
+          "unit": "reduced field",
+          "exactFraction": "-7/364500",
+          "decimal100": "-1.920438957475994513031550068587105624142661179698216735253772290809327846364883401920438957475994513e-5",
+          "expected": -1.9204389574759944e-05,
+          "toleranceType": "probePotentialField",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Probe field at QryMinus, Y",
+          "unit": "reduced field",
+          "exactFraction": "22/91125",
+          "decimal100": "2.414266117969821673525377229080932784636488340192043895747599451303155006858710562414266117969821674e-4",
+          "expected": 0.00024142661179698218,
+          "toleranceType": "probePotentialField",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        },
+        {
+          "label": "Probe field at QryMinus, Z",
+          "unit": "reduced field",
+          "exactFraction": "-2/91125",
+          "decimal100": "-2.194787379972565157750342935528120713305898491083676268861454046639231824417009602194787379972565158e-5",
+          "expected": -2.1947873799725652e-05,
+          "toleranceType": "probePotentialField",
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 1e-10
+          }
+        }
+      ],
+      "centeredCoordinates": [
+        {
+          "siteLabel": "SrcA",
+          "role": "source",
+          "exactFractions": [
+            "-6",
+            "-48",
+            "24"
+          ],
+          "decimal100": [
+            "-6.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+0",
+            "-4.800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+1",
+            "2.400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+1"
+          ],
+          "expected": [
+            -6.0,
+            -48.0,
+            24.0
+          ],
+          "toleranceType": "centeredCoordinate",
+          "tolerance": {
+            "absolute": 1e-10,
+            "relative": 0
+          }
+        },
+        {
+          "siteLabel": "SrcB",
+          "role": "source",
+          "exactFractions": [
+            "6",
+            "48",
+            "-24"
+          ],
+          "decimal100": [
+            "6.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+0",
+            "4.800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+1",
+            "-2.400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+1"
+          ],
+          "expected": [
+            6.0,
+            48.0,
+            -24.0
+          ],
+          "toleranceType": "centeredCoordinate",
+          "tolerance": {
+            "absolute": 1e-10,
+            "relative": 0
+          }
+        },
+        {
+          "siteLabel": "QryPlus",
+          "role": "probe",
+          "exactFractions": [
+            "32",
+            "-32",
+            "-56"
+          ],
+          "decimal100": [
+            "3.200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+1",
+            "-3.200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+1",
+            "-5.600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+1"
+          ],
+          "expected": [
+            32.0,
+            -32.0,
+            -56.0
+          ],
+          "toleranceType": "centeredCoordinate",
+          "tolerance": {
+            "absolute": 1e-10,
+            "relative": 0
+          }
+        },
+        {
+          "siteLabel": "QryMinus",
+          "role": "probe",
+          "exactFractions": [
+            "-32",
+            "32",
+            "56"
+          ],
+          "decimal100": [
+            "-3.200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+1",
+            "3.200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+1",
+            "5.600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+1"
+          ],
+          "expected": [
+            -32.0,
+            32.0,
+            56.0
+          ],
+          "toleranceType": "centeredCoordinate",
+          "tolerance": {
+            "absolute": 1e-10,
+            "relative": 0
+          }
+        }
+      ],
+      "probeWitnesses": [
+        {
+          "label": "QryPlus",
+          "distanceExact": [
+            "90",
+            "90"
+          ],
+          "potentialExact": "1/90",
+          "fieldExact": [
+            "1/14580",
+            "14/91125",
+            "-16/91125"
+          ]
+        },
+        {
+          "label": "QryMinus",
+          "distanceExact": [
+            "90",
+            "90"
+          ],
+          "potentialExact": "1/90",
+          "fieldExact": [
+            "-7/364500",
+            "22/91125",
+            "-2/91125"
+          ]
+        }
+      ],
+      "sourceOnlyParity": {
+        "input": {
+          "name": "probe-oblique-double-length",
+          "coordinatesReduced": [
+            [
+              5,
+              -49,
+              30
+            ],
+            [
+              17,
+              47,
+              -18
+            ]
+          ],
+          "chargesReduced": [
+            2,
+            -1
+          ],
+          "siteLabels": [
+            "SrcA",
+            "SrcB"
+          ]
+        },
+        "metricsInContractOrder": [
+          {
+            "label": "Site count",
+            "unit": "sites",
+            "exactFraction": "2",
+            "decimal100": "2.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+0",
+            "expected": 2.0,
+            "toleranceType": "integer",
+            "tolerance": {
+              "absolute": 0,
+              "relative": 0
+            }
+          },
+          {
+            "label": "Total supplied reduced charge",
+            "unit": "reduced charge",
+            "exactFraction": "1",
+            "decimal100": "1.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+0",
+            "expected": 1.0,
+            "toleranceType": "totalCharge",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 0
+            }
+          },
+          {
+            "label": "Pair potential energy",
+            "unit": "reduced energy",
+            "exactFraction": "-1/54",
+            "decimal100": "-1.851851851851851851851851851851851851851851851851851851851851851851851851851851851851851851851851852e-2",
+            "expected": -0.018518518518518517,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Minimum pair separation",
+            "unit": "reduced length",
+            "exactFraction": "108",
+            "decimal100": "1.080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+2",
+            "expected": 108.0,
+            "toleranceType": "minimumSeparation",
+            "tolerance": {
+              "absolute": 1e-10,
+              "relative": 1e-12
+            }
+          },
+          {
+            "label": "Net force, X",
+            "unit": "reduced force",
+            "exactFraction": "0",
+            "decimal100": "0",
+            "expected": 0.0,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Net force, Y",
+            "unit": "reduced force",
+            "exactFraction": "0",
+            "decimal100": "0",
+            "expected": 0.0,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Net force, Z",
+            "unit": "reduced force",
+            "exactFraction": "0",
+            "decimal100": "0",
+            "expected": 0.0,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Net torque about display center, X",
+            "unit": "reduced energy",
+            "exactFraction": "0",
+            "decimal100": "0",
+            "expected": 0.0,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Net torque about display center, Y",
+            "unit": "reduced energy",
+            "exactFraction": "0",
+            "decimal100": "0",
+            "expected": 0.0,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Net torque about display center, Z",
+            "unit": "reduced energy",
+            "exactFraction": "0",
+            "decimal100": "0",
+            "expected": 0.0,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Virial sum r dot F",
+            "unit": "reduced energy",
+            "exactFraction": "-1/54",
+            "decimal100": "-1.851851851851851851851851851851851851851851851851851851851851851851851851851851851851851851851851852e-2",
+            "expected": -0.018518518518518517,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Potential at SrcA",
+            "unit": "reduced potential",
+            "exactFraction": "-1/108",
+            "decimal100": "-9.259259259259259259259259259259259259259259259259259259259259259259259259259259259259259259259259259e-3",
+            "expected": -0.009259259259259259,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Force at SrcA, X",
+            "unit": "reduced force",
+            "exactFraction": "1/52488",
+            "decimal100": "1.905197378448407254991617131534827008078036884621246761164456637707666514250876390794086267337296144e-5",
+            "expected": 1.9051973784484073e-05,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Force at SrcA, Y",
+            "unit": "reduced force",
+            "exactFraction": "1/6561",
+            "decimal100": "1.524157902758725803993293705227861606462429507696997408931565310166133211400701112635269013869836915e-4",
+            "expected": 0.00015241579027587258,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Force at SrcA, Z",
+            "unit": "reduced force",
+            "exactFraction": "-1/13122",
+            "decimal100": "-7.620789513793629019966468526139308032312147538484987044657826550830666057003505563176345069349184576e-5",
+            "expected": -7.620789513793629e-05,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Potential at SrcB",
+            "unit": "reduced potential",
+            "exactFraction": "1/54",
+            "decimal100": "1.851851851851851851851851851851851851851851851851851851851851851851851851851851851851851851851851852e-2",
+            "expected": 0.018518518518518517,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Force at SrcB, X",
+            "unit": "reduced force",
+            "exactFraction": "-1/52488",
+            "decimal100": "-1.905197378448407254991617131534827008078036884621246761164456637707666514250876390794086267337296144e-5",
+            "expected": -1.9051973784484073e-05,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Force at SrcB, Y",
+            "unit": "reduced force",
+            "exactFraction": "-1/6561",
+            "decimal100": "-1.524157902758725803993293705227861606462429507696997408931565310166133211400701112635269013869836915e-4",
+            "expected": -0.00015241579027587258,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          },
+          {
+            "label": "Force at SrcB, Z",
+            "unit": "reduced force",
+            "exactFraction": "1/13122",
+            "decimal100": "7.620789513793629019966468526139308032312147538484987044657826550830666057003505563176345069349184576e-5",
+            "expected": 7.620789513793629e-05,
+            "toleranceType": "energyPotentialForceTorqueVirial",
+            "tolerance": {
+              "absolute": 1e-12,
+              "relative": 1e-10
+            }
+          }
+        ],
+        "centeredCoordinates": [
+          {
+            "siteLabel": "SrcA",
+            "role": "source",
+            "exactFractions": [
+              "-6",
+              "-48",
+              "24"
+            ],
+            "decimal100": [
+              "-6.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+0",
+              "-4.800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+1",
+              "2.400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+1"
+            ],
+            "expected": [
+              -6.0,
+              -48.0,
+              24.0
+            ],
+            "toleranceType": "centeredCoordinate",
+            "tolerance": {
+              "absolute": 1e-10,
+              "relative": 0
+            }
+          },
+          {
+            "siteLabel": "SrcB",
+            "role": "source",
+            "exactFractions": [
+              "6",
+              "48",
+              "-24"
+            ],
+            "decimal100": [
+              "6.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+0",
+              "4.800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+1",
+              "-2.400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e+1"
+            ],
+            "expected": [
+              6.0,
+              48.0,
+              -24.0
+            ],
+            "toleranceType": "centeredCoordinate",
+            "tolerance": {
+              "absolute": 1e-10,
+              "relative": 0
+            }
+          }
+        ],
+        "meaning": "Formula-level source-only expectation; the target must independently prove unchanged legacy output when probes are omitted or added."
+      },
+      "referenceScalarCount": 39
+    }
+  ],
+  "obliqueTransformCertificate": {
+    "baseSources": [
+      [
+        -27,
+        0,
+        0
+      ],
+      [
+        27,
+        0,
+        0
+      ]
+    ],
+    "baseProbes": [
+      [
+        0,
+        0,
+        36
+      ],
+      [
+        0,
+        0,
+        -36
+      ]
+    ],
+    "baseCharges": [
+      2,
+      -1
+    ],
+    "rotationExact": [
+      [
+        "1/9",
+        "8/9",
+        "4/9"
+      ],
+      [
+        "8/9",
+        "1/9",
+        "-4/9"
+      ],
+      [
+        "-4/9",
+        "4/9",
+        "-7/9"
+      ]
+    ],
+    "unitQuaternionExact": [
+      "1/3",
+      "2/3",
+      "2/3",
+      "0"
+    ],
+    "translation": [
+      3,
+      -2,
+      5
+    ],
+    "witness": "R transpose R=I and det(R)=+1. All transformed inputs are integer-valued. Unrotated field numerators are(81,0,+/-36) over45^3; R maps these to(25,56,-64) and(-7,88,-8).",
+    "scaleTwin": "Case4 is2*case3+(5,3,-4), not a separately fitted result."
+  },
+  "certificates": {
+    "rationalDistancesSquaredExactlyVerified": true,
+    "allFourManualProbeWitnessesVerified": true,
+    "properRotationAndIntegerCoordinatesVerified": true,
+    "case4ScaleTranslationCovarianceVerified": true,
+    "sourceFormulaHasNoProbeArgument": true,
+    "targetLegacyParityTestPerformed": false,
+    "claimLimit": "Controls are exposed to development, not blind validation, experimental evidence or target execution."
+  }
+}

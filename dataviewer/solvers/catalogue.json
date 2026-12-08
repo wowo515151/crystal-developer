@@ -412,7 +412,7 @@
       "domain": "Supplied point-charge electrostatics",
       "execution": "local-browser-javascript",
       "implementationStatus": "implemented",
-      "proofStatus": "Original first-party static k=1 method with four frozen rational analytical cases; normal hosted Chrome checks the browser outputs and published origin.",
+      "proofStatus": "The original first-party static k=1 calculation has four frozen rational analytical cases and normal hosted Chrome checks. Four additional frozen query-probe references require the normal hosted checks before that extension is accepted.",
       "primaryLinks": [
         {
           "label": "OpenStax University Physics · Coulomb law and force superposition",
@@ -423,7 +423,7 @@
           "url": "https://openstax.org/books/university-physics-volume-2/pages/7-1-electric-potential-energy"
         }
       ],
-      "reason": "An original first-party static point-charge calculation for caller-supplied coordinates and signed charges under one arbitrary reduced k=1 convention. It reports pair energy, per-site potentials, and forces but makes no physical molecular energy or accuracy claim and infers no chemistry, atom identity, charge assignment, or bonds."
+      "reason": "An original first-party static point-charge calculation for caller-supplied coordinates and signed charges under one arbitrary reduced k=1 convention. It reports pair energy, per-site potentials, and forces but makes no physical molecular energy or accuracy claim and infers no chemistry, atom identity, charge assignment, or bonds. Optional uncharged query points add source-only reduced potential and signed field descriptors without backreaction."
     },
     {
       "id": "first-party-debye-point-scattering",

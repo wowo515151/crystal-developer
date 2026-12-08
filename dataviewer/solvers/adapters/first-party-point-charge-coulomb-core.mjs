@@ -63,6 +63,7 @@ function metric(label, value, units) {
 
 export function calculateFirstPartyPointChargeCoulomb(untrustedInput) {
   const input = validateFirstPartyPointChargeCoulombInput(untrustedInput);
+  const hasProbes = Object.hasOwn(input, 'probeCoordinatesReduced');
   const count = input.siteLabels.length;
   const positions = input.coordinatesReduced;
   const charges = input.chargesReduced;
@@ -141,26 +142,61 @@ export function calculateFirstPartyPointChargeCoulomb(untrustedInput) {
     metrics.push(metric(`Force at ${label}, Y`, forces[site][1], METRIC_UNITS.force));
     metrics.push(metric(`Force at ${label}, Z`, forces[site][2], METRIC_UNITS.force));
   }
-  if (metrics.length !== 11 + 4 * count || metrics.length > 200) {
+  if (hasProbes) {
+    for (let probe = 0; probe < input.probeLabels.length; probe++) {
+      const label = input.probeLabels[probe];
+      const potential = accumulator();
+      const field = vectorAccumulators();
+      for (let site = 0; site < count; site++) {
+        const displacement = [0, 1, 2].map(axis =>
+          input.probeCoordinatesReduced[probe][axis] - positions[site][axis]);
+        const separation = Math.hypot(displacement[0], displacement[1], displacement[2]);
+        const inverseSeparation = 1 / separation;
+        potential.add(finiteResult(charges[site] * inverseSeparation));
+        const fieldScale = finiteResult(charges[site] * inverseSeparation * inverseSeparation * inverseSeparation);
+        addVector(field, displacement.map(component => finiteResult(fieldScale * component)));
+      }
+      const components = readVector(field);
+      metrics.push(metric(`Probe potential at ${label}`, potential.value(), 'reduced potential'));
+      metrics.push(metric(`Probe field at ${label}, X`, components[0], 'reduced field'));
+      metrics.push(metric(`Probe field at ${label}, Y`, components[1], 'reduced field'));
+      metrics.push(metric(`Probe field at ${label}, Z`, components[2], 'reduced field'));
+    }
+  }
+  const expectedMetricCount = 11 + 4 * count + 4 * (hasProbes ? input.probeLabels.length : 0);
+  if (metrics.length !== expectedMetricCount || metrics.length > 200) {
     throw new Error('Point-charge result exceeded the bounded metric contract.');
   }
 
+  const displayCoordinates = hasProbes
+    ? [...centeredCoordinates, ...input.probeCoordinatesReduced.map(position => position.map(
+      (value, axis) => finiteResult(value - center[axis]),
+    ))]
+    : centeredCoordinates;
+  const displayLabels = hasProbes
+    ? [...input.siteLabels, ...input.probeLabels]
+    : [...input.siteLabels];
+
   return {
-    summary: `Static reduced point-charge Coulomb descriptors for ${count} caller-supplied sites; pair energy ${totalEnergy} reduced energy.`,
+    summary: `Static reduced point-charge Coulomb descriptors for ${count} caller-supplied sites; pair energy ${totalEnergy} reduced energy.${hasProbes ? ` Includes ${input.probeLabels.length} uncharged query probes.` : ''}`,
     metrics,
     network: {
       label: `First-party point-charge Coulomb · ${input.name}`,
-      nodeCoordinatesAngstrom: centeredCoordinates,
-      nodeLabels: [...input.siteLabels],
+      nodeCoordinatesAngstrom: displayCoordinates,
+      nodeLabels: displayLabels,
       edges: [],
       nodeValues: null,
-      coordinatesMeaning: 'Caller-supplied reduced coordinates shifted to their unweighted arithmetic center; display uses one Angstrom per reduced length only and implies no physical length.',
+      coordinatesMeaning: hasProbes
+        ? 'Caller-supplied source and uncharged query coordinates shifted by the source-only unweighted arithmetic center; display uses one Angstrom per reduced length only and implies no physical length.'
+        : 'Caller-supplied reduced coordinates shifted to their unweighted arithmetic center; display uses one Angstrom per reduced length only and implies no physical length.',
       nodeValueMeaning: '',
       edgeMeaning: 'No graph edges; no chemical bonds are inferred.',
     },
     provenance: {
       engine: 'Original first-party JavaScript static point-charge calculation',
-      method: 'Pair energy k*q_i*q_j/r, per-site potential, and central Coulomb pair forces',
+      method: hasProbes
+        ? 'Pair energy k*q_i*q_j/r, per-site potential, central Coulomb pair forces, and uncharged query potential/field'
+        : 'Pair energy k*q_i*q_j/r, per-site potential, and central Coulomb pair forces',
       model: 'Idealized point charges with fixed reduced coupling k=1',
       inputProvenance: 'Caller-supplied coordinates, charges, and labels; no atom identity or charge assignment',
       coordinateUnits: 'arbitrary reduced length; display scale is display-only',
@@ -168,6 +204,10 @@ export function calculateFirstPartyPointChargeCoulomb(untrustedInput) {
       energyUnits: METRIC_UNITS.energy,
       forceUnits: METRIC_UNITS.force,
       potentialUnits: METRIC_UNITS.potential,
+      ...(hasProbes ? {
+        fieldUnits: 'reduced field',
+        queryPolicy: 'Uncharged query points report the source-charge potential and signed field; they do not enter source interactions.',
+      } : {}),
       limits: 'Static point-charge descriptor only; no chemical parameterization, dielectric, solvent, periodic model, cutoff, softening, optimization, dynamics, quantum calculation, or molecular-accuracy claim.',
     },
   };

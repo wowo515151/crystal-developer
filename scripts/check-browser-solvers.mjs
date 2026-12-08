@@ -18,7 +18,7 @@ const REPORT = path.join(OUTPUT, 'solver-browser.json');
 const SITE_ROOT = path.resolve('dist');
 const MAX_JSON = 1_000_000;
 const MAX_PNG = 8 * 1024 * 1024;
-const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'huckel-fused-six-six.png', 'huckel-fused-five-seven.png', 'first-party-gnm-cube.png', 'first-party-anm-tetrahedron.png', 'first-party-distance-geometry-tetrahedron.png', 'first-party-proper-superposition.png', 'first-party-mass-inertia.png', 'first-party-point-charge-coulomb.png', 'first-party-debye-point-scattering.png', 'first-party-signed-torsion-geometry.png', 'lammps-harmonic-valence.png', 'lammps-harmonic-dihedral-cis-plus-n1.png', 'lammps-harmonic-dihedral-trans-plus-n1.png', 'lammps-harmonic-dihedral-orthogonal-minus-n2.png', 'lammps-harmonic-dihedral-orthogonal-plus-n0.png', 'lammps-harmonic-dihedral-cis-minus-n0.png', 'lammps-harmonic-dihedral-two-components-mixed-bond.png', 'first-party-anm-mass-unit-full.png', 'first-party-anm-mass-uniform4-full.png', 'first-party-anm-mass-heavy-apex-full.png', 'first-party-anm-mass-heavy-apex-lowest-pair.png', 'first-party-anm-mass-heavy-apex-spring4.png']);
+const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'huckel-fused-six-six.png', 'huckel-fused-five-seven.png', 'first-party-gnm-cube.png', 'first-party-anm-tetrahedron.png', 'first-party-distance-geometry-tetrahedron.png', 'first-party-proper-superposition.png', 'first-party-mass-inertia.png', 'first-party-point-charge-coulomb.png', 'first-party-coulomb-field-probes.png', 'first-party-debye-point-scattering.png', 'first-party-signed-torsion-geometry.png', 'lammps-harmonic-valence.png', 'lammps-harmonic-dihedral-cis-plus-n1.png', 'lammps-harmonic-dihedral-trans-plus-n1.png', 'lammps-harmonic-dihedral-orthogonal-minus-n2.png', 'lammps-harmonic-dihedral-orthogonal-plus-n0.png', 'lammps-harmonic-dihedral-cis-minus-n0.png', 'lammps-harmonic-dihedral-two-components-mixed-bond.png', 'first-party-anm-mass-unit-full.png', 'first-party-anm-mass-uniform4-full.png', 'first-party-anm-mass-heavy-apex-full.png', 'first-party-anm-mass-heavy-apex-lowest-pair.png', 'first-party-anm-mass-heavy-apex-spring4.png']);
 const LAMMPS_ASSET_PREFIX = 'assets/solvers/lammps-js-1.6.2-c6e5499/';
 const LAMMPS_ARCHIVE_MAX_BYTES = 100 * 1024 * 1024;
 const LAMMPS_MODULE_MAX_BYTES = 20 * 1024 * 1024;
@@ -3329,6 +3329,146 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
     valuesMeaning: 'Reduced-unit static point-charge descriptors only; this is not a physical molecular energy or force claim.',
   });
 
+  const coulombProbeFixtureBytes = readFileSync(new URL('../tests/fixtures/first-party-coulomb-field-probes-reference.json', import.meta.url));
+  const coulombProbeFixtureSha256 = sha256(coulombProbeFixtureBytes);
+  assert.equal(coulombProbeFixtureSha256, 'f0cbb43bf31680b3a81a081858fd46ce97b88b6c23a19a5b34eeac15a5dd102b');
+  assert.equal(coulombProbeFixtureBytes.length, 108742);
+  assert.equal(coulombProbeFixtureBytes.includes(0x0d), false);
+  const coulombProbeFixture = JSON.parse(coulombProbeFixtureBytes.toString('utf8'));
+  const coulombProbeIds = ['probe-equal-pair-midpoint-and-off-axis', 'probe-dipole-midpoint-and-equator',
+    'probe-oblique-three-dimensional', 'probe-oblique-double-length'];
+  assert.equal(coulombProbeFixture.cases.length, 4);
+  assert.deepEqual(coulombProbeFixture.cases.map(item => item.id), coulombProbeIds);
+  assert.ok(coulombProbeFixture.cases.every(item => item.metricsInContractOrder.length === 27
+    && item.centeredCoordinates.length === 4));
+  check('first-party-point-charge-coulomb-probe-frozen-fixture-binding', {
+    sha256: coulombProbeFixtureSha256, bytes: coulombProbeFixtureBytes.length,
+    caseIds: coulombProbeFixture.cases.map(item => item.id),
+    metricsPerCase: coulombProbeFixture.cases.map(item => item.metricsInContractOrder.length),
+    centeredCoordinateComponentsPerCase: coulombProbeFixture.cases.map(item => item.centeredCoordinates.length * 3),
+    referenceValuesPerActorPhase: 156, conditionalBothActorsBothPhases: 624, browserRowsObserved: false,
+    role: 'Frozen reduced-unit analytic references; no calibrated molecular electrostatics claim.',
+  });
+
+  const assertCoulombProbe = (result, fixtureCase, actor) => {
+    const expected = fixtureCase.metricsInContractOrder;
+    assert.equal(result.metrics.length, expected.length, `${fixtureCase.id} ${actor}: metric count`);
+    const metrics = result.metrics.map((item, index) => {
+      const reference = expected[index];
+      assert.equal(item.label, reference.label, `${fixtureCase.id} ${actor}: metric ${index} label`);
+      assert.equal(item.units, reference.unit, `${fixtureCase.id} ${actor}: metric ${index} units`);
+      finite(item.value, `${fixtureCase.id} ${actor}: metric ${index}`);
+      const tolerance = reference.tolerance;
+      assert.ok(Math.abs(item.value - reference.expected) <= tolerance.absolute + tolerance.relative * Math.abs(reference.expected),
+        `${fixtureCase.id} ${actor}: ${reference.label} differs from frozen analytic reference`);
+      return { label: item.label, units: item.units, value: item.value };
+    });
+    const coordinates = fixtureCase.centeredCoordinates;
+    assert.deepEqual(result.network.nodeLabels, coordinates.map(item => item.siteLabel), `${fixtureCase.id} ${actor}: source then query labels`);
+    assert.deepEqual(result.network.edges, [], `${fixtureCase.id} ${actor}: no graph edges`);
+    assert.equal(result.network.nodeValues, null, `${fixtureCase.id} ${actor}: no charge/color field`);
+    assert.match(result.network.coordinatesMeaning, /source-only unweighted arithmetic center.*no physical length/u);
+    assert.equal(result.network.nodeCoordinatesAngstrom.length, 4);
+    const centered = result.network.nodeCoordinatesAngstrom.map((point, index) => point.map((value, axis) => {
+      finite(value, `${fixtureCase.id} ${actor}: coordinate ${index}/${axis}`);
+      const expectedValue = coordinates[index].expected[axis];
+      assert.ok(Math.abs(value - expectedValue) <= coordinates[index].tolerance.absolute,
+        `${fixtureCase.id} ${actor}: centered coordinate ${index}/${axis}`);
+      return value;
+    }));
+    assert.match(result.provenance.queryPolicy, /Uncharged query points report the source-charge potential and signed field/u);
+    return { metrics, centeredCoordinates: centered, nodeLabels: [...result.network.nodeLabels], edges: result.network.edges,
+      nodeValues: result.network.nodeValues };
+  };
+  const coulombProbeObservations = {};
+  await openSolver('first-party-point-charge-coulomb');
+  for (const fixtureCase of coulombProbeFixture.cases) {
+    await loadCuratedExample('first-party-point-charge-coulomb', fixtureCase.id, fixtureCase.input);
+    const human = await runLoadedHuman('first-party-point-charge-coulomb');
+    const humanObserved = assertCoulombProbe(human, fixtureCase, 'human');
+    if (fixtureCase.id === coulombProbeIds[0]) {
+      assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'GRAPH · INTERACTIVE 3D');
+      assert.equal(await page.locator('#viewer-overlay').isVisible(), false);
+      assert.equal(await page.locator('#reset-camera').isEnabled(), true);
+      const image = capture('first-party-coulomb-field-probes.png', await page.locator('#viewer-host canvas').first().screenshot());
+      const bounds = await page.evaluate(() => {
+        const frame = document.querySelector('.viewer-frame')?.getBoundingClientRect();
+        const canvas = document.querySelector('#viewer-host canvas')?.getBoundingClientRect();
+        return frame && canvas ? { frame: { left: frame.left, top: frame.top, right: frame.right, bottom: frame.bottom },
+          canvas: { left: canvas.left, top: canvas.top, right: canvas.right, bottom: canvas.bottom } } : null;
+      });
+      assert.ok(bounds && bounds.canvas.left >= bounds.frame.left - 1 && bounds.canvas.top >= bounds.frame.top - 1
+        && bounds.canvas.right <= bounds.frame.right + 1 && bounds.canvas.bottom <= bounds.frame.bottom + 1,
+      'query point scene remains within the viewer frame');
+      coulombProbeObservations[fixtureCase.id] = { image: image.name, imageSha256: image.sha256, viewerContained: true };
+    }
+    const scripted = await page.evaluate(async input => window.CrystalSolvers.run('first-party-point-charge-coulomb', input), fixtureCase.input);
+    const scriptObserved = assertCoulombProbe(scripted, fixtureCase, 'script');
+    assert.deepEqual(scripted, human, `${fixtureCase.id}: human/script result parity`);
+    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#export-button').click()]);
+    assert.equal(download.suggestedFilename(), 'solver-result.json');
+    const exportStream = await download.createReadStream(); assert.ok(exportStream);
+    const exportChunks = []; let exportBytes = 0;
+    for await (const chunk of exportStream) {
+      exportBytes += chunk.length;
+      assert.ok(exportBytes <= MAX_JSON, `${fixtureCase.id}: exported JSON stays within the existing byte cap`);
+      exportChunks.push(chunk);
+    }
+    assert.ok(exportBytes > 0, `${fixtureCase.id}: export is nonempty`);
+    assert.deepEqual(JSON.parse(Buffer.concat(exportChunks).toString('utf8')), human, `${fixtureCase.id}: export matches human`);
+    coulombProbeObservations[fixtureCase.id] = { ...coulombProbeObservations[fixtureCase.id], input: fixtureCase.input,
+      human: humanObserved, script: scriptObserved, exportMatchesHuman: true, exportFileName: download.suggestedFilename(), exportBytes };
+  }
+  check('first-party-point-charge-coulomb-four-probe-cases-human-script-export-and-contained-scene', {
+    fixtureSha256: coulombProbeFixtureSha256, cases: coulombProbeObservations,
+    expectedMetricsPerCase: 27, actualHumanAndScriptMetricValuesPerPhase: 216,
+    expectedCoordinateComponentsPerCase: 12, actualHumanAndScriptCoordinateComponentsPerPhase: 96,
+    valuesMeaning: 'Static arbitrary reduced k=1 source potential and signed field only; no physical calibration or molecular-accuracy claim.',
+  });
+
+  const probeStressInput = { name: 'bounded-32-sources-15-queries',
+    coordinatesReduced: Array.from({ length: 32 }, (_, i) => [1.5 * (i % 4), 1.5 * (Math.floor(i / 4) % 4), 1.5 * Math.floor(i / 16)]),
+    chargesReduced: Array.from({ length: 32 }, (_, i) => i % 2 ? -0.5 : 0.75),
+    siteLabels: Array.from({ length: 32 }, (_, i) => `S${i}`),
+    probeCoordinatesReduced: Array.from({ length: 15 }, (_, i) => [100 + i, 100, 100]),
+    probeLabels: Array.from({ length: 15 }, (_, i) => `Q${i}`) };
+  const probeStress = await page.evaluate(async input => window.CrystalSolvers.run('first-party-point-charge-coulomb', input), probeStressInput);
+  assert.equal(probeStress.metrics.length, 199);
+  assert.ok(probeStress.metrics.every(item => Number.isFinite(item.value)));
+  assert.deepEqual(probeStress.network.nodeLabels, [...probeStressInput.siteLabels, ...probeStressInput.probeLabels]);
+  assert.deepEqual(probeStress.network.edges, []);
+  assert.equal(probeStress.network.nodeValues, null);
+  const validProbeInput = coulombProbeFixture.cases[0].input;
+  const invalidProbeCases = [
+    { id: 'source-probe-coincidence', expectedStatusFragment: 'source-probe pair', input: { ...validProbeInput, name: 'invalid-source-probe', probeCoordinatesReduced: [[-3, 0, 0], [0, 4, 0]] } },
+    { id: 'probe-probe-coincidence', expectedStatusFragment: 'probe pair', input: { ...validProbeInput, name: 'invalid-probe-probe', probeCoordinatesReduced: [[0, 4, 0], [0, 4, 0]] } },
+    { id: 'source-probe-duplicate-label', expectedStatusFragment: 'Source and probe labels must be globally unique', input: { ...validProbeInput, name: 'invalid-duplicate-label', probeLabels: ['SrcL', 'QryY'] } },
+    { id: 'probe-coordinate-out-of-range', expectedStatusFragment: 'Probe coordinates must be finite triples', input: { ...validProbeInput, name: 'invalid-probe-bound', probeCoordinatesReduced: [[201, 0, 0], [0, 4, 0]] } },
+  ];
+  const invalidProbeObservations = {};
+  for (const invalidCase of invalidProbeCases) {
+    await runHuman(validProbeInput);
+    await page.locator('#input-json').fill(JSON.stringify(invalidCase.input));
+    await page.locator('#run-button').click();
+    await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'error', null, { timeout: 20000 });
+    const invalidStatus = (await page.locator('#run-status').textContent()).trim();
+    assert.match(invalidStatus, /source-probe pair|probe pair|labels must be globally unique|Probe coordinates must be|0\.001|RangeError/u);
+    assert.ok(invalidStatus.includes(invalidCase.expectedStatusFragment), `${invalidCase.id}: expected the intended validation reason`);
+    assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}');
+    assert.match(await page.locator('#metric-body').textContent(), /No numeric results yet/u);
+    assert.equal(await page.locator('#export-button').isDisabled(), true);
+    assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'NO MODEL');
+    const state = await page.evaluate(() => window.CrystalSolvers.getState());
+    assert.equal(state.hasResult, false);
+    invalidProbeObservations[invalidCase.id] = { status: invalidStatus.slice(0, 200),
+      clearedRawMetricsExportGeometryAndScriptState: true, precededByValidHumanResult: true };
+  }
+  check('first-party-point-charge-coulomb-probe-maximum-count-and-success-then-invalid-clear', {
+    stressSources: 32, stressProbes: 15, stressMetricCount: probeStress.metrics.length,
+    stressNodeCount: probeStress.network.nodeLabels.length, metricLimit: 200, nodeLimit: 64,
+    invalidCases: invalidProbeObservations, allInvalidCasesFollowedValidSuccess: true,
+  });
+
   const stressInput = { name: 'bounded-32-site-grid', coordinatesReduced: Array.from({ length: 32 }, (_, i) => [1.5 * (i % 4), 1.5 * (Math.floor(i / 4) % 4), 1.5 * Math.floor(i / 16)]),
     chargesReduced: Array.from({ length: 32 }, (_, i) => i % 2 ? -0.5 : 0.75), siteLabels: Array.from({ length: 32 }, (_, i) => `S${i}`) };
   const stress = await page.evaluate(async input => window.CrystalSolvers.run('first-party-point-charge-coulomb', input), stressInput);
@@ -3395,11 +3535,18 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
     const getterInput = { name: 'getter', coordinatesReduced: coordinates, chargesReduced: [1, -1], siteLabels: ['L', 'R'] };
     const toJSONCharges = [1, -1]; Object.defineProperty(toJSONCharges, 'toJSON', { value() { toJSONCalls++; return [1, -1]; } });
     const jsonInput = { name: 'to-json', coordinatesReduced: [[0, 0, 0], [1, 0, 0]], chargesReduced: toJSONCharges, siteLabels: ['L', 'R'] };
+    const probeGetterCoordinates = [[0, 2, 0]];
+    Object.defineProperty(probeGetterCoordinates[0], '0', { enumerable: true, configurable: true, get() { getterCalls++; return 0; } });
+    const probeGetterInput = { name: 'probe-getter', coordinatesReduced: [[0, 0, 0], [2, 0, 0]], chargesReduced: [1, -1], siteLabels: ['L', 'R'], probeCoordinatesReduced: probeGetterCoordinates, probeLabels: ['Q'] };
+    const probeToJSONLabels = ['Q']; Object.defineProperty(probeToJSONLabels, 'toJSON', { value() { toJSONCalls++; return ['Q']; } });
+    const probeJsonInput = { name: 'probe-to-json', coordinatesReduced: [[0, 0, 0], [2, 0, 0]], chargesReduced: [1, -1], siteLabels: ['L', 'R'], probeCoordinatesReduced: [[0, 1, 0]], probeLabels: probeToJSONLabels };
     const attempt = async input => { try { await window.CrystalSolvers.run('first-party-point-charge-coulomb', input); return 'resolved'; }
       catch { return 'rejected'; } };
-    return { getterState: await attempt(getterInput), toJSONState: await attempt(jsonInput), getterCalls, toJSONCalls };
+    return { getterState: await attempt(getterInput), toJSONState: await attempt(jsonInput),
+      probeGetterState: await attempt(probeGetterInput), probeToJSONState: await attempt(probeJsonInput), getterCalls, toJSONCalls };
   });
-  assert.deepEqual(unsafeProbes, { getterState: 'rejected', toJSONState: 'rejected', getterCalls: 0, toJSONCalls: 0 });
+  assert.deepEqual(unsafeProbes, { getterState: 'rejected', toJSONState: 'rejected', probeGetterState: 'rejected',
+    probeToJSONState: 'rejected', getterCalls: 0, toJSONCalls: 0 });
   check('first-party-point-charge-coulomb-script-accessors-and-tojson-rejected-without-invocation', unsafeProbes);
   assert.deepEqual(await page.evaluate(() => window.__solverCheckCspViolations || []), [], 'point-charge worker must not trigger CSP violations');
   check('first-party-point-charge-coulomb-same-origin-worker-strict-csp-remains-clean');
@@ -3651,7 +3798,7 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
   assert.deepEqual(torsionApiChoices.getterExample.input, signedTorsionCases[0].input);
   assert.deepEqual(Object.keys(torsionApiChoices.getterExample.input).sort(), exactInputKeys, 'curated examples expose inputs only, not oracle outputs');
   const currentCuratedTotal = await page.evaluate(() => window.CrystalSolvers.list().reduce((sum, route) => sum + route.examples.length, 0));
-  assert.equal(currentCuratedTotal, 71);
+  assert.equal(currentCuratedTotal, 75);
   check('first-party-signed-torsion-geometry-six-input-only-curated-choices-and-schema', {
     caseIds: torsionApiChoices.examples.map(item => item.id), exampleCount: 6, exactInputKeys, getterReturnsFreshInputCopy: true,
     expectedOutputsEmbeddedInExamples: false, currentCuratedTotal,
@@ -3886,7 +4033,7 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
     requestFailureScope: 'Diagnostic only; may include worker termination during explicit cancellation or clear.',
     cspViolationCount: cspReport.count, cspSamples: cspReport.events.slice(0, 8),
   });
-  assert.equal(evidence.checks.length, 136, 'the prior 133 rows plus three weighted proper-superposition rows are retained');
+  assert.equal(evidence.checks.length, 139, 'the prior 136 rows plus three Coulomb probe rows are retained');
 }
 
 try {
