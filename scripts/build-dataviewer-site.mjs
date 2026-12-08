@@ -82,9 +82,9 @@ const orbitalNoticesBytes = validated.noticesBytes, orbitalSummary = validated.s
 const solverCataloguePath = path.join(dist, 'dataviewer/solvers/catalogue.json');
 const solverCatalogueBytes = readFileSync(solverCataloguePath);
 const solverCatalogue = JSON.parse(solverCatalogueBytes);
-assert.equal(solverCatalogue.candidates?.length, 22, 'release must publish the full reviewed browser solver catalogue');
+assert.equal(solverCatalogue.candidates?.length, 23, 'release must publish the full reviewed browser solver catalogue');
 assert.deepEqual(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented').map(candidate => candidate.id),
-  ['openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph', 'first-party-graph-automorphism'], 'only the seventeen registered local browser adapters are integrated in this release');
+  ['openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-pair-distance-histogram', 'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph', 'first-party-graph-automorphism'], 'only the eighteen registered local browser adapters are integrated in this release');
 assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'research-only').length, 0,
   'all research-only candidates must either be integrated or explicitly deferred for this release');
 assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 5);
@@ -224,6 +224,20 @@ assert.equal(firstPartyDebyeFixture.tolerances.centeredCoordinate.absolute, 1e-1
 assert.deepEqual(firstPartyDebyeFixture.cases.map(item => item.expectedOutput.metrics.length), [7, 7, 7, 7]);
 assert.deepEqual(firstPartyDebyeFixture.cases.map(item => item.input.coordinatesReduced.length * 3), [6, 6, 9, 9]);
 
+const firstPartyPairHistogramFixturePath = 'tests/fixtures/first-party-pair-distance-histogram-reference.json';
+const firstPartyPairHistogramFixtureBytes = readFileSync(path.join(root, firstPartyPairHistogramFixturePath));
+const firstPartyPairHistogramFixtureSha256 = sha256(firstPartyPairHistogramFixtureBytes);
+assert.equal(firstPartyPairHistogramFixtureSha256, '78f29379a53d26e2f639d256a67f6b5608c57ca473b51a56171bb268b8c381be', 'frozen pair-distance histogram reference changed');
+assert.equal(firstPartyPairHistogramFixtureBytes.length, 3291, 'pair-distance histogram fixture must retain exact bytes');
+assert.equal(firstPartyPairHistogramFixtureBytes.includes(0x0d), false, 'pair-distance histogram fixture must be LF-only');
+const firstPartyPairHistogramFixture = JSON.parse(firstPartyPairHistogramFixtureBytes.toString('utf8'));
+assert.equal(firstPartyPairHistogramFixture.schema, 'crystaldeveloper.first-party-pair-distance-histogram-reference.v1');
+assert.equal(firstPartyPairHistogramFixture.cases.length, 4);
+assert.deepEqual(firstPartyPairHistogramFixture.cases.map(item => item.id), [
+  'integer-square-distance-interior-bin-fixture', 'interior-edge-and-final-edge-boundary-fixture',
+  'coincident-pair-underflow-and-overflow-accounting', 'coincident-pair-included-at-first-edge',
+]);
+assert.deepEqual(firstPartyPairHistogramFixture.cases.map(item => item.expected.totalUnorderedPairCount), [6, 3, 6, 1]);
 const firstPartyHuckelFusedFixturePath = 'tests/fixtures/huckel-fused-graph-reference.json';
 const firstPartyHuckelFusedFixtureBytes = readFileSync(path.join(root, firstPartyHuckelFusedFixturePath));
 const firstPartyHuckelFusedFixtureSha256 = sha256(firstPartyHuckelFusedFixtureBytes);
@@ -475,6 +489,11 @@ const record = {
       centeredCoordinateComponents: firstPartyPointChargeFixture.countSummary.centeredCoordinateComponents,
       tolerances: firstPartyPointChargeFixture.materializedTolerancesByType,
       note: 'Frozen exact-rational source fixture for original reduced point-charge calculations; fixture remains source-only and is not copied into the public bundle.' },
+    firstPartyPairDistanceHistogramFixture: { sourceOnly: true, path: firstPartyPairHistogramFixturePath,
+      bytes: firstPartyPairHistogramFixtureBytes.length, sha256: firstPartyPairHistogramFixtureSha256,
+      cases: firstPartyPairHistogramFixture.cases.map(item => item.id),
+      rawPairCountTotals: firstPartyPairHistogramFixture.cases.map(item => item.expected.totalUnorderedPairCount),
+      note: 'Frozen hand-derived source-only raw unordered point-pair bin-count references; not copied into the public bundle and not an RDF/PDF or chemistry claim.' },
     firstPartyDebyePointScatteringFixture: { sourceOnly: true, path: firstPartyDebyeFixturePath,
       bytes: firstPartyDebyeFixtureBytes.length, sha256: firstPartyDebyeFixtureSha256,
       cases: firstPartyDebyeFixture.cases.length, metricValues: firstPartyDebyeFixture.orderedMetricCount,
@@ -492,7 +511,7 @@ const record = {
       cases: lammpsLJCuratedFixture.cases.length, metricCountPerCase: 7,
       tolerancePolicy: lammpsLJCuratedFixture.tolerancePolicy,
       note: 'Frozen analytic development references for the existing two-site reduced LJ route; fixture remains source-only and does not claim new-engine qualification or physical accuracy.' },
-    note: 'Current catalogue entries exclude separately preserved archived research history. Seventeen routes are integrated: six external engines and eleven original first-party techniques.' },
+    note: 'Current catalogue entries exclude separately preserved archived research history. Eighteen routes are integrated: six external engines and twelve original first-party techniques.' },
   orbitalLibrary: { path: 'dataviewer/orbitals/library.json', sha256: sha256(orbitalManifestBytes),
     sourceRepository: orbitalManifest.sourceRepository, sourceRef: orbitalManifest.sourceRef,
     sourceCommit: orbitalManifest.sourceCommit, workflowRunId: orbitalManifest.workflowRunId,

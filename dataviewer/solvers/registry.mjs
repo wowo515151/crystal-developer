@@ -15,6 +15,7 @@ import { runFirstPartyProperSuperposition } from './adapters/first-party-proper-
 import { runFirstPartyMassInertia } from './adapters/first-party-mass-inertia-adapter.mjs';
 import { runFirstPartyPointChargeCoulomb } from './adapters/first-party-point-charge-coulomb-adapter.mjs';
 import { runFirstPartyDebyePointScattering } from './adapters/first-party-debye-point-scattering-adapter.mjs';
+import { runFirstPartyPairDistanceHistogram } from './adapters/first-party-pair-distance-histogram-adapter.mjs';
 import { runFirstPartySignedTorsionGeometry } from './adapters/first-party-signed-torsion-geometry-adapter.mjs';
 import { runFirstPartyMorseBondGraph } from './adapters/first-party-morse-bond-graph-adapter.mjs';
 import { runFirstPartyGraphAutomorphism } from './adapters/first-party-graph-automorphism-adapter.mjs';
@@ -606,6 +607,34 @@ export const solverRegistry = Object.freeze([Object.freeze({
     'The frozen four-case componentwise tolerance gate is not a uniform accuracy guarantee over every valid input.'
   ],
   run: runFirstPartyDebyePointScattering,
+}), Object.freeze({
+
+  id: 'first-party-pair-distance-histogram',
+  name: 'First-party pair-distance histogram',
+  description: 'Count raw unordered distances between caller-supplied 3D points in explicit Angstrom bins. The scene shows the supplied labeled points without inferred edges.',
+  status: 'Browser adapter',
+  browserExecution: 'Original first-party JavaScript computes bounded pair counts in a disposable same-origin module worker; no external engine, package, service, or chemistry inference is used.',
+  outputEvidence: 'Reports pair totals, underflow/overflow, and one raw count for each caller-defined distance interval; display points are centered only for visualization.',
+  inputExample: { name: 'Interior bins', coordinatesAngstrom: [[0,0,0],[3,0,0],[0,4,0],[0,0,4]], siteLabels: ['A','B','C','D'], binEdgesAngstrom: [0,2.5,3.5,4.5,5.5,6] },
+  curatedExamples: [
+    { id: 'integer-square-distance-interior-bin-fixture', label: 'Interior bins · 3–4–5 geometry', input: { name: 'Interior bins', coordinatesAngstrom: [[0,0,0],[3,0,0],[0,4,0],[0,0,4]], siteLabels: ['A','B','C','D'], binEdgesAngstrom: [0,2.5,3.5,4.5,5.5,6] } },
+    { id: 'interior-edge-and-final-edge-boundary-fixture', label: 'Interior and final edge membership', input: { name: 'Edges', coordinatesAngstrom: [[0,0,0],[2,0,0],[5,0,0]], siteLabels: ['A','B','C'], binEdgesAngstrom: [0,2,3,5] } },
+    { id: 'coincident-pair-underflow-and-overflow-accounting', label: 'Coincident point · underflow and overflow', input: { name: 'Out of range', coordinatesAngstrom: [[0,0,0],[0,0,0],[2,0,0],[4,0,0]], siteLabels: ['A','B','C','D'], binEdgesAngstrom: [1,2,3] } },
+    { id: 'coincident-pair-included-at-first-edge', label: 'Coincident pair at the first edge', input: { name: 'Coincident included', coordinatesAngstrom: [[0,0,0],[0,0,0]], siteLabels: ['L','R'], binEdgesAngstrom: [0,0.5,1] } },
+  ],
+  evidence: [
+    { title: 'LAMMPS compute rdf documentation · binning and separate normalization context', url: 'https://docs.lammps.org/compute_rdf.html', checkedAt: '2026-12-08' },
+    { title: 'IUCr Journal · pair-distance binning in structural scattering context', url: 'https://journals.iucr.org/j/issues/2023/04/00/jl5064/', checkedAt: '2026-12-08' },
+  ],
+  licenseNotice: 'The original first-party pair-distance histogram contract, core, adapter, and worker are covered by the existing Crystal Developer repository MIT License.',
+  licenseUrl: '../../LICENSE',
+  limits: [
+    'Exactly four JSON fields: name, coordinatesAngstrom, siteLabels, and binEdgesAngstrom; 2–32 points and 1–32 caller-defined bins; coordinates within ±200 Å and edges within 0–700 Å.',
+    'Each unordered index pair i<j contributes once using binary64 Math.hypot on original caller coordinates. Bins are [lo,hi), except the final [lo,hi]; no epsilon is applied, so roundoff near edges can change classification.',
+    'Reports raw unweighted point-pair counts only. It does not infer chemistry, elements, bonds, or pair types; use periodic boundaries, masses, weights, ensemble averaging, or normalize by density/shell volume; or claim RDF, g(r), physical PDF, energy, or experiment.',
+    'The viewer arithmetic-centers supplied points for display only, preserves caller labels, and draws no edges. Histogram distances use the unmodified coordinates.',
+  ],
+  run: runFirstPartyPairDistanceHistogram,
 }), Object.freeze({
   id: 'first-party-signed-torsion-geometry',
   name: 'First-party signed torsion geometry',

@@ -2,7 +2,7 @@
   "schema": 1,
   "title": "Browser molecular and related science solver catalogue",
   "surveyDate": "2026-12-08",
-  "scope": "Twenty-two current candidate entries or routes with primary-source evidence describing browser execution. Seven historical candidates are preserved separately under archivedCandidates. Seventeen current routes are integrated in the browser registry: six external engines and eleven original first-party techniques (Hückel, GNM, ANM, complete distance geometry, proper rigid point superposition, supplied point-mass descriptors, reduced point-charge Coulomb descriptors, reduced Debye point scattering, signed torsion geometry, Morse bond graph, and class-preserving graph automorphisms). Entries are not twenty-two distinct external libraries. Upstream browser capability is not project integration or independent scientific qualification.",
+  "scope": "Twenty-three current candidate entries or routes with primary-source evidence describing browser execution. Seven historical candidates are preserved separately under archivedCandidates. Eighteen current routes are integrated in the browser registry: six external engines and twelve original first-party techniques (Hückel, GNM, ANM, complete distance geometry, proper rigid point superposition, supplied point-mass descriptors, reduced point-charge Coulomb descriptors, reduced Debye point scattering, signed torsion geometry, Morse bond graph, class-preserving graph automorphisms, and raw pair-distance histograms). Entries are not twenty-three distinct external libraries. Upstream browser capability is not project integration or independent scientific qualification.",
   "statusDefinitions": {
     "implemented": "Integrated, locally runnable browser adapter; only this status appears in the runnable solver registry.",
     "research-only": "Local browser path is documented, but this project has not integrated or independently qualified it.",
@@ -443,6 +443,19 @@
         }
       ],
       "reason": "An original first-party static isotropic Debye sum for caller-supplied generic point coordinates, real reduced weights, and q values. It reports raw reduced intensity and makes no form-factor, material, solvent, experimental, or molecular-accuracy claim."
+    },
+    {
+      "id": "first-party-pair-distance-histogram",
+      "name": "First-party pair-distance histogram",
+      "domain": "Raw point-set distance counts",
+      "execution": "local-browser-javascript",
+      "implementationStatus": "implemented",
+      "proofStatus": "Original bounded first-party raw pair-count calculation with four root-reviewed hand-reference cases; packaged and published Chrome verification remains required before route acceptance.",
+      "primaryLinks": [
+        { "label": "LAMMPS RDF documentation (binning and normalization context)", "url": "https://docs.lammps.org/compute_rdf.html" },
+        { "label": "IUCr Journal pair-distance binning context", "url": "https://journals.iucr.org/j/issues/2023/04/00/jl5064/" }
+      ],
+      "reason": "Counts each unordered pair of caller-supplied generic 3D points in explicit distance intervals. Output is raw unweighted pair counts only, with no inferred chemistry, periodicity, mass or scattering weight, density/shell-volume normalization, RDF/g(r), physical PDF, energy, or experimental claim."
     },
     {
       "id": "first-party-signed-torsion-geometry",

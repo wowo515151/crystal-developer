@@ -5,6 +5,8 @@ import { getSolver, publicSolverList, solverRegistry } from '../dataviewer/solve
 import { validateAdapter } from '../dataviewer/solvers/adapter-contract.mjs';
 const weightedReference = JSON.parse(readFileSync(new URL('./fixtures/first-party-weighted-proper-superposition-reference.json', import.meta.url), 'utf8'));
 const debyeQ = JSON.parse(readFileSync(new URL('./fixtures/first-party-debye-q-response-reference.json', import.meta.url), 'utf8'));
+const pairHistogram = JSON.parse(readFileSync(new URL('./fixtures/first-party-pair-distance-histogram-reference.json', import.meta.url), 'utf8'));
+const pairHistogramChooserCases = JSON.parse(JSON.stringify(pairHistogram.cases));
 
 const catalogueText = readFileSync(new URL('../dataviewer/solvers/catalogue.json', import.meta.url), 'utf8');
 const catalogue = JSON.parse(catalogueText);
@@ -25,16 +27,16 @@ test('every registered adapter has reviewed source evidence and empty graph evid
   });
 });
 
-test('published catalogue distinguishes seventeen integrated routes, deferred candidates, and archived history', () => {
+test('published catalogue distinguishes eighteen integrated routes, deferred candidates, and archived history', () => {
   assert.equal(catalogue.schema, 1);
-  assert.equal(catalogue.candidates.length, 22);
+  assert.equal(catalogue.candidates.length, 23);
   const ids = catalogue.candidates.map(candidate => candidate.id);
-  assert.equal(new Set(ids).size, 22);
+  assert.equal(new Set(ids).size, 23);
   const implemented = catalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented');
   assert.deepEqual(publicSolverList().map(entry => entry.id).sort(), implemented.map(candidate => candidate.id).sort(),
-    'runnable registry and catalogue must contain the same seventeen integrated routes');
+    'runnable registry and catalogue must contain the same eighteen integrated routes');
   assert.deepEqual(implemented.map(candidate => candidate.id), [
-    'openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph', 'first-party-graph-automorphism',
+    'openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-pair-distance-histogram', 'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph', 'first-party-graph-automorphism',
   ]);
   const openmmRoute = getSolver('openmm-lj-pair');
   assert.equal(implemented.find(candidate => candidate.id === 'openmm-lj-pair').name, 'OpenMM 8.2 LJ, harmonic-bond, and harmonic-angle modes');
@@ -150,6 +152,20 @@ test('published catalogue distinguishes seventeen integrated routes, deferred ca
   assert.deepEqual(debyeRoute.curatedExamples.slice(4).map(item => item.input), debyeQ.cases.map(item => item.input));
   assert.deepEqual(debyeRoute.inputExample, debyeRoute.curatedExamples[0].input);
   assert.match(debye.proofStatus, /browser verification is required before acceptance/u);
+  const histogram = implemented.find(candidate => candidate.id === 'first-party-pair-distance-histogram');
+  assert.ok(histogram);
+  assert.match(histogram.proofStatus, /Chrome verification remains required before route acceptance/u);
+  assert.doesNotMatch(histogram.proofStatus, /Chrome (?:pilot|verification) passed/u);
+  assert.match(histogram.reason, /raw unweighted pair counts only.*RDF\/g\(r\).*physical PDF/u);
+  assert.ok(histogram.primaryLinks.some(link => link.url === 'https://docs.lammps.org/compute_rdf.html'));
+  const histogramRoute = getSolver('first-party-pair-distance-histogram');
+  assert.equal(typeof histogramRoute.run, 'function');
+  assert.deepEqual(Object.keys(histogramRoute.inputExample).sort(), ['binEdgesAngstrom','coordinatesAngstrom','name','siteLabels']);
+  assert.deepEqual(histogramRoute.curatedExamples.map(item => item.id), pairHistogramChooserCases.map(item => item.id));
+  assert.deepEqual(histogramRoute.curatedExamples.map(item => item.input), pairHistogramChooserCases.map(item => item.input));
+  assert.deepEqual(histogramRoute.inputExample, histogramRoute.curatedExamples[0].input);
+  assert.match(histogramRoute.limits.join(' '), /2–32 points.*1–32 caller-defined bins/u);
+  assert.match(histogramRoute.limits.join(' '), /no epsilon.*roundoff near edges/u);
   const signedTorsion = implemented.find(candidate => candidate.id === 'first-party-signed-torsion-geometry');
   assert.match(signedTorsion.reason, /original first-party geometric signed-dihedral descriptor/u);
   assert.match(signedTorsion.reason, /without inferring atom identity, bonds, energies, forces, chemical chirality, or biological meaning/u);
@@ -192,8 +208,8 @@ test('published catalogue distinguishes seventeen integrated routes, deferred ca
   assert.ok(webgpu.primaryLinks.some(link => link.url === 'https://github.com/abgnydn/webgpu-q'));
   assert.equal(webgpu.history.previousCandidate.id, 'webgpu-q');
   assert.match(webgpu.reason, /general webgpu-q entry was a broader route deferral/u);
-  assert.ok(catalogue.scope.includes('Twenty-two current candidate entries or routes'));
-  assert.ok(catalogue.scope.includes('not twenty-two distinct external libraries'));
+  assert.ok(catalogue.scope.includes('Twenty-three current candidate entries or routes'));
+  assert.ok(catalogue.scope.includes('not twenty-three distinct external libraries'));
   assert.equal(catalogue.archivedCandidates.length, 7);
   const archivedAlphaFold = catalogue.archivedCandidates[0];
   assert.equal(archivedAlphaFold.id, 'alphafold3-server');

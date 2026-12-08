@@ -1,0 +1,76 @@
+{
+  "schema": "crystaldeveloper.first-party-pair-distance-histogram-reference.v1",
+  "state": "inert-root-reviewed-hand-references-plus-explicit-hand-derived-boundary-cases",
+  "scientificScope": "Raw unweighted counts of unordered caller-point pairs in explicit distance bins; no chemistry or normalized RDF/PDF claim.",
+  "method": "For each i<j, compute Math.hypot from the original caller coordinates. Bins are [lo,hi), except the final bin [lo,hi]. A distance below/above the outer edges increments underflow/overflow. No tolerance is applied.",
+  "cases": [
+    {
+      "id": "integer-square-distance-interior-bin-fixture",
+      "input": {
+        "name": "Interior bins",
+        "coordinatesAngstrom": [[0, 0, 0], [3, 0, 0], [0, 4, 0], [0, 0, 4]],
+        "siteLabels": ["A", "B", "C", "D"],
+        "binEdgesAngstrom": [0, 2.5, 3.5, 4.5, 5.5, 6]
+      },
+      "exactPairSquaredDistancesAngstrom2": [9, 16, 16, 25, 25, 32],
+      "expected": {
+        "binCounts": [0, 1, 2, 2, 1],
+        "underflowPairCount": 0,
+        "overflowPairCount": 0,
+        "totalUnorderedPairCount": 6
+      },
+      "derivation": "In i<j order AB, AC, AD, BC, BD, CD have squared separations 9, 16, 16, 25, 25, 32. Thus the distances are 3, 4, 4, 5, 5, sqrt(32); the last lies strictly between 5.5 and 6."
+    },
+    {
+      "id": "interior-edge-and-final-edge-boundary-fixture",
+      "input": {
+        "name": "Edges",
+        "coordinatesAngstrom": [[0, 0, 0], [2, 0, 0], [5, 0, 0]],
+        "siteLabels": ["A", "B", "C"],
+        "binEdgesAngstrom": [0, 2, 3, 5]
+      },
+      "exactPairSquaredDistancesAngstrom2": [4, 25, 9],
+      "expected": {
+        "binCounts": [0, 1, 2],
+        "underflowPairCount": 0,
+        "overflowPairCount": 0,
+        "totalUnorderedPairCount": 3
+      },
+      "derivation": "In i<j order AB=2, AC=5, BC=3. Exact interior edges 2 and 3 begin the next bins; the exact final edge 5 is included in the last bin."
+    },
+    {
+      "id": "coincident-pair-underflow-and-overflow-accounting",
+      "input": {
+        "name": "Out of range",
+        "coordinatesAngstrom": [[0, 0, 0], [0, 0, 0], [2, 0, 0], [4, 0, 0]],
+        "siteLabels": ["A", "B", "C", "D"],
+        "binEdgesAngstrom": [1, 2, 3]
+      },
+      "exactPairSquaredDistancesAngstrom2": [0, 4, 16, 4, 16, 4],
+      "expected": {
+        "binCounts": [0, 3],
+        "underflowPairCount": 1,
+        "overflowPairCount": 2,
+        "totalUnorderedPairCount": 6
+      },
+      "derivation": "In i<j order, AB coincides and is below 1; AC, BC, and CD are exactly 2 in [2,3]; AD and BD are 4 above 3. The three accounting groups sum to six pairs."
+    },
+    {
+      "id": "coincident-pair-included-at-first-edge",
+      "input": {
+        "name": "Coincident included",
+        "coordinatesAngstrom": [[-0, 0, 0], [0, 0, 0]],
+        "siteLabels": ["L", "R"],
+        "binEdgesAngstrom": [0, 0.5, 1]
+      },
+      "exactPairSquaredDistancesAngstrom2": [0],
+      "expected": {
+        "binCounts": [1, 0],
+        "underflowPairCount": 0,
+        "overflowPairCount": 0,
+        "totalUnorderedPairCount": 1
+      },
+      "derivation": "The one coincident unordered pair has distance zero, equal to the first edge, and is included in [0,0.5). Negative zero input normalizes to zero."
+    }
+  ]
+}
