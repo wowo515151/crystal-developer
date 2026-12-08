@@ -43,8 +43,8 @@ test('OpenMM harmonic cases use existing human/script controls and the frozen co
   assert.match(solverRegistry, /run: runOpenMMVariant/u);
   assert.match(harmonicContract, /One explicitly supplied generic harmonic interaction; not inferred chemistry or a chemical bond assignment\./u);
   assert.match(harmonicContract, /\['OpenMM harmonic-bond potential energy', 'kJ\/mol'\]/u);
-  assert.match(checker, /currentCuratedTotal, 75/u);
-  assert.match(checker, /evidence\.checks\.length, 139/u);
+  assert.match(checker, /currentCuratedTotal, 79/u);
+  assert.match(checker, /evidence\.checks\.length, 142/u);
   assert.equal(openmmAngleFixture.cases.length, 4);
   assert.deepEqual(openmmAngleFixture.tolerances, { energyKjMol: 1e-9, forceKjMolNm: 1e-7, positionsAngstrom: 1e-8, relativeTolerance: 0 });
   assert.match(checker, /798c0fb4a655fa4a1028542fefe0cb9e5af24f6bb9b29bf13423359f0dce226f/u);
@@ -70,7 +70,7 @@ test('OpenMM harmonic cases use existing human/script controls and the frozen co
   assert.match(checker, /Promise\.race\(\[Promise\.allSettled\(\[pending\]\), new Promise\(resolve => setTimeout\(\(\) => resolve\('timeout'\), 2000\)\)\]\)/u);
 });
 
-test('current solver browser checker covers all fifteen integrated numeric and PNG checks', () => {
+test('current solver browser checker covers all sixteen integrated numeric and PNG checks', () => {
   assert.match(checker, /process\.env\.PAGES_URL/u);
   assert.match(checker, /process\.env\.EXPECTED_SOURCE_COMMIT/u);
   assert.match(checker, /https:\/\/wowo515151\.github\.io/u);
@@ -174,7 +174,7 @@ test('current solver browser checker covers all fifteen integrated numeric and P
   assert.match(checker, /first-party-proper-superposition-weighted-invalid-and-nonunique-inputs-clear-success-without-manual-clear/u);
   assert.match(siteBuilder, /firstPartyWeightedProperSuperpositionFixtureSha256/u);
   assert.match(siteBuilder, /b7d45d107dd895e7e8255cc619913b0f7319725eac6e57eb40df1fe82c2da3d2/u);
-  assert.match(checker, /evidence\.checks\.length, 139/u);
+  assert.match(checker, /evidence\.checks\.length, 142/u);
   assert.match(checker, /first-party-mass-inertia-six-frozen-fixtures-and-post-inspection-diagnostic-are-bound/u);
   assert.match(checker, /first-party-mass-inertia-six-human-script-export-fixtures-and-contained-labeled-points/u);
   assert.match(checker, /first-party-mass-inertia-small-transverse-diagnostic-matches-componentwise-frozen-reference/u);
@@ -259,17 +259,17 @@ test('current solver browser checker covers all fifteen integrated numeric and P
   assert.match(siteBuilder, /fa97bc574efdcfcfbb516a5b39a12640ad4e055edfbb3f2aa3a32075852181e0/u);
   assert.match(checker, /openmm-lj-curated-fixture-is-bound/u);
   assert.match(checker, /openmm-lj-four-curated-cases-match-frozen-reference-with-human-script-and-export/u);
-  assert.match(checker, /evidence\.checks\.length, 139/u);
+  assert.match(checker, /evidence\.checks\.length, 142/u);
   assert.match(pagesWorkflow, /tests\/lammps-lj-curated-fixture\.test\.mjs/u);
   assert.match(pagesWorkflow, /tests\/first-party-gnm-correlation\.test\.mjs/u);
   assert.match(checker, /published-research-directory-separates-fifteen-integrated-routes-from-five-current-deferred-candidates/u);
-  assert.match(checker, /candidateCount: 20, implementedCount: 15, researchOnlyCount: 0, skippedCount: 5/u);
+  assert.match(checker, /candidateCount: 21, implementedCount: 16, researchOnlyCount: 0, skippedCount: 5/u);
   assert.match(checker, /archivedCandidateCount: 7/u);
-  assert.match(checker, /adapterRouteCount: 15/u);
-  assert.match(siteBuilder, /Fifteen routes are integrated: six external engines and nine original first-party techniques/u);
+  assert.match(checker, /adapterRouteCount: 16/u);
+  assert.match(siteBuilder, /Sixteen routes are integrated: six external engines and ten original first-party techniques/u);
   assert.match(checker, /alphafold2-gnps-browser/u);
-  assert.match(checker, /all-fifteen-solver-routes-zero-page-console-external-http-and-csp-errors/u);
-  assert.match(checker, /page\.locator\('#directory \.solver-card'\)\.count\(\), 15, 'only the fifteen integrated browser routes/u);
+  assert.match(checker, /all-sixteen-solver-routes-zero-page-console-external-http-and-csp-errors/u);
+  assert.match(checker, /page\.locator\('#directory \.solver-card'\)\.count\(\), 16, 'only the sixteen integrated browser routes/u);
   assert.match(checker, /first-party-signed-torsion-geometry-frozen-six-case-reference-bound/u);
   assert.match(checker, /first-party-signed-torsion-geometry-six-cases-human-script-metrics-coordinates-and-export-parity/u);
   assert.match(checker, /first-party-signed-torsion-geometry-same-origin-versioned-worker-strict-csp/u);
@@ -442,6 +442,9 @@ test('Coulomb probe browser assertion helper matches the actual normalized origi
   const helperEnd = checker.indexOf('  const coulombProbeObservations = {};', helperStart);
   assert.ok(helperStart >= 0 && helperEnd > helperStart, 'extract only the pure Coulomb probe assertions');
   const checkerHelper = checker.slice(helperStart, helperEnd);
+  assert.equal(checkerHelper.includes('await import'), false);
+  assert.equal(checkerHelper.includes('chromium'), false);
+  assert.equal(checkerHelper.includes('page.'), false);
   const statusPattern = checker.match(/assert\.match\(invalidStatus,\s*\/([^/]+)\/u\)/u)?.[1];
   assert.ok(statusPattern, 'extract the exact invalid-probe status matcher');
   const fixtureText = JSON.stringify(coulombProbeFixture);
@@ -475,4 +478,127 @@ test('Coulomb probe browser assertion helper matches the actual normalized origi
     assert.match(actualStatus, new RegExp(statusPattern, 'u'));
   `;
   runInNewContext(testBody, { assert, fixtureText, statusPattern, adapterContractSource, pointChargeContractSource, pointChargeCoreSource }, { timeout: 200 });
+});
+
+
+const morseContractSource = readFileSync(new URL('../dataviewer/solvers/adapters/first-party-morse-bond-graph-contract.mjs', import.meta.url), 'utf8');
+const morseCoreSource = readFileSync(new URL('../dataviewer/solvers/adapters/first-party-morse-bond-graph-core.mjs', import.meta.url), 'utf8');
+const morseFixtureBytes = readFileSync(new URL('./fixtures/first-party-morse-bond-graph-reference.json', import.meta.url));
+
+test('Morse source bindings and bounded UI projection remain exact', () => {
+  assert.match(siteBuilder, /firstPartyMorseBondGraphFixturePath = 'tests\/fixtures\/first-party-morse-bond-graph-reference\.json'/u);
+  assert.match(siteBuilder, /54b79e005231f84fe0c23318bedf4a9d75123f3decde31e34d87ec56ffbbbc4c/u);
+  assert.match(siteBuilder, /firstPartyMorseBondGraphSourceGate: \{\s*sourceOnly: true/u);
+  assert.match(siteBuilder, /assert\.equal\(firstPartyMorseBondGraphFixture\.countSummary\.conditionalComparisonsBothActorsBothPhases, 484\)/u);
+  assert.match(siteBuilder, /conditionalComparisonsBothActorsBothPhases: firstPartyMorseBondGraphFixture\.countSummary\.conditionalComparisonsBothActorsBothPhases/u);
+  assert.match(siteBuilder, /only the sixteen registered local browser adapters are integrated/u);
+  assert.match(siteBuilder, /Sixteen routes are integrated: six external engines and ten original first-party techniques/u);
+  assert.match(checker, /first-party-morse-bond-graph-frozen-fixture-binding/u);
+  assert.match(checker, /first-party-morse-bond-graph-four-cases-human-script-export-and-contained-scene/u);
+  assert.match(checker, /first-party-morse-bond-graph-maximum-count-and-success-then-invalid-clear/u);
+  assert.match(checker, /first-party-morse-bond-graph\.png/u);
+  assert.match(checker, /all-sixteen-solver-routes-zero-page-console-external-http-and-csp-errors/u);
+  assert.match(checker, /evidence\.checks\.length, 142/u);
+  assert.match(checker, /MAX_JSON = 1_000_000/u);
+  assert.match(checker, /MAX_PNG = 8 \* 1024 \* 1024/u);
+  assert.ok(checker.includes("document.querySelectorAll('#research-catalogue-list .research-candidate').length === 21"));
+  assert.ok(checker.includes("page.locator('#research-catalogue-title').textContent(), /21 candidates · 16 runnable here/u"));
+  assert.ok(checker.includes("page.locator('#research-catalogue-list .research-state.implemented').count(), 16"));
+  assert.ok(checker.includes("page.locator('#directory .solver-card').count(), 16"));
+  assert.match(checker, /morseFixtureIds = \['morse-equilibrium-pair', 'morse-stretched-pair', 'morse-compressed-pair', 'morse-three-four-five-triangle'\]/u);
+  assert.match(checker, /currentCuratedTotal, 79/u);
+  assert.match(checker, /Morse bonds: 3-4-5 triangle/u);
+  assert.match(solverRegistry, /firstPartyMorseBondGraphExamples = \[/u);
+  assert.match(solverRegistry, /id: 'first-party-morse-bond-graph'/u);
+  assert.match(solverRegistry, /inputExample: firstPartyMorseBondGraphExamples\[3\]\.input/u);
+  assert.match(solverRegistry, /run: runFirstPartyMorseBondGraph/u);
+  assert.match(pagesWorkflow, /tests\/first-party-morse-bond-graph\.test\.mjs/u);
+  assert.match(morseContractSource, /MIN_BONDED_SEPARATION_ANGSTROM = 0\.1/u);
+  assert.match(morseContractSource, /Morse bond graph bonded separation must be at least/u);
+  assert.match(morseContractSource, /Morse bond graph edges must be unique regardless of endpoint order/u);
+  assert.match(morseContractSource, /Morse bond graph edge indices must be distinct and within the supplied site list/u);
+  assert.match(morseContractSource, /EXPONENT_MIN = -8/u);
+  assert.match(morseContractSource, /EXPONENT_MAX = 40/u);
+  assert.match(morseContractSource, /Morse bond graph exponent x must be within/u);
+  assert.match(morseCoreSource, /calculateFirstPartyMorseBondGraph/u);
+});
+
+// Isolated VM regression for the actual proposed contract/core/shared normalizer
+// and the exact pure checker assertion helper. The frozen JSON is passed as text
+// then parsed INSIDE the VM realm. This proposal avoids nested template literals
+// and nested regular-expression construction when assembling testBody.
+test('Morse browser assertion helper matches the actual normalized original core', () => {
+  const helperStart = checker.indexOf('  const assertMorseBondGraph = (result, fixtureCase, actor) =>');
+  const helperEnd = checker.indexOf('  // MORSE_PURE_ASSERTION_HELPER_END', helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart, 'extract only the pure Morse result assertion helper');
+  const checkerHelper = checker.slice(helperStart, helperEnd);
+  assert.equal(checkerHelper.includes('await import'), false);
+  assert.equal(checkerHelper.includes('chromium'), false);
+  assert.equal(checkerHelper.includes('page.'), false);
+  assert.equal(createHash('sha256').update(morseFixtureBytes).digest('hex'), '54b79e005231f84fe0c23318bedf4a9d75123f3decde31e34d87ec56ffbbbc4c');
+  assert.equal(morseFixtureBytes.length, 60236);
+  const fixtureText = morseFixtureBytes.toString('utf8');
+  const contractBody = morseContractSource.replace(/^import .*;\r?\n/gmu, '').replace(/^export /gmu, '');
+  const coreBody = morseCoreSource.replace(/^import .*;\r?\n/gmu, '').replace(/^export /gmu, '');
+  const normalizerBody = adapterContractSource.replace(/^export /gmu, '');
+  const testBody = [
+    'const fixture = JSON.parse(fixtureText);',
+    'const validateInput = (() => { ' + contractBody + ' return validateFirstPartyMorseBondGraphInput; })();',
+    'const calculate = (() => { const validateFirstPartyMorseBondGraphInput = validateInput; ' + coreBody + ' return calculateFirstPartyMorseBondGraph; })();',
+    'const normalize = (() => { ' + normalizerBody + ' return validateSolverResult; })();',
+    'const finite = (value, label) => assert.ok(Number.isFinite(value), label);',
+    checkerHelper,
+    'for (const fixtureCase of fixture.cases) { const result = normalize(calculate(fixtureCase.input)); assertMorseBondGraph(result, fixtureCase, "VM positive reference"); }',
+    'const good = normalize(calculate(fixture.cases[3].input));',
+    'const changedGraph = JSON.parse(JSON.stringify(good)); changedGraph.network.edges = []; assert.throws(() => assertMorseBondGraph(changedGraph, fixture.cases[3], "graph mutation"), /canonical explicit edges/u);',
+    'const changedColor = JSON.parse(JSON.stringify(good)); changedColor.network.nodeValues = [0,0,0]; assert.throws(() => assertMorseBondGraph(changedColor, fixture.cases[3], "color mutation"), /no scalar coloring/u);',
+    'const changedMetric = JSON.parse(JSON.stringify(good)); changedMetric.metrics[5].value += 1; assert.throws(() => assertMorseBondGraph(changedMetric, fixture.cases[3], "numeric mutation"), /differs from the frozen analytic development value/u);',
+    'const changedCoordinate = JSON.parse(JSON.stringify(good)); changedCoordinate.network.nodeCoordinatesAngstrom[0][0] += 0.1; assert.throws(() => assertMorseBondGraph(changedCoordinate, fixture.cases[3], "coordinate mutation"), /centered coordinate/u);',
+    'const invalids = [',
+    '  { input: { ...fixture.cases[3].input, coordinatesAngstrom: [[0,0,0],[0.05,0,0],[0,4,0]] }, message: "Morse bond graph bonded separation must be at least 0.1 Angstrom." },',
+    '  { input: { ...fixture.cases[3].input, bonds: [[0,1],[1,0],[1,2]] }, message: "Morse bond graph edges must be unique regardless of endpoint order." },',
+    '  { input: { ...fixture.cases[3].input, bonds: [[0,1],[0,2],[1,3]] }, message: "Morse bond graph edge indices must be distinct and within the supplied site list." },',
+    '  { input: { ...fixture.cases[0].input, coordinatesAngstrom: [[0,0,0],[0.99,0,0]], rangeInverseAngstrom: 4, equilibriumDistanceAngstrom: 3 }, message: "Morse bond graph exponent x must be within [-8, 40]." },',
+    '];',
+    'for (const item of invalids) { let message = ""; try { validateInput(item.input); } catch (error) { message = String(error.message); } assert.equal(message, item.message); }',
+  ].join('\n');
+  runInNewContext(testBody, { assert, fixtureText, adapterContractSource, morseContractSource, morseCoreSource }, { timeout: 500 });
+});
+
+
+
+test('Morse PNG evidence preserves old allowlist order and appends one file', () => {
+const imageAllowlistText = checker.match(/const IMAGE_NAMES = new Set\(\[([^\]]*)\]\);/u)?.[1];
+assert.ok(imageAllowlistText, 'the solver screenshot allowlist remains a literal fixed set');
+const imageNames = Array.from(imageAllowlistText.matchAll(/'([^']+)'/gu), match => match[1]);
+assert.deepEqual(imageNames, [
+  'openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png',
+  'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'huckel-fused-six-six.png', 'huckel-fused-five-seven.png',
+  'first-party-gnm-cube.png', 'first-party-anm-tetrahedron.png', 'first-party-distance-geometry-tetrahedron.png',
+  'first-party-proper-superposition.png', 'first-party-mass-inertia.png', 'first-party-point-charge-coulomb.png',
+  'first-party-coulomb-field-probes.png', 'first-party-debye-point-scattering.png', 'first-party-signed-torsion-geometry.png',
+  'lammps-harmonic-valence.png', 'lammps-harmonic-dihedral-cis-plus-n1.png', 'lammps-harmonic-dihedral-trans-plus-n1.png',
+  'lammps-harmonic-dihedral-orthogonal-minus-n2.png', 'lammps-harmonic-dihedral-orthogonal-plus-n0.png',
+  'lammps-harmonic-dihedral-cis-minus-n0.png', 'lammps-harmonic-dihedral-two-components-mixed-bond.png',
+  'first-party-anm-mass-unit-full.png', 'first-party-anm-mass-uniform4-full.png', 'first-party-anm-mass-heavy-apex-full.png',
+  'first-party-anm-mass-heavy-apex-lowest-pair.png', 'first-party-anm-mass-heavy-apex-spring4.png',
+  'first-party-morse-bond-graph.png',
+]);
+assert.equal(imageNames.length, 31);
+});
+
+test('Morse adds exactly three checker IDs and preserves the prior literal ID sequence', () => {
+  const ids = Array.from(checker.matchAll(/\bcheck\('([^']+)'/gu), match => match[1]);
+  const added = new Set([
+    'first-party-morse-bond-graph-frozen-fixture-binding',
+    'first-party-morse-bond-graph-four-cases-human-script-export-and-contained-scene',
+    'first-party-morse-bond-graph-maximum-count-and-success-then-invalid-clear',
+  ]);
+  assert.deepEqual(ids.filter(id => added.has(id)), [...added]);
+  const prior = ids.filter(id => !added.has(id)).map(id => id ===
+    'all-sixteen-solver-routes-zero-page-console-external-http-and-csp-errors'
+      ? 'all-fifteen-solver-routes-zero-page-console-external-http-and-csp-errors' : id);
+  assert.equal(prior.length, 135);
+  assert.equal(createHash('sha256').update(prior.join('\n')).digest('hex'),
+    '241cda1d5be61d8760a491517c9127e08b341fd2ab4e3f0ce1e644c8fd29ecdf');
 });

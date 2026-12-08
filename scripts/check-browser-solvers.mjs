@@ -18,7 +18,7 @@ const REPORT = path.join(OUTPUT, 'solver-browser.json');
 const SITE_ROOT = path.resolve('dist');
 const MAX_JSON = 1_000_000;
 const MAX_PNG = 8 * 1024 * 1024;
-const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'huckel-fused-six-six.png', 'huckel-fused-five-seven.png', 'first-party-gnm-cube.png', 'first-party-anm-tetrahedron.png', 'first-party-distance-geometry-tetrahedron.png', 'first-party-proper-superposition.png', 'first-party-mass-inertia.png', 'first-party-point-charge-coulomb.png', 'first-party-coulomb-field-probes.png', 'first-party-debye-point-scattering.png', 'first-party-signed-torsion-geometry.png', 'lammps-harmonic-valence.png', 'lammps-harmonic-dihedral-cis-plus-n1.png', 'lammps-harmonic-dihedral-trans-plus-n1.png', 'lammps-harmonic-dihedral-orthogonal-minus-n2.png', 'lammps-harmonic-dihedral-orthogonal-plus-n0.png', 'lammps-harmonic-dihedral-cis-minus-n0.png', 'lammps-harmonic-dihedral-two-components-mixed-bond.png', 'first-party-anm-mass-unit-full.png', 'first-party-anm-mass-uniform4-full.png', 'first-party-anm-mass-heavy-apex-full.png', 'first-party-anm-mass-heavy-apex-lowest-pair.png', 'first-party-anm-mass-heavy-apex-spring4.png']);
+const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'huckel-fused-six-six.png', 'huckel-fused-five-seven.png', 'first-party-gnm-cube.png', 'first-party-anm-tetrahedron.png', 'first-party-distance-geometry-tetrahedron.png', 'first-party-proper-superposition.png', 'first-party-mass-inertia.png', 'first-party-point-charge-coulomb.png', 'first-party-coulomb-field-probes.png', 'first-party-debye-point-scattering.png', 'first-party-signed-torsion-geometry.png', 'lammps-harmonic-valence.png', 'lammps-harmonic-dihedral-cis-plus-n1.png', 'lammps-harmonic-dihedral-trans-plus-n1.png', 'lammps-harmonic-dihedral-orthogonal-minus-n2.png', 'lammps-harmonic-dihedral-orthogonal-plus-n0.png', 'lammps-harmonic-dihedral-cis-minus-n0.png', 'lammps-harmonic-dihedral-two-components-mixed-bond.png', 'first-party-anm-mass-unit-full.png', 'first-party-anm-mass-uniform4-full.png', 'first-party-anm-mass-heavy-apex-full.png', 'first-party-anm-mass-heavy-apex-lowest-pair.png', 'first-party-anm-mass-heavy-apex-spring4.png', 'first-party-morse-bond-graph.png']);
 const LAMMPS_ASSET_PREFIX = 'assets/solvers/lammps-js-1.6.2-c6e5499/';
 const LAMMPS_ARCHIVE_MAX_BYTES = 100 * 1024 * 1024;
 const LAMMPS_MODULE_MAX_BYTES = 20 * 1024 * 1024;
@@ -477,6 +477,86 @@ async function run() {
     observedTargetScalarsBeforeThisChecker: firstPartySignedTorsionFixture.observedTargetScalars,
     tolerances: firstPartySignedTorsionFixture.comparison, scope: 'Frozen analytic geometry development examples, not molecular validation.',
   });
+  const firstPartyMorseBondGraphFixtureBytes = readFileSync(new URL('../tests/fixtures/first-party-morse-bond-graph-reference.json', import.meta.url));
+  const firstPartyMorseBondGraphFixtureSha256 = sha256(firstPartyMorseBondGraphFixtureBytes);
+  assert.equal(firstPartyMorseBondGraphFixtureSha256, '54b79e005231f84fe0c23318bedf4a9d75123f3decde31e34d87ec56ffbbbc4c');
+  assert.equal(firstPartyMorseBondGraphFixtureBytes.length, 60236);
+  assert.equal(firstPartyMorseBondGraphFixtureBytes.includes(0x0d), false);
+  const firstPartyMorseBondGraphFixture = JSON.parse(firstPartyMorseBondGraphFixtureBytes.toString('utf8'));
+  assert.equal(firstPartyMorseBondGraphFixture.schema, 'crystaldeveloper.first-party-morse-bond-graph-reference.v1');
+  assert.equal(firstPartyMorseBondGraphFixture.state, 'exposed-analytic-development-reference-not-target-or-browser-observations');
+  const morseFixtureIds = ['morse-equilibrium-pair', 'morse-stretched-pair', 'morse-compressed-pair', 'morse-three-four-five-triangle'];
+  assert.deepEqual(firstPartyMorseBondGraphFixture.cases.map(item => item.id), morseFixtureIds);
+  assert.deepEqual(firstPartyMorseBondGraphFixture.cases.map(item => item.metricsInContractOrder.length), [21, 21, 21, 31]);
+  assert.deepEqual(firstPartyMorseBondGraphFixture.cases.map(item => item.centeredCoordinates.length * 3), [6, 6, 6, 9]);
+  assert.deepEqual(firstPartyMorseBondGraphFixture.countSummary, {
+    cases: 4, metricsPerCase: [21, 21, 21, 31], metricValuesPerActorPhase: 94,
+    coordinateComponentsPerActorPhase: 27, combinedScalarReferencesPerActorPhase: 121,
+    conditionalComparisonsBothActorsBothPhases: 484,
+    meaning: 'Frozen development expectations, not browser observations or retained CI values.',
+  });
+  check('first-party-morse-bond-graph-frozen-fixture-binding', {
+    sha256: firstPartyMorseBondGraphFixtureSha256, bytes: firstPartyMorseBondGraphFixtureBytes.length,
+    caseIds: firstPartyMorseBondGraphFixture.cases.map(item => item.id),
+    metricValuesPerActorPhase: firstPartyMorseBondGraphFixture.countSummary.metricValuesPerActorPhase,
+    coordinateComponentsPerActorPhase: firstPartyMorseBondGraphFixture.countSummary.coordinateComponentsPerActorPhase,
+    combinedReferencesPerActorPhase: firstPartyMorseBondGraphFixture.countSummary.combinedScalarReferencesPerActorPhase,
+    conditionalBothActorsBothPhases: firstPartyMorseBondGraphFixture.countSummary.conditionalComparisonsBothActorsBothPhases,
+    tolerances: firstPartyMorseBondGraphFixture.frozenTolerance,
+    role: 'Frozen exposed analytic development expectations; no observed target result or molecular-accuracy claim.',
+  });
+  const assertMorseBondGraph = (result, fixtureCase, actor) => {
+    const prefix = fixtureCase.id + ' ' + actor;
+    const expected = fixtureCase.metricsInContractOrder;
+    assert.equal(result.structure, null, prefix + ': graph result must not carry molecular structure');
+    assert.equal(result.metrics.length, expected.length, prefix + ': exact metric count');
+    const actualMetrics = result.metrics.map((metric, index) => {
+      const reference = expected[index];
+      assert.equal(metric.label, reference.label, prefix + ': metric ' + index + ' label');
+      assert.equal(metric.units, reference.unit, prefix + ': metric ' + index + ' units');
+      finite(metric.value, prefix + ': metric ' + index + ' value');
+      const tolerance = reference.tolerance;
+      assert.ok(Math.abs(metric.value - reference.expected) <= tolerance.absolute + tolerance.relative * Math.abs(reference.expected),
+        prefix + ': ' + reference.label + ' differs from the frozen analytic development value');
+      return { label: metric.label, units: metric.units, value: metric.value };
+    });
+    const exactLabels = ['Site count', 'Bond count', 'Supplied dissociation energy D', 'Supplied range parameter alpha', 'Supplied equilibrium distance'];
+    for (let index = 0; index < exactLabels.length; index++) {
+      assert.equal(expected[index].label, exactLabels[index], prefix + ': exact base metric order');
+      assert.deepEqual(expected[index].tolerance, { absolute: 0, relative: 0 }, prefix + ': exact base metric tolerance');
+    }
+    const coordinates = fixtureCase.centeredCoordinates;
+    assert.deepEqual(result.network.nodeLabels, coordinates.map(item => item.siteLabel), prefix + ': exact caller labels/order');
+    assert.deepEqual(result.network.edges, fixtureCase.input.bonds.map(pair => [Math.min(pair[0], pair[1]), Math.max(pair[0], pair[1])]), prefix + ': canonical explicit edges in caller edge order');
+    assert.equal(Object.hasOwn(result.network, 'nodeValues'), true, prefix + ': nodeValues is an own normalized field');
+    assert.equal(result.network.nodeValues, null, prefix + ': no scalar coloring');
+    assert.equal(result.network.nodeValueMeaning, '', prefix + ': no node-value claim');
+    assert.equal(result.network.nodeCoordinatesAngstrom.length, coordinates.length, prefix + ': centered site count');
+    let coordinateCount = 0;
+    const centered = result.network.nodeCoordinatesAngstrom.map((point, site) => {
+      assert.equal(point.length, 3, prefix + ': coordinate triple ' + site);
+      return point.map((value, axis) => {
+        finite(value, prefix + ': coordinate ' + site + '/' + axis);
+        const reference = coordinates[site].components[axis];
+        assert.ok(Math.abs(value - reference.expected) <= coordinates[site].tolerance.absolute,
+          prefix + ': centered coordinate ' + site + '/' + axis + ' differs from the frozen mean-centered value');
+        coordinateCount++;
+        return value;
+      });
+    });
+    assert.deepEqual(result.network.edges.map(edge => [Number.isSafeInteger(edge[0]), Number.isSafeInteger(edge[1])]),
+      result.network.edges.map(() => [true, true]), prefix + ': safe integer graph endpoints');
+    assert.match(result.network.coordinatesMeaning, /supplied coordinates in Angstrom.*arithmetic mean.*display/iu);
+    assert.match(result.network.edgeMeaning, /caller-supplied.*Morse.*bond.*no inferred/iu);
+    assert.match(result.summary, /no molecular parameterization.*physical accuracy is inferred/iu);
+    assert.match(result.provenance.model, /explicit supplied undirected edges.*omitted edges have no interaction/iu);
+    assert.match(result.provenance.energyConvention, /D.*exp.*equilibrium.*asymptote/iu);
+    assert.match(result.provenance.scope, /static.*no minimization.*topology change/iu);
+    return { metrics: actualMetrics, centeredCoordinates: centered, nodeLabels: [...result.network.nodeLabels],
+      edges: result.network.edges, nodeValues: result.network.nodeValues,
+      metricComparisons: actualMetrics.length, coordinateComparisons: coordinateCount };
+  };
+  // MORSE_PURE_ASSERTION_HELPER_END
   const { chromium } = await import('playwright');
   if (!BASE) localBase = await servePilot();
   const base = BASE || localBase;
@@ -636,6 +716,15 @@ async function run() {
   browser = await chromium.launch({ headless: true, ...(BROWSER_CHANNEL ? { channel: BROWSER_CHANNEL } : {}) });
   evidence.browser = { engine: BROWSER_CHANNEL || 'Playwright Chromium', version: browser.version() };
   const page = await browser.newPage({ viewport: { width: 1365, height: 1000 }, deviceScaleFactor: 1 });
+  const morseWorkerUrls = [];
+  let morseWorkerUrlOverflow = 0;
+  page.on('worker', worker => {
+    const url = worker.url();
+    if (url.includes('first-party-morse-bond-graph-worker.mjs')) {
+      if (morseWorkerUrls.length < 32) morseWorkerUrls.push(url);
+      else morseWorkerUrlOverflow++;
+    }
+  });
   diagnosticPage = page;
   const signedTorsionWorkerUrls = [];
   const openmmHarmonicWorkerUrls = [];
@@ -711,10 +800,10 @@ async function run() {
   check('first-party-huckel-license-resolves-to-exact-project-license-bytes', {
     publishedPath: 'LICENSE', bytes: projectLicense.bytes, sha256: projectLicense.sha256,
   });
-  await page.waitForFunction(() => document.querySelectorAll('#research-catalogue-list .research-candidate').length === 20, null, { timeout: 30000 });
-  assert.equal(await page.locator('#directory .solver-card').count(), 15, 'only the fifteen integrated browser routes should appear in the directory');
-  assert.match(await page.locator('#research-catalogue-title').textContent(), /20 candidates · 15 runnable here/u);
-  assert.equal(await page.locator('#research-catalogue-list .research-state.implemented').count(), 15);
+  await page.waitForFunction(() => document.querySelectorAll('#research-catalogue-list .research-candidate').length === 21, null, { timeout: 30000 });
+  assert.equal(await page.locator('#directory .solver-card').count(), 16, 'only the sixteen integrated browser routes should appear in the directory');
+  assert.match(await page.locator('#research-catalogue-title').textContent(), /21 candidates · 16 runnable here/u);
+  assert.equal(await page.locator('#research-catalogue-list .research-state.implemented').count(), 16);
   assert.equal(await page.locator('#research-catalogue-list .research-state.research-only').count(), 0);
   assert.equal(await page.locator('#research-catalogue-list .research-state.skipped').count(), 5);
   await page.waitForFunction(() => document.querySelectorAll('#archived-research-candidate-list .research-candidate').length === 7);
@@ -730,7 +819,7 @@ async function run() {
   assert.match(archivedText, /AlphaFold2 WebGPU\/WASM.*[\s\S]*optional remote MSA transfer[\s\S]*no app, service, model, or source was accessed/u);
   assert.match(archivedText, /MACE via SimpleAtom.*scoped reprioritization.*not a MACE feasibility finding.*no external service was accessed/u);
   check('published-research-directory-separates-fifteen-integrated-routes-from-five-current-deferred-candidates', {
-    candidateCount: 20, implementedCount: 15, researchOnlyCount: 0, skippedCount: 5,
+    candidateCount: 21, implementedCount: 16, researchOnlyCount: 0, skippedCount: 5,
     archivedCandidateCount: 7, archivedCandidateIds: ['alphafold3-server', 'terachem-cloud-tws', 'chemcompute-gamess', 'chemcompute-psi4', 'chemcompute-pyscf', 'alphafold2-gnps-browser', 'mace-simpleatom'],
   });
 
@@ -3798,7 +3887,7 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
   assert.deepEqual(torsionApiChoices.getterExample.input, signedTorsionCases[0].input);
   assert.deepEqual(Object.keys(torsionApiChoices.getterExample.input).sort(), exactInputKeys, 'curated examples expose inputs only, not oracle outputs');
   const currentCuratedTotal = await page.evaluate(() => window.CrystalSolvers.list().reduce((sum, route) => sum + route.examples.length, 0));
-  assert.equal(currentCuratedTotal, 75);
+  assert.equal(currentCuratedTotal, 79);
   check('first-party-signed-torsion-geometry-six-input-only-curated-choices-and-schema', {
     caseIds: torsionApiChoices.examples.map(item => item.id), exampleCount: 6, exactInputKeys, getterReturnsFreshInputCopy: true,
     expectedOutputsEmbeddedInExamples: false, currentCuratedTotal,
@@ -4015,6 +4104,159 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
     workerOriginSameOrigin: true, workerVersionQueryBoundToExpectedCommit: true, cspViolations: 0,
   });
 
+  await openSolver('first-party-morse-bond-graph');
+  const morseApi = await page.evaluate(() => {
+    const route = window.CrystalSolvers.list().find(item => item.id === 'first-party-morse-bond-graph');
+    return { route, directDefault: window.CrystalSolvers.getExample('first-party-morse-bond-graph', 'morse-three-four-five-triangle') };
+  });
+  assert.ok(morseApi.route);
+  assert.deepEqual(morseApi.route.examples.map(item => item.id), morseFixtureIds);
+  assert.deepEqual(morseApi.route.examples.map(item => Object.keys(item).sort()), morseFixtureIds.map(() => ['id', 'input', 'label']));
+  assert.deepEqual(morseApi.route.examples.map(item => item.input), firstPartyMorseBondGraphFixture.cases.map(item => item.input));
+  const morsePrettyLabels = ['Morse bond: equilibrium', 'Morse bond: stretched', 'Morse bond: compressed', 'Morse bonds: 3-4-5 triangle'];
+  assert.deepEqual(morseApi.route.examples.map(item => item.label), morsePrettyLabels);
+  assert.deepEqual(morseApi.route.inputExample, firstPartyMorseBondGraphFixture.cases[3].input, 'triangle is the input-only default');
+  assert.deepEqual(morseApi.directDefault.input, firstPartyMorseBondGraphFixture.cases[3].input);
+  assert.deepEqual(JSON.parse(await page.locator('#input-json').inputValue()), firstPartyMorseBondGraphFixture.cases[3].input);
+  const morseDisclosure = page.locator('details.evidence-card');
+  const morseDisclosureWasOpen = await morseDisclosure.evaluate(element => element.open);
+  if (!morseDisclosureWasOpen) await morseDisclosure.locator('summary').click();
+  try {
+    await page.locator('#evidence-content').waitFor({ state: 'visible' });
+    const morseLicense = page.locator('#evidence-content a').filter({ hasText: 'View bundled license.' });
+    assert.equal(await morseLicense.count(), 1);
+    assert.equal(await morseLicense.evaluate(link => link.href), projectLicenseUrl);
+    assert.match(await page.locator('#evidence-content').innerText(), /does not assign atoms or chemistry.*infer connectivity.*physical or molecular accuracy/iu);
+  } finally {
+    if (!morseDisclosureWasOpen) await morseDisclosure.locator('summary').click();
+  }
+  const morseObservations = {};
+  let humanMetricComparisons = 0;
+  let scriptMetricComparisons = 0;
+  let humanCoordinateComparisons = 0;
+  let scriptCoordinateComparisons = 0;
+  for (const fixtureCase of firstPartyMorseBondGraphFixture.cases) {
+    await loadCuratedExample('first-party-morse-bond-graph', fixtureCase.id, fixtureCase.input);
+    const human = await runLoadedHuman('first-party-morse-bond-graph');
+    const humanObserved = assertMorseBondGraph(human, fixtureCase, 'human');
+    humanMetricComparisons += humanObserved.metricComparisons;
+    humanCoordinateComparisons += humanObserved.coordinateComparisons;
+    let triangleScene = null;
+    if (fixtureCase.id === 'morse-three-four-five-triangle') {
+      assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'GRAPH · INTERACTIVE 3D');
+      assert.equal(await page.locator('#viewer-overlay').isVisible(), false);
+      assert.equal(await page.locator('#reset-camera').isEnabled(), true);
+      const image = capture('first-party-morse-bond-graph.png', await page.locator('#viewer-host canvas').first().screenshot());
+      const bounds = await page.evaluate(() => {
+        const frame = document.querySelector('.viewer-frame')?.getBoundingClientRect();
+        const canvas = document.querySelector('#viewer-host canvas')?.getBoundingClientRect();
+        return frame && canvas ? { frame: { left: frame.left, top: frame.top, right: frame.right, bottom: frame.bottom },
+          canvas: { left: canvas.left, top: canvas.top, right: canvas.right, bottom: canvas.bottom } } : null;
+      });
+      assert.ok(bounds && bounds.canvas.left >= bounds.frame.left - 1 && bounds.canvas.top >= bounds.frame.top - 1
+        && bounds.canvas.right <= bounds.frame.right + 1 && bounds.canvas.bottom <= bounds.frame.bottom + 1,
+      'default centered caller graph must remain within its 3D frame');
+      triangleScene = { screenshot: image.name, screenshotSha256: image.sha256, viewerContained: true,
+        resetCameraEnabled: true, exactLabels: human.network.nodeLabels, exactEdges: human.network.edges };
+    }
+    const scripted = await page.evaluate(async input => window.CrystalSolvers.run('first-party-morse-bond-graph', input), fixtureCase.input);
+    const scriptObserved = assertMorseBondGraph(scripted, fixtureCase, 'script');
+    scriptMetricComparisons += scriptObserved.metricComparisons;
+    scriptCoordinateComparisons += scriptObserved.coordinateComparisons;
+    assert.deepEqual(scripted, human, fixtureCase.id + ': human and script result parity');
+    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#export-button').click()]);
+    assert.equal(download.suggestedFilename(), 'solver-result.json');
+    const exportStream = await download.createReadStream(); assert.ok(exportStream);
+    const exportChunks = []; let exportBytes = 0;
+    for await (const chunk of exportStream) {
+      exportBytes += chunk.length;
+      assert.ok(exportBytes <= MAX_JSON, fixtureCase.id + ': exported JSON remains inside the 1,000,000-byte cap');
+      exportChunks.push(chunk);
+    }
+    assert.ok(exportBytes > 0);
+    assert.deepEqual(JSON.parse(Buffer.concat(exportChunks).toString('utf8')), human, fixtureCase.id + ': bounded export matches human result');
+    morseObservations[fixtureCase.id] = { input: fixtureCase.input, human: humanObserved, script: scriptObserved,
+      exportMatchesHuman: true, exportFileName: download.suggestedFilename(), exportBytes,
+      ...(triangleScene ? { triangleScene } : {}) };
+  }
+  assert.equal(humanMetricComparisons, 94);
+  assert.equal(scriptMetricComparisons, 94);
+  assert.equal(humanCoordinateComparisons, 27);
+  assert.equal(scriptCoordinateComparisons, 27);
+  check('first-party-morse-bond-graph-four-cases-human-script-export-and-contained-scene', {
+    fixtureSha256: firstPartyMorseBondGraphFixtureSha256, cases: morseObservations,
+    expectedReferenceMetricValuesPerActorPhase: 94, expectedReferenceCoordinateComponentsPerActorPhase: 27,
+    actualHumanMetricComparisons: humanMetricComparisons, actualScriptMetricComparisons: scriptMetricComparisons,
+    actualHumanCoordinateComparisons: humanCoordinateComparisons, actualScriptCoordinateComparisons: scriptCoordinateComparisons,
+    conditionalReferenceScalarsBothActorsBothPhases: 484, triangleDefaultAndContainedScene: true,
+    valuesMeaning: 'Static caller-specified Morse graph model energy and signed forces; no molecular parameterization or accuracy claim.',
+  });
+
+  const morseStressInput = {
+    name: 'bounded-16-sites-24-explicit-edges',
+    coordinatesAngstrom: Array.from({ length: 16 }, (_, index) => [index, 0, 0]),
+    siteLabels: Array.from({ length: 16 }, (_, index) => 'S' + index),
+    bonds: [
+      ...Array.from({ length: 15 }, (_, index) => [index, index + 1]),
+      ...Array.from({ length: 9 }, (_, index) => [index, index + 2]),
+    ],
+    dissociationEnergyKjMol: 2, rangeInverseAngstrom: 0.1, equilibriumDistanceAngstrom: 2,
+  };
+  const morseStress = await page.evaluate(async input => window.CrystalSolvers.run('first-party-morse-bond-graph', input), morseStressInput);
+  assert.equal(morseStress.metrics.length, 146);
+  assert.ok(morseStress.metrics.every(item => Number.isFinite(item.value)));
+  assert.equal(morseStress.network.nodeCoordinatesAngstrom.length, 16);
+  assert.equal(morseStress.network.edges.length, 24);
+  assert.equal(morseStress.network.nodeValues, null);
+  const invalidMorseCases = [
+    { id: 'short-bonded-separation', expectedStatusFragment: 'Morse bond graph bonded separation must be at least 0.1 Angstrom.', input: {
+      ...firstPartyMorseBondGraphFixture.cases[3].input, name: 'invalid-short-bond', coordinatesAngstrom: [[0,0,0],[0.05,0,0],[0,4,0]] } },
+    { id: 'reversed-duplicate-edge', expectedStatusFragment: 'Morse bond graph edges must be unique regardless of endpoint order.', input: {
+      ...firstPartyMorseBondGraphFixture.cases[3].input, name: 'invalid-reversed-duplicate', bonds: [[0,1],[1,0],[1,2]] } },
+    { id: 'out-of-range-edge-index', expectedStatusFragment: 'Morse bond graph edge indices must be distinct and within the supplied site list.', input: {
+      ...firstPartyMorseBondGraphFixture.cases[3].input, name: 'invalid-edge-index', bonds: [[0,1],[0,2],[1,3]] } },
+    { id: 'exponent-out-of-domain', expectedStatusFragment: 'Morse bond graph exponent x must be within [-8, 40].', input: {
+      ...firstPartyMorseBondGraphFixture.cases[0].input, name: 'invalid-exponent-domain', coordinatesAngstrom: [[0,0,0],[0.99,0,0]],
+      rangeInverseAngstrom: 4, equilibriumDistanceAngstrom: 3 } },
+  ];
+  const invalidMorseObservations = {};
+  for (const invalidCase of invalidMorseCases) {
+    const validHuman = await runHuman(firstPartyMorseBondGraphFixture.cases[3].input);
+    assertMorseBondGraph(validHuman, firstPartyMorseBondGraphFixture.cases[3], 'human-success-before-' + invalidCase.id);
+    await page.locator('#input-json').fill(JSON.stringify(invalidCase.input));
+    await page.locator('#run-button').click();
+    await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'error', null, { timeout: 20000 });
+    const status = (await page.locator('#run-status').textContent()).trim();
+    assert.ok(status.includes(invalidCase.expectedStatusFragment), invalidCase.id + ': intended validation failure is visible');
+    assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}');
+    assert.match(await page.locator('#metric-body').textContent(), /No numeric results yet/u);
+    assert.equal(await page.locator('#export-button').isDisabled(), true);
+    assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'NO MODEL');
+    const state = await page.evaluate(() => window.CrystalSolvers.getState());
+    assert.equal(state.hasResult, false);
+    assert.equal(state.result, null);
+    invalidMorseObservations[invalidCase.id] = { status: status.slice(0, 240),
+      intendedValidationFragment: invalidCase.expectedStatusFragment,
+      clearedRawMetricsExportViewerAndScriptState: true, precededByValidHumanTriangle: true };
+  }
+  assert.equal(morseWorkerUrlOverflow, 0);
+  const morseWorkerObservations = morseWorkerUrls.map(rawUrl => {
+    const url = new URL(rawUrl);
+    return { origin: url.origin, version: url.searchParams.get('v') };
+  });
+  assert.ok(morseWorkerObservations.length >= 1);
+  for (const worker of morseWorkerObservations) {
+    assert.equal(worker.origin, new URL(normalizedBase).origin);
+    assert.equal(worker.version, EXPECTED_COMMIT);
+  }
+  assert.deepEqual(await page.evaluate(() => window.__solverCheckCspViolations || []), []);
+  check('first-party-morse-bond-graph-maximum-count-and-success-then-invalid-clear', {
+    maximumSites: 16, maximumEdges: 24, maximumMetricCount: morseStress.metrics.length,
+    maximumNodeCount: morseStress.network.nodeCoordinatesAngstrom.length, maximumEdgeCount: morseStress.network.edges.length,
+    invalidCases: invalidMorseObservations, allInvalidCasesPrecededByValidHumanTriangle: true,
+    workerUrls: morseWorkerObservations, workerUrlOverflow: morseWorkerUrlOverflow,
+    workerOriginSameOrigin: true, workerVersionQueryBoundToExpectedCommit: true, cspViolations: 0,
+  });
   const cspReport = await page.evaluate(() => {
     try { return JSON.parse(sessionStorage.getItem('crystal-solver-check-csp-v1') || '{"count":0,"events":[]}'); }
     catch { return { count: -1, events: [{ kind: 'report-unavailable' }] }; }
@@ -4024,8 +4266,8 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
   assert.deepEqual(consoleErrors, [], 'solver browser run must not report console errors');
   assert.deepEqual(externalRequests, [], 'solver molecular inputs and calculations must remain same-origin');
   assert.equal(browserSignals.sameOriginHttpFailureCount, 0, 'same-origin requests must not return HTTP errors');
-  check('all-fifteen-solver-routes-zero-page-console-external-http-and-csp-errors', {
-    adapterRouteCount: 15, pageErrorCount: pageErrors.length, consoleErrorCount: consoleErrors.length,
+  check('all-sixteen-solver-routes-zero-page-console-external-http-and-csp-errors', {
+    adapterRouteCount: 16, pageErrorCount: pageErrors.length, consoleErrorCount: consoleErrors.length,
     externalRequestCount: externalRequests.length, sameOriginHttpFailureCount: browserSignals.sameOriginHttpFailureCount,
     sameOriginHttpFailureSamples: browserSignals.sameOriginHttpFailures.slice(0, 8),
     sameOriginRequestFailureCount: browserSignals.sameOriginRequestFailureCount,
@@ -4033,7 +4275,7 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
     requestFailureScope: 'Diagnostic only; may include worker termination during explicit cancellation or clear.',
     cspViolationCount: cspReport.count, cspSamples: cspReport.events.slice(0, 8),
   });
-  assert.equal(evidence.checks.length, 139, 'the prior 136 rows plus three Coulomb probe rows are retained');
+  assert.equal(evidence.checks.length, 142, 'the prior 139 rows plus three Morse rows are retained');
 }
 
 try {

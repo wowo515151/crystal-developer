@@ -1,0 +1,1842 @@
+{
+  "schema": "crystaldeveloper.first-party-morse-bond-graph-reference.v1",
+  "state": "exposed-analytic-development-reference-not-target-or-browser-observations",
+  "generatedAtUTC": "2026-12-08T00:48:21.682271+00:00",
+  "pins": {
+    "design": {
+      "path": ".runtime/morse-bond-graph-design-v1.json",
+      "bytes": 17654,
+      "sha256": "ea348ba6f30b0f9d5e6073f06d2de681be82716b46806e8192148d9eb811016d"
+    },
+    "rootDesignReview": {
+      "path": ".runtime/morse-bond-graph-design-root-review-v1.json",
+      "bytes": 1691,
+      "sha256": "761f9e3c3f368abfe61d9601d608cd32e9bc27881d138da9c24fb7412ae595ad"
+    },
+    "generator": {
+      "path": ".runtime/morse-bond-graph-reference-v3/generate-reference.py",
+      "bytes": 22358,
+      "sha256": "67ec82e25e49ca5fa11d230ca3a99a6411803c35fb5b2d27733395c2eb9e9232"
+    },
+    "protocol": {
+      "path": ".runtime/morse-bond-graph-reference-v3/protocol.json",
+      "bytes": 6486,
+      "sha256": "15c864719e80055821c14b991a2488d276f4de46c8a3df04318d07cc0ec2c8f9"
+    }
+  },
+  "arithmeticMethod": "Original Python standard library only: exact Fraction inputs, distances and centering; Decimal.exp and Decimal.sqrt at 110-digit working precision; 100-significant-digit decimal witnesses and separately rounded binary64 values. Every computed net-force witness is preserved alongside the exact mathematical zero target; no residual is replaced by zero. No target source or implementation is imported or run.",
+  "modelScope": "Static caller-specified Morse energy and analytical forces over explicit undirected edges. No omitted-edge interactions, molecular parameterization, atom typing, minimization, dynamics, physical calibration or molecular-accuracy claim.",
+  "frozenTolerance": {
+    "metrics": {
+      "absolute": 1e-11,
+      "relative": 1e-10,
+      "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+    },
+    "coordinates": {
+      "absolute": 1e-12,
+      "relative": 0
+    },
+    "exactCountsAndInputParameters": {
+      "absolute": 0,
+      "relative": 0
+    }
+  },
+  "countSummary": {
+    "cases": 4,
+    "metricsPerCase": [
+      21,
+      21,
+      21,
+      31
+    ],
+    "metricValuesPerActorPhase": 94,
+    "coordinateComponentsPerActorPhase": 27,
+    "combinedScalarReferencesPerActorPhase": 121,
+    "conditionalComparisonsBothActorsBothPhases": 484,
+    "meaning": "Frozen development expectations, not browser observations or retained CI values."
+  },
+  "cases": [
+    {
+      "id": "morse-equilibrium-pair",
+      "label": "Morse bond: equilibrium",
+      "input": {
+        "name": "morse-equilibrium-pair",
+        "coordinatesAngstrom": [
+          [
+            -1,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0
+          ]
+        ],
+        "siteLabels": [
+          "A",
+          "B"
+        ],
+        "bonds": [
+          [
+            0,
+            1
+          ]
+        ],
+        "dissociationEnergyKjMol": 2,
+        "rangeInverseAngstrom": 1,
+        "equilibriumDistanceAngstrom": 2
+      },
+      "metricsInContractOrder": [
+        {
+          "decimal100": "2.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "expected": 2.0,
+          "exactFraction": "2",
+          "label": "Site count",
+          "unit": "sites",
+          "tolerance": {
+            "absolute": 0,
+            "relative": 0
+          }
+        },
+        {
+          "decimal100": "1.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "expected": 1.0,
+          "exactFraction": "1",
+          "label": "Bond count",
+          "unit": "bonds",
+          "tolerance": {
+            "absolute": 0,
+            "relative": 0
+          }
+        },
+        {
+          "decimal100": "2.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "expected": 2.0,
+          "exactFraction": "2",
+          "label": "Supplied dissociation energy D",
+          "unit": "kJ/mol",
+          "tolerance": {
+            "absolute": 0,
+            "relative": 0
+          }
+        },
+        {
+          "decimal100": "1.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "expected": 1.0,
+          "exactFraction": "1",
+          "label": "Supplied range parameter alpha",
+          "unit": "1/Angstrom",
+          "tolerance": {
+            "absolute": 0,
+            "relative": 0
+          }
+        },
+        {
+          "decimal100": "2.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "expected": 2.0,
+          "exactFraction": "2",
+          "label": "Supplied equilibrium distance",
+          "unit": "Angstrom",
+          "tolerance": {
+            "absolute": 0,
+            "relative": 0
+          }
+        },
+        {
+          "decimal100": "0",
+          "expected": 0.0,
+          "mathematicalTargetExact": "0",
+          "computedValueWasNotReplacedByTarget": true,
+          "label": "Total Morse bond energy",
+          "unit": "kJ/mol",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "0",
+          "expected": 0.0,
+          "mathematicalTargetExact": "0",
+          "computedValueWasNotReplacedByTarget": true,
+          "label": "Net force, X",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "0",
+          "expected": 0.0,
+          "mathematicalTargetExact": "0",
+          "computedValueWasNotReplacedByTarget": true,
+          "label": "Net force, Y",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "0",
+          "expected": 0.0,
+          "mathematicalTargetExact": "0",
+          "computedValueWasNotReplacedByTarget": true,
+          "label": "Net force, Z",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "0",
+          "expected": 0.0,
+          "label": "Maximum site force magnitude",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "0",
+          "expected": 0.0,
+          "label": "Force at A, X",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "0",
+          "expected": 0.0,
+          "label": "Force at A, Y",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "0",
+          "expected": 0.0,
+          "label": "Force at A, Z",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "0",
+          "expected": 0.0,
+          "label": "Force magnitude at A",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "0",
+          "expected": 0.0,
+          "label": "Force at B, X",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "0",
+          "expected": 0.0,
+          "label": "Force at B, Y",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "0",
+          "expected": 0.0,
+          "label": "Force at B, Z",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "0",
+          "expected": 0.0,
+          "label": "Force magnitude at B",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "2.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "expected": 2.0,
+          "exactFraction": "2",
+          "label": "Bond 1 length",
+          "unit": "Angstrom",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "0",
+          "expected": 0.0,
+          "label": "Bond 1 energy",
+          "unit": "kJ/mol",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "0",
+          "expected": 0.0,
+          "label": "Bond 1 radial derivative",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        }
+      ],
+      "centeredCoordinates": [
+        {
+          "siteLabel": "A",
+          "exactFractions": [
+            "-1",
+            "0",
+            "0"
+          ],
+          "components": [
+            {
+              "decimal100": "-1.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+              "expected": -1.0,
+              "exactFraction": "-1"
+            },
+            {
+              "decimal100": "0",
+              "expected": 0.0,
+              "exactFraction": "0"
+            },
+            {
+              "decimal100": "0",
+              "expected": 0.0,
+              "exactFraction": "0"
+            }
+          ],
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 0
+          }
+        },
+        {
+          "siteLabel": "B",
+          "exactFractions": [
+            "1",
+            "0",
+            "0"
+          ],
+          "components": [
+            {
+              "decimal100": "1.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+              "expected": 1.0,
+              "exactFraction": "1"
+            },
+            {
+              "decimal100": "0",
+              "expected": 0.0,
+              "exactFraction": "0"
+            },
+            {
+              "decimal100": "0",
+              "expected": 0.0,
+              "exactFraction": "0"
+            }
+          ],
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 0
+          }
+        }
+      ],
+      "edgesInInputOrder": [
+        {
+          "oneBasedIndex": 1,
+          "inputEndpointsZeroBased": [
+            0,
+            1
+          ],
+          "lengthAngstrom": {
+            "decimal100": "2.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+            "expected": 2.0,
+            "exactFraction": "2"
+          },
+          "energyKjMol": {
+            "decimal100": "0",
+            "expected": 0.0
+          },
+          "radialDerivativeKjMolAngstrom": {
+            "decimal100": "0",
+            "expected": 0.0
+          },
+          "forceOnFirstEndpointKjMolAngstrom": [
+            {
+              "decimal100": "0",
+              "expected": -0.0
+            },
+            {
+              "decimal100": "0",
+              "expected": 0.0
+            },
+            {
+              "decimal100": "0",
+              "expected": 0.0
+            }
+          ]
+        }
+      ],
+      "analyticForceBalance": {
+        "mathematicalTargetExact": [
+          "0",
+          "0",
+          "0"
+        ],
+        "computedNetForceDecimal100": [
+          "0",
+          "0",
+          "0"
+        ],
+        "computedNetForceBinary64": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "roundoffWasPreserved": true
+      },
+      "scalarReferenceCount": 27
+    },
+    {
+      "id": "morse-stretched-pair",
+      "label": "Morse bond: stretched",
+      "input": {
+        "name": "morse-stretched-pair",
+        "coordinatesAngstrom": [
+          [
+            -1.5,
+            0,
+            0
+          ],
+          [
+            1.5,
+            0,
+            0
+          ]
+        ],
+        "siteLabels": [
+          "A",
+          "B"
+        ],
+        "bonds": [
+          [
+            0,
+            1
+          ]
+        ],
+        "dissociationEnergyKjMol": 2,
+        "rangeInverseAngstrom": 1,
+        "equilibriumDistanceAngstrom": 2
+      },
+      "metricsInContractOrder": [
+        {
+          "decimal100": "2.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "expected": 2.0,
+          "exactFraction": "2",
+          "label": "Site count",
+          "unit": "sites",
+          "tolerance": {
+            "absolute": 0,
+            "relative": 0
+          }
+        },
+        {
+          "decimal100": "1.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "expected": 1.0,
+          "exactFraction": "1",
+          "label": "Bond count",
+          "unit": "bonds",
+          "tolerance": {
+            "absolute": 0,
+            "relative": 0
+          }
+        },
+        {
+          "decimal100": "2.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "expected": 2.0,
+          "exactFraction": "2",
+          "label": "Supplied dissociation energy D",
+          "unit": "kJ/mol",
+          "tolerance": {
+            "absolute": 0,
+            "relative": 0
+          }
+        },
+        {
+          "decimal100": "1.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "expected": 1.0,
+          "exactFraction": "1",
+          "label": "Supplied range parameter alpha",
+          "unit": "1/Angstrom",
+          "tolerance": {
+            "absolute": 0,
+            "relative": 0
+          }
+        },
+        {
+          "decimal100": "2.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "expected": 2.0,
+          "exactFraction": "2",
+          "label": "Supplied equilibrium distance",
+          "unit": "Angstrom",
+          "tolerance": {
+            "absolute": 0,
+            "relative": 0
+          }
+        },
+        {
+          "decimal100": "7.991528017874560974059039092991253370320185676920804249049705385183007652233761664456071475976355225E-1",
+          "expected": 0.7991528017874561,
+          "label": "Total Morse bond energy",
+          "unit": "kJ/mol",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "0",
+          "expected": 0.0,
+          "mathematicalTargetExact": "0",
+          "computedValueWasNotReplacedByTarget": true,
+          "label": "Net force, X",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "0",
+          "expected": 0.0,
+          "mathematicalTargetExact": "0",
+          "computedValueWasNotReplacedByTarget": true,
+          "label": "Net force, Y",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "0",
+          "expected": 0.0,
+          "mathematicalTargetExact": "0",
+          "computedValueWasNotReplacedByTarget": true,
+          "label": "Net force, Z",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "9.301766317393185188060971007559058561527183404887678121587117161735524865736484536801966074210503800E-1",
+          "expected": 0.9301766317393185,
+          "label": "Maximum site force magnitude",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "9.301766317393185188060971007559058561527183404887678121587117161735524865736484536801966074210503800E-1",
+          "expected": 0.9301766317393185,
+          "label": "Force at A, X",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "0",
+          "expected": 0.0,
+          "label": "Force at A, Y",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "0",
+          "expected": 0.0,
+          "label": "Force at A, Z",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "9.301766317393185188060971007559058561527183404887678121587117161735524865736484536801966074210503800E-1",
+          "expected": 0.9301766317393185,
+          "label": "Force magnitude at A",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "-9.301766317393185188060971007559058561527183404887678121587117161735524865736484536801966074210503800E-1",
+          "expected": -0.9301766317393185,
+          "label": "Force at B, X",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "0",
+          "expected": 0.0,
+          "label": "Force at B, Y",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "0",
+          "expected": 0.0,
+          "label": "Force at B, Z",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "9.301766317393185188060971007559058561527183404887678121587117161735524865736484536801966074210503800E-1",
+          "expected": 0.9301766317393185,
+          "label": "Force magnitude at B",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "3.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "expected": 3.0,
+          "exactFraction": "3",
+          "label": "Bond 1 length",
+          "unit": "Angstrom",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "7.991528017874560974059039092991253370320185676920804249049705385183007652233761664456071475976355225E-1",
+          "expected": 0.7991528017874561,
+          "label": "Bond 1 energy",
+          "unit": "kJ/mol",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "9.301766317393185188060971007559058561527183404887678121587117161735524865736484536801966074210503800E-1",
+          "expected": 0.9301766317393185,
+          "label": "Bond 1 radial derivative",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        }
+      ],
+      "centeredCoordinates": [
+        {
+          "siteLabel": "A",
+          "exactFractions": [
+            "-3/2",
+            "0",
+            "0"
+          ],
+          "components": [
+            {
+              "decimal100": "-1.500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+              "expected": -1.5,
+              "exactFraction": "-3/2"
+            },
+            {
+              "decimal100": "0",
+              "expected": 0.0,
+              "exactFraction": "0"
+            },
+            {
+              "decimal100": "0",
+              "expected": 0.0,
+              "exactFraction": "0"
+            }
+          ],
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 0
+          }
+        },
+        {
+          "siteLabel": "B",
+          "exactFractions": [
+            "3/2",
+            "0",
+            "0"
+          ],
+          "components": [
+            {
+              "decimal100": "1.500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+              "expected": 1.5,
+              "exactFraction": "3/2"
+            },
+            {
+              "decimal100": "0",
+              "expected": 0.0,
+              "exactFraction": "0"
+            },
+            {
+              "decimal100": "0",
+              "expected": 0.0,
+              "exactFraction": "0"
+            }
+          ],
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 0
+          }
+        }
+      ],
+      "edgesInInputOrder": [
+        {
+          "oneBasedIndex": 1,
+          "inputEndpointsZeroBased": [
+            0,
+            1
+          ],
+          "lengthAngstrom": {
+            "decimal100": "3.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+            "expected": 3.0,
+            "exactFraction": "3"
+          },
+          "energyKjMol": {
+            "decimal100": "7.991528017874560974059039092991253370320185676920804249049705385183007652233761664456071475976355225E-1",
+            "expected": 0.7991528017874561
+          },
+          "radialDerivativeKjMolAngstrom": {
+            "decimal100": "9.301766317393185188060971007559058561527183404887678121587117161735524865736484536801966074210503800E-1",
+            "expected": 0.9301766317393185
+          },
+          "forceOnFirstEndpointKjMolAngstrom": [
+            {
+              "decimal100": "9.301766317393185188060971007559058561527183404887678121587117161735524865736484536801966074210503800E-1",
+              "expected": 0.9301766317393185
+            },
+            {
+              "decimal100": "0",
+              "expected": -0.0
+            },
+            {
+              "decimal100": "0",
+              "expected": -0.0
+            }
+          ]
+        }
+      ],
+      "analyticForceBalance": {
+        "mathematicalTargetExact": [
+          "0",
+          "0",
+          "0"
+        ],
+        "computedNetForceDecimal100": [
+          "0",
+          "0",
+          "0"
+        ],
+        "computedNetForceBinary64": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "roundoffWasPreserved": true
+      },
+      "scalarReferenceCount": 27
+    },
+    {
+      "id": "morse-compressed-pair",
+      "label": "Morse bond: compressed",
+      "input": {
+        "name": "morse-compressed-pair",
+        "coordinatesAngstrom": [
+          [
+            -0.5,
+            0,
+            0
+          ],
+          [
+            0.5,
+            0,
+            0
+          ]
+        ],
+        "siteLabels": [
+          "A",
+          "B"
+        ],
+        "bonds": [
+          [
+            0,
+            1
+          ]
+        ],
+        "dissociationEnergyKjMol": 2,
+        "rangeInverseAngstrom": 1,
+        "equilibriumDistanceAngstrom": 2
+      },
+      "metricsInContractOrder": [
+        {
+          "decimal100": "2.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "expected": 2.0,
+          "exactFraction": "2",
+          "label": "Site count",
+          "unit": "sites",
+          "tolerance": {
+            "absolute": 0,
+            "relative": 0
+          }
+        },
+        {
+          "decimal100": "1.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "expected": 1.0,
+          "exactFraction": "1",
+          "label": "Bond count",
+          "unit": "bonds",
+          "tolerance": {
+            "absolute": 0,
+            "relative": 0
+          }
+        },
+        {
+          "decimal100": "2.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "expected": 2.0,
+          "exactFraction": "2",
+          "label": "Supplied dissociation energy D",
+          "unit": "kJ/mol",
+          "tolerance": {
+            "absolute": 0,
+            "relative": 0
+          }
+        },
+        {
+          "decimal100": "1.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "expected": 1.0,
+          "exactFraction": "1",
+          "label": "Supplied range parameter alpha",
+          "unit": "1/Angstrom",
+          "tolerance": {
+            "absolute": 0,
+            "relative": 0
+          }
+        },
+        {
+          "decimal100": "2.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "expected": 2.0,
+          "exactFraction": "2",
+          "label": "Supplied equilibrium distance",
+          "unit": "Angstrom",
+          "tolerance": {
+            "absolute": 0,
+            "relative": 0
+          }
+        },
+        {
+          "decimal100": "5.904984884025119513019705035739365635331642766303856348306385134148841070743925148483096256057577880E+0",
+          "expected": 5.90498488402512,
+          "label": "Total Morse bond energy",
+          "unit": "kJ/mol",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "0",
+          "expected": 0.0,
+          "mathematicalTargetExact": "0",
+          "computedValueWasNotReplacedByTarget": true,
+          "label": "Net force, X",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "0",
+          "expected": 0.0,
+          "mathematicalTargetExact": "0",
+          "computedValueWasNotReplacedByTarget": true,
+          "label": "Net force, Y",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "0",
+          "expected": 0.0,
+          "mathematicalTargetExact": "0",
+          "computedValueWasNotReplacedByTarget": true,
+          "label": "Net force, Z",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "1.868309708188641996748055995688938126169227390740755099648064077919398866290204067525172122621582147E+1",
+          "expected": 18.68309708188642,
+          "label": "Maximum site force magnitude",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "-1.868309708188641996748055995688938126169227390740755099648064077919398866290204067525172122621582147E+1",
+          "expected": -18.68309708188642,
+          "label": "Force at A, X",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "0",
+          "expected": 0.0,
+          "label": "Force at A, Y",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "0",
+          "expected": 0.0,
+          "label": "Force at A, Z",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "1.868309708188641996748055995688938126169227390740755099648064077919398866290204067525172122621582147E+1",
+          "expected": 18.68309708188642,
+          "label": "Force magnitude at A",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "1.868309708188641996748055995688938126169227390740755099648064077919398866290204067525172122621582147E+1",
+          "expected": 18.68309708188642,
+          "label": "Force at B, X",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "0",
+          "expected": 0.0,
+          "label": "Force at B, Y",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "0",
+          "expected": 0.0,
+          "label": "Force at B, Z",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "1.868309708188641996748055995688938126169227390740755099648064077919398866290204067525172122621582147E+1",
+          "expected": 18.68309708188642,
+          "label": "Force magnitude at B",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "1.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "expected": 1.0,
+          "exactFraction": "1",
+          "label": "Bond 1 length",
+          "unit": "Angstrom",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "5.904984884025119513019705035739365635331642766303856348306385134148841070743925148483096256057577880E+0",
+          "expected": 5.90498488402512,
+          "label": "Bond 1 energy",
+          "unit": "kJ/mol",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "-1.868309708188641996748055995688938126169227390740755099648064077919398866290204067525172122621582147E+1",
+          "expected": -18.68309708188642,
+          "label": "Bond 1 radial derivative",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        }
+      ],
+      "centeredCoordinates": [
+        {
+          "siteLabel": "A",
+          "exactFractions": [
+            "-1/2",
+            "0",
+            "0"
+          ],
+          "components": [
+            {
+              "decimal100": "-5.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E-1",
+              "expected": -0.5,
+              "exactFraction": "-1/2"
+            },
+            {
+              "decimal100": "0",
+              "expected": 0.0,
+              "exactFraction": "0"
+            },
+            {
+              "decimal100": "0",
+              "expected": 0.0,
+              "exactFraction": "0"
+            }
+          ],
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 0
+          }
+        },
+        {
+          "siteLabel": "B",
+          "exactFractions": [
+            "1/2",
+            "0",
+            "0"
+          ],
+          "components": [
+            {
+              "decimal100": "5.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E-1",
+              "expected": 0.5,
+              "exactFraction": "1/2"
+            },
+            {
+              "decimal100": "0",
+              "expected": 0.0,
+              "exactFraction": "0"
+            },
+            {
+              "decimal100": "0",
+              "expected": 0.0,
+              "exactFraction": "0"
+            }
+          ],
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 0
+          }
+        }
+      ],
+      "edgesInInputOrder": [
+        {
+          "oneBasedIndex": 1,
+          "inputEndpointsZeroBased": [
+            0,
+            1
+          ],
+          "lengthAngstrom": {
+            "decimal100": "1.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+            "expected": 1.0,
+            "exactFraction": "1"
+          },
+          "energyKjMol": {
+            "decimal100": "5.904984884025119513019705035739365635331642766303856348306385134148841070743925148483096256057577880E+0",
+            "expected": 5.90498488402512
+          },
+          "radialDerivativeKjMolAngstrom": {
+            "decimal100": "-1.868309708188641996748055995688938126169227390740755099648064077919398866290204067525172122621582147E+1",
+            "expected": -18.68309708188642
+          },
+          "forceOnFirstEndpointKjMolAngstrom": [
+            {
+              "decimal100": "-1.868309708188641996748055995688938126169227390740755099648064077919398866290204067525172122621582147E+1",
+              "expected": -18.68309708188642
+            },
+            {
+              "decimal100": "0",
+              "expected": 0.0
+            },
+            {
+              "decimal100": "0",
+              "expected": 0.0
+            }
+          ]
+        }
+      ],
+      "analyticForceBalance": {
+        "mathematicalTargetExact": [
+          "0",
+          "0",
+          "0"
+        ],
+        "computedNetForceDecimal100": [
+          "0",
+          "0",
+          "0"
+        ],
+        "computedNetForceBinary64": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "roundoffWasPreserved": true
+      },
+      "scalarReferenceCount": 27
+    },
+    {
+      "id": "morse-three-four-five-triangle",
+      "label": "Morse bonds:3-4-5triangle",
+      "input": {
+        "name": "morse-three-four-five-triangle",
+        "coordinatesAngstrom": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            3,
+            0,
+            0
+          ],
+          [
+            0,
+            4,
+            0
+          ]
+        ],
+        "siteLabels": [
+          "A",
+          "B",
+          "C"
+        ],
+        "bonds": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            1,
+            2
+          ]
+        ],
+        "dissociationEnergyKjMol": 2,
+        "rangeInverseAngstrom": 1,
+        "equilibriumDistanceAngstrom": 2
+      },
+      "metricsInContractOrder": [
+        {
+          "decimal100": "3.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "expected": 3.0,
+          "exactFraction": "3",
+          "label": "Site count",
+          "unit": "sites",
+          "tolerance": {
+            "absolute": 0,
+            "relative": 0
+          }
+        },
+        {
+          "decimal100": "3.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "expected": 3.0,
+          "exactFraction": "3",
+          "label": "Bond count",
+          "unit": "bonds",
+          "tolerance": {
+            "absolute": 0,
+            "relative": 0
+          }
+        },
+        {
+          "decimal100": "2.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "expected": 2.0,
+          "exactFraction": "2",
+          "label": "Supplied dissociation energy D",
+          "unit": "kJ/mol",
+          "tolerance": {
+            "absolute": 0,
+            "relative": 0
+          }
+        },
+        {
+          "decimal100": "1.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "expected": 1.0,
+          "exactFraction": "1",
+          "label": "Supplied range parameter alpha",
+          "unit": "1/Angstrom",
+          "tolerance": {
+            "absolute": 0,
+            "relative": 0
+          }
+        },
+        {
+          "decimal100": "2.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "expected": 2.0,
+          "exactFraction": "2",
+          "label": "Supplied equilibrium distance",
+          "unit": "Angstrom",
+          "tolerance": {
+            "absolute": 0,
+            "relative": 0
+          }
+        },
+        {
+          "decimal100": "4.100252177500350635346062644217056437081531109578103116402781240368817849549443431820486117749443388E+0",
+          "expected": 4.100252177500351,
+          "label": "Total Morse bond energy",
+          "unit": "kJ/mol",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "2.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E-110",
+          "expected": 2e-110,
+          "mathematicalTargetExact": "0",
+          "computedValueWasNotReplacedByTarget": true,
+          "label": "Net force, X",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "0",
+          "expected": 0.0,
+          "mathematicalTargetExact": "0",
+          "computedValueWasNotReplacedByTarget": true,
+          "label": "Net force, Y",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "0",
+          "expected": 0.0,
+          "mathematicalTargetExact": "0",
+          "computedValueWasNotReplacedByTarget": true,
+          "label": "Net force, Z",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "1.054638434595374411201608943284848012336242489402264855969160183705861025770299482013604978878339076E+0",
+          "expected": 1.0546384345953743,
+          "label": "Maximum site force magnitude",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "9.301766317393185188060971007559058561527183404887678121587117161735524865736484536801966074210503800E-1",
+          "expected": 0.9301766317393185,
+          "label": "Force at A, X",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "4.680785773915140464011258947969726447828779134244011467942357808592917700134942689989144974470199881E-1",
+          "expected": 0.46807857739151404,
+          "label": "Force at A, Y",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "0",
+          "expected": 0.0,
+          "label": "Force at A, Z",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "1.041309810213448139993105442491383720769084958618227355958988306809113035194180124977863621791518571E+0",
+          "expected": 1.0413098102134482,
+          "label": "Force magnitude at A",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "-1.043716590598192721741210496482094117129181810735702061398909564813035222978221797612227464625172004E+0",
+          "expected": -1.0437165905981927,
+          "label": "Force at B, X",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "1.513866118118322705801511943015843479686179603292456656535971315193103152060977919093744762721621655E-1",
+          "expected": 0.15138661181183227,
+          "label": "Force at B, Y",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "0",
+          "expected": 0.0,
+          "label": "Force at B, Z",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "1.054638434595374411201608943284848012336242489402264855969160183705861025770299482013604978878339076E+0",
+          "expected": 1.0546384345953743,
+          "label": "Force magnitude at B",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "1.135399588588742029351133957261882609764634702469342492401978486394827364045733439320308572041216241E-1",
+          "expected": 0.1135399588588742,
+          "label": "Force at C, X",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "-6.194651892033463169812770890985569927514958737536468124478329123786020852195920609082889737191821536E-1",
+          "expected": -0.6194651892033464,
+          "label": "Force at C, Y",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "0",
+          "expected": 0.0,
+          "label": "Force at C, Z",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "6.297844416087241647400935541930483273998870090359751963874469182440588686629944557158601542321663318E-1",
+          "expected": 0.6297844416087242,
+          "label": "Force magnitude at C",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "3.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "expected": 3.0,
+          "exactFraction": "3",
+          "label": "Bond 1 length",
+          "unit": "Angstrom",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "7.991528017874560974059039092991253370320185676920804249049705385183007652233761664456071475976355225E-1",
+          "expected": 0.7991528017874561,
+          "label": "Bond 1 energy",
+          "unit": "kJ/mol",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "9.301766317393185188060971007559058561527183404887678121587117161735524865736484536801966074210503800E-1",
+          "expected": 0.9301766317393185,
+          "label": "Bond 1 radial derivative",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "4.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "expected": 4.0,
+          "exactFraction": "4",
+          "label": "Bond 2 length",
+          "unit": "Angstrom",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "1.495290144831017593011438062656544870793297951468647663666564364262207366790277485626346506295175908E+0",
+          "expected": 1.4952901448310176,
+          "label": "Bond 2 energy",
+          "unit": "kJ/mol",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "4.680785773915140464011258947969726447828779134244011467942357808592917700134942689989144974470199881E-1",
+          "expected": 0.46807857739151404,
+          "label": "Bond 2 radial derivative",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "5.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+          "expected": 5.0,
+          "exactFraction": "5",
+          "label": "Bond 3 length",
+          "unit": "Angstrom",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "1.805809230881876944928720672261386229256214590417375027831246337588309717535789779748532463856631958E+0",
+          "expected": 1.805809230881877,
+          "label": "Bond 3 energy",
+          "unit": "kJ/mol",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        },
+        {
+          "decimal100": "1.892332647647903382251889928769804349607724504115570820669964143991378940076222398867180953402027068E-1",
+          "expected": 0.18923326476479033,
+          "label": "Bond 3 radial derivative",
+          "unit": "kJ/(mol Angstrom)",
+          "tolerance": {
+            "absolute": 1e-11,
+            "relative": 1e-10,
+            "rule": "abs(actual-reference)<=absolute+relative*abs(reference)"
+          }
+        }
+      ],
+      "centeredCoordinates": [
+        {
+          "siteLabel": "A",
+          "exactFractions": [
+            "-1",
+            "-4/3",
+            "0"
+          ],
+          "components": [
+            {
+              "decimal100": "-1.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+              "expected": -1.0,
+              "exactFraction": "-1"
+            },
+            {
+              "decimal100": "-1.333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333E+0",
+              "expected": -1.3333333333333333,
+              "exactFraction": "-4/3"
+            },
+            {
+              "decimal100": "0",
+              "expected": 0.0,
+              "exactFraction": "0"
+            }
+          ],
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 0
+          }
+        },
+        {
+          "siteLabel": "B",
+          "exactFractions": [
+            "2",
+            "-4/3",
+            "0"
+          ],
+          "components": [
+            {
+              "decimal100": "2.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+              "expected": 2.0,
+              "exactFraction": "2"
+            },
+            {
+              "decimal100": "-1.333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333E+0",
+              "expected": -1.3333333333333333,
+              "exactFraction": "-4/3"
+            },
+            {
+              "decimal100": "0",
+              "expected": 0.0,
+              "exactFraction": "0"
+            }
+          ],
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 0
+          }
+        },
+        {
+          "siteLabel": "C",
+          "exactFractions": [
+            "-1",
+            "8/3",
+            "0"
+          ],
+          "components": [
+            {
+              "decimal100": "-1.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+              "expected": -1.0,
+              "exactFraction": "-1"
+            },
+            {
+              "decimal100": "2.666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666667E+0",
+              "expected": 2.6666666666666665,
+              "exactFraction": "8/3"
+            },
+            {
+              "decimal100": "0",
+              "expected": 0.0,
+              "exactFraction": "0"
+            }
+          ],
+          "tolerance": {
+            "absolute": 1e-12,
+            "relative": 0
+          }
+        }
+      ],
+      "edgesInInputOrder": [
+        {
+          "oneBasedIndex": 1,
+          "inputEndpointsZeroBased": [
+            0,
+            1
+          ],
+          "lengthAngstrom": {
+            "decimal100": "3.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+            "expected": 3.0,
+            "exactFraction": "3"
+          },
+          "energyKjMol": {
+            "decimal100": "7.991528017874560974059039092991253370320185676920804249049705385183007652233761664456071475976355225E-1",
+            "expected": 0.7991528017874561
+          },
+          "radialDerivativeKjMolAngstrom": {
+            "decimal100": "9.301766317393185188060971007559058561527183404887678121587117161735524865736484536801966074210503800E-1",
+            "expected": 0.9301766317393185
+          },
+          "forceOnFirstEndpointKjMolAngstrom": [
+            {
+              "decimal100": "9.301766317393185188060971007559058561527183404887678121587117161735524865736484536801966074210503800E-1",
+              "expected": 0.9301766317393185
+            },
+            {
+              "decimal100": "0",
+              "expected": -0.0
+            },
+            {
+              "decimal100": "0",
+              "expected": -0.0
+            }
+          ]
+        },
+        {
+          "oneBasedIndex": 2,
+          "inputEndpointsZeroBased": [
+            0,
+            2
+          ],
+          "lengthAngstrom": {
+            "decimal100": "4.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+            "expected": 4.0,
+            "exactFraction": "4"
+          },
+          "energyKjMol": {
+            "decimal100": "1.495290144831017593011438062656544870793297951468647663666564364262207366790277485626346506295175908E+0",
+            "expected": 1.4952901448310176
+          },
+          "radialDerivativeKjMolAngstrom": {
+            "decimal100": "4.680785773915140464011258947969726447828779134244011467942357808592917700134942689989144974470199881E-1",
+            "expected": 0.46807857739151404
+          },
+          "forceOnFirstEndpointKjMolAngstrom": [
+            {
+              "decimal100": "0",
+              "expected": -0.0
+            },
+            {
+              "decimal100": "4.680785773915140464011258947969726447828779134244011467942357808592917700134942689989144974470199881E-1",
+              "expected": 0.46807857739151404
+            },
+            {
+              "decimal100": "0",
+              "expected": -0.0
+            }
+          ]
+        },
+        {
+          "oneBasedIndex": 3,
+          "inputEndpointsZeroBased": [
+            1,
+            2
+          ],
+          "lengthAngstrom": {
+            "decimal100": "5.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+0",
+            "expected": 5.0,
+            "exactFraction": "5"
+          },
+          "energyKjMol": {
+            "decimal100": "1.805809230881876944928720672261386229256214590417375027831246337588309717535789779748532463856631958E+0",
+            "expected": 1.805809230881877
+          },
+          "radialDerivativeKjMolAngstrom": {
+            "decimal100": "1.892332647647903382251889928769804349607724504115570820669964143991378940076222398867180953402027068E-1",
+            "expected": 0.18923326476479033
+          },
+          "forceOnFirstEndpointKjMolAngstrom": [
+            {
+              "decimal100": "-1.135399588588742029351133957261882609764634702469342492401978486394827364045733439320308572041216241E-1",
+              "expected": -0.1135399588588742
+            },
+            {
+              "decimal100": "1.513866118118322705801511943015843479686179603292456656535971315193103152060977919093744762721621655E-1",
+              "expected": 0.15138661181183227
+            },
+            {
+              "decimal100": "0",
+              "expected": -0.0
+            }
+          ]
+        }
+      ],
+      "analyticForceBalance": {
+        "mathematicalTargetExact": [
+          "0",
+          "0",
+          "0"
+        ],
+        "computedNetForceDecimal100": [
+          "2.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E-110",
+          "0",
+          "0"
+        ],
+        "computedNetForceBinary64": [
+          2e-110,
+          0.0,
+          0.0
+        ],
+        "roundoffWasPreserved": true
+      },
+      "scalarReferenceCount": 40
+    }
+  ],
+  "verification": {
+    "exactIntegerDistanceProofs": true,
+    "caseInputsMatchFrozenDesign": true,
+    "triangleLengthsExactly345": true,
+    "triangleCenterExactlyVerified": true,
+    "computedNetForcePreservedAgainstMathematicalZero": true,
+    "targetCodeExecuted": false,
+    "browserObservations": 0
+  }
+}

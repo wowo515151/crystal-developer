@@ -8,16 +8,16 @@ const catalogueText = readFileSync(new URL('../dataviewer/solvers/catalogue.json
 const catalogue = JSON.parse(catalogueText);
 const solverIndexHtml = readFileSync(new URL('../dataviewer/solvers/index.html', import.meta.url), 'utf8');
 
-test('published catalogue distinguishes fifteen integrated routes, deferred candidates, and archived history', () => {
+test('published catalogue distinguishes sixteen integrated routes, deferred candidates, and archived history', () => {
   assert.equal(catalogue.schema, 1);
-  assert.equal(catalogue.candidates.length, 20);
+  assert.equal(catalogue.candidates.length, 21);
   const ids = catalogue.candidates.map(candidate => candidate.id);
-  assert.equal(new Set(ids).size, 20);
+  assert.equal(new Set(ids).size, 21);
   const implemented = catalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented');
   assert.deepEqual(publicSolverList().map(entry => entry.id).sort(), implemented.map(candidate => candidate.id).sort(),
-    'runnable registry and catalogue must contain the same fifteen integrated routes');
+    'runnable registry and catalogue must contain the same sixteen integrated routes');
   assert.deepEqual(implemented.map(candidate => candidate.id), [
-    'openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-signed-torsion-geometry',
+    'openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph',
   ]);
   const openmmRoute = getSolver('openmm-lj-pair');
   assert.equal(implemented.find(candidate => candidate.id === 'openmm-lj-pair').name, 'OpenMM 8.2 LJ, harmonic-bond, and harmonic-angle modes');
@@ -27,12 +27,12 @@ test('published catalogue distinguishes fifteen integrated routes, deferred cand
   ]);
   assert.ok(openmmRoute.curatedExamples.slice(4, 8).every(item => item.input.mode === 'harmonic-bond'));
   assert.match(implemented.find(candidate => candidate.id === 'openmm-lj-pair').reason,
-    /three exact input schemas.*generic three-site harmonic angle.*angle extension is not yet qualified.*does not.*infer chemical bonds/u);
+    /three exact input schemas.*generic three-site harmonic angle.*harmonic-angle mode passed normal packaged\/published Chrome checks under controlled-static-v1.*Frozen scalar reference expectations and separate diagnostic force components remain source-enforced.*raw CI replay is absent.*does not parameterize atoms or molecules, infer chemical bonds, minimize geometry, or establish broader molecular accuracy/u);
   assert.deepEqual(openmmRoute.curatedExamples.slice(8).map(item => item.id), [
     'angle-equilibrium-right', 'angle-widened-sixty', 'angle-compressed-sixty', 'angle-stiffness-doubled-sixty',
   ]);
   assert.ok(openmmRoute.curatedExamples.slice(8).every(item => item.input.mode === 'harmonic-angle'));
-  assert.match(implemented.find(candidate => candidate.id === 'openmm-lj-pair').proofStatus, /angle support remains unqualified until native packaged and published-origin checks pass/u);
+  assert.match(implemented.find(candidate => candidate.id === 'openmm-lj-pair').proofStatus, /harmonic-angle mode passed normal packaged\/published Chrome checks under controlled-static-v1.*Frozen scalar reference expectations and separate diagnostic force components remain source-enforced.*raw CI replay is absent.*earlier local core capture gap remains.*does not parameterize atoms or molecules or establish broader molecular accuracy/u);
   assert.ok(implemented.every(candidate => candidate.execution.startsWith('local-browser')));
   assert.equal(implemented[0].proofStatus, 'Packaged hosted Chrome pilot passed; the release workflow verifies the published origin.');
   assert.match(implemented.find(candidate => candidate.id === 'lammps-lj-pair').proofStatus, /private hosted Chrome run passed analytic two-site energy/iu);
@@ -135,13 +135,29 @@ test('published catalogue distinguishes fifteen integrated routes, deferred cand
   assert.equal(typeof signedTorsionRoute.run, 'function');
   assert.deepEqual(Object.keys(signedTorsionRoute.inputExample).sort(), ['coordinatesAngstrom', 'name', 'siteLabels', 'torsions']);
   assert.equal(signedTorsionRoute.curatedExamples.length, 6);
+  const morse = implemented.find(candidate => candidate.id === 'first-party-morse-bond-graph');
+  assert.equal(morse.execution, 'local-browser-javascript');
+  assert.match(morse.proofStatus, /four frozen analytic development reference cases.*Chrome verification is required before route acceptance/u);
+  assert.doesNotMatch(morse.proofStatus, /Chrome (?:pilot|verification) passed/u);
+  assert.match(morse.reason, /original first-party static Morse bond graph model/u);
+  assert.match(morse.reason, /does not infer atoms.*connectivity.*molecular accuracy/u);
+  assert.equal(morse.primaryLinks.some(item => item.url === 'https://docs.lammps.org/bond_morse.html'), true);
+  const morseRoute = getSolver('first-party-morse-bond-graph');
+  assert.equal(typeof morseRoute.run, 'function');
+  assert.deepEqual(Object.keys(morseRoute.inputExample).sort(), [
+    'bonds', 'coordinatesAngstrom', 'dissociationEnergyKjMol', 'equilibriumDistanceAngstrom',
+    'name', 'rangeInverseAngstrom', 'siteLabels',
+  ]);
+  assert.equal(morseRoute.curatedExamples.length, 4);
+  assert.equal(morseRoute.curatedExamples[3].id, 'morse-three-four-five-triangle');
+  assert.deepEqual(morseRoute.inputExample, morseRoute.curatedExamples[3].input);
   const webgpu = implemented.find(candidate => candidate.id === 'webgpu-q-cpu-h2');
   assert.ok(webgpu.primaryLinks.some(link => link.url === 'https://webgpu-q.vercel.app/'));
   assert.ok(webgpu.primaryLinks.some(link => link.url === 'https://github.com/abgnydn/webgpu-q'));
   assert.equal(webgpu.history.previousCandidate.id, 'webgpu-q');
   assert.match(webgpu.reason, /general webgpu-q entry was a broader route deferral/u);
-  assert.ok(catalogue.scope.includes('Twenty current candidate entries or routes'));
-  assert.ok(catalogue.scope.includes('not twenty distinct external libraries'));
+  assert.ok(catalogue.scope.includes('Twenty-one current candidate entries or routes'));
+  assert.ok(catalogue.scope.includes('not twenty-one distinct external libraries'));
   assert.equal(catalogue.archivedCandidates.length, 7);
   const archivedAlphaFold = catalogue.archivedCandidates[0];
   assert.equal(archivedAlphaFold.id, 'alphafold3-server');

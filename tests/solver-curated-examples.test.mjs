@@ -41,9 +41,10 @@ const pointCharge = fixture('./fixtures/first-party-point-charge-coulomb-referen
 const coulombProbes = fixture('./fixtures/first-party-coulomb-field-probes-reference.json', 'f0cbb43bf31680b3a81a081858fd46ce97b88b6c23a19a5b34eeac15a5dd102b', 108742);
 const debye = fixture('./fixtures/first-party-debye-point-scattering-reference.json', 'f4ed5a6cde02a644cc48c4da0be6263d8707a6e8cb40c8b6b45cb24dd32f9581', 48707);
 const signedTorsion = fixture('./fixtures/first-party-signed-torsion-geometry-reference.json', 'd6ddbe62a0ade9bfc3bd3cc473a0deb32574478b211ef99d8dc2c5a0d58e7a56', 111621);
+const morse = fixture('./fixtures/first-party-morse-bond-graph-reference.json', '54b79e005231f84fe0c23318bedf4a9d75123f3decde31e34d87ec56ffbbbc4c', 60236);
 
 const massWeightedAnmExamples = [{"id":"mass-anm-tetrahedron-unit-full","input":{"name":"mass-anm-tetrahedron-unit-full","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":1,"relativeMasses":[1,1,1,1]}},{"id":"mass-anm-tetrahedron-uniform4-full","input":{"name":"mass-anm-tetrahedron-uniform4-full","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":1,"relativeMasses":[4,4,4,4]}},{"id":"mass-anm-tetrahedron-heavy-apex-full","input":{"name":"mass-anm-tetrahedron-heavy-apex-full","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":1,"relativeMasses":[4,1,1,1]}},{"id":"mass-anm-tetrahedron-heavy-apex-lowest-pair","input":{"name":"mass-anm-tetrahedron-heavy-apex-lowest-pair","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":2,"springScale":1,"relativeMasses":[4,1,1,1]}},{"id":"mass-anm-tetrahedron-heavy-apex-spring4","input":{"name":"mass-anm-tetrahedron-heavy-apex-spring4","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":4,"relativeMasses":[4,1,1,1]}}];
-test('script list exposes exactly seventy-five curated inputs matching frozen references', () => {
+test('script list exposes exactly seventy-nine curated inputs matching frozen references', () => {
   assert.equal(massWeightedAnmExamples.length, 5);
   for (const item of massWeightedAnmExamples) assert.deepEqual(Object.keys(item.input), ['name','coordinatesAngstrom','cutoffAngstrom','modeCount','springScale','relativeMasses']);
   const routes = new Map(publicSolverList().map(entry => [entry.id, entry]));
@@ -59,6 +60,7 @@ test('script list exposes exactly seventy-five curated inputs matching frozen re
     ['first-party-point-charge-coulomb', [...pointCharge.cases, ...coulombProbes.cases]],
     ['first-party-debye-point-scattering', debye.cases.map(item => ({ id: item.input.name, input: item.input }))],
     ['first-party-signed-torsion-geometry', signedTorsion.cases],
+    ['first-party-morse-bond-graph', morse.cases],
   ];
   let count = 0;
   for (const [routeId, cases] of expected) {
@@ -73,7 +75,7 @@ test('script list exposes exactly seventy-five curated inputs matching frozen re
       count++;
     }
   }
-  assert.equal(count, 75);
+  assert.equal(count, 79);
   const allListed = publicSolverList().flatMap(route => route.examples.map(item => `${route.id}:${item.id}`)).sort();
   assert.deepEqual(allListed, [
     'first-party-anm:anm-tetrahedron-full-gamma1', 'first-party-anm:anm-tetrahedron-full-gamma2',
@@ -89,6 +91,10 @@ test('script list exposes exactly seventy-five curated inputs matching frozen re
     'first-party-mass-inertia:anisotropic-tetra-equal-mass', 'first-party-mass-inertia:anisotropic-tetra-double-mass',
     'first-party-mass-inertia:unequal-diatomic-linear', 'first-party-mass-inertia:isotropic-tetra-degenerate',
     'first-party-mass-inertia:anisotropic-tetra-oblique-rotated', 'first-party-mass-inertia:coincident-positive-mass-sites',
+    'first-party-morse-bond-graph:morse-equilibrium-pair',
+    'first-party-morse-bond-graph:morse-stretched-pair',
+    'first-party-morse-bond-graph:morse-compressed-pair',
+    'first-party-morse-bond-graph:morse-three-four-five-triangle',
     'openmm-lj-pair:angle-compressed-sixty', 'openmm-lj-pair:angle-equilibrium-right', 'openmm-lj-pair:angle-stiffness-doubled-sixty', 'openmm-lj-pair:angle-widened-sixty',
     'openmm-lj-pair:bond-compressed', 'openmm-lj-pair:bond-equilibrium', 'openmm-lj-pair:bond-stiffness-doubled', 'openmm-lj-pair:bond-stretched',
     'openmm-lj-pair:lj-attractive-reference', 'openmm-lj-pair:lj-zero-energy-repulsive-force',
@@ -110,7 +116,7 @@ test('script list exposes exactly seventy-five curated inputs matching frozen re
     'lammps-lj-pair:dihedral-orthogonal-plus-n0',
     'lammps-lj-pair:dihedral-cis-minus-n0',
     'lammps-lj-pair:dihedral-two-components-mixed-bond',
-  ].sort(), 'only the seventy-five explicitly reviewed examples are listed');
+  ].sort(), 'only the seventy-nine explicitly reviewed examples are listed');
   assert.deepEqual(routes.get('huckel-pi').inputExample, routes.get('huckel-pi').examples[0].input);
   assert.deepEqual(routes.get('first-party-gnm').inputExample, routes.get('first-party-gnm').examples[0].input);
   assert.deepEqual(routes.get('first-party-anm').inputExample, routes.get('first-party-anm').examples[0].input);
@@ -144,6 +150,18 @@ test('script list exposes exactly seventy-five curated inputs matching frozen re
   for (const item of coulombProbes.cases) assert.deepEqual(routes.get('first-party-point-charge-coulomb').examples.find(example => example.id === item.id)?.input, item.input);
   assert.deepEqual(routes.get('first-party-debye-point-scattering').inputExample, routes.get('first-party-debye-point-scattering').examples[0].input);
   assert.deepEqual(routes.get('first-party-signed-torsion-geometry').inputExample, routes.get('first-party-signed-torsion-geometry').examples[0].input);
+  const morseRoute = routes.get('first-party-morse-bond-graph');
+  assert.equal(morseRoute.examples.length, 4);
+  assert.deepEqual(morseRoute.examples.map(item => item.id), morse.cases.map(item => item.id));
+  assert.deepEqual(morseRoute.examples.map(item => item.input), morse.cases.map(item => item.input));
+  assert.deepEqual(morseRoute.inputExample, morse.cases[3].input, 'default is the frozen triangle input');
+  assert.deepEqual(Object.keys(morseRoute.inputExample).sort(), [
+    'bonds', 'coordinatesAngstrom', 'dissociationEnergyKjMol', 'equilibriumDistanceAngstrom',
+    'name', 'rangeInverseAngstrom', 'siteLabels',
+  ]);
+  assert.ok(morseRoute.examples.every(item => Object.keys(item).sort().join(',') === 'id,input,label'),
+    'the chooser exposes inputs and labels, never frozen reference outputs');
+  assert.deepEqual(getCuratedExample('first-party-morse-bond-graph', 'morse-three-four-five-triangle').input, morse.cases[3].input);
   assert.equal(properOblique.state, 'supplemental exact analytic development reference frozen before root target inspection or execution');
   assert.equal(properOblique.RMSD, 0, 'oblique fixture is a script-only supplement, not a fifth chooser example');
   routes.get('huckel-pi').examples[0].input.coordinatesAngstrom[0][0] = 999;

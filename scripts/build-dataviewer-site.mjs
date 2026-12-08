@@ -82,9 +82,9 @@ const orbitalNoticesBytes = validated.noticesBytes, orbitalSummary = validated.s
 const solverCataloguePath = path.join(dist, 'dataviewer/solvers/catalogue.json');
 const solverCatalogueBytes = readFileSync(solverCataloguePath);
 const solverCatalogue = JSON.parse(solverCatalogueBytes);
-assert.equal(solverCatalogue.candidates?.length, 20, 'release must publish the full reviewed browser solver catalogue');
+assert.equal(solverCatalogue.candidates?.length, 21, 'release must publish the full reviewed browser solver catalogue');
 assert.deepEqual(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented').map(candidate => candidate.id),
-  ['openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-signed-torsion-geometry'], 'only the fifteen registered local browser adapters are integrated in this release');
+  ['openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph'], 'only the sixteen registered local browser adapters are integrated in this release');
 assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'research-only').length, 0,
   'all research-only candidates must either be integrated or explicitly deferred for this release');
 assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 5);
@@ -240,6 +240,30 @@ assert.equal(firstPartyHuckelFusedFixture.tolerances.orbitalEnergyEv, 1e-9);
 assert.equal(firstPartyHuckelFusedFixture.tolerances.sitePopulation, 1e-9);
 assert.equal(firstPartyHuckelFusedFixture.tolerances.bondOrder, 1e-9);
 
+// This exact source-only fixture is read from tests/fixtures and is never staged into dist.
+const firstPartyMorseBondGraphFixturePath = 'tests/fixtures/first-party-morse-bond-graph-reference.json';
+const firstPartyMorseBondGraphFixtureBytes = readFileSync(path.join(root, firstPartyMorseBondGraphFixturePath));
+const firstPartyMorseBondGraphFixtureSha256 = sha256(firstPartyMorseBondGraphFixtureBytes);
+assert.equal(firstPartyMorseBondGraphFixtureSha256, '54b79e005231f84fe0c23318bedf4a9d75123f3decde31e34d87ec56ffbbbc4c', 'frozen first-party Morse bond graph reference changed');
+assert.equal(firstPartyMorseBondGraphFixtureBytes.length, 60236, 'Morse reference must retain exact frozen bytes');
+assert.equal(firstPartyMorseBondGraphFixtureBytes.includes(0x0d), false, 'Morse reference must retain LF bytes');
+const firstPartyMorseBondGraphFixture = JSON.parse(firstPartyMorseBondGraphFixtureBytes.toString('utf8'));
+assert.equal(firstPartyMorseBondGraphFixture.schema, 'crystaldeveloper.first-party-morse-bond-graph-reference.v1');
+assert.equal(firstPartyMorseBondGraphFixture.state, 'exposed-analytic-development-reference-not-target-or-browser-observations');
+assert.deepEqual(firstPartyMorseBondGraphFixture.cases.map(item => item.id), [
+  'morse-equilibrium-pair', 'morse-stretched-pair', 'morse-compressed-pair', 'morse-three-four-five-triangle',
+]);
+assert.deepEqual(firstPartyMorseBondGraphFixture.cases.map(item => item.metricsInContractOrder.length), [21, 21, 21, 31]);
+assert.deepEqual(firstPartyMorseBondGraphFixture.cases.map(item => item.centeredCoordinates.length * 3), [6, 6, 6, 9]);
+assert.equal(firstPartyMorseBondGraphFixture.countSummary.metricValuesPerActorPhase, 94);
+assert.equal(firstPartyMorseBondGraphFixture.countSummary.coordinateComponentsPerActorPhase, 27);
+assert.equal(firstPartyMorseBondGraphFixture.countSummary.combinedScalarReferencesPerActorPhase, 121);
+assert.equal(firstPartyMorseBondGraphFixture.countSummary.conditionalComparisonsBothActorsBothPhases, 484);
+assert.deepEqual(firstPartyMorseBondGraphFixture.frozenTolerance.metrics, {
+  absolute: 1e-11, relative: 1e-10, rule: 'abs(actual-reference)<=absolute+relative*abs(reference)',
+});
+assert.deepEqual(firstPartyMorseBondGraphFixture.frozenTolerance.coordinates, { absolute: 1e-12, relative: 0 });
+assert.deepEqual(firstPartyMorseBondGraphFixture.frozenTolerance.exactCountsAndInputParameters, { absolute: 0, relative: 0 });
 const firstPartySignedTorsionFixturePath = 'tests/fixtures/first-party-signed-torsion-geometry-reference.json';
 const firstPartySignedTorsionFixtureBytes = readFileSync(path.join(root, firstPartySignedTorsionFixturePath));
 const firstPartySignedTorsionFixtureSha256 = sha256(firstPartySignedTorsionFixtureBytes);
@@ -351,6 +375,19 @@ const record = {
       caseCount: firstPartyGnmCorrelationFixture.cases.length, normalizedCorrelationTolerance: firstPartyGnmCorrelationFixture.tolerances.absoluteNormalizedCorrelation,
       covarianceTolerance: firstPartyGnmCorrelationFixture.tolerances.absoluteCovariance,
       note: 'Frozen independent exact correlation rows and covariance matrices for source/browser verification; fixture remains source-only.' },
+    firstPartyMorseBondGraphSourceGate: {
+      sourceOnly: true,
+      path: firstPartyMorseBondGraphFixturePath,
+      bytes: firstPartyMorseBondGraphFixtureBytes.length,
+      sha256: firstPartyMorseBondGraphFixtureSha256,
+      caseIds: firstPartyMorseBondGraphFixture.cases.map(item => item.id),
+      metricValuesPerActorPhase: firstPartyMorseBondGraphFixture.countSummary.metricValuesPerActorPhase,
+      coordinateComponentsPerActorPhase: firstPartyMorseBondGraphFixture.countSummary.coordinateComponentsPerActorPhase,
+      combinedScalarReferencesPerActorPhase: firstPartyMorseBondGraphFixture.countSummary.combinedScalarReferencesPerActorPhase,
+      conditionalComparisonsBothActorsBothPhases: firstPartyMorseBondGraphFixture.countSummary.conditionalComparisonsBothActorsBothPhases,
+      tolerances: firstPartyMorseBondGraphFixture.frozenTolerance,
+      note: 'Exposed original Decimal-derived analytic development references for the four bounded Morse graph inputs. Source-only; not copied into dist, not blind validation, and not molecular-accuracy evidence.',
+    },
     firstPartyHuckelFusedGraphFixture: { sourceOnly: true, path: firstPartyHuckelFusedFixturePath,
       bytes: firstPartyHuckelFusedFixtureBytes.length, sha256: firstPartyHuckelFusedFixtureSha256,
       cases: firstPartyHuckelFusedFixture.cases.map(item => item.input.name),
@@ -416,7 +453,7 @@ const record = {
       cases: lammpsLJCuratedFixture.cases.length, metricCountPerCase: 7,
       tolerancePolicy: lammpsLJCuratedFixture.tolerancePolicy,
       note: 'Frozen analytic development references for the existing two-site reduced LJ route; fixture remains source-only and does not claim new-engine qualification or physical accuracy.' },
-    note: 'Current catalogue entries exclude separately preserved archived research history. Fifteen routes are integrated: six external engines and nine original first-party techniques.' },
+    note: 'Current catalogue entries exclude separately preserved archived research history. Sixteen routes are integrated: six external engines and ten original first-party techniques.' },
   orbitalLibrary: { path: 'dataviewer/orbitals/library.json', sha256: sha256(orbitalManifestBytes),
     sourceRepository: orbitalManifest.sourceRepository, sourceRef: orbitalManifest.sourceRef,
     sourceCommit: orbitalManifest.sourceCommit, workflowRunId: orbitalManifest.workflowRunId,

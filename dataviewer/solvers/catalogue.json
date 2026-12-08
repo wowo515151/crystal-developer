@@ -2,7 +2,7 @@
   "schema": 1,
   "title": "Browser molecular and related science solver catalogue",
   "surveyDate": "2026-12-07",
-  "scope": "Twenty current candidate entries or routes with primary-source evidence describing browser execution. Seven historical candidates are preserved separately under archivedCandidates. Fifteen current routes are integrated in the browser registry: six external engines and nine original first-party techniques (Hückel, GNM, ANM, complete distance geometry, proper rigid point superposition, supplied point-mass descriptors, reduced point-charge Coulomb descriptors, reduced Debye point scattering, and signed torsion geometry). Entries are not twenty distinct external libraries. Upstream browser capability is not project integration or independent scientific qualification.",
+  "scope": "Twenty-one current candidate entries or routes with primary-source evidence describing browser execution. Seven historical candidates are preserved separately under archivedCandidates. Sixteen current routes are integrated in the browser registry: six external engines and ten original first-party techniques (Hückel, GNM, ANM, complete distance geometry, proper rigid point superposition, supplied point-mass descriptors, reduced point-charge Coulomb descriptors, reduced Debye point scattering, signed torsion geometry, and Morse bond graph). Entries are not twenty-one distinct external libraries. Upstream browser capability is not project integration or independent scientific qualification.",
   "statusDefinitions": {
     "implemented": "Integrated, locally runnable browser adapter; only this status appears in the runnable solver registry.",
     "research-only": "Local browser path is documented, but this project has not integrated or independently qualified it.",
@@ -218,7 +218,7 @@
       "domain": "Molecular and atomistic interaction energy and force",
       "execution": "local-browser-wasm",
       "implementationStatus": "implemented",
-      "proofStatus": "The LJ and explicit harmonic-bond modes have bounded native packaged and published-origin evidence. Four harmonic-angle cases are added as a separate source-and-checker proposal; angle support remains unqualified until native packaged and published-origin checks pass. These modes do not perform molecular force-field parameterization.",
+      "proofStatus": "The LJ and explicit harmonic-bond modes have bounded native packaged and published-origin evidence. The harmonic-angle mode passed normal packaged/published Chrome checks under controlled-static-v1. Frozen scalar reference expectations and separate diagnostic force components remain source-enforced; raw CI replay is absent and the earlier local core capture gap remains. This scoped evidence does not parameterize atoms or molecules or establish broader molecular accuracy.",
       "primaryLinks": [
         {
           "label": "Molarium Local Lab 1.0.0 runtime manifest",
@@ -241,7 +241,7 @@
           "url": "https://docs.lammps.org/pair_lj.html"
         }
       ],
-      "reason": "The route has three exact input schemas: custom neutral generic LJ sites, one explicitly supplied generic harmonic bond, or one explicitly supplied generic three-site harmonic angle. The angle extension is not yet qualified. The route does not parameterize atoms or molecules, infer chemical bonds, minimize geometry, or establish broader molecular accuracy."
+      "reason": "The route has three exact input schemas: custom neutral generic LJ sites, one explicitly supplied generic harmonic bond, or one explicitly supplied generic three-site harmonic angle. The harmonic-angle mode passed normal packaged/published Chrome checks under controlled-static-v1. Frozen scalar reference expectations and separate diagnostic force components remain source-enforced, and raw CI replay is absent; the prior local core capture gap remains. The OpenMM bridge-source references above are retained. The route does not parameterize atoms or molecules, infer chemical bonds, minimize geometry, or establish broader molecular accuracy."
     },
     {
       "id": "webgpu-q-cpu-h2",
@@ -462,6 +462,25 @@
         }
       ],
       "reason": "An original first-party geometric signed-dihedral descriptor for caller-supplied ordered points. It reports angle and trigonometric values without inferring atom identity, bonds, energies, forces, chemical chirality, or biological meaning."
+    },
+    {
+      "id": "first-party-morse-bond-graph",
+      "name": "Original Morse bond graph",
+      "domain": "Static anharmonic energy and force descriptors for an explicit caller-supplied graph",
+      "execution": "local-browser-javascript",
+      "implementationStatus": "implemented",
+      "proofStatus": "The original first-party model has four frozen analytic development reference cases. Packaged and published-origin Chrome verification is required before route acceptance; no prior browser success is claimed.",
+      "primaryLinks": [
+        {
+          "label": "LAMMPS bond Morse energy convention",
+          "url": "https://docs.lammps.org/bond_morse.html"
+        },
+        {
+          "label": "LAMMPS pair Morse convention and energy-zero distinction",
+          "url": "https://docs.lammps.org/pair_morse.html"
+        }
+      ],
+      "reason": "An original first-party static Morse bond graph model for caller-supplied generic coordinates, labels, explicit undirected edges, and one global dissociation energy/range/equilibrium parameter set. It reports the specified shifted bond energy and analytical signed forces over listed edges only. No external solver is acquired or used. The model does not infer atoms, chemical connectivity, parameterization, omitted-edge interactions, physical calibration, minimization, dynamics, or molecular accuracy."
     }
   ],
   "archivedCandidates": [

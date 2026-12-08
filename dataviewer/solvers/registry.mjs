@@ -16,7 +16,30 @@ import { runFirstPartyMassInertia } from './adapters/first-party-mass-inertia-ad
 import { runFirstPartyPointChargeCoulomb } from './adapters/first-party-point-charge-coulomb-adapter.mjs';
 import { runFirstPartyDebyePointScattering } from './adapters/first-party-debye-point-scattering-adapter.mjs';
 import { runFirstPartySignedTorsionGeometry } from './adapters/first-party-signed-torsion-geometry-adapter.mjs';
+import { runFirstPartyMorseBondGraph } from './adapters/first-party-morse-bond-graph-adapter.mjs';
 
+const firstPartyMorseBondGraphExamples = [
+  { id: 'morse-equilibrium-pair', label: 'Morse bond: equilibrium', input: {
+    name: 'morse-equilibrium-pair', coordinatesAngstrom: [[-1, 0, 0], [1, 0, 0]],
+    siteLabels: ['A', 'B'], bonds: [[0, 1]], dissociationEnergyKjMol: 2,
+    rangeInverseAngstrom: 1, equilibriumDistanceAngstrom: 2,
+  } },
+  { id: 'morse-stretched-pair', label: 'Morse bond: stretched', input: {
+    name: 'morse-stretched-pair', coordinatesAngstrom: [[-1.5, 0, 0], [1.5, 0, 0]],
+    siteLabels: ['A', 'B'], bonds: [[0, 1]], dissociationEnergyKjMol: 2,
+    rangeInverseAngstrom: 1, equilibriumDistanceAngstrom: 2,
+  } },
+  { id: 'morse-compressed-pair', label: 'Morse bond: compressed', input: {
+    name: 'morse-compressed-pair', coordinatesAngstrom: [[-0.5, 0, 0], [0.5, 0, 0]],
+    siteLabels: ['A', 'B'], bonds: [[0, 1]], dissociationEnergyKjMol: 2,
+    rangeInverseAngstrom: 1, equilibriumDistanceAngstrom: 2,
+  } },
+  { id: 'morse-three-four-five-triangle', label: 'Morse bonds: 3-4-5 triangle', input: {
+    name: 'morse-three-four-five-triangle', coordinatesAngstrom: [[0, 0, 0], [3, 0, 0], [0, 4, 0]],
+    siteLabels: ['A', 'B', 'C'], bonds: [[0, 1], [0, 2], [1, 2]], dissociationEnergyKjMol: 2,
+    rangeInverseAngstrom: 1, equilibriumDistanceAngstrom: 2,
+  } },
+];
 export const solverRegistry = Object.freeze([Object.freeze({
   id: 'openchemlib-mmff94',
   name: 'OpenChemLib MMFF94 minimizer',
@@ -586,6 +609,31 @@ export const solverRegistry = Object.freeze([Object.freeze({
     'The viewer shows arithmetic-mean-centered supplied coordinates and caller labels only. It draws no edges and does not imply a molecule or unique conformation.',
   ],
   run: runFirstPartySignedTorsionGeometry,
+}), Object.freeze({
+  id: 'first-party-morse-bond-graph',
+  name: 'Original Morse bond graph',
+  description: 'Evaluate static anharmonic Morse bond energy and analytical forces for an explicitly caller-supplied graph and dimensional model parameters.',
+  status: 'Browser adapter',
+  browserExecution: 'Original first-party JavaScript runs in a disposable same-origin module worker. It uses no external engine, package, service, or inferred molecular parameterization.',
+  outputEvidence: 'Reports ordered scalar energy and signed force descriptors for the listed edges, with a centered, caller-labeled graph view. Packaged and published-origin Chrome verification remains required before route acceptance.',
+  inputExample: firstPartyMorseBondGraphExamples[3].input,
+  curatedExamples: firstPartyMorseBondGraphExamples,
+  evidence: [
+    { title: 'LAMMPS bond Morse energy convention', url: 'https://docs.lammps.org/bond_morse.html', checkedAt: '2026-12-07' },
+    { title: 'LAMMPS pair Morse convention and energy-zero distinction', url: 'https://docs.lammps.org/pair_morse.html', checkedAt: '2026-12-07' },
+  ],
+  licenseNotice: 'The proposed original first-party Morse bond graph contract, core, adapter, and worker are covered by the existing Crystal Developer repository MIT License.',
+  licenseUrl: '../../LICENSE',
+  limits: [
+    'Exactly seven JSON fields: name, coordinatesAngstrom, siteLabels, bonds, dissociationEnergyKjMol, rangeInverseAngstrom, and equilibriumDistanceAngstrom. Accept 2–16 generic caller-labeled sites, 1–24 explicit unique edges, coordinates within ±20 Angstrom, bonded lengths of at least 0.1 Angstrom, D in [0.1,100] kJ/mol, alpha in [0.1,4] 1/Angstrom, r0 in [0.1,5] Angstrom, and every edge exponent x in [-8,40].',
+    'Names are 1–48 ASCII letters/digits/spaces/periods/underscores/hyphens beginning with a letter or digit; each unique site label is 1–20 ASCII letters/digits/periods/underscores/hyphens. Sanitized copied JSON is capped at 16,384 characters.',
+    'Only the listed undirected edges interact. There are no omitted-edge, nonbonded, angular, torsional, exclusion, or long-range terms; disconnected sites are allowed.',
+    'The Morse energy is D(1-exp(-alpha(r-r0)))^2 with analytical signed negative-gradient forces, one global caller-supplied D/alpha/r0, and caller-supplied Angstrom geometry. No species calibration is inferred.',
+    'This is one static energy/force evaluation. It does not assign atoms or chemistry, infer connectivity, optimize geometry, run dynamics, or claim physical or molecular accuracy.',
+    'The scene shows centered supplied points, exact caller labels, and only explicitly supplied graph edges. It has no force arrows, scalar coloring, or inferred bonds.',
+    'Four frozen exact-input analytic development references use fixed numeric/coordinate tolerances; these exposed development references are not blind validation or molecular-accuracy evidence.',
+  ],
+  run: runFirstPartyMorseBondGraph,
 })]);
 
 export function getSolver(id) {
