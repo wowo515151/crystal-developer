@@ -602,3 +602,36 @@ test('Morse adds exactly three checker IDs and preserves the prior literal ID se
   assert.equal(createHash('sha256').update(prior.join('\n')).digest('hex'),
     '241cda1d5be61d8760a491517c9127e08b341fd2ab4e3f0ce1e644c8fd29ecdf');
 });
+
+test('hosted browser failure annotation is bounded and workflow-command escaped', () => {
+  const helperStart = checker.indexOf('function escapeWorkflowCommandField(value, maximum) {');
+  const helperEnd = checker.indexOf('// WORKFLOW_FAILURE_ANNOTATION_HELPERS_END', helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart, 'extract only the bounded failure annotation helpers');
+  const helper = checker.slice(helperStart, helperEnd);
+  let stderr = '';
+  const testBody = helper + String.raw`
+    emitFailureAnnotation({
+      phase: 'phase%0A::warning::fake',
+      subcheck: 'subcheck\r\nsecond-line',
+      name: 'TypeError',
+      message: 'bounded failure%0A::error title=forged::fake\r\nnext',
+    }, [{ name: 'first completed check' }]);
+  `;
+  runInNewContext(testBody, {
+    process: { env: { GITHUB_ACTIONS: 'true' }, stderr: { write(value) { stderr += value; } } },
+  }, { timeout: 200 });
+  assert.equal(stderr, '::error title=Packaged browser solver check failed::phase=phase%250A::warning::fake; subcheck=subcheck%0D%0Asecond-line; name=TypeError; message=bounded failure%250A::error title=forged::fake%0D%0Anext; completedChecks=1; lastPassed=first completed check\n');
+  assert.equal(stderr.slice(0, -1).includes('\r'), false, 'untrusted carriage returns stay escaped');
+  assert.equal(stderr.slice(0, -1).includes('\n'), false, 'untrusted newlines cannot create another workflow command');
+  assert.ok(!stderr.includes('pageState') && !stderr.includes('raw-output') && !stderr.includes('input-json'),
+    'the annotation must not include page state, results, or inputs');
+  let localStderr = '';
+  runInNewContext(helper + String.raw`emitFailureAnnotation({ phase: 'x', subcheck: 'y', name: 'Error', message: 'z' }, []);`, {
+    process: { env: { GITHUB_ACTIONS: 'false' }, stderr: { write(value) { localStderr += value; } } },
+  }, { timeout: 200 });
+  assert.equal(localStderr, '', 'local execution adds no workflow annotation');
+  const bounded = runInNewContext(helper + String.raw`buildFailureAnnotation({
+    phase: 'p'.repeat(100), subcheck: 's'.repeat(140), name: 'n'.repeat(100), message: 'm'.repeat(700),
+  }, []);`, {}, { timeout: 200 });
+  assert.match(bounded, /phase=p{80}; subcheck=s{120}; name=n{80}; message=m{600}; completedChecks=0; lastPassed=none/u);
+});

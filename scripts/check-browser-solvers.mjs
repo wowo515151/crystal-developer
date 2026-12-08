@@ -53,6 +53,28 @@ function check(name, details = {}) {
   assert.ok(!Object.hasOwn(details, 'name') && !Object.hasOwn(details, 'state'), 'check detail fields cannot replace report identity/state');
   evidence.checks.push({ name, state: 'passed', ...details }); save();
 }
+function escapeWorkflowCommandField(value, maximum) {
+  return String(value ?? '').slice(0, maximum).replace(/%/gu, '%25').replace(/\r/gu, '%0D').replace(/\n/gu, '%0A');
+}
+function buildFailureAnnotation(failure, checks) {
+  const completedChecks = Array.isArray(checks) ? checks.length : 0;
+  const lastPassedName = completedChecks > 0 ? checks[completedChecks - 1]?.name : 'none';
+  const fields = [
+    `phase=${escapeWorkflowCommandField(failure?.phase, 80)}`,
+    `subcheck=${escapeWorkflowCommandField(failure?.subcheck, 120)}`,
+    `name=${escapeWorkflowCommandField(failure?.name, 80)}`,
+    `message=${escapeWorkflowCommandField(failure?.message, 600)}`,
+    `completedChecks=${completedChecks}`,
+    `lastPassed=${escapeWorkflowCommandField(lastPassedName, 120)}`,
+  ];
+  return `::error title=Packaged browser solver check failed::${fields.join('; ')}\n`;
+}
+function emitFailureAnnotation(failure, checks) {
+  if (process.env.GITHUB_ACTIONS !== 'true') return;
+  process.stderr.write(buildFailureAnnotation(failure, checks));
+}
+// WORKFLOW_FAILURE_ANNOTATION_HELPERS_END
+
 function finite(value, label) { assert.equal(Number.isFinite(value), true, `${label} must be finite`); return value; }
 function rationalNumber(value) {
   const [numerator, denominator = '1'] = String(value).split('/');
@@ -4285,6 +4307,10 @@ try {
   evidence.state = 'failed'; evidence.failure = { message: String(error?.message || error).slice(0, 1000), name: error?.name || 'Error' };
   evidence.failurePhase = activePhase;
   evidence.failureSubcheck = activeSubcheck;
+  if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+    emitFailureAnnotation({ phase: evidence.failurePhase, subcheck: evidence.failureSubcheck,
+      name: evidence.failure.name, message: evidence.failure.message }, evidence.checks);
+  }
   if (diagnosticPage && !diagnosticPage.isClosed()) {
     try {
       evidence.pageState = await diagnosticPage.evaluate(() => {
@@ -4328,5 +4354,5 @@ try {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url) && evidence.state !== 'passed') {
-  console.error(evidence.failure?.message || 'solver browser check failed');
+  if (process.env.GITHUB_ACTIONS !== 'true') console.error(evidence.failure?.message || 'solver browser check failed');
 }
