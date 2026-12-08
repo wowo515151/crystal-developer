@@ -118,6 +118,11 @@ export const solverRegistry = Object.freeze([Object.freeze({
   inputExample: {
     name: 'three-node-path', coordinatesAngstrom: [[0, 0, 0], [3.8, 0, 0], [7.6, 0, 0]], cutoffAngstrom: 4.1, modeCount: 2,
   },
+  curatedExamples: [
+    { id: 'nmajs-gnm-two-node-pair', label: 'Two-node contact pair · full spectrum', input: { name: 'two-node-pair', coordinatesAngstrom: [[0, 0, 0], [1, 0, 0]], cutoffAngstrom: 1.5, modeCount: 1 } },
+    { id: 'nmajs-gnm-four-node-path', label: 'Four-node short path · full spectrum', input: { name: 'four-node-path', coordinatesAngstrom: [[0, 0, 0], [1, 0, 0], [2, 0, 0], [3, 0, 0]], cutoffAngstrom: 1.25, modeCount: 3 } },
+    { id: 'nmajs-gnm-three-leaf-star', label: 'Three-leaf contact star · full spectrum', input: { name: 'three-leaf-star', coordinatesAngstrom: [[0, 0, 0], [1, 0, 0], [-0.5, 0.8660254037844386, 0], [-0.5, -0.8660254037844386, 0]], cutoffAngstrom: 1.25, modeCount: 3 } },
+  ],
   evidence: [
     { title: 'Pinned nmaJS source commit', url: 'https://github.com/JoaoRodrigues/nmaJS/tree/cb63218e4b611aec61b421d31e6eb1828567b382', checkedAt: '2026-12-06' },
     { title: 'nmaJS GNM browser application', url: 'https://joaorodrigues.github.io/nmaJS', checkedAt: '2026-12-06' },

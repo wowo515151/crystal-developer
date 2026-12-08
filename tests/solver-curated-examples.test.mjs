@@ -15,6 +15,7 @@ const fixture = (path, expectedSha256, expectedBytes = null) => {
 const huckel = fixture('./fixtures/huckel-analytic-reference.json', '7eb7010c75245975a308371a6315303c15c95428a4ddfb1b8f5ddd3f7a5483ac');
 const huckelFused = fixture('./fixtures/huckel-fused-graph-reference.json', 'db99fdbf12d6fd2aa6b406122244af857ebd8a743d59573e428e25ff38418b31', 74731);
 const gnm = fixture('./fixtures/first-party-gnm-cube-reference.json', '729f70f4059ad2b1a4f65917de302507404dd018f25e62931ef8215d38a1354a');
+const nmajsVariety = fixture('./fixtures/nmajs-gnm-analytical-variety-reference.json', 'ddee582669c66b9844522ef18266028aede7e08cc1595c475b160c707c7e9a17');
 const anmBytes = readFileSync(new URL('./fixtures/first-party-anm-tetrahedron-reference.json', import.meta.url));
 assert.equal(createHash('sha256').update(anmBytes).digest('hex'), '91c84fb9700f0a151305a8c60eda1948cacd6145d5351fd3ff9297d397cbf4f1');
 const anm = JSON.parse(anmBytes.toString('utf8'));
@@ -51,7 +52,7 @@ const openChemLibVariety = fixture('./fixtures/openchemlib-mmff94-variety-contra
 const qftVariety = fixture('./fixtures/qft-rhf-sto3g-curated-inputs.json', 'cf35eca385e2f9e19078b73a40b327713cf885e0cff37d24d9ed654560fd140e', 7363);
 
 const massWeightedAnmExamples = [{"id":"mass-anm-tetrahedron-unit-full","input":{"name":"mass-anm-tetrahedron-unit-full","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":1,"relativeMasses":[1,1,1,1]}},{"id":"mass-anm-tetrahedron-uniform4-full","input":{"name":"mass-anm-tetrahedron-uniform4-full","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":1,"relativeMasses":[4,4,4,4]}},{"id":"mass-anm-tetrahedron-heavy-apex-full","input":{"name":"mass-anm-tetrahedron-heavy-apex-full","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":1,"relativeMasses":[4,1,1,1]}},{"id":"mass-anm-tetrahedron-heavy-apex-lowest-pair","input":{"name":"mass-anm-tetrahedron-heavy-apex-lowest-pair","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":2,"springScale":1,"relativeMasses":[4,1,1,1]}},{"id":"mass-anm-tetrahedron-heavy-apex-spring4","input":{"name":"mass-anm-tetrahedron-heavy-apex-spring4","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":4,"relativeMasses":[4,1,1,1]}}];
-test('script list exposes ninety curated inputs while preserving every prior input', () => {
+test('script list exposes ninety-three curated inputs while preserving every prior input', () => {
   assert.equal(massWeightedAnmExamples.length, 5);
   for (const item of massWeightedAnmExamples) assert.deepEqual(Object.keys(item.input), ['name','coordinatesAngstrom','cutoffAngstrom','modeCount','springScale','relativeMasses']);
   const routes = new Map(publicSolverList().map(entry => [entry.id, entry]));
@@ -71,6 +72,7 @@ test('script list exposes ninety curated inputs while preserving every prior inp
     ['first-party-signed-torsion-geometry', signedTorsion.cases],
     ['first-party-morse-bond-graph', morse.cases],
     ['first-party-graph-automorphism', graphAutomorphism.cases],
+    ['nmajs-gnm', nmajsVariety.cases],
   ];
   let count = 0;
   for (const [routeId, cases] of expected) {
@@ -85,7 +87,7 @@ test('script list exposes ninety curated inputs while preserving every prior inp
       count++;
     }
   }
-  assert.equal(count, 90);
+  assert.equal(count, 93);
   const allListed = publicSolverList().flatMap(route => route.examples.map(item => `${route.id}:${item.id}`)).sort();
   assert.deepEqual(allListed, [
     'qft-rhf-sto3g:qft-ammonia-pyramidal-single-point', 'qft-rhf-sto3g:qft-methane-tetrahedral-single-point', 'qft-rhf-sto3g:qft-water-bent-single-point',
@@ -129,9 +131,10 @@ test('script list exposes ninety curated inputs while preserving every prior inp
     'lammps-lj-pair:dihedral-orthogonal-plus-n0',
     'lammps-lj-pair:dihedral-cis-minus-n0',
     'lammps-lj-pair:dihedral-two-components-mixed-bond',
+    'nmajs-gnm:nmajs-gnm-four-node-path', 'nmajs-gnm:nmajs-gnm-three-leaf-star', 'nmajs-gnm:nmajs-gnm-two-node-pair',
     'first-party-graph-automorphism:path3-uncolored', 'first-party-graph-automorphism:triangle-uncolored',
     'first-party-graph-automorphism:cycle4-uncolored', 'first-party-graph-automorphism:cycle4-alternating-classes',
-  ].sort(), 'three QFT additions preserve all prior eighty-seven explicit inputs');
+  ].sort(), 'three GNM additions preserve all existing ninety explicit inputs');
   const qftRoute = routes.get('qft-rhf-sto3g');
   assert.deepEqual(qftRoute.inputExample, { xyzText: '2\nH2 at 0.735 angstrom\nH 0.000000 0.000000 0.000000\nH 0.735000 0.000000 0.000000', charge: 0, multiplicity: 1, basis: 'STO-3G' });
   assert.deepEqual(qftRoute.examples.map(item => item.id), qftVariety.cases.map(item => item.id));
@@ -146,6 +149,9 @@ test('script list exposes ninety curated inputs while preserving every prior inp
   }
   assert.equal(qftVariety.cases.some(item => Object.hasOwn(item, 'expectedEnergyHartree')), false);
   assert.deepEqual(routes.get('openchemlib-mmff94').inputExample, { smiles: 'CCO', maxIterations: 1000 });
+  assert.deepEqual(routes.get('nmajs-gnm').inputExample, { name: 'three-node-path', coordinatesAngstrom: [[0, 0, 0], [3.8, 0, 0], [7.6, 0, 0]], cutoffAngstrom: 4.1, modeCount: 2 });
+  assert.deepEqual(routes.get('nmajs-gnm').examples.map(item => item.id), nmajsVariety.cases.map(item => item.id));
+  assert.deepEqual(routes.get('nmajs-gnm').examples.map(item => item.input), nmajsVariety.cases.map(item => item.input));
   assert.deepEqual(routes.get('openchemlib-mmff94').examples.map(item => item.id), openChemLibVariety.cases.map(item => item.id));
   assert.deepEqual(routes.get('openchemlib-mmff94').examples.map(item => item.input), openChemLibVariety.cases.map(item => item.input));
   assert.deepEqual(routes.get('huckel-pi').inputExample, routes.get('huckel-pi').examples[0].input);

@@ -18,7 +18,7 @@ const REPORT = path.join(OUTPUT, 'solver-browser.json');
 const SITE_ROOT = path.resolve('dist');
 const MAX_JSON = 1_000_000;
 const MAX_PNG = 8 * 1024 * 1024;
-const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'huckel-fused-six-six.png', 'huckel-fused-five-seven.png', 'first-party-gnm-cube.png', 'first-party-anm-tetrahedron.png', 'first-party-distance-geometry-tetrahedron.png', 'first-party-proper-superposition.png', 'first-party-mass-inertia.png', 'first-party-point-charge-coulomb.png', 'first-party-coulomb-field-probes.png', 'first-party-debye-point-scattering.png', 'first-party-signed-torsion-geometry.png', 'lammps-harmonic-valence.png', 'lammps-harmonic-dihedral-cis-plus-n1.png', 'lammps-harmonic-dihedral-trans-plus-n1.png', 'lammps-harmonic-dihedral-orthogonal-minus-n2.png', 'lammps-harmonic-dihedral-orthogonal-plus-n0.png', 'lammps-harmonic-dihedral-cis-minus-n0.png', 'lammps-harmonic-dihedral-two-components-mixed-bond.png', 'first-party-anm-mass-unit-full.png', 'first-party-anm-mass-uniform4-full.png', 'first-party-anm-mass-heavy-apex-full.png', 'first-party-anm-mass-heavy-apex-lowest-pair.png', 'first-party-anm-mass-heavy-apex-spring4.png', 'first-party-morse-bond-graph.png', 'first-party-graph-automorphism.png', 'openchemlib-benzene-mmff94.png']);
+const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'huckel-fused-six-six.png', 'huckel-fused-five-seven.png', 'first-party-gnm-cube.png', 'first-party-anm-tetrahedron.png', 'first-party-distance-geometry-tetrahedron.png', 'first-party-proper-superposition.png', 'first-party-mass-inertia.png', 'first-party-point-charge-coulomb.png', 'first-party-coulomb-field-probes.png', 'first-party-debye-point-scattering.png', 'first-party-signed-torsion-geometry.png', 'lammps-harmonic-valence.png', 'lammps-harmonic-dihedral-cis-plus-n1.png', 'lammps-harmonic-dihedral-trans-plus-n1.png', 'lammps-harmonic-dihedral-orthogonal-minus-n2.png', 'lammps-harmonic-dihedral-orthogonal-plus-n0.png', 'lammps-harmonic-dihedral-cis-minus-n0.png', 'lammps-harmonic-dihedral-two-components-mixed-bond.png', 'first-party-anm-mass-unit-full.png', 'first-party-anm-mass-uniform4-full.png', 'first-party-anm-mass-heavy-apex-full.png', 'first-party-anm-mass-heavy-apex-lowest-pair.png', 'first-party-anm-mass-heavy-apex-spring4.png', 'first-party-morse-bond-graph.png', 'first-party-graph-automorphism.png', 'openchemlib-benzene-mmff94.png', 'nmajs-gnm-star.png']);
 const LAMMPS_ASSET_PREFIX = 'assets/solvers/lammps-js-1.6.2-c6e5499/';
 const LAMMPS_ARCHIVE_MAX_BYTES = 100 * 1024 * 1024;
 const LAMMPS_MODULE_MAX_BYTES = 20 * 1024 * 1024;
@@ -1304,6 +1304,10 @@ async function run() {
       fixtureSha256: fixtureCase.id === 'ocl-methane' ? openChemLibVarietyFixtureSha256 : undefined, noFrozenTargetEnergy: true });
   }
 
+  const nmajsVarietyFixtureBytes = readFileSync(new URL('../tests/fixtures/nmajs-gnm-analytical-variety-reference.json', import.meta.url));
+  const nmajsVarietyFixtureSha256 = 'ddee582669c66b9844522ef18266028aede7e08cc1595c475b160c707c7e9a17';
+  assert.equal(createHash('sha256').update(nmajsVarietyFixtureBytes).digest('hex'), nmajsVarietyFixtureSha256);
+  const nmajsVarietyFixture = JSON.parse(nmajsVarietyFixtureBytes.toString('utf8'));
   const pathInput = { name: 'three-node-path', coordinatesAngstrom: [[0, 0, 0], [3.8, 0, 0], [7.6, 0, 0]], cutoffAngstrom: 4.1, modeCount: 2 };
   setDiagnosticPhase('nmajs-first-case', 'open-solver');
   await openSolver('nmajs-gnm');
@@ -1329,8 +1333,33 @@ async function run() {
   assert.ok(triangleEigenvalues.every(value => Math.abs(value - 3) < 2e-4));
   assert.equal(triangle.network.edges.length, 3);
   check('nmajs-path-and-triangle-match-independent-graph-spectrum-fluctuation-and-contact-references', {
-    pathEigenvalues, pathFluctuations, triangleEigenvalues, triangleContacts: triangle.network.edges.length, image: nmaImage.name, imageSha256: nmaImage.sha256,
+    pathEigenvalues, pathFluctuations, triangleEigenvalues, triangleContacts: triangle.network.edges.length, image: nmaImage.name, imageSha256: nmaImage.sha256, analyticalVarietyFixtureSha256: nmajsVarietyFixtureSha256,
   });
+  for (const fixtureCase of nmajsVarietyFixture.cases) {
+    setDiagnosticPhase('nmajs-analytical-variety', `${fixtureCase.id}:human-run`);
+    await loadCuratedExample('nmajs-gnm', fixtureCase.id, fixtureCase.input);
+    const human = await runLoadedHuman('nmajs-gnm');
+    const eigenvalues = fixtureCase.positiveEigenvalues.map((_, index) => metricSecondPass(human, `GNM nonzero eigenvalue ${index + 1}`));
+    const fluctuations = fixtureCase.relativeFluctuations.map((_, index) => metricSecondPass(human, `GNM relative fluctuation node ${index + 1}`));
+    assert.deepEqual(human.network.edges, fixtureCase.edges);
+    assert.deepEqual(human.network.nodeCoordinatesAngstrom, fixtureCase.input.coordinatesAngstrom);
+    assert.deepEqual(human.network.nodeLabels, fixtureCase.input.coordinatesAngstrom.map((_, index) => String(index + 1)));
+    assert.ok(human.metrics.filter(item => item.label.startsWith('GNM nonzero eigenvalue ')).every(item => item.units === 'dimensionless Kirchhoff graph value'));
+    assert.ok(human.metrics.filter(item => item.label.startsWith('GNM relative fluctuation node ')).every(item => item.units === 'relative, uncalibrated'));
+    assert.ok(eigenvalues.every((value,index) => Math.abs(value-fixtureCase.positiveEigenvalues[index]) < nmajsVarietyFixture.tolerances.eigenvalueAbsolute));
+    assert.ok(fluctuations.every((value,index) => Math.abs(value-fixtureCase.relativeFluctuations[index]) < nmajsVarietyFixture.tolerances.relativeFluctuationAbsolute));
+    const script = await page.evaluate(async input => window.CrystalSolvers.run('nmajs-gnm', input), fixtureCase.input);
+    assert.deepEqual(script.metrics, human.metrics); assert.deepEqual(script.network, human.network);
+    assert.equal(await page.locator('#raw-output').textContent(), JSON.stringify(script, null, 2));
+    let screenshot = null;
+    if (fixtureCase.id === 'nmajs-gnm-three-leaf-star') screenshot = capture('nmajs-gnm-star.png', await page.locator('#viewer-host canvas').first().screenshot());
+    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#export-button').click()]);
+    assert.equal(download.suggestedFilename(), 'solver-result.json'); const stream = await download.createReadStream(); assert.ok(stream);
+    const chunks=[]; let byteCount=0; for await (const chunk of stream) { byteCount+=chunk.length; assert.ok(byteCount<=MAX_JSON); chunks.push(chunk); }
+    assert.deepEqual(JSON.parse(Buffer.concat(chunks).toString('utf8')), human);
+    check(`nmajs-${fixtureCase.id}-human-script-export-contact-spectrum-and-fluctuation-reference`, { input:fixtureCase.input, edges:human.network.edges, eigenvalues, fluctuations, expectedPositiveEigenvaluesExact:fixtureCase.positiveEigenvaluesExact, expectedRelativeFluctuationsExact:fixtureCase.relativeFluctuationsExact, fixtureSha256:nmajsVarietyFixtureSha256, scriptMatchesHuman:true, exportMatchesHuman:true, exportBytes:byteCount, ...(screenshot?{screenshot:screenshot.name}:{}), abstractGraphReferenceOnly:true, noEigenvectorBasisOrSignOracle:true });
+  }
+
   const disconnected = await page.evaluate(async input => {
     try { await window.CrystalSolvers.run('nmajs-gnm', input); return { rejected: false }; }
     catch (error) { return { rejected: true, message: String(error.message).slice(0, 200) }; }
@@ -4081,7 +4110,7 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
   assert.deepEqual(torsionApiChoices.getterExample.input, signedTorsionCases[0].input);
   assert.deepEqual(Object.keys(torsionApiChoices.getterExample.input).sort(), exactInputKeys, 'curated examples expose inputs only, not oracle outputs');
   const currentCuratedTotal = await page.evaluate(() => window.CrystalSolvers.list().reduce((sum, route) => sum + route.examples.length, 0));
-  assert.equal(currentCuratedTotal, 90);
+  assert.equal(currentCuratedTotal, 93);
   check('first-party-signed-torsion-geometry-six-input-only-curated-choices-and-schema', {
     caseIds: torsionApiChoices.examples.map(item => item.id), exampleCount: 6, exactInputKeys, getterReturnsFreshInputCopy: true,
     expectedOutputsEmbeddedInExamples: false, currentCuratedTotal,
@@ -4610,7 +4639,7 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
     requestFailureScope: 'Diagnostic only; may include worker termination during explicit cancellation or clear.',
     cspViolationCount: cspReport.count, cspSamples: cspReport.events.slice(0, 8),
   });
-  assert.equal(evidence.checks.length, 154, 'the prior 145 rows, four bounded OCL case rows, and five bounded QFT case rows are retained');
+  assert.equal(evidence.checks.length, 157, 'the prior 154 rows and three bounded analytical GNM graph rows are retained');
 }
 
 try {
