@@ -496,11 +496,28 @@ async function run() {
   assert.equal(firstPartyDebyeFixture.centeredCoordinateComponentCount, 30);
   assert.deepEqual(firstPartyDebyeFixture.cases.map(item => item.expectedOutput.metrics.length), [7, 7, 7, 7]);
   assert.deepEqual(firstPartyDebyeFixture.cases.map(item => item.expectedOutput.nodes.length * 3), [6, 6, 9, 9]);
+  const firstPartyDebyeQFixtureBytes = readFileSync(new URL('../tests/fixtures/first-party-debye-q-response-reference.json', import.meta.url));
+  const firstPartyDebyeQFixtureSha256 = sha256(firstPartyDebyeQFixtureBytes);
+  assert.equal(firstPartyDebyeQFixtureSha256, '40fc70ecab6a4b1d97e27cdc82c47d085553ca759842049dd7fc41c1525978bb');
+  assert.equal(firstPartyDebyeQFixtureBytes.length, 7681);
+  assert.equal(firstPartyDebyeQFixtureBytes.includes(0x0d), false);
+  const firstPartyDebyeQFixture = JSON.parse(firstPartyDebyeQFixtureBytes.toString('utf8'));
+  assert.equal(firstPartyDebyeQFixture.schema, 'crystaldeveloper.debye-q-response-reference.v1');
+  assert.equal(firstPartyDebyeQFixture.state, 'frozen-independent-original-reference-exact-binary64-inputs');
+  assert.equal(firstPartyDebyeQFixture.caseCount, 2);
+  assert.deepEqual(firstPartyDebyeQFixture.tolerances, firstPartyDebyeFixture.tolerances);
+  assert.equal(firstPartyDebyeQFixture.metricValueCount, 12);
+  assert.equal(firstPartyDebyeQFixture.centeredCoordinateComponentCount, 18);
+  assert.deepEqual(firstPartyDebyeQFixture.cases.map(item => item.id), ['debye-equal-line-triplet-q-response', 'debye-signed-line-triplet-q-response']);
+  assert.deepEqual(firstPartyDebyeQFixture.cases.map(item => item.input.name), ['equal-line-triplet-q-response', 'signed-line-triplet-q-response']);
+  assert.deepEqual(firstPartyDebyeQFixture.cases.map(item => item.input.qValuesReduced), [[0,1.5707963267948966,3.141592653589793,6.283185307179586],[0,1.5707963267948966,3.141592653589793,6.283185307179586]]);
+  assert.deepEqual(firstPartyDebyeQFixture.cases.map(item => item.qBinary64Identities), [['0x0.0p+0','0x1.921fb54442d18p+0','0x1.921fb54442d18p+1','0x1.921fb54442d18p+2'], ['0x0.0p+0','0x1.921fb54442d18p+0','0x1.921fb54442d18p+1','0x1.921fb54442d18p+2']]);
   check('first-party-debye-point-scattering-frozen-reference-fixture-is-bound', {
     sha256: firstPartyDebyeFixtureSha256, bytes: firstPartyDebyeFixtureBytes.length,
     caseIds: firstPartyDebyeFixture.cases.map(item => item.input.name), metricValues: 28,
     centeredCoordinateComponents: 30, toleranceRule: firstPartyDebyeFixture.tolerances.rule,
-    scope: 'Four fixed exact analytical cases; no uniform-domain, physical, or experimental accuracy claim.',
+    qResponseFixture: { sourceOnly: true, sha256: firstPartyDebyeQFixtureSha256, bytes: firstPartyDebyeQFixtureBytes.length, cases: firstPartyDebyeQFixture.cases.length, rootReferenceSha256: '7b624a935f295757fed5a9a502a8ac4034a6ae6d7b9805d791f3f89f5eb01530' },
+    scope: 'Four original fixed cases plus two exact-binary64 q-response point references; no uniform-domain, physical, or experimental accuracy claim.',
   });
   const firstPartySignedTorsionFixtureBytes = readFileSync(new URL('../tests/fixtures/first-party-signed-torsion-geometry-reference.json', import.meta.url));
   const firstPartySignedTorsionFixtureSha256 = sha256(firstPartySignedTorsionFixtureBytes);
@@ -3962,6 +3979,45 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
     exportEvidenceScope: 'The checker parsed the full downloaded JSON and compared it with the human result; only equality and filename are retained, not exported bytes, digest, or payload.',
     valuesMeaning: 'Static isotropic intensity for generic caller-supplied real weights and reduced q; no physical or experimental scattering claim.',
   });
+  const debyeQObservations = {};
+  for (const fixtureCase of firstPartyDebyeQFixture.cases) {
+    await loadCuratedExample('first-party-debye-point-scattering', fixtureCase.id, fixtureCase.input);
+    const human = await runLoadedHuman('first-party-debye-point-scattering');
+    const humanObserved = assertDebye(human, fixtureCase, 'human');
+    const scripted = await page.evaluate(async input => window.CrystalSolvers.run('first-party-debye-point-scattering', input), fixtureCase.input);
+    const scriptObserved = assertDebye(scripted, fixtureCase, 'script');
+    assert.deepEqual(scripted, human, `${fixtureCase.input.name}: human/script full result parity`);
+    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#export-button').click()]);
+    assert.equal(download.suggestedFilename(), 'solver-result.json');
+    const exportPath = await download.path(); assert.ok(exportPath);
+    const exported = JSON.parse(readFileSync(exportPath, 'utf8'));
+    assert.deepEqual(exported, human, `${fixtureCase.input.name}: exported full JSON equals human result`);
+    const expectedNodes = fixtureCase.expectedOutput.nodes;
+    const expected = { metrics: fixtureCase.expectedOutput.metrics.map(item => ({ label: item.label, value: item.value, units: item.units })),
+      centeredCoordinatesAngstrom: expectedNodes.map(node => [...node.coordinatesReduced]),
+      metricTolerances: fixtureCase.expectedOutput.metrics.map((_, index) => index === 0
+        ? firstPartyDebyeFixture.tolerances.siteCount : index === 1
+          ? firstPartyDebyeFixture.tolerances.totalWeight : firstPartyDebyeFixture.tolerances.intensity),
+      centeredCoordinateTolerance: firstPartyDebyeFixture.tolerances.centeredCoordinate };
+    debyeQObservations[fixtureCase.id] = { input: fixtureCase.input, qBinary64Identities: fixtureCase.qBinary64Identities,
+      analyticIntensity: fixtureCase.analyticIntensity, expected, human: humanObserved, script: scriptObserved,
+      exportMatchesHuman: true, exportFileName: download.suggestedFilename() };
+  }
+  const debyeQScalarsPerCaseAcrossActors = fixtureCase => 2 * (fixtureCase.expectedOutput.metrics.length
+    + fixtureCase.expectedOutput.nodes.reduce((sum, node) => sum + node.coordinatesReduced.length, 0));
+  assert.equal(firstPartyDebyeQFixture.cases.reduce((sum, fixtureCase) => sum + debyeQScalarsPerCaseAcrossActors(fixtureCase), 0), 60);
+  check('first-party-debye-point-scattering-equal-line-triplet-q-response-human-script-export', {
+    fixtureSha256: firstPartyDebyeQFixtureSha256, rootReferenceSha256: firstPartyDebyeQFixture.rootReference.sha256,
+    case: debyeQObservations['debye-equal-line-triplet-q-response'], uniqueFrozenExpectedScalars: 15,
+    scalarComparisonsPerPhase: debyeQScalarsPerCaseAcrossActors(firstPartyDebyeQFixture.cases[0]),
+    sourceOnlyFixture: true, valuesMeaning: 'Reduced static isotropic point-model intensity only; no physical or experimental claim.',
+  });
+  check('first-party-debye-point-scattering-signed-line-triplet-q-response-human-script-export', {
+    fixtureSha256: firstPartyDebyeQFixtureSha256, rootReferenceSha256: firstPartyDebyeQFixture.rootReference.sha256,
+    case: debyeQObservations['debye-signed-line-triplet-q-response'], uniqueFrozenExpectedScalars: 15,
+    scalarComparisonsPerPhase: debyeQScalarsPerCaseAcrossActors(firstPartyDebyeQFixture.cases[1]),
+    sourceOnlyFixture: true, valuesMeaning: 'Reduced static isotropic point-model intensity only; no physical or experimental claim.',
+  });
 
   const stressDebyeInput = { name: 'bounded-32-site-64-q-grid',
     coordinatesReduced: Array.from({ length: 32 }, (_, i) => [i % 4, Math.floor(i / 4) % 4, Math.floor(i / 16)]),
@@ -4110,7 +4166,7 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
   assert.deepEqual(torsionApiChoices.getterExample.input, signedTorsionCases[0].input);
   assert.deepEqual(Object.keys(torsionApiChoices.getterExample.input).sort(), exactInputKeys, 'curated examples expose inputs only, not oracle outputs');
   const currentCuratedTotal = await page.evaluate(() => window.CrystalSolvers.list().reduce((sum, route) => sum + route.examples.length, 0));
-  assert.equal(currentCuratedTotal, 93);
+  assert.equal(currentCuratedTotal, 95);
   check('first-party-signed-torsion-geometry-six-input-only-curated-choices-and-schema', {
     caseIds: torsionApiChoices.examples.map(item => item.id), exampleCount: 6, exactInputKeys, getterReturnsFreshInputCopy: true,
     expectedOutputsEmbeddedInExamples: false, currentCuratedTotal,
@@ -4639,7 +4695,7 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
     requestFailureScope: 'Diagnostic only; may include worker termination during explicit cancellation or clear.',
     cspViolationCount: cspReport.count, cspSamples: cspReport.events.slice(0, 8),
   });
-  assert.equal(evidence.checks.length, 157, 'the prior 154 rows and three bounded analytical GNM graph rows are retained');
+  assert.equal(evidence.checks.length, 159, 'the prior 157 rows and two bounded exact-binary64 Debye q-response rows are retained');
 }
 
 try {

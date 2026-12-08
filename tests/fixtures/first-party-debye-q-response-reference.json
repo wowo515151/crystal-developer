@@ -1,0 +1,290 @@
+{
+  "schema": "crystaldeveloper.debye-q-response-reference.v1",
+  "state": "frozen-independent-original-reference-exact-binary64-inputs",
+  "rootReference": {
+    "path": ".runtime/debye-q-response-root-reference-v1.json",
+    "bytes": 8937,
+    "sha256": "7b624a935f295757fed5a9a502a8ac4034a6ae6d7b9805d791f3f89f5eb01530"
+  },
+  "plan": {
+    "path": ".runtime/debye-q-response-variety-plan-v1.json",
+    "bytes": 7789,
+    "sha256": "f2faea617bffd5367bbb708f1ced7921d05b876aaab8e46957b22b28f0842bcb"
+  },
+  "method": "110-digit Decimal sin Taylor series at exact Decimal.from_float inputs, with decreasing first omitted terms below1e-105; direct pair sum checked against closed triplet formula. Conservative reference rounding/truncation allowance1e-90, far below unchanged fixture tolerance.",
+  "formula": "I(q)=sum_i(w_i^2)+2*sum_(i<j)(w_i*w_j*sinc(q*r_ij)); sinc(0)=1",
+  "tolerances": {
+    "rule": "abs(actual-expected)<=absolute+relative*abs(expected)",
+    "siteCount": {
+      "absolute": 0,
+      "relative": 0
+    },
+    "totalWeight": {
+      "absolute": 1e-12,
+      "relative": 0
+    },
+    "intensity": {
+      "absolute": 1e-12,
+      "relative": 1e-10
+    },
+    "centeredCoordinate": {
+      "absolute": 1e-10,
+      "relative": 0
+    },
+    "scope": "Fixed four-case componentwise gate, not a uniform accuracy bound across every valid input. No output-based tuning."
+  },
+  "caseCount": 2,
+  "metricValueCount": 12,
+  "centeredCoordinateComponentCount": 18,
+  "scalarsPerCaseIncludingCoordinates": 15,
+  "cases": [
+    {
+      "id": "debye-equal-line-triplet-q-response",
+      "label": "Equal line triplet: q response",
+      "input": {
+        "name": "equal-line-triplet-q-response",
+        "coordinatesReduced": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0
+          ]
+        ],
+        "weightsReduced": [
+          1,
+          1,
+          1
+        ],
+        "qValuesReduced": [
+          0,
+          1.5707963267948966,
+          3.141592653589793,
+          6.283185307179586
+        ],
+        "siteLabels": [
+          "A",
+          "B",
+          "C"
+        ]
+      },
+      "qBinary64Identities": [
+        "0x0.0p+0",
+        "0x1.921fb54442d18p+0",
+        "0x1.921fb54442d18p+1",
+        "0x1.921fb54442d18p+2"
+      ],
+      "analyticIntensity": "3+4*sinc(q)+2*sinc(2q)",
+      "expectedOutput": {
+        "metrics": [
+          {
+            "label": "Site count",
+            "value": 3,
+            "units": "sites"
+          },
+          {
+            "label": "Total supplied reduced weight",
+            "value": 3,
+            "units": "reduced amplitude"
+          },
+          {
+            "label": "Intensity at q=0",
+            "value": 9.0,
+            "units": "reduced amplitude squared"
+          },
+          {
+            "label": "Intensity at q=1.5707963267948966",
+            "value": 5.546479089470326,
+            "units": "reduced amplitude squared"
+          },
+          {
+            "label": "Intensity at q=3.141592653589793",
+            "value": 3.0,
+            "units": "reduced amplitude squared"
+          },
+          {
+            "label": "Intensity at q=6.283185307179586",
+            "value": 2.9999999999999996,
+            "units": "reduced amplitude squared"
+          }
+        ],
+        "nodes": [
+          {
+            "label": "A",
+            "coordinatesReduced": [
+              -1,
+              0,
+              0
+            ]
+          },
+          {
+            "label": "B",
+            "coordinatesReduced": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "label": "C",
+            "coordinatesReduced": [
+              1,
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      "referenceValues": {
+        "intensityDecimal": [
+          "9",
+          "5.5464790894703255495317074510758296631038547402859960839691000472119235788209280009791089155466659104597597041",
+          "3.0000000000000000779634366503875119704360055216912382199211315625251965550852418613720297950641941229120562336",
+          "2.9999999999999997661096900488374640886919834349321316615769231463154154274922444613650720513492192036727775787"
+        ],
+        "intensityBinary64Target": [
+          9.0,
+          5.546479089470326,
+          3.0,
+          2.9999999999999996
+        ]
+      }
+    },
+    {
+      "id": "debye-signed-line-triplet-q-response",
+      "label": "Signed line triplet: q response",
+      "input": {
+        "name": "signed-line-triplet-q-response",
+        "coordinatesReduced": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0
+          ]
+        ],
+        "weightsReduced": [
+          1,
+          -1,
+          1
+        ],
+        "qValuesReduced": [
+          0,
+          1.5707963267948966,
+          3.141592653589793,
+          6.283185307179586
+        ],
+        "siteLabels": [
+          "A",
+          "B",
+          "C"
+        ]
+      },
+      "qBinary64Identities": [
+        "0x0.0p+0",
+        "0x1.921fb54442d18p+0",
+        "0x1.921fb54442d18p+1",
+        "0x1.921fb54442d18p+2"
+      ],
+      "analyticIntensity": "3-4*sinc(q)+2*sinc(2q)",
+      "expectedOutput": {
+        "metrics": [
+          {
+            "label": "Site count",
+            "value": 3,
+            "units": "sites"
+          },
+          {
+            "label": "Total supplied reduced weight",
+            "value": 1,
+            "units": "reduced amplitude"
+          },
+          {
+            "label": "Intensity at q=0",
+            "value": 1.0,
+            "units": "reduced amplitude squared"
+          },
+          {
+            "label": "Intensity at q=1.5707963267948966",
+            "value": 0.4535209105296746,
+            "units": "reduced amplitude squared"
+          },
+          {
+            "label": "Intensity at q=3.141592653589793",
+            "value": 2.9999999999999996,
+            "units": "reduced amplitude squared"
+          },
+          {
+            "label": "Intensity at q=6.283185307179586",
+            "value": 3.0,
+            "units": "reduced amplitude squared"
+          }
+        ],
+        "nodes": [
+          {
+            "label": "A",
+            "coordinatesReduced": [
+              -1,
+              0,
+              0
+            ]
+          },
+          {
+            "label": "B",
+            "coordinatesReduced": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "label": "C",
+            "coordinatesReduced": [
+              1,
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      "referenceValues": {
+        "intensityDecimal": [
+          "1",
+          "0.45352091052967460639516584969919427776815630309531109160509951106026851279996170740787181363748929273108504411",
+          "2.9999999999999997661096900488374640886919834349286238687727324459808123718434624445980683366958837165303667372",
+          "3.0000000000000000779634366503875119704360055216924074841891951293033975736348358494248757878290635247879316369"
+        ],
+        "intensityBinary64Target": [
+          1.0,
+          0.4535209105296746,
+          2.9999999999999996,
+          3.0
+        ]
+      }
+    }
+  ],
+  "claims": {
+    "physicalMolecularValidation": false,
+    "experimentalScattering": false,
+    "foreignRuntimeExecuted": false,
+    "sourceEdited": false
+  }
+}
