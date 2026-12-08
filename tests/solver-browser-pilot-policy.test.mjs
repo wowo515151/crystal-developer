@@ -12,6 +12,7 @@ const properInputContractSource = readFileSync(new URL('../dataviewer/solvers/ad
 const weightedProperFixtureBytes = readFileSync(new URL('./fixtures/first-party-weighted-proper-superposition-reference.json', import.meta.url));
 const siteBuilder = readFileSync(new URL('../scripts/build-dataviewer-site.mjs', import.meta.url), 'utf8');
 const solverApp = readFileSync(new URL('../dataviewer/solvers/app.mjs', import.meta.url), 'utf8');
+const researchCatalogue = JSON.parse(readFileSync(new URL('../dataviewer/solvers/catalogue.json', import.meta.url), 'utf8'));
 const solverIndex = readFileSync(new URL('../dataviewer/solvers/index.html', import.meta.url), 'utf8');
 const solverRegistry = readFileSync(new URL('../dataviewer/solvers/registry.mjs', import.meta.url), 'utf8');
 const harmonicContract = readFileSync(new URL('../dataviewer/solvers/adapters/openmm-harmonic-bond-contract.mjs', import.meta.url), 'utf8');
@@ -634,4 +635,83 @@ test('hosted browser failure annotation is bounded and workflow-command escaped'
     phase: 'p'.repeat(100), subcheck: 's'.repeat(140), name: 'n'.repeat(100), message: 'm'.repeat(700),
   }, []);`, {}, { timeout: 200 });
   assert.match(bounded, /phase=p{80}; subcheck=s{120}; name=n{80}; message=m{600}; completedChecks=0; lastPassed=none/u);
+});
+
+test('research catalogue accepts bounded expansion while preserving size and record checks', async () => {
+  const start = solverApp.indexOf('async function loadResearchCatalogue() {');
+  const end = solverApp.indexOf('\nfunction renderEvidence(entry) {', start);
+  assert.ok(start >= 0 && end > start, 'extract the actual research catalogue loader only');
+  let loader = solverApp.slice(start, end).trim();
+  loader = loader.replace("new URL('./catalogue.json', import.meta.url)", "new URL('./catalogue.json', 'https://example.test/dataviewer/solvers/app.mjs')");
+  assert.ok(!loader.includes('import.meta'), 'the isolated loader has no module-only dependency');
+  const active = researchCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented');
+  const responseFor = async bytes => ({
+    ok: true, status: 200,
+    body: { getReader() {
+      let sent = false;
+      return {
+        async read() { if (sent) return { done: true }; sent = true; return { done: false, value: bytes }; },
+        async cancel() {}, releaseLock() {},
+      };
+    } },
+  });
+  const run = async (catalogue, registryIds = active.map(candidate => candidate.id)) => {
+    const bytes = new TextEncoder().encode(JSON.stringify(catalogue));
+    const state = { summary: '', research: [], archived: [] };
+    const sandbox = {
+      URL, TextDecoder, Uint8Array,
+      fetch: async () => responseFor(bytes),
+      publicSolverList: () => registryIds.map(id => ({ id })),
+      catalogueCard: candidate => ({ candidate, classList: { add() {} }, append() {} }),
+      document: { createElement: () => ({ className: '', textContent: '' }) },
+      el: {
+        researchSummary: { set textContent(value) { state.summary = value; } },
+        researchList: { replaceChildren(...children) { state.research = children; } },
+        archivedResearchList: { replaceChildren(...children) { state.archived = children; } },
+      },
+    };
+    await runInNewContext(`${loader}\nloadResearchCatalogue()`, sandbox, { timeout: 500 });
+    return state;
+  };
+  const expanded = count => {
+    const catalogue = structuredClone(researchCatalogue);
+    while (catalogue.candidates.length < count) {
+      const index = catalogue.candidates.length;
+      catalogue.candidates.push({
+        ...catalogue.candidates[0], id: `bounded-probe-${index}`,
+        name: `Bounded probe ${index}`, implementationStatus: 'research-only',
+      });
+    }
+    return catalogue;
+  };
+  const actual = await run(researchCatalogue);
+  assert.match(actual.summary, new RegExp(`${researchCatalogue.candidates.length} candidates · ${active.length} runnable here`, 'u'));
+  assert.equal(actual.research.length, researchCatalogue.candidates.length);
+  const limit64 = await run(expanded(64));
+  assert.match(limit64.summary, new RegExp(`64 candidates · ${active.length} runnable here`, 'u'));
+  assert.equal(limit64.research.length, 64);
+  const overLimit65 = await run(expanded(65));
+  assert.equal(overLimit65.summary, 'Research catalogue unavailable');
+  assert.match(overLimit65.research[0].textContent, /Catalogue schema or candidate count is invalid\./u);
+  const minimum10 = structuredClone(researchCatalogue);
+  minimum10.candidates = minimum10.candidates.slice(0, 10).map(candidate => ({ ...candidate, implementationStatus: 'research-only' }));
+  const minimumAccepted = await run(minimum10, []);
+  assert.equal(minimumAccepted.research.length, 10);
+  assert.match(minimumAccepted.summary, /10 candidates · 0 runnable here/u);
+  const belowMinimum = structuredClone(minimum10);
+  belowMinimum.candidates.length = 9;
+  const minimum9 = await run(belowMinimum, []);
+  assert.equal(minimum9.summary, 'Research catalogue unavailable');
+  assert.match(minimum9.research[0].textContent, /Catalogue schema or candidate count is invalid\./u);
+  const registryMismatch = await run(researchCatalogue, []);
+  assert.equal(registryMismatch.summary, 'Research catalogue unavailable');
+  assert.match(registryMismatch.research[0].textContent, /Runnable catalogue entries do not match the evidence-backed solver registry\./u);
+  const tooLarge = structuredClone(researchCatalogue);
+  tooLarge.candidates[0].reason = 'x'.repeat(129_000);
+  const byteLimit = await run(tooLarge);
+  assert.match(byteLimit.research[0].textContent, /Catalogue exceeds the 128 KB display limit\./u);
+  const invalid = structuredClone(researchCatalogue);
+  invalid.candidates[0].primaryLinks = [];
+  const invalidRecord = await run(invalid);
+  assert.match(invalidRecord.research[0].textContent, /Catalogue contains an invalid candidate record\./u);
 });

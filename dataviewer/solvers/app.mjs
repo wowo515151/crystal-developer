@@ -94,7 +94,7 @@ async function loadResearchCatalogue() {
     for (const chunk of chunks) { joined.set(chunk, offset); offset += chunk.length; }
     const raw = new TextDecoder().decode(joined);
     const catalogue = JSON.parse(raw);
-    if (catalogue.schema !== 1 || !Array.isArray(catalogue.candidates) || catalogue.candidates.length < 10 || catalogue.candidates.length > 20) {
+    if (catalogue.schema !== 1 || !Array.isArray(catalogue.candidates) || catalogue.candidates.length < 10 || catalogue.candidates.length > 64) {
       throw new Error('Catalogue schema or candidate count is invalid.');
     }
     const ids = new Set();
