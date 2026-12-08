@@ -651,7 +651,10 @@ Object.freeze({
   outputEvidence: 'Reports graph/class/order/orbit descriptors and an arithmetic-mean-centered caller-supplied point view; points and display labels do not constrain graph symmetry.',
   inputExample: firstPartyGraphAutomorphismExamples[2].input,
   curatedExamples: firstPartyGraphAutomorphismExamples,
-  evidence: [],
+  evidence: [
+    { title: 'SageMath graph automorphism groups and vertex partitions', url: 'https://doc.sagemath.org/html/en/reference/graphs/sage/graphs/generic_graph.html#sage.graphs.generic_graph.GenericGraph.automorphism_group', checkedAt: '2026-12-08' },
+    { title: 'Original graph automorphism model and limits at source 730b18e', url: 'https://github.com/wowo515151/crystal-developer/blob/730b18e3f31353e26d50241e7d1920260be74ecd/dataviewer/solvers/README.md#first-party-class-preserving-graph-automorphisms', checkedAt: '2026-12-08' },
+  ],
   licenseNotice: 'The original first-party graph automorphism contract, core, adapter, worker, and fixture are covered by the existing Crystal Developer repository MIT License.',
   licenseUrl: '../../LICENSE',
   limits: [
