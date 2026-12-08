@@ -89,6 +89,11 @@ export const solverRegistry = Object.freeze([Object.freeze({
     xyzText: '2\nH2 at 0.735 angstrom\nH 0.000000 0.000000 0.000000\nH 0.735000 0.000000 0.000000',
     charge: 0, multiplicity: 1, basis: 'STO-3G',
   },
+  curatedExamples: [
+    { id: 'qft-water-bent-single-point', label: 'Water · bent supplied geometry', input: { xyzText: '3\nH2O supplied geometry\nO 0.000000 0.000000 0.000000\nH 0.957200 0.000000 0.000000\nH -0.239987 0.926627 0.000000', charge: 0, multiplicity: 1, basis: 'STO-3G' } },
+    { id: 'qft-methane-tetrahedral-single-point', label: 'Methane · tetrahedral supplied geometry', input: { xyzText: '5\nCH4 tetrahedral supplied geometry\nC 0.000000 0.000000 0.000000\nH 0.629000 0.629000 0.629000\nH -0.629000 -0.629000 0.629000\nH -0.629000 0.629000 -0.629000\nH 0.629000 -0.629000 -0.629000', charge: 0, multiplicity: 1, basis: 'STO-3G' } },
+    { id: 'qft-ammonia-pyramidal-single-point', label: 'Ammonia · symmetric pyramidal supplied geometry', input: { xyzText: '4\nNH3 symmetric pyramidal construction, 107 degree pair-angle\nN 0.000000 0.000000 0.000000\nH 0.939353 0.000000 0.376511\nH -0.469677 0.813503 0.376511\nH -0.469677 -0.813503 0.376511', charge: 0, multiplicity: 1, basis: 'STO-3G' } },
+  ],
   evidence: [
     { title: 'Pinned quantum-field-molecules source commit', url: 'https://github.com/W1neSkin/quantum-field-molecules/tree/c82e243ed7324d488d46ab55031cff3575680d55', checkedAt: '2026-12-05' },
     { title: 'Upstream browser application', url: 'https://w1neskin.github.io/quantum-field-molecules/', checkedAt: '2026-12-05' },

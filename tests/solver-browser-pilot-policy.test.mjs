@@ -47,8 +47,8 @@ test('OpenMM harmonic cases use existing human/script controls and the frozen co
   assert.match(solverRegistry, /run: runOpenMMVariant/u);
   assert.match(harmonicContract, /One explicitly supplied generic harmonic interaction; not inferred chemistry or a chemical bond assignment\./u);
   assert.match(harmonicContract, /\['OpenMM harmonic-bond potential energy', 'kJ\/mol'\]/u);
-  assert.match(checker, /currentCuratedTotal, 87/u);
-  assert.match(checker, /evidence\.checks\.length, 149/u);
+  assert.match(checker, /currentCuratedTotal, 90/u);
+  assert.match(checker, /evidence\.checks\.length, 154/u);
   assert.equal(openmmAngleFixture.cases.length, 4);
   assert.deepEqual(openmmAngleFixture.tolerances, { energyKjMol: 1e-9, forceKjMolNm: 1e-7, positionsAngstrom: 1e-8, relativeTolerance: 0 });
   assert.match(checker, /798c0fb4a655fa4a1028542fefe0cb9e5af24f6bb9b29bf13423359f0dce226f/u);
@@ -178,7 +178,7 @@ test('current solver browser checker covers all seventeen integrated numeric and
   assert.match(checker, /first-party-proper-superposition-weighted-invalid-and-nonunique-inputs-clear-success-without-manual-clear/u);
   assert.match(siteBuilder, /firstPartyWeightedProperSuperpositionFixtureSha256/u);
   assert.match(siteBuilder, /b7d45d107dd895e7e8255cc619913b0f7319725eac6e57eb40df1fe82c2da3d2/u);
-  assert.match(checker, /evidence\.checks\.length, 149/u);
+  assert.match(checker, /evidence\.checks\.length, 154/u);
   assert.match(checker, /first-party-mass-inertia-six-frozen-fixtures-and-post-inspection-diagnostic-are-bound/u);
   assert.match(checker, /first-party-mass-inertia-six-human-script-export-fixtures-and-contained-labeled-points/u);
   assert.match(checker, /first-party-mass-inertia-small-transverse-diagnostic-matches-componentwise-frozen-reference/u);
@@ -263,7 +263,7 @@ test('current solver browser checker covers all seventeen integrated numeric and
   assert.match(siteBuilder, /fa97bc574efdcfcfbb516a5b39a12640ad4e055edfbb3f2aa3a32075852181e0/u);
   assert.match(checker, /openmm-lj-curated-fixture-is-bound/u);
   assert.match(checker, /openmm-lj-four-curated-cases-match-frozen-reference-with-human-script-and-export/u);
-  assert.match(checker, /evidence\.checks\.length, 149/u);
+  assert.match(checker, /evidence\.checks\.length, 154/u);
   assert.match(pagesWorkflow, /tests\/lammps-lj-curated-fixture\.test\.mjs/u);
   assert.match(pagesWorkflow, /tests\/first-party-gnm-correlation\.test\.mjs/u);
   assert.match(checker, /published-research-directory-separates-fifteen-integrated-routes-from-five-current-deferred-candidates/u);
@@ -495,8 +495,8 @@ test('graph automorphism source fixture, route, and three checker records remain
   assert.match(checker, /first-party-graph-automorphism-reference-fixture-frozen-and-bound/u);
   assert.match(checker, /first-party-graph-automorphism-four-cases-human-script-export-and-centered-geometry-match-reference/u);
   assert.match(checker, /first-party-graph-automorphism-bounded-enumeration-disconnected-validity-and-error-clear/u);
-  assert.match(checker, /currentCuratedTotal, 87/u);
-  assert.match(checker, /evidence\.checks\.length, 149/u);
+  assert.match(checker, /currentCuratedTotal, 90/u);
+  assert.match(checker, /evidence\.checks\.length, 154/u);
   assert.match(solverRegistry, /runFirstPartyGraphAutomorphism/u);
   assert.match(solverRegistry, /id: 'first-party-graph-automorphism'/u);
   assert.match(pagesWorkflow, /tests\/first-party-graph-automorphism\.test\.mjs/u);
@@ -542,7 +542,7 @@ test('Morse source bindings and bounded UI projection remain exact', () => {
   assert.match(checker, /first-party-morse-bond-graph-maximum-count-and-success-then-invalid-clear/u);
   assert.match(checker, /first-party-morse-bond-graph\.png/u);
   assert.match(checker, /all-seventeen-solver-routes-zero-page-console-external-http-and-csp-errors/u);
-  assert.match(checker, /evidence\.checks\.length, 149/u);
+  assert.match(checker, /evidence\.checks\.length, 154/u);
   assert.match(checker, /MAX_JSON = 1_000_000/u);
   assert.match(checker, /MAX_PNG = 8 \* 1024 \* 1024/u);
   assert.ok(checker.includes("document.querySelectorAll('#research-catalogue-list .research-candidate').length === 22"));
@@ -550,7 +550,7 @@ test('Morse source bindings and bounded UI projection remain exact', () => {
   assert.ok(checker.includes("page.locator('#research-catalogue-list .research-state.implemented').count(), 17"));
   assert.ok(checker.includes("page.locator('#directory .solver-card').count(), 17"));
   assert.match(checker, /morseFixtureIds = \['morse-equilibrium-pair', 'morse-stretched-pair', 'morse-compressed-pair', 'morse-three-four-five-triangle'\]/u);
-  assert.match(checker, /currentCuratedTotal, 87/u);
+  assert.match(checker, /currentCuratedTotal, 90/u);
   assert.match(checker, /Morse bonds: 3-4-5 triangle/u);
   assert.match(solverRegistry, /firstPartyMorseBondGraphExamples = \[/u);
   assert.match(solverRegistry, /id: 'first-party-morse-bond-graph'/u);
@@ -647,7 +647,7 @@ test('OpenChemLib structural assertion helper rejects mutations using synthetic 
 test('OpenChemLib adds four bounded case rows using fixture IDs', () => {
   assert.match(checker, /check\(`openchemlib-\$\{fixtureCase\.id\}-human-script-export-and-bounded-xyz`/u);
   assert.deepEqual(openChemLibVarietyFixture.cases.map(item => item.id), ['ocl-methane','ocl-ethane','ocl-cyclopropane','ocl-benzene']);
-  assert.match(checker, /evidence\.checks\.length, 149/u);
+  assert.match(checker, /evidence\.checks\.length, 154/u);
 });
 
 test('OCL, Morse, and graph PNG evidence preserves old allowlist order and appends one file', () => {

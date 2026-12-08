@@ -1054,6 +1054,14 @@ async function run() {
   check('no-page-or-console-errors');
   check('no-external-browser-requests', { requestCount: externalRequests.length });
 
+  const qftVarietyFixtureBytes = readFileSync(new URL('../tests/fixtures/qft-rhf-sto3g-curated-inputs.json', import.meta.url));
+  const qftVarietyFixtureSha256 = sha256(qftVarietyFixtureBytes);
+  assert.equal(qftVarietyFixtureSha256, 'cf35eca385e2f9e19078b73a40b327713cf885e0cff37d24d9ed654560fd140e', 'frozen QFT curated-input fixture changed');
+  const qftVarietyFixture = JSON.parse(qftVarietyFixtureBytes.toString('utf8'));
+  assert.equal(qftVarietyFixture.schema, 'crystaldeveloper.qft-rhf-sto3g-curated-inputs.v1');
+  assert.deepEqual(qftVarietyFixture.cases.map(item => item.id), [
+    'qft-water-bent-single-point', 'qft-methane-tetrahedral-single-point', 'qft-ammonia-pyramidal-single-point',
+  ]);
   // RHF/STO-3G H2 single-point case. The linear molecule lies on X so the
   // two atoms remain separated in the saved 3D view screenshot.
   const qftUrl = new URL('dataviewer/solvers/?solver=qft-rhf-sto3g', normalizedBase).href;
@@ -1151,11 +1159,11 @@ async function run() {
     await page.locator('#input-json').fill(JSON.stringify(value));
     return runLoadedHuman(solverId);
   };
-  const runLoadedHuman = async (solverId = 'unknown') => {
+  const runLoadedHuman = async (solverId = 'unknown', timeoutMs = 45000) => {
     setDiagnosticPhase('solver-human-input', `${solverId}:click-run`);
     await page.locator('#run-button').click();
     setDiagnosticPhase('solver-human-input', `${solverId}:terminal-status`);
-    await page.waitForFunction(() => ['success', 'error'].includes(document.querySelector('#run-status')?.dataset.kind), null, { timeout: 45000 });
+    await page.waitForFunction(() => ['success', 'error'].includes(document.querySelector('#run-status')?.dataset.kind), null, { timeout: timeoutMs });
     const status = await page.locator('#run-status').evaluate(node => ({ kind: node.dataset.kind || 'unknown', text: (node.textContent || '').trim().slice(0, 320) }));
     if (status.kind !== 'success') {
       evidence.solverFailure = { solverId, statusKind: status.kind, statusText: status.text };
@@ -1188,6 +1196,62 @@ async function run() {
     assert.match(await page.locator('#geometry-note').textContent(), /A structure appears only when the selected adapter returns geometry/u);
     return exposed.direct;
   };
+
+  // Use the fully initialized navigation, human-run, and curated-example helpers for the existing QFT route.
+  await openSolver('qft-rhf-sto3g');
+  const qftVarietyTotals = new Map([['qft-water-bent-single-point', qftWaterTotal]]);
+  for (const fixtureCase of qftVarietyFixture.cases) {
+    setDiagnosticPhase('qft-curated-case', `${fixtureCase.id}:load-and-run`);
+    await loadCuratedExample('qft-rhf-sto3g', fixtureCase.id, fixtureCase.input);
+    const human = await runLoadedHuman('qft-rhf-sto3g', 120000);
+    const script = fixtureCase.id === 'qft-water-bent-single-point'
+      ? qftWater
+      : await page.evaluate(async input => await window.CrystalSolvers.run('qft-rhf-sto3g', input), fixtureCase.input);
+    const totalValue = finite(metric(human, 'RHF total energy (electronic + nuclear)')?.value, `${fixtureCase.formula} RHF total energy`);
+    const electronicValue = finite(metric(human, 'Electronic energy')?.value, `${fixtureCase.formula} electronic energy`);
+    const nuclearValue = finite(metric(human, 'Nuclear repulsion energy')?.value, `${fixtureCase.formula} nuclear repulsion`);
+    assert.equal(metric(human, 'RHF convergence')?.value, 1);
+    assert.ok(Math.abs(totalValue - (electronicValue + nuclearValue)) <= 1e-8);
+    assert.equal(metric(human, 'Electron count')?.value, fixtureCase.electronCount);
+    const parsedGeometry = parseXyz(human.structure?.data);
+    assert.equal(parsedGeometry.count, fixtureCase.atomCount);
+    assert.deepEqual(parsedGeometry.atoms.map(atom => atom.element), fixtureCase.elements);
+    assert.equal(human.structure?.data, fixtureCase.input.xyzText);
+    assert.match(human.structure?.label || '', /not optimized/u);
+    assert.deepEqual(human.metrics.map(item => ({ label: item.label, value: item.value, units: item.units })),
+      script.metrics.map(item => ({ label: item.label, value: item.value, units: item.units })));
+    assert.equal(human.structure?.data, script.structure?.data);
+    qftVarietyTotals.set(fixtureCase.id, totalValue);
+    check(`qft-curated-human-script-parity-${fixtureCase.id}`, {
+      formula: fixtureCase.formula, atomCount: fixtureCase.atomCount, electronCount: fixtureCase.electronCount,
+      finiteConverged: true, energyDecompositionResidualHartree: totalValue - (electronicValue + nuclearValue),
+      suppliedGeometryPreserved: true, noIndependentAbsoluteEnergyOracle: true,
+    });
+  }
+  for (const control of qftVarietyFixture.metamorphicControls) {
+    setDiagnosticPhase('qft-metamorphic-case', `${control.id}:script-run`);
+    const result = await page.evaluate(async input => await window.CrystalSolvers.run('qft-rhf-sto3g', input), control.input);
+    const transformedEnergy = finite(metric(result, 'RHF total energy (electronic + nuclear)')?.value, `${control.formula} transformed RHF total energy`);
+    const transformedElectronic = finite(metric(result, 'Electronic energy')?.value, `${control.formula} transformed electronic energy`);
+    const transformedNuclear = finite(metric(result, 'Nuclear repulsion energy')?.value, `${control.formula} transformed nuclear repulsion`);
+    const sourceEnergy = qftVarietyTotals.get(control.sourceCaseId);
+    assert.ok(Number.isFinite(sourceEnergy));
+    assert.equal(metric(result, 'RHF convergence')?.value, 1);
+    assert.equal(metric(result, 'Electron count')?.value, control.electronCount);
+    assert.ok(Math.abs(transformedEnergy - (transformedElectronic + transformedNuclear)) <= 1e-8);
+    assert.ok(Math.abs(transformedEnergy - sourceEnergy) <= qftVarietyFixture.oracles.metamorphicTotalEnergyToleranceHartree,
+      `${control.id} total energy must be invariant to rigid motion/equivalent row permutation within the frozen bound`);
+    const transformedGeometry = parseXyz(result.structure?.data);
+    assert.equal(transformedGeometry.count, control.atomCount);
+    assert.deepEqual(transformedGeometry.atoms.map(atom => atom.element), control.elements);
+    assert.match(result.structure?.label || '', /not optimized/u);
+    assert.equal(result.structure?.data, control.input.xyzText);
+    check(`qft-metamorphic-${control.id}`, {
+      sourceCaseId: control.sourceCaseId, formula: control.formula, atomCount: control.atomCount,
+      electronCount: control.electronCount, toleranceHartree: qftVarietyFixture.oracles.metamorphicTotalEnergyToleranceHartree,
+      noIndependentAbsoluteEnergyOracle: true,
+    });
+  }
 
   await openSolver('openchemlib-mmff94');
   const openChemLibVarietyObservations = {};
@@ -4017,7 +4081,7 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
   assert.deepEqual(torsionApiChoices.getterExample.input, signedTorsionCases[0].input);
   assert.deepEqual(Object.keys(torsionApiChoices.getterExample.input).sort(), exactInputKeys, 'curated examples expose inputs only, not oracle outputs');
   const currentCuratedTotal = await page.evaluate(() => window.CrystalSolvers.list().reduce((sum, route) => sum + route.examples.length, 0));
-  assert.equal(currentCuratedTotal, 87);
+  assert.equal(currentCuratedTotal, 90);
   check('first-party-signed-torsion-geometry-six-input-only-curated-choices-and-schema', {
     caseIds: torsionApiChoices.examples.map(item => item.id), exampleCount: 6, exactInputKeys, getterReturnsFreshInputCopy: true,
     expectedOutputsEmbeddedInExamples: false, currentCuratedTotal,
@@ -4546,7 +4610,7 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
     requestFailureScope: 'Diagnostic only; may include worker termination during explicit cancellation or clear.',
     cspViolationCount: cspReport.count, cspSamples: cspReport.events.slice(0, 8),
   });
-  assert.equal(evidence.checks.length, 149, 'the prior 145 rows plus four bounded OCL case rows are retained');
+  assert.equal(evidence.checks.length, 154, 'the prior 145 rows, four bounded OCL case rows, and five bounded QFT case rows are retained');
 }
 
 try {

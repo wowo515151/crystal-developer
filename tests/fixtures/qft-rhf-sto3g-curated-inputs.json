@@ -1,0 +1,174 @@
+{
+  "schema": "crystaldeveloper.qft-rhf-sto3g-curated-inputs.v1",
+  "state": "prospective-fixed-geometry-input-contract-no-new-absolute-energy-reference",
+  "routeId": "qft-rhf-sto3g",
+  "runtimeClassification": "existing external pinned browser-local QFT runtime; this proposal adds examples only",
+  "commonInput": {
+    "charge": 0,
+    "multiplicity": 1,
+    "basis": "STO-3G"
+  },
+  "cases": [
+    {
+      "id": "qft-water-bent-single-point",
+      "label": "Water · bent supplied geometry",
+      "formula": "H2O",
+      "elements": [
+        "O",
+        "H",
+        "H"
+      ],
+      "atomCount": 3,
+      "electronCount": 10,
+      "geometryScope": "caller-supplied bent geometry; not optimized",
+      "input": {
+        "xyzText": "3\nH2O supplied geometry\nO 0.000000 0.000000 0.000000\nH 0.957200 0.000000 0.000000\nH -0.239987 0.926627 0.000000",
+        "charge": 0,
+        "multiplicity": 1,
+        "basis": "STO-3G"
+      }
+    },
+    {
+      "id": "qft-methane-tetrahedral-single-point",
+      "label": "Methane · tetrahedral supplied geometry",
+      "formula": "CH4",
+      "elements": [
+        "C",
+        "H",
+        "H",
+        "H",
+        "H"
+      ],
+      "atomCount": 5,
+      "electronCount": 10,
+      "geometryScope": "caller-supplied tetrahedral coordinates; not optimized",
+      "input": {
+        "xyzText": "5\nCH4 tetrahedral supplied geometry\nC 0.000000 0.000000 0.000000\nH 0.629000 0.629000 0.629000\nH -0.629000 -0.629000 0.629000\nH -0.629000 0.629000 -0.629000\nH 0.629000 -0.629000 -0.629000",
+        "charge": 0,
+        "multiplicity": 1,
+        "basis": "STO-3G"
+      }
+    },
+    {
+      "id": "qft-ammonia-pyramidal-single-point",
+      "label": "Ammonia · symmetric pyramidal supplied geometry",
+      "formula": "NH3",
+      "elements": [
+        "N",
+        "H",
+        "H",
+        "H"
+      ],
+      "atomCount": 4,
+      "electronCount": 10,
+      "geometryScope": "synthetic C3v-like pyramid; not optimized and not a physical-geometry reference",
+      "construction": {
+        "NHBondLengthAngstrom": 1.012,
+        "selectedHNHAngleDegrees": 107,
+        "coordinateRule": "For unit N-H vectors on a threefold cone, c^2=(1+2*cos(107 degrees))/3, s=sqrt(1-c^2), d=1.012*s, z=1.012*c; hydrogen azimuths are 0, 120, and 240 degrees. The displayed XYZ values round d, z, and sqrt(3)*d/2 to six decimals.",
+        "intent": "symmetry-controlled supplied input only; no experimental geometry or molecular accuracy claim"
+      },
+      "input": {
+        "xyzText": "4\nNH3 symmetric pyramidal construction, 107 degree pair-angle\nN 0.000000 0.000000 0.000000\nH 0.939353 0.000000 0.376511\nH -0.469677 0.813503 0.376511\nH -0.469677 -0.813503 0.376511",
+        "charge": 0,
+        "multiplicity": 1,
+        "basis": "STO-3G"
+      }
+    }
+  ],
+  "metamorphicControls": [
+    {
+      "id": "qft-water-translation-and-equivalent-hydrogen-permutation",
+      "sourceCaseId": "qft-water-bent-single-point",
+      "formula": "H2O",
+      "elements": [
+        "O",
+        "H",
+        "H"
+      ],
+      "atomCount": 3,
+      "electronCount": 10,
+      "input": {
+        "xyzText": "3\nTranslated H2O; equivalent H rows permuted\nO 0.250000 -0.500000 0.750000\nH 0.010013 0.426627 0.750000\nH 1.207200 -0.500000 0.750000",
+        "charge": 0,
+        "multiplicity": 1,
+        "basis": "STO-3G"
+      }
+    },
+    {
+      "id": "qft-methane-rigid-rotation-and-translation",
+      "sourceCaseId": "qft-methane-tetrahedral-single-point",
+      "formula": "CH4",
+      "elements": [
+        "C",
+        "H",
+        "H",
+        "H",
+        "H"
+      ],
+      "atomCount": 5,
+      "electronCount": 10,
+      "input": {
+        "xyzText": "5\nRotated and translated CH4; same tetrahedral geometry\nC 0.250000 -0.500000 0.750000\nH -0.379000 0.129000 1.379000\nH 0.879000 -1.129000 1.379000\nH -0.379000 -1.129000 0.121000\nH 0.879000 0.129000 0.121000",
+        "charge": 0,
+        "multiplicity": 1,
+        "basis": "STO-3G"
+      }
+    }
+  ],
+  "oracles": {
+    "absoluteEnergy": "Only the existing independent H2 RHF/STO-3G reference remains an absolute energy oracle. No H2O, CH4, or NH3 target energy is frozen or claimed.",
+    "metamorphicTotalEnergyToleranceHartree": 2e-05,
+    "toleranceMeaning": "Explicitly selected finite rigid-motion/permutation invariance bound for these new comparisons, not an independent absolute-energy oracle.",
+    "energyDecompositionAbsoluteHartree": 1e-08,
+    "geometry": "Returned normalized XYZ must preserve every supplied atom and coordinate; no geometry optimization."
+  },
+  "runtimeLimitsReused": {
+    "maxAtoms": 8,
+    "maxXYZChars": 2048,
+    "coordinateAbsMaxAngstrom": 10,
+    "allPairDistancesAngstrom": [
+      0.4,
+      8
+    ],
+    "elements": [
+      "H",
+      "C",
+      "N",
+      "O"
+    ],
+    "charge": 0,
+    "multiplicity": 1,
+    "basis": "STO-3G"
+  },
+  "sourceExpectations": {
+    "existingCuratedInputsPreserved": 87,
+    "newCuratedInputs": 3,
+    "prospectiveCuratedInputTotal": 90,
+    "routeCountUnchanged": 17,
+    "currentCandidateCountUnchanged": 22,
+    "externalRuntimeCountUnchanged": 6,
+    "originalTechniqueCountUnchanged": 11,
+    "newPNGNames": 0
+  },
+  "acceptance": [
+    "Preserve the existing registry inputExample H2 byte-for-byte and preserve all 87 existing curated input IDs, order, and values.",
+    "Add exactly these three cases in the frozen order and expose them through both script list and getExample.",
+    "The normalizer must accept every case and metamorphic control without changing bounds; unit checks verify formula, element order, atom count, electron count, and normalized XYZ.",
+    "Hosted checker runs each new curated case through the human chooser and script API, checks convergence, finite energy fields, the 1e-8 Eh decomposition residual, numeric/coordinate parity, and preserved supplied geometry; no guessed absolute molecule energies.",
+    "Hosted checker runs the two fixed metamorphic controls and compares total energies to their source cases within 2e-5 Eh. If any candidate fails convergence or these checks, drop that case; do not relax worker guards or tolerances.",
+    "Keep existing H2 independent reference, H2 changed-geometry control, water script observation, cancellation/clear checks, PNG allowlist and 33 existing image names unchanged. No new screenshot is proposed."
+  ],
+  "nonclaims": [
+    "No molecular geometry optimization or dynamics.",
+    "No independent absolute energy references for the three added molecules.",
+    "No physical accuracy claim or extension beyond the already accepted neutral-singlet H/C/N/O STO-3G input domain."
+  ],
+  "changes": [
+    "Registry append-only qft-rhf-sto3g curatedExamples; inputExample H2 unchanged.",
+    "Add this source-only fixture and freeze its exact bytes/hash in the existing curated-example test and browser checker.",
+    "Update existing curated-example test count and expected QFT IDs; add pure normalizer assertions; no new test filename or workflow change.",
+    "Add the QFT human chooser/script/parity and metamorphic block only after openSolver, runLoadedHuman, and loadCuratedExample have all been initialized in the checker.",
+    "No catalogue, README, builder, worker, adapter, lock, asset, workflow, dependency, security-policy, runtime-pin, or image-allowlist change."
+  ]
+}
