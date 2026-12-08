@@ -17,6 +17,7 @@ import { runFirstPartyPointChargeCoulomb } from './adapters/first-party-point-ch
 import { runFirstPartyDebyePointScattering } from './adapters/first-party-debye-point-scattering-adapter.mjs';
 import { runFirstPartySignedTorsionGeometry } from './adapters/first-party-signed-torsion-geometry-adapter.mjs';
 import { runFirstPartyMorseBondGraph } from './adapters/first-party-morse-bond-graph-adapter.mjs';
+import { runFirstPartyGraphAutomorphism } from './adapters/first-party-graph-automorphism-adapter.mjs';
 
 const firstPartyMorseBondGraphExamples = [
   { id: 'morse-equilibrium-pair', label: 'Morse bond: equilibrium', input: {
@@ -39,6 +40,12 @@ const firstPartyMorseBondGraphExamples = [
     siteLabels: ['A', 'B', 'C'], bonds: [[0, 1], [0, 2], [1, 2]], dissociationEnergyKjMol: 2,
     rangeInverseAngstrom: 1, equilibriumDistanceAngstrom: 2,
   } },
+];
+const firstPartyGraphAutomorphismExamples = [
+  { id: "path3-uncolored", label: "Path of three vertices", input: {"name":"path3-uncolored","coordinatesAngstrom":[[-1,0,0],[0,0,0],[2,1,0]],"siteLabels":["A","B","C"],"vertexClasses":[0,0,0],"edges":[[0,1],[1,2]]} },
+  { id: "triangle-uncolored", label: "Triangle (one class)", input: {"name":"triangle-uncolored","coordinatesAngstrom":[[0,0,0],[2,0,0],[1,2,0]],"siteLabels":["U","V","W"],"vertexClasses":[0,0,0],"edges":[[0,1],[0,2],[1,2]]} },
+  { id: "cycle4-uncolored", label: "Cycle of four vertices", input: {"name":"cycle4-uncolored","coordinatesAngstrom":[[0,0,0],[2,0,0],[3,1,0],[0,3,0]],"siteLabels":["P","Q","R","S"],"vertexClasses":[0,0,0,0],"edges":[[0,1],[1,2],[2,3],[0,3]]} },
+  { id: "cycle4-alternating-classes", label: "Cycle with alternating classes", input: {"name":"cycle4-alternating-classes","coordinatesAngstrom":[[0,0,0],[2,0,0],[3,1,0],[0,3,0]],"siteLabels":["P","Q","R","S"],"vertexClasses":[0,1,0,1],"edges":[[0,1],[1,2],[2,3],[0,3]]} },
 ];
 export const solverRegistry = Object.freeze([Object.freeze({
   id: 'openchemlib-mmff94',
@@ -634,6 +641,27 @@ export const solverRegistry = Object.freeze([Object.freeze({
     'Four frozen exact-input analytic development references use fixed numeric/coordinate tolerances; these exposed development references are not blind validation or molecular-accuracy evidence.',
   ],
   run: runFirstPartyMorseBondGraph,
+}),
+Object.freeze({
+  id: 'first-party-graph-automorphism',
+  name: 'First-party class-preserving graph automorphisms',
+  description: 'Count class-preserving automorphisms and vertex orbits of a small caller-supplied abstract graph.',
+  status: 'Browser adapter',
+  browserExecution: 'Original first-party JavaScript enumerates bounded graph permutations in a disposable same-origin module worker.',
+  outputEvidence: 'Reports graph/class/order/orbit descriptors and an arithmetic-mean-centered caller-supplied point view; points and display labels do not constrain graph symmetry.',
+  inputExample: firstPartyGraphAutomorphismExamples[2].input,
+  curatedExamples: firstPartyGraphAutomorphismExamples,
+  evidence: [],
+  licenseNotice: 'The original first-party graph automorphism contract, core, adapter, worker, and fixture are covered by the existing Crystal Developer repository MIT License.',
+  licenseUrl: '../../LICENSE',
+  limits: [
+    'Exactly five JSON fields: name, coordinatesAngstrom, siteLabels, vertexClasses, and edges. Accept 2–8 sites and 0–28 unique ascending undirected edges; coordinates are within ±20 Å.',
+    'Names and labels use bounded ASCII forms; vertex classes are integer IDs from 0 through 7. At most 40,320 class-preserving candidate permutations are considered.',
+    'Class IDs and explicit abstract edges alone define the graph automorphism action. Coordinates and unique display labels do not restrict permutations; disconnected and zero-edge graphs are valid.',
+    'The operation reports a finite integer automorphism count and per-input-site class/orbit descriptors. Orbit representatives are the smallest one-based caller input indices, not canonical chemistry labels.',
+    'The viewer centers all supplied points for display and draws only supplied graph edges. It does not assign atoms, infer bonds, or claim point-group symmetry, physical degeneracy, energy, forces, or molecular accuracy.',
+  ],
+  run: runFirstPartyGraphAutomorphism,
 })]);
 
 export function getSolver(id) {

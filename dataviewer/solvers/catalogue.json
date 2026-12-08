@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "title": "Browser molecular and related science solver catalogue",
-  "surveyDate": "2026-12-07",
-  "scope": "Twenty-one current candidate entries or routes with primary-source evidence describing browser execution. Seven historical candidates are preserved separately under archivedCandidates. Sixteen current routes are integrated in the browser registry: six external engines and ten original first-party techniques (Hückel, GNM, ANM, complete distance geometry, proper rigid point superposition, supplied point-mass descriptors, reduced point-charge Coulomb descriptors, reduced Debye point scattering, signed torsion geometry, and Morse bond graph). Entries are not twenty-one distinct external libraries. Upstream browser capability is not project integration or independent scientific qualification.",
+  "surveyDate": "2026-12-08",
+  "scope": "Twenty-two current candidate entries or routes with primary-source evidence describing browser execution. Seven historical candidates are preserved separately under archivedCandidates. Seventeen current routes are integrated in the browser registry: six external engines and eleven original first-party techniques (Hückel, GNM, ANM, complete distance geometry, proper rigid point superposition, supplied point-mass descriptors, reduced point-charge Coulomb descriptors, reduced Debye point scattering, signed torsion geometry, Morse bond graph, and class-preserving graph automorphisms). Entries are not twenty-two distinct external libraries. Upstream browser capability is not project integration or independent scientific qualification.",
   "statusDefinitions": {
     "implemented": "Integrated, locally runnable browser adapter; only this status appears in the runnable solver registry.",
     "research-only": "Local browser path is documented, but this project has not integrated or independently qualified it.",
@@ -481,6 +481,16 @@
         }
       ],
       "reason": "An original first-party static Morse bond graph model for caller-supplied generic coordinates, labels, explicit undirected edges, and one global dissociation energy/range/equilibrium parameter set. It reports the specified shifted bond energy and analytical signed forces over listed edges only. No external solver is acquired or used. The model does not infer atoms, chemical connectivity, parameterization, omitted-edge interactions, physical calibration, minimization, dynamics, or molecular accuracy."
+    },
+    {
+      "id": "first-party-graph-automorphism",
+      "name": "First-party class-preserving graph automorphisms",
+      "domain": "Finite abstract graph symmetry and vertex-orbit descriptors",
+      "execution": "local-browser-javascript",
+      "implementationStatus": "implemented",
+      "proofStatus": "The original first-party graph operation has four frozen exact finite references. Packaged and published-origin Chrome verification is required before route acceptance; no prior browser success is claimed.",
+      "primaryLinks": [{"label": "Crystal Developer README · graph automorphism model scope", "url": "https://github.com/wowo515151/crystal-developer/blob/main/dataviewer/solvers/README.md#first-party-class-preserving-graph-automorphisms"}],
+      "reason": "An original first-party finite descriptor counts class-preserving automorphisms of a caller-supplied simple undirected graph and reports vertex orbit representatives/sizes. Integer vertex classes and explicit edges define the graph; display coordinates and labels do not. The view is centered caller geometry with explicit edges only. It does not infer atom identity, chemical connectivity, point-group symmetry, physical degeneracy, energy, forces, or molecular accuracy."
     }
   ],
   "archivedCandidates": [

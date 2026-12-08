@@ -82,9 +82,9 @@ const orbitalNoticesBytes = validated.noticesBytes, orbitalSummary = validated.s
 const solverCataloguePath = path.join(dist, 'dataviewer/solvers/catalogue.json');
 const solverCatalogueBytes = readFileSync(solverCataloguePath);
 const solverCatalogue = JSON.parse(solverCatalogueBytes);
-assert.equal(solverCatalogue.candidates?.length, 21, 'release must publish the full reviewed browser solver catalogue');
+assert.equal(solverCatalogue.candidates?.length, 22, 'release must publish the full reviewed browser solver catalogue');
 assert.deepEqual(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented').map(candidate => candidate.id),
-  ['openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph'], 'only the sixteen registered local browser adapters are integrated in this release');
+  ['openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph', 'first-party-graph-automorphism'], 'only the seventeen registered local browser adapters are integrated in this release');
 assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'research-only').length, 0,
   'all research-only candidates must either be integrated or explicitly deferred for this release');
 assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 5);
@@ -307,6 +307,19 @@ assert.equal(harmonicValenceFixture.cases.length, 4);
 assert.ok(harmonicValenceFixture.cases.every(item => item.metrics.length === 3));
 assert.equal(harmonicValenceFixture.metricScalarCount, 12);
 assert.equal(harmonicValenceFixture.centeredCoordinateScalarCount, 30);
+const firstPartyGraphAutomorphismFixturePath = 'tests/fixtures/first-party-graph-automorphism-reference.json';
+const firstPartyGraphAutomorphismFixtureBytes = readFileSync(path.join(root, firstPartyGraphAutomorphismFixturePath));
+const firstPartyGraphAutomorphismFixtureSha256 = sha256(firstPartyGraphAutomorphismFixtureBytes);
+assert.equal(firstPartyGraphAutomorphismFixtureSha256, '55389de6eb09f46cb69e0a7935070266512f31ad364b904855a7dbc47c6c7291');
+assert.equal(firstPartyGraphAutomorphismFixtureBytes.length, 19764);
+assert.equal(firstPartyGraphAutomorphismFixtureBytes.includes(0x0d), false);
+const firstPartyGraphAutomorphismFixture = JSON.parse(firstPartyGraphAutomorphismFixtureBytes.toString('utf8'));
+assert.equal(firstPartyGraphAutomorphismFixture.schema, 'crystaldeveloper.first-party-graph-automorphism-reference.v1');
+assert.equal(firstPartyGraphAutomorphismFixture.counts.metricsPerActorPerPhase, 62);
+assert.equal(firstPartyGraphAutomorphismFixture.counts.coordinateComponentsPerActorPerPhase, 42);
+assert.equal(firstPartyGraphAutomorphismFixture.counts.combinedComparisonsPerActorPerPhase, 104);
+assert.equal(firstPartyGraphAutomorphismFixture.counts.conditionalBothActorsBothPhases, 416);
+assert.deepEqual(firstPartyGraphAutomorphismFixture.cases.map(item => item.id), ['path3-uncolored','triangle-uncolored','cycle4-uncolored','cycle4-alternating-classes']);
 // The old R1 inventory is preserved as provenance. It describes the original
 // workbench build and is expressly superseded for final-site path claims.
 const priorInventory = JSON.parse(readFileSync(path.join(dist, 'asset-inventory.json'), 'utf8'));
@@ -375,6 +388,16 @@ const record = {
       caseCount: firstPartyGnmCorrelationFixture.cases.length, normalizedCorrelationTolerance: firstPartyGnmCorrelationFixture.tolerances.absoluteNormalizedCorrelation,
       covarianceTolerance: firstPartyGnmCorrelationFixture.tolerances.absoluteCovariance,
       note: 'Frozen independent exact correlation rows and covariance matrices for source/browser verification; fixture remains source-only.' },
+    firstPartyGraphAutomorphismSourceGate: {
+      sourceOnly: true, path: firstPartyGraphAutomorphismFixturePath,
+      bytes: firstPartyGraphAutomorphismFixtureBytes.length, sha256: firstPartyGraphAutomorphismFixtureSha256,
+      caseIds: firstPartyGraphAutomorphismFixture.cases.map(item => item.id),
+      metricValuesPerActorPhase: firstPartyGraphAutomorphismFixture.counts.metricsPerActorPerPhase,
+      coordinateComponentsPerActorPhase: firstPartyGraphAutomorphismFixture.counts.coordinateComponentsPerActorPerPhase,
+      combinedComparisonsPerActorPhase: firstPartyGraphAutomorphismFixture.counts.combinedComparisonsPerActorPerPhase,
+      conditionalBothActorsBothPhases: firstPartyGraphAutomorphismFixture.counts.conditionalBothActorsBothPhases,
+      rawBrowserObservations: 0,
+      note: 'Frozen finite graph descriptor expectations; fixture remains source-only and is not copied into the public bundle.' },
     firstPartyMorseBondGraphSourceGate: {
       sourceOnly: true,
       path: firstPartyMorseBondGraphFixturePath,
@@ -453,7 +476,7 @@ const record = {
       cases: lammpsLJCuratedFixture.cases.length, metricCountPerCase: 7,
       tolerancePolicy: lammpsLJCuratedFixture.tolerancePolicy,
       note: 'Frozen analytic development references for the existing two-site reduced LJ route; fixture remains source-only and does not claim new-engine qualification or physical accuracy.' },
-    note: 'Current catalogue entries exclude separately preserved archived research history. Sixteen routes are integrated: six external engines and ten original first-party techniques.' },
+    note: 'Current catalogue entries exclude separately preserved archived research history. Seventeen routes are integrated: six external engines and eleven original first-party techniques.' },
   orbitalLibrary: { path: 'dataviewer/orbitals/library.json', sha256: sha256(orbitalManifestBytes),
     sourceRepository: orbitalManifest.sourceRepository, sourceRef: orbitalManifest.sourceRef,
     sourceCommit: orbitalManifest.sourceCommit, workflowRunId: orbitalManifest.workflowRunId,

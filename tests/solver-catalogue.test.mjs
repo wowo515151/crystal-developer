@@ -8,16 +8,16 @@ const catalogueText = readFileSync(new URL('../dataviewer/solvers/catalogue.json
 const catalogue = JSON.parse(catalogueText);
 const solverIndexHtml = readFileSync(new URL('../dataviewer/solvers/index.html', import.meta.url), 'utf8');
 
-test('published catalogue distinguishes sixteen integrated routes, deferred candidates, and archived history', () => {
+test('published catalogue distinguishes seventeen integrated routes, deferred candidates, and archived history', () => {
   assert.equal(catalogue.schema, 1);
-  assert.equal(catalogue.candidates.length, 21);
+  assert.equal(catalogue.candidates.length, 22);
   const ids = catalogue.candidates.map(candidate => candidate.id);
-  assert.equal(new Set(ids).size, 21);
+  assert.equal(new Set(ids).size, 22);
   const implemented = catalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented');
   assert.deepEqual(publicSolverList().map(entry => entry.id).sort(), implemented.map(candidate => candidate.id).sort(),
-    'runnable registry and catalogue must contain the same sixteen integrated routes');
+    'runnable registry and catalogue must contain the same seventeen integrated routes');
   assert.deepEqual(implemented.map(candidate => candidate.id), [
-    'openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph',
+    'openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph', 'first-party-graph-automorphism',
   ]);
   const openmmRoute = getSolver('openmm-lj-pair');
   assert.equal(implemented.find(candidate => candidate.id === 'openmm-lj-pair').name, 'OpenMM 8.2 LJ, harmonic-bond, and harmonic-angle modes');
@@ -151,13 +151,26 @@ test('published catalogue distinguishes sixteen integrated routes, deferred cand
   assert.equal(morseRoute.curatedExamples.length, 4);
   assert.equal(morseRoute.curatedExamples[3].id, 'morse-three-four-five-triangle');
   assert.deepEqual(morseRoute.inputExample, morseRoute.curatedExamples[3].input);
+  const graphCandidate = implemented.find(candidate => candidate.id === 'first-party-graph-automorphism');
+  assert.ok(graphCandidate);
+  assert.deepEqual(graphCandidate.primaryLinks, [{ label: 'Crystal Developer README · graph automorphism model scope', url: 'https://github.com/wowo515151/crystal-developer/blob/main/dataviewer/solvers/README.md#first-party-class-preserving-graph-automorphisms' }]);
+  assert.match(graphCandidate.reason, /original first-party finite descriptor.*class-preserving automorphisms.*caller-supplied simple undirected graph/u);
+  assert.match(graphCandidate.reason, /does not infer atom identity.*point-group symmetry.*molecular accuracy/u);
+  assert.match(graphCandidate.proofStatus, /four frozen exact finite references.*Chrome verification is required before route acceptance/u);
+  assert.doesNotMatch(graphCandidate.proofStatus, /Chrome (?:pilot|verification) passed/u);
+  const graphRoute = getSolver('first-party-graph-automorphism');
+  assert.equal(typeof graphRoute.run, 'function');
+  assert.deepEqual(Object.keys(graphRoute.inputExample).sort(), ['coordinatesAngstrom','edges','name','siteLabels','vertexClasses']);
+  assert.equal(graphRoute.curatedExamples.length, 4);
+  assert.deepEqual(graphRoute.curatedExamples.map(item => item.id), ['path3-uncolored','triangle-uncolored','cycle4-uncolored','cycle4-alternating-classes']);
+  assert.equal(graphRoute.inputExample.name, 'cycle4-uncolored');
   const webgpu = implemented.find(candidate => candidate.id === 'webgpu-q-cpu-h2');
   assert.ok(webgpu.primaryLinks.some(link => link.url === 'https://webgpu-q.vercel.app/'));
   assert.ok(webgpu.primaryLinks.some(link => link.url === 'https://github.com/abgnydn/webgpu-q'));
   assert.equal(webgpu.history.previousCandidate.id, 'webgpu-q');
   assert.match(webgpu.reason, /general webgpu-q entry was a broader route deferral/u);
-  assert.ok(catalogue.scope.includes('Twenty-one current candidate entries or routes'));
-  assert.ok(catalogue.scope.includes('not twenty-one distinct external libraries'));
+  assert.ok(catalogue.scope.includes('Twenty-two current candidate entries or routes'));
+  assert.ok(catalogue.scope.includes('not twenty-two distinct external libraries'));
   assert.equal(catalogue.archivedCandidates.length, 7);
   const archivedAlphaFold = catalogue.archivedCandidates[0];
   assert.equal(archivedAlphaFold.id, 'alphafold3-server');

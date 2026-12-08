@@ -44,8 +44,8 @@ test('OpenMM harmonic cases use existing human/script controls and the frozen co
   assert.match(solverRegistry, /run: runOpenMMVariant/u);
   assert.match(harmonicContract, /One explicitly supplied generic harmonic interaction; not inferred chemistry or a chemical bond assignment\./u);
   assert.match(harmonicContract, /\['OpenMM harmonic-bond potential energy', 'kJ\/mol'\]/u);
-  assert.match(checker, /currentCuratedTotal, 79/u);
-  assert.match(checker, /evidence\.checks\.length, 142/u);
+  assert.match(checker, /currentCuratedTotal, 83/u);
+  assert.match(checker, /evidence\.checks\.length, 145/u);
   assert.equal(openmmAngleFixture.cases.length, 4);
   assert.deepEqual(openmmAngleFixture.tolerances, { energyKjMol: 1e-9, forceKjMolNm: 1e-7, positionsAngstrom: 1e-8, relativeTolerance: 0 });
   assert.match(checker, /798c0fb4a655fa4a1028542fefe0cb9e5af24f6bb9b29bf13423359f0dce226f/u);
@@ -71,7 +71,7 @@ test('OpenMM harmonic cases use existing human/script controls and the frozen co
   assert.match(checker, /Promise\.race\(\[Promise\.allSettled\(\[pending\]\), new Promise\(resolve => setTimeout\(\(\) => resolve\('timeout'\), 2000\)\)\]\)/u);
 });
 
-test('current solver browser checker covers all sixteen integrated numeric and PNG checks', () => {
+test('current solver browser checker covers all seventeen integrated numeric and PNG checks', () => {
   assert.match(checker, /process\.env\.PAGES_URL/u);
   assert.match(checker, /process\.env\.EXPECTED_SOURCE_COMMIT/u);
   assert.match(checker, /https:\/\/wowo515151\.github\.io/u);
@@ -175,7 +175,7 @@ test('current solver browser checker covers all sixteen integrated numeric and P
   assert.match(checker, /first-party-proper-superposition-weighted-invalid-and-nonunique-inputs-clear-success-without-manual-clear/u);
   assert.match(siteBuilder, /firstPartyWeightedProperSuperpositionFixtureSha256/u);
   assert.match(siteBuilder, /b7d45d107dd895e7e8255cc619913b0f7319725eac6e57eb40df1fe82c2da3d2/u);
-  assert.match(checker, /evidence\.checks\.length, 142/u);
+  assert.match(checker, /evidence\.checks\.length, 145/u);
   assert.match(checker, /first-party-mass-inertia-six-frozen-fixtures-and-post-inspection-diagnostic-are-bound/u);
   assert.match(checker, /first-party-mass-inertia-six-human-script-export-fixtures-and-contained-labeled-points/u);
   assert.match(checker, /first-party-mass-inertia-small-transverse-diagnostic-matches-componentwise-frozen-reference/u);
@@ -260,17 +260,17 @@ test('current solver browser checker covers all sixteen integrated numeric and P
   assert.match(siteBuilder, /fa97bc574efdcfcfbb516a5b39a12640ad4e055edfbb3f2aa3a32075852181e0/u);
   assert.match(checker, /openmm-lj-curated-fixture-is-bound/u);
   assert.match(checker, /openmm-lj-four-curated-cases-match-frozen-reference-with-human-script-and-export/u);
-  assert.match(checker, /evidence\.checks\.length, 142/u);
+  assert.match(checker, /evidence\.checks\.length, 145/u);
   assert.match(pagesWorkflow, /tests\/lammps-lj-curated-fixture\.test\.mjs/u);
   assert.match(pagesWorkflow, /tests\/first-party-gnm-correlation\.test\.mjs/u);
   assert.match(checker, /published-research-directory-separates-fifteen-integrated-routes-from-five-current-deferred-candidates/u);
-  assert.match(checker, /candidateCount: 21, implementedCount: 16, researchOnlyCount: 0, skippedCount: 5/u);
+  assert.match(checker, /candidateCount: 22, implementedCount: 17, researchOnlyCount: 0, skippedCount: 5/u);
   assert.match(checker, /archivedCandidateCount: 7/u);
-  assert.match(checker, /adapterRouteCount: 16/u);
-  assert.match(siteBuilder, /Sixteen routes are integrated: six external engines and ten original first-party techniques/u);
+  assert.match(checker, /adapterRouteCount: 17/u);
+  assert.match(siteBuilder, /Seventeen routes are integrated: six external engines and eleven original first-party techniques/u);
   assert.match(checker, /alphafold2-gnps-browser/u);
-  assert.match(checker, /all-sixteen-solver-routes-zero-page-console-external-http-and-csp-errors/u);
-  assert.match(checker, /page\.locator\('#directory \.solver-card'\)\.count\(\), 16, 'only the sixteen integrated browser routes/u);
+  assert.match(checker, /all-seventeen-solver-routes-zero-page-console-external-http-and-csp-errors/u);
+  assert.match(checker, /page\.locator\('#directory \.solver-card'\)\.count\(\), 17, 'only the seventeen integrated browser routes/u);
   assert.match(checker, /first-party-signed-torsion-geometry-frozen-six-case-reference-bound/u);
   assert.match(checker, /first-party-signed-torsion-geometry-six-cases-human-script-metrics-coordinates-and-export-parity/u);
   assert.match(checker, /first-party-signed-torsion-geometry-same-origin-versioned-worker-strict-csp/u);
@@ -482,6 +482,46 @@ test('Coulomb probe browser assertion helper matches the actual normalized origi
 });
 
 
+const graphAutomorphismContractSource = readFileSync(new URL('../dataviewer/solvers/adapters/first-party-graph-automorphism-contract.mjs', import.meta.url), 'utf8');
+const graphAutomorphismCoreSource = readFileSync(new URL('../dataviewer/solvers/adapters/first-party-graph-automorphism-core.mjs', import.meta.url), 'utf8');
+const graphAutomorphismFixtureBytes = readFileSync(new URL('./fixtures/first-party-graph-automorphism-reference.json', import.meta.url));
+
+test('graph automorphism source fixture, route, and three checker records remain bounded', () => {
+  assert.match(siteBuilder, /firstPartyGraphAutomorphismFixturePath = 'tests\/fixtures\/first-party-graph-automorphism-reference\.json'/u);
+  assert.match(siteBuilder, /firstPartyGraphAutomorphismSourceGate: \{/u);
+  assert.match(checker, /first-party-graph-automorphism-reference-fixture-frozen-and-bound/u);
+  assert.match(checker, /first-party-graph-automorphism-four-cases-human-script-export-and-centered-geometry-match-reference/u);
+  assert.match(checker, /first-party-graph-automorphism-bounded-enumeration-disconnected-validity-and-error-clear/u);
+  assert.match(checker, /currentCuratedTotal, 83/u);
+  assert.match(checker, /evidence\.checks\.length, 145/u);
+  assert.match(solverRegistry, /runFirstPartyGraphAutomorphism/u);
+  assert.match(solverRegistry, /id: 'first-party-graph-automorphism'/u);
+  assert.match(pagesWorkflow, /tests\/first-party-graph-automorphism\.test\.mjs/u);
+  assert.equal(createHash('sha256').update(graphAutomorphismFixtureBytes).digest('hex'), '55389de6eb09f46cb69e0a7935070266512f31ad364b904855a7dbc47c6c7291');
+  assert.equal(graphAutomorphismFixtureBytes.length, 19764);
+});
+
+test('graph automorphism pure assertion helper agrees with normalized core and rejects mutations', () => {
+  const helperStart = checker.indexOf('  const assertGraphAutomorphism = (result, fixtureCase, actor) =>');
+  const helperEnd = checker.indexOf('  // GRAPH_AUTOMORPHISM_PURE_ASSERTION_HELPER_END', helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart);
+  const checkerHelper = checker.slice(helperStart, helperEnd);
+  assert.equal(checkerHelper.includes('chromium'), false);
+  assert.equal(checkerHelper.includes('page.'), false);
+  const testBody = [
+    'const fixture = JSON.parse(fixtureText);',
+    'const validate = (() => { ' + graphAutomorphismContractSource.replace(/^export /gmu, '') + ' return validateFirstPartyGraphAutomorphismInput; })();',
+    'const calculate = (() => { const validateFirstPartyGraphAutomorphismInput = validate; ' + graphAutomorphismCoreSource.replace(/^import .*;\r?\n/gmu, '').replace(/^export /gmu, '') + ' return calculateFirstPartyGraphAutomorphism; })();',
+    'const normalize = (() => { ' + adapterContractSource.replace(/^export /gmu, '') + ' return validateSolverResult; })();',
+    'const finite = (value, label) => assert.ok(Number.isFinite(value), label);', checkerHelper,
+    'for (const fixtureCase of fixture.cases) assertGraphAutomorphism(normalize(calculate(fixtureCase.input)), fixtureCase, "VM positive");',
+    'const good = normalize(calculate(fixture.cases[2].input));',
+    'const changed = JSON.parse(JSON.stringify(good)); changed.metrics[3].value += 1; assert.throws(() => assertGraphAutomorphism(changed, fixture.cases[2], "metric mutation"), /exact integer metric/u);',
+    'const changedEdges = JSON.parse(JSON.stringify(good)); changedEdges.network.edges = []; assert.throws(() => assertGraphAutomorphism(changedEdges, fixture.cases[2], "edge mutation"), /explicit edges/u);',
+  ].join('\n');
+  runInNewContext(testBody, { assert, fixtureText: graphAutomorphismFixtureBytes.toString('utf8'), adapterContractSource, graphAutomorphismContractSource, graphAutomorphismCoreSource }, { timeout: 200 });
+});
+
 const morseContractSource = readFileSync(new URL('../dataviewer/solvers/adapters/first-party-morse-bond-graph-contract.mjs', import.meta.url), 'utf8');
 const morseCoreSource = readFileSync(new URL('../dataviewer/solvers/adapters/first-party-morse-bond-graph-core.mjs', import.meta.url), 'utf8');
 const morseFixtureBytes = readFileSync(new URL('./fixtures/first-party-morse-bond-graph-reference.json', import.meta.url));
@@ -492,22 +532,22 @@ test('Morse source bindings and bounded UI projection remain exact', () => {
   assert.match(siteBuilder, /firstPartyMorseBondGraphSourceGate: \{\s*sourceOnly: true/u);
   assert.match(siteBuilder, /assert\.equal\(firstPartyMorseBondGraphFixture\.countSummary\.conditionalComparisonsBothActorsBothPhases, 484\)/u);
   assert.match(siteBuilder, /conditionalComparisonsBothActorsBothPhases: firstPartyMorseBondGraphFixture\.countSummary\.conditionalComparisonsBothActorsBothPhases/u);
-  assert.match(siteBuilder, /only the sixteen registered local browser adapters are integrated/u);
-  assert.match(siteBuilder, /Sixteen routes are integrated: six external engines and ten original first-party techniques/u);
+  assert.match(siteBuilder, /only the seventeen registered local browser adapters are integrated/u);
+  assert.match(siteBuilder, /Seventeen routes are integrated: six external engines and eleven original first-party techniques/u);
   assert.match(checker, /first-party-morse-bond-graph-frozen-fixture-binding/u);
   assert.match(checker, /first-party-morse-bond-graph-four-cases-human-script-export-and-contained-scene/u);
   assert.match(checker, /first-party-morse-bond-graph-maximum-count-and-success-then-invalid-clear/u);
   assert.match(checker, /first-party-morse-bond-graph\.png/u);
-  assert.match(checker, /all-sixteen-solver-routes-zero-page-console-external-http-and-csp-errors/u);
-  assert.match(checker, /evidence\.checks\.length, 142/u);
+  assert.match(checker, /all-seventeen-solver-routes-zero-page-console-external-http-and-csp-errors/u);
+  assert.match(checker, /evidence\.checks\.length, 145/u);
   assert.match(checker, /MAX_JSON = 1_000_000/u);
   assert.match(checker, /MAX_PNG = 8 \* 1024 \* 1024/u);
-  assert.ok(checker.includes("document.querySelectorAll('#research-catalogue-list .research-candidate').length === 21"));
-  assert.ok(checker.includes("page.locator('#research-catalogue-title').textContent(), /21 candidates · 16 runnable here/u"));
-  assert.ok(checker.includes("page.locator('#research-catalogue-list .research-state.implemented').count(), 16"));
-  assert.ok(checker.includes("page.locator('#directory .solver-card').count(), 16"));
+  assert.ok(checker.includes("document.querySelectorAll('#research-catalogue-list .research-candidate').length === 22"));
+  assert.ok(checker.includes("page.locator('#research-catalogue-title').textContent(), /22 candidates · 17 runnable here/u"));
+  assert.ok(checker.includes("page.locator('#research-catalogue-list .research-state.implemented').count(), 17"));
+  assert.ok(checker.includes("page.locator('#directory .solver-card').count(), 17"));
   assert.match(checker, /morseFixtureIds = \['morse-equilibrium-pair', 'morse-stretched-pair', 'morse-compressed-pair', 'morse-three-four-five-triangle'\]/u);
-  assert.match(checker, /currentCuratedTotal, 79/u);
+  assert.match(checker, /currentCuratedTotal, 83/u);
   assert.match(checker, /Morse bonds: 3-4-5 triangle/u);
   assert.match(solverRegistry, /firstPartyMorseBondGraphExamples = \[/u);
   assert.match(solverRegistry, /id: 'first-party-morse-bond-graph'/u);
@@ -583,21 +623,24 @@ assert.deepEqual(imageNames, [
   'lammps-harmonic-dihedral-cis-minus-n0.png', 'lammps-harmonic-dihedral-two-components-mixed-bond.png',
   'first-party-anm-mass-unit-full.png', 'first-party-anm-mass-uniform4-full.png', 'first-party-anm-mass-heavy-apex-full.png',
   'first-party-anm-mass-heavy-apex-lowest-pair.png', 'first-party-anm-mass-heavy-apex-spring4.png',
-  'first-party-morse-bond-graph.png',
+  'first-party-morse-bond-graph.png', 'first-party-graph-automorphism.png',
 ]);
-assert.equal(imageNames.length, 31);
+assert.equal(imageNames.length, 32);
 });
 
-test('Morse adds exactly three checker IDs and preserves the prior literal ID sequence', () => {
+test('Morse and graph add six checker IDs and preserve the prior literal ID sequence', () => {
   const ids = Array.from(checker.matchAll(/\bcheck\('([^']+)'/gu), match => match[1]);
   const added = new Set([
     'first-party-morse-bond-graph-frozen-fixture-binding',
     'first-party-morse-bond-graph-four-cases-human-script-export-and-contained-scene',
     'first-party-morse-bond-graph-maximum-count-and-success-then-invalid-clear',
+    'first-party-graph-automorphism-reference-fixture-frozen-and-bound',
+    'first-party-graph-automorphism-four-cases-human-script-export-and-centered-geometry-match-reference',
+    'first-party-graph-automorphism-bounded-enumeration-disconnected-validity-and-error-clear',
   ]);
   assert.deepEqual(ids.filter(id => added.has(id)), [...added]);
   const prior = ids.filter(id => !added.has(id)).map(id => id ===
-    'all-sixteen-solver-routes-zero-page-console-external-http-and-csp-errors'
+    'all-seventeen-solver-routes-zero-page-console-external-http-and-csp-errors'
       ? 'all-fifteen-solver-routes-zero-page-console-external-http-and-csp-errors' : id);
   assert.equal(prior.length, 135);
   assert.equal(createHash('sha256').update(prior.join('\n')).digest('hex'),

@@ -1,0 +1,970 @@
+{
+  "schema": "crystaldeveloper.first-party-graph-automorphism-reference.v1",
+  "techniqueId": "first-party-graph-automorphism",
+  "sourceDesignSha256": "ed98d04c310d524f53aff70ff38efa470bf86d12b7abf7f4c2daa73090f9090e",
+  "method": "Independent finite enumeration of simple graph permutations preserving integer vertex classes and undirected adjacency; Fraction-based arithmetic centering.",
+  "tolerances": {
+    "integerMetrics": {
+      "absolute": 0,
+      "relative": 0,
+      "comparison": "exact"
+    },
+    "centeredCoordinatesAngstrom": {
+      "absolute": 1e-12,
+      "relative": 0,
+      "comparison": "abs(actual-reference)<=1e-12"
+    }
+  },
+  "counts": {
+    "cases": 4,
+    "metricsPerActorPerPhase": 62,
+    "coordinateComponentsPerActorPerPhase": 42,
+    "combinedComparisonsPerActorPerPhase": 104,
+    "conditionalBothActorsBothPhases": 416,
+    "rawBrowserObservations": 0
+  },
+  "cases": [
+    {
+      "id": "path3-uncolored",
+      "chooserLabel": "Path of three vertices",
+      "input": {
+        "name": "path3-uncolored",
+        "coordinatesAngstrom": [
+          [
+            -1,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            1,
+            0
+          ]
+        ],
+        "siteLabels": [
+          "A",
+          "B",
+          "C"
+        ],
+        "vertexClasses": [
+          0,
+          0,
+          0
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      },
+      "exactGraphWitness": {
+        "automorphismGroupOrder": 2,
+        "orbitsOneBasedInputIndices": [
+          [
+            1,
+            3
+          ],
+          [
+            2
+          ]
+        ],
+        "perVertexClassRepresentativeSize": [
+          [
+            0,
+            1,
+            2
+          ],
+          [
+            0,
+            2,
+            1
+          ],
+          [
+            0,
+            1,
+            2
+          ]
+        ]
+      },
+      "expectedMetrics": [
+        {
+          "label": "Vertex count",
+          "value": 3,
+          "units": "sites"
+        },
+        {
+          "label": "Edge count",
+          "value": 2,
+          "units": "edges"
+        },
+        {
+          "label": "Vertex class count",
+          "value": 1,
+          "units": "caller classes"
+        },
+        {
+          "label": "Class-preserving automorphism group order",
+          "value": 2,
+          "units": "automorphisms"
+        },
+        {
+          "label": "Vertex orbit count",
+          "value": 2,
+          "units": "orbits"
+        },
+        {
+          "label": "Class ID for A",
+          "value": 0,
+          "units": "caller class ID"
+        },
+        {
+          "label": "Orbit representative for A",
+          "value": 1,
+          "units": "1-based input site index"
+        },
+        {
+          "label": "Orbit size at A",
+          "value": 2,
+          "units": "sites"
+        },
+        {
+          "label": "Class ID for B",
+          "value": 0,
+          "units": "caller class ID"
+        },
+        {
+          "label": "Orbit representative for B",
+          "value": 2,
+          "units": "1-based input site index"
+        },
+        {
+          "label": "Orbit size at B",
+          "value": 1,
+          "units": "sites"
+        },
+        {
+          "label": "Class ID for C",
+          "value": 0,
+          "units": "caller class ID"
+        },
+        {
+          "label": "Orbit representative for C",
+          "value": 1,
+          "units": "1-based input site index"
+        },
+        {
+          "label": "Orbit size at C",
+          "value": 2,
+          "units": "sites"
+        }
+      ],
+      "expectedStructure": null,
+      "centerAngstromAsFractions": [
+        "1/3",
+        "1/3",
+        "0"
+      ],
+      "centeredCoordinatesAsFractions": [
+        [
+          "-4/3",
+          "-1/3",
+          "0"
+        ],
+        [
+          "-1/3",
+          "-1/3",
+          "0"
+        ],
+        [
+          "5/3",
+          "2/3",
+          "0"
+        ]
+      ],
+      "expectedNetwork": {
+        "label": "First-party class-preserving graph automorphism descriptor · path3-uncolored",
+        "nodeCoordinatesAngstrom": [
+          [
+            -1.3333333333333333,
+            -0.3333333333333333,
+            0.0
+          ],
+          [
+            -0.3333333333333333,
+            -0.3333333333333333,
+            0.0
+          ],
+          [
+            1.6666666666666667,
+            0.6666666666666666,
+            0.0
+          ]
+        ],
+        "nodeLabels": [
+          "A",
+          "B",
+          "C"
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ]
+        ],
+        "nodeValues": null,
+        "nodeValueMeaning": "",
+        "edgeMeaning": "Caller-supplied abstract graph edge; not necessarily a chemical bond.",
+        "coordinatesMeaning": "Caller-supplied Angstrom coordinates centered for display only; coordinates and site labels do not define automorphisms."
+      }
+    },
+    {
+      "id": "triangle-uncolored",
+      "chooserLabel": "Triangle (one class)",
+      "input": {
+        "name": "triangle-uncolored",
+        "coordinatesAngstrom": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0
+          ],
+          [
+            1,
+            2,
+            0
+          ]
+        ],
+        "siteLabels": [
+          "U",
+          "V",
+          "W"
+        ],
+        "vertexClasses": [
+          0,
+          0,
+          0
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      },
+      "exactGraphWitness": {
+        "automorphismGroupOrder": 6,
+        "orbitsOneBasedInputIndices": [
+          [
+            1,
+            2,
+            3
+          ]
+        ],
+        "perVertexClassRepresentativeSize": [
+          [
+            0,
+            1,
+            3
+          ],
+          [
+            0,
+            1,
+            3
+          ],
+          [
+            0,
+            1,
+            3
+          ]
+        ]
+      },
+      "expectedMetrics": [
+        {
+          "label": "Vertex count",
+          "value": 3,
+          "units": "sites"
+        },
+        {
+          "label": "Edge count",
+          "value": 3,
+          "units": "edges"
+        },
+        {
+          "label": "Vertex class count",
+          "value": 1,
+          "units": "caller classes"
+        },
+        {
+          "label": "Class-preserving automorphism group order",
+          "value": 6,
+          "units": "automorphisms"
+        },
+        {
+          "label": "Vertex orbit count",
+          "value": 1,
+          "units": "orbits"
+        },
+        {
+          "label": "Class ID for U",
+          "value": 0,
+          "units": "caller class ID"
+        },
+        {
+          "label": "Orbit representative for U",
+          "value": 1,
+          "units": "1-based input site index"
+        },
+        {
+          "label": "Orbit size at U",
+          "value": 3,
+          "units": "sites"
+        },
+        {
+          "label": "Class ID for V",
+          "value": 0,
+          "units": "caller class ID"
+        },
+        {
+          "label": "Orbit representative for V",
+          "value": 1,
+          "units": "1-based input site index"
+        },
+        {
+          "label": "Orbit size at V",
+          "value": 3,
+          "units": "sites"
+        },
+        {
+          "label": "Class ID for W",
+          "value": 0,
+          "units": "caller class ID"
+        },
+        {
+          "label": "Orbit representative for W",
+          "value": 1,
+          "units": "1-based input site index"
+        },
+        {
+          "label": "Orbit size at W",
+          "value": 3,
+          "units": "sites"
+        }
+      ],
+      "expectedStructure": null,
+      "centerAngstromAsFractions": [
+        "1",
+        "2/3",
+        "0"
+      ],
+      "centeredCoordinatesAsFractions": [
+        [
+          "-1",
+          "-2/3",
+          "0"
+        ],
+        [
+          "1",
+          "-2/3",
+          "0"
+        ],
+        [
+          "0",
+          "4/3",
+          "0"
+        ]
+      ],
+      "expectedNetwork": {
+        "label": "First-party class-preserving graph automorphism descriptor · triangle-uncolored",
+        "nodeCoordinatesAngstrom": [
+          [
+            -1.0,
+            -0.6666666666666666,
+            0.0
+          ],
+          [
+            1.0,
+            -0.6666666666666666,
+            0.0
+          ],
+          [
+            0.0,
+            1.3333333333333333,
+            0.0
+          ]
+        ],
+        "nodeLabels": [
+          "U",
+          "V",
+          "W"
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            1,
+            2
+          ]
+        ],
+        "nodeValues": null,
+        "nodeValueMeaning": "",
+        "edgeMeaning": "Caller-supplied abstract graph edge; not necessarily a chemical bond.",
+        "coordinatesMeaning": "Caller-supplied Angstrom coordinates centered for display only; coordinates and site labels do not define automorphisms."
+      }
+    },
+    {
+      "id": "cycle4-uncolored",
+      "chooserLabel": "Cycle of four vertices",
+      "input": {
+        "name": "cycle4-uncolored",
+        "coordinatesAngstrom": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0
+          ],
+          [
+            3,
+            1,
+            0
+          ],
+          [
+            0,
+            3,
+            0
+          ]
+        ],
+        "siteLabels": [
+          "P",
+          "Q",
+          "R",
+          "S"
+        ],
+        "vertexClasses": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            0,
+            3
+          ]
+        ]
+      },
+      "exactGraphWitness": {
+        "automorphismGroupOrder": 8,
+        "orbitsOneBasedInputIndices": [
+          [
+            1,
+            2,
+            3,
+            4
+          ]
+        ],
+        "perVertexClassRepresentativeSize": [
+          [
+            0,
+            1,
+            4
+          ],
+          [
+            0,
+            1,
+            4
+          ],
+          [
+            0,
+            1,
+            4
+          ],
+          [
+            0,
+            1,
+            4
+          ]
+        ]
+      },
+      "expectedMetrics": [
+        {
+          "label": "Vertex count",
+          "value": 4,
+          "units": "sites"
+        },
+        {
+          "label": "Edge count",
+          "value": 4,
+          "units": "edges"
+        },
+        {
+          "label": "Vertex class count",
+          "value": 1,
+          "units": "caller classes"
+        },
+        {
+          "label": "Class-preserving automorphism group order",
+          "value": 8,
+          "units": "automorphisms"
+        },
+        {
+          "label": "Vertex orbit count",
+          "value": 1,
+          "units": "orbits"
+        },
+        {
+          "label": "Class ID for P",
+          "value": 0,
+          "units": "caller class ID"
+        },
+        {
+          "label": "Orbit representative for P",
+          "value": 1,
+          "units": "1-based input site index"
+        },
+        {
+          "label": "Orbit size at P",
+          "value": 4,
+          "units": "sites"
+        },
+        {
+          "label": "Class ID for Q",
+          "value": 0,
+          "units": "caller class ID"
+        },
+        {
+          "label": "Orbit representative for Q",
+          "value": 1,
+          "units": "1-based input site index"
+        },
+        {
+          "label": "Orbit size at Q",
+          "value": 4,
+          "units": "sites"
+        },
+        {
+          "label": "Class ID for R",
+          "value": 0,
+          "units": "caller class ID"
+        },
+        {
+          "label": "Orbit representative for R",
+          "value": 1,
+          "units": "1-based input site index"
+        },
+        {
+          "label": "Orbit size at R",
+          "value": 4,
+          "units": "sites"
+        },
+        {
+          "label": "Class ID for S",
+          "value": 0,
+          "units": "caller class ID"
+        },
+        {
+          "label": "Orbit representative for S",
+          "value": 1,
+          "units": "1-based input site index"
+        },
+        {
+          "label": "Orbit size at S",
+          "value": 4,
+          "units": "sites"
+        }
+      ],
+      "expectedStructure": null,
+      "centerAngstromAsFractions": [
+        "5/4",
+        "1",
+        "0"
+      ],
+      "centeredCoordinatesAsFractions": [
+        [
+          "-5/4",
+          "-1",
+          "0"
+        ],
+        [
+          "3/4",
+          "-1",
+          "0"
+        ],
+        [
+          "7/4",
+          "0",
+          "0"
+        ],
+        [
+          "-5/4",
+          "2",
+          "0"
+        ]
+      ],
+      "expectedNetwork": {
+        "label": "First-party class-preserving graph automorphism descriptor · cycle4-uncolored",
+        "nodeCoordinatesAngstrom": [
+          [
+            -1.25,
+            -1.0,
+            0.0
+          ],
+          [
+            0.75,
+            -1.0,
+            0.0
+          ],
+          [
+            1.75,
+            0.0,
+            0.0
+          ],
+          [
+            -1.25,
+            2.0,
+            0.0
+          ]
+        ],
+        "nodeLabels": [
+          "P",
+          "Q",
+          "R",
+          "S"
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            0,
+            3
+          ]
+        ],
+        "nodeValues": null,
+        "nodeValueMeaning": "",
+        "edgeMeaning": "Caller-supplied abstract graph edge; not necessarily a chemical bond.",
+        "coordinatesMeaning": "Caller-supplied Angstrom coordinates centered for display only; coordinates and site labels do not define automorphisms."
+      }
+    },
+    {
+      "id": "cycle4-alternating-classes",
+      "chooserLabel": "Cycle with alternating classes",
+      "input": {
+        "name": "cycle4-alternating-classes",
+        "coordinatesAngstrom": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0
+          ],
+          [
+            3,
+            1,
+            0
+          ],
+          [
+            0,
+            3,
+            0
+          ]
+        ],
+        "siteLabels": [
+          "P",
+          "Q",
+          "R",
+          "S"
+        ],
+        "vertexClasses": [
+          0,
+          1,
+          0,
+          1
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            0,
+            3
+          ]
+        ]
+      },
+      "exactGraphWitness": {
+        "automorphismGroupOrder": 4,
+        "orbitsOneBasedInputIndices": [
+          [
+            1,
+            3
+          ],
+          [
+            2,
+            4
+          ]
+        ],
+        "perVertexClassRepresentativeSize": [
+          [
+            0,
+            1,
+            2
+          ],
+          [
+            1,
+            2,
+            2
+          ],
+          [
+            0,
+            1,
+            2
+          ],
+          [
+            1,
+            2,
+            2
+          ]
+        ]
+      },
+      "expectedMetrics": [
+        {
+          "label": "Vertex count",
+          "value": 4,
+          "units": "sites"
+        },
+        {
+          "label": "Edge count",
+          "value": 4,
+          "units": "edges"
+        },
+        {
+          "label": "Vertex class count",
+          "value": 2,
+          "units": "caller classes"
+        },
+        {
+          "label": "Class-preserving automorphism group order",
+          "value": 4,
+          "units": "automorphisms"
+        },
+        {
+          "label": "Vertex orbit count",
+          "value": 2,
+          "units": "orbits"
+        },
+        {
+          "label": "Class ID for P",
+          "value": 0,
+          "units": "caller class ID"
+        },
+        {
+          "label": "Orbit representative for P",
+          "value": 1,
+          "units": "1-based input site index"
+        },
+        {
+          "label": "Orbit size at P",
+          "value": 2,
+          "units": "sites"
+        },
+        {
+          "label": "Class ID for Q",
+          "value": 1,
+          "units": "caller class ID"
+        },
+        {
+          "label": "Orbit representative for Q",
+          "value": 2,
+          "units": "1-based input site index"
+        },
+        {
+          "label": "Orbit size at Q",
+          "value": 2,
+          "units": "sites"
+        },
+        {
+          "label": "Class ID for R",
+          "value": 0,
+          "units": "caller class ID"
+        },
+        {
+          "label": "Orbit representative for R",
+          "value": 1,
+          "units": "1-based input site index"
+        },
+        {
+          "label": "Orbit size at R",
+          "value": 2,
+          "units": "sites"
+        },
+        {
+          "label": "Class ID for S",
+          "value": 1,
+          "units": "caller class ID"
+        },
+        {
+          "label": "Orbit representative for S",
+          "value": 2,
+          "units": "1-based input site index"
+        },
+        {
+          "label": "Orbit size at S",
+          "value": 2,
+          "units": "sites"
+        }
+      ],
+      "expectedStructure": null,
+      "centerAngstromAsFractions": [
+        "5/4",
+        "1",
+        "0"
+      ],
+      "centeredCoordinatesAsFractions": [
+        [
+          "-5/4",
+          "-1",
+          "0"
+        ],
+        [
+          "3/4",
+          "-1",
+          "0"
+        ],
+        [
+          "7/4",
+          "0",
+          "0"
+        ],
+        [
+          "-5/4",
+          "2",
+          "0"
+        ]
+      ],
+      "expectedNetwork": {
+        "label": "First-party class-preserving graph automorphism descriptor · cycle4-alternating-classes",
+        "nodeCoordinatesAngstrom": [
+          [
+            -1.25,
+            -1.0,
+            0.0
+          ],
+          [
+            0.75,
+            -1.0,
+            0.0
+          ],
+          [
+            1.75,
+            0.0,
+            0.0
+          ],
+          [
+            -1.25,
+            2.0,
+            0.0
+          ]
+        ],
+        "nodeLabels": [
+          "P",
+          "Q",
+          "R",
+          "S"
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            0,
+            3
+          ]
+        ],
+        "nodeValues": null,
+        "nodeValueMeaning": "",
+        "edgeMeaning": "Caller-supplied abstract graph edge; not necessarily a chemical bond.",
+        "coordinatesMeaning": "Caller-supplied Angstrom coordinates centered for display only; coordinates and site labels do not define automorphisms."
+      }
+    }
+  ]
+}
