@@ -960,52 +960,7 @@ async function run() {
     initialEnergyAbsDeltaKcalMol: Math.abs(humanInitial - scriptInitial), minimizedEnergyAbsDeltaKcalMol: Math.abs(humanFinal - scriptFinal),
     maxCoordinateDeltaAngstrom, coordinateUnits: 'angstrom', sameApiResultDisplayed: true });
 
-  const openChemLibVarietyObservations = {};
-  for (const fixtureCase of openChemLibVarietyFixture.cases) {
-    await loadCuratedExample('openchemlib-mmff94', fixtureCase.id, fixtureCase.input);
-    const human = await runLoadedHuman('openchemlib-mmff94');
-    const humanObserved = assertOpenChemLibVarietyResult(human, fixtureCase);
-    const scripted = await page.evaluate(async input => window.CrystalSolvers.run('openchemlib-mmff94', input), fixtureCase.input);
-    const scriptObserved = assertOpenChemLibVarietyResult(scripted, fixtureCase);
-    assert.equal(human.metrics.length, scripted.metrics.length);
-    for (let index = 0; index < human.metrics.length; index++) {
-      assert.equal(human.metrics[index].label, scripted.metrics[index].label);
-      assert.equal(human.metrics[index].units, scripted.metrics[index].units);
-      const label = human.metrics[index].label;
-      if (['Initial MMFF94 total energy','Minimized MMFF94 total energy','Energy change'].includes(label))
-        assert.ok(Math.abs(human.metrics[index].value - scripted.metrics[index].value) <= 1e-10, fixtureCase.id + ': human/script energy parity');
-      else assert.equal(human.metrics[index].value, scripted.metrics[index].value, fixtureCase.id + ': exact count/status parity');
-    }
-    const humanXyz = parseXyz(human.structure.data), scriptXyz = parseXyz(scripted.structure.data);
-    assert.equal(humanXyz.count, scriptXyz.count);
-    let maxCoordinateDeltaAngstrom = 0;
-    for (let atom = 0; atom < humanXyz.count; atom++) {
-      assert.equal(humanXyz.atoms[atom].element, scriptXyz.atoms[atom].element);
-      maxCoordinateDeltaAngstrom = Math.max(maxCoordinateDeltaAngstrom, distance(humanXyz.atoms[atom].position, scriptXyz.atoms[atom].position));
-    }
-    assert.ok(maxCoordinateDeltaAngstrom <= openChemLibVarietyFixture.tolerances.humanScriptCoordinateParityMaximumAngstrom);
-    assert.equal((await page.locator('#raw-output').textContent()), JSON.stringify(human, null, 2));
-    assert.equal(await page.locator('#viewer-overlay').isVisible(), false);
-    assert.notEqual((await page.locator('#viewer-status').textContent()).trim(), 'NO MODEL');
-    let screenshot = null;
-    if (fixtureCase.id === 'ocl-benzene') {
-      screenshot = capture('openchemlib-benzene-mmff94.png', await page.locator('#viewer-host canvas').first().screenshot());
-      const bounds = await page.evaluate(() => { const frame=document.querySelector('.viewer-frame')?.getBoundingClientRect(); const canvas=document.querySelector('#viewer-host canvas')?.getBoundingClientRect();
-        return frame && canvas ? { frame:{left:frame.left,top:frame.top,right:frame.right,bottom:frame.bottom}, canvas:{left:canvas.left,top:canvas.top,right:canvas.right,bottom:canvas.bottom} } : null; });
-      assert.ok(bounds && bounds.canvas.left >= bounds.frame.left - 1 && bounds.canvas.top >= bounds.frame.top - 1
-        && bounds.canvas.right <= bounds.frame.right + 1 && bounds.canvas.bottom <= bounds.frame.bottom + 1, 'benzene scene remains contained');
-    }
-    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#export-button').click()]);
-    assert.equal(download.suggestedFilename(), 'solver-result.json');
-    const exportStream = await download.createReadStream(); assert.ok(exportStream);
-    const chunks = []; let exportBytes = 0; for await (const chunk of exportStream) { exportBytes += chunk.length; assert.ok(exportBytes <= MAX_JSON); chunks.push(chunk); }
-    assert.deepEqual(JSON.parse(Buffer.concat(chunks).toString('utf8')), human, fixtureCase.id + ': bounded JSON export matches displayed result');
-    const observation = { input: fixtureCase.input, human: humanObserved, script: scriptObserved, maxCoordinateDeltaAngstrom,
-      exportMatchesHuman: true, exportBytes, ...(screenshot ? { screenshot: screenshot.name, viewerContained: true } : {}) };
-    openChemLibVarietyObservations[fixtureCase.id] = observation;
-    check(`openchemlib-${fixtureCase.id}-human-script-export-and-bounded-xyz`, { case: observation,
-      fixtureSha256: fixtureCase.id === 'ocl-methane' ? openChemLibVarietyFixtureSha256 : undefined, noFrozenTargetEnergy: true });
-  }
+
 
   const assertHumanFailureClearedPriorResult = async (label) => {
     const raw = (await page.locator('#raw-output').textContent()).trim();
@@ -1233,6 +1188,57 @@ async function run() {
     assert.match(await page.locator('#geometry-note').textContent(), /A structure appears only when the selected adapter returns geometry/u);
     return exposed.direct;
   };
+
+  await openSolver('openchemlib-mmff94');
+  const openChemLibVarietyObservations = {};
+  for (const fixtureCase of openChemLibVarietyFixture.cases) {
+    setDiagnosticPhase('openchemlib-variety-case', `${fixtureCase.id}:load-curated-example`);
+    await loadCuratedExample('openchemlib-mmff94', fixtureCase.id, fixtureCase.input);
+    setDiagnosticPhase('openchemlib-variety-case', `${fixtureCase.id}:human-run`);
+    const human = await runLoadedHuman('openchemlib-mmff94');
+    const humanObserved = assertOpenChemLibVarietyResult(human, fixtureCase);
+    setDiagnosticPhase('openchemlib-variety-case', `${fixtureCase.id}:script-run`);
+    const scripted = await page.evaluate(async input => window.CrystalSolvers.run('openchemlib-mmff94', input), fixtureCase.input);
+    const scriptObserved = assertOpenChemLibVarietyResult(scripted, fixtureCase);
+    assert.equal(human.metrics.length, scripted.metrics.length);
+    for (let index = 0; index < human.metrics.length; index++) {
+      assert.equal(human.metrics[index].label, scripted.metrics[index].label);
+      assert.equal(human.metrics[index].units, scripted.metrics[index].units);
+      const label = human.metrics[index].label;
+      if (['Initial MMFF94 total energy','Minimized MMFF94 total energy','Energy change'].includes(label))
+        assert.ok(Math.abs(human.metrics[index].value - scripted.metrics[index].value) <= 1e-10, fixtureCase.id + ': human/script energy parity');
+      else assert.equal(human.metrics[index].value, scripted.metrics[index].value, fixtureCase.id + ': exact count/status parity');
+    }
+    const humanXyz = parseXyz(human.structure.data), scriptXyz = parseXyz(scripted.structure.data);
+    assert.equal(humanXyz.count, scriptXyz.count);
+    let maxCoordinateDeltaAngstrom = 0;
+    for (let atom = 0; atom < humanXyz.count; atom++) {
+      assert.equal(humanXyz.atoms[atom].element, scriptXyz.atoms[atom].element);
+      maxCoordinateDeltaAngstrom = Math.max(maxCoordinateDeltaAngstrom, distance(humanXyz.atoms[atom].position, scriptXyz.atoms[atom].position));
+    }
+    assert.ok(maxCoordinateDeltaAngstrom <= openChemLibVarietyFixture.tolerances.humanScriptCoordinateParityMaximumAngstrom);
+    assert.equal((await page.locator('#raw-output').textContent()), JSON.stringify(human, null, 2));
+    assert.equal(await page.locator('#viewer-overlay').isVisible(), false);
+    assert.notEqual((await page.locator('#viewer-status').textContent()).trim(), 'NO MODEL');
+    let screenshot = null;
+    if (fixtureCase.id === 'ocl-benzene') {
+      screenshot = capture('openchemlib-benzene-mmff94.png', await page.locator('#viewer-host canvas').first().screenshot());
+      const bounds = await page.evaluate(() => { const frame=document.querySelector('.viewer-frame')?.getBoundingClientRect(); const canvas=document.querySelector('#viewer-host canvas')?.getBoundingClientRect();
+        return frame && canvas ? { frame:{left:frame.left,top:frame.top,right:frame.right,bottom:frame.bottom}, canvas:{left:canvas.left,top:canvas.top,right:canvas.right,bottom:canvas.bottom} } : null; });
+      assert.ok(bounds && bounds.canvas.left >= bounds.frame.left - 1 && bounds.canvas.top >= bounds.frame.top - 1
+        && bounds.canvas.right <= bounds.frame.right + 1 && bounds.canvas.bottom <= bounds.frame.bottom + 1, 'benzene scene remains contained');
+    }
+    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#export-button').click()]);
+    assert.equal(download.suggestedFilename(), 'solver-result.json');
+    const exportStream = await download.createReadStream(); assert.ok(exportStream);
+    const chunks = []; let exportBytes = 0; for await (const chunk of exportStream) { exportBytes += chunk.length; assert.ok(exportBytes <= MAX_JSON); chunks.push(chunk); }
+    assert.deepEqual(JSON.parse(Buffer.concat(chunks).toString('utf8')), human, fixtureCase.id + ': bounded JSON export matches displayed result');
+    const observation = { input: fixtureCase.input, human: humanObserved, script: scriptObserved, maxCoordinateDeltaAngstrom,
+      exportMatchesHuman: true, exportBytes, ...(screenshot ? { screenshot: screenshot.name, viewerContained: true } : {}) };
+    openChemLibVarietyObservations[fixtureCase.id] = observation;
+    check(`openchemlib-${fixtureCase.id}-human-script-export-and-bounded-xyz`, { case: observation,
+      fixtureSha256: fixtureCase.id === 'ocl-methane' ? openChemLibVarietyFixtureSha256 : undefined, noFrozenTargetEnergy: true });
+  }
 
   const pathInput = { name: 'three-node-path', coordinatesAngstrom: [[0, 0, 0], [3.8, 0, 0], [7.6, 0, 0]], cutoffAngstrom: 4.1, modeCount: 2 };
   setDiagnosticPhase('nmajs-first-case', 'open-solver');
