@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { getSolver, publicSolverList, solverRegistry } from '../dataviewer/solvers/registry.mjs';
 import { validateAdapter } from '../dataviewer/solvers/adapter-contract.mjs';
 const weightedReference = JSON.parse(readFileSync(new URL('./fixtures/first-party-weighted-proper-superposition-reference.json', import.meta.url), 'utf8'));
+const debyeQ = JSON.parse(readFileSync(new URL('./fixtures/first-party-debye-q-response-reference.json', import.meta.url), 'utf8'));
 
 const catalogueText = readFileSync(new URL('../dataviewer/solvers/catalogue.json', import.meta.url), 'utf8');
 const catalogue = JSON.parse(catalogueText);
@@ -141,7 +142,13 @@ test('published catalogue distinguishes seventeen integrated routes, deferred ca
   const debyeRoute = getSolver('first-party-debye-point-scattering');
   assert.equal(typeof debyeRoute.run, 'function');
   assert.deepEqual(Object.keys(debyeRoute.inputExample).sort(), ['coordinatesReduced', 'name', 'qValuesReduced', 'siteLabels', 'weightsReduced']);
-  assert.equal(debyeRoute.curatedExamples.length, 4);
+  assert.equal(debyeRoute.curatedExamples.length, 6);
+  assert.deepEqual(debyeRoute.curatedExamples.slice(0, 4).map(item => item.id), [
+    'equal_pair_3_4_5', 'signed_pair_zero_forward', 'signed_triangle_3_4_5', 'rotated_scaled_translated_weight_scaled_triangle',
+  ]);
+  assert.deepEqual(debyeRoute.curatedExamples.slice(4).map(item => item.id), debyeQ.cases.map(item => item.id));
+  assert.deepEqual(debyeRoute.curatedExamples.slice(4).map(item => item.input), debyeQ.cases.map(item => item.input));
+  assert.deepEqual(debyeRoute.inputExample, debyeRoute.curatedExamples[0].input);
   assert.match(debye.proofStatus, /browser verification is required before acceptance/u);
   const signedTorsion = implemented.find(candidate => candidate.id === 'first-party-signed-torsion-geometry');
   assert.match(signedTorsion.reason, /original first-party geometric signed-dihedral descriptor/u);
