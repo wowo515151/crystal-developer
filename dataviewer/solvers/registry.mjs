@@ -47,6 +47,12 @@ const firstPartyGraphAutomorphismExamples = [
   { id: "cycle4-uncolored", label: "Cycle of four vertices", input: {"name":"cycle4-uncolored","coordinatesAngstrom":[[0,0,0],[2,0,0],[3,1,0],[0,3,0]],"siteLabels":["P","Q","R","S"],"vertexClasses":[0,0,0,0],"edges":[[0,1],[1,2],[2,3],[0,3]]} },
   { id: "cycle4-alternating-classes", label: "Cycle with alternating classes", input: {"name":"cycle4-alternating-classes","coordinatesAngstrom":[[0,0,0],[2,0,0],[3,1,0],[0,3,0]],"siteLabels":["P","Q","R","S"],"vertexClasses":[0,1,0,1],"edges":[[0,1],[1,2],[2,3],[0,3]]} },
 ];
+const openChemLibMMFF94Examples = [
+  { id: 'ocl-methane', label: 'Methane · MMFF94', input: { smiles: 'C', maxIterations: 1000 } },
+  { id: 'ocl-ethane', label: 'Ethane · MMFF94', input: { smiles: 'CC', maxIterations: 1000 } },
+  { id: 'ocl-cyclopropane', label: 'Cyclopropane · MMFF94', input: { smiles: 'C1CC1', maxIterations: 1000 } },
+  { id: 'ocl-benzene', label: 'Benzene · MMFF94', input: { smiles: 'c1ccccc1', maxIterations: 1000 } },
+];
 export const solverRegistry = Object.freeze([Object.freeze({
   id: 'openchemlib-mmff94',
   name: 'OpenChemLib MMFF94 minimizer',
@@ -55,6 +61,7 @@ export const solverRegistry = Object.freeze([Object.freeze({
   browserExecution: 'The OpenChemLib JavaScript package is loaded as a pinned same-origin module and runs in a disposable browser worker.',
   outputEvidence: 'Reports initial and minimized MMFF94 total energy, minimizer return code, atom count, and the minimized coordinates as XYZ.',
   inputExample: { smiles: 'CCO', maxIterations: 1000 },
+  curatedExamples: openChemLibMMFF94Examples,
   evidence: [
     { title: 'OpenChemLib ForceFieldMMFF94 API', url: 'https://cheminfo.github.io/openchemlib-js/classes/ForceFieldMMFF94.html', checkedAt: '2026-12-05' },
     { title: 'OpenChemLib ConformerGenerator API', url: 'https://cheminfo.github.io/openchemlib-js/classes/ConformerGenerator.html', checkedAt: '2026-12-05' },

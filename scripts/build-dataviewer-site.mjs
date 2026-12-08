@@ -241,6 +241,15 @@ assert.equal(firstPartyHuckelFusedFixture.tolerances.sitePopulation, 1e-9);
 assert.equal(firstPartyHuckelFusedFixture.tolerances.bondOrder, 1e-9);
 
 // This exact source-only fixture is read from tests/fixtures and is never staged into dist.
+const openChemLibVarietyFixturePath = 'tests/fixtures/openchemlib-mmff94-variety-contract.json';
+const openChemLibVarietyFixtureBytes = readFileSync(path.join(root, openChemLibVarietyFixturePath));
+const openChemLibVarietyFixtureSha256 = sha256(openChemLibVarietyFixtureBytes);
+assert.equal(openChemLibVarietyFixtureSha256, '0ff646b4d2ece44d7930d5f667ec1d8af92f505331428836bce2496423b0e220', 'OpenChemLib variety contract must retain exact frozen bytes');
+assert.equal(openChemLibVarietyFixtureBytes.length, 1367, 'OpenChemLib variety contract must retain exact frozen bytes');
+assert.equal(openChemLibVarietyFixtureBytes.includes(0x0d), false, 'OpenChemLib variety contract must retain LF bytes');
+const openChemLibVarietyFixture = JSON.parse(openChemLibVarietyFixtureBytes.toString('utf8'));
+assert.equal(openChemLibVarietyFixture.schema, 'crystaldeveloper.openchemlib-mmff94-variety-contract.v1');
+assert.deepEqual(openChemLibVarietyFixture.cases.map(item => item.id), ['ocl-methane','ocl-ethane','ocl-cyclopropane','ocl-benzene']);
 const firstPartyMorseBondGraphFixturePath = 'tests/fixtures/first-party-morse-bond-graph-reference.json';
 const firstPartyMorseBondGraphFixtureBytes = readFileSync(path.join(root, firstPartyMorseBondGraphFixturePath));
 const firstPartyMorseBondGraphFixtureSha256 = sha256(firstPartyMorseBondGraphFixtureBytes);
@@ -398,6 +407,13 @@ const record = {
       conditionalBothActorsBothPhases: firstPartyGraphAutomorphismFixture.counts.conditionalBothActorsBothPhases,
       rawBrowserObservations: 0,
       note: 'Frozen finite graph descriptor expectations; fixture remains source-only and is not copied into the public bundle.' },
+    openChemLibVarietySourceGate: { sourceOnly: true, path: openChemLibVarietyFixturePath,
+      bytes: openChemLibVarietyFixtureBytes.length, sha256: openChemLibVarietyFixtureSha256,
+      caseIds: openChemLibVarietyFixture.cases.map(item => item.id),
+      expectedExplicitAtomCounts: openChemLibVarietyFixture.cases.map(item => item.expectedExplicitAtoms),
+      units: openChemLibVarietyFixture.units, tolerances: openChemLibVarietyFixture.tolerances,
+      numericEnergyReferences: 0, publicBundleCopy: false,
+      note: 'Source-only structural expectations for four bounded OCL chooser inputs; no target energies are frozen and the fixture is not copied into the public bundle.' },
     firstPartyMorseBondGraphSourceGate: {
       sourceOnly: true,
       path: firstPartyMorseBondGraphFixturePath,

@@ -1,0 +1,66 @@
+{
+  "schema": "crystaldeveloper.openchemlib-mmff94-variety-contract.v1",
+  "units": {
+    "energy": "kcal/mol",
+    "coordinates": "Angstrom"
+  },
+  "tolerances": {
+    "energyIncreaseMaximum": 1e-08,
+    "humanScriptEnergyParityAbsolute": 1e-10,
+    "humanScriptCoordinateParityMaximumAngstrom": 1e-08
+  },
+  "cases": [
+    {
+      "id": "ocl-methane",
+      "label": "Methane · MMFF94",
+      "input": {
+        "smiles": "C",
+        "maxIterations": 1000
+      },
+      "expectedFormula": {
+        "C": 1,
+        "H": 4
+      },
+      "expectedExplicitAtoms": 5
+    },
+    {
+      "id": "ocl-ethane",
+      "label": "Ethane · MMFF94",
+      "input": {
+        "smiles": "CC",
+        "maxIterations": 1000
+      },
+      "expectedFormula": {
+        "C": 2,
+        "H": 6
+      },
+      "expectedExplicitAtoms": 8
+    },
+    {
+      "id": "ocl-cyclopropane",
+      "label": "Cyclopropane · MMFF94",
+      "input": {
+        "smiles": "C1CC1",
+        "maxIterations": 1000
+      },
+      "expectedFormula": {
+        "C": 3,
+        "H": 6
+      },
+      "expectedExplicitAtoms": 9
+    },
+    {
+      "id": "ocl-benzene",
+      "label": "Benzene · MMFF94",
+      "input": {
+        "smiles": "c1ccccc1",
+        "maxIterations": 1000
+      },
+      "expectedFormula": {
+        "C": 6,
+        "H": 6
+      },
+      "expectedExplicitAtoms": 12
+    }
+  ]
+}
