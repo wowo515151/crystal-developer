@@ -49,6 +49,8 @@ const pairHistogramChooserCases = JSON.parse(JSON.stringify(pairHistogram.cases)
 const sphereUnion = fixture('./fixtures/first-party-sphere-union-area-reference.json', '42dbe097002714db3ed67515af035df83f2d9b0e2e4802aaeed690710e3a5df2', 3415);
 const sphereUnionChooserCases = ['disjoint-spheres', 'equal-partial-overlap-x-axis', 'unequal-concentric-containment']
   .map(id => ({ id, input: sphereUnion.cases.find(item => item.id === id).input }));
+const coulombMatrixSpectrum = fixture('./fixtures/first-party-coulomb-matrix-spectrum-reference.json', 'fa55020b365649a3967bb5bf55f8f65d2979eb775663002ad398be85f5e39f00', 1944);
+const coulombMatrixSpectrumChooserCases = coulombMatrixSpectrum.cases.map(item => ({ id: item.id, input: item.input }));
 assert.equal(debyeQ.rootReference.sha256, '7b624a935f295757fed5a9a502a8ac4034a6ae6d7b9805d791f3f89f5eb01530');
 assert.deepEqual(debyeQ.tolerances, debye.tolerances);
 const signedTorsion = fixture('./fixtures/first-party-signed-torsion-geometry-reference.json', 'd6ddbe62a0ade9bfc3bd3cc473a0deb32574478b211ef99d8dc2c5a0d58e7a56', 111621);
@@ -60,7 +62,7 @@ const openChemLibVariety = fixture('./fixtures/openchemlib-mmff94-variety-contra
 const qftVariety = fixture('./fixtures/qft-rhf-sto3g-curated-inputs.json', 'cf35eca385e2f9e19078b73a40b327713cf885e0cff37d24d9ed654560fd140e', 7363);
 
 const massWeightedAnmExamples = [{"id":"mass-anm-tetrahedron-unit-full","input":{"name":"mass-anm-tetrahedron-unit-full","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":1,"relativeMasses":[1,1,1,1]}},{"id":"mass-anm-tetrahedron-uniform4-full","input":{"name":"mass-anm-tetrahedron-uniform4-full","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":1,"relativeMasses":[4,4,4,4]}},{"id":"mass-anm-tetrahedron-heavy-apex-full","input":{"name":"mass-anm-tetrahedron-heavy-apex-full","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":1,"relativeMasses":[4,1,1,1]}},{"id":"mass-anm-tetrahedron-heavy-apex-lowest-pair","input":{"name":"mass-anm-tetrahedron-heavy-apex-lowest-pair","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":2,"springScale":1,"relativeMasses":[4,1,1,1]}},{"id":"mass-anm-tetrahedron-heavy-apex-spring4","input":{"name":"mass-anm-tetrahedron-heavy-apex-spring4","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":4,"relativeMasses":[4,1,1,1]}}];
-test('script list exposes one hundred four curated inputs while preserving every prior input', () => {
+test('script list exposes one hundred six curated inputs while preserving every prior input', () => {
   assert.equal(massWeightedAnmExamples.length, 5);
   for (const item of massWeightedAnmExamples) assert.deepEqual(Object.keys(item.input), ['name','coordinatesAngstrom','cutoffAngstrom','modeCount','springScale','relativeMasses']);
   const routes = new Map(publicSolverList().map(entry => [entry.id, entry]));
@@ -79,6 +81,7 @@ test('script list exposes one hundred four curated inputs while preserving every
     ['first-party-debye-point-scattering', [...debye.cases.map(item => ({ id: item.input.name, input: item.input })), ...debyeQ.cases.map(item => ({ id: item.id, input: item.input }))]],
     ['first-party-pair-distance-histogram', pairHistogramChooserCases.map(item => ({ id: item.id, input: item.input }))],
     ['first-party-sphere-union-area', sphereUnionChooserCases],
+    ['first-party-coulomb-matrix-spectrum', coulombMatrixSpectrumChooserCases],
     ['first-party-signed-torsion-geometry', signedTorsion.cases],
     ['first-party-morse-bond-graph', morse.cases],
     ['first-party-graph-automorphism', graphAutomorphism.cases],
@@ -97,7 +100,7 @@ test('script list exposes one hundred four curated inputs while preserving every
       count++;
     }
   }
-  assert.equal(count, 104);
+  assert.equal(count, 106);
   const allListed = publicSolverList().flatMap(route => route.examples.map(item => `${route.id}:${item.id}`)).sort();
   assert.deepEqual(allListed, [
     'qft-rhf-sto3g:qft-ammonia-pyramidal-single-point', 'qft-rhf-sto3g:qft-methane-tetrahedral-single-point', 'qft-rhf-sto3g:qft-water-bent-single-point',
@@ -149,7 +152,9 @@ test('script list exposes one hundred four curated inputs while preserving every
     'first-party-graph-automorphism:cycle4-uncolored', 'first-party-graph-automorphism:cycle4-alternating-classes',
     'first-party-sphere-union-area:disjoint-spheres', 'first-party-sphere-union-area:equal-partial-overlap-x-axis',
     'first-party-sphere-union-area:unequal-concentric-containment',
-  ].sort(), 'three sphere choices are added to the 101 existing curated inputs');
+    'first-party-coulomb-matrix-spectrum:homonuclear-hydrogen-pair',
+    'first-party-coulomb-matrix-spectrum:equilateral-hydrogen-trimer-degenerate-spectrum',
+  ].sort(), 'two Coulomb-spectrum choices are added to the 104 existing curated inputs');
   const qftRoute = routes.get('qft-rhf-sto3g');
   assert.deepEqual(qftRoute.inputExample, { xyzText: '2\nH2 at 0.735 angstrom\nH 0.000000 0.000000 0.000000\nH 0.735000 0.000000 0.000000', charge: 0, multiplicity: 1, basis: 'STO-3G' });
   assert.deepEqual(qftRoute.examples.map(item => item.id), qftVariety.cases.map(item => item.id));
@@ -219,6 +224,12 @@ test('script list exposes one hundred four curated inputs while preserving every
   assert.deepEqual(sphereUnionRoute.examples.map(item => item.input), sphereUnionChooserCases.map(item => item.input));
   assert.ok(sphereUnionRoute.examples.every(item => Object.keys(item).sort().join(',') === 'id,input,label'),
     'sphere chooser entries expose caller inputs, not expected reference values');
+  const coulombMatrixSpectrumRoute = routes.get('first-party-coulomb-matrix-spectrum');
+  assert.deepEqual(coulombMatrixSpectrumRoute.inputExample, coulombMatrixSpectrum.cases[0].input);
+  assert.deepEqual(coulombMatrixSpectrumRoute.examples.map(item => item.id), coulombMatrixSpectrumChooserCases.map(item => item.id));
+  assert.deepEqual(coulombMatrixSpectrumRoute.examples.map(item => item.input), coulombMatrixSpectrumChooserCases.map(item => item.input));
+  assert.ok(coulombMatrixSpectrumRoute.examples.every(item => Object.keys(item).sort().join(',') === 'id,input,label'),
+    'Coulomb-spectrum chooser entries expose caller inputs, not expected reference values');
   assert.deepEqual(routes.get('first-party-signed-torsion-geometry').inputExample, routes.get('first-party-signed-torsion-geometry').examples[0].input);
   const morseRoute = routes.get('first-party-morse-bond-graph');
   assert.equal(morseRoute.examples.length, 4);

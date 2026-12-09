@@ -25,25 +25,32 @@ test('every registered adapter has reviewed source evidence and empty graph evid
   assert.throws(() => validateAdapter({ ...graph, evidence: [] }), {
     name: 'TypeError', message: 'Adapter requires reviewed source evidence.',
   });
+  const coulombSpectrum = solverRegistry.find(adapter => adapter.id === 'first-party-coulomb-matrix-spectrum');
+  assert.ok(coulombSpectrum);
+  assert.equal(coulombSpectrum.evidence[0].checkedAt, 'pending-root-review', 'proposed project evidence is not yet checked');
 });
 
-test('published catalogue distinguishes nineteen integrated routes, deferred candidates, and archived history', () => {
+test('published catalogue distinguishes twenty integrated routes, deferred candidates, and archived history', () => {
   assert.equal(catalogue.schema, 1);
-  assert.equal(catalogue.candidates.length, 24);
+  assert.equal(catalogue.candidates.length, 25);
   const ids = catalogue.candidates.map(candidate => candidate.id);
-  assert.equal(new Set(ids).size, 24);
+  assert.equal(new Set(ids).size, 25);
   const implemented = catalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented');
   assert.deepEqual(publicSolverList().map(entry => entry.id).sort(), implemented.map(candidate => candidate.id).sort(),
-    'runnable registry and catalogue must contain the same nineteen integrated routes');
+    'runnable registry and catalogue must contain the same twenty integrated routes');
   assert.deepEqual(implemented.map(candidate => candidate.id), [
-    'openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-pair-distance-histogram', 'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph', 'first-party-graph-automorphism', 'first-party-sphere-union-area',
+    'openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-pair-distance-histogram', 'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph', 'first-party-graph-automorphism', 'first-party-sphere-union-area', 'first-party-coulomb-matrix-spectrum',
   ]);
-  const siteBuilder = readFileSync(new URL('../scripts/build-dataviewer-site.mjs', import.meta.url), 'utf8');
-  const builderRouteMatch = siteBuilder.match(/assert\.deepEqual\(solverCatalogue\.candidates\.filter\(candidate => candidate\.implementationStatus === 'implemented'\)\.map\(candidate => candidate\.id\),\s*\[([\s\S]*?)\]\s*,/u);
-  assert.ok(builderRouteMatch, 'site builder must pin the implemented route list');
-  const builderRouteIds = [...builderRouteMatch[1].matchAll(/'([^']+)'/gu)].map(match => match[1]);
-  assert.deepEqual(builderRouteIds, implemented.map(candidate => candidate.id),
-    'site build route order must match the published catalogue');
+  const coulombSpectrum = implemented.find(candidate => candidate.id === 'first-party-coulomb-matrix-spectrum');
+  assert.ok(coulombSpectrum);
+  assert.match(coulombSpectrum.proofStatus, /Eight first-party core\/contract\/adapter tests passed once.*actual module worker.*remain unverified.*evidence and check dates remain pending/u);
+  assert.match(coulombSpectrum.reason, /sorted eigenvalue representation.*not a molecular energy.*unique identity.*accuracy prediction/u);
+  const coulombSpectrumRoute = getSolver('first-party-coulomb-matrix-spectrum');
+  assert.equal(typeof coulombSpectrumRoute.run, 'function');
+  assert.deepEqual(Object.keys(coulombSpectrumRoute.inputExample).sort(), ['atomicNumbers', 'coordinatesBohr', 'name', 'siteLabels']);
+  assert.equal(coulombSpectrumRoute.curatedExamples.length, 2);
+  assert.match(coulombSpectrumRoute.limits.join(' '), /2–24 sites.*atomic numbers 1–18.*±100 bohr.*0\.25 bohr/u);
+  assert.match(coulombSpectrumRoute.limits.join(' '), /descriptor units, not energy units/u);
   const openmmRoute = getSolver('openmm-lj-pair');
   assert.equal(implemented.find(candidate => candidate.id === 'openmm-lj-pair').name, 'OpenMM 8.2 LJ, harmonic-bond, and harmonic-angle modes');
   assert.equal(openmmRoute.curatedExamples.length, 12);

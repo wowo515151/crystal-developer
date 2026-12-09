@@ -1,0 +1,52 @@
+{
+  "schema": "crystaldeveloper.first-party-coulomb-matrix-spectrum-reference.v1",
+  "canonicalTechniqueId": "first-party-coulomb-matrix-spectrum",
+  "inputProtocol": {
+    "exactFields": ["name", "atomicNumbers", "coordinatesBohr", "siteLabels"],
+    "coordinates": "bohr",
+    "atomicNumberRange": [1, 18],
+    "atomCountRange": [2, 24]
+  },
+  "formula": {
+    "diagonal": "0.5 * Z_i^2.4",
+    "offDiagonal": "Z_i * Z_j / r_ij with r in bohr"
+  },
+  "tolerance": {
+    "eigenvalueAbsolute": 2e-11,
+    "invariantRelative": 2e-9,
+    "rigidTransformAbsolute": 2e-9
+  },
+  "cases": [
+    {
+      "id": "homonuclear-hydrogen-pair",
+      "input": {
+        "name": "homonuclear-hydrogen-pair",
+        "atomicNumbers": [1, 1],
+        "coordinatesBohr": [[-1, 0, 0], [1, 0, 0]],
+        "siteLabels": ["H1", "H2"]
+      },
+      "matrix": [[0.5, 0.5], [0.5, 0.5]],
+      "expectedEigenvaluesAscending": [0, 1],
+      "expectedTrace": 1,
+      "expectedFrobeniusNorm": 1
+    },
+    {
+      "id": "equilateral-hydrogen-trimer-degenerate-spectrum",
+      "input": {
+        "name": "equilateral-hydrogen-trimer-degenerate-spectrum",
+        "atomicNumbers": [1, 1, 1],
+        "coordinatesBohr": [[0, 0, 0], [2, 0, 0], [1, 1.7320508075688772, 0]],
+        "siteLabels": ["H1", "H2", "H3"]
+      },
+      "matrix": "0.5 on every entry, within binary64 coordinate rounding",
+      "expectedEigenvaluesAscending": [0, 0, 1.5],
+      "expectedTrace": 1.5,
+      "expectedFrobeniusNorm": 1.5,
+      "degeneracyPolicy": "Repeated eigenvalues are valid; no eigenvectors or unique axes are asserted."
+    }
+  ],
+  "additionalAnalyticChecks": [
+    "For any two-atom case, compare sorted eigenvalues with (a+d ± sqrt((a-d)^2 + 4b^2))/2 using independently constructed matrix entries.",
+    "For every result, sum(eigenvalues) equals the matrix trace and sum(eigenvalues^2) equals the squared matrix Frobenius norm within the frozen scale tolerance."
+  ]
+}

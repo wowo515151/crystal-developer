@@ -82,9 +82,9 @@ const orbitalNoticesBytes = validated.noticesBytes, orbitalSummary = validated.s
 const solverCataloguePath = path.join(dist, 'dataviewer/solvers/catalogue.json');
 const solverCatalogueBytes = readFileSync(solverCataloguePath);
 const solverCatalogue = JSON.parse(solverCatalogueBytes);
-assert.equal(solverCatalogue.candidates?.length, 24, 'release must publish the full reviewed browser solver catalogue');
+assert.equal(solverCatalogue.candidates?.length, 25, 'release must publish the full reviewed browser solver catalogue');
 assert.deepEqual(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented').map(candidate => candidate.id),
-  ['openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-pair-distance-histogram', 'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph', 'first-party-graph-automorphism', 'first-party-sphere-union-area'], 'only the nineteen registered local browser adapters are integrated in this release');
+  ['openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-pair-distance-histogram', 'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph', 'first-party-graph-automorphism', 'first-party-sphere-union-area', 'first-party-coulomb-matrix-spectrum'], 'only the twenty registered local browser adapters are integrated in this release');
 assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'research-only').length, 0,
   'all research-only candidates must either be integrated or explicitly deferred for this release');
 assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 5);
@@ -256,6 +256,21 @@ const sphereUnionFixtureSourceGate = { sourceOnly: true, path: firstPartySphereU
   bytes: firstPartySphereUnionFixtureBytes.length, sha256: firstPartySphereUnionFixtureSha256,
   caseIds: firstPartySphereUnionFixture.cases.map(item => item.id),
   note: 'Pinned analytic and fixed-overlap references for owned source/browser checks. The fixture body is not copied into the public site.' };
+const firstPartyCoulombMatrixSpectrumFixturePath = 'tests/fixtures/first-party-coulomb-matrix-spectrum-reference.json';
+const firstPartyCoulombMatrixSpectrumFixtureBytes = readFileSync(path.join(root, firstPartyCoulombMatrixSpectrumFixturePath));
+const firstPartyCoulombMatrixSpectrumFixtureSha256 = sha256(firstPartyCoulombMatrixSpectrumFixtureBytes);
+assert.equal(firstPartyCoulombMatrixSpectrumFixtureSha256, 'fa55020b365649a3967bb5bf55f8f65d2979eb775663002ad398be85f5e39f00', 'frozen Coulomb-spectrum reference changed');
+assert.equal(firstPartyCoulombMatrixSpectrumFixtureBytes.length, 1944, 'Coulomb-spectrum fixture must retain exact bytes');
+assert.equal(firstPartyCoulombMatrixSpectrumFixtureBytes.includes(0x0d), false, 'Coulomb-spectrum fixture must be LF-only');
+const firstPartyCoulombMatrixSpectrumFixture = JSON.parse(firstPartyCoulombMatrixSpectrumFixtureBytes.toString('utf8'));
+assert.equal(firstPartyCoulombMatrixSpectrumFixture.schema, 'crystaldeveloper.first-party-coulomb-matrix-spectrum-reference.v1');
+assert.deepEqual(firstPartyCoulombMatrixSpectrumFixture.cases.map(item => item.id), [
+  'homonuclear-hydrogen-pair', 'equilateral-hydrogen-trimer-degenerate-spectrum',
+]);
+const firstPartyCoulombMatrixSpectrumSourceGate = { sourceOnly: true, path: firstPartyCoulombMatrixSpectrumFixturePath,
+  bytes: firstPartyCoulombMatrixSpectrumFixtureBytes.length, sha256: firstPartyCoulombMatrixSpectrumFixtureSha256,
+  caseIds: firstPartyCoulombMatrixSpectrumFixture.cases.map(item => item.id),
+  note: 'Frozen analytic development references for owned checks only. The fixture body is not copied into the public site.' };
 const firstPartyHuckelFusedFixturePath = 'tests/fixtures/huckel-fused-graph-reference.json';
 const firstPartyHuckelFusedFixtureBytes = readFileSync(path.join(root, firstPartyHuckelFusedFixturePath));
 const firstPartyHuckelFusedFixtureSha256 = sha256(firstPartyHuckelFusedFixtureBytes);
@@ -530,7 +545,7 @@ const record = {
       tolerancePolicy: lammpsLJCuratedFixture.tolerancePolicy,
       note: 'Frozen analytic development references for the existing two-site reduced LJ route; fixture remains source-only and does not claim new-engine qualification or physical accuracy.' },
     firstPartySphereUnionReferenceSourceGate: sphereUnionFixtureSourceGate,
-    note: 'Current catalogue entries exclude separately preserved archived research history. Nineteen routes are integrated: six external engines and thirteen original first-party techniques.' },
+    note: 'Current catalogue entries exclude separately preserved archived research history. Twenty routes are integrated: six external engines and fourteen original first-party techniques.' },
   orbitalLibrary: { path: 'dataviewer/orbitals/library.json', sha256: sha256(orbitalManifestBytes),
     sourceRepository: orbitalManifest.sourceRepository, sourceRef: orbitalManifest.sourceRef,
     sourceCommit: orbitalManifest.sourceCommit, workflowRunId: orbitalManifest.workflowRunId,

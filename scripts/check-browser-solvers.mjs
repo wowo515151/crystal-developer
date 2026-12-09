@@ -18,7 +18,7 @@ const REPORT = path.join(OUTPUT, 'solver-browser.json');
 const SITE_ROOT = path.resolve('dist');
 const MAX_JSON = 1_000_000;
 const MAX_PNG = 8 * 1024 * 1024;
-const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'huckel-fused-six-six.png', 'huckel-fused-five-seven.png', 'first-party-gnm-cube.png', 'first-party-anm-tetrahedron.png', 'first-party-distance-geometry-tetrahedron.png', 'first-party-proper-superposition.png', 'first-party-mass-inertia.png', 'first-party-point-charge-coulomb.png', 'first-party-coulomb-field-probes.png', 'first-party-debye-point-scattering.png', 'first-party-pair-distance-histogram.png', 'first-party-signed-torsion-geometry.png', 'lammps-harmonic-valence.png', 'lammps-harmonic-dihedral-cis-plus-n1.png', 'lammps-harmonic-dihedral-trans-plus-n1.png', 'lammps-harmonic-dihedral-orthogonal-minus-n2.png', 'lammps-harmonic-dihedral-orthogonal-plus-n0.png', 'lammps-harmonic-dihedral-cis-minus-n0.png', 'lammps-harmonic-dihedral-two-components-mixed-bond.png', 'first-party-anm-mass-unit-full.png', 'first-party-anm-mass-uniform4-full.png', 'first-party-anm-mass-heavy-apex-full.png', 'first-party-anm-mass-heavy-apex-lowest-pair.png', 'first-party-anm-mass-heavy-apex-spring4.png', 'first-party-morse-bond-graph.png', 'first-party-graph-automorphism.png', 'openchemlib-benzene-mmff94.png', 'nmajs-gnm-star.png', 'first-party-sphere-union-area-overlap.png', 'first-party-sphere-union-area-max-bounds.png']);
+const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'huckel-fused-six-six.png', 'huckel-fused-five-seven.png', 'first-party-gnm-cube.png', 'first-party-anm-tetrahedron.png', 'first-party-distance-geometry-tetrahedron.png', 'first-party-proper-superposition.png', 'first-party-mass-inertia.png', 'first-party-point-charge-coulomb.png', 'first-party-coulomb-field-probes.png', 'first-party-debye-point-scattering.png', 'first-party-pair-distance-histogram.png', 'first-party-signed-torsion-geometry.png', 'lammps-harmonic-valence.png', 'lammps-harmonic-dihedral-cis-plus-n1.png', 'lammps-harmonic-dihedral-trans-plus-n1.png', 'lammps-harmonic-dihedral-orthogonal-minus-n2.png', 'lammps-harmonic-dihedral-orthogonal-plus-n0.png', 'lammps-harmonic-dihedral-cis-minus-n0.png', 'lammps-harmonic-dihedral-two-components-mixed-bond.png', 'first-party-anm-mass-unit-full.png', 'first-party-anm-mass-uniform4-full.png', 'first-party-anm-mass-heavy-apex-full.png', 'first-party-anm-mass-heavy-apex-lowest-pair.png', 'first-party-anm-mass-heavy-apex-spring4.png', 'first-party-morse-bond-graph.png', 'first-party-graph-automorphism.png', 'openchemlib-benzene-mmff94.png', 'nmajs-gnm-star.png', 'first-party-sphere-union-area-overlap.png', 'first-party-sphere-union-area-max-bounds.png', 'first-party-coulomb-matrix-spectrum.png']);
 const LAMMPS_ASSET_PREFIX = 'assets/solvers/lammps-js-1.6.2-c6e5499/';
 const LAMMPS_ARCHIVE_MAX_BYTES = 100 * 1024 * 1024;
 const LAMMPS_MODULE_MAX_BYTES = 20 * 1024 * 1024;
@@ -576,6 +576,19 @@ async function run() {
     caseIds: sphereUnionFixture.cases.map(item => item.id), sourceOnly: true,
     scope: 'Three exact geometric cases, two fixed overlap references and two near-concentric containment cases; no physical solvent or global accuracy claim.',
   });
+  const coulombSpectrumFixtureBytes = readFileSync(new URL('../tests/fixtures/first-party-coulomb-matrix-spectrum-reference.json', import.meta.url));
+  const coulombSpectrumFixtureSha256 = sha256(coulombSpectrumFixtureBytes);
+  assert.equal(coulombSpectrumFixtureSha256, 'fa55020b365649a3967bb5bf55f8f65d2979eb775663002ad398be85f5e39f00');
+  assert.equal(coulombSpectrumFixtureBytes.length, 1944);
+  assert.equal(coulombSpectrumFixtureBytes.includes(0x0d), false);
+  const coulombSpectrumFixture = JSON.parse(coulombSpectrumFixtureBytes.toString('utf8'));
+  assert.equal(coulombSpectrumFixture.schema, 'crystaldeveloper.first-party-coulomb-matrix-spectrum-reference.v1');
+  assert.deepEqual(coulombSpectrumFixture.cases.map(item => item.id), ['homonuclear-hydrogen-pair', 'equilateral-hydrogen-trimer-degenerate-spectrum']);
+  check('first-party-coulomb-matrix-spectrum-source-only-analytic-fixture-bound', {
+    sourceOnly: true, path: 'tests/fixtures/first-party-coulomb-matrix-spectrum-reference.json',
+    bytes: 1944, sha256: coulombSpectrumFixtureSha256, caseIds: coulombSpectrumFixture.cases.map(item => item.id),
+    note: 'Exposed analytic development references; not blind validation or browser observations. Fixture body stays outside the public site.',
+  });
   const firstPartySignedTorsionFixtureBytes = readFileSync(new URL('../tests/fixtures/first-party-signed-torsion-geometry-reference.json', import.meta.url));
   const firstPartySignedTorsionFixtureSha256 = sha256(firstPartySignedTorsionFixtureBytes);
   assert.equal(firstPartySignedTorsionFixtureSha256, 'd6ddbe62a0ade9bfc3bd3cc473a0deb32574478b211ef99d8dc2c5a0d58e7a56');
@@ -891,6 +904,13 @@ async function run() {
     if (sphereUnionWorkerUrls.length < 32) sphereUnionWorkerUrls.push(worker.url());
     else sphereUnionWorkerUrlOverflow++;
   });
+  const coulombSpectrumWorkerUrls = [];
+  let coulombSpectrumWorkerUrlOverflow = 0;
+  page.on('worker', worker => {
+    if (!worker.url().includes('first-party-coulomb-matrix-spectrum-worker.mjs')) return;
+    if (coulombSpectrumWorkerUrls.length < 32) coulombSpectrumWorkerUrls.push(worker.url());
+    else coulombSpectrumWorkerUrlOverflow++;
+  });
   const signedTorsionWorkerUrls = [];
   const openmmHarmonicWorkerUrls = [];
   const openmmHarmonicAngleWorkerUrls = [];
@@ -965,10 +985,10 @@ async function run() {
   check('first-party-huckel-license-resolves-to-exact-project-license-bytes', {
     publishedPath: 'LICENSE', bytes: projectLicense.bytes, sha256: projectLicense.sha256,
   });
-  await page.waitForFunction(() => document.querySelectorAll('#research-catalogue-list .research-candidate').length === 24, null, { timeout: 30000 });
-  assert.equal(await page.locator('#directory .solver-card').count(), 19, 'only the nineteen integrated browser routes should appear in the directory');
-  assert.match(await page.locator('#research-catalogue-title').textContent(), /24 candidates · 19 runnable here/u);
-  assert.equal(await page.locator('#research-catalogue-list .research-state.implemented').count(), 19);
+  await page.waitForFunction(() => document.querySelectorAll('#research-catalogue-list .research-candidate').length === 25, null, { timeout: 30000 });
+  assert.equal(await page.locator('#directory .solver-card').count(), 20, 'only the twenty integrated browser routes should appear in the directory');
+  assert.match(await page.locator('#research-catalogue-title').textContent(), /25 candidates · 20 runnable here/u);
+  assert.equal(await page.locator('#research-catalogue-list .research-state.implemented').count(), 20);
   assert.equal(await page.locator('#research-catalogue-list .research-state.research-only').count(), 0);
   assert.equal(await page.locator('#research-catalogue-list .research-state.skipped').count(), 5);
   await page.waitForFunction(() => document.querySelectorAll('#archived-research-candidate-list .research-candidate').length === 7);
@@ -983,8 +1003,8 @@ async function run() {
   assert.equal(await page.locator('#archived-research-candidate-list .research-state.implemented').count(), 0, 'archived history must never be presented as a current implemented route');
   assert.match(archivedText, /AlphaFold2 WebGPU\/WASM.*[\s\S]*optional remote MSA transfer[\s\S]*no app, service, model, or source was accessed/u);
   assert.match(archivedText, /MACE via SimpleAtom.*scoped reprioritization.*not a MACE feasibility finding.*no external service was accessed/u);
-  check('published-research-directory-separates-fifteen-integrated-routes-from-five-current-deferred-candidates', {
-    candidateCount: 24, implementedCount: 19, researchOnlyCount: 0, skippedCount: 5,
+  check('published-research-directory-separates-twenty-integrated-routes-from-five-current-deferred-candidates', {
+    candidateCount: 25, implementedCount: 20, researchOnlyCount: 0, skippedCount: 5,
     archivedCandidateCount: 7, archivedCandidateIds: ['alphafold3-server', 'terachem-cloud-tws', 'chemcompute-gamess', 'chemcompute-psi4', 'chemcompute-pyscf', 'alphafold2-gnps-browser', 'mace-simpleatom'],
   });
 
@@ -4475,6 +4495,116 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
     assert.match(result.provenance.model, /no atom typing or inferred bonds/u);
     return { metrics: actualMetrics, centeredCoordinates, nodeLabels: [...result.network.nodeLabels], edges: result.network.edges, nodeValues: result.network.nodeValues };
   };
+  await openSolver('first-party-coulomb-matrix-spectrum');
+  const coulombDefault = coulombSpectrumFixture.cases[0].input;
+  assert.deepEqual(JSON.parse(await page.locator('#input-json').inputValue()), coulombDefault);
+  const coulombObserved = [];
+  for (const fixtureCase of coulombSpectrumFixture.cases) {
+    await loadCuratedExample('first-party-coulomb-matrix-spectrum', fixtureCase.id, fixtureCase.input);
+    const human = await runLoadedHuman('first-party-coulomb-matrix-spectrum');
+    assert.notEqual((await page.locator('#viewer-status').textContent()).trim(), 'NO MODEL', `${fixtureCase.id}: XYZ structure reached the viewer`);
+    const scripted = await page.evaluate(async input => window.CrystalSolvers.run('first-party-coulomb-matrix-spectrum', input), fixtureCase.input);
+    assert.deepEqual(scripted, human, `${fixtureCase.id}: human and script results match`);
+    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#export-button').click()]);
+    assert.equal(download.suggestedFilename(), 'solver-result.json');
+    const exportPath = await download.path();
+    assert.ok(exportPath);
+    assert.deepEqual(JSON.parse(readFileSync(exportPath, 'utf8')), human, `${fixtureCase.id}: downloaded JSON equals validated human result`);
+    assert.equal(human.structure?.format, 'xyz');
+    assert.equal(human.structure?.units, 'Å');
+    const xyzRows = human.structure.data.trim().split('\n');
+    assert.equal(Number(xyzRows[0]), fixtureCase.input.atomicNumbers.length);
+    const symbols = fixtureCase.input.atomicNumbers.map(number => ({ 1: 'H', 2: 'He', 3: 'Li', 4: 'Be', 5: 'B', 6: 'C', 7: 'N', 8: 'O', 9: 'F', 10: 'Ne', 11: 'Na', 12: 'Mg', 13: 'Al', 14: 'Si', 15: 'P', 16: 'S', 17: 'Cl', 18: 'Ar' })[number]);
+    assert.deepEqual(xyzRows.slice(2).map(row => row.trim().split(/\s+/u)[0]), symbols, 'XYZ preserves supplied element numbers/order');
+    const displayedPoints = xyzRows.slice(2).map(row => row.trim().split(/\s+/u).slice(1).map(Number));
+    assert.ok(displayedPoints.flat().every(value => Number.isFinite(value) && Math.abs(value) <= 106));
+    for (let axis = 0; axis < 3; axis++) assert.ok(Math.abs(displayedPoints.reduce((sum, row) => sum + row[axis], 0)) <= 2e-9,
+      `${fixtureCase.id}: display coordinates are centered`);
+    const expected = fixtureCase.expectedEigenvaluesAscending;
+    assert.equal(human.metrics.length, expected.length + 3);
+    assert.equal(metric(human, 'Atom count')?.value, expected.length);
+    assert.equal(metric(human, 'Coulomb-matrix trace')?.units, 'descriptor units');
+    assert.equal(metric(human, 'Coulomb-matrix Frobenius norm')?.units, 'descriptor units');
+    assert.ok(Math.abs(metric(human, 'Coulomb-matrix trace').value - fixtureCase.expectedTrace) <= 2e-11);
+    assert.ok(Math.abs(metric(human, 'Coulomb-matrix Frobenius norm').value - fixtureCase.expectedFrobeniusNorm) <= 2e-11);
+    expected.forEach((value, index) => {
+      const row = metric(human, `Sorted eigenvalue ${index + 1}`);
+      assert.equal(row.units, 'descriptor units');
+      assert.ok(Math.abs(row.value - value) <= 2e-11, `${fixtureCase.id}: eigenvalue ${index + 1}`);
+    });
+    coulombObserved.push({ caseId: fixtureCase.id, humanScriptParity: true, exportMatchesValidatedResult: true,
+      metricCount: human.metrics.length, xyzUnit: human.structure?.units, viewerShown: true,
+      suppliedElementsAndCenteredCoordinates: true });
+  }
+  const maxCoulombCoordinates = [];
+  for (let x = 0; x < 3; x++) for (let y = 0; y < 3; y++) for (let z = 0; z < 3; z++) {
+    maxCoulombCoordinates.push([-100 + x * 0.25, -100 + y * 0.25, -100 + z * 0.25]);
+  }
+  const maxCoulombInput = { name: '24-site-display-extent', atomicNumbers: Array(24).fill(1),
+    coordinatesBohr: [...maxCoulombCoordinates.slice(0, 23), [100, 100, 100]],
+    siteLabels: Array.from({ length: 24 }, (_, index) => `H${index + 1}`) };
+  await page.locator('#input-json').fill(JSON.stringify(maxCoulombInput));
+  const maxCoulombHuman = await runLoadedHuman('first-party-coulomb-matrix-spectrum');
+  const maxCoulombScript = await page.evaluate(async input => window.CrystalSolvers.run('first-party-coulomb-matrix-spectrum', input), maxCoulombInput);
+  assert.deepEqual(maxCoulombScript, maxCoulombHuman, 'maximum-size human and script results match');
+  assert.equal(maxCoulombHuman.metrics.length, 27);
+  assert.equal(maxCoulombHuman.structure?.format, 'xyz');
+  assert.notEqual((await page.locator('#viewer-status').textContent()).trim(), 'NO MODEL');
+  assert.ok(await page.locator('#viewer-host canvas').count() > 0, 'maximum-size XYZ is presented in the 3D canvas');
+  const maxXyzRows = maxCoulombHuman.structure.data.trim().split('\n');
+  assert.equal(Number(maxXyzRows[0]), 24);
+  const maxDisplayedPoints = maxXyzRows.slice(2).map(row => row.trim().split(/\s+/u).slice(1).map(Number));
+  const maxDisplayedExtentAngstrom = Math.max(...maxDisplayedPoints.flat().map(Math.abs));
+  assert.ok(maxDisplayedExtentAngstrom > 100 && maxDisplayedExtentAngstrom <= 106,
+    `maximum accepted centered XYZ extent is bounded, got ${maxDisplayedExtentAngstrom} Å`);
+  for (let axis = 0; axis < 3; axis++) assert.ok(Math.abs(maxDisplayedPoints.reduce((sum, row) => sum + row[axis], 0)) <= 2e-8,
+    `maximum-size display coordinates are centered on axis ${axis}`);
+  await page.locator('#reset-camera').click();
+  const maxCoulombImage = await page.locator('#viewer-host canvas').first().screenshot();
+  const maxCoulombInk = sceneInkMetrics(maxCoulombImage, { region: { left: 0.12, right: 0.88, top: 0.12, bottom: 0.88 } });
+  assert.ok(maxCoulombInk.sceneInkPixels > 5_000, '24-site camera-reset screenshot contains visible 3D scene ink');
+  const maxCoulombShot = capture('first-party-coulomb-matrix-spectrum.png', maxCoulombImage);
+  coulombObserved.push({ caseId: 'maximum-accepted-24-site-display-extent', humanScriptParity: true,
+    metricCount: maxCoulombHuman.metrics.length, all24AtomsInXYZ: true, centered: true,
+    maxDisplayExtentAngstrom: maxDisplayedExtentAngstrom, viewerShown: true, cameraReset: true,
+    sceneInkPixels: maxCoulombInk.sceneInkPixels, screenshot: maxCoulombShot.name,
+    visualFitDisposition: 'screenshot retained for visual review; no broad molecule-fit claim' });
+  check('first-party-coulomb-matrix-spectrum-curated-plus-24-site-human-script-export-and-centered-xyz', {
+    fixtureSha256: coulombSpectrumFixtureSha256, cases: coulombObserved,
+    limits: 'Two frozen small analytic references; maximum-size case checks declared numeric/display bounds only. No blind validation, broad accuracy, physical observable, or route qualification.',
+  });
+  const invalidCoulomb = { ...coulombDefault, coordinatesBohr: [[0,0,0], [0,0,0]] };
+  await page.locator('#input-json').fill(JSON.stringify(invalidCoulomb));
+  await page.locator('#run-button').click();
+  await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'error', null, { timeout: 20000 });
+  assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}');
+  assert.equal(await page.locator('#export-button').isDisabled(), true);
+  assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'NO MODEL');
+  const pendingCoulomb = await page.evaluate(async input => {
+    const pending = window.CrystalSolvers.run('first-party-coulomb-matrix-spectrum', input);
+    document.querySelector('#cancel-button').click();
+    const [settled] = await Promise.allSettled([pending]);
+    return { state: settled.status, name: settled.reason?.name };
+  }, { name: 'cancel bounded spectrum worker', atomicNumbers: Array(24).fill(6),
+    coordinatesBohr: Array.from({ length: 24 }, (_, index) => [index * 1.5, 0, 0]),
+    siteLabels: Array.from({ length: 24 }, (_, index) => `C${index + 1}`) });
+  assert.deepEqual(pendingCoulomb, { state: 'rejected', name: 'AbortError' });
+  await page.locator('#clear-button').click();
+  assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}');
+  assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'NO MODEL');
+  const coulombWorkerObservations = coulombSpectrumWorkerUrls.map(raw => {
+    const url = new URL(raw); return { origin: url.origin, version: url.searchParams.get('v') };
+  });
+  assert.ok(coulombWorkerObservations.length >= 1);
+  assert.equal(coulombSpectrumWorkerUrlOverflow, 0);
+  for (const item of coulombWorkerObservations) { assert.equal(item.origin, new URL(normalizedBase).origin); assert.equal(item.version, EXPECTED_COMMIT); }
+  assert.deepEqual(await page.evaluate(() => window.__solverCheckCspViolations || []), []);
+  check('first-party-coulomb-matrix-spectrum-invalid-cancel-clear-and-same-origin-worker-csp', {
+    invalidRejectedBeforeWorker: true, cancellation: 'AbortError', clearRemovesOutputExportAndGeometry: true,
+    workerCount: coulombWorkerObservations.length, workerUrlOverflow: coulombSpectrumWorkerUrlOverflow,
+    sameOrigin: true, versionBoundToExpectedCommit: true, cspViolations: 0,
+  });
+
   await openSolver('first-party-signed-torsion-geometry');
   const evidenceDisclosure = page.locator('details.evidence-card');
   const evidenceDisclosureWasOpen = await evidenceDisclosure.evaluate(element => element.open);
@@ -4509,7 +4639,7 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
   assert.deepEqual(torsionApiChoices.getterExample.input, signedTorsionCases[0].input);
   assert.deepEqual(Object.keys(torsionApiChoices.getterExample.input).sort(), exactInputKeys, 'curated examples expose inputs only, not oracle outputs');
   const currentCuratedTotal = await page.evaluate(() => window.CrystalSolvers.list().reduce((sum, route) => sum + route.examples.length, 0));
-  assert.equal(currentCuratedTotal, 104);
+  assert.equal(currentCuratedTotal, 106);
   check('first-party-signed-torsion-geometry-six-input-only-curated-choices-and-schema', {
     caseIds: torsionApiChoices.examples.map(item => item.id), exampleCount: 6, exactInputKeys, getterReturnsFreshInputCopy: true,
     expectedOutputsEmbeddedInExamples: false, currentCuratedTotal,
@@ -5029,8 +5159,8 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
   assert.deepEqual(consoleErrors, [], 'solver browser run must not report console errors');
   assert.deepEqual(externalRequests, [], 'solver molecular inputs and calculations must remain same-origin');
   assert.equal(browserSignals.sameOriginHttpFailureCount, 0, 'same-origin requests must not return HTTP errors');
-  check('all-nineteen-solver-routes-zero-page-console-external-http-and-csp-errors', {
-    adapterRouteCount: 19, pageErrorCount: pageErrors.length, consoleErrorCount: consoleErrors.length,
+  check('all-twenty-solver-routes-zero-page-console-external-http-and-csp-errors', {
+    adapterRouteCount: 20, pageErrorCount: pageErrors.length, consoleErrorCount: consoleErrors.length,
     externalRequestCount: externalRequests.length, sameOriginHttpFailureCount: browserSignals.sameOriginHttpFailureCount,
     sameOriginHttpFailureSamples: browserSignals.sameOriginHttpFailures.slice(0, 8),
     sameOriginRequestFailureCount: browserSignals.sameOriginRequestFailureCount,
@@ -5038,7 +5168,7 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
     requestFailureScope: 'Diagnostic only; may include worker termination during explicit cancellation or clear.',
     cspViolationCount: cspReport.count, cspSamples: cspReport.events.slice(0, 8),
   });
-  assert.equal(evidence.checks.length, 172, 'the prior 168 rows and four sphere-union checks are retained');
+  assert.equal(evidence.checks.length, 175, 'the prior 172 rows and three Coulomb-spectrum checks are retained');
 }
 
 try {

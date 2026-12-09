@@ -20,6 +20,7 @@ import { runFirstPartySphereUnionArea } from './adapters/first-party-sphere-unio
 import { runFirstPartySignedTorsionGeometry } from './adapters/first-party-signed-torsion-geometry-adapter.mjs';
 import { runFirstPartyMorseBondGraph } from './adapters/first-party-morse-bond-graph-adapter.mjs';
 import { runFirstPartyGraphAutomorphism } from './adapters/first-party-graph-automorphism-adapter.mjs';
+import { runFirstPartyCoulombMatrixSpectrum } from './adapters/first-party-coulomb-matrix-spectrum-adapter.mjs';
 
 const firstPartyMorseBondGraphExamples = [
   { id: 'morse-equilibrium-pair', label: 'Morse bond: equilibrium', input: {
@@ -741,6 +742,37 @@ Object.freeze({
     'The viewer centers all supplied points for display and draws only supplied graph edges. It does not assign atoms, infer bonds, or claim point-group symmetry, physical degeneracy, energy, forces, or molecular accuracy.',
   ],
   run: runFirstPartyGraphAutomorphism,
+}),
+Object.freeze({
+  id: 'first-party-coulomb-matrix-spectrum',
+  name: 'First-party Coulomb-matrix spectrum',
+  description: 'Build a bounded Coulomb-matrix spectral descriptor from caller-supplied atomic numbers and coordinates.',
+  status: 'Browser adapter',
+  browserExecution: 'Original first-party JavaScript calculates a symmetric descriptor in a disposable same-origin module worker; no external engine, package, service, or atom assignment is used.',
+  outputEvidence: 'Reports atom count, descriptor-matrix trace and Frobenius norm, sorted eigenvalues, and centered XYZ for the exact supplied atomic numbers and coordinates.',
+  inputExample: { name: 'homonuclear-hydrogen-pair', atomicNumbers: [1, 1], coordinatesBohr: [[-1, 0, 0], [1, 0, 0]], siteLabels: ['H1', 'H2'] },
+  curatedExamples: [
+    { id: 'homonuclear-hydrogen-pair', label: 'Hydrogen pair · two eigenvalues', input: {
+      name: 'homonuclear-hydrogen-pair', atomicNumbers: [1, 1], coordinatesBohr: [[-1, 0, 0], [1, 0, 0]], siteLabels: ['H1', 'H2'],
+    } },
+    { id: 'equilateral-hydrogen-trimer-degenerate-spectrum', label: 'Equilateral hydrogen trimer · repeated eigenvalue', input: {
+      name: 'equilateral-hydrogen-trimer-degenerate-spectrum', atomicNumbers: [1, 1, 1],
+      coordinatesBohr: [[0, 0, 0], [2, 0, 0], [1, 1.7320508075688772, 0]], siteLabels: ['H1', 'H2', 'H3'],
+    } },
+  ],
+  evidence: [{ title: 'Crystal Developer · first-party Coulomb-spectrum method and limits',
+    url: 'https://github.com/wowo515151/crystal-developer/blob/main/dataviewer/solvers/README.md#first-party-coulomb-matrix-spectrum',
+    checkedAt: 'pending-root-review' }],
+  licenseNotice: 'The original first-party Coulomb-spectrum contract, core, adapter, and worker are covered by the existing repository MIT License.',
+  licenseUrl: '../../LICENSE',
+  limits: [
+    'Exactly four input fields: name, atomicNumbers, coordinatesBohr, and siteLabels; 2–24 sites, atomic numbers 1–18, coordinates within ±100 bohr, and pair separation at least 0.25 bohr.',
+    'The sanitized canonical JSON payload is capped at 32,000 characters. The shared human-input parser separately caps raw JSON text at 64,000 characters before parsing; object-based script calls have no raw-text size, but retain the canonical payload and numerical bounds.',
+    'Diagonal C_ii = 0.5*Z_i^2.4 is an empirical descriptor term; off-diagonal C_ij = Z_i*Z_j/r_ij uses caller coordinates in bohr. Sorted eigenvalues have descriptor units, not energy units.',
+    'The descriptor does not infer charge, spin, isotopes, atom identity beyond explicit atomic numbers, bonds, chirality, unique identity, energy, forces, optimized geometry, or prediction accuracy. Distinct structures may share a spectrum; repeated eigenvalues are valid.',
+    'The viewer shows the exact caller atomic numbers and coordinates converted to Å and centered for display only, bounded to ±106 Å. No bonds are encoded or asserted by the adapter.',
+  ],
+  run: runFirstPartyCoulombMatrixSpectrum,
 })]);
 
 export function getSolver(id) {

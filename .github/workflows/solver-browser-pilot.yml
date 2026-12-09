@@ -39,6 +39,7 @@ jobs:
         run: |
           node --check scripts/stage-solver-packages.mjs
           node --test tests/solver-browser-pilot-policy.test.mjs
+          node --test tests/first-party-coulomb-matrix-spectrum.test.mjs
           node --test tests/solver-package-staging.test.mjs
           node scripts/stage-solver-packages.mjs dist
       - name: Assemble the private minimal solver site
