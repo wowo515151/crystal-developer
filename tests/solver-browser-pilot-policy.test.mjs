@@ -309,7 +309,11 @@ test('current solver browser checker covers all twenty integrated numeric and PN
   assert.match(checker, /first-party-coulomb-matrix-spectrum-curated-plus-24-site-human-script-export-and-centered-xyz/u);
   assert.match(checker, /JSON\.parse\(readFileSync\(exportPath, 'utf8'\)\), human/u);
   assert.match(checker, /maximum accepted centered XYZ extent is bounded/u);
-  assert.match(checker, /24-site camera-reset screenshot contains visible 3D scene ink/u);
+  assert.match(checker, /capture\('first-party-coulomb-matrix-spectrum-ordinary\.png'/u,
+    'ordinary hydrogen-pair screenshot retains strict scene-ink capture');
+  assert.match(checker, /captureDiagnostic\('first-party-coulomb-matrix-spectrum\.png'/u,
+    '24-site extreme-span screenshot remains an unqualified diagnostic');
+  assert.match(checker, /visualFitDisposition: 'extreme-coordinate visual fit\/visibility unverified'/u);
   assert.match(checker, /first-party-coulomb-matrix-spectrum-invalid-cancel-clear-and-same-origin-worker-csp/u);
   assert.match(checker, /first-party-coulomb-matrix-spectrum\.png/u);
   assert.match(checker, /first-party-signed-torsion-geometry-frozen-six-case-reference-bound/u);

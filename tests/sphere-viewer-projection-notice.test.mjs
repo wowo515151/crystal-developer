@@ -79,13 +79,14 @@ test('separate workflow notice is escaped, bounded, and never includes injected 
   assert.ok(annotation.length <= 1800 + '::notice title=Sphere projection telemetry::'.length + 1);
 });
 
-test('checker records and notices telemetry before the unchanged strict screenshot assertion', () => {
+test('checker records and notices telemetry before the unqualified extreme-span diagnostic capture', () => {
   const checker = readFileSync(new URL('../scripts/check-browser-solvers.mjs', import.meta.url), 'utf8');
   const notice = checker.indexOf('emitSphereProjectionNotice(sphereProjectionTelemetry)');
-  const capture = checker.indexOf("capture('first-party-sphere-union-area-max-bounds.png'");
+  const capture = checker.indexOf("captureDiagnostic('first-party-sphere-union-area-max-bounds.png'");
   assert.ok(notice >= 0 && capture > notice);
   assert.ok(checker.includes('evidence.viewerDiagnostics.sphereUnionAreaMaximumBounds = sphereProjectionTelemetry;'));
-  assert.ok(checker.includes('assert.ok(sceneInk.sceneInkPixels > 5_000, failureMessage);'));
+  assert.ok(checker.includes("check('first-party-sphere-union-area-maximum-bounds-display-diagnostic-unqualified'"));
+  assert.ok(checker.includes('assert.ok(item.sceneInk.sceneInkPixels > 5_000, failureMessage);'));
   assert.ok(!checker.includes('viewer-projection-telemetry-recorded'));
   assert.ok(checker.includes('function buildFailureAnnotation(failure, checks)'));
   assert.ok(!checker.includes('failure?.diagnosticNotice'));
