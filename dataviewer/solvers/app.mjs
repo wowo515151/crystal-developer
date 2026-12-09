@@ -1,5 +1,6 @@
 import { solverRegistry, getSolver, getCuratedExample, publicSolverList } from './registry.mjs';
 import { parseJsonInput, validateAdapter, validateSolverResult } from './adapter-contract.mjs';
+import { collectSphereProjectionDiagnostic } from './adapters/sphere-viewer-projection-diagnostic.mjs';
 
 const $ = id => document.getElementById(id);
 const el = {
@@ -472,6 +473,8 @@ window.CrystalSolvers = Object.freeze({
   getExample: getCuratedExample,
   run: runSolver,
   getState: () => Object.freeze({ activeSolverId: new URL(location.href).searchParams.get('solver'), hasResult: Boolean(activeResult), result: activeResult }),
+  getViewerProjectionDiagnostic: () => collectSphereProjectionDiagnostic(viewer, activeResult?.sphereGeometry || null,
+    { x: globalThis.scrollX, y: globalThis.scrollY }),
 });
 
 showDirectory();

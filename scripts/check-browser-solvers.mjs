@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assertHostedEnvironment } from './acquisition.mjs';
 import { sceneInkMetrics, spherePaletteFootprintMetrics } from './dataviewer-band-metrics.mjs';
+import { buildSphereProjectionNoticeAnnotation } from '../dataviewer/solvers/adapters/sphere-viewer-projection-notice.mjs';
 import { assertQftRHFManifestPaths } from './publish-qft-rhf-runtime.mjs';
 
 const BASE = process.env.PAGES_URL || '';
@@ -27,7 +28,7 @@ const LAMMPS_NOTICE_MAX_BYTES = 1024 * 1024;
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const evidence = { schema: 1, kind: 'browser-molecular-solver-release-check', state: 'running', startedAt: new Date().toISOString(),
   verificationScope: BASE ? 'actual-published-origin-read-only' : 'packaged-site-before-publication',
-  expectedSourceCommit: EXPECTED_COMMIT || null, baseUrl: BASE || null, browser: null, knownCase: null, checks: [], images: [], failure: null,
+  expectedSourceCommit: EXPECTED_COMMIT || null, baseUrl: BASE || null, browser: null, knownCase: null, checks: [], images: [], viewerDiagnostics: {}, failure: null,
   limits: { jsonBytes: MAX_JSON, pngBytes: MAX_PNG, images: [...IMAGE_NAMES] },
   limitations: ['OCL has one bounded water geometry reference and six formula/count checks without frozen target energies. Its force-field table selector has no independent variant-specific energy oracle. QFT and webgpu-q have independent H2 RHF/STO-3G energy references. GNM, ANM, and explicit LJ checks use independent graph and pair-potential references.',
     'A run with PAGES_URL performs read-only verification against that published origin; a run without PAGES_URL checks the exact local packaged site before deployment.',
@@ -72,6 +73,11 @@ function buildFailureAnnotation(failure, checks) {
 function emitFailureAnnotation(failure, checks) {
   if (process.env.GITHUB_ACTIONS !== 'true') return;
   process.stderr.write(buildFailureAnnotation(failure, checks));
+}
+function emitSphereProjectionNotice(diagnostic) {
+  if (process.env.GITHUB_ACTIONS !== 'true') return;
+  try { process.stderr.write(buildSphereProjectionNoticeAnnotation(diagnostic)); }
+  catch { process.stderr.write('::warning title=Sphere projection telemetry unavailable::Unable to format bounded diagnostic notice; complete telemetry remains in evidence\n'); }
 }
 // WORKFLOW_FAILURE_ANNOTATION_HELPERS_END
 
@@ -4421,6 +4427,12 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
   assert.deepEqual(sphereBoundsGeometry.expandedRadiiAngstrom, [55,55]);
   await page.locator('#reset-camera').click();
   setDiagnosticPhase('solver-visual-capture', 'first-party-sphere-union-area:maximum-bounds-capture');
+  const sphereProjectionTelemetry = await page.evaluate(() => typeof window.CrystalSolvers?.getViewerProjectionDiagnostic === 'function'
+    ? window.CrystalSolvers.getViewerProjectionDiagnostic()
+    : { schema: 'crystaldeveloper.viewer-projection-diagnostic.v1', status: 'unavailable', reason: 'diagnostic-hook-unavailable' });
+  evidence.viewerDiagnostics.sphereUnionAreaMaximumBounds = sphereProjectionTelemetry;
+  save();
+  emitSphereProjectionNotice(sphereProjectionTelemetry);
   const maxBoundsScreenshot = capture('first-party-sphere-union-area-max-bounds.png', await page.locator('#viewer-host canvas').first().screenshot());
   check('first-party-sphere-union-area-maximum-radius-and-coordinate-camera-review', {
     centersAngstrom: sphereBoundsGeometry.centersAngstrom, expandedRadiiAngstrom: sphereBoundsGeometry.expandedRadiiAngstrom,
