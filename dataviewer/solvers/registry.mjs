@@ -661,7 +661,7 @@ export const solverRegistry = Object.freeze([Object.freeze({
   limits: [
     '1–24 generic caller sites, finite coordinates within ±1000 Å, sphere radii 0.05–50 Å, and optional synthetic probe radius 0–5 Å (default 0.25 Å); expanded display radii are at most 55 Å.',
     'Deterministic Fibonacci-midpoint samples: 256, 1024, or 4096 per sphere (default 1024). Areas are finite-sample estimates and can depend on orientation; no global error guarantee or monotone convergence is claimed.',
-    'The 3D view displays full caller-defined expanded spheres and their overlaps, not an exposed union-surface mesh. A six-color palette repeats after six colors; labels identify each site. No atom typing, chemical inference, physical solvent, hydration, or physical SASA claim is made.',
+    'The 3D view displays full caller-defined expanded spheres and their overlaps, not an exposed union-surface mesh. A six-color palette repeats after six colors; labels identify each site. Widely separated sites can render small; use zoom to inspect them. Extreme-span per-sphere visibility is unverified. No atom typing, chemical inference, physical solvent, hydration, or physical SASA claim is made.',
   ],
   run: runFirstPartySphereUnionArea,
 }), Object.freeze({
@@ -770,7 +770,7 @@ Object.freeze({
     'The sanitized canonical JSON payload is capped at 32,000 characters. The shared human-input parser separately caps raw JSON text at 64,000 characters before parsing; object-based script calls have no raw-text size, but retain the canonical payload and numerical bounds.',
     'Diagonal C_ii = 0.5*Z_i^2.4 is an empirical descriptor term; off-diagonal C_ij = Z_i*Z_j/r_ij uses caller coordinates in bohr. Sorted eigenvalues have descriptor units, not energy units.',
     'The descriptor does not infer charge, spin, isotopes, atom identity beyond explicit atomic numbers, bonds, chirality, unique identity, energy, forces, optimized geometry, or prediction accuracy. Distinct structures may share a spectrum; repeated eigenvalues are valid.',
-    'The viewer shows the exact caller atomic numbers and coordinates converted to Å and centered for display only, bounded to ±106 Å. No bonds are encoded or asserted by the adapter.',
+    'The viewer shows the exact caller atomic numbers and coordinates converted to Å and centered for display only, bounded to ±106 Å. Widely separated atoms can render small; use zoom to inspect them. Full-range visibility is unverified. No bonds are encoded or asserted by the adapter.',
   ],
   run: runFirstPartyCoulombMatrixSpectrum,
 })]);

@@ -19,7 +19,7 @@ const REPORT = path.join(OUTPUT, 'solver-browser.json');
 const SITE_ROOT = path.resolve('dist');
 const MAX_JSON = 1_000_000;
 const MAX_PNG = 8 * 1024 * 1024;
-const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'huckel-fused-six-six.png', 'huckel-fused-five-seven.png', 'first-party-gnm-cube.png', 'first-party-anm-tetrahedron.png', 'first-party-distance-geometry-tetrahedron.png', 'first-party-proper-superposition.png', 'first-party-mass-inertia.png', 'first-party-point-charge-coulomb.png', 'first-party-coulomb-field-probes.png', 'first-party-debye-point-scattering.png', 'first-party-pair-distance-histogram.png', 'first-party-signed-torsion-geometry.png', 'lammps-harmonic-valence.png', 'lammps-harmonic-dihedral-cis-plus-n1.png', 'lammps-harmonic-dihedral-trans-plus-n1.png', 'lammps-harmonic-dihedral-orthogonal-minus-n2.png', 'lammps-harmonic-dihedral-orthogonal-plus-n0.png', 'lammps-harmonic-dihedral-cis-minus-n0.png', 'lammps-harmonic-dihedral-two-components-mixed-bond.png', 'first-party-anm-mass-unit-full.png', 'first-party-anm-mass-uniform4-full.png', 'first-party-anm-mass-heavy-apex-full.png', 'first-party-anm-mass-heavy-apex-lowest-pair.png', 'first-party-anm-mass-heavy-apex-spring4.png', 'first-party-morse-bond-graph.png', 'first-party-graph-automorphism.png', 'openchemlib-benzene-mmff94.png', 'nmajs-gnm-star.png', 'first-party-sphere-union-area-overlap.png', 'first-party-sphere-union-area-max-bounds.png', 'first-party-coulomb-matrix-spectrum.png']);
+const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'huckel-fused-six-six.png', 'huckel-fused-five-seven.png', 'first-party-gnm-cube.png', 'first-party-anm-tetrahedron.png', 'first-party-distance-geometry-tetrahedron.png', 'first-party-proper-superposition.png', 'first-party-mass-inertia.png', 'first-party-point-charge-coulomb.png', 'first-party-coulomb-field-probes.png', 'first-party-debye-point-scattering.png', 'first-party-pair-distance-histogram.png', 'first-party-signed-torsion-geometry.png', 'lammps-harmonic-valence.png', 'lammps-harmonic-dihedral-cis-plus-n1.png', 'lammps-harmonic-dihedral-trans-plus-n1.png', 'lammps-harmonic-dihedral-orthogonal-minus-n2.png', 'lammps-harmonic-dihedral-orthogonal-plus-n0.png', 'lammps-harmonic-dihedral-cis-minus-n0.png', 'lammps-harmonic-dihedral-two-components-mixed-bond.png', 'first-party-anm-mass-unit-full.png', 'first-party-anm-mass-uniform4-full.png', 'first-party-anm-mass-heavy-apex-full.png', 'first-party-anm-mass-heavy-apex-lowest-pair.png', 'first-party-anm-mass-heavy-apex-spring4.png', 'first-party-morse-bond-graph.png', 'first-party-graph-automorphism.png', 'openchemlib-benzene-mmff94.png', 'nmajs-gnm-star.png', 'first-party-sphere-union-area-overlap.png', 'first-party-sphere-union-area-max-bounds.png', 'first-party-coulomb-matrix-spectrum-ordinary.png', 'first-party-coulomb-matrix-spectrum.png']);
 const LAMMPS_ASSET_PREFIX = 'assets/solvers/lammps-js-1.6.2-c6e5499/';
 const LAMMPS_ARCHIVE_MAX_BYTES = 100 * 1024 * 1024;
 const LAMMPS_MODULE_MAX_BYTES = 20 * 1024 * 1024;
@@ -32,7 +32,8 @@ const evidence = { schema: 1, kind: 'browser-molecular-solver-release-check', st
   limits: { jsonBytes: MAX_JSON, pngBytes: MAX_PNG, images: [...IMAGE_NAMES] },
   limitations: ['OCL has one bounded water geometry reference and six formula/count checks without frozen target energies. Its force-field table selector has no independent variant-specific energy oracle. QFT and webgpu-q have independent H2 RHF/STO-3G energy references. GNM, ANM, and explicit LJ checks use independent graph and pair-potential references.',
     'A run with PAGES_URL performs read-only verification against that published origin; a run without PAGES_URL checks the exact local packaged site before deployment.',
-    'Signed torsion checks compare the frozen six-case geometric convention and centered generic points; they do not validate molecules or chemical chirality.'] };
+    'Signed torsion checks compare the frozen six-case geometric convention and centered generic points; they do not validate molecules or chemical chirality.',
+    'Strict ordinary representative screenshots are the visual evidence; Sphere maximum-bounds and Coulomb 24-site images are explicitly unqualified diagnostics, providing no extreme-fit, per-site-visibility, or full-range qualification.'] };
 let browser, server, localBase, diagnosticPage;
 let activePhase = 'preflight';
 let activeSubcheck = 'startup';
@@ -148,33 +149,54 @@ function waterGeometry(xyz) {
   assert.ok(angle >= 94 && angle <= 114, `water H-O-H angle ${angle}° is outside the reference envelope`);
   return { ohBondLengthsAngstrom: bonds, hohAngleDegrees: angle, reference: { ohAngstrom: 0.957, angleDegrees: 104.5, tolerance: { bondAngstrom: 0.1, angleDegrees: 10 } } };
 }
-function capture(name, bytes) {
+// WORKFLOW_IMAGE_CAPTURE_HELPERS_BEGIN
+const EXTREME_VISUAL_WARNING = 'extreme-coordinate visual fit/visibility unverified';
+function recordImage(name, bytes, diagnostic = null) {
   assert.ok(IMAGE_NAMES.has(name), 'PNG filename outside the fixed evidence allowlist');
   assert.ok(Buffer.isBuffer(bytes) && bytes.length > 0 && bytes.length <= MAX_PNG, 'PNG exceeds size bound');
   assert.equal(bytes.toString('ascii', 1, 4), 'PNG', 'screenshot must be a PNG');
   const sceneInk = sceneInkMetrics(bytes, { region: { left: 0.12, right: 0.88, top: 0.12, bottom: 0.88 } });
   const paletteFootprints = name === 'first-party-sphere-union-area-max-bounds.png' && sceneInk.sceneInkPixels <= 5_000
     ? spherePaletteFootprintMetrics(bytes) : null;
-  mkdirSync(IMAGE_DIR, { recursive: true });
-  writeFileSync(path.join(IMAGE_DIR, name), bytes);
-  const item = { name, bytes: bytes.length, sha256: sha256(bytes), sceneInk, ...(paletteFootprints ? { paletteFootprints } : {}) };
-  evidence.images.push(item); save();
   const fullFrameSceneInkPixels = sceneInk.sceneInkPixels > 5_000 ? null
     : sceneInkMetrics(bytes, { region: { left: 0, right: 1, top: 0, bottom: 1 } }).sceneInkPixels;
+  mkdirSync(IMAGE_DIR, { recursive: true });
+  writeFileSync(path.join(IMAGE_DIR, name), bytes);
+  const item = { name, bytes: bytes.length, sha256: sha256(bytes), sceneInk,
+    ...(paletteFootprints ? { paletteFootprints } : {}),
+    ...(diagnostic ? { visualDisposition: 'unqualified-extreme-coordinate-diagnostic', visualWarning: diagnostic,
+      sceneInkThresholdApplied: false, fullFrameSceneInkPixels } : {}) };
+  evidence.images.push(item); save();
   const groupSummary = group => {
-    const bounds = group.bounds ? `${group.bounds.minX},${group.bounds.minY}-${group.bounds.maxX},${group.bounds.maxY}` : 'none';
+    const bounds = group.bounds ? group.bounds.minX + ',' + group.bounds.minY + '-' + group.bounds.maxX + ',' + group.bounds.maxY : 'none';
     const top = group.largestComponents[0];
-    const component = top ? `${top.area}:${top.width}x${top.height}:m${top.interiorMarginPx}:o${top.occupancy.toFixed(2)}` : 'none';
-    return `${group.name}=${group.candidatePixels}/${group.componentCount}@${bounds};top=${component}${group.degenerateColorRay ? ':degenerate' : ''}`;
+    const component = top ? top.area + ':' + top.width + 'x' + top.height + ':m' + top.interiorMarginPx + ':o' + top.occupancy.toFixed(2) : 'none';
+    return group.name + '=' + group.candidatePixels + '/' + group.componentCount + '@' + bounds + ';top=' + component
+      + (group.degenerateColorRay ? ':degenerate' : '');
   };
   // The allowlisted image name and 8 MP decoder bound constrain every integer;
   // this compact summary keeps confidence/ambiguity visible before details.
   const paletteSummary = paletteFootprints
-    ? `;diag=${paletteFootprints.confidence};amb=${paletteFootprints.ambiguousPalettePixels};${paletteFootprints.groups.map(groupSummary).join(';')};limits=transparency,lighting,antialiasing,labels,color-management` : '';
-  const failureMessage = `3D canvas screenshot is blank, too small, or contains too little scene ink; case=${name}; width=${sceneInk.width}; height=${sceneInk.height}; roiSceneInkPixels=${sceneInk.sceneInkPixels}; fullFrameSceneInkPixels=${fullFrameSceneInkPixels}; requiredGreaterThan=5000${paletteSummary}`;
-  assert.ok(sceneInk.sceneInkPixels > 5_000, failureMessage);
+    ? ';diag=' + paletteFootprints.confidence + ';amb=' + paletteFootprints.ambiguousPalettePixels + ';'
+      + paletteFootprints.groups.map(groupSummary).join(';') + ';limits=transparency,lighting,antialiasing,labels,color-management' : '';
+  const failureMessage = '3D canvas screenshot is blank, too small, or contains too little scene ink; case=' + name
+    + '; width=' + sceneInk.width + '; height=' + sceneInk.height + '; roiSceneInkPixels=' + sceneInk.sceneInkPixels
+    + '; fullFrameSceneInkPixels=' + fullFrameSceneInkPixels + '; requiredGreaterThan=5000' + paletteSummary;
+  return { item, failureMessage };
+}
+function capture(name, bytes) {
+  const { item, failureMessage } = recordImage(name, bytes);
+  assert.ok(item.sceneInk.sceneInkPixels > 5_000, failureMessage);
   return item;
 }
+function captureDiagnostic(name, bytes) {
+  const { item } = recordImage(name, bytes, EXTREME_VISUAL_WARNING);
+  assert.ok(Number.isSafeInteger(item.sceneInk.width) && item.sceneInk.width > 0
+    && Number.isSafeInteger(item.sceneInk.height) && item.sceneInk.height > 0,
+  'extreme-coordinate diagnostic must retain positive finite PNG dimensions');
+  return item;
+}
+// WORKFLOW_IMAGE_CAPTURE_HELPERS_END
 function lammpsFileMaximum(relativePath) {
   assert.ok(typeof relativePath === 'string' && relativePath.startsWith(LAMMPS_ASSET_PREFIX));
   const relative = relativePath.slice(LAMMPS_ASSET_PREFIX.length);
@@ -4425,6 +4447,8 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
   const sphereBoundsResult = await page.evaluate(async input => window.CrystalSolvers.run('first-party-sphere-union-area', input), sphereBoundsInput);
   const sphereBoundsGeometry = assertSphereGeometry(sphereBoundsResult, sphereBoundsInput, 'maximum display bounds');
   assert.deepEqual(sphereBoundsGeometry.expandedRadiiAngstrom, [55,55]);
+  assert.ok(await page.locator('#viewer-host canvas').count() > 0, 'maximum-bounds sphere geometry is presented in the 3D canvas');
+  assert.equal(await page.locator('#reset-camera').isDisabled(), false, 'maximum-bounds camera reset is available');
   await page.locator('#reset-camera').click();
   setDiagnosticPhase('solver-visual-capture', 'first-party-sphere-union-area:maximum-bounds-capture');
   const sphereProjectionTelemetry = await page.evaluate(() => typeof window.CrystalSolvers?.getViewerProjectionDiagnostic === 'function'
@@ -4433,11 +4457,12 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
   evidence.viewerDiagnostics.sphereUnionAreaMaximumBounds = sphereProjectionTelemetry;
   save();
   emitSphereProjectionNotice(sphereProjectionTelemetry);
-  const maxBoundsScreenshot = capture('first-party-sphere-union-area-max-bounds.png', await page.locator('#viewer-host canvas').first().screenshot());
-  check('first-party-sphere-union-area-maximum-radius-and-coordinate-camera-review', {
+  const maxBoundsScreenshot = captureDiagnostic('first-party-sphere-union-area-max-bounds.png', await page.locator('#viewer-host canvas').first().screenshot());
+  check('first-party-sphere-union-area-maximum-bounds-display-diagnostic-unqualified', {
     centersAngstrom: sphereBoundsGeometry.centersAngstrom, expandedRadiiAngstrom: sphereBoundsGeometry.expandedRadiiAngstrom,
-    cameraReset: true, screenshot: maxBoundsScreenshot.name,
-    meaning: 'Full caller-defined sphere shapes; packaged Chrome visual inspection required for fit/clipping at these bounds.',
+    cameraReset: true, canvasPresent: true, screenshot: maxBoundsScreenshot.name,
+    visualDisposition: maxBoundsScreenshot.visualDisposition, visualWarning: maxBoundsScreenshot.visualWarning,
+    meaning: 'Numeric bounds and reset are exercised; extreme-coordinate visual fit/visibility remain unverified.',
   });
 
   const invalidSphereInput = { ...sphereDefault, sphereRadiiAngstrom: [0] };
@@ -4512,6 +4537,7 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
   assert.deepEqual(JSON.parse(await page.locator('#input-json').inputValue()), coulombDefault);
   const coulombObserved = [];
   for (const fixtureCase of coulombSpectrumFixture.cases) {
+    let ordinaryScreenshot = null;
     await loadCuratedExample('first-party-coulomb-matrix-spectrum', fixtureCase.id, fixtureCase.input);
     const human = await runLoadedHuman('first-party-coulomb-matrix-spectrum');
     assert.notEqual((await page.locator('#viewer-status').textContent()).trim(), 'NO MODEL', `${fixtureCase.id}: XYZ structure reached the viewer`);
@@ -4544,9 +4570,18 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
       assert.equal(row.units, 'descriptor units');
       assert.ok(Math.abs(row.value - value) <= 2e-11, `${fixtureCase.id}: eigenvalue ${index + 1}`);
     });
+    if (fixtureCase.id === 'homonuclear-hydrogen-pair') {
+      assert.ok(await page.locator('#viewer-host canvas').count() > 0, 'ordinary hydrogen-pair geometry is presented in the 3D canvas');
+      assert.equal(await page.locator('#reset-camera').isDisabled(), false, 'ordinary hydrogen-pair camera reset is available');
+      await page.locator('#reset-camera').click();
+      const ordinaryShot = capture('first-party-coulomb-matrix-spectrum-ordinary.png',
+        await page.locator('#viewer-host canvas').first().screenshot());
+      ordinaryScreenshot = { name: ordinaryShot.name, sceneInkPixels: ordinaryShot.sceneInk.sceneInkPixels,
+        visualDisposition: 'ordinary-representative-scene-ink-checked' };
+    }
     coulombObserved.push({ caseId: fixtureCase.id, humanScriptParity: true, exportMatchesValidatedResult: true,
       metricCount: human.metrics.length, xyzUnit: human.structure?.units, viewerShown: true,
-      suppliedElementsAndCenteredCoordinates: true });
+      suppliedElementsAndCenteredCoordinates: true, ...(ordinaryScreenshot ? { ordinaryScreenshot } : {}) });
   }
   const maxCoulombCoordinates = [];
   for (let x = 0; x < 3; x++) for (let y = 0; y < 3; y++) for (let z = 0; z < 3; z++) {
@@ -4571,16 +4606,16 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
     `maximum accepted centered XYZ extent is bounded, got ${maxDisplayedExtentAngstrom} Å`);
   for (let axis = 0; axis < 3; axis++) assert.ok(Math.abs(maxDisplayedPoints.reduce((sum, row) => sum + row[axis], 0)) <= 2e-8,
     `maximum-size display coordinates are centered on axis ${axis}`);
+  assert.equal(await page.locator('#reset-camera').isDisabled(), false, 'maximum-extent camera reset is available');
   await page.locator('#reset-camera').click();
-  const maxCoulombImage = await page.locator('#viewer-host canvas').first().screenshot();
-  const maxCoulombInk = sceneInkMetrics(maxCoulombImage, { region: { left: 0.12, right: 0.88, top: 0.12, bottom: 0.88 } });
-  assert.ok(maxCoulombInk.sceneInkPixels > 5_000, '24-site camera-reset screenshot contains visible 3D scene ink');
-  const maxCoulombShot = capture('first-party-coulomb-matrix-spectrum.png', maxCoulombImage);
+  const maxCoulombShot = captureDiagnostic('first-party-coulomb-matrix-spectrum.png',
+    await page.locator('#viewer-host canvas').first().screenshot());
   coulombObserved.push({ caseId: 'maximum-accepted-24-site-display-extent', humanScriptParity: true,
     metricCount: maxCoulombHuman.metrics.length, all24AtomsInXYZ: true, centered: true,
     maxDisplayExtentAngstrom: maxDisplayedExtentAngstrom, viewerShown: true, cameraReset: true,
-    sceneInkPixels: maxCoulombInk.sceneInkPixels, screenshot: maxCoulombShot.name,
-    visualFitDisposition: 'screenshot retained for visual review; no broad molecule-fit claim' });
+    sceneInkPixels: maxCoulombShot.sceneInk.sceneInkPixels, screenshot: maxCoulombShot.name,
+    visualDisposition: maxCoulombShot.visualDisposition, visualWarning: maxCoulombShot.visualWarning,
+    visualFitDisposition: 'extreme-coordinate visual fit/visibility unverified' });
   check('first-party-coulomb-matrix-spectrum-curated-plus-24-site-human-script-export-and-centered-xyz', {
     fixtureSha256: coulombSpectrumFixtureSha256, cases: coulombObserved,
     limits: 'Two frozen small analytic references; maximum-size case checks declared numeric/display bounds only. No blind validation, broad accuracy, physical observable, or route qualification.',

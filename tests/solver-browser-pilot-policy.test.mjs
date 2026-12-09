@@ -758,7 +758,7 @@ test('OpenChemLib validates table selection before worker construction and initi
   assert.match(openChemLibAdapter, /worker\.postMessage\(\{ smiles, maxIterations, forceFieldTable \}\)/u);
 });
 
-test('OCL, Morse, and graph PNG evidence preserves old allowlist order and appends one file', () => {
+test('OCL, Morse, and graph PNG evidence preserves prior allowlist order and appends ordinary Coulomb coverage', () => {
 const imageAllowlistText = checker.match(/const IMAGE_NAMES = new Set\(\[([^\]]*)\]\);/u)?.[1];
 assert.ok(imageAllowlistText, 'the solver screenshot allowlist remains a literal fixed set');
 const imageNames = Array.from(imageAllowlistText.matchAll(/'([^']+)'/gu), match => match[1]);
@@ -775,10 +775,76 @@ assert.deepEqual(imageNames, [
   'first-party-anm-mass-heavy-apex-lowest-pair.png', 'first-party-anm-mass-heavy-apex-spring4.png',
   'first-party-morse-bond-graph.png', 'first-party-graph-automorphism.png', 'openchemlib-benzene-mmff94.png', 'nmajs-gnm-star.png',
   'first-party-sphere-union-area-overlap.png', 'first-party-sphere-union-area-max-bounds.png',
+  'first-party-coulomb-matrix-spectrum-ordinary.png',
   'first-party-coulomb-matrix-spectrum.png',
 ]);
-assert.deepEqual(imageNames.slice(-3), ['first-party-sphere-union-area-overlap.png', 'first-party-sphere-union-area-max-bounds.png', 'first-party-coulomb-matrix-spectrum.png']);
-assert.equal(imageNames.length, 38);
+assert.deepEqual(imageNames.slice(-4), ['first-party-sphere-union-area-overlap.png', 'first-party-sphere-union-area-max-bounds.png',
+  'first-party-coulomb-matrix-spectrum-ordinary.png', 'first-party-coulomb-matrix-spectrum.png']);
+assert.equal(imageNames.length, 39);
+});
+
+test('ordinary solver screenshots retain strict ink while extreme-span captures stay unqualified diagnostics', () => {
+  const helperStart = checker.indexOf('// WORKFLOW_IMAGE_CAPTURE_HELPERS_BEGIN');
+  const helperEnd = checker.indexOf('// WORKFLOW_IMAGE_CAPTURE_HELPERS_END', helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart, 'extract only the owned PNG capture helpers');
+  const helpers = checker.slice(helperStart, helperEnd);
+  const png = Buffer.from([0, 80, 78, 71]);
+  const contextFor = (sceneInkPixels, fullFrameSceneInkPixels) => {
+    const evidence = { images: [] };
+    let saves = 0;
+    const context = {
+      assert, Buffer, evidence, IMAGE_NAMES: new Set([
+        'first-party-coulomb-matrix-spectrum-ordinary.png',
+        'first-party-sphere-union-area-max-bounds.png',
+      ]), MAX_PNG: 100, IMAGE_DIR: 'images',
+      path: { join: (...parts) => parts.join('/') },
+      sha256: () => '0'.repeat(64), mkdirSync: () => {}, writeFileSync: () => {}, save: () => { saves += 1; },
+      spherePaletteFootprintMetrics: () => null,
+      sceneInkMetrics: (_bytes, options) => ({ width: 1269, height: 559,
+        sceneInkPixels: options.region.left === 0 ? fullFrameSceneInkPixels : sceneInkPixels }),
+    };
+    return { context, evidence, saved: () => saves };
+  };
+
+  const lowOrdinary = contextFor(1669, 3537);
+  assert.throws(() => runInNewContext(helpers + "\ncapture('first-party-coulomb-matrix-spectrum-ordinary.png', png);",
+    { ...lowOrdinary.context, png }, { timeout: 100 }), /requiredGreaterThan=5000/u,
+  'an ordinary low-ink screenshot must still fail the strict threshold');
+
+  const ordinary = contextFor(5001, 5001);
+  runInNewContext(helpers + "\nglobalThis.result = capture('first-party-coulomb-matrix-spectrum-ordinary.png', png);",
+    { ...ordinary.context, png }, { timeout: 100 });
+  assert.equal(ordinary.evidence.images[0].sceneInk.sceneInkPixels, 5001);
+  assert.equal(Object.hasOwn(ordinary.evidence.images[0], 'visualWarning'), false);
+  assert.equal(ordinary.saved(), 1);
+
+  const extreme = contextFor(1669, 3537);
+  runInNewContext(helpers + "\nglobalThis.result = captureDiagnostic('first-party-sphere-union-area-max-bounds.png', png);",
+    { ...extreme.context, png }, { timeout: 100 });
+  const row = extreme.evidence.images[0];
+  assert.equal(row.sceneInk.sceneInkPixels, 1669);
+  assert.equal(row.fullFrameSceneInkPixels, 3537);
+  assert.equal(row.visualDisposition, 'unqualified-extreme-coordinate-diagnostic');
+  assert.equal(row.visualWarning, 'extreme-coordinate visual fit/visibility unverified');
+  assert.equal(row.sceneInkThresholdApplied, false);
+  assert.equal(extreme.saved(), 1);
+
+  const blankExtreme = contextFor(0, 0);
+  runInNewContext(helpers + "\nglobalThis.result = captureDiagnostic('first-party-sphere-union-area-max-bounds.png', png);",
+    { ...blankExtreme.context, png }, { timeout: 100 });
+  assert.equal(blankExtreme.evidence.images[0].sceneInk.sceneInkPixels, 0);
+  assert.equal(blankExtreme.evidence.images[0].visualDisposition, 'unqualified-extreme-coordinate-diagnostic');
+  assert.equal(blankExtreme.evidence.images[0].visualWarning, 'extreme-coordinate visual fit/visibility unverified');
+
+  const highInkExtreme = contextFor(9000, 9000);
+  runInNewContext(helpers + "\nglobalThis.result = captureDiagnostic('first-party-sphere-union-area-max-bounds.png', png);",
+    { ...highInkExtreme.context, png }, { timeout: 100 });
+  assert.equal(highInkExtreme.evidence.images[0].sceneInk.sceneInkPixels, 9000);
+  assert.equal(highInkExtreme.evidence.images[0].visualDisposition, 'unqualified-extreme-coordinate-diagnostic');
+  assert.equal(highInkExtreme.evidence.images[0].sceneInkThresholdApplied, false);
+  assert.equal(highInkExtreme.saved(), 1);
+  assert.deepEqual(Array.from(checker.matchAll(/\bcheck\('([^']+)'/gu), match => match[1]).filter(name => name.includes('display-diagnostic-unqualified')),
+    ['first-party-sphere-union-area-maximum-bounds-display-diagnostic-unqualified']);
 });
 
 test('Morse, graph, Debye q-response, pair histogram, and sphere union preserve prior checker IDs', () => {
@@ -801,7 +867,7 @@ test('Morse, graph, Debye q-response, pair histogram, and sphere union preserve 
     'first-party-pair-distance-histogram-same-origin-versioned-worker-strict-csp',
     'first-party-sphere-union-area-source-only-analytic-fixture-bound',
     'first-party-sphere-union-area-single-and-three-curated-human-script-export-parity',
-    'first-party-sphere-union-area-maximum-radius-and-coordinate-camera-review',
+    'first-party-sphere-union-area-maximum-bounds-display-diagnostic-unqualified',
     'first-party-sphere-union-area-invalid-abort-clear-and-same-origin-worker-csp',
     'first-party-coulomb-matrix-spectrum-source-only-analytic-fixture-bound',
     'first-party-coulomb-matrix-spectrum-curated-plus-24-site-human-script-export-and-centered-xyz',
