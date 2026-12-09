@@ -151,7 +151,9 @@ function capture(name, bytes) {
   writeFileSync(path.join(IMAGE_DIR, name), bytes);
   const item = { name, bytes: bytes.length, sha256: sha256(bytes), sceneInk };
   evidence.images.push(item); save();
-  assert.ok(sceneInk.sceneInkPixels > 5_000, '3D canvas screenshot is blank, too small, or contains too little scene ink');
+  const fullFrameSceneInkPixels = sceneInk.sceneInkPixels > 5_000 ? null
+    : sceneInkMetrics(bytes, { region: { left: 0, right: 1, top: 0, bottom: 1 } }).sceneInkPixels;
+  assert.ok(sceneInk.sceneInkPixels > 5_000, `3D canvas screenshot is blank, too small, or contains too little scene ink; case=${name}; width=${sceneInk.width}; height=${sceneInk.height}; roiSceneInkPixels=${sceneInk.sceneInkPixels}; fullFrameSceneInkPixels=${fullFrameSceneInkPixels}; requiredGreaterThan=5000`);
   return item;
 }
 function lammpsFileMaximum(relativePath) {
@@ -4385,6 +4387,7 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
   const sphereBoundsGeometry = assertSphereGeometry(sphereBoundsResult, sphereBoundsInput, 'maximum display bounds');
   assert.deepEqual(sphereBoundsGeometry.expandedRadiiAngstrom, [55,55]);
   await page.locator('#reset-camera').click();
+  setDiagnosticPhase('solver-visual-capture', 'first-party-sphere-union-area:maximum-bounds-capture');
   const maxBoundsScreenshot = capture('first-party-sphere-union-area-max-bounds.png', await page.locator('#viewer-host canvas').first().screenshot());
   check('first-party-sphere-union-area-maximum-radius-and-coordinate-camera-review', {
     centersAngstrom: sphereBoundsGeometry.centersAngstrom, expandedRadiiAngstrom: sphereBoundsGeometry.expandedRadiiAngstrom,
