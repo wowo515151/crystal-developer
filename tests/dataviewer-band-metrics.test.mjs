@@ -3,6 +3,7 @@ import test from 'node:test';
 import { deflateSync } from 'node:zlib';
 import { bandInkMetrics, sceneInkMetrics } from '../scripts/dataviewer-band-metrics.mjs';
 import { RENDER_IMAGE_BUDGET_NAMES, recordRenderImage } from '../scripts/render-image-budget.mjs';
+import './first-party-sphere-visual-footprints.test.mjs';
 
 const crcTable = Uint32Array.from({ length: 256 }, (_, value) => {
   let crc = value;

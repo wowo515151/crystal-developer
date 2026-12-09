@@ -5,7 +5,7 @@ import { lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assertHostedEnvironment } from './acquisition.mjs';
-import { sceneInkMetrics } from './dataviewer-band-metrics.mjs';
+import { sceneInkMetrics, spherePaletteFootprintMetrics } from './dataviewer-band-metrics.mjs';
 import { assertQftRHFManifestPaths } from './publish-qft-rhf-runtime.mjs';
 
 const BASE = process.env.PAGES_URL || '';
@@ -147,13 +147,26 @@ function capture(name, bytes) {
   assert.ok(Buffer.isBuffer(bytes) && bytes.length > 0 && bytes.length <= MAX_PNG, 'PNG exceeds size bound');
   assert.equal(bytes.toString('ascii', 1, 4), 'PNG', 'screenshot must be a PNG');
   const sceneInk = sceneInkMetrics(bytes, { region: { left: 0.12, right: 0.88, top: 0.12, bottom: 0.88 } });
+  const paletteFootprints = name === 'first-party-sphere-union-area-max-bounds.png' && sceneInk.sceneInkPixels <= 5_000
+    ? spherePaletteFootprintMetrics(bytes) : null;
   mkdirSync(IMAGE_DIR, { recursive: true });
   writeFileSync(path.join(IMAGE_DIR, name), bytes);
-  const item = { name, bytes: bytes.length, sha256: sha256(bytes), sceneInk };
+  const item = { name, bytes: bytes.length, sha256: sha256(bytes), sceneInk, ...(paletteFootprints ? { paletteFootprints } : {}) };
   evidence.images.push(item); save();
   const fullFrameSceneInkPixels = sceneInk.sceneInkPixels > 5_000 ? null
     : sceneInkMetrics(bytes, { region: { left: 0, right: 1, top: 0, bottom: 1 } }).sceneInkPixels;
-  assert.ok(sceneInk.sceneInkPixels > 5_000, `3D canvas screenshot is blank, too small, or contains too little scene ink; case=${name}; width=${sceneInk.width}; height=${sceneInk.height}; roiSceneInkPixels=${sceneInk.sceneInkPixels}; fullFrameSceneInkPixels=${fullFrameSceneInkPixels}; requiredGreaterThan=5000`);
+  const groupSummary = group => {
+    const bounds = group.bounds ? `${group.bounds.minX},${group.bounds.minY}-${group.bounds.maxX},${group.bounds.maxY}` : 'none';
+    const top = group.largestComponents[0];
+    const component = top ? `${top.area}:${top.width}x${top.height}:m${top.interiorMarginPx}:o${top.occupancy.toFixed(2)}` : 'none';
+    return `${group.name}=${group.candidatePixels}/${group.componentCount}@${bounds};top=${component}${group.degenerateColorRay ? ':degenerate' : ''}`;
+  };
+  // The allowlisted image name and 8 MP decoder bound constrain every integer;
+  // this compact summary keeps confidence/ambiguity visible before details.
+  const paletteSummary = paletteFootprints
+    ? `;diag=${paletteFootprints.confidence};amb=${paletteFootprints.ambiguousPalettePixels};${paletteFootprints.groups.map(groupSummary).join(';')};limits=transparency,lighting,antialiasing,labels,color-management` : '';
+  const failureMessage = `3D canvas screenshot is blank, too small, or contains too little scene ink; case=${name}; width=${sceneInk.width}; height=${sceneInk.height}; roiSceneInkPixels=${sceneInk.sceneInkPixels}; fullFrameSceneInkPixels=${fullFrameSceneInkPixels}; requiredGreaterThan=5000${paletteSummary}`;
+  assert.ok(sceneInk.sceneInkPixels > 5_000, failureMessage);
   return item;
 }
 function lammpsFileMaximum(relativePath) {

@@ -80,3 +80,80 @@ export function sceneInkMetrics(buffer, { tolerance = 8, region = { left: 0.25, 
   return { width: image.width, height: image.height, backgroundRgb, dominantBackgroundPixels: backgroundEntry[1],
     sceneRegion: { left, right, top, bottom }, sceneInkPixels };
 }
+
+// Failure-only diagnostic for the two expected sphere palette colors. This is
+// deliberately descriptive rather than an acceptance test: lighting,
+// transparency, antialiasing, labels, and browser color management can all
+// change the observed pixels. Callers must not use these metrics to qualify a
+// rendered scene without calibration against real frames.
+export function spherePaletteFootprintMetrics(buffer) {
+  const image = decodePngRgb(buffer), histogram = new Map();
+  for (let index = 0; index < image.pixels.length; index += image.channels) {
+    const key = `${image.pixels[index]},${image.pixels[index + 1]},${image.pixels[index + 2]}`;
+    histogram.set(key, (histogram.get(key) || 0) + 1);
+  }
+  const backgroundEntry = [...histogram].sort((left, right) => right[1] - left[1])[0];
+  const backgroundRgb = backgroundEntry[0].split(',').map(Number);
+  const palette = [
+    { name: 'blue', rgb: [86, 169, 232] },
+    { name: 'red', rgb: [224, 122, 105] },
+  ];
+  const sharedCandidateMask = new Uint8Array(image.width * image.height);
+  let ambiguousPalettePixels = 0;
+  const groups = palette.map(({ name, rgb }) => {
+    const target = rgb.map((value, index) => value - backgroundRgb[index]);
+    const targetLengthSquared = target.reduce((sum, value) => sum + value * value, 0);
+    if (targetLengthSquared === 0) {
+      return { name, targetRgb: rgb, candidatePixels: 0, bounds: null, componentCount: 0, largestComponents: [], degenerateColorRay: true };
+    }
+    const mask = new Uint8Array(image.width * image.height);
+    let candidatePixels = 0, minX = image.width, minY = image.height, maxX = -1, maxY = -1;
+    for (let y = 0; y < image.height; y++) for (let x = 0; x < image.width; x++) {
+      const pixelIndex = y * image.width + x, offset = pixelIndex * image.channels;
+      const delta = [image.pixels[offset] - backgroundRgb[0], image.pixels[offset + 1] - backgroundRgb[1], image.pixels[offset + 2] - backgroundRgb[2]];
+      const projection = delta.reduce((sum, value, index) => sum + value * target[index], 0) / targetLengthSquared;
+      if (!Number.isFinite(projection) || projection < 0.06 || projection > 1.6) continue;
+      const residualSquared = delta.reduce((sum, value, index) => sum + (value - projection * target[index]) ** 2, 0);
+      if (!Number.isFinite(residualSquared) || Math.sqrt(residualSquared) > 13) continue;
+      mask[pixelIndex] = 1; candidatePixels++;
+      if (sharedCandidateMask[pixelIndex]) ambiguousPalettePixels++;
+      else sharedCandidateMask[pixelIndex] = 1;
+      minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
+    }
+    const visited = new Uint8Array(mask.length), queue = new Int32Array(mask.length), largestComponents = [];
+    let componentCount = 0;
+    for (let start = 0; start < mask.length; start++) {
+      if (!mask[start] || visited[start]) continue;
+      let head = 0, tail = 0, area = 0, componentMinX = image.width, componentMinY = image.height, componentMaxX = -1, componentMaxY = -1;
+      queue[tail++] = start; visited[start] = 1;
+      while (head < tail) {
+        const current = queue[head++], x = current % image.width, y = Math.floor(current / image.width);
+        area++; componentMinX = Math.min(componentMinX, x); componentMinY = Math.min(componentMinY, y);
+        componentMaxX = Math.max(componentMaxX, x); componentMaxY = Math.max(componentMaxY, y);
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx, ny = y + dy;
+          if ((dx === 0 && dy === 0) || nx < 0 || ny < 0 || nx >= image.width || ny >= image.height) continue;
+          const neighbor = ny * image.width + nx;
+          if (mask[neighbor] && !visited[neighbor]) { visited[neighbor] = 1; queue[tail++] = neighbor; }
+        }
+      }
+      const width = componentMaxX - componentMinX + 1, height = componentMaxY - componentMinY + 1;
+      const interiorMarginPx = Math.min(componentMinX, componentMinY, image.width - 1 - componentMaxX, image.height - 1 - componentMaxY);
+      const component = { area, bounds: { minX: componentMinX, minY: componentMinY, maxX: componentMaxX, maxY: componentMaxY },
+        width, height, occupancy: area / (width * height), aspectRatio: Math.max(width, height) / Math.min(width, height),
+        interiorMarginPx, touchesEdge: interiorMarginPx === 0 };
+      componentCount++;
+      if (largestComponents.length < 8 || area > largestComponents[largestComponents.length - 1].area) {
+        largestComponents.push(component); largestComponents.sort((left, right) => right.area - left.area);
+        if (largestComponents.length > 8) largestComponents.pop();
+      }
+    }
+    const bounds = candidatePixels ? { minX, minY, maxX, maxY } : null;
+    return { name, targetRgb: rgb, candidatePixels, bounds, componentCount, largestComponents, degenerateColorRay: false };
+  });
+  return { width: image.width, height: image.height, backgroundRgb, dominantBackgroundPixels: backgroundEntry[1],
+    method: 'RGB projection onto the background-to-palette color ray; 8-connected components',
+    heuristicThresholds: { projectionMin: 0.06, projectionMax: 1.6, residualMaxRgb: 13 },
+    ambiguousPalettePixels, confidence: 'heuristic-unvalidated',
+    limitations: ['transparency', 'lighting', 'antialiasing', 'labels', 'browser color management', 'overlapping groups are ambiguous pixels, not separate objects'], groups };
+}
