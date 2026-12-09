@@ -4,6 +4,8 @@ const MAX_METRIC_LABEL = 120;
 const MAX_GEOMETRY_CHARS = 8_000_000;
 const ALLOWED_FORMATS = new Set(['xyz', 'sdf', 'mol', 'pdb', 'cif']);
 const MAX_NETWORK_NODES = 64;
+const MAX_SPHERE_GEOMETRY_SITES = 24;
+const SPHERE_GEOMETRY_SAMPLE_COUNTS = new Set([256, 1024, 4096]);
 
 function validateNetwork(value) {
   if (value == null) return null;
@@ -43,6 +45,56 @@ function validateNetwork(value) {
     network.coordinatesMeaning = cleanText(value.coordinatesMeaning, 'Network coordinate meaning', 240);
   }
   return network;
+}
+
+function validateSphereGeometry(value) {
+  if (value == null) return null;
+  if (typeof value !== 'object' || Array.isArray(value)) throw new TypeError('Sphere geometry output must be an object.');
+  const allowedKeys = ['kind', 'centersAngstrom', 'siteLabels', 'expandedRadiiAngstrom', 'samplesPerSphere', 'exposedSampleCounts', 'estimatedAreasAngstrom2'];
+  const keys = Reflect.ownKeys(value);
+  if (keys.length !== allowedKeys.length || keys.some(key => typeof key !== 'string' || !allowedKeys.includes(key))) {
+    throw new TypeError('Sphere geometry output contains unknown or missing fields.');
+  }
+  if (value.kind !== 'sampled-expanded-spheres') throw new TypeError('Sphere geometry kind is not supported.');
+  const centers = value.centersAngstrom, labels = value.siteLabels, radii = value.expandedRadiiAngstrom;
+  const counts = value.exposedSampleCounts, areas = value.estimatedAreasAngstrom2;
+  if (!Array.isArray(centers) || centers.length < 1 || centers.length > MAX_SPHERE_GEOMETRY_SITES
+    || !Array.isArray(labels) || labels.length !== centers.length
+    || !Array.isArray(radii) || radii.length !== centers.length
+    || !Array.isArray(counts) || counts.length !== centers.length
+    || !Array.isArray(areas) || areas.length !== centers.length) {
+    throw new TypeError(`Sphere geometry must contain matching per-site arrays for 1–${MAX_SPHERE_GEOMETRY_SITES} sites.`);
+  }
+  const samples = value.samplesPerSphere;
+  if (!SPHERE_GEOMETRY_SAMPLE_COUNTS.has(samples)) throw new RangeError('Sphere geometry samplesPerSphere is unsupported.');
+  const uniqueLabels = new Set();
+  const copiedCenters = new Array(centers.length), copiedLabels = new Array(centers.length);
+  const copiedRadii = new Array(centers.length), copiedCounts = new Array(centers.length), copiedAreas = new Array(centers.length);
+  for (let site = 0; site < centers.length; site++) {
+    const point = centers[site], label = labels[site], radius = radii[site], exposedCount = counts[site], area = areas[site];
+    if (!Array.isArray(point) || point.length !== 3 || [0, 1, 2].some(axis => !Object.hasOwn(point, axis)
+      || !Number.isFinite(point[axis]) || Math.abs(point[axis]) > 1000)) {
+      throw new RangeError('Sphere geometry centers must be finite coordinate triples within ±1000 Å.');
+    }
+    if (typeof label !== 'string' || !/^[A-Za-z0-9._-]{1,20}$/u.test(label) || uniqueLabels.has(label)) {
+      throw new TypeError('Sphere geometry labels must be unique short ASCII identifiers.');
+    }
+    if (!Number.isFinite(radius) || radius < 0.05 || radius > 55) throw new RangeError('Expanded sphere radii must be finite and within 0.05–55 Å.');
+    if (!Number.isSafeInteger(exposedCount) || exposedCount < 0 || exposedCount > samples) throw new RangeError('Sphere geometry exposed sample counts are invalid.');
+    if (!Number.isFinite(area) || area < 0) throw new RangeError('Sphere geometry areas must be finite and nonnegative.');
+    const expectedArea = 4 * Math.PI * radius * radius * (exposedCount / samples);
+    const areaTolerance = 64 * Number.EPSILON * Math.max(1, Math.abs(expectedArea));
+    if (Math.abs(area - expectedArea) > areaTolerance) throw new RangeError('Sphere geometry areas do not agree with their exposed sample counts.');
+    uniqueLabels.add(label);
+    copiedCenters[site] = [point[0], point[1], point[2]];
+    copiedLabels[site] = label;
+    copiedRadii[site] = radius;
+    copiedCounts[site] = exposedCount;
+    copiedAreas[site] = area;
+  }
+  return { kind: 'sampled-expanded-spheres', centersAngstrom: copiedCenters, siteLabels: copiedLabels,
+    expandedRadiiAngstrom: copiedRadii, samplesPerSphere: samples,
+    exposedSampleCounts: copiedCounts, estimatedAreasAngstrom2: copiedAreas };
 }
 
 function validateProvenance(value) {
@@ -109,8 +161,12 @@ export function validateSolverResult(result) {
   }
   const network = validateNetwork(result.network);
   if (structure && network) throw new TypeError('An adapter must return either molecular structure or network geometry, not both.');
+  const sphereGeometry = validateSphereGeometry(result.sphereGeometry);
+  if (sphereGeometry && (structure || network)) throw new TypeError('An adapter must return only one geometry type.');
   const summary = result.summary == null ? '' : cleanText(result.summary, 'Result summary', 1200);
-  return { schema: 1, summary, metrics, structure, network, provenance: validateProvenance(result.provenance) };
+  const normalized = { schema: 1, summary, metrics, structure, network, provenance: validateProvenance(result.provenance) };
+  if (sphereGeometry) normalized.sphereGeometry = sphereGeometry;
+  return normalized;
 }
 
 export function validateAdapter(adapter) {

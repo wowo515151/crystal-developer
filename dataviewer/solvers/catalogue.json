@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "title": "Browser molecular and related science solver catalogue",
-  "surveyDate": "2026-12-08",
-  "scope": "Twenty-three current candidate entries or routes with primary-source evidence describing browser execution. Seven historical candidates are preserved separately under archivedCandidates. Eighteen current routes are integrated in the browser registry: six external engines and twelve original first-party techniques (Hückel, GNM, ANM, complete distance geometry, proper rigid point superposition, supplied point-mass descriptors, reduced point-charge Coulomb descriptors, reduced Debye point scattering, signed torsion geometry, Morse bond graph, class-preserving graph automorphisms, and raw pair-distance histograms). Entries are not twenty-three distinct external libraries. Upstream browser capability is not project integration or independent scientific qualification.",
+  "surveyDate": "2026-12-09",
+  "scope": "Twenty-four current candidate entries or routes with primary-source evidence describing browser execution. Seven historical candidates are preserved separately under archivedCandidates. Nineteen current routes are integrated in the browser registry: six external engines and thirteen original first-party techniques (Hückel, GNM, ANM, complete distance geometry, proper rigid point superposition, supplied point-mass descriptors, reduced point-charge Coulomb descriptors, reduced Debye point scattering, signed torsion geometry, Morse bond graph, class-preserving graph automorphisms, raw pair-distance histograms, and sampled sphere-union geometry). Entries are not twenty-four distinct external libraries. Upstream browser capability is not project integration or independent scientific qualification.",
   "statusDefinitions": {
     "implemented": "Integrated, locally runnable browser adapter; only this status appears in the runnable solver registry.",
     "research-only": "Local browser path is documented, but this project has not integrated or independently qualified it.",
@@ -504,6 +504,16 @@
       "proofStatus": "The original first-party graph operation has four frozen exact finite references. Packaged and published-origin Chrome verification is required before route acceptance; no prior browser success is claimed.",
       "primaryLinks": [{"label": "Crystal Developer README · graph automorphism model scope", "url": "https://github.com/wowo515151/crystal-developer/blob/main/dataviewer/solvers/README.md#first-party-class-preserving-graph-automorphisms"}],
       "reason": "An original first-party finite descriptor counts class-preserving automorphisms of a caller-supplied simple undirected graph and reports vertex orbit representatives/sizes. Integer vertex classes and explicit edges define the graph; display coordinates and labels do not. The view is centered caller geometry with explicit edges only. It does not infer atom identity, chemical connectivity, point-group symmetry, physical degeneracy, energy, forces, or molecular accuracy."
+    },
+    {
+      "id": "first-party-sphere-union-area",
+      "name": "First-party sphere-union area",
+      "domain": "Sampled geometric union of caller-defined spheres",
+      "execution": "local-browser-javascript",
+      "implementationStatus": "implemented",
+      "proofStatus": "The numeric core passed its 11 owned tests. Adapter validation, full-radius display, and packaged/published Chrome verification remain pending; no route acceptance or display success is claimed.",
+      "primaryLinks": [{"label": "Crystal Developer README · sphere-union method and limits", "url": "https://github.com/wowo515151/crystal-developer/blob/main/dataviewer/solvers/README.md#first-party-sphere-union-area"}],
+      "reason": "An original first-party deterministic sample estimate for the exposed area of caller-defined expanded spheres. It uses generic centers, labels, radii, and an optional synthetic probe. The display shows full overlapping spheres, not a union-surface mesh. It makes no atom assignment, chemistry, physical solvent, hydration, physical SASA, global-error, or experimental-accuracy claim."
     }
   ],
   "archivedCandidates": [

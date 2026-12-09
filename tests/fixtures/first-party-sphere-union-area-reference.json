@@ -1,0 +1,42 @@
+{
+  "schema": "crystaldeveloper.first-party-sphere-union-area-reference.v2",
+  "derivation": "A sphere of expanded radius R has area 4πR². For two equal spheres radius R at center separation d, each hides a cap of height R−d/2. Subtracting each cap 2πR(R−d/2) gives total union area 4πR²+2πRd and per-sphere exposed area 2πR²+πRd.",
+  "cases": [
+    {
+      "id": "single-expanded-sphere",
+      "input": { "name": "single", "coordinatesAngstrom": [[0,0,0]], "siteLabels": ["A"], "sphereRadiiAngstrom": [1], "probeRadiusAngstrom": 0, "samplesPerSphere": 256 },
+      "expected": { "totalAreaPiMultiple": 4, "perSiteAreaPiMultiples": [4], "exactExposedSampleCounts": [256] }
+    },
+    {
+      "id": "disjoint-spheres",
+      "input": { "name": "disjoint", "coordinatesAngstrom": [[0,0,0],[3,0,0]], "siteLabels": ["A","B"], "sphereRadiiAngstrom": [1,1], "probeRadiusAngstrom": 0, "samplesPerSphere": 256 },
+      "expected": { "totalAreaPiMultiple": 8, "perSiteAreaPiMultiples": [4,4], "exactExposedSampleCounts": [256,256] }
+    },
+    {
+      "id": "unequal-concentric-containment",
+      "input": { "name": "nested", "coordinatesAngstrom": [[0,0,0],[0,0,0]], "siteLabels": ["outer","inner"], "sphereRadiiAngstrom": [2,1], "probeRadiusAngstrom": 0, "samplesPerSphere": 256 },
+      "expected": { "totalAreaPiMultiple": 16, "perSiteAreaPiMultiples": [16,0], "exactExposedSampleCounts": [256,0] }
+    },
+    {
+      "id": "equal-partial-overlap-x-axis",
+      "input": { "name": "overlap x", "coordinatesAngstrom": [[0,0,0],[1,0,0]], "siteLabels": ["A","B"], "sphereRadiiAngstrom": [1,1], "probeRadiusAngstrom": 0, "samplesPerSphere": 4096 },
+      "expected": { "totalAreaPiMultiple": 6, "perSiteAreaPiMultiples": [3,3], "relativeAreaErrorBound": 0.01 }
+    },
+    {
+      "id": "equal-partial-overlap-oblique-axis",
+      "input": { "name": "overlap oblique", "coordinatesAngstrom": [[0,0,0],[0.6,0.8,0]], "siteLabels": ["A","B"], "sphereRadiiAngstrom": [1,1], "probeRadiusAngstrom": 0, "samplesPerSphere": 4096 },
+      "expected": { "totalAreaPiMultiple": 6, "perSiteAreaPiMultiples": [3,3], "relativeAreaErrorBound": 0.01 }
+    },
+    {
+      "id": "near-concentric-radii-at-origin",
+      "input": { "name": "near concentric origin", "coordinatesAngstrom": [[0,0,0],[0,0,0]], "siteLabels": ["inner","outer"], "sphereRadiiAngstrom": [0.75,0.7500000000000002], "probeRadiusAngstrom": 0.25, "samplesPerSphere": 1024 },
+      "expected": { "innerExposedSamples": 0, "outerExposedSamples": 1024, "outerAreaPiMultiple": 4.000000000000002, "relation": "exact concentric containment from the supplied binary64 radii" }
+    },
+    {
+      "id": "near-concentric-radii-translated",
+      "input": { "name": "near concentric translated", "coordinatesAngstrom": [[1000,-1000,1000],[1000,-1000,1000]], "siteLabels": ["inner","outer"], "sphereRadiiAngstrom": [0.75,0.7500000000000002], "probeRadiusAngstrom": 0.25, "samplesPerSphere": 1024 },
+      "expected": { "innerExposedSamples": 0, "outerExposedSamples": 1024, "outerAreaPiMultiple": 4.000000000000002, "relation": "same relative geometry as near-concentric-radii-at-origin" }
+    }
+  ],
+  "samplingNote": "The 1% criterion applies only to the two declared 4096-sample partial-overlap fixtures. The near-concentric cases are exact containment checks using relative-center arithmetic. No global sampling-error bound or monotone convergence is claimed."
+}

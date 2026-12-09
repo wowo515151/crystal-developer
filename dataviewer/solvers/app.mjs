@@ -245,6 +245,24 @@ function renderNetwork(network) {
   el.geometryNote.textContent = `${network.label} · ${network.edgeMeaning} ${network.nodeValueMeaning ? `Node size/color: ${network.nodeValueMeaning}` : ''} ${nodeValueScaleNote} ${coordinateMeaning} This visualization does not imply chemical bonds or unique motion directions.`;
 }
 
+function renderSphereGeometry(geometry) {
+  if (!viewer) setupViewer();
+  viewer.clear();
+  viewerZoomFactor = 1;
+  const colors = ['#56a9e8', '#e07a69', '#75bd83', '#bf91df', '#e1b65b', '#55bcb5'];
+  geometry.centersAngstrom.forEach((point, index) => {
+    const center = { x: point[0], y: point[1], z: point[2] };
+    viewer.addSphere({ center, radius: geometry.expandedRadiiAngstrom[index], color: colors[index % colors.length], opacity: 0.24 });
+    viewer.addLabel(geometry.siteLabels[index], { position: center, backgroundColor: '#172b4d', fontColor: '#ffffff', fontSize: 12 });
+  });
+  viewer.zoomTo();
+  viewer.render();
+  el.viewerOverlay.hidden = true;
+  el.viewerStatus.textContent = 'SPHERES · INTERACTIVE 3D';
+  el.camera.disabled = false;
+  el.geometryNote.textContent = 'Transparent full-radius caller-defined spheres; the six-color palette repeats after six colors, and labels identify sites. This is not an exposed union-surface mesh or a physical solvent-accessibility result. Count-derived area estimates are in the metrics and Full result JSON.';
+}
+
 function showResult(result) {
   activeResult = result;
   el.summary.textContent = result.summary || 'Calculation completed; see reported values below.';
@@ -261,7 +279,8 @@ function showResult(result) {
   el.raw.textContent = JSON.stringify(result, null, 2);
   el.rawDetails.open = false;
   el.export.disabled = false;
-  if (result.network) renderNetwork(result.network);
+  if (result.sphereGeometry) renderSphereGeometry(result.sphereGeometry);
+  else if (result.network) renderNetwork(result.network);
   else renderStructure(result.structure);
 }
 

@@ -27,16 +27,16 @@ test('every registered adapter has reviewed source evidence and empty graph evid
   });
 });
 
-test('published catalogue distinguishes eighteen integrated routes, deferred candidates, and archived history', () => {
+test('published catalogue distinguishes nineteen integrated routes, deferred candidates, and archived history', () => {
   assert.equal(catalogue.schema, 1);
-  assert.equal(catalogue.candidates.length, 23);
+  assert.equal(catalogue.candidates.length, 24);
   const ids = catalogue.candidates.map(candidate => candidate.id);
-  assert.equal(new Set(ids).size, 23);
+  assert.equal(new Set(ids).size, 24);
   const implemented = catalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented');
   assert.deepEqual(publicSolverList().map(entry => entry.id).sort(), implemented.map(candidate => candidate.id).sort(),
-    'runnable registry and catalogue must contain the same eighteen integrated routes');
+    'runnable registry and catalogue must contain the same nineteen integrated routes');
   assert.deepEqual(implemented.map(candidate => candidate.id), [
-    'openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-pair-distance-histogram', 'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph', 'first-party-graph-automorphism',
+    'openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-pair-distance-histogram', 'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph', 'first-party-graph-automorphism', 'first-party-sphere-union-area',
   ]);
   const openmmRoute = getSolver('openmm-lj-pair');
   assert.equal(implemented.find(candidate => candidate.id === 'openmm-lj-pair').name, 'OpenMM 8.2 LJ, harmonic-bond, and harmonic-angle modes');
@@ -166,6 +166,18 @@ test('published catalogue distinguishes eighteen integrated routes, deferred can
   assert.deepEqual(histogramRoute.inputExample, histogramRoute.curatedExamples[0].input);
   assert.match(histogramRoute.limits.join(' '), /2–32 points.*1–32 caller-defined bins/u);
   assert.match(histogramRoute.limits.join(' '), /no epsilon.*roundoff near edges/u);
+  const sphereUnion = implemented.find(candidate => candidate.id === 'first-party-sphere-union-area');
+  assert.ok(sphereUnion);
+  assert.match(sphereUnion.proofStatus, /numeric core passed its 11 owned tests.*Chrome verification remain pending/u);
+  assert.doesNotMatch(sphereUnion.proofStatus, /Chrome (?:pilot|verification) passed/u);
+  assert.match(sphereUnion.reason, /caller-defined expanded spheres.*not a union-surface mesh/u);
+  const sphereUnionRoute = getSolver('first-party-sphere-union-area');
+  assert.equal(typeof sphereUnionRoute.run, 'function');
+  assert.deepEqual(Object.keys(sphereUnionRoute.inputExample).sort(), ['coordinatesAngstrom', 'name', 'siteLabels', 'sphereRadiiAngstrom']);
+  assert.deepEqual(sphereUnionRoute.curatedExamples.map(item => item.id), ['disjoint-spheres', 'equal-partial-overlap-x-axis', 'unequal-concentric-containment']);
+  assert.equal(sphereUnionRoute.curatedExamples.length, 3);
+  assert.match(sphereUnionRoute.limits.join(' '), /1–24.*±1000 Å.*0.05–50 Å.*0–5 Å/u);
+  assert.match(sphereUnionRoute.limits.join(' '), /not an exposed union-surface mesh/u);
   const signedTorsion = implemented.find(candidate => candidate.id === 'first-party-signed-torsion-geometry');
   assert.match(signedTorsion.reason, /original first-party geometric signed-dihedral descriptor/u);
   assert.match(signedTorsion.reason, /without inferring atom identity, bonds, energies, forces, chemical chirality, or biological meaning/u);
@@ -208,8 +220,8 @@ test('published catalogue distinguishes eighteen integrated routes, deferred can
   assert.ok(webgpu.primaryLinks.some(link => link.url === 'https://github.com/abgnydn/webgpu-q'));
   assert.equal(webgpu.history.previousCandidate.id, 'webgpu-q');
   assert.match(webgpu.reason, /general webgpu-q entry was a broader route deferral/u);
-  assert.ok(catalogue.scope.includes('Twenty-three current candidate entries or routes'));
-  assert.ok(catalogue.scope.includes('not twenty-three distinct external libraries'));
+  assert.ok(catalogue.scope.includes('Twenty-four current candidate entries or routes'));
+  assert.ok(catalogue.scope.includes('not twenty-four distinct external libraries'));
   assert.equal(catalogue.archivedCandidates.length, 7);
   const archivedAlphaFold = catalogue.archivedCandidates[0];
   assert.equal(archivedAlphaFold.id, 'alphafold3-server');

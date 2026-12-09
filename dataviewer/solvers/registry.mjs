@@ -16,6 +16,7 @@ import { runFirstPartyMassInertia } from './adapters/first-party-mass-inertia-ad
 import { runFirstPartyPointChargeCoulomb } from './adapters/first-party-point-charge-coulomb-adapter.mjs';
 import { runFirstPartyDebyePointScattering } from './adapters/first-party-debye-point-scattering-adapter.mjs';
 import { runFirstPartyPairDistanceHistogram } from './adapters/first-party-pair-distance-histogram-adapter.mjs';
+import { runFirstPartySphereUnionArea } from './adapters/first-party-sphere-union-area-adapter.mjs';
 import { runFirstPartySignedTorsionGeometry } from './adapters/first-party-signed-torsion-geometry-adapter.mjs';
 import { runFirstPartyMorseBondGraph } from './adapters/first-party-morse-bond-graph-adapter.mjs';
 import { runFirstPartyGraphAutomorphism } from './adapters/first-party-graph-automorphism-adapter.mjs';
@@ -638,6 +639,30 @@ export const solverRegistry = Object.freeze([Object.freeze({
     'The viewer arithmetic-centers supplied points for display only, preserves caller labels, and draws no edges. Histogram distances use the unmodified coordinates.',
   ],
   run: runFirstPartyPairDistanceHistogram,
+}), Object.freeze({
+  id: 'first-party-sphere-union-area',
+  name: 'First-party sphere-union area',
+  description: 'Estimate sampled exposed area for caller-defined expanded spheres. The 3D view shows each full sphere at its supplied center and radius; it does not infer atoms, chemistry, or a solvent surface.',
+  status: 'Browser adapter',
+  browserExecution: 'Original first-party JavaScript uses a bounded same-origin module worker; no external engine, package, service, or chemistry inference is used.',
+  outputEvidence: 'Reports total and per-site sampled exposed area and sample counts, plus the exact caller centers and expanded radii used for the sphere display.',
+  inputExample: { name: 'Single sphere', coordinatesAngstrom: [[0,0,0]], siteLabels: ['A'], sphereRadiiAngstrom: [1] },
+  curatedExamples: [
+    { id: 'disjoint-spheres', label: 'Disjoint spheres', input: { name: 'disjoint', coordinatesAngstrom: [[0,0,0],[3,0,0]], siteLabels: ['A','B'], sphereRadiiAngstrom: [1,1], probeRadiusAngstrom: 0, samplesPerSphere: 256 } },
+    { id: 'equal-partial-overlap-x-axis', label: 'Overlapping spheres', input: { name: 'overlap x', coordinatesAngstrom: [[0,0,0],[1,0,0]], siteLabels: ['A','B'], sphereRadiiAngstrom: [1,1], probeRadiusAngstrom: 0, samplesPerSphere: 4096 } },
+    { id: 'unequal-concentric-containment', label: 'Nested concentric spheres', input: { name: 'nested', coordinatesAngstrom: [[0,0,0],[0,0,0]], siteLabels: ['outer','inner'], sphereRadiiAngstrom: [2,1], probeRadiusAngstrom: 0, samplesPerSphere: 256 } },
+  ],
+  evidence: [
+    { title: 'Crystal Developer · first-party sampled sphere-union method and limits', url: 'https://github.com/wowo515151/crystal-developer/blob/main/dataviewer/solvers/README.md#first-party-sphere-union-area', checkedAt: '2026-12-09' },
+  ],
+  licenseNotice: 'The original first-party sphere-union contract, core, adapter, and worker are covered by the existing Crystal Developer repository MIT License.',
+  licenseUrl: '../../LICENSE',
+  limits: [
+    '1–24 generic caller sites, finite coordinates within ±1000 Å, sphere radii 0.05–50 Å, and optional synthetic probe radius 0–5 Å (default 0.25 Å); expanded display radii are at most 55 Å.',
+    'Deterministic Fibonacci-midpoint samples: 256, 1024, or 4096 per sphere (default 1024). Areas are finite-sample estimates and can depend on orientation; no global error guarantee or monotone convergence is claimed.',
+    'The 3D view displays full caller-defined expanded spheres and their overlaps, not an exposed union-surface mesh. A six-color palette repeats after six colors; labels identify each site. No atom typing, chemical inference, physical solvent, hydration, or physical SASA claim is made.',
+  ],
+  run: runFirstPartySphereUnionArea,
 }), Object.freeze({
   id: 'first-party-signed-torsion-geometry',
   name: 'First-party signed torsion geometry',
