@@ -29,7 +29,7 @@ const evidence = { schema: 1, kind: 'browser-molecular-solver-release-check', st
   verificationScope: BASE ? 'actual-published-origin-read-only' : 'packaged-site-before-publication',
   expectedSourceCommit: EXPECTED_COMMIT || null, baseUrl: BASE || null, browser: null, knownCase: null, checks: [], images: [], failure: null,
   limits: { jsonBytes: MAX_JSON, pngBytes: MAX_PNG, images: [...IMAGE_NAMES] },
-  limitations: ['OCL has one bounded water geometry reference and four formula/count checks without frozen target energies. QFT and webgpu-q have independent H2 RHF/STO-3G energy references. GNM, ANM, and explicit LJ checks use independent graph and pair-potential references.',
+  limitations: ['OCL has one bounded water geometry reference and six formula/count checks without frozen target energies. Its force-field table selector has no independent variant-specific energy oracle. QFT and webgpu-q have independent H2 RHF/STO-3G energy references. GNM, ANM, and explicit LJ checks use independent graph and pair-potential references.',
     'A run with PAGES_URL performs read-only verification against that published origin; a run without PAGES_URL checks the exact local packaged site before deployment.',
     'Signed torsion checks compare the frozen six-case geometric convention and centered generic points; they do not validate molecules or chemical chirality.'] };
 let browser, server, localBase, diagnosticPage;
@@ -93,11 +93,14 @@ function parseXyz(text) {
   return { count, atoms };
 }
 function assertOpenChemLibVarietyResult(result, fixtureCase) {
+  const forceFieldTable = fixtureCase.input.forceFieldTable === undefined ? 'MMFF94' : fixtureCase.input.forceFieldTable;
+  const initialLabel = 'Initial ' + forceFieldTable + ' total energy';
+  const minimizedLabel = 'Minimized ' + forceFieldTable + ' total energy';
   assert.equal(result?.metrics?.length, 5, fixtureCase.id + ' metric count');
-  assert.deepEqual(result.metrics.map(item => item.label), ['Initial MMFF94 total energy','Minimized MMFF94 total energy','Energy change','Minimizer return code','Explicit atom count']);
+  assert.deepEqual(result.metrics.map(item => item.label), [initialLabel,minimizedLabel,'Energy change','Minimizer return code','Explicit atom count']);
   const metricMap = new Map(result.metrics.map(item => [item.label, item]));
-  const initialMetric = metricMap.get('Initial MMFF94 total energy');
-  const minimizedMetric = metricMap.get('Minimized MMFF94 total energy');
+  const initialMetric = metricMap.get(initialLabel);
+  const minimizedMetric = metricMap.get(minimizedLabel);
   const changeMetric = metricMap.get('Energy change');
   const returnMetric = metricMap.get('Minimizer return code');
   const atomMetric = metricMap.get('Explicit atom count');
@@ -110,12 +113,16 @@ function assertOpenChemLibVarietyResult(result, fixtureCase) {
   assert.ok(minimized <= initial + 1e-8, fixtureCase.id + ' minimization must not raise its starting energy beyond tolerance');
   assert.equal(change, minimized - initial, fixtureCase.id + ' energy change must equal the returned-energy difference');
   assert.equal(result?.structure?.format, 'xyz');
+  assert.equal(result?.structure?.label, 'Minimized ' + forceFieldTable + ' geometry (XYZ)');
+  assert.equal(result?.provenance?.forceFieldTable, forceFieldTable);
+  assert.equal(result?.provenance?.method, forceFieldTable + ' molecular mechanics geometry minimization');
+  assert.ok(String(result?.summary).includes(forceFieldTable + ' minimization'));
   const xyz = parseXyz(result.structure.data);
   assert.equal(xyz.count, fixtureCase.expectedExplicitAtoms);
   const formula = Object.fromEntries([...xyz.atoms.reduce((counts, atom) => counts.set(atom.element, (counts.get(atom.element) ?? 0) + 1), new Map())].sort(([a], [b]) => a.localeCompare(b)));
   assert.deepEqual(formula, fixtureCase.expectedFormula, fixtureCase.id + ' formula-derived atom counts');
   return { initialEnergyKcalMol: initial, minimizedEnergyKcalMol: minimized, energyChangeKcalMol: change,
-    atomCount: xyz.count, formula, coordinateRowsFinite: true };
+    atomCount: xyz.count, formula, forceFieldTable, coordinateRowsFinite: true };
 }
 // OPEN_CHEMLIB_VARIETY_ASSERTION_HELPER_END
 function distance(a, b) { return Math.hypot(...a.map((v, i) => v - b[i])); }
@@ -573,12 +580,12 @@ async function run() {
   assert.equal(firstPartyGraphAutomorphismFixture.counts.conditionalBothActorsBothPhases, 416);
   const openChemLibVarietyFixtureBytes = readFileSync(new URL('../tests/fixtures/openchemlib-mmff94-variety-contract.json', import.meta.url));
   const openChemLibVarietyFixtureSha256 = sha256(openChemLibVarietyFixtureBytes);
-  assert.equal(openChemLibVarietyFixtureSha256, '0ff646b4d2ece44d7930d5f667ec1d8af92f505331428836bce2496423b0e220');
-  assert.equal(openChemLibVarietyFixtureBytes.length, 1367);
+  assert.equal(openChemLibVarietyFixtureSha256, '467cb199e2791ddbafaa4572e9aa98ae4ba25e21141365adf1b268d83b38a5bf');
+  assert.equal(openChemLibVarietyFixtureBytes.length, 2040);
   assert.equal(openChemLibVarietyFixtureBytes.includes(0x0d), false);
   const openChemLibVarietyFixture = JSON.parse(openChemLibVarietyFixtureBytes.toString('utf8'));
-  assert.equal(openChemLibVarietyFixture.schema, 'crystaldeveloper.openchemlib-mmff94-variety-contract.v1');
-  assert.deepEqual(openChemLibVarietyFixture.cases.map(item => item.id), ['ocl-methane','ocl-ethane','ocl-cyclopropane','ocl-benzene']);
+  assert.equal(openChemLibVarietyFixture.schema, 'crystaldeveloper.openchemlib-mmff94-variety-contract.v2');
+  assert.deepEqual(openChemLibVarietyFixture.cases.map(item => item.id), ['ocl-methane','ocl-ethane','ocl-cyclopropane','ocl-benzene','ocl-aniline-mmff94s','ocl-aniline-mmff94s-plus']);
   const firstPartyMorseBondGraphFixtureBytes = readFileSync(new URL('../tests/fixtures/first-party-morse-bond-graph-reference.json', import.meta.url));
   const firstPartyMorseBondGraphFixtureSha256 = sha256(firstPartyMorseBondGraphFixtureBytes);
   assert.equal(firstPartyMorseBondGraphFixtureSha256, '54b79e005231f84fe0c23318bedf4a9d75123f3decde31e34d87ec56ffbbbc4c');
@@ -978,8 +985,10 @@ async function run() {
   await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'success', null, { timeout: 120000 });
   const humanChanged = await page.evaluate(() => JSON.parse(document.querySelector('#raw-output').textContent));
   assert.equal(humanChanged.metrics.find(metric => metric.label === 'Explicit atom count')?.value, 9);
-  const scripted = await page.evaluate(async () => await window.CrystalSolvers.run('openchemlib-mmff94', { smiles: 'CCO', maxIterations: 1000 }));
+  const scripted = await page.evaluate(async () => await window.CrystalSolvers.run('openchemlib-mmff94', { smiles: 'CCO', maxIterations: 1000, forceFieldTable: 'MMFF94' }));
   assert.equal(scripted.metrics.find(metric => metric.label === 'Explicit atom count')?.value, 9);
+  assert.equal(humanChanged.provenance?.forceFieldTable, 'MMFF94', 'omitted table defaults to MMFF94');
+  assert.equal(scripted.provenance?.forceFieldTable, 'MMFF94', 'explicit default selects MMFF94');
   assert.equal(scripted.structure?.format, 'xyz');
   const metricValue = (result, label) => finite(result.metrics.find(metric => metric.label === label)?.value, label);
   const humanInitial = metricValue(humanChanged, 'Initial MMFF94 total energy');
@@ -1033,13 +1042,34 @@ async function run() {
   await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'success', null, { timeout: 120000 });
   const resultBeforeContractError = await page.evaluate(() => JSON.parse(document.querySelector('#raw-output').textContent));
   assert.equal(resultBeforeContractError.metrics.find(metric => metric.label === 'Explicit atom count')?.value, 3);
+  await page.locator('#input-json').fill(JSON.stringify({ smiles: 'O', maxIterations: 1000, forceFieldTable: 'MMFF94s++' }));
+  await page.locator('#run-button').click();
+  await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'error');
+  assert.match(await page.locator('#run-status').textContent(), /forceFieldTable must be/u);
+  const invalidTableAfterSuccess = await assertHumanFailureClearedPriorResult('invalid force-field table after successful water result without Clear');
+  await page.evaluate(async () => {
+    const url = new URL('adapters/openchemlib-worker.mjs', window.location.href);
+    const worker = new Worker(url, { type: 'module' });
+    try {
+      const reply = await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('invalid-table worker probe timed out')), 5000);
+        worker.addEventListener('message', event => { clearTimeout(timer); resolve(event.data); }, { once: true });
+        worker.postMessage({ smiles: 'O', maxIterations: 1000, forceFieldTable: 'MMFF94s++' });
+      });
+      if (reply?.ok !== false || !String(reply.error).includes('forceFieldTable must be')) throw new Error('worker did not reject an invalid force-field table');
+      return true;
+    } finally { worker.terminate(); }
+  });
+  await page.locator('#input-json').fill(JSON.stringify({ smiles: 'O', maxIterations: 1000 }));
+  await page.locator('#run-button').click();
+  await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'success', null, { timeout: 120000 });
   await page.locator('#input-json').fill(JSON.stringify({ smiles: 'O', maxIterations: 5001 }));
   await page.locator('#run-button').click();
   await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'error');
   assert.match(await page.locator('#run-status').textContent(), /maxIterations must be an integer/u);
   const contractErrorAfterSuccess = await assertHumanFailureClearedPriorResult('adapter input-contract rejection after successful water result without Clear');
   check('successful-human-result-followed-by-adapter-contract-rejection-clears-output-export-and-geometry-without-clear', {
-    precedingAtomCount: 3, ...contractErrorAfterSuccess,
+    precedingAtomCount: 3, invalidTableAfterSuccess, directWorkerInvalidTableRejectedBeforeInitialization: true, ...contractErrorAfterSuccess,
   });
 
   const pendingClear = await page.evaluate(async () => {
@@ -1310,7 +1340,7 @@ async function run() {
       assert.equal(human.metrics[index].label, scripted.metrics[index].label);
       assert.equal(human.metrics[index].units, scripted.metrics[index].units);
       const label = human.metrics[index].label;
-      if (['Initial MMFF94 total energy','Minimized MMFF94 total energy','Energy change'].includes(label))
+      if ([`Initial ${humanObserved.forceFieldTable} total energy`,`Minimized ${humanObserved.forceFieldTable} total energy`,'Energy change'].includes(label))
         assert.ok(Math.abs(human.metrics[index].value - scripted.metrics[index].value) <= 1e-10, fixtureCase.id + ': human/script energy parity');
       else assert.equal(human.metrics[index].value, scripted.metrics[index].value, fixtureCase.id + ': exact count/status parity');
     }
@@ -4337,7 +4367,7 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
   assert.deepEqual(torsionApiChoices.getterExample.input, signedTorsionCases[0].input);
   assert.deepEqual(Object.keys(torsionApiChoices.getterExample.input).sort(), exactInputKeys, 'curated examples expose inputs only, not oracle outputs');
   const currentCuratedTotal = await page.evaluate(() => window.CrystalSolvers.list().reduce((sum, route) => sum + route.examples.length, 0));
-  assert.equal(currentCuratedTotal, 99);
+  assert.equal(currentCuratedTotal, 101);
   check('first-party-signed-torsion-geometry-six-input-only-curated-choices-and-schema', {
     caseIds: torsionApiChoices.examples.map(item => item.id), exampleCount: 6, exactInputKeys, getterReturnsFreshInputCopy: true,
     expectedOutputsEmbeddedInExamples: false, currentCuratedTotal,
@@ -4866,7 +4896,7 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
     requestFailureScope: 'Diagnostic only; may include worker termination during explicit cancellation or clear.',
     cspViolationCount: cspReport.count, cspSamples: cspReport.events.slice(0, 8),
   });
-  assert.equal(evidence.checks.length, 166, 'the prior 159 rows and seven bounded pair-distance histogram checks are retained');
+  assert.equal(evidence.checks.length, 168, 'the prior 159 rows, seven pair-distance histogram checks, and two OpenChemLib table cases are retained');
 }
 
 try {

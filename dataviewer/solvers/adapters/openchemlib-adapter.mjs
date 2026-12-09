@@ -1,4 +1,5 @@
 const MAX_INPUT_CHARS = 4_000;
+const FORCE_FIELD_TABLES = Object.freeze(['MMFF94', 'MMFF94s', 'MMFF94s+']);
 
 export function runOpenChemLibMMFF94(input, { signal } = {}) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return Promise.reject(new TypeError('Input must be a JSON object.'));
@@ -9,6 +10,10 @@ export function runOpenChemLibMMFF94(input, { signal } = {}) {
   const maxIterations = input.maxIterations ?? 1000;
   if (!Number.isInteger(maxIterations) || maxIterations < 50 || maxIterations > 4000) {
     return Promise.reject(new RangeError('maxIterations must be an integer from 50 to 4000.'));
+  }
+  const forceFieldTable = input.forceFieldTable === undefined ? 'MMFF94' : input.forceFieldTable;
+  if (!FORCE_FIELD_TABLES.includes(forceFieldTable)) {
+    return Promise.reject(new TypeError('forceFieldTable must be "MMFF94", "MMFF94s", or "MMFF94s+"; omit it to use MMFF94.'));
   }
   if (signal?.aborted) return Promise.reject(new DOMException('Run cancelled.', 'AbortError'));
 
@@ -30,6 +35,6 @@ export function runOpenChemLibMMFF94(input, { signal } = {}) {
       else finish(reject, new Error(event.data?.error || 'OpenChemLib worker failed.'));
     }, { once: true });
     worker.addEventListener('error', event => finish(reject, new Error(event.message || 'OpenChemLib worker failed to load.')), { once: true });
-    worker.postMessage({ smiles, maxIterations });
+    worker.postMessage({ smiles, maxIterations, forceFieldTable });
   });
 }

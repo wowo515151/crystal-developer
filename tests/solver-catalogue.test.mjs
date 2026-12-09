@@ -53,7 +53,7 @@ test('published catalogue distinguishes eighteen integrated routes, deferred can
   assert.ok(openmmRoute.curatedExamples.slice(8).every(item => item.input.mode === 'harmonic-angle'));
   assert.match(implemented.find(candidate => candidate.id === 'openmm-lj-pair').proofStatus, /harmonic-angle mode passed normal packaged\/published Chrome checks under controlled-static-v1.*Frozen scalar reference expectations and separate diagnostic force components remain source-enforced.*raw CI replay is absent.*earlier local core capture gap remains.*does not parameterize atoms or molecules or establish broader molecular accuracy/u);
   assert.ok(implemented.every(candidate => candidate.execution.startsWith('local-browser')));
-  assert.equal(implemented[0].proofStatus, 'Packaged hosted Chrome pilot passed; the release workflow verifies the published origin.');
+  assert.equal(implemented[0].proofStatus, 'The existing default MMFF94 route passed the packaged hosted Chrome pilot; the proposed MMFF94s and MMFF94s+ selections remain subject to hosted validation, with no table accuracy ranking.');
   assert.match(implemented.find(candidate => candidate.id === 'lammps-lj-pair').proofStatus, /private hosted Chrome run passed analytic two-site energy/iu);
   assert.match(implemented.find(candidate => candidate.id === 'qft-rhf-sto3g').proofStatus, /pinned hosted Chrome RHF\/STO-3G H2 case matched/u);
   const huckel = implemented.find(candidate => candidate.id === 'huckel-pi');

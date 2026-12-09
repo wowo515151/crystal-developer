@@ -53,14 +53,16 @@ const openChemLibMMFF94Examples = [
   { id: 'ocl-ethane', label: 'Ethane · MMFF94', input: { smiles: 'CC', maxIterations: 1000 } },
   { id: 'ocl-cyclopropane', label: 'Cyclopropane · MMFF94', input: { smiles: 'C1CC1', maxIterations: 1000 } },
   { id: 'ocl-benzene', label: 'Benzene · MMFF94', input: { smiles: 'c1ccccc1', maxIterations: 1000 } },
+  { id: 'ocl-aniline-mmff94s', label: 'Aniline · MMFF94s table', input: { smiles: 'Nc1ccccc1', maxIterations: 1000, forceFieldTable: 'MMFF94s' } },
+  { id: 'ocl-aniline-mmff94s-plus', label: 'Aniline · MMFF94s+ table', input: { smiles: 'Nc1ccccc1', maxIterations: 1000, forceFieldTable: 'MMFF94s+' } },
 ];
 export const solverRegistry = Object.freeze([Object.freeze({
   id: 'openchemlib-mmff94',
-  name: 'OpenChemLib MMFF94 minimizer',
-  description: 'Parse one SMILES string, add explicit hydrogens, generate a starting geometry, and minimize it with the molecular mechanics MMFF94 force field in a dedicated browser worker.',
+  name: 'OpenChemLib MMFF94-family table minimizer',
+  description: 'Parse one SMILES string, add explicit hydrogens, generate a starting geometry, and minimize with a selected MMFF94-family force-field table (MMFF94 by default) in a dedicated browser worker.',
   status: 'Browser adapter',
   browserExecution: 'The OpenChemLib JavaScript package is loaded as a pinned same-origin module and runs in a disposable browser worker.',
-  outputEvidence: 'Reports initial and minimized MMFF94 total energy, minimizer return code, atom count, and the minimized coordinates as XYZ.',
+  outputEvidence: 'Reports initial and minimized energy for the selected MMFF94-family table, the selected table in provenance, minimizer return code, atom count, and minimized XYZ.',
   inputExample: { smiles: 'CCO', maxIterations: 1000 },
   curatedExamples: openChemLibMMFF94Examples,
   evidence: [
@@ -77,6 +79,7 @@ export const solverRegistry = Object.freeze([Object.freeze({
     'One starting conformer is minimized; no ensemble ranking or global-minimum search is performed.',
     'Only SMILES input is accepted by this first adapter. Unparameterized chemistry is reported as an error without substituting another method.',
     'The energy zero is force-field dependent; use it for comparisons only under matching modeling conditions.',
+    'forceFieldTable accepts MMFF94, MMFF94s, or MMFF94s+; omission defaults to MMFF94. This selector does not rank accuracy.',
   ],
   run: runOpenChemLibMMFF94,
 }), Object.freeze({

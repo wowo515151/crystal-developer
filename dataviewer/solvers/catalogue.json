@@ -11,11 +11,11 @@
   "candidates": [
     {
       "id": "openchemlib-mmff94",
-      "name": "OpenChemLib-JS MMFF94 / MMFF94s",
+      "name": "OpenChemLib-JS MMFF94-family table choice",
       "domain": "Small-molecule geometry and energy",
       "execution": "local-browser",
       "implementationStatus": "implemented",
-      "proofStatus": "Packaged hosted Chrome pilot passed; the release workflow verifies the published origin.",
+      "proofStatus": "The existing default MMFF94 route passed the packaged hosted Chrome pilot; the proposed MMFF94s and MMFF94s+ selections remain subject to hosted validation, with no table accuracy ranking.",
       "primaryLinks": [
         {
           "label": "OpenChemLib browser examples",
@@ -30,7 +30,7 @@
           "url": "https://github.com/cheminfo/openchemlib-js/releases/tag/v9.26.0"
         }
       ],
-      "reason": "Integrated with same-origin pinned 9.26.0 assets and the existing 3Dmol renderer. This is empirical MMFF94 molecular mechanics, not a quantum-chemical energy or global conformer search."
+      "reason": "Integrated with same-origin pinned 9.26.0 assets and the existing 3Dmol renderer. The existing minimization route exposes documented MMFF94-family tables as a caller choice; it does not rank their accuracy or claim a quantum-chemical energy or global conformer search."
     },
     {
       "id": "lammps-lj-pair",

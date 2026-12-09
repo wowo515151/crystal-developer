@@ -7,6 +7,8 @@ import { runInNewContext } from 'node:vm';
 const workflow = readFileSync(new URL('../.github/workflows/solver-browser-pilot.yml', import.meta.url), 'utf8');
 const pagesWorkflow = readFileSync(new URL('../.github/workflows/dataviewer-pages.yml', import.meta.url), 'utf8');
 const checker = readFileSync(new URL('../scripts/check-browser-solvers.mjs', import.meta.url), 'utf8');
+const openChemLibAdapter = readFileSync(new URL('../dataviewer/solvers/adapters/openchemlib-adapter.mjs', import.meta.url), 'utf8');
+const openChemLibWorker = readFileSync(new URL('../dataviewer/solvers/adapters/openchemlib-worker.mjs', import.meta.url), 'utf8');
 const adapterContractSource = readFileSync(new URL('../dataviewer/solvers/adapter-contract.mjs', import.meta.url), 'utf8');
 const properInputContractSource = readFileSync(new URL('../dataviewer/solvers/adapters/first-party-proper-superposition-contract.mjs', import.meta.url), 'utf8');
 const weightedProperFixtureBytes = readFileSync(new URL('./fixtures/first-party-weighted-proper-superposition-reference.json', import.meta.url));
@@ -28,7 +30,7 @@ const pointChargeContractSource = readFileSync(new URL('../dataviewer/solvers/ad
 const pointChargeCoreSource = readFileSync(new URL('../dataviewer/solvers/adapters/first-party-point-charge-coulomb-core.mjs', import.meta.url), 'utf8');
 const openChemLibVarietyFixtureBytes = readFileSync(new URL('./fixtures/openchemlib-mmff94-variety-contract.json', import.meta.url));
 const openChemLibVarietyFixture = JSON.parse(openChemLibVarietyFixtureBytes.toString('utf8'));
-assert.equal(createHash('sha256').update(openChemLibVarietyFixtureBytes).digest('hex'), '0ff646b4d2ece44d7930d5f667ec1d8af92f505331428836bce2496423b0e220');
+assert.equal(createHash('sha256').update(openChemLibVarietyFixtureBytes).digest('hex'), '467cb199e2791ddbafaa4572e9aa98ae4ba25e21141365adf1b268d83b38a5bf');
 
 const nmajsVarietyFixtureBytes = readFileSync(new URL('./fixtures/nmajs-gnm-analytical-variety-reference.json', import.meta.url));
 const nmajsVarietyFixture = JSON.parse(nmajsVarietyFixtureBytes.toString('utf8'));
@@ -56,8 +58,8 @@ test('OpenMM harmonic cases use existing human/script controls and the frozen co
   assert.match(solverRegistry, /run: runOpenMMVariant/u);
   assert.match(harmonicContract, /One explicitly supplied generic harmonic interaction; not inferred chemistry or a chemical bond assignment\./u);
   assert.match(harmonicContract, /\['OpenMM harmonic-bond potential energy', 'kJ\/mol'\]/u);
-  assert.match(checker, /currentCuratedTotal, 99/u);
-  assert.match(checker, /evidence\.checks\.length, 166/u);
+  assert.match(checker, /currentCuratedTotal, 101/u);
+  assert.match(checker, /evidence\.checks\.length, 168/u);
   assert.equal(openmmAngleFixture.cases.length, 4);
   assert.deepEqual(openmmAngleFixture.tolerances, { energyKjMol: 1e-9, forceKjMolNm: 1e-7, positionsAngstrom: 1e-8, relativeTolerance: 0 });
   assert.match(checker, /798c0fb4a655fa4a1028542fefe0cb9e5af24f6bb9b29bf13423359f0dce226f/u);
@@ -187,7 +189,7 @@ test('current solver browser checker covers all eighteen integrated numeric and 
   assert.match(checker, /first-party-proper-superposition-weighted-invalid-and-nonunique-inputs-clear-success-without-manual-clear/u);
   assert.match(siteBuilder, /firstPartyWeightedProperSuperpositionFixtureSha256/u);
   assert.match(siteBuilder, /b7d45d107dd895e7e8255cc619913b0f7319725eac6e57eb40df1fe82c2da3d2/u);
-  assert.match(checker, /evidence\.checks\.length, 166/u);
+  assert.match(checker, /evidence\.checks\.length, 168/u);
   assert.match(checker, /first-party-mass-inertia-six-frozen-fixtures-and-post-inspection-diagnostic-are-bound/u);
   assert.match(checker, /first-party-mass-inertia-six-human-script-export-fixtures-and-contained-labeled-points/u);
   assert.match(checker, /first-party-mass-inertia-small-transverse-diagnostic-matches-componentwise-frozen-reference/u);
@@ -288,7 +290,7 @@ test('current solver browser checker covers all eighteen integrated numeric and 
   assert.match(siteBuilder, /fa97bc574efdcfcfbb516a5b39a12640ad4e055edfbb3f2aa3a32075852181e0/u);
   assert.match(checker, /openmm-lj-curated-fixture-is-bound/u);
   assert.match(checker, /openmm-lj-four-curated-cases-match-frozen-reference-with-human-script-and-export/u);
-  assert.match(checker, /evidence\.checks\.length, 166/u);
+  assert.match(checker, /evidence\.checks\.length, 168/u);
   assert.match(pagesWorkflow, /tests\/lammps-lj-curated-fixture\.test\.mjs/u);
   assert.match(pagesWorkflow, /tests\/first-party-gnm-correlation\.test\.mjs/u);
   assert.match(checker, /published-research-directory-separates-fifteen-integrated-routes-from-five-current-deferred-candidates/u);
@@ -520,8 +522,8 @@ test('graph automorphism source fixture, route, and three checker records remain
   assert.match(checker, /first-party-graph-automorphism-reference-fixture-frozen-and-bound/u);
   assert.match(checker, /first-party-graph-automorphism-four-cases-human-script-export-and-centered-geometry-match-reference/u);
   assert.match(checker, /first-party-graph-automorphism-bounded-enumeration-disconnected-validity-and-error-clear/u);
-  assert.match(checker, /currentCuratedTotal, 99/u);
-  assert.match(checker, /evidence\.checks\.length, 166/u);
+  assert.match(checker, /currentCuratedTotal, 101/u);
+  assert.match(checker, /evidence\.checks\.length, 168/u);
   assert.match(solverRegistry, /runFirstPartyGraphAutomorphism/u);
   assert.match(solverRegistry, /id: 'first-party-graph-automorphism'/u);
   assert.match(pagesWorkflow, /tests\/first-party-graph-automorphism\.test\.mjs/u);
@@ -561,8 +563,8 @@ test('Debye q-response source fixture and exact binary64 references remain bound
   assert.equal(fixture.rootReference.sha256, '7b624a935f295757fed5a9a502a8ac4034a6ae6d7b9805d791f3f89f5eb01530');
   assert.deepEqual(fixture.cases.map(item => item.id), ['debye-equal-line-triplet-q-response', 'debye-signed-line-triplet-q-response']);
   assert.deepEqual(fixture.cases.map(item => item.qBinary64Identities), [['0x0.0p+0','0x1.921fb54442d18p+0','0x1.921fb54442d18p+1','0x1.921fb54442d18p+2'], ['0x0.0p+0','0x1.921fb54442d18p+0','0x1.921fb54442d18p+1','0x1.921fb54442d18p+2']]);
-  assert.match(checker, /assert\.equal\(currentCuratedTotal, 99\)/u);
-  assert.match(checker, /assert\.equal\(evidence\.checks\.length, 166/u);
+  assert.match(checker, /assert\.equal\(currentCuratedTotal, 101\)/u);
+  assert.match(checker, /assert\.equal\(evidence\.checks\.length, 168/u);
   assert.doesNotMatch(siteBuilder, /first-party-debye-q-response-reference\.json/u);
 });
 
@@ -579,7 +581,7 @@ test('Morse source bindings and bounded UI projection remain exact', () => {
   assert.match(checker, /first-party-morse-bond-graph-maximum-count-and-success-then-invalid-clear/u);
   assert.match(checker, /first-party-morse-bond-graph\.png/u);
   assert.match(checker, /all-eighteen-solver-routes-zero-page-console-external-http-and-csp-errors/u);
-  assert.match(checker, /evidence\.checks\.length, 166/u);
+  assert.match(checker, /evidence\.checks\.length, 168/u);
   assert.match(checker, /MAX_JSON = 1_000_000/u);
   assert.match(checker, /MAX_PNG = 8 \* 1024 \* 1024/u);
   assert.ok(checker.includes("document.querySelectorAll('#research-catalogue-list .research-candidate').length === 23"));
@@ -587,7 +589,7 @@ test('Morse source bindings and bounded UI projection remain exact', () => {
   assert.ok(checker.includes("page.locator('#research-catalogue-list .research-state.implemented').count(), 18"));
   assert.ok(checker.includes("page.locator('#directory .solver-card').count(), 18"));
   assert.match(checker, /morseFixtureIds = \['morse-equilibrium-pair', 'morse-stretched-pair', 'morse-compressed-pair', 'morse-three-four-five-triangle'\]/u);
-  assert.match(checker, /currentCuratedTotal, 99/u);
+  assert.match(checker, /currentCuratedTotal, 101/u);
   assert.match(checker, /Morse bonds: 3-4-5 triangle/u);
   assert.match(solverRegistry, /firstPartyMorseBondGraphExamples = \[/u);
   assert.match(solverRegistry, /id: 'first-party-morse-bond-graph'/u);
@@ -660,13 +662,13 @@ test('OpenChemLib structural assertion helper rejects mutations using synthetic 
     + checker.slice(helperStart, helperEnd) + String.raw`
     const fixture = JSON.parse(fixtureText);
     const fixtureCase = fixture.cases[0];
-    function synthetic() { return { metrics:[
+    function synthetic() { return { summary:'MMFF94 minimization converged', metrics:[
       {label:'Initial MMFF94 total energy',value:0,units:'kcal/mol'},
       {label:'Minimized MMFF94 total energy',value:-1,units:'kcal/mol'},
       {label:'Energy change',value:-1,units:'kcal/mol'},
       {label:'Minimizer return code',value:0,units:'code'},
       {label:'Explicit atom count',value:fixtureCase.expectedExplicitAtoms,units:'atoms'}],
-      structure:{format:'xyz',data:'5\nsynthetic\nC 0 0 0\nH 1 0 0\nH 0 1 0\nH 0 0 1\nH -1 0 0\n'} }; }
+      structure:{format:'xyz',label:'Minimized MMFF94 geometry (XYZ)',data:'5\nsynthetic\nC 0 0 0\nH 1 0 0\nH 0 1 0\nH 0 0 1\nH -1 0 0\n'}, provenance:{forceFieldTable:'MMFF94',method:'MMFF94 molecular mechanics geometry minimization'} }; }
     const valid = synthetic(); assert.equal(assertOpenChemLibVarietyResult(valid, fixtureCase).atomCount, 5);
     const badCount = synthetic(); badCount.metrics[4].value++; assert.throws(() => assertOpenChemLibVarietyResult(badCount, fixtureCase));
     const badEnergy = synthetic(); badEnergy.metrics[1].value = 1; assert.throws(() => assertOpenChemLibVarietyResult(badEnergy, fixtureCase));
@@ -677,14 +679,50 @@ test('OpenChemLib structural assertion helper rejects mutations using synthetic 
     const nonfinite = synthetic(); nonfinite.metrics[0].value = Infinity; assert.throws(() => assertOpenChemLibVarietyResult(nonfinite, fixtureCase));
     const badCoordinate = synthetic(); badCoordinate.structure.data = badCoordinate.structure.data.replace('H 1 0 0','H NaN 0 0'); assert.throws(() => assertOpenChemLibVarietyResult(badCoordinate, fixtureCase));
     const badRows = synthetic(); badRows.structure.data = badRows.structure.data.replace('H -1 0 0\n',''); assert.throws(() => assertOpenChemLibVarietyResult(badRows, fixtureCase));
+    const variantCase = fixture.cases[4];
+    const variantRows = ['C 0 0 0','C 1 0 0','C 2 0 0','C 3 0 0','C 4 0 0','C 5 0 0','N 0 1 0','H 0 2 0','H 1 2 0','H 2 2 0','H 3 2 0','H 4 2 0','H 5 2 0','H 6 2 0'];
+    const variant = { summary:'MMFF94s minimization converged', metrics:[
+      {label:'Initial MMFF94s total energy',value:0,units:'kcal/mol'},
+      {label:'Minimized MMFF94s total energy',value:-1,units:'kcal/mol'},
+      {label:'Energy change',value:-1,units:'kcal/mol'},
+      {label:'Minimizer return code',value:0,units:'code'},
+      {label:'Explicit atom count',value:14,units:'atoms'}],
+      structure:{format:'xyz',label:'Minimized MMFF94s geometry (XYZ)',data:'14\nsynthetic\n'+variantRows.join('\n')+'\n'},
+      provenance:{forceFieldTable:'MMFF94s',method:'MMFF94s molecular mechanics geometry minimization'} };
+    assert.equal(assertOpenChemLibVarietyResult(variant, variantCase).forceFieldTable, 'MMFF94s');
+    const badVariantProvenance = { ...variant, provenance:{forceFieldTable:'MMFF94'} };
+    assert.throws(() => assertOpenChemLibVarietyResult(badVariantProvenance, variantCase));
+    const badVariantMethod = { ...variant, provenance:{...variant.provenance,method:'MMFF94 molecular mechanics geometry minimization'} };
+    assert.throws(() => assertOpenChemLibVarietyResult(badVariantMethod, variantCase));
+    const raisedVariant = { ...variant, metrics:variant.metrics.map(item => ({...item})) };
+    raisedVariant.metrics[1].value = 1; raisedVariant.metrics[2].value = 1;
+    assert.throws(() => assertOpenChemLibVarietyResult(raisedVariant, variantCase));
   `;
   runInNewContext(testBody, { assert, fixtureText: openChemLibVarietyFixtureBytes.toString('utf8') }, { timeout: 300 });
 });
 
-test('OpenChemLib adds four bounded case rows using fixture IDs', () => {
+test('OpenChemLib adds two bounded table rows using fixture IDs', () => {
   assert.match(checker, /check\(`openchemlib-\$\{fixtureCase\.id\}-human-script-export-and-bounded-xyz`/u);
-  assert.deepEqual(openChemLibVarietyFixture.cases.map(item => item.id), ['ocl-methane','ocl-ethane','ocl-cyclopropane','ocl-benzene']);
-  assert.match(checker, /evidence\.checks\.length, 166/u);
+  assert.deepEqual(openChemLibVarietyFixture.cases.map(item => item.id), ['ocl-methane','ocl-ethane','ocl-cyclopropane','ocl-benzene','ocl-aniline-mmff94s','ocl-aniline-mmff94s-plus']);
+  assert.match(checker, /evidence\.checks\.length, 168/u);
+  assert.match(checker, /currentCuratedTotal, 101/u);
+  assert.deepEqual(openChemLibVarietyFixture.cases.slice(4).map(item => item.input), [
+    { smiles:'Nc1ccccc1', maxIterations:1000, forceFieldTable:'MMFF94s' },
+    { smiles:'Nc1ccccc1', maxIterations:1000, forceFieldTable:'MMFF94s+' },
+  ]);
+  assert.equal(Object.hasOwn(openChemLibVarietyFixture.cases[4], 'expectedEnergyKcalMol'), false);
+  assert.equal(Object.hasOwn(openChemLibVarietyFixture.cases[5], 'expectedEnergyKcalMol'), false);
+});
+
+test('OpenChemLib validates table selection before worker construction and initialization', () => {
+  const adapterValidation = openChemLibAdapter.indexOf('if (!FORCE_FIELD_TABLES.includes(forceFieldTable))');
+  const adapterWorker = openChemLibAdapter.indexOf('new Worker(');
+  const workerValidation = openChemLibWorker.indexOf('if (!FORCE_FIELD_TABLES.includes(forceFieldTable))');
+  const workerInitialize = openChemLibWorker.indexOf('await initialize()');
+  assert.ok(adapterValidation >= 0 && adapterValidation < adapterWorker, 'invalid table must reject before adapter creates a worker');
+  assert.ok(workerValidation >= 0 && workerValidation < workerInitialize, 'worker must reject invalid table before loading resources');
+  assert.match(openChemLibWorker, /new OCL\.ForceFieldMMFF94\(molecule, forceFieldTable\)/u);
+  assert.match(openChemLibAdapter, /worker\.postMessage\(\{ smiles, maxIterations, forceFieldTable \}\)/u);
 });
 
 test('OCL, Morse, and graph PNG evidence preserves old allowlist order and appends one file', () => {
@@ -859,7 +897,7 @@ test('nmaJS analytical variety source fixture and three chooser cases are bound'
   assert.ok(nmajsExamplePositions.every(position => position >= 0));
   assert.ok(nmajsExamplePositions[0] < nmajsExamplePositions[1] && nmajsExamplePositions[1] < nmajsExamplePositions[2]);
   assert.match(checker, /nmajs-gnm-analytical-variety-reference\.json/u);
-  assert.match(checker, /evidence\.checks\.length, 166/u);
+  assert.match(checker, /evidence\.checks\.length, 168/u);
   assert.match(checker, /nmajs-gnm-star\.png/u);
   assert.equal(nmajsVarietyFixture.claims.independentPhysicalMolecularValidation, false);
   assert.equal(nmajsVarietyFixture.claims.eigenvectorBasisOrSignOracle, false);

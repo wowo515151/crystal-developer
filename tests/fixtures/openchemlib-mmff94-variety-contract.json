@@ -1,5 +1,5 @@
 {
-  "schema": "crystaldeveloper.openchemlib-mmff94-variety-contract.v1",
+  "schema": "crystaldeveloper.openchemlib-mmff94-variety-contract.v2",
   "units": {
     "energy": "kcal/mol",
     "coordinates": "Angstrom"
@@ -61,6 +61,36 @@
         "H": 6
       },
       "expectedExplicitAtoms": 12
+    },
+    {
+      "id": "ocl-aniline-mmff94s",
+      "label": "Aniline · MMFF94s table",
+      "input": {
+        "smiles": "Nc1ccccc1",
+        "maxIterations": 1000,
+        "forceFieldTable": "MMFF94s"
+      },
+      "expectedFormula": {
+        "C": 6,
+        "H": 7,
+        "N": 1
+      },
+      "expectedExplicitAtoms": 14
+    },
+    {
+      "id": "ocl-aniline-mmff94s-plus",
+      "label": "Aniline · MMFF94s+ table",
+      "input": {
+        "smiles": "Nc1ccccc1",
+        "maxIterations": 1000,
+        "forceFieldTable": "MMFF94s+"
+      },
+      "expectedFormula": {
+        "C": 6,
+        "H": 7,
+        "N": 1
+      },
+      "expectedExplicitAtoms": 14
     }
   ]
 }

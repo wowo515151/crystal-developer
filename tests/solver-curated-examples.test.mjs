@@ -53,11 +53,11 @@ const graphAutomorphism = fixture('./fixtures/first-party-graph-automorphism-ref
 const graphSiteBuilderSource = readFileSync(new URL('../scripts/build-dataviewer-site.mjs', import.meta.url), 'utf8');
 const graphBrowserCheckerSource = readFileSync(new URL('../scripts/check-browser-solvers.mjs', import.meta.url), 'utf8');
 const morse = fixture('./fixtures/first-party-morse-bond-graph-reference.json', '54b79e005231f84fe0c23318bedf4a9d75123f3decde31e34d87ec56ffbbbc4c', 60236);
-const openChemLibVariety = fixture('./fixtures/openchemlib-mmff94-variety-contract.json', '0ff646b4d2ece44d7930d5f667ec1d8af92f505331428836bce2496423b0e220', 1367);
+const openChemLibVariety = fixture('./fixtures/openchemlib-mmff94-variety-contract.json', '467cb199e2791ddbafaa4572e9aa98ae4ba25e21141365adf1b268d83b38a5bf', 2040);
 const qftVariety = fixture('./fixtures/qft-rhf-sto3g-curated-inputs.json', 'cf35eca385e2f9e19078b73a40b327713cf885e0cff37d24d9ed654560fd140e', 7363);
 
 const massWeightedAnmExamples = [{"id":"mass-anm-tetrahedron-unit-full","input":{"name":"mass-anm-tetrahedron-unit-full","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":1,"relativeMasses":[1,1,1,1]}},{"id":"mass-anm-tetrahedron-uniform4-full","input":{"name":"mass-anm-tetrahedron-uniform4-full","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":1,"relativeMasses":[4,4,4,4]}},{"id":"mass-anm-tetrahedron-heavy-apex-full","input":{"name":"mass-anm-tetrahedron-heavy-apex-full","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":1,"relativeMasses":[4,1,1,1]}},{"id":"mass-anm-tetrahedron-heavy-apex-lowest-pair","input":{"name":"mass-anm-tetrahedron-heavy-apex-lowest-pair","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":2,"springScale":1,"relativeMasses":[4,1,1,1]}},{"id":"mass-anm-tetrahedron-heavy-apex-spring4","input":{"name":"mass-anm-tetrahedron-heavy-apex-spring4","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":4,"relativeMasses":[4,1,1,1]}}];
-test('script list exposes ninety-nine curated inputs while preserving every prior input', () => {
+test('script list exposes one hundred one curated inputs while preserving every prior input', () => {
   assert.equal(massWeightedAnmExamples.length, 5);
   for (const item of massWeightedAnmExamples) assert.deepEqual(Object.keys(item.input), ['name','coordinatesAngstrom','cutoffAngstrom','modeCount','springScale','relativeMasses']);
   const routes = new Map(publicSolverList().map(entry => [entry.id, entry]));
@@ -93,12 +93,13 @@ test('script list exposes ninety-nine curated inputs while preserving every prio
       count++;
     }
   }
-  assert.equal(count, 99);
+  assert.equal(count, 101);
   const allListed = publicSolverList().flatMap(route => route.examples.map(item => `${route.id}:${item.id}`)).sort();
   assert.deepEqual(allListed, [
     'qft-rhf-sto3g:qft-ammonia-pyramidal-single-point', 'qft-rhf-sto3g:qft-methane-tetrahedral-single-point', 'qft-rhf-sto3g:qft-water-bent-single-point',
     'openchemlib-mmff94:ocl-methane', 'openchemlib-mmff94:ocl-ethane',
     'openchemlib-mmff94:ocl-cyclopropane', 'openchemlib-mmff94:ocl-benzene',
+    'openchemlib-mmff94:ocl-aniline-mmff94s', 'openchemlib-mmff94:ocl-aniline-mmff94s-plus',
     'first-party-anm:anm-tetrahedron-full-gamma1', 'first-party-anm:anm-tetrahedron-full-gamma2',
     ...massWeightedAnmExamples.map(item => `first-party-anm:${item.id}`),
     'first-party-gnm:cube-distance-1-or-2-cutoff-5-5', 'first-party-gnm:cube-edges-cutoff-4-1',
@@ -142,7 +143,7 @@ test('script list exposes ninety-nine curated inputs while preserving every prio
     'nmajs-gnm:nmajs-gnm-four-node-path', 'nmajs-gnm:nmajs-gnm-three-leaf-star', 'nmajs-gnm:nmajs-gnm-two-node-pair',
     'first-party-graph-automorphism:path3-uncolored', 'first-party-graph-automorphism:triangle-uncolored',
     'first-party-graph-automorphism:cycle4-uncolored', 'first-party-graph-automorphism:cycle4-alternating-classes',
-  ].sort(), 'four pair-histogram additions preserve all existing ninety-five curated inputs');
+  ].sort(), 'four pair-histogram and two OpenChemLib table additions preserve all existing ninety-five curated inputs');
   const qftRoute = routes.get('qft-rhf-sto3g');
   assert.deepEqual(qftRoute.inputExample, { xyzText: '2\nH2 at 0.735 angstrom\nH 0.000000 0.000000 0.000000\nH 0.735000 0.000000 0.000000', charge: 0, multiplicity: 1, basis: 'STO-3G' });
   assert.deepEqual(qftRoute.examples.map(item => item.id), qftVariety.cases.map(item => item.id));
