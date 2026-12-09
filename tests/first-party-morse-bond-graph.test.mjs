@@ -130,9 +130,9 @@ test('frozen reference, copied fixture bytes and unchanged shared result contrac
   assert.equal(reference.countSummary.combinedScalarReferencesPerActorPhase, 121);
   assert.equal(reference.countSummary.conditionalComparisonsBothActorsBothPhases, 484);
   const sharedBytes = readFileSync(new URL('../dataviewer/solvers/adapter-contract.mjs', import.meta.url));
-  assert.equal(sharedBytes.length, 7_248);
+  assert.equal(sharedBytes.length, 11_381);
   assert.equal(createHash('sha256').update(sharedBytes).digest('hex'),
-    '028c92487733342a845e9fea3edb282f56f24ee23aeedbfb7b3b894a4cd531f2');
+    '917293a43fc03c7a274efc9cebfe5cabcda2eca5d3266e7f4b8c63edfcad7153');
 });
 
 for (const referenceCase of reference.cases) {

@@ -38,6 +38,12 @@ test('published catalogue distinguishes nineteen integrated routes, deferred can
   assert.deepEqual(implemented.map(candidate => candidate.id), [
     'openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-pair-distance-histogram', 'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph', 'first-party-graph-automorphism', 'first-party-sphere-union-area',
   ]);
+  const siteBuilder = readFileSync(new URL('../scripts/build-dataviewer-site.mjs', import.meta.url), 'utf8');
+  const builderRouteMatch = siteBuilder.match(/assert\.deepEqual\(solverCatalogue\.candidates\.filter\(candidate => candidate\.implementationStatus === 'implemented'\)\.map\(candidate => candidate\.id\),\s*\[([\s\S]*?)\]\s*,/u);
+  assert.ok(builderRouteMatch, 'site builder must pin the implemented route list');
+  const builderRouteIds = [...builderRouteMatch[1].matchAll(/'([^']+)'/gu)].map(match => match[1]);
+  assert.deepEqual(builderRouteIds, implemented.map(candidate => candidate.id),
+    'site build route order must match the published catalogue');
   const openmmRoute = getSolver('openmm-lj-pair');
   assert.equal(implemented.find(candidate => candidate.id === 'openmm-lj-pair').name, 'OpenMM 8.2 LJ, harmonic-bond, and harmonic-angle modes');
   assert.equal(openmmRoute.curatedExamples.length, 12);
