@@ -92,13 +92,35 @@ setBuildDiagnosticContext('catalogue-fixture-gates');
 const solverCataloguePath = path.join(dist, 'dataviewer/solvers/catalogue.json');
 const solverCatalogueBytes = readFileSync(solverCataloguePath);
 const solverCatalogue = JSON.parse(solverCatalogueBytes);
-assert.equal(solverCatalogue.candidates?.length, 26, 'release must publish the full reviewed browser solver catalogue');
+assert.equal(solverCatalogue.candidates?.length, 29, 'release must publish the full reviewed browser solver catalogue');
 assert.deepEqual(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented').map(candidate => candidate.id),
-  ['openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-pair-distance-histogram', 'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph', 'first-party-graph-automorphism', 'first-party-sphere-union-area', 'first-party-coulomb-matrix-spectrum', 'rdkitjs-structural-descriptors'], 'only the twenty-one registered local browser adapters are integrated in this release');
+  ['openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-pair-distance-histogram', 'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph', 'first-party-graph-automorphism', 'first-party-sphere-union-area', 'first-party-coulomb-matrix-spectrum', 'rdkitjs-structural-descriptors', 'first-party-linear-rigid-rotor', 'first-party-cell-reciprocal-plane-geometry', 'first-party-fractional-phase-sum'], 'only the twenty-four registered local browser adapters are integrated in this release');
 assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'research-only').length, 0,
   'all research-only candidates must either be integrated or explicitly deferred for this release');
 assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 5);
 assert.equal(solverCatalogue.archivedCandidates?.length, 7, 'archived research history must remain separate from current catalogue counts');
+const firstPartyCellReciprocalPlaneFixturePath = 'tests/fixtures/first-party-cell-reciprocal-plane-reference.json';
+const firstPartyCellReciprocalPlaneFixtureBytes = readFileSync(path.join(root, firstPartyCellReciprocalPlaneFixturePath));
+assert.equal(firstPartyCellReciprocalPlaneFixtureBytes.length, 8441);
+assert.equal(sha256(firstPartyCellReciprocalPlaneFixtureBytes), '88ae07969ba511ebeb4a55662f6f0aed07839d7f77610f613586ccf7d7ed0f0a',
+  'accepted phase-1 frozen cell-geometry fixture changed');
+const firstPartyCellReciprocalPlaneFixture = JSON.parse(firstPartyCellReciprocalPlaneFixtureBytes.toString('utf8'));
+assert.deepEqual(firstPartyCellReciprocalPlaneFixture.cases.map(item => item.id),
+  ['cubic-2A-111', 'orthorhombic-2-3-4A-210', 'skew-2-1-2-3A-111']);
+assert.equal(firstPartyCellReciprocalPlaneFixture.cases.length, 3);
+assert.ok(firstPartyCellReciprocalPlaneFixture.cases.every(item => Object.keys(item.input).join(',')
+  === 'latticeVectorsAngstrom,millerIndices,fractionalSites'));
+const firstPartyFractionalPhaseSumFixturePath = 'tests/fixtures/first-party-fractional-phase-sum-reference.json';
+const firstPartyFractionalPhaseSumFixtureBytes = readFileSync(path.join(root, firstPartyFractionalPhaseSumFixturePath));
+assert.equal(firstPartyFractionalPhaseSumFixtureBytes.length, 2613);
+assert.equal(sha256(firstPartyFractionalPhaseSumFixtureBytes), '5fa58c8428060de8588fe95ec7859f5dc0c0c681e2b456ce53095e7e3ed601c9',
+  'accepted phase-1 frozen fractional phase-sum fixture changed');
+const firstPartyFractionalPhaseSumFixture = JSON.parse(firstPartyFractionalPhaseSumFixtureBytes.toString('utf8'));
+assert.deepEqual(firstPartyFractionalPhaseSumFixture.cases.map(item => item.id),
+  ['zero-index-weight-sum', 'half-translation-odd-cancellation', 'half-translation-even-parity', 'unequal-signed-quarter-phase', 'skew-cell-quarter-phase']);
+assert.equal(firstPartyFractionalPhaseSumFixture.cases.length, 5);
+assert.ok(firstPartyFractionalPhaseSumFixture.cases.every(item => Object.keys(item.input).join(',')
+  === 'latticeVectorsAngstrom,millerIndices,fractionalSites'));
 assert.deepEqual(solverCatalogue.archivedCandidates.map(candidate => candidate.id), ['alphafold3-server', 'terachem-cloud-tws', 'chemcompute-gamess', 'chemcompute-psi4', 'chemcompute-pyscf', 'alphafold2-gnps-browser', 'mace-simpleatom']);
 const rdkitCandidate = solverCatalogue.candidates.find(candidate => candidate.id === 'rdkitjs-structural-descriptors');
 assert.ok(rdkitCandidate && rdkitCandidate.implementationStatus === 'implemented');
@@ -118,6 +140,20 @@ const firstPartyGnmFixtures = [
   return { sourcePath, bytes: bytes.length, sha256: sha256Value };
 });
 const firstPartyGnmCorrelationFixture = JSON.parse(readFileSync(path.join(root, 'tests/fixtures/first-party-gnm-correlation-reference-v2.json'), 'utf8'));
+const firstPartyLinearRigidRotorFixturePath = 'tests/fixtures/first-party-linear-rigid-rotor-reference.json';
+const firstPartyLinearRigidRotorFixtureBytes = readFileSync(path.join(root, firstPartyLinearRigidRotorFixturePath));
+const firstPartyLinearRigidRotorFixtureSha256 = sha256(firstPartyLinearRigidRotorFixtureBytes);
+assert.equal(firstPartyLinearRigidRotorFixtureSha256, 'f40d211f9f5070e5d23755f6ffc885cac868f15b7308b34c406e8fe7516de3cb');
+assert.equal(firstPartyLinearRigidRotorFixtureBytes.length, 2516);
+assert.equal(firstPartyLinearRigidRotorFixtureBytes.includes(0x0d), false);
+const firstPartyLinearRigidRotorFixture = JSON.parse(firstPartyLinearRigidRotorFixtureBytes.toString('utf8'));
+assert.equal(firstPartyLinearRigidRotorFixture.schema, 1);
+assert.deepEqual(firstPartyLinearRigidRotorFixture.cases.map(item => item.name),
+  ['two-one-dalton-sites','symmetric-three-site-linear','translated-unequal-diatomic-linear']);
+assert.deepEqual(firstPartyLinearRigidRotorFixture.cases.map(item => Object.keys(item.input)), Array(3).fill(
+  ['name','coordinatesAngstrom','massesDalton','siteLabels','maximumJ']));
+assert.equal(firstPartyLinearRigidRotorFixture.comparisonTolerance.absoluteCmInverse, '1e-12');
+assert.equal(firstPartyLinearRigidRotorFixture.comparisonTolerance.relative, '2e-13');
 assert.equal(firstPartyGnmCorrelationFixture.cases.length, 5);
 assert.equal(firstPartyGnmCorrelationFixture.tolerances.absoluteNormalizedCorrelation, 1e-9);
 assert.equal(firstPartyGnmCorrelationFixture.tolerances.absoluteCovariance, 1e-9);
@@ -548,6 +584,13 @@ const record = {
         sha256: firstPartyMassInertiaDiagnosticSha256, role: 'post-inspection numerical-stability diagnostic; not a curated example',
         componentTolerance: firstPartyMassInertiaDiagnostic.tolerance },
       note: 'The exact source-only mass-inertia fixtures remain out of the public site bundle.' },
+    firstPartyLinearRigidRotorSourceGate: { sourceOnly: true, path: firstPartyLinearRigidRotorFixturePath,
+      bytes: firstPartyLinearRigidRotorFixtureBytes.length, sha256: firstPartyLinearRigidRotorFixtureSha256,
+      caseNames: firstPartyLinearRigidRotorFixture.cases.map(item => item.name),
+      exactInputKeys: firstPartyLinearRigidRotorFixture.cases.map(item => Object.keys(item.input)),
+      tolerance: firstPartyLinearRigidRotorFixture.comparisonTolerance,
+      publicBundleCopy: false, hostedRuntimeQualification: false,
+      note: 'Three source-only Decimal-derived analytic reference inputs for an original supplied-point-mass rigid-rotor method. The source gate does not qualify a packaged or published runtime.' },
     firstPartyPointChargeCoulombFixture: { sourceOnly: true, path: firstPartyPointChargeFixturePath,
       bytes: firstPartyPointChargeFixtureBytes.length, sha256: firstPartyPointChargeFixtureSha256,
       cases: firstPartyPointChargeFixture.cases.length, metricValuesPerCase: firstPartyPointChargeFixture.cases.map(item => item.metricsInContractOrder.length),
@@ -578,7 +621,7 @@ const record = {
       note: 'Frozen analytic development references for the existing two-site reduced LJ route; fixture remains source-only and does not claim new-engine qualification or physical accuracy.' },
     firstPartySphereUnionReferenceSourceGate: sphereUnionFixtureSourceGate,
     rdkitDescriptorSourceGate,
-    note: 'Current catalogue entries exclude separately preserved archived research history. Twenty-one routes are integrated: seven external engines and fourteen original first-party techniques. The RDKit source gate is not runtime qualification.' },
+    note: 'Current catalogue entries exclude separately preserved archived research history. Twenty-four routes are integrated: seven external engines and seventeen original first-party techniques. The RDKit, first-party rotor, cell-geometry, and fractional phase-sum source gates are not runtime qualification.' },
   orbitalLibrary: { path: 'dataviewer/orbitals/library.json', sha256: sha256(orbitalManifestBytes),
     sourceRepository: orbitalManifest.sourceRepository, sourceRef: orbitalManifest.sourceRef,
     sourceCommit: orbitalManifest.sourceCommit, workflowRunId: orbitalManifest.workflowRunId,

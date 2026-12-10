@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { getSolver, publicSolverList, solverRegistry } from '../dataviewer/solvers/registry.mjs';
 import { validateAdapter } from '../dataviewer/solvers/adapter-contract.mjs';
+assert.equal(process.version, 'v24.22.3', 'the owned catalogue regression runs on the pinned installed Node runtime');
+console.log(`Observed fractional phase-sum catalogue test runtime: ${process.version}`);
 const weightedReference = JSON.parse(readFileSync(new URL('./fixtures/first-party-weighted-proper-superposition-reference.json', import.meta.url), 'utf8'));
 const debyeQ = JSON.parse(readFileSync(new URL('./fixtures/first-party-debye-q-response-reference.json', import.meta.url), 'utf8'));
 const pairHistogram = JSON.parse(readFileSync(new URL('./fixtures/first-party-pair-distance-histogram-reference.json', import.meta.url), 'utf8'));
@@ -30,17 +32,21 @@ test('every registered adapter has reviewed source evidence and empty graph evid
   assert.equal(coulombSpectrum.evidence[0].checkedAt, '2026-12-09', 'accepted Source 905/run 180 evidence check date');
 });
 
-test('published catalogue distinguishes twenty-one integrated routes, deferred candidates, and archived history', () => {
+test('published catalogue distinguishes twenty-four integrated routes, deferred candidates, and archived history', () => {
   assert.equal(catalogue.schema, 1);
-  assert.equal(catalogue.candidates.length, 26);
+  assert.equal(catalogue.candidates.length, 29);
   const ids = catalogue.candidates.map(candidate => candidate.id);
-  assert.equal(new Set(ids).size, 26);
+  assert.equal(new Set(ids).size, 29);
   const implemented = catalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented');
   assert.deepEqual(publicSolverList().map(entry => entry.id).sort(), implemented.map(candidate => candidate.id).sort(),
-    'runnable registry and catalogue must contain the same twenty-one integrated routes');
+    'runnable registry and catalogue must contain the same twenty-four integrated routes');
   assert.deepEqual(implemented.map(candidate => candidate.id), [
-    'openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-pair-distance-histogram', 'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph', 'first-party-graph-automorphism', 'first-party-sphere-union-area', 'first-party-coulomb-matrix-spectrum', 'rdkitjs-structural-descriptors',
+    'openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-pair-distance-histogram', 'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph', 'first-party-graph-automorphism', 'first-party-sphere-union-area', 'first-party-coulomb-matrix-spectrum', 'rdkitjs-structural-descriptors', 'first-party-linear-rigid-rotor', 'first-party-cell-reciprocal-plane-geometry', 'first-party-fractional-phase-sum',
   ]);
+  const curatedTotal = solverRegistry.reduce((sum, route) => sum + (route.curatedExamples ?? []).length, 0);
+  assert.equal(curatedTotal, 121);
+  assert.equal(curatedTotal - getSolver('first-party-fractional-phase-sum').curatedExamples.length, 116,
+    'the five frozen phase-sum inputs append to the unchanged prior curated total');
   const rdkitCandidate = implemented.find(candidate => candidate.id === 'rdkitjs-structural-descriptors');
   assert.ok(rdkitCandidate);
   assert.match(rdkitCandidate.proofStatus, /Source-only proposal.*No RDKit archive bytes, license notice, real runtime, packaged Chrome, published Chrome, or release identity have been verified/u);
@@ -50,6 +56,37 @@ test('published catalogue distinguishes twenty-one integrated routes, deferred c
   assert.equal(rdkitRoute.curatedExamples.length, 3);
   assert.deepEqual(Object.keys(rdkitRoute.inputExample), ['molBlock']);
   assert.equal(rdkitRoute.licenseNotice.includes('must independently confirm'), true);
+  const rotorCandidate = implemented.find(candidate => candidate.id === 'first-party-linear-rigid-rotor');
+  assert.ok(rotorCandidate);
+  assert.match(rotorCandidate.proofStatus, /Packaged and published Chrome verification remains required before qualification/u);
+  assert.match(rotorCandidate.proofStatus, /gaps are mathematical rigid-rotor values, not claims of allowed or observable lines/u);
+  assert.match(rotorCandidate.reason, /does not identify atoms, infer masses or bonds, optimize geometry, predict intensities or populations/u);
+  const rotorRoute = getSolver('first-party-linear-rigid-rotor');
+  assert.equal(typeof rotorRoute.run, 'function');
+  assert.deepEqual(Object.keys(rotorRoute.inputExample), ['name','coordinatesAngstrom','massesDalton','siteLabels','maximumJ']);
+  assert.deepEqual(rotorRoute.curatedExamples.map(item => item.id),
+    ['two-one-dalton-sites','symmetric-three-site-linear','translated-unequal-diatomic-linear']);
+  assert.ok(rotorRoute.limits.some(text => /Adjacent gaps are not claims of allowed or observable spectral lines/u.test(text)));
+  assert.ok(rotorRoute.limits.some(text => /without edges or principal axes/u.test(text)));
+  const cellGeometry = implemented.find(candidate => candidate.id === 'first-party-cell-reciprocal-plane-geometry');
+  assert.ok(cellGeometry);
+  assert.match(cellGeometry.proofStatus, /three fixed analytic mathematical-cell references.*packaged and published Chrome verification remains required.*No physical-crystal/u);
+  assert.match(cellGeometry.reason, /right-handed mathematical primitive basis.*A\^-T without a 2π factor.*does not infer atoms.*diffraction/u);
+  const cellGeometryRoute = getSolver('first-party-cell-reciprocal-plane-geometry');
+  assert.equal(typeof cellGeometryRoute.run, 'function');
+  assert.deepEqual(Object.keys(cellGeometryRoute.inputExample), ['latticeVectorsAngstrom', 'millerIndices', 'fractionalSites']);
+  assert.equal(cellGeometryRoute.curatedExamples.length, 3);
+  assert.match(cellGeometryRoute.limits.join(' '), /primitive integer millerIndices/u);
+  assert.match(cellGeometryRoute.limits.join(' '), /12 cell-boundary lines.*none are chemical bonds/u);
+  const fractionalPhaseSum = implemented.find(candidate => candidate.id === 'first-party-fractional-phase-sum');
+  assert.ok(fractionalPhaseSum);
+  assert.match(fractionalPhaseSum.proofStatus, /five fixed rational phase references.*source-defined only.*packaged and published Chrome verification remains required.*not physical diffraction/u);
+  assert.match(fractionalPhaseSum.reason, /dimensionless sum[\s\S]*zero and nonprimitive[\s\S]*does not assign atoms[\s\S]*measured intensities/iu);
+  const fractionalPhaseSumRoute = getSolver('first-party-fractional-phase-sum');
+  assert.equal(typeof fractionalPhaseSumRoute.run, 'function');
+  assert.deepEqual(Object.keys(fractionalPhaseSumRoute.inputExample), ['latticeVectorsAngstrom', 'millerIndices', 'fractionalSites']);
+  assert.equal(fractionalPhaseSumRoute.curatedExamples.length, 5);
+  assert.ok(fractionalPhaseSumRoute.limits.some(text => /Generic points have no graph edges/u.test(text)));
   const coulombSpectrum = implemented.find(candidate => candidate.id === 'first-party-coulomb-matrix-spectrum');
   assert.ok(coulombSpectrum);
   assert.match(coulombSpectrum.proofStatus, /Source 905f4bba and run 180 passed packaged and published Chrome plus root-scoped release acceptance on 9 December 2026.*For the exact two-site H2 input.*trace 1.*Frobenius norm 1.*eigenvalues 0 and 1.*two visible atoms.*not molecular energy, force, optimization, unique identity, chirality, or accuracy prediction/u);
@@ -166,12 +203,20 @@ test('published catalogue distinguishes twenty-one integrated routes, deferred c
   const debyeRoute = getSolver('first-party-debye-point-scattering');
   assert.equal(typeof debyeRoute.run, 'function');
   assert.deepEqual(Object.keys(debyeRoute.inputExample).sort(), ['coordinatesReduced', 'name', 'qValuesReduced', 'siteLabels', 'weightsReduced']);
-  assert.equal(debyeRoute.curatedExamples.length, 6);
+  assert.equal(debyeRoute.curatedExamples.length, 7);
   assert.deepEqual(debyeRoute.curatedExamples.slice(0, 4).map(item => item.id), [
     'equal_pair_3_4_5', 'signed_pair_zero_forward', 'signed_triangle_3_4_5', 'rotated_scaled_translated_weight_scaled_triangle',
   ]);
-  assert.deepEqual(debyeRoute.curatedExamples.slice(4).map(item => item.id), debyeQ.cases.map(item => item.id));
-  assert.deepEqual(debyeRoute.curatedExamples.slice(4).map(item => item.input), debyeQ.cases.map(item => item.input));
+  assert.deepEqual(debyeRoute.curatedExamples.slice(4, 6).map(item => item.id), debyeQ.cases.map(item => item.id));
+  assert.deepEqual(debyeRoute.curatedExamples.slice(4, 6).map(item => item.input), debyeQ.cases.map(item => item.input));
+  assert.equal(debyeRoute.curatedExamples[6].id, 'debye-equal-tetrahedron-decomposition');
+  assert.deepEqual(debyeRoute.curatedExamples[6].input, {
+    name: 'debye-equal-tetrahedron-decomposition',
+    coordinatesReduced: [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]],
+    weightsReduced: [1, 1, 1, 1], qValuesReduced: [0, 1.1107207345395915, 1.666081101809387],
+    siteLabels: ['A', 'B', 'C', 'D'],
+  });
+  assert.match(debyeRoute.limits.join(' '), /3\+2Q numeric metrics.*131/u);
   assert.deepEqual(debyeRoute.inputExample, debyeRoute.curatedExamples[0].input);
   assert.match(debye.proofStatus, /browser verification is required before acceptance/u);
   const histogram = implemented.find(candidate => candidate.id === 'first-party-pair-distance-histogram');
@@ -242,9 +287,11 @@ test('published catalogue distinguishes twenty-one integrated routes, deferred c
   assert.ok(webgpu.primaryLinks.some(link => link.url === 'https://github.com/abgnydn/webgpu-q'));
   assert.equal(webgpu.history.previousCandidate.id, 'webgpu-q');
   assert.match(webgpu.reason, /general webgpu-q entry was a broader route deferral/u);
-  assert.ok(catalogue.scope.includes('Twenty-six current candidate entries have primary-source evidence describing browser execution'));
-  assert.ok(catalogue.scope.includes('seven external engines and fourteen original first-party techniques'));
-  assert.ok(catalogue.scope.includes('not twenty-six distinct external libraries'));
+  assert.ok(catalogue.scope.includes('Twenty-nine current candidate entries have primary-source or root-reviewed original-method evidence'));
+  assert.ok(catalogue.scope.includes('Twenty-four current routes are integrated in the browser registry'));
+  assert.ok(catalogue.scope.includes('seven external engines and seventeen original first-party techniques'));
+  assert.ok(catalogue.scope.includes('not twenty-nine distinct external libraries'));
+  assert.match(catalogue.scope, /not upstream browser-engine capability claims/u);
   assert.equal(catalogue.archivedCandidates.length, 7);
   const archivedAlphaFold = catalogue.archivedCandidates[0];
   assert.equal(archivedAlphaFold.id, 'alphafold3-server');

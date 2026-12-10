@@ -44,6 +44,11 @@ export function calculateFirstPartyDebyePointScattering(untrustedInput) {
   const weightTotal = accumulator();
   for (let site = 0; site < siteCount; site++) weightTotal.add(input.weightsReduced[site]);
   const totalWeight = weightTotal.value();
+  const selfContribution = accumulator();
+  for (let site = 0; site < siteCount; site++) {
+    selfContribution.add(input.weightsReduced[site] * input.weightsReduced[site]);
+  }
+  const selfValue = selfContribution.value();
 
   const pairs = [];
   for (let first = 0; first < siteCount; first++) {
@@ -82,8 +87,19 @@ export function calculateFirstPartyDebyePointScattering(untrustedInput) {
     }
     metrics.push(metric(`Intensity at q=${String(q)}`, intensity, METRIC_UNITS.intensity));
   }
-  if (metrics.length !== 2 + input.qValuesReduced.length || metrics.length > 66) {
-    throw new Error('Debye result exceeded the bounded 2+Q metric contract.');
+  metrics.push(metric('Self contribution', selfValue, METRIC_UNITS.intensity));
+  for (const q of input.qValuesReduced) {
+    const pairSum = accumulator();
+    for (const pair of pairs) {
+      const argument = finiteResult(q * pair.distance);
+      const pairTerm = finiteResult(2 * input.weightsReduced[pair.first]
+        * input.weightsReduced[pair.second] * sinc(argument));
+      pairSum.add(pairTerm);
+    }
+    metrics.push(metric(`Pair interference at q=${String(q)}`, pairSum.value(), METRIC_UNITS.intensity));
+  }
+  if (metrics.length !== 3 + 2 * input.qValuesReduced.length || metrics.length > 131) {
+    throw new Error('Debye result exceeded the bounded 3+2Q metric contract.');
   }
 
   const centerSums = [accumulator(), accumulator(), accumulator()];

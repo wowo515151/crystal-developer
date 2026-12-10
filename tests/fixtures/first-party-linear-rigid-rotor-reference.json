@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "method": "ideal linear rigid-rotor point-mass model; Btilde = h/[8*pi^2*(100*c)*I_SI], F_J = Btilde*J*(J+1), adjacent gap = 2*Btilde*(J+1)",
+  "constants": {
+    "hJouleSecond": "6.62607015e-34",
+    "cMetrePerSecond": "299792458",
+    "atomicMassConstantKilogram": "1.66053906892e-27",
+    "atomicMassConstantRelativeStandardUncertainty": "3.1e-10",
+    "angstromMetre": "1e-10",
+    "linearityRelativeTolerance": "1e-10"
+  },
+  "comparisonTolerance": {"absoluteCmInverse": "1e-12", "relative": "2e-13"},
+  "cases": [
+    {
+      "name": "two-one-dalton-sites",
+      "input": {"name":"two-one-dalton-sites","coordinatesAngstrom":[[-0.5,0,0],[0.5,0,0]],"massesDalton":[1,1],"siteLabels":["A","B"],"maximumJ":2},
+      "perpendicularMomentDaltonAngstrom2": "0.5",
+      "rotationalConstantCmInverse": "33.715258336175528353706083335340170291513461967601645716384753646",
+      "levelJ1CmInverse": "67.430516672351056707412166670680340583026923935203291432769507292",
+      "levelJ2CmInverse": "202.29155001705317012223650001204102174908077180560987429830852188"
+    },
+    {
+      "name": "symmetric-three-site-linear",
+      "input": {"name":"symmetric-three-site-linear","coordinatesAngstrom":[[-1,0,0],[0,0,0],[1,0,0]],"massesDalton":[1,2,1],"siteLabels":["A","B","C"],"maximumJ":2},
+      "perpendicularMomentDaltonAngstrom2": "2",
+      "rotationalConstantCmInverse": "8.4288145840438820884265208338350425728783654919004114290961884117",
+      "levelJ1CmInverse": "16.857629168087764176853041667670085145756730983800822858192376823",
+      "levelJ2CmInverse": "50.572887504263292530559125003010255437270192951402468574577130470"
+    },
+    {
+      "name": "translated-unequal-diatomic-linear",
+      "input": {"name":"translated-unequal-diatomic-linear","coordinatesAngstrom":[[0,0,0],[2,0,0]],"massesDalton":[1,3],"siteLabels":["A","B"],"maximumJ":2},
+      "centerOfMassAngstrom": [1.5,0,0],
+      "perpendicularMomentDaltonAngstrom2": "3",
+      "rotationalConstantCmInverse": "5.6192097226959213922843472225566950485855769946002742860641256078",
+      "levelJ1CmInverse": "11.238419445391842784568694445113390097171153989200548572128251216",
+      "levelJ2CmInverse": "33.715258336175528353706083335340170291513461967601645716384753647"
+    }
+  ],
+  "limits": {
+    "adjacentLevelGapsAreNotObservableLines": true,
+    "noSelectionRuleOrIntensity": true,
+    "noPopulationSpinWeightVibrationOrDistortion": true,
+    "noInferredMassOrBond": true,
+    "noGeometryOptimization": true
+  }
+}

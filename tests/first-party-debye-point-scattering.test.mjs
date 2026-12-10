@@ -3,12 +3,14 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test, { after } from 'node:test';
 import { validateSolverResult } from '../dataviewer/solvers/adapter-contract.mjs';
-import { runFirstPartyDebyePointScattering } from '../dataviewer/solvers/adapters/first-party-debye-point-scattering-adapter.mjs';
+import { firstPartyDebyeDecompositionRows, runFirstPartyDebyePointScattering } from '../dataviewer/solvers/adapters/first-party-debye-point-scattering-adapter.mjs';
 import { calculateFirstPartyDebyePointScattering } from '../dataviewer/solvers/adapters/first-party-debye-point-scattering-core.mjs';
 import { validateFirstPartyDebyePointScatteringInput } from '../dataviewer/solvers/adapters/first-party-debye-point-scattering-contract.mjs';
 
 const fixtureBytes = readFileSync(new URL('./fixtures/first-party-debye-point-scattering-reference.json', import.meta.url));
 const reference = JSON.parse(fixtureBytes.toString('utf8'));
+const qFixtureBytes = readFileSync(new URL('./fixtures/first-party-debye-q-response-reference.json', import.meta.url));
+const qReference = JSON.parse(qFixtureBytes.toString('utf8'));
 const originalSelfDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'self');
 let workerMessageHandler;
 let activeStubWorker;
@@ -18,8 +20,33 @@ const selfShim = {
     if (type === 'message') workerMessageHandler = listener;
   },
   postMessage(message) {
-    if (activeStubWorker) activeStubWorker.emit('message', message);
-    else strayWorkerMessages.push(message);
+    if (!activeStubWorker) { strayWorkerMessages.push(message); return; }
+    let delivered = message;
+    if (StubModuleWorker.mode === 'missing-self' && message?.type === 'result') {
+      delivered = structuredClone(message);
+      const qCount = activeStubWorker.lastInput.qValuesReduced.length;
+      delivered.result.metrics.splice(2 + qCount, 1);
+    } else if (StubModuleWorker.mode === 'wrong-q-contribution-label' && message?.type === 'result') {
+      delivered = structuredClone(message);
+      const qCount = activeStubWorker.lastInput.qValuesReduced.length;
+      delivered.result.metrics[3 + qCount].label = 'Pair interference at q=999';
+    } else if (StubModuleWorker.mode === 'wrong-point-scene' && message?.type === 'result') {
+      delivered = structuredClone(message);
+      delivered.result.network.nodeCoordinatesAngstrom[0][0] += 0.25;
+    } else if (StubModuleWorker.mode === 'coherent-wrong-weights' && message?.type === 'result') {
+      const wrongInput = structuredClone(activeStubWorker.lastInput);
+      wrongInput.weightsReduced = wrongInput.weightsReduced.map(value => value * 0.5);
+      delivered = { ...message, result: calculateFirstPartyDebyePointScattering(wrongInput) };
+    } else if (StubModuleWorker.mode === 'coherent-wrong-q-grid' && message?.type === 'result') {
+      const wrongInput = structuredClone(activeStubWorker.lastInput);
+      wrongInput.qValuesReduced[1] = 0.25;
+      delivered = { ...message, result: calculateFirstPartyDebyePointScattering(wrongInput) };
+    } else if (StubModuleWorker.mode === 'coherent-wrong-geometry' && message?.type === 'result') {
+      const wrongInput = structuredClone(activeStubWorker.lastInput);
+      wrongInput.coordinatesReduced[1][0] += 0.5;
+      delivered = { ...message, result: calculateFirstPartyDebyePointScattering(wrongInput) };
+    }
+    activeStubWorker.emit('message', delivered);
   },
 };
 Object.defineProperty(globalThis, 'self', {
@@ -34,12 +61,15 @@ after(() => {
 class StubModuleWorker {
   static mode = 'respond';
   static last = null;
+  static creations = 0;
 
   constructor(url, options) {
     this.url = url;
     this.options = options;
     this.listeners = new Map();
     this.terminated = false;
+    this.terminationCount = 0;
+    StubModuleWorker.creations++;
     StubModuleWorker.last = this;
   }
 
@@ -54,6 +84,7 @@ class StubModuleWorker {
   }
 
   postMessage(message) {
+    this.lastInput = structuredClone(message.input);
     if (StubModuleWorker.mode === 'silent') return;
     queueMicrotask(() => {
       if (StubModuleWorker.mode === 'error') {
@@ -72,7 +103,7 @@ class StubModuleWorker {
     });
   }
 
-  terminate() { this.terminated = true; }
+  terminate() { this.terminated = true; this.terminationCount++; }
 }
 
 function inputFrom(referenceCase) { return structuredClone(referenceCase.input); }
@@ -82,6 +113,27 @@ function assertWithinTolerance(actual, expected, tolerance) {
   assert.ok(Number.isFinite(actual), `expected finite actual number, got ${actual}`);
   assert.ok(Math.abs(actual - expected) <= allowance,
     `actual ${actual} differs from expected ${expected} by more than ${allowance}`);
+}
+
+function directPairContribution(input, q) {
+  let sum = 0;
+  for (let first = 0; first < input.weightsReduced.length; first++) {
+    for (let second = first + 1; second < input.weightsReduced.length; second++) {
+      const dx = input.coordinatesReduced[first][0] - input.coordinatesReduced[second][0];
+      const dy = input.coordinatesReduced[first][1] - input.coordinatesReduced[second][1];
+      const dz = input.coordinatesReduced[first][2] - input.coordinatesReduced[second][2];
+      const argument = q * Math.hypot(dx, dy, dz);
+      sum += 2 * input.weightsReduced[first] * input.weightsReduced[second]
+        * (argument === 0 ? 1 : Math.sin(argument) / argument);
+    }
+  }
+  return sum;
+}
+
+function assertComponentIdentity(intensity, self, cross) {
+  const allowance = 1e-12 + 1e-10 * (Math.abs(self) + Math.abs(cross));
+  assert.ok(Math.abs(intensity - self - cross) <= allowance,
+    `I=${intensity} differs from S+C with component-scaled allowance ${allowance}`);
 }
 
 function resultFor(input) {
@@ -100,17 +152,21 @@ test('frozen reference and shared adapter-contract snapshots retain exact approv
   assert.equal(reference.cases.length, 4);
   assert.equal(reference.orderedMetricCount, 28);
   assert.equal(reference.centeredCoordinateComponentCount, 30);
+  assert.equal(qFixtureBytes.length, 7681);
+  assert.equal(createHash('sha256').update(qFixtureBytes).digest('hex'),
+    '40fc70ecab6a4b1d97e27cdc82c47d085553ca759842049dd7fc41c1525978bb');
+  assert.equal(qReference.cases.length, 2);
   const contractBytes = readFileSync(new URL('../dataviewer/solvers/adapter-contract.mjs', import.meta.url));
-  assert.equal(contractBytes.length, 11_381);
+  assert.equal(contractBytes.length, 24_775);
   assert.equal(createHash('sha256').update(contractBytes).digest('hex'),
-    '917293a43fc03c7a274efc9cebfe5cabcda2eca5d3266e7f4b8c63edfcad7153');
+    '5f13c2a972c0cb7fab8379b0af03712617795ece66d50428601285a77af6f963');
 });
 
 for (const referenceCase of reference.cases) {
   test(`matches every frozen metric and centered coordinate: ${referenceCase.name}`, () => {
     const result = resultFor(inputFrom(referenceCase));
     const expectedMetrics = referenceCase.expectedOutput.metrics;
-    assert.equal(result.metrics.length, expectedMetrics.length);
+    assert.equal(result.metrics.length, 3 + 2 * referenceCase.input.qValuesReduced.length);
     for (let index = 0; index < expectedMetrics.length; index++) {
       const expected = expectedMetrics[index];
       const actual = result.metrics[index];
@@ -119,6 +175,19 @@ for (const referenceCase of reference.cases) {
       const tolerance = index === 0 ? reference.tolerances.siteCount
         : index === 1 ? reference.tolerances.totalWeight : reference.tolerances.intensity;
       assertWithinTolerance(actual.value, expected.value, tolerance);
+    }
+    const expectedSelf = referenceCase.input.weightsReduced.reduce((sum, weight) => sum + weight * weight, 0);
+    const selfIndex = 2 + referenceCase.input.qValuesReduced.length;
+    assert.equal(result.metrics[selfIndex].label, 'Self contribution');
+    assert.equal(result.metrics[selfIndex].units, 'reduced amplitude squared');
+    assert.equal(result.metrics[selfIndex].value, expectedSelf);
+    for (let index = 0; index < referenceCase.input.qValuesReduced.length; index++) {
+      const q = referenceCase.input.qValuesReduced[index];
+      const cross = result.metrics[selfIndex + 1 + index];
+      assert.equal(cross.label, `Pair interference at q=${String(q)}`);
+      assert.equal(cross.units, 'reduced amplitude squared');
+      assertWithinTolerance(cross.value, directPairContribution(referenceCase.input, q), reference.tolerances.intensity);
+      assertComponentIdentity(result.metrics[2 + index].value, result.metrics[selfIndex].value, cross.value);
     }
     const expectedNodes = referenceCase.expectedOutput.nodes;
     assert.equal(result.network.nodeCoordinatesAngstrom.length, expectedNodes.length);
@@ -133,7 +202,7 @@ for (const referenceCase of reference.cases) {
     assert.equal(result.network.nodeValues, null);
     assert.match(result.network.coordinatesMeaning, /display uses one Angstrom per reduced length only/u);
     assert.match(result.provenance.limits, /no physical calibration/u);
-    assert.equal(result.metrics.length, 2 + referenceCase.input.qValuesReduced.length);
+    assert.equal(result.metrics.length, 3 + 2 * referenceCase.input.qValuesReduced.length);
   });
 }
 
@@ -148,7 +217,38 @@ test('q=0 is the squared total weight; signed zero-forward case remains raw', ()
   assert.equal(result.metrics[2].value, 0);
   assert.equal(result.metrics[3].label, 'Intensity at q=0.5');
   assert.ok(result.metrics[3].value > 0);
-  assert.equal(result.metrics.length, 4);
+  assert.equal(result.metrics.length, 7);
+  assert.equal(result.metrics[4].label, 'Self contribution');
+  assert.equal(result.metrics[4].value, 2);
+  assert.deepEqual(result.metrics.slice(5).map(item => item.value), [-2, -2 * Math.sin(2.5) / 2.5]);
+  assertComponentIdentity(result.metrics[2].value, result.metrics[4].value, result.metrics[5].value);
+});
+
+test('equal and signed line-triplet q responses preserve fixed intensity references and expose analytic pair terms', () => {
+  const inputById = new Map(qReference.cases.map(item => [item.input.name, item]));
+  for (const [caseName, sign] of [['equal-line-triplet-q-response', 1], ['signed-line-triplet-q-response', -1]]) {
+    const referenceCase = inputById.get(caseName);
+    assert.ok(referenceCase);
+    const result = resultFor(referenceCase.input);
+    assert.equal(result.metrics.length, 3 + 2 * referenceCase.input.qValuesReduced.length);
+    const legacyCount = referenceCase.expectedOutput.metrics.length;
+    for (let index = 0; index < legacyCount; index++) {
+      assert.equal(result.metrics[index].label, referenceCase.expectedOutput.metrics[index].label);
+      assert.equal(result.metrics[index].units, referenceCase.expectedOutput.metrics[index].units);
+      assertWithinTolerance(result.metrics[index].value, referenceCase.expectedOutput.metrics[index].value,
+        index === 1 ? qReference.tolerances.totalWeight : qReference.tolerances.intensity);
+    }
+    const q = referenceCase.input.qValuesReduced;
+    const crosses = result.metrics.slice(3 + q.length).map(item => item.value);
+    assert.equal(result.metrics[2 + q.length].value, 3);
+    for (let index = 0; index < q.length; index++) {
+      const firstSinc = q[index] === 0 ? 1 : Math.sin(q[index]) / q[index];
+      const secondArgument = 2 * q[index];
+      const secondSinc = secondArgument === 0 ? 1 : Math.sin(secondArgument) / secondArgument;
+      assertWithinTolerance(crosses[index], sign * 4 * firstSinc + 2 * secondSinc, qReference.tolerances.intensity);
+      assertComponentIdentity(result.metrics[2 + index].value, 3, crosses[index]);
+    }
+  }
 });
 
 test('coincident points are retained as separate supplied scatterers with sinc(0)=1', () => {
@@ -160,6 +260,8 @@ test('coincident points are retained as separate supplied scatterers with sinc(0
   assert.deepEqual(result.network.nodeCoordinatesAngstrom, [[0, 0, 0], [0, 0, 0]]);
   assert.equal(result.metrics[2].value, 9);
   assert.equal(result.metrics[3].value, 9);
+  assert.equal(result.metrics[4].value, 5);
+  assert.deepEqual(result.metrics.slice(5).map(item => item.value), [4, 4]);
 });
 
 test('all-zero weights are valid and return exact zero raw intensities', () => {
@@ -167,10 +269,63 @@ test('all-zero weights are valid and return exact zero raw intensities', () => {
     name: 'zero-weights', coordinatesReduced: [[0, 0, 0], [0, 0, 0], [1, 2, 3]],
     weightsReduced: [0, 0, 0], qValuesReduced: [0, 0.25, 2], siteLabels: ['A', 'B', 'C'],
   });
-  assert.deepEqual(result.metrics.slice(2).map(item => item.value), [0, 0, 0]);
+  assert.deepEqual(result.metrics.slice(2, 5).map(item => item.value), [0, 0, 0]);
+  assert.equal(result.metrics[5].value, 0);
+  assert.deepEqual(result.metrics.slice(6).map(item => item.value), [0, 0, 0]);
 });
 
-test('32 sites and 64 q values fit exactly 66 metrics and shared result limits', () => {
+test('frozen tetrahedron input matches analytic self, signed pair, and intensity references', () => {
+  const input = {
+    name: 'debye-equal-tetrahedron-decomposition',
+    coordinatesReduced: [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]],
+    weightsReduced: [1, 1, 1, 1],
+    qValuesReduced: [0, 1.1107207345395915, 1.666081101809387],
+    siteLabels: ['A', 'B', 'C', 'D'],
+  };
+  const result = resultFor(input);
+  const expectedCross = [12, 0, -8 / Math.PI];
+  const expectedIntensity = [16, 4, 4 - 8 / Math.PI];
+  assert.equal(result.metrics.length, 9);
+  assert.equal(result.metrics[2 + input.qValuesReduced.length].value, 4);
+  const rows = firstPartyDebyeDecompositionRows(result.metrics);
+  assert.deepEqual(rows.map(row => row.qText), input.qValuesReduced.map(String));
+  for (let index = 0; index < input.qValuesReduced.length; index++) {
+    assertWithinTolerance(rows[index].pairInterference, expectedCross[index], reference.tolerances.intensity);
+    assertWithinTolerance(rows[index].intensity, expectedIntensity[index], reference.tolerances.intensity);
+    assertComponentIdentity(rows[index].intensity, rows[index].self, rows[index].pairInterference);
+  }
+  assert.deepEqual(result.network.nodeCoordinatesAngstrom, input.coordinatesReduced);
+  assert.deepEqual(result.network.nodeLabels, input.siteLabels);
+  assert.deepEqual(result.network.edges, []);
+});
+
+test('decomposition table helper rejects malformed suffixes and preserves q string labels', () => {
+  const result = resultFor({
+    name: 'table', coordinatesReduced: [[0, 0, 0], [1, 0, 0]],
+    weightsReduced: [1, -1], qValuesReduced: [0, 0.5], siteLabels: ['A', 'B'],
+  });
+  assert.deepEqual(firstPartyDebyeDecompositionRows(result.metrics).map(row => row.qText), ['0', '0.5']);
+  assert.throws(() => firstPartyDebyeDecompositionRows(result.metrics.slice(0, -1)), /canonical/);
+  const bad = structuredClone(result.metrics);
+  bad[bad.length - 1].units = 'arbitrary';
+  assert.throws(() => firstPartyDebyeDecompositionRows(bad), /labels and units/);
+});
+
+test('accessible Debye table renders normalized result text and clears on lifecycle reset', () => {
+  const app = readFileSync(new URL('../dataviewer/solvers/app.mjs', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../dataviewer/solvers/index.html', import.meta.url), 'utf8');
+  assert.match(app, /firstPartyDebyeDecompositionRows\(result\.metrics\)/u);
+  assert.match(app, /function clearDebyeTable\(\)[\s\S]*?el\.debyeOutput\.hidden = true[\s\S]*?el\.debyeBody\.replaceChildren\(\)/u);
+  assert.match(app, /for \(const value of \[item\.qText, String\(item\.self\), String\(item\.pairInterference\), String\(item\.intensity\)\]\)[\s\S]*?cell\.textContent = value/u);
+  assert.match(app, /clearRotorTables\(\); clearDebyeTable\(\)/u);
+  assert.doesNotMatch(app, /debyeBody\.innerHTML/u);
+  assert.match(html, /id="debye-decomposition-output"[^>]*hidden[^>]*aria-labelledby="debye-decomposition-title"/u);
+  assert.match(html, /id="debye-decomposition-note"[^>]*role="note"/u);
+  assert.match(html, /scope="col">C\(q\) \(reduced amplitude squared\)/u);
+  assert.match(html, /scope="col">I\(q\) \(reduced amplitude squared\)/u);
+});
+
+test('32 sites and 64 q values fit exactly 131 metrics and shared result limits', () => {
   const input = {
     name: 'maximum-grid',
     coordinatesReduced: Array.from({ length: 32 }, () => [0, 0, 0]),
@@ -179,10 +334,11 @@ test('32 sites and 64 q values fit exactly 66 metrics and shared result limits',
     siteLabels: Array.from({ length: 32 }, (_, index) => `S${String(index).padStart(2, '0')}`),
   };
   const result = resultFor(input);
-  assert.equal(result.metrics.length, 66);
+  assert.equal(result.metrics.length, 131);
   assert.equal(result.network.nodeCoordinatesAngstrom.length, 32);
   assert.ok(result.metrics.every(item => Number.isFinite(item.value)));
-  assert.equal(result.metrics.at(-1).label, `Intensity at q=${String(input.qValuesReduced.at(-1))}`);
+  assert.equal(result.metrics[66].label, 'Self contribution');
+  assert.equal(result.metrics.at(-1).label, `Pair interference at q=${String(input.qValuesReduced.at(-1))}`);
 });
 
 test('inclusive scalar bounds and normalized negative zero are accepted', () => {
@@ -327,10 +483,61 @@ test('module adapter validates successful worker result and terminates disposabl
   try {
     const result = await runFirstPartyDebyePointScattering(inputFrom(reference.cases[0]));
     assert.equal(result.metrics[2].value, 4);
+    assert.equal(result.metrics.length, 13);
+    assert.equal(firstPartyDebyeDecompositionRows(result.metrics).length, 5);
     assert.equal(StubModuleWorker.last.options.type, 'module');
     assert.equal(StubModuleWorker.last.options.name, 'first-party-debye-point-scattering-v1');
     assert.equal(StubModuleWorker.last.terminated, true);
+    assert.equal(StubModuleWorker.last.terminationCount, 1);
   } finally {
+    if (originalWorker) Object.defineProperty(globalThis, 'Worker', originalWorker);
+    else delete globalThis.Worker;
+  }
+});
+
+test('adapter snapshots input before caller mutation and rejects accessors before Worker construction', async () => {
+  const originalWorker = Object.getOwnPropertyDescriptor(globalThis, 'Worker');
+  globalThis.Worker = StubModuleWorker;
+  StubModuleWorker.mode = 'respond';
+  try {
+    const input = inputFrom(reference.cases[0]);
+    const pending = runFirstPartyDebyePointScattering(input);
+    input.weightsReduced[0] = 7;
+    input.coordinatesReduced[1][0] = 99;
+    const result = await pending;
+    assert.equal(result.metrics[1].value, 2);
+    assert.equal(result.network.nodeCoordinatesAngstrom[1][0], 1.5);
+    assert.equal(StubModuleWorker.last.terminationCount, 1);
+
+    let getterCalls = 0;
+    const invalid = inputFrom(reference.cases[0]);
+    Object.defineProperty(invalid.coordinatesReduced[0], '0', {
+      enumerable: true, configurable: true, get() { getterCalls++; return 0; },
+    });
+    const creations = StubModuleWorker.creations;
+    await assert.rejects(runFirstPartyDebyePointScattering(invalid), TypeError);
+    assert.equal(getterCalls, 0);
+    assert.equal(StubModuleWorker.creations, creations);
+  } finally {
+    if (originalWorker) Object.defineProperty(globalThis, 'Worker', originalWorker);
+    else delete globalThis.Worker;
+  }
+});
+
+test('adapter rejects counterfeit decomposition and wrong geometry with exactly-once termination', async () => {
+  const originalWorker = Object.getOwnPropertyDescriptor(globalThis, 'Worker');
+  globalThis.Worker = StubModuleWorker;
+  const input = { ...inputFrom(reference.cases[0]), qValuesReduced: [0, 0.5] };
+  try {
+    for (const mode of ['missing-self', 'wrong-q-contribution-label', 'wrong-point-scene',
+      'coherent-wrong-weights', 'coherent-wrong-q-grid', 'coherent-wrong-geometry']) {
+      StubModuleWorker.mode = mode;
+      await assert.rejects(runFirstPartyDebyePointScattering(input), /Debye result|Debye metric|Debye point scene/u, mode);
+      assert.equal(StubModuleWorker.last.terminated, true, `${mode}: worker terminated`);
+      assert.equal(StubModuleWorker.last.terminationCount, 1, `${mode}: exactly one termination`);
+    }
+  } finally {
+    StubModuleWorker.mode = 'respond';
     if (originalWorker) Object.defineProperty(globalThis, 'Worker', originalWorker);
     else delete globalThis.Worker;
   }
@@ -344,10 +551,12 @@ test('adapter maps worker errors and cancels pending work with cleanup', async (
     await assert.rejects(runFirstPartyDebyePointScattering(inputFrom(reference.cases[0])),
       /FIRST_PARTY_DEBYE_POINT_SCATTERING_CALCULATION_FAILED/);
     assert.equal(StubModuleWorker.last.terminated, true);
+    assert.equal(StubModuleWorker.last.terminationCount, 1);
 
     StubModuleWorker.mode = 'malformed-result';
     await assert.rejects(runFirstPartyDebyePointScattering(inputFrom(reference.cases[0])), TypeError);
     assert.equal(StubModuleWorker.last.terminated, true);
+    assert.equal(StubModuleWorker.last.terminationCount, 1);
 
     StubModuleWorker.mode = 'silent';
     const controller = new AbortController();
@@ -356,6 +565,7 @@ test('adapter maps worker errors and cancels pending work with cleanup', async (
     controller.abort();
     await assert.rejects(pending, error => error.name === 'AbortError');
     assert.equal(worker.terminated, true);
+    assert.equal(worker.terminationCount, 1);
 
     const preAborted = new AbortController();
     preAborted.abort();
@@ -390,6 +600,7 @@ test('adapter timeout terminates its worker and rejects with TimeoutError', asyn
     await assert.rejects(runFirstPartyDebyePointScattering(inputFrom(reference.cases[0])),
       error => error.name === 'TimeoutError');
     assert.equal(StubModuleWorker.last.terminated, true);
+    assert.equal(StubModuleWorker.last.terminationCount, 1);
   } finally {
     globalThis.setTimeout = originalSetTimeout;
     globalThis.clearTimeout = originalClearTimeout;

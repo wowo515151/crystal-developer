@@ -6,6 +6,222 @@ const ALLOWED_FORMATS = new Set(['xyz', 'sdf', 'mol', 'pdb', 'cif']);
 const MAX_NETWORK_NODES = 64;
 const MAX_SPHERE_GEOMETRY_SITES = 24;
 const SPHERE_GEOMETRY_SAMPLE_COUNTS = new Set([256, 1024, 4096]);
+const ROTOR_EXACT_KEYS = Object.freeze(['maximumJ', 'rotationalConstantCmInverse', 'levels', 'adjacentLevelGaps',
+  'linearityResidual', 'linearityTolerance', 'perpendicularMomentDaltonAngstrom2', 'normalizedPrincipalMoments', 'normalizedEigenResidual']);
+const ROTOR_RELATIVE_TOLERANCE = 1e-12;
+const ROTOR_LINEARITY_TOLERANCE = 1e-10;
+const ROTOR_EIGEN_RESIDUAL_LIMIT = 1e-10;
+const ROTOR_PLANCK_JOULE_SECOND = 6.62607015e-34;
+const ROTOR_SPEED_OF_LIGHT_METRE_PER_SECOND = 299792458;
+const ROTOR_ATOMIC_MASS_CONSTANT_KILOGRAM = 1.66053906892e-27;
+const ROTOR_DALTON_ANGSTROM2_TO_KG_METRE2 = ROTOR_ATOMIC_MASS_CONSTANT_KILOGRAM * 1e-20;
+const PAIR_MEASUREMENT_EXACT_KEYS = Object.freeze([
+  'kind', 'firstIndex', 'secondIndex', 'firstLabel', 'secondLabel', 'distanceAngstrom', 'meaning',
+]);
+export const PAIR_MEASUREMENT_KIND = 'geometric-point-pair-distance';
+export const PAIR_MEASUREMENT_MEANING = 'Geometric point-pair measurement; not a chemical bond.';
+const PAIR_MEASUREMENT_RELATIVE_TOLERANCE = 1e-12;
+
+function pairMeasurementExactDataRecord(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)
+    || (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null)) {
+    throw new TypeError('Pair measurement must be a plain data record.');
+  }
+  const keys = Reflect.ownKeys(value);
+  if (keys.length !== PAIR_MEASUREMENT_EXACT_KEYS.length
+    || keys.some(key => typeof key !== 'string' || !PAIR_MEASUREMENT_EXACT_KEYS.includes(key))) {
+    throw new TypeError('Pair measurement contains unknown or missing fields.');
+  }
+  const copy = {};
+  for (const key of PAIR_MEASUREMENT_EXACT_KEYS) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor || !Object.hasOwn(descriptor, 'value') || descriptor.enumerable !== true) {
+      throw new TypeError('Pair measurement must contain enumerable data fields only.');
+    }
+    copy[key] = descriptor.value;
+  }
+  return copy;
+}
+
+function pairMeasurementRelativeEqual(actual, expected) {
+  if (actual === 0 || expected === 0) return actual === expected;
+  if (actual === expected) return true;
+  const scale = Math.max(Math.abs(actual), Math.abs(expected));
+  return scale > 0 && Math.abs(actual - expected) <= PAIR_MEASUREMENT_RELATIVE_TOLERANCE * scale;
+}
+
+function validatePairMeasurement(value, { metrics, network, structure, sphereGeometry, provenance }) {
+  const measurement = pairMeasurementExactDataRecord(value);
+  if (measurement.kind !== PAIR_MEASUREMENT_KIND || measurement.meaning !== PAIR_MEASUREMENT_MEANING) {
+    throw new TypeError('Pair measurement kind or meaning is unsupported.');
+  }
+  if (!network || structure || sphereGeometry || network.edges.length !== 0) {
+    throw new TypeError('Pair measurement requires a no-edge point network.');
+  }
+  const count = network.nodeCoordinatesAngstrom.length;
+  if (count < 2 || count > 32) {
+    throw new RangeError('Pair measurement requires a network with 2–32 points.');
+  }
+  if (!Number.isSafeInteger(measurement.firstIndex) || !Number.isSafeInteger(measurement.secondIndex)
+    || measurement.firstIndex < 0 || measurement.secondIndex <= measurement.firstIndex || measurement.secondIndex >= count) {
+    throw new RangeError('Pair measurement indices must identify an ascending in-range point pair.');
+  }
+  if (typeof measurement.firstLabel !== 'string' || typeof measurement.secondLabel !== 'string'
+    || measurement.firstLabel !== network.nodeLabels[measurement.firstIndex]
+    || measurement.secondLabel !== network.nodeLabels[measurement.secondIndex]) {
+    throw new TypeError('Pair measurement labels must match their network point indices.');
+  }
+  const distance = measurement.distanceAngstrom;
+  if (typeof distance !== 'number' || !Number.isFinite(distance) || distance < 0 || distance > 700) {
+    throw new RangeError('Pair measurement distance must be finite and within 0–700 Å.');
+  }
+  const first = network.nodeCoordinatesAngstrom[measurement.firstIndex];
+  const second = network.nodeCoordinatesAngstrom[measurement.secondIndex];
+  const endpointDistance = Math.hypot(first[0] - second[0], first[1] - second[1], first[2] - second[2]);
+  if (!Number.isFinite(endpointDistance) || !pairMeasurementRelativeEqual(distance, endpointDistance)) {
+    throw new RangeError('Pair measurement distance must agree with its actual network endpoints.');
+  }
+  const maximumMetrics = metrics.filter(metric => metric.label === 'Maximum pair separation');
+  if (maximumMetrics.length !== 1 || maximumMetrics[0].units !== 'Å'
+    || !pairMeasurementRelativeEqual(maximumMetrics[0].value, distance)) {
+    throw new RangeError('Pair measurement distance must agree with the maximum pair metric.');
+  }
+  if (provenance.maximumPairFirstIndex !== measurement.firstIndex
+    || provenance.maximumPairSecondIndex !== measurement.secondIndex
+    || provenance.maximumPairFirstLabel !== measurement.firstLabel
+    || provenance.maximumPairSecondLabel !== measurement.secondLabel) {
+    throw new TypeError('Pair measurement must agree with maximum-pair provenance.');
+  }
+  return measurement;
+}
+
+function rotorExactKeys(value, expected, label) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)
+    || (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null)) {
+    throw new TypeError(`${label} must be a plain record.`);
+  }
+  const keys = Reflect.ownKeys(value);
+  if (keys.length !== expected.length || keys.some(key => typeof key !== 'string' || !expected.includes(key))) {
+    throw new TypeError(`${label} contains unknown or missing fields.`);
+  }
+  for (const key of expected) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor || !Object.hasOwn(descriptor, 'value')) throw new TypeError(`${label} must contain only data fields.`);
+  }
+}
+
+function rotorRelativeEqual(actual, expected) {
+  if (actual === expected) return true;
+  const scale = Math.max(Math.abs(actual), Math.abs(expected));
+  return scale > 0 && Math.abs(actual - expected) <= ROTOR_RELATIVE_TOLERANCE * scale;
+}
+
+function rotorDenseArray(value, length, label) {
+  if (!Array.isArray(value) || value.length !== length) throw new TypeError(`${label} has the wrong array length.`);
+  const keys = Reflect.ownKeys(value);
+  if (keys.length !== length + 1 || !keys.includes('length')) throw new TypeError(`${label} must be a dense array without extra fields.`);
+  for (let index = 0; index < length; index++) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+    if (!descriptor || !Object.hasOwn(descriptor, 'value')) throw new TypeError(`${label} must contain dense data values.`);
+  }
+  return value;
+}
+
+function validateRotor(value, metrics, network, structure, sphereGeometry) {
+  rotorExactKeys(value, ROTOR_EXACT_KEYS, 'Rotor output');
+  if (!Number.isSafeInteger(value.maximumJ) || value.maximumJ < 1 || value.maximumJ > 20) {
+    throw new RangeError('Rotor maximumJ must be an integer from 1 through 20.');
+  }
+  if (!Number.isFinite(value.rotationalConstantCmInverse) || value.rotationalConstantCmInverse <= 0
+    || !Number.isFinite(value.perpendicularMomentDaltonAngstrom2) || value.perpendicularMomentDaltonAngstrom2 <= 0) {
+    throw new RangeError('Rotor constant and perpendicular moment must be finite and positive.');
+  }
+  if (value.linearityTolerance !== ROTOR_LINEARITY_TOLERANCE
+    || !Number.isFinite(value.linearityResidual) || value.linearityResidual < 0
+    || value.linearityResidual > ROTOR_LINEARITY_TOLERANCE) {
+    throw new RangeError('Rotor linearity residual must be within the frozen relative tolerance.');
+  }
+  if (!rotorDenseArray(value.normalizedPrincipalMoments, 3, 'Rotor normalized principal moments')
+    || !value.normalizedPrincipalMoments.every(Number.isFinite)) {
+    throw new TypeError('Rotor normalized principal moments must contain three finite values.');
+  }
+  const moments = [...value.normalizedPrincipalMoments];
+  if (moments[0] > moments[1] || moments[1] > moments[2]
+    || moments[0] < -ROTOR_LINEARITY_TOLERANCE || moments[2] > 1 + ROTOR_LINEARITY_TOLERANCE) {
+    throw new RangeError('Rotor normalized principal moments must be sorted within the normalized PSD bounds.');
+  }
+  if (!Number.isFinite(value.normalizedEigenResidual) || value.normalizedEigenResidual < 0
+    || value.normalizedEigenResidual > ROTOR_EIGEN_RESIDUAL_LIMIT) {
+    throw new RangeError('Rotor normalized eigen residual is outside the shared solver residual bound.');
+  }
+  const perpendicularMean = (moments[1] + moments[2]) / 2;
+  if (!(perpendicularMean > 0)) throw new RangeError('Rotor normalized perpendicular moments must be positive.');
+  const expectedLinearityResidual = Math.max(Math.abs(moments[0]), Math.abs(moments[2] - moments[1])) / perpendicularMean;
+  if (!rotorRelativeEqual(value.linearityResidual, expectedLinearityResidual)) {
+    throw new RangeError('Rotor linearity residual does not agree with its normalized moments.');
+  }
+  const momentSI = value.perpendicularMomentDaltonAngstrom2 * ROTOR_DALTON_ANGSTROM2_TO_KG_METRE2;
+  const expectedB = ROTOR_PLANCK_JOULE_SECOND
+    / (8 * Math.PI ** 2 * (100 * ROTOR_SPEED_OF_LIGHT_METRE_PER_SECOND) * momentSI);
+  if (!Number.isFinite(expectedB) || expectedB <= 0
+    || !rotorRelativeEqual(value.rotationalConstantCmInverse, expectedB)) {
+    throw new RangeError('Rotor constant B does not agree with its supplied perpendicular moment.');
+  }
+  rotorDenseArray(value.levels, value.maximumJ + 1, 'Rotor levels');
+  const levels = value.levels.map((row, index) => {
+    rotorExactKeys(row, ['J', 'energyCmInverse'], 'Rotor level');
+    const expectedEnergy = value.rotationalConstantCmInverse * index * (index + 1);
+    if (row.J !== index || !Number.isFinite(row.energyCmInverse) || row.energyCmInverse < 0
+      || !rotorRelativeEqual(row.energyCmInverse, expectedEnergy)) {
+      throw new RangeError('Rotor level rows must be ordered and agree with B*J*(J+1).');
+    }
+    return { J: row.J, energyCmInverse: row.energyCmInverse };
+  });
+  rotorDenseArray(value.adjacentLevelGaps, value.maximumJ, 'Rotor adjacent-gap table');
+  const adjacentLevelGaps = value.adjacentLevelGaps.map((row, index) => {
+    rotorExactKeys(row, ['lowerJ', 'upperJ', 'gapCmInverse'], 'Rotor adjacent gap');
+    const expectedGap = 2 * value.rotationalConstantCmInverse * (index + 1);
+    if (row.lowerJ !== index || row.upperJ !== index + 1 || !Number.isFinite(row.gapCmInverse)
+      || row.gapCmInverse <= 0 || !rotorRelativeEqual(row.gapCmInverse, expectedGap)) {
+      throw new RangeError('Rotor adjacent-gap rows must be ordered and agree with 2*B*(J+1).');
+    }
+    return { lowerJ: row.lowerJ, upperJ: row.upperJ, gapCmInverse: row.gapCmInverse };
+  });
+
+  const expectedMetrics = [
+    ['Site count', 'sites'], ['Total supplied mass', 'Da'], ['Perpendicular moment mean', 'Da Å²'],
+    ['Rigid-rotor constant B', 'cm⁻¹'], ['Relative linearity residual', 'dimensionless'],
+  ];
+  if (metrics.length !== expectedMetrics.length
+    || expectedMetrics.some(([label, units], index) => metrics[index]?.label !== label || metrics[index]?.units !== units)) {
+    throw new TypeError('Rotor result must retain its five ordered summary metrics and units.');
+  }
+  if (!Number.isSafeInteger(metrics[0].value) || metrics[0].value < 2 || metrics[0].value > 64
+    || metrics[0].value !== network?.nodeCoordinatesAngstrom.length
+    || !Number.isFinite(metrics[1].value) || metrics[1].value <= 0 || metrics[1].value > 640_000
+    || !rotorRelativeEqual(metrics[2].value, value.perpendicularMomentDaltonAngstrom2)
+    || !rotorRelativeEqual(metrics[3].value, value.rotationalConstantCmInverse)
+    || !rotorRelativeEqual(metrics[4].value, value.linearityResidual)) {
+    throw new RangeError('Rotor summary metrics do not agree with the canonical table and geometry.');
+  }
+  if (!network || structure || sphereGeometry || network.edges.length !== 0
+    || network.nodeCoordinatesAngstrom.some(point => point.some(component => Math.abs(component) > 400))
+    || !network.nodeValues || network.nodeValues.length !== metrics[0].value
+    || network.nodeValues.some(item => item <= 0 || item > 1)) {
+    throw new TypeError('Rotor output requires a bounded COM-centered, no-edge supplied point cloud.');
+  }
+  return {
+    maximumJ: value.maximumJ,
+    rotationalConstantCmInverse: value.rotationalConstantCmInverse,
+    levels,
+    adjacentLevelGaps,
+    linearityResidual: value.linearityResidual,
+    linearityTolerance: value.linearityTolerance,
+    perpendicularMomentDaltonAngstrom2: value.perpendicularMomentDaltonAngstrom2,
+    normalizedPrincipalMoments: moments,
+    normalizedEigenResidual: value.normalizedEigenResidual,
+  };
+}
 
 function validateNetwork(value) {
   if (value == null) return null;
@@ -135,6 +351,10 @@ function cleanText(value, label, max = MAX_METRIC_LABEL) {
 
 export function validateSolverResult(result) {
   if (!result || typeof result !== 'object' || Array.isArray(result)) throw new TypeError('Adapter returned no result object.');
+  const pairMeasurementDescriptor = Object.getOwnPropertyDescriptor(result, 'pairMeasurement');
+  if (pairMeasurementDescriptor && (!Object.hasOwn(pairMeasurementDescriptor, 'value') || !pairMeasurementDescriptor.enumerable)) {
+    throw new TypeError('Pair measurement must be an enumerable data property.');
+  }
   if (!Array.isArray(result.metrics) || result.metrics.length > MAX_METRICS) {
     throw new TypeError(`Adapter result must contain an array of at most ${MAX_METRICS} numeric metrics.`);
   }
@@ -164,8 +384,14 @@ export function validateSolverResult(result) {
   const sphereGeometry = validateSphereGeometry(result.sphereGeometry);
   if (sphereGeometry && (structure || network)) throw new TypeError('An adapter must return only one geometry type.');
   const summary = result.summary == null ? '' : cleanText(result.summary, 'Result summary', 1200);
-  const normalized = { schema: 1, summary, metrics, structure, network, provenance: validateProvenance(result.provenance) };
+  const provenance = validateProvenance(result.provenance);
+  const normalized = { schema: 1, summary, metrics, structure, network, provenance };
   if (sphereGeometry) normalized.sphereGeometry = sphereGeometry;
+  if (result.rotor != null) normalized.rotor = validateRotor(result.rotor, metrics, network, structure, sphereGeometry);
+  if (pairMeasurementDescriptor) {
+    normalized.pairMeasurement = validatePairMeasurement(pairMeasurementDescriptor.value,
+      { metrics, network, structure, sphereGeometry, provenance });
+  }
   return normalized;
 }
 

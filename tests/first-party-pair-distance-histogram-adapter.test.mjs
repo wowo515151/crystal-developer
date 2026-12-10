@@ -32,7 +32,12 @@ test('adapter returns validated histogram and terminates its one-shot worker', a
   try {
     const result = await runFirstPartyPairDistanceHistogram(input);
     assert.equal(result.metrics[1].value, 3);
-    assert.deepEqual(result.metrics.slice(6).map(item => item.value), [0,1,2]);
+    assert.deepEqual(result.metrics.slice(6, -4).map(item => item.value), [0,1,2]);
+    assert.deepEqual(result.pairMeasurement, {
+      kind: 'geometric-point-pair-distance', firstIndex: 1, secondIndex: 2,
+      firstLabel: 'B', secondLabel: 'C', distanceAngstrom: 5,
+      meaning: 'Geometric point-pair measurement; not a chemical bond.',
+    });
     assert.deepEqual(result.network.edges, []);
     assert.equal(harness.workers.length, 1);
     assert.equal(harness.workers[0].options.type, 'module');

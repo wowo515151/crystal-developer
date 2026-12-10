@@ -22,6 +22,52 @@ import { runFirstPartySignedTorsionGeometry } from './adapters/first-party-signe
 import { runFirstPartyMorseBondGraph } from './adapters/first-party-morse-bond-graph-adapter.mjs';
 import { runFirstPartyGraphAutomorphism } from './adapters/first-party-graph-automorphism-adapter.mjs';
 import { runFirstPartyCoulombMatrixSpectrum } from './adapters/first-party-coulomb-matrix-spectrum-adapter.mjs';
+import { runFirstPartyLinearRigidRotor } from './adapters/first-party-linear-rigid-rotor-adapter.mjs';
+import { runFirstPartyCellReciprocalPlane } from './adapters/first-party-cell-reciprocal-plane-adapter.mjs';
+import { runFirstPartyFractionalPhaseSum } from './adapters/first-party-fractional-phase-sum-adapter.mjs';
+
+const firstPartyCellReciprocalPlaneExamples = [
+  { id: 'cubic-2A-111', label: 'Cubic cell · primitive (111)', input: {
+    latticeVectorsAngstrom: { a: [2, 0, 0], b: [0, 2, 0], c: [0, 0, 2] },
+    millerIndices: [1, 1, 1], fractionalSites: [{ label: 'P0', fractionalCoordinates: [0.25, 0.5, 0.75] }],
+  } },
+  { id: 'orthorhombic-2-3-4A-210', label: 'Orthorhombic cell · primitive (210)', input: {
+    latticeVectorsAngstrom: { a: [2, 0, 0], b: [0, 3, 0], c: [0, 0, 4] },
+    millerIndices: [2, 1, 0], fractionalSites: [{ label: 'P1', fractionalCoordinates: [0.5, 0.3333333333333333, 0.25] }],
+  } },
+  { id: 'skew-2-1-2-3A-111', label: 'Skew cell · primitive (111)', input: {
+    latticeVectorsAngstrom: { a: [2, 0, 0], b: [1, 2, 0], c: [0, 0, 3] },
+    millerIndices: [1, 1, 1], fractionalSites: [{ label: 'P2', fractionalCoordinates: [0.5, 0.5, 0.5] }],
+  } },
+];
+
+const firstPartyFractionalPhaseSumExamples = [
+  { id: 'zero-index-weight-sum', label: 'Zero index · signed weights', input: {
+    latticeVectorsAngstrom: { a: [2, 0, 0], b: [0, 3, 0], c: [0, 0, 4] }, millerIndices: [0, 0, 0],
+    fractionalSites: [{ label: 'A', fractionalCoordinates: [0, 0, 0], weightReduced: 2 },
+      { label: 'B', fractionalCoordinates: [0.25, 0, 0], weightReduced: -0.5 }],
+  } },
+  { id: 'half-translation-odd-cancellation', label: 'Half translation · odd-index cancellation', input: {
+    latticeVectorsAngstrom: { a: [1, 0, 0], b: [0, 1, 0], c: [0, 0, 1] }, millerIndices: [1, 0, 0],
+    fractionalSites: [{ label: 'A', fractionalCoordinates: [0, 0, 0], weightReduced: 1 },
+      { label: 'B', fractionalCoordinates: [0.5, 0, 0], weightReduced: 1 }],
+  } },
+  { id: 'half-translation-even-parity', label: 'Half translation · even-index sum', input: {
+    latticeVectorsAngstrom: { a: [1, 0, 0], b: [0, 1, 0], c: [0, 0, 1] }, millerIndices: [2, 0, 0],
+    fractionalSites: [{ label: 'A', fractionalCoordinates: [0, 0, 0], weightReduced: 1 },
+      { label: 'B', fractionalCoordinates: [0.5, 0, 0], weightReduced: 1 }],
+  } },
+  { id: 'unequal-signed-quarter-phase', label: 'Quarter phase · unequal signed weights', input: {
+    latticeVectorsAngstrom: { a: [1, 0, 0], b: [0, 1, 0], c: [0, 0, 1] }, millerIndices: [1, 0, 0],
+    fractionalSites: [{ label: 'A', fractionalCoordinates: [0, 0, 0], weightReduced: 2 },
+      { label: 'B', fractionalCoordinates: [0.25, 0, 0], weightReduced: -1 }],
+  } },
+  { id: 'skew-cell-quarter-phase', label: 'Skew cell · quarter phase', input: {
+    latticeVectorsAngstrom: { a: [2, 0, 0], b: [1, 2, 0], c: [0, 0, 3] }, millerIndices: [1, 1, 0],
+    fractionalSites: [{ label: 'A', fractionalCoordinates: [0, 0, 0], weightReduced: 1 },
+      { label: 'B', fractionalCoordinates: [0.25, 0, 0], weightReduced: 1 }],
+  } },
+];
 
 const firstPartyMorseBondGraphExamples = [
   { id: 'morse-equilibrium-pair', label: 'Morse bond: equilibrium', input: {
@@ -594,10 +640,10 @@ export const solverRegistry = Object.freeze([Object.freeze({
 }), Object.freeze({
   id: 'first-party-debye-point-scattering',
   name: 'First-party Debye point scattering',
-  description: 'Evaluate static isotropic Debye intensity from caller-supplied reduced point weights and distances. The viewer shows caller-labeled generic points shifted to their arithmetic center.',
+  description: 'Evaluate static isotropic Debye intensity and its self/pair-interference decomposition from caller-supplied reduced point weights and distances. The viewer shows caller-labeled generic points shifted to their arithmetic center.',
   status: 'Browser adapter',
   browserExecution: 'Original first-party JavaScript computes the bounded static sum in a disposable same-origin module worker; no external engine, package, service, or weight assignment is used.',
-  outputEvidence: 'Reports site count, total supplied reduced weight, one intensity for each supplied q, and caller-labeled centered points without graph edges.',
+  outputEvidence: 'Reports site count, total supplied reduced weight, the original intensity at each q, one self contribution, one signed pair-interference contribution per q, and caller-labeled centered points without graph edges.',
   inputExample: {"name":"equal_pair_3_4_5","coordinatesReduced":[[0.0,0.0,0.0],[3.0,4.0,0.0]],"weightsReduced":[1.0,1.0],"qValuesReduced":[0.0,0.1953125,0.390625,0.78125,1.5625],"siteLabels":["A","B"]},
   curatedExamples: [
     { id: "equal_pair_3_4_5", label: "Equal pair · 3–4–5 separation", input: {"name":"equal_pair_3_4_5","coordinatesReduced":[[0.0,0.0,0.0],[3.0,4.0,0.0]],"weightsReduced":[1.0,1.0],"qValuesReduced":[0.0,0.1953125,0.390625,0.78125,1.5625],"siteLabels":["A","B"]} },
@@ -606,6 +652,7 @@ export const solverRegistry = Object.freeze([Object.freeze({
     { id: "rotated_scaled_translated_weight_scaled_triangle", label: "Rotated, scaled, translated signed triangle", input: {"name":"rotated_scaled_translated_weight_scaled_triangle","coordinatesReduced":[[3.0,-2.0,5.0],[30.0,34.0,-55.0],[-77.0,58.0,5.0]],"weightsReduced":[2.0,-4.0,6.0],"qValuesReduced":[0.0,0.0078125,0.015625,0.03125,0.0625],"siteLabels":["A","B","C"]} },
     { id: "debye-equal-line-triplet-q-response", label: "Equal line triplet: q response", input: {"name":"equal-line-triplet-q-response","coordinatesReduced":[[0,0,0],[1,0,0],[2,0,0]],"weightsReduced":[1,1,1],"qValuesReduced":[0,1.5707963267948966,3.141592653589793,6.283185307179586],"siteLabels":["A","B","C"]} },
     { id: "debye-signed-line-triplet-q-response", label: "Signed line triplet: q response", input: {"name":"signed-line-triplet-q-response","coordinatesReduced":[[0,0,0],[1,0,0],[2,0,0]],"weightsReduced":[1,-1,1],"qValuesReduced":[0,1.5707963267948966,3.141592653589793,6.283185307179586],"siteLabels":["A","B","C"]} },
+    { id: "debye-equal-tetrahedron-decomposition", label: "Equal tetrahedron: self and pair terms", input: {"name":"debye-equal-tetrahedron-decomposition","coordinatesReduced":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"weightsReduced":[1,1,1,1],"qValuesReduced":[0,1.1107207345395915,1.666081101809387],"siteLabels":["A","B","C","D"]} },
   ],
   evidence: [
     { title: 'IUCr Journal · oriented averaging and the Debye scattering equation', url: 'https://journals.iucr.org/j/issues/2025/04/00/yr5152/index.html', checkedAt: '2026-12-06' },
@@ -618,7 +665,8 @@ export const solverRegistry = Object.freeze([Object.freeze({
     'All coordinates, weights, and q values use arbitrary reduced units. Display scale is one Angstrom per reduced length only; no physical length, scattering factor, material, solvent, or molecular accuracy is claimed.',
     'This is a static isotropic constant-real-weight point model only. It does not assign atom identity, form factors, bonds, disorder, dynamics, or experimental measurements.',
     'The scene shows caller-labeled points shifted to the unweighted arithmetic coordinate center, with no edges or node values. It does not visualize interactions or infer chemical structure.',
-    'The frozen four-case componentwise tolerance gate is not a uniform accuracy guarantee over every valid input.'
+    'The frozen four-case intensity and fixed tetrahedron componentwise gates are not a uniform accuracy guarantee over every valid input.',
+    'Returns 3+2Q numeric metrics, at most 131 for Q=64, within the shared 200-metric result limit; all decomposition values use reduced amplitude-squared units.'
   ],
   run: runFirstPartyDebyePointScattering,
 }), Object.freeze({
@@ -808,6 +856,93 @@ Object.freeze({
     'The viewer shows the exact caller atomic numbers and coordinates converted to Å and centered for display only, bounded to ±106 Å. Widely separated atoms can render small; use zoom to inspect them. Full-range visibility is unverified. No bonds are encoded or asserted by the adapter.',
   ],
   run: runFirstPartyCoulombMatrixSpectrum,
+}), Object.freeze({
+  id: 'first-party-linear-rigid-rotor',
+  name: 'First-party linear rigid-rotor levels',
+  description: 'Calculate ideal linear rigid-rotor level values and adjacent energy gaps from caller-supplied point coordinates and masses.',
+  status: 'Browser adapter',
+  browserExecution: 'Original first-party JavaScript validates and calculates in a disposable same-origin module worker; no external engine, package, service, mass lookup, atom assignment, or bond inference is used.',
+  outputEvidence: 'Reports the supplied-mass center of mass, mean perpendicular moment, rigid-rotor constant B, relative linearity residual, ideal level values through the requested J, adjacent mathematical energy gaps, and a no-edge point cloud centered for display.',
+  inputExample: {
+    name: 'two-one-dalton-sites', coordinatesAngstrom: [[-0.5, 0, 0], [0.5, 0, 0]],
+    massesDalton: [1, 1], siteLabels: ['A', 'B'], maximumJ: 2,
+  },
+  curatedExamples: [
+    { id: 'two-one-dalton-sites', label: 'Two equal point masses · I = 0.5 Da Å²', input: {
+      name: 'two-one-dalton-sites', coordinatesAngstrom: [[-0.5, 0, 0], [0.5, 0, 0]],
+      massesDalton: [1, 1], siteLabels: ['A', 'B'], maximumJ: 2,
+    } },
+    { id: 'symmetric-three-site-linear', label: 'Symmetric 1:2:1 point masses', input: {
+      name: 'symmetric-three-site-linear', coordinatesAngstrom: [[-1, 0, 0], [0, 0, 0], [1, 0, 0]],
+      massesDalton: [1, 2, 1], siteLabels: ['A', 'B', 'C'], maximumJ: 2,
+    } },
+    { id: 'translated-unequal-diatomic-linear', label: 'Translated unequal point masses · COM at 1.5 Å', input: {
+      name: 'translated-unequal-diatomic-linear', coordinatesAngstrom: [[0, 0, 0], [2, 0, 0]],
+      massesDalton: [1, 3], siteLabels: ['A', 'B'], maximumJ: 2,
+    } },
+  ],
+  evidence: [
+    { title: 'NIST CCCBDB · converting rotational constants and moments of inertia', url: 'https://cccbdb.nist.gov/convertmomintx.asp', checkedAt: '2026-12-10' },
+    { title: 'NIST CCCBDB · rotational partition function and linear-molecule moments', url: 'https://cccbdb.nist.gov/thermox.asp', checkedAt: '2026-12-10' },
+    { title: 'NIST CODATA 2022 recommended values', url: 'https://physics.nist.gov/cuu/pdf/all.pdf', checkedAt: '2026-12-10' },
+    { title: 'Crystal Developer · first-party linear rigid-rotor method and limits', url: 'https://github.com/wowo515151/crystal-developer/blob/main/dataviewer/solvers/README.md#first-party-linear-rigid-rotor-levels', checkedAt: '2026-12-10' },
+  ],
+  licenseNotice: 'Original first-party linear-rigid-rotor contract, point-mass helper, core, adapter, and worker are covered by the existing Crystal Developer repository MIT License.',
+  licenseUrl: '../../LICENSE',
+  limits: [
+    'Exactly five JSON fields: name, coordinatesAngstrom, massesDalton, siteLabels, and maximumJ. The shared point-mass bounds are 2–64 sites, coordinates within ±200 Å, supplied masses from 0.001 to 10,000 Da, and total mass at most 640,000 Da; maximumJ is an integer from 1 to 20.',
+    'All values use caller-supplied point masses and coordinates. No atom identity, element or isotope mass lookup, chemical connectivity, bond inference, or geometry optimization is performed.',
+    'Only geometries satisfying the exposed normalized linearity residual threshold 1e-10 are accepted. B uses the mean of the two perpendicular moments; the near-zero axial moment is not divided into the calculation.',
+    'The level values and adjacent gaps describe an ideal point-mass linear rigid rotor. Adjacent gaps are not claims of allowed or observable spectral lines; no dipole, selection rule, intensity, population, spin weight, vibration, centrifugal distortion, experiment, or physical-accuracy prediction is calculated.',
+    'The 3D view translates caller coordinates to the supplied-mass center of mass only, preserves caller labels, and shows points without edges or principal axes. It does not establish atom identity, bonds, molecular orientation, or optimized structure.',
+  ],
+  run: runFirstPartyLinearRigidRotor,
+}), Object.freeze({
+  id: 'first-party-cell-reciprocal-plane-geometry',
+  name: 'First-party reciprocal-plane cell geometry',
+  description: 'Calculate the cell volume, reciprocal-vector magnitude and plane spacing from a supplied right-handed mathematical lattice and primitive Miller indices, with optional generic fractional points.',
+  status: 'Browser adapter',
+  browserExecution: 'Original first-party cell geometry is calculated in a disposable same-origin module worker. No external engine, package, structure service, atom assignment, bond inference, or symmetry expansion is used.',
+  outputEvidence: 'Reports cell volume, |g|, d(hkl), a bounded cell-condition estimate, and the supplied mathematical cell frame with generic points and a direction-only reciprocal-normal indicator.',
+  inputExample: firstPartyCellReciprocalPlaneExamples[0].input,
+  curatedExamples: firstPartyCellReciprocalPlaneExamples,
+  evidence: [
+    { title: 'IUCr International Tables · reciprocal lattice and Miller indices', url: 'https://it.iucr.org/Ac/ch1o3v0001/sec1o3o2/', checkedAt: '2026-12-10' },
+    { title: 'IUCr Dictionary · Miller indices', url: 'https://dictionary.iucr.org/Miller_indices', checkedAt: '2026-12-10' },
+    { title: 'IUCr Journal · reciprocal-lattice geometry convention', url: 'https://journals.iucr.org/j/issues/2020/04/00/gj5247/', checkedAt: '2026-12-10' },
+  ],
+  licenseNotice: 'Original first-party cell-geometry contract, core, result adapter, worker, and tests are covered by the existing Crystal Developer repository MIT License.',
+  licenseUrl: '../../LICENSE',
+  limits: [
+    'Exactly three JSON fields: latticeVectorsAngstrom as a,b,c vectors in Angstroms, primitive integer millerIndices, and optional fractionalSites. Direct-vector components are bounded to ±100 Å, lengths to 0.1–100 Å, volume to 1e-6–1e6 Å³, condition infinity to 1e6, Miller components to ±20, and generic sites to 12.',
+    'The cell is a supplied right-handed mathematical primitive basis. The reciprocal basis is A^-T with no 2π factor; hkl must be nonzero and primitive. The explicit reciprocal magnitude support is 1e-6–1e3 Å⁻¹.',
+    'The 3D view contains 8 cell corners, up to 12 caller-defined generic fractional points, and 2 endpoints for one direction-only reciprocal-normal indicator. Its 12 cell-boundary lines and the normal indicator are geometric guides; none are chemical bonds. The normal display length is visual scaling, not a measured distance.',
+    'This route does not infer atoms, chemical bonds, symmetry, centered-cell conventions, allowed reflections, diffraction, a filled plane, a material structure, physical calibration, or experimental accuracy.',
+    'Packaged and published Chrome verification remains required before route qualification; this source proposal does not claim browser execution or physical-crystal validation.',
+  ],
+  run: runFirstPartyCellReciprocalPlane,
+}), Object.freeze({
+  id: 'first-party-fractional-phase-sum',
+  name: 'First-party fractional phase-sum descriptors',
+  description: 'Calculate a bounded dimensionless complex phase sum for caller-supplied generic fractional points, real weights, and integer indices in a supplied mathematical cell.',
+  status: 'Browser adapter',
+  browserExecution: 'Original first-party arithmetic runs in a disposable same-origin module worker. It uses no external engine, package, structure service, atom assignment, or symmetry expansion.',
+  outputEvidence: 'Reports the real and imaginary parts of S(h), squared magnitude, and the supplied cell with caller-defined generic points.',
+  inputExample: firstPartyFractionalPhaseSumExamples[0].input,
+  curatedExamples: firstPartyFractionalPhaseSumExamples,
+  evidence: [
+    { title: 'IUCr Dictionary · exponential phase convention background', url: 'https://dictionary.iucr.org/Structure_factor', checkedAt: '2026-12-10' },
+  ],
+  licenseNotice: 'Original first-party fractional phase-sum contract, core, result mapper, worker, and tests are covered by the existing Crystal Developer repository MIT License.',
+  licenseUrl: '../../LICENSE',
+  limits: [
+    'Exactly three JSON fields: latticeVectorsAngstrom with vectors a, b, and c as columns of A; millerIndices; and fractionalSites. Cell vector components are bounded to ±100 Å, direct-vector lengths to 0.1–100 Å, right-handed volume to 1e-6–1e6 Å³, and infinity-condition estimate to 1e6.',
+    'The index tuple has three safe integers from -20 to 20; zero and nonprimitive tuples are allowed. Supply 1–32 uniquely labeled generic points; each label is 1–20 ASCII characters, each fractional coordinate is in [0,1), and each signed real weight is in [-8,8].',
+    'S(h)=sum_j w_j exp(+2*pi*i*h dot u_j), using a fixed component grouping and signed JavaScript remainder for phase turns. The three outputs are dimensionless descriptors of caller-provided values; the five frozen references are fixed-case checks, not a uniform numerical-accuracy guarantee.',
+    'The 3D scene contains eight cell corners, up to 32 generic points, and exactly 12 cell-boundary segments. Generic points have no graph edges. No atoms, bonds, symmetry expansion, reciprocal normal, d-spacing, plane surface, allowed-reflection, scattering-factor, measured-intensity, powder-pattern, or material-identity claim is made.',
+    'Same-origin worker and human/script/state/raw-export checks are source-defined only. Packaged and published Chrome verification remains required before route qualification.',
+  ],
+  run: runFirstPartyFractionalPhaseSum,
 })]);
 
 export function getSolver(id) {

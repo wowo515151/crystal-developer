@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { validateSolverResult } from '../dataviewer/solvers/adapter-contract.mjs';
 import { calculateFirstPartyPairDistanceHistogram } from '../dataviewer/solvers/adapters/first-party-pair-distance-histogram-core.mjs';
-import { validateFirstPartyPairDistanceHistogramInput } from '../dataviewer/solvers/adapters/first-party-pair-distance-histogram-contract.mjs';
+import { firstPartyPairDistanceHistogramInputLimits, validateFirstPartyPairDistanceHistogramInput } from '../dataviewer/solvers/adapters/first-party-pair-distance-histogram-contract.mjs';
 
 const fixtureBytes = readFileSync(new URL('./fixtures/first-party-pair-distance-histogram-reference.json', import.meta.url));
 const reference = JSON.parse(fixtureBytes.toString('utf8'));
@@ -14,7 +14,7 @@ function resultFor(input) {
 }
 
 function binValues(result) {
-  return result.metrics.slice(6).map(item => item.value);
+  return result.metrics.slice(6, -4).map(item => item.value);
 }
 
 test('hand-derived reference fixture remains pinned', () => {
@@ -28,7 +28,7 @@ for (const referenceCase of reference.cases) {
   test(`matches hand-derived pair counts: ${referenceCase.id}`, () => {
     const result = resultFor(referenceCase.input);
     const expected = referenceCase.expected;
-    assert.equal(result.metrics.length, 6 + expected.binCounts.length);
+    assert.equal(result.metrics.length, 10 + expected.binCounts.length);
     assert.deepEqual(binValues(result), expected.binCounts);
     assert.deepEqual(result.metrics.slice(1, 6).map(item => item.value), [
       expected.totalUnorderedPairCount,
@@ -39,7 +39,10 @@ for (const referenceCase of reference.cases) {
     ]);
     assert.equal(result.metrics[0].label, 'Point count');
     assert.equal(result.metrics[0].value, referenceCase.input.siteLabels.length);
-    assert.ok(result.metrics.every(item => Number.isSafeInteger(item.value)));
+    assert.ok(result.metrics.slice(0, 6 + expected.binCounts.length).every(item => Number.isSafeInteger(item.value)));
+    assert.equal(result.pairMeasurement.kind, 'geometric-point-pair-distance');
+    assert.equal(result.pairMeasurement.meaning, 'Geometric point-pair measurement; not a chemical bond.');
+    assert.equal(result.pairMeasurement.distanceAngstrom, result.metrics.at(-1).value);
     assert.deepEqual(result.network.nodeLabels, referenceCase.input.siteLabels);
     assert.deepEqual(result.network.edges, []);
     assert.equal(result.network.nodeValues, null);
@@ -73,7 +76,7 @@ test('all unordered pairs are accounted for, including coincident, underflow, an
 
 test('integer translations, proper axis rotation, reflection, and point permutation preserve this interior histogram', () => {
   const input = reference.cases[0].input;
-  const expected = resultFor(input).metrics.map(item => [item.label, item.value]);
+  const expected = resultFor(input);
   const transforms = [
     { ...input, coordinatesAngstrom: input.coordinatesAngstrom.map(([x, y, z]) => [x + 20, y - 10, z + 3]) },
     { ...input, coordinatesAngstrom: input.coordinatesAngstrom.map(([x, y, z]) => [-y, x, z]) },
@@ -86,7 +89,15 @@ test('integer translations, proper axis rotation, reflection, and point permutat
     siteLabels: order.map(index => input.siteLabels[index]),
   });
   for (const transformed of transforms) {
-    assert.deepEqual(resultFor(transformed).metrics.map(item => [item.label, item.value]), expected);
+    const actual = resultFor(transformed);
+    assert.deepEqual(actual.metrics.slice(0, -4).map(item => [item.label, item.value]),
+      expected.metrics.slice(0, -4).map(item => [item.label, item.value]));
+    actual.metrics.slice(-4).forEach((item, index) => {
+      const baseline = expected.metrics.at(-4 + index).value;
+      assert.ok(Math.abs(item.value - baseline) <= 1e-12 * Math.max(Math.abs(item.value), Math.abs(baseline)));
+    });
+    assert.deepEqual([actual.pairMeasurement.firstLabel, actual.pairMeasurement.secondLabel],
+      [expected.pairMeasurement.firstLabel, expected.pairMeasurement.secondLabel]);
   }
 });
 
@@ -98,13 +109,16 @@ test('maximum points and bins remain within the shared numeric-result limit', ()
     binEdgesAngstrom: Array.from({ length: 33 }, (_, index) => index),
   };
   const result = resultFor(input);
-  assert.equal(result.metrics.length, 38);
+  assert.equal(result.metrics.length, 42);
+  assert.equal(firstPartyPairDistanceHistogramInputLimits.maxMetrics, 42);
   assert.equal(result.metrics[1].value, 496);
   assert.equal(result.metrics[2].value, 496);
   assert.equal(result.metrics[3].value, 0);
   assert.equal(result.metrics[4].value, 0);
   assert.equal(result.metrics[6].value, 496);
   assert.equal(result.network.nodeCoordinatesAngstrom.length, 32);
+  assert.deepEqual(result.metrics.slice(6, 38).map(item => item.value), [496, ...Array(31).fill(0)]);
+  assert.deepEqual(result.metrics.slice(-4).map(item => item.value), [0, 0, 0, 0]);
 });
 
 test('validator rejects malformed bounds and never invokes input getters', () => {

@@ -25,8 +25,8 @@
     <section id="directory" class="solver-grid" aria-label="Available solver adapters"></section>
     <section id="research-catalogue" class="research-panel" aria-labelledby="research-catalogue-title">
       <details id="research-catalogue-details">
-        <summary id="research-catalogue-title">Research catalogue · 20 candidate entries and routes</summary>
-        <p class="research-intro">Of the 20 current catalogue entries, fifteen routes are integrated: six external engines and nine original first-party techniques. These are not 20 distinct external libraries. Seven archived candidates are listed separately below and are not counted here. Each entry's proof status and reason describe the evidence and limits for that route.</p>
+        <summary id="research-catalogue-title">Research catalogue · 29 source candidates; 24 implemented routes</summary>
+        <p class="research-intro">Of the 29 current source-backed candidates, 24 are implemented in this browser registry: seven external engines and seventeen original first-party techniques. These source and implementation counts are not hosted-run or independent scientific qualification counts; each entry's proof status and reason describe its evidence and limits. These are not 29 distinct external libraries. Seven archived candidates are listed separately below and are not counted here.</p>
         <div id="research-catalogue-list" class="research-grid" aria-live="polite"><p class="muted">Loading the source-linked research catalogue…</p></div>
       </details>
       <details id="archived-research-candidates">
@@ -56,12 +56,23 @@
           <div class="card-heading"><div><p class="eyebrow">RESULTS</p><h3 id="results-title">Numeric output</h3></div><button id="export-button" class="quiet-button" type="button" disabled>Download JSON</button></div>
           <div id="result-summary" class="result-summary">Results will appear when a supported adapter runs.</div>
           <div class="table-wrap"><table><thead><tr><th scope="col">Quantity</th><th scope="col">Value</th><th scope="col">Units</th></tr></thead><tbody id="metric-body"><tr><td colspan="3" class="empty-cell">No numeric results yet.</td></tr></tbody></table></div>
+          <section id="debye-decomposition-output" class="debye-output" hidden aria-labelledby="debye-decomposition-title">
+            <h4 id="debye-decomposition-title">Debye q decomposition</h4>
+            <p id="debye-decomposition-note" class="help" role="note">Reduced model components only; q uses reduced inverse length and S, C, and I use reduced amplitude-squared units. No physical calibration is assigned.</p>
+            <div class="table-wrap"><table aria-describedby="debye-decomposition-note"><caption>Submitted q values and their self, pair-interference, and total-intensity terms</caption><thead><tr><th scope="col">q (reduced inverse length)</th><th scope="col">S (reduced amplitude squared)</th><th scope="col">C(q) (reduced amplitude squared)</th><th scope="col">I(q) (reduced amplitude squared)</th></tr></thead><tbody id="debye-decomposition-body"></tbody></table></div>
+          </section>
+          <section id="rotor-output" class="rotor-output" hidden aria-labelledby="rotor-output-title">
+            <h4 id="rotor-output-title">Ideal linear rigid-rotor levels</h4>
+            <p id="rotor-notice" class="help" role="note">These are mathematical ideal-rotor energy levels and adjacent gaps. The gaps are not allowed or observable spectral lines.</p>
+            <div class="table-wrap"><table aria-describedby="rotor-notice"><caption>Level values in cm<sup>−1</sup></caption><thead><tr><th scope="col">J</th><th scope="col">F(J) (cm<sup>−1</sup>)</th></tr></thead><tbody id="rotor-level-body"></tbody></table></div>
+            <div class="table-wrap"><table aria-describedby="rotor-notice"><caption>Adjacent level energy gaps in cm<sup>−1</sup></caption><thead><tr><th scope="col">J → J+1</th><th scope="col">ΔF (cm<sup>−1</sup>)</th></tr></thead><tbody id="rotor-gap-body"></tbody></table></div>
+          </section>
           <details id="raw-output-details" class="raw-output"><summary>Full result JSON</summary><pre id="raw-output"><code>{}</code></pre></details>
         </section>
         <section class="card visual-card" aria-labelledby="visual-title">
           <div class="card-heading"><div><p class="eyebrow">GEOMETRY</p><h3 id="visual-title">3D geometry and network view</h3></div><button id="reset-camera" class="quiet-button" type="button" disabled>Reset camera</button></div>
-          <div class="viewer-frame"><div id="viewer-host" class="viewer-host" tabindex="0" role="application" aria-label="Interactive three-dimensional molecular output. Drag to rotate and scroll to zoom."></div><div id="viewer-overlay" class="viewer-overlay">Waiting for a solver result.</div><div class="viewer-hud"><span id="viewer-status">NO MODEL</span></div></div>
-          <p id="geometry-note" class="help">A structure appears only when the selected adapter returns geometry. Render style is for inspection and does not validate a calculation.</p>
+          <div class="viewer-frame"><div id="viewer-host" class="viewer-host" tabindex="0" role="application" aria-label="Interactive three-dimensional molecular output. Drag to rotate and scroll to zoom."></div><div id="viewer-overlay" class="viewer-overlay">Waiting for a solver result.</div><div class="viewer-hud"><span id="viewer-status" role="status" aria-live="polite">NO MODEL</span></div></div>
+          <p id="geometry-note" class="help" aria-live="polite" aria-atomic="true">A structure appears only when the selected adapter returns geometry. Render style is for inspection and does not validate a calculation.</p>
         </section>
       </div>
       <details class="evidence-card"><summary>Solver evidence and limits</summary><div id="evidence-content">No solver-specific evidence has been attached.</div></details>

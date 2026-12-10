@@ -1,6 +1,7 @@
 import { solverRegistry, getSolver, getCuratedExample, publicSolverList } from './registry.mjs';
 import { parseJsonInput, validateAdapter, validateSolverResult } from './adapter-contract.mjs';
 import { collectSphereProjectionDiagnostic } from './adapters/sphere-viewer-projection-diagnostic.mjs';
+import { firstPartyDebyeDecompositionRows } from './adapters/first-party-debye-point-scattering-adapter.mjs';
 
 const $ = id => document.getElementById(id);
 const el = {
@@ -12,6 +13,8 @@ const el = {
   gnmCorrelationHelp: $('gnm-correlation-help'),
   run: $('run-button'), cancel: $('cancel-button'), clear: $('clear-button'), status: $('run-status'),
   summary: $('result-summary'), metrics: $('metric-body'), raw: $('raw-output'), rawDetails: $('raw-output-details'),
+  debyeOutput: $('debye-decomposition-output'), debyeBody: $('debye-decomposition-body'),
+  rotorOutput: $('rotor-output'), rotorLevels: $('rotor-level-body'), rotorGaps: $('rotor-gap-body'),
   export: $('export-button'), evidence: $('evidence-content'), viewerHost: $('viewer-host'), viewerOverlay: $('viewer-overlay'),
   viewerStatus: $('viewer-status'), camera: $('reset-camera'), geometryNote: $('geometry-note'),
 };
@@ -221,7 +224,7 @@ function renderStructure(structure) {
   el.geometryNote.textContent = `${structure.label || 'Adapter-returned structure'}${structure.units ? ` · Coordinates in ${structure.units}` : ''} · Geometry rendering is for inspection and does not validate the calculation.`;
 }
 
-function renderNetwork(network) {
+function renderNetwork(network, pairMeasurement = null) {
   if (!viewer) setupViewer();
   viewer.clear();
   network.edges.forEach(([a, b]) => {
@@ -235,15 +238,24 @@ function renderNetwork(network) {
     viewer.addSphere({ center: { x: point[0], y: point[1], z: point[2] }, radius: 0.22 + 0.24 * Math.sqrt(value), color, opacity: 0.96 });
     viewer.addLabel(network.nodeLabels[index], { position: { x: point[0], y: point[1], z: point[2] }, backgroundColor: '#172b4d', fontColor: '#ffffff', fontSize: 12 });
   });
+  if (pairMeasurement && pairMeasurement.distanceAngstrom > 0) {
+    const first = network.nodeCoordinatesAngstrom[pairMeasurement.firstIndex];
+    const second = network.nodeCoordinatesAngstrom[pairMeasurement.secondIndex];
+    viewer.addLine({ start: { x: first[0], y: first[1], z: first[2] },
+      end: { x: second[0], y: second[1], z: second[2] }, color: '#ffd166', linewidth: 5 });
+  }
   viewer.zoomTo();
   if (network.nodeCoordinatesAngstrom.length <= 5) viewer.zoom(1.35, 0);
   viewer.render();
   el.viewerOverlay.hidden = true;
-  el.viewerStatus.textContent = 'GRAPH · INTERACTIVE 3D';
+  el.viewerStatus.textContent = pairMeasurement ? 'PAIR MEASUREMENT · INTERACTIVE 3D' : 'GRAPH · INTERACTIVE 3D';
   el.camera.disabled = false;
   const coordinateMeaning = network.coordinatesMeaning || 'Caller-provided coordinates are shown as supplied; graph edges follow the method-specific input.';
   const nodeValueScaleNote = network.nodeValues ? 'Node colors and sphere sizes use a separate visual scale for each result; compare exact node values in Full result JSON.' : '';
-  el.geometryNote.textContent = `${network.label} · ${network.edgeMeaning} ${network.nodeValueMeaning ? `Node size/color: ${network.nodeValueMeaning}` : ''} ${nodeValueScaleNote} ${coordinateMeaning} This visualization does not imply chemical bonds or unique motion directions.`;
+  const measurementNote = pairMeasurement
+    ? ` Maximum point-pair measurement · ${pairMeasurement.firstLabel}–${pairMeasurement.secondLabel} · ${pairMeasurement.distanceAngstrom} Å · geometric measurement, not a bond.${pairMeasurement.distanceAngstrom === 0 ? ' The selected caller points coincide; no line is shown.' : ' The highlighted line joins the actual centered endpoints.'}`
+    : '';
+  el.geometryNote.textContent = `${network.label} · ${network.edgeMeaning} ${network.nodeValueMeaning ? `Node size/color: ${network.nodeValueMeaning}` : ''} ${nodeValueScaleNote} ${coordinateMeaning} This visualization does not imply chemical bonds or unique motion directions.${measurementNote}`;
 }
 
 function renderSphereGeometry(geometry) {
@@ -264,8 +276,58 @@ function renderSphereGeometry(geometry) {
   el.geometryNote.textContent = 'Transparent full-radius caller-defined spheres; the six-color palette repeats after six colors, and labels identify sites. This is not an exposed union-surface mesh or a physical solvent-accessibility result. Count-derived area estimates are in the metrics and Full result JSON.';
 }
 
-function showResult(result) {
+function clearRotorTables() {
+  el.rotorOutput.hidden = true;
+  el.rotorLevels.replaceChildren();
+  el.rotorGaps.replaceChildren();
+}
+
+function renderRotorTables(rotor) {
+  clearRotorTables();
+  if (!rotor) return;
+  const levelRows = rotor.levels.map(({ J, energyCmInverse }) => {
+    const row = document.createElement('tr');
+    for (const value of [String(J), String(energyCmInverse)]) {
+      const cell = document.createElement('td'); cell.textContent = value; row.append(cell);
+    }
+    return row;
+  });
+  const gapRows = rotor.adjacentLevelGaps.map(({ lowerJ, upperJ, gapCmInverse }) => {
+    const row = document.createElement('tr');
+    for (const value of [`${lowerJ} → ${upperJ}`, String(gapCmInverse)]) {
+      const cell = document.createElement('td'); cell.textContent = value; row.append(cell);
+    }
+    return row;
+  });
+  el.rotorLevels.replaceChildren(...levelRows);
+  el.rotorGaps.replaceChildren(...gapRows);
+  el.rotorOutput.hidden = false;
+}
+
+function clearDebyeTable() {
+  el.debyeOutput.hidden = true;
+  el.debyeBody.replaceChildren();
+}
+
+function renderDebyeTable(result, solverId) {
+  clearDebyeTable();
+  if (solverId !== 'first-party-debye-point-scattering') return;
+  const rows = firstPartyDebyeDecompositionRows(result.metrics);
+  const rendered = rows.map(item => {
+    const row = document.createElement('tr');
+    for (const value of [item.qText, String(item.self), String(item.pairInterference), String(item.intensity)]) {
+      const cell = document.createElement('td'); cell.textContent = value; row.append(cell);
+    }
+    return row;
+  });
+  el.debyeBody.replaceChildren(...rendered);
+  el.debyeOutput.hidden = false;
+}
+
+function showResult(result, solverId) {
   activeResult = result;
+  renderRotorTables(result.rotor ?? null);
+  renderDebyeTable(result, solverId);
   el.summary.textContent = result.summary || 'Calculation completed; see reported values below.';
   if (result.metrics.length) {
     const rows = result.metrics.map(metric => {
@@ -281,7 +343,7 @@ function showResult(result) {
   el.rawDetails.open = false;
   el.export.disabled = false;
   if (result.sphereGeometry) renderSphereGeometry(result.sphereGeometry);
-  else if (result.network) renderNetwork(result.network);
+  else if (result.network) renderNetwork(result.network, result.pairMeasurement ?? null);
   else renderStructure(result.structure);
 }
 
@@ -297,6 +359,7 @@ function clearOutput(statusMessage = 'Output cleared.') {
   el.cancel.disabled = true;
   activeResult = null; el.summary.textContent = 'Results will appear when a supported adapter runs.';
   el.metrics.innerHTML = '<tr><td colspan="3" class="empty-cell">No numeric results yet.</td></tr>';
+  clearRotorTables(); clearDebyeTable();
   el.raw.textContent = '{}'; el.rawDetails.open = false; el.export.disabled = true; viewer?.clear();
   el.viewerOverlay.hidden = false; el.viewerOverlay.textContent = 'Waiting for a solver result.';
   el.viewerStatus.textContent = 'NO MODEL'; el.camera.disabled = true;
@@ -413,7 +476,7 @@ async function runSolver(solverId, rawInput) {
     const result = validateSolverResult(await entry.run(input, { signal: controller.signal }));
     if (controller.signal.aborted) throw new DOMException('Run cancelled.', 'AbortError');
     if (generation !== runGeneration) return result;
-    showResult(result); setStatus('Run completed.', 'success');
+    showResult(result, solverId); setStatus('Run completed.', 'success');
     return result;
   } catch (error) {
     if (generation === runGeneration && !controller.signal.aborted) showFailure(error);
@@ -436,9 +499,18 @@ function openSolver(entry) {
   el.gnmCorrelationControl.hidden = entry.id !== 'first-party-gnm';
   if (entry.id === 'first-party-gnm') updateGnmCorrelationControl(entry.inputExample ?? {});
   const examples = publicSolverList().find(item => item.id === entry.id)?.examples ?? [];
-  el.curatedExample.replaceChildren(...examples.map(example => {
+  const options = [];
+  if (entry.inputExample && examples.length) {
+    const option = document.createElement('option');
+    option.value = '';
+    option.textContent = 'Route default';
+    option.selected = true;
+    options.push(option);
+  }
+  options.push(...examples.map(example => {
     const option = document.createElement('option'); option.value = example.id; option.textContent = example.label; return option;
   }));
+  el.curatedExample.replaceChildren(...options);
   el.curatedExamplePicker.hidden = examples.length === 0;
   el.sample.textContent = examples.length ? 'Load selected example' : 'Load example';
   el.sample.disabled = false; el.run.disabled = false;

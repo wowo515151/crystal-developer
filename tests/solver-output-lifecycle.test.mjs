@@ -3,40 +3,61 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { parseJsonInput, validateAdapter, validateSolverResult } from '../dataviewer/solvers/adapter-contract.mjs';
+import { calculateFirstPartyLinearRigidRotor } from '../dataviewer/solvers/adapters/first-party-linear-rigid-rotor-core.mjs';
+import { calculateFirstPartyPairDistanceHistogram } from '../dataviewer/solvers/adapters/first-party-pair-distance-histogram-core.mjs';
+import { getCuratedExample as registryGetCuratedExample, getSolver as registryGetSolver, publicSolverList as registryPublicSolverList } from '../dataviewer/solvers/registry.mjs';
+
+const rotorFixture = JSON.parse(readFileSync(new URL('./fixtures/first-party-linear-rigid-rotor-reference.json', import.meta.url), 'utf8'));
+const pairMeasurementInput = { name: 'pair UI', coordinatesAngstrom: [[0,0,0],[3,0,0],[0,4,0]],
+  siteLabels: ['A','B','C'], binEdgesAngstrom: [0,2,3.5,5] };
+const coincidentPairMeasurementInput = { ...pairMeasurementInput, name: 'coincident UI',
+  coordinatesAngstrom: [[0,0,0],[0,0,0],[0,0,0]] };
 
 const LF = String.fromCharCode(10);
 const appSource = readFileSync(new URL('../dataviewer/solvers/app.mjs', import.meta.url), 'utf8');
 
 class FakeElement {
-  constructor() {
+  constructor(tagName = '') {
+    this.tagName = tagName;
     this.children = []; this.dataset = {}; this.style = {}; this.classList = { add() {} };
-    this.textContent = ''; this._innerHTML = ''; this.value = ''; this.disabled = false; this.hidden = false; this.open = false;
+    this.textContent = ''; this._innerHTML = ''; this._value = ''; this.disabled = false; this.hidden = false; this.open = false;
     this.listeners = new Map();
+  }
+  get value() { return this._value; }
+  set value(value) {
+    this._value = String(value);
+    if (this.tagName === 'select') for (const option of this.children) option.selected = option.value === this._value;
   }
   get innerHTML() { return this._innerHTML; }
   set innerHTML(value) { this._innerHTML = value; this.children = []; }
   append(...items) { this.children.push(...items); }
-  replaceChildren(...items) { this.children = items; }
+  replaceChildren(...items) {
+    this.children = items;
+    if (this.tagName === 'select' && items.length) this.value = (items.find(item => item.selected) ?? items[0]).value;
+  }
   addEventListener(name, handler) { this.listeners.set(name, handler); }
     async click() { const listener = this.listeners.get('click'); if (listener) return await listener(); this.clicked = true; }
 }
 
-function makeAppHarness(source = appSource) {
+function makeAppHarness(source = appSource, options = {}) {
   const elements = new Map();
   const downloads = [], blobs = [];
   const document = {
-    getElementById(id) { if (!elements.has(id)) elements.set(id, new FakeElement()); return elements.get(id); },
-    createElement(tagName) { const element = new FakeElement(); element.tagName = tagName; if (tagName === 'a') downloads.push(element); return element; },
+    getElementById(id) { if (!elements.has(id)) elements.set(id, new FakeElement(id === 'curated-example' ? 'select' : '')); return elements.get(id); },
+    createElement(tagName) { const element = new FakeElement(tagName); if (tagName === 'a') downloads.push(element); return element; },
   };
   const viewer = { clearCount: 0, spheres: [], labels: [], lines: [], zoomToCount: 0, zoomCalls: [], clear() { this.clearCount++; this.spheres.length = 0; this.labels.length = 0; this.lines.length = 0; },
     addSphere(value) { this.spheres.push(value); }, addLabel(label, value) { this.labels.push({ label, value }); }, addLine(value) { this.lines.push(value); },
     addModel() {}, setStyle() {}, zoomTo() { this.zoomToCount++; }, zoom(value) { this.zoomCalls.push(value); }, render() {} };
-  const entry = {
+  const entry = options.entry ?? {
     lateSettled: false,
     id: 'fixture', name: 'Lifecycle fixture', description: 'first-party behavior test',
     inputExample: { mode: 'ok' }, evidence: [{ title: 'Fixture evidence', url: 'https://example.test/source' }], limits: [], browserExecution: 'test', outputEvidence: 'test',
     run(input, { signal } = {}) {
       if (input.mode === 'reject') return Promise.reject(new TypeError('Adapter input contract rejected.'));
+      if (input.mode === 'rotor') return Promise.resolve(calculateFirstPartyLinearRigidRotor(rotorFixture.cases[0].input));
+      if (input.mode === 'pairMeasurement') return Promise.resolve(calculateFirstPartyPairDistanceHistogram(pairMeasurementInput));
+      if (input.mode === 'coincidentPairMeasurement') return Promise.resolve(calculateFirstPartyPairDistanceHistogram(coincidentPairMeasurementInput));
       if (input.mode === 'invalidResult') return Promise.resolve({ summary: 'invalid numeric result', metrics: [{ label: 'Invalid', value: NaN }] });
       if (input.mode === 'sphere') return Promise.resolve({
         summary: 'single sphere geometry', metrics: [{ label: 'Total estimated exposed area', value: 4 * Math.PI * 1.25 * 1.25, units: 'Å²' }],
@@ -66,9 +87,9 @@ function makeAppHarness(source = appSource) {
   };
   const prelude = [
     'const solverRegistry = [__entry];',
-    'const getSolver = id => id === __entry.id ? __entry : null;',
-    'const getCuratedExample = () => null;',
-    'const publicSolverList = () => [{ ...__entry, examples: [] }];',
+    'const getSolver = __getSolver;',
+    'const getCuratedExample = __getCuratedExample;',
+    'const publicSolverList = __publicSolverList;',
     'const parseJsonInput = __parseJsonInput;',
     'const validateAdapter = __validateAdapter;',
     'const validateSolverResult = __validateSolverResult;',
@@ -76,7 +97,12 @@ function makeAppHarness(source = appSource) {
   const withoutImports = source.split(LF).filter(line => !line.startsWith('import ')).join(LF)
     .replaceAll('import.meta.url', "'https://example.test/dataviewer/solvers/app.mjs'");
   const sandbox = {
-    __entry: entry, __parseJsonInput: parseJsonInput, __validateAdapter: validateAdapter, __validateSolverResult: validateSolverResult, document, location: { href: 'https://example.test/dataviewer/solvers/?solver=fixture' },
+    __entry: entry,
+    __getSolver: options.getSolver ?? (id => id === entry.id ? entry : null),
+    __getCuratedExample: options.getCuratedExample ?? (() => null),
+    __publicSolverList: options.publicSolverList ?? (() => [{ ...entry, examples: [] }]),
+    __parseJsonInput: parseJsonInput, __validateAdapter: validateAdapter, __validateSolverResult: validateSolverResult, document,
+    location: { href: `https://example.test/dataviewer/solvers/?solver=${encodeURIComponent(entry.id)}` },
     window: { addEventListener() {} }, URL: class TestURL extends URL {
       static createObjectURL(blob) { blobs.push(blob); return 'blob:fixture'; }
       static revokeObjectURL() {}
@@ -102,10 +128,139 @@ function visibleState(harness) {
     metricsHtml: get('metric-body').innerHTML,
     viewerStatus: get('viewer-status').textContent,
     geometryNote: get('geometry-note').textContent,
+    rotorHidden: get('rotor-output').hidden,
+    rotorLevelText: get('rotor-level-body').children.map(row => row.children?.map(cell => cell.textContent).join('|')).join(LF),
+    rotorGapText: get('rotor-gap-body').children.map(row => row.children?.map(cell => cell.textContent).join('|')).join(LF),
     runStatus: get('run-status').textContent,
     runKind: get('run-status').dataset.kind,
   };
 }
+
+test('QFT opens with its Route default option selected; curated Water changes input only after Load, and reopen restores the default', async () => {
+  const qft = registryGetSolver('qft-rhf-sto3g');
+  const publicList = registryPublicSolverList();
+  const makeQftHarness = () => makeAppHarness(appSource, {
+    entry: qft,
+    getSolver: registryGetSolver,
+    getCuratedExample: registryGetCuratedExample,
+    publicSolverList: () => publicList,
+  });
+
+  const first = makeQftHarness();
+  const select = first.elements.get('curated-example');
+  const selectedOptions = () => select.children.filter(option => option.selected);
+  assert.equal(first.elements.get('curated-example-picker').hidden, false);
+  assert.equal(select.children[0].textContent, 'Route default');
+  assert.equal(selectedOptions().length, 1);
+  assert.equal(selectedOptions()[0].value, '');
+  assert.equal(selectedOptions()[0].textContent, 'Route default');
+  assert.equal(select.value, '');
+  assert.deepEqual(JSON.parse(first.elements.get('input-json').value), qft.inputExample);
+  assert.equal(select.children[1].value, 'qft-water-bent-single-point');
+
+  select.value = 'qft-water-bent-single-point';
+  assert.equal(selectedOptions().length, 1);
+  assert.equal(selectedOptions()[0].value, 'qft-water-bent-single-point');
+  assert.deepEqual(JSON.parse(first.elements.get('input-json').value), qft.inputExample,
+    'changing the selection alone leaves the current request untouched');
+  await first.elements.get('sample-button').click();
+  const water = registryGetCuratedExample('qft-rhf-sto3g', 'qft-water-bent-single-point');
+  assert.deepEqual(JSON.parse(first.elements.get('input-json').value), water.input,
+    'Load selected example copies the selected curated input');
+
+  select.value = '';
+  assert.equal(selectedOptions().length, 1);
+  assert.equal(selectedOptions()[0].textContent, 'Route default');
+  await first.elements.get('sample-button').click();
+  assert.deepEqual(JSON.parse(first.elements.get('input-json').value), qft.inputExample,
+    'loading the selected route default restores its inputExample');
+
+  const reopened = makeQftHarness();
+  assert.equal(reopened.elements.get('curated-example').value, '');
+  assert.equal(reopened.elements.get('curated-example').children.filter(option => option.selected).length, 1);
+  assert.equal(reopened.elements.get('curated-example').children.find(option => option.selected).textContent, 'Route default');
+  assert.deepEqual(JSON.parse(reopened.elements.get('input-json').value), qft.inputExample,
+    'opening a fresh route page restores its explicit default');
+
+  const otherRoute = makeAppHarness();
+  const result = await otherRoute.api.run('fixture', JSON.stringify({ mode: 'new' }));
+  assert.equal(result.summary, 'new successful result', 'an unrelated route remains usable');
+});
+
+test('rotor human JSON and script object share validated result, tables, centered point scene, raw output, and export', async () => {
+  const human = makeAppHarness();
+  const scripted = makeAppHarness();
+  const humanResult = await human.api.run('fixture', JSON.stringify({ mode: 'rotor' }));
+  const scriptResult = await scripted.api.run('fixture', { mode: 'rotor' });
+  assert.deepEqual(scriptResult, humanResult);
+  assert.deepEqual(human.api.getState().result, humanResult);
+  assert.deepEqual(JSON.parse(human.elements.get('raw-output').textContent), humanResult);
+  assert.deepEqual(humanResult.network.nodeCoordinatesAngstrom, rotorFixture.cases[0].input.coordinatesAngstrom,
+    'already-centered supplied geometry is preserved without rotation');
+  const state = visibleState(human);
+  assert.equal(state.rotorHidden, false);
+  assert.equal(state.rotorLevelText.split(LF).length, humanResult.rotor.levels.length);
+  assert.equal(state.rotorGapText.split(LF).length, humanResult.rotor.adjacentLevelGaps.length);
+  assert.match(humanResult.provenance.tableMeaning, /not allowed or observable spectral lines/u);
+  assert.deepEqual(human.viewer.lines, [], 'the point scene does not draw inferred bonds or axes');
+  assert.equal(human.viewer.spheres.length, 2);
+  assert.equal(human.viewer.labels.length, 2);
+  assert.equal(state.viewerStatus, 'GRAPH · INTERACTIVE 3D');
+  assert.match(state.geometryNote, /translated by the supplied-mass center of mass only/u);
+  assert.deepEqual(visibleState(scripted), state, 'human and script-visible tables/scene/status match');
+  await human.elements.get('export-button').click();
+  assert.deepEqual(JSON.parse(human.blobs[0].parts[0]), humanResult, 'downloaded JSON is the complete validated result');
+  await assert.rejects(human.api.run('fixture', JSON.stringify({ mode: 'reject' })), /Adapter input contract rejected/u);
+  const cleared = visibleState(human);
+  assert.equal(cleared.rotorHidden, true);
+  assert.equal(cleared.rotorLevelText, '');
+  assert.equal(cleared.rotorGapText, '');
+  assert.equal(cleared.raw, '{}');
+  assert.equal(cleared.exportDisabled, true);
+  assert.equal(cleared.viewerStatus, 'NO MODEL');
+});
+
+test('pair measurement human JSON, script result, state, raw JSON, and export agree with a separate actual-endpoint line', async () => {
+  const human = makeAppHarness();
+  const scripted = makeAppHarness();
+  const humanResult = await human.api.run('fixture', JSON.stringify({ mode: 'pairMeasurement' }));
+  const scriptResult = await scripted.api.run('fixture', { mode: 'pairMeasurement' });
+  assert.deepEqual(scriptResult, humanResult);
+  assert.deepEqual(humanResult.network.edges, []);
+  assert.equal(humanResult.pairMeasurement.kind, 'geometric-point-pair-distance');
+  assert.equal(humanResult.pairMeasurement.meaning, 'Geometric point-pair measurement; not a chemical bond.');
+  assert.equal(human.api.getState().result.pairMeasurement.distanceAngstrom, humanResult.metrics.at(-1).value);
+  assert.equal(human.viewer.lines.length, 1, 'measurement draws one separate line even though network.edges is empty');
+  const rendered = human.viewer.lines[0];
+  const first = humanResult.network.nodeCoordinatesAngstrom[humanResult.pairMeasurement.firstIndex];
+  const second = humanResult.network.nodeCoordinatesAngstrom[humanResult.pairMeasurement.secondIndex];
+  assert.deepEqual([rendered.start.x, rendered.start.y, rendered.start.z], first);
+  assert.deepEqual([rendered.end.x, rendered.end.y, rendered.end.z], second);
+  assert.equal(rendered.color, '#ffd166');
+  assert.match(human.elements.get('geometry-note').textContent, /Maximum point-pair measurement.*B–C.*not a bond/u);
+  assert.deepEqual(JSON.parse(human.elements.get('raw-output').textContent).pairMeasurement, humanResult.pairMeasurement);
+  await human.elements.get('export-button').click();
+  assert.deepEqual(JSON.parse(human.blobs[0].parts[0]).pairMeasurement, humanResult.pairMeasurement);
+
+  const zero = await human.api.run('fixture', JSON.stringify({ mode: 'coincidentPairMeasurement' }));
+  assert.equal(zero.pairMeasurement.distanceAngstrom, 0);
+  assert.equal(human.viewer.lines.length, 0, 'coincident points render no invented-length segment');
+  assert.match(human.elements.get('geometry-note').textContent, /caller points coincide; no line is shown/u);
+  await human.elements.get('clear-button').click();
+  assert.equal(human.viewer.lines.length, 0);
+  assert.equal(human.api.getState().result, null);
+  assert.equal(human.elements.get('export-button').disabled, true);
+  assert.match(human.elements.get('geometry-note').textContent, /A structure appears only/u);
+
+  await human.api.run('fixture', JSON.stringify({ mode: 'pairMeasurement' }));
+  assert.equal(human.viewer.lines.length, 1);
+  const pending = human.api.run('fixture', JSON.stringify({ mode: 'pending' }));
+  assert.equal(human.viewer.lines.length, 0, 'replacement clears the previous geometric measurement immediately');
+  await human.elements.get('cancel-button').click();
+  await assert.rejects(pending, error => error.name === 'AbortError');
+  assert.equal(human.viewer.lines.length, 0, 'cancelled replacement leaves no stale measurement line');
+  assert.equal(human.api.getState().result, null);
+});
 
 test('new malformed JSON clears a previous successful result, export, metrics, and geometry', async () => {
   const harness = makeAppHarness();

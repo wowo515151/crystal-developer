@@ -1,0 +1,415 @@
+{
+  "schema": "luna-first-party-cell-reciprocal-plane-reference-v1",
+  "scope": "Frozen design fixtures before contract/core target code. All accepted Miller triples are primitive: gcd(abs(h),abs(k),abs(l))=1.",
+  "tolerances": {
+    "nonzeroScalarRelative": "1e-12",
+    "zeroVectorComponentAbsoluteAngstromOrAngstromInv": "1e-12 by the field unit",
+    "integerCellVolumeAbsoluteAngstrom3": "1e-12",
+    "no max-one floor": true
+  },
+  "cases": [
+    {
+      "id": "cubic-2A-111",
+      "input": {
+        "latticeVectorsAngstrom": {
+          "a": [
+            2,
+            0,
+            0
+          ],
+          "b": [
+            0,
+            2,
+            0
+          ],
+          "c": [
+            0,
+            0,
+            2
+          ]
+        },
+        "millerIndices": [
+          1,
+          1,
+          1
+        ],
+        "fractionalSites": [
+          {
+            "label": "P0",
+            "fractionalCoordinates": [
+              0.25,
+              0.5,
+              0.75
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "volumeAngstrom3": 8,
+        "reciprocalBasisColumnsAngstromInv": [
+          [
+            0.5,
+            0,
+            0
+          ],
+          [
+            0,
+            0.5,
+            0
+          ],
+          [
+            0,
+            0,
+            0.5
+          ]
+        ],
+        "gAngstromInv": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "gSquaredExact": "3/4",
+        "gMagnitudeExact": "sqrt(3)/2",
+        "gMagnitudeDecimal50": "0.86602540378443864676372317075293618347140262690519",
+        "dSpacingExact": "2/sqrt(3)",
+        "dSpacingDecimal50": "1.1547005383792515290182975610039149112952035025403",
+        "siteCartesianAngstrom": [
+          0.5,
+          1,
+          1.5
+        ],
+        "planeFamilyFractional": "u+v+w=n, n integer"
+      }
+    },
+    {
+      "id": "orthorhombic-2-3-4A-210",
+      "input": {
+        "latticeVectorsAngstrom": {
+          "a": [
+            2,
+            0,
+            0
+          ],
+          "b": [
+            0,
+            3,
+            0
+          ],
+          "c": [
+            0,
+            0,
+            4
+          ]
+        },
+        "millerIndices": [
+          2,
+          1,
+          0
+        ],
+        "fractionalSites": [
+          {
+            "label": "P1",
+            "fractionalCoordinates": [
+              0.5,
+              0.3333333333333333,
+              0.25
+            ]
+          }
+        ]
+      },
+      "rationalWitness": {
+        "fractionalCoordinates": [
+          0.5,
+          "1/3",
+          0.25
+        ],
+        "note": "The JSON input intentionally remains binary64 0.3333333333333333; it approximates the exact 1/3 witness."
+      },
+      "expected": {
+        "volumeAngstrom3": 24,
+        "reciprocalBasisColumnsAngstromInv": [
+          [
+            0.5,
+            0,
+            0
+          ],
+          [
+            0,
+            0.3333333333333333,
+            0
+          ],
+          [
+            0,
+            0,
+            0.25
+          ]
+        ],
+        "gAngstromInv": [
+          1,
+          0.3333333333333333,
+          0
+        ],
+        "gSquaredExact": "10/9",
+        "gMagnitudeExact": "sqrt(10)/3",
+        "gMagnitudeDecimal50": "1.0540925533894597773329645148109061779065183797751",
+        "dSpacingExact": "3/sqrt(10)",
+        "dSpacingDecimal50": "0.94868329805051379959966806332981556011586654179757",
+        "siteCartesianAngstrom": [
+          1,
+          1,
+          1
+        ],
+        "planeFamilyFractional": "2u+v=n, n integer"
+      }
+    },
+    {
+      "id": "skew-2-1-2-3A-111",
+      "input": {
+        "latticeVectorsAngstrom": {
+          "a": [
+            2,
+            0,
+            0
+          ],
+          "b": [
+            1,
+            2,
+            0
+          ],
+          "c": [
+            0,
+            0,
+            3
+          ]
+        },
+        "millerIndices": [
+          1,
+          1,
+          1
+        ],
+        "fractionalSites": [
+          {
+            "label": "P2",
+            "fractionalCoordinates": [
+              0.5,
+              0.5,
+              0.5
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "volumeAngstrom3": 12,
+        "reciprocalBasisColumnsAngstromInv": [
+          [
+            0.5,
+            -0.25,
+            0
+          ],
+          [
+            0,
+            0.5,
+            0
+          ],
+          [
+            0,
+            0,
+            0.3333333333333333
+          ]
+        ],
+        "gAngstromInv": [
+          0.5,
+          0.25,
+          0.3333333333333333
+        ],
+        "gSquaredExact": "61/144",
+        "gMagnitudeExact": "sqrt(61)/12",
+        "gMagnitudeDecimal50": "0.65085413965888786617747689464659178446402542805405",
+        "dSpacingExact": "12/sqrt(61)",
+        "dSpacingDecimal50": "1.5364425591947516840910929971985117534888469121276",
+        "siteCartesianAngstrom": [
+          1.5,
+          1,
+          1.5
+        ],
+        "planeFamilyFractional": "u+v+w=n, n integer",
+        "identityCheck": "A^T g=(1,1,1)"
+      }
+    }
+  ],
+  "rejections": [
+    {
+      "id": "nonprimitive-index",
+      "input": {
+        "latticeVectorsAngstrom": {
+          "a": [
+            2,
+            0,
+            0
+          ],
+          "b": [
+            0,
+            2,
+            0
+          ],
+          "c": [
+            0,
+            0,
+            2
+          ]
+        },
+        "millerIndices": [
+          2,
+          0,
+          0
+        ]
+      },
+      "reason": "gcd(abs(h),abs(k),abs(l))=2; nonprimitive Miller tuple is outside this public-input contract."
+    },
+    {
+      "id": "left-handed-cell",
+      "input": {
+        "latticeVectorsAngstrom": {
+          "a": [
+            2,
+            0,
+            0
+          ],
+          "b": [
+            0,
+            0,
+            3
+          ],
+          "c": [
+            0,
+            2,
+            0
+          ]
+        },
+        "millerIndices": [
+          1,
+          0,
+          0
+        ]
+      },
+      "reason": "signed determinant is negative; never reorder/negate caller vectors."
+    },
+    {
+      "id": "singular-cell",
+      "input": {
+        "latticeVectorsAngstrom": {
+          "a": [
+            1,
+            0,
+            0
+          ],
+          "b": [
+            2,
+            0,
+            0
+          ],
+          "c": [
+            0,
+            0,
+            1
+          ]
+        },
+        "millerIndices": [
+          1,
+          0,
+          0
+        ]
+      },
+      "reason": "direct basis is rank deficient."
+    },
+    {
+      "id": "ill-conditioned-cell",
+      "input": {
+        "latticeVectorsAngstrom": {
+          "a": [
+            100,
+            0,
+            0
+          ],
+          "b": [
+            100,
+            0.0001,
+            0
+          ],
+          "c": [
+            0,
+            0,
+            100
+          ]
+        },
+        "millerIndices": [
+          1,
+          0,
+          0
+        ]
+      },
+      "expectedCellVolumeAngstrom3": 1,
+      "expectedConditionInfinity": "about 2,000,000",
+      "reason": "volume and edge ranges are otherwise valid, but condition estimate exceeds 1e6."
+    },
+    {
+      "id": "reciprocal-output-cap-only",
+      "input": {
+        "latticeVectorsAngstrom": {
+          "a": [
+            1,
+            0,
+            0
+          ],
+          "b": [
+            1,
+            5e-06,
+            0
+          ],
+          "c": [
+            0,
+            0,
+            1
+          ]
+        },
+        "millerIndices": [
+          0,
+          1,
+          0
+        ]
+      },
+      "expectedCellVolumeAngstrom3": 5e-06,
+      "expectedConditionInfinity": "about 400,002",
+      "expectedGMagnitudeAngstromInv": 200000,
+      "reason": "otherwise within vector/edge/volume/conditioning limits, but |g| exceeds 1000 Å^-1."
+    },
+    {
+      "id": "zero-miller",
+      "input": {
+        "latticeVectorsAngstrom": {
+          "a": [
+            2,
+            0,
+            0
+          ],
+          "b": [
+            0,
+            2,
+            0
+          ],
+          "c": [
+            0,
+            0,
+            2
+          ]
+        },
+        "millerIndices": [
+          0,
+          0,
+          0
+        ]
+      },
+      "reason": "Miller tuple must be nonzero."
+    }
+  ]
+}

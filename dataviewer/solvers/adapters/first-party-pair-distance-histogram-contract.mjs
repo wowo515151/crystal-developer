@@ -156,6 +156,6 @@ export const firstPartyPairDistanceHistogramInputLimits = Object.freeze({
   maxBins: MAX_EDGE_COUNT - 1,
   minEdgeAngstrom: 0,
   maxEdgeAngstrom: MAX_EDGE_ANGSTROM,
-  maxMetrics: 6 + (MAX_EDGE_COUNT - 1),
+  maxMetrics: 10 + (MAX_EDGE_COUNT - 1),
   coincidentPointsAllowed: true,
 });

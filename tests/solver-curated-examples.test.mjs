@@ -44,6 +44,13 @@ const pointCharge = fixture('./fixtures/first-party-point-charge-coulomb-referen
 const coulombProbes = fixture('./fixtures/first-party-coulomb-field-probes-reference.json', 'f0cbb43bf31680b3a81a081858fd46ce97b88b6c23a19a5b34eeac15a5dd102b', 108742);
 const debye = fixture('./fixtures/first-party-debye-point-scattering-reference.json', 'f4ed5a6cde02a644cc48c4da0be6263d8707a6e8cb40c8b6b45cb24dd32f9581', 48707);
 const debyeQ = fixture('./fixtures/first-party-debye-q-response-reference.json', '40fc70ecab6a4b1d97e27cdc82c47d085553ca759842049dd7fc41c1525978bb', 7681);
+const debyeTetrahedron = {
+  id: 'debye-equal-tetrahedron-decomposition', label: 'Equal tetrahedron: self and pair terms',
+  input: { name: 'debye-equal-tetrahedron-decomposition',
+    coordinatesReduced: [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]],
+    weightsReduced: [1, 1, 1, 1], qValuesReduced: [0, 1.1107207345395915, 1.666081101809387],
+    siteLabels: ['A', 'B', 'C', 'D'] },
+};
 const pairHistogram = fixture('./fixtures/first-party-pair-distance-histogram-reference.json', '78f29379a53d26e2f639d256a67f6b5608c57ca473b51a56171bb268b8c381be', 3291);
 const pairHistogramChooserCases = JSON.parse(JSON.stringify(pairHistogram.cases));
 const sphereUnion = fixture('./fixtures/first-party-sphere-union-area-reference.json', '42dbe097002714db3ed67515af035df83f2d9b0e2e4802aaeed690710e3a5df2', 3415);
@@ -61,9 +68,10 @@ const morse = fixture('./fixtures/first-party-morse-bond-graph-reference.json', 
 const openChemLibVariety = fixture('./fixtures/openchemlib-mmff94-variety-contract.json', '467cb199e2791ddbafaa4572e9aa98ae4ba25e21141365adf1b268d83b38a5bf', 2040);
 const qftVariety = fixture('./fixtures/qft-rhf-sto3g-curated-inputs.json', 'cf35eca385e2f9e19078b73a40b327713cf885e0cff37d24d9ed654560fd140e', 7363);
 const rdkitDescriptorFixture = fixture('./fixtures/rdkit-descriptors-reference.json', '57354a3e1087813f7995f2937be883f463e4f94782743c9ba9eaafb033e8d37f', 4616);
+const rigidRotor = fixture('./fixtures/first-party-linear-rigid-rotor-reference.json', 'f40d211f9f5070e5d23755f6ffc885cac868f15b7308b34c406e8fe7516de3cb', 2516);
 
 const massWeightedAnmExamples = [{"id":"mass-anm-tetrahedron-unit-full","input":{"name":"mass-anm-tetrahedron-unit-full","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":1,"relativeMasses":[1,1,1,1]}},{"id":"mass-anm-tetrahedron-uniform4-full","input":{"name":"mass-anm-tetrahedron-uniform4-full","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":1,"relativeMasses":[4,4,4,4]}},{"id":"mass-anm-tetrahedron-heavy-apex-full","input":{"name":"mass-anm-tetrahedron-heavy-apex-full","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":1,"relativeMasses":[4,1,1,1]}},{"id":"mass-anm-tetrahedron-heavy-apex-lowest-pair","input":{"name":"mass-anm-tetrahedron-heavy-apex-lowest-pair","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":2,"springScale":1,"relativeMasses":[4,1,1,1]}},{"id":"mass-anm-tetrahedron-heavy-apex-spring4","input":{"name":"mass-anm-tetrahedron-heavy-apex-spring4","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":4,"relativeMasses":[4,1,1,1]}}];
-test('script list exposes one hundred nine curated inputs while preserving every prior input', () => {
+test('script list exposes one hundred twelve curated inputs while preserving every prior input', () => {
   assert.equal(massWeightedAnmExamples.length, 5);
   for (const item of massWeightedAnmExamples) assert.deepEqual(Object.keys(item.input), ['name','coordinatesAngstrom','cutoffAngstrom','modeCount','springScale','relativeMasses']);
   const routes = new Map(publicSolverList().map(entry => [entry.id, entry]));
@@ -79,7 +87,7 @@ test('script list exposes one hundred nine curated inputs while preserving every
     ['openmm-lj-pair', [...openmmLJ.cases, ...openmmHarmonicBond.cases, ...openmmHarmonicAngle.cases]],
     ['lammps-lj-pair', [...lammpsLJ.cases, ...harmonicInputs, ...harmonicDihedralInputs]],
     ['first-party-point-charge-coulomb', [...pointCharge.cases, ...coulombProbes.cases]],
-    ['first-party-debye-point-scattering', [...debye.cases.map(item => ({ id: item.input.name, input: item.input })), ...debyeQ.cases.map(item => ({ id: item.id, input: item.input }))]],
+    ['first-party-debye-point-scattering', [...debye.cases.map(item => ({ id: item.input.name, input: item.input })), ...debyeQ.cases.map(item => ({ id: item.id, input: item.input })), debyeTetrahedron]],
     ['first-party-pair-distance-histogram', pairHistogramChooserCases.map(item => ({ id: item.id, input: item.input }))],
     ['first-party-sphere-union-area', sphereUnionChooserCases],
     ['first-party-coulomb-matrix-spectrum', coulombMatrixSpectrumChooserCases],
@@ -88,6 +96,7 @@ test('script list exposes one hundred nine curated inputs while preserving every
     ['first-party-graph-automorphism', graphAutomorphism.cases],
     ['nmajs-gnm', nmajsVariety.cases],
     ['rdkitjs-structural-descriptors', rdkitDescriptorFixture.cases],
+    ['first-party-linear-rigid-rotor', rigidRotor.cases],
   ];
   let count = 0;
   for (const [routeId, cases] of expected) {
@@ -102,7 +111,7 @@ test('script list exposes one hundred nine curated inputs while preserving every
       count++;
     }
   }
-  assert.equal(count, 109);
+  assert.equal(count, 113);
   const allListed = publicSolverList().flatMap(route => route.examples.map(item => `${route.id}:${item.id}`)).sort();
   assert.deepEqual(allListed, [
     'qft-rhf-sto3g:qft-ammonia-pyramidal-single-point', 'qft-rhf-sto3g:qft-methane-tetrahedral-single-point', 'qft-rhf-sto3g:qft-water-bent-single-point',
@@ -136,7 +145,8 @@ test('script list exposes one hundred nine curated inputs while preserving every
     ...coulombProbes.cases.map(item => `first-party-point-charge-coulomb:${item.id}`),
     'first-party-debye-point-scattering:equal_pair_3_4_5', 'first-party-debye-point-scattering:signed_pair_zero_forward',
     'first-party-debye-point-scattering:signed_triangle_3_4_5', 'first-party-debye-point-scattering:rotated_scaled_translated_weight_scaled_triangle',
-    'first-party-debye-point-scattering:debye-equal-line-triplet-q-response', 'first-party-debye-point-scattering:debye-signed-line-triplet-q-response',
+    'first-party-debye-point-scattering:debye-equal-line-triplet-q-response', 'first-party-debye-point-scattering:debye-equal-tetrahedron-decomposition',
+    'first-party-debye-point-scattering:debye-signed-line-triplet-q-response',
     ...pairHistogram.cases.map(item => `first-party-pair-distance-histogram:${item.id}`),
     'first-party-signed-torsion-geometry:torsion-zero', 'first-party-signed-torsion-geometry:torsion-positive-quarter-turn',
     'first-party-signed-torsion-geometry:torsion-negative-quarter-turn', 'first-party-signed-torsion-geometry:torsion-positive-half-turn',
@@ -152,6 +162,7 @@ test('script list exposes one hundred nine curated inputs while preserving every
     'nmajs-gnm:nmajs-gnm-four-node-path', 'nmajs-gnm:nmajs-gnm-three-leaf-star', 'nmajs-gnm:nmajs-gnm-two-node-pair',
     'first-party-graph-automorphism:path3-uncolored', 'first-party-graph-automorphism:triangle-uncolored',
     'first-party-graph-automorphism:cycle4-uncolored', 'first-party-graph-automorphism:cycle4-alternating-classes',
+    ...rigidRotor.cases.map(item => `first-party-linear-rigid-rotor:${item.id ?? item.input.name}`),
     'first-party-sphere-union-area:disjoint-spheres', 'first-party-sphere-union-area:equal-partial-overlap-x-axis',
     'first-party-sphere-union-area:unequal-concentric-containment',
     'first-party-coulomb-matrix-spectrum:homonuclear-hydrogen-pair',
@@ -159,7 +170,7 @@ test('script list exposes one hundred nine curated inputs while preserving every
     'rdkitjs-structural-descriptors:rdkit-water-v2000',
     'rdkitjs-structural-descriptors:rdkit-methane-v2000',
     'rdkitjs-structural-descriptors:rdkit-ethene-v2000',
-  ].sort(), 'two Coulomb-spectrum choices are added to the 104 existing curated inputs');
+  ].sort(), 'the prior 109 curated inputs remain and three original rigid-rotor inputs are appended');
   const qftRoute = routes.get('qft-rhf-sto3g');
   assert.deepEqual(qftRoute.inputExample, { xyzText: '2\nH2 at 0.735 angstrom\nH 0.000000 0.000000 0.000000\nH 0.735000 0.000000 0.000000', charge: 0, multiplicity: 1, basis: 'STO-3G' });
   assert.deepEqual(qftRoute.examples.map(item => item.id), qftVariety.cases.map(item => item.id));
@@ -211,12 +222,13 @@ test('script list exposes one hundred nine curated inputs while preserving every
   assert.deepEqual(Object.keys(routes.get('first-party-point-charge-coulomb').inputExample).sort(), ['chargesReduced', 'coordinatesReduced', 'name', 'siteLabels']);
   for (const item of coulombProbes.cases) assert.deepEqual(routes.get('first-party-point-charge-coulomb').examples.find(example => example.id === item.id)?.input, item.input);
   assert.deepEqual(routes.get('first-party-debye-point-scattering').inputExample, routes.get('first-party-debye-point-scattering').examples[0].input);
-  assert.deepEqual(routes.get('first-party-debye-point-scattering').examples.slice(-2).map(item => item.id), debyeQ.cases.map(item => item.id));
-  assert.deepEqual(routes.get('first-party-debye-point-scattering').examples.slice(-2).map(item => item.input), debyeQ.cases.map(item => item.input));
-  assert.deepEqual(routes.get('first-party-debye-point-scattering').examples.slice(-2).map(item => item.label), debyeQ.cases.map(item => item.label));
-  assert.deepEqual(routes.get('first-party-debye-point-scattering').examples.map(item => item.id), [...debye.cases.map(item => item.input.name), ...debyeQ.cases.map(item => item.id)]);
-  assert.deepEqual(routes.get('first-party-debye-point-scattering').examples.map(item => item.input), [...debye.cases.map(item => item.input), ...debyeQ.cases.map(item => item.input)]);
-  assert.ok(routes.get('first-party-debye-point-scattering').examples.slice(-2).every(item => Object.keys(item).sort().join(',') === 'id,input,label'), 'q-response chooser entries expose no reference values');
+  assert.deepEqual(routes.get('first-party-debye-point-scattering').examples.slice(4, 6).map(item => item.id), debyeQ.cases.map(item => item.id));
+  assert.deepEqual(routes.get('first-party-debye-point-scattering').examples.slice(4, 6).map(item => item.input), debyeQ.cases.map(item => item.input));
+  assert.deepEqual(routes.get('first-party-debye-point-scattering').examples.slice(4, 6).map(item => item.label), debyeQ.cases.map(item => item.label));
+  assert.deepEqual(routes.get('first-party-debye-point-scattering').examples.map(item => item.id), [...debye.cases.map(item => item.input.name), ...debyeQ.cases.map(item => item.id), debyeTetrahedron.id]);
+  assert.deepEqual(routes.get('first-party-debye-point-scattering').examples.map(item => item.input), [...debye.cases.map(item => item.input), ...debyeQ.cases.map(item => item.input), debyeTetrahedron.input]);
+  assert.deepEqual(routes.get('first-party-debye-point-scattering').examples[6], debyeTetrahedron);
+  assert.ok(routes.get('first-party-debye-point-scattering').examples.slice(4).every(item => Object.keys(item).sort().join(',') === 'id,input,label'), 'q/tetrahedron chooser entries expose no reference values');
   const pairHistogramRoute = routes.get('first-party-pair-distance-histogram');
   assert.deepEqual(pairHistogramRoute.inputExample, pairHistogram.cases[0].input);
   assert.deepEqual(pairHistogramRoute.examples.map(item => item.id), pairHistogram.cases.map(item => item.id));

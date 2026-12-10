@@ -1,0 +1,37 @@
+{
+  "schema": "first-party-fractional-phase-sum-reference-v1",
+  "basisConvention": "latticeVectorsAngstrom.a/b/c are Cartesian vectors and the columns of A; phase uses 2*pi*h dot u.",
+  "tolerance": {"absolute": 2e-12, "relative": 1e-12, "scope": "These five fixed cases only; not a uniform accuracy guarantee."},
+  "cases": [
+    {
+      "id": "zero-index-weight-sum",
+      "input": {"latticeVectorsAngstrom":{"a":[2,0,0],"b":[0,3,0],"c":[0,0,4]},"millerIndices":[0,0,0],"fractionalSites":[{"label":"A","fractionalCoordinates":[0,0,0],"weightReduced":2},{"label":"B","fractionalCoordinates":[0.25,0,0],"weightReduced":-0.5}]},
+      "derivation": "All phases are zero; S=2-1/2=3/2+0i.",
+      "expected": {"real":1.5,"imaginary":0,"squaredAmplitude":2.25}
+    },
+    {
+      "id": "half-translation-odd-cancellation",
+      "input": {"latticeVectorsAngstrom":{"a":[1,0,0],"b":[0,1,0],"c":[0,0,1]},"millerIndices":[1,0,0],"fractionalSites":[{"label":"A","fractionalCoordinates":[0,0,0],"weightReduced":1},{"label":"B","fractionalCoordinates":[0.5,0,0],"weightReduced":1}]},
+      "derivation": "S=1+exp(pi*i)=1-1=0.",
+      "expected": {"real":0,"imaginary":0,"squaredAmplitude":0}
+    },
+    {
+      "id": "half-translation-even-parity",
+      "input": {"latticeVectorsAngstrom":{"a":[1,0,0],"b":[0,1,0],"c":[0,0,1]},"millerIndices":[2,0,0],"fractionalSites":[{"label":"A","fractionalCoordinates":[0,0,0],"weightReduced":1},{"label":"B","fractionalCoordinates":[0.5,0,0],"weightReduced":1}]},
+      "derivation": "The translated phase is exp(2*pi*i)=1, so S=2.",
+      "expected": {"real":2,"imaginary":0,"squaredAmplitude":4}
+    },
+    {
+      "id": "unequal-signed-quarter-phase",
+      "input": {"latticeVectorsAngstrom":{"a":[1,0,0],"b":[0,1,0],"c":[0,0,1]},"millerIndices":[1,0,0],"fractionalSites":[{"label":"A","fractionalCoordinates":[0,0,0],"weightReduced":2},{"label":"B","fractionalCoordinates":[0.25,0,0],"weightReduced":-1}]},
+      "derivation": "S=2-exp(pi*i/2)=2-i.",
+      "expected": {"real":2,"imaginary":-1,"squaredAmplitude":5}
+    },
+    {
+      "id": "skew-cell-quarter-phase",
+      "input": {"latticeVectorsAngstrom":{"a":[2,0,0],"b":[1,2,0],"c":[0,0,3]},"millerIndices":[1,1,0],"fractionalSites":[{"label":"A","fractionalCoordinates":[0,0,0],"weightReduced":1},{"label":"B","fractionalCoordinates":[0.25,0,0],"weightReduced":1}]},
+      "derivation": "h dot u is 0 and 1/4; S=1+i. A=[a b c] has determinant 12; site B maps to (1/2,0,0) Angstrom.",
+      "expected": {"real":1,"imaginary":1,"squaredAmplitude":2,"cellVolumeAngstrom3":12,"siteBCartesianAngstrom":[0.5,0,0]}
+    }
+  ]
+}

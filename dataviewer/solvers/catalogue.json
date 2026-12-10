@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "title": "Browser molecular and related science solver catalogue",
-  "surveyDate": "2026-12-09",
-  "scope": "Twenty-six current candidate entries have primary-source evidence describing browser execution. Seven historical candidates are preserved separately under archivedCandidates. Twenty-one current routes are integrated in the browser registry: seven external engines and fourteen original first-party techniques (Hückel, GNM, ANM, complete distance geometry, proper rigid point superposition, supplied point-mass descriptors, reduced point-charge Coulomb descriptors, reduced Debye point scattering, signed torsion geometry, Morse bond graph, class-preserving graph automorphisms, raw pair-distance histograms, sampled sphere-union geometry, and the Coulomb-matrix spectrum). Entries are not twenty-six distinct external libraries. Upstream browser capability is not project integration or independent scientific qualification.",
+  "surveyDate": "2026-12-10",
+  "scope": "Twenty-nine current candidate entries have primary-source or root-reviewed original-method evidence. Seven historical candidates are preserved separately under archivedCandidates. Twenty-four current routes are integrated in the browser registry: seven external engines and seventeen original first-party techniques (Hückel, GNM, ANM, complete distance geometry, proper rigid point superposition, supplied point-mass descriptors, reduced point-charge Coulomb descriptors, reduced Debye point scattering, signed torsion geometry, Morse bond graph, class-preserving graph automorphisms, raw pair-distance histograms, sampled sphere-union geometry, the Coulomb-matrix spectrum, ideal linear rigid-rotor levels, reciprocal-plane cell geometry, and fractional phase-sum descriptors). The rotor, cell-geometry, and phase-sum routes are original caller-supplied mathematical models, not upstream browser-engine capability claims. Entries are not twenty-nine distinct external libraries. Upstream browser capability is not project integration or independent scientific qualification.",
   "statusDefinitions": {
     "implemented": "Integrated, locally runnable browser adapter; only this status appears in the runnable solver registry.",
     "research-only": "Local browser path is documented, but this project has not integrated or independently qualified it.",
@@ -431,7 +431,7 @@
       "domain": "Static isotropic scattering from supplied point weights",
       "execution": "local-browser-javascript",
       "implementationStatus": "implemented",
-      "proofStatus": "Original first-party static Debye sum with four frozen interval-rigorous analytical reference cases; browser verification is required before acceptance.",
+      "proofStatus": "Original first-party static Debye sum retains four frozen interval-rigorous analytical reference cases and adds a hand-derived tetrahedron decomposition case; browser verification is required before acceptance.",
       "primaryLinks": [
         {
           "label": "IUCr Debye scattering equation and oriented averaging",
@@ -442,7 +442,7 @@
           "url": "https://journals.iucr.org/a/issues/2016/06/00/me0628/index.html"
         }
       ],
-      "reason": "An original first-party static isotropic Debye sum for caller-supplied generic point coordinates, real reduced weights, and q values. It reports raw reduced intensity and makes no form-factor, material, solvent, experimental, or molecular-accuracy claim."
+      "reason": "An original first-party static isotropic Debye sum for caller-supplied generic point coordinates, real reduced weights, and q values. It reports raw reduced intensity plus self and signed pair-interference components in arbitrary reduced units, and makes no form-factor, material, solvent, experimental, or molecular-accuracy claim."
     },
     {
       "id": "first-party-pair-distance-histogram",
@@ -568,6 +568,67 @@
         }
       ],
       "reason": "A bounded same-origin worker proposal parses one caller-supplied 3D V2000 MOL block, reports explicit atom/bond counts and the pinned RDKit amw descriptor, and returns the exact input block for display. It makes no energy, geometry optimization, conformation, biological activity, prediction, or scientific accuracy claim. Real-runtime and browser qualification remain pending."
+    },
+    {
+      "id": "first-party-linear-rigid-rotor",
+      "name": "First-party linear rigid-rotor levels",
+      "domain": "Rigid-body mechanics and molecular rotational modeling",
+      "execution": "local-browser-javascript",
+      "implementationStatus": "implemented",
+      "proofStatus": "Original first-party implementation is checked against three independent Decimal-derived analytic references, strict input and result contracts, relative consistency checks, and owned worker/UI parity tests. Packaged and published Chrome verification remains required before qualification. The returned level gaps are mathematical rigid-rotor values, not claims of allowed or observable lines.",
+      "primaryLinks": [
+        {
+          "label": "NIST CCCBDB: converting rotational constants and moments of inertia",
+          "url": "https://cccbdb.nist.gov/convertmomintx.asp"
+        },
+        {
+          "label": "NIST CCCBDB: rotational partition function and linear molecules",
+          "url": "https://cccbdb.nist.gov/thermox.asp"
+        },
+        {
+          "label": "NIST CODATA 2022 recommended values",
+          "url": "https://physics.nist.gov/cuu/pdf/all.pdf"
+        }
+      ],
+      "reason": "An original, bounded ideal linear-rigid-rotor calculation uses explicitly supplied point coordinates and positive masses to compute B and F(J)=B J(J+1). It does not identify atoms, infer masses or bonds, optimize geometry, predict intensities or populations, or claim an experimental spectrum or accuracy."
+    },
+    {
+      "id": "first-party-cell-reciprocal-plane-geometry",
+      "name": "First-party reciprocal-plane cell geometry",
+      "domain": "Crystallographic lattice and reciprocal-plane geometry",
+      "execution": "local-browser-javascript",
+      "implementationStatus": "implemented",
+      "proofStatus": "The isolated first-party source proposal uses three fixed analytic mathematical-cell references and explicit primitive-index, right-handedness, conditioning, magnitude, generic-point, and scene bounds. The same-origin worker and browser human/script/export checker are source-defined only; packaged and published Chrome verification remains required before route qualification. No physical-crystal or diffraction validation is claimed.",
+      "primaryLinks": [
+        {
+          "label": "IUCr International Tables · reciprocal lattice and Miller indices",
+          "url": "https://it.iucr.org/Ac/ch1o3v0001/sec1o3o2/"
+        },
+        {
+          "label": "IUCr Dictionary · Miller indices",
+          "url": "https://dictionary.iucr.org/Miller_indices"
+        },
+        {
+          "label": "IUCr Journal · reciprocal-lattice geometry convention",
+          "url": "https://journals.iucr.org/j/issues/2020/04/00/gj5247/"
+        }
+      ],
+      "reason": "An original first-party geometric calculation for a caller-supplied right-handed mathematical primitive basis and primitive integer Miller tuple. With column basis A=[a b c], it uses reciprocal basis A^-T without a 2π factor and reports cell volume, |g|, and d=1/|g|. It shows cell boundaries, caller-defined generic fractional points, and a direction-only normal indicator. It does not infer atoms, bonds, symmetry, centered-cell conventions, allowed reflections, diffraction, a material structure, or physical accuracy."
+    },
+    {
+      "id": "first-party-fractional-phase-sum",
+      "name": "First-party fractional phase-sum descriptors",
+      "domain": "Finite complex phase-sum mathematics",
+      "execution": "local-browser-javascript",
+      "implementationStatus": "implemented",
+      "proofStatus": "The accepted first-party core has five fixed rational phase references. The same-origin worker, strict request-bound result mapping, and human/script/state/raw-export browser checks are source-defined only; packaged and published Chrome verification remains required before qualification. These generic descriptors are not physical diffraction or measured intensities.",
+      "primaryLinks": [
+        {
+          "label": "IUCr Dictionary · exponential phase convention background",
+          "url": "https://dictionary.iucr.org/Structure_factor"
+        }
+      ],
+      "reason": "An original finite dimensionless sum over caller-supplied real weights and generic fractional points, S(h)=sum_j w_j exp(+2*pi*i*h dot u_j), in a supplied mathematical cell. Zero and nonprimitive integer tuples are valid. The scene shows only supplied cell boundaries and generic points. It does not assign atoms, bonds, symmetry, scattering factors, physical reflection permissions, measured intensities, powder patterns, or material identity."
     }
   ],
   "archivedCandidates": [
