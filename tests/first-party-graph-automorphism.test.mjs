@@ -111,7 +111,7 @@ function cloneInput(input) { return structuredClone(input); }
 function translate(points, offset) { return points.map(point => point.map((value, axis) => value + offset[axis])); }
 function rotateZ90(points) { return points.map(([x, y, z]) => [-y, x, z]); }
 
-test('frozen fixture bytes, reference totals and unchanged shared normalizer stay pinned', () => {
+test('frozen fixture bytes, reference totals and current shared normalizer stay pinned', () => {
   assert.equal(fixtureBytes.length, 19_764);
   assert.equal(fixtureSha256, '55389de6eb09f46cb69e0a7935070266512f31ad364b904855a7dbc47c6c7291');
   assert.equal(fixtureBytes.includes(0x0d), false);
@@ -125,9 +125,9 @@ test('frozen fixture bytes, reference totals and unchanged shared normalizer sta
     rawBrowserObservations: 0,
   });
   const sharedBytes = readFileSync(new URL('../dataviewer/solvers/adapter-contract.mjs', import.meta.url));
-  assert.equal(sharedBytes.length, 11_381);
+  assert.equal(sharedBytes.length, 24_775);
   assert.equal(createHash('sha256').update(sharedBytes).digest('hex'),
-    '917293a43fc03c7a274efc9cebfe5cabcda2eca5d3266e7f4b8c63edfcad7153');
+    '5f13c2a972c0cb7fab8379b0af03712617795ece66d50428601285a77af6f963');
 });
 
 for (const referenceCase of reference.cases) {

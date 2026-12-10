@@ -14,6 +14,11 @@ for (const script of ['scripts/build-dataviewer-site.mjs', 'scripts/check-datavi
     delete env.RUNNER_OS;
     const result = spawnSync(process.execPath, [script], { cwd: root, env, encoding: 'utf8', timeout: 5_000 });
     assert.equal(result.status, 1);
-    assert.match(result.stderr, /dependency execution is restricted to GitHub Actions/);
+    if (script === 'scripts/build-dataviewer-site.mjs') {
+      assert.equal(result.stdout, '::error title=CrystalDeveloper bounded build diagnostic::stage=hosted-preflight;code=HOSTED_PREFLIGHT_FAILED\n');
+      assert.equal(result.stderr, '');
+    } else {
+      assert.match(result.stderr, /dependency execution is restricted to GitHub Actions/);
+    }
   });
 }

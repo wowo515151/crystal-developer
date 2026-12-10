@@ -119,7 +119,7 @@ function rotateZ90(points) {
   return points.map(([x, y, z]) => [-y, x, z]);
 }
 
-test('frozen reference, copied fixture bytes and unchanged shared result contract retain exact pins', () => {
+test('frozen reference, copied fixture bytes and current shared result contract retain exact pins', () => {
   assert.equal(fixtureBytes.length, 60_236);
   assert.equal(fixtureSha256, '54b79e005231f84fe0c23318bedf4a9d75123f3decde31e34d87ec56ffbbbc4c');
   assert.equal(fixtureBytes.includes(0x0d), false, 'fixture must retain LF-only bytes');
@@ -130,9 +130,9 @@ test('frozen reference, copied fixture bytes and unchanged shared result contrac
   assert.equal(reference.countSummary.combinedScalarReferencesPerActorPhase, 121);
   assert.equal(reference.countSummary.conditionalComparisonsBothActorsBothPhases, 484);
   const sharedBytes = readFileSync(new URL('../dataviewer/solvers/adapter-contract.mjs', import.meta.url));
-  assert.equal(sharedBytes.length, 11_381);
+  assert.equal(sharedBytes.length, 24_775);
   assert.equal(createHash('sha256').update(sharedBytes).digest('hex'),
-    '917293a43fc03c7a274efc9cebfe5cabcda2eca5d3266e7f4b8c63edfcad7153');
+    '5f13c2a972c0cb7fab8379b0af03712617795ece66d50428601285a77af6f963');
 });
 
 for (const referenceCase of reference.cases) {

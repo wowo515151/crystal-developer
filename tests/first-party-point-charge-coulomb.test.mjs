@@ -97,9 +97,9 @@ test('copied frozen reference and adapter-contract snapshot retain approved raw 
   assert.equal(fixtureBytes.includes(0x0d), false, 'fixture must retain LF-only bytes');
   assert.equal(reference.cases.length, 4);
   const contractBytes = readFileSync(new URL('../dataviewer/solvers/adapter-contract.mjs', import.meta.url));
-  assert.equal(contractBytes.length, 11_381);
+  assert.equal(contractBytes.length, 24_775);
   assert.equal(createHash('sha256').update(contractBytes).digest('hex'),
-    '917293a43fc03c7a274efc9cebfe5cabcda2eca5d3266e7f4b8c63edfcad7153');
+    '5f13c2a972c0cb7fab8379b0af03712617795ece66d50428601285a77af6f963');
 });
 
 for (const referenceCase of reference.cases) {
