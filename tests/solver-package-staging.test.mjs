@@ -133,6 +133,37 @@ test('build diagnostic annotations expose only a fixed title and allowlisted sta
     '::error title=CrystalDeveloper bounded build diagnostic::stage=archive-integrity;code=PACKAGE_ARCHIVE_INTEGRITY_FAILED');
   assert.throws(() => formatBuildDiagnostic('untrusted-package-path'), /unknown bounded build diagnostic stage/u);
   assert.throws(() => setBuildDiagnosticContext('untrusted-package-path'), /unknown bounded build diagnostic stage/u);
+  const members = { canonical: true, LICENSEtxt: false, lowercaseLICENSEtxt: false, LICENCE: false };
+  setBuildDiagnosticContext('license-notice', { guard: 'notice-text', members });
+  assert.equal(formatBuildDiagnostic(),
+    '::error title=CrystalDeveloper bounded build diagnostic::stage=license-notice;code=PACKAGE_LICENSE_INVALID;package=rdkit-2026.9.3;licenseGuard=notice-text;canonical=true;LICENSEtxt=false;lowercaseLICENSEtxt=false;LICENCE=false');
+  setBuildDiagnosticContext('selected-member');
+  assert.deepEqual(currentBuildDiagnosticContext(), { stage: 'selected-member', code: 'PACKAGE_SELECTED_MEMBER_MISSING' });
+  assert.equal(formatBuildDiagnostic(),
+    '::error title=CrystalDeveloper bounded build diagnostic::stage=selected-member;code=PACKAGE_SELECTED_MEMBER_MISSING');
+  assert.throws(() => setBuildDiagnosticContext('license-notice', { guard: 'notice-text', members: { ...members, secretPath: true } }), /fixed allowlist/u);
+  setBuildDiagnosticContext('license-notice');
+  assert.deepEqual(currentBuildDiagnosticContext(), { stage: 'license-notice', code: 'PACKAGE_LICENSE_INVALID' });
+  assert.equal(formatBuildDiagnostic(),
+    '::error title=CrystalDeveloper bounded build diagnostic::stage=license-notice;code=PACKAGE_LICENSE_INVALID');
+});
+
+test('license diagnostic rejects changing accessors without invoking getters or exposing raw text', () => {
+  const members = { canonical: true, LICENSEtxt: false, lowercaseLICENSEtxt: false, LICENCE: false };
+  let guardGetterCalls = 0;
+  const changingGuard = { members };
+  Object.defineProperty(changingGuard, 'guard', { enumerable: true, get() { guardGetterCalls++; return guardGetterCalls === 1 ? 'notice-text' : 'RAW_UNTRUSTED_GUARD'; } });
+  assert.throws(() => setBuildDiagnosticContext('license-notice', changingGuard), /fixed allowlist/u);
+  assert.equal(guardGetterCalls, 0);
+  assert.equal(formatBuildDiagnostic(),
+    '::error title=CrystalDeveloper bounded build diagnostic::stage=license-notice;code=PACKAGE_LICENSE_INVALID');
+
+  let memberGetterCalls = 0;
+  const changingMembers = { LICENSEtxt: false, lowercaseLICENSEtxt: false, LICENCE: false };
+  Object.defineProperty(changingMembers, 'canonical', { enumerable: true, get() { memberGetterCalls++; return memberGetterCalls === 1 ? true : 'RAW_UNTRUSTED_MEMBER'; } });
+  assert.throws(() => setBuildDiagnosticContext('license-notice', { guard: 'notice-text', members: changingMembers }), /fixed allowlist/u);
+  assert.equal(memberGetterCalls, 0);
+  assert.equal(formatBuildDiagnostic().includes('RAW_UNTRUSTED'), false);
 });
 
 test('fatal build error emits one safe annotation and suppresses arbitrary exception text', () => {
@@ -206,8 +237,13 @@ test('package validation sets safe diagnostic context for manifest, integrity, a
     ['package/dist/RDKit_minimal.wasm', Buffer.from('wasm bytes')],
     ['package/dist/RDKit_minimal.d.ts', Buffer.from('types bytes')],
   ]);
+  missingLicense.set('package/LICENSE.txt', Buffer.from('alternate spelling is diagnostic data only'));
   assert.throws(() => validateSolverPackageArchive(rdkitSpecification, missingLicense));
-  assert.deepEqual(currentBuildDiagnosticContext(), { stage: 'license-notice', code: 'PACKAGE_LICENSE_INVALID' });
+  assert.deepEqual(currentBuildDiagnosticContext(), {
+    stage: 'license-notice', code: 'PACKAGE_LICENSE_INVALID', package: 'rdkit-2026.9.3',
+    licenseGuard: 'selected-member-missing',
+    licenseMembers: { canonical: false, LICENSEtxt: true, lowercaseLICENSEtxt: false, LICENCE: false },
+  });
 
   const badLicense = new Map([
     ['package/package.json', Buffer.from(JSON.stringify({ name: '@rdkit/rdkit', version: '2026.9.3', license: 'BSD-3-Clause', dependencies: {} }))],
@@ -217,7 +253,26 @@ test('package validation sets safe diagnostic context for manifest, integrity, a
     ['package/LICENSE', Buffer.from('license notice missing required text')],
   ]);
   assert.throws(() => validateSolverPackageArchive(rdkitSpecification, badLicense));
-  assert.deepEqual(currentBuildDiagnosticContext(), { stage: 'license-notice', code: 'PACKAGE_LICENSE_INVALID' });
+  assert.deepEqual(currentBuildDiagnosticContext(), {
+    stage: 'license-notice', code: 'PACKAGE_LICENSE_INVALID', package: 'rdkit-2026.9.3',
+    licenseGuard: 'notice-text',
+    licenseMembers: { canonical: true, LICENSEtxt: false, lowercaseLICENSEtxt: false, LICENCE: false },
+  });
+});
+
+test('selected RDKit license member diagnostics distinguish empty and oversized content without weakening the guard', () => {
+  const required = [
+    ['package/package.json', Buffer.from(JSON.stringify({ name: '@rdkit/rdkit', version: '2026.9.3', license: 'BSD-3-Clause', dependencies: {} }))],
+    ['package/dist/RDKit_minimal.js', Buffer.from('wrapper bytes')],
+    ['package/dist/RDKit_minimal.wasm', Buffer.from('wasm bytes')],
+    ['package/dist/RDKit_minimal.d.ts', Buffer.from('types bytes')],
+  ];
+  for (const [license, guard] of [[Buffer.alloc(0), 'selected-member-empty'], [Buffer.alloc(16 * 1024 * 1024 + 1), 'selected-member-oversized']]) {
+    const members = new Map([...required, ['package/LICENSE', license]]);
+    assert.throws(() => validateSolverPackageArchive(rdkitSpecification, members));
+    assert.equal(currentBuildDiagnosticContext().licenseGuard, guard);
+    assert.equal(currentBuildDiagnosticContext().licenseMembers.canonical, true);
+  }
 });
 
 

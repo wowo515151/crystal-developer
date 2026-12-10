@@ -22,6 +22,15 @@ const RDKIT_SELECTED_MEMBERS = Object.freeze({
 const RDKIT_REQUIRED_MEMBERS = Object.freeze(['package/dist/RDKit_minimal.d.ts']);
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const string = bytes => bytes.toString('utf8').split('\0', 1)[0];
+const licenseMemberPresence = members => ({
+  canonical: members.has('package/LICENSE'),
+  LICENSEtxt: members.has('package/LICENSE.txt'),
+  lowercaseLICENSEtxt: members.has('package/license.txt'),
+  LICENCE: members.has('package/LICENCE'),
+});
+const selectedLicenseGuard = content => content == null ? 'selected-member-missing'
+  : content.length === 0 ? 'selected-member-empty'
+    : content.length > MAX_EXPANDED ? 'selected-member-oversized' : 'selected-member-valid';
 
 export function validateSolverPackageSpecification(specification) {
   setBuildDiagnosticContext('package-manifest');
@@ -65,8 +74,12 @@ export function validateSolverPackageArchive(specification, members) {
     }
     setBuildDiagnosticContext('selected-member');
     for (const member of Object.keys(specification.members)) {
-      setBuildDiagnosticContext(member === 'package/LICENSE' ? 'license-notice' : 'selected-member');
       const content = members.get(member);
+      if (member === 'package/LICENSE') {
+        setBuildDiagnosticContext('license-notice', {
+          guard: selectedLicenseGuard(content), members: licenseMemberPresence(members),
+        });
+      } else setBuildDiagnosticContext('selected-member');
       assert.ok(content?.length > 0 && content.length <= MAX_EXPANDED, `missing or oversized selected RDKit member ${member}`);
     }
     setBuildDiagnosticContext('required-member');
@@ -76,7 +89,9 @@ export function validateSolverPackageArchive(specification, members) {
       assert.ok(content?.length > 0 && content.length <= MAX_EXPANDED, `missing or oversized required RDKit member ${member}`);
       verifiedOnlyMembers.push({ member, bytes: content.length, sha256: sha256(content), published: false });
     }
-    setBuildDiagnosticContext('license-notice');
+    setBuildDiagnosticContext('license-notice', {
+      guard: 'notice-text', members: licenseMemberPresence(members),
+    });
     const license = members.get('package/LICENSE');
     const licenseText = license?.toString('utf8') || '';
     assert.ok(license?.length > 0 && /copyright/iu.test(licenseText)
