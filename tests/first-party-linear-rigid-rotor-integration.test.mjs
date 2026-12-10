@@ -26,16 +26,25 @@ function expectInvalidResult(mutator, pattern) {
   assert.throws(() => validateSolverResult(candidate), pattern);
 }
 
-test('rotor registry, catalogue, and exactly three input-only curated examples are integrated at the tail', () => {
-  assert.equal(solverRegistry.length, 22);
-  assert.equal(solverRegistry.at(-1).id, 'first-party-linear-rigid-rotor');
-  assert.equal(catalogue.candidates.length, 27);
-  assert.equal(catalogue.candidates.filter(item => item.implementationStatus === 'implemented').length, 22);
+test('rotor registry, catalogue, and three curated examples retain cumulative route order', () => {
+  const cumulativeSuffix = [
+    'first-party-linear-rigid-rotor',
+    'first-party-cell-reciprocal-plane-geometry',
+    'first-party-fractional-phase-sum',
+  ];
+  assert.equal(solverRegistry.length, 24);
+  assert.deepEqual(solverRegistry.slice(-3).map(item => item.id), cumulativeSuffix);
+  assert.equal(catalogue.candidates.length, 29);
+  assert.equal(catalogue.candidates.filter(item => item.implementationStatus === 'implemented').length, 24);
   assert.equal(catalogue.candidates.filter(item => item.implementationStatus === 'skipped').length, 5);
   assert.equal(catalogue.archivedCandidates.length, 7);
-  const candidate = catalogue.candidates.at(-1);
-  const route = solverRegistry.at(-1);
+  assert.deepEqual(catalogue.candidates.slice(-3).map(item => item.id), cumulativeSuffix);
+  const candidate = catalogue.candidates.find(item => item.id === 'first-party-linear-rigid-rotor');
+  const route = solverRegistry.find(item => item.id === 'first-party-linear-rigid-rotor');
+  assert.ok(candidate && route);
   assert.equal(candidate.id, route.id);
+  const publicList = publicSolverList();
+  assert.deepEqual(publicList.slice(-3).map(item => item.id), cumulativeSuffix);
   assert.equal(candidate.implementationStatus, 'implemented');
   assert.match(candidate.proofStatus, /three independent Decimal-derived analytic references.*packaged and published Chrome verification remains required/iu);
   assert.match(candidate.proofStatus, /gaps are mathematical rigid-rotor values, not claims of allowed or observable lines/u);
@@ -48,7 +57,8 @@ test('rotor registry, catalogue, and exactly three input-only curated examples a
     assert.deepEqual(Object.keys(item), ['id','label','input']);
     assert.deepEqual(getCuratedExample(route.id, item.id).input, item.input);
   }
-  const listed = publicSolverList().at(-1);
+  const listed = publicList.find(item => item.id === 'first-party-linear-rigid-rotor');
+  assert.ok(listed);
   assert.equal(listed.examples.length, 3);
   listed.examples[0].input.coordinatesAngstrom[0][0] = 99;
   assert.deepEqual(getCuratedExample(route.id, route.curatedExamples[0].id).input, first,
