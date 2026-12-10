@@ -27,7 +27,7 @@ test('every registered adapter has reviewed source evidence and empty graph evid
   });
   const coulombSpectrum = solverRegistry.find(adapter => adapter.id === 'first-party-coulomb-matrix-spectrum');
   assert.ok(coulombSpectrum);
-  assert.equal(coulombSpectrum.evidence[0].checkedAt, 'pending-root-review', 'proposed project evidence is not yet checked');
+  assert.equal(coulombSpectrum.evidence[0].checkedAt, '2026-12-09', 'accepted Source 905/run 180 evidence check date');
 });
 
 test('published catalogue distinguishes twenty integrated routes, deferred candidates, and archived history', () => {
@@ -43,7 +43,7 @@ test('published catalogue distinguishes twenty integrated routes, deferred candi
   ]);
   const coulombSpectrum = implemented.find(candidate => candidate.id === 'first-party-coulomb-matrix-spectrum');
   assert.ok(coulombSpectrum);
-  assert.match(coulombSpectrum.proofStatus, /Eight first-party core\/contract\/adapter tests passed once.*actual module worker.*remain unverified.*evidence and check dates remain pending/u);
+  assert.match(coulombSpectrum.proofStatus, /Source 905f4bba and run 180 passed packaged and published Chrome plus root-scoped release acceptance on 9 December 2026.*For the exact two-site H2 input.*trace 1.*Frobenius norm 1.*eigenvalues 0 and 1.*two visible atoms.*not molecular energy, force, optimization, unique identity, chirality, or accuracy prediction/u);
   assert.match(coulombSpectrum.reason, /sorted eigenvalue representation.*not a molecular energy.*unique identity.*accuracy prediction/u);
   const coulombSpectrumRoute = getSolver('first-party-coulomb-matrix-spectrum');
   assert.equal(typeof coulombSpectrumRoute.run, 'function');
@@ -66,7 +66,7 @@ test('published catalogue distinguishes twenty integrated routes, deferred candi
   assert.ok(openmmRoute.curatedExamples.slice(8).every(item => item.input.mode === 'harmonic-angle'));
   assert.match(implemented.find(candidate => candidate.id === 'openmm-lj-pair').proofStatus, /harmonic-angle mode passed normal packaged\/published Chrome checks under controlled-static-v1.*Frozen scalar reference expectations and separate diagnostic force components remain source-enforced.*raw CI replay is absent.*earlier local core capture gap remains.*does not parameterize atoms or molecules or establish broader molecular accuracy/u);
   assert.ok(implemented.every(candidate => candidate.execution.startsWith('local-browser')));
-  assert.equal(implemented[0].proofStatus, 'The existing default MMFF94 route passed the packaged hosted Chrome pilot; the proposed MMFF94s and MMFF94s+ selections remain subject to hosted validation, with no table accuracy ranking.');
+  assert.match(implemented[0].proofStatus, /The existing default MMFF94 route passed a packaged hosted Chrome pilot; bounded conformer-ensemble behavior is proposed and awaits packaged and published browser verification.*MMFF94s and MMFF94s\+ selections have no table accuracy ranking/u);
   assert.match(implemented.find(candidate => candidate.id === 'lammps-lj-pair').proofStatus, /private hosted Chrome run passed analytic two-site energy/iu);
   assert.match(implemented.find(candidate => candidate.id === 'qft-rhf-sto3g').proofStatus, /pinned hosted Chrome RHF\/STO-3G H2 case matched/u);
   const huckel = implemented.find(candidate => candidate.id === 'huckel-pi');
@@ -181,7 +181,7 @@ test('published catalogue distinguishes twenty integrated routes, deferred candi
   assert.match(histogramRoute.limits.join(' '), /no epsilon.*roundoff near edges/u);
   const sphereUnion = implemented.find(candidate => candidate.id === 'first-party-sphere-union-area');
   assert.ok(sphereUnion);
-  assert.match(sphereUnion.proofStatus, /numeric core passed its 11 owned tests.*Chrome verification remain pending/u);
+  assert.match(sphereUnion.proofStatus, /Source 905f4bba and run 180 passed packaged and published Chrome plus root-scoped release acceptance on 9 December 2026.*Ordinary representative rendering and bounded numeric\/worker checks are qualified; extreme-span and full-range visibility remain unverified.*not physical SASA, a global-error bound, or experimental accuracy/u);
   assert.doesNotMatch(sphereUnion.proofStatus, /Chrome (?:pilot|verification) passed/u);
   assert.match(sphereUnion.reason, /caller-defined expanded spheres.*not a union-surface mesh/u);
   const sphereUnionRoute = getSolver('first-party-sphere-union-area');
@@ -233,8 +233,8 @@ test('published catalogue distinguishes twenty integrated routes, deferred candi
   assert.ok(webgpu.primaryLinks.some(link => link.url === 'https://github.com/abgnydn/webgpu-q'));
   assert.equal(webgpu.history.previousCandidate.id, 'webgpu-q');
   assert.match(webgpu.reason, /general webgpu-q entry was a broader route deferral/u);
-  assert.ok(catalogue.scope.includes('Twenty-four current candidate entries or routes'));
-  assert.ok(catalogue.scope.includes('not twenty-four distinct external libraries'));
+  assert.ok(catalogue.scope.includes('Twenty-five current candidate entries have primary-source evidence describing browser execution'));
+  assert.ok(catalogue.scope.includes('not twenty-five distinct external libraries'));
   assert.equal(catalogue.archivedCandidates.length, 7);
   const archivedAlphaFold = catalogue.archivedCandidates[0];
   assert.equal(archivedAlphaFold.id, 'alphafold3-server');

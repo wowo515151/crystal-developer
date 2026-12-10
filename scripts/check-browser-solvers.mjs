@@ -30,7 +30,7 @@ const evidence = { schema: 1, kind: 'browser-molecular-solver-release-check', st
   verificationScope: BASE ? 'actual-published-origin-read-only' : 'packaged-site-before-publication',
   expectedSourceCommit: EXPECTED_COMMIT || null, baseUrl: BASE || null, browser: null, knownCase: null, checks: [], images: [], viewerDiagnostics: {}, failure: null,
   limits: { jsonBytes: MAX_JSON, pngBytes: MAX_PNG, images: [...IMAGE_NAMES] },
-  limitations: ['OCL has one bounded water geometry reference and six formula/count checks without frozen target energies. Its force-field table selector has no independent variant-specific energy oracle. QFT and webgpu-q have independent H2 RHF/STO-3G energy references. GNM, ANM, and explicit LJ checks use independent graph and pair-potential references.',
+  limitations: ['OCL has one bounded water geometry reference and six formula/count checks; the seeded ensemble adds a bounded status/energy/geometry contract without frozen target energies or a unique-conformer oracle. Its force-field table selector has no independent variant-specific energy oracle. QFT and webgpu-q have independent H2 RHF/STO-3G energy references. GNM, ANM, and explicit LJ checks use independent graph and pair-potential references.',
     'A run with PAGES_URL performs read-only verification against that published origin; a run without PAGES_URL checks the exact local packaged site before deployment.',
     'Signed torsion checks compare the frozen six-case geometric convention and centered generic points; they do not validate molecules or chemical chirality.',
     'Strict ordinary representative screenshots are the visual evidence; Sphere maximum-bounds and Coulomb 24-site images are explicitly unqualified diagnostics, providing no extreme-fit, per-site-visibility, or full-range qualification.'] };
@@ -132,6 +132,79 @@ function assertOpenChemLibVarietyResult(result, fixtureCase) {
     atomCount: xyz.count, formula, forceFieldTable, coordinateRowsFinite: true };
 }
 // OPEN_CHEMLIB_VARIETY_ASSERTION_HELPER_END
+function assertOpenChemLibEnsembleResult(result, label) {
+  assert.ok(Array.isArray(result?.metrics) && result.metrics.length <= 200, label + ' metric list is within the shared cap');
+  const metricLabels = result.metrics.map(item => item.label);
+  assert.equal(new Set(metricLabels).size, metricLabels.length, label + ' metric labels are unique');
+  for (const metric of result.metrics) {
+    assert.equal(typeof metric.label, 'string');
+    assert.ok(metric.label.length > 0 && metric.label.length <= 120, label + ' metric label is within the shared cap');
+    assert.equal(typeof metric.units, 'string');
+    assert.ok(metric.units.length <= 80, label + ' metric units are within the shared cap');
+    finite(metric.value, label + ' metric ' + metric.label);
+  }
+  const metricMap = new Map(result.metrics.map(item => [item.label, item]));
+  const value = (name) => finite(metricMap.get(name)?.value, label + ' ' + name);
+  const attempts = value('Conformer attempts'), successes = value('Successful minimizations');
+  const count = result?.provenance?.conformerCount;
+  assert.equal(count, 2, label + ' requested two candidates');
+  assert.equal(attempts, count, label + ' reports every attempt');
+  assert.ok(successes >= 1 && successes <= attempts, label + ' has at least one successful candidate');
+  assert.equal(result?.provenance?.conformerSeeds, '1,2', label + ' discloses fixed seeds');
+  assert.equal(result?.provenance?.forceFieldTable, 'MMFF94');
+  assert.match(result?.summary || '', /may duplicate/u, label + ' discloses candidates may duplicate');
+  assert.match(result?.summary || '', /not a global-minimum search/u, label + ' disclaims global-minimum status');
+  const statuses = String(result?.provenance?.candidateStatuses || '').split(';').map(item => item.split(':'));
+  assert.equal(statuses.length, attempts, label + ' provenance has one status per attempt');
+  const seenSeeds = new Set();
+  const successfulCandidates = new Map();
+  const successfulSeeds = [];
+  for (const [seedText, status] of statuses) {
+    const seed = Number(seedText);
+    assert.ok([1, 2].includes(seed), label + ' seed is within the fixed requested prefix');
+    assert.equal(seenSeeds.has(seed), false, label + ' attempt seeds are unique');
+    seenSeeds.add(seed);
+    const statusCode = value(`Candidate seed ${seed} status code`);
+    assert.ok(Number.isSafeInteger(statusCode) && statusCode >= 1 && statusCode <= 7, label + ' status code is explicit');
+    assert.equal((statusCode === 1), status === 'success', label + ' status text and code agree');
+    if (statusCode === 1) {
+      successfulSeeds.push(seed);
+      const initial = value(`Candidate seed ${seed} initial energy`);
+      const minimized = value(`Candidate seed ${seed} minimized energy`);
+      const change = value(`Candidate seed ${seed} energy change`);
+      assert.equal(change, minimized - initial, label + ' successful energy change is finite and exact');
+      assert.equal(value(`Candidate seed ${seed} minimizer return code`), 0, label + ' successful candidate converged');
+      successfulCandidates.set(seed, { initial, minimized, change });
+    }
+  }
+  assert.equal(successfulSeeds.length, successes, label + ' success count matches statuses');
+  const selectedSeed = value('Selected conformer seed');
+  assert.ok(successfulSeeds.includes(selectedSeed), label + ' selection comes from a successful candidate');
+  const selectedInitial = value('Selected initial total energy');
+  const selectedMinimized = value('Selected minimized total energy');
+  const selectedChange = value('Selected energy change');
+  assert.equal(selectedChange, selectedMinimized - selectedInitial, label + ' selected energy change is finite and exact');
+  const selectedAttempt = successfulCandidates.get(selectedSeed);
+  assert.ok(selectedAttempt, label + ' selected candidate has emitted per-attempt energies');
+  assert.equal(selectedInitial, selectedAttempt.initial, label + ' selected initial energy matches its attempt');
+  assert.equal(selectedMinimized, selectedAttempt.minimized, label + ' selected minimized energy matches its attempt');
+  assert.equal(selectedChange, selectedAttempt.change, label + ' selected energy change matches its attempt');
+  const minimumEnergy = Math.min(...[...successfulCandidates.values()].map(candidate => candidate.minimized));
+  assert.equal(selectedMinimized, minimumEnergy, label + ' selected candidate is lowest among successful attempts');
+  const lowestSeed = Math.min(...[...successfulCandidates.entries()].filter(([, candidate]) => candidate.minimized === minimumEnergy).map(([seed]) => seed));
+  assert.equal(selectedSeed, lowestSeed, label + ' equal-energy tie selects the lowest seed');
+  assert.equal(value('Selected minimizer return code'), 0, label + ' selected candidate converged');
+  assert.equal(result?.provenance?.selectedSeed, selectedSeed);
+  assert.equal(result?.provenance?.selectedMinimizerReturnCode, 0);
+  assert.equal(result?.structure?.format, 'xyz');
+  assert.match(result?.structure?.label || '', /sampled set only/u);
+  const xyz = parseXyz(result.structure.data);
+  assert.equal(xyz.count, 9, label + ' selected CCO geometry contains nine explicit atoms');
+  return { attemptCount: attempts, successfulCandidateCount: successes, statuses: result.provenance.candidateStatuses,
+    selectedSeed, selectedEnergyKcalMol: selectedMinimized, energyChangeKcalMol: selectedChange,
+    selectedXYZAtoms: xyz.count, allNumericMetricsFinite: result.metrics.every(item => Number.isFinite(item.value)) };
+}
+// OPEN_CHEMLIB_ENSEMBLE_ASSERTION_HELPER_END
 function distance(a, b) { return Math.hypot(...a.map((v, i) => v - b[i])); }
 function waterGeometry(xyz) {
   assert.equal(xyz.count, 3, 'water must contain exactly three explicit atoms');
@@ -5215,7 +5288,31 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
     requestFailureScope: 'Diagnostic only; may include worker termination during explicit cancellation or clear.',
     cspViolationCount: cspReport.count, cspSamples: cspReport.events.slice(0, 8),
   });
-  assert.equal(evidence.checks.length, 175, 'the prior 172 rows and three Coulomb-spectrum checks are retained');
+  await page.goto(new URL('dataviewer/solvers/?solver=openchemlib-mmff94', normalizedBase).href, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await page.locator('#input-json').waitFor({ state: 'visible', timeout: 20000 });
+  await page.waitForFunction(() => typeof window.CrystalSolvers?.run === 'function');
+  const ensembleInput = { smiles: 'CCO', maxIterations: 1000, forceFieldTable: 'MMFF94', conformerCount: 2 };
+  await page.locator('#input-json').fill(JSON.stringify(ensembleInput));
+  await page.locator('#run-button').click();
+  await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'success', null, { timeout: 60000 });
+  const humanEnsemble = await page.evaluate(() => JSON.parse(document.querySelector('#raw-output').textContent));
+  const humanEnsembleSummary = assertOpenChemLibEnsembleResult(humanEnsemble, 'human ensemble');
+  assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'INTERACTIVE 3D', 'human ensemble selected XYZ is loaded in the viewer');
+  const scriptedEnsemble = await page.evaluate(async input => await window.CrystalSolvers.run('openchemlib-mmff94', input), ensembleInput);
+  await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'success', null, { timeout: 60000 });
+  const scriptEnsembleSummary = assertOpenChemLibEnsembleResult(scriptedEnsemble, 'script ensemble');
+  assert.equal(scriptEnsembleSummary.selectedSeed, humanEnsembleSummary.selectedSeed, 'human and script select the same fixed-seed sample result');
+  assert.equal(scriptEnsembleSummary.selectedEnergyKcalMol, humanEnsembleSummary.selectedEnergyKcalMol, 'human and script selected energies match');
+  assert.equal(scriptEnsembleSummary.energyChangeKcalMol, humanEnsembleSummary.energyChangeKcalMol, 'human and script selected finite changes match');
+  assert.equal(scriptedEnsemble.structure.data, humanEnsemble.structure.data, 'human and script selected XYZ bytes match for fixed seeds');
+  assert.equal((await page.locator('#raw-output').textContent()).trim(), JSON.stringify(scriptedEnsemble, null, 2));
+  assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'INTERACTIVE 3D', 'script ensemble selected XYZ is loaded in the viewer');
+  check('openchemlib-seeded-ensemble-human-script-finite-status-selected-xyz-parity', {
+    input: ensembleInput, human: humanEnsembleSummary, script: scriptEnsembleSummary,
+    humanScriptSameSelectedCandidate: true, displayedScriptResult: true, selectedXYZRendered: true,
+    scope: 'Four-or-fewer fixed-seed generated candidates under MMFF94; candidates may duplicate; no global-minimum or population claim.',
+  });
+  assert.equal(evidence.checks.length, 176, 'the prior 175 rows remain ordered, followed by one bounded OCL ensemble row');
 }
 
 try {
@@ -5274,3 +5371,6 @@ try {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url) && evidence.state !== 'passed') {
   if (process.env.GITHUB_ACTIONS !== 'true') console.error(evidence.failure?.message || 'solver browser check failed');
 }
+
+
+

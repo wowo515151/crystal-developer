@@ -1,4 +1,5 @@
 import * as OCL from '../../../assets/solvers/openchemlib.js';
+import { runOpenChemLibEnsemble, statusCodeMeaning, validateEnsembleCount } from './openchemlib-ensemble-core.mjs';
 
 const MAX_HEAVY_ATOMS = 60;
 const MAX_EXPLICIT_ATOMS = 300;
@@ -29,11 +30,56 @@ function xyzFor(molecule, smiles, forceFieldTable) {
 self.addEventListener('message', async event => {
   try {
     const { smiles, maxIterations } = event.data ?? {};
+    const conformerCount = validateEnsembleCount(event.data?.conformerCount);
     const forceFieldTable = event.data?.forceFieldTable === undefined ? 'MMFF94' : event.data.forceFieldTable;
     if (!FORCE_FIELD_TABLES.includes(forceFieldTable)) {
       throw new TypeError('forceFieldTable must be "MMFF94", "MMFF94s", or "MMFF94s+"; omit it to use MMFF94.');
     }
     await initialize();
+    if (conformerCount > 1) {
+      const ensemble = runOpenChemLibEnsemble(OCL, { smiles, forceFieldTable, maxIterations, conformerCount });
+      const statuses = ensemble.attempts.map(attempt => `${attempt.seed}:${attempt.status}`).join(', ');
+      const successful = ensemble.attempts.filter(attempt => attempt.status === 'success');
+      const selected = ensemble.selected;
+      const metrics = [
+        { label: 'Conformer attempts', value: ensemble.attempts.length, units: 'attempts' },
+        { label: 'Successful minimizations', value: successful.length, units: 'candidates' },
+        { label: 'Selected conformer seed', value: selected.seed, units: 'fixed seed' },
+        { label: 'Selected initial total energy', value: selected.initialEnergy, units: 'kcal/mol' },
+        { label: 'Selected minimized total energy', value: selected.minimizedEnergy, units: 'kcal/mol' },
+        { label: 'Selected energy change', value: selected.energyChange, units: 'kcal/mol' },
+        { label: 'Selected minimizer return code', value: selected.minimizerReturnCode, units: '0 = success' },
+        { label: 'Explicit atom count', value: selected.explicitAtomCount, units: 'atoms' },
+      ];
+      for (const attempt of ensemble.attempts) {
+        metrics.push({ label: `Candidate seed ${attempt.seed} status code`, value: attempt.statusCode, units: statusCodeMeaning() });
+        if (attempt.status === 'success') {
+          metrics.push({ label: `Candidate seed ${attempt.seed} initial energy`, value: attempt.initialEnergy, units: 'kcal/mol' });
+          metrics.push({ label: `Candidate seed ${attempt.seed} minimized energy`, value: attempt.minimizedEnergy, units: 'kcal/mol' });
+          metrics.push({ label: `Candidate seed ${attempt.seed} energy change`, value: attempt.energyChange, units: 'kcal/mol' });
+        }
+        if (Number.isFinite(attempt.minimizerReturnCode)) {
+          metrics.push({ label: `Candidate seed ${attempt.seed} minimizer return code`, value: attempt.minimizerReturnCode, units: '0 = success; nonzero = not converged' });
+        }
+      }
+      self.postMessage({ ok: true, result: {
+        summary: `OpenChemLib JS 9.26.0 ${forceFieldTable} bounded conformer ensemble used fixed seeds ${ensemble.attempts.map(attempt => attempt.seed).join(', ')}; ${successful.length} of ${ensemble.attempts.length} candidates converged. Attempt statuses: ${statuses}. Successful candidates are ranked by minimized force-field energy; generated candidates may duplicate one another and are not deduplicated. The selected candidate is lowest only within this sample; this is not a global-minimum search.`,
+        metrics,
+        structure: { format: 'xyz', data: xyzFor(selected.molecule, smiles, forceFieldTable), label: `Lowest minimized-energy generated candidate (seed ${selected.seed}; sampled set only)`, units: 'angstrom' },
+        provenance: {
+          engine: 'OpenChemLib JS', version: '9.26.0', license: 'BSD-3-Clause',
+          source: 'https://github.com/cheminfo/openchemlib-js', method: `${forceFieldTable} minimization of a bounded conformer sample`,
+          forceFieldTable, conformerSeeds: ensemble.attempts.map(attempt => attempt.seed).join(','),
+          candidateStatuses: ensemble.attempts.map(attempt => `${attempt.seed}:${attempt.status}`).join(';'),
+          candidateStatusCodeMeaning: statusCodeMeaning(), conformerCount, successfulCandidateCount: successful.length,
+          maxIterationsPerCandidate: maxIterations, funcTol: 1e-6, gradTol: 1e-4,
+          selectedSeed: selected.seed, selectedMinimizerReturnCode: selected.minimizerReturnCode,
+          energyUnits: 'kcal/mol', coordinateUnits: 'angstrom',
+          scope: 'Fixed seeds 1–4, at most four attempts, 24-heavy-atom cap, 1000 iterations per candidate. Generated candidates may not be unique; force-field energy ranking is sample-relative and establishes no global minimum or population.',
+        },
+      } });
+      return;
+    }
     const parsed = OCL.Molecule.fromSmiles(smiles);
     if (!parsed || parsed.getAllAtoms() === 0) throw new Error('OpenChemLib could not parse this SMILES string.');
     if (parsed.getAllAtoms() > MAX_HEAVY_ATOMS) throw new Error(`This input exceeds this page's ${MAX_HEAVY_ATOMS}-heavy-atom limit.`);
@@ -75,3 +121,7 @@ self.addEventListener('message', async event => {
     self.postMessage({ ok: false, error: error instanceof Error ? error.message : String(error) });
   }
 });
+
+
+
+

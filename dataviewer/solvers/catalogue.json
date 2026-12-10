@@ -2,7 +2,7 @@
   "schema": 1,
   "title": "Browser molecular and related science solver catalogue",
   "surveyDate": "2026-12-09",
-  "scope": "Twenty-four current candidate entries or routes with primary-source evidence describing browser execution. Seven historical candidates are preserved separately under archivedCandidates. Nineteen current routes are integrated in the browser registry: six external engines and thirteen original first-party techniques (Hückel, GNM, ANM, complete distance geometry, proper rigid point superposition, supplied point-mass descriptors, reduced point-charge Coulomb descriptors, reduced Debye point scattering, signed torsion geometry, Morse bond graph, class-preserving graph automorphisms, raw pair-distance histograms, and sampled sphere-union geometry). Entries are not twenty-four distinct external libraries. Upstream browser capability is not project integration or independent scientific qualification.",
+  "scope": "Twenty-five current candidate entries have primary-source evidence describing browser execution. Seven historical candidates are preserved separately under archivedCandidates. Twenty current routes are integrated in the browser registry: six external engines and fourteen original first-party techniques (Hückel, GNM, ANM, complete distance geometry, proper rigid point superposition, supplied point-mass descriptors, reduced point-charge Coulomb descriptors, reduced Debye point scattering, signed torsion geometry, Morse bond graph, class-preserving graph automorphisms, raw pair-distance histograms, sampled sphere-union geometry, and the Coulomb-matrix spectrum). Entries are not twenty-five distinct external libraries. Upstream browser capability is not project integration or independent scientific qualification.",
   "statusDefinitions": {
     "implemented": "Integrated, locally runnable browser adapter; only this status appears in the runnable solver registry.",
     "research-only": "Local browser path is documented, but this project has not integrated or independently qualified it.",
@@ -15,7 +15,7 @@
       "domain": "Small-molecule geometry and energy",
       "execution": "local-browser",
       "implementationStatus": "implemented",
-      "proofStatus": "The existing default MMFF94 route passed the packaged hosted Chrome pilot; the proposed MMFF94s and MMFF94s+ selections remain subject to hosted validation, with no table accuracy ranking.",
+      "proofStatus": "The existing default MMFF94 route passed a packaged hosted Chrome pilot; bounded conformer-ensemble behavior is proposed and awaits packaged and published browser verification. MMFF94s and MMFF94s+ selections have no table accuracy ranking.",
       "primaryLinks": [
         {
           "label": "OpenChemLib browser examples",
@@ -511,7 +511,7 @@
       "domain": "Sampled geometric union of caller-defined spheres",
       "execution": "local-browser-javascript",
       "implementationStatus": "implemented",
-      "proofStatus": "The numeric core passed its 11 owned tests. Adapter validation, full-radius display, and packaged/published Chrome verification remain pending; no route acceptance or display success is claimed.",
+      "proofStatus": "Source 905f4bba and run 180 passed packaged and published Chrome plus root-scoped release acceptance on 9 December 2026. Ordinary representative rendering and bounded numeric/worker checks are qualified; extreme-span and full-range visibility remain unverified. The manual two-sphere overlap check returned 18.861827767841845 Å² and rendered both full-radius spheres. This is a bounded geometry/display check, not physical SASA, a global-error bound, or experimental accuracy.",
       "primaryLinks": [{"label": "Crystal Developer README · sphere-union method and limits", "url": "https://github.com/wowo515151/crystal-developer/blob/main/dataviewer/solvers/README.md#first-party-sphere-union-area"}],
       "reason": "An original first-party deterministic sample estimate for the exposed area of caller-defined expanded spheres. It uses generic centers, labels, radii, and an optional synthetic probe. The display shows full overlapping spheres, not a union-surface mesh. Widely separated sites can render small; use zoom to inspect them, and extreme-span per-sphere visibility is unverified. It makes no atom assignment, chemistry, physical solvent, hydration, physical SASA, global-error, or experimental-accuracy claim."
     },
@@ -521,8 +521,8 @@
       "domain": "Molecular structure representation",
       "execution": "local-browser-javascript",
       "implementationStatus": "implemented",
-      "proofStatus": "Eight first-party core/contract/adapter tests passed once against frozen analytic references. The actual module worker, packaged Chrome page, and published-origin route remain unverified; hosted checks are required before route qualification. Source evidence and check dates remain pending root review.",
-      "primaryLinks": [{"label":"Crystal Developer method and limits (planned; unverified)","url":"https://github.com/wowo515151/crystal-developer/blob/main/dataviewer/solvers/README.md#first-party-coulomb-matrix-spectrum"}],
+      "proofStatus": "Source 905f4bba and run 180 passed packaged and published Chrome plus root-scoped release acceptance on 9 December 2026. For the exact two-site H2 input, the bounded descriptor reports trace 1, Frobenius norm 1, and eigenvalues 0 and 1 with two visible atoms. This supports only the bounded descriptor contract, not molecular energy, force, optimization, unique identity, chirality, or accuracy prediction.",
+      "primaryLinks": [{"label":"Crystal Developer method and limits","url":"https://github.com/wowo515151/crystal-developer/blob/main/dataviewer/solvers/README.md#first-party-coulomb-matrix-spectrum"}],
       "reason": "An original first-party sorted eigenvalue representation of the explicit Coulomb matrix for caller-supplied atomic numbers and coordinates. It is a compact invariant descriptor, not a molecular energy, force, optimization, unique identity, chirality, or accuracy prediction. Widely separated atoms can render small; use zoom to inspect them, and full-range visibility is unverified."
     }
   ],
@@ -648,3 +648,5 @@
     }
   ]
 }
+
+

@@ -61,10 +61,10 @@ const openChemLibMMFF94Examples = [
 export const solverRegistry = Object.freeze([Object.freeze({
   id: 'openchemlib-mmff94',
   name: 'OpenChemLib MMFF94-family table minimizer',
-  description: 'Parse one SMILES string, add explicit hydrogens, generate a starting geometry, and minimize with a selected MMFF94-family force-field table (MMFF94 by default) in a dedicated browser worker.',
+  description: 'Parse one SMILES string, add explicit hydrogens, generate a starting geometry, and minimize with a selected MMFF94-family force-field table (MMFF94 by default) in a dedicated browser worker. Optionally minimize and rank up to four seeded generated candidates.',
   status: 'Browser adapter',
   browserExecution: 'The OpenChemLib JavaScript package is loaded as a pinned same-origin module and runs in a disposable browser worker.',
-  outputEvidence: 'Reports initial and minimized energy for the selected MMFF94-family table, the selected table in provenance, minimizer return code, atom count, and minimized XYZ.',
+  outputEvidence: 'Default one-candidate runs report initial and minimized energy. Optional bounded ensemble runs report every candidate status, finite successful candidate energies, selected-table provenance, and the lowest-energy successful sampled candidate as XYZ.',
   inputExample: { smiles: 'CCO', maxIterations: 1000 },
   curatedExamples: openChemLibMMFF94Examples,
   evidence: [
@@ -78,7 +78,9 @@ export const solverRegistry = Object.freeze([Object.freeze({
   licenseUrl: '../../assets/solvers/openchemlib-LICENSE.txt',
   limits: [
     'This is a molecular mechanics force-field minimization, not an electronic-structure or quantum-chemistry calculation.',
-    'One starting conformer is minimized; no ensemble ranking or global-minimum search is performed.',
+    'When conformerCount is omitted or 1, one starting conformer is minimized; no ensemble ranking or global-minimum search is performed.',
+    'Optional conformerCount accepts 2–4 generated candidates with fixed seeds 1–4; omitted or 1 preserves the original single-seed path. Ensembles require at most 24 heavy atoms and maxIterations 50–1000 per candidate. Candidates may duplicate; failures, including nonfinite energy differences, are reported and only finite, converged candidates are ranked. If none succeed, the run fails with all attempt statuses.',
+    'An ensemble minimum is only the lowest energy among this bounded generated sample under one selected MMFF94-family table. It does not establish a global minimum, conformer uniqueness, equilibrium populations, experimental structure, binding affinity, or quantum accuracy.',
     'Only SMILES input is accepted by this first adapter. Unparameterized chemistry is reported as an error without substituting another method.',
     'The energy zero is force-field dependent; use it for comparisons only under matching modeling conditions.',
     'forceFieldTable accepts MMFF94, MMFF94s, or MMFF94s+; omission defaults to MMFF94. This selector does not rank accuracy.',
@@ -762,7 +764,7 @@ Object.freeze({
   ],
   evidence: [{ title: 'Crystal Developer · first-party Coulomb-spectrum method and limits',
     url: 'https://github.com/wowo515151/crystal-developer/blob/main/dataviewer/solvers/README.md#first-party-coulomb-matrix-spectrum',
-    checkedAt: 'pending-root-review' }],
+    checkedAt: '2026-12-09' }],
   licenseNotice: 'The original first-party Coulomb-spectrum contract, core, adapter, and worker are covered by the existing repository MIT License.',
   licenseUrl: '../../LICENSE',
   limits: [
@@ -793,3 +795,5 @@ export function getCuratedExample(solverId, exampleId) {
   const example = entry?.curatedExamples?.find(item => item.id === exampleId);
   return example ? { id: example.id, label: example.label, input: structuredClone(example.input) } : null;
 }
+
+
