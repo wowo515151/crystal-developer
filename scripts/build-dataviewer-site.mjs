@@ -12,9 +12,13 @@ import { compactSiteReleaseDatasetSummary } from './compact-site-release-summary
 import { stageSolverPackages } from './stage-solver-packages.mjs';
 import { publishQftRHFSTO3GRuntime } from './publish-qft-rhf-runtime.mjs';
 import { copyPublicSolverRuntimeStages } from './copy-public-solver-runtimes.mjs';
+import { installBuildDiagnosticHandler, setBuildDiagnosticContext } from './build-diagnostic.mjs';
 
 // Keep the native runner boundary before invoking the existing release builder.
+installBuildDiagnosticHandler();
+setBuildDiagnosticContext('hosted-preflight');
 assertHostedEnvironment();
+setBuildDiagnosticContext('r1-workbench');
 assert.equal(process.env.RELEASE_PROFILE, 'r1', 'DataViewer site uses the R1 native build');
 assert.equal(process.env.RELEASE_R1_ENABLED, 'true', 'DataViewer site requires explicit R1 enablement');
 
@@ -24,11 +28,13 @@ const evidenceDir = path.resolve(root, 'dataviewer-evidence');
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const writeJson = (name, value) => writeFileSync(path.join(dist, name), JSON.stringify(value, null, 2) + '\n');
 
+setBuildDiagnosticContext('r1-workbench');
 execFileSync(process.execPath, ['scripts/build-release.mjs'], { cwd: root, stdio: 'inherit', env: process.env });
 assert.ok(existsSync(path.join(dist, 'index.html')), 'existing build must produce workbench at index.html');
 assert.ok(existsSync(path.join(root, 'dataviewer-portal.html')), 'first-party portal is required');
 assert.ok(existsSync(path.join(root, 'dataviewer/index.html')), 'first-party DataViewer is required');
 
+setBuildDiagnosticContext('site-assets');
 renameSync(path.join(dist, 'index.html'), path.join(dist, 'workbench.html'));
 cpSync(path.join(root, 'dataviewer-portal.html'), path.join(dist, 'index.html'));
 const projectLicensePath = path.join(root, 'LICENSE');
@@ -50,6 +56,7 @@ const molDir = path.join(dist, 'assets');
 mkdirSync(molDir, { recursive: true });
 cpSync(molPath, path.join(molDir, 'dataviewer-3dmol.js'));
 const solverPackages = await stageSolverPackages(dist);
+setBuildDiagnosticContext('qft-runtime');
 const qftPinManifestPath = path.join(root, 'solver-pipeline/qft-rhf-sto3g-runtime.json');
 const qftPinManifest = JSON.parse(readFileSync(qftPinManifestPath, 'utf8'));
 const qftRuntime = publishQftRHFSTO3GRuntime({
@@ -58,11 +65,13 @@ const qftRuntime = publishQftRHFSTO3GRuntime({
   sourceCommit: process.env.GITHUB_SHA,
   pin: qftPinManifest,
 });
+setBuildDiagnosticContext('public-runtime-copy');
 const publicSolverRuntimes = copyPublicSolverRuntimeStages({ runnerTemp: process.env.RUNNER_TEMP,
   siteRoot: dist, sourceCommit: process.env.GITHUB_SHA, runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT });
 
 // Acquired data are validated independently of numerical solvers. The original
 // archived reference fields retain their bytes and historical provenance.
+setBuildDiagnosticContext('electronic-data');
 const orbitalEvidencePath = path.join(root, 'electronic-evidence/report.json');
 const baselineFixture = path.join(root, 'electronic-pipeline/fixtures/baseline-728871');
 stageVerifiedElectronicBaseline({ sourceRoot: baselineFixture, destinationRoot: path.join(dist, 'dataviewer/orbitals'),
@@ -79,6 +88,7 @@ const validated = validateElectronicPackage({ siteRoot: dist, evidencePath: orbi
     workflowRunAttempt: process.env.GITHUB_RUN_ATTEMPT } });
 const orbitalManifest = validated.manifest, orbitalManifestBytes = validated.manifestBytes;
 const orbitalNoticesBytes = validated.noticesBytes, orbitalSummary = validated.summary;
+setBuildDiagnosticContext('catalogue-fixture-gates');
 const solverCataloguePath = path.join(dist, 'dataviewer/solvers/catalogue.json');
 const solverCatalogueBytes = readFileSync(solverCataloguePath);
 const solverCatalogue = JSON.parse(solverCatalogueBytes);
@@ -420,6 +430,7 @@ function walk(directory, collected = [], prefix = '') {
   }
   return collected;
 }
+setBuildDiagnosticContext('site-inventory');
 const files = walk(dist);
 const record = {
   schema: 1,

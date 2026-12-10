@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { readPackageArchive, stageSolverPackages, validateSolverPackageArchive, validateSolverPackageSpecification } from '../scripts/stage-solver-packages.mjs';
+import { currentBuildDiagnosticContext, formatBuildDiagnostic, setBuildDiagnosticContext } from '../scripts/build-diagnostic.mjs';
 
 function fixture(name, content = 'verified fixture', type = '0') {
   const header = Buffer.alloc(512);
@@ -123,4 +125,107 @@ test('synthetic RDKit archive verification checks metadata, optional/peer depend
   }
   const altered = Buffer.from(bytes); altered[20] ^= 1;
   assert.throws(() => readPackageArchive(altered, integrity), /integrity mismatch/u);
+});
+
+
+test('build diagnostic annotations expose only a fixed title and allowlisted stage/code pair', () => {
+  assert.equal(formatBuildDiagnostic('archive-integrity'),
+    '::error title=CrystalDeveloper bounded build diagnostic::stage=archive-integrity;code=PACKAGE_ARCHIVE_INTEGRITY_FAILED');
+  assert.throws(() => formatBuildDiagnostic('untrusted-package-path'), /unknown bounded build diagnostic stage/u);
+  assert.throws(() => setBuildDiagnosticContext('untrusted-package-path'), /unknown bounded build diagnostic stage/u);
+});
+
+test('fatal build error emits one safe annotation and suppresses arbitrary exception text', () => {
+  const diagnosticUrl = new URL('../scripts/build-diagnostic.mjs', import.meta.url).href;
+  const childSource = `import { installBuildDiagnosticHandler, setBuildDiagnosticContext } from ${JSON.stringify(diagnosticUrl)};\n`
+    + `installBuildDiagnosticHandler(); setBuildDiagnosticContext('required-member');\n`
+    + `throw new Error('SECRET_PACKAGE_MEMBER_AND_PATH');\n`;
+  const childEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
+    ['PATH', 'SYSTEMROOT', 'WINDIR', 'TEMP', 'TMP', 'TMPDIR'].includes(key.toUpperCase())));
+  childEnv.GITHUB_ACTIONS = 'false';
+  const child = spawnSync(process.execPath, ['--input-type=module', '--eval', childSource], {
+    encoding: 'utf8', timeout: 5000, env: childEnv,
+  });
+  assert.equal(child.status, 1);
+  assert.equal(child.stdout,
+    '::error title=CrystalDeveloper bounded build diagnostic::stage=required-member;code=PACKAGE_REQUIRED_MEMBER_MISSING\n');
+  assert.equal(child.stderr, '');
+  assert.equal(child.stdout.includes('SECRET_PACKAGE_MEMBER_AND_PATH'), false);
+});
+
+test('package validation sets safe diagnostic context for manifest, integrity, archive, member and license guards', () => {
+  assert.throws(() => validateSolverPackageSpecification({ ...rdkitSpecification, url: 'https://invalid.example/source.tgz' }));
+  assert.deepEqual(currentBuildDiagnosticContext(), { stage: 'package-manifest', code: 'PACKAGE_MANIFEST_INVALID' });
+  const [bytes, integrity] = archiveFixture([
+    ['package/package.json', JSON.stringify({ name: '@rdkit/rdkit', version: '2026.9.3', license: 'BSD-3-Clause', dependencies: {} })],
+    ['package/dist/RDKit_minimal.js', 'wrapper bytes'],
+    ['package/dist/RDKit_minimal.wasm', 'wasm bytes'],
+    ['package/dist/RDKit_minimal.d.ts', 'types bytes'],
+    ['package/LICENSE', 'Copyright (c) fixture\nBSD 3-Clause License\nRedistribution and use permitted.\n'],
+  ]);
+  const altered = Buffer.from(bytes); altered[20] ^= 1;
+  assert.throws(() => readPackageArchive(altered, integrity), /integrity mismatch/u);
+  assert.deepEqual(currentBuildDiagnosticContext(), { stage: 'archive-integrity', code: 'PACKAGE_ARCHIVE_INTEGRITY_FAILED' });
+
+  const invalidCompressed = Buffer.from('not a gzip archive');
+  const invalidIntegrity = 'sha512-' + createHash('sha512').update(invalidCompressed).digest('base64');
+  assert.throws(() => readPackageArchive(invalidCompressed, invalidIntegrity));
+  assert.deepEqual(currentBuildDiagnosticContext(), { stage: 'archive-format', code: 'PACKAGE_ARCHIVE_FORMAT_INVALID' });
+
+  const badMetadata = new Map([
+    ['package/package.json', Buffer.from('{ malformed package metadata')],
+    ['package/dist/RDKit_minimal.js', Buffer.from('wrapper bytes')],
+    ['package/dist/RDKit_minimal.wasm', Buffer.from('wasm bytes')],
+    ['package/dist/RDKit_minimal.d.ts', Buffer.from('types bytes')],
+    ['package/LICENSE', Buffer.from('Copyright (c) fixture\nBSD 3-Clause License\nRedistribution and use permitted.\n')],
+  ]);
+  assert.throws(() => validateSolverPackageArchive(rdkitSpecification, badMetadata));
+  assert.deepEqual(currentBuildDiagnosticContext(), { stage: 'package-metadata', code: 'PACKAGE_METADATA_INVALID' });
+
+  const missingRequired = new Map([
+    ['package/package.json', Buffer.from(JSON.stringify({ name: '@rdkit/rdkit', version: '2026.9.3', license: 'BSD-3-Clause', dependencies: {} }))],
+    ['package/dist/RDKit_minimal.js', Buffer.from('wrapper bytes')],
+    ['package/dist/RDKit_minimal.wasm', Buffer.from('wasm bytes')],
+    ['package/LICENSE', Buffer.from('Copyright (c) fixture\nBSD 3-Clause License\nRedistribution and use permitted.\n')],
+  ]);
+  assert.throws(() => validateSolverPackageArchive(rdkitSpecification, missingRequired));
+  assert.deepEqual(currentBuildDiagnosticContext(), { stage: 'required-member', code: 'PACKAGE_REQUIRED_MEMBER_MISSING' });
+
+  const missingSelected = new Map([
+    ['package/package.json', Buffer.from(JSON.stringify({ name: '@rdkit/rdkit', version: '2026.9.3', license: 'BSD-3-Clause', dependencies: {} }))],
+    ['package/dist/RDKit_minimal.wasm', Buffer.from('wasm bytes')],
+    ['package/dist/RDKit_minimal.d.ts', Buffer.from('types bytes')],
+    ['package/LICENSE', Buffer.from('Copyright (c) fixture\nBSD 3-Clause License\nRedistribution and use permitted.\n')],
+  ]);
+  assert.throws(() => validateSolverPackageArchive(rdkitSpecification, missingSelected));
+  assert.deepEqual(currentBuildDiagnosticContext(), { stage: 'selected-member', code: 'PACKAGE_SELECTED_MEMBER_MISSING' });
+
+  const missingLicense = new Map([
+    ['package/package.json', Buffer.from(JSON.stringify({ name: '@rdkit/rdkit', version: '2026.9.3', license: 'BSD-3-Clause', dependencies: {} }))],
+    ['package/dist/RDKit_minimal.js', Buffer.from('wrapper bytes')],
+    ['package/dist/RDKit_minimal.wasm', Buffer.from('wasm bytes')],
+    ['package/dist/RDKit_minimal.d.ts', Buffer.from('types bytes')],
+  ]);
+  assert.throws(() => validateSolverPackageArchive(rdkitSpecification, missingLicense));
+  assert.deepEqual(currentBuildDiagnosticContext(), { stage: 'license-notice', code: 'PACKAGE_LICENSE_INVALID' });
+
+  const badLicense = new Map([
+    ['package/package.json', Buffer.from(JSON.stringify({ name: '@rdkit/rdkit', version: '2026.9.3', license: 'BSD-3-Clause', dependencies: {} }))],
+    ['package/dist/RDKit_minimal.js', Buffer.from('wrapper bytes')],
+    ['package/dist/RDKit_minimal.wasm', Buffer.from('wasm bytes')],
+    ['package/dist/RDKit_minimal.d.ts', Buffer.from('types bytes')],
+    ['package/LICENSE', Buffer.from('license notice missing required text')],
+  ]);
+  assert.throws(() => validateSolverPackageArchive(rdkitSpecification, badLicense));
+  assert.deepEqual(currentBuildDiagnosticContext(), { stage: 'license-notice', code: 'PACKAGE_LICENSE_INVALID' });
+});
+
+
+test('R1 builder sets bounded diagnostic contexts before owned failure phases', () => {
+  const builder = readFileSync(new URL('../scripts/build-dataviewer-site.mjs', import.meta.url), 'utf8');
+  assert.match(builder, /installBuildDiagnosticHandler\(\);/u);
+  assert.match(builder, /setBuildDiagnosticContext\('r1-workbench'\);\s*assert\.equal\(process\.env\.RELEASE_PROFILE/u);
+  assert.match(builder, /setBuildDiagnosticContext\('r1-workbench'\);\s*execFileSync/u);
+  assert.match(builder, /setBuildDiagnosticContext\('catalogue-fixture-gates'\);\s*const solverCataloguePath/u);
+  assert.match(builder, /setBuildDiagnosticContext\('site-inventory'\);\s*const files = walk\(dist\)/u);
 });

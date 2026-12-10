@@ -5,6 +5,7 @@ import { gunzipSync } from 'node:zlib';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assertHostedEnvironment } from './acquisition.mjs';
+import { setBuildDiagnosticContext } from './build-diagnostic.mjs';
 
 const MAX_ARCHIVE = 8 * 1024 * 1024;
 const MAX_EXPANDED = 16 * 1024 * 1024;
@@ -23,6 +24,7 @@ const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const string = bytes => bytes.toString('utf8').split('\0', 1)[0];
 
 export function validateSolverPackageSpecification(specification) {
+  setBuildDiagnosticContext('package-manifest');
   assert.ok(specification && typeof specification === 'object' && !Array.isArray(specification));
   assert.ok(typeof specification.name === 'string'
     && (/^[a-z][a-z0-9-]*$/u.test(specification.name) || specification.name === RDKIT_NAME),
@@ -50,6 +52,7 @@ export function validateSolverPackageSpecification(specification) {
 
 export function validateSolverPackageArchive(specification, members) {
   validateSolverPackageSpecification(specification);
+  setBuildDiagnosticContext('package-metadata');
   assert.ok(members instanceof Map, 'verified package members must be a Map');
   const metadataText = members.get('package/package.json')?.toString('utf8') || '{}';
   const metadata = JSON.parse(metadataText);
@@ -60,16 +63,20 @@ export function validateSolverPackageArchive(specification, members) {
     for (const key of ['optionalDependencies', 'peerDependencies']) {
       assert.equal(Object.keys(metadata[key] || {}).length, 0, `RDKit ${key} require separate review`);
     }
+    setBuildDiagnosticContext('selected-member');
     for (const member of Object.keys(specification.members)) {
+      setBuildDiagnosticContext(member === 'package/LICENSE' ? 'license-notice' : 'selected-member');
       const content = members.get(member);
       assert.ok(content?.length > 0 && content.length <= MAX_EXPANDED, `missing or oversized selected RDKit member ${member}`);
     }
+    setBuildDiagnosticContext('required-member');
     const verifiedOnlyMembers = [];
     for (const member of specification.requiredMembers) {
       const content = members.get(member);
       assert.ok(content?.length > 0 && content.length <= MAX_EXPANDED, `missing or oversized required RDKit member ${member}`);
       verifiedOnlyMembers.push({ member, bytes: content.length, sha256: sha256(content), published: false });
     }
+    setBuildDiagnosticContext('license-notice');
     const license = members.get('package/LICENSE');
     const licenseText = license?.toString('utf8') || '';
     assert.ok(license?.length > 0 && /copyright/iu.test(licenseText)
@@ -83,9 +90,11 @@ export function validateSolverPackageArchive(specification, members) {
 // Read ordinary npm tar members into bounded memory. Nothing is extracted as
 // filesystem paths, and no archive member or installation hook is executed.
 export function readPackageArchive(bytes, integrity) {
+  setBuildDiagnosticContext('archive-integrity');
   assert.ok(Buffer.isBuffer(bytes) && bytes.length > 0 && bytes.length <= MAX_ARCHIVE);
   assert.match(integrity, /^sha512-[A-Za-z0-9+/]{86}==$/u);
   assert.equal('sha512-' + createHash('sha512').update(bytes).digest('base64'), integrity, 'solver package integrity mismatch');
+  setBuildDiagnosticContext('archive-format');
   const tar = gunzipSync(bytes, { maxOutputLength: MAX_EXPANDED });
   const members = new Map();
   let offset = 0, finished = false;
@@ -122,6 +131,7 @@ export function readPackageArchive(bytes, integrity) {
 }
 
 async function fetchBounded(url) {
+  setBuildDiagnosticContext('package-fetch');
   const response = await fetch(url, { redirect: 'error', credentials: 'omit', signal: AbortSignal.timeout(30_000) });
   assert.equal(response.status, 200);
   const chunks = []; let total = 0;
@@ -139,7 +149,9 @@ async function fetchBounded(url) {
 }
 
 export async function stageSolverPackages(siteRoot, manifestPath = 'solver-pipeline/packages.json') {
+  setBuildDiagnosticContext('hosted-preflight');
   assertHostedEnvironment();
+  setBuildDiagnosticContext('package-manifest');
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
   assert.equal(manifest.schema, 1); assert.ok(manifest.packages.length > 0 && manifest.packages.length <= 20);
   for (const specification of manifest.packages) validateSolverPackageSpecification(specification);
@@ -153,6 +165,7 @@ export async function stageSolverPackages(siteRoot, manifestPath = 'solver-pipel
     const members = readPackageArchive(archive, specification.integrity);
     const { metadata, verifiedOnlyMembers } = validateSolverPackageArchive(specification, members);
     const files = [];
+    setBuildDiagnosticContext('package-publication');
     for (const [member, filename] of Object.entries(specification.members)) {
       assert.match(filename, /^[A-Za-z0-9][A-Za-z0-9._-]*$/u);
       assert.ok(!destinations.has(filename), 'duplicate published asset'); destinations.add(filename);
