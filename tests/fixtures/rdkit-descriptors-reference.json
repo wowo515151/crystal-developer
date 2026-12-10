@@ -1,0 +1,75 @@
+{
+  "schema": "rdkit-supplied-structure-descriptor-fixture/v1",
+  "provenance": "Original hand-authored V2000 records. No acquired structures, outputs, or package code.",
+  "inputProtocol": {
+    "exactFields": [
+      "molBlock"
+    ],
+    "coordinateUnits": "angstrom",
+    "viewerPassThrough": "The exact original molBlock string is returned for display."
+  },
+  "conventionalAtomicWeightsDa": {
+    "H": 1.008,
+    "C": 12.011,
+    "O": 15.999,
+    "source": "Conventional rounded CIAAW atomic weights recorded by the accepted route plan; references are independent hand sums, not observed RDKit values."
+  },
+  "tolerances": {
+    "averageMolecularWeightDaAbsolute": 0.001,
+    "relative": 0,
+    "rationale": "The conventional element weights are stated to 0.001 Da; the absolute tolerance is one last-place unit for summing at most six explicitly listed atoms in these fixtures. This is frozen before hosted runtime scoring."
+  },
+  "cases": [
+    {
+      "id": "rdkit-water-v2000",
+      "label": "Water · supplied 3D V2000",
+      "formula": "H2O",
+      "atomCount": 3,
+      "bondCount": 2,
+      "expectedAverageMolecularWeightDa": 18.015,
+      "independentHandSum": "2×1.008 + 15.999 = 18.015 Da",
+      "input": {
+        "molBlock": "water\nCrystalDeveloper 3D\nHand-authored supplied-geometry fixture\n  3  2  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 O      0  0  0  0  0  0  0  0  0  0  0\n    0.9572    0.0000    0.0000 H      0  0  0  0  0  0  0  0  0  0  0\n   -0.2400    0.9266    0.0000 H      0  0  0  0  0  0  0  0  0  0  0\n  1  2  1  0\n  1  3  1  0\nM  END\n"
+      }
+    },
+    {
+      "id": "rdkit-methane-v2000",
+      "label": "Methane · nonplanar supplied 3D V2000",
+      "formula": "CH4",
+      "atomCount": 5,
+      "bondCount": 4,
+      "expectedAverageMolecularWeightDa": 16.043,
+      "independentHandSum": "12.011 + 4×1.008 = 16.043 Da",
+      "input": {
+        "molBlock": "methane\nCrystalDeveloper 3D\nHand-authored supplied-geometry fixture\n  5  4  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 C      0  0  0  0  0  0  0  0  0  0  0\n    0.6290    0.6290    0.6290 H      0  0  0  0  0  0  0  0  0  0  0\n   -0.6290   -0.6290    0.6290 H      0  0  0  0  0  0  0  0  0  0  0\n   -0.6290    0.6290   -0.6290 H      0  0  0  0  0  0  0  0  0  0  0\n    0.6290   -0.6290   -0.6290 H      0  0  0  0  0  0  0  0  0  0  0\n  1  2  1  0\n  1  3  1  0\n  1  4  1  0\n  1  5  1  0\nM  END\n"
+      }
+    },
+    {
+      "id": "rdkit-ethene-v2000",
+      "label": "Ethene · supplied 3D V2000",
+      "formula": "C2H4",
+      "atomCount": 6,
+      "bondCount": 5,
+      "expectedAverageMolecularWeightDa": 28.054,
+      "independentHandSum": "2×12.011 + 4×1.008 = 28.054 Da",
+      "input": {
+        "molBlock": "ethene\nCrystalDeveloper 3D\nHand-authored supplied-geometry fixture\n  6  5  0  0  0  0  0  0  0  0999 V2000\n   -0.6700    0.0000    0.0000 C      0  0  0  0  0  0  0  0  0  0  0\n    0.6700    0.0000    0.0000 C      0  0  0  0  0  0  0  0  0  0  0\n   -1.2300    0.9300    0.0000 H      0  0  0  0  0  0  0  0  0  0  0\n   -1.2300   -0.9300    0.0000 H      0  0  0  0  0  0  0  0  0  0  0\n    1.2300    0.9300    0.0000 H      0  0  0  0  0  0  0  0  0  0  0\n    1.2300   -0.9300    0.0000 H      0  0  0  0  0  0  0  0  0  0  0\n  1  2  2  0\n  1  3  1  0\n  1  4  1  0\n  2  5  1  0\n  2  6  1  0\nM  END\n"
+      }
+    }
+  ],
+  "limitations": [
+    "All fixture hydrogens are explicit and satisfy the listed valences; no implicit hydrogen is needed for these reference sums.",
+    "The metric is RDKit average molecular weight, not energy or a physical prediction.",
+    "Methane supplies the nonplanar coordinate fixture; coordinates are illustrative caller data, not a geometry validation claim."
+  ],
+  "formattingCorrection": {
+    "fromRawFixture": {
+      "path": ".runtime/rdkit-descriptors-proposal-v6/evidence/preparation/rdkit-descriptor-fixture-v5.raw.bin",
+      "bytes": 3794,
+      "sha256": "229d0c81293f187a2a3f20935018abeb40038fd25552a5a153af73c1fba851e9"
+    },
+    "kind": "V2000 fixed-column serialization correction only",
+    "preserved": "all coordinate values, element records, atom and bond topology, formulas, hand-calculated mass references, and frozen tolerances",
+    "target": "counts use eleven width-three fields followed by a one-character spacer and V2000 version (six columns); atom records use 10-character F10.4 coordinates, a width-three element field, blank dd field, and eleven width-three zero property fields; bond records use four width-three decimal fields"
+  }
+}

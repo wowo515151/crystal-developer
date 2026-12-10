@@ -30,17 +30,26 @@ test('every registered adapter has reviewed source evidence and empty graph evid
   assert.equal(coulombSpectrum.evidence[0].checkedAt, '2026-12-09', 'accepted Source 905/run 180 evidence check date');
 });
 
-test('published catalogue distinguishes twenty integrated routes, deferred candidates, and archived history', () => {
+test('published catalogue distinguishes twenty-one integrated routes, deferred candidates, and archived history', () => {
   assert.equal(catalogue.schema, 1);
-  assert.equal(catalogue.candidates.length, 25);
+  assert.equal(catalogue.candidates.length, 26);
   const ids = catalogue.candidates.map(candidate => candidate.id);
-  assert.equal(new Set(ids).size, 25);
+  assert.equal(new Set(ids).size, 26);
   const implemented = catalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented');
   assert.deepEqual(publicSolverList().map(entry => entry.id).sort(), implemented.map(candidate => candidate.id).sort(),
-    'runnable registry and catalogue must contain the same twenty integrated routes');
+    'runnable registry and catalogue must contain the same twenty-one integrated routes');
   assert.deepEqual(implemented.map(candidate => candidate.id), [
-    'openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-pair-distance-histogram', 'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph', 'first-party-graph-automorphism', 'first-party-sphere-union-area', 'first-party-coulomb-matrix-spectrum',
+    'openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-pair-distance-histogram', 'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph', 'first-party-graph-automorphism', 'first-party-sphere-union-area', 'first-party-coulomb-matrix-spectrum', 'rdkitjs-structural-descriptors',
   ]);
+  const rdkitCandidate = implemented.find(candidate => candidate.id === 'rdkitjs-structural-descriptors');
+  assert.ok(rdkitCandidate);
+  assert.match(rdkitCandidate.proofStatus, /Source-only proposal.*No RDKit archive bytes, license notice, real runtime, packaged Chrome, published Chrome, or release identity have been verified/u);
+  assert.match(rdkitCandidate.reason, /exact input block.*no energy.*scientific accuracy claim/u);
+  const rdkitRoute = getSolver('rdkitjs-structural-descriptors');
+  assert.equal(typeof rdkitRoute.run, 'function');
+  assert.equal(rdkitRoute.curatedExamples.length, 3);
+  assert.deepEqual(Object.keys(rdkitRoute.inputExample), ['molBlock']);
+  assert.equal(rdkitRoute.licenseNotice.includes('must independently confirm'), true);
   const coulombSpectrum = implemented.find(candidate => candidate.id === 'first-party-coulomb-matrix-spectrum');
   assert.ok(coulombSpectrum);
   assert.match(coulombSpectrum.proofStatus, /Source 905f4bba and run 180 passed packaged and published Chrome plus root-scoped release acceptance on 9 December 2026.*For the exact two-site H2 input.*trace 1.*Frobenius norm 1.*eigenvalues 0 and 1.*two visible atoms.*not molecular energy, force, optimization, unique identity, chirality, or accuracy prediction/u);
@@ -233,8 +242,9 @@ test('published catalogue distinguishes twenty integrated routes, deferred candi
   assert.ok(webgpu.primaryLinks.some(link => link.url === 'https://github.com/abgnydn/webgpu-q'));
   assert.equal(webgpu.history.previousCandidate.id, 'webgpu-q');
   assert.match(webgpu.reason, /general webgpu-q entry was a broader route deferral/u);
-  assert.ok(catalogue.scope.includes('Twenty-five current candidate entries have primary-source evidence describing browser execution'));
-  assert.ok(catalogue.scope.includes('not twenty-five distinct external libraries'));
+  assert.ok(catalogue.scope.includes('Twenty-six current candidate entries have primary-source evidence describing browser execution'));
+  assert.ok(catalogue.scope.includes('seven external engines and fourteen original first-party techniques'));
+  assert.ok(catalogue.scope.includes('not twenty-six distinct external libraries'));
   assert.equal(catalogue.archivedCandidates.length, 7);
   const archivedAlphaFold = catalogue.archivedCandidates[0];
   assert.equal(archivedAlphaFold.id, 'alphafold3-server');

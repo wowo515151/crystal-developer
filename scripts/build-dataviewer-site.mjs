@@ -82,14 +82,17 @@ const orbitalNoticesBytes = validated.noticesBytes, orbitalSummary = validated.s
 const solverCataloguePath = path.join(dist, 'dataviewer/solvers/catalogue.json');
 const solverCatalogueBytes = readFileSync(solverCataloguePath);
 const solverCatalogue = JSON.parse(solverCatalogueBytes);
-assert.equal(solverCatalogue.candidates?.length, 25, 'release must publish the full reviewed browser solver catalogue');
+assert.equal(solverCatalogue.candidates?.length, 26, 'release must publish the full reviewed browser solver catalogue');
 assert.deepEqual(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented').map(candidate => candidate.id),
-  ['openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-pair-distance-histogram', 'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph', 'first-party-graph-automorphism', 'first-party-sphere-union-area', 'first-party-coulomb-matrix-spectrum'], 'only the twenty registered local browser adapters are integrated in this release');
+  ['openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-pair-distance-histogram', 'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph', 'first-party-graph-automorphism', 'first-party-sphere-union-area', 'first-party-coulomb-matrix-spectrum', 'rdkitjs-structural-descriptors'], 'only the twenty-one registered local browser adapters are integrated in this release');
 assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'research-only').length, 0,
   'all research-only candidates must either be integrated or explicitly deferred for this release');
 assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 5);
 assert.equal(solverCatalogue.archivedCandidates?.length, 7, 'archived research history must remain separate from current catalogue counts');
 assert.deepEqual(solverCatalogue.archivedCandidates.map(candidate => candidate.id), ['alphafold3-server', 'terachem-cloud-tws', 'chemcompute-gamess', 'chemcompute-psi4', 'chemcompute-pyscf', 'alphafold2-gnps-browser', 'mace-simpleatom']);
+const rdkitCandidate = solverCatalogue.candidates.find(candidate => candidate.id === 'rdkitjs-structural-descriptors');
+assert.ok(rdkitCandidate && rdkitCandidate.implementationStatus === 'implemented');
+assert.match(rdkitCandidate.proofStatus, /Source-only proposal.*No RDKit archive bytes, license notice, real runtime, packaged Chrome, published Chrome, or release identity have been verified/u);
 assert.ok(solverCatalogue.archivedCandidates.find(candidate => candidate.id === 'terachem-cloud-tws')?.primaryLinks.some(link => link.url === 'https://tws.dev.mtzlab.com/guide.html'));
 assert.ok(solverCatalogue.archivedCandidates.find(candidate => candidate.id === 'chemcompute-pyscf')?.primaryLinks.some(link => link.url === 'https://chemcompute.org/pyscf'));
 const firstPartyGnmFixtures = [
@@ -271,6 +274,24 @@ const firstPartyCoulombMatrixSpectrumSourceGate = { sourceOnly: true, path: firs
   bytes: firstPartyCoulombMatrixSpectrumFixtureBytes.length, sha256: firstPartyCoulombMatrixSpectrumFixtureSha256,
   caseIds: firstPartyCoulombMatrixSpectrumFixture.cases.map(item => item.id),
   note: 'Frozen analytic development references for owned checks only. The fixture body is not copied into the public site.' };
+
+const rdkitDescriptorFixturePath = 'tests/fixtures/rdkit-descriptors-reference.json';
+const rdkitDescriptorFixtureBytes = readFileSync(path.join(root, rdkitDescriptorFixturePath));
+const rdkitDescriptorFixtureSha256 = sha256(rdkitDescriptorFixtureBytes);
+assert.equal(rdkitDescriptorFixtureSha256, '57354a3e1087813f7995f2937be883f463e4f94782743c9ba9eaafb033e8d37f', 'hand-authored RDKit descriptor fixture changed');
+assert.equal(rdkitDescriptorFixtureBytes.includes(0x0d), false, 'RDKit descriptor fixture must be LF-only');
+const rdkitDescriptorFixture = JSON.parse(rdkitDescriptorFixtureBytes.toString('utf8'));
+assert.equal(rdkitDescriptorFixture.schema, 'rdkit-supplied-structure-descriptor-fixture/v1');
+assert.deepEqual(rdkitDescriptorFixture.inputProtocol.exactFields, ['molBlock']);
+assert.deepEqual(rdkitDescriptorFixture.cases.map(item => item.id), ['rdkit-water-v2000', 'rdkit-methane-v2000', 'rdkit-ethene-v2000']);
+assert.deepEqual(rdkitDescriptorFixture.cases.map(item => [item.atomCount, item.bondCount, item.expectedAverageMolecularWeightDa]), [[3,2,18.015],[5,4,16.043],[6,5,28.054]]);
+assert.equal(rdkitDescriptorFixture.tolerances.averageMolecularWeightDaAbsolute, 0.001);
+const rdkitDescriptorSourceGate = { sourceOnly: true, path: rdkitDescriptorFixturePath, bytes: rdkitDescriptorFixtureBytes.length,
+  sha256: rdkitDescriptorFixtureSha256, caseIds: rdkitDescriptorFixture.cases.map(item => item.id),
+  explicitAtomCounts: rdkitDescriptorFixture.cases.map(item => item.atomCount), explicitBondCounts: rdkitDescriptorFixture.cases.map(item => item.bondCount),
+  independentMassReferencesDa: rdkitDescriptorFixture.cases.map(item => item.expectedAverageMolecularWeightDa),
+  absoluteToleranceDa: rdkitDescriptorFixture.tolerances.averageMolecularWeightDaAbsolute, rawBrowserObservations: 0,
+  note: 'Original hand sums from conventional rounded atomic weights, not observed RDKit outputs. This source gate does not qualify the runtime or route.' };
 const firstPartyHuckelFusedFixturePath = 'tests/fixtures/huckel-fused-graph-reference.json';
 const firstPartyHuckelFusedFixtureBytes = readFileSync(path.join(root, firstPartyHuckelFusedFixturePath));
 const firstPartyHuckelFusedFixtureSha256 = sha256(firstPartyHuckelFusedFixtureBytes);
@@ -545,7 +566,8 @@ const record = {
       tolerancePolicy: lammpsLJCuratedFixture.tolerancePolicy,
       note: 'Frozen analytic development references for the existing two-site reduced LJ route; fixture remains source-only and does not claim new-engine qualification or physical accuracy.' },
     firstPartySphereUnionReferenceSourceGate: sphereUnionFixtureSourceGate,
-    note: 'Current catalogue entries exclude separately preserved archived research history. Twenty routes are integrated: six external engines and fourteen original first-party techniques.' },
+    rdkitDescriptorSourceGate,
+    note: 'Current catalogue entries exclude separately preserved archived research history. Twenty-one routes are integrated: seven external engines and fourteen original first-party techniques. The RDKit source gate is not runtime qualification.' },
   orbitalLibrary: { path: 'dataviewer/orbitals/library.json', sha256: sha256(orbitalManifestBytes),
     sourceRepository: orbitalManifest.sourceRepository, sourceRef: orbitalManifest.sourceRef,
     sourceCommit: orbitalManifest.sourceCommit, workflowRunId: orbitalManifest.workflowRunId,

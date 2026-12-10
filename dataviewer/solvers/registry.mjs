@@ -2,6 +2,7 @@
 // been reviewed against public source evidence. Survey candidates are not yet
 // runnable adapters and must not be represented as such.
 import { runOpenChemLibMMFF94 } from './adapters/openchemlib-adapter.mjs';
+import { runRDKitDescriptors } from './adapters/rdkit-descriptors-adapter.mjs';
 import { runQftRHFSTO3G } from './adapters/qft-rhf-sto3g-adapter.mjs';
 import { runNmaJsGNM } from './adapters/nmajs-adapter.mjs';
 import { runOpenMMVariant } from './adapters/openmm-dispatcher.mjs';
@@ -58,6 +59,12 @@ const openChemLibMMFF94Examples = [
   { id: 'ocl-aniline-mmff94s', label: 'Aniline · MMFF94s table', input: { smiles: 'Nc1ccccc1', maxIterations: 1000, forceFieldTable: 'MMFF94s' } },
   { id: 'ocl-aniline-mmff94s-plus', label: 'Aniline · MMFF94s+ table', input: { smiles: 'Nc1ccccc1', maxIterations: 1000, forceFieldTable: 'MMFF94s+' } },
 ];
+const rdkitDescriptorExamples = [
+  {"id":"rdkit-water-v2000","label":"Water · supplied 3D V2000","input":{"molBlock":"water\nCrystalDeveloper 3D\nHand-authored supplied-geometry fixture\n  3  2  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 O      0  0  0  0  0  0  0  0  0  0  0\n    0.9572    0.0000    0.0000 H      0  0  0  0  0  0  0  0  0  0  0\n   -0.2400    0.9266    0.0000 H      0  0  0  0  0  0  0  0  0  0  0\n  1  2  1  0\n  1  3  1  0\nM  END\n"}},
+  {"id":"rdkit-methane-v2000","label":"Methane · nonplanar supplied 3D V2000","input":{"molBlock":"methane\nCrystalDeveloper 3D\nHand-authored supplied-geometry fixture\n  5  4  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 C      0  0  0  0  0  0  0  0  0  0  0\n    0.6290    0.6290    0.6290 H      0  0  0  0  0  0  0  0  0  0  0\n   -0.6290   -0.6290    0.6290 H      0  0  0  0  0  0  0  0  0  0  0\n   -0.6290    0.6290   -0.6290 H      0  0  0  0  0  0  0  0  0  0  0\n    0.6290   -0.6290   -0.6290 H      0  0  0  0  0  0  0  0  0  0  0\n  1  2  1  0\n  1  3  1  0\n  1  4  1  0\n  1  5  1  0\nM  END\n"}},
+  {"id":"rdkit-ethene-v2000","label":"Ethene · supplied 3D V2000","input":{"molBlock":"ethene\nCrystalDeveloper 3D\nHand-authored supplied-geometry fixture\n  6  5  0  0  0  0  0  0  0  0999 V2000\n   -0.6700    0.0000    0.0000 C      0  0  0  0  0  0  0  0  0  0  0\n    0.6700    0.0000    0.0000 C      0  0  0  0  0  0  0  0  0  0  0\n   -1.2300    0.9300    0.0000 H      0  0  0  0  0  0  0  0  0  0  0\n   -1.2300   -0.9300    0.0000 H      0  0  0  0  0  0  0  0  0  0  0\n    1.2300    0.9300    0.0000 H      0  0  0  0  0  0  0  0  0  0  0\n    1.2300   -0.9300    0.0000 H      0  0  0  0  0  0  0  0  0  0  0\n  1  2  2  0\n  1  3  1  0\n  1  4  1  0\n  2  5  1  0\n  2  6  1  0\nM  END\n"}},
+];
+
 export const solverRegistry = Object.freeze([Object.freeze({
   id: 'openchemlib-mmff94',
   name: 'OpenChemLib MMFF94-family table minimizer',
@@ -744,6 +751,32 @@ Object.freeze({
     'The viewer centers all supplied points for display and draws only supplied graph edges. It does not assign atoms, infer bonds, or claim point-group symmetry, physical degeneracy, energy, forces, or molecular accuracy.',
   ],
   run: runFirstPartyGraphAutomorphism,
+}),
+Object.freeze({
+  id: 'rdkitjs-structural-descriptors',
+  name: 'RDKit.js supplied-structure descriptors',
+  description: 'Parse one caller-supplied 3D V2000 MOL block and report explicit atom/bond counts plus RDKit average molecular weight.',
+  status: 'Browser adapter',
+  browserExecution: 'The exact pinned RDKit.js package and WebAssembly runtime are staged as same-origin assets by the separately authorized hosted release build; computation runs in a disposable module worker.',
+  outputEvidence: 'Reports V2000 atom and bond record counts, RDKit amw, and the exact submitted MOL block for display. The supplied geometry is not edited or optimized.',
+  inputExample: rdkitDescriptorExamples[0].input,
+  curatedExamples: rdkitDescriptorExamples,
+  evidence: [
+    { title: 'RDKit.js documentation', url: 'https://rdkitjs.com/docs/', checkedAt: '2026-12-10' },
+    { title: 'RDKit.js Mol API', url: 'https://rdkitjs.com/docs/interfaces/Mol.html', checkedAt: '2026-12-10' },
+    { title: 'Pinned npm package metadata (untrusted until hosted archive verification)', url: 'https://registry.npmjs.org/@rdkit%2Frdkit/2026.9.3', checkedAt: '2026-12-10' },
+  ],
+  licenseNotice: 'Registry metadata lists @rdkit/rdkit 2026.9.3 as BSD-3-Clause. The hosted archive must independently confirm and retain its license notice before distribution.',
+  licenseUrl: '../../assets/solvers/rdkit-2026.9.3-LICENSE.txt',
+  limits: [
+    'Exactly one JSON field, molBlock: one bounded caller-supplied 3D V2000 MOL block. UTF-8 input is limited to 12,000 bytes; 1–24 atoms; 0–32 bonds; elements H, C, N, O, F, P, S, and Cl; coordinates within ±25 Å; only non-stereo single, double, or triple bonds.',
+    'V3000, SDF/multiple blocks, URLs or remote references, query/unsupported atoms, charges, isotope/radical/stereo annotations, extra properties, bad record counts, non-finite coordinates, unknown fields, and trailing records are rejected before RDKit parsing.',
+    'Atom count means explicit atom records in the submitted MOL block. The RDKit average molecular-weight descriptor may follow RDKit implicit-hydrogen conventions; atom count is not a mass sum.',
+    'The viewer receives the exact original MOL block and coordinates. No hydrogens or coordinates are added, and no atom order, centering, coordinates, or geometry is changed by this route.',
+    'This is a bounded cheminformatics descriptor only. It is not energy, force, geometry generation/optimization, conformer generation or ranking, docking, binding, biological activity, a prediction, or a scientific accuracy claim.',
+    'One request per disposable worker with a 15-second deadline. Package and runtime license/member verification plus real packaged/published Chrome checks remain unrun; this source proposal is unqualified.',
+  ],
+  run: runRDKitDescriptors,
 }),
 Object.freeze({
   id: 'first-party-coulomb-matrix-spectrum',

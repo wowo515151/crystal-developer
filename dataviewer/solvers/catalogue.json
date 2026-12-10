@@ -2,7 +2,7 @@
   "schema": 1,
   "title": "Browser molecular and related science solver catalogue",
   "surveyDate": "2026-12-09",
-  "scope": "Twenty-five current candidate entries have primary-source evidence describing browser execution. Seven historical candidates are preserved separately under archivedCandidates. Twenty current routes are integrated in the browser registry: six external engines and fourteen original first-party techniques (Hückel, GNM, ANM, complete distance geometry, proper rigid point superposition, supplied point-mass descriptors, reduced point-charge Coulomb descriptors, reduced Debye point scattering, signed torsion geometry, Morse bond graph, class-preserving graph automorphisms, raw pair-distance histograms, sampled sphere-union geometry, and the Coulomb-matrix spectrum). Entries are not twenty-five distinct external libraries. Upstream browser capability is not project integration or independent scientific qualification.",
+  "scope": "Twenty-six current candidate entries have primary-source evidence describing browser execution. Seven historical candidates are preserved separately under archivedCandidates. Twenty-one current routes are integrated in the browser registry: seven external engines and fourteen original first-party techniques (Hückel, GNM, ANM, complete distance geometry, proper rigid point superposition, supplied point-mass descriptors, reduced point-charge Coulomb descriptors, reduced Debye point scattering, signed torsion geometry, Morse bond graph, class-preserving graph automorphisms, raw pair-distance histograms, sampled sphere-union geometry, and the Coulomb-matrix spectrum). Entries are not twenty-six distinct external libraries. Upstream browser capability is not project integration or independent scientific qualification.",
   "statusDefinitions": {
     "implemented": "Integrated, locally runnable browser adapter; only this status appears in the runnable solver registry.",
     "research-only": "Local browser path is documented, but this project has not integrated or independently qualified it.",
@@ -452,8 +452,14 @@
       "implementationStatus": "implemented",
       "proofStatus": "Original bounded first-party raw pair-count calculation with four root-reviewed hand-reference cases; packaged and published Chrome verification remains required before route acceptance.",
       "primaryLinks": [
-        { "label": "LAMMPS RDF documentation (binning and normalization context)", "url": "https://docs.lammps.org/compute_rdf.html" },
-        { "label": "IUCr Journal pair-distance binning context", "url": "https://journals.iucr.org/j/issues/2023/04/00/jl5064/" }
+        {
+          "label": "LAMMPS RDF documentation (binning and normalization context)",
+          "url": "https://docs.lammps.org/compute_rdf.html"
+        },
+        {
+          "label": "IUCr Journal pair-distance binning context",
+          "url": "https://journals.iucr.org/j/issues/2023/04/00/jl5064/"
+        }
       ],
       "reason": "Counts each unordered pair of caller-supplied generic 3D points in explicit distance intervals. Output is raw unweighted pair counts only, with no inferred chemistry, periodicity, mass or scattering weight, density/shell-volume normalization, RDF/g(r), physical PDF, energy, or experimental claim."
     },
@@ -502,7 +508,12 @@
       "execution": "local-browser-javascript",
       "implementationStatus": "implemented",
       "proofStatus": "The original first-party graph operation has four frozen exact finite references. Packaged and published-origin Chrome verification is required before route acceptance; no prior browser success is claimed.",
-      "primaryLinks": [{"label": "Crystal Developer README · graph automorphism model scope", "url": "https://github.com/wowo515151/crystal-developer/blob/main/dataviewer/solvers/README.md#first-party-class-preserving-graph-automorphisms"}],
+      "primaryLinks": [
+        {
+          "label": "Crystal Developer README · graph automorphism model scope",
+          "url": "https://github.com/wowo515151/crystal-developer/blob/main/dataviewer/solvers/README.md#first-party-class-preserving-graph-automorphisms"
+        }
+      ],
       "reason": "An original first-party finite descriptor counts class-preserving automorphisms of a caller-supplied simple undirected graph and reports vertex orbit representatives/sizes. Integer vertex classes and explicit edges define the graph; display coordinates and labels do not. The view is centered caller geometry with explicit edges only. It does not infer atom identity, chemical connectivity, point-group symmetry, physical degeneracy, energy, forces, or molecular accuracy."
     },
     {
@@ -512,7 +523,12 @@
       "execution": "local-browser-javascript",
       "implementationStatus": "implemented",
       "proofStatus": "Source 905f4bba and run 180 passed packaged and published Chrome plus root-scoped release acceptance on 9 December 2026. Ordinary representative rendering and bounded numeric/worker checks are qualified; extreme-span and full-range visibility remain unverified. The manual two-sphere overlap check returned 18.861827767841845 Å² and rendered both full-radius spheres. This is a bounded geometry/display check, not physical SASA, a global-error bound, or experimental accuracy.",
-      "primaryLinks": [{"label": "Crystal Developer README · sphere-union method and limits", "url": "https://github.com/wowo515151/crystal-developer/blob/main/dataviewer/solvers/README.md#first-party-sphere-union-area"}],
+      "primaryLinks": [
+        {
+          "label": "Crystal Developer README · sphere-union method and limits",
+          "url": "https://github.com/wowo515151/crystal-developer/blob/main/dataviewer/solvers/README.md#first-party-sphere-union-area"
+        }
+      ],
       "reason": "An original first-party deterministic sample estimate for the exposed area of caller-defined expanded spheres. It uses generic centers, labels, radii, and an optional synthetic probe. The display shows full overlapping spheres, not a union-surface mesh. Widely separated sites can render small; use zoom to inspect them, and extreme-span per-sphere visibility is unverified. It makes no atom assignment, chemistry, physical solvent, hydration, physical SASA, global-error, or experimental-accuracy claim."
     },
     {
@@ -522,8 +538,36 @@
       "execution": "local-browser-javascript",
       "implementationStatus": "implemented",
       "proofStatus": "Source 905f4bba and run 180 passed packaged and published Chrome plus root-scoped release acceptance on 9 December 2026. For the exact two-site H2 input, the bounded descriptor reports trace 1, Frobenius norm 1, and eigenvalues 0 and 1 with two visible atoms. This supports only the bounded descriptor contract, not molecular energy, force, optimization, unique identity, chirality, or accuracy prediction.",
-      "primaryLinks": [{"label":"Crystal Developer method and limits","url":"https://github.com/wowo515151/crystal-developer/blob/main/dataviewer/solvers/README.md#first-party-coulomb-matrix-spectrum"}],
+      "primaryLinks": [
+        {
+          "label": "Crystal Developer method and limits",
+          "url": "https://github.com/wowo515151/crystal-developer/blob/main/dataviewer/solvers/README.md#first-party-coulomb-matrix-spectrum"
+        }
+      ],
       "reason": "An original first-party sorted eigenvalue representation of the explicit Coulomb matrix for caller-supplied atomic numbers and coordinates. It is a compact invariant descriptor, not a molecular energy, force, optimization, unique identity, chirality, or accuracy prediction. Widely separated atoms can render small; use zoom to inspect them, and full-range visibility is unverified."
+    },
+    {
+      "id": "rdkitjs-structural-descriptors",
+      "name": "RDKit.js supplied-structure descriptors",
+      "domain": "Molecular structure descriptors",
+      "execution": "local-browser",
+      "implementationStatus": "implemented",
+      "proofStatus": "Source-only proposal under rdkit-descriptor-proposal-v1. No RDKit archive bytes, license notice, real runtime, packaged Chrome, published Chrome, or release identity have been verified. Registry metadata is untrusted. The route remains unqualified until separately reviewed hosted archive, package, and browser gates pass.",
+      "primaryLinks": [
+        {
+          "label": "RDKit.js documentation",
+          "url": "https://rdkitjs.com/docs/"
+        },
+        {
+          "label": "RDKit.js Mol API",
+          "url": "https://rdkitjs.com/docs/interfaces/Mol.html"
+        },
+        {
+          "label": "Pinned npm metadata (untrusted until archive verification)",
+          "url": "https://registry.npmjs.org/@rdkit%2Frdkit/2026.9.3"
+        }
+      ],
+      "reason": "A bounded same-origin worker proposal parses one caller-supplied 3D V2000 MOL block, reports explicit atom/bond counts and the pinned RDKit amw descriptor, and returns the exact input block for display. It makes no energy, geometry optimization, conformation, biological activity, prediction, or scientific accuracy claim. Real-runtime and browser qualification remain pending."
     }
   ],
   "archivedCandidates": [
@@ -648,5 +692,3 @@
     }
   ]
 }
-
-

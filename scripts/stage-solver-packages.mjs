@@ -8,8 +8,77 @@ import { assertHostedEnvironment } from './acquisition.mjs';
 
 const MAX_ARCHIVE = 8 * 1024 * 1024;
 const MAX_EXPANDED = 16 * 1024 * 1024;
+const RDKIT_NAME = '@rdkit/rdkit';
+const RDKIT_VERSION = '2026.9.3';
+const RDKIT_URL = 'https://registry.npmjs.org/@rdkit/rdkit/-/rdkit-2026.9.3.tgz';
+const RDKIT_INTEGRITY = 'sha512-95tRQOv/ouVdi132vuLJGiTFhBWkfCM3bTANHWd6l7cBroilbkNfrfpaKiSMuiELy2i98TF1gRnlBTaedbXXqw==';
+const RDKIT_METADATA_SOURCE = 'https://registry.npmjs.org/@rdkit%2Frdkit/2026.9.3';
+const RDKIT_SELECTED_MEMBERS = Object.freeze({
+  'package/dist/RDKit_minimal.js': 'rdkit-2026.9.3-minimal.js',
+  'package/dist/RDKit_minimal.wasm': 'rdkit-2026.9.3-minimal.wasm',
+  'package/LICENSE': 'rdkit-2026.9.3-LICENSE.txt',
+});
+const RDKIT_REQUIRED_MEMBERS = Object.freeze(['package/dist/RDKit_minimal.d.ts']);
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const string = bytes => bytes.toString('utf8').split('\0', 1)[0];
+
+export function validateSolverPackageSpecification(specification) {
+  assert.ok(specification && typeof specification === 'object' && !Array.isArray(specification));
+  assert.ok(typeof specification.name === 'string'
+    && (/^[a-z][a-z0-9-]*$/u.test(specification.name) || specification.name === RDKIT_NAME),
+  'only the existing unscoped packages and the one reviewed RDKit package are accepted');
+  assert.match(specification.version, /^\d+\.\d+\.\d+$/u);
+  if (specification.name === RDKIT_NAME) {
+    assert.equal(specification.version, RDKIT_VERSION);
+    assert.equal(specification.license, 'BSD-3-Clause');
+    assert.equal(specification.url, RDKIT_URL);
+    assert.equal(specification.integrity, RDKIT_INTEGRITY);
+    assert.equal(specification.metadataSource, RDKIT_METADATA_SOURCE);
+    assert.deepEqual(specification.members, RDKIT_SELECTED_MEMBERS);
+    assert.deepEqual(specification.requiredMembers, RDKIT_REQUIRED_MEMBERS);
+  } else {
+    assert.match(specification.name, /^[a-z][a-z0-9-]*$/u);
+    assert.equal(specification.url, `https://registry.npmjs.org/${specification.name}/-/${specification.name}-${specification.version}.tgz`);
+    assert.equal(specification.metadataSource, `https://registry.npmjs.org/${specification.name}/${specification.version}`);
+    assert.ok(!Object.hasOwn(specification, 'requiredMembers'), 'verification-only members are limited to the reviewed RDKit package');
+  }
+  assert.match(specification.integrity, /^sha512-[A-Za-z0-9+/]{86}==$/u);
+  assert.equal(typeof specification.license, 'string');
+  assert.ok(specification.members && typeof specification.members === 'object' && !Array.isArray(specification.members));
+  return true;
+}
+
+export function validateSolverPackageArchive(specification, members) {
+  validateSolverPackageSpecification(specification);
+  assert.ok(members instanceof Map, 'verified package members must be a Map');
+  const metadataText = members.get('package/package.json')?.toString('utf8') || '{}';
+  const metadata = JSON.parse(metadataText);
+  assert.equal(metadata.name, specification.name); assert.equal(metadata.version, specification.version);
+  assert.equal(metadata.license, specification.license);
+  assert.equal(Object.keys(metadata.dependencies || {}).length, 0, 'separate runtime dependencies require review');
+  if (specification.name === RDKIT_NAME) {
+    for (const key of ['optionalDependencies', 'peerDependencies']) {
+      assert.equal(Object.keys(metadata[key] || {}).length, 0, `RDKit ${key} require separate review`);
+    }
+    for (const member of Object.keys(specification.members)) {
+      const content = members.get(member);
+      assert.ok(content?.length > 0 && content.length <= MAX_EXPANDED, `missing or oversized selected RDKit member ${member}`);
+    }
+    const verifiedOnlyMembers = [];
+    for (const member of specification.requiredMembers) {
+      const content = members.get(member);
+      assert.ok(content?.length > 0 && content.length <= MAX_EXPANDED, `missing or oversized required RDKit member ${member}`);
+      verifiedOnlyMembers.push({ member, bytes: content.length, sha256: sha256(content), published: false });
+    }
+    const license = members.get('package/LICENSE');
+    const licenseText = license?.toString('utf8') || '';
+    assert.ok(license?.length > 0 && /copyright/iu.test(licenseText)
+      && /redistribution and use/iu.test(licenseText),
+      'RDKit archive must contain a retained BSD license notice or stop for separate license review');
+    return { metadata, verifiedOnlyMembers };
+  }
+  return { metadata, verifiedOnlyMembers: [] };
+}
 
 // Read ordinary npm tar members into bounded memory. Nothing is extracted as
 // filesystem paths, and no archive member or installation hook is executed.
@@ -73,21 +142,16 @@ export async function stageSolverPackages(siteRoot, manifestPath = 'solver-pipel
   assertHostedEnvironment();
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
   assert.equal(manifest.schema, 1); assert.ok(manifest.packages.length > 0 && manifest.packages.length <= 20);
+  for (const specification of manifest.packages) validateSolverPackageSpecification(specification);
   const destination = path.resolve(siteRoot, 'assets/solvers');
   mkdirSync(destination, { recursive: true });
   const evidence = { schema: 1, sourceCommit: process.env.GITHUB_SHA, workflowRunId: process.env.GITHUB_RUN_ID,
     scope: 'Pinned official npm browser assets acquired on standard hosted runner; no install hooks or local workstation execution.', packages: [] };
   const destinations = new Set();
   for (const specification of manifest.packages) {
-    assert.match(specification.name, /^[a-z][a-z0-9-]*$/u);
-    assert.match(specification.version, /^\d+\.\d+\.\d+$/u);
-    assert.equal(specification.url, `https://registry.npmjs.org/${specification.name}/-/${specification.name}-${specification.version}.tgz`);
     const archive = await fetchBounded(specification.url);
     const members = readPackageArchive(archive, specification.integrity);
-    const metadata = JSON.parse(members.get('package/package.json')?.toString('utf8') || '{}');
-    assert.equal(metadata.name, specification.name); assert.equal(metadata.version, specification.version);
-    assert.equal(metadata.license, specification.license);
-    assert.equal(Object.keys(metadata.dependencies || {}).length, 0, 'separate runtime dependencies require review');
+    const { metadata, verifiedOnlyMembers } = validateSolverPackageArchive(specification, members);
     const files = [];
     for (const [member, filename] of Object.entries(specification.members)) {
       assert.match(filename, /^[A-Za-z0-9][A-Za-z0-9._-]*$/u);
@@ -100,7 +164,8 @@ export async function stageSolverPackages(siteRoot, manifestPath = 'solver-pipel
       files.push({ member, publishedPath: `assets/solvers/${filename}`, bytes: content.length, sha256: sha256(content) });
     }
     evidence.packages.push({ name: metadata.name, version: metadata.version, license: metadata.license,
-      url: specification.url, integrity: specification.integrity, archiveSHA256: sha256(archive), files });
+      url: specification.url, metadataSource: specification.metadataSource, integrity: specification.integrity,
+      archiveSHA256: sha256(archive), verifiedOnlyMembers, files });
   }
   writeFileSync(path.join(destination, 'packages.json'), JSON.stringify(evidence, null, 2) + '\n', { flag: 'wx' });
   mkdirSync('dataviewer-evidence', { recursive: true });

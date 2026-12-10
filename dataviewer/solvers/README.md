@@ -176,3 +176,15 @@ The viewer returns the exact supplied atoms in centered XYZ coordinates, convert
 
 
 
+
+## RDKit.js supplied-structure descriptors
+
+`rdkitjs-structural-descriptors` accepts exactly `{ "molBlock": "..." }`: one caller-supplied 3D V2000 MOL block using the reduced fixed-field grammar exercised by the hand-authored fixtures. Coordinate fields must be width-ten F10.4 decimals; counts, atom properties, and bonds are read at their V2000 column positions, and integer fields accept decimal digits only. UTF-8 input is capped at 12,000 bytes, 1–24 explicit atom records, 0–32 bonds, elements H/C/N/O/F/P/S/Cl, coordinates within ±25 Å, and non-stereo single/double/triple bonds. The parser rejects V3000, SDF or multiple records, unknown JSON keys, unsupported atom/bond/property fields, charges, isotope/radical/stereo annotations, malformed fixed-width counts or records, non-finite/out-of-bound coordinates, and trailing content before calling RDKit. Human and script calls use the same parser.
+
+The disposable same-origin worker reports the explicit submitted atom-record count, parsed bond count, and `Mol.get_descriptors().amw` as RDKit average molecular weight in Da. The displayed atom count is not a mass sum; `amw` follows the pinned RDKit descriptor's implicit-hydrogen convention. The route returns the exact original MOL block as `structure.format = "mol"`; it does not add atoms, generate or optimize coordinates, reorder atoms, or center the supplied geometry.
+
+Three original hand-authored water, methane, and ethene MOL blocks are curated. Their 18.015, 16.043, and 28.054 Da values are independent sums from conventional rounded H/C/O atomic weights, not observations from RDKit. The frozen 0.001 Da absolute tolerance is one last-place unit for these references and must be checked against the actual pinned runtime before hosted scoring. Methane provides nonplanar input coordinates.
+
+The worker requests the pinned parser option `removeHs:false`, but its behavior for V2000 input in RDKit.js 2026.9.3 is unverified. Supplied atom and bond counts come from the bounded V2000 records. The hosted Chrome gate must establish the parser option and all three descriptor references before this proposal can be qualified.
+
+The route is a bounded cheminformatics descriptor only. It makes no energy, force, geometry-generation or optimization, conformer generation/ranking, docking, binding, biological activity, prediction, or scientific-accuracy claim. The published asset is staged only through the existing hosted package flow; there is no CDN or runtime external fetch. The registry metadata is untrusted, archive member names and notice retention have not been confirmed, and no real-runtime, packaged-Chrome, published-Chrome, or release qualification is claimed by this proposal.
