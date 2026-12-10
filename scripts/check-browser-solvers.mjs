@@ -510,8 +510,8 @@ async function run() {
   });
   const rigidRotorFixtureBytes = readFileSync(new URL('../tests/fixtures/first-party-linear-rigid-rotor-reference.json', import.meta.url));
   const rigidRotorFixtureSha256 = sha256(rigidRotorFixtureBytes);
-  assert.equal(rigidRotorFixtureSha256, 'f40d211f9f5070e5d23755f6ffc885cac868f15b7308b34c406e8fe7516de3cb');
-  assert.equal(rigidRotorFixtureBytes.length, 2516);
+  assert.equal(rigidRotorFixtureSha256, '49cba91e166156e235cc19abd4f13f4e216de3e11d4046d6a093b02eb01dfa94');
+  assert.equal(rigidRotorFixtureBytes.length, 2515);
   assert.equal(rigidRotorFixtureBytes.includes(0x0d), false);
   const rigidRotorFixture = JSON.parse(rigidRotorFixtureBytes.toString('utf8'));
   assert.deepEqual(rigidRotorFixture.cases.map(item => item.name), [

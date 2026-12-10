@@ -400,8 +400,8 @@ test('current solver browser checker covers all twenty-four integrated numeric a
 test('linear rigid-rotor source gates bind only the three analytic inputs and preserve worker, display, and accuracy limits', () => {
   const fixtureBytes = readFileSync(new URL('./fixtures/first-party-linear-rigid-rotor-reference.json', import.meta.url));
   assert.equal(createHash('sha256').update(fixtureBytes).digest('hex'),
-    'f40d211f9f5070e5d23755f6ffc885cac868f15b7308b34c406e8fe7516de3cb');
-  assert.equal(fixtureBytes.length, 2516);
+    '49cba91e166156e235cc19abd4f13f4e216de3e11d4046d6a093b02eb01dfa94');
+  assert.equal(fixtureBytes.length, 2515);
   const fixture = JSON.parse(fixtureBytes.toString('utf8'));
   assert.deepEqual(fixture.cases.map(item => item.name),
     ['two-one-dalton-sites','symmetric-three-site-linear','translated-unequal-diatomic-linear']);
