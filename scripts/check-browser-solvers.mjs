@@ -5288,30 +5288,45 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
     requestFailureScope: 'Diagnostic only; may include worker termination during explicit cancellation or clear.',
     cspViolationCount: cspReport.count, cspSamples: cspReport.events.slice(0, 8),
   });
+  setDiagnosticPhase('openchemlib-ensemble', 'human-navigate');
   await page.goto(new URL('dataviewer/solvers/?solver=openchemlib-mmff94', normalizedBase).href, { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.locator('#input-json').waitFor({ state: 'visible', timeout: 20000 });
   await page.waitForFunction(() => typeof window.CrystalSolvers?.run === 'function');
   const ensembleInput = { smiles: 'CCO', maxIterations: 1000, forceFieldTable: 'MMFF94', conformerCount: 2 };
+  setDiagnosticPhase('openchemlib-ensemble', 'human-input-fill');
   await page.locator('#input-json').fill(JSON.stringify(ensembleInput));
+  setDiagnosticPhase('openchemlib-ensemble', 'human-submit');
   await page.locator('#run-button').click();
+  setDiagnosticPhase('openchemlib-ensemble', 'human-terminal-status');
   await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'success', null, { timeout: 60000 });
+  setDiagnosticPhase('openchemlib-ensemble', 'human-result-read');
   const humanEnsemble = await page.evaluate(() => JSON.parse(document.querySelector('#raw-output').textContent));
+  setDiagnosticPhase('openchemlib-ensemble', 'human-result-contract');
   const humanEnsembleSummary = assertOpenChemLibEnsembleResult(humanEnsemble, 'human ensemble');
-  assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'INTERACTIVE 3D', 'human ensemble selected XYZ is loaded in the viewer');
+  setDiagnosticPhase('openchemlib-ensemble', 'human-viewer-status');
+  assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'XYZ · INTERACTIVE 3D', 'human ensemble selected XYZ is loaded in the viewer');
+  setDiagnosticPhase('openchemlib-ensemble', 'script-run');
   const scriptedEnsemble = await page.evaluate(async input => await window.CrystalSolvers.run('openchemlib-mmff94', input), ensembleInput);
+  setDiagnosticPhase('openchemlib-ensemble', 'script-terminal-status');
   await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'success', null, { timeout: 60000 });
+  setDiagnosticPhase('openchemlib-ensemble', 'script-result-contract');
   const scriptEnsembleSummary = assertOpenChemLibEnsembleResult(scriptedEnsemble, 'script ensemble');
+  setDiagnosticPhase('openchemlib-ensemble', 'human-script-parity');
   assert.equal(scriptEnsembleSummary.selectedSeed, humanEnsembleSummary.selectedSeed, 'human and script select the same fixed-seed sample result');
   assert.equal(scriptEnsembleSummary.selectedEnergyKcalMol, humanEnsembleSummary.selectedEnergyKcalMol, 'human and script selected energies match');
   assert.equal(scriptEnsembleSummary.energyChangeKcalMol, humanEnsembleSummary.energyChangeKcalMol, 'human and script selected finite changes match');
   assert.equal(scriptedEnsemble.structure.data, humanEnsemble.structure.data, 'human and script selected XYZ bytes match for fixed seeds');
+  setDiagnosticPhase('openchemlib-ensemble', 'script-output-display');
   assert.equal((await page.locator('#raw-output').textContent()).trim(), JSON.stringify(scriptedEnsemble, null, 2));
-  assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'INTERACTIVE 3D', 'script ensemble selected XYZ is loaded in the viewer');
+  setDiagnosticPhase('openchemlib-ensemble', 'script-viewer-status');
+  assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'XYZ · INTERACTIVE 3D', 'script ensemble selected XYZ is loaded in the viewer');
+  setDiagnosticPhase('openchemlib-ensemble', 'evidence-row');
   check('openchemlib-seeded-ensemble-human-script-finite-status-selected-xyz-parity', {
     input: ensembleInput, human: humanEnsembleSummary, script: scriptEnsembleSummary,
     humanScriptSameSelectedCandidate: true, displayedScriptResult: true, selectedXYZRendered: true,
     scope: 'Four-or-fewer fixed-seed generated candidates under MMFF94; candidates may duplicate; no global-minimum or population claim.',
   });
+  setDiagnosticPhase('openchemlib-ensemble', 'evidence-row-count');
   assert.equal(evidence.checks.length, 176, 'the prior 175 rows remain ordered, followed by one bounded OCL ensemble row');
 }
 
