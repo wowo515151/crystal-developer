@@ -1020,10 +1020,14 @@ assert.deepEqual(imageNames, [
   'first-party-morse-bond-graph.png', 'first-party-graph-automorphism.png', 'openchemlib-benzene-mmff94.png', 'nmajs-gnm-star.png',
   'first-party-sphere-union-area-overlap.png', 'first-party-sphere-union-area-max-bounds.png',
   'first-party-coulomb-matrix-spectrum-ordinary.png',
-  'first-party-coulomb-matrix-spectrum.png',
+  'first-party-coulomb-matrix-spectrum.png', 'molstar-tmalign-ca-overlay.png',
 ]);
-assert.deepEqual(imageNames.slice(-2), ['first-party-coulomb-matrix-spectrum-ordinary.png', 'first-party-coulomb-matrix-spectrum.png']);
-assert.equal(imageNames.length, 39);
+assert.deepEqual(imageNames.slice(-3), [
+  'first-party-coulomb-matrix-spectrum-ordinary.png',
+  'first-party-coulomb-matrix-spectrum.png',
+  'molstar-tmalign-ca-overlay.png',
+]);
+assert.equal(imageNames.length, 40);
 });
 
 test('ordinary solver screenshots retain strict ink while extreme-span captures stay unqualified diagnostics', () => {

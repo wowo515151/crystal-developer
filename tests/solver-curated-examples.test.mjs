@@ -175,6 +175,7 @@ test('script list exposes one hundred eight curated inputs while preserving ever
     'lammps-lj-pair:dihedral-orthogonal-plus-n0',
     'lammps-lj-pair:dihedral-cis-minus-n0',
     'lammps-lj-pair:dihedral-two-components-mixed-bond',
+    'molstar-tmalign:1crn-ca-rigid-z90-translation',
     'nmajs-gnm:nmajs-gnm-four-node-path', 'nmajs-gnm:nmajs-gnm-three-leaf-star', 'nmajs-gnm:nmajs-gnm-two-node-pair',
     'first-party-graph-automorphism:path3-uncolored', 'first-party-graph-automorphism:triangle-uncolored',
     'first-party-graph-automorphism:cycle4-uncolored', 'first-party-graph-automorphism:cycle4-alternating-classes',
