@@ -8,6 +8,7 @@ import { assertHostedEnvironment } from './acquisition.mjs';
 import { sceneInkMetrics, spherePaletteFootprintMetrics } from './dataviewer-band-metrics.mjs';
 import { buildSphereProjectionNoticeAnnotation } from '../dataviewer/solvers/adapters/sphere-viewer-projection-notice.mjs';
 import { assertQftRHFManifestPaths } from './publish-qft-rhf-runtime.mjs';
+import { molstarTMAlignExample, molstarTMSyntheticSelfControl } from '../dataviewer/solvers/adapters/molstar-tmalign-example.mjs';
 
 const BASE = process.env.PAGES_URL || '';
 const EXPECTED_COMMIT = String(process.env.EXPECTED_SOURCE_COMMIT || '').toLowerCase();
@@ -19,7 +20,8 @@ const REPORT = path.join(OUTPUT, 'solver-browser.json');
 const SITE_ROOT = path.resolve('dist');
 const MAX_JSON = 1_000_000;
 const MAX_PNG = 8 * 1024 * 1024;
-const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'huckel-fused-six-six.png', 'huckel-fused-five-seven.png', 'first-party-gnm-cube.png', 'first-party-anm-tetrahedron.png', 'first-party-distance-geometry-tetrahedron.png', 'first-party-proper-superposition.png', 'first-party-mass-inertia.png', 'first-party-point-charge-coulomb.png', 'first-party-coulomb-field-probes.png', 'first-party-debye-point-scattering.png', 'first-party-pair-distance-histogram.png', 'first-party-signed-torsion-geometry.png', 'lammps-harmonic-valence.png', 'lammps-harmonic-dihedral-cis-plus-n1.png', 'lammps-harmonic-dihedral-trans-plus-n1.png', 'lammps-harmonic-dihedral-orthogonal-minus-n2.png', 'lammps-harmonic-dihedral-orthogonal-plus-n0.png', 'lammps-harmonic-dihedral-cis-minus-n0.png', 'lammps-harmonic-dihedral-two-components-mixed-bond.png', 'first-party-anm-mass-unit-full.png', 'first-party-anm-mass-uniform4-full.png', 'first-party-anm-mass-heavy-apex-full.png', 'first-party-anm-mass-heavy-apex-lowest-pair.png', 'first-party-anm-mass-heavy-apex-spring4.png', 'first-party-morse-bond-graph.png', 'first-party-graph-automorphism.png', 'openchemlib-benzene-mmff94.png', 'nmajs-gnm-star.png', 'first-party-sphere-union-area-overlap.png', 'first-party-sphere-union-area-max-bounds.png', 'first-party-coulomb-matrix-spectrum-ordinary.png', 'first-party-coulomb-matrix-spectrum.png']);
+const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'huckel-fused-six-six.png', 'huckel-fused-five-seven.png', 'first-party-gnm-cube.png', 'first-party-anm-tetrahedron.png', 'first-party-distance-geometry-tetrahedron.png', 'first-party-proper-superposition.png', 'first-party-mass-inertia.png', 'first-party-point-charge-coulomb.png', 'first-party-coulomb-field-probes.png', 'first-party-debye-point-scattering.png', 'first-party-pair-distance-histogram.png', 'first-party-signed-torsion-geometry.png', 'lammps-harmonic-valence.png', 'lammps-harmonic-dihedral-cis-plus-n1.png', 'lammps-harmonic-dihedral-trans-plus-n1.png', 'lammps-harmonic-dihedral-orthogonal-minus-n2.png', 'lammps-harmonic-dihedral-orthogonal-plus-n0.png', 'lammps-harmonic-dihedral-cis-minus-n0.png', 'lammps-harmonic-dihedral-two-components-mixed-bond.png', 'first-party-anm-mass-unit-full.png', 'first-party-anm-mass-uniform4-full.png', 'first-party-anm-mass-heavy-apex-full.png', 'first-party-anm-mass-heavy-apex-lowest-pair.png', 'first-party-anm-mass-heavy-apex-spring4.png', 'first-party-morse-bond-graph.png', 'first-party-graph-automorphism.png', 'openchemlib-benzene-mmff94.png', 'nmajs-gnm-star.png', 'first-party-sphere-union-area-overlap.png', 'first-party-sphere-union-area-max-bounds.png', 'first-party-coulomb-matrix-spectrum-ordinary.png', 'first-party-coulomb-matrix-spectrum.png', 'molstar-tmalign-ca-overlay.png']);
+const molstarModulePins = JSON.parse(readFileSync(new URL('./molstar-tmalign-module-pins.json', import.meta.url), 'utf8'));
 const LAMMPS_ASSET_PREFIX = 'assets/solvers/lammps-js-1.6.2-c6e5499/';
 const LAMMPS_ARCHIVE_MAX_BYTES = 100 * 1024 * 1024;
 const LAMMPS_MODULE_MAX_BYTES = 20 * 1024 * 1024;
@@ -367,6 +369,83 @@ function servePilot() {
   });
   return new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve(`http://127.0.0.1:${server.address().port}/crystal-developer/`)));
 }
+async function checkMolstarTMAlign(page, normalizedBase, capture, check, setDiagnosticPhase) {
+  const route = new URL('dataviewer/solvers/?solver=molstar-tmalign', normalizedBase);
+  setDiagnosticPhase('molstar-tmalign', 'human-primary-control');
+  await page.goto(route.href, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await page.locator('#input-json').waitFor({ state: 'visible', timeout: 20000 });
+  await page.waitForFunction(() => typeof window.CrystalSolvers?.run === 'function');
+  setDiagnosticPhase('molstar-tmalign', 'same-origin-pinned-assets');
+  const assetPaths = [...molstarModulePins.modules.map(row => row.path), molstarModulePins.license.path]
+    .map(path => `../../assets/solvers/molstar-5.13.0/${path}`);
+  const assetResults = await page.evaluate(async paths => Promise.all(paths.map(async path => {
+    const url = new URL(path, location.href);
+    if (url.origin !== location.origin) return { path, sameOrigin: false, status: 0, bytes: 0 };
+    const response = await fetch(url, { credentials: 'same-origin', redirect: 'error', cache: 'no-store' });
+    const bytes = await response.arrayBuffer();
+    return { path, sameOrigin: true, status: response.status, bytes: bytes.byteLength };
+  })), assetPaths);
+  assert.equal(assetResults.length, 13);
+  assert.ok(assetResults.every(item => item.sameOrigin && item.status === 200 && item.bytes > 0));
+  assert.deepEqual(assetResults.map(item => item.bytes).slice(0, 12), molstarModulePins.modules.map(row => row.bytes));
+  assert.equal(assetResults[12].bytes, molstarModulePins.license.bytes);
+  check('molstar-tmalign-exact-assets-present-on-same-origin', { upstreamVersion: '5.13.0', modules: 12,
+    moduleBytes: assetResults.slice(0, 12).reduce((sum, item) => sum + item.bytes, 0), originalLicenseBytes: assetResults[12].bytes,
+    requests: assetResults.map(({ path, status, bytes }) => ({ path, status, bytes })) });
+  await page.locator('#input-json').fill(JSON.stringify(molstarTMAlignExample.input));
+  await page.locator('#run-button').click();
+  await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'success', null, { timeout: 60000 });
+  const human = await page.evaluate(() => JSON.parse(document.querySelector('#raw-output').textContent));
+  const metric = (result, label) => {
+    const item = result.metrics.find(row => row.label === label);
+    assert.ok(item && Number.isFinite(item.value), `${label} must be finite`);
+    return item.value;
+  };
+  assert.ok(Math.abs(metric(human, 'TM-score A') - 0.9999999999995852) < 2e-10);
+  assert.ok(Math.abs(metric(human, 'TM-score B') - 0.9999999999995852) < 2e-10);
+  assert.ok(metric(human, 'Aligned RMSD') >= 0 && metric(human, 'Aligned RMSD') < 1e-5);
+  assert.equal(metric(human, 'Aligned length'), 46);
+  assert.equal(human.provenance?.sequenceIdentity, 'omitted because no sequences are submitted');
+  assert.equal(human.provenance?.alignmentPairCount, 46);
+  assert.equal(human.structure?.format, 'pdb');
+  assert.match(human.structure?.label || '', /CA-only overlay.*chain A reference.*chain B transformed moving/u);
+  const atoms = human.structure.data.split('\n').filter(line => line.startsWith('ATOM  '));
+  assert.equal(atoms.length, 92);
+  assert.equal(atoms.filter(line => line.slice(21, 22) === 'A').length, 46);
+  assert.equal(atoms.filter(line => line.slice(21, 22) === 'B').length, 46);
+  assert.ok(atoms.every(line => line.slice(12, 16).trim() === 'CA' && line.slice(17, 20) === 'UNK'));
+  assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'PDB · INTERACTIVE 3D');
+  assert.equal(await page.locator('#viewer-host').getAttribute('data-geometry-kind'), 'molstar-ca-overlay');
+  assert.match((await page.locator('#geometry-note').textContent()), /CA-only coordinate overlay.*cyan = reference.*orange = transformed moving.*no full-atom structure or bonds/u);
+  const scripted = await page.evaluate(async input => await window.CrystalSolvers.run('molstar-tmalign', input), molstarTMAlignExample.input);
+  assert.equal(scripted.structure?.data, human.structure.data);
+  for (const label of ['TM-score A', 'TM-score B', 'Aligned RMSD', 'Aligned length']) assert.equal(metric(scripted, label), metric(human, label));
+  assert.equal((await page.locator('#raw-output').textContent()).trim(), JSON.stringify(scripted, null, 2));
+  assert.equal(await page.locator('#viewer-host').getAttribute('data-geometry-kind'), 'molstar-ca-overlay');
+  capture('molstar-tmalign-ca-overlay.png', await page.locator('#viewer-host canvas').first().screenshot());
+  check('molstar-tmalign-1crn-known-rigid-motion-human-script-numeric-and-ca-overlay', {
+    fixture: molstarTMAlignExample.id, tracePointCountEach: 46, totalPdbAtoms: 92,
+    humanScores: { tmScoreA: metric(human, 'TM-score A'), tmScoreB: metric(human, 'TM-score B'),
+      rmsdAngstromConvention: metric(human, 'Aligned RMSD'), alignedLength: metric(human, 'Aligned length') },
+    validatedAlignmentPairCount: human.provenance.alignmentPairCount,
+    humanAndScriptNumericAndPdbParity: true, coloredCaOnlyChains: true,
+    controlScope: 'Project-owned 1CRN chain A C-alpha fixture plus known proper 90-degree z rotation and translation; analytical runtime control, not broad scientific validation.',
+  });
+
+  setDiagnosticPhase('molstar-tmalign', 'synthetic-self-control');
+  const self = await page.evaluate(async input => await window.CrystalSolvers.run('molstar-tmalign', input), molstarTMSyntheticSelfControl.input);
+  assert.equal(metric(self, 'TM-score A'), 1);
+  assert.equal(metric(self, 'TM-score B'), 1);
+  assert.equal(metric(self, 'Aligned RMSD'), 0);
+  assert.equal(metric(self, 'Aligned length'), 4);
+  assert.match(molstarTMSyntheticSelfControl.label, /synthetic.*not a protein/iu);
+  assert.match(self.structure?.label || '', /CA-only/u);
+  check('molstar-tmalign-explicitly-synthetic-four-point-self-control', {
+    fixture: molstarTMSyntheticSelfControl.id, tmScoreA: 1, tmScoreB: 1, rmsd: 0, alignedLength: 4,
+    scope: 'Synthetic unit test only; not molecular or protein data.',
+  });
+}
+
 async function run() {
   validateEnv();
   const gnmCubeFixtureBytes = readFileSync(new URL('../tests/fixtures/first-party-gnm-cube-reference.json', import.meta.url));
@@ -1116,10 +1195,10 @@ async function run() {
   check('first-party-huckel-license-resolves-to-exact-project-license-bytes', {
     publishedPath: 'LICENSE', bytes: projectLicense.bytes, sha256: projectLicense.sha256,
   });
-  await page.waitForFunction(() => document.querySelectorAll('#research-catalogue-list .research-candidate').length === 29, null, { timeout: 30000 });
-  assert.equal(await page.locator('#directory .solver-card').count(), 20, 'only the twenty integrated browser routes should appear in the directory');
-  assert.match(await page.locator('#research-catalogue-title').textContent(), /29 candidates · 20 runnable here/u);
-  assert.equal(await page.locator('#research-catalogue-list .research-state.implemented').count(), 20);
+  await page.waitForFunction(() => document.querySelectorAll('#research-catalogue-list .research-candidate').length === 30, null, { timeout: 30000 });
+  assert.equal(await page.locator('#directory .solver-card').count(), 21, 'the twenty-one candidate browser routes should appear in the directory');
+  assert.match(await page.locator('#research-catalogue-title').textContent(), /30 candidates · 21 runnable here/u);
+  assert.equal(await page.locator('#research-catalogue-list .research-state.implemented').count(), 21);
   assert.equal(await page.locator('#research-catalogue-list .research-state.research-only').count(), 0);
   assert.equal(await page.locator('#research-catalogue-list .research-state.skipped').count(), 9);
   await page.waitForFunction(() => document.querySelectorAll('#archived-research-candidate-list .research-candidate').length === 7);
@@ -1134,8 +1213,8 @@ async function run() {
   assert.equal(await page.locator('#archived-research-candidate-list .research-state.implemented').count(), 0, 'archived history must never be presented as a current implemented route');
   assert.match(archivedText, /AlphaFold2 WebGPU\/WASM.*[\s\S]*optional remote MSA transfer[\s\S]*no app, service, model, or source was accessed/u);
   assert.match(archivedText, /MACE via SimpleAtom.*scoped reprioritization.*not a MACE feasibility finding.*no external service was accessed/u);
-  check('published-research-directory-separates-twenty-integrated-routes-from-nine-current-deferred-candidates', {
-    candidateCount: 29, implementedCount: 20, researchOnlyCount: 0, skippedCount: 9,
+  check('published-research-directory-separates-twenty-one-candidate-routes-from-nine-current-deferred-candidates', {
+    candidateCount: 30, implementedCount: 21, researchOnlyCount: 0, skippedCount: 9,
     archivedCandidateCount: 7, archivedCandidateIds: ['alphafold3-server', 'terachem-cloud-tws', 'chemcompute-gamess', 'chemcompute-psi4', 'chemcompute-pyscf', 'alphafold2-gnps-browser', 'mace-simpleatom'],
   });
 
@@ -4943,7 +5022,7 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
   assert.deepEqual(torsionApiChoices.getterExample.input, signedTorsionCases[0].input);
   assert.deepEqual(Object.keys(torsionApiChoices.getterExample.input).sort(), exactInputKeys, 'curated examples expose inputs only, not oracle outputs');
   const currentCuratedTotal = await page.evaluate(() => window.CrystalSolvers.list().reduce((sum, route) => sum + route.examples.length, 0));
-  assert.equal(currentCuratedTotal, 107);
+  assert.equal(currentCuratedTotal, 108);
   check('first-party-signed-torsion-geometry-six-input-only-curated-choices-and-schema', {
     caseIds: torsionApiChoices.examples.map(item => item.id), exampleCount: 6, exactInputKeys, getterReturnsFreshInputCopy: true,
     expectedOutputsEmbeddedInExamples: false, currentCuratedTotal,
@@ -5498,8 +5577,11 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
     scope: 'Four-or-fewer fixed-seed generated candidates under MMFF94; candidates may duplicate; no global-minimum or population claim.',
   });
 
-  check('all-twenty-solver-routes-zero-page-console-external-http-and-csp-errors', {
-    adapterRouteCount: 20, pageErrorCount: pageErrors.length, consoleErrorCount: consoleErrors.length,
+  setDiagnosticPhase('molstar-tmalign', 'integrated-page-controls');
+  await checkMolstarTMAlign(page, normalizedBase, capture, check, setDiagnosticPhase);
+
+  check('all-twenty-one-candidate-solver-routes-zero-page-console-external-http-and-csp-errors', {
+    adapterRouteCount: 21, pageErrorCount: pageErrors.length, consoleErrorCount: consoleErrors.length,
     externalRequestCount: externalRequests.length, sameOriginHttpFailureCount: browserSignals.sameOriginHttpFailureCount,
     sameOriginHttpFailureSamples: browserSignals.sameOriginHttpFailures.slice(0, 8),
     sameOriginRequestFailureCount: browserSignals.sameOriginRequestFailureCount,
@@ -5508,7 +5590,7 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
     cspViolationCount: (await page.evaluate(() => window.__solverCheckCspViolations || [])).length,
   });
   assert.deepEqual(evidence.heldChecks.map(item => item.name), [...HELD_RDKIT_CHECK_IDS, ...HELD_SPEC_EXCLUDED_CHECK_IDS]);
-  assert.equal(evidence.checks.length, 177, 'twelve prototype qualification check IDs are recorded separately as held, not passed');
+  assert.equal(evidence.checks.length, 180, 'twelve prototype qualification check IDs are recorded separately as held, not passed');
 }
 
 try {

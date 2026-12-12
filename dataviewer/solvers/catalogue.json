@@ -2,7 +2,7 @@
   "schema": 1,
   "title": "Browser molecular and related science solver catalogue",
   "surveyDate": "2026-12-10",
-  "scope": "Twenty-nine current candidate entries have primary-source or root-reviewed method evidence. Seven historical candidates remain separately under archivedCandidates. Twenty routes remain integrated in the browser registry: six upstream FOSS engines and fourteen previously qualified first-party techniques. The three later original first-party methods (linear rigid rotor, reciprocal-plane cell geometry, and fractional phase sum) remain retained as skipped candidates with inactive source prototypes and fixtures because the human-reviewed Spec permits FOSS solvers, not new custom solvers. The fourteen retained first-party routes are legacy project tools and are not represented as upstream FOSS engines or as new solver additions. Future solver additions require an upstream FOSS engine; the separate 10–20-solvers objective is not met by counting these legacy routes. Candidate entries are not distinct external libraries. Upstream browser capability is not project integration or independent scientific qualification.",
+  "scope": "Thirty current candidate entries have primary-source or root-reviewed method evidence. Seven historical candidates remain separately under archivedCandidates. Twenty-one routes are included in this integration candidate registry: seven upstream FOSS engines and fourteen previously qualified first-party techniques. Molstar TM-align passed two hosted low-level analytical controls but still requires integrated packaged and published Chrome qualification before release. The three later original first-party methods (linear rigid rotor, reciprocal-plane cell geometry, and fractional phase sum) remain retained as skipped candidates with inactive source prototypes and fixtures because the human-reviewed Spec permits FOSS solvers, not new custom solvers. The fourteen retained first-party routes are legacy project tools and are not represented as upstream FOSS engines or as new solver additions. Future solver additions require an upstream FOSS engine; the separate 10–20-solvers objective is not met by counting these legacy routes. Candidate entries are not distinct external libraries. Upstream browser capability is not project integration or independent scientific qualification.",
   "statusDefinitions": {
     "implemented": "Integrated, locally runnable browser adapter; only this status appears in the runnable solver registry.",
     "research-only": "Local browser path is documented, but this project has not integrated or independently qualified it.",
@@ -302,6 +302,19 @@
         }
       ],
       "reason": "This first-party closed-shell \u03c0-only H\u00fcckel model uses the caller's carbon pz graph; display coordinates do not define the graph. Alpha and beta are illustrative and unfitted. It is not ab initio, SCF, a molecular total energy, geometry optimization, or a physically calibrated prediction. The cycle, path, and fused-graph fixtures are analytical development references, not held-out or experimental validation."
+    },
+    {
+      "id": "molstar-tmalign",
+      "name": "Molstar TM-align 5.13.0 · C-alpha trace alignment",
+      "domain": "Protein structure coordinate alignment",
+      "execution": "local-browser-javascript",
+      "implementationStatus": "implemented",
+      "proofStatus": "Pinned Molstar 5.13.0 low-level TMAlign.compute passed two hosted Chrome 46-point analytical coordinate controls: self alignment and a known proper z-rotation plus translation. Both observed TM-scores, alignment indices and moving-to-reference bTransform behavior matched the controls. This is a two-case runtime probe, not full DataViewer packaged/Pages qualification or broad scientific validation; route admission remains pending those checks.",
+      "primaryLinks": [
+        { "label": "Molstar v5 superposition documentation", "url": "https://molstar.org/docs/v5/plugin/superposition/" },
+        { "label": "Molstar 5.13.0 package metadata", "url": "https://registry.npmjs.org/molstar/5.13.0" }
+      ],
+      "reason": "Proposed upstream FOSS coordinate-alignment route using only the reviewed 12-module Molstar 5.13.0 low-level dependency closure and complete original MIT LICENSE. It accepts caller-ordered C-alpha coordinate arrays, delegates scoring/alignment and the B-to-A transform to Molstar, omits sequenceIdentity because no sequences are supplied, and displays a generic CA-only two-chain projection. It makes no full-atom, biological identity, global-optimum, or experimental-accuracy claim. The hosted runtime controls do not qualify the integrated UI; packaged and published GitHub Pages Chrome checks remain required before release."
     },
     {
       "id": "first-party-gnm",

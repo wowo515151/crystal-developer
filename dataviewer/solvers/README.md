@@ -85,7 +85,17 @@ The numeric output also has a q/self/pair-interference/total table derived from 
 
 ## Release acceptance route
 
-The former OCL-only private pilot is disabled because it cannot stage the QFT runtime under the required workflow gate or verify the complete registry. Use the manually dispatched, default-branch-only `dataviewer-pages.yml` workflow for hosted source staging, packaged Chrome checks, and final published-origin acceptance. The release workflow covers all twenty registered routes and retains bounded JSON plus PNG evidence.
+The former OCL-only private pilot is disabled because it cannot stage the QFT runtime under the required workflow gate or verify the complete registry. Use the manually dispatched, default-branch-only `dataviewer-pages.yml` workflow for hosted source staging, packaged Chrome checks, and final published-origin acceptance. The candidate release workflow covers all twenty-one registered routes and retains bounded JSON plus PNG evidence.
+
+## Molstar TM-align C-alpha trace route
+
+The proposed `molstar-tmalign` page accepts JSON coordinate arrays named `referenceCoordinatesAngstrom` and `movingCoordinatesAngstrom`. A user can paste those arrays into the shared solver form; an agent or script can pass the same object to `window.CrystalSolvers.run('molstar-tmalign', input)`. The route uses a dedicated same-origin Worker and the pinned Molstar 5.13.0 low-level `TMAlign.compute({ a, b })` API.
+
+The page reports the observed numeric `tmScoreA`, `tmScoreB`, `rmsd`, and `alignedLength` values. It omits `sequenceIdentity` because this coordinate-only request supplies no sequences. The moving trace is transformed into the reference frame by applying Molstar's returned `bTransform` with Molstar `Vec3.transformMat4`; this direction was resolved by a known rigid-motion hosted control. No first-party alignment implementation or fallback is used.
+
+The viewer uses a PDB display projection with cyan chain A for reference and orange chain B for the transformed moving trace. It draws only generic CA points and asserts no full-atom structure, bonds, residue identity, sequence relationship, biological meaning, or experimental accuracy. The low-level API does not separately declare input units; fields are named in the PDB Å convention and RMSD is labeled in those input units.
+
+The pinned 5.13.0 runtime is staged from the official package on the standard hosted release runner after SRI, exact module byte/hash, and full original MIT LICENSE checks. The 12 upstream ES modules remain unchanged; there is no local Molstar npm install. The hosted low-level probe passed only the 46-point self and known proper rigid-transform controls. Full packaged and published DataViewer Chrome checks are needed before the route is released.
 
 ## Completion boundary
 

@@ -93,6 +93,15 @@ const qftRuntime = publishQftRHFSTO3GRuntime({
 setBuildDiagnosticContext('public-runtime-copy');
 const publicSolverRuntimes = copyPublicSolverRuntimeStages({ runnerTemp: process.env.RUNNER_TEMP,
   siteRoot: dist, sourceCommit: process.env.GITHUB_SHA, runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT });
+assert.ok(publicSolverRuntimes.engines.includes('molstar'), 'the reviewed Molstar runtime stage must be copied to the packaged site');
+const molstarPublishedFiles = publicSolverRuntimes.files.filter(file => file.engine === 'molstar');
+assert.equal(molstarPublishedFiles.length, 14, 'Molstar publication is exactly 12 modules, the original LICENSE, and one runtime manifest');
+const molstarPrefix = 'assets/solvers/molstar-5.13.0/';
+const molstarModules = molstarPublishedFiles.filter(file => file.path.startsWith(molstarPrefix) && file.path.endsWith('.js'));
+assert.equal(molstarModules.length, 12);
+assert.equal(molstarModules.reduce((sum, file) => sum + file.bytes, 0), 151043);
+assert.ok(molstarPublishedFiles.some(file => file.path === `${molstarPrefix}LICENSE` && file.bytes === 1088));
+assert.ok(molstarPublishedFiles.some(file => file.path === `${molstarPrefix}runtime-manifest.json`));
 
 // Acquired data are validated independently of numerical solvers. The original
 // archived reference fields retain their bytes and historical provenance.
@@ -117,13 +126,16 @@ setBuildDiagnosticContext('catalogue-fixture-gates');
 const solverCataloguePath = path.join(dist, 'dataviewer/solvers/catalogue.json');
 const solverCatalogueBytes = readFileSync(solverCataloguePath);
 const solverCatalogue = JSON.parse(solverCatalogueBytes);
-assert.equal(solverCatalogue.candidates?.length, 29, 'release must publish the full reviewed browser solver catalogue');
+assert.equal(solverCatalogue.candidates?.length, 30, 'release must publish the full reviewed browser solver catalogue');
 assert.deepEqual(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented').map(candidate => candidate.id),
-  ['openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-pair-distance-histogram', 'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph', 'first-party-graph-automorphism', 'first-party-sphere-union-area', 'first-party-coulomb-matrix-spectrum'], 'only the twenty retained registered browser routes are integrated in this release');
+  ['openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'molstar-tmalign', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-pair-distance-histogram', 'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph', 'first-party-graph-automorphism', 'first-party-sphere-union-area', 'first-party-coulomb-matrix-spectrum'], 'only the twenty-one reviewed registered browser routes are integrated in this candidate');
 assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'research-only').length, 0,
   'all research-only candidates must either be integrated or explicitly deferred for this release');
 assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 9);
 assert.equal(solverCatalogue.archivedCandidates?.length, 7, 'archived research history must remain separate from current catalogue counts');
+const molstarCandidate = solverCatalogue.candidates.find(candidate => candidate.id === 'molstar-tmalign');
+assert.ok(molstarCandidate?.implementationStatus === 'implemented');
+assert.match(molstarCandidate.proofStatus, /packaged\/Pages qualification.*broad scientific validation/u);
 const firstPartyCellReciprocalPlaneFixturePath = 'tests/fixtures/first-party-cell-reciprocal-plane-reference.json';
 const firstPartyCellReciprocalPlaneFixtureBytes = readFileSync(path.join(root, firstPartyCellReciprocalPlaneFixturePath));
 assert.equal(firstPartyCellReciprocalPlaneFixtureBytes.length, 8441);
@@ -660,7 +672,7 @@ const record = {
       note: 'Frozen analytic development references for the existing two-site reduced LJ route; fixture remains source-only and does not claim new-engine qualification or physical accuracy.' },
     firstPartySphereUnionReferenceSourceGate: sphereUnionFixtureSourceGate,
     rdkitDescriptorSourceGate,
-    note: 'Current catalogue entries exclude separately preserved archived research history. Twenty routes are integrated: six upstream FOSS engines and fourteen previously qualified first-party legacy techniques. Three later custom first-party mathematical prototypes are skipped under the human-reviewed FOSS-only addition scope. Their local source and references remain retained but are excluded from the published browser files. RDKit remains held for its exact license-notice issue. Source fixture metadata is a source gate and is not runtime qualification.' },
+    note: 'Current catalogue entries exclude separately preserved archived research history. Twenty-one routes are included in this candidate: seven upstream FOSS engines and fourteen previously qualified first-party legacy techniques. Molstar packaged and published Chrome qualification remains required before release. Three later custom first-party mathematical prototypes are skipped under the human-reviewed FOSS-only addition scope. Their local source and references remain retained but are excluded from the published browser files. RDKit remains held for its exact license-notice issue. Source fixture metadata is a source gate and is not runtime qualification.' },
   orbitalLibrary: { path: 'dataviewer/orbitals/library.json', sha256: sha256(orbitalManifestBytes),
     sourceRepository: orbitalManifest.sourceRepository, sourceRef: orbitalManifest.sourceRef,
     sourceCommit: orbitalManifest.sourceCommit, workflowRunId: orbitalManifest.workflowRunId,

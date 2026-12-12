@@ -21,6 +21,8 @@ import { runFirstPartySignedTorsionGeometry } from './adapters/first-party-signe
 import { runFirstPartyMorseBondGraph } from './adapters/first-party-morse-bond-graph-adapter.mjs';
 import { runFirstPartyGraphAutomorphism } from './adapters/first-party-graph-automorphism-adapter.mjs';
 import { runFirstPartyCoulombMatrixSpectrum } from './adapters/first-party-coulomb-matrix-spectrum-adapter.mjs';
+import { runMolstarTMAlign } from './adapters/molstar-tmalign-adapter.mjs';
+import { molstarTMAlignExample } from './adapters/molstar-tmalign-example.mjs';
 
 const firstPartyMorseBondGraphExamples = [
   { id: 'morse-equilibrium-pair', label: 'Morse bond: equilibrium', input: {
@@ -777,6 +779,30 @@ Object.freeze({
     'The viewer shows the exact caller atomic numbers and coordinates converted to Å and centered for display only, bounded to ±106 Å. Widely separated atoms can render small; use zoom to inspect them. Full-range visibility is unverified. No bonds are encoded or asserted by the adapter.',
   ],
   run: runFirstPartyCoulombMatrixSpectrum,
+}), Object.freeze({
+  id: 'molstar-tmalign',
+  name: 'Molstar TM-align · C-alpha traces',
+  description: 'Align two caller-supplied ordered C-alpha coordinate traces with the pinned Molstar TM-align engine and display a colored CA-only overlay.',
+  status: 'Browser adapter',
+  browserExecution: 'Pinned Molstar 5.13.0 ES modules are staged as same-origin static assets and run in a disposable module Worker; the adapter does not fetch external services or install Molstar in the application lock.',
+  outputEvidence: 'Reports the low-level engine fields TM-score A, TM-score B, aligned RMSD and aligned length. The PDB viewer shows the reference trace and upstream-transformed moving trace as two colored C-alpha-only chains.',
+  inputExample: molstarTMAlignExample.input,
+  curatedExamples: [molstarTMAlignExample],
+  evidence: [
+    { title: 'Molstar v5 superposition API', url: 'https://molstar.org/docs/v5/plugin/superposition/', checkedAt: '2026-12-12' },
+    { title: 'Molstar 5.13.0 package metadata', url: 'https://registry.npmjs.org/molstar/5.13.0', checkedAt: '2026-12-12' },
+  ],
+  licenseNotice: 'Molstar 5.13.0 declares MIT. The exact original upstream LICENSE is staged with the selected modules and linked below; attribution is retained in the public runtime manifest.',
+  licenseUrl: '../../assets/solvers/molstar-5.13.0/LICENSE',
+  limits: [
+    'Exactly two JSON fields: referenceCoordinatesAngstrom and movingCoordinatesAngstrom. Each is an ordered array of 3–64 finite C-alpha coordinate triples, within ±200 Å.',
+    'No coordinate fetching, PDB parsing, sequence input, residue matching, atom assignment or chemistry reconstruction is performed. sequenceIdentity is omitted because no sequences are submitted.',
+    'TM-score A/B and aligned length are the observed low-level Molstar TMAlign.compute fields. Low-level units are not separately documented; coordinates use the PDB Å convention and RMSD is labeled in those input units.',
+    'The upstream bTransform is applied to every submitted moving point with upstream Vec3.transformMat4 in the observed moving-to-reference direction. No custom fit or fallback is used.',
+    'The PDB view contains only generic CA trace points, chain A reference and chain B transformed moving. It does not contain full atoms, sequence identities, inferred bonds or experimental accuracy evidence.',
+    'Two 46-point analytical controls passed the hosted runtime probe. This is not broad scientific validation. Packaged and published DataViewer Chrome qualification remains required before release.',
+  ],
+  run: runMolstarTMAlign,
 })]);
 
 export function getSolver(id) {

@@ -197,7 +197,7 @@ function setupViewer() {
   resizeObserver.observe(el.viewerHost);
 }
 
-function renderStructure(structure) {
+function renderStructure(structure, solverId) {
   if (!structure) {
     viewer?.clear();
     el.viewerOverlay.hidden = false;
@@ -205,12 +205,22 @@ function renderStructure(structure) {
     el.viewerStatus.textContent = 'NO GEOMETRY';
     el.camera.disabled = true;
     el.geometryNote.textContent = 'No geometry was returned. The numeric result remains available.';
+    delete el.viewerHost.dataset.geometryKind;
     return;
   }
   if (!viewer) setupViewer();
   viewer.clear();
   viewer.addModel(structure.data, structure.format);
-  viewer.setStyle({}, { stick: { radius: 0.16, colorscheme: 'Jmol' }, sphere: { scale: 0.22, colorscheme: 'Jmol' } });
+  const molstarOverlay = solverId === 'molstar-tmalign' && structure.format === 'pdb';
+  if (molstarOverlay) {
+    viewer.setStyle({}, { sphere: { scale: 0.42, color: '#45c6e8' } });
+    viewer.setStyle({ chain: 'A' }, { sphere: { scale: 0.42, color: '#45c6e8' } });
+    viewer.setStyle({ chain: 'B' }, { sphere: { scale: 0.42, color: '#ffad5c' } });
+    el.viewerHost.dataset.geometryKind = 'molstar-ca-overlay';
+  } else {
+    viewer.setStyle({}, { stick: { radius: 0.16, colorscheme: 'Jmol' }, sphere: { scale: 0.22, colorscheme: 'Jmol' } });
+    delete el.viewerHost.dataset.geometryKind;
+  }
   viewer.zoomTo();
   const atomCount = Number(String(structure.data).trim().split(/\s+/u, 1)[0]);
   viewerZoomFactor = Number.isSafeInteger(atomCount) && atomCount > 0
@@ -221,12 +231,15 @@ function renderStructure(structure) {
   el.viewerOverlay.hidden = true;
   el.viewerStatus.textContent = `${structure.format.toUpperCase()} · INTERACTIVE 3D`;
   el.camera.disabled = false;
-  el.geometryNote.textContent = `${structure.label || 'Adapter-returned structure'}${structure.units ? ` · Coordinates in ${structure.units}` : ''} · Geometry rendering is for inspection and does not validate the calculation.`;
+  el.geometryNote.textContent = molstarOverlay
+    ? 'CA-only coordinate overlay · cyan = reference · orange = transformed moving · no full-atom structure or bonds are inferred.'
+    : `${structure.label || 'Adapter-returned structure'}${structure.units ? ` · Coordinates in ${structure.units}` : ''} · Geometry rendering is for inspection and does not validate the calculation.`;
 }
 
 function renderNetwork(network, pairMeasurement = null) {
   if (!viewer) setupViewer();
   viewer.clear();
+  delete el.viewerHost.dataset.geometryKind;
   network.edges.forEach(([a, b]) => {
     const start = network.nodeCoordinatesAngstrom[a], end = network.nodeCoordinatesAngstrom[b];
     viewer.addLine({ start: { x: start[0], y: start[1], z: start[2] }, end: { x: end[0], y: end[1], z: end[2] }, color: '#8fa7bd', linewidth: 3 });
@@ -261,6 +274,7 @@ function renderNetwork(network, pairMeasurement = null) {
 function renderSphereGeometry(geometry) {
   if (!viewer) setupViewer();
   viewer.clear();
+  delete el.viewerHost.dataset.geometryKind;
   viewerZoomFactor = 1;
   const colors = ['#56a9e8', '#e07a69', '#75bd83', '#bf91df', '#e1b65b', '#55bcb5'];
   geometry.centersAngstrom.forEach((point, index) => {
@@ -344,7 +358,7 @@ function showResult(result, solverId) {
   el.export.disabled = false;
   if (result.sphereGeometry) renderSphereGeometry(result.sphereGeometry);
   else if (result.network) renderNetwork(result.network, result.pairMeasurement ?? null);
-  else renderStructure(result.structure);
+  else renderStructure(result.structure, solverId);
 }
 
 function showFailure(error) {
@@ -360,7 +374,7 @@ function clearOutput(statusMessage = 'Output cleared.') {
   activeResult = null; el.summary.textContent = 'Results will appear when a supported adapter runs.';
   el.metrics.innerHTML = '<tr><td colspan="3" class="empty-cell">No numeric results yet.</td></tr>';
   clearRotorTables(); clearDebyeTable();
-  el.raw.textContent = '{}'; el.rawDetails.open = false; el.export.disabled = true; viewer?.clear();
+  el.raw.textContent = '{}'; el.rawDetails.open = false; el.export.disabled = true; viewer?.clear(); delete el.viewerHost.dataset.geometryKind;
   el.viewerOverlay.hidden = false; el.viewerOverlay.textContent = 'Waiting for a solver result.';
   el.viewerStatus.textContent = 'NO MODEL'; el.camera.disabled = true;
   el.geometryNote.textContent = 'A structure appears only when the selected adapter returns geometry. Render style is for inspection and does not validate a calculation.';

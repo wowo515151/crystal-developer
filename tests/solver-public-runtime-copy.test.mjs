@@ -10,6 +10,18 @@ import { assertPublisherHeadCommit } from '../scripts/solver-publisher-identity.
 
 const sha256 = value => createHash('sha256').update(value).digest('hex');
 const SOURCE_COMMIT = 'a'.repeat(40);
+const liveMolstarPins = JSON.parse(readFileSync(new URL('../scripts/molstar-tmalign-module-pins.json', import.meta.url), 'utf8'));
+const testModules = liveMolstarPins.modules.map((item, index) => {
+  const content = Buffer.alloc(item.bytes, 65 + index);
+  return { path: item.path, bytes: content.length, sha256: sha256(content), content };
+});
+const testLicense = Buffer.alloc(1088, 76);
+const TEST_PINS = {
+  package: { archiveBytes: 1, archiveSha256: 'e'.repeat(64), expectedSRI: 'sha512-test-fixture' },
+  modules: testModules.map(({ path, bytes, sha256: hash }) => ({ path, bytes, sha256: hash })),
+  license: { path: 'LICENSE', bytes: testLicense.length, sha256: sha256(testLicense) },
+};
+const TEST_PIN_BYTES = Buffer.from(JSON.stringify(TEST_PINS));
 const EXPECTED = [
   { engine: 'nmajs', relative: 'nmajs-cb63218e4b611aec61b421d31e6eb1828567b382', files: [
     ['runtime/src/diag.wasm', 'inert-wasm-fixture'], ['notices/GCC-COPYING3.txt', 'license text'],
@@ -47,6 +59,13 @@ const EXPECTED = [
       { path: 'assets/solvers/lammps-js-1.6.2-c6e5499/notices/project-MIT-LICENSE.txt' },
       { path: 'assets/solvers/lammps-js-1.6.2-c6e5499/notices/3dmol-BSD-3-Clause-LICENSE.txt' },
     ] } },
+  { engine: 'molstar', relative: 'molstar-5.13.0', files: [
+    ...testModules.map(item => [item.path, item.content]), ['LICENSE', testLicense],
+  ], runtime: { schema: 'crystaldeveloper.molstar-tmalign-public-runtime.v1',
+    upstream: { name: 'molstar', version: '5.13.0', archiveBytes: 1, archiveSha256: 'e'.repeat(64), archiveSRI: 'sha512-test-fixture' },
+    runtime: { entry: 'lib/mol-math/linear-algebra/3d/tm-align.js', api: 'TMAlign.compute({a,b})', moduleCount: 12, moduleBytes: 151043 },
+    license: { path: 'LICENSE', fullOriginalTextIncluded: true, packageWideLicenseClosureClaimed: false, sha256: sha256(testLicense) },
+    sourcePinManifest: { path: 'scripts/molstar-tmalign-module-pins.json', bytes: TEST_PIN_BYTES.length, sha256: sha256(TEST_PIN_BYTES) } } },
 ];
 
 function createStage(runnerTemp, runId, extra = false, mutate = false) {
@@ -64,7 +83,12 @@ function createStage(runnerTemp, runId, extra = false, mutate = false) {
       mkdirSync(path.dirname(filename), { recursive: true });
       writeFileSync(filename, text);
     }
-    const runtimeManifest = { ...item.runtime, source: { commit: SOURCE_COMMIT } };
+    const runtimeManifest = item.engine === 'molstar'
+      ? { ...item.runtime, source: { commit: SOURCE_COMMIT }, files: content.map(([relative, value]) => {
+        const bytes = Buffer.isBuffer(value) ? value : Buffer.from(value);
+        return { path: relative, bytes: bytes.length, sha256: sha256(bytes) };
+      }) }
+      : { ...item.runtime, source: { commit: SOURCE_COMMIT } };
     const manifestBytes = Buffer.from(JSON.stringify(runtimeManifest));
     writeFileSync(path.join(sourceDirectory, 'runtime-manifest.json'), manifestBytes);
     const walk = (base, current = base, prefix = '') => {
@@ -104,16 +128,32 @@ test('runtime copier copies only the complete hash-listed source file set', () =
     const runnerTemp = path.join(temporary, 'runner-temp'), siteRoot = path.join(temporary, 'site');
     mkdirSync(runnerTemp); mkdirSync(siteRoot);
     createStage(runnerTemp, '101');
-    const copied = copyPublicSolverRuntimeStages({ runnerTemp, siteRoot, sourceCommit: SOURCE_COMMIT, runId: '101', attempt: '1' });
-    assert.equal(copied.engines.length, 4);
+    const copied = copyPublicSolverRuntimeStages({ runnerTemp, siteRoot, sourceCommit: SOURCE_COMMIT, runId: '101', attempt: '1', testOnlyMolstarPins: TEST_PINS });
+    assert.equal(copied.engines.length, 5);
     assert.equal(readFileSync(path.join(siteRoot, 'assets/solvers/nmajs-cb63218e4b611aec61b421d31e6eb1828567b382/notices/GCC-COPYING3.txt'), 'utf8'), 'license text');
     assert.equal(readFileSync(path.join(siteRoot, 'assets/solvers/lammps-js-1.6.2-c6e5499/source/lammps-corresponding-source.tar.gz'), 'utf8'), 'bounded archive fixture');
 
     createStage(runnerTemp, '102', true, false);
-    assert.throws(() => copyPublicSolverRuntimeStages({ runnerTemp, siteRoot, sourceCommit: SOURCE_COMMIT, runId: '102', attempt: '1' }), /exactly match its declared file paths/u);
+    const site102 = path.join(temporary, 'site-102'); mkdirSync(site102);
+    assert.throws(() => copyPublicSolverRuntimeStages({ runnerTemp, siteRoot: site102, sourceCommit: SOURCE_COMMIT, runId: '102', attempt: '1', testOnlyMolstarPins: TEST_PINS }), /exactly match its declared file paths/u);
 
     createStage(runnerTemp, '103', false, true);
-    assert.throws(() => copyPublicSolverRuntimeStages({ runnerTemp, siteRoot, sourceCommit: SOURCE_COMMIT, runId: '103', attempt: '1' }), /exactly match its declared file paths/u);
+    const site103 = path.join(temporary, 'site-103'); mkdirSync(site103);
+    assert.throws(() => copyPublicSolverRuntimeStages({ runnerTemp, siteRoot: site103, sourceCommit: SOURCE_COMMIT, runId: '103', attempt: '1', testOnlyMolstarPins: TEST_PINS }), /exactly match its declared file paths/u);
+
+    const site104 = path.join(temporary, 'site-104'); mkdirSync(site104);
+    const missingStage = createStage(runnerTemp, '104');
+    const missingModule = path.join(missingStage, 'assets/solvers/molstar-5.13.0', ...TEST_PINS.modules[0].path.split('/'));
+    rmSync(missingModule);
+    assert.throws(() => copyPublicSolverRuntimeStages({ runnerTemp, siteRoot: site104, sourceCommit: SOURCE_COMMIT,
+      runId: '104', attempt: '1', testOnlyMolstarPins: TEST_PINS }), /exactly match its declared file paths/u);
+
+    const site105 = path.join(temporary, 'site-105'); mkdirSync(site105);
+    const tamperedStage = createStage(runnerTemp, '105');
+    const tamperedModule = path.join(tamperedStage, 'assets/solvers/molstar-5.13.0', ...TEST_PINS.modules[0].path.split('/'));
+    writeFileSync(tamperedModule, 'tampered after the stage manifest');
+    assert.throws(() => copyPublicSolverRuntimeStages({ runnerTemp, siteRoot: site105, sourceCommit: SOURCE_COMMIT,
+      runId: '105', attempt: '1', testOnlyMolstarPins: TEST_PINS }), /exactly match its declared file paths/u);
   } finally {
     const resolved = path.resolve(temporary);
     assert.ok(resolved.startsWith(tempRoot + path.sep), 'cleanup target must remain inside the OS temp directory');

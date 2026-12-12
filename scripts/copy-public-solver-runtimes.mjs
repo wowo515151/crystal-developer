@@ -37,7 +37,7 @@ function walk(directory, engine, relative = '') {
   return files;
 }
 
-function verifyRuntimeManifest(engine, directory, sourceCommit) {
+function verifyRuntimeManifest(engine, directory, sourceCommit, testOnlyMolstarPins = null) {
   const filename = path.join(directory, 'runtime-manifest.json');
   const stat = lstatSync(filename);
   assert.ok(stat.isFile() && !stat.isSymbolicLink() && stat.size <= 256 * 1024);
@@ -55,7 +55,7 @@ function verifyRuntimeManifest(engine, directory, sourceCommit) {
     assert.equal(manifest.upstream?.commit, 'aad6fc7525488242b0665a7e0c5df019a1810b02');
     assert.equal(manifest.build?.executionProfile, 'CPU-only RHF/STO-3G entry point; WebGPU device path not invoked');
     assert.equal(manifest.build?.optionalGpuHelpersScanned, false);
-  } else {
+  } else if (engine === 'lammps') {
     assert.equal(manifest.schema, 'crystaldeveloper.lammps-public-runtime.v1');
     assert.equal(manifest.upstream?.wrapper?.commit, 'c6e5499716c87ba688d60e9b90edbc49d5fb748c');
     assert.equal(manifest.upstream?.native?.commit, '098ffdefa525cabc82272925de02e9884f58c657');
@@ -76,6 +76,42 @@ function verifyRuntimeManifest(engine, directory, sourceCommit) {
     const sourceInventoryFile = manifest.files.find(file => file.path === manifest.selectedBuild.sourcePacketManifest);
     assert.ok(archiveFile && archiveFile.sha256 === manifest.selectedBuild.sourceArchiveSha256);
     assert.ok(sourceInventoryFile && sourceInventoryFile.sha256 === manifest.selectedBuild.sourceInventorySha256);
+  } else {
+    assert.equal(engine, 'molstar');
+    assert.equal(manifest.schema, 'crystaldeveloper.molstar-tmalign-public-runtime.v1');
+    assert.equal(manifest.upstream?.name, 'molstar');
+    assert.equal(manifest.upstream?.version, '5.13.0');
+    assert.equal(manifest.runtime?.entry, 'lib/mol-math/linear-algebra/3d/tm-align.js');
+    assert.equal(manifest.runtime?.api, 'TMAlign.compute({a,b})');
+    assert.equal(manifest.runtime?.moduleCount, 12);
+    assert.equal(manifest.runtime?.moduleBytes, 151043);
+    assert.equal(manifest.license?.path, 'LICENSE');
+    assert.equal(manifest.license?.fullOriginalTextIncluded, true);
+    assert.equal(manifest.license?.packageWideLicenseClosureClaimed, false);
+    let pins, pinBytes;
+    if (testOnlyMolstarPins === null) {
+      pinBytes = readFileSync(path.resolve('scripts/molstar-tmalign-module-pins.json'));
+      assert.equal(pinBytes.length, 3131);
+      assert.equal(sha256(pinBytes), '10fcf34a06dcd77d2a8c7dbc24924b5d88310d21c83682c1aee13e5d9d3068ed');
+      pins = JSON.parse(pinBytes.toString('utf8'));
+    } else {
+      pins = testOnlyMolstarPins;
+      pinBytes = Buffer.from(JSON.stringify(pins));
+    }
+    assert.equal(manifest.upstream?.archiveBytes, pins.package.archiveBytes);
+    assert.equal(manifest.upstream?.archiveSha256, pins.package.archiveSha256);
+    assert.equal(manifest.upstream?.archiveSRI, pins.package.expectedSRI);
+    assert.equal(manifest.sourcePinManifest?.path, 'scripts/molstar-tmalign-module-pins.json');
+    assert.equal(manifest.sourcePinManifest?.bytes, pinBytes.length);
+    assert.equal(manifest.sourcePinManifest?.sha256, sha256(pinBytes));
+    const expectedFiles = [...pins.modules, pins.license]
+      .map(({ path: filePath, bytes, sha256: hash }) => ({ path: filePath, bytes, sha256: hash }))
+      .sort((a, b) => a.path.localeCompare(b.path, 'en'));
+    const actualFiles = manifest.files?.map(({ path: filePath, bytes, sha256: hash }) => ({ path: filePath, bytes, sha256: hash }))
+      .sort((a, b) => a.path.localeCompare(b.path, 'en'));
+    assert.deepEqual(actualFiles, expectedFiles, 'Molstar runtime manifest must identify exactly the reviewed 12 modules and original LICENSE');
+    assert.equal(expectedFiles.filter(file => file.path.endsWith('.js')).length, 12);
+    assert.equal(expectedFiles.find(file => file.path === 'LICENSE')?.bytes, 1088);
   }
   return manifest;
 }
@@ -97,7 +133,10 @@ function verifyStageFileAllowlist(engine, directoryRelative, declaredFiles, actu
   assert.deepEqual(actual, allowed, `${engine} staged tree must exactly match its declared file paths, byte lengths, and SHA-256 values`);
 }
 
-export function copyPublicSolverRuntimeStages({ runnerTemp, siteRoot, sourceCommit, runId, attempt }) {
+// The production builder passes no override: the copier reads and verifies the
+// fixed Git-LF pin file. The explicit test-only seam accepts synthetic pins so
+// copier allowlist tests never need real upstream module bytes.
+export function copyPublicSolverRuntimeStages({ runnerTemp, siteRoot, sourceCommit, runId, attempt, testOnlyMolstarPins = null }) {
   assert.ok(path.isAbsolute(runnerTemp)); assert.ok(/^[a-f0-9]{40}$/u.test(sourceCommit || ''));
   assert.match(runId || '', /^\d+$/u); assert.match(attempt || '', /^\d+$/u);
   const stageRoot = path.resolve(runnerTemp, `public-solver-runtimes-${runId}-${attempt}`);
@@ -117,6 +156,7 @@ export function copyPublicSolverRuntimeStages({ runnerTemp, siteRoot, sourceComm
     ['openmm', 'openmm-molarium-v1.0.0'],
     ['webgpuQ', 'webgpu-q-v0.12.0/aad6fc7525488242b0665a7e0c5df019a1810b02'],
     ['lammps', 'lammps-js-1.6.2-c6e5499'],
+    ['molstar', 'molstar-5.13.0'],
   ];
   const copied = [];
   for (const [engine, directoryRelative] of expected) {
@@ -124,7 +164,7 @@ export function copyPublicSolverRuntimeStages({ runnerTemp, siteRoot, sourceComm
     assert.ok(record && record.directory === `assets/solvers/${directoryRelative}`);
     const sourceDirectory = path.join(stageRoot, ...record.directory.split('/'));
     assert.ok(lstatSync(sourceDirectory).isDirectory() && !lstatSync(sourceDirectory).isSymbolicLink());
-    const manifest = verifyRuntimeManifest(engine, sourceDirectory, sourceCommit);
+    const manifest = verifyRuntimeManifest(engine, sourceDirectory, sourceCommit, testOnlyMolstarPins);
     const sourceFiles = walk(sourceDirectory, engine);
     verifyStageFileAllowlist(engine, directoryRelative, record.files, sourceFiles);
     assert.ok(sourceFiles.some(file => file.path === 'runtime-manifest.json'));
@@ -143,7 +183,7 @@ export function copyPublicSolverRuntimeStages({ runnerTemp, siteRoot, sourceComm
       assert.ok(sourceFiles.some(file => file.path === 'cpu-rhf-sto3g.js'));
       assert.ok(sourceFiles.some(file => file.path === 'notices/PySCF-Apache-2.0-LICENSE.txt'));
       assert.ok(sourceFiles.some(file => file.path === 'notices/webgpu-q-NOTICE.txt'));
-    } else {
+    } else if (engine === 'lammps') {
       assert.ok(sourceFiles.some(file => file.path === 'engine/cpp/lammps.js'));
       assert.ok(sourceFiles.some(file => file.path === 'source/lammps-corresponding-source.tar.gz'));
       assert.ok(sourceFiles.some(file => file.path === 'source/lammps-source-packet-manifest.json'));
@@ -155,6 +195,15 @@ export function copyPublicSolverRuntimeStages({ runnerTemp, siteRoot, sourceComm
         'notices/project-MIT-LICENSE.txt', 'notices/3dmol-BSD-3-Clause-LICENSE.txt']) {
         assert.ok(manifest.files.some(file => file.path.endsWith(`/${relative}`)), `runtime manifest must identify ${relative}`);
       }
+    } else {
+      assert.ok(sourceFiles.some(file => file.path === 'LICENSE'));
+      assert.equal(sourceFiles.filter(file => file.path.endsWith('.js')).length, 12);
+      assert.ok(sourceFiles.some(file => file.path === 'runtime-manifest.json'));
+      for (const file of sourceFiles.filter(item => item.path.endsWith('.js'))) {
+        assert.ok(manifest.files.some(item => item.path === file.path && item.bytes === file.bytes && item.sha256 === file.sha256),
+          `Molstar runtime manifest must identify ${file.path}`);
+      }
+      assert.ok(manifest.files.some(file => file.path === 'LICENSE' && file.sha256 === manifest.license.sha256));
     }
     const destination = path.join(site, ...record.directory.split('/'));
     assert.equal(existsSync(destination), false, `${engine} destination must be new`);

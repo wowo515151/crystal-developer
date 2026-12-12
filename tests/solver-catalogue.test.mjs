@@ -74,20 +74,20 @@ test('inactive prototype executable families are excluded by the exact reviewed 
     'the explicit exclusions are applied to the recursive publication copy');
 });
 
-test('published catalogue distinguishes twenty integrated routes, deferred candidates, and archived history', () => {
+test('published catalogue distinguishes twenty-one candidate routes, deferred candidates, and archived history', () => {
   assert.equal(catalogue.schema, 1);
-  assert.equal(catalogue.candidates.length, 29);
+  assert.equal(catalogue.candidates.length, 30);
   const ids = catalogue.candidates.map(candidate => candidate.id);
-  assert.equal(new Set(ids).size, 29);
+  assert.equal(new Set(ids).size, 30);
   const implemented = catalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented');
   assert.deepEqual(publicSolverList().map(entry => entry.id).sort(), implemented.map(candidate => candidate.id).sort(),
-    'runnable registry and catalogue must contain the same twenty integrated routes');
+    'runnable registry and catalogue must contain the same twenty-one candidate routes');
   assert.deepEqual(implemented.map(candidate => candidate.id), [
-    'openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-pair-distance-histogram', 'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph', 'first-party-graph-automorphism', 'first-party-sphere-union-area', 'first-party-coulomb-matrix-spectrum',
+    'openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'molstar-tmalign', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-pair-distance-histogram', 'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph', 'first-party-graph-automorphism', 'first-party-sphere-union-area', 'first-party-coulomb-matrix-spectrum',
   ]);
   const curatedTotal = solverRegistry.reduce((sum, route) => sum + (route.curatedExamples ?? []).length, 0);
-  assert.equal(curatedTotal, 107,
-    'the three inactive candidate prototypes no longer add eleven examples to the current public catalogue');
+  assert.equal(curatedTotal, 108,
+    'Molstar contributes one primary example and the three inactive candidate prototypes remain excluded');
   const rdkitCandidate = catalogue.candidates.find(candidate => candidate.id === 'rdkitjs-structural-descriptors');
   assert.ok(rdkitCandidate);
   assert.equal(rdkitCandidate.implementationStatus, 'skipped');
@@ -302,9 +302,18 @@ test('published catalogue distinguishes twenty integrated routes, deferred candi
   assert.ok(webgpu.primaryLinks.some(link => link.url === 'https://github.com/abgnydn/webgpu-q'));
   assert.equal(webgpu.history.previousCandidate.id, 'webgpu-q');
   assert.match(webgpu.reason, /general webgpu-q entry was a broader route deferral/u);
-  assert.ok(catalogue.scope.includes('Twenty-nine current candidate entries have primary-source or root-reviewed method evidence'));
-  assert.ok(catalogue.scope.includes('Twenty routes remain integrated in the browser registry'));
-  assert.ok(catalogue.scope.includes('six upstream FOSS engines and fourteen previously qualified first-party techniques'));
+  assert.ok(catalogue.scope.includes('Thirty current candidate entries have primary-source or root-reviewed method evidence'));
+  assert.ok(catalogue.scope.includes('Twenty-one routes are included in this integration candidate registry'));
+  assert.ok(catalogue.scope.includes('seven upstream FOSS engines and fourteen previously qualified first-party techniques'));
+  const molstar = getSolver('molstar-tmalign');
+  assert.ok(molstar, 'the candidate upstream FOSS route is separate from legacy first-party alignment');
+  assert.equal(molstar.curatedExamples.length, 1);
+  assert.equal(molstar.curatedExamples[0].id, '1crn-ca-rigid-z90-translation');
+  assert.equal(molstar.curatedExamples[0].input.referenceCoordinatesAngstrom.length, 46);
+  assert.equal(molstar.curatedExamples[0].input.movingCoordinatesAngstrom.length, 46);
+  assert.equal(molstar.evidence.length, 2);
+  assert.match(molstar.limits.join(' '), /sequenceIdentity is omitted because no sequences are submitted/u);
+  assert.ok(getSolver('first-party-proper-superposition'), 'existing custom rigid superposition remains its separate legacy route');
   assert.ok(catalogue.scope.includes('Candidate entries are not distinct external libraries'));
   assert.ok(catalogue.scope.includes('Upstream browser capability is not project integration or independent scientific qualification'));
   assert.equal(catalogue.archivedCandidates.length, 7);

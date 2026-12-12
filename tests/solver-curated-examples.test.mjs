@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { getCuratedExample, publicSolverList } from '../dataviewer/solvers/registry.mjs';
+import { molstarTMAlignExample } from '../dataviewer/solvers/adapters/molstar-tmalign-example.mjs';
 import { normalizeQftRHFInput } from '../dataviewer/solvers/adapters/qft-rhf-sto3g-contract.mjs';
 import catalogue from '../dataviewer/solvers/catalogue.json' with { type: 'json' };
 
@@ -75,7 +76,7 @@ const cellGeometry = fixture('./fixtures/first-party-cell-reciprocal-plane-refer
 const fractionalPhaseSum = fixture('./fixtures/first-party-fractional-phase-sum-reference.json', '5fa58c8428060de8588fe95ec7859f5dc0c0c681e2b456ce53095e7e3ed601c9', 2613);
 
 const massWeightedAnmExamples = [{"id":"mass-anm-tetrahedron-unit-full","input":{"name":"mass-anm-tetrahedron-unit-full","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":1,"relativeMasses":[1,1,1,1]}},{"id":"mass-anm-tetrahedron-uniform4-full","input":{"name":"mass-anm-tetrahedron-uniform4-full","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":1,"relativeMasses":[4,4,4,4]}},{"id":"mass-anm-tetrahedron-heavy-apex-full","input":{"name":"mass-anm-tetrahedron-heavy-apex-full","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":1,"relativeMasses":[4,1,1,1]}},{"id":"mass-anm-tetrahedron-heavy-apex-lowest-pair","input":{"name":"mass-anm-tetrahedron-heavy-apex-lowest-pair","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":2,"springScale":1,"relativeMasses":[4,1,1,1]}},{"id":"mass-anm-tetrahedron-heavy-apex-spring4","input":{"name":"mass-anm-tetrahedron-heavy-apex-spring4","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":4,"relativeMasses":[4,1,1,1]}}];
-test('script list exposes one hundred seven curated inputs while preserving every prior input', () => {
+test('script list exposes one hundred eight curated inputs while preserving every prior input', () => {
   assert.equal(massWeightedAnmExamples.length, 5);
   for (const item of massWeightedAnmExamples) assert.deepEqual(Object.keys(item.input), ['name','coordinatesAngstrom','cutoffAngstrom','modeCount','springScale','relativeMasses']);
   const routes = new Map(publicSolverList().map(entry => [entry.id, entry]));
@@ -99,6 +100,7 @@ test('script list exposes one hundred seven curated inputs while preserving ever
     ['first-party-morse-bond-graph', morse.cases],
     ['first-party-graph-automorphism', graphAutomorphism.cases],
     ['nmajs-gnm', nmajsVariety.cases],
+    ['molstar-tmalign', [molstarTMAlignExample]],
   ];
   assert.deepEqual([rigidRotor.cases.length, cellGeometry.cases.length, fractionalPhaseSum.cases.length], [3, 3, 5],
     'the three skipped prototypes retain their frozen source-only mathematical fixtures');
@@ -115,7 +117,11 @@ test('script list exposes one hundred seven curated inputs while preserving ever
       count++;
     }
   }
-  assert.equal(count, 107);
+  assert.equal(count, 108);
+  assert.equal(routes.get('molstar-tmalign').examples.length, 1);
+  assert.equal(routes.get('molstar-tmalign').examples[0].id, '1crn-ca-rigid-z90-translation');
+  assert.equal(routes.get('molstar-tmalign').examples[0].input.referenceCoordinatesAngstrom.length, 46);
+  assert.equal(routes.get('molstar-tmalign').examples[0].input.movingCoordinatesAngstrom.length, 46);
   assert.equal(routes.has('rdkitjs-structural-descriptors'), false, 'the notice-held RDKit candidate is not a curated active route');
   for (const id of ['first-party-linear-rigid-rotor', 'first-party-cell-reciprocal-plane-geometry', 'first-party-fractional-phase-sum']) {
     assert.equal(routes.has(id), false, `${id} has no active public curated route`);
