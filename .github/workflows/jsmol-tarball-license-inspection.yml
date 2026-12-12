@@ -1,0 +1,38 @@
+name: Private hosted JSmol tarball legal metadata inspection
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: private-jsmol-tarball-license-inspection
+  cancel-in-progress: false
+jobs:
+  inspect-pinned-tarball:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true' &&
+      vars.JSMOL_TAR_METADATA_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+      JSMOL_TAR_METADATA_AUTHORIZED: ${{ vars.JSMOL_TAR_METADATA_AUTHORIZED }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Check inspector with own synthetic fixtures before network access
+        run: python3 tests/jsmol-inspect-tarball-fixtures.py
+      - name: Read bounded JSmol legal metadata only; emit no document bodies
+        run: python3 scripts/jsmol-inspect-tarball.py
+      - name: Retain bounded metadata and normalized legal facts only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: private-jsmol-tarball-license-inspection
+          path: jsmol-tar-inspection-evidence/inspection.json
+          if-no-files-found: error
+          retention-days: 14
