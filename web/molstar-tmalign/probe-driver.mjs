@@ -1,7 +1,7 @@
 const CASE_IDS = ["1crn-ca-self", "1crn-ca-rigid-z90-translation"];
 const MAX_INPUT_BYTES = 64 * 1024;
-const EXPECTED_FIXTURE_BYTES = 24056;
-const EXPECTED_FIXTURE_SHA256 = "0a80e86647c2cfe927d7904713d9cd769e9f3bebde3f1cba20b3b46e801da9bf";
+const EXPECTED_FIXTURE_BYTES = 22683;
+const EXPECTED_FIXTURE_SHA256 = "b76d1b73f45ad2f8c2ea7d0d949657fba98a0048ebd874f3cff94dfb485f635c";
 const MAX_OUTPUT_BYTES = 96 * 1024;
 const CASE_TIMEOUT_MS = 15000;
 const report = {
