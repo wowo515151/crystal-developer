@@ -2,7 +2,7 @@
   "schema": 1,
   "title": "Browser molecular and related science solver catalogue",
   "surveyDate": "2026-12-10",
-  "scope": "Twenty-nine current candidate entries have primary-source or root-reviewed original-method evidence. Seven historical candidates are preserved separately under archivedCandidates. Twenty-four current routes are integrated in the browser registry: seven external engines and seventeen original first-party techniques (Hückel, GNM, ANM, complete distance geometry, proper rigid point superposition, supplied point-mass descriptors, reduced point-charge Coulomb descriptors, reduced Debye point scattering, signed torsion geometry, Morse bond graph, class-preserving graph automorphisms, raw pair-distance histograms, sampled sphere-union geometry, the Coulomb-matrix spectrum, ideal linear rigid-rotor levels, reciprocal-plane cell geometry, and fractional phase-sum descriptors). The rotor, cell-geometry, and phase-sum routes are original caller-supplied mathematical models, not upstream browser-engine capability claims. Entries are not twenty-nine distinct external libraries. Upstream browser capability is not project integration or independent scientific qualification.",
+  "scope": "Twenty-nine current candidate entries have primary-source or root-reviewed original-method evidence. Seven historical candidates are preserved separately under archivedCandidates. Twenty-three current routes are integrated in the browser registry: six external engines and seventeen original first-party techniques (H\u00fcckel, GNM, ANM, complete distance geometry, proper rigid point superposition, supplied point-mass descriptors, reduced point-charge Coulomb descriptors, reduced Debye point scattering, signed torsion geometry, Morse bond graph, class-preserving graph automorphisms, raw pair-distance histograms, sampled sphere-union geometry, the Coulomb-matrix spectrum, ideal linear rigid-rotor levels, reciprocal-plane cell geometry, and fractional phase-sum descriptors). The rotor, cell-geometry, and phase-sum routes are original caller-supplied mathematical models, not upstream browser-engine capability claims. Entries are not twenty-nine distinct external libraries. Upstream browser capability is not project integration or independent scientific qualification.",
   "statusDefinitions": {
     "implemented": "Integrated, locally runnable browser adapter; only this status appears in the runnable solver registry.",
     "research-only": "Local browser path is documented, but this project has not integrated or independently qualified it.",
@@ -34,7 +34,7 @@
     },
     {
       "id": "lammps-lj-pair",
-      "name": "LAMMPS serial · reduced LJ and explicit harmonic valence",
+      "name": "LAMMPS serial \u00b7 reduced LJ and explicit harmonic valence",
       "domain": "Reduced pair potential, explicit harmonic valence energy, and local minimization (LJ mode only)",
       "execution": "local-browser-wasm",
       "implementationStatus": "implemented",
@@ -65,7 +65,7 @@
           "url": "https://wowo515151.github.io/crystal-developer/assets/solvers/lammps-js-1.6.2-c6e5499/notices/THIRD_PARTY_NOTICES.txt"
         }
       ],
-      "reason": "Integrated as a bounded two-site generic Lennard–Jones calculation with an independent analytic reference. The published packet retains the selected serial MOLECULE/MPI-stub source and build files, full source licenses and renderer notices, and SHA-256 inventory. The source job does not execute the upstream build or claim a bit-identical rebuild; reduced parameters do not identify a physical species. The same route also exposes a bounded static explicit harmonic bond/angle mode on the pinned runtime, with four frozen reduced-unit analytic cases; it adds no external engine, forces, physical mapping, or molecular-accuracy claim. Six explicit harmonic-dihedral verification inputs use E=K[1+d cos(n phi)]; the normal Chrome gate checks four scalar outputs and includes n=0 cases. These generic reduced-unit cases do not establish signed torsion orientation, molecular parameterization, or accuracy."
+      "reason": "Integrated as a bounded two-site generic Lennard\u2013Jones calculation with an independent analytic reference. The published packet retains the selected serial MOLECULE/MPI-stub source and build files, full source licenses and renderer notices, and SHA-256 inventory. The source job does not execute the upstream build or claim a bit-identical rebuild; reduced parameters do not identify a physical species. The same route also exposes a bounded static explicit harmonic bond/angle mode on the pinned runtime, with four frozen reduced-unit analytic cases; it adds no external engine, forces, physical mapping, or molecular-accuracy claim. Six explicit harmonic-dihedral verification inputs use E=K[1+d cos(n phi)]; the normal Chrome gate checks four scalar outputs and includes n=0 cases. These generic reduced-unit cases do not establish signed torsion orientation, molecular parameterization, or accuracy."
     },
     {
       "id": "iqcp",
@@ -286,22 +286,22 @@
     },
     {
       "id": "huckel-pi",
-      "name": "First-party Hückel π graph model",
-      "domain": "Illustrative π-electron graph model",
+      "name": "First-party H\u00fcckel \u03c0 graph model",
+      "domain": "Illustrative \u03c0-electron graph model",
       "execution": "local-browser-javascript",
       "implementationStatus": "implemented",
       "proofStatus": "First-party closed-shell implementation with frozen cycle and path analytical fixtures; each release runs packaged and published-origin Chrome numeric and visual verification. Two fused-graph analytical development fixtures are also checked in each release.",
       "primaryLinks": [
         {
-          "label": "MIT 5.61 lecture 26 · Hückel theory",
+          "label": "MIT 5.61 lecture 26 \u00b7 H\u00fcckel theory",
           "url": "https://ocw.mit.edu/courses/5-61-physical-chemistry-fall-2017/0d3d7427e4180c2e1b59bb0c09827092_MIT5_61F17_lec26.pdf"
         },
         {
-          "label": "UC Davis course notes · Hückel approximations",
+          "label": "UC Davis course notes \u00b7 H\u00fcckel approximations",
           "url": "https://chem.libretexts.org/Courses/University_of_California_Davis/Chem_110B%3A_Physical_Chemistry_II/Chapter_10A%3A_Electronic_Structure_Fundamentals/2.08%3A_Further_approximations_in_MO_theory"
         }
       ],
-      "reason": "This first-party closed-shell π-only Hückel model uses the caller's carbon pz graph; display coordinates do not define the graph. Alpha and beta are illustrative and unfitted. It is not ab initio, SCF, a molecular total energy, geometry optimization, or a physically calibrated prediction. The cycle, path, and fused-graph fixtures are analytical development references, not held-out or experimental validation."
+      "reason": "This first-party closed-shell \u03c0-only H\u00fcckel model uses the caller's carbon pz graph; display coordinates do not define the graph. Alpha and beta are illustrative and unfitted. It is not ab initio, SCF, a molecular total energy, geometry optimization, or a physically calibrated prediction. The cycle, path, and fused-graph fixtures are analytical development references, not held-out or experimental validation."
     },
     {
       "id": "first-party-gnm",
@@ -312,7 +312,7 @@
       "proofStatus": "The normal hosted Chrome release verifies synthetic cube graph cases against frozen spectrum and fluctuation references, a 46-node 1CRN contact/fluctuation regression, human/script behavior, and contained contact-network 3D. The 1CRN checks cover contact topology, per-node fluctuations, and spectral trace invariants; they do not establish broader protein accuracy or individual eigenvalue references.",
       "primaryLinks": [
         {
-          "label": "Bahar, Atilgan & Erman, 1997 · Gaussian network model",
+          "label": "Bahar, Atilgan & Erman, 1997 \u00b7 Gaussian network model",
           "url": "https://pubmed.ncbi.nlm.nih.gov/9218955/"
         },
         {
@@ -320,7 +320,7 @@
           "url": "https://ccbb.pitt.edu/archive/PDFs/DynPro97.pdf"
         },
         {
-          "label": "oGNM method · Kirchhoff matrix and mode expansion",
+          "label": "oGNM method \u00b7 Kirchhoff matrix and mode expansion",
           "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC1538811/"
         }
       ],
@@ -335,11 +335,11 @@
       "proofStatus": "The normal hosted Chrome release checks the frozen analytical tetrahedron spectrum and relative fluctuation traces, changed spring scale, rejection cases, human/script parity, and contained 3D output. The same route now defines five additional mass-weighted analytic cases; the release checker compares their frozen eigenvalues, relative angular-frequency factors, exact counts, supplied coordinates, human/script results, export, and contained display.",
       "primaryLinks": [
         {
-          "label": "Eyal, Yang & Bahar, 2006 · Anisotropic network model: systematic evaluation and a new web interface",
+          "label": "Eyal, Yang & Bahar, 2006 \u00b7 Anisotropic network model: systematic evaluation and a new web interface",
           "url": "https://academic.oup.com/bioinformatics/article/22/21/2619/251345"
         },
         {
-          "label": "Eyal, Yang & Bahar, 2006 · University of Pittsburgh PDF",
+          "label": "Eyal, Yang & Bahar, 2006 \u00b7 University of Pittsburgh PDF",
           "url": "https://anm.csb.pitt.edu/anmdocs/2619.pdf"
         },
         {
@@ -358,11 +358,11 @@
       "proofStatus": "The normal hosted Chrome release checks four frozen analytic Euclidean references, complete pairwise-distance reconstruction, rejection cases, human/script parity, and contained 3D output.",
       "primaryLinks": [
         {
-          "label": "Euclidean distance geometry and applications · research paper",
+          "label": "Euclidean distance geometry and applications \u00b7 research paper",
           "url": "https://arxiv.org/abs/1205.0349"
         },
         {
-          "label": "A dual basis approach to multidimensional scaling · research paper",
+          "label": "A dual basis approach to multidimensional scaling \u00b7 research paper",
           "url": "https://arxiv.org/abs/2303.05682v2"
         }
       ],
@@ -415,11 +415,11 @@
       "proofStatus": "The original first-party static k=1 calculation has four frozen rational analytical cases and normal hosted Chrome checks. Four additional frozen query-probe references require the normal hosted checks before that extension is accepted.",
       "primaryLinks": [
         {
-          "label": "OpenStax University Physics · Coulomb law and force superposition",
+          "label": "OpenStax University Physics \u00b7 Coulomb law and force superposition",
           "url": "https://openstax.org/books/university-physics-volume-2/pages/5-3-coulombs-law"
         },
         {
-          "label": "OpenStax University Physics · point-charge potential energy",
+          "label": "OpenStax University Physics \u00b7 point-charge potential energy",
           "url": "https://openstax.org/books/university-physics-volume-2/pages/7-1-electric-potential-energy"
         }
       ],
@@ -510,7 +510,7 @@
       "proofStatus": "The original first-party graph operation has four frozen exact finite references. Packaged and published-origin Chrome verification is required before route acceptance; no prior browser success is claimed.",
       "primaryLinks": [
         {
-          "label": "Crystal Developer README · graph automorphism model scope",
+          "label": "Crystal Developer README \u00b7 graph automorphism model scope",
           "url": "https://github.com/wowo515151/crystal-developer/blob/main/dataviewer/solvers/README.md#first-party-class-preserving-graph-automorphisms"
         }
       ],
@@ -522,10 +522,10 @@
       "domain": "Sampled geometric union of caller-defined spheres",
       "execution": "local-browser-javascript",
       "implementationStatus": "implemented",
-      "proofStatus": "Source 905f4bba and run 180 passed packaged and published Chrome plus root-scoped release acceptance on 9 December 2026. Ordinary representative rendering and bounded numeric/worker checks are qualified; extreme-span and full-range visibility remain unverified. The manual two-sphere overlap check returned 18.861827767841845 Å² and rendered both full-radius spheres. This is a bounded geometry/display check, not physical SASA, a global-error bound, or experimental accuracy.",
+      "proofStatus": "Source 905f4bba and run 180 passed packaged and published Chrome plus root-scoped release acceptance on 9 December 2026. Ordinary representative rendering and bounded numeric/worker checks are qualified; extreme-span and full-range visibility remain unverified. The manual two-sphere overlap check returned 18.861827767841845 \u00c5\u00b2 and rendered both full-radius spheres. This is a bounded geometry/display check, not physical SASA, a global-error bound, or experimental accuracy.",
       "primaryLinks": [
         {
-          "label": "Crystal Developer README · sphere-union method and limits",
+          "label": "Crystal Developer README \u00b7 sphere-union method and limits",
           "url": "https://github.com/wowo515151/crystal-developer/blob/main/dataviewer/solvers/README.md#first-party-sphere-union-area"
         }
       ],
@@ -551,8 +551,8 @@
       "name": "RDKit.js supplied-structure descriptors",
       "domain": "Molecular structure descriptors",
       "execution": "local-browser",
-      "implementationStatus": "implemented",
-      "proofStatus": "Source-only proposal under rdkit-descriptor-proposal-v1. No RDKit archive bytes, license notice, real runtime, packaged Chrome, published Chrome, or release identity have been verified. Registry metadata is untrusted. The route remains unqualified until separately reviewed hosted archive, package, and browser gates pass.",
+      "implementationStatus": "skipped",
+      "proofStatus": "Held after the run 189 hosted package check reported the selected license member missing and none of the four checked alternate member spellings present. The exact package license notice has not been retained or reviewed. No RDKit runtime or browser qualification is claimed.",
       "primaryLinks": [
         {
           "label": "RDKit.js documentation",
@@ -567,7 +567,7 @@
           "url": "https://registry.npmjs.org/@rdkit%2Frdkit/2026.9.3"
         }
       ],
-      "reason": "A bounded same-origin worker proposal parses one caller-supplied 3D V2000 MOL block, reports explicit atom/bond counts and the pinned RDKit amw descriptor, and returns the exact input block for display. It makes no energy, geometry optimization, conformation, biological activity, prediction, or scientific accuracy claim. Real-runtime and browser qualification remain pending."
+      "reason": "The pinned RDKit.js package did not provide the selected license notice under the reviewed package check. Keep this candidate quarantined until its exact license notice can be lawfully retained and reviewed; package redistribution, route activation, and browser scoring remain disabled. The owned source prototype and synthetic tests are retained but inactive."
     },
     {
       "id": "first-party-linear-rigid-rotor",
@@ -601,19 +601,19 @@
       "proofStatus": "The isolated first-party source proposal uses three fixed analytic mathematical-cell references and explicit primitive-index, right-handedness, conditioning, magnitude, generic-point, and scene bounds. The same-origin worker and browser human/script/export checker are source-defined only; packaged and published Chrome verification remains required before route qualification. No physical-crystal or diffraction validation is claimed.",
       "primaryLinks": [
         {
-          "label": "IUCr International Tables · reciprocal lattice and Miller indices",
+          "label": "IUCr International Tables \u00b7 reciprocal lattice and Miller indices",
           "url": "https://it.iucr.org/Ac/ch1o3v0001/sec1o3o2/"
         },
         {
-          "label": "IUCr Dictionary · Miller indices",
+          "label": "IUCr Dictionary \u00b7 Miller indices",
           "url": "https://dictionary.iucr.org/Miller_indices"
         },
         {
-          "label": "IUCr Journal · reciprocal-lattice geometry convention",
+          "label": "IUCr Journal \u00b7 reciprocal-lattice geometry convention",
           "url": "https://journals.iucr.org/j/issues/2020/04/00/gj5247/"
         }
       ],
-      "reason": "An original first-party geometric calculation for a caller-supplied right-handed mathematical primitive basis and primitive integer Miller tuple. With column basis A=[a b c], it uses reciprocal basis A^-T without a 2π factor and reports cell volume, |g|, and d=1/|g|. It shows cell boundaries, caller-defined generic fractional points, and a direction-only normal indicator. It does not infer atoms, bonds, symmetry, centered-cell conventions, allowed reflections, diffraction, a material structure, or physical accuracy."
+      "reason": "An original first-party geometric calculation for a caller-supplied right-handed mathematical primitive basis and primitive integer Miller tuple. With column basis A=[a b c], it uses reciprocal basis A^-T without a 2\u03c0 factor and reports cell volume, |g|, and d=1/|g|. It shows cell boundaries, caller-defined generic fractional points, and a direction-only normal indicator. It does not infer atoms, bonds, symmetry, centered-cell conventions, allowed reflections, diffraction, a material structure, or physical accuracy."
     },
     {
       "id": "first-party-fractional-phase-sum",
@@ -624,7 +624,7 @@
       "proofStatus": "The accepted first-party core has five fixed rational phase references. The same-origin worker, strict request-bound result mapping, and human/script/state/raw-export browser checks are source-defined only; packaged and published Chrome verification remains required before qualification. These generic descriptors are not physical diffraction or measured intensities.",
       "primaryLinks": [
         {
-          "label": "IUCr Dictionary · exponential phase convention background",
+          "label": "IUCr Dictionary \u00b7 exponential phase convention background",
           "url": "https://dictionary.iucr.org/Structure_factor"
         }
       ],

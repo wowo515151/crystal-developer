@@ -68,12 +68,13 @@ const morse = fixture('./fixtures/first-party-morse-bond-graph-reference.json', 
 const openChemLibVariety = fixture('./fixtures/openchemlib-mmff94-variety-contract.json', '467cb199e2791ddbafaa4572e9aa98ae4ba25e21141365adf1b268d83b38a5bf', 2040);
 const qftVariety = fixture('./fixtures/qft-rhf-sto3g-curated-inputs.json', 'cf35eca385e2f9e19078b73a40b327713cf885e0cff37d24d9ed654560fd140e', 7363);
 const rdkitDescriptorFixture = fixture('./fixtures/rdkit-descriptors-reference.json', '57354a3e1087813f7995f2937be883f463e4f94782743c9ba9eaafb033e8d37f', 4616);
+assert.equal(rdkitDescriptorFixture.cases.length, 3, 'the original RDKit input fixture remains available to held synthetic tests only');
 const rigidRotor = fixture('./fixtures/first-party-linear-rigid-rotor-reference.json', '49cba91e166156e235cc19abd4f13f4e216de3e11d4046d6a093b02eb01dfa94', 2515);
 const cellGeometry = fixture('./fixtures/first-party-cell-reciprocal-plane-reference.json', '88ae07969ba511ebeb4a55662f6f0aed07839d7f77610f613586ccf7d7ed0f0a', 8441);
 const fractionalPhaseSum = fixture('./fixtures/first-party-fractional-phase-sum-reference.json', '5fa58c8428060de8588fe95ec7859f5dc0c0c681e2b456ce53095e7e3ed601c9', 2613);
 
 const massWeightedAnmExamples = [{"id":"mass-anm-tetrahedron-unit-full","input":{"name":"mass-anm-tetrahedron-unit-full","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":1,"relativeMasses":[1,1,1,1]}},{"id":"mass-anm-tetrahedron-uniform4-full","input":{"name":"mass-anm-tetrahedron-uniform4-full","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":1,"relativeMasses":[4,4,4,4]}},{"id":"mass-anm-tetrahedron-heavy-apex-full","input":{"name":"mass-anm-tetrahedron-heavy-apex-full","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":1,"relativeMasses":[4,1,1,1]}},{"id":"mass-anm-tetrahedron-heavy-apex-lowest-pair","input":{"name":"mass-anm-tetrahedron-heavy-apex-lowest-pair","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":2,"springScale":1,"relativeMasses":[4,1,1,1]}},{"id":"mass-anm-tetrahedron-heavy-apex-spring4","input":{"name":"mass-anm-tetrahedron-heavy-apex-spring4","coordinatesAngstrom":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],"cutoffAngstrom":3,"modeCount":6,"springScale":4,"relativeMasses":[4,1,1,1]}}];
-test('script list exposes one hundred twenty-one curated inputs while preserving every prior input', () => {
+test('script list exposes one hundred eighteen curated inputs while preserving every prior input', () => {
   assert.equal(massWeightedAnmExamples.length, 5);
   for (const item of massWeightedAnmExamples) assert.deepEqual(Object.keys(item.input), ['name','coordinatesAngstrom','cutoffAngstrom','modeCount','springScale','relativeMasses']);
   const routes = new Map(publicSolverList().map(entry => [entry.id, entry]));
@@ -97,7 +98,6 @@ test('script list exposes one hundred twenty-one curated inputs while preserving
     ['first-party-morse-bond-graph', morse.cases],
     ['first-party-graph-automorphism', graphAutomorphism.cases],
     ['nmajs-gnm', nmajsVariety.cases],
-    ['rdkitjs-structural-descriptors', rdkitDescriptorFixture.cases],
     ['first-party-linear-rigid-rotor', rigidRotor.cases],
     ['first-party-cell-reciprocal-plane-geometry', cellGeometry.cases],
     ['first-party-fractional-phase-sum', fractionalPhaseSum.cases],
@@ -115,7 +115,8 @@ test('script list exposes one hundred twenty-one curated inputs while preserving
       count++;
     }
   }
-  assert.equal(count, 121);
+  assert.equal(count, 118);
+  assert.equal(routes.has('rdkitjs-structural-descriptors'), false, 'the notice-held RDKit candidate is not a curated active route');
   const allListed = publicSolverList().flatMap(route => route.examples.map(item => `${route.id}:${item.id}`)).sort();
   assert.deepEqual(allListed, [
     'qft-rhf-sto3g:qft-ammonia-pyramidal-single-point', 'qft-rhf-sto3g:qft-methane-tetrahedral-single-point', 'qft-rhf-sto3g:qft-water-bent-single-point',
@@ -171,9 +172,6 @@ test('script list exposes one hundred twenty-one curated inputs while preserving
     'first-party-sphere-union-area:unequal-concentric-containment',
     'first-party-coulomb-matrix-spectrum:homonuclear-hydrogen-pair',
     'first-party-coulomb-matrix-spectrum:equilateral-hydrogen-trimer-degenerate-spectrum',
-    'rdkitjs-structural-descriptors:rdkit-water-v2000',
-    'rdkitjs-structural-descriptors:rdkit-methane-v2000',
-    'rdkitjs-structural-descriptors:rdkit-ethene-v2000',
     ...cellGeometry.cases.map(item => `first-party-cell-reciprocal-plane-geometry:${item.id}`),
     ...fractionalPhaseSum.cases.map(item => `first-party-fractional-phase-sum:${item.id}`),
   ].sort(), 'all prior curated inputs remain, with rigid-rotor, cell-geometry and fractional-phase inputs retained');

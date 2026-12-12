@@ -32,30 +32,27 @@ test('every registered adapter has reviewed source evidence and empty graph evid
   assert.equal(coulombSpectrum.evidence[0].checkedAt, '2026-12-09', 'accepted Source 905/run 180 evidence check date');
 });
 
-test('published catalogue distinguishes twenty-four integrated routes, deferred candidates, and archived history', () => {
+test('published catalogue distinguishes twenty-three integrated routes, deferred candidates, and archived history', () => {
   assert.equal(catalogue.schema, 1);
   assert.equal(catalogue.candidates.length, 29);
   const ids = catalogue.candidates.map(candidate => candidate.id);
   assert.equal(new Set(ids).size, 29);
   const implemented = catalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented');
   assert.deepEqual(publicSolverList().map(entry => entry.id).sort(), implemented.map(candidate => candidate.id).sort(),
-    'runnable registry and catalogue must contain the same twenty-four integrated routes');
+    'runnable registry and catalogue must contain the same twenty-three integrated routes');
   assert.deepEqual(implemented.map(candidate => candidate.id), [
-    'openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-pair-distance-histogram', 'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph', 'first-party-graph-automorphism', 'first-party-sphere-union-area', 'first-party-coulomb-matrix-spectrum', 'rdkitjs-structural-descriptors', 'first-party-linear-rigid-rotor', 'first-party-cell-reciprocal-plane-geometry', 'first-party-fractional-phase-sum',
+    'openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-pair-distance-histogram', 'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph', 'first-party-graph-automorphism', 'first-party-sphere-union-area', 'first-party-coulomb-matrix-spectrum', 'first-party-linear-rigid-rotor', 'first-party-cell-reciprocal-plane-geometry', 'first-party-fractional-phase-sum',
   ]);
   const curatedTotal = solverRegistry.reduce((sum, route) => sum + (route.curatedExamples ?? []).length, 0);
-  assert.equal(curatedTotal, 121);
-  assert.equal(curatedTotal - getSolver('first-party-fractional-phase-sum').curatedExamples.length, 116,
+  assert.equal(curatedTotal, 118);
+  assert.equal(curatedTotal - getSolver('first-party-fractional-phase-sum').curatedExamples.length, 113,
     'the five frozen phase-sum inputs append to the unchanged prior curated total');
-  const rdkitCandidate = implemented.find(candidate => candidate.id === 'rdkitjs-structural-descriptors');
+  const rdkitCandidate = catalogue.candidates.find(candidate => candidate.id === 'rdkitjs-structural-descriptors');
   assert.ok(rdkitCandidate);
-  assert.match(rdkitCandidate.proofStatus, /Source-only proposal.*No RDKit archive bytes, license notice, real runtime, packaged Chrome, published Chrome, or release identity have been verified/u);
-  assert.match(rdkitCandidate.reason, /exact input block.*no energy.*scientific accuracy claim/u);
-  const rdkitRoute = getSolver('rdkitjs-structural-descriptors');
-  assert.equal(typeof rdkitRoute.run, 'function');
-  assert.equal(rdkitRoute.curatedExamples.length, 3);
-  assert.deepEqual(Object.keys(rdkitRoute.inputExample), ['molBlock']);
-  assert.equal(rdkitRoute.licenseNotice.includes('must independently confirm'), true);
+  assert.equal(rdkitCandidate.implementationStatus, 'skipped');
+  assert.match(rdkitCandidate.proofStatus, /run 189.*selected license member missing.*four checked alternate member spellings/u);
+  assert.match(rdkitCandidate.reason, /quarantined.*exact license notice.*disabled/u);
+  assert.equal(getSolver('rdkitjs-structural-descriptors'), null, 'the held candidate has no active registry route');
   const rotorCandidate = implemented.find(candidate => candidate.id === 'first-party-linear-rigid-rotor');
   assert.ok(rotorCandidate);
   assert.match(rotorCandidate.proofStatus, /Packaged and published Chrome verification remains required before qualification/u);
@@ -288,8 +285,8 @@ test('published catalogue distinguishes twenty-four integrated routes, deferred 
   assert.equal(webgpu.history.previousCandidate.id, 'webgpu-q');
   assert.match(webgpu.reason, /general webgpu-q entry was a broader route deferral/u);
   assert.ok(catalogue.scope.includes('Twenty-nine current candidate entries have primary-source or root-reviewed original-method evidence'));
-  assert.ok(catalogue.scope.includes('Twenty-four current routes are integrated in the browser registry'));
-  assert.ok(catalogue.scope.includes('seven external engines and seventeen original first-party techniques'));
+  assert.ok(catalogue.scope.includes('Twenty-three current routes are integrated in the browser registry'));
+  assert.ok(catalogue.scope.includes('six external engines and seventeen original first-party techniques'));
   assert.ok(catalogue.scope.includes('not twenty-nine distinct external libraries'));
   assert.match(catalogue.scope, /not upstream browser-engine capability claims/u);
   assert.equal(catalogue.archivedCandidates.length, 7);
@@ -339,12 +336,20 @@ test('published catalogue distinguishes twenty-four integrated routes, deferred 
     'archive retains the full original candidate record separately');
   assert.equal(catalogue.candidates.filter(candidate => candidate.implementationStatus === 'research-only').length, 0);
   assert.ok(catalogue.candidates.some(candidate => candidate.implementationStatus === 'skipped'));
-  assert.equal(catalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 5);
+  assert.equal(catalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 6);
   assert.deepEqual(catalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').map(candidate => candidate.id), [
     'iqcp', 'gansu-lite', 'occ-gfn2-xtb',
-    'gromacs-visual-dynamics', 'jsmol-jmol-mmff94',
-  ], 'all unarchived current scientific deferrals remain present');
-  assert.ok(catalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').every(candidate => candidate.execution !== 'local-browser'));
+    'gromacs-visual-dynamics', 'jsmol-jmol-mmff94', 'rdkitjs-structural-descriptors',
+  ], 'all unarchived current scientific deferrals remain present, including the license-held RDKit candidate');
+  const skippedCandidates = catalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped');
+  const skippedLocalBrowserCandidates = skippedCandidates.filter(candidate => candidate.execution === 'local-browser');
+  assert.deepEqual(skippedLocalBrowserCandidates.map(candidate => candidate.id), ['rdkitjs-structural-descriptors'],
+    'only the exact license-held RDKit candidate may retain its truthful local-browser modality while skipped');
+  assert.equal(rdkitCandidate.execution, 'local-browser');
+  assert.equal(rdkitCandidate.implementationStatus, 'skipped');
+  assert.match(rdkitCandidate.reason, /quarantined.*exact license notice.*package redistribution, route activation, and browser scoring remain disabled/u);
+  assert.ok(skippedCandidates.filter(candidate => candidate.id !== 'rdkitjs-structural-descriptors')
+    .every(candidate => candidate.execution !== 'local-browser'), 'all other skipped candidates retain the strict non-local-browser invariant');
   const archivedDebyeCandidate = catalogue.archivedCandidates.find(candidate => candidate.id === 'alphafold2-gnps-browser');
   assert.equal(archivedDebyeCandidate.name, 'AlphaFold2 WebGPU/WASM (GNPS app)');
   assert.equal(archivedDebyeCandidate.archivedAtUTC, '2026-12-07T06:55:03Z');

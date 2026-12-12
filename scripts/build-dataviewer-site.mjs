@@ -94,10 +94,10 @@ const solverCatalogueBytes = readFileSync(solverCataloguePath);
 const solverCatalogue = JSON.parse(solverCatalogueBytes);
 assert.equal(solverCatalogue.candidates?.length, 29, 'release must publish the full reviewed browser solver catalogue');
 assert.deepEqual(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented').map(candidate => candidate.id),
-  ['openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-pair-distance-histogram', 'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph', 'first-party-graph-automorphism', 'first-party-sphere-union-area', 'first-party-coulomb-matrix-spectrum', 'rdkitjs-structural-descriptors', 'first-party-linear-rigid-rotor', 'first-party-cell-reciprocal-plane-geometry', 'first-party-fractional-phase-sum'], 'only the twenty-four registered local browser adapters are integrated in this release');
+  ['openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-pair-distance-histogram', 'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph', 'first-party-graph-automorphism', 'first-party-sphere-union-area', 'first-party-coulomb-matrix-spectrum', 'first-party-linear-rigid-rotor', 'first-party-cell-reciprocal-plane-geometry', 'first-party-fractional-phase-sum'], 'only the twenty-three registered local browser adapters are integrated in this release');
 assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'research-only').length, 0,
   'all research-only candidates must either be integrated or explicitly deferred for this release');
-assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 5);
+assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 6);
 assert.equal(solverCatalogue.archivedCandidates?.length, 7, 'archived research history must remain separate from current catalogue counts');
 const firstPartyCellReciprocalPlaneFixturePath = 'tests/fixtures/first-party-cell-reciprocal-plane-reference.json';
 const firstPartyCellReciprocalPlaneFixtureBytes = readFileSync(path.join(root, firstPartyCellReciprocalPlaneFixturePath));
@@ -123,8 +123,15 @@ assert.ok(firstPartyFractionalPhaseSumFixture.cases.every(item => Object.keys(it
   === 'latticeVectorsAngstrom,millerIndices,fractionalSites'));
 assert.deepEqual(solverCatalogue.archivedCandidates.map(candidate => candidate.id), ['alphafold3-server', 'terachem-cloud-tws', 'chemcompute-gamess', 'chemcompute-psi4', 'chemcompute-pyscf', 'alphafold2-gnps-browser', 'mace-simpleatom']);
 const rdkitCandidate = solverCatalogue.candidates.find(candidate => candidate.id === 'rdkitjs-structural-descriptors');
-assert.ok(rdkitCandidate && rdkitCandidate.implementationStatus === 'implemented');
-assert.match(rdkitCandidate.proofStatus, /Source-only proposal.*No RDKit archive bytes, license notice, real runtime, packaged Chrome, published Chrome, or release identity have been verified/u);
+assert.ok(rdkitCandidate && rdkitCandidate.implementationStatus === 'skipped');
+assert.equal(rdkitCandidate.execution, 'local-browser', 'catalogue modality remains truthful while the candidate is skipped');
+assert.match(rdkitCandidate.reason, /quarantined.*exact license notice.*package redistribution, route activation, and browser scoring remain disabled/u);
+const skippedLocalBrowserCandidates = solverCatalogue.candidates.filter(candidate =>
+  candidate.implementationStatus === 'skipped' && candidate.execution === 'local-browser');
+assert.deepEqual(skippedLocalBrowserCandidates.map(candidate => candidate.id), ['rdkitjs-structural-descriptors'],
+  'only the exact license-held RDKit candidate may be skipped with a local-browser modality');
+assert.match(rdkitCandidate.reason, /quarantined.*exact license notice.*disabled/u);
+assert.match(rdkitCandidate.proofStatus, /run 189.*selected license member missing.*four checked alternate member spellings/u);
 assert.ok(solverCatalogue.archivedCandidates.find(candidate => candidate.id === 'terachem-cloud-tws')?.primaryLinks.some(link => link.url === 'https://tws.dev.mtzlab.com/guide.html'));
 assert.ok(solverCatalogue.archivedCandidates.find(candidate => candidate.id === 'chemcompute-pyscf')?.primaryLinks.some(link => link.url === 'https://chemcompute.org/pyscf'));
 const firstPartyGnmFixtures = [
@@ -621,7 +628,7 @@ const record = {
       note: 'Frozen analytic development references for the existing two-site reduced LJ route; fixture remains source-only and does not claim new-engine qualification or physical accuracy.' },
     firstPartySphereUnionReferenceSourceGate: sphereUnionFixtureSourceGate,
     rdkitDescriptorSourceGate,
-    note: 'Current catalogue entries exclude separately preserved archived research history. Twenty-four routes are integrated: seven external engines and seventeen original first-party techniques. The RDKit, first-party rotor, cell-geometry, and fractional phase-sum source gates are not runtime qualification.' },
+    note: 'Current catalogue entries exclude separately preserved archived research history. Twenty-three routes are integrated: six external engines and seventeen original first-party techniques. RDKit is held because its exact package license notice was not retained; its source fixture gate and the first-party rotor, cell-geometry, and fractional phase-sum source gates are not runtime qualification.' },
   orbitalLibrary: { path: 'dataviewer/orbitals/library.json', sha256: sha256(orbitalManifestBytes),
     sourceRepository: orbitalManifest.sourceRepository, sourceRef: orbitalManifest.sourceRef,
     sourceCommit: orbitalManifest.sourceCommit, workflowRunId: orbitalManifest.workflowRunId,

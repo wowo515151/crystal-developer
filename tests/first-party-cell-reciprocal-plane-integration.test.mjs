@@ -67,7 +67,7 @@ test('cell geometry route, catalogue order, and three curated inputs match the f
     'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb',
     'first-party-debye-point-scattering', 'first-party-pair-distance-histogram', 'first-party-sphere-union-area',
     'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph', 'first-party-graph-automorphism',
-    'rdkitjs-structural-descriptors', 'first-party-coulomb-matrix-spectrum', 'first-party-linear-rigid-rotor',
+    'first-party-coulomb-matrix-spectrum', 'first-party-linear-rigid-rotor',
     'first-party-cell-reciprocal-plane-geometry',
   ];
   const priorCatalogueImplementedIds = [
@@ -76,14 +76,14 @@ test('cell geometry route, catalogue order, and three curated inputs match the f
     'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb',
     'first-party-debye-point-scattering', 'first-party-pair-distance-histogram', 'first-party-signed-torsion-geometry',
     'first-party-morse-bond-graph', 'first-party-graph-automorphism', 'first-party-sphere-union-area',
-    'first-party-coulomb-matrix-spectrum', 'rdkitjs-structural-descriptors', 'first-party-linear-rigid-rotor',
+    'first-party-coulomb-matrix-spectrum', 'first-party-linear-rigid-rotor',
     'first-party-cell-reciprocal-plane-geometry',
   ];
   assert.equal(catalogue.candidates.length, 29);
-  assert.equal(catalogue.candidates.filter(item => item.implementationStatus === 'implemented').length, 24);
-  assert.equal(catalogue.candidates.filter(item => item.implementationStatus === 'skipped').length, 5);
+  assert.equal(catalogue.candidates.filter(item => item.implementationStatus === 'implemented').length, 23);
+  assert.equal(catalogue.candidates.filter(item => item.implementationStatus === 'skipped').length, 6);
   assert.equal(catalogue.archivedCandidates.length, 7);
-  assert.equal(solverRegistry.length, 24);
+  assert.equal(solverRegistry.length, 23);
   const route = getSolver(ROUTE_ID);
   const implementedCatalogueIds = catalogue.candidates.filter(item => item.implementationStatus === 'implemented').map(item => item.id);
   assert.deepEqual(solverRegistry.map(item => item.id), [...priorRegistryIds, 'first-party-fractional-phase-sum'],
@@ -107,9 +107,9 @@ test('cell geometry route, catalogue order, and three curated inputs match the f
   assert.deepEqual(listing.find(item => item.id === ROUTE_ID).examples.map(item => item.input), fixture.cases.map(item => item.input));
   assert.equal(listing.at(-1).id, 'first-party-fractional-phase-sum');
   const curatedTotal = listing.reduce((count, item) => count + item.examples.length, 0);
-  assert.equal(curatedTotal, 121);
-  assert.equal(curatedTotal - listing.at(-1).examples.length, 116,
-    'the previous 116 curated payloads remain, with only five phase-sum inputs appended');
+  assert.equal(curatedTotal, 118);
+  assert.equal(curatedTotal - listing.at(-1).examples.length, 113,
+    'the previous 113 curated payloads remain, with only five phase-sum inputs appended');
   assert.match(route.limits.join(' '), /right-handed mathematical primitive basis/u);
   assert.match(route.limits.join(' '), /no 2π factor/u);
   assert.match(route.limits.join(' '), /none are chemical bonds/u);

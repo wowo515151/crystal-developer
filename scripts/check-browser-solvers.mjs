@@ -19,7 +19,7 @@ const REPORT = path.join(OUTPUT, 'solver-browser.json');
 const SITE_ROOT = path.resolve('dist');
 const MAX_JSON = 1_000_000;
 const MAX_PNG = 8 * 1024 * 1024;
-const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'huckel-fused-six-six.png', 'huckel-fused-five-seven.png', 'first-party-gnm-cube.png', 'first-party-anm-tetrahedron.png', 'first-party-distance-geometry-tetrahedron.png', 'first-party-proper-superposition.png', 'first-party-mass-inertia.png', 'first-party-point-charge-coulomb.png', 'first-party-coulomb-field-probes.png', 'first-party-debye-point-scattering.png', 'first-party-pair-distance-histogram.png', 'first-party-signed-torsion-geometry.png', 'lammps-harmonic-valence.png', 'lammps-harmonic-dihedral-cis-plus-n1.png', 'lammps-harmonic-dihedral-trans-plus-n1.png', 'lammps-harmonic-dihedral-orthogonal-minus-n2.png', 'lammps-harmonic-dihedral-orthogonal-plus-n0.png', 'lammps-harmonic-dihedral-cis-minus-n0.png', 'lammps-harmonic-dihedral-two-components-mixed-bond.png', 'first-party-anm-mass-unit-full.png', 'first-party-anm-mass-uniform4-full.png', 'first-party-anm-mass-heavy-apex-full.png', 'first-party-anm-mass-heavy-apex-lowest-pair.png', 'first-party-anm-mass-heavy-apex-spring4.png', 'first-party-morse-bond-graph.png', 'first-party-graph-automorphism.png', 'openchemlib-benzene-mmff94.png', 'nmajs-gnm-star.png', 'first-party-sphere-union-area-overlap.png', 'first-party-sphere-union-area-max-bounds.png', 'first-party-coulomb-matrix-spectrum-ordinary.png', 'first-party-coulomb-matrix-spectrum.png', 'rdkit-structural-descriptors-methane.png', 'first-party-linear-rigid-rotor.png', 'first-party-cell-reciprocal-plane-geometry.png', 'first-party-fractional-phase-sum.png']);
+const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'huckel-fused-six-six.png', 'huckel-fused-five-seven.png', 'first-party-gnm-cube.png', 'first-party-anm-tetrahedron.png', 'first-party-distance-geometry-tetrahedron.png', 'first-party-proper-superposition.png', 'first-party-mass-inertia.png', 'first-party-point-charge-coulomb.png', 'first-party-coulomb-field-probes.png', 'first-party-debye-point-scattering.png', 'first-party-pair-distance-histogram.png', 'first-party-signed-torsion-geometry.png', 'lammps-harmonic-valence.png', 'lammps-harmonic-dihedral-cis-plus-n1.png', 'lammps-harmonic-dihedral-trans-plus-n1.png', 'lammps-harmonic-dihedral-orthogonal-minus-n2.png', 'lammps-harmonic-dihedral-orthogonal-plus-n0.png', 'lammps-harmonic-dihedral-cis-minus-n0.png', 'lammps-harmonic-dihedral-two-components-mixed-bond.png', 'first-party-anm-mass-unit-full.png', 'first-party-anm-mass-uniform4-full.png', 'first-party-anm-mass-heavy-apex-full.png', 'first-party-anm-mass-heavy-apex-lowest-pair.png', 'first-party-anm-mass-heavy-apex-spring4.png', 'first-party-morse-bond-graph.png', 'first-party-graph-automorphism.png', 'openchemlib-benzene-mmff94.png', 'nmajs-gnm-star.png', 'first-party-sphere-union-area-overlap.png', 'first-party-sphere-union-area-max-bounds.png', 'first-party-coulomb-matrix-spectrum-ordinary.png', 'first-party-coulomb-matrix-spectrum.png', 'first-party-linear-rigid-rotor.png', 'first-party-cell-reciprocal-plane-geometry.png', 'first-party-fractional-phase-sum.png']);
 const fractionalPhaseSummaryPattern = /^Finite dimensionless complex phase sum for \d+ caller-defined generic points at integer index \(-?\d+, -?\d+, -?\d+\)\.$/u;
 const LAMMPS_ASSET_PREFIX = 'assets/solvers/lammps-js-1.6.2-c6e5499/';
 const LAMMPS_ARCHIVE_MAX_BYTES = 100 * 1024 * 1024;
@@ -29,7 +29,7 @@ const LAMMPS_NOTICE_MAX_BYTES = 1024 * 1024;
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const evidence = { schema: 1, kind: 'browser-molecular-solver-release-check', state: 'running', startedAt: new Date().toISOString(),
   verificationScope: BASE ? 'actual-published-origin-read-only' : 'packaged-site-before-publication',
-  expectedSourceCommit: EXPECTED_COMMIT || null, baseUrl: BASE || null, browser: null, knownCase: null, checks: [], images: [], viewerDiagnostics: {}, failure: null,
+  expectedSourceCommit: EXPECTED_COMMIT || null, baseUrl: BASE || null, browser: null, knownCase: null, checks: [], heldChecks: [], images: [], viewerDiagnostics: {}, failure: null,
   limits: { jsonBytes: MAX_JSON, pngBytes: MAX_PNG, images: [...IMAGE_NAMES] },
   limitations: ['OCL has one bounded water geometry reference and six formula/count checks; the seeded ensemble adds a bounded status/energy/geometry contract without frozen target energies or a unique-conformer oracle. Its force-field table selector has no independent variant-specific energy oracle. QFT and webgpu-q have independent H2 RHF/STO-3G energy references. GNM, ANM, and explicit LJ checks use independent graph and pair-potential references.',
     'A run with PAGES_URL performs read-only verification against that published origin; a run without PAGES_URL checks the exact local packaged site before deployment.',
@@ -57,6 +57,15 @@ function save() {
 function check(name, details = {}) {
   assert.ok(!Object.hasOwn(details, 'name') && !Object.hasOwn(details, 'state'), 'check detail fields cannot replace report identity/state');
   evidence.checks.push({ name, state: 'passed', ...details }); save();
+}
+const HELD_RDKIT_CHECK_IDS = new Set([
+  'rdkitjs-three-v2000-human-script-mass-count-and-supplied-geometry',
+  'rdkitjs-invalid-cancel-clear-and-same-origin-worker-wasm-csp',
+]);
+function recordHeldRDKitCheck(id) {
+  assert.ok(HELD_RDKIT_CHECK_IDS.has(id), 'only the exact license-held RDKit checks may be recorded as held');
+  evidence.heldChecks.push({ name: id, state: 'held', reason: 'RDKit 2026.9.3 exact license notice was not retained; route remains quarantined.' });
+  save();
 }
 function escapeWorkflowCommandField(value, maximum) {
   return String(value ?? '').slice(0, maximum).replace(/%/gu, '%25').replace(/\r/gu, '%0D').replace(/\n/gu, '%0A');
@@ -1050,19 +1059,6 @@ async function run() {
     if (coulombSpectrumWorkerUrls.length < 32) coulombSpectrumWorkerUrls.push(worker.url());
     else coulombSpectrumWorkerUrlOverflow++;
   });
-  const rdkitWorkerUrls = [];
-  let rdkitWorkerUrlOverflow = 0;
-  const rdkitAssetRequests = [];
-  page.on('worker', worker => {
-    if (!worker.url().includes('rdkit-descriptors-worker.js')) return;
-    if (rdkitWorkerUrls.length < 32) rdkitWorkerUrls.push(worker.url());
-    else rdkitWorkerUrlOverflow++;
-  });
-  page.on('request', request => {
-    const url = request.url();
-    if (!url.includes('rdkit-2026.9.3-minimal.')) return;
-    if (rdkitAssetRequests.length < 16) rdkitAssetRequests.push(url);
-  });
   const signedTorsionWorkerUrls = [];
   const openmmHarmonicWorkerUrls = [];
   const openmmHarmonicAngleWorkerUrls = [];
@@ -1138,11 +1134,11 @@ async function run() {
     publishedPath: 'LICENSE', bytes: projectLicense.bytes, sha256: projectLicense.sha256,
   });
   await page.waitForFunction(() => document.querySelectorAll('#research-catalogue-list .research-candidate').length === 29, null, { timeout: 30000 });
-  assert.equal(await page.locator('#directory .solver-card').count(), 24, 'only the twenty-four integrated browser routes should appear in the directory');
-  assert.match(await page.locator('#research-catalogue-title').textContent(), /29 candidates · 24 runnable here/u);
-  assert.equal(await page.locator('#research-catalogue-list .research-state.implemented').count(), 24);
+  assert.equal(await page.locator('#directory .solver-card').count(), 23, 'only the twenty-three integrated browser routes should appear in the directory');
+  assert.match(await page.locator('#research-catalogue-title').textContent(), /29 candidates · 23 runnable here/u);
+  assert.equal(await page.locator('#research-catalogue-list .research-state.implemented').count(), 23);
   assert.equal(await page.locator('#research-catalogue-list .research-state.research-only').count(), 0);
-  assert.equal(await page.locator('#research-catalogue-list .research-state.skipped').count(), 5);
+  assert.equal(await page.locator('#research-catalogue-list .research-state.skipped').count(), 6);
   await page.waitForFunction(() => document.querySelectorAll('#archived-research-candidate-list .research-candidate').length === 7);
   const archivedText = await page.locator('#archived-research-candidate-list').textContent();
   assert.match(archivedText, /AlphaFold Server[\s\S]*no verified automation or authorized integration path/u);
@@ -1155,8 +1151,8 @@ async function run() {
   assert.equal(await page.locator('#archived-research-candidate-list .research-state.implemented').count(), 0, 'archived history must never be presented as a current implemented route');
   assert.match(archivedText, /AlphaFold2 WebGPU\/WASM.*[\s\S]*optional remote MSA transfer[\s\S]*no app, service, model, or source was accessed/u);
   assert.match(archivedText, /MACE via SimpleAtom.*scoped reprioritization.*not a MACE feasibility finding.*no external service was accessed/u);
-  check('published-research-directory-separates-twenty-four-integrated-routes-from-five-current-deferred-candidates', {
-    candidateCount: 29, implementedCount: 24, researchOnlyCount: 0, skippedCount: 5,
+  check('published-research-directory-separates-twenty-three-integrated-routes-from-six-current-deferred-candidates', {
+    candidateCount: 29, implementedCount: 23, researchOnlyCount: 0, skippedCount: 6,
     archivedCandidateCount: 7, archivedCandidateIds: ['alphafold3-server', 'terachem-cloud-tws', 'chemcompute-gamess', 'chemcompute-psi4', 'chemcompute-pyscf', 'alphafold2-gnps-browser', 'mace-simpleatom'],
   });
 
@@ -4926,105 +4922,8 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
     sameOrigin: true, versionBoundToExpectedCommit: true, cspViolations: 0,
   });
 
-  const rdkitFixtureBytes = readFileSync(new URL('../tests/fixtures/rdkit-descriptors-reference.json', import.meta.url));
-  const rdkitFixtureSha256 = '57354a3e1087813f7995f2937be883f463e4f94782743c9ba9eaafb033e8d37f';
-  assert.equal(sha256(rdkitFixtureBytes), rdkitFixtureSha256, 'RDKit fixture bytes must match the frozen hand-authored source pin');
-  const rdkitFixture = JSON.parse(rdkitFixtureBytes.toString('utf8'));
-  const rdkitTolerance = rdkitFixture.tolerances.averageMolecularWeightDaAbsolute;
-  const assertRDKitDescriptor = (result, fixtureCase, label) => {
-    assert.equal(result.metrics.length, 3, `${label}: exactly three disclosed metrics`);
-    assert.equal(result.provenance.engine, 'RDKit.js', `${label}: pinned runtime provenance`);
-    assert.equal(result.provenance.packageName, '@rdkit/rdkit', `${label}: package identity`);
-    assert.equal(result.provenance.packageVersion, '2026.9.3', `${label}: package version`);
-    assert.equal(result.provenance.descriptor, 'amw', `${label}: descriptor identity`);
-    const [atomMetric, bondMetric, massMetric] = result.metrics;
-    assert.equal(atomMetric.label, 'Supplied V2000 atom records (explicit atoms)');
-    assert.equal(atomMetric.units, 'atoms'); assert.equal(atomMetric.value, fixtureCase.atomCount);
-    assert.equal(bondMetric.label, 'Supplied V2000 bond records');
-    assert.equal(bondMetric.units, 'bonds'); assert.equal(bondMetric.value, fixtureCase.bondCount);
-    assert.equal(massMetric.label, 'RDKit average molecular-weight descriptor');
-    assert.equal(massMetric.units, 'Da'); finite(massMetric.value, `${label}: amw`);
-    const massDeltaDa = Math.abs(massMetric.value - fixtureCase.expectedAverageMolecularWeightDa);
-    assert.ok(massDeltaDa <= rdkitTolerance, `${label}: independent hand-sum mass delta ${massDeltaDa} Da exceeds frozen ${rdkitTolerance} Da`);
-    assert.equal(result.structure.format, 'mol');
-    assert.equal(result.structure.data, fixtureCase.input.molBlock, `${label}: viewer receives exact original geometry bytes`);
-    assert.equal(result.structure.units, 'angstrom');
-    return { metrics: result.metrics, massDeltaDa, suppliedAtomCount: fixtureCase.atomCount, suppliedBondRecords: fixtureCase.bondCount,
-      exactOriginalMolBlockReturned: true, coordinateUnits: 'angstrom' };
-  };
-  await openSolver('rdkitjs-structural-descriptors');
-  const rdkitObservations = [];
-  for (const fixtureCase of rdkitFixture.cases) {
-    await loadCuratedExample('rdkitjs-structural-descriptors', fixtureCase.id, fixtureCase.input);
-    const human = await runLoadedHuman('rdkitjs-structural-descriptors', 60000);
-    const humanObserved = assertRDKitDescriptor(human, fixtureCase, fixtureCase.id + ':human');
-    const scripted = await page.evaluate(async input => window.CrystalSolvers.run('rdkitjs-structural-descriptors', input), fixtureCase.input);
-    const scriptObserved = assertRDKitDescriptor(scripted, fixtureCase, fixtureCase.id + ':script');
-    assert.deepEqual(human.metrics.map(item => [item.label, item.units]), scripted.metrics.map(item => [item.label, item.units]));
-    assert.deepEqual(human.metrics.slice(0, 2).map(item => item.value), scripted.metrics.slice(0, 2).map(item => item.value));
-    assert.ok(Math.abs(human.metrics[2].value - scripted.metrics[2].value) <= 1e-12, fixtureCase.id + ': human/script descriptor parity');
-    assert.equal((await page.locator('#raw-output').textContent()), JSON.stringify(human, null, 2));
-    assert.equal(await page.locator('#viewer-overlay').isVisible(), false);
-    assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'MOL · INTERACTIVE 3D', 'viewer must load the supplied MOL scene');
-    let screenshot = null;
-    if (fixtureCase.id === 'rdkit-methane-v2000') screenshot = capture('rdkit-structural-descriptors-methane.png', await page.locator('#viewer-host canvas').first().screenshot());
-    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#export-button').click()]);
-    assert.equal(download.suggestedFilename(), 'solver-result.json');
-    const stream = await download.createReadStream(); assert.ok(stream);
-    const chunks = []; let exportBytes = 0;
-    for await (const chunk of stream) { exportBytes += chunk.length; assert.ok(exportBytes <= MAX_JSON); chunks.push(chunk); }
-    assert.deepEqual(JSON.parse(Buffer.concat(chunks).toString('utf8')), human, fixtureCase.id + ': export matches human output');
-    rdkitObservations.push({ caseId: fixtureCase.id, input: fixtureCase.input, human: humanObserved, script: scriptObserved,
-      exportMatchesHuman: true, exportBytes, ...(screenshot ? { screenshot: screenshot.name, sceneInkPixels: screenshot.sceneInk.sceneInkPixels } : {}) });
-  }
-  check('rdkitjs-three-v2000-human-script-mass-count-and-supplied-geometry', {
-    fixtureSha256: rdkitFixtureSha256, cases: rdkitObservations,
-    toleranceDa: rdkitTolerance, independentHandSums: true,
-    classicWrapperLoadedThroughOwnedImportScriptsBootstrap: true,
-    limits: 'Three original hand-authored structures only; no downloaded structures or observed RDKit reference values before hosted scoring. No chemistry or general accuracy qualification.',
-  });
-
-  const rdkitWorkerCountBeforeInvalid = rdkitWorkerUrls.length;
-  const invalidRDKitInput = { molBlock: rdkitFixture.cases[0].input.molBlock.replace('CrystalDeveloper 3D', 'CrystalDeveloper 2D') };
-  await page.locator('#input-json').fill(JSON.stringify(invalidRDKitInput));
-  await page.locator('#run-button').click();
-  await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'error', null, { timeout: 20000 });
-  assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}');
-  assert.equal(await page.locator('#export-button').isDisabled(), true);
-  assert.equal(rdkitWorkerUrls.length, rdkitWorkerCountBeforeInvalid, 'invalid V2000 dimensionality is rejected before worker creation');
-  const pendingRDKit = await page.evaluate(async input => {
-    const pending = window.CrystalSolvers.run('rdkitjs-structural-descriptors', input);
-    document.querySelector('#cancel-button').click();
-    const [settled] = await Promise.allSettled([pending]);
-    return { state: settled.status, name: settled.reason?.name };
-  }, rdkitFixture.cases[1].input);
-  assert.deepEqual(pendingRDKit, { state: 'rejected', name: 'AbortError' });
-  await page.locator('#clear-button').click();
-  assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}');
-  assert.equal(await page.locator('#export-button').isDisabled(), true);
-  assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'NO MODEL');
-  const rdkitWorkerObservations = rdkitWorkerUrls.map(raw => {
-    const url = new URL(raw); return { origin: url.origin, packageVersion: url.searchParams.get('engine'), sourceCommit: url.searchParams.get('v'), path: url.pathname };
-  });
-  assert.equal(rdkitWorkerUrlOverflow, 0);
-  assert.ok(rdkitWorkerObservations.length >= 1, 'RDKit calculations must create an owned module worker');
-  for (const worker of rdkitWorkerObservations) {
-    assert.equal(worker.origin, new URL(normalizedBase).origin);
-    assert.equal(worker.packageVersion, '2026.9.3');
-    assert.equal(worker.sourceCommit, EXPECTED_COMMIT);
-  }
-  const uniqueRDKitAssets = [...new Set(rdkitAssetRequests)].map(raw => {
-    const url = new URL(raw); return { origin: url.origin, path: url.pathname, packageVersion: url.searchParams.get('engine'), sourceCommit: url.searchParams.get('v') };
-  });
-  assert.ok(uniqueRDKitAssets.some(asset => asset.path.endsWith('/rdkit-2026.9.3-minimal.js')));
-  assert.ok(uniqueRDKitAssets.some(asset => asset.path.endsWith('/rdkit-2026.9.3-minimal.wasm')));
-  for (const asset of uniqueRDKitAssets) { assert.equal(asset.origin, new URL(normalizedBase).origin); assert.equal(asset.packageVersion, '2026.9.3'); assert.equal(asset.sourceCommit, EXPECTED_COMMIT); }
-  assert.deepEqual(await page.evaluate(() => window.__solverCheckCspViolations || []), []);
-  check('rdkitjs-invalid-cancel-clear-and-same-origin-worker-wasm-csp', {
-    invalidRejectedBeforeWorker: true, cancellation: 'AbortError', clearRemovesOutputExportAndGeometry: true,
-    workerUrls: rdkitWorkerObservations, workerUrlOverflow: rdkitWorkerUrlOverflow,
-    runtimeAssets: uniqueRDKitAssets, sameOrigin: true, packageVersionToken: '2026.9.3', sourceCommitBound: true, cspViolations: 0,
-  });
+  recordHeldRDKitCheck('rdkitjs-three-v2000-human-script-mass-count-and-supplied-geometry');
+  recordHeldRDKitCheck('rdkitjs-invalid-cancel-clear-and-same-origin-worker-wasm-csp');
 
   await openSolver('first-party-signed-torsion-geometry');
   const evidenceDisclosure = page.locator('details.evidence-card');
@@ -5060,7 +4959,7 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
   assert.deepEqual(torsionApiChoices.getterExample.input, signedTorsionCases[0].input);
   assert.deepEqual(Object.keys(torsionApiChoices.getterExample.input).sort(), exactInputKeys, 'curated examples expose inputs only, not oracle outputs');
   const currentCuratedTotal = await page.evaluate(() => window.CrystalSolvers.list().reduce((sum, route) => sum + route.examples.length, 0));
-  assert.equal(currentCuratedTotal, 121);
+  assert.equal(currentCuratedTotal, 118);
   check('first-party-signed-torsion-geometry-six-input-only-curated-choices-and-schema', {
     caseIds: torsionApiChoices.examples.map(item => item.id), exampleCount: 6, exactInputKeys, getterReturnsFreshInputCopy: true,
     expectedOutputsEmbeddedInExamples: false, currentCuratedTotal,
@@ -6180,8 +6079,8 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
   assert.deepEqual(consoleErrors, [], 'solver browser run must not report console errors');
   assert.deepEqual(externalRequests, [], 'solver molecular inputs and calculations must remain same-origin');
   assert.equal(browserSignals.sameOriginHttpFailureCount, 0, 'same-origin requests must not return HTTP errors');
-  check('all-twenty-four-solver-routes-zero-page-console-external-http-and-csp-errors', {
-    adapterRouteCount: 24, pageErrorCount: pageErrors.length, consoleErrorCount: consoleErrors.length,
+  check('all-twenty-three-solver-routes-zero-page-console-external-http-and-csp-errors', {
+    adapterRouteCount: 23, pageErrorCount: pageErrors.length, consoleErrorCount: consoleErrors.length,
     externalRequestCount: externalRequests.length, sameOriginHttpFailureCount: browserSignals.sameOriginHttpFailureCount,
     sameOriginHttpFailureSamples: browserSignals.sameOriginHttpFailures.slice(0, 8),
     sameOriginRequestFailureCount: browserSignals.sameOriginRequestFailureCount,
@@ -6190,7 +6089,8 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
     cspViolationCount: (await page.evaluate(() => window.__solverCheckCspViolations || [])).length,
   });
   setDiagnosticPhase('first-party-linear-rigid-rotor', 'evidence-row-count');
-  assert.equal(evidence.checks.length, 191, 'the source-defined checker includes four bounded fractional phase-sum checks; no hosted run has been executed here');
+  assert.deepEqual(evidence.heldChecks.map(item => item.name), [...HELD_RDKIT_CHECK_IDS]);
+  assert.equal(evidence.checks.length, 189, 'the source-defined checker includes four bounded fractional phase-sum checks; no hosted run has been executed here');
 }
 
 try {

@@ -32,11 +32,11 @@ test('rotor registry, catalogue, and three curated examples retain cumulative ro
     'first-party-cell-reciprocal-plane-geometry',
     'first-party-fractional-phase-sum',
   ];
-  assert.equal(solverRegistry.length, 24);
+  assert.equal(solverRegistry.length, 23);
   assert.deepEqual(solverRegistry.slice(-3).map(item => item.id), cumulativeSuffix);
   assert.equal(catalogue.candidates.length, 29);
-  assert.equal(catalogue.candidates.filter(item => item.implementationStatus === 'implemented').length, 24);
-  assert.equal(catalogue.candidates.filter(item => item.implementationStatus === 'skipped').length, 5);
+  assert.equal(catalogue.candidates.filter(item => item.implementationStatus === 'implemented').length, 23);
+  assert.equal(catalogue.candidates.filter(item => item.implementationStatus === 'skipped').length, 6);
   assert.equal(catalogue.archivedCandidates.length, 7);
   assert.deepEqual(catalogue.candidates.slice(-3).map(item => item.id), cumulativeSuffix);
   const candidate = catalogue.candidates.find(item => item.id === 'first-party-linear-rigid-rotor');

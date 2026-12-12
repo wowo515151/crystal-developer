@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "status": "held-not-active",
+  "routeId": "rdkitjs-structural-descriptors",
+  "reason": "Pinned package 2026.9.3 did not retain the selected license notice in the reviewed hosted package check; source/package distribution remains held pending license review.",
+  "packageSpecification": {
+    "name": "@rdkit/rdkit",
+    "version": "2026.9.3",
+    "license": "BSD-3-Clause",
+    "url": "https://registry.npmjs.org/@rdkit/rdkit/-/rdkit-2026.9.3.tgz",
+    "integrity": "sha512-95tRQOv/ouVdi132vuLJGiTFhBWkfCM3bTANHWd6l7cBroilbkNfrfpaKiSMuiELy2i98TF1gRnlBTaedbXXqw==",
+    "metadataSource": "https://registry.npmjs.org/@rdkit%2Frdkit/2026.9.3",
+    "documentation": "https://rdkitjs.com/docs/",
+    "requiredMembers": [
+      "package/dist/RDKit_minimal.d.ts"
+    ],
+    "members": {
+      "package/dist/RDKit_minimal.js": "rdkit-2026.9.3-minimal.js",
+      "package/dist/RDKit_minimal.wasm": "rdkit-2026.9.3-minimal.wasm",
+      "package/LICENSE": "rdkit-2026.9.3-LICENSE.txt"
+    }
+  }
+}

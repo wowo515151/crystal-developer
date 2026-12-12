@@ -39,8 +39,11 @@ function archiveFixture(entries) {
   return [bytes, 'sha512-' + createHash('sha512').update(bytes).digest('base64')];
 }
 
-const rdkitSpecification = JSON.parse(readFileSync(new URL('../solver-pipeline/packages.json', import.meta.url), 'utf8'))
-  .packages.find(item => item.name === '@rdkit/rdkit');
+const activePackageManifest = JSON.parse(readFileSync(new URL('../solver-pipeline/packages.json', import.meta.url), 'utf8'));
+const rdkitHeldFixture = JSON.parse(readFileSync(new URL('./fixtures/rdkit-held-package-specification.json', import.meta.url), 'utf8'));
+const rdkitSpecification = rdkitHeldFixture.packageSpecification;
+assert.deepEqual(activePackageManifest.packages.map(item => item.name), ['openchemlib']);
+assert.equal(rdkitHeldFixture.status, 'held-not-active');
 
 test('reads only integrity-verified ordinary package files as inert bytes', () => {
   const [bytes, integrity] = fixture('package/dist/example.js');
