@@ -56,6 +56,11 @@
         <section class="card results-card" aria-labelledby="results-title">
           <div class="card-heading"><div><p class="eyebrow">RESULTS</p><h3 id="results-title">Numeric output</h3></div><button id="export-button" class="quiet-button" type="button" disabled>Download JSON</button></div>
           <div id="result-summary" class="result-summary">Results will appear when a supported adapter runs.</div>
+          <section id="openchemlib-view-control" class="curated-example-picker" hidden aria-labelledby="openchemlib-view-label">
+            <label id="openchemlib-view-label" for="openchemlib-view-choice">Displayed successful conformer</label>
+            <select id="openchemlib-view-choice" aria-describedby="openchemlib-view-help"></select>
+            <p id="openchemlib-view-help" class="help" role="note">Choose among successful candidates already computed in this sample. Changing this view does not rerun minimization. Sampled candidates may duplicate; the default is lowest only within the sample, not a global minimum.</p>
+          </section>
           <div class="table-wrap"><table><thead><tr><th scope="col">Quantity</th><th scope="col">Value</th><th scope="col">Units</th></tr></thead><tbody id="metric-body"><tr><td colspan="3" class="empty-cell">No numeric results yet.</td></tr></tbody></table></div>
           <section id="debye-decomposition-output" class="debye-output" hidden aria-labelledby="debye-decomposition-title">
             <h4 id="debye-decomposition-title">Debye q decomposition</h4>

@@ -1,5 +1,5 @@
 import { solverRegistry, getSolver, getCuratedExample, publicSolverList } from './registry.mjs';
-import { parseJsonInput, validateAdapter, validateSolverResult } from './adapter-contract.mjs';
+import { parseJsonInput, selectOpenChemLibConformerView, validateAdapter, validateSolverResult } from './adapter-contract.mjs';
 import { collectSphereProjectionDiagnostic } from './adapters/sphere-viewer-projection-diagnostic.mjs';
 import { firstPartyDebyeDecompositionRows } from './adapters/first-party-debye-point-scattering-adapter.mjs';
 
@@ -13,6 +13,7 @@ const el = {
   gnmCorrelationHelp: $('gnm-correlation-help'),
   nmaModeControl: $('nmajs-mode-control'), nmaModeChoice: $('nmajs-mode-choice'),
   nmaModeHelp: $('nmajs-mode-help'),
+  oclViewControl: $('openchemlib-view-control'), oclViewChoice: $('openchemlib-view-choice'),
   run: $('run-button'), cancel: $('cancel-button'), clear: $('clear-button'), status: $('run-status'),
   summary: $('result-summary'), metrics: $('metric-body'), raw: $('raw-output'), rawDetails: $('raw-output-details'),
   debyeOutput: $('debye-decomposition-output'), debyeBody: $('debye-decomposition-body'),
@@ -24,6 +25,7 @@ const el = {
 let activeController = null;
 let runGeneration = 0;
 let activeResult = null;
+let activeViewKey = null;
 let viewer = null;
 let resizeObserver = null;
 let viewerZoomFactor = 1;
@@ -342,6 +344,34 @@ function renderDebyeTable(result, solverId) {
 
 function showResult(result, solverId) {
   activeResult = result;
+  activeViewKey = Array.isArray(result.conformerViews) ? result.selectedConformerKey : null;
+  renderDisplayedResult(solverId);
+}
+
+function displayedResult() {
+  if (!activeResult) return null;
+  return activeViewKey === null ? activeResult : selectOpenChemLibConformerView(activeResult, activeViewKey);
+}
+
+function renderConformerViewControl(result, solverId) {
+  const views = result?.conformerViews;
+  const show = solverId === 'openchemlib-mmff94' && Array.isArray(views) && views.length > 1;
+  el.oclViewControl.hidden = !show;
+  if (!show) { el.oclViewChoice.replaceChildren(); el.oclViewChoice.value = ''; return; }
+  const options = views.map(view => {
+    const option = document.createElement('option');
+    option.value = view.key;
+    option.textContent = `Seed ${view.seed} · ${view.minimizedEnergy} kcal/mol`;
+    return option;
+  });
+  el.oclViewChoice.replaceChildren(...options);
+  el.oclViewChoice.value = activeViewKey;
+}
+
+function renderDisplayedResult(solverId) {
+  const result = displayedResult();
+  if (!result) return;
+  renderConformerViewControl(activeResult, solverId);
   renderRotorTables(result.rotor ?? null);
   renderDebyeTable(result, solverId);
   el.summary.textContent = result.summary || 'Calculation completed; see reported values below.';
@@ -363,6 +393,22 @@ function showResult(result, solverId) {
   else renderStructure(result.structure, solverId);
 }
 
+function selectResultView(key) {
+  const solverId = new URL(location.href).searchParams.get('solver');
+  try {
+    if (solverId !== 'openchemlib-mmff94' || !activeResult?.conformerViews) throw new RangeError('No OpenChemLib conformer views are active.');
+    const selected = selectOpenChemLibConformerView(activeResult, key);
+    activeViewKey = selected.selectedConformerKey;
+    renderDisplayedResult(solverId);
+    setStatus(`Displayed successful sampled candidate seed ${selected.provenance.selectedSeed}; no new calculation was run.`, 'success');
+    return JSON.parse(JSON.stringify(selected));
+  } catch (error) {
+    clearOutput('Invalid conformer selection cleared the previous result.');
+    showFailure(error);
+    throw error;
+  }
+}
+
 function showFailure(error) {
   const message = error instanceof Error ? error.message : String(error);
   setStatus(`Run failed: ${message}`, 'error');
@@ -373,7 +419,7 @@ function clearOutput(statusMessage = 'Output cleared.') {
   activeController?.abort(); activeController = null;
   el.run.disabled = !getSolver(new URL(location.href).searchParams.get('solver'));
   el.cancel.disabled = true;
-  activeResult = null; el.summary.textContent = 'Results will appear when a supported adapter runs.';
+  activeResult = null; activeViewKey = null; el.oclViewControl.hidden = true; el.oclViewChoice.replaceChildren(); el.oclViewChoice.value = ''; el.summary.textContent = 'Results will appear when a supported adapter runs.';
   el.metrics.innerHTML = '<tr><td colspan="3" class="empty-cell">No numeric results yet.</td></tr>';
   clearRotorTables(); clearDebyeTable();
   el.raw.textContent = '{}'; el.rawDetails.open = false; el.export.disabled = true; viewer?.clear(); delete el.viewerHost.dataset.geometryKind;
@@ -555,7 +601,7 @@ async function runSolver(solverId, rawInput) {
     if (controller.signal.aborted) throw new DOMException('Run cancelled.', 'AbortError');
     if (generation !== runGeneration) return result;
     showResult(result, solverId); setStatus('Run completed.', 'success');
-    return result;
+    return result?.conformerViews ? JSON.parse(JSON.stringify(displayedResult())) : result;
   } catch (error) {
     if (generation === runGeneration && !controller.signal.aborted) showFailure(error);
     throw error;
@@ -567,6 +613,7 @@ async function runSolver(solverId, rawInput) {
 }
 
 function openSolver(entry) {
+  clearOutput('Ready. Review the input, then run the browser adapter.');
   el.workbench.hidden = false;
   el.directory.hidden = true;
   el.catalogStatus.hidden = true;
@@ -603,9 +650,15 @@ function openSolver(entry) {
 el.sample.addEventListener('click', () => {
   loadSelectedExample();
 });
-el.input.addEventListener('input', () => { updateGnmCorrelationControl(); updateNmaModeControl(); });
+el.input.addEventListener('input', () => {
+  updateGnmCorrelationControl(); updateNmaModeControl();
+  if (new URL(location.href).searchParams.get('solver') === 'openchemlib-mmff94' && (activeResult || activeController)) {
+    clearOutput('Input changed. Review it, then run the solver to create a new conformer sample.');
+  }
+});
 el.gnmCorrelationReference.addEventListener('change', () => setGnmCorrelationReference(el.gnmCorrelationReference.value));
 el.nmaModeChoice.addEventListener('change', () => setNmaModeChoice(el.nmaModeChoice.value));
+el.oclViewChoice.addEventListener('change', () => { try { selectResultView(el.oclViewChoice.value); } catch { /* The prior result is already cleared and the error is visible. */ } });
 el.run.addEventListener('click', async () => {
   const id = new URL(location.href).searchParams.get('solver');
   try { await runSolver(id, el.input.value); } catch { /* Visible error is rendered in the status region. */ }
@@ -615,7 +668,7 @@ el.clear.addEventListener('click', () => clearOutput());
 el.camera.addEventListener('click', () => { viewer?.zoomTo(); if (viewerZoomFactor > 1) viewer?.zoom(viewerZoomFactor, 0); viewer?.render(); });
 el.export.addEventListener('click', () => {
   if (!activeResult) return;
-  const blob = new Blob([JSON.stringify(activeResult, null, 2) + '\n'], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify(displayedResult(), null, 2) + '\n'], { type: 'application/json' });
   const url = URL.createObjectURL(blob); const link = document.createElement('a');
   link.href = url; link.download = 'solver-result.json'; link.click(); URL.revokeObjectURL(url);
 });
@@ -625,7 +678,12 @@ window.CrystalSolvers = Object.freeze({
   list: () => publicSolverList(),
   getExample: getCuratedExample,
   run: runSolver,
-  getState: () => Object.freeze({ activeSolverId: new URL(location.href).searchParams.get('solver'), hasResult: Boolean(activeResult), result: activeResult }),
+  selectResultView,
+  getState: () => {
+    const result = displayedResult();
+    return Object.freeze({ activeSolverId: new URL(location.href).searchParams.get('solver'), hasResult: Boolean(activeResult),
+      result: result?.conformerViews ? JSON.parse(JSON.stringify(result)) : result });
+  },
   getViewerProjectionDiagnostic: () => collectSphereProjectionDiagnostic(viewer, activeResult?.sphereGeometry || null,
     { x: globalThis.scrollX, y: globalThis.scrollY }),
 });
@@ -647,4 +705,4 @@ if (requestedId) {
   }
 }
 
-window.addEventListener('pagehide', () => { activeController?.abort(); resizeObserver?.disconnect(); viewer?.clear(); });
+window.addEventListener('pagehide', () => { clearOutput('Solver page closed.'); resizeObserver?.disconnect(); viewer?.clear(); });

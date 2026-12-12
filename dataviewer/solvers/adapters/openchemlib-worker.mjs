@@ -41,6 +41,18 @@ self.addEventListener('message', async event => {
       const statuses = ensemble.attempts.map(attempt => `${attempt.seed}:${attempt.status}`).join(', ');
       const successful = ensemble.attempts.filter(attempt => attempt.status === 'success');
       const selected = ensemble.selected;
+      const conformerViews = successful.map(attempt => ({
+        key: `seed-${attempt.seed}`,
+        seed: attempt.seed,
+        initialEnergy: attempt.initialEnergy,
+        minimizedEnergy: attempt.minimizedEnergy,
+        energyChange: attempt.energyChange,
+        minimizerReturnCode: attempt.minimizerReturnCode,
+        explicitAtomCount: attempt.explicitAtomCount,
+        structure: { format: 'xyz', data: xyzFor(attempt.molecule, smiles, forceFieldTable),
+          label: `Successful generated candidate (seed ${attempt.seed}; sampled set only)`, units: 'angstrom' },
+      }));
+      const selectedView = conformerViews.find(view => view.seed === selected.seed);
       const metrics = [
         { label: 'Conformer attempts', value: ensemble.attempts.length, units: 'attempts' },
         { label: 'Successful minimizations', value: successful.length, units: 'candidates' },
@@ -63,9 +75,11 @@ self.addEventListener('message', async event => {
         }
       }
       self.postMessage({ ok: true, result: {
-        summary: `OpenChemLib JS 9.26.0 ${forceFieldTable} bounded conformer ensemble used fixed seeds ${ensemble.attempts.map(attempt => attempt.seed).join(', ')}; ${successful.length} of ${ensemble.attempts.length} candidates converged. Attempt statuses: ${statuses}. Successful candidates are ranked by minimized force-field energy; generated candidates may duplicate one another and are not deduplicated. The selected candidate is lowest only within this sample; this is not a global-minimum search.`,
+        summary: `OpenChemLib JS 9.26.0 ${forceFieldTable} bounded conformer ensemble used fixed seeds ${ensemble.attempts.map(attempt => attempt.seed).join(', ')}; ${successful.length} of ${ensemble.attempts.length} candidates converged. Attempt statuses: ${statuses}. Successful candidates are ranked by minimized force-field energy; generated candidates may duplicate one another and are not deduplicated. The default view is lowest only within this sample; other returned views are successful sampled candidates, not a global-minimum search.`,
         metrics,
-        structure: { format: 'xyz', data: xyzFor(selected.molecule, smiles, forceFieldTable), label: `Lowest minimized-energy generated candidate (seed ${selected.seed}; sampled set only)`, units: 'angstrom' },
+        structure: { ...selectedView.structure, label: `Lowest minimized-energy generated candidate (seed ${selected.seed}; sampled set only)` },
+        conformerViews,
+        selectedConformerKey: selectedView.key,
         provenance: {
           engine: 'OpenChemLib JS', version: '9.26.0', license: 'BSD-3-Clause',
           source: 'https://github.com/cheminfo/openchemlib-js', method: `${forceFieldTable} minimization of a bounded conformer sample`,

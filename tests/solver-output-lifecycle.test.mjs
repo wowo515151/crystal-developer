@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { parseJsonInput, validateAdapter, validateSolverResult } from '../dataviewer/solvers/adapter-contract.mjs';
+import { parseJsonInput, selectOpenChemLibConformerView, validateAdapter, validateSolverResult } from '../dataviewer/solvers/adapter-contract.mjs';
 import { calculateFirstPartyLinearRigidRotor } from '../dataviewer/solvers/adapters/first-party-linear-rigid-rotor-core.mjs';
 import { calculateFirstPartyPairDistanceHistogram } from '../dataviewer/solvers/adapters/first-party-pair-distance-histogram-core.mjs';
 import { getCuratedExample as registryGetCuratedExample, getSolver as registryGetSolver, publicSolverList as registryPublicSolverList } from '../dataviewer/solvers/registry.mjs';
@@ -43,12 +43,12 @@ function makeAppHarness(source = appSource, options = {}) {
   const elements = new Map();
   const downloads = [], blobs = [];
   const document = {
-    getElementById(id) { if (!elements.has(id)) elements.set(id, new FakeElement(id === 'curated-example' ? 'select' : '')); return elements.get(id); },
+    getElementById(id) { if (!elements.has(id)) elements.set(id, new FakeElement(['curated-example', 'openchemlib-view-choice'].includes(id) ? 'select' : '')); return elements.get(id); },
     createElement(tagName) { const element = new FakeElement(tagName); if (tagName === 'a') downloads.push(element); return element; },
   };
-  const viewer = { clearCount: 0, spheres: [], labels: [], lines: [], zoomToCount: 0, zoomCalls: [], clear() { this.clearCount++; this.spheres.length = 0; this.labels.length = 0; this.lines.length = 0; },
+  const viewer = { clearCount: 0, spheres: [], labels: [], lines: [], models: [], zoomToCount: 0, zoomCalls: [], clear() { this.clearCount++; this.spheres.length = 0; this.labels.length = 0; this.lines.length = 0; },
     addSphere(value) { this.spheres.push(value); }, addLabel(label, value) { this.labels.push({ label, value }); }, addLine(value) { this.lines.push(value); },
-    addModel() {}, setStyle() {}, zoomTo() { this.zoomToCount++; }, zoom(value) { this.zoomCalls.push(value); }, render() {} };
+    addModel(data, format) { this.models.push({ data, format }); }, setStyle() {}, zoomTo() { this.zoomToCount++; }, zoom(value) { this.zoomCalls.push(value); }, render() {} };
   const entry = options.entry ?? {
     lateSettled: false,
     id: 'fixture', name: 'Lifecycle fixture', description: 'first-party behavior test',
@@ -91,6 +91,7 @@ function makeAppHarness(source = appSource, options = {}) {
     'const getCuratedExample = __getCuratedExample;',
     'const publicSolverList = __publicSolverList;',
     'const parseJsonInput = __parseJsonInput;',
+    'const selectOpenChemLibConformerView = __selectOpenChemLibConformerView;',
     'const validateAdapter = __validateAdapter;',
     'const validateSolverResult = __validateSolverResult;',
   ].join(LF);
@@ -101,7 +102,8 @@ function makeAppHarness(source = appSource, options = {}) {
     __getSolver: options.getSolver ?? (id => id === entry.id ? entry : null),
     __getCuratedExample: options.getCuratedExample ?? (() => null),
     __publicSolverList: options.publicSolverList ?? (() => [{ ...entry, examples: [] }]),
-    __parseJsonInput: parseJsonInput, __validateAdapter: validateAdapter, __validateSolverResult: validateSolverResult, document,
+    __parseJsonInput: parseJsonInput, __selectOpenChemLibConformerView: selectOpenChemLibConformerView,
+    __validateAdapter: validateAdapter, __validateSolverResult: validateSolverResult, document,
     location: { href: `https://example.test/dataviewer/solvers/?solver=${encodeURIComponent(entry.id)}` },
     window: { addEventListener() {} }, URL: class TestURL extends URL {
       static createObjectURL(blob) { blobs.push(blob); return 'blob:fixture'; }
@@ -135,6 +137,74 @@ function visibleState(harness) {
     runKind: get('run-status').dataset.kind,
   };
 }
+
+function mockOclEnsembleResult() {
+  const geometry = (x, label) => ({ format: 'xyz', label, units: 'angstrom', data: ['2', 'mock sample', `C ${x} 0 0`, 'H 1 0 0'].join(LF) });
+  const views = [
+    { key: 'seed-1', seed: 1, initialEnergy: 3, minimizedEnergy: -1, energyChange: -4, minimizerReturnCode: 0, explicitAtomCount: 2,
+      structure: geometry(0, 'Successful generated candidate (seed 1; sampled set only)') },
+    { key: 'seed-2', seed: 2, initialEnergy: 4, minimizedEnergy: -2, energyChange: -6, minimizerReturnCode: 0, explicitAtomCount: 2,
+      structure: geometry(2, 'Successful generated candidate (seed 2; sampled set only)') },
+  ];
+  const metrics = [
+    ['Conformer attempts', 2], ['Successful minimizations', 2], ['Selected conformer seed', 2],
+    ['Selected initial total energy', 4], ['Selected minimized total energy', -2], ['Selected energy change', -6],
+    ['Selected minimizer return code', 0], ['Explicit atom count', 2],
+    ['Candidate seed 1 status code', 1], ['Candidate seed 1 initial energy', 3], ['Candidate seed 1 minimized energy', -1],
+    ['Candidate seed 1 energy change', -4], ['Candidate seed 1 minimizer return code', 0],
+    ['Candidate seed 2 status code', 1], ['Candidate seed 2 initial energy', 4], ['Candidate seed 2 minimized energy', -2],
+    ['Candidate seed 2 energy change', -6], ['Candidate seed 2 minimizer return code', 0],
+  ].map(([label, value]) => ({ label, value, units: label.includes('energy') || label.includes('Energy') ? 'kcal/mol' : 'mock units' }));
+  return { summary: 'Bounded sample; duplicate candidates possible; default is lowest within sample only.', metrics,
+    structure: { ...views[1].structure, label: 'Lowest minimized-energy generated candidate (seed 2; sampled set only)' },
+    conformerViews: views, selectedConformerKey: 'seed-2',
+    provenance: { candidateStatuses: '1:success;2:success', conformerSeeds: '1,2', conformerCount: 2, successfulCandidateCount: 2,
+      selectedSeed: 2, selectedMinimizerReturnCode: 0 } };
+}
+
+test('OpenChemLib cached view selection keeps human, script, raw, export, and scene in sync without rerunning', async () => {
+  let runCount = 0;
+  const entry = { id: 'openchemlib-mmff94', name: 'OpenChemLib fixture', description: 'mock only', inputExample: { smiles: 'CCO' },
+    evidence: [{ title: 'Owned mock', url: 'https://example.test/owned-mock' }], limits: [], browserExecution: 'mock', outputEvidence: 'mock',
+    run: async () => { runCount++; return mockOclEnsembleResult(); } };
+  const harness = makeAppHarness(appSource, { entry });
+  const first = await harness.api.run(entry.id, { smiles: 'CCO', conformerCount: 2 });
+  assert.equal(runCount, 1);
+  assert.equal(first.selectedConformerKey, 'seed-2');
+  assert.equal(harness.elements.get('openchemlib-view-control').hidden, false);
+  assert.equal(harness.viewer.models.at(-1).data, first.structure.data);
+
+  const choice = harness.elements.get('openchemlib-view-choice');
+  choice.value = 'seed-1';
+  await choice.listeners.get('change')();
+  assert.equal(runCount, 1, 'human selection uses the cached view and never calls the adapter again');
+  const humanState = harness.api.getState().result;
+  assert.equal(humanState.selectedConformerKey, 'seed-1');
+  assert.equal(humanState.metrics.find(item => item.label === 'Selected minimized total energy').value, -1);
+  assert.equal(harness.viewer.models.at(-1).data, humanState.structure.data);
+  assert.equal(JSON.parse(harness.elements.get('raw-output').textContent).structure.data, humanState.structure.data);
+
+  const scripted = harness.api.selectResultView('seed-2');
+  assert.equal(runCount, 1, 'script selection also avoids a worker/adapter rerun');
+  assert.equal(scripted.structure.data, harness.api.getState().result.structure.data);
+  scripted.structure.data = 'caller mutation';
+  scripted.conformerViews[0].structure.data = 'caller mutation';
+  assert.notEqual(harness.api.getState().result.structure.data, 'caller mutation', 'returned objects cannot mutate the cached view');
+  await harness.elements.get('export-button').click();
+  assert.equal(JSON.stringify(JSON.parse(harness.blobs.at(-1).parts[0])), JSON.stringify(harness.api.getState().result),
+    'export matches the selected script state');
+
+  assert.throws(() => harness.api.selectResultView('seed-3'), /not a returned successful candidate/u);
+  let state = visibleState(harness);
+  assert.equal(state.result, null); assert.equal(state.raw, '{}'); assert.equal(state.exportDisabled, true); assert.equal(state.viewerStatus, 'NO MODEL');
+
+  await harness.api.run(entry.id, { smiles: 'CCO', conformerCount: 2 });
+  harness.elements.get('input-json').value = '{"smiles":"changed"}';
+  harness.elements.get('input-json').listeners.get('input')();
+  state = visibleState(harness);
+  assert.equal(state.result, null); assert.equal(state.raw, '{}'); assert.equal(state.exportDisabled, true); assert.equal(state.viewerStatus, 'NO MODEL');
+  assert.equal(harness.elements.get('openchemlib-view-control').hidden, true);
+});
 
 test('QFT opens with its Route default option selected; curated Water changes input only after Load, and reopen restores the default', async () => {
   const qft = registryGetSolver('qft-rhf-sto3g');

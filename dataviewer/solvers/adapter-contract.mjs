@@ -2,7 +2,10 @@ const MAX_INPUT_CHARS = 64_000;
 const MAX_METRICS = 200;
 const MAX_METRIC_LABEL = 120;
 const MAX_GEOMETRY_CHARS = 8_000_000;
+const MAX_CONFORMER_VIEWS = 4;
+const MAX_CONFORMER_VIEW_JSON_BYTES = 1_000_000;
 const ALLOWED_FORMATS = new Set(['xyz', 'sdf', 'mol', 'pdb', 'cif']);
+const XYZ_ELEMENT_SYMBOLS = new Set(["H","He","Li","Be","B","C","N","O","F","Ne","Na","Mg","Al","Si","P","S","Cl","Ar","K","Ca","Sc","Ti","V","Cr","Mn","Fe","Co","Ni","Cu","Zn","Ga","Ge","As","Se","Br","Kr","Rb","Sr","Y","Zr","Nb","Mo","Tc","Ru","Rh","Pd","Ag","Cd","In","Sn","Sb","Te","I","Xe","Cs","Ba","La","Ce","Pr","Nd","Pm","Sm","Eu","Gd","Tb","Dy","Ho","Er","Tm","Yb","Lu","Hf","Ta","W","Re","Os","Ir","Pt","Au","Hg","Tl","Pb","Bi","Po","At","Rn","Fr","Ra","Ac","Th","Pa","U","Np","Pu","Am","Cm","Bk","Cf","Es","Fm","Md","No","Lr","Rf","Db","Sg","Bh","Hs","Mt","Ds","Rg","Cn","Nh","Fl","Mc","Lv","Ts","Og"]);
 const MAX_NETWORK_NODES = 64;
 const MAX_SPHERE_GEOMETRY_SITES = 24;
 const SPHERE_GEOMETRY_SAMPLE_COUNTS = new Set([256, 1024, 4096]);
@@ -349,6 +352,160 @@ function cleanText(value, label, max = MAX_METRIC_LABEL) {
   return value.trim();
 }
 
+function validateStructure(value, label = 'Structure') {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new TypeError(`${label} output must be an object.`);
+  const format = cleanText(value.format, `${label} format`, 12).toLowerCase();
+  const data = value.data;
+  if (!ALLOWED_FORMATS.has(format)) throw new TypeError(`${label} format "${format}" is not supported by this viewer.`);
+  if (typeof data !== 'string' || !data.trim() || data.length > MAX_GEOMETRY_CHARS) {
+    throw new TypeError(`${label} text must be non-empty and fit the 8 MB display limit.`);
+  }
+  return { format, data, label: typeof value.label === 'string' ? value.label.slice(0, 180) : '',
+    units: typeof value.units === 'string' ? value.units.slice(0, 40) : '' };
+}
+
+function validateConformerXyz(structure, explicitAtomCount, key) {
+  if (structure.units !== 'angstrom') throw new TypeError(`Conformer view ${key} XYZ units must be angstrom.`);
+  const lines = structure.data.replace(/\r\n/gu, '\n').split('\n');
+  if (lines.at(-1) === '') lines.pop();
+  if (!/^[1-9][0-9]{0,2}$/u.test(lines[0] || '')) throw new TypeError(`Conformer view ${key} XYZ atom count is invalid.`);
+  const declaredCount = Number(lines[0]);
+  if (declaredCount !== explicitAtomCount || declaredCount > 300 || lines.length !== declaredCount + 2) {
+    throw new TypeError(`Conformer view ${key} XYZ rows must match its explicit atom count.`);
+  }
+  const coordinateToken = /^[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?$/u;
+  for (let index = 2; index < lines.length; index++) {
+    const fields = lines[index].trim().split(/\s+/u);
+    if (fields.length !== 4 || !XYZ_ELEMENT_SYMBOLS.has(fields[0])
+      || fields.slice(1).some(token => !coordinateToken.test(token) || !Number.isFinite(Number(token)))) {
+      throw new TypeError(`Conformer view ${key} XYZ atom row ${index - 1} is malformed or non-finite.`);
+    }
+  }
+}
+
+function validateConformerViews(value, selectedKey, structure, metrics, provenance) {
+  if (value === undefined && selectedKey === undefined) return null;
+  if (!Array.isArray(value) || value.length < 1 || value.length > MAX_CONFORMER_VIEWS) {
+    throw new TypeError(`Conformer views must contain one to ${MAX_CONFORMER_VIEWS} successful candidates.`);
+  }
+  const keys = new Set(), seeds = new Set();
+  const views = value.map((candidate, index) => {
+    const expectedKeys = ['key', 'seed', 'initialEnergy', 'minimizedEnergy', 'energyChange', 'minimizerReturnCode', 'explicitAtomCount', 'structure'];
+    if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)
+      || Reflect.ownKeys(candidate).length !== expectedKeys.length
+      || Reflect.ownKeys(candidate).some(key => typeof key !== 'string' || !expectedKeys.includes(key))) {
+      throw new TypeError(`Conformer view ${index + 1} must contain exactly the supported fields.`);
+    }
+    const { key, seed, initialEnergy, minimizedEnergy, energyChange, minimizerReturnCode, explicitAtomCount } = candidate;
+    if (!Number.isSafeInteger(seed) || seed < 1 || seed > 4 || key !== `seed-${seed}` || keys.has(key) || seeds.has(seed)) {
+      throw new TypeError(`Conformer view ${index + 1} has a duplicate or invalid seed key.`);
+    }
+    if (![initialEnergy, minimizedEnergy, energyChange].every(Number.isFinite)
+      || energyChange !== minimizedEnergy - initialEnergy || minimizerReturnCode !== 0
+      || !Number.isSafeInteger(explicitAtomCount) || explicitAtomCount < 1 || explicitAtomCount > 300) {
+      throw new TypeError(`Conformer view ${key} does not describe a finite converged candidate.`);
+    }
+    const copiedStructure = validateStructure(candidate.structure, `Conformer view ${key} structure`);
+    if (copiedStructure.format !== 'xyz') throw new TypeError(`Conformer view ${key} must use XYZ geometry.`);
+    validateConformerXyz(copiedStructure, explicitAtomCount, key);
+    keys.add(key); seeds.add(seed);
+    return { key, seed, initialEnergy, minimizedEnergy, energyChange, minimizerReturnCode, explicitAtomCount, structure: copiedStructure };
+  });
+  if (!keys.has(selectedKey)) throw new TypeError('Selected conformer key must identify a returned successful view.');
+  const selected = views.find(view => view.key === selectedKey);
+  if (!structure || structure.format !== selected.structure.format || structure.data !== selected.structure.data
+    || structure.units !== selected.structure.units || provenance.selectedSeed !== selected.seed) {
+    throw new TypeError('Default structure and provenance must identify the selected conformer view.');
+  }
+  const values = new Map(metrics.map(metric => [metric.label, metric.value]));
+  if (!Number.isSafeInteger(provenance.conformerCount) || provenance.conformerCount < 2 || provenance.conformerCount > MAX_CONFORMER_VIEWS
+    || provenance.conformerSeeds !== Array.from({ length: provenance.conformerCount }, (_, index) => index + 1).join(',')) {
+    throw new TypeError('Conformer views require the existing fixed-seed ensemble scope.');
+  }
+  const candidateStatuses = typeof provenance.candidateStatuses === 'string' ? provenance.candidateStatuses.split(';') : [];
+  const successfulSeeds = new Set();
+  const statusCodeByName = new Map([['success', 1], ['conformer-unavailable', 2], ['minimization-did-not-converge', 3],
+    ['nonfinite-initial-energy', 4], ['nonfinite-minimized-energy', 5], ['runtime-error', 6], ['nonfinite-energy-change', 7]]);
+  for (const [index, item] of candidateStatuses.entries()) {
+    const match = /^([1-4]):([a-z-]+)$/u.exec(item);
+    const seed = Number(match?.[1]);
+    if (!match || seed !== index + 1 || !statusCodeByName.has(match[2])
+      || values.get(`Candidate seed ${seed} status code`) !== statusCodeByName.get(match[2])) {
+      throw new TypeError('Conformer candidate statuses are malformed or disagree with their status codes.');
+    }
+    if (match[2] === 'success') successfulSeeds.add(Number(match[1]));
+  }
+  if (candidateStatuses.length !== provenance.conformerCount || successfulSeeds.size !== views.length
+    || provenance.successfulCandidateCount !== views.length
+    || views.some(view => !successfulSeeds.has(view.seed))) {
+    throw new TypeError('Conformer views must match exactly the successful candidate statuses.');
+  }
+  for (const view of views) {
+    const candidateMetrics = [
+      [`Candidate seed ${view.seed} status code`, 1],
+      [`Candidate seed ${view.seed} initial energy`, view.initialEnergy],
+      [`Candidate seed ${view.seed} minimized energy`, view.minimizedEnergy],
+      [`Candidate seed ${view.seed} energy change`, view.energyChange],
+      [`Candidate seed ${view.seed} minimizer return code`, 0],
+    ];
+    if (candidateMetrics.some(([label, expected]) => values.get(label) !== expected)) {
+      throw new TypeError(`Conformer view seed ${view.seed} must match its finite successful attempt metrics.`);
+    }
+  }
+  const selectedMetrics = [
+    ['Selected conformer seed', selected.seed],
+    ['Selected initial total energy', selected.initialEnergy],
+    ['Selected minimized total energy', selected.minimizedEnergy],
+    ['Selected energy change', selected.energyChange],
+    ['Selected minimizer return code', selected.minimizerReturnCode],
+    ['Explicit atom count', selected.explicitAtomCount],
+  ];
+  if (selectedMetrics.some(([label, expected]) => values.get(label) !== expected)) {
+    throw new TypeError('Selected conformer metrics must match the selected successful view.');
+  }
+  const lowestEnergy = Math.min(...views.map(view => view.minimizedEnergy));
+  const lowestSeed = Math.min(...views.filter(view => view.minimizedEnergy === lowestEnergy).map(view => view.seed));
+  if (selected.minimizedEnergy !== lowestEnergy || selected.seed !== lowestSeed) {
+    throw new TypeError('The default conformer view must remain lowest energy in the successful sample, with the lowest seed breaking ties.');
+  }
+  return views;
+}
+
+export function selectOpenChemLibConformerView(result, key) {
+  if (!result || !Array.isArray(result.conformerViews)) throw new TypeError('No successful conformer views are available.');
+  const view = result.conformerViews.find(item => item.key === key);
+  if (!view) throw new RangeError('Requested conformer view is not a returned successful candidate.');
+  const replacements = new Map([
+    ['Selected conformer seed', view.seed],
+    ['Selected initial total energy', view.initialEnergy],
+    ['Selected minimized total energy', view.minimizedEnergy],
+    ['Selected energy change', view.energyChange],
+    ['Selected minimizer return code', view.minimizerReturnCode],
+    ['Explicit atom count', view.explicitAtomCount],
+  ]);
+  const metrics = result.metrics.map(metric => replacements.has(metric.label)
+    ? { ...metric, value: replacements.get(metric.label) } : { ...metric });
+  const selected = result.conformerViews.find(item => item.key === key);
+  const defaultView = result.conformerViews.reduce((lowest, item) => item.minimizedEnergy < lowest.minimizedEnergy
+    || (item.minimizedEnergy === lowest.minimizedEnergy && item.seed < lowest.seed) ? item : lowest);
+  const views = result.conformerViews.map(item => ({ ...item, structure: { ...item.structure } }));
+  const structure = { ...selected.structure };
+  if (key === defaultView.key) structure.label = `Lowest minimized-energy generated candidate (seed ${selected.seed}; sampled set only)`;
+  const summaryMarker = ' Displayed successful sampled candidate: seed ';
+  const priorSummary = result.summary.split(summaryMarker, 1)[0];
+  const suffix = `Displayed successful sampled candidate: seed ${selected.seed}; minimized energy ${selected.minimizedEnergy} kcal/mol.`;
+  const boundedSummary = `${priorSummary.slice(0, Math.max(0, 1200 - suffix.length - 1))} ${suffix}`;
+  return {
+    ...result,
+    summary: boundedSummary,
+    metrics,
+    structure,
+    provenance: { ...result.provenance, selectedSeed: selected.seed, selectedMinimizerReturnCode: 0 },
+    conformerViews: views,
+    selectedConformerKey: selected.key,
+  };
+}
+
 export function validateSolverResult(result) {
   if (!result || typeof result !== 'object' || Array.isArray(result)) throw new TypeError('Adapter returned no result object.');
   const pairMeasurementDescriptor = Object.getOwnPropertyDescriptor(result, 'pairMeasurement');
@@ -368,17 +525,7 @@ export function validateSolverResult(result) {
       units: typeof metric.units === 'string' ? metric.units.slice(0, 80) : '',
     };
   });
-  let structure = null;
-  if (result.structure != null) {
-    if (typeof result.structure !== 'object' || Array.isArray(result.structure)) throw new TypeError('Structure output must be an object.');
-    const format = cleanText(result.structure.format, 'Structure format', 12).toLowerCase();
-    const data = result.structure.data;
-    if (!ALLOWED_FORMATS.has(format)) throw new TypeError(`Structure format "${format}" is not supported by this viewer.`);
-    if (typeof data !== 'string' || !data.trim() || data.length > MAX_GEOMETRY_CHARS) {
-      throw new TypeError('Structure text must be non-empty and fit the 8 MB display limit.');
-    }
-    structure = { format, data, label: typeof result.structure.label === 'string' ? result.structure.label.slice(0, 180) : '', units: typeof result.structure.units === 'string' ? result.structure.units.slice(0, 40) : '' };
-  }
+  let structure = result.structure == null ? null : validateStructure(result.structure);
   const network = validateNetwork(result.network);
   if (structure && network) throw new TypeError('An adapter must return either molecular structure or network geometry, not both.');
   const sphereGeometry = validateSphereGeometry(result.sphereGeometry);
@@ -386,11 +533,18 @@ export function validateSolverResult(result) {
   const summary = result.summary == null ? '' : cleanText(result.summary, 'Result summary', 1200);
   const provenance = validateProvenance(result.provenance);
   const normalized = { schema: 1, summary, metrics, structure, network, provenance };
+  if (result.conformerViews !== undefined || result.selectedConformerKey !== undefined) {
+    normalized.conformerViews = validateConformerViews(result.conformerViews, result.selectedConformerKey, structure, metrics, provenance);
+    normalized.selectedConformerKey = result.selectedConformerKey;
+  }
   if (sphereGeometry) normalized.sphereGeometry = sphereGeometry;
   if (result.rotor != null) normalized.rotor = validateRotor(result.rotor, metrics, network, structure, sphereGeometry);
   if (pairMeasurementDescriptor) {
     normalized.pairMeasurement = validatePairMeasurement(pairMeasurementDescriptor.value,
       { metrics, network, structure, sphereGeometry, provenance });
+  }
+  if (normalized.conformerViews && new TextEncoder().encode(JSON.stringify(normalized)).byteLength > MAX_CONFORMER_VIEW_JSON_BYTES) {
+    throw new RangeError('OpenChemLib successful conformer result exceeds the 1 MB JSON limit.');
   }
   return normalized;
 }

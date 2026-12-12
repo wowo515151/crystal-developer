@@ -210,6 +210,29 @@ function assertOpenChemLibEnsembleResult(result, label) {
     }
   }
   assert.equal(successfulSeeds.length, successes, label + ' success count matches statuses');
+  assert.ok(Array.isArray(result?.conformerViews) && result.conformerViews.length <= attempts,
+    label + ' selectable geometry list is bounded by attempts');
+  assert.equal(result.conformerViews.length, successes, label + ' exposes every and only successful candidate');
+  assert.deepEqual(result.conformerViews.map(view => view.seed).sort((a, b) => a - b),
+    [...successfulSeeds].sort((a, b) => a - b), label + ' selectable candidates match successful statuses');
+  let conformerViewGeometryChars = 0;
+  const viewBySeed = new Map();
+  for (const view of result.conformerViews) {
+    assert.equal(view.key, `seed-${view.seed}`, label + ' view key is the fixed seed identifier');
+    assert.equal(view.minimizerReturnCode, 0, label + ' view contains only converged candidates');
+    const expected = successfulCandidates.get(view.seed);
+    assert.ok(expected, label + ' view seed has a successful status');
+    assert.equal(view.initialEnergy, expected.initial, label + ' view initial energy matches its attempt');
+    assert.equal(view.minimizedEnergy, expected.minimized, label + ' view minimized energy matches its attempt');
+    assert.equal(view.energyChange, expected.change, label + ' view energy change matches its attempt');
+    assert.equal(view.structure?.format, 'xyz', label + ' view supplies XYZ geometry');
+    assert.match(view.structure?.label || '', /sampled set only/u, label + ' view is labeled sample-relative');
+    const viewXyz = parseXyz(view.structure.data);
+    assert.equal(viewXyz.count, 9, label + ' view atom count matches explicit CCO geometry');
+    conformerViewGeometryChars += view.structure.data.length;
+    viewBySeed.set(view.seed, view);
+  }
+  assert.ok(conformerViewGeometryChars <= 1_000_000, label + ' all successful geometries fit the shared JSON evidence limit');
   const selectedSeed = value('Selected conformer seed');
   assert.ok(successfulSeeds.includes(selectedSeed), label + ' selection comes from a successful candidate');
   const selectedInitial = value('Selected initial total energy');
@@ -228,11 +251,15 @@ function assertOpenChemLibEnsembleResult(result, label) {
   assert.equal(value('Selected minimizer return code'), 0, label + ' selected candidate converged');
   assert.equal(result?.provenance?.selectedSeed, selectedSeed);
   assert.equal(result?.provenance?.selectedMinimizerReturnCode, 0);
+  assert.equal(result?.selectedConformerKey, `seed-${selectedSeed}`, label + ' reports the active default view key');
+  assert.equal(result?.structure?.data, viewBySeed.get(selectedSeed)?.structure?.data, label + ' default XYZ matches its selectable view');
   assert.equal(result?.structure?.format, 'xyz');
   assert.match(result?.structure?.label || '', /sampled set only/u);
   const xyz = parseXyz(result.structure.data);
   assert.equal(xyz.count, 9, label + ' selected CCO geometry contains nine explicit atoms');
-  return { attemptCount: attempts, successfulCandidateCount: successes, statuses: result.provenance.candidateStatuses,
+  return { attemptCount: attempts, successfulCandidateCount: successes,
+    conformerViews: result.conformerViews.map(view => ({ key: view.key, seed: view.seed, minimizedEnergyKcalMol: view.minimizedEnergy, xyzChars: view.structure.data.length })),
+    statuses: result.provenance.candidateStatuses,
     selectedSeed, selectedEnergyKcalMol: selectedMinimized, energyChangeKcalMol: selectedChange,
     selectedXYZAtoms: xyz.count, allNumericMetricsFinite: result.metrics.every(item => Number.isFinite(item.value)) };
 }
@@ -5642,10 +5669,120 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
   assert.equal((await page.locator('#raw-output').textContent()).trim(), JSON.stringify(scriptedEnsemble, null, 2));
   setDiagnosticPhase('openchemlib-ensemble', 'script-viewer-status');
   assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'XYZ · INTERACTIVE 3D', 'script ensemble selected XYZ is loaded in the viewer');
+  let conformerViewSelection = { multipleSuccessfulViews: false, selectorHiddenForSingleView: true };
+  if (humanEnsemble.conformerViews.length > 1) {
+    const alternateView = humanEnsemble.conformerViews.find(view => view.key !== humanEnsemble.selectedConformerKey);
+    assert.ok(alternateView, 'a second successful candidate is available for the no-rerun view check');
+    const workerCountsAtSelectionStart = await page.evaluate(() => {
+      const original = window.Worker;
+      const counts = { constructions: 0, postMessages: 0 };
+      window.__openChemLibSelectionWorkerCounter = { original, counts };
+      window.Worker = class extends original {
+        constructor(url, options) {
+          super(url, options);
+          if (String(url).includes('openchemlib-worker')) {
+            counts.constructions += 1;
+            const postMessage = this.postMessage;
+            this.postMessage = function (...args) {
+              counts.postMessages += 1;
+              return postMessage.apply(this, args);
+            };
+          }
+        }
+      };
+      return { ...counts };
+    });
+    assert.deepEqual(workerCountsAtSelectionStart, { constructions: 0, postMessages: 0 });
+    let workerCountsAfterSelections;
+    try {
+    await page.locator('#openchemlib-view-choice').selectOption(alternateView.key);
+    const workerCountsAfterHumanSelection = await page.evaluate(() => ({ ...window.__openChemLibSelectionWorkerCounter.counts }));
+    assert.deepEqual(workerCountsAfterHumanSelection, workerCountsAtSelectionStart, 'human view selection does not construct or message a worker');
+    const humanSelectedView = await page.evaluate(() => JSON.parse(document.querySelector('#raw-output').textContent));
+    assert.equal(humanSelectedView.selectedConformerKey, alternateView.key);
+    assert.equal(humanSelectedView.provenance.selectedSeed, alternateView.seed);
+    assert.equal(humanSelectedView.structure.data, alternateView.structure.data);
+    assert.equal((await page.locator('#openchemlib-view-choice').inputValue()), alternateView.key);
+    const scriptSelection = await page.evaluate(key => {
+      const returned = window.CrystalSolvers.selectResultView(key);
+      const returnedData = returned.structure.data;
+      returned.structure.data = 'caller mutation must not alter cached conformer views';
+      return { returnedData, state: window.CrystalSolvers.getState().result,
+        raw: document.querySelector('#raw-output').textContent,
+        viewerStatus: document.querySelector('#viewer-status').textContent.trim() };
+    }, alternateView.key);
+    assert.equal(scriptSelection.returnedData, alternateView.structure.data, 'script selection returns the chosen cached XYZ');
+    const workerCountsAfterScriptSelection = await page.evaluate(() => ({ ...window.__openChemLibSelectionWorkerCounter.counts }));
+    assert.deepEqual(workerCountsAfterScriptSelection, workerCountsAtSelectionStart, 'script view selection does not construct or message a worker');
+    assert.equal(scriptSelection.state.structure.data, alternateView.structure.data, 'mutating a returned object cannot change the cached result');
+    assert.equal(scriptSelection.state.selectedConformerKey, humanSelectedView.selectedConformerKey);
+    assert.deepEqual(scriptSelection.state.metrics, humanSelectedView.metrics, 'human and script view metrics match');
+    assert.equal(scriptSelection.raw, JSON.stringify(scriptSelection.state, null, 2), 'raw JSON reflects the active view');
+    assert.equal(scriptSelection.viewerStatus, 'XYZ · INTERACTIVE 3D');
+    const [viewDownload] = await Promise.all([page.waitForEvent('download'), page.locator('#export-button').click()]);
+    assert.equal(viewDownload.suggestedFilename(), 'solver-result.json');
+    const viewStream = await viewDownload.createReadStream(); assert.ok(viewStream);
+    const viewChunks = []; let viewBytes = 0;
+    for await (const chunk of viewStream) {
+      viewBytes += chunk.length; assert.ok(viewBytes <= MAX_JSON, 'selected conformer export stays within the JSON cap'); viewChunks.push(chunk);
+    }
+    assert.deepEqual(JSON.parse(Buffer.concat(viewChunks).toString('utf8')), scriptSelection.state,
+      'export includes the same selected structure and full candidate list');
+    await page.locator('#openchemlib-view-choice').selectOption(humanEnsemble.selectedConformerKey);
+    const restoredDefault = await page.evaluate(key => {
+      const returned = window.CrystalSolvers.selectResultView(key);
+      const state = window.CrystalSolvers.getState().result;
+      return { returned, state, raw: document.querySelector('#raw-output').textContent,
+        viewerStatus: document.querySelector('#viewer-status').textContent.trim(),
+        selectedKey: document.querySelector('#openchemlib-view-choice').value };
+    }, humanEnsemble.selectedConformerKey);
+    assert.equal(restoredDefault.selectedKey, humanEnsemble.selectedConformerKey);
+    assert.equal(restoredDefault.state.selectedConformerKey, humanEnsemble.selectedConformerKey);
+    assert.equal(restoredDefault.state.provenance.selectedSeed, humanEnsembleSummary.selectedSeed);
+    assert.equal(restoredDefault.returned.provenance.selectedSeed, humanEnsembleSummary.selectedSeed);
+    assert.equal(restoredDefault.state.structure.data, humanEnsemble.structure.data);
+    assert.equal(restoredDefault.returned.structure.data, humanEnsemble.structure.data);
+    assert.equal(restoredDefault.state.metrics.find(item => item.label === 'Selected minimized total energy').value,
+      humanEnsemble.metrics.find(item => item.label === 'Selected minimized total energy').value);
+    assert.equal(restoredDefault.returned.metrics.find(item => item.label === 'Selected minimized total energy').value,
+      humanEnsemble.metrics.find(item => item.label === 'Selected minimized total energy').value);
+    assert.equal(restoredDefault.raw, JSON.stringify(restoredDefault.state, null, 2));
+    assert.equal(restoredDefault.viewerStatus, 'XYZ · INTERACTIVE 3D');
+    const [defaultDownload] = await Promise.all([page.waitForEvent('download'), page.locator('#export-button').click()]);
+    const defaultStream = await defaultDownload.createReadStream(); assert.ok(defaultStream);
+    const defaultChunks = []; for await (const chunk of defaultStream) defaultChunks.push(chunk);
+    assert.deepEqual(JSON.parse(Buffer.concat(defaultChunks).toString('utf8')), restoredDefault.state,
+      'restored default energy, XYZ, state, raw output, and export agree');
+    workerCountsAfterSelections = await page.evaluate(() => ({ ...window.__openChemLibSelectionWorkerCounter.counts }));
+    assert.deepEqual(workerCountsAfterSelections, workerCountsAtSelectionStart, 'human and script selections plus default restoration do not rerun the worker');
+    const invalidSelection = await page.evaluate(() => {
+      try { window.CrystalSolvers.selectResultView('seed-4'); return { rejected: false }; }
+      catch (error) { return { rejected: true, name: error.name }; }
+    });
+    assert.deepEqual(invalidSelection, { rejected: true, name: 'RangeError' });
+    assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}');
+    assert.equal(await page.locator('#export-button').isDisabled(), true);
+    assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'NO MODEL');
+    assert.equal((await page.evaluate(() => window.CrystalSolvers.getState())).result, null);
+    conformerViewSelection = { multipleSuccessfulViews: true, selectedKey: alternateView.key,
+      humanScriptSameCandidate: true, selectedRawAndExportMatch: true, returnedMutationIsolated: true,
+      restoredDefault: true, invalidSelectionClearedAllOutput: true, selectedExportBytes: viewBytes,
+      workerSelectionCountsUnchanged: workerCountsAfterSelections };
+    } finally {
+      await page.evaluate(() => {
+        const counter = window.__openChemLibSelectionWorkerCounter;
+        if (counter) { window.Worker = counter.original; delete window.__openChemLibSelectionWorkerCounter; }
+      });
+    }
+  } else {
+    assert.equal(await page.locator('#openchemlib-view-control').isHidden(), true,
+      'a single successful candidate has no misleading selector');
+  }
   setDiagnosticPhase('openchemlib-ensemble', 'evidence-row');
   check('openchemlib-seeded-ensemble-human-script-finite-status-selected-xyz-parity', {
     input: ensembleInput, human: humanEnsembleSummary, script: scriptEnsembleSummary,
     humanScriptSameSelectedCandidate: true, displayedScriptResult: true, selectedXYZRendered: true,
+    conformerViewSelection,
     scope: 'Four-or-fewer fixed-seed generated candidates under MMFF94; candidates may duplicate; no global-minimum or population claim.',
   });
 

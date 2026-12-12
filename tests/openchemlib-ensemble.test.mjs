@@ -4,6 +4,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { ENSEMBLE_SEEDS, runOpenChemLibEnsemble, statusCodeMeaning, validateEnsembleCount } from '../dataviewer/solvers/adapters/openchemlib-ensemble-core.mjs';
 import { runOpenChemLibMMFF94 } from '../dataviewer/solvers/adapters/openchemlib-adapter.mjs';
+import { selectOpenChemLibConformerView, validateSolverResult } from '../dataviewer/solvers/adapter-contract.mjs';
 
 function stubOCL({ heavyAtoms = 4, noConformerSeeds = [], nonconvergedSeeds = [],
   initialEnergyBySeed = {}, energyBySeed = { 1: -2, 4: -5 } } = {}) {
@@ -11,8 +12,8 @@ function stubOCL({ heavyAtoms = 4, noConformerSeeds = [], nonconvergedSeeds = []
     constructor(seed = null) { this.seed = seed; }
     getAllAtoms() { return this.seed === null ? heavyAtoms : heavyAtoms + 2; }
     getAtomLabel(index) { return index < heavyAtoms ? 'C' : 'H'; }
-    getAtomX(index) { return index; }
-    getAtomY(index) { return index / 2; }
+    getAtomX(index) { return index + (this.seed ?? 0) * 10; }
+    getAtomY(index) { return index / 2 + (this.seed ?? 0); }
     getAtomZ(index) { return -index / 3; }
     static fromSmiles() { return new Molecule(); }
   }
@@ -216,6 +217,44 @@ test('actual owned worker metrics satisfy the hosted ensemble checker with fake 
   assert.equal(result.metrics.length <= 200, true, 'worker metrics fit the shared metric-count cap');
   assert.ok(result.metrics.every(item => item.label.length <= 120 && item.units.length <= 80 && Number.isFinite(item.value)),
     'worker metrics fit shared label, units, and finite-number limits');
+  assert.deepEqual(result.conformerViews.map(view => view.key), ['seed-1', 'seed-2'], 'views include successful sampled candidates in fixed seed order');
+  assert.equal(result.selectedConformerKey, 'seed-2', 'default remains the lowest successful sampled energy');
+  assert.notEqual(result.conformerViews[0].structure.data, result.conformerViews[1].structure.data, 'synthetic per-seed XYZ data are distinct');
+  const normalized = validateSolverResult(result);
+  const seedOne = selectOpenChemLibConformerView(normalized, 'seed-1');
+  assert.equal(seedOne.structure.data, normalized.conformerViews[0].structure.data);
+  assert.equal(seedOne.selectedConformerKey, 'seed-1');
+  assert.equal(seedOne.provenance.selectedSeed, 1);
+  assert.equal(seedOne.metrics.find(item => item.label === 'Selected minimized total energy').value,
+    normalized.conformerViews[0].minimizedEnergy);
+  const repeatedHigherProjection = selectOpenChemLibConformerView(seedOne, 'seed-1');
+  assert.doesNotMatch(repeatedHigherProjection.structure.label, /Lowest minimized-energy/u,
+    'reselecting a projected higher-energy candidate cannot relabel it as the default');
+  assert.equal((repeatedHigherProjection.summary.match(/Displayed successful sampled candidate:/gu) || []).length, 1,
+    'repeated projection replaces its bounded summary suffix instead of growing it');
+  const malformedXyzCases = [
+    ['non-finite coordinate', candidate => { candidate.structure.data = candidate.structure.data.replace(/^(C\s+)\S+/mu, '$1NaN'); }],
+    ['declared count', candidate => { candidate.structure.data = candidate.structure.data.replace(/^[0-9]+(?=\n)/u, '1'); }],
+    ['record count', candidate => { candidate.structure.data = candidate.structure.data.split('\n').slice(0, -1).join('\n'); }],
+    ['explicit count', candidate => { candidate.explicitAtomCount += 1; }],
+    ['units', candidate => { candidate.structure.units = 'nanometre'; }],
+    ['invalid element symbol', candidate => { candidate.structure.data = candidate.structure.data.replace(/^C(?=\s)/mu, 'Qq');
+      assert.equal(candidate.structure.data.split('\n').find(line => line.startsWith('Qq ')).trim().split(/\s+/u).length, 4, 'invalid symbol fixture keeps three valid coordinates'); }],
+  ];
+  for (const [label, mutate] of malformedXyzCases) {
+    const malformed = structuredClone(result);
+    mutate(malformed.conformerViews[0]);
+    assert.throws(() => validateSolverResult(malformed), undefined, `${label} conformer XYZ is rejected`);
+  }
+  const mismatchedDefaultUnits = structuredClone(result);
+  mismatchedDefaultUnits.structure.units = 'bohr';
+  assert.throws(() => validateSolverResult(mismatchedDefaultUnits), /Default structure/u,
+    'top-level default structure units must match its selected view');
+  assert.throws(() => selectOpenChemLibConformerView(normalized, 'seed-3'), /not a returned successful candidate/u);
+  const failedCandidateOffered = structuredClone(result);
+  failedCandidateOffered.provenance.candidateStatuses = '1:success;2:conformer-unavailable';
+  assert.throws(() => validateSolverResult(failedCandidateOffered), /malformed or disagree/u,
+    'a failed status cannot be relabeled as a selectable successful geometry');
   const withoutAttemptDelta = structuredClone(result);
   withoutAttemptDelta.metrics = withoutAttemptDelta.metrics.filter(item => item.label !== 'Candidate seed 1 energy change');
   assert.throws(() => checkResult(withoutAttemptDelta, 'missing attempt delta'), /Candidate seed 1 energy change must be finite/u);
@@ -226,6 +265,20 @@ test('actual owned worker metrics satisfy the hosted ensemble checker with fake 
   mismatchedSelection.metrics.find(item => item.label === 'Selected minimized total energy').value += 1;
   mismatchedSelection.metrics.find(item => item.label === 'Selected energy change').value += 1;
   assert.throws(() => checkResult(mismatchedSelection, 'selected metric mismatch'), /matches its attempt/u);
+
+  let filteredHandler, filteredPosted;
+  const filteredSelf = {
+    addEventListener(type, handler) { assert.equal(type, 'message'); filteredHandler = handler; },
+    postMessage(message) { filteredPosted = message; },
+  };
+  const filteredOCL = stubOCL({ heavyAtoms: 7, noConformerSeeds: [2], energyBySeed: { 1: -1, 3: -3 } });
+  runInNewContext(transformed, { self: filteredSelf, __fakeOCL: filteredOCL,
+    __fakeCore: { runOpenChemLibEnsemble, statusCodeMeaning, validateEnsembleCount } });
+  await filteredHandler({ data: { smiles: 'CCO', maxIterations: 1000, forceFieldTable: 'MMFF94', conformerCount: 3 } });
+  assert.equal(filteredPosted?.ok, true, filteredPosted?.error || 'mock worker with one unavailable candidate returns successful views');
+  assert.deepEqual(filteredPosted.result.conformerViews.map(view => view.key), ['seed-1', 'seed-3']);
+  assert.equal(filteredPosted.result.provenance.candidateStatuses, '1:success;2:conformer-unavailable;3:success');
+  assert.equal(filteredPosted.result.conformerViews.some(view => view.seed === 2), false, 'unavailable candidates are never selectable geometries');
 });
 
 
