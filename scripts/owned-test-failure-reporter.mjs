@@ -5,7 +5,7 @@ const MAX_FAILURE_COUNT = 9999;
 const UNKNOWN_FILE = 'UNKNOWN_OWNED_TEST_FILE';
 const TITLE = 'OWNED_TEST_FAILURE';
 
-// This allowlist mirrors only the file arguments of Pages workflow step 7.
+// This allowlist covers only file arguments of reporter-enabled Pages test steps.
 const TEST_FILES = Object.freeze([
   'tests/dataviewer-provider-verification.test.mjs',
   'tests/dataviewer-clients.test.mjs',
@@ -77,6 +77,18 @@ const TEST_FILES = Object.freeze([
   'scripts/lammps-public-adapter.test.mjs',
   'scripts/lammps-source-packet-policy.test.mjs',
   'tests/sphere-viewer-projection-notice.test.mjs',
+  'tests/first-party-linear-rigid-rotor.test.mjs',
+  'tests/first-party-linear-rigid-rotor-integration.test.mjs',
+  'tests/first-party-cell-reciprocal-plane-geometry.test.mjs',
+  'tests/first-party-cell-reciprocal-plane-integration.test.mjs',
+  'tests/first-party-fractional-phase-sum.test.mjs',
+  'tests/first-party-fractional-phase-sum-integration.test.mjs',
+  'tests/first-party-fractional-phase-sum-checker-predicate.test.mjs',
+  'tests/first-party-coulomb-matrix-spectrum.test.mjs',
+  'tests/owned-test-failure-reporter.test.mjs',
+  'tests/molstar-tmalign-contract.test.mjs',
+  'tests/molstar-tmalign-adapter.test.mjs',
+  'tests/molstar-tmalign-release-wiring.test.mjs',
 ]);
 const ALLOWED = new Set(TEST_FILES);
 const ABSOLUTE = new Map(TEST_FILES.map((file) => [resolve(process.cwd(), file), file]));
