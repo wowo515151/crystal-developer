@@ -7,49 +7,65 @@ import { validateSolverResult } from '../dataviewer/solvers/adapter-contract.mjs
 
 const checker = readFileSync(new URL('../scripts/check-browser-solvers.mjs', import.meta.url), 'utf8').replace(/\r\n/gu, '\n');
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/first-party-fractional-phase-sum-reference.json', import.meta.url), 'utf8'));
+// Historical source-only predicate for the held prototype summary contract; it is not a browser qualification check.
+const fractionalPhaseSummaryPattern = /^Finite dimensionless complex phase sum for \d+ caller-defined generic points at integer index \(-?\d+, -?\d+, -?\d+\)\.$/u;
 
-function actualCheckerPredicates() {
-  const declarations = Array.from(checker.matchAll(/^const fractionalPhaseSummaryPattern = (\/((?:\\.|[^/])+)\/[a-z]*);$/gmu));
-  assert.equal(declarations.length, 1, 'extract exactly one literal checker predicate; do not evaluate checker source');
-  assert.match(checker, /assert\.match\(human\.summary, fractionalPhaseSummaryPattern\)/u,
-    'the actual route check must apply the extracted pattern to its produced summary');
-  const tuplePredicateLines = checker.split('\n').filter(line => line.includes('assert.match(human.summary, new RegExp(')
-    && line.includes('integer index') && line.includes("fixtureCase.input.millerIndices.join(', ')"));
-  assert.equal(tuplePredicateLines.length, 1,
-    'the actual route check must also apply one exact request-tuple predicate');
-  const literal = declarations[0][1];
-  const lastSlash = literal.lastIndexOf('/');
-  const flags = literal.slice(lastSlash + 1);
-  assert.equal(flags, 'u', 'checker predicate uses only the expected Unicode regular-expression flag');
-  const shape = new RegExp(literal.slice(1, lastSlash), flags);
-  return {
-    shape,
-    accepts(summary, millerIndices) {
-      const exactTuple = new RegExp(`integer index \\(${millerIndices.join(', ')}\\)`, 'u');
-      return shape.test(summary) && exactTuple.test(summary);
-    },
-  };
+function mappedSummary(item) {
+  const produced = calculateFirstPartyFractionalPhaseSum(item.input);
+  return validateSolverResult(buildFirstPartyFractionalPhaseSumResult(item.input, produced)).summary;
 }
 
-test('actual checker summary predicate accepts all five mapped producer outputs and rejects stale or unrelated text', () => {
-  const predicate = actualCheckerPredicates();
+function matchesHeldSummaryContract(summary, millerIndices) {
+  const exactTuple = new RegExp(`integer index \\(${millerIndices.join(', ')}\\)`, 'u');
+  return fractionalPhaseSummaryPattern.test(summary) && exactTuple.test(summary);
+}
+
+test('held prototype literal summary contract accepts all five mapped producer outputs', () => {
   for (const item of fixture.cases) {
-    const produced = calculateFirstPartyFractionalPhaseSum(item.input);
-    const mapped = validateSolverResult(buildFirstPartyFractionalPhaseSumResult(item.input, produced));
-    assert.equal(predicate.accepts(mapped.summary, item.input.millerIndices), true,
-      `${item.id}: actual mapped producer summary matches both browser-checker assertions`);
+    const summary = mappedSummary(item);
+    assert.equal(matchesHeldSummaryContract(summary, item.input.millerIndices), true,
+      `${item.id}: mapped producer summary matches the retained literal source-only contract`);
+  }
+});
+
+test('held prototype literal summary contract rejects stale, mismatched, or unrelated output', () => {
+  for (const item of fixture.cases) {
+    const summary = mappedSummary(item);
     const tuple = `(${item.input.millerIndices.join(', ')})`;
     const changedTuple = `(${item.input.millerIndices[0] + 1}, ${item.input.millerIndices[1]}, ${item.input.millerIndices[2]})`;
-    assert.equal(predicate.accepts(mapped.summary.replace(tuple, changedTuple), item.input.millerIndices), false,
-      `${item.id}: wrong displayed index tuple is rejected by the complete checker predicate`);
+    assert.equal(matchesHeldSummaryContract(summary.replace(tuple, changedTuple), item.input.millerIndices), false,
+      `${item.id}: wrong displayed index tuple is rejected`);
   }
   const staleLowercase = /^finite dimensionless complex phase sum for \d+ caller-defined generic points at integer index \(-?\d+, -?\d+, -?\d+\)\.$/u;
-  const actual = validateSolverResult(buildFirstPartyFractionalPhaseSumResult(fixture.cases[0].input,
-    calculateFirstPartyFractionalPhaseSum(fixture.cases[0].input))).summary;
-  assert.equal(staleLowercase.test(actual), false, 'stale lower-case predicate must not become the consumer contract');
-  assert.equal(predicate.accepts(actual, [fixture.cases[0].input.millerIndices[0] + 1,
+  const summary = mappedSummary(fixture.cases[0]);
+  assert.equal(staleLowercase.test(summary), false, 'stale lower-case predicate is rejected');
+  assert.equal(matchesHeldSummaryContract(summary, [fixture.cases[0].input.millerIndices[0] + 1,
     ...fixture.cases[0].input.millerIndices.slice(1)]), false, 'a request with the wrong tuple is rejected');
-  assert.equal(predicate.accepts('unrelated summary text', [0, 0, 0]), false);
-  assert.equal(predicate.accepts(`${actual} trailing text`, fixture.cases[0].input.millerIndices), false);
+  assert.equal(matchesHeldSummaryContract('unrelated summary text', [0, 0, 0]), false);
+  assert.equal(matchesHeldSummaryContract(`${summary} trailing text`, fixture.cases[0].input.millerIndices), false);
+});
+
+test('fractional phase browser checks stay typed held and absent from passed checks', () => {
+  assert.doesNotMatch(checker, /fractionalPhaseSummaryPattern/u, 'the historical predicate is not an active browser-checker binding');
+  assert.doesNotMatch(checker, /await openSolver\('first-party-fractional-phase-sum/u,
+    'the inactive route is not opened by browser qualification');
+  assert.doesNotMatch(checker, /check\('first-party-fractional-phase-sum-/u,
+    'prototype qualification IDs are not recorded as passed checks');
+  assert.doesNotMatch(checker, /capture\('first-party-fractional-phase-sum/u,
+    'the inactive route has no browser screenshot capture');
+  assert.match(checker, /assert\.equal\(evidence\.checks\.length, 177/u,
+    'held prototype checks do not inflate the passed-check count');
+  const heldBlock = checker.match(/const HELD_SPEC_EXCLUDED_CHECK_IDS = new Set\(\[([\s\S]*?)\n\]\);/u)?.[1];
+  assert.ok(heldBlock, 'the checker retains a separate typed Spec-held ID set');
+  const heldIds = Array.from(heldBlock.matchAll(/'([^']+)'/gu), match => match[1]);
+  assert.equal(heldIds.length, 12);
+  assert.deepEqual(heldIds.filter(id => id.startsWith('first-party-fractional-phase-sum-')), [
+    'first-party-fractional-phase-sum-five-frozen-inputs-exactly-bound',
+    'first-party-fractional-phase-sum-five-cases-human-script-api-raw-export-and-scene-match-frozen-references',
+    'first-party-fractional-phase-sum-cancel-invalid-after-success-clear-and-replacement',
+    'first-party-fractional-phase-sum-same-origin-module-worker-strict-CSP-clean',
+  ]);
+  assert.match(checker, /for \(const id of HELD_SPEC_EXCLUDED_CHECK_IDS\) recordHeldSpecExcludedCheck\(id\)/u);
+  assert.match(checker, /evidence\.heldChecks\.push\(\{ name: id, state: 'held'/u);
 });
 
