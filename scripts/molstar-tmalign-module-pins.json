@@ -1,0 +1,90 @@
+{
+  "schema": "molstar-tmalign-hosted-probe-pins/v1",
+  "state": "metadata-only-pins-no-code-acquired",
+  "package": {
+    "name": "molstar",
+    "version": "5.13.0",
+    "tarballURL": "https://registry.npmjs.org/molstar/-/molstar-5.13.0.tgz",
+    "archiveBytes": 17781957,
+    "expectedSRI": "sha512-pMXXhPGkbjYeZwPbHSTvQmUJ+wXpLVphDF0n90piy1OtYrUCCr6Z3MFqWjV6Kjcd44hU0U2myQMnPulb4MC1FQ==",
+    "archiveSha256": "fa33b843306f3c0619b6bc6e165a2e9be95afbe32d63e9534c049a94fb44981e",
+    "fileCount": 6508,
+    "unpackedBytes": 84399386
+  },
+  "license": {
+    "path": "LICENSE",
+    "bytes": 1088,
+    "sha256": "aa42900c6ea7bfcf22d25a4c369025e01a526c66501fd9193f9a8aecee7a0753",
+    "expectedUnpkgIntegrity": "sha256-qkKQDG6nv88i0lpMNpAl4BpSbGZQH9kZP5qK7O56B1M=",
+    "unpkgIntegrityMatches": true
+  },
+  "entryPath": "lib/mol-math/linear-algebra/3d/tm-align.js",
+  "modules": [
+    {
+      "path": "lib/mol-math/interpolate.js",
+      "bytes": 1817,
+      "sha256": "e179b485e90c30cce2740f44ea8305d69374eb52c652281b34c9859279c3c3f7"
+    },
+    {
+      "path": "lib/mol-math/linear-algebra/3d/common.js",
+      "bytes": 913,
+      "sha256": "03cae4f467a1829db568698ead7b2a8e6854510e89c7cce2f134a6a5eb5e0de0"
+    },
+    {
+      "path": "lib/mol-math/linear-algebra/3d/mat3.js",
+      "bytes": 14835,
+      "sha256": "f6a801640eb19c7b4876e48d535685c91956aabf3287d115e8aa752ce1914c15"
+    },
+    {
+      "path": "lib/mol-math/linear-algebra/3d/mat4.js",
+      "bytes": 41097,
+      "sha256": "9c650e1a17d0dc77c6dfe9ec5e41c8fbc0f411b5f880be494165ac24c360dd45"
+    },
+    {
+      "path": "lib/mol-math/linear-algebra/3d/minimize-rmsd.js",
+      "bytes": 6292,
+      "sha256": "a842f55ca0cb3da259a6107def8f695a79d902848873ad275233264ff3941980"
+    },
+    {
+      "path": "lib/mol-math/linear-algebra/3d/quat.js",
+      "bytes": 18619,
+      "sha256": "3d7ca86c30a4beae7d0519eec6e99a8db3bd0c53beb854c3a1d292b475af9242"
+    },
+    {
+      "path": "lib/mol-math/linear-algebra/3d/tm-align.js",
+      "bytes": 28610,
+      "sha256": "b7a6078e4aaeb740a3795f74c8819a77d7364737d840427342394e660c21b9c8"
+    },
+    {
+      "path": "lib/mol-math/linear-algebra/3d/vec3.js",
+      "bytes": 24361,
+      "sha256": "09726dd75ad100a100668467799859cfb22b9c02ca8226de11df541c000dc0fc"
+    },
+    {
+      "path": "lib/mol-math/linear-algebra/matrix/evd.js",
+      "bytes": 8693,
+      "sha256": "12e1c79d4d446d5b3cd62f147bba3c1f0e9e7879fe8a3304e912fbf1baec23cf"
+    },
+    {
+      "path": "lib/mol-math/linear-algebra/matrix/matrix.js",
+      "bytes": 3605,
+      "sha256": "71f12da6cd386fa0afb1ac79ad1d9dc42a43d659d0e2c4664326613177045b93"
+    },
+    {
+      "path": "lib/mol-math/misc.js",
+      "bytes": 1729,
+      "sha256": "8baf8d5b1824c4bf49e00c063726e8e6e164dce0bfabf740280b0147c67ec747"
+    },
+    {
+      "path": "lib/mol-util/type-helpers.js",
+      "bytes": 472,
+      "sha256": "935c5f6f09e605cfaa5ca1f9eff247b4aea74fcb66394e5214fcc38823b6209b"
+    }
+  ],
+  "requiredModuleCount": 12,
+  "externalEdgesReported": 0,
+  "unresolvedEdgesReported": 0,
+  "closureProof": false,
+  "licenseApplicabilityClosed": false,
+  "runtimeQualified": false
+}

@@ -1,0 +1,62 @@
+name: Private hosted Mol* TM-align runtime probe
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_runtime_probe:
+        description: Confirm a hosted Chrome worker will execute the exact pinned Mol* module subset
+        required: true
+        type: boolean
+        default: false
+permissions: {}
+concurrency:
+  group: private-molstar-tmalign-runtime-probe
+  cancel-in-progress: false
+jobs:
+  runtime-probe:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == 'refs/heads/main' &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true' &&
+      inputs.confirm_runtime_probe == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+      CONFIRM_RUNTIME_PROBE: ${{ inputs.confirm_runtime_probe }}
+      EXPECTED_SOURCE_COMMIT: ${{ github.sha }}
+      PYTHONDONTWRITEBYTECODE: '1'
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+      NPM_CONFIG_REGISTRY: https://registry.npmjs.org/
+      BROWSER_CHANNEL: chrome
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Verify first-party workflow readiness and install existing lock without lifecycle scripts
+        run: |
+          node scripts/workflow-readiness.mjs preinstall
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Stage only pinned Mol* TM-align modules and original LICENSE as inert bytes
+        run: python3 -I -B scripts/molstar-tmalign-stage-probe.py
+      - name: Install lock-provided Playwright Chrome on hosted runner
+        run: node node_modules/playwright/cli.js install --with-deps chrome
+      - name: Observe low-level TM-align API under strict CSP and loopback-only routing
+        run: node scripts/molstar-tmalign-browser-probe.mjs
+      - name: Retain bounded JSON probe report only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: private-molstar-tmalign-runtime-probe
+          path: .runtime/molstar-tmalign-probe/report.json
+          if-no-files-found: error
+          retention-days: 14
