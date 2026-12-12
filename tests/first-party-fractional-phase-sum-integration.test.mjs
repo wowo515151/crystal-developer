@@ -6,13 +6,14 @@ import { validateFirstPartyFractionalPhaseSumInput } from '../dataviewer/solvers
 import { buildFirstPartyFractionalPhaseSumResult } from '../dataviewer/solvers/adapters/first-party-fractional-phase-sum-result.mjs';
 import { runFirstPartyFractionalPhaseSum } from '../dataviewer/solvers/adapters/first-party-fractional-phase-sum-adapter.mjs';
 import { validateSolverResult } from '../dataviewer/solvers/adapter-contract.mjs';
-import { getSolver } from '../dataviewer/solvers/registry.mjs';
+import { getSolver, publicSolverList } from '../dataviewer/solvers/registry.mjs';
+import catalogue from '../dataviewer/solvers/catalogue.json' with { type: 'json' };
 
 const fixtureBytes = readFileSync(new URL('./fixtures/first-party-fractional-phase-sum-reference.json', import.meta.url));
 const fixture = JSON.parse(fixtureBytes.toString('utf8'));
 const workerModule = new URL('../dataviewer/solvers/adapters/first-party-fractional-phase-sum-worker.mjs', import.meta.url);
 assert.equal(process.version, 'v24.22.3', 'the owned integration suite runs on the pinned installed Node runtime');
-console.log(`Observed fractional phase-sum test runtime: ${process.version}`);
+console.log(`Observed retained prototype integration test runtime: ${process.version}`);
 
 function expected(input) {
   const request = validateFirstPartyFractionalPhaseSumInput(input);
@@ -31,13 +32,15 @@ function makeMaximumInput() {
   };
 }
 
-test('registry curations are exactly the five immutable phase-1 reference inputs', () => {
-  const route = getSolver('first-party-fractional-phase-sum');
-  assert.ok(route);
-  assert.deepEqual(route.curatedExamples.map(item => item.id), fixture.cases.map(item => item.id));
-  assert.deepEqual(route.curatedExamples.map(item => item.input), fixture.cases.map(item => item.input));
-  assert.deepEqual(route.inputExample, fixture.cases[0].input);
-  assert.ok(route.curatedExamples.every(item => !Object.hasOwn(item.input, 'name')));
+test('phase-sum prototype stays skipped and absent from the active public registry', () => {
+  const id = 'first-party-fractional-phase-sum';
+  const candidate = catalogue.candidates.find(item => item.id === id);
+  assert.equal(candidate.implementationStatus, 'skipped');
+  assert.equal(candidate.execution, 'local-browser-javascript');
+  assert.match(candidate.reason, /human-reviewed Spec.*FOSS solvers and not custom solvers.*inactive prototype/u);
+  assert.match(candidate.proofStatus, /prototype.*inactive.*not integrated or browser-qualified/u);
+  assert.equal(getSolver(id), null);
+  assert.equal(publicSolverList().some(item => item.id === id), false);
 });
 
 test('same worker entry maps all five frozen requests and binds the 32-site provenance budget', async () => {

@@ -42,9 +42,34 @@ const projectLicenseBytes = readFileSync(projectLicensePath);
 cpSync(projectLicensePath, path.join(dist, 'LICENSE'));
 assert.deepEqual(readFileSync(path.join(dist, 'LICENSE')), projectLicenseBytes,
   'published first-party LICENSE must be byte-identical to the checked-in project license');
+const HELD_SOURCE_PROTOTYPE_FILES = Object.freeze([
+  'solvers/adapters/first-party-linear-rigid-rotor-adapter.mjs',
+  'solvers/adapters/first-party-linear-rigid-rotor-contract.mjs',
+  'solvers/adapters/first-party-linear-rigid-rotor-core.mjs',
+  'solvers/adapters/first-party-linear-rigid-rotor-worker.mjs',
+  'solvers/adapters/first-party-cell-reciprocal-plane-adapter.mjs',
+  'solvers/adapters/first-party-cell-reciprocal-plane-contract.mjs',
+  'solvers/adapters/first-party-cell-reciprocal-plane-core.mjs',
+  'solvers/adapters/first-party-cell-reciprocal-plane-result.mjs',
+  'solvers/adapters/first-party-cell-reciprocal-plane-worker.mjs',
+  'solvers/adapters/first-party-fractional-phase-sum-adapter.mjs',
+  'solvers/adapters/first-party-fractional-phase-sum-contract.mjs',
+  'solvers/adapters/first-party-fractional-phase-sum-core.mjs',
+  'solvers/adapters/first-party-fractional-phase-sum-result.mjs',
+  'solvers/adapters/first-party-fractional-phase-sum-worker.mjs',
+]);
+assert.equal(HELD_SOURCE_PROTOTYPE_FILES.length, 14, 'the three held prototype families must stay an exact, reviewed inventory');
+assert.equal(new Set(HELD_SOURCE_PROTOTYPE_FILES).size, 14, 'the held prototype distribution inventory must not contain duplicates');
+for (const relative of HELD_SOURCE_PROTOTYPE_FILES) {
+  const source = path.join(root, 'dataviewer', relative);
+  assert.ok(existsSync(source), `held source prototype path is missing: ${relative}`);
+}
+const heldSourcePrototypeSet = new Set(HELD_SOURCE_PROTOTYPE_FILES);
 cpSync(path.join(root, 'dataviewer'), path.join(dist, 'dataviewer'), { recursive: true, dereference: false, filter: source => {
   const relative = path.relative(path.join(root, 'dataviewer'), source);
-  return !relative.split(path.sep).some(part => part === 'node_modules' || part.startsWith('.'));
+  const relativePosix = relative.split(path.sep).join('/');
+  return !relative.split(path.sep).some(part => part === 'node_modules' || part.startsWith('.'))
+    && !heldSourcePrototypeSet.has(relativePosix);
 } });
 versionDataViewerAssets(path.join(dist, 'dataviewer'), process.env.GITHUB_SHA);
 
@@ -94,10 +119,10 @@ const solverCatalogueBytes = readFileSync(solverCataloguePath);
 const solverCatalogue = JSON.parse(solverCatalogueBytes);
 assert.equal(solverCatalogue.candidates?.length, 29, 'release must publish the full reviewed browser solver catalogue');
 assert.deepEqual(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented').map(candidate => candidate.id),
-  ['openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-pair-distance-histogram', 'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph', 'first-party-graph-automorphism', 'first-party-sphere-union-area', 'first-party-coulomb-matrix-spectrum', 'first-party-linear-rigid-rotor', 'first-party-cell-reciprocal-plane-geometry', 'first-party-fractional-phase-sum'], 'only the twenty-three registered local browser adapters are integrated in this release');
+  ['openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-pair-distance-histogram', 'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph', 'first-party-graph-automorphism', 'first-party-sphere-union-area', 'first-party-coulomb-matrix-spectrum'], 'only the twenty retained registered browser routes are integrated in this release');
 assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'research-only').length, 0,
   'all research-only candidates must either be integrated or explicitly deferred for this release');
-assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 6);
+assert.equal(solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 9);
 assert.equal(solverCatalogue.archivedCandidates?.length, 7, 'archived research history must remain separate from current catalogue counts');
 const firstPartyCellReciprocalPlaneFixturePath = 'tests/fixtures/first-party-cell-reciprocal-plane-reference.json';
 const firstPartyCellReciprocalPlaneFixtureBytes = readFileSync(path.join(root, firstPartyCellReciprocalPlaneFixturePath));
@@ -129,7 +154,14 @@ assert.match(rdkitCandidate.reason, /quarantined.*exact license notice.*package 
 const skippedLocalBrowserCandidates = solverCatalogue.candidates.filter(candidate =>
   candidate.implementationStatus === 'skipped' && candidate.execution === 'local-browser');
 assert.deepEqual(skippedLocalBrowserCandidates.map(candidate => candidate.id), ['rdkitjs-structural-descriptors'],
-  'only the exact license-held RDKit candidate may be skipped with a local-browser modality');
+  'only the license-held RDKit candidate uses the exact local-browser modality while skipped');
+const heldSpecPrototypeCandidates = solverCatalogue.candidates.filter(candidate =>
+  ['first-party-linear-rigid-rotor', 'first-party-cell-reciprocal-plane-geometry', 'first-party-fractional-phase-sum'].includes(candidate.id));
+assert.deepEqual(heldSpecPrototypeCandidates.map(candidate => [candidate.id, candidate.implementationStatus, candidate.execution]), [
+  ['first-party-linear-rigid-rotor', 'skipped', 'local-browser-javascript'],
+  ['first-party-cell-reciprocal-plane-geometry', 'skipped', 'local-browser-javascript'],
+  ['first-party-fractional-phase-sum', 'skipped', 'local-browser-javascript'],
+], 'the three Spec-excluded prototypes remain skipped with their original JavaScript execution modality');
 assert.match(rdkitCandidate.reason, /quarantined.*exact license notice.*disabled/u);
 assert.match(rdkitCandidate.proofStatus, /run 189.*selected license member missing.*four checked alternate member spellings/u);
 assert.ok(solverCatalogue.archivedCandidates.find(candidate => candidate.id === 'terachem-cloud-tws')?.primaryLinks.some(link => link.url === 'https://tws.dev.mtzlab.com/guide.html'));
@@ -150,8 +182,8 @@ const firstPartyGnmCorrelationFixture = JSON.parse(readFileSync(path.join(root, 
 const firstPartyLinearRigidRotorFixturePath = 'tests/fixtures/first-party-linear-rigid-rotor-reference.json';
 const firstPartyLinearRigidRotorFixtureBytes = readFileSync(path.join(root, firstPartyLinearRigidRotorFixturePath));
 const firstPartyLinearRigidRotorFixtureSha256 = sha256(firstPartyLinearRigidRotorFixtureBytes);
-assert.equal(firstPartyLinearRigidRotorFixtureSha256, 'f40d211f9f5070e5d23755f6ffc885cac868f15b7308b34c406e8fe7516de3cb');
-assert.equal(firstPartyLinearRigidRotorFixtureBytes.length, 2516);
+assert.equal(firstPartyLinearRigidRotorFixtureSha256, '49cba91e166156e235cc19abd4f13f4e216de3e11d4046d6a093b02eb01dfa94');
+assert.equal(firstPartyLinearRigidRotorFixtureBytes.length, 2515);
 assert.equal(firstPartyLinearRigidRotorFixtureBytes.includes(0x0d), false);
 const firstPartyLinearRigidRotorFixture = JSON.parse(firstPartyLinearRigidRotorFixtureBytes.toString('utf8'));
 assert.equal(firstPartyLinearRigidRotorFixture.schema, 1);
@@ -628,7 +660,7 @@ const record = {
       note: 'Frozen analytic development references for the existing two-site reduced LJ route; fixture remains source-only and does not claim new-engine qualification or physical accuracy.' },
     firstPartySphereUnionReferenceSourceGate: sphereUnionFixtureSourceGate,
     rdkitDescriptorSourceGate,
-    note: 'Current catalogue entries exclude separately preserved archived research history. Twenty-three routes are integrated: six external engines and seventeen original first-party techniques. RDKit is held because its exact package license notice was not retained; its source fixture gate and the first-party rotor, cell-geometry, and fractional phase-sum source gates are not runtime qualification.' },
+    note: 'Current catalogue entries exclude separately preserved archived research history. Twenty routes are integrated: six upstream FOSS engines and fourteen previously qualified first-party legacy techniques. Three later custom first-party mathematical prototypes are skipped under the human-reviewed FOSS-only addition scope. Their local source and references remain retained but are excluded from the published browser files. RDKit remains held for its exact license-notice issue. Source fixture metadata is a source gate and is not runtime qualification.' },
   orbitalLibrary: { path: 'dataviewer/orbitals/library.json', sha256: sha256(orbitalManifestBytes),
     sourceRepository: orbitalManifest.sourceRepository, sourceRef: orbitalManifest.sourceRef,
     sourceCommit: orbitalManifest.sourceCommit, workflowRunId: orbitalManifest.workflowRunId,

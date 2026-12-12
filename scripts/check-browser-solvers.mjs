@@ -19,8 +19,7 @@ const REPORT = path.join(OUTPUT, 'solver-browser.json');
 const SITE_ROOT = path.resolve('dist');
 const MAX_JSON = 1_000_000;
 const MAX_PNG = 8 * 1024 * 1024;
-const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'huckel-fused-six-six.png', 'huckel-fused-five-seven.png', 'first-party-gnm-cube.png', 'first-party-anm-tetrahedron.png', 'first-party-distance-geometry-tetrahedron.png', 'first-party-proper-superposition.png', 'first-party-mass-inertia.png', 'first-party-point-charge-coulomb.png', 'first-party-coulomb-field-probes.png', 'first-party-debye-point-scattering.png', 'first-party-pair-distance-histogram.png', 'first-party-signed-torsion-geometry.png', 'lammps-harmonic-valence.png', 'lammps-harmonic-dihedral-cis-plus-n1.png', 'lammps-harmonic-dihedral-trans-plus-n1.png', 'lammps-harmonic-dihedral-orthogonal-minus-n2.png', 'lammps-harmonic-dihedral-orthogonal-plus-n0.png', 'lammps-harmonic-dihedral-cis-minus-n0.png', 'lammps-harmonic-dihedral-two-components-mixed-bond.png', 'first-party-anm-mass-unit-full.png', 'first-party-anm-mass-uniform4-full.png', 'first-party-anm-mass-heavy-apex-full.png', 'first-party-anm-mass-heavy-apex-lowest-pair.png', 'first-party-anm-mass-heavy-apex-spring4.png', 'first-party-morse-bond-graph.png', 'first-party-graph-automorphism.png', 'openchemlib-benzene-mmff94.png', 'nmajs-gnm-star.png', 'first-party-sphere-union-area-overlap.png', 'first-party-sphere-union-area-max-bounds.png', 'first-party-coulomb-matrix-spectrum-ordinary.png', 'first-party-coulomb-matrix-spectrum.png', 'first-party-linear-rigid-rotor.png', 'first-party-cell-reciprocal-plane-geometry.png', 'first-party-fractional-phase-sum.png']);
-const fractionalPhaseSummaryPattern = /^Finite dimensionless complex phase sum for \d+ caller-defined generic points at integer index \(-?\d+, -?\d+, -?\d+\)\.$/u;
+const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'huckel-fused-six-six.png', 'huckel-fused-five-seven.png', 'first-party-gnm-cube.png', 'first-party-anm-tetrahedron.png', 'first-party-distance-geometry-tetrahedron.png', 'first-party-proper-superposition.png', 'first-party-mass-inertia.png', 'first-party-point-charge-coulomb.png', 'first-party-coulomb-field-probes.png', 'first-party-debye-point-scattering.png', 'first-party-pair-distance-histogram.png', 'first-party-signed-torsion-geometry.png', 'lammps-harmonic-valence.png', 'lammps-harmonic-dihedral-cis-plus-n1.png', 'lammps-harmonic-dihedral-trans-plus-n1.png', 'lammps-harmonic-dihedral-orthogonal-minus-n2.png', 'lammps-harmonic-dihedral-orthogonal-plus-n0.png', 'lammps-harmonic-dihedral-cis-minus-n0.png', 'lammps-harmonic-dihedral-two-components-mixed-bond.png', 'first-party-anm-mass-unit-full.png', 'first-party-anm-mass-uniform4-full.png', 'first-party-anm-mass-heavy-apex-full.png', 'first-party-anm-mass-heavy-apex-lowest-pair.png', 'first-party-anm-mass-heavy-apex-spring4.png', 'first-party-morse-bond-graph.png', 'first-party-graph-automorphism.png', 'openchemlib-benzene-mmff94.png', 'nmajs-gnm-star.png', 'first-party-sphere-union-area-overlap.png', 'first-party-sphere-union-area-max-bounds.png', 'first-party-coulomb-matrix-spectrum-ordinary.png', 'first-party-coulomb-matrix-spectrum.png']);
 const LAMMPS_ASSET_PREFIX = 'assets/solvers/lammps-js-1.6.2-c6e5499/';
 const LAMMPS_ARCHIVE_MAX_BYTES = 100 * 1024 * 1024;
 const LAMMPS_MODULE_MAX_BYTES = 20 * 1024 * 1024;
@@ -62,9 +61,28 @@ const HELD_RDKIT_CHECK_IDS = new Set([
   'rdkitjs-three-v2000-human-script-mass-count-and-supplied-geometry',
   'rdkitjs-invalid-cancel-clear-and-same-origin-worker-wasm-csp',
 ]);
+const HELD_SPEC_EXCLUDED_CHECK_IDS = new Set([
+  'first-party-linear-rigid-rotor-reference-fixture-frozen-and-three-inputs-bound',
+  'first-party-linear-rigid-rotor-three-cases-match-frozen-values-human-script-tables-export-and-contained-scene',
+  'first-party-linear-rigid-rotor-invalid-cancel-and-clear-remove-tables-export-and-geometry',
+  'first-party-linear-rigid-rotor-same-origin-module-worker-and-strict-CSP-clean',
+  'first-party-cell-reciprocal-plane-three-frozen-inputs-exactly-bound',
+  'first-party-cell-reciprocal-plane-three-cases-human-script-api-raw-export-and-geometry-match-frozen-references',
+  'first-party-cell-reciprocal-plane-success-invalid-and-clear-remove-all-output-and-geometry',
+  'first-party-cell-reciprocal-plane-same-origin-module-worker-and-strict-CSP-clean',
+  'first-party-fractional-phase-sum-five-frozen-inputs-exactly-bound',
+  'first-party-fractional-phase-sum-five-cases-human-script-api-raw-export-and-scene-match-frozen-references',
+  'first-party-fractional-phase-sum-cancel-invalid-after-success-clear-and-replacement',
+  'first-party-fractional-phase-sum-same-origin-module-worker-strict-CSP-clean',
+]);
 function recordHeldRDKitCheck(id) {
   assert.ok(HELD_RDKIT_CHECK_IDS.has(id), 'only the exact license-held RDKit checks may be recorded as held');
   evidence.heldChecks.push({ name: id, state: 'held', reason: 'RDKit 2026.9.3 exact license notice was not retained; route remains quarantined.' });
+  save();
+}
+function recordHeldSpecExcludedCheck(id) {
+  assert.ok(HELD_SPEC_EXCLUDED_CHECK_IDS.has(id), 'only the exact Spec-excluded prototype checks may be recorded as held');
+  evidence.heldChecks.push({ name: id, state: 'held', reason: 'The human-reviewed Spec excludes new custom first-party solver methods; the prototype and its checks remain inactive.' });
   save();
 }
 function escapeWorkflowCommandField(value, maximum) {
@@ -517,17 +535,6 @@ async function run() {
     diagnosticRole: 'post-inspection numerical-stability regression only; not a held-out or curated fixture',
     diagnosticTolerance: massInertiaDiagnostic.tolerance,
   });
-  const rigidRotorFixtureBytes = readFileSync(new URL('../tests/fixtures/first-party-linear-rigid-rotor-reference.json', import.meta.url));
-  const rigidRotorFixtureSha256 = sha256(rigidRotorFixtureBytes);
-  assert.equal(rigidRotorFixtureSha256, '49cba91e166156e235cc19abd4f13f4e216de3e11d4046d6a093b02eb01dfa94');
-  assert.equal(rigidRotorFixtureBytes.length, 2515);
-  assert.equal(rigidRotorFixtureBytes.includes(0x0d), false);
-  const rigidRotorFixture = JSON.parse(rigidRotorFixtureBytes.toString('utf8'));
-  assert.deepEqual(rigidRotorFixture.cases.map(item => item.name), [
-    'two-one-dalton-sites', 'symmetric-three-site-linear', 'translated-unequal-diatomic-linear',
-  ]);
-  assert.equal(rigidRotorFixture.comparisonTolerance.absoluteCmInverse, '1e-12');
-  assert.equal(rigidRotorFixture.comparisonTolerance.relative, '2e-13');
   const openmmLJFixtureBytes = readFileSync(new URL('../tests/fixtures/openmm-lj-curated-reference.json', import.meta.url));
   const openmmLJFixtureSha256 = sha256(openmmLJFixtureBytes);
   assert.equal(openmmLJFixtureSha256, 'e369866f9c6ac5fccad987d3bf1672cdf01b13472f187927f3aba8f6fee2bd7d');
@@ -997,12 +1004,6 @@ async function run() {
   const page = await browser.newPage({ viewport: { width: 1365, height: 1000 }, deviceScaleFactor: 1 });
   const graphAutomorphismWorkerUrls = [];
   let graphAutomorphismWorkerUrlOverflow = 0;
-  const rigidRotorWorkerUrls = [];
-  let rigidRotorWorkerUrlOverflow = 0;
-  const cellReciprocalPlaneWorkerUrls = [];
-  let cellReciprocalPlaneWorkerUrlOverflow = 0;
-  const fractionalPhaseSumWorkerUrls = [];
-  let fractionalPhaseSumWorkerUrlOverflow = 0;
   const morseWorkerUrls = [];
   let morseWorkerUrlOverflow = 0;
   page.on('worker', worker => {
@@ -1011,24 +1012,6 @@ async function run() {
       if (graphAutomorphismWorkerUrls.length < 32) graphAutomorphismWorkerUrls.push(url);
       else graphAutomorphismWorkerUrlOverflow++;
     }
-  });
-  page.on('worker', worker => {
-    const url = worker.url();
-    if (!url.includes('first-party-linear-rigid-rotor-worker.mjs')) return;
-    if (rigidRotorWorkerUrls.length < 32) rigidRotorWorkerUrls.push(url);
-    else rigidRotorWorkerUrlOverflow++;
-  });
-  page.on('worker', worker => {
-    const url = worker.url();
-    if (!url.includes('first-party-cell-reciprocal-plane-worker.mjs')) return;
-    if (cellReciprocalPlaneWorkerUrls.length < 32) cellReciprocalPlaneWorkerUrls.push(url);
-    else cellReciprocalPlaneWorkerUrlOverflow++;
-  });
-  page.on('worker', worker => {
-    const url = worker.url();
-    if (!url.includes('first-party-fractional-phase-sum-worker.mjs')) return;
-    if (fractionalPhaseSumWorkerUrls.length < 32) fractionalPhaseSumWorkerUrls.push(url);
-    else fractionalPhaseSumWorkerUrlOverflow++;
   });
   page.on('worker', worker => {
     const url = worker.url();
@@ -1134,11 +1117,11 @@ async function run() {
     publishedPath: 'LICENSE', bytes: projectLicense.bytes, sha256: projectLicense.sha256,
   });
   await page.waitForFunction(() => document.querySelectorAll('#research-catalogue-list .research-candidate').length === 29, null, { timeout: 30000 });
-  assert.equal(await page.locator('#directory .solver-card').count(), 23, 'only the twenty-three integrated browser routes should appear in the directory');
-  assert.match(await page.locator('#research-catalogue-title').textContent(), /29 candidates · 23 runnable here/u);
-  assert.equal(await page.locator('#research-catalogue-list .research-state.implemented').count(), 23);
+  assert.equal(await page.locator('#directory .solver-card').count(), 20, 'only the twenty integrated browser routes should appear in the directory');
+  assert.match(await page.locator('#research-catalogue-title').textContent(), /29 candidates · 20 runnable here/u);
+  assert.equal(await page.locator('#research-catalogue-list .research-state.implemented').count(), 20);
   assert.equal(await page.locator('#research-catalogue-list .research-state.research-only').count(), 0);
-  assert.equal(await page.locator('#research-catalogue-list .research-state.skipped').count(), 6);
+  assert.equal(await page.locator('#research-catalogue-list .research-state.skipped').count(), 9);
   await page.waitForFunction(() => document.querySelectorAll('#archived-research-candidate-list .research-candidate').length === 7);
   const archivedText = await page.locator('#archived-research-candidate-list').textContent();
   assert.match(archivedText, /AlphaFold Server[\s\S]*no verified automation or authorized integration path/u);
@@ -1151,8 +1134,8 @@ async function run() {
   assert.equal(await page.locator('#archived-research-candidate-list .research-state.implemented').count(), 0, 'archived history must never be presented as a current implemented route');
   assert.match(archivedText, /AlphaFold2 WebGPU\/WASM.*[\s\S]*optional remote MSA transfer[\s\S]*no app, service, model, or source was accessed/u);
   assert.match(archivedText, /MACE via SimpleAtom.*scoped reprioritization.*not a MACE feasibility finding.*no external service was accessed/u);
-  check('published-research-directory-separates-twenty-three-integrated-routes-from-six-current-deferred-candidates', {
-    candidateCount: 29, implementedCount: 23, researchOnlyCount: 0, skippedCount: 6,
+  check('published-research-directory-separates-twenty-integrated-routes-from-nine-current-deferred-candidates', {
+    candidateCount: 29, implementedCount: 20, researchOnlyCount: 0, skippedCount: 9,
     archivedCandidateCount: 7, archivedCandidateIds: ['alphafold3-server', 'terachem-cloud-tws', 'chemcompute-gamess', 'chemcompute-psi4', 'chemcompute-pyscf', 'alphafold2-gnps-browser', 'mace-simpleatom'],
   });
 
@@ -4924,6 +4907,7 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
 
   recordHeldRDKitCheck('rdkitjs-three-v2000-human-script-mass-count-and-supplied-geometry');
   recordHeldRDKitCheck('rdkitjs-invalid-cancel-clear-and-same-origin-worker-wasm-csp');
+  for (const id of HELD_SPEC_EXCLUDED_CHECK_IDS) recordHeldSpecExcludedCheck(id);
 
   await openSolver('first-party-signed-torsion-geometry');
   const evidenceDisclosure = page.locator('details.evidence-card');
@@ -4959,7 +4943,7 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
   assert.deepEqual(torsionApiChoices.getterExample.input, signedTorsionCases[0].input);
   assert.deepEqual(Object.keys(torsionApiChoices.getterExample.input).sort(), exactInputKeys, 'curated examples expose inputs only, not oracle outputs');
   const currentCuratedTotal = await page.evaluate(() => window.CrystalSolvers.list().reduce((sum, route) => sum + route.examples.length, 0));
-  assert.equal(currentCuratedTotal, 118);
+  assert.equal(currentCuratedTotal, 107);
   check('first-party-signed-torsion-geometry-six-input-only-curated-choices-and-schema', {
     caseIds: torsionApiChoices.examples.map(item => item.id), exampleCount: 6, exactInputKeys, getterReturnsFreshInputCopy: true,
     expectedOutputsEmbeddedInExamples: false, currentCuratedTotal,
@@ -5514,573 +5498,8 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
     scope: 'Four-or-fewer fixed-seed generated candidates under MMFF94; candidates may duplicate; no global-minimum or population claim.',
   });
 
-  setDiagnosticPhase('first-party-linear-rigid-rotor', 'human-navigate');
-  await openSolver('first-party-linear-rigid-rotor');
-  await page.waitForFunction(() => typeof window.CrystalSolvers?.run === 'function'
-    && window.CrystalSolvers.list().some(item => item.id === 'first-party-linear-rigid-rotor'));
-  const rotorApi = await page.evaluate(() => {
-    const route = window.CrystalSolvers.list().find(item => item.id === 'first-party-linear-rigid-rotor');
-    return { route, direct: window.CrystalSolvers.getExample('first-party-linear-rigid-rotor', route?.examples?.[0]?.id) };
-  });
-  assert.ok(rotorApi.route);
-  assert.deepEqual(rotorApi.route.examples.map(item => item.id), rigidRotorFixture.cases.map(item => item.name));
-  assert.deepEqual(rotorApi.route.examples.map(item => item.input), rigidRotorFixture.cases.map(item => item.input));
-  assert.deepEqual(rotorApi.route.inputExample, rigidRotorFixture.cases[0].input);
-  assert.deepEqual(rotorApi.direct.input, rigidRotorFixture.cases[0].input);
-  const rotorTolerance = rigidRotorFixture.comparisonTolerance;
-  const assertRotor = (result, fixtureCase, actor) => {
-    const prefix = `${fixtureCase.name} ${actor}`;
-    assert.equal(result.structure, null);
-    const compare = (actual, expected, label) => {
-      finite(actual, `${prefix} ${label}`);
-      assert.ok(Math.abs(actual - expected) <= Number(rotorTolerance.absoluteCmInverse)
-        + Number(rotorTolerance.relative) * Math.abs(expected), `${prefix} ${label} frozen reference tolerance`);
-    };
-    compare(result.rotor.rotationalConstantCmInverse, Number(fixtureCase.rotationalConstantCmInverse), 'B');
-    compare(result.rotor.perpendicularMomentDaltonAngstrom2, Number(fixtureCase.perpendicularMomentDaltonAngstrom2), 'moment');
-    assert.equal(result.rotor.maximumJ, fixtureCase.input.maximumJ);
-    assert.equal(result.rotor.levels.length, fixtureCase.input.maximumJ + 1);
-    assert.equal(result.rotor.adjacentLevelGaps.length, fixtureCase.input.maximumJ);
-    compare(result.rotor.levels[0].energyCmInverse, 0, 'J0');
-    compare(result.rotor.levels[1].energyCmInverse, Number(fixtureCase.levelJ1CmInverse), 'J1');
-    compare(result.rotor.levels[2].energyCmInverse, Number(fixtureCase.levelJ2CmInverse), 'J2');
-    result.rotor.adjacentLevelGaps.forEach((row, index) => {
-      assert.equal(row.lowerJ, index); assert.equal(row.upperJ, index + 1);
-      compare(row.gapCmInverse, 2 * Number(fixtureCase.rotationalConstantCmInverse) * (index + 1), `gap-${index}`);
-    });
-    assert.deepEqual(result.network.nodeLabels, fixtureCase.input.siteLabels);
-    assert.deepEqual(result.network.edges, []);
-    const totalMass = fixtureCase.input.massesDalton.reduce((sum, value) => sum + value, 0);
-    const center = [0, 1, 2].map(axis => fixtureCase.input.coordinatesAngstrom.reduce((sum, point, index) =>
-      sum + point[axis] * fixtureCase.input.massesDalton[index], 0) / totalMass);
-    const centered = result.network.nodeCoordinatesAngstrom.map((point, site) => point.map((value, axis) => {
-      finite(value, `${prefix} coordinate ${site}/${axis}`);
-      assert.ok(Math.abs(value - (fixtureCase.input.coordinatesAngstrom[site][axis] - center[axis])) <= 1e-12,
-        `${prefix} coordinate ${site}/${axis} is translated by COM only`);
-      return value;
-    }));
-    assert.match(result.network.coordinatesMeaning, /translated by the supplied-mass center of mass only/u);
-    assert.match(result.network.edgeMeaning, /No graph edges; no bonds are inferred/u);
-    assert.match(result.provenance.tableMeaning, /not allowed or observable spectral lines/u);
-    return { B: result.rotor.rotationalConstantCmInverse, perpendicularMoment: result.rotor.perpendicularMomentDaltonAngstrom2,
-      levels: result.rotor.levels.map(row => row.energyCmInverse), gaps: result.rotor.adjacentLevelGaps.map(row => row.gapCmInverse),
-      centeredCoordinates: centered, labels: [...result.network.nodeLabels], edgeCount: result.network.edges.length };
-  };
-  check('first-party-linear-rigid-rotor-reference-fixture-frozen-and-three-inputs-bound', {
-    sha256: rigidRotorFixtureSha256, bytes: rigidRotorFixtureBytes.length, cases: rigidRotorFixture.cases.map(item => item.name),
-    inputOnlyCuratedExamples: true, sourceOnlyReference: true,
-  });
-  const rotorObservations = {};
-  let rotorScene = null;
-  for (const fixtureCase of rigidRotorFixture.cases) {
-    setDiagnosticPhase('first-party-linear-rigid-rotor', `${fixtureCase.name}-human`);
-    await loadCuratedExample('first-party-linear-rigid-rotor', fixtureCase.name, fixtureCase.input);
-    const human = await runLoadedHuman('first-party-linear-rigid-rotor');
-    const humanObserved = assertRotor(human, fixtureCase, 'human');
-    const state = await page.evaluate(() => window.CrystalSolvers.getState());
-    assert.equal(state.activeSolverId, 'first-party-linear-rigid-rotor'); assert.equal(state.hasResult, true);
-    assert.deepEqual(state.result, human);
-    assert.deepEqual(JSON.parse((await page.locator('#raw-output').textContent()).trim()), human);
-    assert.equal(await page.locator('#rotor-output').isVisible(), true);
-    assert.equal(await page.locator('#rotor-level-body tr').count(), fixtureCase.input.maximumJ + 1);
-    assert.equal(await page.locator('#rotor-gap-body tr').count(), fixtureCase.input.maximumJ);
-    assert.match(await page.locator('#rotor-notice').textContent(), /not allowed or observable spectral lines/u);
-    assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'GRAPH · INTERACTIVE 3D');
-    if (fixtureCase.name === rigidRotorFixture.cases[0].name) {
-      const image = capture('first-party-linear-rigid-rotor.png', await page.locator('#viewer-host canvas').first().screenshot());
-      const bounds = await page.evaluate(() => {
-        const frame = document.querySelector('.viewer-frame')?.getBoundingClientRect();
-        const canvas = document.querySelector('#viewer-host canvas')?.getBoundingClientRect();
-        return frame && canvas ? { frame: { left: frame.left, top: frame.top, right: frame.right, bottom: frame.bottom },
-          canvas: { left: canvas.left, top: canvas.top, right: canvas.right, bottom: canvas.bottom } } : null;
-      });
-      assert.ok(bounds && bounds.canvas.left >= bounds.frame.left - 1 && bounds.canvas.top >= bounds.frame.top - 1
-        && bounds.canvas.right <= bounds.frame.right + 1 && bounds.canvas.bottom <= bounds.frame.bottom + 1);
-      rotorScene = { screenshot: image.name, sha256: image.sha256, sceneInkPixels: image.sceneInk.sceneInkPixels,
-        contained: true, siteCount: fixtureCase.input.siteLabels.length, edges: human.network.edges.length };
-    }
-    setDiagnosticPhase('first-party-linear-rigid-rotor', `${fixtureCase.name}-script-and-export`);
-    const scripted = await page.evaluate(async input => window.CrystalSolvers.run('first-party-linear-rigid-rotor', input), fixtureCase.input);
-    const scriptObserved = assertRotor(scripted, fixtureCase, 'script');
-    assert.deepEqual(scripted, human);
-    assert.equal((await page.locator('#raw-output').textContent()).trim(), JSON.stringify(scripted, null, 2));
-    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#export-button').click()]);
-    assert.equal(download.suggestedFilename(), 'solver-result.json');
-    const stream = await download.createReadStream(); assert.ok(stream);
-    const chunks = []; let exportBytes = 0;
-    for await (const chunk of stream) { exportBytes += chunk.length; assert.ok(exportBytes <= MAX_JSON); chunks.push(Buffer.from(chunk)); }
-    assert.deepEqual(JSON.parse(Buffer.concat(chunks).toString('utf8')), human);
-    rotorObservations[fixtureCase.name] = { human: humanObserved, script: scriptObserved, parity: true,
-      apiState: true, rawOutputMatches: true, levelsAndGapsVisible: true, exportBytes };
-  }
-  check('first-party-linear-rigid-rotor-three-cases-match-frozen-values-human-script-tables-export-and-contained-scene', {
-    fixtureSha256: rigidRotorFixtureSha256, cases: rotorObservations, ordinaryScene: rotorScene,
-    comparisonRule: 'abs(actual-expected) <= frozen absolute + frozen relative*abs(expected); no tolerance fitting',
-    gapsAreMathematicalOnly: true, noBondsOrAxesInferred: true,
-  });
-  setDiagnosticPhase('first-party-linear-rigid-rotor', 'invalid-cancel-clear');
-  const defaultRotorInput = rigidRotorFixture.cases[0].input;
-  await runHuman(defaultRotorInput);
-  await page.locator('#input-json').fill(JSON.stringify({ ...defaultRotorInput, massesDalton: [0, 1] }));
-  await page.locator('#run-button').click();
-  await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'error', null, { timeout: 20000 });
-  assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}');
-  assert.match(await page.locator('#metric-body').textContent(), /No numeric results yet/u);
-  assert.equal(await page.locator('#rotor-output').isVisible(), false);
-  assert.equal(await page.locator('#export-button').isDisabled(), true);
-  assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'NO MODEL');
-  assert.equal((await page.evaluate(() => window.CrystalSolvers.getState())).result, null);
-  await runHuman(defaultRotorInput);
-  const cancelled = await page.evaluate(async input => {
-    const pending = window.CrystalSolvers.run('first-party-linear-rigid-rotor', input);
-    document.querySelector('#cancel-button').click();
-    const [settled] = await Promise.allSettled([pending]);
-    return { status: settled.status, name: settled.reason?.name };
-  }, defaultRotorInput);
-  assert.deepEqual(cancelled, { status: 'rejected', name: 'AbortError' });
-  assert.equal(await page.locator('#rotor-output').isVisible(), false);
-  assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}');
-  await runHuman(defaultRotorInput); await page.locator('#clear-button').click();
-  assert.equal(await page.locator('#rotor-output').isVisible(), false);
-  assert.equal((await page.locator('#rotor-level-body').textContent()).trim(), '');
-  assert.equal((await page.locator('#rotor-gap-body').textContent()).trim(), '');
-  assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}');
-  assert.equal(await page.locator('#export-button').isDisabled(), true);
-  assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'NO MODEL');
-  check('first-party-linear-rigid-rotor-invalid-cancel-and-clear-remove-tables-export-and-geometry', {
-    invalidClearedAllOutput: true, cancellation: cancelled, cancelClearedTablesAndRaw: true,
-    explicitClearRemovedTablesExportAndGeometry: true,
-  });
-  const rotorWorkerObservations = rigidRotorWorkerUrls.map(raw => ({ raw, origin: new URL(raw).origin, pathname: new URL(raw).pathname }));
-  assert.equal(rigidRotorWorkerUrlOverflow, 0); assert.ok(rotorWorkerObservations.length >= 1);
-  for (const worker of rotorWorkerObservations) {
-    assert.equal(worker.origin, new URL(normalizedBase).origin);
-    assert.ok(worker.pathname.endsWith('/dataviewer/solvers/adapters/first-party-linear-rigid-rotor-worker.mjs'));
-  }
-  assert.deepEqual(await page.evaluate(() => window.__solverCheckCspViolations || []), []);
-  check('first-party-linear-rigid-rotor-same-origin-module-worker-and-strict-CSP-clean', {
-    workerUrls: rotorWorkerObservations, workerUrlOverflow: rigidRotorWorkerUrlOverflow, sameOriginModuleWorker: true, cspViolations: 0,
-  });
-
-  setDiagnosticPhase('first-party-cell-reciprocal-plane-geometry', 'fixture-and-route-binding');
-  const cellGeometryFixtureBytes = readFileSync(new URL('../tests/fixtures/first-party-cell-reciprocal-plane-reference.json', import.meta.url));
-  const cellGeometryFixtureSha256 = sha256(cellGeometryFixtureBytes);
-  assert.equal(cellGeometryFixtureBytes.length, 8441);
-  assert.equal(cellGeometryFixtureSha256, '88ae07969ba511ebeb4a55662f6f0aed07839d7f77610f613586ccf7d7ed0f0a');
-  const cellGeometryFixture = JSON.parse(cellGeometryFixtureBytes.toString('utf8'));
-  assert.deepEqual(cellGeometryFixture.cases.map(item => item.id), ['cubic-2A-111', 'orthorhombic-2-3-4A-210', 'skew-2-1-2-3A-111']);
-  assert.equal(cellGeometryFixture.cases.length, 3);
-  await openSolver('first-party-cell-reciprocal-plane-geometry');
-  await page.waitForFunction(() => typeof window.CrystalSolvers?.run === 'function'
-    && window.CrystalSolvers.list().some(item => item.id === 'first-party-cell-reciprocal-plane-geometry'));
-  const cellGeometryApi = await page.evaluate(() => {
-    const route = window.CrystalSolvers.list().find(item => item.id === 'first-party-cell-reciprocal-plane-geometry');
-    return { route, direct: window.CrystalSolvers.getExample('first-party-cell-reciprocal-plane-geometry', route?.examples?.[0]?.id) };
-  });
-  assert.ok(cellGeometryApi.route);
-  assert.deepEqual(cellGeometryApi.route.examples.map(item => item.id), cellGeometryFixture.cases.map(item => item.id));
-  assert.deepEqual(cellGeometryApi.route.examples.map(item => item.input), cellGeometryFixture.cases.map(item => item.input));
-  assert.deepEqual(cellGeometryApi.route.inputExample, cellGeometryFixture.cases[0].input);
-  assert.deepEqual(cellGeometryApi.direct.input, cellGeometryFixture.cases[0].input);
-  check('first-party-cell-reciprocal-plane-three-frozen-inputs-exactly-bound', {
-    fixtureSha256: cellGeometryFixtureSha256, bytes: cellGeometryFixtureBytes.length,
-    caseIds: cellGeometryFixture.cases.map(item => item.id), exactInputOnlyCurations: true,
-    noNameField: cellGeometryFixture.cases.every(item => !Object.hasOwn(item.input, 'name')),
-  });
-
-  const cellFixtureTolerance = cellGeometryFixture.tolerances;
-  const cellMetric = (result, label, units) => {
-    const matches = result.metrics.filter(item => item.label === label);
-    assert.equal(matches.length, 1, `one ${label} metric`);
-    assert.equal(matches[0].units, units);
-    finite(matches[0].value, `${label} is finite`);
-    return matches[0].value;
-  };
-  const compareCellVector = (actual, expected, label) => {
-    assert.equal(actual.length, expected.length, `${label} vector length`);
-    actual.forEach((value, index) => {
-      finite(value, `${label}[${index}]`);
-      if (expected[index] === 0) {
-        assert.ok(Math.abs(value) <= Number(cellFixtureTolerance.zeroVectorComponentAbsoluteAngstromOrAngstromInv), `${label}[${index}] zero-component tolerance`);
-      } else {
-        assert.ok(Math.abs(value - expected[index]) / Math.abs(expected[index]) <= Number(cellFixtureTolerance.nonzeroScalarRelative), `${label}[${index}] relative tolerance`);
-      }
-    });
-  };
-  const expectedCellCorners = input => {
-    const basis = [input.latticeVectorsAngstrom.a, input.latticeVectorsAngstrom.b, input.latticeVectorsAngstrom.c];
-    return Array.from({ length: 8 }, (_, index) => {
-      const fractional = [index & 1 ? 1 : 0, index & 2 ? 1 : 0, index & 4 ? 1 : 0];
-      return [0, 1, 2].map(axis => basis.reduce((sum, vector, column) => sum + fractional[column] * vector[axis], 0));
-    });
-  };
-  const expectedCellEdges = () => {
-    const edges = [];
-    for (let index = 0; index < 8; index++) for (const bit of [1, 2, 4]) {
-      if ((index & bit) === 0) edges.push([index, index | bit]);
-    }
-    return edges;
-  };
-  const cellGeometryObservations = {};
-  let cellGeometryOrdinaryScene = null;
-  for (const fixtureCase of cellGeometryFixture.cases) {
-    setDiagnosticPhase('first-party-cell-reciprocal-plane-geometry', `${fixtureCase.id}-human`);
-    await loadCuratedExample('first-party-cell-reciprocal-plane-geometry', fixtureCase.id, fixtureCase.input);
-    const human = await runLoadedHuman('first-party-cell-reciprocal-plane-geometry');
-    const expected = fixtureCase.expected;
-    const volume = cellMetric(human, 'Cell volume', 'Å³');
-    assert.ok(Math.abs(volume - expected.volumeAngstrom3) <= Number(cellFixtureTolerance.integerCellVolumeAbsoluteAngstrom3));
-    const magnitude = cellMetric(human, 'Reciprocal-vector magnitude |g|', 'Å⁻¹');
-    const expectedMagnitude = Number(expected.gMagnitudeDecimal50);
-    assert.ok(Math.abs(magnitude - expectedMagnitude) / Math.abs(expectedMagnitude) <= Number(cellFixtureTolerance.nonzeroScalarRelative));
-    const spacing = cellMetric(human, 'Plane spacing d(hkl)', 'Å');
-    const expectedSpacing = Number(expected.dSpacingDecimal50);
-    assert.ok(Math.abs(spacing - expectedSpacing) / Math.abs(expectedSpacing) <= Number(cellFixtureTolerance.nonzeroScalarRelative));
-    assert.ok(cellMetric(human, 'Cell condition estimate', 'dimensionless') <= 1e6);
-    assert.equal(human.metrics.length, 4);
-    assert.match(human.summary, new RegExp(`Primitive Miller indices \\(${fixtureCase.input.millerIndices.join(', ')}\\)`,'u'));
-    assert.match(human.summary, /no 2pi factor/u);
-    assert.equal(human.structure, null);
-    assert.ok(human.network);
-    assert.equal(human.network.nodeValues, null);
-    assert.equal(human.network.nodeCoordinatesAngstrom.length, 8 + fixtureCase.input.fractionalSites.length + 2);
-    assert.equal(human.network.nodeCoordinatesAngstrom.length <= 22, true);
-    assert.equal(human.network.edges.length, 13);
-    assert.deepEqual(human.network.nodeLabels.slice(0, 8), ['C0', 'C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7']);
-    assert.deepEqual(human.network.nodeLabels.slice(8, 8 + fixtureCase.input.fractionalSites.length),
-      fixtureCase.input.fractionalSites.map((_, index) => `P${index}`));
-    assert.deepEqual(human.network.nodeLabels.slice(-2), ['Nminus', 'Nplus']);
-    assert.deepEqual(human.network.edges.slice(0, 12), expectedCellEdges());
-    assert.deepEqual(human.network.edges[12], [8 + fixtureCase.input.fractionalSites.length, 9 + fixtureCase.input.fractionalSites.length]);
-    const corners = expectedCellCorners(fixtureCase.input);
-    const basis = [fixtureCase.input.latticeVectorsAngstrom.a, fixtureCase.input.latticeVectorsAngstrom.b, fixtureCase.input.latticeVectorsAngstrom.c];
-    const center = [0, 1, 2].map(axis => basis.reduce((sum, vector) => sum + vector[axis] / 2, 0));
-    const edgeLengths = basis.map(vector => Math.hypot(...vector));
-    const indicatorLength = 0.5 * Math.max(...edgeLengths);
-    const halfOffset = indicatorLength / 2;
-    const g = expected.gAngstromInv;
-    const gMagnitude = Number(expected.gMagnitudeDecimal50);
-    const endpoints = [
-      center.map((value, axis) => value - g[axis] / gMagnitude * halfOffset),
-      center.map((value, axis) => value + g[axis] / gMagnitude * halfOffset),
-    ];
-    corners.forEach((point, index) => compareCellVector(human.network.nodeCoordinatesAngstrom[index], point, `${fixtureCase.id} cell corner ${index}`));
-    compareCellVector(human.network.nodeCoordinatesAngstrom[8], expected.siteCartesianAngstrom, `${fixtureCase.id} supplied generic point`);
-    endpoints.forEach((point, index) => compareCellVector(human.network.nodeCoordinatesAngstrom[9 + index], point, `${fixtureCase.id} normal endpoint ${index}`));
-    assert.match(human.network.edgeMeaning, /none are chemical bonds/u);
-    assert.match(human.network.coordinatesMeaning, /caller-defined generic fractional points/u);
-    assert.equal(human.provenance.millerH, fixtureCase.input.millerIndices[0]);
-    assert.equal(human.provenance.millerK, fixtureCase.input.millerIndices[1]);
-    assert.equal(human.provenance.millerL, fixtureCase.input.millerIndices[2]);
-    assert.equal(human.provenance.fractionalSiteLabel0, fixtureCase.input.fractionalSites[0].label);
-    assert.deepEqual((await page.evaluate(() => window.CrystalSolvers.getState())).result, human);
-    assert.deepEqual(JSON.parse((await page.locator('#raw-output').textContent()).trim()), human);
-    assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'GRAPH · INTERACTIVE 3D');
-    const canvasBounds = await page.evaluate(() => {
-      const frame = document.querySelector('.viewer-frame')?.getBoundingClientRect();
-      const canvas = document.querySelector('#viewer-host canvas')?.getBoundingClientRect();
-      return frame && canvas ? { frame: { left: frame.left, top: frame.top, right: frame.right, bottom: frame.bottom },
-        canvas: { left: canvas.left, top: canvas.top, right: canvas.right, bottom: canvas.bottom, width: canvas.width, height: canvas.height } } : null;
-    });
-    assert.ok(canvasBounds && canvasBounds.canvas.width > 0 && canvasBounds.canvas.height > 0);
-    assert.ok(canvasBounds.canvas.left >= canvasBounds.frame.left - 1 && canvasBounds.canvas.top >= canvasBounds.frame.top - 1
-      && canvasBounds.canvas.right <= canvasBounds.frame.right + 1 && canvasBounds.canvas.bottom <= canvasBounds.frame.bottom + 1);
-    if (fixtureCase.id === cellGeometryFixture.cases[0].id) {
-      const screenshot = capture('first-party-cell-reciprocal-plane-geometry.png', await page.locator('#viewer-host canvas').first().screenshot());
-      assert.ok(screenshot.sceneInk.sceneInkPixels > 5_000, 'ordinary cell-geometry scene uses the existing strict ink threshold');
-      cellGeometryOrdinaryScene = { screenshot: screenshot.name, sha256: screenshot.sha256,
-        sceneInkPixels: screenshot.sceneInk.sceneInkPixels, contained: true, nodeCount: human.network.nodeLabels.length,
-        edgeCount: human.network.edges.length };
-    }
-    setDiagnosticPhase('first-party-cell-reciprocal-plane-geometry', `${fixtureCase.id}-script-and-export`);
-    const scripted = await page.evaluate(async input => window.CrystalSolvers.run('first-party-cell-reciprocal-plane-geometry', input), fixtureCase.input);
-    assert.deepEqual(scripted, human);
-    assert.equal((await page.locator('#raw-output').textContent()).trim(), JSON.stringify(scripted, null, 2));
-    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#export-button').click()]);
-    assert.equal(download.suggestedFilename(), 'solver-result.json');
-    const stream = await download.createReadStream(); assert.ok(stream);
-    const chunks = []; let exportBytes = 0;
-    for await (const chunk of stream) { exportBytes += chunk.length; assert.ok(exportBytes <= MAX_JSON); chunks.push(Buffer.from(chunk)); }
-    assert.deepEqual(JSON.parse(Buffer.concat(chunks).toString('utf8')), human);
-    cellGeometryObservations[fixtureCase.id] = { humanScriptParity: true, rawOutputMatches: true, exportBytes,
-      metrics: human.metrics.map(item => item.value), nodeCount: human.network.nodeLabels.length, edgeCount: human.network.edges.length,
-      cellCornersAndNormalMatchFrozenGeometry: true, containedVisibleCanvas: true };
-  }
-  check('first-party-cell-reciprocal-plane-three-cases-human-script-api-raw-export-and-geometry-match-frozen-references', {
-    fixtureSha256: cellGeometryFixtureSha256, cases: cellGeometryObservations, ordinaryScene: cellGeometryOrdinaryScene,
-    comparison: 'Frozen Decimal geometry references; relative 1e-12 for nonzero scalar values; zero vector components use their field-unit 1e-12 absolute bound; integer volumes use fixed 1e-12 absolute comparison.',
-    scene: '8 corners, caller generic points, and 2 direction-only normal endpoints; 12 cell lines plus one normal indicator; no atoms, bonds, or plane surface.',
-  });
-
-  setDiagnosticPhase('first-party-cell-reciprocal-plane-geometry', 'success-invalid-clear-lifecycle');
-  const firstCellInput = cellGeometryFixture.cases[0].input;
-  await runHuman(firstCellInput);
-  await page.locator('#input-json').fill(JSON.stringify({ ...firstCellInput, millerIndices: [2, 2, 2] }));
-  await page.locator('#run-button').click();
-  await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'error', null, { timeout: 20000 });
-  assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}');
-  assert.match(await page.locator('#metric-body').textContent(), /No numeric results yet/u);
-  assert.equal(await page.locator('#export-button').isDisabled(), true);
-  assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'NO MODEL');
-  await runHuman(firstCellInput);
-  await page.evaluate(() => {
-    window.__cellGeometryNativeWorker = window.Worker;
-    window.__cellGeometryHeldWorker = null;
-    window.Worker = class CellGeometryHeldWorker {
-      constructor(url, options) { this.url = String(url); this.options = options; this.terminationCount = 0; window.__cellGeometryHeldWorker = this; }
-      addEventListener() {}
-      postMessage(message) { this.message = message; }
-      terminate() { this.terminationCount++; }
-    };
-  });
-  await page.locator('#input-json').fill(JSON.stringify(firstCellInput));
-  await page.locator('#run-button').click();
-  await page.waitForFunction(() => document.querySelector('#cancel-button')?.disabled === false, null, { timeout: 20000 });
-  await page.locator('#cancel-button').click();
-  await page.waitForFunction(() => document.querySelector('#cancel-button')?.disabled === true, null, { timeout: 20000 });
-  const cellCancellation = await page.evaluate(() => {
-    const worker = window.__cellGeometryHeldWorker;
-    const result = window.CrystalSolvers.getState();
-    return { workerUrl: worker?.url, terminationCount: worker?.terminationCount, postedType: worker?.message?.type,
-      statusText: document.querySelector('#run-status')?.textContent?.trim(), raw: document.querySelector('#raw-output')?.textContent?.trim(),
-      metricText: document.querySelector('#metric-body')?.textContent?.trim(), exportDisabled: document.querySelector('#export-button')?.disabled,
-      viewerStatus: document.querySelector('#viewer-status')?.textContent?.trim(), hasResult: result.hasResult, result: result.result };
-  });
-  assert.equal(cellCancellation.postedType, 'run');
-  assert.equal(cellCancellation.terminationCount, 1, 'UI cancellation terminates the pending same-route worker exactly once');
-  assert.match(cellCancellation.statusText, /Cancellation requested/u);
-  assert.equal(cellCancellation.raw, '{}');
-  assert.match(cellCancellation.metricText, /No numeric results yet/u);
-  assert.equal(cellCancellation.exportDisabled, true);
-  assert.equal(cellCancellation.viewerStatus, 'NO MODEL');
-  assert.equal(cellCancellation.hasResult, false);
-  assert.equal(cellCancellation.result, null);
-  await page.evaluate(() => { window.Worker = window.__cellGeometryNativeWorker; delete window.__cellGeometryNativeWorker; });
-  const replacementAfterCancel = await runHuman(firstCellInput);
-  assert.equal(cellMetric(replacementAfterCancel, 'Cell volume', 'Å³'), cellGeometryFixture.cases[0].expected.volumeAngstrom3,
-    'a real same-origin worker completes a valid replacement after UI cancellation');
-  assert.equal((await page.evaluate(() => window.CrystalSolvers.getState())).hasResult, true);
-  await page.locator('#clear-button').click();
-  assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}');
-  assert.match(await page.locator('#metric-body').textContent(), /No numeric results yet/u);
-  assert.equal(await page.locator('#export-button').isDisabled(), true);
-  assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'NO MODEL');
-  check('first-party-cell-reciprocal-plane-success-invalid-and-clear-remove-all-output-and-geometry', {
-    invalidAfterSuccessClearsAll: true, uiCancellationSettledAndTerminatedWorkerOnce: true,
-    validReplacementAfterCancellation: true, explicitClearRemovesOutputAndGeometry: true,
-  });
-
-  const cellGeometryWorkerObservations = cellReciprocalPlaneWorkerUrls.map(raw => ({ raw, origin: new URL(raw).origin, pathname: new URL(raw).pathname }));
-  assert.equal(cellReciprocalPlaneWorkerUrlOverflow, 0);
-  assert.ok(cellGeometryWorkerObservations.length >= 4);
-  for (const worker of cellGeometryWorkerObservations) {
-    assert.equal(worker.origin, new URL(normalizedBase).origin);
-    assert.ok(worker.pathname.endsWith('/dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-worker.mjs'));
-  }
-  assert.deepEqual(await page.evaluate(() => window.__solverCheckCspViolations || []), []);
-  check('first-party-cell-reciprocal-plane-same-origin-module-worker-and-strict-CSP-clean', {
-    workerUrls: cellGeometryWorkerObservations, workerUrlOverflow: cellReciprocalPlaneWorkerUrlOverflow,
-    sameOriginModuleWorker: true, cspViolations: 0,
-  });
-
-  setDiagnosticPhase('first-party-fractional-phase-sum', 'frozen-fixture-and-route-binding');
-  const fractionalPhaseFixtureBytes = readFileSync(new URL('../tests/fixtures/first-party-fractional-phase-sum-reference.json', import.meta.url));
-  const fractionalPhaseFixtureSha256 = sha256(fractionalPhaseFixtureBytes);
-  assert.equal(fractionalPhaseFixtureBytes.length, 2613);
-  assert.equal(fractionalPhaseFixtureSha256, '5fa58c8428060de8588fe95ec7859f5dc0c0c681e2b456ce53095e7e3ed601c9');
-  const fractionalPhaseFixture = JSON.parse(fractionalPhaseFixtureBytes.toString('utf8'));
-  assert.deepEqual(fractionalPhaseFixture.cases.map(item => item.id), [
-    'zero-index-weight-sum', 'half-translation-odd-cancellation', 'half-translation-even-parity',
-    'unequal-signed-quarter-phase', 'skew-cell-quarter-phase',
-  ]);
-  assert.equal(fractionalPhaseFixture.cases.length, 5);
-  await openSolver('first-party-fractional-phase-sum');
-  await page.waitForFunction(() => typeof window.CrystalSolvers?.run === 'function'
-    && window.CrystalSolvers.list().some(item => item.id === 'first-party-fractional-phase-sum'));
-  const fractionalPhaseApi = await page.evaluate(() => {
-    const route = window.CrystalSolvers.list().find(item => item.id === 'first-party-fractional-phase-sum');
-    return { route, direct: window.CrystalSolvers.getExample('first-party-fractional-phase-sum', route?.examples?.[0]?.id) };
-  });
-  assert.ok(fractionalPhaseApi.route);
-  assert.deepEqual(fractionalPhaseApi.route.examples.map(item => item.id), fractionalPhaseFixture.cases.map(item => item.id));
-  assert.deepEqual(fractionalPhaseApi.route.examples.map(item => item.input), fractionalPhaseFixture.cases.map(item => item.input));
-  assert.deepEqual(fractionalPhaseApi.route.inputExample, fractionalPhaseFixture.cases[0].input);
-  assert.deepEqual(fractionalPhaseApi.direct.input, fractionalPhaseFixture.cases[0].input);
-  check('first-party-fractional-phase-sum-five-frozen-inputs-exactly-bound', {
-    fixtureSha256: fractionalPhaseFixtureSha256, bytes: fractionalPhaseFixtureBytes.length,
-    caseIds: fractionalPhaseFixture.cases.map(item => item.id), exactInputOnlyCurations: true,
-    noNameField: fractionalPhaseFixture.cases.every(item => !Object.hasOwn(item.input, 'name')),
-    fixedReferenceTolerance: fractionalPhaseFixture.tolerance,
-  });
-
-  const phaseFixtureTolerance = fractionalPhaseFixture.tolerance;
-  const phaseMetric = (result, index, label) => {
-    const metric = result.metrics[index];
-    assert.ok(metric, `${label} metric exists`);
-    assert.equal(metric.label, label);
-    assert.equal(metric.units, 'dimensionless');
-    finite(metric.value, `${label} is finite`);
-    return metric.value;
-  };
-  const phaseClose = (actual, expected, label) => {
-    const error = Math.abs(actual - expected);
-    const bound = phaseFixtureTolerance.absolute + phaseFixtureTolerance.relative * Math.abs(expected);
-    assert.ok(error <= bound, `${label}: absolute error ${error} <= frozen fixed-case bound ${bound}`);
-  };
-  const directCellPoint = (input, fractional) => {
-    const basis = [input.latticeVectorsAngstrom.a, input.latticeVectorsAngstrom.b, input.latticeVectorsAngstrom.c];
-    return [0, 1, 2].map(axis => basis.reduce((sum, vector, column) => sum + fractional[column] * vector[axis], 0));
-  };
-  const canonicalPhaseEdges = () => {
-    const edges = [];
-    for (let corner = 0; corner < 8; corner++) for (const bit of [1, 2, 4]) {
-      if ((corner & bit) === 0) edges.push([corner, corner | bit]);
-    }
-    return edges;
-  };
-  const fractionalPhaseObservations = {};
-  let fractionalPhaseOrdinaryScene = null;
-  for (const fixtureCase of fractionalPhaseFixture.cases) {
-    setDiagnosticPhase('first-party-fractional-phase-sum', `${fixtureCase.id}-human`);
-    await loadCuratedExample('first-party-fractional-phase-sum', fixtureCase.id, fixtureCase.input);
-    const human = await runLoadedHuman('first-party-fractional-phase-sum');
-    assert.equal(human.metrics.length, 3);
-    phaseClose(phaseMetric(human, 0, 'Real part of S(h)'), fixtureCase.expected.real, `${fixtureCase.id} real`);
-    phaseClose(phaseMetric(human, 1, 'Imaginary part of S(h)'), fixtureCase.expected.imaginary, `${fixtureCase.id} imaginary`);
-    phaseClose(phaseMetric(human, 2, 'Squared amplitude |S(h)|^2'), fixtureCase.expected.squaredAmplitude, `${fixtureCase.id} squared magnitude`);
-    assert.match(human.summary, fractionalPhaseSummaryPattern);
-    assert.match(human.summary, new RegExp(`integer index \\(${fixtureCase.input.millerIndices.join(', ')}\\)`,'u'));
-    assert.equal(human.structure, null);
-    assert.ok(human.network);
-    const input = fixtureCase.input;
-    const expectedLabels = ['C0', 'C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', ...input.fractionalSites.map((_, index) => `P${index}`)];
-    const expectedCoordinates = Array.from({ length: 8 }, (_, index) => directCellPoint(input,
-      [index & 1 ? 1 : 0, index & 2 ? 1 : 0, index & 4 ? 1 : 0]));
-    expectedCoordinates.push(...input.fractionalSites.map(site => directCellPoint(input, site.fractionalCoordinates)));
-    assert.deepEqual(human.network.nodeLabels, expectedLabels);
-    assert.deepEqual(human.network.nodeCoordinatesAngstrom, expectedCoordinates);
-    assert.deepEqual(human.network.edges, canonicalPhaseEdges());
-    assert.equal(human.network.edges.length, 12);
-    assert.ok(human.network.edges.every(([first, second]) => first < 8 && second < 8));
-    assert.equal(human.network.nodeValues, null);
-    assert.match(human.network.edgeMeaning, /not chemical bonds/u);
-    assert.match(human.network.coordinatesMeaning, /generic fractional points/u);
-    assert.equal(human.provenance.millerTupleJson, JSON.stringify(input.millerIndices));
-    assert.equal(human.provenance.fractionalSiteLabelsJson, JSON.stringify(input.fractionalSites.map(site => site.label)));
-    assert.equal(human.provenance.fractionalSiteWeightsReducedJson, JSON.stringify(input.fractionalSites.map(site => site.weightReduced)));
-    assert.equal(human.provenance.pointIndexConvention, 'P0..P(n-1) follow the caller site order; paired label and weight JSON arrays use that same order.');
-    assert.deepEqual((await page.evaluate(() => window.CrystalSolvers.getState())).result, human);
-    assert.deepEqual(JSON.parse((await page.locator('#raw-output').textContent()).trim()), human);
-    assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'GRAPH · INTERACTIVE 3D');
-    const frameBounds = await page.evaluate(() => {
-      const frame = document.querySelector('.viewer-frame')?.getBoundingClientRect();
-      const canvas = document.querySelector('#viewer-host canvas')?.getBoundingClientRect();
-      return frame && canvas ? { frame: { left: frame.left, top: frame.top, right: frame.right, bottom: frame.bottom },
-        canvas: { left: canvas.left, top: canvas.top, right: canvas.right, bottom: canvas.bottom, width: canvas.width, height: canvas.height } } : null;
-    });
-    assert.ok(frameBounds && frameBounds.canvas.width > 0 && frameBounds.canvas.height > 0);
-    assert.ok(frameBounds.canvas.left >= frameBounds.frame.left - 1 && frameBounds.canvas.top >= frameBounds.frame.top - 1
-      && frameBounds.canvas.right <= frameBounds.frame.right + 1 && frameBounds.canvas.bottom <= frameBounds.frame.bottom + 1);
-    if (fixtureCase === fractionalPhaseFixture.cases[0]) {
-      const screenshot = capture('first-party-fractional-phase-sum.png', await page.locator('#viewer-host canvas').first().screenshot());
-      assert.ok(screenshot.sceneInk.sceneInkPixels > 5_000, 'ordinary phase-sum view keeps the existing strict centered-ROI ink threshold');
-      fractionalPhaseOrdinaryScene = { screenshot: screenshot.name, sha256: screenshot.sha256,
-        sceneInkPixels: screenshot.sceneInk.sceneInkPixels, nodeCount: human.network.nodeLabels.length,
-        cellEdgeCount: human.network.edges.length, contained: true };
-    }
-    setDiagnosticPhase('first-party-fractional-phase-sum', `${fixtureCase.id}-script-and-export`);
-    const scripted = await page.evaluate(async value => window.CrystalSolvers.run('first-party-fractional-phase-sum', value), fixtureCase.input);
-    assert.deepEqual(scripted, human);
-    assert.equal((await page.locator('#raw-output').textContent()).trim(), JSON.stringify(scripted, null, 2));
-    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#export-button').click()]);
-    assert.equal(download.suggestedFilename(), 'solver-result.json');
-    const stream = await download.createReadStream(); assert.ok(stream);
-    const chunks = []; let exportBytes = 0;
-    for await (const chunk of stream) { exportBytes += chunk.length; assert.ok(exportBytes <= MAX_JSON); chunks.push(Buffer.from(chunk)); }
-    assert.deepEqual(JSON.parse(Buffer.concat(chunks).toString('utf8')), human);
-    fractionalPhaseObservations[fixtureCase.id] = { humanScriptParity: true, apiStateRawExportParity: true,
-      exportBytes, metrics: human.metrics.map(item => item.value), nodeCount: expectedLabels.length, cellEdgeCount: 12 };
-  }
-  check('first-party-fractional-phase-sum-five-cases-human-script-api-raw-export-and-scene-match-frozen-references', {
-    fixtureSha256: fractionalPhaseFixtureSha256, cases: fractionalPhaseObservations, ordinaryScene: fractionalPhaseOrdinaryScene,
-    comparison: 'Five frozen fixed-case Re/Im/squared-amplitude references with absolute 2e-12 plus relative 1e-12*abs(expected); not a uniform numerical-accuracy guarantee.',
-    scene: 'Eight mathematical cell corners, caller-defined generic points, and 12 supplied-cell boundary segments; no point edges or physical structure inference.',
-  });
-
-  setDiagnosticPhase('first-party-fractional-phase-sum', 'invalid-cancel-clear-and-replacement');
-  const firstFractionalInput = fractionalPhaseFixture.cases[0].input;
-  await runHuman(firstFractionalInput);
-  await page.locator('#input-json').fill(JSON.stringify({ ...firstFractionalInput, millerIndices: [21, 0, 0] }));
-  await page.locator('#run-button').click();
-  await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'error', null, { timeout: 20000 });
-  assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}');
-  assert.match(await page.locator('#metric-body').textContent(), /No numeric results yet/u);
-  assert.equal(await page.locator('#export-button').isDisabled(), true);
-  assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'NO MODEL');
-  await page.evaluate(() => {
-    window.__fractionalPhaseNativeWorker = window.Worker;
-    window.__fractionalPhaseHeldWorker = null;
-    window.Worker = class FractionalPhaseHeldWorker {
-      constructor(url, options) { this.url = String(url); this.options = options; this.terminationCount = 0; window.__fractionalPhaseHeldWorker = this; }
-      addEventListener() {}
-      postMessage(message) { this.message = message; }
-      terminate() { this.terminationCount++; }
-    };
-  });
-  await page.locator('#input-json').fill(JSON.stringify(firstFractionalInput));
-  await page.locator('#run-button').click();
-  await page.waitForFunction(() => document.querySelector('#cancel-button')?.disabled === false, null, { timeout: 20000 });
-  await page.locator('#cancel-button').click();
-  await page.waitForFunction(() => document.querySelector('#cancel-button')?.disabled === true, null, { timeout: 20000 });
-  const phaseCancellation = await page.evaluate(() => {
-    const worker = window.__fractionalPhaseHeldWorker;
-    const state = window.CrystalSolvers.getState();
-    return { workerUrl: worker?.url, terminationCount: worker?.terminationCount, postedType: worker?.message?.type,
-      statusText: document.querySelector('#run-status')?.textContent?.trim(), raw: document.querySelector('#raw-output')?.textContent?.trim(),
-      metrics: document.querySelector('#metric-body')?.textContent?.trim(), exportDisabled: document.querySelector('#export-button')?.disabled,
-      viewerStatus: document.querySelector('#viewer-status')?.textContent?.trim(), hasResult: state.hasResult, result: state.result };
-  });
-  assert.equal(phaseCancellation.postedType, 'run');
-  assert.equal(phaseCancellation.terminationCount, 1);
-  assert.match(phaseCancellation.statusText, /Cancellation requested/u);
-  assert.equal(phaseCancellation.raw, '{}');
-  assert.match(phaseCancellation.metrics, /No numeric results yet/u);
-  assert.equal(phaseCancellation.exportDisabled, true);
-  assert.equal(phaseCancellation.viewerStatus, 'NO MODEL');
-  assert.equal(phaseCancellation.hasResult, false);
-  assert.equal(phaseCancellation.result, null);
-  await page.evaluate(() => { window.Worker = window.__fractionalPhaseNativeWorker; delete window.__fractionalPhaseNativeWorker; });
-  const replacement = await runHuman(firstFractionalInput);
-  phaseClose(phaseMetric(replacement, 0, 'Real part of S(h)'), fractionalPhaseFixture.cases[0].expected.real, 'replacement real');
-  assert.equal((await page.evaluate(() => window.CrystalSolvers.getState())).hasResult, true);
-  await page.locator('#clear-button').click();
-  assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}');
-  assert.match(await page.locator('#metric-body').textContent(), /No numeric results yet/u);
-  assert.equal(await page.locator('#export-button').isDisabled(), true);
-  assert.equal((await page.locator('#viewer-status').textContent()).trim(), 'NO MODEL');
-  check('first-party-fractional-phase-sum-cancel-invalid-after-success-clear-and-replacement', {
-    invalidAfterSuccessClearsAll: true, heldWorkerCancellationSettledAndTerminatedOnce: true,
-    nativeReplacementCompleted: true, clearRemovesRawMetricsExportAndGeometry: true,
-  });
-
-  const fractionalPhaseWorkerObservations = fractionalPhaseSumWorkerUrls.map(raw => ({ raw, origin: new URL(raw).origin, pathname: new URL(raw).pathname }));
-  assert.equal(fractionalPhaseSumWorkerUrlOverflow, 0);
-  assert.ok(fractionalPhaseWorkerObservations.length >= 12);
-  for (const worker of fractionalPhaseWorkerObservations) {
-    assert.equal(worker.origin, new URL(normalizedBase).origin);
-    assert.ok(worker.pathname.endsWith('/dataviewer/solvers/adapters/first-party-fractional-phase-sum-worker.mjs'));
-  }
-  assert.deepEqual(await page.evaluate(() => window.__solverCheckCspViolations || []), []);
-  check('first-party-fractional-phase-sum-same-origin-module-worker-strict-CSP-clean', {
-    workerUrls: fractionalPhaseWorkerObservations, workerUrlOverflow: fractionalPhaseSumWorkerUrlOverflow,
-    sameOriginModuleWorker: true, cspViolations: 0,
-  });
-  assert.deepEqual(pageErrors, [], 'solver browser run must not report application or asset errors');
-  assert.deepEqual(consoleErrors, [], 'solver browser run must not report console errors');
-  assert.deepEqual(externalRequests, [], 'solver molecular inputs and calculations must remain same-origin');
-  assert.equal(browserSignals.sameOriginHttpFailureCount, 0, 'same-origin requests must not return HTTP errors');
-  check('all-twenty-three-solver-routes-zero-page-console-external-http-and-csp-errors', {
-    adapterRouteCount: 23, pageErrorCount: pageErrors.length, consoleErrorCount: consoleErrors.length,
+  check('all-twenty-solver-routes-zero-page-console-external-http-and-csp-errors', {
+    adapterRouteCount: 20, pageErrorCount: pageErrors.length, consoleErrorCount: consoleErrors.length,
     externalRequestCount: externalRequests.length, sameOriginHttpFailureCount: browserSignals.sameOriginHttpFailureCount,
     sameOriginHttpFailureSamples: browserSignals.sameOriginHttpFailures.slice(0, 8),
     sameOriginRequestFailureCount: browserSignals.sameOriginRequestFailureCount,
@@ -6088,9 +5507,8 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
     requestFailureScope: 'Diagnostic only; may include worker termination during explicit cancellation or clear.',
     cspViolationCount: (await page.evaluate(() => window.__solverCheckCspViolations || [])).length,
   });
-  setDiagnosticPhase('first-party-linear-rigid-rotor', 'evidence-row-count');
-  assert.deepEqual(evidence.heldChecks.map(item => item.name), [...HELD_RDKIT_CHECK_IDS]);
-  assert.equal(evidence.checks.length, 189, 'the source-defined checker includes four bounded fractional phase-sum checks; no hosted run has been executed here');
+  assert.deepEqual(evidence.heldChecks.map(item => item.name), [...HELD_RDKIT_CHECK_IDS, ...HELD_SPEC_EXCLUDED_CHECK_IDS]);
+  assert.equal(evidence.checks.length, 177, 'twelve prototype qualification check IDs are recorded separately as held, not passed');
 }
 
 try {

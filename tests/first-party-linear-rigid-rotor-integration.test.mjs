@@ -5,7 +5,7 @@ import { runInNewContext } from 'node:vm';
 import { calculateFirstPartyLinearRigidRotor } from '../dataviewer/solvers/adapters/first-party-linear-rigid-rotor-core.mjs';
 import { runFirstPartyLinearRigidRotor } from '../dataviewer/solvers/adapters/first-party-linear-rigid-rotor-adapter.mjs';
 import { validateSolverResult } from '../dataviewer/solvers/adapter-contract.mjs';
-import { getCuratedExample, publicSolverList, solverRegistry } from '../dataviewer/solvers/registry.mjs';
+import { getSolver, publicSolverList, solverRegistry } from '../dataviewer/solvers/registry.mjs';
 import catalogue from '../dataviewer/solvers/catalogue.json' with { type: 'json' };
 
 const fixtureBytes = readFileSync(new URL('./fixtures/first-party-linear-rigid-rotor-reference.json', import.meta.url));
@@ -26,43 +26,20 @@ function expectInvalidResult(mutator, pattern) {
   assert.throws(() => validateSolverResult(candidate), pattern);
 }
 
-test('rotor registry, catalogue, and three curated examples retain cumulative route order', () => {
-  const cumulativeSuffix = [
-    'first-party-linear-rigid-rotor',
-    'first-party-cell-reciprocal-plane-geometry',
-    'first-party-fractional-phase-sum',
-  ];
-  assert.equal(solverRegistry.length, 23);
-  assert.deepEqual(solverRegistry.slice(-3).map(item => item.id), cumulativeSuffix);
+test('rotor prototype stays skipped and absent from the active public registry', () => {
+  assert.equal(solverRegistry.length, 20);
+  assert.equal(solverRegistry.at(-1).id, 'first-party-coulomb-matrix-spectrum');
   assert.equal(catalogue.candidates.length, 29);
-  assert.equal(catalogue.candidates.filter(item => item.implementationStatus === 'implemented').length, 23);
-  assert.equal(catalogue.candidates.filter(item => item.implementationStatus === 'skipped').length, 6);
+  assert.equal(catalogue.candidates.filter(item => item.implementationStatus === 'implemented').length, 20);
+  assert.equal(catalogue.candidates.filter(item => item.implementationStatus === 'skipped').length, 9);
   assert.equal(catalogue.archivedCandidates.length, 7);
-  assert.deepEqual(catalogue.candidates.slice(-3).map(item => item.id), cumulativeSuffix);
   const candidate = catalogue.candidates.find(item => item.id === 'first-party-linear-rigid-rotor');
-  const route = solverRegistry.find(item => item.id === 'first-party-linear-rigid-rotor');
-  assert.ok(candidate && route);
-  assert.equal(candidate.id, route.id);
-  const publicList = publicSolverList();
-  assert.deepEqual(publicList.slice(-3).map(item => item.id), cumulativeSuffix);
-  assert.equal(candidate.implementationStatus, 'implemented');
-  assert.match(candidate.proofStatus, /three independent Decimal-derived analytic references.*packaged and published Chrome verification remains required/iu);
-  assert.match(candidate.proofStatus, /gaps are mathematical rigid-rotor values, not claims of allowed or observable lines/u);
-  assert.equal(route.curatedExamples.length, 3);
-  assert.deepEqual(route.inputExample, route.curatedExamples[0].input);
-  assert.deepEqual(route.curatedExamples.map(item => item.id), fixture.cases.map(item => item.name));
-  for (const [index, item] of route.curatedExamples.entries()) {
-    assert.deepEqual(item.input, fixture.cases[index].input);
-    assert.deepEqual(Object.keys(item.input), ['name','coordinatesAngstrom','massesDalton','siteLabels','maximumJ']);
-    assert.deepEqual(Object.keys(item), ['id','label','input']);
-    assert.deepEqual(getCuratedExample(route.id, item.id).input, item.input);
-  }
-  const listed = publicList.find(item => item.id === 'first-party-linear-rigid-rotor');
-  assert.ok(listed);
-  assert.equal(listed.examples.length, 3);
-  listed.examples[0].input.coordinatesAngstrom[0][0] = 99;
-  assert.deepEqual(getCuratedExample(route.id, route.curatedExamples[0].id).input, first,
-    'public example and getter values are fresh copies, not validator/registry state');
+  assert.equal(candidate.implementationStatus, 'skipped');
+  assert.equal(candidate.execution, 'local-browser-javascript');
+  assert.match(candidate.reason, /human-reviewed Spec.*FOSS solvers and not custom solvers.*inactive prototype/u);
+  assert.match(candidate.proofStatus, /prototype.*inactive.*not integrated or browser-qualified/u);
+  assert.equal(getSolver(candidate.id), null);
+  assert.equal(publicSolverList().some(item => item.id === candidate.id), false);
 });
 
 test('shared result validation preserves canonical rotor rows and rejects inconsistent or mutable-schema payloads', () => {

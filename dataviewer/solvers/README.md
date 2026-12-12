@@ -85,7 +85,7 @@ The numeric output also has a q/self/pair-interference/total table derived from 
 
 ## Release acceptance route
 
-The former OCL-only private pilot is disabled because it cannot stage the QFT runtime under the required workflow gate or verify the complete registry. Use the manually dispatched, default-branch-only `dataviewer-pages.yml` workflow for hosted source staging, packaged Chrome checks, and final published-origin acceptance. The release workflow covers all twenty-two registered routes and retains bounded JSON plus PNG evidence.
+The former OCL-only private pilot is disabled because it cannot stage the QFT runtime under the required workflow gate or verify the complete registry. Use the manually dispatched, default-branch-only `dataviewer-pages.yml` workflow for hosted source staging, packaged Chrome checks, and final published-origin acceptance. The release workflow covers all twenty registered routes and retains bounded JSON plus PNG evidence.
 
 ## Completion boundary
 
@@ -179,6 +179,8 @@ The viewer returns the exact supplied atoms in centered XYZ coordinates, convert
 
 ## First-party linear rigid-rotor levels
 
+**Release status: skipped and inactive.** The human-reviewed Spec permits FOSS solvers and excludes new custom solvers. The method description and source fixtures below are retained historical prototype notes; there is no active public registry route or browser qualification in this release.
+
 The exact five-field input is `name`, `coordinatesAngstrom`, `massesDalton`, `siteLabels`, and `maximumJ`. It accepts 2–64 caller-supplied points under the existing point-mass descriptor bounds, with `maximumJ` from 1 through 20. It requires positive finite masses and a linear center-of-mass inertia tensor within the frozen relative residual. The solver reuses the first-party mass-properties calculation, normalizes the tensor before the symmetric eigensolver, and computes the single finite perpendicular moment for a linear rotor. It reports the wavenumber constant `B = h/(8π² c I)` in cm⁻¹, ideal values `F(J)=B J(J+1)`, and adjacent mathematical energy gaps `2B(J+1)`.
 
 Three original source-only references cover two equal 1 Da sites, a symmetric 1:2:1 three-site line, and a translated unequal 1:3 pair. Their coordinates, masses, site labels, and maximum J are supplied inputs, not inferred molecular structure. The accessible result section presents levels and adjacent gaps in cm⁻¹; its note explicitly says the gaps are not allowed or observable spectral lines. The viewer shows the supplied labeled points after center-of-mass translation only, with no bonds, axes, or inferred orientation.
@@ -187,11 +189,15 @@ This ideal point-mass model does not calculate dipole activity, selection rules,
 
 ## First-party cell reciprocal-plane geometry
 
+**Release status: skipped and inactive.** The human-reviewed Spec permits FOSS solvers and excludes new custom solvers. The method description and source fixtures below are retained historical prototype notes; there is no active public registry route or browser qualification in this release.
+
 `first-party-cell-reciprocal-plane-geometry` accepts exactly the JSON fields `latticeVectorsAngstrom` (an object containing vectors `a`, `b`, and `c`), primitive nonzero integer `millerIndices`, and optional `fractionalSites` with caller labels. It has no `name` field. The column matrix `A=[a b c]` contains direct basis vectors `aᵢ`; the no-2π reciprocal basis is `B=A⁻ᵀ`, with reciprocal basis vectors `bⱼ` as its columns. These distinct bases satisfy `aᵢ·bⱼ = δᵢⱼ`; the reciprocal vector is `g = B h`, and the plane spacing is `d(hkl) = 1/|g|`. The bounded validator rejects non-finite, degenerate, left-handed, or ill-conditioned cells and non-primitive Miller triples before worker creation.
 
 The result reports cell volume, reciprocal-vector magnitude, plane spacing, and a cell condition estimate. The 3D scene shows eight cell corners joined by 12 edges, any supplied generic fractional points, and a centered segment along the plane normal. These are lattice and point-position constraints only. The route does not infer atoms, bonds, symmetry, space groups, diffraction intensities, or physical crystal identity. Three frozen cubic, orthorhombic, and skew-cell references provide source-only checks; same-origin worker, packaged Chrome, and published-origin verification are still required before qualification.
 
 ## First-party fractional phase-sum descriptors
+
+**Release status: skipped and inactive.** The human-reviewed Spec permits FOSS solvers and excludes new custom solvers. The method description and source fixtures below are retained historical prototype notes; there is no active public registry route or browser qualification in this release.
 
 The exact input fields are `latticeVectorsAngstrom`, `millerIndices`, and `fractionalSites`. The supplied vectors `a`, `b`, and `c` are columns of the right-handed mathematical cell matrix `A`. The three-index tuple contains safe integers from -20 to 20; zero and nonprimitive tuples are accepted. Supply 1–32 uniquely labeled generic fractional points with coordinates in `[0,1)` and signed real dimensionless weights in `[-8,8]`.
 

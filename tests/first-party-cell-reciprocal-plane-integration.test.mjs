@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { getCuratedExample, getSolver, publicSolverList, solverRegistry } from '../dataviewer/solvers/registry.mjs';
+import { getSolver, publicSolverList, solverRegistry } from '../dataviewer/solvers/registry.mjs';
 import { validateSolverResult } from '../dataviewer/solvers/adapter-contract.mjs';
 import { runFirstPartyCellReciprocalPlane } from '../dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-adapter.mjs';
 import { calculateFirstPartyCellReciprocalPlane } from '../dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-core.mjs';
@@ -60,68 +60,21 @@ function metric(result, label) {
   return found;
 }
 
-test('cell geometry route, catalogue order, and three curated inputs match the frozen fixture exactly', () => {
-  const priorRegistryIds = [
-    'openchemlib-mmff94', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'lammps-lj-pair',
-    'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry',
-    'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb',
-    'first-party-debye-point-scattering', 'first-party-pair-distance-histogram', 'first-party-sphere-union-area',
-    'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph', 'first-party-graph-automorphism',
-    'first-party-coulomb-matrix-spectrum', 'first-party-linear-rigid-rotor',
-    'first-party-cell-reciprocal-plane-geometry',
-  ];
-  const priorCatalogueImplementedIds = [
-    'openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair',
-    'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry',
-    'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb',
-    'first-party-debye-point-scattering', 'first-party-pair-distance-histogram', 'first-party-signed-torsion-geometry',
-    'first-party-morse-bond-graph', 'first-party-graph-automorphism', 'first-party-sphere-union-area',
-    'first-party-coulomb-matrix-spectrum', 'first-party-linear-rigid-rotor',
-    'first-party-cell-reciprocal-plane-geometry',
-  ];
-  assert.equal(catalogue.candidates.length, 29);
-  assert.equal(catalogue.candidates.filter(item => item.implementationStatus === 'implemented').length, 23);
-  assert.equal(catalogue.candidates.filter(item => item.implementationStatus === 'skipped').length, 6);
+test('cell geometry prototype stays skipped and absent from the active public registry', () => {
+  const candidate = catalogue.candidates.find(item => item.id === ROUTE_ID);
+  assert.equal(candidate.implementationStatus, 'skipped');
+  assert.equal(candidate.execution, 'local-browser-javascript');
+  assert.match(candidate.reason, /human-reviewed Spec.*FOSS solvers and not custom solvers.*inactive prototype/u);
+  assert.match(candidate.proofStatus, /prototype.*inactive.*not integrated or browser-qualified/u);
+  assert.equal(catalogue.candidates.filter(item => item.implementationStatus === 'implemented').length, 20);
+  assert.equal(catalogue.candidates.filter(item => item.implementationStatus === 'skipped').length, 9);
   assert.equal(catalogue.archivedCandidates.length, 7);
-  assert.equal(solverRegistry.length, 23);
-  const route = getSolver(ROUTE_ID);
-  const implementedCatalogueIds = catalogue.candidates.filter(item => item.implementationStatus === 'implemented').map(item => item.id);
-  assert.deepEqual(solverRegistry.map(item => item.id), [...priorRegistryIds, 'first-party-fractional-phase-sum'],
-    'registry order matches its own frozen parent prefix before the appended route');
-  assert.deepEqual(implementedCatalogueIds, [...priorCatalogueImplementedIds, 'first-party-fractional-phase-sum'],
-    'catalogue order matches its own frozen parent prefix before the appended route');
-  assert.equal(solverRegistry.at(-2).id, ROUTE_ID);
-  assert.equal(solverRegistry.at(-1).id, 'first-party-fractional-phase-sum');
-  assert.equal(route.curatedExamples.length, 3);
-  assert.deepEqual(route.curatedExamples.map(item => item.id), fixture.cases.map(item => item.id));
-  assert.deepEqual(route.curatedExamples.map(item => item.input), fixture.cases.map(item => item.input));
-  assert.deepEqual(route.inputExample, fixture.cases[0].input);
-  assert.deepEqual(Object.keys(route.inputExample), ['latticeVectorsAngstrom', 'millerIndices', 'fractionalSites']);
-  for (const [index, example] of route.curatedExamples.entries()) {
-    assert.deepEqual(getCuratedExample(ROUTE_ID, example.id).input, fixture.cases[index].input);
-  }
-  const listing = publicSolverList();
-  assert.deepEqual(listing.map(item => item.id), [...priorRegistryIds, 'first-party-fractional-phase-sum'],
-    'public-list order matches the registry’s frozen parent prefix');
-  assert.equal(listing.at(-2).id, ROUTE_ID);
-  assert.deepEqual(listing.find(item => item.id === ROUTE_ID).examples.map(item => item.input), fixture.cases.map(item => item.input));
-  assert.equal(listing.at(-1).id, 'first-party-fractional-phase-sum');
-  const curatedTotal = listing.reduce((count, item) => count + item.examples.length, 0);
-  assert.equal(curatedTotal, 118);
-  assert.equal(curatedTotal - listing.at(-1).examples.length, 113,
-    'the previous 113 curated payloads remain, with only five phase-sum inputs appended');
-  assert.match(route.limits.join(' '), /right-handed mathematical primitive basis/u);
-  assert.match(route.limits.join(' '), /no 2π factor/u);
-  assert.match(route.limits.join(' '), /none are chemical bonds/u);
-  assert.match(route.limits.join(' '), /does not infer atoms.*diffraction/u);
-  assert.match(route.limits.join(' '), /Packaged and published Chrome verification remains required/u);
-  const catalogueCellRoute = catalogue.candidates.find(item => item.id === ROUTE_ID);
-  assert.match(catalogueCellRoute.proofStatus, /source proposal.*packaged and published Chrome verification remains required/u);
-  assert.equal(catalogueCellRoute, catalogue.candidates.at(-2));
-  assert.equal(catalogue.candidates.at(-1).id, 'first-party-fractional-phase-sum');
+  assert.equal(solverRegistry.length, 20);
+  assert.equal(solverRegistry.some(item => item.id === ROUTE_ID), false);
+  assert.equal(getSolver(ROUTE_ID), null);
+  assert.equal(publicSolverList().some(item => item.id === ROUTE_ID), false);
 });
-
-test('route result binds frozen mathematical metrics and meaningful generic scene roles', () => {
+test('prototype result binds frozen mathematical metrics and meaningful generic scene roles', () => {
   const labels = ['Cell volume', 'Reciprocal-vector magnitude |g|', 'Plane spacing d(hkl)', 'Cell condition estimate'];
   for (const fixtureCase of fixture.cases) {
     const raw = expectedRaw(fixtureCase.input);

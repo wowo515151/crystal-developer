@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
 import { getSolver, publicSolverList, solverRegistry } from '../dataviewer/solvers/registry.mjs';
 import { validateAdapter } from '../dataviewer/solvers/adapter-contract.mjs';
 assert.equal(process.version, 'v24.22.3', 'the owned catalogue regression runs on the pinned installed Node runtime');
-console.log(`Observed fractional phase-sum catalogue test runtime: ${process.version}`);
+console.log(`Observed solver catalogue test runtime: ${process.version}`);
 const weightedReference = JSON.parse(readFileSync(new URL('./fixtures/first-party-weighted-proper-superposition-reference.json', import.meta.url), 'utf8'));
 const debyeQ = JSON.parse(readFileSync(new URL('./fixtures/first-party-debye-q-response-reference.json', import.meta.url), 'utf8'));
 const pairHistogram = JSON.parse(readFileSync(new URL('./fixtures/first-party-pair-distance-histogram-reference.json', import.meta.url), 'utf8'));
@@ -13,6 +14,10 @@ const pairHistogramChooserCases = JSON.parse(JSON.stringify(pairHistogram.cases)
 const catalogueText = readFileSync(new URL('../dataviewer/solvers/catalogue.json', import.meta.url), 'utf8');
 const catalogue = JSON.parse(catalogueText);
 const solverIndexHtml = readFileSync(new URL('../dataviewer/solvers/index.html', import.meta.url), 'utf8');
+const siteBuilderText = readFileSync(new URL('../scripts/build-dataviewer-site.mjs', import.meta.url), 'utf8');
+const specExcludedCandidates = [
+  'first-party-linear-rigid-rotor', 'first-party-cell-reciprocal-plane-geometry', 'first-party-fractional-phase-sum',
+];
 
 test('every registered adapter has reviewed source evidence and empty graph evidence is rejected', () => {
   for (const adapter of solverRegistry) {
@@ -32,58 +37,71 @@ test('every registered adapter has reviewed source evidence and empty graph evid
   assert.equal(coulombSpectrum.evidence[0].checkedAt, '2026-12-09', 'accepted Source 905/run 180 evidence check date');
 });
 
-test('published catalogue distinguishes twenty-three integrated routes, deferred candidates, and archived history', () => {
+test('source-only rigid-rotor build fixture pin matches the retained reference bytes', () => {
+  const fixtureBytes = readFileSync(new URL('./fixtures/first-party-linear-rigid-rotor-reference.json', import.meta.url));
+  const sha256 = createHash('sha256').update(fixtureBytes).digest('hex');
+  const sourceHashPin = siteBuilderText.match(/assert\.equal\(firstPartyLinearRigidRotorFixtureSha256, '([a-f0-9]{64})'\)/u)?.[1];
+  const sourceBytePin = siteBuilderText.match(/assert\.equal\(firstPartyLinearRigidRotorFixtureBytes\.length, (\d+)\)/u)?.[1];
+  assert.ok(sourceHashPin, 'build retains an exact source-only rotor fixture hash pin');
+  assert.ok(sourceBytePin, 'build retains an exact source-only rotor fixture byte pin');
+  assert.equal(sha256, sourceHashPin);
+  assert.equal(fixtureBytes.length, Number(sourceBytePin));
+});
+
+test('inactive prototype executable families are excluded by the exact reviewed copy inventory', () => {
+  const inventoryBody = siteBuilderText.match(/const HELD_SOURCE_PROTOTYPE_FILES = Object\.freeze\(\[([\s\S]*?)\n\]\);/u)?.[1];
+  assert.ok(inventoryBody, 'site builder declares an explicit prototype exclusion list');
+  const excludedPaths = Array.from(inventoryBody.matchAll(/'([^']+)'/gu), match => match[1]);
+  assert.deepEqual(excludedPaths, [
+    'solvers/adapters/first-party-linear-rigid-rotor-adapter.mjs',
+    'solvers/adapters/first-party-linear-rigid-rotor-contract.mjs',
+    'solvers/adapters/first-party-linear-rigid-rotor-core.mjs',
+    'solvers/adapters/first-party-linear-rigid-rotor-worker.mjs',
+    'solvers/adapters/first-party-cell-reciprocal-plane-adapter.mjs',
+    'solvers/adapters/first-party-cell-reciprocal-plane-contract.mjs',
+    'solvers/adapters/first-party-cell-reciprocal-plane-core.mjs',
+    'solvers/adapters/first-party-cell-reciprocal-plane-result.mjs',
+    'solvers/adapters/first-party-cell-reciprocal-plane-worker.mjs',
+    'solvers/adapters/first-party-fractional-phase-sum-adapter.mjs',
+    'solvers/adapters/first-party-fractional-phase-sum-contract.mjs',
+    'solvers/adapters/first-party-fractional-phase-sum-core.mjs',
+    'solvers/adapters/first-party-fractional-phase-sum-result.mjs',
+    'solvers/adapters/first-party-fractional-phase-sum-worker.mjs',
+  ]);
+  assert.equal(excludedPaths.length, 14);
+  for (const relative of excludedPaths) assert.equal(existsSync(new URL(`../dataviewer/${relative}`, import.meta.url)), true);
+  assert.match(siteBuilderText, /heldSourcePrototypeSet\.has\(relativePosix\)/u,
+    'the explicit exclusions are applied to the recursive publication copy');
+});
+
+test('published catalogue distinguishes twenty integrated routes, deferred candidates, and archived history', () => {
   assert.equal(catalogue.schema, 1);
   assert.equal(catalogue.candidates.length, 29);
   const ids = catalogue.candidates.map(candidate => candidate.id);
   assert.equal(new Set(ids).size, 29);
   const implemented = catalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented');
   assert.deepEqual(publicSolverList().map(entry => entry.id).sort(), implemented.map(candidate => candidate.id).sort(),
-    'runnable registry and catalogue must contain the same twenty-three integrated routes');
+    'runnable registry and catalogue must contain the same twenty integrated routes');
   assert.deepEqual(implemented.map(candidate => candidate.id), [
-    'openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-pair-distance-histogram', 'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph', 'first-party-graph-automorphism', 'first-party-sphere-union-area', 'first-party-coulomb-matrix-spectrum', 'first-party-linear-rigid-rotor', 'first-party-cell-reciprocal-plane-geometry', 'first-party-fractional-phase-sum',
+    'openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-pair-distance-histogram', 'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph', 'first-party-graph-automorphism', 'first-party-sphere-union-area', 'first-party-coulomb-matrix-spectrum',
   ]);
   const curatedTotal = solverRegistry.reduce((sum, route) => sum + (route.curatedExamples ?? []).length, 0);
-  assert.equal(curatedTotal, 118);
-  assert.equal(curatedTotal - getSolver('first-party-fractional-phase-sum').curatedExamples.length, 113,
-    'the five frozen phase-sum inputs append to the unchanged prior curated total');
+  assert.equal(curatedTotal, 107,
+    'the three inactive candidate prototypes no longer add eleven examples to the current public catalogue');
   const rdkitCandidate = catalogue.candidates.find(candidate => candidate.id === 'rdkitjs-structural-descriptors');
   assert.ok(rdkitCandidate);
   assert.equal(rdkitCandidate.implementationStatus, 'skipped');
   assert.match(rdkitCandidate.proofStatus, /run 189.*selected license member missing.*four checked alternate member spellings/u);
   assert.match(rdkitCandidate.reason, /quarantined.*exact license notice.*disabled/u);
   assert.equal(getSolver('rdkitjs-structural-descriptors'), null, 'the held candidate has no active registry route');
-  const rotorCandidate = implemented.find(candidate => candidate.id === 'first-party-linear-rigid-rotor');
-  assert.ok(rotorCandidate);
-  assert.match(rotorCandidate.proofStatus, /Packaged and published Chrome verification remains required before qualification/u);
-  assert.match(rotorCandidate.proofStatus, /gaps are mathematical rigid-rotor values, not claims of allowed or observable lines/u);
-  assert.match(rotorCandidate.reason, /does not identify atoms, infer masses or bonds, optimize geometry, predict intensities or populations/u);
-  const rotorRoute = getSolver('first-party-linear-rigid-rotor');
-  assert.equal(typeof rotorRoute.run, 'function');
-  assert.deepEqual(Object.keys(rotorRoute.inputExample), ['name','coordinatesAngstrom','massesDalton','siteLabels','maximumJ']);
-  assert.deepEqual(rotorRoute.curatedExamples.map(item => item.id),
-    ['two-one-dalton-sites','symmetric-three-site-linear','translated-unequal-diatomic-linear']);
-  assert.ok(rotorRoute.limits.some(text => /Adjacent gaps are not claims of allowed or observable spectral lines/u.test(text)));
-  assert.ok(rotorRoute.limits.some(text => /without edges or principal axes/u.test(text)));
-  const cellGeometry = implemented.find(candidate => candidate.id === 'first-party-cell-reciprocal-plane-geometry');
-  assert.ok(cellGeometry);
-  assert.match(cellGeometry.proofStatus, /three fixed analytic mathematical-cell references.*packaged and published Chrome verification remains required.*No physical-crystal/u);
-  assert.match(cellGeometry.reason, /right-handed mathematical primitive basis.*A\^-T without a 2π factor.*does not infer atoms.*diffraction/u);
-  const cellGeometryRoute = getSolver('first-party-cell-reciprocal-plane-geometry');
-  assert.equal(typeof cellGeometryRoute.run, 'function');
-  assert.deepEqual(Object.keys(cellGeometryRoute.inputExample), ['latticeVectorsAngstrom', 'millerIndices', 'fractionalSites']);
-  assert.equal(cellGeometryRoute.curatedExamples.length, 3);
-  assert.match(cellGeometryRoute.limits.join(' '), /primitive integer millerIndices/u);
-  assert.match(cellGeometryRoute.limits.join(' '), /12 cell-boundary lines.*none are chemical bonds/u);
-  const fractionalPhaseSum = implemented.find(candidate => candidate.id === 'first-party-fractional-phase-sum');
-  assert.ok(fractionalPhaseSum);
-  assert.match(fractionalPhaseSum.proofStatus, /five fixed rational phase references.*source-defined only.*packaged and published Chrome verification remains required.*not physical diffraction/u);
-  assert.match(fractionalPhaseSum.reason, /dimensionless sum[\s\S]*zero and nonprimitive[\s\S]*does not assign atoms[\s\S]*measured intensities/iu);
-  const fractionalPhaseSumRoute = getSolver('first-party-fractional-phase-sum');
-  assert.equal(typeof fractionalPhaseSumRoute.run, 'function');
-  assert.deepEqual(Object.keys(fractionalPhaseSumRoute.inputExample), ['latticeVectorsAngstrom', 'millerIndices', 'fractionalSites']);
-  assert.equal(fractionalPhaseSumRoute.curatedExamples.length, 5);
-  assert.ok(fractionalPhaseSumRoute.limits.some(text => /Generic points have no graph edges/u.test(text)));
+  for (const id of specExcludedCandidates) {
+    const candidate = catalogue.candidates.find(item => item.id === id);
+    assert.equal(candidate.implementationStatus, 'skipped');
+    assert.equal(candidate.execution, 'local-browser-javascript', 'the retained prototype modality stays truthful');
+    assert.match(candidate.reason, /human-reviewed Spec.*FOSS solvers and not custom solvers.*inactive prototype/u);
+    assert.equal(getSolver(id), null, `${id} remains absent from the active registry`);
+    assert.equal(publicSolverList().some(item => item.id === id), false, `${id} is absent from the public route list`);
+  }
   const coulombSpectrum = implemented.find(candidate => candidate.id === 'first-party-coulomb-matrix-spectrum');
   assert.ok(coulombSpectrum);
   assert.match(coulombSpectrum.proofStatus, /Source 905f4bba and run 180 passed packaged and published Chrome plus root-scoped release acceptance on 9 December 2026.*For the exact two-site H2 input.*trace 1.*Frobenius norm 1.*eigenvalues 0 and 1.*two visible atoms.*not molecular energy, force, optimization, unique identity, chirality, or accuracy prediction/u);
@@ -284,11 +302,11 @@ test('published catalogue distinguishes twenty-three integrated routes, deferred
   assert.ok(webgpu.primaryLinks.some(link => link.url === 'https://github.com/abgnydn/webgpu-q'));
   assert.equal(webgpu.history.previousCandidate.id, 'webgpu-q');
   assert.match(webgpu.reason, /general webgpu-q entry was a broader route deferral/u);
-  assert.ok(catalogue.scope.includes('Twenty-nine current candidate entries have primary-source or root-reviewed original-method evidence'));
-  assert.ok(catalogue.scope.includes('Twenty-three current routes are integrated in the browser registry'));
-  assert.ok(catalogue.scope.includes('six external engines and seventeen original first-party techniques'));
-  assert.ok(catalogue.scope.includes('not twenty-nine distinct external libraries'));
-  assert.match(catalogue.scope, /not upstream browser-engine capability claims/u);
+  assert.ok(catalogue.scope.includes('Twenty-nine current candidate entries have primary-source or root-reviewed method evidence'));
+  assert.ok(catalogue.scope.includes('Twenty routes remain integrated in the browser registry'));
+  assert.ok(catalogue.scope.includes('six upstream FOSS engines and fourteen previously qualified first-party techniques'));
+  assert.ok(catalogue.scope.includes('Candidate entries are not distinct external libraries'));
+  assert.ok(catalogue.scope.includes('Upstream browser capability is not project integration or independent scientific qualification'));
   assert.equal(catalogue.archivedCandidates.length, 7);
   const archivedAlphaFold = catalogue.archivedCandidates[0];
   assert.equal(archivedAlphaFold.id, 'alphafold3-server');
@@ -336,20 +354,21 @@ test('published catalogue distinguishes twenty-three integrated routes, deferred
     'archive retains the full original candidate record separately');
   assert.equal(catalogue.candidates.filter(candidate => candidate.implementationStatus === 'research-only').length, 0);
   assert.ok(catalogue.candidates.some(candidate => candidate.implementationStatus === 'skipped'));
-  assert.equal(catalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 6);
+  assert.equal(catalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length, 9);
   assert.deepEqual(catalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').map(candidate => candidate.id), [
     'iqcp', 'gansu-lite', 'occ-gfn2-xtb',
     'gromacs-visual-dynamics', 'jsmol-jmol-mmff94', 'rdkitjs-structural-descriptors',
+    'first-party-linear-rigid-rotor', 'first-party-cell-reciprocal-plane-geometry', 'first-party-fractional-phase-sum',
   ], 'all unarchived current scientific deferrals remain present, including the license-held RDKit candidate');
   const skippedCandidates = catalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped');
   const skippedLocalBrowserCandidates = skippedCandidates.filter(candidate => candidate.execution === 'local-browser');
   assert.deepEqual(skippedLocalBrowserCandidates.map(candidate => candidate.id), ['rdkitjs-structural-descriptors'],
-    'only the exact license-held RDKit candidate may retain its truthful local-browser modality while skipped');
+    'only the license-held RDKit candidate uses the exact local-browser execution modality while skipped');
   assert.equal(rdkitCandidate.execution, 'local-browser');
   assert.equal(rdkitCandidate.implementationStatus, 'skipped');
   assert.match(rdkitCandidate.reason, /quarantined.*exact license notice.*package redistribution, route activation, and browser scoring remain disabled/u);
   assert.ok(skippedCandidates.filter(candidate => candidate.id !== 'rdkitjs-structural-descriptors')
-    .every(candidate => candidate.execution !== 'local-browser'), 'all other skipped candidates retain the strict non-local-browser invariant');
+    .every(candidate => candidate.execution !== 'local-browser'), 'other skipped candidates do not inherit the exact RDKit-only exception');
   const archivedDebyeCandidate = catalogue.archivedCandidates.find(candidate => candidate.id === 'alphafold2-gnps-browser');
   assert.equal(archivedDebyeCandidate.name, 'AlphaFold2 WebGPU/WASM (GNPS app)');
   assert.equal(archivedDebyeCandidate.archivedAtUTC, '2026-12-07T06:55:03Z');
