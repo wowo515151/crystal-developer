@@ -1,0 +1,47 @@
+name: Private hosted Mol* 5.13.0 static package inspection
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_metadata_only:
+        description: Confirm this run will inspect pinned package bytes as metadata only
+        required: true
+        type: boolean
+        default: false
+permissions: {}
+concurrency:
+  group: private-molstar-static-inspection
+  cancel-in-progress: false
+jobs:
+  inspect-pinned-package:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == 'refs/heads/main' &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true' &&
+      inputs.confirm_metadata_only == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+      CONFIRM_METADATA_ONLY: ${{ inputs.confirm_metadata_only }}
+      EXPECTED_SOURCE_COMMIT: ${{ github.sha }}
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Check own synthetic fixtures before archive request
+        run: python3 tests/molstar-static-inspection-fixtures.py
+      - name: Inspect pinned Mol* package as inert bytes
+        run: python3 scripts/molstar-static-inspection.py
+      - name: Retain one bounded metadata JSON report
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: private-molstar-static-inspection
+          path: .runtime/molstar-static-inspection/report.json
+          if-no-files-found: error
+          retention-days: 14
