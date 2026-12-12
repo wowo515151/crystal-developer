@@ -53,7 +53,7 @@ test('fractional phase browser checks stay typed held and absent from passed che
     'prototype qualification IDs are not recorded as passed checks');
   assert.doesNotMatch(checker, /capture\('first-party-fractional-phase-sum/u,
     'the inactive route has no browser screenshot capture');
-  assert.match(checker, /assert\.equal\(evidence\.checks\.length, 180/u,
+  assert.match(checker, /assert\.equal\(evidence\.checks\.length, 181/u,
     'held prototype checks do not inflate the passed-check count');
   const heldBlock = checker.match(/const HELD_SPEC_EXCLUDED_CHECK_IDS = new Set\(\[([\s\S]*?)\n\]\);/u)?.[1];
   assert.ok(heldBlock, 'the checker retains a separate typed Spec-held ID set');

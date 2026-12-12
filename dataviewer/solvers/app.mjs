@@ -11,6 +11,8 @@ const el = {
   curatedExamplePicker: $('curated-example-picker'), curatedExample: $('curated-example'),
   gnmCorrelationControl: $('gnm-correlation-control'), gnmCorrelationReference: $('gnm-correlation-reference'),
   gnmCorrelationHelp: $('gnm-correlation-help'),
+  nmaModeControl: $('nmajs-mode-control'), nmaModeChoice: $('nmajs-mode-choice'),
+  nmaModeHelp: $('nmajs-mode-help'),
   run: $('run-button'), cancel: $('cancel-button'), clear: $('clear-button'), status: $('run-status'),
   summary: $('result-summary'), metrics: $('metric-body'), raw: $('raw-output'), rawDetails: $('raw-output-details'),
   debyeOutput: $('debye-decomposition-output'), debyeBody: $('debye-decomposition-body'),
@@ -437,6 +439,66 @@ function updateGnmCorrelationControl(candidate = el.input.value) {
     : 'Signed selected-mode correlations appear in numeric results only; the 3D view continues to show relative fluctuations. Optional: choose a one-based site; changing it clears the previous result, then run again.';
 }
 
+const INVALID_NMA_MODE_OPTION = '__invalid-current-mode__';
+function updateNmaModeControl(candidate = el.input.value) {
+  const solverId = new URL(location.href).searchParams.get('solver');
+  el.nmaModeControl.hidden = solverId !== 'nmajs-gnm';
+  if (el.nmaModeControl.hidden) return;
+  let input;
+  try { input = typeof candidate === 'string' ? JSON.parse(candidate) : candidate; }
+  catch {
+    el.nmaModeChoice.disabled = true;
+    el.nmaModeChoice.replaceChildren();
+    const option = document.createElement('option'); option.value = ''; option.textContent = 'Enter valid JSON to choose a view'; el.nmaModeChoice.append(option);
+    el.nmaModeHelp.textContent = 'The input JSON is unchanged. Add valid coordinates and modeCount before selecting a returned mode.';
+    return;
+  }
+  const points = input?.coordinatesAngstrom;
+  const count = input?.modeCount;
+  if (!input || typeof input !== 'object' || Array.isArray(input)
+    || !Array.isArray(points) || points.length < 2 || points.length > 64
+    || !points.every(point => Array.isArray(point) && point.length === 3 && point.every(value => typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= 1000))
+    || !Number.isSafeInteger(count) || count < 1 || count >= points.length) {
+    el.nmaModeChoice.disabled = true;
+    el.nmaModeChoice.replaceChildren();
+    const option = document.createElement('option'); option.value = ''; option.textContent = 'Enter valid coordinates and modeCount'; el.nmaModeChoice.append(option);
+    el.nmaModeHelp.textContent = 'The input JSON is unchanged. The selector needs valid coordinate triples and a modeCount from 1 to site count minus one.';
+    return;
+  }
+  const hasMode = Object.hasOwn(input, 'selectedPositiveModeIndex');
+  const current = input.selectedPositiveModeIndex;
+  const valid = Number.isSafeInteger(current) && current >= 1 && current <= count;
+  const options = [];
+  const aggregate = document.createElement('option'); aggregate.value = ''; aggregate.textContent = 'Aggregate relative fluctuations'; options.push(aggregate);
+  for (let mode = 1; mode <= count; mode++) {
+    const option = document.createElement('option'); option.value = String(mode); option.textContent = `Returned positive mode ${mode}`; options.push(option);
+  }
+  if (hasMode && !valid) {
+    const option = document.createElement('option'); option.value = INVALID_NMA_MODE_OPTION;
+    option.textContent = `Invalid JSON mode: ${String(current).slice(0, 32)}`; options.push(option);
+  }
+  el.nmaModeChoice.replaceChildren(...options);
+  el.nmaModeChoice.value = hasMode ? valid ? String(current) : INVALID_NMA_MODE_OPTION : '';
+  el.nmaModeChoice.disabled = false;
+  el.nmaModeHelp.textContent = hasMode && !valid
+    ? 'The JSON selectedPositiveModeIndex is invalid. Choose a valid returned positive mode or aggregate fluctuations to correct it; the JSON is not changed automatically.'
+    : 'Optional. The displayed values are absolute components of the returned basis vector, not movements. Signs and bases can vary when eigenvalues repeat or are close.';
+}
+
+function setNmaModeChoice(value) {
+  if (value === INVALID_NMA_MODE_OPTION) return;
+  let input;
+  try { input = JSON.parse(el.input.value); }
+  catch { updateNmaModeControl(); return; }
+  if (!input || typeof input !== 'object' || Array.isArray(input)) { updateNmaModeControl(); return; }
+  const next = { ...input };
+  if (value === '') delete next.selectedPositiveModeIndex;
+  else next.selectedPositiveModeIndex = Number(value);
+  el.input.value = JSON.stringify(next, null, 2);
+  updateNmaModeControl(next);
+  clearOutput('Displayed node values changed. Review the input, then run the solver.');
+}
+
 function setGnmCorrelationReference(value) {
   if (value === INVALID_GNM_REFERENCE_OPTION) return;
   let input;
@@ -462,6 +524,7 @@ function loadSelectedExample() {
   clearOutput(curated ? 'Curated example loaded. Review the input, then run the solver.' : 'Default example loaded. Review the input, then run the solver.');
   el.input.value = JSON.stringify(input, null, 2);
   updateGnmCorrelationControl(input);
+  updateNmaModeControl(input);
 }
 
 async function runSolver(solverId, rawInput) {
@@ -474,6 +537,7 @@ async function runSolver(solverId, rawInput) {
     input = typeof rawInput === 'string' ? parseJsonInput(rawInput) : rawInput;
     if (!input || typeof input !== 'object' || Array.isArray(input)) throw new TypeError('Solver input must be a JSON object.');
     if (solverId === 'first-party-gnm') updateGnmCorrelationControl(input);
+    if (solverId === 'nmajs-gnm') updateNmaModeControl(input);
   } catch (error) {
     el.run.disabled = !getSolver(new URL(location.href).searchParams.get('solver'));
     el.cancel.disabled = true;
@@ -511,7 +575,9 @@ function openSolver(entry) {
   el.state.textContent = 'EVIDENCE-BACKED ADAPTER';
   el.input.value = JSON.stringify(entry.inputExample ?? {}, null, 2);
   el.gnmCorrelationControl.hidden = entry.id !== 'first-party-gnm';
+  el.nmaModeControl.hidden = entry.id !== 'nmajs-gnm';
   if (entry.id === 'first-party-gnm') updateGnmCorrelationControl(entry.inputExample ?? {});
+  if (entry.id === 'nmajs-gnm') updateNmaModeControl(entry.inputExample ?? {});
   const examples = publicSolverList().find(item => item.id === entry.id)?.examples ?? [];
   const options = [];
   if (entry.inputExample && examples.length) {
@@ -537,8 +603,9 @@ function openSolver(entry) {
 el.sample.addEventListener('click', () => {
   loadSelectedExample();
 });
-el.input.addEventListener('input', () => updateGnmCorrelationControl());
+el.input.addEventListener('input', () => { updateGnmCorrelationControl(); updateNmaModeControl(); });
 el.gnmCorrelationReference.addEventListener('change', () => setGnmCorrelationReference(el.gnmCorrelationReference.value));
+el.nmaModeChoice.addEventListener('change', () => setNmaModeChoice(el.nmaModeChoice.value));
 el.run.addEventListener('click', async () => {
   const id = new URL(location.href).searchParams.get('solver');
   try { await runSolver(id, el.input.value); } catch { /* Visible error is rendered in the status region. */ }

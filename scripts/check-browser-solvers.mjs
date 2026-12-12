@@ -20,7 +20,7 @@ const REPORT = path.join(OUTPUT, 'solver-browser.json');
 const SITE_ROOT = path.resolve('dist');
 const MAX_JSON = 1_000_000;
 const MAX_PNG = 8 * 1024 * 1024;
-const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'huckel-fused-six-six.png', 'huckel-fused-five-seven.png', 'first-party-gnm-cube.png', 'first-party-anm-tetrahedron.png', 'first-party-distance-geometry-tetrahedron.png', 'first-party-proper-superposition.png', 'first-party-mass-inertia.png', 'first-party-point-charge-coulomb.png', 'first-party-coulomb-field-probes.png', 'first-party-debye-point-scattering.png', 'first-party-pair-distance-histogram.png', 'first-party-signed-torsion-geometry.png', 'lammps-harmonic-valence.png', 'lammps-harmonic-dihedral-cis-plus-n1.png', 'lammps-harmonic-dihedral-trans-plus-n1.png', 'lammps-harmonic-dihedral-orthogonal-minus-n2.png', 'lammps-harmonic-dihedral-orthogonal-plus-n0.png', 'lammps-harmonic-dihedral-cis-minus-n0.png', 'lammps-harmonic-dihedral-two-components-mixed-bond.png', 'first-party-anm-mass-unit-full.png', 'first-party-anm-mass-uniform4-full.png', 'first-party-anm-mass-heavy-apex-full.png', 'first-party-anm-mass-heavy-apex-lowest-pair.png', 'first-party-anm-mass-heavy-apex-spring4.png', 'first-party-morse-bond-graph.png', 'first-party-graph-automorphism.png', 'openchemlib-benzene-mmff94.png', 'nmajs-gnm-star.png', 'first-party-sphere-union-area-overlap.png', 'first-party-sphere-union-area-max-bounds.png', 'first-party-coulomb-matrix-spectrum-ordinary.png', 'first-party-coulomb-matrix-spectrum.png', 'molstar-tmalign-ca-overlay.png']);
+const IMAGE_NAMES = new Set(['openchemlib-water-mmff94.png', 'qft-rhf-sto3g-h2.png', 'nmajs-gnm-path.png', 'openmm-lj-pair.png', 'lammps-lj-pair.png', 'webgpu-q-cpu-h2.png', 'huckel-pi-benzene.png', 'huckel-fused-six-six.png', 'huckel-fused-five-seven.png', 'first-party-gnm-cube.png', 'first-party-anm-tetrahedron.png', 'first-party-distance-geometry-tetrahedron.png', 'first-party-proper-superposition.png', 'first-party-mass-inertia.png', 'first-party-point-charge-coulomb.png', 'first-party-coulomb-field-probes.png', 'first-party-debye-point-scattering.png', 'first-party-pair-distance-histogram.png', 'first-party-signed-torsion-geometry.png', 'lammps-harmonic-valence.png', 'lammps-harmonic-dihedral-cis-plus-n1.png', 'lammps-harmonic-dihedral-trans-plus-n1.png', 'lammps-harmonic-dihedral-orthogonal-minus-n2.png', 'lammps-harmonic-dihedral-orthogonal-plus-n0.png', 'lammps-harmonic-dihedral-cis-minus-n0.png', 'lammps-harmonic-dihedral-two-components-mixed-bond.png', 'first-party-anm-mass-unit-full.png', 'first-party-anm-mass-uniform4-full.png', 'first-party-anm-mass-heavy-apex-full.png', 'first-party-anm-mass-heavy-apex-lowest-pair.png', 'first-party-anm-mass-heavy-apex-spring4.png', 'first-party-morse-bond-graph.png', 'first-party-graph-automorphism.png', 'openchemlib-benzene-mmff94.png', 'nmajs-gnm-star.png', 'nmajs-gnm-mode-profile.png', 'first-party-sphere-union-area-overlap.png', 'first-party-sphere-union-area-max-bounds.png', 'first-party-coulomb-matrix-spectrum-ordinary.png', 'first-party-coulomb-matrix-spectrum.png', 'molstar-tmalign-ca-overlay.png']);
 const molstarModulePins = JSON.parse(readFileSync(new URL('./molstar-tmalign-module-pins.json', import.meta.url), 'utf8'));
 const LAMMPS_ASSET_PREFIX = 'assets/solvers/lammps-js-1.6.2-c6e5499/';
 const LAMMPS_ARCHIVE_MAX_BYTES = 100 * 1024 * 1024;
@@ -1700,6 +1700,78 @@ async function run() {
     assert.deepEqual(JSON.parse(Buffer.concat(chunks).toString('utf8')), human);
     check(`nmajs-${fixtureCase.id}-human-script-export-contact-spectrum-and-fluctuation-reference`, { input:fixtureCase.input, edges:human.network.edges, eigenvalues, fluctuations, expectedPositiveEigenvaluesExact:fixtureCase.positiveEigenvaluesExact, expectedRelativeFluctuationsExact:fixtureCase.relativeFluctuationsExact, fixtureSha256:nmajsVarietyFixtureSha256, scriptMatchesHuman:true, exportMatchesHuman:true, exportBytes:byteCount, ...(screenshot?{screenshot:screenshot.name}:{}), abstractGraphReferenceOnly:true, noEigenvectorBasisOrSignOracle:true });
   }
+
+  const nmajsModeProfileFixtureBytes = readFileSync(new URL('../tests/fixtures/nmajs-gnm-mode-profile-reference.json', import.meta.url));
+  const nmajsModeProfileFixtureSha256 = '0d80cb9b6121d2563100df2917168612eedf6325920d737eb0c043464ccbd303';
+  assert.equal(createHash('sha256').update(nmajsModeProfileFixtureBytes).digest('hex'), nmajsModeProfileFixtureSha256,
+    'frozen nmaJS returned-mode profile fixture changed');
+  const nmajsModeProfileFixture = JSON.parse(nmajsModeProfileFixtureBytes.toString('utf8'));
+  assert.equal(nmajsModeProfileFixture.schema, 'crystaldeveloper.nmajs-gnm-mode-profile-reference-candidate.v1');
+  assert.equal(nmajsModeProfileFixture.runtimeObserved, false);
+  assert.equal(nmajsModeProfileFixture.solverQualifiedByFixture, false);
+  const modeInput = { name: 'four-node-path-mode-profile', coordinatesAngstrom: nmajsModeProfileFixture.coordinatesAngstrom,
+    cutoffAngstrom: nmajsModeProfileFixture.cutoffAngstrom, modeCount: nmajsModeProfileFixture.modeCount };
+  setDiagnosticPhase('nmajs-returned-mode-profile', 'human-selector-to-json');
+  await page.locator('#input-json').fill(JSON.stringify(modeInput));
+  await page.locator('#nmajs-mode-choice').selectOption('1');
+  const selectedHumanInput = JSON.parse(await page.locator('#input-json').inputValue());
+  assert.deepEqual(selectedHumanInput, { ...modeInput, selectedPositiveModeIndex: 1 },
+    'human returned-mode selector must write the shared JSON field without changing the other input fields');
+  const modeHuman = await runLoadedHuman('nmajs-gnm');
+  const modeEigenvalues = nmajsModeProfileFixture.returnedModeProfiles.map((_, index) =>
+    metricSecondPass(modeHuman, `GNM nonzero eigenvalue ${index + 1}`));
+  assert.ok(modeEigenvalues.every((value, index) => Math.abs(value - nmajsModeProfileFixture.returnedModeProfiles[index].eigenvalue) < 0.0002),
+    'P4 positive-mode eigenvalues must match the existing graph reference');
+  const expectedMode = nmajsModeProfileFixture.returnedModeProfiles[0];
+  const observedModeComponents = expectedMode.absoluteComponents.map((_, index) =>
+    metricSecondPass(modeHuman, `GNM returned positive mode 1 absolute component node ${index + 1}`));
+  assert.ok(observedModeComponents.every((value, index) =>
+    Math.abs(value - expectedMode.absoluteComponents[index]) <= nmajsModeProfileFixture.comparisonAbsoluteTolerance),
+  'absolute selected-mode components must match the frozen P4 analytic vector within the stated tolerance');
+  assert.deepEqual(modeHuman.network.nodeValues, observedModeComponents);
+  assert.deepEqual(modeHuman.network.nodeCoordinatesAngstrom, nmajsModeProfileFixture.coordinatesAngstrom);
+  assert.deepEqual(modeHuman.network.edges, nmajsModeProfileFixture.edges);
+  assert.ok(modeHuman.metrics.filter(item => item.label.startsWith('GNM returned positive mode 1 absolute component node '))
+    .every(item => item.units === nmajsModeProfileFixture.units));
+  assert.match(modeHuman.network.nodeValueMeaning, /absolute component of returned positive mode 1/u);
+  assert.match(modeHuman.summary, /Signs and bases in repeated or near spectra can vary/u);
+  assert.match(modeHuman.summary, /not displacement vectors/u);
+  const modeImage = capture('nmajs-gnm-mode-profile.png', await page.locator('#viewer-host canvas').first().screenshot());
+  setDiagnosticPhase('nmajs-returned-mode-profile', 'script-parity');
+  const modeScript = await page.evaluate(async input => window.CrystalSolvers.run('nmajs-gnm', input), selectedHumanInput);
+  assert.deepEqual(modeScript.metrics, modeHuman.metrics);
+  assert.deepEqual(modeScript.network, modeHuman.network);
+  assert.equal(await page.locator('#raw-output').textContent(), JSON.stringify(modeScript, null, 2));
+  await page.locator('#input-json').fill(JSON.stringify({ ...modeInput, selectedPositiveModeIndex: 4 }));
+  await page.locator('#run-button').click();
+  await page.waitForFunction(() => document.querySelector('#run-status')?.dataset.kind === 'error');
+  const invalidModeStatus = await page.locator('#run-status').textContent();
+  assert.match(invalidModeStatus || '', /Selected positive mode index/u);
+  assert.equal((await page.locator('#raw-output').textContent()).trim(), '{}');
+  assert.equal(await page.locator('#export-button').isDisabled(), true);
+  assert.equal(await page.locator('#viewer-overlay').isVisible(), true);
+  await page.locator('#nmajs-mode-choice').selectOption('');
+  const aggregateInput = JSON.parse(await page.locator('#input-json').inputValue());
+  assert.equal(Object.hasOwn(aggregateInput, 'selectedPositiveModeIndex'), false,
+    'aggregate selector must remove the optional field rather than send a null or index');
+  const aggregateModeResult = await runLoadedHuman('nmajs-gnm');
+  const aggregateValues = nmajsModeProfileFixture.aggregateReference.relativeFluctuations.map((_, index) =>
+    metricSecondPass(aggregateModeResult, `GNM relative fluctuation node ${index + 1}`));
+  assert.ok(aggregateValues.every((value, index) => Math.abs(value - nmajsModeProfileFixture.aggregateReference.relativeFluctuations[index])
+    <= nmajsModeProfileFixture.aggregateReference.absoluteTolerance));
+  assert.deepEqual(aggregateModeResult.network.nodeValues, aggregateValues);
+  assert.equal(aggregateModeResult.network.nodeValueMeaning,
+    'relative, uncalibrated mean-square fluctuation; marker size and color show the score');
+  assert.equal(aggregateModeResult.metrics.some(item => item.label.startsWith('GNM returned positive mode ')), false);
+  check('nmajs-returned-mode-profile-human-script-p4-components-and-aggregate-restoration', {
+    fixtureSha256: nmajsModeProfileFixtureSha256, returnedModeIndex: 1, selectedPositiveEigenvalues: modeEigenvalues,
+    absoluteModeComponents: observedModeComponents, componentToleranceAbsolute: nmajsModeProfileFixture.comparisonAbsoluteTolerance,
+    humanSelectorWroteInputField: true, scriptMatchesHuman: true, coordinatesAndEdgesPreserved: true,
+    dimensionlessComponentUnits: true, repeatedOrNearBasisWarning: true,
+    invalidSelectionRejectedAndCleared: true, omittedSelectionRestoresAggregate: true,
+    aggregateFluctuations: aggregateValues, screenshot: modeImage.name, screenshotSha256: modeImage.sha256,
+    abstractGraphReferenceOnly: true, fixtureIsNotRuntimeQualification: true,
+  });
 
   const disconnected = await page.evaluate(async input => {
     try { await window.CrystalSolvers.run('nmajs-gnm', input); return { rejected: false }; }
@@ -5590,7 +5662,7 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
     cspViolationCount: (await page.evaluate(() => window.__solverCheckCspViolations || [])).length,
   });
   assert.deepEqual(evidence.heldChecks.map(item => item.name), [...HELD_RDKIT_CHECK_IDS, ...HELD_SPEC_EXCLUDED_CHECK_IDS]);
-  assert.equal(evidence.checks.length, 180, 'twelve prototype qualification check IDs are recorded separately as held, not passed');
+  assert.equal(evidence.checks.length, 181, 'twelve prototype qualification check IDs are recorded separately as held, not passed');
 }
 
 try {

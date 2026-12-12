@@ -40,6 +40,7 @@ test('allowlist includes held-suite files, Molstar tests, and the reporter self-
     'tests/first-party-fractional-phase-sum-checker-predicate.test.mjs',
     'tests/first-party-coulomb-matrix-spectrum.test.mjs',
     'tests/owned-test-failure-reporter.test.mjs',
+    'tests/nmajs-mode-view.test.mjs',
     'tests/molstar-tmalign-contract.test.mjs',
     'tests/molstar-tmalign-adapter.test.mjs',
     'tests/molstar-tmalign-release-wiring.test.mjs',

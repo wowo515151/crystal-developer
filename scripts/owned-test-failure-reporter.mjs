@@ -45,6 +45,7 @@ const TEST_FILES = Object.freeze([
   'tests/qft-rhf-adapter.test.mjs',
   'tests/solver-second-pass.test.mjs',
   'tests/nmajs-integrity.test.mjs',
+  'tests/nmajs-mode-view.test.mjs',
   'tests/solver-public-runtime-copy.test.mjs',
   'tests/huckel-pi.test.mjs',
   'tests/first-party-symmetric-eigen.test.mjs',

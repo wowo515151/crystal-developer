@@ -1,8 +1,12 @@
+import './nmajs-mode-view-core.js';
+
 const MAX_INPUT_BYTES = 16_000;
+const modeViewCore = globalThis.CrystalDeveloperNmaJsModeViewCore;
+if (!modeViewCore) throw new Error('GNM mode-view helpers did not initialize.');
 
 export function validateNmaInput(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new TypeError('GNM input must be a JSON object.');
-  const allowed = new Set(['coordinatesAngstrom', 'cutoffAngstrom', 'modeCount', 'name']);
+  const allowed = new Set(['coordinatesAngstrom', 'cutoffAngstrom', 'modeCount', 'name', 'selectedPositiveModeIndex']);
   if (Object.keys(value).some(key => !allowed.has(key)) || !['coordinatesAngstrom', 'cutoffAngstrom', 'modeCount'].every(key => Object.hasOwn(value, key))) {
     throw new TypeError('GNM input must contain coordinatesAngstrom, cutoffAngstrom, and modeCount, with optional name.');
   }
@@ -22,5 +26,6 @@ export function validateNmaInput(value) {
   if (value.name != null && (typeof value.name !== 'string' || !/^[A-Za-z0-9-]{1,48}$/u.test(value.name))) {
     throw new TypeError('Optional name must contain 1–48 letters, digits, or hyphens.');
   }
-  return { name: value.name ?? 'input-network', coordinatesAngstrom: points.map(point => [...point]), cutoffAngstrom: value.cutoffAngstrom, modeCount: value.modeCount };
+  const selectedPositiveModeIndex = modeViewCore.validateSelectedPositiveModeIndex(value.selectedPositiveModeIndex, value.modeCount);
+  return { name: value.name ?? 'input-network', coordinatesAngstrom: points.map(point => [...point]), cutoffAngstrom: value.cutoffAngstrom, modeCount: value.modeCount, ...(selectedPositiveModeIndex === undefined ? {} : { selectedPositiveModeIndex }) };
 }

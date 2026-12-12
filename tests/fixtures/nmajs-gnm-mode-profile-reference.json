@@ -1,0 +1,96 @@
+{
+  "schema": "crystaldeveloper.nmajs-gnm-mode-profile-reference-candidate.v1",
+  "state": "source-only-analytic-test-oracle-not-upstream-runtime-observation",
+  "sourceCandidatePath": ".runtime/luna-nmajs-mode-view-v1/p4-eigenmode-reference-candidate.json",
+  "sourceCandidateBytes": 3592,
+  "sourceCandidateSha256": "168bb5e1b2f954ca74463e2089f14ed4c8c5e43ddc884cbf31bb5141a94cd53e",
+  "caseId": "nmajs-gnm-four-node-path",
+  "coordinatesAngstrom": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      1,
+      0,
+      0
+    ],
+    [
+      1,
+      1,
+      0
+    ],
+    [
+      1,
+      1,
+      1
+    ]
+  ],
+  "cutoffAngstrom": 1.25,
+  "edges": [
+    [
+      0,
+      1
+    ],
+    [
+      1,
+      2
+    ],
+    [
+      2,
+      3
+    ]
+  ],
+  "modeCount": 3,
+  "returnedModeProfiles": [
+    {
+      "returnedPositiveModeIndex": 1,
+      "eigenvalue": 0.5857864376269049,
+      "absoluteComponents": [
+        0.6532814824381883,
+        0.27059805007309856,
+        0.2705980500730985,
+        0.6532814824381883
+      ]
+    },
+    {
+      "returnedPositiveModeIndex": 2,
+      "eigenvalue": 1.9999999999999998,
+      "absoluteComponents": [
+        0.5000000000000001,
+        0.5,
+        0.5000000000000001,
+        0.4999999999999999
+      ]
+    },
+    {
+      "returnedPositiveModeIndex": 3,
+      "eigenvalue": 3.414213562373095,
+      "absoluteComponents": [
+        0.27059805007309856,
+        0.6532814824381884,
+        0.6532814824381882,
+        0.2705980500730986
+      ]
+    }
+  ],
+  "comparisonAbsoluteTolerance": 0.001,
+  "units": "dimensionless normalized eigenvector component",
+  "warning": "This P4 reference has distinct positive eigenvalues. The view reports absolute components of a returned basis vector; it does not claim unique orientation or physical displacement. Repeated or near eigenvalues can rotate or reorder basis vectors.",
+  "runtimeObserved": false,
+  "solverQualifiedByFixture": false,
+  "aggregateReference": {
+    "path": ".source/tests/fixtures/nmajs-gnm-analytical-variety-reference.json",
+    "sha256": "ddee582669c66b9844522ef18266028aede7e08cc1595c475b160c707c7e9a17",
+    "caseId": "nmajs-gnm-four-node-path",
+    "relativeFluctuations": [
+      0.875,
+      0.375,
+      0.375,
+      0.875
+    ],
+    "absoluteTolerance": 0.0002,
+    "basis": "Same unweighted P4 contact graph; this is an aggregate graph-only reference, not coordinate-derived molecular validation."
+  }
+}

@@ -1,5 +1,15 @@
 const SOURCE_COMMIT = 'cb63218e4b611aec61b421d31e6eb1828567b382';
 const BASE = `../../../assets/solvers/nmajs-${SOURCE_COMMIT}/runtime/`;
+const workerUrl = new URL(self.location.href);
+const workerVersions = workerUrl.searchParams.getAll('v');
+if (workerVersions.length > 1 || (workerVersions.length === 1 && !/^[a-f0-9]{40}$/u.test(workerVersions[0]))) {
+  throw new TypeError('GNM worker release query must contain at most one full lowercase commit hash.');
+}
+const modeViewScriptUrl = new URL('./nmajs-mode-view-core.js', workerUrl);
+modeViewScriptUrl.hash = '';
+if (workerVersions.length === 1) modeViewScriptUrl.searchParams.set('v', workerVersions[0]);
+importScripts(modeViewScriptUrl.href);
+const modeViewCore = globalThis.CrystalDeveloperNmaJsModeViewCore;
 let resolveWasmReady, rejectWasmReady;
 let initializationPhase = 'runtime-script';
 let initializationFailurePhase = null;
@@ -109,8 +119,9 @@ function diagonalizeWithIntegrity(matrix, nodeCount, modeCount, diagonalize) {
 
 function validateInput(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new TypeError('GNM input must be an object.');
-  const keys = ['coordinatesAngstrom', 'cutoffAngstrom', 'modeCount', 'name'];
-  if (Object.keys(value).length !== keys.length || keys.some(key => !Object.hasOwn(value, key))) throw new TypeError('GNM worker input schema is invalid.');
+  const requiredKeys = ['coordinatesAngstrom', 'cutoffAngstrom', 'modeCount', 'name'];
+  const allowedKeys = new Set([...requiredKeys, 'selectedPositiveModeIndex']);
+  if (Object.keys(value).some(key => !allowedKeys.has(key)) || requiredKeys.some(key => !Object.hasOwn(value, key))) throw new TypeError('GNM worker input schema is invalid.');
   if (!Array.isArray(value.coordinatesAngstrom) || value.coordinatesAngstrom.length < 2 || value.coordinatesAngstrom.length > 64
     || !value.coordinatesAngstrom.every(point => Array.isArray(point) && point.length === 3 && point.every(number => Number.isFinite(number) && Math.abs(number) <= 1000))) {
     throw new RangeError('GNM worker requires 2–64 finite coordinate triples within ±1000 angstrom.');
@@ -118,6 +129,7 @@ function validateInput(value) {
   if (!Number.isFinite(value.cutoffAngstrom) || value.cutoffAngstrom <= 0 || value.cutoffAngstrom > 100
     || !Number.isSafeInteger(value.modeCount) || value.modeCount < 1 || value.modeCount >= value.coordinatesAngstrom.length
     || typeof value.name !== 'string' || !/^[A-Za-z0-9-]{1,48}$/u.test(value.name)) throw new RangeError('GNM worker input values are outside the validated scope.');
+  modeViewCore.validateSelectedPositiveModeIndex(value.selectedPositiveModeIndex, value.modeCount);
   return value;
 }
 
@@ -146,21 +158,23 @@ function calculate(input, engine) {
     }
   }
   if (!fluctuations.every(Number.isFinite)) throw new Error('GNM returned a non-finite relative fluctuation.');
+  const modeView = modeViewCore.createModeView(input, eigenvalues, eigenvectors, fluctuations);
   const metrics = [
     { label: 'GNM node count', value: nodeCount, units: 'nodes' },
     { label: 'GNM contact count', value: contacts.length, units: 'undirected graph edges' },
     ...Array.from(eigenvalues, (value, index) => ({ label: `GNM nonzero eigenvalue ${index + 1}`, value, units: 'dimensionless Kirchhoff graph value' })),
     ...fluctuations.map((value, index) => ({ label: `GNM relative fluctuation node ${index + 1}`, value, units: 'relative, uncalibrated' })),
+    ...modeView.metrics,
   ];
   return {
-    summary: `Pinned nmaJS computes a coarse-grained Gaussian Network Model for ${nodeCount} supplied C-alpha-like sites, using ${contacts.length} contacts and ${eigenvalues.length} positive modes. Fluctuation scores are relative and uncalibrated; scalar GNM values do not define unique three-dimensional displacement directions.`,
+    summary: `Pinned nmaJS computes a coarse-grained Gaussian Network Model for ${nodeCount} supplied C-alpha-like sites, using ${contacts.length} contacts and ${eigenvalues.length} positive modes. Fluctuation scores are relative and uncalibrated; scalar GNM values do not define unique three-dimensional displacement directions.${modeView.summary}`, 
     metrics,
     network: {
       label: `GNM contact network · ${input.name}`,
       nodeCoordinatesAngstrom: input.coordinatesAngstrom,
       nodeLabels: input.coordinatesAngstrom.map((_, index) => String(index + 1)),
-      edges: contacts, nodeValues: fluctuations,
-      nodeValueMeaning: 'relative, uncalibrated mean-square fluctuation; marker size and color show the score',
+      edges: contacts, nodeValues: modeView.nodeValues,
+      nodeValueMeaning: modeView.nodeValueMeaning,
       edgeMeaning: 'spatial contact in the GNM graph, not a chemical bond',
     },
     provenance: {

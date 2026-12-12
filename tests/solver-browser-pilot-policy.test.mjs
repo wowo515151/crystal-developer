@@ -44,6 +44,10 @@ const openChemLibVarietyFixtureBytes = readFileSync(new URL('./fixtures/openchem
 const openChemLibVarietyFixture = JSON.parse(openChemLibVarietyFixtureBytes.toString('utf8'));
 assert.equal(createHash('sha256').update(openChemLibVarietyFixtureBytes).digest('hex'), '467cb199e2791ddbafaa4572e9aa98ae4ba25e21141365adf1b268d83b38a5bf');
 
+const nmajsModeFixtureBytes = readFileSync(new URL('./fixtures/nmajs-gnm-mode-profile-reference.json', import.meta.url));
+const nmajsModeFixtureSha256 = '0d80cb9b6121d2563100df2917168612eedf6325920d737eb0c043464ccbd303';
+assert.equal(createHash('sha256').update(nmajsModeFixtureBytes).digest('hex'), nmajsModeFixtureSha256);
+const nmajsModeFixture = JSON.parse(nmajsModeFixtureBytes.toString('utf8'));
 const nmajsVarietyFixtureBytes = readFileSync(new URL('./fixtures/nmajs-gnm-analytical-variety-reference.json', import.meta.url));
 const nmajsVarietyFixture = JSON.parse(nmajsVarietyFixtureBytes.toString('utf8'));
 const nmajsVarietyFixtureSha256 = 'ddee582669c66b9844522ef18266028aede7e08cc1595c475b160c707c7e9a17';
@@ -71,7 +75,7 @@ test('OpenMM harmonic cases use existing human/script controls and the frozen co
   assert.match(harmonicContract, /One explicitly supplied generic harmonic interaction; not inferred chemistry or a chemical bond assignment\./u);
   assert.match(harmonicContract, /\['OpenMM harmonic-bond potential energy', 'kJ\/mol'\]/u);
   assert.match(checker, /currentCuratedTotal, 108/u);
-  assert.match(checker, /evidence\.checks\.length, 180/u);
+  assert.match(checker, /evidence\.checks\.length, 181/u);
   assert.equal(openmmAngleFixture.cases.length, 4);
   assert.deepEqual(openmmAngleFixture.tolerances, { energyKjMol: 1e-9, forceKjMolNm: 1e-7, positionsAngstrom: 1e-8, relativeTolerance: 0 });
   assert.match(checker, /798c0fb4a655fa4a1028542fefe0cb9e5af24f6bb9b29bf13423359f0dce226f/u);
@@ -98,7 +102,7 @@ test('OpenMM harmonic cases use existing human/script controls and the frozen co
 });
 
 test('OpenChemLib ensemble keeps the historical rows and adds one bounded browser row', () => {
-  assert.match(checker, /evidence\.checks\.length, 180/u);
+  assert.match(checker, /evidence\.checks\.length, 181/u);
   assert.match(checker, /openchemlib-seeded-ensemble-human-script-finite-status-selected-xyz-parity/u);
   assert.match(checker, /assertOpenChemLibEnsembleResult/u);
   assert.match(checker, /conformerCount: 2/u);
@@ -227,7 +231,7 @@ test('current solver browser checker covers all twenty-one candidate numeric and
   assert.match(checker, /first-party-proper-superposition-weighted-invalid-and-nonunique-inputs-clear-success-without-manual-clear/u);
   assert.match(siteBuilder, /firstPartyWeightedProperSuperpositionFixtureSha256/u);
   assert.match(siteBuilder, /b7d45d107dd895e7e8255cc619913b0f7319725eac6e57eb40df1fe82c2da3d2/u);
-  assert.match(checker, /evidence\.checks\.length, 180/u);
+  assert.match(checker, /evidence\.checks\.length, 181/u);
   assert.match(checker, /first-party-mass-inertia-six-frozen-fixtures-and-post-inspection-diagnostic-are-bound/u);
   assert.match(checker, /first-party-mass-inertia-six-human-script-export-fixtures-and-contained-labeled-points/u);
   assert.match(checker, /first-party-mass-inertia-small-transverse-diagnostic-matches-componentwise-frozen-reference/u);
@@ -340,7 +344,7 @@ test('current solver browser checker covers all twenty-one candidate numeric and
   assert.match(siteBuilder, /fa97bc574efdcfcfbb516a5b39a12640ad4e055edfbb3f2aa3a32075852181e0/u);
   assert.match(checker, /openmm-lj-curated-fixture-is-bound/u);
   assert.match(checker, /openmm-lj-four-curated-cases-match-frozen-reference-with-human-script-and-export/u);
-  assert.match(checker, /evidence\.checks\.length, 180/u);
+  assert.match(checker, /evidence\.checks\.length, 181/u);
   assert.match(pagesWorkflow, /tests\/lammps-lj-curated-fixture\.test\.mjs/u);
   assert.match(pagesWorkflow, /tests\/first-party-gnm-correlation\.test\.mjs/u);
   assert.match(checker, /published-research-directory-separates-twenty-one-candidate-routes-from-nine-current-deferred-candidates/u);
@@ -469,7 +473,7 @@ test('cell reciprocal-plane source gates preserve the frozen mathematical contra
   assert.doesNotMatch(checker, /check\('first-party-cell-reciprocal-plane/u, 'held prototype checks are not passed browser checks');
   assert.doesNotMatch(checker, /await openSolver\('first-party-cell-reciprocal-plane-geometry'/u);
   assert.doesNotMatch(checker, /capture\('first-party-cell-reciprocal-plane-geometry\.png'/u);
-  assert.match(checker, /evidence\.checks\.length, 180/u);
+  assert.match(checker, /evidence\.checks\.length, 181/u);
   assert.match(siteBuilder, /HELD_SOURCE_PROTOTYPE_FILES[\s\S]*first-party-cell-reciprocal-plane-adapter\.mjs/u);
   const contract = readFileSync(new URL('../dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-contract.mjs', import.meta.url), 'utf8');
   const adapter = readFileSync(new URL('../dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-adapter.mjs', import.meta.url), 'utf8');
@@ -700,7 +704,7 @@ test('graph automorphism source fixture, route, and three checker records remain
   assert.match(checker, /first-party-graph-automorphism-four-cases-human-script-export-and-centered-geometry-match-reference/u);
   assert.match(checker, /first-party-graph-automorphism-bounded-enumeration-disconnected-validity-and-error-clear/u);
   assert.match(checker, /currentCuratedTotal, 108/u);
-  assert.match(checker, /evidence\.checks\.length, 180/u);
+  assert.match(checker, /evidence\.checks\.length, 181/u);
   assert.match(solverRegistry, /runFirstPartyGraphAutomorphism/u);
   assert.match(solverRegistry, /id: 'first-party-graph-automorphism'/u);
   assert.match(pagesWorkflow, /tests\/first-party-graph-automorphism\.test\.mjs/u);
@@ -741,7 +745,7 @@ test('Debye q-response source fixture and exact binary64 references remain bound
   assert.deepEqual(fixture.cases.map(item => item.id), ['debye-equal-line-triplet-q-response', 'debye-signed-line-triplet-q-response']);
   assert.deepEqual(fixture.cases.map(item => item.qBinary64Identities), [['0x0.0p+0','0x1.921fb54442d18p+0','0x1.921fb54442d18p+1','0x1.921fb54442d18p+2'], ['0x0.0p+0','0x1.921fb54442d18p+0','0x1.921fb54442d18p+1','0x1.921fb54442d18p+2']]);
   assert.match(checker, /assert\.equal\(currentCuratedTotal, 108\)/u);
-  assert.match(checker, /assert\.equal\(evidence\.checks\.length, 180/u);
+  assert.match(checker, /assert\.equal\(evidence\.checks\.length, 181/u);
   assert.doesNotMatch(siteBuilder, /first-party-debye-q-response-reference\.json/u);
 });
 
@@ -758,7 +762,7 @@ test('Morse source bindings and bounded UI projection remain exact', () => {
   assert.match(checker, /first-party-morse-bond-graph-maximum-count-and-success-then-invalid-clear/u);
   assert.match(checker, /first-party-morse-bond-graph\.png/u);
   assert.match(checker, /all-twenty-one-candidate-solver-routes-zero-page-console-external-http-and-csp-errors/u);
-  assert.match(checker, /evidence\.checks\.length, 180/u);
+  assert.match(checker, /evidence\.checks\.length, 181/u);
   assert.match(checker, /MAX_JSON = 1_000_000/u);
   assert.match(checker, /MAX_PNG = 8 \* 1024 \* 1024/u);
   assert.ok(checker.includes("document.querySelectorAll('#research-catalogue-list .research-candidate').length === 30"));
@@ -979,7 +983,7 @@ test('RDKit source proposal stays bounded, same-origin, fail-closed, and explici
 test('OpenChemLib adds two bounded table rows using fixture IDs', () => {
   assert.match(checker, /check\(`openchemlib-\$\{fixtureCase\.id\}-human-script-export-and-bounded-xyz`/u);
   assert.deepEqual(openChemLibVarietyFixture.cases.map(item => item.id), ['ocl-methane','ocl-ethane','ocl-cyclopropane','ocl-benzene','ocl-aniline-mmff94s','ocl-aniline-mmff94s-plus']);
-  assert.match(checker, /evidence\.checks\.length, 180/u);
+  assert.match(checker, /evidence\.checks\.length, 181/u);
   assert.match(checker, /currentCuratedTotal, 108/u);
   assert.deepEqual(openChemLibVarietyFixture.cases.slice(4).map(item => item.input), [
     { smiles:'Nc1ccccc1', maxIterations:1000, forceFieldTable:'MMFF94s' },
@@ -1017,7 +1021,7 @@ assert.deepEqual(imageNames, [
   'lammps-harmonic-dihedral-cis-minus-n0.png', 'lammps-harmonic-dihedral-two-components-mixed-bond.png',
   'first-party-anm-mass-unit-full.png', 'first-party-anm-mass-uniform4-full.png', 'first-party-anm-mass-heavy-apex-full.png',
   'first-party-anm-mass-heavy-apex-lowest-pair.png', 'first-party-anm-mass-heavy-apex-spring4.png',
-  'first-party-morse-bond-graph.png', 'first-party-graph-automorphism.png', 'openchemlib-benzene-mmff94.png', 'nmajs-gnm-star.png',
+  'first-party-morse-bond-graph.png', 'first-party-graph-automorphism.png', 'openchemlib-benzene-mmff94.png', 'nmajs-gnm-star.png', 'nmajs-gnm-mode-profile.png',
   'first-party-sphere-union-area-overlap.png', 'first-party-sphere-union-area-max-bounds.png',
   'first-party-coulomb-matrix-spectrum-ordinary.png',
   'first-party-coulomb-matrix-spectrum.png', 'molstar-tmalign-ca-overlay.png',
@@ -1027,7 +1031,7 @@ assert.deepEqual(imageNames.slice(-3), [
   'first-party-coulomb-matrix-spectrum.png',
   'molstar-tmalign-ca-overlay.png',
 ]);
-assert.equal(imageNames.length, 40);
+assert.equal(imageNames.length, 41);
 });
 
 test('ordinary solver screenshots retain strict ink while extreme-span captures stay unqualified diagnostics', () => {
@@ -1286,10 +1290,16 @@ test('nmaJS analytical variety source fixture and three chooser cases are bound'
   assert.ok(nmajsExamplePositions.every(position => position >= 0));
   assert.ok(nmajsExamplePositions[0] < nmajsExamplePositions[1] && nmajsExamplePositions[1] < nmajsExamplePositions[2]);
   assert.match(checker, /nmajs-gnm-analytical-variety-reference\.json/u);
-  assert.match(checker, /evidence\.checks\.length, 180/u);
+  assert.match(checker, /evidence\.checks\.length, 181/u);
   assert.match(checker, /nmajs-gnm-star\.png/u);
+  assert.match(checker, /nmajs-returned-mode-profile-human-script-p4-components-and-aggregate-restoration/u);
+  assert.match(checker, /nmajs-gnm-mode-profile\.png/u);
   assert.equal(nmajsVarietyFixture.claims.independentPhysicalMolecularValidation, false);
   assert.equal(nmajsVarietyFixture.claims.eigenvectorBasisOrSignOracle, false);
+  assert.equal(nmajsModeFixture.runtimeObserved, false);
+  assert.equal(nmajsModeFixture.solverQualifiedByFixture, false);
+  assert.equal(nmajsModeFixture.aggregateReference.relativeFluctuations[0], 0.875);
+  assert.match(nmajsModeFixture.warning, /absolute components of a returned basis vector/u);
 });
 
 
