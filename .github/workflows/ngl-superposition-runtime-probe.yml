@@ -1,0 +1,64 @@
+name: Private hosted NGL superposition runtime probe
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_ngl_runtime_probe:
+        description: Confirm hosted Chrome will exercise the pinned NGL 2.5.0 numeric API
+        required: true
+        type: boolean
+        default: false
+permissions: {}
+concurrency:
+  group: private-ngl-superposition-runtime-probe
+  cancel-in-progress: false
+jobs:
+  runtime-probe:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == 'refs/heads/main' &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true' &&
+      inputs.confirm_ngl_runtime_probe == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+      CONFIRM_NGL_RUNTIME_PROBE: ${{ inputs.confirm_ngl_runtime_probe }}
+      EXPECTED_SOURCE_COMMIT: ${{ github.sha }}
+      PYTHONDONTWRITEBYTECODE: '1'
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+      NPM_CONFIG_REGISTRY: https://registry.npmjs.org/
+      BROWSER_CHANNEL: chrome
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Verify readiness and install the existing lock without lifecycle scripts
+        run: |
+          node scripts/workflow-readiness.mjs preinstall
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Check owned NGL probe guard fixtures before package acquisition
+        run: python3 -I -B tests/ngl-superposition-probe-guard-fixtures.py
+      - name: Stage exact NGL entry and full license as inert bytes
+        run: python3 -I -B scripts/ngl-superposition-stage-probe.py
+      - name: Install lock-provided Playwright Chrome on the hosted runner
+        run: node node_modules/playwright/cli.js install --with-deps chrome
+      - name: Observe NGL superposition API in isolated Chrome worker
+        run: node scripts/ngl-superposition-browser-probe.mjs
+      - name: Retain one bounded owned JSON report only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: private-ngl-superposition-runtime-probe
+          path: .runtime/ngl-superposition-runtime-probe/report.json
+          if-no-files-found: error
+          retention-days: 14

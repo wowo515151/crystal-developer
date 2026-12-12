@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; connect-src 'self'; img-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'">
+  <title>NGL runtime probe</title>
+  <link rel="stylesheet" href="./probe.css">
+</head>
+<body>
+  <main>
+    <h1>NGL API probe</h1>
+    <p id="status" data-done="false">Starting bounded controls.</p>
+    <pre id="report" aria-live="polite"></pre>
+    <script type="module" src="./probe-driver.mjs"></script>
+  </main>
+</body>
+</html>
