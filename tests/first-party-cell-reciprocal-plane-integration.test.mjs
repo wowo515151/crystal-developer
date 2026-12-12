@@ -66,10 +66,10 @@ test('cell geometry prototype stays skipped and absent from the active public re
   assert.equal(candidate.execution, 'local-browser-javascript');
   assert.match(candidate.reason, /human-reviewed Spec.*FOSS solvers and not custom solvers.*inactive prototype/u);
   assert.match(candidate.proofStatus, /prototype.*inactive.*not integrated or browser-qualified/u);
-  assert.equal(catalogue.candidates.filter(item => item.implementationStatus === 'implemented').length, 20);
+  assert.equal(catalogue.candidates.filter(item => item.implementationStatus === 'implemented').length, 21);
   assert.equal(catalogue.candidates.filter(item => item.implementationStatus === 'skipped').length, 9);
   assert.equal(catalogue.archivedCandidates.length, 7);
-  assert.equal(solverRegistry.length, 20);
+  assert.equal(solverRegistry.length, 21);
   assert.equal(solverRegistry.some(item => item.id === ROUTE_ID), false);
   assert.equal(getSolver(ROUTE_ID), null);
   assert.equal(publicSolverList().some(item => item.id === ROUTE_ID), false);

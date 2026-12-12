@@ -27,10 +27,10 @@ function expectInvalidResult(mutator, pattern) {
 }
 
 test('rotor prototype stays skipped and absent from the active public registry', () => {
-  assert.equal(solverRegistry.length, 20);
-  assert.equal(solverRegistry.at(-1).id, 'first-party-coulomb-matrix-spectrum');
-  assert.equal(catalogue.candidates.length, 29);
-  assert.equal(catalogue.candidates.filter(item => item.implementationStatus === 'implemented').length, 20);
+  assert.equal(solverRegistry.length, 21);
+  assert.equal(solverRegistry.at(-1).id, 'molstar-tmalign');
+  assert.equal(catalogue.candidates.length, 30);
+  assert.equal(catalogue.candidates.filter(item => item.implementationStatus === 'implemented').length, 21);
   assert.equal(catalogue.candidates.filter(item => item.implementationStatus === 'skipped').length, 9);
   assert.equal(catalogue.archivedCandidates.length, 7);
   const candidate = catalogue.candidates.find(item => item.id === 'first-party-linear-rigid-rotor');
