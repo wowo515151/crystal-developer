@@ -1,4 +1,4 @@
-import type { ArtifactSummary, InputSnapshot, SourceSnapshot, JsonRecord } from '../../../packages/contracts/generated/dtos.js';
+import type { ArtifactSummary, InputSnapshot, SourceSnapshot, JsonRecord, Structure } from '../../../packages/contracts/generated/dtos.js';
 import { inspectJson } from '../../../packages/contracts/src/json.ts';
 import { canonicalJson, type ArtifactMetadata } from '../../../packages/artifacts/src/store.ts';
 import { ProjectStore, MemoryProjectBackend, type ProjectBackend, type ProjectState, type ProjectDocument } from '../../../packages/projects/src/store.ts';
@@ -11,7 +11,7 @@ import { createR1NativeRun, type R1NativeOptions, type R1NativeRun } from './r1-
 import * as validators from '../../../packages/contracts/generated/validators.mjs';
 import { limits as automationLimits } from './automation-profile.mjs';
 import { assertProjectImportCompatible } from './project-import-compat.ts';
-import { bindSharedMaterialStudy, findReusableSharedMaterialStudy, sealSharedMaterialStudy, verifySharedMaterialStudyRecord, type SharedMaterialStudySelection } from '../../../packages/data/src/shared-material-study.ts';
+import { bindSharedMaterialStudy, findReusableSharedMaterialStudy, resolveSharedMaterialStudyStructure, sealSharedMaterialStudy, verifySharedMaterialStudyRecord, type SharedMaterialStudySelection } from '../../../packages/data/src/shared-material-study.ts';
 import { initializeMgoCostWorksheetForm, mgoRouteReferenceId, prepareMgoCostWorksheetAppend, sealMgoLiteratureRouteReference, summarizeMgoCostScenarios, summarizeMgoCostWorksheet, validateMgoCostWorksheetHistory, verifyMgoLiteratureRouteReference, type MgoCostWorksheetInput } from '../../../packages/data/src/mgo-process-reference.ts';
 import { canonicalPackJson } from '../../../packages/data/src/pack.ts';
 import { catalogueSnapshot, type NativeCatalogue } from '../../../packages/data/src/catalogue.ts';
@@ -127,6 +127,28 @@ export class R1Workbench {
     return { records: Object.freeze(records), issues: Object.freeze(issues) };
   }
   async refreshSharedMaterialStudyReadback(): Promise<void> { this.#sharedStudyReadback = await this.#readSharedMaterialStudies(); }
+  async readSharedMaterialStudyStructure(projectId: string, expectedRevision: number, bindingSHA256: string): Promise<Structure> {
+    const before = this.project.state.project;
+    if (projectId !== before.id || expectedRevision !== before.revision || !/^[a-f0-9]{64}$/.test(bindingSHA256)) {
+      mismatch('The selected saved study belongs to a stale project revision or is not a valid binding.');
+    }
+    this.#assertBindings();
+    const readback = await this.#readSharedMaterialStudies();
+    const after = this.project.state.project;
+    if (after.id !== before.id || after.revision !== before.revision) mismatch('The active project changed before its source structure could be reopened.');
+    this.#sharedStudyReadback = readback;
+    const saved = this.project.document.authoredRecords.filter(value => value.kind === 'shared-material-study'
+      && value.bindingSHA256 === bindingSHA256);
+    const validated = readback.records.filter(value => value.bindingSHA256 === bindingSHA256);
+    if (saved.length !== 1 || validated.length !== 1 || canonicalPackJson(saved[0]) !== canonicalPackJson(validated[0])) {
+      mismatch('The selected saved study is missing, duplicated, or failed current-source revalidation.');
+    }
+    const snapshot = catalogueSnapshot(await this.#openSharedStudyCatalogue());
+    const structure = await resolveSharedMaterialStudyStructure(snapshot, validated[0], this.environment.services.hashText);
+    const finalState = this.project.state.project;
+    if (finalState.id !== projectId || finalState.revision !== expectedRevision) mismatch('The active project changed while its source structure was being resolved.');
+    return structure;
+  }
   async saveSharedMaterialStudy(selection: SharedMaterialStudySelection, expectedProjectRevision: number): Promise<{ record: JsonRecord; state: ProjectState; created: boolean }> {
     const savedRecord = await this.#bindSharedStudy(selection);
     const existing = this.project.document.authoredRecords.filter(value => value.kind === 'shared-material-study');

@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import type { JsonRecord } from '../../../packages/contracts/generated/dtos.js';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { JsonRecord, Structure } from '../../../packages/contracts/generated/dtos.js';
 import type { SharedMaterialStudySelection } from '../../../packages/data/src/shared-material-study.ts';
 import { createBlankMgoCostScenarioCases, initializeMgoCostWorksheetForm, mgoCostCategories, summarizeMgoCostWorksheet, type MgoCostCategory, type MgoCostScenarioCaseInput, type MgoCostWorksheetFormValues, type MgoCostWorksheetInput } from '../../../packages/data/src/mgo-process-reference.ts';
 import type { WorkbenchSession, WorkbenchSnapshot } from '../../headless/src/workbench-session.ts';
@@ -20,8 +20,8 @@ const savedMgoForm = (project: NonNullable<WorkbenchSnapshot['project']>, latest
   return Object.hasOwn(latest, 'scenarioCases') ? blankMgoCostForm() : initializeMgoCostWorksheetForm(latest);
 };
 
-export function SharedMaterialStudy({ session, project, busy }: {
-  session: WorkbenchSession; project: NonNullable<WorkbenchSnapshot['project']>; busy: boolean;
+export function SharedMaterialStudy({ session, project, busy, renderStructure }: {
+  session: WorkbenchSession; project: NonNullable<WorkbenchSnapshot['project']>; busy: boolean; renderStructure: (structure: Structure) => ReactNode;
 }) {
   const [choices, setChoices] = useState<readonly Choice[]>([]);
   const [selected, setSelected] = useState('');
@@ -37,6 +37,8 @@ export function SharedMaterialStudy({ session, project, busy }: {
   const [costAssumptions, setCostAssumptions] = useState<Record<MgoCostCategory, string>>({ ...blankMgoCostForm().batchCostAssumptions });
   const [scenarioEnabled, setScenarioEnabled] = useState(false);
   const [scenarioCases, setScenarioCases] = useState<readonly [MgoCostScenarioCaseInput, MgoCostScenarioCaseInput]>(blankScenarioCases());
+  const structureRequest = useRef(0);
+  const [structureReadback, setStructureReadback] = useState<{ projectId: string; revision: number; bindingSHA256: string; state: 'loading' | 'ready' | 'invalid'; structure?: Structure; reason?: string }>();
   const activeFormProjectId = useRef(project.id);
   const hydratedMgoProjects = useRef(new Set<string>());
   const editedMgoProjects = useRef(new Set<string>());
@@ -80,6 +82,20 @@ export function SharedMaterialStudy({ session, project, busy }: {
     hydratedMgoProjects.current.add(project.id);
   }, [project.id, project.mgoProcessCostWorksheets, project.mgoProcessCostWorksheetForms]);
   const markMgoFormEdited = () => { editedMgoProjects.current.add(project.id); };
+  useEffect(() => {
+    structureRequest.current++;
+    setStructureReadback(undefined);
+  }, [project.id, project.revision]);
+  const inspectStructure = async (bindingSHA256: string) => {
+    const request = ++structureRequest.current;
+    setStructureReadback({ projectId: project.id, revision: project.revision, bindingSHA256, state: 'loading' });
+    try {
+      const structure = await session.readSharedMaterialStudyStructure(project.id, project.revision, bindingSHA256);
+      if (request === structureRequest.current) setStructureReadback({ projectId: project.id, revision: project.revision, bindingSHA256, state: 'ready', structure });
+    } catch (failure) {
+      if (request === structureRequest.current) setStructureReadback({ projectId: project.id, revision: project.revision, bindingSHA256, state: 'invalid', reason: failure instanceof Error ? failure.message : String(failure) });
+    }
+  };
   const save = async () => {
     const value = values.find(option => option.value === selected)?.choice;
     if (!value) return;
@@ -128,6 +144,7 @@ export function SharedMaterialStudy({ session, project, busy }: {
     {project.sharedMaterialStudyIssues.map((issue, index) => <p className="project-warning" role="alert" key={index}>A saved source binding could not be verified against the current registered source. Its stored bytes remain unchanged. <code>{String(issue.phaseId ?? '')} {String(issue.structureId ?? '')}</code></p>)}
     {project.sharedMaterialStudies.map((study, index) => {
       const material = row(study.material), pack = row(study.pack), associations = row(study.associations);
+      const structureSourceIds = Array.isArray(row(material.sourceRecordIds).structure) ? row(material.sourceRecordIds).structure as unknown[] : [];
       return <details key={`${String(study.bindingSHA256)}-${index}`} data-testid="saved-shared-material-study">
         <summary>{String(material.formulaLabel ?? 'Material')} · {String(material.phaseId ?? '')} · source binding {String(study.bindingSHA256 ?? '').slice(0, 16)}</summary>
         <dl className="metadata">
@@ -139,6 +156,17 @@ export function SharedMaterialStudy({ session, project, busy }: {
         </dl>
         <p>Electronic transport, process route, cost, and device associations are all unknown until separately evidenced and admitted.</p>
         <p>Property scalars below are retained as exact source records. They are not transferred as specimen, product-form, or device values.</p>
+        <button type="button" onClick={() => void inspectStructure(String(study.bindingSHA256 ?? ''))} disabled={pending || busy || !study.bindingSHA256}>Inspect exact registered structure</button>
+        {structureReadback?.projectId === project.id && structureReadback.revision === project.revision && structureReadback.bindingSHA256 === study.bindingSHA256 && structureReadback.state === 'loading'
+          && <p role="status">Revalidating the saved study against this project’s pinned real catalogue…</p>}
+        {structureReadback?.projectId === project.id && structureReadback.revision === project.revision && structureReadback.bindingSHA256 === study.bindingSHA256 && structureReadback.state === 'invalid'
+          && <p className="project-warning" role="alert">Structure inspection abstained: {structureReadback.reason ?? 'current source binding could not be verified'}</p>}
+        {structureReadback?.projectId === project.id && structureReadback.revision === project.revision && structureReadback.bindingSHA256 === study.bindingSHA256 && structureReadback.state === 'ready' && structureReadback.structure
+          && <div aria-label="Source-computed periodic structure inspection">
+            <p>Source-computed periodic structure from the registered record; not a measured specimen. Physical specimen and product form remain unknown. No property or device result is inferred.</p>
+            <p>Registered source record: <code>{String(structureSourceIds[0] ?? 'unreported')}</code>. Structure identity: <code>{structureReadback.structure.id}</code>.</p>
+            {renderStructure(structureReadback.structure)}
+          </div>}
         <details><summary>Exact source property records and conditions</summary><pre>{pretty(study.properties)}</pre></details>
         <details><summary>Saved source lineage and unknowns</summary><pre>{pretty({ material, result: study.result, associations })}</pre></details>
       </details>;

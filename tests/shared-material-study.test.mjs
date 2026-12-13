@@ -5,10 +5,11 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { canonicalPackJson } from '../packages/data/src/pack.ts';
-import { bindSharedMaterialStudy, findReusableSharedMaterialStudy, sealSharedMaterialStudy, verifySharedMaterialStudyRecord } from '../packages/data/src/shared-material-study.ts';
+import { bindSharedMaterialStudy, findReusableSharedMaterialStudy, resolveSharedMaterialStudyStructure, sealSharedMaterialStudy, verifySharedMaterialStudyRecord } from '../packages/data/src/shared-material-study.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const sourceRoot = resolve(here, '..');
+const candidateRoot = resolve(here, '..');
 const hashBytes = value => createHash('sha256').update(value).digest('hex');
 const hashText = async value => hashBytes(Buffer.from(value, 'utf8'));
 const readJson = async path => JSON.parse(await readFile(path, 'utf8'));
@@ -51,6 +52,10 @@ async function bind(selection = { phaseId, structureId }) {
   const structure = load.tables.structures.get(selection.structureId);
   return sealSharedMaterialStudy(core, await hashText(canonicalPackJson(structure)), hashText);
 }
+async function reseal(record) {
+  const body = JSON.parse(JSON.stringify(record)); delete body.bindingSHA256;
+  return { ...body, bindingSHA256: await hashText(canonicalPackJson(body)) };
+}
 
 test('source-backed binder consumes exact registered phase, structure and property rows', async () => {
   const value = await bind();
@@ -65,6 +70,51 @@ test('source-backed binder consumes exact registered phase, structure and proper
   assert.ok(value.properties.every(property => property.eligibility.status === 'unknown'));
   for (const domain of ['electronic', 'process', 'cost', 'device']) assert.equal(value.associations[domain].status, 'unknown');
   assert.equal(await verifySharedMaterialStudyRecord(value, hashText), true);
+});
+
+test('resolved structure is the exact source-bound row and a defensive copy, including distinct MgO identities', async () => {
+  const firstStudy = await bind();
+  const secondStudy = await bind({ phaseId: otherPhaseId, structureId: otherStructureId });
+  assert.equal(firstStudy.material.formulaLabel, 'MgO'); assert.equal(secondStudy.material.formulaLabel, 'MgO');
+  assert.notEqual(firstStudy.material.phaseId, secondStudy.material.phaseId);
+  assert.notEqual(firstStudy.material.structureId, secondStudy.material.structureId);
+  const first = await resolveSharedMaterialStudyStructure(load, firstStudy, hashText);
+  const second = await resolveSharedMaterialStudyStructure(load, secondStudy, hashText);
+  assert.equal(first.id, structureId); assert.equal(first.phaseId, phaseId);
+  assert.equal(second.id, otherStructureId); assert.equal(second.phaseId, otherPhaseId);
+  assert.deepEqual(first, load.tables.structures.get(structureId));
+  first.sites[0].fractional[0] = 0.75;
+  assert.notEqual(load.tables.structures.get(structureId).sites[0].fractional[0], 0.75);
+});
+
+test('structure resolution abstains for a stale catalogue pin or a rehashed mismatched phase/structure relation', async () => {
+  const value = await bind();
+  const stale = { ...value, pack: { ...value.pack, manifestSHA256: '0'.repeat(64) } };
+  await assert.rejects(resolveSharedMaterialStudyStructure(load, await reseal(stale), hashText), /current registered catalogue/);
+  const mismatched = { ...value, material: { ...value.material, structureId: otherStructureId } };
+  await assert.rejects(resolveSharedMaterialStudyStructure(load, await reseal(mismatched), hashText), /phase\/structure relation|source rows/);
+  const changedCatalogue = { ...load, coverage: { ...load.coverage, manifestSHA256: '1'.repeat(64) } };
+  await assert.rejects(resolveSharedMaterialStudyStructure(changedCatalogue, value, hashText), /current registered catalogue/);
+});
+
+test('active-project and UI path use the exact readback resolver with no alternate structure source', async () => {
+  const [r1, session, panel, main] = await Promise.all([
+    readFile(resolve(candidateRoot, 'apps/headless/src/r1-workbench.ts'), 'utf8'),
+    readFile(resolve(candidateRoot, 'apps/headless/src/workbench-session.ts'), 'utf8'),
+    readFile(resolve(candidateRoot, 'apps/web/src/shared-material-study.tsx'), 'utf8'),
+    readFile(resolve(candidateRoot, 'apps/web/src/main.tsx'), 'utf8'),
+  ]);
+  assert.match(r1, /this\.project\.document\.authoredRecords\.filter\(value => value\.kind === 'shared-material-study'/u);
+  assert.match(r1, /expectedRevision !== before\.revision/u);
+  assert.match(r1, /resolveSharedMaterialStudyStructure\(snapshot, validated\[0\]/u);
+  assert.match(session, /readSharedMaterialStudyStructure\(projectId: string, expectedRevision: number, bindingSHA256: string\)/u);
+  assert.match(panel, /session\.readSharedMaterialStudyStructure\(project\.id, project\.revision, bindingSHA256\)/u);
+  assert.match(panel, /structureReadback\.revision === project\.revision/u);
+  assert.match(panel, /renderStructure\(structureReadback\.structure\)/u);
+  assert.match(panel, /SharedMaterialStudy\(\{ session, project, busy, renderStructure \}/u);
+  assert.match(panel, /Physical specimen and product form remain unknown/u);
+  assert.match(panel, /structureSourceIds\[0\]/u);
+  assert.match(main, /renderSharedStudyStructure/);
 });
 
 test('rejects cross-phase and cross-structure bindings', () => {

@@ -1,5 +1,5 @@
 import type { ArtifactSummary, ImportResearchPackageRequest, ImportResearchPackageResult, InputSnapshot, JsonRecord, JsonValue,
-  ReadImportArchiveRequest, ReadImportArchiveResult, RunBudget, RunState, SourceSnapshot, StageImportRequest, StageImportResult,
+  ReadImportArchiveRequest, ReadImportArchiveResult, RunBudget, RunState, SourceSnapshot, StageImportRequest, StageImportResult, Structure,
   WriteImportChunkRequest, WriteImportChunkResult } from '../../../packages/contracts/generated/dtos.js';
 import * as validators from '../../../packages/contracts/generated/validators.mjs';
 import sdkDeclarations from '../../../packages/sdk/generated/crystal.d.ts?raw';
@@ -281,6 +281,14 @@ export class WorkbenchSession {
   listSharedMaterialStudyChoices(): Promise<readonly JsonRecord[]> {
     if (this.#disposed || !this.#r1) throw new AutomationFault('UNAVAILABLE', 'An active native R1 project is required.');
     return this.#track(this.#r1.listSharedMaterialStudyChoices());
+  }
+  readSharedMaterialStudyStructure(projectId: string, expectedRevision: number, bindingSHA256: string): Promise<Structure> {
+    if (this.#disposed || !this.#r1) throw new AutomationFault('UNAVAILABLE', 'An active native R1 project is required.');
+    return this.#track((async () => {
+      const structure = await this.#r1!.readSharedMaterialStudyStructure(projectId, expectedRevision, bindingSHA256);
+      this.#syncProject();
+      return structure;
+    })());
   }
   saveSharedMaterialStudy(selection: SharedMaterialStudySelection): Promise<{ record: JsonRecord; projectId: string; revision: number; revisionHash: string; durability: 'memory' | 'indexeddb'; created: boolean }> {
     if (this.#disposed || !this.#r1) throw new AutomationFault('UNAVAILABLE', 'An active native R1 project is required.');

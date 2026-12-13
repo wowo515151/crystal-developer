@@ -112,16 +112,21 @@ source-computed, measured, user-assumed and derived values distinct.
 
 ## Current bounded next sequence
 
-First, add the exact pinned-catalogue readback/render seam to the saved study;
-verify identity and hashes and abstain on mismatches. This enables inspection of
-the selected source-computed record only. Second, design the separate on-demand
-DataViewer structure-record adapter, capturing source response bytes at the
-bounded client boundary before normalization when supported; the current
-OPTIMADE export contains normalized XYZ, not original provider JSON. Keep any
-original and normalized representations, hashes, source rights and IDs
-separate, and review the native reference/import record and CAS/readback
-boundary before implementation. Do not make either increment a physical
-specimen/product-form or transport join.
+First, the source-level pinned-study inspection path reads one saved shared
+study from the active project’s exact real-catalogue pin, revalidates the
+project revision and pack/manifest/catalogue/structure bindings, and passes
+only that exact source-computed `Structure` DTO to the existing `CrystalView`.
+It shows the source record while specimen and physical product form remain
+unknown; mismatches abstain without substituting a formula match. Native R1,
+TypeScript and browser qualification remain open. This first read-only
+increment does not complete Task 0 or on-demand retrieval. Second, design the
+separate on-demand DataViewer structure-record adapter, capturing source
+response bytes at the bounded client boundary before normalization when
+supported; the current OPTIMADE export contains normalized XYZ, not original
+provider JSON. Keep any original and normalized representations, hashes,
+source rights and IDs separate, and review the native reference/import record
+and CAS/readback boundary before implementation. Do not make either increment
+a physical specimen/product-form or transport join.
 
 In parallel, specify the single periodic transport observable and independent
 reference required by Task 1. Do not select a solver by availability label or

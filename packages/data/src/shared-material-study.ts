@@ -1,4 +1,5 @@
 import type { JsonRecord } from '../../contracts/generated/dtos.js';
+import type { Structure } from '../../contracts/generated/dtos.js';
 import type { CatalogueSnapshot } from './catalogue.ts';
 import { canonicalPackJson } from './pack.ts';
 
@@ -131,6 +132,37 @@ export async function verifySharedMaterialStudyRecord(value: unknown, hashText: 
     const { bindingSHA256, ...body } = value;
     return await hashText(canonicalPackJson(body)) === bindingSHA256;
   } catch { return false; }
+}
+
+/**
+ * Resolve a saved study to only the exact structure row it already binds.
+ * Callers must obtain the snapshot from the active branded native catalogue;
+ * this helper does not admit a physical specimen, product form, or property join.
+ */
+export async function resolveSharedMaterialStudyStructure(snapshot: CatalogueSnapshot, value: unknown,
+  hashText: (text: string) => Promise<string>): Promise<Structure> {
+  if (!snapshot || snapshot.manifest.content !== 'real' || snapshot.coverage.content !== 'real'
+    || snapshot.manifest.id !== snapshot.coverage.packId || snapshot.manifest.version !== snapshot.coverage.version
+    || !/^[a-f0-9]{64}$/.test(snapshot.coverage.manifestSHA256)) fail('A verified real catalogue snapshot is required.');
+  if (!await verifySharedMaterialStudyRecord(value, hashText) || !record(value) || !record(value.pack) || !record(value.material)
+    || typeof value.material.phaseId !== 'string' || typeof value.material.structureId !== 'string'
+    || value.pack.id !== snapshot.manifest.id || value.pack.version !== snapshot.manifest.version
+    || value.pack.manifestSHA256 !== snapshot.coverage.manifestSHA256 || value.pack.catalogueHash !== snapshot.hash) {
+    fail('Saved study binding does not match the current registered catalogue.');
+  }
+  const structure = snapshot.tables.structures.get(value.material.structureId);
+  if (!structure || structure.kind !== 'structure' || structure.phaseId !== value.material.phaseId) {
+    fail('The saved phase/structure relation is absent from the current registered catalogue.');
+  }
+  const core = bindSharedMaterialStudy(snapshot, {
+    phaseId: value.material.phaseId,
+    structureId: value.material.structureId,
+    requestedConditions: value.requestedConditions as Record<string, string | number | boolean>,
+  });
+  const structureSHA256 = await hashText(canonicalPackJson(structure));
+  const expected = await sealSharedMaterialStudy(core, structureSHA256, hashText);
+  if (canonicalPackJson(expected) !== canonicalPackJson(value)) fail('Saved study differs from its exact current source structure and provenance rows.');
+  return JSON.parse(canonicalPackJson(structure)) as Structure;
 }
 
 export async function findReusableSharedMaterialStudy(existing: readonly JsonRecord[], candidate: JsonRecord,
