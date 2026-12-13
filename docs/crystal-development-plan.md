@@ -1,0 +1,87 @@
+# Crystal development plan
+
+## Direction
+
+Build an integrated, evidence-led crystal and materials environment that
+connects material, phase and structure records to qualified electronic
+information, documented synthesis and process routes, photovoltaic (PV) and
+thermoelectric (TE) study profiles, and dated cost/performance scenarios through
+shared records and provenance. Reuse on-demand retrieval, structure viewing,
+browser execution boundaries, scientific contracts, application services and
+the economics engine. Carry source, method, units, conditions, identity,
+uncertainty and limitations with every result.
+
+The electron-motion milestone is qualified carrier transport in periodic
+materials. Static orbitals, density, bands or density of states can inform a
+study, but do not meet that milestone. Choose a material, transport observable,
+method, operating conditions and independent reference; preserve the material
+phase/structure and sample scope. Time-dependent response is a separate later
+question requiring its own model and references. Animation alone is not evidence.
+
+The finite DataViewer scope is accepted. Warren’s December 13, 2026 decision
+advanced the integrated roadmap; implementation is active. The current
+source-only shared-study component adds source-bound material/phase/structure
+identity and provenance, saves and reopens the identity-bound record through
+the project revision store, and adds a workbench UI path. Six owned fixture
+checks pass (6/6). Compiler/typecheck, browser rendering, native catalogue
+integration, scientific qualification, external phase and product-form
+evidence, transport admission, and device acceptance remain pending.
+Existing scalar metrics, SLME
+screening and ZT do not establish cell, panel or TE-device performance. Device
+studies need qualified device models, geometry, operation and material inputs.
+Cost studies must bind to documented routes, accepted products, quantities,
+losses/yield, dates and explicit boundaries. Material proxies are not full
+product costs.
+
+## Reuse and adoption
+
+Keep the shared study/runtime and immutable artifact design in
+docs/architecture.md, and retrieve records on demand. Existing bounded contracts
+include packages/models/src/domain.ts, packages/solar/src/slme.ts,
+packages/thermoelectric/src/curves.ts, packages/economics/src/evaluate.ts and
+packages/applications/src/product-form-cost-context.ts. These do not imply all
+planned scientific or device capabilities are qualified.
+
+Use established FOSS scientific libraries or solvers where needed; do not
+create a custom scientific solver. Review provenance, license, browser fit,
+resource use and independent-reference agreement. Acquire, install and qualify
+dependencies only in authorized hosted workflows. A package name, proposal,
+synthetic fixture or directory does not establish support. Studies may use
+compatible measured or qualified FOSS-computed inputs; novel-candidate
+predictions require separate model admission and validation.
+
+## Stages and completion points
+
+1. **Map and choose.** Inventory structure/data workflows, solver evidence,
+   architecture, PV/TE contracts and cost services. Select one periodic material
+   and transport observable. Specify its method, reference, units, conditions,
+   resource limit and open questions. Finish with a reviewed reuse map and
+   acceptance contract.
+2. **Qualify transport.** Validate one bounded material-specific transport path
+   against independent references, with phase/structure and sample scope,
+   context, uncertainty, browser/resource and reproducibility evidence. Keep
+   unsupported cases explicit. Consider time-dependent response only as a
+   separate later milestone.
+3. **Connect material and process evidence.** Extend PV/TE studies only when
+   targets, phases, units, conditions and applicability are supported. Join
+   synthesis routes to process and accepted-product records. Keep measured,
+   predicted, derived and scenario values distinct; unknowns are not zero.
+4. **Model devices.** For PV, progress from material screening to a qualified
+   real-cell/junction current-voltage model, then panel/module assembly, losses,
+   thermal behavior and cost. For TE, model legs and geometry with hot/cold
+   boundary conditions, contacts, heat flow and electrical load before reporting
+   output power or efficiency. Validate each stage independently; do not infer
+   device results from absorber SLME or material ZT.
+5. **Release bounded workflows.** Date cost/performance assumptions and show
+   the modeled boundary. Require hosted reproducibility, browser/resource
+   checks, source/license review, visible limits and an independent evidence
+   review. Stop when prewritten criteria pass; list unsupported cases.
+
+## First bounded step
+
+Before scientific code changes, prepare the reuse map and acceptance contract
+for one periodic material transport study. Name material/phase/structure,
+transport observable, method and independent reference, units, conditions,
+uncertainty, resource limits and current components providing each input.
+Record gaps and keep any cost scenario explicitly bounded. Do not claim device
+performance in this step.

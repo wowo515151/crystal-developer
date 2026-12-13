@@ -11,6 +11,9 @@ import { createR1NativeRun, type R1NativeOptions, type R1NativeRun } from './r1-
 import * as validators from '../../../packages/contracts/generated/validators.mjs';
 import { limits as automationLimits } from './automation-profile.mjs';
 import { assertProjectImportCompatible } from './project-import-compat.ts';
+import { bindSharedMaterialStudy, findReusableSharedMaterialStudy, sealSharedMaterialStudy, verifySharedMaterialStudyRecord, type SharedMaterialStudySelection } from '../../../packages/data/src/shared-material-study.ts';
+import { canonicalPackJson } from '../../../packages/data/src/pack.ts';
+import { catalogueSnapshot, type NativeCatalogue } from '../../../packages/data/src/catalogue.ts';
 
 export interface R1WorkbenchOptions {
   readonly baseURL: string; readonly identity: WorkbenchBuildIdentity;
@@ -20,6 +23,7 @@ export interface R1WorkbenchOptions {
 }
 const initialSource = 'import type { StudyContext } from "@crystal/sdk";\nexport default async function main(ctx: StudyContext): Promise<void> {}\n';
 function mismatch(message: string): never { throw Object.assign(new Error(message), { code: 'DEPENDENCY_UNAVAILABLE' }); }
+const jsonRecord = (value: unknown): value is JsonRecord => Boolean(value && typeof value === 'object' && !Array.isArray(value));
 function samePacks(a: ProjectDocument['packs'], b: ProjectDocument['packs']): boolean {
   return a.length === b.length && a.every(pack => b.some(other => pack.id === other.id && pack.version === other.version && pack.manifestSHA256 === other.manifestSHA256));
 }
@@ -29,12 +33,15 @@ export class R1Workbench {
   readonly identity: WorkbenchBuildIdentity; readonly warnings: readonly string[];
   readonly restoredArtifacts: readonly ArtifactSummary[];
   #backend: ProjectBackend; #authorized = new Map<string, { summary: ArtifactSummary; source: SourceSnapshot }>();
+  #sharedStudyCatalogue?: NativeCatalogue;
+  #sharedStudyReadback: { readonly records: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } = { records: [], issues: [] };
   constructor(project: WorkbenchProjectSession, environment: BrowserR1Environment, backend: ProjectBackend, options: R1WorkbenchOptions, restore: boolean, warnings: string[]) {
     this.project = project; this.environment = environment; this.#backend = backend; this.identity = Object.freeze({ ...options.identity }); this.warnings = Object.freeze(warnings);
     if (restore) for (const run of project.state.project.runs) for (const summary of run.artifacts) this.#authorized.set(summary.id, { summary, source: run.source });
     this.restoredArtifacts = restore ? project.state.project.runs.at(-1)?.artifacts ?? [] : [];
   }
   get state(): ProjectState { return this.project.state; }
+  get sharedMaterialStudyReadback(): { readonly records: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } { return this.#sharedStudyReadback; }
   get input(): InputSnapshot { return this.project.document.input; }
   #assertBindings(): void {
     if (!samePacks(this.project.document.packs, this.environment.packs)) mismatch('Saved pack versions/hashes differ from the native environment; reopen with exact dependencies');
@@ -49,6 +56,76 @@ export class R1Workbench {
   document(source: SourceSnapshot, input: InputSnapshot = this.input): ProjectDocument { return { ...this.project.document, source, input }; }
   async capture(runId: string, source: SourceSnapshot, input: InputSnapshot = this.input): Promise<void> { this.#assertBindings(); await this.project.capture(runId, this.document(source, input)); }
   async save(source: SourceSnapshot, input: InputSnapshot = this.input): Promise<void> { this.#assertBindings(); await this.project.updateSourceInput(source, input); }
+  async #openSharedStudyCatalogue(): Promise<NativeCatalogue> {
+    this.#assertBindings();
+    if (this.#sharedStudyCatalogue) return this.#sharedStudyCatalogue;
+    const catalogue = await this.environment.services.catalogues.open('jarvis-curated@1');
+    const snapshot = catalogueSnapshot(catalogue);
+    const pin = this.project.document.packs.find(pack => pack.id === snapshot.manifest.id);
+    if (!pin || pin.version !== snapshot.manifest.version || pin.manifestSHA256 !== snapshot.coverage.manifestSHA256
+      || snapshot.coverage.content !== 'real') mismatch('The registered real catalogue is not pinned by this project revision');
+    this.#sharedStudyCatalogue = catalogue;
+    return catalogue;
+  }
+  async listSharedMaterialStudyChoices(): Promise<readonly JsonRecord[]> {
+    const snapshot = catalogueSnapshot(await this.#openSharedStudyCatalogue());
+    const choices: JsonRecord[] = [];
+    for (const phase of [...snapshot.tables.phases.values()].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)) {
+      if (!snapshot.tables.compositions.has(phase.compositionId)) continue;
+      for (const structureId of phase.structureIds) {
+        const structure = snapshot.tables.structures.get(structureId);
+        if (!structure || structure.phaseId !== phase.id) continue;
+        const originals = structure.provenance.sources.flatMap(source => source.originalRecord ? [source.originalRecord] : []);
+        choices.push({ phaseId: phase.id, structureId, formulaLabel: phase.formulaLabel, phaseLabel: phase.label,
+          originalRecordIds: originals, externalPhaseMapping: structure.symmetry.externalPhaseMapping ?? 'unknown' });
+      }
+    }
+    return Object.freeze(choices.map(value => Object.freeze(value)));
+  }
+  async #bindSharedStudy(selection: SharedMaterialStudySelection): Promise<JsonRecord> {
+    const catalogue = await this.#openSharedStudyCatalogue(), snapshot = catalogueSnapshot(catalogue);
+    const core = bindSharedMaterialStudy(snapshot, selection);
+    const structure = catalogue.get('structures', selection.structureId);
+    const structureSHA256 = await this.environment.services.hashText(canonicalPackJson(structure));
+    return sealSharedMaterialStudy(core, structureSHA256, this.environment.services.hashText);
+  }
+  async #readSharedMaterialStudies(): Promise<{ records: readonly JsonRecord[]; issues: readonly JsonRecord[] }> {
+    const candidates = this.project.document.authoredRecords.filter(value => value.kind === 'shared-material-study');
+    if (!candidates.length) return { records: [], issues: [] };
+    try { await this.#openSharedStudyCatalogue(); }
+    catch { return { records: [], issues: [{ status: 'invalid', reason: 'Registered source pack is unavailable for reopening.' }] }; }
+    const snapshot = catalogueSnapshot(this.#sharedStudyCatalogue!), records: JsonRecord[] = [], issues: JsonRecord[] = [];
+    const hashes = candidates.map(value => typeof value.bindingSHA256 === 'string' ? value.bindingSHA256 : 'invalid');
+    const duplicateHashes = new Set(hashes.filter((value, index) => hashes.indexOf(value) !== index));
+    for (const value of candidates) {
+      try {
+        if (!await verifySharedMaterialStudyRecord(value, this.environment.services.hashText)) throw new Error('Record binding hash failed.');
+        if (duplicateHashes.has(String(value.bindingSHA256))) throw new Error('Duplicate source binding record.');
+        const material = value.material as JsonRecord;
+        const selection: SharedMaterialStudySelection = { phaseId: String(material.phaseId), structureId: String(material.structureId),
+          requestedConditions: value.requestedConditions as Record<string, string | number | boolean> };
+        const expected = await this.#bindSharedStudy(selection);
+        if (canonicalPackJson(expected) !== canonicalPackJson(value) || snapshot.coverage.manifestSHA256 !== (value.pack as JsonRecord).manifestSHA256) {
+          throw new Error('Stored record differs from its registered source rows.');
+        }
+        records.push(value);
+      } catch {
+        issues.push({ status: 'invalid', phaseId: jsonRecord(value.material) && typeof value.material.phaseId === 'string' ? value.material.phaseId : 'unknown',
+          structureId: jsonRecord(value.material) && typeof value.material.structureId === 'string' ? value.material.structureId : 'unknown',
+          reason: 'Saved source binding failed integrity or current-pack revalidation; retained bytes were not changed.' });
+      }
+    }
+    return { records: Object.freeze(records), issues: Object.freeze(issues) };
+  }
+  async refreshSharedMaterialStudyReadback(): Promise<void> { this.#sharedStudyReadback = await this.#readSharedMaterialStudies(); }
+  async saveSharedMaterialStudy(selection: SharedMaterialStudySelection, expectedProjectRevision: number): Promise<{ record: JsonRecord; state: ProjectState; created: boolean }> {
+    const savedRecord = await this.#bindSharedStudy(selection);
+    const existing = this.project.document.authoredRecords.filter(value => value.kind === 'shared-material-study');
+    const same = await findReusableSharedMaterialStudy(existing, savedRecord, this.environment.services.hashText);
+    const appended = await this.project.appendAuthoredRecords(expectedProjectRevision, same ? [] : [savedRecord]);
+    await this.refreshSharedMaterialStudyReadback();
+    return { record: same ?? savedRecord, state: appended.state, created: !same };
+  }
   validateInputs(inputs: JsonRecord): void {
     inspectJson(inputs, { maxBytes: 524288, maxDepth: 64, maxNodes: 100000 });
     const values = inputs.costScenarios;
@@ -119,6 +196,8 @@ export async function createR1Workbench(options: R1WorkbenchOptions, signal: Abo
     const project = await WorkbenchProjectSession.open(store, state.project.id, state.project.title, state.project.revisions.at(-1)!.document);
     assertProjectImportCompatible(project.state.project, environment.packs, environment.input, signal);
     if (signal.aborted) throw Object.assign(new Error('Workbench startup cancelled'), { code: 'CANCELLED' });
-    return new R1Workbench(project, environment, backend, options, selected.action === 'open', warnings);
+    const workbench = new R1Workbench(project, environment, backend, options, selected.action === 'open', warnings);
+    await workbench.refreshSharedMaterialStudyReadback();
+    return workbench;
   } catch (error) { await backend?.close?.(); environment.close(); throw error; }
 }

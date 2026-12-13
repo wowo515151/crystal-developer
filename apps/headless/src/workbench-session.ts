@@ -15,6 +15,7 @@ import { WorkbenchAutomation, type AutomationSubmission } from './workbench-auto
 import { hostMethods, limits as automationLimits } from './automation-profile.mjs';
 import { tutorialStudy, tutorialStructure } from '../../web/src/tutorial.ts';
 import type { R1Workbench, R1WorkbenchOptions } from './r1-workbench.ts';
+import type { SharedMaterialStudySelection } from '../../../packages/data/src/shared-material-study.ts';
 import type { R1NativeRun, R1View } from './r1-native.ts';
 import type { ProjectRun, ProjectState } from '../../../packages/projects/src/store.ts';
 import type { R1Imports } from './r1-imports.ts';
@@ -46,7 +47,8 @@ export interface WorkbenchSnapshot {
   readonly diagnostics: readonly WorkbenchDiagnostic[]; readonly artifacts: readonly ArtifactSummary[];
   readonly views: readonly WorkbenchView[]; readonly logs: readonly NativeLog[];
   readonly project?: { readonly id: string; readonly revision: number; readonly durability: 'memory' | 'indexeddb'; readonly unsaved: boolean; readonly warning?: string;
-    readonly sourceHash: string; readonly inputHash: string; readonly packs: readonly { readonly id: string; readonly version: string; readonly manifestSHA256: string }[] };
+    readonly sourceHash: string; readonly inputHash: string; readonly packs: readonly { readonly id: string; readonly version: string; readonly manifestSHA256: string }[];
+    readonly sharedMaterialStudies: readonly JsonRecord[]; readonly sharedMaterialStudyIssues: readonly JsonRecord[] };
   readonly durability: 'memory' | 'indexeddb'; readonly error?: string;
 }
 export async function createWorkbenchSession(options: WorkbenchOptions): Promise<WorkbenchSession> {
@@ -257,9 +259,27 @@ export class WorkbenchSession {
     const saved = state.project.revisions[state.project.revisions.length - 1].document;
     return { id: state.project.id, revision: state.project.revision, durability: state.durability, unsaved: state.unsaved,
       sourceHash: saved.source.hash, inputHash: saved.input.hash, packs: saved.packs.map(pack => ({ ...pack })),
+      sharedMaterialStudies: this.#r1?.sharedMaterialStudyReadback.records ?? [],
+      sharedMaterialStudyIssues: this.#r1?.sharedMaterialStudyReadback.issues ?? [],
       ...(state.warning ? { warning: state.warning } : {}) };
   }
   #syncProject(): void { if (this.#r1) this.#update({ project: this.#projectState(this.#r1.state) }); }
+  listSharedMaterialStudyChoices(): Promise<readonly JsonRecord[]> {
+    if (this.#disposed || !this.#r1) throw new AutomationFault('UNAVAILABLE', 'An active native R1 project is required.');
+    return this.#track(this.#r1.listSharedMaterialStudyChoices());
+  }
+  saveSharedMaterialStudy(selection: SharedMaterialStudySelection): Promise<{ record: JsonRecord; projectId: string; revision: number; revisionHash: string; durability: 'memory' | 'indexeddb'; created: boolean }> {
+    if (this.#disposed || !this.#r1) throw new AutomationFault('UNAVAILABLE', 'An active native R1 project is required.');
+    if (this.#snapshot.busy) throw new AutomationFault('RESOURCE_LIMIT', 'Wait for the active run before saving a source-bound study.');
+    const expectedRevision = this.#r1.state.project.revision;
+    return this.#track((async () => {
+      const saved = await this.#r1!.saveSharedMaterialStudy(selection, expectedRevision);
+      this.#syncProject();
+      const revision = saved.state.project.revisions.at(-1)!;
+      return { record: saved.record, projectId: saved.state.project.id, revision: saved.state.project.revision,
+        revisionHash: revision.hash, durability: saved.state.durability, created: saved.created };
+    })());
+  }
   async #ensureImports(): Promise<R1Imports> {
     if (this.#disposed || this.#editorAbort.signal.aborted) throw new AutomationFault('CANCELLED', 'Session is disposed.');
     const r1 = this.#r1;
