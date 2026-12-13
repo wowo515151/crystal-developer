@@ -3,6 +3,7 @@ import { parseJsonInput, selectOpenChemLibConformerView, validateAdapter, valida
 import { collectSphereProjectionDiagnostic } from './adapters/sphere-viewer-projection-diagnostic.mjs';
 import { firstPartyDebyeDecompositionRows } from './adapters/first-party-debye-point-scattering-adapter.mjs';
 import { cloneForceBearingResult, createOpenMMForceOverlayState, drawOpenMMForceArrows, hasOpenMMForceVectors } from './adapters/openmm-force-view.mjs';
+import { selectMolstarTraceView } from './adapters/molstar-view-contract.mjs';
 
 const $ = id => document.getElementById(id);
 const el = {
@@ -15,6 +16,7 @@ const el = {
   nmaModeControl: $('nmajs-mode-control'), nmaModeChoice: $('nmajs-mode-choice'),
   nmaModeHelp: $('nmajs-mode-help'),
   openMMForceControl: $('openmm-force-control'), openMMForceChoice: $('openmm-force-choice'),
+  molstarViewControl: $('molstar-trace-view-control'), molstarViewChoice: $('molstar-trace-view-choice'),
   oclViewControl: $('openchemlib-view-control'), oclViewChoice: $('openchemlib-view-choice'),
   run: $('run-button'), cancel: $('cancel-button'), clear: $('clear-button'), status: $('run-status'),
   summary: $('result-summary'), metrics: $('metric-body'), raw: $('raw-output'), rawDetails: $('raw-output-details'),
@@ -28,6 +30,7 @@ let activeController = null;
 let runGeneration = 0;
 let activeResult = null;
 let activeViewKey = null;
+let activeMolstarViewKey = null;
 let viewer = null;
 let resizeObserver = null;
 let viewerZoomFactor = 1;
@@ -220,10 +223,16 @@ function renderStructure(structure, solverId) {
   viewer.addModel(structure.data, structure.format);
   const molstarOverlay = solverId === 'molstar-tmalign' && structure.format === 'pdb';
   if (molstarOverlay) {
-    viewer.setStyle({}, { sphere: { scale: 0.42, color: '#45c6e8' } });
-    viewer.setStyle({ chain: 'A' }, { sphere: { scale: 0.42, color: '#45c6e8' } });
-    viewer.setStyle({ chain: 'B' }, { sphere: { scale: 0.42, color: '#ffad5c' } });
-    el.viewerHost.dataset.geometryKind = 'molstar-ca-overlay';
+    const viewKey = activeMolstarViewKey || 'aligned-overlay';
+    const refOnly = viewKey === 'reference';
+    const movingOnly = viewKey === 'original-moving';
+    const refColor = '#45c6e8', movingColor = '#ffad5c';
+    viewer.setStyle({}, { sphere: { scale: 0.42, color: refOnly ? refColor : movingOnly ? movingColor : refColor } });
+    if (!refOnly && !movingOnly) {
+      viewer.setStyle({ chain: 'A' }, { sphere: { scale: 0.42, color: refColor } });
+      viewer.setStyle({ chain: 'B' }, { sphere: { scale: 0.42, color: movingColor } });
+    }
+    el.viewerHost.dataset.geometryKind = viewKey === 'aligned-overlay' ? 'molstar-ca-overlay' : `molstar-ca-${viewKey}`;
   } else {
     viewer.setStyle({}, { stick: { radius: 0.16, colorscheme: 'Jmol' }, sphere: { scale: 0.22, colorscheme: 'Jmol' } });
     delete el.viewerHost.dataset.geometryKind;
@@ -239,7 +248,13 @@ function renderStructure(structure, solverId) {
   el.viewerStatus.textContent = `${structure.format.toUpperCase()} · INTERACTIVE 3D`;
   el.camera.disabled = false;
   el.geometryNote.textContent = molstarOverlay
-    ? 'CA-only coordinate overlay · cyan = reference · orange = transformed moving · no full-atom structure or bonds are inferred.'
+    ? activeMolstarViewKey === 'reference'
+      ? 'Reference C-alpha trace only · cyan · generic CA-only points in the caller input Å convention; no sequence, full-atom structure, or bonds are inferred.'
+      : activeMolstarViewKey === 'original-moving'
+        ? 'Original moving C-alpha trace only · orange · before the returned rigid transform; generic CA-only points in the caller input Å convention; no sequence, full-atom structure, or bonds are inferred.'
+        : activeMolstarViewKey === 'aligned-pairs'
+          ? 'Aligned C-alpha pairs only · cyan = source-indexed reference points · orange = transformed moving points; generic CA-only points in the caller input Å convention; no sequence, full-atom structure, or bonds are inferred.'
+          : 'CA-only coordinate overlay · cyan = reference · orange = transformed moving · no full-atom structure or bonds are inferred.'
     : `${structure.label || 'Adapter-returned structure'}${structure.units ? ` · Coordinates in ${structure.units}` : ''} · Geometry rendering is for inspection and does not validate the calculation.`;
 }
 
@@ -352,12 +367,27 @@ function showResult(result, solverId) {
   activeResult = cloneForceBearingResult(result);
   openMMForceOverlay.setResult(activeResult);
   activeViewKey = Array.isArray(result.conformerViews) ? result.selectedConformerKey : null;
-  renderDisplayedResult(solverId);
+  activeMolstarViewKey = solverId === 'molstar-tmalign' && result.molstarTraceViews ? result.molstarTraceViews.selectedViewKey : null;
+  try { renderDisplayedResult(solverId); }
+  catch (error) { clearOutput('Result rendering failed; cached views cleared.'); throw error; }
 }
 
 function displayedResult() {
   if (!activeResult) return null;
+  if (activeMolstarViewKey !== null) return selectMolstarTraceView(activeResult, activeMolstarViewKey);
   return activeViewKey === null ? activeResult : selectOpenChemLibConformerView(activeResult, activeViewKey);
+}
+
+function renderMolstarTraceViewControl(result, solverId) {
+  const views = result?.molstarTraceViews?.views;
+  const show = solverId === 'molstar-tmalign' && Array.isArray(views) && views.length === 4;
+  el.molstarViewControl.hidden = !show;
+  if (!show) { el.molstarViewChoice.replaceChildren(); el.molstarViewChoice.value = ''; return; }
+  const options = views.map(view => {
+    const option = document.createElement('option'); option.value = view.key; option.textContent = view.label; return option;
+  });
+  el.molstarViewChoice.replaceChildren(...options);
+  el.molstarViewChoice.value = activeMolstarViewKey;
 }
 
 function renderConformerViewControl(result, solverId) {
@@ -383,6 +413,7 @@ function renderDisplayedResult(solverId) {
   el.openMMForceControl.hidden = !forceView.eligible || typeof viewer?.addArrow !== 'function';
   el.openMMForceChoice.checked = forceView.enabled;
   renderConformerViewControl(activeResult, solverId);
+  renderMolstarTraceViewControl(activeResult, solverId);
   renderRotorTables(result.rotor ?? null);
   renderDebyeTable(result, solverId);
   el.summary.textContent = result.summary || 'Calculation completed; see reported values below.';
@@ -407,11 +438,21 @@ function renderDisplayedResult(solverId) {
 function selectResultView(key) {
   const solverId = new URL(location.href).searchParams.get('solver');
   try {
-    if (solverId !== 'openchemlib-mmff94' || !activeResult?.conformerViews) throw new RangeError('No OpenChemLib conformer views are active.');
-    const selected = selectOpenChemLibConformerView(activeResult, key);
-    activeViewKey = selected.selectedConformerKey;
+    let selected;
+    if (solverId === 'molstar-tmalign' && activeResult?.molstarTraceViews) {
+      selected = selectMolstarTraceView(activeResult, key);
+      activeMolstarViewKey = selected.molstarTraceViews.selectedViewKey;
+    } else if (solverId === 'openchemlib-mmff94' && activeResult?.conformerViews) {
+      selected = selectOpenChemLibConformerView(activeResult, key);
+      activeViewKey = selected.selectedConformerKey;
+    } else throw new RangeError('No cached result views are active.');
     renderDisplayedResult(solverId);
-    setStatus(`Displayed successful sampled candidate seed ${selected.provenance.selectedSeed}; no new calculation was run.`, 'success');
+    if (solverId === 'molstar-tmalign') {
+      const label = selected.molstarTraceViews.views.find(view => view.key === selected.molstarTraceViews.selectedViewKey)?.label || 'cached trace';
+      setStatus(`Displayed cached Molstar ${label.toLowerCase()} view; no new calculation was run.`, 'success');
+    } else {
+      setStatus(`Displayed successful sampled candidate seed ${selected.provenance.selectedSeed}; no new calculation was run.`, 'success');
+    }
     return JSON.parse(JSON.stringify(selected));
   } catch (error) {
     clearOutput('Invalid conformer selection cleared the previous result.');
@@ -455,7 +496,7 @@ function clearOutput(statusMessage = 'Output cleared.') {
   activeController?.abort(); activeController = null;
   el.run.disabled = !getSolver(new URL(location.href).searchParams.get('solver'));
   el.cancel.disabled = true;
-  activeResult = null; activeViewKey = null; el.oclViewControl.hidden = true; el.oclViewChoice.replaceChildren(); el.oclViewChoice.value = ''; el.summary.textContent = 'Results will appear when a supported adapter runs.';
+  activeResult = null; activeViewKey = null; activeMolstarViewKey = null; el.oclViewControl.hidden = true; el.oclViewChoice.replaceChildren(); el.oclViewChoice.value = ''; el.molstarViewControl.hidden = true; el.molstarViewChoice.replaceChildren(); el.molstarViewChoice.value = ''; el.summary.textContent = 'Results will appear when a supported adapter runs.';
   openMMForceOverlay.clear(); el.openMMForceControl.hidden = true; el.openMMForceChoice.checked = false;
   el.metrics.innerHTML = '<tr><td colspan="3" class="empty-cell">No numeric results yet.</td></tr>';
   clearRotorTables(); clearDebyeTable();
@@ -638,7 +679,7 @@ async function runSolver(solverId, rawInput) {
     if (controller.signal.aborted) throw new DOMException('Run cancelled.', 'AbortError');
     if (generation !== runGeneration) return result;
     showResult(result, solverId); setStatus('Run completed.', 'success');
-    return result?.conformerViews ? JSON.parse(JSON.stringify(displayedResult())) : cloneForceBearingResult(result);
+    return result?.conformerViews || result?.molstarTraceViews ? JSON.parse(JSON.stringify(displayedResult())) : cloneForceBearingResult(result);
   } catch (error) {
     if (generation === runGeneration && !controller.signal.aborted) showFailure(error);
     throw error;
@@ -689,6 +730,9 @@ el.sample.addEventListener('click', () => {
 });
 el.input.addEventListener('input', () => {
   updateGnmCorrelationControl(); updateNmaModeControl();
+  if (new URL(location.href).searchParams.get('solver') === 'molstar-tmalign' && (activeResult || activeController)) {
+    clearOutput('Input changed. Cached Molstar views were cleared; run again to align the new traces.');
+  }
   if (new URL(location.href).searchParams.get('solver') === 'openchemlib-mmff94' && (activeResult || activeController)) {
     clearOutput('Input changed. Review it, then run the solver to create a new conformer sample.');
   }
@@ -700,6 +744,7 @@ el.openMMForceChoice.addEventListener('change', () => {
   catch (error) { el.openMMForceChoice.checked = false; setStatus(error.message, 'error'); }
 });
 el.oclViewChoice.addEventListener('change', () => { try { selectResultView(el.oclViewChoice.value); } catch { /* The prior result is already cleared and the error is visible. */ } });
+el.molstarViewChoice.addEventListener('change', () => { try { selectResultView(el.molstarViewChoice.value); } catch { /* The prior result is already cleared and the error is visible. */ } });
 el.run.addEventListener('click', async () => {
   const id = new URL(location.href).searchParams.get('solver');
   try { await runSolver(id, el.input.value); } catch { /* Visible error is rendered in the status region. */ }
@@ -725,7 +770,7 @@ window.CrystalSolvers = Object.freeze({
     const result = displayedResult();
     return Object.freeze({ activeSolverId: new URL(location.href).searchParams.get('solver'), hasResult: Boolean(activeResult),
       forceOverlayEnabled: openMMForceOverlay.getState().enabled,
-      result: result?.conformerViews ? JSON.parse(JSON.stringify(result)) : cloneForceBearingResult(result) });
+      result: result?.conformerViews || result?.molstarTraceViews ? JSON.parse(JSON.stringify(result)) : cloneForceBearingResult(result) });
   },
   getViewerProjectionDiagnostic: () => collectSphereProjectionDiagnostic(viewer, activeResult?.sphereGeometry || null,
     { x: globalThis.scrollX, y: globalThis.scrollY }),

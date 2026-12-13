@@ -1,3 +1,5 @@
+import { validateMolstarTraceViews } from './adapters/molstar-view-contract.mjs';
+
 const MAX_INPUT_CHARS = 64_000;
 const MAX_METRICS = 200;
 const MAX_METRIC_LABEL = 120;
@@ -591,6 +593,14 @@ export function validateSolverResult(result) {
   if (result.conformerViews !== undefined || result.selectedConformerKey !== undefined) {
     normalized.conformerViews = validateConformerViews(result.conformerViews, result.selectedConformerKey, structure, metrics, provenance);
     normalized.selectedConformerKey = result.selectedConformerKey;
+  }
+  if (result.molstarTraceViews !== undefined) {
+    if (result.molstarTraceViews === null || result.molstarTraceViews === undefined) throw new TypeError('Molstar trace views must be a complete bounded record.');
+    const alignedLength = metrics.find(metric => metric.label === 'Aligned length')?.value;
+    if (!Number.isSafeInteger(alignedLength) || alignedLength < 1 || provenance.alignmentPairCount !== alignedLength) {
+      throw new TypeError('Molstar aligned-pair count must match the retained aligned-length metric and provenance.');
+    }
+    normalized.molstarTraceViews = validateMolstarTraceViews(result.molstarTraceViews, structure, alignedLength);
   }
   if (sphereGeometry) normalized.sphereGeometry = sphereGeometry;
   if (result.rotor != null) normalized.rotor = validateRotor(result.rotor, metrics, network, structure, sphereGeometry);
