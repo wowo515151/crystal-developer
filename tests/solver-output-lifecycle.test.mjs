@@ -6,7 +6,8 @@ import { parseJsonInput, selectOpenChemLibConformerView, validateAdapter, valida
 import { calculateFirstPartyLinearRigidRotor } from '../dataviewer/solvers/adapters/first-party-linear-rigid-rotor-core.mjs';
 import { calculateFirstPartyPairDistanceHistogram } from '../dataviewer/solvers/adapters/first-party-pair-distance-histogram-core.mjs';
 import { getCuratedExample as registryGetCuratedExample, getSolver as registryGetSolver, publicSolverList as registryPublicSolverList } from '../dataviewer/solvers/registry.mjs';
-import { cloneForceBearingResult, createOpenMMForceOverlayState, drawOpenMMForceArrows, hasOpenMMForceVectors } from '../dataviewer/solvers/adapters/openmm-force-view.mjs';
+import { createOpenMMForceOverlayState, drawOpenMMForceArrows, hasOpenMMForceVectors } from '../dataviewer/solvers/adapters/openmm-force-view.mjs';
+import { cloneSolverResult } from '../dataviewer/solvers/solver-result-copy.mjs';
 import { buildOpenMMHarmonicBondResult, openmmHarmonicBondPositionsAngstrom } from '../dataviewer/solvers/adapters/openmm-harmonic-bond-contract.mjs';
 import { downloadSolverResultJson } from '../dataviewer/solvers/solver-export.mjs';
 
@@ -102,7 +103,7 @@ function makeAppHarness(source = appSource, options = {}) {
     'const selectOpenChemLibConformerView = __selectOpenChemLibConformerView;',
     'const validateAdapter = __validateAdapter;',
     'const validateSolverResult = __validateSolverResult;',
-    'const cloneForceBearingResult = __cloneForceBearingResult;',
+    'const cloneSolverResult = __cloneSolverResult;',
     'const createOpenMMForceOverlayState = __createOpenMMForceOverlayState;',
     'const drawOpenMMForceArrows = __drawOpenMMForceArrows;',
     'const hasOpenMMForceVectors = __hasOpenMMForceVectors;',
@@ -117,7 +118,7 @@ function makeAppHarness(source = appSource, options = {}) {
     __publicSolverList: options.publicSolverList ?? (() => [{ ...entry, examples: [] }]),
     __parseJsonInput: parseJsonInput, __selectOpenChemLibConformerView: selectOpenChemLibConformerView,
     __validateAdapter: validateAdapter, __validateSolverResult: validateSolverResult, document,
-    __cloneForceBearingResult: cloneForceBearingResult, __createOpenMMForceOverlayState: createOpenMMForceOverlayState,
+    __cloneSolverResult: cloneSolverResult, __createOpenMMForceOverlayState: createOpenMMForceOverlayState,
     __drawOpenMMForceArrows: drawOpenMMForceArrows, __hasOpenMMForceVectors: hasOpenMMForceVectors,
     location: { href: `https://example.test/dataviewer/solvers/?solver=${encodeURIComponent(entry.id)}` },
     window: { addEventListener() {} }, URL: class TestURL extends URL {
@@ -274,6 +275,62 @@ test('QFT opens with its Route default option selected; curated Water changes in
   const otherRoute = makeAppHarness();
   const result = await otherRoute.api.run('fixture', JSON.stringify({ mode: 'new' }));
   assert.equal(result.summary, 'new successful result', 'an unrelated route remains usable');
+});
+
+test('QFT API result and getState copies cannot mutate the visible numeric or 3D result', async () => {
+  const adapterResult = {
+    summary: 'Owned fake QFT H2 RHF/STO-3G single-point result.',
+    metrics: [
+      { label: 'RHF total energy (electronic + nuclear)', value: -1.1169989968520073, units: 'Eh' },
+      { label: 'Electronic energy', value: -1.8369679912778576, units: 'Eh' },
+      { label: 'Nuclear repulsion energy', value: 0.7199689944258503, units: 'Eh' },
+      { label: 'SCF iterations', value: 2, units: 'iterations' },
+    ],
+    structure: { format: 'xyz', data: '2\nH2 fixture\nH 0 0 0\nH 0.735 0 0', label: 'Supplied input geometry', units: 'angstrom' },
+    provenance: { engine: 'QFT fake fixture', method: 'mock-only', energyUnits: 'Eh', coordinateUnits: 'angstrom' },
+  };
+  const inputExample = { xyzText: '2\nH2 fixture\nH 0 0 0\nH 0.735 0 0', charge: 0, multiplicity: 1, basis: 'STO-3G' };
+  let runCount = 0;
+  const entry = { id: 'qft-rhf-sto3g', name: 'QFT lifecycle fixture', description: 'Owned fake result only', inputExample,
+    evidence: [{ title: 'Owned fixture', url: 'https://example.test/qft-result-fixture' }], limits: [], browserExecution: 'injected fake only', outputEvidence: 'fake',
+    run: async () => { runCount++; return adapterResult; } };
+  const harness = makeAppHarness(appSource, { entry });
+  const returned = await harness.api.run(entry.id, inputExample);
+  assert.equal(runCount, 1);
+  assert.notStrictEqual(returned, harness.api.getState().result);
+  const stateBefore = harness.api.getState().result;
+  const rawBefore = harness.elements.get('raw-output').textContent;
+  const metricsBefore = visibleState(harness).metricText;
+  const viewerBefore = harness.viewer.models.at(-1).data;
+  assert.equal(stateBefore.metrics[0].value, -1.1169989968520073);
+  assert.equal(viewerBefore, stateBefore.structure.data);
+
+  // Validation already separates adapter-owned data from the retained normalized result.
+  adapterResult.metrics[0].value = 77;
+  adapterResult.structure.data = 'adapter mutation';
+  assert.equal(harness.api.getState().result.metrics[0].value, -1.1169989968520073);
+  assert.equal(harness.api.getState().result.structure.data, viewerBefore);
+
+  // These two objects are caller-owned copies; neither may mutate the active result.
+  returned.metrics[0].value = 88;
+  returned.structure.data = 'run caller mutation';
+  returned.provenance.method = 'run caller mutation';
+  const callerState = harness.api.getState().result;
+  callerState.metrics[0].value = 99;
+  callerState.structure.data = 'getState caller mutation';
+  callerState.summary = 'getState caller mutation';
+
+  const laterState = harness.api.getState().result;
+  assert.equal(laterState.metrics[0].value, -1.1169989968520073);
+  assert.equal(laterState.structure.data, viewerBefore);
+  assert.equal(laterState.provenance.method, 'mock-only');
+  assert.equal(harness.elements.get('raw-output').textContent, rawBefore);
+  assert.equal(visibleState(harness).metricText, metricsBefore);
+  assert.equal(harness.viewer.models.at(-1).data, viewerBefore);
+  await harness.elements.get('export-button').click();
+  assert.deepEqual(JSON.parse(harness.blobs.at(-1).parts[0]), laterState);
+  assert.equal(JSON.parse(harness.blobs.at(-1).parts[0]).metrics[0].value, -1.1169989968520073);
+  assert.equal(JSON.parse(harness.blobs.at(-1).parts[0]).structure.data, viewerBefore);
 });
 
 test('rotor human JSON and script object share validated result, tables, centered point scene, raw output, and export', async () => {

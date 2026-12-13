@@ -5,6 +5,7 @@ import { calculate, input } from './molstar-cached-view-fixtures.mjs';
 import { validateSolverResult } from '../dataviewer/solvers/adapter-contract.mjs';
 import { selectMolstarTraceView } from '../dataviewer/solvers/adapters/molstar-view-contract.mjs';
 import { downloadSolverResultJson } from '../dataviewer/solvers/solver-export.mjs';
+import { cloneSolverResult } from '../dataviewer/solvers/solver-result-copy.mjs';
 
 class FakeElement {
   constructor(tag = 'div') { this.tagName = tag; this.dataset = {}; this.listeners = new Map(); this.children = []; this.value = ''; this.textContent = ''; this.hidden = false; this.disabled = false; this.checked = false; this.style = {}; }
@@ -38,7 +39,7 @@ async function makeApp(result) {
     const collectSphereProjectionDiagnostic = () => null;
     const firstPartyDebyeDecompositionRows = () => [];
     const downloadSolverResultJson = globalThis.__candidateDownload;
-    const cloneForceBearingResult = value => value == null ? null : structuredClone(value);
+    const cloneSolverResult = globalThis.__candidateClone;
     const createOpenMMForceOverlayState = () => ({ setResult(){}, getState(){return {eligible:false,enabled:false};}, setEnabled(enabled){return {enabled};}, clear(){} });
     const drawOpenMMForceArrows = () => {};
     const hasOpenMMForceVectors = () => false;
@@ -61,7 +62,7 @@ async function makeApp(result) {
     Blob: CapturedBlob, __candidateValidate: validateSolverResult, __candidateSelect: selectMolstarTraceView,
     __candidateDownload: value => downloadSolverResultJson(value, { BlobConstructor: globalThis.Blob, URLApi: URL,
       documentRef: globalThis.document, schedule: (callback, delay) => scheduled.push({ callback, delay }) }),
-    __candidateRunner: async () => result, __candidateRunCount: 0 };
+    __candidateRunner: async () => result, __candidateRunCount: 0, __candidateClone: cloneSolverResult };
   const previous = Object.fromEntries(Object.keys(globals).map(key => [key, globalThis[key]]));
   Object.assign(globalThis, globals);
   const moduleUrl = `data:text/javascript;base64,${Buffer.from(code).toString('base64')}#candidate-${++appSequence}`;

@@ -1,8 +1,9 @@
 import { solverRegistry, getSolver, getCuratedExample, publicSolverList } from './registry.mjs';
 import { parseJsonInput, selectOpenChemLibConformerView, validateAdapter, validateSolverResult } from './adapter-contract.mjs';
+import { cloneSolverResult } from './solver-result-copy.mjs';
 import { collectSphereProjectionDiagnostic } from './adapters/sphere-viewer-projection-diagnostic.mjs';
 import { firstPartyDebyeDecompositionRows } from './adapters/first-party-debye-point-scattering-adapter.mjs';
-import { cloneForceBearingResult, createOpenMMForceOverlayState, drawOpenMMForceArrows, hasOpenMMForceVectors } from './adapters/openmm-force-view.mjs';
+import { createOpenMMForceOverlayState, drawOpenMMForceArrows, hasOpenMMForceVectors } from './adapters/openmm-force-view.mjs';
 import { selectMolstarTraceView } from './adapters/molstar-view-contract.mjs';
 import { downloadSolverResultJson } from './solver-export.mjs';
 
@@ -365,7 +366,7 @@ function renderDebyeTable(result, solverId) {
 }
 
 function showResult(result, solverId) {
-  activeResult = cloneForceBearingResult(result);
+  activeResult = cloneSolverResult(result);
   openMMForceOverlay.setResult(activeResult);
   activeViewKey = Array.isArray(result.conformerViews) ? result.selectedConformerKey : null;
   activeMolstarViewKey = solverId === 'molstar-tmalign' && result.molstarTraceViews ? result.molstarTraceViews.selectedViewKey : null;
@@ -678,9 +679,9 @@ async function runSolver(solverId, rawInput) {
   try {
     const result = validateSolverResult(await entry.run(input, { signal: controller.signal }));
     if (controller.signal.aborted) throw new DOMException('Run cancelled.', 'AbortError');
-    if (generation !== runGeneration) return result;
+    if (generation !== runGeneration) return cloneSolverResult(result);
     showResult(result, solverId); setStatus('Run completed.', 'success');
-    return result?.conformerViews || result?.molstarTraceViews ? JSON.parse(JSON.stringify(displayedResult())) : cloneForceBearingResult(result);
+    return cloneSolverResult(displayedResult());
   } catch (error) {
     if (generation === runGeneration && !controller.signal.aborted) showFailure(error);
     throw error;
@@ -769,7 +770,7 @@ window.CrystalSolvers = Object.freeze({
     const result = displayedResult();
     return Object.freeze({ activeSolverId: new URL(location.href).searchParams.get('solver'), hasResult: Boolean(activeResult),
       forceOverlayEnabled: openMMForceOverlay.getState().enabled,
-      result: result?.conformerViews || result?.molstarTraceViews ? JSON.parse(JSON.stringify(result)) : cloneForceBearingResult(result) });
+      result: cloneSolverResult(result) });
   },
   getViewerProjectionDiagnostic: () => collectSphereProjectionDiagnostic(viewer, activeResult?.sphereGeometry || null,
     { x: globalThis.scrollX, y: globalThis.scrollY }),

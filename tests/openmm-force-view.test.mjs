@@ -119,7 +119,7 @@ test('toggle state is default-off, display-only, copy-isolated, and clears on li
   assert.match(app, /el\.clear\.addEventListener\('click', \(\) => clearOutput\(\)/u);
   assert.match(app, /function showFailure\(error\) \{\s*openMMForceOverlay\.clear\(\)/u);
   assert.match(app, /el\.raw\.textContent = JSON\.stringify\(result, null, 2\)/u);
-  assert.match(app, /JSON\.stringify\(displayedResult\(\), null, 2\)/u);
+  assert.match(app, /return cloneSolverResult\(displayedResult\(\)\)/u);
   const toggleStart = app.indexOf('function setOpenMMForceOverlay(');
   const togglePath = app.slice(toggleStart, app.indexOf('\nfunction showFailure(', toggleStart));
   assert.doesNotMatch(togglePath, /entry\.run|new\s+Worker|postMessage/u);
