@@ -77,6 +77,9 @@ predictions require separate model admission and validation.
    checks, source/license review, visible limits and an independent evidence
    review. Stop when prewritten criteria pass; list unsupported cases.
 
+
+One source-only workflow now retains a documentary Batch II fraction-II commercial-MgO route and saves unreviewed user cost assumptions with worksheet-history integrity checks. The paper reports hydroxide precursor yield but not recovered/accepted MgO mass or accepted oxide yield, product grade/form, or a resolved calcination air-flow basis; the worksheet computes no total cost. This does not establish a specimen/structure join, manufacturing feasibility, scientific qualification, or compiler/browser admission.
+
 ## First bounded step
 
 Before scientific code changes, prepare the reuse map and acceptance contract

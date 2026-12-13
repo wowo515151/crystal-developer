@@ -1,0 +1,185 @@
+import type { JsonRecord } from '../../contracts/generated/dtos.js';
+import { canonicalPackJson } from './pack.ts';
+
+export const mgoRouteReferenceId = 'literature-route:mgo:glinski-2022:batch-ii-fraction-ii';
+export const mgoCostCategories = ['input-materials', 'reagents-consumables', 'energy', 'equipment', 'labor', 'utilities-waste', 'quality-control'] as const;
+export type MgoCostCategory = typeof mgoCostCategories[number];
+export interface MgoCostWorksheetInput {
+  readonly currency: string | null; readonly priceDate: string | null; readonly location: string | null;
+  readonly batchCostAssumptions: Readonly<Record<MgoCostCategory, string | null>>;
+}
+export interface MgoCostWorksheetFormValues {
+  readonly currency: string; readonly priceDate: string; readonly location: string; readonly rationale: string;
+  readonly batchCostAssumptions: Readonly<Record<MgoCostCategory, string>>;
+}
+const record = (value: unknown): value is Record<string, unknown> => Boolean(value && typeof value === 'object' && !Array.isArray(value));
+const decimal = (value: string): boolean => /^(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(value) && value.replace('.', '').length <= 80;
+function fail(message: string): never { throw Object.assign(new Error(message), { code: 'VALIDATION_FAILED' }); }
+
+/** Source-series evidence only. No output is mapped to the computed JVASP-116 structure or specimen. */
+export function buildMgoLiteratureRouteReference(): JsonRecord {
+  return {
+    kind: 'literature-process-route-reference', version: 1, id: mgoRouteReferenceId,
+    source: {
+      authors: ['Marek Gliński', 'Agnieszka Czajka', 'Urszula Ulkowska', 'Ewa M. Iwanek', 'Dariusz Łomot', 'Zbigniew Kaszkur'],
+      title: 'A Hands-on Guide to the Synthesis of High-Purity and High-Surface-Area Magnesium Oxide',
+      journal: 'Catalysts', year: 2022, volume: 12, issue: 12, article: 1595, doi: '10.3390/catal12121595',
+      url: 'https://www.mdpi.com/2073-4344/12/12/1595', version: 'publisher Version of Record, 2022-12-06',
+      license: 'CC BY 4.0', retrievedAs: 'publisher HTML, 2026-12-13', locators: ['Results 2.1.1', 'Results 2.1.2', 'Materials and Methods 3.1.2', 'Materials and Methods 3.3'],
+    },
+    identity: {
+      composition: 'MgO', phaseLabel: 'periclase', phaseEvidence: 'source-series evidence: the paper reports periclase-only XRD for MgO-T samples calcined at 673 K and above, including MgO-873',
+      sourceSpecimenJoin: 'unknown', task0Structure: 'JARVIS JVASP-116 computed MgO structural record', task0Join: 'not-admitted',
+      reason: 'A source-series phase result does not identify an individual specimen or prove identity with a computed structure record.',
+    },
+    route: {
+      profile: 'documentary purification/regeneration route; non-executable',
+      input: { material: 'commercial MgO', quantity: '180', unit: 'g', supplierAssay: 'at least 97% MgO', water: '2 L redistilled', vesselCapacity: '5 L glass reactor', sourceLocator: '§3.1.2; §2.1.1' },
+      reportedOperations: [
+        { operation: 'acid dissolution and filtration', inputs: 'water and nitric acid', acidQuantity: '540', acidUnit: 'mL', acidConcentration: '68%', locator: '§3.1.2' },
+        { operation: 'impurity precipitation and separation', reagent: '25% aqueous ammonia', quantity: '130', unit: 'mL', retainedFraction: 'Batch II fraction I is discarded', locator: '§3.1.2' },
+        { operation: 'hydroxide precipitation', reagent: '25% aqueous ammonia', quantity: '1.2', unit: 'L', additionTime: '8 h', product: 'Batch II fraction II Mg(OH)2', locator: '§3.1.2' },
+        { operation: 'aging and washing', agingTime: '1 week', washDescription: '25 portions × 1 L redistilled water', locator: '§3.1.2' },
+        { operation: 'drying', temperatures: ['313', '353', '393'], temperatureUnit: 'K', durationAtEach: '24', durationUnit: 'h', locator: '§3.1.2' },
+        { operation: 'intermediate forming', description: 'Mg(OH)2 powder pressed at 10 MPa, crushed and sieved; 0.16–0.40 mm hydroxide grains were selected', finalProductForm: 'not a final MgO pellet', locator: '§3.1.2' },
+        { operation: 'calcination', characterizationCharge: '5', chargeUnit: 'g Mg(OH)2', temperature: '873', temperatureUnit: 'K', airTime: '1', airTimeUnit: 'h', nitrogenTime: '5', nitrogenTimeUnit: 'h',
+          airFlow: { status: 'unknown-conflicting-source-values', locators: ['§3.1.2 reports 20 L/h', '§3.3 reports 3 L/h for selected-temperature samples'] },
+          nitrogenFlow: '3 L/h as source-reported condition', energyUse: 'unknown; no derivation from flow/temperature', locator: '§3.1.2; §3.3' },
+      ],
+      nominalChemistry: { transition: 'Mg(OH)2 -> MgO + H2O', basis: 'formula-level nominal stoichiometry for the reported thermal decomposition', status: 'not a measured conversion, recovered mass, or isolated yield' },
+      intermediateOutput: { material: 'Mg(OH)2', quantity: '165', unit: 'g', fraction: 'Batch II fraction II', reportedYield: '63.3% based on MgO', interpretation: 'source-reported hydroxide precursor yield only; not recovered MgO yield', locator: '§3.1.2' },
+      oxideOutput: { material: 'MgO-T / MgO-873', reportedCharge: '5 g Mg(OH)2', recoveredMass: null, acceptedMass: null, sourceFormLabel: 'MgO sample/powder', finalParticleSize: null, usableCut: null, locator: '§2.1.1–2.1.2; §3.1.2' },
+    },
+    quality: {
+      phaseEvidence: 'source-series XRD; periclase-only phase reported for 673 K and higher, including MgO-873',
+      impurityEvidence: { locator: '§2.1.1; batch II fraction II MgO-873 powder', reportedTraceElementsPpm: { Si: '410', B: '85', Fe: '35', Ca: '20', Mn: '15', Al: '12', Cu: '5' },
+        reportedAnionsPpm: { chloride: '80', sulfate: '7', phosphate: '4' }, limitation: 'method/sample-specific trace results; no complete accepted-grade assay or total-purity result' },
+      completeChemicalAssay: 'unknown', acceptanceSpecification: 'unknown', porosityDensity: 'unknown', finalDimensions: 'unknown',
+    },
+    processAssessment: { state: 'documentary-only', executable: false, feasibility: 'unknown', conversion: 'unknown', MgORecovery: 'unknown', acceptance: 'unknown', wasteLedger: 'incomplete', scaleUp: 'unknown' },
+    economicEligibility: {
+      acceptedBasis: 'kg of accepted periclase MgO powder with a separately supplied product specification', status: 'not-evaluated-missing-inputs', completeness: 'unknown',
+      financialRankable: false, costPerAcceptedKg: { status: 'unknown', reasons: ['Final recovered/accepted MgO mass is not reported.', 'No dated input valuations or process cost rates are supplied.'] },
+      missing: ['final MgO recovered mass', 'accepted yield and grade/form', 'resolved operating basis for the conflicting air flow', 'measured energy', 'dated input prices and inventory valuation', 'equipment', 'labor', 'utilities', 'waste treatment', 'quality control', 'currency', 'location', 'price date', 'annual scale/utilization'],
+    },
+    provenance: { status: 'source-attributed-summary', sourceUrl: 'https://www.mdpi.com/2073-4344/12/12/1595', doi: '10.3390/catal12121595', license: 'CC BY 4.0', limitations: ['Paraphrased evidence summary; not lab instructions.', 'Source-series evidence is not an individual specimen-to-computed-structure join.', 'Source data do not establish a complete accepted yield or manufacturing cost.'] },
+  };
+}
+
+export async function sealMgoLiteratureRouteReference(hashText: (text: string) => Promise<string>): Promise<JsonRecord> {
+  const body = buildMgoLiteratureRouteReference();
+  return { ...body, bindingSHA256: await hashText(canonicalPackJson(body)) };
+}
+
+export async function verifyMgoLiteratureRouteReference(value: unknown, hashText: (text: string) => Promise<string>): Promise<boolean> {
+  if (!record(value) || value.kind !== 'literature-process-route-reference' || value.version !== 1 || value.id !== mgoRouteReferenceId || typeof value.bindingSHA256 !== 'string') return false;
+  const { bindingSHA256, ...body } = value;
+  if (!/^[a-f0-9]{64}$/.test(bindingSHA256)) return false;
+  try { return canonicalPackJson(body) === canonicalPackJson(buildMgoLiteratureRouteReference()) && await hashText(canonicalPackJson(body)) === bindingSHA256; }
+  catch { return false; }
+}
+
+export function buildMgoCostWorksheet(input: MgoCostWorksheetInput, version: number, assumptions: string): JsonRecord {
+  if (!Number.isSafeInteger(version) || version < 1 || version > 100) fail('Cost worksheet version is outside the bounded project history.');
+  if (!record(input.batchCostAssumptions) || Object.keys(input.batchCostAssumptions).sort().join(',') !== [...mgoCostCategories].sort().join(',')) fail('Cost worksheet categories do not match the bounded MgO case.');
+  if (input.currency !== null && (typeof input.currency !== 'string' || !['CAD', 'USD', 'EUR', 'GBP', 'JPY', 'AUD', 'CNY', 'CHF'].includes(input.currency))) fail('Choose an explicit supported currency or leave it unknown.');
+  if (input.priceDate !== null && (typeof input.priceDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(input.priceDate) || !Number.isFinite(Date.parse(input.priceDate)) || new Date(input.priceDate).toISOString().slice(0, 10) !== input.priceDate)) fail('Enter a valid explicit price date or leave it unknown.');
+  if (input.location !== null && (typeof input.location !== 'string' || !input.location.trim() || input.location.length > 256)) fail('Enter a bounded location or leave it unknown.');
+  if (typeof assumptions !== 'string' || assumptions.length > 1000) fail('Cost assumption rationale exceeds the bounded note size.');
+  const lineItems = mgoCostCategories.map(category => {
+    const value = input.batchCostAssumptions[category];
+    if (value !== null && (typeof value !== 'string' || !decimal(value) || value.length > 83)) fail('Batch-cost assumptions must be finite nonnegative decimal strings.');
+    if (/^0(?:\.0+)?$/.test(value ?? '') && !assumptions.trim()) fail('Explicit zero cost assumptions require a rationale.');
+    return { category, value, status: value === null ? 'unknown' : 'user-assumption', currency: value === null ? null : input.currency,
+      basis: 'user-entered cost per declared study batch; accepted MgO mass is not established', review: 'unreviewed' };
+  });
+  const missing = [
+    ...(input.currency === null ? ['currency'] : []), ...(input.priceDate === null ? ['priceDate'] : []), ...(input.location === null ? ['location'] : []),
+    ...lineItems.filter(item => item.value === null).map(item => item.category), 'actual-recovered-MgO-mass', 'accepted-MgO-grade-and-form',
+    'measured-or-qualified-energy', 'cost-to-accepted-output-mapping', 'resolved-calcination-air-flow',
+  ];
+  return {
+    kind: 'mgo-process-cost-worksheet', version, id: mgoRouteReferenceId + ':cost:v' + version, routeReferenceId: mgoRouteReferenceId,
+    authority: 'user-input', review: 'unreviewed', label: 'base', currency: input.currency, priceDate: input.priceDate, location: input.location,
+    batchCostAssumptions: lineItems, rationale: assumptions,
+    productBasis: 'accepted kg of periclase MgO powder; user must supply the actual accepted mass and grade/form',
+    reportedRouteOutput: { status: 'unknown', reason: 'The paper reports a 5 g Mg(OH)2 calcination charge but not recovered MgO mass.' },
+    result: { status: 'not-evaluated', completeness: 'unknown', financiallyRankable: false, costTotal: null, costPerAcceptedKg: null, missing },
+    limitations: ['User assumptions are not supplier quotations.', 'No cost arithmetic or financial ranking is performed by this evidence worksheet.', 'An assumption cannot fill the source-reported missing MgO output or settle the source air-flow discrepancy.'],
+  };
+}
+
+export function validateMgoCostWorksheet(value: unknown): boolean {
+  if (!record(value) || !Array.isArray(value.batchCostAssumptions)) return false;
+  try {
+    const assumptions: Record<MgoCostCategory, string | null> = Object.fromEntries(mgoCostCategories.map((category, index) => {
+      const item = value.batchCostAssumptions[index];
+      if (!record(item) || item.category !== category || typeof item.value !== 'string' && item.value !== null) fail('Invalid saved cost assumption row.');
+      return [category, item.value as string | null];
+    })) as Record<MgoCostCategory, string | null>;
+    const expected = buildMgoCostWorksheet({ currency: value.currency as string | null, priceDate: value.priceDate as string | null,
+      location: value.location as string | null, batchCostAssumptions: assumptions }, Number(value.version), value.rationale as string);
+    return canonicalPackJson(value) === canonicalPackJson(expected);
+  } catch { return false; }
+}
+
+/** Validate the entire saved history in document order; on any conflict, keep the source records but present none as valid. */
+export interface MgoCostWorksheetHistory {
+  readonly valid: boolean; readonly worksheets: readonly JsonRecord[]; readonly issues: readonly string[]; readonly recordCount: number; readonly invalidPositions: readonly number[];
+}
+
+export function validateMgoCostWorksheetHistory(authoredRecords: readonly unknown[]): MgoCostWorksheetHistory {
+  const candidates = authoredRecords.filter(value => record(value) && value.kind === 'mgo-process-cost-worksheet');
+  const issues: string[] = [];
+  const invalidPositions: number[] = [];
+  if (candidates.length > 100) issues.push('Cost worksheet history exceeds the 100-version limit.');
+  const seenIds = new Set<string>(), seenVersions = new Set<number>();
+  for (let index = 0; index < Math.min(candidates.length, 100); index += 1) {
+    const value = candidates[index];
+    if (!record(value) || value.routeReferenceId !== mgoRouteReferenceId) {
+      const routeId = record(value) && typeof value.routeReferenceId === 'string' ? value.routeReferenceId.slice(0, 80) : '(missing or invalid)';
+      issues.push(`Worksheet ${index + 1} has a mismatched route reference ID (${routeId}).`);
+      invalidPositions.push(index + 1);
+      continue;
+    }
+    if (!validateMgoCostWorksheet(value)) {
+      const id = typeof value.id === 'string' ? value.id.slice(0, 80) : '(missing or invalid)';
+      issues.push(`Worksheet ${index + 1} (${id}) failed row or record validation.`);
+      invalidPositions.push(index + 1);
+      continue;
+    }
+    const id = String(value.id), version = Number(value.version);
+    if (seenIds.has(id)) { issues.push(`Worksheet ${index + 1} duplicates ID ${id.slice(0, 80)}.`); invalidPositions.push(index + 1); }
+    if (seenVersions.has(version)) { issues.push(`Worksheet ${index + 1} duplicates version ${version}.`); invalidPositions.push(index + 1); }
+    seenIds.add(id); seenVersions.add(version);
+    if (version !== index + 1) { issues.push(`Worksheet at document position ${index + 1} has version ${version}; history must be contiguous and ordered from version 1.`); invalidPositions.push(index + 1); }
+  }
+  const valid = issues.length === 0;
+  return { valid, worksheets: Object.freeze(valid ? [...candidates] as JsonRecord[] : []), issues: Object.freeze(issues), recordCount: candidates.length,
+    invalidPositions: Object.freeze([...new Set(invalidPositions)]) };
+}
+
+/** Plan one append only from a fully valid, ordered history; identical latest input reuses its existing record. */
+export function prepareMgoCostWorksheetAppend(history: MgoCostWorksheetHistory, input: MgoCostWorksheetInput, rationale: string): { readonly worksheet: JsonRecord; readonly created: boolean } {
+  if (!history.valid) fail(`Cannot append to invalid worksheet history: ${history.issues.join(' ')}`);
+  const lastWorksheet = history.worksheets.at(-1);
+  if (lastWorksheet) {
+    const sameVersion = buildMgoCostWorksheet(input, Number(lastWorksheet.version), rationale);
+    if (canonicalPackJson(lastWorksheet) === canonicalPackJson(sameVersion)) return { worksheet: lastWorksheet, created: false };
+  }
+  const nextVersion = lastWorksheet ? Number(lastWorksheet.version) + 1 : 1;
+  if (nextVersion > 100) fail('MgO cost worksheet history reached the 100-version limit.');
+  return { worksheet: buildMgoCostWorksheet(input, nextVersion, rationale), created: true };
+}
+
+/** Convert one already-validated saved worksheet to editable form values; invalid/missing data maps to blank user inputs. */
+export function initializeMgoCostWorksheetForm(value: unknown): MgoCostWorksheetFormValues {
+  const batchCostAssumptions = Object.fromEntries(mgoCostCategories.map(category => [category, ''])) as Record<MgoCostCategory, string>;
+  if (!validateMgoCostWorksheet(value) || !record(value)) return { currency: '', priceDate: '', location: '', rationale: '', batchCostAssumptions };
+  for (const category of mgoCostCategories) {
+    const line = (value.batchCostAssumptions as Array<Record<string, unknown>>).find(item => item.category === category);
+    batchCostAssumptions[category] = typeof line?.value === 'string' ? line.value : '';
+  }
+  return { currency: typeof value.currency === 'string' ? value.currency : '', priceDate: typeof value.priceDate === 'string' ? value.priceDate : '',
+    location: typeof value.location === 'string' ? value.location : '', rationale: typeof value.rationale === 'string' ? value.rationale : '', batchCostAssumptions };
+}

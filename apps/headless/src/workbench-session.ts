@@ -16,6 +16,7 @@ import { hostMethods, limits as automationLimits } from './automation-profile.mj
 import { tutorialStudy, tutorialStructure } from '../../web/src/tutorial.ts';
 import type { R1Workbench, R1WorkbenchOptions } from './r1-workbench.ts';
 import type { SharedMaterialStudySelection } from '../../../packages/data/src/shared-material-study.ts';
+import type { MgoCostWorksheetInput } from '../../../packages/data/src/mgo-process-reference.ts';
 import type { R1NativeRun, R1View } from './r1-native.ts';
 import type { ProjectRun, ProjectState } from '../../../packages/projects/src/store.ts';
 import type { R1Imports } from './r1-imports.ts';
@@ -48,7 +49,8 @@ export interface WorkbenchSnapshot {
   readonly views: readonly WorkbenchView[]; readonly logs: readonly NativeLog[];
   readonly project?: { readonly id: string; readonly revision: number; readonly durability: 'memory' | 'indexeddb'; readonly unsaved: boolean; readonly warning?: string;
     readonly sourceHash: string; readonly inputHash: string; readonly packs: readonly { readonly id: string; readonly version: string; readonly manifestSHA256: string }[];
-    readonly sharedMaterialStudies: readonly JsonRecord[]; readonly sharedMaterialStudyIssues: readonly JsonRecord[] };
+    readonly sharedMaterialStudies: readonly JsonRecord[]; readonly sharedMaterialStudyIssues: readonly JsonRecord[];
+    readonly mgoProcessRouteReferences: readonly JsonRecord[]; readonly mgoProcessCostWorksheets: readonly JsonRecord[]; readonly mgoProcessCostIssues: readonly JsonRecord[] };
   readonly durability: 'memory' | 'indexeddb'; readonly error?: string;
 }
 export async function createWorkbenchSession(options: WorkbenchOptions): Promise<WorkbenchSession> {
@@ -261,6 +263,9 @@ export class WorkbenchSession {
       sourceHash: saved.source.hash, inputHash: saved.input.hash, packs: saved.packs.map(pack => ({ ...pack })),
       sharedMaterialStudies: this.#r1?.sharedMaterialStudyReadback.records ?? [],
       sharedMaterialStudyIssues: this.#r1?.sharedMaterialStudyReadback.issues ?? [],
+      mgoProcessRouteReferences: this.#r1?.mgoProcessReadback.routes ?? [],
+      mgoProcessCostWorksheets: this.#r1?.mgoProcessReadback.worksheets ?? [],
+      mgoProcessCostIssues: this.#r1?.mgoProcessReadback.issues ?? [],
       ...(state.warning ? { warning: state.warning } : {}) };
   }
   #syncProject(): void { if (this.#r1) this.#update({ project: this.#projectState(this.#r1.state) }); }
@@ -277,6 +282,18 @@ export class WorkbenchSession {
       this.#syncProject();
       const revision = saved.state.project.revisions.at(-1)!;
       return { record: saved.record, projectId: saved.state.project.id, revision: saved.state.project.revision,
+        revisionHash: revision.hash, durability: saved.state.durability, created: saved.created };
+    })());
+  }
+  saveMgoLiteratureRouteReference(input: MgoCostWorksheetInput, rationale: string): Promise<{ route: JsonRecord; worksheet: JsonRecord; projectId: string; revision: number; revisionHash: string; durability: 'memory' | 'indexeddb'; created: boolean }> {
+    if (this.#disposed || !this.#r1) throw new AutomationFault('UNAVAILABLE', 'An active native R1 project is required.');
+    if (this.#snapshot.busy) throw new AutomationFault('RESOURCE_LIMIT', 'Wait for the active run before saving route evidence.');
+    const expectedRevision = this.#r1.state.project.revision;
+    return this.#track((async () => {
+      const saved = await this.#r1!.saveMgoLiteratureRouteReference(input, rationale, expectedRevision);
+      this.#syncProject();
+      const revision = saved.state.project.revisions.at(-1)!;
+      return { route: saved.route, worksheet: saved.worksheet, projectId: saved.state.project.id, revision: saved.state.project.revision,
         revisionHash: revision.hash, durability: saved.state.durability, created: saved.created };
     })());
   }

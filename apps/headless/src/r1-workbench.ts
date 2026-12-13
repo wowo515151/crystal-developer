@@ -12,6 +12,7 @@ import * as validators from '../../../packages/contracts/generated/validators.mj
 import { limits as automationLimits } from './automation-profile.mjs';
 import { assertProjectImportCompatible } from './project-import-compat.ts';
 import { bindSharedMaterialStudy, findReusableSharedMaterialStudy, sealSharedMaterialStudy, verifySharedMaterialStudyRecord, type SharedMaterialStudySelection } from '../../../packages/data/src/shared-material-study.ts';
+import { mgoRouteReferenceId, prepareMgoCostWorksheetAppend, sealMgoLiteratureRouteReference, validateMgoCostWorksheetHistory, verifyMgoLiteratureRouteReference, type MgoCostWorksheetInput } from '../../../packages/data/src/mgo-process-reference.ts';
 import { canonicalPackJson } from '../../../packages/data/src/pack.ts';
 import { catalogueSnapshot, type NativeCatalogue } from '../../../packages/data/src/catalogue.ts';
 
@@ -35,6 +36,7 @@ export class R1Workbench {
   #backend: ProjectBackend; #authorized = new Map<string, { summary: ArtifactSummary; source: SourceSnapshot }>();
   #sharedStudyCatalogue?: NativeCatalogue;
   #sharedStudyReadback: { readonly records: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } = { records: [], issues: [] };
+  #mgoProcessReadback: { readonly routes: readonly JsonRecord[]; readonly worksheets: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } = { routes: [], worksheets: [], issues: [] };
   constructor(project: WorkbenchProjectSession, environment: BrowserR1Environment, backend: ProjectBackend, options: R1WorkbenchOptions, restore: boolean, warnings: string[]) {
     this.project = project; this.environment = environment; this.#backend = backend; this.identity = Object.freeze({ ...options.identity }); this.warnings = Object.freeze(warnings);
     if (restore) for (const run of project.state.project.runs) for (const summary of run.artifacts) this.#authorized.set(summary.id, { summary, source: run.source });
@@ -42,6 +44,7 @@ export class R1Workbench {
   }
   get state(): ProjectState { return this.project.state; }
   get sharedMaterialStudyReadback(): { readonly records: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } { return this.#sharedStudyReadback; }
+  get mgoProcessReadback(): { readonly routes: readonly JsonRecord[]; readonly worksheets: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } { return this.#mgoProcessReadback; }
   get input(): InputSnapshot { return this.project.document.input; }
   #assertBindings(): void {
     if (!samePacks(this.project.document.packs, this.environment.packs)) mismatch('Saved pack versions/hashes differ from the native environment; reopen with exact dependencies');
@@ -126,6 +129,39 @@ export class R1Workbench {
     await this.refreshSharedMaterialStudyReadback();
     return { record: same ?? savedRecord, state: appended.state, created: !same };
   }
+  async refreshMgoProcessReadback(): Promise<void> {
+    const authored = this.project.document.authoredRecords;
+    const routeCandidates = authored.filter(value => value.kind === 'literature-process-route-reference' && value.id === mgoRouteReferenceId);
+    const worksheetHistory = validateMgoCostWorksheetHistory(authored);
+    const routes: JsonRecord[] = [], worksheets: JsonRecord[] = [], issues: JsonRecord[] = [];
+    if (routeCandidates.length > 1) issues.push({ kind: 'route-reference', status: 'invalid', reason: 'Duplicate immutable route reference entries are present.' });
+    for (const value of routeCandidates) {
+      if (await verifyMgoLiteratureRouteReference(value, this.environment.services.hashText)) routes.push(value);
+      else issues.push({ kind: 'route-reference', status: 'invalid', reason: 'Route reference integrity/source-scope validation failed; saved bytes were not changed.' });
+    }
+    if (!worksheetHistory.valid) issues.push({ kind: 'cost-worksheet', status: 'invalid', reason: worksheetHistory.issues.join(' '),
+      preservedRecordCount: worksheetHistory.recordCount, affectedPositions: worksheetHistory.invalidPositions });
+    else if (worksheetHistory.recordCount && routes.length !== 1) issues.push({ kind: 'cost-worksheet', status: 'invalid', reason: 'A source-bound route reference is required before its separate cost worksheet can be read.',
+      preservedRecordCount: worksheetHistory.recordCount });
+    else if (routes.length === 1) worksheets.push(...worksheetHistory.worksheets);
+    this.#mgoProcessReadback = { routes: Object.freeze(routes), worksheets: Object.freeze(worksheets), issues: Object.freeze(issues) };
+  }
+  async saveMgoLiteratureRouteReference(input: MgoCostWorksheetInput, rationale: string, expectedProjectRevision: number): Promise<{ route: JsonRecord; worksheet: JsonRecord; state: ProjectState; created: boolean }> {
+    const route = await sealMgoLiteratureRouteReference(this.environment.services.hashText);
+    const authored = this.project.document.authoredRecords;
+    const priorRoutes = authored.filter(value => value.kind === 'literature-process-route-reference' && value.id === mgoRouteReferenceId);
+    if (priorRoutes.length > 1 || priorRoutes.length === 1 && !await verifyMgoLiteratureRouteReference(priorRoutes[0], this.environment.services.hashText)) mismatch('An existing MgO route reference is invalid; it was retained without replacement');
+    const savedRoute = priorRoutes[0] ?? route;
+    const worksheetHistory = validateMgoCostWorksheetHistory(authored);
+    if (!worksheetHistory.valid) mismatch(`An existing MgO cost worksheet history is invalid (${worksheetHistory.issues.join(' ')}); stored records remain unchanged`);
+    const plannedWorksheet = prepareMgoCostWorksheetAppend(worksheetHistory, input, rationale);
+    const worksheet = plannedWorksheet.worksheet;
+    const sameWorksheet = !plannedWorksheet.created;
+    const additions = [...(priorRoutes.length ? [] : [savedRoute]), ...(sameWorksheet ? [] : [worksheet])];
+    const appended = await this.project.appendAuthoredRecords(expectedProjectRevision, additions);
+    await this.refreshMgoProcessReadback();
+    return { route: savedRoute, worksheet, state: appended.state, created: priorRoutes.length === 0 };
+  }
   validateInputs(inputs: JsonRecord): void {
     inspectJson(inputs, { maxBytes: 524288, maxDepth: 64, maxNodes: 100000 });
     const values = inputs.costScenarios;
@@ -198,6 +234,7 @@ export async function createR1Workbench(options: R1WorkbenchOptions, signal: Abo
     if (signal.aborted) throw Object.assign(new Error('Workbench startup cancelled'), { code: 'CANCELLED' });
     const workbench = new R1Workbench(project, environment, backend, options, selected.action === 'open', warnings);
     await workbench.refreshSharedMaterialStudyReadback();
+    await workbench.refreshMgoProcessReadback();
     return workbench;
   } catch (error) { await backend?.close?.(); environment.close(); throw error; }
 }

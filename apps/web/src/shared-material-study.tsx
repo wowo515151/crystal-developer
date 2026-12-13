@@ -1,11 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { JsonRecord } from '../../../packages/contracts/generated/dtos.js';
 import type { SharedMaterialStudySelection } from '../../../packages/data/src/shared-material-study.ts';
+import { initializeMgoCostWorksheetForm, mgoCostCategories, type MgoCostCategory, type MgoCostWorksheetInput } from '../../../packages/data/src/mgo-process-reference.ts';
 import type { WorkbenchSession, WorkbenchSnapshot } from '../../headless/src/workbench-session.ts';
 
 type Choice = JsonRecord & { phaseId: string; structureId: string; formulaLabel: string; phaseLabel: string };
 const pretty = (value: unknown) => JSON.stringify(value, null, 2);
 const row = (value: unknown): Record<string, unknown> => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
+const costLabels: Record<MgoCostCategory, string> = {
+  'input-materials': 'Input materials', 'reagents-consumables': 'Reagents and consumables', energy: 'Energy', equipment: 'Equipment',
+  labor: 'Labor', 'utilities-waste': 'Utilities and waste', 'quality-control': 'Quality control',
+};
+const blankMgoCostForm = () => initializeMgoCostWorksheetForm(undefined);
 
 export function SharedMaterialStudy({ session, project, busy }: {
   session: WorkbenchSession; project: NonNullable<WorkbenchSnapshot['project']>; busy: boolean;
@@ -15,6 +21,14 @@ export function SharedMaterialStudy({ session, project, busy }: {
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [costCurrency, setCostCurrency] = useState(blankMgoCostForm().currency);
+  const [costPriceDate, setCostPriceDate] = useState(blankMgoCostForm().priceDate);
+  const [costLocation, setCostLocation] = useState(blankMgoCostForm().location);
+  const [costRationale, setCostRationale] = useState(blankMgoCostForm().rationale);
+  const [costAssumptions, setCostAssumptions] = useState<Record<MgoCostCategory, string>>({ ...blankMgoCostForm().batchCostAssumptions });
+  const activeFormProjectId = useRef(project.id);
+  const hydratedMgoProjects = useRef(new Set<string>());
+  const editedMgoProjects = useRef(new Set<string>());
   const values = useMemo(() => choices.map(value => ({ value: JSON.stringify([value.phaseId, value.structureId]), choice: value })), [choices]);
   useEffect(() => {
     let active = true;
@@ -23,6 +37,32 @@ export function SharedMaterialStudy({ session, project, busy }: {
     }).catch(failure => { if (active) setError(failure instanceof Error ? failure.message : String(failure)); });
     return () => { active = false; };
   }, [session, project.id]);
+  useEffect(() => {
+    const latest = project.mgoProcessCostWorksheets.at(-1);
+    const form = blankMgoCostForm();
+    if (activeFormProjectId.current !== project.id) {
+      activeFormProjectId.current = project.id;
+      if (latest) {
+        const saved = initializeMgoCostWorksheetForm(latest);
+        setCostCurrency(saved.currency); setCostPriceDate(saved.priceDate); setCostLocation(saved.location);
+        setCostRationale(saved.rationale); setCostAssumptions({ ...saved.batchCostAssumptions });
+        hydratedMgoProjects.current.add(project.id);
+      } else {
+        setCostCurrency(form.currency); setCostPriceDate(form.priceDate); setCostLocation(form.location);
+        setCostRationale(form.rationale); setCostAssumptions({ ...form.batchCostAssumptions });
+        hydratedMgoProjects.current.delete(project.id);
+      }
+      return;
+    }
+    if (!latest || hydratedMgoProjects.current.has(project.id)) return;
+    if (!editedMgoProjects.current.has(project.id)) {
+      const saved = initializeMgoCostWorksheetForm(latest);
+      setCostCurrency(saved.currency); setCostPriceDate(saved.priceDate); setCostLocation(saved.location);
+      setCostRationale(saved.rationale); setCostAssumptions({ ...saved.batchCostAssumptions });
+    }
+    hydratedMgoProjects.current.add(project.id);
+  }, [project.id, project.mgoProcessCostWorksheets]);
+  const markMgoFormEdited = () => { editedMgoProjects.current.add(project.id); };
   const save = async () => {
     const value = values.find(option => option.value === selected)?.choice;
     if (!value) return;
@@ -31,6 +71,16 @@ export function SharedMaterialStudy({ session, project, busy }: {
       const selection: SharedMaterialStudySelection = { phaseId: value.phaseId, structureId: value.structureId };
       const result = await session.saveSharedMaterialStudy(selection);
       setMessage(`${result.created ? 'Source binding saved' : 'Existing source binding confirmed'} in project revision ${result.revision} (${result.durability}). Revision SHA-256: ${result.revisionHash}`);
+    } catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); }
+    finally { setPending(false); }
+  };
+  const saveMgoRoute = async () => {
+    setPending(true); setError(''); setMessage('');
+    try {
+      const batchCostAssumptions = Object.fromEntries(mgoCostCategories.map(category => [category, costAssumptions[category].trim() || null])) as MgoCostWorksheetInput['batchCostAssumptions'];
+      const result = await session.saveMgoLiteratureRouteReference({ currency: costCurrency || null, priceDate: costPriceDate || null,
+        location: costLocation.trim() || null, batchCostAssumptions }, costRationale);
+      setMessage(`Literature route and separate user-input worksheet saved in project revision ${result.revision} (${result.durability}). No process or cost evaluation was run.`);
     } catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); }
     finally { setPending(false); }
   };
@@ -67,5 +117,32 @@ export function SharedMaterialStudy({ session, project, busy }: {
         <details><summary>Saved source lineage and unknowns</summary><pre>{pretty({ material, result: study.result, associations })}</pre></details>
       </details>;
     })}
+    <section aria-label="MgO literature process and cost reference" data-testid="mgo-process-cost-reference">
+      <h3>MgO literature process reference and cost worksheet</h3>
+      <p>This is the paper’s Batch II fraction-II commercial-MgO purification route. Its periclase phase result is source-series evidence; it is not joined to the selected computed structure or a measured specimen. The route is retained as documentation and cannot be executed.</p>
+      <p>The paper reports 165 g Mg(OH)₂ fraction II from 180 g commercial MgO, then a separate 5 g hydroxide calcination characterization charge. It does not report recovered or accepted MgO mass. Air-flow conditions conflict in the source, so no gas total or energy is derived. Product form, accepted grade and cost per accepted kg remain unknown.</p>
+      <fieldset disabled={pending || busy}>
+        <legend>User scenario assumptions · unreviewed</legend>
+        <p>Optional values are assumptions per declared study batch, not supplier quotes. The worksheet records them without computing a total or making the scenario financially rankable.</p>
+        <label htmlFor="mgo-cost-currency">Currency</label>
+        <select id="mgo-cost-currency" value={costCurrency} onChange={event => { markMgoFormEdited(); setCostCurrency(event.currentTarget.value); }}>
+          <option value="">Unknown / not entered</option>{['CAD', 'USD', 'EUR', 'GBP', 'JPY', 'AUD', 'CNY', 'CHF'].map(value => <option key={value}>{value}</option>)}
+        </select>
+        <label htmlFor="mgo-cost-date">Price date</label><input id="mgo-cost-date" type="date" value={costPriceDate} onChange={event => { markMgoFormEdited(); setCostPriceDate(event.currentTarget.value); }} />
+        <label htmlFor="mgo-cost-location">Location</label><input id="mgo-cost-location" value={costLocation} onChange={event => { markMgoFormEdited(); setCostLocation(event.currentTarget.value); }} placeholder="Unknown / not entered" />
+        <div className="project-actions">{mgoCostCategories.map(category => <label key={category} htmlFor={`mgo-cost-${category}`}>{costLabels[category]} · assumed cost per batch
+          <input id={`mgo-cost-${category}`} inputMode="decimal" value={costAssumptions[category]} onChange={event => { markMgoFormEdited(); const value = event.currentTarget.value; setCostAssumptions(previous => ({ ...previous, [category]: value })); }} placeholder="Unknown / not entered" />
+        </label>)}</div>
+        <label htmlFor="mgo-cost-rationale">Assumption basis / note</label><textarea id="mgo-cost-rationale" rows={2} value={costRationale} onChange={event => { markMgoFormEdited(); setCostRationale(event.currentTarget.value); }} placeholder="Optional user rationale; each amount remains unreviewed" />
+        <button type="button" onClick={() => void saveMgoRoute()}>Save route and cost assumptions</button>
+      </fieldset>
+      {project.mgoProcessCostIssues.map((issue, index) => <p className="project-warning" role="alert" key={index}>Stored route/cost evidence needs review. <code>{String(issue.reason ?? 'Validation issue')}</code></p>)}
+      {project.mgoProcessRouteReferences.map((reference, index) => <details key={`${String(reference.bindingSHA256)}-${index}`} data-testid="saved-mgo-route-reference">
+        <summary>MgO route reference · source-bound record</summary><pre>{pretty(reference)}</pre>
+      </details>)}
+      {project.mgoProcessCostWorksheets.map((worksheet, index) => <details key={`${String(worksheet.id)}-${index}`} data-testid="saved-mgo-cost-worksheet">
+        <summary>Cost worksheet v{String(worksheet.version)} · user input / unreviewed</summary><p>Result: not evaluated · accepted MgO output remains unknown · financially rankable: false.</p><pre>{pretty(worksheet)}</pre>
+      </details>)}
+    </section>
   </section>;
 }
