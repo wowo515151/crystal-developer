@@ -21,6 +21,8 @@ export function SharedMaterialStudy({ session, project, busy }: {
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [linkStudy, setLinkStudy] = useState('');
+  const [linkWorksheet, setLinkWorksheet] = useState('');
   const [costCurrency, setCostCurrency] = useState(blankMgoCostForm().currency);
   const [costPriceDate, setCostPriceDate] = useState(blankMgoCostForm().priceDate);
   const [costLocation, setCostLocation] = useState(blankMgoCostForm().location);
@@ -84,6 +86,15 @@ export function SharedMaterialStudy({ session, project, busy }: {
     } catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); }
     finally { setPending(false); }
   };
+  const saveReferenceLink = async () => {
+    if (!linkStudy || !linkWorksheet) return;
+    setPending(true); setError(''); setMessage('');
+    try {
+      const result = await session.saveStudyProcessReferenceLink(linkStudy, linkWorksheet);
+      setMessage(`${result.created ? 'Documentary reference link saved' : 'Existing documentary reference link confirmed'} in project revision ${result.revision} (${result.durability}). Physical join remains not admitted.`);
+    } catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); }
+    finally { setPending(false); }
+  };
   return <section className="project-strip" aria-label="Shared known-material study" data-testid="shared-material-study">
     <div className="project-status"><strong>Shared known-material study</strong><span className="fineprint">Bind one exact material record from the project’s registered real pack. Saving adds an immutable project revision.</span></div>
     <div className="project-actions">
@@ -117,6 +128,37 @@ export function SharedMaterialStudy({ session, project, busy }: {
         <details><summary>Saved source lineage and unknowns</summary><pre>{pretty({ material, result: study.result, associations })}</pre></details>
       </details>;
     })}
+    <section aria-label="Saved documentary provenance link" data-testid="study-process-reference-link">
+      <h3>Documentary provenance link</h3>
+      <p>This saved link records documentary / nominal MgO relevance only. It does not join the study to a physical phase, specimen, product form, property, or manufacturing result; physical join is not admitted.</p>
+      <fieldset disabled={pending || busy || !project.sharedMaterialStudies.length || !project.mgoProcessCostWorksheets.length}>
+        <legend>Link currently validated project records</legend>
+        <label htmlFor="study-process-link-study">Saved source study</label>
+        <select id="study-process-link-study" value={linkStudy} onChange={event => setLinkStudy(event.currentTarget.value)}>
+          <option value="">Choose a saved MgO source study</option>{project.sharedMaterialStudies.filter(study => row(study.material).formulaLabel === 'MgO').map(study => <option key={String(study.bindingSHA256)} value={String(study.bindingSHA256)}>MgO · {String(study.bindingSHA256).slice(0, 16)}</option>)}
+        </select>
+        <label htmlFor="study-process-link-worksheet">Saved cost worksheet</label>
+        <select id="study-process-link-worksheet" value={linkWorksheet} onChange={event => setLinkWorksheet(event.currentTarget.value)}>
+          <option value="">Choose a validated worksheet</option>{project.mgoProcessCostWorksheets.map(worksheet => <option key={String(worksheet.id)} value={String(worksheet.id)}>Worksheet v{String(worksheet.version)} · user assumptions</option>)}
+        </select>
+        <button type="button" onClick={() => void saveReferenceLink()} disabled={!linkStudy || !linkWorksheet}>Save documentary link</button>
+      </fieldset>
+      {project.studyProcessReferenceLinkIssues.map((issue, index) => <p className="project-warning" role="alert" key={index}>Saved link is inert because current same-project provenance did not validate. Original bytes remain unchanged. <code>{String(issue.reason ?? 'Validation issue')}</code></p>)}
+      {project.studyProcessReferenceLinks.map((link, index) => {
+        const linkWorksheet = row(link.worksheet);
+        const worksheet = project.mgoProcessCostWorksheets.find(value => value.id === linkWorksheet.id && value.version === linkWorksheet.version);
+        const subtotal = worksheet ? summarizeMgoCostWorksheet(worksheet) : undefined;
+        return <details key={`${String(link.bindingSHA256)}-${index}`} data-testid="saved-study-process-reference-link">
+          <summary>{String(link.label)} · saved provenance navigation</summary>
+          <p>Physical join: not admitted. No specimen, phase, property, cost total, or device claim is transferred.</p>
+          <p>Selected saved worksheet: {String(linkWorksheet.id ?? 'unknown')} · v{String(linkWorksheet.version ?? 'unknown')}.</p>
+          {subtotal && <p>Derived {subtotal.label.replaceAll('-', ' ')}: {subtotal.subtotal !== null && subtotal.currency !== null
+            ? `${subtotal.subtotal} ${subtotal.currency} per declared study batch`
+            : 'unavailable until currency and at least one valid entered amount are present'}; category coverage {subtotal.coveredCategories.length} of {mgoCostCategories.length}. This remains a partial subtotal.</p>}
+          <pre>{pretty(link)}</pre>
+        </details>;
+      })}
+    </section>
     <section aria-label="MgO literature process and cost reference" data-testid="mgo-process-cost-reference">
       <h3>MgO literature process reference and cost worksheet</h3>
       <p>This is the paper’s Batch II fraction-II commercial-MgO purification route. Its periclase phase result is source-series evidence; it is not joined to the selected computed structure or a measured specimen. The route is retained as documentation and cannot be executed.</p>

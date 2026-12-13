@@ -15,6 +15,7 @@ import { bindSharedMaterialStudy, findReusableSharedMaterialStudy, sealSharedMat
 import { mgoRouteReferenceId, prepareMgoCostWorksheetAppend, sealMgoLiteratureRouteReference, validateMgoCostWorksheetHistory, verifyMgoLiteratureRouteReference, type MgoCostWorksheetInput } from '../../../packages/data/src/mgo-process-reference.ts';
 import { canonicalPackJson } from '../../../packages/data/src/pack.ts';
 import { catalogueSnapshot, type NativeCatalogue } from '../../../packages/data/src/catalogue.ts';
+import { buildStudyProcessReferenceLink, resolveStudyProcessReferenceLinks } from '../../../packages/data/src/study-process-reference-link.ts';
 
 export interface R1WorkbenchOptions {
   readonly baseURL: string; readonly identity: WorkbenchBuildIdentity;
@@ -37,6 +38,7 @@ export class R1Workbench {
   #sharedStudyCatalogue?: NativeCatalogue;
   #sharedStudyReadback: { readonly records: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } = { records: [], issues: [] };
   #mgoProcessReadback: { readonly routes: readonly JsonRecord[]; readonly worksheets: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } = { routes: [], worksheets: [], issues: [] };
+  #studyProcessLinkReadback: { readonly links: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } = { links: [], issues: [] };
   constructor(project: WorkbenchProjectSession, environment: BrowserR1Environment, backend: ProjectBackend, options: R1WorkbenchOptions, restore: boolean, warnings: string[]) {
     this.project = project; this.environment = environment; this.#backend = backend; this.identity = Object.freeze({ ...options.identity }); this.warnings = Object.freeze(warnings);
     if (restore) for (const run of project.state.project.runs) for (const summary of run.artifacts) this.#authorized.set(summary.id, { summary, source: run.source });
@@ -45,6 +47,7 @@ export class R1Workbench {
   get state(): ProjectState { return this.project.state; }
   get sharedMaterialStudyReadback(): { readonly records: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } { return this.#sharedStudyReadback; }
   get mgoProcessReadback(): { readonly routes: readonly JsonRecord[]; readonly worksheets: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } { return this.#mgoProcessReadback; }
+  get studyProcessLinkReadback(): { readonly links: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } { return this.#studyProcessLinkReadback; }
   get input(): InputSnapshot { return this.project.document.input; }
   #assertBindings(): void {
     if (!samePacks(this.project.document.packs, this.environment.packs)) mismatch('Saved pack versions/hashes differ from the native environment; reopen with exact dependencies');
@@ -145,6 +148,31 @@ export class R1Workbench {
       preservedRecordCount: worksheetHistory.recordCount });
     else if (routes.length === 1) worksheets.push(...worksheetHistory.worksheets);
     this.#mgoProcessReadback = { routes: Object.freeze(routes), worksheets: Object.freeze(worksheets), issues: Object.freeze(issues) };
+    this.#studyProcessLinkReadback = await resolveStudyProcessReferenceLinks(authored, this.state.project.id,
+      this.#sharedStudyReadback.records, routes, worksheets, this.environment.services.hashText);
+  }
+  async saveStudyProcessReferenceLink(studyBindingSHA256: string, worksheetId: string, expectedProjectRevision: number): Promise<{ link: JsonRecord; state: ProjectState; created: boolean }> {
+    const currentRevision = this.state.project.revision;
+    if (currentRevision !== expectedProjectRevision) mismatch('Project revision changed before the documentary link was prepared');
+    await this.refreshSharedMaterialStudyReadback();
+    await this.refreshMgoProcessReadback();
+    const study = this.#sharedStudyReadback.records.find(value => value.bindingSHA256 === studyBindingSHA256
+      && jsonRecord(value.material) && value.material.formulaLabel === 'MgO');
+    const route = this.#mgoProcessReadback.routes.length === 1 ? this.#mgoProcessReadback.routes[0] : undefined;
+    const worksheet = this.#mgoProcessReadback.worksheets.find(value => value.id === worksheetId);
+    if (!study || !route || !worksheet) mismatch('Choose one currently revalidated project study and worksheet with its documentary MgO route');
+    const link = await buildStudyProcessReferenceLink(this.state.project.id, study, route, worksheet, this.environment.services.hashText);
+    const authored = this.project.document.authoredRecords;
+    const existing = authored.filter(value => value.kind === 'study-process-reference-link');
+    if (existing.length > 1) mismatch('Multiple documentary links are present; saved records were preserved without repair');
+    if (existing.length === 1 && canonicalPackJson(existing[0]) !== canonicalPackJson(link)) mismatch('A different documentary link is already saved; saved records were preserved');
+    const proposed = existing.length ? existing : [link];
+    const resolved = await resolveStudyProcessReferenceLinks([...authored.filter(value => value.kind !== 'study-process-reference-link'), ...proposed],
+      this.state.project.id, this.#sharedStudyReadback.records, this.#mgoProcessReadback.routes, this.#mgoProcessReadback.worksheets, this.environment.services.hashText);
+    if (resolved.links.length !== 1 || resolved.issues.length) mismatch('Documentary link references failed current project readback validation');
+    const appended = await this.project.appendAuthoredRecords(expectedProjectRevision, existing.length ? [] : [link]);
+    await this.refreshMgoProcessReadback();
+    return { link: existing[0] ?? link, state: appended.state, created: existing.length === 0 };
   }
   async saveMgoLiteratureRouteReference(input: MgoCostWorksheetInput, rationale: string, expectedProjectRevision: number): Promise<{ route: JsonRecord; worksheet: JsonRecord; state: ProjectState; created: boolean }> {
     const route = await sealMgoLiteratureRouteReference(this.environment.services.hashText);

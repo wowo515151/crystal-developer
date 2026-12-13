@@ -80,6 +80,8 @@ predictions require separate model admission and validation.
 
 One source-only workflow now retains a documentary Batch II fraction-II commercial-MgO route and saves unreviewed user cost assumptions with worksheet-history integrity checks. The paper reports hydroxide precursor yield but not recovered/accepted MgO mass or accepted oxide yield, product grade/form, or a resolved calcination air-flow basis; the worksheet computes no total cost. This does not establish a specimen/structure join, manufacturing feasibility, scientific qualification, or compiler/browser admission. A read-only exact partial subtotal of entered user assumptions is now available at source level with explicit currency, category coverage and missing-context diagnostics; saved manufacturing-cost totals remain null, and compiler, browser, scientific, process and accepted-product gaps remain pending.
 
+At source level, one immutable documentary nominal-MgO link per project binds an independently revalidated study to the canonical route, selected worksheet and derived partial subtotal; canonical study, route and worksheet records remain unchanged, `physicalJoin` stays `not-admitted`, copied links bound to another project remain inert, replacement or relink UI is not implemented, and runtime integration, compiler, browser and scientific validity remain unverified.
+
 ## First bounded step
 
 Before scientific code changes, prepare the reuse map and acceptance contract
