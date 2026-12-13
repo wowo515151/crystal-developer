@@ -732,11 +732,14 @@ el.sample.addEventListener('click', () => {
 });
 el.input.addEventListener('input', () => {
   updateGnmCorrelationControl(); updateNmaModeControl();
-  if (new URL(location.href).searchParams.get('solver') === 'molstar-tmalign' && (activeResult || activeController)) {
+  const solverId = new URL(location.href).searchParams.get('solver');
+  if (!(activeResult || activeController)) return;
+  if (solverId === 'molstar-tmalign') {
     clearOutput('Input changed. Cached Molstar views were cleared; run again to align the new traces.');
-  }
-  if (new URL(location.href).searchParams.get('solver') === 'openchemlib-mmff94' && (activeResult || activeController)) {
+  } else if (solverId === 'openchemlib-mmff94') {
     clearOutput('Input changed. Review it, then run the solver to create a new conformer sample.');
+  } else {
+    clearOutput('Input changed. The previous result was cleared; run the solver for the edited input.');
   }
 });
 el.gnmCorrelationReference.addEventListener('change', () => setGnmCorrelationReference(el.gnmCorrelationReference.value));

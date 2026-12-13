@@ -226,6 +226,66 @@ test('OpenChemLib cached view selection keeps human, script, raw, export, and sc
   assert.equal(harness.elements.get('openchemlib-view-control').hidden, true);
 });
 
+test('input edits invalidate current outputs and cancel pending work for registered OCL, QFT, and OpenMM routes', async () => {
+  for (const id of ['openchemlib-mmff94', 'qft-rhf-sto3g', 'openmm-lj-pair']) {
+    const registered = registryGetSolver(id);
+    assert.ok(registered, `${id} must be a current registered route`);
+    let pendingSignal = null;
+    let runCount = 0;
+    const entry = {
+      ...registered,
+      run(input, { signal } = {}) {
+        runCount++;
+        if (input?.pending === true) return new Promise((resolve, reject) => {
+          pendingSignal = signal;
+          const abort = () => reject(new DOMException('Fake route cancelled on edited input.', 'AbortError'));
+          if (signal?.aborted) abort(); else signal?.addEventListener('abort', abort, { once: true });
+        });
+        if (id === 'openchemlib-mmff94') return Promise.resolve(mockOclEnsembleResult());
+        return Promise.resolve({
+          summary: `${id} owned fake result`,
+          metrics: [{ label: 'Fake route metric', value: 42, units: 'fixture units' }],
+          structure: { format: 'xyz', label: `${id} fake geometry`, units: 'angstrom', data: ['2', 'route fixture', 'H 0 0 0', 'H 1 0 0'].join(LF) },
+          provenance: { engine: 'owned injected fake', method: 'lifecycle-only fixture' },
+        });
+      },
+    };
+    const harness = makeAppHarness(appSource, { entry });
+    const result = await harness.api.run(id, { mode: 'success' });
+    assert.equal(runCount, 1);
+    assert.equal(harness.api.getState().result.summary, result.summary);
+    assert.match(harness.elements.get('raw-output').textContent, /owned fake result|Bounded sample/u);
+    assert.match(visibleState(harness).metricText, /42|Selected minimized total energy/u);
+    assert.equal(harness.viewer.models.at(-1).data, result.structure.data);
+    assert.equal(harness.elements.get('export-button').disabled, false);
+    await harness.elements.get('export-button').click();
+    assert.deepEqual(JSON.parse(harness.blobs.at(-1).parts[0]), harness.api.getState().result);
+
+    const clearCount = harness.viewer.clearCount;
+    harness.elements.get('input-json').value = '{"mode":"edited"}';
+    harness.elements.get('input-json').listeners.get('input')();
+    let state = visibleState(harness);
+    assert.equal(state.result, null, `${id}: edited input must not leave the prior API result current`);
+    assert.equal(state.raw, '{}', `${id}: raw output must be cleared`);
+    assert.equal(state.exportDisabled, true, `${id}: export must be disabled`);
+    assert.match(state.metricsHtml, /No numeric results yet/u, `${id}: numeric output must be cleared`);
+    assert.equal(state.viewerStatus, 'NO MODEL', `${id}: prior 3D result must be cleared`);
+    assert.equal(harness.viewer.clearCount, clearCount + 1, `${id}: the viewer scene must be cleared`);
+
+    const pending = harness.api.run(id, { pending: true });
+    assert.equal(pendingSignal?.aborted, false, `${id}: fake run should be pending`);
+    harness.elements.get('input-json').value = '{"mode":"edited-again"}';
+    harness.elements.get('input-json').listeners.get('input')();
+    assert.equal(pendingSignal.aborted, true, `${id}: editing must abort work for the prior input`);
+    await assert.rejects(pending, { name: 'AbortError' });
+    state = visibleState(harness);
+    assert.equal(state.result, null);
+    assert.equal(state.raw, '{}');
+    assert.equal(state.exportDisabled, true);
+    assert.equal(state.viewerStatus, 'NO MODEL');
+  }
+});
+
 test('QFT opens with its Route default option selected; curated Water changes input only after Load, and reopen restores the default', async () => {
   const qft = registryGetSolver('qft-rhf-sto3g');
   const publicList = registryPublicSolverList();
