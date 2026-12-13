@@ -266,6 +266,55 @@ function validateNetwork(value) {
   return network;
 }
 
+function validateForceVectors(value, network, structure, sphereGeometry) {
+  if (value === undefined) return null;
+  if (structure || sphereGeometry || !network || network.nodeCoordinatesAngstrom.length < 2
+    || network.nodeCoordinatesAngstrom.length > 3) {
+    throw new TypeError('Computed force vectors require a two- or three-site network result.');
+  }
+  const exactRecord = (record, keys, label) => {
+    if (!record || typeof record !== 'object' || Array.isArray(record)
+      || (Object.getPrototypeOf(record) !== Object.prototype && Object.getPrototypeOf(record) !== null)) {
+      throw new TypeError(`${label} must be a plain data record.`);
+    }
+    const ownKeys = Reflect.ownKeys(record);
+    if (ownKeys.length !== keys.length || ownKeys.some(key => typeof key !== 'string' || !keys.includes(key))) {
+      throw new TypeError(`${label} contains unknown or missing fields.`);
+    }
+    const copy = {};
+    for (const key of keys) {
+      const descriptor = Object.getOwnPropertyDescriptor(record, key);
+      if (!descriptor || !Object.hasOwn(descriptor, 'value') || descriptor.enumerable !== true) {
+        throw new TypeError(`${label} must contain enumerable data fields only.`);
+      }
+      copy[key] = descriptor.value;
+    }
+    return copy;
+  };
+  const vectors = exactRecord(value, ['units', 'sites'], 'Computed force vectors');
+  if (vectors.units !== 'kJ/(mol nm)' || !Array.isArray(vectors.sites)
+    || Object.getPrototypeOf(vectors.sites) !== Array.prototype
+    || vectors.sites.length !== network.nodeCoordinatesAngstrom.length || vectors.sites.length > 3
+    || Reflect.ownKeys(vectors.sites).length !== vectors.sites.length + 1) {
+    throw new TypeError('Computed force vectors require exact OpenMM units and one vector per network site.');
+  }
+  const sites = Array.from({ length: vectors.sites.length }, (_, index) => {
+    if (!Object.hasOwn(vectors.sites, index)) throw new TypeError('Computed force vectors must be a dense site list.');
+    const site = vectors.sites[index];
+    const item = exactRecord(site, ['siteIndex', 'siteLabel', 'vector'], `Computed force vector ${index + 1}`);
+    if (item.siteIndex !== index || item.siteLabel !== network.nodeLabels[index]
+      || !Array.isArray(item.vector) || Object.getPrototypeOf(item.vector) !== Array.prototype
+      || item.vector.length !== 3 || Reflect.ownKeys(item.vector).length !== 4
+      || ![0, 1, 2].every(axis => Object.hasOwn(item.vector, axis)
+        && typeof item.vector[axis] === 'number' && Number.isFinite(item.vector[axis])
+        && Math.abs(item.vector[axis]) <= 1e9)) {
+      throw new TypeError(`Computed force vector ${index + 1} must be finite, bounded XYZ data aligned with its network site.`);
+    }
+    return { siteIndex: index, siteLabel: item.siteLabel, vector: [...item.vector] };
+  });
+  return { units: vectors.units, sites };
+}
+
 function validateSphereGeometry(value) {
   if (value == null) return null;
   if (typeof value !== 'object' || Array.isArray(value)) throw new TypeError('Sphere geometry output must be an object.');
@@ -530,9 +579,15 @@ export function validateSolverResult(result) {
   if (structure && network) throw new TypeError('An adapter must return either molecular structure or network geometry, not both.');
   const sphereGeometry = validateSphereGeometry(result.sphereGeometry);
   if (sphereGeometry && (structure || network)) throw new TypeError('An adapter must return only one geometry type.');
+  const forceDescriptor = Object.getOwnPropertyDescriptor(result, 'forceVectors');
+  if (forceDescriptor && (!Object.hasOwn(forceDescriptor, 'value') || !forceDescriptor.enumerable)) {
+    throw new TypeError('Computed force vectors must be an enumerable data property.');
+  }
+  const forceVectors = validateForceVectors(forceDescriptor?.value, network, structure, sphereGeometry);
   const summary = result.summary == null ? '' : cleanText(result.summary, 'Result summary', 1200);
   const provenance = validateProvenance(result.provenance);
   const normalized = { schema: 1, summary, metrics, structure, network, provenance };
+  if (forceVectors) normalized.forceVectors = forceVectors;
   if (result.conformerViews !== undefined || result.selectedConformerKey !== undefined) {
     normalized.conformerViews = validateConformerViews(result.conformerViews, result.selectedConformerKey, structure, metrics, provenance);
     normalized.selectedConformerKey = result.selectedConformerKey;

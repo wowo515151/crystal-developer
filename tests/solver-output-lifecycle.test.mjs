@@ -6,6 +6,8 @@ import { parseJsonInput, selectOpenChemLibConformerView, validateAdapter, valida
 import { calculateFirstPartyLinearRigidRotor } from '../dataviewer/solvers/adapters/first-party-linear-rigid-rotor-core.mjs';
 import { calculateFirstPartyPairDistanceHistogram } from '../dataviewer/solvers/adapters/first-party-pair-distance-histogram-core.mjs';
 import { getCuratedExample as registryGetCuratedExample, getSolver as registryGetSolver, publicSolverList as registryPublicSolverList } from '../dataviewer/solvers/registry.mjs';
+import { cloneForceBearingResult, createOpenMMForceOverlayState, drawOpenMMForceArrows, hasOpenMMForceVectors } from '../dataviewer/solvers/adapters/openmm-force-view.mjs';
+import { buildOpenMMHarmonicBondResult, openmmHarmonicBondPositionsAngstrom } from '../dataviewer/solvers/adapters/openmm-harmonic-bond-contract.mjs';
 
 const rotorFixture = JSON.parse(readFileSync(new URL('./fixtures/first-party-linear-rigid-rotor-reference.json', import.meta.url), 'utf8'));
 const pairMeasurementInput = { name: 'pair UI', coordinatesAngstrom: [[0,0,0],[3,0,0],[0,4,0]],
@@ -46,9 +48,11 @@ function makeAppHarness(source = appSource, options = {}) {
     getElementById(id) { if (!elements.has(id)) elements.set(id, new FakeElement(['curated-example', 'openchemlib-view-choice'].includes(id) ? 'select' : '')); return elements.get(id); },
     createElement(tagName) { const element = new FakeElement(tagName); if (tagName === 'a') downloads.push(element); return element; },
   };
-  const viewer = { clearCount: 0, spheres: [], labels: [], lines: [], models: [], zoomToCount: 0, zoomCalls: [], clear() { this.clearCount++; this.spheres.length = 0; this.labels.length = 0; this.lines.length = 0; },
+  const viewer = { clearCount: 0, spheres: [], labels: [], lines: [], arrows: [], models: [], zoomToCount: 0, zoomCalls: [], renderCount: 0, failNextArrow: false,
+    clear() { this.clearCount++; this.spheres.length = 0; this.labels.length = 0; this.lines.length = 0; this.arrows.length = 0; },
     addSphere(value) { this.spheres.push(value); }, addLabel(label, value) { this.labels.push({ label, value }); }, addLine(value) { this.lines.push(value); },
-    addModel(data, format) { this.models.push({ data, format }); }, setStyle() {}, zoomTo() { this.zoomToCount++; }, zoom(value) { this.zoomCalls.push(value); }, render() {} };
+    addArrow(value) { if (this.failNextArrow) { this.failNextArrow = false; throw new Error('Mock addArrow renderer failure.'); } this.arrows.push(value); },
+    addModel(data, format) { this.models.push({ data, format }); }, setStyle() {}, zoomTo() { this.zoomToCount++; }, zoom(value) { this.zoomCalls.push(value); }, render() { this.renderCount++; } };
   const entry = options.entry ?? {
     lateSettled: false,
     id: 'fixture', name: 'Lifecycle fixture', description: 'first-party behavior test',
@@ -94,6 +98,10 @@ function makeAppHarness(source = appSource, options = {}) {
     'const selectOpenChemLibConformerView = __selectOpenChemLibConformerView;',
     'const validateAdapter = __validateAdapter;',
     'const validateSolverResult = __validateSolverResult;',
+    'const cloneForceBearingResult = __cloneForceBearingResult;',
+    'const createOpenMMForceOverlayState = __createOpenMMForceOverlayState;',
+    'const drawOpenMMForceArrows = __drawOpenMMForceArrows;',
+    'const hasOpenMMForceVectors = __hasOpenMMForceVectors;',
   ].join(LF);
   const withoutImports = source.split(LF).filter(line => !line.startsWith('import ')).join(LF)
     .replaceAll('import.meta.url', "'https://example.test/dataviewer/solvers/app.mjs'");
@@ -104,6 +112,8 @@ function makeAppHarness(source = appSource, options = {}) {
     __publicSolverList: options.publicSolverList ?? (() => [{ ...entry, examples: [] }]),
     __parseJsonInput: parseJsonInput, __selectOpenChemLibConformerView: selectOpenChemLibConformerView,
     __validateAdapter: validateAdapter, __validateSolverResult: validateSolverResult, document,
+    __cloneForceBearingResult: cloneForceBearingResult, __createOpenMMForceOverlayState: createOpenMMForceOverlayState,
+    __drawOpenMMForceArrows: drawOpenMMForceArrows, __hasOpenMMForceVectors: hasOpenMMForceVectors,
     location: { href: `https://example.test/dataviewer/solvers/?solver=${encodeURIComponent(entry.id)}` },
     window: { addEventListener() {} }, URL: class TestURL extends URL {
       static createObjectURL(blob) { blobs.push(blob); return 'blob:fixture'; }
@@ -430,6 +440,80 @@ test('a newer success wins over an aborted older request and explicit clear stil
   assert.equal(cleared.raw, '{}');
   assert.equal(cleared.exportDisabled, true);
   assert.equal(cleared.viewerStatus, 'NO MODEL');
+});
+
+test('OpenMM force overlay shares cached human/script state, fails closed on renderer error, and resets on clear, failure, and cancellation', async () => {
+  const bondInput = { mode: 'harmonic-bond', separationAngstrom: 2.4, equilibriumDistanceNm: 0.23, forceConstantKjMolNm2: 210 };
+  const result = buildOpenMMHarmonicBondResult(bondInput, { energyKjMol: 0.5, forcesKjMolNm: [1, 2, 3, -1, -2, -3],
+    positionsAngstrom: openmmHarmonicBondPositionsAngstrom(bondInput), openmmVersion: '8.2' });
+  let entryRuns = 0;
+  const entry = { id: 'openmm-lj-pair', name: 'OpenMM force-view harness', description: 'owned fake result',
+    inputExample: {}, evidence: [{ title: 'Owned force fixture', url: 'https://example.test/openmm-force-fixture' }], limits: [], browserExecution: 'test', outputEvidence: 'test',
+    run(input, { signal } = {}) {
+      entryRuns++;
+      if (input?.mode === 'fail') return Promise.reject(new Error('Mock adapter failure.'));
+      if (input?.mode === 'pending') return new Promise((resolve, reject) => {
+        const abort = () => reject(new DOMException('Run cancelled.', 'AbortError'));
+        if (signal?.aborted) abort(); else signal?.addEventListener('abort', abort, { once: true });
+      });
+      return Promise.resolve(result);
+    },
+  };
+  const harness = makeAppHarness(appSource, { entry });
+  const { api, elements, viewer } = harness;
+  const checkbox = elements.get('openmm-force-choice');
+  const control = elements.get('openmm-force-control');
+  await api.run(entry.id, {});
+  assert.equal(entryRuns, 1);
+  assert.equal(api.getState().forceOverlayEnabled, false);
+  assert.equal(checkbox.checked, false);
+  assert.equal(control.hidden, false);
+  assert.equal(viewer.arrows.length, 0);
+
+  viewer.failNextArrow = true;
+  checkbox.checked = true;
+  checkbox.listeners.get('change')();
+  assert.equal(api.getState().forceOverlayEnabled, false, 'a throwing arrow render rolls the private preference back');
+  assert.equal(checkbox.checked, false);
+  assert.equal(viewer.arrows.length, 0, 'the ordinary scene is redrawn without a partial arrow');
+  assert.equal(viewer.renderCount, 2, 'failed overlay redraw is followed by one clean redraw');
+  assert.equal(entryRuns, 1, 'a human toggle never reruns the adapter');
+
+  checkbox.checked = true;
+  checkbox.listeners.get('change')();
+  assert.equal(api.getState().forceOverlayEnabled, true);
+  assert.equal(viewer.arrows.length, 2);
+  assert.equal(api.setForceOverlay(false).enabled, false);
+  assert.equal(viewer.arrows.length, 0);
+  assert.equal(api.setForceOverlay(true).enabled, true);
+  assert.equal(viewer.arrows.length, 2);
+  assert.equal(entryRuns, 1, 'human and script toggles reuse the retained result');
+
+  elements.get('clear-button').listeners.get('click')();
+  assert.equal(api.getState().hasResult, false);
+  assert.equal(api.getState().forceOverlayEnabled, false);
+  assert.equal(checkbox.checked, false);
+  assert.equal(control.hidden, true);
+  assert.equal(viewer.arrows.length, 0);
+  await api.run(entry.id, {});
+  api.setForceOverlay(true);
+  await assert.rejects(api.run(entry.id, { mode: 'fail' }), /Mock adapter failure/u);
+  assert.equal(api.getState().hasResult, false);
+  assert.equal(api.getState().forceOverlayEnabled, false);
+  assert.equal(checkbox.checked, false);
+  assert.equal(control.hidden, true);
+
+  await api.run(entry.id, {});
+  api.setForceOverlay(true);
+  const pending = api.run(entry.id, { mode: 'pending' });
+  elements.get('cancel-button').listeners.get('click')();
+  await assert.rejects(pending, /Run cancelled/u);
+  assert.equal(api.getState().hasResult, false);
+  assert.equal(api.getState().forceOverlayEnabled, false);
+  assert.equal(checkbox.checked, false);
+  assert.equal(control.hidden, true);
+  assert.equal(viewer.arrows.length, 0);
+  assert.equal(entryRuns, 5, 'only five explicit run calls reached the adapter; toggles started no work');
 });
 
 test('sphere geometry renders one full sphere and overlapping caller radii, and export retains the validated shape', async () => {

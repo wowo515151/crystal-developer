@@ -2,6 +2,7 @@ import { solverRegistry, getSolver, getCuratedExample, publicSolverList } from '
 import { parseJsonInput, selectOpenChemLibConformerView, validateAdapter, validateSolverResult } from './adapter-contract.mjs';
 import { collectSphereProjectionDiagnostic } from './adapters/sphere-viewer-projection-diagnostic.mjs';
 import { firstPartyDebyeDecompositionRows } from './adapters/first-party-debye-point-scattering-adapter.mjs';
+import { cloneForceBearingResult, createOpenMMForceOverlayState, drawOpenMMForceArrows, hasOpenMMForceVectors } from './adapters/openmm-force-view.mjs';
 
 const $ = id => document.getElementById(id);
 const el = {
@@ -13,6 +14,7 @@ const el = {
   gnmCorrelationHelp: $('gnm-correlation-help'),
   nmaModeControl: $('nmajs-mode-control'), nmaModeChoice: $('nmajs-mode-choice'),
   nmaModeHelp: $('nmajs-mode-help'),
+  openMMForceControl: $('openmm-force-control'), openMMForceChoice: $('openmm-force-choice'),
   oclViewControl: $('openchemlib-view-control'), oclViewChoice: $('openchemlib-view-choice'),
   run: $('run-button'), cancel: $('cancel-button'), clear: $('clear-button'), status: $('run-status'),
   summary: $('result-summary'), metrics: $('metric-body'), raw: $('raw-output'), rawDetails: $('raw-output-details'),
@@ -29,6 +31,7 @@ let activeViewKey = null;
 let viewer = null;
 let resizeObserver = null;
 let viewerZoomFactor = 1;
+const openMMForceOverlay = createOpenMMForceOverlayState();
 
 function setStatus(message, kind = 'info') {
   el.status.textContent = message;
@@ -240,7 +243,7 @@ function renderStructure(structure, solverId) {
     : `${structure.label || 'Adapter-returned structure'}${structure.units ? ` · Coordinates in ${structure.units}` : ''} · Geometry rendering is for inspection and does not validate the calculation.`;
 }
 
-function renderNetwork(network, pairMeasurement = null) {
+function renderNetwork(network, pairMeasurement = null, forceVectors = null, showForces = false) {
   if (!viewer) setupViewer();
   viewer.clear();
   delete el.viewerHost.dataset.geometryKind;
@@ -261,8 +264,10 @@ function renderNetwork(network, pairMeasurement = null) {
     viewer.addLine({ start: { x: first[0], y: first[1], z: first[2] },
       end: { x: second[0], y: second[1], z: second[2] }, color: '#ffd166', linewidth: 5 });
   }
+  if (showForces && forceVectors) drawOpenMMForceArrows(viewer, network, forceVectors);
   viewer.zoomTo();
   if (network.nodeCoordinatesAngstrom.length <= 5) viewer.zoom(1.35, 0);
+  if (showForces) viewer.zoom(0.92, 0);
   viewer.render();
   el.viewerOverlay.hidden = true;
   el.viewerStatus.textContent = pairMeasurement ? 'PAIR MEASUREMENT · INTERACTIVE 3D' : 'GRAPH · INTERACTIVE 3D';
@@ -272,7 +277,8 @@ function renderNetwork(network, pairMeasurement = null) {
   const measurementNote = pairMeasurement
     ? ` Maximum point-pair measurement · ${pairMeasurement.firstLabel}–${pairMeasurement.secondLabel} · ${pairMeasurement.distanceAngstrom} Å · geometric measurement, not a bond.${pairMeasurement.distanceAngstrom === 0 ? ' The selected caller points coincide; no line is shown.' : ' The highlighted line joins the actual centered endpoints.'}`
     : '';
-  el.geometryNote.textContent = `${network.label} · ${network.edgeMeaning} ${network.nodeValueMeaning ? `Node size/color: ${network.nodeValueMeaning}` : ''} ${nodeValueScaleNote} ${coordinateMeaning} This visualization does not imply chemical bonds or unique motion directions.${measurementNote}`;
+  const forceNote = showForces ? ' Native force components are in kJ/(mol nm), with exact values in the numeric results. Arrow lengths are display glyphs in the angstrom-coordinate view (0.55–1.2 angstrom display units by relative magnitude), not physical displacement or dynamics. Very small nonzero forces still get a visible glyph; zero vectors draw no arrow.' : '';
+  el.geometryNote.textContent = `${network.label} · ${network.edgeMeaning} ${network.nodeValueMeaning ? `Node size/color: ${network.nodeValueMeaning}` : ''} ${nodeValueScaleNote} ${coordinateMeaning} This visualization does not imply chemical bonds or unique motion directions.${measurementNote}${forceNote}`;
 }
 
 function renderSphereGeometry(geometry) {
@@ -343,7 +349,8 @@ function renderDebyeTable(result, solverId) {
 }
 
 function showResult(result, solverId) {
-  activeResult = result;
+  activeResult = cloneForceBearingResult(result);
+  openMMForceOverlay.setResult(activeResult);
   activeViewKey = Array.isArray(result.conformerViews) ? result.selectedConformerKey : null;
   renderDisplayedResult(solverId);
 }
@@ -371,6 +378,10 @@ function renderConformerViewControl(result, solverId) {
 function renderDisplayedResult(solverId) {
   const result = displayedResult();
   if (!result) return;
+  openMMForceOverlay.setResult(result);
+  const forceView = openMMForceOverlay.getState();
+  el.openMMForceControl.hidden = !forceView.eligible || typeof viewer?.addArrow !== 'function';
+  el.openMMForceChoice.checked = forceView.enabled;
   renderConformerViewControl(activeResult, solverId);
   renderRotorTables(result.rotor ?? null);
   renderDebyeTable(result, solverId);
@@ -389,7 +400,7 @@ function renderDisplayedResult(solverId) {
   el.rawDetails.open = false;
   el.export.disabled = false;
   if (result.sphereGeometry) renderSphereGeometry(result.sphereGeometry);
-  else if (result.network) renderNetwork(result.network, result.pairMeasurement ?? null);
+  else if (result.network) renderNetwork(result.network, result.pairMeasurement ?? null, result.forceVectors ?? null, forceView.enabled);
   else renderStructure(result.structure, solverId);
 }
 
@@ -409,7 +420,32 @@ function selectResultView(key) {
   }
 }
 
+function setOpenMMForceOverlay(enabled) {
+  const result = displayedResult();
+  if (enabled && (!hasOpenMMForceVectors(result) || typeof viewer?.addArrow !== 'function')) {
+    throw new RangeError('Computed OpenMM force directions are unavailable for the displayed result.');
+  }
+  try {
+    const state = openMMForceOverlay.setEnabled(enabled);
+    if (result) renderDisplayedResult(new URL(location.href).searchParams.get('solver'));
+    el.openMMForceChoice.checked = state.enabled;
+    return state;
+  } catch (error) {
+    openMMForceOverlay.setEnabled(false);
+    el.openMMForceChoice.checked = false;
+    try {
+      if (result) renderDisplayedResult(new URL(location.href).searchParams.get('solver'));
+      else viewer?.clear();
+    } catch {
+      viewer?.clear();
+      el.openMMForceControl.hidden = true;
+    }
+    throw error;
+  }
+}
+
 function showFailure(error) {
+  openMMForceOverlay.clear(); el.openMMForceControl.hidden = true; el.openMMForceChoice.checked = false;
   const message = error instanceof Error ? error.message : String(error);
   setStatus(`Run failed: ${message}`, 'error');
 }
@@ -420,6 +456,7 @@ function clearOutput(statusMessage = 'Output cleared.') {
   el.run.disabled = !getSolver(new URL(location.href).searchParams.get('solver'));
   el.cancel.disabled = true;
   activeResult = null; activeViewKey = null; el.oclViewControl.hidden = true; el.oclViewChoice.replaceChildren(); el.oclViewChoice.value = ''; el.summary.textContent = 'Results will appear when a supported adapter runs.';
+  openMMForceOverlay.clear(); el.openMMForceControl.hidden = true; el.openMMForceChoice.checked = false;
   el.metrics.innerHTML = '<tr><td colspan="3" class="empty-cell">No numeric results yet.</td></tr>';
   clearRotorTables(); clearDebyeTable();
   el.raw.textContent = '{}'; el.rawDetails.open = false; el.export.disabled = true; viewer?.clear(); delete el.viewerHost.dataset.geometryKind;
@@ -601,7 +638,7 @@ async function runSolver(solverId, rawInput) {
     if (controller.signal.aborted) throw new DOMException('Run cancelled.', 'AbortError');
     if (generation !== runGeneration) return result;
     showResult(result, solverId); setStatus('Run completed.', 'success');
-    return result?.conformerViews ? JSON.parse(JSON.stringify(displayedResult())) : result;
+    return result?.conformerViews ? JSON.parse(JSON.stringify(displayedResult())) : cloneForceBearingResult(result);
   } catch (error) {
     if (generation === runGeneration && !controller.signal.aborted) showFailure(error);
     throw error;
@@ -658,6 +695,10 @@ el.input.addEventListener('input', () => {
 });
 el.gnmCorrelationReference.addEventListener('change', () => setGnmCorrelationReference(el.gnmCorrelationReference.value));
 el.nmaModeChoice.addEventListener('change', () => setNmaModeChoice(el.nmaModeChoice.value));
+el.openMMForceChoice.addEventListener('change', () => {
+  try { setOpenMMForceOverlay(el.openMMForceChoice.checked); }
+  catch (error) { el.openMMForceChoice.checked = false; setStatus(error.message, 'error'); }
+});
 el.oclViewChoice.addEventListener('change', () => { try { selectResultView(el.oclViewChoice.value); } catch { /* The prior result is already cleared and the error is visible. */ } });
 el.run.addEventListener('click', async () => {
   const id = new URL(location.href).searchParams.get('solver');
@@ -679,10 +720,12 @@ window.CrystalSolvers = Object.freeze({
   getExample: getCuratedExample,
   run: runSolver,
   selectResultView,
+  setForceOverlay: setOpenMMForceOverlay,
   getState: () => {
     const result = displayedResult();
     return Object.freeze({ activeSolverId: new URL(location.href).searchParams.get('solver'), hasResult: Boolean(activeResult),
-      result: result?.conformerViews ? JSON.parse(JSON.stringify(result)) : result });
+      forceOverlayEnabled: openMMForceOverlay.getState().enabled,
+      result: result?.conformerViews ? JSON.parse(JSON.stringify(result)) : cloneForceBearingResult(result) });
   },
   getViewerProjectionDiagnostic: () => collectSphereProjectionDiagnostic(viewer, activeResult?.sphereGeometry || null,
     { x: globalThis.scrollX, y: globalThis.scrollY }),

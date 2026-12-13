@@ -17,20 +17,32 @@ function createNmaWorkerHarness({ failModuleImport = false } = {}) {
   const importMarker = 'import(new URL(';
   assert.equal(source.split(importMarker).length - 1, 2, 'worker keeps the two reviewed dynamic runtime module imports');
   const instrumentedSource = source.replaceAll(importMarker, 'mockImport(new URL(');
-  const handlers = new Map(), messages = [], imports = [];
+  const modeViewCoreSource = readFileSync(new URL('../dataviewer/solvers/adapters/nmajs-mode-view-core.js', import.meta.url), 'utf8');
+  const handlers = new Map(), messages = [], imports = [], scripts = [];
   let releaseGeometry;
   const delayedGeometry = new Promise(resolve => { releaseGeometry = resolve; });
   const self = {
-    location: { href: 'https://example.test/crystal-developer/dataviewer/solvers/adapters/nmajs-worker.js?v=test' },
+    location: { href: 'https://example.test/crystal-developer/dataviewer/solvers/adapters/nmajs-worker.js?v=0123456789abcdef0123456789abcdef01234567' },
     addEventListener(type, handler) { handlers.set(type, handler); },
     postMessage(message) { messages.push(message); },
   };
   const context = {
     self, URL, Float32Array, setTimeout: () => 1, clearTimeout: () => {},
-    importScripts() {
-      context.Module._diagonalize = () => {};
-      context.Module.HEAPF32 = new Float32Array(1);
-      context.Module.onRuntimeInitialized();
+    importScripts(scriptUrl) {
+      const url = new URL(String(scriptUrl));
+      scripts.push(url.href);
+      if (url.pathname.endsWith('/nmajs-mode-view-core.js')) {
+        assert.equal(url.searchParams.get('v'), '0123456789abcdef0123456789abcdef01234567', 'the owned mode-view helper retains the validated synthetic release query');
+        runInNewContext(modeViewCoreSource, context);
+        return;
+      }
+      if (url.pathname.endsWith('/src/diag.js')) {
+        context.Module._diagonalize = () => {};
+        context.Module.HEAPF32 = new Float32Array(1);
+        context.Module.onRuntimeInitialized();
+        return;
+      }
+      throw new Error(`Unexpected mocked worker script URL: ${url.pathname}`);
     },
     mockImport(url) {
       const path = new URL(String(url)).pathname;
@@ -42,7 +54,7 @@ function createNmaWorkerHarness({ failModuleImport = false } = {}) {
     },
   };
   runInNewContext(instrumentedSource, context);
-  return { handlers, messages, imports, releaseGeometry, delayedGeometry };
+  return { handlers, messages, imports, scripts, releaseGeometry, delayedGeometry };
 }
 
 test('GNM validates bounded coordinate input and shared graph-output contract', () => {
@@ -99,6 +111,8 @@ test('GNM worker waits for complete engine initialization and forwards module-im
   await new Promise(resolve => setImmediate(resolve));
   const delayedRequest = delayed.handlers.get('message')({ data: { type: 'run', requestId: 1, input } });
   await new Promise(resolve => setImmediate(resolve));
+  assert.equal(delayed.scripts[0], 'https://example.test/crystal-developer/dataviewer/solvers/adapters/nmajs-mode-view-core.js?v=0123456789abcdef0123456789abcdef01234567', 'the worker loads its owned mode-view helper with the validated release identity');
+  assert.ok(delayed.scripts.some(url => url.endsWith('/src/diag.js')), 'the separate fake runtime initializer is invoked only for diag.js');
   assert.equal(delayed.imports.length, 2, `WASM readiness starts both pinned module imports; posted=${JSON.stringify(delayed.messages)}`);
   assert.equal(delayed.messages.length, 0, 'a request must wait while the engine modules are loading');
   delayed.releaseGeometry({ buildKirchhoff: coordinates => [coordinates.length / 3, Float32Array.of(1, -1, -1, 1)] });

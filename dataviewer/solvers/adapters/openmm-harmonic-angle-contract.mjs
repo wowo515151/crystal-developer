@@ -141,6 +141,9 @@ export function buildOpenMMHarmonicAngleResult(untrustedInput, untrustedNative) 
     summary: `OpenMM ${version} Reference platform returned energy and all nine force components for one explicitly supplied three-site harmonic-angle interaction at fixed geometry. Parameters use the OpenMM half-k convention; no chemical parameterization, minimization or dynamics is inferred.`,
     metrics: openmmHarmonicAngleMetricShape.map(([label, units], index) => ({ label, value: values[index], units })),
     structure: null,
+    forceVectors: { units: 'kJ/(mol nm)', sites: [0, 1, 2].map(siteIndex => ({
+      siteIndex, siteLabel: `site-${siteIndex + 1}`, vector: forces.slice(siteIndex * 3, siteIndex * 3 + 3),
+    })) },
     network: {
       label: 'OpenMM three-site explicit harmonic-angle interaction',
       nodeCoordinatesAngstrom: [positions.slice(0, 3), positions.slice(3, 6), positions.slice(6, 9)],
@@ -166,7 +169,7 @@ export function buildOpenMMHarmonicAngleResult(untrustedInput, untrustedNative) 
 }
 
 export function validateOpenMMHarmonicAngleReply(value, untrustedInput) {
-  ownDataRecord(value, ['schema', 'summary', 'metrics', 'structure', 'network', 'provenance'], 'OpenMM harmonic-angle reply');
+  ownDataRecord(value, ['schema', 'summary', 'metrics', 'structure', 'network', 'provenance', 'forceVectors'], 'OpenMM harmonic-angle reply');
   if (value.schema !== 1 || value.structure !== null) throw new TypeError('OpenMM harmonic-angle reply requires schema1 and null structure.');
   const metrics = denseDataArray(value.metrics, 10, 'OpenMM harmonic-angle reply metrics');
   for (const metric of metrics) ownDataRecord(metric, ['label', 'value', 'units'], 'OpenMM harmonic-angle reply metric');
@@ -187,6 +190,9 @@ export function validateOpenMMHarmonicAngleReply(value, untrustedInput) {
     energyKjMol: result.metrics[0].value, forcesKjMolNm: result.metrics.slice(1).map(metric => metric.value),
     positionsAngstrom: coordinates, openmmVersion: result.provenance.openmmVersion,
   });
+  if (JSON.stringify(result.forceVectors) !== JSON.stringify(expected.forceVectors)) {
+    throw new TypeError('OpenMM harmonic-angle force vectors must preserve the native metric components and site order.');
+  }
   for (let index = 0; index < 10; index += 1) {
     if (result.metrics[index].label !== expected.metrics[index].label || result.metrics[index].units !== expected.metrics[index].units) {
       throw new TypeError('OpenMM harmonic-angle reply metric labels, units or order are invalid.');

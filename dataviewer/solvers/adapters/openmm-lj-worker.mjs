@@ -1,4 +1,4 @@
-import { analyticLennardJones, openmmLJBridgeArrays, openmmLJInitializeArguments, validateOpenMMLjInput, validateOpenMMVersion } from './openmm-lj-contract.mjs';
+import { buildOpenMMLjResult, openmmLJBridgeArrays, openmmLJInitializeArguments, validateOpenMMLjInput, validateOpenMMVersion } from './openmm-lj-contract.mjs';
 
 const RUNTIME = '../../../assets/solvers/openmm-molarium-v1.0.0/';
 const WASM_SHA256 = '94e0ec3e81b6d26f52e7e42cfc823e4fcf970ebe428f497aa66db6e64d4bd307';
@@ -50,9 +50,9 @@ function readVector(module, name, count) {
   } finally { module._free(pointer); }
 }
 
-async function compute(untrusted) {
+export async function compute(untrusted, suppliedModule = null) {
   const request = validateOpenMMLjInput(untrusted);
-  const module = await getModule();
+  const module = suppliedModule ?? await getModule();
   let pointers = [], initialized = false;
   try {
     const arrays = openmmLJBridgeArrays(request);
@@ -70,38 +70,7 @@ async function compute(untrusted) {
     const forcesKjMolNm = Array.from(readVector(module, '_molarium_get_forces', 6));
     if (![...positionsAngstrom, ...forcesKjMolNm].every(Number.isFinite)) throw new Error('OpenMM returned a non-finite position or force.');
     const openmmVersion = validateOpenMMVersion(module.UTF8ToString(module._molarium_openmm_version()).slice(0, 40));
-    const expected = analyticLennardJones(request);
-    const expectedPositions = openmmLJBridgeArrays(request)[1];
-    if (positionsAngstrom.some((value, index) => Math.abs(value - expectedPositions[index]) > 1e-8)) throw new Error('OpenMM changed the supplied single-point coordinates.');
-    const residual = forcesKjMolNm[0] + forcesKjMolNm[3];
-    return {
-      summary: `OpenMM ${openmmVersion} Reference platform evaluated the explicit two-site Lennard-Jones system at the supplied geometry. Energy and force are compared with the analytic 12/6 equation; no molecular parameterization or geometry optimization is performed.`,
-      metrics: [
-        { label: 'OpenMM potential energy', value: energyKjMol, units: 'kJ/mol' },
-        { label: 'Analytic LJ energy reference', value: expected.energyKjMol, units: 'kJ/mol' },
-        { label: 'Energy residual', value: energyKjMol - expected.energyKjMol, units: 'kJ/mol' },
-        { label: 'Force on left site, X', value: forcesKjMolNm[0], units: 'kJ/(mol nm)' },
-        { label: 'Force on right site, X', value: forcesKjMolNm[3], units: 'kJ/(mol nm)' },
-        { label: 'Analytic right-site X force', value: expected.forceRightXKjMolNm, units: 'kJ/(mol nm)' },
-        { label: 'Equal-and-opposite force residual', value: residual, units: 'kJ/(mol nm)' },
-        { label: 'Supplied site separation', value: request.separationAngstrom, units: 'angstrom' },
-        { label: 'Site count', value: 2, units: 'generic LJ sites' },
-      ],
-      network: {
-        label: 'OpenMM two-site LJ input geometry',
-        nodeCoordinatesAngstrom: [[...positionsAngstrom.slice(0, 3)], [...positionsAngstrom.slice(3, 6)]],
-        nodeLabels: ['site-1', 'site-2'], edges: [[0, 1]], nodeValues: null,
-        edgeMeaning: 'modeled nonbonded LJ pair interaction; the line is not a chemical bond',
-      },
-      provenance: {
-        engine: 'OpenMM', version: openmmVersion, openmmVersion, platform: 'Reference', license: 'OpenMM MIT; Molarium Apache-2.0 notices included',
-        source: 'https://github.com/rafwiewiora/molarium/blob/f362735706a3455ab37f2a16d94acf9cbbccdc2e/openmm/molarium_openmm.cpp',
-        wrapperSha256: WRAPPER_SHA256, wasmSha256: WASM_SHA256,
-        method: 'Custom two-particle nonbonded Lennard-Jones 12/6 single point',
-        units: 'potential energy kJ/mol; forces kJ/(mol nm); coordinates angstrom',
-        scope: 'Two neutral generic sites with explicitly supplied LJ parameters; no Sage/RDKit parameterization, minimization, or molecular accuracy claim.',
-      },
-    };
+    return buildOpenMMLjResult(request, { energyKjMol, positionsAngstrom, forcesKjMolNm, openmmVersion });
   } finally {
     pointers.forEach(pointer => { if (pointer) module._free(pointer); });
     if (initialized) module._molarium_destroy();
