@@ -4,6 +4,7 @@ import { collectSphereProjectionDiagnostic } from './adapters/sphere-viewer-proj
 import { firstPartyDebyeDecompositionRows } from './adapters/first-party-debye-point-scattering-adapter.mjs';
 import { cloneForceBearingResult, createOpenMMForceOverlayState, drawOpenMMForceArrows, hasOpenMMForceVectors } from './adapters/openmm-force-view.mjs';
 import { selectMolstarTraceView } from './adapters/molstar-view-contract.mjs';
+import { downloadSolverResultJson } from './solver-export.mjs';
 
 const $ = id => document.getElementById(id);
 const el = {
@@ -754,9 +755,7 @@ el.clear.addEventListener('click', () => clearOutput());
 el.camera.addEventListener('click', () => { viewer?.zoomTo(); if (viewerZoomFactor > 1) viewer?.zoom(viewerZoomFactor, 0); viewer?.render(); });
 el.export.addEventListener('click', () => {
   if (!activeResult) return;
-  const blob = new Blob([JSON.stringify(displayedResult(), null, 2) + '\n'], { type: 'application/json' });
-  const url = URL.createObjectURL(blob); const link = document.createElement('a');
-  link.href = url; link.download = 'solver-result.json'; link.click(); URL.revokeObjectURL(url);
+  downloadSolverResultJson(displayedResult());
 });
 
 window.CrystalSolvers = Object.freeze({

@@ -4,6 +4,7 @@ import test from 'node:test';
 import { calculate, input } from './molstar-cached-view-fixtures.mjs';
 import { validateSolverResult } from '../dataviewer/solvers/adapter-contract.mjs';
 import { selectMolstarTraceView } from '../dataviewer/solvers/adapters/molstar-view-contract.mjs';
+import { downloadSolverResultJson } from '../dataviewer/solvers/solver-export.mjs';
 
 class FakeElement {
   constructor(tag = 'div') { this.tagName = tag; this.dataset = {}; this.listeners = new Map(); this.children = []; this.value = ''; this.textContent = ''; this.hidden = false; this.disabled = false; this.checked = false; this.style = {}; }
@@ -12,6 +13,7 @@ class FakeElement {
   append(...items) { this.children.push(...items); }
   replaceChildren(...items) { this.children = items; }
   click() { this.clicked = true; }
+  remove() { this.removed = true; }
   classList = { add() {} };
 }
 
@@ -35,6 +37,7 @@ async function makeApp(result) {
     const selectMolstarTraceView = globalThis.__candidateSelect;
     const collectSphereProjectionDiagnostic = () => null;
     const firstPartyDebyeDecompositionRows = () => [];
+    const downloadSolverResultJson = globalThis.__candidateDownload;
     const cloneForceBearingResult = value => value == null ? null : structuredClone(value);
     const createOpenMMForceOverlayState = () => ({ setResult(){}, getState(){return {eligible:false,enabled:false};}, setEnabled(enabled){return {enabled};}, clear(){} });
     const drawOpenMMForceArrows = () => {};
@@ -43,10 +46,11 @@ async function makeApp(result) {
   const code = importsRemoved.replace(/\nconst \$ = id =>/u, `\n${injected}\nconst $ = id =>`);
   const ids = [...source.matchAll(/\$\('([^']+)'\)/gu)].map(match => match[1]);
   const elements = new Map(ids.map(id => [id, new FakeElement()]));
+  const scheduled = [];
   const viewerCalls = { clear: 0, models: [], styles: [], failModel: false };
   const viewer = { clear(){ viewerCalls.clear += 1; }, addModel(data, format){ if (viewerCalls.failModel) throw new Error('fake render failure'); viewerCalls.models.push({ data, format }); },
     setStyle(...args){ viewerCalls.styles.push(args); }, zoomTo(){}, zoom(){}, render(){}, resize(){} };
-  const document = { getElementById: id => elements.get(id) || (elements.set(id, new FakeElement()), elements.get(id)), createElement: tag => new FakeElement(tag) };
+  const document = { body: { append(node) { node.appended = true; } }, getElementById: id => elements.get(id) || (elements.set(id, new FakeElement()), elements.get(id)), createElement: tag => new FakeElement(tag) };
   const window = { addEventListener(){} };
   const location = { href: 'https://owned.invalid/dataviewer/solvers/?solver=molstar-tmalign' };
   const oldBlob = globalThis.Blob, oldCreate = URL.createObjectURL, oldRevoke = URL.revokeObjectURL;
@@ -54,13 +58,16 @@ async function makeApp(result) {
   URL.createObjectURL = blob => { globalThis.__capturedDownload = blob.text; return 'blob:owned-candidate'; };
   URL.revokeObjectURL = () => {};
   const globals = { document, window, location, $3Dmol: { createViewer: () => viewer }, ResizeObserver: class { observe(){} disconnect(){} },
-    Blob: CapturedBlob, __candidateValidate: validateSolverResult, __candidateSelect: selectMolstarTraceView, __candidateRunner: async () => result, __candidateRunCount: 0 };
+    Blob: CapturedBlob, __candidateValidate: validateSolverResult, __candidateSelect: selectMolstarTraceView,
+    __candidateDownload: value => downloadSolverResultJson(value, { BlobConstructor: globalThis.Blob, URLApi: URL,
+      documentRef: globalThis.document, schedule: (callback, delay) => scheduled.push({ callback, delay }) }),
+    __candidateRunner: async () => result, __candidateRunCount: 0 };
   const previous = Object.fromEntries(Object.keys(globals).map(key => [key, globalThis[key]]));
   Object.assign(globalThis, globals);
   const moduleUrl = `data:text/javascript;base64,${Buffer.from(code).toString('base64')}#candidate-${++appSequence}`;
   await import(moduleUrl);
   await new Promise(resolve => setImmediate(resolve));
-  return { api: window.CrystalSolvers, elements, viewerCalls, getRunCount(){ return globalThis.__candidateRunCount; }, setRunner(fn){ globalThis.__candidateRunner = fn; }, cleanup(){ for (const [key, value] of Object.entries(previous)) globalThis[key] = value; globalThis.Blob = oldBlob; URL.createObjectURL = oldCreate; URL.revokeObjectURL = oldRevoke; delete globalThis.__capturedDownload; } };
+  return { api: window.CrystalSolvers, elements, viewerCalls, scheduled, getRunCount(){ return globalThis.__candidateRunCount; }, setRunner(fn){ globalThis.__candidateRunner = fn; }, cleanup(){ for (const [key, value] of Object.entries(previous)) globalThis[key] = value; globalThis.Blob = oldBlob; URL.createObjectURL = oldCreate; URL.revokeObjectURL = oldRevoke; delete globalThis.__capturedDownload; } };
 }
 
 test('actual candidate app renders and returns each cached view with raw/export/API parity and no worker rerun', async () => {

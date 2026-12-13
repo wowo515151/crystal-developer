@@ -8,6 +8,7 @@ import { calculateFirstPartyPairDistanceHistogram } from '../dataviewer/solvers/
 import { getCuratedExample as registryGetCuratedExample, getSolver as registryGetSolver, publicSolverList as registryPublicSolverList } from '../dataviewer/solvers/registry.mjs';
 import { cloneForceBearingResult, createOpenMMForceOverlayState, drawOpenMMForceArrows, hasOpenMMForceVectors } from '../dataviewer/solvers/adapters/openmm-force-view.mjs';
 import { buildOpenMMHarmonicBondResult, openmmHarmonicBondPositionsAngstrom } from '../dataviewer/solvers/adapters/openmm-harmonic-bond-contract.mjs';
+import { downloadSolverResultJson } from '../dataviewer/solvers/solver-export.mjs';
 
 const rotorFixture = JSON.parse(readFileSync(new URL('./fixtures/first-party-linear-rigid-rotor-reference.json', import.meta.url), 'utf8'));
 const pairMeasurementInput = { name: 'pair UI', coordinatesAngstrom: [[0,0,0],[3,0,0],[0,4,0]],
@@ -33,6 +34,7 @@ class FakeElement {
   get innerHTML() { return this._innerHTML; }
   set innerHTML(value) { this._innerHTML = value; this.children = []; }
   append(...items) { this.children.push(...items); }
+  remove() { this.removed = true; }
   replaceChildren(...items) {
     this.children = items;
     if (this.tagName === 'select' && items.length) this.value = (items.find(item => item.selected) ?? items[0]).value;
@@ -44,7 +46,9 @@ class FakeElement {
 function makeAppHarness(source = appSource, options = {}) {
   const elements = new Map();
   const downloads = [], blobs = [];
+  const scheduled = [];
   const document = {
+    body: { append(node) { node.appended = true; } },
     getElementById(id) { if (!elements.has(id)) elements.set(id, new FakeElement(['curated-example', 'openchemlib-view-choice'].includes(id) ? 'select' : '')); return elements.get(id); },
     createElement(tagName) { const element = new FakeElement(tagName); if (tagName === 'a') downloads.push(element); return element; },
   };
@@ -102,6 +106,7 @@ function makeAppHarness(source = appSource, options = {}) {
     'const createOpenMMForceOverlayState = __createOpenMMForceOverlayState;',
     'const drawOpenMMForceArrows = __drawOpenMMForceArrows;',
     'const hasOpenMMForceVectors = __hasOpenMMForceVectors;',
+    'const downloadSolverResultJson = __downloadSolverResultJson;',
   ].join(LF);
   const withoutImports = source.split(LF).filter(line => !line.startsWith('import ')).join(LF)
     .replaceAll('import.meta.url', "'https://example.test/dataviewer/solvers/app.mjs'");
@@ -124,10 +129,14 @@ function makeAppHarness(source = appSource, options = {}) {
     fetch: async () => { throw new Error('catalogue fetch is disabled in the local mock harness'); },
     globalThis: null,
   };
+  sandbox.__downloadSolverResultJson = result => downloadSolverResultJson(result, {
+    BlobConstructor: sandbox.Blob, URLApi: sandbox.URL, documentRef: sandbox.document,
+    schedule: (callback, delay) => scheduled.push({ callback, delay }),
+  });
   sandbox.globalThis = sandbox;
   sandbox.$3Dmol = { createViewer: () => viewer };
   runInNewContext(prelude + LF + withoutImports, sandbox, { filename: 'owned-app-harness.mjs' });
-  return { api: sandbox.window.CrystalSolvers, elements, entry, viewer, downloads, blobs };
+  return { api: sandbox.window.CrystalSolvers, elements, entry, viewer, downloads, blobs, scheduled };
 }
 
 function visibleState(harness) {
@@ -542,6 +551,9 @@ test('sphere geometry renders one full sphere and overlapping caller radii, and 
   const exportLink = harness.downloads.at(-1);
   assert.equal(exportLink.download, 'solver-result.json');
   assert.equal(exportLink.clicked, true);
+  assert.equal(exportLink.appended, true, 'the temporary anchor is attached for a browser download handoff');
+  assert.equal(exportLink.removed, true, 'the temporary anchor is removed after click');
+  assert.deepEqual(harness.scheduled.map(item => item.delay), [1000], 'object URL cleanup is deferred for the download handoff');
   assert.deepEqual(JSON.parse(harness.blobs[0].parts[0]).sphereGeometry, overlap.sphereGeometry);
   const clearedCount = harness.viewer.clearCount;
   await harness.elements.get('clear-button').click();
