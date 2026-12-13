@@ -12,6 +12,13 @@ export interface MgoCostWorksheetFormValues {
   readonly currency: string; readonly priceDate: string; readonly location: string; readonly rationale: string;
   readonly batchCostAssumptions: Readonly<Record<MgoCostCategory, string>>;
 }
+export interface MgoCostSubtotalSummary {
+  readonly validSource: boolean; readonly status: 'invalid-source' | 'currency-unknown' | 'no-entered-assumptions' | 'partial-subtotal';
+  readonly label: 'sum-of-entered-assumptions'; readonly subtotal: string | null; readonly currency: string | null;
+  readonly coveredCategories: readonly MgoCostCategory[]; readonly missingCategories: readonly MgoCostCategory[];
+  readonly missingContext: readonly ('price-date' | 'location')[]; readonly missingProcessBasis: readonly string[];
+  readonly basis: 'per-declared-study-batch'; readonly fullCost: false;
+}
 const record = (value: unknown): value is Record<string, unknown> => Boolean(value && typeof value === 'object' && !Array.isArray(value));
 const decimal = (value: string): boolean => /^(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(value) && value.replace('.', '').length <= 80;
 function fail(message: string): never { throw Object.assign(new Error(message), { code: 'VALIDATION_FAILED' }); }
@@ -182,4 +189,46 @@ export function initializeMgoCostWorksheetForm(value: unknown): MgoCostWorksheet
   }
   return { currency: typeof value.currency === 'string' ? value.currency : '', priceDate: typeof value.priceDate === 'string' ? value.priceDate : '',
     location: typeof value.location === 'string' ? value.location : '', rationale: typeof value.rationale === 'string' ? value.rationale : '', batchCostAssumptions };
+}
+
+function addDecimalStrings(values: readonly string[]): string {
+  if (!values.length) throw new Error('At least one declared decimal is required for addition.');
+  const fractions = values.map(value => value.split('.')[1] ?? '');
+  const scale = Math.max(...fractions.map(value => value.length));
+  let total = 0n;
+  for (let index = 0; index < values.length; index += 1) {
+    const [whole, fraction = ''] = values[index].split('.');
+    const integer = BigInt(whole) * 10n ** BigInt(scale);
+    const fractional = fraction ? BigInt(fraction.padEnd(scale, '0')) : 0n;
+    total += integer + fractional;
+  }
+  const factor = 10n ** BigInt(scale);
+  const whole = (total / factor).toString();
+  const fraction = scale ? (total % factor).toString().padStart(scale, '0').replace(/0+$/, '') : '';
+  return fraction ? `${whole}.${fraction}` : whole;
+}
+
+/** Derived, read-only arithmetic over one validated worksheet; it never edits or upgrades the saved record. */
+export function summarizeMgoCostWorksheet(value: unknown): MgoCostSubtotalSummary {
+  const validSource = validateMgoCostWorksheet(value) && record(value);
+  const missingContext: ('price-date' | 'location')[] = [];
+  if (!validSource) return { validSource: false, status: 'invalid-source', label: 'sum-of-entered-assumptions', subtotal: null, currency: null,
+    coveredCategories: [], missingCategories: [...mgoCostCategories], missingContext: ['price-date', 'location'], missingProcessBasis: ['invalid-worksheet'],
+    basis: 'per-declared-study-batch', fullCost: false };
+  const worksheet = value as Record<string, unknown>;
+  const rows = worksheet.batchCostAssumptions as Array<Record<string, unknown>>;
+  const byCategory = new Map(rows.map(row => [row.category as MgoCostCategory, row.value]));
+  const coveredCategories = mgoCostCategories.filter(category => typeof byCategory.get(category) === 'string');
+  const missingCategories = mgoCostCategories.filter(category => byCategory.get(category) === null);
+  if (worksheet.priceDate === null) missingContext.push('price-date');
+  if (worksheet.location === null) missingContext.push('location');
+  const allMissing = Array.isArray((worksheet.result as Record<string, unknown>).missing) ? (worksheet.result as Record<string, unknown>).missing as string[] : [];
+  const excludedMissing = new Set<string>([...mgoCostCategories, 'currency', 'priceDate', 'location']);
+  const missingProcessBasis = allMissing.filter(item => !excludedMissing.has(item));
+  const currency = typeof worksheet.currency === 'string' ? worksheet.currency : null;
+  const values = coveredCategories.map(category => byCategory.get(category) as string);
+  const subtotal = currency && values.length ? addDecimalStrings(values) : null;
+  const status = !currency ? 'currency-unknown' : !values.length ? 'no-entered-assumptions' : 'partial-subtotal';
+  return { validSource: true, status, label: 'sum-of-entered-assumptions', subtotal, currency,
+    coveredCategories, missingCategories, missingContext, missingProcessBasis, basis: 'per-declared-study-batch', fullCost: false };
 }

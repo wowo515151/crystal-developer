@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { JsonRecord } from '../../../packages/contracts/generated/dtos.js';
 import type { SharedMaterialStudySelection } from '../../../packages/data/src/shared-material-study.ts';
-import { initializeMgoCostWorksheetForm, mgoCostCategories, type MgoCostCategory, type MgoCostWorksheetInput } from '../../../packages/data/src/mgo-process-reference.ts';
+import { initializeMgoCostWorksheetForm, mgoCostCategories, summarizeMgoCostWorksheet, type MgoCostCategory, type MgoCostWorksheetInput } from '../../../packages/data/src/mgo-process-reference.ts';
 import type { WorkbenchSession, WorkbenchSnapshot } from '../../headless/src/workbench-session.ts';
 
 type Choice = JsonRecord & { phaseId: string; structureId: string; formulaLabel: string; phaseLabel: string };
@@ -140,9 +140,28 @@ export function SharedMaterialStudy({ session, project, busy }: {
       {project.mgoProcessRouteReferences.map((reference, index) => <details key={`${String(reference.bindingSHA256)}-${index}`} data-testid="saved-mgo-route-reference">
         <summary>MgO route reference · source-bound record</summary><pre>{pretty(reference)}</pre>
       </details>)}
-      {project.mgoProcessCostWorksheets.map((worksheet, index) => <details key={`${String(worksheet.id)}-${index}`} data-testid="saved-mgo-cost-worksheet">
-        <summary>Cost worksheet v{String(worksheet.version)} · user input / unreviewed</summary><p>Result: not evaluated · accepted MgO output remains unknown · financially rankable: false.</p><pre>{pretty(worksheet)}</pre>
-      </details>)}
+      {project.mgoProcessCostWorksheets.map((worksheet, index) => {
+        const summary = summarizeMgoCostWorksheet(worksheet);
+        return <details key={`${String(worksheet.id)}-${index}`} data-testid="saved-mgo-cost-worksheet">
+          <summary>Cost worksheet v{String(worksheet.version)} · user input / unreviewed</summary>
+          <p>Stored worksheet result: not evaluated · accepted MgO output remains unknown · financially rankable: false.</p>
+          <section aria-label="Derived assumption subtotal" data-testid="mgo-assumption-subtotal">
+            <h4>Sum of entered assumptions · partial subtotal</h4>
+            <p>{summary.subtotal !== null && summary.currency !== null
+              ? `${summary.subtotal} ${summary.currency} per declared study batch`
+              : summary.status === 'currency-unknown' ? 'No monetary subtotal shown: enter an explicit currency.' : 'No monetary subtotal shown: no category amounts were entered.'}</p>
+            <p>This is a read-only sum of this worksheet’s user assumptions, not full manufacturing cost, accepted-output cost, or a comparison between batches.</p>
+            <dl className="metadata">
+              <div><dt>Category coverage</dt><dd>{summary.coveredCategories.length} of {mgoCostCategories.length} categories entered</dd></div>
+              <div><dt>Entered categories</dt><dd>{summary.coveredCategories.length ? summary.coveredCategories.join(', ') : 'None'}</dd></div>
+              <div><dt>Unknown categories</dt><dd>{summary.missingCategories.length ? summary.missingCategories.join(', ') : 'None'}</dd></div>
+              <div><dt>Missing date/location context</dt><dd>{summary.missingContext.length ? summary.missingContext.join(', ') : 'None'}</dd></div>
+              <div><dt>Missing process basis</dt><dd>{summary.missingProcessBasis.length ? summary.missingProcessBasis.join(', ') : 'None'}</dd></div>
+            </dl>
+          </section>
+          <pre>{pretty(worksheet)}</pre>
+        </details>;
+      })}
     </section>
   </section>;
 }
