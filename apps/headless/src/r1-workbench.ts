@@ -15,6 +15,7 @@ import { bindSharedMaterialStudy, findReusableSharedMaterialStudy, sealSharedMat
 import { mgoRouteReferenceId, prepareMgoCostWorksheetAppend, sealMgoLiteratureRouteReference, validateMgoCostWorksheetHistory, verifyMgoLiteratureRouteReference, type MgoCostWorksheetInput } from '../../../packages/data/src/mgo-process-reference.ts';
 import { canonicalPackJson } from '../../../packages/data/src/pack.ts';
 import { catalogueSnapshot, type NativeCatalogue } from '../../../packages/data/src/catalogue.ts';
+import { planTransportSourceObservationAppend, resolveTransportSourceObservationReferences } from '../../../packages/data/src/transport-source-observation.ts';
 import { buildStudyProcessReferenceLink, resolveStudyProcessReferenceLinks } from '../../../packages/data/src/study-process-reference-link.ts';
 
 export interface R1WorkbenchOptions {
@@ -39,6 +40,7 @@ export class R1Workbench {
   #sharedStudyReadback: { readonly records: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } = { records: [], issues: [] };
   #mgoProcessReadback: { readonly routes: readonly JsonRecord[]; readonly worksheets: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } = { routes: [], worksheets: [], issues: [] };
   #studyProcessLinkReadback: { readonly links: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } = { links: [], issues: [] };
+  #transportSourceObservationReadback: { readonly observations: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } = { observations: [], issues: [] };
   constructor(project: WorkbenchProjectSession, environment: BrowserR1Environment, backend: ProjectBackend, options: R1WorkbenchOptions, restore: boolean, warnings: string[]) {
     this.project = project; this.environment = environment; this.#backend = backend; this.identity = Object.freeze({ ...options.identity }); this.warnings = Object.freeze(warnings);
     if (restore) for (const run of project.state.project.runs) for (const summary of run.artifacts) this.#authorized.set(summary.id, { summary, source: run.source });
@@ -48,6 +50,7 @@ export class R1Workbench {
   get sharedMaterialStudyReadback(): { readonly records: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } { return this.#sharedStudyReadback; }
   get mgoProcessReadback(): { readonly routes: readonly JsonRecord[]; readonly worksheets: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } { return this.#mgoProcessReadback; }
   get studyProcessLinkReadback(): { readonly links: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } { return this.#studyProcessLinkReadback; }
+  get transportSourceObservationReadback(): { readonly observations: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } { return this.#transportSourceObservationReadback; }
   get input(): InputSnapshot { return this.project.document.input; }
   #assertBindings(): void {
     if (!samePacks(this.project.document.packs, this.environment.packs)) mismatch('Saved pack versions/hashes differ from the native environment; reopen with exact dependencies');
@@ -150,6 +153,18 @@ export class R1Workbench {
     this.#mgoProcessReadback = { routes: Object.freeze(routes), worksheets: Object.freeze(worksheets), issues: Object.freeze(issues) };
     this.#studyProcessLinkReadback = await resolveStudyProcessReferenceLinks(authored, this.state.project.id,
       this.#sharedStudyReadback.records, routes, worksheets, this.environment.services.hashText);
+  }
+  async refreshTransportSourceObservationReadback(): Promise<void> {
+    this.#transportSourceObservationReadback = await resolveTransportSourceObservationReferences(
+      this.project.document.authoredRecords, this.state.project.id, this.environment.services.hashText);
+  }
+  async saveTransportSourceObservation(expectedProjectRevision: number): Promise<{ record: JsonRecord; state: ProjectState; created: boolean }> {
+    if (this.state.project.revision !== expectedProjectRevision) mismatch('Project revision changed before the source observation was prepared');
+    await this.refreshTransportSourceObservationReadback();
+    const plan = await planTransportSourceObservationAppend(this.project.document.authoredRecords, this.state.project.id, this.environment.services.hashText);
+    const appended = await this.project.appendAuthoredRecords(expectedProjectRevision, plan.created ? [plan.record] : []);
+    await this.refreshTransportSourceObservationReadback();
+    return { record: plan.record, state: appended.state, created: plan.created };
   }
   async saveStudyProcessReferenceLink(studyBindingSHA256: string, worksheetId: string, expectedProjectRevision: number): Promise<{ link: JsonRecord; state: ProjectState; created: boolean }> {
     const currentRevision = this.state.project.revision;
@@ -263,6 +278,7 @@ export async function createR1Workbench(options: R1WorkbenchOptions, signal: Abo
     const workbench = new R1Workbench(project, environment, backend, options, selected.action === 'open', warnings);
     await workbench.refreshSharedMaterialStudyReadback();
     await workbench.refreshMgoProcessReadback();
+    await workbench.refreshTransportSourceObservationReadback();
     return workbench;
   } catch (error) { await backend?.close?.(); environment.close(); throw error; }
 }

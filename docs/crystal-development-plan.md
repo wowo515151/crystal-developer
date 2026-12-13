@@ -82,6 +82,8 @@ One source-only workflow now retains a documentary Batch II fraction-II commerci
 
 At source level, one immutable documentary nominal-MgO link per project binds an independently revalidated study to the canonical route, selected worksheet and derived partial subtotal; canonical study, route and worksheet records remain unchanged, `physicalJoin` stays `not-admitted`, copied links bound to another project remain inert, replacement or relink UI is not implemented, and runtime integration, compiler, browser and scientific validity remain unverified.
 
+One attributed NIST/JARVIS upstream-computed Bi2Te3 source observation is displayed and saved as a documentary reference, with the `zz` basis unmapped and source/page version, freshness, uncertainty, specimen/form and subject-join unknown; it is not a computable `PropertyRecord`, catalogue entry, scientific join, solver input or application prediction, and native R1, compiler, browser and scientific qualification remain unverified.
+
 ## First bounded step
 
 Before scientific code changes, prepare the reuse map and acceptance contract

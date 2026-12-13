@@ -51,7 +51,8 @@ export interface WorkbenchSnapshot {
     readonly sourceHash: string; readonly inputHash: string; readonly packs: readonly { readonly id: string; readonly version: string; readonly manifestSHA256: string }[];
     readonly sharedMaterialStudies: readonly JsonRecord[]; readonly sharedMaterialStudyIssues: readonly JsonRecord[];
     readonly mgoProcessRouteReferences: readonly JsonRecord[]; readonly mgoProcessCostWorksheets: readonly JsonRecord[]; readonly mgoProcessCostIssues: readonly JsonRecord[];
-    readonly studyProcessReferenceLinks: readonly JsonRecord[]; readonly studyProcessReferenceLinkIssues: readonly JsonRecord[] };
+    readonly studyProcessReferenceLinks: readonly JsonRecord[]; readonly studyProcessReferenceLinkIssues: readonly JsonRecord[];
+    readonly transportSourceObservations: readonly JsonRecord[]; readonly transportSourceObservationIssues: readonly JsonRecord[] };
   readonly durability: 'memory' | 'indexeddb'; readonly error?: string;
 }
 export async function createWorkbenchSession(options: WorkbenchOptions): Promise<WorkbenchSession> {
@@ -269,6 +270,8 @@ export class WorkbenchSession {
       mgoProcessCostIssues: this.#r1?.mgoProcessReadback.issues ?? [],
       studyProcessReferenceLinks: this.#r1?.studyProcessLinkReadback.links ?? [],
       studyProcessReferenceLinkIssues: this.#r1?.studyProcessLinkReadback.issues ?? [],
+      transportSourceObservations: this.#r1?.transportSourceObservationReadback.observations ?? [],
+      transportSourceObservationIssues: this.#r1?.transportSourceObservationReadback.issues ?? [],
       ...(state.warning ? { warning: state.warning } : {}) };
   }
   #syncProject(): void { if (this.#r1) this.#update({ project: this.#projectState(this.#r1.state) }); }
@@ -309,6 +312,18 @@ export class WorkbenchSession {
       this.#syncProject();
       const revision = saved.state.project.revisions.at(-1)!;
       return { link: saved.link, projectId: saved.state.project.id, revision: saved.state.project.revision,
+        revisionHash: revision.hash, durability: saved.state.durability, created: saved.created };
+    })());
+  }
+  saveTransportSourceObservation(): Promise<{ record: JsonRecord; projectId: string; revision: number; revisionHash: string; durability: 'memory' | 'indexeddb'; created: boolean }> {
+    if (this.#disposed || !this.#r1) throw new AutomationFault('UNAVAILABLE', 'An active native R1 project is required.');
+    if (this.#snapshot.busy) throw new AutomationFault('RESOURCE_LIMIT', 'Wait for the active run before saving a documentary source observation.');
+    const expectedRevision = this.#r1.state.project.revision;
+    return this.#track((async () => {
+      const saved = await this.#r1!.saveTransportSourceObservation(expectedRevision);
+      this.#syncProject();
+      const revision = saved.state.project.revisions.at(-1)!;
+      return { record: saved.record, projectId: saved.state.project.id, revision: saved.state.project.revision,
         revisionHash: revision.hash, durability: saved.state.durability, created: saved.created };
     })());
   }
