@@ -1,4 +1,5 @@
 import type { JsonRecord } from '../../contracts/generated/dtos.js';
+import type { FinancialArithmetic } from '../../economics/src/decimal.ts';
 import { canonicalPackJson } from './pack.ts';
 
 export const mgoRouteReferenceId = 'literature-route:mgo:glinski-2022:batch-ii-fraction-ii';
@@ -7,10 +8,36 @@ export type MgoCostCategory = typeof mgoCostCategories[number];
 export interface MgoCostWorksheetInput {
   readonly currency: string | null; readonly priceDate: string | null; readonly location: string | null;
   readonly batchCostAssumptions: Readonly<Record<MgoCostCategory, string | null>>;
+  readonly scenarioCases?: readonly [MgoCostScenarioCaseInput, MgoCostScenarioCaseInput];
+}
+export type MgoCostScenarioVariant = 'low' | 'base' | 'high';
+export type MgoScenarioBasisDeclaration =
+  | { readonly status: 'unknown'; readonly rationale: string }
+  | { readonly status: 'user-assumption'; readonly value: string; readonly rationale: string };
+export type MgoScenarioAnnualOutputDeclaration =
+  | { readonly status: 'unknown'; readonly rationale: string }
+  | { readonly status: 'one-off' | 'not-applicable'; readonly rationale: string }
+  | { readonly status: 'user-assumption'; readonly quantity: string; readonly unit: string; readonly rationale: string };
+export type MgoScenarioCostDeclaration =
+  | { readonly status: 'unknown'; readonly rationale: string }
+  | { readonly status: 'user-assumption'; readonly value: string; readonly rationale: string };
+export interface MgoCostScenarioBasisInput {
+  readonly routeScope: MgoScenarioBasisDeclaration; readonly batchInputMaterial: MgoScenarioBasisDeclaration;
+  readonly batchInputQuantity: MgoScenarioBasisDeclaration; readonly batchInputUnit: MgoScenarioBasisDeclaration;
+  readonly productForm: MgoScenarioBasisDeclaration; readonly productGrade: MgoScenarioBasisDeclaration;
+  readonly qualityBasis: MgoScenarioBasisDeclaration; readonly scaleBasis: MgoScenarioBasisDeclaration;
+  readonly utilizationBasis: MgoScenarioBasisDeclaration; readonly yieldBasis: MgoScenarioBasisDeclaration;
+  readonly energyBasis: MgoScenarioBasisDeclaration; readonly annualOutput: MgoScenarioAnnualOutputDeclaration;
+}
+export interface MgoCostScenarioCaseInput {
+  readonly id: 'case-a' | 'case-b'; readonly label: string; readonly assumptionsNote: string;
+  readonly basis: MgoCostScenarioBasisInput; readonly assumedAcceptedOutputKg: MgoScenarioBasisDeclaration;
+  readonly costs: Readonly<Record<MgoCostCategory, Readonly<Record<MgoCostScenarioVariant, MgoScenarioCostDeclaration>>>>;
 }
 export interface MgoCostWorksheetFormValues {
   readonly currency: string; readonly priceDate: string; readonly location: string; readonly rationale: string;
   readonly batchCostAssumptions: Readonly<Record<MgoCostCategory, string>>;
+  readonly scenarioCases?: readonly [MgoCostScenarioCaseInput, MgoCostScenarioCaseInput];
 }
 export interface MgoCostSubtotalSummary {
   readonly validSource: boolean; readonly status: 'invalid-source' | 'currency-unknown' | 'no-entered-assumptions' | 'partial-subtotal';
@@ -21,6 +48,87 @@ export interface MgoCostSubtotalSummary {
 }
 const record = (value: unknown): value is Record<string, unknown> => Boolean(value && typeof value === 'object' && !Array.isArray(value));
 const decimal = (value: string): boolean => /^(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(value) && value.replace('.', '').length <= 80;
+const scenarioVariants: readonly MgoCostScenarioVariant[] = ['low', 'base', 'high'];
+const scenarioBasisKeys = ['routeScope', 'batchInputMaterial', 'batchInputQuantity', 'batchInputUnit', 'productForm', 'productGrade', 'qualityBasis', 'scaleBasis', 'utilizationBasis', 'yieldBasis', 'energyBasis'] as const;
+const scenarioCaseKeys = ['id', 'label', 'assumptionsNote', 'basis', 'assumedAcceptedOutputKg', 'costs'] as const;
+const amountKeys = ['low', 'base', 'high'] as const;
+const objectKeysMatch = (value: Record<string, unknown>, keys: readonly string[]) => Object.keys(value).sort().join(',') === [...keys].sort().join(',');
+function validateBasisDeclaration(value: unknown): value is MgoScenarioBasisDeclaration {
+  if (!record(value) || typeof value.rationale !== 'string' || value.rationale.length > 256) return false;
+  if (value.status === 'unknown') return objectKeysMatch(value, ['status', 'rationale']);
+  return value.status === 'user-assumption' && objectKeysMatch(value, ['status', 'value', 'rationale'])
+    && typeof value.value === 'string' && value.value.trim().length > 0 && value.value.length <= 256 && value.value.trim().toLowerCase() !== 'unknown'
+    && value.rationale.trim().length > 0;
+}
+function validatePositiveBasisQuantity(value: unknown): boolean {
+  return validateBasisDeclaration(value) && (value.status === 'unknown' || decimal(value.value) && !/^0(?:\.0+)?$/.test(value.value));
+}
+function basisKnown(value: MgoScenarioBasisDeclaration): value is Extract<MgoScenarioBasisDeclaration, { status: 'user-assumption' }> {
+  return value.status === 'user-assumption';
+}
+function annualOutputKnown(value: MgoScenarioAnnualOutputDeclaration): boolean {
+  if (value.status === 'one-off' || value.status === 'not-applicable') return value.rationale.trim().length > 0;
+  return value.status === 'user-assumption' && decimal(value.quantity) && !/^0(?:\.0+)?$/.test(value.quantity)
+    && typeof value.unit === 'string' && value.unit.trim().length > 0 && value.unit.length <= 64 && value.rationale.trim().length > 0;
+}
+function validateAnnualOutput(value: unknown): value is MgoScenarioAnnualOutputDeclaration {
+  if (!record(value) || typeof value.rationale !== 'string' || value.rationale.length > 256) return false;
+  if (value.status === 'unknown') return objectKeysMatch(value, ['status', 'rationale']);
+  if (value.status === 'one-off' || value.status === 'not-applicable') return objectKeysMatch(value, ['status', 'rationale']) && value.rationale.trim().length > 0;
+  return value.status === 'user-assumption' && objectKeysMatch(value, ['status', 'quantity', 'unit', 'rationale'])
+    && typeof value.quantity === 'string' && decimal(value.quantity) && !/^0(?:\.0+)?$/.test(value.quantity)
+    && typeof value.unit === 'string' && value.unit.trim().length > 0 && value.unit.length <= 64 && value.rationale.trim().length > 0;
+}
+function validateScenarioCost(value: unknown): value is MgoScenarioCostDeclaration {
+  if (!record(value) || typeof value.rationale !== 'string' || value.rationale.length > 256) return false;
+  if (value.status === 'unknown') return objectKeysMatch(value, ['status', 'rationale']);
+  return value.status === 'user-assumption' && objectKeysMatch(value, ['status', 'value', 'rationale']) && typeof value.value === 'string'
+    && decimal(value.value) && value.rationale.trim().length > 0;
+}
+function validateScenarioCases(value: unknown, arithmetic?: FinancialArithmetic): value is readonly [MgoCostScenarioCaseInput, MgoCostScenarioCaseInput] {
+  if (!Array.isArray(value) || value.length !== 2 || value[0]?.id !== 'case-a' || value[1]?.id !== 'case-b') return false;
+  if (!arithmetic) return false;
+  try {
+    for (const item of value) {
+      if (!record(item) || !objectKeysMatch(item, scenarioCaseKeys)) return false;
+      if (typeof item.label !== 'string' || !item.label.trim() || item.label.length > 128 || typeof item.assumptionsNote !== 'string' || item.assumptionsNote.length > 1000) return false;
+      if (!record(item.basis) || !objectKeysMatch(item.basis, [...scenarioBasisKeys, 'annualOutput'])) return false;
+      for (const key of scenarioBasisKeys) if (!validateBasisDeclaration(item.basis[key])) return false;
+      if (!validatePositiveBasisQuantity(item.basis.batchInputQuantity) || !validateAnnualOutput(item.basis.annualOutput)
+        || !validatePositiveBasisQuantity(item.assumedAcceptedOutputKg)) return false;
+      if (!record(item.costs) || !objectKeysMatch(item.costs, mgoCostCategories)) return false;
+      for (const category of mgoCostCategories) {
+        const amounts = item.costs[category];
+        if (!record(amounts) || !objectKeysMatch(amounts, amountKeys)) return false;
+        for (const variant of amountKeys) {
+          const amount = amounts[variant];
+          if (!validateScenarioCost(amount)) return false;
+        }
+        for (const [left, right] of [['low', 'base'], ['base', 'high'], ['low', 'high']] as const) {
+          const low = amounts[left], high = amounts[right];
+          if (record(low) && record(high) && low.status === 'user-assumption' && high.status === 'user-assumption'
+            && typeof low.value === 'string' && typeof high.value === 'string' && arithmetic.compare(low.value, high.value) > 0) return false;
+        }
+      }
+    }
+    return true;
+  } catch { return false; }
+}
+function cloneScenarioCase(item: MgoCostScenarioCaseInput): MgoCostScenarioCaseInput {
+  const basis = Object.fromEntries(scenarioBasisKeys.map(key => [key, { ...item.basis[key] }])) as unknown as Omit<MgoCostScenarioBasisInput, 'annualOutput'>;
+  return { ...item, basis: { ...basis, annualOutput: { ...item.basis.annualOutput } }, assumedAcceptedOutputKg: { ...item.assumedAcceptedOutputKg },
+    costs: Object.fromEntries(mgoCostCategories.map(category => [category, { low: { ...item.costs[category].low }, base: { ...item.costs[category].base }, high: { ...item.costs[category].high } }])) as MgoCostScenarioCaseInput['costs'] };
+}
+const unknownBasis = (): MgoScenarioBasisDeclaration => ({ status: 'unknown', rationale: '' });
+const unknownAmount = (): MgoScenarioCostDeclaration => ({ status: 'unknown', rationale: '' });
+export function createBlankMgoCostScenarioCases(): readonly [MgoCostScenarioCaseInput, MgoCostScenarioCaseInput] {
+  const cases = (['case-a', 'case-b'] as const).map((id, index) => ({ id, label: `Case ${index + 1}`, assumptionsNote: '',
+    basis: { routeScope: unknownBasis(), batchInputMaterial: unknownBasis(), batchInputQuantity: unknownBasis(), batchInputUnit: unknownBasis(),
+      productForm: unknownBasis(), productGrade: unknownBasis(), qualityBasis: unknownBasis(), scaleBasis: unknownBasis(), utilizationBasis: unknownBasis(),
+      yieldBasis: unknownBasis(), energyBasis: unknownBasis(), annualOutput: { status: 'unknown' as const, rationale: '' } },
+    assumedAcceptedOutputKg: unknownBasis(), costs: Object.fromEntries(mgoCostCategories.map(category => [category, { low: unknownAmount(), base: unknownAmount(), high: unknownAmount() }])) }));
+  return cases as unknown as readonly [MgoCostScenarioCaseInput, MgoCostScenarioCaseInput];
+}
 function fail(message: string): never { throw Object.assign(new Error(message), { code: 'VALIDATION_FAILED' }); }
 
 /** Source-series evidence only. No output is mapped to the computed JVASP-116 structure or specimen. */
@@ -86,13 +194,16 @@ export async function verifyMgoLiteratureRouteReference(value: unknown, hashText
   catch { return false; }
 }
 
-export function buildMgoCostWorksheet(input: MgoCostWorksheetInput, version: number, assumptions: string): JsonRecord {
+export function buildMgoCostWorksheet(input: MgoCostWorksheetInput, version: number, assumptions: string, arithmetic?: FinancialArithmetic): JsonRecord {
   if (!Number.isSafeInteger(version) || version < 1 || version > 100) fail('Cost worksheet version is outside the bounded project history.');
   if (!record(input.batchCostAssumptions) || Object.keys(input.batchCostAssumptions).sort().join(',') !== [...mgoCostCategories].sort().join(',')) fail('Cost worksheet categories do not match the bounded MgO case.');
   if (input.currency !== null && (typeof input.currency !== 'string' || !['CAD', 'USD', 'EUR', 'GBP', 'JPY', 'AUD', 'CNY', 'CHF'].includes(input.currency))) fail('Choose an explicit supported currency or leave it unknown.');
   if (input.priceDate !== null && (typeof input.priceDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(input.priceDate) || !Number.isFinite(Date.parse(input.priceDate)) || new Date(input.priceDate).toISOString().slice(0, 10) !== input.priceDate)) fail('Enter a valid explicit price date or leave it unknown.');
   if (input.location !== null && (typeof input.location !== 'string' || !input.location.trim() || input.location.length > 256)) fail('Enter a bounded location or leave it unknown.');
   if (typeof assumptions !== 'string' || assumptions.length > 1000) fail('Cost assumption rationale exceeds the bounded note size.');
+  if (input.scenarioCases !== undefined && !arithmetic) fail('Scenario validation requires the existing host-injected financial arithmetic service.');
+  if (input.scenarioCases !== undefined && !validateScenarioCases(input.scenarioCases, arithmetic)) fail('Scenario input is invalid. Check structured declarations, positive quantities, entered-value rationales, and low ≤ base ≤ high ordering.');
+  const savedScenarioCases = input.scenarioCases?.map(cloneScenarioCase) as readonly [MgoCostScenarioCaseInput, MgoCostScenarioCaseInput] | undefined;
   const lineItems = mgoCostCategories.map(category => {
     const value = input.batchCostAssumptions[category];
     if (value !== null && (typeof value !== 'string' || !decimal(value) || value.length > 83)) fail('Batch-cost assumptions must be finite nonnegative decimal strings.');
@@ -113,10 +224,11 @@ export function buildMgoCostWorksheet(input: MgoCostWorksheetInput, version: num
     reportedRouteOutput: { status: 'unknown', reason: 'The paper reports a 5 g Mg(OH)2 calcination charge but not recovered MgO mass.' },
     result: { status: 'not-evaluated', completeness: 'unknown', financiallyRankable: false, costTotal: null, costPerAcceptedKg: null, missing },
     limitations: ['User assumptions are not supplier quotations.', 'No cost arithmetic or financial ranking is performed by this evidence worksheet.', 'An assumption cannot fill the source-reported missing MgO output or settle the source air-flow discrepancy.'],
+    ...(savedScenarioCases === undefined ? {} : { scenarioCases: { schemaVersion: 1, cases: savedScenarioCases } }),
   };
 }
 
-export function validateMgoCostWorksheet(value: unknown): boolean {
+export function validateMgoCostWorksheet(value: unknown, arithmetic?: FinancialArithmetic): boolean {
   if (!record(value) || !Array.isArray(value.batchCostAssumptions)) return false;
   try {
     const assumptions: Record<MgoCostCategory, string | null> = Object.fromEntries(mgoCostCategories.map((category, index) => {
@@ -124,8 +236,11 @@ export function validateMgoCostWorksheet(value: unknown): boolean {
       if (!record(item) || item.category !== category || typeof item.value !== 'string' && item.value !== null) fail('Invalid saved cost assumption row.');
       return [category, item.value as string | null];
     })) as Record<MgoCostCategory, string | null>;
+    const scenarioRoot = value.scenarioCases;
+    const scenarioCases = scenarioRoot === undefined ? undefined : record(scenarioRoot) && scenarioRoot.schemaVersion === 1 ? scenarioRoot.cases as readonly [MgoCostScenarioCaseInput, MgoCostScenarioCaseInput] : undefined;
+    if (scenarioRoot !== undefined && !scenarioCases) return false;
     const expected = buildMgoCostWorksheet({ currency: value.currency as string | null, priceDate: value.priceDate as string | null,
-      location: value.location as string | null, batchCostAssumptions: assumptions }, Number(value.version), value.rationale as string);
+      location: value.location as string | null, batchCostAssumptions: assumptions, ...(scenarioCases ? { scenarioCases } : {}) }, Number(value.version), value.rationale as string, arithmetic);
     return canonicalPackJson(value) === canonicalPackJson(expected);
   } catch { return false; }
 }
@@ -135,7 +250,7 @@ export interface MgoCostWorksheetHistory {
   readonly valid: boolean; readonly worksheets: readonly JsonRecord[]; readonly issues: readonly string[]; readonly recordCount: number; readonly invalidPositions: readonly number[];
 }
 
-export function validateMgoCostWorksheetHistory(authoredRecords: readonly unknown[]): MgoCostWorksheetHistory {
+export function validateMgoCostWorksheetHistory(authoredRecords: readonly unknown[], arithmetic?: FinancialArithmetic): MgoCostWorksheetHistory {
   const candidates = authoredRecords.filter(value => record(value) && value.kind === 'mgo-process-cost-worksheet');
   const issues: string[] = [];
   const invalidPositions: number[] = [];
@@ -149,7 +264,7 @@ export function validateMgoCostWorksheetHistory(authoredRecords: readonly unknow
       invalidPositions.push(index + 1);
       continue;
     }
-    if (!validateMgoCostWorksheet(value)) {
+    if (!validateMgoCostWorksheet(value, arithmetic)) {
       const id = typeof value.id === 'string' ? value.id.slice(0, 80) : '(missing or invalid)';
       issues.push(`Worksheet ${index + 1} (${id}) failed row or record validation.`);
       invalidPositions.push(index + 1);
@@ -167,28 +282,33 @@ export function validateMgoCostWorksheetHistory(authoredRecords: readonly unknow
 }
 
 /** Plan one append only from a fully valid, ordered history; identical latest input reuses its existing record. */
-export function prepareMgoCostWorksheetAppend(history: MgoCostWorksheetHistory, input: MgoCostWorksheetInput, rationale: string): { readonly worksheet: JsonRecord; readonly created: boolean } {
+export function prepareMgoCostWorksheetAppend(history: MgoCostWorksheetHistory, input: MgoCostWorksheetInput, rationale: string, arithmetic?: FinancialArithmetic): { readonly worksheet: JsonRecord; readonly created: boolean } {
   if (!history.valid) fail(`Cannot append to invalid worksheet history: ${history.issues.join(' ')}`);
   const lastWorksheet = history.worksheets.at(-1);
   if (lastWorksheet) {
-    const sameVersion = buildMgoCostWorksheet(input, Number(lastWorksheet.version), rationale);
+    const sameVersion = buildMgoCostWorksheet(input, Number(lastWorksheet.version), rationale, arithmetic);
     if (canonicalPackJson(lastWorksheet) === canonicalPackJson(sameVersion)) return { worksheet: lastWorksheet, created: false };
   }
   const nextVersion = lastWorksheet ? Number(lastWorksheet.version) + 1 : 1;
   if (nextVersion > 100) fail('MgO cost worksheet history reached the 100-version limit.');
-  return { worksheet: buildMgoCostWorksheet(input, nextVersion, rationale), created: true };
+  return { worksheet: buildMgoCostWorksheet(input, nextVersion, rationale, arithmetic), created: true };
 }
 
 /** Convert one already-validated saved worksheet to editable form values; invalid/missing data maps to blank user inputs. */
-export function initializeMgoCostWorksheetForm(value: unknown): MgoCostWorksheetFormValues {
+export function initializeMgoCostWorksheetForm(value: unknown, arithmetic?: FinancialArithmetic): MgoCostWorksheetFormValues {
   const batchCostAssumptions = Object.fromEntries(mgoCostCategories.map(category => [category, ''])) as Record<MgoCostCategory, string>;
-  if (!validateMgoCostWorksheet(value) || !record(value)) return { currency: '', priceDate: '', location: '', rationale: '', batchCostAssumptions };
+  if (!validateMgoCostWorksheet(value, arithmetic) || !record(value)) return { currency: '', priceDate: '', location: '', rationale: '', batchCostAssumptions };
   for (const category of mgoCostCategories) {
     const line = (value.batchCostAssumptions as Array<Record<string, unknown>>).find(item => item.category === category);
     batchCostAssumptions[category] = typeof line?.value === 'string' ? line.value : '';
   }
-  return { currency: typeof value.currency === 'string' ? value.currency : '', priceDate: typeof value.priceDate === 'string' ? value.priceDate : '',
+  const form: MgoCostWorksheetFormValues = { currency: typeof value.currency === 'string' ? value.currency : '', priceDate: typeof value.priceDate === 'string' ? value.priceDate : '',
     location: typeof value.location === 'string' ? value.location : '', rationale: typeof value.rationale === 'string' ? value.rationale : '', batchCostAssumptions };
+  if (record(value.scenarioCases) && Array.isArray(value.scenarioCases.cases)) {
+    const scenarios = value.scenarioCases.cases as readonly [MgoCostScenarioCaseInput, MgoCostScenarioCaseInput];
+    return { ...form, scenarioCases: scenarios.map(cloneScenarioCase) as readonly [MgoCostScenarioCaseInput, MgoCostScenarioCaseInput] };
+  }
+  return form;
 }
 
 function addDecimalStrings(values: readonly string[]): string {
@@ -209,8 +329,8 @@ function addDecimalStrings(values: readonly string[]): string {
 }
 
 /** Derived, read-only arithmetic over one validated worksheet; it never edits or upgrades the saved record. */
-export function summarizeMgoCostWorksheet(value: unknown): MgoCostSubtotalSummary {
-  const validSource = validateMgoCostWorksheet(value) && record(value);
+export function summarizeMgoCostWorksheet(value: unknown, arithmetic?: FinancialArithmetic): MgoCostSubtotalSummary {
+  const validSource = validateMgoCostWorksheet(value, arithmetic) && record(value);
   const missingContext: ('price-date' | 'location')[] = [];
   if (!validSource) return { validSource: false, status: 'invalid-source', label: 'sum-of-entered-assumptions', subtotal: null, currency: null,
     coveredCategories: [], missingCategories: [...mgoCostCategories], missingContext: ['price-date', 'location'], missingProcessBasis: ['invalid-worksheet'],
@@ -231,4 +351,87 @@ export function summarizeMgoCostWorksheet(value: unknown): MgoCostSubtotalSummar
   const status = !currency ? 'currency-unknown' : !values.length ? 'no-entered-assumptions' : 'partial-subtotal';
   return { validSource: true, status, label: 'sum-of-entered-assumptions', subtotal, currency,
     coveredCategories, missingCategories, missingContext, missingProcessBasis, basis: 'per-declared-study-batch', fullCost: false };
+}
+
+export interface MgoScenarioAmountSummary {
+  readonly sumOfEnteredAssumptions: string | null; readonly coveredCategories: readonly MgoCostCategory[];
+  readonly missingCategories: readonly MgoCostCategory[];
+}
+export interface MgoScenarioCaseSummary {
+  readonly id: 'case-a' | 'case-b'; readonly label: string;
+  readonly variants: Readonly<Record<MgoCostScenarioVariant, MgoScenarioAmountSummary>>;
+}
+export interface MgoScenarioComparison {
+  readonly variant: MgoCostScenarioVariant; readonly status: 'abstained' | 'per-declared-batch' | 'per-user-assumed-output-kg';
+  readonly differenceBMinusA: string | null; readonly basis: string | null; readonly reason: string | null;
+}
+export interface MgoCostScenarioSummary {
+  readonly validSource: boolean; readonly currency: string | null;
+  readonly cases: readonly MgoScenarioCaseSummary[]; readonly comparisons: readonly MgoScenarioComparison[];
+  readonly storedCostTotal: null; readonly storedCostPerAcceptedKg: null; readonly financiallyRankable: false;
+}
+function sameBasisDeclaration(left: MgoScenarioBasisDeclaration, right: MgoScenarioBasisDeclaration): boolean {
+  return left.status === 'user-assumption' && right.status === 'user-assumption' && left.value === right.value;
+}
+function sameAnnualOutputDeclaration(left: MgoScenarioAnnualOutputDeclaration, right: MgoScenarioAnnualOutputDeclaration): boolean {
+  if (left.status !== right.status || left.status === 'unknown' || right.status === 'unknown') return false;
+  return left.status === 'user-assumption' && right.status === 'user-assumption'
+    ? left.quantity === right.quantity && left.unit === right.unit : left.status === right.status;
+}
+const knownComparisonBasis = (item: MgoCostScenarioCaseInput) => scenarioBasisKeys.every(key => basisKnown(item.basis[key])) && annualOutputKnown(item.basis.annualOutput);
+const sameDeclaredBatch = (left: MgoCostScenarioCaseInput, right: MgoCostScenarioCaseInput) => scenarioBasisKeys.every(key => sameBasisDeclaration(left.basis[key], right.basis[key]))
+  && sameAnnualOutputDeclaration(left.basis.annualOutput, right.basis.annualOutput)
+  && left.assumedAcceptedOutputKg.status === right.assumedAcceptedOutputKg.status
+  && (left.assumedAcceptedOutputKg.status !== 'user-assumption' || right.assumedAcceptedOutputKg.status === 'user-assumption' && left.assumedAcceptedOutputKg.value === right.assumedAcceptedOutputKg.value);
+const sameFunctionalOutput = (left: MgoCostScenarioCaseInput, right: MgoCostScenarioCaseInput) =>
+  sameBasisDeclaration(left.basis.productForm, right.basis.productForm) && sameBasisDeclaration(left.basis.productGrade, right.basis.productGrade)
+    && sameBasisDeclaration(left.basis.qualityBasis, right.basis.qualityBasis);
+function sumScenarioAmounts(amounts: readonly string[], arithmetic: FinancialArithmetic): string | null {
+  if (!amounts.length) return null;
+  return amounts.slice(1).reduce((sum, value) => arithmetic.add(sum, value), amounts[0]);
+}
+/** Read-only conditional arithmetic. It never writes the source worksheet result fields. */
+export function summarizeMgoCostScenarios(value: unknown, arithmetic: FinancialArithmetic): MgoCostScenarioSummary {
+  const empty: MgoScenarioAmountSummary = { sumOfEnteredAssumptions: null, coveredCategories: [], missingCategories: [...mgoCostCategories] };
+  const blankCases = [{ id: 'case-a' as const, label: '', variants: { low: empty, base: empty, high: empty } }, { id: 'case-b' as const, label: '', variants: { low: empty, base: empty, high: empty } }];
+  if (!validateMgoCostWorksheet(value, arithmetic) || !record(value) || !record(value.scenarioCases) || !Array.isArray(value.scenarioCases.cases)) {
+    return { validSource: false, currency: null, cases: blankCases, comparisons: scenarioVariants.map(variant => ({ variant, status: 'abstained', differenceBMinusA: null, basis: null, reason: 'A saved worksheet with two validated scenario cases is required.' })),
+      storedCostTotal: null, storedCostPerAcceptedKg: null, financiallyRankable: false };
+  }
+  const cases = value.scenarioCases.cases as unknown as [MgoCostScenarioCaseInput, MgoCostScenarioCaseInput];
+  const summaries = cases.map(item => ({ id: item.id, label: item.label, variants: Object.fromEntries(scenarioVariants.map(variant => {
+    const coveredCategories = mgoCostCategories.filter(category => item.costs[category][variant].status === 'user-assumption');
+    const missingCategories = mgoCostCategories.filter(category => item.costs[category][variant].status === 'unknown');
+    const amounts = coveredCategories.map(category => (item.costs[category][variant] as Extract<MgoScenarioCostDeclaration, { status: 'user-assumption' }>).value);
+    const subtotal = typeof value.currency === 'string' ? sumScenarioAmounts(amounts, arithmetic) : null;
+    return [variant, { sumOfEnteredAssumptions: subtotal, coveredCategories, missingCategories }];
+  })) as Record<MgoCostScenarioVariant, MgoScenarioAmountSummary> }));
+  const requiredBasisKnown = cases.every(knownComparisonBasis);
+  const sameBatch = requiredBasisKnown && sameDeclaredBatch(cases[0], cases[1]);
+  const compatibleFunctionalOutput = requiredBasisKnown && sameFunctionalOutput(cases[0], cases[1]);
+  const outputBasis = !sameBatch && compatibleFunctionalOutput && cases.every(item => item.assumedAcceptedOutputKg.status === 'user-assumption');
+  const contextComplete = typeof value.currency === 'string' && typeof value.priceDate === 'string' && typeof value.location === 'string';
+  const comparisons = scenarioVariants.map(variant => {
+    const left = summaries[0].variants[variant], right = summaries[1].variants[variant];
+    if (!contextComplete) return { variant, status: 'abstained' as const, differenceBMinusA: null, basis: null, reason: 'Explicit common currency, price date, and location are required.' };
+    if (!requiredBasisKnown) return { variant, status: 'abstained' as const, differenceBMinusA: null, basis: null, reason: 'A required route, batch input/material, product, scale/utilization, yield/energy, or annual-output declaration is unknown.' };
+    if (left.missingCategories.length || right.missingCategories.length) return { variant, status: 'abstained' as const, differenceBMinusA: null, basis: null, reason: 'All seven categories must be entered for both cases at this assumption level.' };
+    if (sameBatch) {
+      return { variant, status: 'per-declared-batch' as const,
+        differenceBMinusA: arithmetic.sub(right.sumOfEnteredAssumptions!, left.sumOfEnteredAssumptions!),
+        basis: 'user-declared same route, batch, product form/grade/quality, scale, utilization, yield, and energy basis', reason: null };
+    }
+    if (outputBasis) {
+      const leftKg = (cases[0].assumedAcceptedOutputKg as Extract<MgoScenarioBasisDeclaration, { status: 'user-assumption' }>).value;
+      const rightKg = (cases[1].assumedAcceptedOutputKg as Extract<MgoScenarioBasisDeclaration, { status: 'user-assumption' }>).value;
+      const leftPerKg = arithmetic.div(left.sumOfEnteredAssumptions!, leftKg);
+      const rightPerKg = arithmetic.div(right.sumOfEnteredAssumptions!, rightKg);
+      return { variant, status: 'per-user-assumed-output-kg' as const, differenceBMinusA: arithmetic.sub(rightPerKg, leftPerKg),
+        basis: 'conditional on matching declared product form/grade/quality and positive user-assumed accepted-output kg for each case', reason: null };
+    }
+    return { variant, status: 'abstained' as const, differenceBMinusA: null, basis: null,
+      reason: 'Cases do not share a declared batch basis and lack compatible functional product output with positive user-assumed accepted-output kg.' };
+  });
+  return { validSource: true, currency: typeof value.currency === 'string' ? value.currency : null, cases: summaries,
+    comparisons, storedCostTotal: null, storedCostPerAcceptedKg: null, financiallyRankable: false };
 }

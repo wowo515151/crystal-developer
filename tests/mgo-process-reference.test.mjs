@@ -4,11 +4,38 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { MemoryProjectBackend, ProjectStore } from '../packages/projects/src/store.ts';
 import { WorkbenchProjectSession } from '../apps/headless/src/project-session.ts';
-import { buildMgoCostWorksheet, buildMgoLiteratureRouteReference, initializeMgoCostWorksheetForm, mgoCostCategories, prepareMgoCostWorksheetAppend, sealMgoLiteratureRouteReference, summarizeMgoCostWorksheet, validateMgoCostWorksheet, validateMgoCostWorksheetHistory, verifyMgoLiteratureRouteReference } from '../packages/data/src/mgo-process-reference.ts';
+import { buildMgoCostWorksheet, buildMgoLiteratureRouteReference, createBlankMgoCostScenarioCases, initializeMgoCostWorksheetForm, mgoCostCategories, prepareMgoCostWorksheetAppend, sealMgoLiteratureRouteReference, summarizeMgoCostScenarios, summarizeMgoCostWorksheet, validateMgoCostWorksheet, validateMgoCostWorksheetHistory, verifyMgoLiteratureRouteReference } from '../packages/data/src/mgo-process-reference.ts';
 
 const hashText = async value => createHash('sha256').update(value, 'utf8').digest('hex');
 const blankAssumptions = Object.fromEntries(mgoCostCategories.map(category => [category, null]));
 const emptyInput = { currency: null, priceDate: null, location: null, batchCostAssumptions: blankAssumptions };
+
+// Test-only wiring fixture; this is not FinancialArithmetic, Decimal.js, or native R1 numerical proof.
+const TestOnlyAccountingPort = Object.freeze({
+  parts(value) { const [whole, fraction = ''] = value.split('.'); return { whole: BigInt(whole), fraction }; },
+  scaled(value, scale) { const { whole, fraction } = this.parts(value); return whole * 10n ** BigInt(scale) + BigInt(fraction.padEnd(scale, '0') || '0'); },
+  render(value, scale) { const sign = value < 0n ? '-' : ''; const absolute = value < 0n ? -value : value; const factor = 10n ** BigInt(scale), whole = (absolute / factor).toString(), fraction = (absolute % factor).toString().padStart(scale, '0').replace(/0+$/, ''); return `${sign}${fraction ? `${whole}.${fraction}` : whole}`; },
+  add(a, b) { const scale = Math.max((a.split('.')[1] ?? '').length, (b.split('.')[1] ?? '').length); return this.render(this.scaled(a, scale) + this.scaled(b, scale), scale); },
+  sub(a, b) { const scale = Math.max((a.split('.')[1] ?? '').length, (b.split('.')[1] ?? '').length); return this.render(this.scaled(a, scale) - this.scaled(b, scale), scale); },
+  compare(a, b) { const scale = Math.max((a.split('.')[1] ?? '').length, (b.split('.')[1] ?? '').length); const left = this.scaled(a, scale), right = this.scaled(b, scale); return left < right ? -1 : left > right ? 1 : 0; },
+  div(a, b) { const scale = 6, aScale = (a.split('.')[1] ?? '').length, bScale = (b.split('.')[1] ?? '').length; const numerator = this.scaled(a, aScale), denominator = this.scaled(b, bScale); return this.render(numerator * 10n ** BigInt(scale + bScale) / (denominator * 10n ** BigInt(aScale)), scale); },
+});
+const basisAssumption = value => ({ status: 'user-assumption', value, rationale: 'Synthetic declared basis for wiring test.' });
+const unknownBasis = () => ({ status: 'unknown', rationale: '' });
+const costAssumption = value => ({ status: 'user-assumption', value, rationale: 'Synthetic amount for wiring test.' });
+const costsFor = (values = ['1', '2', '3']) => Object.fromEntries(mgoCostCategories.map(category => [category,
+  { low: costAssumption(values[0]), base: costAssumption(values[1]), high: costAssumption(values[2]) }]));
+const completeScenarioBasis = () => ({
+  routeScope: basisAssumption('Batch II fraction II documentary route'), batchInputMaterial: basisAssumption('commercial MgO'),
+  batchInputQuantity: basisAssumption('180'), batchInputUnit: basisAssumption('g'), productForm: basisAssumption('powder'),
+  productGrade: basisAssumption('user-defined grade A'), qualityBasis: basisAssumption('same assumed specification'),
+  scaleBasis: basisAssumption('one declared study batch'), utilizationBasis: basisAssumption('one batch per period'),
+  yieldBasis: basisAssumption('user-assumed accepted output only'), energyBasis: basisAssumption('same explicitly assumed energy basis'),
+  annualOutput: { status: 'one-off', rationale: 'Synthetic fixture explicitly describes one-off cases.' },
+});
+const makeScenarioCase = (id, overrides = {}) => ({ id, label: id === 'case-a' ? 'Low-cost conditional case' : 'Base-cost conditional case',
+  assumptionsNote: 'Synthetic user-authored assumptions for arithmetic wiring only.', basis: completeScenarioBasis(), assumedAcceptedOutputKg: unknownBasis(), costs: costsFor(), ...overrides });
+const scenarioInput = (cases, root = {}) => ({ currency: 'CAD', priceDate: '2026-12-13', location: 'Edmonton, AB', batchCostAssumptions: blankAssumptions, scenarioCases: cases, ...root });
 
 test('route reference is source-bound and does not join computed structure to a paper specimen', async () => {
   const route = await sealMgoLiteratureRouteReference(hashText);
@@ -32,6 +59,8 @@ test('route reference is source-bound and does not join computed structure to a 
 
 test('missing process and cost inputs abstain and remain non-rankable', () => {
   const worksheet = buildMgoCostWorksheet(emptyInput, 1, '');
+  assert.equal(Buffer.byteLength(JSON.stringify(worksheet)), 2609);
+  assert.equal(createHash('sha256').update(JSON.stringify(worksheet)).digest('hex'), '14370555c9538cdf2c9728239854b97068aa1b1000b7a0fbd83ffe12771f70f5');
   assert.equal(validateMgoCostWorksheet(worksheet), true);
   assert.equal(worksheet.result.status, 'not-evaluated');
   assert.equal(worksheet.result.completeness, 'unknown');
@@ -188,27 +217,163 @@ test('derived subtotal preserves unknowns, requires currency, and rejects invali
   assert.equal(invalidSummary.subtotal, null);
 });
 
+test('two-case scenarios validate, persist, compare declared assumptions, and keep empirical outputs unknown', async () => {
+  const cases = [makeScenarioCase('case-a'), makeScenarioCase('case-b', { costs: costsFor(['2', '3', '4']) })];
+  const legacyValues = Object.fromEntries(mgoCostCategories.map((category, index) => [category, String(index + 1) + '.25']));
+  const input = scenarioInput(cases, { batchCostAssumptions: legacyValues });
+  const worksheet = buildMgoCostWorksheet(input, 1, 'Synthetic fixture only; no paper price or yield attribution.', TestOnlyAccountingPort);
+  const bytesBefore = JSON.stringify(worksheet), history = validateMgoCostWorksheetHistory([worksheet], TestOnlyAccountingPort);
+  assert.equal(history.valid, true);
+  const summary = summarizeMgoCostScenarios(worksheet, TestOnlyAccountingPort);
+  assert.deepEqual(summary.cases.map(item => item.variants.base.sumOfEnteredAssumptions), ['14', '21']);
+  assert.equal(summary.comparisons[1].status, 'per-declared-batch');
+  assert.equal(summary.comparisons[1].differenceBMinusA, '7');
+  assert.equal(summary.storedCostTotal, null);
+  assert.equal(summary.storedCostPerAcceptedKg, null);
+  assert.equal(summary.financiallyRankable, false);
+  assert.equal(worksheet.reportedRouteOutput.status, 'unknown');
+  assert.equal(worksheet.result.costTotal, null);
+  assert.equal(worksheet.result.costPerAcceptedKg, null);
+  assert.equal(JSON.stringify(worksheet), bytesBefore);
+  assert.equal(summarizeMgoCostWorksheet(worksheet).validSource, false, 'scenario worksheet validation requires injected arithmetic');
+  assert.equal(summarizeMgoCostWorksheet(worksheet, TestOnlyAccountingPort).validSource, true);
+  const form = initializeMgoCostWorksheetForm(worksheet, TestOnlyAccountingPort);
+  assert.deepEqual({ currency: form.currency, priceDate: form.priceDate, location: form.location, rationale: form.rationale, batchCostAssumptions: form.batchCostAssumptions },
+    { currency: 'CAD', priceDate: '2026-12-13', location: 'Edmonton, AB', rationale: 'Synthetic fixture only; no paper price or yield attribution.', batchCostAssumptions: legacyValues });
+  assert.deepEqual(form.scenarioCases, cases, 'arithmetic-aware form hydration preserves both cases and all nested declarations');
+  const mutableCases = structuredClone(cases), isolated = buildMgoCostWorksheet(scenarioInput(mutableCases), 1, 'Isolated input snapshot.', TestOnlyAccountingPort);
+  const isolatedBytes = JSON.stringify(isolated); mutableCases[0].costs.energy.base = '99';
+  assert.equal(JSON.stringify(isolated), isolatedBytes, 'builder output must not alias caller-owned nested scenario objects');
+  const appended = prepareMgoCostWorksheetAppend(validateMgoCostWorksheetHistory([], TestOnlyAccountingPort), input,
+    'Synthetic user-authored assumptions for arithmetic wiring only.', TestOnlyAccountingPort);
+  const repeat = prepareMgoCostWorksheetAppend(validateMgoCostWorksheetHistory([appended.worksheet], TestOnlyAccountingPort), input,
+    'Synthetic user-authored assumptions for arithmetic wiring only.', TestOnlyAccountingPort);
+  assert.equal(appended.created, true);
+  assert.equal(repeat.created, false);
+  assert.equal(repeat.worksheet.id, appended.worksheet.id);
+
+  const backend = new MemoryProjectBackend();
+  const hash = async value => hashText(value);
+  const store = new ProjectStore(backend, { hash, timestamp: () => '2026-12-13T14:00:00.000Z', contracts: { validateSourceSnapshot: () => true, validateInputSnapshot: () => true } });
+  const sourceText = 'export default async function main() {}', inputText = '{}';
+  const initial = { source: { documentId: 'document:scenario', revision: 1, source: sourceText, hash: await hash(sourceText) },
+    input: { schemaId: 'input', schemaVersion: 1, schemaHash: await hash('input-schema'), inputs: {}, hash: await hash(inputText) }, packs: [], priceOverrides: {}, authoredRecords: [], preferences: {} };
+  const project = await WorkbenchProjectSession.open(store, 'project:mgo-scenario-test', 'MgO conditional scenario test', initial);
+  await project.appendAuthoredRecords(1, [worksheet]);
+  await assert.rejects(() => project.appendAuthoredRecords(1, [worksheet]), error => error.code === 'REVISION_CONFLICT');
+  const reopened = await store.open('project:mgo-scenario-test');
+  const saved = reopened.project.revisions.at(-1).document.authoredRecords[0];
+  assert.equal(validateMgoCostWorksheet(saved, TestOnlyAccountingPort), true);
+  assert.equal(JSON.stringify(saved), bytesBefore);
+  assert.equal(validateMgoCostWorksheet(saved), false, 'scenario validation requires injected production arithmetic');
+  const reopenedForm = initializeMgoCostWorksheetForm(saved, TestOnlyAccountingPort);
+  assert.equal(reopenedForm.currency, 'CAD'); assert.equal(reopenedForm.priceDate, '2026-12-13'); assert.equal(reopenedForm.location, 'Edmonton, AB');
+  assert.equal(reopenedForm.rationale, 'Synthetic fixture only; no paper price or yield attribution.');
+  assert.deepEqual(reopenedForm.batchCostAssumptions, legacyValues);
+  assert.deepEqual(reopenedForm.scenarioCases, cases);
+});
+
+test('scenario history rejects pairwise order, non-string, invalid bases, and missing coverage without defaults', () => {
+  const blankCases = createBlankMgoCostScenarioCases();
+  assert.deepEqual(blankCases.map(item => item.basis.batchInputMaterial.status), ['unknown', 'unknown']);
+  assert.deepEqual(blankCases.map(item => item.basis.annualOutput.status), ['unknown', 'unknown']);
+  assert.deepEqual(blankCases.map(item => item.costs.energy.base.status), ['unknown', 'unknown']);
+  const valid = [makeScenarioCase('case-a'), makeScenarioCase('case-b')];
+  const validRecord = buildMgoCostWorksheet(scenarioInput(valid), 1, 'Explicit synthetic user assumptions.', TestOnlyAccountingPort);
+  assert.equal(validateMgoCostWorksheet(validRecord, TestOnlyAccountingPort), true);
+  const malformed = structuredClone(valid);
+  malformed[0].costs.energy.low = costAssumption('3'); malformed[0].costs.energy.base = costAssumption('2');
+  assert.throws(() => buildMgoCostWorksheet(scenarioInput(malformed), 1, 'note', TestOnlyAccountingPort), error => error.code === 'VALIDATION_FAILED');
+  const numeric = structuredClone(valid); numeric[0].costs.energy.base = { status: 'user-assumption', value: 2, rationale: 'bad value type' };
+  assert.throws(() => buildMgoCostWorksheet(scenarioInput(numeric), 1, 'note', TestOnlyAccountingPort), error => error.code === 'VALIDATION_FAILED');
+  const literalUnknown = structuredClone(valid); literalUnknown[0].basis.routeScope = basisAssumption('unknown');
+  assert.throws(() => buildMgoCostWorksheet(scenarioInput(literalUnknown), 1, 'note', TestOnlyAccountingPort), error => error.code === 'VALIDATION_FAILED');
+  const zeroBatch = structuredClone(valid); zeroBatch[0].basis.batchInputQuantity = basisAssumption('0.00');
+  assert.throws(() => buildMgoCostWorksheet(scenarioInput(zeroBatch), 1, 'note', TestOnlyAccountingPort), error => error.code === 'VALIDATION_FAILED');
+  const pairwise = structuredClone(valid); pairwise[0].costs.energy.low = costAssumption('3'); pairwise[0].costs.energy.base = { status: 'unknown', rationale: '' }; pairwise[0].costs.energy.high = costAssumption('2');
+  assert.throws(() => buildMgoCostWorksheet(scenarioInput(pairwise), 1, 'note', TestOnlyAccountingPort), error => error.code === 'VALIDATION_FAILED');
+  const noRationale = structuredClone(valid); noRationale[0].costs.energy.low = { status: 'user-assumption', value: '0.00', rationale: '' };
+  assert.throws(() => buildMgoCostWorksheet(scenarioInput(noRationale), 1, '', TestOnlyAccountingPort), error => error.code === 'VALIDATION_FAILED');
+  const missing = structuredClone(valid); missing[1].costs.energy.base = { status: 'unknown', rationale: '' };
+  const partial = buildMgoCostWorksheet(scenarioInput(missing), 1, 'unknown stays null', TestOnlyAccountingPort);
+  const summary = summarizeMgoCostScenarios(partial, TestOnlyAccountingPort);
+  assert.equal(summary.cases[1].variants.base.sumOfEnteredAssumptions, '12');
+  assert.equal(summary.cases[1].variants.base.missingCategories.includes('energy'), true);
+  assert.equal(summary.comparisons[1].status, 'abstained');
+  const unknownBoth = structuredClone(valid); unknownBoth[0].basis.batchInputMaterial = unknownBasis(); unknownBoth[1].basis.batchInputMaterial = unknownBasis();
+  const unknownBothSummary = summarizeMgoCostScenarios(buildMgoCostWorksheet(scenarioInput(unknownBoth), 1, 'Unknown material basis is intentional.', TestOnlyAccountingPort), TestOnlyAccountingPort);
+  assert.ok(unknownBothSummary.comparisons.every(item => item.status === 'abstained'));
+  const unknownKnown = structuredClone(valid); unknownKnown[0].basis.annualOutput = { status: 'unknown', rationale: 'Annual context not reported.' };
+  const unknownKnownSummary = summarizeMgoCostScenarios(buildMgoCostWorksheet(scenarioInput(unknownKnown), 1, 'Unknown annual context remains explicit.', TestOnlyAccountingPort), TestOnlyAccountingPort);
+  assert.ok(unknownKnownSummary.comparisons.every(item => item.status === 'abstained'));
+  const unknownVsKnown = structuredClone(valid); unknownVsKnown[0].basis.routeScope = unknownBasis();
+  const unknownVsKnownSummary = summarizeMgoCostScenarios(buildMgoCostWorksheet(scenarioInput(unknownVsKnown), 1, 'Route scope is unknown in case A.', TestOnlyAccountingPort), TestOnlyAccountingPort);
+  assert.ok(unknownVsKnownSummary.comparisons.every(item => item.status === 'abstained'));
+  const annualUnknown = structuredClone(valid); annualUnknown[0].basis.annualOutput = { status: 'unknown', rationale: '' };
+  annualUnknown[0].assumedAcceptedOutputKg = basisAssumption('2'); annualUnknown[1].assumedAcceptedOutputKg = basisAssumption('4');
+  const annualUnknownSummary = summarizeMgoCostScenarios(buildMgoCostWorksheet(scenarioInput(annualUnknown), 1, 'Annual context is not supplied.', TestOnlyAccountingPort), TestOnlyAccountingPort);
+  assert.ok(annualUnknownSummary.comparisons.every(item => item.status === 'abstained'), 'unknown annual context blocks both batch and normalized comparisons');
+  const noCurrency = buildMgoCostWorksheet(scenarioInput(valid, { currency: null }), 1, 'note', TestOnlyAccountingPort);
+  assert.equal(summarizeMgoCostScenarios(noCurrency, TestOnlyAccountingPort).cases[0].variants.base.sumOfEnteredAssumptions, null);
+});
+
+test('scenario comparison uses an assumed output only for a compatible declared functional product basis', () => {
+  const outputOnly = [makeScenarioCase('case-a', { assumedAcceptedOutputKg: basisAssumption('2') }), makeScenarioCase('case-b', { assumedAcceptedOutputKg: basisAssumption('4') })];
+  const outputOnlySummary = summarizeMgoCostScenarios(buildMgoCostWorksheet(scenarioInput(outputOnly), 1, 'Different user-assumed output quantities.', TestOnlyAccountingPort), TestOnlyAccountingPort);
+  assert.equal(outputOnlySummary.comparisons[1].status, 'per-user-assumed-output-kg');
+  const cases = [makeScenarioCase('case-a', { basis: { ...completeScenarioBasis(), batchInputQuantity: basisAssumption('100') }, assumedAcceptedOutputKg: basisAssumption('2') }),
+    makeScenarioCase('case-b', { basis: { ...completeScenarioBasis(), batchInputQuantity: basisAssumption('200') }, assumedAcceptedOutputKg: basisAssumption('4') })];
+  const normalized = buildMgoCostWorksheet(scenarioInput(cases), 1, 'Explicit assumed output kilograms only; actual output stays unknown.', TestOnlyAccountingPort);
+  const normalizedSummary = summarizeMgoCostScenarios(normalized, TestOnlyAccountingPort);
+  assert.equal(normalizedSummary.comparisons[1].status, 'per-user-assumed-output-kg');
+  assert.equal(normalizedSummary.comparisons[1].differenceBMinusA, '-3.5');
+  const incompatible = structuredClone(cases); incompatible[1].basis.productGrade = basisAssumption('different assumed grade');
+  const abstained = summarizeMgoCostScenarios(buildMgoCostWorksheet(scenarioInput(incompatible), 1, 'Different output grade.', TestOnlyAccountingPort), TestOnlyAccountingPort);
+  assert.equal(abstained.comparisons[1].status, 'abstained');
+  const incompatibleRoute = structuredClone(cases); incompatibleRoute[1].basis.routeScope = basisAssumption('Different route declaration');
+  const differentRouteSummary = summarizeMgoCostScenarios(buildMgoCostWorksheet(scenarioInput(incompatibleRoute), 1, 'Route cases differ.', TestOnlyAccountingPort), TestOnlyAccountingPort);
+  assert.equal(differentRouteSummary.comparisons[1].status, 'per-user-assumed-output-kg');
+});
+
 test('candidate UI and session use the existing saved-project route without evaluating a paper cost', async () => {
   const base = new URL('../', import.meta.url);
-  const [workbench, session, panel] = await Promise.all([
+  const [workbench, session, panel, editor] = await Promise.all([
     readFile(new URL('apps/headless/src/r1-workbench.ts', base), 'utf8'),
     readFile(new URL('apps/headless/src/workbench-session.ts', base), 'utf8'),
     readFile(new URL('apps/web/src/shared-material-study.tsx', base), 'utf8'),
+    readFile(new URL('apps/web/src/mgo-cost-scenario-editor.tsx', base), 'utf8'),
   ]);
   assert.match(workbench, /saveMgoLiteratureRouteReference/);
   assert.match(workbench, /appendAuthoredRecords\(expectedProjectRevision, additions\)/);
   assert.match(workbench, /refreshMgoProcessReadback/);
-  assert.equal((workbench.match(/validateMgoCostWorksheetHistory\(authored\)/g) ?? []).length, 2);
-  assert.match(workbench, /prepareMgoCostWorksheetAppend\(worksheetHistory, input, rationale\)/);
+  assert.equal((workbench.match(/validateMgoCostWorksheetHistory\(authored, money\)/g) ?? []).length, 2);
+  assert.match(workbench, /prepareMgoCostWorksheetAppend\(worksheetHistory, input, rationale, money\)/);
+  assert.match(workbench, /summarizeMgoCostScenarios\(worksheet, money\)/);
+  assert.match(workbench, /initializeMgoCostWorksheetForm\(worksheet, money\)/);
   assert.match(session, /saveMgoLiteratureRouteReference/);
   assert.match(session, /mgoProcessCostWorksheets/);
+  assert.match(session, /mgoProcessCostSubtotalSummaries/);
+  assert.match(session, /mgoProcessCostWorksheetForms/);
   assert.match(panel, /session\.saveMgoLiteratureRouteReference/);
-  assert.match(panel, /No process or cost evaluation was run/);
-  assert.match(panel, /initializeMgoCostWorksheetForm\(latest\)/);
+  assert.match(panel, /Optional two-case low\/base\/high assumptions/);
+  assert.match(panel, /mgoProcessScenarioSummaries/);
+  assert.match(panel, /savedMgoForm\(project, latest\)/);
+  assert.match(panel, /MgoCostScenarioEditor/);
+  assert.doesNotMatch(panel, /scenarioCasesJson|JSON\.parse\(/);
   assert.match(panel, /hydratedMgoProjects/);
   assert.match(panel, /editedMgoProjects/);
   assert.match(panel, /summarizeMgoCostWorksheet\(worksheet\)/);
   assert.match(panel, /Sum of entered assumptions · partial subtotal/);
   assert.match(panel, /No monetary subtotal shown: enter an explicit currency/);
-  assert.doesNotMatch(workbench + session + panel, /EconomicsEngine\.evaluate|financialRankable\s*[:=]\s*true/);
+  assert.match(editor, /batchInputMaterial/);
+  assert.match(editor, /Unknown/);
+  assert.match(editor, /low ≤ base ≤ high/);
+  assert.match(editor, /Annual output context/);
+  assert.match(editor, /onChange=\{event => onChange\(setTextBasis\(value, event\.currentTarget\.value\)\)\}/,
+    'editing a declared basis value must call the parent controlled-state callback');
+  assert.doesNotMatch(editor, /onChange=\{event => setTextBasis\(/);
+  assert.match(editor, /<label htmlFor=\{`\$\{id\}-status`\}>Annual output context<\/label>\s*<select id=\{`\$\{id\}-status`\}/);
+  assert.match(editor, /<label htmlFor=\{`\$\{id\}-status`\}>Accepted output kg for conditional normalization<\/label>\s*<select id=\{`\$\{id\}-status`\}/);
+  assert.match(editor, /<label htmlFor=\{id\}>Amount<\/label>\s*<input id=\{id\}/);
+  assert.doesNotMatch(workbench + session + panel + editor, /EconomicsEngine\.evaluate|financialRankable\s*[:=]\s*true|decimal\.js/);
 });

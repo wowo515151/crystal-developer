@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { JsonRecord } from '../../../packages/contracts/generated/dtos.js';
 import type { SharedMaterialStudySelection } from '../../../packages/data/src/shared-material-study.ts';
-import { initializeMgoCostWorksheetForm, mgoCostCategories, summarizeMgoCostWorksheet, type MgoCostCategory, type MgoCostWorksheetInput } from '../../../packages/data/src/mgo-process-reference.ts';
+import { createBlankMgoCostScenarioCases, initializeMgoCostWorksheetForm, mgoCostCategories, summarizeMgoCostWorksheet, type MgoCostCategory, type MgoCostScenarioCaseInput, type MgoCostWorksheetFormValues, type MgoCostWorksheetInput } from '../../../packages/data/src/mgo-process-reference.ts';
 import type { WorkbenchSession, WorkbenchSnapshot } from '../../headless/src/workbench-session.ts';
+import { MgoCostScenarioEditor } from './mgo-cost-scenario-editor.tsx';
 
 type Choice = JsonRecord & { phaseId: string; structureId: string; formulaLabel: string; phaseLabel: string };
 const pretty = (value: unknown) => JSON.stringify(value, null, 2);
@@ -12,6 +13,12 @@ const costLabels: Record<MgoCostCategory, string> = {
   labor: 'Labor', 'utilities-waste': 'Utilities and waste', 'quality-control': 'Quality control',
 };
 const blankMgoCostForm = () => initializeMgoCostWorksheetForm(undefined);
+const blankScenarioCases = () => createBlankMgoCostScenarioCases();
+const savedMgoForm = (project: NonNullable<WorkbenchSnapshot['project']>, latest: JsonRecord): MgoCostWorksheetFormValues => {
+  const readback = project.mgoProcessCostWorksheetForms.find(item => item.worksheetId === latest.id);
+  if (readback && readback.form && typeof readback.form === 'object' && !Array.isArray(readback.form)) return readback.form as unknown as MgoCostWorksheetFormValues;
+  return Object.hasOwn(latest, 'scenarioCases') ? blankMgoCostForm() : initializeMgoCostWorksheetForm(latest);
+};
 
 export function SharedMaterialStudy({ session, project, busy }: {
   session: WorkbenchSession; project: NonNullable<WorkbenchSnapshot['project']>; busy: boolean;
@@ -28,6 +35,8 @@ export function SharedMaterialStudy({ session, project, busy }: {
   const [costLocation, setCostLocation] = useState(blankMgoCostForm().location);
   const [costRationale, setCostRationale] = useState(blankMgoCostForm().rationale);
   const [costAssumptions, setCostAssumptions] = useState<Record<MgoCostCategory, string>>({ ...blankMgoCostForm().batchCostAssumptions });
+  const [scenarioEnabled, setScenarioEnabled] = useState(false);
+  const [scenarioCases, setScenarioCases] = useState<readonly [MgoCostScenarioCaseInput, MgoCostScenarioCaseInput]>(blankScenarioCases());
   const activeFormProjectId = useRef(project.id);
   const hydratedMgoProjects = useRef(new Set<string>());
   const editedMgoProjects = useRef(new Set<string>());
@@ -41,29 +50,35 @@ export function SharedMaterialStudy({ session, project, busy }: {
   }, [session, project.id]);
   useEffect(() => {
     const latest = project.mgoProcessCostWorksheets.at(-1);
+    const latestForm = latest && project.mgoProcessCostWorksheetForms.find(item => item.worksheetId === latest.id);
+    const waitingForValidatedScenarioForm = Boolean(latest && Object.hasOwn(latest, 'scenarioCases') && !latestForm);
     const form = blankMgoCostForm();
     if (activeFormProjectId.current !== project.id) {
       activeFormProjectId.current = project.id;
+      if (waitingForValidatedScenarioForm) return;
       if (latest) {
-        const saved = initializeMgoCostWorksheetForm(latest);
+        const saved = savedMgoForm(project, latest);
         setCostCurrency(saved.currency); setCostPriceDate(saved.priceDate); setCostLocation(saved.location);
         setCostRationale(saved.rationale); setCostAssumptions({ ...saved.batchCostAssumptions });
+        setScenarioEnabled(Boolean(saved.scenarioCases)); setScenarioCases(saved.scenarioCases ?? blankScenarioCases());
         hydratedMgoProjects.current.add(project.id);
       } else {
         setCostCurrency(form.currency); setCostPriceDate(form.priceDate); setCostLocation(form.location);
         setCostRationale(form.rationale); setCostAssumptions({ ...form.batchCostAssumptions });
+        setScenarioEnabled(false); setScenarioCases(blankScenarioCases());
         hydratedMgoProjects.current.delete(project.id);
       }
       return;
     }
-    if (!latest || hydratedMgoProjects.current.has(project.id)) return;
+    if (!latest || waitingForValidatedScenarioForm || hydratedMgoProjects.current.has(project.id)) return;
     if (!editedMgoProjects.current.has(project.id)) {
-      const saved = initializeMgoCostWorksheetForm(latest);
+      const saved = savedMgoForm(project, latest);
       setCostCurrency(saved.currency); setCostPriceDate(saved.priceDate); setCostLocation(saved.location);
       setCostRationale(saved.rationale); setCostAssumptions({ ...saved.batchCostAssumptions });
+      setScenarioEnabled(Boolean(saved.scenarioCases)); setScenarioCases(saved.scenarioCases ?? blankScenarioCases());
     }
     hydratedMgoProjects.current.add(project.id);
-  }, [project.id, project.mgoProcessCostWorksheets]);
+  }, [project.id, project.mgoProcessCostWorksheets, project.mgoProcessCostWorksheetForms]);
   const markMgoFormEdited = () => { editedMgoProjects.current.add(project.id); };
   const save = async () => {
     const value = values.find(option => option.value === selected)?.choice;
@@ -81,8 +96,8 @@ export function SharedMaterialStudy({ session, project, busy }: {
     try {
       const batchCostAssumptions = Object.fromEntries(mgoCostCategories.map(category => [category, costAssumptions[category].trim() || null])) as MgoCostWorksheetInput['batchCostAssumptions'];
       const result = await session.saveMgoLiteratureRouteReference({ currency: costCurrency || null, priceDate: costPriceDate || null,
-        location: costLocation.trim() || null, batchCostAssumptions }, costRationale);
-      setMessage(`Literature route and separate user-input worksheet saved in project revision ${result.revision} (${result.durability}). No process or cost evaluation was run.`);
+        location: costLocation.trim() || null, batchCostAssumptions, ...(scenarioEnabled ? { scenarioCases } : {}) }, costRationale);
+      setMessage(`Literature route and user-assumption worksheet saved in project revision ${result.revision} (${result.durability}). Stored cost result remains not evaluated; any conditional summaries are derived only from entered assumptions.`);
     } catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); }
     finally { setPending(false); }
   };
@@ -176,6 +191,12 @@ export function SharedMaterialStudy({ session, project, busy }: {
           <input id={`mgo-cost-${category}`} inputMode="decimal" value={costAssumptions[category]} onChange={event => { markMgoFormEdited(); const value = event.currentTarget.value; setCostAssumptions(previous => ({ ...previous, [category]: value })); }} placeholder="Unknown / not entered" />
         </label>)}</div>
         <label htmlFor="mgo-cost-rationale">Assumption basis / note</label><textarea id="mgo-cost-rationale" rows={2} value={costRationale} onChange={event => { markMgoFormEdited(); setCostRationale(event.currentTarget.value); }} placeholder="Optional user rationale; each amount remains unreviewed" />
+        <fieldset>
+          <legend>Optional two-case low/base/high assumptions</legend>
+          <p>These are explicit user-authored cases, not probability ranges. Each basis and category amount has a structured Unknown or User assumption choice. Currency, date, and location above apply to both cases.</p>
+          <label htmlFor="mgo-scenario-enabled"><input id="mgo-scenario-enabled" type="checkbox" checked={scenarioEnabled} onChange={event => { markMgoFormEdited(); setScenarioEnabled(event.currentTarget.checked); }} /> Save two conditional scenario cases</label>
+          {scenarioEnabled && <MgoCostScenarioEditor cases={scenarioCases} onChange={value => { markMgoFormEdited(); setScenarioCases(value); }} disabled={pending || busy} />}
+        </fieldset>
         <button type="button" onClick={() => void saveMgoRoute()}>Save route and cost assumptions</button>
       </fieldset>
       {project.mgoProcessCostIssues.map((issue, index) => <p className="project-warning" role="alert" key={index}>Stored route/cost evidence needs review. <code>{String(issue.reason ?? 'Validation issue')}</code></p>)}
@@ -183,7 +204,12 @@ export function SharedMaterialStudy({ session, project, busy }: {
         <summary>MgO route reference · source-bound record</summary><pre>{pretty(reference)}</pre>
       </details>)}
       {project.mgoProcessCostWorksheets.map((worksheet, index) => {
-        const summary = summarizeMgoCostWorksheet(worksheet);
+        const worksheetReadback = project.mgoProcessCostSubtotalSummaries.find(item => item.worksheetId === worksheet.id);
+        const summary = worksheetReadback ? row(worksheetReadback.summary) as unknown as ReturnType<typeof summarizeMgoCostWorksheet> : summarizeMgoCostWorksheet(worksheet);
+        const readback = project.mgoProcessScenarioSummaries.find(item => item.worksheetId === worksheet.id);
+        const scenarioSummary = row(readback?.summary);
+        const scenarioCases = Array.isArray(scenarioSummary.cases) ? scenarioSummary.cases : [];
+        const scenarioComparisons = Array.isArray(scenarioSummary.comparisons) ? scenarioSummary.comparisons : [];
         return <details key={`${String(worksheet.id)}-${index}`} data-testid="saved-mgo-cost-worksheet">
           <summary>Cost worksheet v{String(worksheet.version)} · user input / unreviewed</summary>
           <p>Stored worksheet result: not evaluated · accepted MgO output remains unknown · financially rankable: false.</p>
@@ -201,6 +227,30 @@ export function SharedMaterialStudy({ session, project, busy }: {
               <div><dt>Missing process basis</dt><dd>{summary.missingProcessBasis.length ? summary.missingProcessBasis.join(', ') : 'None'}</dd></div>
             </dl>
           </section>
+          {readback && <section aria-label="Derived conditional scenario comparison" data-testid="mgo-cost-scenario-summary">
+            <h4>Conditional sums of entered assumptions · low/base/high</h4>
+            <p>Values are user assumptions. Comparisons require complete matching declared basis or compatible user-assumed output. They are not quotes, full manufacturing cost, or financial rankings; stored actual cost and per-accepted-kg fields remain null.</p>
+            {scenarioCases.map((caseValue, caseIndex) => {
+              const scenarioCase = row(caseValue), variants = row(scenarioCase.variants);
+              return <details key={`${String(scenarioCase.id)}-${caseIndex}`}>
+                <summary>{String(scenarioCase.label)} · {String(scenarioCase.id)}</summary>
+                {(['low', 'base', 'high'] as const).map(variant => {
+                  const amount = row(variants[variant]);
+                  const covered = Array.isArray(amount.coveredCategories) ? amount.coveredCategories : [];
+                  return <p key={variant}>{variant}: {amount.sumOfEnteredAssumptions === null ? 'no currency or no amounts entered' : `${String(amount.sumOfEnteredAssumptions)} ${String(scenarioSummary.currency)} sum of entered assumptions`}; coverage {covered.length}/{mgoCostCategories.length} categories.</p>;
+                })}
+              </details>;
+            })}
+            <h5>Case B minus case A</h5>
+            {scenarioComparisons.map((item, comparisonIndex) => {
+              const comparison = row(item), variant = String(comparison.variant), status = comparison.status;
+              return <p key={`${variant}-${comparisonIndex}`}>{variant}: {status === 'per-declared-batch'
+                ? `${String(comparison.differenceBMinusA)} ${String(scenarioSummary.currency)} per declared batch (user-declared matching basis)`
+                : status === 'per-user-assumed-output-kg'
+                  ? `${String(comparison.differenceBMinusA)} ${String(scenarioSummary.currency)} per user-assumed accepted-output kg (conditional)`
+                  : `comparison abstained: ${String(comparison.reason ?? 'basis not established')}`}</p>;
+            })}
+          </section>}
           <pre>{pretty(worksheet)}</pre>
         </details>;
       })}

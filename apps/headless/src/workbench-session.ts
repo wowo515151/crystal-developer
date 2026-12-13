@@ -50,7 +50,7 @@ export interface WorkbenchSnapshot {
   readonly project?: { readonly id: string; readonly revision: number; readonly durability: 'memory' | 'indexeddb'; readonly unsaved: boolean; readonly warning?: string;
     readonly sourceHash: string; readonly inputHash: string; readonly packs: readonly { readonly id: string; readonly version: string; readonly manifestSHA256: string }[];
     readonly sharedMaterialStudies: readonly JsonRecord[]; readonly sharedMaterialStudyIssues: readonly JsonRecord[];
-    readonly mgoProcessRouteReferences: readonly JsonRecord[]; readonly mgoProcessCostWorksheets: readonly JsonRecord[]; readonly mgoProcessCostIssues: readonly JsonRecord[];
+    readonly mgoProcessRouteReferences: readonly JsonRecord[]; readonly mgoProcessCostWorksheets: readonly JsonRecord[]; readonly mgoProcessCostWorksheetForms: readonly JsonRecord[]; readonly mgoProcessCostSubtotalSummaries: readonly JsonRecord[]; readonly mgoProcessScenarioSummaries: readonly JsonRecord[]; readonly mgoProcessCostIssues: readonly JsonRecord[];
     readonly studyProcessReferenceLinks: readonly JsonRecord[]; readonly studyProcessReferenceLinkIssues: readonly JsonRecord[];
     readonly transportSourceObservations: readonly JsonRecord[]; readonly transportSourceObservationIssues: readonly JsonRecord[] };
   readonly durability: 'memory' | 'indexeddb'; readonly error?: string;
@@ -267,6 +267,9 @@ export class WorkbenchSession {
       sharedMaterialStudyIssues: this.#r1?.sharedMaterialStudyReadback.issues ?? [],
       mgoProcessRouteReferences: this.#r1?.mgoProcessReadback.routes ?? [],
       mgoProcessCostWorksheets: this.#r1?.mgoProcessReadback.worksheets ?? [],
+      mgoProcessCostWorksheetForms: this.#r1?.mgoProcessReadback.worksheetForms ?? [],
+      mgoProcessCostSubtotalSummaries: this.#r1?.mgoProcessReadback.subtotalSummaries ?? [],
+      mgoProcessScenarioSummaries: this.#r1?.mgoProcessReadback.scenarioSummaries ?? [],
       mgoProcessCostIssues: this.#r1?.mgoProcessReadback.issues ?? [],
       studyProcessReferenceLinks: this.#r1?.studyProcessLinkReadback.links ?? [],
       studyProcessReferenceLinkIssues: this.#r1?.studyProcessLinkReadback.issues ?? [],

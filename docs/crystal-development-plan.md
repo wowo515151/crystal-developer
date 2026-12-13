@@ -84,6 +84,8 @@ At source level, one immutable documentary nominal-MgO link per project binds an
 
 One attributed NIST/JARVIS upstream-computed Bi2Te3 source observation is displayed and saved as a documentary reference, with the `zz` basis unmapped and source/page version, freshness, uncertainty, specimen/form and subject-join unknown; it is not a computable `PropertyRecord`, catalogue entry, scientific join, solver input or application prediction, and native R1, compiler, browser and scientific qualification remain unverified.
 
+Saved MgO worksheets now support two user-authored scenario cases with explicit low/base/high category assumptions and compatible-basis abstention; the derived view reports only entered-assumption subtotals, while full manufacturing cost, cost per accepted kilogram and financial rankability remain unavailable. Eleven owned Node test groups cover validation, project/session persistence, test-only arithmetic and static UI wiring; they do not establish actual Decimal.js/native R1 arithmetic or React/browser behavior. The documentary route still lacks measured accepted mass/yield and accepted product grade/form, so Task 3 and the integrated goal remain open.
+
 ## First bounded step
 
 Before scientific code changes, prepare the reuse map and acceptance contract
